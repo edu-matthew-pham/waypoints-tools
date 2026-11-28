@@ -47,8 +47,9 @@ export class Player {
   // options: store (an object, or a function giving one at each start), media ({ picture, sound, video, camera }; leave
   // out to keep the lookups already set), keepMedia(dataUrl) -> what a made picture is kept as (default: the data: URL
   // itself; the editor keeps files in the media store and gives a reference), and hooks: onDraw(rt), onEventRan(id),
+  // onCondFalse(id, index) and onUnheard(occ) (why something didn't happen: runtime.js),
   // onScreen(screen, project), onStop(), openLink(link)
-  constructor(host, { store = null, media = null, keepMedia = (d) => (d instanceof Blob ? URL.createObjectURL(d) : d), onDraw, onEventRan, onScreen, onStop, openLink } = {}) {
+  constructor(host, { store = null, media = null, keepMedia = (d) => (d instanceof Blob ? URL.createObjectURL(d) : d), onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop, openLink } = {}) {
     if (media) useMedia(media);
     this.keepMedia = keepMedia;
     this.stage = new Stage(host, {
@@ -72,7 +73,7 @@ export class Player {
     this.credits = h('p', { class: 'app-credits', hidden: true });
     host.append(this.hint, this.credits);
     this.store = store;
-    this.on = { onDraw, onEventRan, onScreen, onStop };
+    this.on = { onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop };
     this.openLink = openLink || ((link) => { try { window.open(link, '_blank', 'noopener'); } catch { /* blocked */ } });
     this.rt = null;
     this.dirty = false;
@@ -89,6 +90,8 @@ export class Player {
         onChange: () => { this.dirty = true; },
         onError: () => { this.dirty = true; },
         onEventRan: (id) => this.on.onEventRan?.(id),
+        onCondFalse: (id, i, c, occ) => this.on.onCondFalse?.(id, i, c, occ),
+        onUnheard: (occ) => this.on.onUnheard?.(occ),
         onScreen: (scr) => this.on.onScreen?.(scr, rt.project),
         openLink: (link) => this.openLink(link),
         snapshot: (id) => { const d = this.stage.snapshot(id); return d ? this.keepMedia(d) : null; },

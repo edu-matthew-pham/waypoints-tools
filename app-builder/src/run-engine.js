@@ -7,22 +7,38 @@ import { isPictureValue, isSoundValue, mediaSrc } from './core/media.js';
 import { S } from './state.js';
 import { keepNow, forget as forgetMedia } from './media-store.js';
 import { collectRefs } from './core/media.js';
+import { itemText } from './core/sheet-text.js';
 
 // "Remember between visits": values kept in this browser, one entry per variable, under this App Builder's own key
 // (so each lesson step keeps its own).
 export const rememberStore = (base = S.storeKey) => localStore(base);
 
 export class Runner extends Player {
-  constructor(stageHost, { problems, flash, onScreen } = {}) {
+  constructor(stageHost, { problems, flash, falseAt, onScreen } = {}) {
     super(stageHost, {
       store: () => rememberStore(), // the key is read at each start
       keepMedia: keepNow, // drawings and photos go to the media store; a reference straight away
       onEventRan: (id) => flash?.(id),
+      // the condition that stopped an event, marked on the sheet; for a click, said in words too
+      onCondFalse: (id, i, c, occ) => {
+        falseAt?.(id, i);
+        if (occ?.name === 'clicked' && occ.object) this.#note(`${occ.object} was clicked, but \u201c${itemText('cond', c, S.project?.screens || [])}\u201d was false, so that event\u2019s actions didn\u2019t run.`);
+      },
+      onUnheard: (occ) => this.#note(`Nothing happens when ${occ.object} is clicked: no event starts with "${occ.object} is clicked".`),
       onScreen,
       onDraw: (rt) => this.#show(rt),
       onStop: () => showNow(null),
     });
     this.problemsEl = problems;
+    this.noteEl = h('div', { class: 'ab-runnote', role: 'status', hidden: true });
+  }
+  // a short note above the Problems while the app runs (it fades after a few seconds)
+  #note(text) {
+    if (!this.problemsEl) return;
+    if (!this.noteEl.isConnected) this.problemsEl.before(this.noteEl);
+    this.noteEl.textContent = text; this.noteEl.hidden = false;
+    clearTimeout(this.noteTimer);
+    this.noteTimer = setTimeout(() => { this.noteEl.hidden = true; }, 8000);
   }
 
   // Forget the remembered values, so the next start is like a first visit.

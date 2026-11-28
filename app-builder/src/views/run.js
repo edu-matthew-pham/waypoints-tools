@@ -22,6 +22,7 @@ export function initRun(root) {
   const runner = new Runner(stageHost, {
     problems,
     flash: (id) => { sheet.flash(id); shared.flash(id); },
+    falseAt: (id, i) => { sheet.falseAt(id, i); shared.falseAt(id, i); },
     onScreen: (scr, project) => {
       const scope = scopeFor(project, scr), exprScope = exprScopeFor(project, scr);
       sheet.setData({ events: scr.events, scope, exprScope, mode: 'readonly' });

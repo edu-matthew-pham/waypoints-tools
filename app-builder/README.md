@@ -302,6 +302,27 @@ licences ask for one) then shows in a line under the running app. The sheet text
   renaming it). Test: tests/browser/tutorial.test.mjs › a typo in a value box; `npm run audit:lessons` unchanged
   (18 built, 17 checklist, the same 2 stuck steps as before).
 
+## Why didn't it run? (1.16, 29 Nov 2026)
+
+Event sheets fail silently: a condition is false, or nothing listens for a click. While the app runs (the Events
+tab's preview and the Run tab), App Builder now says why, as it happens:
+
+- **A condition that was false** when its event was checked is marked on the sheet for a few seconds (red outline,
+  *✗ false*, tooltip "False just now, so this event's actions didn't run").
+- **A note under the app** for a click: *Save was clicked, but "Variable Minutes > 5" was false, so that event's
+  actions didn't run.*, or *Nothing happens when Help is clicked: no event starts with "Help is clicked".* (buttons
+  only: clicking a text or picture with no event is normal).
+- Only for something that happened (a click, a key, typing, a timer, a message): events checked every tick would mark
+  themselves all the time. Events that ran already flash green, and variables show their values beside them.
+
+How: `runtime.js` reports `hooks.onCondFalse(eventId, index, condition, what happened)` and `hooks.onUnheard(occ)`;
+`run-engine.js` (Runner) marks the sheet (`falseAt` in `ui/event-sheet.js`) and shows the note (`.ab-runnote`).
+Tests: `tests/why.test.js`, `tests/browser/why.test.mjs`.
+
+Also: in guided mode, a box the student is typing in is never skipped as "already holds the lesson's value" (on a slow
+computer that could skip the next box with the same selector, such as the next field's name), and Enter then the
+browser's change event count as one move by the box's value, not by time.
+
 ## A student who slips (1.15.1, 29 Nov 2026)
 
 `node tools/lesson-audit.mjs --slips` runs each guided build step three more times, each with one typical slip about

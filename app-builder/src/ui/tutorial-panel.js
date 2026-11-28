@@ -137,7 +137,9 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       if (v && !document.querySelector('dialog[open]')) { const el = find("[data-ab='new-variable-name']"); if (el) return { el, caption: `Make a variable called ${v.name}${v.value !== '' ? `, starting at ${v.value}` : ''}: type its name here${v.value !== '' ? ` and ${v.value} in the box beside it` : ''}, then press Enter.` }; }
       if (ptr < t.length && t[ptr].closes && !document.querySelector('dialog[open]')) ptr++; // closed with Esc or ✕: same thing
       // a box that already holds what the clip types (a starter that set it): nothing to do, so move on
-      while (ptr < t.length && t[ptr].action === 'type') { const el = find(t[ptr].selector); if (!el || el.value === undefined || String(el.value).trim() !== String(t[ptr].text ?? '').trim()) break; ptr++; }
+      // (not the box the student is typing in: their Enter moves on, and skipping it here too would skip the next box
+      // with the same selector, such as the next new field's name; seen on a slow computer)
+      while (ptr < t.length && t[ptr].action === 'type') { const el = find(t[ptr].selector); if (!el || el.value === undefined || el === document.activeElement || String(el.value).trim() !== String(t[ptr].text ?? '').trim()) break; ptr++; movedAt = Date.now(); }
       let renaming = false; // done another way: skip that part (and the name typed after an object's Rename)
       while (ptr < t.length && ((!obj && (OBJECTISH.test(t[ptr].selector) || (renaming && /input\.rename/.test(t[ptr].selector)))) || (!v && VARISH.test(t[ptr].selector)))) { renaming = /menu:rename/.test(t[ptr].selector); ptr++; }
       // a box the student has typed into, still open, that doesn't say what the lesson typed: back to it before moving on
@@ -163,7 +165,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
         const tab = t[ptr].selector.match(/\.view-(\w+)/)?.[1] || (getTab() !== 'run' && !document.querySelector('dialog[open]') ? clipTab(t, ptr) : null);
         if (tab && getTab() !== tab) { const te = find(`[data-ab='tab:${tab}']`); if (te) return { el: te, caption: `Open the ${tab[0].toUpperCase() + tab.slice(1)} tab.` }; }
         // not there yet, just after the click that opens it (a box still appearing): stay on that click a moment
-        if (ptr > 0 && Date.now() - movedAt < 1500) { const back = find(t[ptr - 1].selector); if (back) return { el: back, caption: t[ptr - 1].caption }; }
+        if (ptr > 0 && Date.now() - movedAt < 1500) { const back = find(t[ptr - 1].selector); if (back) return { el: back, caption: captionFor(t[ptr - 1], back) }; }
         // gone (a menu or box closed when the student clicked elsewhere): back to the nearest earlier click that opens
         // it again, never one that adds something (each click of + Row or + Action would add another)
         for (let k = ptr - 1; k >= Math.max(0, ptr - 3); k--) {
@@ -327,13 +329,15 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   const advance = (e, action) => {
     const t = tutorial.steps[at].targets;
     if (!(e.target instanceof Element) || fixing) return;
-    if (action === 'change' && typedAt && typedAt.el === e.target && Date.now() - typedAt.at < 1500) return;
+    // Enter, then the browser's change event as the box loses focus: one move. The same box with the same value is the
+    // same move, however long the gap (on a slow computer it can be over a second)
+    if (action === 'change' && typedAt && typedAt.el === e.target && typedAt.value === e.target.value) return;
     for (let k = ptr; k < t.length; k++) {
       if (t[k].action !== action && !(action === 'change' && (t[k].action === 'type' || t[k].key || t[k].arrows))) continue;
       if (action === 'click' && (t[k].key || t[k].arrows)) continue; // a dropdown: wait for the choice
       let hit = false; try { hit = named(e.target, parseSel(t[k].selector).css); } catch { /* not a selector */ }
       if (hit) {
-        if (action === 'change') typedAt = { el: e.target, at: Date.now() };
+        if (action === 'change') typedAt = { el: e.target, value: e.target.value };
         ptr = k + 1; movedAt = Date.now(); card.dataset.next = t[ptr]?.selector || ''; setTimeout(place, 0); return;
       }
     }

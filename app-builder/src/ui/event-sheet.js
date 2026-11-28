@@ -13,6 +13,7 @@
 //   el.addEventListener('pickobject', e => e.detail.apply(name) / e.detail.cancel())
 //        // the host lets the user click an object on screen; only offered when canPick is true
 //   el.flash(eventId)                          // highlight a row (tracing a running app)
+//   el.falseAt(eventId, index)                 // mark a condition that was false just now
 //
 // It only knows the catalog and plain JSON. Nothing here depends on the stage or runtime,
 // so the same element can sit in a lesson page or in the editor.
@@ -79,6 +80,20 @@ export class EventSheet extends HTMLElement {
     el.classList.add('ran');
     clearTimeout(this._timers.get(id));
     this._timers.set(id, setTimeout(() => el.classList.remove('ran'), 450));
+  }
+
+  // A condition that was false when its event was checked (the running app): marked for a moment, so "why didn't my
+  // event run?" has an answer on the sheet. index: its place in the event's conditions.
+  falseAt(id, index) {
+    const ev = this.querySelector(`.ev[data-id="${CSS.escape(id)}"]`);
+    const el = ev?.querySelector('.ev-conds')?.querySelectorAll(':scope > .item.cond')[index];
+    if (!el) return;
+    el.classList.add('false');
+    if (!el.dataset.title) el.dataset.title = el.title || '';
+    el.title = 'False just now, so this event\u2019s actions didn\u2019t run.';
+    const key = id + '#' + index;
+    clearTimeout(this._timers.get(key));
+    this._timers.set(key, setTimeout(() => { el.classList.remove('false'); el.title = el.dataset.title; }, 4000));
   }
 
   // ---------- building ----------

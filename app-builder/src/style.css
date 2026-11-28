@@ -867,3 +867,7 @@ button.item.guided .val { font-family: ui-monospace, SFMono-Regular, Menlo, Cons
 .top .ab-saved[data-kind="bad"] { background: #fff4d6; color: #7a4b00; font-weight: 600; }
 .top .ab-saved:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 @media (max-width: 700px) { .top .ab-saved[data-kind="ok"] { display: none; } }
+/* why didn't it run? (runtime.js onCondFalse, onUnheard): a condition that was false just now, and a short note */
+.es .item.cond.false { outline: 2px solid var(--bad); outline-offset: 1px; background: var(--bad-soft); transition: none; }
+.es .item.cond.false::after { content: " \2717 false"; color: var(--bad); font-weight: 700; font-size: 12px; margin-left: 4px; }
+.ab-runnote { background: #fff7e0; color: #6b4a00; border: 1px solid #f1d58a; border-radius: 8px; padding: 6px 10px; margin: 10px 0 4px; font-size: 13px; }

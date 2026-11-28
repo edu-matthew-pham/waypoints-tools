@@ -522,9 +522,15 @@ export class Runtime {
   }
 
   // the All screens chain, then this screen's own (skipped if a shared event is changing screen)
+  // For "why didn't it work?" (29 Nov 2026): while a click, key or other happening is handled, conditions that turn out
+  // false are reported (hooks.onCondFalse(eventId, index in conds, the condition, what happened)); a button clicked that no event listens for is
+  // reported too (hooks.onUnheard(occ)). Not for the events that run every tick: they'd report all the time.
   #runBoth(occ) {
+    this.current = occ; this.heard = false;
     if (this.shared.length) this.#runChain(this.shared, this.#ctx(), true, occ);
     if (this.pendingScreen === null) this.#runChain(this.screen.events || [], this.#ctx(), true, occ);
+    if (occ && !this.heard && occ.name === 'clicked' && occ.instance?.kind === 'button') this.hooks.onUnheard?.(occ);
+    this.current = null;
   }
 
   #matches(trig, occ, ctx, ev) {
@@ -549,6 +555,7 @@ export class Runtime {
       if (top) {
         // trigger pass runs only matching trigger events; tick pass runs only non-trigger events
         if (occ ? (!trig || !this.#matches(trig, occ, ctx, ev)) : !!trig) { chainRan = true; continue; }
+        if (occ) this.heard = true;
       }
       if (ev.else && chainRan) continue;
       const loopC = (ev.conds || []).find((c) => CONDITIONS[c.type]?.loop);
@@ -586,7 +593,7 @@ export class Runtime {
   }
 
   #testConds(ev, ctx, matchedTrigger) {
-    for (const c of ev.conds || []) {
+    for (const [ci, c] of (ev.conds || []).entries()) {
       if (c === matchedTrigger) continue;
       const entry = CONDITIONS[c.type];
       if (!entry) { this.#error(ev.id, `Unknown condition "${c.type}"`); return false; }
@@ -602,7 +609,7 @@ export class Runtime {
         continue;
       }
       try {
-        if (!entry.test(this, ctx, c)) return false;
+        if (!entry.test(this, ctx, c)) { if (this.current) this.hooks.onCondFalse?.(ev.id, ci, c, this.current); return false; }
       } catch (e) {
         if (e instanceof ExprError) { this.#error(ev.id, this.#where(ctx, e.message)); return false; }
         throw e;
