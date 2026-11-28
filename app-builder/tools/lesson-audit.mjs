@@ -13,6 +13,10 @@
 //                                                      named <course>--<lesson>--<step>.webm), to watch what a student
 //                                                      following the ring sees
 //   --report <file.json>                               also write the results as JSON (tools/audit-page.mjs reads it)
+//   --slips                                            also run each step three more times, each with one typical
+//                                                      slip halfway (a typo, a click on another tab, Undo), and report
+//                                                      whether the guide gets the student back on track (recovered)
+//                                                      or not (LOST). Lost steps are reported but don't fail the run.
 import { readFileSync, readdirSync, statSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { page, openApp, close, region, loadProject, watchFlips, followRing } from '../tests/browser/helpers.mjs';
@@ -22,6 +26,8 @@ const args = process.argv.slice(2);
 const content = args.includes('--content') ? args[args.indexOf('--content') + 1] : null;
 const videos = args.includes('--video') ? args[args.indexOf('--video') + 1] : null;
 const reportFile = args.includes('--report') ? args[args.indexOf('--report') + 1] : null;
+const slips = args.includes('--slips');
+const SLIPS = ['typo', 'wander', 'undo'];
 const filter = args.filter((a, i) => !a.startsWith('--') && !['--content', '--video', '--report'].includes(args[i - 1]))[0] || '';
 if (videos) mkdirSync(videos, { recursive: true });
 const tidy = (x) => String(x).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
@@ -54,7 +60,7 @@ async function lessons() {
 }
 
 const all = await lessons();
-let bad = 0, total = 0, built = 0, handed = 0;
+let bad = 0, total = 0, built = 0, handed = 0, slipRuns = 0, lost = 0;
 const report = []; // { slug, title, steps: [{ title, outcome, moves, problem, video }] }
 for (const [slug, files] of Object.entries(all)) {
   if (filter && !slug.includes(filter)) continue;
@@ -65,6 +71,7 @@ for (const [slug, files] of Object.entries(all)) {
     const s = steps[i];
     if (!s.check || !s.targets.length) continue; // build steps with a clip and a code check
     total++;
+    let clean = null;
     const p = await page({ lessons: { [slug]: files }, view: [1366, 768], video: videos ? join(videos, '.raw') : null });
     try {
       await openApp(p, '?lesson=' + slug);
@@ -78,6 +85,7 @@ for (const [slug, files] of Object.entries(all)) {
       await p.waitForTimeout(2000);
       const idle = (await flips.count()) - during;
       const outcome = r.built ? 'built' : r.stop === 'checklist' ? 'checklist' : 'STUCK ' + r.stop;
+      clean = { outcome, moves: r.moves };
       const problem = outcome.startsWith('STUCK') || idle > 0 || p.errors.length;
       if (outcome === 'built') built++; else if (outcome === 'checklist') handed++;
       if (problem) bad++;
@@ -91,11 +99,40 @@ for (const [slug, files] of Object.entries(all)) {
       if (videos) { try { await p.video().saveAs(join(videos, `${tidy(slug.replace(/^code\//, ''))}--${tidy(s.title)}.webm`)); await p.video().delete(); } catch { /* no video */ } }
     }
   }
+  // the same steps again, each with one slip (only steps that ran cleanly: built or handed over)
+  if (slips) for (let i = 0, k = 0; i < steps.length; i++) {
+    const s = steps[i];
+    if (!s.check || !s.targets.length) continue;
+    const rs = rsteps[k++];
+    if (!rs || !/^(built|checklist)$/.test(rs.outcome)) continue;
+    rs.slips = [];
+    for (const kind of SLIPS) {
+      const p = await page({ lessons: { [slug]: files }, view: [1366, 768] });
+      let out;
+      try {
+        await openApp(p, '?lesson=' + slug);
+        const [file, name] = s.start.split('#');
+        await loadProject(p, JSON.parse(files[file].split('// region: ' + name + '\n')[1].split('\n// endregion')[0]));
+        await p.click(`[data-ab='tutorial-step:${i + 1}']`);
+        await p.waitForTimeout(300);
+        const r = await followRing(p, { slip: { kind, at: Math.floor(rs.moves / 2) }, maxMoves: rs.moves + 25 });
+        const outcome = r.built ? 'built' : r.stop === 'checklist' ? 'checklist' : r.stop;
+        if (!r.slipped) out = { kind, slipped: null, outcome: 'n/a', recovered: null, moves: r.moves };
+        else out = { kind, slipped: r.slipped, outcome, recovered: outcome === rs.outcome && !p.errors.length, moves: r.moves, errors: p.errors.slice(0, 2) };
+      } catch (e) { out = { kind, slipped: '?', outcome: 'error: ' + String(e.message).split('\n')[0], recovered: false, moves: 0 }; }
+      finally { await p.context().close(); }
+      rs.slips.push(out);
+      if (out.recovered !== null) { slipRuns++; if (!out.recovered) lost++; }
+      if (kind === SLIPS[0]) lines.push(`    slips in ${s.title}:`);
+      lines.push(`      ${out.recovered === null ? '·' : out.recovered ? '✓' : '✗ LOST'} ${kind}: ${out.slipped || 'no suitable move'}${out.recovered === false ? ` → ${out.outcome} after ${out.moves} moves` : ''}${out.errors?.length ? ' errors: ' + out.errors.join(' / ') : ''}`);
+    }
+  }
   if (lines.length) console.log(slug + '\n' + lines.join('\n'));
   if (rsteps.length) report.push({ slug, title: files['lesson.md'].match(/^title:\s*(.+)$/m)?.[1]?.replace(/^["']|["']$/g, '') || slug, steps: rsteps });
 }
 await close();
 if (videos) { rmSync(join(videos, '.raw'), { recursive: true, force: true }); console.log(`\nVideos: ${videos}/ (one per guided build step)`); }
-if (reportFile) writeFileSync(reportFile, JSON.stringify({ when: new Date().toISOString(), version: readFileSync(new URL('../src/version.js', import.meta.url), 'utf8').match(/'([\d.]+)'/)?.[1] || '', total, built, handed, problems: bad, lessons: report }, null, 1));
+if (reportFile) writeFileSync(reportFile, JSON.stringify({ when: new Date().toISOString(), version: readFileSync(new URL('../src/version.js', import.meta.url), 'utf8').match(/'([\d.]+)'/)?.[1] || '', total, built, handed, problems: bad, ...(slips ? { slipRuns, lost } : {}), lessons: report }, null, 1));
 console.log(`\n${total} guided build steps: ${built} built by the ring, ${handed} handed to the checklist, ${bad} with problems.`);
+if (slips) console.log(`Slips: ${slipRuns} tried, ${slipRuns - lost} recovered, ${lost} lost.`);
 process.exit(bad ? 1 : 0);

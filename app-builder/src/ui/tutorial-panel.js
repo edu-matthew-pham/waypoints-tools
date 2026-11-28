@@ -10,12 +10,19 @@
 import { h } from './dom.js';
 import { ticks, mentionedVariables, clipUrls, hintsOf, todo, missingUsed } from '../edu/tutorial.js';
 import { COMPONENTS } from '../core/components.js';
+import { closest } from '../core/names.js';
 
 const OBJECTISH = /add-object|kind:|object-menu|menu:rename/; // clip moves that add or rename objects (a rename box only after menu:rename: functions are renamed in it too)
 const VARISH = /new-variable-/; // clip moves that make a variable
 // What the lesson typed into a box in a dialog (a value or a condition), compared without spaces, as the checks do
 const flat = (x) => String(x ?? '').replace(/\s+/g, '');
 const TYPED_IN_DIALOG = (t) => t.action === 'type' && /dialog/.test(t.selector) && String(t.text ?? '').trim() !== '';
+// a table field's name typed by the clip (title, artist): a typo there breaks later moves that name the field
+const FIELD_NAME = (t) => t.action === 'type' && /Field name/.test(t.selector) && /^[A-Za-z_]\w*$/.test(String(t.text ?? '').trim());
+// clicks that add something each time (a row, a field, an action, an event, an object)
+const ADDS = /add|new-table|new-list|new-variable|duplicate/i;
+// the tab the clip is on at target i: its last tab click before i, else Design (lesson steps start there)
+const clipTab = (t, i) => { for (let k = Math.min(i, t.length) - 1; k >= 0; k--) { const m = t[k].selector.match(/\[data-ab='tab:(design|events|map)'\]/); if (m) return m[1]; } return 'design'; };
 const APP = (sel) => `.view-events .preview-col ${sel}, .view-run ${sel}`; // the running app: preview or Run tab
 
 export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getProject, onPlay, onStepDone = () => {}, store }) {
@@ -32,6 +39,13 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   let at = Number.isInteger(saved) && saved >= 0 && saved < tutorial.steps.length && store((ls) => ls.getItem(KEY)) !== null ? saved
     : Math.max(0, tutorial.steps.findIndex((_, i) => !complete(i)));
   let ptr = 0;            // which of this step's pointers is next
+  // Undo and the pointer (29 Nov 2026, found by the lesson audit's --slips): where the pointer was after each change
+  // to the app in this step, so Undo goes back to just after the change before (the clicks that made the undone change,
+  // such as adding an action and typing its value, are led again) and Redo forward. Without it, Undo left the pointer
+  // past moves that no longer had any effect, and the ring sent the student to check a value that wasn't there.
+  let marks = [], redos = [], markAt = 0;
+  let fixing = false, movedAt = 0;
+  const unmark = () => { marks = []; redos = []; markAt = 0; };
   let open = true, small = innerWidth < 700, left = false, finished = false; // phones start with just the title
   let cheer = -1; // the step that has just been completed: a green "Step done" banner until the student moves on
 
@@ -41,7 +55,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   const reopen = h('button', { class: 'btn tut-reopen', 'data-ab': 'tutorial-open', onclick: () => { open = true; draw(); } });
   document.body.append(card, reopen);
 
-  const go = (i) => { at = Math.max(0, Math.min(tutorial.steps.length - 1, i)); ptr = 0; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || ''; finished = false; cheer = -1; wasAt = at; wasComplete = complete(at); store((ls) => ls.setItem(KEY, String(at))); draw(); };
+  const go = (i) => { at = Math.max(0, Math.min(tutorial.steps.length - 1, i)); ptr = 0; unmark(); clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || ''; finished = false; cheer = -1; wasAt = at; wasComplete = complete(at); store((ls) => ls.setItem(KEY, String(at))); draw(); };
 
   function draw() {
     card.hidden = !open; reopen.hidden = open;
@@ -103,6 +117,8 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   };
   const find = (sel) => { try { const { css, nth } = parseSel(sel); const all = pick(css).filter(visible); return (nth == null ? all[0] : all[nth]) || null; } catch { return null; } };
   function target() {
+    card.dataset.ptr = ptr; // (for tests and the lesson audit)
+    fixing = false;
     if (!open || finished) return null;
     const s = tutorial.steps[at], t = s.targets;
     if (!built(at)) {
@@ -133,15 +149,28 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
         const box = find(t[k].selector);
         if (box && box.value !== undefined && String(box.value).trim() !== '' && flat(box.value) !== flat(t[k].text)) return { el: box, caption: `Not quite: check yours matches, letter for letter (spaces don\u2019t matter). Type: ${t[k].text}` };
       }
+      // a field the clip named that isn't there, but one nearly the same is (a typo, ttle for title): rename it
+      const fg = fieldGuide(t);
+      fixing = !!fg; // the moves of a fix aren't the clip's moves (renaming uses the same box as adding a field)
+      if (fg) return fg;
       // a value already added that isn't what the lesson typed: fix that before going on
       const typedBox = !document.querySelector('dialog[open]') && card.querySelector('.tut-typed');
       if (typedBox && open && !small) return { el: typedBox, caption: 'Find this in your events and check it matches, letter for letter.' };
       if (ptr < t.length) {
         const el = find(t[ptr].selector);
         if (el) return { el, caption: captionFor(t[ptr], el) };
-        const tab = t[ptr].selector.match(/\.view-(\w+)/)?.[1];
+        // not on this tab: the tab its selector names, else the one the clip was on (a student who wandered off)
+        const tab = t[ptr].selector.match(/\.view-(\w+)/)?.[1] || (getTab() !== 'run' && !document.querySelector('dialog[open]') ? clipTab(t, ptr) : null);
         if (tab && getTab() !== tab) { const te = find(`[data-ab='tab:${tab}']`); if (te) return { el: te, caption: `Open the ${tab[0].toUpperCase() + tab.slice(1)} tab.` }; }
-        if (ptr > 0) { const back = find(t[ptr - 1].selector); if (back) return { el: back, caption: t[ptr - 1].caption }; }
+        // not there yet, just after the click that opens it (a box still appearing): stay on that click a moment
+        if (ptr > 0 && Date.now() - movedAt < 1500) { const back = find(t[ptr - 1].selector); if (back) return { el: back, caption: t[ptr - 1].caption }; }
+        // gone (a menu or box closed when the student clicked elsewhere): back to the nearest earlier click that opens
+        // it again, never one that adds something (each click of + Row or + Action would add another)
+        for (let k = ptr - 1; k >= Math.max(0, ptr - 3); k--) {
+          if (t[k].action !== 'click' || ADDS.test(t[k].selector)) break;
+          const back = find(t[k].selector);
+          if (back) { ptr = k; card.dataset.next = t[k].selector; return { el: back, caption: captionFor(t[k], back) }; }
+        }
       }
       // an object that's there but needs its text (the check says text "Save"): select it, then its Text box
       const setText = items.find((i) => i.type === 'object' && i.present && i.text !== undefined);
@@ -200,6 +229,26 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     return null;
   }
 
+  // A field name typed with a slip: the clip's later moves (cells, links) can't find it. Lead the rename back.
+  function fieldGuide(t) {
+    if (document.querySelector('dialog[open]')) return null;
+    const tables = (getProject().variables || []).filter((v) => v.table);
+    const have = new Set(tables.flatMap((v) => (v.table.fields || []).map((f) => f.name)));
+    const want = [...new Set(t.slice(0, ptr).filter(FIELD_NAME).map((x) => String(x.text).trim()))].find((n) => !have.has(n));
+    if (!want) return null;
+    for (const tb of tables) {
+      const c = closest(want, (tb.table.fields || []).map((f) => f.name));
+      if (!c) continue;
+      const box = find("input[aria-label='Field name']");
+      if (box && String(box.value).trim() === c) return { el: box, caption: `Rename it ${want}, as the lesson does. Type: ${want}` };
+      const ren = find("[data-ab='menu:rename']");
+      if (ren) return { el: ren, caption: `Rename ${c} to ${want}.` };
+      const m = find(`[data-ab='field-menu:${CSS.escape(tb.name)}.${CSS.escape(c)}']`);
+      if (m) return { el: m, caption: `${c} should be ${want}, as the lesson types it: click \u22EF to rename it.` };
+    }
+    return null;
+  }
+
   // Setting an object's text: the object (by name; unnamed, the newest of that kind no rule names), selected, then
   // the Text box in Properties.
   function textGuide(item) {
@@ -211,7 +260,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     const selected = row?.getAttribute('aria-current') === 'true';
     const box = selected && find("[data-ab='prop:text']");
     if (box) return { el: box, caption: `${o.name}'s text. Type: ${item.text}` };
-    if (row) return { el: row, caption: `Select ${o.name} to set its text.` };
+    if (row && !selected) return { el: row, caption: `Select ${o.name} to set its text.` };
     if (getTab() !== 'design') { const te = find("[data-ab='tab:design']"); if (te) return { el: te, caption: 'Open the Design tab.' }; }
     return null;
   }
@@ -277,7 +326,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   let typedAt = null;
   const advance = (e, action) => {
     const t = tutorial.steps[at].targets;
-    if (!(e.target instanceof Element)) return;
+    if (!(e.target instanceof Element) || fixing) return;
     if (action === 'change' && typedAt && typedAt.el === e.target && Date.now() - typedAt.at < 1500) return;
     for (let k = ptr; k < t.length; k++) {
       if (t[k].action !== action && !(action === 'change' && (t[k].action === 'type' || t[k].key || t[k].arrows))) continue;
@@ -285,7 +334,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       let hit = false; try { hit = named(e.target, parseSel(t[k].selector).css); } catch { /* not a selector */ }
       if (hit) {
         if (action === 'change') typedAt = { el: e.target, at: Date.now() };
-        ptr = k + 1; card.dataset.next = t[ptr]?.selector || ''; setTimeout(place, 0); return;
+        ptr = k + 1; movedAt = Date.now(); card.dataset.next = t[ptr]?.selector || ''; setTimeout(place, 0); return;
       }
     }
   };
@@ -305,10 +354,20 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       try { tried = new Set(JSON.parse(store((ls) => ls.getItem(TRIED)) || '[]')); } catch { tried = new Set(); }
       const n = Number(store((ls) => ls.getItem(KEY)));
       at = Number.isInteger(n) && n >= 0 && n < tutorial.steps.length ? n : at;
-      ptr = 0; finished = false; open = true; cheer = -1; lastEl = null; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || '';
+      ptr = 0; unmark(); finished = false; open = true; cheer = -1; lastEl = null; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || '';
       done = ticks(tutorial, getSheet());
       wasAt = at; wasComplete = complete(at); lastSig = sig(); // no "Step done" banner for progress that just arrived
       draw();
+    },
+    // the student changed the app (app.js commit): remember where the pointer is
+    committed() { marks.push(markAt); markAt = ptr; redos = []; },
+    // Undo (d = -1) or Redo (+1)
+    undone(d) {
+      const t = tutorial.steps[at].targets;
+      if (d < 0 && marks.length) { redos.push(markAt); markAt = marks.pop(); }
+      else if (d > 0 && redos.length) { marks.push(markAt); markAt = redos.pop(); }
+      else return;
+      ptr = Math.min(markAt, t.length); finished = false; lastEl = null; clearedFor = new Set(); card.dataset.next = t[ptr]?.selector || '';
     },
     changed() {
       done = ticks(tutorial, getSheet());

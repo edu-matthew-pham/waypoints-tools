@@ -100,7 +100,7 @@ function setProject(p, { resetHistory = true } = {}) {
   if (resetHistory) history = new History(JSON.stringify(S.project));
 }
 function commit(source) {
-  if (history.push(JSON.stringify(S.project))) { store((ls) => ls.setItem(STORE_KEY, history.current)); edited(); }
+  if (history.push(JSON.stringify(S.project))) { store((ls) => ls.setItem(STORE_KEY, history.current)); edited(); tutorial?.committed(); }
   refresh(source);
   reportChange();
 }
@@ -113,6 +113,7 @@ function undo(d) {
   setProject(JSON.parse(json), { resetHistory: false });
   store((ls) => ls.setItem(STORE_KEY, json));
   edited();
+  tutorial?.undone(d);
   refresh();
   reportChange();
 }

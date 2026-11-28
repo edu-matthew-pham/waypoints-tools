@@ -47,8 +47,16 @@ const courses = [...new Set(report.lessons.map((l) => course(l.slug)))];
 const step = (s) => `
       <figure class="step ${kind(s)}">
         ${s.src ? `<video controls preload="none" playsinline${s.poster ? ` poster="${esc(s.poster)}"` : ''} src="${esc(s.src)}"></video>` : '<div class="novid">No video</div>'}
-        <figcaption><strong>${esc(s.title)}</strong><span class="tag">${esc(said(s))}</span><span class="meta">${s.moves} moves${s.seconds ? ` · ${s.seconds}s` : ''}</span></figcaption>
+        <figcaption><strong>${esc(s.title)}</strong><span class="tag">${esc(said(s))}</span><span class="meta">${s.moves} moves${s.seconds ? ` · ${s.seconds}s` : ''}</span>${slipLine(s)}</figcaption>
       </figure>`;
+
+// one slip each, halfway (--slips): did the guide get the student back on track?
+const SLIP_NAME = { typo: 'a typo', wander: 'another tab', undo: 'Undo' };
+const slipLine = (s) => {
+  const tried = (s.slips || []).filter((x) => x.recovered !== null);
+  if (!tried.length) return '';
+  return `<span class="slips">With ${tried.map((x) => `<span class="${x.recovered ? 'rec' : 'lost'}" title="${esc(x.slipped + (x.recovered ? ': back on track' : ': lost (' + x.outcome + ')'))}">${esc(SLIP_NAME[x.kind] || x.kind)} ${x.recovered ? '\u2713' : '\u2717'}</span>`).join(' ')}</span>`;
+};
 
 const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -63,7 +71,7 @@ h1,h2,h3{line-height:1.15;text-wrap:balance;margin:0}
 .top{background:var(--band);color:#fff}
 .top h1{font-size:clamp(28px,4.2vw,42px)}
 .top p{max-width:70ch;color:#c9d4ee;margin:10px 0 0}
-.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px;max-width:900px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:20px;max-width:1100px}
 .fg{background:rgba(255,255,255,.08);border-radius:12px;padding:12px 14px}
 .fg b{display:block;font-size:clamp(26px,3.4vw,34px);line-height:1}
 .fg span{font-size:13px;color:#c9d4ee}
@@ -84,6 +92,7 @@ figcaption strong{font-weight:600}
 .tag{font-size:13px;font-weight:600}
 .built .tag{color:var(--ok)}.hand .tag{color:var(--hand)}.stuck .tag{color:var(--bad)}
 .meta{font-size:13px;color:var(--muted)}
+.slips{font-size:13px;color:var(--muted)}.slips .rec{color:var(--ok)}.slips .lost{color:var(--bad);font-weight:600}
 .note{color:var(--muted);font-size:14px;max-width:78ch}
 @media(max-width:600px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body>
@@ -94,12 +103,13 @@ figcaption strong{font-weight:600}
     <div class="fg"><b>${report.total}</b><span>guided build steps</span></div>
     <div class="fg ok"><b>${report.built}</b><span>guide leads all the way</span></div>
     <div class="fg hand"><b>${report.handed}</b><span>hand over to the checklist</span></div>
-    <div class="fg${report.problems ? ' bad' : ''}"><b>${report.problems}</b><span>with problems</span></div>
+    <div class="fg${report.problems ? ' bad' : ''}"><b>${report.problems}</b><span>with problems</span></div>${report.slipRuns ? `
+    <div class="fg${report.lost ? ' bad' : ' ok'}"><b>${report.slipRuns - report.lost}/${report.slipRuns}</b><span>slips put right</span></div>` : ''}
   </div>
 </header>
 <nav aria-label="Lessons">${report.lessons.map((l) => `<a href="#${esc(id(l.slug))}">${esc(l.title)}</a>`).join('')}</nav>
 <main class="band">
-  <p class="note">"Hands over to the checklist" is expected: the lesson's clip shows part of the step and its text asks for the rest, so the guide stops and the card's checklist takes over. Videos load when you press play.</p>
+  <p class="note">${report.slipRuns ? 'Each step is also run three more times, each with one slip halfway (a typo, a click on another tab, or Undo); ✓ means the guide got the student back on track. ' : ''}"Hands over to the checklist" is expected: the lesson's clip shows part of the step and its text asks for the rest, so the guide stops and the card's checklist takes over. Videos load when you press play.</p>
   ${courses.map((c) => `<section><h2>${esc(c)}</h2>${report.lessons.filter((l) => course(l.slug) === c).map((l) => `
     <div class="lesson" id="${esc(id(l.slug))}"><h3>${esc(l.title)}</h3><div class="grid">${l.steps.map(step).join('')}
     </div></div>`).join('')}</section>`).join('')}
