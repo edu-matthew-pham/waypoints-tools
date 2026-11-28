@@ -859,3 +859,11 @@ button.item.guided .val { font-family: ui-monospace, SFMono-Regular, Menlo, Cons
 .tl-title .tag { font-weight: 500; font-size: 11px; }
 .tl-title .tag.on { background: #fde68a; }
 .tl-sum { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+/* auto-save status beside Save (autosave.js): quiet when saved, noticeable when only in this browser or not saved */
+.top .ab-saved { flex: none; border: 0; background: transparent; color: rgba(255, 255, 255, .85); font: inherit; font-size: 12px; padding: 4px 8px; border-radius: 999px; white-space: nowrap; cursor: pointer; }
+.top .ab-saved:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+.top .ab-saved[data-kind="ok"]::before { content: "\2713\00a0"; }
+.top .ab-saved[data-kind="here"] { background: rgba(255, 255, 255, .14); color: #fff; }
+.top .ab-saved[data-kind="bad"] { background: #fff4d6; color: #7a4b00; font-weight: 600; }
+.top .ab-saved:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+@media (max-width: 700px) { .top .ab-saved[data-kind="ok"] { display: none; } }
