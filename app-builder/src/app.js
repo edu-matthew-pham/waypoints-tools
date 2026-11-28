@@ -36,6 +36,7 @@ import { DRIVE, configured } from './drive/config.js';
 import { createOneDrive } from './drive/onedrive.js';
 import { createGoogleDrive } from './drive/gdrive.js';
 import { driveDialog } from './ui/drive-dialog.js';
+import { createAutosave, createNudge, ago as savedAgo } from './autosave.js';
 
 // ?sample=water opens that lesson project. Each lesson link keeps its own saved work, so a student who
 // comes back (or refreshes) carries on where they were; "Start again" reloads the original.
@@ -99,7 +100,7 @@ function setProject(p, { resetHistory = true } = {}) {
   if (resetHistory) history = new History(JSON.stringify(S.project));
 }
 function commit(source) {
-  if (history.push(JSON.stringify(S.project))) store((ls) => ls.setItem(STORE_KEY, history.current));
+  if (history.push(JSON.stringify(S.project))) { store((ls) => ls.setItem(STORE_KEY, history.current)); edited(); }
   refresh(source);
   reportChange();
 }
@@ -111,6 +112,7 @@ function undo(d) {
   if (json == null) return;
   setProject(JSON.parse(json), { resetHistory: false });
   store((ls) => ls.setItem(STORE_KEY, json));
+  edited();
   refresh();
   reportChange();
 }
@@ -137,6 +139,7 @@ Object.assign(hooks, { commit, refresh, select, notify, setTab });
 
 // ---------------- top bar & tabs ----------------
 function renderTop() {
+  paintStatus();
   const sel = h('select', { class: 'ctl', 'data-ab': 'samples', 'aria-label': 'Load a sample' },
     h('option', { value: '' }, 'Samples…'),
     Object.keys(SAMPLES).map((n) => h('option', { value: n }, n)));
@@ -180,6 +183,7 @@ function renderTop() {
       (canPick || Object.keys(drives).length) ? h('button', { class: 'btn icon-only save-as', 'data-ab': 'save-as', 'aria-haspopup': Object.keys(drives).length ? 'menu' : null,
         title: Object.keys(drives).length ? 'Save to… this computer or your drive (Ctrl+Shift+S)' : 'Save as… a new file (Ctrl+Shift+S)',
         onclick: (e) => (Object.keys(drives).length ? saveMenuAt(e.currentTarget) : saveFile({ as: true })) }, h('span', { 'aria-hidden': 'true' }, '▾'), h('span', { class: 'lbl' }, 'Save to…')) : '',
+      statusEl,
       h('button', { class: 'btn', 'data-ab': 'share', title: 'Share a link to your working app', onclick: shareApp }, icon('share'), 'Share'),
       h('button', { class: 'btn', 'data-ab': 'continue', title: 'Carry on with this app (and your tutorial step) on another computer or tablet', onclick: continueElsewhere }, icon('carry'), 'Other device')),
     h('span', { class: 'grp' },
@@ -242,7 +246,8 @@ async function loadProject(p, { toRecent = true } = {}) {
   await prepareMedia(p);
   const before = history && S.project;
   if (toRecent && before) keepInRecent(before);
-  saveTo = null; // a different app: the next Save asks where
+  setTarget(null); // a different app: the next Save asks where (and nothing auto-saves over the old one's file)
+  nudge.reset(); downloaded = null;
   setTab('design');
   S.screenId = null; S.selId = null; S.sheet = 'screen';
   setProject(p, { resetHistory: !before });
@@ -309,7 +314,7 @@ async function chooseAndSave(remembered) {
 }
 async function writeTo(handle, remembered, target) {
   // the app gained its first picture or recording since: a .json file can't hold it, so ask for a new place
-  if (savesAsZip(S.project, remembered) !== target.zip) { saveTo = null; notify('This app now has pictures or sounds, so it saves as a .zip: choose where.'); saveFile({ as: true }); return; }
+  if (savesAsZip(S.project, remembered) !== target.zip) { setTarget(null); notify('This app now has pictures or sounds, so it saves as a .zip: choose where.'); saveFile({ as: true }); return; }
   let file;
   try { file = await buildSave(S.project, remembered, progressNow()); } catch (e) { notify('Could not save: ' + (e?.message || 'unknown problem')); return; }
   missingNote(file);
@@ -318,11 +323,10 @@ async function writeTo(handle, remembered, target) {
     const w = await handle.createWritable();
     await w.write(new Blob([file.data], { type: file.type }));
     await w.close();
-    saveTo = target;
-    renderTop();
+    setTarget(target);
     notify(`Saved to ${handle.name}`);
   } catch (e) {
-    saveTo = null; renderTop();
+    setTarget(null);
     notify('Could not save to that file (' + (e?.message || 'it may have moved') + '). Press Save to choose again.');
   }
 }
@@ -344,6 +348,7 @@ async function download(remembered) {
   }
   const a = h('a', { href: URL.createObjectURL(new Blob([file.data], { type: file.type })), download: file.filename });
   document.body.append(a); a.click(); a.remove();
+  downloaded = Date.now(); nudge.reset(); paintStatus(); // a copy in Downloads: no reminder for a while
 }
 // Open: the computer's Open box where the browser allows it, so Save then goes back to that same file
 async function openFile() {
@@ -367,7 +372,7 @@ async function openRead({ project, remembered, progress, missing }, target) {
   // what the app kept while running goes back first, so its pictures and recordings load with the project
   if (remembered) store((ls) => { for (const [k, v] of Object.entries(remembered)) ls.setItem(`${STORE_KEY}.remember.${k}`, JSON.stringify(v)); });
   await loadProject(project);
-  if (target) { saveTo = { ...target, kept: !!remembered }; renderTop(); }
+  if (target) setTarget({ ...target, kept: !!remembered });
   if (missing) notify(`${missing} picture${missing === 1 ? '' : 's'} or recording${missing === 1 ? '' : 's'} weren’t in the file.`);
   if (progress) carryOn({ project, remembered, progress });
 }
@@ -393,14 +398,14 @@ function driveBox(d, mode) {
     here: mode === 'save' ? () => saveFile({ as: true }) : openFile,
     save: saveToDrive,
     open: async (dd, it) => { await openRead(await readProjectFile(await dd.open(it.id)), { drive: dd.id, id: it.id, name: it.name, zip: /\.zip$/i.test(it.name) }); notify(`Opened ${it.name.replace(/\.app\.(json|zip)$/i, '')} from ${dd.name}.`); },
-    removed: (dd, it) => { if (saveTo?.drive === dd.id && saveTo.id === it.id) { saveTo = null; renderTop(); } } }); // the app stays open; Save asks where
+    removed: (dd, it) => { if (saveTo?.drive === dd.id && saveTo.id === it.id) setTarget(null); } }); // the app stays open; Save asks where
 }
 // Save to a drive: over an app already there (id), or as a new one (name). A drive save holds everything, like Continue:
 // the app, what it kept, the tutorial step.
-async function saveToDrive(d, { id = null, name = null } = {}) {
+async function saveToDrive(d, { id = null, name = null, quiet = false } = {}) {
   const kept = rememberedNow();
   const file = await buildSave(S.project, Object.keys(kept).length ? kept : null, progressNow());
-  missingNote(file);
+  if (!quiet) missingNote(file);
   const zip = /\.zip$/.test(file.filename), ext = zip ? '.app.zip' : '.app.json';
   let target = id, filename;
   if (id) {
@@ -416,9 +421,10 @@ async function saveToDrive(d, { id = null, name = null } = {}) {
     for (let n = 2; taken.has(filename.toLowerCase()); n++) filename = base.replace(/(\.app\.(json|zip))$/i, ` (${n})$1`);
   }
   const done = await d.save({ name: filename, data: file.data, type: file.type, id: target });
-  saveTo = { drive: d.id, id: done.id, name: done.name || filename, zip, kept: true };
-  renderTop();
-  notify(`Saved to ${d.name}: ${saveTo.name.replace(/\.app\.(json|zip)$/i, '')}`);
+  const t = { drive: d.id, id: done.id, name: done.name || filename, zip, kept: true };
+  if (quiet && saveTo?.drive === t.drive && saveTo.id === t.id) return; // auto-save: same file, nothing to redraw
+  setTarget(t, { fresh: !quiet });
+  if (!quiet) notify(`Saved to ${d.name}: ${saveTo.name.replace(/\.app\.(json|zip)$/i, '')}`);
 }
 
 // ---------------- continue on another device (carry.js) ----------------
@@ -613,6 +619,79 @@ document.addEventListener('keydown', (e) => {
   if (S.tab === 'design' && !typing && design.onKey(e)) e.preventDefault();
 });
 
+// ---------------- auto-save (autosave.js) ----------------
+// Every change is kept in this browser (commit). Once the app has been saved to a drive, or to a file this browser
+// can write to again, auto-save keeps that copy up to date too: about 20 s after the student stops, at most once a
+// minute, straight away when a guided step is done or the tab is hidden. Beside Save, a line says where things stand.
+// An app that is only in this browser gets a reminder after 10 minutes of work (shared and reset laptops lose it).
+let downloaded = null; // when Save last downloaded a copy (browsers that can't write a file again)
+const auto = createAutosave({ save: () => saveQuietly(), onState: (st) => { paintStatus(); keepTarget(st.savedAt); } });
+const nudge = createNudge();
+function edited() { auto.changed(); if (!saveTo) nudge.changed(); }
+// saveTo changes only here: a new place to save to (or none). fresh: a save just happened.
+function setTarget(t, { fresh = true } = {}) {
+  saveTo = t;
+  auto.reset(!!t);
+  if (t && !fresh) auto.changed();
+  if (t) nudge.reset();
+  keepTarget(auto.state().savedAt);
+  renderTop();
+}
+// a drive file is remembered for after a reload, with when it was last saved
+function keepTarget(at) {
+  const t = saveTo;
+  store((ls) => (t?.drive ? ls.setItem(STORE_KEY + '.saveto', JSON.stringify({ drive: t.drive, id: t.id, name: t.name, zip: t.zip, kept: t.kept, at })) : ls.removeItem(STORE_KEY + '.saveto')));
+}
+async function saveQuietly() {
+  if (saveTo?.drive) {
+    const d = drives[saveTo.drive];
+    if (!d) throw Object.assign(new Error('Press Save to choose where.'), { code: 'permission' });
+    try { await saveToDrive(d, { id: saveTo.id, quiet: true }); }
+    catch (e) { if (e?.code === 'signin') throw Object.assign(new Error(`Sign in again to keep saving to ${d.name}.`), { code: 'signin' }); throw e; }
+    return;
+  }
+  const t = saveTo, handle = t?.handle;
+  if (!handle) throw Object.assign(new Error('Press Save to choose where.'), { code: 'permission' });
+  const remembered = t.kept ? rememberedNow() : null;
+  if (savesAsZip(S.project, remembered) !== t.zip) throw Object.assign(new Error('This app now has pictures or sounds: press Save to choose where its .zip goes.'), { code: 'permission' });
+  if ((await handle.queryPermission?.({ mode: 'readwrite' })) !== 'granted') throw Object.assign(new Error(`Press Save to keep saving to ${handle.name}.`), { code: 'permission' });
+  const file = await buildSave(S.project, remembered, progressNow());
+  const w = await handle.createWritable();
+  await w.write(new Blob([file.data], { type: file.type }));
+  await w.close();
+}
+// the line beside Save
+const statusEl = h('button', { class: 'ab-saved', 'data-ab': 'save-status', type: 'button', onclick: () => saveFile() });
+function paintStatus() {
+  if (!history) return;
+  const st = auto.state(), where = saveTo?.drive ? drives[saveTo.drive]?.name || 'your drive' : saveTo?.handle?.name || '';
+  let text, tip, kind;
+  if (!saveTo) {
+    if (downloaded) { text = `Copy downloaded ${savedAgo(downloaded)}`; tip = 'Changes since then are only in this browser. Press to save again.'; kind = 'here'; }
+    else { text = 'Only in this browser'; tip = 'This app is kept in this browser only. Press to save a copy you can\u2019t lose.'; kind = 'here'; }
+  } else if (st.saving) { text = 'Saving\u2026'; tip = `Saving to ${where}`; kind = 'ok'; }
+  else if (st.paused) { text = 'Not saved: ' + (saveTo.drive ? 'sign in again' : 'press Save'); tip = st.failed || 'Press to save.'; kind = 'bad'; }
+  else if (st.failed) { text = 'Not saved yet: trying again soon'; tip = st.failed; kind = 'bad'; }
+  else { text = `Saved ${st.savedAt ? savedAgo(st.savedAt) : ''}`.trim(); tip = `Saved to ${where}. Changes save by themselves.`; kind = 'ok'; }
+  statusEl.textContent = text; statusEl.title = tip; statusEl.dataset.kind = kind;
+  statusEl.setAttribute('aria-label', text + '. ' + tip);
+}
+setInterval(() => {
+  paintStatus();
+  if (!saveTo && !S.playing && nudge.due()) notify(`This app is only kept in this browser, which can be cleared. Press Save to keep a copy${Object.keys(drives).length ? ' in your drive or' : ''} on this computer.`);
+}, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') auto.flush(); });
+addEventListener('beforeunload', (e) => {
+  const st = auto.state();
+  // unsaved changes for the chosen file, or long work that is only in this browser: ask before leaving
+  if ((saveTo && (st.pending || st.saving)) || (!saveTo && !downloaded && nudge.worked() >= 10 * 60e3)) { auto.flush(); e.preventDefault(); e.returnValue = ''; }
+});
+// After a reload, carry on saving to the same drive file (a file on this computer has to be chosen again)
+try {
+  const t = JSON.parse(store((ls) => ls.getItem(STORE_KEY + '.saveto')) || 'null');
+  if (t?.drive && drives[t.drive]) { const { at, ...rest } = t; saveTo = rest; auto.reset(true, at || null); renderTop(); }
+} catch { /* none */ }
+
 // a shared link pasted into this same tab only changes the # part, which doesn't reload the page: start again
 addEventListener('hashchange', () => { if (/^#(play|open|continue)=/.test(location.hash)) location.reload(); });
 
@@ -704,7 +783,7 @@ window.__app = { S, setTab, loadProject }; // handy for debugging and tests
 if (lesson) tutorialTitle = lesson.title || '';
 if (carried?.progress) carryOn(carried); // a step for a tutorial that isn't open here
 if (lesson) tutorial = startTutorial({ tutorial: lesson, id: tutorialLink.id, lessonUrl: tutorialLink.url, getSheet: () => sheetText(S.project), getTab: () => S.tab, getProject: () => S.project, store,
-  onPlay: (ref, opts) => playFinished(lesson, ref, opts) });
+  onPlay: (ref, opts) => playFinished(lesson, ref, opts), onStepDone: () => auto.flush() });
 
 // An embedding page (a lesson) can start, reset and read the project. See src/embed.js.
 embed.start({

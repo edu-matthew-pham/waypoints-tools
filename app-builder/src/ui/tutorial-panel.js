@@ -18,7 +18,7 @@ const flat = (x) => String(x ?? '').replace(/\s+/g, '');
 const TYPED_IN_DIALOG = (t) => t.action === 'type' && /dialog/.test(t.selector) && String(t.text ?? '').trim() !== '';
 const APP = (sel) => `.view-events .preview-col ${sel}, .view-run ${sel}`; // the running app: preview or Run tab
 
-export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getProject, onPlay, store }) {
+export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getProject, onPlay, onStepDone = () => {}, store }) {
   const KEY = 'appbuilder.tutorial.' + id + '.step';
   const TRIED = 'appbuilder.tutorial.' + id + '.tried';
   let done = ticks(tutorial, getSheet());
@@ -235,7 +235,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   let wasComplete = complete(at), wasAt = at;
   function celebrate() {
     const now = complete(at);
-    if (wasAt === at && !wasComplete && now) cheer = at;
+    if (wasAt === at && !wasComplete && now) { cheer = at; onStepDone(at); } // (auto-save saves straight away)
     if (!now && cheer === at) cheer = -1;
     wasComplete = now; wasAt = at;
   }

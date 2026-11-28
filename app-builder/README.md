@@ -302,6 +302,35 @@ licences ask for one) then shows in a line under the running app. The sheet text
   renaming it). Test: tests/browser/tutorial.test.mjs › a typo in a value box; `npm run audit:lessons` unchanged
   (18 built, 17 checklist, the same 2 stuck steps as before).
 
+## Auto-save and the line beside Save (1.15, 29 Nov 2026)
+
+Every change was already kept in the browser, but that is the only copy until the student saves, and shared or reset
+school laptops, cleared history and private windows lose it. Now (`src/autosave.js`, wired in `src/app.js`):
+
+- **Auto-save** to wherever the app was last saved or opened: a drive file (OneDrive, Google Drive) or a file on this
+  computer where the browser can write to it again (Chrome, Edge). About 20 s after the student stops changing
+  things, at most once a minute, straight away when a guided step is done or the tab is hidden. Quiet: no message.
+  A drive file is remembered for after a reload (`<store key>.saveto`); a file on this computer has to be chosen again.
+  Opening or starting another app stops auto-save, so nothing is written over the old app's file.
+- **A line beside Save**: *Saved 3 min ago* (hidden on phones), *Only in this browser*, *Copy downloaded …* (browsers
+  that download each Save), or *Not saved: sign in again* / *press Save* (signed out of the drive, or the browser wants
+  permission for the file again; auto-save then waits, with no retry loop). Pressing it is Save.
+- **A reminder** when the app is only in this browser: after 10 minutes of work, then every 30 minutes; and the
+  browser asks before leaving the page then, or while auto-save still has changes to write.
+
+Tests: `tests/autosave.test.js` (timing, on a pretend clock), `tests/browser/autosave.test.mjs` (a pretend Save box:
+the file updated after a change, permission needed again, another app not saved over the old file, the reminder and
+a downloaded copy). Not yet tried: whether a drive sign-in lasts a whole lesson on school laptops (the refresh token
+should keep it going; when it doesn't, the line says *sign in again*).
+
+## The audit page (29 Nov 2026)
+
+The weekly lesson audit also makes a page of every guided step's video, in course order, with what happened
+(`node tools/lesson-audit.mjs --video videos --report report.json`, then `node tools/audit-page.mjs videos report.json
+audit-page`). `.github/workflows/pages.yml` publishes the site from main (Settings › Pages › Source: GitHub Actions)
+with the newest page at https://tools.learningwaypoints.com/app-builder/audit/ (unlisted, noindex), after each tests
+run on main and on every push to main.
+
 ## Videos of the lesson audit (28 Nov 2026)
 
 `node tools/lesson-audit.mjs --video <folder>` (also with `--content` and a filter word) records each guided build
