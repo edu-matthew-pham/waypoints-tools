@@ -319,9 +319,9 @@ How: `runtime.js` reports `hooks.onCondFalse(eventId, index, condition, what hap
 `run-engine.js` (Runner) marks the sheet (`falseAt` in `ui/event-sheet.js`) and shows the note (`.ab-runnote`).
 Tests: `tests/why.test.js`, `tests/browser/why.test.mjs`.
 
-Also: in guided mode, a box the student is typing in is never skipped as "already holds the lesson's value" (on a slow
-computer that could skip the next box with the same selector, such as the next field's name), and Enter then the
-browser's change event count as one move by the box's value, not by time.
+Also: in guided mode, a box the student is typing in isn't skipped as "already holds the lesson's value" when the clip
+types into the same box again next (on a slow computer that could skip the next field's name), and Enter then the
+browser's change event count as one move up to 3 seconds apart (was 1.5).
 
 ## A student who slips (1.15.1, 29 Nov 2026)
 
