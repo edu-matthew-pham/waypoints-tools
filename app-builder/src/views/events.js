@@ -77,7 +77,7 @@ export function initEvents(root) {
   const problems = h('div', { class: 'problems' });
   let active = false, auto = true, timer = 0, pickCancel = null;
 
-  const runner = new Runner(stageHost, { problems, flash: (id) => sheet.flash(id) });
+  const runner = new Runner(stageHost, { problems, flash: (id) => sheet.flash(id), falseAt: (id, i) => sheet.falseAt(id, i) });
   const restart = () => { if (active) { cancelPick(); runner.start(S.project, S.screenId); } };
   const later = () => { clearTimeout(timer); if (auto) timer = setTimeout(restart, 250); };
 

@@ -89,30 +89,52 @@ export const stepBuilt = (p) => p.evaluate(() => !!document.querySelector('.tut-
 
 // A student who does only what the ring and its caption say, until the step is built (or the ring hands over to the
 // checklist, or there is no ring, or it repeats itself). Returns { built, moves, stop }.
-export async function followRing(p, { maxMoves = 45, pause = 350 } = {}) {
+//
+// slip: { kind, at } makes one typical student slip, once, at move `at` or the first suitable move after it (the
+// lesson audit's --slips), then carries on following the ring. Kinds:
+//   typo    types the box's value with its second letter missing (MinutesInput → MnutesInput)
+//   wander  clicks another tab (Design, Events or Map) instead of what the ring points at
+//   undo    presses Undo straight after doing the move
+// The result then has slipped: what was done (null if the step had no suitable move).
+export async function followRing(p, { maxMoves = 45, pause = 350, slip = null } = {}) {
   const seen = [];
+  let slipped = null;
+  const result = (r) => (slip ? { ...r, slipped } : r);
   for (let moves = 0; moves < maxMoves; moves++) {
-    if (await stepBuilt(p)) return { built: true, moves, stop: 'built' };
+    if (slip && !slipped && moves >= slip.at && slip.kind === 'wander' && !(await p.locator('dialog[open]').count())) { // (a tab can't be clicked under an open box)
+      const tab = await p.evaluate(() => ['design', 'events', 'map'].find((t) => !document.querySelector(`[data-ab='tab:${t}']`)?.classList.contains('on') && document.querySelector(`[data-ab='tab:${t}']`)?.getAttribute('aria-selected') !== 'true'));
+      if (tab) { await p.click(`[data-ab='tab:${tab}']`); slipped = 'clicked the ' + tab + ' tab'; await p.waitForTimeout(pause); }
+    }
+    if (await stepBuilt(p)) return result({ built: true, moves, stop: 'built' });
     await p.waitForTimeout(pause);
     const r = await ring(p);
-    if (!r) return { built: await stepBuilt(p), moves, stop: 'no ring' };
-    if (r.caption.startsWith('Still to do')) return { built: false, moves, stop: 'checklist' };
+    if (!r) return result({ built: await stepBuilt(p), moves, stop: 'no ring' });
+    if (r.caption.startsWith('Still to do')) return result({ built: false, moves, stop: 'checklist' });
     const key = r.ab + '|' + r.caption;
+    if (process.env.RING_TRACE) console.log(`  ${moves}: [${r.tab || ''}] ${r.ab} | ${r.caption}`);
     seen.push(key);
-    if (seen.length > 3 && seen.slice(-4).every((x) => x === key)) return { built: false, moves, stop: 'repeats: ' + key };
+    if (seen.length > 3 && seen.slice(-4).every((x) => x === key)) return result({ built: false, moves, stop: 'repeats: ' + key });
     if (r.tag === 'INPUT' && /^(checkbox|radio)$/.test(await p.getAttribute('[data-ringed]', 'type') || '')) await p.click('[data-ringed]'); // a tick box: click it
     else if (/^(INPUT|TEXTAREA)$/.test(r.tag)) {
       const text = /Leave it empty\.$/.test(r.caption) ? '' : r.caption.match(/Type: (.*)$/)?.[1] ?? r.caption.match(/^(?:Type|Make a variable called) (\w+)/)?.[1];
-      if (text == null) return { built: false, moves, stop: 'a box with nothing to type: ' + r.caption };
+      if (text == null) return result({ built: false, moves, stop: 'a box with nothing to type: ' + r.caption });
       const startAt = r.caption.match(/^Make a variable called \S+, starting at (.+?): /)?.[1];
       if (startAt != null) await p.fill("[data-ab='new-variable-value']", startAt);
-      await p.fill('[data-ringed]', text);
+      let typed = text;
+      const ch = [...text], drop = ch.findIndex((c, n) => n >= 1 && /[A-Za-z]/.test(c)); // a letter, not half an emoji
+      if (slip?.kind === 'typo' && !slipped && moves >= slip.at && ch.length >= 3 && drop > 0) { typed = ch.filter((_, n) => n !== drop).join(''); slipped = `typed ${typed} for ${text}`; }
+      await p.fill('[data-ringed]', typed);
       await p.press('[data-ringed]', r.inDialog || r.prop ? 'Tab' : 'Enter');
     } else if (r.tag === 'SELECT') {
       const pick = r.caption.match(/Choose: (.*)$/)?.[1];
-      if (!pick) return { built: false, moves, stop: 'a dropdown with nothing to choose: ' + r.caption };
+      if (!pick) return result({ built: false, moves, stop: 'a dropdown with nothing to choose: ' + r.caption });
       await p.selectOption('[data-ringed]', { label: pick });
     } else await p.click('[data-ringed]', { timeout: 3000 });
+    if (slip?.kind === 'undo' && !slipped && moves >= slip.at && (await p.waitForTimeout(pause), !(await p.locator('dialog[open]').count()))) {
+      await p.evaluate(() => document.activeElement?.blur());
+      await p.keyboard.press('Control+z');
+      slipped = 'pressed Undo after: ' + r.caption.slice(0, 60);
+    }
   }
-  return { built: await stepBuilt(p), moves: maxMoves, stop: 'too many moves' };
+  return result({ built: await stepBuilt(p), moves: maxMoves, stop: 'too many moves' });
 }

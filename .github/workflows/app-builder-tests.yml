@@ -6,7 +6,8 @@
 #      ring through real lessons in tests/fixtures, the card staying put, Choose a photo/sound, the Tutorials list)
 # And, weekly and on demand, the lesson audit: the follow-the-ring student through every published lesson on the
 # tutorials site, reporting steps that get stuck, flip or error (a lesson change can need an App Builder change, or
-# the other way round). It also makes the audit page (every guided step's video), which pages.yml publishes.
+# the other way round), and each step again with one slip (a typo, another tab, Undo) to check the guide recovers.
+# It also makes the audit page (every guided step's video), which pages.yml publishes.
 name: "App Builder: tests"
 on:
   push:
@@ -56,7 +57,7 @@ jobs:
       - name: Lesson audit (every published App Builder lesson)
         run: |
           set -o pipefail
-          npm run audit:lessons -- --video videos --report report.json | tee audit.txt
+          npm run audit:lessons -- --video videos --report report.json --slips | tee audit.txt
       - name: Summary
         if: always()
         run: |

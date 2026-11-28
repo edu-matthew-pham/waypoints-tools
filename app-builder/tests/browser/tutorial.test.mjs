@@ -176,3 +176,26 @@ test('a typo in a value box: the ring goes back to it, then the card says what t
   assert.match(r.caption, /^Find this in your events and check it matches/);
   assert.deepEqual(p.errors, []);
 });
+
+// Undo in the middle of a step (29 Nov 2026, found by the lesson audit's --slips): the ring goes back to the moves that
+// made the undone change (add the action, type its value), not on to a check of a value that is no longer there.
+test('Undo halfway through a step: the ring leads the undone moves again, and the step still finishes', async () => {
+  const p = await atStep('practice-tracker', /^Build 3/);
+  const r = await followRing(p, { slip: { kind: 'undo', at: 4 } });
+  assert.ok(r.slipped, 'an Undo was pressed');
+  assert.equal(r.built ? 'built' : r.stop, 'checklist', `stopped: ${r.stop} after ${r.moves} moves`);
+  assert.deepEqual(p.errors, []);
+});
+
+// More slips the lesson audit found (29 Nov 2026): a typo in a field's name (ttle for title: later moves type into
+// that field's cells, and there was nothing to point at, so the ring clicked + Row again and again), and a click on
+// another tab in the middle of a rename (the box closed; the ring handed over to the checklist).
+for (const kind of ['typo', 'wander']) {
+  test(`one-table Build 1 with a slip (${kind}): the ring leads it back and the step is built`, async () => {
+    const p = await atStep('one-table', /^Build 1/);
+    const r = await followRing(p, { slip: { kind, at: 4 } });
+    assert.ok(r.slipped, 'the slip happened');
+    assert.equal(r.built ? 'built' : r.stop, 'built', `after "${r.slipped}" stopped: ${r.stop} after ${r.moves} moves`);
+    assert.deepEqual(p.errors, []);
+  });
+}

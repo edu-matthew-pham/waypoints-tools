@@ -302,6 +302,49 @@ licences ask for one) then shows in a line under the running app. The sheet text
   renaming it). Test: tests/browser/tutorial.test.mjs › a typo in a value box; `npm run audit:lessons` unchanged
   (18 built, 17 checklist, the same 2 stuck steps as before).
 
+## Why didn't it run? (1.16, 29 Nov 2026)
+
+Event sheets fail silently: a condition is false, or nothing listens for a click. While the app runs (the Events
+tab's preview and the Run tab), App Builder now says why, as it happens:
+
+- **A condition that was false** when its event was checked is marked on the sheet for a few seconds (red outline,
+  *✗ false*, tooltip "False just now, so this event's actions didn't run").
+- **A note under the app** for a click: *Save was clicked, but "Variable Minutes > 5" was false, so that event's
+  actions didn't run.*, or *Nothing happens when Help is clicked: no event starts with "Help is clicked".* (buttons
+  only: clicking a text or picture with no event is normal).
+- Only for something that happened (a click, a key, typing, a timer, a message): events checked every tick would mark
+  themselves all the time. Events that ran already flash green, and variables show their values beside them.
+
+How: `runtime.js` reports `hooks.onCondFalse(eventId, index, condition, what happened)` and `hooks.onUnheard(occ)`;
+`run-engine.js` (Runner) marks the sheet (`falseAt` in `ui/event-sheet.js`) and shows the note (`.ab-runnote`).
+Tests: `tests/why.test.js`, `tests/browser/why.test.mjs`.
+
+Also: in guided mode, a box the student is typing in isn't skipped as "already holds the lesson's value" when the clip
+types into the same box again next (on a slow computer that could skip the next field's name), and Enter then the
+browser's change event count as one move up to 3 seconds apart (was 1.5).
+
+## A student who slips (1.15.1, 29 Nov 2026)
+
+`node tools/lesson-audit.mjs --slips` runs each guided build step three more times, each with one typical slip about
+halfway (`followRing`'s `slip` in `tests/browser/helpers.mjs`): a **typo** (a letter missing from what the ring says to
+type), a click on **another tab**, or **Undo** straight after a move. It reports whether the guide got the student
+back on track (✓) or not (LOST). The weekly audit runs it, and the audit page shows each step's slips. First run:
+85 slips, 6 lost. Fixed in guided mode (`src/ui/tutorial-panel.js`):
+
+- **Undo and Redo move the pointer back** to just after the change before (`committed`, `undone`, called by
+  `app.js`), so the moves that made the undone change are led again. Before, the ring sent the student to check a
+  value that no longer existed.
+- **Another tab mid-step**: when what the clip points at isn't there, the ring points at the tab the clip was on
+  (`clipTab`); a selected object whose Text box isn't showing leads to the Design tab first.
+- **A box that closed** (a rename box, when the student clicked elsewhere): the ring goes back to the nearest earlier
+  click that opens it again, never one that adds something; before, it could click + Row again and again.
+- **A typo in a table field's name** (ttle for title): the ring leads renaming it (`fieldGuide`); moves made while
+  fixing it don't count as the clip's moves.
+
+Now: 103 slips, all put right (one was the slip tool splitting an emoji; it now drops only a letter). The clean run is
+unchanged (37 steps: 21 built, 16 checklist, 0 problems). Tests: `tests/browser/tutorial.test.mjs` › Undo halfway,
+one-table with a typo, with another tab.
+
 ## Auto-save and the line beside Save (1.15, 29 Nov 2026)
 
 Every change was already kept in the browser, but that is the only copy until the student saves, and shared or reset
