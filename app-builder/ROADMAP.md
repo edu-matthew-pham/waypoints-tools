@@ -155,11 +155,12 @@ Later (optional): a **storyboard strip** (click a route through the map, such as
 to right with a caption box under each frame); a per-screen note of which variables and lists it reads or writes
 (probably too much for Years 7–8).
 
-## 9. AI help *(proposed 25 Nov 2026; not built)*
+## 9. AI help *(proposed 25 Nov 2026; full plan agreed with Matthew 29 Nov 2026; not built)*
 
-Aim: the middle ground between no AI and open-ended vibe coding. Students may get help from AI, but they still add and
-understand every event themselves. Same rule as Create in the tutorials: **no AI required; the only AI route is a copyable
-prompt.** No API keys, no backend, works with whatever AI the school allows, and every lesson works without it.
+Aim: the best of low-code and "vibe coding". An AI can help write an app, but what it writes stays in event sheets a
+Year 7 can read, check and change, and students still learn every new block by adding it themselves. Same rule as Create
+in the tutorials: **no AI required; the only AI route is a copyable prompt.** No API keys, no backend, works with
+whatever AI the school allows, and every lesson works without it.
 
 Why (checked 25 Nov 2026):
 - Research on vibe coding with novices: what helps is how AI use is scaffolded, not access to it. Unrestricted AI lets
@@ -170,17 +171,42 @@ Why (checked 25 Nov 2026):
 - Close relatives: MIT Aptly (App Inventor; AI writes the blocks), Cognimates Scratch Copilot, TutoriaLLM (Blockly; AI
   *highlights* the block in the toolbox instead of placing it). TutoriaLLM's maker found children leaned on AI entirely
   when it built the program for them, so he switched to pointing. None of these use event sheets.
+- Why sheet text and not the saved JSON: the JSON holds hidden ids, positions and exact internal names, so an AI must get
+  all of it right and students can't check what it did. Sheet text reads like English (`event: when SaveButton is
+  clicked | do: Add 10 to variable Minutes`), AIs handle it well, and App Builder checks every line against the rules.
 
-Planned, lightest first:
+**Decided (29 Nov 2026): students add new blocks themselves.** App Builder keeps a record, in that browser only, of the
+blocks a student has added by hand before (tutorials or their own apps). For a suggested event:
+- every block in it already added by hand before → the student says what it will do, then accepts it in one click;
+- any block they haven't used yet → they add it themselves, led by the guided tutorials' highlight (quick, but their
+  hands). Teachers can switch one-click accept off for a class.
+
+Plan, in order:
 1. **Search by meaning, no AI.** Tag every condition and action with plain phrases ("when clicked", "save between
-   visits", "count up"); a search box highlights the matching entry (reuse the `data-ab` labels). Start here.
-2. **Copy for AI.** One button copies the current sheet text plus a short guide to App Builder's events and actions, and
-   asks the AI to answer in event-sheet terms ("Add: On SaveButton clicked → Add 1 to score"). Students build what it
-   suggests themselves. Line under the button: "Use an AI tool your school allows, if your teacher says you can."
-3. *(optional, later)* **Paste back.** Paste the AI's reply; App Builder lists the suggested events for students to accept
-   **one at a time** (never a one-click import), perhaps with a short "what does this do?" box first.
+   visits", "count up"); a search box highlights the matching entry (reuse the `data-ab` labels). Useful on its own.
+2. **Read sheet text back in.** Today App Builder can write an app as sheet text but not read it. A strict reader turns
+   sheet text into events: every line checked against the catalog (block exists, its parts are filled, names exist,
+   values make sense, block allowed at this level), with line numbers and "did you mean…?" for anything wrong. It
+   changes events and objects only; the screen layout stays as it is and new objects are placed automatically. Round
+   trip test: every sample and lesson project → sheet text → back gives the same events. Useful without AI too
+   (teacher examples, sharing, fixing a sheet by editing text).
+3. **Tools an AI with a terminal can use** (Claude Code, Codex): `node tools/sheet.mjs check app.txt` (the reader's
+   errors) and `node tools/sheet.mjs run app.txt --click SaveButton --ticks 60` (runs the app with the headless engine
+   and prints variables, text, screens, problems and the "condition was false" notes). Optional `test:` lines in an app
+   ("after clicking Save twice, Minutes is 20"). For Matthew: drafting samples, tutorial projects and lesson solutions
+   already tested. Later, the same as an MCP connector.
+4. **Copy for AI.** One button copies the app's sheet text, the blocks allowed at the student's level (exact line
+   formats) and a space for their request, and asks the AI to reply with the whole sheet in sheet text only. Line under
+   the button: "Use an AI tool your school allows, if your teacher says you can."
+5. **Paste back and accept.** Paste the AI's reply; App Builder checks it (step 2), then shows what changed: events
+   added, changed and removed, one at a time. For each, the student first says what it will do (pick or type), then
+   accepts it in one click or adds it by hand, as decided above. Never a one-click import of everything.
 
-Not planned: built-in LLM calls (keys, costs, privacy for under-13s, upkeep). An in-browser model for option 1
+Students using a chat AI can't run step 3; for them, the reader's error messages are the test (paste them back to the
+AI). Risks: AIs make mistakes in made-up formats (so the reader is strict), and students may accept without reading
+(so predict first, and new blocks by hand).
+
+Not planned: built-in LLM calls (keys, costs, privacy for under-13s, upkeep). An in-browser model for step 1
 (Transformers.js, about 20–30 MB) only if plain phrase matching proves too weak.
 
 ## 10. Make your own media *(proposed 26 Nov 2026, agreed with Matthew; steps 1–3 built 26 Nov: the media store, Drawing and Photo, Recorder with trim, zip Save and Open; README › Media store, › Drawing and Photo, › Recorder, › Saving and opening. Recording video: not planned, see point 2)*
