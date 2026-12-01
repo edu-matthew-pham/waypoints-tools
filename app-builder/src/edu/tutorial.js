@@ -306,3 +306,52 @@ export function tutorialSections(json) {
   }
   return sections;
 }
+
+// ---------------- breaking a step down (2 Dec 2026) ----------------
+// Matthew, 2 Dec 2026: a long step read as one big list. A step's clip is already split by its captions ("When
+// ModeButton is clicked: Dark is true, and dark colours.", then "Then the title's colour…"), so each caption is a part
+// of the step, shown one at a time. Nothing new in the lesson format: the lesson stays the one source.
+
+// The clip's parts: runs of targets that share a caption -> [{ caption, from, to }] (to is one past the last target)
+export function partsOf(targets) {
+  const out = [];
+  (targets || []).forEach((t, i) => {
+    const last = out[out.length - 1];
+    if (last && last.caption === (t.caption || '')) last.to = i + 1;
+    else out.push({ caption: t.caption || '', from: i, to: i + 1 });
+  });
+  return out;
+}
+// Which part target pointer `ptr` is in (past the end: the last part)
+export const partAt = (parts, ptr) => Math.max(0, parts.findIndex((p) => ptr < p.to) === -1 ? parts.length - 1 : parts.findIndex((p) => ptr < p.to));
+
+// A step's text up to its first list: the "what this is and why", kept on the card while the list itself is shown a
+// part at a time.
+export function introOf(body) {
+  const out = [];
+  for (const b of String(body || '').split(/\n\s*\n/)) { if (/^\s*(\d+\.|[-*])\s/.test(b)) break; out.push(b); }
+  return out.join('\n\n');
+}
+
+// When the clip has shown its part and the step's text asks for more, the student works from the words: one thing at
+// a time, in the check's order, rather than the whole checklist at once. An event is broken down further, one action
+// at a time: the first of its parts not yet on the event line that has the most of them.
+//   -> { label, left } (left: how many more after this one), or null when everything is there
+export function nextInstruction(rules, text) {
+  const items = todo(rules, text).filter((i) => !i.ok);
+  if (!items.length) return null;
+  const first = items[0], left = items.length - 1;
+  if (first.type !== 'event') {
+    const label = /^no longer: /.test(first.label) ? first.label.replace(/^no longer: /, 'Take out: ')
+      : first.type === 'other' && !/^a (list|table) /.test(first.label) ? `Your app needs: ${first.label}` : `Add ${first.label}`;
+    return { label, left, item: first };
+  }
+  const flat = (s) => String(s).replace(/\s+/g, '');
+  const lines = String(text).split('\n').filter((l) => l.startsWith('event:')).map(flat);
+  let best = null, bestN = 0;
+  for (const l of lines) { const n = first.frags.filter((f) => l.includes(flat(f))).length; if (n > bestN) { best = l; bestN = n; } }
+  const missing = first.frags.filter((f) => !best || !best.includes(flat(f)));
+  const head = first.frags[0];
+  if (!best) return { label: `Add an event: ${head}`, left: left + first.frags.length - 1, item: first, frag: head };
+  return { label: `The event “${first.frags.find((f) => best.includes(flat(f)))}” still needs: ${missing[0]}`, left: left + missing.length - 1, item: first, frag: missing[0] };
+}

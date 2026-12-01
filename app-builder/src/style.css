@@ -834,8 +834,26 @@ button.item.guided .val { font-family: ui-monospace, SFMono-Regular, Menlo, Cons
 .tut-ring { position: fixed; pointer-events: none; z-index: 1001; border: 3px solid #f59e0b; border-radius: 10px; box-shadow: 0 0 0 4px rgba(245, 158, 11, .25); animation: tut-pulse 1.4s ease-in-out infinite; transition: left .15s, top .15s, width .15s, height .15s; }
 .tut-bubble { position: fixed; pointer-events: none; z-index: 1001; max-width: 260px; background: #1c2333; color: #fff; font-size: 13px; line-height: 1.35; padding: 7px 10px; border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, .2); }
 .tut-bubble[hidden] { display: none; }
+/* the lock (2 Dec 2026): while a step is built, only the ringed control works; the rest is dimmed, the card stays bright */
+.tut-ring.lock { box-shadow: 0 0 0 4px rgba(245, 158, 11, .25), 0 0 0 200vmax rgba(16, 24, 40, .32); animation: none; }
+.tut-ring.nudge { animation: tut-nudge .35s ease-in-out; }
+@keyframes tut-nudge { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+body.tut-locked .tut, body.tut-locked .tut-reopen { z-index: 1002; }
+body.tut-locked .tut-bubble { z-index: 1003; }
+.tut-copy { pointer-events: auto; display: block; margin-top: 6px; padding: 3px 10px; border-radius: 6px; border: 0; background: #f59e0b; color: #1c2333; font-weight: 700; font-size: 12px; cursor: pointer; }
+.tut-copy::after { content: attr(data-label); }
+/* a build step broken down: the part being done now, or the student's turn */
+.tut-now { margin: 4px 0 8px; padding: 8px 10px; border-radius: 8px; background: #fffbeb; border-left: 3px solid #f59e0b; }
+.tut-now.own { background: #eff6ff; border-left-color: #2563eb; }
+.tut-now p { margin: 0; }
+.tut-now-head { font-size: 12px; font-weight: 700; color: #b45309; }
+.tut-now.own .tut-now-head { color: #1d4ed8; }
+.tut-now-text { font-weight: 600; margin: 2px 0 !important; }
+.tut-now-more { font-size: 12px; color: var(--muted); }
+.tut-whole { margin: 4px 0 8px; font-size: 13px; }
+.tut-whole summary { cursor: pointer; color: var(--muted); }
 @keyframes tut-pulse { 50% { box-shadow: 0 0 0 9px rgba(245, 158, 11, .12); } }
-@media (prefers-reduced-motion: reduce) { .tut-ring, .tut.cheer { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tut-ring, .tut-ring.nudge, .tut.cheer { animation: none; transition: none; } }
 @media (max-width: 700px) {
   .tut, .tut.left { left: 0; right: 0; bottom: 0; width: auto; max-height: 55vh; border-radius: 12px 12px 0 0; }
   .tut-reopen { right: 10px; bottom: 10px; }

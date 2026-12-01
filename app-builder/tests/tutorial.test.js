@@ -170,3 +170,21 @@ test('an object a step\u2019s events use that the app lacks (e.g. still TextInpu
   assert.deepEqual(missingUsed(t, b3, old, names).map((i) => [i.name, i.kind, i.label]), [['MinutesInput', 'input', "a Text input called MinutesInput (this step's events use it)"]]);
   assert.deepEqual(missingUsed(t, b3, sheet('done'), new Set([...names, 'MinutesInput'])), [], 'nothing missing once it is there');
 });
+
+// Breaking a step down (2 Dec 2026): parts at the clip's captions, the intro kept, one thing at a time on your own
+import { partsOf, partAt, introOf, nextInstruction } from '../src/edu/tutorial.js';
+test('a step in parts: runs of the clip that share a caption', () => {
+  const ps = partsOf([{ caption: 'a' }, { caption: 'a' }, { caption: 'b' }, { caption: 'b' }, { caption: 'b' }]);
+  assert.deepEqual(ps, [{ caption: 'a', from: 0, to: 2 }, { caption: 'b', from: 2, to: 5 }]);
+  assert.equal(partAt(ps, 0), 0); assert.equal(partAt(ps, 2), 1); assert.equal(partAt(ps, 9), 1);
+  assert.equal(introOf('Why this.\n\nMore why.\n\n1. Do this\n2. That\n\nAfter.'), 'Why this.\n\nMore why.');
+});
+test('your turn: one thing at a time, an event one part at a time', () => {
+  const rules = { contains: ['variable Dark = false'], event: [['when ModeButton is clicked', 'Set variable Dark to true', 'Set Title colour to "white"']] };
+  assert.equal(nextInstruction(rules, '').label, 'Add a variable called Dark, starting at false');
+  assert.equal(nextInstruction(rules, 'variable Dark = false').label, 'Add an event: when ModeButton is clicked');
+  const n = nextInstruction(rules, 'variable Dark = false\nevent: when ModeButton is clicked → Set variable Dark to true');
+  assert.equal(n.label, 'The event “when ModeButton is clicked” still needs: Set Title colour to "white"');
+  assert.equal(n.left, 0);
+  assert.equal(nextInstruction(rules, 'variable Dark = false\nevent: when ModeButton is clicked → Set variable Dark to true → Set Title colour to "white"'), null);
+});

@@ -108,8 +108,9 @@ export async function followRing(p, { maxMoves = 45, pause = 350, slip = null } 
     if (await stepBuilt(p)) return result({ built: true, moves, stop: 'built' });
     await p.waitForTimeout(pause);
     const r = await ring(p);
+    // the clip has shown its part: no ring, and the card gives the student's turn (the step's text has the rest)
+    if (!r && await p.locator("[data-ab='tutorial-now'].own").count()) return result({ built: false, moves, stop: 'checklist' });
     if (!r) return result({ built: await stepBuilt(p), moves, stop: 'no ring' });
-    if (r.caption.startsWith('Still to do')) return result({ built: false, moves, stop: 'checklist' });
     const key = r.ab + '|' + r.caption;
     if (process.env.RING_TRACE) console.log(`  ${moves}: [${r.tab || ''}] ${r.ab} | ${r.caption}`);
     seen.push(key);

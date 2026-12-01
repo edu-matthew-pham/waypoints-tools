@@ -425,6 +425,12 @@ Possible next steps, only if classes need them:
 - a link from each App Builder lesson page on the tutorials site ("Open as a guided tutorial");
 - a generator that drafts a lesson's steps from a finished project, for a teacher to edit.
 
+**Locked, in parts (1.17, 2 Dec 2026).** Matthew found guided mode fiddly: it either highlighted or listed checks in no
+order, never both cleanly. Now: highlighted means locked (only that works; exact typing, with Copy); no highlight means
+"Your turn", one instruction at a time; long steps a part at a time, at the clip's captions. Later, maybe: a more
+independent level with the instructions and a hint icon that shows the highlight only when asked. Open question: an
+explicit per-step `guide:` setting in lessons rather than working the mode out from the clip (see the chat of 2 Dec).
+
 ## Continue on another device *(built 26 Nov 2026; README › Continue on another device)*
 
 Matthew, 26 Nov 2026: guided progress should carry across devices. Chosen: no accounts for now (option 3 of the Project

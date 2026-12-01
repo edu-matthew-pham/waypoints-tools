@@ -1,14 +1,21 @@
 // The guided tutorial beside the editor: a step card (bottom right, or a strip along the bottom on small screens)
 // and an amber ring on the control to use next. The steps come from a lesson (edu/tutorial.js); this only shows them.
 //
-// Nothing is ever locked: Back and Next always work, and ticks are worked out from the whole project each time it
-// changes, so a student who races ahead finds later steps already ticked, and undoing something un-ticks it.
+// Back and Next always work, and ticks are worked out from the whole project each time it changes, so a student who
+// races ahead finds later steps already ticked, and undoing something un-ticks it.
 // The ring follows the lesson clip's clicks in order; clicking (or typing into) the control it points at moves it on.
+// While a step is being built and the ring points at something, that is the only thing that works (Matthew, 2 Dec
+// 2026: highlights plus an unordered checklist was fiddly; "the only thing you can do is correct"). The rest of the
+// screen is dimmed and ignores clicks and keys; a box only takes Enter or Tab once it says exactly what the lesson
+// types, and the bubble offers to copy that. The card always works, and hiding it (✕) lifts the lock, so nobody is
+// ever stuck. When the clip has shown its part and the step's text asks for more, there is no ring and no lock: the
+// card gives one thing to do at a time ("Your turn"). A long step is shown a part at a time, split at the clip's
+// captions. (A later, more independent level might keep the instructions and offer the highlight only on request.)
 // If that control isn't on screen it points at the tab it lives on, or at the control that opens it.
 // Once a step is built, it points at what to try in the running app (a "Try it" tick, from the clip's expect: lines)
 // and then at the live value of any variable the step names, so students watch it change.
 import { h } from './dom.js';
-import { ticks, mentionedVariables, clipUrls, hintsOf, todo, missingUsed } from '../edu/tutorial.js';
+import { ticks, mentionedVariables, clipUrls, hintsOf, todo, missingUsed, partsOf, partAt, introOf, nextInstruction } from '../edu/tutorial.js';
 import { COMPONENTS } from '../core/components.js';
 import { closest } from '../core/names.js';
 
@@ -48,6 +55,11 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   const unmark = () => { marks = []; redos = []; markAt = 0; };
   let open = true, small = innerWidth < 700, left = false, finished = false; // phones start with just the title
   let cheer = -1; // the step that has just been completed: a green "Step done" banner until the student moves on
+  // the lock (see the top): what the ring points at now ({ el, caption, want?, also? }), and whether it's locked
+  let cur = null, locked = false;
+  let shown = { part: -1, own: false, locked: false }; // what the card was last drawn for (place() redraws when it changes)
+  let wrongTry = false, copied = false; // Enter or Tab in a box that isn't right yet; the copy button was used
+  let typedIn = null; // the box the student has typed into (input events), for "Not quite" and Copy
 
   const ring = h('div', { class: 'tut-ring', 'aria-hidden': 'true' });
   const bubble = h('div', { class: 'tut-bubble', 'aria-hidden': 'true' });
@@ -55,7 +67,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   const reopen = h('button', { class: 'btn tut-reopen', 'data-ab': 'tutorial-open', onclick: () => { open = true; draw(); } });
   document.body.append(card, reopen);
 
-  const go = (i) => { at = Math.max(0, Math.min(tutorial.steps.length - 1, i)); ptr = 0; unmark(); clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || ''; finished = false; cheer = -1; wasAt = at; wasComplete = complete(at); store((ls) => ls.setItem(KEY, String(at))); draw(); };
+  const go = (i) => { at = Math.max(0, Math.min(tutorial.steps.length - 1, i)); ptr = 0; unmark(); cur = null; locked = false; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || ''; finished = false; cheer = -1; wasAt = at; wasComplete = complete(at); store((ls) => ls.setItem(KEY, String(at))); draw(); };
 
   function draw() {
     card.hidden = !open; reopen.hidden = open;
@@ -80,9 +92,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     const check = [];
     if (s.play) check.push(h('button', { class: 'btn primary tut-play', 'data-ab': 'tutorial-play', onclick: () => { mark(`${at}:play`); celebrate(); draw(); onPlay(s.play, { next: at + 1 < tutorial.steps.length ? tutorial.steps[at + 1].title : '', onNext: () => go(at + 1) }); } }, '▶ Open the finished app'));
     if (s.check) {
-      check.push(h('p', { class: 'tut-check' + (built(at) ? ' ok' : ''), role: 'status' }, built(at) ? '✓ Done: ' : 'This ticks by itself when it’s done: ', s.check.text));
-      const items = built(at) ? [] : [...todo(s.check.rules, getSheet()), ...missingUsed(tutorial, s, getSheet(), projectNames())];
-      if (items.length) check.push(h('ul', { class: 'tut-todo', 'data-ab': 'tutorial-todo' }, items.map((i) => h('li', { class: i.ok ? 'ok' : '' }, (i.ok ? '✓ ' : '○ ') + i.label))));
+      if (built(at)) check.push(h('p', { class: 'tut-check ok', role: 'status' }, '✓ Done: ', s.check.text));
       const typed = built(at) ? [] : typedMissing(s);
       if (typed.length && !document.querySelector('dialog[open]')) check.push(h('div', { class: 'tut-typed', 'data-ab': 'tutorial-typed' },
         h('p', {}, 'Check what you typed. The lesson\u2019s video types:'), h('ul', {}, typed.map((x) => h('li', {}, h('code', {}, x))))));
@@ -96,7 +106,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
         : h('button', { class: 'btn' + (ok ? ' primary' : ''), 'data-ab': 'tutorial-next', onclick: () => go(at + 1) }, 'Next'));
     const body = finished
       ? h('div', { class: 'tut-body' }, h('p', {}, tutorial.steps.every((st, i) => st.play || complete(i) || !(st.check || st.tries.length)) ? 'That’s the whole tutorial done. ' : 'That’s the last step. Steps without a tick are still waiting for you. ', 'Keep building, or go back to the lesson for what comes next.'))
-      : h('div', { class: 'tut-body' }, markdown(s.body));
+      : s.check ? stepBody(s) : h('div', { class: 'tut-body' }, markdown(s.body));
     const banner = cheer === at && !finished ? h('div', { class: 'tut-cheer', role: 'status' },
       h('strong', {}, '\u2713 Step done!'), last ? ' That was the last step.' : [' Next: ', tutorial.steps[at + 1].title,
         h('button', { class: 'btn', 'data-ab': 'tutorial-cheer-next', onclick: () => go(at + 1) }, 'Next \u25B8')]) : null;
@@ -108,6 +118,29 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   }
 
   const stuck = (s) => stuckSection(s, lessonUrl);
+
+  // A build step, broken down: its opening words (what this is and why), then just the part being done now (the clip's
+  // caption) or, once the clip has shown its part, the next thing to do on your own. The whole text is one click away.
+  function stepBody(s) {
+    const intro = introOf(s.body), parts = partsOf(s.targets), out = [];
+    if (intro) out.push(markdown(intro));
+    if (!built(at)) {
+      if (shown.own) {
+        const n = nextInstruction(s.check.rules, getSheet());
+        if (n) out.push(h('div', { class: 'tut-now own', 'data-ab': 'tutorial-now' },
+          h('p', { class: 'tut-now-head' }, 'Your turn'), h('p', { class: 'tut-now-text' }, n.label),
+          h('p', { class: 'tut-now-more' }, n.left ? `${n.left} more after this. The step\u2019s text below has the details.` : 'That\u2019s the last thing for this step.')));
+      } else if (parts.length) {
+        const k = Math.max(0, shown.part), p = parts[k];
+        out.push(h('div', { class: 'tut-now', 'data-ab': 'tutorial-now' },
+          h('p', { class: 'tut-now-head' }, parts.length > 1 ? `Part ${k + 1} of ${parts.length}` : 'Now'),
+          h('p', { class: 'tut-now-text' }, p.caption || 'Follow the highlight.'),
+          shown.locked ? h('p', { class: 'tut-now-more' }, 'Only the highlighted part works while the tutorial is open. Hide it (\u2715) to explore freely.') : null));
+      }
+    }
+    out.push(h('details', { class: 'tut-whole', 'data-ab': 'tutorial-whole' }, h('summary', {}, 'The whole step'), h('div', {}, markdown(s.body))));
+    return h('div', { class: 'tut-body' }, out);
+  }
 
   // ---------------- the ring ----------------
   const visible = (el) => {
@@ -134,7 +167,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       // missing variables next (a clip's expressions may use one the step's text asks for), unless one exists by that name
       const names = new Set((getProject().variables || []).map((x) => x.name));
       const v = items.find((i) => i.type === 'variable' && !names.has(i.name));
-      if (v && !document.querySelector('dialog[open]')) { const el = find("[data-ab='new-variable-name']"); if (el) return { el, caption: `Make a variable called ${v.name}${v.value !== '' ? `, starting at ${v.value}` : ''}: type its name here${v.value !== '' ? ` and ${v.value} in the box beside it` : ''}, then press Enter.` }; }
+      if (v && !document.querySelector('dialog[open]')) { const el = find("[data-ab='new-variable-name']"); if (el) return { el, want: v.name, also: find("[data-ab='new-variable-value']"), alsoWant: v.value !== '' ? v.value : null, caption: `Make a variable called ${v.name}${v.value !== '' ? `, starting at ${v.value}` : ''}: type its name here${v.value !== '' ? ` and ${v.value} in the box beside it` : ''}, then press Enter.` }; }
       if (ptr < t.length && t[ptr].closes && !document.querySelector('dialog[open]')) ptr++; // closed with Esc or ✕: same thing
       // a box that already holds what the clip types (a starter that set it): nothing to do, so move on
       // (not a box the student is typing in when the clip types into the same box again next, such as the next new
@@ -150,29 +183,26 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
         seen.add(t[k].selector);
         if (!TYPED_IN_DIALOG(t[k])) continue;
         const box = find(t[k].selector);
-        if (box && box.value !== undefined && String(box.value).trim() !== '' && flat(box.value) !== flat(t[k].text)) return { el: box, caption: `Not quite: check yours matches, letter for letter (spaces don\u2019t matter). Type: ${t[k].text}` };
+        if (box && box.value !== undefined && String(box.value).trim() !== '' && flat(box.value) !== flat(t[k].text)) return { el: box, want: String(t[k].text), caption: `Not quite: it should be exactly this. Type: ${t[k].text}` };
       }
       // a field the clip named that isn't there, but one nearly the same is (a typo, ttle for title): rename it
       const fg = fieldGuide(t);
       fixing = !!fg; // the moves of a fix aren't the clip's moves (renaming uses the same box as adding a field)
       if (fg) return fg;
-      // a value already added that isn't what the lesson typed: fix that before going on
-      const typedBox = !document.querySelector('dialog[open]') && card.querySelector('.tut-typed');
-      if (typedBox && open && !small) return { el: typedBox, caption: 'Find this in your events and check it matches, letter for letter.' };
       if (ptr < t.length) {
         const el = find(t[ptr].selector);
-        if (el) return { el, caption: captionFor(t[ptr], el) };
+        if (el) return { el, caption: captionFor(t[ptr], el), want: wantFor(t[ptr], el) };
         // not on this tab: the tab its selector names, else the one the clip was on (a student who wandered off)
         const tab = t[ptr].selector.match(/\.view-(\w+)/)?.[1] || (getTab() !== 'run' && !document.querySelector('dialog[open]') ? clipTab(t, ptr) : null);
         if (tab && getTab() !== tab) { const te = find(`[data-ab='tab:${tab}']`); if (te) return { el: te, caption: `Open the ${tab[0].toUpperCase() + tab.slice(1)} tab.` }; }
         // not there yet, just after the click that opens it (a box still appearing): stay on that click a moment
-        if (ptr > 0 && Date.now() - movedAt < 1500) { const back = find(t[ptr - 1].selector); if (back) return { el: back, caption: captionFor(t[ptr - 1], back) }; }
+        if (ptr > 0 && Date.now() - movedAt < 1500) { const back = find(t[ptr - 1].selector); if (back) return { el: back, caption: captionFor(t[ptr - 1], back), want: wantFor(t[ptr - 1], back) }; }
         // gone (a menu or box closed when the student clicked elsewhere): back to the nearest earlier click that opens
         // it again, never one that adds something (each click of + Row or + Action would add another)
         for (let k = ptr - 1; k >= Math.max(0, ptr - 3); k--) {
           if (t[k].action !== 'click' || ADDS.test(t[k].selector)) break;
           const back = find(t[k].selector);
-          if (back) { ptr = k; card.dataset.next = t[k].selector; return { el: back, caption: captionFor(t[k], back) }; }
+          if (back) { ptr = k; card.dataset.next = t[k].selector; return { el: back, caption: captionFor(t[k], back), want: wantFor(t[k], back) }; }
         }
       }
       // an object that's there but needs its text (the check says text "Save"): select it, then its Text box
@@ -181,10 +211,8 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       // a dialog open with nothing in it to point at (the clip pressed Enter to finish it): Done, when it can be chosen
       const dlg = document.querySelector('dialog[open]');
       if (dlg) { const d = [...dlg.querySelectorAll("[data-ab='done']")].find((x) => visible(x) && !x.disabled); return d ? { el: d, caption: 'When it says what you want, choose Done.' } : null; }
-      // the clip has shown its part; the rest is in the step's text. Point at what's left on the card, not at a
-      // button that would add another empty event each time it's clicked
-      const left = card.querySelector('.tut-todo li:not(.ok)');
-      if (left && open && !small) return { el: left, caption: 'Still to do, as the step\u2019s text explains. Stuck? has the lesson\u2019s video.' };
+      // the clip has shown its part; the rest is in the step's text: no ring (and no lock), the card says what to do
+      // next ("Your turn"). Never Add event, which would add another empty event each time it's clicked.
       return null;
     }
     const next = s.tries.find((_, n) => !tried.has(`${at}:${n}`)); // built: try it in the running app
@@ -218,7 +246,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       const cand = (getProject().screens || []).flatMap((sc) => sc.objects || []).filter((o) => o.kind === item.kind && !named.has(o.name) && !wanted.has(o.name)).pop(); // the newest: an earlier one may be for something else (a title)
       if (cand) {
         const input = find('.side input.rename');
-        if (input) return { el: input, caption: `Type ${item.name}, then press Enter.` };
+        if (input) return { el: input, want: item.name, caption: `Type ${item.name}, then press Enter.` };
         const ren = find("[data-ab='menu:rename']");
         if (ren) return { el: ren, caption: 'Choose Rename.' };
         const menu = find(`.side .obj.on [data-ab='object-menu']`);
@@ -243,7 +271,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       const c = closest(want, (tb.table.fields || []).map((f) => f.name));
       if (!c) continue;
       const box = find("input[aria-label='Field name']");
-      if (box && String(box.value).trim() === c) return { el: box, caption: `Rename it ${want}, as the lesson does. Type: ${want}` };
+      if (box && String(box.value).trim() === c) return { el: box, want, caption: `Rename it ${want}, as the lesson does. Type: ${want}` };
       const ren = find("[data-ab='menu:rename']");
       if (ren) return { el: ren, caption: `Rename ${c} to ${want}.` };
       const m = find(`[data-ab='field-menu:${CSS.escape(tb.name)}.${CSS.escape(c)}']`);
@@ -262,7 +290,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     const row = find(`.side [data-ab='object:${CSS.escape(o.name)}']`);
     const selected = row?.getAttribute('aria-current') === 'true';
     const box = selected && find("[data-ab='prop:text']");
-    if (box) return { el: box, caption: `${o.name}'s text. Type: ${item.text}` };
+    if (box) return { el: box, want: item.text, caption: `${o.name}'s text. Type: ${item.text}` };
     if (row && !selected) return { el: row, caption: `Select ${o.name} to set its text.` };
     if (getTab() !== 'design') { const te = find("[data-ab='tab:design']"); if (te) return { el: te, caption: 'Open the Design tab.' }; }
     return null;
@@ -295,14 +323,24 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   let lastEl = null;
   function place() {
     const t = target();
+    const s = tutorial.steps[at];
+    const building = open && !finished && !!s.check && !built(at);
+    // locked: building, and the ring points at a control (not something on the card)
+    locked = !!(building && t && !card.contains(t.el));
+    document.body.classList.toggle('tut-locked', locked);
+    ring.classList.toggle('lock', locked);
+    if (!t || t.el !== cur?.el || t.want !== cur?.want) { wrongTry = false; copied = false; if (typedIn !== t?.el) typedIn = null; }
+    cur = t;
+    // the card follows: which part of the step, or the student's turn (no ring left while building)
+    const now = { part: partAt(partsOf(s.targets), ptr), own: building && !t && ptr >= s.targets.length, locked };
+    if (now.part !== shown.part || now.own !== shown.own || now.locked !== shown.locked) { shown = now; draw(); return; }
     if (!t) { ring.remove(); bubble.remove(); return; }
     if (t.el !== lastEl) { lastEl = t.el; t.el.scrollIntoView({ block: 'center', inline: 'nearest' }); } // off-screen in a long panel (centre: clear of sticky headings)
     const layer = t.el.closest('dialog[open]') || document.body;
     if (ring.parentNode !== layer) layer.append(ring, bubble);
     const r = t.el.getBoundingClientRect();
     Object.assign(ring.style, { left: r.left - 4 + 'px', top: r.top - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px' });
-    bubble.textContent = t.caption || '';
-    bubble.hidden = !t.caption;
+    say(t);
     const below = r.bottom + 60 < innerHeight;
     Object.assign(bubble.style, { left: Math.max(8, Math.min(innerWidth - 268, r.left)) + 'px', top: (below ? r.bottom + 10 : Math.max(8, r.top - 54)) + 'px' });
     keepClear(t.el, r);
@@ -321,6 +359,78 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     if (innerWidth > 700 && !hits(other[0], other[1], c.top, c.bottom)) { left = !left; card.classList.toggle('left', left); return; }
     if (!small) { small = true; draw(); }
   }
+  // What the bubble says. In a box with something typed that isn't right yet, a Copy button with exactly what the
+  // lesson types (Matthew, 2 Dec 2026). Its label comes from CSS, so the bubble's text is still just the words.
+  let said = '';
+  const isBox = (el) => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && !/^(checkbox|radio)$/.test(el.type);
+  const matches = (el, want) => String(el?.value ?? '').trim() === String(want ?? '').trim();
+  function say(t) {
+    const typed = isBox(t.el) && t.want != null ? String(t.el.value ?? '').trim() : '';
+    // (only once the student has typed here: some boxes open with a value already in them)
+    const off = t.want != null && typedIn === t.el && typed !== '' && !matches(t.el, t.want);
+    const wrong = off && (wrongTry || !String(t.want).trim().startsWith(typed));
+    const words = wrong && !/^Not quite/.test(t.caption) ? `Not quite: it should be exactly this. Type: ${t.want}` : t.caption || '';
+    const key = words + '|' + off + '|' + copied;
+    if (key !== said) {
+      said = key;
+      const copy = off && h('button', { class: 'tut-copy', 'data-ab': 'tutorial-copy', 'aria-label': copied ? 'Copied' : 'Copy what to type', 'data-label': copied ? 'Copied: paste it in' : 'Copy',
+        onmousedown: (e) => e.preventDefault(), // keep the box focused, ready to paste into
+        onclick: () => { copyText(String(t.want)); copied = true; t.el.focus?.(); place(); } });
+      bubble.replaceChildren(document.createTextNode(words), ...(copy ? [copy] : []));
+    }
+    bubble.hidden = !words;
+  }
+  // the lock: only the ringed control (and the card, and the bubble) can be used while it's on
+  const mine = (n) => card.contains(n) || reopen.contains(n) || bubble.contains(n);
+  const allowed = (n) => {
+    if (!locked || !cur || !(n instanceof Node) || mine(n)) return true;
+    if (!cur.el.isConnected) place(); // the editor has just redrawn it: find it again
+    return !locked || !cur || cur.el.contains(n) || !!cur.also?.contains(n);
+  };
+  const nudge = () => { ring.classList.remove('nudge'); void ring.offsetWidth; ring.classList.add('nudge'); };
+  const block = (e, show) => { e.preventDefault(); e.stopImmediatePropagation(); if (show) nudge(); };
+  const selWas = new WeakMap(); // a dropdown's choice before this press, to put back a wrong choice
+  // A press on the ringed control moves the ring on straight away, so its release and click land on something that is
+  // no longer ringed: they always go through (else a dragged object is never let go, and a button never clicks).
+  // Releases are never blocked at all: one can't do anything by itself.
+  let pressed = null;
+  const finishing = (n) => pressed && Date.now() - pressed.at < 2000 && (pressed.el === n || pressed.el.contains(n) || n.contains?.(pressed.el));
+  for (const type of ['pointerdown', 'mousedown', 'click', 'dblclick', 'contextmenu', 'dragstart']) {
+    document.addEventListener(type, (e) => {
+      if (type !== 'pointerdown' && finishing(e.target)) return;
+      if (!allowed(e.target)) return block(e, type === 'pointerdown');
+      if (type === 'pointerdown') pressed = { el: e.target, at: Date.now() };
+      if (type === 'pointerdown' && e.target instanceof HTMLSelectElement) selWas.set(e.target, e.target.value);
+    }, { capture: true, passive: false });
+  }
+  document.addEventListener('input', (e) => { if (cur && e.target === cur.el) { typedIn = e.target; place(); } }, true);
+  document.addEventListener('focusin', (e) => { if (e.target instanceof HTMLSelectElement) selWas.set(e.target, e.target.value); }, true);
+  // an earlier box in this step's clip that already says exactly what the lesson typed (the ring has moved on to Done)
+  const doneBox = (n) => tutorial.steps[at].targets.slice(0, ptr + 1).some((x) => x.action === 'type' && named(n, parseSel(x.selector).css) && matches(n, x.text));
+  document.addEventListener('keydown', (e) => {
+    if (!locked || !cur || mine(e.target)) return;
+    const n = e.target, inside = allowed(n);
+    if ((e.ctrlKey || e.metaKey) && (/^[zys]$/i.test(e.key) || (inside && /^[cvxa]$/i.test(e.key)))) return; // undo, redo, save; copy and paste in the box
+    if (e.key === 'Enter' || e.key === 'Tab') {
+      // ready: the ringed box (and the box beside it, for a new variable) says exactly what it should
+      const ready = (inside && (cur.want == null || (matches(cur.el, cur.want) && (!cur.also || cur.alsoWant == null || matches(cur.also, cur.alsoWant)))))
+        || (isBox(n) && doneBox(n));
+      if (ready) return;
+      if (isBox(n)) { wrongTry = true; typedIn = n; place(); }
+      return block(e, true);
+    }
+    if (e.key === 'Escape') { if (cur.el.matches?.("[data-ab='cancel']")) return; return block(e, true); }
+    if (!inside) block(e, true);
+  }, true);
+  // a dropdown set to something other than what the lesson chooses: put it back
+  document.addEventListener('change', (e) => {
+    const n = e.target;
+    if (!locked || !cur || !(n instanceof HTMLSelectElement) || n !== cur.el || cur.want == null) return;
+    if (n.selectedOptions[0]?.text.trim() === cur.want) return;
+    if (selWas.has(n)) n.value = selWas.get(n);
+    block(e, true);
+  }, true);
+
   // clicking or typing into what the ring points at moves it on (capture: before the editor redraws)
   // pointerdown as well as click: the app's own objects on the stage take the press (to select or drag them), so
   // their click may never come; a dropdown moves on when it changes, since opening it is only half the move
@@ -334,6 +444,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     if (action === 'change' && typedAt && typedAt.el === e.target && Date.now() - typedAt.at < 3000) return;
     for (let k = ptr; k < t.length; k++) {
       if (t[k].action !== action && !(action === 'change' && (t[k].action === 'type' || t[k].key || t[k].arrows))) continue;
+      if (locked && t[k].action === 'type' && !matches(e.target, t[k].text)) continue; // locked: only exactly what the lesson types
       if (action === 'click' && (t[k].key || t[k].arrows)) continue; // a dropdown: wait for the choice
       let hit = false; try { hit = named(e.target, parseSel(t[k].selector).css); } catch { /* not a selector */ }
       if (hit) {
@@ -358,7 +469,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       try { tried = new Set(JSON.parse(store((ls) => ls.getItem(TRIED)) || '[]')); } catch { tried = new Set(); }
       const n = Number(store((ls) => ls.getItem(KEY)));
       at = Number.isInteger(n) && n >= 0 && n < tutorial.steps.length ? n : at;
-      ptr = 0; unmark(); finished = false; open = true; cheer = -1; lastEl = null; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || '';
+      ptr = 0; unmark(); finished = false; open = true; cheer = -1; lastEl = null; cur = null; locked = false; shown = { part: -1, own: false, locked: false }; wrongTry = false; copied = false; said = ''; typedIn = null; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || '';
       done = ticks(tutorial, getSheet());
       wasAt = at; wasComplete = complete(at); lastSig = sig(); // no "Step done" banner for progress that just arrived
       draw();
@@ -437,6 +548,21 @@ function captionFor(t, el) {
     if (o) return `${t.caption} Choose: ${o.text.trim()}`;
   }
   return t.caption;
+}
+
+// What a clip move wants exactly: the text it types, or the option it chooses in a dropdown (null: just a click)
+function wantFor(t, el) {
+  if (t.action === 'type') return String(t.text ?? '');
+  if (el.tagName !== 'SELECT') return null;
+  const o = t.arrows ? el.options[Math.max(0, Math.min(el.options.length - 1, el.selectedIndex + t.arrows))]
+    : t.key ? [...el.options].find((x) => x.text.trim().toUpperCase().startsWith(t.key.toUpperCase())) : null;
+  return o && o.index !== el.selectedIndex ? o.text.trim() : null;
+}
+
+// Copy text for the student to paste (the clipboard API, else the old way)
+function copyText(text) {
+  const old = () => { const a = h('textarea', {}); a.value = text; document.body.append(a); a.select(); try { document.execCommand('copy'); } catch { /* nothing more to try */ } a.remove(); };
+  try { navigator.clipboard.writeText(text).catch(old); } catch { old(); }
 }
 
 function tryText(t) {

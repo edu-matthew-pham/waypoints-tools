@@ -78,7 +78,15 @@ From the lesson it takes each build step (a `## Step` whose step block has `try:
 - **Stuck?** (closed until opened): the clip's captions as a short how-to, and "Watch how it's done", the lesson's own
   video of that step (`clips/step-N.mp4` beside the lesson page on the tutorials site; only for lessons opened from there).
 
-Nothing is locked: Back, Next and the step dots always work. The tutorial starts from the first build step's starter
+**Locked while guided (1.17, 2 Dec 2026):** while a step is being built and the ring points at a control, that is the
+only thing that works: the rest is dimmed and ignores clicks and keys. A box takes Enter or Tab only once it says exactly
+what the lesson types; after a slip the bubble says "Not quite" and offers **Copy**. A dropdown set to anything else goes
+back. The card always works, and hiding it (✕) lifts the lock. When the clip has shown its part and the step's text asks
+for more, there is no ring and no lock: the card says **Your turn** and gives one thing at a time, in the check's order
+(an event one part at a time). A step is shown **a part at a time**, split at its clip's captions, with its opening
+words kept and the whole text under "The whole step". (This replaces the Still to do checklist.)
+
+Back, Next and the step dots always work. The tutorial starts from the first build step's starter
 (`app.json#start` beside the lesson), keeps its work and step in the browser under its own name, and uses the step's
 level. The card can be moved to the other side (it also moves itself off whatever the ring points at), made smaller, or
 hidden (a Tutorial button brings it back). On phones it's a strip along the bottom. Steps that aren't App Builder (a quiz) stay on the website. Code: `src/edu/tutorial.js` (reading the

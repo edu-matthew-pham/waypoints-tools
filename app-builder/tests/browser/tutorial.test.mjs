@@ -53,10 +53,13 @@ for (const [fixture, title, want] of EXPECT) {
   });
 }
 
-test('the card stays put while the ring points at its own checklist, on common screen sizes', async () => {
+test('the hand-over to "Your turn": one thing to do, no ring, no lock, and the card stays put on common screen sizes', async () => {
   for (const view of [[1280, 720], [1366, 768], [1536, 864], [1920, 1080]]) {
     const p = await atStep('practice-tracker', /^Build 3/, view);
-    await followRing(p); // to the checklist hand-over
+    await followRing(p); // to the hand-over
+    assert.match(await p.locator("[data-ab='tutorial-now'].own").innerText(), /^Your turn\s+\S/);
+    assert.ok(!(await p.evaluate(() => document.body.classList.contains('tut-locked'))), 'not locked on your own');
+    assert.equal(await ring(p), null);
     const flips = await watchFlips(p);
     await p.waitForTimeout(2500);
     assert.equal(await flips.count(), 0, `the card flips at ${view.join('×')}`);
@@ -109,7 +112,7 @@ test('work saved before a lesson renamed its input: the ring leads the rename, t
   await p.click(`[data-ab='tutorial-step:${i + 1}']`);
   await p.waitForTimeout(400);
   assert.ok(!(await stepBuilt(p)), 'not ticked yet');
-  assert.match(await p.locator("[data-ab='tutorial-todo']").innerText(), /a Text input called MinutesInput/);
+  assert.match((await ring(p)).caption, /MinutesInput/, 'the ring leads the rename');
   const r = await followRing(p);
   assert.equal(r.built, true, `stopped: ${r.stop}`);
   assert.ok(await p.evaluate(() => window.__app.S.project.screens[0].objects.some((o) => o.name === 'MinutesInput')));
@@ -134,9 +137,10 @@ test('a check that asks for an object’s text: the ring selects it and says wha
   assert.deepEqual(p.errors, []);
 });
 
-// A slip in a typed value (28 Nov 2026): the ring goes back to the box while it's open; once it's closed, the card
-// shows what the lesson typed. A student following only the ring until the value box, then typing Minuts for Minutes.
-test('a typo in a value box: the ring goes back to it, then the card says what the lesson typed', async () => {
+// A slip in a typed value (28 Nov 2026; locked since 2 Dec 2026): the box only lets the student go on once it says
+// exactly what the lesson types, and the bubble offers to copy it. A student following the ring until the value box,
+// then typing Minuts for Minutes.
+test('a typo in a value box: locked until it matches exactly, with a Copy button, and nothing else can be clicked', async () => {
   const p = await atStep('practice-tracker', /^Build 3/);
   const want = '"You\'ve practised " & Minutes & " minutes"';
   let r;
@@ -149,31 +153,35 @@ test('a typo in a value box: the ring goes back to it, then the card says what t
     else await p.click('[data-ringed]');
   }
   assert.equal(r.ab, 'param:value');
-  await p.fill('[data-ringed]', want.replace('Minutes', 'Minuts'));
+  assert.ok(await p.evaluate(() => document.body.classList.contains('tut-locked')), 'locked while the ring points at a control');
+  await p.fill('[data-ringed]', want.replace('" minutes"', '" minute"')); // still a valid value, so Done is on
   await p.press('[data-ringed]', 'Tab');
   await p.waitForTimeout(400);
   r = await ring(p);
   assert.equal(r.ab, 'param:value', 'the ring stays on the box with the slip');
-  assert.match(r.caption, /^Not quite: check yours matches, letter for letter .* Type: "You've practised " & Minutes & " minutes"$/);
-  // fixed: the ring moves on (to Done)
+  assert.match(r.caption, /^Not quite: it should be exactly this\. Type: "You've practised " & Minutes & " minutes"$/);
+  assert.equal(await p.locator("[data-ab='tutorial-copy']").count(), 1, 'a Copy button');
+  // Done can't be used to add the slip anyway
+  await p.locator("dialog[open] [data-ab='done']").click({ force: true });
+  await p.waitForTimeout(300);
+  assert.equal(await p.locator('dialog[open]').count(), 1, 'the dialog is still open');
+  // fixed: the ring moves on (to Done), and Done works
   await p.fill('[data-ringed]', want);
   await p.press('[data-ringed]', 'Tab');
   await p.waitForTimeout(400);
   r = await ring(p);
   assert.notEqual(r.ab, 'param:value', 'fixed: the ring moves on');
-  // an unknown name can't be added at all: the dialog says so, with the closest name
-  await p.fill("dialog[open] [data-ab='param:value']", want.replace('Minutes', 'Minuts'));
-  await p.waitForTimeout(300);
-  assert.ok(await p.locator("dialog[open] [data-ab='done']").isDisabled(), 'Add is off while the value has an unknown name');
-  assert.match(await p.locator('dialog[open]').innerText(), /There's no variable called "Minuts"\. Did you mean Minutes\?/);
-  // a slip that is still a valid value (" minute" for " minutes"), and Add anyway: the card shows what the lesson
-  // typed, and the ring points at it
-  await p.fill("dialog[open] [data-ab='param:value']", want.replace('" minutes"', '" minute"'));
-  await p.click("dialog[open] [data-ab='done']");
-  await p.waitForTimeout(500);
-  assert.match(await p.locator("[data-ab='tutorial-typed']").innerText(), /The lesson’s video types:[\s\S]*"You've practised " & Minutes & " minutes"/);
-  r = await ring(p);
-  assert.match(r.caption, /^Find this in your events and check it matches/);
+  assert.deepEqual(p.errors, []);
+});
+
+test('hiding the tutorial lifts the lock', async () => {
+  const p = await atStep('practice-tracker', /^Build 3/);
+  await p.waitForTimeout(400);
+  assert.ok(await p.evaluate(() => document.body.classList.contains('tut-locked')));
+  await p.click("[data-ab='tutorial-close']");
+  await p.waitForTimeout(400);
+  assert.ok(!(await p.evaluate(() => document.body.classList.contains('tut-locked'))));
+  await p.click("[data-ab='tab:design']"); // anything works again
   assert.deepEqual(p.errors, []);
 });
 
@@ -199,3 +207,27 @@ for (const kind of ['typo', 'wander']) {
     assert.deepEqual(p.errors, []);
   });
 }
+
+// A press on the ringed control moves the ring on at once; a real hand lets go a moment later. The release and the
+// click must still go through (2 Dec 2026: the lock blocked them, so dragged objects stuck to the mouse).
+test('locked: a slow click on the ringed control still works, and a click elsewhere does nothing', async () => {
+  const p = await atStep('practice-tracker', /^Build 3/);
+  await p.waitForTimeout(400);
+  let r = await ring(p);
+  const before = r.ab;
+  // elsewhere: the Map tab (never what Build 3 starts with) does nothing
+  await p.locator("[data-ab='tab:map']").click({ force: true });
+  await p.waitForTimeout(300);
+  assert.equal((await ring(p)).ab, before, 'the ring is where it was');
+  assert.notEqual(await p.evaluate(() => window.__app.S.tab), 'map');
+  // the ringed control, pressed for a moment like a person would
+  const box = await p.locator('[data-ringed]').boundingBox();
+  await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await p.mouse.down(); await p.waitForTimeout(250); await p.mouse.up();
+  await p.waitForTimeout(400);
+  r = await ring(p);
+  assert.equal(before, 'tab:events', 'Build 3 starts on the Events tab');
+  assert.equal(await p.evaluate(() => window.__app.S.tab), 'events', 'the click went through: the tab changed');
+  assert.notEqual(r?.ab, before, 'and the ring moved on');
+  assert.deepEqual(p.errors, []);
+});
