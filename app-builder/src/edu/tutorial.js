@@ -180,9 +180,9 @@ export function parseLesson(raw) {
         const nl2 = s.indexOf('\n');
         const task = Array.isArray(config.tasks) ? config.tasks[n] || {} : {};
         steps.push({ title: (nl2 === -1 ? s : s.slice(0, nl2)).trim(), part: title, body: [n === 0 ? lead : '', nl2 === -1 ? '' : s.slice(nl2 + 1).trim()].filter(Boolean).join('\n\n'),
-          check: codeCheck(task.check), targets: n === 0 ? targets : targetsOf(task.clip), tries: n === 0 ? triesOf(config.clip) : triesOf(task.clip), clip: n === 0 ? clip : '', start: String(t.starter || '') });
+          check: codeCheck(task.check), targets: n === 0 ? targets : targetsOf(task.clip), tries: n === 0 ? triesOf(config.clip) : triesOf(task.clip), clip: n === 0 ? clip : '', start: String(t.starter || ''), guide: guideOf(task.guide ?? config.guide) });
       });
-    } else steps.push({ title, body: body.trim(), check: codeCheck(config.check), targets, tries: triesOf(config.clip), clip, start: String(t.starter || '') }); // start: the lesson's starter for this step
+    } else steps.push({ title, body: body.trim(), check: codeCheck(config.check), targets, tries: triesOf(config.clip), clip, start: String(t.starter || ''), guide: guideOf(config.guide) }); // start: the lesson's starter for this step
   }
   if (keep === undefined) throw new Error('This lesson has no App Builder build steps to guide.');
   // Every object a lesson names in its checks, with its kind ({ MinutesInput: 'input', ... }): a later step's events
@@ -355,3 +355,11 @@ export function nextInstruction(rules, text) {
   if (!best) return { label: `Add an event: ${head}`, left: left + first.frags.length - 1, item: first, frag: head };
   return { label: `The event “${first.frags.find((f) => best.includes(flat(f)))}” still needs: ${missing[0]}`, left: left + missing.length - 1, item: first, frag: missing[0] };
 }
+
+// A step's `guide:` (2 Dec 2026, Matthew: say it in the lesson rather than work it out from the clip):
+//   locked: the ring leads the whole step and only what it points at works (the lesson audit checks the clip finishes
+//           the step's check);
+//   open:   no ring and no lock: one instruction at a time, with Show me to see the highlight when wanted;
+//   '' (not set): worked out as before: locked while the clip leads, then the student's turn.
+export const GUIDES = ['locked', 'open'];
+export const guideOf = (g) => (GUIDES.includes(String(g ?? '').trim()) ? String(g).trim() : '');

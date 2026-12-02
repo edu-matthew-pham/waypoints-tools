@@ -231,3 +231,28 @@ test('locked: a slow click on the ringed control still works, and a click elsewh
   assert.notEqual(r?.ab, before, 'and the ring moved on');
   assert.deepEqual(p.errors, []);
 });
+
+// guide: open (2 Dec 2026): no ring and no lock; Your turn from the start; Show me brings the ring, still unlocked
+test('guide: open — instructions one at a time, Show me on request, never locked', async () => {
+  const files = lessonFiles('practice-tracker');
+  files['lesson.md'] = files['lesson.md'].replaceAll('```step\n', '```step\nguide: open\n');
+  const steps = parseLesson(files['lesson.md']).steps;
+  const i = steps.findIndex((s) => /^Build 3/.test(s.title));
+  const p = await page({ lessons: { 'code/apps/practice-tracker': files } });
+  await openApp(p, '?lesson=code/apps/practice-tracker');
+  await loadProject(p, region(files, steps[i].start.split('#')[1]));
+  await p.click(`[data-ab='tutorial-step:${i + 1}']`);
+  await p.waitForTimeout(500);
+  assert.equal(await ring(p), null, 'no ring');
+  assert.ok(!(await p.evaluate(() => document.body.classList.contains('tut-locked'))));
+  assert.match(await p.locator("[data-ab='tutorial-now'].own").innerText(), /^Your turn\s+\S/);
+  await p.click("[data-ab='tab:design']"); // anything works
+  await p.click("[data-ab='tutorial-show']");
+  await p.waitForTimeout(500);
+  assert.ok(await ring(p), 'Show me: the ring');
+  assert.ok(!(await p.evaluate(() => document.body.classList.contains('tut-locked'))), 'still not locked');
+  await p.click("[data-ab='tutorial-show']"); // Hide the highlight
+  await p.waitForTimeout(400);
+  assert.equal(await ring(p), null);
+  assert.deepEqual(p.errors, []);
+});

@@ -850,6 +850,7 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .tut-now.own .tut-now-head { color: #1d4ed8; }
 .tut-now-text { font-weight: 600; margin: 2px 0 !important; }
 .tut-now-more { font-size: 12px; color: var(--muted); }
+.tut-show { margin-top: 6px; padding: 3px 10px; border-radius: 6px; border: 1px solid #2563eb; background: #fff; color: #1d4ed8; font-weight: 600; font-size: 12px; cursor: pointer; }
 .tut-whole { margin: 4px 0 8px; font-size: 13px; }
 .tut-whole summary { cursor: pointer; color: var(--muted); }
 @keyframes tut-pulse { 50% { box-shadow: 0 0 0 9px rgba(245, 158, 11, .12); } }

@@ -86,6 +86,12 @@ for more, there is no ring and no lock: the card says **Your turn** and gives on
 (an event one part at a time). A step is shown **a part at a time**, split at its clip's captions, with its opening
 words kept and the whole text under "The whole step". (This replaces the Still to do checklist.)
 
+**A step's `guide:` (1.18, 2 Dec 2026):** a lesson step (or task) can say `guide: locked` (the highlight leads the
+whole step, locked; the lesson audit flags a locked step whose clip stops before its check is met) or `guide: open` (no
+highlight, nothing locked: one instruction at a time, with **Show me** for the highlight on request). Not set: worked out
+from the clip, as above. `tools/lesson-audit.mjs --table <file.md>` writes every build step's setting and what a student
+gets.
+
 Back, Next and the step dots always work. The tutorial starts from the first build step's starter
 (`app.json#start` beside the lesson), keeps its work and step in the browser under its own name, and uses the step's
 level. The card can be moved to the other side (it also moves itself off whatever the ring points at), made smaller, or

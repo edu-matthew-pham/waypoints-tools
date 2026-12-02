@@ -188,3 +188,14 @@ test('your turn: one thing at a time, an event one part at a time', () => {
   assert.equal(n.left, 0);
   assert.equal(nextInstruction(rules, 'variable Dark = false\nevent: when ModeButton is clicked → Set variable Dark to true → Set Title colour to "white"'), null);
 });
+
+// guide: on a step (2 Dec 2026): locked | open, anything else not set
+import { guideOf } from '../src/edu/tutorial.js';
+test('a step\'s guide: setting', () => {
+  assert.equal(guideOf('locked'), 'locked'); assert.equal(guideOf(' open '), 'open'); assert.equal(guideOf('off'), ''); assert.equal(guideOf(undefined), '');
+  const md = readFileSync(new URL('./fixtures/practice-tracker/lesson.md', import.meta.url), 'utf8')
+    ;
+  const build = (text) => parseLesson(text).steps.filter((s) => s.check);
+  assert.ok(build(md).every((s) => s.guide === ''), 'not set');
+  assert.ok(build(md.replaceAll('```step\n', '```step\nguide: open\n')).every((s) => s.guide === 'open'));
+});

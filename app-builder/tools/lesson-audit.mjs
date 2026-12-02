@@ -2,7 +2,8 @@
 // App Builder lesson, each from the lesson's own starter for that step. Reports, per step:
 //   built      the ring led all the way
 //   checklist  the lesson's clip showed part and the step's text asks for the rest: the ring hands over to the card's
-//              checklist (fine, as these lessons are written)
+//              "Your turn" (fine, unless the step says guide: locked, which promises the ring leads it all)
+//   open       the step says guide: open (no ring unless the student asks): not followed
 //   STUCK ...  the ring stopped, repeated itself or ran out of moves: worth a look (App Builder or the lesson's clip)
 // plus any card flip-flopping and page errors. Exit code 1 if any step is STUCK, flips while idle or errors.
 //
@@ -13,6 +14,9 @@
 //                                                      named <course>--<lesson>--<step>.webm), to watch what a student
 //                                                      following the ring sees
 //   --report <file.json>                               also write the results as JSON (tools/audit-page.mjs reads it)
+//   --table <file.md>                                  also write a Markdown table of every build step: its guide: setting
+//                                                      and what a student gets (locked all the way, locked then their
+//                                                      turn, open, or no clip)
 //   --slips                                            also run each step three more times, each with one typical
 //                                                      slip halfway (a typo, a click on another tab, Undo), and report
 //                                                      whether the guide gets the student back on track (recovered)
@@ -27,8 +31,10 @@ const content = args.includes('--content') ? args[args.indexOf('--content') + 1]
 const videos = args.includes('--video') ? args[args.indexOf('--video') + 1] : null;
 const reportFile = args.includes('--report') ? args[args.indexOf('--report') + 1] : null;
 const slips = args.includes('--slips');
+const tableFile = args.includes('--table') ? args[args.indexOf('--table') + 1] : null;
+const table = []; // [lesson title, step title, setting, what the student gets, flag]
 const SLIPS = ['typo', 'wander', 'undo'];
-const filter = args.filter((a, i) => !a.startsWith('--') && !['--content', '--video', '--report'].includes(args[i - 1]))[0] || '';
+const filter = args.filter((a, i) => !a.startsWith('--') && !['--content', '--video', '--report', '--table'].includes(args[i - 1]))[0] || '';
 if (videos) mkdirSync(videos, { recursive: true });
 const tidy = (x) => String(x).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
 
@@ -67,10 +73,18 @@ for (const [slug, files] of Object.entries(all)) {
   let steps;
   try { steps = parseLesson(files['lesson.md']).steps; } catch { continue; } // no guided steps (e.g. Your own app)
   const lines = [], rsteps = [];
+  const ltitle = files['lesson.md'].match(/^title:\s*(.+)$/m)?.[1]?.replace(/^["']|["']$/g, '') || slug;
   for (let i = 0; i < steps.length; i++) {
     const s = steps[i];
+    if (s.check && !s.targets.length) table.push([ltitle, s.title, s.guide || '(not set)', s.guide === 'locked' ? 'no clip to lead it: your turn' : 'your turn (no clip)', s.guide === 'locked' ? 'locked without a clip' : '']);
     if (!s.check || !s.targets.length) continue; // build steps with a clip and a code check
     total++;
+    if (s.guide === 'open') { // no ring unless asked: nothing to follow
+      rsteps.push({ title: s.title, outcome: 'open', moves: 0, problem: false, video: null });
+      lines.push(`  · ${s.title}: open`);
+      table.push([ltitle, s.title, 'open', 'open: one instruction at a time, Show me on request', '']);
+      continue;
+    }
     let clean = null;
     const p = await page({ lessons: { [slug]: files }, view: [1366, 768], video: videos ? join(videos, '.raw') : null });
     try {
@@ -86,14 +100,18 @@ for (const [slug, files] of Object.entries(all)) {
       const idle = (await flips.count()) - during;
       const outcome = r.built ? 'built' : r.stop === 'checklist' ? 'checklist' : 'STUCK ' + r.stop;
       clean = { outcome, moves: r.moves };
-      const problem = outcome.startsWith('STUCK') || idle > 0 || p.errors.length;
+      const unkept = s.guide === 'locked' && outcome === 'checklist'; // locked, but the clip doesn't finish the step
+      const problem = outcome.startsWith('STUCK') || idle > 0 || p.errors.length || unkept;
+      table.push([ltitle, s.title, s.guide || '(not set)', outcome === 'built' ? 'locked all the way' : outcome === 'checklist' ? 'locked, then your turn' : outcome,
+        unkept ? 'says locked, but the clip stops early' : outcome.startsWith('STUCK') ? 'stuck' : '']);
       if (outcome === 'built') built++; else if (outcome === 'checklist') handed++;
       if (problem) bad++;
       rsteps.push({ title: s.title, outcome, moves: r.moves, problem: !!problem, video: videos ? `${tidy(slug.replace(/^code\//, ''))}--${tidy(s.title)}.webm` : null });
-      lines.push(`  ${problem ? '✗' : '✓'} ${s.title}: ${outcome} (${r.moves} moves${during ? `, card moved ${during}×` : ''}${idle ? `, FLIPS WHILE IDLE ${idle}×` : ''})${p.errors.length ? ' errors: ' + p.errors.join(' / ') : ''}`);
+      lines.push(`  ${problem ? '✗' : '✓'} ${s.title}: ${outcome}${unkept ? ' (BUT guide: locked)' : ''} (${r.moves} moves${during ? `, card moved ${during}×` : ''}${idle ? `, FLIPS WHILE IDLE ${idle}×` : ''})${p.errors.length ? ' errors: ' + p.errors.join(' / ') : ''}`);
     } catch (e) {
       rsteps.push({ title: s.title, outcome: 'error: ' + String(e.message).split('\n')[0], moves: 0, problem: true, video: null });
       bad++; lines.push(`  ✗ ${s.title}: the audit couldn't run it (${String(e.message).split('\n')[0]})`);
+      table.push([ltitle, s.title, s.guide || '(not set)', 'audit error', 'error']);
     } finally {
       await p.context().close();
       if (videos) { try { await p.video().saveAs(join(videos, `${tidy(slug.replace(/^code\//, ''))}--${tidy(s.title)}.webm`)); await p.video().delete(); } catch { /* no video */ } }
@@ -132,6 +150,10 @@ for (const [slug, files] of Object.entries(all)) {
 }
 await close();
 if (videos) { rmSync(join(videos, '.raw'), { recursive: true, force: true }); console.log(`\nVideos: ${videos}/ (one per guided build step)`); }
+if (tableFile) {
+  const esc = (x) => String(x).replace(/\|/g, '\\|');
+  writeFileSync(tableFile, ['| Lesson | Step | guide: | What the student gets | Flag |', '|---|---|---|---|---|', ...table.map((r) => '| ' + r.map(esc).join(' | ') + ' |')].join('\n') + '\n');
+}
 if (reportFile) writeFileSync(reportFile, JSON.stringify({ when: new Date().toISOString(), version: readFileSync(new URL('../src/version.js', import.meta.url), 'utf8').match(/'([\d.]+)'/)?.[1] || '', total, built, handed, problems: bad, ...(slips ? { slipRuns, lost } : {}), lessons: report }, null, 1));
 console.log(`\n${total} guided build steps: ${built} built by the ring, ${handed} handed to the checklist, ${bad} with problems.`);
 if (slips) console.log(`Slips: ${slipRuns} tried, ${slipRuns - lost} recovered, ${lost} lost.`);

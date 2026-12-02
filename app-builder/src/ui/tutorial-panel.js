@@ -60,6 +60,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   let shown = { part: -1, own: false, locked: false }; // what the card was last drawn for (place() redraws when it changes)
   let wrongTry = false, copied = false; // Enter or Tab in a box that isn't right yet; the copy button was used
   let typedIn = null; // the box the student has typed into (input events), for "Not quite" and Copy
+  let showing = false; // guide: open — the student asked to see the highlight (Show me), never locked
 
   const ring = h('div', { class: 'tut-ring', 'aria-hidden': 'true' });
   const bubble = h('div', { class: 'tut-bubble', 'aria-hidden': 'true' });
@@ -67,7 +68,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   const reopen = h('button', { class: 'btn tut-reopen', 'data-ab': 'tutorial-open', onclick: () => { open = true; draw(); } });
   document.body.append(card, reopen);
 
-  const go = (i) => { at = Math.max(0, Math.min(tutorial.steps.length - 1, i)); ptr = 0; unmark(); cur = null; locked = false; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || ''; finished = false; cheer = -1; wasAt = at; wasComplete = complete(at); store((ls) => ls.setItem(KEY, String(at))); draw(); };
+  const go = (i) => { at = Math.max(0, Math.min(tutorial.steps.length - 1, i)); ptr = 0; unmark(); cur = null; locked = false; showing = false; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || ''; finished = false; cheer = -1; wasAt = at; wasComplete = complete(at); store((ls) => ls.setItem(KEY, String(at))); draw(); };
 
   function draw() {
     card.hidden = !open; reopen.hidden = open;
@@ -129,7 +130,8 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
         const n = nextInstruction(s.check.rules, getSheet());
         if (n) out.push(h('div', { class: 'tut-now own', 'data-ab': 'tutorial-now' },
           h('p', { class: 'tut-now-head' }, 'Your turn'), h('p', { class: 'tut-now-text' }, n.label),
-          h('p', { class: 'tut-now-more' }, n.left ? `${n.left} more after this. The step\u2019s text below has the details.` : 'That\u2019s the last thing for this step.')));
+          h('p', { class: 'tut-now-more' }, n.left ? `${n.left} more after this. The step\u2019s text below has the details.` : 'That\u2019s the last thing for this step.'),
+          s.guide === 'open' ? h('button', { class: 'tut-show', 'data-ab': 'tutorial-show', onclick: () => { showing = !showing; draw(); } }, showing ? 'Hide the highlight' : 'Show me') : null));
       } else if (parts.length) {
         const k = Math.max(0, shown.part), p = parts[k];
         out.push(h('div', { class: 'tut-now', 'data-ab': 'tutorial-now' },
@@ -322,17 +324,18 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   const designText = (name) => { for (const sc of getProject().screens || []) for (const o of sc.objects || []) if (o.name === name) return String(o.instances?.[0]?.text ?? ''); return null; };
   let lastEl = null;
   function place() {
-    const t = target();
     const s = tutorial.steps[at];
+    const isOpen = s.guide === 'open';
+    const t = isOpen && !showing ? null : target(); // guide: open shows the ring only when asked
     const building = open && !finished && !!s.check && !built(at);
-    // locked: building, and the ring points at a control (not something on the card)
-    locked = !!(building && t && !card.contains(t.el));
+    // locked: building, and the ring points at a control (not something on the card); never on an open step
+    locked = !!(building && t && !card.contains(t.el) && !isOpen);
     document.body.classList.toggle('tut-locked', locked);
     ring.classList.toggle('lock', locked);
     if (!t || t.el !== cur?.el || t.want !== cur?.want) { wrongTry = false; copied = false; if (typedIn !== t?.el) typedIn = null; }
     cur = t;
     // the card follows: which part of the step, or the student's turn (no ring left while building)
-    const now = { part: partAt(partsOf(s.targets), ptr), own: building && !t && ptr >= s.targets.length, locked };
+    const now = { part: partAt(partsOf(s.targets), ptr), own: building && (isOpen || (!t && ptr >= s.targets.length)), locked }; // an open step stays on Your turn, Show me or not
     if (now.part !== shown.part || now.own !== shown.own || now.locked !== shown.locked) { shown = now; draw(); return; }
     if (!t) { ring.remove(); bubble.remove(); return; }
     if (t.el !== lastEl) { lastEl = t.el; t.el.scrollIntoView({ block: 'center', inline: 'nearest' }); } // off-screen in a long panel (centre: clear of sticky headings)
@@ -469,7 +472,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       try { tried = new Set(JSON.parse(store((ls) => ls.getItem(TRIED)) || '[]')); } catch { tried = new Set(); }
       const n = Number(store((ls) => ls.getItem(KEY)));
       at = Number.isInteger(n) && n >= 0 && n < tutorial.steps.length ? n : at;
-      ptr = 0; unmark(); finished = false; open = true; cheer = -1; lastEl = null; cur = null; locked = false; shown = { part: -1, own: false, locked: false }; wrongTry = false; copied = false; said = ''; typedIn = null; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || '';
+      ptr = 0; unmark(); finished = false; open = true; cheer = -1; lastEl = null; cur = null; locked = false; shown = { part: -1, own: false, locked: false }; wrongTry = false; copied = false; said = ''; typedIn = null; showing = false; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || '';
       done = ticks(tutorial, getSheet());
       wasAt = at; wasComplete = complete(at); lastSig = sig(); // no "Step done" banner for progress that just arrived
       draw();
