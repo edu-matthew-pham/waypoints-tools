@@ -275,3 +275,39 @@ test('a new button is added, never made by renaming one the student already name
   assert.doesNotMatch(r.caption, /SaveButton/);
   assert.deepEqual(p.errors, []);
 });
+
+// 3 Dec 2026 (Matthew: "what if it's already done?"): a part of the clip whose result is there already is skipped, not
+// made again: App Builder refuses a second Minutes (and the lock would hold the student there), and a second
+// "when SaveButton is clicked" would be left empty. An event that's there is selected so the next part adds to it.
+async function build2With(change) {
+  const files = lessonFiles('practice-tracker');
+  const steps = parseLesson(files['lesson.md']).steps;
+  const i = steps.findIndex((s) => /^Build 2/.test(s.title));
+  const pr = region(files, steps[i].start.split('#')[1]);
+  change(pr);
+  const p = await page({ lessons: LESSONS });
+  await openApp(p, '?lesson=code/apps/practice-tracker');
+  await loadProject(p, pr);
+  await p.click(`[data-ab='tutorial-step:${i + 1}']`);
+  await p.waitForTimeout(700);
+  return p;
+}
+test('already done: a variable that is there is not made again', async () => {
+  const p = await build2With((pr) => pr.variables.push({ name: 'Minutes', value: 0 }));
+  const r = await ring(p);
+  assert.doesNotMatch(r.caption, /variable/i);
+  const res = await followRing(p, { maxMoves: 40 });
+  assert.equal(res.built, true, `stopped: ${res.stop}`);
+  assert.deepEqual(await p.evaluate(() => window.__app.S.project.variables.map((v) => v.name)), ['Minutes']);
+  assert.deepEqual(p.errors, []);
+});
+test('already done: an event that is there is selected and added to, not made again', async () => {
+  const p = await build2With((pr) => {
+    pr.variables.push({ name: 'Minutes', value: 0 });
+    pr.screens[0].events = [{ id: 'eX', else: false, conds: [{ type: 'onClicked', target: 'SaveButton' }], actions: [], children: [] }];
+  });
+  const res = await followRing(p, { maxMoves: 40 });
+  assert.equal(res.built, true, `stopped: ${res.stop}`);
+  assert.deepEqual(await p.evaluate(() => window.__app.S.project.screens[0].events.map((e) => `${e.conds.length}/${e.actions.length}`)), ['1/1']);
+  assert.deepEqual(p.errors, []);
+});

@@ -57,7 +57,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   let cheer = -1; // the step that has just been completed: a green "Step done" banner until the student moves on
   // the lock (see the top): what the ring points at now ({ el, caption, want?, also? }), and whether it's locked
   let cur = null, locked = false;
-  let shown = { part: -1, own: false, locked: false }; // what the card was last drawn for (place() redraws when it changes)
+  let shown = { part: -1, own: false, locked: false, fix: '' }; // what the card was last drawn for (place() redraws when it changes)
   let wrongTry = false, copied = false; // Enter or Tab in a box that isn't right yet; the copy button was used
   let typedIn = null; // the box the student has typed into (input events), for "Not quite" and Copy
   let showing = false; // guide: open — the student asked to see the highlight (Show me), never locked
@@ -68,7 +68,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   const reopen = h('button', { class: 'btn tut-reopen', 'data-ab': 'tutorial-open', onclick: () => { open = true; draw(); } });
   document.body.append(card, reopen);
 
-  const go = (i) => { at = Math.max(0, Math.min(tutorial.steps.length - 1, i)); ptr = 0; unmark(); cur = null; locked = false; showing = false; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || ''; finished = false; cheer = -1; wasAt = at; wasComplete = complete(at); store((ls) => ls.setItem(KEY, String(at))); draw(); };
+  const go = (i) => { at = Math.max(0, Math.min(tutorial.steps.length - 1, i)); ptr = 0; unmark(); cur = null; locked = false; showing = false; madeEvent = null; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || ''; finished = false; cheer = -1; wasAt = at; wasComplete = complete(at); store((ls) => ls.setItem(KEY, String(at))); draw(); };
 
   function draw() {
     card.hidden = !open; reopen.hidden = open;
@@ -132,6 +132,10 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
           h('p', { class: 'tut-now-head' }, 'Your turn'), h('p', { class: 'tut-now-text' }, n.label),
           h('p', { class: 'tut-now-more' }, n.left ? `${n.left} more after this. The step\u2019s text below has the details.` : 'That\u2019s the last thing for this step.'),
           s.guide === 'open' ? h('button', { class: 'tut-show', 'data-ab': 'tutorial-show', onclick: () => { showing = !showing; draw(); } }, showing ? 'Hide the highlight' : 'Show me') : null));
+      } else if (shown.fix) {
+        out.push(h('div', { class: 'tut-now', 'data-ab': 'tutorial-now' },
+          h('p', { class: 'tut-now-head' }, 'Now'), h('p', { class: 'tut-now-text' }, shown.fix),
+          shown.locked ? h('p', { class: 'tut-now-more' }, 'Only the highlighted part works while the tutorial is open. Hide it (\u2715) to explore freely.') : null));
       } else if (parts.length) {
         const k = Math.max(0, shown.part), p = parts[k];
         out.push(h('div', { class: 'tut-now', 'data-ab': 'tutorial-now' },
@@ -170,6 +174,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       const names = new Set((getProject().variables || []).map((x) => x.name));
       const v = items.find((i) => i.type === 'variable' && !names.has(i.name));
       if (v && !document.querySelector('dialog[open]')) { const el = find("[data-ab='new-variable-name']"); if (el) return { el, want: v.name, also: find("[data-ab='new-variable-value']"), alsoWant: v.value !== '' ? v.value : null, caption: `Make a variable called ${v.name}${v.value !== '' ? `, starting at ${v.value}` : ''}: type its name here${v.value !== '' ? ` and ${v.value} in the box beside it` : ''}, then press Enter.` }; }
+      skipMade(t); // first: a part already made is skipped whole (the box below may still hold its name)
       if (ptr < t.length && t[ptr].closes && !document.querySelector('dialog[open]')) ptr++; // closed with Esc or ✕: same thing
       // a box that already holds what the clip types (a starter that set it): nothing to do, so move on
       // (not a box the student is typing in when the clip types into the same box again next, such as the next new
@@ -191,20 +196,25 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       const fg = fieldGuide(t);
       fixing = !!fg; // the moves of a fix aren't the clip's moves (renaming uses the same box as adding a field)
       if (fg) return fg;
+      skipMade(t);
+      if (ptr < t.length && madeEvent && /\.ev\.sel/.test(t[ptr].selector) && !document.querySelector('.view-events .ev.sel')) {
+        const row = find(`.view-events .ev[data-id='${CSS.escape(madeEvent)}']`);
+        if (row) return { el: row, caption: 'This event is there already: click it to select it, then add to it.' };
+      }
       if (ptr < t.length) {
         const el = find(t[ptr].selector);
-        if (el) return { el, caption: captionFor(t[ptr], el), want: wantFor(t[ptr], el) };
+        if (el) return { el, caption: captionFor(t[ptr], el), want: wantFor(t[ptr], el), clip: true };
         // not on this tab: the tab its selector names, else the one the clip was on (a student who wandered off)
         const tab = t[ptr].selector.match(/\.view-(\w+)/)?.[1] || (getTab() !== 'run' && !document.querySelector('dialog[open]') ? clipTab(t, ptr) : null);
-        if (tab && getTab() !== tab) { const te = find(`[data-ab='tab:${tab}']`); if (te) return { el: te, caption: `Open the ${tab[0].toUpperCase() + tab.slice(1)} tab.` }; }
+        if (tab && getTab() !== tab) { const te = find(`[data-ab='tab:${tab}']`); if (te) return { el: te, caption: `Open the ${tab[0].toUpperCase() + tab.slice(1)} tab.`, clip: true }; }
         // not there yet, just after the click that opens it (a box still appearing): stay on that click a moment
-        if (ptr > 0 && Date.now() - movedAt < 1500) { const back = find(t[ptr - 1].selector); if (back) return { el: back, caption: captionFor(t[ptr - 1], back), want: wantFor(t[ptr - 1], back) }; }
+        if (ptr > 0 && Date.now() - movedAt < 1500) { const back = find(t[ptr - 1].selector); if (back) return { el: back, caption: captionFor(t[ptr - 1], back), want: wantFor(t[ptr - 1], back), clip: true }; }
         // gone (a menu or box closed when the student clicked elsewhere): back to the nearest earlier click that opens
         // it again, never one that adds something (each click of + Row or + Action would add another)
         for (let k = ptr - 1; k >= Math.max(0, ptr - 3); k--) {
           if (t[k].action !== 'click' || ADDS.test(t[k].selector)) break;
           const back = find(t[k].selector);
-          if (back) { ptr = k; card.dataset.next = t[k].selector; return { el: back, caption: captionFor(t[k], back), want: wantFor(t[k], back) }; }
+          if (back) { ptr = k; card.dataset.next = t[k].selector; return { el: back, caption: captionFor(t[k], back), want: wantFor(t[k], back), clip: true }; }
         }
       }
       // an object that's there but needs its text (the check says text "Save"): select it, then its Text box
@@ -237,6 +247,36 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   const projectNames = () => new Set((getProject().screens || []).flatMap((sc) => (sc.objects || []).map((o) => o.name)));
   // Pointing at what a missing object needs: the picker tile, renaming one the student added with its default name
   // (Button1 -> SaveButton), or Add object.
+  // A part of the clip that makes something by name (a variable, an object's new name, a table or a field) when the
+  // project already has it: skip the part, rather than lead making it again (3 Dec 2026: App Builder refuses a second
+  // Minutes, and the lock would hold the student on that box). Only at a part's start, so a part in progress goes on.
+  const NAMES = /new-variable-name|input\.rename|Field name|new-table-name/;
+  let madeEvent = null; // the event a skipped part would have made (it's there already): select it before adding to it
+  function skipMade(t) {
+    const parts = partsOf(t);
+    for (let guard = 0; guard < parts.length && ptr < t.length; guard++) {
+      const part = parts[partAt(parts, ptr)];
+      if (ptr !== part.from) return;
+      const moves = t.slice(part.from, part.to);
+      const pr = getProject();
+      // a part that makes an event (+ Add event, then its condition) when that event is already there: skip it, and
+      // lead selecting the one that's there, so the next part adds to it (not a second, empty event)
+      if (moves.some((x) => /'add-event'/.test(x.selector))) {
+        const target = moves.map((x) => x.selector.match(/group:object:(\w+)/)?.[1]).find(Boolean);
+        const type = moves.map((x) => x.selector.match(/'entry:(\w+)'/)?.[1]).find(Boolean);
+        const evs = (pr.screens || []).flatMap((sc) => sc.events || []).concat(pr.allScreens?.events || []);
+        const there = type && evs.find((e) => (e.conds || []).some((c) => c.type === type && (!target || c.target === target)));
+        if (!there) return;
+        madeEvent = there.id; ptr = part.to; continue;
+      }
+      const names = moves.filter((x) => x.action === 'type' && NAMES.test(x.selector)).map((x) => String(x.text ?? '').trim());
+      if (!names.length) return;
+      const have = new Set([...(pr.variables || []).flatMap((v) => [v.name, ...((v.table?.fields) || []).map((f) => f.name)]),
+        ...(pr.screens || []).flatMap((sc) => (sc.objects || []).map((o) => o.name))]);
+      if (!names.every((n) => have.has(n))) return;
+      ptr = part.to;
+    }
+  }
   // An object the guide may rename or give a text to: one the student has just added (still Button1), or one under a
   // name this lesson never uses (work saved before a lesson renamed it). Never one the lesson names elsewhere
   // (3 Dec 2026, Matthew: the Reset task offered to rename SaveButton to ResetButton).
@@ -342,8 +382,10 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     if (!t || t.el !== cur?.el || t.want !== cur?.want) { wrongTry = false; copied = false; if (typedIn !== t?.el) typedIn = null; }
     cur = t;
     // the card follows: which part of the step, or the student's turn (no ring left while building)
-    const now = { part: partAt(partsOf(s.targets), ptr), own: building && (isOpen || (!t && ptr >= s.targets.length)), locked }; // an open step stays on Your turn, Show me or not
-    if (now.part !== shown.part || now.own !== shown.own || now.locked !== shown.locked) { shown = now; draw(); return; }
+    // fix: the ring is on something the check still needs (an object, a text, a slip), not a move of the clip's part
+    const fix = building && !isOpen && t && !t.clip && !card.contains(t.el) ? t.caption : '';
+    const now = { part: partAt(partsOf(s.targets), ptr), own: building && (isOpen || (!t && ptr >= s.targets.length)), locked, fix }; // an open step stays on Your turn, Show me or not
+    if (now.part !== shown.part || now.own !== shown.own || now.locked !== shown.locked || now.fix !== shown.fix) { shown = now; draw(); return; }
     if (!t) { ring.remove(); bubble.remove(); return; }
     if (t.el !== lastEl) { lastEl = t.el; t.el.scrollIntoView({ block: 'center', inline: 'nearest' }); } // off-screen in a long panel (centre: clear of sticky headings)
     const layer = t.el.closest('dialog[open]') || document.body;
@@ -479,7 +521,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       try { tried = new Set(JSON.parse(store((ls) => ls.getItem(TRIED)) || '[]')); } catch { tried = new Set(); }
       const n = Number(store((ls) => ls.getItem(KEY)));
       at = Number.isInteger(n) && n >= 0 && n < tutorial.steps.length ? n : at;
-      ptr = 0; unmark(); finished = false; open = true; cheer = -1; lastEl = null; cur = null; locked = false; shown = { part: -1, own: false, locked: false }; wrongTry = false; copied = false; said = ''; typedIn = null; showing = false; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || '';
+      ptr = 0; unmark(); finished = false; open = true; cheer = -1; lastEl = null; cur = null; locked = false; shown = { part: -1, own: false, locked: false, fix: '' }; wrongTry = false; copied = false; said = ''; typedIn = null; showing = false; madeEvent = null; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || '';
       done = ticks(tutorial, getSheet());
       wasAt = at; wasComplete = complete(at); lastSig = sig(); // no "Step done" banner for progress that just arrived
       draw();
