@@ -101,13 +101,14 @@ for (const [slug, files] of Object.entries(all)) {
       const outcome = r.built ? 'built' : r.stop === 'checklist' ? 'checklist' : 'STUCK ' + r.stop;
       clean = { outcome, moves: r.moves };
       const unkept = s.guide === 'locked' && outcome === 'checklist'; // locked, but the clip doesn't finish the step
+      const couldLock = s.guide === 'guided' && outcome === 'built'; // guided, but the clip does it all: could be locked
       const problem = outcome.startsWith('STUCK') || idle > 0 || p.errors.length || unkept;
       table.push([ltitle, s.title, s.guide || '(not set)', outcome === 'built' ? 'locked all the way' : outcome === 'checklist' ? 'locked, then your turn' : outcome,
-        unkept ? 'says locked, but the clip stops early' : outcome.startsWith('STUCK') ? 'stuck' : '']);
+        unkept ? 'says locked, but the clip stops early' : couldLock ? 'the clip does it all: could be locked' : outcome.startsWith('STUCK') ? 'stuck' : '']);
       if (outcome === 'built') built++; else if (outcome === 'checklist') handed++;
       if (problem) bad++;
       rsteps.push({ title: s.title, outcome, moves: r.moves, problem: !!problem, video: videos ? `${tidy(slug.replace(/^code\//, ''))}--${tidy(s.title)}.webm` : null });
-      lines.push(`  ${problem ? '✗' : '✓'} ${s.title}: ${outcome}${unkept ? ' (BUT guide: locked)' : ''} (${r.moves} moves${during ? `, card moved ${during}×` : ''}${idle ? `, FLIPS WHILE IDLE ${idle}×` : ''})${p.errors.length ? ' errors: ' + p.errors.join(' / ') : ''}`);
+      lines.push(`  ${problem ? '✗' : '✓'} ${s.title}: ${outcome}${unkept ? ' (BUT guide: locked)' : couldLock ? ' (note: guided, could be locked)' : ''} (${r.moves} moves${during ? `, card moved ${during}×` : ''}${idle ? `, FLIPS WHILE IDLE ${idle}×` : ''})${p.errors.length ? ' errors: ' + p.errors.join(' / ') : ''}`);
     } catch (e) {
       rsteps.push({ title: s.title, outcome: 'error: ' + String(e.message).split('\n')[0], moves: 0, problem: true, video: null });
       bad++; lines.push(`  ✗ ${s.title}: the audit couldn't run it (${String(e.message).split('\n')[0]})`);

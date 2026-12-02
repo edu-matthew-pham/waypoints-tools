@@ -192,7 +192,7 @@ test('your turn: one thing at a time, an event one part at a time', () => {
 // guide: on a step (2 Dec 2026): locked | open, anything else not set
 import { guideOf } from '../src/edu/tutorial.js';
 test('a step\'s guide: setting', () => {
-  assert.equal(guideOf('locked'), 'locked'); assert.equal(guideOf(' open '), 'open'); assert.equal(guideOf('off'), ''); assert.equal(guideOf(undefined), '');
+  assert.equal(guideOf('locked'), 'locked'); assert.equal(guideOf(' open '), 'open'); assert.equal(guideOf('guided'), 'guided'); assert.equal(guideOf('off'), ''); assert.equal(guideOf(undefined), '');
   const md = readFileSync(new URL('./fixtures/practice-tracker/lesson.md', import.meta.url), 'utf8')
     ;
   const build = (text) => parseLesson(text).steps.filter((s) => s.check);

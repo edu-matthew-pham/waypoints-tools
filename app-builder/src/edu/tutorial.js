@@ -360,6 +360,8 @@ export function nextInstruction(rules, text) {
 //   locked: the ring leads the whole step and only what it points at works (the lesson audit checks the clip finishes
 //           the step's check);
 //   open:   no ring and no lock: one instruction at a time, with Show me to see the highlight when wanted;
-//   '' (not set): worked out as before: locked while the clip leads, then the student's turn.
-export const GUIDES = ['locked', 'open'];
+//   guided: locked while the clip leads (the part it shows), then the student's turn for what the step's text asks
+//           beyond it (the audit notes a guided step whose clip finishes it all: that one could be locked);
+//   '' (not set): a fallback only (Matthew, 3 Dec 2026: every step should say), treated as guided.
+export const GUIDES = ['locked', 'guided', 'open'];
 export const guideOf = (g) => (GUIDES.includes(String(g ?? '').trim()) ? String(g).trim() : '');

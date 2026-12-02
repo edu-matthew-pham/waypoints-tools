@@ -237,6 +237,11 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   const projectNames = () => new Set((getProject().screens || []).flatMap((sc) => (sc.objects || []).map((o) => o.name)));
   // Pointing at what a missing object needs: the picker tile, renaming one the student added with its default name
   // (Button1 -> SaveButton), or Add object.
+  // An object the guide may rename or give a text to: one the student has just added (still Button1), or one under a
+  // name this lesson never uses (work saved before a lesson renamed it). Never one the lesson names elsewhere
+  // (3 Dec 2026, Matthew: the Reset task offered to rename SaveButton to ResetButton).
+  const lessonNames = () => new Set(tutorial.steps.flatMap((st) => todo(st.check?.rules, '').filter((i) => i.type === 'object' && i.name).map((i) => i.name)));
+  const fresh = (o) => new RegExp(`^${COMPONENTS[o.kind]?.base || '\\W'}\\d+$`).test(o.name) || !lessonNames().has(o.name);
   function objectGuide(item, items) {
     const c = COMPONENTS[item.kind];
     const tile = find(`[data-ab='kind:${item.kind}']`);
@@ -245,7 +250,8 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     if (item.name) {
       const wanted = new Set(items.filter((i) => i.type === 'object' && i.name).map((i) => i.name));
       const named = new Set(todo(tutorial.steps[at].check?.rules, '').filter((i) => i.name).map((i) => i.name));
-      const cand = (getProject().screens || []).flatMap((sc) => sc.objects || []).filter((o) => o.kind === item.kind && !named.has(o.name) && !wanted.has(o.name)).pop(); // the newest: an earlier one may be for something else (a title)
+      // only one that's free to rename (fresh, above)
+      const cand = (getProject().screens || []).flatMap((sc) => sc.objects || []).filter((o) => o.kind === item.kind && fresh(o) && !named.has(o.name) && !wanted.has(o.name)).pop(); // the newest: an earlier one may be for something else (a title)
       if (cand) {
         const input = find('.side input.rename');
         if (input) return { el: input, want: item.name, caption: `Type ${item.name}, then press Enter.` };
@@ -287,7 +293,8 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   function textGuide(item) {
     const named = new Set(todo(tutorial.steps[at].check?.rules, '').filter((i) => i.name).map((i) => i.name));
     const objs = (getProject().screens || []).flatMap((sc) => sc.objects || []).filter((o) => o.kind === item.kind);
-    const o = item.name ? objs.find((x) => x.name === item.name) : objs.filter((x) => !named.has(x.name)).pop();
+    // unnamed in the check: only one that's free (fresh, above), never one the lesson names for something else
+    const o = item.name ? objs.find((x) => x.name === item.name) : objs.filter((x) => fresh(x) && !named.has(x.name)).pop();
     if (!o) return null;
     const row = find(`.side [data-ab='object:${CSS.escape(o.name)}']`);
     const selected = row?.getAttribute('aria-current') === 'true';

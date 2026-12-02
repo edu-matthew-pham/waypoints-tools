@@ -88,8 +88,9 @@ words kept and the whole text under "The whole step". (This replaces the Still t
 
 **A step's `guide:` (1.18, 2 Dec 2026):** a lesson step (or task) can say `guide: locked` (the highlight leads the
 whole step, locked; the lesson audit flags a locked step whose clip stops before its check is met) or `guide: open` (no
-highlight, nothing locked: one instruction at a time, with **Show me** for the highlight on request). Not set: worked out
-from the clip, as above. `tools/lesson-audit.mjs --table <file.md>` writes every build step's setting and what a student
+highlight, nothing locked: one instruction at a time, with **Show me** for the highlight on request) or `guide: guided`
+(1.19: locked while the clip leads, then the student's turn, as described above). Every step should say (Matthew, 3 Dec
+2026); not set is a fallback, treated as guided. `tools/lesson-audit.mjs --table <file.md>` writes every build step's setting and what a student
 gets.
 
 Back, Next and the step dots always work. The tutorial starts from the first build step's starter

@@ -256,3 +256,22 @@ test('guide: open — instructions one at a time, Show me on request, never lock
   assert.equal(await ring(p), null);
   assert.deepEqual(p.errors, []);
 });
+
+// 3 Dec 2026 (Matthew): the Reset task said to rename SaveButton to ResetButton instead of adding a new button. A
+// rename is only offered for an object the student has just added (still Button1); an object they named is left alone.
+test('a new button is added, never made by renaming one the student already named', async () => {
+  const p = await atStep('practice-tracker', /^A Reset button/);
+  await p.waitForTimeout(500);
+  let r = await ring(p);
+  assert.ok(r, 'the ring leads adding the button');
+  assert.doesNotMatch(r.caption, /SaveButton/);
+  assert.equal(r.ab, 'add-object');
+  // after adding one, it's Button1 that gets renamed
+  await p.click('[data-ringed]'); await p.waitForTimeout(700);
+  r = await ring(p);
+  assert.ok(r.inDialog, 'the picker'); await p.click('[data-ringed]'); await p.waitForTimeout(700); // the Button tile
+  r = await ring(p);
+  assert.match(r.caption, /Button1|Type ResetButton/);
+  assert.doesNotMatch(r.caption, /SaveButton/);
+  assert.deepEqual(p.errors, []);
+});
