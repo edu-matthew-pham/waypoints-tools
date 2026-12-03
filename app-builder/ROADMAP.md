@@ -431,6 +431,14 @@ order, never both cleanly. Now: highlighted means locked (only that works; exact
 independent level with the instructions and a hint icon that shows the highlight only when asked. Open question: an
 explicit per-step `guide:` setting in lessons rather than working the mode out from the clip (see the chat of 2 Dec).
 
+**Event controls (1.19.3, 3 Dec 2026, Matthew agreed).** Every editable event keeps + Condition and + Action visible;
+the ⋯ menu is on the event it acts on, and using a control selects that event. Readonly sheets remain readonly.
+This removes the need to open and cancel an item just to select a row, including nested events. Clips can target
+the row by its own condition (with `data-ab-target` for an object name); a skipped, already-built event is targeted
+directly rather than selected first. The practice tracker Build 3 remains guided, hands over after Set text and the
+preview test, and only ticks when the student changes Add 15 to the typed-input expression. Locked and open steps
+keep their existing behaviour; no check rules changed.
+
 ## Continue on another device *(built 26 Nov 2026; README › Continue on another device)*
 
 Matthew, 26 Nov 2026: guided progress should carry across devices. Chosen: no accounts for now (option 3 of the Project

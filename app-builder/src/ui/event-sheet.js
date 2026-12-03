@@ -145,10 +145,10 @@ export class EventSheet extends HTMLElement {
         'data-id': ev.id, 'data-ab': 'event', tabindex: this.guided ? '0' : null,
       });
       if (this.guided) {
-        row.addEventListener('click', (e) => { if (!e.target.closest('button')) this._select(ev.id); });
+        row.addEventListener('click', (e) => { if (e.target.closest('.ev') === row && !e.target.closest('button')) this._select(ev.id); });
         row.addEventListener('keydown', (e) => { if (e.target === row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this._select(ev.id, true); } });
       }
-      const showAdd = this.edit || sel;
+      const showAdd = this.edit || this.guided;
 
       const conds = h('div', { class: 'ev-conds' });
       if (ev.else) conds.append(h('div', { class: 'badge' }, 'Else'));
@@ -163,9 +163,16 @@ export class EventSheet extends HTMLElement {
 
       const main = h('div', { class: 'ev-main' }, conds, acts);
       if (this.edit) main.append(this._tools(list, i, ev));
-      else if (sel) main.append(h('div', { class: 'ev-tools' },
+      else if (this.guided) main.append(h('div', { class: 'ev-tools' },
         h('button', { class: 'icon', type: 'button', title: 'More', 'data-ab': 'event-menu', 'aria-label': 'More actions for this event', 'aria-haspopup': 'menu',
-          onclick: (e) => this._eventMenu(e.currentTarget, list, i, ev) }, '⋯')));
+          onclick: (e) => {
+            let btn = e.currentTarget;
+            if (!sel) {
+              this._select(ev.id);
+              btn = this.querySelector(`.ev[data-id="${CSS.escape(ev.id)}"] > .ev-main [data-ab='event-menu']`);
+            }
+            this._eventMenu(btn, list, i, ev);
+          } }, '⋯')));
       row.append(main);
       if (msgs) row.append(h('div', { class: 'ev-warn' }, '⚠ ' + msgs.join(' ')));
       if (ev.children.length) row.append(h('div', { class: 'ev-children' }, ...this._rows(ev.children, depth + 1, issues)));
@@ -212,7 +219,7 @@ export class EventSheet extends HTMLElement {
   _item(kind, ev, list, item, idx) {
     const entry = entryFor(kind, item.type);
     const guided = this.guided;
-    const el = h(guided ? 'button' : 'div', { 'data-ab': 'item:' + item.type, class: 'item ' + kind + (entry?.trigger ? ' trig' : '') + (guided ? ' guided' : ''), type: guided ? 'button' : null });
+    const el = h(guided ? 'button' : 'div', { 'data-ab': 'item:' + item.type, 'data-ab-target': item.target ?? null, class: 'item ' + kind + (entry?.trigger ? ' trig' : '') + (guided ? ' guided' : ''), type: guided ? 'button' : null });
     if (!entry) {
       el.classList.add('bad');
       el.append(h('span', {}, `Unknown ${kind === 'cond' ? 'condition' : 'action'}: ${item.type}`));
@@ -243,6 +250,7 @@ export class EventSheet extends HTMLElement {
   }
 
   _add(kind, ev, depth) {
+    if (this.guided && this._sel !== ev.id) this._select(ev.id);
     openChooser(this, kind, ev, depth, (type, preset = {}) => {
       const entry = entryFor(kind, type);
       const draft = { type, ...defaultParams(entry, this._scope), ...preset };

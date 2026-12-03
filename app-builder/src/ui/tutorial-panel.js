@@ -205,9 +205,13 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       fixing = !!fg; // the moves of a fix aren't the clip's moves (renaming uses the same box as adding a field)
       if (fg) return fg;
       skipMade(t);
-      if (ptr < t.length && madeEvent && /\.ev\.sel/.test(t[ptr].selector) && !document.querySelector('.view-events .ev.sel')) {
+      if (ptr < t.length && madeEvent && /\.ev\.sel/.test(t[ptr].selector)) {
         const row = find(`.view-events .ev[data-id='${CSS.escape(madeEvent)}']`);
-        if (row) return { el: row, caption: 'This event is there already: click it to select it, then add to it.' };
+        if (row && !row.classList.contains('sel')) {
+          const selector = t[ptr].selector.replace('.ev.sel ', `.ev[data-id='${CSS.escape(madeEvent)}'] > .ev-main `);
+          const el = find(selector);
+          if (el) return { el, caption: captionFor(t[ptr], el), want: wantFor(t[ptr], el), clip: true, direct: true };
+        }
       }
       if (ptr < t.length) {
         const el = find(t[ptr].selector);
@@ -259,7 +263,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   // project already has it: skip the part, rather than lead making it again (3 Dec 2026: App Builder refuses a second
   // Minutes, and the lock would hold the student on that box). Only at a part's start, so a part in progress goes on.
   const NAMES = /new-variable-name|input\.rename|Field name|new-table-name/;
-  let madeEvent = null; // the event a skipped part would have made (it's there already): select it before adding to it
+  let madeEvent = null; // the event a skipped part would have made: target its own control directly
   function skipMade(t) {
     const parts = partsOf(t);
     for (let guard = 0; guard < parts.length && ptr < t.length; guard++) {
@@ -529,8 +533,9 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       if (t[k].action !== action && !(action === 'change' && (t[k].action === 'type' || t[k].key || t[k].arrows))) continue;
       if (locked && t[k].action === 'type' && !matches(e.target, t[k].text)) continue; // locked: only exactly what the lesson types
       if (action === 'click' && (t[k].key || t[k].arrows)) continue; // a dropdown: wait for the choice
-      let hit = false; try { hit = named(e.target, parseSel(t[k].selector).css); } catch { /* not a selector */ }
+      let hit = false; try { hit = (k === ptr && cur?.direct && (cur.el === e.target || cur.el.contains(e.target))) || named(e.target, parseSel(t[k].selector).css); } catch { /* not a selector */ }
       if (hit) {
+        if (madeEvent && /\.ev\.sel/.test(t[k].selector)) madeEvent = null;
         if (action === 'change') typedAt = { el: e.target, at: Date.now() };
         ptr = k + 1; movedAt = Date.now(); card.dataset.next = t[ptr]?.selector || ''; setTimeout(place, 0); return;
       }

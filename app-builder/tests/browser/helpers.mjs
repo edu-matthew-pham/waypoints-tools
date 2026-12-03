@@ -22,7 +22,7 @@ export const region = (files, name) => JSON.parse(files['app.json'].split('// re
 let browser = null;
 // Watch it run: HEADED=1 shows the browser window; SLOWMO=300 waits that many ms between actions.
 export async function launch() {
-  browser ??= await chromium.launch({ headless: !process.env.HEADED, slowMo: Number(process.env.SLOWMO) || 0 });
+  browser ??= await chromium.launch({ headless: !process.env.HEADED, slowMo: Number(process.env.SLOWMO) || 0, executablePath: process.env.CHROMIUM_PATH || undefined });
   return browser;
 }
 export async function close() { await browser?.close(); browser = null; }

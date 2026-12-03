@@ -140,9 +140,7 @@ caption: "Set the text"
 clip:
   - click: { selector: "[data-ab='tab:events']" }
   - caption: { text: "The same event: set TotalText's text to show Minutes.", say: "In the same event, set TotalText's text to show Minutes." }
-  - click: { selector: ".view-events [data-ab='item:addTo']" }
-  - click: { selector: "dialog[open] [data-ab='cancel']" }
-  - click: { selector: ".view-events .ev.sel [data-ab='add-action']" }
+  - click: { selector: ".view-events .ev:has(> .ev-main > .ev-conds > [data-ab='item:onClicked'][data-ab-target='SaveButton']) > .ev-main > .ev-acts > [data-ab='add-action']" }
   - click: { selector: "[data-ab='group:object:TotalText']" }
   - click: { selector: "[data-ab='entry:setText']" }
   - type: { selector: "dialog[open] [data-ab='param:value']", text: "\"You've practised \" & Minutes & \" minutes\"" }
@@ -161,7 +159,7 @@ check:
   rules: { event: [["when SaveButton is clicked", "to variable Minutes", "Set TotalText text to", "Minutes"], ["when SaveButton is clicked", "Add int(MinutesInput.text) to variable Minutes"]] }
 ```
 
-1. Click the event, choose **+ Action**, then **TotalText**, then **Set TotalText text to …**. Type exactly: `"You've practised " & Minutes & " minutes"`
+1. In the SaveButton event, choose **+ Action**, then **TotalText**, then **Set TotalText text to …**. Type exactly: `"You've practised " & Minutes & " minutes"`
 2. Click Save in the preview. Now it changes.
 3. Use what the user typed: click the **Add 15** action and change 15 to `int(MinutesInput.text)`. A text input holds text, even when you type 20; `int()` turns it into a number.
 

@@ -85,6 +85,59 @@ test('the hand-over to "Your turn": one thing to do, no ring, no lock, and the c
   }
 });
 
+test('Build 3: targets the Save event directly, then the independent edit completes the original check', async () => {
+  const p = await atStep('practice-tracker', /^Build 3/);
+  const pr = region(lessonFiles('practice-tracker'), 'sol-step-3');
+  pr.screens[0].events.unshift({ id: 'unrelated', else: false, conds: [{ type: 'onStart' }], actions: [], children: [] });
+  await loadProject(p, pr);
+  const r = await followRing(p);
+  assert.equal(r.stop, 'checklist');
+  assert.equal(await p.locator('dialog[open]').count(), 0);
+  assert.equal(await stepBuilt(p), false, 'adding display text alone is not enough');
+  assert.equal(await ring(p), null);
+  assert.equal(await p.locator('body.tut-locked').count(), 0);
+  const save = p.locator(".view-events .ev:has(> .ev-main > .ev-conds > [data-ab='item:onClicked'][data-ab-target='SaveButton'])");
+  await save.locator("[data-ab='item:addTo']").click();
+  await p.fill("dialog[open] [data-ab='param:value']", 'int(MinutesInput.text)');
+  await p.click("dialog[open] [data-ab='done']");
+  await p.waitForTimeout(500);
+  assert.equal(await stepBuilt(p), true);
+  assert.equal(await save.locator("[data-ab='item:setText']").count(), 1);
+  assert.equal(await p.locator('.view-events .ev[data-id="unrelated"] .item.act').count(), 0);
+  assert.deepEqual(p.errors, []);
+});
+
+test('editable event controls stay visible on other rows, including sub-events; readonly has none', async () => {
+  const p = await page();
+  await openApp(p);
+  await p.evaluate(() => {
+    const sheet = document.createElement('event-sheet');
+    sheet.id = 'test-sheet';
+    document.body.append(sheet);
+    const events = [
+      { id: 'parent', conds: [], actions: [], children: [{ id: 'child', conds: [], actions: [], children: [] }] },
+      { id: 'other', conds: [], actions: [], children: [] },
+    ];
+    window.testSheetData = { events, scope: { objects: [], screens: [], variables: [] }, exprScope: { vars: new Set(), objects: new Map() } };
+    sheet.setData({ ...window.testSheetData, mode: 'guided' });
+  });
+  const sheet = p.locator('#test-sheet');
+  for (const id of ['parent', 'child', 'other']) {
+    const row = sheet.locator(`.ev[data-id="${id}"] > .ev-main`);
+    assert.equal(await row.locator("[data-ab='add-condition']").count(), 1);
+    assert.equal(await row.locator("[data-ab='add-action']").count(), 1);
+  }
+  // A nested event can be selected independently of its parent.
+  await p.evaluate(() => document.querySelector('#test-sheet .ev[data-id="child"]').click());
+  assert.equal(await sheet.locator('.ev.sel').getAttribute('data-id'), 'child');
+  // Menu is addressable without opening an item's edit dialog.
+  await p.evaluate(() => document.querySelector('#test-sheet .ev[data-id="other"] [data-ab="event-menu"]').click());
+  assert.equal(await sheet.locator('.ev.sel').getAttribute('data-id'), 'other');
+  assert.equal(await p.locator('dialog[open]').count(), 0);
+  await p.evaluate(() => document.querySelector('#test-sheet').setData({ ...window.testSheetData, mode: 'readonly' }));
+  assert.equal(await sheet.locator("[data-ab='add-condition'], [data-ab='add-action'], [data-ab='event-menu']").count(), 0);
+});
+
 test('Try the finished app: it opens over the editor, and Start building moves on to Build 1', async () => {
   const p = await page({ lessons: LESSONS });
   await openApp(p, '?lesson=code/apps/practice-tracker');
