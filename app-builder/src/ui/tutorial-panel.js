@@ -135,13 +135,13 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       } else if (shown.fix) {
         out.push(h('div', { class: 'tut-now', 'data-ab': 'tutorial-now' },
           h('p', { class: 'tut-now-head' }, 'Now'), h('p', { class: 'tut-now-text' }, shown.fix),
-          shown.locked ? h('p', { class: 'tut-now-more' }, 'Only the highlighted part works while the tutorial is open. Hide it (\u2715) to explore freely.') : null));
+          shown.locked ? h('p', { class: 'tut-now-more' }, 'Only the highlighted part works while the tutorial is open.') : null));
       } else if (parts.length) {
         const k = Math.max(0, shown.part), p = parts[k];
         out.push(h('div', { class: 'tut-now', 'data-ab': 'tutorial-now' },
           h('p', { class: 'tut-now-head' }, parts.length > 1 ? `Part ${k + 1} of ${parts.length}` : 'Now'),
           h('p', { class: 'tut-now-text' }, p.caption || 'Follow the highlight.'),
-          shown.locked ? h('p', { class: 'tut-now-more' }, 'Only the highlighted part works while the tutorial is open. Hide it (\u2715) to explore freely.') : null));
+          shown.locked ? h('p', { class: 'tut-now-more' }, 'Only the highlighted part works while the tutorial is open.') : null));
       }
     }
     out.push(h('details', { class: 'tut-whole', 'data-ab': 'tutorial-whole' }, h('summary', {}, 'The whole step'), h('div', {}, markdown(s.body))));
@@ -167,8 +167,16 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       const items = todo(s.check?.rules, getSheet()).filter((i) => !i.ok);
       // a clip move to another screen comes first: objects and events belong on that screen
       if (ptr < t.length && /\[data-ab='screen:/.test(t[ptr].selector)) { const el = find(t[ptr].selector); if (el) return { el, caption: t[ptr].caption || 'Open this screen.' }; }
-      // an object to add, or one this step's events use that the app hasn't got (e.g. still called TextInput)
-      const obj = items.find((i) => i.type === 'object' && !i.present) || missingUsed(tutorial, s, getSheet(), projectNames())[0];
+      // objects one at a time, in the check's order, each finished (added, named, its text) before the next. 3 Dec 2026,
+      // Matthew: the title was added but left blank, so the guide later renamed it TotalText and added the title last,
+      // at the bottom of the screen.
+      let obj = null;
+      for (const o of items.filter((i) => i.type === 'object')) {
+        if (!o.present) { obj = o; break; }
+        if (o.text !== undefined && !textDone(o)) { const g = textGuide(o, items) || (!o.name && objectGuide(o, items)); if (g) return g; break; }
+      }
+      // then one this step's events use that the app hasn't got (e.g. still called TextInput)
+      obj = obj || missingUsed(tutorial, s, getSheet(), projectNames())[0];
       if (obj) { const g = objectGuide(obj, items); if (g) return g; }
       // missing variables next (a clip's expressions may use one the step's text asks for), unless one exists by that name
       const names = new Set((getProject().variables || []).map((x) => x.name));
@@ -282,6 +290,28 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   // (3 Dec 2026, Matthew: the Reset task offered to rename SaveButton to ResetButton).
   const lessonNames = () => new Set(tutorial.steps.flatMap((st) => todo(st.check?.rules, '').filter((i) => i.type === 'object' && i.name).map((i) => i.name)));
   const fresh = (o) => new RegExp(`^${COMPONENTS[o.kind]?.base || '\\W'}\\d+$`).test(o.name) || !lessonNames().has(o.name);
+  // The objects that unnamed rules before this one in the check (a title: (text) text "Practice tracker") stand for,
+  // so they're never renamed into a later named one: the one already saying that rule's text, else the oldest spare.
+  function heldByUnnamed(item) {
+    const all = todo(tutorial.steps[at].check?.rules, getSheet()).filter((i) => i.type === 'object');
+    const objs = (getProject().screens || []).flatMap((sc) => sc.objects || []);
+    const named = new Set(all.filter((i) => i.name).map((i) => i.name));
+    const taken = new Set();
+    for (const u of all) {
+      if (u === item || (u.name === item.name && u.kind === item.kind)) break;
+      if (u.name || u.kind !== item.kind) continue;
+      const spare = objs.filter((o) => o.kind === u.kind && !named.has(o.name) && !taken.has(o));
+      const o = (u.text !== undefined && spare.find((x) => (x.instances?.[0]?.text ?? '') === u.text)) || spare[0];
+      if (o) taken.add(o);
+    }
+    return taken;
+  }
+  // A named object's text already says what the check asks (its other settings may still be to do)
+  const textDone = (item) => {
+    if (!item.name) return false; // unnamed and not ok: no object says it yet
+    const o = (getProject().screens || []).flatMap((sc) => sc.objects || []).find((x) => x.name === item.name);
+    return !!o && (o.instances?.[0]?.text ?? '') === item.text;
+  };
   function objectGuide(item, items) {
     const c = COMPONENTS[item.kind];
     const tile = find(`[data-ab='kind:${item.kind}']`);
@@ -291,7 +321,8 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       const wanted = new Set(items.filter((i) => i.type === 'object' && i.name).map((i) => i.name));
       const named = new Set(todo(tutorial.steps[at].check?.rules, '').filter((i) => i.name).map((i) => i.name));
       // only one that's free to rename (fresh, above)
-      const cand = (getProject().screens || []).flatMap((sc) => sc.objects || []).filter((o) => o.kind === item.kind && fresh(o) && !named.has(o.name) && !wanted.has(o.name)).pop(); // the newest: an earlier one may be for something else (a title)
+      const taken = heldByUnnamed(item);
+      const cand = (getProject().screens || []).flatMap((sc) => sc.objects || []).filter((o) => o.kind === item.kind && fresh(o) && !named.has(o.name) && !wanted.has(o.name) && !taken.has(o)).pop(); // the newest: an earlier one may be for something else (a title)
       if (cand) {
         const input = find('.side input.rename');
         if (input) return { el: input, want: item.name, caption: `Type ${item.name}, then press Enter.` };

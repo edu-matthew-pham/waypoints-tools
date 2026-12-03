@@ -53,6 +53,25 @@ for (const [fixture, title, want] of EXPECT) {
   });
 }
 
+test('practice tracker Build 1: the title is made first and keeps its text, never renamed into TotalText', async () => {
+  // 3 Dec 2026, Matthew: the blank title was renamed TotalText, and a new title added last, at the bottom
+  const p = await atStep('practice-tracker', /^Build 1/);
+  const r = await followRing(p);
+  assert.ok(r.built, `stopped: ${r.stop}`);
+  const list = (await p.evaluate(() => [...document.querySelectorAll(".side [data-ab^='object:']")].map((e) => e.getAttribute('data-ab').slice(7))));
+  assert.equal(list[0], 'Text1', `objects in order: ${list.join(', ')}`);
+  assert.equal(list[list.length - 1], 'TotalText', `objects in order: ${list.join(', ')}`);
+  await p.click(".side [data-ab='object:Text1']");
+  assert.equal(await p.inputValue("[data-ab='prop:text']"), 'Practice tracker');
+  assert.deepEqual(p.errors, []);
+});
+
+test('Build 3 opens as one part with words, not "Follow the highlight"', async () => {
+  const p = await atStep('practice-tracker', /^Build 3/);
+  const now = await p.textContent("[data-ab='tutorial-now']");
+  assert.doesNotMatch(now, /Part 1 of 2|Follow the highlight|explore freely/, now);
+});
+
 test('the hand-over to "Your turn": one thing to do, no ring, no lock, and the card stays put on common screen sizes', async () => {
   for (const view of [[1280, 720], [1366, 768], [1536, 864], [1920, 1080]]) {
     const p = await atStep('practice-tracker', /^Build 3/, view);
@@ -235,7 +254,7 @@ test('locked: a slow click on the ringed control still works, and a click elsewh
 // guide: open (2 Dec 2026): no ring and no lock; Your turn from the start; Show me brings the ring, still unlocked
 test('guide: open — instructions one at a time, Show me on request, never locked', async () => {
   const files = lessonFiles('practice-tracker');
-  files['lesson.md'] = files['lesson.md'].replaceAll('```step\n', '```step\nguide: open\n');
+  files['lesson.md'] = files['lesson.md'].replace(/^guide: .*\n/gm, '').replaceAll('```step\n', '```step\nguide: open\n');
   const steps = parseLesson(files['lesson.md']).steps;
   const i = steps.findIndex((s) => /^Build 3/.test(s.title));
   const p = await page({ lessons: { 'code/apps/practice-tracker': files } });
@@ -261,6 +280,8 @@ test('guide: open — instructions one at a time, Show me on request, never lock
 // rename is only offered for an object the student has just added (still Button1); an object they named is left alone.
 test('a new button is added, never made by renaming one the student already named', async () => {
   const p = await atStep('practice-tracker', /^A Reset button/);
+  await p.waitForTimeout(500);
+  await p.click("[data-ab='tutorial-show']"); // the lesson's Reset task is guide: open; Show me brings the ring
   await p.waitForTimeout(500);
   let r = await ring(p);
   assert.ok(r, 'the ring leads adding the button');

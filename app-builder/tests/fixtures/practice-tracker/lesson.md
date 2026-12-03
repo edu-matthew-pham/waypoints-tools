@@ -72,10 +72,11 @@ clip:
   - wait: 800
 insight: "Laying out the screen first, with names that say what each thing is, makes the events in the next steps easy to read."
 try: { playground: appbuilder, starter: "app.json#start", keep: build, level: 2, height: 640 }
+guide: locked
 check:
   type: code
-  text: "The screen has a text input called MinutesInput, a button called SaveButton and a text called TotalText."
-  rules: { contains: ["object MinutesInput (text input)", "object SaveButton (button)", "object TotalText (text)"] }
+  text: "The screen has a title saying Practice tracker, a text input called MinutesInput, a Save button called SaveButton and a text called TotalText saying You've practised 0 minutes."
+  rules: { contains: ["(text) text \"Practice tracker\"", "object MinutesInput (text input)", "object SaveButton (button) text \"Save\"", "object TotalText (text) text \"You've practised 0 minutes\""] }
 ```
 
 1. On the **Design** tab, choose **+ Add object**, then **Text**. In **Properties**, change its text to *Practice tracker*.
@@ -114,6 +115,7 @@ clip:
   - wait: 800
 insight: "Students hit the lesson's idea themselves: the variable changes but the screen doesn't, because nothing sets the text."
 try: { playground: appbuilder, starter: "app.json#sol-step-2", keep: build, level: 2, height: 640 }
+guide: locked
 check:
   type: code
   text: "A variable called Minutes, and an event: when SaveButton is clicked, add to Minutes."
@@ -152,6 +154,7 @@ clip:
   - wait: 900
 insight: "Adding Set text fixes what students just saw, and int() makes the typed number count."
 try: { playground: appbuilder, starter: "app.json#sol-step-3", keep: build, level: 2, height: 640 }
+guide: guided
 check:
   type: code
   text: "The same event sets TotalText to show the total, and adds what was typed: int(MinutesInput.text)."
@@ -197,11 +200,12 @@ tasks:
 stage: modify
 insight: "A Reset button and a second counter need both moves again: change a variable, then set the text. Doing them without steps is the check that the move has stuck."
 try: { playground: appbuilder, starter: "app.json#done", keep: build, level: 2, height: 640 }
+guide: open
 tasks:
   - check:
       type: code
       text: "A button called ResetButton whose event sets Minutes to 0 and sets TotalText's text."
-      rules: { contains: ["object ResetButton (button)"], event: [["when ResetButton is clicked", "Set variable Minutes to 0", "Set TotalText text to"]] }
+      rules: { contains: ["object ResetButton (button) text \"Reset\""], event: [["when ResetButton is clicked", "Set variable Minutes to 0", "Set TotalText text to"]] }
   - check:
       type: code
       text: "A second variable, Sessions, goes up by 1 on each Save and is shown on the screen, and Reset sets it back to 0."

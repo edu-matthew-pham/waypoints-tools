@@ -320,6 +320,9 @@ export function partsOf(targets) {
     if (last && last.caption === (t.caption || '')) last.to = i + 1;
     else out.push({ caption: t.caption || '', from: i, to: i + 1 });
   });
+  // moves before the clip's first caption (opening the Events tab) belong to the first captioned part, not a part of
+  // their own with no words (3 Dec 2026, Matthew: "Part 1 of 2 — Follow the highlight" was just that tab)
+  if (out.length > 1 && !out[0].caption) { out[1].from = 0; out.shift(); }
   return out;
 }
 // Which part target pointer `ptr` is in (past the end: the last part)

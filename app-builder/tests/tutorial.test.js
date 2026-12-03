@@ -78,7 +78,7 @@ test('a step\u2019s check as a still-to-do list in plain words, ticking as the p
   const t = parseLesson(lesson);
   const items = todo(t.steps[1].check.rules, sheet('start'));
   assert.deepEqual(items.map((i) => [i.type, i.kind, i.name, i.label, i.ok]), [
-    ['object', 'input', 'MinutesInput', 'a Text input called MinutesInput', false], ['object', 'button', 'SaveButton', 'a Button called SaveButton', false], ['object', 'text', 'TotalText', 'a Text called TotalText', false]]);
+    ['object', 'text', '', 'a Text (text "Practice tracker")', false], ['object', 'input', 'MinutesInput', 'a Text input called MinutesInput', false], ['object', 'button', 'SaveButton', 'a Button called SaveButton (text "Save")', false], ['object', 'text', 'TotalText', 'a Text called TotalText (text "You\'ve practised 0 minutes")', false]]);
   assert.ok(todo(t.steps[1].check.rules, sheet('sol-step-2')).every((i) => i.ok));
   const b2 = todo(t.steps[2].check.rules, sheet('sol-step-2'));
   assert.deepEqual(b2.map((i) => [i.type, i.name, i.ok]), [['variable', 'Minutes', false], ['event', undefined, false]]);
@@ -177,6 +177,9 @@ test('a step in parts: runs of the clip that share a caption', () => {
   const ps = partsOf([{ caption: 'a' }, { caption: 'a' }, { caption: 'b' }, { caption: 'b' }, { caption: 'b' }]);
   assert.deepEqual(ps, [{ caption: 'a', from: 0, to: 2 }, { caption: 'b', from: 2, to: 5 }]);
   assert.equal(partAt(ps, 0), 0); assert.equal(partAt(ps, 2), 1); assert.equal(partAt(ps, 9), 1);
+  // moves before the first caption join the first captioned part (3 Dec 2026: "Part 1 of 2 — Follow the highlight")
+  assert.deepEqual(partsOf([{}, { caption: 'a' }, { caption: 'a' }, { caption: 'b' }]), [{ caption: 'a', from: 0, to: 3 }, { caption: 'b', from: 3, to: 4 }]);
+  assert.deepEqual(partsOf([{}, {}]), [{ caption: '', from: 0, to: 2 }]);
   assert.equal(introOf('Why this.\n\nMore why.\n\n1. Do this\n2. That\n\nAfter.'), 'Why this.\n\nMore why.');
 });
 test('your turn: one thing at a time, an event one part at a time', () => {
@@ -196,6 +199,8 @@ test('a step\'s guide: setting', () => {
   const md = readFileSync(new URL('./fixtures/practice-tracker/lesson.md', import.meta.url), 'utf8')
     ;
   const build = (text) => parseLesson(text).steps.filter((s) => s.check);
-  assert.ok(build(md).every((s) => s.guide === ''), 'not set');
-  assert.ok(build(md.replaceAll('```step\n', '```step\nguide: open\n')).every((s) => s.guide === 'open'));
+  assert.deepEqual(build(md).map((s) => s.guide), ['locked', 'locked', 'guided', 'open', 'open']);
+  const bare = md.replace(/^guide: .*\n/gm, '');
+  assert.ok(build(bare).every((s) => s.guide === ''), 'not set');
+  assert.ok(build(bare.replaceAll('```step\n', '```step\nguide: open\n')).every((s) => s.guide === 'open'));
 });
