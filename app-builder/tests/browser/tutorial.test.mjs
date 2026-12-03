@@ -13,12 +13,11 @@ const LESSONS = { 'code/apps/practice-tracker': 'practice-tracker', 'code/apps/w
 const slugOf = (fixture) => Object.keys(LESSONS).find((k) => LESSONS[k] === fixture);
 
 // Open a fixture lesson guided, go to the step whose title matches, starting from that step's own starter.
-async function atStep(fixture, title, view) {
-  const files = lessonFiles(fixture);
+async function atStep(fixture, title, view, files = lessonFiles(fixture)) {
   const steps = parseLesson(files['lesson.md']).steps;
   const i = steps.findIndex((s) => title.test(s.title));
   assert.ok(i >= 0, `no step ${title} in ${fixture}`);
-  const p = await page({ lessons: LESSONS, view });
+  const p = await page({ lessons: { ...LESSONS, [slugOf(fixture)]: files }, view });
   await openApp(p, '?lesson=' + slugOf(fixture));
   await loadProject(p, region(files, steps[i].start.split('#')[1]));
   await p.click(`[data-ab='tutorial-step:${i + 1}']`);
@@ -31,7 +30,8 @@ async function atStep(fixture, title, view) {
 const EXPECT = [
   ['practice-tracker', /^Build 1/, 'built'],
   ['practice-tracker', /^Build 2/, 'built'],
-  ['practice-tracker', /^Build 3/, 'checklist'],
+  ['practice-tracker', /^Build 3/, 'built'],
+  ['practice-tracker', /^Build 4/, 'built'],
   ['water-sound', /^Build 1/, 'built'],        // a box already holding the clip's text; a dropdown set with arrow keys
   ['creature-scores', /^Build 1/, 'checklist'], // renaming a function, not an object
   ['journal-drawings', /^Build 3/, 'checklist'], // a table rule with settings: no endless add-and-rename
@@ -74,7 +74,10 @@ test('Build 3 opens as one part with words, not "Follow the highlight"', async (
 
 test('the hand-over to "Your turn": one thing to do, no ring, no lock, and the card stays put on common screen sizes', async () => {
   for (const view of [[1280, 720], [1366, 768], [1536, 864], [1920, 1080]]) {
-    const p = await atStep('practice-tracker', /^Build 3/, view);
+    const files = lessonFiles('practice-tracker');
+    // A deliberately partial guided Build 3, to keep testing the release behaviour independently of this lesson.
+    files['lesson.md'] = files['lesson.md'].replace(/(## Build 3:[\s\S]*?)guide: locked/, '$1guide: guided').replace(/(## Build 3:[\s\S]*?)"to variable Minutes"/, '$1"Add int(MinutesInput.text) to variable Minutes"');
+    const p = await atStep('practice-tracker', /^Build 3/, view, files);
     await followRing(p); // to the hand-over
     assert.match(await p.locator("[data-ab='tutorial-now'].own").innerText(), /^Your turn\s+\S/);
     assert.ok(!(await p.evaluate(() => document.body.classList.contains('tut-locked'))), 'not locked on your own');
@@ -85,25 +88,46 @@ test('the hand-over to "Your turn": one thing to do, no ring, no lock, and the c
   }
 });
 
-test('Build 3: targets the Save event directly, then the independent edit completes the original check', async () => {
+test('Build 3: targets the Save event directly; Build 4 then guides the input edit', async () => {
   const p = await atStep('practice-tracker', /^Build 3/);
   const pr = region(lessonFiles('practice-tracker'), 'sol-step-3');
   pr.screens[0].events.unshift({ id: 'unrelated', else: false, conds: [{ type: 'onStart' }], actions: [], children: [] });
   await loadProject(p, pr);
   const r = await followRing(p);
-  assert.equal(r.stop, 'checklist');
+  assert.equal(r.stop, 'built');
   assert.equal(await p.locator('dialog[open]').count(), 0);
-  assert.equal(await stepBuilt(p), false, 'adding display text alone is not enough');
-  assert.equal(await ring(p), null);
-  assert.equal(await p.locator('body.tut-locked').count(), 0);
+  assert.equal(await stepBuilt(p), true, 'display is complete independently of the input edit');
   const save = p.locator(".view-events .ev:has(> .ev-main > .ev-conds > [data-ab='item:onClicked'][data-ab-target='SaveButton'])");
-  await save.locator("[data-ab='item:addTo']").click();
-  await p.fill("dialog[open] [data-ab='param:value']", 'int(MinutesInput.text)');
-  await p.click("dialog[open] [data-ab='done']");
   await p.waitForTimeout(500);
-  assert.equal(await stepBuilt(p), true);
+  await p.click(".view-events .preview-col [data-ab='widget:SaveButton']");
+  await p.waitForTimeout(400);
+  assert.match(await p.locator(".view-events .preview-col [data-ab='widget:TotalText']").innerText(), /15/);
+  await p.click("[data-ab='tutorial-step:5']");
+  await p.waitForTimeout(400);
+  assert.equal(await stepBuilt(p), false);
+  assert.equal(await p.locator('body.tut-locked').count(), 1);
+  assert.equal((await followRing(p)).built, true);
+  await p.waitForTimeout(500);
+  await p.fill(".view-events .preview-col [data-ab='widget:MinutesInput'] input", '25');
+  await p.click(".view-events .preview-col [data-ab='widget:SaveButton']");
+  await p.waitForTimeout(500);
+  assert.match(await p.locator(".view-events .preview-col [data-ab='widget:TotalText']").innerText(), /25/);
   assert.equal(await save.locator("[data-ab='item:setText']").count(), 1);
   assert.equal(await p.locator('.view-events .ev[data-id="unrelated"] .item.act').count(), 0);
+  await p.click("[data-ab='tutorial-step:6']");
+  await p.click("[data-ab='tutorial-finish']");
+  assert.match(await p.locator('.tut-body').innerText(), /whole tutorial done/, 'no extension is required to finish');
+  assert.deepEqual(p.errors, []);
+});
+
+test('practice tracker extensions are free practice, with no check or lock', async () => {
+  const p = await atStep('practice-tracker', /^Make it yours/);
+  assert.equal(await p.locator('.tut-check:not(.none)').count(), 0);
+  assert.equal(await p.locator('body.tut-locked').count(), 0);
+  assert.equal(await ring(p), null);
+  assert.match(await p.locator('.tut-body').innerText(), /optional ideas/);
+  await p.click("[data-ab='tutorial-finish']");
+  assert.match(await p.locator('.tut-body').innerText(), /Keep building/);
   assert.deepEqual(p.errors, []);
 });
 
@@ -176,7 +200,7 @@ test('the fixtures are real lessons (refresh them from waypoints-tutorials when 
 test('work saved before a lesson renamed its input: the ring leads the rename, then the step ticks', async () => {
   const files = lessonFiles('practice-tracker');
   const steps = parseLesson(files['lesson.md']).steps;
-  const i = steps.findIndex((s) => /^Build 3/.test(s.title));
+  const i = steps.findIndex((s) => /^Build 4/.test(s.title));
   const p = await page({ lessons: LESSONS });
   await openApp(p, '?lesson=code/apps/practice-tracker');
   // the lesson's finished app, but with the input still called TextInput
@@ -263,7 +287,7 @@ test('Undo halfway through a step: the ring leads the undone moves again, and th
   const p = await atStep('practice-tracker', /^Build 3/);
   const r = await followRing(p, { slip: { kind: 'undo', at: 4 } });
   assert.ok(r.slipped, 'an Undo was pressed');
-  assert.equal(r.built ? 'built' : r.stop, 'checklist', `stopped: ${r.stop} after ${r.moves} moves`);
+  assert.equal(r.built ? 'built' : r.stop, 'built', `stopped: ${r.stop} after ${r.moves} moves`);
   assert.deepEqual(p.errors, []);
 });
 
@@ -332,7 +356,9 @@ test('guide: open — instructions one at a time, Show me on request, never lock
 // 3 Dec 2026 (Matthew): the Reset task said to rename SaveButton to ResetButton instead of adding a new button. A
 // rename is only offered for an object the student has just added (still Button1); an object they named is left alone.
 test('a new button is added, never made by renaming one the student already named', async () => {
-  const p = await atStep('practice-tracker', /^A Reset button/);
+  const files = lessonFiles('practice-tracker');
+  files['lesson.md'] = files['lesson.md'].replace('guide: open\n', 'guide: open\ncheck: { type: code, text: "Add ResetButton", rules: { contains: ["object ResetButton (button)"] } }\n');
+  const p = await atStep('practice-tracker', /^Make it yours/, undefined, files);
   await p.waitForTimeout(500);
   await p.click("[data-ab='tutorial-show']"); // the lesson's Reset task is guide: open; Show me brings the ring
   await p.waitForTimeout(500);

@@ -20,11 +20,11 @@ test('a lesson becomes one tutorial step per App Builder build step (tasks split
   assert.equal(t.title, 'A practice tracker');
   assert.equal(t.starter, 'app.json#start');
   assert.equal(t.level, 2);
-  assert.deepEqual(t.steps.map((s) => s.title), ['Build 1: make the screen', 'Build 2: count with a variable', 'Build 3: show the total', 'A Reset button', 'Count the sessions']);
-  assert.equal(t.steps[3].part, 'Make it yours: Reset and sessions');
+  assert.deepEqual(t.steps.map((s) => s.title), ['Build 1: make the screen', 'Build 2: count with a variable', 'Build 3: show the total', 'Build 4: use the entered minutes', 'Make it yours: Reset and sessions']);
+  assert.equal(t.steps[4].check, null);
   assert.ok(t.steps[0].body.startsWith('1. On the **Design** tab'));
   assert.ok(!t.steps.some((s) => s.body.includes('```')), 'step blocks are not shown as text');
-  assert.ok(t.steps.every((s) => s.check), 'every build step here has a code check');
+  assert.ok(t.steps.slice(0, 4).every((s) => s.check && s.guide === 'locked'), 'four locked, checked builds');
 });
 
 test('the clip gives the pointers, in order, with their captions', () => {
@@ -39,13 +39,14 @@ test('the clip gives the pointers, in order, with their captions', () => {
 test('steps tick as the lesson’s solutions are reached, and un-tick when undone', () => {
   const t = parseLesson(lesson);
   t.steps.shift(); // Try the finished app: nothing to tick
-  assert.deepEqual(ticks(t, sheet('start')), [false, false, false, false, false]);
+  assert.deepEqual(ticks(t, sheet('start')), [false, false, false, false, null]);
   // the lesson's sol-step-N regions are where step N starts (the step before it, done)
   assert.deepEqual(ticks(t, sheet('sol-step-2')).slice(0, 3), [true, false, false]);
   assert.deepEqual(ticks(t, sheet('sol-step-3')).slice(0, 3), [true, true, false]);
-  assert.deepEqual(ticks(t, sheet('done')), [true, true, true, false, false]);
-  assert.deepEqual(ticks(t, sheet('sol-reset')), [true, true, true, true, false]);
-  assert.deepEqual(ticks(t, sheet('sol-sessions')), [true, true, true, true, true]);
+  assert.deepEqual(ticks(t, sheet('sol-step-4')), [true, true, true, false, null]);
+  assert.deepEqual(ticks(t, sheet('done')), [true, true, true, true, null]);
+  assert.deepEqual(ticks(t, sheet('sol-reset')), [true, true, true, true, null]);
+  assert.deepEqual(ticks(t, sheet('sol-sessions')), [true, true, true, true, null]);
 });
 
 test('rules match the lesson page: spaces ignored, event phrases on one line, lacks', () => {
@@ -71,7 +72,7 @@ test('Stuck? help: the clip captions as hints, and the step\u2019s video only fr
   assert.ok(hintsOf(t.steps[2]).length >= 2);
   assert.equal(clipUrls(t.steps[2], 'https://tutorials.learningwaypoints.com/code/apps/practice-tracker/source.json').video, 'https://tutorials.learningwaypoints.com/code/apps/practice-tracker/clips/step-3.mp4');
   assert.equal(clipUrls(t.steps[2], 'http://localhost:8000/lesson.md'), null);
-  assert.equal(clipUrls(t.steps[4], 'https://tutorials.learningwaypoints.com/x/source.json'), null, 'a step with no clip has no video');
+  assert.equal(clipUrls(t.steps[5], 'https://tutorials.learningwaypoints.com/x/source.json'), null, 'a step with no clip has no video');
 });
 
 test('a step\u2019s check as a still-to-do list in plain words, ticking as the project grows', () => {
@@ -164,7 +165,7 @@ test('the tutorials list in sections: a unit’s "section" names it; without one
 test('an object a step\u2019s events use that the app lacks (e.g. still TextInput after the lesson renamed it) is asked for', () => {
   const t = parseLesson(lesson);
   assert.equal(t.names.MinutesInput, 'input');
-  const b3 = t.steps.find((s) => /^Build 3/.test(s.title));
+  const b3 = t.steps.find((s) => /^Build 4/.test(s.title));
   const old = sheet('done').replace(/MinutesInput/g, 'TextInput');
   const names = new Set(['Title', 'TextInput', 'SaveButton', 'TotalText']);
   assert.deepEqual(missingUsed(t, b3, old, names).map((i) => [i.name, i.kind, i.label]), [['MinutesInput', 'input', "a Text input called MinutesInput (this step's events use it)"]]);
@@ -199,7 +200,7 @@ test('a step\'s guide: setting', () => {
   const md = readFileSync(new URL('./fixtures/practice-tracker/lesson.md', import.meta.url), 'utf8')
     ;
   const build = (text) => parseLesson(text).steps.filter((s) => s.check);
-  assert.deepEqual(build(md).map((s) => s.guide), ['locked', 'locked', 'guided', 'open', 'open']);
+  assert.deepEqual(build(md).map((s) => s.guide), ['locked', 'locked', 'locked', 'locked']);
   const bare = md.replace(/^guide: .*\n/gm, '');
   assert.ok(build(bare).every((s) => s.guide === ''), 'not set');
   assert.ok(build(bare.replaceAll('```step\n', '```step\nguide: open\n')).every((s) => s.guide === 'open'));

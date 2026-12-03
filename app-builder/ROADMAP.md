@@ -439,6 +439,10 @@ directly rather than selected first. The practice tracker Build 3 remains guided
 preview test, and only ticks when the student changes Add 15 to the typed-input expression. Locked and open steps
 keep their existing behaviour; no check rules changed.
 
+**First practice tracker tutorial (3 Dec 2026, Matthew agreed):** four locked build steps, with display and typed
+input checked separately; Reset and session counting/display are unchecked optional practice. The fixture and
+regressions follow the new lesson, while separate guided/open tests preserve coverage of the release behaviour.
+
 ## Continue on another device *(built 26 Nov 2026; README › Continue on another device)*
 
 Matthew, 26 Nov 2026: guided progress should carry across devices. Chosen: no accounts for now (option 3 of the Project

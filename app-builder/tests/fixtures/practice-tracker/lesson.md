@@ -150,18 +150,50 @@ clip:
   - expect: { selector: ".view-events .preview-col [data-ab='widget:TotalText']", contains: "15" }
   - caption: { text: "Now the screen changes, because the event sets the text.", say: "Now the screen changes, because the event sets the text." }
   - wait: 900
-insight: "Adding Set text fixes what students just saw, and int() makes the typed number count."
+insight: "Adding Set text fixes what students just saw: the displayed total changes when the event updates the text."
 try: { playground: appbuilder, starter: "app.json#sol-step-3", keep: build, level: 2, height: 640 }
-guide: guided
+guide: locked
 check:
   type: code
-  text: "The same event sets TotalText to show the total, and adds what was typed: int(MinutesInput.text)."
-  rules: { event: [["when SaveButton is clicked", "to variable Minutes", "Set TotalText text to", "Minutes"], ["when SaveButton is clicked", "Add int(MinutesInput.text) to variable Minutes"]] }
+  text: "The Save event adds to Minutes and sets TotalText to show the total."
+  rules: { event: [["when SaveButton is clicked", "to variable Minutes", "Set TotalText text to \"You've practised \" & Minutes & \" minutes\""]] }
 ```
 
 1. In the SaveButton event, choose **+ Action**, then **TotalText**, then **Set TotalText text to …**. Type exactly: `"You've practised " & Minutes & " minutes"`
 2. Click Save in the preview. Now it changes.
-3. Use what the user typed: click the **Add 15** action and change 15 to `int(MinutesInput.text)`. A text input holds text, even when you type 20; `int()` turns it into a number.
+The total still goes up by 15 every time, no matter what you type. Let's fix that next.
+
+## Build 4: use the entered minutes
+
+```step
+stage: run
+app: true
+query: { code: "@app.json#sol-step-4", level: 2, id: build-4 }
+caption: "Use the number from the text input"
+clip:
+  - click: { selector: "[data-ab='tab:events']" }
+  - caption: { text: "Change the Add 15 action to use the number from MinutesInput.", say: "Change the Add fifteen action to use the number from MinutesInput." }
+  - click: { selector: ".view-events .ev:has(> .ev-main > .ev-conds > [data-ab='item:onClicked'][data-ab-target='SaveButton']) > .ev-main > .ev-acts > [data-ab='item:addTo']" }
+  - type: { selector: "dialog[open] [data-ab='param:value']", text: "int(MinutesInput.text)" }
+  - click: { selector: "dialog[open] [data-ab='done']" }
+  - type: { selector: ".view-events .preview-col [data-ab='widget:MinutesInput'] input", text: "25" }
+  - click: { selector: ".view-events .preview-col [data-ab='widget:SaveButton']" }
+  - expect: { selector: ".view-events .preview-col [data-ab='widget:TotalText']", contains: "25" }
+  - caption: { text: "Save now adds the number you entered.", say: "Save now adds the number you entered." }
+  - wait: 900
+insight: "The input holds text; int() converts it to a number so the same event works with any entered minutes."
+try: { playground: appbuilder, starter: "app.json#sol-step-4", keep: build, level: 2, height: 640 }
+guide: locked
+check:
+  type: code
+  text: "Save adds the entered minutes and displays the new total."
+  rules: { event: [["when SaveButton is clicked", "Add int(MinutesInput.text) to variable Minutes", "Set TotalText text to \"You've practised \" & Minutes & \" minutes\""]] }
+```
+
+1. In the SaveButton event, click the **Add 15** action. Change 15 to `int(MinutesInput.text)` and choose **Done**.
+2. Type 25 in the preview's text input and click Save. Try a different number too.
+
+The text input holds text, even when you type a number. `int()` turns that text into a number so it can be added to Minutes.
 
 Your work is kept in this browser. **Save** at the top, then **Save to this computer…**, keeps a copy as a file if you want one.
 
@@ -196,26 +228,15 @@ tasks:
 
 ```step
 stage: modify
-insight: "A Reset button and a second counter need both moves again: change a variable, then set the text. Doing them without steps is the check that the move has stuck."
+insight: "Optional free practice applies the moves students have already learned: change a variable, then set the text."
 try: { playground: appbuilder, starter: "app.json#done", keep: build, level: 2, height: 640 }
 guide: open
-tasks:
-  - check:
-      type: code
-      text: "A button called ResetButton whose event sets Minutes to 0 and sets TotalText's text."
-      rules: { contains: ["object ResetButton (button) text \"Reset\""], event: [["when ResetButton is clicked", "Set variable Minutes to 0", "Set TotalText text to"]] }
-  - check:
-      type: code
-      text: "A second variable, Sessions, goes up by 1 on each Save and is shown on the screen, and Reset sets it back to 0."
-      rules: { contains: ["variable Sessions ="], event: [["when SaveButton is clicked", "Add 1 to variable Sessions", "Sessions"], ["when ResetButton is clicked", "Set variable Sessions to 0"]] }
 ```
 
-### A Reset button
+You've built the tracker. These are optional ideas to try on your own, with no checks to complete:
 
-Carry on with your tracker. Add a **Button** with the text *Reset* and rename it *ResetButton*. Its event needs two actions: **Set variable Minutes to 0**, then set TotalText's text again (or the screen keeps the old total).
-
-### Count the sessions
-
-Add a second variable, *Sessions*, that goes up by 1 each time you click Save. Show it in a new Text, such as *Sessions: 3*. Make Reset clear it too.
+- Add a Reset button that clears the minutes and updates the display.
+- Track how many practice sessions have been saved in a new variable.
+- Display the session count on the screen. If you made a Reset button, try clearing both counters.
 
 Then show your tracker to someone. Ask them to use it without help. What did they try that you didn't expect?
