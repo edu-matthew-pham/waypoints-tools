@@ -154,7 +154,15 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     const modal = document.querySelector('dialog[open]');
     return !modal || modal.contains(el); // behind an open dialog it can't be reached
   };
-  const find = (sel) => { try { const { css, nth } = parseSel(sel); const all = pick(css).filter(visible); return (nth == null ? all[0] : all[nth]) || null; } catch { return null; } };
+  const find = (sel) => {
+    try {
+      const { css, nth } = parseSel(sel); const all = pick(css).filter(visible); const el = (nth == null ? all[0] : all[nth]) || null;
+      if (el) return el;
+      // in the top bar's ⋯ More menu (a narrow window): point at ⋯ first (ui/top-overflow.js)
+      const more = document.querySelector("[data-ab='more']");
+      return more && visible(more) && pick(css).some((x) => x.closest('.top-more')) ? more : null;
+    } catch { return null; }
+  };
   function target() {
     card.dataset.ptr = ptr; // (for tests and the lesson audit)
     fixing = false;

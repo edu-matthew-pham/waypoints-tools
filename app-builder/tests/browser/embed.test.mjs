@@ -3,7 +3,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { page, openApp, close, loadProject, BASE } from './helpers.mjs';
+import { page, openApp, close, loadProject, BASE, showTop } from './helpers.mjs';
 import { readZip } from '../../src/core/zip.js';
 
 after(close);
@@ -146,6 +146,7 @@ test('the bridge: page -> "Sim sends period" and Sim.period; "Send gravity" -> p
 
 test('the Pendulum lab sample: the sim reports its period, Moon changes gravity, Record adds a row', async () => {
   const p = await page(); await openApp(p);
+  await showTop(p, 'samples');
   await p.selectOption("[data-ab='samples']", 'Pendulum lab (Embed)');
   await p.waitForFunction(() => window.__app.S.project.name === 'Pendulum lab');
   await runTab(p);

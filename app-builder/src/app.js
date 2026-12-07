@@ -28,6 +28,7 @@ import * as mediaStore from './media-store.js';
 import { buildSave, readProjectFile, savesAsZip, saveName } from './project-file.js';
 import { modal } from './ui/sheet-dialogs.js';
 import { openMenu } from './ui/menu.js';
+import { fitTop } from './ui/top-overflow.js';
 import { encodeApp, decodeApp, canShareByLink } from './core/share-link.js';
 import { startPlay } from './play-page.js';
 import { storeKeyFor, readProgress, writeProgress, fitsInLink, encodeCarry, decodeCarry, tutorialLinkPart } from './carry.js';
@@ -141,14 +142,14 @@ Object.assign(hooks, { commit, refresh, select, notify, setTab });
 // ---------------- top bar & tabs ----------------
 function renderTop() {
   paintStatus();
-  const sel = h('select', { class: 'ctl', 'data-ab': 'samples', 'aria-label': 'Load a sample' },
+  const sel = h('select', { class: 'ctl', 'data-ab': 'samples', 'data-ov': 2, 'aria-label': 'Load a sample' },
     h('option', { value: '' }, 'Samples…'),
     Object.keys(SAMPLES).map((n) => h('option', { value: n }, n)));
   sel.addEventListener('change', () => { if (sel.value) loadProject(SAMPLES[sel.value]()); });
   const f = S.project.features;
-  const level = S.locked ? h('span', { class: 'tag lvl', title: 'Set by your teacher' }, S.rf.custom ? 'Lesson' : S.rf.name)
+  const level = S.locked ? h('span', { class: 'tag lvl', 'data-ov': 3, title: 'Set by your teacher' }, S.rf.custom ? 'Lesson' : S.rf.name)
     : (() => {
-      const l = h('select', { class: 'ctl', 'data-ab': 'level', 'aria-label': 'Level', title: 'How many blocks to show. Nothing you built is ever removed.' },
+      const l = h('select', { class: 'ctl', 'data-ab': 'level', 'data-ov': 3, 'aria-label': 'Level', title: 'How many blocks to show. Nothing you built is ever removed.' },
         S.rf.custom ? h('option', { value: 'custom', selected: true }, 'Level: Custom') : null,
         Object.entries(LEVELS).map(([n, d]) => h('option', { value: n, selected: !S.rf.custom && f.level === Number(n) }, `L${n}: ${d.name}`)));
       l.addEventListener('change', () => { if (l.value === 'custom') return; S.project.features = { level: Number(l.value) }; S.rf = resolve(S.project.features); commit(); });
@@ -170,38 +171,40 @@ function renderTop() {
   };
   const icon = (k) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = ICON[k]; return s; };
   els.top.replaceChildren(
-    h('strong', { class: 'brand' }, h('span', { class: 'logo', 'aria-hidden': 'true' }, '⚡'), 'App Builder', h('span', { class: 'tag' }, 'prototype')),
+    h('strong', { class: 'brand' }, h('span', { class: 'logo', 'aria-hidden': 'true' }, '⚡'), h('span', { class: 'brand-name' }, 'App Builder'), h('span', { class: 'tag' }, 'prototype')),
     h('input', { class: 'ctl name', 'data-ab': 'project-name', value: S.project.name, 'aria-label': 'Project name', oninput: (e) => { S.project.name = e.target.value; }, onchange: () => commit() }),
     h('span', { class: 'grp' },
-      lessonStart ? h('button', { class: 'btn', 'data-ab': 'start-again', title: 'Throw away your changes and reload the lesson project', onclick: () => {
+      lessonStart ? h('button', { class: 'btn', 'data-ab': 'start-again', 'data-ov': 9, title: 'Throw away your changes and reload the lesson project', onclick: () => {
         if (confirmTwice('Start again? Your changes to this lesson will be lost.')) loadProject(lessonStart());
       } }, icon('again'), 'Start again')
-        : h('button', { class: 'btn', 'data-ab': 'new', title: 'Start a new app', onclick: () => loadProject(newProject()) }, icon('new'), 'New'),
-      h('button', { class: 'btn', 'data-ab': 'open', title: Object.keys(drives).length ? 'Open a saved app: from this computer, or from your drive' : 'Open a saved app (.json or .zip)', 'aria-haspopup': Object.keys(drives).length ? 'menu' : null,
+        : h('button', { class: 'btn', 'data-ab': 'new', 'data-ov': 9, title: 'Start a new app', onclick: () => loadProject(newProject()) }, icon('new'), 'New'),
+      h('button', { class: 'btn', 'data-ab': 'open', 'data-ov': 10, title: Object.keys(drives).length ? 'Open a saved app: from this computer, or from your drive' : 'Open a saved app (.json or .zip)', 'aria-haspopup': Object.keys(drives).length ? 'menu' : null,
         onclick: (e) => (Object.keys(drives).length ? openMenuAt(e.currentTarget) : openFile()) }, icon('open'), 'Open…'),
-      S.locked ? '' : h('button', { class: 'btn', 'data-ab': 'recent', title: 'Apps you had before in this browser', 'aria-haspopup': 'menu', onclick: (e) => recentMenu(e.currentTarget) }, icon('recent'), 'Recent'),
+      S.locked ? '' : h('button', { class: 'btn', 'data-ab': 'recent', 'data-ov': 6, title: 'Apps you had before in this browser', 'aria-haspopup': 'menu', onclick: (e) => recentMenu(e.currentTarget) }, icon('recent'), 'Recent'),
       h('button', { class: 'btn primary', 'data-ab': 'save', title: saveTo?.drive ? `Save to ${drives[saveTo.drive].name}: ${saveTo.name} (Ctrl+S)` : saveTo ? `Save to ${saveTo.handle.name} (Ctrl+S)` : Object.keys(drives).length ? 'Save this app: to this computer or your drive (Ctrl+S)' : 'Save this app as a file (Ctrl+S)', onclick: () => saveFile() }, icon('save'), 'Save'),
       (canPick || Object.keys(drives).length) ? h('button', { class: 'btn icon-only save-as', 'data-ab': 'save-as', 'aria-haspopup': Object.keys(drives).length ? 'menu' : null,
         title: Object.keys(drives).length ? 'Save to… this computer or your drive (Ctrl+Shift+S)' : 'Save as… a new file (Ctrl+Shift+S)',
         onclick: (e) => (Object.keys(drives).length ? saveMenuAt(e.currentTarget) : saveFile({ as: true })) }, h('span', { 'aria-hidden': 'true' }, '▾'), h('span', { class: 'lbl' }, 'Save to…')) : '',
       statusEl,
-      h('button', { class: 'btn', 'data-ab': 'share', title: 'Share a link to your working app', onclick: shareApp }, icon('share'), 'Share'),
-      h('button', { class: 'btn', 'data-ab': 'continue', title: 'Carry on with this app (and your tutorial step) on another computer or tablet', onclick: continueElsewhere }, icon('carry'), 'Other device')),
+      h('button', { class: 'btn', 'data-ab': 'share', 'data-ov': 5, title: 'Share a link to your working app', onclick: shareApp }, icon('share'), 'Share'),
+      h('button', { class: 'btn', 'data-ab': 'continue', 'data-ov': 1, title: 'Carry on with this app (and your tutorial step) on another computer or tablet', onclick: continueElsewhere }, icon('carry'), 'Other device')),
     h('span', { class: 'grp' },
-      h('button', { class: 'btn icon-only', 'data-ab': 'undo', disabled: !history.canUndo, title: 'Undo (Ctrl+Z)', onclick: () => undo(-1) }, icon('undo'), h('span', { class: 'lbl' }, 'Undo')),
-      h('button', { class: 'btn icon-only', 'data-ab': 'redo', disabled: !history.canRedo, title: 'Redo (Ctrl+Shift+Z)', onclick: () => undo(1) }, icon('redo'), h('span', { class: 'lbl' }, 'Redo'))),
+      h('button', { class: 'btn icon-only', 'data-ab': 'undo', 'data-ov': 12, disabled: !history.canUndo, title: 'Undo (Ctrl+Z)', onclick: () => undo(-1) }, icon('undo'), h('span', { class: 'lbl' }, 'Undo')),
+      h('button', { class: 'btn icon-only', 'data-ab': 'redo', 'data-ov': 11, disabled: !history.canRedo, title: 'Redo (Ctrl+Shift+Z)', onclick: () => undo(1) }, icon('redo'), h('span', { class: 'lbl' }, 'Redo'))),
     h('span', { class: 'spacer' }),
     h('span', { class: 'grp' },
-      S.locked ? '' : h('button', { class: 'btn', 'data-ab': 'tutorials', title: 'Guided tutorials: build an app step by step, with a pointer to what to click', onclick: tutorialList }, icon('guide'), 'Tutorials'),
+      S.locked ? '' : h('button', { class: 'btn', 'data-ab': 'tutorials', 'data-ov': 8, title: 'Guided tutorials: build an app step by step, with a pointer to what to click', onclick: tutorialList }, icon('guide'), 'Tutorials'),
       S.locked ? '' : sel, // a locked lesson link keeps students in the lesson project
       level,
       (() => {
-        const d = h('select', { class: 'ctl', 'data-ab': 'screen-size', 'aria-label': 'Screen size', title: 'The size of the app you are building' },
+        const d = h('select', { class: 'ctl', 'data-ab': 'screen-size', 'data-ov': 4, 'aria-label': 'Screen size', title: 'The size of the app you are building' },
           Object.entries(DEVICES).map(([k, v]) => h('option', { value: k, selected: S.project.device === k, title: `${v.w} × ${v.h}` }, v.label)));
         d.addEventListener('change', () => { S.project.device = d.value; commit(); });
         return d;
       })()),
   );
+  statusEl.dataset.ov = 7;
+  fitTop(els.top); // what doesn't fit goes into ⋯ More (ui/top-overflow.js)
 }
 // no confirm() in some hosts: ask by pressing twice within 4 seconds
 let armed = 0;

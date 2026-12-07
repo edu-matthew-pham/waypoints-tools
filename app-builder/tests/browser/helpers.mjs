@@ -139,3 +139,8 @@ export async function followRing(p, { maxMoves = 45, pause = 350, slip = null } 
   }
   return result({ built: await stepBuilt(p), moves: maxMoves, stop: 'too many moves' });
 }
+
+// A top-bar control that may be in ⋯ More on this window size (ui/top-overflow.js): open More first if it is
+export async function showTop(p, ab) {
+  if (!(await p.isVisible(`[data-ab='${ab}']`)) && (await p.isVisible("[data-ab='more']"))) await p.click("[data-ab='more']");
+}
