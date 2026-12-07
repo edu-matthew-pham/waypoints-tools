@@ -787,6 +787,8 @@ window.__app = { S, setTab, loadProject }; // handy for debugging and tests
 if (lesson) tutorialTitle = lesson.title || '';
 if (carried?.progress) carryOn(carried); // a step for a tutorial that isn't open here
 if (lesson) tutorial = startTutorial({ tutorial: lesson, id: tutorialLink.id, lessonUrl: tutorialLink.url, getSheet: () => sheetText(S.project), getTab: () => S.tab, getProject: () => S.project, store,
+  getNav: () => ({ tab: S.tab, screenId: S.screenId, sheet: S.sheet, selId: S.selId }),
+  setNav: (n) => { S.screenId = n.screenId; S.sheet = n.sheet; S.selId = n.selId; setTab(n.tab); },
   onPlay: (ref, opts) => playFinished(lesson, ref, opts), onStepDone: () => auto.flush() });
 
 // An embedding page (a lesson) can start, reset and read the project. See src/embed.js.

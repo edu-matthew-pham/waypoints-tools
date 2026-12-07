@@ -913,3 +913,7 @@ body.tut-locked .tut-bubble { z-index: 1003; }
   .view-design > .stage-col, .view-run > .stage-col { align-self: stretch; width: 100%; }
   .view-design .props, .view-run .run-side { width: 100%; max-width: 100%; }
 }
+
+/* guided tutorial: looked around while locked (tutorial-panel.js, away()) */
+.tut .tut-away { background: #fff7e0; border: 1px solid #f0c75e; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+.tut .tut-away p { margin: 0 0 6px; }

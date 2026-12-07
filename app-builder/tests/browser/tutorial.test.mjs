@@ -311,11 +311,12 @@ test('locked: a slow click on the ringed control still works, and a click elsewh
   await p.waitForTimeout(400);
   let r = await ring(p);
   const before = r.ab;
-  // elsewhere: the Map tab (never what Build 3 starts with) does nothing
-  await p.locator("[data-ab='tab:map']").click({ force: true });
+  // elsewhere: + Screen (a change, not looking around) does nothing
+  const screens = await p.evaluate(() => window.__app.S.project.screens.length);
+  await p.locator("[data-ab='add-screen']").click({ force: true });
   await p.waitForTimeout(300);
   assert.equal((await ring(p)).ab, before, 'the ring is where it was');
-  assert.notEqual(await p.evaluate(() => window.__app.S.tab), 'map');
+  assert.equal(await p.evaluate(() => window.__app.S.project.screens.length), screens, 'no screen added');
   // the ringed control, pressed for a moment like a person would
   const box = await p.locator('[data-ringed]').boundingBox();
   await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -409,5 +410,33 @@ test('already done: an event that is there is selected and added to, not made ag
   const res = await followRing(p, { maxMoves: 40 });
   assert.equal(res.built, true, `stopped: ${res.stop}`);
   assert.deepEqual(await p.evaluate(() => window.__app.S.project.screens[0].events.map((e) => `${e.conds.length}/${e.actions.length}`)), ['1/1']);
+  assert.deepEqual(p.errors, []);
+});
+
+// Looking around while locked (7 Dec 2026, Matthew: "should be ok to navigate"): tabs and screens work; while away,
+// changes don't, and the card's ↩ Back to the step puts the student back where the ring was.
+test('locked: looking around works, changes still don\'t, and Back to the step returns', async () => {
+  const p = await atStep('practice-tracker', /^Build 3/);
+  await p.waitForTimeout(400);
+  const before = (await ring(p)).ab;
+  const tab = await p.evaluate(() => window.__app.S.tab);
+  await p.click("[data-ab='tab:map']");
+  await p.waitForTimeout(400);
+  assert.equal(await p.evaluate(() => window.__app.S.tab), 'map', 'the Map tab opened');
+  assert.equal(await p.isVisible("[data-ab='tutorial-away']"), true, 'the card says come back');
+  assert.equal((await ring(p)).ab, 'tutorial-come-back');
+  await p.click("[data-ab='tab:run']"); await p.waitForTimeout(300); // more looking: fine
+  assert.equal(await p.evaluate(() => window.__app.S.tab), 'run');
+  const screens = await p.evaluate(() => window.__app.S.project.screens.length);
+  await p.locator("[data-ab='add-screen']").click({ force: true });
+  await p.waitForTimeout(300);
+  assert.equal(await p.evaluate(() => window.__app.S.project.screens.length), screens, 'away: no changes');
+  await p.click("[data-ab='tutorial-come-back']");
+  await p.waitForTimeout(400);
+  assert.equal(await p.evaluate(() => window.__app.S.tab), tab, 'back where it was');
+  assert.equal(await p.isVisible("[data-ab='tutorial-away']"), false);
+  assert.equal((await ring(p)).ab, before, 'the ring is back');
+  const r = await followRing(p);
+  assert.ok(r.built, `the step still finishes: ${r.stop}`);
   assert.deepEqual(p.errors, []);
 });

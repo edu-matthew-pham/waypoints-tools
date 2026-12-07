@@ -32,7 +32,7 @@ const ADDS = /add|new-table|new-list|new-variable|duplicate/i;
 const clipTab = (t, i) => { for (let k = Math.min(i, t.length) - 1; k >= 0; k--) { const m = t[k].selector.match(/\[data-ab='tab:(design|events|map)'\]/); if (m) return m[1]; } return 'design'; };
 const APP = (sel) => `.view-events .preview-col ${sel}, .view-run ${sel}`; // the running app: preview or Run tab
 
-export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getProject, onPlay, onStepDone = () => {}, store }) {
+export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getProject, getNav = () => null, setNav = () => {}, onPlay, onStepDone = () => {}, store }) {
   const KEY = 'appbuilder.tutorial.' + id + '.step';
   const TRIED = 'appbuilder.tutorial.' + id + '.tried';
   let done = ticks(tutorial, getSheet());
@@ -112,7 +112,10 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       h('strong', {}, '\u2713 Step done!'), last ? ' That was the last step.' : [' Next: ', tutorial.steps[at + 1].title,
         h('button', { class: 'btn', 'data-ab': 'tutorial-cheer-next', onclick: () => go(at + 1) }, 'Next \u25B8')]) : null;
     // Back and Next stay at the bottom of the card, however long the step's text is
-    card.replaceChildren(head, h('div', { class: 'tut-main' }, banner,
+    const backHere = away() ? h('div', { class: 'tut-away', role: 'status', 'data-ab': 'tutorial-away' },
+      h('p', {}, 'You\u2019re looking around. To carry on building, come back to this step.'),
+      h('button', { class: 'btn primary', 'data-ab': 'tutorial-come-back', onclick: () => { setNav(home); home = null; lastEl = null; draw(); } }, '\u21A9 Back to the step')) : null;
+    card.replaceChildren(head, h('div', { class: 'tut-main' }, backHere, banner,
       s.part ? h('p', { class: 'tut-part' }, s.part) : null,
       h('h2', { class: 'tut-title' }, s.title), dots, body, finished ? null : check, finished ? null : stuck(s)), nav);
     place();
@@ -416,10 +419,14 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   function place() {
     const s = tutorial.steps[at];
     const isOpen = s.guide === 'open';
-    const t = isOpen && !showing ? null : target(); // guide: open shows the ring only when asked
     const building = open && !finished && !!s.check && !built(at);
+    // looked around (another tab, screen or sheet) while locked: the ring goes on the card's ↩ Back to the step
+    const isAway = building && !isOpen && away();
+    const backBtn = isAway && card.querySelector("[data-ab='tutorial-come-back']");
+    const t = isAway ? (backBtn ? { el: backBtn, caption: 'Come back here to carry on building.' } : null)
+      : isOpen && !showing ? null : target(); // guide: open shows the ring only when asked
     // locked: building, and the ring points at a control (not something on the card); never on an open step
-    locked = !!(building && t && !card.contains(t.el) && !isOpen);
+    locked = !!(building && t && (isAway || (!card.contains(t.el) && !isOpen)));
     document.body.classList.toggle('tut-locked', locked);
     ring.classList.toggle('lock', locked);
     if (!t || t.el !== cur?.el || t.want !== cur?.want) { wrongTry = false; copied = false; if (typedIn !== t?.el) typedIn = null; }
@@ -427,8 +434,8 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     // the card follows: which part of the step, or the student's turn (no ring left while building)
     // fix: the ring is on something the check still needs (an object, a text, a slip), not a move of the clip's part
     const fix = building && !isOpen && t && !t.clip && !card.contains(t.el) ? t.caption : '';
-    const now = { part: partAt(partsOf(s.targets), ptr), own: building && (isOpen || (!t && ptr >= s.targets.length)), locked, fix }; // an open step stays on Your turn, Show me or not
-    if (now.part !== shown.part || now.own !== shown.own || now.locked !== shown.locked || now.fix !== shown.fix) { shown = now; draw(); return; }
+    const now = { part: partAt(partsOf(s.targets), ptr), own: building && (isOpen || (!t && ptr >= s.targets.length)), locked, fix, away: isAway }; // an open step stays on Your turn, Show me or not
+    if (now.part !== shown.part || now.own !== shown.own || now.locked !== shown.locked || now.fix !== shown.fix || now.away !== shown.away || (isAway && !backBtn)) { shown = now; draw(); return; }
     if (!t) { ring.remove(); bubble.remove(); return; }
     if (t.el !== lastEl) { lastEl = t.el; t.el.scrollIntoView({ block: 'center', inline: 'nearest' }); } // off-screen in a long panel (centre: clear of sticky headings)
     const layer = t.el.closest('dialog[open]') || document.body;
@@ -477,8 +484,19 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   }
   // the lock: only the ringed control (and the card, and the bubble) can be used while it's on
   const mine = (n) => card.contains(n) || reopen.contains(n) || bubble.contains(n);
-  const allowed = (n) => {
+  // Looking around is fine while locked (7 Dec 2026, Matthew: "should be ok to navigate"): the tabs, other screens,
+  // All screens, functions, This screen/All screens, selecting an object, Run and Restart, Save and ⋯. Changing
+  // anything is still only the highlighted control. Where the student was is kept (home); while they're elsewhere,
+  // nothing else works and the card has ↩ Back to the step, so the guide never adds things to the wrong screen.
+  const NAV = "[data-ab^='tab:'], [data-ab^='screen:'], [data-ab='all-screens'], [data-ab^='function:'], [data-ab^='sheet:'], [data-ab^='object:'], [data-ab='restart'], [data-ab='save'], [data-ab='save-as'], [data-ab='save-status'], [data-ab='more']";
+  const navOf = (n) => (n instanceof Element ? n.closest(NAV) : null);
+  let home = null;
+  const same = (a, b) => !!a && !!b && Object.keys(a).every((k) => a[k] === b[k]);
+  function away() { if (home && same(getNav(), home)) home = null; return !!home; }
+  const allowed = (n, type) => {
     if (!locked || !cur || !(n instanceof Node) || mine(n)) return true;
+    if (navOf(n) && type !== 'dblclick' && type !== 'contextmenu') return true; // looking around (not renaming)
+    if (away()) return false; // elsewhere: come back first (the card's button)
     if (!cur.el.isConnected) place(); // the editor has just redrawn it: find it again
     return !locked || !cur || cur.el.contains(n) || !!cur.also?.contains(n);
   };
@@ -493,7 +511,8 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   for (const type of ['pointerdown', 'mousedown', 'click', 'dblclick', 'contextmenu', 'dragstart']) {
     document.addEventListener(type, (e) => {
       if (type !== 'pointerdown' && finishing(e.target)) return;
-      if (!allowed(e.target)) return block(e, type === 'pointerdown');
+      if (!allowed(e.target, type)) return block(e, type === 'pointerdown');
+      if (type === 'pointerdown' && locked && navOf(e.target) && !cur.el.contains(e.target) && !home) home = getNav(); // where to come back to
       if (type === 'pointerdown') pressed = { el: e.target, at: Date.now() };
       if (type === 'pointerdown' && e.target instanceof HTMLSelectElement) selWas.set(e.target, e.target.value);
     }, { capture: true, passive: false });
