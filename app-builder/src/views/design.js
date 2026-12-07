@@ -1,4 +1,5 @@
 // Design tab: drag-and-drop stage + properties panel.
+import { kindLabel } from '../ui/component-ui.js';
 import { h } from '../ui/dom.js';
 import { Stage } from '../ui/stage.js';
 import { OBJECT_KINDS } from '../core/catalog.js';
@@ -223,7 +224,7 @@ export function initDesign(root) {
     }
 
     props.replaceChildren(
-      h('h3', {}, obj.name, h('small', {}, ` ${OBJECT_KINDS[obj.kind]?.label ?? obj.kind}${obj.instances.length > 1 ? ` · copy ${n} of ${obj.instances.length}` : ''}`)),
+      h('h3', {}, obj.name, h('small', {}, ` ${kindLabel(obj, OBJECT_KINDS[obj.kind]?.label ?? obj.kind)}${obj.instances.length > 1 ? ` · copy ${n} of ${obj.instances.length}` : ''}`)),
       ...(['slider', 'shape', 'list', 'table'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
       h('div', { class: 'grid4' }, numField('X', 'x', inst), numField('Y', 'y', inst), numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20)),
       ...extra,

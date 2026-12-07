@@ -2,6 +2,8 @@
 //   numbers, "text", true/false, variables, Object.property, functions,
 //   + - * / %  (numbers only)   & (joins text)
 //   if(test, value if true, value if false)   test = two values and  = ≠ < ≤ > ≥  (also != <= >= ==)
+//   "You've practised {Minutes} minutes": inside text, {…} is worked out and put in (like Python's f-strings);
+//   {{ and }} are a { or } in the text. Same as "You've practised " & Minutes & " minutes".
 // No eval, no JS: the parser builds a small tree and we walk it.
 
 import { meant } from './names.js';
@@ -46,10 +48,33 @@ function tokenize(src) {
       i = j; continue;
     }
     if (QUOTES.has(c)) {
-      let j = i + 1;
-      while (j < src.length && !QUOTES.has(src[j])) j++;
+      // text, perhaps with {…} parts to work out (8 Dec 2026, Matthew: easier than joining pieces with &)
+      const parts = [];
+      let buf = '', j = i + 1;
+      while (j < src.length && !QUOTES.has(src[j])) {
+        const ch = src[j];
+        if ((ch === '{' || ch === '}') && src[j + 1] === ch) { buf += ch; j += 2; continue; }
+        if (ch === '}') throw new ExprError('A } in text needs a { before it (type }} for a } in the text)');
+        if (ch === '{') {
+          let k = j + 1, depth = 1;
+          while (k < src.length && depth) { // to the matching }, stepping over any text in quotes inside it
+            if (QUOTES.has(src[k])) { k++; while (k < src.length && !QUOTES.has(src[k])) k++; }
+            else if (src[k] === '{') depth++;
+            else if (src[k] === '}') depth--;
+            k++;
+          }
+          if (depth) throw new ExprError('A { in text needs a } to close it (type {{ for a { in the text)');
+          const inner = src.slice(j + 1, k - 1);
+          if (!inner.trim()) throw new ExprError('Put a name or a sum inside { }, like {Minutes}');
+          if (buf) parts.push(buf);
+          parts.push({ src: inner });
+          buf = ''; j = k; continue;
+        }
+        buf += ch; j++;
+      }
       if (j >= src.length) throw new ExprError('Text needs a closing quote (") at the end');
-      toks.push({ t: 'str', v: src.slice(i + 1, j) });
+      if (parts.some((x) => typeof x !== 'string')) { if (buf) parts.push(buf); toks.push({ t: 'tpl', parts }); }
+      else toks.push({ t: 'str', v: buf });
       i = j + 1; continue;
     }
     if (/[A-Za-z_]/.test(c)) {
@@ -108,6 +133,11 @@ export function parse(src) {
     if (!t) throw new ExprError('The value stops too early');
     if (t.t === 'num') return { k: 'num', v: t.v };
     if (t.t === 'str') return { k: 'str', v: t.v };
+    if (t.t === 'tpl') { // "a {b} c" is "a" & b & " c"; the first piece is always text, so it joins as text
+      let node = { k: 'str', v: '' };
+      for (const x of t.parts) node = { k: 'bin', op: '&', l: node, r: typeof x === 'string' ? { k: 'str', v: x } : parse(x.src) };
+      return node;
+    }
     if (t.t === 'id') {
       if (t.v === 'true' || t.v === 'false') return { k: 'bool', v: t.v === 'true' };
       if (t.v === 'if' && isOp('(')) {
@@ -325,6 +355,7 @@ export const FUNCTION_HELP = {
   lowercase: ['lowercase(text)', 'Same as lower().', 'lowercase(Name.text)'],
 };
 export const OPERATOR_HELP = [
+  ['{ }', 'Inside text: works out what\u2019s in the brackets and puts it in', '"Hi {Name.text}, you have {score} points"'],
   ['&', 'Joins pieces of text', '"Hi " & Name.text'],
   ['+  -', 'Add, subtract (numbers only)', 'score + 1'],
   ['*  /', 'Multiply, divide', 'price * 2'],
@@ -332,6 +363,28 @@ export const OPERATOR_HELP = [
   ['( )', 'Work this part out first', '(goal - minutes) & " to go"'],
 ];
 
+// Text with {…} in it: the words stay text, the { } are marks, and what's inside is coloured (and renamed) like any
+// other value. The pieces join back to exactly what was typed.
+function strPieces(t) {
+  if (!/[{}]/.test(t)) return [['str', t]];
+  const out = [];
+  let buf = '', i = 0;
+  while (i < t.length) {
+    const ch = t[i];
+    if ((ch === '{' || ch === '}') && t[i + 1] === ch) { buf += ch + ch; i += 2; continue; }
+    if (ch === '{') {
+      const end = t.indexOf('}', i + 1);
+      if (end < 0) { buf += t.slice(i); break; }
+      if (buf) out.push(['str', buf]);
+      buf = '';
+      out.push(['op', '{'], ...highlight(t.slice(i + 1, end)), ['op', '}']);
+      i = end + 1; continue;
+    }
+    buf += ch; i++;
+  }
+  if (buf) out.push(['str', buf]);
+  return out;
+}
 // Split text into coloured pieces for the editor. Never throws, so it works while the student is mid-typing.
 // kinds: str, num, op, fn, name, plain
 export function highlight(src) {
@@ -339,7 +392,7 @@ export function highlight(src) {
   const re = /("[^"“”]*["“”]?|[“”][^"“”]*["“”]?)|(\d+(?:\.\d+)?)|([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)|(==|!=|<=|>=|[&+\-*/%=<>≠≤≥(),])|(\s+|.)/gu;
   let m;
   while ((m = re.exec(src))) {
-    if (m[1] !== undefined) out.push(['str', m[1]]);
+    if (m[1] !== undefined) out.push(...strPieces(m[1]));
     else if (m[2] !== undefined) out.push(['num', m[2]]);
     else if (m[3] !== undefined) out.push([/^\s*\(/.test(src.slice(re.lastIndex)) ? 'fn' : (m[3] === 'true' || m[3] === 'false' ? 'num' : 'name'), m[3]]);
     else if (m[4] !== undefined) out.push(['op', m[4]]);

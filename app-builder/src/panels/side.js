@@ -1,4 +1,5 @@
 // Left panel: one project tree (screens > objects > copies) plus whole-app variables.
+import { kindLabel } from '../ui/component-ui.js';
 import { h } from '../ui/dom.js';
 import { OBJECT_KINDS } from '../core/catalog.js';
 import { addObject, newScreen, duplicateInstance, deleteInstance, isIdentifier, parseValue, sizeOf, isList, isTable, newTable, fieldValue, FIELD_TYPES, pasteRows, linkKeys, linksTo, renameKey, unlinkTable, nestedView } from '../core/project.js';
@@ -63,7 +64,7 @@ function objectRow(o) {
       ondblclick: () => { renamingObj = o.name; hooks.refresh(); },
       onclick: () => hooks.select(on && many ? S.selId : first.id) },
       h('span', { class: 'obj-name' }, o.name),
-      h('span', { class: 'kind' }, OBJECT_KINDS[o.kind]?.label ?? o.kind)),
+      h('span', { class: 'kind' }, kindLabel(o, OBJECT_KINDS[o.kind]?.label ?? o.kind))),
     many ? h('div', { class: 'chips' }, o.instances.map((i, n) => h('button', {
       class: 'chip' + (i.id === S.selId ? ' on' : ''),
       title: `Select ${o.name} copy ${n + 1}`,

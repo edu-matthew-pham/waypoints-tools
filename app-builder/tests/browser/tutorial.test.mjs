@@ -256,14 +256,16 @@ test('a typo in a value box: locked until it matches exactly, with a Copy button
   r = await ring(p);
   assert.equal(r.ab, 'param:value', 'the ring stays on the box with the slip');
   assert.match(r.caption, /^Not quite: it should be exactly this\. Type: "You've practised " & Minutes & " minutes"$/);
-  assert.equal(await p.locator("[data-ab='tutorial-copy']").count(), 1, 'a Copy button');
+  assert.equal(await p.locator("[data-ab='tutorial-copy']").count(), 1, 'a Put this in button');
   // Done can't be used to add the slip anyway
   await p.locator("dialog[open] [data-ab='done']").click({ force: true });
   await p.waitForTimeout(300);
   assert.equal(await p.locator('dialog[open]').count(), 1, 'the dialog is still open');
+  // Put this in: the box now says exactly what the lesson types (nothing to delete or paste)
+  await p.click("[data-ab='tutorial-copy']");
+  assert.equal(await p.inputValue("dialog[open] [data-ab='param:value']"), want);
   // fixed: the ring moves on (to Done), and Done works
-  await p.fill('[data-ringed]', want);
-  await p.press('[data-ringed]', 'Tab');
+  await p.press("dialog[open] [data-ab='param:value']", 'Tab');
   await p.waitForTimeout(400);
   r = await ring(p);
   assert.notEqual(r.ab, 'param:value', 'fixed: the ring moves on');
@@ -330,27 +332,39 @@ test('locked: a slow click on the ringed control still works, and a click elsewh
 });
 
 // guide: open (2 Dec 2026): no ring and no lock; Your turn from the start; Show me brings the ring, still unlocked
-test('guide: open — instructions one at a time, Show me on request, never locked', async () => {
+// guide: open (8 Dec 2026): a checklist that ticks in any order; Hint steps up the lesson's hints then says the next
+// thing to add; Show me leads just that one part (locked for it), then lets go again.
+test('guide: open — a checklist, a hint ladder, and Show me for one part', async () => {
   const files = lessonFiles('practice-tracker');
-  files['lesson.md'] = files['lesson.md'].replace(/^guide: .*\n/gm, '').replaceAll('```step\n', '```step\nguide: open\n');
+  files['lesson.md'] = files['lesson.md'].replace(/^guide: .*\n/gm, '').replaceAll('```step\n', '```step\nguide: open\nhint: ["A nudge.", "Where it was taught."]\n');
   const steps = parseLesson(files['lesson.md']).steps;
-  const i = steps.findIndex((s) => /^Build 3/.test(s.title));
   const p = await page({ lessons: { 'code/apps/practice-tracker': files } });
   await openApp(p, '?lesson=code/apps/practice-tracker');
+  // Build 1: objects, so Show me is offered beside them
+  const i = steps.findIndex((s) => /^Build 1/.test(s.title));
   await loadProject(p, region(files, steps[i].start.split('#')[1]));
   await p.click(`[data-ab='tutorial-step:${i + 1}']`);
   await p.waitForTimeout(500);
   assert.equal(await ring(p), null, 'no ring');
-  assert.ok(!(await p.evaluate(() => document.body.classList.contains('tut-locked'))));
-  assert.match(await p.locator("[data-ab='tutorial-now'].own").innerText(), /^Your turn\s+\S/);
-  await p.click("[data-ab='tab:design']"); // anything works
-  await p.click("[data-ab='tutorial-show']");
+  assert.ok(!(await p.evaluate(() => document.body.classList.contains('tut-locked'))), 'not locked');
+  const list = await p.locator("[data-ab='tutorial-list'] li").allInnerTexts();
+  assert.ok(list.length >= 3, `the checklist: ${list.join(' | ')}`);
+  await p.click("[data-ab='tab:events']"); await p.click("[data-ab='tab:design']"); // anything works
+  // the hint ladder: the lesson's two hints, then the next thing to add
+  for (let k = 0; k < 3; k++) await p.click("[data-ab='tutorial-hint']");
+  const hints = await p.locator("[data-ab='tutorial-hints'] .tut-hint").allInnerTexts();
+  assert.equal(hints.length, 3);
+  assert.match(hints[0], /A nudge/); assert.match(hints[2], /Next to add: /);
+  assert.equal(await p.locator("[data-ab='tutorial-hint']").count(), 0, 'no more hints');
+  // Show me: the ring for that one part, locked while it leads
+  await p.locator("[data-ab='tutorial-show']").first().click();
   await p.waitForTimeout(500);
   assert.ok(await ring(p), 'Show me: the ring');
-  assert.ok(!(await p.evaluate(() => document.body.classList.contains('tut-locked'))), 'still not locked');
-  await p.click("[data-ab='tutorial-show']"); // Hide the highlight
+  assert.ok(await p.evaluate(() => document.body.classList.contains('tut-locked')), 'locked for that part');
+  await p.locator("[data-ab='tutorial-show']", { hasText: 'Hide the highlight' }).click();
   await p.waitForTimeout(400);
   assert.equal(await ring(p), null);
+  assert.ok(!(await p.evaluate(() => document.body.classList.contains('tut-locked'))), 'open again');
   assert.deepEqual(p.errors, []);
 });
 
@@ -438,5 +452,56 @@ test('locked: looking around works, changes still don\'t, and Back to the step r
   assert.equal((await ring(p)).ab, before, 'the ring is back');
   const r = await followRing(p);
   assert.ok(r.built, `the step still finishes: ${r.stop}`);
+  assert.deepEqual(p.errors, []);
+});
+
+// Finish (8 Dec 2026, Matthew: it did nothing): the lesson's goals, a quick check from its own questions (feedback
+// only), then what next.
+test('Finish shows Now you can, a quick check from the lesson, and what next', async () => {
+  const files = lessonFiles('practice-tracker');
+  const steps = parseLesson(files['lesson.md']).steps;
+  const p = await atStep('practice-tracker', new RegExp('^' + steps[steps.length - 1].title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'));
+  await p.click("[data-ab='tutorial-finish']");
+  await p.waitForTimeout(300);
+  const goals = await p.locator('.tut-goals li').allInnerTexts();
+  assert.equal(goals.length, 3, 'the three goals from teacher.yml');
+  assert.match(goals[0], /^I can /);
+  assert.equal(await p.locator("[data-ab='tutorial-quiz:1']").count(), 1, 'a quick check');
+  await p.click("[data-ab='tutorial-quiz:1:2']"); // a wrong answer: the lesson's feedback, try again
+  assert.match(await p.locator("[data-ab='tutorial-quiz:1'] .tut-fb").innerText(), /quote marks.*Try another/);
+  await p.click("[data-ab='tutorial-quiz:1:1']");
+  assert.match(await p.locator("[data-ab='tutorial-quiz:1'] .tut-fb").innerText(), /^✓ /);
+  assert.equal(await p.locator("[data-ab='tutorial-end-share']").count(), 1);
+  await p.click("[data-ab='tutorial-end-keep']");
+  assert.equal(await p.isVisible('.tut'), false, 'Keep building hides the card');
+  assert.deepEqual(p.errors, []);
+});
+
+// ✕, change the app, reopen (8 Dec 2026): offer the app back as it was; and Stuck? › Start this step again.
+test('reopening after changes offers the app back; Start this step again reloads the step', async () => {
+  const files = lessonFiles('practice-tracker');
+  const p = await atStep('practice-tracker', /^Build 2/);
+  const before = await p.evaluate(() => JSON.stringify(window.__app.S.project));
+  await p.click("[data-ab='tutorial-close']");
+  await p.fill("[data-ab='new-variable-name']", 'Extra'); await p.press("[data-ab='new-variable-name']", 'Enter');
+  await p.waitForTimeout(300);
+  await p.click("[data-ab='tutorial-open']");
+  await p.waitForTimeout(300);
+  assert.equal(await p.isVisible("[data-ab='tutorial-changed']"), true, 'the card noticed');
+  await p.click("[data-ab='tutorial-put-back']");
+  await p.waitForTimeout(500);
+  assert.equal(await p.evaluate(() => JSON.stringify(window.__app.S.project)), before, 'put back as it was');
+  assert.equal(await p.isVisible("[data-ab='tutorial-changed']"), false);
+  // Start this step again: two clicks, then the lesson's own app for this step
+  await p.fill("[data-ab='new-variable-name']", 'Extra'); await p.press("[data-ab='new-variable-name']", 'Enter');
+  await p.click("[data-ab='tutorial-stuck'] summary");
+  await p.click("[data-ab='tutorial-restart']");
+  assert.match(await p.locator("[data-ab='tutorial-restart']").innerText(), /Click again/);
+  await p.click("[data-ab='tutorial-restart']");
+  await p.waitForTimeout(500);
+  const steps = parseLesson(files['lesson.md']).steps;
+  const start = region(files, steps.find((s) => /^Build 2/.test(s.title)).start.split('#')[1]);
+  const vars = await p.evaluate(() => window.__app.S.project.variables.map((v) => v.name));
+  assert.deepEqual(vars, (start.variables || []).map((v) => v.name), 'the step as the lesson starts it');
   assert.deepEqual(p.errors, []);
 });

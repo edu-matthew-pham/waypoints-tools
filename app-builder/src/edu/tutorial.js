@@ -147,10 +147,15 @@ export function parseLesson(raw) {
   if (!fm) throw new Error('This isn’t a lesson: it should start with --- frontmatter ---.');
   const meta = yaml.load(fm[1]) || {};
   let { files, rest } = inlineFiles(raw.slice(fm[0].length));
+  // the lesson's goals (the "Now you can" a student sees on the lesson page) come from the teacher block; nothing
+  // else of it reaches students
+  let goals = [];
+  for (const tb of rest.matchAll(/^```teacher[ \t]*\n([\s\S]*?)\n```[ \t]*$/gm)) goals = goalsOf(tb[1]) || goals;
   rest = rest.replace(/^```teacher[ \t]*\n[\s\S]*?\n```[ \t]*$\n?/gm, ''); // teacher notes never reach students
   const sections = rest.split(/^## /m).slice(1);
   let keep, starter, level;
   const steps = [];
+  const quiz = []; // the lesson's own multiple-choice questions, for the end card's quick check
   let sec = 0; // the website numbers every section: its clip video is clips/step-<sec>.mp4
   for (const chunk of sections) {
     sec++;
@@ -162,6 +167,11 @@ export function parseLesson(raw) {
     let config;
     try { config = yaml.load(m[1]) || {}; } catch { continue; }
     body = body.replace(m[0], '');
+    for (const c of [config.check, ...(Array.isArray(config.tasks) ? config.tasks.map((k) => k?.check) : [])]) {
+      if (c?.type === 'question' && c.q && Array.isArray(c.options) && Number.isInteger(c.answer)) {
+        quiz.push({ q: String(c.q), options: c.options.map(String), answer: c.answer, feedback: Array.isArray(c.feedback) ? c.feedback.map((f) => (f == null ? '' : String(f))) : [], explain: String(c.explain || '') });
+      }
+    }
     const t = config.try;
     if (t?.playground !== 'appbuilder') continue;
     if (!t.keep) {
@@ -180,17 +190,23 @@ export function parseLesson(raw) {
         const nl2 = s.indexOf('\n');
         const task = Array.isArray(config.tasks) ? config.tasks[n] || {} : {};
         steps.push({ title: (nl2 === -1 ? s : s.slice(0, nl2)).trim(), part: title, body: [n === 0 ? lead : '', nl2 === -1 ? '' : s.slice(nl2 + 1).trim()].filter(Boolean).join('\n\n'),
-          check: codeCheck(task.check), targets: n === 0 ? targets : targetsOf(task.clip), tries: n === 0 ? triesOf(config.clip) : triesOf(task.clip), clip: n === 0 ? clip : '', start: String(t.starter || ''), guide: guideOf(task.guide ?? config.guide) });
+          check: codeCheck(task.check), targets: n === 0 ? targets : targetsOf(task.clip), tries: n === 0 ? triesOf(config.clip) : triesOf(task.clip), clip: n === 0 ? clip : '', start: String(t.starter || ''), guide: guideOf(task.guide ?? config.guide), hints: hintList(task.hint ?? task.hints) });
       });
-    } else steps.push({ title, body: body.trim(), check: codeCheck(config.check), targets, tries: triesOf(config.clip), clip, start: String(t.starter || ''), guide: guideOf(config.guide) }); // start: the lesson's starter for this step
+    } else steps.push({ title, body: body.trim(), check: codeCheck(config.check), targets, tries: triesOf(config.clip), clip, start: String(t.starter || ''), guide: guideOf(config.guide), hints: hintList(config.hint ?? config.hints) }); // start: the lesson's starter for this step
   }
   if (keep === undefined) throw new Error('This lesson has no App Builder build steps to guide.');
   // Every object a lesson names in its checks, with its kind ({ MinutesInput: 'input', ... }): a later step's events
   // may use one the student's app doesn't have (skipped the rename, or work saved before a lesson renamed it).
   const names = {};
   for (const st of steps) for (const it of todo(st.check?.rules, '')) if (it.type === 'object' && it.name) names[it.name] = it.kind;
-  return { title: meta.title ? String(meta.title) : 'Tutorial', starter: starter || '', level: Number(level) || null, steps, files, names };
+  return { title: meta.title ? String(meta.title) : 'Tutorial', starter: starter || '', level: Number(level) || null, steps, files, names, goals, quiz };
 }
+// "I can …" lines from teacher notes (YAML with goals:), or null
+function goalsOf(text) {
+  try { const g = yaml.load(String(text))?.goals; return Array.isArray(g) && g.length ? g.map(String) : null; } catch { return null; }
+}
+// A step's or task's hint: (one, or a list from a nudge to the answer), as on the lesson page
+const hintList = (x) => (x == null ? [] : [].concat(x).map((v) => String(typeof v === 'object' && v ? v.text ?? '' : v)).filter(Boolean));
 const codeCheck = (c) => (c && c.type === 'code' && c.rules ? { text: String(c.text || ''), rules: c.rules } : null);
 
 // What a tutorial link fetches: a lesson.md, or the lesson's source.json from the tutorials site ({ title, files },
@@ -204,6 +220,7 @@ export function parseSource(text) {
   if (typeof md !== 'string') throw new Error('That isn\u2019t a lesson.');
   const tut = parseLesson(md);
   for (const [name, body] of Object.entries(src.files)) if (name !== 'lesson.md' && typeof body === 'string' && !(name in tut.files)) tut.files[name] = body;
+  if (!tut.goals.length && typeof src.files['teacher.yml'] === 'string') tut.goals = goalsOf(src.files['teacher.yml']) || [];
   return tut;
 }
 

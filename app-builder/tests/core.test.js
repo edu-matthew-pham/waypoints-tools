@@ -491,3 +491,15 @@ test('sheetText: one readable line per event, sub-events repeat their parents', 
   assert.match(m, /object AddBtn \(button\) text "\+10 minutes"/);
   assert.match(m, /Go to screen Summary/);
 });
+
+// "You've practised {Minutes} minutes" (8 Dec 2026, Matthew: easier for beginners than joining with &)
+test('expressions: {…} inside text is worked out and put in', () => {
+  assert.equal(run('"You\'ve practised {Minutes} minutes"', { Minutes: 45 }), "You've practised 45 minutes");
+  assert.equal(run('"You\'ve practised {Minutes} minutes"', { Minutes: 45 }), run('"You\'ve practised " & Minutes & " minutes"', { Minutes: 45 }));
+  assert.equal(run('"{Minutes * 2} and {Name.text}"', { Minutes: 3 }, { 'Name.text': 'Ari' }), '6 and Ari');
+  assert.equal(run('"{if(n > 1, "many", "one")} left"', { n: 2 }), 'many left');
+  assert.equal(run('"{{braces}} stay"'), '{braces} stay');
+  assert.equal(run('"{n}"', { n: 7 }), '7', 'always text');
+  for (const bad of ['"a {"', '"a }"', '"a {}"']) assert.throws(() => parse(bad), ExprError);
+  assert.equal(check('"{Nope}"', { vars: new Set(['Minutes']), objects: new Map() }) !== '', true, 'unknown names inside are caught');
+});

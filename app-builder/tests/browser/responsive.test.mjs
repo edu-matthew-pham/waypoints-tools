@@ -52,3 +52,13 @@ test('⋯ More: its buttons and selects work, and it closes after', async () => 
   assert.equal(await p.isVisible("[data-ab='more']"), false);
   assert.deepEqual(p.errors, []);
 });
+
+// A Toggle with the Tick box look is called Tick box in the Project list (8 Dec 2026, Matthew)
+test('a tick-box toggle says Tick box in the Project list', async () => {
+  const p = await page();
+  await openApp(p);
+  await p.evaluate(() => { const pr = structuredClone(window.__app.S.project); pr.screens[0].objects.push({ name: 'BedJob', kind: 'toggle', instanceVars: [], instances: [{ id: 'bj', x: 10, y: 300, w: 180, h: 32, text: 'Bed', visible: true, vars: {}, on: false, look: 'tick' }] }); return window.__app.loadProject(pr); });
+  await p.waitForTimeout(300);
+  assert.match(await p.locator(".side [data-ab='object:BedJob']").locator('xpath=..').innerText(), /Tick box/);
+  assert.deepEqual(p.errors, []);
+});

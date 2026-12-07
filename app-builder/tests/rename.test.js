@@ -63,3 +63,11 @@ test('name problems', () => {
   assert.match(nameProblem('goal', ['goal']), /already/);
   assert.equal(nameProblem('score', ['goal']), '');
 });
+
+test('rename a variable: a name inside {…} in text follows; the words around it don\'t', () => {
+  const p = musicTracker();
+  p.screens[0].events[0].actions[0].value = '"minutes: {minutes}"';
+  renameVariable(p, 'minutes', 'practised');
+  assert.equal(p.screens[0].events[0].actions[0].value, '"minutes: {practised}"');
+  allExprsOk(p);
+});

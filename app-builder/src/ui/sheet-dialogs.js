@@ -4,7 +4,7 @@ import { h } from './dom.js';
 import { CONDITIONS, ACTIONS } from '../core/catalog.js';
 import { check, OPERATORS, highlight, FUNCTION_HELP, OPERATOR_HELP, parse, evaluate, fmt, ExprError, fieldOf } from '../core/expr.js';
 import { COMPONENTS } from '../core/components.js';
-import { ICONS, FALLBACK_ICON } from './component-ui.js';
+import { ICONS, FALLBACK_ICON, kindLabel, iconOf } from './component-ui.js';
 
 const CATEGORIES = ['Screen', 'Object', 'Keyboard', 'Variables', 'Lists', 'Tables', 'Functions', 'System'];
 const plain = (label) => label.replace(/\{\w+\}/g, '\u2026');
@@ -71,7 +71,7 @@ export function openChooser(sheet, kind, ev, depth, onPick) {
     const objs = sheet._scope.objects
       .map((o) => [o, usable.filter(([, e]) => fitsObject(e, o))])
       .filter(([, list]) => list.length)
-      .map(([o, list]) => tile(o.name, ICONS[o.kind] || FALLBACK_ICON, COMPONENTS[o.kind]?.label, () => listFor(o.name, list.map((x) => {
+      .map(([o, list]) => tile(o.name, iconOf(o, ICONS[o.kind] || FALLBACK_ICON), kindLabel(o, COMPONENTS[o.kind]?.label), () => listFor(o.name, list.map((x) => {
         const p = objParam(x[1]);
         return entryBtn(x, whyFor(x[1], o), plain(x[1].label.replace(`{${p.name}}`, o.name)), { [p.name]: o.name });
       })), 'group:object:' + o.name));
@@ -330,7 +330,7 @@ export function openExpressionBrowser(sheet, insert) {
       ...(sc.tableFields?.[t] || []).map((f) => ({ code: `LoopItem.${f}`, desc: `the ${f} of this row (inside For each row)` })),
       ...(sc.tableFields?.[t] || []).map((f) => ({ code: `ClickedItem.${f}`, desc: `the ${f} of the clicked row`, extra: true }))])],
     ['Inside loops and list clicks', [{ code: 'LoopIndex', desc: 'which time round (1, 2, 3 ...)' }, { code: 'LoopItem', desc: 'the item this time round' }, { code: 'ClickedItem', desc: 'the list item that was clicked' }, { code: 'ClickedIndex', desc: 'its number' }]],
-    ...sc.objects.map((o) => [o.name + ' (' + (COMPONENTS[o.kind]?.label || o.kind) + ')', [
+    ...sc.objects.map((o) => [o.name + ' (' + kindLabel(o, COMPONENTS[o.kind]?.label || o.kind) + ')', [
       ...['text', ...(COMPONENTS[o.kind]?.exposes || [])].filter((p, i, a) => a.indexOf(p) === i).map((p) => ({ code: `${o.name}.${p}`, desc: PROP_HELP[p] })),
       ...o.vars.map((v) => ({ code: `${o.name}.${v}`, desc: 'its own variable' })),
       ...['visible', 'x', 'y', 'w', 'h'].map((p) => ({ code: `${o.name}.${p}`, desc: PROP_HELP[p], extra: true })),

@@ -15,6 +15,13 @@ const startOf = (src) => refRange(src.replace(/^blob:[^#]*/, 'media:00000000'))?
 
 const svg = (body) => `<svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
+// An object's kind as the student sees it: a Toggle whose look is Tick box says Tick box (8 Dec 2026, Matthew:
+// the lists still said Toggle after the look changed).
+export const isTick = (o) => o?.kind === 'toggle' && (o.instances?.[0]?.look ?? o.extra?.look) === 'tick';
+export const kindLabel = (o, label) => (isTick(o) ? 'Tick box' : label);
+export const TICK_ICON = svg('<rect x="10" y="10" width="28" height="28" rx="5"/><path d="M17 24l5 5 10-11"/>');
+export const iconOf = (o, fallback) => (isTick(o) ? TICK_ICON : fallback);
+
 export const ICONS = {
   button: svg('<rect x="6" y="14" width="36" height="20" rx="6"/><path d="M17 24h14"/>'),
   text:   svg('<path d="M10 14h28M24 14v22M18 36h12"/>'),

@@ -32,7 +32,7 @@ const ADDS = /add|new-table|new-list|new-variable|duplicate/i;
 const clipTab = (t, i) => { for (let k = Math.min(i, t.length) - 1; k >= 0; k--) { const m = t[k].selector.match(/\[data-ab='tab:(design|events|map)'\]/); if (m) return m[1]; } return 'design'; };
 const APP = (sel) => `.view-events .preview-col ${sel}, .view-run ${sel}`; // the running app: preview or Run tab
 
-export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getProject, getNav = () => null, setNav = () => {}, onPlay, onStepDone = () => {}, store }) {
+export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getProject, getNav = () => null, setNav = () => {}, onTutorials = null, onShare = null, onRestore = null, onRestartStep = null, onPlay, onStepDone = () => {}, store }) {
   const KEY = 'appbuilder.tutorial.' + id + '.step';
   const TRIED = 'appbuilder.tutorial.' + id + '.tried';
   let done = ticks(tutorial, getSheet());
@@ -61,14 +61,55 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   let wrongTry = false, copied = false; // Enter or Tab in a box that isn't right yet; the copy button was used
   let typedIn = null; // the box the student has typed into (input events), for "Not quite" and Copy
   let showing = false; // guide: open — the student asked to see the highlight (Show me), never locked
+  let focus = null; // guide: open — the one checklist item Show me leads (its label); null: none
+  const hintsUsed = new Map(); // guide: open — how many hints each step has shown
 
   const ring = h('div', { class: 'tut-ring', 'aria-hidden': 'true' });
   const bubble = h('div', { class: 'tut-bubble', 'aria-hidden': 'true' });
   const card = h('aside', { class: 'tut', 'data-ab': 'tutorial', 'aria-label': 'Tutorial' });
-  const reopen = h('button', { class: 'btn tut-reopen', 'data-ab': 'tutorial-open', onclick: () => { open = true; draw(); } });
+  // ✕ keeps a copy of the app; reopening after changes offers it back (8 Dec 2026, Matthew: in case students get the app
+  // into a state that's hard to fix). The step's own start is also there: Stuck? › Start this step again.
+  let hiddenAt = null, changed = null;
+  const hide = () => { open = false; try { hiddenAt = JSON.stringify(getProject()); } catch { hiddenAt = null; } draw(); };
+  const reopen = h('button', { class: 'btn tut-reopen', 'data-ab': 'tutorial-open', onclick: () => {
+    open = true;
+    let now = null; try { now = JSON.stringify(getProject()); } catch { /* compare nothing */ }
+    changed = hiddenAt && now !== hiddenAt && onRestore && !finished ? hiddenAt : null;
+    hiddenAt = null; draw();
+  } });
   document.body.append(card, reopen);
 
-  const go = (i) => { at = Math.max(0, Math.min(tutorial.steps.length - 1, i)); ptr = 0; unmark(); cur = null; locked = false; showing = false; madeEvent = null; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || ''; finished = false; cheer = -1; wasAt = at; wasComplete = complete(at); store((ls) => ls.setItem(KEY, String(at))); draw(); };
+  const go = (i) => { at = Math.max(0, Math.min(tutorial.steps.length - 1, i)); ptr = 0; unmark(); cur = null; locked = false; showing = false; focus = null; madeEvent = null; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || ''; finished = false; cheer = -1; wasAt = at; wasComplete = complete(at); store((ls) => ls.setItem(KEY, String(at))); draw(); };
+
+  // The end card (8 Dec 2026, Matthew: Finish did nothing): what they can do now (the lesson's goals), a quick check
+  // from the lesson's own questions (feedback only, nothing marked or saved), then where to go next.
+  const picked = new Map();
+  function endCard() {
+    const all = tutorial.steps.every((st, i) => st.play || complete(i) || !(st.check || st.tries.length));
+    const out = [h('p', { class: 'tut-end-lead' }, all ? '\u2713 That\u2019s the whole tutorial done.' : 'That\u2019s the last step. Steps without a tick are still waiting for you.')];
+    if (tutorial.goals?.length) out.push(h('h3', { class: 'tut-end-h' }, 'Now you can'), h('ul', { class: 'tut-goals' }, tutorial.goals.map((g) => h('li', {}, g))));
+    const qs = (tutorial.quiz || []).slice(0, 3);
+    if (qs.length) {
+      out.push(h('h3', { class: 'tut-end-h' }, 'Quick check'));
+      qs.forEach((q, n) => {
+        const got = picked.get(n);
+        const right = got === q.answer;
+        out.push(h('div', { class: 'tut-quiz', 'data-ab': 'tutorial-quiz:' + (n + 1) },
+          h('p', { class: 'tut-q' }, q.q),
+          h('div', { class: 'tut-opts' }, q.options.map((o, i) => h('button', {
+            class: 'tut-opt' + (got === i ? (right ? ' right' : ' wrong') : ''), type: 'button', 'data-ab': `tutorial-quiz:${n + 1}:${i + 1}`,
+            disabled: right, onclick: () => { picked.set(n, i); draw(); },
+          }, o))),
+          got == null ? null : h('p', { class: 'tut-fb' + (right ? ' right' : ''), role: 'status' },
+            right ? '\u2713 ' + (q.explain || 'That\u2019s it.') : (q.feedback[got] || 'Not quite.') + ' Try another.')));
+      });
+    }
+    out.push(h('h3', { class: 'tut-end-h' }, 'What next?'), h('div', { class: 'tut-next' },
+      onTutorials ? h('button', { class: 'btn primary', type: 'button', 'data-ab': 'tutorial-end-more', onclick: () => onTutorials() }, 'Another tutorial') : null,
+      onShare ? h('button', { class: 'btn', type: 'button', 'data-ab': 'tutorial-end-share', onclick: () => onShare() }, 'Share with your teacher') : null,
+      h('button', { class: 'btn', type: 'button', 'data-ab': 'tutorial-end-keep', onclick: () => { open = false; hiddenAt = null; draw(); } }, 'Keep building')));
+    return h('div', { class: 'tut-body tut-end' }, out);
+  }
 
   function draw() {
     card.hidden = !open; reopen.hidden = open;
@@ -89,7 +130,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       h('span', { class: 'spacer' }),
       h('button', { class: 'icon', 'data-ab': 'tutorial-side', title: 'Move to the other side', 'aria-label': 'Move the tutorial to the other side', onclick: () => { left = !left; draw(); } }, '⇆'),
       h('button', { class: 'icon', 'data-ab': 'tutorial-shrink', title: small ? 'Show the whole step' : 'Make smaller', 'aria-label': small ? 'Show the whole step' : 'Make the tutorial smaller', 'aria-expanded': String(!small), onclick: () => { small = !small; draw(); } }, small ? '▴' : '▾'),
-      h('button', { class: 'icon', 'data-ab': 'tutorial-close', title: 'Hide the tutorial', 'aria-label': 'Hide the tutorial', onclick: () => { open = false; draw(); } }, '✕'));
+      h('button', { class: 'icon', 'data-ab': 'tutorial-close', title: 'Hide the tutorial', 'aria-label': 'Hide the tutorial', onclick: hide }, '✕'));
     const check = [];
     if (s.play) check.push(h('button', { class: 'btn primary tut-play', 'data-ab': 'tutorial-play', onclick: () => { mark(`${at}:play`); celebrate(); draw(); onPlay(s.play, { next: at + 1 < tutorial.steps.length ? tutorial.steps[at + 1].title : '', onNext: () => go(at + 1) }); } }, '▶ Open the finished app'));
     if (s.check) {
@@ -103,10 +144,9 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     const nav = h('div', { class: 'tut-nav' },
       h('button', { class: 'btn', 'data-ab': 'tutorial-back', disabled: at === 0, onclick: () => go(at - 1) }, 'Back'),
       h('span', { class: 'spacer' }),
-      last ? h('button', { class: 'btn' + (ok || !(s.check || s.tries.length) ? ' primary' : ''), 'data-ab': 'tutorial-finish', onclick: () => { finished = true; draw(); } }, 'Finish')
+      last ? (finished ? null : h('button', { class: 'btn' + (ok || !(s.check || s.tries.length) ? ' primary' : ''), 'data-ab': 'tutorial-finish', onclick: () => { finished = true; small = false; picked.clear(); draw(); } }, 'Finish'))
         : h('button', { class: 'btn' + (ok ? ' primary' : ''), 'data-ab': 'tutorial-next', onclick: () => go(at + 1) }, 'Next'));
-    const body = finished
-      ? h('div', { class: 'tut-body' }, h('p', {}, tutorial.steps.every((st, i) => st.play || complete(i) || !(st.check || st.tries.length)) ? 'That’s the whole tutorial done. ' : 'That’s the last step. Steps without a tick are still waiting for you. ', 'Keep building, or go back to the lesson for what comes next.'))
+    const body = finished ? endCard()
       : s.check ? stepBody(s) : h('div', { class: 'tut-body' }, markdown(s.body));
     const banner = cheer === at && !finished ? h('div', { class: 'tut-cheer', role: 'status' },
       h('strong', {}, '\u2713 Step done!'), last ? ' That was the last step.' : [' Next: ', tutorial.steps[at + 1].title,
@@ -115,20 +155,58 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     const backHere = away() ? h('div', { class: 'tut-away', role: 'status', 'data-ab': 'tutorial-away' },
       h('p', {}, 'You\u2019re looking around. To carry on building, come back to this step.'),
       h('button', { class: 'btn primary', 'data-ab': 'tutorial-come-back', onclick: () => { setNav(home); home = null; lastEl = null; draw(); } }, '\u21A9 Back to the step')) : null;
-    card.replaceChildren(head, h('div', { class: 'tut-main' }, backHere, banner,
+    const whileHidden = changed ? h('div', { class: 'tut-away', role: 'status', 'data-ab': 'tutorial-changed' },
+      h('p', {}, 'You changed the app while the tutorial was hidden.'),
+      h('div', { class: 'tut-next' },
+        h('button', { class: 'btn primary', 'data-ab': 'tutorial-put-back', onclick: async () => { const p = JSON.parse(changed); changed = null; await onRestore(p); go(at); } }, 'Put it back how it was'),
+        h('button', { class: 'btn', 'data-ab': 'tutorial-keep-changes', onclick: () => { changed = null; go(at); } }, 'Keep my changes')),
+      h('p', { class: 'muted' }, 'Undo can bring back either one.')) : null;
+    card.replaceChildren(head, h('div', { class: 'tut-main' }, whileHidden, backHere, banner,
       s.part ? h('p', { class: 'tut-part' }, s.part) : null,
       h('h2', { class: 'tut-title' }, s.title), dots, body, finished ? null : check, finished ? null : stuck(s)), nav);
     place();
   }
 
-  const stuck = (s) => stuckSection(s, lessonUrl);
+  const stuck = (s) => {
+    const box = stuckSection(s, lessonUrl, !!(s.start && onRestartStep && s.check));
+    // Start this step again: the lesson's own app as this step begins (two clicks, so it's never by accident)
+    const again = box?.querySelector("[data-ab='tutorial-restart']");
+    if (again) again.onclick = async () => {
+      if (again.dataset.sure !== '1') { again.dataset.sure = '1'; again.textContent = 'Sure? Your changes in this step go. Click again'; return; }
+      await onRestartStep(s.start); go(at);
+    };
+    return box;
+  };
 
   // A build step, broken down: its opening words (what this is and why), then just the part being done now (the clip's
   // caption) or, once the clip has shown its part, the next thing to do on your own. The whole text is one click away.
+  // guide: open (8 Dec 2026, Matthew: open steps felt like no guidance at all). Everything the step needs as a
+  // checklist that ticks in any order; Hint steps up the lesson's own hints (a nudge, then where it was taught, then
+  // the answer) and then says the next thing to add; Show me leads just that one part, then lets go again.
+  const canShow = (it) => it.type === 'object' || it.type === 'variable';
+  const itemText = (it) => (it.type === 'event' ? 'An event: ' + it.frags.join(' \u2026 ') : it.label.replace(/^a /, 'A '));
+  function openCard(s) {
+    const items = todo(s.check.rules, getSheet());
+    const list = h('ul', { class: 'tut-list', 'data-ab': 'tutorial-list' }, items.map((it) => h('li', { class: it.ok ? 'ok' : '' },
+      h('span', { class: 'tut-tick', 'aria-hidden': 'true' }, it.ok ? '\u2713' : '\u25CB'), h('span', {}, itemText(it)),
+      !it.ok && canShow(it) ? h('button', { class: 'tut-show', type: 'button', 'data-ab': 'tutorial-show', onclick: () => { focus = focus === it.label ? null : it.label; showing = !!focus; draw(); } },
+        focus === it.label ? 'Hide the highlight' : 'Show me') : null)));
+    const next = nextInstruction(s.check.rules, getSheet());
+    const ladder = [...(s.hints || []), ...(next ? [`Next to add: ${next.label.replace(/^Add /, '')}`] : [])];
+    const used = Math.min(hintsUsed.get(at) || 0, ladder.length);
+    return h('div', { class: 'tut-now own', 'data-ab': 'tutorial-now' },
+      h('p', { class: 'tut-now-head' }, 'Your turn'),
+      h('p', { class: 'tut-now-more' }, 'Do these in any order. Each ticks when your app has it.'),
+      list,
+      used ? h('div', { class: 'tut-hints', 'data-ab': 'tutorial-hints' }, ladder.slice(0, used).map((x, i) => h('div', { class: 'tut-hint' }, h('strong', {}, `Hint ${i + 1}: `), markdown(x)))) : null,
+      used < ladder.length ? h('button', { class: 'btn', type: 'button', 'data-ab': 'tutorial-hint', onclick: () => { hintsUsed.set(at, used + 1); draw(); } }, used ? 'Another hint' : 'Hint') : null);
+  }
+
   function stepBody(s) {
     const intro = introOf(s.body), parts = partsOf(s.targets), out = [];
     if (intro) out.push(markdown(intro));
-    if (!built(at)) {
+    if (!built(at) && s.guide === 'open' && s.check) out.push(openCard(s));
+    else if (!built(at)) {
       if (shown.own) {
         const n = nextInstruction(s.check.rules, getSheet());
         if (n) out.push(h('div', { class: 'tut-now own', 'data-ab': 'tutorial-now' },
@@ -175,7 +253,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       // Building. What the step's check still needs comes first for objects (the clip may add them in another order,
       // or rename through a menu that only shows once the object is selected); the clip leads for the rest (events
       // and variables, where its exact clicks help most); then the check again, for whatever the clip didn't show.
-      const items = todo(s.check?.rules, getSheet()).filter((i) => !i.ok);
+      const items = todo(s.check?.rules, getSheet()).filter((i) => !i.ok).filter((i) => !(s.guide === 'open' && focus) || i.label === focus);
       // a clip move to another screen comes first: objects and events belong on that screen
       if (ptr < t.length && /\[data-ab='screen:/.test(t[ptr].selector)) { const el = find(t[ptr].selector); if (el) return { el, caption: t[ptr].caption || 'Open this screen.' }; }
       // objects one at a time, in the check's order, each finished (added, named, its text) before the next. 3 Dec 2026,
@@ -420,13 +498,16 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     const s = tutorial.steps[at];
     const isOpen = s.guide === 'open';
     const building = open && !finished && !!s.check && !built(at);
+    // guide: open — the part Show me was leading is done: let go again
+    const listNow = isOpen && building ? todo(s.check.rules, getSheet()) : [];
+    if (focus && !listNow.some((i) => i.label === focus && !i.ok)) { focus = null; showing = false; }
     // looked around (another tab, screen or sheet) while locked: the ring goes on the card's ↩ Back to the step
     const isAway = building && !isOpen && away();
     const backBtn = isAway && card.querySelector("[data-ab='tutorial-come-back']");
     const t = isAway ? (backBtn ? { el: backBtn, caption: 'Come back here to carry on building.' } : null)
       : isOpen && !showing ? null : target(); // guide: open shows the ring only when asked
     // locked: building, and the ring points at a control (not something on the card); never on an open step
-    locked = !!(building && t && (isAway || (!card.contains(t.el) && !isOpen)));
+    locked = !!(building && t && (isAway || (!card.contains(t.el) && (!isOpen || focus)))); // Show me on an open step: locked for that part
     document.body.classList.toggle('tut-locked', locked);
     ring.classList.toggle('lock', locked);
     if (!t || t.el !== cur?.el || t.want !== cur?.want) { wrongTry = false; copied = false; if (typedIn !== t?.el) typedIn = null; }
@@ -434,8 +515,8 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     // the card follows: which part of the step, or the student's turn (no ring left while building)
     // fix: the ring is on something the check still needs (an object, a text, a slip), not a move of the clip's part
     const fix = building && !isOpen && t && !t.clip && !card.contains(t.el) ? t.caption : '';
-    const now = { part: partAt(partsOf(s.targets), ptr), own: building && (isOpen || (!t && ptr >= s.targets.length)), locked, fix, away: isAway }; // an open step stays on Your turn, Show me or not
-    if (now.part !== shown.part || now.own !== shown.own || now.locked !== shown.locked || now.fix !== shown.fix || now.away !== shown.away || (isAway && !backBtn)) { shown = now; draw(); return; }
+    const now = { part: partAt(partsOf(s.targets), ptr), own: building && (isOpen || (!t && ptr >= s.targets.length)), locked, fix, away: isAway, list: listNow.map((i) => (i.ok ? 1 : 0)).join('') + (focus || '') }; // an open step stays on Your turn, Show me or not
+    if (now.part !== shown.part || now.own !== shown.own || now.locked !== shown.locked || now.fix !== shown.fix || now.away !== shown.away || now.list !== shown.list || (isAway && !backBtn)) { shown = now; draw(); return; }
     if (!t) { ring.remove(); bubble.remove(); return; }
     if (t.el !== lastEl) { lastEl = t.el; t.el.scrollIntoView({ block: 'center', inline: 'nearest' }); } // off-screen in a long panel (centre: clear of sticky headings)
     const layer = t.el.closest('dialog[open]') || document.body;
@@ -475,9 +556,16 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     const key = words + '|' + off + '|' + copied;
     if (key !== said) {
       said = key;
-      const copy = off && h('button', { class: 'tut-copy', 'data-ab': 'tutorial-copy', 'aria-label': copied ? 'Copied' : 'Copy what to type', 'data-label': copied ? 'Copied: paste it in' : 'Copy',
-        onmousedown: (e) => e.preventDefault(), // keep the box focused, ready to paste into
-        onclick: () => { copyText(String(t.want)); copied = true; t.el.focus?.(); place(); } });
+      // Put this in (8 Dec 2026, Matthew: Copy meant click the box, delete, then paste): replaces what's in the box
+      // with exactly what the lesson types; the student still presses Enter or Done themselves
+      const copy = off && h('button', { class: 'tut-copy', 'data-ab': 'tutorial-copy', 'aria-label': 'Put this in the box', 'data-label': 'Put this in',
+        onmousedown: (e) => e.preventDefault(), // keep the box focused
+        onclick: () => {
+          const box = t.el; box.value = String(t.want);
+          box.dispatchEvent(new Event('input', { bubbles: true }));
+          box.focus?.(); try { box.setSelectionRange(box.value.length, box.value.length); } catch {}
+          copied = true; typedIn = box; wrongTry = false; place();
+        } });
       bubble.replaceChildren(document.createTextNode(words), ...(copy ? [copy] : []));
     }
     bubble.hidden = !words;
@@ -584,7 +672,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       try { tried = new Set(JSON.parse(store((ls) => ls.getItem(TRIED)) || '[]')); } catch { tried = new Set(); }
       const n = Number(store((ls) => ls.getItem(KEY)));
       at = Number.isInteger(n) && n >= 0 && n < tutorial.steps.length ? n : at;
-      ptr = 0; unmark(); finished = false; open = true; cheer = -1; lastEl = null; cur = null; locked = false; shown = { part: -1, own: false, locked: false, fix: '' }; wrongTry = false; copied = false; said = ''; typedIn = null; showing = false; madeEvent = null; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || '';
+      ptr = 0; unmark(); finished = false; open = true; cheer = -1; lastEl = null; cur = null; locked = false; shown = { part: -1, own: false, locked: false, fix: '' }; wrongTry = false; copied = false; said = ''; typedIn = null; showing = false; focus = null; madeEvent = null; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || '';
       done = ticks(tutorial, getSheet());
       wasAt = at; wasComplete = complete(at); lastSig = sig(); // no "Step done" banner for progress that just arrived
       draw();
@@ -609,9 +697,9 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
 
 // "Stuck?": the clip's captions as a short how-to, and the lesson's own video of the step (if the lesson came from the
 // tutorials site, which publishes clips/step-N.mp4 beside the page). Closed until the student opens it.
-function stuckSection(s, lessonUrl) {
+function stuckSection(s, lessonUrl, canRestart = false) {
   const hints = hintsOf(s), clip = clipUrls(s, lessonUrl);
-  if (!hints.length && !clip) return null;
+  if (!hints.length && !clip && !canRestart) return null;
   const where = h('div', { class: 'tut-video' });
   const watch = clip && h('button', { class: 'btn', 'data-ab': 'tutorial-video', onclick: () => {
     const v = h('video', { controls: true, autoplay: true, muted: true, playsinline: true, crossorigin: 'anonymous', poster: clip.poster, src: clip.video },
@@ -623,7 +711,8 @@ function stuckSection(s, lessonUrl) {
   } }, '\u25B6 Watch how it\u2019s done');
   return h('details', { class: 'tut-stuck', 'data-ab': 'tutorial-stuck' }, h('summary', {}, 'Stuck?'),
     hints.length ? [h('p', { class: 'muted' }, 'How the lesson video does it:'), h('ol', {}, hints.map((x) => h('li', {}, x)))] : null,
-    watch || null, where);
+    watch || null, where,
+    canRestart ? h('p', { class: 'tut-restart' }, h('button', { class: 'btn', type: 'button', 'data-ab': 'tutorial-restart', title: 'Load the lesson\u2019s app as this step begins' }, '\u21BA Start this step again')) : null);
 }
 
 // Lesson clips are Playwright selectors: CSS, sometimes ending ` >> nth=N` (the Nth match, from 0).
@@ -675,10 +764,6 @@ function wantFor(t, el) {
 }
 
 // Copy text for the student to paste (the clipboard API, else the old way)
-function copyText(text) {
-  const old = () => { const a = h('textarea', {}); a.value = text; document.body.append(a); a.select(); try { document.execCommand('copy'); } catch { /* nothing more to try */ } a.remove(); };
-  try { navigator.clipboard.writeText(text).catch(old); } catch { old(); }
-}
 
 function tryText(t) {
   const first = t.after ? `click ${t.after} in the app, then ` : '';

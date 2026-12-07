@@ -788,6 +788,9 @@ if (lesson) tutorialTitle = lesson.title || '';
 if (carried?.progress) carryOn(carried); // a step for a tutorial that isn't open here
 if (lesson) tutorial = startTutorial({ tutorial: lesson, id: tutorialLink.id, lessonUrl: tutorialLink.url, getSheet: () => sheetText(S.project), getTab: () => S.tab, getProject: () => S.project, store,
   getNav: () => ({ tab: S.tab, screenId: S.screenId, sheet: S.sheet, selId: S.selId }),
+  onTutorials: () => tutorialList(), onShare: () => shareApp(),
+  onRestore: (p) => loadProject(p, { toRecent: false }),
+  onRestartStep: async (ref) => { const p = await loadRef(lesson, ref, tutorialLink.url, getLessonFile); if (p) await loadProject(p, { toRecent: false }); },
   setNav: (n) => { S.screenId = n.screenId; S.sheet = n.sheet; S.selId = n.selId; setTab(n.tab); },
   onPlay: (ref, opts) => playFinished(lesson, ref, opts), onStepDone: () => auto.flush() });
 
