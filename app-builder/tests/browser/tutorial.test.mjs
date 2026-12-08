@@ -350,11 +350,13 @@ test('guide: open — a checklist, a hint ladder, and Show me for one part', asy
   const list = await p.locator("[data-ab='tutorial-list'] li").allInnerTexts();
   assert.ok(list.length >= 3, `the checklist: ${list.join(' | ')}`);
   await p.click("[data-ab='tab:events']"); await p.click("[data-ab='tab:design']"); // anything works
-  // the hint ladder: the lesson's two hints, then the next thing to add
+  // the Hint panel: the lesson's two hints, how the video does it, then the next thing to add
+  await p.click("[data-ab='tutorial-hint-open']");
+  assert.equal(await p.locator("[data-ab='tutorial-hints'] .tut-hint").count(), 1, 'the first hint at once');
   for (let k = 0; k < 3; k++) await p.click("[data-ab='tutorial-hint']");
   const hints = await p.locator("[data-ab='tutorial-hints'] .tut-hint").allInnerTexts();
-  assert.equal(hints.length, 3);
-  assert.match(hints[0], /A nudge/); assert.match(hints[2], /Next to add: /);
+  assert.equal(hints.length, 4);
+  assert.match(hints[0], /A nudge/); assert.match(hints[2], /How the lesson video does it/); assert.match(hints[3], /Next to add: /);
   assert.equal(await p.locator("[data-ab='tutorial-hint']").count(), 0, 'no more hints');
   // Show me: the ring for that one part, locked while it leads
   await p.locator("[data-ab='tutorial-show']").first().click();
@@ -494,7 +496,7 @@ test('reopening after changes offers the app back; Start this step again reloads
   assert.equal(await p.isVisible("[data-ab='tutorial-changed']"), false);
   // Start this step again: two clicks, then the lesson's own app for this step
   await p.fill("[data-ab='new-variable-name']", 'Extra'); await p.press("[data-ab='new-variable-name']", 'Enter');
-  await p.click("[data-ab='tutorial-stuck'] summary");
+  await p.click("[data-ab='tutorial-hint-open']");
   await p.click("[data-ab='tutorial-restart']");
   assert.match(await p.locator("[data-ab='tutorial-restart']").innerText(), /Click again/);
   await p.click("[data-ab='tutorial-restart']");
@@ -503,5 +505,40 @@ test('reopening after changes offers the app back; Start this step again reloads
   const start = region(files, steps.find((s) => /^Build 2/.test(s.title)).start.split('#')[1]);
   const vars = await p.evaluate(() => window.__app.S.project.variables.map((v) => v.name));
   assert.deepEqual(vars, (start.variables || []).map((v) => v.name), 'the step as the lesson starts it');
+  assert.deepEqual(p.errors, []);
+});
+
+// Guided on/off (8 Dec 2026): off, a locked step becomes a checklist with no highlight or lock; it stays off.
+test('Guided: off turns a locked step into the checklist, and stays off', async () => {
+  const p = await atStep('practice-tracker', /^Build 1/);
+  await p.waitForTimeout(400);
+  assert.ok(await p.evaluate(() => document.body.classList.contains('tut-locked')), 'locked while guided');
+  await p.click("[data-ab='tutorial-guided']");
+  await p.waitForTimeout(400);
+  assert.match(await p.locator("[data-ab='tutorial-guided']").innerText(), /off/);
+  assert.equal(await ring(p), null, 'no ring');
+  assert.ok(!(await p.evaluate(() => document.body.classList.contains('tut-locked'))), 'not locked');
+  assert.ok(await p.locator("[data-ab='tutorial-list'] li").count() >= 3, 'the checklist');
+  assert.equal(await p.evaluate(() => localStorage.getItem('appbuilder.tutorial.guided')), 'off', 'kept');
+  await p.click("[data-ab='tutorial-guided']");
+  await p.waitForTimeout(400);
+  assert.ok(await ring(p), 'on again: the ring is back');
+  assert.deepEqual(p.errors, []);
+});
+
+// Check my work (8 Dec 2026): what's still missing, in plain words, and it keeps up as the student builds.
+test('Check my work lists what is missing and keeps up', async () => {
+  const p = await atStep('practice-tracker', /^Build 2/);
+  await p.click("[data-ab='tutorial-guided']"); // off: the student is on their own
+  await p.click("[data-ab='tutorial-checkwork']");
+  await p.waitForTimeout(300);
+  const first = await p.locator("[data-ab='tutorial-checkwork-result'] li").allInnerTexts();
+  assert.ok(first.some((x) => /variable called Minutes/.test(x)), first.join(' | '));
+  assert.ok(first.some((x) => /no event yet/.test(x)), first.join(' | '));
+  await p.fill("[data-ab='new-variable-name']", 'Minutes'); await p.press("[data-ab='new-variable-name']", 'Enter');
+  await p.waitForTimeout(500);
+  const after = await p.locator("[data-ab='tutorial-checkwork-result'] li").allInnerTexts();
+  assert.equal(after.length, first.length - 1, 'the variable is no longer listed');
+  await p.click("[data-ab='tutorial-guided']"); // put it back for other tests in this browser
   assert.deepEqual(p.errors, []);
 });

@@ -945,3 +945,18 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .tut .tut-hint { background: #f4f7fe; border-radius: 8px; padding: 6px 8px; font-size: 13px; }
 .tut .tut-hint p { margin: 0; }
 .tut .tut-restart { margin: 8px 0 0; }
+
+/* guided tutorial: Hint, Guided on/off, Check my work (1.23) */
+.tut .tut-hint-btn { background: #fff7e0; border-color: #f0c75e; font-weight: 700; padding: 3px 10px; }
+.tut .tut-hint-btn.on { background: #f59e0b; color: #1c2333; }
+.tut .tut-guided { border: 1px solid var(--line, #d0d5dd); background: #fff; border-radius: 999px; padding: 2px 9px; font: inherit; font-size: 12px; cursor: pointer; color: inherit; white-space: nowrap; }
+.tut .tut-guided.on { background: #ecfdf3; border-color: #16a34a; color: #166534; }
+.tut .tut-hintbox { background: #fffbeb; border: 1px solid #f0c75e; border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+.tut .tut-hintbox .tut-hints { margin: 0; }
+.tut .tut-pic { margin: 0; }
+.tut .tut-pic img { width: 100%; border-radius: 8px; border: 1px solid var(--line, #d0d5dd); display: block; }
+.tut .tut-pic figcaption { font-size: 12px; color: var(--muted, #667085); margin-top: 4px; }
+.tut .tut-checkwork { margin: 6px 0; }
+.tut .tut-gaps { background: #fff7e0; border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+.tut .tut-gaps p { margin: 0 0 4px; font-weight: 700; }
+.tut .tut-gaps ul { margin: 0; padding-left: 18px; }

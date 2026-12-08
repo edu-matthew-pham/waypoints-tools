@@ -357,6 +357,28 @@ export function introOf(body) {
 // a time, in the check's order, rather than the whole checklist at once. An event is broken down further, one action
 // at a time: the first of its parts not yet on the event line that has the most of them.
 //   -> { label, left } (left: how many more after this one), or null when everything is there
+// Check my work (8 Dec 2026, Matthew: outside guided mode, a check that doesn't tick says nothing): every part the
+// step's check still needs, in plain words, with what's there already where an event is half done.
+export function whatsMissing(rules, text) {
+  const flat = (x) => String(x).replace(/\s+/g, '');
+  const lines = String(text).split('\n').filter((l) => l.startsWith('event:')).map(flat);
+  const out = [];
+  for (const it of todo(rules, text).filter((i) => !i.ok)) {
+    if (it.type === 'event') {
+      let best = null, bestN = 0;
+      for (const l of lines) { const n = it.frags.filter((f) => l.includes(flat(f))).length; if (n > bestN) { best = l; bestN = n; } }
+      if (!best) { out.push(`There\u2019s no event yet for \u201C${it.frags[0]}\u201D.`); continue; }
+      const has = it.frags.find((f) => best.includes(flat(f)));
+      const missing = it.frags.filter((f) => !best.includes(flat(f)));
+      out.push(`Your event with \u201C${has}\u201D still needs: ${missing.map((m) => `\u201C${m}\u201D`).join(', then ')}. Check the spelling and the order.`);
+    } else if (it.type === 'object') {
+      out.push(it.present ? `${it.name || `Your ${it.label.replace(/^a /, '').replace(/ \(.*$/, '')}`} is there, but check it has ${it.more}.` : `Add ${it.label}.`);
+    } else if (it.type === 'variable') out.push(`Make ${it.label}.`);
+    else out.push(/^no longer: /.test(it.label) ? `Take out: ${it.label.replace(/^no longer: /, '')}.` : `Your app needs: ${it.label}.`);
+  }
+  return out;
+}
+
 export function nextInstruction(rules, text) {
   const items = todo(rules, text).filter((i) => !i.ok);
   if (!items.length) return null;

@@ -205,3 +205,14 @@ test('a step\'s guide: setting', () => {
   assert.ok(build(bare).every((s) => s.guide === ''), 'not set');
   assert.ok(build(bare.replaceAll('```step\n', '```step\nguide: open\n')).every((s) => s.guide === 'open'));
 });
+
+test('whatsMissing: what a step still needs, in plain words', async () => {
+  const { whatsMissing } = await import('../src/edu/tutorial.js');
+  const rules = { contains: ['object ResetButton (button) text "Reset"', 'variable Sessions ='], event: [['when ResetButton is clicked', 'Set variable Minutes to 0', 'Set TotalText text to']] };
+  const got = whatsMissing(rules, 'variable Minutes = 0\nobject ResetButton (button) text "Button"\nevent: when ResetButton is clicked | do: Set TotalText text to "x"');
+  assert.equal(got.length, 3);
+  assert.match(got[0], /ResetButton is there, but check it has text "Reset"/);
+  assert.match(got[1], /^Make a variable called Sessions/);
+  assert.match(got[2], /still needs: “Set variable Minutes to 0”/);
+  assert.deepEqual(whatsMissing(rules, ''), ['Add a Button called ResetButton (text "Reset").', 'Make a variable called Sessions.', 'There’s no event yet for “when ResetButton is clicked”.']);
+});

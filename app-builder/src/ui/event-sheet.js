@@ -240,13 +240,38 @@ export class EventSheet extends HTMLElement {
     return el;
   }
 
-  _editItem(kind, ev, list, idx, entry) {
+  _editItem(kind, ev, list, idx, entry, draft = structuredClone(list[idx])) {
     if (this._sel !== ev.id) { this._sel = ev.id; this.render(); } // changing a condition or action selects its event too
     openItemDialog(this, {
-      kind, entry, draft: structuredClone(list[idx]), isNew: false,
+      kind, entry, draft, isNew: false,
       onDone: (d) => { list[idx] = d; this._changed(); },
       onDelete: () => { list.splice(idx, 1); this._changed(); },
+      // Change to… (8 Dec 2026, Matthew: Construct lets you go back and pick another object or action; here it was
+      // delete and add again): the chooser again, then this item becomes the new one, keeping values that still fit
+      onChangeEntry: (old) => openChooser(this, kind, ev, this._depthOf(ev), (type, preset = {}) => {
+        const next = entryFor(kind, type);
+        const d = { type, ...defaultParams(next, this._scope) };
+        for (const prm of next.params) {
+          const was = entryFor(kind, old.type)?.params.find((p) => p.name === prm.name && p.type === prm.type);
+          if (was && old[prm.name] !== undefined) d[prm.name] = structuredClone(old[prm.name]);
+        }
+        Object.assign(d, preset);
+        for (const prm of next.params.filter((p) => p.type === 'instVar')) {
+          const o = this._scope.objects.find((x) => x.name === d[next.params.find((p) => p.type === 'object')?.name]);
+          if (o && !o.vars.includes(d[prm.name])) d[prm.name] = o.vars[0] ?? '';
+        }
+        this._editItem(kind, ev, list, idx, next, d);
+      }),
     });
+  }
+  // how deep an event sits (0: top level), for what the chooser allows there (Else, sub-event-only items)
+  _depthOf(target, events = this._events, depth = 0) {
+    for (const e of events || []) {
+      if (e === target) return depth;
+      const d = this._depthOf(target, e.children, depth + 1);
+      if (d >= 0) return d;
+    }
+    return -1;
   }
 
   _add(kind, ev, depth) {

@@ -108,7 +108,7 @@ export function openChooser(sheet, kind, ev, depth, onPick) {
 
 // Edit one condition/action as a sentence with blanks. `draft` is a copy; nothing changes
 // until Done. onDone(draft), onDelete() (omit for a new item).
-export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDelete }) {
+export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDelete, onChangeEntry }) {
   const sentence = h('div', { class: 'es-sentence' });
   const chips = h('div', { class: 'es-chips' });
   const helps = h('div', { class: 'es-helps' });
@@ -223,11 +223,15 @@ export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDel
 
   const cancel = h('button', { class: 'btn', type: 'button', 'data-ab': 'cancel', onclick: () => m.close() }, 'Cancel');
   const del = !isNew && onDelete ? h('button', { class: 'btn danger', type: 'button', 'data-ab': 'delete', onclick: () => { m.close(); onDelete(); } }, 'Delete') : null;
+  // pick a different object or a different condition/action for this one, keeping what still fits (nothing changes
+  // until Done in the next dialog)
+  const swap = !isNew && onChangeEntry ? h('button', { class: 'btn', type: 'button', 'data-ab': 'change-entry', title: kind === 'cond' ? 'Choose another condition or object for this one' : 'Choose another action or object for this one',
+    onclick: () => { m.close(); onChangeEntry(draft); } }, kind === 'cond' ? '\u21C4 Another condition\u2026' : '\u21C4 Another action\u2026') : null;
   done.addEventListener('click', () => { m.close(); onDone(draft); });
 
   const title = (isNew ? 'Add ' : 'Change ') + (kind === 'cond' ? (isNew ? 'a condition' : 'this condition') : (isNew ? 'an action' : 'this action'));
   const m = modal(title, [h('p', { class: 'muted' }, kind === 'cond' ? 'This must be true for the event to run.' : 'Do this when the event runs.'), sentence, helps, errs, chips],
-    [del, h('span', { class: 'spacer' }), cancel, done]);
+    [del, swap, h('span', { class: 'spacer' }), cancel, done]);
   const dlg = m.dlg;
   dlgBody = dlg.querySelector('.dlg-body');
   draw();
