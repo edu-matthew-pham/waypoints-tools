@@ -9,7 +9,7 @@ import { parseLesson } from '../../src/edu/tutorial.js';
 
 after(close);
 
-const LESSONS = { 'code/apps/practice-tracker': 'practice-tracker', 'code/apps/water-sound': 'water-sound', 'code/apps/creature-scores': 'creature-scores', 'code/data-apps/journal-drawings': 'journal-drawings', 'code/apps/practice-record': 'practice-record', 'code/data-apps/one-table': 'one-table' };
+const LESSONS = { 'code/apps/practice-tracker': 'practice-tracker', 'code/apps/water-sound': 'water-sound', 'code/apps/creature-scores': 'creature-scores', 'code/data-apps/journal-drawings': 'journal-drawings', 'code/apps/practice-record': 'practice-record', 'code/data-apps/one-table': 'one-table', 'code/apps/draw-journal': 'draw-journal' };
 const slugOf = (fixture) => Object.keys(LESSONS).find((k) => LESSONS[k] === fixture);
 
 // Open a fixture lesson guided, go to the step whose title matches, starting from that step's own starter.
@@ -540,5 +540,20 @@ test('Check my work lists what is missing and keeps up', async () => {
   const after = await p.locator("[data-ab='tutorial-checkwork-result'] li").allInnerTexts();
   assert.equal(after.length, first.length - 1, 'the variable is no longer listed');
   await p.click("[data-ab='tutorial-guided']"); // put it back for other tests in this browser
+  assert.deepEqual(p.errors, []);
+});
+
+// A step split in two (9 Dec 2026): carrying on from 1a, the student is already on the Describe screen, so 1b's
+// "open Describe" is skipped, not a ring on a button that isn't there.
+test('draw journal: Build 1a then 1b carry on, already on the right screen', async () => {
+  const p = await atStep('draw-journal', /^Build 1a/);
+  let r = await followRing(p);
+  assert.ok(r.built, `1a: ${r.stop}`);
+  const files = lessonFiles('draw-journal');
+  const i = parseLesson(files['lesson.md']).steps.findIndex((s) => /^Build 1b/.test(s.title));
+  await p.click(`[data-ab='tutorial-step:${i + 1}']`);
+  await p.waitForTimeout(500);
+  r = await followRing(p);
+  assert.ok(r.built, `1b: ${r.stop}`);
   assert.deepEqual(p.errors, []);
 });

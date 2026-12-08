@@ -15,7 +15,7 @@
 // Once a step is built, it points at what to try in the running app (a "Try it" tick, from the clip's expect: lines)
 // and then at the live value of any variable the step names, so students watch it change.
 import { h } from './dom.js';
-import { ticks, mentionedVariables, clipUrls, hintsOf, todo, missingUsed, partsOf, partAt, introOf, nextInstruction, whatsMissing } from '../edu/tutorial.js';
+import { ticks, mentionedVariables, clipUrls, pictureUrl, hintsOf, todo, missingUsed, partsOf, partAt, introOf, nextInstruction, whatsMissing } from '../edu/tutorial.js';
 import { COMPONENTS } from '../core/components.js';
 import { closest } from '../core/names.js';
 
@@ -204,7 +204,8 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       where.replaceChildren(v, h('p', { class: 'muted' }, 'Turn the sound on for the voiceover.'));
       watch.remove();
     } }, '\u25B6 Watch how it\u2019s done');
-    const pic = clip && h('figure', { class: 'tut-pic' }, h('img', { src: clip.poster, alt: 'The app when this step is done', loading: 'lazy', onerror: (e) => e.target.closest('figure')?.remove() }),
+    const picSrc = clip ? clip.poster : pictureUrl(s, lessonUrl); // no video: the build's picture of the step's solution
+    const pic = picSrc && h('figure', { class: 'tut-pic' }, h('img', { src: picSrc, alt: 'The app when this step is done', loading: 'lazy', onerror: (e) => e.target.closest('figure')?.remove() }),
       h('figcaption', {}, 'When this step is done, it looks like this.'));
     const again = s.start && onRestartStep ? h('button', { class: 'btn', type: 'button', 'data-ab': 'tutorial-restart', title: 'Load the lesson\u2019s app as this step begins',
       onclick: async () => {
@@ -253,7 +254,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
           h('p', { class: 'tut-now-head' }, 'Now'), h('p', { class: 'tut-now-text' }, shown.fix),
           shown.locked ? h('p', { class: 'tut-now-more' }, 'Only the highlighted part works while the tutorial is open.') : null));
       } else if (parts.length) {
-        const k = Math.max(0, shown.part), p = parts[k];
+        const k = Math.min(Math.max(0, shown.part), parts.length - 1), p = parts[k]; // shown can still be the last step's part for a moment
         out.push(h('div', { class: 'tut-now', 'data-ab': 'tutorial-now' },
           h('p', { class: 'tut-now-head' }, parts.length > 1 ? `Part ${k + 1} of ${parts.length}` : 'Now'),
           h('p', { class: 'tut-now-text' }, p.caption || 'Follow the highlight.'),
@@ -290,7 +291,13 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       // and variables, where its exact clicks help most); then the check again, for whatever the clip didn't show.
       const items = todo(s.check?.rules, getSheet()).filter((i) => !i.ok).filter((i) => !(openStep(s) && focus) || i.label === focus);
       // a clip move to another screen comes first: objects and events belong on that screen
-      if (ptr < t.length && /\[data-ab='screen:/.test(t[ptr].selector)) { const el = find(t[ptr].selector); if (el) return { el, caption: t[ptr].caption || 'Open this screen.' }; }
+      if (ptr < t.length && /\[data-ab='screen:/.test(t[ptr].selector)) {
+        const el = find(t[ptr].selector); if (el) return { el, caption: t[ptr].caption || 'Open this screen.' };
+        // already on that screen (its button only shows for the others): nothing to click, so move on
+        const name = t[ptr].selector.match(/screen:([^']+)'/)?.[1], nav = getNav();
+        const here = nav && getProject().screens?.find((x) => x.id === nav.screenId)?.name;
+        if (name && here === name) ptr++;
+      }
       // objects one at a time, in the check's order, each finished (added, named, its text) before the next. 3 Dec 2026,
       // Matthew: the title was added but left blank, so the guide later renamed it TotalText and added the title last,
       // at the bottom of the screen.

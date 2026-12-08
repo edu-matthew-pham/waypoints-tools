@@ -190,9 +190,9 @@ export function parseLesson(raw) {
         const nl2 = s.indexOf('\n');
         const task = Array.isArray(config.tasks) ? config.tasks[n] || {} : {};
         steps.push({ title: (nl2 === -1 ? s : s.slice(0, nl2)).trim(), part: title, body: [n === 0 ? lead : '', nl2 === -1 ? '' : s.slice(nl2 + 1).trim()].filter(Boolean).join('\n\n'),
-          check: codeCheck(task.check), targets: n === 0 ? targets : targetsOf(task.clip), tries: n === 0 ? triesOf(config.clip) : triesOf(task.clip), clip: n === 0 ? clip : '', start: String(t.starter || ''), guide: guideOf(task.guide ?? config.guide), hints: hintList(task.hint ?? task.hints) });
+          check: codeCheck(task.check), targets: n === 0 ? targets : targetsOf(task.clip), tries: n === 0 ? triesOf(config.clip) : triesOf(task.clip), clip: n === 0 ? clip : '', start: String(t.starter || ''), guide: guideOf(task.guide ?? config.guide), hints: hintList(task.hint ?? task.hints), key: `step-${sec}#t${n + 1}` });
       });
-    } else steps.push({ title, body: body.trim(), check: codeCheck(config.check), targets, tries: triesOf(config.clip), clip, start: String(t.starter || ''), guide: guideOf(config.guide), hints: hintList(config.hint ?? config.hints) }); // start: the lesson's starter for this step
+    } else steps.push({ title, body: body.trim(), check: codeCheck(config.check), targets, tries: triesOf(config.clip), clip, start: String(t.starter || ''), guide: guideOf(config.guide), hints: hintList(config.hint ?? config.hints), key: `step-${sec}` }); // start: the lesson's starter for this step
   }
   if (keep === undefined) throw new Error('This lesson has no App Builder build steps to guide.');
   // Every object a lesson names in its checks, with its kind ({ MinutesInput: 'input', ... }): a later step's events
@@ -230,6 +230,14 @@ export function clipUrls(step, lessonUrl) {
   if (!step.clip || !/^https:\/\/([a-z0-9-]+\.)*learningwaypoints\.com\//.test(lessonUrl || '')) return null;
   const at = (ext) => new URL(`clips/${step.clip}.${ext}`, lessonUrl).href;
   return { video: at('mp4'), poster: at('jpg'), captions: at('vtt') };
+}
+
+// What a step looks like when it's done, for a step with no video (9 Dec 2026): the tutorials site draws it at build
+// time from the step's solution app (render-pictures, section appbuilder): _pictures/appbuilder/<lesson>/<step-N[-tK]>.png
+export function pictureUrl(step, lessonUrl) {
+  if (!step.key || !/^https:\/\/([a-z0-9-]+\.)*learningwaypoints\.com\//.test(lessonUrl || '')) return null;
+  const u = new URL(lessonUrl), slug = u.pathname.replace(/^\/|\/$/g, '').replace(/\/(source\.json|lesson\.md)$/, '');
+  return new URL(`/_pictures/appbuilder/${slug}/${step.key.replace('#', '-')}.png`, u).href;
 }
 
 // "Stuck?" hints: the clip's captions, in order, without repeats.

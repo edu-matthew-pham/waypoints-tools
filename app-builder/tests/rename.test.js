@@ -21,7 +21,7 @@ test('rename a variable: dropdowns and expressions on every screen follow; text 
   renameVariable(p, 'minutes', 'practised');
   assert.equal(p.screens[0].events[0].actions[0].value, '"minutes: " & practised');
   assert.equal(p.screens[0].events[1].actions[0].var, 'practised');
-  assert.match(p.screens[1].events[0].actions[0].value, /& practised &/);
+  assert.match(p.screens[1].events[0].actions[0].value, /\{practised\}/);
   allExprsOk(p);
   const rt = new Runtime(p); rt.start(); rt.click('i_add');
   assert.equal(rt.getVar('practised'), 10);

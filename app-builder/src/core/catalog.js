@@ -561,7 +561,7 @@ const PARAM_HELP = {
   'tableRemove.index': 'Which row: 1 is the first, count(table) is the last, ClickedIndex is the clicked row.',
   'repeat.count': 'How many times: a number or a variable.',
   'setSize.value': 'A number of pixels, or a calculation like (water / goal) * 300.',
-  'setText.value': 'The text to show. Put words in "quotes" and join pieces with &, e.g. "Total: " & minutes',
+  'setText.value': 'The text to show. Put words in "quotes", with a value in curly brackets, e.g. "Total: {minutes} min"',
   'setSlider.value': "A number between the slider's smallest and largest. " + NUM_OR_CALC,
   'setInst.value': 'The new value: a number, "text in quotes", or a calculation like done + 1.',
   'addToInst.value': 'How much to add. ' + NUM_OR_CALC,
