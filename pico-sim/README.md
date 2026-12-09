@@ -1,9 +1,11 @@
 # Pico simulator (prototype)
 
 Runs a student's real CircuitPython `code.py` on an emulated Raspberry Pi Pico in the browser, for the Build an
-instrument course on tutorials.learningwaypoints.com. Fixed parts only (no wiring): the onboard LED now; buttons on
-GP2–GP9, the 4×4 keypad (rows GP2–GP5, columns GP6–GP9), the lever on GP16 and the joystick on GP26/GP27 are wired in
-the worker and get controls in the next stage. USB MIDI from the program is shown and posted to the page around it.
+instrument course on tutorials.learningwaypoints.com. Fixed parts only (no wiring), matching the midi board's pretend
+profiles: the onboard LED; either 8 buttons on GP2–GP9 or a 4×4 keypad (rows GP2–GP5, columns GP6–GP9), chosen on the
+page or with `?parts=buttons|keypad`; the joystick on GP26/GP27 and its press on GP16 (`src/parts.js`). The board's
+computer keys work too (A–K for buttons; 1234 / QWER / ASDF / ZXCV for the keypad). USB MIDI from the program is shown
+and posted to the page around it.
 
 ```
 npm install

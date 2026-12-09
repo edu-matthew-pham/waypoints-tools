@@ -44,6 +44,7 @@ const html = `<!doctype html>
   <div class="side">
     <section class="panel"><h2>Pretend Pico</h2>
       <div class="pico"><div class="board" title="Raspberry Pi Pico"><span id="led" title="Onboard LED (board.LED)"></span></div><span id="speed">Not running.</span></div>
+      <div id="parts" class="parts"></div>
     </section>
     <section class="panel midi"><h2>MIDI out</h2><ul id="midi"></ul></section>
     <section class="panel console"><h2>Serial console</h2><pre id="serial" aria-live="polite"></pre>

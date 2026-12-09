@@ -1,6 +1,7 @@
 // Pico simulator page: an editor for code.py, Run/Stop, the serial console, the onboard LED and the speed line.
 // The pretend Pico runs in a Web Worker (worker.js, inlined by the build as WORKER_SRC); the firmware is a separate file.
 import { makeFat12 } from './fat12.js';
+import { mountParts } from './parts.js';
 
 /* global WORKER_SRC, LIB_FILES, FIRMWARE */
 const FIRMWARE_URL = 'firmware/' + FIRMWARE.file;
@@ -28,6 +29,8 @@ ui.fw.textContent = 'CircuitPython ' + FIRMWARE.version;
 let worker = null, booted = false, started = false, firmware = null, preboot = '';
 const midiLog = [];          // { t (Pico ms), bytes } for every MIDI packet this run: replayable at the right tempo
 window.picoSim = { midiLog, send: (m) => worker && worker.postMessage(m) };
+const parts = mountParts($('parts'), (m) => worker && worker.postMessage({ type: 'input', ...m }));
+window.picoSim.parts = parts;
 
 // ---- Editor ----
 ui.code.value = load() ?? STARTER;
