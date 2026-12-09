@@ -3,6 +3,7 @@
 import { makeFat12 } from './fat12.js';
 import { mountParts } from './parts.js';
 import { makeSynth } from './synth.js';
+import { makeGmSynth } from './gm.js';
 
 /* global WORKER_SRC, LIB_FILES, FIRMWARE */
 const FIRMWARE_URL = 'firmware/' + FIRMWARE.file;
@@ -33,8 +34,8 @@ window.picoSim = { midiLog, send: (m) => worker && worker.postMessage(m) };
 const parts = mountParts($('parts'), (m) => worker && worker.postMessage({ type: 'input', ...m }));
 window.picoSim.parts = parts;
 
-// ---- Sound: the built-in synth, on unless ?sound=off (a lesson page whose board plays the sound turns it off) ----
-const synth = makeSynth();
+// ---- Sound: General MIDI instruments (gm.js, the simple synth until they load), on unless ?sound=off (a lesson page whose board plays the sound turns it off) ----
+const synth = makeGmSynth(makeSynth());
 let soundOn = new URLSearchParams(location.search).get('sound') !== 'off';
 function showSound() { ui.sound.textContent = soundOn ? '🔊 Sound on' : '🔇 Sound off'; ui.sound.setAttribute('aria-pressed', String(soundOn)); }
 ui.sound.addEventListener('click', () => { soundOn = !soundOn; if (soundOn) synth.wake(); else synth.allOff(); showSound(); });
@@ -107,15 +108,33 @@ function onMessage(e) {
   else if (m.type === 'led') ui.led.classList.toggle('on', m.on);
   else if (m.type === 'speed') showSpeed(m.ratio);
   else if (m.type === 'midi') {
-    for (let i = 0; i + 3 < m.bytes.length; i += 4) {
-      const msg = m.bytes.slice(i + 1, i + 4);
-      if (!(m.bytes[i] & 0x0f)) continue;           // empty packet
+    for (const msg of midiParse(m.bytes)) {
       midiLog.push({ t: m.t, bytes: msg });
       showMidi(m.t, msg);
       if (soundOn) synth.message(msg);
       window.parent !== window && window.parent.postMessage({ wp: 'midi', bytes: msg, t: m.t }, '*');
     }
   }
+}
+
+// USB-MIDI packets carry 1–3 bytes each (the low half of the first byte says what kind). CircuitPython 7 sent a
+// program change as two one-byte packets, so the bytes are joined back into whole messages here, with running status.
+const CIN_LEN = { 0x2: 2, 0x3: 3, 0x4: 3, 0x5: 1, 0x6: 2, 0x7: 3, 0x8: 3, 0x9: 3, 0xa: 3, 0xb: 3, 0xc: 2, 0xd: 2, 0xe: 3, 0xf: 1 };
+const parser = { status: 0, data: [] };
+function midiParse(packets) {
+  const out = [];
+  for (let i = 0; i + 3 < packets.length; i += 4) {
+    const n = CIN_LEN[packets[i] & 0x0f] || 0;
+    for (const byte of packets.slice(i + 1, i + 1 + n)) {
+      if (byte >= 0xf8) continue;                         // real-time bytes (clock, start, stop): not shown
+      if (byte & 0x80) { parser.status = byte >= 0xf0 ? 0 : byte; parser.data = []; continue; }
+      if (!parser.status) continue;                       // system messages: skipped
+      parser.data.push(byte);
+      const need = (parser.status & 0xe0) === 0xc0 ? 1 : 2;   // program change and channel pressure: one data byte
+      if (parser.data.length === need) { out.push([parser.status, parser.data[0], need === 2 ? parser.data[1] : 0]); parser.data = []; }
+    }
+  }
+  return out;
 }
 
 const MAX_SERIAL = 20000;

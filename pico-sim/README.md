@@ -17,9 +17,22 @@ would need their chip imitated in the worker; not tried.
 
 ## Sound and the page around it
 
-- The built-in synth (`src/synth.js`): a triangle voice per note, pitch bend ±2 semitones, control 1 vibrato,
-  control 7 volume, and simple General MIDI drums on channel 10 (kick, snare, clap, hi-hats, toms, cymbals). The
-  🔊 button turns it off; `?sound=off` starts it off (for a lesson page whose `midi` board plays the sound).
+- General MIDI sound (`src/gm.js`, branch `pico-sim-sound`, a spike): [SpessaSynth](https://github.com/spessasus/spessasynth_lib)
+  (Apache-2.0; its audio processor is `sound/spessasynth_processor.min.js`) plays GeneralUser GS 2.0.3 by S. Christian
+  Collins, cut into one SoundFont 3 file per program (`sound/generaluser/`, from
+  [@dsebastien/music-notation-sounds](https://github.com/dsebastien/music-notation-sounds); GeneralUser GS licence in
+  `sound/generaluser/LICENSE.txt`). The piano loads when sound starts; another instrument on its first program
+  change, the drums on the first channel 10 note. Sizes: piano 392 KB, strings 506 KB, drum kit 707 KB, median
+  instrument 84 KB; the processor 259 KB gzipped; the page grows by about 110 KB gzipped.
+- The simple synth (`src/synth.js`) plays until an instrument has loaded, and for good if General MIDI can't start:
+  a triangle voice per note, pitch bend ±2 semitones, control 1 vibrato, control 7 volume, and simple drums on
+  channel 10. The 🔊 button turns sound off; `?sound=off` starts it off (for a lesson page whose `midi` board plays
+  the sound).
+- Clips: `node tools/render-log.mjs log.json out.wav` renders a run's MIDI log (`window.picoSim.midiLog`) with the
+  same sounds at the Pico's own timing, so the tempo is right however slowly the simulator ran (10 s of four
+  instruments renders in about 0.6 s here).
+- USB-MIDI packets are joined back into whole messages on the page (`midiParse` in `src/app.js`): CircuitPython 7
+  sent a program change as two one-byte packets.
 - Every MIDI message is posted to `window.parent` as `{ wp: 'midi', bytes: [status, data1, data2], t }`, where `t` is
   Pico time in ms.
 
@@ -53,5 +66,6 @@ which the page says.
 ## Licences
 
 The page is part of waypoints-tools (PolyForm Noncommercial 1.0.0). Third-party parts keep their own licences:
-rp2040js (MIT, Uri Shaked), bundled into the page; the RP2040 bootrom in `src/vendor/bootrom.js` (Raspberry Pi,
+rp2040js (MIT, Uri Shaked), bundled into the page; SpessaSynth (Apache-2.0, Spessasus), bundled and in `sound/`;
+GeneralUser GS (S. Christian Collins, GeneralUser GS licence v2.0) in `sound/generaluser/`; the RP2040 bootrom in `src/vendor/bootrom.js` (Raspberry Pi,
 BSD-3-Clause, via rp2040js); CircuitPython (MIT, `firmware/README.md`); adafruit_midi (MIT, `lib/README.md`).
