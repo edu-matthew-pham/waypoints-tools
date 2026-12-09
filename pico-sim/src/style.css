@@ -1,0 +1,34 @@
+:root {
+  --bg: #f4f5f8; --panel: #fff; --line: #e1e4ea; --ink: #1c2333; --muted: #6b7385;
+  --accent: #3563e9; --accent-ink: #fff; --pcb: #1f7a4d; --radius: 10px;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); }
+header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+header h1 { font-size: 1.05rem; margin: 0; }
+header .fw { color: var(--muted); font-size: .85rem; }
+header .spacer { flex: 1; }
+button { font: inherit; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+#status { color: var(--muted); font-size: .9rem; }
+main { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr); gap: 12px; padding: 12px; height: calc(100vh - 54px); }
+@media (max-width: 760px) { main { grid-template-columns: 1fr; height: auto; } #code { min-height: 50vh; } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; min-height: 0; }
+.panel h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+#code { flex: 1; border: 0; resize: none; padding: 12px; font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; tab-size: 4; outline: none; border-radius: 0 0 var(--radius) var(--radius); }
+.side { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.pico { display: flex; align-items: center; gap: 14px; padding: 12px; }
+.board { position: relative; width: 150px; height: 60px; background: var(--pcb); border-radius: 6px; box-shadow: inset 0 0 0 2px #17603c; }
+.board::before { content: ''; position: absolute; left: -10px; top: 20px; width: 14px; height: 20px; background: #b9bec7; border-radius: 2px; }
+.board::after { content: 'RP2040'; position: absolute; left: 58px; top: 16px; width: 30px; height: 28px; background: #222; color: #888; font-size: 6px; display: grid; place-items: center; }
+#led { position: absolute; left: 16px; top: 8px; width: 9px; height: 6px; border-radius: 2px; background: #5d6b5f; }
+#led.on { background: #6dff7a; box-shadow: 0 0 10px 3px #6dff7a; }
+#speed { color: var(--muted); font-size: .85rem; }
+.midi { max-height: 22vh; }
+#midi { list-style: none; margin: 0; padding: 6px 12px; overflow: auto; font: 12px/1.6 ui-monospace, monospace; }
+#midi:empty::before { content: 'No MIDI sent yet.'; color: var(--muted); font-family: system-ui, sans-serif; }
+.console { flex: 1; }
+#serial { flex: 1; margin: 0; padding: 8px 12px; overflow: auto; background: #10141c; color: #d6e2ff; font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; min-height: 120px; }
+#typed { border: 0; border-top: 1px solid var(--line); padding: 8px 12px; font: 12px ui-monospace, monospace; outline: none; border-radius: 0 0 var(--radius) var(--radius); }

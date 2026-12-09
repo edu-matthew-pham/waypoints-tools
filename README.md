@@ -6,6 +6,7 @@ plain HTML/JS with no build step, and no shared code between tools.
 | Tool | What it does |
 |---|---|
 | [`app-builder/`](app-builder/) | App Builder (prototype): build simple app screens and drive them with an event sheet (*when this happens, do that*), for about Years 7–8. |
+| [`pico-sim/`](pico-sim/) | Pico simulator (prototype): run real CircuitPython on a pretend Raspberry Pi Pico, with its USB MIDI, for the Build an instrument course. |
 | [`trainer/`](trainer/) | Pattern Trainer: train an image classifier in the browser and download it for the [Python/Gradio starters](https://github.com/edu-matthew-pham/pattern-detector-starters). |
 
 Live at https://tools.learningwaypoints.com/ (GitHub Pages from `main`, root folder; the custom domain is set by the
@@ -26,4 +27,4 @@ Free for teachers, students, schools and other non-commercial use under the
 [Matthew Pham on GitHub](https://github.com/edu-matthew-pham).
 
 Copyright 2026 Matthew Pham. Third-party files in `trainer/vendor/` and the models in `trainer/models/` keep their own
-Apache-2.0 licences; see `trainer/vendor/README.md`.
+Apache-2.0 licences; see `trainer/vendor/README.md`. The Pico simulator's emulator, firmware and libraries are MIT or BSD-3-Clause; see `pico-sim/README.md`.
