@@ -2,6 +2,7 @@
 // The pretend Pico runs in a Web Worker (worker.js, inlined by the build as WORKER_SRC); the firmware is a separate file.
 import { makeFat12 } from './fat12.js';
 import { mountParts } from './parts.js';
+import { makeSynth } from './synth.js';
 
 /* global WORKER_SRC, LIB_FILES, FIRMWARE */
 const FIRMWARE_URL = 'firmware/' + FIRMWARE.file;
@@ -22,7 +23,7 @@ while True:
 const $ = (id) => document.getElementById(id);
 const ui = {
   code: $('code'), run: $('run'), stop: $('stop'), status: $('status'), led: $('led'),
-  speed: $('speed'), serial: $('serial'), typed: $('typed'), midi: $('midi'), fw: $('fw'),
+  speed: $('speed'), serial: $('serial'), typed: $('typed'), midi: $('midi'), fw: $('fw'), sound: $('sound'),
 };
 ui.fw.textContent = 'CircuitPython ' + FIRMWARE.version;
 
@@ -31,6 +32,14 @@ const midiLog = [];          // { t (Pico ms), bytes } for every MIDI packet thi
 window.picoSim = { midiLog, send: (m) => worker && worker.postMessage(m) };
 const parts = mountParts($('parts'), (m) => worker && worker.postMessage({ type: 'input', ...m }));
 window.picoSim.parts = parts;
+
+// ---- Sound: the built-in synth, on unless ?sound=off (a lesson page whose board plays the sound turns it off) ----
+const synth = makeSynth();
+let soundOn = new URLSearchParams(location.search).get('sound') !== 'off';
+function showSound() { ui.sound.textContent = soundOn ? '🔊 Sound on' : '🔇 Sound off'; ui.sound.setAttribute('aria-pressed', String(soundOn)); }
+ui.sound.addEventListener('click', () => { soundOn = !soundOn; if (soundOn) synth.wake(); else synth.allOff(); showSound(); });
+showSound();
+window.picoSim.synth = synth;
 
 // ---- Editor ----
 ui.code.value = load() ?? STARTER;
@@ -51,9 +60,11 @@ function save(v) { try { localStorage.setItem(STORE, v); } catch { /* storage of
 
 // ---- Run and stop ----
 ui.run.addEventListener('click', run);
-ui.stop.addEventListener('click', () => { if (worker) { worker.postMessage({ type: 'stop' }); setStatus('Stopped. Press Run to start again.'); } });
+ui.stop.addEventListener('click', () => { synth.allOff(); if (worker) { worker.postMessage({ type: 'stop' }); setStatus('Stopped. Press Run to start again.'); } });
 
 async function run() {
+  if (soundOn) synth.wake();
+  synth.allOff();
   const fat = drive(ui.code.value);
   midiLog.length = 0; ui.midi.textContent = '';
   booted = started = false; preboot = '';
@@ -65,7 +76,7 @@ async function run() {
     worker.onmessage = onMessage;
     worker.onerror = (e) => setStatus('The pretend Pico stopped: ' + (e.message || 'error'));
     const blank = drive('');            // same layout, empty code.py: the real one goes in once serial is connected
-    worker.postMessage({ type: 'start', uf2: firmware.slice(0), blank: blank.buffer, fat: fat.buffer }, [blank.buffer, fat.buffer]);
+    worker.postMessage({ type: 'start', uf2: firmware.slice(0), blank: blank.buffer, fat: fat.buffer, wire: parts.parts() }, [blank.buffer, fat.buffer]);
     setStatus('Starting the pretend Pico…');
   } else {
     if (ui.serial.textContent) serial('\n— Run —\n');
@@ -101,6 +112,7 @@ function onMessage(e) {
       if (!(m.bytes[i] & 0x0f)) continue;           // empty packet
       midiLog.push({ t: m.t, bytes: msg });
       showMidi(m.t, msg);
+      if (soundOn) synth.message(msg);
       window.parent !== window && window.parent.postMessage({ wp: 'midi', bytes: msg, t: m.t }, '*');
     }
   }

@@ -1,0 +1,45 @@
+// Embedded in a page: MIDI reaches the parent as { wp: 'midi', bytes, t }, drums on channel 10 and notes on channel 1
+// play through the built-in synth without errors, and ?sound=off turns the synth off.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { serve } from './serve.mjs';
+
+const CODE = `import time, usb_midi, adafruit_midi
+from adafruit_midi.note_on import NoteOn
+from adafruit_midi.note_off import NoteOff
+drums = adafruit_midi.MIDI(midi_out=usb_midi.ports[1], out_channel=9)
+keys = adafruit_midi.MIDI(midi_out=usb_midi.ports[1], out_channel=0)
+for n in (36, 38, 42, 46, 49, 45):
+    drums.send(NoteOn(n, 100))
+keys.send(NoteOn(64, 90))
+time.sleep(0.2)
+keys.send(NoteOff(64, 0))
+print("sent")
+`;
+
+test('MIDI goes to the parent page; drums and notes play', { timeout: 120000 }, async () => {
+  const srv = await serve();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
+  try {
+    for (const sound of ['on', 'off']) {
+      const page = await browser.newPage();
+      const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+      await page.goto(srv.url + 'tests/browser/parent.html?sound=' + sound);
+      const f = page.frameLocator('iframe');
+      await f.locator('#code').fill(CODE);
+      await f.locator('#run').click();
+      await page.waitForFunction(() => window.got.length >= 8, null, { timeout: 30000 });
+      const got = await page.evaluate(() => window.got.map((m) => m.bytes.join(' ')));
+      assert.deepEqual(got.slice(0, 6), ['153 36 100', '153 38 100', '153 42 100', '153 46 100', '153 49 100', '153 45 100']);
+      assert.ok(got.includes('144 64 90') && got.includes('128 64 0'));
+      const frame = page.frames().find((x) => x !== page.mainFrame());
+      const label = await frame.textContent('#sound');
+      const running = await frame.evaluate(() => window.picoSim.synth.running);
+      console.log(`sound=${sound}: button "${label}", audio running ${running}`);
+      assert.equal(label.includes('on'), sound === 'on');
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+  } finally { await browser.close(); srv.close(); }
+});

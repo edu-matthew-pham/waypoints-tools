@@ -38,6 +38,7 @@ const html = `<!doctype html>
   <button id="stop" disabled>■ Stop</button>
   <span id="status">Write code.py, then press Run.</span>
   <span class="spacer"></span>
+  <button id="sound" title="The simulator's own sound (a simple synth; drums on channel 10)"></button>
 </header>
 <main>
   <section class="panel"><h2>code.py</h2><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="code.py"></textarea></section>

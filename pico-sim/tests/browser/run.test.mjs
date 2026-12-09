@@ -13,7 +13,7 @@ test('runs code.py, re-runs, and sends MIDI', { timeout: 120000 }, async () => {
   try {
   const page = await browser.newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(srv.url);
+  await page.goto(srv.url + '?parts=keypad');
   const t0 = Date.now();
   await page.click('#run');
   await page.waitForFunction(() => document.querySelector('#serial').textContent.includes('Hello from the pretend Pico'), null, { timeout: 30000 });
@@ -35,8 +35,8 @@ test('runs code.py, re-runs, and sends MIDI', { timeout: 120000 }, async () => {
     await page.waitForTimeout(3000);
     const act = (m) => page.evaluate((m) => window.picoSim.send({ type: 'input', ...m }), m);
     const notes = () => page.evaluate(() => window.picoSim.midiLog.map((e) => e.bytes.join(' ')));
-    await act({ key: [0, 0], down: true }); await page.waitForTimeout(800); await act({ key: [0, 0], down: false });
-    await act({ key: [3, 3], down: true }); await page.waitForTimeout(800); await act({ key: [3, 3], down: false });
+    await act({ key: [0, 0, 0], down: true }); await page.waitForTimeout(800); await act({ key: [0, 0, 0], down: false });
+    await act({ key: [0, 3, 3], down: true }); await page.waitForTimeout(800); await act({ key: [0, 3, 3], down: false });
     await act({ adc: [0, 4095] }); await page.waitForTimeout(800); await act({ adc: [0, 2048] }); await page.waitForTimeout(800);
     const log = await notes();
     console.log(log.join(' | '));

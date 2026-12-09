@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><title>pico-sim embed test</title>
+<script>window.got = []; addEventListener('message', (e) => { if (e.data && e.data.wp === 'midi') window.got.push(e.data); });</script>
+<iframe style="width:1200px;height:700px" allow="autoplay"></iframe>
+<script>document.querySelector('iframe').src = '../../index.html' + location.search;</script>

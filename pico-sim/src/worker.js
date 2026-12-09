@@ -3,7 +3,8 @@
 //               { type: 'run', fat }           Ctrl-C, put the new drive in, Ctrl-D (CircuitPython reloads code.py)
 //               { type: 'stop' }               Ctrl-C
 //               { type: 'serial', text }       type into the serial console (the REPL)
-//               { type: 'input', ... }         parts: { button: 'GP2', down } | { key: [row, col], down } | { adc: [ch, 0..4095] }
+//               { type: 'input', ... }         parts: { wire: [parts] } (parts.js layouts) | { button: pin, down }
+//                                               | { key: [part, row, col], down } | { adc: [channel, 0..4095] }
 // Messages out: { type: 'serial', text } | { type: 'led', on } | { type: 'midi', bytes, t } (t: Pico time in ms)
 //               { type: 'speed', ratio, t } | { type: 'running' } (the student's code.py is about to start)
 import { Simulator, USBCDC } from 'rp2040js';
@@ -12,19 +13,20 @@ import { bootromB1 } from './vendor/bootrom.js';
 const post = (m) => self.postMessage(m);
 const FAT_AT = 0x100000;              // CIRCUITPY lives in the second megabyte of the Pico's flash
 const LED = 25, MIDI_ENDPOINT = 5;
-const ROWS = [2, 3, 4, 5], COLS = [6, 7, 8, 9];  // the 4×4 keypad (keypad.KeyMatrix numbers keys row by row)
 
 let sim = null, mcu = null, cdc = null, connected = false;
 let idle = false, repl = false, tail = '', waiting = null;   // serial state, and a drive waiting to go in
 const pending = [];                    // bytes typed before USB serial connected
-const buttons = new Set();             // pins held low by a pressed button: GP2..GP9, GP16
-const keys = new Set();                // 'r,c' of pressed keypad keys
+let parts = [];                        // the layout's parts (parts.js); keypads are read from here
+let watched = [];                      // every pin a part touches
+const buttons = new Set();             // pins held low by a pressed button
+const keys = new Set();                // 'part,row,col' of pressed keypad keys
 
 function nowMs() { return sim.clock.nanos / 1e6; }
 
 // Boots from an empty drive first: anything code.py printed before USB serial connected would be lost, so the
 // student's drive goes in once it has (the same Ctrl-C, swap, Ctrl-D as a re-run).
-function start(uf2, blank, fat) {
+function start(uf2, blank, fat, wire) {
   sim = new Simulator(); mcu = sim.rp2040;
   mcu.loadBootrom(bootromB1);
   mcu.logger = { debug() {}, info() {}, warn() {}, error(tag, msg) { console.error(tag, msg); } };
@@ -49,7 +51,7 @@ function start(uf2, blank, fat) {
   let led = false;
   mcu.gpio[LED].addListener(() => { const on = mcu.gpio[LED].outputEnable && mcu.gpio[LED].outputValue; if (on !== led) { led = on; post({ type: 'led', on }); } });
 
-  for (const i of [...ROWS, ...COLS, 16]) mcu.gpio[i].addListener(settle);
+  rewire(wire || []);
   setInterval(settle, 5);
   mcu.adc.channelValues[0] = 2048; mcu.adc.channelValues[1] = 2048;   // stick in the middle
 
@@ -71,16 +73,31 @@ function loadUF2(uf2) {
 
 // Pin glue. A button joins its pin to ground; a keypad key joins its row and column pins, so a pin the program
 // drives low pulls the other one low too. Everything else reads its pull-up or pull-down.
+const unlisten = [];
+function rewire(list) {
+  parts = list; buttons.clear(); keys.clear();
+  for (const u of unlisten.splice(0)) u();
+  const pins = new Set();
+  for (const p of parts) {
+    if (p.type === 'buttons') p.pins.forEach((x) => pins.add(x));
+    if (p.type === 'keypad') [...p.rows, ...p.cols].forEach((x) => pins.add(x));
+    if (p.type === 'stick') pins.add(p.press);
+  }
+  watched = [...pins];
+  for (const i of watched) unlisten.push(mcu.gpio[i].addListener(settle));
+  settle();
+}
 function settle() {
   const pin = (i) => mcu.gpio[i];
   const pulled = (i) => !(pin(i).pulldownEnabled && !pin(i).pullupEnabled);
-  for (const i of [...ROWS, ...COLS, 16]) {
+  for (const i of watched) {
     if (pin(i).outputEnable) continue;
     let v = pulled(i);
     if (buttons.has(i)) v = false;
     for (const k of keys) {
-      const [r, c] = k.split(',').map(Number);
-      const other = i === ROWS[r] ? COLS[c] : i === COLS[c] ? ROWS[r] : -1;
+      const [n, r, c] = k.split(',').map(Number), p = parts[n];
+      if (!p || p.type !== 'keypad') continue;
+      const other = i === p.rows[r] ? p.cols[c] : i === p.cols[c] ? p.rows[r] : -1;
       if (other >= 0 && pin(other).outputEnable) v = v && pin(other).outputValue;
     }
     if (pin(i).rawInputValue !== v) pin(i).setInputValue(v);
@@ -108,12 +125,13 @@ function typeBytes(bytes) { for (const b of bytes) connected ? cdc.sendSerialByt
 
 self.onmessage = (e) => {
   const m = e.data;
-  if (m.type === 'start') start(m.uf2, m.blank, m.fat);
+  if (m.type === 'start') start(m.uf2, m.blank, m.fat, m.wire);
   else if (m.type === 'run') runDrive(m.fat);
   else if (m.type === 'stop') typeBytes([3]);
   else if (m.type === 'serial') typeBytes(new TextEncoder().encode(m.text));
   else if (m.type === 'input') {
-    if (m.button) { const n = Number(String(m.button).replace(/\D/g, '')); m.down ? buttons.add(n) : buttons.delete(n); }
+    if (m.wire) return rewire(m.wire);
+    if (m.button !== undefined) { const n = Number(String(m.button).replace(/\D/g, '')); m.down ? buttons.add(n) : buttons.delete(n); }
     if (m.key) { const k = m.key.join(','); m.down ? keys.add(k) : keys.delete(k); }
     if (m.adc) mcu.adc.channelValues[m.adc[0]] = m.adc[1];
     settle();
