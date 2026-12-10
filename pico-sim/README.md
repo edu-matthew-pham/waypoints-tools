@@ -17,7 +17,7 @@ would need their chip imitated in the worker; not tried.
 
 ## Sound and the page around it
 
-- General MIDI sound (`src/gm.js`, branch `pico-sim-sound`, a spike): [SpessaSynth](https://github.com/spessasus/spessasynth_lib)
+- General MIDI sound (`src/gm.js`): [SpessaSynth](https://github.com/spessasus/spessasynth_lib)
   (Apache-2.0; its audio processor is `sound/spessasynth_processor.min.js`) plays GeneralUser GS 2.0.3 by S. Christian
   Collins, cut into one SoundFont 3 file per program (`sound/generaluser/`, from
   [@dsebastien/music-notation-sounds](https://github.com/dsebastien/music-notation-sounds); GeneralUser GS licence in
