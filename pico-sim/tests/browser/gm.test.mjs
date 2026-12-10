@@ -23,7 +23,7 @@ while True:
 
 async function speed(page, secs) {
   const vals = [];
-  for (let i = 0; i < secs; i++) { await page.waitForTimeout(1000); vals.push(parseFloat((await page.textContent('#speed')).match(/([\d.]+)×/)?.[1])); }
+  for (let i = 0; i < secs; i++) { await page.waitForTimeout(1000); const t = await page.textContent('#speed'); vals.push(/Keeping up/.test(t) ? 1 : parseFloat(t.match(/([\d.]+)×/)?.[1])); }
   return (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2);
 }
 

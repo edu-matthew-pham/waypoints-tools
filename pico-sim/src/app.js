@@ -155,7 +155,8 @@ function showSpeed(r) {
   if (!(r > 0)) return;
   ratios.push(r); if (ratios.length > 5) ratios.shift();
   const avg = ratios.reduce((a, b) => a + b, 0) / ratios.length;
-  ui.speed.textContent = `Running at ${avg.toFixed(2)}× a real Pico's speed` + (avg < 0.9 ? ': time.sleep and timed loops run slower here.' : '.');
+  ui.speed.textContent = avg >= 0.95 ? 'Keeping up with a real Pico.'
+    : `Running at ${avg.toFixed(2)}× a real Pico's speed: busy code runs slower here.`;
 }
 
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];

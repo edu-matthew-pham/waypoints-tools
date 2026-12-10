@@ -55,11 +55,38 @@ function start(uf2, blank, fat, wire) {
   setInterval(settle, 5);
   mcu.adc.channelValues[0] = 2048; mcu.adc.channelValues[1] = 2048;   // stick in the middle
 
-  let wall = performance.now(), t = 0;
+  let wall = performance.now(), t = 0;   // speed: Pico time per real time over the last second (at most 1)
   setInterval(() => { const w = performance.now(), s = nowMs(); post({ type: 'speed', ratio: (s - t) / (w - wall), t: s }); wall = w; t = s; }, 1000);
 
+  // CircuitPython 9+ reads the BOOTSEL button at boot by watching the flash chip-select (QSPI SS) pin, which
+  // rp2040js leaves reading low, so it waited for ever. Read it high: BOOTSEL not pressed.
+  Object.defineProperty(mcu.qspi[1], 'inputValue', { get: () => true });
+
   mcu.core.PC = 0x10000000;
-  sim.execute();
+  wall0 = performance.now();
+  runLoop();
+}
+
+// Our own run loop (rp2040js's Simulator.execute runs as fast as it can). Newer CircuitPython sleeps the core while
+// it waits (time.sleep), and rp2040js then skips straight to the next timer, so time.sleep would take no real time
+// and music would rush. Here Pico time may not run ahead of real time: a sleeping core waits for the clock. When the
+// emulator falls behind (busy code on a slow computer), sleeps catch up, up to MAX_BEHIND, so timed loops keep
+// their tempo when there is spare time.
+const CYCLE_NS = 1e9 / 125e6, CHUNK = 200000, MAX_BEHIND = 250e6;   // ns
+let wall0 = 0;
+const yieldNow = (() => { const ch = new MessageChannel(); ch.port1.onmessage = () => runLoop(); return () => ch.port2.postMessage(0); })();
+function runLoop() {
+  const { clock } = sim, { core } = mcu;
+  const now = performance.now();
+  let target = (now - wall0) * 1e6;
+  if (clock.nanos < target - MAX_BEHIND) { wall0 = now - (clock.nanos + MAX_BEHIND) / 1e6; target = clock.nanos + MAX_BEHIND; }
+  for (let i = 0; i < CHUNK && clock.nanos < target; i++) {
+    if (core.waiting) {
+      const jump = Math.min(clock.nanosToNextAlarm, target - clock.nanos);
+      clock.tick(jump); i += jump / CYCLE_NS;
+    } else clock.tick(core.executeInstruction() * CYCLE_NS);
+  }
+  if (clock.nanos >= target) setTimeout(runLoop, Math.max(1, (clock.nanos - target) / 1e6)); else yieldNow();
 }
 
 function loadUF2(uf2) {

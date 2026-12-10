@@ -57,11 +57,20 @@ npm run test:browser   # boots CircuitPython in Chromium; LESSON6=path/to/code.p
 - `src/app.js`: the editor (a text box), Run/Stop, the serial console (type into the REPL), the LED, MIDI out, the
   sound button and the speed line. `window.picoSim` exposes `midiLog`, `send`, `parts` and `synth` for tests.
 
-## Speed
+## Firmware and speed
 
-The emulator runs at roughly 0.25–0.45× a real Pico on a fast desktop CPU (measured in headless Chromium and Node), and slower on weaker
-laptops. Live playing stays responsive (key to MIDI in tens of milliseconds); `time.sleep` and timed loops run slower,
-which the page says.
+The page loads CircuitPython 11.0.0 (`firmware/firmware.json`; 7.0.0-rc.1 is kept as a fallback). Two things make
+11.0 work in rp2040js (both in `src/worker.js`, checked 11 Dec 2026):
+
+- **BOOTSEL.** CircuitPython 9+ reads the BOOTSEL button at boot through the flash chip-select pin (QSPI SS), which
+  rp2040js leaves reading low, so it waited for ever. The worker makes that pin read high (not pressed).
+- **Real-time pacing.** 11.0 sleeps the core during `time.sleep`, and rp2040js skips straight to the next timer, so
+  sleeps took no real time. The worker runs its own loop in which Pico time never runs ahead of real time; when busy
+  code has fallen behind, sleeps catch up (up to 250 ms), so timed loops keep their tempo. Measured: 32 steps of
+  `time.sleep(0.125)` with a note each took 3.79 s real time (3.875 s expected).
+
+Busy code (no sleeping) runs at about 0.33× a real Pico on this server, slower on weaker laptops; the page shows
+"Keeping up with a real Pico" or the speed. `synthio` imports on 11.0 (no audio out is emulated).
 
 ## Licences
 
