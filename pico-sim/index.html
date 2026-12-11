@@ -60,6 +60,13 @@ main { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr)
 
 .embed header h1, .embed header .fw { display: none; }
 .embed main { padding: 8px; gap: 8px; }
+/* Inside the midi board: the board shows the MIDI, so no MIDI list here; when stacked, the parts come first. */
+.embed .midi { display: none; }
+@media (max-width: 760px) {
+  .embed .side { order: -1; }
+  .embed #code { min-height: 220px; }
+  .embed .console #serial { min-height: 90px; max-height: 160px; }
+}
 </style>
 </head>
 <body>
