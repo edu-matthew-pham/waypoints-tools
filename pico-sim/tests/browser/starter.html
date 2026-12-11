@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>pico-sim starter test</title>
+<script>
+window.got = [];
+addEventListener('message', (e) => {
+  if (e.data && e.data.wp === 'picosim-hello') e.source.postMessage({ wp: 'picosim-starter', code: 'print("from the lesson")\n' }, '*');
+  if (e.data && e.data.wp === 'midi') window.got.push(e.data);
+});
+</script>
+<iframe style="width:1200px;height:700px"></iframe>
+<script>document.querySelector('iframe').src = '../../index.html?embed=1&sound=off&key=demo-step' + location.search.replace('?', '&');</script>

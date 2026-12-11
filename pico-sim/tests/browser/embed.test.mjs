@@ -43,3 +43,24 @@ test('MIDI goes to the parent page; drums and notes play', { timeout: 120000 }, 
     }
   } finally { await browser.close(); srv.close(); }
 });
+
+test('a lesson page gives the starter; the student\'s edits are kept per step', { timeout: 60000 }, async () => {
+  const srv = await serve();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(srv.url + 'tests/browser/starter.html');
+    const f = page.frameLocator('iframe');
+    await assert.doesNotReject(f.locator('#code').evaluate((el) => new Promise((ok, no) => {
+      const t = setInterval(() => { if (el.value.includes('from the lesson')) { clearInterval(t); ok(); } }, 50); setTimeout(() => no(new Error('no starter')), 5000);
+    })));
+    await f.locator('#code').fill('print("mine")\n');
+    await page.reload();
+    await page.waitForTimeout(1000);
+    assert.equal(await f.locator('#code').inputValue(), 'print("mine")\n', 'saved edits win over the starter');
+    page.on('dialog', (d) => d.accept());
+    await f.locator('#reset').click();
+    assert.equal(await f.locator('#code').inputValue(), 'print("from the lesson")\n', 'Reset brings the starter back');
+    assert.equal(await f.locator('header h1').isVisible(), false, 'embed hides the title');
+  } finally { await browser.close(); srv.close(); }
+});

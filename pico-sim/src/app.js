@@ -7,7 +7,13 @@ import { makeGmSynth } from './gm.js';
 
 /* global WORKER_SRC, LIB_FILES, FIRMWARE */
 const FIRMWARE_URL = 'firmware/' + FIRMWARE.file;
-const STORE = 'wp-picosim:code';
+// Embedding (a lesson's board): ?key=<step> keeps the code per step; ?embed=1 trims the header. The page around it
+// may send { wp: 'picosim-starter', code } (the step's program): it fills the editor when this step has no saved
+// code, and Reset brings it back. On load the simulator posts { wp: 'picosim-hello' } so the page knows to send it.
+const Q = new URLSearchParams(location.search);
+const KEY = (Q.get('key') || '').replace(/[^\w.:-]/g, '').slice(0, 120);
+const STORE = 'wp-picosim:code' + (KEY ? ':' + KEY : '');
+if (Q.get('embed') === '1') document.documentElement.classList.add('embed');
 const STARTER = `import time
 import board
 import digitalio
@@ -43,7 +49,21 @@ showSound();
 window.picoSim.synth = synth;
 
 // ---- Editor ----
+let starter = STARTER;
 ui.code.value = load() ?? STARTER;
+const resetB = $('reset');
+resetB.addEventListener('click', () => {
+  if (ui.code.value !== starter && !confirm('Put the starting program back? Your changes in this editor will be lost.')) return;
+  ui.code.value = starter; save(starter);
+});
+addEventListener('message', (e) => {
+  const m = e.data;
+  if (!m || m.wp !== 'picosim-starter' || typeof m.code !== 'string' || e.source !== window.parent) return;
+  const saved = load();
+  if (saved === null || saved === starter) ui.code.value = m.code;
+  starter = m.code;
+});
+if (window.parent !== window) window.parent.postMessage({ wp: 'picosim-hello', key: KEY }, '*');
 ui.code.addEventListener('input', () => save(ui.code.value));
 ui.code.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }

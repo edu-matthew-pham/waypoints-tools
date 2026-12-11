@@ -36,6 +36,7 @@ const html = `<!doctype html>
   <span class="fw" id="fw"></span>
   <button class="primary" id="run" title="Run (Ctrl+Enter)">▶ Run</button>
   <button id="stop" disabled>■ Stop</button>
+  <button id="reset" title="Put the starting program back">↺ Reset</button>
   <span id="status">Write code.py, then press Run.</span>
   <span class="spacer"></span>
   <button id="sound" title="The simulator's own sound (a simple synth; drums on channel 10)"></button>

@@ -33,6 +33,10 @@ would need their chip imitated in the worker; not tried.
   instruments renders in about 0.6 s here).
 - USB-MIDI packets are joined back into whole messages on the page (`midiParse` in `src/app.js`): CircuitPython 7
   sent a program change as two one-byte packets.
+- Embedding: `?embed=1` trims the header, `?key=<step>` keeps the code per step (`wp-picosim:code:<step>`). On load
+  the simulator posts `{ wp: 'picosim-hello', key }` to the page around it, which may answer
+  `{ wp: 'picosim-starter', code }`: the step's program fills the editor when that step has no saved code (or still
+  has the old starter), and ↺ Reset puts it back.
 - Every MIDI message is posted to `window.parent` as `{ wp: 'midi', bytes: [status, data1, data2], t }`, where `t` is
   Pico time in ms.
 
