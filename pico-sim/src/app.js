@@ -168,9 +168,16 @@ function midiParse(packets) {
 }
 
 const MAX_SERIAL = 20000;
+// Terminal codes (CircuitPython 8+ sets the window title with ESC ] … ESC \) can arrive split across USB packets, so a
+// started code is held back until it ends.
+let pendingEsc = '';
 function serial(text) {
   const atEnd = ui.serial.scrollTop + ui.serial.clientHeight >= ui.serial.scrollHeight - 4;
-  let s = ui.serial.textContent + text.replace(/\x1b\][^\x1b\x07]*(\x1b\\|\x07)/g, '').replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').replace(/\r/g, '');
+  text = pendingEsc + text; pendingEsc = '';
+  text = text.replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '').replace(/\x1b\[[0-9;]*[A-Za-z]/g, '');
+  const cut = text.lastIndexOf('\x1b');
+  if (cut >= 0 && text.length - cut < 200) { pendingEsc = text.slice(cut); text = text.slice(0, cut); }
+  let s = ui.serial.textContent + text.replace(/\x1b/g, '').replace(/\r/g, '');
   if (s.length > MAX_SERIAL) s = s.slice(-MAX_SERIAL);
   ui.serial.textContent = s;
   if (atEnd) ui.serial.scrollTop = ui.serial.scrollHeight;
