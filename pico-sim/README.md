@@ -36,7 +36,8 @@ would need their chip imitated in the worker; not tried.
 - Embedding: `?embed=1` trims the header, `?key=<step>` keeps the code per step (`wp-picosim:code:<step>`). On load
   the simulator posts `{ wp: 'picosim-hello', key }` to the page around it, which may answer
   `{ wp: 'picosim-starter', code }`: the step's program fills the editor when that step has no saved code (or still
-  has the old starter), and ↺ Reset puts it back.
+  has the old starter), and ↺ Reset puts it back. `?starter=<path from the site root>.py` does the same from a file on
+  the same site (the page sits one folder below the site root, as `_playground-picosim/` on the tutorials site).
 - Every MIDI message is posted to `window.parent` as `{ wp: 'midi', bytes: [status, data1, data2], t }`, where `t` is
   Pico time in ms.
 

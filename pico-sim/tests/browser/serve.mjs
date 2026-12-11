@@ -3,7 +3,7 @@ import http from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const types = { html: 'text/html', js: 'text/javascript', json: 'application/json', sf3: 'application/octet-stream' };
+const types = { html: 'text/html', js: 'text/javascript', json: 'application/json', sf3: 'application/octet-stream', py: 'text/plain' };
 export function serve() {
   return new Promise((res) => {
     const srv = http.createServer((q, s) => {

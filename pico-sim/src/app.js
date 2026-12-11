@@ -64,6 +64,16 @@ addEventListener('message', (e) => {
   starter = m.code;
 });
 if (window.parent !== window) window.parent.postMessage({ wp: 'picosim-hello', key: KEY }, '*');
+// ?starter=<path from the site root>.py: the program to start from (same site only), used the same way.
+const STARTER_PATH = Q.get('starter') || '';
+if (/^[\w./-]+\.py$/.test(STARTER_PATH) && !STARTER_PATH.includes('..')) {
+  fetch(new URL('../' + STARTER_PATH, location.href), { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : null)).then((code) => {
+    if (code === null) return;
+    const saved = load();
+    if (saved === null || saved === starter) ui.code.value = code;
+    starter = code;
+  }).catch(() => {});
+}
 ui.code.addEventListener('input', () => save(ui.code.value));
 ui.code.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }

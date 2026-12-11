@@ -64,3 +64,16 @@ test('a lesson page gives the starter; the student\'s edits are kept per step', 
     assert.equal(await f.locator('header h1').isVisible(), false, 'embed hides the title');
   } finally { await browser.close(); srv.close(); }
 });
+
+test('?starter= loads the program from a file on the same site', { timeout: 60000 }, async () => {
+  const srv = await serve();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(srv.url + '?key=file-test&starter=tests/browser/hello.py');
+    await page.waitForFunction(() => document.querySelector('#code').value.includes('from a file'), null, { timeout: 5000 });
+    await page.goto(srv.url + '?key=file-test-2&starter=../etc/passwd.py');
+    await page.waitForTimeout(500);
+    assert.ok(!(await page.inputValue('#code')).includes('from a file'));
+  } finally { await browser.close(); srv.close(); }
+});
