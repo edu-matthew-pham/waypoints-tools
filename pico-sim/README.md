@@ -38,6 +38,8 @@ would need their chip imitated in the worker; not tried.
   `{ wp: 'picosim-starter', code }`: the step's program fills the editor when that step has no saved code (or still
   has the old starter), and ↺ Reset puts it back. `?starter=<path from the site root>.py` does the same from a file on
   the same site (the page sits one folder below the site root, as `_playground-picosim/` on the tutorials site).
+  `?with=<path>.py` (repeatable) puts more files beside `code.py` on the drive under their own names (a module such as
+  `grid.py`); they are listed under the editor and not editable.
 - Every MIDI message is posted to `window.parent` as `{ wp: 'midi', bytes: [status, data1, data2], t }`, where `t` is
   Pico time in ms.
 

@@ -77,3 +77,16 @@ test('?starter= loads the program from a file on the same site', { timeout: 6000
     assert.ok(!(await page.inputValue('#code')).includes('from a file'));
   } finally { await browser.close(); srv.close(); }
 });
+
+test('?with= puts a module beside code.py', { timeout: 90000 }, async () => {
+  const srv = await serve();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
+  try {
+    const page = await browser.newPage();
+    await page.goto(srv.url + '?key=with-test&with=tests/browser/greet.py');
+    await page.waitForFunction(() => document.querySelector('#also').textContent.includes('greet.py'), null, { timeout: 5000 });
+    await page.fill('#code', 'from greet import GREETING\nprint(GREETING)\n');
+    await page.click('#run');
+    await page.waitForFunction(() => document.querySelector('#serial').textContent.includes('from a module'), null, { timeout: 40000 });
+  } finally { await browser.close(); srv.close(); }
+});

@@ -42,7 +42,7 @@ const html = `<!doctype html>
   <button id="sound" title="The simulator's own sound (a simple synth; drums on channel 10)"></button>
 </header>
 <main>
-  <section class="panel"><h2>code.py</h2><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="code.py"></textarea></section>
+  <section class="panel"><h2>code.py</h2><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="code.py"></textarea><p id="also" class="also"></p></section>
   <div class="side">
     <section class="panel"><h2>Pretend Pico</h2>
       <div class="pico"><div class="board" title="Raspberry Pi Pico"><span id="led" title="Onboard LED (board.LED)"></span></div><span id="speed">Not running.</span></div>

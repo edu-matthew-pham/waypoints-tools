@@ -94,6 +94,7 @@ ui.run.addEventListener('click', run);
 ui.stop.addEventListener('click', () => { synth.allOff(); if (worker) { worker.postMessage({ type: 'stop' }); setStatus('Stopped. Press Run to start again.'); } });
 
 async function run() {
+  await withReady;
   if (soundOn) synth.wake();
   synth.allOff();
   const fat = drive(ui.code.value);
@@ -117,8 +118,19 @@ async function run() {
   ui.run.disabled = false; ui.stop.disabled = false;
 }
 
+// ?with=<path from the site root>.py (repeatable): more files beside code.py on the drive, by their own name (a
+// module such as grid.py). Not editable here; shown under the editor.
+const WITH = {};
+const withPaths = Q.getAll('with').filter((p) => /^[\w./-]+\.py$/.test(p) && !p.includes('..'));
+const withReady = Promise.all(withPaths.map((p) => fetch(new URL('../' + p, location.href), { cache: 'no-cache' })
+  .then((r) => (r.ok ? r.text() : null)).then((t) => { const name = p.split('/').pop(); if (t !== null && name !== 'code.py') WITH[name] = t; })
+  .catch(() => {}))).then(() => {
+  const names = Object.keys(WITH);
+  if (names.length) $('also').textContent = 'Also on the drive: ' + names.join(', ') + ' (from the lesson).';
+});
+
 function drive(code) {
-  const files = { 'code.py': code };
+  const files = { 'code.py': code, ...WITH };
   for (const [name, text] of Object.entries(LIB_FILES)) files['lib/' + name] = text;
   return makeFat12(files);
 }
