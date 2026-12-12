@@ -20,6 +20,7 @@ import { soundNames, imageNames } from './assets.js';
 import { isRef, isDataUrl, withRange } from './media.js';
 import { evaluate, parse, ExprError, fieldOf, isRecord, fmt } from './expr.js';
 import { CONDITIONS, ACTIONS, OBJECT_KINDS, normaliseKey } from './catalog.js';
+import { storedProp } from './components.js';
 import { sharedEventsFor, objectNames, itemObjects } from './shared.js';
 import { findFunction, functionsOf } from './functions.js';
 import { meant } from './names.js';
@@ -182,7 +183,7 @@ export class Runtime {
     if (!Array.isArray(items) || index < 1 || index > items.length) return;
     // the clicked row stays highlighted until the list or table it shows changes (a removed row can't stay picked)
     if (inst.selected !== index) { inst.selected = index; this.#changed(); }
-    this.fire('itemClicked', { object: inst.object, instance: inst, clicked: { index, item: items[index - 1] } });
+    this.fire('itemClicked', { object: inst.object, instance: inst, clicked: { object: inst.object, index, item: items[index - 1] } });
   }
   // An Embed's page sent a value (already checked: a name it lists, one plain value). Sim.period reads the latest.
   embedMessage(instanceId, name, value) {
@@ -374,10 +375,27 @@ export class Runtime {
         if (ctx.fn?.args.has(n)) return ctx.fn.args.get(n); // a parameter of the function running
         return this.getVar(n);
       },
+      owns: (n) => this.globals.has(n) || this.objects.has(n) || !!ctx.fn?.args.has(n),
+      asset: (kind, name) => {
+        const names = kind === 'picture' ? imageNames(this.project) : soundNames(this.project);
+        if (!names.includes(name)) throw new ExprError(`There's no ${kind} called "${name}".${meant(name, names)}`);
+        return name; // a picture or sound is used by its name (Set Pic picture to the one in ..., Set Cheer sound to the one named ...)
+      },
       getProp: (o, p) => {
         if (!this.objects.has(o) && (this.globals.has(o) || ctx.fn?.args.has(o) || /^(Loop|Clicked)(Item|Index)$/.test(o))) {
           return fieldOf(evaluate({ k: 'var', name: o }, env), p, o); // LoopItem.artist, NowPlaying.title
         }
+        if (o === 'Screen' && !this.objects.has(o)) {
+          if (p !== 'background') throw new ExprError('Screen has one property a formula can read: Screen.background');
+          return this.background || ''; // '' until an event sets it (the screen as designed)
+        }
+        const kind = this.objects.get(o)?.kind;
+        if ((kind === 'list' || kind === 'table') && (p === 'clickedItem' || p === 'clickedIndex')) {
+          // the item clicked in this list: Results.clickedItem, Results.clickedIndex (from 0, like Songs[0])
+          if (ctx.clicked?.object !== o) throw new ExprError(`${o}.${p} only works in a "${o} item clicked" event`);
+          return p === 'clickedIndex' ? ctx.clicked.index - 1 : ctx.clicked.item;
+        }
+        p = storedProp(kind, p); // Card.width is kept as w, Title.colour as color
         const list = this.pickList(ctx, o);
         const inst = list[0];
         if (!inst) throw new ExprError(`There's no ${o} to read "${p}" from`);

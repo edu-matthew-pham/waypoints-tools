@@ -12,6 +12,7 @@
 
 import { givesValue } from './functions.js';
 import { OBJECT_KINDS } from './catalog.js';
+import { readableProps, storedProp } from './components.js';
 import { imageNames, soundNames } from './assets.js';
 import { messageNames } from './embed-bridge.js';
 
@@ -213,6 +214,7 @@ export function exprScopeFor(project, screen, fn) {
       const k = OBJECT_KINDS[o.kind] || {};
       const vals = { text: i.text ?? '', x: i.x ?? 0, y: i.y ?? 0, w: i.w ?? 0, h: i.h ?? 0, visible: i.visible !== false };
       for (const [key, v] of Object.entries(k.extra || {})) vals[key] = i[key] ?? v;
+      for (const name of readableProps(o.kind)) if (!(name in vals) && storedProp(o.kind, name) in vals) vals[name] = vals[storedProp(o.kind, name)]; // Card.width, Title.colour
       if (k.exposes?.includes('playing')) vals.playing = false;
       for (const iv of o.instanceVars) vals[iv.name] = i.vars && iv.name in i.vars ? i.vars[iv.name] : iv.value;
       return [o.name, vals];
@@ -223,9 +225,11 @@ export function exprScopeFor(project, screen, fn) {
     fields: new Set(project.variables.filter(isTable).flatMap(tableFields)),
     vars: new Set([...project.variables.map((v) => v.name), ...(fn?.params || [])]),
     params: new Set(fn?.params || []),
+    pictures: imageNames(project),
+    sounds: soundNames(project),
     functions: new Map((project.functions || []).map((f) => [f.name, f.params])),
     // an Embed's values are the names it sends (Sim.period)
-    objects: new Map((screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...(OBJECT_KINDS[o.kind]?.exposes || []), ...o.instanceVars.map((v) => v.name),
+    objects: new Map((screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...readableProps(o.kind), ...(OBJECT_KINDS[o.kind]?.exposes || []), ...o.instanceVars.map((v) => v.name),
       ...(o.kind === 'embed' ? messageNames(o.instances[0]?.sends) : [])])])),
   };
 }

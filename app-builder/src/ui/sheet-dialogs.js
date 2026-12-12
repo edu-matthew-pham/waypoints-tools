@@ -136,13 +136,14 @@ export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDel
     let line = wrap._preview;
     if (!line) { line = wrap._preview = h('p', { class: 'es-preview', 'aria-live': 'polite' }); (helps._last?.isConnected ? helps._last : helps).after(line); helps._last = line; }
     const start = sheet._exprScope.start;
-    if (msg || !start || !input.value.trim() || /\b(Loop|Clicked)(Item|Index)\b/.test(input.value) || runTimeOnly(input.value, sheet._exprScope)) { line.hidden = true; return; } // those only have values while the app runs
+    if (msg || !start || !input.value.trim() || /\b(Loop|Clicked)(Item|Index)\b|\.clicked(Item|Index)\b/.test(input.value) || runTimeOnly(input.value, sheet._exprScope)) { line.hidden = true; return; } // those only have values while the app runs
     line.hidden = false;
     try {
       const v = evaluate(parse(input.value), {
         random: () => 0,
         getVar: (n) => start.vars[n],
-        getProp: (o, p) => (start.objects[o] ? start.objects[o][p] : fieldOf(start.vars[o], p, o)),
+        getProp: (o, p) => (start.objects[o] ? start.objects[o][p] : o === 'Screen' ? '' : fieldOf(start.vars[o], p, o)),
+        owns: (n) => n in start.vars || n in start.objects,
       });
       const uses = /random\(/.test(input.value) ? ' (random picks vary)' : '';
       line.className = 'es-preview';

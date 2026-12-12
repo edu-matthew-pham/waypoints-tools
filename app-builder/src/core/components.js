@@ -14,6 +14,26 @@
 // level in edu/features.js, and add its conditions/actions to catalog.js. Tests fail if a step is missed.
 export const CATEGORIES = ['Basics', 'Choices', 'Data', 'Media', 'Layout'];
 
+// The readable property names formulas accept (Card.width, Title.colour, Pad.penSize), the same names as the
+// Properties panel and event text, mapped to where each is kept (w, color, pen). Added 13 Dec 2026 (event text
+// step 1); the short names (Card.w) still work. Names that are already the kept name (sound, link) are here so
+// formulas may read them. List and Table also have clickedItem / clickedIndex (the runtime gives those).
+const PLACE = { width: 'w', height: 'h' };
+export const READABLE_PROPS = {
+  button: { ...PLACE, colour: 'color' },
+  text: { ...PLACE, colour: 'color' },
+  shape: { ...PLACE, colour: 'color' },
+  image: { ...PLACE, picture: 'image' },
+  sound: { ...PLACE, sound: 'sound' },
+  video: { ...PLACE, link: 'link' },
+  drawing: { ...PLACE, penColour: 'color', penSize: 'pen', background: 'background' },
+  list: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex' },
+  table: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex' },
+};
+// where a property a formula names is kept: storedProp('drawing', 'penSize') is 'pen'
+export const storedProp = (kind, name) => (READABLE_PROPS[kind] || PLACE)[name] ?? name;
+export const readableProps = (kind) => Object.keys(READABLE_PROPS[kind] || PLACE);
+
 export const COMPONENTS = {
   button: { id: 'button', label: 'Button',     category: 'Basics', hint: 'Something to tap or click.',            base: 'Button', props: { text: 'Button', w: 150, h: 46 } , extra: { color: '' } },
   text:   { id: 'text',   label: 'Text',       category: 'Basics', hint: 'Words on the screen. Events can change them.', base: 'Text',   props: { text: 'Text',   w: 220, h: 32 } , extra: { color: '' } },

@@ -237,6 +237,23 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 - **Wording** is the block's own label from `catalog.js` (filled by `itemText`, as the sheet text is), so a block and its
   line always match. Values are written as typed.
 
+### Formulas: the code-shaped forms (event text step 1, 13 Dec 2026)
+
+Formulas also accept the forms event text will use, so a line reads the way it writes. Nothing old stops working
+(`tests/formulas.test.js`):
+- **Positions in brackets, from 0:** `Journal[0]`, `Songs[1].title`, `Journal[count(Journal) - 1]`. New forms count
+  from 0 from the start; the old forms (`item(Songs, 1)`, `ClickedIndex`, `LoopIndex`) still count from 1 until the
+  count-from-0 step (Project doc `claude/zero-based-migration-plan.md`).
+- **The clicked item belongs to its list:** `Results.clickedItem`, `Results.clickedIndex` (from 0), `View.clickedItem.title`,
+  only in that list's "item clicked" event.
+- **Readable property names** (as in the Properties panel and event text): `.width`, `.height`, `.colour` (Button, Text,
+  Box), `.picture` (Image), `.sound`, `.link`, `.penColour`, `.penSize`, `.background` (Drawing), `Screen.background`.
+  `components.js` `READABLE_PROPS` maps each to where it's kept; `.w`/`.h` still work.
+- **Pictures and sounds by name:** `Pictures.heart`, `Sounds.win`, `Sounds[Choice]`, `Pictures["my dog"]` give the name,
+  checked against built-in and uploaded ones ("did you mean"). An app's own variable or object called `Pictures` or
+  `Sounds` comes first.
+- `==`, `!=`, `<=`, `>=` in `if()` (already accepted; the old `=`, `≠`, `≤`, `≥` too, for now without a note).
+
 ## Functions (Level 4)
 
 A function is a named list of actions any event can call, with parameters: **+ Function** under All screens in the
