@@ -12,8 +12,9 @@
 //   # Function SaveEntry(text)           one per function (", only the picked ones" when Copy picked is set); while it is
 //                                        a plain list of actions (as the editor shows it), its "- " lines come straight after
 //   # Screen Home                        one per screen, in order: its objects as "- " lines, then its events
-//   - AddBtn: button "+10" at 24, 216 size 342×48; hidden: yes   an object: name, kind, text, place, then its other
-//                                        properties as "name: value" (like CSS), in any order when read
+//   - AddBtn: button "+10"; x: 24; y: 216; width: 342; height: 48; hidden: yes
+//                                        an object: name, kind, text, then its properties as "name: value" (like
+//                                        CSS; the place as x, y, width, height), in any order when read
 //
 //   ## SaveButton is clicked             an event: its conditions joined by "and" (no "When": a heading is an event)
 //   - Add 15 to variable Minutes          an action, worded exactly as its block
@@ -26,7 +27,7 @@
 // Wording comes from the catalog labels (core/catalog.js), filled in the same way as the sheet text the lesson
 // checks use (itemText), so a block and its line always say the same thing. Values are written as typed,
 // "text with {values}" included. Uploaded pictures, sounds and pages are named; the files stay in the app (zip).
-// When text is read, an object without "at … size …" is placed the way Add object places it (core/project.js).
+// When text is read, an object without x, y, width and height is placed the way Add object places it (core/project.js).
 //
 // No DOM in here.
 import { itemText } from './sheet-text.js';
@@ -129,7 +130,8 @@ function instanceWords(o, inst, lead) {
   const c = COMPONENTS[o.kind] || { props: {}, extra: {} };
   const parts = [lead];
   if ((inst.text ?? '') !== '') parts[0] += ` ${q(inst.text)}`;
-  parts[0] += ` at ${inst.x}, ${inst.y} size ${inst.w}×${inst.h}`;
+  // the place as four properties, named as in the Properties panel and Construct, so each can be set on its own
+  parts.push(`x: ${inst.x}`, `y: ${inst.y}`, `width: ${inst.w}`, `height: ${inst.h}`);
   if (inst.visible === false) parts.push('hidden: yes');
   const defaults = c.extra || {};
   for (const [k, v] of Object.entries(inst)) {

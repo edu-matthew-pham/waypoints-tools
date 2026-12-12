@@ -38,16 +38,16 @@
 
 # Screen Choose
 
-- Title: text "Values journal" at 24, 30 size 342×36
-- Prompt: text "Which value did you show today?" at 24, 74 size 342×40
-- KindnessPicture: image "Kindness" at 58, 140 size 100×100; picture: heart
-- KindnessButton: button "Kindness" at 24, 250 size 165×46
-- CouragePicture: image "Courage" at 235, 140 size 100×100
-- CourageButton: button "Courage" at 201, 250 size 165×46
-- HonestyPicture: image "Honesty" at 58, 340 size 100×100; picture: tick
-- HonestyButton: button "Honesty" at 24, 450 size 165×46
-- RespectPicture: image "Respect" at 235, 340 size 100×100; picture: smile
-- RespectButton: button "Respect" at 201, 450 size 165×46
+- Title: text "Values journal"; x: 24; y: 30; width: 342; height: 36
+- Prompt: text "Which value did you show today?"; x: 24; y: 74; width: 342; height: 40
+- KindnessPicture: image "Kindness"; x: 58; y: 140; width: 100; height: 100; picture: heart
+- KindnessButton: button "Kindness"; x: 24; y: 250; width: 165; height: 46
+- CouragePicture: image "Courage"; x: 235; y: 140; width: 100; height: 100
+- CourageButton: button "Courage"; x: 201; y: 250; width: 165; height: 46
+- HonestyPicture: image "Honesty"; x: 58; y: 340; width: 100; height: 100; picture: tick
+- HonestyButton: button "Honesty"; x: 24; y: 450; width: 165; height: 46
+- RespectPicture: image "Respect"; x: 235; y: 340; width: 100; height: 100; picture: smile
+- RespectButton: button "Respect"; x: 201; y: 450; width: 165; height: 46
 
 ## KindnessButton is clicked
 - Set variable Chosen to "Kindness"
@@ -69,9 +69,9 @@
 
 # Screen Describe
 
-- Question: text at 24, 40 size 342×64
-- TextInput: text input at 24, 120 size 342×46
-- AddButton: button "Add to my journal" at 24, 184 size 342×48
+- Question: text; x: 24; y: 40; width: 342; height: 64
+- TextInput: text input; x: 24; y: 120; width: 342; height: 46
+- AddButton: button "Add to my journal"; x: 24; y: 184; width: 342; height: 48
 
 ## On start of screen
 - Set Question text to "What did you do to show " & Chosen & "?"
@@ -84,10 +84,10 @@
 
 # Screen Journal
 
-- Heading: text "My values in action" at 24, 30 size 342×36
-- Count: text at 24, 72 size 342×30
-- List: list at 24, 110 size 342×360; shows: Journal
-- AnotherButton: button "Add another" at 24, 490 size 342×48
+- Heading: text "My values in action"; x: 24; y: 30; width: 342; height: 36
+- Count: text; x: 24; y: 72; width: 342; height: 30
+- List: list; x: 24; y: 110; width: 342; height: 360; shows: Journal
+- AnotherButton: button "Add another"; x: 24; y: 490; width: 342; height: 48
 
 ## On start of screen
 - Set Count text to "Entries: " & count(Journal)
@@ -99,17 +99,17 @@
 
 # Screen Media
 
-- Pad: drawing at 250, 24 size 300×300
-- Cam: photo at 250, 340 size 300×225
-- Mic: recorder at 250, 488 size 300×104
-- Player: sound at 270, 540 size 260×52
-- Clip: video at 240, 392 size 320×200; link: "https://commons.wikimedia.org/wiki/File:Example.webm"
-- Show: image at 340, 472 size 120×120
-- KeepBtn: button "Button" at 325, 546 size 150×46
-- HomeBtn: button "Button" at 325, 546 size 150×46
-- Msg: text "Text" at 290, 560 size 220×32
-- Gallery: table at 170, 352 size 460×240; shows: Clips
-- Names: list at 229, 372 size 342×220; shows: People
+- Pad: drawing; x: 250; y: 24; width: 300; height: 300
+- Cam: photo; x: 250; y: 340; width: 300; height: 225
+- Mic: recorder; x: 250; y: 488; width: 300; height: 104
+- Player: sound; x: 270; y: 540; width: 260; height: 52
+- Clip: video; x: 240; y: 392; width: 320; height: 200; link: "https://commons.wikimedia.org/wiki/File:Example.webm"
+- Show: image; x: 340; y: 472; width: 120; height: 120
+- KeepBtn: button "Button"; x: 325; y: 546; width: 150; height: 46
+- HomeBtn: button "Button"; x: 325; y: 546; width: 150; height: 46
+- Msg: text "Text"; x: 290; y: 560; width: 220; height: 32
+- Gallery: table; x: 170; y: 352; width: 460; height: 240; shows: Clips
+- Names: list; x: 229; y: 372; width: 342; height: 220; shows: People
 
 ## Pad is drawn on
 - Set Msg text to "lines: " & Pad.lines

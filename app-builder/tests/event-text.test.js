@@ -68,7 +68,7 @@ test('sub-events are one more # per level; Else and Always read as words', () =>
 test('objects: place always printed; defaults left out; copies and object variables underneath', () => {
   const p = SAMPLES['Daily chores (copies)']();
   const text = eventText(p);
-  assert.match(text, /^- \w+: \w[\w ]* .*at \d+, \d+ size \d+×\d+/m);
+  assert.match(text, /^- \w+: \w[\w ]*.*; x: \d+; y: \d+; width: \d+; height: \d+/m);
   const o = p.screens.flatMap((s) => s.objects).find((x) => x.instances.length > 1);
   assert.ok(o, 'the sample has an object with copies');
   assert.equal(text.split('\n').filter((l) => l.startsWith('  - copy')).length >= o.instances.length - 1, true);
