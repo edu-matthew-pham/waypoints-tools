@@ -7,6 +7,9 @@
 //                item(Songs, ClickedIndex).title → Songs[ClickedIndex].title
 //   Unchanged:   ClickedIndex and LoopIndex used as positions (item(Songs, ClickedIndex), Remove row LoopIndex):
 //                both sides now count from 0
+//   Renamed:     ClickedItem / ClickedIndex in an "An item in View is clicked" event (and its sub-events) become
+//                View.clickedItem / View.clickedIndex: the clicked item belongs to its list (Matthew 13 Dec 2026:
+//                clear which list, works with two lists). In a function they stay as they are (still work).
 //   Flagged:     what can't be known: ClickedIndex or LoopIndex shown or used in sums ("Song {LoopIndex}",
 //                LoopIndex * 50, kept in a variable), a position worked out some other way (Remove item n), and
 //                LoopItem inside a Repeat (it counted 1, 2, 3; now 0, 1, 2). The block gets positionCheck: true and
@@ -59,7 +62,8 @@ function oneLess(src) {
 // A position: converted when it can be, else flagged (and any item(...) inside it still converted)
 function convertPosition(src, found) {
   const kind = positionKind(src);
-  if (kind === 'empty' || kind === 'auto') return src;
+  if (kind === 'empty') return src;
+  if (kind === 'auto') return convertExpr(src, found, true); // right as it is (ClickedIndex may be renamed)
   if (kind === 'const' || kind === 'one') return oneLess(src);
   found.check = true;
   return convertExpr(src, found);
@@ -96,8 +100,9 @@ function closing(src, open) { // the ) that matches the ( at open, or -1
 }
 
 // Rewrite a value box: every item(L, n) converted, the {…} parts of text included. found collects
-// { check: an index used as a value or a position it can't work out, loopItem: LoopItem used }
-export function convertExpr(src, found = {}) {
+// { check: an index used as a value or a position it can't work out, loopItem: LoopItem used };
+// found.target (given): the List or Table whose item-clicked event this is. asPosition: the whole value is a position.
+export function convertExpr(src, found = {}, asPosition = false) {
   src = String(src ?? '');
   let out = '', i = 0;
   while (i < src.length) {
@@ -123,9 +128,10 @@ export function convertExpr(src, found = {}) {
           }
         }
       }
-      if (INDEX_NAMES.has(name)) found.check = true;
+      if (INDEX_NAMES.has(name) && !asPosition) found.check = true;
       if (name === 'LoopItem') found.loopItem = true;
-      out += name; i = j; continue;
+      out += found.target && (name === 'ClickedItem' || name === 'ClickedIndex') ? `${found.target}.clicked${name.slice(7)}` : name;
+      i = j; continue;
     }
     out += c; i++;
   }
@@ -149,8 +155,8 @@ function convertText(t, found) {
 }
 
 // every value box of a block: expr params, a row's field boxes, a call's arguments
-function convertItem(item, entry, loop) {
-  const found = {};
+function convertItem(item, entry, loop, target) {
+  const found = { target };
   for (const p of entry?.params || []) {
     if (p.type === 'expr' && typeof item[p.name] === 'string') {
       item[p.name] = POSITION_PARAMS[item.type] === p.name ? convertPosition(item[p.name], found) : convertExpr(item[p.name], found);
@@ -160,13 +166,16 @@ function convertItem(item, entry, loop) {
   }
   if (found.check || (found.loopItem && loop === 'repeat')) item.positionCheck = true;
 }
-function convertEvents(events, loop = null) {
+function convertEvents(events, loop = null, target = null) {
   for (const ev of events || []) {
-    let here = loop;
-    for (const c of ev.conds || []) if (CONDITIONS[c.type]?.loop) here = CONDITIONS[c.type].loop;
-    for (const c of ev.conds || []) convertItem(c, CONDITIONS[c.type], here);
-    for (const a of ev.actions || []) convertItem(a, ACTIONS[a.type], here);
-    convertEvents(ev.children, here);
+    let here = loop, clicked = target;
+    for (const c of ev.conds || []) {
+      if (CONDITIONS[c.type]?.loop) here = CONDITIONS[c.type].loop;
+      if (c.type === 'onItemClicked' && c.target) clicked = c.target;
+    }
+    for (const c of ev.conds || []) convertItem(c, CONDITIONS[c.type], here, clicked);
+    for (const a of ev.actions || []) convertItem(a, ACTIONS[a.type], here, clicked);
+    convertEvents(ev.children, here, clicked);
   }
 }
 

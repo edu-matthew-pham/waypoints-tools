@@ -55,8 +55,9 @@ test('an old app opens converted: position boxes, item(), flags; it does the sam
   ]));
   assert.equal(p.version, 2);
   const [a, b] = p.screens[0].events;
-  assert.equal(a.actions[0].positionCheck, true);           // shows ClickedIndex
-  assert.equal(a.actions[1].index, 'ClickedIndex');         // a position: right as it is
+  assert.equal(a.actions[0].value, '"{Items.clickedItem} was item {Items.clickedIndex}"'); // the clicked item belongs to its list
+  assert.equal(a.actions[0].positionCheck, true);           // shows the index
+  assert.equal(a.actions[1].index, 'Items.clickedIndex');   // a position: right as it is
   assert.equal(a.actions[1].positionCheck, undefined);
   assert.equal(b.actions[0].index, '0');
   assert.equal(b.actions[0].value, 'upper(shop[0])');
@@ -118,4 +119,24 @@ test('version 2 apps, new apps and the samples are not changed; converting twice
     const app = checkProject(structuredClone(typeof s === 'function' ? s() : s.project ?? s));
     assert.equal(JSON.stringify(app).includes('positionCheck'), false, app.name);
   }
+});
+
+test('ClickedItem / ClickedIndex become View.clickedItem / View.clickedIndex in that list\'s click event', () => {
+  const p = checkProject(old([
+    E('c', [{ type: 'onItemClicked', target: 'Items' }], [{ type: 'setVar', var: 'out', value: 'upper(ClickedItem)' }], [
+      E('cc', [], [{ type: 'listRemoveAt', index: 'ClickedIndex', list: 'shop' }, { type: 'setVar', var: 'n', value: 'item(shop, ClickedIndex)' }]),
+    ]),
+  ], { functions: [{ id: 'f1', name: 'Show', params: [], events: [E('y', [], [{ type: 'setVar', var: 'out', value: 'ClickedItem' }])] }] }));
+  const [c] = p.screens[0].events;
+  assert.equal(c.actions[0].value, 'upper(Items.clickedItem)');
+  assert.equal(c.actions[0].positionCheck, undefined);
+  assert.equal(c.children[0].actions[0].index, 'Items.clickedIndex');
+  assert.equal(c.children[0].actions[1].value, 'shop[Items.clickedIndex]');
+  assert.equal(c.children[0].actions[1].positionCheck, undefined);
+  assert.equal(p.functions[0].events[0].actions[0].value, 'ClickedItem'); // which list isn't known in a function: kept
+  const rt = new Runtime(p); rt.start();
+  rt.itemClick('l1', 1);
+  assert.equal(rt.getVar('out'), 'EGGS');
+  assert.deepEqual(rt.getVar('shop'), ['Milk', 'Bread']);
+  assert.deepEqual(rt.errors, [], JSON.stringify(rt.errors)); // shop[1] after the remove is Bread
 });

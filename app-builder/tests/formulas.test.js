@@ -139,3 +139,16 @@ test('colouring keeps brackets, and renaming a field reaches Songs[0].title and 
   renameField(p, 'Songs', 'title', 'name');
   assert.equal(p.screens[0].events.at(-1).actions[0].value, 'Songs[0].name & View.clickedItem.name');
 });
+
+test('picture, sound and video boxes start with the first list\'s clicked item, or a picture or sound by name', async () => {
+  const { defaultParams, ACTIONS } = await import('../src/core/catalog.js');
+  const { scopeFor } = await import('../src/core/project.js');
+  const p = app();
+  const sc = scopeFor(p, p.screens[0]);
+  assert.equal(defaultParams(ACTIONS.setImageFrom, sc).value, 'Results.clickedItem.picture');
+  assert.equal(defaultParams(ACTIONS.setSoundNamed, sc).name, 'Results.clickedItem.sound');
+  const none = { ...sc, objects: sc.objects.filter((o) => o.kind !== 'list' && o.kind !== 'table') };
+  assert.equal(defaultParams(ACTIONS.setImageFrom, none).value, 'Pictures.star');
+  assert.equal(defaultParams(ACTIONS.setSoundNamed, none).name, 'Sounds.chime');
+  ok('Pictures.star'); ok('Sounds.chime');
+});

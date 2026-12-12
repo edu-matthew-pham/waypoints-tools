@@ -322,7 +322,7 @@ function colourBox(input) {
 // "Find expressions": everything you can use in a value, with a plain description and an example. Click to insert.
 export function openExpressionBrowser(sheet, insert) {
   const sc = sheet._scope;
-  const PROP_HELP = { text: 'its text', value: 'its number', on: 'true if switched on', min: 'its smallest value', max: 'its largest value', visible: 'true if showing', x: 'distance from the left', y: 'distance from the top', w: 'its width', h: 'its height' };
+  const PROP_HELP = { text: 'its text', value: 'its number', on: 'true if switched on', min: 'its smallest value', max: 'its largest value', visible: 'true if showing', x: 'distance from the left', y: 'distance from the top', width: 'its width', height: 'its height' };
   const params = [...(sheet._exprScope.params || [])];
   // the app's own functions that give a value back (Set return value)
   const ownFns = (sc.functions || []).filter((f) => f.gives);
@@ -333,12 +333,16 @@ export function openExpressionBrowser(sheet, insert) {
     ['Tables', (sc.tables || []).flatMap((t) => [{ code: `count(${t})`, desc: 'how many rows' },
       ...(sc.tableFields?.[t] || []).map((f) => ({ code: `${t}[0].${f}`, desc: `the ${f} of the first row (0 is the first)` })),
       ...(sc.tableFields?.[t] || []).map((f) => ({ code: `LoopItem.${f}`, desc: `the ${f} of this row (inside For each row)` })),
-      ...(sc.tableFields?.[t] || []).map((f) => ({ code: `ClickedItem.${f}`, desc: `the ${f} of the clicked row`, extra: true }))])],
-    ['Inside loops and list clicks', [{ code: 'LoopIndex', desc: 'which time round (0, 1, 2 ...)' }, { code: 'LoopItem', desc: 'the item this time round' }, { code: 'ClickedItem', desc: 'the list item that was clicked' }, { code: 'ClickedIndex', desc: 'its position (the first is 0)' }]],
+    ])],
+    ['Inside loops', [{ code: 'LoopIndex', desc: 'which time round (0, 1, 2 ...)' }, { code: 'LoopItem', desc: 'the item this time round' }]],
     ...sc.objects.map((o) => [o.name + ' (' + kindLabel(o, COMPONENTS[o.kind]?.label || o.kind) + ')', [
       ...['text', ...(COMPONENTS[o.kind]?.exposes || [])].filter((p, i, a) => a.indexOf(p) === i).map((p) => ({ code: `${o.name}.${p}`, desc: PROP_HELP[p] })),
+      ...(o.kind === 'list' || o.kind === 'table' ? [
+        { code: `${o.name}.clickedItem`, desc: `the ${o.kind === 'table' ? 'row' : 'item'} clicked (in "An item in ${o.name} is clicked")` },
+        { code: `${o.name}.clickedIndex`, desc: 'its position (the first is 0)' },
+      ] : []),
       ...o.vars.map((v) => ({ code: `${o.name}.${v}`, desc: 'its own variable' })),
-      ...['visible', 'x', 'y', 'w', 'h'].map((p) => ({ code: `${o.name}.${p}`, desc: PROP_HELP[p], extra: true })),
+      ...['visible', 'x', 'y', 'width', 'height'].map((p) => ({ code: `${o.name}.${p}`, desc: PROP_HELP[p], extra: true })),
     ]]),
     ['Joining and maths', OPERATOR_HELP.map(([op, desc, ex]) => ({ code: op.split(/\s+/)[0], label: op, desc, ex }))],
     ['Your functions', ownFns.map((f) => ({ code: `${f.name}()`, label: `${f.name}(${f.params.join(', ')})`, desc: 'the value it gives back (Set return value)', fn: true }))],

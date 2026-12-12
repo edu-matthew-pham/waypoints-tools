@@ -26,6 +26,9 @@ export const normaliseKey = (k) => (k === ' ' ? 'Space' : String(k).length === 1
 
 const obj = (extra = {}) => ({ name: 'target', type: 'object', ...extra });
 const expr = (name = 'value', def = '') => ({ name, type: 'expr', default: def });
+// a default that names the clicked item of the screen's first List or Table (Results.clickedItem.picture), or else
+// the fallback; LIST stands for the object's name
+const clickedDefault = (name, field, fallback) => ({ ...expr(name, `LIST.clickedItem.${field}`), fallback });
 
 export const CONDITIONS = {
   onStart: {
@@ -141,7 +144,7 @@ export const CONDITIONS = {
   onItemClicked: {
     category: 'Object', label: 'An item in {target} is clicked', trigger: 'itemClicked', object: 'target',
     params: [obj({ kinds: ['list', 'table'] })],
-    help: 'ClickedItem is the item (or row) that was clicked, and ClickedIndex is its position (from 0: the first is 0). For a table, ClickedItem.title is one field of that row.',
+    help: 'Inside it, Results.clickedItem is the item (or row) that was clicked in Results, and Results.clickedIndex is its position (the first is 0). For a table, View.clickedItem.title is one field of that row.',
   },
   forEachRow: {
     category: 'Tables', label: 'For each row in table {table}', loop: 'each',
@@ -203,8 +206,8 @@ export const ACTIONS = {
   },
   setImageFrom: {
     category: 'Object', label: 'Set {target} picture to the one in {value}',
-    params: [obj({ kinds: ['image'] }), expr('value', 'ClickedItem.picture')],
-    help: 'Worked out when the app runs: a picture someone made (Drawing.picture, Photo.picture), a table field that holds one (ClickedItem.picture), or the name of a picture.',
+    params: [obj({ kinds: ['image'] }), clickedDefault('value', 'picture', 'Pictures.star')],
+    help: 'Worked out when the app runs: a picture someone made (Drawing.picture, Photo.picture), a table field that holds one (View.clickedItem.picture), or a picture by name (Pictures.heart).',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setProp(inst, 'image', rt.pictureValue(rt.evalExpr(p.value, c)))),
   },
   clearDrawing: {
@@ -280,8 +283,8 @@ export const ACTIONS = {
   },
   setSoundNamed: {
     category: 'Object', label: 'Set {target} sound to the one named {name}',
-    params: [obj({ kinds: ['sound'] }), expr('name', 'ClickedItem.sound')],
-    help: 'Worked out when the app runs: a recording (Recorder.sound), a table field that holds one or names a sound (ClickedItem.sound), or a sound\'s name.',
+    params: [obj({ kinds: ['sound'] }), clickedDefault('name', 'sound', 'Sounds.chime')],
+    help: 'Worked out when the app runs: a recording (Recorder.sound), a table field that holds one or names a sound (View.clickedItem.sound), or a sound by name (Sounds.win, Sounds[Choice]).',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => {
       const name = fmt(rt.evalExpr(p.name, c));
       if (!rt.hasSound(name)) throw new ExprError(`There is no sound called "${name}"`);
@@ -290,7 +293,7 @@ export const ACTIONS = {
   },
   setVideo: {
     category: 'Object', label: 'Set {target} video to {link}',
-    params: [obj({ kinds: ['video'] }), expr('link', 'ClickedItem.link')],
+    params: [obj({ kinds: ['video'] }), clickedDefault('link', 'link', '""')],
     help: 'A link to a video file, such as one on Wikimedia Commons. The name is worked out when the app runs, so a table field can hold each row\'s link.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => { rt.media(inst, 'stop'); rt.setProp(inst, 'link', fmt(rt.evalExpr(p.link, c)).trim()); }),
   },
@@ -502,7 +505,14 @@ export function defaultParams(entry, scope) {
       case 'posSize': out[prm.name] = 'w'; break;
       case 'picture': out[prm.name] = scope.pictures?.[0] ?? 'star'; break;
       case 'sound': out[prm.name] = scope.sounds?.[0] ?? 'chime'; break;
-      default: out[prm.name] = prm.default ?? '';
+      default: {
+        let d = prm.default ?? '';
+        if (d.startsWith('LIST.')) { // the clicked item of the first List or Table: Results.clickedItem.picture
+          const list = scope.objects.find((o) => o.kind === 'list' || o.kind === 'table');
+          d = list ? list.name + d.slice(4) : prm.fallback ?? '';
+        }
+        out[prm.name] = d;
+      }
     }
   }
   const t = entry.params.find((p) => p.type === 'table');
@@ -556,9 +566,9 @@ const PARAM_HELP = {
   'listRemoveValue.value': 'The item to remove (the first one that matches).',
   'listSet.index': 'Which item: 0 is the first.',
   'listSet.value': 'The new value for that item.',
-  'tableSet.index': 'Which row: 0 is the first, LoopIndex inside For each, ClickedIndex when a row is clicked.',
+  'tableSet.index': 'Which row: 0 is the first, LoopIndex inside For each, View.clickedIndex when a row of View is clicked.',
   'tableSet.value': 'The new value for that field: a number, "text in quotes", or something like Name.text.',
-  'tableRemove.index': 'Which row: 0 is the first, count(table) - 1 is the last, ClickedIndex is the clicked row.',
+  'tableRemove.index': 'Which row: 0 is the first, count(table) - 1 is the last, View.clickedIndex is the row clicked in View.',
   'repeat.count': 'How many times: a number or a variable.',
   'setSize.value': 'A number of pixels, or a calculation like (water / goal) * 300.',
   'setText.value': 'The text to show. Put words in "quotes", with a value in curly brackets, e.g. "Total: {minutes} min"',
