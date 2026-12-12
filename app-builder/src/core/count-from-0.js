@@ -10,12 +10,16 @@
 //   Renamed:     ClickedItem / ClickedIndex in an "An item in View is clicked" event (and its sub-events) become
 //                View.clickedItem / View.clickedIndex: the clicked item belongs to its list (Matthew 13 Dec 2026:
 //                clear which list, works with two lists). In a function they stay as they are (still work).
+//                LoopItem becomes item (For each item), row (For each row) or index (Repeat), from the nearest loop;
+//                LoopIndex becomes index (Matthew 13 Dec 2026). A variable, object or parameter already called item,
+//                row or index is renamed first (item2 …), since those names are now the loop's.
 //   Flagged:     what can't be known: ClickedIndex or LoopIndex shown or used in sums ("Song {LoopIndex}",
 //                LoopIndex * 50, kept in a variable), a position worked out some other way (Remove item n), and
 //                LoopItem inside a Repeat (it counted 1, 2, 3; now 0, 1, 2). The block gets positionCheck: true and
 //                the event sheet shows an amber note until the student says it's right. Nothing flagged is changed.
 import { CONDITIONS, ACTIONS } from './catalog.js';
-import { parse, ExprError } from './expr.js';
+import { parse, ExprError, LOOP_WORDS } from './expr.js';
+import { renameVariable, renameObject, renameParam } from './rename.js';
 
 export const POSITIONS_FROM = 2; // the project version that counts from 0
 const POSITION_PARAMS = { listRemoveAt: 'index', listSet: 'index', tableSet: 'index', tableRemove: 'index' };
@@ -101,7 +105,8 @@ function closing(src, open) { // the ) that matches the ( at open, or -1
 
 // Rewrite a value box: every item(L, n) converted, the {…} parts of text included. found collects
 // { check: an index used as a value or a position it can't work out, loopItem: LoopItem used };
-// found.target (given): the List or Table whose item-clicked event this is. asPosition: the whole value is a position.
+// found.target (given): the List or Table whose item-clicked event this is; found.loops (given): the loops around it,
+// innermost last ('item', 'row', 'index'). asPosition: the whole value is a position.
 export function convertExpr(src, found = {}, asPosition = false) {
   src = String(src ?? '');
   let out = '', i = 0;
@@ -130,7 +135,11 @@ export function convertExpr(src, found = {}, asPosition = false) {
       }
       if (INDEX_NAMES.has(name) && !asPosition) found.check = true;
       if (name === 'LoopItem') found.loopItem = true;
-      out += found.target && (name === 'ClickedItem' || name === 'ClickedIndex') ? `${found.target}.clicked${name.slice(7)}` : name;
+      const inner = found.loops?.[found.loops.length - 1];
+      out += found.target && (name === 'ClickedItem' || name === 'ClickedIndex') ? `${found.target}.clicked${name.slice(7)}`
+        : inner && name === 'LoopItem' ? inner // the nearest loop's item, row or Repeat's count
+        : inner && name === 'LoopIndex' ? 'index'
+        : name;
       i = j; continue;
     }
     out += c; i++;
@@ -155,8 +164,9 @@ function convertText(t, found) {
 }
 
 // every value box of a block: expr params, a row's field boxes, a call's arguments
-function convertItem(item, entry, loop, target) {
-  const found = { target };
+function convertItem(item, entry, loops, target) {
+  const loop = loops[loops.length - 1] === 'index' ? 'repeat' : loops.length ? 'each' : null;
+  const found = { target, loops };
   for (const p of entry?.params || []) {
     if (p.type === 'expr' && typeof item[p.name] === 'string') {
       item[p.name] = POSITION_PARAMS[item.type] === p.name ? convertPosition(item[p.name], found) : convertExpr(item[p.name], found);
@@ -166,11 +176,12 @@ function convertItem(item, entry, loop, target) {
   }
   if (found.check || (found.loopItem && loop === 'repeat')) item.positionCheck = true;
 }
-function convertEvents(events, loop = null, target = null) {
+const loopWord = (c) => (c.type === 'forEachRow' ? 'row' : CONDITIONS[c.type]?.loop === 'each' ? 'item' : 'index');
+function convertEvents(events, loops = [], target = null) {
   for (const ev of events || []) {
-    let here = loop, clicked = target;
+    let here = loops, clicked = target;
     for (const c of ev.conds || []) {
-      if (CONDITIONS[c.type]?.loop) here = CONDITIONS[c.type].loop;
+      if (CONDITIONS[c.type]?.loop) here = [...loops, loopWord(c)];
       if (c.type === 'onItemClicked' && c.target) clicked = c.target;
     }
     for (const c of ev.conds || []) convertItem(c, CONDITIONS[c.type], here, clicked);
@@ -182,11 +193,24 @@ function convertEvents(events, loop = null, target = null) {
 // Convert a project saved before positions counted from 0 (version below 2), in place. Safe to call on any project.
 export function countFromZero(p) {
   if ((Number(p.version) || 1) >= POSITIONS_FROM) return p;
+  freeLoopWords(p);
   for (const s of p.screens || []) convertEvents(s.events);
   convertEvents(p.allScreens?.events);
   for (const f of p.functions || []) convertEvents(f.events);
   p.version = POSITIONS_FROM;
   return p;
+}
+
+// item, row and index are the loop's names now: a variable, object or parameter with one of them is renamed (item2)
+function freeLoopWords(p) {
+  const taken = () => new Set([...(p.variables || []).map((v) => v.name), ...(p.screens || []).flatMap((s) => (s.objects || []).map((o) => o.name)),
+    ...(p.functions || []).flatMap((f) => [f.name, ...(f.params || [])])]);
+  const fresh = (w) => { const t = taken(); let n = 2; while (t.has(w + n)) n++; return w + n; };
+  for (const w of LOOP_WORDS) {
+    if ((p.variables || []).some((v) => v.name === w)) renameVariable(p, w, fresh(w));
+    for (const s of p.screens || []) if ((s.objects || []).some((o) => o.name === w)) renameObject(s, w, fresh(w), p);
+    for (const f of p.functions || []) if ((f.params || []).includes(w)) renameParam(p, f.name, w, fresh(w));
+  }
 }
 
 // the blocks of an event that need checking (positionCheck), for the amber note

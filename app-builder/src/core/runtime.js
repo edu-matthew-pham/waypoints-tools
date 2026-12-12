@@ -373,6 +373,7 @@ export class Runtime {
           if (!ctx.clicked) throw new ExprError(`${n} only works in an "item in ... is clicked" event`);
           return n === 'ClickedIndex' ? ctx.clicked.index : ctx.clicked.item;
         }
+        if ((n === 'item' || n === 'row' || n === 'index') && !this.globals.has(n)) return this.#loopWord(n, ctx);
         if (n === 'LoopIndex' || n === 'LoopItem') {
           const l = ctx.loop?.[ctx.loop.length - 1];
           if (!l) throw new ExprError(`${n} only works inside a "For each" or "Repeat" event`);
@@ -388,7 +389,7 @@ export class Runtime {
         return name; // a picture or sound is used by its name (Set Pic picture to the one in ..., Set Cheer sound to the one named ...)
       },
       getProp: (o, p) => {
-        if (!this.objects.has(o) && (this.globals.has(o) || ctx.fn?.args.has(o) || /^(Loop|Clicked)(Item|Index)$/.test(o))) {
+        if (!this.objects.has(o) && (this.globals.has(o) || ctx.fn?.args.has(o) || /^(Loop|Clicked)(Item|Index)$/.test(o) || o === 'item' || o === 'row')) {
           return fieldOf(evaluate({ k: 'var', name: o }, env), p, o); // LoopItem.artist, NowPlaying.title
         }
         if (o === 'Screen' && !this.objects.has(o)) {
@@ -418,6 +419,22 @@ export class Runtime {
       call: (name, values) => this.callFunction(name, values, ctx, true), // Total(price, qty)
     };
     return evaluate(parse(String(src ?? '')), env);
+  }
+
+  // item / row: the nearest loop going through a list / a table; index: the nearest loop's position (from 0)
+  #loopWord(n, ctx) {
+    const loops = ctx.loop || [];
+    if (n === 'index') {
+      if (!loops.length) throw new ExprError('index only works inside a "For each" or "Repeat" event');
+      return loops[loops.length - 1].index;
+    }
+    const l = [...loops].reverse().find((x) => x.kind === n);
+    if (l) return l.item;
+    const near = loops[loops.length - 1];
+    if (near?.kind === 'item') throw new ExprError('This loop goes through a list: use item (row is for "For each row" in a table)');
+    if (near?.kind === 'row') throw new ExprError('This loop goes through a table: use row, like row.title (item is for "For each item" in a list)');
+    if (near) throw new ExprError(`Repeat counts with index (0, 1, 2 ...); ${n} is for "For each ${n}"`);
+    throw new ExprError(`${n} only works inside a "For each ${n}" event`);
   }
 
   // ---------- functions ----------
@@ -609,7 +626,8 @@ export class Runtime {
         items = Array.from({ length: Math.floor(n) }, (_, i) => i); // Repeat 3 times counts 0, 1, 2 (like range(3))
       }
       if (items.length > 1000) { this.#error(ev.id, 'That loop would run more than 1000 times, so it was stopped.'); items = items.slice(0, 1000); }
-      return items.map((item, i) => ({ index: i, item })); // LoopIndex from 0, like Songs[0]
+      const kind = c.type === 'forEachRow' ? 'row' : CONDITIONS[c.type].loop === 'each' ? 'item' : 'index'; // what the loop gives
+      return items.map((item, i) => ({ index: i, item, kind })); // index from 0, like Songs[0]
     } catch (e) {
       if (e instanceof ExprError) { this.#error(ev.id, this.#where(ctx, e.message)); return []; }
       throw e;

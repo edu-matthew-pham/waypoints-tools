@@ -140,3 +140,33 @@ test('ClickedItem / ClickedIndex become View.clickedItem / View.clickedIndex in 
   assert.deepEqual(rt.getVar('shop'), ['Milk', 'Bread']);
   assert.deepEqual(rt.errors, [], JSON.stringify(rt.errors)); // shop[1] after the remove is Bread
 });
+
+test('LoopItem becomes item, row or index from the nearest loop; LoopIndex becomes index', () => {
+  const p = checkProject(old([
+    E('l', [{ type: 'onClicked', target: 'Go' }, { type: 'forEach', list: 'shop' }], [{ type: 'setVar', var: 'out', value: 'out & LoopItem & LoopIndex' }], [
+      E('t', [{ type: 'forEachRow', table: 'Songs' }], [{ type: 'setVar', var: 'out', value: 'LoopItem.title & item(shop, LoopIndex)' }], [
+        E('r', [{ type: 'repeat', count: '2' }], [{ type: 'setVar', var: 'n', value: 'LoopItem + LoopIndex' }]),
+      ]),
+    ]),
+  ]));
+  const [l] = p.screens[0].events;
+  assert.equal(l.actions[0].value, 'out & item & index');
+  assert.equal(l.actions[0].positionCheck, true); // shows the index
+  assert.equal(l.children[0].actions[0].value, 'row.title & shop[index]');
+  assert.equal(l.children[0].actions[0].positionCheck, undefined);
+  assert.equal(l.children[0].children[0].actions[0].value, 'index + index');
+  assert.equal(l.children[0].children[0].actions[0].positionCheck, true);
+});
+
+test('a variable or object already called item, row or index is renamed (item2) before the loop names take over', () => {
+  const p = old([E('a', [{ type: 'onClicked', target: 'Go' }, { type: 'forEach', list: 'shop' }], [{ type: 'setVar', var: 'index', value: 'index + count(shop) & LoopItem' }])]);
+  p.variables.push({ name: 'index', value: 0 });
+  p.screens[0].objects[1].name = 'row';
+  p.screens[0].events[0].conds[0].target = 'row';
+  checkProject(p);
+  assert.ok(p.variables.some((v) => v.name === 'index2'));
+  assert.equal(p.screens[0].objects[1].name, 'row2');
+  const act = p.screens[0].events[0].actions[0];
+  assert.equal(act.var, 'index2');
+  assert.equal(act.value, 'index2 + count(shop) & item');
+});

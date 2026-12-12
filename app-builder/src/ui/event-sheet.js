@@ -139,7 +139,7 @@ export class EventSheet extends HTMLElement {
   _positionNote(row, ev) {
     if (!positionChecks(ev).length) return;
     row.append(h('div', { class: 'ev-note', 'data-ab': 'position-check' },
-      h('span', {}, '⚑ This app was made when positions started at 1. Now the first is 0 (LoopIndex and ClickedIndex too): check the marked block' + (positionChecks(ev).length > 1 ? 's' : '') + '.'),
+      h('span', {}, '⚑ This app was made when positions started at 1. Now the first is 0 (index and clickedIndex too): check the marked block' + (positionChecks(ev).length > 1 ? 's' : '') + '.'),
       this.edit || this.guided ? h('button', { class: 'mini', type: 'button', 'data-ab': 'position-checked', onclick: () => { clearPositionChecks(ev); this._changed(); } }, 'It’s right') : null));
   }
 

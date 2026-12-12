@@ -254,7 +254,11 @@ FUNCS.join = { n: 2, f: (l, sep) => needList(l, 'join').map(fmt).join(fmt(sep)) 
 // Construct names, so code copied from a Construct tutorial still works
 FUNCS.uppercase = FUNCS.upper;
 FUNCS.lowercase = FUNCS.lower;
-export const LOOP_NAMES = ['LoopIndex', 'LoopItem', 'ClickedIndex', 'ClickedItem'];
+// Inside a loop: item (For each item in a list), row (For each row in a table), index (its position from 0; Repeat
+// counts with it). Fixed names, decided 13 Dec 2026 (Matthew); LoopItem / LoopIndex / ClickedItem / ClickedIndex
+// still work but aren't offered.
+export const LOOP_WORDS = ['item', 'row', 'index'];
+export const LOOP_NAMES = [...LOOP_WORDS, 'LoopIndex', 'LoopItem', 'ClickedIndex', 'ClickedItem'];
 // app-wide collections of pictures and sounds by name (Pictures.heart, Sounds[Choice]); an app's own variable or
 // object with one of these names comes first
 export const COLLECTIONS = { Pictures: 'picture', Sounds: 'sound' };
@@ -350,7 +354,7 @@ export function check(src, scope) {
           if (isCollection(n.name, owns)) throw new ExprError(`${n.name} holds the app's ${COLLECTIONS[n.name]}s: pick one, like ${n.name === 'Pictures' ? 'Pictures.heart' : 'Sounds.win'} or ${n.name}[Choice]`);
           if (!scope.vars.has(n.name) && !LOOP_NAMES.includes(n.name)) {
             if (scope.objects.has(n.name)) throw new ExprError(`${n.name} is an object, not a variable: use one of its properties, like ${n.name}.text`);
-            throw new ExprError(`There's no variable called "${n.name}".${meant(n.name, [...scope.vars, ...LOOP_NAMES])}`);
+            throw new ExprError(`There's no variable called "${n.name}".${meant(n.name, [...scope.vars, ...LOOP_WORDS])}`);
           }
           break;
         case 'prop': {
@@ -413,7 +417,7 @@ export const FUNCTION_HELP = {
   item:   ['item(list, n)', 'The older way to write list[n]: item(Songs, 0) is Songs[0]. Still works; not shown in Find expressions.', 'item(Songs, 0).artist'],
   join:   ['join(list, between)', 'All the items as one piece of text.', 'join(chores, ", ")'],
   lower:  ['lower(text)', 'Text in lower case. (lowercase() also works.)', 'lower(Name.text)'],
-  contains: ['contains(text, part)', 'true if the text has the part in it (capitals count).', 'contains(lower(LoopItem.title), lower(Search.text))'],
+  contains: ['contains(text, part)', 'true if the text has the part in it (capitals count).', 'contains(lower(row.title), lower(Search.text))'],
   uppercase: ['uppercase(text)', 'Same as upper().', 'uppercase(Name.text)'],
   lowercase: ['lowercase(text)', 'Same as lower().', 'lowercase(Name.text)'],
 };

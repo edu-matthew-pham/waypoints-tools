@@ -254,6 +254,10 @@ Formulas also accept the forms event text will use, so a line reads the way it w
 - **Pictures and sounds by name:** `Pictures.heart`, `Sounds.win`, `Sounds[Choice]`, `Pictures["my dog"]` give the name,
   checked against built-in and uploaded ones ("did you mean"). An app's own variable or object called `Pictures` or
   `Sounds` comes first.
+- **Loop names** (Matthew, 13 Dec 2026): `item` inside For each item (a list), `row` inside For each row (a table:
+  `row.title`), `index` for the position from 0 (and Repeat's count). Each is the nearest loop of its kind, so `item`
+  still means the list's item inside a nested For each row. They're reserved names (as are `Pictures`, `Sounds`,
+  `Screen`). `LoopItem` / `LoopIndex` still work but aren't offered.
 - `==`, `!=`, `<=`, `>=` in `if()` (already accepted; the old `=`, `≠`, `≤`, `≥` too, for now without a note).
 
 ### Counting from 0 (branch `count-from-0`, 13 Dec 2026)
@@ -262,7 +266,7 @@ Every position counts from 0: `item(L, 0)` and `L[0]` are the first, `ClickedInd
 start at 0, `Repeat 3 times` counts 0, 1, 2, the position boxes (Remove item, Set item, row) default to 0, and the
 sidebar and Run tab number rows from 0. Apps saved before (project `version` 1) are converted when they open
 (`core/count-from-0.js`, in `checkProject`): numbers in position boxes one less, `item(L, n)` written as `L[n - 1]`
-(`item(Songs, 1).title` → `Songs[0].title`), `count(L)` as a position → `count(L) - 1`; `ClickedItem`/`ClickedIndex` in an item-clicked event (and its sub-events) → `View.clickedItem`/`View.clickedIndex` (kept in functions, where the list isn't known); `ClickedIndex`/`LoopIndex` used as positions unchanged. What can't be known
+(`item(Songs, 1).title` → `Songs[0].title`), `count(L)` as a position → `count(L) - 1`; `ClickedItem`/`ClickedIndex` in an item-clicked event (and its sub-events) → `View.clickedItem`/`View.clickedIndex` (kept in functions, where the list isn't known); `LoopItem` → `item`/`row`/`index` from the nearest loop and `LoopIndex` → `index` (a variable, object or parameter already called one of those is renamed first, e.g. `index2`); `ClickedIndex`/`LoopIndex` used as positions unchanged. What can't be known
 (an index shown or used in sums, a position from a variable, `LoopItem` in a Repeat) is not changed: the block gets
 `positionCheck: true`, an amber outline and a note on its event with an "It's right" button. New apps and samples are
 version 2. Tests `tests/count-from-0.test.js`. Plan: Project doc `claude/zero-based-migration-plan.md`.

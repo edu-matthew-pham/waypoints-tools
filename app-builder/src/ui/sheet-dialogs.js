@@ -136,7 +136,7 @@ export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDel
     let line = wrap._preview;
     if (!line) { line = wrap._preview = h('p', { class: 'es-preview', 'aria-live': 'polite' }); (helps._last?.isConnected ? helps._last : helps).after(line); helps._last = line; }
     const start = sheet._exprScope.start;
-    if (msg || !start || !input.value.trim() || /\b(Loop|Clicked)(Item|Index)\b|\.clicked(Item|Index)\b/.test(input.value) || runTimeOnly(input.value, sheet._exprScope)) { line.hidden = true; return; } // those only have values while the app runs
+    if (msg || !start || !input.value.trim() || /\b(Loop|Clicked)(Item|Index)\b|\.clicked(Item|Index)\b|\b(item|row|index)\b(?!\s*\()/.test(input.value) || runTimeOnly(input.value, sheet._exprScope)) { line.hidden = true; return; } // those only have values while the app runs
     line.hidden = false;
     try {
       const v = evaluate(parse(input.value), {
@@ -332,9 +332,9 @@ export function openExpressionBrowser(sheet, insert) {
     ['Lists', (sc.lists || []).flatMap((l) => [{ code: `count(${l})`, desc: 'how many items' }, { code: `${l}[0]`, desc: 'the first item (0 is the first)' }, { code: `join(${l}, ", ")`, desc: 'all items as text' }])],
     ['Tables', (sc.tables || []).flatMap((t) => [{ code: `count(${t})`, desc: 'how many rows' },
       ...(sc.tableFields?.[t] || []).map((f) => ({ code: `${t}[0].${f}`, desc: `the ${f} of the first row (0 is the first)` })),
-      ...(sc.tableFields?.[t] || []).map((f) => ({ code: `LoopItem.${f}`, desc: `the ${f} of this row (inside For each row)` })),
+      ...(sc.tableFields?.[t] || []).map((f) => ({ code: `row.${f}`, desc: `the ${f} of this row (inside For each row)` })),
     ])],
-    ['Inside loops', [{ code: 'LoopIndex', desc: 'which time round (0, 1, 2 ...)' }, { code: 'LoopItem', desc: 'the item this time round' }]],
+    ['Inside loops', [{ code: 'item', desc: 'the item this time round (For each item in a list)' }, { code: 'row', desc: 'the row this time round (For each row in a table): row.title' }, { code: 'index', desc: 'its position, or which time round in Repeat (0, 1, 2 ...)' }]],
     ...sc.objects.map((o) => [o.name + ' (' + kindLabel(o, COMPONENTS[o.kind]?.label || o.kind) + ')', [
       ...['text', ...(COMPONENTS[o.kind]?.exposes || [])].filter((p, i, a) => a.indexOf(p) === i).map((p) => ({ code: `${o.name}.${p}`, desc: PROP_HELP[p] })),
       ...(o.kind === 'list' || o.kind === 'table' ? [

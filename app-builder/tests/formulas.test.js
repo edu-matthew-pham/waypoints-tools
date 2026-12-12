@@ -152,3 +152,26 @@ test('picture, sound and video boxes start with the first list\'s clicked item, 
   assert.equal(defaultParams(ACTIONS.setSoundNamed, none).name, 'Sounds.chime');
   ok('Pictures.star'); ok('Sounds.chime');
 });
+
+test('loop names: item in a list, row in a table, index (from 0); the nearest loop of each kind', () => {
+  const p = app();
+  p.screens[0].events.push(newEvent({ conds: [{ type: 'onClicked', target: 'Go' }, { type: 'forEach', list: 'Journal' }], actions: [], children: [
+    newEvent({ conds: [{ type: 'forEachRow', table: 'Songs' }], actions: [], children: [
+      newEvent({ conds: [{ type: 'repeat', count: '1' }], actions: [{ type: 'setText', target: 'Msg', value: 'Msg.text & item & row.title & index & " "' }] }),
+    ] }),
+  ] }));
+  const rt = run(p);
+  find(rt, 'Msg').props.text = '';
+  rt.click(find(rt, 'Go').id);
+  assert.equal(find(rt, 'Msg').props.text, 'oneBlue0 oneArc0 oneCove0 twoBlue0 twoArc0 twoCove0 ');
+  assert.throws(() => rt.evalExpr('row', ctx()), /row only works inside a "For each row" event/);
+  assert.throws(() => rt.evalExpr('index', ctx()), /index only works inside/);
+  assert.throws(() => rt.evalExpr('row', { picked: new Map(), loop: [{ index: 0, item: 'x', kind: 'item' }] }), /use item/);
+  for (const src of ['item', 'row.title', 'index + 1', 'Songs[index].title', 'item(Songs, index).title']) ok(src);
+  bad('row.titel', /No table has a field called "titel"/);
+});
+
+test('item, row, index, Pictures, Sounds and Screen can\'t be used as names', async () => {
+  const { nameProblem } = await import('../src/core/rename.js');
+  for (const n of ['item', 'row', 'index', 'Pictures', 'Sounds', 'Screen']) assert.match(nameProblem(n, []), /built-in word/, n);
+});

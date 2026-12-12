@@ -149,17 +149,17 @@ export const CONDITIONS = {
   forEachRow: {
     category: 'Tables', label: 'For each row in table {table}', loop: 'each',
     params: [{ name: 'table', type: 'table' }],
-    help: 'Runs the event once for every row. Inside it, LoopItem is the row (LoopItem.title is one field) and LoopIndex is its position (from 0: the first is 0).',
+    help: 'Runs the event once for every row. Inside it, row is the row (row.title is one field) and index is its position (the first is 0).',
   },
   forEach: {
     category: 'Lists', label: 'For each item in list {list}', loop: 'each',
     params: [{ name: 'list', type: 'list' }],
-    help: 'Runs the event once for every item. Inside it, LoopItem is the item and LoopIndex is its position (from 0: the first is 0).',
+    help: 'Runs the event once for every item. Inside it, item is the item and index is its position (the first is 0).',
   },
   repeat: {
     category: 'System', label: 'Repeat {count} times', loop: 'repeat',
     params: [expr('count', '3')],
-    help: 'Runs the event that many times. Inside it, LoopIndex counts 0, 1, 2 ... (3 times is 0, 1, 2).',
+    help: 'Runs the event that many times. Inside it, index counts 0, 1, 2 ... (3 times is 0, 1, 2).',
   },
   listHas: {
     category: 'Lists', label: 'List {list} contains {value}',
@@ -566,7 +566,7 @@ const PARAM_HELP = {
   'listRemoveValue.value': 'The item to remove (the first one that matches).',
   'listSet.index': 'Which item: 0 is the first.',
   'listSet.value': 'The new value for that item.',
-  'tableSet.index': 'Which row: 0 is the first, LoopIndex inside For each, View.clickedIndex when a row of View is clicked.',
+  'tableSet.index': 'Which row: 0 is the first, index inside For each row, View.clickedIndex when a row of View is clicked.',
   'tableSet.value': 'The new value for that field: a number, "text in quotes", or something like Name.text.',
   'tableRemove.index': 'Which row: 0 is the first, count(table) - 1 is the last, View.clickedIndex is the row clicked in View.',
   'repeat.count': 'How many times: a number or a variable.',
