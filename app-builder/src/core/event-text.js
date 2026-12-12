@@ -1,12 +1,18 @@
-// Event text (draft, "events v1"): the event sheets written as Markdown, one way of reading and (later) writing them.
-// Proposal: Project doc claude/event-text-proposal.md. This file is the printer (sheet → text) only; the parser
-// (text → sheet) comes next, and every app must round-trip through both unchanged.
+// Event text (draft, "events v1"): a whole app written as Markdown, for reading and (later) writing it.
+// Spec: README › Event text. Proposal and decisions: Project doc claude/event-text-proposal.md (13 Dec 2026).
+// This file is the printer (app → text) only; the parser (text → app) comes next, and every app must round-trip
+// through both unchanged (ids aside: they are made again when text is read).
 //
+//   # App Practice tracker               the app: settings, uploads and variables as "- " lines
+//   - size: phone                        only what isn't the default (web page size, level 4, camera/mic off)
+//   - variable minutes = 0               a variable, list or table ("(remembered)": kept between visits)
+//   - table Songs: title, length (number)   a table's fields, then its rows as a Markdown table, indented
+//   ---                                  printed between sections; optional when reading (the next # also ends one)
 //   # All screens                        a sheet (only when it has events)
 //   # Function SaveEntry(text)           one per function (", only the picked ones" when Copy picked is set); while it is
 //                                        a plain list of actions (as the editor shows it), its "- " lines come straight after
-//   # Screen Home                        one per screen, in order
-//   ---                                  printed between sections; optional when reading (the next # also ends one)
+//   # Screen Home                        one per screen, in order: its objects as "- " lines, then its events
+//   - AddBtn: button "+10" at 24, 216 size 342×48; hidden      an object: name, kind, text, place, then anything else
 //
 //   ## SaveButton is clicked             an event: its conditions joined by "and" (no "When": a heading is an event)
 //   - Add 15 to variable Minutes          an action, worded exactly as its block
@@ -18,16 +24,23 @@
 //
 // Wording comes from the catalog labels (core/catalog.js), filled in the same way as the sheet text the lesson
 // checks use (itemText), so a block and its line always say the same thing. Values are written as typed,
-// "text with {values}" included. Objects, variables and their starting values aren't in event text: they stay in
-// the app (a later "app text" could add them).
+// "text with {values}" included. Uploaded pictures, sounds and pages are named; the files stay in the app (zip).
+// When text is read, an object without "at … size …" is placed the way Add object places it (core/project.js).
 //
 // No DOM in here.
 import { itemText } from './sheet-text.js';
 import { allScreensEvents } from './shared.js';
 import { functionsOf, showsAsList } from './functions.js';
+import { COMPONENTS } from './components.js';
 
 export const EVENT_TEXT_VERSION = 'events v1';
 const MAX_DEPTH = 5; // ## to ######: Markdown has six heading levels
+
+const q = (v) => JSON.stringify(String(v ?? ''));
+const word = (v) => (/^[\w-]+$/.test(String(v)) ? String(v) : q(v));
+const json = (v) => JSON.stringify(v);
+
+// ---- events ----
 
 // One event sheet (a list of events) as lines.
 export function eventLines(events, screens, depth = 0, out = []) {
@@ -43,33 +56,129 @@ export function eventLines(events, screens, depth = 0, out = []) {
   return out;
 }
 
-// The whole app's event sheets as event text.
+// ---- the app section ----
+
+const SETTINGS = [ // project key, text key, how it's written (null: the default, so left out)
+  ['device', 'size', (v) => (v && v !== 'web' ? word(v) : null)],
+  ['allowCamera', 'camera', (v) => (v ? 'on' : null)],
+  ['allowMic', 'mic', (v) => (v ? 'on' : null)],
+  ['allowYoutube', 'YouTube', (v) => (v ? 'on' : null)],
+  ['allowAnyEmbed', 'any embed', (v) => (v ? 'on' : null)],
+];
+const KNOWN_TOP = new Set(['version', 'name', 'features', 'variables', 'screens', 'allScreens', 'functions', 'assets', 'sounds', 'pages', ...SETTINGS.map((s) => s[0])]);
+
+function cell(v) { return String(v ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, '\\n'); }
+
+function variableLines(v) {
+  const rem = v.remember ? ' (remembered)' : '';
+  if (!v.table) return [`- ${Array.isArray(v.value) ? 'list' : 'variable'} ${v.name} = ${json(v.value)}${rem}`];
+  const fields = v.table.fields || [];
+  const head = fields.map((f) => (f.type === 'link' ? `${f.name} (links to ${f.to})` : f.type && f.type !== 'text' ? `${f.name} (${f.type})` : f.name));
+  const out = [`- table ${v.name}: ${head.join(', ')}${rem}`];
+  if (fields.length && (v.value || []).length) {
+    out.push('', `  | ${fields.map((f) => cell(f.name)).join(' | ')} |`, `  |${fields.map(() => '---|').join('')}`);
+    for (const row of v.value) out.push(`  | ${fields.map((f) => cell(row[f.name])).join(' | ')} |`);
+    out.push('');
+  }
+  return out;
+}
+
+function appLines(project) {
+  const out = [];
+  const lvl = project.features?.level;
+  const featuresOther = Object.keys(project.features || {}).some((k) => k !== 'level');
+  if (featuresOther) out.push(`- features: ${json(project.features)}`);
+  else if (lvl != null && lvl !== 4) out.push(`- level: ${lvl}`);
+  for (const [key, name, write] of SETTINGS) { const w = write(project[key]); if (w != null) out.push(`- ${name}: ${w}`); }
+  for (const k of Object.keys(project)) if (!KNOWN_TOP.has(k)) out.push(`- ${k}: ${json(project[k])}`); // anything newer, kept as it is
+  for (const a of project.assets || []) out.push(`- uploaded picture ${word(a.name)}`);
+  for (const s of project.sounds || []) out.push(`- uploaded sound ${word(s.name)}${s.title ? ` ${q(s.title)}` : ''}`);
+  for (const p of project.pages || []) out.push(`- uploaded page ${word(p.name)}`);
+  for (const v of project.variables || []) out.push(...variableLines(v));
+  while (out[out.length - 1] === '') out.pop();
+  return out;
+}
+
+// ---- objects ----
+
+const KIND_WORD = Object.fromEntries(Object.values(COMPONENTS).map((c) => [c.id, c.label.toLowerCase()]));
+const SKIP = new Set(['id', 'x', 'y', 'w', 'h', 'text', 'visible', 'vars']);
+
+// Friendly words for an instance's other properties; anything without one is written "key value" (JSON value).
+function propWords(kind, key, v) {
+  switch (key) {
+    case 'color': return `${kind === 'drawing' ? 'pen colour' : 'colour'} ${q(v)}`;
+    case 'image': return `picture ${word(v)}`;
+    case 'sound': return `sound ${word(v)}`;
+    case 'player': return v ? 'player' : 'no player';
+    case 'link': return `link ${q(v)}`;
+    case 'page': return `page ${q(v)}`;
+    case 'sends': return `sends ${q(v)}`;
+    case 'listens': return `listens ${q(v)}`;
+    case 'source': return `shows ${word(v)}`;
+    case 'columns': return `columns ${q(v)}`;
+    case 'on': return v ? 'on' : 'off';
+    case 'look': return v === 'tick' ? 'tick box' : `look ${word(v)}`;
+    case 'pen': return `pen size ${json(v)}`;
+    case 'background': return `background ${q(v)}`;
+    case 'shutter': return v ? 'take-photo button' : 'no take-photo button';
+    case 'min': case 'max': case 'value': return `${key} ${json(v)}`;
+    default: return `${key} ${json(v)}`;
+  }
+}
+
+function instanceWords(o, inst, lead) {
+  const c = COMPONENTS[o.kind] || { props: {}, extra: {} };
+  const parts = [lead];
+  if ((inst.text ?? '') !== '') parts[0] += ` ${q(inst.text)}`;
+  parts[0] += ` at ${inst.x}, ${inst.y} size ${inst.w}×${inst.h}`;
+  if (inst.visible === false) parts.push('hidden');
+  const defaults = c.extra || {};
+  for (const [k, v] of Object.entries(inst)) {
+    if (SKIP.has(k)) continue;
+    if (k in defaults && json(defaults[k]) === json(v)) continue;
+    parts.push(propWords(o.kind, k, v));
+  }
+  const ivDefault = Object.fromEntries((o.instanceVars || []).map((iv) => [iv.name, iv.value]));
+  for (const [k, v] of Object.entries(inst.vars || {})) if (json(ivDefault[k]) !== json(v)) parts.push(`${k} = ${json(v)}`);
+  return parts.join('; ');
+}
+
+function objectLines(o) {
+  const [first, ...copies] = o.instances || [];
+  const out = [`- ${instanceWords(o, first || { x: 0, y: 0, w: 0, h: 0 }, `${o.name}: ${KIND_WORD[o.kind] ?? word(o.kind)}`)}`];
+  for (const iv of o.instanceVars || []) out.push(`  - variable ${iv.name} = ${json(iv.value)}`);
+  for (const inst of copies) out.push(`  - ${instanceWords(o, inst, 'copy')}`);
+  return out;
+}
+
+// ---- the whole app ----
+
 export function eventText(project) {
   const screens = project.screens || [];
-  const out = [];
-  const gap = () => { if (out.length) out.push('', '---', ''); }; // a divider between sections (optional when reading)
-  const section = (title, events) => {
+  const out = [`# App ${project.name ?? ''}`.trimEnd()];
+  const app = appLines(project);
+  if (app.length) out.push('', ...app);
+  const gap = () => out.push('', '---', '');
+  const section = (title, lead, events) => {
     gap();
-    out.push(`# ${title}`, '');
+    out.push(`# ${title}`);
+    if (lead.length) out.push('', ...lead);
     const lines = eventLines(events, screens);
-    if (lines.length) out.push(...lines); else out.pop();
+    if (lines.length) out.push('', ...lines);
   };
   const shared = allScreensEvents(project);
-  if (shared.length) section('All screens', shared);
+  if (shared.length) section('All screens', [], shared);
   for (const f of functionsOf(project)) {
     const title = `Function ${f.name}(${(f.params || []).join(', ')})${f.copyPicked ? ', only the picked ones' : ''}`;
-    if (showsAsList(f)) { // a plain list of actions, as the editor shows it: no "## Always" heading
-      gap();
-      out.push(`# ${title}`);
-      const acts = f.events?.[0]?.actions || [];
-      if (acts.length) out.push('', ...acts.map((a) => `- ${itemText('act', a, screens)}`));
-    } else section(title, f.events);
+    if (showsAsList(f)) section(title, (f.events?.[0]?.actions || []).map((a) => `- ${itemText('act', a, screens)}`), []);
+    else section(title, [], f.events);
   }
-  for (const s of screens) section(`Screen ${s.name}`, s.events);
+  for (const s of screens) section(`Screen ${s.name}`, (s.objects || []).flatMap(objectLines), s.events);
   return out.join('\n') + '\n';
 }
 
-// One screen's sheet (what the Events tab is showing), with its heading.
+// One screen's sheet (what the Events tab is showing), with its heading: events only.
 export function screenEventText(project, screen) {
   const lines = eventLines(screen.events, project.screens || []);
   return [`# Screen ${screen.name}`, ...(lines.length ? ['', ...lines] : [])].join('\n') + '\n';

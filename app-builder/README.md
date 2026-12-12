@@ -182,6 +182,51 @@ Expressions: `&` joins text, `+ - * /` for numbers, `Name.property`, helpers lik
 `if(test, value if true, value if false)` with `= ≠ < ≤ > ≥`. At Level 3+ a **Choose between two values** button in the
 guided dialog writes the `if()` from fill-in blanks.
 
+## Event text (draft "events v1", 13 Dec 2026; printer only)
+
+A whole app as Markdown: for reading, copying into an AI chat, lessons and GitHub diffs, and (once the parser is
+built) for writing an app as text. `core/event-text.js`; tests `tests/event-text.test.js`, with the v1 app's text
+frozen in `tests/fixtures/v1-project.events.md`. ROADMAP § 14 has the plan; decisions are in the Project doc
+`claude/event-text-proposal.md`. The wording is a promise once lessons use it, so change it only with Matthew.
+
+```
+# App Practice tracker
+
+- level: 2
+- variable minutes = 0
+
+---
+
+# Screen Home
+
+- Total: text "Total: 0 min" at 24, 112 size 342×32
+- AddBtn: button "+10 minutes" at 24, 216 size 342×48
+
+## AddBtn is clicked
+- Add 10 to variable minutes
+### Variable minutes ≥ goal
+- Set Msg text to "Goal reached!"
+### Else
+- Set Msg text to "{goal - minutes} minutes to go"
+```
+
+- **Sections** (`#`): `App <name>`, then `All screens` (if it has events), each `Function Name(params)`, each `Screen Name`.
+  `---` is printed between sections; reading doesn't need it (the next `#` ends a section).
+- **App lines** (`- `): settings that aren't the default (`size: phone`, `level: 2`, `camera: on`, `mic: on`,
+  `YouTube: on`, `any embed: on`), uploads by name (`uploaded picture dog`; the file stays in the app's zip), then
+  `variable`, `list` and `table` lines (`(remembered)` at the end if kept between visits). A table's rows follow as an
+  indented Markdown table.
+- **Objects** (`- ` under a screen): `Name: kind "text" at x, y size w×h; more; more`. Only properties that differ
+  from a new object's are written (`hidden`, `colour "#2f6fdd"`, `picture star`, `shows Journal`, `tick box`, …;
+  anything else as `key value`). Object variables (`  - variable done = 0`) and copies (`  - copy "text" at …`) sit
+  underneath. When reading, an object without `at … size …` is placed the way Add object places it.
+- **Events**: a heading is an event, written as its conditions joined by `and` (no "When"); `- ` lines are its
+  actions; a sub-event is one more `#` (headings, not indents, so spacing can't break it). `Always` is an event with
+  no conditions (the sheet's "(always)"); `Else` and `Else, <conditions>` for Else. A function shown as a list of
+  actions has its `- ` lines straight under its heading.
+- **Wording** is the block's own label from `catalog.js` (filled by `itemText`, as the sheet text is), so a block and its
+  line always match. Values are written as typed.
+
 ## Functions (Level 4)
 
 A function is a named list of actions any event can call, with parameters: **+ Function** under All screens in the
