@@ -373,7 +373,7 @@ function tableSection() {
     // a sound field: one of the app's sounds at the start (recordings made while the app runs fill it later)
     const soundCell = (r, ri, f) => {
       const cur = String(r[f.name] ?? ''), names = soundNames(S.project), made = isRef(cur) || cur.startsWith('data:');
-      return h('select', { class: 'cell', 'aria-label': `${v.name} row ${ri + 1} ${f.name}`, 'data-ab': `cell:${v.name}:${ri + 1}:${f.name}`,
+      return h('select', { class: 'cell', 'aria-label': `${v.name} row ${ri} ${f.name}`, 'data-ab': `cell:${v.name}:${ri + 1}:${f.name}`,
         onchange: (e) => { r[f.name] = e.target.value; commitKeepFocus(e.target); } },
         h('option', { value: '' }, '—'),
         made ? h('option', { value: cur, selected: true }, 'recorded in the app') : null,
@@ -385,7 +385,7 @@ function tableSection() {
       const cur = String(r[f.name] ?? ''), names = imageNames(S.project), made = isRef(cur) || cur.startsWith('data:');
       return h('span', { class: 'cell-pic-pick' },
         cur ? h('img', { class: 'cell-pic', src: imageData(S.project, cur), alt: '' }) : null,
-        h('select', { class: 'cell', 'aria-label': `${v.name} row ${ri + 1} ${f.name}`, 'data-ab': `cell:${v.name}:${ri + 1}:${f.name}`,
+        h('select', { class: 'cell', 'aria-label': `${v.name} row ${ri} ${f.name}`, 'data-ab': `cell:${v.name}:${ri + 1}:${f.name}`,
           onchange: (e) => { r[f.name] = e.target.value; commitKeepFocus(e.target); } },
           h('option', { value: '' }, '—'),
           made ? h('option', { value: cur, selected: true }, 'made in the app') : null,
@@ -396,14 +396,14 @@ function tableSection() {
     const linkCell = (r, ri, f) => {
       const keys = linkKeys(S.project, f.to), cur = String(r[f.name] ?? '');
       const broken = cur !== '' && !keys.includes(cur);
-      return h('select', { class: 'cell link' + (broken ? ' broken' : ''), 'aria-label': `${v.name} row ${ri + 1} ${f.name}`, 'data-ab': `cell:${v.name}:${ri + 1}:${f.name}`,
+      return h('select', { class: 'cell link' + (broken ? ' broken' : ''), 'aria-label': `${v.name} row ${ri} ${f.name}`, 'data-ab': `cell:${v.name}:${ri + 1}:${f.name}`,
         title: broken ? `No row of ${f.to} is called "${cur}"` : `A row of ${f.to}`,
         onchange: (e) => { r[f.name] = e.target.value; commitKeepFocus(e.target); } },
         h('option', { value: '' }, '—'),
         broken ? h('option', { value: cur, selected: true }, `${cur} (missing)`) : null,
         keys.filter((k, i) => k !== '' && keys.indexOf(k) === i).map((k) => h('option', { value: k, selected: k === cur }, k)));
     };
-    const textCell = (r, ri, f) => h('input', { class: 'cell' + (f.type === 'number' ? ' num' : ''), value: String(r[f.name] ?? ''), 'aria-label': `${v.name} row ${ri + 1} ${f.name}`, 'data-ab': `cell:${v.name}:${ri + 1}:${f.name}`,
+    const textCell = (r, ri, f) => h('input', { class: 'cell' + (f.type === 'number' ? ' num' : ''), value: String(r[f.name] ?? ''), 'aria-label': `${v.name} row ${ri} ${f.name}`, 'data-ab': `cell:${v.name}:${ri + 1}:${f.name}`,
       inputmode: f.type === 'number' ? 'decimal' : null,
       onchange: (e) => {
         const res = fieldValue(f.type, e.target.value);
@@ -432,8 +432,8 @@ function tableSection() {
           const name = 'field' + n; fields.push({ name, type: 'text' }); for (const r of v.value) r[name] = '';
           renamingField = `${v.name}.${name}`; hooks.commit();
         } }, '+')))),
-      h('tbody', {}, v.value.map((r, ri) => h('tr', {}, h('td', { class: 'rn' }, String(ri + 1)), fields.map((f) => h('td', {}, cellInput(r, ri, f))),
-        h('td', {}, h('button', { class: 'icon danger', type: 'button', title: `Delete row ${ri + 1}`, onclick: () => { v.value.splice(ri, 1); hooks.commit(); } }, '×')))))));
+      h('tbody', {}, v.value.map((r, ri) => h('tr', {}, h('td', { class: 'rn', title: `Row ${ri}: ${v.name}[${ri}]` }, String(ri)), fields.map((f) => h('td', {}, cellInput(r, ri, f))),
+        h('td', {}, h('button', { class: 'icon danger', type: 'button', title: `Delete row ${ri}`, onclick: () => { v.value.splice(ri, 1); hooks.commit(); } }, '×')))))));
     const addRowBtn = h('button', { class: 'btn small', type: 'button', 'data-ab': `add-row:${v.name}`, onclick: () => {
       v.value.push(Object.fromEntries(fields.map((f) => [f.name, f.type === 'number' ? 0 : ''])));
       hooks.commit();

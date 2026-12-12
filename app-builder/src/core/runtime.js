@@ -29,6 +29,14 @@ const MAX_DEPTH = 50; // calls inside calls
 
 export const triggerOf = (ev) => (ev.conds || []).find((c) => CONDITIONS[c.type]?.trigger);
 
+// A position for Remove item / Set item / row actions: a whole number from 0 to length - 1
+function checkPosition(list, i, name, what) {
+  if (Number.isInteger(i) && i >= 0 && i < list.length) return;
+  const n = list.length, s = n === 1 ? '' : 's';
+  if (!n) throw new ExprError(`${name} is empty, so there is no ${what} ${i}`);
+  throw new ExprError(`${name} has ${n} ${what}${s}, so there is no ${what} ${i}. Positions start at 0: the first is ${what} 0, the last is ${what} ${n - 1}.`);
+}
+
 export class Runtime {
   constructor(project, opts = {}) {
     this.project = project;
@@ -180,10 +188,11 @@ export class Runtime {
   itemClick(instanceId, index) {
     const inst = this.byId.get(instanceId);
     const items = inst && this.globals.get(inst.props.source);
-    if (!Array.isArray(items) || index < 1 || index > items.length) return;
-    // the clicked row stays highlighted until the list or table it shows changes (a removed row can't stay picked)
+    if (!Array.isArray(items) || !Number.isInteger(index) || index < 0 || index >= items.length) return;
+    // index: the position from 0 (the first item is 0). The clicked row stays highlighted until the list or table
+    // it shows changes (a removed row can't stay picked); selected is null when none is.
     if (inst.selected !== index) { inst.selected = index; this.#changed(); }
-    this.fire('itemClicked', { object: inst.object, instance: inst, clicked: { object: inst.object, index, item: items[index - 1] } });
+    this.fire('itemClicked', { object: inst.object, instance: inst, clicked: { object: inst.object, index, item: items[index] } });
   }
   // An Embed's page sent a value (already checked: a name it lists, one plain value). Sim.period reads the latest.
   embedMessage(instanceId, name, value) {
@@ -268,12 +277,9 @@ export class Runtime {
     return n;
   }
   tableChange(name, fn) { fn(this.tableOf(name)); this.#changed(name); }
-  checkRow(t, i, name) {
-    if (!Number.isInteger(i) || i < 1 || i > t.length) throw new ExprError(`${name} has ${t.length} row${t.length === 1 ? '' : 's'}, so there is no row ${i}. Rows are numbered from 1.`);
-  }
-  checkIndex(l, i) {
-    if (!Number.isInteger(i) || i < 1 || i > l.length) throw new ExprError(`The list has ${l.length} item${l.length === 1 ? '' : 's'}, so there is no item ${i}. Items are numbered from 1.`);
-  }
+  // positions count from 0: the first row is row 0, the last is row count - 1
+  checkRow(t, i, name) { checkPosition(t, i, name, 'row'); }
+  checkIndex(l, i, name = 'The list') { checkPosition(l, i, name, 'item'); }
   instVar(inst, name) {
     if (!(name in inst.vars)) throw new ExprError(`${inst.object} has no variable called "${name}"`);
     return inst.vars[name];
@@ -393,7 +399,7 @@ export class Runtime {
         if ((kind === 'list' || kind === 'table') && (p === 'clickedItem' || p === 'clickedIndex')) {
           // the item clicked in this list: Results.clickedItem, Results.clickedIndex (from 0, like Songs[0])
           if (ctx.clicked?.object !== o) throw new ExprError(`${o}.${p} only works in a "${o} item clicked" event`);
-          return p === 'clickedIndex' ? ctx.clicked.index - 1 : ctx.clicked.item;
+          return p === 'clickedIndex' ? ctx.clicked.index : ctx.clicked.item;
         }
         p = storedProp(kind, p); // Card.width is kept as w, Title.colour as color
         const list = this.pickList(ctx, o);
@@ -464,7 +470,7 @@ export class Runtime {
 
   #changed(name) {
     this.version++;
-    if (name) for (const inst of this.allInstances) if (inst.selected && inst.props.source === name) inst.selected = 0;
+    if (name) for (const inst of this.allInstances) if (inst.selected != null && inst.props.source === name) inst.selected = null;
     if (name && this.remembered?.has(name)) { try { this.store?.save(name, this.globals.get(name)); } catch { /* storage blocked: the app still runs */ } }
     this.hooks.onChange?.();
   }
@@ -600,10 +606,10 @@ export class Runtime {
       else {
         const n = this.evalExpr(c.count, ctx);
         if (typeof n !== 'number' || n < 0) throw new ExprError('Repeat needs a number of times, like 3');
-        items = Array.from({ length: Math.floor(n) }, (_, i) => i + 1);
+        items = Array.from({ length: Math.floor(n) }, (_, i) => i); // Repeat 3 times counts 0, 1, 2 (like range(3))
       }
       if (items.length > 1000) { this.#error(ev.id, 'That loop would run more than 1000 times, so it was stopped.'); items = items.slice(0, 1000); }
-      return items.map((item, i) => ({ index: i + 1, item }));
+      return items.map((item, i) => ({ index: i, item })); // LoopIndex from 0, like Songs[0]
     } catch (e) {
       if (e instanceof ExprError) { this.#error(ev.id, this.#where(ctx, e.message)); return []; }
       throw e;

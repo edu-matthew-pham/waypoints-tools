@@ -183,7 +183,7 @@ export const RENDER = {
       if (inner._key === key) return;
       inner._key = key;
       inner.replaceChildren(...(items.length
-        ? items.map((it, i) => h('div', { class: 'lst-row' + (p.selected === i + 1 ? ' sel' : ''), role: 'listitem', 'data-index': String(i + 1), 'aria-selected': p.selected === i + 1 ? 'true' : null }, isPicValue(it) || isSoundValue(it) ? thumb(it) : Array.isArray(it) ? it.join(', ') : String(it)))
+        ? items.map((it, i) => h('div', { class: 'lst-row' + (p.selected === i ? ' sel' : ''), role: 'listitem', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null }, isPicValue(it) || isSoundValue(it) ? thumb(it) : Array.isArray(it) ? it.join(', ') : String(it)))
         : [h('div', { class: 'lst-empty' }, p.source ? 'Empty list' : 'Choose a list in Properties')]));
     },
   },
@@ -201,7 +201,7 @@ export const RENDER = {
       inner.replaceChildren(h('div', { class: 'tbl-scroll' }, h('table', {},
         h('thead', {}, h('tr', { role: 'row' }, fields.map((f) => cell('th', f)))),
         h('tbody', {}, rows.length
-          ? rows.map((r, i) => h('tr', { class: 'lst-row tbl-row' + (p.selected === i + 1 ? ' sel' : ''), role: 'row', 'data-index': String(i + 1), 'aria-selected': p.selected === i + 1 ? 'true' : null }, fields.map((f) => {
+          ? rows.map((r, i) => h('tr', { class: 'lst-row tbl-row' + (p.selected === i ? ' sel' : ''), role: 'row', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null }, fields.map((f) => {
             const v = r && f in r ? r[f] : '';
             return (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? h('td', { role: 'cell' }, thumb(v)) : cell('td', String(v));
           })))

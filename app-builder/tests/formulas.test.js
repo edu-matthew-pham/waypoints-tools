@@ -1,5 +1,5 @@
-// Formulas accept the code-shaped forms of event text (13 Dec 2026, event text step 1). Additive: the old forms
-// (item(Songs, 1), ClickedIndex, Card.w, =, ≥) still work and still count from 1 until the count-from-0 step.
+// Formulas accept the code-shaped forms of event text (13 Dec 2026, event text step 1). The old forms
+// (item(Songs, 0), ClickedIndex, Card.w, =, ≥) still work; since the count-from-0 step every form counts from 0.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Runtime } from '../src/core/runtime.js';
@@ -42,7 +42,7 @@ test('positions in brackets count from 0: Songs[0], Songs[1].title, Journal[coun
   assert.equal(rt.evalExpr('Journal[0]', ctx()), 'one');
   assert.equal(rt.evalExpr('Journal[count(Journal) - 1]', ctx()), 'two');
   assert.equal(rt.evalExpr('"First: {Songs[0].title}"', ctx()), 'First: Blue');
-  assert.equal(rt.evalExpr('item(Songs, 1).title', ctx()), 'Blue'); // the old form is unchanged for now (from 1)
+  assert.equal(rt.evalExpr('item(Songs, 0).title', ctx()), 'Blue'); // the same as Songs[0]
   for (const src of ['Songs[0].title', 'Journal[Total]', 'Songs[count(Songs) - 1].length', 'Songs[0].title & "!"']) ok(src);
 });
 
@@ -103,9 +103,9 @@ test('Results.clickedItem and Results.clickedIndex (from 0) belong to the list t
     newEvent({ conds: [{ type: 'onClicked', target: 'Go' }], actions: [{ type: 'setText', target: 'Msg', value: 'Results.clickedItem' }] }),
   );
   const rt = run(p);
-  rt.itemClick(find(rt, 'Results').id, 2); // the second item (itemClick still counts from 1 inside)
+  rt.itemClick(find(rt, 'Results').id, 1); // the second item
   assert.equal(find(rt, 'Msg').props.text, '1: two');
-  rt.itemClick(find(rt, 'View').id, 1);
+  rt.itemClick(find(rt, 'View').id, 0);
   assert.equal(find(rt, 'Msg').props.text, '0: Blue 3');
   rt.click(find(rt, 'Go').id);
   assert.match(rt.errors.at(-1).message, /Results\.clickedItem only works in a "Results item clicked" event/);

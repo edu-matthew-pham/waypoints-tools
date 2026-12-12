@@ -126,6 +126,8 @@ select.ctl { padding-right: 4px; }
 .ev-tools { display: flex; gap: 2px; }
 .ev-children { margin: 0 12px 10px 28px; padding-left: 12px; border-left: 2px solid var(--line); }
 .ev-warn { font-size: 12px; color: var(--bad); padding: 0 12px 8px; }
+.ev-note { font-size: 12px; color: #8a5a00; background: #fff6e0; border-radius: 6px; margin: 0 12px 8px; padding: 5px 8px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.item.pos-check { outline: 2px solid #e0a100; outline-offset: 1px; }
 .es-addev { margin-top: 6px; }
 .val.bad { color: var(--bad); }
 .val.expr { background: #f3f4f8; border-radius: 6px; padding: 1px 6px; }

@@ -1,0 +1,182 @@
+// Apps saved before App Builder counted positions from 0 (project version 1) are converted when they open (version 2).
+// Decided 13 Dec 2026 (Matthew): teach counting from 0, as Python, JavaScript, MakeCode and Construct do.
+// Plan: Project doc claude/zero-based-migration-plan.md.
+//
+//   Converted:   a number in a position box (Remove item 2 → item 1), item(L, 2) → item(L, 1),
+//                item(L, count(L)) → item(L, count(L) - 1), item(L, count(L) - 1) → item(L, count(L) - 2)
+//   Unchanged:   ClickedIndex and LoopIndex used as positions (item(Songs, ClickedIndex), Remove row LoopIndex):
+//                both sides now count from 0
+//   Flagged:     what can't be known: ClickedIndex or LoopIndex shown or used in sums ("Song {LoopIndex}",
+//                LoopIndex * 50, kept in a variable), a position worked out some other way (Remove item n), and
+//                LoopItem inside a Repeat (it counted 1, 2, 3; now 0, 1, 2). The block gets positionCheck: true and
+//                the event sheet shows an amber note until the student says it's right. Nothing flagged is changed.
+import { CONDITIONS, ACTIONS } from './catalog.js';
+import { parse, ExprError } from './expr.js';
+
+export const POSITIONS_FROM = 2; // the project version that counts from 0
+const POSITION_PARAMS = { listRemoveAt: 'index', listSet: 'index', tableSet: 'index', tableRemove: 'index' };
+const QUOTES = new Set(['"', '“', '”']);
+const INDEX_NAMES = new Set(['LoopIndex', 'ClickedIndex']);
+
+// What a position is counted from: const (a plain number), one (count(L): the last when counting from 1),
+// auto (LoopIndex, ClickedIndex: they switch too), unknown
+function kindOf(n) {
+  switch (n.k) {
+    case 'num': return 'const';
+    case 'neg': return kindOf(n.e) === 'const' ? 'const' : 'unknown';
+    case 'call': return n.name === 'count' ? 'one' : 'unknown';
+    case 'var': return INDEX_NAMES.has(n.name) ? 'auto' : 'unknown';
+    case 'prop': return n.prop === 'clickedIndex' ? 'auto' : 'unknown';
+    case 'bin': {
+      const a = kindOf(n.l), b = kindOf(n.r);
+      if (n.op === '+' || n.op === '-') {
+        if (b === 'const') return a;
+        if (n.op === '+' && a === 'const') return b;
+        return 'unknown';
+      }
+      return a === 'const' && b === 'const' && n.op !== '&' ? 'const' : 'unknown';
+    }
+  }
+  return 'unknown';
+}
+function positionKind(src) {
+  if (!String(src).trim()) return 'empty';
+  try { return kindOf(parse(String(src))); } catch (e) { if (e instanceof ExprError) return 'unknown'; throw e; }
+}
+// one less: "2" → "1", "count(L)" → "count(L) - 1", "count(L) - 1" → "count(L) - 2", "count(L) + 1" → "count(L)"
+function oneLess(src) {
+  const lead = src.match(/^\s*/)[0], trail = src.match(/\s*$/)[0], body = src.trim();
+  if (/^\d+$/.test(body)) return lead + String(Number(body) - 1) + trail;
+  const m = body.match(/^(.*\S)\s*([+-])\s*(\d+)$/s);
+  if (m && positionKind(m[1]) !== 'unknown') {
+    const v = (m[2] === '+' ? 1 : -1) * Number(m[3]) - 1;
+    return lead + (v === 0 ? m[1] : `${m[1]} ${v > 0 ? '+' : '-'} ${Math.abs(v)}`) + trail;
+  }
+  return `${lead}${body} - 1${trail}`;
+}
+
+// A position: converted when it can be, else flagged (and any item(...) inside it still converted)
+function convertPosition(src, found) {
+  const kind = positionKind(src);
+  if (kind === 'empty' || kind === 'auto') return src;
+  if (kind === 'const' || kind === 'one') return oneLess(src);
+  found.check = true;
+  return convertExpr(src, found);
+}
+
+// the end of text in quotes that starts at i (the tokenizer's rule: any quote ends it); {…} parts are code
+function stringEnd(src, i) {
+  let j = i + 1;
+  while (j < src.length && !QUOTES.has(src[j])) j++;
+  return j; // the closing quote, or src.length
+}
+// split "a, b" at top-level commas, stepping over brackets and text
+function splitArgs(s) {
+  const out = []; let depth = 0, start = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (QUOTES.has(c)) { i = stringEnd(s, i); continue; }
+    if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) depth--;
+    else if (c === ',' && depth === 0) { out.push(s.slice(start, i)); start = i + 1; }
+  }
+  out.push(s.slice(start));
+  return out;
+}
+function closing(src, open) { // the ) that matches the ( at open, or -1
+  let depth = 0;
+  for (let i = open; i < src.length; i++) {
+    const c = src[i];
+    if (QUOTES.has(c)) { i = stringEnd(src, i); continue; }
+    if (c === '(') depth++;
+    else if (c === ')' && --depth === 0) return i;
+  }
+  return -1;
+}
+
+// Rewrite a value box: every item(L, n) converted, the {…} parts of text included. found collects
+// { check: an index used as a value or a position it can't work out, loopItem: LoopItem used }
+export function convertExpr(src, found = {}) {
+  src = String(src ?? '');
+  let out = '', i = 0;
+  while (i < src.length) {
+    const c = src[i];
+    if (QUOTES.has(c)) {
+      const end = stringEnd(src, i);
+      out += c + convertText(src.slice(i + 1, end), found) + (src[end] ?? '');
+      i = end + 1; continue;
+    }
+    if (/[A-Za-z_]/.test(c) && !/[A-Za-z0-9_.]/.test(src[i - 1] || '')) {
+      let j = i; while (/[A-Za-z0-9_]/.test(src[j] || '')) j++;
+      const name = src.slice(i, j);
+      let k = j; while (/\s/.test(src[k] || '')) k++;
+      if (name === 'item' && src[k] === '(') {
+        const end = closing(src, k);
+        if (end > 0) {
+          const args = splitArgs(src.slice(k + 1, end));
+          if (args.length === 2) {
+            out += src.slice(i, k + 1) + convertExpr(args[0], found) + ',' + convertPosition(args[1], found) + ')';
+            i = end + 1; continue;
+          }
+        }
+      }
+      if (INDEX_NAMES.has(name)) found.check = true;
+      if (name === 'LoopItem') found.loopItem = true;
+      out += name; i = j; continue;
+    }
+    out += c; i++;
+  }
+  return out;
+}
+// text in quotes: only its {…} parts are code ({{ and }} are a brace in the text)
+function convertText(t, found) {
+  let out = '', i = 0;
+  while (i < t.length) {
+    const ch = t[i];
+    if ((ch === '{' || ch === '}') && t[i + 1] === ch) { out += ch + ch; i += 2; continue; }
+    if (ch === '{') {
+      const end = t.indexOf('}', i + 1);
+      if (end < 0) { out += t.slice(i); break; }
+      out += '{' + convertExpr(t.slice(i + 1, end), found) + '}';
+      i = end + 1; continue;
+    }
+    out += ch; i++;
+  }
+  return out;
+}
+
+// every value box of a block: expr params, a row's field boxes, a call's arguments
+function convertItem(item, entry, loop) {
+  const found = {};
+  for (const p of entry?.params || []) {
+    if (p.type === 'expr' && typeof item[p.name] === 'string') {
+      item[p.name] = POSITION_PARAMS[item.type] === p.name ? convertPosition(item[p.name], found) : convertExpr(item[p.name], found);
+    } else if ((p.type === 'fields' || p.type === 'args') && item[p.name]) {
+      for (const k of Object.keys(item[p.name])) item[p.name][k] = convertExpr(item[p.name][k], found);
+    }
+  }
+  if (found.check || (found.loopItem && loop === 'repeat')) item.positionCheck = true;
+}
+function convertEvents(events, loop = null) {
+  for (const ev of events || []) {
+    let here = loop;
+    for (const c of ev.conds || []) if (CONDITIONS[c.type]?.loop) here = CONDITIONS[c.type].loop;
+    for (const c of ev.conds || []) convertItem(c, CONDITIONS[c.type], here);
+    for (const a of ev.actions || []) convertItem(a, ACTIONS[a.type], here);
+    convertEvents(ev.children, here);
+  }
+}
+
+// Convert a project saved before positions counted from 0 (version below 2), in place. Safe to call on any project.
+export function countFromZero(p) {
+  if ((Number(p.version) || 1) >= POSITIONS_FROM) return p;
+  for (const s of p.screens || []) convertEvents(s.events);
+  convertEvents(p.allScreens?.events);
+  for (const f of p.functions || []) convertEvents(f.events);
+  p.version = POSITIONS_FROM;
+  return p;
+}
+
+// the blocks of an event that need checking (positionCheck), for the amber note
+export const positionChecks = (ev) => [...(ev.conds || []), ...(ev.actions || [])].filter((x) => x.positionCheck);
+export function clearPositionChecks(ev) { for (const x of [...(ev.conds || []), ...(ev.actions || [])]) delete x.positionCheck; }

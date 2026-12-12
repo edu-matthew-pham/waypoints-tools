@@ -240,12 +240,14 @@ const FUNCS = {
   lower:  { n: 1, f: (v) => String(v).toLowerCase() },
   str:    { n: 1, f: (v) => fmt(v) },
 };
-const needList = (v, fn) => { if (!Array.isArray(v)) throw new ExprError(`${fn}() needs a list, like ${fn}(myList${fn === 'item' ? ', 1' : ''})`); return v; };
+const needList = (v, fn) => { if (!Array.isArray(v)) throw new ExprError(`${fn}() needs a list, like ${fn}(myList${fn === 'item' ? ', 0' : ''})`); return v; };
 FUNCS.count = { n: 1, f: (l) => needList(l, 'count').length };
-FUNCS.item = { n: 2, f: (l, i) => {
+FUNCS.item = { n: 2, f: (l, i) => { // item(Songs, 0) is the first, the same as Songs[0]
   needList(l, 'item'); needNum(i);
-  if (i < 1 || i > l.length || !Number.isInteger(i)) throw new ExprError(`The list has ${l.length} item${l.length === 1 ? '' : 's'}, so there is no item ${fmt(i)}. Items are numbered from 1.`);
-  return l[i - 1];
+  if (i < 0 || i >= l.length || !Number.isInteger(i)) {
+    throw new ExprError(l.length ? `The list has ${l.length} item${l.length === 1 ? '' : 's'}, so there is no item ${fmt(i)}. Positions start at 0: the first is item 0, the last is item ${l.length - 1}.` : `The list is empty, so there is no item ${fmt(i)}`);
+  }
+  return l[i];
 } };
 FUNCS.contains = { n: 2, f: (t, part) => fmt(t).includes(fmt(part)) };
 FUNCS.join = { n: 2, f: (l, sep) => needList(l, 'join').map(fmt).join(fmt(sep)) };
@@ -258,7 +260,7 @@ export const LOOP_NAMES = ['LoopIndex', 'LoopItem', 'ClickedIndex', 'ClickedItem
 export const COLLECTIONS = { Pictures: 'picture', Sounds: 'sound' };
 const isCollection = (name, owns) => Object.hasOwn(COLLECTIONS, name) && !owns(name);
 
-// Songs[2]: a position in a list or table, from 0. what = how to name it in a message (Songs, or "the list")
+// Songs[2]: a position in a list or table, from 0 (like item(Songs, 2)). what = how to name it in a message (Songs, or "the list")
 export function atPosition(list, i, what = 'the list') {
   if (!Array.isArray(list)) throw new ExprError(`[ ] picks an item from a list or a row from a table, but ${what} isn't one`);
   if (typeof i !== 'number' || !Number.isInteger(i)) throw new ExprError(`Put a whole number inside [ ], like ${what}[0] (0 is the first)`);
@@ -408,7 +410,7 @@ export const FUNCTION_HELP = {
   len:    ['len(text)', 'How many characters are in some text.', 'len(Name.text)'],
   upper:  ['upper(text)', 'Text in CAPITALS. (uppercase() also works.)', 'upper(Name.text)'],
   count:  ['count(list)', 'How many items are in a list, or rows in a table.', 'count(journal)'],
-  item:   ['item(list, n)', 'Item number n of a list (the first is 1). For a table, row n: add .field', 'item(Songs, 2).artist'],
+  item:   ['item(list, n)', 'The item at position n of a list (the first is 0, like list[n]). For a table, row n: add .field', 'item(Songs, 0).artist'],
   join:   ['join(list, between)', 'All the items as one piece of text.', 'join(chores, ", ")'],
   lower:  ['lower(text)', 'Text in lower case. (lowercase() also works.)', 'lower(Name.text)'],
   contains: ['contains(text, part)', 'true if the text has the part in it (capitals count).', 'contains(lower(LoopItem.title), lower(Search.text))'],

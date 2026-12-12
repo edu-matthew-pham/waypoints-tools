@@ -411,7 +411,7 @@ test('images: built-in and uploaded pictures, Set picture action, names stay uni
 
 // ---- lists ----
 const listProject = (events, start = ['Milk', 'Eggs']) => ({
-  version: 1, name: 'l', features: { level: 3 },
+  version: 2, name: 'l', features: { level: 3 },
   variables: [{ name: 'shop', value: start }, { name: 'total', value: 0 }, { name: 'out', value: '' }],
   screens: [{ id: 's', name: 'S', objects: [
     { name: 'Items', kind: 'list', instanceVars: [], instances: [{ id: 'l1', x: 0, y: 0, w: 300, h: 200, text: '', visible: true, vars: {}, source: 'shop' }] },
@@ -420,10 +420,10 @@ const listProject = (events, start = ['Milk', 'Eggs']) => ({
 });
 const E = (id, conds, actions, children = []) => ({ id, else: false, conds, actions, children });
 
-test('lists: add, count, item (from 1), join, remove, clear; the project itself is not changed by a run', () => {
+test('lists: add, count, item (from 0), join, remove, clear; the project itself is not changed by a run', () => {
   const p = listProject([E('e', [{ type: 'onClicked', target: 'Go' }], [
     { type: 'listAdd', value: '"Bread"', list: 'shop' },
-    { type: 'setVar', var: 'out', value: 'count(shop) & ": " & item(shop, 1) & " / " & join(shop, "+")' },
+    { type: 'setVar', var: 'out', value: 'count(shop) & ": " & item(shop, 0) & " / " & join(shop, "+")' },
   ])]);
   const rt = new Runtime(p); rt.start(); rt.click('g');
   assert.equal(rt.getVar('out'), '3: Milk / Milk+Eggs+Bread');
@@ -431,14 +431,14 @@ test('lists: add, count, item (from 1), join, remove, clear; the project itself 
   assert.deepEqual(rt.errors, []);
 });
 
-test('lists: For each gives LoopItem and LoopIndex; Repeat counts from 1; Else after a loop that never ran', () => {
+test('lists: For each gives LoopItem and LoopIndex; Repeat counts from 0; Else after a loop that never ran', () => {
   const p = listProject([
     E('a', [{ type: 'onClicked', target: 'Go' }, { type: 'forEach', list: 'shop' }], [{ type: 'setVar', var: 'out', value: 'out & LoopIndex & LoopItem & " "' }]),
     E('b', [{ type: 'onClicked', target: 'Go' }, { type: 'repeat', count: '4' }], [{ type: 'addTo', value: 'LoopIndex', var: 'total' }]),
   ]);
   const rt = new Runtime(p); rt.start(); rt.click('g');
-  assert.equal(rt.getVar('out'), '1Milk 2Eggs ');
-  assert.equal(rt.getVar('total'), 10);
+  assert.equal(rt.getVar('out'), '0Milk 1Eggs ');
+  assert.equal(rt.getVar('total'), 6); // Repeat 4 times: 0 + 1 + 2 + 3
   const q = listProject([
     E('x', [{ type: 'everyTick' }, { type: 'forEach', list: 'shop' }], [{ type: 'addTo', value: '1', var: 'total' }]),
     { id: 'y', else: true, conds: [], actions: [{ type: 'setVar', var: 'out', value: '"empty"' }], children: [] },
@@ -447,14 +447,14 @@ test('lists: For each gives LoopItem and LoopIndex; Repeat counts from 1; Else a
   assert.equal(r2.getVar('out'), 'empty');
 });
 
-test('lists: adding inside For each cannot loop forever; bad item numbers explain counting from 1', () => {
+test('lists: adding inside For each cannot loop forever; bad item numbers explain counting from 0', () => {
   const p = listProject([
     E('a', [{ type: 'onClicked', target: 'Go' }, { type: 'forEach', list: 'shop' }], [{ type: 'listAdd', value: 'LoopItem', list: 'shop' }]),
-    E('b', [{ type: 'onClicked', target: 'Go' }], [{ type: 'setVar', var: 'out', value: 'item(shop, 0)' }]),
+    E('b', [{ type: 'onClicked', target: 'Go' }], [{ type: 'setVar', var: 'out', value: 'item(shop, 9)' }]),
   ]);
   const rt = new Runtime(p); rt.start(); rt.click('g');
   assert.equal(rt.globals.get('shop').length, 4);
-  assert.match(rt.errors[0].message, /numbered from 1/);
+  assert.match(rt.errors[0].message, /has 4 items, so there is no item 9\. Positions start at 0: the first is item 0, the last is item 3/);
   const r3 = new Runtime(listProject([E('c', [{ type: 'onStart' }], [{ type: 'setVar', var: 'out', value: 'LoopIndex' }])])); r3.start();
   assert.match(r3.errors[0].message, /only works inside/);
 });
@@ -465,8 +465,8 @@ test('lists: clicking an item gives ClickedItem / ClickedIndex (e.g. tap to remo
     { type: 'listRemoveAt', index: 'ClickedIndex', list: 'shop' },
   ])]);
   const rt = new Runtime(p); rt.start();
-  rt.itemClick('l1', 2);
-  assert.equal(rt.getVar('out'), '2Eggs');
+  rt.itemClick('l1', 1); // the second item
+  assert.equal(rt.getVar('out'), '1Eggs');
   assert.deepEqual(rt.globals.get('shop'), ['Milk']);
   assert.deepEqual(validateSheet(p.screens[0].events), []);
 });

@@ -37,7 +37,7 @@ const songs = (rt) => rt.getVar('Songs');
 test('a table is a list of records: item(..).field, count, LoopItem.field', () => {
   const rt = new Runtime(playlist());
   rt.start();
-  assert.equal(rt.evalExpr('item(Songs, 2).artist', { picked: new Map(), loop: [] }), 'Mo');
+  assert.equal(rt.evalExpr('item(Songs, 1).artist', { picked: new Map(), loop: [] }), 'Mo'); // from 0: the second row
   assert.equal(rt.evalExpr('count(Songs)', { picked: new Map(), loop: [] }), 2);
   rt.click(find(rt, 'Sum').id);
   assert.equal(rt.getVar('total'), 8);  // For each row adds every length
@@ -67,10 +67,11 @@ test('Set a field, Remove a row, Sort (numbers by size, text A to Z, stable), Cl
   assert.deepEqual(songs(rt).map((r) => r.title), ['apple', 'Arc', 'Blue']);   // capitals don't change the order
   ACTIONS.tableSort.run(rt, ctx, { table: 'Songs', field: 'artist', dir: 'up' });
   assert.deepEqual(songs(rt).map((r) => r.title), ['apple', 'Blue', 'Arc']);   // the two Kai rows keep their order
-  ACTIONS.tableSet.run(rt, ctx, { table: 'Songs', field: 'artist', index: '3', value: '"Lu"' });
+  ACTIONS.tableSet.run(rt, ctx, { table: 'Songs', field: 'artist', index: '2', value: '"Lu"' });
   assert.equal(songs(rt)[2].artist, 'Lu');
-  assert.throws(() => ACTIONS.tableRemove.run(rt, ctx, { table: 'Songs', index: '9' }), /3 rows, so there is no row 9/);
-  ACTIONS.tableRemove.run(rt, ctx, { table: 'Songs', index: '1' });
+  assert.throws(() => ACTIONS.tableRemove.run(rt, ctx, { table: 'Songs', index: '9' }), /3 rows, so there is no row 9\. Positions start at 0: the first is row 0, the last is row 2/);
+  assert.throws(() => ACTIONS.tableRemove.run(rt, ctx, { table: 'Songs', index: '3' }), /no row 3/);
+  ACTIONS.tableRemove.run(rt, ctx, { table: 'Songs', index: '0' });
   assert.equal(songs(rt).length, 2);
   ACTIONS.tableClear.run(rt, ctx, { table: 'Songs' });
   assert.equal(songs(rt).length, 0);
@@ -90,7 +91,7 @@ test('a variable can hold one row; its fields read with a dot', () => {
   const rt = new Runtime(playlist());
   rt.start();
   const ctx = { picked: new Map(), loop: [] };
-  rt.setVar('longest', rt.evalExpr('item(Songs, 2)', ctx));
+  rt.setVar('longest', rt.evalExpr('item(Songs, 1)', ctx));
   assert.equal(rt.evalExpr('longest.title & " by " & longest.artist', ctx), 'Arc by Mo');
   assert.throws(() => rt.evalExpr('longest.colour', ctx), /no field "colour"\. The fields are title, artist, length/);
   assert.throws(() => rt.evalExpr('total.title', ctx), /isn't a row of a table/);
@@ -101,8 +102,8 @@ test('clicking a row of a Table object: ClickedIndex and ClickedItem.field', () 
   p.screens[0].events.push(newEvent({ conds: [{ type: 'onItemClicked', target: 'View' }], actions: [{ type: 'setText', target: 'Total', value: 'ClickedIndex & ": " & ClickedItem.title' }] }));
   const rt = new Runtime(p);
   rt.start();
-  rt.itemClick(find(rt, 'View').id, 2);
-  assert.equal(find(rt, 'Total').props.text, '2: Arc');
+  rt.itemClick(find(rt, 'View').id, 1); // the second row
+  assert.equal(find(rt, 'Total').props.text, '1: Arc');
 });
 
 test('remember between visits: saved on change, loaded on start, forgotten on request', () => {
@@ -186,10 +187,10 @@ test('a clicked row stays selected until its table changes', () => {
   const rt = new Runtime(p);
   rt.start();
   const view = find(rt, 'View');
-  rt.itemClick(view.id, 2);
-  assert.equal(view.selected, 2);
+  rt.itemClick(view.id, 0);
+  assert.equal(view.selected, 0); // the first row (positions from 0)
   rt.tableChange('Songs', (rows) => rows.pop());
-  assert.equal(view.selected, 0);
+  assert.equal(view.selected, null);
 });
 
 test('paste rows from a spreadsheet: header skipped, numbers checked, rows added', async () => {
@@ -230,7 +231,7 @@ test('linked tables: keys, renaming a key or a table, deleting a table, the nest
   assert.equal(p.variables[1].table.fields[1].to, 'Lists');
   // a linked field is text to the app: For each + a condition finds a playlist's songs
   const rt = new Runtime(p); rt.start();
-  assert.equal(rt.evalExpr('item(Songs, 1).playlist', { picked: new Map(), loop: [] }), 'Focus');
+  assert.equal(rt.evalExpr('item(Songs, 0).playlist', { picked: new Map(), loop: [] }), 'Focus');
   unlinkTable(p, 'Lists');
   assert.equal(p.variables[1].table.fields[1].type, 'text');
   // a project whose link points at a missing table loads with that field as text

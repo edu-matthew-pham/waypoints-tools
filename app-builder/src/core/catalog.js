@@ -141,22 +141,22 @@ export const CONDITIONS = {
   onItemClicked: {
     category: 'Object', label: 'An item in {target} is clicked', trigger: 'itemClicked', object: 'target',
     params: [obj({ kinds: ['list', 'table'] })],
-    help: 'ClickedItem is the item (or row) that was clicked, and ClickedIndex is its number (from 1). For a table, ClickedItem.title is one field of that row.',
+    help: 'ClickedItem is the item (or row) that was clicked, and ClickedIndex is its position (from 0: the first is 0). For a table, ClickedItem.title is one field of that row.',
   },
   forEachRow: {
     category: 'Tables', label: 'For each row in table {table}', loop: 'each',
     params: [{ name: 'table', type: 'table' }],
-    help: 'Runs the event once for every row. Inside it, LoopItem is the row (LoopItem.title is one field) and LoopIndex is its number (from 1).',
+    help: 'Runs the event once for every row. Inside it, LoopItem is the row (LoopItem.title is one field) and LoopIndex is its position (from 0: the first is 0).',
   },
   forEach: {
     category: 'Lists', label: 'For each item in list {list}', loop: 'each',
     params: [{ name: 'list', type: 'list' }],
-    help: 'Runs the event once for every item. Inside it, LoopItem is the item and LoopIndex is its number (from 1).',
+    help: 'Runs the event once for every item. Inside it, LoopItem is the item and LoopIndex is its position (from 0: the first is 0).',
   },
   repeat: {
     category: 'System', label: 'Repeat {count} times', loop: 'repeat',
     params: [expr('count', '3')],
-    help: 'Runs the event that many times. Inside it, LoopIndex counts 1, 2, 3 ...',
+    help: 'Runs the event that many times. Inside it, LoopIndex counts 0, 1, 2 ... (3 times is 0, 1, 2).',
   },
   listHas: {
     category: 'Lists', label: 'List {list} contains {value}',
@@ -373,8 +373,8 @@ export const ACTIONS = {
   },
   listRemoveAt: {
     category: 'Lists', label: 'Remove item {index} from list {list}',
-    params: [expr('index', '1'), { name: 'list', type: 'list' }],
-    run: (rt, ctx, p) => { const i = num(rt.evalExpr(p.index, ctx)); rt.listChange(p.list, (l) => { rt.checkIndex(l, i); l.splice(i - 1, 1); }); },
+    params: [expr('index', '0'), { name: 'list', type: 'list' }],
+    run: (rt, ctx, p) => { const i = num(rt.evalExpr(p.index, ctx)); rt.listChange(p.list, (l) => { rt.checkIndex(l, i, p.list); l.splice(i, 1); }); },
   },
   listRemoveValue: {
     category: 'Lists', label: 'Remove {value} from list {list}',
@@ -383,8 +383,8 @@ export const ACTIONS = {
   },
   listSet: {
     category: 'Lists', label: 'Set item {index} of list {list} to {value}',
-    params: [expr('index', '1'), { name: 'list', type: 'list' }, expr()],
-    run: (rt, ctx, p) => { const i = num(rt.evalExpr(p.index, ctx)); const v = rt.evalExpr(p.value, ctx); rt.listChange(p.list, (l) => { rt.checkIndex(l, i); l[i - 1] = v; }); },
+    params: [expr('index', '0'), { name: 'list', type: 'list' }, expr()],
+    run: (rt, ctx, p) => { const i = num(rt.evalExpr(p.index, ctx)); const v = rt.evalExpr(p.value, ctx); rt.listChange(p.list, (l) => { rt.checkIndex(l, i, p.list); l[i] = v; }); },
   },
   listClear: {
     category: 'Lists', label: 'Clear list {list}',
@@ -405,17 +405,17 @@ export const ACTIONS = {
   },
   tableSet: {
     category: 'Tables', label: 'Set {field} of row {index} in table {table} to {value}',
-    params: [{ name: 'field', type: 'field' }, expr('index', '1'), { name: 'table', type: 'table' }, expr()],
+    params: [{ name: 'field', type: 'field' }, expr('index', '0'), { name: 'table', type: 'table' }, expr()],
     run: (rt, ctx, p) => {
       const i = num(rt.evalExpr(p.index, ctx));
       const v = rt.toField(p.table, p.field, rt.evalExpr(p.value, ctx));
-      rt.tableChange(p.table, (t) => { rt.checkRow(t, i, p.table); t[i - 1] = { ...t[i - 1], [p.field]: v }; });
+      rt.tableChange(p.table, (t) => { rt.checkRow(t, i, p.table); t[i] = { ...t[i], [p.field]: v }; });
     },
   },
   tableRemove: {
     category: 'Tables', label: 'Remove row {index} from table {table}',
-    params: [expr('index', '1'), { name: 'table', type: 'table' }],
-    run: (rt, ctx, p) => { const i = num(rt.evalExpr(p.index, ctx)); rt.tableChange(p.table, (t) => { rt.checkRow(t, i, p.table); t.splice(i - 1, 1); }); },
+    params: [expr('index', '0'), { name: 'table', type: 'table' }],
+    run: (rt, ctx, p) => { const i = num(rt.evalExpr(p.index, ctx)); rt.tableChange(p.table, (t) => { rt.checkRow(t, i, p.table); t.splice(i, 1); }); },
   },
   tableClear: {
     category: 'Tables', label: 'Clear table {table}',
@@ -552,13 +552,13 @@ const PARAM_HELP = {
   'compareText.value': 'The text to compare with, in "quotes", e.g. "⬜".',
   'listHas.value': 'The item to look for, e.g. "Milk" or a variable.',
   'listAdd.value': 'The item to add: "text in quotes", a number, or something like Name.text.',
-  'listRemoveAt.index': 'Which item: 1 is the first, count(list) is the last.',
+  'listRemoveAt.index': 'Which item: 0 is the first, count(list) - 1 is the last.',
   'listRemoveValue.value': 'The item to remove (the first one that matches).',
-  'listSet.index': 'Which item: 1 is the first.',
+  'listSet.index': 'Which item: 0 is the first.',
   'listSet.value': 'The new value for that item.',
-  'tableSet.index': 'Which row: 1 is the first, LoopIndex inside For each, ClickedIndex when a row is clicked.',
+  'tableSet.index': 'Which row: 0 is the first, LoopIndex inside For each, ClickedIndex when a row is clicked.',
   'tableSet.value': 'The new value for that field: a number, "text in quotes", or something like Name.text.',
-  'tableRemove.index': 'Which row: 1 is the first, count(table) is the last, ClickedIndex is the clicked row.',
+  'tableRemove.index': 'Which row: 0 is the first, count(table) - 1 is the last, ClickedIndex is the clicked row.',
   'repeat.count': 'How many times: a number or a variable.',
   'setSize.value': 'A number of pixels, or a calculation like (water / goal) * 300.',
   'setText.value': 'The text to show. Put words in "quotes", with a value in curly brackets, e.g. "Total: {minutes} min"',

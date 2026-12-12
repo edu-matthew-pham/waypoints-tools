@@ -20,6 +20,7 @@
 import { OPERATORS, defaultParams, validateSheet, entryFor, CONDITIONS, KEYS, SORT_DIRS } from '../core/catalog.js';
 import { check } from '../core/expr.js';
 import { newEvent } from '../core/project.js';
+import { positionChecks, clearPositionChecks } from '../core/count-from-0.js';
 import { COMPONENTS } from '../core/components.js';
 import { canUse } from '../edu/features.js';
 import { h } from './dom.js';
@@ -129,7 +130,17 @@ export class EventSheet extends HTMLElement {
     const row = h('div', { class: 'ev seq' + (msgs ? ' bad' : ''), 'data-id': ev.id, 'data-ab': 'event' },
       h('div', { class: 'ev-main' }, h('div', { class: 'ev-conds' }, h('div', { class: 'badge when-called', title: 'A function runs when an event calls it' }, 'When called')), acts));
     if (msgs) row.append(h('div', { class: 'ev-warn' }, '⚠ ' + msgs.join(' ')));
+    this._positionNote(row, ev);
     return row;
+  }
+
+  // Apps made when positions started at 1 (core/count-from-0.js): an amber note on an event with a block to check,
+  // until the student says it's right
+  _positionNote(row, ev) {
+    if (!positionChecks(ev).length) return;
+    row.append(h('div', { class: 'ev-note', 'data-ab': 'position-check' },
+      h('span', {}, '⚑ This app was made when positions started at 1. Now the first is 0 (LoopIndex and ClickedIndex too): check the marked block' + (positionChecks(ev).length > 1 ? 's' : '') + '.'),
+      this.edit || this.guided ? h('button', { class: 'mini', type: 'button', 'data-ab': 'position-checked', onclick: () => { clearPositionChecks(ev); this._changed(); } }, 'It’s right') : null));
   }
 
   _addBtn(kind, ev, depth) {
@@ -175,6 +186,7 @@ export class EventSheet extends HTMLElement {
           } }, '⋯')));
       row.append(main);
       if (msgs) row.append(h('div', { class: 'ev-warn' }, '⚠ ' + msgs.join(' ')));
+      this._positionNote(row, ev);
       if (ev.children.length) row.append(h('div', { class: 'ev-children' }, ...this._rows(ev.children, depth + 1, issues)));
       return row;
     });
@@ -219,7 +231,7 @@ export class EventSheet extends HTMLElement {
   _item(kind, ev, list, item, idx) {
     const entry = entryFor(kind, item.type);
     const guided = this.guided;
-    const el = h(guided ? 'button' : 'div', { 'data-ab': 'item:' + item.type, 'data-ab-target': item.target ?? null, class: 'item ' + kind + (entry?.trigger ? ' trig' : '') + (guided ? ' guided' : ''), type: guided ? 'button' : null });
+    const el = h(guided ? 'button' : 'div', { 'data-ab': 'item:' + item.type, 'data-ab-target': item.target ?? null, class: 'item ' + kind + (entry?.trigger ? ' trig' : '') + (guided ? ' guided' : '') + (item.positionCheck ? ' pos-check' : ''), type: guided ? 'button' : null });
     if (!entry) {
       el.classList.add('bad');
       el.append(h('span', {}, `Unknown ${kind === 'cond' ? 'condition' : 'action'}: ${item.type}`));

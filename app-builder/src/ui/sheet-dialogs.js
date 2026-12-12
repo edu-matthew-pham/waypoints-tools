@@ -334,7 +334,7 @@ export function openExpressionBrowser(sheet, insert) {
       ...(sc.tableFields?.[t] || []).map((f) => ({ code: `item(${t}, 1).${f}`, desc: `the ${f} of the first row` })),
       ...(sc.tableFields?.[t] || []).map((f) => ({ code: `LoopItem.${f}`, desc: `the ${f} of this row (inside For each row)` })),
       ...(sc.tableFields?.[t] || []).map((f) => ({ code: `ClickedItem.${f}`, desc: `the ${f} of the clicked row`, extra: true }))])],
-    ['Inside loops and list clicks', [{ code: 'LoopIndex', desc: 'which time round (1, 2, 3 ...)' }, { code: 'LoopItem', desc: 'the item this time round' }, { code: 'ClickedItem', desc: 'the list item that was clicked' }, { code: 'ClickedIndex', desc: 'its number' }]],
+    ['Inside loops and list clicks', [{ code: 'LoopIndex', desc: 'which time round (0, 1, 2 ...)' }, { code: 'LoopItem', desc: 'the item this time round' }, { code: 'ClickedItem', desc: 'the list item that was clicked' }, { code: 'ClickedIndex', desc: 'its position (the first is 0)' }]],
     ...sc.objects.map((o) => [o.name + ' (' + kindLabel(o, COMPONENTS[o.kind]?.label || o.kind) + ')', [
       ...['text', ...(COMPONENTS[o.kind]?.exposes || [])].filter((p, i, a) => a.indexOf(p) === i).map((p) => ({ code: `${o.name}.${p}`, desc: PROP_HELP[p] })),
       ...o.vars.map((v) => ({ code: `${o.name}.${v}`, desc: 'its own variable' })),

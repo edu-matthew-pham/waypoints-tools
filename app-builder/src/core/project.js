@@ -13,6 +13,7 @@
 import { givesValue } from './functions.js';
 import { OBJECT_KINDS } from './catalog.js';
 import { readableProps, storedProp } from './components.js';
+import { countFromZero, POSITIONS_FROM } from './count-from-0.js';
 import { imageNames, soundNames } from './assets.js';
 import { messageNames } from './embed-bridge.js';
 
@@ -28,7 +29,7 @@ export const uid = (prefix = '') => prefix + Math.random().toString(36).slice(2,
 
 export function newScreen(name = 'Screen') { return { id: uid('s'), name, objects: [], events: [] }; }
 export function newProject(name = 'My app') {
-  return { version: 1, name, device: 'web', features: { level: 4 }, variables: [], screens: [newScreen('Home')] }; // New: everything offered; lessons set a level
+  return { version: POSITIONS_FROM, name, device: 'web', features: { level: 4 }, variables: [], screens: [newScreen('Home')] }; // New: everything offered; lessons set a level
 }
 export function newEvent(extra = {}) { return { id: uid('e'), else: false, conds: [], actions: [], children: [], ...extra }; }
 
@@ -264,5 +265,5 @@ export function checkProject(p) {
       for (const i of o.instances) { let id = String(i.id ?? ''); if (!id || seen.has(id)) { let n = 1; while (seen.has(`${id || 'i'}-${n}`)) n++; id = `${id || 'i'}-${n}`; } i.id = id; seen.add(id); }
     }
   }
-  return p;
+  return countFromZero(p); // saved before positions counted from 0 (version 1): converted (core/count-from-0.js)
 }
