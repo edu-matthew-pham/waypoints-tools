@@ -40,13 +40,13 @@
 
 - Title: text "Values journal" at 24, 30 size 342×36
 - Prompt: text "Which value did you show today?" at 24, 74 size 342×40
-- KindnessPicture: image "Kindness" at 58, 140 size 100×100; picture heart
+- KindnessPicture: image "Kindness" at 58, 140 size 100×100; picture: heart
 - KindnessButton: button "Kindness" at 24, 250 size 165×46
 - CouragePicture: image "Courage" at 235, 140 size 100×100
 - CourageButton: button "Courage" at 201, 250 size 165×46
-- HonestyPicture: image "Honesty" at 58, 340 size 100×100; picture tick
+- HonestyPicture: image "Honesty" at 58, 340 size 100×100; picture: tick
 - HonestyButton: button "Honesty" at 24, 450 size 165×46
-- RespectPicture: image "Respect" at 235, 340 size 100×100; picture smile
+- RespectPicture: image "Respect" at 235, 340 size 100×100; picture: smile
 - RespectButton: button "Respect" at 201, 450 size 165×46
 
 ## KindnessButton is clicked
@@ -86,7 +86,7 @@
 
 - Heading: text "My values in action" at 24, 30 size 342×36
 - Count: text at 24, 72 size 342×30
-- List: list at 24, 110 size 342×360; shows Journal
+- List: list at 24, 110 size 342×360; shows: Journal
 - AnotherButton: button "Add another" at 24, 490 size 342×48
 
 ## On start of screen
@@ -103,13 +103,13 @@
 - Cam: photo at 250, 340 size 300×225
 - Mic: recorder at 250, 488 size 300×104
 - Player: sound at 270, 540 size 260×52
-- Clip: video at 240, 392 size 320×200; link "https://commons.wikimedia.org/wiki/File:Example.webm"
+- Clip: video at 240, 392 size 320×200; link: "https://commons.wikimedia.org/wiki/File:Example.webm"
 - Show: image at 340, 472 size 120×120
 - KeepBtn: button "Button" at 325, 546 size 150×46
 - HomeBtn: button "Button" at 325, 546 size 150×46
 - Msg: text "Text" at 290, 560 size 220×32
-- Gallery: table at 170, 352 size 460×240; shows Clips
-- Names: list at 229, 372 size 342×220; shows People
+- Gallery: table at 170, 352 size 460×240; shows: Clips
+- Names: list at 229, 372 size 342×220; shows: People
 
 ## Pad is drawn on
 - Set Msg text to "lines: " & Pad.lines

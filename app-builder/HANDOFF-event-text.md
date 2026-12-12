@@ -25,6 +25,7 @@ language, defaults with reasons, collaborate before big assumptions, tools not m
   `uploaded picture/sound/page <name>`, `variable`/`list`/`table` lines (`(remembered)`), table rows as an indented
   Markdown table; objects `- Name: kind "text" at x, y size w×h; prop; prop`, object variables and copies as indented
   `- variable …` / `- copy …`.
+- Object properties are `name: value` pairs after the place, like CSS declarations (`; hidden: yes; colour: "#2f6fdd"; look: tick`), decided 13 Dec: one rule, any order when reading (text and `at`/`size` too, after `Name: kind`), printed in one standard order. A copy's own value is `variable done: 1`.
 - Places are optional when reading: an object without `at … size …` is placed like Add object (`addObject`).
 - Uploads: the text names them; the files stay in the app. Text alone gives "not found" placeholders, not errors.
 

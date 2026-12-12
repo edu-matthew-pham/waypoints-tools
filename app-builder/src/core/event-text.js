@@ -12,7 +12,8 @@
 //   # Function SaveEntry(text)           one per function (", only the picked ones" when Copy picked is set); while it is
 //                                        a plain list of actions (as the editor shows it), its "- " lines come straight after
 //   # Screen Home                        one per screen, in order: its objects as "- " lines, then its events
-//   - AddBtn: button "+10" at 24, 216 size 342×48; hidden      an object: name, kind, text, place, then anything else
+//   - AddBtn: button "+10" at 24, 216 size 342×48; hidden: yes   an object: name, kind, text, place, then its other
+//                                        properties as "name: value" (like CSS), in any order when read
 //
 //   ## SaveButton is clicked             an event: its conditions joined by "and" (no "When": a heading is an event)
 //   - Add 15 to variable Minutes          an action, worded exactly as its block
@@ -104,26 +105,23 @@ function appLines(project) {
 const KIND_WORD = Object.fromEntries(Object.values(COMPONENTS).map((c) => [c.id, c.label.toLowerCase()]));
 const SKIP = new Set(['id', 'x', 'y', 'w', 'h', 'text', 'visible', 'vars']);
 
-// Friendly words for an instance's other properties; anything without one is written "key value" (JSON value).
+// An instance's other properties, written like CSS declarations: "name: value", one rule for all of them, so they
+// can come in any order when read (decided 13 Dec 2026, Matthew). Values: numbers as they are, yes / no, names
+// (pictures, sounds, objects) as words, other text in quotes. Anything without a friendly name is "key: JSON value".
+const yn = (v) => (v ? 'yes' : 'no');
 function propWords(kind, key, v) {
   switch (key) {
-    case 'color': return `${kind === 'drawing' ? 'pen colour' : 'colour'} ${q(v)}`;
-    case 'image': return `picture ${word(v)}`;
-    case 'sound': return `sound ${word(v)}`;
-    case 'player': return v ? 'player' : 'no player';
-    case 'link': return `link ${q(v)}`;
-    case 'page': return `page ${q(v)}`;
-    case 'sends': return `sends ${q(v)}`;
-    case 'listens': return `listens ${q(v)}`;
-    case 'source': return `shows ${word(v)}`;
-    case 'columns': return `columns ${q(v)}`;
-    case 'on': return v ? 'on' : 'off';
-    case 'look': return v === 'tick' ? 'tick box' : `look ${word(v)}`;
-    case 'pen': return `pen size ${json(v)}`;
-    case 'background': return `background ${q(v)}`;
-    case 'shutter': return v ? 'take-photo button' : 'no take-photo button';
-    case 'min': case 'max': case 'value': return `${key} ${json(v)}`;
-    default: return `${key} ${json(v)}`;
+    case 'color': return `${kind === 'drawing' ? 'pen colour' : 'colour'}: ${q(v)}`;
+    case 'image': return v === '' ? null : `picture: ${word(v)}`;
+    case 'sound': return `sound: ${word(v)}`;
+    case 'source': return `shows: ${word(v)}`;
+    case 'player': return `player: ${yn(v)}`;
+    case 'on': return `on: ${yn(v)}`;
+    case 'shutter': return `take-photo button: ${yn(v)}`;
+    case 'look': return `look: ${word(v)}`;
+    case 'pen': return `pen size: ${json(v)}`;
+    case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': return `${key}: ${q(v)}`;
+    default: return `${key}: ${typeof v === 'boolean' ? yn(v) : json(v)}`;
   }
 }
 
@@ -132,15 +130,17 @@ function instanceWords(o, inst, lead) {
   const parts = [lead];
   if ((inst.text ?? '') !== '') parts[0] += ` ${q(inst.text)}`;
   parts[0] += ` at ${inst.x}, ${inst.y} size ${inst.w}×${inst.h}`;
-  if (inst.visible === false) parts.push('hidden');
+  if (inst.visible === false) parts.push('hidden: yes');
   const defaults = c.extra || {};
   for (const [k, v] of Object.entries(inst)) {
     if (SKIP.has(k)) continue;
     if (k in defaults && json(defaults[k]) === json(v)) continue;
-    parts.push(propWords(o.kind, k, v));
+    const w = propWords(o.kind, k, v);
+    if (w) parts.push(w);
   }
+  // a copy's own value for an object variable ("variable" in front, so it can't clash with a property's name)
   const ivDefault = Object.fromEntries((o.instanceVars || []).map((iv) => [iv.name, iv.value]));
-  for (const [k, v] of Object.entries(inst.vars || {})) if (json(ivDefault[k]) !== json(v)) parts.push(`${k} = ${json(v)}`);
+  for (const [k, v] of Object.entries(inst.vars || {})) if (json(ivDefault[k]) !== json(v)) parts.push(`variable ${k}: ${json(v)}`);
   return parts.join('; ');
 }
 

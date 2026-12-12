@@ -221,9 +221,13 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
   `YouTube: on`, `any embed: on`), uploads by name (`uploaded picture dog`; the file stays in the app's zip), then
   `variable`, `list` and `table` lines (`(remembered)` at the end if kept between visits). A table's rows follow as an
   indented Markdown table.
-- **Objects** (`- ` under a screen): `Name: kind "text" at x, y size w×h; more; more`. Only properties that differ
-  from a new object's are written (`hidden`, `colour "#2f6fdd"`, `picture star`, `shows Journal`, `tick box`, …;
-  anything else as `key value`). Object variables (`  - variable done = 0`) and copies (`  - copy "text" at …`) sit
+- **Objects** (`- ` under a screen): `Name: kind "text" at x, y size w×h; name: value; name: value`. After the place,
+  each property is a `name: value` pair, like a CSS declaration (decided 13 Dec 2026: one rule for every property,
+  so none can clash and they can come in any order when read; printed in one standard order). Only properties that
+  differ from a new object's are written (`hidden: yes`, `colour: "#2f6fdd"`, `picture: star`, `shows: Journal`,
+  `look: tick`, a copy's own `variable done: 1`, …; anything else as `key: JSON value`). Values: numbers as they are,
+  `yes`/`no`, names as words, other text in quotes. When reading, the text and `at`/`size` may also come in either
+  order after `Name: kind`. Object variables (`  - variable done = 0`) and copies (`  - copy "text" at …`) sit
   underneath. When reading, an object without `at … size …` is placed the way Add object places it.
 - **Events**: a heading is an event, written as its conditions joined by `and` (no "When"); `- ` lines are its
   actions; a sub-event is one more `#` (headings, not indents, so spacing can't break it). `Always` is an event with
