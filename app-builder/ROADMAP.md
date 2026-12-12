@@ -356,7 +356,9 @@ reasons: Project doc `claude/event-text-proposal.md`. Decided 13 Dec: sub-events
 "When", `Always`/`Else`, the whole app (variables, objects with optional places, events; uploads by name),
 framework-agnostic, one-way bindings later.
 
-1. **Printer** (app → text), spec in README, frozen v1 snapshot, "Show as text" and Copy. *(printer and tests done)*
+1. **Printer** (app → text), spec in README, frozen v1 snapshot, "Show as text" and Copy. *(done 13 Dec: the Events
+   tab's Blocks / Text switch, read-only, at Level 4 or a lesson's `ui.text`; it follows the open sheet, with a Whole
+   app tick and Copy. Matthew chose the switch over a separate dialog so the text view never moves.)*
 2. **Parser** (text → app): errors (red: can't read the line) and warnings (amber: unknown name, missing screen, Else
    with nothing above), "did you mean", Paste. Round trip for every sample and lesson app (the todo test).
 3. **Text tab** with a Blocks / Text switch; lines indented and coloured by level (amber conditions, blue actions);

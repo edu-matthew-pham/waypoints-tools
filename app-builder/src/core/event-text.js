@@ -160,22 +160,37 @@ export function eventText(project) {
   const app = appLines(project);
   if (app.length) out.push('', ...app);
   const gap = () => out.push('', '---', '');
-  const section = (title, lead, events) => {
-    gap();
-    out.push(`# ${title}`);
-    if (lead.length) out.push('', ...lead);
-    const lines = eventLines(events, screens);
-    if (lines.length) out.push('', ...lines);
-  };
+  const section = (lines) => { gap(); out.push(...lines); };
   const shared = allScreensEvents(project);
-  if (shared.length) section('All screens', [], shared);
-  for (const f of functionsOf(project)) {
-    const title = `Function ${f.name}(${(f.params || []).join(', ')})${f.copyPicked ? ', only the picked ones' : ''}`;
-    if (showsAsList(f)) section(title, (f.events?.[0]?.actions || []).map((a) => `- ${itemText('act', a, screens)}`), []);
-    else section(title, [], f.events);
-  }
-  for (const s of screens) section(`Screen ${s.name}`, (s.objects || []).flatMap(objectLines), s.events);
+  if (shared.length) section(sectionLines('All screens', [], shared, screens));
+  for (const f of functionsOf(project)) section(functionLines(f, screens));
+  for (const s of screens) section(sectionLines(`Screen ${s.name}`, (s.objects || []).flatMap(objectLines), s.events, screens));
   return out.join('\n') + '\n';
+}
+
+function sectionLines(title, lead, events, screens) {
+  const out = [`# ${title}`];
+  if (lead.length) out.push('', ...lead);
+  const lines = eventLines(events, screens);
+  if (lines.length) out.push('', ...lines);
+  return out;
+}
+
+function functionLines(f, screens) {
+  const title = `Function ${f.name}(${(f.params || []).join(', ')})${f.copyPicked ? ', only the picked ones' : ''}`;
+  return showsAsList(f)
+    ? sectionLines(title, (f.events?.[0]?.actions || []).map((a) => `- ${itemText('act', a, screens)}`), [], screens)
+    : sectionLines(title, [], f.events, screens);
+}
+
+// The sheet the Events tab is showing, with its heading: a screen's events (no objects), the All screens sheet,
+// or a function (as the whole-app text prints it).
+export function sheetEventText(project, { screen, all, fn } = {}) {
+  const screens = project.screens || [];
+  const lines = fn ? functionLines(fn, screens)
+    : all ? sectionLines('All screens', [], allScreensEvents(project), screens)
+    : sectionLines(`Screen ${screen.name}`, [], screen.events, screens);
+  return lines.join('\n') + '\n';
 }
 
 // One screen's sheet (what the Events tab is showing), with its heading: events only.

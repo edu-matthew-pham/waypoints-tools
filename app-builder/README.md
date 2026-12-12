@@ -189,6 +189,11 @@ built) for writing an app as text. `core/event-text.js`; tests `tests/event-text
 frozen in `tests/fixtures/v1-project.events.md`. ROADMAP § 14 has the plan; decisions are in the Project doc
 `claude/event-text-proposal.md`. The wording is a promise once lessons use it, so change it only with Matthew.
 
+In the editor: the Events tab's **Blocks / Text** switch (Level 4, or a lesson project's `features.ui.text: true`).
+Text is read-only for now: the open sheet (a screen's events, All screens or a function; `sheetEventText`), or the
+whole app with Whole app ticked, indented and coloured for display (`ui/event-text-view.js`); Copy copies the plain
+Markdown. Browser test `tests/browser/event-text.test.mjs`.
+
 ```
 # App Practice tracker
 
