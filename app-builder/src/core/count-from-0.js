@@ -2,8 +2,9 @@
 // Decided 13 Dec 2026 (Matthew): teach counting from 0, as Python, JavaScript, MakeCode and Construct do.
 // Plan: Project doc claude/zero-based-migration-plan.md.
 //
-//   Converted:   a number in a position box (Remove item 2 → item 1), item(L, 2) → item(L, 1),
-//                item(L, count(L)) → item(L, count(L) - 1), item(L, count(L) - 1) → item(L, count(L) - 2)
+//   Converted:   a number in a position box (Remove item 2 → item 1), and item(L, n), now written as L[n] (the one
+//                way taught, Matthew 13 Dec 2026): item(L, 2) → L[1], item(L, count(L)) → L[count(L) - 1],
+//                item(Songs, ClickedIndex).title → Songs[ClickedIndex].title
 //   Unchanged:   ClickedIndex and LoopIndex used as positions (item(Songs, ClickedIndex), Remove row LoopIndex):
 //                both sides now count from 0
 //   Flagged:     what can't be known: ClickedIndex or LoopIndex shown or used in sums ("Song {LoopIndex}",
@@ -115,7 +116,9 @@ export function convertExpr(src, found = {}) {
         if (end > 0) {
           const args = splitArgs(src.slice(k + 1, end));
           if (args.length === 2) {
-            out += src.slice(i, k + 1) + convertExpr(args[0], found) + ',' + convertPosition(args[1], found) + ')';
+            const list = convertExpr(args[0], found), at = convertPosition(args[1], found);
+            out += /^\s*[A-Za-z_][A-Za-z0-9_]*\s*$/.test(list) ? `${list.trim()}[${at.trim()}]` // item(Songs, 1) → Songs[0]
+              : src.slice(i, k + 1) + list + ',' + at + ')'; // item(of something else, …): kept as item()
             i = end + 1; continue;
           }
         }

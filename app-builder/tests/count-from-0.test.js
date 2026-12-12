@@ -19,18 +19,19 @@ const old = (events, extra = {}) => ({
 });
 const conv = (src) => { const found = {}; return [convertExpr(src, found), !!found.check]; };
 
-test('item(L, n) in a value box: one less, text {…} parts too; plain text is left alone', () => {
-  assert.deepEqual(conv('item(Songs, 1).title'), ['item(Songs, 0).title', false]);
-  assert.deepEqual(conv('"First: {item(Songs, 2).title}"'), ['"First: {item(Songs, 1).title}"', false]);
+test('item(L, n) in a value box: written L[n], one less, text {…} parts too; plain text is left alone', () => {
+  assert.deepEqual(conv('item(Songs, 1).title'), ['Songs[0].title', false]);
+  assert.deepEqual(conv('"First: {item(Songs, 2).title}"'), ['"First: {Songs[1].title}"', false]);
   assert.deepEqual(conv('"item(Songs, 2) is not code"'), ['"item(Songs, 2) is not code"', false]);
-  assert.deepEqual(conv('item(shop, count(shop))'), ['item(shop, count(shop) - 1)', false]);
-  assert.deepEqual(conv('item(shop, count(shop) - 1)'), ['item(shop, count(shop) - 2)', false]);
-  assert.deepEqual(conv('item(shop, count(shop) + 1)'), ['item(shop, count(shop))', false]);
-  assert.deepEqual(conv('item(Songs, ClickedIndex).title'), ['item(Songs, ClickedIndex).title', false]); // both sides switch
-  assert.deepEqual(conv('item(shop, LoopIndex + 1)'), ['item(shop, LoopIndex + 1)', false]);
-  assert.deepEqual(conv('item(shop, n)'), ['item(shop, n)', true]); // can't be known: flagged, not changed
-  assert.deepEqual(conv('item(shop, item(order, 1))'), ['item(shop, item(order, 0))', true]);
-  assert.deepEqual(conv('upper(item(shop,3)) & count(shop)'), ['upper(item(shop,2)) & count(shop)', false]);
+  assert.deepEqual(conv('item(shop, count(shop))'), ['shop[count(shop) - 1]', false]);
+  assert.deepEqual(conv('item(shop, count(shop) - 1)'), ['shop[count(shop) - 2]', false]);
+  assert.deepEqual(conv('item(shop, count(shop) + 1)'), ['shop[count(shop)]', false]);
+  assert.deepEqual(conv('item(Songs, ClickedIndex).title'), ['Songs[ClickedIndex].title', false]); // both sides switch
+  assert.deepEqual(conv('item(shop, LoopIndex + 1)'), ['shop[LoopIndex + 1]', false]);
+  assert.deepEqual(conv('item(shop, n)'), ['shop[n]', true]); // can't be known: flagged, not changed
+  assert.deepEqual(conv('item(shop, item(order, 1))'), ['shop[order[0]]', true]);
+  assert.deepEqual(conv('upper(item(shop,3)) & count(shop)'), ['upper(shop[2]) & count(shop)', false]);
+  assert.deepEqual(conv('item(Pick(1), 2)'), ['item(Pick(1), 1)', false]); // not a plain list name: kept as item()
 });
 
 test('LoopIndex and ClickedIndex shown or used in sums are flagged, not changed', () => {
@@ -58,7 +59,7 @@ test('an old app opens converted: position boxes, item(), flags; it does the sam
   assert.equal(a.actions[1].index, 'ClickedIndex');         // a position: right as it is
   assert.equal(a.actions[1].positionCheck, undefined);
   assert.equal(b.actions[0].index, '0');
-  assert.equal(b.actions[0].value, 'upper(item(shop, 0))');
+  assert.equal(b.actions[0].value, 'upper(shop[0])');
   assert.equal(b.actions[1].index, 'count(Songs) - 1');
   assert.equal(b.actions[2].index, 'n');                    // kept in a variable: flagged
   assert.equal(b.actions[2].positionCheck, true);
@@ -100,8 +101,8 @@ test('All screens, functions, call arguments and Add a row fields are converted 
   }));
   assert.equal(p.allScreens.events[0].actions[0].index, '2');
   const [add, call] = p.functions[0].events[0].actions;
-  assert.equal(add.values.title, 'item(shop, 0)');
-  assert.equal(call.args.i, 'item(shop, 1)');
+  assert.equal(add.values.title, 'shop[0]');
+  assert.equal(call.args.i, 'shop[1]');
 });
 
 test('version 2 apps, new apps and the samples are not changed; converting twice changes nothing', () => {

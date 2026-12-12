@@ -241,8 +241,9 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 
 Formulas also accept the forms event text will use, so a line reads the way it writes. Nothing old stops working
 (`tests/formulas.test.js`):
-- **Positions in brackets, from 0:** `Journal[0]`, `Songs[1].title`, `Journal[count(Journal) - 1]`, the same as
-  `item(Journal, 0)`.
+- **Positions in brackets, from 0:** `Journal[0]`, `Songs[1].title`, `Journal[count(Journal) - 1]`. The one way taught
+  (Matthew, 13 Dec 2026): Find expressions and help offer only brackets. `item(Journal, 0)` still works but isn't offered
+  (`NOT_OFFERED` in `core/expr.js`).
 - **The clicked item belongs to its list:** `Results.clickedItem`, `Results.clickedIndex` (from 0), `View.clickedItem.title`,
   only in that list's "item clicked" event.
 - **Readable property names** (as in the Properties panel and event text): `.width`, `.height`, `.colour` (Button, Text,
@@ -258,8 +259,8 @@ Formulas also accept the forms event text will use, so a line reads the way it w
 Every position counts from 0: `item(L, 0)` and `L[0]` are the first, `ClickedIndex`, `LoopIndex` and `Results.clickedIndex`
 start at 0, `Repeat 3 times` counts 0, 1, 2, the position boxes (Remove item, Set item, row) default to 0, and the
 sidebar and Run tab number rows from 0. Apps saved before (project `version` 1) are converted when they open
-(`core/count-from-0.js`, in `checkProject`): numbers in position boxes and `item(L, n)` one less,
-`count(L)` as a position → `count(L) - 1`; `ClickedIndex`/`LoopIndex` used as positions unchanged. What can't be known
+(`core/count-from-0.js`, in `checkProject`): numbers in position boxes one less, `item(L, n)` written as `L[n - 1]`
+(`item(Songs, 1).title` → `Songs[0].title`), `count(L)` as a position → `count(L) - 1`; `ClickedIndex`/`LoopIndex` used as positions unchanged. What can't be known
 (an index shown or used in sums, a position from a variable, `LoopItem` in a Repeat) is not changed: the block gets
 `positionCheck: true`, an amber outline and a note on its event with an "It's right" button. New apps and samples are
 version 2. Tests `tests/count-from-0.test.js`. Plan: Project doc `claude/zero-based-migration-plan.md`.

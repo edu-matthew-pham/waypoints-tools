@@ -410,14 +410,17 @@ export const FUNCTION_HELP = {
   len:    ['len(text)', 'How many characters are in some text.', 'len(Name.text)'],
   upper:  ['upper(text)', 'Text in CAPITALS. (uppercase() also works.)', 'upper(Name.text)'],
   count:  ['count(list)', 'How many items are in a list, or rows in a table.', 'count(journal)'],
-  item:   ['item(list, n)', 'The item at position n of a list (the first is 0, like list[n]). For a table, row n: add .field', 'item(Songs, 0).artist'],
+  item:   ['item(list, n)', 'The older way to write list[n]: item(Songs, 0) is Songs[0]. Still works; not shown in Find expressions.', 'item(Songs, 0).artist'],
   join:   ['join(list, between)', 'All the items as one piece of text.', 'join(chores, ", ")'],
   lower:  ['lower(text)', 'Text in lower case. (lowercase() also works.)', 'lower(Name.text)'],
   contains: ['contains(text, part)', 'true if the text has the part in it (capitals count).', 'contains(lower(LoopItem.title), lower(Search.text))'],
   uppercase: ['uppercase(text)', 'Same as upper().', 'uppercase(Name.text)'],
   lowercase: ['lowercase(text)', 'Same as lower().', 'lowercase(Name.text)'],
 };
+// still work but aren't taught or offered (Matthew, 13 Dec 2026: Songs[0] is the one way to write a position)
+export const NOT_OFFERED = new Set(['item']);
 export const OPERATOR_HELP = [
+  ['[ ]', 'A position in a list, or a row of a table: the first is 0', 'Songs[0].title   Journal[count(Journal) - 1]'],
   ['{ }', 'Inside text: works out what\u2019s in the brackets and puts it in', '"Hi {Name.text}, you have {score} points"'],
   ['&', 'Joins pieces of text', '"Hi " & Name.text'],
   ['+  -', 'Add, subtract (numbers only)', 'score + 1'],

@@ -242,7 +242,7 @@ export class Runtime {
     if (!this.globals.has(name)) throw this.#noVar(name);
     if (this.tables.has(name)) throw new ExprError(`${name} is a table: use the table actions (Add a row, Set a field ...)`);
     if (Array.isArray(this.globals.get(name))) throw new ExprError(`${name} is a list: use the list actions (Add to list, Clear list ...)`);
-    if (Array.isArray(value)) throw new ExprError(`A variable can't hold a whole list or table. Use one item, like item(${name}, 1)`);
+    if (Array.isArray(value)) throw new ExprError(`A variable can't hold a whole list or table. Use one item, like ${name}[0]`);
     if (this.globals.get(name) !== value) { this.globals.set(name, isRecord(value) ? { ...value } : value); this.#changed(name); }
   }
   // a list or a table (both are lists of items; a table's items are rows)

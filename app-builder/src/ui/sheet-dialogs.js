@@ -2,7 +2,7 @@
 // fill-in-the-blanks form for one condition or action. Native <dialog>: focus trap, Esc, backdrop.
 import { h } from './dom.js';
 import { CONDITIONS, ACTIONS } from '../core/catalog.js';
-import { check, OPERATORS, highlight, FUNCTION_HELP, OPERATOR_HELP, parse, evaluate, fmt, ExprError, fieldOf } from '../core/expr.js';
+import { check, OPERATORS, highlight, FUNCTION_HELP, OPERATOR_HELP, NOT_OFFERED, parse, evaluate, fmt, ExprError, fieldOf } from '../core/expr.js';
 import { COMPONENTS } from '../core/components.js';
 import { ICONS, FALLBACK_ICON, kindLabel, iconOf } from './component-ui.js';
 
@@ -329,9 +329,9 @@ export function openExpressionBrowser(sheet, insert) {
   const sections = [
     ['Parameters of this function', params.map((v) => ({ code: v, desc: 'the value the call gave' }))],
     ['Variables', sc.variables.map((v) => ({ code: v, desc: 'whole-app variable' }))],
-    ['Lists', (sc.lists || []).flatMap((l) => [{ code: `count(${l})`, desc: 'how many items' }, { code: `item(${l}, 1)`, desc: 'the first item' }, { code: `join(${l}, ", ")`, desc: 'all items as text' }])],
+    ['Lists', (sc.lists || []).flatMap((l) => [{ code: `count(${l})`, desc: 'how many items' }, { code: `${l}[0]`, desc: 'the first item (0 is the first)' }, { code: `join(${l}, ", ")`, desc: 'all items as text' }])],
     ['Tables', (sc.tables || []).flatMap((t) => [{ code: `count(${t})`, desc: 'how many rows' },
-      ...(sc.tableFields?.[t] || []).map((f) => ({ code: `item(${t}, 1).${f}`, desc: `the ${f} of the first row` })),
+      ...(sc.tableFields?.[t] || []).map((f) => ({ code: `${t}[0].${f}`, desc: `the ${f} of the first row (0 is the first)` })),
       ...(sc.tableFields?.[t] || []).map((f) => ({ code: `LoopItem.${f}`, desc: `the ${f} of this row (inside For each row)` })),
       ...(sc.tableFields?.[t] || []).map((f) => ({ code: `ClickedItem.${f}`, desc: `the ${f} of the clicked row`, extra: true }))])],
     ['Inside loops and list clicks', [{ code: 'LoopIndex', desc: 'which time round (0, 1, 2 ...)' }, { code: 'LoopItem', desc: 'the item this time round' }, { code: 'ClickedItem', desc: 'the list item that was clicked' }, { code: 'ClickedIndex', desc: 'its position (the first is 0)' }]],
@@ -342,7 +342,7 @@ export function openExpressionBrowser(sheet, insert) {
     ]]),
     ['Joining and maths', OPERATOR_HELP.map(([op, desc, ex]) => ({ code: op.split(/\s+/)[0], label: op, desc, ex }))],
     ['Your functions', ownFns.map((f) => ({ code: `${f.name}()`, label: `${f.name}(${f.params.join(', ')})`, desc: 'the value it gives back (Set return value)', fn: true }))],
-    ['Functions', Object.values(FUNCTION_HELP).map(([sig, desc, ex]) => ({ code: sig.replace(/\(.*\)/, '()'), label: sig, desc, ex, fn: true }))],
+    ['Functions', Object.entries(FUNCTION_HELP).filter(([name]) => !NOT_OFFERED.has(name)).map(([, x]) => x).map(([sig, desc, ex]) => ({ code: sig.replace(/\(.*\)/, '()'), label: sig, desc, ex, fn: true }))],
   ];
   const body = h('div', { class: 'xb' });
   let m;
