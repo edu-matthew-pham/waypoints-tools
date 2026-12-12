@@ -6,10 +6,12 @@
 //   # Function SaveEntry(text)           one per function (", only the picked ones" when Copy picked is set); while it is
 //                                        a plain list of actions (as the editor shows it), its "- " lines come straight after
 //   # Screen Home                        one per screen, in order
+//   ---                                  printed between sections; optional when reading (the next # also ends one)
 //
 //   ## When SaveButton is clicked        an event: When + its conditions joined by "and" (Always: no conditions)
 //   - Add 15 to variable Minutes          an action, worded exactly as its block
-//   ### When Variable Minutes ≥ Goal      a sub-event: one more # per level
+//   ### When Variable Minutes ≥ Goal      a sub-event: one more # per level (decided 13 Dec: headings, not indents, so
+//                                        spacing can't break it; App Builder's text view indents and colours it)
 //   ### Else                              Else (Else when ...: an Else with conditions)
 //
 // Wording comes from the catalog labels (core/catalog.js), filled in the same way as the sheet text the lesson
@@ -43,8 +45,9 @@ export function eventLines(events, screens, depth = 0, out = []) {
 export function eventText(project) {
   const screens = project.screens || [];
   const out = [];
+  const gap = () => { if (out.length) out.push('', '---', ''); }; // a divider between sections (optional when reading)
   const section = (title, events) => {
-    if (out.length) out.push('');
+    gap();
     out.push(`# ${title}`, '');
     const lines = eventLines(events, screens);
     if (lines.length) out.push(...lines); else out.pop();
@@ -54,7 +57,7 @@ export function eventText(project) {
   for (const f of functionsOf(project)) {
     const title = `Function ${f.name}(${(f.params || []).join(', ')})${f.copyPicked ? ', only the picked ones' : ''}`;
     if (showsAsList(f)) { // a plain list of actions, as the editor shows it: no "## Always" heading
-      if (out.length) out.push('');
+      gap();
       out.push(`# ${title}`);
       const acts = f.events?.[0]?.actions || [];
       if (acts.length) out.push('', ...acts.map((a) => `- ${itemText('act', a, screens)}`));
