@@ -8,11 +8,13 @@
 //   # Screen Home                        one per screen, in order
 //   ---                                  printed between sections; optional when reading (the next # also ends one)
 //
-//   ## When SaveButton is clicked        an event: When + its conditions joined by "and" (Always: no conditions)
+//   ## SaveButton is clicked             an event: its conditions joined by "and" (no "When": a heading is an event)
 //   - Add 15 to variable Minutes          an action, worded exactly as its block
-//   ### When Variable Minutes ≥ Goal      a sub-event: one more # per level (decided 13 Dec: headings, not indents, so
+//   ## Always                             an event with no conditions (the sheet shows "(always)"; a blank event in
+//                                        Construct): every tick at the top, each time its parent runs as a sub-event
+//   ### Variable Minutes ≥ Goal           a sub-event: one more # per level (decided 13 Dec: headings, not indents, so
 //                                        spacing can't break it; App Builder's text view indents and colours it)
-//   ### Else                              Else (Else when ...: an Else with conditions)
+//   ### Else                              Else ("Else, Variable Minutes = 0": an Else with conditions)
 //
 // Wording comes from the catalog labels (core/catalog.js), filled in the same way as the sheet text the lesson
 // checks use (itemText), so a block and its line always say the same thing. Values are written as typed,
@@ -31,8 +33,8 @@ const MAX_DEPTH = 5; // ## to ######: Markdown has six heading levels
 export function eventLines(events, screens, depth = 0, out = []) {
   for (const ev of events || []) {
     const conds = (ev.conds || []).map((c) => itemText('cond', c, screens));
-    const words = ev.else ? (conds.length ? `Else when ${conds.join(' and ')}` : 'Else')
-      : conds.length ? `When ${conds.join(' and ')}` : 'Always';
+    const words = ev.else ? (conds.length ? `Else, ${conds.join(' and ')}` : 'Else')
+      : conds.length ? conds.join(' and ') : 'Always';
     if (depth === 0 && out.length && out[out.length - 1] !== '') out.push('');
     out.push(`${'#'.repeat(2 + Math.min(depth, MAX_DEPTH - 1))} ${words}`);
     for (const a of ev.actions || []) out.push(`- ${itemText('act', a, screens)}`);
