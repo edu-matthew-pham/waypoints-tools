@@ -29,9 +29,10 @@ language, defaults with reasons, collaborate before big assumptions, tools not m
 - Uploads: the text names them; the files stay in the app. Text alone gives "not found" placeholders, not errors.
 
 ## Next steps
-1. **Show as text + Copy** (small): a read-only view of `eventText` (and the current screen via `screenEventText`)
-   with a Copy button. Where it lives (Events tab ⋯ menu? a Text tab that starts read-only?) is Matthew's call: offer
-   two options with a mock-up.
+1. **Show as text + Copy**: *done 13 Dec (commit efa15ef).* Matthew chose a Blocks / Text switch on the Events tab
+   (option B) over a dialog, so the view never moves. Read-only; Level 4 or a lesson's `features.ui.text`; follows the
+   open sheet (`sheetEventText`: screen, All screens, function), a Whole app tick, Copy (plain Markdown). Display in
+   `ui/event-text-view.js`; browser test `tests/browser/event-text.test.mjs`. Step 3 makes this same view editable.
 2. **Parser** `src/core/event-text-read.js` (no DOM): text → project.
    - Line kinds by position: section heading; `- ` straight under `# App` (settings, uploads, variables), under
      `# Screen` before the first `##` (objects), under `# Function` before any `##` (a plain action list); `##`+
