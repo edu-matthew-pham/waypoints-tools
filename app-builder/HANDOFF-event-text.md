@@ -25,7 +25,7 @@ language, defaults with reasons, collaborate before big assumptions, tools not m
   `uploaded picture/sound/page <name>`, `variable`/`list`/`table` lines (`(remembered)`), table rows as an indented
   Markdown table; objects `- Name: kind "text"; x: 24; y: 216; width: 342; height: 48; prop: value`, object variables and copies as indented
   `- variable …` / `- copy …`.
-- Object properties (the place too, as `x`, `y`, `width`, `height`, so each can be set alone) are `name: value` pairs, like CSS declarations (`; hidden: yes; colour: "#2f6fdd"; look: tick`), decided 13 Dec: one rule, any order when reading (after `Name: kind "text"`), printed in one standard order. A copy's own value is `variable done: 1`.
+- Object properties (the place too, as `x`, `y`, `width`, `height`, so each can be set alone) are `name: value` pairs, like CSS declarations (`; hidden: yes; colour: "#2f6fdd"; look: tick`), decided 13 Dec: one rule, any order when reading (after `Name: kind "text"`), printed in one standard order. A copy's own value is `variable done: 1`. No `{ }` around properties (Matthew asked, 13 Dec): one object per line already bounds them, like an inline `style="…"`, and `{}` already means a value in text.
 - Places are optional when reading: an object without `x`/`y` is placed like Add object; without `width`/`height` it takes the kind's default size (`addObject`).
 - Uploads: the text names them; the files stay in the app. Text alone gives "not found" placeholders, not errors.
 
