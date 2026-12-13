@@ -653,6 +653,12 @@ New features are 1.1, 1.2…. Promise: projects saved in v1 keep opening in late
 runs a frozen v1 project (`tests/fixtures/v1-project.json`, made by `tools/make-v1-fixture.mjs`) and checks its sheet text,
 which the tutorials' lesson checks read. If it fails, add an upgrade step in `checkProject`; don't edit the fixture.
 
+**2.0.0 (13 Dec 2026, tag `app-builder-v2.0.0`):** positions count from 0, and one form each is taught: `Songs[0]`, the
+clicked item on its list (`Results.clickedItem`), loop names `item` / `row` / `index`; plus event text (Blocks / Text) and
+the code-shaped formula forms (`Card.width`, `Pictures.heart`, `Sounds[Choice]`). Saved apps still open: version 1 projects
+are converted on open (`core/count-from-0.js`, project version 2; what can't be known is flagged on the block). The
+tutorials took 2.0.0 together with their converted lessons.
+
 ## Recent apps and Undo after New (26 Nov 2026)
 
 Loading another app (New, a sample, Open, Start again, a recent app) never loses the one you had: it goes into **Recent**
