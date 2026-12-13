@@ -16,6 +16,7 @@ import { EXAMPLES, EXAMPLE_SCREENS } from '../src/core/block-examples.js';
 import { VERSION } from '../src/version.js';
 import { tryApp } from '../src/core/block-try.js';
 import { encodeApp } from '../src/core/share-link.js';
+import { GUIDE_APPS, guideAppText } from '../src/core/guide-apps.js';
 
 const out = process.argv[2];
 if (!out) { console.error('usage: node tools/export-blocks.mjs <out.json>'); process.exit(1); }
@@ -56,5 +57,20 @@ const objGroups = [...new Set(blocks.map((b) => b.group).filter((g) => !MENU.inc
 const groupIds = [...MENU, 'any', ...objGroups];
 const groups = groupIds.map((id) => ({ id, title: blocks.find((b) => b.group === id)?.groupTitle })).filter((g) => g.title);
 for (const b of blocks) delete b.groupTitle;
-writeFileSync(out, JSON.stringify({ appBuilder: VERSION, eventText: EVENT_TEXT_VERSION, groups, blocks }, null, 1) + '\n');
+
+// The guide's section apps (src/core/guide-apps.js): event text, Try it, and a caption for the picture that
+// tools/guide-pictures.mjs draws (<id>.png), saying what was done before it was taken.
+const buttonText = (app, name) => app.screens.flatMap((x) => x.objects).find((o) => o.name === name)?.instances[0].text || name;
+const sections = [];
+for (const [id, { app, steps }] of Object.entries(GUIDE_APPS)) {
+  const done = [];
+  for (const st of steps) {
+    const what = st.click ? `pressing ${buttonText(app, st.click)}` : st.draw ? 'drawing a line' : '';
+    const last = done.at(-1);
+    if (last && last.what === what) last.n++; else done.push({ what, n: 1 });
+  }
+  const after = 'After ' + done.map((d) => d.what + (d.n > 1 ? ` ${d.n} times` : '')).join(' and ');
+  sections.push({ id, text: guideAppText(app), open: await encodeApp(app), picture: `${id}.png`, after });
+}
+writeFileSync(out, JSON.stringify({ appBuilder: VERSION, eventText: EVENT_TEXT_VERSION, groups, blocks, sections }, null, 1) + '\n');
 console.log(`${out}: ${blocks.length} blocks in ${groups.length} groups (App Builder ${VERSION})`);

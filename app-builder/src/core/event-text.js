@@ -213,7 +213,7 @@ function sectionLines(title, lead, events, screens) {
   return out;
 }
 
-function functionLines(f, screens) {
+export function functionLines(f, screens) {
   const title = `Function ${f.name}(${(f.params || []).join(', ')})${f.copyPicked ? ', only the picked ones' : ''}`;
   return showsAsList(f)
     ? sectionLines(title, (f.events?.[0]?.actions || []).map((a) => `- ${lineText('act', a, screens)}`), [], screens)
