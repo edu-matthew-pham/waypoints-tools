@@ -704,6 +704,10 @@ the code-shaped formula forms (`Card.width`, `Pictures.heart`, `Sounds[Choice]`)
 are converted on open (`core/count-from-0.js`, project version 2; what can't be known is flagged on the block). The
 tutorials took 2.0.0 together with their converted lessons.
 
+**2.1.0 (13 Dec 2026):** event text in the agreed short, code-shaped form ("events v2": `minutes += 10`,
+`SaveButton clicked`, `Pic.picture = Pictures.heart`); the blocks and the sheet text the lesson checks read are
+unchanged. The tutorials stay on 2.0.0 until the next re-vendor.
+
 ## Recent apps and Undo after New (26 Nov 2026)
 
 Loading another app (New, a sample, Open, Start again, a recent app) never loses the one you had: it goes into **Recent**
