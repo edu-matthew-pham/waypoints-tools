@@ -1,5 +1,5 @@
-// Event text (draft, "events v1"): a whole app written as Markdown, for reading and (later) writing it.
-// Spec: README › Event text. Proposal and decisions: Project doc claude/event-text-proposal.md (13 Dec 2026).
+// Event text ("events v2", 13 Dec 2026): a whole app written as Markdown, for reading and (later) writing it.
+// Spec: README › Event text. Agreed syntax (all 71 forms): Project doc claude/event-text-concise-syntax.md.
 // This file is the printer (app → text) only; the parser (text → app) comes next, and every app must round-trip
 // through both unchanged (ids aside: they are made again when text is read).
 //
@@ -16,43 +16,78 @@
 //                                        an object: name, kind, text, then its properties as "name: value" (like
 //                                        CSS; the place as x, y, width, height), in any order when read
 //
-//   ## SaveButton is clicked             an event: its conditions joined by "and" (no "When": a heading is an event)
-//   - Add 15 to variable Minutes          an action, worded exactly as its block
-//   ## Always                             an event with no conditions (the sheet shows "(always)"; a blank event in
+//   ## AddBtn clicked                    an event: its conditions joined by "and" (a heading is an event)
+//   - minutes += 10                      an action, in its short code-shaped form (the catalog entry's `text`)
+//   ## Always                            an event with no conditions (the sheet shows "(always)"; a blank event in
 //                                        Construct): every tick at the top, each time its parent runs as a sub-event
-//   ### Variable Minutes ≥ Goal           a sub-event: one more # per level (decided 13 Dec: headings, not indents, so
-//                                        spacing can't break it; App Builder's text view indents and colours it)
-//   ### Else                              Else ("Else, Variable Minutes = 0": an Else with conditions)
+//   ### minutes >= goal                  a sub-event: one more # per level (headings, not indents, so spacing can't
+//                                        break it; App Builder's text view indents and colours it)
+//   ### Else                             Else ("Else if minutes == 0": an Else with conditions)
 //
-// Wording comes from the catalog labels (core/catalog.js), filled in the same way as the sheet text the lesson
-// checks use (itemText), so a block and its line always say the same thing. Values are written as typed,
-// "text with {values}" included. Uploaded pictures, sounds and pages are named; the files stay in the app (zip).
-// When text is read, an object without x, y, width and height is placed the way Add object places it (core/project.js).
+// Lines are filled from the catalog's `text` templates (core/catalog.js) by lineText, beside the blocks' English
+// labels (itemText, which the lesson checks' sheet text keeps). From code: = += -=, == != <= >=, Object.property,
+// [n] from 0, true / false, Name(arg = value), Return; otherwise short words (Show, Play, Go to, Add … to).
+// Values (formulas) are written as typed, "text with {values}" included. Pictures and sounds by name are written
+// from the app-wide collections: Pictures.heart, Sounds["my song"]. Uploaded pictures, sounds and pages are named;
+// the files stay in the app (zip). When text is read, an object without x, y, width and height is placed the way
+// Add object places it (core/project.js).
 //
 // No DOM in here.
-import { itemText } from './sheet-text.js';
+import { entryFor } from './catalog.js';
 import { allScreensEvents } from './shared.js';
 import { functionsOf, showsAsList } from './functions.js';
 import { COMPONENTS } from './components.js';
 
-export const EVENT_TEXT_VERSION = 'events v1';
+export const EVENT_TEXT_VERSION = 'events v2'; // v1 (2.0.0): each line was the block's English label
 const MAX_DEPTH = 5; // ## to ######: Markdown has six heading levels
 
 const q = (v) => JSON.stringify(String(v ?? ''));
 const word = (v) => (/^[\w-]+$/.test(String(v)) ? String(v) : q(v));
 const json = (v) => JSON.stringify(v);
 
+// ---- one block as a line ----
+
+const OPS = { '=': '==', '≠': '!=', '≤': '<=', '≥': '>=' }; // the blocks' signs, written as code compares
+const SIZE_WORD = { w: 'width', h: 'height', x: 'x', y: 'y' };
+const named = (set, v) => (/^[A-Za-z_]\w*$/.test(String(v)) ? `${set}.${v}` : `${set}[${q(v)}]`); // Pictures.heart, Pictures["my dog"]
+const pairs = (v) => Object.entries(v || {}).filter(([, x]) => String(x).trim() !== '').map(([k, x]) => `${k} = ${x}`).join(', ');
+
+// One condition or action ("cond" / "act") in its short form, from the catalog entry's text template.
+export function lineText(kind, item, screens = []) {
+  const entry = entryFor(kind, item.type);
+  if (!entry) return `(unknown ${item.type})`;
+  const line = (entry.text ?? entry.label).replace(/\{(\w+)\}/g, (m, name) => {
+    const prm = entry.params.find((p) => p.name === name);
+    const v = item[name] ?? '';
+    if (!prm) return m;
+    switch (prm.type) {
+      case 'screen': return screens.find((s) => s.id === v)?.name ?? v;
+      case 'key': return v === 'any' ? 'Any' : String(v); // the key's own name, as JavaScript calls it: Space, ArrowUp, A
+      case 'operator': return OPS[v] ?? v;
+      case 'onoff': return v === 'off' ? 'false' : 'true';
+      case 'showhide': return v === 'hide' ? 'Hide' : 'Show';
+      case 'posSize': return SIZE_WORD[v] ?? v;
+      case 'sortdir': return v === 'down' ? ', biggest first' : '';
+      case 'picture': return named('Pictures', v);
+      case 'sound': return named('Sounds', v);
+      case 'fields': case 'args': return pairs(v);
+      default: return String(v);
+    }
+  });
+  return line.replace(/:\s*$/, '').trim(); // "Add row to Songs" when no field is given
+}
+
 // ---- events ----
 
 // One event sheet (a list of events) as lines.
 export function eventLines(events, screens, depth = 0, out = []) {
   for (const ev of events || []) {
-    const conds = (ev.conds || []).map((c) => itemText('cond', c, screens));
-    const words = ev.else ? (conds.length ? `Else, ${conds.join(' and ')}` : 'Else')
+    const conds = (ev.conds || []).map((c) => lineText('cond', c, screens));
+    const words = ev.else ? (conds.length ? `Else if ${conds.join(' and ')}` : 'Else')
       : conds.length ? conds.join(' and ') : 'Always';
     if (depth === 0 && out.length && out[out.length - 1] !== '') out.push('');
     out.push(`${'#'.repeat(2 + Math.min(depth, MAX_DEPTH - 1))} ${words}`);
-    for (const a of ev.actions || []) out.push(`- ${itemText('act', a, screens)}`);
+    for (const a of ev.actions || []) out.push(`- ${lineText('act', a, screens)}`);
     eventLines(ev.children, screens, depth + 1, out);
   }
   return out;
@@ -113,8 +148,8 @@ const yn = (v) => (v ? 'yes' : 'no');
 function propWords(kind, key, v) {
   switch (key) {
     case 'color': return `${kind === 'drawing' ? 'pen colour' : 'colour'}: ${q(v)}`;
-    case 'image': return v === '' ? null : `picture: ${word(v)}`;
-    case 'sound': return `sound: ${word(v)}`;
+    case 'image': return v === '' ? null : `picture: ${named('Pictures', v)}`; // the same rule as in lines
+    case 'sound': return `sound: ${named('Sounds', v)}`;
     case 'source': return `shows: ${word(v)}`;
     case 'player': return `player: ${yn(v)}`;
     case 'on': return `on: ${yn(v)}`;
@@ -181,7 +216,7 @@ function sectionLines(title, lead, events, screens) {
 function functionLines(f, screens) {
   const title = `Function ${f.name}(${(f.params || []).join(', ')})${f.copyPicked ? ', only the picked ones' : ''}`;
   return showsAsList(f)
-    ? sectionLines(title, (f.events?.[0]?.actions || []).map((a) => `- ${itemText('act', a, screens)}`), [], screens)
+    ? sectionLines(title, (f.events?.[0]?.actions || []).map((a) => `- ${lineText('act', a, screens)}`), [], screens)
     : sectionLines(title, [], f.events, screens);
 }
 

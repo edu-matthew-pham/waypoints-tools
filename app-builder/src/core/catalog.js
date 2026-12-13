@@ -4,6 +4,8 @@ import { COMPONENTS } from './components.js';
 // Adding a feature = adding an entry here. No editor code changes.
 //
 // Label templates use {param} placeholders; the editor turns them into controls.
+// Each entry also has a `text` template: the same block in event text's short, code-shaped form ("{var} += {value}"
+// beside "Add {value} to variable {var}"), filled by lineText in core/event-text.js. The blocks keep the label.
 // Param types: object, variable, instVar (belongs to the event's `target`),
 //              expr, operator, screen, showhide, function (one of the app's functions),
 //              args (one value box per parameter of the chosen function: { param: expression }),
@@ -32,69 +34,69 @@ const clickedDefault = (name, field, fallback) => ({ ...expr(name, `LIST.clicked
 
 export const CONDITIONS = {
   onStart: {
-    category: 'Screen', label: 'On start of screen', trigger: 'start', params: [],
+    category: 'Screen', label: 'On start of screen', text: 'Screen starts', trigger: 'start', params: [],
   },
   onClicked: {
-    category: 'Object', label: '{target} is clicked', trigger: 'clicked', object: 'target',
+    category: 'Object', label: '{target} is clicked', text: '{target} clicked', trigger: 'clicked', object: 'target',
     params: [obj()],
   },
   onChanged: {
-    category: 'Object', label: '{target} text changes', trigger: 'changed', object: 'target',
+    category: 'Object', label: '{target} text changes', text: '{target}.text changes', trigger: 'changed', object: 'target',
     params: [obj({ kinds: ['input'] })],
   },
   onPressed: {
-    category: 'Object', label: '{target} is pressed', trigger: 'pressed', object: 'target', params: [obj()],
+    category: 'Object', label: '{target} is pressed', text: '{target} pressed', trigger: 'pressed', object: 'target', params: [obj()],
   },
   onReleased: {
-    category: 'Object', label: '{target} is released', trigger: 'released', object: 'target', params: [obj()],
+    category: 'Object', label: '{target} is released', text: '{target} released', trigger: 'released', object: 'target', params: [obj()],
   },
   onToggled: {
-    category: 'Object', label: '{target} is switched', trigger: 'changed', object: 'target',
+    category: 'Object', label: '{target} is switched', text: '{target} switched', trigger: 'changed', object: 'target',
     params: [obj({ kinds: ['toggle'] })],
   },
   onSlid: {
-    category: 'Object', label: '{target} is moved', trigger: 'changed', object: 'target',
+    category: 'Object', label: '{target} is moved', text: '{target} moved', trigger: 'changed', object: 'target',
     params: [obj({ kinds: ['slider'] })],
   },
   onSubmitted: {
-    category: 'Object', label: 'Enter is pressed in {target}', trigger: 'submitted', object: 'target',
+    category: 'Object', label: 'Enter is pressed in {target}', text: 'Enter in {target}', trigger: 'submitted', object: 'target',
     params: [obj({ kinds: ['input'] })],
   },
   onDrawn: {
-    category: 'Object', label: '{target} is drawn on', trigger: 'changed', object: 'target',
+    category: 'Object', label: '{target} is drawn on', text: '{target} drawn on', trigger: 'changed', object: 'target',
     params: [obj({ kinds: ['drawing'] })],
     help: 'Runs each time the user finishes a line. Drawing.lines is how many lines there are.',
   },
   onPhotoTaken: {
-    category: 'Object', label: 'A photo is taken with {target}', trigger: 'changed', object: 'target',
+    category: 'Object', label: 'A photo is taken with {target}', text: '{target} photo taken', trigger: 'changed', object: 'target',
     params: [obj({ kinds: ['photo'] })],
     help: 'Runs when the user taps the Photo\'s own take-photo button. Photo.picture is the photo. (A photo taken by the "Take a photo with" action doesn\'t run this: put what comes next in that same event.)',
   },
   onRecorded: {
-    category: 'Object', label: '{target} finishes a recording', trigger: 'changed', object: 'target',
+    category: 'Object', label: '{target} finishes a recording', text: '{target} recording finished', trigger: 'changed', object: 'target',
     params: [obj({ kinds: ['recorder'] })],
     help: 'Runs when the user stops recording (or it reaches 20 seconds). Recorder.sound is the recording, ready for a Sound or a table; Recorder.length is how long it is, in seconds.',
   },
   onEmbedSends: {
-    category: 'Object', label: '{target} sends {message}', trigger: 'embedSent', object: 'target', message: 'message',
+    category: 'Object', label: '{target} sends {message}', text: '{target} sends {message}', trigger: 'embedSent', object: 'target', message: 'message',
     params: [obj({ kinds: ['embed'] }), { name: 'message', type: 'message', list: 'sends' }],
     help: 'Runs when the Embed\'s page sends this value (list the names it sends in its Properties). Sim.period is the latest value it sent.',
   },
   onKey: {
-    category: 'Keyboard', label: 'Key {key} is pressed', trigger: 'keyDown', keyed: true,
+    category: 'Keyboard', label: 'Key {key} is pressed', text: 'Key {key} pressed', trigger: 'keyDown', keyed: true,
     params: [{ name: 'key', type: 'key' }],
   },
   onKeyUp: {
-    category: 'Keyboard', label: 'Key {key} is released', trigger: 'keyUp', keyed: true,
+    category: 'Keyboard', label: 'Key {key} is released', text: 'Key {key} released', trigger: 'keyUp', keyed: true,
     params: [{ name: 'key', type: 'key' }],
   },
   keyHeld: {
-    category: 'Keyboard', label: 'Key {key} is held down',
+    category: 'Keyboard', label: 'Key {key} is held down', text: 'Key {key} held',
     params: [{ name: 'key', type: 'key' }],
     test: (rt, ctx, p) => (p.key === 'any' ? rt.keysDown.size > 0 : rt.keysDown.has(p.key)),
   },
   compareText: {
-    category: 'Object', label: '{target} text {op} {value}',
+    category: 'Object', label: '{target} text {op} {value}', text: '{target}.text {op} {value}',
     params: [obj(), { name: 'op', type: 'operator' }, expr()],
     // Picking: keeps only the copies whose text matches.
     test: (rt, ctx, p) => {
@@ -104,7 +106,7 @@ export const CONDITIONS = {
     },
   },
   isOn: {
-    category: 'Object', label: '{target} is {state}',
+    category: 'Object', label: '{target} is {state}', text: '{target}.on == {state}',
     params: [obj({ kinds: ['toggle'] }), { name: 'state', type: 'onoff' }],
     // Picking: keeps only the toggles in that state.
     test: (rt, ctx, p) => {
@@ -115,7 +117,7 @@ export const CONDITIONS = {
     },
   },
   isPlaying: {
-    category: 'Object', label: '{target} is playing',
+    category: 'Object', label: '{target} is playing', text: '{target}.playing == true',
     params: [obj({ kinds: ['sound', 'video'] })],
     // Picking: keeps only the sounds (or videos) that are playing.
     test: (rt, ctx, p) => {
@@ -125,63 +127,63 @@ export const CONDITIONS = {
     },
   },
   onEnded: {
-    category: 'Object', label: '{target} finishes playing', trigger: 'ended', object: 'target',
+    category: 'Object', label: '{target} finishes playing', text: '{target} finished', trigger: 'ended', object: 'target',
     params: [obj({ kinds: ['sound', 'video'] })],
   },
   onEvery: {
-    category: 'System', label: 'Every {seconds} seconds', trigger: 'timer', timer: 'every',
+    category: 'System', label: 'Every {seconds} seconds', text: 'Every {seconds} seconds', trigger: 'timer', timer: 'every',
     params: [expr('seconds', '1')],
   },
   onAfter: {
-    category: 'System', label: 'After {seconds} seconds', trigger: 'timer', timer: 'after',
+    category: 'System', label: 'After {seconds} seconds', text: 'After {seconds} seconds', trigger: 'timer', timer: 'after',
     params: [expr('seconds', '3')],
   },
   triggerOnce: {
-    category: 'System', label: 'Trigger once while true', params: [], once: true,
+    category: 'System', label: 'Trigger once while true', text: 'Once while true', params: [], once: true,
     help: 'Runs the event once when the conditions above become true, then waits until they are false again. Once for the whole event, not once per copy. Keep it last.',
     // the runtime handles this one itself (it needs to remember the event between ticks)
   },
   onItemClicked: {
-    category: 'Object', label: 'An item in {target} is clicked', trigger: 'itemClicked', object: 'target',
+    category: 'Object', label: 'An item in {target} is clicked', text: '{target} item clicked', trigger: 'itemClicked', object: 'target',
     params: [obj({ kinds: ['list', 'table'] })],
     help: 'Inside it, Results.clickedItem is the item (or row) that was clicked in Results, and Results.clickedIndex is its position (the first is 0). For a table, View.clickedItem.title is one field of that row.',
   },
   forEachRow: {
-    category: 'Tables', label: 'For each row in table {table}', loop: 'each',
+    category: 'Tables', label: 'For each row in table {table}', text: 'For each row in {table}', loop: 'each',
     params: [{ name: 'table', type: 'table' }],
     help: 'Runs the event once for every row. Inside it, row is the row (row.title is one field) and index is its position (the first is 0).',
   },
   forEach: {
-    category: 'Lists', label: 'For each item in list {list}', loop: 'each',
+    category: 'Lists', label: 'For each item in list {list}', text: 'For each item in {list}', loop: 'each',
     params: [{ name: 'list', type: 'list' }],
     help: 'Runs the event once for every item. Inside it, item is the item and index is its position (the first is 0).',
   },
   repeat: {
-    category: 'System', label: 'Repeat {count} times', loop: 'repeat',
+    category: 'System', label: 'Repeat {count} times', text: 'Repeat {count} times', loop: 'repeat',
     params: [expr('count', '3')],
     help: 'Runs the event that many times. Inside it, index counts 0, 1, 2 ... (3 times is 0, 1, 2).',
   },
   listHas: {
-    category: 'Lists', label: 'List {list} contains {value}',
+    category: 'Lists', label: 'List {list} contains {value}', text: '{list} contains {value}',
     params: [{ name: 'list', type: 'list' }, expr()],
     test: (rt, ctx, p) => rt.listOf(p.list).some((x) => compare(x, '=', rt.evalExpr(p.value, ctx))),
   },
   everyTick: {
-    category: 'System', label: 'Every tick', params: [],
+    category: 'System', label: 'Every tick', text: 'Every tick', params: [],
     test: () => true,
   },
   compareVar: {
-    category: 'Variables', label: 'Variable {var} {op} {value}',
+    category: 'Variables', label: 'Variable {var} {op} {value}', text: '{var} {op} {value}',
     params: [{ name: 'var', type: 'variable' }, { name: 'op', type: 'operator' }, expr()],
     test: (rt, ctx, p) => compare(rt.getVar(p.var), p.op, rt.evalExpr(p.value, ctx)),
   },
   compareValues: {
-    category: 'Variables', label: 'Compare {left} {op} {right}',
+    category: 'Variables', label: 'Compare {left} {op} {right}', text: '{left} {op} {right}',
     params: [expr('left'), { name: 'op', type: 'operator' }, expr('right')],
     test: (rt, ctx, p) => compare(rt.evalExpr(p.left, ctx), p.op, rt.evalExpr(p.right, ctx)),
   },
   compareInst: {
-    category: 'Object', label: '{target}: {var} {op} {value}',
+    category: 'Object', label: '{target}: {var} {op} {value}', text: '{target}.{var} {op} {value}',
     params: [obj(), { name: 'var', type: 'instVar' }, { name: 'op', type: 'operator' }, expr()],
     // Picking: keeps only the copies that pass, so later actions affect just those.
     test: (rt, ctx, p) => {
@@ -195,52 +197,52 @@ export const CONDITIONS = {
 
 export const ACTIONS = {
   setText: {
-    category: 'Object', label: 'Set {target} text to {value}',
+    category: 'Object', label: 'Set {target} text to {value}', text: '{target}.text = {value}',
     params: [obj(), expr()],
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setProp(inst, 'text', fmt(rt.evalExpr(p.value, c)))),
   },
   setImage: {
-    category: 'Object', label: 'Set {target} picture to {image}',
+    category: 'Object', label: 'Set {target} picture to {image}', text: '{target}.picture = {image}',
     params: [obj({ kinds: ['image'] }), { name: 'image', type: 'picture' }],
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.setProp(inst, 'image', p.image)),
   },
   setImageFrom: {
-    category: 'Object', label: 'Set {target} picture to the one in {value}',
+    category: 'Object', label: 'Set {target} picture to the one in {value}', text: '{target}.picture = {value}',
     params: [obj({ kinds: ['image'] }), clickedDefault('value', 'picture', 'Pictures.star')],
     help: 'Worked out when the app runs: a picture someone made (Drawing.picture, Photo.picture), a table field that holds one (View.clickedItem.picture), or a picture by name (Pictures.heart).',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setProp(inst, 'image', rt.pictureValue(rt.evalExpr(p.value, c)))),
   },
   clearDrawing: {
-    category: 'Object', label: 'Clear {target}',
+    category: 'Object', label: 'Clear {target}', text: 'Clear {target}',
     params: [obj({ kinds: ['drawing'] })],
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.drawing(inst, 'clear')),
   },
   undoDrawing: {
-    category: 'Object', label: 'Undo the last line on {target}',
+    category: 'Object', label: 'Undo the last line on {target}', text: 'Undo {target}',
     params: [obj({ kinds: ['drawing'] })],
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.drawing(inst, 'undo')),
   },
   // Colours while the app runs (1.11): a Box's fill, a Text's letters, a Button's fill (its label stays readable).
   setColour: {
-    category: 'Object', label: 'Set {target} colour to {value}',
+    category: 'Object', label: 'Set {target} colour to {value}', text: '{target}.colour = {value}',
     params: [obj({ kinds: ['shape', 'text', 'button'] }), expr('value', '"black"')],
     help: 'A colour name in quotes, like "black" or "light blue", or a code like "#1c2333". For a Text it is the colour of the words; for a Box or a Button, its fill.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setProp(inst, 'color', colourValue(fmt(rt.evalExpr(p.value, c))))),
   },
   setBackground: {
-    category: 'Screen', label: 'Set screen background to {value}',
+    category: 'Screen', label: 'Set screen background to {value}', text: 'Screen.background = {value}',
     params: [expr('value', '"black"')],
     help: 'A colour name in quotes, like "black" or "white", or a code like "#1c2333". It stays until it is set again, on every screen.',
     run: (rt, ctx, p) => rt.setBackground(colourValue(fmt(rt.evalExpr(p.value, ctx)))),
   },
   setPenColour: {
-    category: 'Object', label: 'Set {target} pen colour to {value}',
+    category: 'Object', label: 'Set {target} pen colour to {value}', text: '{target}.penColour = {value}',
     params: [obj({ kinds: ['drawing'] }), expr('value', '"red"')],
     help: 'A colour name in quotes, like "red" or "blue", or a code like "#2f6fdd". Lines already drawn keep their colour.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setProp(inst, 'color', fmt(rt.evalExpr(p.value, c)).trim())),
   },
   setPenSize: {
-    category: 'Object', label: 'Set {target} pen size to {value}',
+    category: 'Object', label: 'Set {target} pen size to {value}', text: '{target}.penSize = {value}',
     params: [obj({ kinds: ['drawing'] }), expr('value', '8')],
     help: 'How thick the next lines are, in pixels: 1 to 40.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => {
@@ -250,7 +252,7 @@ export const ACTIONS = {
     }),
   },
   setDrawingBackground: {
-    category: 'Object', label: 'Set {target} background to the picture in {value}',
+    category: 'Object', label: 'Set {target} background to the picture in {value}', text: '{target}.background = {value}',
     params: [obj({ kinds: ['drawing'] }), expr('value', 'Photo.picture')],
     help: 'A picture to draw on top of, such as a photo to label. Drawing.picture then includes it. Use "" for none.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => {
@@ -260,29 +262,29 @@ export const ACTIONS = {
     }),
   },
   takePhoto: {
-    category: 'Object', label: 'Take a photo with {target}',
+    category: 'Object', label: 'Take a photo with {target}', text: 'Take photo with {target}',
     params: [obj({ kinds: ['photo'] })],
     help: 'Photo.picture is then the photo, ready to show in an Image or keep in a table. The camera must be on first: the user taps the Photo to start it.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.takePhoto(inst)),
   },
   playSound: {
-    category: 'Object', label: 'Play {target}',
+    category: 'Object', label: 'Play {target}', text: 'Play {target}',
     params: [obj({ kinds: ['sound', 'video'] })],
     help: 'Plays from the start. A browser only plays sound after the user has clicked or pressed something in the app.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.media(inst, 'play')),
   },
   stopSound: {
-    category: 'Object', label: 'Stop {target}',
+    category: 'Object', label: 'Stop {target}', text: 'Stop {target}',
     params: [obj({ kinds: ['sound', 'video'] })],
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.media(inst, 'stop')),
   },
   setSound: {
-    category: 'Object', label: 'Set {target} sound to {sound}',
+    category: 'Object', label: 'Set {target} sound to {sound}', text: '{target}.sound = {sound}',
     params: [obj({ kinds: ['sound'] }), { name: 'sound', type: 'sound' }],
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => { rt.media(inst, 'stop'); rt.setProp(inst, 'sound', p.sound); }),
   },
   setSoundNamed: {
-    category: 'Object', label: 'Set {target} sound to the one named {name}',
+    category: 'Object', label: 'Set {target} sound to the one named {name}', text: '{target}.sound = {name}',
     params: [obj({ kinds: ['sound'] }), clickedDefault('name', 'sound', 'Sounds.chime')],
     help: 'Worked out when the app runs: a recording (Recorder.sound), a table field that holds one or names a sound (View.clickedItem.sound), or a sound by name (Sounds.win, Sounds[Choice]).',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => {
@@ -292,13 +294,13 @@ export const ACTIONS = {
     }),
   },
   setVideo: {
-    category: 'Object', label: 'Set {target} video to {link}',
+    category: 'Object', label: 'Set {target} video to {link}', text: '{target}.link = {link}',
     params: [obj({ kinds: ['video'] }), clickedDefault('link', 'link', '""')],
     help: 'A link to a video file, such as one on Wikimedia Commons. The name is worked out when the app runs, so a table field can hold each row\'s link.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => { rt.media(inst, 'stop'); rt.setProp(inst, 'link', fmt(rt.evalExpr(p.link, c)).trim()); }),
   },
   sendToEmbed: {
-    category: 'Object', label: 'Send {message} = {value} to {target}',
+    category: 'Object', label: 'Send {message} = {value} to {target}', text: 'Send {message} = {value} to {target}',
     params: [obj({ kinds: ['embed'] }), { name: 'message', type: 'message', list: 'listens' }, expr('value', '1')],
     help: 'Sends one value (a number, text, true or false) to the Embed\'s page (list the names it listens for in its Properties). The page decides what to do with it.',
     run: (rt, ctx, p) => {
@@ -311,7 +313,7 @@ export const ACTIONS = {
     },
   },
   openLink: {
-    category: 'System', label: 'Open link {link} in a new tab',
+    category: 'System', label: 'Open link {link} in a new tab', text: 'Open {link}',
     params: [expr('link', '"https://commons.wikimedia.org"')],
     help: 'Opens a web page in a new browser tab (the app keeps running). Only http and https links open.',
     run: (rt, ctx, p) => {
@@ -321,7 +323,7 @@ export const ACTIONS = {
     },
   },
   setSize: {
-    category: 'Object', label: 'Set {target} {prop} to {value}',
+    category: 'Object', label: 'Set {target} {prop} to {value}', text: '{target}.{prop} = {value}',
     params: [obj(), { name: 'prop', type: 'posSize' }, expr()],
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => {
       const v = num(rt.evalExpr(p.value, c));
@@ -329,73 +331,73 @@ export const ACTIONS = {
     }),
   },
   setOn: {
-    category: 'Object', label: 'Turn {target} {state}',
+    category: 'Object', label: 'Turn {target} {state}', text: '{target}.on = {state}',
     params: [obj({ kinds: ['toggle'] }), { name: 'state', type: 'onoff' }],
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.setProp(inst, 'on', p.state !== 'off')),
   },
   setSlider: {
-    category: 'Object', label: 'Set {target} value to {value}',
+    category: 'Object', label: 'Set {target} value to {value}', text: '{target}.value = {value}',
     params: [obj({ kinds: ['slider'] }), expr()],
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setProp(inst, 'value', clampTo(inst, num(rt.evalExpr(p.value, c))))),
   },
   setVisible: {
-    category: 'Object', label: '{visible} {target}',
+    category: 'Object', label: '{visible} {target}', text: '{visible} {target}',
     params: [{ name: 'visible', type: 'showhide' }, obj()],
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.setProp(inst, 'visible', p.visible !== 'hide')),
   },
   setInst: {
-    category: 'Object', label: 'Set {target} {var} to {value}',
+    category: 'Object', label: 'Set {target} {var} to {value}', text: '{target}.{var} = {value}',
     params: [obj(), { name: 'var', type: 'instVar' }, expr()],
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setInstVar(inst, p.var, rt.evalExpr(p.value, c))),
   },
   addToInst: {
-    category: 'Object', label: 'Add {value} to {target} {var}',
+    category: 'Object', label: 'Add {value} to {target} {var}', text: '{target}.{var} += {value}',
     params: [expr(), obj(), { name: 'var', type: 'instVar' }],
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) =>
       rt.setInstVar(inst, p.var, num(rt.instVar(inst, p.var)) + num(rt.evalExpr(p.value, c)))),
   },
   setVar: {
-    category: 'Variables', label: 'Set variable {var} to {value}',
+    category: 'Variables', label: 'Set variable {var} to {value}', text: '{var} = {value}',
     params: [{ name: 'var', type: 'variable' }, expr()],
     run: (rt, ctx, p) => rt.setVar(p.var, rt.evalExpr(p.value, ctx)),
   },
   addTo: {
-    category: 'Variables', label: 'Add {value} to variable {var}',
+    category: 'Variables', label: 'Add {value} to variable {var}', text: '{var} += {value}',
     params: [expr(), { name: 'var', type: 'variable' }],
     run: (rt, ctx, p) => rt.setVar(p.var, num(rt.getVar(p.var)) + num(rt.evalExpr(p.value, ctx))),
   },
   subtractFrom: {
-    category: 'Variables', label: 'Subtract {value} from variable {var}',
+    category: 'Variables', label: 'Subtract {value} from variable {var}', text: '{var} -= {value}',
     params: [expr(), { name: 'var', type: 'variable' }],
     run: (rt, ctx, p) => rt.setVar(p.var, num(rt.getVar(p.var)) - num(rt.evalExpr(p.value, ctx))),
   },
   listAdd: {
-    category: 'Lists', label: 'Add {value} to the end of list {list}',
+    category: 'Lists', label: 'Add {value} to the end of list {list}', text: 'Add {value} to {list}',
     params: [expr(), { name: 'list', type: 'list' }],
     run: (rt, ctx, p) => rt.listChange(p.list, (l) => l.push(rt.evalExpr(p.value, ctx))),
   },
   listRemoveAt: {
-    category: 'Lists', label: 'Remove item {index} from list {list}',
+    category: 'Lists', label: 'Remove item {index} from list {list}', text: 'Remove {list}[{index}]',
     params: [expr('index', '0'), { name: 'list', type: 'list' }],
     run: (rt, ctx, p) => { const i = num(rt.evalExpr(p.index, ctx)); rt.listChange(p.list, (l) => { rt.checkIndex(l, i, p.list); l.splice(i, 1); }); },
   },
   listRemoveValue: {
-    category: 'Lists', label: 'Remove {value} from list {list}',
+    category: 'Lists', label: 'Remove {value} from list {list}', text: 'Remove {value} from {list}',
     params: [expr(), { name: 'list', type: 'list' }],
     run: (rt, ctx, p) => { const v = rt.evalExpr(p.value, ctx); rt.listChange(p.list, (l) => { const i = l.findIndex((x) => compare(x, '=', v)); if (i >= 0) l.splice(i, 1); }); },
   },
   listSet: {
-    category: 'Lists', label: 'Set item {index} of list {list} to {value}',
+    category: 'Lists', label: 'Set item {index} of list {list} to {value}', text: '{list}[{index}] = {value}',
     params: [expr('index', '0'), { name: 'list', type: 'list' }, expr()],
     run: (rt, ctx, p) => { const i = num(rt.evalExpr(p.index, ctx)); const v = rt.evalExpr(p.value, ctx); rt.listChange(p.list, (l) => { rt.checkIndex(l, i, p.list); l[i] = v; }); },
   },
   listClear: {
-    category: 'Lists', label: 'Clear list {list}',
+    category: 'Lists', label: 'Clear list {list}', text: 'Clear {list}',
     params: [{ name: 'list', type: 'list' }],
     run: (rt, ctx, p) => rt.listChange(p.list, (l) => { l.length = 0; }),
   },
   tableAdd: {
-    category: 'Tables', label: 'Add a row to table {table}: {values}',
+    category: 'Tables', label: 'Add a row to table {table}: {values}', text: 'Add row to {table}: {values}',
     params: [{ name: 'table', type: 'table' }, { name: 'values', type: 'fields' }],
     run: (rt, ctx, p) => {
       const row = {};
@@ -407,7 +409,7 @@ export const ACTIONS = {
     },
   },
   tableSet: {
-    category: 'Tables', label: 'Set {field} of row {index} in table {table} to {value}',
+    category: 'Tables', label: 'Set {field} of row {index} in table {table} to {value}', text: '{table}[{index}].{field} = {value}',
     params: [{ name: 'field', type: 'field' }, expr('index', '0'), { name: 'table', type: 'table' }, expr()],
     run: (rt, ctx, p) => {
       const i = num(rt.evalExpr(p.index, ctx));
@@ -416,17 +418,17 @@ export const ACTIONS = {
     },
   },
   tableRemove: {
-    category: 'Tables', label: 'Remove row {index} from table {table}',
+    category: 'Tables', label: 'Remove row {index} from table {table}', text: 'Remove {table}[{index}]',
     params: [expr('index', '0'), { name: 'table', type: 'table' }],
     run: (rt, ctx, p) => { const i = num(rt.evalExpr(p.index, ctx)); rt.tableChange(p.table, (t) => { rt.checkRow(t, i, p.table); t.splice(i, 1); }); },
   },
   tableClear: {
-    category: 'Tables', label: 'Clear table {table}',
+    category: 'Tables', label: 'Clear table {table}', text: 'Clear {table}',
     params: [{ name: 'table', type: 'table' }],
     run: (rt, ctx, p) => rt.tableChange(p.table, (t) => { t.length = 0; }),
   },
   tableSort: {
-    category: 'Tables', label: 'Sort table {table} by {field} {dir}',
+    category: 'Tables', label: 'Sort table {table} by {field} {dir}', text: 'Sort {table} by {field}{dir}',
     params: [{ name: 'table', type: 'table' }, { name: 'field', type: 'field' }, { name: 'dir', type: 'sortdir' }],
     run: (rt, ctx, p) => {
       const type = rt.fieldType(p.table, p.field);
@@ -439,19 +441,19 @@ export const ACTIONS = {
     },
   },
   callFunction: {
-    category: 'Functions', label: 'Call {fn} {args}',
+    category: 'Functions', label: 'Call {fn} {args}', text: '{fn}({args})',
     params: [{ name: 'fn', type: 'function' }, { name: 'args', type: 'args' }],
     help: 'Runs the function\'s actions now, then carries on with this event. Each value you give is a parameter: a plain name inside the function.',
     run: (rt, ctx, p) => rt.callFunction(p.fn, rt.argValues(p.fn, p.args, ctx), ctx),
   },
   setReturn: {
-    category: 'Functions', label: 'Set return value to {value}',
+    category: 'Functions', label: 'Set return value to {value}', text: 'Return {value}',
     params: [expr()],
     help: 'Only inside a function. The value the function gives back when it is used in a value box, like Total(price, qty).',
     run: (rt, ctx, p) => rt.setReturn(ctx, rt.evalExpr(p.value, ctx)),
   },
   goToScreen: {
-    category: 'Screen', label: 'Go to screen {screen}',
+    category: 'Screen', label: 'Go to screen {screen}', text: 'Go to {screen}',
     params: [{ name: 'screen', type: 'screen' }],
     run: (rt, ctx, p) => rt.goTo(p.screen),
   },

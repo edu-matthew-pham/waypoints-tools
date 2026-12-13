@@ -182,12 +182,15 @@ Expressions: `&` joins text, `+ - * /` for numbers, `Name.property`, helpers lik
 `if(test, value if true, value if false)` with `= ≠ < ≤ > ≥`. At Level 3+ a **Choose between two values** button in the
 guided dialog writes the `if()` from fill-in blanks.
 
-## Event text (draft "events v1", 13 Dec 2026; printer only)
+## Event text ("events v2", 13 Dec 2026; printer only)
 
 A whole app as Markdown: for reading, copying into an AI chat, lessons and GitHub diffs, and (once the parser is
-built) for writing an app as text. `core/event-text.js`; tests `tests/event-text.test.js`, with the v1 app's text
-frozen in `tests/fixtures/v1-project.events.md`. ROADMAP § 14 has the plan; decisions are in the Project doc
-`claude/event-text-proposal.md`. The wording is a promise once lessons use it, so change it only with Matthew.
+built) for writing an app as text. It is the middle of three views of one app, each a step closer to code: **Blocks**
+(full English: "Set variable Dark to true"), **event text** (short and code-shaped: `Dark = true`) and, later, a
+read-only **Show as JavaScript**. `core/event-text.js`; tests `tests/event-text.test.js` (every block's short form, and
+the v1 app's text frozen in `tests/fixtures/v1-project.events.md`). ROADMAP § 14 has the plan; the agreed syntax (all 71
+forms) is the Project doc `claude/event-text-concise-syntax.md`. The wording is a promise once lessons use it, so change
+it only with Matthew.
 
 In the editor: the Events tab's **Blocks / Text** switch (Level 4, or a lesson project's `features.ui.text: true`).
 Text is read-only for now: the open sheet (a screen's events, All screens or a function; `sheetEventText`), or the
@@ -206,13 +209,15 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 
 - Total: text "Total: 0 min"; x: 24; y: 112; width: 342; height: 32
 - AddBtn: button "+10 minutes"; x: 24; y: 216; width: 342; height: 48
+- Star: image; x: 24; y: 280; width: 64; height: 64; picture: Pictures.star
 
-## AddBtn is clicked
-- Add 10 to variable minutes
-### Variable minutes ≥ goal
-- Set Msg text to "Goal reached!"
+## AddBtn clicked
+- minutes += 10
+### minutes >= goal
+- Msg.text = "Goal reached!"
+- Show Star
 ### Else
-- Set Msg text to "{goal - minutes} minutes to go"
+- Msg.text = "{goal - minutes} minutes to go"
 ```
 
 - **Sections** (`#`): `App <name>`, then `All screens` (if it has events), each `Function Name(params)`, each `Screen Name`.
@@ -226,16 +231,56 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
   Matthew: one rule for every property, so none can clash and they can come in any order when read; printed in one
   standard order). The place is `x`, `y`, `width`, `height`, named as in the Properties panel and Construct, so each
   can be set on its own. Only other properties that differ from a new object's are written (`hidden: yes`,
-  `colour: "#2f6fdd"`, `picture: star`, `shows: Journal`, `look: tick`, a copy's own `variable done: 1`, …; anything
-  else as `key: JSON value`). Values: numbers as they are, `yes`/`no`, names as words, other text in quotes. Object
-  variables (`  - variable done = 0`) and copies (`  - copy "text"; x: …`) sit underneath. When reading, a missing
-  `x`/`y` places the object the way Add object does, and a missing `width`/`height` takes the kind's default size.
-- **Events**: a heading is an event, written as its conditions joined by `and` (no "When"); `- ` lines are its
-  actions; a sub-event is one more `#` (headings, not indents, so spacing can't break it). `Always` is an event with
-  no conditions (the sheet's "(always)"); `Else` and `Else, <conditions>` for Else. A function shown as a list of
-  actions has its `- ` lines straight under its heading.
-- **Wording** is the block's own label from `catalog.js` (filled by `itemText`, as the sheet text is), so a block and its
-  line always match. Values are written as typed.
+  `colour: "#2f6fdd"`, `picture: Pictures.star`, `sound: Sounds.win`, `shows: Journal`, `look: tick`, a copy's own
+  `variable done: 1`, …; anything else as `key: JSON value`). Values: numbers as they are, `yes`/`no`, names as words,
+  pictures and sounds from their collections (as in lines), other text in quotes. Object variables
+  (`  - variable done = 0`) and copies (`  - copy "text"; x: …`) sit underneath. When reading, a missing `x`/`y` places
+  the object the way Add object does, and a missing `width`/`height` takes the kind's default size.
+- **Events**: a heading is an event, written as its conditions joined by ` and `; `- ` lines are its actions; a
+  sub-event is one more `#` (headings, not indents, so spacing can't break it). `Always` is an event with no conditions
+  (the sheet's "(always)"); `Else`, and `Else if <conditions>` for an Else with conditions. A function shown as a list
+  of actions has its `- ` lines straight under its heading.
+- **Lines**: each catalog entry has a short `text` template beside its English `label` (`'{var} += {value}'` beside
+  `'Add {value} to variable {var}'`), filled by `lineText`. The blocks, and the sheet text the lesson checks read
+  (`itemText`), keep the English. Values (formulas) are written as typed, `"text with {values}"` included.
+- **What lines take from code** (transfers to JavaScript, Python and Construct): `=`, `+=`, `-=` to change a value;
+  `==`, `!=`, `<`, `>`, `<=`, `>=` to compare (the blocks' `=`, `≠`, `≤`, `≥` are printed this way);
+  `Object.property` (`Msg.text`, `Card.width`, `Chore.done`, `Screen.background`); `[n]` for positions, from 0
+  (`Journal[2]`, `Songs[2].title`); lowercase `true` / `false`; `Name(arg = value)` to call a function, `Return value`.
+  Everything else is short words. Triggers have no comparison (`SaveButton clicked`, `Cheer finished`,
+  `Key Space pressed`); checks always have one (`BedJob.on == true`, `Cheer.playing == true`).
+- **Names of things**: keys by their own name, as JavaScript's `event.key` (`Space`, `ArrowUp`, `A`; any key is `Any`);
+  pictures and sounds from the app-wide collections, `Pictures.heart`, `Sounds.win`, or `Pictures["my dog"]` when the
+  name isn't one word; screens, objects, variables, lists, tables and functions by name.
+
+| Blocks / English | Event text |
+|---|---|
+| On start of screen / SaveButton is clicked / Name text changes | `Screen starts` / `SaveButton clicked` / `Name.text changes` |
+| Pad is pressed, released, drawn on / BedJob is switched / Volume is moved | `Pad pressed`, `released`, `drawn on` / `BedJob switched` / `Volume moved` |
+| Enter is pressed in Name / A photo is taken with Cam / Mic finishes a recording | `Enter in Name` / `Cam photo taken` / `Mic recording finished` |
+| Sim sends period / Cheer finishes playing / An item in Results is clicked | `Sim sends period` / `Cheer finished` / `Results item clicked` |
+| Key Space is pressed, released, held down | `Key Space pressed`, `released`, `held` |
+| Every 2 seconds / After 2 seconds / Every tick / Trigger once while true | `Every 2 seconds` / `After 2 seconds` / `Every tick` / `Once while true` |
+| For each row in table Songs / item in list Journal / Repeat 3 times | `For each row in Songs` / `For each item in Journal` / `Repeat 3 times` |
+| List Journal contains "x" / Compare 5 > Total | `Journal contains "x"` / `5 > Total` |
+| Variable Minutes ≥ Goal / Msg text = "" / Chore: done = 1 | `Minutes >= Goal` / `Msg.text == ""` / `Chore.done == 1` |
+| BedJob is on / Cheer is playing | `BedJob.on == true` / `Cheer.playing == true` |
+| Set variable Dark to true / Add 10 to, Subtract 1 from variable Minutes | `Dark = true` / `Minutes += 10`, `Minutes -= 1` |
+| Set Msg text / Chore done / Card width, height, x, y position / Card colour / Volume value | `Msg.text = "Hi"` / `Chore.done = 1` (`+= 1`) / `Card.width = 50` / `Card.colour = "red"` / `Volume.value = 50` |
+| Set screen background / Turn BedJob on, off | `Screen.background = "white"` / `BedJob.on = true`, `false` |
+| Set Pic picture to heart / to the one in Pad.picture | `Pic.picture = Pictures.heart` / `Pic.picture = Pad.picture` |
+| Set Cheer sound to win / to the one named Choice / Set Clip video | `Cheer.sound = Sounds.win` / `Cheer.sound = Sounds[Choice]` / `Clip.link = "https://…"` |
+| Set Pad pen colour, pen size, background | `Pad.penColour = "red"`, `Pad.penSize = 6`, `Pad.background = Cam.picture` |
+| Show / Hide Pic, Play / Stop Cheer, Clear / Undo the last line on Pad, Take a photo with Cam | `Show Pic`, `Hide Pic`, `Play Cheer`, `Stop Cheer`, `Clear Pad`, `Undo Pad`, `Take photo with Cam` |
+| Send period = 2 to Sim / Open link … in a new tab / Go to screen Home | `Send period = 2 to Sim` / `Open "https://…"` / `Go to Home` |
+| Add "x" to the end of list Journal / Remove item 2, Remove "x" / Set item 2 / Clear list | `Add "x" to Journal` / `Remove Journal[2]`, `Remove "x" from Journal` / `Journal[2] = "x"` / `Clear Journal` |
+| Add a row to table Songs: … / Set title of row 2 / Remove row 2 / Clear / Sort | `Add row to Songs: title = "x", length = 3` / `Songs[2].title = "x"` / `Remove Songs[2]` / `Clear Songs` / `Sort Songs by length` (`, biggest first`) |
+| Call SaveEntry with text = Name.text / Set return value to Total * 2 | `SaveEntry(text = Name.text)` / `Return Total * 2` |
+
+For the parser (next): `Pic.picture = Pictures.heart` (a plain `Pictures.<name>`) reads as the picture block, and any
+other value as "the one in"; the same for sounds. `Clear`, `Remove … [n]` and `Add … to` are told apart by the name
+(drawing, list or table). Old forms (the English lines of 2.0.0, `=` to compare, `item()`, `ClickedItem`, `LoopItem`)
+are read for one transition period with an amber note and a one-click fix.
 
 ### Formulas: the code-shaped forms (event text step 1, 13 Dec 2026)
 

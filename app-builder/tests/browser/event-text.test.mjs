@@ -31,7 +31,8 @@ test('Text shows the open sheet, the whole app when ticked, and Copy copies it',
   assert.equal(await p.isVisible('event-sheet'), false);
   const shown = await p.textContent("[data-ab='event-text']");
   assert.match(shown, /# Screen Tracker/);
-  assert.match(shown, /## SaveButton is clicked/);
+  assert.match(shown, /## SaveButton clicked/);
+  assert.match(shown, /- Minutes \+= 10/); // the short form (the display has no newlines between lines)
   assert.doesNotMatch(shown, /# App/);
   // coloured: the event heading is a condition, its lines are actions, quoted text and {values} stand out
   assert.equal(await p.locator('.et-cond').count(), 1);
@@ -46,7 +47,7 @@ test('Text shows the open sheet, the whole app when ticked, and Copy copies it',
   await p.click("[data-ab='text-copy']");
   const copied = await p.evaluate(() => navigator.clipboard.readText());
   assert.match(copied, /^# App Tracker app\n/);
-  assert.match(copied, /\n## SaveButton is clicked\n- Add 10 to variable Minutes\n/); // plain Markdown, no display indents
+  assert.match(copied, /\n## SaveButton clicked\n- Minutes \+= 10\n/); // plain Markdown, no display indents
   await p.screenshot({ path: '/tmp/event-text-whole.png' });
 
   // back to Blocks: the sheet is there to edit again
