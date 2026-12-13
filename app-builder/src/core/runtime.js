@@ -20,6 +20,7 @@ import { soundNames, imageNames } from './assets.js';
 import { isRef, isDataUrl, withRange } from './media.js';
 import { evaluate, parse, ExprError, fieldOf, isRecord, fmt } from './expr.js';
 import { CONDITIONS, ACTIONS, OBJECT_KINDS, normaliseKey } from './catalog.js';
+import { storedProp } from './components.js';
 import { sharedEventsFor, objectNames, itemObjects } from './shared.js';
 import { findFunction, functionsOf } from './functions.js';
 import { meant } from './names.js';
@@ -27,6 +28,14 @@ import { meant } from './names.js';
 const MAX_DEPTH = 50; // calls inside calls
 
 export const triggerOf = (ev) => (ev.conds || []).find((c) => CONDITIONS[c.type]?.trigger);
+
+// A position for Remove item / Set item / row actions: a whole number from 0 to length - 1
+function checkPosition(list, i, name, what) {
+  if (Number.isInteger(i) && i >= 0 && i < list.length) return;
+  const n = list.length, s = n === 1 ? '' : 's';
+  if (!n) throw new ExprError(`${name} is empty, so there is no ${what} ${i}`);
+  throw new ExprError(`${name} has ${n} ${what}${s}, so there is no ${what} ${i}. Positions start at 0: the first is ${what} 0, the last is ${what} ${n - 1}.`);
+}
 
 export class Runtime {
   constructor(project, opts = {}) {
@@ -179,10 +188,11 @@ export class Runtime {
   itemClick(instanceId, index) {
     const inst = this.byId.get(instanceId);
     const items = inst && this.globals.get(inst.props.source);
-    if (!Array.isArray(items) || index < 1 || index > items.length) return;
-    // the clicked row stays highlighted until the list or table it shows changes (a removed row can't stay picked)
+    if (!Array.isArray(items) || !Number.isInteger(index) || index < 0 || index >= items.length) return;
+    // index: the position from 0 (the first item is 0). The clicked row stays highlighted until the list or table
+    // it shows changes (a removed row can't stay picked); selected is null when none is.
     if (inst.selected !== index) { inst.selected = index; this.#changed(); }
-    this.fire('itemClicked', { object: inst.object, instance: inst, clicked: { index, item: items[index - 1] } });
+    this.fire('itemClicked', { object: inst.object, instance: inst, clicked: { object: inst.object, index, item: items[index] } });
   }
   // An Embed's page sent a value (already checked: a name it lists, one plain value). Sim.period reads the latest.
   embedMessage(instanceId, name, value) {
@@ -232,7 +242,7 @@ export class Runtime {
     if (!this.globals.has(name)) throw this.#noVar(name);
     if (this.tables.has(name)) throw new ExprError(`${name} is a table: use the table actions (Add a row, Set a field ...)`);
     if (Array.isArray(this.globals.get(name))) throw new ExprError(`${name} is a list: use the list actions (Add to list, Clear list ...)`);
-    if (Array.isArray(value)) throw new ExprError(`A variable can't hold a whole list or table. Use one item, like item(${name}, 1)`);
+    if (Array.isArray(value)) throw new ExprError(`A variable can't hold a whole list or table. Use one item, like ${name}[0]`);
     if (this.globals.get(name) !== value) { this.globals.set(name, isRecord(value) ? { ...value } : value); this.#changed(name); }
   }
   // a list or a table (both are lists of items; a table's items are rows)
@@ -267,12 +277,9 @@ export class Runtime {
     return n;
   }
   tableChange(name, fn) { fn(this.tableOf(name)); this.#changed(name); }
-  checkRow(t, i, name) {
-    if (!Number.isInteger(i) || i < 1 || i > t.length) throw new ExprError(`${name} has ${t.length} row${t.length === 1 ? '' : 's'}, so there is no row ${i}. Rows are numbered from 1.`);
-  }
-  checkIndex(l, i) {
-    if (!Number.isInteger(i) || i < 1 || i > l.length) throw new ExprError(`The list has ${l.length} item${l.length === 1 ? '' : 's'}, so there is no item ${i}. Items are numbered from 1.`);
-  }
+  // positions count from 0: the first row is row 0, the last is row count - 1
+  checkRow(t, i, name) { checkPosition(t, i, name, 'row'); }
+  checkIndex(l, i, name = 'The list') { checkPosition(l, i, name, 'item'); }
   instVar(inst, name) {
     if (!(name in inst.vars)) throw new ExprError(`${inst.object} has no variable called "${name}"`);
     return inst.vars[name];
@@ -366,6 +373,7 @@ export class Runtime {
           if (!ctx.clicked) throw new ExprError(`${n} only works in an "item in ... is clicked" event`);
           return n === 'ClickedIndex' ? ctx.clicked.index : ctx.clicked.item;
         }
+        if ((n === 'item' || n === 'row' || n === 'index') && !this.globals.has(n)) return this.#loopWord(n, ctx);
         if (n === 'LoopIndex' || n === 'LoopItem') {
           const l = ctx.loop?.[ctx.loop.length - 1];
           if (!l) throw new ExprError(`${n} only works inside a "For each" or "Repeat" event`);
@@ -374,10 +382,27 @@ export class Runtime {
         if (ctx.fn?.args.has(n)) return ctx.fn.args.get(n); // a parameter of the function running
         return this.getVar(n);
       },
+      owns: (n) => this.globals.has(n) || this.objects.has(n) || !!ctx.fn?.args.has(n),
+      asset: (kind, name) => {
+        const names = kind === 'picture' ? imageNames(this.project) : soundNames(this.project);
+        if (!names.includes(name)) throw new ExprError(`There's no ${kind} called "${name}".${meant(name, names)}`);
+        return name; // a picture or sound is used by its name (Set Pic picture to the one in ..., Set Cheer sound to the one named ...)
+      },
       getProp: (o, p) => {
-        if (!this.objects.has(o) && (this.globals.has(o) || ctx.fn?.args.has(o) || /^(Loop|Clicked)(Item|Index)$/.test(o))) {
+        if (!this.objects.has(o) && (this.globals.has(o) || ctx.fn?.args.has(o) || /^(Loop|Clicked)(Item|Index)$/.test(o) || o === 'item' || o === 'row')) {
           return fieldOf(evaluate({ k: 'var', name: o }, env), p, o); // LoopItem.artist, NowPlaying.title
         }
+        if (o === 'Screen' && !this.objects.has(o)) {
+          if (p !== 'background') throw new ExprError('Screen has one property a formula can read: Screen.background');
+          return this.background || ''; // '' until an event sets it (the screen as designed)
+        }
+        const kind = this.objects.get(o)?.kind;
+        if ((kind === 'list' || kind === 'table') && (p === 'clickedItem' || p === 'clickedIndex')) {
+          // the item clicked in this list: Results.clickedItem, Results.clickedIndex (from 0, like Songs[0])
+          if (ctx.clicked?.object !== o) throw new ExprError(`${o}.${p} only works in a "${o} item clicked" event`);
+          return p === 'clickedIndex' ? ctx.clicked.index : ctx.clicked.item;
+        }
+        p = storedProp(kind, p); // Card.width is kept as w, Title.colour as color
         const list = this.pickList(ctx, o);
         const inst = list[0];
         if (!inst) throw new ExprError(`There's no ${o} to read "${p}" from`);
@@ -394,6 +419,22 @@ export class Runtime {
       call: (name, values) => this.callFunction(name, values, ctx, true), // Total(price, qty)
     };
     return evaluate(parse(String(src ?? '')), env);
+  }
+
+  // item / row: the nearest loop going through a list / a table; index: the nearest loop's position (from 0)
+  #loopWord(n, ctx) {
+    const loops = ctx.loop || [];
+    if (n === 'index') {
+      if (!loops.length) throw new ExprError('index only works inside a "For each" or "Repeat" event');
+      return loops[loops.length - 1].index;
+    }
+    const l = [...loops].reverse().find((x) => x.kind === n);
+    if (l) return l.item;
+    const near = loops[loops.length - 1];
+    if (near?.kind === 'item') throw new ExprError('This loop goes through a list: use item (row is for "For each row" in a table)');
+    if (near?.kind === 'row') throw new ExprError('This loop goes through a table: use row, like row.title (item is for "For each item" in a list)');
+    if (near) throw new ExprError(`Repeat counts with index (0, 1, 2 ...); ${n} is for "For each ${n}"`);
+    throw new ExprError(`${n} only works inside a "For each ${n}" event`);
   }
 
   // ---------- functions ----------
@@ -446,7 +487,7 @@ export class Runtime {
 
   #changed(name) {
     this.version++;
-    if (name) for (const inst of this.allInstances) if (inst.selected && inst.props.source === name) inst.selected = 0;
+    if (name) for (const inst of this.allInstances) if (inst.selected != null && inst.props.source === name) inst.selected = null;
     if (name && this.remembered?.has(name)) { try { this.store?.save(name, this.globals.get(name)); } catch { /* storage blocked: the app still runs */ } }
     this.hooks.onChange?.();
   }
@@ -582,10 +623,11 @@ export class Runtime {
       else {
         const n = this.evalExpr(c.count, ctx);
         if (typeof n !== 'number' || n < 0) throw new ExprError('Repeat needs a number of times, like 3');
-        items = Array.from({ length: Math.floor(n) }, (_, i) => i + 1);
+        items = Array.from({ length: Math.floor(n) }, (_, i) => i); // Repeat 3 times counts 0, 1, 2 (like range(3))
       }
       if (items.length > 1000) { this.#error(ev.id, 'That loop would run more than 1000 times, so it was stopped.'); items = items.slice(0, 1000); }
-      return items.map((item, i) => ({ index: i + 1, item }));
+      const kind = c.type === 'forEachRow' ? 'row' : CONDITIONS[c.type].loop === 'each' ? 'item' : 'index'; // what the loop gives
+      return items.map((item, i) => ({ index: i, item, kind })); // index from 0, like Songs[0]
     } catch (e) {
       if (e instanceof ExprError) { this.#error(ev.id, this.#where(ctx, e.message)); return []; }
       throw e;

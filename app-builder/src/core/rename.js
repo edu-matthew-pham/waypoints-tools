@@ -1,7 +1,7 @@
 // Renaming that keeps the app working: every event and expression that mentions the old name is updated.
 // Expressions are rewritten token by token (text in "quotes" is never touched).
 import { CONDITIONS, ACTIONS } from './catalog.js';
-import { highlight, FUNCTION_NAMES, LOOP_NAMES } from './expr.js';
+import { highlight, FUNCTION_NAMES, LOOP_NAMES, LOOP_WORDS } from './expr.js';
 import { isIdentifier } from './project.js';
 import { allScreensEvents, objectNames } from './shared.js';
 import { functionsOf, findFunction } from './functions.js';
@@ -17,7 +17,7 @@ const sheets = (project) => {
   ];
 };
 
-const RESERVED = new Set([...FUNCTION_NAMES(), 'true', 'false', 'and', 'or', 'not']);
+const RESERVED = new Set([...FUNCTION_NAMES(), ...LOOP_WORDS, 'Pictures', 'Sounds', 'Screen', 'true', 'false', 'and', 'or', 'not']);
 
 // Why a new name can't be used, or '' if it's fine. taken = names already in use.
 export function nameProblem(name, taken) {
@@ -98,7 +98,7 @@ export function renameInstVar(screen, objName, from, to, project) {
 
 // A field of a table. Its rows, the Table objects showing it, the actions that name it and every
 // ".field" in a value box are updated. A ".field" on a row is changed wherever the name before the dot isn't
-// an object (LoopItem.artist, ClickedItem.artist, item(Songs, 1).artist), so another table's field with the same
+// an object (row.artist, View.clickedItem.artist, Songs[0].artist), so another table's field with the same
 // name changes too: rename fields that are only in one table, or check those boxes after.
 export function renameField(project, tableName, from, to) {
   const v = project.variables.find((x) => x.name === tableName && x.table);

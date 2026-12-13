@@ -349,6 +349,24 @@ Google Sites embeds can't do is the two-way bridge (phase 2) between the embedde
 data logger, exit ticket), watching what they change and where event sheets stop them.
 **Not planned:** a built-in AI widget (cost, keys, privacy, school approval).
 
+## 14. Event text *(proposed and agreed 13 Dec 2026, Matthew; step 1 built on branch event-text: README › Event text)*
+
+A whole app as Markdown that converts both ways with the editor, like MakeCode's Blocks ↔ JavaScript. Full proposal and
+reasons: Project doc `claude/event-text-proposal.md`. Decided 13 Dec: sub-events are headings (not indents), no
+"When", `Always`/`Else`, the whole app (variables, objects with optional places, events; uploads by name),
+framework-agnostic, one-way bindings later.
+
+1. **Printer** (app → text), spec in README, frozen v1 snapshot, "Show as text" and Copy. *(done 13 Dec: the Events
+   tab's Blocks / Text switch, read-only, at Level 4 or a lesson's `ui.text`; it follows the open sheet, with a Whole
+   app tick and Copy. Matthew chose the switch over a separate dialog so the text view never moves.)*
+2. **Parser** (text → app): errors (red: can't read the line) and warnings (amber: unknown name, missing screen, Else
+   with nothing above), "did you mean", Paste. Round trip for every sample and lesson app (the todo test).
+3. **Text tab** with a Blocks / Text switch; lines indented and coloured by level (amber conditions, blue actions);
+   lines that can't be read become red blocks holding their text, and the app runs without them.
+4. **Lessons**: ```` ```events ```` fences in lesson.md, drawn as blocks on the site, checks against whole events.
+5. **Teachers**: the Create page and the teacher prompt for App Builder lessons.
+6. Later: one-way bindings, "Show as JavaScript", catalogs for other tools (core and catalog kept separate).
+
 ## Suggested order
 
 Done (24–25 Nov 2026): toggle, slider, keys, timers, image and assets, lists, tables, linked tables, nested view, paste

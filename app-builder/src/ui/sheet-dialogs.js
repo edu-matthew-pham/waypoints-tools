@@ -2,7 +2,7 @@
 // fill-in-the-blanks form for one condition or action. Native <dialog>: focus trap, Esc, backdrop.
 import { h } from './dom.js';
 import { CONDITIONS, ACTIONS } from '../core/catalog.js';
-import { check, OPERATORS, highlight, FUNCTION_HELP, OPERATOR_HELP, parse, evaluate, fmt, ExprError, fieldOf } from '../core/expr.js';
+import { check, OPERATORS, highlight, FUNCTION_HELP, OPERATOR_HELP, NOT_OFFERED, parse, evaluate, fmt, ExprError, fieldOf } from '../core/expr.js';
 import { COMPONENTS } from '../core/components.js';
 import { ICONS, FALLBACK_ICON, kindLabel, iconOf } from './component-ui.js';
 
@@ -136,13 +136,14 @@ export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDel
     let line = wrap._preview;
     if (!line) { line = wrap._preview = h('p', { class: 'es-preview', 'aria-live': 'polite' }); (helps._last?.isConnected ? helps._last : helps).after(line); helps._last = line; }
     const start = sheet._exprScope.start;
-    if (msg || !start || !input.value.trim() || /\b(Loop|Clicked)(Item|Index)\b/.test(input.value) || runTimeOnly(input.value, sheet._exprScope)) { line.hidden = true; return; } // those only have values while the app runs
+    if (msg || !start || !input.value.trim() || /\b(Loop|Clicked)(Item|Index)\b|\.clicked(Item|Index)\b|\b(item|row|index)\b(?!\s*\()/.test(input.value) || runTimeOnly(input.value, sheet._exprScope)) { line.hidden = true; return; } // those only have values while the app runs
     line.hidden = false;
     try {
       const v = evaluate(parse(input.value), {
         random: () => 0,
         getVar: (n) => start.vars[n],
-        getProp: (o, p) => (start.objects[o] ? start.objects[o][p] : fieldOf(start.vars[o], p, o)),
+        getProp: (o, p) => (start.objects[o] ? start.objects[o][p] : o === 'Screen' ? '' : fieldOf(start.vars[o], p, o)),
+        owns: (n) => n in start.vars || n in start.objects,
       });
       const uses = /random\(/.test(input.value) ? ' (random picks vary)' : '';
       line.className = 'es-preview';
@@ -321,27 +322,31 @@ function colourBox(input) {
 // "Find expressions": everything you can use in a value, with a plain description and an example. Click to insert.
 export function openExpressionBrowser(sheet, insert) {
   const sc = sheet._scope;
-  const PROP_HELP = { text: 'its text', value: 'its number', on: 'true if switched on', min: 'its smallest value', max: 'its largest value', visible: 'true if showing', x: 'distance from the left', y: 'distance from the top', w: 'its width', h: 'its height' };
+  const PROP_HELP = { text: 'its text', value: 'its number', on: 'true if switched on', min: 'its smallest value', max: 'its largest value', visible: 'true if showing', x: 'distance from the left', y: 'distance from the top', width: 'its width', height: 'its height' };
   const params = [...(sheet._exprScope.params || [])];
   // the app's own functions that give a value back (Set return value)
   const ownFns = (sc.functions || []).filter((f) => f.gives);
   const sections = [
     ['Parameters of this function', params.map((v) => ({ code: v, desc: 'the value the call gave' }))],
     ['Variables', sc.variables.map((v) => ({ code: v, desc: 'whole-app variable' }))],
-    ['Lists', (sc.lists || []).flatMap((l) => [{ code: `count(${l})`, desc: 'how many items' }, { code: `item(${l}, 1)`, desc: 'the first item' }, { code: `join(${l}, ", ")`, desc: 'all items as text' }])],
+    ['Lists', (sc.lists || []).flatMap((l) => [{ code: `count(${l})`, desc: 'how many items' }, { code: `${l}[0]`, desc: 'the first item (0 is the first)' }, { code: `join(${l}, ", ")`, desc: 'all items as text' }])],
     ['Tables', (sc.tables || []).flatMap((t) => [{ code: `count(${t})`, desc: 'how many rows' },
-      ...(sc.tableFields?.[t] || []).map((f) => ({ code: `item(${t}, 1).${f}`, desc: `the ${f} of the first row` })),
-      ...(sc.tableFields?.[t] || []).map((f) => ({ code: `LoopItem.${f}`, desc: `the ${f} of this row (inside For each row)` })),
-      ...(sc.tableFields?.[t] || []).map((f) => ({ code: `ClickedItem.${f}`, desc: `the ${f} of the clicked row`, extra: true }))])],
-    ['Inside loops and list clicks', [{ code: 'LoopIndex', desc: 'which time round (1, 2, 3 ...)' }, { code: 'LoopItem', desc: 'the item this time round' }, { code: 'ClickedItem', desc: 'the list item that was clicked' }, { code: 'ClickedIndex', desc: 'its number' }]],
+      ...(sc.tableFields?.[t] || []).map((f) => ({ code: `${t}[0].${f}`, desc: `the ${f} of the first row (0 is the first)` })),
+      ...(sc.tableFields?.[t] || []).map((f) => ({ code: `row.${f}`, desc: `the ${f} of this row (inside For each row)` })),
+    ])],
+    ['Inside loops', [{ code: 'item', desc: 'the item this time round (For each item in a list)' }, { code: 'row', desc: 'the row this time round (For each row in a table): row.title' }, { code: 'index', desc: 'its position, or which time round in Repeat (0, 1, 2 ...)' }]],
     ...sc.objects.map((o) => [o.name + ' (' + kindLabel(o, COMPONENTS[o.kind]?.label || o.kind) + ')', [
       ...['text', ...(COMPONENTS[o.kind]?.exposes || [])].filter((p, i, a) => a.indexOf(p) === i).map((p) => ({ code: `${o.name}.${p}`, desc: PROP_HELP[p] })),
+      ...(o.kind === 'list' || o.kind === 'table' ? [
+        { code: `${o.name}.clickedItem`, desc: `the ${o.kind === 'table' ? 'row' : 'item'} clicked (in "An item in ${o.name} is clicked")` },
+        { code: `${o.name}.clickedIndex`, desc: 'its position (the first is 0)' },
+      ] : []),
       ...o.vars.map((v) => ({ code: `${o.name}.${v}`, desc: 'its own variable' })),
-      ...['visible', 'x', 'y', 'w', 'h'].map((p) => ({ code: `${o.name}.${p}`, desc: PROP_HELP[p], extra: true })),
+      ...['visible', 'x', 'y', 'width', 'height'].map((p) => ({ code: `${o.name}.${p}`, desc: PROP_HELP[p], extra: true })),
     ]]),
     ['Joining and maths', OPERATOR_HELP.map(([op, desc, ex]) => ({ code: op.split(/\s+/)[0], label: op, desc, ex }))],
     ['Your functions', ownFns.map((f) => ({ code: `${f.name}()`, label: `${f.name}(${f.params.join(', ')})`, desc: 'the value it gives back (Set return value)', fn: true }))],
-    ['Functions', Object.values(FUNCTION_HELP).map(([sig, desc, ex]) => ({ code: sig.replace(/\(.*\)/, '()'), label: sig, desc, ex, fn: true }))],
+    ['Functions', Object.entries(FUNCTION_HELP).filter(([name]) => !NOT_OFFERED.has(name)).map(([, x]) => x).map(([sig, desc, ex]) => ({ code: sig.replace(/\(.*\)/, '()'), label: sig, desc, ex, fn: true }))],
   ];
   const body = h('div', { class: 'xb' });
   let m;

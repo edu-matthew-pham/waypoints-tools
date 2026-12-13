@@ -182,6 +182,95 @@ Expressions: `&` joins text, `+ - * /` for numbers, `Name.property`, helpers lik
 `if(test, value if true, value if false)` with `= ≠ < ≤ > ≥`. At Level 3+ a **Choose between two values** button in the
 guided dialog writes the `if()` from fill-in blanks.
 
+## Event text (draft "events v1", 13 Dec 2026; printer only)
+
+A whole app as Markdown: for reading, copying into an AI chat, lessons and GitHub diffs, and (once the parser is
+built) for writing an app as text. `core/event-text.js`; tests `tests/event-text.test.js`, with the v1 app's text
+frozen in `tests/fixtures/v1-project.events.md`. ROADMAP § 14 has the plan; decisions are in the Project doc
+`claude/event-text-proposal.md`. The wording is a promise once lessons use it, so change it only with Matthew.
+
+In the editor: the Events tab's **Blocks / Text** switch (Level 4, or a lesson project's `features.ui.text: true`).
+Text is read-only for now: the open sheet (a screen's events, All screens or a function; `sheetEventText`), or the
+whole app with Whole app ticked, indented and coloured for display (`ui/event-text-view.js`); Copy copies the plain
+Markdown. Browser test `tests/browser/event-text.test.mjs`.
+
+```
+# App Practice tracker
+
+- level: 2
+- variable minutes = 0
+
+---
+
+# Screen Home
+
+- Total: text "Total: 0 min"; x: 24; y: 112; width: 342; height: 32
+- AddBtn: button "+10 minutes"; x: 24; y: 216; width: 342; height: 48
+
+## AddBtn is clicked
+- Add 10 to variable minutes
+### Variable minutes ≥ goal
+- Set Msg text to "Goal reached!"
+### Else
+- Set Msg text to "{goal - minutes} minutes to go"
+```
+
+- **Sections** (`#`): `App <name>`, then `All screens` (if it has events), each `Function Name(params)`, each `Screen Name`.
+  `---` is printed between sections; reading doesn't need it (the next `#` ends a section).
+- **App lines** (`- `): settings that aren't the default (`size: phone`, `level: 2`, `camera: on`, `mic: on`,
+  `YouTube: on`, `any embed: on`), uploads by name (`uploaded picture dog`; the file stays in the app's zip), then
+  `variable`, `list` and `table` lines (`(remembered)` at the end if kept between visits). A table's rows follow as an
+  indented Markdown table.
+- **Objects** (`- ` under a screen): `Name: kind "text"; x: 24; y: 216; width: 342; height: 48; name: value; …`.
+  After the kind and its text, every property is a `name: value` pair, like a CSS declaration (decided 13 Dec 2026,
+  Matthew: one rule for every property, so none can clash and they can come in any order when read; printed in one
+  standard order). The place is `x`, `y`, `width`, `height`, named as in the Properties panel and Construct, so each
+  can be set on its own. Only other properties that differ from a new object's are written (`hidden: yes`,
+  `colour: "#2f6fdd"`, `picture: star`, `shows: Journal`, `look: tick`, a copy's own `variable done: 1`, …; anything
+  else as `key: JSON value`). Values: numbers as they are, `yes`/`no`, names as words, other text in quotes. Object
+  variables (`  - variable done = 0`) and copies (`  - copy "text"; x: …`) sit underneath. When reading, a missing
+  `x`/`y` places the object the way Add object does, and a missing `width`/`height` takes the kind's default size.
+- **Events**: a heading is an event, written as its conditions joined by `and` (no "When"); `- ` lines are its
+  actions; a sub-event is one more `#` (headings, not indents, so spacing can't break it). `Always` is an event with
+  no conditions (the sheet's "(always)"); `Else` and `Else, <conditions>` for Else. A function shown as a list of
+  actions has its `- ` lines straight under its heading.
+- **Wording** is the block's own label from `catalog.js` (filled by `itemText`, as the sheet text is), so a block and its
+  line always match. Values are written as typed.
+
+### Formulas: the code-shaped forms (event text step 1, 13 Dec 2026)
+
+Formulas also accept the forms event text will use, so a line reads the way it writes. Nothing old stops working
+(`tests/formulas.test.js`):
+- **Positions in brackets, from 0:** `Journal[0]`, `Songs[1].title`, `Journal[count(Journal) - 1]`. The one way taught
+  (Matthew, 13 Dec 2026): Find expressions and help offer only brackets. `item(Journal, 0)` still works but isn't offered
+  (`NOT_OFFERED` in `core/expr.js`).
+- **The clicked item belongs to its list:** `Results.clickedItem`, `Results.clickedIndex` (from 0), `View.clickedItem.title`,
+  only in that list's "item clicked" event. The taught form (Matthew, 13 Dec 2026: clear which list, works with two
+  lists): help, Find expressions and the picture/sound/video defaults (`Results.clickedItem.picture`) use it. The old
+  `ClickedItem` / `ClickedIndex` still work but aren't offered.
+- **Readable property names** (as in the Properties panel and event text): `.width`, `.height`, `.colour` (Button, Text,
+  Box), `.picture` (Image), `.sound`, `.link`, `.penColour`, `.penSize`, `.background` (Drawing), `Screen.background`.
+  `components.js` `READABLE_PROPS` maps each to where it's kept; `.w`/`.h` still work.
+- **Pictures and sounds by name:** `Pictures.heart`, `Sounds.win`, `Sounds[Choice]`, `Pictures["my dog"]` give the name,
+  checked against built-in and uploaded ones ("did you mean"). An app's own variable or object called `Pictures` or
+  `Sounds` comes first.
+- **Loop names** (Matthew, 13 Dec 2026): `item` inside For each item (a list), `row` inside For each row (a table:
+  `row.title`), `index` for the position from 0 (and Repeat's count). Each is the nearest loop of its kind, so `item`
+  still means the list's item inside a nested For each row. They're reserved names (as are `Pictures`, `Sounds`,
+  `Screen`). `LoopItem` / `LoopIndex` still work but aren't offered.
+- `==`, `!=`, `<=`, `>=` in `if()` (already accepted; the old `=`, `≠`, `≤`, `≥` too, for now without a note).
+
+### Counting from 0 (branch `count-from-0`, 13 Dec 2026)
+
+Every position counts from 0: `item(L, 0)` and `L[0]` are the first, `ClickedIndex`, `LoopIndex` and `Results.clickedIndex`
+start at 0, `Repeat 3 times` counts 0, 1, 2, the position boxes (Remove item, Set item, row) default to 0, and the
+sidebar and Run tab number rows from 0. Apps saved before (project `version` 1) are converted when they open
+(`core/count-from-0.js`, in `checkProject`): numbers in position boxes one less, `item(L, n)` written as `L[n - 1]`
+(`item(Songs, 1).title` → `Songs[0].title`), `count(L)` as a position → `count(L) - 1`; `ClickedItem`/`ClickedIndex` in an item-clicked event (and its sub-events) → `View.clickedItem`/`View.clickedIndex` (kept in functions, where the list isn't known); `LoopItem` → `item`/`row`/`index` from the nearest loop and `LoopIndex` → `index` (a variable, object or parameter already called one of those is renamed first, e.g. `index2`); `ClickedIndex`/`LoopIndex` used as positions unchanged. What can't be known
+(an index shown or used in sums, a position from a variable, `LoopItem` in a Repeat) is not changed: the block gets
+`positionCheck: true`, an amber outline and a note on its event with an "It's right" button. New apps and samples are
+version 2. Tests `tests/count-from-0.test.js`. Plan: Project doc `claude/zero-based-migration-plan.md`.
+
 ## Functions (Level 4)
 
 A function is a named list of actions any event can call, with parameters: **+ Function** under All screens in the

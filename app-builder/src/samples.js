@@ -8,7 +8,7 @@ const elseEv = (id, actions, children = []) => ev(id, [], actions, children, { e
 // 1) Practice tracker: variables, buttons, text, sub-event + Else, two screens, globals surviving a screen change
 export function musicTracker() {
   return {
-    version: 1,
+    version: 2,
     name: 'Practice tracker',
     features: { level: 2 },
     variables: [{ name: 'minutes', value: 0 }, { name: 'goal', value: 30 }],
@@ -66,7 +66,7 @@ export function musicTracker() {
 export function dailyChores() {
   const chore = (id, y, label) => inst(id, 70, y, 250, 52, '☐ ' + label, { label });
   return {
-    version: 1,
+    version: 2,
     name: 'Daily chores',
     features: { level: 3 },
     variables: [{ name: 'doneCount', value: 0 }],
@@ -109,7 +109,7 @@ export function dailyChores() {
 // Practice tracker: a global variable, a button event that changes it, and Set text to show it
 export function practiceTracker() {
   return {
-    version: 1, name: 'Practice tracker', features: { level: 2 },
+    version: 2, name: 'Practice tracker', features: { level: 2 },
     variables: [{ name: 'Minutes', value: 0 }],
     screens: [{
       id: 'main', name: 'Tracker',
@@ -143,13 +143,13 @@ export function choresChecklist() {
       elseEv('c' + i + 'e', [{ type: 'setText', target: box, value: '"⬜"' }]),
     ]));
   });
-  return { version: 1, name: 'Chores checklist', features: { level: 2 }, variables: [], screens: [{ id: 'main', name: 'Chores', objects, events }] };
+  return { version: 2, name: 'Chores checklist', features: { level: 2 }, variables: [], screens: [{ id: 'main', name: 'Chores', objects, events }] };
 }
 
 // Water tracker: two variables, Every tick keeps the display right, a cap in a sub-event, Reset
 export function waterTracker() {
   return {
-    version: 1, name: 'Water tracker', features: { level: 2 },
+    version: 2, name: 'Water tracker', features: { level: 2 },
     variables: [{ name: 'Glasses', value: 0 }, { name: 'Goal', value: 8 }],
     screens: [{
       id: 'main', name: 'Water',
@@ -180,7 +180,7 @@ export function valuesJournal() {
     ];
   });
   return {
-    version: 1, name: 'Values journal', features: { level: 3 },
+    version: 2, name: 'Values journal', features: { level: 3 },
     variables: [{ name: 'Chosen', value: '' }, { name: 'Journal', value: [] }],
     screens: [
       { id: 'choose', name: 'Choose',
@@ -229,7 +229,7 @@ export function creatureStats() {
   const stats = [['Blaze', 80, 60, 30, 'Fire breath', 'star'], ['Tide', 50, 40, 90, 'Water shield', 'water'], ['Zip', 30, 95, 40, 'Super dash', 'music']];
   const bar = (name, y, color) => obj(name, 'shape', [{ ...inst(name, 150, y, 0, 18, ''), color }]);
   return {
-    version: 1, name: 'Creature stats', features: { level: 3 },
+    version: 2, name: 'Creature stats', features: { level: 3 },
     variables: [],
     screens: [{
       id: 'main', name: 'Creatures',
@@ -314,7 +314,7 @@ const utf8DataUrl = (text) => {
 export function pendulumLab() {
   const planets = [['Earth', 9.8], ['Moon', 1.6], ['Mars', 3.7]];
   return {
-    version: 1, name: 'Pendulum lab', device: 'web', features: { level: 4 },
+    version: 2, name: 'Pendulum lab', device: 'web', features: { level: 4 },
     pages: [{ name: 'pendulum', data: utf8DataUrl(PENDULUM_HTML) }],
     variables: [
       { name: 'Gravity', value: 9.8 },

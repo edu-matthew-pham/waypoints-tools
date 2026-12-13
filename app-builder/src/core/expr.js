@@ -4,6 +4,8 @@
 //   if(test, value if true, value if false)   test = two values and  = ≠ < ≤ > ≥  (also != <= >= ==)
 //   "You've practised {Minutes} minutes": inside text, {…} is worked out and put in (like Python's f-strings);
 //   {{ and }} are a { or } in the text. Same as "You've practised " & Minutes & " minutes".
+//   Songs[0], Songs[0].title: a position in a list or table, counted from 0 (as in Python and JavaScript)
+//   Pictures.heart, Sounds.win, Sounds[Choice]: a picture or sound by name, from the app-wide collections
 // No eval, no JS: the parser builds a small tree and we walk it.
 
 import { meant } from './names.js';
@@ -86,7 +88,7 @@ function tokenize(src) {
     const two = src.slice(i, i + 2);
     if (['==', '!=', '<=', '>='].includes(two)) { toks.push({ t: 'cmp', v: two }); i += 2; continue; }
     if ('=<>≠≤≥'.includes(c)) { toks.push({ t: 'cmp', v: c }); i++; continue; }
-    if ('+-*/%&(),.'.includes(c)) { toks.push({ t: 'op', v: c }); i++; continue; }
+    if ('+-*/%&(),.[]'.includes(c)) { toks.push({ t: 'op', v: c }); i++; continue; }
     throw new ExprError(`Unexpected "${c}"`);
   }
   return toks;
@@ -163,23 +165,37 @@ export function parse(src) {
         p++;
         const pr = toks[p++];
         if (!pr || pr.t !== 'id') throw new ExprError(`Expected a property name after "${t.v}."`);
-        return { k: 'prop', obj: t.v, prop: pr.v };
+        return field({ k: 'prop', obj: t.v, prop: pr.v });
       }
-      return { k: 'var', name: t.v };
+      return field({ k: 'var', name: t.v });
     }
     if (t.t === 'op' && t.v === '(') { const e = concat(); expect(')'); return field(e); }
+    if (t.t === 'op' && t.v === '[') throw new ExprError('Put the name of a list before [ ], like Songs[0]');
     throw new ExprError(`Unexpected "${t.v}"`);
   }
-  // item(Songs, 2).artist : a field of the record a call or brackets give
+  // after a value: .field and [position], any number of them
+  //   item(Songs, 2).artist, Songs[0].title, Results.clickedItem.title, Grid[1][2]
   function field(e) {
-    if (!isOp('.')) return e;
-    p++;
-    const pr = toks[p++];
-    if (!pr || pr.t !== 'id') throw new ExprError('Expected a field name after "."');
-    return { k: 'field', e, name: pr.v };
+    for (;;) {
+      if (isOp('.')) {
+        p++;
+        const pr = toks[p++];
+        if (!pr || pr.t !== 'id') throw new ExprError('Expected a field name after "."');
+        e = { k: 'field', e, name: pr.v };
+      } else if (isOp('[')) {
+        p++;
+        if (isOp(']')) throw new ExprError('Put a position inside [ ], like Songs[0] (0 is the first)');
+        const i = concat();
+        if (peek()?.t === 'cmp') throw new ExprError('Put a position inside [ ], like Songs[0], not a comparison');
+        if (!isOp(']')) throw new ExprError('A [ needs a ] to close it, like Songs[0]');
+        p++;
+        e = { k: 'index', e, i };
+      } else return e;
+    }
   }
 
   const ast = concat();
+  if (p < toks.length && isOp(']')) throw new ExprError('A ] needs a [ before it, like Songs[0]');
   if (p < toks.length) throw new ExprError(toks[p].t === 'cmp' ? 'Comparisons like ' + toks[p].v + ' only work inside if(...)' : `Unexpected "${toks[p].v}"`);
   cache.set(src, ast);
   return ast;
@@ -224,28 +240,63 @@ const FUNCS = {
   lower:  { n: 1, f: (v) => String(v).toLowerCase() },
   str:    { n: 1, f: (v) => fmt(v) },
 };
-const needList = (v, fn) => { if (!Array.isArray(v)) throw new ExprError(`${fn}() needs a list, like ${fn}(myList${fn === 'item' ? ', 1' : ''})`); return v; };
+const needList = (v, fn) => { if (!Array.isArray(v)) throw new ExprError(`${fn}() needs a list, like ${fn}(myList${fn === 'item' ? ', 0' : ''})`); return v; };
 FUNCS.count = { n: 1, f: (l) => needList(l, 'count').length };
-FUNCS.item = { n: 2, f: (l, i) => {
+FUNCS.item = { n: 2, f: (l, i) => { // item(Songs, 0) is the first, the same as Songs[0]
   needList(l, 'item'); needNum(i);
-  if (i < 1 || i > l.length || !Number.isInteger(i)) throw new ExprError(`The list has ${l.length} item${l.length === 1 ? '' : 's'}, so there is no item ${fmt(i)}. Items are numbered from 1.`);
-  return l[i - 1];
+  if (i < 0 || i >= l.length || !Number.isInteger(i)) {
+    throw new ExprError(l.length ? `The list has ${l.length} item${l.length === 1 ? '' : 's'}, so there is no item ${fmt(i)}. Positions start at 0: the first is item 0, the last is item ${l.length - 1}.` : `The list is empty, so there is no item ${fmt(i)}`);
+  }
+  return l[i];
 } };
 FUNCS.contains = { n: 2, f: (t, part) => fmt(t).includes(fmt(part)) };
 FUNCS.join = { n: 2, f: (l, sep) => needList(l, 'join').map(fmt).join(fmt(sep)) };
 // Construct names, so code copied from a Construct tutorial still works
 FUNCS.uppercase = FUNCS.upper;
 FUNCS.lowercase = FUNCS.lower;
-export const LOOP_NAMES = ['LoopIndex', 'LoopItem', 'ClickedIndex', 'ClickedItem'];
+// Inside a loop: item (For each item in a list), row (For each row in a table), index (its position from 0; Repeat
+// counts with it). Fixed names, decided 13 Dec 2026 (Matthew); LoopItem / LoopIndex / ClickedItem / ClickedIndex
+// still work but aren't offered.
+export const LOOP_WORDS = ['item', 'row', 'index'];
+export const LOOP_NAMES = [...LOOP_WORDS, 'LoopIndex', 'LoopItem', 'ClickedIndex', 'ClickedItem'];
+// app-wide collections of pictures and sounds by name (Pictures.heart, Sounds[Choice]); an app's own variable or
+// object with one of these names comes first
+export const COLLECTIONS = { Pictures: 'picture', Sounds: 'sound' };
+const isCollection = (name, owns) => Object.hasOwn(COLLECTIONS, name) && !owns(name);
+
+// Songs[2]: a position in a list or table, from 0 (like item(Songs, 2)). what = how to name it in a message (Songs, or "the list")
+export function atPosition(list, i, what = 'the list') {
+  if (!Array.isArray(list)) throw new ExprError(`[ ] picks an item from a list or a row from a table, but ${what} isn't one`);
+  if (typeof i !== 'number' || !Number.isInteger(i)) throw new ExprError(`Put a whole number inside [ ], like ${what}[0] (0 is the first)`);
+  if (i < 0 || i >= list.length) {
+    const n = list.length;
+    throw new ExprError(n
+      ? `${what} has ${n} item${n === 1 ? '' : 's'}, so there is no ${what}[${i}]. Positions start at 0: the first is ${what}[0], the last is ${what}[${n - 1}].`
+      : `${what} is empty, so there is no ${what}[${i}]`);
+  }
+  return list[i];
+}
 export const FUNCTION_NAMES = () => [...Object.keys(FUNCS), 'random', 'if'];
 
 // env = { getVar(name), getProp(obj, prop), random(), call?(name, values) }   call: the app's own functions (core/functions.js)
+//   owns?(name): the app has its own variable or object with this name (so Pictures.x is that, not a picture)
+//   asset?(kind, name): checks a picture or sound name ('picture' / 'sound') and gives the value to use
 export function evaluate(n, env) {
   const ev = (x) => evaluate(x, env);
+  const owns = env.owns || (() => false);
+  const asset = (coll, name) => (env.asset ? env.asset(COLLECTIONS[coll], name) : name);
   switch (n.k) {
     case 'num': case 'str': case 'bool': return n.v;
-    case 'var': return env.getVar(n.name);
-    case 'prop': return env.getProp(n.obj, n.prop);
+    case 'var':
+      if (isCollection(n.name, owns)) throw new ExprError(`${n.name} holds the app's ${COLLECTIONS[n.name]}s: pick one, like ${n.name === 'Pictures' ? 'Pictures.heart' : 'Sounds.win'} or ${n.name}[Choice]`);
+      return env.getVar(n.name);
+    case 'prop':
+      if (isCollection(n.obj, owns)) return asset(n.obj, n.prop);
+      return env.getProp(n.obj, n.prop);
+    case 'index': {
+      if (n.e.k === 'var' && isCollection(n.e.name, owns)) return asset(n.e.name, fmt(ev(n.i)));
+      return atPosition(ev(n.e), ev(n.i), n.e.k === 'var' ? n.e.name : n.e.k === 'prop' ? `${n.e.obj}.${n.e.prop}` : 'the list');
+    }
     case 'field': return fieldOf(ev(n.e), n.name);
     case 'neg': return -needNum(ev(n.e));
     case 'if': return compare(ev(n.cond.l), n.cond.op, ev(n.cond.r)) ? ev(n.yes) : ev(n.no); // only the chosen side is worked out
@@ -285,17 +336,33 @@ export function check(src, scope) {
     const lower = [...scope.fields].find((f) => f.toLowerCase() === name.toLowerCase());
     throw new ExprError(lower ? `Use .${lower} (small letters), not .${name}` : scope.fields.size ? `No table has a field called "${name}".${meant(name, scope.fields)}` : `"${name}" would be a field of a table, but there are no tables yet`);
   };
+  const owns = (name) => scope.vars.has(name) || scope.objects.has(name);
+  const checkAsset = (coll, name) => {
+    const kind = COLLECTIONS[coll], names = scope[kind === 'picture' ? 'pictures' : 'sounds'];
+    if (names && !names.includes(name)) throw new ExprError(`There's no ${kind} called "${name}".${meant(name, names)}`);
+  };
   try {
     const ast = parse(String(src ?? ''));
     (function walk(n) {
       switch (n.k) {
+        case 'index':
+          if (n.e.k === 'var' && isCollection(n.e.name, owns)) { if (n.i.k === 'str') checkAsset(n.e.name, n.i.v); walk(n.i); break; }
+          if (n.i.k === 'str') throw new ExprError('Put a position number inside [ ], like Songs[0] (0 is the first)');
+          walk(n.e); walk(n.i);
+          break;
         case 'var':
+          if (isCollection(n.name, owns)) throw new ExprError(`${n.name} holds the app's ${COLLECTIONS[n.name]}s: pick one, like ${n.name === 'Pictures' ? 'Pictures.heart' : 'Sounds.win'} or ${n.name}[Choice]`);
           if (!scope.vars.has(n.name) && !LOOP_NAMES.includes(n.name)) {
             if (scope.objects.has(n.name)) throw new ExprError(`${n.name} is an object, not a variable: use one of its properties, like ${n.name}.text`);
-            throw new ExprError(`There's no variable called "${n.name}".${meant(n.name, [...scope.vars, ...LOOP_NAMES])}`);
+            throw new ExprError(`There's no variable called "${n.name}".${meant(n.name, [...scope.vars, ...LOOP_WORDS])}`);
           }
           break;
         case 'prop': {
+          if (isCollection(n.obj, owns)) { checkAsset(n.obj, n.prop); break; }
+          if (n.obj === 'Screen' && !owns('Screen')) {
+            if (n.prop !== 'background') throw new ExprError(`Screen has one property a formula can read: Screen.background`);
+            break;
+          }
           const props = scope.objects.get(n.obj);
           if (!props && (scope.vars.has(n.obj) || LOOP_NAMES.includes(n.obj))) { checkField(n.prop); break; } // a row of a table: LoopItem.artist
           if (!props) throw new ExprError(`There's no object called "${n.obj}" on this screen.${meant(n.obj, [...scope.objects.keys(), ...scope.vars])}`);
@@ -347,14 +414,17 @@ export const FUNCTION_HELP = {
   len:    ['len(text)', 'How many characters are in some text.', 'len(Name.text)'],
   upper:  ['upper(text)', 'Text in CAPITALS. (uppercase() also works.)', 'upper(Name.text)'],
   count:  ['count(list)', 'How many items are in a list, or rows in a table.', 'count(journal)'],
-  item:   ['item(list, n)', 'Item number n of a list (the first is 1). For a table, row n: add .field', 'item(Songs, 2).artist'],
+  item:   ['item(list, n)', 'The older way to write list[n]: item(Songs, 0) is Songs[0]. Still works; not shown in Find expressions.', 'item(Songs, 0).artist'],
   join:   ['join(list, between)', 'All the items as one piece of text.', 'join(chores, ", ")'],
   lower:  ['lower(text)', 'Text in lower case. (lowercase() also works.)', 'lower(Name.text)'],
-  contains: ['contains(text, part)', 'true if the text has the part in it (capitals count).', 'contains(lower(LoopItem.title), lower(Search.text))'],
+  contains: ['contains(text, part)', 'true if the text has the part in it (capitals count).', 'contains(lower(row.title), lower(Search.text))'],
   uppercase: ['uppercase(text)', 'Same as upper().', 'uppercase(Name.text)'],
   lowercase: ['lowercase(text)', 'Same as lower().', 'lowercase(Name.text)'],
 };
+// still work but aren't taught or offered (Matthew, 13 Dec 2026: Songs[0] is the one way to write a position)
+export const NOT_OFFERED = new Set(['item']);
 export const OPERATOR_HELP = [
+  ['[ ]', 'A position in a list, or a row of a table: the first is 0', 'Songs[0].title   Journal[count(Journal) - 1]'],
   ['{ }', 'Inside text: works out what\u2019s in the brackets and puts it in', '"Hi {Name.text}, you have {score} points"'],
   ['&', 'Joins pieces of text', '"Hi " & Name.text'],
   ['+  -', 'Add, subtract (numbers only)', 'score + 1'],
@@ -389,7 +459,7 @@ function strPieces(t) {
 // kinds: str, num, op, fn, name, plain
 export function highlight(src) {
   const out = [];
-  const re = /("[^"“”]*["“”]?|[“”][^"“”]*["“”]?)|(\d+(?:\.\d+)?)|([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)|(==|!=|<=|>=|[&+\-*/%=<>≠≤≥(),])|(\s+|.)/gu;
+  const re = /("[^"“”]*["“”]?|[“”][^"“”]*["“”]?)|(\d+(?:\.\d+)?)|([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)|(==|!=|<=|>=|[&+\-*/%=<>≠≤≥(),[\]])|(\s+|.)/gu;
   let m;
   while ((m = re.exec(src))) {
     if (m[1] !== undefined) out.push(...strPieces(m[1]));

@@ -9,7 +9,9 @@ import { showsAsList, givesValue, missingObjectNotes } from '../core/functions.j
 import { newEvent } from '../core/project.js';
 import { renameParam, addParam, removeParam, paramNamesTaken, nameProblem } from '../core/rename.js';
 import { renameInput } from '../ui/rename-input.js';
-import { S, screen, hooks, showAllScreens, showFunctions, openFunction } from '../state.js';
+import { S, screen, hooks, showAllScreens, showFunctions, showText, openFunction } from '../state.js';
+import { eventText, sheetEventText } from '../core/event-text.js';
+import { drawEventText, copyText } from '../ui/event-text-view.js';
 
 export function initEvents(root) {
   const hint = h('p', { class: 'hint' });
@@ -71,6 +73,22 @@ export function initEvents(root) {
           'Only the picked ones'),
       ].filter(Boolean)));
   };
+  // Blocks / Text (Level 4, or a lesson turns it on): the text is read-only for now (ROADMAP § 14, step 1)
+  const viewBar = h('div', { class: 'view-switch', role: 'group', 'aria-label': 'Show the events as' });
+  const drawView = () => {
+    viewBar.hidden = !showText();
+    const btn = (id, label, title) => h('button', { class: 'seg' + (S.sheetView === id ? ' on' : ''), type: 'button', 'data-ab': 'view:' + id, 'aria-pressed': String(S.sheetView === id), title,
+      onclick: () => { if (S.sheetView !== id) { S.sheetView = id; hooks.refresh(); } } }, label);
+    viewBar.replaceChildren(btn('blocks', 'Blocks', 'Edit the events as blocks'), btn('text', 'Text', 'Read the events as text, and copy them'));
+  };
+  const textOut = h('div', { class: 'event-text', 'data-ab': 'event-text', role: 'region', 'aria-label': 'Events as text', tabindex: '0' });
+  let shownText = '';
+  const wholeBox = h('input', { type: 'checkbox', 'data-ab': 'text-whole', onchange: (e) => { S.textWhole = e.target.checked; hooks.refresh(); } });
+  const copyBtn = h('button', { class: 'btn', type: 'button', 'data-ab': 'text-copy', title: 'Copy this text, to paste into a document or a chat',
+    onclick: async () => hooks.notify((await copyText(shownText)) ? 'Copied the text.' : 'Couldn’t copy. Select the text and press Ctrl+C.') }, 'Copy');
+  const textBar = h('div', { class: 'text-bar' },
+    h('label', { class: 'check-inline', title: 'The app’s settings, variables, objects and every sheet' }, wholeBox, 'Whole app'), copyBtn);
+  const textPane = h('div', { class: 'text-pane', hidden: true }, textBar, textOut);
   const sheet = document.createElement('event-sheet');
   const banner = h('div', { class: 'pick-banner', hidden: true }, 'Click an object in the preview to choose it. Esc to cancel.');
   const stageHost = h('div', { class: 'stage-host' });
@@ -94,7 +112,7 @@ export function initEvents(root) {
   });
   drawMode();
   root.append(
-    h('div', { class: 'sheet-col' }, whichBar, fnBar, h('div', { class: 'sheet-bar' }, hint, modeBtn), sheet),
+    h('div', { class: 'sheet-col' }, viewBar, whichBar, fnBar, h('div', { class: 'sheet-bar' }, hint, modeBtn), sheet, textPane),
     h('div', { class: 'preview-col' },
       h('div', { class: 'run-bar' },
         h('button', { class: 'btn', 'data-ab': 'restart', onclick: restart }, '↻ Restart'),
@@ -128,9 +146,22 @@ export function initEvents(root) {
     render(source) {
       const fn = openFunction();
       if ((S.sheet === 'all' && !showAllScreens()) || (S.sheet.startsWith('fn:') && !fn)) S.sheet = 'screen';
+      if (S.sheetView === 'text' && !showText()) S.sheetView = 'blocks';
+      const asText = S.sheetView === 'text';
+      drawView();
       drawWhich(fn);
-      drawFnBar(fn);
+      drawFnBar(asText ? null : fn);
       const all = S.sheet === 'all';
+      sheet.hidden = asText; modeBtn.hidden = asText; textPane.hidden = !asText;
+      whichBar.classList.toggle('dim', asText && S.textWhole);
+      if (asText) {
+        wholeBox.checked = S.textWhole;
+        shownText = S.textWhole ? eventText(S.project) : sheetEventText(S.project, fn ? { fn } : all ? { all } : { screen: screen() });
+        drawEventText(textOut, shownText);
+        hint.textContent = 'Your events as text. Read-only for now: switch to Blocks to change them.';
+        if (active) later();
+        return;
+      }
       const shared = all || fn ? [] : sharedEventsFor(S.project, screen());
       // a function shows as a plain list of actions until its "+ Check" button (or it already has conditions)
       const sequence = !!fn && showsAsList(fn);

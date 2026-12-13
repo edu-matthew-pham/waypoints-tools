@@ -48,10 +48,10 @@ test('a table field can name the sound to play; a name that is not a sound is an
   const rt = new Runtime(app());
   rt.start();
   const v = one(rt, 'View');
-  rt.itemClick(v.id, 1);
+  rt.itemClick(v.id, 0);
   assert.equal(one(rt, 'Music').props.sound, 'calm');
   assert.equal(one(rt, 'Music').props.playing, true);
-  rt.itemClick(v.id, 2);
+  rt.itemClick(v.id, 1);
   assert.match(rt.errors[0].message, /no sound called "nope"/);
 });
 
