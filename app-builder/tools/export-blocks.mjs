@@ -3,6 +3,8 @@
 // trigger (⚡), the level it first appears at, its help line, and examples in both forms: the block's English wording in
 // pieces (values marked, so the page draws them as the editor does) and its event text. The examples are the ones the
 // tests check (src/core/block-examples.js), so the guide can't say something App Builder doesn't print.
+// Each example also carries `open`: its Try it app (src/core/block-try.js) as App Builder's share-link text, so
+// <App Builder>#open=<open> opens it as the student's own copy.
 //   node tools/export-blocks.mjs <out.json>
 import { writeFileSync } from 'node:fs';
 import { CONDITIONS, ACTIONS } from '../src/core/catalog.js';
@@ -12,6 +14,8 @@ import { labelParts } from '../src/core/sheet-text.js';
 import { lineText, EVENT_TEXT_VERSION } from '../src/core/event-text.js';
 import { EXAMPLES, EXAMPLE_SCREENS } from '../src/core/block-examples.js';
 import { VERSION } from '../src/version.js';
+import { tryApp } from '../src/core/block-try.js';
+import { encodeApp } from '../src/core/share-link.js';
 
 const out = process.argv[2];
 if (!out) { console.error('usage: node tools/export-blocks.mjs <out.json>'); process.exit(1); }
@@ -31,10 +35,15 @@ const levelOf = (kind, type) => Number(Object.keys(LEVELS).find((n) => { const l
 const blocks = [];
 for (const [kind, table] of [['cond', CONDITIONS], ['act', ACTIONS]]) {
   for (const [type, e] of Object.entries(table)) {
-    const examples = EXAMPLES[kind].filter(([item]) => item.type === type).map(([item]) => ({
-      english: labelParts(kind, item, EXAMPLE_SCREENS).filter((p) => p.text !== ''),
-      text: lineText(kind, item, EXAMPLE_SCREENS),
-    }));
+    const examples = [];
+    for (const [item] of EXAMPLES[kind].filter(([it]) => it.type === type)) {
+      const app = tryApp(kind, item); // a small working app (src/core/block-try.js), opened by App Builder's #open= link
+      examples.push({
+        english: labelParts(kind, item, EXAMPLE_SCREENS).filter((p) => p.text !== ''),
+        text: lineText(kind, item, EXAMPLE_SCREENS),
+        ...(app ? { open: await encodeApp(app) } : {}),
+      });
+    }
     if (!examples.length) throw new Error(`${type}: no example in src/core/block-examples.js`);
     const g = groupOf(e);
     blocks.push({ kind, type, group: g.id, groupTitle: g.title, trigger: !!e.trigger, level: levelOf(kind, type), help: e.help || '', label: e.label, template: e.text, examples });

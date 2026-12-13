@@ -1,0 +1,36 @@
+// Every Try it app (src/core/block-try.js) opens, runs and answers its Try it button with no problems.
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import { page, openApp, close, loadProject } from './helpers.mjs';
+import { tryApp } from '../../src/core/block-try.js';
+import { EXAMPLES } from '../../src/core/block-examples.js';
+
+after(close);
+
+test('every Try it app runs, and Try it does something without a problem', async () => {
+  const p = await page({ view: [1300, 900] }); await openApp(p);
+  const seen = [];
+  for (const kind of ['cond', 'act']) {
+    for (const [item] of EXAMPLES[kind]) {
+      const app = tryApp(kind, item);
+      if (!app || item.type === 'openLink' || item.type === 'takePhoto') continue; // a new tab; the camera
+      await loadProject(p, app);
+      await p.click("[data-ab='tab:run']"); await p.waitForTimeout(250);
+      const run = (sel) => p.$(`.view-run [data-ab='widget:${sel}']`);
+      const before = await p.evaluate(() => document.querySelector(".view-run [data-ab='widget:Show']")?.textContent ?? '');
+      const pad = await run('Pad');
+      if (pad && item.type !== 'setDrawingBackground') { const b = await pad.boundingBox(); await p.mouse.move(b.x + 30, b.y + 30); await p.mouse.down(); await p.mouse.move(b.x + 120, b.y + 90, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(150); }
+      const btn = await run('TryIt');
+      for (let n = 0; n < 2 && btn; n++) { const b = await run('TryIt'); if (!b) break; await b.click(); await p.waitForTimeout(250); } // twice: some show on the second press
+      const after = await p.evaluate(() => document.querySelector(".view-run [data-ab='widget:Show']")?.textContent ?? '');
+      const problems = await p.evaluate(() => [...document.querySelectorAll('.problem')].map((e) => e.textContent));
+      seen.push(`${item.type.padEnd(20)} ${JSON.stringify(before).slice(0, 40).padEnd(42)} → ${JSON.stringify(after).slice(0, 60)}`);
+      // the camera's picture: no camera here, so App Builder's own "no picture yet" note is expected
+      const expected = item.type === 'setDrawingBackground' ? problems.filter((m) => !/no picture yet/.test(m)) : problems;
+      assert.deepEqual(expected, [], `${item.type}: ${problems.join('; ')}`);
+      await p.click("[data-ab='tab:run']"); await p.waitForTimeout(100); // stop
+    }
+  }
+  console.log(seen.join('\n'));
+  assert.deepEqual(p.errors, []);
+});

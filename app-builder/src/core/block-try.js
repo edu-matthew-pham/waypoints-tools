@@ -1,0 +1,199 @@
+// "Try it" apps for the event text guide (13 Dec 2026, like W3Schools' Try it Yourself): one small working app per
+// block example (src/core/block-examples.js), opened from the guide in App Builder by a share link (#open=…). Each app
+// has the line it shows as its title, a hint saying what to do, the objects the line names, and usually a Try it
+// button and a Show line that says what changed. Built from the same examples the tests check; where an example's value
+// wouldn't show anything (white on white, a link to nowhere), the app uses a value that does, and its title says so.
+// tryApp(kind, item) -> project, or null where a link can't carry what it needs (an Embed's page, a video file).
+// Checked by tests/block-try.test.js (every app is valid, and its line is in it) and tests/browser/block-try.test.mjs.
+import { lineText } from './event-text.js';
+import { EXAMPLE_SCREENS } from './block-examples.js';
+import { entryFor } from './catalog.js';
+import { BUILTIN_IMAGES } from './assets.js';
+
+const W = 390;
+const I = (id, x, y, w, h, text = '', more = {}) => ({ id, x, y, w, h, text, visible: true, vars: {}, ...more });
+const O = (name, kind, inst, instanceVars = []) => ({ name, kind, instanceVars, instances: [inst] });
+const E = (id, conds, actions, children = [], extra = {}) => ({ id, else: false, conds, actions, children, ...extra });
+const ELSE = (id, actions) => E(id, [], actions, [], { else: true });
+const click = (target) => ({ type: 'onClicked', target });
+const text = (target, value) => ({ type: 'setText', target, value });
+
+// The objects the examples name, laid out for a phone between the hint and the Show line.
+const WORLD = {
+  TryIt: () => O('TryIt', 'button', I('o_try', 24, 600, 342, 52, 'Try it')),
+  Show: () => O('Show', 'text', I('o_show', 24, 530, 342, 56, '')),
+  SaveButton: () => O('SaveButton', 'button', I('o_save', 24, 150, 342, 52, 'Save')),
+  Msg: () => O('Msg', 'text', I('o_msg', 24, 150, 342, 40, 'Hello')),
+  Name: () => O('Name', 'input', I('o_name', 24, 210, 342, 44, 'Sam')),
+  Pic: () => O('Pic', 'image', I('o_pic', 145, 270, 100, 100, '', { image: 'star' })),
+  Card: () => O('Card', 'shape', I('o_card', 145, 270, 100, 100, '', { color: '#2f6fdd' })),
+  BedJob: () => O('BedJob', 'toggle', I('o_bed', 24, 160, 342, 44, 'Make my bed', { on: false, look: 'switch' })),
+  Volume: () => O('Volume', 'slider', I('o_vol', 24, 170, 342, 40, '', { min: 0, max: 100, value: 10 })),
+  Pad: () => O('Pad', 'drawing', I('o_pad', 24, 150, 342, 220, '', { color: '#222222', pen: 4, background: '' })),
+  Cam: () => O('Cam', 'photo', I('o_cam', 24, 150, 342, 220, '', { shutter: true })),
+  Mic: () => O('Mic', 'recorder', I('o_mic', 24, 160, 342, 60, '')),
+  Cheer: () => O('Cheer', 'sound', I('o_cheer', 24, 160, 342, 54, '', { sound: 'win', player: true })),
+  Results: () => O('Results', 'list', I('o_res', 24, 150, 342, 220, '', { source: 'Journal' })),
+  SongTable: () => O('SongTable', 'table', I('o_songs', 24, 150, 342, 220, '', { source: 'Songs', columns: '' })),
+  Chore: () => O('Chore', 'button', I('o_chore', 24, 160, 342, 52, 'Walk the dog', { vars: { done: 0 } }), [{ name: 'done', value: 0 }]),
+};
+const VARS = {
+  Dark: { name: 'Dark', value: false }, Minutes: { name: 'Minutes', value: 0 }, Goal: { name: 'Goal', value: 30 },
+  Total: { name: 'Total', value: 4 }, Choice: { name: 'Choice', value: 'win' }, Count: { name: 'Count', value: 0 },
+  Journal: { name: 'Journal', value: ['Walked the dog', 'Read a book', 'Practised violin', 'Fed the cat'] },
+  Songs: { name: 'Songs', table: { fields: [{ name: 'title', type: 'text' }, { name: 'length', type: 'number' }] },
+    value: [{ title: 'Morning', length: 3 }, { title: 'Rain', length: 5 }, { title: 'Bounce', length: 2 }] },
+};
+
+// What each block's app needs. objs and vars by name; hint: what to do; watch: a formula the Show line keeps showing;
+// events: the app's events (default below); use: the item the app runs (default: the example); tryText: the button.
+const happened = (what) => [{ type: 'addTo', var: 'Count', value: '1' }, text('Show', `"${what} {Count} time(s)"`)];
+const check = () => [E('k1', [{ type: 'everyTick' }], [], [E('k2', [CHECK], [text('Show', '"It\'s true"')]), ELSE('k3', [text('Show', '"It\'s false"')])])];
+const CHECK = Symbol('check'); // replaced by the block itself
+const loop = (each) => [E('l1', [click('TryIt')], [text('Show', '""')], [E('l2', [CHECK], [text('Show', each)])])];
+
+const RECIPES = {
+  // ---- triggers: the block, then count it ----
+  onStart: { hint: 'Press ▶ to run: the screen starts once.', events: [E('t1', [CHECK], happened('The screen started'))] },
+  onClicked: { objs: ['SaveButton'], hint: 'Run it and click Save.' },
+  onChanged: { objs: ['Name'], hint: 'Run it and type in the box.', events: [E('t1', [CHECK], [text('Show', '"You typed: {Name.text}"')])] },
+  onPressed: { objs: ['Pad'], hint: 'Run it and press on the drawing space.' },
+  onReleased: { objs: ['Pad'], hint: 'Run it, press on the drawing space and let go.' },
+  onToggled: { objs: ['BedJob'], hint: 'Run it and switch it.' },
+  onSlid: { objs: ['Volume'], hint: 'Run it and move the slider.', events: [E('t1', [CHECK], [text('Show', '"Volume: {Volume.value}"')])] },
+  onSubmitted: { objs: ['Name'], hint: 'Run it, type a name and press Enter.', events: [E('t1', [CHECK], [text('Show', '"Hello {Name.text}!"')])] },
+  onDrawn: { objs: ['Pad'], hint: 'Run it and draw a line.' },
+  onPhotoTaken: { objs: ['Cam'], hint: 'Run it and take a photo (your browser asks to use the camera).' },
+  onRecorded: { objs: ['Mic'], hint: 'Run it, record a few words and stop (your browser asks to use the microphone).' },
+  onEmbedSends: null,
+  onKey: { hint: 'Run it, click the app, then press Space.' },
+  onKeyUp: { hint: 'Run it, click the app, then press and let go of the Up arrow.' },
+  keyHeld: { hint: 'Run it, click the app, then hold Space down: it says true while you hold it.' },
+  onEnded: { objs: ['Cheer'], hint: 'Run it and play the sound to the end.' },
+  onEvery: { hint: 'Run it and wait.' },
+  onAfter: { hint: 'Run it and wait 2 seconds.' },
+  onItemClicked: { objs: ['Results'], vars: ['Journal'], hint: 'Run it and click an item.',
+    events: [E('t1', [CHECK], [text('Show', '"You clicked {Results.clickedItem} (position {Results.clickedIndex})"')])] },
+  everyTick: { hint: 'Run it: every tick is many times a second.', events: [E('t1', [CHECK], happened('Ticks so far:'))] },
+  triggerOnce: { vars: ['Minutes', 'Goal'], tryText: '+10 minutes', hint: 'Run it and press +10 until Minutes reaches Goal: it cheers once, not every tick.',
+    watch: '"Minutes: {Minutes} of {Goal}. Cheers: {Count}"',
+    events: [E('t1', [click('TryIt')], [{ type: 'addTo', var: 'Minutes', value: '10' }]), E('t2', [{ type: 'compareVar', var: 'Minutes', op: '≥', value: 'Goal' }, CHECK], [{ type: 'addTo', var: 'Count', value: '1' }])] },
+  // ---- loops: run them from Try it ----
+  forEachRow: { vars: ['Songs'], hint: 'Run it and press Try it: once for each row.', events: loop('"{Show.text} {row.title} ·"') },
+  forEach: { vars: ['Journal'], hint: 'Run it and press Try it: once for each item.', events: loop('"{Show.text} {item} ·"') },
+  repeat: { hint: 'Run it and press Try it: index counts 0, 1, 2.', events: loop('"{Show.text} {index}"') },
+  // ---- checks: true or false, all the time ----
+  listHas: { objs: ['Results'], vars: ['Journal'], use: (i) => ({ ...i, value: '"Read a book"' }), tryText: 'Remove "Read a book"', hint: 'Run it, then remove the item.',
+    extra: [E('x1', [click('TryIt')], [{ type: 'listRemoveValue', list: 'Journal', value: '"Read a book"' }])] },
+  compareVar: { vars: ['Minutes', 'Goal'], tryText: '+10 minutes', hint: 'Run it and press +10 until it changes.', watch: '"Minutes: {Minutes}"',
+    extra: [E('x1', [click('TryIt')], [{ type: 'addTo', var: 'Minutes', value: '10' }])] },
+  compareText: { objs: ['Name'], use: (i) => ({ ...i, target: 'Name' }), hint: 'Run it, then clear the box.' },
+  compareInst: { objs: ['Chore'], hint: 'Run it and click the chore: it switches done between 0 and 1.', watch: '"done: {Chore.done}"',
+    extra: [E('x1', [click('Chore')], [{ type: 'setInst', target: 'Chore', var: 'done', value: '1 - Chore.done' }])] },
+  isOn: { objs: ['BedJob'], hint: 'Run it and switch it.' },
+  isPlaying: { objs: ['Cheer'], hint: 'Run it and play the sound.' },
+  compareValues: { vars: ['Total'], tryText: 'Add 1 to Total', hint: 'Run it and add 1 until it changes.', watch: '"Total: {Total}"',
+    extra: [E('x1', [click('TryIt')], [{ type: 'addTo', var: 'Total', value: '1' }])] },
+  // ---- actions: Try it runs the block ----
+  setText: { objs: ['Name', 'Msg'], hint: 'Run it, type a name and press Try it.' },
+  setImage: { objs: ['Pic'] },
+  setImageFrom: { objs: ['Pad', 'Pic'], hint: 'Run it, draw something, then press Try it.', place: { Pic: [145, 400, 100, 100] } },
+  clearDrawing: { objs: ['Pad'], hint: 'Run it, draw, then press Try it.' },
+  undoDrawing: { objs: ['Pad'], hint: 'Run it, draw a few lines, then press Try it.' },
+  setColour: { objs: ['Card'] },
+  setBackground: { use: (i) => ({ ...i, value: '"gold"' }) },
+  setPenColour: { objs: ['Pad'], hint: 'Run it, press Try it, then draw.' },
+  setPenSize: { objs: ['Pad'], hint: 'Run it, press Try it, then draw.' },
+  setDrawingBackground: { objs: ['Cam', 'Pad'], hint: 'Run it, take a photo, then press Try it.', place: { Cam: [24, 140, 160, 160], Pad: [206, 140, 160, 160] } },
+  takePhoto: { objs: ['Cam'], hint: 'Run it and press Try it (your browser asks to use the camera).' },
+  playSound: { objs: ['Cheer'] },
+  stopSound: { objs: ['Cheer'], hint: 'Run it, play the music, then press Try it.', sound: 'calm' },
+  setSound: { objs: ['Cheer'], hint: 'Run it, press Try it, then play the sound.', sound: 'chime' },
+  setSoundNamed: { objs: ['Cheer'], vars: ['Choice'], hint: 'Run it, press Try it, then play the sound. Choice holds "win".', sound: 'chime', use: (i) => ({ ...i, name: 'Sounds[Choice]' }) },
+  setVideo: null,
+  sendToEmbed: null,
+  openLink: { use: (i) => ({ ...i, link: '"https://tutorials.learningwaypoints.com/"' }), hint: 'Run it and press Try it: the page opens in a new tab.' },
+  setSize: { objs: ['Card'] },
+  setOn: { objs: ['BedJob'], hint: 'Run it, switch it on, then press Try it.' },
+  setSlider: { objs: ['Volume'], use: (i) => ({ ...i, value: '90' }), watch: '"Volume: {Volume.value}"' },
+  setVisible: { objs: ['Pic'] },
+  setInst: { objs: ['Chore'], watch: '"done: {Chore.done}"' },
+  addToInst: { objs: ['Chore'], watch: '"done: {Chore.done}"' },
+  setVar: { vars: ['Dark'], watch: '"Dark: {Dark}"' },
+  addTo: { vars: ['Minutes'], watch: '"Minutes: {Minutes}"' },
+  subtractFrom: { vars: ['Minutes'], watch: '"Minutes: {Minutes}"', start: { Minutes: 10 } },
+  listAdd: { objs: ['Results'], vars: ['Journal'], use: (i) => ({ ...i, value: '"Swam 10 laps"' }) },
+  listRemoveAt: { objs: ['Results'], vars: ['Journal'], hint: 'Run it and press Try it. Keep pressing: what happens when there is no item 2?' },
+  listRemoveValue: { objs: ['Results'], vars: ['Journal'], use: (i) => ({ ...i, value: '"Read a book"' }) },
+  listSet: { objs: ['Results'], vars: ['Journal'], use: (i) => ({ ...i, value: '"Went for a run"' }) },
+  listClear: { objs: ['Results'], vars: ['Journal'] },
+  tableAdd: { objs: ['SongTable'], vars: ['Songs'], use: (i) => ({ ...i, values: { title: '"New song"', length: '3' } }) },
+  tableSet: { objs: ['SongTable'], vars: ['Songs'], use: (i) => ({ ...i, value: '"Thunder"' }) },
+  tableRemove: { objs: ['SongTable'], vars: ['Songs'], hint: 'Run it and click a song to remove it.', use: (i) => ({ ...i, index: 'SongTable.clickedIndex' }),
+    events: [E('a1', [{ type: 'onItemClicked', target: 'SongTable' }], [CHECK])] },
+  tableClear: { objs: ['SongTable'], vars: ['Songs'] },
+  tableSort: { objs: ['SongTable'], vars: ['Songs'] },
+  callFunction: { objs: ['Name', 'Results'], vars: ['Journal', 'Count'], hint: 'Run it, type something and press Try it.', fn: true, place: { Results: [24, 270, 342, 220] } },
+  setReturn: { vars: ['Total'], hint: 'Run it and press Try it: Double gives back Total * 2.', fn: true },
+  goToScreen: { hint: 'Run it and press Try it.', screens: true },
+};
+
+/** The Try it app for one block example, or null when a link can't carry it. */
+export function tryApp(kind, example) {
+  const r = RECIPES[example.type];
+  if (r === null) return null;
+  if (example.type === 'setImage' && !BUILTIN_IMAGES[example.image]) return null; // an uploaded picture: not in a link
+  if (!r) throw new Error(`block-try: no recipe for ${example.type}`);
+  const item = r.use ? r.use(example) : example;
+  const line = lineText(kind, item, EXAMPLE_SCREENS);
+  const trigger = kind === 'cond' && !!entryFor(kind, item.type)?.trigger;
+  let events = r.events || (kind === 'act' ? [E('a1', [click('TryIt')], [CHECK])] : trigger ? [E('t1', [CHECK], happened('It happened'))] : check());
+  if (r.extra) events = [...check(), ...r.extra];
+  const fill = (list) => list.map((e) => ({ ...e, conds: e.conds.map((c) => (c === CHECK ? item : c)), actions: e.actions.map((a) => (a === CHECK ? item : a)), children: fill(e.children) }));
+  events = fill(events);
+  if (r.watch) events.push(E('w1', [{ type: 'everyTick' }], [text('Show', r.watch)]));
+
+  const needsTry = JSON.stringify(events).includes('"TryIt"');
+  const names = ['Show', ...(r.objs || []), ...(needsTry ? ['TryIt'] : [])];
+  const objects = [
+    O('Title', 'text', I('o_title', 24, 20, 342, 44, line)),
+    O('Hint', 'text', I('o_hint', 24, 72, 342, 56, r.hint || 'Press ▶ to run it, then press Try it.')),
+    ...names.map((n) => {
+      const o = WORLD[n]();
+      if (n === 'TryIt' && r.tryText) o.instances[0].text = r.tryText;
+      if (n === 'Cheer' && r.sound) o.instances[0].sound = r.sound;
+      if (n === 'Pic' && item.type === 'setVisible') o.instances[0].visible = item.visible !== 'show';
+      if (n === 'BedJob' && item.type === 'setOn') o.instances[0].on = item.state !== 'on';
+      if (r.place?.[n]) Object.assign(o.instances[0], Object.fromEntries(['x', 'y', 'w', 'h'].map((k, j) => [k, r.place[n][j]])));
+      return o;
+    }),
+  ];
+  const varNames = new Set([...(r.vars || []), ...(JSON.stringify(events).includes('"Count"') ? ['Count'] : [])]);
+  const variables = [...varNames].map((n) => {
+    const v = structuredClone(VARS[n]);
+    if (r.start?.[n] !== undefined) v.value = r.start[n];
+    return v;
+  });
+
+  const project = { version: 2, name: `Try it: ${line}`, device: 'phone', features: { level: 4 }, variables, screens: [] };
+  if (r.screens) {
+    // Go to Home: a first screen with the button, and Home (the example's screen) to arrive at
+    project.screens = [
+      { id: 's0', name: 'Start', objects, events },
+      { id: 's1', name: 'Home', objects: [O('Here', 'text', I('o_here', 24, 200, 342, 60, "You're on the Home screen"))], events: [] },
+    ];
+  } else {
+    project.screens = [{ id: 's1', name: 'Home', objects, events }];
+  }
+  if (r.fn && item.type === 'callFunction') {
+    project.functions = item.fn === 'SaveEntry'
+      ? [{ id: 'f1', name: 'SaveEntry', params: ['text'], events: [E('f1e', [], [{ type: 'listAdd', list: 'Journal', value: 'text' }])] }]
+      : [{ id: 'f1', name: item.fn, params: Object.keys(item.args || {}), events: [E('f1e', [], happened(`${item.fn} ran`))] }];
+  }
+  if (item.type === 'setReturn') {
+    project.functions = [{ id: 'f1', name: 'Double', params: [], events: [E('f1e', [], [item])] }];
+    project.screens[0].events = [E('a1', [click('TryIt')], [text('Show', '"Double() gave back {Double()}"')])];
+    project.screens[0].objects = project.screens[0].objects.filter((o) => o.name !== 'TryIt').concat(WORLD.TryIt());
+  }
+  return project;
+}
