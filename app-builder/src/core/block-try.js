@@ -215,3 +215,24 @@ export function tryElse(type) {
   const events = [E('a1', [click('TryIt')], [{ type: 'addTo', var: 'Minutes', value: '10' }, text('Show', '"Minutes: {Minutes}"')], chain)];
   return { version: 2, name: `Try it: ${line}`, device: 'phone', features: { level: 4 }, variables: [{ name: 'Minutes', value: 0 }], screens: [{ id: 's1', name: 'Home', objects, events }] };
 }
+
+// Sub-events and Always aren't blocks either (↳ adds a sub-event; an event with no conditions is "(always)"), so the
+// guide gives each an entry in Make decisions with these Try it apps.
+// 'sub': a sub-event only runs when the event it's inside runs (so it cheers once per press, not every tick);
+// 'always': an event with no conditions runs every tick (so the line stays up to date).
+export const SUB_CHECK = { type: 'compareVar', var: 'Minutes', op: '≥', value: '30' };
+export function tryNest(type) {
+  const line = type === 'sub' ? '### Minutes >= 30' : '## Always';
+  const hint = type === 'sub'
+    ? 'Run it and press +10 again and again. After 30 the sub-event cheers once each press: it only runs when the button event runs.'
+    : 'Run it and press +10: the Always event keeps the line up to date, every tick.';
+  const objects = [O('Title', 'text', I('o_title', 24, 20, 342, 44, line)), O('Hint', 'text', I('o_hint', 24, 72, 342, 72, hint)),
+    O('Msg', 'text', I('o_msg', 24, 160, 342, 40, '')), WORLD.Show(), WORLD.TryIt()];
+  objects.at(-1).instances[0].text = '+10 minutes';
+  const events = type === 'sub'
+    ? [E('a1', [click('TryIt')], [{ type: 'addTo', var: 'Minutes', value: '10' }, text('Show', '"Minutes: {Minutes}"')],
+      [E('a2', [SUB_CHECK], [{ type: 'addTo', var: 'Count', value: '1' }, text('Msg', '"Cheered {Count} time(s)"')])])]
+    : [E('a1', [click('TryIt')], [{ type: 'addTo', var: 'Minutes', value: '10' }]), E('a2', [], [text('Show', '"Minutes: {Minutes}"')])];
+  const variables = [{ name: 'Minutes', value: 0 }, ...(type === 'sub' ? [{ name: 'Count', value: 0 }] : [])];
+  return { version: 2, name: `Try it: ${line}`, device: 'phone', features: { level: 4 }, variables, screens: [{ id: 's1', name: 'Home', objects, events }] };
+}

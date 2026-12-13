@@ -14,7 +14,7 @@ import { labelParts } from '../src/core/sheet-text.js';
 import { lineText, EVENT_TEXT_VERSION } from '../src/core/event-text.js';
 import { EXAMPLES, EXAMPLE_SCREENS } from '../src/core/block-examples.js';
 import { VERSION } from '../src/version.js';
-import { tryApp, tryElse, ELSE_CHECK } from '../src/core/block-try.js';
+import { tryApp, tryElse, ELSE_CHECK, tryNest, SUB_CHECK } from '../src/core/block-try.js';
 import { encodeApp } from '../src/core/share-link.js';
 import { GUIDE_APPS, guideAppText } from '../src/core/guide-apps.js';
 
@@ -61,6 +61,11 @@ blocks.push(
     examples: [{ else: true, english: [], text: 'Else', open: await encodeApp(tryElse('else')) }] },
   { kind: 'cond', type: 'elseIf', group: 'System', groupTitle: 'System', trigger: false, level: levelOf('cond', 'compareVar'), help: '', label: 'Else, then a condition', template: 'Else if {condition}',
     examples: [{ else: true, english: labelParts('cond', ELSE_CHECK, EXAMPLE_SCREENS), text: `Else if ${lineText('cond', ELSE_CHECK, EXAMPLE_SCREENS)}`, open: await encodeApp(tryElse('elseIf')) }] },
+  // a sub-event (↳) and an event with no conditions: `nest: 'sub'` draws ↳ before the condition, 'always' "(always)"
+  { kind: 'cond', type: 'subEvent', group: 'System', groupTitle: 'System', trigger: false, level: levelOf('cond', 'compareVar'), help: '', label: 'Sub-event', template: '### {condition}',
+    examples: [{ nest: 'sub', english: labelParts('cond', SUB_CHECK, EXAMPLE_SCREENS), text: `### ${lineText('cond', SUB_CHECK, EXAMPLE_SCREENS)}`, open: await encodeApp(tryNest('sub')) }] },
+  { kind: 'cond', type: 'always', group: 'System', groupTitle: 'System', trigger: false, level: 1, help: '', label: '(always)', template: '## Always',
+    examples: [{ nest: 'always', english: [], text: '## Always', open: await encodeApp(tryNest('always')) }] },
 );
 const groupIds = [...MENU, 'any', ...objGroups];
 const groups = groupIds.map((id) => ({ id, title: blocks.find((b) => b.group === id)?.groupTitle })).filter((g) => g.title);

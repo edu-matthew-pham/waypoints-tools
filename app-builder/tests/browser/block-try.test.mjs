@@ -2,7 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { page, openApp, close, loadProject } from './helpers.mjs';
-import { tryApp, tryElse } from '../../src/core/block-try.js';
+import { tryApp, tryElse, tryNest } from '../../src/core/block-try.js';
 import { EXAMPLES } from '../../src/core/block-examples.js';
 
 after(close);
@@ -45,5 +45,21 @@ test('Else if: only one of the three messages, the first that fits', async () =>
     seen.push(await p.evaluate(() => document.querySelector(".view-run [data-ab='widget:Msg']").textContent));
   }
   assert.deepEqual(seen, ['Keep going', 'Nearly there', 'Goal reached!', 'Goal reached!']);
+  assert.deepEqual(p.errors, []);
+});
+
+test('a sub-event runs only when its event runs; Always runs every tick', async () => {
+  const p = await page({ view: [1300, 900] }); await openApp(p);
+  const read = (n) => p.evaluate((n) => document.querySelector(`.view-run [data-ab='widget:${n}']`).textContent, n);
+  await loadProject(p, tryNest('sub'));
+  await p.click("[data-ab='tab:run']"); await p.waitForTimeout(250);
+  for (let n = 0; n < 4; n++) { await p.click(".view-run [data-ab='widget:TryIt']"); await p.waitForTimeout(150); }
+  await p.waitForTimeout(400); // ticks go by: a sub-event doesn't run on its own
+  assert.equal(await read('Msg'), 'Cheered 2 time(s)'); // presses 3 and 4
+  await p.click("[data-ab='tab:run']"); await p.waitForTimeout(100);
+  await loadProject(p, tryNest('always'));
+  await p.click("[data-ab='tab:run']"); await p.waitForTimeout(250);
+  await p.click(".view-run [data-ab='widget:TryIt']"); await p.waitForTimeout(250);
+  assert.equal(await read('Show'), 'Minutes: 10');
   assert.deepEqual(p.errors, []);
 });
