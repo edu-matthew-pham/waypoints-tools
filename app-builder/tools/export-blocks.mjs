@@ -14,7 +14,7 @@ import { labelParts } from '../src/core/sheet-text.js';
 import { lineText, EVENT_TEXT_VERSION } from '../src/core/event-text.js';
 import { EXAMPLES, EXAMPLE_SCREENS } from '../src/core/block-examples.js';
 import { VERSION } from '../src/version.js';
-import { tryApp } from '../src/core/block-try.js';
+import { tryApp, tryElse, ELSE_CHECK } from '../src/core/block-try.js';
 import { encodeApp } from '../src/core/share-link.js';
 import { GUIDE_APPS, guideAppText } from '../src/core/guide-apps.js';
 
@@ -54,6 +54,14 @@ for (const [kind, table] of [['cond', CONDITIONS], ['act', ACTIONS]]) {
 const KIND_ORDER = Object.keys(COMPONENTS);
 const objGroups = [...new Set(blocks.map((b) => b.group).filter((g) => !MENU.includes(g) && g !== 'any'))]
   .sort((a, b) => KIND_ORDER.indexOf(a.split('-')[0]) - KIND_ORDER.indexOf(b.split('-')[0]) || a.length - b.length);
+// Else and Else if: not blocks (an event's Else button adds them), but the guide gives each an entry (Make decisions).
+// `else: true` on an example tells the guide to draw the Else badge before any condition.
+blocks.push(
+  { kind: 'cond', type: 'else', group: 'System', groupTitle: 'System', trigger: false, level: levelOf('cond', 'compareVar'), help: '', label: 'Else', template: 'Else',
+    examples: [{ else: true, english: [], text: 'Else', open: await encodeApp(tryElse('else')) }] },
+  { kind: 'cond', type: 'elseIf', group: 'System', groupTitle: 'System', trigger: false, level: levelOf('cond', 'compareVar'), help: '', label: 'Else, then a condition', template: 'Else if {condition}',
+    examples: [{ else: true, english: labelParts('cond', ELSE_CHECK, EXAMPLE_SCREENS), text: `Else if ${lineText('cond', ELSE_CHECK, EXAMPLE_SCREENS)}`, open: await encodeApp(tryElse('elseIf')) }] },
+);
 const groupIds = [...MENU, 'any', ...objGroups];
 const groups = groupIds.map((id) => ({ id, title: blocks.find((b) => b.group === id)?.groupTitle })).filter((g) => g.title);
 for (const b of blocks) delete b.groupTitle;

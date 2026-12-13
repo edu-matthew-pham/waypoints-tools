@@ -2,7 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { page, openApp, close, loadProject } from './helpers.mjs';
-import { tryApp } from '../../src/core/block-try.js';
+import { tryApp, tryElse } from '../../src/core/block-try.js';
 import { EXAMPLES } from '../../src/core/block-examples.js';
 
 after(close);
@@ -32,5 +32,18 @@ test('every Try it app runs, and Try it does something without a problem', async
     }
   }
   console.log(seen.join('\n'));
+  assert.deepEqual(p.errors, []);
+});
+
+test('Else if: only one of the three messages, the first that fits', async () => {
+  const p = await page({ view: [1300, 900] }); await openApp(p);
+  await loadProject(p, tryElse('elseIf'));
+  await p.click("[data-ab='tab:run']"); await p.waitForTimeout(250);
+  const seen = [];
+  for (let n = 0; n < 4; n++) {
+    await p.click(".view-run [data-ab='widget:TryIt']"); await p.waitForTimeout(200);
+    seen.push(await p.evaluate(() => document.querySelector(".view-run [data-ab='widget:Msg']").textContent));
+  }
+  assert.deepEqual(seen, ['Keep going', 'Nearly there', 'Goal reached!', 'Goal reached!']);
   assert.deepEqual(p.errors, []);
 });

@@ -197,3 +197,21 @@ export function tryApp(kind, example) {
   }
   return project;
 }
+
+// Else and Else if aren't blocks (an event's Else button adds them), so they aren't in the catalog; the guide shows
+// them as entries of their own in Make decisions, with these Try it apps: press +10 and watch which event runs.
+// type 'else': two ways (Goal reached / Keep going); 'elseIf': three (Goal reached / Nearly there / Keep going).
+export const ELSE_CHECK = { type: 'compareVar', var: 'Minutes', op: '≥', value: '20' }; // the Else if example's own check
+export function tryElse(type) {
+  const goal = { type: 'compareVar', var: 'Minutes', op: '≥', value: '30' };
+  const chain = [E('c1', [goal], [text('Msg', '"Goal reached!"')])];
+  if (type === 'elseIf') chain.push(E('c2', [ELSE_CHECK], [text('Msg', '"Nearly there"')], [], { else: true }));
+  chain.push(ELSE('c3', [text('Msg', '"Keep going"')]));
+  const line = type === 'elseIf' ? 'Else if Minutes >= 20' : 'Else';
+  const hint = type === 'elseIf' ? 'Run it and press +10 again and again: only one of the three messages shows each time.' : 'Run it and press +10 again and again: Else runs until Minutes reaches 30.';
+  const objects = [O('Title', 'text', I('o_title', 24, 20, 342, 44, line)), O('Hint', 'text', I('o_hint', 24, 72, 342, 56, hint)),
+    O('Msg', 'text', I('o_msg', 24, 150, 342, 40, '')), WORLD.Show(), WORLD.TryIt()];
+  objects.at(-1).instances[0].text = '+10 minutes';
+  const events = [E('a1', [click('TryIt')], [{ type: 'addTo', var: 'Minutes', value: '10' }, text('Show', '"Minutes: {Minutes}"')], chain)];
+  return { version: 2, name: `Try it: ${line}`, device: 'phone', features: { level: 4 }, variables: [{ name: 'Minutes', value: 0 }], screens: [{ id: 's1', name: 'Home', objects, events }] };
+}

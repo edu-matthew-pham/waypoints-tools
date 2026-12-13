@@ -2,7 +2,7 @@
 // has, with formulas that check, and short enough for a link.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tryApp } from '../src/core/block-try.js';
+import { tryApp, tryElse } from '../src/core/block-try.js';
 import { EXAMPLES } from '../src/core/block-examples.js';
 import { entryFor } from '../src/core/catalog.js';
 import { checkProject, exprScopeFor } from '../src/core/project.js';
@@ -56,4 +56,8 @@ test('the guide\'s section apps check, and their event text is printed from them
     for (const st of steps) assert.ok(names.includes(st.click || st.draw), `${id}: no object ${st.click || st.draw}`);
     assert.ok((await encodeApp(app)).length < 4000, id);
   }
+});
+
+test('Else and Else if have Try it apps that check', async () => {
+  for (const t of ['else', 'elseIf']) await checkApp(tryElse(t), t);
 });
