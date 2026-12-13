@@ -23,19 +23,35 @@ const SHOW = { showhide: { show: 'Show', hide: 'Hide' }, onoff: { on: 'on', off:
 const KEY_NAMES = Object.fromEntries(KEYS);
 
 export function itemText(kind, item, screens) {
+  return labelParts(kind, item, screens).map((x) => x.text).join('').trim();
+}
+
+// The same wording in pieces: [{ text }, { text, value: name }], a piece per {param} marked with its name, so a page
+// can draw the block's values as the editor does (the event text guide). Joined, it is exactly itemText.
+export function labelParts(kind, item, screens) {
   const entry = entryFor(kind, item.type);
-  if (!entry) return `(unknown ${item.type})`;
-  return entry.label.replace(/\{(\w+)\}/g, (m, name) => {
+  if (!entry) return [{ text: `(unknown ${item.type})` }];
+  const out = [];
+  let at = 0;
+  for (const m of entry.label.matchAll(/\{(\w+)\}/g)) {
+    if (m.index > at) out.push({ text: entry.label.slice(at, m.index) });
+    at = m.index + m[0].length;
+    const name = m[1];
     const prm = entry.params.find((p) => p.name === name);
-    const v = item[name] ?? '';
-    if (!prm) return m;
-    if (prm.type === 'screen') return screens.find((s) => s.id === v)?.name ?? v;
-    if (prm.type === 'key') return KEY_NAMES[v] ?? v;
-    if (prm.type === 'fields') return Object.entries(v || {}).filter(([, x]) => String(x).trim() !== '').map(([f, x]) => `${f} = ${x}`).join(', ');
-    if (prm.type === 'args') { const set = Object.entries(v || {}).filter(([, x]) => String(x).trim() !== ''); return set.length ? 'with ' + set.map(([a, x]) => `${a} = ${x}`).join(', ') : ''; }
-    if (SHOW[prm.type]) return SHOW[prm.type][v] ?? v;
-    return String(v);
-  }).trim();
+    if (!prm) { out.push({ text: m[0] }); continue; }
+    out.push({ text: paramWords(prm, item[name] ?? '', screens), value: name });
+  }
+  if (at < entry.label.length) out.push({ text: entry.label.slice(at) });
+  return out;
+}
+
+function paramWords(prm, v, screens) {
+  if (prm.type === 'screen') return screens.find((s) => s.id === v)?.name ?? v;
+  if (prm.type === 'key') return KEY_NAMES[v] ?? v;
+  if (prm.type === 'fields') return Object.entries(v || {}).filter(([, x]) => String(x).trim() !== '').map(([f, x]) => `${f} = ${x}`).join(', ');
+  if (prm.type === 'args') { const set = Object.entries(v || {}).filter(([, x]) => String(x).trim() !== ''); return set.length ? 'with ' + set.map(([a, x]) => `${a} = ${x}`).join(', ') : ''; }
+  if (SHOW[prm.type]) return SHOW[prm.type][v] ?? v;
+  return String(v);
 }
 
 export function sheetText(project) {
