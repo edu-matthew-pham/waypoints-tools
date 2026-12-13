@@ -708,6 +708,9 @@ tutorials took 2.0.0 together with their converted lessons.
 `SaveButton clicked`, `Pic.picture = Pictures.heart`); the blocks and the sheet text the lesson checks read are
 unchanged. The tutorials stay on 2.0.0 until the next re-vendor.
 
+**2.1.1 (13 Dec 2026):** the top bar no longer sits 1px past the edge at some widths (it moved items into ⋯ More only
+when 2px or more over); a browser test now sweeps every width from 500 to 1400.
+
 ## Recent apps and Undo after New (26 Nov 2026)
 
 Loading another app (New, a sample, Open, Start again, a recent app) never loses the one you had: it goes into **Recent**

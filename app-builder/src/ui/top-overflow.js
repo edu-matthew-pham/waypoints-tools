@@ -16,7 +16,7 @@ export function fitTop(top) {
   top.append(state.btn, state.panel); // after a render, at the end again
   for (const g of top.querySelectorAll('.grp')) g.hidden = false;
   state.btn.hidden = false;
-  const over = () => top.scrollWidth > top.clientWidth + 1;
+  const over = () => top.scrollWidth > top.clientWidth; // even 1px: a bar that is 1px too wide scrolls sideways
   const items = [...top.querySelectorAll('[data-ov]')].filter((el) => !state.panel.contains(el))
     .sort((a, b) => Number(a.dataset.ov) - Number(b.dataset.ov));
   for (const el of items) {

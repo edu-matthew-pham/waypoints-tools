@@ -33,6 +33,22 @@ for (const w of [1920, 1300, 960, 760, 600, 400]) {
   });
 }
 
+// Every width, not just the six above: a bar 1px too wide only shows at some widths and with some fonts (13 Dec 2026:
+// it failed on GitHub's runner at 760px only; here at 635, 733, 810 …), so sweep them all.
+test('top bar: never even 1px too wide, at any width from 500 to 1400', async () => {
+  const p = await page({ view: [760, 800] });
+  await openApp(p);
+  const wide = [];
+  for (let w = 500; w <= 1400; w++) {
+    await p.setViewportSize({ width: w, height: 800 });
+    await p.waitForTimeout(40); // the bar refits on the next frame after a resize
+    const over = await p.evaluate(() => { const t = document.querySelector('.top'); return t.scrollWidth - t.clientWidth; });
+    if (over) wide.push(`${w}px: ${over}px over`);
+  }
+  assert.deepEqual(wide, []);
+  assert.deepEqual(p.errors, []);
+});
+
 test('⋯ More: its buttons and selects work, and it closes after', async () => {
   const p = await page({ view: [700, 800] });
   await openApp(p);
