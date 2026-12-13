@@ -1,6 +1,6 @@
 // One example of every block (some have two: on and off, show and hide), each with its event text as agreed
 // (Project doc claude/event-text-concise-syntax.md, 13 Dec 2026, Matthew). Used by tests/event-text.test.js, which checks
-// every line, and by tools/export-blocks.mjs, which writes them out for the event text guide on the tutorials site.
+// every line, and by guide-src/data.mjs, for the guide "Blocks and event text" (guide/index.html).
 // A new catalog entry needs an example here (the test fails without one).
 // Screen ids in the examples name these screens.
 export const EXAMPLE_SCREENS = [{ id: 's1', name: 'Home' }];

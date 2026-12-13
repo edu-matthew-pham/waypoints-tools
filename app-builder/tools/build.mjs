@@ -28,3 +28,17 @@ const html = `<!doctype html>
 if ((html.match(/<script/gi) || []).length !== 1 || (html.match(/<\/script/gi) || []).length !== 1) throw new Error('index.html must have exactly one <script> element');
 writeFileSync(new URL('index.html', here), html);
 console.log(`index.html: ${(html.length / 1024).toFixed(0)} KB`);
+
+// The guide, "Blocks and event text" (guide/index.html): every block as a block and as event text, with a Try it app
+// each, built from the catalog and examples here (guide-src/), so it always matches this App Builder. Its pictures
+// (guide/<section>.png) come from tools/guide-pictures.mjs, run by hand after a section app or the look changes.
+const { load: loadYaml } = await import('js-yaml');
+const { guideData } = await import('../guide-src/data.mjs');
+const { guidePage, guideProblems } = await import('../guide-src/render.mjs');
+const words = loadYaml(readFileSync(new URL('guide-src/guide.yml', here), 'utf8'));
+const data = await guideData();
+const bad = guideProblems(data, words);
+if (bad.length) throw new Error('guide-src/guide.yml:\n  ' + bad.join('\n  '));
+const guide = guidePage(data, words);
+writeFileSync(new URL('guide/index.html', here), guide);
+console.log(`guide/index.html: ${(guide.length / 1024).toFixed(0)} KB, ${data.blocks.length} blocks`);

@@ -196,6 +196,8 @@ select.ctl { padding-right: 4px; }
 /* guided event view */
 .sheet-bar { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin-bottom: 8px; }
 .sheet-bar .hint { margin: 0; }
+.sheet-bar .guide-link { margin-left: auto; font-size: 13px; white-space: nowrap; color: var(--accent); text-decoration: none; }
+.sheet-bar .guide-link:hover { text-decoration: underline; }
 .seg { font: inherit; font-size: 12px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 99px; background: #fff; color: var(--muted); cursor: pointer; white-space: nowrap; }
 .seg:hover { border-color: var(--accent); color: var(--accent); }
 .which-sheet { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }

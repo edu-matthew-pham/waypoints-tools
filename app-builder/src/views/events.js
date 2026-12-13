@@ -111,8 +111,14 @@ export function initEvents(root) {
     drawMode(); hooks.refresh();
   });
   drawMode();
+  // The guide, "Blocks and event text" (guide/, built with App Builder by tools/build.mjs): what every block does, as a
+  // block and as event text, with a Try it app. The copy beside this page on the tools site (so it matches this
+  // version); the live one when App Builder runs from somewhere else (a lesson's copy).
+  const guideLink = h('a', { class: 'guide-link', 'data-ab': 'blocks-guide', target: '_blank', rel: 'noopener',
+    href: /\/app-builder\/(index\.html)?$/.test(location.pathname) ? 'guide/' : 'https://tools.learningwaypoints.com/app-builder/guide/',
+    title: 'Every block: what it does, as a block and as event text, with a Try it app (opens in a new tab)' }, 'Blocks guide ↗');
   root.append(
-    h('div', { class: 'sheet-col' }, viewBar, whichBar, fnBar, h('div', { class: 'sheet-bar' }, hint, modeBtn), sheet, textPane),
+    h('div', { class: 'sheet-col' }, viewBar, whichBar, fnBar, h('div', { class: 'sheet-bar' }, hint, guideLink, modeBtn), sheet, textPane),
     h('div', { class: 'preview-col' },
       h('div', { class: 'run-bar' },
         h('button', { class: 'btn', 'data-ab': 'restart', onclick: restart }, '↻ Restart'),

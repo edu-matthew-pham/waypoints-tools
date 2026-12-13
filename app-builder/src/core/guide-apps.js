@@ -1,5 +1,5 @@
 // The event text guide's section apps (14 Dec 2026, Matthew: "this feels abstract"): one small real app per section
-// of the guide (waypoints-tutorials data/appbuilder-guide.yml), so each section shows its example as event text
+// of the guide (guide-src/guide.yml; the page is guide/index.html), so each section shows its example as event text
 // (printed from the app, never typed), a picture of the app after its button is pressed, and a Try it link.
 // GUIDE_APPS[id] = { app, steps }: steps are what tools/guide-pictures.mjs does in the running app before its picture
 // ({ click: 'Name' }, { draw: 'Name' }, { type: ['Name', 'text'] }). Checked by tests/block-try.test.js.

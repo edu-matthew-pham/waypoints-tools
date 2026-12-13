@@ -6,6 +6,7 @@ each project can switch to Phone (390×700). The stage scales down to fit the wi
 inputs, driven by an event sheet: *when this happens, do that*. Runs in the browser, no accounts, no server.
 
 **Use it:** https://tools.learningwaypoints.com/app-builder/  (one self-contained `index.html`; Chrome, Edge, Firefox, Safari)
+**Blocks guide:** https://tools.learningwaypoints.com/app-builder/guide/  ("Blocks and event text", built with it; below)
 
     cd app-builder && npm test      # unit tests: the interpreter, education layer, files, links (node:test, no browser)
     npm install && npm run build    # rebuilds index.html from src/ (esbuild bundles app.js, style.css is inlined)
@@ -16,7 +17,7 @@ inputs, driven by an event sheet: *when this happens, do that*. Runs in the brow
     python3 -m http.server 8080     # run locally from the repo root, then open /app-builder/
 
 `src/` is the source; `index.html` is built from it (`tools/build.mjs`) and committed, so the site needs no build step.
-Rebuild and commit `index.html` with every change to `src/`.
+Rebuild and commit `index.html` with every change to `src/`. The same build writes the guide, `guide/index.html`.
 
 ## Lesson links
 
@@ -315,6 +316,29 @@ sidebar and Run tab number rows from 0. Apps saved before (project `version` 1) 
 (an index shown or used in sums, a position from a variable, `LoopItem` in a Repeat) is not changed: the block gets
 `positionCheck: true`, an amber outline and a note on its event with an "It's right" button. New apps and samples are
 version 2. Tests `tests/count-from-0.test.js`. Plan: Project doc `claude/zero-based-migration-plan.md`.
+
+## The guide: "Blocks and event text" (14 Dec 2026, 2.3.0)
+
+https://tools.learningwaypoints.com/app-builder/guide/ — every block, by what you want to do: what it does, as a block
+and as event text, with a **Try it** app each (`../#open=…`, App Builder's share link: the student's own copy, nothing
+sent). Ten sections, each with a short intro and a real small app (a picture after its button is pressed, its events as
+blocks and as text, Try this app), a Start here, Reading event text, a side menu with icons (Jump to… on phones) and one
+**Show: Blocks · Text · Both** setting, remembered in the browser (`wpt-et-mode`; hide one side to test yourself, click
+it to check). It stands on its own beside App Builder, like robotsim: no other site's styles, data or scripts. The
+Events tab links to it (**Blocks guide ↗**, new tab): the copy beside App Builder on this site, the live one when App
+Builder runs from elsewhere (a lesson's copy on the tutorials site).
+
+- `guide-src/data.mjs`: the blocks and section apps from the catalog, `src/core/block-examples.js`,
+  `block-try.js` and `guide-apps.js` (until 14 Dec this was `tools/export-blocks.mjs`, writing JSON for the
+  tutorials site's copy of the guide; that copy now forwards here).
+- `guide-src/guide.yml`: the guide's own words (Start here; each section's title, intro and blocks with `what` and,
+  where students slip, `watch`). Every block must be in exactly one section, or the build stops.
+- `guide-src/render.mjs`: the page. `tools/build.mjs` writes `guide/index.html`; commit it with the change.
+- `guide/<section>.png`: `node tools/guide-pictures.mjs` (real Chromium) after a section app or App Builder's look
+  changes; commit them.
+- Tests: `tests/guide.test.js` (every block has an entry, Try it links stay beside the guide, the committed page is
+  up to date), `tests/browser/guide.test.mjs` (the page on its own, Show, Try this app, the Events tab link).
+- Not in it: which lesson first uses each block (the tutorials know their lessons; App Builder doesn't).
 
 ## Functions (Level 4)
 
@@ -718,6 +742,10 @@ when 2px or more over); a browser test now sweeps every width from 500 to 1400.
 **2.2.0 (14 Dec 2026):** Return (Set return value) ends the function, as `return` does in code: nothing after it
 runs. Before, it only set the value and the function went on (as in Construct). No lesson relied on the old way
 (checked: Creature scores and Team cards, 15 Returns).
+
+**2.3.0 (14 Dec 2026):** the guide, "Blocks and event text", is built with App Builder and published beside it
+(`guide/`); the Events tab links to it (Blocks guide ↗). It moved here from the tutorials site, so it always matches
+this version. Apps are unchanged.
 
 ## Recent apps and Undo after New (26 Nov 2026)
 

@@ -1,0 +1,231 @@
+# Wording for "Blocks and event text" (guide/index.html, drawn by guide-src/render.mjs; npm run build), 14 Dec 2026.
+# The blocks themselves (their English, event text, level and Try it apps) come from App Builder itself
+# (guide-src/data.mjs); this file is the guide's own words, written for students and editable by teachers:
+#   start: the "Start here" points
+#   sections: in order, each with a title, a short intro (what this kind of block is for) and its blocks. Each
+#     section's example is a real app (src/core/guide-apps.js: its events, a picture and Try it). Each block: its type,
+#     `what` (one plain sentence: what it does) and, only where students often slip, `watch` (one sentence).
+# Every block must be in exactly one section (the build stops if one is missing or listed twice).
+# Keep it short: the page is for looking things up; teaching happens in the lessons.
+
+start:
+  - title: An app is a list of events
+    text: Each event says "when this happens, do that". The left side holds its conditions, the right side its actions.
+  - title: Conditions decide when
+    text: A ⚡ trigger runs the moment something happens, like a click. Any other condition is a check, like "Minutes ≥ 30", and is looked at many times a second.
+  - title: Actions are what happens
+    text: They run top to bottom, like a recipe. A sub-event, tucked under another event, only runs when the one above it does.
+
+sections:
+  - id: happen
+    title: Make something happen
+    intro: Triggers start an event the moment something happens, such as a click, a key or typing. Almost every app has at least one.
+    blocks:
+      - type: onStart
+        what: Runs once, when the screen first opens. Good for setting things up.
+      - type: onClicked
+        what: Runs when the object is clicked or tapped.
+      - type: onPressed
+        what: Runs the moment a finger or mouse button goes down on the object.
+      - type: onReleased
+        what: Runs when the finger or mouse button lets go of the object.
+      - type: onChanged
+        what: Runs every time the text in a text box changes, letter by letter.
+      - type: onSubmitted
+        what: Runs when someone presses Enter in a text box.
+      - type: onToggled
+        what: Runs when a toggle is switched, on or off.
+      - type: onSlid
+        what: Runs while a slider is being moved.
+      - type: onItemClicked
+        what: Runs when an item in a List or a row in a Table is clicked.
+        watch: Results.clickedItem is what was clicked, and Results.clickedIndex is its position, from 0.
+      - type: onKey
+        what: Runs when a key is pressed. Click the app first, so it hears the keyboard; keys typed into a text box don't count.
+      - type: onKeyUp
+        what: Runs when a key is let go.
+      - type: keyHeld
+        what: 'A check, not a trigger: true the whole time the key is held down. Good for moving something smoothly.'
+
+  - id: screen
+    title: Change what's on screen
+    intro: 'These actions change an object while the app runs. The dot reads like "the object''s …": Msg.text is the text of Msg.'
+    blocks:
+      - type: setText
+        what: Changes the words an object shows. Put words in quotes, and values in curly brackets.
+        watch: '"Minutes: {Minutes}" shows the number. Without the curly brackets it shows the word Minutes.'
+      - type: setVisible
+        what: Shows or hides an object. A hidden object is still there, just not seen.
+      - type: setColour
+        what: Changes an object's colour, by name ("red") or code ("#2f6fdd").
+      - type: setSize
+        what: Changes how wide or tall an object is, or where it is. x and y are measured from the top left.
+        watch: y gets bigger going down the screen, not up.
+      - type: setBackground
+        what: Changes the colour behind the whole screen.
+      - type: setImage
+        what: Changes the picture an Image shows to one of the app's pictures.
+      - type: setImageFrom
+        what: Changes the picture to one from somewhere else in the app, such as a drawing or a photo.
+      - type: setOn
+        what: Switches a toggle on (true) or off (false) for the user.
+      - type: setSlider
+        what: Moves a slider to a value.
+
+  - id: remember
+    title: Remember things
+    intro: A variable is a named box that holds one value, like a score or a name. The whole app can read it and change it.
+    blocks:
+      - type: setVar
+        what: Puts a new value in a variable. Whatever was there before is replaced.
+        watch: One = changes a value. To check a value, use two, ==.
+      - type: addTo
+        what: Adds to the number in a variable. Minutes += 10 means "Minutes is now 10 more".
+      - type: subtractFrom
+        what: Takes away from the number in a variable.
+      - type: setInst
+        what: Changes a value that belongs to one object, like Chore.done. Each copy of the object keeps its own.
+      - type: addToInst
+        what: Adds to a value that belongs to one object.
+
+  - id: decide
+    title: Make decisions
+    intro: A check is a question with a yes or no answer. An event with a check runs its actions only while the answer is yes. Put "Else" under it for when the answer is no.
+    blocks:
+      - type: compareVar
+        what: Compares a variable with a value, such as "is Minutes at least 30?".
+        watch: '== means "is equal to" and != means "is not equal to".'
+      - type: compareValues
+        what: Compares any two values, such as a sum or something you worked out.
+      - type: compareText
+        what: Checks what an object's text says, such as whether a text box is empty ("").
+      - type: compareInst
+        what: Checks a value that belongs to one object, like whether Chore.done is 1.
+      - type: isOn
+        what: Checks whether a toggle is switched on.
+      - type: subEvent
+        what: 'An event inside another event (add one with ↳). It only runs when the event it sits in runs, so "when Save is clicked" plus "if Minutes ≥ 30" checks once per click.'
+        watch: 'A check on its own runs many times a second. Tuck it under a trigger when it should only happen on a click.'
+      - type: always
+        what: 'An event with no conditions. At the top of the sheet it runs every tick; as a sub-event, every time the event above it runs.'
+        watch: 'Made one by accident? Add a condition, or delete the event.'
+      - type: else
+        what: 'Runs only when the event just above it didn''t. Add it with an event''s Else button.'
+        watch: 'It must sit straight under that event, at the same level, and it can''t start with a trigger.'
+      - type: elseIf
+        what: 'An Else with its own check: tried only when the events above it in the chain didn''t run. Good for three or more outcomes, like Goal reached, Nearly there, Keep going.'
+        watch: 'They''re tried top to bottom and only the first that fits runs, so put the hardest check first.'
+      - type: triggerOnce
+        what: Add it to an event with a check so the actions happen once when the check becomes true, not over and over.
+        watch: A check alone runs many times a second. Use this for a cheer or a message that should happen once.
+
+  - id: lists
+    title: Lists
+    intro: A list keeps many values in order, like a journal of entries. Positions start at 0, so the first item is Journal[0].
+    blocks:
+      - type: listAdd
+        what: Adds a value to the end of a list.
+      - type: listRemoveAt
+        what: Removes the item at a position.
+        watch: The first item is at position 0. The last is count(Journal) - 1.
+      - type: listRemoveValue
+        what: Removes an item by what it says, wherever it is in the list.
+      - type: listSet
+        what: Replaces the item at a position with something new.
+      - type: listClear
+        what: Empties the list.
+      - type: listHas
+        what: A check that is true when the list has that value in it somewhere.
+
+  - id: tables
+    title: Tables
+    intro: A table keeps records, one row each, with the same fields in every row, like a song's title and length. Songs[0].title is the title in the first row.
+    blocks:
+      - type: tableAdd
+        what: Adds a new row to the end of a table. Fill in the fields you want; the rest stay empty.
+      - type: tableSet
+        what: Changes one field in one row.
+      - type: tableRemove
+        what: Removes the row at a position.
+        watch: Rows count from 0, like list items.
+      - type: tableClear
+        what: Removes every row.
+      - type: tableSort
+        what: Puts the rows in order by one field, smallest first or biggest first.
+
+  - id: repeat
+    title: Repeat and timing
+    intro: Some conditions make actions run again and again, or later. A loop does its actions once for each item, row or count, all at once.
+    blocks:
+      - type: repeat
+        what: Runs the actions a number of times. index counts 0, 1, 2 … as it goes.
+      - type: forEach
+        what: Runs the actions once for each item in a list. item is the one it's up to.
+      - type: forEachRow
+        what: Runs the actions once for each row of a table. row is the one it's up to, so row.title is its title.
+      - type: everyTick
+        what: Runs all the time, many times a second. Good for keeping a display up to date.
+      - type: onEvery
+        what: Runs every so many seconds, like a timer that keeps going.
+      - type: onAfter
+        what: Runs once, after a number of seconds.
+
+  - id: media
+    title: Pictures, sounds, drawing and camera
+    intro: These blocks work with the objects that make or play things. The browser asks first before an app can use the camera or microphone.
+    blocks:
+      - type: playSound
+        what: Plays a Sound object from the start.
+      - type: stopSound
+        what: Stops a sound that's playing.
+      - type: setSound
+        what: Changes which of the app's sounds a Sound object plays.
+      - type: setSoundNamed
+        what: Changes the sound to one named by a value, such as a recording or a sound picked from a list.
+      - type: isPlaying
+        what: A check that is true while the sound is playing.
+      - type: onEnded
+        what: Runs when a sound finishes playing.
+      - type: setVideo
+        what: Changes the video a Video object plays, by its link.
+      - type: onDrawn
+        what: Runs when someone finishes drawing a line.
+      - type: setPenColour
+        what: Changes the colour of the next lines drawn.
+      - type: setPenSize
+        what: Changes how thick the next lines drawn are.
+      - type: clearDrawing
+        what: Wipes the drawing clean.
+      - type: undoDrawing
+        what: Takes away the last line drawn.
+      - type: setDrawingBackground
+        what: Puts a picture, such as a photo, behind the drawing.
+      - type: takePhoto
+        what: Takes a photo with a Photo object's camera.
+      - type: onPhotoTaken
+        what: Runs when a photo has been taken.
+      - type: onRecorded
+        what: Runs when a recording is finished.
+
+  - id: functions
+    title: Functions
+    intro: A function is a set of actions with a name, kept in one place. Call it from any event instead of copying the same actions again.
+    blocks:
+      - type: callFunction
+        what: Runs a function, giving it any values it needs, such as text = Entry.text.
+      - type: setReturn
+        what: 'Inside a function, gives back a value, so a formula can use the function, like {Double()}.'
+        watch: 'Return ends the function there, as in code: nothing after it runs. Put it last when everything should run first, or early to stop ("if the box is empty, Return").'
+
+  - id: screens
+    title: Screens, links and embeds
+    intro: An app can have more than one screen, open web pages, and talk to a page embedded inside it, such as a simulation.
+    blocks:
+      - type: goToScreen
+        what: Switches to another screen of the app.
+      - type: openLink
+        what: Opens a web page in a new tab.
+      - type: sendToEmbed
+        what: Sends a message with a value to an Embed object, such as a simulation's setting.
+      - type: onEmbedSends
+        what: Runs when an Embed object sends a message, such as a reading from a simulation.

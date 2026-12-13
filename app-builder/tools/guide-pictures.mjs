@@ -1,14 +1,13 @@
-// Pictures for the event text guide's sections (src/core/guide-apps.js): opens each section app in App Builder (real
+// Pictures for the guide's sections ("Blocks and event text", guide/index.html; the apps in src/core/guide-apps.js): opens each section app in App Builder (real
 // Chromium, as the browser tests do), runs it, does its steps (click a button, draw a line) and photographs the app's
 // screen, cut off below its last object. Run after changing a section app or App Builder's look:
-//   node tools/guide-pictures.mjs <folder>        (the tutorials' data/appbuilder-guide/)
+//   node tools/guide-pictures.mjs [folder]        (default guide/, beside the page; commit the pictures)
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { page, openApp, close, loadProject } from '../tests/browser/helpers.mjs';
 import { GUIDE_APPS } from '../src/core/guide-apps.js';
 
-const out = process.argv[2];
-if (!out) { console.error('usage: node tools/guide-pictures.mjs <folder>'); process.exit(1); }
+const out = process.argv[2] || new URL('../guide/', import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
 const p = await page({ view: [1300, 900], dpr: 2 });
 await openApp(p);

@@ -369,6 +369,10 @@ framework-agnostic, one-way bindings later.
 5. **Teachers**: the Create page and the teacher prompt for App Builder lessons.
 6. Later: one-way bindings, "Show as JavaScript", catalogs for other tools (core and catalog kept separate).
 
+Guide (14 Dec 2026, 2.3.0): "Blocks and event text", every block as a block and as event text with a Try it app, is
+built with App Builder (`guide-src/`, `guide/`; README › The guide) and linked from the Events tab. Drafted on the
+tutorials site, moved here so it stands alone like robotsim (Matthew, 14 Dec).
+
 ## Suggested order
 
 Done (24–25 Nov 2026): toggle, slider, keys, timers, image and assets, lists, tables, linked tables, nested view, paste
