@@ -234,7 +234,8 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
   can be set on its own. Only other properties that differ from a new object's are written (`hidden: yes`,
   `colour: "#2f6fdd"`, `picture: Pictures.star`, `sound: Sounds.win`, `shows: Journal`, `look: tick`, a copy's own
   `variable done: 1`, …; anything else as `key: JSON value`). Values: numbers as they are, `yes`/`no`, names as words,
-  pictures and sounds from their collections (as in lines), other text in quotes. Object variables
+  pictures and sounds from their collections (as in lines), other text in quotes. An Image with no picture says
+  `picture: none` (from 2.4.1), since leaving it out means the default star. Object variables
   (`  - variable done = 0`) and copies (`  - copy "text"; x: …`) sit underneath. When reading, a missing `x`/`y` places
   the object the way Add object does, and a missing `width`/`height` takes the kind's default size.
 - **Events**: a heading is an event, written as its conditions joined by ` and `; `- ` lines are its actions; a
@@ -783,6 +784,9 @@ this version. Apps are unchanged.
 
 **2.4.0 (14 Dec 2026):** event text reads back: **New app from text…** in the Events tab's Text view (README › Event
 text › Reading). Nothing else changes.
+
+**2.4.1 (14 Dec 2026):** an Image with no picture prints `picture: none` in event text, so it reads back empty
+(before, it read back as the default star; issue log 24). Every lesson project now round-trips.
 
 ## Recent apps and Undo after New (26 Nov 2026)
 

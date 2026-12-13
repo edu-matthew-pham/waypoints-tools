@@ -484,7 +484,7 @@ function readProps(o, inst, parts, l, res) {
       case 'height': { const n = num(); if (n != null) inst.h = n; break; }
       case 'hidden': inst.visible = !yes(val); break;
       case 'colour': case 'color': case 'pen colour': inst.color = unquote(val); break;
-      case 'picture': { const n = collectionName('Pictures', val); if (n == null) err(`Write a picture as Pictures.heart, or Pictures["my dog"] for a name with spaces`); else inst.image = n; break; }
+      case 'picture': { if (/^none$/i.test(val.trim())) { inst.image = ''; break; } const n = collectionName('Pictures', val); if (n == null) err(`Write a picture as Pictures.heart, or Pictures["my dog"] for a name with spaces`); else inst.image = n; break; }
       case 'sound': { const n = collectionName('Sounds', val); if (n == null) err(`Write a sound as Sounds.win, or Sounds["my song"] for a name with spaces`); else inst.sound = n; break; }
       case 'shows': inst.source = unquote(val); break;
       case 'player': inst.player = yes(val); break;

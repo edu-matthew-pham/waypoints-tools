@@ -148,7 +148,7 @@ const yn = (v) => (v ? 'yes' : 'no');
 function propWords(kind, key, v) {
   switch (key) {
     case 'color': return `${kind === 'drawing' ? 'pen colour' : 'colour'}: ${q(v)}`;
-    case 'image': return v === '' ? null : `picture: ${named('Pictures', v)}`; // the same rule as in lines
+    case 'image': return v === '' ? 'picture: none' : `picture: ${named('Pictures', v)}`; // an empty Image says so (issue log 24), or it would read back as the default star
     case 'sound': return `sound: ${named('Sounds', v)}`;
     case 'source': return `shows: ${word(v)}`;
     case 'player': return `player: ${yn(v)}`;

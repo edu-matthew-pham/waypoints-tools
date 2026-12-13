@@ -93,12 +93,8 @@ function same(p0) {
   };
 }
 
-// Waiting on a decision or a fix elsewhere, so not yet checked (each needs Matthew):
-const WAITING = {
-  // An Image with no picture (image "") prints like the default (star), so it reads back as star. The printer needs a way
-  // to write "no picture"; that's a wording change.
-  'apps--chores-photo': 'an Image with no picture reads back as star; and from step 3 on the projects use Dark without the variable (a lesson slip)',
-};
+// Waiting on a decision or a fix elsewhere, so not yet checked (each needs Matthew). Empty since 2.4.1.
+const WAITING = {};
 
 function roundTrip(name, app) {
   const before = checkProject(structuredClone(app));
