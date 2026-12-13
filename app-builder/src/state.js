@@ -23,4 +23,5 @@ export const hooks = {
   select: (/* instanceId */) => {},
   notify: (/* message */) => {},
   setTab: (/* tab */) => {},
+  load: (/* project */) => {}, // open another app (the one you had goes into Recent)
 };

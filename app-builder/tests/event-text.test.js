@@ -1,6 +1,5 @@
-// Event text (core/event-text.js, README › Event text): a whole app as Markdown. The printer only, for now.
-// When the parser lands, the round-trip test below stops being a todo: every app here must come back unchanged
-// (ids aside). If the v1 snapshot changes on purpose, check the wording with Matthew first: lessons will depend on it.
+// Event text (core/event-text.js, README › Event text): a whole app as Markdown. The printer; the parser and the
+// round trip are tested in tests/event-text-read.test.js. If the v1 snapshot changes on purpose, check the wording with Matthew first: lessons will depend on it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -111,4 +110,4 @@ test('objects: pictures and sounds by name, from the app-wide collections', () =
   assert.match(text, /- Cheer: sound; .*; sound: Sounds\.win/);
 });
 
-test.todo('round trip: every app here → text → app gives the same app (needs the parser)');
+// The round trip (text → app) is in tests/event-text-read.test.js.

@@ -1,0 +1,64 @@
+// New app from event text (2.3.0): paste an app written as event text (from the Text view, a lesson or an AI chat),
+// press Read it, and if every line reads, Make the app. A line that can't be read stops it (decided 14 Dec 2026,
+// Matthew: fix the text and read it again; placeholder blocks come later with the editable Text view). Lines written an
+// old way still read, with a note and Fix these. The app you had goes into Recent, as with New.
+// Built with text nodes only (the pasted text is shown back).
+import { h } from './dom.js';
+import { modal } from './sheet-dialogs.js';
+import { readEventText, applyFixes } from '../core/event-text-read.js';
+
+const count = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+function events(list) { let n = 0; for (const e of list || []) n += 1 + events(e.children); return n; }
+
+export function openPasteText({ onMake }) {
+  let read = null;
+  const box = h('textarea', { class: 'paste-text', 'data-ab': 'paste-text', rows: 14, spellcheck: 'false', 'aria-label': 'Event text',
+    placeholder: '# App My app\n\n# Screen Home\n\n- SaveButton: button "Save"\n\n## SaveButton clicked\n- Show SaveButton' });
+  const out = h('div', { class: 'paste-out', 'data-ab': 'paste-out', 'aria-live': 'polite' });
+  const readBtn = h('button', { class: 'btn', type: 'button', 'data-ab': 'paste-read' }, 'Read it');
+  const fixBtn = h('button', { class: 'btn', type: 'button', 'data-ab': 'paste-fix', hidden: true, title: 'Rewrite the old lines the new way' }, 'Fix these');
+  const makeBtn = h('button', { class: 'btn primary', type: 'button', 'data-ab': 'paste-make', disabled: true }, 'Make the app');
+
+  const line = (cls, item, extra) => h('li', { class: cls },
+    h('span', { class: 'paste-where' }, `Line ${item.line}`), ' ', h('code', {}, item.text.trim()), h('br'), item.message, extra || '');
+
+  const show = () => {
+    const text = box.value;
+    if (!text.trim()) { out.replaceChildren(h('p', { class: 'muted' }, 'Paste some event text first.')); return; }
+    read = readEventText(text);
+    const { project, errors, notes, uploads } = read;
+    const parts = [];
+    if (errors.length) {
+      parts.push(h('p', { class: 'paste-bad' }, `${count(errors.length, 'line')} can’t be read yet. Fix ${errors.length === 1 ? 'it' : 'them'} in the box and press Read it again.`),
+        h('ul', { class: 'paste-list' }, ...errors.map((e) => line('bad', e))));
+    } else {
+      const objects = project.screens.reduce((n, s) => n + s.objects.length, 0);
+      const evs = project.screens.reduce((n, s) => n + events(s.events), events(project.allScreens.events)) + project.functions.reduce((n, f) => n + events(f.events), 0);
+      parts.push(h('p', { class: 'paste-ok' }, `Ready: “${project.name}”, with ${count(project.screens.length, 'screen')}, ${count(objects, 'object')} and ${count(evs, 'event')}.`));
+    }
+    if (notes.length) {
+      parts.push(h('p', { class: 'muted' }, `${count(notes.length, 'line')} ${notes.length === 1 ? 'is' : 'are'} written an older way. ${notes.length === 1 ? 'It still works' : 'They still work'}; Fix these writes ${notes.length === 1 ? 'it' : 'them'} the new way.`),
+        h('ul', { class: 'paste-list' }, ...notes.map((n) => line('note', n, n.fix != null ? h('span', { class: 'paste-fix' }, h('br'), '→ ', h('code', {}, n.fix.trim())) : ''))));
+    }
+    if (uploads.length) {
+      parts.push(h('p', { class: 'muted' }, `The text names uploads, but their files aren’t in it: ${uploads.map((u) => `${u.kind} ${u.name}`).join(', ')}. Upload them again with the same names after the app is made.`));
+    }
+    out.replaceChildren(...parts);
+    fixBtn.hidden = !notes.some((n) => n.fix != null);
+    makeBtn.disabled = errors.length > 0;
+  };
+
+  readBtn.addEventListener('click', show);
+  fixBtn.addEventListener('click', () => { box.value = applyFixes(box.value, read?.notes || []); show(); });
+  box.addEventListener('input', () => { read = null; makeBtn.disabled = true; fixBtn.hidden = true; });
+  const { close } = modal('New app from event text', [
+    h('p', { class: 'muted' }, 'Paste an app written as event text: from the Text view, a lesson or an AI chat. It becomes a new app, and the one you have now goes into Recent.'),
+    box, out,
+  ], [readBtn, fixBtn, h('span', { class: 'spacer' }), makeBtn]);
+  makeBtn.addEventListener('click', () => {
+    if (!read || read.errors.length) return;
+    close();
+    onMake(read.project);
+  });
+  box.focus();
+}

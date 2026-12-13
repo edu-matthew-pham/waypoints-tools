@@ -1,0 +1,225 @@
+// Event text read back (core/event-text-read.js): text → app. The round trip is the main test: every sample, every
+// lesson project (tests/fixtures/lessons, copied from the tutorials) and an app with every block go to text and come
+// back unchanged, ids aside. Then the messages a person sees, and the old ways of writing that still read.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { eventText } from '../src/core/event-text.js';
+import { readEventText, matchLine, nameKinds, applyFixes } from '../src/core/event-text-read.js';
+import { itemText } from '../src/core/sheet-text.js';
+import { checkProject } from '../src/core/project.js';
+import { CONDITIONS, ACTIONS } from '../src/core/catalog.js';
+import { COMPONENTS } from '../src/core/components.js';
+import { isSequence } from '../src/core/functions.js';
+import { EXAMPLES } from '../src/core/block-examples.js';
+import { SAMPLES } from '../src/samples.js';
+
+const fixtures = new URL('./fixtures/', import.meta.url);
+
+// "// region: name" then one JSON line (the tutorials' app.json files)
+function regions(file, prefix) {
+  return readFileSync(file, 'utf8').split(/^\/\/ region: /m).slice(1).map((part) => {
+    const name = part.slice(0, part.indexOf('\n')).trim();
+    return [`${prefix} › ${name}`, JSON.parse(part.slice(part.indexOf('\n') + 1).split(/^\/\/ endregion/m)[0].trim())];
+  });
+}
+const lessonApps = () => readdirSync(new URL('lessons/', fixtures)).filter((f) => f.endsWith('.json'))
+  .flatMap((f) => regions(new URL(`lessons/${f}`, fixtures), f.replace(/\.json$/, '')));
+
+// An app with one of every block (the event text guide's examples), and the names they use.
+export function everyBlockApp() {
+  const objs = new Map(), vars = new Set(['Goal', 'Total', 'Choice']), lists = new Set(), tables = new Map(), fns = new Map();
+  const obj = (n) => { if (!objs.has(n)) objs.set(n, { kinds: [], vars: new Set(), sends: new Set(), listens: new Set() }); return objs.get(n); };
+  for (const kind of ['cond', 'act']) for (const [it] of EXAMPLES[kind]) {
+    for (const p of (kind === 'cond' ? CONDITIONS : ACTIONS)[it.type].params) {
+      const v = it[p.name];
+      if (p.type === 'object') obj(v).kinds.push(...(p.kinds || []));
+      if (p.type === 'variable') vars.add(v);
+      if (p.type === 'list') lists.add(v);
+      if (p.type === 'table' && !tables.has(v)) tables.set(v, new Set());
+      if (p.type === 'field') tables.get(it.table).add(v);
+      if (p.type === 'fields') Object.keys(v || {}).forEach((f) => tables.get(it.table).add(f));
+      if (p.type === 'instVar') obj(it.target).vars.add(v);
+      if (p.type === 'message') obj(it.target)[p.list].add(v);
+      if (p.type === 'function') fns.set(v, Object.keys(it.args || {}));
+    }
+  }
+  return checkProject({
+    version: 2, name: 'Every block', device: 'web', features: { level: 4 },
+    variables: [...[...vars].map((name) => ({ name, value: 0 })), ...[...lists].map((name) => ({ name, value: [] })),
+      ...[...tables].map(([name, f]) => ({ name, table: { fields: [...f].map((x) => ({ name: x, type: x === 'length' ? 'number' : 'text' })) }, value: [] }))],
+    assets: [{ name: 'dog', data: 'data:image/png;base64,AA' }],
+    functions: [...fns].map(([name, params]) => ({ id: `f${name}`, name, params, events: [] })),
+    screens: [{ id: 's1', name: 'Home', objects: [...objs].map(([name, o], i) => ({ name, kind: o.kinds[0] || (name === 'SaveButton' ? 'button' : 'text'),
+      instanceVars: [...o.vars].map((v) => ({ name: v, value: 0 })),
+      instances: [{ id: `i${i}`, x: 10, y: 10 + i * 40, w: 100, h: 30, text: '', visible: true, vars: {},
+        ...(o.sends.size ? { sends: [...o.sends].join(', ') } : {}), ...(o.listens.size ? { listens: [...o.listens].join(', ') } : {}) }] })),
+    events: [...EXAMPLES.cond.map(([c], i) => ({ id: `c${i}`, else: false, conds: [c], actions: [], children: [] })),
+      { id: 'acts', else: false, conds: [{ type: 'onStart' }], actions: EXAMPLES.act.map(([a]) => a), children: [] }] }],
+  });
+}
+
+// What must survive the trip, ids aside: screen ids become names, and what isn't written (a block's empty boxes, a
+// copy's object variables left at their start value, an upload's file) isn't compared.
+function same(p0) {
+  const p = structuredClone(p0);
+  const screenName = Object.fromEntries(p.screens.map((s) => [s.id, s.name]));
+  const vars = new Set(p.variables.filter((v) => !Array.isArray(v.value)).map((v) => v.name));
+  const item = (kind, it0) => {
+    let it = it0;
+    // agreed 14 Dec 2026 (Matthew): Compare with one variable on the left reads back as the variable check
+    if (kind === 'cond' && it.type === 'compareValues' && vars.has(String(it.left).trim())) it = { type: 'compareVar', var: it.left.trim(), op: it.op, value: it.right };
+    const out = { type: it.type };
+    for (const prm of (kind === 'cond' ? CONDITIONS : ACTIONS)[it.type]?.params || []) {
+      let v = it[prm.name];
+      if (prm.type === 'screen') v = screenName[v] ?? v;
+      if (prm.type === 'fields' || prm.type === 'args') v = Object.fromEntries(Object.entries(v || {}).filter(([, x]) => String(x).trim() !== ''));
+      if (v === undefined || v === '' || (typeof v === 'object' && !Object.keys(v).length)) continue;
+      out[prm.name] = v;
+    }
+    return out;
+  };
+  const evs = (list) => (list || []).map((e) => ({ else: !!e.else, conds: (e.conds || []).map((c) => item('cond', c)), actions: (e.actions || []).map((a) => item('act', a)), children: evs(e.children) }));
+  return {
+    name: p.name, device: p.device, features: p.features, version: p.version,
+    settings: ['allowCamera', 'allowMic', 'allowYoutube', 'allowAnyEmbed'].map((k) => !!p[k]),
+    variables: p.variables.map((v) => ({ ...v, remember: !!v.remember, ...(v.table ? { table: { fields: v.table.fields.map((f) => ({ ...f, type: f.type || 'text' })) } } : {}) })),
+    uploads: [...p.assets.map((a) => `picture ${a.name}`), ...p.sounds.map((a) => `sound ${a.name} ${a.title ?? ''}`), ...(p.pages || []).map((a) => `page ${a.name}`)],
+    allScreens: evs(p.allScreens.events),
+    functions: p.functions.map((f) => ({ name: f.name, params: f.params, copyPicked: !!f.copyPicked, asSheet: !!f.asSheet && isSequence(f), events: evs(f.events) })),
+    screens: p.screens.map((s) => ({ name: s.name, events: evs(s.events), objects: s.objects.map((o) => ({ name: o.name, kind: o.kind, instanceVars: o.instanceVars,
+      instances: o.instances.map(({ id, ...i }) => ({ ...structuredClone(COMPONENTS[o.kind]?.extra || {}), ...i,
+        vars: { ...Object.fromEntries(o.instanceVars.map((v) => [v.name, v.value])), ...(i.vars || {}) } })) })) })),
+  };
+}
+
+// Waiting on a decision or a fix elsewhere, so not yet checked (each needs Matthew):
+const WAITING = {
+  // An Image with no picture (image "") prints like the default (star), so it reads back as star. The printer needs a way
+  // to write "no picture"; that's a wording change.
+  'apps--chores-photo': 'an Image with no picture reads back as star; and from step 3 on the projects use Dark without the variable (a lesson slip)',
+};
+
+function roundTrip(name, app) {
+  const before = checkProject(structuredClone(app));
+  const r = readEventText(eventText(before));
+  assert.deepEqual(r.errors, [], `${name}: errors`);
+  // the uploads come back as names (their files aren't in the text)
+  const of = (kind) => r.uploads.filter((u) => u.kind === kind).map(({ kind: k, ...u }) => u);
+  const back = { ...r.project, assets: of('picture'), sounds: of('sound'), ...(of('page').length ? { pages: of('page') } : {}) };
+  assert.deepEqual(same(back), same(before), name);
+  assert.equal(eventText(back), eventText(before), `${name}: prints the same text again`);
+}
+
+test('round trip: every sample, the v1 fixture and an app with every block come back unchanged (ids aside)', () => {
+  roundTrip('v1 fixture', JSON.parse(readFileSync(new URL('v1-project.json', fixtures), 'utf8')));
+  for (const [name, make] of Object.entries(SAMPLES)) roundTrip(name, make());
+  roundTrip('every block', everyBlockApp());
+});
+
+test('round trip: every lesson project comes back unchanged (ids aside)', () => {
+  const apps = lessonApps();
+  assert.ok(apps.length > 100, `found ${apps.length}`);
+  for (const [name, app] of apps) if (!Object.keys(WAITING).some((w) => name.startsWith(w))) roundTrip(name, app);
+});
+for (const [name, why] of Object.entries(WAITING)) test.todo(`round trip: ${name} (${why})`);
+
+test('no lesson or sample nests deeper than event text shows (5 levels)', () => {
+  const depth = (evs, d = 1) => Math.max(0, ...(evs || []).map((e) => Math.max(d, depth(e.children, d + 1))));
+  for (const [name, app] of [...lessonApps(), ...Object.entries(SAMPLES).map(([n, m]) => [n, m()])]) {
+    for (const s of [...app.screens, app.allScreens || {}, ...(app.functions || [])]) assert.ok(depth(s.events) <= 5, name);
+  }
+});
+
+test('the 2.0.0 English lines still read, as the same blocks, with a note', () => {
+  const app = everyBlockApp();
+  const names = nameKinds(app, { screen: app.screens[0] });
+  for (const kind of ['cond', 'act']) {
+    for (const [it] of EXAMPLES[kind]) {
+      const line = itemText(kind, it, app.screens);
+      const r = matchLine(kind, line, names);
+      assert.ok(!r.error, `${line}: ${r.error}`);
+      const one = (x) => same({ ...app, screens: [{ ...app.screens[0], events: [{ conds: kind === 'cond' ? [x] : [], actions: kind === 'act' ? [x] : [], children: [] }] }] }).screens[0].events;
+      assert.deepEqual(one(r.item), one(it), line);
+    }
+  }
+  const r = readEventText('# Screen Home\n\n- Total: text\n\n## Screen starts\n- Set Total text to "Hi"\n');
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.notes[0].fix, '- Total.text = "Hi"');
+});
+
+const APP = `# App Test
+
+- variable Minutes = 0
+- variable Goal = 30
+- list Journal = []
+- table Songs: title, length (number)
+
+  | title | length |
+  |---|---|
+  | Hey \\| you | 3 |
+
+# Screen Home
+
+- Msg: text "Hi"
+- SaveButton: button "Save"; x: 10; y: 20
+- Pad: drawing
+- Results: list; shows: Journal
+`;
+const read = (events) => readEventText(APP + '\n' + events);
+
+test('reads an app: names by kind, tables, objects placed when no place is given', () => {
+  const r = read('## SaveButton clicked\n- Minutes+=10\n- Clear Pad\n- Clear Journal\n- Clear Songs\n- Add row to Songs\n');
+  assert.deepEqual(r.errors, []);
+  const p = r.project;
+  assert.equal(p.name, 'Test');
+  assert.deepEqual(p.variables.find((v) => v.name === 'Songs').value, [{ title: 'Hey | you', length: 3 }]);
+  const [msg, save] = p.screens[0].objects;
+  assert.deepEqual([save.instances[0].x, save.instances[0].y, save.instances[0].w], [10, 20, 150]);
+  assert.ok(msg.instances[0].w === COMPONENTS.text.props.w && msg.instances[0].x > 0);
+  assert.deepEqual(p.screens[0].events[0].actions.map((a) => a.type), ['addTo', 'clearDrawing', 'listClear', 'tableClear', 'tableAdd']);
+});
+
+test('lines that look the same: the kind of name and the more specific block decide', () => {
+  const r = read('## Minutes >= Goal and Msg.text == "" and count(Journal) > 3\n- Msg.text = "x"\n');
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.project.screens[0].events[0].conds.map((c) => c.type), ['compareVar', 'compareText', 'compareValues']);
+});
+
+test('slips: the line, what is wrong, and did you mean', () => {
+  const r = read('## SaveButton clicked\n- Show Savebutton\n- Minutes = Minuts + 1\n- Songs[0].titel = "x"\n- Make it nice\n#### Too deep\n## Else\n');
+  assert.deepEqual(r.errors.map((e) => [e.line, e.message]), [
+    [20, 'There\'s no object called "Savebutton". Did you mean SaveButton?'],
+    [21, 'There\'s no variable called "Minuts". Did you mean Minutes?'],
+    [22, 'The table Songs has no field called "titel". Did you mean title?'],
+    [23, 'I can\'t read this as an action.'],
+    [24, 'This heading has too many #: a sub-event has one more # than the event above it'],
+  ]);
+  const e = readEventText('# Screen Home\n\n## Else\n');
+  assert.match(e.errors[0].message, /Else needs an event above it/);
+});
+
+test('old ways of writing values: noted, with the fix; Fix these rewrites the text', () => {
+  const text = APP + '\n## Results item clicked\n- Msg.text = ClickedItem\n- Msg.text = item(Journal, 0)\n## Minutes = Goal\n- show Msg\n';
+  const r = readEventText(text);
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.notes.map((n) => n.fix), ['- Msg.text = Results.clickedItem', '- Msg.text = Journal[0]', '## Minutes == Goal', '- Show Msg']);
+  const fixed = readEventText(applyFixes(text, r.notes));
+  assert.deepEqual([fixed.errors, fixed.notes], [[], []]);
+});
+
+test('no "# App" line, code fences and --- are fine; uploads are listed for Paste to ask for', () => {
+  const r = readEventText('```events\n- uploaded picture dog\n\n---\n\n# Screen Home\n\n- Pic: image; picture: Pictures.dog\n```\n');
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.project.name, 'My app');
+  assert.deepEqual(r.uploads, [{ kind: 'picture', name: 'dog' }]);
+  assert.equal(r.project.screens[0].objects[0].instances[0].image, 'dog');
+});
+
+test('functions: a list of actions, or a sheet', () => {
+  const r = readEventText('# Function Add(n)\n\n- Total += n\n\n# Function Pick(), only the picked ones\n\n## Always\n- Return 1\n\n# App x\n\n- variable Total = 0\n\n# Screen Home\n');
+  assert.deepEqual(r.errors, []);
+  const [add, pick] = r.project.functions;
+  assert.deepEqual([add.params, add.events[0].actions[0].type, add.asSheet], [['n'], 'addTo', undefined]);
+  assert.deepEqual([pick.copyPicked, pick.asSheet], [true, true]);
+});

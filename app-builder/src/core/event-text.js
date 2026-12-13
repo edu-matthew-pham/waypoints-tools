@@ -1,6 +1,6 @@
 // Event text ("events v2", 13 Dec 2026): a whole app written as Markdown, for reading and (later) writing it.
 // Spec: README › Event text. Agreed syntax (all 71 forms): Project doc claude/event-text-concise-syntax.md.
-// This file is the printer (app → text) only; the parser (text → app) comes next, and every app must round-trip
+// This file is the printer (app → text); the parser (text → app) is core/event-text-read.js, and every app must round-trip
 // through both unchanged (ids aside: they are made again when text is read).
 //
 //   # App Practice tracker               the app: settings, uploads and variables as "- " lines

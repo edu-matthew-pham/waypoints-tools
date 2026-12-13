@@ -1,0 +1,748 @@
+// Event text, read back (text → app): the other half of core/event-text.js, which prints an app as text.
+// Spec: README › Event text. Every app must round-trip: app → text → app gives the same app, ids aside
+// (tests/event-text-read.test.js).
+//
+// Kept simple on purpose (14 Dec 2026, Matthew): no syntax tree.
+//   Pass 1 reads the app lines, the variables, lists and tables, the screens and their objects, and the functions,
+//          so the kind of every name is known (Clear Pad is a drawing, Clear Journal a list).
+//   Pass 2 reads the events. Nesting is the count of #: the latest event at each level is kept, and a heading with one
+//          more # goes inside it. Each line is matched against the catalog's own `text` templates (the printer's),
+//          so the two can't drift apart. Values are kept exactly as typed; the formula checker only looks for slips.
+//
+// When two blocks print the same line, the name's kind decides, then the more specific block: `Minutes >= Goal` is
+// the variable check, not Compare; `Msg.text == ""` is the object check (it picks copies); a plain
+// `Pic.picture = Pictures.heart` is the picture block, any other value "the one in".
+//
+// readEventText(text) → { project, errors, notes, uploads }
+//   errors  [{ line, text, message }]          a line that can't be read: Paste won't make the app (decided 14 Dec 2026)
+//   notes   [{ line, text, message, fix? }]    read, but written an old way: fix is the line as it's written now
+//   uploads [{ kind, name, title? }]           pictures, sounds and pages the text names: the files aren't in the text, so
+//                                              they aren't in the project either (Paste asks for them again)
+//
+// Old forms (the 2.0.0 English lines, = to compare, ≥, item(), ClickedItem, LoopItem) are read, with a note.
+// The parts that know which names fit where (nameKinds, matchLine) are exported, so the editable Text view can use
+// them for autocomplete later. No DOM in here.
+import { CONDITIONS, ACTIONS, KEYS } from './catalog.js';
+import { COMPONENTS } from './components.js';
+import { check } from './expr.js';
+import { meant } from './names.js';
+import { scopeFor, exprScopeFor, DEVICES, uid, checkProject } from './project.js';
+import { allObjectsScreen } from './shared.js';
+import { lineText } from './event-text.js';
+import { POSITIONS_FROM } from './count-from-0.js';
+
+const NAME = /^[A-Za-z_]\w*$/;
+const QUOTE_CHARS = new Set(['"', '“', '”']);
+
+// ---- small text helpers ----
+
+// Is this piece whole: every quote closed and every bracket matched? (A value can't stop half-way through "text".)
+function balanced(s) {
+  let depth = 0, inQ = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (inQ) { if (QUOTE_CHARS.has(c)) inQ = false; continue; }
+    if (QUOTE_CHARS.has(c)) { inQ = true; continue; }
+    if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) { depth--; if (depth < 0) return false; }
+  }
+  return !inQ && depth === 0;
+}
+
+// Split at a separator, but not inside "text" or brackets: conditions at " and ", values at ",", properties at ";".
+function splitTop(s, sep) {
+  const out = [];
+  let depth = 0, inQ = false, start = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (inQ) { if (QUOTE_CHARS.has(c)) inQ = false; continue; }
+    if (QUOTE_CHARS.has(c)) { inQ = true; continue; }
+    if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) depth--;
+    else if (depth === 0 && s.startsWith(sep, i)) { out.push(s.slice(start, i)); start = i + sep.length; i += sep.length - 1; }
+  }
+  out.push(s.slice(start));
+  return out;
+}
+
+// "text" written by the printer (JSON); a word on its own is the word
+function unquote(s) {
+  const t = s.trim();
+  if (/^".*"$/.test(t)) { try { return JSON.parse(t); } catch { /* fall through */ } }
+  if (/^[“"].*[”"]$/.test(t)) return t.slice(1, -1);
+  return t;
+}
+function jsonValue(s) {
+  const t = s.trim();
+  try { return { value: JSON.parse(t) }; } catch { /* not JSON */ }
+  if (/^[“”].*[“”]$/.test(t)) return { value: t.slice(1, -1) };
+  return { error: `Put text in quotes, like "${t}"` };
+}
+
+// Pictures.heart / Pictures["my dog"] → the name (or null)
+function collectionName(set, s) {
+  const t = s.trim();
+  let m = t.match(new RegExp(`^${set}\\.([A-Za-z_]\\w*)$`));
+  if (m) return m[1];
+  m = t.match(new RegExp(`^${set}\\[\\s*(".*")\\s*\\]$`));
+  if (m) { try { return JSON.parse(m[1]); } catch { return null; } }
+  return null;
+}
+
+// ---- matching a line against a template ----
+
+// A template ("{target}.text = {value}") as parts: literal pieces become patterns where a space is optional next to a
+// sign (Minutes+=10 reads as Minutes += 10) and needed between words; words match in any capitals.
+function compile(template) {
+  const parts = [];
+  let at = 0;
+  const src = template.trim();
+  const add = (lit, before, after) => {
+    if (!lit) return;
+    let re = '';
+    for (const m of lit.matchAll(/(\s+)|([^\s]+)/g)) {
+      if (m[1]) {
+        const i = m.index;
+        const prev = i === 0 ? before : lit[i - 1];
+        const next = i + m[1].length >= lit.length ? after : lit[i + m[1].length];
+        re += /\w/.test(prev) && /\w/.test(next) ? '\\s+' : '\\s*';
+      } else re += m[2].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+    parts.push({ lit, re: new RegExp(re, 'iy'), size: lit.replace(/\s/g, '').length });
+  };
+  for (const m of src.matchAll(/\{(\w+)\}/g)) {
+    add(src.slice(at, m.index), 'a', 'a');
+    parts.push({ hole: m[1] });
+    at = m.index + m[0].length;
+  }
+  add(src.slice(at), 'a', 'a');
+  // a space between a hole and a word (Play {target}) must be there; next to a sign it may be left out
+  return parts;
+}
+
+// Every way the line fits the parts: [{ name: text }], each piece trimmed and whole (quotes and brackets closed).
+function fits(parts, line, shapeOk) {
+  const out = [], seen = new Set();
+  const go = (pi, pos, acc) => {
+    if (pi === parts.length) {
+      if (line.slice(pos).trim() !== '') return;
+      const key = JSON.stringify(acc);
+      if (!seen.has(key)) { seen.add(key); out.push({ ...acc }); }
+      return;
+    }
+    const p = parts[pi];
+    if (p.lit) {
+      p.re.lastIndex = pos;
+      const m = p.re.exec(line);
+      if (m) go(pi + 1, pos + m[0].length, acc);
+      return;
+    }
+    for (let end = line.length; end >= pos; end--) {
+      const piece = line.slice(pos, end).trim();
+      if (!shapeOk(p.hole, piece)) continue;
+      acc[p.hole] = piece;
+      go(pi + 1, end, acc);
+      delete acc[p.hole];
+    }
+  };
+  go(0, 0, {});
+  return out;
+}
+
+// What a piece of each kind can look like (before its name is checked against the app)
+const OPS = { '==': '=', '!=': '≠', '<=': '≤', '>=': '≥', '<': '<', '>': '>', '=': '=', '≠': '≠', '≤': '≤', '≥': '≥' };
+const OLD_OPS = new Set(['=', '≠', '≤', '≥']);
+const KEY_IDS = new Map(KEYS.map(([id, label]) => [id.toLowerCase(), id]));
+const KEY_LABELS = new Map(KEYS.map(([id, label]) => [label.toLowerCase(), id]));
+function shape(type, s, old) {
+  switch (type) {
+    case 'object': case 'variable': case 'list': case 'table': case 'instVar': case 'field': case 'function': case 'message':
+      return NAME.test(s);
+    case 'screen': return s !== '' && balanced(s);
+    case 'key': return old ? /^[\w ]+$/.test(s) : /^\w+$/.test(s);
+    case 'operator': return s in OPS;
+    case 'onoff': return old ? /^(on|off)$/i.test(s) : /^(true|false)$/i.test(s);
+    case 'showhide': return /^(show|hide)$/i.test(s);
+    case 'posSize': return old ? /^(width|height|x position|y position)$/i.test(s) : /^(width|height|x|y)$/i.test(s);
+    case 'sortdir': return old ? /^(A to Z, smallest first|Z to A, biggest first)$/i.test(s) : s === '' || /^,\s*biggest first$/i.test(s);
+    case 'picture': return collectionName('Pictures', s) != null || (old && /^[\w -]+$/.test(s));
+    case 'sound': return collectionName('Sounds', s) != null || (old && /^[\w -]+$/.test(s));
+    case 'fields': case 'args': return balanced(s);
+    default: return s !== '' && balanced(s); // a value (formula)
+  }
+}
+
+// ---- the templates ----
+
+function templatesOf(kind) {
+  const book = kind === 'cond' ? CONDITIONS : ACTIONS;
+  const out = [];
+  let order = 0;
+  for (const [type, entry] of Object.entries(book)) {
+    const t = entry.text ?? entry.label;
+    const parts = compile(t);
+    const size = parts.reduce((n, p) => n + (p.size || 0), 0);
+    out.push({ type, entry, parts, size, order: order++, old: false });
+    // "Add row to Songs" when no field is given (the printer leaves off ": …")
+    const bare = t.replace(/:\s*\{(\w+)\}$/, (m, name) => (entry.params.find((p) => p.name === name)?.type === 'fields' ? '' : m));
+    if (bare !== t) out.push({ type, entry, parts: compile(bare), size, order: order++, old: false });
+  }
+  for (const [type, entry] of Object.entries(book)) { // the 2.0.0 English lines, read for now with a note
+    if (!entry.text || entry.text === entry.label) continue;
+    const parts = compile(entry.label);
+    const size = parts.reduce((n, p) => n + (p.size || 0), 0);
+    out.push({ type, entry, parts, size, order: order++, old: true });
+    const bare = entry.label.replace(/\s*\{args\}$/, ''); // "Call Refresh" with no values
+    if (bare !== entry.label) out.push({ type, entry, parts: compile(bare), size, order: order++, old: true });
+  }
+  return out;
+}
+let TEMPLATES;
+const templates = (kind) => (TEMPLATES ||= { cond: templatesOf('cond'), act: templatesOf('act') })[kind];
+
+// ---- which names fit where ----
+
+// The names an event sheet can use, by kind (the editor's scope, plus what checking values needs).
+export function nameKinds(project, { screen, fn } = {}) {
+  const scr = screen || allObjectsScreen(project);
+  const scope = scopeFor(project, scr);
+  return { scope, exprScope: exprScopeFor(project, scr, fn), objects: new Map(scope.objects.map((o) => [o.name, o])), screen: scr };
+}
+
+const KIND_NAME = Object.fromEntries(Object.values(COMPONENTS).map((c) => [c.id, c.label]));
+const kindList = (kinds) => kinds.map((k) => `a ${KIND_NAME[k] ?? k}`).join(' or ');
+
+// One piece checked against the app: { value } or { error }. `item` holds the pieces read so far (an instVar needs its
+// object, a field its table).
+function readPiece(prm, piece, item, names, { old } = {}) {
+  const { scope, objects } = names;
+  const notAnother = (name) => {
+    if (objects.has(name)) return ` ${name} is an object.`;
+    if (scope.lists.includes(name)) return ` ${name} is a list.`;
+    if (scope.tables.includes(name)) return ` ${name} is a table.`;
+    if (scope.variables.includes(name)) return ` ${name} is a variable.`;
+    return '';
+  };
+  switch (prm.type) {
+    case 'object': {
+      const o = objects.get(piece);
+      if (!o) return { error: `There's no object called "${piece}".${notAnother(piece) || meant(piece, objects.keys())}`, name: true };
+      if (prm.kinds && !prm.kinds.includes(o.kind)) return { error: `${piece} is ${kindList([o.kind])}: this needs ${kindList(prm.kinds)}.`, name: true };
+      return { value: piece };
+    }
+    case 'variable':
+      return scope.variables.includes(piece) ? { value: piece }
+        : { error: `There's no variable called "${piece}".${notAnother(piece) || meant(piece, scope.variables)}`, name: true };
+    case 'list':
+      return scope.lists.includes(piece) ? { value: piece }
+        : { error: `There's no list called "${piece}".${notAnother(piece) || meant(piece, scope.lists)}`, name: true };
+    case 'table':
+      return scope.tables.includes(piece) ? { value: piece }
+        : { error: `There's no table called "${piece}".${notAnother(piece) || meant(piece, scope.tables)}`, name: true };
+    case 'instVar': {
+      const t = objects.get(item.target);
+      const vars = t?.vars || [];
+      return vars.includes(piece) ? { value: piece }
+        : { error: `${item.target} has no object variable called "${piece}".${meant(piece, vars)}`, name: true };
+    }
+    case 'field': {
+      const tableName = item.table;
+      const fields = scope.tableFields[tableName] || [];
+      return fields.includes(piece) ? { value: piece } : { error: `The table ${tableName} has no field called "${piece}".${meant(piece, fields)}`, name: true };
+    }
+    case 'function': {
+      const f = scope.functions.find((x) => x.name === piece);
+      return f ? { value: piece } : { error: `There's no function called "${piece}".${meant(piece, scope.functions.map((x) => x.name))}`, name: true };
+    }
+    case 'message': {
+      const o = objects.get(item.target);
+      const list = o?.[prm.list] || [];
+      return !list.length || list.includes(piece) ? { value: piece }
+        : { error: `${item.target} doesn't ${prm.list === 'sends' ? 'send' : 'listen for'} "${piece}".${meant(piece, list)}`, name: true };
+    }
+    case 'screen': {
+      const s = scope.screens.find((x) => x.name === piece);
+      return s ? { value: s.id } : { error: `There's no screen called "${piece}".${meant(piece, scope.screens.map((x) => x.name))}`, name: true };
+    }
+    case 'key': {
+      if (old) { const id = KEY_LABELS.get(piece.toLowerCase()); if (id) return { value: id }; }
+      if (/^any$/i.test(piece)) return { value: 'any' };
+      const id = KEY_IDS.get(piece.toLowerCase());
+      return id ? { value: id } : { error: `"${piece}" isn't a key App Builder knows. Use a letter, a number, Space, Enter, Escape, ArrowUp, ArrowDown, ArrowLeft, ArrowRight or Any.` };
+    }
+    case 'operator': return { value: OPS[piece], oldOp: OLD_OPS.has(piece) };
+    case 'onoff': return { value: /^(true|on)$/i.test(piece) ? 'on' : 'off' };
+    case 'showhide': return { value: piece.toLowerCase() };
+    case 'posSize': return { value: { width: 'w', height: 'h', x: 'x', y: 'y', 'x position': 'x', 'y position': 'y' }[piece.toLowerCase()] };
+    case 'sortdir': return { value: /biggest/i.test(piece) ? 'down' : 'up' };
+    case 'picture': return { value: collectionName('Pictures', piece) ?? piece }; // the 2.0.0 English: "to heart"
+    case 'sound': return { value: collectionName('Sounds', piece) ?? piece };
+    case 'fields': case 'args': {
+      const out = {};
+      let body = piece.trim();
+      if (old && prm.type === 'args') body = body.replace(/^with\s+/i, '');
+      if (body === '') return { value: out };
+      const allowed = prm.type === 'fields' ? scope.tableFields[item.table] || []
+        : scope.functions.find((f) => f.name === item.fn)?.params || [];
+      for (const pair of splitTop(body, ',')) {
+        const m = pair.match(/^\s*([A-Za-z_]\w*)\s*=(?!=)\s*(.*?)\s*$/);
+        if (!m || m[2] === '') return { error: `Write each value as name = value, like ${allowed[0] ?? 'name'} = 1` };
+        if (!allowed.includes(m[1])) {
+          return { error: prm.type === 'fields' ? `The table ${item.table} has no field called "${m[1]}".${meant(m[1], allowed)}`
+            : `${item.fn} has no parameter called "${m[1]}".${meant(m[1], allowed)}`, name: true };
+        }
+        out[m[1]] = m[2];
+      }
+      return { value: out };
+    }
+    default: return { value: piece }; // a value, kept as typed
+  }
+}
+
+// The values (formulas) in a block, for checking
+function valuesOf(entry, item) {
+  const out = [];
+  for (const p of entry.params) {
+    if (p.type === 'expr') out.push(item[p.name]);
+    else if (p.type === 'fields' || p.type === 'args') out.push(...Object.values(item[p.name] || {}));
+  }
+  return out.filter((v) => String(v ?? '').trim() !== '');
+}
+
+// the pieces others depend on first: an object before its variables, a table before its fields
+const FIRST = new Set(['object', 'table', 'function']);
+const byNeed = (params) => [...params.filter((p) => FIRST.has(p.type)), ...params.filter((p) => !FIRST.has(p.type))];
+const inOrder = (entry, item) => Object.fromEntries([['type', item.type], ...entry.params.filter((p) => p.name in item).map((p) => [p.name, item[p.name]])]);
+
+// One line as a condition or action. → { item, old, notes } or { error }
+// The best fit wins: a fit whose names are all right; then the new way of writing over the 2.0.0 English; then the
+// template with more fixed words (the more specific block); then the catalog's order.
+export function matchLine(kind, line, names) {
+  const text = line.trim();
+  const tried = [];
+  for (const t of templates(kind)) {
+    for (const pieces of fits(t.parts, text, (type, piece) => shape(t.entry.params.find((p) => p.name === type)?.type, piece, t.old))) {
+      const item = { type: t.type };
+      let problem = null, nameProblems = 0, oldOp = false;
+      for (const prm of byNeed(t.entry.params)) {
+        const r = readPiece(prm, pieces[prm.name] ?? '', item, names, { old: t.old });
+        if (r.error) { problem ||= r.error; if (r.name) nameProblems++; else nameProblems += 10; continue; }
+        if (r.oldOp) oldOp = true;
+        item[prm.name] = r.value;
+      }
+      if (!problem) for (const v of valuesOf(t.entry, item)) { // a value that doesn't read counts against this fit
+        const msg = check(v, names.exprScope);
+        if (msg) { problem = msg; nameProblems++; break; }
+      }
+      tried.push({ t, item, problem, nameProblems, oldOp });
+    }
+  }
+  if (!tried.length) return { error: kind === 'cond' ? `I can't read this as a condition.` : `I can't read this as an action.` };
+  tried.sort((a, b) => (a.nameProblems - b.nameProblems) || (a.t.old - b.t.old) || (b.t.size - a.t.size) || (a.t.order - b.t.order));
+  const best = tried[0];
+  if (best.problem) return { error: best.problem };
+  return { item: inOrder(best.t.entry, best.item), old: best.t.old, oldOp: best.oldOp, entry: best.t.entry };
+}
+
+// ---- notes for old ways of writing values ----
+
+// item(L, n) → L[n], LoopIndex → index, ClickedItem → Results.clickedItem, LoopItem → item / row
+function oldValueForms(src, ctx) {
+  const notes = [];
+  let fixed = src;
+  const outside = (re, fn) => { // only outside "text"
+    fixed = fixed.split(/("[^"]*"|“[^”]*”)/).map((part, i) => (i % 2 ? part : part.replace(re, fn))).join('');
+  };
+  if (/\bitem\s*\(/.test(src)) { notes.push('item(List, n) is now written List[n]'); outside(/\bitem\s*\(\s*([A-Za-z_]\w*)\s*,\s*([^()]+?)\s*\)/g, (m, l, n) => `${l}[${n}]`); }
+  if (/\bLoopIndex\b/.test(src)) { notes.push('LoopIndex is now written index'); outside(/\bLoopIndex\b/g, () => 'index'); }
+  if (/\bLoopItem\b/.test(src)) { notes.push(`LoopItem is now written ${ctx.loop || 'item'}`); if (ctx.loop) outside(/\bLoopItem\b/g, () => ctx.loop); }
+  for (const w of ['ClickedItem', 'ClickedIndex']) {
+    if (new RegExp(`\\b${w}\\b`).test(src)) {
+      const prop = w === 'ClickedItem' ? 'clickedItem' : 'clickedIndex';
+      notes.push(`${w} is now written on its list: ${ctx.clicked || 'Results'}.${prop}`);
+      if (ctx.clicked) outside(new RegExp(`\\b${w}\\b`, 'g'), () => `${ctx.clicked}.${prop}`);
+    }
+  }
+  if (/[≠≤≥]/.test(src.replace(/"[^"]*"/g, ''))) { notes.push('Compare with == != <= >='); outside(/[≠≤≥]/g, (c) => ({ '≠': '!=', '≤': '<=', '≥': '>=' })[c]); }
+  return { notes, fixed };
+}
+
+// ---- pass 1: the app, its screens, objects and functions ----
+
+const KIND_WORDS = Object.values(COMPONENTS).map((c) => [c.label.toLowerCase(), c.id]).sort((a, b) => b[0].length - a[0].length);
+const SETTINGS = { size: 'device', camera: 'allowCamera', mic: 'allowMic', youtube: 'allowYoutube', 'any embed': 'allowAnyEmbed' };
+const yes = (v) => /^(yes|on|true)$/i.test(v.trim());
+
+function splitSections(lines) {
+  const sections = [];
+  let cur = null;
+  for (const l of lines) {
+    if (/^#\s/.test(l.text) || l.text === '#') { cur = { title: l.text.replace(/^#\s*/, '').trim(), line: l.n, lines: [] }; sections.push(cur); continue; }
+    if (!cur) { if (l.text.trim() === '') continue; cur = { title: null, line: l.n, lines: [] }; sections.push(cur); } // no "# App": read as "My app"
+    cur.lines.push(l);
+  }
+  return sections;
+}
+
+function readAppLine(project, l, res) {
+  const t = l.text.trim().replace(/^-\s*/, '');
+  const err = (message) => res.errors.push({ line: l.n, text: l.text, message });
+  let m;
+  if ((m = t.match(/^uploaded\s+(picture|sound|page)\s+("(?:[^"\\]|\\.)*"|\S+)(?:\s+("(?:[^"\\]|\\.)*"))?$/i))) {
+    const kind = m[1].toLowerCase(), name = unquote(m[2]);
+    res.uploads.push({ kind, name, ...(m[3] ? { title: unquote(m[3]) } : {}) });
+    return;
+  }
+  const rem = /\s*\(remembered\)\s*$/i.test(t);
+  const body = t.replace(/\s*\(remembered\)\s*$/i, '');
+  if ((m = body.match(/^(variable|list)\s+([A-Za-z_]\w*)\s*=\s*(.*)$/i))) {
+    const v = jsonValue(m[3]);
+    if (v.error) return err(v.error);
+    const isListLine = m[1].toLowerCase() === 'list';
+    if (isListLine !== Array.isArray(v.value)) return err(isListLine ? `A list starts as [ ], like list ${m[2]} = []` : `A variable holds one value: for a list write list ${m[2]} = [...]`);
+    project.variables.push({ name: m[2], value: v.value, ...(rem ? { remember: true } : {}) });
+    return;
+  }
+  if ((m = body.match(/^table\s+([A-Za-z_]\w*)\s*:\s*(.*)$/i))) {
+    const fields = [];
+    for (const f of splitTop(m[2], ',').map((x) => x.trim()).filter(Boolean)) {
+      const fm = f.match(/^([A-Za-z_]\w*)(?:\s*\((?:links to\s+([A-Za-z_]\w*)|(\w+))\))?$/i);
+      if (!fm) return err(`I can't read the field "${f}". Write a name, perhaps with its kind: length (number)`);
+      if (fm[2]) fields.push({ name: fm[1], type: 'link', to: fm[2] });
+      else fields.push({ name: fm[1], type: (fm[3] || 'text').toLowerCase() });
+    }
+    const v = { name: m[1], table: { fields }, value: [], ...(rem ? { remember: true } : {}) };
+    project.variables.push(v);
+    return v;
+  }
+  if ((m = t.match(/^([A-Za-z][\w ]*?)\s*:\s*(.*)$/))) {
+    const key = m[1], val = m[2];
+    if (/^level$/i.test(key)) { const n = Number(val); if (!Number.isInteger(n)) return err('The level is a number from 1 to 4'); project.features = { level: n }; return; }
+    if (/^features$/i.test(key)) { const v = jsonValue(val); if (v.error) return err(v.error); project.features = v.value; return; }
+    const setting = SETTINGS[key.toLowerCase()];
+    if (setting === 'device') { const d = unquote(val); if (!DEVICES[d]) return err(`The size is ${Object.keys(DEVICES).join(' or ')}`); project.device = d; return; }
+    if (setting) { if (yes(val)) project[setting] = true; return; }
+    const v = jsonValue(val); // anything newer, kept as it is
+    if (v.error || !NAME.test(key)) return err(`I can't read this app line.`);
+    project[key] = v.value;
+    return;
+  }
+  err(`I can't read this app line. App lines are settings (level: 2), variable, list and table lines.`);
+}
+
+// "| a | b |" → cells, with \| \n \\ as the printer writes them
+function cells(row) {
+  const s = row.trim().replace(/^\|/, '').replace(/\|$/, '');
+  const out = [];
+  let cur = '';
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '\\' && i + 1 < s.length) { const n = s[++i]; cur += n === 'n' ? '\n' : n; continue; }
+    if (s[i] === '|') { out.push(cur.trim()); cur = ''; continue; }
+    cur += s[i];
+  }
+  out.push(cur.trim());
+  return out;
+}
+function readTableRows(table, rows, res) {
+  const lines = rows.filter((r) => r.text.trim() !== '');
+  if (!lines.length) return;
+  const head = cells(lines[0].text);
+  const fields = table.table.fields;
+  const types = Object.fromEntries(fields.map((f) => [f.name, f.type]));
+  for (const h of head) if (!(h in types)) res.errors.push({ line: lines[0].n, text: lines[0].text, message: `The table ${table.name} has no field called "${h}".${meant(h, Object.keys(types))}` });
+  for (const r of lines.slice(1)) {
+    if (/^\s*\|[\s:|-]*\|?\s*$/.test(r.text) && r.text.includes('-')) continue; // |---|---|
+    const vals = cells(r.text);
+    const rec = {};
+    for (const f of fields) {
+      const i = head.indexOf(f.name);
+      const raw = i < 0 ? '' : vals[i] ?? '';
+      if (f.type === 'number') {
+        const t = raw.trim();
+        if (t !== '' && !Number.isFinite(Number(t))) res.errors.push({ line: r.n, text: r.text, message: `${f.name} is a number field, but "${raw}" isn't a number` });
+        rec[f.name] = t === '' ? 0 : Number(t);
+      } else rec[f.name] = raw;
+    }
+    table.value.push(rec);
+  }
+}
+
+// "Name: text input "Hi"; x: 24; y: 216; colour: "#fff"" → the object (its first copy)
+function readProps(o, inst, parts, l, res) {
+  const err = (message) => res.errors.push({ line: l.n, text: l.text, message });
+  const c = COMPONENTS[o.kind];
+  for (const raw of parts) {
+    const part = raw.trim();
+    if (!part) continue;
+    const m = part.match(/^([A-Za-z][\w -]*?)\s*:\s*(.*)$/);
+    if (!m) { err(`I can't read "${part}". Write each property as name: value`); continue; }
+    const key = m[1].toLowerCase(), val = m[2].trim();
+    const num = () => { const n = Number(val); if (val === '' || !Number.isFinite(n)) { err(`${m[1]} is a number`); return null; } return n; };
+    switch (key) {
+      case 'x': case 'y': { const n = num(); if (n != null) inst[key] = n; break; }
+      case 'width': { const n = num(); if (n != null) inst.w = n; break; }
+      case 'height': { const n = num(); if (n != null) inst.h = n; break; }
+      case 'hidden': inst.visible = !yes(val); break;
+      case 'colour': case 'color': case 'pen colour': inst.color = unquote(val); break;
+      case 'picture': { const n = collectionName('Pictures', val); if (n == null) err(`Write a picture as Pictures.heart, or Pictures["my dog"] for a name with spaces`); else inst.image = n; break; }
+      case 'sound': { const n = collectionName('Sounds', val); if (n == null) err(`Write a sound as Sounds.win, or Sounds["my song"] for a name with spaces`); else inst.sound = n; break; }
+      case 'shows': inst.source = unquote(val); break;
+      case 'player': inst.player = yes(val); break;
+      case 'on': inst.on = yes(val); break;
+      case 'take-photo button': inst.shutter = yes(val); break;
+      case 'look': inst.look = unquote(val); break;
+      case 'pen size': { const n = num(); if (n != null) inst.pen = n; break; }
+      case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': inst[key] = unquote(val); break;
+      default: {
+        const vm = m[1].match(/^variable\s+([A-Za-z_]\w*)$/i);
+        if (vm) { const v = jsonValue(val); if (v.error) err(v.error); else (inst.vars ||= {})[vm[1]] = v.value; break; }
+        if (!NAME.test(m[1])) { err(`${KIND_NAME[o.kind]} has no property called "${m[1]}"`); break; }
+        if (/^(yes|no)$/i.test(val)) inst[m[1]] = yes(val);
+        else { const v = jsonValue(val); inst[m[1]] = v.error ? unquote(val) : v.value; }
+        if (!(m[1] in (c.extra || {})) && !(m[1] in c.props)) res.notes.push({ line: l.n, text: l.text, message: `${KIND_NAME[o.kind]} doesn't use "${m[1]}": kept as it is.` });
+      }
+    }
+  }
+}
+
+function placeNew(screen, kind, size, inst) {
+  const k = COMPONENTS[kind];
+  if (inst.w == null) inst.w = k.props.w;
+  if (inst.h == null) inst.h = k.props.h;
+  if (inst.x == null) inst.x = Math.round((size.w - inst.w) / 2);
+  if (inst.y == null) {
+    const bottom = screen.objects.flatMap((o) => o.instances).filter((i) => i !== inst && i.y != null).reduce((m, i) => Math.max(m, i.y + i.h), 8);
+    inst.y = Math.min(bottom + 16, size.h - inst.h - 8);
+  }
+}
+
+function readObjects(project, screen, lines, res) {
+  const size = DEVICES[project.device] || DEVICES.web;
+  let o = null;
+  for (const l of lines) {
+    const err = (message) => res.errors.push({ line: l.n, text: l.text, message });
+    const sub = /^\s+-/.test(l.text);
+    const t = l.text.trim().replace(/^-\s*/, '');
+    if (sub) {
+      if (!o) { err('This line is indented, but there is no object above it'); continue; }
+      let m;
+      if ((m = t.match(/^variable\s+([A-Za-z_]\w*)\s*=\s*(.*)$/i))) {
+        const v = jsonValue(m[2]);
+        if (v.error) err(v.error); else o.instanceVars.push({ name: m[1], value: v.value });
+        continue;
+      }
+      if ((m = t.match(/^copy\b\s*(.*)$/i))) {
+        const parts = splitTop(m[1], ';');
+        const first = parts.shift().trim();
+        const inst = { id: uid('i'), text: first ? unquote(first) : '', visible: true, vars: {}, ...structuredClone(COMPONENTS[o.kind].extra || {}) };
+        readProps(o, inst, parts, l, res);
+        const prev = o.instances[o.instances.length - 1];
+        if (inst.w == null) inst.w = prev.w;
+        if (inst.h == null) inst.h = prev.h;
+        if (inst.x == null) inst.x = Math.min(prev.x + 16, size.w - inst.w);
+        if (inst.y == null) inst.y = Math.min(prev.y + prev.h + 12, size.h - inst.h);
+        o.instances.push(inst);
+        continue;
+      }
+      err(`Under an object, write "variable name = value" or "copy"`);
+      continue;
+    }
+    const m = t.match(/^([A-Za-z_]\w*)\s*:\s*(.*)$/);
+    if (!m) { o = null; err(`I can't read this object. Write it as Name: kind "text"; x: 24; y: 100`); continue; }
+    const parts = splitTop(m[2], ';');
+    const lead = parts.shift().trim();
+    const kw = KIND_WORDS.find(([w]) => lead.toLowerCase() === w || lead.toLowerCase().startsWith(w + ' ') || lead.toLowerCase().startsWith(w + '"'));
+    if (!kw) { o = null; err(`"${lead.split(/\s/)[0]}" isn't a kind of object.${meant(lead.split(/\s/)[0], KIND_WORDS.map(([w]) => w))}`); continue; }
+    if (screen.objects.some((x) => x.name === m[1])) { o = null; err(`There's already an object called ${m[1]} on this screen`); continue; }
+    const rest = lead.slice(kw[0].length).trim();
+    const inst = { id: uid('i'), text: rest ? unquote(rest) : '', visible: true, vars: {}, ...structuredClone(COMPONENTS[kw[1]].extra || {}) };
+    o = { name: m[1], kind: kw[1], instanceVars: [], instances: [inst] };
+    readProps(o, inst, parts, l, res);
+    screen.objects.push(o);
+    placeNew(screen, kw[1], size, inst);
+  }
+  // every copy holds each object variable, as the editor keeps them (a copy's own value was written; the rest start the same)
+  for (const ob of screen.objects) for (const i of ob.instances) for (const iv of ob.instanceVars) if (!(iv.name in (i.vars ||= {}))) i.vars[iv.name] = structuredClone(iv.value);
+}
+
+// ---- pass 2: events ----
+
+// Lines under the headings of one sheet → events. Lines before the first heading are a function's list of actions.
+function readEvents(lines, names, res, { listFirst = false } = {}) {
+  const top = [];
+  const stack = []; // stack[d]: the latest event at depth d
+  let cur = null;
+  for (const l of lines) {
+    const err = (message) => res.errors.push({ line: l.n, text: l.text, message });
+    const t = l.text.trim();
+    if (t === '') continue;
+    const h = t.match(/^(#{2,})\s*(.*)$/);
+    if (h) {
+      const depth = h[1].length - 2;
+      if (depth > stack.length) { err(`This heading has too many #: a sub-event has one more # than the event above it`); cur = null; continue; }
+      const words = h[2].trim();
+      const ev = { id: uid('e'), else: false, conds: [], actions: [], children: [] };
+      let condText = words;
+      if (/^else$/i.test(words)) { ev.else = true; condText = ''; }
+      else if (/^else if\s+/i.test(words)) { ev.else = true; condText = words.replace(/^else if\s+/i, ''); }
+      else if (/^always$/i.test(words)) condText = '';
+      else if (words === '') { err(`Write the event's conditions after the #, or Always`); }
+      const siblings = depth === 0 ? top : stack[depth - 1].children;
+      if (ev.else && !siblings.length) err(`Else needs an event above it at the same level`);
+      const ctx = loopContext(stack.slice(0, depth));
+      for (const c of condText ? splitTop(condText, ' and ').map((x) => x.trim()) : []) {
+        const r = readLine('cond', c, names, ctx);
+        if (r.error) { res.errors.push({ line: l.n, text: l.text, message: condText.includes(' and ') ? `${c}: ${r.error}` : r.error }); continue; }
+        ev.conds.push(r.item);
+        for (const n of r.notes) res.notes.push({ line: l.n, text: l.text, message: n, ...(r.fixed ? { fix: l.text.replace(c, r.fixed) } : {}) });
+      }
+      siblings.push(ev);
+      stack.length = depth;
+      stack[depth] = ev;
+      cur = ev;
+      continue;
+    }
+    if (/^#/.test(t)) { err(`An event's heading starts with ##`); continue; }
+    if (!/^-/.test(t)) { err(`I can't read this line. Actions start with "- "`); continue; }
+    if (!cur) {
+      if (!listFirst) { err(`This action has no event above it: start an event with ##`); continue; }
+      cur = { id: uid('e'), else: false, conds: [], actions: [], children: [] };
+      top.push(cur);
+      stack[0] = cur;
+    }
+    const body = t.replace(/^-\s*/, '');
+    const r = readLine('act', body, names, loopContext(stack.slice(0, stack.indexOf(cur) + 1)));
+    if (r.error) { err(r.error); continue; }
+    cur.actions.push(r.item);
+    for (const n of r.notes) res.notes.push({ line: l.n, text: l.text, message: n, ...(r.fixed ? { fix: l.text.replace(body, r.fixed) } : {}) });
+  }
+  return top;
+}
+
+// the nearest loop and clicked list above a line (for LoopItem and ClickedItem notes)
+function loopContext(events) {
+  const ctx = {};
+  for (const ev of [...events].reverse()) {
+    for (const c of ev.conds) {
+      if (!ctx.loop && c.type === 'forEachRow') ctx.loop = 'row';
+      if (!ctx.loop && c.type === 'forEach') ctx.loop = 'item';
+      if (!ctx.clicked && c.type === 'onItemClicked') ctx.clicked = c.target;
+    }
+  }
+  return ctx;
+}
+
+// One condition or action, with its values checked and old ways of writing noted. → { item, notes, fixed? } or { error }
+function readLine(kind, text, names, ctx) {
+  const r = matchLine(kind, text, names);
+  if (r.error) return r;
+  const notes = [];
+  let fixed = null;
+  if (r.old || r.oldOp) {
+    notes.push(r.old ? 'This is the old way of writing this line.' : 'Compare with == (and != <= >=).');
+  }
+  const canonical = lineText(kind, r.item, names.scope.screens);
+  if (r.old || r.oldOp) fixed = canonical;
+  else if (text.replace(/\s+/g, '') !== canonical.replace(/\s+/g, '') && text.replace(/\s+/g, '').toLowerCase() === canonical.replace(/\s+/g, '').toLowerCase()) {
+    notes.push(`Write it with these capitals: ${canonical}`);
+    fixed = canonical;
+  }
+  // values written an old way (they still work)
+  let line = fixed ?? text;
+  for (const v of valuesOf(r.entry, r.item)) {
+    const o = oldValueForms(v, ctx);
+    if (!o.notes.length) continue;
+    notes.push(...o.notes);
+    if (o.fixed !== v) line = line.replace(v, o.fixed);
+  }
+  if (line !== text) fixed = line;
+  return { item: r.item, notes, fixed };
+}
+
+// ---- the whole app ----
+
+export function readEventText(text) {
+  const res = { errors: [], notes: [], uploads: [] };
+  const lines = String(text ?? '').replace(/\r\n?/g, '\n').split('\n').map((t, i) => ({ n: i + 1, text: t }))
+    .filter((l) => !/^\s*```/.test(l.text) && l.text.trim() !== '---');
+  const project = { version: POSITIONS_FROM, name: 'My app', device: 'web', features: { level: 4 }, variables: [], screens: [], allScreens: { events: [] }, functions: [], assets: [], sounds: [] };
+  const sections = splitSections(lines);
+  const later = []; // [{ lines, sheet, screen?, fn?, listFirst }]
+  const err = (l, message) => res.errors.push({ line: l.n, text: l.text, message });
+
+  for (const s of sections) {
+    const head = { n: s.line, text: s.title == null ? '' : `# ${s.title}` };
+    let m;
+    if (s.title == null || /^app\b/i.test(s.title)) {
+      if (s.title != null) project.name = s.title.replace(/^app\s*/i, '') || 'My app';
+      let table = null;
+      for (const l of s.lines) {
+        if (l.text.trim() === '') continue;
+        if (/^\s+\|/.test(l.text) || (table && /^\|/.test(l.text.trim()))) {
+          if (!table) { err(l, 'A table row needs a "- table" line above it'); continue; }
+          (table._rows ||= []).push(l);
+          continue;
+        }
+        if (/^#{2,}/.test(l.text.trim())) { err(l, 'Events go under a screen (# Screen Home) or # All screens'); continue; }
+        if (!/^\s*-/.test(l.text)) { err(l, `I can't read this line. App lines start with "- "`); continue; }
+        table = readAppLine(project, l, res) || null;
+      }
+      for (const v of project.variables) if (v._rows) { readTableRows(v, v._rows, res); delete v._rows; }
+    } else if (/^all screens$/i.test(s.title)) {
+      later.push({ lines: s.lines, sheet: project.allScreens.events });
+    } else if ((m = s.title.match(/^function\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*(,\s*only the picked ones)?\s*$/i))) {
+      const params = m[2].split(',').map((x) => x.trim()).filter(Boolean);
+      const bad = params.find((p) => !NAME.test(p));
+      if (bad) { err(head, `"${bad}" can't be a parameter's name: use letters, numbers and _`); continue; }
+      if (project.functions.some((f) => f.name === m[1])) { err(head, `There's already a function called ${m[1]}`); continue; }
+      const fn = { id: uid('f'), name: m[1], params, ...(m[3] ? { copyPicked: true } : {}), events: [] };
+      project.functions.push(fn);
+      later.push({ lines: s.lines, fn, listFirst: true });
+    } else if ((m = s.title.match(/^screen\s+(.+)$/i))) {
+      const name = m[1].trim();
+      if (project.screens.some((x) => x.name === name)) { err(head, `There's already a screen called ${name}`); continue; }
+      const screen = { id: uid('s'), name, objects: [], events: [] };
+      project.screens.push(screen);
+      const first = s.lines.findIndex((l) => /^\s*#{2,}/.test(l.text));
+      const objLines = (first < 0 ? s.lines : s.lines.slice(0, first)).filter((l) => l.text.trim() !== '');
+      readObjects(project, screen, objLines, res);
+      later.push({ lines: first < 0 ? [] : s.lines.slice(first), sheet: screen.events, screen });
+    } else {
+      err(head, `I don't know "# ${s.title}". Sections are # App, # All screens, # Function Name() and # Screen Name.${meant(s.title.split(/\s/)[0], ['App', 'Screen', 'Function'])}`);
+    }
+  }
+  if (!project.screens.length) project.screens.push({ id: uid('s'), name: 'Home', objects: [], events: [] });
+  if (res.uploads.length) {
+    // named so values can use them (Pictures.dog); the files aren't in the text, so Paste asks for them again
+    project.assets = res.uploads.filter((u) => u.kind === 'picture').map((u) => ({ name: u.name, data: '' }));
+    project.sounds = res.uploads.filter((u) => u.kind === 'sound').map((u) => ({ name: u.name, ...(u.title ? { title: u.title } : {}), data: '' }));
+    const pages = res.uploads.filter((u) => u.kind === 'page');
+    if (pages.length) project.pages = pages.map((u) => ({ name: u.name, data: '' }));
+  }
+
+  // pass 2: every name is known now
+  for (const job of later) {
+    if (job.fn) {
+      const names = nameKinds(project, { fn: job.fn });
+      const events = readEvents(job.lines, names, res, { listFirst: true });
+      job.fn.events = events;
+      const hasHeadings = job.lines.some((l) => /^\s*#{2,}/.test(l.text));
+      if (hasHeadings && events.length <= 1 && !events.some((e) => e.else || e.conds.length || e.children.length)) job.fn.asSheet = true;
+    } else {
+      const names = nameKinds(project, { screen: job.screen });
+      job.sheet.push(...readEvents(job.lines, names, res));
+    }
+  }
+  // the uploads were only named so values could use them: the files aren't in the text (Paste lists them)
+  project.assets = []; project.sounds = []; delete project.pages;
+  res.errors.sort((a, b) => a.line - b.line);
+  res.notes.sort((a, b) => a.line - b.line);
+  return { project: checkProject(project), ...res };
+}
+
+// The notes' fixes applied to the text (Paste's "Fix these").
+export function applyFixes(text, notes) {
+  const lines = String(text ?? '').replace(/\r\n?/g, '\n').split('\n');
+  for (const n of notes) if (n.fix != null && lines[n.line - 1] === n.text) lines[n.line - 1] = n.fix;
+  return lines.join('\n');
+}
