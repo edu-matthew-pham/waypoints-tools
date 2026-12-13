@@ -1,0 +1,51 @@
+// Writes every block App Builder offers, for the event text guide on the tutorials site (waypoints-tutorials
+// data/appbuilder-blocks.json, drawn by its tools/event-text-guide.mjs). Each block: its add-menu group, whether it is a
+// trigger (⚡), the level it first appears at, its help line, and examples in both forms: the block's English wording in
+// pieces (values marked, so the page draws them as the editor does) and its event text. The examples are the ones the
+// tests check (src/core/block-examples.js), so the guide can't say something App Builder doesn't print.
+//   node tools/export-blocks.mjs <out.json>
+import { writeFileSync } from 'node:fs';
+import { CONDITIONS, ACTIONS } from '../src/core/catalog.js';
+import { COMPONENTS } from '../src/core/components.js';
+import { LEVELS } from '../src/edu/features.js';
+import { labelParts } from '../src/core/sheet-text.js';
+import { lineText, EVENT_TEXT_VERSION } from '../src/core/event-text.js';
+import { EXAMPLES, EXAMPLE_SCREENS } from '../src/core/block-examples.js';
+import { VERSION } from '../src/version.js';
+
+const out = process.argv[2];
+if (!out) { console.error('usage: node tools/export-blocks.mjs <out.json>'); process.exit(1); }
+
+// The add menus' own groups (ui/sheet-dialogs.js GROUPS), then a group per kind of object, as the menus list blocks
+// under each object.
+const MENU = ['Screen', 'System', 'Keyboard', 'Variables', 'Lists', 'Tables', 'Functions'];
+const groupOf = (e) => {
+  const obj = e.params.find((p) => p.type === 'object');
+  if (!obj) return { id: e.category, title: e.category };
+  if (!obj.kinds) return { id: 'any', title: 'Any object' };
+  const names = obj.kinds.map((k) => COMPONENTS[k]?.label ?? k);
+  return { id: obj.kinds.join('-'), title: names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : names[0] };
+};
+const levelOf = (kind, type) => Number(Object.keys(LEVELS).find((n) => { const list = LEVELS[n][kind]; return !list || list.includes(type); }));
+
+const blocks = [];
+for (const [kind, table] of [['cond', CONDITIONS], ['act', ACTIONS]]) {
+  for (const [type, e] of Object.entries(table)) {
+    const examples = EXAMPLES[kind].filter(([item]) => item.type === type).map(([item]) => ({
+      english: labelParts(kind, item, EXAMPLE_SCREENS).filter((p) => p.text !== ''),
+      text: lineText(kind, item, EXAMPLE_SCREENS),
+    }));
+    if (!examples.length) throw new Error(`${type}: no example in src/core/block-examples.js`);
+    const g = groupOf(e);
+    blocks.push({ kind, type, group: g.id, groupTitle: g.title, trigger: !!e.trigger, level: levelOf(kind, type), help: e.help || '', label: e.label, template: e.text, examples });
+  }
+}
+// object groups in the order of the Add object menu (by their first kind)
+const KIND_ORDER = Object.keys(COMPONENTS);
+const objGroups = [...new Set(blocks.map((b) => b.group).filter((g) => !MENU.includes(g) && g !== 'any'))]
+  .sort((a, b) => KIND_ORDER.indexOf(a.split('-')[0]) - KIND_ORDER.indexOf(b.split('-')[0]) || a.length - b.length);
+const groupIds = [...MENU, 'any', ...objGroups];
+const groups = groupIds.map((id) => ({ id, title: blocks.find((b) => b.group === id)?.groupTitle })).filter((g) => g.title);
+for (const b of blocks) delete b.groupTitle;
+writeFileSync(out, JSON.stringify({ appBuilder: VERSION, eventText: EVENT_TEXT_VERSION, groups, blocks }, null, 1) + '\n');
+console.log(`${out}: ${blocks.length} blocks in ${groups.length} groups (App Builder ${VERSION})`);
