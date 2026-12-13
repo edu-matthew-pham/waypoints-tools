@@ -449,7 +449,7 @@ export const ACTIONS = {
   setReturn: {
     category: 'Functions', label: 'Set return value to {value}', text: 'Return {value}',
     params: [expr()],
-    help: 'Only inside a function. The value the function gives back when it is used in a value box, like Total(price, qty).',
+    help: 'Only inside a function. Gives back the value and ends the function there, as return does in code: nothing after it runs. The value is what the function gives back when it is used in a value box, like Total(price, qty).',
     run: (rt, ctx, p) => rt.setReturn(ctx, rt.evalExpr(p.value, ctx)),
   },
   goToScreen: {

@@ -88,8 +88,12 @@ test('conditions, sub-events and Else work inside a function', () => {
   const { p, home } = app();
   const grade = {
     id: 'fGrade', name: 'Grade', params: ['mark'], events: [
-      newEvent({ conds: [{ type: 'compareValues', left: 'mark', op: '≥', right: '50' }], actions: [{ type: 'setReturn', value: '"pass"' }],
-        children: [newEvent({ conds: [{ type: 'compareValues', left: 'mark', op: '≥', right: '80' }], actions: [{ type: 'setReturn', value: '"great"' }] })] }),
+      // the hardest check first: Return ends the function (14 Dec 2026), so a later Return can't overwrite an earlier one
+      newEvent({ conds: [{ type: 'compareValues', left: 'mark', op: '≥', right: '50' }], actions: [],
+        children: [
+          newEvent({ conds: [{ type: 'compareValues', left: 'mark', op: '≥', right: '80' }], actions: [{ type: 'setReturn', value: '"great"' }] }),
+          newEvent({ else: true, actions: [{ type: 'setReturn', value: '"pass"' }] }),
+        ] }),
       newEvent({ else: true, actions: [{ type: 'setReturn', value: '"try again"' }] }),
     ],
   };
@@ -290,4 +294,25 @@ test('a function warns where it uses an object that a screen calling it lacks', 
   assert.equal(notes.length, 1);
   assert.equal(notes[0].id, saved.events[0].id);
   assert.match(notes[0].message, /^Other has no Note but calls Saved: there, a check on Note counts as false/);
+});
+
+// Return ends the function, as return does in code (14 Dec 2026): nothing after it runs, not the rest of its event,
+// its sub-events, the events below it or the rest of a loop. Construct's "Set return value" doesn't stop; ours does,
+// so the event text "Return …" means what it says in Python and JavaScript.
+test('Return ends the function: nothing after it runs', () => {
+  const { p, home } = app();
+  const log = (v) => ({ type: 'listAdd', list: 'log', value: v });
+  p.functions.push(
+    fn('First', ['n'], [{ type: 'setReturn', value: '"early"' }, log('"after Return in the same event"')]),
+    { id: 'fFind', name: 'Find', params: ['want'], events: [
+      newEvent({ conds: [{ type: 'repeat', count: '5' }], actions: [log('"looked at {index}"')],
+        children: [newEvent({ conds: [{ type: 'compareValues', left: 'index', op: '=', right: 'want' }], actions: [{ type: 'setReturn', value: 'index' }] })] }),
+      newEvent({ actions: [log('"the event below the loop"'), { type: 'setReturn', value: '-1' }] }),
+    ] },
+  );
+  home.events.push(newEvent({ conds: [{ type: 'onStart' }], actions: [log('First(1)'), log('Find(2)'), log('Find(9)')] }));
+  const rt = new Runtime(p);
+  rt.start();
+  assert.deepEqual(rt.getVar('log'), ['early', 'looked at 0', 'looked at 1', 'looked at 2', 2,
+    'looked at 0', 'looked at 1', 'looked at 2', 'looked at 3', 'looked at 4', 'the event below the loop', -1]);
 });

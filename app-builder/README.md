@@ -329,6 +329,10 @@ It starts as a plain list of actions. Small buttons on the function's name line 
 
 - **+ Check**: conditions, sub-events and Otherwise inside the function (it becomes a small event sheet, and stays one).
 - **+ Give back a value**: adds **Set return value**, so the function can be used as a value: `Total(price, qty)`.
+  Return ends the function there, as `return` does in code (2.2.0, 14 Dec 2026): nothing after it runs, not the rest
+  of its event, its sub-events, the events below or the rest of a loop. Put it last when everything should run first;
+  put it early to stop ("if the box is empty, Return"). Construct's Set return value doesn't stop (App Builder's didn't
+  either until 2.2.0); ours does, so the event text `Return …` means what it says in Python and JavaScript.
 - **Only the picked ones** (Copy picked): the function works on the copies the calling event picked (only the clicked
   Tile) instead of starting with every copy, as in Construct.
 
@@ -710,6 +714,10 @@ unchanged. The tutorials stay on 2.0.0 until the next re-vendor.
 
 **2.1.1 (13 Dec 2026):** the top bar no longer sits 1px past the edge at some widths (it moved items into ⋯ More only
 when 2px or more over); a browser test now sweeps every width from 500 to 1400.
+
+**2.2.0 (14 Dec 2026):** Return (Set return value) ends the function, as `return` does in code: nothing after it
+runs. Before, it only set the value and the function went on (as in Construct). No lesson relied on the old way
+(checked: Creature scores and Team cards, 15 Returns).
 
 ## Recent apps and Undo after New (26 Nov 2026)
 

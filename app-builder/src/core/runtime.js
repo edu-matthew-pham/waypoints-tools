@@ -591,6 +591,7 @@ export class Runtime {
   #runChain(events, parentCtx, top, occ) {
     let chainRan = true; // an Else with nothing normal above it never runs
     for (const ev of events) {
+      if (parentCtx.fn?.returned) return; // Return ends the function, as in code: nothing after it runs (14 Dec 2026)
       const trig = triggerOf(ev);
       const ctx = { picked: new Map(parentCtx.picked), loop: parentCtx.loop, clicked: parentCtx.clicked, fn: parentCtx.fn };
       if (top) {
@@ -603,11 +604,13 @@ export class Runtime {
       const rounds = loopC ? this.#loopRounds(ev, loopC, ctx) : [null];
       let ran = false;
       for (const round of rounds) {
+        if (ctx.fn?.returned) break;
         const rctx = round ? { picked: new Map(ctx.picked), loop: [...ctx.loop, round], clicked: ctx.clicked, fn: ctx.fn } : ctx;
         if (!this.#testConds(ev, rctx, trig)) continue;
         ran = true;
         this.hooks.onEventRan?.(ev.id);
         this.#runActions(ev, rctx);
+        if (rctx.fn?.returned) break;
         this.#runChain(ev.children || [], rctx, false, null);
       }
       if (ev.else) { if (ran) chainRan = true; } else chainRan = ran;
@@ -667,6 +670,7 @@ export class Runtime {
       if (ctx.fn && this.#absent(a, entry)) continue; // an object this screen doesn't have: skipped, quietly
       try {
         entry.run(this, ctx, a);
+        if (ctx.fn?.returned) return; // Return: the rest of the function is skipped
       } catch (e) {
         if (e instanceof ExprError) this.#error(ev.id, this.#where(ctx, e.message));
         else throw e;
