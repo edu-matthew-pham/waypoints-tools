@@ -7,7 +7,7 @@
 // <App Builder>#open=<open> opens it as the student's own copy.
 //   node tools/export-blocks.mjs <out.json>
 import { writeFileSync } from 'node:fs';
-import { CONDITIONS, ACTIONS } from '../src/core/catalog.js';
+import { CONDITIONS, ACTIONS, entryFor } from '../src/core/catalog.js';
 import { COMPONENTS } from '../src/core/components.js';
 import { LEVELS } from '../src/edu/features.js';
 import { labelParts } from '../src/core/sheet-text.js';
@@ -71,7 +71,16 @@ const groupIds = [...MENU, 'any', ...objGroups];
 const groups = groupIds.map((id) => ({ id, title: blocks.find((b) => b.group === id)?.groupTitle })).filter((g) => g.title);
 for (const b of blocks) delete b.groupTitle;
 
-// The guide's section apps (src/core/guide-apps.js): event text, Try it, and a caption for the picture that
+// A section app's events as the guide draws them in blocks: each condition and action's wording in pieces (as
+// labelParts), triggers marked, Else and sub-events kept; functions with their name and parameters.
+const sheetOf = (events, screens) => events.map((e) => ({
+  ...(e.else ? { else: true } : {}),
+  conds: (e.conds || []).map((c) => ({ trigger: !!entryFor('cond', c.type)?.trigger, english: labelParts('cond', c, screens).filter((p) => p.text !== '') })),
+  acts: (e.actions || []).map((a) => labelParts('act', a, screens).filter((p) => p.text !== '')),
+  ...(e.children?.length ? { children: sheetOf(e.children, screens) } : {}),
+}));
+
+// The guide's section apps (src/core/guide-apps.js): event text, blocks, Try it, and a caption for the picture that
 // tools/guide-pictures.mjs draws (<id>.png), saying what was done before it was taken.
 const buttonText = (app, name) => app.screens.flatMap((x) => x.objects).find((o) => o.name === name)?.instances[0].text || name;
 const sections = [];
@@ -83,7 +92,8 @@ for (const [id, { app, steps }] of Object.entries(GUIDE_APPS)) {
     if (last && last.what === what) last.n++; else done.push({ what, n: 1 });
   }
   const after = 'After ' + done.map((d) => d.what + (d.n > 1 ? ` ${d.n} times` : '')).join(' and ');
-  sections.push({ id, text: guideAppText(app), open: await encodeApp(app), picture: `${id}.png`, after });
+  const blocksOf = { events: sheetOf(app.screens[0].events, app.screens), functions: (app.functions || []).map((f) => ({ name: f.name, params: f.params, events: sheetOf(f.events, app.screens) })) };
+  sections.push({ id, text: guideAppText(app), blocks: blocksOf, open: await encodeApp(app), picture: `${id}.png`, after });
 }
 writeFileSync(out, JSON.stringify({ appBuilder: VERSION, eventText: EVENT_TEXT_VERSION, groups, blocks, sections }, null, 1) + '\n');
 console.log(`${out}: ${blocks.length} blocks in ${groups.length} groups (App Builder ${VERSION})`);
