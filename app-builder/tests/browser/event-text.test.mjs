@@ -56,3 +56,31 @@ test('Text shows the open sheet, the whole app when ticked, and Copy copies it',
   assert.equal(await p.isVisible("[data-ab='event-text']"), false);
   assert.deepEqual(p.errors, []);
 });
+
+test('New app from text: errors stop it, Fix these rewrites old lines, Make the app opens it', async () => {
+  const p = await page(); await openApp(p);
+  await loadProject(p, app({ level: 4 }));
+  await p.click("[data-ab='tab:events']");
+  await p.click("[data-ab='view:text']");
+  await p.click("[data-ab='text-paste']");
+  const text = '# App Pasted\n\n- variable Count = 0\n\n# Screen Home\n\n- AddButton: button "Add"\n- Msg: text\n\n## AddButton clicked\n- Count += 1\n- Show Addbutton\n';
+  await p.fill("[data-ab='paste-text']", text);
+  await p.click("[data-ab='paste-read']");
+  assert.match(await p.textContent("[data-ab='paste-out']"), /Line 12[\s\S]*Did you mean AddButton\?/);
+  assert.equal(await p.isDisabled("[data-ab='paste-make']"), true);
+  await p.screenshot({ path: '/tmp/paste-error.png' });
+
+  await p.fill("[data-ab='paste-text']", text.replace('Show Addbutton', 'Set Msg text to "{Count}"'));
+  await p.click("[data-ab='paste-read']");
+  assert.match(await p.textContent("[data-ab='paste-out']"), /Ready: “Pasted”, with 1 screen, 2 objects and 1 event/);
+  await p.click("[data-ab='paste-fix']");
+  assert.match(await p.inputValue("[data-ab='paste-text']"), /- Msg\.text = "\{Count\}"/);
+  assert.equal(await p.isVisible("[data-ab='paste-fix']"), false);
+  await p.screenshot({ path: '/tmp/paste-ready.png' });
+  await p.click("[data-ab='paste-make']");
+  assert.equal(await p.inputValue("[data-ab='project-name']"), 'Pasted');
+  await p.click("[data-ab='tab:events']");
+  if (!(await p.isVisible("[data-ab='event-text']"))) await p.click("[data-ab='view:text']");
+  assert.match(await p.textContent("[data-ab='event-text']"), /## AddButton clicked- Count \+= 1- Msg\.text = "\{Count\}"/);
+  assert.deepEqual(p.errors, []);
+});

@@ -183,10 +183,10 @@ Expressions: `&` joins text, `+ - * /` for numbers, `Name.property`, helpers lik
 `if(test, value if true, value if false)` with `= ≠ < ≤ > ≥`. At Level 3+ a **Choose between two values** button in the
 guided dialog writes the `if()` from fill-in blanks.
 
-## Event text ("events v2", 13 Dec 2026; printer only)
+## Event text ("events v2", 13 Dec 2026; read back from 2.4.0)
 
-A whole app as Markdown: for reading, copying into an AI chat, lessons and GitHub diffs, and (once the parser is
-built) for writing an app as text. It is the middle of three views of one app, each a step closer to code: **Blocks**
+A whole app as Markdown: for reading, copying into an AI chat, lessons and GitHub diffs, and for writing an app as
+text (read back from 2.4.0: Reading event text, below). It is the middle of three views of one app, each a step closer to code: **Blocks**
 (full English: "Set variable Dark to true"), **event text** (short and code-shaped: `Dark = true`) and, later, a
 read-only **Show as JavaScript**. `core/event-text.js`; tests `tests/event-text.test.js` (every block's short form, and
 the v1 app's text frozen in `tests/fixtures/v1-project.events.md`). ROADMAP § 14 has the plan; the agreed syntax (all 71
@@ -278,10 +278,44 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 | Add a row to table Songs: … / Set title of row 2 / Remove row 2 / Clear / Sort | `Add row to Songs: title = "x", length = 3` / `Songs[2].title = "x"` / `Remove Songs[2]` / `Clear Songs` / `Sort Songs by length` (`, biggest first`) |
 | Call SaveEntry with text = Name.text / Set return value to Total * 2 | `SaveEntry(text = Name.text)` / `Return Total * 2` |
 
-For the parser (next): `Pic.picture = Pictures.heart` (a plain `Pictures.<name>`) reads as the picture block, and any
+For the parser (built in 2.4.0, below): `Pic.picture = Pictures.heart` (a plain `Pictures.<name>`) reads as the picture block, and any
 other value as "the one in"; the same for sounds. `Clear`, `Remove … [n]` and `Add … to` are told apart by the name
 (drawing, list or table). Old forms (the English lines of 2.0.0, `=` to compare, `item()`, `ClickedItem`, `LoopItem`)
 are read for one transition period with an amber note and a one-click fix.
+
+### Reading event text (2.4.0, 14 Dec 2026)
+
+`core/event-text-read.js`: `readEventText(text)` → `{ project, errors, notes, uploads }`. Plan agreed with Matthew
+14 Dec 2026 (Project doc `claude/handoff-event-text-parser.md`).
+- **Kept simple:** no syntax tree. Pass 1 reads the app lines, variables, lists and tables (with their rows), screens,
+  objects and functions, so the kind of every name is known. Pass 2 reads the events: nesting is the count of `#` (the
+  latest event at each level is kept), and each line is matched against the catalog's own `text` templates, so the
+  printer and the parser can't drift apart. Values are kept exactly as typed; the formula checker only looks for slips.
+- **Lines that look the same:** the name's kind decides (`Clear Pad` a drawing, `Clear Journal` a list, `Clear Songs` a
+  table), then the more specific block. `Minutes >= Goal` (one variable on the left) is the variable check and anything
+  else Compare (`count(Journal) > 3`); `Msg.text == ""` is the object check, which picks copies; a plain
+  `Pic.picture = Pictures.heart` is the picture block, any other value "the one in" (the same for sounds). So a Compare
+  block with one variable on the left comes back as the variable check (agreed 14 Dec: they run the same).
+- **Errors** (a line that can't be read: an unknown name with "did you mean", a heading with too many `#`, Else with
+  nothing above it, an unknown kind of object) have the line number. **Paste won't make the app while there are any**
+  (Matthew, 14 Dec: fix the text and read it again; red placeholder blocks come with the editable Text view).
+- **Notes** (amber): lines written an older way still read: the 2.0.0 English lines (`Set Total text to "Hi"`), `=` to
+  compare, `≥`, `item(Journal, 0)`, `ClickedItem`, `LoopItem`, `LoopIndex`, wrong capitals (`show Msg`). Each has its
+  fix; **Fix these** rewrites them. Spaces next to signs are optional (`Minutes+=10`).
+- **Forgiving:** no `# App` line (read as "My app"), ```` ``` ```` fences and `---` are skipped; sections can come in any
+  order; a missing place puts the object where Add object would.
+- **Uploads** are names only (`- uploaded picture dog`): the files aren't in the text, so they aren't in the new app;
+  Paste lists them to upload again.
+- **New app from text…** (`ui/paste-text.js`), beside Copy in the Text view (the same levels: 4, or a lesson's
+  `features.ui.text`): paste, **Read it**, then **Make the app**. The app you had goes into Recent, as with New. Only
+  whole new apps for now; pasting events into the open app comes with the editable Text view (ROADMAP § 14, step 3).
+- `nameKinds` and `matchLine` are exported for the editable Text view's autocomplete later.
+- **Round trip** (`tests/event-text-read.test.js`): every sample, the v1 fixture, every lesson project
+  (`tests/fixtures/lessons`, copied from the tutorials) and an app with every block go to text and come back the
+  same, ids aside, and print the same text again. Not compared: a block's empty boxes, `positionCheck` flags (not in
+  the text), upload files. Waiting: an Image with no picture (`image: ""`) prints like the default star, so it reads
+  back as star (the printer needs a way to say "no picture"); Daily chores (photos) from step 3 on uses `Dark` without
+  the variable (a slip in the lesson projects).
 
 ### Formulas: the code-shaped forms (event text step 1, 13 Dec 2026)
 
@@ -746,6 +780,9 @@ runs. Before, it only set the value and the function went on (as in Construct). 
 **2.3.0 (14 Dec 2026):** the guide, "Blocks and event text", is built with App Builder and published beside it
 (`guide/`); the Events tab links to it (Blocks guide ↗). It moved here from the tutorials site, so it always matches
 this version. Apps are unchanged.
+
+**2.4.0 (14 Dec 2026):** event text reads back: **New app from text…** in the Events tab's Text view (README › Event
+text › Reading). Nothing else changes.
 
 ## Recent apps and Undo after New (26 Nov 2026)
 

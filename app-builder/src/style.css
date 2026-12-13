@@ -205,7 +205,18 @@ select.ctl { padding-right: 4px; }
 .which-sheet.dim { opacity: .5; }
 .view-switch { display: flex; gap: 6px; margin-bottom: 8px; }
 .view-switch[hidden], .text-pane[hidden], event-sheet[hidden] { display: none; }
-.text-bar { display: flex; align-items: center; gap: 12px; justify-content: flex-end; margin-bottom: 8px; }
+.text-bar { display: flex; align-items: center; gap: 12px; justify-content: flex-end; margin-bottom: 8px; flex-wrap: wrap; }
+/* New app from text (ui/paste-text.js) */
+.paste-text { width: 100%; box-sizing: border-box; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 10px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; tab-size: 2; }
+.paste-out p { margin: 0 0 6px; }
+.paste-ok { color: #1d7a3a; font-weight: 600; }
+.paste-bad { color: #b42318; font-weight: 600; }
+.paste-list { margin: 0 0 8px; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.paste-list li { padding: 6px 8px; border-radius: 6px; border-left: 4px solid; font-size: 13px; }
+.paste-list li.bad { border-color: #d92d20; background: #fef3f2; }
+.paste-list li.note { border-color: #f79009; background: #fffaeb; }
+.paste-list code { font-size: 12px; overflow-wrap: anywhere; }
+.paste-where { font-weight: 600; }
 /* event text: indented and coloured for display; the text itself is plain Markdown (Copy copies that) */
 .event-text { font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow: auto; max-height: calc(100vh - 230px); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .et-line { padding-left: calc(var(--d, 0) * 2ch + 2ch); text-indent: -2ch; min-height: 1.6em; }

@@ -9,6 +9,7 @@ import { showsAsList, givesValue, missingObjectNotes } from '../core/functions.j
 import { newEvent } from '../core/project.js';
 import { renameParam, addParam, removeParam, paramNamesTaken, nameProblem } from '../core/rename.js';
 import { renameInput } from '../ui/rename-input.js';
+import { openPasteText } from '../ui/paste-text.js';
 import { S, screen, hooks, showAllScreens, showFunctions, showText, openFunction } from '../state.js';
 import { eventText, sheetEventText } from '../core/event-text.js';
 import { drawEventText, copyText } from '../ui/event-text-view.js';
@@ -86,8 +87,11 @@ export function initEvents(root) {
   const wholeBox = h('input', { type: 'checkbox', 'data-ab': 'text-whole', onchange: (e) => { S.textWhole = e.target.checked; hooks.refresh(); } });
   const copyBtn = h('button', { class: 'btn', type: 'button', 'data-ab': 'text-copy', title: 'Copy this text, to paste into a document or a chat',
     onclick: async () => hooks.notify((await copyText(shownText)) ? 'Copied the text.' : 'Couldn’t copy. Select the text and press Ctrl+C.') }, 'Copy');
+  // New app from text (2.4.0): paste event text, read it, make it a new app (ui/paste-text.js)
+  const pasteBtn = h('button', { class: 'btn', type: 'button', 'data-ab': 'text-paste', title: 'Paste an app written as event text (from a lesson or an AI chat) and make it a new app',
+    onclick: () => openPasteText({ onMake: (p) => { hooks.load(p); hooks.notify('Made a new app from the text. The app you had is in Recent.'); } }) }, 'New app from text…');
   const textBar = h('div', { class: 'text-bar' },
-    h('label', { class: 'check-inline', title: 'The app’s settings, variables, objects and every sheet' }, wholeBox, 'Whole app'), copyBtn);
+    h('label', { class: 'check-inline', title: 'The app’s settings, variables, objects and every sheet' }, wholeBox, 'Whole app'), pasteBtn, copyBtn);
   const textPane = h('div', { class: 'text-pane', hidden: true }, textBar, textOut);
   const sheet = document.createElement('event-sheet');
   const banner = h('div', { class: 'pick-banner', hidden: true }, 'Click an object in the preview to choose it. Esc to cancel.');

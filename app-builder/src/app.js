@@ -137,7 +137,7 @@ const events = initEvents(els.events);
 const run = initRun(els.run);
 const map = initMap(els.map);
 const tabViews = { design: null, events, run, map };
-Object.assign(hooks, { commit, refresh, select, notify, setTab });
+Object.assign(hooks, { commit, refresh, select, notify, setTab, load: (p) => loadProject(p) });
 
 // ---------------- top bar & tabs ----------------
 function renderTop() {

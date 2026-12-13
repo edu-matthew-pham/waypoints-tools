@@ -363,8 +363,19 @@ framework-agnostic, one-way bindings later.
    catalog entry beside its English label, `lineText`; Project doc `claude/event-text-concise-syntax.md`.)*
 2. **Parser** (text → app): errors (red: can't read the line) and warnings (amber: unknown name, missing screen, Else
    with nothing above), "did you mean", Paste. Round trip for every sample and lesson app (the todo test).
-3. **Text tab** with a Blocks / Text switch; lines indented and coloured by level (amber conditions, blue actions);
-   lines that can't be read become red blocks holding their text, and the app runs without them.
+   *(14 Dec, branch event-text-parser, 2.4.0: `core/event-text-read.js` and **New app from text…** beside Copy. Agreed
+   with Matthew 14 Dec: kept simple (two passes, nesting by counting #, no syntax tree); a line that can't be read stops
+   Paste (fix it and read again); old forms read with a note and Fix these; a single variable on the left reads as the
+   variable check, anything else as Compare; new apps only. Round trip: every sample, every lesson project
+   (`tests/fixtures/lessons`) and an app with every block.)*
+3. **Editable Text view** (needs the parser): type in the Text view and switch back to blocks. Lines that can't be read
+   become red blocks holding their text, and the app runs without them. Pasting events into the open app (names matched,
+   missing variables offered). **Help while typing** (14 Dec, Matthew, for this step, not before): a **block palette**
+   beside the text, like code.org's App Lab: click or drag a block and its line goes in with its gaps marked (`▢ += ▢`),
+   Tab to the next gap; **autocomplete** from the app's own names (`Msg.` → text, colour, width…; line starts like
+   Show, Add … to, Go to; variables and functions in values); red and amber underlines as you type, with "did you mean".
+   Suggested editor: CodeMirror 6 (MIT; autocomplete, underlines and colouring built in; about 150–300 KB in the single
+   file), over a hand-made text box. The parser's `nameKinds` and `matchLine` are what autocomplete reuses.
 4. **Lessons**: ```` ```events ```` fences in lesson.md, drawn as blocks on the site, checks against whole events.
 5. **Teachers**: the Create page and the teacher prompt for App Builder lessons.
 6. Later: one-way bindings, "Show as JavaScript", catalogs for other tools (core and catalog kept separate).
