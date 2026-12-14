@@ -6,6 +6,7 @@ plain HTML/JS with no build step, and no shared code between tools.
 | Tool | What it does |
 |---|---|
 | [`app-builder/`](app-builder/) | App Builder (prototype): build simple app screens and drive them with an event sheet (*when this happens, do that*), for about Years 7–8. |
+| [`jam/`](jam/) | Jam (prototype): a loop grid and a keyboard to play over it (laptop keys, mouse or MIDI), with sounds and a recorder, for the Year 10 web route. |
 | [`pico-sim/`](pico-sim/) | Pico simulator (prototype): run real CircuitPython on a pretend Raspberry Pi Pico, with its USB MIDI, for the Build an instrument course. |
 | [`trainer/`](trainer/) | Pattern Trainer: train an image classifier in the browser and download it for the [Python/Gradio starters](https://github.com/edu-matthew-pham/pattern-detector-starters). |
 
