@@ -56,6 +56,37 @@
       beats: 16, tempo: 96, scale: 'pentatonic', root: 0, gridSound: 'Pluck', cells: {},
       drums: cells(['0:kick', '7:kick', '10:kick', '4:snare', '12:snare'].concat(every(16, 0, 1, 'hat'))),
     },
+    'Pop chords': {
+      beats: 16, tempo: 100, scale: 'major', root: 0, gridSound: 'Soft bells',
+      cells: cells(['0:0', '0:2', '0:4', '4:4', '4:6', '4:8', '8:5', '8:7', '8:9', '12:3', '12:5', '12:7']),
+      drums: cells(['0:kick', '4:kick', '8:kick', '12:kick', '2:snare', '6:snare', '10:snare', '14:snare'].concat(every(16, 0, 1, 'hat'))),
+    },
+    'Hip-hop': {
+      beats: 16, tempo: 88, scale: 'minor', root: 9, gridSound: 'Pluck',
+      cells: cells(['0:0', '3:0', '8:5', '11:4']),
+      drums: cells(['0:kick', '3:kick', '8:kick', '11:kick', '4:snare', '12:snare'].concat(every(16, 0, 1, 'hat'))),
+    },
+    'Reggae': {
+      beats: 16, tempo: 76, scale: 'major', root: 2, gridSound: 'Organ',
+      cells: cells(['1:0', '1:2', '1:4', '3:0', '3:2', '3:4', '5:0', '5:2', '5:4', '7:0', '7:2', '7:4',
+        '9:3', '9:5', '9:7', '11:3', '11:5', '11:7', '13:3', '13:5', '13:7', '15:3', '15:5', '15:7']),
+      drums: cells(['2:kick', '6:kick', '10:kick', '14:kick', '2:snare', '6:snare', '10:snare', '14:snare'].concat(every(16, 0, 1, 'hat'))),
+    },
+    'Video game': {
+      beats: 16, tempo: 150, scale: 'major', root: 0, gridSound: 'Chip',
+      cells: cells(['0:0', '1:2', '2:4', '3:7', '4:2', '5:4', '6:7', '7:9', '8:3', '9:5', '10:7', '11:9', '12:4', '13:6', '14:8', '15:9']),
+      drums: cells(['0:kick', '4:kick', '8:kick', '12:kick', '4:snare', '12:snare']),
+    },
+    'Disco': {
+      beats: 16, tempo: 118, scale: 'minor', root: 4, gridSound: 'Pluck',
+      cells: cells(['0:0', '1:7', '2:0', '3:7', '4:0', '5:7', '6:0', '7:7', '8:3', '10:3', '12:4', '14:4']),
+      drums: cells(every(16, 0, 2, 'kick').concat(['2:snare', '6:snare', '10:snare', '14:snare'], every(16, 0, 1, 'hat'))),
+    },
+    'Blues': {
+      beats: 16, tempo: 92, scale: 'pentatonic', root: 9, gridSound: 'Organ',
+      cells: cells(['0:0', '2:1', '4:2', '6:1', '8:3', '10:2', '12:0', '14:4']),
+      drums: cells(['0:kick', '8:kick', '4:snare', '12:snare'].concat(every(16, 0, 1, 'hat'))),
+    },
     'Empty grid': { beats: 16, tempo: 100, scale: 'pentatonic', root: 0, gridSound: 'Pluck', cells: {}, drums: {} },
   };
 
