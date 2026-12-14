@@ -30,7 +30,10 @@
   .quiet:hover { border-color: var(--muted); }
   .spacer { flex: 1; }
   .hint { margin: 0; padding: 8px 18px; color: var(--muted); font-size: 14px; }
-  .hint kbd { background: var(--panel2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; font: 600 12px ui-monospace, monospace; color: var(--ink); }
+  .adv { color: var(--muted); }
+  .adv .sub { font-size: 13px; }
+  .adv input { accent-color: var(--accent); width: 18px; height: 18px; }
+  .small kbd, .hint kbd { background: var(--panel2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; font: 600 12px ui-monospace, monospace; color: var(--ink); }
   main { padding: 0 18px 24px; display: grid; gap: 14px; }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; min-width: 0; }
   .phead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 10px; }
@@ -132,16 +135,9 @@
 <body>
 <header class="top">
   <div class="brand"><b>Jam Pad</b><span>prototype</span></div>
-  <button id="play" class="big" type="button">▶ Play</button>
-  <label>Tempo <input id="tempo" type="range" min="40" max="200" step="1" aria-label="Tempo in beats a minute"><output id="tempoOut"></output></label>
-  <label>Scale <select id="scale"><option value="major">major</option><option value="minor">minor</option><option value="pentatonic">pentatonic</option></select></label>
-  <label>Key <select id="key" aria-label="Key: the note the scale starts on"></select></label>
-  <label>Beats <select id="beats"><option>8</option><option>16</option></select></label>
   <span class="spacer"></span>
-  <label>Loop <select id="loopList"></select></label>
-  <button id="loopOpen" class="quiet" type="button">Open</button>
+  <label class="adv"><input id="loopsOn" type="checkbox"> Loops <span class="sub">(advanced)</span></label>
 </header>
-<p class="hint">Press <kbd>Space</kbd> or Play, then play along on <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd>. Click squares to change the loop.</p>
 
 <main>
   <section class="panel" aria-labelledby="songH">
@@ -151,6 +147,7 @@
       <label>Lights <select id="songMode"><option value="wait">Wait for me</option><option value="own">On my own</option><option value="time">In time</option></select></label>
       <label>Speed <select id="songSpeed"><option value="0.5">slow</option><option value="0.7">medium</option><option value="1">full</option></select></label>
       <button id="songHear" class="quiet" type="button">▶ Hear it</button>
+      <label>Backing <select id="songBacking"><option value="click">click</option><option value="drums">drums</option><option value="none">none</option></select></label>
       <button id="songStart" class="quiet" type="button">Start over</button>
     </div>
     <div id="roll" class="roll" aria-hidden="true" hidden></div>
@@ -177,14 +174,24 @@
       <button id="pretendBtn" class="quiet" type="button">Add a pretend player</button>
       <span id="midiStatus" class="status"></span>
     </div>
-    <p id="playersEmpty" class="small">Press Connect, then plug in one or more Picos. Each one gets its own card, colour and sound, and can take over a part of the loop. No Pico to hand? Add a pretend player and play it from the laptop keys.</p>
+    <p id="playersEmpty" class="small">Press Connect, then plug in one or more Picos. Each one gets its own card, colour and sound. No Pico to hand? Add a pretend player and play it from the laptop keys.</p>
     <div id="players" class="pcards" aria-live="polite"></div>
-    <p class="small">A player who takes over a part plays it instead of the loop: the loop leaves those notes out (the dashed squares) until that player unplugs.</p>
+    <p id="partNote" class="small">A player who takes over a part plays it instead of the loop: the loop leaves those notes out (the dashed squares) until that player unplugs.</p>
   </section>
 
-  <section class="panel" aria-labelledby="loopH">
+  <section id="loopPanel" class="panel" aria-labelledby="loopH" hidden>
     <div class="phead">
-      <h2 id="loopH">Loop <span class="sub">plays in the background</span></h2>
+      <h2 id="loopH">Loop <span class="sub">jam over a backing</span></h2>
+    <button id="play" class="big" type="button">▶ Play</button>
+    <label>Tempo <input id="tempo" type="range" min="40" max="200" step="1" aria-label="Tempo in beats a minute"><output id="tempoOut"></output></label>
+    <label>Scale <select id="scale"><option value="major">major</option><option value="minor">minor</option><option value="pentatonic">pentatonic</option></select></label>
+    <label>Key <select id="key" aria-label="Key: the note the scale starts on"></select></label>
+    <label>Beats <select id="beats"><option>8</option><option>16</option></select></label>
+    <label>Loop <select id="loopList"></select></label>
+    <button id="loopOpen" class="quiet" type="button">Open</button>
+    </div>
+    <p class="small" style="margin:0 0 10px">Press <kbd>Space</kbd> or Play, then play along. Click squares to change the loop.</p>
+    <div class="phead">
       <label>Grid sound <select id="gridSound"></select></label>
       <button id="clear" class="quiet" type="button">Clear</button>
       <span class="spacer"></span>

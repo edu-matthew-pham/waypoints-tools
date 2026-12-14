@@ -106,7 +106,7 @@
   var mySounds = store.get('jam-sounds', {});
   var st = store.get('jam-current', null) || clone(STARTERS['Pentatonic groove']);
   var keySound = store.get('jam-sound', null) || clone(PRESETS['Soft bells']);
-  var view = { keyMode: 'scale', oct: 0, guide: store.get('jam-guide', true), keysTo: null };
+  var view = { keyMode: 'scale', oct: 0, guide: store.get('jam-guide', true), keysTo: null, loops: store.get('jam-loops-on', false) };
   function saveCurrent() { store.set('jam-current', st); }
   function allSounds() { return Object.assign({}, PRESETS, mySounds); }
 
@@ -144,8 +144,8 @@
     o.start(t); o.stop(t + len + s.release + 0.05);
   }
 
-  function drumAt(kind, t) {
-    var ctx = A.ctx, g = ctx.createGain(); g.connect(A.bus);
+  function drumAt(kind, t, out) {
+    var ctx = A.ctx, g = ctx.createGain(); g.connect(out || A.bus);
     if (kind === 'kick') {
       var o = ctx.createOscillator();
       o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.15);
@@ -363,9 +363,9 @@
     });
   }
   function paintGuide() {
-    $('#guideWrap').hidden = !hasGuide() || !!curSong();
+    $('#guideWrap').hidden = !hasGuide() || !!curSong() || !view.loops;
     $('#guideOn').checked = view.guide;
-    $('#guideHint').hidden = !(hasGuide() && view.guide) || !!curSong();
+    $('#guideHint').hidden = !(hasGuide() && view.guide) || !!curSong() || !view.loops;
     lightGuide(playing ? shown : -1); paintKeys();
   }
   $('#guideOn').addEventListener('change', function (e) { view.guide = e.target.checked; store.set('jam-guide', view.guide); paintGuide(); e.target.blur(); });
@@ -374,8 +374,8 @@
   var LOW = ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';'], HIGH = ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'];
   var CHROM = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12, o: 13, l: 14, p: 15, ';': 16, "'": 17 };
   var keyMap = {};
-  // The keys play the loop's scale, or C major while a song is picked (the songs are all in C).
-  function keysKey() { return curSong() ? { root: 0, scale: 'major' } : { root: st.root, scale: st.scale }; }
+  // The keys play C major (the songs are all in C), or the loop's scale when loops are on and no song is picked.
+  function keysKey() { return curSong() || !view.loops ? { root: 0, scale: 'major' } : { root: st.root, scale: st.scale }; }
   function keyBase() { var r = keysKey().root; return 60 + r - (r > 6 ? 12 : 0) + 12 * view.oct; }
   function buildKeyMap() {
     keyMap = {};
@@ -384,7 +384,7 @@
       var deg = function (i) { return base + 12 * Math.floor(i / k) + steps[i % k]; };
       LOW.forEach(function (c, i) { keyMap[c] = deg(i); });
       HIGH.forEach(function (c, i) { keyMap[c] = deg(i) + 12; });
-      $('#keyHint').textContent = 'Middle row (A to ;) plays the ' + NAMES[kk.root] + ' ' + kk.scale + ' scale going up; the top row (Q to P) plays the same notes an octave higher. Z and X change the octave.' + (curSong() ? ' (C major because a song is picked.)' : kk.scale === 'pentatonic' ? ' Pentatonic has no wrong notes: try it.' : '');
+      $('#keyHint').textContent = 'Middle row (A to ;) plays the ' + NAMES[kk.root] + ' ' + kk.scale + ' scale going up; the top row (Q to P) plays the same notes an octave higher. Z and X change the octave.' + (curSong() && view.loops ? ' (C major because a song is picked.)' : kk.scale === 'pentatonic' ? ' Pentatonic has no wrong notes: try it.' : '');
     } else {
       var b0 = 60 + 12 * view.oct;
       Object.keys(CHROM).forEach(function (c) { keyMap[c] = b0 + CHROM[c]; });
@@ -450,7 +450,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
     var c = e.key.toLowerCase();
-    if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (!e.repeat) (playing ? stop : play)(); return; }
+    if (e.key === ' ' && e.target.tagName !== 'BUTTON' && view.loops) { e.preventDefault(); if (!e.repeat) (playing ? stop : play)(); return; }
     if (c === 'z' || c === 'x') { if (!e.repeat) octave(c === 'z' ? -1 : 1); return; }
     var n = keyMap[c];
     if (n === undefined) return;
@@ -471,7 +471,8 @@
   // ---------- Learn a song: well-known tunes (all old enough to be free to use), learnt by following the lights ----------
   // All on the white keys in C, so a Pico that plays C scales fits. Written as note names, "/2" for a note two counts
   // long (no "/" is one count). bpm is counts a minute at full speed; bar is counts in a bar; pulse is how many counts
-  // each click covers (Row Row is counted in quavers, clicked in threes).
+  // each click covers (Row Row is counted in quavers, clicked in threes); start is the count in the bar the tune starts on
+  // (0 is the first; Happy Birthday starts on count 3).
   function tune(text) {
     var at = 0;
     return text.trim().split(/\s+/).map(function (tok) {
@@ -485,14 +486,14 @@
     'Ode to Joy': { bpm: 100, bar: 4, pulse: 1, notes: tune('E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4/1.5 D4/0.5 D4/2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4/1.5 C4/0.5 C4/2') },
     'Frère Jacques': { bpm: 100, bar: 4, pulse: 1, notes: tune('C5 D5 E5 C5 C5 D5 E5 C5 E5 F5 G5/2 E5 F5 G5/2 G5/0.5 A5/0.5 G5/0.5 F5/0.5 E5 C5 G5/0.5 A5/0.5 G5/0.5 F5/0.5 E5 C5 C5 G4 C5/2 C5 G4 C5/2') },
     'Row Row Row Your Boat': { bpm: 180, bar: 6, pulse: 3, notes: tune('C4/3 C4/3 C4/2 D4/1 E4/3 E4/2 D4/1 E4/2 F4/1 G4/6 C5 C5 C5 G4 G4 G4 E4 E4 E4 C4 C4 C4 G4/2 F4/1 E4/2 D4/1 C4/6') },
-    'Happy Birthday': { bpm: 100, bar: 3, pulse: 1, notes: tune('G4/0.75 G4/0.25 A4 G4 C5 B4/2 G4/0.75 G4/0.25 A4 G4 D5 C5/2 G4/0.75 G4/0.25 G5 E5 C5 B4 A4/2 F5/0.75 F5/0.25 E5 C5 D5 C5/2') },
+    'Happy Birthday': { bpm: 100, bar: 3, pulse: 1, start: 2, notes: tune('G4/0.75 G4/0.25 A4 G4 C5 B4/2 G4/0.75 G4/0.25 A4 G4 D5 C5/2 G4/0.75 G4/0.25 G5 E5 C5 B4 A4/2 F5/0.75 F5/0.25 E5 C5 D5 C5/2') },
   };
   var MODES = {
     wait: 'Play the gold key; the outlined key comes next. The lights wait for you.',
     own: 'No lights this time: play the tune. If you play a wrong note, the right one lights up.',
     time: 'Press Start. After a bar of clicks the lights move in time: play each note as it lights up.',
   };
-  var song = { name: store.get('jam-song', ''), mode: store.get('jam-song-mode', 'wait'), speed: store.get('jam-song-speed', 0.7), i: 0, hint: false, hints: 0, run: null };
+  var song = { name: store.get('jam-song', ''), mode: store.get('jam-song-mode', 'wait'), speed: store.get('jam-song-speed', 0.7), backing: store.get('jam-song-backing', 'click'), i: 0, hint: false, hints: 0, run: null };
   var roll = [];
   function curSong() { return SONGS[song.name] || null; }
   function songSay(text) { $('#songMsg').textContent = text; }
@@ -543,14 +544,29 @@
     var a = audio(), sg = curSong(); if (!a || !sg) return;
     stopSong(true);
     var spb = 60 / (sg.bpm * song.speed), now = a.ctx.currentTime + 0.1;
-    var count = kind === 'time' ? sg.bar : 0, t0 = now + count * spb;
+    var off = sg.start || 0, count = kind === 'time' ? sg.bar + off : 0, t0 = now + count * spb;
     var last = sg.notes[sg.notes.length - 1], total = last.at + last.len;
     if (!a.songBus) { a.songBus = a.ctx.createGain(); a.songBus.connect(a.bus); }
     sg.notes.forEach(function (x) { x.hit = false; if (kind === 'hear') noteAt(x.n, keySound, t0 + x.at * spb, x.len * spb * 0.9, a.songBus); });
-    if (kind === 'time') for (var u = -count; u < total; u += sg.pulse) click(t0 + u * spb, u % sg.bar === 0);
+    for (var u = -count; u < total; u += sg.pulse) click(t0 + u * spb, (u + off) % sg.bar === 0);   // count-in: always clicks
+    backing(sg, t0, spb, total, off);
     song.run = { kind: kind, t0: t0, spb: spb, end: t0 + total * spb, hits: 0 };
-    songSay(kind === 'hear' ? 'Listen, and watch the keys.' : 'Count in: ' + count / sg.pulse + ' clicks, then play.');
+    songSay(kind === 'hear' ? 'Listen, and watch the keys.' : 'Count in: ' + Math.round(count / sg.pulse) + ' clicks, then play.');
     paintSongButtons();
+  }
+  // The song's backing, in its own metre: a click on each count, or a simple drum beat (a band's "boom-chick").
+  //   4 counts a bar: kick on 1 and 3, snare on 2 and 4, hi-hat on every half count.
+  //   3 counts (a waltz): kick on 1, hi-hat on 1, 2 and 3.   6 quavers in twos of three: kick on 1, snare on 4, hi-hat on each.
+  function backing(sg, t0, spb, total, off) {
+    if (song.backing === 'none') return;
+    for (var u = 0; u < total; u += sg.pulse) {
+      var pos = (u + off) % sg.bar;
+      if (song.backing === 'click') { click(t0 + u * spb, pos === 0); continue; }
+      var t = t0 + u * spb;
+      if (sg.pulse === 3) { drumAt(pos === 0 ? 'kick' : 'snare', t, A.songBus); for (var q = 0; q < 3; q++) drumAt('hat', t + q * spb, A.songBus); }
+      else if (sg.bar === 3) { if (pos === 0) drumAt('kick', t, A.songBus); drumAt('hat', t, A.songBus); }
+      else { drumAt(pos % 2 === 0 ? 'kick' : 'snare', t, A.songBus); drumAt('hat', t, A.songBus); drumAt('hat', t + spb / 2, A.songBus); }
+    }
   }
   function click(t, strong) {
     var c = A.ctx, o = c.createOscillator(), g = c.createGain();
@@ -585,7 +601,7 @@
     var ns = sg.notes.map(function (x) { return x.n; }), lo = Math.min.apply(null, ns), hi = Math.max.apply(null, ns);
     var W = 26 / sg.pulse, H = 5, last = sg.notes[sg.notes.length - 1];
     var inner = el('div', 'rollin'); inner.style.width = ((last.at + last.len) * W + 8) + 'px'; inner.style.height = ((hi - lo) * H + 14) + 'px';
-    for (var u = 0; u <= last.at + last.len; u += sg.bar) { var bl = el('div', 'rbar'); bl.style.left = (u * W) + 'px'; inner.appendChild(bl); }
+    for (var u = (sg.bar - (sg.start || 0)) % sg.bar; u <= last.at + last.len; u += sg.bar) { var bl = el('div', 'rbar'); bl.style.left = (u * W) + 'px'; inner.appendChild(bl); }
     sg.notes.forEach(function (x) {
       var d = el('div', 'rn'); d.style.left = (x.at * W + 4) + 'px'; d.style.width = Math.max(5, x.len * W - 3) + 'px'; d.style.bottom = ((x.n - lo) * H + 3) + 'px';
       roll.push(d); inner.appendChild(d);
@@ -607,7 +623,7 @@
   }
   function paintSongButtons() {
     var sg = curSong(), timed = song.mode === 'time';
-    ['#songMode', '#songSpeed', '#songHear', '#songStart'].forEach(function (q) { $(q).disabled = !sg; });
+    ['#songMode', '#songSpeed', '#songBacking', '#songHear', '#songStart'].forEach(function (q) { $(q).disabled = !sg; });
     $('#songHear').textContent = song.run && song.run.kind === 'hear' ? '■ Stop' : '▶ Hear it';
     $('#songStart').textContent = song.run && song.run.kind === 'time' ? '■ Stop' : timed ? 'Start' : 'Start over';
   }
@@ -620,11 +636,20 @@
   function fillSongs() {
     var sel = $('#song'), o0 = el('option', '', 'Pick a song…'); o0.value = ''; sel.appendChild(o0);
     Object.keys(SONGS).forEach(function (k) { var o = el('option', '', k); o.value = k; sel.appendChild(o); });
-    sel.value = curSong() ? song.name : ''; $('#songMode').value = song.mode; $('#songSpeed').value = String(song.speed);
+    sel.value = curSong() ? song.name : ''; $('#songMode').value = song.mode; $('#songSpeed').value = String(song.speed); $('#songBacking').value = song.backing;
   }
   $('#song').addEventListener('change', function (e) { song.name = e.target.value; store.set('jam-song', song.name); resetSong(); e.target.blur(); });
   $('#songMode').addEventListener('change', function (e) { song.mode = e.target.value; store.set('jam-song-mode', song.mode); resetSong(); e.target.blur(); });
   $('#songSpeed').addEventListener('change', function (e) { song.speed = Number(e.target.value); store.set('jam-song-speed', song.speed); if (song.run) runSong(song.run.kind); e.target.blur(); });
+  $('#songBacking').addEventListener('change', function (e) { song.backing = e.target.value; store.set('jam-song-backing', song.backing); if (song.run) runSong(song.run.kind); e.target.blur(); });
+  // Loops are the advanced part: hidden until switched on.
+  function paintLoops() {
+    $('#loopsOn').checked = view.loops; $('#loopPanel').hidden = !view.loops;
+    if (!view.loops && playing) stop();
+    $('#partNote').hidden = !view.loops;
+    buildKeyMap(); paintGuide(); drawPlayers(); paintTaken();
+  }
+  $('#loopsOn').addEventListener('change', function (e) { view.loops = e.target.checked; store.set('jam-loops-on', view.loops); paintLoops(); e.target.blur(); });
   $('#songHear').addEventListener('click', function () { if (song.run && song.run.kind === 'hear') stopSong(); else runSong('hear'); });
   $('#songStart').addEventListener('click', function () {
     if (song.run && song.run.kind === 'time') { stopSong(); return; }
@@ -661,7 +686,7 @@
   }
   function playerById(id) { return players.filter(function (p) { return p.id === id; })[0]; }
   function savePlayers() { store.set('jam-players', players.map(function (p) { return { id: p.id, name: p.name, ci: p.ci, sound: p.sound, part: p.part }; })); }
-  function taken() { var t = {}; players.forEach(function (p) { if (p.input && p.part) t[p.part] = t[p.part] || p; }); return t; }
+  function taken() { var t = {}; if (!view.loops) return t; players.forEach(function (p) { if (p.input && p.part) t[p.part] = t[p.part] || p; }); return t; }
   function newPlayer() {
     var used = players.map(function (p) { return p.ci; }), ci = 0;
     while (used.indexOf(ci) >= 0) ci++;
@@ -724,7 +749,8 @@
       part.addEventListener('change', function () { p.part = part.value; savePlayers(); paintTaken(); if (playing) showBeat(shown); part.blur(); });
       var l1 = el('label', '', 'Sound'); l1.appendChild(snd);
       var l2 = el('label', '', 'Part'); l2.appendChild(part);
-      card.append(top, stat, l1, l2);
+      card.append(top, stat, l1);
+      if (view.loops) card.append(l2);   // taking over a part only matters with loops on
       if (pretend) {
         var use = el('button', 'quiet puse', view.keysTo === p.id ? 'Playing from the laptop keys' : 'Play it from the laptop keys');
         use.type = 'button'; use.setAttribute('aria-pressed', String(view.keysTo === p.id));
@@ -944,8 +970,9 @@
   if (!SCALES[st.scale] || !(st.beats === 8 || st.beats === 16)) st = clone(STARTERS['Pentatonic groove']);
   if (['wait', 'own', 'time'].indexOf(song.mode) < 0) song.mode = 'wait';
   if ([0.5, 0.7, 1].indexOf(song.speed) < 0) song.speed = 0.7;
+  if (['click', 'drums', 'none'].indexOf(song.backing) < 0) song.backing = 'click';
   fillSongs();
-  paintTop(); paintPlay(); fillSoundMenus(); paintSound(); fillLoops(); drawGrid(); buildKeyMap(); paintRec(); drawPlayers(); paintGuide(); paintKeysTo(); resetSong();
+  paintTop(); paintPlay(); fillSoundMenus(); paintSound(); fillLoops(); drawGrid(); buildKeyMap(); paintRec(); drawPlayers(); paintGuide(); paintKeysTo(); resetSong(); paintLoops();
   requestAnimationFrame(frame);
   window.jam = { state: function () { return st; }, players: function () { return players; }, play: play, stop: stop, keyOn: keyOn, keyOff: keyOff, songs: SONGS, song: song };   // for testing
 })();

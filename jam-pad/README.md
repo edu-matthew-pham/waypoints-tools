@@ -9,8 +9,13 @@ example and the ceiling for the student synth project; students then build their
   next is outlined), **On my own** (no lights; a wrong note lights the right one), **In time** (a bar of clicks, then
   the lights move at the speed you choose; it counts the notes you played on time). Any octave counts. A strip shows
   the tune's shape and rhythm (one bar per note). While a song is picked the laptop keys play C major. Any player
-  can play it (laptop keys, pretend player, Pico). Songs are written as note names in `SONGS` in `jam.js`.
-- **Loop:** the grid from the tutorials site's `sequencer` board widget: 10 rows of scale notes (name and note
+  can play it (laptop keys, pretend player, Pico). Backing for Hear it and In time: a click (the default), a simple
+  drum beat in the song's metre (four, three, or six in two threes), or none; the count-in always clicks. Songs are
+  written as note names in `SONGS` in `jam.js`.
+- **Loops are the advanced part:** hidden until "Loops (advanced)" is ticked in the top bar; the loop's own controls
+  (Play, tempo, scale, key, beats, loop menu) live in its panel. With loops off the keys play C major and player cards
+  have no Part choice.
+- **Loop (advanced):** the grid from the tutorials site's `sequencer` board widget: 10 rows of scale notes (name and note
   number) plus hi-hat, snare and kick, 8 or 16 beats, tempo, scale (major, minor, pentatonic) and key. Twelve starter
   loops; your own loops are saved in this browser.
 - **Keys:** laptop keys, mouse or touch, or MIDI. By default the middle row (A to ;) plays the scale's notes and the
