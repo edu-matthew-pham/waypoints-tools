@@ -89,7 +89,18 @@
   .rbar { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
   .rn { position: absolute; height: 9px; border-radius: 3px; background: #4a4060; }
   .rn.done { background: var(--accent); opacity: .55; }
-  .rn.hit { background: var(--now); opacity: 1; }
+  .rn.g-perfect { background: var(--guide); opacity: 1; }
+  .rn.g-great { background: var(--now); opacity: 1; }
+  .rn.g-ok { background: #4dabf7; opacity: 1; }
+  .rn.g-miss { background: transparent; outline: 1px solid var(--muted); opacity: .7; }
+  /* the word for each note, over the piano */
+  .judgebar { display: flex; align-items: baseline; justify-content: center; gap: 14px; height: 34px; margin-top: 6px; }
+  .judge { font-size: 26px; font-weight: 800; letter-spacing: .02em; opacity: 0; }
+  .judge.show { opacity: 1; }
+  .judge.pop { animation: pop .7s ease-out forwards; }
+  @keyframes pop { 0% { transform: scale(1.35); opacity: 1; } 60% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+  .j-perfect { color: var(--guide); } .j-great { color: var(--now); } .j-ok { color: #4dabf7; } .j-nice { color: var(--now); } .j-miss { color: var(--muted); }
+  #streak { color: var(--muted); font-weight: 700; }
   .rn.cur { background: var(--guide); box-shadow: 0 0 8px var(--guide); }
   .songmsg { margin: 8px 0 0; font-size: 15px; }
 
@@ -161,6 +172,7 @@
       <div class="oct">Octave <button id="octDown" type="button" aria-label="Octave down">−</button><output id="octOut"></output><button id="octUp" type="button" aria-label="Octave up">+</button></div>
       <label id="guideWrap" hidden><input id="guideOn" type="checkbox"> Light up the melody</label>
     </div>
+    <div class="judgebar" aria-live="polite"><span id="judge" class="judge"></span><span id="streak"></span></div>
     <div class="pianowrap"><div id="piano" class="piano" role="group"></div></div>
     <p id="keysToNote" class="tonote" hidden><span class="pdot"></span> The laptop keys and this piano are playing <b id="keysToName"></b>. <button id="keysBack" class="quiet" type="button">Play the Keys sound again</button></p>
     <p id="guideHint" class="small" hidden>This loop comes with a melody: play the <span class="gdot"></span> gold key; the <span class="gring"></span> outlined key is the next note. Then turn the lights off and play it on your own.</p>

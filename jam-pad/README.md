@@ -7,7 +7,10 @@ example and the ceiling for the student synth project; students then build their
   fits: Twinkle Twinkle, Ode to Joy, Frère Jacques, Row Row Row Your Boat, Happy Birthday. Hear it (the tune plays
   and lights the keys), then three ways of lighting it: **Wait for me** (the gold key waits until you play it; the
   next is outlined), **On my own** (no lights; a wrong note lights the right one), **In time** (a bar of clicks, then
-  the lights move at the speed you choose; it counts the notes you played on time). Any octave counts. A strip shows
+  the lights move at the speed you choose). Only the lit note counts, in its octave; picking a song puts the keys on
+  their home octave. Each note gets a word over the piano, like a dance game but generous: Perfect, Great or OK by
+  how close to the beat (within about 0.1, 0.2, 0.3 s, wider at slower speeds), Miss if it goes by; "Nice!" in the
+  other modes. A streak counter, and a summary at the end or on Stop (Perfect 18 · Great 12 · OK 6 · Miss 4). A strip shows
   the tune's shape and rhythm (one bar per note). While a song is picked the laptop keys play C major. Any player
   can play it (laptop keys, pretend player, Pico). Backing for Hear it and In time: a click (the default), a simple
   drum beat in the song's metre (four, three, or six in two threes), or none; the count-in always clicks. Songs are

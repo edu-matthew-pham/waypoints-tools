@@ -493,7 +493,7 @@
     own: 'No lights this time: play the tune. If you play a wrong note, the right one lights up.',
     time: 'Press Start. After a bar of clicks the lights move in time: play each note as it lights up.',
   };
-  var song = { name: store.get('jam-song', ''), mode: store.get('jam-song-mode', 'wait'), speed: store.get('jam-song-speed', 0.7), backing: store.get('jam-song-backing', 'click'), i: 0, hint: false, hints: 0, run: null };
+  var song = { name: store.get('jam-song', ''), mode: store.get('jam-song-mode', 'wait'), speed: store.get('jam-song-speed', 0.7), backing: store.get('jam-song-backing', 'click'), counts: {}, streak: 0, best: 0, i: 0, hint: false, hints: 0, run: null };
   var roll = [];
   function curSong() { return SONGS[song.name] || null; }
   function songSay(text) { $('#songMsg').textContent = text; }
@@ -516,27 +516,59 @@
   }
   function runBeat() { return (A.ctx.currentTime - song.run.t0) / song.run.spb; }
 
-  // A note was played (laptop keys, piano, pretend player or Pico). Octave doesn't matter: a C is a C.
+  // A note was played (laptop keys, piano, pretend player or Pico). Only the lit note counts: same note, same octave.
+  // Feedback is a word for each note and a streak, like a dance game, but generous: the ear is the real judge.
+  //   In time: Perfect, Great or OK by how close to the beat (in seconds; wider at slower speeds, since USB and
+  //   speakers add a little lag), Miss if a note goes by unplayed. Wait for me / On my own: "Nice!" for a right note.
+  var GRADES = [['Perfect', 0.1], ['Great', 0.2], ['OK', 0.3]];
+  function windowScale() { return 1 + (1 - song.speed) * 0.5; }
   function songHeard(n) {
     var sg = curSong(); if (!sg) return;
     if (song.run) {
       if (song.run.kind !== 'time') return;
-      var beat = runBeat();
-      sg.notes.some(function (x) {
-        if (x.hit || x.n % 12 !== n % 12 || Math.abs(beat - x.at) > Math.min(0.5, x.len / 2 + 0.25)) return false;
-        x.hit = true; song.run.hits++; return true;
+      var now = A.ctx.currentTime, best = null, bestD = 9;
+      sg.notes.forEach(function (x) {
+        var d = Math.abs(now - (song.run.t0 + x.at * song.run.spb));
+        if (!x.grade && x.n === n && d < bestD) { best = x; bestD = d; }
       });
+      if (!best) return;
+      var k = windowScale(), g = GRADES.filter(function (gr) { return bestD <= gr[1] * k; })[0];
+      if (!g) return;   // too early or late to count: the note can still be played in time
+      best.grade = g[0]; tally(g[0]);
       return;
     }
     var x = sg.notes[song.i]; if (!x) return;
-    if (n % 12 === x.n % 12) {
+    if (n === x.n) {
+      tally('Nice');
       song.i++; song.hint = false;
       if (song.i >= sg.notes.length) songSay(song.mode === 'own'
-        ? 'You played it on your own' + (song.hints ? ' (with ' + song.hints + (song.hints === 1 ? ' hint)' : ' hints)') : '!') + ' Start over, or try In time.'
-        : 'You played the whole tune! Play it again, or try On my own.');
+        ? 'You played it on your own' + (song.hints ? ' (with ' + song.hints + (song.hints === 1 ? ' hint)' : ' hints)') : '!') + streakNote() + ' Start over, or try In time.'
+        : 'You played the whole tune!' + streakNote() + ' Play it again, or try On my own.');
       else songSay(MODES[song.mode] + ' Note ' + (song.i + 1) + ' of ' + sg.notes.length + '.');
-    } else if (song.mode === 'own' && !song.hint) { song.hint = true; song.hints++; }
+    } else {
+      song.streak = 0; paintStreak();
+      if (song.mode === 'own' && !song.hint) { song.hint = true; song.hints++; }
+    }
     songLights(); paintKeys(); paintRoll();
+  }
+  // Count a result, show its word over the piano, keep the streak.
+  function tally(word) {
+    song.counts[word] = (song.counts[word] || 0) + 1;
+    if (word === 'Miss') song.streak = 0; else { song.streak++; song.best = Math.max(song.best, song.streak); }
+    var j = $('#judge');
+    j.textContent = word === 'Nice' ? 'Nice!' : word === 'Miss' ? 'Miss' : word + '!';
+    j.className = 'judge show j-' + word.toLowerCase();
+    void j.offsetWidth; j.classList.add('pop');   // restart the pop each time
+    paintStreak();
+  }
+  function streakNote() { return song.best >= 3 ? ' Best streak: ' + song.best + '.' : ''; }
+  function paintStreak() { $('#streak').textContent = song.streak >= 3 ? song.streak + ' in a row' : ''; }
+  function resetTally() { song.counts = {}; song.streak = 0; song.best = 0; $('#judge').className = 'judge'; paintStreak(); }
+  // "Perfect 18 · Great 12 · OK 6 · Miss 4 · best streak 15"
+  function summary() {
+    var c = song.counts, parts = ['Perfect', 'Great', 'OK', 'Miss'].filter(function (w) { return c[w]; }).map(function (w) { return w + ' ' + c[w]; });
+    if (song.best >= 3) parts.push('best streak ' + song.best);
+    return parts.join(' \u00b7 ');
   }
 
   // Hear it (the tune plays itself) or In time (clicks, then the lights move; you play).
@@ -547,7 +579,8 @@
     var off = sg.start || 0, count = kind === 'time' ? sg.bar + off : 0, t0 = now + count * spb;
     var last = sg.notes[sg.notes.length - 1], total = last.at + last.len;
     if (!a.songBus) { a.songBus = a.ctx.createGain(); a.songBus.connect(a.bus); }
-    sg.notes.forEach(function (x) { x.hit = false; if (kind === 'hear') noteAt(x.n, keySound, t0 + x.at * spb, x.len * spb * 0.9, a.songBus); });
+    if (kind === 'time') resetTally();
+    sg.notes.forEach(function (x) { if (kind === 'time') x.grade = null; if (kind === 'hear') noteAt(x.n, keySound, t0 + x.at * spb, x.len * spb * 0.9, a.songBus); });
     for (var u = -count; u < total; u += sg.pulse) click(t0 + u * spb, (u + off) % sg.bar === 0);   // count-in: always clicks
     backing(sg, t0, spb, total, off);
     song.run = { kind: kind, t0: t0, spb: spb, end: t0 + total * spb, hits: 0 };
@@ -582,10 +615,15 @@
   function songFrame() {
     var sg = curSong(), r = song.run;
     if (!sg) { song.run = null; return; }
-    if (A.ctx.currentTime > r.end + 0.3) {
-      var kind = r.kind, hits = r.hits;
+    if (r.kind === 'time' && !r.going && A.ctx.currentTime >= r.t0) { r.going = true; songSay('Play each note as it lights up.'); }
+    if (r.kind === 'time') {   // notes that went by unplayed are a Miss
+      var late = A.ctx.currentTime - GRADES[2][1] * windowScale();
+      sg.notes.forEach(function (x) { if (!x.grade && r.t0 + x.at * r.spb < late) { x.grade = 'Miss'; tally('Miss'); } });
+    }
+    if (A.ctx.currentTime > r.end + 0.4) {
+      var kind = r.kind;
       stopSong();
-      songSay(kind === 'time' ? 'You played ' + hits + ' of ' + sg.notes.length + ' notes on time. Start again, or try a faster speed.'
+      songSay(kind === 'time' ? summary() + '. Play it again, or try a faster speed.'
         : 'That’s the tune. Now play it: the lights will wait for you.');
       if (kind === 'hear' && song.mode !== 'wait') songSay('That’s the tune. ' + MODES[song.mode]);
       return;
@@ -616,7 +654,8 @@
       var now = song.run ? beat >= x.at && beat < x.at + x.len : i === song.i;
       var done = song.run ? beat >= x.at + x.len : i < song.i;
       if (now) cur = i;
-      roll[i].classList.toggle('cur', now); roll[i].classList.toggle('done', done); roll[i].classList.toggle('hit', !!(song.run && song.run.kind === 'time' && x.hit));
+      roll[i].classList.toggle('cur', now); roll[i].classList.toggle('done', done);
+      ['perfect', 'great', 'ok', 'miss'].forEach(function (w) { roll[i].classList.toggle('g-' + w, (x.grade || '').toLowerCase() === w); });
     });
     if (cur !== rollCur && cur >= 0) { var box = $('#roll'); box.scrollLeft = Math.max(0, roll[cur].offsetLeft - box.clientWidth / 3); }
     rollCur = cur;
@@ -628,8 +667,9 @@
     $('#songStart').textContent = song.run && song.run.kind === 'time' ? '■ Stop' : timed ? 'Start' : 'Start over';
   }
   function resetSong() {
-    stopSong(true); song.i = 0; song.hint = false; song.hints = 0; rollCur = -1;
+    stopSong(true); song.i = 0; song.hint = false; song.hints = 0; rollCur = -1; resetTally();
     var sg = curSong();
+    if (sg) { sg.notes.forEach(function (x) { x.grade = null; }); if (view.oct !== 0) { keysOff(); down = {}; view.oct = 0; } }   // the songs sit on the keys' home octave
     songSay(sg ? MODES[song.mode] + (song.mode === 'time' ? '' : ' Note 1 of ' + sg.notes.length + '.') : 'Pick a song to learn its tune. The lights show you which keys to play.');
     buildKeyMap(); drawRoll(); paintGuide(); paintSongButtons();
   }
@@ -652,7 +692,12 @@
   $('#loopsOn').addEventListener('change', function (e) { view.loops = e.target.checked; store.set('jam-loops-on', view.loops); paintLoops(); e.target.blur(); });
   $('#songHear').addEventListener('click', function () { if (song.run && song.run.kind === 'hear') stopSong(); else runSong('hear'); });
   $('#songStart').addEventListener('click', function () {
-    if (song.run && song.run.kind === 'time') { stopSong(); return; }
+    if (song.run && song.run.kind === 'time') {
+      stopSong();
+      var done = curSong().notes.filter(function (x) { return x.grade; }).length;
+      songSay(done ? 'Stopped after ' + done + ' notes: ' + summary() + '.' : 'Stopped.');
+      return;
+    }
     if (song.mode === 'time') runSong('time'); else resetSong();
   });
 
@@ -974,5 +1019,5 @@
   fillSongs();
   paintTop(); paintPlay(); fillSoundMenus(); paintSound(); fillLoops(); drawGrid(); buildKeyMap(); paintRec(); drawPlayers(); paintGuide(); paintKeysTo(); resetSong(); paintLoops();
   requestAnimationFrame(frame);
-  window.jam = { state: function () { return st; }, players: function () { return players; }, play: play, stop: stop, keyOn: keyOn, keyOff: keyOff, songs: SONGS, song: song };   // for testing
+  window.jam = { state: function () { return st; }, players: function () { return players; }, play: play, stop: stop, keyOn: keyOn, keyOff: keyOff, songs: SONGS, song: song, now: function () { return A ? A.ctx.currentTime : 0; } };   // for testing
 })();
