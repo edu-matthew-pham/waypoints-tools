@@ -24,6 +24,11 @@ jobs:
         with: { ref: main }
       - name: Site files (everything but .git and .github)
         run: rsync -a --exclude .git --exclude .github ./ _site/
+      # A page that links its scripts as "jam.js?v=dev" gets this commit's id instead, so after an update browsers fetch
+      # the new scripts rather than a saved copy (the page and its code can't get out of step). Pages without "?v=dev"
+      # are untouched.
+      - name: Version tags on scripts
+        run: grep -rlZ --include='*.html' '?v=dev"' _site | xargs -0 -r sed -i "s/?v=dev\"/?v=${GITHUB_SHA::7}\"/g"
       - name: Newest audit page
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
