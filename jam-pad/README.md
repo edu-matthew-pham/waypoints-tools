@@ -3,6 +3,13 @@
 A jam tool for the Year 10 web route: a loop grid, a keyboard you play over it, sounds and a recorder. It is the
 example and the ceiling for the student synth project; students then build their own, simpler synth from scratch.
 
+- **Learn a song (first on the page):** five well-known tunes, all on the white keys in C so a Pico playing C scales
+  fits: Twinkle Twinkle, Ode to Joy, Frère Jacques, Row Row Row Your Boat, Happy Birthday. Hear it (the tune plays
+  and lights the keys), then three ways of lighting it: **Wait for me** (the gold key waits until you play it; the
+  next is outlined), **On my own** (no lights; a wrong note lights the right one), **In time** (a bar of clicks, then
+  the lights move at the speed you choose; it counts the notes you played on time). Any octave counts. A strip shows
+  the tune's shape and rhythm (one bar per note). While a song is picked the laptop keys play C major. Any player
+  can play it (laptop keys, pretend player, Pico). Songs are written as note names in `SONGS` in `jam.js`.
 - **Loop:** the grid from the tutorials site's `sequencer` board widget: 10 rows of scale notes (name and note
   number) plus hi-hat, snare and kick, 8 or 16 beats, tempo, scale (major, minor, pentatonic) and key. Twelve starter
   loops; your own loops are saved in this browser.

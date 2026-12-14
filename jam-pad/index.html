@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jam Pad (prototype)</title>
-<meta name="claude:search" content="Jam Pad, a browser jam tool: a loop grid of scale notes and drums with tempo, scale and key, plus a piano played from laptop keys, the mouse or a MIDI instrument, with some loops lighting up a melody to learn, and player cards for several Picos playing together. Sound presets use wave, attack, release and volume, and you can save loops and sounds and record to MIDI or audio. Dark theme with purple notes and orange drums, like a step sequencer or groovebox.">
+<meta name="claude:search" content="Jam Pad, a browser jam tool: a loop grid of scale notes and drums with tempo, scale and key, plus a Learn a song panel (Twinkle Twinkle, Ode to Joy and other well-known tunes whose notes light up on the piano and wait for you, or move in time), plus a piano played from laptop keys, the mouse or a MIDI instrument, with some loops lighting up a melody to learn, and player cards for several Picos playing together. Sound presets use wave, attack, release and volume, and you can save loops and sounds and record to MIDI or audio. Dark theme with purple notes and orange drums, like a step sequencer or groovebox.">
 <style>:root{color-scheme:dark}</style>
 <style>
   :root {
@@ -80,6 +80,16 @@
   .gdot { display: inline-block; width: 11px; height: 11px; border-radius: 3px; background: var(--guide); vertical-align: -1px; }
   .gring { display: inline-block; width: 11px; height: 11px; border-radius: 3px; box-shadow: inset 0 0 0 2px var(--guide); vertical-align: -1px; }
 
+  /* Learn a song: the tune strip */
+  .roll { overflow-x: auto; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 6px 0; scroll-behavior: smooth; }
+  .rollin { position: relative; min-width: 100%; }
+  .rbar { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
+  .rn { position: absolute; height: 9px; border-radius: 3px; background: #4a4060; }
+  .rn.done { background: var(--accent); opacity: .55; }
+  .rn.hit { background: var(--now); opacity: 1; }
+  .rn.cur { background: var(--guide); box-shadow: 0 0 8px var(--guide); }
+  .songmsg { margin: 8px 0 0; font-size: 15px; }
+
   /* Players: one card per MIDI instrument */
   .pcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
   .pcard { --pc: #888; display: grid; gap: 6px; padding: 8px 10px 10px; background: var(--panel2); border: 2px solid var(--line); border-top: 6px solid var(--pc); border-radius: 12px; transition: box-shadow .08s, border-color .08s; }
@@ -134,17 +144,17 @@
 <p class="hint">Press <kbd>Space</kbd> or Play, then play along on <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd>. Click squares to change the loop.</p>
 
 <main>
-  <section class="panel" aria-labelledby="loopH">
+  <section class="panel" aria-labelledby="songH">
     <div class="phead">
-      <h2 id="loopH">Loop <span class="sub">plays in the background</span></h2>
-      <label>Grid sound <select id="gridSound"></select></label>
-      <button id="clear" class="quiet" type="button">Clear</button>
-      <span class="spacer"></span>
-      <input id="loopName" type="text" placeholder="Name this loop" aria-label="Loop name" size="14">
-      <button id="loopSave" class="quiet" type="button">Save loop</button>
-      <button id="loopDelete" class="quiet" type="button">Delete</button>
+      <h2 id="songH">Learn a song <span class="sub">follow the lights</span></h2>
+      <label>Song <select id="song"></select></label>
+      <label>Lights <select id="songMode"><option value="wait">Wait for me</option><option value="own">On my own</option><option value="time">In time</option></select></label>
+      <label>Speed <select id="songSpeed"><option value="0.5">slow</option><option value="0.7">medium</option><option value="1">full</option></select></label>
+      <button id="songHear" class="quiet" type="button">▶ Hear it</button>
+      <button id="songStart" class="quiet" type="button">Start over</button>
     </div>
-    <div class="gridwrap"><div id="grid" class="grid" role="group" aria-label="Loop: rows are notes, columns are beats"></div></div>
+    <div id="roll" class="roll" aria-hidden="true" hidden></div>
+    <p id="songMsg" class="songmsg" aria-live="polite"></p>
   </section>
 
   <section class="panel" aria-labelledby="keysH">
@@ -170,6 +180,19 @@
     <p id="playersEmpty" class="small">Press Connect, then plug in one or more Picos. Each one gets its own card, colour and sound, and can take over a part of the loop. No Pico to hand? Add a pretend player and play it from the laptop keys.</p>
     <div id="players" class="pcards" aria-live="polite"></div>
     <p class="small">A player who takes over a part plays it instead of the loop: the loop leaves those notes out (the dashed squares) until that player unplugs.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="loopH">
+    <div class="phead">
+      <h2 id="loopH">Loop <span class="sub">plays in the background</span></h2>
+      <label>Grid sound <select id="gridSound"></select></label>
+      <button id="clear" class="quiet" type="button">Clear</button>
+      <span class="spacer"></span>
+      <input id="loopName" type="text" placeholder="Name this loop" aria-label="Loop name" size="14">
+      <button id="loopSave" class="quiet" type="button">Save loop</button>
+      <button id="loopDelete" class="quiet" type="button">Delete</button>
+    </div>
+    <div class="gridwrap"><div id="grid" class="grid" role="group" aria-label="Loop: rows are notes, columns are beats"></div></div>
   </section>
 
   <div class="row2">
