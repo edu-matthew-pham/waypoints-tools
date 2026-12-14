@@ -1,5 +1,7 @@
 /* Jam Pad (prototype): a loop grid, a keyboard you play over it (laptop keys, mouse or MIDI), sounds and a recorder.
    Uses the lessons' words: wave, attack, release, volume, key, note numbers, beats, tempo.
+   Some starter loops come with a melody that lights up on the piano (the guide). Each MIDI instrument is its own
+   player, with a card, colour and sound, and can take over the loop's bass or all its notes.
    The grid comes from the sequencer board widget; MIDI in is web-helpers/midi.js unchanged; the .mid writer is the
    midi board widget's. Everything stays in this browser (localStorage); nothing is sent anywhere. */
 (function () {
@@ -31,11 +33,13 @@
       cells: cells(['0:0', '0:7', '1:5', '2:6', '3:7', '4:4', '4:8', '5:7', '6:6', '7:5', '8:3', '8:4', '9:5', '10:6',
         '11:4', '12:0', '12:5', '14:5']),
       drums: cells(['0:kick', '4:kick', '8:kick', '10:kick', '12:kick', '2:snare', '6:snare', '10:snare', '14:snare'].concat(every(16, 0, 1, 'hat'))),
+      guide: [[0, 2, 2], [2, 3, 1], [3, 4, 1], [4, 3, 2], [6, 2, 2], [8, 1, 2], [10, 2, 1], [11, 3, 1], [12, 0, 4]],
     },
     'Minor mood': {
       beats: 8, tempo: 90, scale: 'minor', root: 9, gridSound: 'Soft bells',
       cells: cells(['0:0', '0:2', '0:4', '1:7', '3:4', '4:3', '4:5', '4:7', '5:9', '6:4', '6:6', '6:8', '7:8']),
       drums: cells(['0:kick', '4:kick', '2:snare', '6:snare', '1:hat', '3:hat', '5:hat', '7:hat']),
+      guide: [[0, 4, 2], [2, 2, 1], [3, 1, 1], [4, 3, 2], [6, 5, 1], [7, 4, 1]],
     },
     'Rock beat': {
       beats: 16, tempo: 120, scale: 'major', root: 7, gridSound: 'Organ',
@@ -60,6 +64,7 @@
       beats: 16, tempo: 100, scale: 'major', root: 0, gridSound: 'Soft bells',
       cells: cells(['0:0', '0:2', '0:4', '4:4', '4:6', '4:8', '8:5', '8:7', '8:9', '12:3', '12:5', '12:7']),
       drums: cells(['0:kick', '4:kick', '8:kick', '12:kick', '2:snare', '6:snare', '10:snare', '14:snare'].concat(every(16, 0, 1, 'hat'))),
+      guide: [[0, 2, 2], [2, 4, 2], [4, 1, 3], [7, 2, 1], [8, 0, 2], [10, 2, 2], [12, 3, 2], [14, 5, 2]],
     },
     'Hip-hop': {
       beats: 16, tempo: 88, scale: 'minor', root: 9, gridSound: 'Pluck',
@@ -86,6 +91,7 @@
       beats: 16, tempo: 92, scale: 'pentatonic', root: 9, gridSound: 'Organ',
       cells: cells(['0:0', '2:1', '4:2', '6:1', '8:3', '10:2', '12:0', '14:4']),
       drums: cells(['0:kick', '8:kick', '4:snare', '12:snare'].concat(every(16, 0, 1, 'hat'))),
+      guide: [[0, 5, 2], [2, 4, 1], [3, 3, 1], [4, 2, 2], [6, 3, 2], [8, 5, 2], [10, 6, 1], [11, 5, 1], [12, 3, 4]],
     },
     'Empty grid': { beats: 16, tempo: 100, scale: 'pentatonic', root: 0, gridSound: 'Pluck', cells: {}, drums: {} },
   };
@@ -100,7 +106,7 @@
   var mySounds = store.get('jam-sounds', {});
   var st = store.get('jam-current', null) || clone(STARTERS['Pentatonic groove']);
   var keySound = store.get('jam-sound', null) || clone(PRESETS['Soft bells']);
-  var view = { keyMode: 'scale', oct: 0 };
+  var view = { keyMode: 'scale', oct: 0, guide: store.get('jam-guide', true) };
   function saveCurrent() { store.set('jam-current', st); }
   function allSounds() { return Object.assign({}, PRESETS, mySounds); }
 
@@ -153,37 +159,45 @@
     src.connect(f); f.connect(g); src.start(t); src.stop(t + dur + 0.02);
   }
 
-  // Keys you hold (laptop, mouse or MIDI): the note sounds until you let go, then releases.
-  var held = {}, bend = 0;
-  function keyOn(n, vel) {
+  // Notes being held: the note sounds until you let go, then releases. Each note belongs to someone ("who"):
+  // 'k' is the Keys panel (laptop keys, mouse, pretend keyboard); a player's id is one Pico or MIDI keyboard.
+  var held = {}, bends = {};
+  function soundFor(who) { var p = who === 'k' ? null : playerById(who); return (p && allSounds()[p.sound]) || keySound; }
+  function chanFor(who) { var p = who === 'k' ? null : playerById(who); return p ? 2 + p.ci : 0; }   // keys ch 1, players ch 3 to 8
+  function keyOn(n, vel, who) {
+    who = who || 'k';
     var a = audio(); if (!a) return;
-    if (held[n]) keyOff(n);
+    if (held[who + ':' + n]) keyOff(n, who);
     vel = vel || 100;
-    var s = Object.assign({}, keySound), t = a.ctx.currentTime;
+    var s = Object.assign({}, soundFor(who)), t = a.ctx.currentTime;
     var o = a.ctx.createOscillator(), g = a.ctx.createGain();
-    o.type = s.wave; o.frequency.value = freq(n); o.detune.value = bend * 200;
+    o.type = s.wave; o.frequency.value = freq(n); o.detune.value = (bends[who] || 0) * 200;
     var peak = s.volume * Math.min(1, vel / 100);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + s.attack);
     o.connect(g); g.connect(a.bus); o.start(t);
-    held[n] = { o: o, g: g, s: s };
-    recPush([0x90, n, Math.min(127, vel)]);
-    paintKeys();
+    held[who + ':' + n] = { o: o, g: g, s: s, n: n, who: who };
+    recPush([0x90 | chanFor(who), n, Math.min(127, vel)]);
+    paintKeys(); if (who !== 'k') paintCard(who, n);
   }
-  function keyOff(n) {
-    var v = held[n]; if (!v) return;
-    delete held[n];
+  function keyOff(n, who) {
+    who = who || 'k';
+    var v = held[who + ':' + n]; if (!v) return;
+    delete held[who + ':' + n];
     var t = A.ctx.currentTime, gg = v.g.gain;
     if (gg.cancelAndHoldAtTime) gg.cancelAndHoldAtTime(t); else { gg.cancelScheduledValues(t); gg.setValueAtTime(gg.value, t); }
     gg.linearRampToValueAtTime(0, t + v.s.release);
     v.o.stop(t + v.s.release + 0.05);
-    recPush([0x80, n, 0]);
-    paintKeys();
+    recPush([0x80 | chanFor(who), n, 0]);
+    paintKeys(); if (who !== 'k') paintCard(who);
   }
-  function allOff() { Object.keys(held).forEach(function (n) { keyOff(Number(n)); }); }
-  function setBend(b) {
-    bend = b;
+  function allOff(who) {
+    who = who || 'k';
+    Object.keys(held).forEach(function (id) { var v = held[id]; if (v.who === who) keyOff(v.n, who); });
+  }
+  function setBend(b, who) {
+    who = who || 'k'; bends[who] = b;
     if (!A) return;
-    Object.keys(held).forEach(function (n) { held[n].o.detune.setTargetAtTime(b * 200, A.ctx.currentTime, 0.01); });
+    Object.keys(held).forEach(function (id) { if (held[id].who === who) held[id].o.detune.setTargetAtTime(b * 200, A.ctx.currentTime, 0.01); });
   }
 
   // ---------- The loop: a look-ahead timer schedules each beat on the audio clock ----------
@@ -191,11 +205,19 @@
     var steps = SCALES[st.scale], k = steps.length;
     return 48 + st.root + 12 * Math.floor(r / k) + steps[r % k];
   }
-  var playing = false, timer = null, nextT = 0, nextBeat = 0, queue = [], gridLit = [];
+  var playing = false, timer = null, nextT = 0, nextBeat = 0, queue = [], gridLit = [], guideLit = [], guideNext = [];
+  // A player can take over part of the loop: 'bass' (the lowest note on each beat) or 'notes' (all its notes; drums
+  // keep going). The loop then leaves that part out, while that player is plugged in.
+  function lowestRow(b) { for (var r = 0; r < ROWS; r++) if (st.cells[b + ':' + r]) return r; return -1; }
+  function takenBy(b, r) {
+    var tk = taken();
+    return tk.notes || (tk.bass && r === lowestRow(b) ? tk.bass : null);
+  }
+  function loopPlays(b, r) { return !!st.cells[b + ':' + r] && !takenBy(b, r); }
   function playBeat(b, t) {
     var len = Math.min(0.6, 60 / st.tempo * 0.85), s = allSounds()[st.gridSound] || PRESETS.Pluck;
     for (var r = 0; r < ROWS; r++) {
-      if (!st.cells[b + ':' + r]) continue;
+      if (!loopPlays(b, r)) continue;
       var n = rowNote(r);
       noteAt(n, s, t, len);
       recPush([0x91, n, 90], t); recPush([0x81, n, 0], t + len);
@@ -258,11 +280,20 @@
       var l = el('div', 'lab'); l.appendChild(el('b', '', d.label)); grid.appendChild(l);
       for (var b2 = 0; b2 < st.beats; b2++) grid.appendChild(cell(b2 + ':' + d.id, d.label, true, b2));
     });
+    paintTaken();
+  }
+  // Squares a player has taken over get a dashed outline in that player's colour: the loop leaves them out.
+  function paintTaken() {
+    document.querySelectorAll('#grid .cell:not(.drum)').forEach(function (c) {
+      var p = c.dataset.k.split(':'), who = st.cells[c.dataset.k] ? takenBy(Number(p[0]), Number(p[1])) : null;
+      c.classList.toggle('taken', !!who);
+      if (who) c.style.setProperty('--pc', COLOURS[who.ci]); else c.style.removeProperty('--pc');
+    });
   }
   var paint = null;   // while dragging across squares: true puts notes on, false takes them off
   function cell(key, label, drum, b) {
     var c = el('button', 'cell' + (drum ? ' drum' : '') + (b % 4 === 0 && b > 0 ? ' bar' : '') + (Math.floor(b / 4) % 2 ? ' alt' : ''));
-    c.type = 'button';
+    c.type = 'button'; c.dataset.k = key;
     c.setAttribute('aria-label', label + ', beat ' + (b + 1));
     var map = drum ? st.drums : st.cells;
     c.setAttribute('aria-pressed', String(!!map[key]));
@@ -272,7 +303,7 @@
       if (on) m[key] = true; else delete m[key];
       c.setAttribute('aria-pressed', String(on));
       if (on && !playing) preview(key, drum);
-      saveCurrent();
+      saveCurrent(); if (!drum) paintTaken();
     }
     c.addEventListener('pointerdown', function (e) {
       if (e.button !== 0) return;
@@ -307,19 +338,44 @@
     if (b >= 0 && ui.cols[b]) {
       ui.cols[b].forEach(function (c) { c.classList.add('now'); });
       ui.heads[b].classList.add('now');
-      for (var r = 0; r < ROWS; r++) if (st.cells[b + ':' + r]) gridLit.push(rowNote(r));
+      for (var r = 0; r < ROWS; r++) if (loopPlays(b, r)) gridLit.push(rowNote(r));
     }
+    lightGuide(b);
     paintKeys();
   }
+
+  // ---------- Light-up guide: a melody that comes with some starter loops ----------
+  // st.guide is a list of [beat, row, length]; row 0 is the first note of the scale on the keys (laptop key A), so
+  // the lit key is the one to press. The note to play now is gold; the next one is outlined a beat before it starts.
+  function guideNote(r) { var steps = SCALES[st.scale], k = steps.length; return keyBase() + 12 * Math.floor(r / k) + steps[r % k]; }
+  function hasGuide() { return !!(st.guide && st.guide.length); }
+  function lightGuide(b) {
+    guideLit = []; guideNext = [];
+    if (!view.guide || !hasGuide()) return;
+    if (b < 0) { guideNext = [guideNote(st.guide[0][1])]; return; }   // stopped: show where the melody starts
+    var nb = (b + 1) % st.beats;
+    st.guide.forEach(function (g) {
+      if (b >= g[0] && b < g[0] + g[2]) guideLit.push(guideNote(g[1]));
+      else if (g[0] === nb) guideNext.push(guideNote(g[1]));
+    });
+  }
+  function paintGuide() {
+    $('#guideWrap').hidden = !hasGuide();
+    $('#guideOn').checked = view.guide;
+    $('#guideHint').hidden = !(hasGuide() && view.guide);
+    lightGuide(playing ? shown : -1); paintKeys();
+  }
+  $('#guideOn').addEventListener('change', function (e) { view.guide = e.target.checked; store.set('jam-guide', view.guide); paintGuide(); e.target.blur(); });
 
   // ---------- Keyboard: laptop keys, the piano on screen, MIDI ----------
   var LOW = ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';'], HIGH = ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'];
   var CHROM = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12, o: 13, l: 14, p: 15, ';': 16, "'": 17 };
   var keyMap = {};
+  function keyBase() { return 60 + st.root - (st.root > 6 ? 12 : 0) + 12 * view.oct; }
   function buildKeyMap() {
     keyMap = {};
     if (view.keyMode === 'scale') {
-      var steps = SCALES[st.scale], k = steps.length, base = 60 + st.root - (st.root > 6 ? 12 : 0) + 12 * view.oct;
+      var steps = SCALES[st.scale], k = steps.length, base = keyBase();
       var deg = function (i) { return base + 12 * Math.floor(i / k) + steps[i % k]; };
       LOW.forEach(function (c, i) { keyMap[c] = deg(i); });
       HIGH.forEach(function (c, i) { keyMap[c] = deg(i) + 12; });
@@ -329,6 +385,7 @@
       Object.keys(CHROM).forEach(function (c) { keyMap[c] = b0 + CHROM[c]; });
       $('#keyHint').textContent = 'Like a piano: the middle row is the white keys from C, the top row (W E T Y U O P) the black keys. Z and X change the octave.';
     }
+    lightGuide(playing ? shown : -1);
     drawPiano();
   }
   var pianoKeys = {};
@@ -370,10 +427,16 @@
     paintKeys();
   }
   function paintKeys() {
+    var by = {};
+    Object.keys(held).forEach(function (id) { by[held[id].n] = held[id].who; });
     Object.keys(pianoKeys).forEach(function (n) {
-      var k = pianoKeys[n];
-      k.classList.toggle('held', !!held[n]);
+      var k = pianoKeys[n], who = by[n], p = who && who !== 'k' ? playerById(who) : null;
+      k.classList.toggle('held', who === 'k');
+      k.classList.toggle('pheld', !!p);
+      if (p) k.style.setProperty('--pc', COLOURS[p.ci]); else k.style.removeProperty('--pc');
       k.classList.toggle('grid-lit', gridLit.indexOf(Number(n)) >= 0);
+      k.classList.toggle('guide', guideLit.indexOf(Number(n)) >= 0);
+      k.classList.toggle('guide-next', guideNext.indexOf(Number(n)) >= 0);
     });
   }
 
@@ -398,16 +461,98 @@
   window.addEventListener('blur', function () { down = {}; allOff(); });
   function octave(d) { view.oct = Math.max(-2, Math.min(2, view.oct + d)); allOff(); down = {}; buildKeyMap(); }
 
-  // MIDI in: the same helper the lessons use. A Pico running usb_midi, or any USB MIDI keyboard (Chrome or Edge).
-  midi.onNote(function (n, v) { keyOn(n, v); });
+  // ---------- Players: each MIDI instrument (a Pico running usb_midi, or a USB MIDI keyboard) is its own player ----------
+  // midi.js merges every instrument into one, so Jam Pad listens to each input itself to know who played. midi.js is
+  // still used, unchanged, for its pretend keyboard where Web MIDI is missing; that plays the Keys sound.
+  var COLOURS = ['#ff6b6b', '#4dabf7', '#94d82d', '#f783ac', '#ff922b', '#20c997'];
+  var FIRST_SOUNDS = ['Pluck', 'Soft bells', 'Organ', 'Chip', 'Pad', 'Pluck'];
+  var PARTS = [['', 'Jams over the loop'], ['bass', 'Takes over the bass'], ['notes', "Takes over the loop's notes"]];   // bass: the lowest note on each beat; drums keep going
+  var players = store.get('jam-players', []).filter(function (p) { return p && p.id && COLOURS[p.ci]; });
+  players.forEach(function (p) { p.input = null; });   // cards are remembered; instruments join them when plugged in
+  var midiAccess = null, cards = {};
+  function playerById(id) { return players.filter(function (p) { return p.id === id; })[0]; }
+  function savePlayers() { store.set('jam-players', players.map(function (p) { return { id: p.id, name: p.name, ci: p.ci, sound: p.sound, part: p.part }; })); }
+  function taken() { var t = {}; players.forEach(function (p) { if (p.input && p.part) t[p.part] = t[p.part] || p; }); return t; }
+  function newPlayer() {
+    var used = players.map(function (p) { return p.ci; }), ci = 0;
+    while (used.indexOf(ci) >= 0) ci++;
+    if (ci >= COLOURS.length) return null;
+    var p = { id: 'p' + ci + '-' + Date.now().toString(36), name: 'Player ' + (ci + 1), ci: ci, sound: FIRST_SOUNDS[ci], part: '', input: null };
+    players.push(p); players.sort(function (a, b) { return a.ci - b.ci; });
+    return p;
+  }
+  // Match plugged-in instruments to cards: one that leaves frees its card; a new one takes the first empty card.
+  function syncInputs() {
+    var live = {}, full = false;
+    midiAccess.inputs.forEach(function (inp) { if (inp.state !== 'disconnected') live[inp.id] = inp; });
+    players.forEach(function (p) { if (p.input && !live[p.input]) { allOff(p.id); p.input = null; } });
+    Object.keys(live).forEach(function (id) {
+      var inp = live[id], p = players.filter(function (x) { return x.input === id; })[0];
+      if (!p) p = players.filter(function (x) { return !x.input; })[0] || newPlayer();
+      if (!p) { full = true; inp.onmidimessage = null; return; }
+      p.input = id;
+      inp.onmidimessage = function (e) { fromInput(id, e.data); };
+    });
+    var n = Object.keys(live).length;
+    $('#midiStatus').textContent = (n ? n + ' plugged in. ' : 'Nothing plugged in yet. ') + (full ? COLOURS.length + ' players at most.' : 'Plug more in any time.');
+    savePlayers(); drawPlayers(); paintTaken();
+  }
+  function fromInput(id, d) {
+    var p = players.filter(function (x) { return x.input === id; })[0];
+    if (!p) return;
+    var type = d[0] & 0xf0, a = d[1], b = d[2];
+    if (type === 0x90 && b > 0) keyOn(a, b, p.id);
+    else if (type === 0x80 || (type === 0x90 && b === 0)) keyOff(a, p.id);
+    else if (type === 0xe0) setBend(Math.max(-1, Math.min(1, ((b << 7 | a) - 8192) / 8192)), p.id);
+  }
+  function drawPlayers() {
+    var box = $('#players'); box.replaceChildren(); cards = {};
+    $('#playersEmpty').hidden = players.length > 0;
+    players.forEach(function (p) {
+      var card = el('div', 'pcard' + (p.input ? '' : ' empty')); card.style.setProperty('--pc', COLOURS[p.ci]);
+      var top = el('div', 'ptop'), name = el('input');
+      name.type = 'text'; name.value = p.name; name.maxLength = 20; name.setAttribute('aria-label', 'Player name');
+      name.addEventListener('input', function () { p.name = name.value; savePlayers(); });
+      top.append(el('span', 'pdot'), name);
+      if (!p.input) {
+        var x = el('button', 'premove', '×'); x.type = 'button'; x.title = 'Remove this card'; x.setAttribute('aria-label', 'Remove ' + p.name);
+        x.addEventListener('click', function () { players.splice(players.indexOf(p), 1); savePlayers(); drawPlayers(); });
+        top.append(x);
+      }
+      var stat = el('div', 'pstat', p.input ? 'Plugged in: play!' : 'Waiting for a Pico');
+      var snd = el('select'); snd.setAttribute('aria-label', p.name + ' sound');
+      Object.keys(allSounds()).forEach(function (k) { var o = el('option', '', k); o.value = k; snd.appendChild(o); });
+      snd.value = allSounds()[p.sound] ? p.sound : 'Pluck';
+      snd.addEventListener('change', function () { p.sound = snd.value; savePlayers(); snd.blur(); });
+      var part = el('select'); part.setAttribute('aria-label', p.name + ' part');
+      PARTS.forEach(function (pp) { var o = el('option', '', pp[1]); o.value = pp[0]; part.appendChild(o); });
+      part.value = p.part || '';
+      part.addEventListener('change', function () { p.part = part.value; savePlayers(); paintTaken(); if (playing) showBeat(shown); part.blur(); });
+      var l1 = el('label', '', 'Sound'); l1.appendChild(snd);
+      var l2 = el('label', '', 'Part'); l2.appendChild(part);
+      card.append(top, stat, l1, l2);
+      cards[p.id] = { card: card, stat: stat };
+      box.appendChild(card);
+    });
+  }
+  // A card lights up in its colour while that player holds a note.
+  function paintCard(id, n) {
+    var c = cards[id]; if (!c) return;
+    var on = Object.keys(held).some(function (k) { return held[k].who === id; });
+    c.card.classList.toggle('on', on);
+    if (n !== undefined) c.stat.textContent = 'Playing ' + noteName(n) + ' (note ' + n + ')';
+  }
+  midi.onNote(function (n, v) { keyOn(n, v); });   // the pretend keyboard plays the Keys sound
   midi.onNoteOff(function (n) { keyOff(n); });
   midi.onBend(function (b) { setBend(b); });
   $('#midiBtn').addEventListener('click', function () {
     audio();
+    if (midiAccess) { syncInputs(); return; }
+    if (!navigator.requestMIDIAccess) { midi.pretend(); $('#midiStatus').textContent = 'This browser has no MIDI (use Chrome or Edge), so a pretend keyboard opened.'; return; }
     $('#midiStatus').textContent = 'Asking the browser…';
-    midi.connect().then(function (ok) {
-      $('#midiStatus').textContent = ok ? 'Listening to MIDI instruments (plug one in any time).' : 'MIDI is not available here, so a pretend keyboard opened.';
-    });
+    navigator.requestMIDIAccess({ sysex: false }).then(function (access) {
+      midiAccess = access; access.onstatechange = syncInputs; syncInputs();
+    }, function () { midi.pretend(); $('#midiStatus').textContent = 'The browser said no to MIDI, so a pretend keyboard opened.'; });
   });
 
   // ---------- Sound panel ----------
@@ -426,6 +571,7 @@
       }
       sel.value = all[pair[1]] ? pair[1] : (pair[0] === '#preset' ? '' : 'Pluck');
     });
+    if (typeof drawPlayers === 'function' && $('#players')) drawPlayers();
   }
   function keySoundName() {
     var all = allSounds();
@@ -478,18 +624,19 @@
   $('#beats').addEventListener('change', function (e) {
     st.beats = Number(e.target.value);
     [st.cells, st.drums].forEach(function (m) { Object.keys(m).forEach(function (k) { if (Number(k.split(':')[0]) >= st.beats) delete m[k]; }); });
+    if (st.guide) st.guide = st.guide.filter(function (g) { return g[0] < st.beats; });
     nextBeat = nextBeat % st.beats; shown = -1;
-    saveCurrent(); drawGrid(); e.target.blur();
+    saveCurrent(); drawGrid(); paintGuide(); e.target.blur();
   });
   $('#keyMode').addEventListener('change', function (e) { view.keyMode = e.target.value; allOff(); buildKeyMap(); e.target.blur(); });
   $('#octDown').addEventListener('click', function () { octave(-1); });
   $('#octUp').addEventListener('click', function () { octave(1); });
-  $('#clear').addEventListener('click', function () { st.cells = {}; st.drums = {}; saveCurrent(); drawGrid(); });
+  $('#clear').addEventListener('click', function () { st.cells = {}; st.drums = {}; delete st.guide; saveCurrent(); drawGrid(); paintGuide(); });
 
   function fillLoops(select) {
     var sel = $('#loopList'); sel.replaceChildren();
     var g1 = el('optgroup'); g1.label = 'Starters';
-    Object.keys(STARTERS).forEach(function (k) { var o = el('option', '', k); o.value = 's:' + k; g1.appendChild(o); });
+    Object.keys(STARTERS).forEach(function (k) { var o = el('option', '', k + (STARTERS[k].guide ? ' ♪ melody' : '')); o.value = 's:' + k; g1.appendChild(o); });
     sel.appendChild(g1);
     if (Object.keys(myLoops).length) {
       var g2 = el('optgroup'); g2.label = 'My loops';
@@ -501,7 +648,7 @@
   function openLoop(data, name) {
     st = clone(data); saveCurrent();
     $('#loopName').value = name || '';
-    paintTop(); drawGrid(); buildKeyMap(); fillSoundMenus();
+    paintTop(); drawGrid(); buildKeyMap(); fillSoundMenus(); paintGuide();
     if (playing) { nextBeat = nextBeat % st.beats; }
   }
   $('#loopOpen').addEventListener('click', function () {
@@ -592,7 +739,7 @@
 
   // ---------- Start ----------
   if (!SCALES[st.scale] || !(st.beats === 8 || st.beats === 16)) st = clone(STARTERS['Pentatonic groove']);
-  paintTop(); paintPlay(); fillSoundMenus(); paintSound(); fillLoops(); drawGrid(); buildKeyMap(); paintRec();
+  paintTop(); paintPlay(); fillSoundMenus(); paintSound(); fillLoops(); drawGrid(); buildKeyMap(); paintRec(); drawPlayers(); paintGuide();
   requestAnimationFrame(frame);
-  window.jam = { state: function () { return st; }, play: play, stop: stop, keyOn: keyOn, keyOff: keyOff };   // for testing
+  window.jam = { state: function () { return st; }, players: function () { return players; }, play: play, stop: stop, keyOn: keyOn, keyOff: keyOff };   // for testing
 })();

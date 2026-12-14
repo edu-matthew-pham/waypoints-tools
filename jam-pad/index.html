@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jam Pad (prototype)</title>
-<meta name="claude:search" content="Jam Pad, a browser jam tool: a loop grid of scale notes and drums with tempo, scale and key, plus a piano played from laptop keys, the mouse or a MIDI instrument. Sound presets use wave, attack, release and volume, and you can save loops and sounds and record to MIDI or audio. Dark theme with purple notes and orange drums, like a step sequencer or groovebox.">
+<meta name="claude:search" content="Jam Pad, a browser jam tool: a loop grid of scale notes and drums with tempo, scale and key, plus a piano played from laptop keys, the mouse or a MIDI instrument, with some loops lighting up a melody to learn, and player cards for several Picos playing together. Sound presets use wave, attack, release and volume, and you can save loops and sounds and record to MIDI or audio. Dark theme with purple notes and orange drums, like a step sequencer or groovebox.">
 <style>:root{color-scheme:dark}</style>
 <style>
   :root {
     --bg: #15121c; --panel: #211b2c; --panel2: #2a2338; --line: #3a3149; --ink: #f2eefa; --muted: #a79cba;
-    --accent: #8b6cff; --drum: #ff9f43; --now: #3ddc97; --rec: #ff4d6d;
+    --accent: #8b6cff; --guide: #ffd43b; --drum: #ff9f43; --now: #3ddc97; --rec: #ff4d6d;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -68,8 +68,30 @@
   .b.in { box-shadow: inset 0 -7px 0 var(--accent); }
   .w.grid-lit { background: #d9ccff; }
   .b.grid-lit { background: #6b55c7; }
+  .w.guide { background: var(--guide); }
+  .b.guide { background: #c9a227; }
+  .w.guide-next { box-shadow: inset 0 0 0 3px var(--guide), inset 0 -5px 0 var(--accent); }
+  .b.guide-next { box-shadow: inset 0 0 0 3px var(--guide); }
   .w.held, .b.held { background: var(--now); color: #10241a; }
-  .w.held .let, .b.held .let { color: #10241a; }
+  .w.pheld, .b.pheld { background: var(--pc); color: #15121c; }
+  .w.held .let, .b.held .let, .w.pheld .let, .b.pheld .let, .w.guide .let { color: #15121c; }
+  .keybar input[type=checkbox] { accent-color: var(--guide); width: 18px; height: 18px; }
+  .gdot { display: inline-block; width: 11px; height: 11px; border-radius: 3px; background: var(--guide); vertical-align: -1px; }
+  .gring { display: inline-block; width: 11px; height: 11px; border-radius: 3px; box-shadow: inset 0 0 0 2px var(--guide); vertical-align: -1px; }
+
+  /* Players: one card per MIDI instrument */
+  .pcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .pcard { --pc: #888; display: grid; gap: 6px; padding: 8px 10px 10px; background: var(--panel2); border: 2px solid var(--line); border-top: 6px solid var(--pc); border-radius: 12px; transition: box-shadow .08s, border-color .08s; }
+  .pcard.on { border-color: var(--pc); box-shadow: 0 0 18px var(--pc); }
+  .pcard.empty { opacity: .6; }
+  .ptop { display: flex; align-items: center; gap: 8px; }
+  .ptop input { flex: 1; min-width: 0; font-weight: 700; }
+  .pdot { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--pc); }
+  .premove { flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); }
+  .pstat { font-size: 13px; color: var(--muted); min-height: 1.3em; }
+  .pcard label { display: grid; gap: 2px; min-width: 0; color: var(--muted); font-size: 13px; }
+  .pcard select, .ptop input { width: 100%; min-width: 0; }
+  .cell.taken[aria-pressed=true] { background: transparent; border: 2px dashed var(--pc); }
   .keybar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
   .oct { display: flex; align-items: center; gap: 6px; color: var(--muted); }
   .oct button { width: 30px; height: 30px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line); }
@@ -126,11 +148,22 @@
       <h2 id="keysH">Keys <span class="sub">play along</span></h2>
       <label>Laptop keys play <select id="keyMode"><option value="scale">notes in the scale</option><option value="all">every note</option></select></label>
       <div class="oct">Octave <button id="octDown" type="button" aria-label="Octave down">−</button><output id="octOut"></output><button id="octUp" type="button" aria-label="Octave up">+</button></div>
-      <button id="midiBtn" class="quiet" type="button">Connect a MIDI instrument</button>
-      <span id="midiStatus" class="status"></span>
+      <label id="guideWrap" hidden><input id="guideOn" type="checkbox"> Light up the melody</label>
     </div>
     <div class="pianowrap"><div id="piano" class="piano" role="group"></div></div>
+    <p id="guideHint" class="small" hidden>This loop comes with a melody: play the <span class="gdot"></span> gold key; the <span class="gring"></span> outlined key is the next note. Then turn the lights off and play it on your own.</p>
     <p id="keyHint" class="small"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="playersH">
+    <div class="phead">
+      <h2 id="playersH">Players <span class="sub">Picos and MIDI keyboards</span></h2>
+      <button id="midiBtn" class="quiet" type="button">Connect MIDI instruments</button>
+      <span id="midiStatus" class="status"></span>
+    </div>
+    <p id="playersEmpty" class="small">Press Connect, then plug in one or more Picos. Each one gets its own card, colour and sound, and can take over a part of the loop.</p>
+    <div id="players" class="pcards" aria-live="polite"></div>
+    <p class="small">A player who takes over a part plays it instead of the loop: the loop leaves those notes out (the dashed squares) until that player unplugs.</p>
   </section>
 
   <div class="row2">
