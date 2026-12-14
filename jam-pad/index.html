@@ -34,6 +34,7 @@
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; min-width: 0; }
   .phead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 10px; }
   .phead h2 { margin: 0; font-size: 17px; }
+  .phead h2 .sub { font-weight: 400; font-size: 14px; color: var(--muted); margin-left: 6px; }
   .row2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; }
   @media (max-width: 820px) { .row2 { grid-template-columns: 1fr; } }
   @media (max-width: 700px) { .top { position: static; } }
@@ -109,7 +110,7 @@
 <main>
   <section class="panel" aria-labelledby="loopH">
     <div class="phead">
-      <h2 id="loopH">Loop</h2>
+      <h2 id="loopH">Loop <span class="sub">plays in the background</span></h2>
       <label>Grid sound <select id="gridSound"></select></label>
       <button id="clear" class="quiet" type="button">Clear</button>
       <span class="spacer"></span>
@@ -122,7 +123,7 @@
 
   <section class="panel" aria-labelledby="keysH">
     <div class="phead keybar">
-      <h2 id="keysH">Keys</h2>
+      <h2 id="keysH">Keys <span class="sub">play along</span></h2>
       <label>Laptop keys play <select id="keyMode"><option value="scale">notes in the scale</option><option value="all">every note</option></select></label>
       <div class="oct">Octave <button id="octDown" type="button" aria-label="Octave down">−</button><output id="octOut"></output><button id="octUp" type="button" aria-label="Octave up">+</button></div>
       <button id="midiBtn" class="quiet" type="button">Connect a MIDI instrument</button>

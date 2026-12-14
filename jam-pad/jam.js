@@ -37,6 +37,25 @@
       cells: cells(['0:0', '0:2', '0:4', '1:7', '3:4', '4:3', '4:5', '4:7', '5:9', '6:4', '6:6', '6:8', '7:8']),
       drums: cells(['0:kick', '4:kick', '2:snare', '6:snare', '1:hat', '3:hat', '5:hat', '7:hat']),
     },
+    'Rock beat': {
+      beats: 16, tempo: 120, scale: 'major', root: 7, gridSound: 'Organ',
+      cells: cells(['0:0', '2:0', '4:3', '6:3', '8:4', '10:4', '12:3', '14:3']),
+      drums: cells(['0:kick', '3:kick', '8:kick', '11:kick', '4:snare', '12:snare'].concat(every(16, 0, 1, 'hat'))),
+    },
+    'Funky': {
+      beats: 16, tempo: 104, scale: 'minor', root: 2, gridSound: 'Chip',
+      cells: cells(['0:0', '3:0', '6:2', '7:3', '10:0', '11:4', '14:3', '15:2']),
+      drums: cells(['0:kick', '6:kick', '10:kick', '4:snare', '12:snare', '15:snare'].concat(every(16, 0, 2, 'hat'))),
+    },
+    'Slow and dreamy': {
+      beats: 8, tempo: 70, scale: 'major', root: 5, gridSound: 'Pad',
+      cells: cells(['0:0', '0:2', '0:4', '4:3', '4:5', '4:7']),
+      drums: cells(['0:kick', '4:snare']),
+    },
+    'Drums only': {
+      beats: 16, tempo: 96, scale: 'pentatonic', root: 0, gridSound: 'Pluck', cells: {},
+      drums: cells(['0:kick', '7:kick', '10:kick', '4:snare', '12:snare'].concat(every(16, 0, 1, 'hat'))),
+    },
     'Empty grid': { beats: 16, tempo: 100, scale: 'pentatonic', root: 0, gridSound: 'Pluck', cells: {}, drums: {} },
   };
 
