@@ -12,6 +12,7 @@
     --accent: #8b6cff; --guide: #ffd43b; --drum: #ff9f43; --now: #3ddc97; --rec: #ff4d6d;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
   button, select, input { font: inherit; color: inherit; }
   button { cursor: pointer; }
@@ -91,6 +92,9 @@
   .pstat { font-size: 13px; color: var(--muted); min-height: 1.3em; }
   .pcard label { display: grid; gap: 2px; min-width: 0; color: var(--muted); font-size: 13px; }
   .pcard select, .ptop input { width: 100%; min-width: 0; }
+  .puse[aria-pressed=true] { background: var(--pc); border-color: var(--pc); color: #15121c; font-weight: 700; }
+  .tonote { --pc: #888; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; padding: 6px 10px; border: 1px solid var(--pc); border-radius: 10px; font-size: 14px; }
+  .tonote .quiet { padding: 3px 10px; font-size: 13px; }
   .cell.taken[aria-pressed=true] { background: transparent; border: 2px dashed var(--pc); }
   .keybar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
   .oct { display: flex; align-items: center; gap: 6px; color: var(--muted); }
@@ -151,6 +155,7 @@
       <label id="guideWrap" hidden><input id="guideOn" type="checkbox"> Light up the melody</label>
     </div>
     <div class="pianowrap"><div id="piano" class="piano" role="group"></div></div>
+    <p id="keysToNote" class="tonote" hidden><span class="pdot"></span> The laptop keys and this piano are playing <b id="keysToName"></b>. <button id="keysBack" class="quiet" type="button">Play the Keys sound again</button></p>
     <p id="guideHint" class="small" hidden>This loop comes with a melody: play the <span class="gdot"></span> gold key; the <span class="gring"></span> outlined key is the next note. Then turn the lights off and play it on your own.</p>
     <p id="keyHint" class="small"></p>
   </section>
@@ -159,9 +164,10 @@
     <div class="phead">
       <h2 id="playersH">Players <span class="sub">Picos and MIDI keyboards</span></h2>
       <button id="midiBtn" class="quiet" type="button">Connect MIDI instruments</button>
+      <button id="pretendBtn" class="quiet" type="button">Add a pretend player</button>
       <span id="midiStatus" class="status"></span>
     </div>
-    <p id="playersEmpty" class="small">Press Connect, then plug in one or more Picos. Each one gets its own card, colour and sound, and can take over a part of the loop.</p>
+    <p id="playersEmpty" class="small">Press Connect, then plug in one or more Picos. Each one gets its own card, colour and sound, and can take over a part of the loop. No Pico to hand? Add a pretend player and play it from the laptop keys.</p>
     <div id="players" class="pcards" aria-live="polite"></div>
     <p class="small">A player who takes over a part plays it instead of the loop: the loop leaves those notes out (the dashed squares) until that player unplugs.</p>
   </section>

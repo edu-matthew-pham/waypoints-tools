@@ -106,7 +106,7 @@
   var mySounds = store.get('jam-sounds', {});
   var st = store.get('jam-current', null) || clone(STARTERS['Pentatonic groove']);
   var keySound = store.get('jam-sound', null) || clone(PRESETS['Soft bells']);
-  var view = { keyMode: 'scale', oct: 0, guide: store.get('jam-guide', true) };
+  var view = { keyMode: 'scale', oct: 0, guide: store.get('jam-guide', true), keysTo: null };
   function saveCurrent() { store.set('jam-current', st); }
   function allSounds() { return Object.assign({}, PRESETS, mySounds); }
 
@@ -409,10 +409,10 @@
       k.setAttribute('aria-label', noteName(n) + ', note ' + n + (letters[n] ? ', laptop key ' + letters[n] : ''));
       if (letters[n]) k.appendChild(el('span', 'let', letters[n]));
       if (!black) k.appendChild(el('span', '', n % 12 === 0 ? noteName(n) : String(n)));
-      k.addEventListener('pointerdown', function (e) { e.preventDefault(); try { k.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } keyOn(n, 100); });
-      var up = function () { keyOff(n); };
+      k.addEventListener('pointerdown', function (e) { e.preventDefault(); try { k.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } var w = kw(); k.dataset.who = w; keyOn(n, 100, w); });
+      var up = function () { keyOff(n, k.dataset.who || 'k'); };
       k.addEventListener('pointerup', up); k.addEventListener('pointercancel', up); k.addEventListener('lostpointercapture', up);
-      k.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); e.stopPropagation(); keyOn(n, 100); } });
+      k.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); e.stopPropagation(); var w = kw(); k.dataset.who = w; keyOn(n, 100, w); } });
       k.addEventListener('keyup', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); up(); } });
       pianoKeys[n] = k; return k;
     }
@@ -451,15 +451,16 @@
     if (n === undefined) return;
     e.preventDefault();
     if (e.repeat || down[c] !== undefined) return;
-    down[c] = n; keyOn(n, 100);
+    down[c] = { n: n, who: kw() }; keyOn(n, 100, down[c].who);
   });
   document.addEventListener('keyup', function (e) {
-    var c = e.key.toLowerCase(), n = down[c];
-    if (n === undefined) return;
-    delete down[c]; keyOff(n);
+    var c = e.key.toLowerCase(), d = down[c];
+    if (d === undefined) return;
+    delete down[c]; keyOff(d.n, d.who);
   });
-  window.addEventListener('blur', function () { down = {}; allOff(); });
-  function octave(d) { view.oct = Math.max(-2, Math.min(2, view.oct + d)); allOff(); down = {}; buildKeyMap(); }
+  function keysOff() { allOff('k'); if (view.keysTo) allOff(view.keysTo); }
+  window.addEventListener('blur', function () { down = {}; keysOff(); });
+  function octave(d) { view.oct = Math.max(-2, Math.min(2, view.oct + d)); keysOff(); down = {}; buildKeyMap(); }
 
   // ---------- Players: each MIDI instrument (a Pico running usb_midi, or a USB MIDI keyboard) is its own player ----------
   // midi.js merges every instrument into one, so Jam Pad listens to each input itself to know who played. midi.js is
@@ -469,7 +470,26 @@
   var PARTS = [['', 'Jams over the loop'], ['bass', 'Takes over the bass'], ['notes', "Takes over the loop's notes"]];   // bass: the lowest note on each beat; drums keep going
   var players = store.get('jam-players', []).filter(function (p) { return p && p.id && COLOURS[p.ci]; });
   players.forEach(function (p) { p.input = null; });   // cards are remembered; instruments join them when plugged in
-  var midiAccess = null, cards = {};
+  var midiAccess = null, cards = {}, PRETEND = 'pretend';
+  // Who the laptop keys, the piano on screen and the pretend keyboard play: the Keys panel ('k'), or a pretend player.
+  function kw() { return view.keysTo && playerById(view.keysTo) ? view.keysTo : 'k'; }
+  function keysTo(id) {
+    keysOff(); down = {}; view.keysTo = id;
+    drawPlayers(); paintKeysTo();
+  }
+  function paintKeysTo() {
+    var p = view.keysTo && playerById(view.keysTo);
+    $('#keysToNote').hidden = !p;
+    if (p) { $('#keysToName').textContent = p.name || 'a pretend player'; $('#keysToNote').style.setProperty('--pc', COLOURS[p.ci]); }
+  }
+  // A pretend player stands in for a Pico, for testing or a demo: a card like any other, played from the laptop keys.
+  function addPretend() {
+    audio();
+    var p = newPlayer();
+    if (!p) { $('#midiStatus').textContent = COLOURS.length + ' players at most.'; return; }
+    p.input = PRETEND; p.name = 'Pretend ' + (p.ci + 1);
+    savePlayers(); keysTo(p.id); paintTaken();
+  }
   function playerById(id) { return players.filter(function (p) { return p.id === id; })[0]; }
   function savePlayers() { store.set('jam-players', players.map(function (p) { return { id: p.id, name: p.name, ci: p.ci, sound: p.sound, part: p.part }; })); }
   function taken() { var t = {}; players.forEach(function (p) { if (p.input && p.part) t[p.part] = t[p.part] || p; }); return t; }
@@ -485,7 +505,7 @@
   function syncInputs() {
     var live = {}, full = false;
     midiAccess.inputs.forEach(function (inp) { if (inp.state !== 'disconnected') live[inp.id] = inp; });
-    players.forEach(function (p) { if (p.input && !live[p.input]) { allOff(p.id); p.input = null; } });
+    players.forEach(function (p) { if (p.input && p.input !== PRETEND && !live[p.input]) { allOff(p.id); p.input = null; } });
     Object.keys(live).forEach(function (id) {
       var inp = live[id], p = players.filter(function (x) { return x.input === id; })[0];
       if (!p) p = players.filter(function (x) { return !x.input; })[0] || newPlayer();
@@ -512,14 +532,19 @@
       var card = el('div', 'pcard' + (p.input ? '' : ' empty')); card.style.setProperty('--pc', COLOURS[p.ci]);
       var top = el('div', 'ptop'), name = el('input');
       name.type = 'text'; name.value = p.name; name.maxLength = 20; name.setAttribute('aria-label', 'Player name');
-      name.addEventListener('input', function () { p.name = name.value; savePlayers(); });
+      name.addEventListener('input', function () { p.name = name.value; savePlayers(); if (view.keysTo === p.id) paintKeysTo(); });
       top.append(el('span', 'pdot'), name);
-      if (!p.input) {
+      if (!p.input || p.input === PRETEND) {
         var x = el('button', 'premove', '×'); x.type = 'button'; x.title = 'Remove this card'; x.setAttribute('aria-label', 'Remove ' + p.name);
-        x.addEventListener('click', function () { players.splice(players.indexOf(p), 1); savePlayers(); drawPlayers(); });
+        x.addEventListener('click', function () {
+          allOff(p.id); players.splice(players.indexOf(p), 1); savePlayers();
+          if (view.keysTo === p.id) keysTo(null); else drawPlayers();
+          paintTaken();
+        });
         top.append(x);
       }
-      var stat = el('div', 'pstat', p.input ? 'Plugged in: play!' : 'Waiting for a Pico');
+      var pretend = p.input === PRETEND;
+      var stat = el('div', 'pstat', pretend ? 'Pretend player' : p.input ? 'Plugged in: play!' : 'Waiting for a Pico');
       var snd = el('select'); snd.setAttribute('aria-label', p.name + ' sound');
       Object.keys(allSounds()).forEach(function (k) { var o = el('option', '', k); o.value = k; snd.appendChild(o); });
       snd.value = allSounds()[p.sound] ? p.sound : 'Pluck';
@@ -531,6 +556,12 @@
       var l1 = el('label', '', 'Sound'); l1.appendChild(snd);
       var l2 = el('label', '', 'Part'); l2.appendChild(part);
       card.append(top, stat, l1, l2);
+      if (pretend) {
+        var use = el('button', 'quiet puse', view.keysTo === p.id ? 'Playing from the laptop keys' : 'Play it from the laptop keys');
+        use.type = 'button'; use.setAttribute('aria-pressed', String(view.keysTo === p.id));
+        use.addEventListener('click', function () { keysTo(view.keysTo === p.id ? null : p.id); });
+        card.append(use);
+      }
       cards[p.id] = { card: card, stat: stat };
       box.appendChild(card);
     });
@@ -542,9 +573,12 @@
     c.card.classList.toggle('on', on);
     if (n !== undefined) c.stat.textContent = 'Playing ' + noteName(n) + ' (note ' + n + ')';
   }
-  midi.onNote(function (n, v) { keyOn(n, v); });   // the pretend keyboard plays the Keys sound
-  midi.onNoteOff(function (n) { keyOff(n); });
-  midi.onBend(function (b) { setBend(b); });
+  var pk = {};   // midi.js's pretend keyboard plays like the laptop keys (the Keys sound, or a pretend player)
+  midi.onNote(function (n, v) { pk[n] = kw(); keyOn(n, v, pk[n]); });
+  midi.onNoteOff(function (n) { keyOff(n, pk[n] || 'k'); delete pk[n]; });
+  midi.onBend(function (b) { setBend(b, kw()); });
+  $('#pretendBtn').addEventListener('click', addPretend);
+  $('#keysBack').addEventListener('click', function () { keysTo(null); });
   $('#midiBtn').addEventListener('click', function () {
     audio();
     if (midiAccess) { syncInputs(); return; }
@@ -628,7 +662,7 @@
     nextBeat = nextBeat % st.beats; shown = -1;
     saveCurrent(); drawGrid(); paintGuide(); e.target.blur();
   });
-  $('#keyMode').addEventListener('change', function (e) { view.keyMode = e.target.value; allOff(); buildKeyMap(); e.target.blur(); });
+  $('#keyMode').addEventListener('change', function (e) { view.keyMode = e.target.value; keysOff(); buildKeyMap(); e.target.blur(); });
   $('#octDown').addEventListener('click', function () { octave(-1); });
   $('#octUp').addEventListener('click', function () { octave(1); });
   $('#clear').addEventListener('click', function () { st.cells = {}; st.drums = {}; delete st.guide; saveCurrent(); drawGrid(); paintGuide(); });
@@ -739,7 +773,7 @@
 
   // ---------- Start ----------
   if (!SCALES[st.scale] || !(st.beats === 8 || st.beats === 16)) st = clone(STARTERS['Pentatonic groove']);
-  paintTop(); paintPlay(); fillSoundMenus(); paintSound(); fillLoops(); drawGrid(); buildKeyMap(); paintRec(); drawPlayers(); paintGuide();
+  paintTop(); paintPlay(); fillSoundMenus(); paintSound(); fillLoops(); drawGrid(); buildKeyMap(); paintRec(); drawPlayers(); paintGuide(); paintKeysTo();
   requestAnimationFrame(frame);
   window.jam = { state: function () { return st; }, players: function () { return players; }, play: play, stop: stop, keyOn: keyOn, keyOff: keyOff };   // for testing
 })();
