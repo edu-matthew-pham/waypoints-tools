@@ -1,4 +1,4 @@
-# Jam (prototype)
+# Jam Pad (prototype)
 
 A jam tool for the Year 10 web route: a loop grid, a keyboard you play over it, sounds and a recorder. It is the
 example and the ceiling for the student synth project; students then build their own, simpler synth from scratch.
@@ -17,5 +17,5 @@ example and the ceiling for the student synth project; students then build their
 
 Static, no accounts, nothing sent anywhere; storage is per browser (`localStorage`).
 
-Not yet decided: the final name, and a fixed version per school year with a short teacher guide. Later (Term 4): a
+Still to do: a fixed version per school year with a short teacher guide. Later (Term 4): a
 looper, several instruments with a mixer, a shared class tempo.

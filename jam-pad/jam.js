@@ -1,4 +1,4 @@
-/* Jam (prototype): a loop grid, a keyboard you play over it (laptop keys, mouse or MIDI), sounds and a recorder.
+/* Jam Pad (prototype): a loop grid, a keyboard you play over it (laptop keys, mouse or MIDI), sounds and a recorder.
    Uses the lessons' words: wave, attack, release, volume, key, note numbers, beats, tempo.
    The grid comes from the sequencer board widget; MIDI in is web-helpers/midi.js unchanged; the .mid writer is the
    midi board widget's. Everything stays in this browser (localStorage); nothing is sent anywhere. */
