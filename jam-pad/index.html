@@ -83,6 +83,25 @@
   .gdot { display: inline-block; width: 11px; height: 11px; border-radius: 3px; background: var(--guide); vertical-align: -1px; }
   .gring { display: inline-block; width: 11px; height: 11px; border-radius: 3px; box-shadow: inset 0 0 0 2px var(--guide); vertical-align: -1px; }
 
+  /* Your pad: the Pico's buttons as they are laid out */
+  .pad { display: grid; gap: 8px; margin: 0 auto; user-select: none; touch-action: none; }
+  .pk { --pc: #888; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--panel2); border: 2px solid var(--line); border-radius: 12px; color: var(--ink); }
+  .pk b { font-size: 18px; }
+  .pk .pkn { font-size: 11px; color: var(--muted); }
+  .pk.none { opacity: .5; }
+  .pk.grid-lit { background: #3a3150; }
+  .pk.guide-next { border-color: var(--guide); box-shadow: inset 0 0 0 2px var(--guide); }
+  .pk.guide { background: var(--guide); border-color: var(--guide); color: #15121c; }
+  .pk.held { background: var(--now); border-color: var(--now); color: #10241a; }
+  .pk.pheld { background: var(--pc); border-color: var(--pc); color: #15121c; }
+  .pk.guide .pkn, .pk.held .pkn, .pk.pheld .pkn { color: #15121c; }
+  .pk.pick { outline: 3px dashed var(--accent); outline-offset: 2px; }
+  .padsetup { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .padsetup summary { cursor: pointer; font-weight: 700; }
+  .padsetup .phead { margin-top: 8px; }
+  .padcode { display: flex; align-items: flex-start; gap: 8px; }
+  .padcode pre { margin: 0; padding: 8px 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; overflow-x: auto; }
+
   /* Learn a song: the tune strip */
   .roll { overflow-x: auto; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 6px 0; scroll-behavior: smooth; }
   .rollin { position: relative; min-width: 100%; }
@@ -168,12 +187,29 @@
   <section class="panel" aria-labelledby="keysH">
     <div class="phead keybar">
       <h2 id="keysH">Keys <span class="sub">play along</span></h2>
+      <label>Show <select id="showAs"><option value="piano">piano</option><option value="pad">your pad</option></select></label>
       <label>Laptop keys play <select id="keyMode"><option value="scale">notes in the scale</option><option value="all">every note</option></select></label>
       <div class="oct">Octave <button id="octDown" type="button" aria-label="Octave down">−</button><output id="octOut"></output><button id="octUp" type="button" aria-label="Octave up">+</button></div>
       <label id="guideWrap" hidden><input id="guideOn" type="checkbox"> Light up the melody</label>
     </div>
     <div class="judgebar" aria-live="polite"><span id="judge" class="judge"></span><span id="streak"></span></div>
-    <div class="pianowrap"><div id="piano" class="piano" role="group"></div></div>
+    <div id="pianoWrap" class="pianowrap"><div id="piano" class="piano" role="group"></div></div>
+    <div id="padWrap" hidden>
+      <div id="pad" class="pad" role="group" aria-label="Your pad, key 0 at the top left"></div>
+      <p id="padMissing" class="small" hidden></p>
+      <details id="padSetup" class="padsetup">
+        <summary>Set up your pad</summary>
+        <div class="phead">
+          <label>Layout <select id="padLayout"></select></label>
+          <label>Size <select id="padSize"><option value="4x4">4 × 4</option><option value="4x2">4 × 2</option><option value="8x1">8 in a row</option><option value="2x2">2 × 2</option><option value="3x3">3 × 3</option></select></label>
+          <input id="padName" type="text" maxlength="30" placeholder="Name your layout" aria-label="Layout name">
+          <button id="padSave" class="quiet" type="button">Save</button>
+          <button id="padDelete" class="quiet" type="button">Delete</button>
+        </div>
+        <p class="small"><span id="padPickMsg"></span> Then it moves to the next pad, so you can tap the first one and press your keys in order. <label>Type a note <input id="padNote" type="text" size="5" placeholder="C4"></label></p>
+        <div class="padcode"><pre><code id="padCode"></code></pre><button id="padCopy" class="quiet" type="button">Copy</button></div>
+      </details>
+    </div>
     <p id="keysToNote" class="tonote" hidden><span class="pdot"></span> The laptop keys and this piano are playing <b id="keysToName"></b>. <button id="keysBack" class="quiet" type="button">Play the Keys sound again</button></p>
     <p id="guideHint" class="small" hidden>This loop comes with a melody: play the <span class="gdot"></span> gold key; the <span class="gring"></span> outlined key is the next note. Then turn the lights off and play it on your own.</p>
     <p id="keyHint" class="small"></p>
