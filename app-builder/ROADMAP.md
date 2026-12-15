@@ -384,26 +384,49 @@ Guide (14 Dec 2026, 2.3.0): "Blocks and event text", every block as a block and 
 built with App Builder (`guide-src/`, `guide/`; README › The guide) and linked from the Events tab. Drafted on the
 tutorials site, moved here so it stands alone like robotsim (Matthew, 14 Dec).
 
-## 15. Year 10, student-written Embed components and extensions *(idea, 16 Dec 2026, Matthew; not planned in detail)*
+## 15. Year 10, Extensions and Embed *(plan, 16 Dec 2026, Matthew)*
 
-Explored using Jam Pad as a stress test for App Builder's flexibility, and considering whether App Builder could replace
-Python for some Year 10 classes (where classical OOP is often a reach for mixed-ability electives).
+Explored using Jam Pad as a stress test for App Builder's flexibility, and growing App Builder from a Year 7–8
+prototype tool into a **flagship, marketable free tool spanning Years 7–10** (strong enough to replace Python for
+mixed-ability Year 10 classes where classical OOP is a reach).
 
-- **Where the ceiling is:** App Builder's logic and data model (tables, linked tables, functions, Event Text) already
-  stretch well into Year 10; the main ceiling for richer "featured" apps is UI composition (`Dropdown`, `Repeater` for
-  data-driven cards/rows, and `Stack` / `Scroll area` / state-preserving `Tabs` — §1 and §5) plus Editable Event Text
-  (§14 step 3) for genuine text-coding fluency.
-- **Student-written `Embed` components (the text-coding bridge):** Keep App Builder's core lightweight, and let Year 10
-  students write small, focused HTML/CSS/JS widgets (e.g. a Web Audio synth, canvas visualiser, or custom keypad) wired
-  into the app via `Sends` / `Listens for`. They practise real text code without whole-app boilerplate. Small needs: an
-  in-editor code box for `Embed` (iterating inside App Builder rather than copy-pasting from outside) and a "Show on
-  screen" toggle for headless components (like `Sound`'s "Show a player"). Note: Web Audio works inside
-  `sandbox="allow-scripts"`, while Web MIDI is blocked in opaque sandboxed iframes.
-- **Optional extension packs (niche components students use, not write):** Like MakeCode or Scratch extensions — off by
-  default per project so Years 7–8 never see them, toggled on when needed for specialised domains or browser permissions
-  that don't fit a sandboxed `Embed` (e.g. Web MIDI, General MIDI synth, Charts). Fits the existing registry model
-  (`components.js`, `catalog.js`, `component-ui.js`, `features.js`) and keeps headless tests working. Both approaches
-  can pair (e.g. a MIDI extension sending notes to a student-written synth `Embed`).
+**The 3-layer rule:**
+- **Core** stays lean and general-purpose (layout, data-driven UI, themes, Editable Event Text) — approachable for
+  Year 7, polished enough for Year 10.
+- **Extensions** (off by default, toggled on per project) cover as many specialised, heavy, or browser-permissioned
+  capabilities as possible as first-class blocks — giving flagship range across subjects without bloating Year 7–8.
+- **`Embed`** is strictly for things Core + Extensions don't provide, **or** for Year 10 students to hand-code a small
+  40–80 line HTML/CSS/JS version of an extension and wire it into their own app via `Sends` / `Listens for`.
+
+**Phased plan:**
+1. **Phase 1 — Core polish & Year 10 text foundation:**
+   - `Dropdown` component + project-level **Themes** (`Light`, `Dark`, `Warm`, `High contrast` + accent colour) and
+     `disabled` state so built apps look modern out of the box.
+   - **Editable Event Text** (§14 step 3: CodeMirror 6, autocomplete from `nameKinds`/`matchLine`, red/amber underlines,
+     side block palette).
+   - **Layout & state-preserving views** (§5: `Stack` row/column with optional scroll, `Tabs` that keep state).
+   - **`Repeater`** (data-driven cards stamped per row of a Table/List, with `Card.row` / `Card.index`).
+2. **Phase 2 — Extensions system & starter packs:**
+   - `project.extensions = []` (Event Text: `- extension charts`), opt-in Extensions dialog (hidden at Levels 1–3,
+     off by default at Level 4). Registry-driven (`src/extensions/<id>.js`), testable headlessly in Node, lazy-loading
+     any heavy browser libraries only when enabled.
+   - First 3 packs (proving visual, audio, and browser-permission extensions):
+     - **`charts`** (`Chart` bound to a Table: bar, line, pie, scatter),
+     - **`synth`** (Web Audio notes/drums + wave/attack/release/volume, optional GM instruments),
+     - **`midi`** (Web MIDI in: `MIDI note pressed/released`, `MIDI CC`, connecting directly to Pico instruments).
+   - Next wave: **`model`** (loads Pattern Trainer `../trainer/` `my_model.json` ~210 KB heads for Pictures, Body poses
+     and Sounds — plain JS forward pass, no TF.js needed, lazy-loading MediaPipe + `.tflite`/`.task` from `../trainer/`
+     for zero-install ML apps on Chromebooks/iPads), **`serial`** (micro:bit/Pico sensors into a Table), **`map`**,
+     and **`webdata`** (allow-listed JSON `fetch`).
+3. **Phase 3 — `Embed` upgraded for Year 10:**
+   - In-editor code box for `Embed` (reusing CodeMirror, with a 15-line `postMessage` starter) and a **"Show on
+     screen"** toggle (off = headless component, like `Sound`'s "Show a player").
+   - Year 10 flow: build an app with an Extension + Editable Event Text, then turn off the extension and recreate a
+     lightweight version in `Embed` (e.g. Web Audio synth, piano strip, Canvas visualiser, SVG gauge).
+4. **Phase 4 — Flagship front door & sharing (free layer):**
+   - Drop "(prototype)" and settle on a distinct name; add a Landing / "For Teachers" front door with 5–6 live
+     showcase apps; polish `play-page.js` ("Made with …" + optional Remix); add Table/Drawing Export (`.csv`/`.json`/`.png`).
+5. **Phase 5 — Later sustainability (parked until adoption):** see §16.
 
 ## 16. Flagship positioning and later sustainability *(idea, 16 Dec 2026, Matthew; not planned in detail)*
 
