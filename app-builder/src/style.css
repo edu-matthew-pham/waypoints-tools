@@ -1083,3 +1083,18 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .ab-run-full .view-run .stage-col { width: 100%; max-width: 100%; display: flex; flex-direction: column; align-items: center; }
 .ab-run-full .view-run .run-bar { width: 100%; justify-content: center; margin-bottom: 10px; }
 .ab-run-full .view-run .run-screen { color: #cbd5e1; }
+
+/* Clearer separation between editable starting tables and read-only live monitor (16 Dec 2026) */
+.start-head { display: none; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 4px 0 2px; }
+.ab-running .start-head { display: block; }
+.tbl-live .live-wrap { margin-top: 8px; background: #f4f7fe; border: 1px solid #d7e2f8; border-left: 3px solid var(--accent); border-radius: 8px; padding: 5px 8px; }
+.tbl-live .live-wrap.changed { background: #ecfdf5; border-color: #bbf7d0; border-left-color: #16a34a; }
+.tbl-live .live-head { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; list-style: none; user-select: none; }
+.tbl-live .live-head::-webkit-details-marker { display: none; }
+.tbl-live .live-head::before { content: '▸'; font-size: 11px; color: var(--muted); width: 10px; }
+.tbl-live .live-wrap[open] > .live-head::before { content: '▾'; }
+.tbl-live .live-badge { font-weight: 700; font-size: 10.5px; letter-spacing: .04em; padding: 1px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.tbl-live .live-wrap.changed .live-badge { background: #dcfce7; color: #15803d; }
+.tbl-live .live-meta { color: var(--ink); font-weight: 500; }
+.tbl-live .live-ro { margin-left: auto; font-size: 10.5px; color: var(--muted); font-style: italic; }
+.tbl-live table.live { margin-top: 6px; font-family: var(--mono, ui-monospace, monospace); font-size: 12px; background: rgba(255, 255, 255, .75); border-radius: 6px; }

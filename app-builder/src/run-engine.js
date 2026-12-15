@@ -73,21 +73,33 @@ export const nowText = (name, w = lastNow) => {
   return `${v.length} ${tbl ? 'row' : 'item'}${v.length === 1 ? '' : 's'}`;
 };
 // The live rows of a table while the app runs (empty when it isn't running). Cells that changed since the last
-// drawing flash, so a For each or a Sort can be seen working.
+// drawing flash, so a For each or a Sort can be seen working. Collapsed by default while identical to starting rows,
+// auto-expands when rows change, and respects manual collapse/expand.
 const lastRows = new Map();
+const livePref = new Map(); // tableName -> true (user opened) | false (user closed)
 export function liveTable(name, w = lastNow) {
   const rows = w?.vars[name];
-  if (!w || !Array.isArray(rows)) { lastRows.delete(name); return null; }
+  if (!w || !Array.isArray(rows)) { lastRows.delete(name); livePref.delete(name); return null; }
   const fields = w.fields?.[name] || [...new Set(rows.flatMap((r) => (isRec(r) ? Object.keys(r) : [])))];
   const before = lastRows.get(name);
   lastRows.set(name, rows);
-  return h('div', { class: 'live-wrap' }, h('div', { class: 'muted live-head' }, 'Now (while the app runs):'),
+  const startRows = S.project?.variables?.find((v) => v.name === name && v.table)?.value;
+  const sameAsStart = Array.isArray(startRows) && JSON.stringify(rows) === JSON.stringify(startRows);
+  const open = livePref.has(name) ? livePref.get(name) : !sameAsStart;
+  const countLabel = `${rows.length} row${rows.length === 1 ? '' : 's'}`;
+  const det = h('details', { class: 'live-wrap' + (sameAsStart ? ' same' : ' changed'), open: open ? '' : null, 'data-ab': 'live-table:' + name },
+    h('summary', { class: 'live-head' },
+      h('span', { class: 'live-badge' }, '● LIVE'),
+      h('span', { class: 'live-meta' }, sameAsStart ? `same as start (${countLabel})` : `${countLabel} · changed`),
+      h('span', { class: 'live-ro' }, 'read-only')),
     h('table', { class: 'live' },
       h('thead', {}, h('tr', {}, h('th', { class: 'rn' }, '#'), fields.map((f) => h('th', {}, f)))),
       h('tbody', {}, rows.length ? rows.map((r, i) => h('tr', {}, h('td', { class: 'rn' }, String(i)),
         fields.map((f) => h('td', { class: before && before[i]?.[f] !== r?.[f] ? 'chg' : null },
         isSoundValue(r?.[f]) ? '🔊 Recording' : isPictureValue(r?.[f]) ? h('img', { class: 'cell-pic', src: mediaSrc(r[f]), alt: '' }) : r?.[f] === undefined ? '' : String(r[f])))))
         : [h('tr', {}, h('td', { colspan: String(fields.length + 1), class: 'muted' }, 'No rows'))])));
+  det.addEventListener('toggle', () => livePref.set(name, det.open));
+  return det;
 }
 export function showNow(w) {
   lastNow = w;

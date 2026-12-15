@@ -49,6 +49,11 @@ test('Themes, Dropdown, Tabs, Cards and Chart render and interact in Run', async
   await p.click(".view-run [data-ab='widget:Deck'] .card-item >> nth=1");
   await p.waitForFunction(() => document.querySelector(".view-run [data-ab='widget:Msg']")?.textContent === 'Card: Tue');
 
+  // Unchanged live table starts collapsed as a read-only LIVE monitor strip, and expands on click
+  assert.equal(await p.getAttribute("[data-ab='live-table:Sales']", 'open'), null);
+  await p.click("[data-ab='live-table:Sales'] summary");
+  assert.notEqual(await p.getAttribute("[data-ab='live-table:Sales']", 'open'), null);
+
   // Full screen toggle in Run mode
   await p.click("[data-ab='run-fullscreen']");
   assert.equal(await p.evaluate(() => document.documentElement.classList.contains('ab-run-full')), true);

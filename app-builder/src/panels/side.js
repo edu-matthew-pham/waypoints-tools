@@ -459,6 +459,7 @@ function tableSection() {
           S.project.variables = S.project.variables.filter((x) => x !== v); hooks.commit();
           if (links.length) hooks.notify(`${links.map((l) => `${l.table.name}.${l.field.name}`).join(', ')} no longer link${links.length === 1 ? 's' : ''} anywhere (now plain text).`);
         } }, '×')),
+      h('div', { class: 'start-head' }, 'Starting rows (edit)'),
       grid,
       h('div', { class: 'tbl-tools' }, addRowBtn, pasteBtn, jsonBtn),
       jsonOpen.has(v.name) ? jsonView(v) : null,
