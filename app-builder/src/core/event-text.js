@@ -64,7 +64,7 @@ export function lineText(kind, item, screens = []) {
       case 'screen': return screens.find((s) => s.id === v)?.name ?? v;
       case 'key': return v === 'any' ? 'Any' : String(v); // the key's own name, as JavaScript calls it: Space, ArrowUp, A
       case 'operator': return OPS[v] ?? v;
-      case 'filterOp': return v === 'contains' ? 'contains' : '==';
+      case 'filterOp': return v === 'containsAll' ? 'contains all' : v === 'contains' ? 'contains' : '==';
       case 'onoff': return v === 'off' ? 'false' : 'true';
       case 'showhide': return v === 'hide' ? 'Hide' : 'Show';
       case 'posSize': return SIZE_WORD[v] ?? v;
@@ -157,6 +157,7 @@ function propWords(kind, key, v) {
     case 'source': return `shows: ${word(v)}`;
     case 'player': return `player: ${yn(v)}`;
     case 'showBox': return `show box: ${yn(v)}`;
+    case 'filterMode': return v === 'any' ? 'match: any' : '';
     case 'on': return `on: ${yn(v)}`;
     case 'shutter': return `take-photo button: ${yn(v)}`;
     case 'look': return `look: ${word(v)}`;

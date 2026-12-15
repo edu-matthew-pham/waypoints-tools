@@ -207,7 +207,8 @@ export class Runtime {
     if (inst.selected !== index) { inst.selected = index; this.#changed(); }
     this.fire('itemClicked', { object: inst.object, instance: inst, clicked: { object: inst.object, index, item: items[index] } });
   }
-  // Faceted view filter (AND across fields, OR within a list of values on one field; "" or [] clears that field).
+  // Faceted view filter (top-level AND by default, or OR when filterMode === 'any';
+  // within a list on one field: OR for '=' / 'contains', AND for 'containsAll'; "" or [] clears that field).
   setFilter(inst, field, op, value) {
     const key = fmt(field).trim();
     if (!key) {
@@ -216,7 +217,7 @@ export class Runtime {
       const empty = value === '' || value == null || (Array.isArray(value) && value.length === 0);
       inst.filters ||= {};
       if (empty) delete inst.filters[key];
-      else inst.filters[key] = { op: op === 'contains' ? 'contains' : '=', value: Array.isArray(value) ? [...value] : value };
+      else inst.filters[key] = { op: op === 'containsAll' ? 'containsAll' : op === 'contains' ? 'contains' : '=', value: Array.isArray(value) ? [...value] : value };
     }
     inst.selected = null;
     this.#changed();
@@ -226,16 +227,19 @@ export class Runtime {
     if (!Array.isArray(items)) return items;
     const entries = inst?.filters ? Object.entries(inst.filters) : [];
     if (!entries.length) return items;
-    const matchOne = (cell, op, target) => (op === 'contains'
+    const matchOne = (cell, op, target) => (op === 'contains' || op === 'containsAll'
       ? fmt(cell).toLowerCase().includes(fmt(target).toLowerCase())
       : compare(cell, '=', target));
-    return items.filter((row) => entries.every(([field, { op, value }]) => {
+    const matchEntry = (row, [field, { op, value }]) => {
       const targets = Array.isArray(value) ? value : [value];
       if (!targets.length) return true;
-      if (!isRecord(row)) return targets.some((t) => matchOne(row, op, t));
-      if (field.toLowerCase() === 'any') return Object.values(row).some((v) => targets.some((t) => matchOne(v, op, t)));
-      return field in row && targets.some((t) => matchOne(row[field], op, t));
-    }));
+      const check = op === 'containsAll' ? 'every' : 'some';
+      if (!isRecord(row)) return targets[check]((t) => matchOne(row, op, t));
+      if (field.toLowerCase() === 'any') return targets[check]((t) => Object.values(row).some((v) => matchOne(v, op, t)));
+      return field in row && targets[check]((t) => matchOne(row[field], op, t));
+    };
+    const combine = inst?.props?.filterMode === 'any' ? 'some' : 'every';
+    return items.filter((row) => entries[combine]((entry) => matchEntry(row, entry)));
   }
   // An Embed's page sent a value (already checked: a name it lists, one plain value). Sim.period reads the latest.
   embedMessage(instanceId, name, value) {
@@ -621,6 +625,7 @@ export class Runtime {
           props: { x: d.x ?? 0, y: d.y ?? 0, w: d.w ?? kind.props.w, h: d.h ?? kind.props.h, text: d.text ?? kind.props.text, visible: d.visible !== false },
         };
         for (const [k, v] of Object.entries(kind.extra || {})) inst.props[k] = d[k] ?? v;
+        if (d.filterMode) inst.props.filterMode = d.filterMode;
         if (kind.exposes?.includes('playing')) inst.props.playing = false;
         if (od.kind === 'drawing') { inst.props.lines = 0; inst.props.picture = ''; }
         if (od.kind === 'recorder') Object.assign(inst.props, { file: '', length: 0, start: 0, end: 0, recording: false });

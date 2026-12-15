@@ -276,6 +276,13 @@ export function initDesign(root) {
         extra.push(pickField('Title field', 'titleField'), pickField('Details field', 'bodyField'), pickField('Picture field', 'pictureField'));
       }
     }
+    if (['table', 'repeater', 'list', 'chart'].includes(obj.kind) && (!S.rf || S.rf.tables)) {
+      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Match filters'),
+        h('select', { class: 'ctl', 'data-ab': 'prop:filterMode', 'aria-label': 'Match filters',
+          onchange: (e) => { if (e.target.value === 'any') inst.filterMode = 'any'; else delete inst.filterMode; hooks.commit(); } },
+          h('option', { value: 'all', selected: inst.filterMode !== 'any' }, 'All filters (AND)'),
+          h('option', { value: 'any', selected: inst.filterMode === 'any' }, 'Any filter (OR)'))));
+    }
     if (obj.kind === 'dropdown') {
       const sources = S.project.variables.filter((v) => isList(v) || isTable(v));
       const bound = sources.find((v) => v.name === inst.source);

@@ -97,3 +97,45 @@ test('Faceted Filter view: AND across fields, OR within list, contains on any, a
   assert.equal(rt.viewItems(cards).length, 4);
   assert.equal(rt.tableOf('Recipes').length, 4);
 });
+
+test('Filter both levels: match: any (top-level OR) and contains all (inner-level AND)', () => {
+  const src = `# App Two-level filter
+- table Tasks: title, priority, overdue, tags
+
+  | title | priority | overdue | tags |
+  |---|---|---|---|
+  | Tax | high | no | finance, urgent |
+  | Milk | low | yes | home, quick |
+  | Essay | low | no | school, urgent, quick |
+
+# Screen Main
+- AnyCards: cards; shows: Tasks; titleField: title; match: any
+- AllCards: cards; shows: Tasks; titleField: title
+- BtnOr: button "Urgent or Overdue"
+- BtnTagsAll: button "Urgent AND Quick"
+
+## BtnOr clicked
+- Filter AnyCards: "priority" == "high"
+- Filter AnyCards: "overdue" == "yes"
+
+## BtnTagsAll clicked
+- Filter AllCards: "tags" contains all ["urgent", "quick"]
+`;
+  const r = readEventText(src);
+  assert.deepEqual(r.errors, []);
+  const printed = eventText(r.project);
+  assert.match(printed, /match: any/);
+  assert.match(printed, /contains all \["urgent", "quick"\]/);
+  assert.deepEqual(readEventText(printed).errors, []);
+
+  const rt = new Runtime(r.project);
+  rt.start();
+
+  // Top-level OR (match: any): priority == high OR overdue == yes -> Tax, Milk
+  rt.click(rt.instancesOf('BtnOr')[0].id);
+  assert.deepEqual(rt.viewItems(rt.instancesOf('AnyCards')[0]).map((x) => x.title), ['Tax', 'Milk']);
+
+  // Inner-level AND (contains all): tags has BOTH "urgent" AND "quick" -> Essay only
+  rt.click(rt.instancesOf('BtnTagsAll')[0].id);
+  assert.deepEqual(rt.viewItems(rt.instancesOf('AllCards')[0]).map((x) => x.title), ['Essay']);
+});

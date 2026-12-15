@@ -618,7 +618,7 @@ export function defaultParams(entry, scope) {
 }
 
 export const SORT_DIRS = [['up', 'A to Z, smallest first'], ['down', 'Z to A, biggest first']];
-export const FILTER_OPS = [['=', 'is'], ['contains', 'contains']];
+export const FILTER_OPS = [['=', 'is'], ['contains', 'contains'], ['containsAll', 'contains all']];
 
 // Structural checks the editor shows as warnings. Returns [{ id, message }].
 // inFunction: the events are a function's body (no triggers there: calling it is what starts it).
