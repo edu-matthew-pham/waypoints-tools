@@ -32,6 +32,9 @@ example and the ceiling for the student synth project; students then build their
   layout changes so the card's pad redraws itself in any layout. **Drums:** notes on channel 10 play General MIDI
   drums (kick, snare, hats, clap, toms, crash, ride, rim, cowbell, shaker, tambourine, congas), made in the browser;
   a drum card shows drum names, flashes on each hit, has no song lights and no Sound choice.
+- **Pretend players** stand in for a Pico: their card has a Layout choice (scale, every note, drums) and Key − / C / +
+  (what a Pico's Shift + 0–2 and 12–14 do), and while one has the laptop keys, 1234 / QWER / ASDF / ZXCV are its pad,
+  row by row, as on the Pico simulator's keypad.
 - **Loops are the advanced part:** hidden until "Loops (advanced)" is ticked in the top bar; the loop's own controls
   (Play, tempo, scale, key, beats, loop menu) live in its panel. With loops off the keys play C major and player cards
   have no Part choice.

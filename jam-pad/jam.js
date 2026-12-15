@@ -523,6 +523,14 @@
     if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
     var c = e.key.toLowerCase();
     if (e.key === ' ' && e.target.tagName !== 'BUTTON' && view.loops) { e.preventDefault(); if (!e.repeat) (playing ? stop : play)(); return; }
+    var pp = view.keysTo && playerById(view.keysTo);
+    if (pp && pp.pad && PAD_KEYS.indexOf(c) >= 0) {   // a pretend player: the keys are its pad, row by row
+      e.preventDefault();
+      var pn = pp.pad.notes[PAD_KEYS.indexOf(c)];
+      if (pn == null || e.repeat || down[c] !== undefined) return;
+      if (pp.layoutMode === 2) { drumHit(pn, 100, pp.id); return; }
+      down[c] = { n: pn, who: pp.id }; keyOn(pn, 100, pp.id); return;
+    }
     if (c === 'z' || c === 'x') { if (!e.repeat) octave(c === 'z' ? -1 : 1); return; }
     var n = keyMap[c];
     if (n === undefined) return;
@@ -535,6 +543,8 @@
     if (d === undefined) return;
     delete down[c]; keyOff(d.n, d.who);
   });
+  // A pretend player's pad on the laptop keys: four rows, as the Pico simulator's keypad does.
+  var PAD_KEYS = '1234qwerasdfzxcv';
   function keysOff() { allOff('k'); if (view.keysTo) allOff(view.keysTo); }
   window.addEventListener('blur', function () { down = {}; keysOff(); });
   function octave(d) { view.oct = Math.max(-2, Math.min(2, view.oct + d)); keysOff(); down = {}; buildKeyMap(); }
@@ -967,6 +977,7 @@
   function paintKeysTo() {
     var p = view.keysTo && playerById(view.keysTo);
     $('#keysToNote').hidden = !p;
+    $('#keyHint').hidden = !!p;   // the laptop keys are the pretend player's pad, not the scale
     if (p) { $('#keysToName').textContent = p.name || 'a pretend player'; $('#keysToNote').style.setProperty('--pc', COLOURS[p.ci]); }
   }
   // A pretend player stands in for a Pico, for testing or a demo: a card like any other, played from the laptop keys.
@@ -975,7 +986,7 @@
     var p = newPlayer();
     if (!p) { $('#midiStatus').textContent = COLOURS.length + ' players at most.'; return; }
     p.input = PRETEND; p.name = 'Pretend ' + (p.ci + 1);
-    savePlayers(); keysTo(p.id); paintTaken();
+    pretendLayout(p, 0, 60); keysTo(p.id); paintTaken();
   }
   function playerById(id) { return players.filter(function (p) { return p.id === id; })[0]; }
   function savePlayers() { store.set('jam-players', players.map(function (p) { return { id: p.id, name: p.name, ci: p.ci, sound: p.sound, part: p.part, pad: p.pad, show: p.show }; })); }
@@ -1025,6 +1036,16 @@
   //   ControlChange(32 + k, note)   pad k (0 to 15) plays this note (0 = no note): sent when the layout changes, so
   //                                 the card's pad redraws itself in any layout, nothing to guess
   var CC_KEY = 20, CC_SHIFT = 21, CC_LAYOUT = 22, CC_PAD0 = 32;
+  // A pretend player has no code, so its card makes the same three layouts a Pico's code would: the major scale from
+  // the key, every note from the key, or a drum kit (General MIDI, row by row).
+  var DRUM_KIT = [36, 38, 42, 46, 39, 45, 47, 50, 49, 51, 37, 56, 70, 54, 64, 63];
+  function pretendLayout(p, layout, key) {
+    allOff(p.id);
+    p.layoutMode = layout; p.key = key;
+    var notes = C_MAJOR.map(function (x, i) { return layout === 2 ? DRUM_KIT[i] : layout === 1 ? key + i : key + x; });
+    p.pad = { name: 'Pretend: ' + LAYOUT_NAMES[layout], cols: 4, rows: 4, notes: notes, key: key, changed: false };
+    savePlayers(); drawPlayers();
+  }
   var LAYOUT_NAMES = ['Scale', 'Every note', 'Drums'];
   var drawSoon = null;
   function laterDraw() { clearTimeout(drawSoon); drawSoon = setTimeout(function () { savePlayers(); drawPlayers(); }, 40); }   // layouts arrive as a burst of 16
@@ -1109,9 +1130,25 @@
       var l3 = el('label', '', 'Pad layout'); l3.appendChild(lay);
       card.append(top, info, stat, tabs, vbox, miss);
       if (!drums) card.append(l1);   // drums have their own sounds
-      card.append(l3);
+      if (!pretend) card.append(l3);   // a pretend player has its own layout controls
       if (view.loops) card.append(l2);   // taking over a part only matters with loops on
       if (pretend) {
+        var ctl = el('div', 'pctl');
+        var lsel = el('select'); lsel.setAttribute('aria-label', p.name + ' layout');
+        LAYOUT_NAMES.forEach(function (nm, i) { var o = el('option', '', nm); o.value = String(i); lsel.appendChild(o); });
+        lsel.value = String(p.layoutMode || 0);
+        lsel.addEventListener('change', function () { pretendLayout(p, Number(lsel.value), p.key || 60); });
+        var ll = el('label', '', 'Layout'); ll.appendChild(lsel); ctl.appendChild(ll);
+        if (p.layoutMode !== 2) {
+          var kb = el('div', 'pkey'); kb.appendChild(el('span', '', 'Key'));
+          [['\u2212', -1, 'Key down a semitone'], ['C', 0, 'Key back to C'], ['+', 1, 'Key up a semitone']].forEach(function (b) {
+            var btn = el('button', 'quiet', b[0]); btn.type = 'button'; btn.title = b[2];
+            btn.addEventListener('click', function () { var k = p.key || 60; pretendLayout(p, p.layoutMode || 0, b[1] === 0 ? 60 : Math.max(36, Math.min(84, k + b[1]))); });
+            kb.appendChild(btn);
+          });
+          ctl.appendChild(kb);
+        }
+        card.append(ctl);
         var use = el('button', 'quiet puse', view.keysTo === p.id ? 'Playing from the laptop keys' : 'Play it from the laptop keys');
         use.type = 'button'; use.setAttribute('aria-pressed', String(view.keysTo === p.id));
         use.addEventListener('click', function () { keysTo(view.keysTo === p.id ? null : p.id); });

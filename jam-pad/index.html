@@ -117,6 +117,10 @@
   .piano.mini .pheld, .cardpad .pk.pheld { background: var(--pc); border-color: var(--pc); }
   .pmiss { font-size: 12px; color: var(--muted); min-height: 0; }
   .pinfo { font-size: 14px; font-weight: 700; color: var(--pc); }
+  .pctl { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+  .pctl label { flex: 1; min-width: 110px; }
+  .pkey { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
+  .pkey button { padding: 3px 9px; }
   .cardpad.drums .pk b { font-size: 10px; line-height: 1.1; text-align: center; }
   .pinfo:empty { display: none; }
   .pcard.moded { border-style: dashed; }
@@ -221,7 +225,7 @@
       <p id="padMissing" class="small" hidden></p>
       <button id="padSetupBtn" class="quiet" type="button">Set up this pad</button>
     </div>
-    <p id="keysToNote" class="tonote" hidden><span class="pdot"></span> The laptop keys and this piano are playing <b id="keysToName"></b>. <button id="keysBack" class="quiet" type="button">Play the Keys sound again</button></p>
+    <p id="keysToNote" class="tonote" hidden><span class="pdot"></span><span>The laptop keys are playing <b id="keysToName"></b>: 1234 / QWER / ASDF / ZXCV are its pad, row by row.</span> <button id="keysBack" class="quiet" type="button">Play the Keys sound again</button></p>
     <p id="guideHint" class="small" hidden>This loop comes with a melody: play the <span class="gdot"></span> gold key; the <span class="gring"></span> outlined key is the next note. Then turn the lights off and play it on your own.</p>
     <p id="keyHint" class="small"></p>
   </section>
