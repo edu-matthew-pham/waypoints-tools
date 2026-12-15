@@ -138,7 +138,7 @@
   if (keySoundId === null) keySoundId = savedKeySound ? '' : 'gm:0';
   var drumKit = store.get('jam-drum-kit', 'acoustic');
   if (drumKit !== 'acoustic' && drumKit !== 'electronic') drumKit = 'acoustic';
-  var view = { keyMode: 'scale', oct: 0, guide: store.get('jam-guide', true), keysTo: null, loops: store.get('jam-loops-on', false), pianoHidden: store.get('jam-piano-hidden', false) };
+  var view = { keyMode: 'scale', oct: 0, guide: store.get('jam-guide', true), keysTo: null, loops: store.get('jam-loops-on', false), pianoHidden: store.get('jam-piano-hidden', false), pianoRange: store.get('jam-piano-range', 2) === 4 ? 4 : 2 };
   function saveCurrent() { store.set('jam-current', st); }
   function allSounds() { return Object.assign({}, PRESETS, mySounds); }
   function validSound(id) { return isGm(id) || !!allSounds()[id]; }
@@ -508,6 +508,9 @@
       held[who + ':' + n] = { o: o, g: g, s: s, n: n, who: who };
     }
     recPush([0x90 | ch, n, Math.min(127, vel)]);
+    if (who !== 'k' && view.pianoRange === 2 && (n < pianoLo || n > pianoHi) && n >= 36 && n <= 84) {
+      view.pianoRange = 4; $('#pianoRange').value = '4'; drawPiano();
+    }
     if (!padHeard(n)) songHeard(n);
     paintKeys(); if (who !== 'k') paintCard(who, n);
   }
@@ -749,17 +752,21 @@
     lightGuide(playing ? shown : -1);
     drawPiano();
   }
-  var pianoKeys = {};
+  var pianoKeys = {}, pianoLo = 60, pianoHi = 84;
   function drawPiano() {
     var notes = Object.keys(keyMap).map(function (c) { return keyMap[c]; });
-    var lo = Math.min.apply(null, notes), hi = Math.max.apply(null, notes);
+    var lo = view.pianoRange === 4 ? 36 : Math.min.apply(null, notes);
+    var hi = view.pianoRange === 4 ? 84 : Math.max.apply(null, notes);
     if (isBlack(lo)) lo--;
     if (isBlack(hi)) hi++;
+    pianoLo = lo; pianoHi = hi;
     var letters = {};
     Object.keys(keyMap).forEach(function (c) { var n = keyMap[c]; if (!letters[n]) letters[n] = c.toUpperCase(); });
     var kk = keysKey(), inScale = {}, steps = SCALES[kk.scale];
     for (var n = lo; n <= hi; n++) if (steps.indexOf(((n - kk.root) % 12 + 12) % 12) >= 0) inScale[n] = true;
     var piano = $('#piano'); piano.replaceChildren(); pianoKeys = {};
+    piano.classList.toggle('wide', view.pianoRange === 4);
+    $('#pianoRange').value = String(view.pianoRange);
     piano.setAttribute('aria-label', 'Piano keys ' + noteName(lo) + ' to ' + noteName(hi) + '; keys in the scale are marked');
     var whites = [], blacks = [];
     for (n = lo; n <= hi; n++) (isBlack(n) ? blacks : whites).push(n);
@@ -1185,6 +1192,12 @@
     store.set('jam-piano-hidden', view.pianoHidden);
     paintPianoToggle();
   });
+  $('#pianoRange').addEventListener('change', function (e) {
+    view.pianoRange = Number(e.target.value) === 4 ? 4 : 2;
+    store.set('jam-piano-range', view.pianoRange);
+    drawPiano();
+    e.target.blur();
+  });
 
   // ---------- Set up a pad (a window for one player's pad) ----------
   function setupPad() { var p = playerById(setupWho); return p && p.pad; }
@@ -1461,9 +1474,9 @@
         var ll = el('label', '', 'Layout'); ll.appendChild(lsel); ctl.appendChild(ll);
         if (p.layoutMode !== 2) {
           var kb = el('div', 'pkey'); kb.appendChild(el('span', '', 'Key'));
-          [['\u2212', -1, 'Key down a semitone'], ['C', 0, 'Key back to C'], ['+', 1, 'Key up a semitone']].forEach(function (b) {
+          [['−8', -12, 'Octave down'], ['\u2212', -1, 'Key down a semitone'], ['C', 0, 'Key back to C'], ['+', 1, 'Key up a semitone'], ['+8', 12, 'Octave up']].forEach(function (b) {
             var btn = el('button', 'quiet', b[0]); btn.type = 'button'; btn.title = b[2];
-            btn.addEventListener('click', function () { var k = p.key || 60; pretendLayout(p, p.layoutMode || 0, b[1] === 0 ? 60 : Math.max(36, Math.min(84, k + b[1]))); });
+            btn.addEventListener('click', function () { var k = p.key || 60; pretendLayout(p, p.layoutMode || 0, b[1] === 0 ? 60 : Math.max(24, Math.min(84, k + b[1]))); });
             kb.appendChild(btn);
           });
           ctl.appendChild(kb);

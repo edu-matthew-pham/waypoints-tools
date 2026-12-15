@@ -23,7 +23,8 @@ production tool.
 - **The Pico tells Jam Pad what it's doing** with MIDI control changes, written out in `code.py` (no helper module:
   the message is the lesson). The player's card is the Pico's display. See "Messages" below.
 - **Pad 15 is a Shift (Fn) key** on a 4×4 pad: pads 0–14 already give two full octaves of a scale, so it costs
-  nothing. Shift + 12 / 13 / 14 = key to C / down a semitone / up; Shift + 0 / 1 / 2 = scale / every note / drums.
+  nothing. Shift + 9 / 10 = octave down / up (`24–84`, C1–C6, so bass reaches low range); Shift + 12 / 13 / 14 = key
+  to C / down a semitone / up; Shift + 0 / 1 / 2 = scale / every note / drums.
 - **Three layouts for now:** scale (major from KEY), every note (KEY + pad), drums (General MIDI on channel 10). More
   scales (minor, pentatonic, blues) can come later on Shift.
 - **Pads match the hardware:** key 0 is top left, then row by row, as CircuitPython's `keypad.KeyMatrix` and the
@@ -31,10 +32,11 @@ production tool.
   small piano) and layout. Open point: pitch therefore rises downwards, unlike most grid instruments; fine for
   following lights, worth deciding before it's written into lessons.
 - **Drum pads show short words** ("Kick", "Closed hat"), not icons or codes.
-- **Shared Keys piano, pads on Player cards:** the Keys panel is the shared 2-octave piano display (lights up in each
-  player's colour so Pico pad players can see the matching piano key, plus instant laptop/mouse play, a synced Sound
-  picker, and a Hide/Show piano toggle). The duplicate "your pad" view was removed from Keys; pads live on Player cards
-  and Pretend players.
+- **Shared Keys piano, pads on Player cards:** the Keys panel is the shared piano display (2 octaves by default, or
+  4 octaves C2–C6 via Range — also auto-widens when a player plays bass notes below C4; scrolls horizontally on small
+  screens; lights up in each player's colour so Pico pad players can see the matching piano key, plus instant
+  laptop/mouse play, a synced Sound picker, and a Hide/Show piano toggle). The duplicate "your pad" view was removed
+  from Keys; pads live on Player cards and Pretend players.
 - **Pretend players** (no Pico) get plain controls instead of Shift combos (Layout dropdown, Key − / C / +), and the
   laptop keys 1234 / QWER / ASDF / ZXCV play their pad by position, as on the Pico simulator's keypad.
 - **Jam station:** all Picos into one computer through a powered USB hub, shown on the room's screen over a long HDMI

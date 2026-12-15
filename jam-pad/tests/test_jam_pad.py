@@ -200,6 +200,10 @@ async def main():
             # Recording writes GM program changes into the .mid file
             await page.select_option('.pctl select', '0')   # back to Scale so player has Sound menu
             await page.select_option('.pcard select[aria-label*="sound"]', 'gm:33')   # Electric bass (program 33)
+            await page.click('.pkey button[title="Octave down"]')
+            check('Octave down drops pretend player by 12 semitones', (await page.evaluate('jam.players()[0].pad.notes[0]')) == 48)
+            await page.keyboard.press('1')   # C3 (48) — below 2-octave piano, should auto-widen to 4 octaves
+            check('bass note auto-widens shared piano to 4 octaves', (await page.input_value('#pianoRange')) == '4')
             await page.evaluate('jam.startRec()')
             await page.keyboard.press('a')
             await page.wait_for_timeout(40)

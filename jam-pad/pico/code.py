@@ -3,6 +3,7 @@
 #   0  scale       (the major scale from KEY: two octaves on pads 0 to 14)
 #   1  every note  (KEY + pad number)
 #   2  drums       (MPC-style drum kit on MIDI channel 10: cymbals top, toms middle, kick/snare/hat bottom)
+#   9  octave down      10 octave up
 #   12 key back to C    13 key down a semitone    14 key up a semitone
 # Optional foot pedal on GP10 (pin 14) + GND (pin 13) — free on both matrix (GP2–GP9) and Pimoroni (GP4–5, GP17–19):
 #   In Scale / Every note: Sustain (MIDI CC 64). In Drums: Kick (note 36). Auto-detects pedal polarity at boot.
@@ -76,6 +77,7 @@ def tell_shift():
     """Control change 21 says whether Shift is held. On the Pimoroni, the Shift choices light up while it is."""
     midi.send(ControlChange(21, 1 if shift else 0))
     menu = {SHIFT_PAD: (255, 120, 0), 0: (0, 80, 255), 1: (160, 0, 255), 2: (255, 0, 120),
+            9: (0, 180, 255), 10: (255, 200, 0),
             12: (80, 80, 80), 13: (255, 0, 0), 14: (0, 255, 0)}
     for k, colour in menu.items():
         keys.light(k, colour if shift else (0, 0, 0))
@@ -94,10 +96,14 @@ while True:
             if pressed:
                 if k in (0, 1, 2):
                     layout = k
+                elif k == 9:
+                    KEY = max(24, KEY - 12)
+                elif k == 10:
+                    KEY = min(84, KEY + 12)
                 elif k == 12:
                     KEY = 60
                 elif k == 13:
-                    KEY = max(36, KEY - 1)
+                    KEY = max(24, KEY - 1)
                 elif k == 14:
                     KEY = min(84, KEY + 1)
                 tell_key()

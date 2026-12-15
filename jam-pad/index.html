@@ -64,6 +64,8 @@
   /* Piano */
   .pianowrap { overflow-x: auto; }
   .piano { position: relative; display: flex; height: 120px; min-width: 520px; user-select: none; touch-action: none; }
+  .piano.wide { min-width: 820px; }
+  .piano.wide .w { flex-basis: 28px; font-size: 10px; }
   .w { flex: 1 0 30px; position: relative; border: 1px solid #b9b0c8; border-radius: 0 0 7px 7px; background: #fbfaff; padding: 0 0 6px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; font: 600 11px/1.1 system-ui, sans-serif; color: #6c6380; }
   .b { position: absolute; top: 0; height: 72px; border-radius: 0 0 5px 5px; background: #2b2433; border: 1px solid #120f18; z-index: 1; padding: 0 0 5px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; font: 600 10px/1.1 system-ui, sans-serif; color: #d9d0ea; }
   .w .let, .b .let { font: 700 13px/1 ui-monospace, monospace; color: var(--accent); }
@@ -219,6 +221,7 @@
     <div class="phead keybar">
       <h2 id="keysH">Keys <span class="sub">play along</span></h2>
       <label>Sound <select id="keysSound" aria-label="Keys sound"></select></label>
+      <label>Range <select id="pianoRange" aria-label="Piano range"><option value="2">2 octaves</option><option value="4">4 octaves (C2–C6)</option></select></label>
       <label id="keysLaptopCtl">Laptop keys play <select id="keyMode"><option value="scale">notes in the scale</option><option value="all">every note</option></select></label>
       <div class="oct" id="keysOctCtl">Octave <button id="octDown" type="button" aria-label="Octave down">−</button><output id="octOut"></output><button id="octUp" type="button" aria-label="Octave up">+</button></div>
       <label id="guideWrap" hidden><input id="guideOn" type="checkbox"> Light up the melody</label>
