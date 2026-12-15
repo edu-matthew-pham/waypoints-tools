@@ -15,15 +15,17 @@ example and the ceiling for the student synth project; students then build their
   can play it (laptop keys, pretend player, Pico). Backing for Hear it and In time: a click (the default), a simple
   drum beat in the song's metre (four, three, or six in two threes), or none; the count-in always clicks. Songs are
   written as note names in `SONGS` in `jam.js`.
-- **Your pad:** Keys › Show › your pad shows the Pico's buttons as they are laid out (key 0 top left, then row by row,
-  as `keypad.KeyMatrix` and the course's `grid.py` number them), lit like the piano: gold to play, outlined next, a
-  player's colour when pressed; clicking a pad plays it. **Set up your pad** starts from a layout matching the course
-  code and the Pico simulator's parts (4×4 C major scale from 60, as in Keys to notes and Any grid, which also suits the
-  Pimoroni keypad; 4×4 every note, as in Sixteen keys; 8 buttons on GP2–GP9; empty 4×4), in five sizes. Tap a pad, then
-  press the Pico key that belongs there (or a laptop key, or type C4 or 60); it moves to the next pad, so pressing your
-  keys in order fills the layout. Save layouts by name (this browser). The layout is also shown as a Python
-  `NOTES = [...]` list to compare with `code.py`. A song that needs notes the pad lacks says which. Later: a joystick
-  and other parts beside the pads.
+- **Pads, per player:** each player card shows that player's own pad (or a small piano, switched on the card), laid
+  out like the Pico's buttons (key 0 top left, row by row, as `keypad.KeyMatrix` and the course's `grid.py` number
+  them) and lit with that player's presses in their colour plus the song's gold and outline lights. Each card has its
+  own pad layout, so different keypads can play together. The Keys panel's Show › "your pad" gives the laptop and
+  mouse player a pad too. Cards sit four across; more scroll sideways. **Set up** (on a card, or under the Keys pad)
+  opens a window: layouts from the course code and the Pico simulator's parts (4×4 C major scale from 60, as in Keys
+  to notes and Any grid, which also suits the Pimoroni keypad; 4×4 every note, as in Sixteen keys; 8 buttons on
+  GP2–GP9; empty 4×4), five sizes; tap a pad, then press the key that belongs there (or a laptop key, or type C4 or
+  60), and it moves to the next pad, so pressing your keys in order fills the layout; save layouts by name (this
+  browser); a Python `NOTES = [...]` list to compare with `code.py`. A song that needs notes a layout lacks says which.
+  Later: a joystick and other parts beside the pads.
 - **Loops are the advanced part:** hidden until "Loops (advanced)" is ticked in the top bar; the loop's own controls
   (Play, tempo, scale, key, beats, loop menu) live in its panel. With loops off the keys play C major and player cards
   have no Part choice.

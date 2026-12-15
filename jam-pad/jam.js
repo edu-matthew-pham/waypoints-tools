@@ -446,7 +446,23 @@
       k.classList.toggle('guide-next', guideNext.indexOf(n) >= 0);
     }
     Object.keys(pianoKeys).forEach(function (n) { paint(Number(n), pianoKeys[n]); });
-    (padEls || []).forEach(function (c, i) { if (pad.notes[i] != null) paint(pad.notes[i], c); });
+    (padEls || []).forEach(function (x) { if (x[0] != null) paint(x[0], x[1]); });
+    (dlgEls || []).forEach(function (x) {   // setting up: show presses only, not the song's lights
+      if (x[0] == null) return;
+      paint(x[0], x[1]); ['guide', 'guide-next', 'grid-lit'].forEach(function (c) { x[1].classList.remove(c); });
+    });
+    // a player's card shows only that player's own presses (in their colour), plus the song guide
+    if (typeof cards === 'object') Object.keys(cards).forEach(function (id) {
+      var mine = {};
+      Object.keys(held).forEach(function (k) { if (held[k].who === id) mine[held[k].n] = true; });
+      (cards[id].cells || []).forEach(function (x) {
+        var n = x[0], k = x[1]; if (n == null) return;
+        k.classList.toggle('pheld', !!mine[n]);
+        k.classList.toggle('guide', guideLit.indexOf(n) >= 0);
+        k.classList.toggle('guide-next', guideNext.indexOf(n) >= 0);
+        k.classList.toggle('grid-lit', gridLit.indexOf(n) >= 0);
+      });
+    });
   }
 
 
@@ -706,10 +722,11 @@
     if (song.mode === 'time') runSong('time'); else resetSong();
   });
 
-  // ---------- Pad: the player's own buttons, laid out as they are on the Pico ----------
+  // ---------- Pads: each player's buttons, laid out as they are on the Pico ----------
   // A layout is a shape (columns × rows) and the note each key sends, numbered row by row from the top left, as
   // CircuitPython's keypad.KeyMatrix (and the course's grid.py, for the Pimoroni keypad) numbers them. Presets match
-  // the course code and the Pico simulator's parts; students change any pad or make their own and save it.
+  // the course code and the Pico simulator's parts. Each player card has its own layout; so does the Keys panel (for
+  // the laptop and mouse player). Set up opens a window for one of them.
   var C_MAJOR = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24, 26];
   var PAD_PRESETS = {
     '4×4 grid, C major scale (Keys to notes, Any grid)': { cols: 4, rows: 4, notes: C_MAJOR.map(function (x) { return 60 + x; }) },
@@ -717,102 +734,154 @@
     '8 buttons, C major (GP2 to GP9)': { cols: 8, rows: 1, notes: [60, 62, 64, 65, 67, 69, 71, 72] },
     'Empty 4×4': { cols: 4, rows: 4, notes: C_MAJOR.map(function () { return null; }) },
   };
-  var PAD_SIZES = [[4, 4], [4, 2], [8, 1], [2, 2], [3, 3]];
   var myPads = store.get('jam-pads', {});
-  var pad = store.get('jam-pad', null);
   function okPad(p) { return p && p.cols > 0 && p.rows > 0 && Array.isArray(p.notes) && p.notes.length === p.cols * p.rows; }
   function copyPad(name, p) { return { name: name, cols: p.cols, rows: p.rows, notes: p.notes.slice(), changed: false }; }
-  if (!okPad(pad)) pad = copyPad(Object.keys(PAD_PRESETS)[0], PAD_PRESETS[Object.keys(PAD_PRESETS)[0]]);
-  var padEls = [], pick = -1;
-  function savePad() { store.set('jam-pad', pad); }
+  function defaultPad() { var f = Object.keys(PAD_PRESETS)[0]; return copyPad(f, PAD_PRESETS[f]); }
+  var pad = store.get('jam-pad', null);          // the Keys panel's pad
+  if (!okPad(pad)) pad = defaultPad();
+  var padEls = [], pick = -1, setupWho = null, dlgEls = [];
 
-  function drawPad() {
-    var box = $('#pad'); box.replaceChildren(); padEls = [];
-    box.style.gridTemplateColumns = 'repeat(' + pad.cols + ', minmax(0, 1fr))';
-    box.style.maxWidth = (pad.cols * 92) + 'px';
+  // Draw a pad into box. opts.who: whose notes a click plays ('kw' = whoever the laptop keys play);
+  // opts.letters: show laptop letters; opts.pick: clicking chooses a pad to change instead of playing.
+  function renderPad(box, pd, opts) {
+    box.replaceChildren(); var els = [];
+    box.style.gridTemplateColumns = 'repeat(' + pd.cols + ', minmax(0, 1fr))';
     var letters = {};
-    Object.keys(keyMap).forEach(function (c) { if (!letters[keyMap[c]]) letters[keyMap[c]] = c.toUpperCase(); });
-    pad.notes.forEach(function (n, i) {
-      var c = el('button', 'pk' + (n == null ? ' none' : '') + (i === pick ? ' pick' : '')); c.type = 'button';
+    if (opts.letters) Object.keys(keyMap).forEach(function (c) { if (!letters[keyMap[c]]) letters[keyMap[c]] = c.toUpperCase(); });
+    pd.notes.forEach(function (n, i) {
+      var c = el('button', 'pk' + (n == null ? ' none' : '') + (opts.pick && i === pick ? ' pick' : '')); c.type = 'button';
       c.setAttribute('aria-label', 'Key ' + i + (n == null ? ', no note yet' : ', ' + noteName(n) + ', note ' + n));
       c.appendChild(el('b', '', n == null ? '–' : noteName(n)));
       c.appendChild(el('span', 'pkn', 'key ' + i + (n != null && letters[n] ? ' · ' + letters[n] : '')));
       c.addEventListener('pointerdown', function (e) {
         e.preventDefault();
-        if ($('#padSetup').open) { pick = pick === i ? -1 : i; drawPad(); paintPadSetup(); return; }
+        if (opts.pick) { pick = pick === i ? -1 : i; paintSetup(); return; }
         if (n == null) return;
         try { c.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
-        var w = kw(); c.dataset.who = w; keyOn(n, 100, w);
+        var w = opts.who === 'kw' ? kw() : opts.who; c.dataset.who = w; keyOn(n, 100, w);
       });
       var up = function () { if (n != null && c.dataset.who) { keyOff(n, c.dataset.who); delete c.dataset.who; } };
       c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('lostpointercapture', up);
-      padEls.push(c); box.appendChild(c);
+      els.push([n, c]); box.appendChild(c);
     });
+    return els;
+  }
+  // A small piano for a player card, covering the notes of that player's layout.
+  function renderMiniPiano(box, pd, who) {
+    box.replaceChildren(); var els = [];
+    var ns = pd.notes.filter(function (n) { return n != null; });
+    var lo = ns.length ? Math.min.apply(null, ns) : 60, hi = ns.length ? Math.max.apply(null, ns) : 84;
+    if (isBlack(lo)) lo--; if (isBlack(hi)) hi++;
+    var whites = []; for (var n = lo; n <= hi; n++) if (!isBlack(n)) whites.push(n);
+    var w = 100 / whites.length;
+    function key(n, black) {
+      var k = el('button', black ? 'b' : 'w'); k.type = 'button'; k.setAttribute('aria-label', noteName(n));
+      if (!black && n % 12 === 0) k.appendChild(el('span', '', noteName(n)));
+      k.addEventListener('pointerdown', function (e) { e.preventDefault(); try { k.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } keyOn(n, 100, who); });
+      var up = function () { keyOff(n, who); };
+      k.addEventListener('pointerup', up); k.addEventListener('pointercancel', up);
+      els.push([n, k]); return k;
+    }
+    whites.forEach(function (n) { box.appendChild(key(n, false)); });
+    for (n = lo; n <= hi; n++) if (isBlack(n)) {
+      var before = whites.filter(function (x) { return x < n; }).length, k = key(n, true);
+      k.style.left = 'calc(' + (before * w) + '% - ' + (w * 0.3) + '%)'; k.style.width = (w * 0.6) + '%'; box.appendChild(k);
+    }
+    return els;
+  }
+  // Song notes a layout can't play.
+  function missingFor(pd) {
+    var sg = curSong(), miss = [];
+    if (sg) sg.notes.forEach(function (x) { if (pd.notes.indexOf(x.n) < 0 && miss.indexOf(x.n) < 0) miss.push(x.n); });
+    return miss.map(noteName);
+  }
+  function drawPad() {
+    padEls = renderPad($('#pad'), pad, { who: 'kw', letters: true });
+    $('#pad').style.maxWidth = (pad.cols * 92) + 'px';
     paintMissing(); paintKeys();
   }
-  // Song notes this pad can't play (the tune needs a key the layout doesn't have).
   function paintMissing() {
-    var sg = curSong(), miss = [];
-    if (sg && view.show === 'pad') sg.notes.forEach(function (x) { if (pad.notes.indexOf(x.n) < 0 && miss.indexOf(x.n) < 0) miss.push(x.n); });
+    var miss = view.show === 'pad' ? missingFor(pad) : [];
     $('#padMissing').hidden = !miss.length;
-    $('#padMissing').textContent = 'This song also needs ' + miss.map(noteName).join(', ') + ', which your pad doesn’t have. Change a pad in Set up your pad, or play those on the laptop keys.';
-  }
-  // The pad is being set up: the next note played (Pico, laptop key, or typed) goes on the chosen pad, then the
-  // next pad is chosen, so tapping the first pad and pressing your keys in order fills the whole layout.
-  function padHeard(n) {
-    if (pick < 0 || !$('#padSetup').open) return false;
-    pad.notes[pick] = n; pad.changed = true;
-    pick = pick + 1 < pad.notes.length ? pick + 1 : -1;
-    savePad(); drawPad(); paintPadSetup();
-    return true;
-  }
-  function paintPadSetup() {
-    var sel = $('#padLayout'); sel.replaceChildren();
-    function add(group, name, val) { var o = el('option', '', name); o.value = val; group.appendChild(o); }
-    var g1 = el('optgroup'); g1.label = 'Starting layouts'; Object.keys(PAD_PRESETS).forEach(function (k) { add(g1, k, 'p:' + k); }); sel.appendChild(g1);
-    if (Object.keys(myPads).length) { var g2 = el('optgroup'); g2.label = 'Yours'; Object.keys(myPads).forEach(function (k) { add(g2, k, 'm:' + k); }); sel.appendChild(g2); }
-    if (pad.changed) add(sel, pad.name + ' (changed: save it to keep it)', '');
-    sel.value = pad.changed ? '' : (myPads[pad.name] ? 'm:' : 'p:') + pad.name;
-    $('#padSize').value = pad.cols + 'x' + pad.rows;
-    $('#padDelete').hidden = !myPads[pad.name] || pad.changed;
-    $('#padNote').disabled = pick < 0;
-    $('#padPickMsg').textContent = pick < 0 ? 'Tap a pad to change it.' : 'Key ' + pick + ': press the key on your Pico that should be here, or a laptop key, or type a note (C4 or 60).';
-    var py = pad.notes.map(function (n) { return n == null ? 'None' : String(n); });
-    var lines = []; for (var r = 0; r < pad.rows; r++) lines.push('    ' + py.slice(r * pad.cols, (r + 1) * pad.cols).join(', ') + ',');
-    $('#padCode').textContent = '# key 0 is top left, then row by row\nNOTES = [\n' + lines.join('\n') + '\n]';
+    $('#padMissing').textContent = 'This song also needs ' + miss.join(', ') + ', which this pad doesn’t have. Change a pad in Set up, or play those on the laptop keys.';
+    if (typeof cards === 'object') players.forEach(function (p) { if (cards[p.id]) paintCardMissing(p); });
   }
   function paintShow() {
     $('#showAs').value = view.show;
     $('#pianoWrap').hidden = view.show !== 'piano';
     $('#padWrap').hidden = view.show !== 'pad';
-    if (view.show !== 'pad') { pick = -1; }
-    drawPad(); paintPadSetup();
+    drawPad();
   }
   $('#showAs').addEventListener('change', function (e) { view.show = e.target.value; store.set('jam-show', view.show); paintShow(); e.target.blur(); });
-  $('#padLayout').addEventListener('change', function (e) {
-    var v = e.target.value; if (!v) return;
-    var name = v.slice(2), src = v[0] === 'p' ? PAD_PRESETS[name] : myPads[name];
-    if (src) { pad = copyPad(name, src); pick = -1; savePad(); drawPad(); paintPadSetup(); }
-    e.target.blur();
-  });
+
+  // ---------- Set up a pad (a window for the Keys panel's pad or one player's) ----------
+  function setupPad() { if (setupWho === 'k') return pad; var p = playerById(setupWho); return p && p.pad; }
+  function saveSetup() {
+    if (setupWho === 'k') { store.set('jam-pad', pad); drawPad(); } else { savePlayers(); drawPlayers(); }
+  }
+  function openSetup(who) {
+    setupWho = who; pick = 0;
+    var p = who === 'k' ? null : playerById(who);
+    $('#padDlgTitle').textContent = 'Set up ' + (p ? (p.name || 'this player') + '’s pad' : 'the Keys pad');
+    $('#padDlg').style.setProperty('--pc', p ? COLOURS[p.ci] : 'var(--accent)');
+    paintSetup();
+    try { $('#padDlg').showModal(); } catch (x) { $('#padDlg').setAttribute('open', ''); }
+  }
+  function fillLayouts(sel, pd) {
+    sel.replaceChildren();
+    function add(group, name, val) { var o = el('option', '', name); o.value = val; group.appendChild(o); }
+    var g1 = el('optgroup'); g1.label = 'Starting layouts'; Object.keys(PAD_PRESETS).forEach(function (k) { add(g1, k, 'p:' + k); }); sel.appendChild(g1);
+    if (Object.keys(myPads).length) { var g2 = el('optgroup'); g2.label = 'Yours'; Object.keys(myPads).forEach(function (k) { add(g2, k, 'm:' + k); }); sel.appendChild(g2); }
+    if (pd.changed) add(sel, pd.name + ' (changed)', '');
+    sel.value = pd.changed ? '' : (myPads[pd.name] ? 'm:' : 'p:') + pd.name;
+  }
+  function layoutFrom(v) { var name = v.slice(2), src = v[0] === 'p' ? PAD_PRESETS[name] : myPads[name]; return src ? copyPad(name, src) : null; }
+  function paintSetup() {
+    var pd = setupPad(); if (!pd) return;
+    dlgEls = renderPad($('#dlgPad'), pd, { pick: true });
+    $('#dlgPad').style.maxWidth = (pd.cols * 80) + 'px';
+    fillLayouts($('#padLayout'), pd);
+    $('#padSize').value = pd.cols + 'x' + pd.rows;
+    $('#padDelete').hidden = !myPads[pd.name] || pd.changed;
+    $('#padPickMsg').textContent = pick < 0 ? 'Tap a pad to change it.' : 'Key ' + pick + ': press the key on your Pico that should be here (or a laptop key, or type a note below).';
+    var py = pd.notes.map(function (n) { return n == null ? 'None' : String(n); });
+    var lines = []; for (var r = 0; r < pd.rows; r++) lines.push('    ' + py.slice(r * pd.cols, (r + 1) * pd.cols).join(', ') + ',');
+    $('#padCode').textContent = '# key 0 is top left, then row by row\nNOTES = [\n' + lines.join('\n') + '\n]';
+    paintKeys();
+  }
+  // While setting up, the next note played (any Pico, laptop key, or typed) goes on the chosen pad, then the next pad
+  // is chosen, so pressing your keys in order fills the layout.
+  function padHeard(n) {
+    if (pick < 0 || !$('#padDlg').open) return false;
+    var pd = setupPad(); if (!pd) return false;
+    pd.notes[pick] = n; pd.changed = true;
+    pick = pick + 1 < pd.notes.length ? pick + 1 : -1;
+    saveSetup(); paintSetup();
+    return true;
+  }
+  function setSetupPad(pd) {
+    if (setupWho === 'k') pad = pd; else { var p = playerById(setupWho); if (p) p.pad = pd; }
+    pick = 0; saveSetup(); paintSetup();
+  }
+  $('#padLayout').addEventListener('change', function (e) { var pd = layoutFrom(e.target.value); if (pd) setSetupPad(pd); e.target.blur(); });
   $('#padSize').addEventListener('change', function (e) {
     // keys keep their numbers (the Pico numbers them row by row), so key 5 keeps its note in any shape
-    var cr = e.target.value.split('x').map(Number), notes = [];
-    for (var i = 0; i < cr[0] * cr[1]; i++) notes.push(i < pad.notes.length ? pad.notes[i] : null);
-    pad.cols = cr[0]; pad.rows = cr[1]; pad.notes = notes; pad.changed = true; pick = -1;
-    savePad(); drawPad(); paintPadSetup(); e.target.blur();
+    var pd = setupPad(), cr = e.target.value.split('x').map(Number), notes = [];
+    for (var i = 0; i < cr[0] * cr[1]; i++) notes.push(i < pd.notes.length ? pd.notes[i] : null);
+    pd.cols = cr[0]; pd.rows = cr[1]; pd.notes = notes; pd.changed = true; pick = 0;
+    saveSetup(); paintSetup(); e.target.blur();
   });
   $('#padSave').addEventListener('click', function () {
-    var name = $('#padName').value.trim() || (pad.changed ? '' : pad.name);
+    var pd = setupPad(), name = $('#padName').value.trim() || (pd.changed ? '' : pd.name);
     if (!name) { $('#padName').focus(); return; }
     if (PAD_PRESETS[name]) name += ' (mine)';
-    myPads[name] = { cols: pad.cols, rows: pad.rows, notes: pad.notes.slice() };
-    store.set('jam-pads', myPads);
-    pad = copyPad(name, myPads[name]); savePad(); $('#padName').value = ''; paintPadSetup();
+    myPads[name] = { cols: pd.cols, rows: pd.rows, notes: pd.notes.slice() };
+    store.set('jam-pads', myPads); $('#padName').value = '';
+    setSetupPad(copyPad(name, myPads[name]));
   });
   $('#padDelete').addEventListener('click', function () {
-    delete myPads[pad.name]; store.set('jam-pads', myPads);
-    var first = Object.keys(PAD_PRESETS)[0]; pad = copyPad(first, PAD_PRESETS[first]); savePad(); drawPad(); paintPadSetup();
+    delete myPads[setupPad().name]; store.set('jam-pads', myPads); setSetupPad(defaultPad());
   });
   $('#padNote').addEventListener('keydown', function (e) {
     e.stopPropagation();
@@ -820,10 +889,12 @@
     var t = e.target.value.trim(), m = /^([A-Ga-g])(#?)(-?\d)$/.exec(t), n = /^\d+$/.test(t) ? Number(t) : m ? 12 * (Number(m[3]) + 1) + NAMES.indexOf(m[1].toUpperCase() + m[2]) : -1;
     if (n >= 0 && n <= 127) { e.target.value = ''; padHeard(n); }
   });
-  $('#padSetup').addEventListener('toggle', function () { if (!$('#padSetup').open) pick = -1; drawPad(); paintPadSetup(); });
   $('#padCopy').addEventListener('click', function () {
     try { navigator.clipboard.writeText($('#padCode').textContent); $('#padCopy').textContent = 'Copied'; setTimeout(function () { $('#padCopy').textContent = 'Copy'; }, 1200); } catch (x) { /* select it by hand */ }
   });
+  $('#padDone').addEventListener('click', function () { $('#padDlg').close(); });
+  $('#padDlg').addEventListener('close', function () { pick = -1; setupWho = null; dlgEls = []; paintKeys(); });
+  $('#padSetupBtn').addEventListener('click', function () { openSetup('k'); });
 
   // ---------- Players: each MIDI instrument (a Pico running usb_midi, or a USB MIDI keyboard) is its own player ----------
   // midi.js merges every instrument into one, so Jam Pad listens to each input itself to know who played. midi.js is
@@ -832,7 +903,7 @@
   var FIRST_SOUNDS = ['Pluck', 'Soft bells', 'Organ', 'Chip', 'Pad', 'Pluck'];
   var PARTS = [['', 'Jams over the loop'], ['bass', 'Takes over the bass'], ['notes', "Takes over the loop's notes"]];   // bass: the lowest note on each beat; drums keep going
   var players = store.get('jam-players', []).filter(function (p) { return p && p.id && COLOURS[p.ci]; });
-  players.forEach(function (p) { p.input = null; });   // cards are remembered; instruments join them when plugged in
+  players.forEach(function (p) { p.input = null; if (!okPad(p.pad)) p.pad = null; if (p.show !== 'piano') p.show = 'pad'; });   // cards are remembered; instruments join them when plugged in
   var midiAccess = null, cards = {}, PRETEND = 'pretend';
   // Who the laptop keys, the piano on screen and the pretend keyboard play: the Keys panel ('k'), or a pretend player.
   function kw() { return view.keysTo && playerById(view.keysTo) ? view.keysTo : 'k'; }
@@ -854,13 +925,13 @@
     savePlayers(); keysTo(p.id); paintTaken();
   }
   function playerById(id) { return players.filter(function (p) { return p.id === id; })[0]; }
-  function savePlayers() { store.set('jam-players', players.map(function (p) { return { id: p.id, name: p.name, ci: p.ci, sound: p.sound, part: p.part }; })); }
+  function savePlayers() { store.set('jam-players', players.map(function (p) { return { id: p.id, name: p.name, ci: p.ci, sound: p.sound, part: p.part, pad: p.pad, show: p.show }; })); }
   function taken() { var t = {}; if (!view.loops) return t; players.forEach(function (p) { if (p.input && p.part) t[p.part] = t[p.part] || p; }); return t; }
   function newPlayer() {
     var used = players.map(function (p) { return p.ci; }), ci = 0;
     while (used.indexOf(ci) >= 0) ci++;
     if (ci >= COLOURS.length) return null;
-    var p = { id: 'p' + ci + '-' + Date.now().toString(36), name: 'Player ' + (ci + 1), ci: ci, sound: FIRST_SOUNDS[ci], part: '', input: null };
+    var p = { id: 'p' + ci + '-' + Date.now().toString(36), name: 'Player ' + (ci + 1), ci: ci, sound: FIRST_SOUNDS[ci], part: '', input: null, pad: defaultPad(), show: 'pad' };
     players.push(p); players.sort(function (a, b) { return a.ci - b.ci; });
     return p;
   }
@@ -918,7 +989,25 @@
       part.addEventListener('change', function () { p.part = part.value; savePlayers(); paintTaken(); if (playing) showBeat(shown); part.blur(); });
       var l1 = el('label', '', 'Sound'); l1.appendChild(snd);
       var l2 = el('label', '', 'Part'); l2.appendChild(part);
-      card.append(top, stat, l1);
+      if (!p.pad) p.pad = defaultPad();
+      // the player's own pad (or a small piano), lit with their presses and the song guide
+      var tabs = el('div', 'ptabs');
+      [['pad', 'Pad'], ['piano', 'Piano']].forEach(function (t) {
+        var b = el('button', 'quiet', t[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(p.show === t[0]));
+        b.addEventListener('click', function () { p.show = t[0]; savePlayers(); drawPlayers(); });
+        tabs.appendChild(b);
+      });
+      var setup = el('button', 'quiet', 'Set up'); setup.type = 'button'; setup.title = 'Change which note each key plays';
+      setup.addEventListener('click', function () { openSetup(p.id); });
+      tabs.appendChild(setup);
+      var vbox = el('div', p.show === 'piano' ? 'piano mini' : 'pad cardpad');
+      var cells = p.show === 'piano' ? renderMiniPiano(vbox, p.pad, p.id) : renderPad(vbox, p.pad, { who: p.id });
+      if (p.show === 'pad') vbox.style.maxWidth = (p.pad.cols * 56) + 'px';
+      var miss = el('div', 'pmiss');
+      var lay = el('select'); lay.setAttribute('aria-label', p.name + ' pad layout'); fillLayouts(lay, p.pad);
+      lay.addEventListener('change', function () { var pd = layoutFrom(lay.value); if (pd) { p.pad = pd; savePlayers(); drawPlayers(); } });
+      var l3 = el('label', '', 'Pad layout'); l3.appendChild(lay);
+      card.append(top, stat, tabs, vbox, miss, l1, l3);
       if (view.loops) card.append(l2);   // taking over a part only matters with loops on
       if (pretend) {
         var use = el('button', 'quiet puse', view.keysTo === p.id ? 'Playing from the laptop keys' : 'Play it from the laptop keys');
@@ -926,9 +1015,15 @@
         use.addEventListener('click', function () { keysTo(view.keysTo === p.id ? null : p.id); });
         card.append(use);
       }
-      cards[p.id] = { card: card, stat: stat };
+      cards[p.id] = { card: card, stat: stat, cells: cells, miss: miss };
       box.appendChild(card);
+      paintCardMissing(p);
     });
+    paintKeys();
+  }
+  function paintCardMissing(p) {
+    var c = cards[p.id], m = missingFor(p.pad);
+    c.miss.textContent = m.length ? 'This song also needs ' + m.join(', ') + '.' : '';
   }
   // A card lights up in its colour while that player holds a note.
   function paintCard(id, n) {

@@ -96,9 +96,27 @@
   .pk.pheld { background: var(--pc); border-color: var(--pc); color: #15121c; }
   .pk.guide .pkn, .pk.held .pkn, .pk.pheld .pkn { color: #15121c; }
   .pk.pick { outline: 3px dashed var(--accent); outline-offset: 2px; }
-  .padsetup { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
-  .padsetup summary { cursor: pointer; font-weight: 700; }
-  .padsetup .phead { margin-top: 8px; }
+  #padSetupBtn { display: block; margin: 10px auto 0; }
+  .paddlg { width: min(640px, 94vw); background: var(--panel); color: var(--ink); border: 2px solid var(--line); border-top: 6px solid var(--pc, var(--accent)); border-radius: 14px; padding: 14px 18px; }
+  .paddlg::backdrop { background: rgba(10, 8, 16, .6); }
+  .paddlg h2 { margin: 0 0 8px; font-size: 18px; }
+  .paddlg .phead { margin: 8px 0; }
+  .paddlg .pad { margin: 10px auto; }
+  /* a player's own pad or small piano on their card */
+  .ptabs { display: flex; gap: 4px; }
+  .ptabs button { padding: 3px 10px; font-size: 13px; }
+  .ptabs button[aria-pressed=true] { background: var(--pc); border-color: var(--pc); color: #15121c; font-weight: 700; }
+  .ptabs button:last-child { margin-left: auto; }
+  .cardpad { gap: 4px; width: 100%; }
+  .cardpad .pk { border-radius: 8px; border-width: 1px; gap: 0; }
+  .cardpad .pk b { font-size: 12px; }
+  .cardpad .pk .pkn { display: none; }
+  .piano.mini { height: 64px; min-width: 0; }
+  .piano.mini .w { flex-basis: 8px; font-size: 9px; padding-bottom: 3px; }
+  .piano.mini .b { height: 38px; }
+  .piano.mini .pheld, .cardpad .pk.pheld { background: var(--pc); border-color: var(--pc); }
+  .pmiss { font-size: 12px; color: var(--muted); min-height: 0; }
+  .pmiss:empty { display: none; }
   .padcode { display: flex; align-items: flex-start; gap: 8px; }
   .padcode pre { margin: 0; padding: 8px 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; overflow-x: auto; }
 
@@ -124,7 +142,7 @@
   .songmsg { margin: 8px 0 0; font-size: 15px; }
 
   /* Players: one card per MIDI instrument */
-  .pcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .pcards { display: grid; grid-auto-flow: column; grid-auto-columns: max(240px, calc((100% - 30px) / 4)); gap: 10px; overflow-x: auto; padding-bottom: 6px; align-items: start; }
   .pcard { --pc: #888; display: grid; gap: 6px; padding: 8px 10px 10px; background: var(--panel2); border: 2px solid var(--line); border-top: 6px solid var(--pc); border-radius: 12px; transition: box-shadow .08s, border-color .08s; }
   .pcard.on { border-color: var(--pc); box-shadow: 0 0 18px var(--pc); }
   .pcard.empty { opacity: .6; }
@@ -197,18 +215,7 @@
     <div id="padWrap" hidden>
       <div id="pad" class="pad" role="group" aria-label="Your pad, key 0 at the top left"></div>
       <p id="padMissing" class="small" hidden></p>
-      <details id="padSetup" class="padsetup">
-        <summary>Set up your pad</summary>
-        <div class="phead">
-          <label>Layout <select id="padLayout"></select></label>
-          <label>Size <select id="padSize"><option value="4x4">4 × 4</option><option value="4x2">4 × 2</option><option value="8x1">8 in a row</option><option value="2x2">2 × 2</option><option value="3x3">3 × 3</option></select></label>
-          <input id="padName" type="text" maxlength="30" placeholder="Name your layout" aria-label="Layout name">
-          <button id="padSave" class="quiet" type="button">Save</button>
-          <button id="padDelete" class="quiet" type="button">Delete</button>
-        </div>
-        <p class="small"><span id="padPickMsg"></span> Then it moves to the next pad, so you can tap the first one and press your keys in order. <label>Type a note <input id="padNote" type="text" size="5" placeholder="C4"></label></p>
-        <div class="padcode"><pre><code id="padCode"></code></pre><button id="padCopy" class="quiet" type="button">Copy</button></div>
-      </details>
+      <button id="padSetupBtn" class="quiet" type="button">Set up this pad</button>
     </div>
     <p id="keysToNote" class="tonote" hidden><span class="pdot"></span> The laptop keys and this piano are playing <b id="keysToName"></b>. <button id="keysBack" class="quiet" type="button">Play the Keys sound again</button></p>
     <p id="guideHint" class="small" hidden>This loop comes with a melody: play the <span class="gdot"></span> gold key; the <span class="gring"></span> outlined key is the next note. Then turn the lights off and play it on your own.</p>
@@ -285,6 +292,24 @@
     </section>
   </div>
 </main>
+
+<dialog id="padDlg" class="paddlg">
+  <h2 id="padDlgTitle">Set up a pad</h2>
+  <div class="phead">
+    <label>Layout <select id="padLayout"></select></label>
+    <label>Size <select id="padSize"><option value="4x4">4 × 4</option><option value="4x2">4 × 2</option><option value="8x1">8 in a row</option><option value="2x2">2 × 2</option><option value="3x3">3 × 3</option></select></label>
+  </div>
+  <div id="dlgPad" class="pad"></div>
+  <p class="small"><span id="padPickMsg"></span> It then moves to the next pad, so you can press your keys in order. <label>Type a note <input id="padNote" type="text" size="5" placeholder="C4"></label></p>
+  <div class="padcode"><pre><code id="padCode"></code></pre><button id="padCopy" class="quiet" type="button">Copy</button></div>
+  <div class="phead">
+    <input id="padName" type="text" maxlength="30" placeholder="Name this layout" aria-label="Layout name">
+    <button id="padSave" class="quiet" type="button">Save</button>
+    <button id="padDelete" class="quiet" type="button">Delete</button>
+    <span class="spacer"></span>
+    <button id="padDone" class="big" type="button">Done</button>
+  </div>
+</dialog>
 
 <script src="midi.js?v=dev"></script>
 <script src="jam.js?v=dev"></script>
