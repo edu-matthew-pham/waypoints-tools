@@ -384,6 +384,45 @@ Guide (14 Dec 2026, 2.3.0): "Blocks and event text", every block as a block and 
 built with App Builder (`guide-src/`, `guide/`; README › The guide) and linked from the Events tab. Drafted on the
 tutorials site, moved here so it stands alone like robotsim (Matthew, 14 Dec).
 
+## 15. Year 10, student-written Embed components and extensions *(idea, 16 Dec 2026, Matthew; not planned in detail)*
+
+Explored using Jam Pad as a stress test for App Builder's flexibility, and considering whether App Builder could replace
+Python for some Year 10 classes (where classical OOP is often a reach for mixed-ability electives).
+
+- **Where the ceiling is:** App Builder's logic and data model (tables, linked tables, functions, Event Text) already
+  stretch well into Year 10; the main ceiling for richer "featured" apps is UI composition (`Dropdown`, `Repeater` for
+  data-driven cards/rows, and `Stack` / `Scroll area` / state-preserving `Tabs` — §1 and §5) plus Editable Event Text
+  (§14 step 3) for genuine text-coding fluency.
+- **Student-written `Embed` components (the text-coding bridge):** Keep App Builder's core lightweight, and let Year 10
+  students write small, focused HTML/CSS/JS widgets (e.g. a Web Audio synth, canvas visualiser, or custom keypad) wired
+  into the app via `Sends` / `Listens for`. They practise real text code without whole-app boilerplate. Small needs: an
+  in-editor code box for `Embed` (iterating inside App Builder rather than copy-pasting from outside) and a "Show on
+  screen" toggle for headless components (like `Sound`'s "Show a player"). Note: Web Audio works inside
+  `sandbox="allow-scripts"`, while Web MIDI is blocked in opaque sandboxed iframes.
+- **Optional extension packs (niche components students use, not write):** Like MakeCode or Scratch extensions — off by
+  default per project so Years 7–8 never see them, toggled on when needed for specialised domains or browser permissions
+  that don't fit a sandboxed `Embed` (e.g. Web MIDI, General MIDI synth, Charts). Fits the existing registry model
+  (`components.js`, `catalog.js`, `component-ui.js`, `features.js`) and keeps headless tests working. Both approaches
+  can pair (e.g. a MIDI extension sending notes to a student-written synth `Embed`).
+
+## 16. Flagship positioning and later sustainability *(idea, 16 Dec 2026, Matthew; not planned in detail)*
+
+Aim: make App Builder a flagship, marketable tool for schools — focus on the **free layer first** so built apps look
+genuinely good out of the box and spread by word of mouth, with paid options parked for later.
+
+- **Free layer (now / next):** keep the core builder, good-looking defaults (themes, layout/tabs, `Dropdown`,
+  `Repeater`), zero-account browser use, share links, and guided tutorials free. Add a proper landing / "For Teachers"
+  front door, 5–6 showcase templates, a distinct name (dropping "prototype"), and a clean shared-app player ("Made
+  with …" + optional Remix).
+- **Avoid gating core UI/polish:** splitting "free = wireframe, paid = nice UI" hurts word-of-mouth, breaks free
+  lessons, and doesn't fit a static zero-account app.
+- **Later paid / sustainability options (only once adoption justifies a backend or licensing):**
+  - *Teacher / school workflow & hosting:* collecting student work and viewing guided-tutorial progress in one place;
+    short hosted URLs for apps with media/embeds; class showcase galleries; teacher authoring / curriculum packs.
+  - *Standalone export (Pro):* export an unbranded standalone web app / PWA ready to host anywhere.
+  - *Commercial licence:* already framed by PolyForm Noncommercial (free for education and personal use; paid for
+    commercial workshops, tutoring centres, or paid products/services).
+
 ## Suggested order
 
 Done (24–25 Nov 2026): toggle, slider, keys, timers, image and assets, lists, tables, linked tables, nested view, paste
