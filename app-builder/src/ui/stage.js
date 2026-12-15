@@ -170,10 +170,11 @@ export class Stage {
     if (theme && theme !== 'light') this.el.dataset.theme = theme;
     else delete this.el.dataset.theme;
   }
-  // Shrink the stage to fit the width of `box` (never enlarge). Clicks and drags still use app pixels.
-  fitTo(box, maxHeight = () => Infinity) {
+  // Shrink the stage to fit the width of `box` (never enlarge unless maxScale allows). Clicks and drags still use app pixels.
+  fitTo(box, maxHeight = () => Infinity, maxScale = () => 1) {
     this.fitBox = box;
     this.maxHeight = maxHeight;
+    this.maxScale = maxScale;
     new ResizeObserver(() => this.#applyScale()).observe(box);
     addEventListener('resize', () => this.#applyScale());
     this.#applyScale();
@@ -181,7 +182,8 @@ export class Stage {
   #applyScale() {
     const box = this.fitBox;
     const avail = box ? box.clientWidth : this.size.w;
-    const s = box ? Math.min(1, avail / this.size.w, this.maxHeight() / this.size.h) : 1;
+    const cap = this.maxScale ? this.maxScale() : 1;
+    const s = box ? Math.min(cap, avail / this.size.w, this.maxHeight() / this.size.h) : 1;
     this.scale = s > 0 ? s : 1;
     this.el.style.transform = this.scale === 1 ? '' : `scale(${this.scale})`;
     this.host.style.width = this.size.w * this.scale + 'px';

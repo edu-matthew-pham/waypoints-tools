@@ -48,6 +48,12 @@ test('Themes, Dropdown, Tabs, Cards and Chart render and interact in Run', async
 
   await p.click(".view-run [data-ab='widget:Deck'] .card-item >> nth=1");
   await p.waitForFunction(() => document.querySelector(".view-run [data-ab='widget:Msg']")?.textContent === 'Card: Tue');
+
+  // Full screen toggle in Run mode
+  await p.click("[data-ab='run-fullscreen']");
+  assert.equal(await p.evaluate(() => document.documentElement.classList.contains('ab-run-full')), true);
+  await p.click("[data-ab='run-fullscreen']");
+  assert.equal(await p.evaluate(() => document.documentElement.classList.contains('ab-run-full')), false);
   assert.deepEqual(p.errors, []);
 });
 
