@@ -407,7 +407,7 @@ function readAppLine(project, l, res) {
     (project.groups ||= []).push({ name: m[1], members });
     return;
   }
-  if ((m = t.match(/^uploaded\s+(picture|sound|page)\s+("(?:[^"\\]|\\.)*"|\S+)(?:\s+("(?:[^"\\]|\\.)*"))?$/i))) {
+  if ((m = t.match(/^uploaded\s+(picture|sound|page|model)\s+("(?:[^"\\]|\\.)*"|\S+)(?:\s+("(?:[^"\\]|\\.)*"))?$/i))) {
     const kind = m[1].toLowerCase(), name = unquote(m[2]);
     res.uploads.push({ kind, name, ...(m[3] ? { title: unquote(m[3]) } : {}) });
     return;

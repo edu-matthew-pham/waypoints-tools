@@ -30,6 +30,15 @@ export const EXTENSIONS = {
     act: [],
     globals: ['MIDI'],
   },
+  model: {
+    id: 'model',
+    name: 'Pattern Trainer (AI Model)',
+    summary: 'Load a trained image or pose model (.json) from Pattern Trainer and classify photos or drawings.',
+    kinds: [],
+    cond: ['onModelReady'],
+    act: ['classifyPicture'],
+    globals: ['Model'],
+  },
 };
 
 export const EXTENSION_LIST = Object.values(EXTENSIONS);

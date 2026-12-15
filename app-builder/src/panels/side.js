@@ -15,6 +15,8 @@ import { uploadSize, isRef } from '../core/media.js';
 import { keep, usage, mb } from '../media-store.js';
 import { S, screen, hooks, showAllScreens, showFunctions } from '../state.js';
 import { allScreensEvents } from '../core/shared.js';
+import { hasExtension } from '../core/extensions.js';
+import { validateHead } from '../core/pattern-model.js';
 import { nowText, liveTable } from '../run-engine.js';
 
 function addRow(placeholder, onAdd, withValue) {
@@ -162,6 +164,7 @@ export function renderSide(el) {
     ...(!S.rf || S.rf.lists ? listSection() : []),
     ...(!S.rf || S.rf.tables || S.project.variables.some(isTable) ? tableSection() : []),
     ...(!S.rf || S.rf.functions || S.project.groups?.length ? groupSection() : []),
+    ...(hasExtension(S.project, 'model') || S.project.model ? modelSection() : []),
     // Pictures and sounds: one list of the app's own uploads (thumbnails, and a speaker for sounds), with both upload
     // buttons. Built-in pictures and sounds need no upload.
     ...(!S.rf || S.rf.kinds.includes('image') || S.rf.kinds.includes('sound') ? [
@@ -311,21 +314,45 @@ function soundUsers(name) {
   return [...out];
 }
 
-// Lists (whole app): name, starting items typed as  a, b, c
+// Lists (whole app): name, starting items typed as  a, b, c  (or a compact 2D grid when items are lists)
 function listSection() {
-  const rows = S.project.variables.filter(isList).map((v) => h('div', { class: 'list-var' },
-    h('div', { class: 'var' },
-      renamingVar === v.name
-        ? renameInput({ value: v.name, label: 'List name', notify: hooks.notify, taken: usedNames(),
-          onDone: () => { renamingVar = null; hooks.refresh(); },
-          onSave: (nv) => { renameVariable(S.project, v.name, nv); renamingVar = null; hooks.commit(); } })
-        : h('button', { class: 'vname link-name', type: 'button', title: 'Click to rename (events are updated too)', onclick: () => { renamingVar = v.name; hooks.refresh(); } }, v.name),
-      h('span', { class: 'muted start-count' }, `${v.value.length} at start`),
-      h('span', { class: 'now', 'data-now': v.name }, nowText(v.name)),
-      rememberBtn(v),
-      h('button', { class: 'icon danger', title: 'Delete list', onclick: () => { S.project.variables = S.project.variables.filter((x) => x !== v); hooks.commit(); } }, '\u00d7')),
-    h('input', { class: 'ctl list-start', value: v.value.join(', '), placeholder: 'Starting items, e.g. Milk, Eggs', 'aria-label': `Starting items of ${v.name}`,
-      onchange: (e) => { v.value = e.target.value.split(',').map((x) => x.trim()).filter(Boolean).map(parseValue); hooks.commit(); } })));
+  const is2D = (v) => v.value.length > 0 && v.value.every(Array.isArray);
+  const gridEditor = (v) => {
+    const cols = Math.max(1, ...v.value.map((r) => r.length));
+    for (const r of v.value) while (r.length < cols) r.push(0);
+    return h('div', { class: 'grid2d-wrap' },
+      h('div', { class: 'tbl-edit' }, h('table', {},
+        h('thead', {}, h('tr', {}, h('th', { class: 'rn' }, '#'),
+          ...Array.from({ length: cols }, (_, ci) => h('th', {}, String(ci))))),
+        h('tbody', {}, v.value.map((r, ri) => h('tr', {},
+          h('td', { class: 'rn', title: `Row ${ri}: ${v.name}[${ri}]` }, String(ri)),
+          ...r.map((cell, ci) => h('td', {}, h('input', { class: 'cell num', value: String(cell ?? ''),
+            'aria-label': `${v.name}[${ri}][${ci}]`, 'data-ab': `grid:${v.name}:${ri}:${ci}`,
+            onchange: (e) => { r[ci] = parseValue(e.target.value); commitKeepFocus(e.target); } })))))))),
+      h('div', { class: 'tbl-tools' },
+        h('button', { class: 'btn small', type: 'button', 'data-ab': `grid-add-row:${v.name}`, onclick: () => { v.value.push(Array(cols).fill(0)); hooks.commit(); } }, '+ Row'),
+        h('button', { class: 'btn small', type: 'button', 'data-ab': `grid-add-col:${v.name}`, onclick: () => { for (const r of v.value) r.push(0); hooks.commit(); } }, '+ Col'),
+        v.value.length > 1 ? h('button', { class: 'btn small', type: 'button', onclick: () => { v.value.pop(); hooks.commit(); } }, '− Row') : null,
+        cols > 1 ? h('button', { class: 'btn small', type: 'button', onclick: () => { for (const r of v.value) r.pop(); hooks.commit(); } }, '− Col') : null));
+  };
+  const rows = S.project.variables.filter(isList).map((v) => {
+    const twoD = is2D(v);
+    return h('div', { class: 'list-var' },
+      h('div', { class: 'var' },
+        renamingVar === v.name
+          ? renameInput({ value: v.name, label: 'List name', notify: hooks.notify, taken: usedNames(),
+            onDone: () => { renamingVar = null; hooks.refresh(); },
+            onSave: (nv) => { renameVariable(S.project, v.name, nv); renamingVar = null; hooks.commit(); } })
+          : h('button', { class: 'vname link-name', type: 'button', title: 'Click to rename (events are updated too)', onclick: () => { renamingVar = v.name; hooks.refresh(); } }, v.name),
+        h('span', { class: 'muted start-count' }, twoD ? `${v.value.length}×${v.value[0]?.length || 0} grid` : `${v.value.length} at start`),
+        h('span', { class: 'now', 'data-now': v.name }, nowText(v.name)),
+        !twoD && (!S.rf || S.rf.tables) ? h('button', { class: 'btn small', type: 'button', 'data-ab': `make-grid:${v.name}`, title: 'Turn into a 2D grid (list of lists)',
+          onclick: () => { v.value = v.value.length ? [v.value, Array(v.value.length).fill(0)] : [[0, 0, 0, 0], [0, 0, 0, 0]]; hooks.commit(); } }, '2D') : null,
+        rememberBtn(v),
+        h('button', { class: 'icon danger', title: 'Delete list', onclick: () => { S.project.variables = S.project.variables.filter((x) => x !== v); hooks.commit(); } }, '\u00d7')),
+      twoD ? gridEditor(v) : h('input', { class: 'ctl list-start', value: v.value.join(', '), placeholder: 'Starting items, e.g. Milk, Eggs', 'aria-label': `Starting items of ${v.name}`,
+        onchange: (e) => { v.value = e.target.value.split(',').map((x) => x.trim()).filter(Boolean).map(parseValue); hooks.commit(); } }));
+  });
   return [
     h('h3', {}, 'Lists (whole app)'),
     ...(rows.length ? rows : [h('p', { class: 'muted' }, 'None yet.')]),
@@ -594,6 +621,38 @@ function openGroupDialog(g) {
   dlg.addEventListener('close', () => dlg.remove());
   document.body.append(dlg);
   dlg.showModal();
+}
+
+function modelSection() {
+  const m = S.project.model;
+  const pickModel = () => {
+    const inp = h('input', { type: 'file', accept: '.json,application/json' });
+    inp.onchange = async () => {
+      const f = inp.files?.[0];
+      if (!f) return;
+      try {
+        const parsed = JSON.parse(await f.text());
+        validateHead(parsed);
+        S.project.model = { ...parsed, name: f.name.replace(/\.json$/i, '') };
+        hooks.commit();
+        hooks.notify(`Loaded Pattern Trainer model (${parsed.classes.join(', ')}).`);
+      } catch (e) {
+        hooks.notify(e?.message || 'Could not load that model file.');
+      }
+    };
+    inp.click();
+  };
+  return [
+    h('h3', {}, 'Pattern Trainer model'),
+    m
+      ? h('div', { class: 'var pic-row', 'data-ab': 'model-loaded' },
+          h('span', { class: 'snd-ico', 'aria-hidden': 'true' }, '🧠'),
+          h('span', { class: 'vname', title: `Classes: ${(m.classes || []).join(', ')}` }, `${m.name || 'Model'} (${m.input?.type || 'image'})`),
+          h('span', { class: 'muted start-count' }, `${(m.classes || []).length} classes`),
+          h('button', { class: 'icon danger', title: 'Remove model', 'data-ab': 'model-remove', onclick: () => { delete S.project.model; hooks.commit(); } }, '×'))
+      : h('p', { class: 'muted' }, 'Export a model (.json) from Pattern Trainer and load it here.'),
+    h('button', { class: 'btn add-screen', type: 'button', 'data-ab': 'upload-model', onclick: pickModel }, m ? 'Replace model (.json)' : '+ Load model (.json)'),
+  ];
 }
 
 function commitKeepFocus(input) {

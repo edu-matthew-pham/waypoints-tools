@@ -65,6 +65,7 @@ export class Runtime {
     this.depth = 0;        // how many function calls deep we are
     this.mentions = new WeakMap(); // condition/action -> object names it mentions (functions skip absent ones)
     this.midi = { note: 0, velocity: 0, channel: 1, cc: 0, value: 0 };
+    this.model = { label: '', confidence: 0, scores: {} };
   }
 
   // ---------- lifecycle ----------
@@ -254,6 +255,13 @@ export class Runtime {
   }
   sendToEmbed(inst, name, value) { this.hooks.sendToEmbed?.(inst.id, name, value); }
   synth(cmd, data) { this.hooks.synth?.(cmd, data); }
+  classifyPicture(picture) { this.hooks.classify?.(this.project.model, picture); }
+  modelResult(res) {
+    if (!res) return;
+    this.model = { label: String(res.label || ''), confidence: Number(res.confidence) || 0, scores: { ...(res.scores || {}) } };
+    this.#changed();
+    this.fire('modelResult', {});
+  }
   midiEvent(ev) {
     if (!ev) return;
     if (ev.kind === 'noteOn') {
@@ -505,6 +513,10 @@ export class Runtime {
         if (o === 'MIDI' && !this.objects.has(o)) {
           if (!(p in this.midi)) throw new ExprError('MIDI has: MIDI.note, MIDI.velocity, MIDI.channel, MIDI.cc, MIDI.value');
           return this.midi[p];
+        }
+        if (o === 'Model' && !this.objects.has(o)) {
+          if (!(p in this.model)) throw new ExprError('Model has: Model.label, Model.confidence, Model.scores');
+          return this.model[p];
         }
         const list = this.pickList(ctx, o);
         const inst = list[0];

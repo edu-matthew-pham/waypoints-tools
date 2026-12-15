@@ -413,7 +413,7 @@ export function check(src, scope) {
           break;
         }
         case 'bin': walk(n.l); walk(n.r); break;
-        case 'field': walk(n.e); checkField(n.name); break;
+        case 'field': walk(n.e); if (!(n.e.k === 'prop' && n.e.obj === 'Model' && n.e.prop === 'scores')) checkField(n.name); break;
         case 'call': {
           const own = scope.functions?.get(n.name);
           if (own && n.args.length !== own.length) throw new ExprError(`${n.name}() needs ${own.length} value${own.length === 1 ? '' : 's'}${own.length ? ` (${own.join(', ')})` : ''}`);

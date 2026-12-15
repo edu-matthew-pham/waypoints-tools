@@ -144,6 +144,8 @@ sections:
         what: Removes an item by what it says, wherever it is in the list.
       - type: listSet
         what: Replaces the item at a position with something new.
+      - type: listSet2D
+        what: Replaces one cell in a 2D list (list of lists), like Grid[row][col] = 1.
       - type: listClear
         what: Empties the list.
       - type: listSetAll
@@ -238,6 +240,11 @@ sections:
         what: Runs when a MIDI key or pad is released (Web MIDI extension).
       - type: onMidiCC
         what: Runs when a MIDI knob, slider, pedal or joystick sends a control change (MIDI.cc and MIDI.value).
+      - type: classifyPicture
+        what: Runs a loaded Pattern Trainer (.json) image or pose model on a picture (Cam.picture, Pad.picture, or Pictures.cat).
+      - type: onModelReady
+        what: Runs when the Pattern Trainer model finishes predicting.
+        watch: Read Model.label, Model.confidence (0–100) and Model.scores inside the event.
 
   - id: functions
     title: Functions

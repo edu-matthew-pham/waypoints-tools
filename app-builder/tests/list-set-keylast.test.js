@@ -73,3 +73,28 @@ test('find(Table, field, value) looks up a matching row and allows reading its f
   assert.equal(rt.instancesOf('Msg')[0].props.text, '0,0,4,4');
   assert.deepEqual(rt.errors, []);
 });
+
+test('2D List: Grid[row][col] reads, writes via listSet2D, and round-trips in Event Text', () => {
+  const src = `# App Grid 2D
+- list Grid = [[0, 0, 0], [0, 0, 0]]
+- variable cell = 0
+
+# Screen Main
+- Toggle: button "Toggle"
+
+## Toggle clicked
+- Grid[1][2] = 1
+- cell = Grid[1][2]
+`;
+  const r = readEventText(src);
+  assert.deepEqual(r.errors, []);
+  const printed = eventText(r.project);
+  assert.match(printed, /Grid\[1\]\[2\] = 1/);
+  assert.deepEqual(readEventText(printed).errors, []);
+
+  const rt = new Runtime(r.project);
+  rt.start();
+  rt.click(rt.instancesOf('Toggle')[0].id);
+  assert.equal(rt.getVar('cell'), 1);
+  assert.deepEqual(rt.listOf('Grid'), [[0, 0, 0], [0, 0, 1]]);
+});

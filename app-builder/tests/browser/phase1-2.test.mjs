@@ -210,3 +210,26 @@ test('Faceted Filter view: filters Cards live by diet AND cuisine list, click pi
   await p.waitForFunction(() => document.querySelector(".view-run [data-ab='widget:Picked']")?.textContent === 'Miso Soup');
   assert.deepEqual(p.errors, []);
 });
+
+test('2D List grid editor in sidebar and Pattern Trainer model extension toggle', async () => {
+  const p = await page(); await openApp(p);
+  const app = {
+    version: 2, name: 'Grid & Model', device: 'web', features: { level: 4 },
+    variables: [{ name: 'Grid', value: [] }],
+    screens: [{ id: 'main', name: 'Home', objects: [], events: [] }],
+  };
+  await loadProject(p, app);
+
+  // Convert empty list Grid to a 2D grid in sidebar and edit a cell
+  await p.click("[data-ab='make-grid:Grid']");
+  await p.waitForSelector("[data-ab='grid:Grid:0:0']");
+  await p.fill("[data-ab='grid:Grid:0:1']", '7');
+  await p.press("[data-ab='grid:Grid:0:1']", 'Tab');
+
+  // Enable Pattern Trainer (model) extension and verify sidebar upload button appears
+  await p.click("[data-ab='extensions']");
+  await p.click("[data-ab='ext:model'] input");
+  await p.click("[data-ab='ext-done']");
+  await p.waitForSelector("[data-ab='upload-model']");
+  assert.deepEqual(p.errors, []);
+});

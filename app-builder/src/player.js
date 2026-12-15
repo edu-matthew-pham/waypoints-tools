@@ -14,6 +14,7 @@ import { h } from './ui/dom.js';
 import { hasExtension } from './core/extensions.js';
 import { createSynthEngine } from './ui/synth-engine.js';
 import { connectMidi } from './ui/midi-bridge.js';
+import { createModelEngine } from './ui/model-engine.js';
 
 // "Remember between visits": one localStorage entry per variable under `base`. Fails safe: with storage blocked,
 // the app still runs and just forgets.
@@ -83,6 +84,11 @@ export class Player {
     this.raf = 0;
     this.synth = createSynthEngine();
     this.midi = null;
+    this.modelEngine = createModelEngine({
+      resolvePicture: (v) => pictures.lookup(v) || v,
+      onResult: (res) => this.rt?.modelResult(res),
+      onError: (msg) => { if (this.rt) { this.rt.errors.push({ eventId: null, message: msg, count: 1 }); this.dirty = true; } },
+    });
   }
 
   start(project, screenId) {
@@ -104,6 +110,7 @@ export class Player {
         keepPicture: (dataUrl) => this.keepMedia(dataUrl), // Choose a photo
         sendToEmbed: (id, name, value) => this.stage.sendToEmbed(id, name, value),
         synth: (cmd, data) => this.synth.handle(cmd, data),
+        classify: (model, picture) => this.modelEngine.classify(model, picture),
       },
     });
     this.rt = rt;

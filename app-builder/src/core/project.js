@@ -294,6 +294,7 @@ export function exprScopeFor(project, screen, fn) {
         ...(o.kind === 'embed' ? messageNames(o.instances[0]?.sends) : [])])]),
       ...groupEntries,
       ...(hasExtension(project, 'midi') ? [['MIDI', new Set(['note', 'velocity', 'channel', 'cc', 'value'])]] : []),
+      ...(hasExtension(project, 'model') ? [['Model', new Set(['label', 'confidence', 'scores'])]] : []),
     ]),
   };
 }

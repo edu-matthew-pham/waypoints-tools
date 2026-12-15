@@ -213,6 +213,11 @@ export const CONDITIONS = {
       return keep.length > 0;
     },
   },
+  onModelReady: {
+    category: 'System', label: 'Model finishes predicting', text: 'Model predicts',
+    trigger: 'modelResult', params: [],
+    help: 'Runs when the Pattern Trainer model finishes classifying a picture. Read Model.label, Model.confidence and Model.scores.',
+  },
 };
 
 export const ACTIONS = {
@@ -366,6 +371,12 @@ export const ACTIONS = {
       rt.openLink(link);
     },
   },
+  classifyPicture: {
+    category: 'System', label: 'Classify picture {picture} with model', text: 'Classify {picture}',
+    params: [expr('picture', 'Cam.picture')],
+    help: 'Runs the loaded Pattern Trainer model on a picture (Cam.picture, Pad.picture, or Pictures.cat). Fires "Model predicts" when done.',
+    run: (rt, ctx, p) => rt.classifyPicture(rt.pictureValue(rt.evalExpr(p.picture, ctx))),
+  },
   setSize: {
     category: 'Object', label: 'Set {target} {prop} to {value}', text: '{target}.{prop} = {value}',
     params: [obj(), { name: 'prop', type: 'posSize' }, expr()],
@@ -474,6 +485,22 @@ export const ACTIONS = {
     category: 'Lists', label: 'Set item {index} of list {list} to {value}', text: '{list}[{index}] = {value}',
     params: [expr('index', '0'), { name: 'list', type: 'list' }, expr()],
     run: (rt, ctx, p) => { const i = num(rt.evalExpr(p.index, ctx)); const v = rt.evalExpr(p.value, ctx); rt.listChange(p.list, (l) => { rt.checkIndex(l, i, p.list); l[i] = v; }); },
+  },
+  listSet2D: {
+    category: 'Lists', label: 'Set cell {row}, {col} of list {list} to {value}', text: '{list}[{row}][{col}] = {value}',
+    params: [expr('row', '0'), expr('col', '0'), { name: 'list', type: 'list' }, expr('value', '1')],
+    help: 'Sets one cell in a 2D list (list of lists), like Grid[0][2] = 1.',
+    run: (rt, ctx, p) => {
+      const r = num(rt.evalExpr(p.row, ctx));
+      const c = num(rt.evalExpr(p.col, ctx));
+      const v = rt.evalExpr(p.value, ctx);
+      rt.listChange(p.list, (l) => {
+        rt.checkIndex(l, r, p.list);
+        if (!Array.isArray(l[r])) throw new ExprError(`${p.list}[${r}] is not a list (make ${p.list} a 2D list first)`);
+        rt.checkIndex(l[r], c, `${p.list}[${r}]`);
+        l[r][c] = v;
+      });
+    },
   },
   listClear: {
     category: 'Lists', label: 'Clear list {list}', text: 'Clear {list}',
