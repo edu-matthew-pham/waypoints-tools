@@ -2,6 +2,7 @@
 // Keyed by the ids in core/components.js. Icons are tiny inline SVGs (trusted, static) that use currentColor.
 import { h } from './dom.js';
 import { isPictureValue, isSoundValue, refRange } from '../core/media.js';
+import { dropdownOptions } from '../core/components.js';
 
 // name -> picture data; the app points this at the current project (uploads + built-ins)
 export const pictures = { lookup: () => '' };
@@ -38,6 +39,10 @@ export const ICONS = {
   table:  svg('<rect x="6" y="9" width="36" height="30" rx="3"/><path d="M6 18h36M6 28h36M20 9v30"/>'),
   toggle: svg('<rect x="6" y="15" width="36" height="18" rx="9"/><circle cx="33" cy="24" r="5"/>'),
   slider: svg('<path d="M8 24h32"/><circle cx="20" cy="24" r="5" fill="currentColor"/>'),
+  dropdown: svg('<rect x="6" y="13" width="36" height="22" rx="5"/><path d="M14 24h10M31 22l4 4 4-4"/>'),
+  tabs:     svg('<rect x="6" y="14" width="36" height="20" rx="5"/><path d="M18 14v20M30 14v20"/>'),
+  repeater: svg('<rect x="6" y="8" width="16" height="14" rx="3"/><rect x="26" y="8" width="16" height="14" rx="3"/><rect x="6" y="26" width="16" height="14" rx="3"/><rect x="26" y="26" width="16" height="14" rx="3"/>'),
+  chart:    svg('<path d="M8 38h32"/><rect x="12" y="22" width="6" height="16" rx="1"/><rect x="21" y="14" width="6" height="24" rx="1"/><rect x="30" y="18" width="6" height="20" rx="1"/>'),
 };
 // group icons for the event chooser
 Object.assign(ICONS, {
@@ -355,6 +360,126 @@ export const RENDER = {
       if (Number(inner.value) !== p.value) inner.value = p.value;
     },
     read: (el) => Number(el.value),
+  },
+  dropdown: {
+    make: (design) => h('select', { class: 'dd', disabled: design ? true : null }),
+    write: (inner, p) => {
+      const opts = dropdownOptions(p, p.items);
+      const key = JSON.stringify(opts);
+      if (inner._key !== key) {
+        inner._key = key;
+        inner.replaceChildren(...(opts.length ? opts.map((o) => h('option', { value: o }, o)) : [h('option', { value: '' }, 'No options')]));
+      }
+      const want = p.value != null ? String(p.value) : (opts[0] ?? '');
+      if (inner.value !== want && opts.includes(want)) inner.value = want;
+    },
+    read: (el) => el.value,
+  },
+  tabs: {
+    make: (design) => {
+      const el = h('div', { class: 'tabs-bar', role: 'tablist' });
+      if (!design) {
+        el.addEventListener('click', (e) => {
+          const btn = e.target.closest('button.tab-btn');
+          if (!btn || el.closest('.picking')) return;
+          el._picked = btn.dataset.tab;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+      }
+      return el;
+    },
+    write: (inner, p) => {
+      const list = String(p.tabs ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+      const cur = p.value || list[0] || '';
+      const key = JSON.stringify([list, cur]);
+      if (inner._key === key) return;
+      inner._key = key;
+      inner.replaceChildren(...(list.length ? list.map((t) => h('button', { type: 'button', role: 'tab', class: 'tab-btn' + (t === cur ? ' on' : ''), 'data-tab': t, 'aria-selected': String(t === cur) }, t))
+        : [h('span', { class: 'lst-empty' }, 'Add tab names in Properties')]));
+    },
+    read: (el) => el._picked ?? '',
+  },
+  repeater: {
+    make: () => h('div', { class: 'cards', role: 'list' }),
+    write: (inner, p) => {
+      const rows = Array.isArray(p.items) ? p.items : [];
+      const fields = Array.isArray(p.fields) ? p.fields : [];
+      const key = JSON.stringify([rows, fields, p.selected, p.titleField, p.bodyField, p.pictureField, p.layout, p.cols, p.pictureFields]);
+      if (inner._key === key) return;
+      inner._key = key;
+      inner.classList.toggle('stack', p.layout === 'stack');
+      inner.style.setProperty('--cols', String(Math.max(1, Math.min(4, Number(p.cols) || 2))));
+      if (!p.source) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'Choose a table or list in Properties')); return; }
+      if (!rows.length) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'No cards yet')); return; }
+      const picField = p.pictureField || p.pictureFields?.[0] || '';
+      const nonPic = fields.filter((f) => f !== picField);
+      const tField = p.titleField || nonPic[0] || '';
+      const bField = p.bodyField || nonPic[1] || '';
+      inner.replaceChildren(...rows.map((r, i) => {
+        const rec = r && typeof r === 'object' && !Array.isArray(r);
+        const title = rec ? String(r[tField] ?? '') : String(r ?? '');
+        const body = rec && bField ? String(r[bField] ?? '') : '';
+        const pic = rec && picField ? r[picField] : (!rec && isPicValue(r) ? r : '');
+        const card = h('div', { class: 'lst-row card-item' + (p.selected === i ? ' sel' : ''), role: 'listitem', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null });
+        if (pic && isPicValue(pic)) card.append(h('img', { class: 'card-pic', src: pictures.lookup(pic), alt: '' }));
+        card.append(h('div', { class: 'card-title' }, title || `Item ${i + 1}`));
+        if (body) card.append(h('div', { class: 'card-body' }, body));
+        return card;
+      }));
+    },
+  },
+  chart: {
+    make: () => h('div', { class: 'cht', role: 'img', 'aria-label': 'Chart' }),
+    write: (inner, p) => {
+      const rows = Array.isArray(p.items) ? p.items : [];
+      const fields = Array.isArray(p.fields) ? p.fields : [];
+      const key = JSON.stringify([rows, fields, p.chartType, p.xField, p.yField]);
+      if (inner._key === key) return;
+      inner._key = key;
+      if (!p.source) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'Choose a table in Properties')); return; }
+      if (!rows.length) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'No rows to chart yet')); return; }
+      const xF = p.xField || fields[0] || '';
+      const yF = p.yField || fields.find((f) => f !== xF && typeof rows[0]?.[f] === 'number') || fields[1] || fields[0] || '';
+      const pts = rows.map((r, i) => ({ label: String(r?.[xF] ?? (i + 1)), val: Math.max(0, Number(r?.[yF]) || 0) }));
+      const max = Math.max(1, ...pts.map((d) => d.val));
+      const palette = ['#2f6fdd', '#16a34a', '#f59e0b', '#e11d48', '#8b5cf6', '#0ea5e9', '#ec4899'];
+      const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const W = 400, H = 220, padL = 36, padB = 30, padT = 14, padR = 14, cw = W - padL - padR, ch = H - padT - padB;
+      let body = '';
+      if (p.chartType === 'pie') {
+        const sum = pts.reduce((a, d) => a + d.val, 0) || 1;
+        let ang = -Math.PI / 2;
+        const cx = 130, cy = H / 2, r = 82;
+        pts.forEach((d, i) => {
+          const slice = (d.val / sum) * Math.PI * 2;
+          const x1 = cx + r * Math.cos(ang), y1 = cy + r * Math.sin(ang);
+          ang += slice;
+          const x2 = cx + r * Math.cos(ang), y2 = cy + r * Math.sin(ang);
+          const col = palette[i % palette.length];
+          if (pts.length === 1) body += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}"/>`;
+          else body += `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${slice > Math.PI ? 1 : 0},1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${col}"/>`;
+          body += `<rect x="236" y="${22 + i * 20}" width="10" height="10" rx="2" fill="${col}"/><text x="252" y="${31 + i * 20}" font-size="11" fill="currentColor">${esc(d.label)} (${d.val})</text>`;
+        });
+      } else if (p.chartType === 'line') {
+        const step = pts.length > 1 ? cw / (pts.length - 1) : 0;
+        const coords = pts.map((d, i) => [padL + i * step, padT + ch - (d.val / max) * ch]);
+        body += `<line x1="${padL}" y1="${padT + ch}" x2="${W - padR}" y2="${padT + ch}" stroke="currentColor" stroke-opacity=".25"/>`;
+        body += `<polyline fill="none" stroke="${palette[0]}" stroke-width="3" stroke-linejoin="round" points="${coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}"/>`;
+        coords.forEach(([x, y], i) => {
+          body += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${palette[0]}"/><text x="${x.toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="10" fill="currentColor">${esc(pts[i].label.slice(0, 10))}</text>`;
+        });
+      } else {
+        const gap = 8, bw = Math.max(8, (cw - gap * (pts.length + 1)) / pts.length);
+        body += `<line x1="${padL}" y1="${padT + ch}" x2="${W - padR}" y2="${padT + ch}" stroke="currentColor" stroke-opacity=".25"/>`;
+        pts.forEach((d, i) => {
+          const bh = (d.val / max) * ch, x = padL + gap + i * (bw + gap), y = padT + ch - bh;
+          body += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${palette[i % palette.length]}"/>`;
+          body += `<text x="${(x + bw / 2).toFixed(1)}" y="${Math.max(12, y - 4).toFixed(1)}" text-anchor="middle" font-size="10" fill="currentColor">${d.val}</text>`;
+          body += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="10" fill="currentColor">${esc(d.label.slice(0, 10))}</text>`;
+        });
+      }
+      inner.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">${body}</svg>`;
+    },
   },
 };
 

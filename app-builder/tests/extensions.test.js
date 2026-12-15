@@ -1,0 +1,84 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { newProject, addObject, newEvent, checkProject } from '../src/core/project.js';
+import { Runtime } from '../src/core/runtime.js';
+import { resolve } from '../src/edu/features.js';
+import { eventText } from '../src/core/event-text.js';
+import { readEventText } from '../src/core/event-text-read.js';
+
+test('extensions are hidden by default at Level 4 and unlocked when enabled on the project', () => {
+  const off = resolve({ level: 4 }, []);
+  assert.equal(off.kinds.includes('chart'), false);
+  assert.equal(off.act.has('playNote'), false);
+  assert.equal(off.cond.has('onMidiNote'), false);
+
+  const on = resolve({ level: 4 }, ['charts', 'synth', 'midi']);
+  assert.equal(on.kinds.includes('chart'), true);
+  assert.equal(on.act.has('playNote'), true);
+  assert.equal(on.cond.has('onMidiNote'), true);
+});
+
+test('Synth & MIDI extensions: MIDI note triggers synth playNote and updates MIDI.note/velocity', () => {
+  const p = checkProject(newProject('MidiSynth'));
+  p.extensions = ['synth', 'midi'];
+  const s = p.screens[0];
+  const msg = addObject(s, 'text').obj; msg.name = 'Msg';
+  s.events.push(
+    newEvent({
+      conds: [{ type: 'onMidiNote' }],
+      actions: [
+        { type: 'setSynthWave', wave: '"sawtooth"' },
+        { type: 'playNote', note: 'MIDI.note', seconds: '0.5' },
+        { type: 'setText', target: 'Msg', value: '"Note {MIDI.note} vel {MIDI.velocity}"' },
+      ],
+    }),
+    newEvent({
+      conds: [{ type: 'onMidiNoteOff' }],
+      actions: [{ type: 'stopNote', note: 'MIDI.note' }],
+    }),
+    newEvent({
+      conds: [{ type: 'onMidiCC' }],
+      actions: [{ type: 'playDrum', drum: '"kick"' }, { type: 'setText', target: 'Msg', value: '"CC {MIDI.cc}={MIDI.value}"' }],
+    }),
+  );
+
+  const synthCalls = [];
+  const rt = new Runtime(p, { hooks: { synth: (cmd, data) => synthCalls.push([cmd, data]) } });
+  rt.start();
+
+  rt.midiEvent({ kind: 'noteOn', note: 64, velocity: 110, channel: 1 });
+  assert.equal(rt.instancesOf('Msg')[0].props.text, 'Note 64 vel 110');
+  assert.deepEqual(synthCalls[0], ['setWave', { wave: 'sawtooth' }]);
+  assert.deepEqual(synthCalls[1], ['playNote', { note: 64, dur: 0.5 }]);
+
+  rt.midiEvent({ kind: 'noteOff', note: 64, channel: 1 });
+  assert.deepEqual(synthCalls[2], ['stopNote', { note: 64 }]);
+
+  rt.midiEvent({ kind: 'cc', cc: 64, value: 127, channel: 1 });
+  assert.equal(rt.instancesOf('Msg')[0].props.text, 'CC 64=127');
+  assert.deepEqual(synthCalls[3], ['playDrum', { drum: 'kick' }]);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('Extensions and Chart component round-trip through Event Text', () => {
+  const p = checkProject(newProject('DataChart'));
+  p.extensions = ['charts', 'synth'];
+  p.variables.push({ name: 'Sales', table: { fields: [{ name: 'day', type: 'text' }, { name: 'total', type: 'number' }] }, value: [{ day: 'Mon', total: 12 }, { day: 'Tue', total: 19 }] });
+  const s = p.screens[0];
+  const ch = addObject(s, 'chart').obj; ch.name = 'Graph';
+  ch.instances[0].source = 'Sales';
+  ch.instances[0].chartType = 'line';
+  ch.instances[0].xField = 'day';
+  ch.instances[0].yField = 'total';
+  s.events.push(newEvent({ conds: [{ type: 'onStart' }], actions: [{ type: 'playDrum', drum: '"hat"' }] }));
+
+  const txt = eventText(p);
+  assert.match(txt, /^- extension charts$/m);
+  assert.match(txt, /^- extension synth$/m);
+  assert.match(txt, /Graph: chart/);
+
+  const back = readEventText(txt);
+  assert.deepEqual(back.errors, []);
+  assert.deepEqual(back.project.extensions, ['charts', 'synth']);
+  assert.equal(eventText(back.project), txt);
+});

@@ -37,6 +37,10 @@ sections:
         what: Runs when a toggle is switched, on or off.
       - type: onSlid
         what: Runs while a slider is being moved.
+      - type: onChosen
+        what: Runs when someone picks a different option in a Dropdown.
+      - type: onTabChanged
+        what: Runs when someone clicks a different tab in a Tabs bar.
       - type: onItemClicked
         what: Runs when an item in a List or a row in a Table is clicked.
         watch: Results.clickedItem is what was clicked, and Results.clickedIndex is its position, from 0.
@@ -71,6 +75,10 @@ sections:
         what: Switches a toggle on (true) or off (false) for the user.
       - type: setSlider
         what: Moves a slider to a value.
+      - type: setChoice
+        what: Picks an option in a Dropdown for the user.
+      - type: setTab
+        what: Switches a Tabs bar to the named tab.
 
   - id: remember
     title: Remember things
@@ -206,6 +214,21 @@ sections:
         what: Runs when a photo has been taken.
       - type: onRecorded
         what: Runs when a recording is finished.
+      - type: playNote
+        what: Plays a musical note by MIDI number (60 is middle C) using the Synth & Drums extension.
+      - type: stopNote
+        what: Stops a held synth note (use 0 to stop every held note).
+      - type: playDrum
+        what: Hits an electronic drum ("kick", "snare", "hat" or "clap") using the Synth & Drums extension.
+      - type: setSynthWave
+        what: Changes the synth waveform ("sine", "triangle", "square" or "sawtooth").
+      - type: onMidiNote
+        what: Runs when a key or pad on a connected MIDI keyboard or Pico is pressed (Web MIDI extension).
+        watch: Read MIDI.note, MIDI.velocity and MIDI.channel inside the event.
+      - type: onMidiNoteOff
+        what: Runs when a MIDI key or pad is released (Web MIDI extension).
+      - type: onMidiCC
+        what: Runs when a MIDI knob, slider, pedal or joystick sends a control change (MIDI.cc and MIDI.value).
 
   - id: functions
     title: Functions

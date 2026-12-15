@@ -29,10 +29,20 @@ export const READABLE_PROPS = {
   drawing: { ...PLACE, penColour: 'color', penSize: 'pen', background: 'background' },
   list: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex' },
   table: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex' },
+  dropdown: { ...PLACE, value: 'value', options: 'options', shows: 'source' },
+  tabs: { ...PLACE, value: 'value', index: 'index', tabs: 'tabs' },
+  repeater: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex', shows: 'source' },
+  chart: { ...PLACE, shows: 'source' },
 };
 // where a property a formula names is kept: storedProp('drawing', 'penSize') is 'pen'
 export const storedProp = (kind, name) => (READABLE_PROPS[kind] || PLACE)[name] ?? name;
 export const readableProps = (kind) => Object.keys(READABLE_PROPS[kind] || PLACE);
+
+// Options shown in a Dropdown: from a bound List if `source` is set, else comma-separated `options` text.
+export function dropdownOptions(props, listItems) {
+  if (props?.source && Array.isArray(listItems)) return listItems.map((x) => String(x ?? ''));
+  return String(props?.options ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+}
 
 export const COMPONENTS = {
   button: { id: 'button', label: 'Button',     category: 'Basics', hint: 'Something to tap or click.',            base: 'Button', props: { text: 'Button', w: 150, h: 46 } , extra: { color: '' } },
@@ -50,6 +60,10 @@ export const COMPONENTS = {
   embed:  { id: 'embed',  label: 'Embed',      category: 'Media', hint: 'A simulation or web page: paste its HTML, upload it, or link a site like PhET.', base: 'Embed', props: { text: '', w: 480, h: 320 }, extra: { page: '', sends: '', listens: '' } },
   list:   { id: 'list',   label: 'List',       category: 'Data', hint: 'Shows the items of a list, one per row.', base: 'List', props: { text: '', w: 342, h: 220 }, extra: { source: '' } },
   table:  { id: 'table',  label: 'Table',      category: 'Data', hint: 'Shows a table: a row for each record, a column for each field.', base: 'Table', props: { text: '', w: 460, h: 240 }, extra: { source: '', columns: '' } },
+  repeater: { id: 'repeater', label: 'Cards',  category: 'Data', hint: 'Shows each row of a table as a card in a scrollable grid or stack.', base: 'Cards', props: { text: '', w: 460, h: 300 }, extra: { source: '', titleField: '', bodyField: '', pictureField: '', layout: 'grid', cols: 2 } },
+  chart:  { id: 'chart',  label: 'Chart',      category: 'Data', hint: 'A live bar, line or pie chart from a table (Charts extension).', base: 'Chart', props: { text: '', w: 460, h: 260 }, extra: { source: '', chartType: 'bar', xField: '', yField: '' } },
   toggle: { id: 'toggle', label: 'Toggle',     category: 'Choices', hint: 'An on/off switch with a label.',        base: 'Toggle', props: { text: 'Switch', w: 180, h: 32 }, extra: { on: false, look: 'switch' }, exposes: ['on'] }, // look: 'switch' or 'tick' (a tick box), the same on/off
   slider: { id: 'slider', label: 'Slider',     category: 'Choices', hint: 'Drag to pick a number.',                base: 'Slider', props: { text: '',       w: 240, h: 32 }, extra: { min: 0, max: 100, value: 50 }, exposes: ['value', 'min', 'max'] },
+  dropdown: { id: 'dropdown', label: 'Dropdown', category: 'Choices', hint: 'Pick one option from a list.',        base: 'Dropdown', props: { text: '',     w: 220, h: 42 }, extra: { options: 'Option 1, Option 2, Option 3', value: 'Option 1', source: '' }, exposes: ['value'] },
+  tabs:   { id: 'tabs',   label: 'Tabs',       category: 'Layout', hint: 'Switch between views without resetting the screen.', base: 'Tabs', props: { text: '', w: 380, h: 44 }, extra: { tabs: 'Overview, Details, Settings', value: 'Overview', index: 0 }, exposes: ['value', 'index'] },
 };

@@ -10,6 +10,7 @@ import { initEvents } from './views/events.js';
 import { initRun } from './views/run.js';
 import { initMap } from './views/map.js';
 import { checkProject, newProject, findInstance, DEVICES } from './core/project.js';
+import { EXTENSION_LIST, enabledExtensions } from './core/extensions.js';
 import { LEVELS, resolve, fromParams } from './edu/features.js';
 import { embed } from './embed.js';
 import { parseSource, loadStarter, loadRef, tutorialUrl, TUTORIAL_LIST, tutorialSections } from './edu/tutorial.js';
@@ -95,7 +96,7 @@ function remembered() {
 // ---------------- project state ----------------
 function setProject(p, { resetHistory = true } = {}) {
   S.project = checkProject(p);
-  S.rf = resolve(S.project.features);
+  S.rf = resolve(S.project.features, S.project.extensions || []);
   if (!S.project.screens.some((s) => s.id === S.screenId)) S.screenId = S.project.screens[0].id;
   if (S.selId && !findInstance(screen(), S.selId)) S.selId = null;
   if (resetHistory) history = new History(JSON.stringify(S.project));
@@ -152,7 +153,7 @@ function renderTop() {
       const l = h('select', { class: 'ctl', 'data-ab': 'level', 'data-ov': 3, 'aria-label': 'Level', title: 'How many blocks to show. Nothing you built is ever removed.' },
         S.rf.custom ? h('option', { value: 'custom', selected: true }, 'Level: Custom') : null,
         Object.entries(LEVELS).map(([n, d]) => h('option', { value: n, selected: !S.rf.custom && f.level === Number(n) }, `L${n}: ${d.name}`)));
-      l.addEventListener('change', () => { if (l.value === 'custom') return; S.project.features = { level: Number(l.value) }; S.rf = resolve(S.project.features); commit(); });
+      l.addEventListener('change', () => { if (l.value === 'custom') return; S.project.features = { level: Number(l.value) }; S.rf = resolve(S.project.features, S.project.extensions || []); commit(); });
       return l;
     })();
   // the brand bar: name, then File (Open, Save), Edit (Undo, Redo), then the app's settings and samples
@@ -196,6 +197,8 @@ function renderTop() {
       S.locked ? '' : h('button', { class: 'btn', 'data-ab': 'tutorials', 'data-ov': 8, title: 'Guided tutorials: build an app step by step, with a pointer to what to click', onclick: tutorialList }, icon('guide'), 'Tutorials'),
       S.locked ? '' : sel, // a locked lesson link keeps students in the lesson project
       level,
+      (!S.locked && S.rf?.level >= 4) ? h('button', { class: 'btn', 'data-ab': 'extensions', 'data-ov': 6, title: 'Turn on optional extension packs (Charts, Synth & Drums, Web MIDI) for this app',
+        onclick: openExtensions }, `Extensions${enabledExtensions(S.project).length ? ` (${enabledExtensions(S.project).length})` : ''}`) : '',
       (() => {
         const d = h('select', { class: 'ctl', 'data-ab': 'screen-size', 'data-ov': 4, 'aria-label': 'Screen size', title: 'The size of the app you are building' },
           Object.entries(DEVICES).map(([k, v]) => h('option', { value: k, selected: S.project.device === k, title: `${v.w} × ${v.h}` }, v.label)));
@@ -205,6 +208,33 @@ function renderTop() {
   );
   statusEl.dataset.ov = 7;
   fitTop(els.top); // what doesn't fit goes into ⋯ More (ui/top-overflow.js)
+}
+function openExtensions() {
+  const enabled = new Set(enabledExtensions(S.project));
+  const list = h('div', { class: 'ext-list' });
+  const draw = () => {
+    list.replaceChildren(...EXTENSION_LIST.map((ext) => {
+      const on = enabled.has(ext.id);
+      return h('label', { class: 'ext-card' + (on ? ' on' : ''), 'data-ab': 'ext:' + ext.id },
+        h('input', { type: 'checkbox', checked: on, onchange: (e) => {
+          if (e.target.checked) enabled.add(ext.id); else enabled.delete(ext.id);
+          S.project.extensions = [...enabled];
+          if (!S.project.extensions.length) delete S.project.extensions;
+          S.rf = resolve(S.project.features, S.project.extensions || []);
+          draw();
+          commit();
+        } }),
+        h('div', {}, h('strong', {}, ext.name), h('span', {}, ext.summary)));
+    }));
+  };
+  draw();
+  const body = h('div', {},
+    h('p', { class: 'muted small' }, 'Turn on optional packs for this app. They stay off for beginners and only add blocks when switched on.'),
+    list,
+    h('p', { class: 'muted small' }, 'Planned next: Pattern Trainer (image/pose/sound AI models), Web Serial (micro:bit/Pico sensors), Maps and Web Data.'));
+  const doneBtn = h('button', { class: 'btn primary', type: 'button', 'data-ab': 'ext-done' }, 'Done');
+  const { close } = modal('Extensions', body, doneBtn);
+  doneBtn.addEventListener('click', close);
 }
 // no confirm() in some hosts: ask by pressing twice within 4 seconds
 let armed = 0;

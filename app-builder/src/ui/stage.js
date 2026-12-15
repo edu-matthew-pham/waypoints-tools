@@ -164,6 +164,11 @@ export class Stage {
     this.el.classList.toggle('phone', size.h > size.w);
     this.#applyScale();
   }
+  // App theme (light, dark, warm, contrast): CSS variables on .stage[data-theme].
+  setTheme(theme) {
+    if (theme && theme !== 'light') this.el.dataset.theme = theme;
+    else delete this.el.dataset.theme;
+  }
   // Shrink the stage to fit the width of `box` (never enlarge). Clicks and drags still use app pixels.
   fitTo(box, maxHeight = () => Infinity) {
     this.fitBox = box;

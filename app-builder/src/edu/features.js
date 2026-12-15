@@ -13,35 +13,43 @@
 //
 // No features set (older projects) means everything is available.
 import { CONDITIONS, ACTIONS } from '../core/catalog.js';
+import { EXTENSION_KINDS, EXTENSION_CONDS, EXTENSION_ACTS, allowedByExtensions } from '../core/extensions.js';
 
 import { COMPONENTS } from '../core/components.js';
-const BASIC_KINDS = ['button', 'text', 'input', 'shape', 'image', 'sound', 'video', 'toggle', 'slider']; // levels 2-3; new components start at level 4 unless placed here
+const BASIC_KINDS = ['button', 'text', 'input', 'shape', 'image', 'sound', 'video', 'toggle', 'slider', 'dropdown']; // levels 2-3; new components start at level 4 unless placed here
 const ALL_KINDS = Object.keys(COMPONENTS);
 const L1_COND = ['onStart', 'onClicked'];
 const L1_ACT = ['setText', 'setVar', 'addTo', 'subtractFrom', 'goToScreen', 'setVisible'];
 const L2_COND = [...L1_COND, 'everyTick', 'compareVar', 'compareValues', 'onChanged',
-  'onPressed', 'onReleased', 'onToggled', 'onSlid', 'onSubmitted', 'isOn', 'onKey', 'onKeyUp', 'onEvery', 'onAfter', 'triggerOnce', 'compareText', 'isPlaying', 'onEnded'];
-const L3_COND = [...L2_COND, 'compareInst', 'keyHeld', 'forEach', 'repeat', 'listHas', 'onItemClicked', 'onDrawn', 'onRecorded', 'onPhotoTaken'];
-const L2_ACT = [...L1_ACT, 'setOn', 'setSlider', 'setSize', 'setImage', 'playSound', 'stopSound', 'setSound', 'setVideo', 'openLink', 'setColour', 'setBackground'];
+  'onPressed', 'onReleased', 'onToggled', 'onSlid', 'onChosen', 'onSubmitted', 'isOn', 'onKey', 'onKeyUp', 'onEvery', 'onAfter', 'triggerOnce', 'compareText', 'isPlaying', 'onEnded'];
+const L3_COND = [...L2_COND, 'compareInst', 'keyHeld', 'forEach', 'repeat', 'listHas', 'onItemClicked', 'onDrawn', 'onRecorded', 'onPhotoTaken', 'onTabChanged'];
+const L2_ACT = [...L1_ACT, 'setOn', 'setSlider', 'setChoice', 'setSize', 'setImage', 'playSound', 'stopSound', 'setSound', 'setVideo', 'openLink', 'setColour', 'setBackground'];
 const MAKE_MEDIA = ['clearDrawing', 'undoDrawing', 'setPenColour', 'setPenSize', 'setDrawingBackground', 'takePhoto', 'setImageFrom'];
-const L3_ACT = [...L2_ACT, ...MAKE_MEDIA, 'setSoundNamed', 'setInst', 'addToInst', 'listAdd', 'listRemoveAt', 'listRemoveValue', 'listSet', 'listClear'];
+const L3_ACT = [...L2_ACT, ...MAKE_MEDIA, 'setSoundNamed', 'setInst', 'addToInst', 'listAdd', 'listRemoveAt', 'listRemoveValue', 'listSet', 'listClear', 'setTab'];
 // Level 4 only (level 4 offers everything; these lists say which entries are new there, so none is forgotten)
-export const L4_ONLY = { cond: ['forEachRow', 'onEmbedSends'], act: ['tableAdd', 'tableSet', 'tableRemove', 'tableClear', 'tableSort', 'callFunction', 'setReturn', 'sendToEmbed'] };
+export const L4_ONLY = {
+  cond: ['forEachRow', 'onEmbedSends', 'onMidiNote', 'onMidiNoteOff', 'onMidiCC'],
+  act: ['tableAdd', 'tableSet', 'tableRemove', 'tableClear', 'tableSort', 'callFunction', 'setReturn', 'sendToEmbed', 'playNote', 'stopNote', 'playDrum', 'setSynthWave'],
+};
 
 export const LEVELS = {
   1: { name: 'Starter',    kinds: ['button', 'text'], cond: L1_COND, act: L1_ACT, sub: false, else: false, pick: true, instVars: false, choice: false },
   2: { name: 'Conditions', kinds: BASIC_KINDS,          cond: L2_COND, act: L2_ACT, sub: true,  else: true,  pick: true, instVars: false, choice: false },
-  3: { name: 'Copies & lists',     kinds: [...BASIC_KINDS, 'list', 'drawing', 'photo', 'recorder'],          cond: L3_COND, act: L3_ACT, sub: true,  else: true,  pick: true, instVars: true,  choice: true, lists: true, remember: true, allScreens: true },
+  3: { name: 'Copies & lists',     kinds: [...BASIC_KINDS, 'list', 'drawing', 'photo', 'recorder', 'tabs'],          cond: L3_COND, act: L3_ACT, sub: true,  else: true,  pick: true, instVars: true,  choice: true, lists: true, remember: true, allScreens: true },
   4: { name: 'Everything', kinds: ALL_KINDS,          cond: null,    act: null,    sub: true,  else: true,  pick: true, instVars: true,  choice: true, lists: true, remember: true, tables: true, allScreens: true, functions: true, text: true },
 };
 
-export function resolve(feat) {
+export function resolve(feat, extensions = null) {
   const level = LEVELS[feat?.level] ? feat.level : 4;
   const lv = LEVELS[level];
+  const ext = extensions ? allowedByExtensions({ extensions }) : null;
+  const filterKinds = (list) => (ext ? list.filter((k) => !EXTENSION_KINDS.has(k) || ext.kinds.has(k)) : list);
+  const allCond = () => Object.keys(CONDITIONS).filter((c) => !EXTENSION_CONDS.has(c) || ext.cond.has(c));
+  const allAct = () => Object.keys(ACTIONS).filter((a) => !EXTENSION_ACTS.has(a) || ext.act.has(a));
   const out = {
-    level, name: lv.name, kinds: lv.kinds,
-    cond: lv.cond ? new Set(lv.cond) : null,
-    act: lv.act ? new Set(lv.act) : null,
+    level, name: lv.name, kinds: filterKinds(lv.kinds),
+    cond: lv.cond ? new Set(lv.cond) : (ext ? new Set(allCond()) : null),
+    act: lv.act ? new Set(lv.act) : (ext ? new Set(allAct()) : null),
     sub: lv.sub, else: lv.else, pick: lv.pick, instVars: lv.instVars, choice: lv.choice, lists: !!lv.lists, remember: !!lv.remember, tables: !!lv.tables, allScreens: !!lv.allScreens, functions: !!lv.functions, text: !!lv.text,
     custom: !!feat?.allow,
   };

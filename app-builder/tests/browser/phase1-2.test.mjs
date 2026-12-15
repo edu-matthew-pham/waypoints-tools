@@ -1,0 +1,75 @@
+// Browser test for Phase 1 & 2: Dropdown, Themes, Tabs, Cards, Editable Event Text, and Extensions + Chart.
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import { page, openApp, close, loadProject } from './helpers.mjs';
+
+after(close);
+
+const demoApp = () => ({
+  version: 2,
+  name: 'Phase 1 & 2 demo',
+  device: 'web',
+  theme: 'dark',
+  extensions: ['charts', 'synth'],
+  features: { level: 4 },
+  variables: [
+    { name: 'Sales', table: { fields: [{ name: 'day', type: 'text' }, { name: 'total', type: 'number' }] }, value: [{ day: 'Mon', total: 12 }, { day: 'Tue', total: 19 }] },
+  ],
+  screens: [{
+    id: 'main',
+    name: 'Home',
+    objects: [
+      { name: 'Mood', kind: 'dropdown', instanceVars: [], instances: [{ id: 'd1', x: 20, y: 20, w: 200, h: 42, text: '', visible: true, vars: {}, options: 'Calm, Happy, Excited', value: 'Calm', source: '' }] },
+      { name: 'Pages', kind: 'tabs', instanceVars: [], instances: [{ id: 't1', x: 240, y: 20, w: 320, h: 44, text: '', visible: true, vars: {}, tabs: 'Overview, Details', value: 'Overview', index: 0 }] },
+      { name: 'Msg', kind: 'text', instanceVars: [], instances: [{ id: 'm1', x: 20, y: 80, w: 400, h: 32, text: 'Start', visible: true, vars: {} }] },
+      { name: 'Deck', kind: 'repeater', instanceVars: [], instances: [{ id: 'r1', x: 20, y: 130, w: 340, h: 200, text: '', visible: true, vars: {}, source: 'Sales', titleField: 'day', bodyField: 'total', pictureField: '', layout: 'grid', cols: 2 }] },
+      { name: 'Graph', kind: 'chart', instanceVars: [], instances: [{ id: 'c1', x: 380, y: 130, w: 380, h: 220, text: '', visible: true, vars: {}, source: 'Sales', chartType: 'bar', xField: 'day', yField: 'total' }] },
+    ],
+    events: [
+      { id: 'e1', else: false, conds: [{ type: 'onChosen', target: 'Mood' }], actions: [{ type: 'setText', target: 'Msg', value: '"Mood: {Mood.value}"' }], children: [] },
+      { id: 'e2', else: false, conds: [{ type: 'onTabChanged', target: 'Pages' }], actions: [{ type: 'setText', target: 'Msg', value: '"Tab: {Pages.value}"' }], children: [] },
+      { id: 'e3', else: false, conds: [{ type: 'onItemClicked', target: 'Deck' }], actions: [{ type: 'setText', target: 'Msg', value: '"Card: {Deck.clickedItem.day}"' }], children: [] },
+    ],
+  }],
+});
+
+test('Themes, Dropdown, Tabs, Cards and Chart render and interact in Run', async () => {
+  const p = await page(); await openApp(p);
+  await loadProject(p, demoApp());
+  await p.click("[data-ab='tab:run']");
+  assert.equal(await p.getAttribute('.view-run .stage', 'data-theme'), 'dark');
+  assert.equal(await p.locator('.view-run .w-chart svg rect').count(), 2);
+
+  await p.selectOption(".view-run [data-ab='widget:Mood'] select", 'Happy');
+  await p.waitForFunction(() => document.querySelector(".view-run [data-ab='widget:Msg']")?.textContent === 'Mood: Happy');
+
+  await p.click(".view-run [data-ab='widget:Pages'] button[data-tab='Details']");
+  await p.waitForFunction(() => document.querySelector(".view-run [data-ab='widget:Msg']")?.textContent === 'Tab: Details');
+
+  await p.click(".view-run [data-ab='widget:Deck'] .card-item >> nth=1");
+  await p.waitForFunction(() => document.querySelector(".view-run [data-ab='widget:Msg']")?.textContent === 'Card: Tue');
+  assert.deepEqual(p.errors, []);
+});
+
+test('Extensions dialog toggles packs and Editable Event Text updates blocks live', async () => {
+  const p = await page(); await openApp(p);
+  await loadProject(p, demoApp());
+  await p.click("[data-ab='extensions']");
+  assert.equal(await p.isVisible("[data-ab='ext:charts']"), true);
+  assert.equal(await p.isVisible("[data-ab='ext:midi']"), true);
+  await p.click("[data-ab='ext:midi'] input");
+  await p.click("[data-ab='ext-done']");
+  assert.match(await p.textContent("[data-ab='extensions']"), /\(3\)/);
+
+  // Edit event text directly in CodeMirror and verify it syncs back to Blocks
+  await p.click("[data-ab='tab:events']");
+  await p.click("[data-ab='view:text']");
+  await p.waitForSelector('.cm-content');
+  await p.click('.cm-content');
+  await p.keyboard.press('Control+A');
+  await p.keyboard.type('# Screen Home\n\n## Mood changed\n- Msg.text = "Edited: {Mood.value}"\n');
+  await p.waitForSelector("[data-ab='text-status'].ok");
+  await p.click("[data-ab='view:blocks']");
+  assert.match(await p.textContent('event-sheet'), /Edited: \{Mood\.value\}/);
+  assert.deepEqual(p.errors, []);
+});

@@ -58,6 +58,14 @@ export const CONDITIONS = {
     category: 'Object', label: '{target} is moved', text: '{target} moved', trigger: 'changed', object: 'target',
     params: [obj({ kinds: ['slider'] })],
   },
+  onChosen: {
+    category: 'Object', label: '{target} choice changes', text: '{target} changed', trigger: 'changed', object: 'target',
+    params: [obj({ kinds: ['dropdown'] })],
+  },
+  onTabChanged: {
+    category: 'Object', label: '{target} tab changes', text: '{target} tab changed', trigger: 'changed', object: 'target',
+    params: [obj({ kinds: ['tabs'] })],
+  },
   onSubmitted: {
     category: 'Object', label: 'Enter is pressed in {target}', text: 'Enter in {target}', trigger: 'submitted', object: 'target',
     params: [obj({ kinds: ['input'] })],
@@ -81,6 +89,18 @@ export const CONDITIONS = {
     category: 'Object', label: '{target} sends {message}', text: '{target} sends {message}', trigger: 'embedSent', object: 'target', message: 'message',
     params: [obj({ kinds: ['embed'] }), { name: 'message', type: 'message', list: 'sends' }],
     help: 'Runs when the Embed\'s page sends this value (list the names it sends in its Properties). Sim.period is the latest value it sent.',
+  },
+  onMidiNote: {
+    category: 'MIDI', label: 'MIDI note is pressed', text: 'MIDI note pressed', trigger: 'midiNoteOn', params: [],
+    help: 'Runs when a key or pad on a connected MIDI instrument or Pico is pressed. Read MIDI.note, MIDI.velocity and MIDI.channel.',
+  },
+  onMidiNoteOff: {
+    category: 'MIDI', label: 'MIDI note is released', text: 'MIDI note released', trigger: 'midiNoteOff', params: [],
+    help: 'Runs when a key or pad on a connected MIDI instrument or Pico is let go. Read MIDI.note and MIDI.channel.',
+  },
+  onMidiCC: {
+    category: 'MIDI', label: 'MIDI control changes', text: 'MIDI control changed', trigger: 'midiCC', params: [],
+    help: 'Runs when a knob, slider, pedal or joystick sends a MIDI control change. Read MIDI.cc and MIDI.value.',
   },
   onKey: {
     category: 'Keyboard', label: 'Key {key} is pressed', text: 'Key {key} pressed', trigger: 'keyDown', keyed: true,
@@ -145,8 +165,8 @@ export const CONDITIONS = {
   },
   onItemClicked: {
     category: 'Object', label: 'An item in {target} is clicked', text: '{target} item clicked', trigger: 'itemClicked', object: 'target',
-    params: [obj({ kinds: ['list', 'table'] })],
-    help: 'Inside it, Results.clickedItem is the item (or row) that was clicked in Results, and Results.clickedIndex is its position (the first is 0). For a table, View.clickedItem.title is one field of that row.',
+    params: [obj({ kinds: ['list', 'table', 'repeater'] })],
+    help: 'Inside it, Results.clickedItem is the item (or row) that was clicked in Results, and Results.clickedIndex is its position (the first is 0). For a table or Cards, View.clickedItem.title is one field of that row.',
   },
   forEachRow: {
     category: 'Tables', label: 'For each row in table {table}', text: 'For each row in {table}', loop: 'each',
@@ -278,6 +298,30 @@ export const ACTIONS = {
     params: [obj({ kinds: ['sound', 'video'] })],
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.media(inst, 'stop')),
   },
+  playNote: {
+    category: 'Synth', label: 'Play note {note} for {seconds} s', text: 'Play note {note} for {seconds}',
+    params: [expr('note', '60'), expr('seconds', '0.4')],
+    help: 'Plays a musical note by MIDI note number (60 is middle C). Use 0 seconds to hold the note until Stop note.',
+    run: (rt, ctx, p) => rt.synth('playNote', { note: num(rt.evalExpr(p.note, ctx)), dur: num(rt.evalExpr(p.seconds, ctx)) }),
+  },
+  stopNote: {
+    category: 'Synth', label: 'Stop note {note}', text: 'Stop note {note}',
+    params: [expr('note', '60')],
+    help: 'Stops a held synth note (use 0 to stop every held note).',
+    run: (rt, ctx, p) => rt.synth('stopNote', { note: num(rt.evalExpr(p.note, ctx)) }),
+  },
+  playDrum: {
+    category: 'Synth', label: 'Play drum {drum}', text: 'Play drum {drum}',
+    params: [expr('drum', '"kick"')],
+    help: 'Hits an electronic drum: "kick", "snare", "hat" or "clap".',
+    run: (rt, ctx, p) => rt.synth('playDrum', { drum: fmt(rt.evalExpr(p.drum, ctx)) }),
+  },
+  setSynthWave: {
+    category: 'Synth', label: 'Set synth wave to {wave}', text: 'Synth.wave = {wave}',
+    params: [expr('wave', '"triangle"')],
+    help: 'Changes the synth sound: "sine", "triangle", "square" or "sawtooth".',
+    run: (rt, ctx, p) => rt.synth('setWave', { wave: fmt(rt.evalExpr(p.wave, ctx)) }),
+  },
   setSound: {
     category: 'Object', label: 'Set {target} sound to {sound}', text: '{target}.sound = {sound}',
     params: [obj({ kinds: ['sound'] }), { name: 'sound', type: 'sound' }],
@@ -339,6 +383,22 @@ export const ACTIONS = {
     category: 'Object', label: 'Set {target} value to {value}', text: '{target}.value = {value}',
     params: [obj({ kinds: ['slider'] }), expr()],
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setProp(inst, 'value', clampTo(inst, num(rt.evalExpr(p.value, c))))),
+  },
+  setChoice: {
+    category: 'Object', label: 'Set {target} choice to {value}', text: '{target}.value = {value}',
+    params: [obj({ kinds: ['dropdown'] }), expr('value', '"Option 1"')],
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setProp(inst, 'value', fmt(rt.evalExpr(p.value, c)))),
+  },
+  setTab: {
+    category: 'Object', label: 'Switch {target} to tab {value}', text: '{target}.value = {value}',
+    params: [obj({ kinds: ['tabs'] }), expr('value', '"Overview"')],
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => {
+      const v = fmt(rt.evalExpr(p.value, c));
+      const names = String(inst.props.tabs || '').split(',').map((s) => s.trim()).filter(Boolean);
+      const idx = names.indexOf(v);
+      rt.setProp(inst, 'value', v);
+      if (idx >= 0) rt.setProp(inst, 'index', idx);
+    }),
   },
   setVisible: {
     category: 'Object', label: '{visible} {target}', text: '{visible} {target}',
@@ -510,7 +570,7 @@ export function defaultParams(entry, scope) {
       default: {
         let d = prm.default ?? '';
         if (d.startsWith('LIST.')) { // the clicked item of the first List or Table: Results.clickedItem.picture
-          const list = scope.objects.find((o) => o.kind === 'list' || o.kind === 'table');
+          const list = scope.objects.find((o) => o.kind === 'list' || o.kind === 'table' || o.kind === 'repeater');
           d = list ? list.name + d.slice(4) : prm.fallback ?? '';
         }
         out[prm.name] = d;
@@ -575,6 +635,8 @@ const PARAM_HELP = {
   'setSize.value': 'A number of pixels, or a calculation like (water / goal) * 300.',
   'setText.value': 'The text to show. Put words in "quotes", with a value in curly brackets, e.g. "Total: {minutes} min"',
   'setSlider.value': "A number between the slider's smallest and largest. " + NUM_OR_CALC,
+  'setChoice.value': 'One of the dropdown\'s options, in "quotes", or a variable.',
+  'setTab.value': 'The name of the tab to switch to, in "quotes", or a variable.',
   'setInst.value': 'The new value: a number, "text in quotes", or a calculation like done + 1.',
   'addToInst.value': 'How much to add. ' + NUM_OR_CALC,
   'setVar.value': 'The new value: a number, "text in quotes", or a calculation like score + 1.',

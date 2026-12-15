@@ -4,8 +4,9 @@
 import { chromium } from 'playwright';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-export const ROOT = new URL('../../', import.meta.url).pathname; // app-builder/
+export const ROOT = fileURLToPath(new URL('../../', import.meta.url)); // app-builder/
 export const BASE = 'http://127.0.0.1:8123/';                      // never contacted: answered below
 export const SITE = 'https://tutorials.learningwaypoints.com/';
 const TYPES = { html: 'text/html', json: 'application/json', js: 'text/javascript', mp3: 'audio/mpeg', wav: 'audio/wav', svg: 'image/svg+xml' };

@@ -12,7 +12,9 @@ import { renameInput } from '../ui/rename-input.js';
 import { openPasteText } from '../ui/paste-text.js';
 import { S, screen, hooks, showAllScreens, showFunctions, showText, openFunction } from '../state.js';
 import { eventText, sheetEventText } from '../core/event-text.js';
+import { applyFixes } from '../core/event-text-read.js';
 import { drawEventText, copyText } from '../ui/event-text-view.js';
+import { createEventTextEditor, buildSnippetPalette } from '../ui/event-text-editor.js';
 
 export function initEvents(root) {
   const hint = h('p', { class: 'hint' });
@@ -83,7 +85,50 @@ export function initEvents(root) {
     viewBar.replaceChildren(btn('blocks', 'Blocks', 'Edit the events as blocks'), btn('text', 'Text', 'Read the events as text, and copy them'));
   };
   const textOut = h('div', { class: 'event-text', 'data-ab': 'event-text', role: 'region', 'aria-label': 'Events as text', tabindex: '0' });
-  let shownText = '';
+  const textEditorHost = h('div', { class: 'event-text-ed', 'data-ab': 'event-text-editor', hidden: true });
+  const textStatus = h('div', { class: 'et-status', 'data-ab': 'text-status', hidden: true });
+  let shownText = '', curTarget = null, textEditor = null, fromTextEdit = false;
+  const currentTarget = () => {
+    const fn = openFunction();
+    return fn ? { fn } : S.sheet === 'all' ? { all: true } : { screen: screen() };
+  };
+  const palette = buildSnippetPalette((code) => textEditor?.insertSnippet(code));
+  const ensureEditor = () => {
+    if (textEditor) return textEditor;
+    textEditor = createEventTextEditor(textEditorHost, {
+      getCtx: () => ({ project: S.project, target: curTarget || currentTarget(), readonly: !!S.textWhole }),
+      onStatus: (res, text) => {
+        if (!res || S.textWhole) { textStatus.hidden = true; return; }
+        shownText = text;
+        if (res.errors.length) {
+          textStatus.hidden = false;
+          textStatus.className = 'et-status bad';
+          textStatus.replaceChildren(h('span', {}, `${res.errors.length} ${res.errors.length === 1 ? 'problem' : 'problems'} (line ${res.errors[0].line}: ${res.errors[0].message}) — fix to update blocks.`));
+        } else if (res.notes.length) {
+          const fixable = res.notes.some((n) => n.fix != null);
+          textStatus.hidden = false;
+          textStatus.className = 'et-status warn';
+          textStatus.replaceChildren(
+            h('span', {}, `${res.notes.length} ${res.notes.length === 1 ? 'note' : 'notes'}: ${res.notes[0].message}`),
+            fixable ? h('button', { class: 'btn small', type: 'button', onclick: () => textEditor.setText(applyFixes(text, res.notes)) }, 'Fix these') : null);
+        } else {
+          textStatus.hidden = false;
+          textStatus.className = 'et-status ok';
+          textStatus.textContent = '✓ Valid — synced with Blocks and Preview';
+        }
+      },
+      onApply: (res) => {
+        const tgt = curTarget || currentTarget();
+        if (tgt.fn) { tgt.fn.events = res.events; if (res.asSheet) tgt.fn.asSheet = true; }
+        else if (tgt.all) { (S.project.allScreens ||= { events: [] }).events = res.events; }
+        else if (tgt.screen) { tgt.screen.events = res.events; }
+        fromTextEdit = true;
+        hooks.commit('text');
+        fromTextEdit = false;
+      },
+    });
+    return textEditor;
+  };
   const wholeBox = h('input', { type: 'checkbox', 'data-ab': 'text-whole', onchange: (e) => { S.textWhole = e.target.checked; hooks.refresh(); } });
   const copyBtn = h('button', { class: 'btn', type: 'button', 'data-ab': 'text-copy', title: 'Copy this text, to paste into a document or a chat',
     onclick: async () => hooks.notify((await copyText(shownText)) ? 'Copied the text.' : 'Couldn’t copy. Select the text and press Ctrl+C.') }, 'Copy');
@@ -92,7 +137,7 @@ export function initEvents(root) {
     onclick: () => openPasteText({ onMake: (p) => { hooks.load(p); hooks.notify('Made a new app from the text. The app you had is in Recent.'); } }) }, 'New app from text…');
   const textBar = h('div', { class: 'text-bar' },
     h('label', { class: 'check-inline', title: 'The app’s settings, variables, objects and every sheet' }, wholeBox, 'Whole app'), pasteBtn, copyBtn);
-  const textPane = h('div', { class: 'text-pane', hidden: true }, textBar, textOut);
+  const textPane = h('div', { class: 'text-pane', hidden: true }, textBar, palette, textStatus, textEditorHost, textOut);
   const sheet = document.createElement('event-sheet');
   const banner = h('div', { class: 'pick-banner', hidden: true }, 'Click an object in the preview to choose it. Esc to cancel.');
   const stageHost = h('div', { class: 'stage-host' });
@@ -166,9 +211,23 @@ export function initEvents(root) {
       whichBar.classList.toggle('dim', asText && S.textWhole);
       if (asText) {
         wholeBox.checked = S.textWhole;
-        shownText = S.textWhole ? eventText(S.project) : sheetEventText(S.project, fn ? { fn } : all ? { all } : { screen: screen() });
-        drawEventText(textOut, shownText);
-        hint.textContent = 'Your events as text. Read-only for now: switch to Blocks to change them.';
+        curTarget = fn ? { fn } : all ? { all } : { screen: screen() };
+        if (S.textWhole) {
+          shownText = eventText(S.project);
+          textEditorHost.hidden = true; delete textEditorHost.dataset.ab;
+          palette.hidden = true; textStatus.hidden = true;
+          textOut.hidden = false; textOut.dataset.ab = 'event-text';
+          drawEventText(textOut, shownText);
+          hint.textContent = 'The whole app as text (read-only). Untick “Whole app” to edit this sheet’s events directly, or use New app from text…';
+        } else {
+          const fresh = sheetEventText(S.project, curTarget);
+          textOut.hidden = true; delete textOut.dataset.ab;
+          textEditorHost.hidden = false; textEditorHost.dataset.ab = 'event-text';
+          palette.hidden = false;
+          const ed = ensureEditor();
+          if (!fromTextEdit) { shownText = fresh; ed.setText(fresh); }
+          hint.textContent = 'Edit events directly as text: Ctrl+Space for autocomplete, red underlines show errors. Valid changes sync straight to Blocks and Preview.';
+        }
         if (active) later();
         return;
       }

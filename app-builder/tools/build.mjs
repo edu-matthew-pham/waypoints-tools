@@ -2,10 +2,11 @@
 //   cd app-builder && npm install && npm run build
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const here = new URL('..', import.meta.url);
 const css = readFileSync(new URL('src/style.css', here), 'utf8');
-const out = await build({ entryPoints: [new URL('src/app.js', here).pathname], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none' });
+const out = await build({ entryPoints: [fileURLToPath(new URL('src/app.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none' });
 // Inline in a <script> element, the text "<script" (e.g. inside an Embed sample's HTML) after a "<!--" (the bundle has
 // one) would stop the real </script> from closing it, and the page would be blank. esbuild already writes "</script"
 // as "<\/script"; write "<script" as "<\x73cript", which reads the same in a string, template or regex.

@@ -45,7 +45,7 @@ test('every block example has a Try it app that checks (or says why not)', async
       assert.ok(link.length < 4000, `${item.type}: link is ${link.length} characters`);
     }
   }
-  assert.deepEqual(none.sort(), ['onEmbedSends', 'sendToEmbed', 'setImage', 'setVideo']); // setImage: the "my dog" (uploaded) one
+  assert.deepEqual(none.sort(), ['onEmbedSends', 'onMidiCC', 'onMidiNote', 'onMidiNoteOff', 'sendToEmbed', 'setImage', 'setVideo']); // setImage: the "my dog" (uploaded) one
 });
 
 test('the guide\'s section apps check, and their event text is printed from them', async () => {

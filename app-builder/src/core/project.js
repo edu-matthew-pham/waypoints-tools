@@ -16,11 +16,19 @@ import { readableProps, storedProp } from './components.js';
 import { countFromZero, POSITIONS_FROM } from './count-from-0.js';
 import { imageNames, soundNames } from './assets.js';
 import { messageNames } from './embed-bridge.js';
+import { hasExtension } from './extensions.js';
 
 // Screen size of the app being built. Web page is the default; Phone is a per-project option.
 export const DEVICES = {
   web:   { w: 800, h: 600, label: 'Web page' },
   phone: { w: 390, h: 700, label: 'Phone' },
+};
+// App visual themes (16 Dec 2026): applied to the stage so apps look polished out of the box.
+export const THEMES = {
+  light:    { label: 'Light' },
+  dark:     { label: 'Dark' },
+  warm:     { label: 'Warm' },
+  contrast: { label: 'High contrast' },
 };
 export const sizeOf = (project) => DEVICES[project?.device] || DEVICES.web;
 export const PROP_NAMES = ['text', 'x', 'y', 'w', 'h', 'visible'];
@@ -230,8 +238,11 @@ export function exprScopeFor(project, screen, fn) {
     sounds: soundNames(project),
     functions: new Map((project.functions || []).map((f) => [f.name, f.params])),
     // an Embed's values are the names it sends (Sim.period)
-    objects: new Map((screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...readableProps(o.kind), ...(OBJECT_KINDS[o.kind]?.exposes || []), ...o.instanceVars.map((v) => v.name),
-      ...(o.kind === 'embed' ? messageNames(o.instances[0]?.sends) : [])])])),
+    objects: new Map([
+      ...(screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...readableProps(o.kind), ...(OBJECT_KINDS[o.kind]?.exposes || []), ...o.instanceVars.map((v) => v.name),
+        ...(o.kind === 'embed' ? messageNames(o.instances[0]?.sends) : [])])]),
+      ...(hasExtension(project, 'midi') ? [['MIDI', new Set(['note', 'velocity', 'channel', 'cc', 'value'])]] : []),
+    ]),
   };
 }
 

@@ -97,12 +97,13 @@ export function eventLines(events, screens, depth = 0, out = []) {
 
 const SETTINGS = [ // project key, text key, how it's written (null: the default, so left out)
   ['device', 'size', (v) => (v && v !== 'web' ? word(v) : null)],
+  ['theme', 'theme', (v) => (v && v !== 'light' ? word(v) : null)],
   ['allowCamera', 'camera', (v) => (v ? 'on' : null)],
   ['allowMic', 'mic', (v) => (v ? 'on' : null)],
   ['allowYoutube', 'YouTube', (v) => (v ? 'on' : null)],
   ['allowAnyEmbed', 'any embed', (v) => (v ? 'on' : null)],
 ];
-const KNOWN_TOP = new Set(['version', 'name', 'features', 'variables', 'screens', 'allScreens', 'functions', 'assets', 'sounds', 'pages', ...SETTINGS.map((s) => s[0])]);
+const KNOWN_TOP = new Set(['version', 'name', 'features', 'variables', 'screens', 'allScreens', 'functions', 'assets', 'sounds', 'pages', 'extensions', ...SETTINGS.map((s) => s[0])]);
 
 function cell(v) { return String(v ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, '\\n'); }
 
@@ -127,6 +128,7 @@ function appLines(project) {
   if (featuresOther) out.push(`- features: ${json(project.features)}`);
   else if (lvl != null && lvl !== 4) out.push(`- level: ${lvl}`);
   for (const [key, name, write] of SETTINGS) { const w = write(project[key]); if (w != null) out.push(`- ${name}: ${w}`); }
+  for (const ext of project.extensions || []) out.push(`- extension ${word(ext)}`);
   for (const k of Object.keys(project)) if (!KNOWN_TOP.has(k)) out.push(`- ${k}: ${json(project[k])}`); // anything newer, kept as it is
   for (const a of project.assets || []) out.push(`- uploaded picture ${word(a.name)}`);
   for (const s of project.sounds || []) out.push(`- uploaded sound ${word(s.name)}${s.title ? ` ${q(s.title)}` : ''}`);
@@ -156,7 +158,7 @@ function propWords(kind, key, v) {
     case 'shutter': return `take-photo button: ${yn(v)}`;
     case 'look': return `look: ${word(v)}`;
     case 'pen': return `pen size: ${json(v)}`;
-    case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': return `${key}: ${q(v)}`;
+    case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'tabs': case 'titleField': case 'bodyField': case 'pictureField': case 'layout': case 'chartType': case 'xField': case 'yField': return `${key}: ${q(v)}`;
     default: return `${key}: ${typeof v === 'boolean' ? yn(v) : json(v)}`;
   }
 }

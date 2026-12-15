@@ -3,7 +3,8 @@ import { kindLabel } from '../ui/component-ui.js';
 import { h } from '../ui/dom.js';
 import { Stage } from '../ui/stage.js';
 import { OBJECT_KINDS } from '../core/catalog.js';
-import { duplicateInstance, deleteInstance, findInstance, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields } from '../core/project.js';
+import { dropdownOptions } from '../core/components.js';
+import { duplicateInstance, deleteInstance, findInstance, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES } from '../core/project.js';
 import { S, screen, hooks } from '../state.js';
 import { renameInput } from '../ui/rename-input.js';
 import { keep, keepPage } from '../media-store.js';
@@ -34,7 +35,7 @@ export function initDesign(root) {
 
   stage.fitTo(stageCol, () => innerHeight - 170);
   const items = () => screenItems(S.project, screen());
-  function sync() { stage.sync(items()); stage.setSelected(S.selId); }
+  function sync() { stage.setTheme(S.project.theme); stage.sync(items()); stage.setSelected(S.selId); }
 
   function numField(label, key, inst, min = 0) {
     const input = h('input', { class: 'ctl small', type: 'number', value: inst[key], min, 'aria-label': label, 'data-k': key, 'data-ab': 'prop:' + key,
@@ -46,7 +47,16 @@ export function initDesign(root) {
   function renderProps(light) {
     const hit = S.selId && findInstance(screen(), S.selId);
     if (!hit) {
-      props.replaceChildren(h('h3', {}, 'Properties'), h('p', { class: 'muted' }, 'Click something on the screen to edit it, or add an object from the left. Drag to move; drag the corner to resize.'));
+      const themeSel = h('select', { class: 'ctl', 'data-ab': 'project-theme', 'aria-label': 'App theme', onchange: (e) => {
+        if (e.target.value === 'light') delete S.project.theme; else S.project.theme = e.target.value;
+        hooks.commit();
+      } }, Object.entries(THEMES).map(([k, v]) => h('option', { value: k, selected: (S.project.theme || 'light') === k }, v.label)));
+      props.replaceChildren(
+        h('h3', {}, 'Properties'),
+        h('p', { class: 'muted' }, 'Click something on the screen to edit it, or add an object from the left. Drag to move; drag the corner to resize.'),
+        h('h4', {}, 'App appearance'),
+        h('label', { class: 'f wide' }, h('span', {}, 'Theme'), themeSel),
+      );
       return;
     }
     if (light) { // while dragging, just refresh the numbers
@@ -212,6 +222,79 @@ export function initDesign(root) {
     if (obj.kind === 'shape') {
       extra.push(h('label', { class: 'f' }, h('span', {}, 'Colour'), h('input', { type: 'color', value: inst.color || '#2f6fdd', 'aria-label': 'Colour', oninput: (e) => { inst.color = e.target.value; sync(); }, onchange: () => hooks.commit() })));
     }
+    if (obj.kind === 'chart') {
+      const tables = S.project.variables.filter(isTable);
+      const sel = h('select', { class: 'ctl', 'aria-label': 'Shows table', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; inst.xField = ''; inst.yField = ''; hooks.commit(); } },
+        h('option', { value: '' }, tables.length ? '\u2014 choose \u2014' : 'Add a table on the left first'),
+        tables.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)));
+      const kindSel = h('select', { class: 'ctl', 'aria-label': 'Chart type', 'data-ab': 'prop:chartType', onchange: (e) => { inst.chartType = e.target.value; hooks.commit(); } },
+        h('option', { value: 'bar', selected: inst.chartType !== 'line' && inst.chartType !== 'pie' }, 'Bar chart'),
+        h('option', { value: 'line', selected: inst.chartType === 'line' }, 'Line chart'),
+        h('option', { value: 'pie', selected: inst.chartType === 'pie' }, 'Pie chart'));
+      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Shows table'), sel), h('label', { class: 'f wide' }, h('span', {}, 'Chart type'), kindSel));
+      const fields = tableFields(tables.find((v) => v.name === inst.source));
+      if (fields.length) {
+        const pick = (label, key) => h('label', { class: 'f' }, h('span', {}, label),
+          h('select', { class: 'ctl', 'aria-label': label, onchange: (e) => { inst[key] = e.target.value; hooks.commit(); } },
+            h('option', { value: '', selected: !inst[key] }, 'Auto'),
+            fields.map((f) => h('option', { value: f, selected: inst[key] === f }, f))));
+        extra.push(pick('Label field', 'xField'), pick('Value field', 'yField'));
+      }
+    }
+    if (obj.kind === 'tabs') {
+      const list = String(inst.tabs || '').split(',').map((s) => s.trim()).filter(Boolean);
+      extra.push(
+        h('label', { class: 'f wide' }, h('span', {}, 'Tab names (separated by commas)'),
+          h('input', { class: 'ctl', 'data-ab': 'prop:tabs', value: inst.tabs || '', placeholder: 'Overview, Details, Settings', 'aria-label': 'Tab names',
+            oninput: (e) => { inst.tabs = e.target.value; sync(); }, onchange: () => hooks.commit() })),
+        list.length ? h('label', { class: 'f wide' }, h('span', {}, 'Starts on tab'),
+          h('select', { class: 'ctl', 'data-ab': 'prop:value', 'aria-label': 'Starts on tab', onchange: (e) => { inst.value = e.target.value; inst.index = list.indexOf(e.target.value); hooks.commit(); } },
+            list.map((t) => h('option', { value: t, selected: inst.value === t }, t)))) : null,
+      );
+    }
+    if (obj.kind === 'repeater') {
+      const sources = S.project.variables.filter((v) => isTable(v) || isList(v));
+      const sel = h('select', { class: 'ctl', 'aria-label': 'Shows table or list', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; inst.titleField = ''; inst.bodyField = ''; inst.pictureField = ''; hooks.commit(); } },
+        h('option', { value: '' }, sources.length ? '\u2014 choose \u2014' : 'Add a table or list on the left first'),
+        sources.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)));
+      const layoutSel = h('select', { class: 'ctl', 'aria-label': 'Layout', 'data-ab': 'prop:layout', onchange: (e) => { inst.layout = e.target.value; hooks.commit(); } },
+        h('option', { value: 'grid', selected: inst.layout !== 'stack' }, 'Grid (cards side by side)'),
+        h('option', { value: 'stack', selected: inst.layout === 'stack' }, 'Stack (one column)'));
+      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Shows table or list'), sel), h('label', { class: 'f' }, h('span', {}, 'Layout'), layoutSel));
+      if (inst.layout !== 'stack') {
+        extra.push(h('label', { class: 'f' }, h('span', {}, 'Columns'), h('input', { class: 'ctl small', type: 'number', min: 1, max: 4, value: inst.cols ?? 2, 'aria-label': 'Columns',
+          onchange: (e) => { inst.cols = Math.max(1, Math.min(4, Number(e.target.value) || 2)); hooks.commit(); } })));
+      }
+      const tbl = sources.find((v) => v.name === inst.source && isTable(v));
+      const fields = tableFields(tbl);
+      if (fields.length) {
+        const pickField = (label, key) => h('label', { class: 'f' }, h('span', {}, label),
+          h('select', { class: 'ctl', 'aria-label': label, onchange: (e) => { inst[key] = e.target.value; hooks.commit(); } },
+            h('option', { value: '', selected: !inst[key] }, 'Auto'),
+            fields.map((f) => h('option', { value: f, selected: inst[key] === f }, f))));
+        extra.push(pickField('Title field', 'titleField'), pickField('Details field', 'bodyField'), pickField('Picture field', 'pictureField'));
+      }
+    }
+    if (obj.kind === 'dropdown') {
+      const lists = S.project.variables.filter(isList).map((v) => v.name);
+      const opts = dropdownOptions(inst, lists.includes(inst.source) ? S.project.variables.find((v) => v.name === inst.source)?.value : null);
+      if (!inst.source) {
+        extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Options (separated by commas)'),
+          h('input', { class: 'ctl', 'data-ab': 'prop:options', value: inst.options || '', placeholder: 'Option 1, Option 2, Option 3', 'aria-label': 'Options',
+            oninput: (e) => { inst.options = e.target.value; sync(); }, onchange: () => hooks.commit() })));
+      }
+      if (opts.length) {
+        extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Starts at'),
+          h('select', { class: 'ctl', 'data-ab': 'prop:value', 'aria-label': 'Starts at', onchange: (e) => { inst.value = e.target.value; hooks.commit(); } },
+            opts.map((o) => h('option', { value: o, selected: inst.value === o }, o)))));
+      }
+      if (!S.rf || S.rf.lists) {
+        extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Or use a list'),
+          h('select', { class: 'ctl', 'data-ab': 'prop:source', 'aria-label': 'Or use a list', onchange: (e) => { inst.source = e.target.value; hooks.commit(); } },
+            h('option', { value: '', selected: !inst.source }, 'Use the options above'),
+            lists.map((n) => h('option', { value: n, selected: inst.source === n }, n)))));
+      }
+    }
     if (obj.kind === 'slider') {
       const num = (label, key) => h('label', { class: 'f' }, h('span', {}, label),
         h('input', { class: 'ctl small', type: 'number', value: inst[key], 'aria-label': label, onchange: (e) => {
@@ -225,7 +308,7 @@ export function initDesign(root) {
 
     props.replaceChildren(
       h('h3', {}, obj.name, h('small', {}, ` ${kindLabel(obj, OBJECT_KINDS[obj.kind]?.label ?? obj.kind)}${obj.instances.length > 1 ? ` · copy ${n} of ${obj.instances.length}` : ''}`)),
-      ...(['slider', 'shape', 'list', 'table'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
+      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'tabs', 'repeater', 'chart'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
       h('div', { class: 'grid4' }, numField('X', 'x', inst), numField('Y', 'y', inst), numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20)),
       ...extra,
       h('label', { class: 'f check' }, h('input', { type: 'checkbox', checked: inst.visible !== false, onchange: (e) => { inst.visible = e.target.checked; hooks.commit(); } }), h('span', {}, 'Visible at start')),

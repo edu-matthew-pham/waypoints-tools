@@ -11,6 +11,9 @@ import { imageData, soundInfo, videoSource, embedSource } from './core/assets.js
 import { Stage } from './ui/stage.js';
 import { pictures, media as mediaLookups } from './ui/component-ui.js';
 import { h } from './ui/dom.js';
+import { hasExtension } from './core/extensions.js';
+import { createSynthEngine } from './ui/synth-engine.js';
+import { connectMidi } from './ui/midi-bridge.js';
 
 // "Remember between visits": one localStorage entry per variable under `base`. Fails safe: with storage blocked,
 // the app still runs and just forgets.
@@ -78,12 +81,15 @@ export class Player {
     this.rt = null;
     this.dirty = false;
     this.raf = 0;
+    this.synth = createSynthEngine();
+    this.midi = null;
   }
 
   start(project, screenId) {
     this.stop();
     this.stage.clear();
     this.stage.setSize(sizeOf(project));
+    this.stage.setTheme(project.theme);
     const rt = new Runtime(structuredClone(project), {
       store: typeof this.store === 'function' ? this.store() : this.store,
       hooks: {
@@ -97,9 +103,11 @@ export class Player {
         snapshot: (id) => { const d = this.stage.snapshot(id); return d ? this.keepMedia(d) : null; },
         keepPicture: (dataUrl) => this.keepMedia(dataUrl), // Choose a photo
         sendToEmbed: (id, name, value) => this.stage.sendToEmbed(id, name, value),
+        synth: (cmd, data) => this.synth.handle(cmd, data),
       },
     });
     this.rt = rt;
+    if (hasExtension(project, 'midi')) this.midi = connectMidi((ev) => this.rt?.midiEvent(ev));
     this.#credits(project);
     rt.start(screenId);
     this.draw();
@@ -134,6 +142,8 @@ export class Player {
 
   stop() {
     for (const m of this.stage.el.querySelectorAll('audio, video')) m.pause();
+    this.synth?.stopAll();
+    this.midi?.stop(); this.midi = null;
     this.stage.clear(); // also turns a camera off
     cancelAnimationFrame(this.raf);
     this.rt = null;
@@ -147,7 +157,8 @@ export class Player {
     this.hint.hidden = !usesKeys(rt.events);
     this.stage.sync(rt.allInstances.map((i) => ({ id: i.id, name: i.object, kind: i.kind,
       props: i.kind === 'list' ? { ...i.props, items: rt.globals.get(i.props.source), selected: i.selected ?? null }
-        : i.kind === 'table' ? { ...i.props, items: rt.globals.get(i.props.source), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null,
+        : i.kind === 'dropdown' && i.props.source ? { ...i.props, items: rt.globals.get(i.props.source) }
+        : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'chart' ? { ...i.props, items: rt.globals.get(i.props.source), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null,
           pictureFields: (rt.tables.get(i.props.source) || []).filter((f) => f.type === 'picture').map((f) => f.name) }
           : i.props })));
     this.stage.el.style.background = rt.background || ''; // Set screen background (as designed until an event sets it)

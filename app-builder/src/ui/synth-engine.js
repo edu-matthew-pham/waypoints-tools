@@ -1,0 +1,107 @@
+// Browser Web Audio engine for the Synth & Drums extension (Phase 2).
+// Lightweight, zero external dependencies: oscillator synth with gentle low-pass filter + 4 electronic drums.
+export function createSynthEngine() {
+  let ctx = null, bus = null, noiseBuf = null;
+  let wave = 'triangle';
+  const held = new Map(); // midiNote -> { osc, gain }
+
+  function ensure() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return ctx; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    ctx = new AC();
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass'; filter.frequency.value = 4200;
+    bus = ctx.createGain(); bus.gain.value = 0.35;
+    bus.connect(filter); filter.connect(ctx.destination);
+    const len = Math.floor(ctx.sampleRate * 0.4);
+    noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return ctx;
+  }
+
+  const freq = (n) => 440 * Math.pow(2, (n - 69) / 12);
+
+  function stopNote(note) {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const stopOne = (k) => {
+      const v = held.get(k);
+      if (!v) return;
+      held.delete(k);
+      try {
+        v.gain.gain.cancelScheduledValues(t);
+        v.gain.gain.setValueAtTime(Math.max(0.0001, v.gain.gain.value), t);
+        v.gain.gain.linearRampToValueAtTime(0, t + 0.08);
+        v.osc.stop(t + 0.1);
+      } catch { /* already stopped */ }
+    };
+    if (note == null || note === '' || note === 0) { for (const k of [...held.keys()]) stopOne(k); }
+    else stopOne(Number(note));
+  }
+
+  function playNote(note, durSec = 0.4) {
+    const c = ensure();
+    if (!c) return;
+    const n = Math.max(21, Math.min(108, Math.round(Number(note) || 60)));
+    stopNote(n);
+    const t = c.currentTime;
+    const osc = c.createOscillator(), gain = c.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq(n), t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(0.8, t + 0.01);
+    osc.connect(gain); gain.connect(bus);
+    osc.start(t);
+    if (durSec > 0) {
+      const d = Math.min(8, Number(durSec) || 0.4);
+      gain.gain.setValueAtTime(0.8, t + d);
+      gain.gain.linearRampToValueAtTime(0.0001, t + d + 0.12);
+      osc.stop(t + d + 0.15);
+    } else {
+      held.set(n, { osc, gain });
+    }
+  }
+
+  function playDrum(kind) {
+    const c = ensure();
+    if (!c) return;
+    const t = c.currentTime;
+    const k = String(kind || 'kick').toLowerCase();
+    if (k === 'kick') {
+      const o = c.createOscillator(), g = c.createGain();
+      o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+      g.gain.setValueAtTime(0.95, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+      o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.35);
+    } else if (k === 'snare') {
+      const src = c.createBufferSource(); src.buffer = noiseBuf;
+      const fl = c.createBiquadFilter(); fl.type = 'highpass'; fl.frequency.value = 1400;
+      const g = c.createGain(); g.gain.setValueAtTime(0.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      src.connect(fl); fl.connect(g); g.connect(bus); src.start(t); src.stop(t + 0.2);
+    } else if (k === 'clap') {
+      const src = c.createBufferSource(); src.buffer = noiseBuf;
+      const fl = c.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = 1200;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      [0, 0.012, 0.024].forEach((off) => g.gain.setValueAtTime(0.65, t + off));
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      src.connect(fl); fl.connect(g); g.connect(bus); src.start(t); src.stop(t + 0.2);
+    } else { // hat
+      const src = c.createBufferSource(); src.buffer = noiseBuf;
+      const fl = c.createBiquadFilter(); fl.type = 'highpass'; fl.frequency.value = 7000;
+      const g = c.createGain(); g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+      src.connect(fl); fl.connect(g); g.connect(bus); src.start(t); src.stop(t + 0.08);
+    }
+  }
+
+  return {
+    handle(cmd, data) {
+      if (cmd === 'playNote') playNote(data.note, data.dur);
+      else if (cmd === 'stopNote') stopNote(data.note);
+      else if (cmd === 'playDrum') playDrum(data.drum);
+      else if (cmd === 'setWave' && ['sine', 'triangle', 'square', 'sawtooth'].includes(data.wave)) wave = data.wave;
+    },
+    stopAll() { stopNote(null); },
+  };
+}

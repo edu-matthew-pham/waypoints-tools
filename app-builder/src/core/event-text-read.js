@@ -26,7 +26,8 @@ import { CONDITIONS, ACTIONS, KEYS } from './catalog.js';
 import { COMPONENTS } from './components.js';
 import { check } from './expr.js';
 import { meant } from './names.js';
-import { scopeFor, exprScopeFor, DEVICES, uid, checkProject } from './project.js';
+import { scopeFor, exprScopeFor, DEVICES, THEMES, uid, checkProject } from './project.js';
+import { EXTENSIONS } from './extensions.js';
 import { allObjectsScreen } from './shared.js';
 import { lineText } from './event-text.js';
 import { POSITIONS_FROM } from './count-from-0.js';
@@ -370,7 +371,7 @@ function oldValueForms(src, ctx) {
 // ---- pass 1: the app, its screens, objects and functions ----
 
 const KIND_WORDS = Object.values(COMPONENTS).map((c) => [c.label.toLowerCase(), c.id]).sort((a, b) => b[0].length - a[0].length);
-const SETTINGS = { size: 'device', camera: 'allowCamera', mic: 'allowMic', youtube: 'allowYoutube', 'any embed': 'allowAnyEmbed' };
+const SETTINGS = { size: 'device', theme: 'theme', camera: 'allowCamera', mic: 'allowMic', youtube: 'allowYoutube', 'any embed': 'allowAnyEmbed' };
 const yes = (v) => /^(yes|on|true)$/i.test(v.trim());
 
 function splitSections(lines) {
@@ -388,6 +389,13 @@ function readAppLine(project, l, res) {
   const t = l.text.trim().replace(/^-\s*/, '');
   const err = (message) => res.errors.push({ line: l.n, text: l.text, message });
   let m;
+  if ((m = t.match(/^extension\s+([A-Za-z_][\w-]*)$/i))) {
+    const id = m[1].toLowerCase();
+    if (!(id in EXTENSIONS)) return err(`Unknown extension "${m[1]}". Available: ${Object.keys(EXTENSIONS).join(', ')}`);
+    (project.extensions ||= []);
+    if (!project.extensions.includes(id)) project.extensions.push(id);
+    return;
+  }
   if ((m = t.match(/^uploaded\s+(picture|sound|page)\s+("(?:[^"\\]|\\.)*"|\S+)(?:\s+("(?:[^"\\]|\\.)*"))?$/i))) {
     const kind = m[1].toLowerCase(), name = unquote(m[2]);
     res.uploads.push({ kind, name, ...(m[3] ? { title: unquote(m[3]) } : {}) });
@@ -421,6 +429,7 @@ function readAppLine(project, l, res) {
     if (/^features$/i.test(key)) { const v = jsonValue(val); if (v.error) return err(v.error); project.features = v.value; return; }
     const setting = SETTINGS[key.toLowerCase()];
     if (setting === 'device') { const d = unquote(val); if (!DEVICES[d]) return err(`The size is ${Object.keys(DEVICES).join(' or ')}`); project.device = d; return; }
+    if (setting === 'theme') { const th = unquote(val); if (!THEMES[th]) return err(`The theme is ${Object.keys(THEMES).join(', ')}`); project.theme = th; return; }
     if (setting) { if (yes(val)) project[setting] = true; return; }
     const v = jsonValue(val); // anything newer, kept as it is
     if (v.error || !NAME.test(key)) return err(`I can't read this app line.`);
@@ -492,7 +501,7 @@ function readProps(o, inst, parts, l, res) {
       case 'take-photo button': inst.shutter = yes(val); break;
       case 'look': inst.look = unquote(val); break;
       case 'pen size': { const n = num(); if (n != null) inst.pen = n; break; }
-      case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': inst[key] = unquote(val); break;
+      case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'tabs': case 'titlefield': case 'bodyfield': case 'picturefield': case 'layout': case 'charttype': case 'xfield': case 'yfield': inst[m[1]] = unquote(val); break;
       default: {
         const vm = m[1].match(/^variable\s+([A-Za-z_]\w*)$/i);
         if (vm) { const v = jsonValue(val); if (v.error) err(v.error); else (inst.vars ||= {})[vm[1]] = v.value; break; }
@@ -745,4 +754,27 @@ export function applyFixes(text, notes) {
   const lines = String(text ?? '').replace(/\r\n?/g, '\n').split('\n');
   for (const n of notes) if (n.fix != null && lines[n.line - 1] === n.text) lines[n.line - 1] = n.fix;
   return lines.join('\n');
+}
+
+// Read one sheet's event text (for the editable Text view in the Events tab): keeps the app's screens, objects,
+// variables and media untouched and parses only the events for `target` ({ screen } | { all: true } | { fn }).
+export function readSheetEventText(project, target, text) {
+  const res = { errors: [], notes: [] };
+  const rawLines = String(text ?? '').replace(/\r\n?/g, '\n').split('\n').map((t, i) => ({ n: i + 1, text: t }));
+  const lines = [];
+  let sawHeader = false;
+  for (const l of rawLines) {
+    const t = l.text.trim();
+    if (/^\s*```/.test(l.text) || t === '---') continue;
+    if (!sawHeader && /^#\s/.test(t)) { sawHeader = true; continue; } // skip the sheet's own "# Screen …" / "# All screens" / "# Function …" title line
+    if (/^#\s/.test(t)) { res.errors.push({ line: l.n, text: l.text, message: 'Only edit this sheet’s events here (use New app from text… for a whole app).' }); continue; }
+    lines.push(l);
+  }
+  const names = nameKinds(project, target);
+  const events = readEvents(lines, names, res, { listFirst: !!target?.fn });
+  const hasHeadings = lines.some((l) => /^\s*#{2,}/.test(l.text));
+  const asSheet = !!target?.fn && hasHeadings && events.length <= 1 && !events.some((e) => e.else || e.conds.length || e.children.length);
+  res.errors.sort((a, b) => a.line - b.line);
+  res.notes.sort((a, b) => a.line - b.line);
+  return { events, asSheet, ...res };
 }

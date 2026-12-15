@@ -61,6 +61,7 @@ export class Runtime {
     this.once = new Map(); // event id -> tick its 'Trigger once' last passed
     this.depth = 0;        // how many function calls deep we are
     this.mentions = new WeakMap(); // condition/action -> object names it mentions (functions skip absent ones)
+    this.midi = { note: 0, velocity: 0, channel: 1, cc: 0, value: 0 };
   }
 
   // ---------- lifecycle ----------
@@ -155,6 +156,13 @@ export class Runtime {
       const n = Number(value);
       if (Number.isNaN(n)) return;
       inst.props.value = Math.max(inst.props.min, Math.min(inst.props.max, n));
+    } else if (inst.kind === 'dropdown') {
+      inst.props.value = String(value);
+    } else if (inst.kind === 'tabs') {
+      const names = String(inst.props.tabs || '').split(',').map((s) => s.trim()).filter(Boolean);
+      inst.props.value = String(value);
+      const idx = names.indexOf(inst.props.value);
+      if (idx >= 0) inst.props.index = idx;
     } else if (inst.kind === 'drawing') {
       // the user finished a line: value is how many lines there are now
       inst.props.lines = Math.max(0, Number(value) || 0);
@@ -203,6 +211,20 @@ export class Runtime {
     this.fire('embedSent', { object: inst.object, instance: inst, message: name });
   }
   sendToEmbed(inst, name, value) { this.hooks.sendToEmbed?.(inst.id, name, value); }
+  synth(cmd, data) { this.hooks.synth?.(cmd, data); }
+  midiEvent(ev) {
+    if (!ev) return;
+    if (ev.kind === 'noteOn') {
+      this.midi = { ...this.midi, note: Number(ev.note) || 0, velocity: Number(ev.velocity) || 100, channel: Number(ev.channel) || 1 };
+      this.fire('midiNoteOn', {});
+    } else if (ev.kind === 'noteOff') {
+      this.midi = { ...this.midi, note: Number(ev.note) || 0, velocity: 0, channel: Number(ev.channel) || 1 };
+      this.fire('midiNoteOff', {});
+    } else if (ev.kind === 'cc') {
+      this.midi = { ...this.midi, cc: Number(ev.cc) || 0, value: Number(ev.value) || 0, channel: Number(ev.channel) || 1 };
+      this.fire('midiCC', {});
+    }
+  }
   press(instanceId) { this.#touch('pressed', instanceId); }
   release(instanceId) { this.#touch('released', instanceId); }
   submit(instanceId) { this.#touch('submitted', instanceId); }
@@ -396,8 +418,12 @@ export class Runtime {
           if (p !== 'background') throw new ExprError('Screen has one property a formula can read: Screen.background');
           return this.background || ''; // '' until an event sets it (the screen as designed)
         }
+        if (o === 'MIDI' && !this.objects.has(o)) {
+          if (!(p in this.midi)) throw new ExprError('MIDI has: MIDI.note, MIDI.velocity, MIDI.channel, MIDI.cc, MIDI.value');
+          return this.midi[p];
+        }
         const kind = this.objects.get(o)?.kind;
-        if ((kind === 'list' || kind === 'table') && (p === 'clickedItem' || p === 'clickedIndex')) {
+        if ((kind === 'list' || kind === 'table' || kind === 'repeater') && (p === 'clickedItem' || p === 'clickedIndex')) {
           // the item clicked in this list: Results.clickedItem, Results.clickedIndex (from 0, like Songs[0])
           if (ctx.clicked?.object !== o) throw new ExprError(`${o}.${p} only works in a "${o} item clicked" event`);
           return p === 'clickedIndex' ? ctx.clicked.index : ctx.clicked.item;
