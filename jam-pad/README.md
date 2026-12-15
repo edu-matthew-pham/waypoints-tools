@@ -18,11 +18,10 @@ example and the ceiling for the student synth project; students then build their
 - **Pads, per player:** each player card shows that player's own pad (or a small piano, switched on the card), laid
   out like the Pico's buttons (key 0 top left, row by row, as `keypad.KeyMatrix` and the course's `grid.py` number
   them) and lit with that player's presses in their colour plus the song's gold and outline lights. Each card has its
-  own pad layout, so different keypads can play together. The Keys panel's Show › "your pad" gives the laptop and
-  mouse player a pad too. Cards sit four across; more scroll sideways. **Set up** (on a card, or under the Keys pad)
-  opens a window: layouts from the course code and the Pico simulator's parts (4×4 C major scale from 60, as in Keys
-  to notes and Any grid, which also suits the Pimoroni keypad; 4×4 every note, as in Sixteen keys; 8 buttons on
-  GP2–GP9; empty 4×4), five sizes; tap a pad, then press the key that belongs there (or a laptop key, or type C4 or
+  own pad layout, so different keypads can play together. Cards sit four across; more scroll sideways. **Set up** (on a
+  player card) opens a window: layouts from the course code and the Pico simulator's parts (4×4 C major scale from 60,
+  as in Keys to notes and Any grid, which also suits the Pimoroni keypad; 4×4 every note, as in Sixteen keys; 8 buttons
+  on GP2–GP9; empty 4×4), five sizes; tap a pad, then press the key that belongs there (or a laptop key, or type C4 or
   60), and it moves to the next pad, so pressing your keys in order fills the layout; save layouts by name (this
   browser); a Python `NOTES = [...]` list to compare with `code.py`. A song that needs notes a layout lacks says which.
   Later: a joystick and other parts beside the pads.

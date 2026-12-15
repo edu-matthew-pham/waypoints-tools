@@ -177,7 +177,7 @@
   .controls .val { display: flex; align-items: center; gap: 8px; }
   .controls input[type=range] { width: 100%; max-width: 240px; }
   .save { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .controls.dimmed, .save.dimmed { opacity: .45; }
+  .dimmed { opacity: .45; }
   .recbtn { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 16px; font-weight: 700; }
   .recbtn .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--rec); margin-right: 8px; vertical-align: 0; }
   .recbtn.on { background: var(--rec); border-color: var(--rec); color: #fff; }
@@ -214,18 +214,15 @@
   <section class="panel" aria-labelledby="keysH">
     <div class="phead keybar">
       <h2 id="keysH">Keys <span class="sub">play along</span></h2>
-      <label>Show <select id="showAs"><option value="piano">piano</option><option value="pad">your pad</option></select></label>
-      <label>Laptop keys play <select id="keyMode"><option value="scale">notes in the scale</option><option value="all">every note</option></select></label>
-      <div class="oct">Octave <button id="octDown" type="button" aria-label="Octave down">−</button><output id="octOut"></output><button id="octUp" type="button" aria-label="Octave up">+</button></div>
+      <label>Sound <select id="keysSound" aria-label="Keys sound"></select></label>
+      <label id="keysLaptopCtl">Laptop keys play <select id="keyMode"><option value="scale">notes in the scale</option><option value="all">every note</option></select></label>
+      <div class="oct" id="keysOctCtl">Octave <button id="octDown" type="button" aria-label="Octave down">−</button><output id="octOut"></output><button id="octUp" type="button" aria-label="Octave up">+</button></div>
       <label id="guideWrap" hidden><input id="guideOn" type="checkbox"> Light up the melody</label>
+      <span class="spacer"></span>
+      <button id="pianoToggle" class="quiet" type="button" aria-pressed="false">Hide piano</button>
     </div>
     <div class="judgebar" aria-live="polite"><span id="judge" class="judge"></span><span id="streak"></span></div>
     <div id="pianoWrap" class="pianowrap"><div id="piano" class="piano" role="group"></div></div>
-    <div id="padWrap" hidden>
-      <div id="pad" class="pad" role="group" aria-label="Your pad, key 0 at the top left"></div>
-      <p id="padMissing" class="small" hidden></p>
-      <button id="padSetupBtn" class="quiet" type="button">Set up this pad</button>
-    </div>
     <p id="keysToNote" class="tonote" hidden><span class="pdot"></span><span>The laptop keys are playing <b id="keysToName"></b>: 1234 / QWER / ASDF / ZXCV are its pad, row by row.</span> <button id="keysBack" class="quiet" type="button">Play the Keys sound again</button></p>
     <p id="guideHint" class="small" hidden>This loop comes with a melody: play the <span class="gdot"></span> gold key; the <span class="gring"></span> outlined key is the next note. Then turn the lights off and play it on your own.</p>
     <p id="keyHint" class="small"></p>

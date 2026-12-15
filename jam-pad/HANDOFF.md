@@ -31,6 +31,10 @@ production tool.
   small piano) and layout. Open point: pitch therefore rises downwards, unlike most grid instruments; fine for
   following lights, worth deciding before it's written into lessons.
 - **Drum pads show short words** ("Kick", "Closed hat"), not icons or codes.
+- **Shared Keys piano, pads on Player cards:** the Keys panel is the shared 2-octave piano display (lights up in each
+  player's colour so Pico pad players can see the matching piano key, plus instant laptop/mouse play, a synced Sound
+  picker, and a Hide/Show piano toggle). The duplicate "your pad" view was removed from Keys; pads live on Player cards
+  and Pretend players.
 - **Pretend players** (no Pico) get plain controls instead of Shift combos (Layout dropdown, Key − / C / +), and the
   laptop keys 1234 / QWER / ASDF / ZXCV play their pad by position, as on the Pico simulator's keypad.
 - **Jam station:** all Picos into one computer through a powered USB hub, shown on the room's screen over a long HDMI

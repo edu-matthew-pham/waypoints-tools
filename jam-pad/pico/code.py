@@ -83,7 +83,7 @@ while True:
         elif pressed:
             ch = DRUM_CHANNEL if layout == 2 else 0
             playing[k] = (note_for(k), ch)
-            midi.send(NoteOn(playing[k][0], 100, channel=ch))
+            midi.send(NoteOn(playing[k][0], 100), channel=ch)
         elif k in playing:
             note, ch = playing.pop(k)
-            midi.send(NoteOff(note, 0, channel=ch))
+            midi.send(NoteOff(note, 0), channel=ch)

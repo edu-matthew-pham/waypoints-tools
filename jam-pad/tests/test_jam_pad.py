@@ -165,7 +165,13 @@ async def main():
                   (await page.input_value('#preset')) == 'gm:0' and await page.is_disabled('#wave'))
             await page.select_option('#preset', 'Pluck')
             check('picking a Synth sound enables wave/attack/release', not await page.is_disabled('#wave'))
-            await page.select_option('#preset', 'gm:4')   # Electric piano (program 4)
+            check('Keys header Sound picker stays synced', (await page.input_value('#keysSound')) == 'Pluck')
+            await page.select_option('#keysSound', 'gm:4')   # Electric piano (program 4)
+            check('Keys header Sound picker updates Sound panel', (await page.input_value('#preset')) == 'gm:4')
+            await page.click('#pianoToggle')
+            check('Hide piano collapses the piano', not await page.is_visible('#pianoWrap'))
+            await page.click('#pianoToggle')
+            check('Show piano brings the piano back', await page.is_visible('#pianoWrap'))
             await page.keyboard.press('a')
             await page.wait_for_function("() => jam.gm().ready && jam.gm().sounds['4'] === 'ready'", timeout=15000)
             gm_st = await page.evaluate('jam.gm()')
@@ -173,6 +179,7 @@ async def main():
 
             # Drum kit: Acoustic loads drums.sf3; Electronic switches cleanly and persists
             await page.click('#pretendBtn')
+            check('pretend player disables Keys laptop-key controls', await page.is_disabled('#keyMode'))
             await page.select_option('.pctl select', '2')   # Drums layout
             await page.keyboard.press('1')   # Kick (36)
             await page.wait_for_function("() => jam.gm().sounds.drums === 'ready'", timeout=15000)

@@ -138,7 +138,7 @@
   if (keySoundId === null) keySoundId = savedKeySound ? '' : 'gm:0';
   var drumKit = store.get('jam-drum-kit', 'acoustic');
   if (drumKit !== 'acoustic' && drumKit !== 'electronic') drumKit = 'acoustic';
-  var view = { keyMode: 'scale', oct: 0, guide: store.get('jam-guide', true), keysTo: null, loops: store.get('jam-loops-on', false), show: store.get('jam-show', 'piano') };
+  var view = { keyMode: 'scale', oct: 0, guide: store.get('jam-guide', true), keysTo: null, loops: store.get('jam-loops-on', false), pianoHidden: store.get('jam-piano-hidden', false) };
   function saveCurrent() { store.set('jam-current', st); }
   function allSounds() { return Object.assign({}, PRESETS, mySounds); }
   function validSound(id) { return isGm(id) || !!allSounds()[id]; }
@@ -696,7 +696,6 @@
     }
     lightGuide(playing ? shown : -1);
     drawPiano();
-    if (typeof drawPad === 'function' && padEls) drawPad();   // the pads show which laptop key plays them
   }
   var pianoKeys = {};
   function drawPiano() {
@@ -750,7 +749,6 @@
       k.classList.toggle('guide-next', guideNext.indexOf(n) >= 0);
     }
     Object.keys(pianoKeys).forEach(function (n) { paint(Number(n), pianoKeys[n]); });
-    (padEls || []).forEach(function (x) { if (x[0] != null) paint(x[0], x[1]); });
     (dlgEls || []).forEach(function (x) {   // setting up: show presses only, not the song's lights
       if (x[0] == null) return;
       paint(x[0], x[1]); ['guide', 'guide-next', 'grid-lit'].forEach(function (c) { x[1].classList.remove(c); });
@@ -1060,9 +1058,7 @@
   function okPad(p) { return p && p.cols > 0 && p.rows > 0 && Array.isArray(p.notes) && p.notes.length === p.cols * p.rows; }
   function copyPad(name, p) { return { name: name, cols: p.cols, rows: p.rows, notes: p.notes.slice(), key: p.key || 60, changed: false }; }
   function defaultPad() { var f = Object.keys(PAD_PRESETS)[0]; return copyPad(f, PAD_PRESETS[f]); }
-  var pad = store.get('jam-pad', null);          // the Keys panel's pad
-  if (!okPad(pad)) pad = defaultPad();
-  var padEls = [], pick = -1, setupWho = null, dlgEls = [];
+  var pick = -1, setupWho = null, dlgEls = [];
 
   // Draw a pad into box. opts.who: whose notes a click plays ('kw' = whoever the laptop keys play);
   // opts.letters: show laptop letters; opts.pick: clicking chooses a pad to change instead of playing.
@@ -1119,35 +1115,32 @@
     if (sg) sg.notes.forEach(function (x) { if (pd.notes.indexOf(x.n) < 0 && miss.indexOf(x.n) < 0) miss.push(x.n); });
     return miss.map(noteName);
   }
-  function drawPad() {
-    padEls = renderPad($('#pad'), pad, { who: 'kw', letters: true });
-    $('#pad').style.maxWidth = (pad.cols * 92) + 'px';
-    paintMissing(); paintKeys();
-  }
   function paintMissing() {
-    var miss = view.show === 'pad' ? missingFor(pad) : [];
-    $('#padMissing').hidden = !miss.length;
-    $('#padMissing').textContent = 'This song also needs ' + miss.join(', ') + ', which this pad doesn’t have. Change a pad in Set up, or play those on the laptop keys.';
     if (typeof cards === 'object') players.forEach(function (p) { if (cards[p.id]) paintCardMissing(p); });
   }
-  function paintShow() {
-    $('#showAs').value = view.show;
-    $('#pianoWrap').hidden = view.show !== 'piano';
-    $('#padWrap').hidden = view.show !== 'pad';
-    drawPad();
+  function paintPianoToggle() {
+    var hide = !!view.pianoHidden;
+    $('#pianoWrap').hidden = hide;
+    $('#pianoToggle').textContent = hide ? 'Show piano' : 'Hide piano';
+    $('#pianoToggle').setAttribute('aria-pressed', String(hide));
+    var p = view.keysTo && playerById(view.keysTo);
+    $('#keyHint').hidden = hide || !!p;
+    if (hide) $('#guideHint').hidden = true; else paintGuide();
   }
-  $('#showAs').addEventListener('change', function (e) { view.show = e.target.value; store.set('jam-show', view.show); paintShow(); e.target.blur(); });
+  $('#pianoToggle').addEventListener('click', function () {
+    view.pianoHidden = !view.pianoHidden;
+    store.set('jam-piano-hidden', view.pianoHidden);
+    paintPianoToggle();
+  });
 
-  // ---------- Set up a pad (a window for the Keys panel's pad or one player's) ----------
-  function setupPad() { if (setupWho === 'k') return pad; var p = playerById(setupWho); return p && p.pad; }
-  function saveSetup() {
-    if (setupWho === 'k') { store.set('jam-pad', pad); drawPad(); } else { savePlayers(); drawPlayers(); }
-  }
+  // ---------- Set up a pad (a window for one player's pad) ----------
+  function setupPad() { var p = playerById(setupWho); return p && p.pad; }
+  function saveSetup() { savePlayers(); drawPlayers(); }
   function openSetup(who) {
     setupWho = who; pick = 0;
-    var p = who === 'k' ? null : playerById(who);
-    $('#padDlgTitle').textContent = 'Set up ' + (p ? (p.name || 'this player') + '’s pad' : 'the Keys pad');
-    $('#padDlg').style.setProperty('--pc', p ? COLOURS[p.ci] : 'var(--accent)');
+    var p = playerById(who); if (!p) return;
+    $('#padDlgTitle').textContent = 'Set up ' + (p.name || 'this player') + '’s pad';
+    $('#padDlg').style.setProperty('--pc', COLOURS[p.ci]);
     paintSetup();
     try { $('#padDlg').showModal(); } catch (x) { $('#padDlg').setAttribute('open', ''); }
   }
@@ -1185,7 +1178,7 @@
     return true;
   }
   function setSetupPad(pd) {
-    if (setupWho === 'k') pad = pd; else { var p = playerById(setupWho); if (p) p.pad = pd; }
+    var p = playerById(setupWho); if (p) p.pad = pd;
     pick = 0; saveSetup(); paintSetup();
   }
   $('#padLayout').addEventListener('change', function (e) { var pd = layoutFrom(e.target.value); if (pd) setSetupPad(pd); e.target.blur(); });
@@ -1218,7 +1211,6 @@
   });
   $('#padDone').addEventListener('click', function () { $('#padDlg').close(); });
   $('#padDlg').addEventListener('close', function () { pick = -1; setupWho = null; dlgEls = []; paintKeys(); });
-  $('#padSetupBtn').addEventListener('click', function () { openSetup('k'); });
 
   // ---------- Players: each MIDI instrument (a Pico running usb_midi, or a USB MIDI keyboard) is its own player ----------
   // midi.js merges every instrument into one, so Jam Pad listens to each input itself to know who played. midi.js is
@@ -1238,7 +1230,10 @@
   function paintKeysTo() {
     var p = view.keysTo && playerById(view.keysTo);
     $('#keysToNote').hidden = !p;
-    $('#keyHint').hidden = !!p;   // the laptop keys are the pretend player's pad, not the scale
+    $('#keyHint').hidden = !!p || !!view.pianoHidden;   // the laptop keys are the pretend player's pad, not the scale
+    $('#keysLaptopCtl').classList.toggle('dimmed', !!p);
+    $('#keysOctCtl').classList.toggle('dimmed', !!p);
+    ['#keyMode', '#octDown', '#octUp'].forEach(function (q) { $(q).disabled = !!p; });
     if (p) { $('#keysToName').textContent = p.name || 'a pretend player'; $('#keysToNote').style.setProperty('--pc', COLOURS[p.ci]); }
   }
   // A pretend player stands in for a Pico, for testing or a demo: a card like any other, played from the laptop keys.
@@ -1485,6 +1480,7 @@
   }
   function fillSoundMenus() {
     fillSoundSelect($('#preset'), keySoundChoice(), true);
+    fillSoundSelect($('#keysSound'), keySoundChoice(), true);
     fillSoundSelect($('#gridSound'), st.gridSound, false);
     $('#drumKit').value = drumKit;
     if (typeof drawPlayers === 'function' && $('#players')) drawPlayers();
@@ -1497,13 +1493,14 @@
     return isGm(keySoundId) ? keySoundId : keySoundName();
   }
   function paintSound() {
-    var gmOn = isGm(keySoundId);
+    var gmOn = isGm(keySoundId), choice = keySoundChoice();
     $('#wave').value = keySound.wave;
     ['attack', 'release', 'volume'].forEach(function (k) {
       $('#' + k).value = keySound[k];
       $('#' + k + 'Out').textContent = k === 'volume' ? Math.round(keySound[k] * 100) + '%' : keySound[k].toFixed(2) + ' s';
     });
-    $('#preset').value = keySoundChoice();
+    $('#preset').value = choice;
+    $('#keysSound').value = choice;
     $('#drumKit').value = drumKit;
     $('#synthControls').classList.toggle('dimmed', gmOn);
     $('#synthSave').classList.toggle('dimmed', gmOn);
@@ -1512,8 +1509,7 @@
       ? 'Using a General MIDI instrument. Pick a Synth sound to edit wave, attack and release.'
       : 'This is the sound of the keys. Your saved sounds can be the grid’s sound too.';
   }
-  $('#preset').addEventListener('change', function (e) {
-    var v = e.target.value;
+  function selectKeySound(v) {
     if (isGm(v)) {
       keySoundId = v; store.set('jam-sound-id', keySoundId);
       if (A) gm.setProgram(0, gmById(v).program);
@@ -1528,8 +1524,9 @@
         paintSound();
       }
     }
-    e.target.blur();
-  });
+  }
+  $('#preset').addEventListener('change', function (e) { selectKeySound(e.target.value); e.target.blur(); });
+  $('#keysSound').addEventListener('change', function (e) { selectKeySound(e.target.value); e.target.blur(); });
   $('#drumKit').addEventListener('change', function (e) { setDrumKit(e.target.value); e.target.blur(); });
   $('#wave').addEventListener('change', function (e) { keySoundId = ''; store.set('jam-sound-id', ''); keySound.wave = e.target.value; store.set('jam-sound', keySound); paintSound(); e.target.blur(); });
   ['attack', 'release', 'volume'].forEach(function (k) {
@@ -1699,7 +1696,7 @@
   if ([0.5, 0.7, 1].indexOf(song.speed) < 0) song.speed = 0.7;
   if (['click', 'drums', 'none'].indexOf(song.backing) < 0) song.backing = 'click';
   fillSongs();
-  paintTop(); paintPlay(); fillSoundMenus(); paintSound(); fillLoops(); drawGrid(); buildKeyMap(); paintRec(); drawPlayers(); paintGuide(); paintKeysTo(); resetSong(); paintLoops(); if (['piano', 'pad'].indexOf(view.show) < 0) view.show = 'piano'; paintShow();
+  paintTop(); paintPlay(); fillSoundMenus(); paintSound(); fillLoops(); drawGrid(); buildKeyMap(); paintRec(); drawPlayers(); paintGuide(); paintKeysTo(); resetSong(); paintLoops(); paintPianoToggle();
   requestAnimationFrame(frame);
-  window.jam = { state: function () { return st; }, players: function () { return players; }, play: play, stop: stop, keyOn: keyOn, keyOff: keyOff, songs: SONGS, song: song, pad: function () { return pad; }, now: function () { return A ? A.ctx.currentTime : 0; }, gm: function () { return gm.status(); }, drumKit: function () { return drumKit; }, startRec: startRec, stopRec: stopRec, recMidi: function () { return rec.midi; } };   // for testing
+  window.jam = { state: function () { return st; }, players: function () { return players; }, play: play, stop: stop, keyOn: keyOn, keyOff: keyOff, songs: SONGS, song: song, now: function () { return A ? A.ctx.currentTime : 0; }, gm: function () { return gm.status(); }, drumKit: function () { return drumKit; }, startRec: startRec, stopRec: stopRec, recMidi: function () { return rec.midi; } };   // for testing
 })();
