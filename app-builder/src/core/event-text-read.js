@@ -502,7 +502,7 @@ function readProps(o, inst, parts, l, res) {
       case 'take-photo button': inst.shutter = yes(val); break;
       case 'look': inst.look = unquote(val); break;
       case 'pen size': { const n = num(); if (n != null) inst.pen = n; break; }
-      case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'tabs': case 'titlefield': case 'bodyfield': case 'picturefield': case 'layout': case 'charttype': case 'xfield': case 'yfield': inst[m[1]] = unquote(val); break;
+      case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'tabs': case 'titlefield': case 'bodyfield': case 'picturefield': case 'layout': case 'charttype': case 'xfield': case 'yfield': case 'field': inst[m[1]] = unquote(val); break;
       default: {
         const vm = m[1].match(/^variable\s+([A-Za-z_]\w*)$/i);
         if (vm) { const v = jsonValue(val); if (v.error) err(v.error); else (inst.vars ||= {})[vm[1]] = v.value; break; }

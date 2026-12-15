@@ -71,6 +71,8 @@ export const EXAMPLES = {
     [{ type: 'setDrawingBackground', target: 'Pad', value: 'Cam.picture' }, 'Pad.background = Cam.picture'],
     [{ type: 'setVisible', visible: 'show', target: 'Pic' }, 'Show Pic'],
     [{ type: 'setVisible', visible: 'hide', target: 'Pic' }, 'Hide Pic'],
+    [{ type: 'createCopy', target: 'Chore', x: '40', y: '240' }, 'Create Chore at 40, 240'],
+    [{ type: 'destroy', target: 'Chore' }, 'Destroy Chore'],
     [{ type: 'playSound', target: 'Cheer' }, 'Play Cheer'],
     [{ type: 'stopSound', target: 'Cheer' }, 'Stop Cheer'],
     [{ type: 'playNote', note: '60', seconds: '0.4' }, 'Play note 60 for 0.4'],

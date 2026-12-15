@@ -130,6 +130,8 @@ const RECIPES = {
   setChoice: { objs: ['Mood'], watch: '"Mood: {Mood.value}"' },
   setTab: { objs: ['Pages'], watch: '"Tab: {Pages.value}"' },
   setVisible: { objs: ['Pic'] },
+  createCopy: { objs: ['Chore'], hint: 'Run it and press Try it to spawn a new copy of Chore.' },
+  destroy: { objs: ['Chore'], hint: 'Run it and press Try it to remove Chore from the screen.' },
   setInst: { objs: ['Chore'], watch: '"done: {Chore.done}"' },
   addToInst: { objs: ['Chore'], watch: '"done: {Chore.done}"' },
   setVar: { vars: ['Dark'], watch: '"Dark: {Dark}"' },

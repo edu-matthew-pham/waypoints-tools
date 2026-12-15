@@ -277,8 +277,10 @@ export function initDesign(root) {
       }
     }
     if (obj.kind === 'dropdown') {
-      const lists = S.project.variables.filter(isList).map((v) => v.name);
-      const opts = dropdownOptions(inst, lists.includes(inst.source) ? S.project.variables.find((v) => v.name === inst.source)?.value : null);
+      const sources = S.project.variables.filter((v) => isList(v) || isTable(v));
+      const bound = sources.find((v) => v.name === inst.source);
+      const fields = bound && isTable(bound) ? tableFields(bound) : [];
+      const opts = dropdownOptions(inst, bound?.value, fields);
       if (!inst.source) {
         extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Options (separated by commas)'),
           h('input', { class: 'ctl', 'data-ab': 'prop:options', value: inst.options || '', placeholder: 'Option 1, Option 2, Option 3', 'aria-label': 'Options',
@@ -289,11 +291,16 @@ export function initDesign(root) {
           h('select', { class: 'ctl', 'data-ab': 'prop:value', 'aria-label': 'Starts at', onchange: (e) => { inst.value = e.target.value; hooks.commit(); } },
             opts.map((o) => h('option', { value: o, selected: inst.value === o }, o)))));
       }
-      if (!S.rf || S.rf.lists) {
-        extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Or use a list'),
-          h('select', { class: 'ctl', 'data-ab': 'prop:source', 'aria-label': 'Or use a list', onchange: (e) => { inst.source = e.target.value; hooks.commit(); } },
+      if (!S.rf || S.rf.lists || S.rf.tables) {
+        extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Or use a list or table'),
+          h('select', { class: 'ctl', 'data-ab': 'prop:source', 'aria-label': 'Or use a list or table', onchange: (e) => { inst.source = e.target.value; inst.field = ''; hooks.commit(); } },
             h('option', { value: '', selected: !inst.source }, 'Use the options above'),
-            lists.map((n) => h('option', { value: n, selected: inst.source === n }, n)))));
+            sources.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)))));
+      }
+      if (fields.length) {
+        extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Column to show'),
+          h('select', { class: 'ctl', 'data-ab': 'prop:field', 'aria-label': 'Column to show', onchange: (e) => { inst.field = e.target.value; hooks.commit(); } },
+            fields.map((f) => h('option', { value: f, selected: (inst.field || fields[0]) === f }, f)))));
       }
     }
     if (obj.kind === 'slider') {

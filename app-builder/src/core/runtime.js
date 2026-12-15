@@ -17,6 +17,7 @@
 //    a condition that mentions it is false and an action that mentions it is skipped, quietly.
 
 import { soundNames, imageNames } from './assets.js';
+import { uid } from './project.js';
 import { isRef, isDataUrl, withRange } from './media.js';
 import { evaluate, parse, ExprError, fieldOf, isRecord, fmt } from './expr.js';
 import { CONDITIONS, ACTIONS, OBJECT_KINDS, normaliseKey } from './catalog.js';
@@ -367,6 +368,31 @@ export class Runtime {
   openLink(link) { this.hooks.openLink?.(link); }
   setProp(inst, name, value) {
     if (inst.props[name] !== value) { inst.props[name] = value; this.#changed(); }
+  }
+  // Make a new copy (instance) of an object at (x, y) and pick it so subsequent actions configure it.
+  createCopy(ctx, objName, x, y) {
+    const entry = this.objects.get(objName);
+    if (!entry) return;
+    const tpl = entry.def.instances?.[0] || {};
+    const props = structuredClone(tpl);
+    delete props.id; delete props.vars;
+    props.x = x; props.y = y; props.visible = true;
+    const vars = Object.fromEntries((entry.def.instanceVars || []).map((v) => [v.name, structuredClone(v.value)]));
+    const inst = { id: uid('i'), object: objName, kind: entry.kind, props, vars };
+    entry.instances.push(inst);
+    this.byId.set(inst.id, inst);
+    ctx.picked.set(objName, [inst]);
+    this.#changed();
+  }
+  destroy(ctx, objName) {
+    const entry = this.objects.get(objName);
+    if (!entry) return;
+    const victimIds = new Set(this.pickList(ctx, objName).map((i) => i.id));
+    if (!victimIds.size) return;
+    entry.instances = entry.instances.filter((i) => !victimIds.has(i.id));
+    for (const id of victimIds) this.byId.delete(id);
+    ctx.picked.set(objName, []);
+    this.#changed();
   }
   // the screen background an event set (null: as designed); kept across screens until set again
   setBackground(colour) { if (this.background !== colour) { this.background = colour; this.#changed(); } }

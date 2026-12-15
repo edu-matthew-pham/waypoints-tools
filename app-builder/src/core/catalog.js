@@ -405,6 +405,18 @@ export const ACTIONS = {
     params: [{ name: 'visible', type: 'showhide' }, obj()],
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.setProp(inst, 'visible', p.visible !== 'hide')),
   },
+  createCopy: {
+    category: 'Object', label: 'Create copy of {target} at {x}, {y}', text: 'Create {target} at {x}, {y}',
+    params: [obj(), expr('x', '0'), expr('y', '0')],
+    help: 'Makes a new copy (instance) of this object at (x, y) and picks it, so the next actions set its text, colour or variables.',
+    run: (rt, ctx, p) => rt.createCopy(ctx, p.target, num(rt.evalExpr(p.x, ctx)), num(rt.evalExpr(p.y, ctx))),
+  },
+  destroy: {
+    category: 'Object', label: 'Destroy {target}', text: 'Destroy {target}',
+    params: [obj()],
+    help: 'Removes the picked copy (or copies) from the screen while the app runs.',
+    run: (rt, ctx, p) => rt.destroy(ctx, p.target),
+  },
   setInst: {
     category: 'Object', label: 'Set {target} {var} to {value}', text: '{target}.{var} = {value}',
     params: [obj(), { name: 'var', type: 'instVar' }, expr()],

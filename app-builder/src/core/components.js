@@ -38,9 +38,15 @@ export const READABLE_PROPS = {
 export const storedProp = (kind, name) => (READABLE_PROPS[kind] || PLACE)[name] ?? name;
 export const readableProps = (kind) => Object.keys(READABLE_PROPS[kind] || PLACE);
 
-// Options shown in a Dropdown: from a bound List if `source` is set, else comma-separated `options` text.
-export function dropdownOptions(props, listItems) {
-  if (props?.source && Array.isArray(listItems)) return listItems.map((x) => String(x ?? ''));
+// Options shown in a Dropdown: from a bound List or Table column if `source` is set, else comma-separated `options` text.
+export function dropdownOptions(props, listItems, fields) {
+  if (props?.source && Array.isArray(listItems)) {
+    if (listItems.length && listItems[0] && typeof listItems[0] === 'object' && !Array.isArray(listItems[0])) {
+      const f = props.field || fields?.[0] || Object.keys(listItems[0])[0];
+      return listItems.map((r) => String(r?.[f] ?? ''));
+    }
+    return listItems.map((x) => String(x ?? ''));
+  }
   return String(props?.options ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 }
 
@@ -64,6 +70,6 @@ export const COMPONENTS = {
   chart:  { id: 'chart',  label: 'Chart',      category: 'Data', hint: 'A live bar, line or pie chart from a table (Charts extension).', base: 'Chart', props: { text: '', w: 460, h: 260 }, extra: { source: '', chartType: 'bar', xField: '', yField: '' } },
   toggle: { id: 'toggle', label: 'Toggle',     category: 'Choices', hint: 'An on/off switch with a label.',        base: 'Toggle', props: { text: 'Switch', w: 180, h: 32 }, extra: { on: false, look: 'switch' }, exposes: ['on'] }, // look: 'switch' or 'tick' (a tick box), the same on/off
   slider: { id: 'slider', label: 'Slider',     category: 'Choices', hint: 'Drag to pick a number.',                base: 'Slider', props: { text: '',       w: 240, h: 32 }, extra: { min: 0, max: 100, value: 50 }, exposes: ['value', 'min', 'max'] },
-  dropdown: { id: 'dropdown', label: 'Dropdown', category: 'Choices', hint: 'Pick one option from a list.',        base: 'Dropdown', props: { text: '',     w: 220, h: 42 }, extra: { options: 'Option 1, Option 2, Option 3', value: 'Option 1', source: '' }, exposes: ['value'] },
+  dropdown: { id: 'dropdown', label: 'Dropdown', category: 'Choices', hint: 'Pick one option from a list.',        base: 'Dropdown', props: { text: '',     w: 220, h: 42 }, extra: { options: 'Option 1, Option 2, Option 3', value: 'Option 1', source: '', field: '' }, exposes: ['value'] },
   tabs:   { id: 'tabs',   label: 'Tabs',       category: 'Layout', hint: 'Switch between views without resetting the screen.', base: 'Tabs', props: { text: '', w: 380, h: 44 }, extra: { tabs: 'Overview, Details, Settings', value: 'Overview', index: 0 }, exposes: ['value', 'index'] },
 };

@@ -60,6 +60,10 @@ sections:
         watch: '"Minutes: {Minutes}" shows the number. Without the curly brackets it shows the word Minutes.'
       - type: setVisible
         what: Shows or hides an object. A hidden object is still there, just not seen.
+      - type: createCopy
+        what: Makes a new copy (instance) of an object at (x, y) while the app runs and picks it for the next actions.
+      - type: destroy
+        what: Removes the picked copy (or copies) from the screen while the app runs.
       - type: setColour
         what: Changes an object's colour, by name ("red") or code ("#2f6fdd").
       - type: setSize

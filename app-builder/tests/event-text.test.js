@@ -97,7 +97,7 @@ test('every block has its short form, as agreed (all 71)', () => {
     assert.ok(e.text, `${e.label}: no text template`);
     for (const [, name] of e.text.matchAll(/\{(\w+)\}/g)) assert.ok(e.params.some((p) => p.name === name), `${e.text}: no param ${name}`);
   }
-  assert.equal(Object.keys(CONDITIONS).length + Object.keys(ACTIONS).length, 83);
+  assert.equal(Object.keys(CONDITIONS).length + Object.keys(ACTIONS).length, 85);
 });
 
 test('objects: pictures and sounds by name, from the app-wide collections', () => {

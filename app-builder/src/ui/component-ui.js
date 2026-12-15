@@ -364,7 +364,7 @@ export const RENDER = {
   dropdown: {
     make: (design) => h('select', { class: 'dd', disabled: design ? true : null }),
     write: (inner, p) => {
-      const opts = dropdownOptions(p, p.items);
+      const opts = dropdownOptions(p, p.items, p.fields);
       const key = JSON.stringify(opts);
       if (inner._key !== key) {
         inner._key = key;
