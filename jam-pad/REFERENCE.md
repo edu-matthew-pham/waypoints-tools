@@ -12,8 +12,8 @@ A printable/scannable cheat sheet for wiring and playing the Pico MIDI controlle
 | **Pimoroni / NeoTrellis** *(alt to matrix)* | `GP4` (SDA), `GP5` (SCL) *(+ `GP17–19` LEDs on Pimoroni)* | Pins `6, 7` *(+ `22, 24, 25`)* | `KIND = "pimoroni"` |
 | **Pad 2 (right 4×4 matrix, optional)** | `GP12–GP15` (rows), `GP18–GP21` (cols) | Pins `16–17, 19–20`, `24–27` | Auto-detected on first press (`Shift + 7`); `PAD2_ROTATE_180 = True` |
 | **Pedal 1 (Sustain / Kick)** | `GP10` + `GND` | Pin `14` + Pin `13` | `PEDAL_PIN = board.GP10` |
-| **Pedal 2 (reserved: DIY looper)** | `GP11` + `GND` | Pin `15` + Pin `13` | *(reserved)* |
-| **Joystick (optional)** | `GP26` (X), `GP27` (Y), `GP16` (click) | Pins `31, 32, 21` | `USE_STICK = True` |
+| **Pedal 2 (DIY Looper)** | `GP11` + `GND` | Pin `15` + Pin `13` | `PEDAL2_PIN = board.GP11` (`CC 24`, auto-polarity) |
+| **Joystick (optional)** | `GP26` (X), `GP27` (Y), `GP16` (click), `3V3` (pin 36!) | Pins `31, 32, 21, 36, 38` | Auto-detected at boot or on click (`USE_STICK = None`) |
 | **Spare Knob (reserved)** | `GP28` (ADC2) | Pin `34` | *(reserved)* |
 
 > **Tip:** Pad 1 and Pad 2 use independent `KeyMatrix` scanners, so cheap $2.95 diode-less 4×4 keypads have zero cross-pad ghosting between your left and right hands.
@@ -52,12 +52,12 @@ Hold the **bottom-right pad** (`pad 15` on 4×4, `pad 31` on 8×4) and press a p
 
 ---
 
-## 4. Foot Pedal (`GP10` + `GND`)
+## 4. Foot Pedals (`GP10` & `GP11` + `GND`)
 
 Works with any universal momentary keyboard sustain pedal (6.35 mm TS mono jack). Polarity (normally-open or normally-closed) is auto-detected at boot.
 
-- **In Scale / Every note / Piano / Split:** sends **MIDI CC 64 (Sustain)**.
-- **In 4×4 Drums mode:** sends **Kick (`36`)** on channel 10 (change `PEDAL_DRUM = 44` for Pedal Hi-Hat).
+- **Pedal 1 (`GP10`):** sends **MIDI CC 64 (Sustain)** in Scale / Every note / Piano / Split, and **Kick (`36`)** in 4×4 Drums mode (change `PEDAL_DRUM = 44` for Pedal Hi-Hat).
+- **Pedal 2 (`GP11` — Looper, `CC 24`):** Tap = Record → Play → Overdub → Play; Double-tap = Stop; Hold (0.8 s) = Clear.
 
 ---
 

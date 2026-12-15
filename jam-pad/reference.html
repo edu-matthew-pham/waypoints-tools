@@ -133,8 +133,8 @@
         <tr><td><b>Pimoroni / NeoTrellis</b> <i>(alt)</i></td><td><code>GP4</code> (SDA), <code>GP5</code> (SCL) <i>(+ <code>GP17–19</code> LEDs)</i></td><td>Pins 6, 7 <i>(+ 22, 24, 25)</i></td><td><code>KIND = "pimoroni"</code></td></tr>
         <tr><td><b>Pad 2 (right 4×4 matrix)</b></td><td><code>GP12–GP15</code> (rows), <code>GP18–GP21</code> (cols)</td><td>Pins 16–17, 19–20, 24–27</td><td>Auto-detected on first press (<code>Shift + 7</code>); <code>PAD2_ROTATE_180 = True</code></td></tr>
         <tr><td><b>Pedal 1 (Sustain / Kick)</b></td><td><code>GP10</code> + <code>GND</code></td><td>Pin 14 + Pin 13</td><td><code>PEDAL_PIN = board.GP10</code> (auto-polarity)</td></tr>
-        <tr><td><b>Pedal 2 (reserved: looper)</b></td><td><code>GP11</code> + <code>GND</code></td><td>Pin 15 + Pin 13</td><td><i>reserved for future DIY looper</i></td></tr>
-        <tr><td><b>Joystick (optional)</b></td><td><code>GP26</code> (X), <code>GP27</code> (Y), <code>GP16</code> (click)</td><td>Pins 31, 32, 21</td><td><code>USE_STICK = True</code></td></tr>
+        <tr><td><b>Pedal 2 (DIY Looper)</b></td><td><code>GP11</code> + <code>GND</code></td><td>Pin 15 + Pin 13</td><td><code>PEDAL2_PIN = board.GP11</code> (<code>CC 24</code>, auto-polarity)</td></tr>
+        <tr><td><b>Joystick (optional)</b></td><td><code>GP26</code> (X), <code>GP27</code> (Y), <code>GP16</code> (click), <code>3V3</code> (pin 36!)</td><td>Pins 31, 32, 21, 36, 38</td><td>Auto-detected at boot or on click (<code>USE_STICK = None</code>)</td></tr>
         <tr><td><b>Spare Knob (reserved)</b></td><td><code>GP28</code> (ADC2)</td><td>Pin 34</td><td><i>reserved for volume/filter pot</i></td></tr>
       </tbody>
     </table>
@@ -142,12 +142,11 @@
 
   <div class="grid2">
     <section>
-      <h2>Foot Pedal (<code>GP10</code> + <code>GND</code>)</h2>
+      <h2>Foot Pedals (<code>GP10</code> &amp; <code>GP11</code> + <code>GND</code>)</h2>
       <ul>
-        <li>Works with any universal momentary sustain pedal (6.35 mm TS mono jack).</li>
-        <li><b>Auto-detects polarity</b> at boot (normally-open or normally-closed).</li>
-        <li><b>Scale / Every note / Piano / Split:</b> sends <code>CC 64</code> (Sustain).</li>
-        <li><b>4×4 Drums mode:</b> sends <b>Kick (36)</b> on channel 10 (change <code>PEDAL_DRUM = 44</code> for Pedal Hi-Hat).</li>
+        <li>Universal momentary sustain pedals (6.35 mm TS mono); polarity auto-detected at boot.</li>
+        <li><b>Pedal 1 (<code>GP10</code>):</b> Sustain (<code>CC 64</code>) in melodic/Split modes, or <b>Kick (36)</b> in 4×4 Drums.</li>
+        <li><b>Pedal 2 (<code>GP11</code> — Looper, <code>CC 24</code>):</b> Tap = Record → Play → Overdub → Play; Double-tap = Stop; Hold (0.8 s) = Clear.</li>
       </ul>
     </section>
 

@@ -1,4 +1,4 @@
-# Layouts, a Shift key, an optional foot pedal, an optional joystick, and auto-detected 2-pad (8x4) mode for Jam Pad.
+# Layouts, a Shift key, two foot pedals, an auto-detected joystick, and auto-detected 2-pad (8x4) mode for Jam Pad.
 # Shift pad is the bottom-right key (15 on 4x4, 31 on 8x4). Hold Shift and press (on Pad 1):
 #   0  scale       (4x4: two octaves; 8x4: 1 full octave per row across 4 octaves)
 #   1  every note  (chromatic from KEY)
@@ -11,8 +11,9 @@
 # Pin map (zero clashes across all accessories):
 #   Pad 1 (left 4x4):   GP2–GP5 (rows), GP6–GP9 (cols) via grid.py (or Pimoroni / NeoTrellis on GP4–GP5)
 #   Pad 2 (right 4x4):  GP12–GP15 (rows), GP18–GP21 (cols) — auto-detected when KIND == "matrix" (independent, no ghosting)
-#   Pedal 1 / Pedal 2:  GP10 (pin 14), GP11 (pin 15) + GND (pin 13)
-#   Joystick:           GP26 (X), GP27 (Y), GP16 (click) when USE_STICK = True
+#   Pedal 1 (Play):     GP10 (pin 14) + GND (pin 13) — Sustain (CC 64), or Kick (36) in 4x4 Drums
+#   Pedal 2 (Looper):   GP11 (pin 15) + GND (pin 13) — DIY Looper (CC 24: tap=rec/play/overdub, double-tap=stop, hold=clear)
+#   Joystick:           GP26 (X), GP27 (Y), GP16 (click), 3V3 (pin 36!), GND (pin 38) — auto-detected at boot or on click
 #     Click cycles 3 joystick modes:
 #       0 = Bend + Mod (CC 1)
 #       1 = Bend + Filter (CC 74)
@@ -22,6 +23,7 @@
 
 import time
 import board
+import analogio
 import digitalio
 import usb_midi
 import adafruit_midi
@@ -54,9 +56,12 @@ PIANO_8X4 = [
 DRUMS = [49, 51, 56, 70, 50, 47, 45, 54, 37, 39, 46, 64, 36, 38, 42, 44]
 DRUM_CHANNEL = 9                   # channel 10, counting from 0
 PEDAL_PIN = board.GP10             # pin 14 (next to GND on pin 13); set to None to disable
-PEDAL_DRUM = 36                    # Kick in drum mode (or 44 for pedal hi-hat)
+PEDAL_DRUM = 36                    # Kick in 4x4 drum mode (or 44 for pedal hi-hat)
+PEDAL2_PIN = board.GP11            # pin 15 + GND pin 13: DIY Looper (CC 24); set to None to disable
+CC_LOOPER = 24
+CC_STICK_MODE = 25                 # tells Jam Pad current joystick mode (0 Bend+Mod, 1 Bend+Filter, 2 Shift)
 
-USE_STICK = False                  # set True when a 2-axis joystick is wired to GP26, GP27, GP16
+USE_STICK = None                   # None = auto-detect at boot (or on click), True = force on, False = force off
 STICK_X_PIN = board.GP26
 STICK_Y_PIN = board.GP27
 STICK_BTN_PIN = board.GP16
@@ -75,21 +80,30 @@ playing = {}                       # pad -> (note, channel), so each note is let
 shift = False
 layout = 0                         # 0 scale, 1 every note, 2 drums (or Split on 8x4), 3 piano (8x4)
 
-pedal = None
-pedal_rest = True
+
+def make_pedal(pin):
+    if pin is None:
+        return None, True
+    p = digitalio.DigitalInOut(pin)
+    p.direction = digitalio.Direction.INPUT
+    p.pull = digitalio.Pull.UP
+    time.sleep(0.02)
+    return p, p.value              # auto-detects normally-open or normally-closed polarity
+
+
+pedal, pedal_rest = make_pedal(PEDAL_PIN)
 pedal_down = False
 pedal_mode = 0
 pedal_t = 0.0
-if PEDAL_PIN is not None:
-    pedal = digitalio.DigitalInOut(PEDAL_PIN)
-    pedal.direction = digitalio.Direction.INPUT
-    pedal.pull = digitalio.Pull.UP
-    time.sleep(0.02)
-    pedal_rest = pedal.value       # works with both normally-open and normally-closed sustain pedals
+
+pedal2, pedal2_rest = make_pedal(PEDAL2_PIN)
+pedal2_down = False
+pedal2_t = 0.0
 
 stick_x = None
 stick_y = None
 stick_btn = None
+stick_active = False
 stick_cx = 32768
 stick_cy = 32768
 stick_bend = 8192
@@ -99,21 +113,28 @@ stick_shift = 0                    # semitone offset in stick_mode == 2 (-13 .. 
 stick_btn_down = False
 stick_btn_t = 0.0
 stick_t = 0.0
-if USE_STICK:
-    import analogio
+
+
+def calibrate_stick():
+    global stick_cx, stick_cy
+    xs, ys = [], []
+    for _ in range(10):
+        xs.append(stick_x.value)
+        ys.append(stick_y.value)
+        time.sleep(0.004)
+    stick_cx = sum(xs) // len(xs)
+    stick_cy = sum(ys) // len(ys)
+    return (max(xs) - min(xs)) < 3000 and (max(ys) - min(ys)) < 3000 and 20000 < stick_cx < 46000 and 20000 < stick_cy < 46000
+
+
+if USE_STICK is not False:
     stick_x = analogio.AnalogIn(STICK_X_PIN)
     stick_y = analogio.AnalogIn(STICK_Y_PIN)
     stick_btn = digitalio.DigitalInOut(STICK_BTN_PIN)
     stick_btn.direction = digitalio.Direction.INPUT
     stick_btn.pull = digitalio.Pull.UP
-    sx = 0
-    sy = 0
-    for _ in range(8):
-        sx += stick_x.value
-        sy += stick_y.value
-        time.sleep(0.005)
-    stick_cx = sx // 8
-    stick_cy = sy // 8
+    centered = calibrate_stick()
+    stick_active = True if USE_STICK is True else centered
 
 
 def shift_pad():
@@ -236,6 +257,8 @@ def all_events():
 tell_key()       # say it all once at the start, so Jam Pad knows straight away
 tell_layout()
 tell_shift()
+if stick_active:
+    midi.send(ControlChange(CC_STICK_MODE, stick_mode))
 
 while True:
     for k, pressed in all_events():
@@ -268,7 +291,7 @@ while True:
             if n is not None:
                 drum = is_drum_pad(k)
                 ch = DRUM_CHANNEL if drum else 0
-                if not drum and stick_mode == 2:
+                if not drum and stick_active and stick_mode == 2:
                     n = max(0, min(127, n + stick_shift))
                 playing[k] = (n, ch)
                 midi.send(NoteOn(n, 100), channel=ch)
@@ -276,8 +299,9 @@ while True:
             note, ch = playing.pop(k)
             midi.send(NoteOff(note, 0), channel=ch)
 
+    now = time.monotonic()
+
     if pedal is not None:
-        now = time.monotonic()
         down = pedal.value != pedal_rest
         if down != pedal_down and (now - pedal_t) >= 0.015:
             pedal_t = now
@@ -294,25 +318,36 @@ while True:
                 else:
                     midi.send(ControlChange(64, 0))
 
-    if stick_x is not None:
-        now = time.monotonic()
+    if pedal2 is not None:
+        down2 = pedal2.value != pedal2_rest
+        if down2 != pedal2_down and (now - pedal2_t) >= 0.015:
+            pedal2_t = now
+            pedal2_down = down2
+            midi.send(ControlChange(CC_LOOPER, 127 if down2 else 0))
+
+    if stick_btn is not None:
         bdown = not stick_btn.value
         if bdown != stick_btn_down and (now - stick_btn_t) >= 0.03:
             stick_btn_t = now
             stick_btn_down = bdown
             if bdown:
-                # Reset outgoing CC/bend before cycling: 0 Bend+Mod -> 1 Bend+Filter -> 2 Momentary shift
-                if stick_mode == 1:
-                    midi.send(ControlChange(74, 64))
-                elif stick_mode == 0:
-                    midi.send(ControlChange(1, 0))
-                if stick_bend != 8192:
-                    stick_bend = 8192
-                    midi.send(PitchBend(8192))
-                stick_mode = (stick_mode + 1) % 3
-                stick_shift = 0
-                stick_cc_val = -1
-        if (now - stick_t) >= 0.025:
+                if not stick_active:
+                    calibrate_stick()
+                    stick_active = True
+                else:
+                    # Reset outgoing CC/bend before cycling: 0 Bend+Mod -> 1 Bend+Filter -> 2 Momentary shift
+                    if stick_mode == 1:
+                        midi.send(ControlChange(74, 64))
+                    elif stick_mode == 0:
+                        midi.send(ControlChange(1, 0))
+                    if stick_bend != 8192:
+                        stick_bend = 8192
+                        midi.send(PitchBend(8192))
+                    stick_mode = (stick_mode + 1) % 3
+                    stick_shift = 0
+                    stick_cc_val = -1
+                midi.send(ControlChange(CC_STICK_MODE, stick_mode))
+        if stick_active and (now - stick_t) >= 0.025:
             stick_t = now
             ax = stick_axis(stick_x.value, stick_cx)
             ay = stick_axis(stick_y.value, stick_cy)

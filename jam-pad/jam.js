@@ -468,6 +468,7 @@
     var k = (GM_DRUMS[n] ? GM_DRUMS[n][0] : 'rim').split(':');
     drumAt(k[0], a.ctx.currentTime, null, k[1] ? Number(k[1]) : 0, Math.min(1, (vel || 100) / 100), n);
     recPush([0x99, n, Math.min(127, vel || 100)]);
+    looperCapture({ type: 'drum', n: n, vel: vel || 100 });
     var id = who + ':' + n; flashes[id] = (flashes[id] || 0) + 1;
     paintKeys(); paintCard(who, n);
     setTimeout(function () { if (!--flashes[id]) delete flashes[id]; paintKeys(); paintCard(who); }, 160);
@@ -513,6 +514,7 @@
       held[who + ':' + n] = { o: o, g: g, s: s, n: n, who: who };
     }
     recPush([0x90 | ch, n, Math.min(127, vel)]);
+    looperCapture({ type: 'on', n: n, vel: vel, soundId: sid, synth: isGm(sid) ? null : clone(soundFor(who)) });
     if (who !== 'k' && view.pianoRange === 2 && (n < pianoLo || n > pianoHi) && n >= 36 && n <= 84) {
       view.pianoRange = 4; $('#pianoRange').value = '4'; drawPiano();
     }
@@ -523,6 +525,7 @@
     who = who || 'k';
     var id = who + ':' + n, v = held[id]; if (!v) return;
     recPush([0x80 | chanFor(who), n, 0]);
+    looperCapture({ type: 'off', n: n, soundId: soundIdFor(who) });
     if (sustains[who] && !v.gm) {
       v.sustained = true;
       paintKeys(); if (who !== 'k') paintCard(who);
@@ -645,6 +648,7 @@
     }
     if (rec.on && A) $('#recClock').textContent = clock(A.ctx.currentTime - rec.t0);
     if (song.run && A) songFrame();
+    looperFrame();
     requestAnimationFrame(frame);
   }
 
@@ -1369,7 +1373,7 @@
   function syncInputs() {
     var live = {}, full = false;
     midiAccess.inputs.forEach(function (inp) { if (inp.state !== 'disconnected') live[inp.id] = inp; });
-    players.forEach(function (p) { if (p.input && p.input !== PRETEND && !live[p.input]) { allOff(p.id); p.input = null; p.key = null; p.mode = null; p.layoutMode = null; } });
+    players.forEach(function (p) { if (p.input && p.input !== PRETEND && !live[p.input]) { allOff(p.id); p.input = null; p.key = null; p.mode = null; p.layoutMode = null; p.stickMode = null; } });
     Object.keys(live).forEach(function (id) {
       var inp = live[id], p = players.filter(function (x) { return x.input === id; })[0];
       if (!p) p = players.filter(function (x) { return !x.input; })[0] || newPlayer();
@@ -1392,6 +1396,8 @@
     else if (type === 0xb0 && a === 1) setMod(b, p.id);
     else if (type === 0xb0 && a === 64) setSustain(b, p.id);
     else if (type === 0xb0 && a === 74) setFilter(b, p.id);
+    else if (type === 0xb0 && a === 24) looperPedal(b >= 64);
+    else if (type === 0xb0 && a === 25) { p.stickMode = b; paintInfo(p); }
     else if (type === 0xb0 && a === CC_KEY) setPlayerKey(p, b);
     else if (type === 0xb0 && a === CC_SHIFT) { p.mode = b; paintInfo(p); }
     else if (type === 0xb0 && a === CC_LAYOUT) {
@@ -1456,11 +1462,13 @@
     p.pad.key = key; p.key = key;
     savePlayers(); drawPlayers();
   }
+  var STICK_MODES = ['Stick: Bend+Mod', 'Stick: Bend+Filter', 'Stick: ♭/♯ ±8ve'];
   function paintInfo(p) {
     var c = cards[p.id]; if (!c) return;
     var bits = [];
     if (p.layoutMode != null) bits.push(LAYOUT_NAMES[p.layoutMode] || 'Layout ' + p.layoutMode);
     if (p.key != null && p.layoutMode !== 2) bits.push('Key ' + noteName(p.key));
+    if (p.stickMode != null && STICK_MODES[p.stickMode]) bits.push(STICK_MODES[p.stickMode]);
     if (p.mode) bits.push('Shift held');
     if (sustains[p.id]) bits.push('Sustain');
     if (mods[p.id] > 8) bits.push('Mod');
@@ -1826,13 +1834,193 @@
     download(rec.audio, 'my-jam.' + (/ogg/.test(rec.audio.type) ? 'ogg' : /mp4/.test(rec.audio.type) ? 'm4a' : 'webm'));
   });
 
+  // ---------- DIY MIDI Looper (Pedal 2 CC 24, or on-screen buttons) ----------
+  // Boss RC-1 style single-pedal workflow: tap = Record -> Play -> Overdub -> Play; double-tap = Stop; hold (0.8s) = Clear.
+  // Layers keep their original GM/Synth instrument on dedicated channels (11..15), so you can switch sounds between layers.
+  var looper = { state: 'empty', dur: 0, layers: [], cur: [], t0: 0, lastPos: 0, timer: null, holdTimer: null, clearedOnHold: false, lastTap: 0 };
+  var lpHeld = {}, lpChanMap = {}, lpNextCh = 11;
+  function lpChanFor(sid) {
+    if (lpChanMap[sid] != null) return lpChanMap[sid];
+    var ch = lpNextCh;
+    lpNextCh = lpNextCh >= 15 ? 11 : lpNextCh + 1;
+    lpChanMap[sid] = ch;
+    return ch;
+  }
+  function lpAllOff() {
+    Object.keys(lpHeld).forEach(function (k) { stopHeldVoice(lpHeld[k]); delete lpHeld[k]; });
+    for (var ch = 11; ch <= 15; ch++) gm.allOff(ch);
+  }
+  function lpPlayEvent(ev) {
+    if (!A) return;
+    if (ev.type === 'drum') {
+      var k = (GM_DRUMS[ev.n] ? GM_DRUMS[ev.n][0] : 'rim').split(':');
+      drumAt(k[0], A.ctx.currentTime, null, k[1] ? Number(k[1]) : 0, Math.min(1, (ev.vel || 100) / 100), ev.n);
+      recPush([0x99, ev.n, Math.min(127, ev.vel || 100)]);
+      return;
+    }
+    var key = (ev.soundId || '') + ':' + ev.n;
+    if (ev.type === 'on') {
+      if (lpHeld[key]) { stopHeldVoice(lpHeld[key]); delete lpHeld[key]; }
+      var ch = lpChanFor(ev.soundId || 'synth');
+      if (isGm(ev.soundId) && gm.noteOn(ch, ev.n, ev.vel || 100, gmById(ev.soundId).program)) {
+        lpHeld[key] = { gm: true, ch: ch, n: ev.n };
+      } else {
+        var s = ev.synth || (isGm(ev.soundId) ? PRESETS[gmById(ev.soundId).fallback] : PRESETS.Pluck) || PRESETS.Pluck;
+        var t = A.ctx.currentTime, o = A.ctx.createOscillator(), g = A.ctx.createGain();
+        o.type = s.wave; o.frequency.value = freq(ev.n);
+        var peak = s.volume * Math.min(1, (ev.vel || 100) / 100);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + s.attack);
+        o.connect(g); g.connect(A.synthBus); o.start(t);
+        lpHeld[key] = { o: o, g: g, s: s, n: ev.n };
+      }
+      recPush([0x90 | ch, ev.n, Math.min(127, ev.vel || 100)]);
+    } else if (ev.type === 'off') {
+      var v = lpHeld[key]; if (!v) return;
+      delete lpHeld[key];
+      stopHeldVoice(v);
+      recPush([0x80 | lpChanFor(ev.soundId || 'synth'), ev.n, 0]);
+    }
+  }
+  function looperCapture(ev) {
+    if (!A || (looper.state !== 'rec' && looper.state !== 'overdub')) return;
+    var t = looper.state === 'rec' ? (A.ctx.currentTime - looper.t0) : ((A.ctx.currentTime - looper.t0) % looper.dur);
+    looper.cur.push(Object.assign({ t: Math.max(0, t) }, ev));
+  }
+  function closeOpenLayer(evs, endT) {
+    var open = {};
+    evs.forEach(function (e) {
+      if (e.type === 'on') open[(e.soundId || '') + ':' + e.n] = e;
+      else if (e.type === 'off') delete open[(e.soundId || '') + ':' + e.n];
+    });
+    Object.keys(open).forEach(function (k) {
+      evs.push({ t: Math.max(0, endT - 0.01), type: 'off', n: open[k].n, soundId: open[k].soundId });
+    });
+    evs.sort(function (a, b) { return a.t - b.t; });
+    return evs;
+  }
+  function looperTick() {
+    if (!A || (looper.state !== 'play' && looper.state !== 'overdub') || looper.dur <= 0) return;
+    var pos = (A.ctx.currentTime - looper.t0) % looper.dur;
+    var prev = looper.lastPos;
+    looper.lastPos = pos;
+    looper.layers.forEach(function (layer) {
+      layer.forEach(function (ev) {
+        var hit = prev <= pos ? (ev.t >= prev && ev.t < pos) : (ev.t >= prev || ev.t < pos);
+        if (hit) lpPlayEvent(ev);
+      });
+    });
+  }
+  function looperStartPlay() {
+    looper.t0 = A.ctx.currentTime;
+    looper.lastPos = 0;
+    clearInterval(looper.timer);
+    looper.timer = setInterval(looperTick, 18);
+  }
+  function looperTap() {
+    var a = audio(); if (!a) return;
+    if (looper.state === 'empty') {
+      looper.state = 'rec'; looper.cur = []; looper.t0 = a.ctx.currentTime; looper.dur = 0;
+    } else if (looper.state === 'rec') {
+      looper.dur = Math.max(0.25, a.ctx.currentTime - looper.t0);
+      looper.layers = [closeOpenLayer(looper.cur, looper.dur)];
+      looper.cur = []; looper.state = 'play';
+      looperStartPlay();
+    } else if (looper.state === 'play') {
+      looper.cur = []; looper.state = 'overdub';
+    } else if (looper.state === 'overdub') {
+      if (looper.cur.length) looper.layers.push(closeOpenLayer(looper.cur, looper.dur));
+      looper.cur = []; looper.state = 'play';
+    } else if (looper.state === 'stopped') {
+      looper.state = 'play';
+      looperStartPlay();
+    }
+    paintLooper();
+  }
+  function looperStop() {
+    if (looper.state === 'empty' || looper.state === 'stopped') return;
+    if (looper.state === 'rec') { looperClear(); return; }
+    if (looper.state === 'overdub' && looper.cur.length) looper.layers.push(closeOpenLayer(looper.cur, looper.dur));
+    looper.cur = [];
+    clearInterval(looper.timer); looper.timer = null;
+    lpAllOff();
+    looper.state = looper.layers.length ? 'stopped' : 'empty';
+    paintLooper();
+  }
+  function looperUndo() {
+    if (looper.state === 'overdub') { looper.cur = []; looper.state = 'play'; paintLooper(); return; }
+    if (!looper.layers.length) return;
+    looper.layers.pop();
+    lpAllOff();
+    if (!looper.layers.length) { looperClear(); return; }
+    paintLooper();
+  }
+  function looperClear() {
+    clearInterval(looper.timer); looper.timer = null;
+    lpAllOff();
+    looper.state = 'empty'; looper.dur = 0; looper.layers = []; looper.cur = []; looper.lastPos = 0;
+    paintLooper();
+  }
+  function looperPedal(down) {
+    if (down) {
+      looper.clearedOnHold = false;
+      clearTimeout(looper.holdTimer);
+      looper.holdTimer = setTimeout(function () {
+        looper.clearedOnHold = true;
+        looperClear();
+      }, 800);
+    } else {
+      clearTimeout(looper.holdTimer); looper.holdTimer = null;
+      if (looper.clearedOnHold) { looper.clearedOnHold = false; return; }
+      var now = performance.now();
+      if ((looper.state === 'play' || looper.state === 'overdub') && (now - looper.lastTap) < 340) {
+        looper.lastTap = 0;
+        looperStop();
+      } else {
+        looper.lastTap = now;
+        looperTap();
+      }
+    }
+  }
+  function paintLooper() {
+    var st = looper.state, n = looper.layers.length;
+    var btn = $('#loopRecBtn');
+    btn.className = 'quiet loopbtn' + (st === 'rec' ? ' rec' : st === 'overdub' ? ' overdub' : st === 'play' ? ' play' : '');
+    btn.textContent = st === 'rec' ? '▶ Close loop' : st === 'play' ? '● Overdub' : st === 'overdub' ? '✓ End overdub' : st === 'stopped' ? '▶ Play loop' : '● Record';
+    $('#loopStopBtn').disabled = st === 'empty' || st === 'stopped';
+    $('#loopUndoBtn').disabled = st === 'empty' || st === 'rec';
+    $('#loopClearBtn').disabled = st === 'empty';
+    $('#looperBar').hidden = st === 'empty';
+    $('#looperFill').className = 'loopfill ' + (st === 'rec' || st === 'overdub' || st === 'play' ? st : '');
+    var msg = st === 'empty' ? 'Ready — tap Pedal 2 or Record to start a loop.'
+      : st === 'rec' ? 'Recording first layer… tap again to loop.'
+      : st === 'overdub' ? 'Overdubbing layer ' + (n + 1) + ' (' + looper.dur.toFixed(1) + ' s)… tap to finish.'
+      : st === 'play' ? 'Playing ' + n + (n === 1 ? ' layer' : ' layers') + ' (' + looper.dur.toFixed(1) + ' s). Tap to overdub, double-tap to stop, hold to clear.'
+      : 'Stopped (' + n + (n === 1 ? ' layer' : ' layers') + ', ' + looper.dur.toFixed(1) + ' s). Tap to play or hold to clear.';
+    $('#looperStatus').textContent = msg;
+    if (st === 'stopped' || st === 'empty') $('#looperFill').style.width = '0%';
+  }
+  function looperFrame() {
+    if (!A) return;
+    if (looper.state === 'rec') {
+      var s = A.ctx.currentTime - looper.t0;
+      $('#looperFill').style.width = (((s % 4) / 4) * 100).toFixed(1) + '%';
+    } else if ((looper.state === 'play' || looper.state === 'overdub') && looper.dur > 0) {
+      var pct = (((A.ctx.currentTime - looper.t0) % looper.dur) / looper.dur) * 100;
+      $('#looperFill').style.width = pct.toFixed(1) + '%';
+    }
+  }
+  $('#loopRecBtn').addEventListener('click', looperTap);
+  $('#loopStopBtn').addEventListener('click', looperStop);
+  $('#loopUndoBtn').addEventListener('click', looperUndo);
+  $('#loopClearBtn').addEventListener('click', looperClear);
+
   // ---------- Start ----------
   if (!SCALES[st.scale] || !(st.beats === 8 || st.beats === 16)) st = clone(STARTERS['Pentatonic groove']);
   if (['wait', 'own', 'time'].indexOf(song.mode) < 0) song.mode = 'wait';
   if ([0.5, 0.7, 1].indexOf(song.speed) < 0) song.speed = 0.7;
   if (['click', 'drums', 'none'].indexOf(song.backing) < 0) song.backing = 'click';
   fillSongs();
-  paintTop(); paintPlay(); fillSoundMenus(); paintSound(); fillLoops(); drawGrid(); buildKeyMap(); paintRec(); drawPlayers(); paintGuide(); paintKeysTo(); resetSong(); paintLoops(); paintPianoToggle();
+  paintTop(); paintPlay(); fillSoundMenus(); paintSound(); fillLoops(); drawGrid(); buildKeyMap(); paintRec(); drawPlayers(); paintGuide(); paintKeysTo(); resetSong(); paintLoops(); paintPianoToggle(); paintLooper();
   requestAnimationFrame(frame);
-  window.jam = { state: function () { return st; }, players: function () { return players; }, play: play, stop: stop, keyOn: keyOn, keyOff: keyOff, songs: SONGS, song: song, now: function () { return A ? A.ctx.currentTime : 0; }, gm: function () { return gm.status(); }, drumKit: function () { return drumKit; }, startRec: startRec, stopRec: stopRec, recMidi: function () { return rec.midi; } };   // for testing
+  window.jam = { state: function () { return st; }, players: function () { return players; }, play: play, stop: stop, keyOn: keyOn, keyOff: keyOff, songs: SONGS, song: song, now: function () { return A ? A.ctx.currentTime : 0; }, gm: function () { return gm.status(); }, drumKit: function () { return drumKit; }, startRec: startRec, stopRec: stopRec, recMidi: function () { return rec.midi; }, looper: function () { return { state: looper.state, dur: looper.dur, layers: looper.layers.length }; } };   // for testing
 })();

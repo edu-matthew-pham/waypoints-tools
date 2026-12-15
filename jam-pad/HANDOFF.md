@@ -58,6 +58,8 @@ production tool.
 | Control change 20 | my key (a note number) | card shows "Key D4"; the pad shifts by the change |
 | Control change 21 | Shift held (1) or let go (0) | card goes dashed, "Shift held" |
 | Control change 22 | my layout: 0 scale, 1 every note, 2 drums, 3 split (8×4), 4 piano (8×4) | card shows the name; drums/split show drum names |
+| Control change 24 | Pedal 2 DIY Looper (`127` down, `0` up) | Boss RC-1 gestures: tap = rec/play/overdub, double-tap = stop, hold = clear |
+| Control change 25 | Joystick mode (`0` Bend+Mod, `1` Bend+Filter, `2` ♭/♯ ±8ve) | card shows current joystick mode |
 | Control change 32 + k | the note on pad k (0–15 for 4×4, 0–31 for 8×4; 0 = no note) | card's pad redraws itself and auto-grows to 8×4 when k ≥ 16 |
 
 `pico/code.py` is a reference program that sends all of these (it needs the course's `grid.py` beside it and
