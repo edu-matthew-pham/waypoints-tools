@@ -56,6 +56,7 @@ export class Runtime {
     this.version = 0;
     this.ticks = 0;
     this.keysDown = new Set();
+    this.lastKey = '';
     this.time = 0;      // milliseconds of app time; the renderer feeds it with advance()
     this.timers = [];
     this.once = new Map(); // event id -> tick its 'Trigger once' last passed
@@ -78,6 +79,7 @@ export class Runtime {
     this.known = objectNames(this.project);
     this.depth = 0;
     this.keysDown = new Set();
+    this.lastKey = '';
     this.time = 0;
     this.queue = [{ name: 'start' }];
     this.pendingScreen = null;
@@ -235,6 +237,7 @@ export class Runtime {
   // Keyboard: name is a browser key ("a", "Enter", " ", "ArrowUp"). Holding a key fires once, not repeatedly.
   key(name, down) {
     const k = normaliseKey(name);
+    this.lastKey = k;
     if (down) {
       if (this.keysDown.has(k)) return;
       this.keysDown.add(k);
@@ -417,6 +420,10 @@ export class Runtime {
         if (o === 'Screen' && !this.objects.has(o)) {
           if (p !== 'background') throw new ExprError('Screen has one property a formula can read: Screen.background');
           return this.background || ''; // '' until an event sets it (the screen as designed)
+        }
+        if (o === 'Key' && !this.objects.has(o)) {
+          if (p !== 'last') throw new ExprError('Key has one property a formula can read: Key.last');
+          return this.lastKey;
         }
         if (o === 'MIDI' && !this.objects.has(o)) {
           if (!(p in this.midi)) throw new ExprError('MIDI has: MIDI.note, MIDI.velocity, MIDI.channel, MIDI.cc, MIDI.value');

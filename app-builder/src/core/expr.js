@@ -170,7 +170,12 @@ export function parse(src) {
       return field({ k: 'var', name: t.v });
     }
     if (t.t === 'op' && t.v === '(') { const e = concat(); expect(')'); return field(e); }
-    if (t.t === 'op' && t.v === '[') throw new ExprError('Put the name of a list before [ ], like Songs[0]');
+    if (t.t === 'op' && t.v === '[') {
+      const items = [];
+      if (!isOp(']')) { do { items.push(concat()); } while (isOp(',') && ++p); }
+      expect(']');
+      return field({ k: 'list', items });
+    }
     throw new ExprError(`Unexpected "${t.v}"`);
   }
   // after a value: .field and [position], any number of them
@@ -251,6 +256,8 @@ FUNCS.item = { n: 2, f: (l, i) => { // item(Songs, 0) is the first, the same as 
 } };
 FUNCS.contains = { n: 2, f: (t, part) => fmt(t).includes(fmt(part)) };
 FUNCS.join = { n: 2, f: (l, sep) => needList(l, 'join').map(fmt).join(fmt(sep)) };
+FUNCS.split = { n: 2, f: (t, sep) => { const s = fmt(t); return s === '' ? [] : s.split(fmt(sep)).map((x) => x.trim()); } };
+FUNCS.indexOf = { n: 2, f: (l, v) => needList(l, 'indexOf').findIndex((x) => compare(x, '=', v)) };
 // Construct names, so code copied from a Construct tutorial still works
 FUNCS.uppercase = FUNCS.upper;
 FUNCS.lowercase = FUNCS.lower;
@@ -287,6 +294,7 @@ export function evaluate(n, env) {
   const asset = (coll, name) => (env.asset ? env.asset(COLLECTIONS[coll], name) : name);
   switch (n.k) {
     case 'num': case 'str': case 'bool': return n.v;
+    case 'list': return n.items.map(ev);
     case 'var':
       if (isCollection(n.name, owns)) throw new ExprError(`${n.name} holds the app's ${COLLECTIONS[n.name]}s: pick one, like ${n.name === 'Pictures' ? 'Pictures.heart' : 'Sounds.win'} or ${n.name}[Choice]`);
       return env.getVar(n.name);
@@ -350,6 +358,7 @@ export function check(src, scope) {
           if (n.i.k === 'str') throw new ExprError('Put a position number inside [ ], like Songs[0] (0 is the first)');
           walk(n.e); walk(n.i);
           break;
+        case 'list': n.items.forEach(walk); break;
         case 'var':
           if (isCollection(n.name, owns)) throw new ExprError(`${n.name} holds the app's ${COLLECTIONS[n.name]}s: pick one, like ${n.name === 'Pictures' ? 'Pictures.heart' : 'Sounds.win'} or ${n.name}[Choice]`);
           if (!scope.vars.has(n.name) && !LOOP_NAMES.includes(n.name)) {
@@ -361,6 +370,10 @@ export function check(src, scope) {
           if (isCollection(n.obj, owns)) { checkAsset(n.obj, n.prop); break; }
           if (n.obj === 'Screen' && !owns('Screen')) {
             if (n.prop !== 'background') throw new ExprError(`Screen has one property a formula can read: Screen.background`);
+            break;
+          }
+          if (n.obj === 'Key' && !owns('Key')) {
+            if (n.prop !== 'last') throw new ExprError('Key has one property a formula can read: Key.last');
             break;
           }
           const props = scope.objects.get(n.obj);

@@ -87,6 +87,8 @@ function makeCompleter(getCtx) {
       const [, objName, typed] = dot;
       const from = context.pos - typed.length;
       if (objName === 'Screen') return { from, options: [{ label: 'background', type: 'property' }] };
+      if (objName === 'Key') return { from, options: [{ label: 'last', type: 'property' }] };
+      if (objName === 'MIDI') return { from, options: ['note', 'velocity', 'channel', 'cc', 'value'].map((p) => ({ label: p, type: 'property' })) };
       if (objName === 'Pictures') return { from, options: [...names.pictures].map((p) => ({ label: p, type: 'constant' })) };
       if (objName === 'Sounds') return { from, options: [...names.sounds].map((s) => ({ label: s, type: 'constant' })) };
       const kind = names.objects.get(objName);

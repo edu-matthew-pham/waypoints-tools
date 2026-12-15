@@ -54,7 +54,7 @@ test('bracket mistakes get plain messages', () => {
   bad('Journal["one"]', /position number/);
   bad('Journal[0', /needs a \] to close it/);
   bad('Journal[]', /Put a position inside/);
-  bad('[0]', /name of a list before/);
+  assert.deepEqual(rt.evalExpr('[0, 1]', ctx()), [0, 1]);
   bad('Journal]', /needs a \[ before it/);
   bad('Songs[0].titel', /No table has a field called "titel"/);
 });

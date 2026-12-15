@@ -88,6 +88,7 @@ export const EXAMPLES = {
     [{ type: 'listRemoveValue', list: 'Journal', value: '"x"' }, 'Remove "x" from Journal'],
     [{ type: 'listSet', list: 'Journal', index: '2', value: '"x"' }, 'Journal[2] = "x"'],
     [{ type: 'listClear', list: 'Journal' }, 'Clear Journal'],
+    [{ type: 'listSetAll', list: 'Journal', value: '["a", "b"]' }, 'Journal = ["a", "b"]'],
     [{ type: 'tableAdd', table: 'Songs', values: { title: '"x"', length: '3', artist: '' } }, 'Add row to Songs: title = "x", length = 3'],
     [{ type: 'tableAdd', table: 'Songs', values: {} }, 'Add row to Songs'],
     [{ type: 'tableSet', table: 'Songs', index: '2', field: 'title', value: '"x"' }, 'Songs[2].title = "x"'],

@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { newProject, addObject, newEvent, checkProject } from '../src/core/project.js';
+import { Runtime } from '../src/core/runtime.js';
+import { eventText } from '../src/core/event-text.js';
+import { readEventText } from '../src/core/event-text-read.js';
+
+test('listSetAll with list literal and split(), plus Key.last and indexOf()', () => {
+  const p = checkProject(newProject('ListAndKey'));
+  p.variables.push({ name: 'Notes', value: [] }, { name: 'Keys', value: ['A', 'S', 'D', 'F'] }, { name: 'Idx', value: -1 });
+  const s = p.screens[0];
+  const msg = addObject(s, 'text').obj; msg.name = 'Msg';
+  const btn = addObject(s, 'button').obj; btn.name = 'LoadBtn';
+  const btn2 = addObject(s, 'button').obj; btn2.name = 'SplitBtn';
+  s.events.push(
+    newEvent({ conds: [{ type: 'onClicked', target: 'LoadBtn' }], actions: [{ type: 'listSetAll', list: 'Notes', value: '[0, 0, 4, 4, 5, 5, 4]' }] }),
+    newEvent({ conds: [{ type: 'onClicked', target: 'SplitBtn' }], actions: [{ type: 'listSetAll', list: 'Notes', value: 'split("2, 2, 3, 4", ",")' }] }),
+    newEvent({
+      conds: [{ type: 'onKey', key: 'any' }],
+      actions: [
+        { type: 'setVar', var: 'Idx', value: 'indexOf(Keys, Key.last)' },
+        { type: 'setText', target: 'Msg', value: '"Key {Key.last} -> {Idx}"' },
+      ],
+    }),
+  );
+
+  const rt = new Runtime(p, {});
+  rt.start();
+  rt.click(rt.instancesOf('LoadBtn')[0].id);
+  assert.deepEqual(rt.listOf('Notes'), [0, 0, 4, 4, 5, 5, 4]);
+
+  rt.click(rt.instancesOf('SplitBtn')[0].id);
+  assert.deepEqual(rt.listOf('Notes'), ['2', '2', '3', '4']);
+
+  rt.key('d', true);
+  assert.equal(rt.getVar('Idx'), 2);
+  assert.equal(rt.instancesOf('Msg')[0].props.text, 'Key D -> 2');
+
+  rt.key('z', true);
+  assert.equal(rt.getVar('Idx'), -1);
+  assert.equal(rt.instancesOf('Msg')[0].props.text, 'Key Z -> -1');
+  assert.deepEqual(rt.errors, []);
+
+  // Round-trip through Event Text
+  const txt = eventText(p);
+  assert.match(txt, /- Notes = \[0, 0, 4, 4, 5, 5, 4\]/);
+  const back = readEventText(txt);
+  assert.deepEqual(back.errors, []);
+  assert.equal(eventText(back.project), txt);
+});

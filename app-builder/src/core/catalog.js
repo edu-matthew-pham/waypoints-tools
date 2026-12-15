@@ -456,6 +456,16 @@ export const ACTIONS = {
     params: [{ name: 'list', type: 'list' }],
     run: (rt, ctx, p) => rt.listChange(p.list, (l) => { l.length = 0; }),
   },
+  listSetAll: {
+    category: 'Lists', label: 'Set list {list} to {value}', text: '{list} = {value}',
+    params: [{ name: 'list', type: 'list' }, expr('value', '["a", "b"]')],
+    help: 'Replaces every item in the list at once, e.g. [0, 0, 4, 4] or split("a, b, c", ",").',
+    run: (rt, ctx, p) => {
+      const v = rt.evalExpr(p.value, ctx);
+      if (!Array.isArray(v)) throw new ExprError('Set list needs a list, like [1, 2, 3] or split("a,b", ",")');
+      rt.listChange(p.list, (l) => { l.splice(0, l.length, ...v); });
+    },
+  },
   tableAdd: {
     category: 'Tables', label: 'Add a row to table {table}: {values}', text: 'Add row to {table}: {values}',
     params: [{ name: 'table', type: 'table' }, { name: 'values', type: 'fields' }],

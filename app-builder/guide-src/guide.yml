@@ -142,6 +142,8 @@ sections:
         what: Replaces the item at a position with something new.
       - type: listClear
         what: Empties the list.
+      - type: listSetAll
+        what: Replaces every item in the list at once, e.g. [0, 0, 4, 4] or split("a, b", ",").
       - type: listHas
         what: A check that is true when the list has that value in it somewhere.
 

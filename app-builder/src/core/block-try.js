@@ -140,6 +140,7 @@ const RECIPES = {
   listRemoveValue: { objs: ['Results'], vars: ['Journal'], use: (i) => ({ ...i, value: '"Read a book"' }) },
   listSet: { objs: ['Results'], vars: ['Journal'], use: (i) => ({ ...i, value: '"Went for a run"' }) },
   listClear: { objs: ['Results'], vars: ['Journal'] },
+  listSetAll: { objs: ['Results'], vars: ['Journal'], use: (i) => ({ ...i, value: '["First", "Second"]' }) },
   tableAdd: { objs: ['SongTable'], vars: ['Songs'], use: (i) => ({ ...i, values: { title: '"New song"', length: '3' } }) },
   tableSet: { objs: ['SongTable'], vars: ['Songs'], use: (i) => ({ ...i, value: '"Thunder"' }) },
   tableRemove: { objs: ['SongTable'], vars: ['Songs'], hint: 'Run it and click a song to remove it.', use: (i) => ({ ...i, index: 'SongTable.clickedIndex' }),
