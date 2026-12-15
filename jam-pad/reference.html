@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jam Pad &amp; Pico Controller — Quick Reference</title>
+<style>
+  :root {
+    --bg: #f8f7fb; --card: #ffffff; --ink: #1b1824; --muted: #5a546b;
+    --line: #d9d4e6; --accent: #6c4fe0; --groove: #ffe8e8; --groove-b: #e06c6c;
+    --hat: #fff6db; --hat-b: #c9971a; --tom: #e8f3ff; --tom-b: #3b82d6;
+    --shift: #f2ecff; --shift-b: #6c4fe0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  .bar { display: flex; align-items: center; gap: 10px; padding: 10px 18px; background: #1c1824; color: #f4f1f8; }
+  .bar b { font-size: 16px; }
+  .bar .spacer { flex: 1; }
+  .bar a, .bar button { font: 600 13px/1 system-ui, sans-serif; padding: 7px 12px; border-radius: 8px; border: 1px solid #443d54; background: #292334; color: #f4f1f8; text-decoration: none; cursor: pointer; }
+  .bar button.primary { background: #8f74ff; border-color: #8f74ff; color: #15121c; }
+  main { max-width: 980px; margin: 18px auto 32px; padding: 0 16px; display: grid; gap: 14px; }
+  h1 { margin: 0; font-size: 22px; }
+  .lead { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; break-inside: avoid; }
+  h2 { margin: 0 0 8px; font-size: 15px; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 5px 7px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+  tr:last-child td { border-bottom: 0; }
+  code { font: 600 12px ui-monospace, SFMono-Regular, Consolas, monospace; background: #f1eef8; padding: 1px 4px; border-radius: 4px; }
+  .pad4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .pad8 { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  .k { border: 1.5px solid var(--line); border-radius: 7px; padding: 6px 4px; text-align: center; background: #faf9fd; min-height: 44px; display: flex; flex-direction: column; justify-content: center; gap: 1px; }
+  .k b { font-size: 11.5px; line-height: 1.15; }
+  .k span { font-size: 10px; color: var(--muted); }
+  .k.groove { background: var(--groove); border-color: var(--groove-b); }
+  .k.hat { background: var(--hat); border-color: var(--hat-b); }
+  .k.tom { background: var(--tom); border-color: var(--tom-b); }
+  .k.shift { background: var(--shift); border-color: var(--shift-b); }
+  .k.gap { background: transparent; border-style: dashed; opacity: .45; }
+  .k.black { background: #262131; border-color: #262131; color: #fff; }
+  .k.black span { color: #c7bedc; }
+  .note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+  ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+  li { margin: 3px 0; }
+  @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+  @media print {
+    @page { size: A4; margin: 10mm; }
+    body { background: #fff; font-size: 12px; }
+    .bar { display: none; }
+    main { max-width: none; margin: 0; padding: 0; gap: 10px; }
+    section { padding: 9px 11px; border-color: #bbb; }
+    .k { min-height: 36px; padding: 4px 3px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .k.black { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>Jam Pad &amp; Pico Reference</b>
+  <span class="spacer"></span>
+  <a href="index.html">← Back to Jam Pad</a>
+  <button class="primary" type="button" onclick="window.print()">Print / Save PDF</button>
+</div>
+
+<main>
+  <div>
+    <h1>Jam Pad &amp; Pico MIDI Controller — Quick Reference</h1>
+    <p class="lead">Wiring, Shift shortcuts, MPC drum layout, pedal &amp; joystick modes for <code>jam-pad/pico/code.py</code> (works with Jam Pad and standard DAWs/synths).</p>
+  </div>
+
+  <div class="grid2">
+    <section>
+      <h2>Shift Shortcuts (Hold Bottom-Right)</h2>
+      <div class="pad4">
+        <div class="k shift"><b>Scale</b><span>Shift + 0</span></div>
+        <div class="k shift"><b>Every note</b><span>Shift + 1</span></div>
+        <div class="k shift"><b>Drums / Split</b><span>Shift + 2</span></div>
+        <div class="k shift"><b>Piano (8×4)</b><span>Shift + 3</span></div>
+
+        <div class="k gap"><b>–</b><span>4</span></div>
+        <div class="k gap"><b>–</b><span>5</span></div>
+        <div class="k gap"><b>–</b><span>6</span></div>
+        <div class="k gap"><b>–</b><span>7</span></div>
+
+        <div class="k gap"><b>–</b><span>8</span></div>
+        <div class="k tom"><b>Oct −12</b><span>Shift + 9</span></div>
+        <div class="k hat"><b>Oct +12</b><span>Shift + 10</span></div>
+        <div class="k gap"><b>–</b><span>11</span></div>
+
+        <div class="k"><b>Key = C4</b><span>Shift + 12</span></div>
+        <div class="k groove"><b>Key −1</b><span>Shift + 13</span></div>
+        <div class="k tom"><b>Key +1</b><span>Shift + 14</span></div>
+        <div class="k shift"><b>SHIFT</b><span>Hold (15 / 31)</span></div>
+      </div>
+      <p class="note">Range: C1 (24) to C6 (84). Two taps of <b>Oct −12</b> drops C4 → C2 for Bass. On 8×4, Shift is pad 31 (bottom-right) and shortcuts use the left 4×4.</p>
+    </section>
+
+    <section>
+      <h2>MPC Drum Pad Layout (Channel 10)</h2>
+      <div class="pad4">
+        <div class="k hat"><b>Crash</b><span>49</span></div>
+        <div class="k hat"><b>Ride</b><span>51</span></div>
+        <div class="k tom"><b>Cowbell</b><span>56</span></div>
+        <div class="k tom"><b>Shaker</b><span>70</span></div>
+
+        <div class="k tom"><b>High tom</b><span>50</span></div>
+        <div class="k tom"><b>Mid tom</b><span>47</span></div>
+        <div class="k tom"><b>Low tom</b><span>45</span></div>
+        <div class="k tom"><b>Tamb</b><span>54</span></div>
+
+        <div class="k groove"><b>Rim</b><span>37</span></div>
+        <div class="k groove"><b>Clap</b><span>39</span></div>
+        <div class="k hat"><b>Open hat</b><span>46</span></div>
+        <div class="k tom"><b>Low conga</b><span>64</span></div>
+
+        <div class="k groove"><b>Kick</b><span>36</span></div>
+        <div class="k groove"><b>Snare</b><span>38</span></div>
+        <div class="k hat"><b>Closed hat</b><span>42</span></div>
+        <div class="k shift"><b>SHIFT</b><span>(or Pedal hat 44)</span></div>
+      </div>
+      <p class="note">Hitting <b>Closed hat</b> chokes (cuts off) a ringing <b>Open hat</b> in both Acoustic (GM) and Electronic (808) kits.</p>
+    </section>
+  </div>
+
+  <section>
+    <h2>Pico Pin Map (Zero Clashes)</h2>
+    <table>
+      <thead><tr><th>Accessory</th><th>Pico GPIO</th><th>Physical Pins</th><th>Setting in <code>code.py</code></th></tr></thead>
+      <tbody>
+        <tr><td><b>Pad 1 (left 4×4 matrix)</b></td><td><code>GP2–GP5</code> (rows), <code>GP6–GP9</code> (cols)</td><td>Pins 4–7, 9–12</td><td><code>KIND = "matrix"</code> (via <code>grid.py</code>)</td></tr>
+        <tr><td><b>Pimoroni / NeoTrellis</b> <i>(alt)</i></td><td><code>GP4</code> (SDA), <code>GP5</code> (SCL) <i>(+ <code>GP17–19</code> LEDs)</i></td><td>Pins 6, 7 <i>(+ 22, 24, 25)</i></td><td><code>KIND = "pimoroni"</code></td></tr>
+        <tr><td><b>Pad 2 (right 4×4 matrix)</b></td><td><code>GP12–GP15</code> (rows), <code>GP18–GP21</code> (cols)</td><td>Pins 16–17, 19–20, 24–27</td><td><code>TWO_PADS = True</code> (independent, no ghosting)</td></tr>
+        <tr><td><b>Pedal 1 (Sustain / Kick)</b></td><td><code>GP10</code> + <code>GND</code></td><td>Pin 14 + Pin 13</td><td><code>PEDAL_PIN = board.GP10</code> (auto-polarity)</td></tr>
+        <tr><td><b>Pedal 2 (reserved: looper)</b></td><td><code>GP11</code> + <code>GND</code></td><td>Pin 15 + Pin 13</td><td><i>reserved for future DIY looper</i></td></tr>
+        <tr><td><b>Joystick (optional)</b></td><td><code>GP26</code> (X), <code>GP27</code> (Y), <code>GP16</code> (click)</td><td>Pins 31, 32, 21</td><td><code>USE_STICK = True</code></td></tr>
+        <tr><td><b>Spare Knob (reserved)</b></td><td><code>GP28</code> (ADC2)</td><td>Pin 34</td><td><i>reserved for volume/filter pot</i></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="grid2">
+    <section>
+      <h2>Foot Pedal (<code>GP10</code> + <code>GND</code>)</h2>
+      <ul>
+        <li>Works with any universal momentary sustain pedal (6.35 mm TS mono jack).</li>
+        <li><b>Auto-detects polarity</b> at boot (normally-open or normally-closed).</li>
+        <li><b>Scale / Every note / Piano / Split:</b> sends <code>CC 64</code> (Sustain).</li>
+        <li><b>4×4 Drums mode:</b> sends <b>Kick (36)</b> on channel 10 (change <code>PEDAL_DRUM = 44</code> for Pedal Hi-Hat).</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Joystick Modes (Click <code>GP16</code> to Cycle)</h2>
+      <table>
+        <thead><tr><th>Mode</th><th>X (Left / Right)</th><th>Y (Up / Down)</th></tr></thead>
+        <tbody>
+          <tr><td><b>0: Bend + Mod</b></td><td>Pitch bend (±2 st)</td><td>Vibrato (<code>CC 1</code>)</td></tr>
+          <tr><td><b>1: Bend + Filter</b></td><td>Pitch bend (±2 st)</td><td>Brightness (<code>CC 74</code>)</td></tr>
+          <tr><td><b>2: Momentary Shift</b></td><td>Flat (<code>−1</code>) / Sharp (<code>+1</code>)</td><td>Octave <code>+12</code> / <code>−12</code></td></tr>
+        </tbody>
+      </table>
+      <p class="note">Flip <code>STICK_Y_INVERT = True</code> in <code>code.py</code> if up/down is reversed.</p>
+    </section>
+  </div>
+
+  <section>
+    <h2>8×4 Two-Pad Piano Layout (<code>Shift + 3</code> with <code>TWO_PADS = True</code>)</h2>
+    <div class="pad8">
+      <div class="k gap"><b>–</b><span>0</span></div>
+      <div class="k black"><b>C#5</b><span>1</span></div>
+      <div class="k black"><b>D#5</b><span>2</span></div>
+      <div class="k gap"><b>–</b><span>3</span></div>
+      <div class="k black"><b>F#5</b><span>4</span></div>
+      <div class="k black"><b>G#5</b><span>5</span></div>
+      <div class="k black"><b>A#5</b><span>6</span></div>
+      <div class="k gap"><b>–</b><span>7</span></div>
+
+      <div class="k"><b>C5</b><span>8</span></div>
+      <div class="k"><b>D5</b><span>9</span></div>
+      <div class="k"><b>E5</b><span>10</span></div>
+      <div class="k"><b>F5</b><span>11</span></div>
+      <div class="k"><b>G5</b><span>12</span></div>
+      <div class="k"><b>A5</b><span>13</span></div>
+      <div class="k"><b>B5</b><span>14</span></div>
+      <div class="k"><b>C6</b><span>15</span></div>
+
+      <div class="k gap"><b>–</b><span>16</span></div>
+      <div class="k black"><b>C#4</b><span>17</span></div>
+      <div class="k black"><b>D#4</b><span>18</span></div>
+      <div class="k gap"><b>–</b><span>19</span></div>
+      <div class="k black"><b>F#4</b><span>20</span></div>
+      <div class="k black"><b>G#4</b><span>21</span></div>
+      <div class="k black"><b>A#4</b><span>22</span></div>
+      <div class="k gap"><b>–</b><span>23</span></div>
+
+      <div class="k"><b>C4</b><span>24</span></div>
+      <div class="k"><b>D4</b><span>25</span></div>
+      <div class="k"><b>E4</b><span>26</span></div>
+      <div class="k"><b>F4</b><span>27</span></div>
+      <div class="k"><b>G4</b><span>28</span></div>
+      <div class="k"><b>A4</b><span>29</span></div>
+      <div class="k"><b>B4</b><span>30</span></div>
+      <div class="k shift"><b>SHIFT</b><span>31</span></div>
+    </div>
+    <p class="note">On 8×4: <code>Shift + 0</code> = 1 full octave per row (4 octaves); <code>Shift + 2</code> = Split (left 4×4 MPC Drums, right 4×4 Scale melody).</p>
+  </section>
+</main>
+</body>
+</html>

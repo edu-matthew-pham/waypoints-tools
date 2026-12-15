@@ -31,6 +31,8 @@
   .spacer { flex: 1; }
   .hint { margin: 0; padding: 8px 18px; color: var(--muted); font-size: 14px; }
   .adv { color: var(--muted); }
+  .reflink { color: var(--muted); font-size: 13px; text-decoration: none; padding: 4px 9px; border-radius: 8px; border: 1px solid var(--line); }
+  .reflink:hover { color: var(--ink); border-color: var(--muted); }
   .adv .sub { font-size: 13px; }
   .adv input { accent-color: var(--accent); width: 18px; height: 18px; }
   .small kbd, .hint kbd { background: var(--panel2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; font: 600 12px ui-monospace, monospace; color: var(--ink); }
@@ -200,6 +202,7 @@
 <header class="top">
   <div class="brand"><b>Jam Pad</b><span>prototype</span></div>
   <span class="spacer"></span>
+  <a class="reflink" href="reference.html" target="_blank" rel="noopener">Reference</a>
   <label class="adv"><input id="loopsOn" type="checkbox"> Loops <span class="sub">(advanced)</span></label>
 </header>
 
