@@ -1,0 +1,143 @@
+"""Checks for Jam Pad in headless Chrome, with pretend MIDI instruments (no Pico needed).
+
+Run from anywhere:  python3 jam-pad/tests/test_jam_pad.py
+Needs:  pip install playwright  &&  python3 -m playwright install chromium
+
+Each check prints a line; the script stops at the first failure and lists any page errors at the end. Checks cover
+behaviour, not sound: listen to the page yourself too, and look at it (screenshots go to jam-pad/tests/out/).
+"""
+import asyncio
+import pathlib
+from playwright.async_api import async_playwright
+
+HERE = pathlib.Path(__file__).resolve().parent
+PAGE = (HERE.parent / 'index.html').as_uri()
+OUT = HERE / 'out'
+
+# Pretend Web MIDI: fake.plug(id) / fake.unplug(id) / fake.send(id, [bytes]) act like Picos being plugged in and played.
+FAKE_MIDI = """
+(function () {
+  var inputs = new Map(), access = { inputs: inputs, onstatechange: null };
+  navigator.requestMIDIAccess = function () { return Promise.resolve(access); };
+  function changed() { if (access.onstatechange) access.onstatechange({}); }
+  window.fake = {
+    plug: function (id) { inputs.set(id, { id: id, name: 'CircuitPython usb_midi', state: 'connected', onmidimessage: null }); changed(); },
+    unplug: function (id) { inputs.get(id).state = 'disconnected'; inputs.delete(id); changed(); },
+    send: function (id, d) { var i = inputs.get(id); if (i.onmidimessage) i.onmidimessage({ data: new Uint8Array(d) }); },
+  };
+})();
+"""
+DRUMS = [36, 38, 42, 46, 39, 45, 47, 50, 49, 51, 37, 56, 70, 54, 64, 63]
+
+
+def check(name, ok, got=''):
+    print(('ok    ' if ok else 'FAIL  ') + name + ('' if ok else '   (got ' + repr(got) + ')'))
+    if not ok:
+        raise SystemExit(1)
+
+
+async def fresh(browser):
+    page = await browser.new_page(viewport={'width': 1280, 'height': 1100})
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    await page.add_init_script(FAKE_MIDI)
+    await page.goto(PAGE)
+    return page, errors
+
+
+async def main():
+    OUT.mkdir(exist_ok=True)
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
+
+        # --- Learn a song: waiting lights, exact notes, streak ---
+        page, errors = await fresh(browser)
+        check('loops are hidden at first', not await page.is_visible('#loopPanel'))
+        await page.select_option('#song', 'Twinkle Twinkle')
+        await page.select_option('#songMode', 'wait')
+        await page.keyboard.press('q')   # C5: the right letter in the wrong octave
+        check('only the lit octave counts', await page.evaluate('jam.song.i') == 0)
+        for key in 'aagghh':
+            await page.keyboard.press(key)
+        check('waiting lights move on with each right note', await page.evaluate('jam.song.i') == 6)
+        check('a streak shows', '6 in a row' in await page.text_content('#streak'))
+
+        # --- Two Picos: cards, own pads, own layouts ---
+        await page.click('#midiBtn')
+        await page.wait_for_timeout(100)
+        await page.evaluate("fake.plug('a'); fake.plug('b')")
+        check('each instrument gets a card', await page.eval_on_selector_all('.pcard', 'e => e.length') == 2)
+        await page.evaluate("fake.send('a', [0x90, 72, 100])")
+        mine = await page.eval_on_selector_all('.pcard:nth-child(1) .pk.pheld', 'e => e.length')
+        theirs = await page.eval_on_selector_all('.pcard:nth-child(2) .pk.pheld', 'e => e.length')
+        check("a press lights only that player's pad", mine == 1 and theirs == 0, (mine, theirs))
+        await page.evaluate("fake.send('a', [0x80, 72, 0])")
+
+        # --- Messages from the Pico: key, Shift, layout, pad notes, drums ---
+        await page.evaluate("fake.send('a', [0xB0, 20, 62])")
+        check('key message shifts the pad', (await page.evaluate('jam.players()[0].pad.notes.slice(0, 2)')) == [62, 64])
+        await page.evaluate("fake.send('a', [0xB0, 21, 1])")
+        check('Shift message shows on the card', 'Shift held' in await page.text_content('.pcard:nth-child(1) .pinfo'))
+        await page.evaluate("fake.send('a', [0xB0, 21, 0])")
+        msgs = [[0xB0, 22, 2]] + [[0xB0, 32 + k, 0 if k == 15 else DRUMS[k]] for k in range(16)]
+        await page.evaluate(f"{msgs}.forEach(m => fake.send('b', m))")
+        await page.wait_for_timeout(120)
+        names = await page.eval_on_selector_all('.pcard:nth-child(2) .pk b', 'e => e.map(x => x.textContent)')
+        check('layout messages redraw the pad as drums', names[:2] == ['Kick', 'Snare'] and names[15] == '–', names)
+        await page.evaluate("fake.send('b', [0x99, 38, 100])")
+        await page.wait_for_timeout(30)
+        check('a channel 10 note hits a drum', 'Snare' in await page.text_content('.pcard:nth-child(2) .pstat'))
+        await page.screenshot(path=str(OUT / 'two-picos.png'))
+        await page.evaluate("fake.unplug('a')")
+        check('unplugging clears the card', await page.text_content('.pcard:nth-child(1) .pinfo') == '')
+        check('no page errors (songs, players)', not errors, errors)
+        await page.close()
+
+        # --- In time: Perfect / Great / OK, and a miss ---
+        page, errors = await fresh(browser)
+        await page.select_option('#song', 'Twinkle Twinkle')
+        await page.select_option('#songMode', 'time')
+        await page.select_option('#songSpeed', '1')
+        await page.click('#songStart')
+        for i, key, late in [(0, 'a', 0.02), (1, 'a', 0.15), (2, 'g', 0.25), (3, 'g', 0.45)]:
+            await page.evaluate(f"""() => new Promise(res => {{ var r = jam.song.run, x = jam.songs['Twinkle Twinkle'].notes[{i}];
+                (function poll() {{ if (jam.now() >= r.t0 + x.at * r.spb + {late}) res(); else setTimeout(poll, 2); }})(); }})""")
+            await page.keyboard.press(key)
+        spb = await page.evaluate('jam.song.run.spb')
+        await page.wait_for_timeout(int(spb * 3000))
+        grades = await page.evaluate("jam.songs['Twinkle Twinkle'].notes.slice(0, 4).map(x => x.grade)")
+        check('timing words: Perfect, Great, OK, then a late press misses', grades == ['Perfect', 'Great', 'OK', 'Miss'], grades)
+        await page.click('#songStart')
+        check('Stop gives a summary', 'Perfect 1' in await page.text_content('#songMsg'))
+        check('no page errors (in time)', not errors, errors)
+        await page.close()
+
+        # --- Pretend player: layout and key controls, laptop keys as its pad ---
+        page, errors = await fresh(browser)
+        await page.click('#pretendBtn')
+        check('pretend player starts on the scale in C', 'Scale · Key C4' in await page.text_content('.pcard .pinfo'))
+        await page.click('.pkey button[title="Key up a semitone"]')
+        check('Key + moves the pad up', (await page.evaluate('jam.players()[0].pad.notes[0]')) == 61)
+        await page.select_option('.pctl select', '2')
+        await page.keyboard.press('w')   # second row, second pad
+        await page.wait_for_timeout(20)
+        check('laptop keys play the pad by position (W = Low tom)', 'Low tom' in await page.text_content('.pcard .pstat'))
+        await page.screenshot(path=str(OUT / 'pretend-drums.png'))
+
+        # --- Set up a pad from the Pico's own presses ---
+        await page.click('#midiBtn')
+        await page.wait_for_timeout(100)
+        await page.evaluate("fake.plug('c')")
+        await page.click('.pcard:nth-child(2) .ptabs button:has-text("Set up")')
+        await page.evaluate("fake.send('c', [0x90, 48, 100]); fake.send('c', [0x80, 48, 0])")
+        check('Set up: a press fills the chosen pad', (await page.evaluate('jam.players()[1].pad.notes[0]')) == 48)
+        await page.click('#padDone')
+        await page.reload()
+        await page.wait_for_timeout(200)
+        check('layouts are remembered after a reload', (await page.evaluate('jam.players()[1].pad.notes[0]')) == 48)
+        check('no page errors (pretend, set up)', not errors, errors)
+        await browser.close()
+    print('All checks passed. Screenshots in', OUT)
+
+
+asyncio.run(main())

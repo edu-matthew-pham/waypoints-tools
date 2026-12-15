@@ -65,3 +65,11 @@ Static, no accounts, nothing sent anywhere; storage is per browser (`localStorag
 
 Still to do: a fixed version per school year with a short teacher guide. Later (Term 4): a
 looper, several instruments with a mixer, a shared class tempo.
+
+## More
+- `HANDOFF.md`: where things stand, what was decided and why, and the next piece of work (better sounds).
+- `pico/code.py`: a reference Pico program that sends every message Jam Pad understands (Shift key, three layouts,
+  drums). It needs the course's `grid.py` beside it and `adafruit_midi` in `lib`.
+- `tests/test_jam_pad.py`: checks in headless Chrome with pretend MIDI instruments
+  (`python3 jam-pad/tests/test_jam_pad.py`; needs `pip install playwright` and `python3 -m playwright install chromium`).
+
