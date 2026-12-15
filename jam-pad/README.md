@@ -71,6 +71,7 @@ Still to do: a fixed version per school year with a short teacher guide. Later (
 looper, several instruments with a mixer, a shared class tempo.
 
 ## More
+- `REFERENCE.md`: quick-reference guide (Pico pin map, Shift shortcuts, MPC drums, pedal, joystick modes, MIDI table).
 - `HANDOFF.md`: where things stand, what was decided and why, and the next piece of work (better sounds).
 - `pico/code.py`: a reference Pico program that sends every message Jam Pad understands (Shift key, three layouts,
   drums). It needs the course's `grid.py` beside it and `adafruit_midi` in `lib`.

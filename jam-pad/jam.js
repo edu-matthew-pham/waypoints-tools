@@ -848,13 +848,14 @@
       var mine = {};
       Object.keys(held).forEach(function (k) { if (held[k].who === id) mine[held[k].n] = true; });
       Object.keys(flashes).forEach(function (k) { var i = k.lastIndexOf(':'); if (k.slice(0, i) === id) mine[Number(k.slice(i + 1))] = true; });
-      var pl = playerById(id), drums = pl && pl.layoutMode === 2;
-      (cards[id].cells || []).forEach(function (x) {
+      var pl = playerById(id), drums = pl && pl.layoutMode === 2, split = pl && pl.layoutMode === 3 && pl.pad && pl.pad.cols === 8;
+      (cards[id].cells || []).forEach(function (x, i) {
         var n = x[0], k = x[1]; if (n == null) return;
+        var isDrumCell = drums || (split && (i % 8) < 4);
         k.classList.toggle('pheld', !!mine[n]);
-        k.classList.toggle('guide', !drums && guideLit.indexOf(n) >= 0);
-        k.classList.toggle('guide-next', !drums && guideNext.indexOf(n) >= 0);
-        k.classList.toggle('grid-lit', !drums && gridLit.indexOf(n) >= 0);
+        k.classList.toggle('guide', !isDrumCell && guideLit.indexOf(n) >= 0);
+        k.classList.toggle('guide-next', !isDrumCell && guideNext.indexOf(n) >= 0);
+        k.classList.toggle('grid-lit', !isDrumCell && gridLit.indexOf(n) >= 0);
       });
     });
   }
@@ -1138,9 +1139,18 @@
   // the course code and the Pico simulator's parts. Each player card has its own layout; so does the Keys panel (for
   // the laptop and mouse player). Set up opens a window for one of them.
   var C_MAJOR = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24, 26];
+  var OCT_ROW = [0, 2, 4, 5, 7, 9, 11, 12];
+  var PIANO_8X4 = [
+    null, 13, 15, null, 18, 20, 22, null,
+    12, 14, 16, 17, 19, 21, 23, 24,
+    null, 1, 3, null, 6, 8, 10, null,
+    0, 2, 4, 5, 7, 9, 11, null,
+  ];
   var PAD_PRESETS = {
     '4×4 grid, C major scale (Keys to notes, Any grid)': { cols: 4, rows: 4, notes: C_MAJOR.map(function (x) { return 60 + x; }) },
     '4×4 grid, every note (Sixteen keys)': { cols: 4, rows: 4, notes: C_MAJOR.map(function (x, i) { return 60 + i; }) },
+    '8×4 grid, 1 octave per row (2 pads)': { cols: 8, rows: 4, notes: Array.from({ length: 32 }, function (_, i) { return i === 31 ? null : Math.min(127, 48 + Math.floor(i / 8) * 12 + OCT_ROW[i % 8]); }) },
+    '8×4 grid, 2-octave piano (2 pads)': { cols: 8, rows: 4, notes: PIANO_8X4.map(function (x) { return x == null ? null : 60 + x; }) },
     '8 buttons, C major (GP2 to GP9)': { cols: 8, rows: 1, notes: [60, 62, 64, 65, 67, 69, 71, 72] },
     'Empty 4×4': { cols: 4, rows: 4, notes: C_MAJOR.map(function () { return null; }) },
   };
@@ -1158,16 +1168,19 @@
     var letters = {};
     if (opts.letters) Object.keys(keyMap).forEach(function (c) { if (!letters[keyMap[c]]) letters[keyMap[c]] = c.toUpperCase(); });
     pd.notes.forEach(function (n, i) {
-      var fam = (n != null && opts.drumFamily) ? ' ' + drumFamily(n) : '';
+      var isSplitDrum = opts.split && (i % pd.cols) < 4;
+      var fam = (n != null && (opts.drumFamily || isSplitDrum)) ? ' ' + drumFamily(n) : '';
       var c = el('button', 'pk' + (n == null ? ' none' : '') + fam + (opts.pick && i === pick ? ' pick' : '')); c.type = 'button';
-      c.setAttribute('aria-label', 'Key ' + i + (n == null ? ', no note yet' : ', ' + noteName(n) + ', note ' + n));
-      c.appendChild(el('b', '', n == null ? '–' : (opts.names || noteName)(n)));
+      var labelFn = isSplitDrum ? drumName : (opts.names || noteName);
+      c.setAttribute('aria-label', 'Key ' + i + (n == null ? ', no note yet' : ', ' + labelFn(n) + ', note ' + n));
+      c.appendChild(el('b', '', n == null ? '–' : labelFn(n)));
       c.appendChild(el('span', 'pkn', 'key ' + i + (n != null && letters[n] ? ' · ' + letters[n] : '')));
       c.addEventListener('pointerdown', function (e) {
         e.preventDefault();
         if (opts.pick) { pick = pick === i ? -1 : i; paintSetup(); return; }
         if (n == null) return;
         try { c.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
+        if (isSplitDrum) { drumHit(n, 100, opts.who); return; }
         if (String(opts.who).indexOf('drum:') === 0) { drumHit(n, 100, opts.who.slice(5)); return; }
         var w = opts.who === 'kw' ? kw() : opts.who; c.dataset.who = w; keyOn(n, 100, w);
       });
@@ -1382,7 +1395,7 @@
     else if (type === 0xb0 && a === CC_KEY) setPlayerKey(p, b);
     else if (type === 0xb0 && a === CC_SHIFT) { p.mode = b; paintInfo(p); }
     else if (type === 0xb0 && a === CC_LAYOUT) { p.layoutMode = b; laterDraw(); }
-    else if (type === 0xb0 && a >= CC_PAD0 && a < CC_PAD0 + 16) setPadNote(p, a - CC_PAD0, b);
+    else if (type === 0xb0 && a >= CC_PAD0 && a < CC_PAD0 + 32) setPadNote(p, a - CC_PAD0, b);
   }
   // A Pico can tell Jam Pad what it is doing, so its card works as the Pico's display (it has no screen of its own).
   // These are MIDI control changes, a second kind of message besides notes; all are optional:
@@ -1398,20 +1411,34 @@
   function pretendLayout(p, layout, key) {
     allOff(p.id);
     p.layoutMode = layout; p.key = key;
-    var notes = C_MAJOR.map(function (x, i) { return layout === 2 ? DRUM_KIT[i] : layout === 1 ? key + i : key + x; });
-    p.pad = { name: 'Pretend: ' + LAYOUT_NAMES[layout], cols: 4, rows: 4, notes: notes, key: key, changed: false };
+    var cols = 4, notes;
+    if (layout === 3) {
+      cols = 8;
+      notes = Array.from({ length: 32 }, function (_, i) {
+        var r = Math.floor(i / 8), col = i % 8;
+        if (col < 4) return DRUM_KIT[r * 4 + col];
+        return i === 31 ? null : Math.min(127, key + C_MAJOR[r * 4 + (col - 4)]);
+      });
+    } else if (layout === 4) {
+      cols = 8;
+      notes = PIANO_8X4.map(function (x) { return x == null ? null : Math.min(127, key + x); });
+    } else {
+      notes = C_MAJOR.map(function (x, i) { return layout === 2 ? DRUM_KIT[i] : layout === 1 ? key + i : key + x; });
+    }
+    p.pad = { name: 'Pretend: ' + LAYOUT_NAMES[layout], cols: cols, rows: 4, notes: notes, key: key, changed: false };
     savePlayers(); drawPlayers();
   }
-  var LAYOUT_NAMES = ['Scale', 'Every note', 'Drums'];
+  var LAYOUT_NAMES = ['Scale', 'Every note', 'Drums', 'Split (8×4)', 'Piano (8×4)'];
   var drawSoon = null;
-  function laterDraw() { clearTimeout(drawSoon); drawSoon = setTimeout(function () { savePlayers(); drawPlayers(); }, 40); }   // layouts arrive as a burst of 16
+  function laterDraw() { clearTimeout(drawSoon); drawSoon = setTimeout(function () { savePlayers(); drawPlayers(); }, 40); }   // layouts arrive as a burst of 16 or 32
   function setPadNote(p, k, note) {
     if (!p.pad) p.pad = defaultPad();
-    if (k >= p.pad.notes.length) {   // a bigger layout than the card's: grow it to 4 x 4, keeping key numbers
-      var notes = []; for (var i = 0; i < 16; i++) notes.push(i < p.pad.notes.length ? p.pad.notes[i] : null);
-      p.pad.cols = 4; p.pad.rows = 4; p.pad.notes = notes;
+    if (k >= p.pad.notes.length) {   // grow to 4x4 or 8x4, keeping key numbers
+      var want = k >= 16 ? 32 : 16, cols = k >= 16 ? 8 : 4;
+      var notes = []; for (var i = 0; i < want; i++) notes.push(i < p.pad.notes.length ? p.pad.notes[i] : null);
+      p.pad.cols = cols; p.pad.rows = 4; p.pad.notes = notes;
     }
-    p.pad.notes[k] = note === 0 ? null : note;   // 0 means "no note here" (a Shift pad, say)
+    p.pad.notes[k] = note === 0 ? null : note;   // 0 means "no note here" (a Shift pad or piano gap)
     p.pad.name = 'Sent by the Pico'; p.pad.changed = false;
     laterDraw();
   }
@@ -1478,6 +1505,7 @@
       var l1d = el('label', '', 'Drum kit'); l1d.appendChild(dkit);
       var l2 = el('label', '', 'Part'); l2.appendChild(part);
       if (!p.pad) p.pad = defaultPad();
+      if (p.pad.cols >= 8) card.classList.add('widecard');
       // the player's own pad (or a small piano), lit with their presses and the song guide
       var tabs = el('div', 'ptabs');
       [['pad', 'Pad'], ['piano', 'Piano']].forEach(function (t) {
@@ -1488,16 +1516,17 @@
       var setup = el('button', 'quiet', 'Set up'); setup.type = 'button'; setup.title = 'Change which note each key plays';
       setup.addEventListener('click', function () { openSetup(p.id); });
       tabs.appendChild(setup);
-      var drums = p.layoutMode === 2, asPiano = p.show === 'piano' && !drums;   // drums always show as a pad
-      var vbox = el('div', asPiano ? 'piano mini' : 'pad cardpad' + (drums ? ' drums' : ''));
-      var cells = asPiano ? renderMiniPiano(vbox, p.pad, p.id) : renderPad(vbox, p.pad, { who: drums ? 'drum:' + p.id : p.id, names: drums ? drumName : null, drumFamily: drums });
+      var drums = p.layoutMode === 2, split = p.layoutMode === 3 && p.pad.cols === 8;
+      var asPiano = p.show === 'piano' && !drums && !split;   // drums & split always show as a pad
+      var vbox = el('div', asPiano ? 'piano mini' : 'pad cardpad' + (drums || split ? ' drums' : ''));
+      var cells = asPiano ? renderMiniPiano(vbox, p.pad, p.id) : renderPad(vbox, p.pad, { who: drums ? 'drum:' + p.id : p.id, names: drums ? drumName : null, drumFamily: drums, split: split });
       if (!asPiano) vbox.style.maxWidth = (p.pad.cols * 56) + 'px';
       var miss = el('div', 'pmiss');
       var lay = el('select'); lay.setAttribute('aria-label', p.name + ' pad layout'); fillLayouts(lay, p.pad);
       lay.addEventListener('change', function () { var pd = layoutFrom(lay.value); if (pd) { p.pad = pd; savePlayers(); drawPlayers(); } });
       var l3 = el('label', '', 'Pad layout'); l3.appendChild(lay);
       card.append(top, info, stat, tabs, vbox, miss);
-      card.append(drums ? l1d : l1);
+      if (split) card.append(l1, l1d); else card.append(drums ? l1d : l1);
       if (!pretend) card.append(l3);   // a pretend player has its own layout controls
       if (view.loops) card.append(l2);   // taking over a part only matters with loops on
       if (pretend) {

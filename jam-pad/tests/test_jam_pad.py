@@ -203,6 +203,15 @@ async def main():
                   (await page.evaluate('jam.drumKit()')) == 'electronic' and (await page.input_value('.pcard select[aria-label*="drum kit"]')) == 'electronic')
 
             # Recording writes GM program changes into the .mid file
+            await page.select_option('.pctl select', '3')   # Split (8x4): left MPC drums, right scale
+            split_pads = await page.eval_on_selector_all('.pcard .pk', 'e => e.length')
+            split_wide = await page.eval_on_selector('.pcard', 'e => e.classList.contains("widecard")')
+            check('Split (8x4) draws 32 pads in a wide card', split_pads == 32 and split_wide, (split_pads, split_wide))
+            await page.screenshot(path=str(OUT / 'split-8x4.png'))
+            await page.select_option('.pctl select', '4')   # Piano (8x4)
+            piano_gap = await page.text_content('.pcard .pk:nth-child(1) b')
+            piano_c4 = await page.text_content('.pcard .pk:nth-child(25) b')
+            check('Piano (8x4) puts gaps above white keys and C on row 3', piano_gap == '–' and 'C' in piano_c4, (piano_gap, piano_c4))
             await page.select_option('.pctl select', '0')   # back to Scale so player has Sound menu
             await page.select_option('.pcard select[aria-label*="sound"]', 'gm:33')   # Electric bass (program 33)
             await page.click('.pkey button[title="Octave down"]')

@@ -25,8 +25,12 @@ production tool.
 - **Pad 15 is a Shift (Fn) key** on a 4×4 pad: pads 0–14 already give two full octaves of a scale, so it costs
   nothing. Shift + 9 / 10 = octave down / up (`24–84`, C1–C6, so bass reaches low range); Shift + 12 / 13 / 14 = key
   to C / down a semitone / up; Shift + 0 / 1 / 2 = scale / every note / drums.
-- **Three layouts for now:** scale (major from KEY), every note (KEY + pad), drums (General MIDI on channel 10). More
-  scales (minor, pentatonic, blues) can come later on Shift.
+- **Two pads (8×4) & 3-mode joystick in `code.py`:** `TWO_PADS = True` adds a second independent 4×4 matrix on
+  `GP12–15` (rows) + `GP18–21` (cols) — zero cross-pad ghosting and zero clashes with `GP10/11` pedals or
+  `GP16/26/27` joystick. On 8×4: Scale = 1 full octave per row, Every note = 31 chromatic notes, Split = left 4×4 MPC
+  drums + right 4×4 scale melody, Piano = 2-octave black/white key layout. Joystick click cycles 3 modes: Bend+Mod
+  (CC 1), Bend+Filter (CC 74), and Momentary shift (X left/right = flat `−1` / sharp `+1`, Y up/down = octave `+12` /
+  `−12`). See `REFERENCE.md` for the full wiring and shortcut cheat sheet.
 - **Pads match the hardware:** key 0 is top left, then row by row, as CircuitPython's `keypad.KeyMatrix` and the
   course's `grid.py` (which also covers the Pimoroni RGB keypad) number them. Each player card has its own pad (or a
   small piano) and layout. Open point: pitch therefore rises downwards, unlike most grid instruments; fine for
@@ -53,8 +57,8 @@ production tool.
 | Control change 74 | filter brightness (joystick Y alt mode) | forwards to GM / sweeps Synth low-pass; card shows "Filter" |
 | Control change 20 | my key (a note number) | card shows "Key D4"; the pad shifts by the change |
 | Control change 21 | Shift held (1) or let go (0) | card goes dashed, "Shift held" |
-| Control change 22 | my layout: 0 scale, 1 every note, 2 drums | card shows the name; drums show drum names |
-| Control change 32 + k | the note on pad k, 0 = no note | card's pad redraws itself (sent when the layout changes) |
+| Control change 22 | my layout: 0 scale, 1 every note, 2 drums, 3 split (8×4), 4 piano (8×4) | card shows the name; drums/split show drum names |
+| Control change 32 + k | the note on pad k (0–15 for 4×4, 0–31 for 8×4; 0 = no note) | card's pad redraws itself and auto-grows to 8×4 when k ≥ 16 |
 
 `pico/code.py` is a reference program that sends all of these (it needs the course's `grid.py` beside it and
 `adafruit_midi` in `lib`).
