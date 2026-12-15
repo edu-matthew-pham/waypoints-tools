@@ -75,7 +75,22 @@ export function renameObject(screen, from, to, project) {
     eachExpr(item, entry, (src) => rewrite(src, (t) => (t.startsWith(from + '.') ? to + t.slice(from.length) : t)));
   });
   fix(screen.events);
-  if (project && !project.screens.some((s) => s !== screen && s.objects.some((x) => x.name === from))) wholeAppSheets(project).forEach(fix);
+  if (project && !project.screens.some((s) => s !== screen && s.objects.some((x) => x.name === from))) {
+    wholeAppSheets(project).forEach(fix);
+    for (const g of project.groups || []) g.members = g.members.map((m) => (m === from ? to : m));
+  }
+}
+
+export function renameGroup(project, from, to) {
+  const g = (project.groups || []).find((x) => x.name === from);
+  if (!g) return;
+  g.name = to;
+  const fix = (events) => eachItem(events, (item, entry) => {
+    for (const p of entry?.params || []) if (p.type === 'object' && item[p.name] === from) item[p.name] = to;
+    eachExpr(item, entry, (src) => rewrite(src, (t) => (t.startsWith(from + '.') ? to + t.slice(from.length) : t)));
+  });
+  for (const s of project.screens || []) fix(s.events);
+  wholeAppSheets(project).forEach(fix);
 }
 
 // an object's own variable (instance variable)

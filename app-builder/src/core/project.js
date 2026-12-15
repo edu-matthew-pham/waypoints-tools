@@ -197,10 +197,39 @@ export function pasteRows(table, text, { row = 1, field } = {}) {
   return { rows: cells.length, skipped };
 }
 
+export function groupsOf(project) { return project?.groups || []; }
+export function groupMembers(project, name) { return groupsOf(project).find((g) => g.name === name)?.members || null; }
+export function objectMatchesKinds(o, kinds) {
+  if (!kinds) return true;
+  if (o.kind !== 'group') return kinds.includes(o.kind);
+  return (o.memberKinds?.length || 0) > 0 && o.memberKinds.every((k) => kinds.includes(k));
+}
+
+function groupInfo(project, screen, g) {
+  const byName = new Map((screen?.objects || []).map((o) => [o.name, o]));
+  let present = g.members.map((n) => byName.get(n)).filter(Boolean);
+  if (!present.length && project?.screens) {
+    const all = new Map();
+    for (const s of project.screens) for (const o of s.objects || []) if (!all.has(o.name)) all.set(o.name, o);
+    present = g.members.map((n) => all.get(n)).filter(Boolean);
+  }
+  const memberKinds = [...new Set(present.map((o) => o.kind))];
+  const vars = present.length
+    ? present[0].instanceVars.map((v) => v.name).filter((n) => present.every((o) => o.instanceVars.some((v) => v.name === n)))
+    : [];
+  return { present, memberKinds, vars };
+}
+
 export function scopeFor(project, screen) {
+  const objs = (screen?.objects || []).map((o) => ({ name: o.name, kind: o.kind, vars: o.instanceVars.map((v) => v.name),
+    ...(o.kind === 'embed' ? { sends: messageNames(o.instances[0]?.sends), listens: messageNames(o.instances[0]?.listens) } : {}) }));
+  const groups = groupsOf(project).map((g) => {
+    const { memberKinds, vars } = groupInfo(project, screen, g);
+    return { name: g.name, kind: 'group', members: [...g.members], memberKinds, vars };
+  });
   return {
-    objects: (screen?.objects || []).map((o) => ({ name: o.name, kind: o.kind, vars: o.instanceVars.map((v) => v.name),
-      ...(o.kind === 'embed' ? { sends: messageNames(o.instances[0]?.sends), listens: messageNames(o.instances[0]?.listens) } : {}) })),
+    objects: [...objs, ...groups],
+    groups: groupsOf(project).map((g) => ({ name: g.name, members: [...g.members] })),
     variables: project.variables.filter((v) => !Array.isArray(v.value)).map((v) => v.name),
     lists: project.variables.filter(isList).map((v) => v.name),
     tables: project.variables.filter(isTable).map((v) => v.name),
@@ -216,18 +245,31 @@ export function scopeFor(project, screen) {
 // start = starting values, used to preview what a value box will give before the app runs.
 // fn (optional): the function being edited; its parameters are plain names in its value boxes.
 export function exprScopeFor(project, screen, fn) {
+  const objStarts = Object.fromEntries((screen?.objects || []).map((o) => {
+    const i = o.instances[0] || {};
+    const k = OBJECT_KINDS[o.kind] || {};
+    const vals = { text: i.text ?? '', x: i.x ?? 0, y: i.y ?? 0, w: i.w ?? 0, h: i.h ?? 0, visible: i.visible !== false };
+    for (const [key, v] of Object.entries(k.extra || {})) vals[key] = i[key] ?? v;
+    for (const name of readableProps(o.kind)) if (!(name in vals) && storedProp(o.kind, name) in vals) vals[name] = vals[storedProp(o.kind, name)]; // Card.width, Title.colour
+    if (k.exposes?.includes('playing')) vals.playing = false;
+    for (const iv of o.instanceVars) vals[iv.name] = i.vars && iv.name in i.vars ? i.vars[iv.name] : iv.value;
+    return [o.name, vals];
+  }));
+  const groupEntries = groupsOf(project).map((g) => {
+    const { present, vars } = groupInfo(project, screen, g);
+    if (present.length && objStarts[present[0].name]) objStarts[g.name] = { ...objStarts[present[0].name] };
+    const props = new Set([...PROP_NAMES, ...vars]);
+    if (present.length) {
+      const firstReadable = [...readableProps(present[0].kind), ...(OBJECT_KINDS[present[0].kind]?.exposes || [])];
+      for (const p of firstReadable) {
+        if (present.every((o) => readableProps(o.kind).includes(p) || (OBJECT_KINDS[o.kind]?.exposes || []).includes(p))) props.add(p);
+      }
+    }
+    return [g.name, props];
+  });
   const start = {
     vars: Object.fromEntries(project.variables.map((v) => [v.name, v.value])),
-    objects: Object.fromEntries((screen?.objects || []).map((o) => {
-      const i = o.instances[0] || {};
-      const k = OBJECT_KINDS[o.kind] || {};
-      const vals = { text: i.text ?? '', x: i.x ?? 0, y: i.y ?? 0, w: i.w ?? 0, h: i.h ?? 0, visible: i.visible !== false };
-      for (const [key, v] of Object.entries(k.extra || {})) vals[key] = i[key] ?? v;
-      for (const name of readableProps(o.kind)) if (!(name in vals) && storedProp(o.kind, name) in vals) vals[name] = vals[storedProp(o.kind, name)]; // Card.width, Title.colour
-      if (k.exposes?.includes('playing')) vals.playing = false;
-      for (const iv of o.instanceVars) vals[iv.name] = i.vars && iv.name in i.vars ? i.vars[iv.name] : iv.value;
-      return [o.name, vals];
-    })),
+    objects: objStarts,
   };
   return {
     start,
@@ -241,6 +283,7 @@ export function exprScopeFor(project, screen, fn) {
     objects: new Map([
       ...(screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...readableProps(o.kind), ...(OBJECT_KINDS[o.kind]?.exposes || []), ...o.instanceVars.map((v) => v.name),
         ...(o.kind === 'embed' ? messageNames(o.instances[0]?.sends) : [])])]),
+      ...groupEntries,
       ...(hasExtension(project, 'midi') ? [['MIDI', new Set(['note', 'velocity', 'channel', 'cc', 'value'])]] : []),
     ]),
   };
@@ -263,6 +306,7 @@ export function checkProject(p) {
   p.allScreens.events ||= [];
   p.functions ||= []; // core/functions.js
   for (const f of p.functions) { f.id ||= uid('f'); f.params ||= []; f.events ||= []; if (!f.events.length) f.events.push(newEvent()); }
+  if (Array.isArray(p.groups)) p.groups = p.groups.filter((g) => g && g.name).map((g) => ({ name: String(g.name), members: Array.isArray(g.members) ? g.members.map(String) : [] }));
   p.assets ||= [];
   p.sounds ||= [];
   p.device ||= 'phone'; // projects from before the Web page option were phone-sized

@@ -10,9 +10,12 @@ import { highlight } from './expr.js';
 export const allScreensEvents = (project) => project?.allScreens?.events || [];
 export const hasSharedEvents = (project) => allScreensEvents(project).length > 0;
 
-// every object name on any screen
+// every object name on any screen (plus whole-app object groups)
 export function objectNames(project) {
-  return new Set((project.screens || []).flatMap((s) => (s.objects || []).map((o) => o.name)));
+  return new Set([
+    ...(project.screens || []).flatMap((s) => (s.objects || []).map((o) => o.name)),
+    ...(project.groups || []).map((g) => g.name),
+  ]);
 }
 
 // The object names an event (and its sub-events) mentions: object params, plus Name.x in value boxes.
@@ -51,7 +54,9 @@ export function sharedEventsFor(project, screen) {
   if (!events.length) return [];
   const known = objectNames(project);
   const here = new Set((screen?.objects || []).map((o) => o.name));
-  return events.filter((ev) => [...objectsMentioned(ev, known)].every((n) => here.has(n)));
+  const groups = new Map((project.groups || []).map((g) => [g.name, g.members || []]));
+  const present = (n) => here.has(n) || (groups.get(n)?.some((m) => here.has(m)) ?? false);
+  return events.filter((ev) => [...objectsMentioned(ev, known)].every(present));
 }
 
 // A stand-in screen with every object in the app (one per name, object variables merged), so the All screens

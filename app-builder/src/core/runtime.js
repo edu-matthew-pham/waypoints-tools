@@ -53,6 +53,7 @@ export class Runtime {
     this.screenId = null;
     this.shared = []; // the All screens events that apply to this screen
     this.objects = new Map(); // name -> { def, kind, instances:[] }
+    this.groups = new Map();  // groupName -> Set(memberObjectName)
     this.byId = new Map();
     this.version = 0;
     this.ticks = 0;
@@ -77,6 +78,7 @@ export class Runtime {
       if (saved !== undefined && Array.isArray(saved) === Array.isArray(this.globals.get(name))) this.globals.set(name, saved);
     }
     this.errors = [];
+    this.groups = new Map((this.project.groups || []).map((g) => [g.name, new Set(g.members || [])]));
     this.known = objectNames(this.project);
     this.depth = 0;
     this.keysDown = new Set();
@@ -256,7 +258,12 @@ export class Runtime {
 
   // ---------- state access (used by catalog functions and renderers) ----------
   get allInstances() { return [...this.objects.values()].flatMap((o) => o.instances); }
-  instancesOf(name) { return this.objects.get(name)?.instances ?? []; }
+  instancesOf(name) {
+    if (this.objects.has(name)) return this.objects.get(name).instances;
+    const members = this.groups.get(name);
+    if (members) return [...members].flatMap((m) => this.objects.get(m)?.instances ?? []);
+    return [];
+  }
 
   // "There's no variable called "Minuts". Did you mean Minutes?"
   #noVar(name) { return new ExprError(`There's no variable called "${name}".${meant(name, this.globals.keys())}`); }
@@ -385,11 +392,16 @@ export class Runtime {
     this.#changed();
   }
   destroy(ctx, objName) {
+    const members = this.groups.get(objName);
     const entry = this.objects.get(objName);
-    if (!entry) return;
+    if (!entry && !members) return;
     const victimIds = new Set(this.pickList(ctx, objName).map((i) => i.id));
     if (!victimIds.size) return;
-    entry.instances = entry.instances.filter((i) => !victimIds.has(i.id));
+    if (entry) entry.instances = entry.instances.filter((i) => !victimIds.has(i.id));
+    if (members) for (const m of members) {
+      const me = this.objects.get(m);
+      if (me) me.instances = me.instances.filter((i) => !victimIds.has(i.id));
+    }
     for (const id of victimIds) this.byId.delete(id);
     ctx.picked.set(objName, []);
     this.#changed();
@@ -403,8 +415,9 @@ export class Runtime {
 
   // picking: the copies an event is currently working on
   pickList(ctx, objName) {
-    if (!this.objects.has(objName) && ctx.fn) return []; // in a function: an object this screen doesn't have has no copies
-    if (!this.objects.has(objName)) throw new ExprError(`There's no object called "${objName}" on this screen.${meant(objName, this.objects.keys())}`);
+    const known = this.objects.has(objName) || this.groups.has(objName);
+    if (!known && ctx.fn) return []; // in a function: an object this screen doesn't have has no copies
+    if (!known) throw new ExprError(`There's no object called "${objName}" on this screen.${meant(objName, [...this.objects.keys(), ...this.groups.keys()])}`);
     return ctx.picked.get(objName) ?? this.instancesOf(objName);
   }
   ctxWith(ctx, objName, inst) {
@@ -433,7 +446,7 @@ export class Runtime {
         if (ctx.fn?.args.has(n)) return ctx.fn.args.get(n); // a parameter of the function running
         return this.getVar(n);
       },
-      owns: (n) => this.globals.has(n) || this.objects.has(n) || !!ctx.fn?.args.has(n),
+      owns: (n) => this.globals.has(n) || this.objects.has(n) || this.groups.has(n) || !!ctx.fn?.args.has(n),
       asset: (kind, name) => {
         const names = kind === 'picture' ? imageNames(this.project) : soundNames(this.project);
         if (!names.includes(name)) throw new ExprError(`There's no ${kind} called "${name}".${meant(name, names)}`);
@@ -455,16 +468,17 @@ export class Runtime {
           if (!(p in this.midi)) throw new ExprError('MIDI has: MIDI.note, MIDI.velocity, MIDI.channel, MIDI.cc, MIDI.value');
           return this.midi[p];
         }
-        const kind = this.objects.get(o)?.kind;
-        if ((kind === 'list' || kind === 'table' || kind === 'repeater') && (p === 'clickedItem' || p === 'clickedIndex')) {
-          // the item clicked in this list: Results.clickedItem, Results.clickedIndex (from 0, like Songs[0])
-          if (ctx.clicked?.object !== o) throw new ExprError(`${o}.${p} only works in a "${o} item clicked" event`);
-          return p === 'clickedIndex' ? ctx.clicked.index : ctx.clicked.item;
-        }
-        p = storedProp(kind, p); // Card.width is kept as w, Title.colour as color
         const list = this.pickList(ctx, o);
         const inst = list[0];
+        const kind = inst?.kind ?? this.objects.get(o)?.kind;
+        if ((kind === 'list' || kind === 'table' || kind === 'repeater') && (p === 'clickedItem' || p === 'clickedIndex')) {
+          // the item clicked in this list: Results.clickedItem, Results.clickedIndex (from 0, like Songs[0])
+          const clickedMatch = ctx.clicked?.object === o || this.groups.get(o)?.has(ctx.clicked?.object);
+          if (!clickedMatch) throw new ExprError(`${o}.${p} only works in a "${o} item clicked" event`);
+          return p === 'clickedIndex' ? ctx.clicked.index : ctx.clicked.item;
+        }
         if (!inst) throw new ExprError(`There's no ${o} to read "${p}" from`);
+        p = storedProp(kind, p); // Card.width is kept as w, Title.colour as color
         if (p in inst.vars) return inst.vars[p];
         if (p === 'picture' && (inst.kind === 'drawing' || inst.kind === 'photo')) return this.pictureOf(inst);
         if (p === 'sound' && inst.kind === 'recorder') return isRef(inst.props.file) ? withRange(inst.props.file, inst.props.start, inst.props.end, inst.props.length) : inst.props.file || '';
@@ -531,7 +545,7 @@ export class Runtime {
   #absent(item, entry) {
     let names = this.mentions.get(item);
     if (!names) { names = [...itemObjects(item, entry, this.known)]; this.mentions.set(item, names); }
-    return names.some((n) => !this.objects.has(n));
+    return names.some((n) => !this.objects.has(n) && !(this.groups.has(n) && [...this.groups.get(n)].some((m) => this.objects.has(m))));
   }
   #where(ctx, message) { return ctx.fn ? `${ctx.fn.fn.name}: ${message}` : message; }
 
@@ -640,9 +654,12 @@ export class Runtime {
     if (entry.timer && occ.eventId !== ev.id) return false;
     if (entry.message && trig[entry.message] !== occ.message) return false;
     if (entry.object) {
-      if (trig[entry.object] !== occ.object) return false;
+      const target = trig[entry.object];
+      const match = target === occ.object || (this.groups.get(target)?.has(occ.object) ?? false);
+      if (!match) return false;
       if (occ.clicked) ctx.clicked = occ.clicked;
-      ctx.picked.set(occ.object, [occ.instance]);
+      ctx.picked.set(target, [occ.instance]);
+      if (target !== occ.object) ctx.picked.set(occ.object, [occ.instance]);
     }
     return true;
   }

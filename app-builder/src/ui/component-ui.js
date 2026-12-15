@@ -51,6 +51,7 @@ Object.assign(ICONS, {
   system:    svg('<circle cx="24" cy="24" r="16"/><path d="M24 14v10l7 5"/>'),
   keyboard:  svg('<rect x="5" y="13" width="38" height="22" rx="4"/><path d="M12 20h2M19 20h2M26 20h2M33 20h2M15 28h18"/>'),
   variables: svg('<rect x="7" y="9" width="34" height="30" rx="5"/><path d="M17 18l14 12M31 18L17 30"/>'),
+  group:     svg('<rect x="6" y="6" width="15" height="15" rx="3"/><rect x="27" y="6" width="15" height="15" rx="3"/><rect x="6" y="27" width="15" height="15" rx="3"/><rect x="27" y="27" width="15" height="15" rx="3" stroke-dasharray="3 3"/>'),
 });
 export const FALLBACK_ICON = svg('<rect x="8" y="8" width="32" height="32" rx="6"/>');
 

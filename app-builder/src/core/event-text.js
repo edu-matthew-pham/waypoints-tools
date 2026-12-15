@@ -103,7 +103,7 @@ const SETTINGS = [ // project key, text key, how it's written (null: the default
   ['allowYoutube', 'YouTube', (v) => (v ? 'on' : null)],
   ['allowAnyEmbed', 'any embed', (v) => (v ? 'on' : null)],
 ];
-const KNOWN_TOP = new Set(['version', 'name', 'features', 'variables', 'screens', 'allScreens', 'functions', 'assets', 'sounds', 'pages', 'extensions', ...SETTINGS.map((s) => s[0])]);
+const KNOWN_TOP = new Set(['version', 'name', 'features', 'variables', 'screens', 'allScreens', 'functions', 'groups', 'assets', 'sounds', 'pages', 'extensions', ...SETTINGS.map((s) => s[0])]);
 
 function cell(v) { return String(v ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, '\\n'); }
 
@@ -133,6 +133,7 @@ function appLines(project) {
   for (const a of project.assets || []) out.push(`- uploaded picture ${word(a.name)}`);
   for (const s of project.sounds || []) out.push(`- uploaded sound ${word(s.name)}${s.title ? ` ${q(s.title)}` : ''}`);
   for (const p of project.pages || []) out.push(`- uploaded page ${word(p.name)}`);
+  for (const g of project.groups || []) out.push(`- group ${g.name} = [${(g.members || []).join(', ')}]`);
   for (const v of project.variables || []) out.push(...variableLines(v));
   while (out[out.length - 1] === '') out.pop();
   return out;

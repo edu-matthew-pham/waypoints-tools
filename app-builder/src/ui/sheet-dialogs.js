@@ -3,6 +3,7 @@
 import { h } from './dom.js';
 import { CONDITIONS, ACTIONS } from '../core/catalog.js';
 import { check, OPERATORS, highlight, FUNCTION_HELP, OPERATOR_HELP, NOT_OFFERED, parse, evaluate, fmt, ExprError, fieldOf } from '../core/expr.js';
+import { objectMatchesKinds } from '../core/project.js';
 import { COMPONENTS } from '../core/components.js';
 import { ICONS, FALLBACK_ICON, kindLabel, iconOf } from './component-ui.js';
 
@@ -36,7 +37,7 @@ const GROUPS = [
   { id: 'Functions', label: 'Functions', icon: 'function' },
 ];
 const objParam = (e) => e.params.find((p) => p.type === 'object');
-const fitsObject = (e, o) => { const p = objParam(e); return !!p && (!p.kinds || p.kinds.includes(o.kind)); };
+const fitsObject = (e, o) => { const p = objParam(e); return !!p && objectMatchesKinds(o, p.kinds); };
 
 export function openChooser(sheet, kind, ev, depth, onPick) {
   const table = kind === 'cond' ? CONDITIONS : ACTIONS;
@@ -71,7 +72,7 @@ export function openChooser(sheet, kind, ev, depth, onPick) {
     const objs = sheet._scope.objects
       .map((o) => [o, usable.filter(([, e]) => fitsObject(e, o))])
       .filter(([, list]) => list.length)
-      .map(([o, list]) => tile(o.name, iconOf(o, ICONS[o.kind] || FALLBACK_ICON), kindLabel(o, COMPONENTS[o.kind]?.label), () => listFor(o.name, list.map((x) => {
+      .map(([o, list]) => tile(o.name, iconOf(o, ICONS[o.kind] || FALLBACK_ICON), o.kind === 'group' ? `Group (${o.members.length})` : kindLabel(o, COMPONENTS[o.kind]?.label), () => listFor(o.name, list.map((x) => {
         const p = objParam(x[1]);
         return entryBtn(x, whyFor(x[1], o), plain(x[1].label.replace(`{${p.name}}`, o.name)), { [p.name]: o.name });
       })), 'group:object:' + o.name));

@@ -91,12 +91,11 @@ function makeCompleter(getCtx) {
       if (objName === 'MIDI') return { from, options: ['note', 'velocity', 'channel', 'cc', 'value'].map((p) => ({ label: p, type: 'property' })) };
       if (objName === 'Pictures') return { from, options: [...names.pictures].map((p) => ({ label: p, type: 'constant' })) };
       if (objName === 'Sounds') return { from, options: [...names.sounds].map((s) => ({ label: s, type: 'constant' })) };
-      const kind = names.objects.get(objName);
-      if (kind) {
-        const props = new Set(['text', 'x', 'y', ...readableProps(kind), ...(COMPONENTS[kind]?.exposes || []), ...(names.instVars.get(objName) || [])]);
+      const props = names.exprScope?.objects?.get(objName);
+      if (props) {
         return { from, options: [...props].map((p) => ({ label: p, type: 'property' })) };
       }
-      const fields = names.tableFields.get(objName);
+      const fields = names.scope?.tableFields?.[objName];
       if (fields) return { from, options: [...fields].map((f) => ({ label: f, type: 'property' })) };
       return null;
     }
@@ -112,9 +111,9 @@ function makeCompleter(getCtx) {
       for (const s of ['Screen starts', 'Every 1 seconds', 'After 3 seconds', 'Every tick', 'Once while true', 'Key Space pressed', 'Repeat 3 times', 'Else', 'Else if ', 'Always']) {
         push(s, 'keyword');
       }
-      for (const [o, k] of names.objects) push(`${o} clicked`, 'event', k);
-      for (const t of names.tables) push(`For each row in ${t}`, 'keyword', 'table');
-      for (const l of names.lists) push(`For each item in ${l}`, 'keyword', 'list');
+      for (const [o, obj] of names.objects) push(`${o} clicked`, 'event', obj.kind);
+      for (const t of names.scope.tables) push(`For each row in ${t}`, 'keyword', 'table');
+      for (const l of names.scope.lists) push(`For each item in ${l}`, 'keyword', 'list');
     }
 
     // 3. Action line (- ...)
@@ -125,11 +124,11 @@ function makeCompleter(getCtx) {
     }
 
     // 4. General app names
-    for (const [o, k] of names.objects) push(o, 'variable', k);
-    for (const v of names.variables) push(v, 'variable', 'variable');
-    for (const l of names.lists) push(l, 'variable', 'list');
-    for (const t of names.tables) push(t, 'variable', 'table');
-    for (const f of names.functions.keys()) push(`${f}()`, 'function', 'function');
+    for (const [o, obj] of names.objects) push(o, 'variable', obj.kind);
+    for (const v of names.scope.variables) push(v, 'variable', 'variable');
+    for (const l of names.scope.lists) push(l, 'variable', 'list');
+    for (const t of names.scope.tables) push(t, 'variable', 'table');
+    for (const f of names.scope.functions) push(`${f.name}()`, 'function', 'function');
     push('Pictures', 'namespace');
     push('Sounds', 'namespace');
     return { from, options };

@@ -118,3 +118,48 @@ test('Phase 3: Embed in-editor CodeMirror code box and headless Show on screen t
   assert.equal(box.height, 0);
   assert.deepEqual(p.errors, []);
 });
+
+test('Object Groups: create in sidebar, pick members, trigger in Run mode', async () => {
+  const p = await page(); await openApp(p);
+  const app = {
+    version: 2, name: 'Groups UI', device: 'web', features: { level: 4 }, variables: [],
+    screens: [{
+      id: 'main', name: 'Home',
+      objects: [
+        { name: 'Kick', kind: 'button', instanceVars: [], instances: [{ id: 'b1', x: 20, y: 20, w: 100, h: 44, text: 'Kick', visible: true, vars: {} }] },
+        { name: 'Snare', kind: 'button', instanceVars: [], instances: [{ id: 'b2', x: 140, y: 20, w: 100, h: 44, text: 'Snare', visible: true, vars: {} }] },
+        { name: 'Status', kind: 'text', instanceVars: [], instances: [{ id: 't1', x: 20, y: 90, w: 200, h: 32, text: 'Ready', visible: true, vars: {} }] },
+      ],
+      events: [],
+    }],
+  };
+  await loadProject(p, app);
+
+  // Create group "Drums" in the sidebar and tick Kick + Snare
+  await p.fill("[data-ab='new-group-name']", 'Drums');
+  await p.click("[data-ab='new-group-add']");
+  await p.waitForSelector("[data-ab='group-check:Kick']");
+  await p.check("[data-ab='group-check:Kick']");
+  await p.check("[data-ab='group-check:Snare']");
+  await p.click("[data-ab='group-save']");
+  assert.equal(await p.textContent("[data-ab='group-members:Drums']"), '2 objects');
+
+  // Switch to Events → Text, write a shared trigger for Drums, and run it
+  await p.click("[data-ab='tab:events']");
+  await p.click("[data-ab='view:text']");
+  await p.waitForSelector('.cm-content');
+  await p.click('.cm-content');
+  await p.keyboard.press('Control+A');
+  await p.keyboard.type('# Screen Home\n\n## Drums clicked\n- Status.text = Drums.text\n');
+  await p.waitForTimeout(450);
+  await p.waitForSelector("[data-ab='text-status'].ok");
+  await p.click("[data-ab='view:blocks']");
+  assert.match(await p.textContent('event-sheet'), /Drums/);
+
+  await p.click("[data-ab='tab:run']");
+  await p.click(".view-run [data-ab='widget:Snare'] button");
+  await p.waitForFunction(() => document.querySelector(".view-run [data-ab='widget:Status']")?.textContent === 'Snare');
+  await p.click(".view-run [data-ab='widget:Kick'] button");
+  await p.waitForFunction(() => document.querySelector(".view-run [data-ab='widget:Status']")?.textContent === 'Kick');
+  assert.deepEqual(p.errors, []);
+});

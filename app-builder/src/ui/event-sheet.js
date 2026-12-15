@@ -19,7 +19,7 @@
 // so the same element can sit in a lesson page or in the editor.
 import { OPERATORS, defaultParams, validateSheet, entryFor, CONDITIONS, KEYS, SORT_DIRS } from '../core/catalog.js';
 import { check } from '../core/expr.js';
-import { newEvent } from '../core/project.js';
+import { newEvent, objectMatchesKinds } from '../core/project.js';
 import { positionChecks, clearPositionChecks } from '../core/count-from-0.js';
 import { COMPONENTS } from '../core/components.js';
 import { canUse } from '../edu/features.js';
@@ -314,7 +314,7 @@ export class EventSheet extends HTMLElement {
   _options(prm, item, entry) {
     const sc = this._scope;
     switch (prm.type) {
-      case 'object': return sc.objects.filter((o) => !prm.kinds || prm.kinds.includes(o.kind)).map((o) => [o.name, o.name]);
+      case 'object': return sc.objects.filter((o) => objectMatchesKinds(o, prm.kinds)).map((o) => [o.name, o.kind === 'group' ? `${o.name} (group)` : o.name]);
       case 'variable': return sc.variables.map((v) => [v, v]);
       case 'instVar': {
         const t = entry.params.find((p) => p.type === 'object');

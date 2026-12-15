@@ -26,7 +26,7 @@ import { CONDITIONS, ACTIONS, KEYS } from './catalog.js';
 import { COMPONENTS } from './components.js';
 import { check } from './expr.js';
 import { meant } from './names.js';
-import { scopeFor, exprScopeFor, DEVICES, THEMES, uid, checkProject } from './project.js';
+import { scopeFor, exprScopeFor, DEVICES, THEMES, uid, checkProject, objectMatchesKinds } from './project.js';
 import { EXTENSIONS } from './extensions.js';
 import { allObjectsScreen } from './shared.js';
 import { lineText } from './event-text.js';
@@ -228,7 +228,10 @@ function readPiece(prm, piece, item, names, { old } = {}) {
     case 'object': {
       const o = objects.get(piece);
       if (!o) return { error: `There's no object called "${piece}".${notAnother(piece) || meant(piece, objects.keys())}`, name: true };
-      if (prm.kinds && !prm.kinds.includes(o.kind)) return { error: `${piece} is ${kindList([o.kind])}: this needs ${kindList(prm.kinds)}.`, name: true };
+      if (prm.kinds && !objectMatchesKinds(o, prm.kinds)) {
+        if (o.kind === 'group') return { error: `${piece} is a group whose objects don't all match: this needs ${kindList(prm.kinds)}.`, name: true };
+        return { error: `${piece} is ${kindList([o.kind])}: this needs ${kindList(prm.kinds)}.`, name: true };
+      }
       return { value: piece };
     }
     case 'variable':
@@ -394,6 +397,12 @@ function readAppLine(project, l, res) {
     if (!(id in EXTENSIONS)) return err(`Unknown extension "${m[1]}". Available: ${Object.keys(EXTENSIONS).join(', ')}`);
     (project.extensions ||= []);
     if (!project.extensions.includes(id)) project.extensions.push(id);
+    return;
+  }
+  if ((m = t.match(/^group\s+([A-Za-z_]\w*)\s*=\s*\[(.*)\]$/i))) {
+    const members = m[2].trim() ? m[2].split(',').map((s) => s.trim()).filter(Boolean) : [];
+    for (const mem of members) if (!NAME.test(mem)) return err(`"${mem}" isn't a valid object name in group ${m[1]}`);
+    (project.groups ||= []).push({ name: m[1], members });
     return;
   }
   if ((m = t.match(/^uploaded\s+(picture|sound|page)\s+("(?:[^"\\]|\\.)*"|\S+)(?:\s+("(?:[^"\\]|\\.)*"))?$/i))) {

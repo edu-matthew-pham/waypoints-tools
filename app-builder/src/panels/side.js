@@ -6,7 +6,7 @@ import { addObject, newScreen, duplicateInstance, deleteInstance, isIdentifier, 
 import { openMenu } from '../ui/menu.js';
 import { openObjectPicker } from '../ui/object-picker.js';
 import { renameInput } from '../ui/rename-input.js';
-import { renameObject, renameVariable, renameField, nameProblem, renameFunction, functionNamesTaken } from '../core/rename.js';
+import { renameObject, renameVariable, renameField, nameProblem, renameFunction, functionNamesTaken, renameGroup } from '../core/rename.js';
 import { newFunction, functionUsers, paramNames, functionsOf } from '../core/functions.js';
 import { pickPicture, pickSound } from '../ui/upload.js';
 import { VERSION } from '../version.js';
@@ -161,6 +161,7 @@ export function renderSide(el) {
     }, true),
     ...(!S.rf || S.rf.lists ? listSection() : []),
     ...(!S.rf || S.rf.tables || S.project.variables.some(isTable) ? tableSection() : []),
+    ...(!S.rf || S.rf.functions || S.project.groups?.length ? groupSection() : []),
     // Pictures and sounds: one list of the app's own uploads (thumbnails, and a speaker for sounds), with both upload
     // buttons. Built-in pictures and sounds need no upload.
     ...(!S.rf || S.rf.kinds.includes('image') || S.rf.kinds.includes('sound') ? [
@@ -521,6 +522,78 @@ function pasteDialog(v) {
   document.body.append(dlg);
   dlg.showModal();
   box.focus();
+}
+
+let renamingGroup = null;
+function groupSection() {
+  const groups = S.project.groups || [];
+  const taken = () => [
+    ...usedNames(),
+    ...groups.map((g) => g.name),
+    ...S.project.screens.flatMap((s) => s.objects.map((o) => o.name)),
+  ];
+  const rows = groups.map((g, i) => h('div', { class: 'var', 'data-ab': 'group:' + g.name },
+    renamingGroup === g.name
+      ? renameInput({ value: g.name, label: 'Group name', notify: hooks.notify, taken: taken().filter((n) => n !== g.name),
+        onDone: () => { renamingGroup = null; hooks.refresh(); },
+        onSave: (nv) => { renameGroup(S.project, g.name, nv); renamingGroup = null; hooks.commit(); } })
+      : h('button', { class: 'vname link-name', type: 'button', title: 'Click to rename (events are updated too)', onclick: () => { renamingGroup = g.name; hooks.refresh(); } }, g.name),
+    h('button', { class: 'btn small', type: 'button', 'data-ab': 'group-members:' + g.name,
+      title: g.members.length ? g.members.join(', ') : 'Pick objects in this group',
+      onclick: () => openGroupDialog(g) }, g.members.length ? `${g.members.length} object${g.members.length === 1 ? '' : 's'}` : 'Pick objects…'),
+    h('button', { class: 'icon danger', title: 'Delete group', 'data-ab': 'group-del:' + g.name, onclick: () => {
+      S.project.groups.splice(i, 1);
+      if (!S.project.groups.length) delete S.project.groups;
+      hooks.commit();
+    } }, '×')));
+  return [
+    h('h3', {}, 'Groups (whole app)'),
+    ...(rows.length ? rows : [h('p', { class: 'muted' }, 'None yet. Group objects to hide, style, or trigger them with one event.')]),
+    addRow('New group', (name) => {
+      const why = nameProblem(name, taken());
+      if (why) { hooks.notify(why); return false; }
+      const g = { name, members: [] };
+      (S.project.groups ||= []).push(g);
+      hooks.commit();
+      openGroupDialog(g);
+    }),
+  ];
+}
+
+function openGroupDialog(g) {
+  const seen = new Set();
+  const objList = [];
+  for (const s of [screen(), ...S.project.screens.filter((x) => x !== screen())]) {
+    for (const o of s.objects || []) {
+      if (seen.has(o.name)) continue;
+      seen.add(o.name);
+      objList.push({ name: o.name, kind: kindLabel(o, OBJECT_KINDS[o.kind]?.label ?? o.kind) });
+    }
+  }
+  const picked = new Set(g.members);
+  const body = objList.length
+    ? h('div', { class: 'group-checks', style: 'display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto' },
+        objList.map((o) => h('label', { style: 'display:flex;align-items:center;gap:8px;cursor:pointer' },
+          h('input', { type: 'checkbox', checked: picked.has(o.name), 'data-ab': 'group-check:' + o.name,
+            onchange: (e) => { if (e.target.checked) picked.add(o.name); else picked.delete(o.name); } }),
+          h('span', {}, o.name),
+          h('span', { class: 'muted small' }, o.kind))))
+    : h('p', { class: 'muted' }, 'Add objects on the Design tab first.');
+  const dlg = h('dialog', { class: 'es-dlg', 'aria-label': `Objects in ${g.name}` },
+    h('div', { class: 'dlg-head' }, h('strong', {}, `Objects in ${g.name}`)),
+    h('div', { class: 'dlg-body' },
+      h('p', { class: 'muted' }, 'Tick the objects that belong to this group. One event or action on the group will apply to all of them.'),
+      body),
+    h('div', { class: 'dlg-foot' }, h('span', { class: 'spacer' }),
+      h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, 'Cancel'),
+      h('button', { class: 'btn primary', type: 'button', 'data-ab': 'group-save', onclick: () => {
+        g.members = objList.map((o) => o.name).filter((n) => picked.has(n));
+        dlg.close();
+        hooks.commit();
+      } }, 'Done')));
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
 }
 
 function commitKeepFocus(input) {
