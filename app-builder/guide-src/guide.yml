@@ -166,6 +166,9 @@ sections:
         what: Removes every row.
       - type: tableSort
         what: Puts the rows in order by one field, smallest first or biggest first.
+      - type: filterView
+        what: Filters which rows a Table, Cards, List or Chart shows without changing the stored table.
+        watch: Filters on different fields combine with AND; pass a list of values to match any (OR), use "any" to search all fields, or "" to clear.
 
   - id: repeat
     title: Repeat and timing

@@ -17,7 +17,7 @@
 //
 // It only knows the catalog and plain JSON. Nothing here depends on the stage or runtime,
 // so the same element can sit in a lesson page or in the editor.
-import { OPERATORS, defaultParams, validateSheet, entryFor, CONDITIONS, KEYS, SORT_DIRS } from '../core/catalog.js';
+import { OPERATORS, defaultParams, validateSheet, entryFor, CONDITIONS, KEYS, SORT_DIRS, FILTER_OPS } from '../core/catalog.js';
 import { check } from '../core/expr.js';
 import { newEvent, objectMatchesKinds } from '../core/project.js';
 import { positionChecks, clearPositionChecks } from '../core/count-from-0.js';
@@ -333,6 +333,7 @@ export class EventSheet extends HTMLElement {
         return (sc.tableFields?.[item[t?.name]] || []).map((f) => [f, f]);
       }
       case 'sortdir': return SORT_DIRS;
+      case 'filterOp': return FILTER_OPS;
       case 'picture': return (sc.pictures || []).map((n) => [n, n]);
       case 'sound': return (sc.sounds || []).map((n) => [n, n]);
       case 'posSize': return [['w', 'width'], ['h', 'height'], ['x', 'x position'], ['y', 'y position']];

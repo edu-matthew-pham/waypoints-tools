@@ -64,6 +64,7 @@ export function lineText(kind, item, screens = []) {
       case 'screen': return screens.find((s) => s.id === v)?.name ?? v;
       case 'key': return v === 'any' ? 'Any' : String(v); // the key's own name, as JavaScript calls it: Space, ArrowUp, A
       case 'operator': return OPS[v] ?? v;
+      case 'filterOp': return v === 'contains' ? 'contains' : '==';
       case 'onoff': return v === 'off' ? 'false' : 'true';
       case 'showhide': return v === 'hide' ? 'Hide' : 'Show';
       case 'posSize': return SIZE_WORD[v] ?? v;

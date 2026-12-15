@@ -98,6 +98,8 @@ export const EXAMPLES = {
     [{ type: 'tableClear', table: 'Songs' }, 'Clear Songs'],
     [{ type: 'tableSort', table: 'Songs', field: 'length', dir: 'up' }, 'Sort Songs by length'],
     [{ type: 'tableSort', table: 'Songs', field: 'length', dir: 'down' }, 'Sort Songs by length, biggest first'],
+    [{ type: 'filterView', target: 'Results', field: '"artist"', op: '=', value: '"Bach"' }, 'Filter Results: "artist" == "Bach"'],
+    [{ type: 'filterView', target: 'Results', field: '"any"', op: 'contains', value: '"ode"' }, 'Filter Results: "any" contains "ode"'],
     [{ type: 'callFunction', fn: 'SaveEntry', args: { text: 'Name.text' } }, 'SaveEntry(text = Name.text)'],
     [{ type: 'callFunction', fn: 'Refresh', args: {} }, 'Refresh()'],
     [{ type: 'setReturn', value: 'Total * 2' }, 'Return Total * 2'],

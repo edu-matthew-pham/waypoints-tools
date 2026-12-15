@@ -265,6 +265,18 @@ FUNCS.find = { n: 3, f: (rows, field, val) => {
   if (!hit) throw new ExprError(`No row has ${key} = "${fmt(val)}"`);
   return hit;
 } };
+FUNCS.filter = { n: 3, f: (rows, field, val) => {
+  needList(rows, 'filter');
+  const key = fmt(field).trim();
+  const targets = Array.isArray(val) ? val : (val === '' || val == null ? [] : [val]);
+  if (!key || !targets.length) return [...rows];
+  const any = key.toLowerCase() === 'any';
+  return rows.filter((r) => {
+    if (!isRecord(r)) return targets.some((t) => compare(r, '=', t));
+    if (any) return Object.values(r).some((v) => targets.some((t) => compare(v, '=', t)));
+    return key in r && targets.some((t) => compare(r[key], '=', t));
+  });
+} };
 // Construct names, so code copied from a Construct tutorial still works
 FUNCS.uppercase = FUNCS.upper;
 FUNCS.lowercase = FUNCS.lower;
@@ -438,6 +450,8 @@ export const FUNCTION_HELP = {
   join:   ['join(list, between)', 'All the items as one piece of text.', 'join(chores, ", ")'],
   lower:  ['lower(text)', 'Text in lower case. (lowercase() also works.)', 'lower(Name.text)'],
   contains: ['contains(text, part)', 'true if the text has the part in it (capitals count).', 'contains(lower(row.title), lower(Search.text))'],
+  find:     ['find(table, "field", value)', 'The first row in a table whose field matches value.', 'find(Songs, "title", "Ode").bpm'],
+  filter:   ['filter(table, "field", value)', 'All rows whose field matches value (or any value in a list; use "any" for all fields).', 'count(filter(Recipes, "cuisine", ["Korean", "Japanese"]))'],
   uppercase: ['uppercase(text)', 'Same as upper().', 'uppercase(Name.text)'],
   lowercase: ['lowercase(text)', 'Same as lower().', 'lowercase(Name.text)'],
 };

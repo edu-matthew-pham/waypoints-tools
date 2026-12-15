@@ -163,3 +163,50 @@ test('Object Groups: create in sidebar, pick members, trigger in Run mode', asyn
   await p.waitForFunction(() => document.querySelector(".view-run [data-ab='widget:Status']")?.textContent === 'Kick');
   assert.deepEqual(p.errors, []);
 });
+
+test('Faceted Filter view: filters Cards live by diet AND cuisine list, click picks filtered row', async () => {
+  const p = await page(); await openApp(p);
+  const app = {
+    version: 2, name: 'Recipe Cards', device: 'web', features: { level: 4 },
+    variables: [
+      { name: 'Recipes', table: { fields: [{ name: 'title', type: 'text' }, { name: 'diet', type: 'text' }, { name: 'cuisine', type: 'text' }] },
+        value: [
+          { title: 'Bibimbap', diet: 'GF', cuisine: 'Korean' },
+          { title: 'Ramen', diet: 'Regular', cuisine: 'Japanese' },
+          { title: 'Miso Soup', diet: 'GF', cuisine: 'Japanese' },
+          { title: 'Pasta', diet: 'Regular', cuisine: 'Italian' },
+        ] },
+      { name: 'Cuisines', value: ['Korean', 'Japanese'] },
+    ],
+    screens: [{
+      id: 'main', name: 'Home',
+      objects: [
+        { name: 'BtnGF', kind: 'button', instanceVars: [], instances: [{ id: 'b1', x: 20, y: 10, w: 90, h: 36, text: 'GF', visible: true, vars: {} }] },
+        { name: 'BtnKJ', kind: 'button', instanceVars: [], instances: [{ id: 'b2', x: 120, y: 10, w: 90, h: 36, text: 'K or J', visible: true, vars: {} }] },
+        { name: 'BtnSoup', kind: 'button', instanceVars: [], instances: [{ id: 'b3', x: 220, y: 10, w: 90, h: 36, text: 'Soup', visible: true, vars: {} }] },
+        { name: 'Picked', kind: 'text', instanceVars: [], instances: [{ id: 't1', x: 20, y: 55, w: 260, h: 28, text: '', visible: true, vars: {} }] },
+        { name: 'Deck', kind: 'repeater', instanceVars: [], instances: [{ id: 'r1', x: 20, y: 95, w: 360, h: 240, text: '', visible: true, vars: {}, source: 'Recipes', titleField: 'title', bodyField: 'cuisine', pictureField: '', layout: 'grid' }] },
+      ],
+      events: [
+        { id: 'e1', else: false, conds: [{ type: 'onClicked', target: 'BtnGF' }], actions: [{ type: 'filterView', target: 'Deck', field: '"diet"', op: '=', value: '"GF"' }], children: [] },
+        { id: 'e2', else: false, conds: [{ type: 'onClicked', target: 'BtnKJ' }], actions: [{ type: 'filterView', target: 'Deck', field: '"cuisine"', op: '=', value: 'Cuisines' }], children: [] },
+        { id: 'e3', else: false, conds: [{ type: 'onClicked', target: 'BtnSoup' }], actions: [{ type: 'filterView', target: 'Deck', field: '"any"', op: 'contains', value: '"soup"' }], children: [] },
+        { id: 'e4', else: false, conds: [{ type: 'onItemClicked', target: 'Deck' }], actions: [{ type: 'setText', target: 'Picked', value: 'Deck.clickedItem.title' }], children: [] },
+      ],
+    }],
+  };
+  await loadProject(p, app);
+  await p.click("[data-ab='tab:run']");
+  assert.equal(await p.locator(".view-run [data-ab='widget:Deck'] .card-item").count(), 4);
+
+  await p.click(".view-run [data-ab='widget:BtnGF'] button");
+  await p.waitForFunction(() => document.querySelectorAll(".view-run [data-ab='widget:Deck'] .card-item").length === 2);
+
+  await p.click(".view-run [data-ab='widget:BtnKJ'] button");
+  await p.click(".view-run [data-ab='widget:BtnSoup'] button");
+  await p.waitForFunction(() => document.querySelectorAll(".view-run [data-ab='widget:Deck'] .card-item").length === 1);
+
+  await p.click(".view-run [data-ab='widget:Deck'] .card-item >> nth=0");
+  await p.waitForFunction(() => document.querySelector(".view-run [data-ab='widget:Picked']")?.textContent === 'Miso Soup');
+  assert.deepEqual(p.errors, []);
+});

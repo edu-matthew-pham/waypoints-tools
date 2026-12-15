@@ -118,7 +118,7 @@ function makeCompleter(getCtx) {
 
     // 3. Action line (- ...)
     if (/^-\s+\w*$/.test(before)) {
-      for (const s of ['Show ', 'Hide ', 'Create ', 'Destroy ', 'Play ', 'Stop ', 'Go to ', 'Add ', 'Remove ', 'Clear ', 'Sort ', 'Return ', 'Screen.background = ']) {
+      for (const s of ['Show ', 'Hide ', 'Create ', 'Destroy ', 'Filter ', 'Play ', 'Stop ', 'Go to ', 'Add ', 'Remove ', 'Clear ', 'Sort ', 'Return ', 'Screen.background = ']) {
         push(s, 'keyword');
       }
     }

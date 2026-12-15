@@ -19,7 +19,7 @@
 import { soundNames, imageNames } from './assets.js';
 import { uid } from './project.js';
 import { isRef, isDataUrl, withRange } from './media.js';
-import { evaluate, parse, ExprError, fieldOf, isRecord, fmt } from './expr.js';
+import { evaluate, parse, ExprError, fieldOf, isRecord, fmt, compare } from './expr.js';
 import { CONDITIONS, ACTIONS, OBJECT_KINDS, normaliseKey } from './catalog.js';
 import { storedProp } from './components.js';
 import { sharedEventsFor, objectNames, itemObjects } from './shared.js';
@@ -200,12 +200,42 @@ export class Runtime {
   }
   itemClick(instanceId, index) {
     const inst = this.byId.get(instanceId);
-    const items = inst && this.globals.get(inst.props.source);
+    const items = inst && this.viewItems(inst);
     if (!Array.isArray(items) || !Number.isInteger(index) || index < 0 || index >= items.length) return;
     // index: the position from 0 (the first item is 0). The clicked row stays highlighted until the list or table
     // it shows changes (a removed row can't stay picked); selected is null when none is.
     if (inst.selected !== index) { inst.selected = index; this.#changed(); }
     this.fire('itemClicked', { object: inst.object, instance: inst, clicked: { object: inst.object, index, item: items[index] } });
+  }
+  // Faceted view filter (AND across fields, OR within a list of values on one field; "" or [] clears that field).
+  setFilter(inst, field, op, value) {
+    const key = fmt(field).trim();
+    if (!key) {
+      inst.filters = {};
+    } else {
+      const empty = value === '' || value == null || (Array.isArray(value) && value.length === 0);
+      inst.filters ||= {};
+      if (empty) delete inst.filters[key];
+      else inst.filters[key] = { op: op === 'contains' ? 'contains' : '=', value: Array.isArray(value) ? [...value] : value };
+    }
+    inst.selected = null;
+    this.#changed();
+  }
+  viewItems(inst) {
+    const items = this.globals.get(inst?.props?.source);
+    if (!Array.isArray(items)) return items;
+    const entries = inst?.filters ? Object.entries(inst.filters) : [];
+    if (!entries.length) return items;
+    const matchOne = (cell, op, target) => (op === 'contains'
+      ? fmt(cell).toLowerCase().includes(fmt(target).toLowerCase())
+      : compare(cell, '=', target));
+    return items.filter((row) => entries.every(([field, { op, value }]) => {
+      const targets = Array.isArray(value) ? value : [value];
+      if (!targets.length) return true;
+      if (!isRecord(row)) return targets.some((t) => matchOne(row, op, t));
+      if (field.toLowerCase() === 'any') return Object.values(row).some((v) => targets.some((t) => matchOne(v, op, t)));
+      return field in row && targets.some((t) => matchOne(row[field], op, t));
+    }));
   }
   // An Embed's page sent a value (already checked: a name it lists, one plain value). Sim.period reads the latest.
   embedMessage(instanceId, name, value) {

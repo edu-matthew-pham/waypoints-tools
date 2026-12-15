@@ -148,6 +148,7 @@ const RECIPES = {
   tableRemove: { objs: ['SongTable'], vars: ['Songs'], hint: 'Run it and click a song to remove it.', use: (i) => ({ ...i, index: 'SongTable.clickedIndex' }),
     events: [E('a1', [{ type: 'onItemClicked', target: 'SongTable' }], [CHECK])] },
   tableClear: { objs: ['SongTable'], vars: ['Songs'] },
+  filterView: { objs: ['SongTable'], vars: ['Songs'], use: (i) => ({ ...i, target: 'SongTable', field: '"title"', op: 'contains', value: '"sun"' }), hint: 'Run it and press Try it to filter SongTable without changing Songs.' },
   tableSort: { objs: ['SongTable'], vars: ['Songs'] },
   callFunction: { objs: ['Name', 'Results'], vars: ['Journal', 'Count'], hint: 'Run it, type something and press Try it.', fn: true, place: { Results: [24, 270, 342, 220] } },
   setReturn: { vars: ['Total'], hint: 'Run it and press Try it: Double gives back Total * 2.', fn: true },

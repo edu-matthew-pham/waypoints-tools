@@ -417,6 +417,18 @@ export const ACTIONS = {
     help: 'Removes the picked copy (or copies) from the screen while the app runs.',
     run: (rt, ctx, p) => rt.destroy(ctx, p.target),
   },
+  filterView: {
+    category: 'Object', label: 'Filter {target} where {field} {op} {value}', text: 'Filter {target}: {field} {op} {value}',
+    params: [
+      obj({ kinds: ['table', 'repeater', 'list', 'chart'] }),
+      expr('field', '"any"'),
+      { name: 'op', type: 'filterOp' },
+      expr('value', '""'),
+    ],
+    help: 'Shows only matching rows without changing the table. Filters stack across fields (AND); pass a list of values to match any (OR), or "" to clear.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) =>
+      rt.setFilter(inst, rt.evalExpr(p.field, c), p.op, rt.evalExpr(p.value, c))),
+  },
   setInst: {
     category: 'Object', label: 'Set {target} {var} to {value}', text: '{target}.{var} = {value}',
     params: [obj(), { name: 'var', type: 'instVar' }, expr()],
@@ -587,6 +599,7 @@ export function defaultParams(entry, scope) {
         break;
       }
       case 'posSize': out[prm.name] = 'w'; break;
+      case 'filterOp': out[prm.name] = '='; break;
       case 'picture': out[prm.name] = scope.pictures?.[0] ?? 'star'; break;
       case 'sound': out[prm.name] = scope.sounds?.[0] ?? 'chime'; break;
       default: {
@@ -605,6 +618,7 @@ export function defaultParams(entry, scope) {
 }
 
 export const SORT_DIRS = [['up', 'A to Z, smallest first'], ['down', 'Z to A, biggest first']];
+export const FILTER_OPS = [['=', 'is'], ['contains', 'contains']];
 
 // Structural checks the editor shows as warnings. Returns [{ id, message }].
 // inFunction: the events are a function's body (no triggers there: calling it is what starts it).
