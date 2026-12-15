@@ -45,6 +45,7 @@ production tool.
 |---|---|---|
 | Note on/off, channel 1–9, 11–16 | a note | plays it in the player's sound; lights the player's pad |
 | Note on, channel 10 | a drum (General MIDI number) | hits the drum; flashes the pad |
+| Control change 64 | sustain pedal (≥64 down, <64 up) | forwards to GM / holds Synth notes; card shows "Sustain" |
 | Control change 20 | my key (a note number) | card shows "Key D4"; the pad shifts by the change |
 | Control change 21 | Shift held (1) or let go (0) | card goes dashed, "Shift held" |
 | Control change 22 | my layout: 0 scale, 1 every note, 2 drums | card shows the name; drums show drum names |
@@ -60,9 +61,12 @@ Implemented using the Pico simulator's General MIDI sound (SpessaSynth, Apache-2
    `esbuild`, keeping Jam Pad zero-build). Each Sound menu (Keys, Grid, Player cards) has **Instruments** (12 curated GM
    voices, default for Keys and new Players) and **Synth** (the 5 presets + user-saved sounds). Soundfonts lazy-load per
    instrument; until ready (or if AudioWorklet is unavailable), a matching Synth preset plays as fallback.
-2. **Drums, two kits:** **Acoustic** (default; `../pico-sim/sound/generaluser/drums.sf3`) and **Electronic (808)**
-   (rebuilt 808-style kick, snare, 6-oscillator metallic hats, and staggered-burst clap; also the instant fallback).
-   Selectable in the Sound panel and on drum-layout player cards.
+2. **Drums, two kits & MPC layout:** **Acoustic** (default; `../pico-sim/sound/generaluser/drums.sf3`) and
+   **Electronic (808)** (rebuilt 808-style kick, snare, 6-oscillator metallic hats with open-hat choke, and
+   staggered-burst clap; also the instant fallback). Drum pads use an MPC-style layout (cymbals top, toms middle,
+   kick/snare/closed hat bottom) with subtle family colours. Optional foot pedal on GP10 (pin 14 + GND pin 13, free on
+   both matrix and Pimoroni) sends CC 64 Sustain in melodic modes and Kick (36) in drums mode, with auto-detected
+   polarity at boot.
 3. **Warmer synth:** Synth voices route through a gentle low-pass filter (4.2 kHz) and subtle stereo reverb (~16% wet);
    wave, attack, release and volume remain the only visible synth controls (dimmed when a GM instrument is picked).
 4. **Recording:** `.mid` exports now write MIDI Program Changes at `t = 0` (and on mid-recording sound changes) for Keys,

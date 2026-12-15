@@ -44,7 +44,7 @@ FAKE_MIDI = """
   };
 })();
 """
-DRUMS = [36, 38, 42, 46, 39, 45, 47, 50, 49, 51, 37, 56, 70, 54, 64, 63]
+DRUMS = [49, 51, 56, 70, 50, 47, 45, 54, 37, 39, 46, 64, 36, 38, 42, 44]
 
 
 def check(name, ok, got=''):
@@ -100,7 +100,13 @@ async def main():
         await page.evaluate(f"{msgs}.forEach(m => fake.send('b', m))")
         await page.wait_for_timeout(120)
         names = await page.eval_on_selector_all('.pcard:nth-child(2) .pk b', 'e => e.map(x => x.textContent)')
-        check('layout messages redraw the pad as drums', names[:2] == ['Kick', 'Snare'] and names[15] == '–', names)
+        check('layout messages redraw the pad as MPC drums', names[0] == 'Crash' and names[12:15] == ['Kick', 'Snare', 'Closed hat'] and names[15] == '–', names)
+        fams = await page.eval_on_selector_all('.pcard:nth-child(2) .pk', 'e => [e[0].className, e[12].className, e[4].className]')
+        check('drum pads get family colour classes', 'df-hat' in fams[0] and 'df-groove' in fams[1] and 'df-tom' in fams[2], fams)
+        await page.evaluate("fake.send('a', [0xB0, 64, 127])")
+        check('CC 64 sustain shows on the card', 'Sustain' in await page.text_content('.pcard:nth-child(1) .pinfo'))
+        await page.evaluate("fake.send('a', [0xB0, 64, 0])")
+        check('releasing CC 64 clears Sustain', 'Sustain' not in await page.text_content('.pcard:nth-child(1) .pinfo'))
         await page.evaluate("fake.send('b', [0x99, 38, 100])")
         await page.wait_for_timeout(30)
         check('a channel 10 note hits a drum', 'Snare' in await page.text_content('.pcard:nth-child(2) .pstat'))
@@ -136,9 +142,9 @@ async def main():
         await page.click('.pkey button[title="Key up a semitone"]')
         check('Key + moves the pad up', (await page.evaluate('jam.players()[0].pad.notes[0]')) == 61)
         await page.select_option('.pctl select', '2')
-        await page.keyboard.press('w')   # second row, second pad
+        await page.keyboard.press('w')   # second row, second pad (Mid tom)
         await page.wait_for_timeout(20)
-        check('laptop keys play the pad by position (W = Low tom)', 'Low tom' in await page.text_content('.pcard .pstat'))
+        check('laptop keys play the pad by position (W = Mid tom)', 'Mid tom' in await page.text_content('.pcard .pstat'))
         await page.screenshot(path=str(OUT / 'pretend-drums.png'))
 
         # --- Set up a pad from the Pico's own presses ---
@@ -185,9 +191,9 @@ async def main():
             await page.wait_for_function("() => jam.gm().sounds.drums === 'ready'", timeout=15000)
             check('Acoustic drum kit loads drums.sf3', (await page.evaluate('jam.gm().sounds.drums')) == 'ready')
             await page.select_option('#drumKit', 'electronic')
-            await page.keyboard.press('1')
-            await page.keyboard.press('2')
-            await page.keyboard.press('3')
+            await page.keyboard.press('z')   # Kick (row 3 col 0)
+            await page.keyboard.press('d')   # Open hat (row 2 col 2)
+            await page.keyboard.press('c')   # Closed hat (chokes open hat)
             check('Electronic drum kit selection persists on card',
                   (await page.evaluate('jam.drumKit()')) == 'electronic' and (await page.input_value('.pcard select[aria-label*="drum kit"]')) == 'electronic')
 

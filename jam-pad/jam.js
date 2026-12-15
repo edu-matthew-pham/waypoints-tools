@@ -265,6 +265,9 @@
       var v = Math.max(0, Math.min(16383, Math.round((b + 1) * 8192)));
       synth.sendMessage([0xe0 | ch, v & 0x7f, (v >> 7) & 0x7f]);
     }
+    function cc(ch, num, val) {
+      if (synth) synth.sendMessage([0xb0 | ch, num, Math.max(0, Math.min(127, val || 0))]);
+    }
     function drum(n, vel) {
       need('drums');
       if (synth && state.drums === 'ready') {
@@ -294,7 +297,7 @@
     }
     return {
       ensure: ensure, need: need, setProgram: setProgram, noteOn: noteOn, noteOff: noteOff,
-      bend: bend, drum: drum, allOff: allOff, after: after, cancel: cancel,
+      bend: bend, cc: cc, drum: drum, allOff: allOff, after: after, cancel: cancel,
       status: function () { return { ready: !!synth, sounds: Object.assign({}, state), loads: loads.slice() }; },
     };
   })();
@@ -330,6 +333,17 @@
 
   // Electronic drums (808-style), also used as the instant fallback when Acoustic GM drums are loading or unavailable.
   var HAT_FREQS = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0];
+  var ohatVoice = null;   // active 808 open hi-hat, choked when closed/pedal hat hits
+  function chokeOhat(t) {
+    if (!ohatVoice) return;
+    var ov = ohatVoice; ohatVoice = null;
+    try {
+      var gg = ov.g.gain;
+      if (gg.cancelAndHoldAtTime) gg.cancelAndHoldAtTime(t); else { gg.cancelScheduledValues(t); gg.setValueAtTime(Math.max(0.001, gg.value), t); }
+      gg.exponentialRampToValueAtTime(0.001, t + 0.015);
+      ov.oscs.forEach(function (o) { try { o.stop(t + 0.02); } catch (e) { /* already stopped */ } });
+    } catch (e) { /* fine */ }
+  }
   function electronicDrumAt(kind, t, out, f, vol) {
     var ctx = A.ctx, v = ctx.createGain(); v.gain.value = vol == null ? 1 : vol; v.connect(out || A.bus);
     function envNode(peak, dur, attack) {
@@ -372,16 +386,19 @@
       return;
     }
     if (kind === 'hat' || kind === 'ohat') {
-      // 808 hats: six detuned square waves through bandpass + highpass
+      // 808 hats: six detuned square waves through bandpass + highpass; closed hat chokes open hat
+      chokeOhat(t);
       var dur = kind === 'ohat' ? 0.32 : 0.055;
       var g = envNode(kind === 'ohat' ? 0.22 : 0.26, dur);
       var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 8500; bp.Q.value = 1.2;
       var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7000;
       bp.connect(hp); hp.connect(g);
-      HAT_FREQS.forEach(function (fq) {
+      var oscs = HAT_FREQS.map(function (fq) {
         var o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = fq;
         o.connect(bp); o.start(t); o.stop(t + dur + 0.02);
+        return o;
       });
+      if (kind === 'ohat') ohatVoice = { g: g, oscs: oscs };
       return;
     }
     if (kind === 'clap') {
@@ -435,6 +452,12 @@
     62: ['conga:320', 'Hi conga'], 63: ['conga:290', 'Hi conga'], 64: ['conga:200', 'Low conga'], 69: ['shaker', 'Cabasa'], 70: ['shaker', 'Shaker'],
   };
   function drumName(n) { return GM_DRUMS[n] ? GM_DRUMS[n][1] : 'Drum ' + n; }
+  function drumFamily(n) {
+    var k = GM_DRUMS[n] ? GM_DRUMS[n][0].split(':')[0] : '';
+    if (k === 'kick' || k === 'snare' || k === 'clap' || k === 'rim') return 'df-groove';
+    if (k === 'hat' || k === 'ohat' || k === 'crash' || k === 'ride') return 'df-hat';
+    return 'df-tom';
+  }
   var flashes = {};   // drum hits light their pad briefly
   function drumHit(n, vel, who) {
     var a = audio(); if (!a) return;
@@ -448,7 +471,7 @@
 
   // Notes being held: the note sounds until you let go, then releases. Each note belongs to someone ("who"):
   // 'k' is the Keys panel (laptop keys, mouse, pretend keyboard); a player's id is one Pico or MIDI keyboard.
-  var held = {}, bends = {};
+  var held = {}, bends = {}, sustains = {};
   function soundIdFor(who) { var p = who === 'k' ? null : playerById(who); return p ? p.sound : keySoundId; }
   function soundFor(who) {
     var id = soundIdFor(who);
@@ -457,10 +480,20 @@
     return (p && allSounds()[p.sound]) || keySound;
   }
   function chanFor(who) { var p = who === 'k' ? null : playerById(who); return p ? 2 + p.ci : 0; }   // keys ch 1, players ch 3 to 8
+  function stopHeldVoice(v) {
+    if (v.gm) {
+      gm.noteOff(v.ch, v.n);
+    } else {
+      var t = A.ctx.currentTime, gg = v.g.gain;
+      if (gg.cancelAndHoldAtTime) gg.cancelAndHoldAtTime(t); else { gg.cancelScheduledValues(t); gg.setValueAtTime(gg.value, t); }
+      gg.linearRampToValueAtTime(0, t + v.s.release);
+      v.o.stop(t + v.s.release + 0.05);
+    }
+  }
   function keyOn(n, vel, who) {
     who = who || 'k';
     var a = audio(); if (!a) return;
-    if (held[who + ':' + n]) keyOff(n, who);
+    if (held[who + ':' + n]) { stopHeldVoice(held[who + ':' + n]); delete held[who + ':' + n]; }
     vel = vel || 100;
     var ch = chanFor(who), sid = soundIdFor(who);
     if (isGm(sid) && gm.noteOn(ch, n, vel, gmById(sid).program)) {
@@ -480,22 +513,41 @@
   }
   function keyOff(n, who) {
     who = who || 'k';
-    var v = held[who + ':' + n]; if (!v) return;
-    delete held[who + ':' + n];
-    if (v.gm) {
-      gm.noteOff(v.ch, v.n);
-    } else {
-      var t = A.ctx.currentTime, gg = v.g.gain;
-      if (gg.cancelAndHoldAtTime) gg.cancelAndHoldAtTime(t); else { gg.cancelScheduledValues(t); gg.setValueAtTime(gg.value, t); }
-      gg.linearRampToValueAtTime(0, t + v.s.release);
-      v.o.stop(t + v.s.release + 0.05);
-    }
+    var id = who + ':' + n, v = held[id]; if (!v) return;
     recPush([0x80 | chanFor(who), n, 0]);
+    if (sustains[who] && !v.gm) {
+      v.sustained = true;
+      paintKeys(); if (who !== 'k') paintCard(who);
+      return;
+    }
+    delete held[id];
+    stopHeldVoice(v);
     paintKeys(); if (who !== 'k') paintCard(who);
+  }
+  function setSustain(val, who) {
+    who = who || 'k';
+    var on = val >= 64, ch = chanFor(who);
+    sustains[who] = on;
+    gm.cc(ch, 64, val);
+    recPush([0xb0 | ch, 64, val]);
+    if (!on) {
+      Object.keys(held).forEach(function (id) {
+        var v = held[id];
+        if (v.who === who && v.sustained) { delete held[id]; stopHeldVoice(v); }
+      });
+      paintKeys(); if (who !== 'k') paintCard(who);
+    }
+    var p = who === 'k' ? null : playerById(who);
+    if (p) paintInfo(p);
   }
   function allOff(who) {
     who = who || 'k';
-    Object.keys(held).forEach(function (id) { var v = held[id]; if (v.who === who) keyOff(v.n, who); });
+    if (sustains[who]) { sustains[who] = false; gm.cc(chanFor(who), 64, 0); }
+    Object.keys(held).forEach(function (id) {
+      var v = held[id];
+      if (v.who === who) { delete held[id]; stopHeldVoice(v); recPush([0x80 | chanFor(who), v.n, 0]); }
+    });
+    paintKeys(); if (who !== 'k') { paintCard(who); var p = playerById(who); if (p) paintInfo(p); }
   }
   function setBend(b, who) {
     who = who || 'k'; bends[who] = b;
@@ -1068,7 +1120,8 @@
     var letters = {};
     if (opts.letters) Object.keys(keyMap).forEach(function (c) { if (!letters[keyMap[c]]) letters[keyMap[c]] = c.toUpperCase(); });
     pd.notes.forEach(function (n, i) {
-      var c = el('button', 'pk' + (n == null ? ' none' : '') + (opts.pick && i === pick ? ' pick' : '')); c.type = 'button';
+      var fam = (n != null && opts.drumFamily) ? ' ' + drumFamily(n) : '';
+      var c = el('button', 'pk' + (n == null ? ' none' : '') + fam + (opts.pick && i === pick ? ' pick' : '')); c.type = 'button';
       c.setAttribute('aria-label', 'Key ' + i + (n == null ? ', no note yet' : ', ' + noteName(n) + ', note ' + n));
       c.appendChild(el('b', '', n == null ? '–' : (opts.names || noteName)(n)));
       c.appendChild(el('span', 'pkn', 'key ' + i + (n != null && letters[n] ? ' · ' + letters[n] : '')));
@@ -1279,6 +1332,7 @@
     if (type === 0x90 && b > 0) keyOn(a, b, p.id);
     else if (type === 0x80 || (type === 0x90 && b === 0)) keyOff(a, p.id);
     else if (type === 0xe0) setBend(Math.max(-1, Math.min(1, ((b << 7 | a) - 8192) / 8192)), p.id);
+    else if (type === 0xb0 && a === 64) setSustain(b, p.id);
     else if (type === 0xb0 && a === CC_KEY) setPlayerKey(p, b);
     else if (type === 0xb0 && a === CC_SHIFT) { p.mode = b; paintInfo(p); }
     else if (type === 0xb0 && a === CC_LAYOUT) { p.layoutMode = b; laterDraw(); }
@@ -1293,8 +1347,8 @@
   //                                 the card's pad redraws itself in any layout, nothing to guess
   var CC_KEY = 20, CC_SHIFT = 21, CC_LAYOUT = 22, CC_PAD0 = 32;
   // A pretend player has no code, so its card makes the same three layouts a Pico's code would: the major scale from
-  // the key, every note from the key, or a drum kit (General MIDI, row by row).
-  var DRUM_KIT = [36, 38, 42, 46, 39, 45, 47, 50, 49, 51, 37, 56, 70, 54, 64, 63];
+  // the key, every note from the key, or an MPC-style drum kit (cymbals top, toms middle, kick/snare/hat bottom).
+  var DRUM_KIT = [49, 51, 56, 70, 50, 47, 45, 54, 37, 39, 46, 64, 36, 38, 42, 44];
   function pretendLayout(p, layout, key) {
     allOff(p.id);
     p.layoutMode = layout; p.key = key;
@@ -1331,6 +1385,7 @@
     if (p.layoutMode != null) bits.push(LAYOUT_NAMES[p.layoutMode] || 'Layout ' + p.layoutMode);
     if (p.key != null && p.layoutMode !== 2) bits.push('Key ' + noteName(p.key));
     if (p.mode) bits.push('Shift held');
+    if (sustains[p.id]) bits.push('Sustain');
     c.info.textContent = bits.join(' \u00b7 ');
     c.card.classList.toggle('moded', !!p.mode);
   }
@@ -1387,7 +1442,7 @@
       tabs.appendChild(setup);
       var drums = p.layoutMode === 2, asPiano = p.show === 'piano' && !drums;   // drums always show as a pad
       var vbox = el('div', asPiano ? 'piano mini' : 'pad cardpad' + (drums ? ' drums' : ''));
-      var cells = asPiano ? renderMiniPiano(vbox, p.pad, p.id) : renderPad(vbox, p.pad, { who: drums ? 'drum:' + p.id : p.id, names: drums ? drumName : null });
+      var cells = asPiano ? renderMiniPiano(vbox, p.pad, p.id) : renderPad(vbox, p.pad, { who: drums ? 'drum:' + p.id : p.id, names: drums ? drumName : null, drumFamily: drums });
       if (!asPiano) vbox.style.maxWidth = (p.pad.cols * 56) + 'px';
       var miss = el('div', 'pmiss');
       var lay = el('select'); lay.setAttribute('aria-label', p.name + ' pad layout'); fillLayouts(lay, p.pad);
