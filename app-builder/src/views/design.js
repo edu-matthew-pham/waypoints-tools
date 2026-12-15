@@ -7,10 +7,11 @@ import { dropdownOptions } from '../core/components.js';
 import { duplicateInstance, deleteInstance, findInstance, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES } from '../core/project.js';
 import { S, screen, hooks } from '../state.js';
 import { renameInput } from '../ui/rename-input.js';
-import { keep, keepPage } from '../media-store.js';
+import { keep, keepPage, getFile } from '../media-store.js';
 import { pickPicture, pickSound, pickPage, pageCap } from '../ui/upload.js';
 import { modal } from '../ui/sheet-dialogs.js';
-import { badNames, embedPrompt } from '../core/embed-bridge.js';
+import { badNames, embedPrompt, embedStarterHtml } from '../core/embed-bridge.js';
+import { createEmbedCodeEditor } from '../ui/embed-code-editor.js';
 import { imageNames, imageData, assetName, soundNames, soundInfo, soundAssetName, videoSource, BUILTIN_SOUNDS, pageNames, pageAssetName, embedSource } from '../core/assets.js';
 import { renameInstVar } from '../core/rename.js';
 import { screenItems } from '../ui/screen-items.js';
@@ -363,6 +364,46 @@ export function initDesign(root) {
         } }, 'Copy'));
       what.focus();
     };
+    const editCode = async () => {
+      const existing = src.kind === 'page' ? (S.project.pages || []).find((p) => p.name === inst.page) : null;
+      let startHtml = '';
+      if (existing) {
+        const rec = await getFile(existing.data);
+        if (rec?.blob) startHtml = await rec.blob.text();
+        else if (src.src) { try { startHtml = await (await fetch(src.src)).text(); } catch { startHtml = ''; } }
+      }
+      if (!startHtml) startHtml = embedStarterHtml({ sends: inst.sends, listens: inst.listens, kind: 'bridge' });
+      const host = h('div', { class: 'emb-ed-host', 'data-ab': 'embed-code-editor' });
+      const nm = h('input', { class: 'ctl', value: existing?.name || 'module', 'aria-label': 'Name', 'data-ab': 'embed-code-name' });
+      let ed = null;
+      const starters = h('div', { class: 'et-palette' },
+        h('span', { class: 'et-pal-lbl' }, 'Starter:'),
+        ...[['Blank bridge', 'bridge'], ['Mini Web Audio synth', 'synth'], ['Canvas visualiser', 'canvas']].map(([lbl, kind]) =>
+          h('button', { class: 'et-chip', type: 'button', 'data-ab': 'embed-starter:' + kind, onclick: () => ed?.setCode(embedStarterHtml({ sends: inst.sends, listens: inst.listens, kind })) }, lbl)));
+      const body = h('div', {},
+        h('p', { class: 'muted small' }, 'Write a small HTML/CSS/JS module for things App Builder doesn\u2019t build in (like Web Audio, Canvas or a custom control). Talk to the app with parent.postMessage({ name, value }, "*") and window.addEventListener("message", ...).'),
+        starters, host,
+        existing ? null : h('label', { class: 'f wide' }, h('span', {}, 'Module name'), nm));
+      const saveBtn = h('button', { class: 'btn primary', type: 'button', 'data-ab': 'embed-code-save' }, 'Save code');
+      const { dlg, close } = modal(existing ? `Edit code: ${existing.name}` : 'Write an Embed module', body, saveBtn);
+      ed = createEmbedCodeEditor(host, startHtml);
+      dlg.addEventListener('close', () => ed?.destroy());
+      saveBtn.addEventListener('click', async () => {
+        const html = ed.getCode();
+        if (!String(html).trim()) { hooks.notify('There is no HTML to save.'); return; }
+        const size = new Blob([html]).size, max = await pageCap();
+        if (size > max) { hooks.notify(`That page is too big (keep it under about ${(max / 1e6).toFixed(1)} MB).`); return; }
+        const kept = await keepPage(html);
+        if (existing) { Object.assign(existing, kept); hooks.commit(); }
+        else {
+          const name = pageAssetName(S.project, nm.value || 'module');
+          (S.project.pages ||= []).push({ name, ...kept });
+          use(name);
+        }
+        close();
+      });
+      ed.focus();
+    };
     const paste = () => {
       const area = h('textarea', { class: 'ctl emb-paste', rows: 14, spellcheck: 'false', 'data-ab': 'embed-html', 'aria-label': 'HTML', placeholder: '<!DOCTYPE html>\n<html>\u2026</html>' });
       const nm = h('input', { class: 'ctl', value: 'page', 'aria-label': 'Name', 'data-ab': 'embed-name' });
@@ -377,8 +418,12 @@ export function initDesign(root) {
       isLink ? h('label', { class: 'f wide' }, h('span', {}, 'Link'), h('input', { class: 'ctl', type: 'url', value: inst.page, 'aria-label': 'Website link', 'data-ab': 'prop:embed-link',
         placeholder: 'https://phet.colorado.edu/sims/html/\u2026', onchange: (e) => use(e.target.value.trim()) })) : null,
       h('div', { class: 'btn-row' },
+        h('button', { class: 'btn primary', type: 'button', 'data-ab': 'embed-edit', onclick: editCode }, src.kind === 'page' ? 'Edit code' : 'Write code'),
         h('button', { class: 'btn', type: 'button', 'data-ab': 'embed-paste', onclick: paste }, '+ Paste HTML'),
         h('button', { class: 'btn', type: 'button', 'data-ab': 'embed-upload', title: 'Upload a .html file', onclick: () => pickPage(({ fileName, html }) => addPage(fileName, html), hooks.notify) }, '+ Upload .html')),
+      h('label', { class: 'f check wide' }, h('input', { type: 'checkbox', checked: inst.showBox !== false, 'data-ab': 'prop:showBox',
+        onchange: (e) => { inst.showBox = e.target.checked; hooks.commit(); } }),
+        h('span', {}, 'Show on screen (untick for a headless module like an audio synth: it takes no space while running and still hears Send … to it)')),
       h('p', { class: 'muted small' }, src.kind === 'page' ? 'Runs in a safe box: it can\u2019t see the rest of the app or anything saved in this browser. ' : src.kind === 'link' ? `Shows ${src.from}. Some sites won\u2019t show inside another page: then use the Open link in its corner. ` : src.why + '. ',
         'Try it in the Run tab.'),
       names('sends', 'Sends', 'period, angle', 'What the page tells the app. Each name gets an event (Sim sends period) and a value (Sim.period).'),

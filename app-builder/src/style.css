@@ -86,6 +86,9 @@ h4 { font-size: 13px; margin: 18px 0 6px; }
 .w.noplayer { display: none; }
 .design .w.noplayer { display: block; opacity: .45; outline: 1px dashed #9aa6c4; border-radius: 10px; }
 .design .w.noplayer::after { content: 'no player: plays from events'; position: absolute; right: 6px; bottom: -18px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.stage:not(.design) .w.nobox { width: 0 !important; height: 0 !important; opacity: 0; pointer-events: none; overflow: hidden; }
+.design .w.nobox { opacity: .45; outline: 1px dashed #9aa6c4; border-radius: 10px; }
+.design .w.nobox::after { content: 'no box: runs in background'; position: absolute; right: 6px; bottom: -18px; font-size: 11px; color: var(--muted); white-space: nowrap; }
 .app-credits { margin: 6px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
 .app-credits[hidden] { display: none; }
 .design .w.sel { outline: 2px solid var(--accent); outline-offset: 2px; }

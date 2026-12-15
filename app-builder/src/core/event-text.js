@@ -154,6 +154,7 @@ function propWords(kind, key, v) {
     case 'sound': return `sound: ${named('Sounds', v)}`;
     case 'source': return `shows: ${word(v)}`;
     case 'player': return `player: ${yn(v)}`;
+    case 'showBox': return `show box: ${yn(v)}`;
     case 'on': return `on: ${yn(v)}`;
     case 'shutter': return `take-photo button: ${yn(v)}`;
     case 'look': return `look: ${word(v)}`;

@@ -73,3 +73,37 @@ test('Extensions dialog toggles packs and Editable Event Text updates blocks liv
   assert.match(await p.textContent('event-sheet'), /Edited: \{Mood\.value\}/);
   assert.deepEqual(p.errors, []);
 });
+
+test('Phase 3: Embed in-editor CodeMirror code box and headless Show on screen toggle', async () => {
+  const p = await page(); await openApp(p);
+  const app = {
+    version: 2, name: 'Embed Lab', device: 'web', features: { level: 4 }, variables: [],
+    screens: [{
+      id: 'main', name: 'Home',
+      objects: [{ name: 'MySynth', kind: 'embed', instanceVars: [], instances: [{ id: 'em1', x: 20, y: 20, w: 300, h: 180, text: '', visible: true, vars: {}, page: '', sends: '', listens: 'playNote, wave', showBox: true }] }],
+      events: [],
+    }],
+  };
+  await loadProject(p, app);
+  await p.click(".view-design [data-ab='widget:MySynth']");
+  await p.click("[data-ab='embed-edit']");
+  await p.waitForSelector("[data-ab='embed-code-editor'] .cm-content");
+  await p.click("[data-ab='embed-starter:synth']");
+  assert.match(await p.textContent("[data-ab='embed-code-editor'] .cm-content"), /AudioContext/);
+  await p.click("[data-ab='embed-code-save']");
+
+  // Re-opening Edit code loads the saved HTML back
+  await p.click("[data-ab='embed-edit']");
+  await p.waitForSelector("[data-ab='embed-code-editor'] .cm-content");
+  assert.match(await p.textContent("[data-ab='embed-code-editor'] .cm-content"), /Mini Web Audio Synth/);
+  await p.click("[data-ab='close']");
+
+  // Untick Show on screen -> headless (.nobox) in Run, iframe still mounted
+  await p.uncheck("[data-ab='prop:showBox']");
+  await p.click("[data-ab='tab:run']");
+  await p.waitForSelector(".view-run [data-ab='widget:MySynth'].nobox iframe", { state: 'attached' });
+  const box = await p.locator(".view-run [data-ab='widget:MySynth']").boundingBox();
+  assert.equal(box.width, 0);
+  assert.equal(box.height, 0);
+  assert.deepEqual(p.errors, []);
+});
