@@ -1834,11 +1834,114 @@
     download(rec.audio, 'my-jam.' + (/ogg/.test(rec.audio.type) ? 'ogg' : /mp4/.test(rec.audio.type) ? 'm4a' : 'webm'));
   });
 
-  // ---------- DIY MIDI Looper (Pedal 2 CC 24, or on-screen buttons) ----------
-  // Boss RC-1 style single-pedal workflow: tap = Record -> Play -> Overdub -> Play; double-tap = Stop; hold (0.8s) = Clear.
-  // Layers keep their original GM/Synth instrument on dedicated channels (11..15), so you can switch sounds between layers.
+  // ---------- DIY MIDI + Audio Looper (Pedal 2 CC 24, or on-screen buttons) ----------
+  // Boss RC-1 style single-pedal workflow: tap = Record -> Play -> Overdub -> Play; double-tap = Stop; hold (2 s) = Clear.
+  // MIDI layers keep their original GM/Synth instrument on channels 11..15; optional Audio in records gapless PCM AudioBuffers
+  // from a microphone, mixer, or USB audio interface synced to the same loop clock.
   var looper = { state: 'empty', dur: 0, layers: [], cur: [], t0: 0, lastPos: 0, timer: null, holdTimer: null, clearedOnHold: false, lastTap: 0 };
-  var lpHeld = {}, lpChanMap = {}, lpNextCh = 11;
+  var lpHeld = {}, lpChanMap = {}, lpNextCh = 11, lpAudioSrcs = [];
+  var mic = { on: false, stream: null, src: null, proc: null, mon: null, recChunks: [], overBuf: null, overWrote: false };
+
+  function micStopAudioSources() {
+    lpAudioSrcs.forEach(function (s) { try { s.stop(); s.disconnect(); } catch (e) { /* stopped */ } });
+    lpAudioSrcs = [];
+  }
+  function micStartLayer(buf, offset) {
+    if (!A || !buf) return;
+    var s = A.ctx.createBufferSource();
+    s.buffer = buf; s.loop = true;
+    s.connect(A.bus);
+    s.start(0, offset % buf.duration);
+    lpAudioSrcs.push(s);
+  }
+  function micStartAll(offset) {
+    micStopAudioSources();
+    looper.layers.forEach(function (layer) {
+      if (layer.audioBuf) micStartLayer(layer.audioBuf, offset || 0);
+    });
+  }
+  function makeDeclickedBuffer(samples) {
+    if (!A || !samples || !samples.length) return null;
+    var buf = A.ctx.createBuffer(1, samples.length, A.ctx.sampleRate);
+    var out = buf.getChannelData(0);
+    out.set(samples);
+    var fade = Math.min(Math.floor(A.ctx.sampleRate * 0.005), Math.floor(samples.length / 4));
+    for (var i = 0; i < fade; i++) {
+      var k = i / fade;
+      out[i] *= k;
+      out[samples.length - 1 - i] *= k;
+    }
+    return buf;
+  }
+  function finishMicRec(dur) {
+    if (!mic.on || !A || !mic.recChunks.length) { mic.recChunks = []; return null; }
+    var target = Math.max(1, Math.round(dur * A.ctx.sampleRate));
+    var out = new Float32Array(target), pos = 0;
+    for (var i = 0; i < mic.recChunks.length && pos < target; i++) {
+      var c = mic.recChunks[i], n = Math.min(c.length, target - pos);
+      out.set(c.subarray(0, n), pos); pos += n;
+    }
+    mic.recChunks = [];
+    return makeDeclickedBuffer(out);
+  }
+  function finishMicOverdub() {
+    if (!mic.on || !A || !mic.overBuf || !mic.overWrote) { mic.overBuf = null; mic.overWrote = false; return null; }
+    var buf = makeDeclickedBuffer(mic.overBuf);
+    mic.overBuf = null; mic.overWrote = false;
+    return buf;
+  }
+  async function toggleMic() {
+    if (mic.on) {
+      mic.on = false;
+      if (mic.proc) { mic.proc.disconnect(); mic.proc = null; }
+      if (mic.mon) { mic.mon.disconnect(); mic.mon = null; }
+      if (mic.src) { mic.src.disconnect(); mic.src = null; }
+      if (mic.stream) { mic.stream.getTracks().forEach(function (t) { t.stop(); }); mic.stream = null; }
+      mic.recChunks = []; mic.overBuf = null; mic.overWrote = false;
+      $('#loopMicBtn').setAttribute('aria-pressed', 'false');
+      $('#loopMicBtn').textContent = '🎙 Audio in';
+      $('#loopMonWrap').hidden = true;
+      return;
+    }
+    var a = audio();
+    if (!a || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      alert('Audio input is not available in this browser.');
+      return;
+    }
+    try {
+      // Turn off browser call processing so instruments/mixers aren't gated or mangled.
+      var stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      mic.stream = stream;
+      mic.src = a.ctx.createMediaStreamSource(stream);
+      mic.mon = a.ctx.createGain(); mic.mon.gain.value = $('#loopMon').checked ? 1 : 0;
+      mic.src.connect(mic.mon); mic.mon.connect(a.bus);
+      mic.proc = a.ctx.createScriptProcessor(2048, 1, 1);
+      var mute = a.ctx.createGain(); mute.gain.value = 0;
+      mic.src.connect(mic.proc); mic.proc.connect(mute); mute.connect(a.ctx.destination);
+      mic.proc.onaudioprocess = function (e) {
+        if (!mic.on) return;
+        var inp = e.inputBuffer.getChannelData(0);
+        if (looper.state === 'rec') {
+          mic.recChunks.push(new Float32Array(inp));
+        } else if (looper.state === 'overdub' && mic.overBuf && looper.dur > 0) {
+          var len = mic.overBuf.length;
+          var startIdx = Math.floor(((a.ctx.currentTime - looper.t0) % looper.dur) * a.ctx.sampleRate) % len;
+          for (var i = 0; i < inp.length; i++) mic.overBuf[(startIdx + i) % len] += inp[i];
+          mic.overWrote = true;
+        }
+      };
+      mic.on = true;
+      $('#loopMicBtn').setAttribute('aria-pressed', 'true');
+      $('#loopMicBtn').textContent = '🎙 Audio in: ON';
+      $('#loopMonWrap').hidden = false;
+    } catch (err) {
+      console.warn('Audio in unavailable:', err);
+      alert('Could not open audio input (check browser mic permission).');
+    }
+  }
+  $('#loopMicBtn').addEventListener('click', toggleMic);
+  $('#loopMon').addEventListener('change', function (e) { if (mic.mon) mic.mon.gain.value = e.target.checked ? 1 : 0; });
+
   function lpChanFor(sid) {
     if (lpChanMap[sid] != null) return lpChanMap[sid];
     var ch = lpNextCh;
@@ -1849,6 +1952,7 @@
   function lpAllOff() {
     Object.keys(lpHeld).forEach(function (k) { stopHeldVoice(lpHeld[k]); delete lpHeld[k]; });
     for (var ch = 11; ch <= 15; ch++) gm.allOff(ch);
+    micStopAudioSources();
   }
   function lpPlayEvent(ev) {
     if (!A) return;
@@ -1904,7 +2008,7 @@
     var prev = looper.lastPos;
     looper.lastPos = pos;
     looper.layers.forEach(function (layer) {
-      layer.forEach(function (ev) {
+      (layer.midi || []).forEach(function (ev) {
         var hit = prev <= pos ? (ev.t >= prev && ev.t < pos) : (ev.t >= prev || ev.t < pos);
         if (hit) lpPlayEvent(ev);
       });
@@ -1915,20 +2019,28 @@
     looper.lastPos = 0;
     clearInterval(looper.timer);
     looper.timer = setInterval(looperTick, 18);
+    micStartAll(0);
   }
   function looperTap() {
     var a = audio(); if (!a) return;
     if (looper.state === 'empty') {
       looper.state = 'rec'; looper.cur = []; looper.t0 = a.ctx.currentTime; looper.dur = 0;
+      mic.recChunks = [];
     } else if (looper.state === 'rec') {
       looper.dur = Math.max(0.25, a.ctx.currentTime - looper.t0);
-      looper.layers = [closeOpenLayer(looper.cur, looper.dur)];
+      var ab = finishMicRec(looper.dur);
+      looper.layers = [{ midi: closeOpenLayer(looper.cur, looper.dur), audioBuf: ab }];
       looper.cur = []; looper.state = 'play';
       looperStartPlay();
     } else if (looper.state === 'play') {
       looper.cur = []; looper.state = 'overdub';
+      if (mic.on && looper.dur > 0) { mic.overBuf = new Float32Array(Math.max(1, Math.round(looper.dur * a.ctx.sampleRate))); mic.overWrote = false; }
     } else if (looper.state === 'overdub') {
-      if (looper.cur.length) looper.layers.push(closeOpenLayer(looper.cur, looper.dur));
+      var oab = finishMicOverdub();
+      if (looper.cur.length || oab) {
+        looper.layers.push({ midi: closeOpenLayer(looper.cur, looper.dur), audioBuf: oab });
+        if (oab) micStartLayer(oab, (a.ctx.currentTime - looper.t0) % looper.dur);
+      }
       looper.cur = []; looper.state = 'play';
     } else if (looper.state === 'stopped') {
       looper.state = 'play';
@@ -1939,7 +2051,10 @@
   function looperStop() {
     if (looper.state === 'empty' || looper.state === 'stopped') return;
     if (looper.state === 'rec') { looperClear(); return; }
-    if (looper.state === 'overdub' && looper.cur.length) looper.layers.push(closeOpenLayer(looper.cur, looper.dur));
+    if (looper.state === 'overdub') {
+      var oab = finishMicOverdub();
+      if (looper.cur.length || oab) looper.layers.push({ midi: closeOpenLayer(looper.cur, looper.dur), audioBuf: oab });
+    }
     looper.cur = [];
     clearInterval(looper.timer); looper.timer = null;
     lpAllOff();
@@ -1947,16 +2062,18 @@
     paintLooper();
   }
   function looperUndo() {
-    if (looper.state === 'overdub') { looper.cur = []; looper.state = 'play'; paintLooper(); return; }
+    if (looper.state === 'overdub') { looper.cur = []; mic.overBuf = null; mic.overWrote = false; looper.state = 'play'; paintLooper(); return; }
     if (!looper.layers.length) return;
     looper.layers.pop();
     lpAllOff();
     if (!looper.layers.length) { looperClear(); return; }
+    if (looper.state === 'play') micStartAll((A.ctx.currentTime - looper.t0) % looper.dur);
     paintLooper();
   }
   function looperClear() {
     clearInterval(looper.timer); looper.timer = null;
     lpAllOff();
+    mic.recChunks = []; mic.overBuf = null; mic.overWrote = false;
     looper.state = 'empty'; looper.dur = 0; looper.layers = []; looper.cur = []; looper.lastPos = 0;
     paintLooper();
   }
