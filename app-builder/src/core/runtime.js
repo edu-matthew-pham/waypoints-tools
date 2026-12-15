@@ -17,7 +17,7 @@
 //    a condition that mentions it is false and an action that mentions it is skipped, quietly.
 
 import { soundNames, imageNames } from './assets.js';
-import { uid } from './project.js';
+import { uid, fieldValue } from './project.js';
 import { isRef, isDataUrl, withRange } from './media.js';
 import { evaluate, parse, ExprError, fieldOf, isRecord, fmt, compare } from './expr.js';
 import { CONDITIONS, ACTIONS, OBJECT_KINDS, normaliseKey } from './catalog.js';
@@ -227,9 +227,12 @@ export class Runtime {
     if (!Array.isArray(items)) return items;
     const entries = inst?.filters ? Object.entries(inst.filters) : [];
     if (!entries.length) return items;
-    const matchOne = (cell, op, target) => (op === 'contains' || op === 'containsAll'
-      ? fmt(cell).toLowerCase().includes(fmt(target).toLowerCase())
-      : compare(cell, '=', target));
+    const matchOne = (cell, op, target) => {
+      if (Array.isArray(cell)) return cell.some((x) => matchOne(x, op, target));
+      return op === 'contains' || op === 'containsAll'
+        ? fmt(cell).toLowerCase().includes(fmt(target).toLowerCase())
+        : compare(cell, '=', target);
+    };
     const matchEntry = (row, [field, { op, value }]) => {
       const targets = Array.isArray(value) ? value : [value];
       if (!targets.length) return true;
@@ -336,6 +339,7 @@ export class Runtime {
   // a value going into a field, in the field's type (a number field won't take "abc")
   toField(table, field, v) {
     const type = this.fieldType(table, field);
+    if (type === 'list') return Array.isArray(v) ? [...v] : fieldValue('list', v).value;
     if (type !== 'number') return typeof v === 'string' ? v : String(v ?? '');
     if (typeof v === 'number') return v;
     const t = String(v ?? '').trim();

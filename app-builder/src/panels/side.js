@@ -368,7 +368,7 @@ function tableSection() {
             } })) : []),
           fi > 0 ? { label: 'Move left', fn: () => { fields.splice(fi - 1, 0, fields.splice(fi, 1)[0]); hooks.commit(); } } : null,
           fields.length > 1 ? { label: 'Delete field', danger: true, fn: () => { fields.splice(fi, 1); for (const r of v.value) delete r[f.name]; hooks.commit(); } } : null,
-        ] }); } }, f.name, h('small', { class: 'ftype' }, f.type === 'number' ? ' 123' : f.type === 'link' ? ` → ${f.to}` : f.type === 'picture' ? ' 🖼' : f.type === 'sound' ? ' 🔊' : ' abc')));
+        ] }); } }, f.name, h('small', { class: 'ftype' }, f.type === 'number' ? ' 123' : f.type === 'list' ? ' [ ]' : f.type === 'link' ? ` → ${f.to}` : f.type === 'picture' ? ' 🖼' : f.type === 'sound' ? ' 🔊' : ' abc')));
     };
     const cellInput = (r, ri, f) => (f.type === 'link' ? linkCell(r, ri, f) : f.type === 'picture' ? pictureCell(r, ri, f) : f.type === 'sound' ? soundCell(r, ri, f) : textCell(r, ri, f));
     // a sound field: one of the app's sounds at the start (recordings made while the app runs fill it later)
@@ -404,7 +404,7 @@ function tableSection() {
         broken ? h('option', { value: cur, selected: true }, `${cur} (missing)`) : null,
         keys.filter((k, i) => k !== '' && keys.indexOf(k) === i).map((k) => h('option', { value: k, selected: k === cur }, k)));
     };
-    const textCell = (r, ri, f) => h('input', { class: 'cell' + (f.type === 'number' ? ' num' : ''), value: String(r[f.name] ?? ''), 'aria-label': `${v.name} row ${ri} ${f.name}`, 'data-ab': `cell:${v.name}:${ri + 1}:${f.name}`,
+    const textCell = (r, ri, f) => h('input', { class: 'cell' + (f.type === 'number' ? ' num' : ''), value: Array.isArray(r[f.name]) ? r[f.name].join(', ') : String(r[f.name] ?? ''), placeholder: f.type === 'list' ? 'a, b, c' : null, 'aria-label': `${v.name} row ${ri} ${f.name}`, 'data-ab': `cell:${v.name}:${ri + 1}:${f.name}`,
       inputmode: f.type === 'number' ? 'decimal' : null,
       onchange: (e) => {
         const res = fieldValue(f.type, e.target.value);
@@ -436,7 +436,7 @@ function tableSection() {
       h('tbody', {}, v.value.map((r, ri) => h('tr', {}, h('td', { class: 'rn', title: `Row ${ri}: ${v.name}[${ri}]` }, String(ri)), fields.map((f) => h('td', {}, cellInput(r, ri, f))),
         h('td', {}, h('button', { class: 'icon danger', type: 'button', title: `Delete row ${ri}`, onclick: () => { v.value.splice(ri, 1); hooks.commit(); } }, '×')))))));
     const addRowBtn = h('button', { class: 'btn small', type: 'button', 'data-ab': `add-row:${v.name}`, onclick: () => {
-      v.value.push(Object.fromEntries(fields.map((f) => [f.name, f.type === 'number' ? 0 : ''])));
+      v.value.push(Object.fromEntries(fields.map((f) => [f.name, f.type === 'number' ? 0 : f.type === 'list' ? [] : ''])));
       hooks.commit();
       queueMicrotask(() => document.querySelector(`[data-ab="cell:${v.name}:${v.value.length}:${fields[0]?.name}"]`)?.focus());
     } }, '+ Row');

@@ -26,7 +26,7 @@ import { CONDITIONS, ACTIONS, KEYS } from './catalog.js';
 import { COMPONENTS } from './components.js';
 import { check } from './expr.js';
 import { meant } from './names.js';
-import { scopeFor, exprScopeFor, DEVICES, THEMES, uid, checkProject, objectMatchesKinds } from './project.js';
+import { scopeFor, exprScopeFor, DEVICES, THEMES, uid, checkProject, objectMatchesKinds, fieldValue } from './project.js';
 import { EXTENSIONS } from './extensions.js';
 import { allObjectsScreen } from './shared.js';
 import { lineText } from './event-text.js';
@@ -481,6 +481,8 @@ function readTableRows(table, rows, res) {
         const t = raw.trim();
         if (t !== '' && !Number.isFinite(Number(t))) res.errors.push({ line: r.n, text: r.text, message: `${f.name} is a number field, but "${raw}" isn't a number` });
         rec[f.name] = t === '' ? 0 : Number(t);
+      } else if (f.type === 'list') {
+        rec[f.name] = fieldValue('list', raw).value;
       } else rec[f.name] = raw;
     }
     table.value.push(rec);

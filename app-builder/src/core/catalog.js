@@ -497,7 +497,7 @@ export const ACTIONS = {
       const row = {};
       for (const f of rt.fieldsOf(p.table)) {
         const src = p.values?.[f.name];
-        row[f.name] = rt.toField(p.table, f.name, src == null || String(src).trim() === '' ? (f.type === 'number' ? 0 : '') : rt.evalExpr(src, ctx));
+        row[f.name] = rt.toField(p.table, f.name, src == null || String(src).trim() === '' ? (f.type === 'number' ? 0 : f.type === 'list' ? [] : '') : rt.evalExpr(src, ctx));
       }
       rt.tableChange(p.table, (t) => t.push(row));
     },

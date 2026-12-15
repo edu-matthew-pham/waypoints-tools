@@ -96,7 +96,7 @@ export function liveTable(name, w = lastNow) {
       h('thead', {}, h('tr', {}, h('th', { class: 'rn' }, '#'), fields.map((f) => h('th', {}, f)))),
       h('tbody', {}, rows.length ? rows.map((r, i) => h('tr', {}, h('td', { class: 'rn' }, String(i)),
         fields.map((f) => h('td', { class: before && before[i]?.[f] !== r?.[f] ? 'chg' : null },
-        isSoundValue(r?.[f]) ? '🔊 Recording' : isPictureValue(r?.[f]) ? h('img', { class: 'cell-pic', src: mediaSrc(r[f]), alt: '' }) : r?.[f] === undefined ? '' : String(r[f])))))
+        isSoundValue(r?.[f]) ? '🔊 Recording' : isPictureValue(r?.[f]) ? h('img', { class: 'cell-pic', src: mediaSrc(r[f]), alt: '' }) : r?.[f] === undefined ? '' : Array.isArray(r[f]) ? r[f].join(', ') : String(r[f])))))
         : [h('tr', {}, h('td', { colspan: String(fields.length + 1), class: 'muted' }, 'No rows'))])));
   det.addEventListener('toggle', () => livePref.set(name, det.open));
   return det;

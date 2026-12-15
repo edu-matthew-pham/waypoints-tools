@@ -209,7 +209,7 @@ export const RENDER = {
         h('tbody', {}, rows.length
           ? rows.map((r, i) => h('tr', { class: 'lst-row tbl-row' + (p.selected === i ? ' sel' : ''), role: 'row', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null }, fields.map((f) => {
             const v = r && f in r ? r[f] : '';
-            return (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? h('td', { role: 'cell' }, thumb(v)) : cell('td', String(v));
+            return (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? h('td', { role: 'cell' }, thumb(v)) : cell('td', Array.isArray(v) ? v.join(', ') : String(v));
           })))
           : [h('tr', {}, h('td', { class: 'lst-empty', colspan: String(Math.max(1, fields.length)) }, 'No rows yet'))]))));
     },
@@ -419,7 +419,7 @@ export const RENDER = {
       inner.replaceChildren(...rows.map((r, i) => {
         const rec = r && typeof r === 'object' && !Array.isArray(r);
         const title = rec ? String(r[tField] ?? '') : String(r ?? '');
-        const body = rec && bField ? String(r[bField] ?? '') : '';
+        const body = rec && bField ? (Array.isArray(r[bField]) ? r[bField].join(', ') : String(r[bField] ?? '')) : '';
         const pic = rec && picField ? r[picField] : (!rec && isPicValue(r) ? r : '');
         const card = h('div', { class: 'lst-row card-item' + (p.selected === i ? ' sel' : ''), role: 'listitem', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null });
         if (pic && isPicValue(pic)) card.append(h('img', { class: 'card-pic', src: pictures.lookup(pic), alt: '' }));

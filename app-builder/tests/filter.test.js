@@ -139,3 +139,54 @@ test('Filter both levels: match: any (top-level OR) and contains all (inner-leve
   rt.click(rt.instancesOf('BtnTagsAll')[0].id);
   assert.deepEqual(rt.viewItems(rt.instancesOf('AllCards')[0]).map((x) => x.title), ['Essay']);
 });
+
+test('Table list field: Event Text round-trip, chained indexing row.notes[i], Add row with list, and Filter on list field', () => {
+  const src = `# App List field test
+- table Songs: title, notes (list), tags (list)
+
+  | title | notes | tags |
+  |---|---|---|
+  | Ode | [64, 64, 65, 67] | ["classical", "easy"] |
+  | Blues | [60, 63, 65] | ["jazz", "easy"] |
+
+- variable secondNote = 0
+- variable noteCount = 0
+
+# Screen Main
+- SongCards: cards; shows: Songs; titleField: title; bodyField: tags
+- BtnRead: button "Read"
+- BtnAdd: button "Add"
+- BtnFilter: button "Filter"
+
+## BtnRead clicked
+- secondNote = Songs[0].notes[2]
+- noteCount = count(Songs[0].notes)
+
+## BtnAdd clicked
+- Add row to Songs: title = "Scale", notes = [60, 62, 64], tags = ["classical", "jazz"]
+
+## BtnFilter clicked
+- Filter SongCards: "tags" contains all ["classical", "jazz"]
+`;
+  const r = readEventText(src);
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.project.variables[0].value[0].notes, [64, 64, 65, 67]);
+  assert.deepEqual(r.project.variables[0].value[0].tags, ['classical', 'easy']);
+  const printed = eventText(r.project);
+  assert.match(printed, /notes \(list\), tags \(list\)/);
+  assert.deepEqual(readEventText(printed).errors, []);
+
+  const rt = new Runtime(r.project);
+  rt.start();
+
+  rt.click(rt.instancesOf('BtnRead')[0].id);
+  assert.equal(rt.getVar('secondNote'), 65);
+  assert.equal(rt.getVar('noteCount'), 4);
+
+  rt.click(rt.instancesOf('BtnAdd')[0].id);
+  assert.deepEqual(rt.tableOf('Songs')[2].notes, [60, 62, 64]);
+  assert.deepEqual(rt.tableOf('Songs')[2].tags, ['classical', 'jazz']);
+
+  rt.click(rt.instancesOf('BtnFilter')[0].id);
+  assert.deepEqual(rt.viewItems(rt.instancesOf('SongCards')[0]).map((x) => x.title), ['Scale']);
+});

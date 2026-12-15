@@ -106,7 +106,7 @@ const SETTINGS = [ // project key, text key, how it's written (null: the default
 ];
 const KNOWN_TOP = new Set(['version', 'name', 'features', 'variables', 'screens', 'allScreens', 'functions', 'groups', 'assets', 'sounds', 'pages', 'extensions', ...SETTINGS.map((s) => s[0])]);
 
-function cell(v) { return String(v ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, '\\n'); }
+function cell(v) { return (Array.isArray(v) ? JSON.stringify(v) : String(v ?? '')).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, '\\n'); }
 
 function variableLines(v) {
   const rem = v.remember ? ' (remembered)' : '';

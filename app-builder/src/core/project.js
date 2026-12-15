@@ -89,7 +89,7 @@ export const isList = (v) => Array.isArray(v?.value) && !v.table;
 export const tableFields = (v) => (v?.table?.fields || []).map((f) => f.name);
 // picture: a picture made while the app runs (a media reference) or the name of a built-in or uploaded picture
 // sound: a recording made while the app runs (a media reference) or the name of a built-in or uploaded sound
-export const FIELD_TYPES = [['text', 'Text'], ['number', 'Number'], ['picture', 'Picture'], ['sound', 'Sound']];
+export const FIELD_TYPES = [['text', 'Text'], ['number', 'Number'], ['list', 'List'], ['picture', 'Picture'], ['sound', 'Sound']];
 
 // Linked tables (advanced): a field of type 'link' holds the first field's value (the key) of a row in another
 // table, such as a song's playlist naming a row of Playlists. It is text underneath, so For each + a condition
@@ -138,6 +138,15 @@ export function newTable(name) { return { name, table: { fields: [{ name: 'name'
 // A value typed into a table cell (or given by an action), turned into the field's type.
 // Returns { value } or { error } (a number field given text that isn't a number).
 export function fieldValue(type, v) {
+  if (type === 'list') {
+    if (Array.isArray(v)) return { value: [...v] };
+    const t = String(v ?? '').trim();
+    if (t === '') return { value: [] };
+    if (t.startsWith('[') && t.endsWith(']')) {
+      try { const arr = JSON.parse(t); if (Array.isArray(arr)) return { value: arr }; } catch { /* fall through */ }
+    }
+    return { value: t.split(',').map((s) => s.trim()).filter(Boolean).map(parseValue) };
+  }
   if (type !== 'number') return { value: typeof v === 'string' ? v : v == null ? '' : String(v) };
   if (typeof v === 'number') return { value: v };
   const t = String(v ?? '').trim();
@@ -191,7 +200,7 @@ export function pasteRows(table, text, { row = 1, field } = {}) {
     }
   }
   for (const [ri, name, value] of writes) {
-    while (table.value.length <= ri) table.value.push(Object.fromEntries(fields.map((f) => [f.name, f.type === 'number' ? 0 : ''])));
+    while (table.value.length <= ri) table.value.push(Object.fromEntries(fields.map((f) => [f.name, f.type === 'number' ? 0 : f.type === 'list' ? [] : ''])));
     table.value[ri][name] = value;
   }
   return { rows: cells.length, skipped };
