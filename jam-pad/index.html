@@ -85,7 +85,7 @@
 
   /* Your pad: the Pico's buttons as they are laid out */
   .pad { display: grid; gap: 8px; margin: 0 auto; user-select: none; touch-action: none; }
-  .pk { --pc: #888; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--panel2); border: 2px solid var(--line); border-radius: 12px; color: var(--ink); }
+  .pk { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--panel2); border: 2px solid var(--line); border-radius: 12px; color: var(--ink); }
   .pk b { font-size: 18px; }
   .pk .pkn { font-size: 11px; color: var(--muted); }
   .pk.none { opacity: .5; }
@@ -117,6 +117,7 @@
   .piano.mini .pheld, .cardpad .pk.pheld { background: var(--pc); border-color: var(--pc); }
   .pmiss { font-size: 12px; color: var(--muted); min-height: 0; }
   .pinfo { font-size: 14px; font-weight: 700; color: var(--pc); }
+  .cardpad.drums .pk b { font-size: 10px; line-height: 1.1; text-align: center; }
   .pinfo:empty { display: none; }
   .pcard.moded { border-style: dashed; }
   .pmiss:empty { display: none; }

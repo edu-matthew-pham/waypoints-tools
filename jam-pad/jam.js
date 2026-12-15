@@ -144,19 +144,68 @@
     o.start(t); o.stop(t + len + s.release + 0.05);
   }
 
-  function drumAt(kind, t, out) {
-    var ctx = A.ctx, g = ctx.createGain(); g.connect(out || A.bus);
-    if (kind === 'kick') {
-      var o = ctx.createOscillator();
-      o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.15);
-      g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
-      o.connect(g); o.start(t); o.stop(t + 0.27); return;
+  // A drum sound, made from scratch: a falling sine for kicks, toms and congas, filtered noise for snares, hats and
+  // cymbals, short square waves for the rim and cowbell. f sets the pitch of a tom or conga; vol scales it.
+  function drumAt(kind, t, out, f, vol) {
+    var ctx = A.ctx, v = ctx.createGain(); v.gain.value = vol == null ? 1 : vol; v.connect(out || A.bus);
+    var g = ctx.createGain(); g.connect(v);
+    function env(peak, dur, attack) {
+      if (attack) { g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(peak, t + attack); }
+      else g.gain.setValueAtTime(peak, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     }
-    var src = ctx.createBufferSource(); src.buffer = A.noise;
-    var f = ctx.createBiquadFilter(); f.type = kind === 'hat' ? 'highpass' : 'bandpass'; f.frequency.value = kind === 'hat' ? 7000 : 1800;
-    var dur = kind === 'hat' ? 0.05 : 0.15;
-    g.gain.setValueAtTime(kind === 'hat' ? 0.3 : 0.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    src.connect(f); f.connect(g); src.start(t); src.stop(t + dur + 0.02);
+    function sine(f0, f1, dur, peak) {
+      var o = ctx.createOscillator(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.6);
+      env(peak, dur); o.connect(g); o.start(t); o.stop(t + dur + 0.02);
+    }
+    function noise(type, freqHz, dur, peak, attack) {
+      var src = ctx.createBufferSource(); src.buffer = A.noise;
+      var fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = freqHz;
+      src.connect(fl); fl.connect(g); src.start(t); src.stop(t + dur + 0.02);
+      if (peak) env(peak, dur, attack);
+    }
+    function squares(freqs, dur, peak) {
+      freqs.forEach(function (fq) { var o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = fq; o.connect(g); o.start(t); o.stop(t + dur + 0.02); });
+      env(peak, dur);
+    }
+    if (kind === 'kick') return sine(140, 45, 0.25, 0.9);
+    if (kind === 'tom') return sine(f || 140, (f || 140) * 0.6, 0.3, 0.7);
+    if (kind === 'conga') return sine(f || 250, (f || 250) * 0.85, 0.18, 0.6);
+    if (kind === 'hat') return noise('highpass', 7000, 0.05, 0.3);
+    if (kind === 'ohat') return noise('highpass', 7000, 0.3, 0.25);
+    if (kind === 'crash') return noise('highpass', 4000, 1.0, 0.3);
+    if (kind === 'ride') return noise('bandpass', 6000, 0.5, 0.2);
+    if (kind === 'shaker') return noise('highpass', 5000, 0.09, 0.25, 0.02);
+    if (kind === 'tamb') return noise('highpass', 8000, 0.2, 0.25);
+    if (kind === 'clap') {   // three quick bursts
+      g.gain.setValueAtTime(0.5, t); g.gain.setValueAtTime(0.1, t + 0.01); g.gain.setValueAtTime(0.5, t + 0.02);
+      g.gain.setValueAtTime(0.1, t + 0.03); g.gain.setValueAtTime(0.5, t + 0.04); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      return noise('bandpass', 1200, 0.16);
+    }
+    if (kind === 'rim') return squares([1700], 0.03, 0.25);
+    if (kind === 'cowbell') return squares([560, 845], 0.2, 0.15);
+    noise('bandpass', 1800, 0.15, 0.6);   // snare
+  }
+
+
+  // Drums: notes on MIDI channel 10 are drums (General MIDI numbers), hit rather than held.
+  var GM_DRUMS = {
+    35: ['kick', 'Kick'], 36: ['kick', 'Kick'], 37: ['rim', 'Rim'], 38: ['snare', 'Snare'], 39: ['clap', 'Clap'], 40: ['snare', 'Snare'],
+    41: ['tom:85', 'Floor tom'], 42: ['hat', 'Closed hat'], 43: ['tom:110', 'Floor tom'], 44: ['hat', 'Pedal hat'], 45: ['tom:130', 'Low tom'],
+    46: ['ohat', 'Open hat'], 47: ['tom:160', 'Mid tom'], 48: ['tom:180', 'Mid tom'], 49: ['crash', 'Crash'], 50: ['tom:210', 'High tom'],
+    51: ['ride', 'Ride'], 54: ['tamb', 'Tamb'], 56: ['cowbell', 'Cowbell'], 57: ['crash', 'Crash'], 59: ['ride', 'Ride'],
+    62: ['conga:320', 'Hi conga'], 63: ['conga:290', 'Hi conga'], 64: ['conga:200', 'Low conga'], 69: ['shaker', 'Cabasa'], 70: ['shaker', 'Shaker'],
+  };
+  function drumName(n) { return GM_DRUMS[n] ? GM_DRUMS[n][1] : 'Drum ' + n; }
+  var flashes = {};   // drum hits light their pad briefly
+  function drumHit(n, vel, who) {
+    var a = audio(); if (!a) return;
+    var k = (GM_DRUMS[n] ? GM_DRUMS[n][0] : 'rim').split(':');
+    drumAt(k[0], a.ctx.currentTime, null, k[1] ? Number(k[1]) : 0, Math.min(1, (vel || 100) / 100));
+    recPush([0x99, n, Math.min(127, vel || 100)]);
+    var id = who + ':' + n; flashes[id] = (flashes[id] || 0) + 1;
+    paintKeys(); paintCard(who, n);
+    setTimeout(function () { if (!--flashes[id]) delete flashes[id]; paintKeys(); paintCard(who); }, 160);
   }
 
   // Notes being held: the note sounds until you let go, then releases. Each note belongs to someone ("who"):
@@ -455,12 +504,14 @@
     if (typeof cards === 'object') Object.keys(cards).forEach(function (id) {
       var mine = {};
       Object.keys(held).forEach(function (k) { if (held[k].who === id) mine[held[k].n] = true; });
+      Object.keys(flashes).forEach(function (k) { var i = k.lastIndexOf(':'); if (k.slice(0, i) === id) mine[Number(k.slice(i + 1))] = true; });
+      var pl = playerById(id), drums = pl && pl.layoutMode === 2;
       (cards[id].cells || []).forEach(function (x) {
         var n = x[0], k = x[1]; if (n == null) return;
         k.classList.toggle('pheld', !!mine[n]);
-        k.classList.toggle('guide', guideLit.indexOf(n) >= 0);
-        k.classList.toggle('guide-next', guideNext.indexOf(n) >= 0);
-        k.classList.toggle('grid-lit', gridLit.indexOf(n) >= 0);
+        k.classList.toggle('guide', !drums && guideLit.indexOf(n) >= 0);
+        k.classList.toggle('guide-next', !drums && guideNext.indexOf(n) >= 0);
+        k.classList.toggle('grid-lit', !drums && gridLit.indexOf(n) >= 0);
       });
     });
   }
@@ -752,13 +803,14 @@
     pd.notes.forEach(function (n, i) {
       var c = el('button', 'pk' + (n == null ? ' none' : '') + (opts.pick && i === pick ? ' pick' : '')); c.type = 'button';
       c.setAttribute('aria-label', 'Key ' + i + (n == null ? ', no note yet' : ', ' + noteName(n) + ', note ' + n));
-      c.appendChild(el('b', '', n == null ? '–' : noteName(n)));
+      c.appendChild(el('b', '', n == null ? '–' : (opts.names || noteName)(n)));
       c.appendChild(el('span', 'pkn', 'key ' + i + (n != null && letters[n] ? ' · ' + letters[n] : '')));
       c.addEventListener('pointerdown', function (e) {
         e.preventDefault();
         if (opts.pick) { pick = pick === i ? -1 : i; paintSetup(); return; }
         if (n == null) return;
         try { c.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
+        if (String(opts.who).indexOf('drum:') === 0) { drumHit(n, 100, opts.who.slice(5)); return; }
         var w = opts.who === 'kw' ? kw() : opts.who; c.dataset.who = w; keyOn(n, 100, w);
       });
       var up = function () { if (n != null && c.dataset.who) { keyOff(n, c.dataset.who); delete c.dataset.who; } };
@@ -833,8 +885,9 @@
     function add(group, name, val) { var o = el('option', '', name); o.value = val; group.appendChild(o); }
     var g1 = el('optgroup'); g1.label = 'Starting layouts'; Object.keys(PAD_PRESETS).forEach(function (k) { add(g1, k, 'p:' + k); }); sel.appendChild(g1);
     if (Object.keys(myPads).length) { var g2 = el('optgroup'); g2.label = 'Yours'; Object.keys(myPads).forEach(function (k) { add(g2, k, 'm:' + k); }); sel.appendChild(g2); }
-    if (pd.changed) add(sel, pd.name + ' (changed)', '');
-    sel.value = pd.changed ? '' : (myPads[pd.name] ? 'm:' : 'p:') + pd.name;
+    var known = !pd.changed && (PAD_PRESETS[pd.name] || myPads[pd.name]);
+    if (!known) add(sel, pd.name + (pd.changed ? ' (changed)' : ''), '');   // changed, or sent by the Pico
+    sel.value = known ? (myPads[pd.name] ? 'm:' : 'p:') + pd.name : '';
   }
   function layoutFrom(v) { var name = v.slice(2), src = v[0] === 'p' ? PAD_PRESETS[name] : myPads[name]; return src ? copyPad(name, src) : null; }
   function paintSetup() {
@@ -939,7 +992,7 @@
   function syncInputs() {
     var live = {}, full = false;
     midiAccess.inputs.forEach(function (inp) { if (inp.state !== 'disconnected') live[inp.id] = inp; });
-    players.forEach(function (p) { if (p.input && p.input !== PRETEND && !live[p.input]) { allOff(p.id); p.input = null; p.key = null; p.mode = null; } });
+    players.forEach(function (p) { if (p.input && p.input !== PRETEND && !live[p.input]) { allOff(p.id); p.input = null; p.key = null; p.mode = null; p.layoutMode = null; } });
     Object.keys(live).forEach(function (id) {
       var inp = live[id], p = players.filter(function (x) { return x.input === id; })[0];
       if (!p) p = players.filter(function (x) { return !x.input; })[0] || newPlayer();
@@ -954,19 +1007,37 @@
   function fromInput(id, d) {
     var p = players.filter(function (x) { return x.input === id; })[0];
     if (!p) return;
-    var type = d[0] & 0xf0, a = d[1], b = d[2];
+    var type = d[0] & 0xf0, ch = d[0] & 0x0f, a = d[1], b = d[2];
+    if (ch === 9 && (type === 0x90 || type === 0x80)) { if (type === 0x90 && b > 0) drumHit(a, b, p.id); return; }
     if (type === 0x90 && b > 0) keyOn(a, b, p.id);
     else if (type === 0x80 || (type === 0x90 && b === 0)) keyOff(a, p.id);
     else if (type === 0xe0) setBend(Math.max(-1, Math.min(1, ((b << 7 | a) - 8192) / 8192)), p.id);
     else if (type === 0xb0 && a === CC_KEY) setPlayerKey(p, b);
-    else if (type === 0xb0 && a === CC_MODE) { p.mode = b; paintInfo(p); }
+    else if (type === 0xb0 && a === CC_SHIFT) { p.mode = b; paintInfo(p); }
+    else if (type === 0xb0 && a === CC_LAYOUT) { p.layoutMode = b; laterDraw(); }
+    else if (type === 0xb0 && a >= CC_PAD0 && a < CC_PAD0 + 16) setPadNote(p, a - CC_PAD0, b);
   }
   // A Pico can tell Jam Pad what it is doing, so its card works as the Pico's display (it has no screen of its own).
-  // These are MIDI control changes, a second kind of message besides notes:
-  //   midi.send(ControlChange(20, KEY))   my key is now KEY: the card shows it and its pad shifts to match
-  //   midi.send(ControlChange(21, n))     I'm in mode n (0 = play): the card shows it
-  // A Pico that never sends them works as before.
-  var CC_KEY = 20, CC_MODE = 21;
+  // These are MIDI control changes, a second kind of message besides notes; all are optional:
+  //   ControlChange(20, KEY)        my key is now KEY: the card shows it and its pad shifts to match
+  //   ControlChange(21, 1 or 0)     Shift is held (1) or let go (0): the card goes dashed while held
+  //   ControlChange(22, n)          my layout: 0 scale, 1 every note, 2 drums (drums are notes on channel 10)
+  //   ControlChange(32 + k, note)   pad k (0 to 15) plays this note (0 = no note): sent when the layout changes, so
+  //                                 the card's pad redraws itself in any layout, nothing to guess
+  var CC_KEY = 20, CC_SHIFT = 21, CC_LAYOUT = 22, CC_PAD0 = 32;
+  var LAYOUT_NAMES = ['Scale', 'Every note', 'Drums'];
+  var drawSoon = null;
+  function laterDraw() { clearTimeout(drawSoon); drawSoon = setTimeout(function () { savePlayers(); drawPlayers(); }, 40); }   // layouts arrive as a burst of 16
+  function setPadNote(p, k, note) {
+    if (!p.pad) p.pad = defaultPad();
+    if (k >= p.pad.notes.length) {   // a bigger layout than the card's: grow it to 4 x 4, keeping key numbers
+      var notes = []; for (var i = 0; i < 16; i++) notes.push(i < p.pad.notes.length ? p.pad.notes[i] : null);
+      p.pad.cols = 4; p.pad.rows = 4; p.pad.notes = notes;
+    }
+    p.pad.notes[k] = note === 0 ? null : note;   // 0 means "no note here" (a Shift pad, say)
+    p.pad.name = 'Sent by the Pico'; p.pad.changed = false;
+    laterDraw();
+  }
   function setPlayerKey(p, key) {
     if (!p.pad) p.pad = defaultPad();
     var shift = key - (p.pad.key || 60);
@@ -980,8 +1051,9 @@
   function paintInfo(p) {
     var c = cards[p.id]; if (!c) return;
     var bits = [];
-    if (p.key != null) bits.push('Key ' + noteName(p.key));
-    if (p.mode != null) bits.push(p.mode === 0 ? 'mode: play' : 'mode ' + p.mode);
+    if (p.layoutMode != null) bits.push(LAYOUT_NAMES[p.layoutMode] || 'Layout ' + p.layoutMode);
+    if (p.key != null && p.layoutMode !== 2) bits.push('Key ' + noteName(p.key));
+    if (p.mode) bits.push('Shift held');
     c.info.textContent = bits.join(' \u00b7 ');
     c.card.classList.toggle('moded', !!p.mode);
   }
@@ -1027,14 +1099,17 @@
       var setup = el('button', 'quiet', 'Set up'); setup.type = 'button'; setup.title = 'Change which note each key plays';
       setup.addEventListener('click', function () { openSetup(p.id); });
       tabs.appendChild(setup);
-      var vbox = el('div', p.show === 'piano' ? 'piano mini' : 'pad cardpad');
-      var cells = p.show === 'piano' ? renderMiniPiano(vbox, p.pad, p.id) : renderPad(vbox, p.pad, { who: p.id });
-      if (p.show === 'pad') vbox.style.maxWidth = (p.pad.cols * 56) + 'px';
+      var drums = p.layoutMode === 2, asPiano = p.show === 'piano' && !drums;   // drums always show as a pad
+      var vbox = el('div', asPiano ? 'piano mini' : 'pad cardpad' + (drums ? ' drums' : ''));
+      var cells = asPiano ? renderMiniPiano(vbox, p.pad, p.id) : renderPad(vbox, p.pad, { who: drums ? 'drum:' + p.id : p.id, names: drums ? drumName : null });
+      if (!asPiano) vbox.style.maxWidth = (p.pad.cols * 56) + 'px';
       var miss = el('div', 'pmiss');
       var lay = el('select'); lay.setAttribute('aria-label', p.name + ' pad layout'); fillLayouts(lay, p.pad);
       lay.addEventListener('change', function () { var pd = layoutFrom(lay.value); if (pd) { p.pad = pd; savePlayers(); drawPlayers(); } });
       var l3 = el('label', '', 'Pad layout'); l3.appendChild(lay);
-      card.append(top, info, stat, tabs, vbox, miss, l1, l3);
+      card.append(top, info, stat, tabs, vbox, miss);
+      if (!drums) card.append(l1);   // drums have their own sounds
+      card.append(l3);
       if (view.loops) card.append(l2);   // taking over a part only matters with loops on
       if (pretend) {
         var use = el('button', 'quiet puse', view.keysTo === p.id ? 'Playing from the laptop keys' : 'Play it from the laptop keys');
@@ -1049,15 +1124,17 @@
     paintKeys();
   }
   function paintCardMissing(p) {
-    var c = cards[p.id], m = missingFor(p.pad);
+    var c = cards[p.id], m = p.layoutMode === 2 ? [] : missingFor(p.pad);
     c.miss.textContent = m.length ? 'This song also needs ' + m.join(', ') + '.' : '';
   }
   // A card lights up in its colour while that player holds a note.
   function paintCard(id, n) {
     var c = cards[id]; if (!c) return;
-    var on = Object.keys(held).some(function (k) { return held[k].who === id; });
+    var on = Object.keys(held).some(function (k) { return held[k].who === id; }) ||
+      Object.keys(flashes).some(function (k) { return k.slice(0, k.lastIndexOf(':')) === id; });
     c.card.classList.toggle('on', on);
-    if (n !== undefined) c.stat.textContent = 'Playing ' + noteName(n) + ' (note ' + n + ')';
+    var p = playerById(id);
+    if (n !== undefined) c.stat.textContent = p && p.layoutMode === 2 ? 'Playing ' + drumName(n) : 'Playing ' + noteName(n) + ' (note ' + n + ')';
   }
   var pk = {};   // midi.js's pretend keyboard plays like the laptop keys (the Keys sound, or a pretend player)
   midi.onNote(function (n, v) { pk[n] = kw(); keyOn(n, v, pk[n]); });

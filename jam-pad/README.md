@@ -26,10 +26,12 @@ example and the ceiling for the student synth project; students then build their
   60), and it moves to the next pad, so pressing your keys in order fills the layout; save layouts by name (this
   browser); a Python `NOTES = [...]` list to compare with `code.py`. A song that needs notes a layout lacks says which.
   Later: a joystick and other parts beside the pads.
-- **A Pico can tell Jam Pad its key and mode**, so its card works as the Pico's display: MIDI control change 20 is
-  "my key" (`midi.send(ControlChange(20, KEY))`) and 21 is "my mode" (`ControlChange(21, n)`, 0 = play). The card
-  shows "Key D4 · mode: play", goes dashed in any other mode, and shifts its pad layout when the key changes (layouts
-  remember the key they were made for; presets are 60). Optional: a Pico that never sends them works as before.
+- **A Pico can tell Jam Pad what it's doing**, so its card works as the Pico's display (all optional MIDI control
+  changes): 20 = key (the card shows "Key D4" and its pad shifts to match), 21 = Shift held (1) or not (0; the card
+  goes dashed), 22 = layout (0 scale, 1 every note, 2 drums), 32 + k = the note on pad k (0 = none), sent when the
+  layout changes so the card's pad redraws itself in any layout. **Drums:** notes on channel 10 play General MIDI
+  drums (kick, snare, hats, clap, toms, crash, ride, rim, cowbell, shaker, tambourine, congas), made in the browser;
+  a drum card shows drum names, flashes on each hit, has no song lights and no Sound choice.
 - **Loops are the advanced part:** hidden until "Loops (advanced)" is ticked in the top bar; the loop's own controls
   (Play, tempo, scale, key, beats, loop menu) live in its panel. With loops off the keys play C major and player cards
   have no Part choice.
