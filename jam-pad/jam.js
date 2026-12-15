@@ -736,7 +736,7 @@
   };
   var myPads = store.get('jam-pads', {});
   function okPad(p) { return p && p.cols > 0 && p.rows > 0 && Array.isArray(p.notes) && p.notes.length === p.cols * p.rows; }
-  function copyPad(name, p) { return { name: name, cols: p.cols, rows: p.rows, notes: p.notes.slice(), changed: false }; }
+  function copyPad(name, p) { return { name: name, cols: p.cols, rows: p.rows, notes: p.notes.slice(), key: p.key || 60, changed: false }; }
   function defaultPad() { var f = Object.keys(PAD_PRESETS)[0]; return copyPad(f, PAD_PRESETS[f]); }
   var pad = store.get('jam-pad', null);          // the Keys panel's pad
   if (!okPad(pad)) pad = defaultPad();
@@ -876,7 +876,7 @@
     var pd = setupPad(), name = $('#padName').value.trim() || (pd.changed ? '' : pd.name);
     if (!name) { $('#padName').focus(); return; }
     if (PAD_PRESETS[name]) name += ' (mine)';
-    myPads[name] = { cols: pd.cols, rows: pd.rows, notes: pd.notes.slice() };
+    myPads[name] = { cols: pd.cols, rows: pd.rows, notes: pd.notes.slice(), key: pd.key || 60 };
     store.set('jam-pads', myPads); $('#padName').value = '';
     setSetupPad(copyPad(name, myPads[name]));
   });
@@ -939,7 +939,7 @@
   function syncInputs() {
     var live = {}, full = false;
     midiAccess.inputs.forEach(function (inp) { if (inp.state !== 'disconnected') live[inp.id] = inp; });
-    players.forEach(function (p) { if (p.input && p.input !== PRETEND && !live[p.input]) { allOff(p.id); p.input = null; } });
+    players.forEach(function (p) { if (p.input && p.input !== PRETEND && !live[p.input]) { allOff(p.id); p.input = null; p.key = null; p.mode = null; } });
     Object.keys(live).forEach(function (id) {
       var inp = live[id], p = players.filter(function (x) { return x.input === id; })[0];
       if (!p) p = players.filter(function (x) { return !x.input; })[0] || newPlayer();
@@ -958,6 +958,32 @@
     if (type === 0x90 && b > 0) keyOn(a, b, p.id);
     else if (type === 0x80 || (type === 0x90 && b === 0)) keyOff(a, p.id);
     else if (type === 0xe0) setBend(Math.max(-1, Math.min(1, ((b << 7 | a) - 8192) / 8192)), p.id);
+    else if (type === 0xb0 && a === CC_KEY) setPlayerKey(p, b);
+    else if (type === 0xb0 && a === CC_MODE) { p.mode = b; paintInfo(p); }
+  }
+  // A Pico can tell Jam Pad what it is doing, so its card works as the Pico's display (it has no screen of its own).
+  // These are MIDI control changes, a second kind of message besides notes:
+  //   midi.send(ControlChange(20, KEY))   my key is now KEY: the card shows it and its pad shifts to match
+  //   midi.send(ControlChange(21, n))     I'm in mode n (0 = play): the card shows it
+  // A Pico that never sends them works as before.
+  var CC_KEY = 20, CC_MODE = 21;
+  function setPlayerKey(p, key) {
+    if (!p.pad) p.pad = defaultPad();
+    var shift = key - (p.pad.key || 60);
+    if (shift) {
+      allOff(p.id);
+      p.pad.notes = p.pad.notes.map(function (n) { return n == null ? null : Math.max(0, Math.min(127, n + shift)); });
+    }
+    p.pad.key = key; p.key = key;
+    savePlayers(); drawPlayers();
+  }
+  function paintInfo(p) {
+    var c = cards[p.id]; if (!c) return;
+    var bits = [];
+    if (p.key != null) bits.push('Key ' + noteName(p.key));
+    if (p.mode != null) bits.push(p.mode === 0 ? 'mode: play' : 'mode ' + p.mode);
+    c.info.textContent = bits.join(' \u00b7 ');
+    c.card.classList.toggle('moded', !!p.mode);
   }
   function drawPlayers() {
     var box = $('#players'); box.replaceChildren(); cards = {};
@@ -978,6 +1004,7 @@
         top.append(x);
       }
       var pretend = p.input === PRETEND;
+      var info = el('div', 'pinfo');
       var stat = el('div', 'pstat', pretend ? 'Pretend player' : p.input ? 'Plugged in: play!' : 'Waiting for a Pico');
       var snd = el('select'); snd.setAttribute('aria-label', p.name + ' sound');
       Object.keys(allSounds()).forEach(function (k) { var o = el('option', '', k); o.value = k; snd.appendChild(o); });
@@ -1007,7 +1034,7 @@
       var lay = el('select'); lay.setAttribute('aria-label', p.name + ' pad layout'); fillLayouts(lay, p.pad);
       lay.addEventListener('change', function () { var pd = layoutFrom(lay.value); if (pd) { p.pad = pd; savePlayers(); drawPlayers(); } });
       var l3 = el('label', '', 'Pad layout'); l3.appendChild(lay);
-      card.append(top, stat, tabs, vbox, miss, l1, l3);
+      card.append(top, info, stat, tabs, vbox, miss, l1, l3);
       if (view.loops) card.append(l2);   // taking over a part only matters with loops on
       if (pretend) {
         var use = el('button', 'quiet puse', view.keysTo === p.id ? 'Playing from the laptop keys' : 'Play it from the laptop keys');
@@ -1015,9 +1042,9 @@
         use.addEventListener('click', function () { keysTo(view.keysTo === p.id ? null : p.id); });
         card.append(use);
       }
-      cards[p.id] = { card: card, stat: stat, cells: cells, miss: miss };
+      cards[p.id] = { card: card, stat: stat, cells: cells, miss: miss, info: info };
       box.appendChild(card);
-      paintCardMissing(p);
+      paintCardMissing(p); paintInfo(p);
     });
     paintKeys();
   }
