@@ -10,7 +10,7 @@ A printable/scannable cheat sheet for wiring and playing the Pico MIDI controlle
 |---|---|---|---|
 | **Pad 1 (left 4×4 matrix)** | `GP2–GP5` (rows), `GP6–GP9` (cols) | Pins `4–7`, `9–12` | `KIND = "matrix"` (via `grid.py`) |
 | **Pimoroni / NeoTrellis** *(alt to matrix)* | `GP4` (SDA), `GP5` (SCL) *(+ `GP17–19` LEDs on Pimoroni)* | Pins `6, 7` *(+ `22, 24, 25`)* | `KIND = "pimoroni"` |
-| **Pad 2 (right 4×4 matrix, optional)** | `GP12–GP15` (rows), `GP18–GP21` (cols) | Pins `16–17, 19–20`, `24–27` | Auto-detected on first press (or `Shift + 7`) |
+| **Pad 2 (right 4×4 matrix, optional)** | `GP12–GP15` (rows), `GP18–GP21` (cols) | Pins `16–17, 19–20`, `24–27` | Auto-detected on first press (`Shift + 7`); `PAD2_ROTATE_180 = True` |
 | **Pedal 1 (Sustain / Kick)** | `GP10` + `GND` | Pin `14` + Pin `13` | `PEDAL_PIN = board.GP10` |
 | **Pedal 2 (reserved: DIY looper)** | `GP11` + `GND` | Pin `15` + Pin `13` | *(reserved)* |
 | **Joystick (optional)** | `GP26` (X), `GP27` (Y), `GP16` (click) | Pins `31, 32, 21` | `USE_STICK = True` |

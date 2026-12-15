@@ -34,6 +34,7 @@ from grid import Grid
 KIND = "matrix"                    # or "pimoroni"
 PAD2_ROWS = (board.GP12, board.GP13, board.GP14, board.GP15)
 PAD2_COLS = (board.GP18, board.GP19, board.GP20, board.GP21)
+PAD2_ROTATE_180 = True             # True = Pad 2 placed upside down (180°) so cables exit cleanly away from the middle
 
 KEY = 60
 SCALE = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24, 26]
@@ -227,7 +228,7 @@ def all_events():
             if ev.pressed and not two_pads:
                 set_two_pads(True)
             if two_pads:
-                k = ev.key_number
+                k = (15 - ev.key_number) if PAD2_ROTATE_180 else ev.key_number
                 yield (k // 4) * 8 + 4 + (k % 4), ev.pressed
             ev = pad2.events.get()
 

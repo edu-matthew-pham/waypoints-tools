@@ -131,7 +131,7 @@
       <tbody>
         <tr><td><b>Pad 1 (left 4×4 matrix)</b></td><td><code>GP2–GP5</code> (rows), <code>GP6–GP9</code> (cols)</td><td>Pins 4–7, 9–12</td><td><code>KIND = "matrix"</code> (via <code>grid.py</code>)</td></tr>
         <tr><td><b>Pimoroni / NeoTrellis</b> <i>(alt)</i></td><td><code>GP4</code> (SDA), <code>GP5</code> (SCL) <i>(+ <code>GP17–19</code> LEDs)</i></td><td>Pins 6, 7 <i>(+ 22, 24, 25)</i></td><td><code>KIND = "pimoroni"</code></td></tr>
-        <tr><td><b>Pad 2 (right 4×4 matrix)</b></td><td><code>GP12–GP15</code> (rows), <code>GP18–GP21</code> (cols)</td><td>Pins 16–17, 19–20, 24–27</td><td>Auto-detected on first Pad 2 press (or <code>Shift + 7</code>)</td></tr>
+        <tr><td><b>Pad 2 (right 4×4 matrix)</b></td><td><code>GP12–GP15</code> (rows), <code>GP18–GP21</code> (cols)</td><td>Pins 16–17, 19–20, 24–27</td><td>Auto-detected on first press (<code>Shift + 7</code>); <code>PAD2_ROTATE_180 = True</code></td></tr>
         <tr><td><b>Pedal 1 (Sustain / Kick)</b></td><td><code>GP10</code> + <code>GND</code></td><td>Pin 14 + Pin 13</td><td><code>PEDAL_PIN = board.GP10</code> (auto-polarity)</td></tr>
         <tr><td><b>Pedal 2 (reserved: looper)</b></td><td><code>GP11</code> + <code>GND</code></td><td>Pin 15 + Pin 13</td><td><i>reserved for future DIY looper</i></td></tr>
         <tr><td><b>Joystick (optional)</b></td><td><code>GP26</code> (X), <code>GP27</code> (Y), <code>GP16</code> (click)</td><td>Pins 31, 32, 21</td><td><code>USE_STICK = True</code></td></tr>
