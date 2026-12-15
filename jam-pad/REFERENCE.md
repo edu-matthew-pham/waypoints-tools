@@ -10,7 +10,7 @@ A printable/scannable cheat sheet for wiring and playing the Pico MIDI controlle
 |---|---|---|---|
 | **Pad 1 (left 4×4 matrix)** | `GP2–GP5` (rows), `GP6–GP9` (cols) | Pins `4–7`, `9–12` | `KIND = "matrix"` (via `grid.py`) |
 | **Pimoroni / NeoTrellis** *(alt to matrix)* | `GP4` (SDA), `GP5` (SCL) *(+ `GP17–19` LEDs on Pimoroni)* | Pins `6, 7` *(+ `22, 24, 25`)* | `KIND = "pimoroni"` |
-| **Pad 2 (right 4×4 matrix, optional)** | `GP12–GP15` (rows), `GP18–GP21` (cols) | Pins `16–17, 19–20`, `24–27` | `TWO_PADS = True` |
+| **Pad 2 (right 4×4 matrix, optional)** | `GP12–GP15` (rows), `GP18–GP21` (cols) | Pins `16–17, 19–20`, `24–27` | Auto-detected on first press (or `Shift + 7`) |
 | **Pedal 1 (Sustain / Kick)** | `GP10` + `GND` | Pin `14` + Pin `13` | `PEDAL_PIN = board.GP10` |
 | **Pedal 2 (reserved: DIY looper)** | `GP11` + `GND` | Pin `15` + Pin `13` | *(reserved)* |
 | **Joystick (optional)** | `GP26` (X), `GP27` (Y), `GP16` (click) | Pins `31, 32, 21` | `USE_STICK = True` |
@@ -30,6 +30,7 @@ Hold the **bottom-right pad** (`pad 15` on 4×4, `pad 31` on 8×4) and press a p
 | **1** | **Every note** — chromatic semitones from `KEY` |
 | **2** | **Drums / Split** — 4×4: MPC Drum Kit (ch 10); 8×4: Split (left 4×4 Drums, right 4×4 Scale) |
 | **3** *(8×4 only)* | **Piano** — 2-octave piano layout (black keys on rows 0 & 2, white keys on rows 1 & 3) |
+| **7** | **Toggle 4×4 / 8×4** *(also auto-switches to 8×4 the first time any Pad 2 key is pressed)* |
 | **9** | **Octave down** (`KEY - 12`, down to C1 / note 24 — ideal for Bass) |
 | **10** | **Octave up** (`KEY + 12`, up to C6 / note 84) |
 | **12** | **Reset key to C4** (`KEY = 60`) |

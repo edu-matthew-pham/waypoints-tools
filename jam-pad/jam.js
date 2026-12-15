@@ -1394,7 +1394,11 @@
     else if (type === 0xb0 && a === 74) setFilter(b, p.id);
     else if (type === 0xb0 && a === CC_KEY) setPlayerKey(p, b);
     else if (type === 0xb0 && a === CC_SHIFT) { p.mode = b; paintInfo(p); }
-    else if (type === 0xb0 && a === CC_LAYOUT) { p.layoutMode = b; laterDraw(); }
+    else if (type === 0xb0 && a === CC_LAYOUT) {
+      p.layoutMode = b;
+      if (p.pad && p.pad.cols === 8 && b <= 2) { p.pad.cols = 4; p.pad.rows = 4; p.pad.notes = p.pad.notes.slice(0, 16); }
+      laterDraw();
+    }
     else if (type === 0xb0 && a >= CC_PAD0 && a < CC_PAD0 + 32) setPadNote(p, a - CC_PAD0, b);
   }
   // A Pico can tell Jam Pad what it is doing, so its card works as the Pico's display (it has no screen of its own).
