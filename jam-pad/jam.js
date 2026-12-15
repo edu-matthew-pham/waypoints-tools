@@ -2070,6 +2070,44 @@
     if (looper.state === 'play') micStartAll((A.ctx.currentTime - looper.t0) % looper.dur);
     paintLooper();
   }
+  function audioBufferToWav(buf) {
+    var sr = buf.sampleRate, ch = buf.getChannelData(0), n = ch.length;
+    var ab = new ArrayBuffer(44 + n * 2), v = new DataView(ab);
+    function str(off, s) { for (var i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); }
+    str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE');
+    str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, 'data'); v.setUint32(40, n * 2, true);
+    for (var i = 0; i < n; i++) {
+      var s = Math.max(-1, Math.min(1, ch[i]));
+      v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    }
+    return new Blob([ab], { type: 'audio/wav' });
+  }
+  function looperExport() {
+    if (!looper.layers.length) return;
+    var midiEvs = [], progs = {}, audioIdx = 0;
+    looper.layers.forEach(function (layer) {
+      (layer.midi || []).forEach(function (ev) {
+        if (ev.type === 'drum') {
+          midiEvs.push({ t: ev.t, d: [0x99, ev.n, Math.min(127, ev.vel || 100)] });
+          midiEvs.push({ t: Math.min(looper.dur, ev.t + 0.08), d: [0x89, ev.n, 0] });
+        } else if (ev.type === 'on' || ev.type === 'off') {
+          var sid = ev.soundId || 'synth', ch = lpChanFor(sid);
+          if (progs[ch] === undefined) progs[ch] = gmProgramForSound(sid);
+          midiEvs.push({ t: ev.t, d: [(ev.type === 'on' ? 0x90 : 0x80) | ch, ev.n, ev.type === 'on' ? Math.min(127, ev.vel || 100) : 0] });
+        }
+      });
+      if (layer.audioBuf) {
+        audioIdx++;
+        download(audioBufferToWav(layer.audioBuf), 'jam-loop-audio-' + audioIdx + '.wav');
+      }
+    });
+    if (midiEvs.length) {
+      Object.keys(progs).forEach(function (ch) { midiEvs.push({ t: 0, d: [0xc0 | Number(ch), progs[ch]] }); });
+      download(midiFile(midiEvs, 120), 'jam-loop.mid');
+    }
+  }
   function looperClear() {
     clearInterval(looper.timer); looper.timer = null;
     lpAllOff();
@@ -2106,6 +2144,7 @@
     $('#loopStopBtn').disabled = st === 'empty' || st === 'stopped';
     $('#loopUndoBtn').disabled = st === 'empty' || st === 'rec';
     $('#loopClearBtn').disabled = st === 'empty';
+    $('#loopExportBtn').disabled = !n;
     $('#looperBar').hidden = st === 'empty';
     $('#looperFill').className = 'loopfill ' + (st === 'rec' || st === 'overdub' || st === 'play' ? st : '');
     var msg = st === 'empty' ? 'Ready — tap Pedal 2 or Record to start a loop.'
@@ -2130,6 +2169,7 @@
   $('#loopStopBtn').addEventListener('click', looperStop);
   $('#loopUndoBtn').addEventListener('click', looperUndo);
   $('#loopClearBtn').addEventListener('click', looperClear);
+  $('#loopExportBtn').addEventListener('click', looperExport);
 
   // ---------- Start ----------
   if (!SCALES[st.scale] || !(st.beats === 8 || st.beats === 16)) st = clone(STARTERS['Pentatonic groove']);
