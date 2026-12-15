@@ -109,6 +109,7 @@ function rewire(list) {
     if (p.type === 'buttons') p.pins.forEach((x) => pins.add(x));
     if (p.type === 'keypad') [...p.rows, ...p.cols].forEach((x) => pins.add(x));
     if (p.type === 'stick') pins.add(p.press);
+    if (p.type === 'pedal') pins.add(p.pin);
   }
   watched = [...pins];
   for (const i of watched) unlisten.push(mcu.gpio[i].addListener(settle));

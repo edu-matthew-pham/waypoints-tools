@@ -8,9 +8,10 @@
 // Arrow keys move the stick while it has focus; Space or Enter on a focused control presses it.
 
 const STICK = { type: 'stick', x: 26, y: 27, press: 16 };
+const PEDAL = { type: 'pedal', pin: 10 };
 export const LAYOUTS = {
-  buttons: { label: '8 buttons (GP2–GP9)', parts: [{ type: 'buttons', pins: [2, 3, 4, 5, 6, 7, 8, 9], keys: 'asdfghjk' }, STICK] },
-  keypad: { label: '4×4 keypad (GP2–GP9)', parts: [{ type: 'keypad', rows: [2, 3, 4, 5], cols: [6, 7, 8, 9], keys: '1234qwerasdfzxcv' }, STICK] },
+  buttons: { label: '8 buttons (GP2–GP9)', parts: [{ type: 'buttons', pins: [2, 3, 4, 5, 6, 7, 8, 9], keys: 'asdfghjk' }, STICK, PEDAL] },
+  keypad: { label: '4×4 keypad (GP2–GP9)', parts: [{ type: 'keypad', rows: [2, 3, 4, 5], cols: [6, 7, 8, 9], keys: '1234qwerasdfzxcv' }, STICK, PEDAL] },
 };
 const STORE = 'wp-picosim:parts';
 const ADC_PINS = [26, 27, 28, 29];   // GP26 is ADC channel 0, and so on
@@ -38,6 +39,7 @@ export function mountParts(root, send) {
       if (p.type === 'buttons') { row.append(buttonsPart(p)); hints.push(`Computer keys ${spaced(p.keys)} press the buttons.`); }
       else if (p.type === 'keypad') { row.append(keypadPart(p, n)); hints.push(`Computer keys ${p.keys.toUpperCase().match(/.{1,4}/g).join(' / ')} press the keypad rows.`); }
       else if (p.type === 'stick') { row.append(stickPart(p)); hints.push(`Drag the stick or use the arrow keys on it; hold Press for GP${p.press}.`); }
+      else if (p.type === 'pedal') { row.append(pedalPart(p)); hints.push(`Hold Pedal for GP${p.pin} (sustain or kick).`); }
     });
     hint.textContent = hints.join(' ');
   }
@@ -104,6 +106,18 @@ export function mountParts(root, send) {
     release.push(() => set(false), home);
     box.append(stick, pressB);
     return box;
+  }
+
+  // ---- Foot pedal (a momentary switch on a pin, e.g. GP10 for sustain or kick) ----
+  function pedalPart(p) {
+    const b = el('button', 'part press', el('b', '', 'Pedal'), el('small', '', 'GP' + p.pin));
+    b.title = `Foot pedal switch on GP${p.pin}`;
+    b.setAttribute('aria-label', `Pedal on GP${p.pin}`);
+    let pressed = false;
+    const set = (down) => { if (pressed === down) return; pressed = down; b.classList.toggle('down', down); send({ button: p.pin, down }); };
+    hold(b, () => set(true), () => set(false));
+    release.push(() => set(false));
+    return b;
   }
 
   function releaseAll() { for (const r of release) r(); }

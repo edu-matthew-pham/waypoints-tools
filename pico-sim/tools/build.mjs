@@ -3,11 +3,12 @@
 //   cd pico-sim && npm install && npm run build
 import { build } from 'esbuild';
 import { readFileSync, readdirSync, writeFileSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const here = new URL('..', import.meta.url);
 const read = (p) => readFileSync(new URL(p, here), 'utf8');
 const bundle = async (entry, define = {}) => (await build({
-  entryPoints: [new URL(entry, here).pathname], bundle: true, minify: true, format: 'iife', write: false,
+  entryPoints: [fileURLToPath(new URL(entry, here))], bundle: true, minify: true, format: 'iife', write: false,
   target: 'es2022', legalComments: 'none', define,
 })).outputFiles[0].text.trimEnd();
 
