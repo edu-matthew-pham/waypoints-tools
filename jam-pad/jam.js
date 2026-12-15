@@ -178,7 +178,11 @@
     } catch (e) { /* dry synth only */ }
     var len = Math.floor(ctx.sampleRate * 0.5), noise = ctx.createBuffer(1, len, ctx.sampleRate), d = noise.getChannelData(0);
     for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    A = { ctx: ctx, bus: bus, synthBus: synthBus, comp: comp, tap: tap, noise: noise };
+    // Shared subtle vibrato LFO for Synth CC 1 (Modulation).
+    var vibOsc = ctx.createOscillator(), vibGain = ctx.createGain();
+    vibOsc.frequency.value = 5.5; vibGain.gain.value = 0;
+    vibOsc.connect(vibGain); vibOsc.start();
+    A = { ctx: ctx, bus: bus, synthBus: synthBus, synthFilter: synthFilter, vibGain: vibGain, comp: comp, tap: tap, noise: noise };
     return A;
   }
 
@@ -471,7 +475,7 @@
 
   // Notes being held: the note sounds until you let go, then releases. Each note belongs to someone ("who"):
   // 'k' is the Keys panel (laptop keys, mouse, pretend keyboard); a player's id is one Pico or MIDI keyboard.
-  var held = {}, bends = {}, sustains = {};
+  var held = {}, bends = {}, sustains = {}, mods = {}, filters = {};
   function soundIdFor(who) { var p = who === 'k' ? null : playerById(who); return p ? p.sound : keySoundId; }
   function soundFor(who) {
     var id = soundIdFor(who);
@@ -502,6 +506,7 @@
       var s = Object.assign({}, soundFor(who)), t = a.ctx.currentTime;
       var o = a.ctx.createOscillator(), g = a.ctx.createGain();
       o.type = s.wave; o.frequency.value = freq(n); o.detune.value = (bends[who] || 0) * 200;
+      if (a.vibGain) a.vibGain.connect(o.detune);
       var peak = s.volume * Math.min(1, vel / 100);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + s.attack);
       o.connect(g); g.connect(a.synthBus); o.start(t);
@@ -546,6 +551,8 @@
   function allOff(who) {
     who = who || 'k';
     if (sustains[who]) { sustains[who] = false; gm.cc(chanFor(who), 64, 0); }
+    if (mods[who]) { mods[who] = 0; gm.cc(chanFor(who), 1, 0); if (A && A.vibGain) A.vibGain.gain.setTargetAtTime(0, A.ctx.currentTime, 0.02); }
+    if (filters[who] != null) { delete filters[who]; gm.cc(chanFor(who), 74, 64); if (A && A.synthFilter) A.synthFilter.frequency.setTargetAtTime(4200, A.ctx.currentTime, 0.02); }
     Object.keys(held).forEach(function (id) {
       var v = held[id];
       if (v.who === who) { delete held[id]; stopHeldVoice(v); recPush([0x80 | chanFor(who), v.n, 0]); }
@@ -557,6 +564,30 @@
     if (!A) return;
     if (isGm(soundIdFor(who))) gm.bend(chanFor(who), b);
     Object.keys(held).forEach(function (id) { if (held[id].who === who && !held[id].gm) held[id].o.detune.setTargetAtTime(b * 200, A.ctx.currentTime, 0.01); });
+  }
+  function setMod(val, who) {
+    who = who || 'k';
+    var ch = chanFor(who);
+    mods[who] = val;
+    gm.cc(ch, 1, val);
+    recPush([0xb0 | ch, 1, val]);
+    if (A && A.vibGain) A.vibGain.gain.setTargetAtTime((val / 127) * 35, A.ctx.currentTime, 0.02);
+    var p = who === 'k' ? null : playerById(who);
+    if (p) paintInfo(p);
+  }
+  function setFilter(val, who) {
+    who = who || 'k';
+    var ch = chanFor(who);
+    filters[who] = val;
+    gm.cc(ch, 74, val);
+    recPush([0xb0 | ch, 74, val]);
+    if (A && A.synthFilter) {
+      // Logarithmic sweep: 0 -> ~500 Hz, 64 -> ~2600 Hz, 127 -> ~12000 Hz
+      var hz = 500 * Math.pow(24, val / 127);
+      A.synthFilter.frequency.setTargetAtTime(hz, A.ctx.currentTime, 0.02);
+    }
+    var p = who === 'k' ? null : playerById(who);
+    if (p) paintInfo(p);
   }
 
   // ---------- The loop: a look-ahead timer schedules each beat on the audio clock ----------
@@ -1345,7 +1376,9 @@
     if (type === 0x90 && b > 0) keyOn(a, b, p.id);
     else if (type === 0x80 || (type === 0x90 && b === 0)) keyOff(a, p.id);
     else if (type === 0xe0) setBend(Math.max(-1, Math.min(1, ((b << 7 | a) - 8192) / 8192)), p.id);
+    else if (type === 0xb0 && a === 1) setMod(b, p.id);
     else if (type === 0xb0 && a === 64) setSustain(b, p.id);
+    else if (type === 0xb0 && a === 74) setFilter(b, p.id);
     else if (type === 0xb0 && a === CC_KEY) setPlayerKey(p, b);
     else if (type === 0xb0 && a === CC_SHIFT) { p.mode = b; paintInfo(p); }
     else if (type === 0xb0 && a === CC_LAYOUT) { p.layoutMode = b; laterDraw(); }
@@ -1399,6 +1432,8 @@
     if (p.key != null && p.layoutMode !== 2) bits.push('Key ' + noteName(p.key));
     if (p.mode) bits.push('Shift held');
     if (sustains[p.id]) bits.push('Sustain');
+    if (mods[p.id] > 8) bits.push('Mod');
+    if (filters[p.id] != null && Math.abs(filters[p.id] - 64) > 8) bits.push('Filter');
     c.info.textContent = bits.join(' \u00b7 ');
     c.card.classList.toggle('moded', !!p.mode);
   }

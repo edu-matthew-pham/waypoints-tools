@@ -47,7 +47,10 @@ production tool.
 |---|---|---|
 | Note on/off, channel 1–9, 11–16 | a note | plays it in the player's sound; lights the player's pad |
 | Note on, channel 10 | a drum (General MIDI number) | hits the drum; flashes the pad |
+| Pitch bend (`0xE0`) | pitch bend (±2 semitones; joystick X) | bends GM and Synth notes |
+| Control change 1 | modulation / vibrato (joystick Y) | forwards to GM / Synth vibrato LFO; card shows "Mod" |
 | Control change 64 | sustain pedal (≥64 down, <64 up) | forwards to GM / holds Synth notes; card shows "Sustain" |
+| Control change 74 | filter brightness (joystick Y alt mode) | forwards to GM / sweeps Synth low-pass; card shows "Filter" |
 | Control change 20 | my key (a note number) | card shows "Key D4"; the pad shifts by the change |
 | Control change 21 | Shift held (1) or let go (0) | card goes dashed, "Shift held" |
 | Control change 22 | my layout: 0 scale, 1 every note, 2 drums | card shows the name; drums show drum names |
