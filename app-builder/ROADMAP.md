@@ -428,6 +428,19 @@ mixed-ability Year 10 classes where classical OOP is a reach).
      showcase apps; polish `play-page.js` ("Made with …" + optional Remix); add Table/Drawing Export (`.csv`/`.json`/`.png`).
 5. **Phase 5 — Later sustainability (parked until adoption):** see §16.
 
+**Built 16 Dec 2026 (Phases 1–3 + anti-redundancy):** `Dropdown` (options, List, or Table column), Project Themes,
+CodeMirror Editable Event Text, `Tabs`, `Cards` (Repeater), Extensions (`charts`, `synth`, `midi`), in-editor
+CodeMirror `Embed` box with starters + headless toggle, Run full-screen toggle, collapsible dark `● LIVE` table
+monitor, `Set list` (`[…]`, `split()`, `indexOf()`, `find()`), `Key.last`, and `Create copy` / `Destroy` (visual OOP).
+
+**Next structural priorities (cannot be substituted by a Function):**
+- **Object Groups / Families** (§11): group objects for one-line `Show`/`Hide` of `Tabs` panels and shared click events.
+- **Shared objects ("Show on all screens")** (§11): persistent nav bar, `Tabs`, or headless `Embed` across screens.
+- **`Stack` layout / Design align & distribute** (§5): remove manual `x`/`y` spacing arithmetic.
+- **Advanced / Year 9–10 tutorials:** `guide: open` behavioural checks (no locked ring, works in Blocks or Editable
+  Event Text), a "Patterns & Extensions" tab of 5–10 min remixable micro-guides (Table-driven UI, Visual OOP grids,
+  Clean Event Text, Extensions, Recreate an extension in `Embed`), and a Patterns section in `guide/index.html`.
+
 ## 16. Flagship positioning and later sustainability *(idea, 16 Dec 2026, Matthew; not planned in detail)*
 
 Aim: make App Builder a flagship, marketable tool for schools — focus on the **free layer first** so built apps look

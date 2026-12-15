@@ -48,3 +48,28 @@ test('listSetAll with list literal and split(), plus Key.last and indexOf()', ()
   assert.deepEqual(back.errors, []);
   assert.equal(eventText(back.project), txt);
 });
+
+test('find(Table, field, value) looks up a matching row and allows reading its fields', () => {
+  const p = checkProject(newProject('FindTest'));
+  p.variables.push(
+    { name: 'Songs', table: { fields: [{ name: 'title', type: 'text' }, { name: 'notes', type: 'text' }] }, value: [{ title: 'Twinkle', notes: '0,0,4,4' }, { title: 'Ode', notes: '2,2,3,4' }] },
+    { name: 'Cur', value: [] },
+  );
+  const s = p.screens[0];
+  const btn = addObject(s, 'button').obj; btn.name = 'PickOde';
+  const msg = addObject(s, 'text').obj; msg.name = 'Msg';
+  s.events.push(newEvent({
+    conds: [{ type: 'onClicked', target: 'PickOde' }],
+    actions: [
+      { type: 'listSetAll', list: 'Cur', value: 'split(find(Songs, "title", "Ode").notes, ",")' },
+      { type: 'setText', target: 'Msg', value: 'find(Songs, "title", "Twinkle").notes' },
+    ],
+  }));
+
+  const rt = new Runtime(p, {});
+  rt.start();
+  rt.click(rt.instancesOf('PickOde')[0].id);
+  assert.deepEqual(rt.listOf('Cur'), ['2', '2', '3', '4']);
+  assert.equal(rt.instancesOf('Msg')[0].props.text, '0,0,4,4');
+  assert.deepEqual(rt.errors, []);
+});

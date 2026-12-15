@@ -258,6 +258,13 @@ FUNCS.contains = { n: 2, f: (t, part) => fmt(t).includes(fmt(part)) };
 FUNCS.join = { n: 2, f: (l, sep) => needList(l, 'join').map(fmt).join(fmt(sep)) };
 FUNCS.split = { n: 2, f: (t, sep) => { const s = fmt(t); return s === '' ? [] : s.split(fmt(sep)).map((x) => x.trim()); } };
 FUNCS.indexOf = { n: 2, f: (l, v) => needList(l, 'indexOf').findIndex((x) => compare(x, '=', v)) };
+FUNCS.find = { n: 3, f: (rows, field, val) => {
+  needList(rows, 'find');
+  const key = fmt(field);
+  const hit = rows.find((r) => isRecord(r) && key in r && compare(r[key], '=', val));
+  if (!hit) throw new ExprError(`No row has ${key} = "${fmt(val)}"`);
+  return hit;
+} };
 // Construct names, so code copied from a Construct tutorial still works
 FUNCS.uppercase = FUNCS.upper;
 FUNCS.lowercase = FUNCS.lower;
