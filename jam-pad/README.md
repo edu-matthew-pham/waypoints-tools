@@ -43,8 +43,13 @@ example and the ceiling for the student synth project; students then build their
   loops; your own loops are saved in this browser.
 - **Keys:** laptop keys, mouse or touch, or MIDI. By default the middle row (A to ;) plays the scale's notes and the
   top row the same an octave up; "every note" switches to a piano layout. Z and X change the octave.
-- **Sound:** wave, attack, release and volume (the lessons' words), five presets, and your own saved sounds, which
-  can also be the grid's sound.
+- **Sound:** General MIDI instruments (SpessaSynth playing GeneralUser GS 2.0.3 from `../pico-sim/sound/`, lazy-loaded
+  per instrument with automatic synth fallback) plus Jam Pad's own synth voices (wave, attack, release and volume —
+  the lessons' words — routed through a gentle low-pass filter and light reverb), five presets, and your own saved
+  sounds. **Drums:** Acoustic (the recorded GM drum kit, `drums.sf3`) or Electronic (rebuilt 808-style in the browser,
+  also the instant fallback).
+  - `vendor/spessasynth.min.js` is a pre-built browser bundle of `spessasynth_lib` (no build step for Jam Pad). To
+    rebuild it after updating `pico-sim`, run `cd pico-sim && npm ci` then `node jam-pad/vendor/rebuild.mjs`.
 - **Light-up guide:** four starter loops (marked "♪ melody") come with a melody to learn. As the loop plays, the
   key to press lights gold and the next one is outlined; a tick box turns the lights off so students can play it on
   their own. The melody is stored as scale steps (`guide: [beat, row, length]`), so it follows the key and the
@@ -59,7 +64,7 @@ example and the ceiling for the student synth project; students then build their
   `web-helpers/midi.js`, unchanged, used only for its pretend keyboard where Web MIDI is missing (it plays the Keys
   sound). Chrome or Edge; Safari has no Web MIDI.
 - **Record:** the loop and what you play, downloaded as a `.mid` file (keys channel 1, grid channel 2, players
-  channels 3 to 8, drums channel 10) or as a sound file.
+  channels 3 to 8, drums channel 10, with GM program changes for each channel's chosen sound) or as a sound file.
 
 Static, no accounts, nothing sent anywhere; storage is per browser (`localStorage`).
 

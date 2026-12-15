@@ -49,27 +49,26 @@ production tool.
 `pico/code.py` is a reference program that sends all of these (it needs the course's `grid.py` beside it and
 `adafruit_midi` in `lib`).
 
-## Next: better sounds (agreed plan, not built)
-The made-in-browser drums sound thin, and the synth voices are plain (deliberately: one oscillator with wave, attack
-and release, matching the lessons).
-1. **Instruments:** reuse the Pico simulator's General MIDI sound (SpessaSynth, Apache-2.0, playing GeneralUser GS 2.0.3
-   under its own licence; see `../pico-sim/src/gm.js` and `../pico-sim/sound/`). Each player's Sound choice gets two
-   groups: **Synth** (Jam Pad's own) and **Instruments** (a short General MIDI list: piano, electric piano, organ,
-   guitar, bass, strings, marimba, flute, synth lead or similar). Same sounds as the simulator.
-2. **Drums, two kits:** **Acoustic** (the recorded GM kit, `../pico-sim/sound/generaluser/drums.sf3`, 707 KB) and
-   **Electronic** (Jam Pad's drums rebuilt 808-style: kick = click + pitch sweep; snare = tone + noise; hats = six
-   square waves through a band-pass filter; clap = noise bursts with a tail). Electronic is the fallback.
-3. **Warmer synth:** a gentle low-pass filter and a little reverb on Jam Pad's own voices; keep wave, attack and release
-   as the visible controls.
+## Better sounds (built, needs listening check)
+Implemented using the Pico simulator's General MIDI sound (SpessaSynth, Apache-2.0, playing GeneralUser GS 2.0.3 from
+`../pico-sim/sound/`):
+1. **Instruments:** `vendor/spessasynth.min.js` (pre-built via `node jam-pad/vendor/rebuild.mjs` using `pico-sim`'s
+   `esbuild`, keeping Jam Pad zero-build). Each Sound menu (Keys, Grid, Player cards) has **Instruments** (12 curated GM
+   voices, default for Keys and new Players) and **Synth** (the 5 presets + user-saved sounds). Soundfonts lazy-load per
+   instrument; until ready (or if AudioWorklet is unavailable), a matching Synth preset plays as fallback.
+2. **Drums, two kits:** **Acoustic** (default; `../pico-sim/sound/generaluser/drums.sf3`) and **Electronic (808)**
+   (rebuilt 808-style kick, snare, 6-oscillator metallic hats, and staggered-burst clap; also the instant fallback).
+   Selectable in the Sound panel and on drum-layout player cards.
+3. **Warmer synth:** Synth voices route through a gentle low-pass filter (4.2 kHz) and subtle stereo reverb (~16% wet);
+   wave, attack, release and volume remain the only visible synth controls (dimmed when a GM instrument is picked).
+4. **Recording:** `.mid` exports now write MIDI Program Changes at `t = 0` (and on mid-recording sound changes) for Keys,
+   Grid and each Player channel. GM and Acoustic drums route through `A.bus`, so audio recordings capture them too.
 
-Choices to settle first (check with the project owner):
-- **Getting SpessaSynth into Jam Pad without a build step.** Jam Pad is plain static files; pico-sim bundles
-  `spessasynth_lib` with esbuild. Lean: a small pre-built bundle committed in `jam-pad/vendor/`, with a note on how to
-  rebuild it.
-- **Where the sound files live.** Load `../pico-sim/sound/` (no copy, but ties Jam Pad to pico-sim's folder), or move
-  `sound/` to a shared folder used by both (cleaner; touches pico-sim and its tests). Don't copy the 16 MB.
-- **Performance** on a Raspberry Pi with several General MIDI players; keep the simple synth as the fallback.
-- **Recording:** write instrument choices into the `.mid` as program changes.
+Open follow-ups for later:
+- **Shared sound folder:** currently loads `../pico-sim/sound/` without touching `pico-sim`. Moving `sound/` to a
+  top-level shared folder can wait until both tools settle.
+- **Raspberry Pi check:** lazy loading + automatic fallback are in place; test on a real Pi with 4–6 GM players and add
+  a low-CPU toggle only if needed.
 
 ## Other ideas (not agreed)
 A timing offset if keypads read late; more scales on Shift; a colour per drum family; joystick, knob and lever parts

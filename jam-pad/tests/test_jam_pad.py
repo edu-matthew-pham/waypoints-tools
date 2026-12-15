@@ -7,12 +7,29 @@ Each check prints a line; the script stops at the first failure and lists any pa
 behaviour, not sound: listen to the page yourself too, and look at it (screenshots go to jam-pad/tests/out/).
 """
 import asyncio
+import functools
+import http.server
 import pathlib
+import threading
 from playwright.async_api import async_playwright
 
 HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
 PAGE = (HERE.parent / 'index.html').as_uri()
 OUT = HERE / 'out'
+
+
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, format, *args):
+        pass
+
+
+def start_server():
+    handler = functools.partial(QuietHandler, directory=str(ROOT))
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    return srv, f'http://127.0.0.1:{srv.server_address[1]}/jam-pad/index.html'
 
 # Pretend Web MIDI: fake.plug(id) / fake.unplug(id) / fake.send(id, [bytes]) act like Picos being plugged in and played.
 FAKE_MIDI = """
@@ -36,12 +53,12 @@ def check(name, ok, got=''):
         raise SystemExit(1)
 
 
-async def fresh(browser):
+async def fresh(browser, url=PAGE):
     page = await browser.new_page(viewport={'width': 1280, 'height': 1100})
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     await page.add_init_script(FAKE_MIDI)
-    await page.goto(PAGE)
+    await page.goto(url)
     return page, errors
 
 
@@ -136,6 +153,54 @@ async def main():
         await page.wait_for_timeout(200)
         check('layouts are remembered after a reload', (await page.evaluate('jam.players()[1].pad.notes[0]')) == 48)
         check('no page errors (pretend, set up)', not errors, errors)
+        await page.close()
+
+        # --- Better sounds: GM + Synth menus, drum kits, MIDI program changes, HTTP SpessaSynth ---
+        srv, http_url = start_server()
+        try:
+            page, errors = await fresh(browser, http_url)
+            groups = await page.eval_on_selector_all('#preset optgroup', 'e => e.map(x => x.label)')
+            check('Sound menu has Instruments and Synth groups', groups == ['Instruments', 'Synth'], groups)
+            check('Keys defaults to GM Piano with synth sliders disabled',
+                  (await page.input_value('#preset')) == 'gm:0' and await page.is_disabled('#wave'))
+            await page.select_option('#preset', 'Pluck')
+            check('picking a Synth sound enables wave/attack/release', not await page.is_disabled('#wave'))
+            await page.select_option('#preset', 'gm:4')   # Electric piano (program 4)
+            await page.keyboard.press('a')
+            await page.wait_for_function("() => jam.gm().ready && jam.gm().sounds['4'] === 'ready'", timeout=15000)
+            gm_st = await page.evaluate('jam.gm()')
+            check('SpessaSynth loads GM instrument soundfont over HTTP', gm_st['ready'] and gm_st['sounds'].get('4') == 'ready', gm_st)
+
+            # Drum kit: Acoustic loads drums.sf3; Electronic switches cleanly and persists
+            await page.click('#pretendBtn')
+            await page.select_option('.pctl select', '2')   # Drums layout
+            await page.keyboard.press('1')   # Kick (36)
+            await page.wait_for_function("() => jam.gm().sounds.drums === 'ready'", timeout=15000)
+            check('Acoustic drum kit loads drums.sf3', (await page.evaluate('jam.gm().sounds.drums')) == 'ready')
+            await page.select_option('#drumKit', 'electronic')
+            await page.keyboard.press('1')
+            await page.keyboard.press('2')
+            await page.keyboard.press('3')
+            check('Electronic drum kit selection persists on card',
+                  (await page.evaluate('jam.drumKit()')) == 'electronic' and (await page.input_value('.pcard select[aria-label*="drum kit"]')) == 'electronic')
+
+            # Recording writes GM program changes into the .mid file
+            await page.select_option('.pctl select', '0')   # back to Scale so player has Sound menu
+            await page.select_option('.pcard select[aria-label*="sound"]', 'gm:33')   # Electric bass (program 33)
+            await page.evaluate('jam.startRec()')
+            await page.keyboard.press('a')
+            await page.wait_for_timeout(40)
+            await page.evaluate('jam.stopRec()')
+            midi_bytes = await page.evaluate("""async () => Array.from(new Uint8Array(await jam.recMidi().arrayBuffer()))""")
+            has_pc_keys = any(midi_bytes[i] == 0xC0 and midi_bytes[i + 1] == 4 for i in range(len(midi_bytes) - 1))
+            has_pc_p1 = any(midi_bytes[i] == 0xC2 and midi_bytes[i + 1] == 33 for i in range(len(midi_bytes) - 1))
+            check('.mid recording includes GM program changes', has_pc_keys and has_pc_p1, (has_pc_keys, has_pc_p1))
+            await page.screenshot(path=str(OUT / 'better-sounds.png'))
+            check('no page errors (better sounds)', not errors, errors)
+            await page.close()
+        finally:
+            srv.shutdown()
+
         await browser.close()
     print('All checks passed. Screenshots in', OUT)
 

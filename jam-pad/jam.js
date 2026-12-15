@@ -23,6 +23,33 @@
     'Pad': { wave: 'sawtooth', attack: 0.6, release: 1.6, volume: 0.18 },
     'Chip': { wave: 'square', attack: 0.005, release: 0.08, volume: 0.25 },
   };
+  // General MIDI instruments (SpessaSynth + GeneralUser GS 2.0.3 in ../pico-sim/sound/).
+  // Each lists a fallback synth preset played until its .sf3 has loaded (or if AudioWorklet is unavailable).
+  var GM_INSTRUMENTS = [
+    { id: 'gm:0', program: 0, name: 'Piano', fallback: 'Soft bells' },
+    { id: 'gm:4', program: 4, name: 'Electric piano', fallback: 'Soft bells' },
+    { id: 'gm:12', program: 12, name: 'Marimba', fallback: 'Pluck' },
+    { id: 'gm:16', program: 16, name: 'Organ', fallback: 'Organ' },
+    { id: 'gm:24', program: 24, name: 'Acoustic guitar', fallback: 'Pluck' },
+    { id: 'gm:27', program: 27, name: 'Electric guitar', fallback: 'Pluck' },
+    { id: 'gm:32', program: 32, name: 'Acoustic bass', fallback: 'Pluck' },
+    { id: 'gm:33', program: 33, name: 'Electric bass', fallback: 'Pluck' },
+    { id: 'gm:48', program: 48, name: 'Strings', fallback: 'Pad' },
+    { id: 'gm:73', program: 73, name: 'Flute', fallback: 'Soft bells' },
+    { id: 'gm:80', program: 80, name: 'Synth lead', fallback: 'Chip' },
+    { id: 'gm:88', program: 88, name: 'Synth pad', fallback: 'Pad' },
+  ];
+  var GM_MAP = {};
+  GM_INSTRUMENTS.forEach(function (g) { GM_MAP[g.id] = g; });
+  var SYNTH_TO_GM = { 'Soft bells': 11, 'Pluck': 24, 'Organ': 16, 'Pad': 88, 'Chip': 80 };
+  var DRUM_KIND_GM = { kick: 36, snare: 38, hat: 42, ohat: 46, clap: 39, tom: 45, conga: 64, crash: 49, ride: 51, rim: 37, cowbell: 56, shaker: 70, tamb: 54 };
+  function gmById(id) { return GM_MAP[id] || null; }
+  function isGm(id) { return !!GM_MAP[id]; }
+  function gmProgramForSound(id) {
+    if (GM_MAP[id]) return GM_MAP[id].program;
+    if (SYNTH_TO_GM[id] !== undefined) return SYNTH_TO_GM[id];
+    return 80;
+  }
 
   // Starter loops: cells are "beat:row" (row 0 the bottom note), drums are "beat:kick|snare|hat".
   function cells(list) { var o = {}; list.forEach(function (k) { o[k] = true; }); return o; }
@@ -105,16 +132,30 @@
   var myLoops = store.get('jam-loops', {});
   var mySounds = store.get('jam-sounds', {});
   var st = store.get('jam-current', null) || clone(STARTERS['Pentatonic groove']);
-  var keySound = store.get('jam-sound', null) || clone(PRESETS['Soft bells']);
+  var savedKeySound = store.get('jam-sound', null);
+  var keySound = savedKeySound || clone(PRESETS['Soft bells']);
+  var keySoundId = store.get('jam-sound-id', null);
+  if (keySoundId === null) keySoundId = savedKeySound ? '' : 'gm:0';
+  var drumKit = store.get('jam-drum-kit', 'acoustic');
+  if (drumKit !== 'acoustic' && drumKit !== 'electronic') drumKit = 'acoustic';
   var view = { keyMode: 'scale', oct: 0, guide: store.get('jam-guide', true), keysTo: null, loops: store.get('jam-loops-on', false), show: store.get('jam-show', 'piano') };
   function saveCurrent() { store.set('jam-current', st); }
   function allSounds() { return Object.assign({}, PRESETS, mySounds); }
+  function validSound(id) { return isGm(id) || !!allSounds()[id]; }
 
   var $ = function (s) { return document.querySelector(s); };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 
   // ---------- Sound ----------
   var A = null;
+  function makeImpulse(ctx, dur, decay) {
+    var len = Math.floor(ctx.sampleRate * dur), buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (var ch = 0; ch < 2; ch++) {
+      var d = buf.getChannelData(ch);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+    }
+    return buf;
+  }
   function audio() {
     if (A) { if (A.ctx.state === 'suspended') A.ctx.resume(); return A; }
     var C = window.AudioContext || window.webkitAudioContext;
@@ -125,14 +166,141 @@
     bus.connect(comp); comp.connect(ctx.destination);
     var tap = null;
     try { tap = ctx.createMediaStreamDestination(); comp.connect(tap); } catch (e) { tap = null; }
+    // Warmer synth bus: gentle low-pass filter + subtle stereo reverb, keeping wave/attack/release clear.
+    var synthBus = ctx.createGain();
+    var synthFilter = ctx.createBiquadFilter(); synthFilter.type = 'lowpass'; synthFilter.frequency.value = 4200; synthFilter.Q.value = 0.7;
+    synthBus.connect(synthFilter);
+    synthFilter.connect(bus);
+    try {
+      var rev = ctx.createConvolver(); rev.buffer = makeImpulse(ctx, 0.9, 2.8);
+      var revGain = ctx.createGain(); revGain.gain.value = 0.16;
+      synthFilter.connect(rev); rev.connect(revGain); revGain.connect(bus);
+    } catch (e) { /* dry synth only */ }
     var len = Math.floor(ctx.sampleRate * 0.5), noise = ctx.createBuffer(1, len, ctx.sampleRate), d = noise.getChannelData(0);
     for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    A = { ctx: ctx, bus: bus, tap: tap, noise: noise };
+    A = { ctx: ctx, bus: bus, synthBus: synthBus, comp: comp, tap: tap, noise: noise };
     return A;
   }
 
-  // A note with a known length (the grid): attack up to its volume, hold, then release down to silence.
-  function noteAt(n, s, t, len, out) {
+  // General MIDI synth (SpessaSynth AudioWorklet + GeneralUser GS 2.0.3 in ../pico-sim/sound/).
+  // Lazy-loaded on first GM instrument or Acoustic drum use; falls back silently to Synth / Electronic drums.
+  var GM_BASE = '../pico-sim/sound/';
+  var gm = (function () {
+    var synth = null, ready = null, index = null;
+    var program = new Array(16).fill(0);
+    var state = {};   // 'drums' | '<program>' -> 'loading' | 'ready' | 'failed'
+    var loads = [];
+    var timers = { song: [], loop: [] };
+
+    function ensure() {
+      if (ready) return ready;
+      var a = audio();
+      var WS = window.SpessaSynth && window.SpessaSynth.WorkletSynthesizer;
+      if (!a || !WS || !a.ctx.audioWorklet) {
+        ready = Promise.resolve(false);
+        return ready;
+      }
+      ready = (async function () {
+        await a.ctx.audioWorklet.addModule(GM_BASE + 'spessasynth_processor.min.js');
+        synth = new WS(a.ctx);
+        await synth.isReady;
+        synth.connect(a.bus);
+        var res = await fetch(GM_BASE + 'generaluser/index.json');
+        if (!res.ok) throw new Error('index.json ' + res.status);
+        index = await res.json();
+        return true;
+      })().catch(function (e) {
+        console.warn('General MIDI sound unavailable, using Synth / Electronic fallback:', e);
+        synth = null;
+        return false;
+      });
+      return ready;
+    }
+
+    function need(key) {
+      if (state[key]) return;
+      state[key] = 'loading';
+      ensure().then(async function (ok) {
+        if (!ok || !synth || !index) throw new Error('no synth');
+        var file = key === 'drums' ? 'drums.sf3' : (index.programs[key] && index.programs[key].file);
+        if (!file) throw new Error('no file for ' + key);
+        var t0 = performance.now();
+        var res = await fetch(GM_BASE + 'generaluser/' + file);
+        if (!res.ok) throw new Error(file + ' ' + res.status);
+        var buf = await res.arrayBuffer();
+        var bytes = buf.byteLength;
+        await synth.soundBankManager.addSoundBank(buf, key);
+        loads.push({ file: file, bytes: bytes, ms: Math.round(performance.now() - t0) });
+        for (var ch = 0; ch < 16; ch++) if (ch !== 9 && String(program[ch]) === key) synth.programChange(ch, program[ch]);
+        state[key] = 'ready';
+      }).catch(function (e) {
+        console.warn('Could not load GM sound', key, e);
+        state[key] = 'failed';
+      });
+    }
+
+    function setProgram(ch, prog) {
+      program[ch] = prog;
+      need(String(prog));
+      if (synth) synth.sendMessage([0xc0 | ch, prog]);
+    }
+    function noteOn(ch, n, vel, prog) {
+      if (program[ch] !== prog) {
+        program[ch] = prog;
+        if (synth) synth.sendMessage([0xc0 | ch, prog]);
+      }
+      var key = String(prog);
+      need(key);
+      if (synth && state[key] === 'ready') {
+        synth.sendMessage([0x90 | ch, n, Math.max(1, Math.min(127, vel || 100))]);
+        return true;
+      }
+      return false;
+    }
+    function noteOff(ch, n) {
+      if (synth) synth.sendMessage([0x80 | ch, n, 0]);
+    }
+    function bend(ch, b) {
+      if (!synth) return;
+      var v = Math.max(0, Math.min(16383, Math.round((b + 1) * 8192)));
+      synth.sendMessage([0xe0 | ch, v & 0x7f, (v >> 7) & 0x7f]);
+    }
+    function drum(n, vel) {
+      need('drums');
+      if (synth && state.drums === 'ready') {
+        synth.sendMessage([0x99, n, Math.max(1, Math.min(127, vel || 100))]);
+        return true;
+      }
+      return false;
+    }
+    function allOff(ch) {
+      if (!synth) return;
+      if (ch != null) synth.sendMessage([0xb0 | ch, 123, 0]);
+      else for (var c = 0; c < 16; c++) synth.sendMessage([0xb0 | c, 123, 0]);
+    }
+    function after(t, fn, tag) {
+      var ms = A ? Math.max(0, (t - A.ctx.currentTime) * 1000) : 0;
+      if (ms <= 4) { fn(); return; }
+      var id = setTimeout(function () {
+        if (tag && timers[tag]) { var idx = timers[tag].indexOf(id); if (idx >= 0) timers[tag].splice(idx, 1); }
+        fn();
+      }, ms);
+      if (tag && timers[tag]) timers[tag].push(id);
+    }
+    function cancel(tag) {
+      if (!timers[tag]) return;
+      timers[tag].forEach(clearTimeout);
+      timers[tag] = [];
+    }
+    return {
+      ensure: ensure, need: need, setProgram: setProgram, noteOn: noteOn, noteOff: noteOff,
+      bend: bend, drum: drum, allOff: allOff, after: after, cancel: cancel,
+      status: function () { return { ready: !!synth, sounds: Object.assign({}, state), loads: loads.slice() }; },
+    };
+  })();
+
+  // A note with a known length (the grid, or "Hear it"): attack up to its volume, hold, then release down to silence.
+  function synthNoteAt(n, s, t, len, out) {
     var ctx = A.ctx, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = s.wave; o.frequency.value = freq(n);
     var a = Math.min(s.attack, len), peak = s.volume;
@@ -140,51 +308,121 @@
     g.gain.linearRampToValueAtTime(peak, t + a);
     if (len > a) g.gain.setValueAtTime(peak, t + len);
     g.gain.linearRampToValueAtTime(0, t + len + s.release);
-    o.connect(g); g.connect(out || A.bus);
+    o.connect(g); g.connect(out || A.synthBus);
     o.start(t); o.stop(t + len + s.release + 0.05);
   }
+  function noteAt(n, s, t, len, out, opts) {
+    if (opts && isGm(opts.soundId)) {
+      var g = gmById(opts.soundId), ch = opts.ch != null ? opts.ch : 1, tag = opts.tag || 'loop';
+      var fb = PRESETS[g.fallback] || PRESETS.Pluck;
+      gm.need(String(g.program));
+      gm.after(t, function () {
+        if (gm.noteOn(ch, n, opts.vel || 95, g.program)) {
+          gm.after(A.ctx.currentTime + len, function () { gm.noteOff(ch, n); }, tag);
+        } else {
+          synthNoteAt(n, fb, A.ctx.currentTime, len, out);
+        }
+      }, tag);
+      return;
+    }
+    synthNoteAt(n, s, t, len, out);
+  }
 
-  // A drum sound, made from scratch: a falling sine for kicks, toms and congas, filtered noise for snares, hats and
-  // cymbals, short square waves for the rim and cowbell. f sets the pitch of a tom or conga; vol scales it.
-  function drumAt(kind, t, out, f, vol) {
+  // Electronic drums (808-style), also used as the instant fallback when Acoustic GM drums are loading or unavailable.
+  var HAT_FREQS = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0];
+  function electronicDrumAt(kind, t, out, f, vol) {
     var ctx = A.ctx, v = ctx.createGain(); v.gain.value = vol == null ? 1 : vol; v.connect(out || A.bus);
-    var g = ctx.createGain(); g.connect(v);
-    function env(peak, dur, attack) {
+    function envNode(peak, dur, attack) {
+      var g = ctx.createGain(); g.connect(v);
       if (attack) { g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(peak, t + attack); }
       else g.gain.setValueAtTime(peak, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      return g;
     }
-    function sine(f0, f1, dur, peak) {
-      var o = ctx.createOscillator(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.6);
-      env(peak, dur); o.connect(g); o.start(t); o.stop(t + dur + 0.02);
+    function sine(f0, f1, dur, peak, sweepDur) {
+      var g = envNode(peak, dur), o = ctx.createOscillator();
+      o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + (sweepDur || dur * 0.6));
+      o.connect(g); o.start(t); o.stop(t + dur + 0.02);
     }
-    function noise(type, freqHz, dur, peak, attack) {
-      var src = ctx.createBufferSource(); src.buffer = A.noise;
-      var fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = freqHz;
+    function noise(type, freqHz, dur, peak, attack, q) {
+      var g = envNode(peak, dur, attack), src = ctx.createBufferSource(); src.buffer = A.noise;
+      var fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = freqHz; if (q) fl.Q.value = q;
       src.connect(fl); fl.connect(g); src.start(t); src.stop(t + dur + 0.02);
-      if (peak) env(peak, dur, attack);
     }
-    function squares(freqs, dur, peak) {
-      freqs.forEach(function (fq) { var o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = fq; o.connect(g); o.start(t); o.stop(t + dur + 0.02); });
-      env(peak, dur);
+    function squares(freqs, dur, peak, filterType, filterHz) {
+      var g = envNode(peak, dur), dest = g;
+      if (filterType) {
+        var fl = ctx.createBiquadFilter(); fl.type = filterType; fl.frequency.value = filterHz;
+        fl.connect(g); dest = fl;
+      }
+      freqs.forEach(function (fq) { var o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = fq; o.connect(dest); o.start(t); o.stop(t + dur + 0.02); });
     }
-    if (kind === 'kick') return sine(140, 45, 0.25, 0.9);
-    if (kind === 'tom') return sine(f || 140, (f || 140) * 0.6, 0.3, 0.7);
-    if (kind === 'conga') return sine(f || 250, (f || 250) * 0.85, 0.18, 0.6);
-    if (kind === 'hat') return noise('highpass', 7000, 0.05, 0.3);
-    if (kind === 'ohat') return noise('highpass', 7000, 0.3, 0.25);
-    if (kind === 'crash') return noise('highpass', 4000, 1.0, 0.3);
-    if (kind === 'ride') return noise('bandpass', 6000, 0.5, 0.2);
-    if (kind === 'shaker') return noise('highpass', 5000, 0.09, 0.25, 0.02);
+    if (kind === 'kick') {
+      // 808 kick: punchy click transient + deep pitch-swept sine
+      sine(150, 42, 0.34, 0.95, 0.11);
+      noise('bandpass', 1800, 0.015, 0.35, 0, 1.2);
+      return;
+    }
+    if (kind === 'snare') {
+      // 808 snare: pitched triangle body + snappy filtered noise
+      var tg = envNode(0.45, 0.13), to = ctx.createOscillator();
+      to.type = 'triangle'; to.frequency.setValueAtTime(185, t); to.frequency.exponentialRampToValueAtTime(115, t + 0.07);
+      to.connect(tg); to.start(t); to.stop(t + 0.15);
+      noise('highpass', 1400, 0.18, 0.55, 0, 0.7);
+      return;
+    }
+    if (kind === 'hat' || kind === 'ohat') {
+      // 808 hats: six detuned square waves through bandpass + highpass
+      var dur = kind === 'ohat' ? 0.32 : 0.055;
+      var g = envNode(kind === 'ohat' ? 0.22 : 0.26, dur);
+      var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 8500; bp.Q.value = 1.2;
+      var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7000;
+      bp.connect(hp); hp.connect(g);
+      HAT_FREQS.forEach(function (fq) {
+        var o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = fq;
+        o.connect(bp); o.start(t); o.stop(t + dur + 0.02);
+      });
+      return;
+    }
+    if (kind === 'clap') {
+      // 808 clap: staggered noise bursts + exponential tail
+      var cg = ctx.createGain(); cg.connect(v);
+      cg.gain.setValueAtTime(0.001, t);
+      [0, 0.011, 0.022, 0.033].forEach(function (off, i) {
+        cg.gain.setValueAtTime(0.55, t + off);
+        if (i < 3) cg.gain.exponentialRampToValueAtTime(0.08, t + off + 0.009);
+      });
+      cg.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+      var src = ctx.createBufferSource(); src.buffer = A.noise;
+      var fl = ctx.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = 1200; fl.Q.value = 1.4;
+      src.connect(fl); fl.connect(cg); src.start(t); src.stop(t + 0.22);
+      return;
+    }
+    if (kind === 'tom') return sine(f || 140, (f || 140) * 0.58, 0.3, 0.75);
+    if (kind === 'conga') return sine(f || 250, (f || 250) * 0.85, 0.18, 0.65);
+    if (kind === 'crash') return squares(HAT_FREQS, 0.95, 0.24, 'highpass', 4500);
+    if (kind === 'ride') return squares(HAT_FREQS, 0.5, 0.16, 'bandpass', 6500);
+    if (kind === 'shaker') return noise('highpass', 5500, 0.09, 0.25, 0.02);
     if (kind === 'tamb') return noise('highpass', 8000, 0.2, 0.25);
-    if (kind === 'clap') {   // three quick bursts
-      g.gain.setValueAtTime(0.5, t); g.gain.setValueAtTime(0.1, t + 0.01); g.gain.setValueAtTime(0.5, t + 0.02);
-      g.gain.setValueAtTime(0.1, t + 0.03); g.gain.setValueAtTime(0.5, t + 0.04); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-      return noise('bandpass', 1200, 0.16);
+    if (kind === 'rim') return squares([1700], 0.03, 0.25, 'bandpass', 1700);
+    if (kind === 'cowbell') return squares([560, 845], 0.22, 0.18, 'bandpass', 720);
+    noise('bandpass', 1800, 0.15, 0.5);
+  }
+  function drumAt(kind, t, out, f, vol, gmNote, tag) {
+    var gn = gmNote || DRUM_KIND_GM[kind] || 38;
+    var vel = Math.round(Math.min(1, vol == null ? 1 : vol) * 100);
+    if (drumKit === 'acoustic') {
+      gm.need('drums');
+      if (t <= A.ctx.currentTime + 0.004) {
+        if (gm.drum(gn, vel)) return;
+      } else {
+        gm.after(t, function () {
+          if (!gm.drum(gn, vel)) electronicDrumAt(kind, A.ctx.currentTime, out, f, vol);
+        }, tag || 'loop');
+        return;
+      }
     }
-    if (kind === 'rim') return squares([1700], 0.03, 0.25);
-    if (kind === 'cowbell') return squares([560, 845], 0.2, 0.15);
-    noise('bandpass', 1800, 0.15, 0.6);   // snare
+    electronicDrumAt(kind, t, out, f, vol);
   }
 
 
@@ -201,7 +439,7 @@
   function drumHit(n, vel, who) {
     var a = audio(); if (!a) return;
     var k = (GM_DRUMS[n] ? GM_DRUMS[n][0] : 'rim').split(':');
-    drumAt(k[0], a.ctx.currentTime, null, k[1] ? Number(k[1]) : 0, Math.min(1, (vel || 100) / 100));
+    drumAt(k[0], a.ctx.currentTime, null, k[1] ? Number(k[1]) : 0, Math.min(1, (vel || 100) / 100), n);
     recPush([0x99, n, Math.min(127, vel || 100)]);
     var id = who + ':' + n; flashes[id] = (flashes[id] || 0) + 1;
     paintKeys(); paintCard(who, n);
@@ -211,21 +449,32 @@
   // Notes being held: the note sounds until you let go, then releases. Each note belongs to someone ("who"):
   // 'k' is the Keys panel (laptop keys, mouse, pretend keyboard); a player's id is one Pico or MIDI keyboard.
   var held = {}, bends = {};
-  function soundFor(who) { var p = who === 'k' ? null : playerById(who); return (p && allSounds()[p.sound]) || keySound; }
+  function soundIdFor(who) { var p = who === 'k' ? null : playerById(who); return p ? p.sound : keySoundId; }
+  function soundFor(who) {
+    var id = soundIdFor(who);
+    if (isGm(id)) return PRESETS[gmById(id).fallback] || PRESETS.Pluck;
+    var p = who === 'k' ? null : playerById(who);
+    return (p && allSounds()[p.sound]) || keySound;
+  }
   function chanFor(who) { var p = who === 'k' ? null : playerById(who); return p ? 2 + p.ci : 0; }   // keys ch 1, players ch 3 to 8
   function keyOn(n, vel, who) {
     who = who || 'k';
     var a = audio(); if (!a) return;
     if (held[who + ':' + n]) keyOff(n, who);
     vel = vel || 100;
-    var s = Object.assign({}, soundFor(who)), t = a.ctx.currentTime;
-    var o = a.ctx.createOscillator(), g = a.ctx.createGain();
-    o.type = s.wave; o.frequency.value = freq(n); o.detune.value = (bends[who] || 0) * 200;
-    var peak = s.volume * Math.min(1, vel / 100);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + s.attack);
-    o.connect(g); g.connect(a.bus); o.start(t);
-    held[who + ':' + n] = { o: o, g: g, s: s, n: n, who: who };
-    recPush([0x90 | chanFor(who), n, Math.min(127, vel)]);
+    var ch = chanFor(who), sid = soundIdFor(who);
+    if (isGm(sid) && gm.noteOn(ch, n, vel, gmById(sid).program)) {
+      held[who + ':' + n] = { gm: true, ch: ch, n: n, who: who };
+    } else {
+      var s = Object.assign({}, soundFor(who)), t = a.ctx.currentTime;
+      var o = a.ctx.createOscillator(), g = a.ctx.createGain();
+      o.type = s.wave; o.frequency.value = freq(n); o.detune.value = (bends[who] || 0) * 200;
+      var peak = s.volume * Math.min(1, vel / 100);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + s.attack);
+      o.connect(g); g.connect(a.synthBus); o.start(t);
+      held[who + ':' + n] = { o: o, g: g, s: s, n: n, who: who };
+    }
+    recPush([0x90 | ch, n, Math.min(127, vel)]);
     if (!padHeard(n)) songHeard(n);
     paintKeys(); if (who !== 'k') paintCard(who, n);
   }
@@ -233,10 +482,14 @@
     who = who || 'k';
     var v = held[who + ':' + n]; if (!v) return;
     delete held[who + ':' + n];
-    var t = A.ctx.currentTime, gg = v.g.gain;
-    if (gg.cancelAndHoldAtTime) gg.cancelAndHoldAtTime(t); else { gg.cancelScheduledValues(t); gg.setValueAtTime(gg.value, t); }
-    gg.linearRampToValueAtTime(0, t + v.s.release);
-    v.o.stop(t + v.s.release + 0.05);
+    if (v.gm) {
+      gm.noteOff(v.ch, v.n);
+    } else {
+      var t = A.ctx.currentTime, gg = v.g.gain;
+      if (gg.cancelAndHoldAtTime) gg.cancelAndHoldAtTime(t); else { gg.cancelScheduledValues(t); gg.setValueAtTime(gg.value, t); }
+      gg.linearRampToValueAtTime(0, t + v.s.release);
+      v.o.stop(t + v.s.release + 0.05);
+    }
     recPush([0x80 | chanFor(who), n, 0]);
     paintKeys(); if (who !== 'k') paintCard(who);
   }
@@ -247,7 +500,8 @@
   function setBend(b, who) {
     who = who || 'k'; bends[who] = b;
     if (!A) return;
-    Object.keys(held).forEach(function (id) { if (held[id].who === who) held[id].o.detune.setTargetAtTime(b * 200, A.ctx.currentTime, 0.01); });
+    if (isGm(soundIdFor(who))) gm.bend(chanFor(who), b);
+    Object.keys(held).forEach(function (id) { if (held[id].who === who && !held[id].gm) held[id].o.detune.setTargetAtTime(b * 200, A.ctx.currentTime, 0.01); });
   }
 
   // ---------- The loop: a look-ahead timer schedules each beat on the audio clock ----------
@@ -269,12 +523,12 @@
     for (var r = 0; r < ROWS; r++) {
       if (!loopPlays(b, r)) continue;
       var n = rowNote(r);
-      noteAt(n, s, t, len);
+      noteAt(n, s, t, len, null, { soundId: st.gridSound, ch: 1, tag: 'loop', vel: 90 });
       recPush([0x91, n, 90], t); recPush([0x81, n, 0], t + len);
     }
     DRUMS.forEach(function (d) {
       if (!st.drums[b + ':' + d.id]) return;
-      drumAt(d.id, t);
+      drumAt(d.id, t, null, 0, 1, d.gm, 'loop');
       recPush([0x99, d.gm, 100], t); recPush([0x89, d.gm, 0], t + 0.1);
     });
   }
@@ -294,6 +548,7 @@
   }
   function stop() {
     playing = false; clearInterval(timer); timer = null; queue = [];
+    gm.cancel('loop'); gm.allOff(1);
     showBeat(-1); paintPlay();
   }
   function frame() {
@@ -661,8 +916,12 @@
     var off = sg.start || 0, count = kind === 'time' ? sg.bar + off : 0, t0 = now + count * spb;
     var last = sg.notes[sg.notes.length - 1], total = last.at + last.len;
     if (!a.songBus) { a.songBus = a.ctx.createGain(); a.songBus.connect(a.bus); }
+    if (!a.songSynthBus) { a.songSynthBus = a.ctx.createGain(); a.songSynthBus.connect(a.synthBus); }
     if (kind === 'time') resetTally();
-    sg.notes.forEach(function (x) { if (kind === 'time') x.grade = null; if (kind === 'hear') noteAt(x.n, keySound, t0 + x.at * spb, x.len * spb * 0.9, a.songBus); });
+    sg.notes.forEach(function (x) {
+      if (kind === 'time') x.grade = null;
+      if (kind === 'hear') noteAt(x.n, keySound, t0 + x.at * spb, x.len * spb * 0.9, a.songSynthBus, { soundId: keySoundId, ch: 0, tag: 'song', vel: 95 });
+    });
     for (var u = -count; u < total; u += sg.pulse) click(t0 + u * spb, (u + off) % sg.bar === 0);   // count-in: always clicks
     backing(sg, t0, spb, total, off);
     song.run = { kind: kind, t0: t0, spb: spb, end: t0 + total * spb, hits: 0 };
@@ -678,9 +937,9 @@
       var pos = (u + off) % sg.bar;
       if (song.backing === 'click') { click(t0 + u * spb, pos === 0); continue; }
       var t = t0 + u * spb;
-      if (sg.pulse === 3) { drumAt(pos === 0 ? 'kick' : 'snare', t, A.songBus); for (var q = 0; q < 3; q++) drumAt('hat', t + q * spb, A.songBus); }
-      else if (sg.bar === 3) { if (pos === 0) drumAt('kick', t, A.songBus); drumAt('hat', t, A.songBus); }
-      else { drumAt(pos % 2 === 0 ? 'kick' : 'snare', t, A.songBus); drumAt('hat', t, A.songBus); drumAt('hat', t + spb / 2, A.songBus); }
+      if (sg.pulse === 3) { drumAt(pos === 0 ? 'kick' : 'snare', t, A.songBus, 0, 1, null, 'song'); for (var q = 0; q < 3; q++) drumAt('hat', t + q * spb, A.songBus, 0, 1, null, 'song'); }
+      else if (sg.bar === 3) { if (pos === 0) drumAt('kick', t, A.songBus, 0, 1, null, 'song'); drumAt('hat', t, A.songBus, 0, 1, null, 'song'); }
+      else { drumAt(pos % 2 === 0 ? 'kick' : 'snare', t, A.songBus, 0, 1, null, 'song'); drumAt('hat', t, A.songBus, 0, 1, null, 'song'); drumAt('hat', t + spb / 2, A.songBus, 0, 1, null, 'song'); }
     }
   }
   function click(t, strong) {
@@ -690,7 +949,9 @@
     o.connect(g); g.connect(A.songBus); o.start(t); o.stop(t + 0.05);
   }
   function stopSong(quiet) {
+    gm.cancel('song'); gm.allOff(0);
     if (A && A.songBus) { A.songBus.disconnect(); A.songBus = A.ctx.createGain(); A.songBus.connect(A.bus); }
+    if (A && A.songSynthBus) { A.songSynthBus.disconnect(); A.songSynthBus = A.ctx.createGain(); A.songSynthBus.connect(A.synthBus); }
     song.run = null;
     if (!quiet) { songLights(); paintKeys(); paintRoll(); paintSongButtons(); }
   }
@@ -963,7 +1224,7 @@
   // midi.js merges every instrument into one, so Jam Pad listens to each input itself to know who played. midi.js is
   // still used, unchanged, for its pretend keyboard where Web MIDI is missing; that plays the Keys sound.
   var COLOURS = ['#ff6b6b', '#4dabf7', '#94d82d', '#f783ac', '#ff922b', '#20c997'];
-  var FIRST_SOUNDS = ['Pluck', 'Soft bells', 'Organ', 'Chip', 'Pad', 'Pluck'];
+  var FIRST_SOUNDS = ['gm:0', 'gm:4', 'gm:24', 'gm:33', 'gm:12', 'gm:48'];
   var PARTS = [['', 'Jams over the loop'], ['bass', 'Takes over the bass'], ['notes', "Takes over the loop's notes"]];   // bass: the lowest note on each beat; drums keep going
   var players = store.get('jam-players', []).filter(function (p) { return p && p.id && COLOURS[p.ci]; });
   players.forEach(function (p) { p.input = null; if (!okPad(p.pad)) p.pad = null; if (p.show !== 'piano') p.show = 'pad'; });   // cards are remembered; instruments join them when plugged in
@@ -1100,14 +1361,23 @@
       var info = el('div', 'pinfo');
       var stat = el('div', 'pstat', pretend ? 'Pretend player' : p.input ? 'Plugged in: play!' : 'Waiting for a Pico');
       var snd = el('select'); snd.setAttribute('aria-label', p.name + ' sound');
-      Object.keys(allSounds()).forEach(function (k) { var o = el('option', '', k); o.value = k; snd.appendChild(o); });
-      snd.value = allSounds()[p.sound] ? p.sound : 'Pluck';
-      snd.addEventListener('change', function () { p.sound = snd.value; savePlayers(); snd.blur(); });
+      fillSoundSelect(snd, validSound(p.sound) ? p.sound : 'gm:0', false);
+      snd.addEventListener('change', function () {
+        p.sound = snd.value; savePlayers();
+        if (isGm(p.sound) && A) gm.setProgram(chanFor(p.id), gmById(p.sound).program);
+        if (rec.on) recPush([0xc0 | chanFor(p.id), gmProgramForSound(p.sound)]);
+        snd.blur();
+      });
+      var dkit = el('select'); dkit.setAttribute('aria-label', p.name + ' drum kit');
+      [['acoustic', 'Acoustic'], ['electronic', 'Electronic (808)']].forEach(function (dk) { var o = el('option', '', dk[1]); o.value = dk[0]; dkit.appendChild(o); });
+      dkit.value = drumKit;
+      dkit.addEventListener('change', function () { setDrumKit(dkit.value); dkit.blur(); });
       var part = el('select'); part.setAttribute('aria-label', p.name + ' part');
       PARTS.forEach(function (pp) { var o = el('option', '', pp[1]); o.value = pp[0]; part.appendChild(o); });
       part.value = p.part || '';
       part.addEventListener('change', function () { p.part = part.value; savePlayers(); paintTaken(); if (playing) showBeat(shown); part.blur(); });
       var l1 = el('label', '', 'Sound'); l1.appendChild(snd);
+      var l1d = el('label', '', 'Drum kit'); l1d.appendChild(dkit);
       var l2 = el('label', '', 'Part'); l2.appendChild(part);
       if (!p.pad) p.pad = defaultPad();
       // the player's own pad (or a small piano), lit with their presses and the song guide
@@ -1129,7 +1399,7 @@
       lay.addEventListener('change', function () { var pd = layoutFrom(lay.value); if (pd) { p.pad = pd; savePlayers(); drawPlayers(); } });
       var l3 = el('label', '', 'Pad layout'); l3.appendChild(lay);
       card.append(top, info, stat, tabs, vbox, miss);
-      if (!drums) card.append(l1);   // drums have their own sounds
+      card.append(drums ? l1d : l1);
       if (!pretend) card.append(l3);   // a pretend player has its own layout controls
       if (view.loops) card.append(l2);   // taking over a part only matters with loops on
       if (pretend) {
@@ -1190,59 +1460,101 @@
   });
 
   // ---------- Sound panel ----------
+  function fillSoundSelect(sel, value, allowCustom) {
+    sel.replaceChildren();
+    if (allowCustom) { var o0 = el('option', '', '(my synth changes)'); o0.value = ''; sel.appendChild(o0); }
+    var g0 = el('optgroup'); g0.label = 'Instruments';
+    GM_INSTRUMENTS.forEach(function (g) { var o = el('option', '', g.name); o.value = g.id; g0.appendChild(o); });
+    sel.appendChild(g0);
+    var g1 = el('optgroup'); g1.label = 'Synth';
+    Object.keys(PRESETS).forEach(function (k) { var o = el('option', '', k); o.value = k; g1.appendChild(o); });
+    sel.appendChild(g1);
+    if (Object.keys(mySounds).length) {
+      var g2 = el('optgroup'); g2.label = 'My sounds';
+      Object.keys(mySounds).forEach(function (k) { var o = el('option', '', k); o.value = k; g2.appendChild(o); });
+      sel.appendChild(g2);
+    }
+    sel.value = validSound(value) ? value : (allowCustom ? '' : 'Pluck');
+  }
+  function setDrumKit(val) {
+    drumKit = val === 'electronic' ? 'electronic' : 'acoustic';
+    store.set('jam-drum-kit', drumKit);
+    $('#drumKit').value = drumKit;
+    if (drumKit === 'acoustic' && A) gm.need('drums');
+    if (typeof drawPlayers === 'function' && $('#players')) drawPlayers();
+  }
   function fillSoundMenus() {
-    var all = allSounds();
-    [['#preset', keySoundName()], ['#gridSound', st.gridSound]].forEach(function (pair) {
-      var sel = $(pair[0]); sel.replaceChildren();
-      if (pair[0] === '#preset') { var o0 = el('option', '', '(my changes)'); o0.value = ''; sel.appendChild(o0); }
-      var g1 = el('optgroup'); g1.label = 'Built in';
-      Object.keys(PRESETS).forEach(function (k) { var o = el('option', '', k); o.value = k; g1.appendChild(o); });
-      sel.appendChild(g1);
-      if (Object.keys(mySounds).length) {
-        var g2 = el('optgroup'); g2.label = 'My sounds';
-        Object.keys(mySounds).forEach(function (k) { var o = el('option', '', k); o.value = k; g2.appendChild(o); });
-        sel.appendChild(g2);
-      }
-      sel.value = all[pair[1]] ? pair[1] : (pair[0] === '#preset' ? '' : 'Pluck');
-    });
+    fillSoundSelect($('#preset'), keySoundChoice(), true);
+    fillSoundSelect($('#gridSound'), st.gridSound, false);
+    $('#drumKit').value = drumKit;
     if (typeof drawPlayers === 'function' && $('#players')) drawPlayers();
   }
   function keySoundName() {
     var all = allSounds();
     return Object.keys(all).filter(function (k) { var s = all[k]; return s.wave === keySound.wave && s.attack === keySound.attack && s.release === keySound.release && s.volume === keySound.volume; })[0] || '';
   }
+  function keySoundChoice() {
+    return isGm(keySoundId) ? keySoundId : keySoundName();
+  }
   function paintSound() {
+    var gmOn = isGm(keySoundId);
     $('#wave').value = keySound.wave;
     ['attack', 'release', 'volume'].forEach(function (k) {
       $('#' + k).value = keySound[k];
       $('#' + k + 'Out').textContent = k === 'volume' ? Math.round(keySound[k] * 100) + '%' : keySound[k].toFixed(2) + ' s';
     });
-    $('#preset').value = keySoundName();
+    $('#preset').value = keySoundChoice();
+    $('#drumKit').value = drumKit;
+    $('#synthControls').classList.toggle('dimmed', gmOn);
+    $('#synthSave').classList.toggle('dimmed', gmOn);
+    ['#wave', '#attack', '#release', '#volume', '#soundName', '#soundSave', '#soundDelete'].forEach(function (q) { $(q).disabled = gmOn; });
+    $('#soundNote').textContent = gmOn
+      ? 'Using a General MIDI instrument. Pick a Synth sound to edit wave, attack and release.'
+      : 'This is the sound of the keys. Your saved sounds can be the grid’s sound too.';
   }
   $('#preset').addEventListener('change', function (e) {
-    var s = allSounds()[e.target.value];
-    if (s) { keySound = clone(s); $('#soundName').value = mySounds[e.target.value] ? e.target.value : ''; store.set('jam-sound', keySound); paintSound(); }
+    var v = e.target.value;
+    if (isGm(v)) {
+      keySoundId = v; store.set('jam-sound-id', keySoundId);
+      if (A) gm.setProgram(0, gmById(v).program);
+      if (rec.on) recPush([0xc0, gmById(v).program]);
+      paintSound();
+    } else {
+      var s = allSounds()[v];
+      if (s) {
+        keySoundId = ''; store.set('jam-sound-id', '');
+        keySound = clone(s); $('#soundName').value = mySounds[v] ? v : ''; store.set('jam-sound', keySound);
+        if (rec.on) recPush([0xc0, gmProgramForSound(v)]);
+        paintSound();
+      }
+    }
     e.target.blur();
   });
-  $('#wave').addEventListener('change', function (e) { keySound.wave = e.target.value; store.set('jam-sound', keySound); paintSound(); e.target.blur(); });
+  $('#drumKit').addEventListener('change', function (e) { setDrumKit(e.target.value); e.target.blur(); });
+  $('#wave').addEventListener('change', function (e) { keySoundId = ''; store.set('jam-sound-id', ''); keySound.wave = e.target.value; store.set('jam-sound', keySound); paintSound(); e.target.blur(); });
   ['attack', 'release', 'volume'].forEach(function (k) {
-    $('#' + k).addEventListener('input', function (e) { keySound[k] = Number(e.target.value); store.set('jam-sound', keySound); paintSound(); });
+    $('#' + k).addEventListener('input', function (e) { keySoundId = ''; store.set('jam-sound-id', ''); keySound[k] = Number(e.target.value); store.set('jam-sound', keySound); paintSound(); });
   });
   $('#soundSave').addEventListener('click', function () {
     var name = $('#soundName').value.trim();
     if (!name) { $('#soundName').focus(); return; }
-    if (PRESETS[name]) { alert('"' + name + '" is a built-in sound. Give yours another name.'); return; }
+    if (PRESETS[name] || isGm(name)) { alert('"' + name + '" is a built-in sound. Give yours another name.'); return; }
     mySounds[name] = clone(keySound); store.set('jam-sounds', mySounds);
     fillSoundMenus(); paintSound();
   });
   $('#soundDelete').addEventListener('click', function () {
     var name = $('#preset').value;
-    if (!mySounds[name]) { alert('Pick one of your own sounds in Preset to delete it.'); return; }
+    if (!mySounds[name]) { alert('Pick one of your own sounds in Keys to delete it.'); return; }
     delete mySounds[name]; store.set('jam-sounds', mySounds);
     if (st.gridSound === name) { st.gridSound = 'Pluck'; saveCurrent(); }
     fillSoundMenus(); paintSound();
   });
-  $('#gridSound').addEventListener('change', function (e) { st.gridSound = e.target.value; saveCurrent(); e.target.blur(); });
+  $('#gridSound').addEventListener('change', function (e) {
+    st.gridSound = e.target.value; saveCurrent();
+    if (isGm(st.gridSound) && A) gm.setProgram(1, gmById(st.gridSound).program);
+    if (rec.on) recPush([0xc1, gmProgramForSound(st.gridSound)]);
+    e.target.blur();
+  });
 
   // ---------- Top bar: tempo, scale, key, beats, loops ----------
   function paintTop() {
@@ -1313,6 +1625,10 @@
   function startRec() {
     var a = audio(); if (!a) return;
     rec.on = true; rec.t0 = a.ctx.currentTime; rec.ev = []; rec.chunks = []; rec.midi = null; rec.audio = null;
+    // Write initial program changes at t = 0 so .mid opens with the chosen instruments.
+    recPush([0xc0, gmProgramForSound(keySoundChoice())], rec.t0);
+    recPush([0xc1, gmProgramForSound(st.gridSound)], rec.t0);
+    players.forEach(function (p) { recPush([0xc0 | chanFor(p.id), gmProgramForSound(p.sound)], rec.t0); });
     if (a.tap && window.MediaRecorder) {
       try {
         rec.mr = new MediaRecorder(a.tap.stream);
@@ -1334,15 +1650,21 @@
   // Keys still held when recording stops get a note off, so the MIDI file has no stuck notes.
   function allOffRecorded(end) {
     var open = {};
-    rec.ev.forEach(function (e) { var k = (e.d[0] & 0x0f) + ':' + e.d[1]; if ((e.d[0] & 0xf0) === 0x90) open[k] = e.d[0] & 0x0f; else delete open[k]; });
+    rec.ev.forEach(function (e) {
+      var kind = e.d[0] & 0xf0, ch = e.d[0] & 0x0f;
+      if (kind !== 0x90 && kind !== 0x80) return;
+      var k = ch + ':' + e.d[1];
+      if (kind === 0x90 && e.d[2] > 0) open[k] = ch; else delete open[k];
+    });
     Object.keys(open).forEach(function (k) { rec.ev.push({ t: end, d: [0x80 | open[k], Number(k.split(':')[1]), 0] }); });
   }
-  // A one-track MIDI file (format 0): keys on channel 1, the grid on channel 2, drums on channel 10.
+  // A one-track MIDI file (format 0): keys on channel 1, the grid on channel 2, players on 3–8, drums on channel 10.
   function midiFile(ev, bpm) {
     var tpq = 480, us = Math.round(60000000 / bpm);
     var vlq = function (n) { var b = [n & 0x7f]; while ((n >>= 7)) b.unshift((n & 0x7f) | 0x80); return b; };
     var bytes = [0x00, 0xff, 0x51, 0x03, (us >> 16) & 255, (us >> 8) & 255, us & 255], last = 0;
-    ev.slice().sort(function (a, b) { return a.t - b.t || ((a.d[0] & 0xf0) === 0x80 ? -1 : 1); }).forEach(function (e) {
+    var order = function (stByte) { var k = stByte & 0xf0; return k === 0xc0 ? 0 : k === 0x80 ? 1 : 2; };
+    ev.slice().sort(function (a, b) { return a.t - b.t || (order(a.d[0]) - order(b.d[0])); }).forEach(function (e) {
       var tk = Math.max(0, Math.round(e.t * tpq * bpm / 60));
       bytes.push.apply(bytes, vlq(Math.max(0, tk - last)).concat(e.d)); last = Math.max(last, tk);
     });
@@ -1379,5 +1701,5 @@
   fillSongs();
   paintTop(); paintPlay(); fillSoundMenus(); paintSound(); fillLoops(); drawGrid(); buildKeyMap(); paintRec(); drawPlayers(); paintGuide(); paintKeysTo(); resetSong(); paintLoops(); if (['piano', 'pad'].indexOf(view.show) < 0) view.show = 'piano'; paintShow();
   requestAnimationFrame(frame);
-  window.jam = { state: function () { return st; }, players: function () { return players; }, play: play, stop: stop, keyOn: keyOn, keyOff: keyOff, songs: SONGS, song: song, pad: function () { return pad; }, now: function () { return A ? A.ctx.currentTime : 0; } };   // for testing
+  window.jam = { state: function () { return st; }, players: function () { return players; }, play: play, stop: stop, keyOn: keyOn, keyOff: keyOff, songs: SONGS, song: song, pad: function () { return pad; }, now: function () { return A ? A.ctx.currentTime : 0; }, gm: function () { return gm.status(); }, drumKit: function () { return drumKit; }, startRec: startRec, stopRec: stopRec, recMidi: function () { return rec.midi; } };   // for testing
 })();

@@ -177,6 +177,7 @@
   .controls .val { display: flex; align-items: center; gap: 8px; }
   .controls input[type=range] { width: 100%; max-width: 240px; }
   .save { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .controls.dimmed, .save.dimmed { opacity: .45; }
   .recbtn { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 16px; font-weight: 700; }
   .recbtn .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--rec); margin-right: 8px; vertical-align: 0; }
   .recbtn.on { background: var(--rec); border-color: var(--rec); color: #fff; }
@@ -267,8 +268,8 @@
 
   <div class="row2">
     <section class="panel" aria-labelledby="soundH">
-      <div class="phead"><h2 id="soundH">Sound</h2><label>Preset <select id="preset"></select></label></div>
-      <div class="controls">
+      <div class="phead"><h2 id="soundH">Sound</h2><label>Keys <select id="preset"></select></label><label>Drums <select id="drumKit"><option value="acoustic">Acoustic</option><option value="electronic">Electronic (808)</option></select></label></div>
+      <div class="controls" id="synthControls">
         <label for="wave">Wave</label>
         <div class="val"><select id="wave"><option>sine</option><option>triangle</option><option>square</option><option>sawtooth</option></select></div>
         <label for="attack">Attack</label>
@@ -278,12 +279,12 @@
         <label for="volume">Volume</label>
         <div class="val"><input id="volume" type="range" min="0" max="1" step="0.01"><output id="volumeOut"></output></div>
       </div>
-      <div class="save">
+      <div class="save" id="synthSave">
         <input id="soundName" type="text" placeholder="Soft bells" aria-label="Sound name" size="14">
         <button id="soundSave" class="quiet" type="button">Save this sound</button>
         <button id="soundDelete" class="quiet" type="button">Delete</button>
       </div>
-      <p class="small">This is the sound of the keys. Your saved sounds can be the grid's sound too.</p>
+      <p class="small" id="soundNote">This is the sound of the keys. Pick a Synth sound to edit wave, attack and release.</p>
     </section>
 
     <section class="panel" aria-labelledby="recH">
@@ -319,6 +320,7 @@
   </div>
 </dialog>
 
+<script src="vendor/spessasynth.min.js?v=dev"></script>
 <script src="midi.js?v=dev"></script>
 <script src="jam.js?v=dev"></script>
 </body>
