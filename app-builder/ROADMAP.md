@@ -611,3 +611,6 @@ student's own school drive; App Builder stores nothing. One provider first: whic
 - **Code snippets (HTML/CSS/JS inside App Builder): speculative, probably never** (25 Nov 2026). Classes usually move to
   text code at a unit boundary; the read-only JS view plus a web bridge course is the link. If ever revisited: Level 4+
   only, run in a Web Worker or sandboxed iframe that returns values only, and expect sheet-text checks not to see inside.
+- **Editor dark mode** *(parked 16 Dec 2026, Matthew)*: currently only the app stage supports Light/Dark/Warm/High-contrast
+  themes while the editor chrome stays light. When editor dark mode is added later, keep the read-only `● LIVE` table
+  monitor as a recessed darker surface with an accent border (like a DevTools console) rather than inverting it to light.
