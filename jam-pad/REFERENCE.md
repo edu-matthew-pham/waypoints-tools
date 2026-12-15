@@ -57,7 +57,7 @@ Hold the **bottom-right pad** (`pad 15` on 4×4, `pad 31` on 8×4) and press a p
 Works with any universal momentary keyboard sustain pedal (6.35 mm TS mono jack). Polarity (normally-open or normally-closed) is auto-detected at boot.
 
 - **Pedal 1 (`GP10`):** sends **MIDI CC 64 (Sustain)** in Scale / Every note / Piano / Split, and **Kick (`36`)** in 4×4 Drums mode (change `PEDAL_DRUM = 44` for Pedal Hi-Hat).
-- **Pedal 2 (`GP11` — Looper, `CC 24`):** Tap = Record → Play → Overdub → Play; Double-tap = Stop; Hold (0.8 s) = Clear.
+- **Pedal 2 (`GP11` — Looper, `CC 24`):** Tap = Record → Play → Overdub → Play; Double-tap = Stop; Hold (2 s) = Clear.
 
 ---
 

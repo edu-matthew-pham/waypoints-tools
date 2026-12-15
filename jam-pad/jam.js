@@ -1967,10 +1967,7 @@
       looper.holdTimer = setTimeout(function () {
         looper.clearedOnHold = true;
         looperClear();
-      }, 800);
-    } else {
-      clearTimeout(looper.holdTimer); looper.holdTimer = null;
-      if (looper.clearedOnHold) { looper.clearedOnHold = false; return; }
+      }, 2000);
       var now = performance.now();
       if ((looper.state === 'play' || looper.state === 'overdub') && (now - looper.lastTap) < 340) {
         looper.lastTap = 0;
@@ -1979,6 +1976,9 @@
         looper.lastTap = now;
         looperTap();
       }
+    } else {
+      clearTimeout(looper.holdTimer); looper.holdTimer = null;
+      looper.clearedOnHold = false;
     }
   }
   function paintLooper() {
@@ -1994,8 +1994,8 @@
     var msg = st === 'empty' ? 'Ready — tap Pedal 2 or Record to start a loop.'
       : st === 'rec' ? 'Recording first layer… tap again to loop.'
       : st === 'overdub' ? 'Overdubbing layer ' + (n + 1) + ' (' + looper.dur.toFixed(1) + ' s)… tap to finish.'
-      : st === 'play' ? 'Playing ' + n + (n === 1 ? ' layer' : ' layers') + ' (' + looper.dur.toFixed(1) + ' s). Tap to overdub, double-tap to stop, hold to clear.'
-      : 'Stopped (' + n + (n === 1 ? ' layer' : ' layers') + ', ' + looper.dur.toFixed(1) + ' s). Tap to play or hold to clear.';
+      : st === 'play' ? 'Playing ' + n + (n === 1 ? ' layer' : ' layers') + ' (' + looper.dur.toFixed(1) + ' s). Tap to overdub, double-tap to stop, hold 2 s to clear.'
+      : 'Stopped (' + n + (n === 1 ? ' layer' : ' layers') + ', ' + looper.dur.toFixed(1) + ' s). Tap to play or hold 2 s to clear.';
     $('#looperStatus').textContent = msg;
     if (st === 'stopped' || st === 'empty') $('#looperFill').style.width = '0%';
   }
