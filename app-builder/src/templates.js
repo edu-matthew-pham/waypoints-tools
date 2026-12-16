@@ -5,8 +5,17 @@ import { validateHead } from './core/pattern-model.js';
 import { SAMPLES, pendulumLab } from './samples.js';
 import flashcards from './templates/flashcards.js';
 import budget from './templates/budget.js';
+import checklist from './templates/checklist.js';
+import timerScoreboard from './templates/timer-scoreboard.js';
+import toolkit from './templates/toolkit.js';
+import logbook from './templates/logbook.js';
 import catalogue from './templates/catalogue.js';
+import kanban from './templates/kanban.js';
+import dataLogger from './templates/data-logger.js';
+import linkedTables from './templates/linked-tables.js';
+import sketchbook from './templates/sketchbook.js';
 import fieldGuide from './templates/field-guide.js';
+import storyGuide from './templates/story-guide.js';
 import memoryMatch from './templates/memory-match.js';
 import wordGuess from './templates/word-guess.js';
 import jamPad from './templates/jam-pad.js';
@@ -40,10 +49,19 @@ const PENDULUM_TEMPLATE = {
 };
 
 export const TEMPLATES = [
+  checklist,
+  timerScoreboard,
   flashcards,
+  toolkit,
   budget,
+  logbook,
   catalogue,
+  kanban,
+  dataLogger,
+  linkedTables,
+  sketchbook,
   fieldGuide,
+  storyGuide,
   memoryMatch,
   wordGuess,
   jamPad,

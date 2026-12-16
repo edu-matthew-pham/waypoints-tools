@@ -621,11 +621,11 @@ student's own school drive; App Builder stores nothing. One provider first: whic
 
 Replacing the flat `Samples…` dropdown with a **Templates** gallery modal (`src/templates.js`, `?template=<id>`) organized by tier (Common → Data & Media → Games & Interactive → Niche & Advanced, plus Tutorial apps so `?sample=` links keep working unchanged).
 
-**Wave 1 built (16 Dec 2026):**
-- **Tier 1 — Common:** `flashcards` (Flashcards & Quiz Trainer), `budget` (Budget & Expense Tracker, `charts` + `Filter` + `Remember`). *(Planned Wave 2–3: Checklist & Habit Tracker, Timer & Scoreboard, Calculator & Converter Toolkit, Personal Logbook.)*
-- **Tier 2 — Data & Media:** `catalogue` (Recipe Box & Catalogue, `Cards` + `Tabs` + `Groups` + live search), `field-guide` (Field Guide with `Photo`, `Drawing` over photo, `Recorder`, `Cards`). *(Planned Wave 2–3: Kanban / Task Board, Experiment / Prac Data Logger, Linked-Table Manager, Sketchbook & Drawing Gallery, Branching Story / Decision Guide.)*
-- **Tier 3 — Games & Interactive:** `memory-match` (4×4 `Create copy` + picking + `After`/countdown flip-back), `word-guess` (6×5 `Create copy` + `split()` + colour feedback). *(Planned Wave 2–3: 2D Grid Studio, Reflex / Target Arcade.)*
-- **Tier 4 — Niche & Advanced:** `jam-pad` (Beat Sequencer & Synth, `synth` + `midi`), `ai-shapes` (AI Shape Classifier with lazily fetched `templates/shapes-model.json` and 4-step guide to swap in any Pattern Trainer `.json` model), `pendulum` (Pendulum lab Embed). *(Planned Wave 2–3: Soundboard & Sampler Deck, Pendulum + Live Chart upgrade, Custom Widget & Headless Embed.)*
+**Wave 1 & 2 built (16 Dec 2026 — 18 showcase templates + 7 tutorial apps):**
+- **Tier 1 — Common (complete, 6/6):** `checklist` (Checklist & Habit Tracker), `timer-scoreboard` (Timer & Scoreboard), `flashcards` (Flashcards & Quiz Trainer), `toolkit` (Calculator & Converter Toolkit), `budget` (Budget & Expense Tracker), `logbook` (Personal Logbook & Journal).
+- **Tier 2 — Data & Media (complete, 7/7):** `catalogue` (Recipe Box & Catalogue), `kanban` (Kanban Task Board), `data-logger` (Experiment & Prac Data Logger), `linked-tables` (Playlist & Track Manager), `sketchbook` (Sketchbook & Drawing Gallery), `field-guide` (Field Guide with Photo, Drawing & Voice), `story-guide` (Branching Story & Decision Guide, multi-screen for Map tab).
+- **Tier 3 — Games & Interactive (2/4):** `memory-match`, `word-guess`. *(Planned Wave 3: 2D Grid Studio, Reflex / Target Arcade.)*
+- **Tier 4 — Niche & Advanced (3/5):** `jam-pad`, `ai-shapes` (lazily fetched `templates/shapes-model.json`), `pendulum` (Pendulum lab Embed). *(Planned Wave 3: Soundboard & Sampler Deck, Pendulum + Live Chart upgrade, Custom Widget & Headless Embed.)*
 
 **App Builder limitations uncovered and fixed during Wave 1 (16 Dec 2026):**
 - `Cards` (`repeater`) previously checked `isPicValue(pic)` only (`media:`/`data:`), ignoring built-in/uploaded picture names like `star` or `water` in a `picture` field; fixed in `src/ui/component-ui.js` to match `Table` rendering via `p.pictureFields`.

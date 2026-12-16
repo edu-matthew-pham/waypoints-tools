@@ -243,3 +243,163 @@ test('ai-shapes runtime: adapts ScoreRows dynamically to any Model.classes and M
   assert.equal(rt.instancesOf('Pad')[0].props.visible, false);
   assert.deepEqual(rt.errors, []);
 });
+
+test('checklist runtime: tick with today() stamp, add item, reset day, remove last', () => {
+  const fixed = new Date(2026, 11, 16, 10, 0, 0);
+  const rt = new Runtime(buildTemplate('checklist'), { clock: () => fixed });
+  rt.start();
+  assert.equal(rt.globals.get('doneCount'), 0);
+  rt.itemClick(rt.instancesOf('HabitTable')[0].id, 0);
+  assert.equal(rt.globals.get('doneCount'), 1);
+  assert.equal(rt.globals.get('Habits')[0].lastDone, '2026-12-16');
+
+  rt.typeInto(rt.instancesOf('NewInput')[0].id, 'Practise piano');
+  rt.click(rt.instancesOf('AddBtn')[0].id);
+  assert.equal(rt.globals.get('Habits').length, 5);
+
+  rt.click(rt.instancesOf('ResetBtn')[0].id);
+  assert.equal(rt.globals.get('doneCount'), 0);
+  rt.click(rt.instancesOf('RemoveLastBtn')[0].id);
+  assert.equal(rt.globals.get('Habits').length, 4);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('timer-scoreboard runtime: preset, countdown to 0, and team scoring', () => {
+  const rt = new Runtime(buildTemplate('timer-scoreboard'));
+  rt.start();
+  rt.click(rt.instancesOf('P30Btn')[0].id);
+  assert.equal(rt.globals.get('secs'), 30);
+  rt.click(rt.instancesOf('StartBtn')[0].id);
+  for (let i = 0; i < 30; i++) rt.advance(1000);
+  assert.equal(rt.globals.get('secs'), 0);
+  assert.equal(rt.globals.get('running'), 0);
+  assert.match(rt.instancesOf('StatusText')[0].props.text, /Time's up/);
+
+  rt.click(rt.instancesOf('APlus5')[0].id);
+  rt.click(rt.instancesOf('BPlus1')[0].id);
+  assert.equal(rt.globals.get('scoreA'), 5);
+  assert.equal(rt.globals.get('scoreB'), 1);
+  assert.match(rt.instancesOf('LeadText')[0].props.text, /Team A leads/);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('toolkit runtime: Bill split, Units, and Grade Return functions', () => {
+  const rt = new Runtime(buildTemplate('toolkit'));
+  rt.start();
+  assert.match(rt.instancesOf('BillOut')[0].props.text, /17\.6/);
+
+  rt.userChange(rt.instancesOf('ToolTabs')[0].id, 'Units');
+  assert.equal(rt.instancesOf('UnitInput')[0].props.visible, true);
+  rt.userChange(rt.instancesOf('ModePick')[0].id, 'C to F');
+  rt.typeInto(rt.instancesOf('UnitInput')[0].id, '100');
+  assert.match(rt.instancesOf('UnitOut')[0].props.text, /= 212/);
+
+  rt.userChange(rt.instancesOf('ToolTabs')[0].id, 'Grade');
+  rt.typeInto(rt.instancesOf('ScoreInput')[0].id, '45');
+  rt.typeInto(rt.instancesOf('OutOfInput')[0].id, '50');
+  assert.match(rt.instancesOf('GradeOut')[0].props.text, /90%.*Grade A/);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('logbook runtime: auto-stamps today() and time(), filters, and deletes selected', () => {
+  const fixed = new Date(2026, 11, 16, 14, 22, 0);
+  const rt = new Runtime(buildTemplate('logbook'), { clock: () => fixed });
+  rt.start();
+  rt.typeInto(rt.instancesOf('NoteInput')[0].id, 'Built Wave 2 templates');
+  rt.click(rt.instancesOf('SaveBtn')[0].id);
+  const entries = rt.globals.get('Entries');
+  assert.equal(entries.length, 4);
+  assert.equal(entries[3].date, '2026-12-16');
+  assert.equal(entries[3].time, '14:22');
+
+  const view = rt.instancesOf('LogView')[0];
+  rt.typeInto(rt.instancesOf('SearchInput')[0].id, 'Wave 2');
+  assert.equal(rt.viewItems(view).length, 1);
+  rt.itemClick(view.id, 0);
+  rt.click(rt.instancesOf('DeleteBtn')[0].id);
+  assert.equal(rt.globals.get('Entries').length, 3);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('kanban runtime: moves tasks across filtered Cards columns and updates counts', () => {
+  const fixed = new Date(2026, 11, 16, 15, 0, 0);
+  const rt = new Runtime(buildTemplate('kanban'), { clock: () => fixed });
+  rt.start();
+  const todo = rt.instancesOf('TodoCards')[0];
+  const doing = rt.instancesOf('DoingCards')[0];
+  assert.equal(rt.viewItems(todo).length, 3);
+  assert.equal(rt.viewItems(doing).length, 1);
+
+  rt.itemClick(todo.id, 0);
+  assert.equal(rt.viewItems(todo).length, 2);
+  assert.equal(rt.viewItems(doing).length, 2);
+
+  rt.typeInto(rt.instancesOf('TaskInput')[0].id, 'Publish release');
+  rt.click(rt.instancesOf('AddBtn')[0].id);
+  assert.equal(rt.viewItems(todo).length, 3);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('data-logger runtime: CalcAvg Return function, add trial, sort, and remove', () => {
+  const rt = new Runtime(buildTemplate('data-logger'));
+  rt.start();
+  rt.typeInto(rt.instancesOf('LabelInput')[0].id, '50 cm');
+  rt.typeInto(rt.instancesOf('T1Input')[0].id, '0.80');
+  rt.typeInto(rt.instancesOf('T2Input')[0].id, '0.83');
+  rt.typeInto(rt.instancesOf('T3Input')[0].id, '0.86');
+  rt.click(rt.instancesOf('AddBtn')[0].id);
+  const rows = rt.globals.get('Trials');
+  assert.equal(rows.length, 5);
+  assert.equal(rows[4].avg, 0.83);
+
+  rt.click(rt.instancesOf('SortAvgBtn')[0].id);
+  assert.equal(rt.globals.get('Trials')[0].label, '50 cm');
+  assert.deepEqual(rt.errors, []);
+});
+
+test('linked-tables runtime: filters Tracks by clicked Playlist and adds linked rows', () => {
+  const rt = new Runtime(buildTemplate('linked-tables'));
+  rt.start();
+  const tr = rt.instancesOf('TrTable')[0];
+  assert.equal(rt.viewItems(tr).length, 6);
+  rt.itemClick(rt.instancesOf('PlTable')[0].id, 0); // Focus
+  assert.equal(rt.viewItems(tr).length, 2);
+  rt.itemClick(tr.id, 0);
+  assert.match(rt.instancesOf('NowPlaying')[0].props.text, /Soft Horizon/);
+
+  rt.click(rt.instancesOf('ShowAllBtn')[0].id);
+  assert.equal(rt.viewItems(tr).length, 6);
+  rt.typeInto(rt.instancesOf('NewPlInput')[0].id, 'Jazz');
+  rt.click(rt.instancesOf('AddPlBtn')[0].id);
+  assert.equal(rt.globals.get('Playlists').length, 4);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('sketchbook runtime: colour swatches, pen slider, and loading saved card background', () => {
+  const rt = new Runtime(buildTemplate('sketchbook'));
+  rt.start();
+  rt.click(rt.instancesOf('ColRed')[0].id);
+  assert.equal(rt.instancesOf('Pad')[0].props.color, '#e5484d');
+  rt.userChange(rt.instancesOf('SizeSlider')[0].id, 14);
+  assert.equal(rt.instancesOf('Pad')[0].props.pen, 14);
+  rt.itemClick(rt.instancesOf('Gallery')[0].id, 0);
+  assert.equal(rt.instancesOf('Pad')[0].props.background, 'star');
+  assert.deepEqual(rt.errors, []);
+});
+
+test('story-guide runtime: branches across screens with Inventory and All screens RestartBtn', () => {
+  const rt = new Runtime(buildTemplate('story-guide'));
+  rt.start();
+  rt.click(rt.instancesOf('TakeLanternBtn')[0].id);
+  assert.deepEqual(rt.globals.get('Inventory'), ['Lantern']);
+  rt.click(rt.instancesOf('RidgeBtn')[0].id);
+  assert.equal(rt.screen.name, 'Ridge');
+  rt.click(rt.instancesOf('ShortcutBtn')[0].id);
+  assert.equal(rt.screen.name, 'Ending');
+  assert.match(rt.instancesOf('Outcome')[0].props.text, /lantern lighting every step/);
+
+  rt.click(rt.instancesOf('RestartBtn')[0].id);
+  assert.equal(rt.screen.name, 'Start');
+  assert.deepEqual(rt.globals.get('Inventory'), []);
+  assert.deepEqual(rt.errors, []);
+});

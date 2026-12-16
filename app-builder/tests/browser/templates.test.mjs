@@ -96,3 +96,29 @@ test('AI Shape Classifier loads pre-trained shapes-model.json and classifies a d
   assert.equal(await p.locator('.view-run .w-chart svg rect').count(), 3);
   assert.deepEqual(p.errors, []);
 });
+
+test('Wave 2 showcase: Kanban board, Data Logger line chart, and Branching Story Map tab', async () => {
+  const p = await page(); await openApp(p, '?template=kanban');
+  await p.waitForFunction(() => window.__app.S.project.name === 'Kanban Task Board');
+  await runTab(p);
+  await p.waitForFunction(() => document.querySelectorAll(".view-run [data-ab='widget:TodoCards'] .card-item").length === 3);
+  await p.click(".view-run [data-ab='widget:TodoCards'] .card-item >> nth=0");
+  await p.waitForFunction(() => document.querySelectorAll(".view-run [data-ab='widget:DoingCards'] .card-item").length === 2);
+
+  await showTop(p, 'templates');
+  await p.click("[data-ab='templates']");
+  await p.click("[data-ab='tpl-tier:data']");
+  await p.click("[data-ab='template:data-logger']");
+  await p.waitForFunction(() => window.__app.S.project.name === 'Experiment Data Logger');
+  await runTab(p);
+  await p.waitForFunction(() => document.querySelectorAll('.view-run .w-chart svg polyline').length === 1);
+
+  await showTop(p, 'templates');
+  await p.click("[data-ab='templates']");
+  await p.click("[data-ab='tpl-tier:data']");
+  await p.click("[data-ab='template:story-guide']");
+  await p.waitForFunction(() => window.__app.S.project.name === 'Trailhead Adventure');
+  await p.click("[data-ab='tab:map']");
+  await p.waitForFunction(() => document.querySelectorAll('.view-map .map-card').length === 5);
+  assert.deepEqual(p.errors, []);
+});
