@@ -511,7 +511,7 @@ or host them cleanly, and hand them off as specs — reusing Event Text (`core/e
   custom guided builds or students ask an AI to guide them step by step instead of doing the work for them.
 
 **Planned change to the prompt (16 Dec 2026, Matthew; see § 18):** once comments exist, `core/ai-prompt.js` asks the AI for a
-one-line purpose comment at the top of each screen and above each group of events, so the app's high-level logic is readable
+one-line purpose comment at the top of each screen and function and above each run of related events, so the app's high-level logic is readable
 and the person can check it against the blocks. Add it to the worked example and to `tests/evals/` (a reply with no
 comments should be flagged, not failed). Not built.
 
@@ -763,7 +763,7 @@ intent doesn't. Blocks and event text say *what* happens, not *why*.
   Clicking a comment expands the events beneath it, down to the next comment, so one mechanism gives both the "view only
   comments" and the "collapse code behind comments" ideas. Construct 3 collapses *groups*, not comments, so this is
   App Builder's own take; if it proves confusing, a comment level (section heading vs note) can come later.
-- **AI prompt (§17, `core/ai-prompt.js`, also listed there as a planned change):** require a one-line purpose comment at the top of each screen and above each group of events, so the
+- **AI prompt (§17, `core/ai-prompt.js`, also listed there as a planned change):** require a one-line purpose comment at the top of each screen and function and above each run of related events (App Builder has no event groups; this is the AI's judgment, so the eval can only check that comments exist), so the
   AI explains its own structure and the person can check that against the blocks.
 - **Spec export (§17):** use the comments as the headings of the spec, so a hand-off reads as a description, not a dump.
 
@@ -772,3 +772,10 @@ change what). Mechanical, so reliable, but it says what, not why; build it after
 
 **Open questions:** comment syntax in event text (a `>` line, `//`, or a `#`-free Markdown form); whether lessons'
 checks and `checker.mjs` must skip comments; whether guided tutorials show them.
+
+**Decided (16 Dec 2026, Matthew): comments plus prompt-directed structure first.** The AI is told where to put purpose
+comments; App Builder doesn't detect or enforce structure.
+**Parked: real event groups** (a named container every event must live in, as Construct 3's groups). Not now: they change
+the data model, interpreter, Blocks/Text round-trip and every lesson; `#` and `##` already mean screen and event in event
+text, so a group needs new syntax; and switching a group on or off isn't needed in Years 7–8. If comments prove too loose,
+try a *section* comment that owns the events beneath it before building containers.
