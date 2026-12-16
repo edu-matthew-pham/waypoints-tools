@@ -1,0 +1,98 @@
+// Browser tests for the Templates gallery modal, ?template= links,
+// Cards built-in pictures, and real MediaPipe classification on AI Shape Classifier.
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { page, openApp, close, showTop, ROOT, BASE } from './helpers.mjs';
+
+after(close);
+const runTab = (p) => p.click("[data-ab='tab:run']");
+
+const REPO_ROOT = join(ROOT, '..');
+const MIME = {
+  js: 'text/javascript',
+  mjs: 'text/javascript',
+  json: 'application/json',
+  wasm: 'application/wasm',
+  tflite: 'application/octet-stream',
+};
+
+async function routeTrainer(p) {
+  await p.context().route(BASE + 'trainer/**', (r) => {
+    const path = new URL(r.request().url()).pathname.slice(1);
+    const file = join(REPO_ROOT, path);
+    if (!existsSync(file) || statSync(file).isDirectory()) return r.fulfill({ status: 404, body: '' });
+    r.fulfill({ body: readFileSync(file), contentType: MIME[path.split('.').pop()] || 'application/octet-stream' });
+  });
+}
+
+test('Templates modal renders all 5 tiers and loads templates cleanly', async () => {
+  const p = await page(); await openApp(p);
+  await showTop(p, 'templates');
+  await p.click("[data-ab='templates']");
+  for (const tier of ['common', 'data', 'games', 'advanced', 'lessons']) {
+    await p.click(`[data-ab='tpl-tier:${tier}']`);
+    assert.ok(await p.locator('.tl-item').count() >= 1);
+  }
+  await p.click("[data-ab='tpl-tier:common']");
+  await p.click("[data-ab='template:budget']");
+  await p.waitForFunction(() => window.__app.S.project.name === 'Budget & Expense Tracker');
+  await runTab(p);
+  await p.waitForFunction(() => document.querySelectorAll('.view-run .w-chart svg rect').length === 5);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Recipe Box renders built-in pictures inside Cards', async () => {
+  const p = await page(); await openApp(p, '?template=catalogue');
+  await p.waitForFunction(() => window.__app.S.project.name === 'Recipe Box & Catalogue');
+  await runTab(p);
+  const pics = p.locator(".view-run [data-ab='widget:Grid'] img.card-pic");
+  await pics.first().waitFor({ timeout: 5000 });
+  assert.equal(await pics.count(), 6);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Memory Match and Jam Pad run in browser without errors', async () => {
+  const p = await page(); await openApp(p, '?template=memory-match');
+  await p.waitForFunction(() => window.__app.S.project.name === 'Memory Match');
+  await runTab(p);
+  await p.waitForFunction(() => document.querySelectorAll(".view-run [data-ab='widget:Tile']").length === 16);
+
+  await showTop(p, 'templates');
+  await p.click("[data-ab='templates']");
+  await p.click("[data-ab='tpl-tier:advanced']");
+  await p.click("[data-ab='template:jam-pad']");
+  await p.waitForFunction(() => window.__app.S.project.name === 'Jam Pad');
+  await runTab(p);
+  await p.waitForFunction(() => document.querySelectorAll(".view-run [data-ab='widget:Cell']").length === 32);
+  assert.deepEqual(p.errors, []);
+});
+
+test('AI Shape Classifier loads pre-trained shapes-model.json and classifies a drawn circle with MediaPipe', async () => {
+  const p = await page();
+  await routeTrainer(p);
+  await openApp(p, '?template=ai-shapes');
+  await p.waitForFunction(() => window.__app.S.project.name === 'AI Shape Classifier' && window.__app.S.project.model?.classes?.length === 3);
+  await runTab(p);
+
+  const canvas = p.locator(".view-run [data-ab='widget:Pad'] canvas");
+  await canvas.waitFor({ timeout: 5000 });
+  const box = await canvas.boundingBox();
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const r = Math.min(box.width, box.height) * 0.3;
+
+  await p.mouse.move(cx + r, cy);
+  await p.mouse.down();
+  for (let i = 1; i <= 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    await p.mouse.move(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+  }
+  await p.mouse.up();
+
+  await p.click(".view-run [data-ab='widget:ClassifyBtn']");
+  await p.waitForFunction(() => /Looks like: Circle \(\d+%\)/.test(document.querySelector(".view-run [data-ab='widget:ResultText']")?.textContent || ''), null, { timeout: 25000 });
+  assert.equal(await p.locator('.view-run .w-chart svg rect').count(), 3);
+  assert.deepEqual(p.errors, []);
+});

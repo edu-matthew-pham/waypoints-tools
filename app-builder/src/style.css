@@ -122,6 +122,7 @@ h4 { font-size: 13px; margin: 18px 0 6px; }
 .item:hover .x { opacity: 1; }
 .x:hover { background: var(--bad-soft); color: var(--bad); }
 .badge { background: var(--else-soft); color: var(--else); font-weight: 700; font-size: 12px; padding: 2px 9px; border-radius: 99px; }
+.es-or { align-self: flex-start; background: #fef3c7; color: #92400e; font-weight: 700; font-size: 11px; text-transform: uppercase; padding: 1px 7px; border-radius: 99px; margin: 2px 0; }
 .mini { border: 1px dashed #b7bfd0; background: none; border-radius: 7px; padding: 3px 10px; font-size: 12px; color: var(--muted); }
 .mini:hover { border-color: var(--accent); color: var(--accent); }
 .ctl.expr { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: #fafbfd; max-width: 100%; }
@@ -905,10 +906,13 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .tl-item { display: block; width: 100%; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 10px; margin: 0 0 6px; cursor: pointer; }
 .tl-item:hover { border-color: #f59e0b; }
 .tl-item.here { border-color: #f59e0b; background: #fffbeb; } /* not .now: that is the sidebar's live values */
-.tl-title { display: flex; gap: 6px; align-items: center; font-weight: 600; }
+.tl-title { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-weight: 600; }
 .tl-title .tag { font-weight: 500; font-size: 11px; }
 .tl-title .tag.on { background: #fde68a; }
 .tl-sum { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.tpl-intro { margin: 4px 0 8px; }
+.tpl-tags { display: inline-flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+.tpl-tag { background: #f1f5f9; color: #334155; }
 /* auto-save status beside Save (autosave.js): quiet when saved, noticeable when only in this browser or not saved */
 .top .ab-saved { flex: none; border: 0; background: transparent; color: rgba(255, 255, 255, .85); font: inherit; font-size: 12px; padding: 4px 8px; border-radius: 999px; white-space: nowrap; cursor: pointer; }
 .top .ab-saved:hover { background: rgba(255, 255, 255, .16); color: #fff; }

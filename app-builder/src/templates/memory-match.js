@@ -1,0 +1,118 @@
+export default {
+  id: 'memory-match',
+  title: 'Memory Match',
+  tier: 'games',
+  blurb: 'Procedural 4x4 card grid built with Create copy, picking, instance variables, timer flip-back, and remembered best score.',
+  tags: ['Create copy', 'Picking', 'Timers', 'Dark', 'Remember'],
+  text: `# App Memory Match
+- theme: dark
+- variable moves = 0
+- variable pairs = 0
+- variable bestMoves = 0 (remembered)
+- variable firstIdx = -1
+- variable firstSym = ""
+- variable locked = 0
+- variable flipWait = 0
+- variable swapIdx = 0
+- variable tmpSym = ""
+- list Symbols = ["★", "★", "♥", "♥", "♪", "♪", "☀", "☀", "✿", "✿", "◆", "◆", "▲", "▲", "●", "●"]
+
+# Function BuildBoard()
+- Destroy Tile
+- moves = 0
+- pairs = 0
+- firstIdx = -1
+- firstSym = ""
+- locked = 0
+- flipWait = 0
+- Symbols = ["★", "★", "♥", "♥", "♪", "♪", "☀", "☀", "✿", "✿", "◆", "◆", "▲", "▲", "●", "●"]
+### Repeat 16 times
+- swapIdx = random(16)
+- tmpSym = Symbols[index]
+- Symbols[index] = Symbols[swapIdx]
+- Symbols[swapIdx] = tmpSym
+### Repeat 16 times
+- Create Tile at 176 + (index % 4) * 114, 118 + floor(index / 4) * 104
+- Tile.idx = index
+- Tile.sym = Symbols[index]
+- Tile.state = 0
+- Tile.text = "?"
+- Tile.colour = "#273043"
+### Always
+- StatsText.text = "Moves: 0  ·  Pairs: 0 / 8{if(bestMoves > 0, "  ·  Best: {bestMoves}", "")}"
+- MsgText.text = "Flip two cards to find all 8 pairs!"
+
+# Function MarkMatch()
+## Tile.state == 1
+- Tile.state = 2
+- Tile.colour = "#2fa36b"
+
+# Function FlipBack()
+## Tile.state == 1
+- Tile.state = 0
+- Tile.text = "?"
+- Tile.colour = "#273043"
+
+# Function RecordBest()
+## bestMoves == 0 or moves < bestMoves
+- bestMoves = moves
+
+# Screen Game
+- Title: text "Memory Match"; x: 176; y: 20; width: 280; height: 36; colour: "#f8fafc"
+- NewBtn: button "New game"; x: 486; y: 20; width: 138; height: 38; colour: "#3b82f6"
+- StatsText: text "Moves: 0  ·  Pairs: 0 / 8"; x: 176; y: 68; width: 448; height: 28; colour: "#94a3b8"
+- Tile: button "?"; x: 176; y: 118; width: 102; height: 92; hidden: yes; colour: "#273043"
+  - variable idx = 0
+  - variable sym = ""
+  - variable state = 0
+- MsgText: text "Flip two cards to find all 8 pairs!"; x: 176; y: 540; width: 448; height: 32; colour: "#ffd43b"
+- Sfx: sound; x: 24; y: 540; width: 140; height: 42; hidden: yes; sound: Sounds.chime; player: no
+
+## Screen starts
+- BuildBoard()
+
+## NewBtn clicked
+- BuildBoard()
+
+## Tile clicked
+### locked == 0 and Tile.state == 0
+- Tile.state = 1
+- Tile.text = Tile.sym
+- Tile.colour = "#3b82f6"
+#### firstIdx < 0
+- firstIdx = Tile.idx
+- firstSym = Tile.sym
+#### Else
+- moves += 1
+##### Tile.sym == firstSym
+- MarkMatch()
+- pairs += 1
+- firstIdx = -1
+- firstSym = ""
+###### pairs == 8
+- Sfx.sound = Sounds.win
+- Play Sfx
+- MsgText.text = "You cleared the board in {moves} moves!"
+- RecordBest()
+###### Else
+- Sfx.sound = Sounds.chime
+- Play Sfx
+- MsgText.text = "Match! Keep going."
+##### Else
+- locked = 1
+- flipWait = 4
+- MsgText.text = "Not a match..."
+#### Always
+- StatsText.text = "Moves: {moves}  ·  Pairs: {pairs} / 8{if(bestMoves > 0, "  ·  Best: {bestMoves}", "")}"
+
+## Every 0.2 seconds
+### flipWait > 0
+- flipWait -= 1
+#### flipWait == 0
+- FlipBack()
+- locked = 0
+- firstIdx = -1
+- firstSym = ""
+- MsgText.text = "Pick a card"
+`,
+};

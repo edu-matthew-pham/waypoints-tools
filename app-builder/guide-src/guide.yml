@@ -161,6 +161,8 @@ sections:
         what: Adds a new row to the end of a table. Fill in the fields you want; the rest stay empty.
       - type: tableSet
         what: Changes one field in one row.
+      - type: tableAddTo
+        what: Adds a number to a number field in one row.
       - type: tableRemove
         what: Removes the row at a position.
         watch: Rows count from 0, like list items.

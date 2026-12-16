@@ -18,6 +18,7 @@ export function storeKeyFor(search, href) {
   const t = tutorialUrl(qs, href);
   if (t?.id) return 'appbuilder.tutorial.' + t.id;
   if (qs.get('sample')) return 'appbuilder.lesson.' + qs.get('sample');
+  if (qs.get('template')) return 'appbuilder.template.' + qs.get('template');
   return 'appbuilder.prototype.v1';
 }
 

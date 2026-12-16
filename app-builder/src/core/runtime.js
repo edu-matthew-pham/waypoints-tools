@@ -42,6 +42,7 @@ export class Runtime {
   constructor(project, opts = {}) {
     this.project = project;
     this.random = opts.random || Math.random;
+    this.clock = opts.clock || (() => new Date());
     this.store = opts.store || null; // { load(name) -> value | undefined, save(name, value) } for "Remember between visits"
     this.hooks = opts.hooks || {};
     this.globals = new Map();
@@ -482,6 +483,7 @@ export class Runtime {
   evalExpr(src, ctx) {
     const env = {
       random: this.random,
+      now: () => this.clock(),
       getVar: (n) => {
         if (n === 'ClickedIndex' || n === 'ClickedItem') {
           if (!ctx.clicked) throw new ExprError(`${n} only works in an "item in ... is clicked" event`);
@@ -770,6 +772,40 @@ export class Runtime {
   }
 
   #testConds(ev, ctx, matchedTrigger) {
+    if (ev.or && (ev.conds || []).length > 0) {
+      const basePicked = new Map(ctx.picked);
+      const union = new Map();
+      let anyPassed = false;
+      for (const [ci, c] of (ev.conds || []).entries()) {
+        const entry = CONDITIONS[c.type];
+        if (!entry) { this.#error(ev.id, `Unknown condition "${c.type}"`); continue; }
+        if (entry.trigger) { this.#error(ev.id, "An OR event can't contain a trigger."); return false; }
+        if (entry.loop) { this.#error(ev.id, "An OR event can't contain a loop."); return false; }
+        if (entry.once) { this.#error(ev.id, "An OR event can't contain Trigger once."); return false; }
+        if (ctx.fn && this.#absent(c, entry)) continue;
+        const bctx = { ...ctx, picked: new Map(basePicked) };
+        try {
+          if (entry.test(this, bctx, c)) {
+            anyPassed = true;
+            for (const [k, list] of bctx.picked) {
+              if (list === basePicked.get(k)) continue;
+              let bucket = union.get(k);
+              if (!bucket) { bucket = new Map(); union.set(k, bucket); }
+              for (const inst of list) bucket.set(inst.id, inst);
+            }
+          }
+        } catch (e) {
+          if (e instanceof ExprError) { this.#error(ev.id, this.#where(ctx, e.message)); continue; }
+          throw e;
+        }
+      }
+      if (!anyPassed) {
+        if (this.current) this.hooks.onCondFalse?.(ev.id, 0, ev.conds[0], this.current);
+        return false;
+      }
+      for (const [k, bucket] of union) ctx.picked.set(k, [...bucket.values()]);
+      return true;
+    }
     for (const [ci, c] of (ev.conds || []).entries()) {
       if (c === matchedTrigger) continue;
       const entry = CONDITIONS[c.type];

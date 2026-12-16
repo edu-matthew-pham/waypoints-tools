@@ -105,7 +105,27 @@ export function parse(src) {
   const isOp = (v) => peek() && peek().t === 'op' && peek().v === v;
   const expect = (v) => { if (!isOp(v)) throw new ExprError(`Expected "${v}"`); p++; };
 
+  const isWord = (w) => peek()?.t === 'id' && peek().v.toLowerCase() === w;
   function test() {
+    let l = testAnd();
+    while (isWord('or')) { p++; l = { k: 'logic', op: 'or', l, r: testAnd() }; }
+    return l;
+  }
+  function testAnd() {
+    let l = testAtom();
+    while (isWord('and')) { p++; l = { k: 'logic', op: 'and', l, r: testAtom() }; }
+    return l;
+  }
+  function testAtom() {
+    if (isOp('(')) {
+      const saved = p;
+      p++;
+      try {
+        const inner = test();
+        if (isOp(')')) { p++; return inner; }
+      } catch { /* fall through to value comparison like (a + 1) == 2 */ }
+      p = saved;
+    }
     const l = concat();
     if (peek()?.t !== 'cmp') throw new ExprError('if() needs a test first, like  if(score ≥ 10, "Win", "Keep going")');
     const op = CMP[toks[p++].v];
@@ -302,7 +322,7 @@ export function atPosition(list, i, what = 'the list') {
   }
   return list[i];
 }
-export const FUNCTION_NAMES = () => [...Object.keys(FUNCS), 'random', 'if'];
+export const FUNCTION_NAMES = () => [...Object.keys(FUNCS), 'random', 'today', 'time', 'if'];
 
 // env = { getVar(name), getProp(obj, prop), random(), call?(name, values) }   call: the app's own functions (core/functions.js)
 //   owns?(name): the app has its own variable or object with this name (so Pictures.x is that, not a picture)
@@ -326,7 +346,9 @@ export function evaluate(n, env) {
     }
     case 'field': return fieldOf(ev(n.e), n.name);
     case 'neg': return -needNum(ev(n.e));
-    case 'if': return compare(ev(n.cond.l), n.cond.op, ev(n.cond.r)) ? ev(n.yes) : ev(n.no); // only the chosen side is worked out
+    case 'cmp': return compare(ev(n.l), n.op, ev(n.r));
+    case 'logic': return n.op === 'and' ? (ev(n.l) && ev(n.r)) : (ev(n.l) || ev(n.r));
+    case 'if': return ev(n.cond) ? ev(n.yes) : ev(n.no); // only the chosen side is worked out
     case 'bin': {
       const a = ev(n.l), b = ev(n.r);
       if (n.op === '&') return fmt(a) + fmt(b);
@@ -344,6 +366,14 @@ export function evaluate(n, env) {
       if (n.name === 'random') {
         if (n.args.length !== 1) throw new ExprError('random() needs 1 value, e.g. random(6)');
         return Math.floor(env.random() * needNum(ev(n.args[0])));
+      }
+      if (n.name === 'today' || n.name === 'time') {
+        if (n.args.length !== 0) throw new ExprError(`${n.name}() takes no values — write ${n.name}()`);
+        const d = env.now ? env.now() : new Date();
+        const pad = (x) => String(x).padStart(2, '0');
+        return n.name === 'today'
+          ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+          : `${pad(d.getHours())}:${pad(d.getMinutes())}`;
       }
       const fn = FUNCS[n.name];
       if (!fn && env.call) return env.call(n.name, n.args.map(ev)); // one of the app's functions: Total(price, qty)
@@ -405,8 +435,9 @@ export function check(src, scope) {
           break;
         }
         case 'neg': walk(n.e); break;
+        case 'cmp': case 'logic': walk(n.l); walk(n.r); break;
         case 'if': {
-          walk(n.cond.l); walk(n.cond.r); walk(n.yes); walk(n.no);
+          walk(n.cond); walk(n.yes); walk(n.no);
           if (n.yes.k !== n.no.k && ['num', 'str'].includes(n.yes.k) && ['num', 'str'].includes(n.no.k)) {
             throw new ExprError('Both choices in if() should be the same kind: both text or both numbers');
           }
@@ -454,6 +485,8 @@ export const FUNCTION_HELP = {
   filter:   ['filter(table, "field", value)', 'All rows whose field matches value (or any value in a list; use "any" for all fields).', 'count(filter(Recipes, "cuisine", ["Korean", "Japanese"]))'],
   uppercase: ['uppercase(text)', 'Same as upper().', 'uppercase(Name.text)'],
   lowercase: ['lowercase(text)', 'Same as lower().', 'lowercase(Name.text)'],
+  today:     ['today()', 'Today\u2019s date as YYYY-MM-DD.', 'today()'],
+  time:      ['time()', 'The current 24-hour time as HH:MM.', 'time()'],
 };
 // still work but aren't taught or offered (Matthew, 13 Dec 2026: Songs[0] is the one way to write a position)
 export const NOT_OFFERED = new Set(['item']);
@@ -498,7 +531,7 @@ export function highlight(src) {
   while ((m = re.exec(src))) {
     if (m[1] !== undefined) out.push(...strPieces(m[1]));
     else if (m[2] !== undefined) out.push(['num', m[2]]);
-    else if (m[3] !== undefined) out.push([/^\s*\(/.test(src.slice(re.lastIndex)) ? 'fn' : (m[3] === 'true' || m[3] === 'false' ? 'num' : 'name'), m[3]]);
+    else if (m[3] !== undefined) out.push([/^\s*\(/.test(src.slice(re.lastIndex)) ? 'fn' : (m[3] === 'true' || m[3] === 'false' ? 'num' : (m[3] === 'and' || m[3] === 'or' ? 'op' : 'name')), m[3]]);
     else if (m[4] !== undefined) out.push(['op', m[4]]);
     else out.push(['plain', m[5]]);
   }

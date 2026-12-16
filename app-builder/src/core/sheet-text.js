@@ -65,7 +65,8 @@ export function sheetText(project) {
   const walk = (events, path) => {
     for (const ev of events || []) {
       const conds = (ev.conds || []).map((c) => 'when ' + itemText('cond', c, project.screens));
-      const here = [...(ev.else ? ['else'] : []), ...conds].join(' and ') || 'always';
+      const condPart = conds.join(ev.or ? ' or ' : ' and ');
+      const here = [...(ev.else ? ['else'] : []), ...(condPart ? [condPart] : [])].join(' and ') || 'always';
       const full = [...path, here];
       const acts = (ev.actions || []).map((a) => itemText('act', a, project.screens)).join('; ');
       out.push(`event: ${full.join(' > ')} | do: ${acts}`);

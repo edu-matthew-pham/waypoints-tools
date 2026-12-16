@@ -148,6 +148,7 @@ const RECIPES = {
   listSetAll: { objs: ['Results'], vars: ['Journal'], use: (i) => ({ ...i, value: '["First", "Second"]' }) },
   tableAdd: { objs: ['SongTable'], vars: ['Songs'], use: (i) => ({ ...i, values: { title: '"New song"', length: '3' } }) },
   tableSet: { objs: ['SongTable'], vars: ['Songs'], use: (i) => ({ ...i, value: '"Thunder"' }) },
+  tableAddTo: { objs: ['SongTable'], vars: ['Songs'], use: (i) => ({ ...i, index: '0', field: 'length', value: '1' }) },
   tableRemove: { objs: ['SongTable'], vars: ['Songs'], hint: 'Run it and click a song to remove it.', use: (i) => ({ ...i, index: 'SongTable.clickedIndex' }),
     events: [E('a1', [{ type: 'onItemClicked', target: 'SongTable' }], [CHECK])] },
   tableClear: { objs: ['SongTable'], vars: ['Songs'] },

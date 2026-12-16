@@ -84,8 +84,9 @@ export function lineText(kind, item, screens = []) {
 export function eventLines(events, screens, depth = 0, out = []) {
   for (const ev of events || []) {
     const conds = (ev.conds || []).map((c) => lineText('cond', c, screens));
-    const words = ev.else ? (conds.length ? `Else if ${conds.join(' and ')}` : 'Else')
-      : conds.length ? conds.join(' and ') : 'Always';
+    const joiner = ev.or ? ' or ' : ' and ';
+    const words = ev.else ? (conds.length ? `Else if ${conds.join(joiner)}` : 'Else')
+      : conds.length ? conds.join(joiner) : 'Always';
     if (depth === 0 && out.length && out[out.length - 1] !== '') out.push('');
     out.push(`${'#'.repeat(2 + Math.min(depth, MAX_DEPTH - 1))} ${words}`);
     for (const a of ev.actions || []) out.push(`- ${lineText('act', a, screens)}`);

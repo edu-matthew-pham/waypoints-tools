@@ -1,0 +1,94 @@
+// Tiered template gallery registry and loader (no DOM).
+// Keeps src/samples.js intact for published ?sample= lesson links.
+import { readEventText } from './core/event-text-read.js';
+import { validateHead } from './core/pattern-model.js';
+import { SAMPLES, pendulumLab } from './samples.js';
+import flashcards from './templates/flashcards.js';
+import budget from './templates/budget.js';
+import catalogue from './templates/catalogue.js';
+import fieldGuide from './templates/field-guide.js';
+import memoryMatch from './templates/memory-match.js';
+import wordGuess from './templates/word-guess.js';
+import jamPad from './templates/jam-pad.js';
+import aiShapes from './templates/ai-shapes.js';
+
+export const TEMPLATE_TIERS = [
+  { id: 'common', label: 'Common', blurb: 'Everyday tools and classroom staples — easy to remix by editing a table.' },
+  { id: 'data', label: 'Data & Media', blurb: 'Card grids, search filters, photos, drawing and voice notes.' },
+  { id: 'games', label: 'Games & Interactive', blurb: 'Procedural grids, object picking, keyboard input and timers.' },
+  { id: 'advanced', label: 'Niche & Advanced', blurb: 'Extensions (Synth, Web MIDI, Pattern Trainer AI, Charts) and Embed simulations.' },
+  { id: 'lessons', label: 'Tutorial apps', blurb: 'The starter apps used in the Learning Waypoints guided tutorials.' },
+];
+
+const LESSON_TEMPLATES = [
+  { id: 'lesson-tracker', title: 'Practice tracker', tier: 'lessons', blurb: 'Typed minutes input added to a running total.', tags: ['Level 2'], make: SAMPLES['Practice tracker'] },
+  { id: 'lesson-chores', title: 'Chores checklist', tier: 'lessons', blurb: 'Tap tick boxes that switch between done and to-do.', tags: ['Level 2'], make: SAMPLES['Chores checklist'] },
+  { id: 'lesson-water', title: 'Water tracker', tier: 'lessons', blurb: 'Daily glass counter with a goal cap and reset.', tags: ['Level 2'], make: SAMPLES['Water tracker'] },
+  { id: 'lesson-journal', title: 'Values journal', tier: 'lessons', blurb: 'Three-screen journal saving entries into a List.', tags: ['Level 3', 'Lists'], make: SAMPLES['Values journal'] },
+  { id: 'lesson-creatures', title: 'Creature stats', tier: 'lessons', blurb: 'Three copies of one object with animated stat bars.', tags: ['Level 3', 'Picking'], make: SAMPLES['Creature stats'] },
+  { id: 'lesson-goal', title: 'Minutes and goal (two screens)', tier: 'lessons', blurb: 'Two-screen tracker with a sub-event goal check.', tags: ['Level 2', '2 screens'], make: SAMPLES['Minutes and goal (two screens)'] },
+  { id: 'lesson-copies', title: 'Daily chores (copies)', tier: 'lessons', blurb: 'One Chore button copied three times with object variables.', tags: ['Level 3', 'Picking'], make: SAMPLES['Daily chores (copies)'] },
+];
+
+const PENDULUM_TEMPLATE = {
+  id: 'pendulum',
+  title: 'Pendulum lab (Embed)',
+  tier: 'advanced',
+  blurb: 'Two-way Embed bridge: a custom HTML pendulum simulation sending readings into a Table.',
+  tags: ['Embed', 'Tables'],
+  make: pendulumLab,
+};
+
+export const TEMPLATES = [
+  flashcards,
+  budget,
+  catalogue,
+  fieldGuide,
+  memoryMatch,
+  wordGuess,
+  jamPad,
+  aiShapes,
+  PENDULUM_TEMPLATE,
+  ...LESSON_TEMPLATES,
+];
+
+const BY_ID = new Map(TEMPLATES.map((t) => [t.id, t]));
+
+export function templateById(id) {
+  return BY_ID.get(id) || null;
+}
+
+export function buildTemplate(id) {
+  const tpl = templateById(id);
+  if (!tpl) return null;
+  if (tpl.make) return tpl.make();
+  const parsed = readEventText(tpl.text);
+  if (parsed.errors.length) {
+    const first = parsed.errors[0];
+    throw new Error(`Template "${id}" failed to parse at line ${first.line}: ${first.message}`);
+  }
+  return parsed.project;
+}
+
+export async function loadTemplate(id, { fetchModel } = {}) {
+  const tpl = templateById(id);
+  if (!tpl) return null;
+  const project = buildTemplate(id);
+  if (!tpl.modelUrl) return { project };
+  try {
+    const get = fetchModel || (async (url) => {
+      const r = await fetch(url, { cache: 'no-cache' });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    });
+    const parsed = await get(tpl.modelUrl);
+    validateHead(parsed);
+    project.model = { ...parsed, name: tpl.modelName || tpl.id };
+    return { project };
+  } catch (e) {
+    return {
+      project,
+      warning: `Opened ${tpl.title}, but the pre-trained model (${tpl.modelUrl}) could not be loaded (${e?.message || 'offline'}). Load a .json model in the left sidebar.`,
+    };
+  }
+}

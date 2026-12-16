@@ -273,7 +273,7 @@ function readPiece(prm, piece, item, names, { old } = {}) {
       if (old) { const id = KEY_LABELS.get(piece.toLowerCase()); if (id) return { value: id }; }
       if (/^any$/i.test(piece)) return { value: 'any' };
       const id = KEY_IDS.get(piece.toLowerCase());
-      return id ? { value: id } : { error: `"${piece}" isn't a key App Builder knows. Use a letter, a number, Space, Enter, Escape, ArrowUp, ArrowDown, ArrowLeft, ArrowRight or Any.` };
+      return id ? { value: id } : { error: `"${piece}" isn't a key App Builder knows. Use a letter, a number, Space, Enter, Backspace, Escape, ArrowUp, ArrowDown, ArrowLeft, ArrowRight or Any.` };
     }
     case 'operator': return { value: OPS[piece], oldOp: OLD_OPS.has(piece) };
     case 'filterOp': return { value: /^contains\s*all$/i.test(piece) ? 'containsAll' : /^contains$/i.test(piece) ? 'contains' : '=' };
@@ -617,9 +617,17 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
       const siblings = depth === 0 ? top : stack[depth - 1].children;
       if (ev.else && !siblings.length) err(`Else needs an event above it at the same level`);
       const ctx = loopContext(stack.slice(0, depth));
-      for (const c of condText ? splitTop(condText, ' and ').map((x) => x.trim()) : []) {
+      const orParts = condText ? splitTop(condText, ' or ') : [];
+      const andParts = condText ? splitTop(condText, ' and ') : [];
+      if (orParts.length > 1 && andParts.length > 1) {
+        err('Don\u2019t mix "and" and "or" in one event heading — use a sub-event instead.');
+      }
+      const isOr = orParts.length > 1 && andParts.length <= 1;
+      if (isOr) ev.or = true;
+      const condParts = (isOr ? orParts : andParts).map((x) => x.trim()).filter(Boolean);
+      for (const c of condParts) {
         const r = readLine('cond', c, names, ctx);
-        if (r.error) { res.errors.push({ line: l.n, text: l.text, message: condText.includes(' and ') ? `${c}: ${r.error}` : r.error }); continue; }
+        if (r.error) { res.errors.push({ line: l.n, text: l.text, message: condParts.length > 1 ? `${c}: ${r.error}` : r.error }); continue; }
         ev.conds.push(r.item);
         for (const n of r.notes) res.notes.push({ line: l.n, text: l.text, message: n, ...(r.fixed ? { fix: l.text.replace(c, r.fixed) } : {}) });
       }

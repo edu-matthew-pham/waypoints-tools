@@ -163,7 +163,10 @@ export class EventSheet extends HTMLElement {
 
       const conds = h('div', { class: 'ev-conds' });
       if (ev.else) conds.append(h('div', { class: 'badge' }, 'Else'));
-      ev.conds.forEach((c, ci) => conds.append(this._item('cond', ev, ev.conds, c, ci)));
+      ev.conds.forEach((c, ci) => {
+        if (ev.or && ci > 0) conds.append(h('div', { class: 'es-or' }, 'or'));
+        conds.append(this._item('cond', ev, ev.conds, c, ci));
+      });
       if (showAdd) conds.append(this._addBtn('cond', ev, depth));
       else if (!ev.conds.length && !ev.else) conds.append(h('span', { class: 'muted' }, '(always)'));
 
@@ -215,11 +218,13 @@ export class EventSheet extends HTMLElement {
   // guided "..." menu, opened from the button
   _eventMenu(btn, list, i, ev, at) {
     const r = btn?.getBoundingClientRect();
+    const canOr = ev.or || ((ev.conds || []).length >= 2 && !(ev.conds || []).some((c) => CONDITIONS[c.type]?.trigger || CONDITIONS[c.type]?.loop || CONDITIONS[c.type]?.once));
     openMenu({
       x: at ? at.x : r.right - 200, y: at ? at.y : r.bottom + 4, returnFocus: btn,
       items: [
         { label: 'Move up', fn: () => this._moveBy(list, i, -1), disabled: i === 0 },
         { label: 'Move down', fn: () => this._moveBy(list, i, 1), disabled: i === list.length - 1 },
+        canOr ? { label: ev.or ? 'Match all conditions (AND)' : 'Match any condition (OR)', fn: () => { if (ev.or) delete ev.or; else ev.or = true; this._changed(); } } : null,
         this._ui('sub') ? { label: 'Add a sub-event', fn: () => this._addSub(ev) } : null,
         this._ui('else') ? { label: 'Add an Else below', fn: () => this._addElse(list, i) } : null,
         { label: 'Delete this event', danger: true, fn: () => { list.splice(i, 1); this._sel = null; this._changed(); } },

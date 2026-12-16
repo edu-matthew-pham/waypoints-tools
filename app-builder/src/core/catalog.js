@@ -20,7 +20,7 @@ export { OPERATORS, compare };
 
 // Keys students can pick. e.key is normalised so "a" and "A" are the same key.
 export const KEYS = [
-  ['any', 'Any key'], ['Enter', 'Enter'], ['Space', 'Space'], ['Escape', 'Escape'],
+  ['any', 'Any key'], ['Enter', 'Enter'], ['Backspace', 'Backspace'], ['Space', 'Space'], ['Escape', 'Escape'],
   ['ArrowUp', 'Up arrow'], ['ArrowDown', 'Down arrow'], ['ArrowLeft', 'Left arrow'], ['ArrowRight', 'Right arrow'],
   ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('').map((c) => [c, c]),
 ];
@@ -538,6 +538,19 @@ export const ACTIONS = {
       rt.tableChange(p.table, (t) => { rt.checkRow(t, i, p.table); t[i] = { ...t[i], [p.field]: v }; });
     },
   },
+  tableAddTo: {
+    category: 'Tables', label: 'Add {value} to {field} of row {index} in table {table}', text: '{table}[{index}].{field} += {value}',
+    params: [expr(), { name: 'field', type: 'field' }, expr('index', '0'), { name: 'table', type: 'table' }],
+    run: (rt, ctx, p) => {
+      const i = num(rt.evalExpr(p.index, ctx));
+      const delta = num(rt.evalExpr(p.value, ctx));
+      rt.tableChange(p.table, (t) => {
+        rt.checkRow(t, i, p.table);
+        const cur = num(t[i][p.field]);
+        t[i] = { ...t[i], [p.field]: rt.toField(p.table, p.field, cur + delta) };
+      });
+    },
+  },
   tableRemove: {
     category: 'Tables', label: 'Remove row {index} from table {table}', text: 'Remove {table}[{index}]',
     params: [expr('index', '0'), { name: 'table', type: 'table' }],
@@ -669,6 +682,11 @@ export function validateSheet(events, depth = 0, out = [], underTrigger = false,
     const onceAt = (ev.conds || []).findIndex((c) => c.type === 'triggerOnce');
     if (onceAt >= 0 && onceAt !== ev.conds.length - 1) out.push({ id: ev.id, message: 'Trigger once should be the last condition (it only looks at the ones above it).' });
     if (onceAt >= 0 && (trigs.length || underTrigger)) out.push({ id: ev.id, message: 'Trigger once is only needed in events checked every tick. ⚡ events already run once.' });
+    if (ev.or) {
+      if (trigs.length) out.push({ id: ev.id, message: "An OR event can't contain a trigger (use a separate event calling a function)." });
+      if ((ev.conds || []).some((c) => CONDITIONS[c.type]?.loop)) out.push({ id: ev.id, message: "An OR event can't contain a loop (For each / Repeat)." });
+      if (onceAt >= 0) out.push({ id: ev.id, message: "An OR event can't contain Trigger once." });
+    }
     prevOk = ev.else ? prevOk : trigs.length === 0;
     if (ev.children?.length) validateSheet(ev.children, depth + 1, out, underTrigger || trigs.length > 0, inFunction);
   }
@@ -693,6 +711,8 @@ const PARAM_HELP = {
   'listSet.value': 'The new value for that item.',
   'tableSet.index': 'Which row: 0 is the first, index inside For each row, View.clickedIndex when a row of View is clicked.',
   'tableSet.value': 'The new value for that field: a number, "text in quotes", or something like Name.text.',
+  'tableAddTo.index': 'Which row: 0 is the first, index inside For each row, View.clickedIndex when a row of View is clicked.',
+  'tableAddTo.value': 'How much to add to that number field. ' + NUM_OR_CALC,
   'tableRemove.index': 'Which row: 0 is the first, count(table) - 1 is the last, View.clickedIndex is the row clicked in View.',
   'repeat.count': 'How many times: a number or a variable.',
   'setSize.value': 'A number of pixels, or a calculation like (water / goal) * 300.',

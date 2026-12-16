@@ -55,10 +55,17 @@ export function runHead(head, embedding) {
   let best = 0;
   for (let i = 1; i < probs.length; i++) if (probs[i] > probs[best]) best = i;
   const scores = {};
-  for (let i = 0; i < head.classes.length; i++) scores[head.classes[i]] = Math.round((probs[i] || 0) * 100);
+  const probsOut = [];
+  for (let i = 0; i < head.classes.length; i++) {
+    const pct = Math.round((probs[i] || 0) * 100);
+    scores[head.classes[i]] = pct;
+    probsOut.push(pct);
+  }
   return {
     label: head.classes[best] || '',
     confidence: Math.round((probs[best] || 0) * 100),
     scores,
+    classes: [...head.classes],
+    probs: probsOut,
   };
 }

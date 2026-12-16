@@ -97,6 +97,7 @@ export const EXAMPLES = {
     [{ type: 'tableAdd', table: 'Songs', values: { title: '"x"', length: '3', artist: '' } }, 'Add row to Songs: title = "x", length = 3'],
     [{ type: 'tableAdd', table: 'Songs', values: {} }, 'Add row to Songs'],
     [{ type: 'tableSet', table: 'Songs', index: '2', field: 'title', value: '"x"' }, 'Songs[2].title = "x"'],
+    [{ type: 'tableAddTo', table: 'Songs', index: '2', field: 'length', value: '1' }, 'Songs[2].length += 1'],
     [{ type: 'tableRemove', table: 'Songs', index: 'Results.clickedIndex' }, 'Remove Songs[Results.clickedIndex]'],
     [{ type: 'tableClear', table: 'Songs' }, 'Clear Songs'],
     [{ type: 'tableSort', table: 'Songs', field: 'length', dir: 'up' }, 'Sort Songs by length'],

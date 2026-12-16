@@ -25,6 +25,7 @@ sources.soundBase = MEDIA_SOURCES.soundBase;
 useMedia(projectMedia(() => S.project));
 fetch(MEDIA_SOURCES.extraSounds, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).then((list) => { addBuiltinSounds(list); hooks.refresh?.(); }).catch(() => {});
 import { SAMPLES, sampleById } from './samples.js';
+import { TEMPLATE_TIERS, TEMPLATES, templateById, loadTemplate } from './templates.js';
 import * as mediaStore from './media-store.js';
 import { buildSave, readProjectFile, savesAsZip, saveName } from './project-file.js';
 import { modal } from './ui/sheet-dialogs.js';
@@ -44,6 +45,7 @@ import { createAutosave, createNudge, ago as savedAgo } from './autosave.js';
 // comes back (or refreshes) carries on where they were; "Start again" reloads the original.
 const QS = new URLSearchParams(location.search);
 const lessonId = QS.get('sample');
+const templateId = QS.get('template');
 // ?store=<key>: a page that embeds App Builder (one per lesson step) keeps each copy's work apart.
 const storeId = QS.get('store') || QS.get('id'); // ?id= is a Waypoints lesson step
 // ?lesson=code/apps/practice-tracker (or ?tutorial=<url>): a guided tutorial read from that lesson (edu/tutorial.js).
@@ -143,10 +145,6 @@ Object.assign(hooks, { commit, refresh, select, notify, setTab, load: (p) => loa
 // ---------------- top bar & tabs ----------------
 function renderTop() {
   paintStatus();
-  const sel = h('select', { class: 'ctl', 'data-ab': 'samples', 'data-ov': 2, 'aria-label': 'Load a sample' },
-    h('option', { value: '' }, 'Samples…'),
-    Object.keys(SAMPLES).map((n) => h('option', { value: n }, n)));
-  sel.addEventListener('change', () => { if (sel.value) loadProject(SAMPLES[sel.value]()); });
   const f = S.project.features;
   const level = S.locked ? h('span', { class: 'tag lvl', 'data-ov': 3, title: 'Set by your teacher' }, S.rf.custom ? 'Lesson' : S.rf.name)
     : (() => {
@@ -156,7 +154,7 @@ function renderTop() {
       l.addEventListener('change', () => { if (l.value === 'custom') return; S.project.features = { level: Number(l.value) }; S.rf = resolve(S.project.features, S.project.extensions || []); commit(); });
       return l;
     })();
-  // the brand bar: name, then File (Open, Save), Edit (Undo, Redo), then the app's settings and samples
+  // the brand bar: name, then File (Open, Save), Edit (Undo, Redo), then the app's settings and templates
   const ICON = {
     open: '<path d="M4 7h6l2 2h8v10H4z"/>',
     save: '<path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/>',
@@ -166,6 +164,7 @@ function renderTop() {
     new: '<path d="M12 5v14M5 12h14"/>',
     recent: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
     guide: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 8h6M9 12h4"/>',
+    templates: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>',
     cloud: '<path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.2 9.2 4.4 4.4 0 0 0 7 18z"/>',
     carry: '<rect x="3" y="5" width="13" height="10" rx="1"/><path d="M1 18h17"/><rect x="18" y="9" width="5" height="10" rx="1"/>',
     share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
@@ -195,7 +194,7 @@ function renderTop() {
     h('span', { class: 'spacer' }),
     h('span', { class: 'grp' },
       S.locked ? '' : h('button', { class: 'btn', 'data-ab': 'tutorials', 'data-ov': 8, title: 'Guided tutorials: build an app step by step, with a pointer to what to click', onclick: tutorialList }, icon('guide'), 'Tutorials'),
-      S.locked ? '' : sel, // a locked lesson link keeps students in the lesson project
+      S.locked ? '' : h('button', { class: 'btn', 'data-ab': 'templates', 'data-ov': 2, title: 'Browse starter templates across tiers, from everyday tools to AI and games', onclick: openTemplates }, icon('templates'), 'Templates'),
       level,
       (!S.locked && S.rf?.level >= 4) ? h('button', { class: 'btn', 'data-ab': 'extensions', 'data-ov': 6, title: 'Turn on optional extension packs (Charts, Synth & Drums, Web MIDI) for this app',
         onclick: openExtensions }, `Extensions${enabledExtensions(S.project).length ? ` (${enabledExtensions(S.project).length})` : ''}`) : '',
@@ -493,6 +492,48 @@ function carryOn({ project, remembered, progress }) {
         location.href = location.pathname + progress.link;
       } }, 'Go to the tutorial')]);
 }
+// ---------------- tiered templates gallery ----------------
+function openTemplates() {
+  const body = h('div', { class: 'tl' });
+  const tabs = h('div', { class: 'tl-tabs', role: 'tablist', 'aria-label': 'Template tiers' });
+  const tierIntro = h('p', { class: 'muted small tpl-intro' });
+  const panel = h('div', { class: 'tl-panel', role: 'tabpanel' });
+  const closeBtn = h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close');
+  const { close } = modal('Templates', body, closeBtn);
+  let active = TEMPLATE_TIERS[0].id;
+  const pick = async (tpl) => {
+    close();
+    const res = await loadTemplate(tpl.id);
+    if (!res) return;
+    await loadProject(res.project);
+    if (res.warning) notify(res.warning);
+  };
+  const show = (tierId) => {
+    active = tierId;
+    const tier = TEMPLATE_TIERS.find((t) => t.id === active) || TEMPLATE_TIERS[0];
+    tabs.replaceChildren(...TEMPLATE_TIERS.map((t, k) => {
+      const count = TEMPLATES.filter((x) => x.tier === t.id).length;
+      return h('button', {
+        class: 'tl-tab' + (t.id === active ? ' on' : ''), type: 'button', role: 'tab',
+        'aria-selected': String(t.id === active), 'data-ab': 'tpl-tier:' + t.id,
+        onclick: () => show(t.id),
+      }, h('span', { class: 'tl-step' }, String(k + 1)), t.label, h('span', { class: 'tl-n' }, String(count)));
+    }));
+    tierIntro.textContent = tier.blurb;
+    const items = TEMPLATES.filter((x) => x.tier === active);
+    panel.replaceChildren(h('ul', {}, items.map((tpl) => h('li', {},
+      h('button', { class: 'tl-item', type: 'button', 'data-ab': 'template:' + tpl.id, onclick: () => pick(tpl) },
+        h('span', { class: 'tl-title' }, tpl.title,
+          ...(tpl.tags || []).length ? [h('span', { class: 'tpl-tags' }, ...tpl.tags.map((g) => h('span', { class: 'tag tpl-tag' }, g)))] : []),
+        tpl.blurb ? h('span', { class: 'tl-sum' }, tpl.blurb) : null)))));
+    panel.scrollTop = 0;
+  };
+  body.replaceChildren(
+    h('p', { class: 'muted small' }, 'Start from a working app across tiers — from simple everyday trackers to AI, audio and simulations. Your current app stays in Recent.'),
+    tabs, tierIntro, panel);
+  show(active);
+}
+
 // ---------------- the list of guided tutorials ----------------
 // From the tutorials site (edu/tutorial.js TUTORIAL_LIST), so new lessons appear by themselves. Choosing one opens it
 // here with ?lesson=; the app you were building stays in this browser (each tutorial keeps its own work too).
@@ -780,6 +821,17 @@ else if (tutorialLink) {
   } catch (e) {
     lesson = null;
     notify(`The tutorial couldn\u2019t be opened: ${/fetch|network/i.test(e.message) ? 'check the internet connection and reload.' : e.message}${hadSaved ? ' Your work on it is still here.' : ''}`);
+  }
+}
+if (!initial && !lessonStart && templateId) {
+  if (templateById(templateId)) {
+    const loaded = await loadTemplate(templateId);
+    if (loaded) {
+      initial = loaded.project;
+      if (loaded.warning) queueMicrotask(() => notify(loaded.warning));
+    }
+  } else {
+    queueMicrotask(() => notify(`There is no template called "${templateId}". Opening your last project instead.`));
   }
 }
 initial = checkProject(initial || (lessonStart ? lessonStart() : playground()));

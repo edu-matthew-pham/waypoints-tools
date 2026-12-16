@@ -617,6 +617,25 @@ student's own school drive; App Builder stores nothing. One provider first: whic
   events) plus the App Builder → web bridge course is the link to text code. If ever revisited: Level 4+ only, run in a
   Web Worker or sandboxed iframe that returns values only (no page access), and expect sheet-text checks not to see inside.
 
+## Templates library *(22-app tiered plan, 16 Dec 2026)*
+
+Replacing the flat `Samples…` dropdown with a **Templates** gallery modal (`src/templates.js`, `?template=<id>`) organized by tier (Common → Data & Media → Games & Interactive → Niche & Advanced, plus Tutorial apps so `?sample=` links keep working unchanged).
+
+**Wave 1 built (16 Dec 2026):**
+- **Tier 1 — Common:** `flashcards` (Flashcards & Quiz Trainer), `budget` (Budget & Expense Tracker, `charts` + `Filter` + `Remember`). *(Planned Wave 2–3: Checklist & Habit Tracker, Timer & Scoreboard, Calculator & Converter Toolkit, Personal Logbook.)*
+- **Tier 2 — Data & Media:** `catalogue` (Recipe Box & Catalogue, `Cards` + `Tabs` + `Groups` + live search), `field-guide` (Field Guide with `Photo`, `Drawing` over photo, `Recorder`, `Cards`). *(Planned Wave 2–3: Kanban / Task Board, Experiment / Prac Data Logger, Linked-Table Manager, Sketchbook & Drawing Gallery, Branching Story / Decision Guide.)*
+- **Tier 3 — Games & Interactive:** `memory-match` (4×4 `Create copy` + picking + `After`/countdown flip-back), `word-guess` (6×5 `Create copy` + `split()` + colour feedback). *(Planned Wave 2–3: 2D Grid Studio, Reflex / Target Arcade.)*
+- **Tier 4 — Niche & Advanced:** `jam-pad` (Beat Sequencer & Synth, `synth` + `midi`), `ai-shapes` (AI Shape Classifier with lazily fetched `templates/shapes-model.json` and 4-step guide to swap in any Pattern Trainer `.json` model), `pendulum` (Pendulum lab Embed). *(Planned Wave 2–3: Soundboard & Sampler Deck, Pendulum + Live Chart upgrade, Custom Widget & Headless Embed.)*
+
+**App Builder limitations uncovered and fixed during Wave 1 (16 Dec 2026):**
+- `Cards` (`repeater`) previously checked `isPicValue(pic)` only (`media:`/`data:`), ignoring built-in/uploaded picture names like `star` or `water` in a `picture` field; fixed in `src/ui/component-ui.js` to match `Table` rendering via `p.pictureFields`.
+- Pattern Trainer `Model` only exposed `label`, `confidence`, `scores`; added `Model.classes` and `Model.probs` (`src/core/pattern-model.js`, `runtime.js`, `project.js`, `event-text-editor.js`) so AI classifier templates build score charts dynamically for any user-uploaded model.
+- **Language & ergonomics additions (agreed with Matthew, 16 Dec 2026):**
+  - `tableAddTo` (`Table[i].field += value`, Level 4): Python/JS users expect `+=` on table number fields even if not explicitly taught in Year 7–8.
+  - `Backspace` added to `KEYS` (`catalog.js`): supports direct-on-canvas keyboard typing alongside `Text input`.
+  - `today()` (`YYYY-MM-DD`) and `time()` (`HH:MM`) added to `expr.js` with an injectable `clock` option in `Runtime` for deterministic tests.
+  - **OR blocks & expression logic:** whole-event Construct-style OR toggle (`ev.or`, no mixing `and`/`or` in one event heading, no triggers/loops/`Trigger once` inside OR blocks, picking unions matched copies), plus full mixed `and` / `or` with parentheses (`and` tighter than `or`) inside `if(...)` expressions so expressions stay powerful.
+
 ## Later ideas
 
 - **From Thunkable:** open the app being built on a phone (QR code beside the link, never instead of it), share a finished app as a
