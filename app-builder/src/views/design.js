@@ -274,6 +274,20 @@ export function initDesign(root) {
             list.map((t) => h('option', { value: t, selected: inst.value === t }, t)))) : null,
       );
     }
+    if (obj.kind === 'grid') {
+      const lists = S.project.variables.filter(isList);
+      const sel = h('select', { class: 'ctl', 'aria-label': 'Shows 2D list', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; hooks.commit(); } },
+        h('option', { value: '' }, lists.length ? '\u2014 choose \u2014' : 'Add a 2D list on the left first'),
+        lists.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)));
+      const styleSel = h('select', { class: 'ctl', 'aria-label': 'Grid style', 'data-ab': 'prop:gridStyle', onchange: (e) => { inst.gridStyle = e.target.value; hooks.commit(); } },
+        h('option', { value: 'text', selected: inst.gridStyle !== 'toggle' }, 'Text (board games, keypads)'),
+        h('option', { value: 'toggle', selected: inst.gridStyle === 'toggle' }, 'Toggle pads (sequencers, lights)'));
+      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Shows 2D list'), sel), h('label', { class: 'f wide' }, h('span', {}, 'Style'), styleSel));
+      if (inst.gridStyle === 'toggle') {
+        extra.push(h('label', { class: 'f' }, h('span', {}, 'Active colour'),
+          h('input', { type: 'color', value: inst.color || '#8b6cff', 'aria-label': 'Active colour', onchange: (e) => { inst.color = e.target.value; hooks.commit(); } })));
+      }
+    }
     if (obj.kind === 'repeater') {
       const sources = S.project.variables.filter((v) => isTable(v) || isList(v));
       const sel = h('select', { class: 'ctl', 'aria-label': 'Shows table or list', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; inst.titleField = ''; inst.bodyField = ''; inst.pictureField = ''; hooks.commit(); } },

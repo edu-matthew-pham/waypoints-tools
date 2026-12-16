@@ -63,6 +63,8 @@ export class Stage {
         if (w) this.on.click?.(w.dataset.id);
         const row = e.target.closest('.lst-row');
         if (w && row) this.on.itemClick?.(w.dataset.id, Number(row.dataset.index));
+        const cell = e.target.closest('.grd-cell');
+        if (w && cell) this.on.gridClick?.(w.dataset.id, Number(cell.dataset.row), Number(cell.dataset.col));
       });
       // sounds and videos report what their players do (media events don't bubble, so listen while capturing)
       for (const type of ['play', 'pause', 'ended']) this.el.addEventListener(type, (e) => {

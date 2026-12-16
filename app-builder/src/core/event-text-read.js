@@ -513,6 +513,7 @@ function readProps(o, inst, parts, l, res) {
       case 'show box': inst.showBox = yes(val); break;
       case 'match': inst.filterMode = unquote(val) === 'any' ? 'any' : 'all'; break;
       case 'valign': { const va = unquote(val).toLowerCase(); if (va === 'top' || va === 'bottom') inst.valign = va; break; }
+      case 'style': inst.gridStyle = unquote(val).toLowerCase() === 'toggle' ? 'toggle' : 'text'; break;
       case 'on': inst.on = yes(val); break;
       case 'take-photo button': inst.shutter = yes(val); break;
       case 'look': inst.look = unquote(val); break;

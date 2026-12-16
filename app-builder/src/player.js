@@ -60,6 +60,7 @@ export class Player {
       on: {
         click: (id) => this.rt?.click(id),
         itemClick: (id, index) => this.rt?.itemClick(id, index),
+        gridClick: (id, row, col) => this.rt?.gridClick(id, row, col),
         // a finished recording arrives as a file: keep it, and pass on its reference
         input: (id, v) => this.rt?.userChange(id, v?.blob instanceof Blob ? { ref: this.keepMedia(v.blob), length: v.length } : v),
         press: (id) => this.rt?.press(id),
@@ -164,6 +165,7 @@ export class Player {
     this.hint.hidden = !usesKeys(rt.events);
     this.stage.sync(rt.allInstances.map((i) => ({ id: i.id, name: i.object, kind: i.kind,
       props: i.kind === 'list' ? { ...i.props, items: rt.viewItems(i), selected: i.selected ?? null }
+        : i.kind === 'grid' ? { ...i.props, items: rt.globals.get(i.props.source), selected: i.selected ?? null }
         : i.kind === 'dropdown' && i.props.source ? { ...i.props, items: rt.globals.get(i.props.source), fields: tableColumns(rt.project, i.props) }
         : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'chart' ? { ...i.props, items: rt.viewItems(i), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null,
           pictureFields: (rt.tables.get(i.props.source) || []).filter((f) => f.type === 'picture').map((f) => f.name) }

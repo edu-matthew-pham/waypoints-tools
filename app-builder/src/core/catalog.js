@@ -165,8 +165,8 @@ export const CONDITIONS = {
   },
   onItemClicked: {
     category: 'Object', label: 'An item in {target} is clicked', text: '{target} item clicked', trigger: 'itemClicked', object: 'target',
-    params: [obj({ kinds: ['list', 'table', 'repeater'] })],
-    help: 'Inside it, Results.clickedItem is the item (or row) that was clicked in Results, and Results.clickedIndex is its position (the first is 0). For a table or Cards, View.clickedItem.title is one field of that row.',
+    params: [obj({ kinds: ['list', 'table', 'repeater', 'grid'] })],
+    help: 'Inside it, Results.clickedItem is the item (or row/cell) that was clicked, and Results.clickedIndex is its position (for Grid: clickedRow and clickedCol). For a table or Cards, View.clickedItem.title is one field of that row.',
   },
   forEachRow: {
     category: 'Tables', label: 'For each row in table {table}', text: 'For each row in {table}', loop: 'each',

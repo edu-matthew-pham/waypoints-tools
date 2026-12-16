@@ -233,3 +233,23 @@ test('2D List grid editor in sidebar and Pattern Trainer model extension toggle'
   await p.waitForSelector("[data-ab='upload-model']");
   assert.deepEqual(p.errors, []);
 });
+
+test('Grid component renders 2D list cells and updates on click in Run mode', async () => {
+  const p = await page(); await openApp(p);
+  const app = {
+    version: 2, name: 'Grid UI', device: 'web', theme: 'dark', features: { level: 4 },
+    variables: [{ name: 'Beats', value: [[1, 0], [0, 1]] }],
+    screens: [{
+      id: 'main', name: 'Home',
+      objects: [{ name: 'Seq', kind: 'grid', instanceVars: [], instances: [{ id: 'g1', x: 20, y: 20, w: 200, h: 120, text: '', visible: true, vars: {}, source: 'Beats', gridStyle: 'toggle', color: '#8b6cff' }] }],
+      events: [{ id: 'e1', else: false, conds: [{ type: 'onItemClicked', target: 'Seq' }], actions: [{ type: 'listSet2D', list: 'Beats', row: 'Seq.clickedRow', col: 'Seq.clickedCol', value: 'if(Seq.clickedItem == 1, 0, 1)' }], children: [] }],
+    }],
+  };
+  await loadProject(p, app);
+  await p.click("[data-ab='tab:run']");
+  assert.equal(await p.locator(".view-run [data-ab='widget:Seq'] .grd-cell").count(), 4);
+  assert.equal(await p.locator(".view-run [data-ab='widget:Seq'] .grd-cell.on").count(), 2);
+  await p.click(".view-run [data-ab='widget:Seq'] .grd-cell[data-row='0'][data-col='1']");
+  await p.waitForFunction(() => document.querySelectorAll(".view-run [data-ab='widget:Seq'] .grd-cell.on").length === 3);
+  assert.deepEqual(p.errors, []);
+});

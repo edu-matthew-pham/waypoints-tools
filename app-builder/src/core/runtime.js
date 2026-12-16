@@ -209,6 +209,16 @@ export class Runtime {
     if (inst.selected !== index) { inst.selected = index; this.#changed(); }
     this.fire('itemClicked', { object: inst.object, instance: inst, clicked: { object: inst.object, index, item: items[index] } });
   }
+  gridClick(instanceId, row, col) {
+    const inst = this.byId.get(instanceId);
+    const items = inst && this.globals.get(inst.props.source);
+    if (!Array.isArray(items) || !Number.isInteger(row) || row < 0 || row >= items.length) return;
+    const r = items[row];
+    if (!Array.isArray(r) || !Number.isInteger(col) || col < 0 || col >= r.length) return;
+    const sel = `${row}:${col}`;
+    if (inst.selected !== sel) { inst.selected = sel; this.#changed(); }
+    this.fire('itemClicked', { object: inst.object, instance: inst, clicked: { object: inst.object, index: row, row, col, item: r[col] } });
+  }
   // Faceted view filter (top-level AND by default, or OR when filterMode === 'any';
   // within a list on one field: OR for '=' / 'contains', AND for 'containsAll'; "" or [] clears that field).
   setFilter(inst, field, op, value) {
@@ -527,10 +537,12 @@ export class Runtime {
         const list = this.pickList(ctx, o);
         const inst = list[0];
         const kind = inst?.kind ?? this.objects.get(o)?.kind;
-        if ((kind === 'list' || kind === 'table' || kind === 'repeater') && (p === 'clickedItem' || p === 'clickedIndex')) {
-          // the item clicked in this list: Results.clickedItem, Results.clickedIndex (from 0, like Songs[0])
+        if ((kind === 'list' || kind === 'table' || kind === 'repeater' || kind === 'grid') && (p === 'clickedItem' || p === 'clickedIndex' || p === 'clickedRow' || p === 'clickedCol')) {
+          // the item or cell clicked: Results.clickedItem, Results.clickedIndex, Grid.clickedRow, Grid.clickedCol
           const clickedMatch = ctx.clicked?.object === o || this.groups.get(o)?.has(ctx.clicked?.object);
           if (!clickedMatch) throw new ExprError(`${o}.${p} only works in a "${o} item clicked" event`);
+          if (p === 'clickedRow') return ctx.clicked.row ?? ctx.clicked.index;
+          if (p === 'clickedCol') return ctx.clicked.col ?? 0;
           return p === 'clickedIndex' ? ctx.clicked.index : ctx.clicked.item;
         }
         if (!inst) throw new ExprError(`There's no ${o} to read "${p}" from`);

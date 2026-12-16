@@ -42,6 +42,7 @@ export const ICONS = {
   dropdown: svg('<rect x="6" y="13" width="36" height="22" rx="5"/><path d="M14 24h10M31 22l4 4 4-4"/>'),
   tabs:     svg('<rect x="6" y="14" width="36" height="20" rx="5"/><path d="M18 14v20M30 14v20"/>'),
   repeater: svg('<rect x="6" y="8" width="16" height="14" rx="3"/><rect x="26" y="8" width="16" height="14" rx="3"/><rect x="6" y="26" width="16" height="14" rx="3"/><rect x="26" y="26" width="16" height="14" rx="3"/>'),
+  grid:     svg('<rect x="6" y="6" width="10" height="10" rx="2"/><rect x="19" y="6" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="32" y="6" width="10" height="10" rx="2"/><rect x="6" y="19" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="19" y="19" width="10" height="10" rx="2"/><rect x="32" y="19" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="6" y="32" width="10" height="10" rx="2"/><rect x="19" y="32" width="10" height="10" rx="2"/><rect x="32" y="32" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/>'),
   chart:    svg('<path d="M8 38h32"/><rect x="12" y="22" width="6" height="16" rx="1"/><rect x="21" y="14" width="6" height="24" rx="1"/><rect x="30" y="18" width="6" height="20" rx="1"/>'),
 };
 // group icons for the event chooser
@@ -440,6 +441,39 @@ export const RENDER = {
         if (body) card.append(h('div', { class: 'card-body' }, body));
         return card;
       }));
+    },
+  },
+  grid: {
+    make: () => h('div', { class: 'grd', role: 'grid' }),
+    write: (inner, p) => {
+      const rows = Array.isArray(p.items) ? p.items : [];
+      const toggle = p.gridStyle === 'toggle';
+      const key = JSON.stringify([rows, p.gridStyle, p.color, p.selected]);
+      if (inner._key === key) return;
+      inner._key = key;
+      if (!p.source) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'Choose a 2D list in Properties')); return; }
+      const grid2d = rows.length && rows.every(Array.isArray) ? rows : (rows.length ? [rows] : []);
+      if (!grid2d.length) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'Empty 2D list')); return; }
+      const cols = Math.max(1, ...grid2d.map((r) => r.length));
+      const box = h('div', { class: 'grd-cells', style: `grid-template-columns:repeat(${cols},minmax(28px,1fr));grid-auto-rows:minmax(28px,1fr)` });
+      grid2d.forEach((row, ri) => {
+        for (let ci = 0; ci < cols; ci++) {
+          const val = row[ci] ?? '';
+          const lit = toggle && val !== 0 && val !== '' && val !== false && val != null;
+          const isHex = typeof val === 'string' && /^#[0-9a-f]{3,8}$/i.test(val.trim());
+          const bg = lit ? (isHex ? val.trim() : (p.color || '')) : '';
+          const sel = p.selected === `${ri}:${ci}`;
+          const btn = h('button', {
+            type: 'button',
+            class: 'grd-cell' + (toggle ? ' tog' : '') + (lit ? ' on' : '') + (sel ? ' sel' : ''),
+            'data-row': String(ri), 'data-col': String(ci),
+            'aria-pressed': toggle ? String(lit) : null,
+            style: bg ? `background:${bg};border-color:${bg}` : null,
+          }, toggle ? '' : String(val));
+          box.append(btn);
+        }
+      });
+      inner.replaceChildren(box);
     },
   },
   chart: {
