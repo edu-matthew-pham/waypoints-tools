@@ -4,11 +4,14 @@ import assert from 'node:assert/strict';
 import { buildSyntaxReference, buildCreatePrompt, extractEmbedBlocks, formatErrorsForAi, attachEmbedPages } from '../src/core/ai-prompt.js';
 import { readEventText } from '../src/core/event-text-read.js';
 
-test('buildSyntaxReference includes Container/Tabs layout syntax and respects extensions + allowEmbed', () => {
+test('buildSyntaxReference includes Container/Tabs layout syntax, Event Text prop names, and respects extensions + allowEmbed', () => {
   const coreOnly = buildSyntaxReference({ extensions: [], allowEmbed: false });
   assert.match(coreOnly, /container:/i);
   assert.match(coreOnly, /in: ParentName/);
   assert.match(coreOnly, /tab: "TabName"/);
+  assert.match(coreOnly, /props:.*\bshows\b/);
+  assert.doesNotMatch(coreOnly, /props:.*\bsource\b/);
+  assert.doesNotMatch(coreOnly, /props:.*\bgridStyle\b/);
   assert.doesNotMatch(coreOnly, /^- chart:/m);
   assert.doesNotMatch(coreOnly, /^- embed:/m);
   assert.doesNotMatch(coreOnly, /playNote|Play note/i);
@@ -17,6 +20,15 @@ test('buildSyntaxReference includes Container/Tabs layout syntax and respects ex
   assert.match(withExt, /^- chart:/m);
   assert.match(withExt, /^- embed:/m);
   assert.match(withExt, /sends/i);
+});
+
+test('built-in prompt example parses cleanly with 0 errors and 0 notes', () => {
+  const prompt = buildCreatePrompt({ goal: 'Test' });
+  const m = prompt.match(/```markdown\n([\s\S]*?)```/);
+  assert.ok(m, 'prompt should include a markdown example');
+  const read = readEventText(m[1]);
+  assert.deepEqual(read.errors, []);
+  assert.deepEqual(read.notes, []);
 });
 
 test('buildCreatePrompt enforces Core -> Extensions -> Embed rule and supports New vs Edit modes', () => {

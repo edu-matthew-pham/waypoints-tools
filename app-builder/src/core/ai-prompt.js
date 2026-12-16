@@ -32,6 +32,11 @@ function allowedSet(extensions) {
   };
 }
 
+const PROP_TEXT_NAME = {
+  color: 'colour', image: 'picture', source: 'shows', showBox: 'show box',
+  filterMode: 'match', gridStyle: 'style', shutter: 'take-photo button', pen: 'pen size',
+};
+
 // Builds a concise Event Text reference for Core + selected Extensions (+ optional Embed).
 export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {}) {
   const allow = allowedSet(extensions);
@@ -39,11 +44,10 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
   for (const c of Object.values(COMPONENTS)) {
     if (c.id === 'embed' && !allowEmbed) continue;
     if (EXTENSION_KINDS.has(c.id) && !allow.kinds.has(c.id)) continue;
-    const props = readableProps(c.id);
     const extra = c.exposes?.length ? ` (reads: ${c.exposes.join(', ')})` : '';
-    const extraKeys = Object.keys(c.extra || {}).filter((k) => !['color', 'image', 'sound'].includes(k));
+    const extraKeys = Object.keys(c.extra || {}).map((k) => (c.id === 'drawing' && k === 'color' ? 'pen colour' : (PROP_TEXT_NAME[k] || k)));
     const hints = extraKeys.length ? ` — props: ${extraKeys.join(', ')}` : '';
-    compLines.push(`- ${c.label.toLowerCase()}: ${c.hint}${extra}${hints}${props.length ? '' : ''}`);
+    compLines.push(`- ${c.label.toLowerCase()}: ${c.hint}${extra}${hints}`);
   }
 
   const condLines = [];
@@ -67,7 +71,8 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     '- `# App <Name>` followed by app lines: `- size: web | wide | phone`, `- theme: light | dark | warm | high-contrast`, `- extension <id>`, `- variable name = 0`, `- list Items = ["a", "b"]`, `- table Songs: title, length (number)` (with an indented Markdown table of initial rows), `- group Nav = [Btn1, Btn2]`. Add `(remembered)` to keep data in localStorage.',
     '- Optional `# All screens` and `# Function Name(param1, param2)` sections.',
     '- One `# Screen <Name>` section per screen: objects as `- Name: kind "text"; prop: value; ...`, then events.',
-    '- Events are headings (`## <conditions>`), actions are `- <action>` lines, sub-events add `#` (`###`, `####`), and `### Else` / `### Else if <cond>` handles branches. Join multiple conditions with `and` (or `or`, never mixed in one heading). Use `## Always` for every-tick events.',
+    '- Events are headings (`## <conditions>`), actions are `- <action>` lines, sub-events add `#` (`###`, `####`, never indent sub-events), and `### Else` / `### Else if <cond>` handles branches. Join multiple conditions with `and` (or `or`, never mixed in one heading). Use `## Always` for every-tick events.',
+    '- Object property booleans use `yes` / `no` (`hidden: yes`, `scroll: yes`, `fill: yes`); event/expression booleans use `true` / `false` (`Dark = true`, `Toggle.on == true`). Screen names in `Go to Home` are unquoted.',
     '- Expressions use `{...}` inside quoted strings (e.g. `"Total: {count(Tasks)}"`), 0-based indexing (`Tasks[0].title`), `if(cond, a, b)`, `count(...)`, `sum(table, "field")`, `indexOf(list, val)`, `round(...)`, `random(a, b)`, `today()`, `time()`.',
     '',
     'Layout (prefer Container and Tabs over manual pixel math):',
@@ -154,24 +159,46 @@ export function buildCreatePrompt({
     ? []
     : [
         '',
-        '## Short example (shows valid formatting)',
+        '## Short example (shows Tabs, Container, table, Cards, Else, and 0-based indexing)',
         '```markdown',
-        '# App Quick Counter',
+        '# App Quick Tasks',
         '',
         '- size: phone',
-        '- variable count = 0',
+        '- table Tasks: title, priority (remembered)',
+        '',
+        '  | title | priority |',
+        '  |---|---|',
+        '  | Plan lesson | High |',
         '',
         '---',
         '',
         '# Screen Home',
         '',
-        '- Stack: container; x: 24; y: 40; width: 342; height: 220; layout: "column"; gap: 12; padding: 16',
-        '- Title: text "Count: 0"; width: 310; height: 36; in: Stack',
-        '- AddBtn: button "+1"; width: 310; height: 48; in: Stack',
+        '- Nav: tabs; x: 16; y: 16; width: 358; height: 660; tabs: "Tasks, Add"; layout: "column"; gap: 10; padding: 12',
+        '- Summary: text "1 task"; width: 330; height: 28; in: Nav; tab: "Tasks"',
+        '- TaskCards: cards; width: 330; height: 520; shows: Tasks; titleField: "title"; bodyField: "priority"; layout: "stack"; in: Nav; tab: "Tasks"; fill: yes',
+        '- Form: container; width: 330; height: 220; layout: "column"; gap: 10; padding: 12; in: Nav; tab: "Add"',
+        '- TitleIn: text input; width: 300; height: 42; in: Form',
+        '- PrioPick: dropdown; width: 300; height: 42; options: "High, Normal, Low"; value: "Normal"; in: Form',
+        '- AddBtn: button "Add task"; width: 300; height: 46; in: Form',
+        '- Msg: text ""; width: 300; height: 28; in: Form',
+        '',
+        '## Screen starts',
+        '- Summary.text = "{count(Tasks)} tasks"',
         '',
         '## AddBtn clicked',
-        '- count += 1',
-        '- Title.text = "Count: {count}"',
+        '### TitleIn.text == ""',
+        '- Msg.text = "Type a task first"',
+        '### Else',
+        '- Add row to Tasks: title = TitleIn.text, priority = PrioPick.value',
+        '- TitleIn.text = ""',
+        '- Msg.text = "Added!"',
+        '- Summary.text = "{count(Tasks)} tasks"',
+        '- Nav.value = "Tasks"',
+        '',
+        '## TaskCards item clicked',
+        '- Remove Tasks[TaskCards.clickedIndex]',
+        '- Summary.text = "{count(Tasks)} tasks"',
         '```',
       ];
 
