@@ -94,7 +94,7 @@ export class Player {
   start(project, screenId) {
     this.stop();
     this.stage.clear();
-    this.stage.setSize(sizeOf(project));
+    this.stage.setSize(sizeOf(project, project.screens.find((s) => s.id === screenId) || project.screens[0]));
     this.stage.setTheme(project.theme);
     const rt = new Runtime(structuredClone(project), {
       store: typeof this.store === 'function' ? this.store() : this.store,
@@ -104,7 +104,7 @@ export class Player {
         onEventRan: (id) => this.on.onEventRan?.(id),
         onCondFalse: (id, i, c, occ) => this.on.onCondFalse?.(id, i, c, occ),
         onUnheard: (occ) => this.on.onUnheard?.(occ),
-        onScreen: (scr) => this.on.onScreen?.(scr, rt.project),
+        onScreen: (scr) => { this.stage.setSize(sizeOf(rt.project, scr)); this.on.onScreen?.(scr, rt.project); },
         openLink: (link) => this.openLink(link),
         snapshot: (id) => { const d = this.stage.snapshot(id); return d ? this.keepMedia(d) : null; },
         keepPicture: (dataUrl) => this.keepMedia(dataUrl), // Choose a photo

@@ -21,6 +21,7 @@ import { hasExtension } from './extensions.js';
 // Screen size of the app being built. Web page is the default; Phone is a per-project option.
 export const DEVICES = {
   web:   { w: 800, h: 600, label: 'Web page' },
+  wide:  { w: 1200, h: 720, label: 'Widescreen' },
   phone: { w: 390, h: 700, label: 'Phone' },
 };
 // App visual themes (16 Dec 2026): applied to the stage so apps look polished out of the box.
@@ -30,7 +31,11 @@ export const THEMES = {
   warm:     { label: 'Warm' },
   contrast: { label: 'High contrast' },
 };
-export const sizeOf = (project) => DEVICES[project?.device] || DEVICES.web;
+export function sizeOf(project, scr) {
+  const base = DEVICES[project?.device] || DEVICES.web;
+  const h = scr?.height && Number(scr.height) > base.h ? Math.min(3000, Math.round(Number(scr.height))) : base.h;
+  return h === base.h ? base : { w: base.w, h, viewH: base.h, label: base.label };
+}
 export const PROP_NAMES = ['text', 'x', 'y', 'w', 'h', 'visible'];
 
 export const uid = (prefix = '') => prefix + Math.random().toString(36).slice(2, 8);
@@ -293,7 +298,7 @@ export function exprScopeFor(project, screen, fn) {
       ...(screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...readableProps(o.kind), ...(OBJECT_KINDS[o.kind]?.exposes || []), ...o.instanceVars.map((v) => v.name),
         ...(o.kind === 'embed' ? messageNames(o.instances[0]?.sends) : [])])]),
       ...groupEntries,
-      ...(hasExtension(project, 'midi') ? [['MIDI', new Set(['note', 'velocity', 'channel', 'cc', 'value'])]] : []),
+      ...(hasExtension(project, 'midi') ? [['MIDI', new Set(['note', 'velocity', 'channel', 'cc', 'value', 'device'])]] : []),
       ...(hasExtension(project, 'model') ? [['Model', new Set(['label', 'confidence', 'scores'])]] : []),
     ]),
   };

@@ -571,6 +571,8 @@ function readObjects(project, screen, lines, res) {
       err(`Under an object, write "variable name = value" or "copy"`);
       continue;
     }
+    const hm = t.match(/^height\s*:\s*(\d+)$/i);
+    if (hm) { screen.height = Math.max(size.h, Math.min(3000, Number(hm[1]))); o = null; continue; }
     const m = t.match(/^([A-Za-z_]\w*)\s*:\s*(.*)$/);
     if (!m) { o = null; err(`I can't read this object. Write it as Name: kind "text"; x: 24; y: 100`); continue; }
     const parts = splitTop(m[2], ';');

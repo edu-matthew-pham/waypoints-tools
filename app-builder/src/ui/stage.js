@@ -23,7 +23,8 @@ export class Stage {
     this.size = DEVICES.web;
     this.scale = 1;
     this.el = h('div', { class: 'stage' + (design ? ' design' : ''), tabindex: '-1' });
-    host.append(this.el);
+    this.inner = h('div', { class: 'stage-inner', style: 'position:relative' }, this.el);
+    host.append(this.inner);
     this.setSize(DEVICES.web);
     this.#wire();
   }
@@ -158,11 +159,11 @@ export class Stage {
 
   // App screen size (Web page or Phone).
   setSize(size) {
-    if (this.size === size && this.el.style.width) return;
+    if (this.size.w === size.w && this.size.h === size.h && this.size.viewH === size.viewH && this.el.style.width) return;
     this.size = size;
     this.el.style.width = size.w + 'px';
     this.el.style.height = size.h + 'px';
-    this.el.classList.toggle('phone', size.h > size.w);
+    this.el.classList.toggle('phone', !size.viewH && size.h > size.w);
     this.#applyScale();
   }
   // App theme (light, dark, warm, contrast): CSS variables on .stage[data-theme].
@@ -183,11 +184,17 @@ export class Stage {
     const box = this.fitBox;
     const avail = box ? box.clientWidth : this.size.w;
     const cap = this.maxScale ? this.maxScale() : 1;
-    const s = box ? Math.min(cap, avail / this.size.w, this.maxHeight() / this.size.h) : 1;
+    const refH = this.size.viewH || this.size.h;
+    const scrollable = !!this.size.viewH && this.size.h > this.size.viewH;
+    const s = box ? Math.min(cap, avail / this.size.w, this.maxHeight() / refH) : 1;
     this.scale = s > 0 ? s : 1;
     this.el.style.transform = this.scale === 1 ? '' : `scale(${this.scale})`;
+    this.inner.style.width = this.size.w * this.scale + 'px';
+    this.inner.style.height = this.size.h * this.scale + 'px';
     this.host.style.width = this.size.w * this.scale + 'px';
-    this.host.style.height = this.size.h * this.scale + 'px';
+    this.host.style.height = (scrollable ? Math.min(this.size.h * this.scale, this.maxHeight()) : this.size.h * this.scale) + 'px';
+    this.host.style.overflowY = scrollable ? 'auto' : '';
+    this.host.style.overflowX = scrollable ? 'hidden' : '';
   }
 
   // Pick mode: the next click on an item calls cb(id) instead of acting like a user click.

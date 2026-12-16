@@ -8,9 +8,10 @@ export function connectMidi(onEvent) {
     if (stopped || !e.data || e.data.length < 2) return;
     const [status, d1, d2 = 0] = e.data;
     const cmd = status & 0xf0, channel = (status & 0x0f) + 1;
-    if (cmd === 0x90 && d2 > 0) onEvent({ kind: 'noteOn', note: d1, velocity: d2, channel });
-    else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) onEvent({ kind: 'noteOff', note: d1, velocity: 0, channel });
-    else if (cmd === 0xb0) onEvent({ kind: 'cc', cc: d1, value: d2, channel });
+    const device = e.target?.name || 'MIDI';
+    if (cmd === 0x90 && d2 > 0) onEvent({ kind: 'noteOn', note: d1, velocity: d2, channel, device });
+    else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) onEvent({ kind: 'noteOff', note: d1, velocity: 0, channel, device });
+    else if (cmd === 0xb0) onEvent({ kind: 'cc', cc: d1, value: d2, channel, device });
   };
 
   const bind = () => {

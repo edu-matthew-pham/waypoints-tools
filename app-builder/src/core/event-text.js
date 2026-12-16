@@ -208,7 +208,10 @@ export function eventText(project) {
   const shared = allScreensEvents(project);
   if (shared.length) section(sectionLines('All screens', [], shared, screens));
   for (const f of functionsOf(project)) section(functionLines(f, screens));
-  for (const s of screens) section(sectionLines(`Screen ${s.name}`, (s.objects || []).flatMap(objectLines), s.events, screens));
+  for (const s of screens) {
+    const head = s.height ? [`- height: ${s.height}`] : [];
+    section(sectionLines(`Screen ${s.name}`, [...head, ...(s.objects || []).flatMap(objectLines)], s.events, screens));
+  }
   return out.join('\n') + '\n';
 }
 

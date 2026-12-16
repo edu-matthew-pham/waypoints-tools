@@ -4,7 +4,7 @@ import { h } from '../ui/dom.js';
 import { Stage } from '../ui/stage.js';
 import { OBJECT_KINDS } from '../core/catalog.js';
 import { dropdownOptions } from '../core/components.js';
-import { duplicateInstance, deleteInstance, findInstance, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES } from '../core/project.js';
+import { duplicateInstance, deleteInstance, findInstance, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES, DEVICES } from '../core/project.js';
 import { S, screen, hooks } from '../state.js';
 import { renameInput } from '../ui/rename-input.js';
 import { keep, keepPage, getFile } from '../media-store.js';
@@ -52,11 +52,24 @@ export function initDesign(root) {
         if (e.target.value === 'light') delete S.project.theme; else S.project.theme = e.target.value;
         hooks.commit();
       } }, Object.entries(THEMES).map(([k, v]) => h('option', { value: k, selected: (S.project.theme || 'light') === k }, v.label)));
+      const devSel = h('select', { class: 'ctl', 'data-ab': 'prop:device', 'aria-label': 'Screen size', onchange: (e) => { S.project.device = e.target.value; hooks.commit(); } },
+        Object.entries(DEVICES).map(([id, d]) => h('option', { value: id, selected: (S.project.device || 'web') === id }, `${d.label} (${d.w}×${d.h})`)));
+      const baseH = (DEVICES[S.project.device] || DEVICES.web).h;
+      const curScr = screen();
+      const pageH = h('input', { class: 'ctl small', type: 'number', min: baseH, max: 3000, step: 40, value: curScr.height || baseH,
+        'data-ab': 'prop:screen-height', 'aria-label': 'Page height',
+        onchange: (e) => {
+          const n = Math.round(Number(e.target.value) || baseH);
+          if (n <= baseH) delete curScr.height; else curScr.height = Math.min(3000, n);
+          hooks.commit();
+        } });
       props.replaceChildren(
         h('h3', {}, 'Properties'),
         h('p', { class: 'muted' }, 'Click something on the screen to edit it, or add an object from the left. Drag to move; drag the corner to resize.'),
         h('h4', {}, 'App appearance'),
         h('label', { class: 'f wide' }, h('span', {}, 'Theme'), themeSel),
+        h('label', { class: 'f wide' }, h('span', {}, 'Screen size'), devSel),
+        h('label', { class: 'f wide' }, h('span', {}, 'Page height (scrolls if taller)'), pageH),
       );
       return;
     }
@@ -464,7 +477,7 @@ export function initDesign(root) {
   }
 
   return {
-    render() { title.textContent = screen().name; stage.setSize(sizeOf(S.project)); sync(); renderProps(); },
+    render() { title.textContent = screen().name; stage.setSize(sizeOf(S.project, screen())); sync(); renderProps(); },
     select() { stage.setSelected(S.selId); renderProps(); },
     onKey,
   };

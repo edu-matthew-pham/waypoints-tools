@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; height: 100%; background: #2a2338; overflow: hidden; font: 600 12px system-ui, sans-serif; color: #a79cba; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+<canvas id="c"></canvas>
+<script>
+const c = document.getElementById('c'), g = c.getContext('2d');
+let notes = [], pos = 0;
+function draw() {
+  const w = c.width = c.clientWidth * devicePixelRatio, h = c.height = c.clientHeight * devicePixelRatio;
+  g.scale(devicePixelRatio, devicePixelRatio);
+  const W = c.clientWidth, H = c.clientHeight;
+  g.fillStyle = '#2a2338'; g.fillRect(0, 0, W, H);
+  if (!notes.length) {
+    g.fillStyle = '#a79cba'; g.font = '13px system-ui'; g.fillText('Pick a song above to see its note strip here', 14, H / 2 + 5);
+    return;
+  }
+  const pad = 12, bw = Math.max(24, (W - pad * 2) / notes.length - 6);
+  const min = Math.min(...notes), max = Math.max(...notes, min + 1);
+  notes.forEach((n, i) => {
+    const x = pad + i * (bw + 6);
+    const y = H - 14 - ((n - min) / (max - min)) * (H - 28);
+    g.fillStyle = i === pos ? '#ffd43b' : i < pos ? '#8b6cff' : '#4a4060';
+    g.beginPath(); g.roundRect(x, y - 6, bw, 12, 4); g.fill();
+  });
+}
+window.addEventListener('message', (e) => {
+  const { name, value } = e.data || {};
+  if (name === 'song') { notes = String(value || '').split(',').map((s) => Number(s.trim())).filter(Number.isFinite); pos = 0; draw(); }
+  if (name === 'pos') { pos = Number(value) || 0; draw(); }
+});
+addEventListener('resize', draw);
+draw();
+</script>
