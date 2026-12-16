@@ -218,6 +218,16 @@ export const CONDITIONS = {
     trigger: 'modelResult', params: [],
     help: 'Runs when the Pattern Trainer model finishes classifying a picture. Read Model.label, Model.confidence and Model.scores.',
   },
+  onConfirmed: {
+    category: 'System', label: 'Dialog {tag} is confirmed', text: 'Confirmed {tag}',
+    trigger: 'confirmed', tag: 'tag', params: [expr('tag', '"ok"')],
+    help: 'Runs when the user clicks OK on a Confirm or Prompt dialog with this tag. For Prompt, Dialog.value holds what they typed.',
+  },
+  onBackupRestored: {
+    category: 'Export', label: 'Backup is restored', text: 'Backup restored',
+    trigger: 'backupRestored', params: [],
+    help: 'Runs right after the user restores a JSON backup file so the app can refresh counts and views.',
+  },
 };
 
 export const ACTIONS = {
@@ -591,6 +601,54 @@ export const ACTIONS = {
     params: [{ name: 'screen', type: 'screen' }],
     run: (rt, ctx, p) => rt.goTo(p.screen),
   },
+  showToast: {
+    category: 'System', label: 'Show toast {message}', text: 'Toast {message}',
+    params: [expr('message', '"Saved"')],
+    help: 'Shows a brief status banner at the bottom of the app for a few seconds.',
+    run: (rt, ctx, p) => rt.toast(fmt(rt.evalExpr(p.message, ctx))),
+  },
+  askConfirm: {
+    category: 'System', label: 'Ask confirm {message} as {tag}', text: 'Confirm {tag}: {message}',
+    params: [expr('tag', '"ok"'), expr('message', '"Are you sure?"')],
+    help: 'Shows an OK / Cancel dialog. If the user clicks OK, "Dialog ... is confirmed" runs.',
+    run: (rt, ctx, p) => rt.askConfirm(fmt(rt.evalExpr(p.tag, ctx)), fmt(rt.evalExpr(p.message, ctx))),
+  },
+  askInput: {
+    category: 'System', label: 'Ask input {message} as {tag}', text: 'Prompt {tag}: {message}',
+    params: [expr('tag', '"note"'), expr('message', '"Enter details:"')],
+    help: 'Shows a dialog with a text box. If the user clicks OK, "Dialog ... is confirmed" runs and Dialog.value holds what they typed.',
+    run: (rt, ctx, p) => rt.askInput(fmt(rt.evalExpr(p.tag, ctx)), fmt(rt.evalExpr(p.message, ctx))),
+  },
+  exportCsv: {
+    category: 'Export', label: 'Download table {table} as CSV', text: 'Export CSV {table}',
+    params: [{ name: 'table', type: 'table' }],
+    help: 'Downloads the table as a .csv spreadsheet file.',
+    run: (rt, ctx, p) => rt.exportCsv(p.table),
+  },
+  exportXlsx: {
+    category: 'Export', label: 'Download tables {tables} as Excel', text: 'Export Excel {tables}',
+    params: [expr('tables', '"Table1"')],
+    help: 'One table name or a comma-separated list of table names (each becomes a sheet in the .xlsx workbook).',
+    run: (rt, ctx, p) => rt.exportXlsx(fmt(rt.evalExpr(p.tables, ctx))),
+  },
+  exportBackup: {
+    category: 'Export', label: 'Download backup (.json)', text: 'Export backup',
+    params: [],
+    help: 'Downloads a JSON backup of all remembered tables and variables.',
+    run: (rt) => rt.exportBackup(),
+  },
+  importBackup: {
+    category: 'Export', label: 'Restore backup (.json)', text: 'Import backup',
+    params: [],
+    help: 'Opens a file picker to restore a JSON backup (replaces remembered tables and variables after confirmation, then runs "Backup is restored").',
+    run: (rt) => rt.importBackup(),
+  },
+  printTable: {
+    category: 'Export', label: 'Print table {table}', text: 'Print {table}',
+    params: [{ name: 'table', type: 'table' }],
+    help: 'Opens a clean printable view of the table.',
+    run: (rt, ctx, p) => rt.printTable(p.table),
+  },
 };
 
 const clampTo = (inst, n) => Math.max(inst.props.min, Math.min(inst.props.max, n));
@@ -658,7 +716,10 @@ export function defaultParams(entry, scope) {
 }
 
 export const SORT_DIRS = [['up', 'A to Z, smallest first'], ['down', 'Z to A, biggest first']];
-export const FILTER_OPS = [['=', 'is'], ['contains', 'contains'], ['containsAll', 'contains all']];
+export const FILTER_OPS = [
+  ['=', 'is'], ['≠', 'is not'], ['<', 'is less than'], ['≤', 'is at most'], ['>', 'is greater than'], ['≥', 'is at least'],
+  ['contains', 'contains'], ['containsAll', 'contains all'],
+];
 
 // Structural checks the editor shows as warnings. Returns [{ id, message }].
 // inFunction: the events are a function's body (no triggers there: calling it is what starts it).
@@ -726,6 +787,13 @@ const PARAM_HELP = {
   'addTo.value': 'How much to add. ' + NUM_OR_CALC,
   'subtractFrom.value': 'How much to take away. ' + NUM_OR_CALC,
   'setReturn.value': 'What the function gives back: a number, "text in quotes", or a calculation like price * qty.',
+  'onConfirmed.tag': 'The tag name used in Ask confirm / Ask input, e.g. "clear".',
+  'showToast.message': 'The short message to flash at the bottom of the app.',
+  'askConfirm.tag': 'A short name for this dialog, e.g. "clear" (matched by Dialog ... is confirmed).',
+  'askConfirm.message': 'The question shown in the dialog.',
+  'askInput.tag': 'A short name for this dialog, e.g. "other" (matched by Dialog ... is confirmed).',
+  'askInput.message': 'The prompt shown above the text box.',
+  'exportXlsx.tables': 'One table name or comma-separated names, e.g. "Loans, Faults".',
 };
 for (const table of [CONDITIONS, ACTIONS]) {
   for (const [id, e] of Object.entries(table)) {

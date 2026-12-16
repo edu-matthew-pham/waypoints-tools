@@ -3,6 +3,8 @@
 import { h } from './dom.js';
 import { isPictureValue, isSoundValue, refRange } from '../core/media.js';
 import { dropdownOptions } from '../core/components.js';
+import { colourValue } from '../core/colour.js';
+const rowColour = (v) => { const s = String(v ?? '').trim(); if (!s) return ''; try { return colourValue(s); } catch { return ''; } };
 
 // name -> picture data; the app points this at the current project (uploads + built-ins)
 export const pictures = { lookup: () => '' };
@@ -210,7 +212,7 @@ export const RENDER = {
     write: (inner, p) => {
       const rows = Array.isArray(p.items) ? p.items : [];
       const fields = Array.isArray(p.fields) ? p.fields : [];
-      const key = JSON.stringify([fields, rows, p.selected]);
+      const key = JSON.stringify([fields, rows, p.selected, p.colourField]);
       if (inner._key === key) return;
       inner._key = key;
       const cell = (tag, text, cls) => h(tag, { class: cls, role: tag === 'th' ? 'columnheader' : 'cell' }, text);
@@ -218,10 +220,15 @@ export const RENDER = {
       inner.replaceChildren(h('div', { class: 'tbl-scroll' }, h('table', {},
         h('thead', {}, h('tr', { role: 'row' }, fields.map((f) => cell('th', f)))),
         h('tbody', {}, rows.length
-          ? rows.map((r, i) => h('tr', { class: 'lst-row tbl-row' + (p.selected === i ? ' sel' : ''), role: 'row', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null }, fields.map((f) => {
-            const v = r && f in r ? r[f] : '';
-            return (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? h('td', { role: 'cell' }, thumb(v)) : cell('td', Array.isArray(v) ? v.join(', ') : String(v));
-          })))
+          ? rows.map((r, i) => {
+            const col = p.colourField && r && typeof r === 'object' ? rowColour(r[p.colourField]) : '';
+            const tr = h('tr', { class: 'lst-row tbl-row' + (p.selected === i ? ' sel' : ''), role: 'row', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null }, fields.map((f) => {
+              const v = r && f in r ? r[f] : '';
+              return (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? h('td', { role: 'cell' }, thumb(v)) : cell('td', Array.isArray(v) ? v.join(', ') : String(v));
+            }));
+            if (col) { tr.style.boxShadow = `inset 4px 0 0 ${col}`; tr.style.background = `color-mix(in srgb, ${col} 18%, transparent)`; }
+            return tr;
+          })
           : [h('tr', {}, h('td', { class: 'lst-empty', colspan: String(Math.max(1, fields.length)) }, 'No rows yet'))]))));
     },
   },
@@ -416,7 +423,7 @@ export const RENDER = {
     write: (inner, p) => {
       const rows = Array.isArray(p.items) ? p.items : [];
       const fields = Array.isArray(p.fields) ? p.fields : [];
-      const key = JSON.stringify([rows, fields, p.selected, p.titleField, p.bodyField, p.pictureField, p.layout, p.cols, p.pictureFields]);
+      const key = JSON.stringify([rows, fields, p.selected, p.titleField, p.bodyField, p.pictureField, p.colourField, p.layout, p.cols, p.pictureFields]);
       if (inner._key === key) return;
       inner._key = key;
       inner.classList.toggle('stack', p.layout === 'stack');
@@ -424,7 +431,7 @@ export const RENDER = {
       if (!p.source) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'Choose a table or list in Properties')); return; }
       if (!rows.length) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'No cards yet')); return; }
       const picField = p.pictureField || p.pictureFields?.[0] || '';
-      const nonPic = fields.filter((f) => f !== picField);
+      const nonPic = fields.filter((f) => f !== picField && f !== p.colourField);
       const tField = p.titleField || nonPic[0] || '';
       const bField = p.bodyField || nonPic[1] || '';
       inner.replaceChildren(...rows.map((r, i) => {
@@ -432,7 +439,9 @@ export const RENDER = {
         const title = rec ? String(r[tField] ?? '') : String(r ?? '');
         const body = rec && bField ? (Array.isArray(r[bField]) ? r[bField].join(', ') : String(r[bField] ?? '')) : '';
         const pic = rec && picField ? r[picField] : (!rec && isPicValue(r) ? r : '');
+        const col = rec && p.colourField ? rowColour(r[p.colourField]) : '';
         const card = h('div', { class: 'lst-row card-item' + (p.selected === i ? ' sel' : ''), role: 'listitem', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null });
+        if (col) { card.style.background = col; card.style.borderColor = `color-mix(in srgb, ${col} 65%, #1c2333)`; card.style.borderLeftWidth = '4px'; }
         if (pic && (p.pictureFields?.includes(picField) || isPicValue(pic))) {
           const src = pictures.lookup(pic);
           if (src) card.append(h('img', { class: 'card-pic', src, alt: '' }));

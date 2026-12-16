@@ -459,3 +459,56 @@ test('custom-embed runtime: sends Slider value to Gauge and receives headless Ma
   assert.equal(rt.instancesOf('PrimeText')[0].props.text, 'Composite number');
   assert.deepEqual(rt.errors, []);
 });
+
+test('loan-tracker runtime: check out gear, overdue amber/red tint, return click, Prompt Other, fault log, Excel export, confirm clear', () => {
+  let minute = 0;
+  const clock = () => new Date(2026, 11, 16, 9, minute, 0);
+  const rt = new Runtime(buildTemplate('loan-tracker'), { clock });
+  rt.start();
+
+  // Check out Micro:bit for "b4" at 09:00
+  rt.userChange(rt.instancesOf('BorrowerInput')[0].id, 'b4');
+  rt.click(rt.instancesOf('BtnBoard')[0].id);
+  assert.equal(rt.getVar('outCount'), 1);
+  assert.equal(rt.tableOf('Loans')[0].borrower, 'B4');
+  assert.equal(rt.tableOf('Loans')[0].colour, '#e5f0ff');
+
+  // Advance clock to 09:16 -> amber (#fff4df) on timer refresh
+  minute = 16;
+  rt.advance(30000);
+  assert.equal(rt.tableOf('Loans')[0].mins, 16);
+  assert.equal(rt.tableOf('Loans')[0].colour, '#fff4df');
+
+  // Advance clock to 09:31 -> red (#fde8e8)
+  minute = 31;
+  rt.advance(30000);
+  assert.equal(rt.tableOf('Loans')[0].colour, '#fde8e8');
+
+  // Tap OutCards[0] to mark B4 returned
+  rt.itemClick(rt.instancesOf('OutCards')[0].id, 0);
+  assert.equal(rt.getVar('outCount'), 0);
+  assert.equal(rt.getVar('returnedToday'), 1);
+  assert.equal(rt.tableOf('Loans')[0].status, 'Returned');
+
+  // Check out Other via Prompt dialog
+  rt.userChange(rt.instancesOf('BorrowerInput')[0].id, 'b7');
+  rt.click(rt.instancesOf('BtnOther')[0].id);
+  assert.equal(rt.pendingDialog?.tag, 'other');
+  rt.confirmDialog('other', 'USB-C cable');
+  assert.equal(rt.tableOf('Loans')[1].item, 'Other: USB-C cable');
+
+  // Log fault + export Excel
+  rt.userChange(rt.instancesOf('FaultInput')[0].id, 'Low solder wire');
+  rt.click(rt.instancesOf('FaultBtn')[0].id);
+  assert.equal(rt.getVar('faultsToday'), 1);
+  rt.click(rt.instancesOf('BtnXlsx')[0].id);
+  assert.equal(rt.lastExport.kind, 'xlsx');
+
+  // Confirm Clear all
+  rt.click(rt.instancesOf('BtnClear')[0].id);
+  assert.equal(rt.pendingDialog?.tag, 'clearAll');
+  rt.confirmDialog('clearAll');
+  assert.equal(rt.tableOf('Loans').length, 0);
+  assert.equal(rt.tableOf('Faults').length, 0);
+  assert.deepEqual(rt.errors, []);
+});

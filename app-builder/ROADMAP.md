@@ -625,7 +625,14 @@ Replacing the flat `Samples…` dropdown with a **Templates** gallery modal (`sr
 - **Tier 1 — Common (6/6):** `checklist` (Checklist & Habit Tracker), `timer-scoreboard` (Timer & Scoreboard), `flashcards` (Flashcards & Quiz Trainer), `toolkit` (Calculator & Converter Toolkit), `budget` (Budget & Expense Tracker), `logbook` (Personal Logbook & Journal).
 - **Tier 2 — Data & Media (7/7):** `catalogue` (Recipe Box & Catalogue), `kanban` (Kanban Task Board), `data-logger` (Experiment & Prac Data Logger), `linked-tables` (Playlist & Track Manager), `sketchbook` (Sketchbook & Drawing Gallery), `field-guide` (Field Guide with Photo, Drawing & Voice), `story-guide` (Branching Story & Decision Guide, multi-screen for Map tab).
 - **Tier 3 — Games & Interactive (4/4):** `memory-match` (Memory Match), `word-guess` (5-Letter Word Guess), `grid-studio` (2D Grid Studio), `reflex-arcade` (Reflex Target Arcade).
-- **Tier 4 — Niche & Advanced (5/5):** `jam-pad` (Jam Pad with `Grid`, `synth`, `midi`), `soundboard` (Soundboard & Sampler Deck with `Grid`, `Recorder`, `midi`), `ai-shapes` (AI Shape Classifier with lazily fetched `templates/shapes-model.json`), `pendulum` (Pendulum lab Embed + live `Chart`), `custom-embed` (Visual SVG Gauge + Headless JS Prime Factor helper).
+- **Tier 4 — Niche & Advanced (6/6):** `jam-pad` (Jam Pad with `Grid`, `synth`, `midi`), `soundboard` (Soundboard & Sampler Deck with `Grid`, `Recorder`, `midi`), `ai-shapes` (AI Shape Classifier with lazily fetched `templates/shapes-model.json`), `pendulum` (Pendulum lab Embed + live `Chart`), `custom-embed` (Visual SVG Gauge + Headless JS Prime Factor helper), `loan-tracker` (Maker Lab & Gear Loan Tracker with `export` extension, date/time math, `colourField`, and dialogs).
+
+**Lightweight data-tool features (16 Dec 2026):**
+- **Date/time math (`expr.js`):** `minutesBetween(start, end)`, `daysAgo(n)`, and `weekday(date)` (using injectable `clock`).
+- **Range filters (`catalog.js`, `runtime.js`):** added `≠`, `<`, `≤`, `>`, `≥` to `filterView`, keyed per `(field, op)` so lower and upper bounds stack cleanly on the same field.
+- **Data-driven row/card colour:** optional `colourField` property on `Cards` (`repeater`) and `Table`.
+- **In-stage Toast & Confirm/Prompt dialogs (Level 3–4):** `showToast`, `askConfirm`, `askInput`, `onConfirmed`, and `Dialog.value` / `Dialog.tag`.
+- **Opt-in `export` extension (`Export & Backup`, `src/core/export.js`):** `exportCsv`, `exportXlsx` (multi-sheet `.xlsx` via `zip.js`), `exportBackup`, `importBackup` + `onBackupRestored`, and `printTable`.
 
 **Additional Wave 3 language & redundancy improvements (16 Dec 2026):**
 - Added `sum(list)` / `sum(table, "field")` to `expr.js` (simplifies dashboard totals alongside `count(filter(...))`).
@@ -645,9 +652,6 @@ Replacing the flat `Samples…` dropdown with a **Templates** gallery modal (`sr
 
 - **From Thunkable:** open the app being built on a phone (QR code beside the link, never instead of it), share a finished app as a
   play-only link, and screen templates for prototype lessons. Not native device APIs, app stores or a block editor.
-- **Code snippets (HTML/CSS/JS inside App Builder): speculative, probably never** (25 Nov 2026). Classes usually move to
-  text code at a unit boundary; the read-only JS view plus a web bridge course is the link. If ever revisited: Level 4+
-  only, run in a Web Worker or sandboxed iframe that returns values only, and expect sheet-text checks not to see inside.
 - **Editor dark mode** *(parked 16 Dec 2026, Matthew)*: currently only the app stage supports Light/Dark/Warm/High-contrast
   themes while the editor chrome stays light. When editor dark mode is added later, keep the read-only `● LIVE` table
   monitor as a recessed darker surface with an accent border (like a DevTools console) rather than inverting it to light.

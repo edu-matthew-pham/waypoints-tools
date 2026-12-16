@@ -64,7 +64,7 @@ export function lineText(kind, item, screens = []) {
       case 'screen': return screens.find((s) => s.id === v)?.name ?? v;
       case 'key': return v === 'any' ? 'Any' : String(v); // the key's own name, as JavaScript calls it: Space, ArrowUp, A
       case 'operator': return OPS[v] ?? v;
-      case 'filterOp': return v === 'containsAll' ? 'contains all' : v === 'contains' ? 'contains' : '==';
+      case 'filterOp': return v === 'containsAll' ? 'contains all' : v === 'contains' ? 'contains' : (OPS[v] ?? '==');
       case 'onoff': return v === 'off' ? 'false' : 'true';
       case 'showhide': return v === 'hide' ? 'Hide' : 'Show';
       case 'posSize': return SIZE_WORD[v] ?? v;
@@ -166,7 +166,7 @@ function propWords(kind, key, v) {
     case 'shutter': return `take-photo button: ${yn(v)}`;
     case 'look': return `look: ${word(v)}`;
     case 'pen': return `pen size: ${json(v)}`;
-    case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'tabs': case 'titleField': case 'bodyField': case 'pictureField': case 'layout': case 'chartType': case 'xField': case 'yField': case 'field': return `${key}: ${q(v)}`;
+    case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'tabs': case 'titleField': case 'bodyField': case 'pictureField': case 'colourField': case 'layout': case 'chartType': case 'xField': case 'yField': case 'field': return `${key}: ${q(v)}`;
     default: return `${key}: ${typeof v === 'boolean' ? yn(v) : json(v)}`;
   }
 }

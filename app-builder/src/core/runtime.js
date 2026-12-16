@@ -19,6 +19,7 @@
 import { soundNames, imageNames } from './assets.js';
 import { uid, fieldValue } from './project.js';
 import { isRef, isDataUrl, withRange } from './media.js';
+import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
 import { evaluate, parse, ExprError, fieldOf, isRecord, fmt, compare } from './expr.js';
 import { CONDITIONS, ACTIONS, OBJECT_KINDS, normaliseKey } from './catalog.js';
 import { storedProp } from './components.js';
@@ -67,6 +68,9 @@ export class Runtime {
     this.mentions = new WeakMap(); // condition/action -> object names it mentions (functions skip absent ones)
     this.midi = { note: 0, velocity: 0, channel: 1, cc: 0, value: 0, device: '' };
     this.model = { label: '', confidence: 0, scores: {}, classes: [], probs: [] };
+    this.dialog = { tag: '', value: '' };
+    this.lastToast = '';
+    this.pendingDialog = null;
   }
 
   // ---------- lifecycle ----------
@@ -220,16 +224,21 @@ export class Runtime {
     this.fire('itemClicked', { object: inst.object, instance: inst, clicked: { object: inst.object, index: row, row, col, item: r[col] } });
   }
   // Faceted view filter (top-level AND by default, or OR when filterMode === 'any';
-  // within a list on one field: OR for '=' / 'contains', AND for 'containsAll'; "" or [] clears that field).
+  // within a list on one field: OR for '=' / 'contains', AND for 'containsAll'; "" or [] clears that filter).
+  // Range ops (<, ≤, >, ≥) are keyed per (field, op) so lower and upper bounds stack on the same field.
   setFilter(inst, field, op, value) {
     const key = fmt(field).trim();
+    const NORM = { '=': '=', '==': '=', '≠': '≠', '!=': '≠', '<': '<', '≤': '≤', '<=': '≤', '>': '>', '≥': '≥', '>=': '≥', contains: 'contains', containsAll: 'containsAll' };
+    const normOp = NORM[op] || '=';
+    const isRange = normOp === '<' || normOp === '≤' || normOp === '>' || normOp === '≥';
     if (!key) {
       inst.filters = {};
     } else {
+      const slot = isRange ? `${key}\0${normOp}` : key;
       const empty = value === '' || value == null || (Array.isArray(value) && value.length === 0);
       inst.filters ||= {};
-      if (empty) delete inst.filters[key];
-      else inst.filters[key] = { op: op === 'containsAll' ? 'containsAll' : op === 'contains' ? 'contains' : '=', value: Array.isArray(value) ? [...value] : value };
+      if (empty) delete inst.filters[slot];
+      else inst.filters[slot] = { field: key, op: normOp, value: Array.isArray(value) ? [...value] : value };
     }
     inst.selected = null;
     this.#changed();
@@ -241,14 +250,19 @@ export class Runtime {
     if (!entries.length) return items;
     const matchOne = (cell, op, target) => {
       if (Array.isArray(cell)) return cell.some((x) => matchOne(x, op, target));
-      return op === 'contains' || op === 'containsAll'
-        ? fmt(cell).toLowerCase().includes(fmt(target).toLowerCase())
-        : compare(cell, '=', target);
+      if (op === 'contains' || op === 'containsAll') return fmt(cell).toLowerCase().includes(fmt(target).toLowerCase());
+      if (op === '=' || op === '≠') return compare(cell, op, target);
+      if (typeof cell === 'number' && typeof target === 'string' && target.trim() !== '' && Number.isFinite(Number(target))) {
+        return compare(cell, op, Number(target));
+      }
+      if (typeof cell === 'string' && typeof target === 'number') return compare(cell, op, fmt(target));
+      return compare(cell, op, target);
     };
-    const matchEntry = (row, [field, { op, value }]) => {
+    const matchEntry = (row, [slot, { field: f, op, value }]) => {
+      const field = f ?? slot;
       const targets = Array.isArray(value) ? value : [value];
       if (!targets.length) return true;
-      const check = op === 'containsAll' ? 'every' : 'some';
+      const check = op === 'containsAll' || op === '≠' ? 'every' : 'some';
       if (!isRecord(row)) return targets[check]((t) => matchOne(row, op, t));
       if (field.toLowerCase() === 'any') return targets[check]((t) => Object.values(row).some((v) => matchOne(v, op, t)));
       return field in row && targets[check]((t) => matchOne(row[field], op, t));
@@ -267,6 +281,71 @@ export class Runtime {
   sendToEmbed(inst, name, value) { this.hooks.sendToEmbed?.(inst.id, name, value); }
   synth(cmd, data) { this.hooks.synth?.(cmd, data); }
   classifyPicture(picture) { this.hooks.classify?.(this.project.model, picture); }
+  toast(message) { this.lastToast = String(message ?? ''); this.hooks.toast?.(this.lastToast); }
+  askConfirm(tag, message) {
+    this.pendingDialog = { kind: 'confirm', tag: String(tag || ''), message: String(message ?? '') };
+    this.hooks.dialog?.(this.pendingDialog);
+  }
+  askInput(tag, message) {
+    this.pendingDialog = { kind: 'input', tag: String(tag || ''), message: String(message ?? '') };
+    this.hooks.dialog?.(this.pendingDialog);
+  }
+  confirmDialog(tag, value = '') {
+    this.pendingDialog = null;
+    this.dialog = { tag: String(tag || ''), value: String(value ?? '') };
+    this.#changed();
+    this.fire('confirmed', { tag: this.dialog.tag });
+  }
+  #stampDate() {
+    const d = this.clock ? this.clock() : new Date();
+    const pad = (x) => String(x).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+  #slug(s) { return String(s || 'export').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'export'; }
+  exportCsv(tableName) {
+    const rows = this.tableOf(tableName);
+    const fields = this.fieldsOf(tableName).map((f) => f.name);
+    const content = tableToCsv(fields, rows);
+    const filename = `${this.#slug(tableName)}-${this.#stampDate()}.csv`;
+    this.lastExport = { kind: 'csv', filename, content };
+    this.hooks.download?.({ filename, mime: 'text/csv;charset=utf-8', content });
+  }
+  exportXlsx(tablesExpr) {
+    const names = String(tablesExpr || '').split(',').map((s) => s.trim()).filter(Boolean);
+    if (!names.length) throw new ExprError('Give at least one table name to export to Excel');
+    const sheets = names.map((name) => ({ name, fields: this.fieldsOf(name).map((f) => f.name), rows: this.tableOf(name) }));
+    const bytes = tablesToXlsx(sheets, this.clock ? this.clock() : new Date());
+    const filename = `${this.#slug(this.project.name)}-${this.#stampDate()}.xlsx`;
+    this.lastExport = { kind: 'xlsx', filename, bytes };
+    this.hooks.download?.({ filename, mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', bytes });
+  }
+  exportBackup() {
+    const content = makeBackup(this.project, this.globals, this.clock ? this.clock() : new Date());
+    const filename = `${this.#slug(this.project.name)}-backup-${this.#stampDate()}.json`;
+    this.lastExport = { kind: 'backup', filename, content };
+    this.hooks.download?.({ filename, mime: 'application/json', content });
+  }
+  importBackup() {
+    this.hooks.pickBackup?.();
+  }
+  restoreBackup(text) {
+    const res = parseBackup(text, this.project);
+    if (!res.ok) { this.toast(res.error); return res; }
+    for (const [k, val] of Object.entries(res.data)) {
+      this.globals.set(k, val);
+      if (this.remembered?.has(k)) { try { this.store?.save(k, val); } catch { /* storage blocked */ } }
+    }
+    this.#changed();
+    this.fire('backupRestored', {});
+    return res;
+  }
+  printTable(tableName) {
+    const rows = this.tableOf(tableName);
+    const fields = this.fieldsOf(tableName).map((f) => f.name);
+    const html = tableToPrintHtml(`${this.project.name || 'App'} — ${tableName}`, fields, rows);
+    this.lastPrint = { table: tableName, html };
+    this.hooks.print?.(html);
+  }
   modelResult(res) {
     if (!res) return;
     const scores = { ...(res.scores || {}) };
@@ -526,6 +605,10 @@ export class Runtime {
           if (p !== 'last') throw new ExprError('Key has one property a formula can read: Key.last');
           return this.lastKey;
         }
+        if (o === 'Dialog' && !this.objects.has(o)) {
+          if (p !== 'value' && p !== 'tag') throw new ExprError('Dialog has: Dialog.value and Dialog.tag');
+          return this.dialog[p];
+        }
         if (o === 'MIDI' && !this.objects.has(o)) {
           if (!(p in this.midi)) throw new ExprError('MIDI has: MIDI.note, MIDI.velocity, MIDI.channel, MIDI.cc, MIDI.value, MIDI.device');
           return this.midi[p];
@@ -723,6 +806,7 @@ export class Runtime {
     if (entry.keyed && trig.key !== 'any' && trig.key !== occ.key) return false;
     if (entry.timer && occ.eventId !== ev.id) return false;
     if (entry.message && trig[entry.message] !== occ.message) return false;
+    if (entry.tag && fmt(this.evalExpr(trig[entry.tag], ctx)) !== occ.tag) return false;
     if (entry.object) {
       const target = trig[entry.object];
       const match = target === occ.object || (this.groups.get(target)?.has(occ.object) ?? false);

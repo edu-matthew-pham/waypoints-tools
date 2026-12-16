@@ -39,6 +39,15 @@ export const EXTENSIONS = {
     act: ['classifyPicture'],
     globals: ['Model'],
   },
+  export: {
+    id: 'export',
+    name: 'Export & Backup',
+    summary: 'Download tables as CSV or Excel (.xlsx), print tables, and save or restore JSON backups.',
+    kinds: [],
+    cond: ['onBackupRestored'],
+    act: ['exportCsv', 'exportXlsx', 'exportBackup', 'importBackup', 'printTable'],
+    globals: [],
+  },
 };
 
 export const EXTENSION_LIST = Object.values(EXTENSIONS);

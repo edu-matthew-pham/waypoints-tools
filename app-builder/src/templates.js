@@ -25,12 +25,13 @@ import soundboard from './templates/soundboard.js';
 import aiShapes from './templates/ai-shapes.js';
 import pendulumLabTpl from './templates/pendulum-lab.js';
 import customEmbed from './templates/custom-embed.js';
+import loanTracker from './templates/loan-tracker.js';
 
 export const TEMPLATE_TIERS = [
   { id: 'common', label: 'Common', blurb: 'Everyday tools and classroom staples — easy to remix by editing a table.' },
   { id: 'data', label: 'Data & Media', blurb: 'Card grids, search filters, photos, drawing and voice notes.' },
   { id: 'games', label: 'Games & Interactive', blurb: 'Procedural grids, object picking, keyboard input and timers.' },
-  { id: 'advanced', label: 'Niche & Advanced', blurb: 'Extensions (Synth, Web MIDI, Pattern Trainer AI, Charts) and Embed simulations.' },
+  { id: 'advanced', label: 'Niche & Advanced', blurb: 'Extensions (Export & Backup, Synth, Web MIDI, Pattern Trainer AI, Charts) and Embed simulations.' },
   { id: 'lessons', label: 'Tutorial apps', blurb: 'The starter apps used in the Learning Waypoints guided tutorials.' },
 ];
 
@@ -67,6 +68,7 @@ export const TEMPLATES = [
   aiShapes,
   pendulumLabTpl,
   customEmbed,
+  loanTracker,
   ...LESSON_TEMPLATES,
 ];
 

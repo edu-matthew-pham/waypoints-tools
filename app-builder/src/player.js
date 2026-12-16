@@ -76,7 +76,10 @@ export class Player {
     this.hint = h('p', { class: 'kb-hint', hidden: true }, 'This app uses the keyboard: click it first, then press keys.');
     // credits for sounds that play without a player (their ▶ and credit aren't on the screen), as the open licences ask
     this.credits = h('p', { class: 'app-credits', hidden: true });
-    host.append(this.hint, this.credits);
+    this.toastEl = h('div', { class: 'ab-toast', role: 'status', 'aria-live': 'polite', hidden: true });
+    this.dlgEl = h('div', { class: 'ab-dlg-wrap', hidden: true });
+    this.toastTimer = null;
+    host.append(this.hint, this.credits, this.toastEl, this.dlgEl);
     this.store = store;
     this.on = { onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop };
     this.openLink = openLink || ((link) => { try { window.open(link, '_blank', 'noopener'); } catch { /* blocked */ } });
@@ -112,6 +115,11 @@ export class Player {
         sendToEmbed: (id, name, value) => this.stage.sendToEmbed(id, name, value),
         synth: (cmd, data) => this.synth.handle(cmd, data),
         classify: (model, picture) => this.modelEngine.classify(model, picture),
+        toast: (msg) => this.#showToast(msg),
+        dialog: (req) => this.#showDialog(req),
+        download: (file) => this.#download(file),
+        pickBackup: () => this.#pickBackup(),
+        print: (html) => this.#printHtml(html),
       },
     });
     this.rt = rt;
@@ -153,6 +161,10 @@ export class Player {
     this.synth?.stopAll();
     this.midi?.stop(); this.midi = null;
     this.stage.clear(); // also turns a camera off
+    clearTimeout(this.toastTimer);
+    this.toastEl.hidden = true;
+    this.dlgEl.hidden = true;
+    this.dlgEl.replaceChildren();
     cancelAnimationFrame(this.raf);
     this.rt = null;
     this.stage.setPick(null);
@@ -172,5 +184,72 @@ export class Player {
           : i.props })));
     this.stage.el.style.background = rt.background || ''; // Set screen background (as designed until an event sets it)
     this.on.onDraw?.(rt);
+  }
+
+  #showToast(msg) {
+    clearTimeout(this.toastTimer);
+    this.toastEl.textContent = msg;
+    this.toastEl.hidden = false;
+    this.toastTimer = setTimeout(() => { this.toastEl.hidden = true; }, 3200);
+  }
+
+  #showDialog({ kind, tag, message }) {
+    const close = () => { this.dlgEl.hidden = true; this.dlgEl.replaceChildren(); };
+    const inp = kind === 'input' ? h('input', { class: 'ctl ab-dlg-input', type: 'text', autocomplete: 'off' }) : null;
+    const ok = () => { const v = inp ? inp.value : ''; close(); this.rt?.confirmDialog(tag, v); };
+    const form = h('form', { class: 'ab-dlg', onsubmit: (e) => { e.preventDefault(); ok(); } },
+      h('p', { class: 'ab-dlg-msg' }, message),
+      inp,
+      h('div', { class: 'ab-dlg-btns' },
+        h('button', { type: 'button', class: 'btn', onclick: close }, 'Cancel'),
+        h('button', { type: 'submit', class: 'btn primary' }, 'OK')));
+    this.dlgEl.replaceChildren(form);
+    this.dlgEl.hidden = false;
+    (inp || form.querySelector('.primary'))?.focus();
+  }
+
+  #download({ filename, mime, content, bytes }) {
+    try {
+      const blob = new Blob([bytes ?? content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch { /* download blocked */ }
+  }
+
+  #pickBackup() {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = '.json,application/json';
+    inp.onchange = async () => {
+      const f = inp.files?.[0];
+      if (!f || !this.rt) return;
+      const text = await f.text();
+      const close = () => { this.dlgEl.hidden = true; this.dlgEl.replaceChildren(); };
+      const form = h('form', { class: 'ab-dlg', onsubmit: (e) => {
+        e.preventDefault(); close();
+        const res = this.rt?.restoreBackup(text);
+        if (res?.ok) this.#showToast(`Backup restored (${res.count} item${res.count === 1 ? '' : 's'}).`);
+      } },
+        h('p', { class: 'ab-dlg-msg' }, `Restore backup "${f.name}"? This replaces the app's current saved tables and variables.`),
+        h('div', { class: 'ab-dlg-btns' },
+          h('button', { type: 'button', class: 'btn', onclick: close }, 'Cancel'),
+          h('button', { type: 'submit', class: 'btn primary' }, 'Restore')));
+      this.dlgEl.replaceChildren(form);
+      this.dlgEl.hidden = false;
+      form.querySelector('.primary')?.focus();
+    };
+    inp.click();
+  }
+
+  #printHtml(html) {
+    try {
+      const w = window.open('', '_blank');
+      if (!w) { this.#showToast('Allow pop-ups to print this table.'); return; }
+      w.document.open(); w.document.write(html); w.document.close();
+      w.focus(); w.print();
+    } catch { this.#showToast('Could not open print window.'); }
   }
 }

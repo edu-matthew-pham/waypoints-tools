@@ -157,6 +157,16 @@ const RECIPES = {
   callFunction: { objs: ['Name', 'Results'], vars: ['Journal', 'Count'], hint: 'Run it, type something and press Try it.', fn: true, place: { Results: [24, 270, 342, 220] } },
   setReturn: { vars: ['Total'], hint: 'Run it and press Try it: Double gives back Total * 2.', fn: true },
   goToScreen: { hint: 'Run it and press Try it.', screens: true },
+  onConfirmed: { hint: 'Run it, press Try it, then click OK.', events: [E('a1', [click('TryIt')], [{ type: 'askConfirm', tag: '"clear"', message: '"Clear all?"' }]), E('t1', [CHECK], happened('Confirmed'))] },
+  onBackupRestored: null,
+  showToast: { hint: 'Run it and press Try it to see a toast message.' },
+  askConfirm: { hint: 'Run it and press Try it to open a confirm dialog.' },
+  askInput: { hint: 'Run it and press Try it to open a prompt dialog.' },
+  exportCsv: { objs: ['SongTable'], vars: ['Songs'], hint: 'Run it and press Try it to download Songs as a .csv file.' },
+  exportXlsx: { objs: ['SongTable'], vars: ['Songs'], hint: 'Run it and press Try it to download Songs as an Excel (.xlsx) file.' },
+  exportBackup: { vars: ['Songs'], hint: 'Run it and press Try it to download a JSON backup.' },
+  importBackup: null,
+  printTable: { objs: ['SongTable'], vars: ['Songs'], hint: 'Run it and press Try it to open a printable table.' },
 };
 
 /** The Try it app for one block example, or null when a link can't carry it. */

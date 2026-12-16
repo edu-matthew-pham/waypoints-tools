@@ -232,6 +232,10 @@ export function initDesign(root) {
             if (!next.length) inst.columns = f; // keep at least one column
             hooks.commit();
           } }), h('span', {}, f)))));
+        extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Row colour field'),
+          h('select', { class: 'ctl', 'aria-label': 'Row colour field', onchange: (e) => { inst.colourField = e.target.value; hooks.commit(); } },
+            h('option', { value: '', selected: !inst.colourField }, 'None'),
+            all.map((f) => h('option', { value: f, selected: inst.colourField === f }, f)))));
       }
     }
     if (obj.kind === 'text' || obj.kind === 'button') { // '' is the app's own style; events can change it too
@@ -290,7 +294,7 @@ export function initDesign(root) {
     }
     if (obj.kind === 'repeater') {
       const sources = S.project.variables.filter((v) => isTable(v) || isList(v));
-      const sel = h('select', { class: 'ctl', 'aria-label': 'Shows table or list', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; inst.titleField = ''; inst.bodyField = ''; inst.pictureField = ''; hooks.commit(); } },
+      const sel = h('select', { class: 'ctl', 'aria-label': 'Shows table or list', 'data-ab': 'prop:source', onchange: (e) => { inst.source = e.target.value; inst.titleField = ''; inst.bodyField = ''; inst.pictureField = ''; inst.colourField = ''; hooks.commit(); } },
         h('option', { value: '' }, sources.length ? '\u2014 choose \u2014' : 'Add a table or list on the left first'),
         sources.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)));
       const layoutSel = h('select', { class: 'ctl', 'aria-label': 'Layout', 'data-ab': 'prop:layout', onchange: (e) => { inst.layout = e.target.value; hooks.commit(); } },
@@ -308,7 +312,7 @@ export function initDesign(root) {
           h('select', { class: 'ctl', 'aria-label': label, onchange: (e) => { inst[key] = e.target.value; hooks.commit(); } },
             h('option', { value: '', selected: !inst[key] }, 'Auto'),
             fields.map((f) => h('option', { value: f, selected: inst[key] === f }, f))));
-        extra.push(pickField('Title field', 'titleField'), pickField('Details field', 'bodyField'), pickField('Picture field', 'pictureField'));
+        extra.push(pickField('Title field', 'titleField'), pickField('Details field', 'bodyField'), pickField('Picture field', 'pictureField'), pickField('Colour field', 'colourField'));
       }
     }
     if (['table', 'repeater', 'list', 'chart'].includes(obj.kind) && (!S.rf || S.rf.tables)) {

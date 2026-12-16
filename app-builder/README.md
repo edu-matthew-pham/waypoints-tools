@@ -1,8 +1,9 @@
 # App Builder (prototype)
 
 
-A small, no-event-cap tool for prototyping simple apps (Years 7-8). Apps are web pages (800×600) by default;
-each project can switch to Phone (390×700). The stage scales down to fit the window. Screens, buttons, text and
+A small, no-event-cap tool for prototyping simple apps (Years 7-8). Apps are Web page (800×600) by default;
+each project can switch to Widescreen (1200×720) or Phone (390×700), with optional scrollable page height per screen
+(up to 3000 px). The stage scales down to fit the window. Screens, buttons, text and
 inputs, driven by an event sheet: *when this happens, do that*. Runs in the browser, no accounts, no server.
 
 **Use it:** https://tools.learningwaypoints.com/app-builder/  (one self-contained `index.html`; Chrome, Edge, Firefox, Safari)
@@ -33,7 +34,7 @@ Add these to `https://tools.learningwaypoints.com/app-builder/`:
 | `?sample=goal`, `?sample=copies` | Other samples (`music` and `practice` still work) |
 
 Combine with `&level=2` (blocks offered), `&allow=onClicked,addTo,setText` (a lesson's own block list) and `&lock=1`
-(hides the level switch and Samples menu). Example: `?sample=water-start&level=2&lock=1`.
+(hides the level switch and Templates button). Example: `?sample=water-start&level=2&lock=1`.
 With no lesson link (the plain address, or **New**) everything is offered (Level 4), like a MakeCode or Construct
 playground; a lesson link sets its own level. Embedding, stable labels and project reports: ROADMAP.md › Automation hooks.
 
@@ -100,7 +101,7 @@ level. The card can be moved to the other side (it also moves itself off whateve
 hidden (a Tutorial button brings it back). On phones it's a strip along the bottom. Steps that aren't App Builder (a quiz) stay on the website. Code: `src/edu/tutorial.js` (reading the
 lesson, ticks; no DOM, tested in Node against a copy of the practice tracker lesson) and `src/ui/tutorial-panel.js`.
 
-**The list of tutorials** (1.8): a **Tutorials** button in the top bar (beside Samples; not on locked lesson links)
+**The list of tutorials** (1.8): a **Tutorials** button in the top bar (beside Templates; not on locked lesson links)
 opens "Guided tutorials". The list comes from the tutorials site, `https://tutorials.learningwaypoints.com/appbuilder-tutorials.json`,
 which its full publish generates from every lesson with an App Builder try box (courses in pathway order, lessons in
 course order; shape `v: 1`, read by `parseTutorialList` in `src/edu/tutorial.js`). So new lessons appear by
@@ -148,7 +149,8 @@ their course's own section. The dialog opens on the section you're in, else the 
     src/core/zip.js         small zip writer (stored) and reader (stored or deflated)
     src/ui/screen-items.js  what the stage draws for one screen (shared by Design and Map)
     src/app.js              shell: top bar, tabs, save/open, wiring
-    src/samples.js          Practice tracker, Daily chores
+    src/samples.js          tutorial apps (Practice tracker, Daily chores, ...)
+    src/templates.js        Templates gallery modal (22 showcase templates in src/templates/ + tutorial apps)
     tests/                  interpreter and features tests
 
 `core/` has no DOM, so it runs in Node: tests today, checking student projects tomorrow. It imports only `core/`, and
@@ -223,7 +225,7 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 
 - **Sections** (`#`): `App <name>`, then `All screens` (if it has events), each `Function Name(params)`, each `Screen Name`.
   `---` is printed between sections; reading doesn't need it (the next `#` ends a section).
-- **App lines** (`- `): settings that aren't the default (`size: phone`, `level: 2`, `camera: on`, `mic: on`,
+- **App lines** (`- `): settings that aren't the default (`size: phone` / `size: wide`, `level: 2`, `camera: on`, `mic: on`,
   `YouTube: on`, `any embed: on`), uploads by name (`uploaded picture dog`; the file stays in the app's zip), then
   `variable`, `list` and `table` lines (`(remembered)` at the end if kept between visits). A table's rows follow as an
   indented Markdown table.

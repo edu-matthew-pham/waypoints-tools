@@ -322,7 +322,7 @@ export function atPosition(list, i, what = 'the list') {
   }
   return list[i];
 }
-export const FUNCTION_NAMES = () => [...Object.keys(FUNCS), 'random', 'sum', 'today', 'time', 'if'];
+export const FUNCTION_NAMES = () => [...Object.keys(FUNCS), 'random', 'sum', 'today', 'time', 'minutesBetween', 'daysAgo', 'weekday', 'if'];
 
 // env = { getVar(name), getProp(obj, prop), random(), call?(name, values) }   call: the app's own functions (core/functions.js)
 //   owns?(name): the app has its own variable or object with this name (so Pictures.x is that, not a picture)
@@ -382,6 +382,37 @@ export function evaluate(n, env) {
           ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
           : `${pad(d.getHours())}:${pad(d.getMinutes())}`;
       }
+      if (n.name === 'daysAgo') {
+        if (n.args.length !== 1) throw new ExprError('daysAgo() needs 1 number, e.g. daysAgo(7)');
+        const days = Math.trunc(needNum(ev(n.args[0])));
+        const d = env.now ? env.now() : new Date();
+        const t = new Date(d.getFullYear(), d.getMonth(), d.getDate() - days);
+        const pad = (x) => String(x).padStart(2, '0');
+        return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+      }
+      if (n.name === 'weekday') {
+        if (n.args.length !== 1) throw new ExprError('weekday() needs a date like today() or "2026-12-16"');
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fmt(ev(n.args[0])).trim());
+        if (!m) throw new ExprError('weekday() needs a YYYY-MM-DD date, like today() or "2026-12-16"');
+        const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        return ((dt.getDay() + 6) % 7) + 1;
+      }
+      if (n.name === 'minutesBetween') {
+        if (n.args.length !== 2) throw new ExprError('minutesBetween() needs two times, e.g. minutesBetween("09:15", time())');
+        const s1 = fmt(ev(n.args[0])).trim(), s2 = fmt(ev(n.args[1])).trim();
+        const parseTM = (s) => {
+          let m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(s);
+          if (m) return { kind: 'time', min: Number(m[1]) * 60 + Number(m[2]) + (m[3] ? Number(m[3]) / 60 : 0) };
+          m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(s);
+          if (m) return { kind: 'date', ms: new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] || 0), Number(m[5] || 0), Number(m[6] || 0)).getTime() };
+          throw new ExprError(`"${s}" isn't a time or date. Use "HH:MM" or "YYYY-MM-DD HH:MM".`);
+        };
+        const a = parseTM(s1), b = parseTM(s2);
+        if (a.kind === 'time' && b.kind === 'time') return Math.round((b.min - a.min) * 10) / 10;
+        const d = env.now ? env.now() : new Date();
+        const toMs = (p) => (p.kind === 'date' ? p.ms : new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, Math.round(p.min * 60)).getTime());
+        return Math.round(((toMs(b) - toMs(a)) / 60000) * 10) / 10;
+      }
       const fn = FUNCS[n.name];
       if (!fn && env.call) return env.call(n.name, n.args.map(ev)); // one of the app's functions: Total(price, qty)
       if (!fn) throw new ExprError(`There's no function called "${n.name}"`);
@@ -430,6 +461,10 @@ export function check(src, scope) {
           }
           if (n.obj === 'Key' && !owns('Key')) {
             if (n.prop !== 'last') throw new ExprError('Key has one property a formula can read: Key.last');
+            break;
+          }
+          if (n.obj === 'Dialog' && !owns('Dialog')) {
+            if (n.prop !== 'value' && n.prop !== 'tag') throw new ExprError('Dialog has: Dialog.value and Dialog.tag');
             break;
           }
           const props = scope.objects.get(n.obj);
@@ -494,6 +529,9 @@ export const FUNCTION_HELP = {
   lowercase: ['lowercase(text)', 'Same as lower().', 'lowercase(Name.text)'],
   today:     ['today()', 'Today\u2019s date as YYYY-MM-DD.', 'today()'],
   time:      ['time()', 'The current 24-hour time as HH:MM.', 'time()'],
+  minutesBetween: ['minutesBetween(start, end)', 'Minutes from start to end ("HH:MM" or "YYYY-MM-DD HH:MM").', 'minutesBetween(row.exitTime, time())'],
+  daysAgo:   ['daysAgo(n)', 'The YYYY-MM-DD date n days before today (0 is today).', 'daysAgo(7)'],
+  weekday:   ['weekday(date)', 'Day of the week for a YYYY-MM-DD date: 1 is Monday, 7 is Sunday.', 'daysAgo(weekday(today()) - 1)'],
   sum:       ['sum(list) or sum(table, "field")', 'Adds up all numbers in a list, or in one field of a table.', 'sum(Expenses, "amount")'],
 };
 // still work but aren't taught or offered (Matthew, 13 Dec 2026: Songs[0] is the one way to write a position)

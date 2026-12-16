@@ -162,7 +162,7 @@ function shape(type, s, old) {
     case 'screen': return s !== '' && balanced(s);
     case 'key': return old ? /^[\w ]+$/.test(s) : /^\w+$/.test(s);
     case 'operator': return s in OPS;
-    case 'filterOp': return /^(==|=|is|contains(?:\s*all)?)$/i.test(s);
+    case 'filterOp': return s in OPS || /^(is|contains(?:\s*all)?)$/i.test(s);
     case 'onoff': return old ? /^(on|off)$/i.test(s) : /^(true|false)$/i.test(s);
     case 'showhide': return /^(show|hide)$/i.test(s);
     case 'posSize': return old ? /^(width|height|x position|y position)$/i.test(s) : /^(width|height|x|y)$/i.test(s);
@@ -276,7 +276,7 @@ function readPiece(prm, piece, item, names, { old } = {}) {
       return id ? { value: id } : { error: `"${piece}" isn't a key App Builder knows. Use a letter, a number, Space, Enter, Backspace, Escape, ArrowUp, ArrowDown, ArrowLeft, ArrowRight or Any.` };
     }
     case 'operator': return { value: OPS[piece], oldOp: OLD_OPS.has(piece) };
-    case 'filterOp': return { value: /^contains\s*all$/i.test(piece) ? 'containsAll' : /^contains$/i.test(piece) ? 'contains' : '=' };
+    case 'filterOp': return { value: /^contains\s*all$/i.test(piece) ? 'containsAll' : /^contains$/i.test(piece) ? 'contains' : (OPS[piece] ?? '=') };
     case 'onoff': return { value: /^(true|on)$/i.test(piece) ? 'on' : 'off' };
     case 'showhide': return { value: piece.toLowerCase() };
     case 'posSize': return { value: { width: 'w', height: 'h', x: 'x', y: 'y', 'x position': 'x', 'y position': 'y' }[piece.toLowerCase()] };
@@ -518,7 +518,7 @@ function readProps(o, inst, parts, l, res) {
       case 'take-photo button': inst.shutter = yes(val); break;
       case 'look': inst.look = unquote(val); break;
       case 'pen size': { const n = num(); if (n != null) inst.pen = n; break; }
-      case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'tabs': case 'titlefield': case 'bodyfield': case 'picturefield': case 'layout': case 'charttype': case 'xfield': case 'yfield': case 'field': inst[m[1]] = unquote(val); break;
+      case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'tabs': case 'titlefield': case 'bodyfield': case 'picturefield': case 'colourfield': case 'layout': case 'charttype': case 'xfield': case 'yfield': case 'field': inst[m[1]] = unquote(val); break;
       default: {
         const vm = m[1].match(/^variable\s+([A-Za-z_]\w*)$/i);
         if (vm) { const v = jsonValue(val); if (v.error) err(v.error); else (inst.vars ||= {})[vm[1]] = v.value; break; }

@@ -270,3 +270,23 @@ sections:
         what: Sends a message with a value to an Embed object, such as a simulation's setting.
       - type: onEmbedSends
         what: Runs when an Embed object sends a message, such as a reading from a simulation.
+      - type: showToast
+        what: Shows a brief status message at the bottom of the app.
+      - type: askConfirm
+        what: Opens an OK / Cancel dialog. Clicking OK runs "Dialog ... is confirmed".
+      - type: askInput
+        what: Opens a dialog with a text box. Clicking OK runs "Dialog ... is confirmed" with Dialog.value.
+      - type: onConfirmed
+        what: Runs when the user clicks OK on a Confirm or Prompt dialog with the matching tag.
+      - type: exportCsv
+        what: Downloads a table as a .csv spreadsheet (Export & Backup extension).
+      - type: exportXlsx
+        what: Downloads one or more tables as a multi-sheet Excel (.xlsx) workbook (Export & Backup extension).
+      - type: exportBackup
+        what: Downloads a JSON backup of all remembered tables and variables (Export & Backup extension).
+      - type: importBackup
+        what: Opens a file picker to restore a JSON backup (Export & Backup extension).
+      - type: onBackupRestored
+        what: Runs right after a JSON backup is restored so the app can refresh its views.
+      - type: printTable
+        what: Opens a clean printable view of a table (Export & Backup extension).
