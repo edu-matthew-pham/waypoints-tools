@@ -743,3 +743,27 @@ Replacing the flat `Samples…` dropdown with a **Templates** gallery modal (`sr
 - **Editor dark mode** *(parked 16 Dec 2026, Matthew)*: currently only the app stage supports Light/Dark/Warm/High-contrast
   themes while the editor chrome stays light. When editor dark mode is added later, keep the read-only `● LIVE` table
   monitor as a recessed darker surface with an accent border (like a DevTools console) rather than inverting it to light.
+
+## 18. Comments in event sheets *(idea, 16 Dec 2026, Matthew; not built)*
+
+Problem: an app made by AI (or in a hurry) is editable but its high-level logic isn't clear; small parts read well, the
+intent doesn't. Blocks and event text say *what* happens, not *why*.
+
+**Comments (the plan to build):**
+- A **standalone comment**, as in Construct 3: its own line in the event sheet, between events, not attached to one, so
+  moving or deleting an event never leaves a comment orphaned. Event text: a plain line the parser ignores when it runs
+  the app, and keeps when it reads the text back in (needs a syntax chosen, and round-trip tests, §14's rule). Editor: a
+  comment block you can add from the add menu, edit and move like any block.
+- **Outline toggle:** a **Comments only** view that hides everything but the comments (a table of contents of the app).
+  Clicking a comment expands the events beneath it, down to the next comment, so one mechanism gives both the "view only
+  comments" and the "collapse code behind comments" ideas. Construct 3 collapses *groups*, not comments, so this is
+  App Builder's own take; if it proves confusing, a comment level (section heading vs note) can come later.
+- **AI prompt (§17):** require a one-line purpose comment at the top of each screen and above each group of events, so the
+  AI explains its own structure and the person can check that against the blocks.
+- **Spec export (§17):** use the comments as the headings of the spec, so a hand-off reads as a description, not a dump.
+
+**Later, separate:** a generated **summary** (per screen: events grouped by trigger, variables and tables, which events
+change what). Mechanical, so reliable, but it says what, not why; build it after comments.
+
+**Open questions:** comment syntax in event text (a `>` line, `//`, or a `#`-free Markdown form); whether lessons'
+checks and `checker.mjs` must skip comments; whether guided tutorials show them.
