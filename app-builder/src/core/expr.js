@@ -521,6 +521,8 @@ export const FUNCTION_HELP = {
   count:  ['count(list)', 'How many items are in a list, or rows in a table.', 'count(journal)'],
   item:   ['item(list, n)', 'The older way to write list[n]: item(Songs, 0) is Songs[0]. Still works; not shown in Find expressions.', 'item(Songs, 0).artist'],
   join:   ['join(list, between)', 'All the items as one piece of text.', 'join(chores, ", ")'],
+  split:  ['split(text, between)', 'Splits text into a list wherever the separator appears.', 'split("a, b, c", ",")'],
+  indexOf: ['indexOf(list, value)', 'Position (from 0) of value in a list or row in a table, or -1 if not found.', 'indexOf(Tasks, Cards.clickedItem)'],
   lower:  ['lower(text)', 'Text in lower case. (lowercase() also works.)', 'lower(Name.text)'],
   contains: ['contains(text, part)', 'true if the text has the part in it (capitals count).', 'contains(lower(row.title), lower(Search.text))'],
   find:     ['find(table, "field", value)', 'The first row in a table whose field matches value.', 'find(Songs, "title", "Ode").bpm'],

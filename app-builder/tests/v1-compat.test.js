@@ -28,7 +28,7 @@ test('a v1 project still opens, with everything in it', () => {
 });
 
 test('a v1 project reads as the same sheet text (lesson checks depend on it)', () => {
-  const want = readFileSync(new URL('./fixtures/v1-project.sheet.txt', import.meta.url), 'utf8');
+  const want = readFileSync(new URL('./fixtures/v1-project.sheet.txt', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   assert.equal(sheetText(checkProject(load())), want);
 });
 

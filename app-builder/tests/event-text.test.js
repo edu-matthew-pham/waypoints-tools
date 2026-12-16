@@ -33,7 +33,7 @@ function* events(list) { for (const ev of list || []) { yield ev; yield* events(
 const sheetsOf = (p) => [allScreensEvents(p), ...(p.functions || []).map((f) => f.events), ...p.screens.map((s) => s.events)];
 
 test('the v1 app prints as the same event text (the wording is a promise once lessons use it)', () => {
-  const want = readFileSync(new URL('v1-project.events.md', fixtures), 'utf8');
+  const want = readFileSync(new URL('v1-project.events.md', fixtures), 'utf8').replace(/\r\n/g, '\n');
   assert.equal(eventText(v1()), want);
 });
 
@@ -97,7 +97,7 @@ test('every block has its short form, as agreed (all 71)', () => {
     assert.ok(e.text, `${e.label}: no text template`);
     for (const [, name] of e.text.matchAll(/\{(\w+)\}/g)) assert.ok(e.params.some((p) => p.name === name), `${e.text}: no param ${name}`);
   }
-  assert.equal(Object.keys(CONDITIONS).length + Object.keys(ACTIONS).length, 89);
+  assert.equal(Object.keys(CONDITIONS).length + Object.keys(ACTIONS).length, 100);
 });
 
 test('objects: pictures and sounds by name, from the app-wide collections', () => {
