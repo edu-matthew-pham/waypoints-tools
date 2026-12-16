@@ -510,6 +510,11 @@ or host them cleanly, and hand them off as specs — reusing Event Text (`core/e
   selectors needed) and App Builder can load a pasted `.md` straight into its tutorial panel — letting teachers create
   custom guided builds or students ask an AI to guide them step by step instead of doing the work for them.
 
+**Planned change to the prompt (16 Dec 2026, Matthew; see § 18):** once comments exist, `core/ai-prompt.js` asks the AI for a
+one-line purpose comment at the top of each screen and above each group of events, so the app's high-level logic is readable
+and the person can check it against the blocks. Add it to the worked example and to `tests/evals/` (a reply with no
+comments should be flagged, not failed). Not built.
+
 **As built (16 Dec 2026):** `core/ai-prompt.js` (prompt generated from `components.js`, `catalog.js`, `extensions.js`),
 `ui/ai-create-dialog.js` (top-bar **AI** button, label kept short so the bar still fits at 1920 px; **Edit with AI…** in
 the Text view), `core/spec-export.js`, `standalone-export.js` + `standalone-player.js` (built to `player-shell.html`,
@@ -758,7 +763,7 @@ intent doesn't. Blocks and event text say *what* happens, not *why*.
   Clicking a comment expands the events beneath it, down to the next comment, so one mechanism gives both the "view only
   comments" and the "collapse code behind comments" ideas. Construct 3 collapses *groups*, not comments, so this is
   App Builder's own take; if it proves confusing, a comment level (section heading vs note) can come later.
-- **AI prompt (§17):** require a one-line purpose comment at the top of each screen and above each group of events, so the
+- **AI prompt (§17, `core/ai-prompt.js`, also listed there as a planned change):** require a one-line purpose comment at the top of each screen and above each group of events, so the
   AI explains its own structure and the person can check that against the blocks.
 - **Spec export (§17):** use the comments as the headings of the spec, so a hand-off reads as a description, not a dump.
 
