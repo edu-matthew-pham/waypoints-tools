@@ -510,6 +510,34 @@ or host them cleanly, and hand them off as specs — reusing Event Text (`core/e
   selectors needed) and App Builder can load a pasted `.md` straight into its tutorial panel — letting teachers create
   custom guided builds or students ask an AI to guide them step by step instead of doing the work for them.
 
+**As built (16 Dec 2026):** `core/ai-prompt.js` (prompt generated from `components.js`, `catalog.js`, `extensions.js`),
+`ui/ai-create-dialog.js` (top-bar **AI** button, label kept short so the bar still fits at 1920 px; **Edit with AI…** in
+the Text view), `core/spec-export.js`, `standalone-export.js` + `standalone-player.js` (built to `player-shell.html`,
+about 250 KB against 1.1 MB for `index.html`), `ui/share-dialog.js`. **Open…** also reads an exported `.html` back in
+(the project JSON sits between `/*__AB_PROJECT_START__*/` and `/*__AB_PROJECT_END__*/`), so a lost `.app.json` can be
+recovered. Old exports keep running because each bundles its own player; they only reach out for built-in sounds and
+the Pattern Trainer files (`tools.learningwaypoints.com/app-builder/sounds/`, `/trainer/`), so don't rename or move those.
+
+**Prompt evals (16 Dec 2026).** Evals suit this tool: `readEventText()` and the headless `Runtime` score a reply
+objectively, with no judging by another model. Method: 5 app ideas (exit ticket with Tabs and a table, two-screen
+flashcards, dark water tracker, timer with the synth extension, pendulum lab with an Embed and a chart) went through
+`buildCreatePrompt()`; each was answered by `flash_lite` and `flash` subagents that could not see the codebase, then
+graded on parse errors, old-syntax notes and runtime errors. Run 1: `flash` 5/5 clean on the first try, `flash_lite`
+2/5. The failures named four prompt gaps: the Embed bridge (`Sim.period`, `postMessage({ name, value })`), `Toggle.on`
+only takes `true` / `false`, bound tables update by themselves (no `Table.shows = …`), and Synth `Play note` takes a
+MIDI number. After adding those lines, `flash` was still clean and `flash_lite` reached 3/5 on the re-run apps. Its
+remaining slips were swapped `sends:` / `listens:` and a stray `-` before `### Else`, both reported with line numbers by
+**Copy errors for AI**, so one paste back fixes them. Takeaways: re-run this after any change to `ai-prompt.js` or a
+new block; the five prompts and the grader were scratch files, not kept in the repo (making them `tests/evals/` is a
+possible next step); the model-name examples in the prompt matter more than extra rules. Not tested: Claude, ChatGPT or
+other chat models. Only Gemini-family subagents were used, so treat the pass rates as one family's, not all models'.
+
+**Portable checker (16 Dec 2026).** `tools/check-app.mjs`, bundled by `tools/build.mjs` to `app-builder/checker.mjs`
+(zero dependencies, Node 20+): `node checker.mjs app.md --click AddBtn --type Input=hi --advance 1000 --json` checks the
+text, runs the headless `Runtime` and prints variables, object text and toasts; exit code 0 means pass. For AI tools with
+a code sandbox (the §9 step 3 idea); linked from the AI dialog. Chat AIs without one use Read it → Copy errors for AI.
+Tests: `tests/check-app.test.js`. Not tried yet inside a real LLM sandbox.
+
 ## Suggested order
 
 Done (24–25 Nov 2026): toggle, slider, keys, timers, image and assets, lists, tables, linked tables, nested view, paste
