@@ -16,6 +16,36 @@ start:
   - title: Actions are what happens
     text: They run top to bottom, like a recipe. A sub-event, tucked under another event, only runs when the one above it does.
 
+# "Design & app features" (16 Dec 2026): non-block features (layout, data views, themes, groups, extensions, export).
+features:
+  title: Design & app features
+  intro: 'Not everything in App Builder is an event block. These Design-tab objects and project tools work alongside your events — open any linked template to see one in action.'
+  items:
+    - title: Container (flow layout)
+      text: 'Arranges objects placed inside it in a Column, Row, or Free box, with gap, padding, wrap, fill and scroll. Use Properties › Inside or + Add object inside to nest objects (dragging stays inside the current parent).'
+      template: toolkit
+    - title: Tabs (state-preserving panels)
+      text: 'Switches between named views on one screen without resetting what the user typed or chose. Set each child object''s Inside to the Tabs object and pick its Tab name.'
+      template: catalogue
+    - title: Cards (Repeater) & Dropdown
+      text: 'Cards stamps one visual card per row of a Table (title, body, picture and optional colour field). Dropdown lets the user pick one option from a fixed list, a List variable, or a Table column.'
+      template: kanban
+    - title: Grid & 2D lists
+      text: 'Shows a list of lists as a clickable grid of cells (text labels or on/off toggle pads), exposing Grid.clickedRow and Grid.clickedCol for boards, seating plans and beat sequencers.'
+      template: grid-studio
+    - title: Project Themes & Screen sizes
+      text: 'Choose Light, Dark, Warm or High contrast (plus an accent colour) in Design › App settings, and switch between Phone, Tablet, Web or Widescreen (1200×720) with optional scrollable height.'
+      template: budget
+    - title: Object Groups & OR blocks
+      text: 'Group several objects (e.g. GearBtns) in the sidebar so one event handles clicks on any of them. Toggle OR on an event heading when any one of its conditions should trigger the actions.'
+      template: loan-tracker
+    - title: Extensions (Level 4)
+      text: 'Optional capability packs toggled per project via the Extensions button: Charts (bar/line/pie/scatter), Synth & Drums (Web Audio), Web MIDI (keyboards/Pico), Pattern Trainer (AI image/pose models), and Export & Backup (CSV, .xlsx, JSON, print).'
+      template: data-logger
+    - title: Editable Event Text & Share / Export
+      text: 'Switch the Events tab to Text at Level 4 to edit events directly with autocomplete, lint underlines and a side block palette. Share exports a working #play= link, a standalone single-file .html web app, or a Markdown Spec (.md).'
+      template: custom-embed
+
 # "Make an app with AI" (16 Dec 2026): the page's workflow section, at the end, after every block. No block entries: this is
 # how the AI dialog works (README › Make an app with text or AI; ROADMAP § 17). Keep it in step with ui/ai-create-dialog.js.
 ai:
@@ -41,7 +71,7 @@ ai:
     - title: If you are learning, ask for steps
       text: Ask the AI to guide you step by step instead of building the whole app. The tutorials stay AI-free.
     - title: Share or save when it works
-      text: Save keeps an editable file. Share gives a link, a web app (.html) that runs anywhere, or a Spec (.md) to hand to a developer or an AI coding tool.
+      text: Save keeps an editable file. Share gives a link, a web app (.html) that runs anywhere (built-in sounds and Pattern Trainer models load from tools.learningwaypoints.com, so those need the internet), or a Spec (.md) to hand to a developer or an AI coding tool.
     - title: AI tools that can run code
       text: 'Claude Code, Codex or a chat with a code sandbox can run checker.mjs (node checker.mjs app.md --click AddBtn) to check an app before you paste it.'
 
