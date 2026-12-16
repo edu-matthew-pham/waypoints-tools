@@ -25,6 +25,7 @@ export function blockHtml(kind, trigger, parts) {
 // section id in guide-src/guide.yml (start and read are the page's own); a section without one gets none.
 const ICON_PATHS = {
   start: '<path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/>',
+  ai: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15v5M16.5 17.5h5"/>',
   read: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   happen: '<path d="M13 2 5 13h6l-1 9 8-11h-6z"/>',
   screen: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18.5h4"/><path d="M9 7h6M9 10.5h4"/>',
@@ -196,6 +197,14 @@ export function guideProblems(data, guide) {
   ];
 }
 
+/** "Make an app with AI": the workflow page section (guide-src/guide.yml `ai:`), numbered steps then tips. */
+function aiHtml(ai) {
+  if (!ai) return '';
+  return `<section id="ai" class="wpt-et-top"><h2 class="wpt-et-h">${icon('ai')}${esc(ai.title)}</h2><p>${esc(ai.intro)}</p>` +
+    `<ul class="wpt-et-list">${ai.steps.map((x, i) => `<li><b>${i + 1}. ${esc(x.title)}.</b> ${esc(x.text)}</li>`).join('')}</ul>` +
+    `<h3>Good to know</h3><ul class="wpt-et-list">${ai.tips.map((x) => `<li><b>${esc(x.title)}.</b> ${esc(x.text)}</li>`).join('')}</ul></section>`;
+}
+
 /** The whole page. data: guideData() (guide-src/data.mjs); guide: guide-src/guide.yml. */
 export function guidePage(data, guide) {
   const byType = new Map(data.blocks.map((b) => [b.type, b]));
@@ -206,7 +215,7 @@ export function guidePage(data, guide) {
       `<div class="wpt-et-head"><span>Block</span><span>Event text</span><span></span></div>${items}</section>`;
   }).join('');
   const ex = EXAMPLE_BLOCKS.map(([cls, c, a]) => `<div class="wpt-et-ev ${cls}"><div>${c.join('')}</div><div>${a.join('')}</div></div>`).join('');
-  const menu = [['start', 'Start here', 'start'], ['read', 'Reading event text', 'read'], ...guide.sections.map((x) => [`s-${x.id}`, x.title, x.id])];
+  const menu = [['start', 'Start here', 'start'], ['read', 'Reading event text', 'read'], ...(guide.ai ? [['ai', guide.ai.title, 'ai']] : []), ...guide.sections.map((x) => [`s-${x.id}`, x.title, x.id])];
   // Show: Blocks · Text · Both, one setting for the whole page (remembered in this browser), in the side menu and,
   // on phones, in the sticky bar with Jump to.
   const mode = `<div class="wpt-et-mode" role="group" aria-label="Show"><span>Show</span>${[['b', 'Blocks'], ['t', 'Text'], ['both', 'Both']].map(([v, t]) => `<button type="button" data-m="${v}" aria-pressed="${v === 'both'}">${t}</button>`).join('')}</div>`;
@@ -215,7 +224,8 @@ export function guidePage(data, guide) {
   const start = `<section id="start" class="wpt-et-top"><h2 class="wpt-et-h">${icon('start')}Start here</h2><ul class="wpt-et-list">${guide.start.map((x) => `<li><b>${esc(x.title)}.</b> ${esc(x.text)}</li>`).join('')}</ul>` +
     `<h3>The same app, two ways</h3><p>On the Events tab, <b>Blocks / Text</b> shows the same app as text (at Level 4). It's how your app would look written as code. You build with blocks; the text is for reading, and to get used to code.</p>` +
     `<div class="wpt-et-ex"><div class="wpt-et-sheet" aria-label="As blocks">${ex}</div><pre class="wpt-et-md" aria-label="As event text">${esc(EXAMPLE_TEXT)}</pre></div></section>` +
-    `<section id="read" class="wpt-et-top"><h2 class="wpt-et-h">${icon('read')}Reading event text</h2><ul class="wpt-et-list">${RULES.map(([t, d]) => `<li><b>${t}.</b> ${d}</li>`).join('')}</ul></section>`;
+    `<section id="read" class="wpt-et-top"><h2 class="wpt-et-h">${icon('read')}Reading event text</h2><ul class="wpt-et-list">${RULES.map(([t, d]) => `<li><b>${t}.</b> ${d}</li>`).join('')}</ul></section>` +
+    aiHtml(guide.ai);
   const main = `<header class="top"><a class="crumb" href="../">← Open App Builder</a><h1>Blocks and event text</h1>` +
     `<p class="lede">Every App Builder block: what it does, how it looks as a block and as event text, and a <b>Try it</b> app to play with. Event text is how the Text view shows your app: a step closer to code.</p></header>` +
     `<div class="wpt-et-wrap" data-mode="both">${nav}<div class="wpt-et-main">${bar}${start}` +

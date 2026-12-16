@@ -16,6 +16,34 @@ start:
   - title: Actions are what happens
     text: They run top to bottom, like a recipe. A sub-event, tucked under another event, only runs when the one above it does.
 
+# "Make an app with AI" (16 Dec 2026): the page's workflow section, after Reading event text. No block entries: this is
+# how the AI dialog works (README › Make an app with text or AI; ROADMAP § 17). Keep it in step with ui/ai-create-dialog.js.
+ai:
+  title: Make an app with AI
+  intro: App Builder has no AI inside it, and sends nothing anywhere. It writes a prompt, you paste it into an AI chat your school allows, and App Builder checks the answer before it becomes an app. Look for the AI button in the top bar (Level 4, on the plain address; not in guided tutorials or locked lesson links).
+  steps:
+    - title: Describe the app
+      text: Click AI, then Start a new app (or Edit this app, to begin from the app you have). Say what it should do, choose the screen size and theme, and tick any extensions it needs.
+    - title: Copy the prompt
+      text: The prompt lists exactly the blocks, objects and layout this App Builder has, with a worked example. Paste it into your AI chat.
+    - title: Paste the reply and Read it
+      text: In tab 2, Paste & build, paste what the AI wrote and press Read it. Every line is checked. A line it can't read is listed with its number and a hint.
+    - title: Send the errors back
+      text: Copy errors for AI puts the list on the clipboard, ready to paste into the chat. One round usually fixes it.
+    - title: Make the app, then check it
+      text: The app you had goes into Recent. Look at it on the Design, Events and Run tabs, and change it by hand. The blocks are the same ones the lessons use.
+  tips:
+    - title: Event text is how you check the AI
+      text: The AI writes event text, and you read it as blocks or text. Reading it is the check that the app does what you asked. App Builder only checks that it reads and runs.
+    - title: Blocks first, Embed last
+      text: The prompt asks for core blocks, then extensions, and only then an Embed. Leave Allow custom HTML Embed off unless the app needs a widget the blocks can't make. An app with an Embed can't be shared as a link.
+    - title: If you are learning, ask for steps
+      text: Ask the AI to guide you step by step instead of building the whole app. The tutorials stay AI-free.
+    - title: Share or save when it works
+      text: Save keeps an editable file. Share gives a link, a web app (.html) that runs anywhere, or a Spec (.md) to hand to a developer or an AI coding tool.
+    - title: AI tools that can run code
+      text: 'Claude Code, Codex or a chat with a code sandbox can run checker.mjs (node checker.mjs app.md --click AddBtn) to check an app before you paste it.'
+
 sections:
   - id: happen
     title: Make something happen

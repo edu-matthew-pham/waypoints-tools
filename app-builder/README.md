@@ -427,6 +427,8 @@ Builder runs from elsewhere (a lesson's copy on the tutorials site).
   tutorials site's copy of the guide; that copy now forwards here).
 - `guide-src/guide.yml`: the guide's own words (Start here; each section's title, intro and blocks with `what` and,
   where students slip, `watch`). Every block must be in exactly one section, or the build stops.
+  Its `ai:` entry is the **Make an app with AI** section (steps and tips; no blocks), after Reading event text. Keep it in
+  step with `ui/ai-create-dialog.js` and the README section above.
 - `guide-src/render.mjs`: the page. `tools/build.mjs` writes `guide/index.html`; commit it with the change.
 - `guide/<section>.png`: `node tools/guide-pictures.mjs` (real Chromium) after a section app or App Builder's look
   changes; commit them.
