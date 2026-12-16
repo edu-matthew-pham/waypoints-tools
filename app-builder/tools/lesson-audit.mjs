@@ -41,7 +41,7 @@ const tidy = (x) => String(x).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 async function lessons() {
   if (content) {
     const out = {};
-    for (const course of ['code/apps', 'code/data-apps']) {
+    for (const course of ['code/apps', 'code/data-apps', 'code/apps-features']) {
       const dir = join(content, course);
       if (!existsSync(dir)) continue;
       // in course order (each lesson's order: line), as the published Tutorials list has them
@@ -50,7 +50,7 @@ async function lessons() {
         const d = join(dir, l);
         if (!existsSync(join(d, 'lesson.md'))) continue;
         const files = {};
-        for (const n of readdirSync(d)) if (statSync(join(d, n)).isFile() && /\.(md|json|txt|csv|yml)$/.test(n)) files[n] = readFileSync(join(d, n), 'utf8');
+        for (const n of readdirSync(d)) if (statSync(join(d, n)).isFile() && /\.(md|json|txt|csv|yml)$/.test(n)) files[n] = readFileSync(join(d, n), 'utf8').replace(/\r\n/g, '\n');
         out[`${course}/${l}`] = files;
       }
     }

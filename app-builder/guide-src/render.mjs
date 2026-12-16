@@ -37,6 +37,7 @@ const ICON_PATHS = {
   media: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.8"/><path d="m3 17 5-5 4 4 3-3 6 6"/>',
   functions: '<path d="M8.5 3C5 3 6.5 10 3.5 12c3 2 1.5 9 5 9"/><path d="M15.5 3c3.5 0 2 7 5 9-3 2-1.5 9-5 9"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/>',
   screens: '<rect x="2.5" y="5" width="11" height="14" rx="2"/><rect x="10.5" y="3" width="11" height="14" rx="2"/><path d="M15 21h5m-2-2 2 2-2 2"/>',
+  features: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
 };
 const icon = (id) => (ICON_PATHS[id] ? `<svg class="wpt-et-ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[id]}</svg>` : '');
 
@@ -197,6 +198,13 @@ export function guideProblems(data, guide) {
   ];
 }
 
+/** "Design & app features": non-block features (guide-src/guide.yml `features:`), each with an optional template link. */
+function featuresHtml(feat) {
+  if (!feat) return '';
+  return `<section id="features" class="wpt-et-top"><h2 class="wpt-et-h">${icon('features')}${esc(feat.title)}</h2><p>${esc(feat.intro)}</p>` +
+    `<ul class="wpt-et-list">${(feat.items || []).map((x) => `<li><b>${esc(x.title)}.</b> ${esc(x.text)}${x.template ? ` <a href="${TRY_BASE}?template=${esc(x.template)}" target="_blank" rel="noopener">Open template ›</a>` : ''}</li>`).join('')}</ul></section>`;
+}
+
 /** "Make an app with AI": the workflow page section (guide-src/guide.yml `ai:`), numbered steps then tips. */
 function aiHtml(ai) {
   if (!ai) return '';
@@ -215,7 +223,7 @@ export function guidePage(data, guide) {
       `<div class="wpt-et-head"><span>Block</span><span>Event text</span><span></span></div>${items}</section>`;
   }).join('');
   const ex = EXAMPLE_BLOCKS.map(([cls, c, a]) => `<div class="wpt-et-ev ${cls}"><div>${c.join('')}</div><div>${a.join('')}</div></div>`).join('');
-  const menu = [['start', 'Start here', 'start'], ['read', 'Reading event text', 'read'], ...guide.sections.map((x) => [`s-${x.id}`, x.title, x.id]), ...(guide.ai ? [['ai', guide.ai.title, 'ai']] : [])];
+  const menu = [['start', 'Start here', 'start'], ['read', 'Reading event text', 'read'], ...guide.sections.map((x) => [`s-${x.id}`, x.title, x.id]), ...(guide.features ? [['features', guide.features.title, 'features']] : []), ...(guide.ai ? [['ai', guide.ai.title, 'ai']] : [])];
   // Show: Blocks · Text · Both, one setting for the whole page (remembered in this browser), in the side menu and,
   // on phones, in the sticky bar with Jump to.
   const mode = `<div class="wpt-et-mode" role="group" aria-label="Show"><span>Show</span>${[['b', 'Blocks'], ['t', 'Text'], ['both', 'Both']].map(([v, t]) => `<button type="button" data-m="${v}" aria-pressed="${v === 'both'}">${t}</button>`).join('')}</div>`;
@@ -230,7 +238,7 @@ export function guidePage(data, guide) {
     `<div class="wpt-et-wrap" data-mode="both">${nav}<div class="wpt-et-main">${bar}${start}` +
     `<h2 class="wpt-et-all">Every block</h2><p>Grouped by what you want to do. <b>Try it</b> opens a small working app that uses the block in App Builder, as your own copy to run and change. To test yourself, choose <b>Show: Blocks</b> or <b>Text</b>, say what the hidden side should be, then click it to check.</p>` +
     `<input type="search" id="ref-search" class="ref-search" placeholder="Search: a block, a word or a sign, such as clicked, list or +=" aria-label="Search the blocks">` +
-    `<p id="ref-none" class="lede" hidden></p><div id="wpt-et-list">${sections}</div>${aiHtml(guide.ai)}` +
+    `<p id="ref-none" class="lede" hidden></p><div id="wpt-et-list">${sections}</div>${featuresHtml(guide.features)}${aiHtml(guide.ai)}` +
     `<p class="wpt-et-foot">The blocks, their event text and the Try it apps come from App Builder ${esc(data.appBuilder)} itself (event text "${esc(data.eventText)}"), so they show exactly what App Builder does.</p></div></div>` +
     `${SCRIPT}`;
   return `<!doctype html>

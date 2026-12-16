@@ -159,3 +159,33 @@ test('Event Text round-trips Container (row/column/scroll/fill) and Tabs with ch
   const badKind = readEventText('# App Bad2\n\n# Screen Home\n\n- A: button "A"\n- B: button "B"; in: A\n');
   assert.ok(badKind.errors.some((e) => /can't hold other objects/i.test(e.message)));
 });
+
+test('sheetText reports theme, extensions, groups, container layout, tabs, grid source and chart type', () => {
+  const src = `# App FeatureChecks
+- theme: dark
+- extension charts
+- group Buttons = [A, B]
+- list Board = [[1, 0], [0, 1]]
+- table Scores: name (text), pts (number)
+  | name | pts |
+  | Ana | 10 |
+
+# Screen Home
+- Bar: container; layout: row
+- A: button "A"; in: Bar
+- B: button "B"; in: Bar
+- Views: tabs; tabs: "One, Two"
+- Pad: grid; shows: Board
+- Graph: chart; shows: Scores; type: bar
+`;
+  const r = readEventText(src);
+  assert.deepEqual(r.errors, []);
+  const st = sheetText(r.project);
+  assert.match(st, /^theme dark$/m);
+  assert.match(st, /^extension charts$/m);
+  assert.match(st, /^group Buttons = \[A, B\]$/m);
+  assert.match(st, /object Bar \(container\) text "" layout row/);
+  assert.match(st, /object Views \(tabs\) text "" tabs "One, Two"/);
+  assert.match(st, /object Pad \(grid\) text "" shows Board/);
+  assert.match(st, /object Graph \(chart\) text "" shows Scores chart bar/);
+});

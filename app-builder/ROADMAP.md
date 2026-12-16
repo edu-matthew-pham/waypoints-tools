@@ -439,9 +439,15 @@ monitor, `Set list` (`[…]`, `split()`, `indexOf()`, `find()`), `Key.last`, and
 **Next structural priorities (cannot be substituted by a Function):**
 - **Shared objects ("Show on all screens")** (§11): persistent nav bar, `Tabs`, or headless `Embed` across screens.
 - **Design align & distribute** (§5): complement `Container` flow layout (built 16 Dec 2026) for free-positioned canvases.
-- **Advanced / Year 9–10 tutorials:** `guide: open` behavioural checks (no locked ring, works in Blocks or Editable
-  Event Text), a "Patterns & Extensions" tab of 5–10 min remixable micro-guides (Table-driven UI, Visual OOP grids,
-  Clean Event Text, Extensions, Recreate an extension in `Embed`), and a Patterns section in `guide/index.html`.
+- **Need-to-know feature library & guide (16 Dec 2026, Matthew):** instead of a strictly sequenced Year 9–10 course,
+  advanced features live in `waypoints-tutorials` as a pick-and-choose extension library (`code/apps-features/`, mirroring
+  `code/construct-features`) using `guide: open` checks with no video clips (works in Blocks or Editable Event Text) and
+  feeding the **Tutorials** modal automatically via `appbuilder-tutorials.json`. **Done in App Builder (16 Dec):**
+  `guide/index.html` gained a **Design & app features** section with template links; the tutorial Hint drawer gained a
+  **Blocks guide ↗** link; `core/sheet-text.js` reports `theme`, `extension`, `group`, `grid` source, `container` layout,
+  `tabs`, and `chart` type for new lesson checks without changing existing v1/v2 sheet text; Windows CRLF fixed in
+  `tools/lesson-audit.mjs` and `tests/browser/helpers.mjs`; full Chromium audit of all 23 existing lessons passed
+  (41 guided steps, 0 problems).
 
 ## 16. Flagship positioning and later sustainability *(idea, 16 Dec 2026, Matthew; not planned in detail)*
 

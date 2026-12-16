@@ -212,10 +212,12 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
         if (again.dataset.sure !== '1') { again.dataset.sure = '1'; again.textContent = 'Sure? Your changes in this step go. Click again'; return; }
         await onRestartStep(s.start); go(at);
       } }, '\u21BA Start this step again') : null;
+    const guideHref = /\/app-builder\/(index\.html)?$/.test(location.pathname) ? 'guide/' : 'https://tools.learningwaypoints.com/app-builder/guide/';
+    const guideLink = h('a', { class: 'btn', href: guideHref, target: '_blank', rel: 'noopener', 'data-ab': 'tutorial-guide', title: 'Blocks, event text and app features reference (opens in a new tab)' }, 'Blocks guide \u2197');
     return h('div', { class: 'tut-hintbox', 'data-ab': 'tutorial-stuck' },
       ladder.length ? h('div', { class: 'tut-hints', 'data-ab': 'tutorial-hints' }, ladder.slice(0, used).map((x, i) => h('div', { class: 'tut-hint' }, h('strong', {}, `Hint ${i + 1}: `), markdown(x)))) : null,
       used < ladder.length ? h('button', { class: 'btn', type: 'button', 'data-ab': 'tutorial-hint', onclick: () => { hintsUsed.set(at, used + 1); draw(); } }, 'Another hint') : null,
-      pic, h('div', { class: 'tut-next' }, watch, again), where);
+      pic, h('div', { class: 'tut-next' }, watch, again, guideLink), where);
   }
 
   // A build step, broken down: its opening words (what this is and why), then just the part being done now (the clip's
@@ -235,7 +237,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       h('p', { class: 'tut-now-head' }, 'Your turn'),
       h('p', { class: 'tut-now-more' }, 'Do these in any order. Each ticks when your app has it.'),
       list,
-      h('p', { class: 'tut-now-more' }, 'Stuck? \u{1F4A1} Hint at the top has hints, a picture and the video.'));
+      h('p', { class: 'tut-now-more' }, clipUrls(s, lessonUrl) ? 'Stuck? \u{1F4A1} Hint at the top has hints, a picture and the video.' : 'Stuck? \u{1F4A1} Hint at the top has hints, a picture and the Blocks guide.'));
   }
 
   function stepBody(s) {

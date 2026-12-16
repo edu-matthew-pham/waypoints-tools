@@ -57,6 +57,9 @@ function paramWords(prm, v, screens) {
 export function sheetText(project) {
   const out = [];
   const val = (v) => JSON.stringify(v);
+  if (project.theme && project.theme !== 'light') out.push(`theme ${project.theme}`);
+  for (const ext of project.extensions || []) out.push(`extension ${ext}`);
+  for (const g of project.groups || []) out.push(`group ${g.name} = [${(g.members || []).join(', ')}]`);
   for (const v of project.variables || []) {
     const line = v.table ? `table ${v.name} = [${(v.table.fields || []).map((f) => (f.type === 'link' ? `${f.name} (links to ${f.to})` : f.name)).join(', ')}] ${v.value.length} row${v.value.length === 1 ? '' : 's'}`
       : Array.isArray(v.value) ? `list ${v.name} = ${val(v.value)}` : `variable ${v.name} = ${val(v.value)}`;
@@ -81,7 +84,7 @@ export function sheetText(project) {
       const i = o.instances[0] || {};
       const parentObj = i.parent ? (s.objects || []).find((x) => x.instances.some((inst) => inst.id === i.parent)) : null;
       const inNote = parentObj ? ` in ${parentObj.name}${i.tab ? ` tab ${val(i.tab)}` : ''}` : '';
-      out.push(`object ${o.name} (${COMPONENTS[o.kind]?.label.toLowerCase() ?? o.kind}) text ${val(i.text ?? '')}${(o.kind === 'list' || o.kind === 'table' || o.kind === 'dropdown' || o.kind === 'repeater' || o.kind === 'chart') && i.source ? ` shows ${i.source}` : ''}${o.kind === 'sound' ? ` sound ${i.sound ?? ''}${i.player === false ? ' (no player)' : ''}` : ''}${o.kind === 'toggle' && i.look === 'tick' ? ' (tick box)' : ''}${o.kind === 'video' && i.link ? ` link ${val(i.link)}` : ''}${o.kind === 'embed' && i.page ? ` page ${val(i.page)}` : ''}${o.kind === 'embed' && i.showBox === false ? ' (no box)' : ''}${o.kind === 'embed' && messageNames(i.sends).length ? ` sends ${messageNames(i.sends).join(', ')}` : ''}${o.kind === 'embed' && messageNames(i.listens).length ? ` listens ${messageNames(i.listens).join(', ')}` : ''}${inNote}${o.instances.length > 1 ? ` copies ${o.instances.length}` : ''}`);
+      out.push(`object ${o.name} (${COMPONENTS[o.kind]?.label.toLowerCase() ?? o.kind}) text ${val(i.text ?? '')}${(o.kind === 'list' || o.kind === 'table' || o.kind === 'dropdown' || o.kind === 'repeater' || o.kind === 'grid' || o.kind === 'chart') && i.source ? ` shows ${i.source}` : ''}${o.kind === 'container' && i.layout ? ` layout ${i.layout}` : ''}${o.kind === 'tabs' && i.tabs ? ` tabs ${val(i.tabs)}` : ''}${o.kind === 'chart' && i.chartType ? ` chart ${i.chartType}` : ''}${o.kind === 'sound' ? ` sound ${i.sound ?? ''}${i.player === false ? ' (no player)' : ''}` : ''}${o.kind === 'toggle' && i.look === 'tick' ? ' (tick box)' : ''}${o.kind === 'video' && i.link ? ` link ${val(i.link)}` : ''}${o.kind === 'embed' && i.page ? ` page ${val(i.page)}` : ''}${o.kind === 'embed' && i.showBox === false ? ' (no box)' : ''}${o.kind === 'embed' && messageNames(i.sends).length ? ` sends ${messageNames(i.sends).join(', ')}` : ''}${o.kind === 'embed' && messageNames(i.listens).length ? ` listens ${messageNames(i.listens).join(', ')}` : ''}${inNote}${o.instances.length > 1 ? ` copies ${o.instances.length}` : ''}`);
       for (const iv of o.instanceVars || []) out.push(`object variable ${o.name}.${iv.name} = ${val(iv.value)}`);
     }
     walk(s.events, []);

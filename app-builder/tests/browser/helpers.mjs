@@ -14,7 +14,7 @@ const TYPES = { html: 'text/html', json: 'application/json', js: 'text/javascrip
 // A fixture lesson's files, as the tutorials site's source.json would give them.
 export function lessonFiles(name) {
   const dir = join(ROOT, 'tests/fixtures', name), out = {};
-  for (const n of readdirSync(dir)) if (statSync(join(dir, n)).isFile()) out[n] = readFileSync(join(dir, n), 'utf8');
+  for (const n of readdirSync(dir)) if (statSync(join(dir, n)).isFile()) out[n] = readFileSync(join(dir, n), 'utf8').replace(/\r\n/g, '\n');
   return out;
 }
 // A region of a fixture's app.json, parsed.
