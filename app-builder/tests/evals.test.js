@@ -5,17 +5,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CASES, promptFor, gradeFolder } from './evals/run.mjs';
+import { CASES, promptFor, gradeFolder, gradeReply } from './evals/run.mjs';
 
 const REPLIES = path.join(path.dirname(fileURLToPath(import.meta.url)), 'evals/replies');
 const byId = (rs) => Object.fromEntries(rs.map((r) => [r.id, r]));
 
 test('every eval case builds a prompt that carries its goal and the Event Text reference', () => {
-  assert.equal(CASES.length, 5);
+  assert.equal(CASES.length, 6);
   for (const c of CASES) {
     const p = promptFor(c);
     assert.ok(p.includes(c.goal), c.id);
     assert.match(p, /App Builder Event Text syntax/);
+    assert.match(p, /standalone `\/\/ comment`/);
     assert.equal(/Do NOT use `embed`/.test(p), !c.allowEmbed, `${c.id}: Embed rule follows allowEmbed`);
   }
 });
@@ -25,6 +26,39 @@ test('saved replies: run 1 flash passes all five, as first recorded', () => {
   assert.equal(rs.length, 5);
   for (const r of rs) assert.ok(r.ok, `${r.id}: ${JSON.stringify([...r.errors, ...r.runtimeErrors])}`);
   assert.equal(byId(rs)['pendulum-embed'].embeds, 1);
+  assert.deepEqual(byId(rs)['pendulum-embed'].missingOpeningComments, ['Screen Home']);
+});
+
+test('opening comment coverage is per active screen or function and advisory', () => {
+  const result = gradeReply([
+    '# App Counter',
+    '- variable Total = 0',
+    '# Function Save()',
+    '- Total += 1',
+    '// This note is too late to count as an opening.',
+    '# Screen Home',
+    '// Show the saved count when the app opens.',
+    '## Screen starts',
+    '- Total = 0',
+    '# Screen Help',
+    '# Screen Summary',
+    '## Screen starts',
+    '- Total += 1',
+  ].join('\n'));
+  assert.equal(result.ok, true);
+  assert.equal(result.hasComments, true);
+  assert.equal(result.sheetsWithEvents, 3);
+  assert.deepEqual(result.missingOpeningComments, ['Screen Summary', 'Function Save']);
+});
+
+test('the saved Codex trial includes openings for both screens and functions', () => {
+  const replies = gradeFolder(path.join(REPLIES, 'run3-codex'));
+  assert.equal(replies.length, CASES.length);
+  assert.equal(replies.reduce((total, r) => total + r.sheetsWithEvents, 0), 8);
+  for (const reply of replies) {
+    assert.equal(reply.ok, true, reply.id);
+    assert.deepEqual(reply.missingOpeningComments, [], reply.id);
+  }
 });
 
 test('saved replies: slips are reported with line numbers, not passed over', () => {

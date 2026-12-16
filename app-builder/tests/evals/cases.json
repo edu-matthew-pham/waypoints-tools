@@ -32,6 +32,14 @@
     "allowEmbed": false
   },
   {
+    "id": "score-functions",
+    "goal": "A classroom points counter. Award One adds 1 point, Award Five adds 5, and Reset restores zero. Use a function named AwardPoints(amount) to centralise updates to the points variable and its on-screen label.",
+    "device": "web",
+    "theme": "light",
+    "extensions": [],
+    "allowEmbed": false
+  },
+  {
     "id": "pendulum-embed",
     "goal": "A Pendulum Lab with a custom HTML Embed widget (sends period, listens for gravity), Earth (9.8) and Moon (1.6) buttons that send gravity to the Embed, a Record button that logs gravity and period into a Readings table, and a bar Chart of Readings.",
     "device": "web",

@@ -549,6 +549,14 @@ scores `<id>.md` replies; also `npm run eval:prompts` / `eval:grade`) and every 
 model, so a changed prompt still needs fresh replies. Not tested: Claude, ChatGPT or
 other chat models. Only Gemini-family subagents were used, so treat the pass rates as one family's, not all models'.
 
+**Comments trial (17 Dec 2026).** Added a points-counter case with an explicit function so the eval covers both
+screens and functions. For replies that parse, the grader reports how many sheets with events start with a comment
+and names any that do not. Comment coverage is advisory. Older replies remain compatibility fixtures.
+The six fresh Codex replies in `tests/evals/replies/run3-codex/` all parsed and ran in the one-second headless smoke
+check, with opening comments on eight of eight eligible sheets. Codex wrote the replies in the same session as the
+grader change. This is a smoke trial rather than an independent model comparison. Comments such as “Only add complete
+cards so Reveal always has a meaning to show” explain an intent. Opening-comment coverage alone cannot judge that.
+
 **Portable checker (16 Dec 2026).** `tools/check-app.mjs`, bundled by `tools/build.mjs` to `app-builder/checker.mjs`
 (zero dependencies, Node 20+): `node checker.mjs app.md --click AddBtn --type Input=hi --advance 1000 --json` checks the
 text, runs the headless `Runtime` and prints variables, object text and toasts; exit code 0 means pass. For AI tools with

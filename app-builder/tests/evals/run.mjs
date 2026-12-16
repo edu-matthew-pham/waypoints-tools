@@ -5,7 +5,7 @@
 //
 // Loop: `prompts`, give each prompt to the model you want to test (a chat, or a subagent that can't see this repo),
 // save each reply as <id>.md in a folder, then `grade` it. A reply passes on its first try when readEventText() gives no
-// errors and the headless Runtime runs it for a second with no runtime errors. Old-syntax notes are listed, not failed.
+// errors and the headless Runtime runs it for a second with no runtime errors. Syntax and comment notes are advisory.
 // Saved replies from the runs in ROADMAP §17 are in tests/evals/replies/.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,7 +20,6 @@ export const CASES = JSON.parse(fs.readFileSync(path.join(HERE, 'cases.json'), '
 
 export const promptFor = (c) => buildCreatePrompt({ goal: c.goal, device: c.device, theme: c.theme, extensions: c.extensions, allowEmbed: c.allowEmbed });
 
-// One reply -> { ok, errors, notes, runtimeErrors, embeds, hasComments }
 export function gradeReply(reply) {
   const { text, embeds } = extractEmbedBlocks(reply);
   const read = readEventText(text);
@@ -35,8 +34,16 @@ export function gradeReply(reply) {
       for (const e of rt.errors || []) runtimeErrors.push(e.message || String(e));
     } catch (e) { runtimeErrors.push(e?.message || String(e)); }
   }
+  const sheets = [
+    ...read.project.screens.map((sheet) => ({ sheet, kind: 'Screen' })),
+    ...read.project.functions.map((sheet) => ({ sheet, kind: 'Function' })),
+  ].filter(({ sheet }) => sheet.events.some((row) => row.comment == null));
+  const missingOpeningComments = sheets
+    .filter(({ sheet }) => !sheet.events[0].comment?.trim())
+    .map(({ sheet, kind }) => `${kind} ${sheet.name}`);
   return { ok: read.errors.length === 0 && runtimeErrors.length === 0, errors: read.errors, notes: read.notes, runtimeErrors, embeds: embeds.length,
-    hasComments: allSheets(read.project).some(({ events }) => events.some((ev) => ev.comment != null)) };
+    hasComments: allSheets(read.project).some(({ events }) => events.some((ev) => ev.comment != null)),
+    sheetsWithEvents: sheets.length, missingOpeningComments };
 }
 
 // A folder of <id>.md replies -> one result per case that has a reply
@@ -63,7 +70,11 @@ function main() {
       console.log(`${r.ok ? 'PASS' : 'FAIL'} | ${r.id.padEnd(14)} | errors=${r.errors.length} notes=${r.notes.length} runtime=${r.runtimeErrors.length} embeds=${r.embeds}`);
       for (const e of r.errors) console.log(`   ERROR L${e.line}: ${e.text.trim()} -> ${e.message}`);
       for (const n of r.notes) console.log(`   NOTE  L${n.line}: ${n.text.trim()} -> ${n.message}`);
-      if (r.ok && !r.hasComments) console.log('   NOTE  No purpose comments in the Event Text');
+      if (!r.errors.length) {
+        const openings = r.sheetsWithEvents - r.missingOpeningComments.length;
+        console.log(`   COMMENT OPENINGS: ${openings}/${r.sheetsWithEvents} screens and functions with events`);
+        for (const sheet of r.missingOpeningComments) console.log(`   NOTE  Missing opening comment: ${sheet}`);
+      }
       for (const m of r.runtimeErrors) console.log(`   RUNTIME: ${m}`);
     }
     const passed = results.filter((r) => r.ok).length;
