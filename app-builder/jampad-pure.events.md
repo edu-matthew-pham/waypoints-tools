@@ -6,7 +6,7 @@
 - group WhiteKeys = [W0, W1, W2, W3, W4, W5, W6, W7, W8, W9, W10, W11, W12, W13, W14]
 - group BlackKeys = [B0, B1, B2, B3, B4, B5, B6, B7, B8, B9]
 - group AllKeys = [W0, W1, W2, W3, W4, W5, W6, W7, W8, W9, W10, W11, W12, W13, W14, B0, B1, B2, B3, B4, B5, B6, B7, B8, B9]
-- group LoopPanel = [LoopBg, LoopHead, PlayBtn, TempoLabel, TempoSlider, ScalePick, LoopPresetPick, ClearGridBtn, RowLab0, RowLab1, RowLab2, RowLab3, RowLab4, RowLab5, RowLab6, RowLab7, Playhead, Cell]
+- group LoopPanel = [LoopBg, LoopHead, PlayBtn, TempoLabel, TempoSlider, ScalePick, LoopPresetPick, ClearGridBtn, RowLab0, RowLab1, RowLab2, RowLab3, RowLab4, RowLab5, RowLab6, RowLab7, Playhead, SeqGrid]
 - variable octave = 4
 - variable wave = "triangle"
 - variable keyMode = "Scale"
@@ -16,8 +16,6 @@
 - variable hearStep = 0.35
 - variable hearPos = 0
 - variable step = 0
-- variable r = 0
-- variable padIdx = 0
 - variable padLayout = "Scale"
 - variable learnMode = 0
 - variable lightsOn = 1
@@ -36,13 +34,12 @@
 - list BlackSemis = [1, 3, 6, 8, 10]
 - list PadKeyChars = ["1", "2", "3", "4", "Q", "W", "E", "R", "A", "S", "D", "F", "Z", "X", "C", "V"]
 - list PadScaleSemis = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24, 26]
-- list PadScaleNames = ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5", "E5", "F5", "G5", "A5", "B5", "C6", "D6"]
-- list PadChromNames = ["C4", "C#4", "D4", "D#4", "E4", "F4", "F#4", "G4", "G#4", "A4", "A#4", "B4", "C5", "C#5", "D5", "D#5"]
 - list PadDrumNames = ["hat", "hat", "clap", "clap", "hat", "snare", "snare", "clap", "snare", "snare", "hat", "clap", "kick", "snare", "hat", "kick"]
+- list PadGrid = [["C4", "D4", "E4", "F4"], ["G4", "A4", "B4", "C5"], ["D5", "E5", "F5", "G5"], ["A5", "B5", "C6", "D6"]]
 - list NoteLabels = ["C4", "C#4", "D4", "D#4", "E4", "F4", "F#4", "G4", "G#4", "A4", "A#4", "B4", "C5", "C#5", "D5", "D#5", "E5", "F5", "F#5", "G5", "G#5", "A5", "A#5", "B5", "C6", "C#6", "D6"]
 - list ScaleSemis = [0, 2, 4, 7, 9, 12, 14, 16]
 - list ActiveSong = []
-- list Grid = [[1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0], [0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], [0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1], [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0], [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0]]
+- list Grid = [["#8b6cff", 0, 0, 0, 0, 0, "#8b6cff", 0, 0, 0, 0, 0, "#8b6cff", 0, 0, 0], [0, 0, "#8b6cff", 0, 0, 0, 0, "#8b6cff", 0, 0, "#8b6cff", 0, 0, 0, 0, 0], [0, 0, 0, 0, "#8b6cff", 0, 0, 0, 0, 0, 0, 0, 0, 0, "#8b6cff", 0], [0, "#8b6cff", 0, 0, 0, "#8b6cff", 0, 0, 0, "#8b6cff", 0, 0, 0, 0, 0, "#8b6cff"], ["#8b6cff", 0, 0, 0, "#8b6cff", 0, 0, 0, "#8b6cff", 0, 0, 0, "#8b6cff", 0, 0, 0], ["#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43"], [0, 0, "#ff9f43", 0, 0, 0, "#ff9f43", 0, 0, 0, "#ff9f43", 0, 0, 0, "#ff9f43", 0], ["#ff9f43", 0, 0, 0, "#ff9f43", 0, 0, 0, "#ff9f43", 0, "#ff9f43", 0, "#ff9f43", 0, 0, 0]]
 - table Scales: name, semis (list)
 
   | name | semis |
@@ -96,20 +93,20 @@
 #### row.name == pname
 - Players[index].lastNote = "MIDI {noteNum}"
 
-# Function PaintPads()
-## padLayout == "Scale"
-- Pad.text = "{PadScaleNames[Pad.idx]}"
-- Pad.colour = if(Pad.idx < 8, "#3a3150", "#2a2338")
-## padLayout == "Every note"
-- Pad.text = "{PadChromNames[Pad.idx]}"
-- Pad.colour = "#2a2338"
+# Function HitPad(idx)
+## activePlayer == ""
+- pretendCount += 1
+- activePlayer = "Pretend {pretendCount}"
 ## padLayout == "Drums"
-- Pad.text = "{PadDrumNames[Pad.idx]}"
-- Pad.colour = "#ff9f43"
-
-# Function PaintGrid()
-- Cell.on = Grid[Cell.row][Cell.col]
-- Cell.colour = if(Cell.on == 1, if(Cell.row < 5, "#8b6cff", "#ff9f43"), "#2a2338")
+- Play drum PadDrumNames[idx]
+- RecordPlayer(pname = activePlayer, src = "pretend", noteNum = idx)
+- Status.text = "{activePlayer}: {PadDrumNames[idx]}"
+## padLayout == "Every note"
+- HitSemi(semi = idx, who = activePlayer)
+- RecordPlayer(pname = activePlayer, src = "pretend", noteNum = (octave + 1) * 12 + idx)
+## Else
+- HitSemi(semi = PadScaleSemis[idx], who = activePlayer)
+- RecordPlayer(pname = activePlayer, src = "pretend", noteNum = (octave + 1) * 12 + PadScaleSemis[idx])
 
 # Screen Studio
 - height: 1260
@@ -194,8 +191,7 @@
 - PlayerCards: cards; x: 36; y: 538; width: 492; height: 174; shows: Players; titleField: name; bodyField: lastNote; layout: "grid"; cols: 2
 - PadHead: text "Pretend Pico 4×4 pad (keys 1–4 / Q–R / A–F / Z–V)"; x: 556; y: 460; width: 420; height: 26; colour: "#c7b8ff"
 - PadLayoutPick: dropdown; x: 992; y: 456; width: 170; height: 32; options: "Scale, Every note, Drums"; value: "Scale"
-- Pad: button ""; x: 556; y: 496; width: 142; height: 48; hidden: yes; colour: "#2a2338"
-  - variable idx = 0
+- PicoPad: grid; x: 556; y: 496; width: 606; height: 216; shows: PadGrid
 
 - LoopBg: box; x: 20; y: 744; width: 1160; height: 472; colour: "#211b2c"
 - LoopHead: text "Loop — jam over a 16-beat backing"; x: 36; y: 754; width: 320; height: 26; colour: "#f2eefa"
@@ -210,34 +206,16 @@
 - RowLab2: text "Note 3"; x: 36; y: 940; width: 76; height: 26; colour: "#c7b8ff"
 - RowLab3: text "Note 2"; x: 36; y: 982; width: 76; height: 26; colour: "#c7b8ff"
 - RowLab4: text "Note 1"; x: 36; y: 1024; width: 76; height: 26; colour: "#c7b8ff"
-- RowLab5: text "Hi-hat"; x: 36; y: 1072; width: 76; height: 26; colour: "#ff9f43"
-- RowLab6: text "Snare"; x: 36; y: 1114; width: 76; height: 26; colour: "#ff9f43"
-- RowLab7: text "Kick"; x: 36; y: 1156; width: 76; height: 26; colour: "#ff9f43"
+- RowLab5: text "Hi-hat"; x: 36; y: 1068; width: 76; height: 26; colour: "#ff9f43"
+- RowLab6: text "Snare"; x: 36; y: 1110; width: 76; height: 26; colour: "#ff9f43"
+- RowLab7: text "Kick"; x: 36; y: 1152; width: 76; height: 26; colour: "#ff9f43"
 - Playhead: box; x: 120; y: 838; width: 60; height: 6; colour: "#3ddc97"
-- Cell: button ""; x: 120; y: 852; width: 60; height: 34; hidden: yes; colour: "#2a2338"
-  - variable row = 0
-  - variable col = 0
-  - variable on = 0
+- SeqGrid: grid; x: 120; y: 852; width: 1042; height: 344; shows: Grid; style: toggle; colour: "#8b6cff"
 
 - Status: text "Ready — play A–K / Q–I, plug in a Pico/MIDI keyboard, or build a 16-beat loop"; x: 20; y: 1226; width: 1160; height: 26; colour: "#a79cba"
 
 ## Screen starts
 - Synth.wave = wave
-### Repeat 8 times
-- r = index
-#### Repeat 16 times
-- Create Cell at 120 + index * 65, if(r < 5, 852 + r * 42, 858 + r * 42)
-- Cell.row = r
-- Cell.col = index
-### Repeat 4 times
-- r = index
-#### Repeat 4 times
-- padIdx = r * 4 + index
-- Create Pad at 556 + index * 152, 496 + r * 54
-- Pad.idx = padIdx
-### Always
-- PaintGrid()
-- PaintPads()
 
 ## LoopsToggle switched
 ### LoopsToggle.on == true
@@ -263,7 +241,12 @@
 
 ## PadLayoutPick changed
 - padLayout = PadLayoutPick.value
-- PaintPads()
+### padLayout == "Scale"
+- PadGrid = [["C4", "D4", "E4", "F4"], ["G4", "A4", "B4", "C5"], ["D5", "E5", "F5", "G5"], ["A5", "B5", "C6", "D6"]]
+### padLayout == "Every note"
+- PadGrid = [["C4", "C#4", "D4", "D#4"], ["E4", "F4", "F#4", "G4"], ["G#4", "A4", "A#4", "B4"], ["C5", "C#5", "D5", "D#5"]]
+### padLayout == "Drums"
+- PadGrid = [["hat", "hat", "clap", "clap"], ["hat", "snare", "snare", "clap"], ["snare", "snare", "hat", "clap"], ["kick", "snare", "hat", "kick"]]
 - Status.text = "Pico pad layout: {padLayout}"
 
 ## WavePick changed
@@ -321,20 +304,11 @@
 - pretendCount = 0
 - activePlayer = ""
 
-## Pad clicked
-### activePlayer == ""
-- pretendCount += 1
-- activePlayer = "Pretend {pretendCount}"
-### padLayout == "Drums"
-- Play drum PadDrumNames[Pad.idx]
-- RecordPlayer(pname = activePlayer, src = "pretend", noteNum = Pad.idx)
-- Status.text = "{activePlayer}: {PadDrumNames[Pad.idx]}"
-### padLayout == "Every note"
-- HitSemi(semi = Pad.idx, who = activePlayer)
-- RecordPlayer(pname = activePlayer, src = "pretend", noteNum = (octave + 1) * 12 + Pad.idx)
-### Else
-- HitSemi(semi = PadScaleSemis[Pad.idx], who = activePlayer)
-- RecordPlayer(pname = activePlayer, src = "pretend", noteNum = (octave + 1) * 12 + PadScaleSemis[Pad.idx])
+## PicoPad item clicked
+- HitPad(idx = PicoPad.clickedRow * 4 + PicoPad.clickedCol)
+
+## SeqGrid item clicked
+- Grid[SeqGrid.clickedRow][SeqGrid.clickedCol] = if(SeqGrid.clickedItem == 0, if(SeqGrid.clickedRow < 5, "#8b6cff", "#ff9f43"), 0)
 
 ## PlayBtn clicked
 - playing = if(playing == 1, 0, 1)
@@ -347,30 +321,22 @@
 
 ## LoopPresetPick changed
 ### LoopPresetPick.value == "Pentatonic groove"
-- Grid = [[1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0], [0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], [0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1], [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0], [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0]]
+- Grid = [["#8b6cff", 0, 0, 0, 0, 0, "#8b6cff", 0, 0, 0, 0, 0, "#8b6cff", 0, 0, 0], [0, 0, "#8b6cff", 0, 0, 0, 0, "#8b6cff", 0, 0, "#8b6cff", 0, 0, 0, 0, 0], [0, 0, 0, 0, "#8b6cff", 0, 0, 0, 0, 0, 0, 0, 0, 0, "#8b6cff", 0], [0, "#8b6cff", 0, 0, 0, "#8b6cff", 0, 0, 0, "#8b6cff", 0, 0, 0, 0, 0, "#8b6cff"], ["#8b6cff", 0, 0, 0, "#8b6cff", 0, 0, 0, "#8b6cff", 0, 0, 0, "#8b6cff", 0, 0, 0], ["#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43"], [0, 0, "#ff9f43", 0, 0, 0, "#ff9f43", 0, 0, 0, "#ff9f43", 0, 0, 0, "#ff9f43", 0], ["#ff9f43", 0, 0, 0, "#ff9f43", 0, 0, 0, "#ff9f43", 0, "#ff9f43", 0, "#ff9f43", 0, 0, 0]]
 ### LoopPresetPick.value == "Pop chords"
-- Grid = [[1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], [0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0], [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]]
+- Grid = [["#8b6cff", 0, 0, 0, "#8b6cff", 0, 0, 0, "#8b6cff", 0, 0, 0, "#8b6cff", 0, 0, 0], [0, 0, 0, 0, "#8b6cff", 0, 0, 0, "#8b6cff", 0, 0, 0, 0, 0, 0, 0], ["#8b6cff", 0, 0, 0, 0, 0, 0, 0, "#8b6cff", 0, 0, 0, "#8b6cff", 0, 0, 0], [0, 0, 0, 0, "#8b6cff", 0, 0, 0, 0, 0, 0, 0, "#8b6cff", 0, 0, 0], ["#8b6cff", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ["#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43"], [0, 0, "#ff9f43", 0, 0, 0, "#ff9f43", 0, 0, 0, "#ff9f43", 0, 0, 0, "#ff9f43", 0], ["#ff9f43", 0, 0, 0, "#ff9f43", 0, 0, 0, "#ff9f43", 0, 0, 0, "#ff9f43", 0, 0, 0]]
 ### LoopPresetPick.value == "Rock beat"
-- Grid = [[0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], [1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0]]
+- Grid = [[0, 0, 0, 0, 0, 0, 0, 0, "#8b6cff", 0, "#8b6cff", 0, 0, 0, 0, 0], [0, 0, 0, 0, "#8b6cff", 0, "#8b6cff", 0, 0, 0, 0, 0, "#8b6cff", 0, "#8b6cff", 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ["#8b6cff", 0, "#8b6cff", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ["#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43"], [0, 0, 0, 0, "#ff9f43", 0, 0, 0, 0, 0, 0, 0, "#ff9f43", 0, 0, 0], ["#ff9f43", 0, 0, "#ff9f43", 0, 0, 0, 0, "#ff9f43", 0, 0, "#ff9f43", 0, 0, 0, 0]]
 ### LoopPresetPick.value == "Drums only"
-- Grid = [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0]]
+- Grid = [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ["#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43", "#ff9f43"], [0, 0, 0, 0, "#ff9f43", 0, 0, 0, 0, 0, 0, 0, "#ff9f43", 0, 0, 0], ["#ff9f43", 0, 0, 0, 0, 0, 0, "#ff9f43", 0, 0, "#ff9f43", 0, 0, 0, 0, 0]]
 ### LoopPresetPick.value == "Empty"
 - Grid = [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]
-### Always
-- PaintGrid()
 
 ## ClearGridBtn clicked
 - Grid = [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]
-- PaintGrid()
 
 ## ScalePick changed
 - ScaleSemis = find(Scales, "name", ScalePick.value).semis
 - Status.text = "Scale: {ScalePick.value}"
-
-## Cell clicked
-- Cell.on = if(Cell.on == 1, 0, 1)
-- Grid[Cell.row][Cell.col] = Cell.on
-- Cell.colour = if(Cell.on == 1, if(Cell.row < 5, "#8b6cff", "#ff9f43"), "#2a2338")
 
 ## AllKeys clicked
 - HitSemi(semi = AllKeys.semi, who = "Piano")
@@ -378,17 +344,7 @@
 ## Key Any pressed
 ### padMode == 1
 #### indexOf(PadKeyChars, Key.last) >= 0
-##### activePlayer == ""
-- pretendCount += 1
-- activePlayer = "Pretend {pretendCount}"
-##### padLayout == "Drums"
-- Play drum PadDrumNames[indexOf(PadKeyChars, Key.last)]
-##### padLayout == "Every note"
-- HitSemi(semi = indexOf(PadKeyChars, Key.last), who = activePlayer)
-- RecordPlayer(pname = activePlayer, src = "pretend", noteNum = (octave + 1) * 12 + indexOf(PadKeyChars, Key.last))
-##### Else
-- HitSemi(semi = PadScaleSemis[indexOf(PadKeyChars, Key.last)], who = activePlayer)
-- RecordPlayer(pname = activePlayer, src = "pretend", noteNum = (octave + 1) * 12 + PadScaleSemis[indexOf(PadKeyChars, Key.last)])
+- HitPad(idx = indexOf(PadKeyChars, Key.last))
 ### Else
 #### Key.last == "Z"
 - octave = max(2, octave - 1)
@@ -429,21 +385,21 @@
 ## Every 30 / TempoSlider.value seconds
 ### playing == 1
 - Playhead.x = 120 + step * 65
-#### Grid[0][step] == 1
+#### Grid[0][step] != 0
 - Play note (octave + 1) * 12 + ScaleSemis[4] for 0.18
-#### Grid[1][step] == 1
+#### Grid[1][step] != 0
 - Play note (octave + 1) * 12 + ScaleSemis[3] for 0.18
-#### Grid[2][step] == 1
+#### Grid[2][step] != 0
 - Play note (octave + 1) * 12 + ScaleSemis[2] for 0.18
-#### Grid[3][step] == 1
+#### Grid[3][step] != 0
 - Play note (octave + 1) * 12 + ScaleSemis[1] for 0.18
-#### Grid[4][step] == 1
+#### Grid[4][step] != 0
 - Play note (octave + 1) * 12 + ScaleSemis[0] for 0.18
-#### Grid[5][step] == 1
+#### Grid[5][step] != 0
 - Play drum "hat"
-#### Grid[6][step] == 1
+#### Grid[6][step] != 0
 - Play drum "snare"
-#### Grid[7][step] == 1
+#### Grid[7][step] != 0
 - Play drum "kick"
 #### Always
 - step = (step + 1) % 16

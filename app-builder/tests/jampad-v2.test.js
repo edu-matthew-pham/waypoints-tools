@@ -25,16 +25,22 @@ test('Jam Pad Pure (widescreen scrollable, 0 Embeds): parses, round-trips, and r
   });
   rt.start();
 
-  // 128 spawned 8x16 grid cells + 16 spawned 4x4 pretend Pico pads with real note names (C4..D6)
-  assert.equal(rt.instancesOf('Cell').filter((c) => c.props.visible).length, 128);
-  const pads = rt.instancesOf('Pad').filter((p) => p.props.visible);
-  assert.equal(pads.length, 16);
-  assert.equal(pads.find((p) => p.vars.idx === 0).props.text, 'C4');
-  assert.equal(pads.find((p) => p.vars.idx === 15).props.text, 'D6');
+  // 8x16 SeqGrid + 4x4 PicoPad are native Grid components (zero Create copy / Repeat spawning!)
+  const seq = rt.instancesOf('SeqGrid')[0];
+  const pico = rt.instancesOf('PicoPad')[0];
+  assert.equal(rt.listOf('PadGrid')[0][0], 'C4');
+  assert.equal(rt.listOf('PadGrid')[3][3], 'D6');
 
-  // Switch Pad layout to Drums -> labels update to drum names
+  // Clicking a SeqGrid cell toggles 0 <-> colour automatically
+  assert.equal(rt.listOf('Grid')[0][1], 0);
+  rt.gridClick(seq.id, 0, 1);
+  assert.equal(rt.listOf('Grid')[0][1], '#8b6cff');
+  rt.gridClick(seq.id, 0, 1);
+  assert.equal(rt.listOf('Grid')[0][1], 0);
+
+  // Switch Pad layout to Drums -> PadGrid updates to drum names
   rt.userChange(rt.instancesOf('PadLayoutPick')[0].id, 'Drums');
-  assert.equal(pads.find((p) => p.vars.idx === 12).props.text, 'kick');
+  assert.equal(rt.listOf('PadGrid')[3][0], 'kick');
   rt.userChange(rt.instancesOf('PadLayoutPick')[0].id, 'Scale');
 
   // Learn a Song: Ode to Joy starts on E4 (semi 4 = W2)
@@ -46,10 +52,9 @@ test('Jam Pad Pure (widescreen scrollable, 0 Embeds): parses, round-trips, and r
   assert.equal(rt.getVar('streak'), 1);
   assert.equal(rt.instancesOf('Judge')[0].props.text, '★ Nice!');
 
-  // Pretend player + 4x4 Pico pad
+  // Pretend player + 4x4 PicoPad grid click
   rt.click(rt.instancesOf('AddPretendBtn')[0].id);
-  const pad0 = pads.find((p) => p.vars.idx === 0);
-  rt.click(pad0.id);
+  rt.gridClick(pico.id, 0, 0);
   assert.equal(rt.tableOf('Players').length, 1);
   assert.equal(rt.tableOf('Players')[0].name, 'Pretend 1');
 
