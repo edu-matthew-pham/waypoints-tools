@@ -6,7 +6,7 @@ export default {
   tags: ['Cards', 'Filter', 'Tables', 'today()', 'Remember'],
   text: `# App Kanban Task Board
 - size: wide
-- variable selectedTitle = ""
+- variable selectedIdx = -1
 - table Tasks: title, status, priority, updated (remembered)
 
   | title | status | priority | updated |
@@ -17,12 +17,20 @@ export default {
   | Record short demo clip | To do | Low | 2026-12-16 |
   | Share link with partner | To do | Medium | 2026-12-16 |
 
-# Function MoveTask(taskTitle, nextStatus)
-## For each row in Tasks
-### row.title == taskTitle
-- Tasks[index].status = nextStatus
-- Tasks[index].updated = "{today()} {time()}"
-- StatusMsg.text = "Moved '{taskTitle}' to {nextStatus}."
+# Function MoveTask(rowIdx, nextStatus)
+## rowIdx >= 0
+- selectedIdx = rowIdx
+- Tasks[rowIdx].status = nextStatus
+- Tasks[rowIdx].updated = "{today()} {time()}"
+- StatusMsg.text = "Moved '{Tasks[rowIdx].title}' to {nextStatus}."
+- RefreshCounts()
+
+# Function AddTask()
+## TaskInput.text != ""
+- Add row to Tasks: title = TaskInput.text, status = "To do", priority = PriorityPick.value, updated = "{today()} {time()}"
+- TaskInput.text = ""
+- StatusMsg.text = "Added to To do."
+- RefreshCounts()
 
 # Function RefreshCounts()
 - TodoHead.text = "TO DO ({count(filter(Tasks, "status", "To do"))})"
@@ -50,42 +58,25 @@ export default {
 - RefreshCounts()
 
 ## AddBtn clicked
-### TaskInput.text != ""
-- Add row to Tasks: title = TaskInput.text, status = "To do", priority = PriorityPick.value, updated = "{today()} {time()}"
-- TaskInput.text = ""
-- StatusMsg.text = "Added to To do."
-- RefreshCounts()
+- AddTask()
 
 ## Enter in TaskInput
-### TaskInput.text != ""
-- Add row to Tasks: title = TaskInput.text, status = "To do", priority = PriorityPick.value, updated = "{today()} {time()}"
-- TaskInput.text = ""
-- StatusMsg.text = "Added to To do."
-- RefreshCounts()
+- AddTask()
 
 ## TodoCards item clicked
-- selectedTitle = TodoCards.clickedItem.title
-- MoveTask(taskTitle = selectedTitle, nextStatus = "Doing")
-- RefreshCounts()
+- MoveTask(rowIdx = indexOf(Tasks, TodoCards.clickedItem), nextStatus = "Doing")
 
 ## DoingCards item clicked
-- selectedTitle = DoingCards.clickedItem.title
-- MoveTask(taskTitle = selectedTitle, nextStatus = "Done")
-- RefreshCounts()
+- MoveTask(rowIdx = indexOf(Tasks, DoingCards.clickedItem), nextStatus = "Done")
 
 ## DoneCards item clicked
-- selectedTitle = DoneCards.clickedItem.title
-- MoveTask(taskTitle = selectedTitle, nextStatus = "To do")
-- RefreshCounts()
+- MoveTask(rowIdx = indexOf(Tasks, DoneCards.clickedItem), nextStatus = "To do")
 
 ## DeleteBtn clicked
-### selectedTitle != ""
-#### For each row in Tasks
-##### row.title == selectedTitle
-- Remove Tasks[index]
-- selectedTitle = ""
+### selectedIdx >= 0 and selectedIdx < count(Tasks)
+- Remove Tasks[selectedIdx]
+- selectedIdx = -1
 - StatusMsg.text = "Task deleted."
-#### Always
 - RefreshCounts()
 `,
 };

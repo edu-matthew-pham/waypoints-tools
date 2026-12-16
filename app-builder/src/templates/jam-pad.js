@@ -2,8 +2,8 @@ export default {
   id: 'jam-pad',
   title: 'Jam Pad (Beat Sequencer & Synth)',
   tier: 'advanced',
-  blurb: '4x8 step sequencer, playable keyboard (A–K), drum pads, scales, learn-a-song guide, and USB MIDI / Pico input.',
-  tags: ['Synth', 'Web MIDI', 'Create copy', 'Groups', 'Dark'],
+  blurb: '4x8 Grid step sequencer, playable keyboard (A–K), drum pads, scales, learn-a-song guide, and USB MIDI / Pico input.',
+  tags: ['Synth', 'Web MIDI', 'Grid', 'Groups', 'Dark'],
   text: `# App Jam Pad
 - size: wide
 - theme: dark
@@ -13,7 +13,6 @@ export default {
 - group DrumPads = [KickBtn, SnareBtn, HatBtn, ClapBtn]
 - variable playing = 0
 - variable step = 0
-- variable r = 0
 - variable wave = "triangle"
 - variable learnMode = 0
 - variable songPos = 0
@@ -23,7 +22,7 @@ export default {
 - list NoteNames = ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"]
 - list ScaleNotes = [60, 62, 64, 65, 67, 69, 71, 72]
 - list ActiveSong = []
-- list Grid = [[1, 0, 0, 0, 1, 0, 1, 0], [0, 0, 1, 0, 0, 0, 0, 1], [1, 0, 0, 0, 1, 0, 0, 0], [0, 0, 1, 0, 0, 0, 1, 0]]
+- list Grid = [["#8b6cff", 0, 0, 0, "#8b6cff", 0, "#8b6cff", 0], [0, 0, "#8b6cff", 0, 0, 0, 0, "#8b6cff"], ["#ff9f43", 0, 0, 0, "#ff9f43", 0, 0, 0], [0, 0, "#ff9f43", 0, 0, 0, "#ff9f43", 0]]
 - table Scales: name, notes (list)
 
   | name | notes |
@@ -74,10 +73,7 @@ export default {
 - RowLab2: text "Kick"; x: 180; y: 184; width: 82; height: 28; colour: "#ff9f43"
 - RowLab3: text "Snare"; x: 180; y: 222; width: 82; height: 28; colour: "#ff9f43"
 - Playhead: box; x: 270; y: 90; width: 52; height: 6; colour: "#3ddc97"
-- Cell: button ""; x: 270; y: 100; width: 52; height: 32; hidden: yes; colour: "#2a2338"
-  - variable row = 0
-  - variable col = 0
-  - variable on = 0
+- SeqGrid: grid; x: 270; y: 100; width: 458; height: 146; shows: Grid; style: toggle; colour: "#8b6cff"
 - KickBtn: button "kick"; x: 746; y: 100; width: 120; height: 64; colour: "#ff9f43"
 - SnareBtn: button "snare"; x: 878; y: 100; width: 120; height: 64; colour: "#ff9f43"
 - HatBtn: button "hat"; x: 746; y: 176; width: 120; height: 64; colour: "#ff9f43"
@@ -103,16 +99,7 @@ export default {
 - Status: text "Ready — click grid cells, press ▶ Play, or hit keys A–K"; x: 180; y: 472; width: 810; height: 28; colour: "#a79cba"
 
 ## Screen starts
-- Destroy Cell
 - Synth.wave = wave
-### Repeat 4 times
-- r = index
-#### Repeat 8 times
-- Create Cell at 270 + index * 58, 100 + r * 38
-- Cell.row = r
-- Cell.col = index
-- Cell.on = Grid[r][index]
-- Cell.colour = if(Grid[r][index] == 1, if(r < 2, "#8b6cff", "#ff9f43"), "#2a2338")
 
 ## PlayBtn clicked
 - playing = if(playing == 1, 0, 1)
@@ -122,8 +109,6 @@ export default {
 
 ## ClearBtn clicked
 - Grid = [[0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0]]
-- Cell.on = 0
-- Cell.colour = "#2a2338"
 - Status.text = "Grid cleared"
 
 ## ScalePick changed
@@ -145,10 +130,8 @@ export default {
 ### learnMode == 0
 - GuideMsg.text = "Pick a song above to light up keys, or jam with A–K / MIDI"
 
-## Cell clicked
-- Cell.on = if(Cell.on == 1, 0, 1)
-- Grid[Cell.row][Cell.col] = Cell.on
-- Cell.colour = if(Cell.on == 1, if(Cell.row < 2, "#8b6cff", "#ff9f43"), "#2a2338")
+## SeqGrid item clicked
+- Grid[SeqGrid.clickedRow][SeqGrid.clickedCol] = if(SeqGrid.clickedItem == 0, if(SeqGrid.clickedRow < 2, "#8b6cff", "#ff9f43"), 0)
 
 ## PianoBtns clicked
 - HitNote(idx = PianoBtns.idx)
@@ -168,13 +151,13 @@ export default {
 ## Every 0.22 seconds
 ### playing == 1
 - Playhead.x = 270 + step * 58
-#### Grid[0][step] == 1
+#### Grid[0][step] != 0
 - Play note ScaleNotes[4] for 0.2
-#### Grid[1][step] == 1
+#### Grid[1][step] != 0
 - Play note ScaleNotes[2] for 0.2
-#### Grid[2][step] == 1
+#### Grid[2][step] != 0
 - Play drum "kick"
-#### Grid[3][step] == 1
+#### Grid[3][step] != 0
 - Play drum "snare"
 #### Always
 - step = (step + 1) % 8

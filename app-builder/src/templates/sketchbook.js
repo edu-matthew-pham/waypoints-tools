@@ -2,11 +2,11 @@ export default {
   id: 'sketchbook',
   title: 'Sketchbook & Drawing Gallery',
   tier: 'data',
-  blurb: 'Draw with colour swatches and a brush-size slider, save sketches into a remembered Cards gallery, and click any card to reopen it.',
-  tags: ['Drawing', 'Slider', 'Cards', 'Groups', 'Remember'],
+  blurb: 'Draw with a Grid colour palette and brush-size slider, save sketches into a remembered Cards gallery, and click any card to reopen it.',
+  tags: ['Drawing', 'Grid', 'Slider', 'Cards', 'Remember'],
   text: `# App Sketchbook
 - size: wide
-- group Swatches = [ColDark, ColRed, ColBlue, ColGreen, ColAmber, ColPurple]
+- list Palette = [["#1e293b", "#e5484d", "#2f6fdd", "#2fa36b", "#f59e0b", "#7c3aed"]]
 - table Sketches: title, savedAt, pic (picture) (remembered)
 
   | title | savedAt | pic |
@@ -18,18 +18,7 @@ export default {
 - Title: text "Sketchbook"; x: 24; y: 16; width: 220; height: 34
 - StatusText: text "Pick a colour and brush size, draw below, then save to your gallery."; x: 256; y: 20; width: 920; height: 28
 - Pad: drawing; x: 24; y: 64; width: 540; height: 420; pen colour: "#1e293b"; pen size: 6
-- ColDark: button ""; x: 24; y: 500; width: 46; height: 40; colour: "#1e293b"
-  - variable hex = "#1e293b"
-- ColRed: button ""; x: 78; y: 500; width: 46; height: 40; colour: "#e5484d"
-  - variable hex = "#e5484d"
-- ColBlue: button ""; x: 132; y: 500; width: 46; height: 40; colour: "#2f6fdd"
-  - variable hex = "#2f6fdd"
-- ColGreen: button ""; x: 186; y: 500; width: 46; height: 40; colour: "#2fa36b"
-  - variable hex = "#2fa36b"
-- ColAmber: button ""; x: 240; y: 500; width: 46; height: 40; colour: "#f59e0b"
-  - variable hex = "#f59e0b"
-- ColPurple: button ""; x: 294; y: 500; width: 46; height: 40; colour: "#7c3aed"
-  - variable hex = "#7c3aed"
+- PaletteGrid: grid; x: 24; y: 498; width: 316; height: 44; shows: Palette; style: toggle
 - SizeLbl: text "Pen: 6 px"; x: 356; y: 506; width: 84; height: 28
 - SizeSlider: slider; x: 440; y: 504; width: 124; height: 32; min: 2; max: 24; value: 6
 - UndoBtn: button "Undo"; x: 24; y: 556; width: 110; height: 42
@@ -39,8 +28,8 @@ export default {
 - GalHead: text "Saved gallery (click a card to paint over it)"; x: 590; y: 64; width: 586; height: 28
 - Gallery: cards; x: 590; y: 100; width: 586; height: 498; shows: Sketches; titleField: "title"; bodyField: "savedAt"; pictureField: "pic"; layout: "grid"; cols: 2
 
-## Swatches clicked
-- Pad.penColour = Swatches.hex
+## PaletteGrid item clicked
+- Pad.penColour = PaletteGrid.clickedItem
 - StatusText.text = "Pen colour changed."
 
 ## SizeSlider moved

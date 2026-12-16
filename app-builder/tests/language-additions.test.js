@@ -142,3 +142,17 @@ test('mixed and/or with parentheses inside if() expressions (precedence, groupin
   assert.equal(check('if((a == 1 or b == 2) and c == 3, "yes", "no")', scope), null);
   assert.match(check('if(a == 1 or missing == 2, "yes", "no")', scope), /no variable called "missing"/);
 });
+
+test('sum() sums lists and table fields, and indexOf matches exact row objects on filtered views', () => {
+  const rows = [
+    { title: 'A', amount: 10 },
+    { title: 'A', amount: 25 },
+    { title: 'B', amount: 5 },
+  ];
+  const env = { getVar: (n) => (n === 'Rows' ? rows : n === 'Nums' ? [2, 4, 6] : rows[1]), getProp: () => 0, random: () => 0 };
+  assert.equal(evaluate(parse('sum(Nums)'), env), 12);
+  assert.equal(evaluate(parse('sum(Rows, "amount")'), env), 40);
+  assert.equal(evaluate(parse('sum(filter(Rows, "title", "A"), "amount")'), env), 35);
+  assert.equal(evaluate(parse('indexOf(Rows, TargetRow)'), env), 1);
+  assert.throws(() => evaluate(parse('sum()'), env), /sum\(\) needs/);
+});

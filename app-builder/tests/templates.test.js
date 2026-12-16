@@ -203,15 +203,14 @@ test('word-guess runtime: creates 30 cells and scores a correct guess', () => {
   assert.deepEqual(rt.errors, []);
 });
 
-test('jam-pad runtime: builds 32 grid cells, toggles steps, plays notes and learns song', () => {
+test('jam-pad runtime: toggles Grid steps, plays notes and learns song', () => {
   const synthCalls = [];
   const rt = new Runtime(buildTemplate('jam-pad'), { hooks: { synth: (cmd, data) => synthCalls.push([cmd, data]) } });
   rt.start();
-  assert.equal(rt.instancesOf('Cell').length, 32);
-  const cell0 = rt.instancesOf('Cell')[0];
-  const before = cell0.vars.on;
-  rt.click(cell0.id);
-  assert.notEqual(cell0.vars.on, before);
+  const grid = rt.instancesOf('SeqGrid')[0];
+  const before = rt.globals.get('Grid')[0][0];
+  rt.gridClick(grid.id, 0, 0);
+  assert.notEqual(rt.globals.get('Grid')[0][0], before);
 
   rt.key('A', true);
   assert.ok(synthCalls.some(([c]) => c === 'playNote'));
@@ -267,7 +266,7 @@ test('checklist runtime: tick with today() stamp, add item, reset day, remove la
 test('timer-scoreboard runtime: preset, countdown to 0, and team scoring', () => {
   const rt = new Runtime(buildTemplate('timer-scoreboard'));
   rt.start();
-  rt.click(rt.instancesOf('P30Btn')[0].id);
+  rt.click(rt.instancesOf('Preset')[0].id); // 30 sec copy
   assert.equal(rt.globals.get('secs'), 30);
   rt.click(rt.instancesOf('StartBtn')[0].id);
   for (let i = 0; i < 30; i++) rt.advance(1000);
@@ -375,10 +374,10 @@ test('linked-tables runtime: filters Tracks by clicked Playlist and adds linked 
   assert.deepEqual(rt.errors, []);
 });
 
-test('sketchbook runtime: colour swatches, pen slider, and loading saved card background', () => {
+test('sketchbook runtime: Grid colour palette, pen slider, and loading saved card background', () => {
   const rt = new Runtime(buildTemplate('sketchbook'));
   rt.start();
-  rt.click(rt.instancesOf('ColRed')[0].id);
+  rt.gridClick(rt.instancesOf('PaletteGrid')[0].id, 0, 1); // #e5484d
   assert.equal(rt.instancesOf('Pad')[0].props.color, '#e5484d');
   rt.userChange(rt.instancesOf('SizeSlider')[0].id, 14);
   assert.equal(rt.instancesOf('Pad')[0].props.pen, 14);
@@ -401,5 +400,62 @@ test('story-guide runtime: branches across screens with Inventory and All screen
   rt.click(rt.instancesOf('RestartBtn')[0].id);
   assert.equal(rt.screen.name, 'Start');
   assert.deepEqual(rt.globals.get('Inventory'), []);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('grid-studio runtime: paints cells with Grid palette, toggles eraser, and loads presets', () => {
+  const rt = new Runtime(buildTemplate('grid-studio'));
+  rt.start();
+  const pal = rt.instancesOf('PaletteGrid')[0];
+  const grid = rt.instancesOf('CanvasGrid')[0];
+  rt.gridClick(pal.id, 0, 2); // #22c55e
+  assert.equal(rt.globals.get('brush'), '#22c55e');
+  rt.gridClick(grid.id, 0, 0);
+  assert.equal(rt.globals.get('Pixels')[0][0], '#22c55e');
+  rt.click(rt.instancesOf('ClearBtn')[0].id);
+  assert.equal(rt.globals.get('Pixels')[0][0], 0);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('reflex-arcade runtime: starts round, scores hits, speeds up, and records high score', () => {
+  const rt = new Runtime(buildTemplate('reflex-arcade'), { random: () => 0.5 });
+  rt.start();
+  rt.click(rt.instancesOf('StartBtn')[0].id);
+  assert.equal(rt.instancesOf('Target')[0].props.visible, true);
+  rt.click(rt.instancesOf('Target')[0].id);
+  rt.click(rt.instancesOf('Target')[0].id);
+  assert.equal(rt.globals.get('score'), 2);
+  for (let i = 0; i < 20; i++) rt.advance(1000);
+  assert.equal(rt.globals.get('playing'), 0);
+  assert.equal(rt.globals.get('highScore'), 2);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('soundboard runtime: triggers pads by Grid click, keyboard, and MIDI', () => {
+  const rt = new Runtime(buildTemplate('soundboard'));
+  rt.start();
+  rt.gridClick(rt.instancesOf('PadGrid')[0].id, 0, 1);
+  assert.match(rt.instancesOf('StatusText')[0].props.text, /Pop/);
+  rt.key('5', true);
+  assert.match(rt.instancesOf('StatusText')[0].props.text, /Beat/);
+  rt.midiEvent({ kind: 'noteOn', note: 60, velocity: 100, channel: 1 });
+  assert.match(rt.instancesOf('StatusText')[0].props.text, /pad 5/);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('custom-embed runtime: sends Slider value to Gauge and receives headless MathHelper replies', () => {
+  const sent = [];
+  const rt = new Runtime(buildTemplate('custom-embed'), { hooks: { sendToEmbed: (id, name, val) => sent.push([name, val]) } });
+  rt.start();
+  rt.click(rt.instancesOf('MaxBtn')[0].id);
+  assert.ok(sent.some(([n, v]) => n === 'value' && v === 95));
+
+  rt.click(rt.instancesOf('FactorBtn')[0].id);
+  assert.ok(sent.some(([n, v]) => n === 'number' && v === 360));
+  const helper = rt.instancesOf('MathHelper')[0];
+  rt.embedMessage(helper.id, 'factors', '2 × 2 × 2 × 3 × 3 × 5');
+  rt.embedMessage(helper.id, 'isPrime', 'no');
+  assert.match(rt.instancesOf('FactorsText')[0].props.text, /360 = 2 × 2 × 2 × 3 × 3 × 5/);
+  assert.equal(rt.instancesOf('PrimeText')[0].props.text, 'Composite number');
   assert.deepEqual(rt.errors, []);
 });

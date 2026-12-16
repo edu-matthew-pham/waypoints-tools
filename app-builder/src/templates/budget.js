@@ -29,25 +29,12 @@ export default {
   | Other | 0 |
 
 # Function RefreshTotals()
-- Spent = 0
-- CategoryTotals[0].total = 0
-- CategoryTotals[1].total = 0
-- CategoryTotals[2].total = 0
-- CategoryTotals[3].total = 0
-- CategoryTotals[4].total = 0
-### For each row in Expenses
-- Spent += row.amount
-#### row.category == "Food"
-- CategoryTotals[0].total += row.amount
-#### Else if row.category == "Transport"
-- CategoryTotals[1].total += row.amount
-#### Else if row.category == "Fun"
-- CategoryTotals[2].total += row.amount
-#### Else if row.category == "Study"
-- CategoryTotals[3].total += row.amount
-#### Else
-- CategoryTotals[4].total += row.amount
-### Always
+- Spent = sum(Expenses, "amount")
+- CategoryTotals[0].total = sum(filter(Expenses, "category", "Food"), "amount")
+- CategoryTotals[1].total = sum(filter(Expenses, "category", "Transport"), "amount")
+- CategoryTotals[2].total = sum(filter(Expenses, "category", "Fun"), "amount")
+- CategoryTotals[3].total = sum(filter(Expenses, "category", "Study"), "amount")
+- CategoryTotals[4].total = sum(filter(Expenses, "category", "Other"), "amount")
 - SummaryText.text = "Spent \${round(Spent * 100) / 100} of \${Budget}  ·  Left: \${round((Budget - Spent) * 100) / 100}"
 - ProgressFill.width = min(352, max(0, round((Spent / max(Budget, 1)) * 352)))
 - ProgressFill.colour = if(Spent > Budget, "#e5484d", "#2fa36b")
@@ -89,7 +76,7 @@ export default {
 - Filter ExpensesView: "category" == FilterPick.value
 
 ## ExpensesView item clicked
-- Remove Expenses[ExpensesView.clickedIndex]
+- Remove Expenses[indexOf(Expenses, ExpensesView.clickedItem)]
 - StatusMsg.text = "Removed entry."
 - RefreshTotals()
 `,

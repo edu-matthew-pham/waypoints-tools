@@ -621,11 +621,16 @@ student's own school drive; App Builder stores nothing. One provider first: whic
 
 Replacing the flat `Samples…` dropdown with a **Templates** gallery modal (`src/templates.js`, `?template=<id>`) organized by tier (Common → Data & Media → Games & Interactive → Niche & Advanced, plus Tutorial apps so `?sample=` links keep working unchanged).
 
-**Wave 1 & 2 built (16 Dec 2026 — 18 showcase templates + 7 tutorial apps):**
-- **Tier 1 — Common (complete, 6/6):** `checklist` (Checklist & Habit Tracker), `timer-scoreboard` (Timer & Scoreboard), `flashcards` (Flashcards & Quiz Trainer), `toolkit` (Calculator & Converter Toolkit), `budget` (Budget & Expense Tracker), `logbook` (Personal Logbook & Journal).
-- **Tier 2 — Data & Media (complete, 7/7):** `catalogue` (Recipe Box & Catalogue), `kanban` (Kanban Task Board), `data-logger` (Experiment & Prac Data Logger), `linked-tables` (Playlist & Track Manager), `sketchbook` (Sketchbook & Drawing Gallery), `field-guide` (Field Guide with Photo, Drawing & Voice), `story-guide` (Branching Story & Decision Guide, multi-screen for Map tab).
-- **Tier 3 — Games & Interactive (2/4):** `memory-match`, `word-guess`. *(Planned Wave 3: 2D Grid Studio, Reflex / Target Arcade.)*
-- **Tier 4 — Niche & Advanced (3/5):** `jam-pad`, `ai-shapes` (lazily fetched `templates/shapes-model.json`), `pendulum` (Pendulum lab Embed). *(Planned Wave 3: Soundboard & Sampler Deck, Pendulum + Live Chart upgrade, Custom Widget & Headless Embed.)*
+**All 22 showcase templates complete (16 Dec 2026 — 22 showcase templates + 7 tutorial apps):**
+- **Tier 1 — Common (6/6):** `checklist` (Checklist & Habit Tracker), `timer-scoreboard` (Timer & Scoreboard), `flashcards` (Flashcards & Quiz Trainer), `toolkit` (Calculator & Converter Toolkit), `budget` (Budget & Expense Tracker), `logbook` (Personal Logbook & Journal).
+- **Tier 2 — Data & Media (7/7):** `catalogue` (Recipe Box & Catalogue), `kanban` (Kanban Task Board), `data-logger` (Experiment & Prac Data Logger), `linked-tables` (Playlist & Track Manager), `sketchbook` (Sketchbook & Drawing Gallery), `field-guide` (Field Guide with Photo, Drawing & Voice), `story-guide` (Branching Story & Decision Guide, multi-screen for Map tab).
+- **Tier 3 — Games & Interactive (4/4):** `memory-match` (Memory Match), `word-guess` (5-Letter Word Guess), `grid-studio` (2D Grid Studio), `reflex-arcade` (Reflex Target Arcade).
+- **Tier 4 — Niche & Advanced (5/5):** `jam-pad` (Jam Pad with `Grid`, `synth`, `midi`), `soundboard` (Soundboard & Sampler Deck with `Grid`, `Recorder`, `midi`), `ai-shapes` (AI Shape Classifier with lazily fetched `templates/shapes-model.json`), `pendulum` (Pendulum lab Embed + live `Chart`), `custom-embed` (Visual SVG Gauge + Headless JS Prime Factor helper).
+
+**Additional Wave 3 language & redundancy improvements (16 Dec 2026):**
+- Added `sum(list)` / `sum(table, "field")` to `expr.js` (simplifies dashboard totals alongside `count(filter(...))`).
+- Updated `indexOf` in `expr.js` to check row-object identity (`x === v`) first, so `indexOf(Tasks, FilteredCards.clickedItem)` finds the exact underlying row even on filtered views.
+- Refactored `jam-pad`, `sketchbook`, `budget`, `kanban`, `logbook`, and `timer-scoreboard` to remove boilerplate using `Grid`, `sum()`, `indexOf`, and `Groups`/copies.
 
 **App Builder limitations uncovered and fixed during Wave 1 (16 Dec 2026):**
 - `Cards` (`repeater`) previously checked `isPicValue(pic)` only (`media:`/`data:`), ignoring built-in/uploaded picture names like `star` or `water` in a `picture` field; fixed in `src/ui/component-ui.js` to match `Table` rendering via `p.pictureFields`.

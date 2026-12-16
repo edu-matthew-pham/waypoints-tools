@@ -6,7 +6,7 @@ export default {
   tags: ['Tables', 'Filter', 'today()', 'time()', 'Remember'],
   text: `# App Personal Logbook
 - theme: warm
-- variable selectedNote = ""
+- variable selectedIdx = -1
 - table Entries: date, time, tag, note (remembered)
 
   | date | time | tag | note |
@@ -14,6 +14,13 @@ export default {
   | 2026-12-14 | 16:30 | Reading | Finished chapter 4 of the science fiction novel. |
   | 2026-12-15 | 17:15 | Exercise | 25 minute brisk walk around the park loop. |
   | 2026-12-16 | 08:40 | Study | Reviewed flashcards before class — 8 out of 8! |
+
+# Function AddEntry()
+## NoteInput.text != ""
+- Add row to Entries: date = today(), time = time(), tag = TagPick.value, note = NoteInput.text
+- NoteInput.text = ""
+- CountText.text = "{count(Entries)} entries"
+- PreviewText.text = "Saved at {today()} {time()}."
 
 # Screen Logbook
 - Title: text "Personal Logbook"; x: 24; y: 18; width: 340; height: 34
@@ -32,18 +39,10 @@ export default {
 - CountText.text = "{count(Entries)} entries"
 
 ## SaveBtn clicked
-### NoteInput.text != ""
-- Add row to Entries: date = today(), time = time(), tag = TagPick.value, note = NoteInput.text
-- NoteInput.text = ""
-- CountText.text = "{count(Entries)} entries"
-- PreviewText.text = "Saved at {today()} {time()}."
+- AddEntry()
 
 ## Enter in NoteInput
-### NoteInput.text != ""
-- Add row to Entries: date = today(), time = time(), tag = TagPick.value, note = NoteInput.text
-- NoteInput.text = ""
-- CountText.text = "{count(Entries)} entries"
-- PreviewText.text = "Saved at {today()} {time()}."
+- AddEntry()
 
 ## SearchInput.text changes
 - Filter LogView: "any" contains SearchInput.text
@@ -55,17 +54,14 @@ export default {
 - Filter LogView: "tag" == FilterTag.value
 
 ## LogView item clicked
-- selectedNote = LogView.clickedItem.note
+- selectedIdx = indexOf(Entries, LogView.clickedItem)
 - PreviewText.text = "[{LogView.clickedItem.tag}] {LogView.clickedItem.date} {LogView.clickedItem.time} — {LogView.clickedItem.note}"
 
 ## DeleteBtn clicked
-### selectedNote != ""
-#### For each row in Entries
-##### row.note == selectedNote
-- Remove Entries[index]
-- selectedNote = ""
+### selectedIdx >= 0 and selectedIdx < count(Entries)
+- Remove Entries[selectedIdx]
+- selectedIdx = -1
 - PreviewText.text = "Entry deleted."
-#### Always
 - CountText.text = "{count(Entries)} entries"
 `,
 };

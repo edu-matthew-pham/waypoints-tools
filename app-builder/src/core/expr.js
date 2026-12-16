@@ -277,7 +277,7 @@ FUNCS.item = { n: 2, f: (l, i) => { // item(Songs, 0) is the first, the same as 
 FUNCS.contains = { n: 2, f: (t, part) => fmt(t).includes(fmt(part)) };
 FUNCS.join = { n: 2, f: (l, sep) => needList(l, 'join').map(fmt).join(fmt(sep)) };
 FUNCS.split = { n: 2, f: (t, sep) => { const s = fmt(t); return s === '' ? [] : s.split(fmt(sep)).map((x) => x.trim()); } };
-FUNCS.indexOf = { n: 2, f: (l, v) => needList(l, 'indexOf').findIndex((x) => compare(x, '=', v)) };
+FUNCS.indexOf = { n: 2, f: (l, v) => needList(l, 'indexOf').findIndex((x) => x === v || (!isRecord(x) && !isRecord(v) && compare(x, '=', v))) };
 FUNCS.find = { n: 3, f: (rows, field, val) => {
   needList(rows, 'find');
   const key = fmt(field);
@@ -322,7 +322,7 @@ export function atPosition(list, i, what = 'the list') {
   }
   return list[i];
 }
-export const FUNCTION_NAMES = () => [...Object.keys(FUNCS), 'random', 'today', 'time', 'if'];
+export const FUNCTION_NAMES = () => [...Object.keys(FUNCS), 'random', 'sum', 'today', 'time', 'if'];
 
 // env = { getVar(name), getProp(obj, prop), random(), call?(name, values) }   call: the app's own functions (core/functions.js)
 //   owns?(name): the app has its own variable or object with this name (so Pictures.x is that, not a picture)
@@ -366,6 +366,13 @@ export function evaluate(n, env) {
       if (n.name === 'random') {
         if (n.args.length !== 1) throw new ExprError('random() needs 1 value, e.g. random(6)');
         return Math.floor(env.random() * needNum(ev(n.args[0])));
+      }
+      if (n.name === 'sum') {
+        if (n.args.length !== 1 && n.args.length !== 2) throw new ExprError('sum() needs a list, or a table and a field name: sum(Scores) or sum(Expenses, "amount")');
+        const list = needList(ev(n.args[0]), 'sum');
+        if (n.args.length === 1) return list.reduce((a, x) => a + (Number(x) || 0), 0);
+        const key = fmt(ev(n.args[1]));
+        return list.reduce((a, r) => a + (isRecord(r) ? (Number(r[key]) || 0) : 0), 0);
       }
       if (n.name === 'today' || n.name === 'time') {
         if (n.args.length !== 0) throw new ExprError(`${n.name}() takes no values — write ${n.name}()`);
@@ -487,6 +494,7 @@ export const FUNCTION_HELP = {
   lowercase: ['lowercase(text)', 'Same as lower().', 'lowercase(Name.text)'],
   today:     ['today()', 'Today\u2019s date as YYYY-MM-DD.', 'today()'],
   time:      ['time()', 'The current 24-hour time as HH:MM.', 'time()'],
+  sum:       ['sum(list) or sum(table, "field")', 'Adds up all numbers in a list, or in one field of a table.', 'sum(Expenses, "amount")'],
 };
 // still work but aren't taught or offered (Matthew, 13 Dec 2026: Songs[0] is the one way to write a position)
 export const NOT_OFFERED = new Set(['item']);

@@ -65,7 +65,7 @@ test('Memory Match and Jam Pad run in browser without errors', async () => {
   await p.click("[data-ab='template:jam-pad']");
   await p.waitForFunction(() => window.__app.S.project.name === 'Jam Pad');
   await runTab(p);
-  await p.waitForFunction(() => document.querySelectorAll(".view-run [data-ab='widget:Cell']").length === 32);
+  await p.waitForFunction(() => document.querySelectorAll(".view-run [data-ab='widget:SeqGrid'] .grd-cell").length === 32);
   assert.deepEqual(p.errors, []);
 });
 
@@ -120,5 +120,22 @@ test('Wave 2 showcase: Kanban board, Data Logger line chart, and Branching Story
   await p.waitForFunction(() => window.__app.S.project.name === 'Trailhead Adventure');
   await p.click("[data-ab='tab:map']");
   await p.waitForFunction(() => document.querySelectorAll('.view-map .map-card').length === 5);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Wave 3 showcase: 2D Grid Studio, Custom Widget + Headless Embed postMessage', async () => {
+  const p = await page(); await openApp(p, '?template=grid-studio');
+  await p.waitForFunction(() => window.__app.S.project.name === '2D Grid Studio');
+  await runTab(p);
+  await p.waitForFunction(() => document.querySelectorAll(".view-run [data-ab='widget:CanvasGrid'] .grd-cell").length === 64);
+
+  await showTop(p, 'templates');
+  await p.click("[data-ab='templates']");
+  await p.click("[data-ab='tpl-tier:advanced']");
+  await p.click("[data-ab='template:custom-embed']");
+  await p.waitForFunction(() => window.__app.S.project.name === 'Custom Widget & Headless Embed');
+  await runTab(p);
+  await p.click(".view-run [data-ab='widget:FactorBtn']");
+  await p.waitForFunction(() => /360 = 2 × 2 × 2 × 3 × 3 × 5/.test(document.querySelector(".view-run [data-ab='widget:FactorsText']")?.textContent || ''), null, { timeout: 5000 });
   assert.deepEqual(p.errors, []);
 });

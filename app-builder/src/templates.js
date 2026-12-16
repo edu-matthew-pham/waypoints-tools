@@ -2,7 +2,7 @@
 // Keeps src/samples.js intact for published ?sample= lesson links.
 import { readEventText } from './core/event-text-read.js';
 import { validateHead } from './core/pattern-model.js';
-import { SAMPLES, pendulumLab } from './samples.js';
+import { SAMPLES } from './samples.js';
 import flashcards from './templates/flashcards.js';
 import budget from './templates/budget.js';
 import checklist from './templates/checklist.js';
@@ -18,8 +18,13 @@ import fieldGuide from './templates/field-guide.js';
 import storyGuide from './templates/story-guide.js';
 import memoryMatch from './templates/memory-match.js';
 import wordGuess from './templates/word-guess.js';
+import gridStudio from './templates/grid-studio.js';
+import reflexArcade from './templates/reflex-arcade.js';
 import jamPad from './templates/jam-pad.js';
+import soundboard from './templates/soundboard.js';
 import aiShapes from './templates/ai-shapes.js';
+import pendulumLabTpl from './templates/pendulum-lab.js';
+import customEmbed from './templates/custom-embed.js';
 
 export const TEMPLATE_TIERS = [
   { id: 'common', label: 'Common', blurb: 'Everyday tools and classroom staples — easy to remix by editing a table.' },
@@ -39,15 +44,6 @@ const LESSON_TEMPLATES = [
   { id: 'lesson-copies', title: 'Daily chores (copies)', tier: 'lessons', blurb: 'One Chore button copied three times with object variables.', tags: ['Level 3', 'Picking'], make: SAMPLES['Daily chores (copies)'] },
 ];
 
-const PENDULUM_TEMPLATE = {
-  id: 'pendulum',
-  title: 'Pendulum lab (Embed)',
-  tier: 'advanced',
-  blurb: 'Two-way Embed bridge: a custom HTML pendulum simulation sending readings into a Table.',
-  tags: ['Embed', 'Tables'],
-  make: pendulumLab,
-};
-
 export const TEMPLATES = [
   checklist,
   timerScoreboard,
@@ -64,9 +60,13 @@ export const TEMPLATES = [
   storyGuide,
   memoryMatch,
   wordGuess,
+  gridStudio,
+  reflexArcade,
   jamPad,
+  soundboard,
   aiShapes,
-  PENDULUM_TEMPLATE,
+  pendulumLabTpl,
+  customEmbed,
   ...LESSON_TEMPLATES,
 ];
 
