@@ -134,15 +134,19 @@ test('catalogue runtime: search filter, tab switch, and add recipe', () => {
   assert.equal(rt.instancesOf('DetailTitle')[0].props.text, 'Veggie Pita Wrap');
 
   rt.userChange(rt.instancesOf('NavTabs')[0].id, 'Add new');
-  assert.equal(rt.instancesOf('NewTitle')[0].props.visible, true);
-  assert.equal(rt.instancesOf('Grid')[0].props.visible, false);
+  assert.equal(rt.isEffectivelyVisible(rt.instancesOf('NewTitle')[0]), true);
+  assert.equal(rt.isEffectivelyVisible(rt.instancesOf('Grid')[0]), false);
 
   rt.typeInto(rt.instancesOf('NewTitle')[0].id, 'Fruit Salad');
+  // Switch away and back — tab panel keeps typed input state
+  rt.userChange(rt.instancesOf('NavTabs')[0].id, 'Browse');
+  rt.userChange(rt.instancesOf('NavTabs')[0].id, 'Add new');
+  assert.equal(rt.instancesOf('NewTitle')[0].props.text, 'Fruit Salad');
   rt.typeInto(rt.instancesOf('NewTime')[0].id, '7');
   rt.typeInto(rt.instancesOf('NewSteps')[0].id, 'Chop and mix.');
   rt.click(rt.instancesOf('SaveRecipeBtn')[0].id);
   assert.equal(rt.globals.get('Recipes').length, 7);
-  assert.equal(rt.instancesOf('Grid')[0].props.visible, true);
+  assert.equal(rt.isEffectivelyVisible(rt.instancesOf('Grid')[0]), true);
   assert.deepEqual(rt.errors, []);
 });
 
@@ -153,12 +157,12 @@ test('field-guide runtime: gallery selection, tab switch, and save without camer
   assert.match(rt.instancesOf('SelTitle')[0].props.text, /Evening stars/);
 
   rt.userChange(rt.instancesOf('ModeTabs')[0].id, 'New find');
-  assert.equal(rt.instancesOf('FindName')[0].props.visible, true);
+  assert.equal(rt.isEffectivelyVisible(rt.instancesOf('FindName')[0]), true);
   rt.typeInto(rt.instancesOf('FindName')[0].id, 'Moss rock');
   rt.typeInto(rt.instancesOf('FindSpot')[0].id, 'Creek');
   rt.click(rt.instancesOf('SaveFindBtn')[0].id);
   assert.equal(rt.globals.get('Finds').length, 4);
-  assert.equal(rt.instancesOf('FindCards')[0].props.visible, true);
+  assert.equal(rt.isEffectivelyVisible(rt.instancesOf('FindCards')[0]), true);
   assert.deepEqual(rt.errors, []);
 });
 
@@ -238,8 +242,8 @@ test('ai-shapes runtime: adapts ScoreRows dynamically to any Model.classes and M
   assert.equal(rt.globals.get('History').length, 1);
 
   rt.userChange(rt.instancesOf('ModeTabs')[0].id, 'Use your own model');
-  assert.equal(rt.instancesOf('GuideTitle')[0].props.visible, true);
-  assert.equal(rt.instancesOf('Pad')[0].props.visible, false);
+  assert.equal(rt.isEffectivelyVisible(rt.instancesOf('GuideTitle')[0]), true);
+  assert.equal(rt.isEffectivelyVisible(rt.instancesOf('Pad')[0]), false);
   assert.deepEqual(rt.errors, []);
 });
 
@@ -288,15 +292,22 @@ test('toolkit runtime: Bill split, Units, and Grade Return functions', () => {
   assert.match(rt.instancesOf('BillOut')[0].props.text, /17\.6/);
 
   rt.userChange(rt.instancesOf('ToolTabs')[0].id, 'Units');
-  assert.equal(rt.instancesOf('UnitInput')[0].props.visible, true);
+  assert.equal(rt.isEffectivelyVisible(rt.instancesOf('UnitInput')[0]), true);
+  assert.equal(rt.isEffectivelyVisible(rt.instancesOf('BillInput')[0]), false);
   rt.userChange(rt.instancesOf('ModePick')[0].id, 'C to F');
   rt.typeInto(rt.instancesOf('UnitInput')[0].id, '100');
   assert.match(rt.instancesOf('UnitOut')[0].props.text, /= 212/);
 
   rt.userChange(rt.instancesOf('ToolTabs')[0].id, 'Grade');
+  assert.equal(rt.isEffectivelyVisible(rt.instancesOf('ScoreInput')[0]), true);
+  assert.equal(rt.isEffectivelyVisible(rt.instancesOf('UnitInput')[0]), false);
   rt.typeInto(rt.instancesOf('ScoreInput')[0].id, '45');
   rt.typeInto(rt.instancesOf('OutOfInput')[0].id, '50');
   assert.match(rt.instancesOf('GradeOut')[0].props.text, /90%.*Grade A/);
+
+  // Switching back to Units preserves typed input
+  rt.userChange(rt.instancesOf('ToolTabs')[0].id, 'Units');
+  assert.equal(rt.instancesOf('UnitInput')[0].props.text, '100');
   assert.deepEqual(rt.errors, []);
 });
 
@@ -503,6 +514,15 @@ test('loan-tracker runtime: check out gear, overdue amber/red tint, return click
   assert.equal(rt.getVar('faultsToday'), 1);
   rt.click(rt.instancesOf('BtnXlsx')[0].id);
   assert.equal(rt.lastExport.kind, 'xlsx');
+
+  // Switch tabs via ViewTabs panel (no manual Show/Hide)
+  assert.equal(rt.isEffectivelyVisible(rt.instancesOf('OutCards')[0]), true);
+  assert.equal(rt.isEffectivelyVisible(rt.instancesOf('HistoryTable')[0]), false);
+  rt.userChange(rt.instancesOf('ViewTabs')[0].id, 'History');
+  assert.equal(rt.isEffectivelyVisible(rt.instancesOf('HistoryTable')[0]), true);
+  assert.equal(rt.isEffectivelyVisible(rt.instancesOf('OutCards')[0]), false);
+  rt.userChange(rt.instancesOf('ViewTabs')[0].id, 'Faults & Export');
+  assert.equal(rt.isEffectivelyVisible(rt.instancesOf('BtnXlsx')[0]), true);
 
   // Confirm Clear all
   rt.click(rt.instancesOf('BtnClear')[0].id);

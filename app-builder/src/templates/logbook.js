@@ -3,7 +3,7 @@ export default {
   title: 'Personal Logbook & Journal',
   tier: 'common',
   blurb: 'Auto-stamped logbook with today() and time(), category tags, live search filter, and remembered browser storage.',
-  tags: ['Tables', 'Filter', 'today()', 'time()', 'Remember'],
+  tags: ['Tables', 'Container', 'Filter', 'today()', 'Remember'],
   text: `# App Personal Logbook
 - theme: warm
 - variable selectedIdx = -1
@@ -23,17 +23,20 @@ export default {
 - PreviewText.text = "Saved at {today()} {time()}."
 
 # Screen Logbook
-- Title: text "Personal Logbook"; x: 24; y: 18; width: 340; height: 34
-- CountText: text "3 entries"; x: 560; y: 22; width: 216; height: 28
-- TagPick: dropdown; x: 24; y: 68; width: 150; height: 42; options: "Reading, Study, Exercise, Idea, General"; value: "Study"
-- NoteInput: text input ""; x: 184; y: 68; width: 454; height: 42
-- SaveBtn: button "Add entry"; x: 648; y: 68; width: 128; height: 42; colour: "#2f6fdd"
-- SearchInput: text input ""; x: 24; y: 126; width: 420; height: 40
-- FilterTag: dropdown; x: 456; y: 126; width: 200; height: 40; options: "All, Reading, Study, Exercise, Idea, General"; value: "All"
-- DeleteBtn: button "Delete selected"; x: 668; y: 126; width: 108; height: 40; colour: "#e5484d"
-- LogView: table; x: 24; y: 180; width: 752; height: 290; shows: Entries
-- PreviewBox: box; x: 24; y: 484; width: 752; height: 92; colour: "#fff7ed"
-- PreviewText: text "Click any entry above to read it here. New entries are stamped with today() and time()."; x: 40; y: 496; width: 720; height: 68
+- HeaderRow: container; x: 24; y: 18; width: 752; height: 36; layout: "row"; gap: 16; padding: 0; align: center; border: no
+- Title: text "Personal Logbook"; width: 340; height: 34; in: HeaderRow; fill: yes
+- CountText: text "3 entries"; width: 200; height: 28; in: HeaderRow
+- AddBar: container; x: 24; y: 68; width: 752; height: 42; layout: "row"; gap: 10; padding: 0; border: no
+- TagPick: dropdown; width: 150; height: 42; options: "Reading, Study, Exercise, Idea, General"; value: "Study"; in: AddBar
+- NoteInput: text input ""; width: 454; height: 42; in: AddBar; fill: yes
+- SaveBtn: button "Add entry"; width: 128; height: 42; colour: "#2f6fdd"; in: AddBar
+- FilterBar: container; x: 24; y: 124; width: 752; height: 40; layout: "row"; gap: 12; padding: 0; border: no
+- SearchInput: text input ""; width: 420; height: 40; in: FilterBar; fill: yes
+- FilterTag: dropdown; width: 200; height: 40; options: "All, Reading, Study, Exercise, Idea, General"; value: "All"; in: FilterBar
+- DeleteBtn: button "Delete selected"; width: 120; height: 40; colour: "#e5484d"; in: FilterBar
+- LogView: table; x: 24; y: 178; width: 752; height: 292; shows: Entries
+- PreviewPanel: container; x: 24; y: 484; width: 752; height: 92; layout: "column"; gap: 6; padding: 14; colour: "#fff7ed"
+- PreviewText: text "Click any entry above to read it here. New entries are stamped with today() and time()."; width: 720; height: 64; in: PreviewPanel; fill: yes
 
 ## Screen starts
 - CountText.text = "{count(Entries)} entries"

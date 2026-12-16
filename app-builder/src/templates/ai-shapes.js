@@ -9,8 +9,6 @@ export default {
   text: `# App AI Shape Classifier
 - extension charts
 - extension model
-- group TryGroup = [Pad, ClassifyBtn, UndoBtn, ClearBtn, ResultText, ConfChart, HistoryView]
-- group GuideGroup = [GuideTitle, Step1, Step2, Step3, Step4, OpenTrainerBtn]
 - table ScoreRows: label, score (number)
 
   | label | score |
@@ -22,29 +20,25 @@ export default {
 - table History: prediction, confidence (number)
 
 # Screen Classifier
-- Title: text "AI Shape Classifier"; x: 24; y: 18; width: 320; height: 34
-- ModeTabs: tabs; x: 360; y: 14; width: 416; height: 42; tabs: "Try it, Use your own model"; value: "Try it"
-- Pad: drawing; x: 24; y: 74; width: 280; height: 280; pen size: 6
-- ClassifyBtn: button "Classify drawing"; x: 24; y: 368; width: 280; height: 46; colour: "#2f6fdd"
-- UndoBtn: button "Undo"; x: 24; y: 424; width: 134; height: 40
-- ClearBtn: button "Clear"; x: 170; y: 424; width: 134; height: 40
-- ResultText: text "Draw a Circle, Square or Triangle, then click Classify."; x: 330; y: 74; width: 446; height: 48
-- ConfChart: chart; x: 330; y: 132; width: 446; height: 230; shows: ScoreRows; chartType: "bar"; xField: "label"; yField: "score"
-- HistoryView: table; x: 330; y: 374; width: 446; height: 196; shows: History
-- GuideTitle: text "Swap in your own Pattern Trainer model"; x: 24; y: 86; width: 752; height: 36; hidden: yes
-- Step1: text "1. Open Pattern Trainer (Images or Body poses) and train 2+ classes of your own."; x: 24; y: 140; width: 752; height: 40; hidden: yes
-- Step2: text "2. Click Export model (.json) in Pattern Trainer to download my_model.json."; x: 24; y: 192; width: 752; height: 40; hidden: yes
-- Step3: text "3. Back here, open the left sidebar under Pattern Trainer model and click Replace model (.json)."; x: 24; y: 244; width: 752; height: 48; hidden: yes
-- Step4: text "4. Switch back to Try it — the chart and labels automatically adapt to your new classes!"; x: 24; y: 304; width: 752; height: 48; hidden: yes
-- OpenTrainerBtn: button "Open Pattern Trainer ↗"; x: 24; y: 376; width: 260; height: 48; hidden: yes; colour: "#7c3aed"
-
-## ModeTabs tab changed
-### ModeTabs.value == "Try it"
-- Show TryGroup
-- Hide GuideGroup
-### Else
-- Hide TryGroup
-- Show GuideGroup
+- Title: text "AI Shape Classifier"; x: 24; y: 14; width: 420; height: 34
+- ModeTabs: tabs; x: 24; y: 54; width: 752; height: 526; tabs: "Try it, Use your own model"; value: "Try it"; layout: "column"; gap: 12; padding: 14
+- TryRow: container; width: 724; height: 450; layout: "row"; gap: 18; padding: 0; border: no; in: ModeTabs; tab: "Try it"; fill: yes
+- DrawCol: container; width: 280; height: 450; layout: "column"; gap: 10; padding: 0; border: no; in: TryRow
+- Pad: drawing; width: 280; height: 280; pen size: 6; in: DrawCol
+- ClassifyBtn: button "Classify drawing"; width: 280; height: 46; colour: "#2f6fdd"; in: DrawCol
+- PadBtns: container; width: 280; height: 40; layout: "row"; gap: 10; padding: 0; border: no; in: DrawCol
+- UndoBtn: button "Undo"; width: 135; height: 40; in: PadBtns; fill: yes
+- ClearBtn: button "Clear"; width: 135; height: 40; in: PadBtns; fill: yes
+- RightCol: container; width: 426; height: 450; layout: "column"; gap: 10; padding: 0; border: no; in: TryRow; fill: yes
+- ResultText: text "Draw a Circle, Square or Triangle, then click Classify."; width: 426; height: 44; in: RightCol
+- ConfChart: chart; width: 426; height: 210; shows: ScoreRows; chartType: "bar"; xField: "label"; yField: "score"; in: RightCol
+- HistoryView: table; width: 426; height: 170; shows: History; in: RightCol; fill: yes
+- GuideTitle: text "Swap in your own Pattern Trainer model"; width: 724; height: 34; in: ModeTabs; tab: "Use your own model"
+- Step1: text "1. Open Pattern Trainer (Images or Body poses) and train 2+ classes of your own."; width: 724; height: 38; in: ModeTabs; tab: "Use your own model"
+- Step2: text "2. Click Export model (.json) in Pattern Trainer to download my_model.json."; width: 724; height: 38; in: ModeTabs; tab: "Use your own model"
+- Step3: text "3. Back here, open the left sidebar under Pattern Trainer model and click Replace model (.json)."; width: 724; height: 46; in: ModeTabs; tab: "Use your own model"
+- Step4: text "4. Switch back to Try it — the chart and labels automatically adapt to your new classes!"; width: 724; height: 46; in: ModeTabs; tab: "Use your own model"
+- OpenTrainerBtn: button "Open Pattern Trainer ↗"; width: 260; height: 48; colour: "#7c3aed"; in: ModeTabs; tab: "Use your own model"
 
 ## ClassifyBtn clicked
 ### Pad.lines > 0

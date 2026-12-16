@@ -139,3 +139,27 @@ test('Wave 3 showcase: 2D Grid Studio, Custom Widget + Headless Embed postMessag
   await p.waitForFunction(() => /360 = 2 × 2 × 2 × 3 × 3 × 5/.test(document.querySelector(".view-run [data-ab='widget:FactorsText']")?.textContent || ''), null, { timeout: 5000 });
   assert.deepEqual(p.errors, []);
 });
+
+test('Refined Tabs & Container templates switch panels cleanly and preserve state in Run mode', async () => {
+  const p = await page(); await openApp(p, '?template=toolkit');
+  await p.waitForFunction(() => window.__app.S.project.name === 'Pocket Toolkit');
+  await runTab(p);
+
+  await p.click(".view-run [data-ab='widget:ToolTabs'] .tab-btn[data-tab='Units']");
+  const unitInput = p.locator(".view-run [data-ab='widget:UnitInput'] input");
+  await unitInput.waitFor({ state: 'visible', timeout: 5000 });
+  await unitInput.fill('42');
+  await p.click(".view-run [data-ab='widget:ToolTabs'] .tab-btn[data-tab='Grade']");
+  await p.locator(".view-run [data-ab='widget:ScoreInput'] input").waitFor({ state: 'visible', timeout: 5000 });
+  await p.click(".view-run [data-ab='widget:ToolTabs'] .tab-btn[data-tab='Units']");
+  assert.equal(await unitInput.inputValue(), '42');
+
+  await openApp(p, '?template=loan-tracker');
+  await p.waitForFunction(() => window.__app.S.project.name === 'Gear Loan Tracker');
+  await runTab(p);
+  await p.click(".view-run [data-ab='widget:ViewTabs'] .tab-btn[data-tab='History']");
+  await p.locator(".view-run [data-ab='widget:HistoryTable']").waitFor({ state: 'visible', timeout: 5000 });
+  await p.click(".view-run [data-ab='widget:ViewTabs'] .tab-btn[data-tab='Faults & Export']");
+  await p.locator(".view-run [data-ab='widget:BtnXlsx']").waitFor({ state: 'visible', timeout: 5000 });
+  assert.deepEqual(p.errors, []);
+});

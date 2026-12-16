@@ -3,7 +3,7 @@ export default {
   title: 'Timer & Scoreboard',
   tier: 'common',
   blurb: 'Countdown timer with focus/game presets, live MM:SS display, finish chime, and a two-team scoreboard.',
-  tags: ['Timers', 'Groups', 'Sound', 'Dark'],
+  tags: ['Timers', 'Container', 'Groups', 'Sound', 'Dark'],
   text: `# App Timer & Scoreboard
 - theme: dark
 - group TeamABtns = [APlus1, APlus5, AMinus1]
@@ -16,7 +16,7 @@ export default {
 
 # Function ShowClock()
 - ClockText.text = "{floor(secs / 60)}:{if(secs % 60 < 10, "0{secs % 60}", "{secs % 60}")}"
-- BarFill.width = if(startSecs > 0, round((secs / startSecs) * 340), 0)
+- BarFill.width = if(startSecs > 0, round((secs / startSecs) * 336), 0)
 - BarFill.colour = if(secs <= 10, "#e5484d", "#3ddc97")
 
 # Function SetPreset(total)
@@ -35,40 +35,47 @@ export default {
 
 # Screen Board
 - Title: text "Timer & Scoreboard"; x: 24; y: 18; width: 420; height: 36; colour: "#f8fafc"
-- TimerCard: box; x: 24; y: 70; width: 372; height: 496; colour: "#1e293b"
-- TimerLabel: text "COUNTDOWN TIMER"; x: 44; y: 90; width: 332; height: 26; colour: "#94a3b8"
-- ClockText: text "2:00"; x: 44; y: 136; width: 332; height: 72; colour: "#f8fafc"
-- BarBg: box; x: 44; y: 224; width: 340; height: 14; colour: "#334155"
-- BarFill: box; x: 44; y: 224; width: 340; height: 14; colour: "#3ddc97"
-- StartBtn: button "▶ Start"; x: 44; y: 262; width: 162; height: 48; colour: "#3ddc97"
-- ResetTimerBtn: button "Reset"; x: 222; y: 262; width: 162; height: 48; colour: "#475569"
-- PresetLabel: text "Presets"; x: 44; y: 334; width: 332; height: 26; colour: "#94a3b8"
-- Preset: button "30 sec"; x: 44; y: 368; width: 162; height: 42; colour: "#334155"
+- CardsRow: container; x: 24; y: 70; width: 752; height: 496; layout: "row"; gap: 20; padding: 0; border: no
+- TimerCard: container; width: 372; height: 496; layout: "column"; gap: 14; padding: 18; colour: "#1e293b"; in: CardsRow
+- TimerLabel: text "COUNTDOWN TIMER"; width: 336; height: 24; colour: "#94a3b8"; in: TimerCard
+- ClockText: text "2:00"; width: 336; height: 72; colour: "#f8fafc"; in: TimerCard
+- BarWrap: container; width: 336; height: 14; layout: "free"; padding: 0; border: no; in: TimerCard
+- BarBg: box; x: 0; y: 0; width: 336; height: 14; colour: "#334155"; in: BarWrap
+- BarFill: box; x: 0; y: 0; width: 336; height: 14; colour: "#3ddc97"; in: BarWrap
+- TimerControls: container; width: 336; height: 48; layout: "row"; gap: 12; padding: 0; border: no; in: TimerCard
+- StartBtn: button "▶ Start"; width: 162; height: 48; colour: "#3ddc97"; in: TimerControls; fill: yes
+- ResetTimerBtn: button "Reset"; width: 162; height: 48; colour: "#475569"; in: TimerControls; fill: yes
+- PresetLabel: text "Presets"; width: 336; height: 24; colour: "#94a3b8"; in: TimerCard
+- PresetGrid: container; width: 336; height: 96; layout: "row"; gap: 10; padding: 0; wrap: yes; border: no; in: TimerCard
+- Preset: button "30 sec"; width: 162; height: 42; colour: "#334155"; in: PresetGrid
   - variable secs = 30
-  - copy "2 min"; x: 222; y: 368; width: 162; height: 42; colour: "#334155"; variable secs: 120
-  - copy "5 min"; x: 44; y: 422; width: 162; height: 42; colour: "#334155"; variable secs: 300
-  - copy "25 min Focus"; x: 222; y: 422; width: 162; height: 42; colour: "#334155"; variable secs: 1500
-- StatusText: text "Ready"; x: 44; y: 492; width: 332; height: 36; colour: "#ffd43b"
-- ScoreCard: box; x: 416; y: 70; width: 360; height: 496; colour: "#1e293b"
-- ScoreLabel: text "SCOREBOARD"; x: 436; y: 90; width: 320; height: 26; colour: "#94a3b8"
-- TeamAName: text input "Team A"; x: 436; y: 128; width: 150; height: 40
-- TeamBName: text input "Team B"; x: 606; y: 128; width: 150; height: 40
-- ScoreAText: text "0"; x: 436; y: 186; width: 150; height: 64; colour: "#60a5fa"
-- ScoreBText: text "0"; x: 606; y: 186; width: 150; height: 64; colour: "#f472b6"
-- APlus1: button "+1"; x: 436; y: 264; width: 150; height: 46; colour: "#2563eb"
+  - copy "2 min"; width: 162; height: 42; colour: "#334155"; in: PresetGrid; variable secs: 120
+  - copy "5 min"; width: 162; height: 42; colour: "#334155"; in: PresetGrid; variable secs: 300
+  - copy "25 min Focus"; width: 162; height: 42; colour: "#334155"; in: PresetGrid; variable secs: 1500
+- StatusText: text "Ready"; width: 336; height: 36; colour: "#ffd43b"; in: TimerCard
+- ScoreCard: container; width: 360; height: 496; layout: "column"; gap: 14; padding: 18; colour: "#1e293b"; in: CardsRow; fill: yes
+- ScoreLabel: text "SCOREBOARD"; width: 324; height: 24; colour: "#94a3b8"; in: ScoreCard
+- TeamsRow: container; width: 324; height: 296; layout: "row"; gap: 16; padding: 0; border: no; in: ScoreCard; fill: yes
+- TeamACol: container; width: 154; height: 296; layout: "column"; gap: 12; padding: 0; border: no; in: TeamsRow; fill: yes
+- TeamAName: text input "Team A"; width: 154; height: 40; in: TeamACol
+- ScoreAText: text "0"; width: 154; height: 60; colour: "#60a5fa"; in: TeamACol
+- APlus1: button "+1"; width: 154; height: 46; colour: "#2563eb"; in: TeamACol
   - variable delta = 1
-- BPlus1: button "+1"; x: 606; y: 264; width: 150; height: 46; colour: "#db2777"
+- APlus5: button "+5"; width: 154; height: 42; colour: "#1d4ed8"; in: TeamACol
+  - variable delta = 5
+- AMinus1: button "-1"; width: 154; height: 40; colour: "#334155"; in: TeamACol
+  - variable delta = -1
+- TeamBCol: container; width: 154; height: 296; layout: "column"; gap: 12; padding: 0; border: no; in: TeamsRow; fill: yes
+- TeamBName: text input "Team B"; width: 154; height: 40; in: TeamBCol
+- ScoreBText: text "0"; width: 154; height: 60; colour: "#f472b6"; in: TeamBCol
+- BPlus1: button "+1"; width: 154; height: 46; colour: "#db2777"; in: TeamBCol
   - variable delta = 1
-- APlus5: button "+5"; x: 436; y: 322; width: 150; height: 42; colour: "#1d4ed8"
+- BPlus5: button "+5"; width: 154; height: 42; colour: "#be185d"; in: TeamBCol
   - variable delta = 5
-- BPlus5: button "+5"; x: 606; y: 322; width: 150; height: 42; colour: "#be185d"
-  - variable delta = 5
-- AMinus1: button "-1"; x: 436; y: 376; width: 150; height: 40; colour: "#334155"
+- BMinus1: button "-1"; width: 154; height: 40; colour: "#334155"; in: TeamBCol
   - variable delta = -1
-- BMinus1: button "-1"; x: 606; y: 376; width: 150; height: 40; colour: "#334155"
-  - variable delta = -1
-- ResetScoreBtn: button "Reset scores"; x: 436; y: 442; width: 320; height: 44; colour: "#475569"
-- LeadText: text "Scores tied"; x: 436; y: 500; width: 320; height: 36; colour: "#ffd43b"
+- ResetScoreBtn: button "Reset scores"; width: 324; height: 44; colour: "#475569"; in: ScoreCard
+- LeadText: text "Scores tied"; width: 324; height: 34; colour: "#ffd43b"; in: ScoreCard
 - Sfx: sound; x: 24; y: 560; width: 140; height: 36; hidden: yes; sound: Sounds.win; player: no
 
 ## Screen starts

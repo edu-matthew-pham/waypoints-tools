@@ -3,14 +3,12 @@ export default {
   title: 'Field Guide (Photo & Voice)',
   tier: 'data',
   blurb: 'Snap a photo, draw labels over it, record a short voice note, and save entries into a remembered mobile gallery.',
-  tags: ['Photo', 'Drawing', 'Recorder', 'Cards', 'Remember'],
+  tags: ['Photo', 'Drawing', 'Recorder', 'Tabs', 'Remember'],
   text: `# App Field Guide
 - size: phone
 - theme: warm
 - camera: on
 - mic: on
-- group GalleryGroup = [FindCards, SelPic, SelTitle, SelSound, Tip]
-- group NewGroup = [Cam, Pad, UsePhotoBtn, ClearPadBtn, Mic, FindName, FindSpot, SaveFindBtn, SaveMsg]
 - table Finds: name, spot, photo (picture), note (sound) (remembered)
 
   | name | spot | photo | note |
@@ -20,35 +18,30 @@ export default {
   | Sunny fern | Bush walk | smile | pop |
 
 # Screen Guide
-- Title: text "Field Guide"; x: 20; y: 12; width: 350; height: 30
-- ModeTabs: tabs; x: 20; y: 48; width: 350; height: 40; tabs: "Gallery, New find"; value: "Gallery"
-- FindCards: cards; x: 20; y: 98; width: 350; height: 290; shows: Finds; titleField: "name"; bodyField: "spot"; pictureField: "photo"; layout: "stack"
-- SelPic: image; x: 20; y: 402; width: 96; height: 96; picture: Pictures.water
-- SelTitle: text "Creek ripple — North path"; x: 128; y: 406; width: 242; height: 88
-- SelSound: sound; x: 20; y: 512; width: 350; height: 52; sound: Sounds.calm
-- Tip: text "Tap any card to view its picture and play its note, or switch to New find."; x: 20; y: 576; width: 350; height: 52
-- Cam: photo; x: 20; y: 98; width: 170; height: 130; hidden: yes
-- Pad: drawing; x: 200; y: 98; width: 170; height: 130; hidden: yes
-- UsePhotoBtn: button "Draw on photo"; x: 20; y: 236; width: 170; height: 36; hidden: yes
-- ClearPadBtn: button "Clear"; x: 200; y: 236; width: 170; height: 36; hidden: yes
-- Mic: recorder; x: 20; y: 282; width: 350; height: 104; hidden: yes
-- FindName: text input ""; x: 20; y: 396; width: 350; height: 40; hidden: yes
-- FindSpot: text input ""; x: 20; y: 446; width: 350; height: 40; hidden: yes
-- SaveFindBtn: button "Save find"; x: 20; y: 496; width: 350; height: 46; hidden: yes; colour: "#2fa36b"
-- SaveMsg: text "Name + spot, optional photo, drawing or voice note."; x: 20; y: 550; width: 350; height: 48; hidden: yes
+- Title: text "Field Guide"; x: 16; y: 12; width: 358; height: 30
+- ModeTabs: tabs; x: 16; y: 48; width: 358; height: 636; tabs: "Gallery, New find"; value: "Gallery"; layout: "column"; gap: 10; padding: 10
+- FindCards: cards; width: 338; height: 280; shows: Finds; titleField: "name"; bodyField: "spot"; pictureField: "photo"; layout: "stack"; in: ModeTabs; tab: "Gallery"; fill: yes
+- SelRow: container; width: 338; height: 96; layout: "row"; gap: 10; padding: 0; align: center; border: no; in: ModeTabs; tab: "Gallery"
+- SelPic: image; width: 96; height: 96; picture: Pictures.water; in: SelRow
+- SelTitle: text "Creek ripple — North path"; width: 232; height: 88; in: SelRow; fill: yes
+- SelSound: sound; width: 338; height: 52; sound: Sounds.calm; in: ModeTabs; tab: "Gallery"
+- Tip: text "Tap any card to view its picture and play its note, or switch to New find."; width: 338; height: 48; in: ModeTabs; tab: "Gallery"
+- MediaRow: container; width: 338; height: 130; layout: "row"; gap: 10; padding: 0; border: no; in: ModeTabs; tab: "New find"
+- Cam: photo; width: 164; height: 130; in: MediaRow; fill: yes
+- Pad: drawing; width: 164; height: 130; in: MediaRow; fill: yes
+- MediaBtns: container; width: 338; height: 36; layout: "row"; gap: 10; padding: 0; border: no; in: ModeTabs; tab: "New find"
+- UsePhotoBtn: button "Draw on photo"; width: 164; height: 36; in: MediaBtns; fill: yes
+- ClearPadBtn: button "Clear"; width: 164; height: 36; in: MediaBtns; fill: yes
+- Mic: recorder; width: 338; height: 104; in: ModeTabs; tab: "New find"
+- FindName: text input ""; width: 338; height: 40; in: ModeTabs; tab: "New find"
+- FindSpot: text input ""; width: 338; height: 40; in: ModeTabs; tab: "New find"
+- SaveFindBtn: button "Save find"; width: 338; height: 46; colour: "#2fa36b"; in: ModeTabs; tab: "New find"
+- SaveMsg: text "Name + spot, optional photo, drawing or voice note."; width: 338; height: 46; in: ModeTabs; tab: "New find"
 
 ## Screen starts
 - SelTitle.text = "{Finds[0].name} — {Finds[0].spot}"
 - SelPic.picture = Finds[0].photo
 - SelSound.sound = Finds[0].note
-
-## ModeTabs tab changed
-### ModeTabs.value == "Gallery"
-- Show GalleryGroup
-- Hide NewGroup
-### Else
-- Hide GalleryGroup
-- Show NewGroup
 
 ## FindCards item clicked
 - SelTitle.text = "{FindCards.clickedItem.name} — {FindCards.clickedItem.spot}"
@@ -76,8 +69,6 @@ export default {
 - Pad.background = ""
 - SaveMsg.text = "Saved to gallery!"
 - ModeTabs.value = "Gallery"
-- Show GalleryGroup
-- Hide NewGroup
 ### Else
 - SaveMsg.text = "Give your find a name first."
 `,

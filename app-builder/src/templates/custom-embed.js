@@ -64,23 +64,38 @@ const TEXT = `# App Custom Widget & Headless Embed
 - size: wide
 - variable currentVal = 50
 
+# Function SetGauge(val)
+- currentVal = val
+- ValSlider.value = val
+- ValLbl.text = "Value: {val}"
+- Send value = val to Gauge
+
+# Function RunFactor()
+- Send number = int(NumInput.text) to MathHelper
+
 # Screen Showcase
 - Title: text "Custom Widget & Headless Embed (Year 10 Pattern)"; x: 24; y: 16; width: 900; height: 36
-- LeftHead: text "1. Visual Embed: Custom SVG Gauge (~35 lines of HTML/JS)"; x: 24; y: 70; width: 550; height: 28; colour: "#2f6fdd"
-- Gauge: embed; x: 24; y: 106; width: 550; height: 290; page: "gauge"; listens: "value, max"
-- ValLbl: text "Value: 50"; x: 24; y: 414; width: 140; height: 32
-- ValSlider: slider; x: 170; y: 414; width: 404; height: 32; min: 0; max: 100; value: 50
-- LowBtn: button "Low (20)"; x: 24; y: 468; width: 170; height: 44; colour: "#2fa36b"
-- MidBtn: button "Mid (65)"; x: 214; y: 468; width: 170; height: 44; colour: "#f59e0b"
-- MaxBtn: button "High (95)"; x: 404; y: 468; width: 170; height: 44; colour: "#e5484d"
-- RightHead: text "2. Headless Embed: Prime Factor Helper (show box: no)"; x: 620; y: 70; width: 556; height: 28; colour: "#7c3aed"
-- HelperNote: text "No iframe box on screen — the invisible Embed runs 25 lines of JS and replies with postMessage."; x: 620; y: 106; width: 556; height: 48
-- NumInput: text input "360"; x: 620; y: 174; width: 340; height: 44
-- FactorBtn: button "Factorise"; x: 976; y: 174; width: 200; height: 44; colour: "#7c3aed"
-- ResultBox: box; x: 620; y: 242; width: 556; height: 154; colour: "#f1f5f9"
-- FactorsText: text "Click Factorise to send a number to the headless Embed."; x: 644; y: 266; width: 508; height: 52
-- PrimeText: text ""; x: 644; y: 330; width: 508; height: 40; colour: "#2f6fdd"
-- MathHelper: embed; x: 620; y: 420; width: 200; height: 80; page: "factors"; sends: "factors, isPrime"; listens: "number"; show box: no
+- MainRow: container; x: 24; y: 68; width: 1152; height: 470; layout: "row"; gap: 36; padding: 0; border: no
+- LeftCol: container; width: 556; height: 470; layout: "column"; gap: 14; padding: 0; border: no; in: MainRow; fill: yes
+- LeftHead: text "1. Visual Embed: Custom SVG Gauge (~35 lines of HTML/JS)"; width: 556; height: 28; colour: "#2f6fdd"; in: LeftCol
+- Gauge: embed; width: 556; height: 290; page: "gauge"; listens: "value, max"; in: LeftCol
+- SliderRow: container; width: 556; height: 34; layout: "row"; gap: 12; padding: 0; align: center; border: no; in: LeftCol
+- ValLbl: text "Value: 50"; width: 120; height: 30; in: SliderRow
+- ValSlider: slider; width: 420; height: 32; min: 0; max: 100; value: 50; in: SliderRow; fill: yes
+- PresetRow: container; width: 556; height: 44; layout: "row"; gap: 14; padding: 0; border: no; in: LeftCol
+- LowBtn: button "Low (20)"; width: 170; height: 44; colour: "#2fa36b"; in: PresetRow; fill: yes
+- MidBtn: button "Mid (65)"; width: 170; height: 44; colour: "#f59e0b"; in: PresetRow; fill: yes
+- MaxBtn: button "High (95)"; width: 170; height: 44; colour: "#e5484d"; in: PresetRow; fill: yes
+- RightCol: container; width: 556; height: 470; layout: "column"; gap: 14; padding: 0; border: no; in: MainRow; fill: yes
+- RightHead: text "2. Headless Embed: Prime Factor Helper (show box: no)"; width: 556; height: 28; colour: "#7c3aed"; in: RightCol
+- HelperNote: text "No iframe box on screen — the invisible Embed runs 25 lines of JS and replies with postMessage."; width: 556; height: 48; in: RightCol
+- FactorRow: container; width: 556; height: 44; layout: "row"; gap: 14; padding: 0; border: no; in: RightCol
+- NumInput: text input "360"; width: 340; height: 44; in: FactorRow; fill: yes
+- FactorBtn: button "Factorise"; width: 200; height: 44; colour: "#7c3aed"; in: FactorRow
+- ResultPanel: container; width: 556; height: 154; layout: "column"; gap: 10; padding: 20; colour: "#f1f5f9"; in: RightCol
+- FactorsText: text "Click Factorise to send a number to the headless Embed."; width: 512; height: 52; in: ResultPanel
+- PrimeText: text ""; width: 512; height: 40; colour: "#2f6fdd"; in: ResultPanel
+- MathHelper: embed; x: 620; y: 550; width: 200; height: 80; page: "factors"; sends: "factors, isPrime"; listens: "number"; show box: no
 
 ## Screen starts
 - Send max = 100 to Gauge
@@ -92,25 +107,19 @@ const TEXT = `# App Custom Widget & Headless Embed
 - Send value = currentVal to Gauge
 
 ## LowBtn clicked
-- ValSlider.value = 20
-- ValLbl.text = "Value: 20"
-- Send value = 20 to Gauge
+- SetGauge(val = 20)
 
 ## MidBtn clicked
-- ValSlider.value = 65
-- ValLbl.text = "Value: 65"
-- Send value = 65 to Gauge
+- SetGauge(val = 65)
 
 ## MaxBtn clicked
-- ValSlider.value = 95
-- ValLbl.text = "Value: 95"
-- Send value = 95 to Gauge
+- SetGauge(val = 95)
 
 ## FactorBtn clicked
-- Send number = int(NumInput.text) to MathHelper
+- RunFactor()
 
 ## Enter in NumInput
-- Send number = int(NumInput.text) to MathHelper
+- RunFactor()
 
 ## MathHelper sends factors
 - FactorsText.text = "{NumInput.text} = {MathHelper.factors}"
@@ -124,7 +133,7 @@ export default {
   title: 'Custom Widget & Headless Embed',
   tier: 'advanced',
   blurb: 'Two tiny Embeds side by side: a visual 35-line SVG Gauge driven by a Slider, and an invisible headless JS Prime Factor helper.',
-  tags: ['Embed', 'Headless JS', 'Slider'],
+  tags: ['Embed', 'Headless JS', 'Container', 'Slider'],
   make() {
     const parsed = readEventText(TEXT);
     if (parsed.errors.length) throw new Error(parsed.errors[0].message);

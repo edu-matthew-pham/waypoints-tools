@@ -3,7 +3,7 @@ export default {
   title: 'Budget & Expense Tracker',
   tier: 'common',
   blurb: 'Log expenses, filter by category, watch your remaining budget bar, and see a live spending chart saved between visits.',
-  tags: ['Charts', 'Tables', 'Filter', 'Remember'],
+  tags: ['Charts', 'Tables', 'Container', 'Filter', 'Remember'],
   text: `# App Budget & Expense Tracker
 - theme: warm
 - extension charts
@@ -40,21 +40,27 @@ export default {
 - ProgressFill.colour = if(Spent > Budget, "#e5484d", "#2fa36b")
 
 # Screen Tracker
-- Title: text "Budget tracker"; x: 24; y: 16; width: 352; height: 34
-- SummaryText: text "Spent $0 of $100"; x: 24; y: 54; width: 352; height: 28
-- ProgressBg: box; x: 24; y: 88; width: 352; height: 14; colour: "#e2ddd5"
-- ProgressFill: box; x: 24; y: 88; width: 0; height: 14; colour: "#2fa36b"
-- ItemInput: text input ""; x: 24; y: 118; width: 170; height: 42
-- CatPick: dropdown; x: 202; y: 118; width: 100; height: 42; options: "Food, Transport, Fun, Study, Other"; value: "Food"
-- AmtInput: text input ""; x: 310; y: 118; width: 66; height: 42
-- AddBtn: button "Add expense"; x: 24; y: 168; width: 352; height: 42; colour: "#2f6fdd"
-- FilterLabel: text "Filter:"; x: 24; y: 224; width: 60; height: 36
-- FilterPick: dropdown; x: 88; y: 220; width: 288; height: 38; options: "All, Food, Transport, Fun, Study, Other"; value: "All"
-- ExpensesView: table; x: 24; y: 268; width: 352; height: 286; shows: Expenses
-- ChartTitle: text "Spending by category"; x: 404; y: 20; width: 372; height: 30
-- SpendChart: chart; x: 404; y: 58; width: 372; height: 310; shows: CategoryTotals; chartType: "bar"; xField: "category"; yField: "total"
-- StatusMsg: text "Type an item and amount (e.g. 12.50), then press Add expense."; x: 404; y: 392; width: 372; height: 64
-- TipText: text "Click a row on the left to delete it. Edit Budget in the sidebar."; x: 404; y: 472; width: 372; height: 64
+- MainRow: container; x: 24; y: 16; width: 752; height: 556; layout: "row"; gap: 24; padding: 0; border: no
+- LeftCol: container; width: 352; height: 556; layout: "column"; gap: 10; padding: 0; border: no; in: MainRow
+- Title: text "Budget tracker"; width: 352; height: 34; in: LeftCol
+- SummaryText: text "Spent $0 of $100"; width: 352; height: 28; in: LeftCol
+- ProgressWrap: container; width: 352; height: 14; layout: "free"; padding: 0; border: no; in: LeftCol
+- ProgressBg: box; x: 0; y: 0; width: 352; height: 14; colour: "#e2ddd5"; in: ProgressWrap
+- ProgressFill: box; x: 0; y: 0; width: 0; height: 14; colour: "#2fa36b"; in: ProgressWrap
+- InputRow: container; width: 352; height: 42; layout: "row"; gap: 8; padding: 0; border: no; in: LeftCol
+- ItemInput: text input ""; width: 170; height: 42; in: InputRow; fill: yes
+- CatPick: dropdown; width: 100; height: 42; options: "Food, Transport, Fun, Study, Other"; value: "Food"; in: InputRow
+- AmtInput: text input ""; width: 66; height: 42; in: InputRow
+- AddBtn: button "Add expense"; width: 352; height: 42; colour: "#2f6fdd"; in: LeftCol
+- FilterRow: container; width: 352; height: 38; layout: "row"; gap: 8; padding: 0; align: center; border: no; in: LeftCol
+- FilterLabel: text "Filter:"; width: 56; height: 30; in: FilterRow
+- FilterPick: dropdown; width: 288; height: 38; options: "All, Food, Transport, Fun, Study, Other"; value: "All"; in: FilterRow; fill: yes
+- ExpensesView: table; width: 352; height: 286; shows: Expenses; in: LeftCol; fill: yes
+- RightCol: container; width: 376; height: 556; layout: "column"; gap: 12; padding: 0; border: no; in: MainRow; fill: yes
+- ChartTitle: text "Spending by category"; width: 376; height: 30; in: RightCol
+- SpendChart: chart; width: 376; height: 310; shows: CategoryTotals; chartType: "bar"; xField: "category"; yField: "total"; in: RightCol
+- StatusMsg: text "Type an item and amount (e.g. 12.50), then press Add expense."; width: 376; height: 64; in: RightCol
+- TipText: text "Click a row on the left to delete it. Edit Budget in the sidebar."; width: 376; height: 64; in: RightCol
 
 ## Screen starts
 - RefreshTotals()

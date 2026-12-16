@@ -3,12 +3,10 @@ export default {
   title: 'Recipe Box & Catalogue',
   tier: 'data',
   blurb: 'Browseable Cards grid with live search, category filter, full detail panel, and an Add new tab that keeps your place.',
-  tags: ['Cards', 'Tabs', 'Groups', 'Filter', 'Remember'],
+  tags: ['Cards', 'Tabs', 'Container', 'Filter', 'Remember'],
   text: `# App Recipe Box & Catalogue
 - size: wide
 - theme: warm
-- group BrowseGroup = [SearchInput, CatFilter, Grid, DetailBox, DetailPic, DetailTitle, DetailMeta, DetailSteps]
-- group AddGroup = [AddHeading, NewTitle, NewCat, NewTime, NewSummary, NewSteps, NewPic, SaveRecipeBtn, AddStatus]
 - table Recipes: title, category, time (number), summary, steps, pic (picture) (remembered)
 
   | title | category | time | summary | steps | pic |
@@ -21,39 +19,39 @@ export default {
   | Apple Cinnamon Bites | Snack | 12 | Warm spiced apple slices | Slice two apples, toss with a pinch of cinnamon, and bake or pan-soften until tender. | trophy |
 
 # Screen Catalogue
-- Title: text "Recipe Box"; x: 24; y: 18; width: 260; height: 38
-- NavTabs: tabs; x: 300; y: 16; width: 320; height: 42; tabs: "Browse, Add new"; value: "Browse"
-- SearchInput: text input ""; x: 24; y: 74; width: 420; height: 42
-- CatFilter: dropdown; x: 458; y: 74; width: 256; height: 42; options: "All, Breakfast, Lunch, Dinner, Snack"; value: "All"
-- Grid: cards; x: 24; y: 132; width: 690; height: 560; shows: Recipes; titleField: "title"; bodyField: "summary"; pictureField: "pic"; layout: "grid"; cols: 2
-- DetailBox: box; x: 740; y: 74; width: 436; height: 618; colour: "#fff7ed"
-- DetailPic: image; x: 764; y: 98; width: 96; height: 96; picture: Pictures.heart
-- DetailTitle: text "Pick a recipe"; x: 878; y: 106; width: 274; height: 40
-- DetailMeta: text "Click any card on the left to read the steps."; x: 878; y: 150; width: 274; height: 40
-- DetailSteps: text ""; x: 764; y: 218; width: 388; height: 440
-- AddHeading: text "Add a new recipe"; x: 24; y: 84; width: 400; height: 36; hidden: yes
-- NewTitle: text input ""; x: 24; y: 134; width: 420; height: 42; hidden: yes
-- NewCat: dropdown; x: 460; y: 134; width: 220; height: 42; hidden: yes; options: "Breakfast, Lunch, Dinner, Snack"; value: "Dinner"
-- NewTime: text input ""; x: 696; y: 134; width: 140; height: 42; hidden: yes
-- NewPic: dropdown; x: 852; y: 134; width: 160; height: 42; hidden: yes; options: "star, heart, water, smile, trophy, tick"; value: "star"
-- NewSummary: text input ""; x: 24; y: 194; width: 988; height: 42; hidden: yes
-- NewSteps: text input ""; x: 24; y: 254; width: 988; height: 42; hidden: yes
-- SaveRecipeBtn: button "Save recipe"; x: 24; y: 318; width: 240; height: 48; hidden: yes; colour: "#2fa36b"
-- AddStatus: text "Fill in title, minutes, summary and steps."; x: 280; y: 326; width: 520; height: 36; hidden: yes
+- Title: text "Recipe Box"; x: 24; y: 16; width: 320; height: 36
+- NavTabs: tabs; x: 24; y: 58; width: 1152; height: 638; tabs: "Browse, Add new"; value: "Browse"; layout: "column"; gap: 12; padding: 14
+- BrowseRow: container; width: 1124; height: 560; layout: "row"; gap: 16; padding: 0; border: no; in: NavTabs; tab: "Browse"; fill: yes
+- LeftCol: container; width: 680; height: 560; layout: "column"; gap: 12; padding: 0; border: no; in: BrowseRow; fill: yes
+- SearchRow: container; width: 680; height: 42; layout: "row"; gap: 12; padding: 0; border: no; in: LeftCol
+- SearchInput: text input ""; width: 400; height: 42; in: SearchRow; fill: yes
+- CatFilter: dropdown; width: 240; height: 42; options: "All, Breakfast, Lunch, Dinner, Snack"; value: "All"; in: SearchRow
+- Grid: cards; width: 680; height: 500; shows: Recipes; titleField: "title"; bodyField: "summary"; pictureField: "pic"; layout: "grid"; cols: 2; in: LeftCol; fill: yes
+- DetailPanel: container; width: 420; height: 560; layout: "column"; gap: 14; padding: 18; colour: "#fff7ed"; in: BrowseRow
+- DetailHeader: container; width: 384; height: 96; layout: "row"; gap: 14; padding: 0; align: center; border: no; in: DetailPanel
+- DetailPic: image; width: 96; height: 96; picture: Pictures.heart; in: DetailHeader
+- DetailMetaCol: container; width: 274; height: 88; layout: "column"; gap: 4; padding: 0; border: no; in: DetailHeader; fill: yes
+- DetailTitle: text "Pick a recipe"; width: 274; height: 40; in: DetailMetaCol
+- DetailMeta: text "Click any card on the left to read the steps."; width: 274; height: 40; in: DetailMetaCol
+- DetailSteps: text ""; width: 384; height: 380; in: DetailPanel; fill: yes
+- AddForm: container; width: 1124; height: 560; layout: "column"; gap: 14; padding: 8; border: no; in: NavTabs; tab: "Add new"; fill: yes
+- AddHeading: text "Add a new recipe"; width: 400; height: 34; in: AddForm
+- AddMetaRow: container; width: 1108; height: 42; layout: "row"; gap: 12; padding: 0; border: no; in: AddForm
+- NewTitle: text input ""; width: 420; height: 42; in: AddMetaRow; fill: yes
+- NewCat: dropdown; width: 200; height: 42; options: "Breakfast, Lunch, Dinner, Snack"; value: "Dinner"; in: AddMetaRow
+- NewTime: text input ""; width: 140; height: 42; in: AddMetaRow
+- NewPic: dropdown; width: 160; height: 42; options: "star, heart, water, smile, trophy, tick"; value: "star"; in: AddMetaRow
+- NewSummary: text input ""; width: 1108; height: 42; in: AddForm
+- NewSteps: text input ""; width: 1108; height: 42; in: AddForm
+- AddSaveRow: container; width: 1108; height: 48; layout: "row"; gap: 16; padding: 0; align: center; border: no; in: AddForm
+- SaveRecipeBtn: button "Save recipe"; width: 240; height: 48; colour: "#2fa36b"; in: AddSaveRow
+- AddStatus: text "Fill in title, minutes, summary and steps."; width: 520; height: 36; in: AddSaveRow; fill: yes
 
 ## Screen starts
 - DetailTitle.text = Recipes[0].title
 - DetailMeta.text = "{Recipes[0].category}  ·  {Recipes[0].time} min"
 - DetailSteps.text = Recipes[0].steps
 - DetailPic.picture = Recipes[0].pic
-
-## NavTabs tab changed
-### NavTabs.value == "Browse"
-- Show BrowseGroup
-- Hide AddGroup
-### Else
-- Hide BrowseGroup
-- Show AddGroup
 
 ## SearchInput.text changes
 - Filter Grid: "any" contains SearchInput.text
@@ -79,8 +77,6 @@ export default {
 - NewSteps.text = ""
 - AddStatus.text = "Saved!"
 - NavTabs.value = "Browse"
-- Show BrowseGroup
-- Hide AddGroup
 ### Else
 - AddStatus.text = "Give the recipe at least a title and steps."
 `,

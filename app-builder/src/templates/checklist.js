@@ -3,7 +3,7 @@ export default {
   title: 'Checklist & Habit Tracker',
   tier: 'common',
   blurb: 'Tap habits to tick them off with today() stamps, watch your daily progress bar fill, and keep your list between visits.',
-  tags: ['Tables', 'today()', 'Sound', 'Remember'],
+  tags: ['Tables', 'Container', 'today()', 'Remember'],
   text: `# App Checklist & Habit Tracker
 - size: phone
 - variable doneCount = 0
@@ -17,25 +17,29 @@ export default {
   | ☐ | Stretch or walk outside | |
 
 # Function RefreshProgress()
-- doneCount = 0
-### For each row in Habits
-#### row.status == "☑"
-- doneCount += 1
-### Always
+- doneCount = count(filter(Habits, "status", "☑"))
 - ProgressText.text = "{doneCount} of {count(Habits)} done  ·  {today()}"
 - BarFill.width = if(count(Habits) > 0, round((doneCount / count(Habits)) * 342), 0)
 - BarFill.colour = if(count(Habits) > 0 and doneCount == count(Habits), "#2fa36b", "#2f6fdd")
+
+# Function AddHabit()
+## NewInput.text != ""
+- Add row to Habits: status = "☐", task = NewInput.text, lastDone = ""
+- NewInput.text = ""
+- RefreshProgress()
 
 # Screen Today
 - Title: text "Daily Checklist"; x: 24; y: 18; width: 342; height: 34
 - ProgressText: text "0 of 4 done"; x: 24; y: 56; width: 342; height: 26
 - BarBg: box; x: 24; y: 90; width: 342; height: 14; colour: "#e2e8f0"
 - BarFill: box; x: 24; y: 90; width: 0; height: 14; colour: "#2f6fdd"
-- NewInput: text input ""; x: 24; y: 120; width: 236; height: 42
-- AddBtn: button "Add"; x: 270; y: 120; width: 96; height: 42; colour: "#2f6fdd"
+- AddRow: container; x: 24; y: 120; width: 342; height: 42; layout: "row"; gap: 10; padding: 0; border: no
+- NewInput: text input ""; width: 236; height: 42; in: AddRow; fill: yes
+- AddBtn: button "Add"; width: 96; height: 42; colour: "#2f6fdd"; in: AddRow
 - HabitTable: table; x: 24; y: 176; width: 342; height: 390; shows: Habits
-- ResetBtn: button "Reset day"; x: 24; y: 582; width: 164; height: 44
-- RemoveLastBtn: button "Remove last"; x: 202; y: 582; width: 164; height: 44
+- ActionRow: container; x: 24; y: 582; width: 342; height: 44; layout: "row"; gap: 12; padding: 0; border: no
+- ResetBtn: button "Reset day"; width: 164; height: 44; in: ActionRow; fill: yes
+- RemoveLastBtn: button "Remove last"; width: 164; height: 44; in: ActionRow; fill: yes
 - TipText: text "Tap any row to tick or untick it."; x: 24; y: 640; width: 342; height: 36
 - Sfx: sound; x: 24; y: 640; width: 140; height: 40; hidden: yes; sound: Sounds.chime; player: no
 
@@ -43,16 +47,10 @@ export default {
 - RefreshProgress()
 
 ## AddBtn clicked
-### NewInput.text != ""
-- Add row to Habits: status = "☐", task = NewInput.text, lastDone = ""
-- NewInput.text = ""
-- RefreshProgress()
+- AddHabit()
 
 ## Enter in NewInput
-### NewInput.text != ""
-- Add row to Habits: status = "☐", task = NewInput.text, lastDone = ""
-- NewInput.text = ""
-- RefreshProgress()
+- AddHabit()
 
 ## HabitTable item clicked
 ### Habits[HabitTable.clickedIndex].status == "☐"

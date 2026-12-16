@@ -2,13 +2,10 @@ export default {
   id: 'toolkit',
   title: 'Calculator & Converter Toolkit',
   tier: 'common',
-  blurb: 'Three live-updating mini-tools under one Tabs bar: Bill Splitter, Unit Converter, and Grade Calculator using Return functions.',
-  tags: ['Tabs', 'Groups', 'Slider', 'Functions'],
+  blurb: 'Three live-updating mini-tools inside state-preserving Tabs panels: Bill Splitter, Unit Converter, and Grade Calculator using Return functions.',
+  tags: ['Tabs', 'Slider', 'Functions'],
   text: `# App Pocket Toolkit
 - size: phone
-- group BillGroup = [BillLbl, BillInput, TipLbl, TipSlider, PeopleLbl, PeopleSlider, BillOut]
-- group UnitGroup = [UnitLbl, UnitInput, ModePick, UnitOut]
-- group GradeGroup = [ScoreLbl, ScoreInput, OutOfLbl, OutOfInput, GradeOut]
 
 # Function PerPerson(total, tipPct, people)
 - Return round(((total * (1 + tipPct / 100)) / max(1, people)) * 100) / 100
@@ -55,39 +52,28 @@ export default {
 
 # Screen Tools
 - Title: text "Pocket Toolkit"; x: 24; y: 18; width: 342; height: 34
-- ToolTabs: tabs; x: 24; y: 60; width: 342; height: 42; tabs: "Bill split, Units, Grade"; value: "Bill split"
-- BillLbl: text "Total bill ($)"; x: 24; y: 126; width: 342; height: 26
-- BillInput: text input "64"; x: 24; y: 158; width: 342; height: 42
-- TipLbl: text "Tip: 10%"; x: 24; y: 218; width: 342; height: 26
-- TipSlider: slider; x: 24; y: 250; width: 342; height: 32; min: 0; max: 30; value: 10
-- PeopleLbl: text "People: 4"; x: 24; y: 304; width: 342; height: 26
-- PeopleSlider: slider; x: 24; y: 336; width: 342; height: 32; min: 1; max: 12; value: 4
-- BillOut: text ""; x: 24; y: 396; width: 342; height: 64; colour: "#2f6fdd"
-- UnitLbl: text "Value to convert"; x: 24; y: 126; width: 342; height: 26; hidden: yes
-- UnitInput: text input "10"; x: 24; y: 158; width: 342; height: 42; hidden: yes
-- ModePick: dropdown; x: 24; y: 218; width: 342; height: 42; hidden: yes; options: "km to miles, miles to km, C to F, F to C, kg to lb, lb to kg"; value: "km to miles"
-- UnitOut: text ""; x: 24; y: 286; width: 342; height: 64; hidden: yes; colour: "#2f6fdd"
-- ScoreLbl: text "Score achieved"; x: 24; y: 126; width: 342; height: 26; hidden: yes
-- ScoreInput: text input "38"; x: 24; y: 158; width: 342; height: 42; hidden: yes
-- OutOfLbl: text "Out of"; x: 24; y: 218; width: 342; height: 26; hidden: yes
-- OutOfInput: text input "45"; x: 24; y: 250; width: 342; height: 42; hidden: yes
-- GradeOut: text ""; x: 24; y: 318; width: 342; height: 64; hidden: yes; colour: "#2fa36b"
+- ToolTabs: tabs; x: 24; y: 60; width: 342; height: 520; tabs: "Bill split, Units, Grade"; value: "Bill split"; layout: "column"; gap: 12; padding: 16
+- BillLbl: text "Total bill ($)"; width: 310; height: 24; in: ToolTabs; tab: "Bill split"
+- BillInput: text input "64"; width: 310; height: 42; in: ToolTabs; tab: "Bill split"
+- TipLbl: text "Tip: 10%"; width: 310; height: 24; in: ToolTabs; tab: "Bill split"
+- TipSlider: slider; width: 310; height: 32; min: 0; max: 30; value: 10; in: ToolTabs; tab: "Bill split"
+- PeopleLbl: text "People: 4"; width: 310; height: 24; in: ToolTabs; tab: "Bill split"
+- PeopleSlider: slider; width: 310; height: 32; min: 1; max: 12; value: 4; in: ToolTabs; tab: "Bill split"
+- BillOut: text ""; width: 310; height: 64; colour: "#2f6fdd"; in: ToolTabs; tab: "Bill split"
+- UnitLbl: text "Value to convert"; width: 310; height: 24; in: ToolTabs; tab: "Units"
+- UnitInput: text input "10"; width: 310; height: 42; in: ToolTabs; tab: "Units"
+- ModePick: dropdown; width: 310; height: 42; options: "km to miles, miles to km, C to F, F to C, kg to lb, lb to kg"; value: "km to miles"; in: ToolTabs; tab: "Units"
+- UnitOut: text ""; width: 310; height: 64; colour: "#2f6fdd"; in: ToolTabs; tab: "Units"
+- ScoreLbl: text "Score achieved"; width: 310; height: 24; in: ToolTabs; tab: "Grade"
+- ScoreInput: text input "38"; width: 310; height: 42; in: ToolTabs; tab: "Grade"
+- OutOfLbl: text "Out of"; width: 310; height: 24; in: ToolTabs; tab: "Grade"
+- OutOfInput: text input "45"; width: 310; height: 42; in: ToolTabs; tab: "Grade"
+- GradeOut: text ""; width: 310; height: 64; colour: "#2fa36b"; in: ToolTabs; tab: "Grade"
 
 ## Screen starts
 - UpdateBill()
 - UpdateUnit()
 - UpdateGrade()
-
-## ToolTabs tab changed
-- Hide BillGroup
-- Hide UnitGroup
-- Hide GradeGroup
-### ToolTabs.value == "Bill split"
-- Show BillGroup
-### Else if ToolTabs.value == "Units"
-- Show UnitGroup
-### Else
-- Show GradeGroup
 
 ## BillInput.text changes
 - UpdateBill()

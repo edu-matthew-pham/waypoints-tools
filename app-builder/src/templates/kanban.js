@@ -2,8 +2,8 @@ export default {
   id: 'kanban',
   title: 'Kanban Task Board',
   tier: 'data',
-  blurb: 'Three filtered Cards columns (To do, Doing, Done) bound to one remembered Tasks table — click any card to advance its status.',
-  tags: ['Cards', 'Filter', 'Tables', 'today()', 'Remember'],
+  blurb: 'Three filtered Cards columns (To do, Doing, Done) in equal Container columns bound to one remembered Tasks table.',
+  tags: ['Cards', 'Container', 'Filter', 'Tables', 'Remember'],
   text: `# App Kanban Task Board
 - size: wide
 - variable selectedIdx = -1
@@ -38,17 +38,22 @@ export default {
 - DoneHead.text = "DONE ({count(filter(Tasks, "status", "Done"))})"
 
 # Screen Board
-- Title: text "Kanban Board"; x: 24; y: 16; width: 260; height: 36
-- TaskInput: text input ""; x: 300; y: 14; width: 380; height: 42
-- PriorityPick: dropdown; x: 692; y: 14; width: 150; height: 42; options: "High, Medium, Low"; value: "Medium"
-- AddBtn: button "+ Add task"; x: 854; y: 14; width: 148; height: 42; colour: "#2f6fdd"
-- DeleteBtn: button "Delete last clicked"; x: 1014; y: 14; width: 162; height: 42; colour: "#e5484d"
-- TodoHead: text "TO DO"; x: 24; y: 74; width: 368; height: 30; colour: "#2f6fdd"
-- DoingHead: text "DOING"; x: 416; y: 74; width: 368; height: 30; colour: "#d97706"
-- DoneHead: text "DONE"; x: 808; y: 74; width: 368; height: 30; colour: "#2fa36b"
-- TodoCards: cards; x: 24; y: 112; width: 368; height: 536; shows: Tasks; titleField: "title"; bodyField: "priority"; layout: "stack"
-- DoingCards: cards; x: 416; y: 112; width: 368; height: 536; shows: Tasks; titleField: "title"; bodyField: "priority"; layout: "stack"
-- DoneCards: cards; x: 808; y: 112; width: 368; height: 536; shows: Tasks; titleField: "title"; bodyField: "priority"; layout: "stack"
+- TopBar: container; x: 24; y: 14; width: 1152; height: 42; layout: "row"; gap: 12; padding: 0; align: center; border: no
+- Title: text "Kanban Board"; width: 220; height: 36; in: TopBar
+- TaskInput: text input ""; width: 380; height: 42; in: TopBar; fill: yes
+- PriorityPick: dropdown; width: 150; height: 42; options: "High, Medium, Low"; value: "Medium"; in: TopBar
+- AddBtn: button "+ Add task"; width: 148; height: 42; colour: "#2f6fdd"; in: TopBar
+- DeleteBtn: button "Delete last clicked"; width: 162; height: 42; colour: "#e5484d"; in: TopBar
+- ColumnsRow: container; x: 24; y: 72; width: 1152; height: 576; layout: "row"; gap: 16; padding: 0; border: no
+- TodoCol: container; width: 368; height: 576; layout: "column"; gap: 10; padding: 12; in: ColumnsRow; fill: yes
+- TodoHead: text "TO DO"; width: 344; height: 28; colour: "#2f6fdd"; in: TodoCol
+- TodoCards: cards; width: 344; height: 510; shows: Tasks; titleField: "title"; bodyField: "priority"; layout: "stack"; in: TodoCol; fill: yes
+- DoingCol: container; width: 368; height: 576; layout: "column"; gap: 10; padding: 12; in: ColumnsRow; fill: yes
+- DoingHead: text "DOING"; width: 344; height: 28; colour: "#d97706"; in: DoingCol
+- DoingCards: cards; width: 344; height: 510; shows: Tasks; titleField: "title"; bodyField: "priority"; layout: "stack"; in: DoingCol; fill: yes
+- DoneCol: container; width: 368; height: 576; layout: "column"; gap: 10; padding: 12; in: ColumnsRow; fill: yes
+- DoneHead: text "DONE"; width: 344; height: 28; colour: "#2fa36b"; in: DoneCol
+- DoneCards: cards; width: 344; height: 510; shows: Tasks; titleField: "title"; bodyField: "priority"; layout: "stack"; in: DoneCol; fill: yes
 - StatusMsg: text "Click a To do card to start it, a Doing card to finish it, or a Done card to move it back."; x: 24; y: 664; width: 1152; height: 36
 
 ## Screen starts

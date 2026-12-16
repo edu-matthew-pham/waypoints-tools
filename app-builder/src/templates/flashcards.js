@@ -3,7 +3,7 @@ export default {
   title: 'Flashcards & Quiz Trainer',
   tier: 'common',
   blurb: 'Flip cards, track your score and streak, and retry only the ones you missed. Edit the Deck table in the sidebar for any subject.',
-  tags: ['Tables', 'Functions', 'Sound'],
+  tags: ['Tables', 'Container', 'Functions', 'Sound'],
   text: `# App Flashcards & Quiz Trainer
 - variable index = 0
 - variable flipped = 0
@@ -33,26 +33,20 @@ export default {
 - TopicText.text = "{Deck[index].topic}  ·  Card {index + 1} of {count(Deck)}"
 - CardText.text = if(flipped == 1, Deck[index].back, Deck[index].front)
 - FlipBtn.text = if(flipped == 1, "Show question", "Flip card")
-- Show FlipBtn
-- Show GotItBtn
-- Show MissedBtn
+- Show ActionRow
 - Hide RetryBtn
 ## Else if retryMode == 1 and index < count(Missed)
 - done = 0
 - TopicText.text = "Retry missed  ·  {Missed[index].topic}  ·  {index + 1} of {count(Missed)}"
 - CardText.text = if(flipped == 1, Missed[index].back, Missed[index].front)
 - FlipBtn.text = if(flipped == 1, "Show question", "Flip card")
-- Show FlipBtn
-- Show GotItBtn
-- Show MissedBtn
+- Show ActionRow
 - Hide RetryBtn
 ## Else
 - done = 1
 - TopicText.text = "Session complete"
 - CardText.text = if(count(Missed) > 0, "Round finished! Score: {score}. Choose Retry missed to practise the {count(Missed)} card(s) you marked.", "Every card mastered! Final score: {score}.")
-- Hide FlipBtn
-- Hide GotItBtn
-- Hide MissedBtn
+- Hide ActionRow
 ### count(Missed) > 0
 - Show RetryBtn
 ### Else
@@ -61,17 +55,20 @@ export default {
 - Play Sfx
 
 # Screen Study
-- Title: text "Flashcards"; x: 24; y: 20; width: 320; height: 36
-- StatsText: text "Score: 0  ·  Streak: 0  ·  Best: 0"; x: 360; y: 24; width: 416; height: 28
-- CardBox: box; x: 24; y: 74; width: 752; height: 300; colour: "#eef4ff"
-- TopicText: text ""; x: 48; y: 94; width: 704; height: 28; colour: "#2f6fdd"
-- CardText: text ""; x: 48; y: 146; width: 704; height: 190
-- FlipBtn: button "Flip card"; x: 24; y: 396; width: 220; height: 48; colour: "#2f6fdd"
-- GotItBtn: button "Got it ✓"; x: 264; y: 396; width: 240; height: 48; colour: "#2fa36b"
-- MissedBtn: button "Review again"; x: 524; y: 396; width: 252; height: 48; colour: "#d97706"
+- HeaderRow: container; x: 24; y: 18; width: 752; height: 38; layout: "row"; gap: 16; padding: 0; align: center; border: no
+- Title: text "Flashcards"; width: 320; height: 36; in: HeaderRow
+- StatsText: text "Score: 0  ·  Streak: 0  ·  Best: 0"; width: 416; height: 28; in: HeaderRow; fill: yes
+- CardPanel: container; x: 24; y: 74; width: 752; height: 300; layout: "column"; gap: 16; padding: 22; colour: "#eef4ff"
+- TopicText: text ""; width: 704; height: 28; colour: "#2f6fdd"; in: CardPanel
+- CardText: text ""; width: 704; height: 190; in: CardPanel; fill: yes
+- ActionRow: container; x: 24; y: 396; width: 752; height: 48; layout: "row"; gap: 16; padding: 0; border: no
+- FlipBtn: button "Flip card"; width: 220; height: 48; colour: "#2f6fdd"; in: ActionRow; fill: yes
+- GotItBtn: button "Got it ✓"; width: 240; height: 48; colour: "#2fa36b"; in: ActionRow; fill: yes
+- MissedBtn: button "Review again"; width: 240; height: 48; colour: "#d97706"; in: ActionRow; fill: yes
 - RetryBtn: button "Retry missed"; x: 24; y: 396; width: 360; height: 48; hidden: yes; colour: "#7c3aed"
-- RestartBtn: button "Restart deck"; x: 24; y: 462; width: 220; height: 42
-- TipText: text "Tip: Edit or paste your own questions into the Deck table in the left sidebar."; x: 264; y: 468; width: 512; height: 36
+- FooterRow: container; x: 24; y: 462; width: 752; height: 44; layout: "row"; gap: 16; padding: 0; align: center; border: no
+- RestartBtn: button "Restart deck"; width: 220; height: 42; in: FooterRow
+- TipText: text "Tip: Edit or paste your own questions into the Deck table in the left sidebar."; width: 512; height: 36; in: FooterRow; fill: yes
 - Sfx: sound; x: 24; y: 520; width: 260; height: 52; hidden: yes; sound: Sounds.chime; player: no
 
 ## Screen starts

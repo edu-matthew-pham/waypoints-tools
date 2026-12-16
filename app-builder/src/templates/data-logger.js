@@ -3,7 +3,7 @@ export default {
   title: 'Experiment & Prac Data Logger',
   tier: 'data',
   blurb: 'Record repeated science trials, auto-calculate averages with a Return function, sort rows, and plot a live Line Chart.',
-  tags: ['Charts', 'Tables', 'Functions', 'Remember'],
+  tags: ['Charts', 'Tables', 'Container', 'Functions', 'Remember'],
   text: `# App Experiment Data Logger
 - size: wide
 - extension charts
@@ -40,17 +40,21 @@ export default {
 # Screen Lab
 - Title: text "Experiment Data Logger (Ramp Height vs Roll Time)"; x: 24; y: 16; width: 760; height: 34
 - StatsText: text ""; x: 24; y: 54; width: 760; height: 28; colour: "#2f6fdd"
-- LabelInput: text input ""; x: 24; y: 94; width: 150; height: 42
-- T1Input: text input ""; x: 184; y: 94; width: 92; height: 42
-- T2Input: text input ""; x: 286; y: 94; width: 92; height: 42
-- T3Input: text input ""; x: 388; y: 94; width: 92; height: 42
-- AddBtn: button "Add trial"; x: 492; y: 94; width: 120; height: 42; colour: "#2fa36b"
-- SortLabelBtn: button "Sort by label"; x: 24; y: 150; width: 148; height: 36
-- SortAvgBtn: button "Sort by avg"; x: 184; y: 150; width: 148; height: 36
-- HintText: text "Enter label + 3 readings (e.g. 50 cm, 0.85, 0.82, 0.86). Click a row to delete an outlier."; x: 344; y: 156; width: 832; height: 28
-- TrialsTable: table; x: 24; y: 198; width: 588; height: 486; shows: Trials
-- ChartHead: text "Average time by ramp height"; x: 636; y: 198; width: 540; height: 30
-- TrendChart: chart; x: 636; y: 234; width: 540; height: 450; shows: Trials; chartType: "line"; xField: "label"; yField: "avg"
+- InputRow: container; x: 24; y: 92; width: 620; height: 42; layout: "row"; gap: 10; padding: 0; border: no
+- LabelInput: text input ""; width: 150; height: 42; in: InputRow; fill: yes
+- T1Input: text input ""; width: 92; height: 42; in: InputRow
+- T2Input: text input ""; width: 92; height: 42; in: InputRow
+- T3Input: text input ""; width: 92; height: 42; in: InputRow
+- AddBtn: button "Add trial"; width: 120; height: 42; colour: "#2fa36b"; in: InputRow
+- SortRow: container; x: 24; y: 148; width: 1152; height: 36; layout: "row"; gap: 12; padding: 0; align: center; border: no
+- SortLabelBtn: button "Sort by label"; width: 148; height: 36; in: SortRow
+- SortAvgBtn: button "Sort by avg"; width: 148; height: 36; in: SortRow
+- HintText: text "Enter label + 3 readings (e.g. 50 cm, 0.85, 0.82, 0.86). Click a row to delete an outlier."; width: 820; height: 28; in: SortRow; fill: yes
+- MainRow: container; x: 24; y: 198; width: 1152; height: 486; layout: "row"; gap: 24; padding: 0; border: no
+- TrialsTable: table; width: 588; height: 486; shows: Trials; in: MainRow; fill: yes
+- ChartCol: container; width: 540; height: 486; layout: "column"; gap: 8; padding: 0; border: no; in: MainRow
+- ChartHead: text "Average time by ramp height"; width: 540; height: 28; in: ChartCol
+- TrendChart: chart; width: 540; height: 450; shows: Trials; chartType: "line"; xField: "label"; yField: "avg"; in: ChartCol; fill: yes
 
 ## Screen starts
 - RefreshStats()

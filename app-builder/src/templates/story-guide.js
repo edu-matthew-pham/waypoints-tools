@@ -10,6 +10,9 @@ export default {
 - list Inventory = []
 
 # All screens
+## Screen starts
+- BagText.text = if(count(Inventory) > 0, "Bag: {join(Inventory, ", ")}", "Bag: empty")
+
 ## RestartBtn clicked
 - Clear Inventory
 - ending = ""
@@ -24,9 +27,6 @@ export default {
 - RidgeBtn: button "Climb the rocky ridge →"; x: 404; y: 306; width: 372; height: 52; colour: "#7c3aed"
 - BagText: text "Bag: empty"; x: 24; y: 396; width: 752; height: 32; colour: "#94a3b8"
 - Tip: text "Open the Map tab in App Builder to see every branching route as a wireflow!"; x: 24; y: 520; width: 752; height: 36; colour: "#94a3b8"
-
-## Screen starts
-- BagText.text = if(count(Inventory) > 0, "Bag: {join(Inventory, ", ")}", "Bag: empty")
 
 ## TakeLanternBtn clicked
 ### Inventory contains "Lantern"
@@ -51,9 +51,6 @@ export default {
 - UpRidgeBtn: button "Climb up to the ridge →"; x: 404; y: 306; width: 372; height: 52; colour: "#7c3aed"
 - BagText: text ""; x: 24; y: 396; width: 752; height: 32; colour: "#94a3b8"
 
-## Screen starts
-- BagText.text = if(count(Inventory) > 0, "Bag: {join(Inventory, ", ")}", "Bag: empty")
-
 ## TakeMapBtn clicked
 ### Inventory contains "Map"
 - BagText.text = "You already have the Map."
@@ -76,9 +73,6 @@ export default {
 - CabinBtn: button "Head down to the cabin →"; x: 404; y: 260; width: 372; height: 52; colour: "#2563eb"
 - BagText: text ""; x: 24; y: 348; width: 752; height: 32; colour: "#94a3b8"
 
-## Screen starts
-- BagText.text = if(count(Inventory) > 0, "Bag: {join(Inventory, ", ")}", "Bag: empty")
-
 ## ShortcutBtn clicked
 ### Inventory contains "Lantern"
 - ending = "With your lantern lighting every step, you reach the lookout tower before nightfall!"
@@ -97,9 +91,6 @@ export default {
 - RadioBtn: button "Use the trail map & radio →"; x: 24; y: 260; width: 360; height: 52; colour: "#2fa36b"
 - TrailBtn: button "Walk the main fire trail →"; x: 404; y: 260; width: 372; height: 52; colour: "#f59e0b"
 - BagText: text ""; x: 24; y: 348; width: 752; height: 32; colour: "#94a3b8"
-
-## Screen starts
-- BagText.text = if(count(Inventory) > 0, "Bag: {join(Inventory, ", ")}", "Bag: empty")
 
 ## RadioBtn clicked
 ### Inventory contains "Map"
