@@ -20,6 +20,63 @@ inputs, driven by an event sheet: *when this happens, do that*. Runs in the brow
 `src/` is the source; `index.html` is built from it (`tools/build.mjs`) and committed, so the site needs no build step.
 Rebuild and commit `index.html` with every change to `src/`. The same build writes the guide, `guide/index.html`.
 
+## Make an app with text or AI (16 Dec 2026)
+
+For teachers and makers who want a first version fast. No AI is built in: App Builder writes a prompt, you use whatever AI
+your school allows, and App Builder checks the answer before it becomes an app. Nothing is sent anywhere by App Builder.
+Shown at Level 4 on the plain address; hidden in guided tutorials, on locked lesson links and below Level 4. Plan and
+reasons: ROADMAP § 17.
+
+1. **Open the AI dialog.** Click **AI** in the top bar. Choose **Start a new app** (or **Edit this app**, which adds the
+   current app's event text to the prompt, so a template can be the starting point). Describe the app, pick the screen
+   size and theme, and tick any **extensions** it should use. Leave **Allow custom HTML Embed** off unless the app needs a
+   widget the blocks can't make: Core blocks come first, then extensions, then Embed, and an app with an Embed can't be
+   shared as a link.
+2. **Copy prompt**, paste it into your AI chat. The prompt lists exactly the blocks, objects and layout (Container, Tabs)
+   this version of App Builder has, with a worked example.
+3. **Paste the reply** into tab 2, **Paste & build**, and press **Read it**. Every line is checked. A line it can't read
+   is listed with its number and a hint ("did you mean…?"). **Copy errors for AI** puts that list on the clipboard to paste
+   back into the chat; one round usually fixes it. Older-style lines still read, with a note and **Fix these**.
+4. **Make the app.** The app you had goes into **Recent**. Check it on the Design, Events and Run tabs and change it by
+   hand: the blocks are the same ones a lesson uses.
+5. **Share** (see below), or **Save** to keep an editable file.
+
+If you are learning to build apps, ask the AI to guide you step by step rather than build the whole app: the dialog says
+the same. For the same reason, **Tutorials** stay AI-free.
+
+**Share & export.** **Save** keeps the editable file (`.app.json` / `.app.zip`, or your drive). **Share** is for finished
+output. At Level 4 it has three tabs:
+- **Link:** `#play=` (anyone can run it) and an editable-copy link, with an optional class starter (`?level=`, `lock=1`).
+  Apps with their own pictures, sounds or Embed pages don't fit in a link; the tab says so and points to the next one.
+- **Web app (.html):** one file that runs the app anywhere (a school site, GitHub Pages, double-click). It holds a play-only
+  copy of the player (`player-shell.html`, built by `npm run build`), your app, and a small "Made with App Builder" link.
+  Built-in sounds and Pattern Trainer models load from tools.learningwaypoints.com, so those need the internet. **Open…**
+  can read an exported `.html` back in if the editable file is lost.
+- **Spec (.md):** a readable description of the app (screens, a Mermaid flow chart, tables and variables, the event text,
+  Embed code) to download or copy, plus **Copy Dev / AI handoff** to hand it to a developer or an AI coding tool, for
+  Vanilla HTML/JS, React, Python or a plain brief. Not a code export: use the web app for something that runs as is.
+
+On locked lesson links and below Level 4, Share is the plain link dialog, as before.
+
+**For AI tools that can run code** (Claude Code, Codex, a chat with a code sandbox): `checker.mjs` (built beside
+`index.html`, Node 20+, no install) checks event text and runs it headless:
+
+    node checker.mjs app.md --click AddBtn --type Name=Sam --advance 1000 --json
+
+It prints PASS or FAIL, errors with line numbers, and afterwards the variables, object text and toasts; exit code 0 is a
+pass. Source: `tools/check-app.mjs`; tests: `tests/check-app.test.js`.
+
+**Testing the prompt.** `tests/evals/`: five app ideas (`cases.json`) and a runner. `node tests/evals/run.mjs prompts`
+writes the prompts; give each to a model, save its reply as `<id>.md`, then `node tests/evals/run.mjs grade <folder>`.
+A reply passes if it reads with no errors and runs headless with no runtime errors. Replies from the two runs in the
+roadmap are in `tests/evals/replies/`, and `tests/evals.test.js` checks the grader against them. Run it again after
+changing `src/core/ai-prompt.js` or adding blocks. The grader checks that an app reads and runs, not that it does what was
+asked.
+
+Code: `core/ai-prompt.js` (prompt, Embed fences, error text), `ui/ai-create-dialog.js`, `ui/paste-text.js` (the paste and
+check panel, also behind **New app from text…**), `core/spec-export.js`, `standalone-export.js`, `standalone-player.js`,
+`ui/share-dialog.js`.
+
 ## Lesson links
 
 Add these to `https://tools.learningwaypoints.com/app-builder/`:
