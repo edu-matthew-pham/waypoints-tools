@@ -65,7 +65,7 @@ export class Runtime {
     this.depth = 0;        // how many function calls deep we are
     this.mentions = new WeakMap(); // condition/action -> object names it mentions (functions skip absent ones)
     this.midi = { note: 0, velocity: 0, channel: 1, cc: 0, value: 0, device: '' };
-    this.model = { label: '', confidence: 0, scores: {} };
+    this.model = { label: '', confidence: 0, scores: {}, classes: [], probs: [] };
   }
 
   // ---------- lifecycle ----------
@@ -258,7 +258,10 @@ export class Runtime {
   classifyPicture(picture) { this.hooks.classify?.(this.project.model, picture); }
   modelResult(res) {
     if (!res) return;
-    this.model = { label: String(res.label || ''), confidence: Number(res.confidence) || 0, scores: { ...(res.scores || {}) } };
+    const scores = { ...(res.scores || {}) };
+    const classes = Array.isArray(res.classes) ? [...res.classes] : Object.keys(scores);
+    const probs = Array.isArray(res.probs) ? [...res.probs] : classes.map((c) => Number(scores[c]) || 0);
+    this.model = { label: String(res.label || ''), confidence: Number(res.confidence) || 0, scores, classes, probs };
     this.#changed();
     this.fire('modelResult', {});
   }
@@ -516,7 +519,7 @@ export class Runtime {
           return this.midi[p];
         }
         if (o === 'Model' && !this.objects.has(o)) {
-          if (!(p in this.model)) throw new ExprError('Model has: Model.label, Model.confidence, Model.scores');
+          if (!(p in this.model)) throw new ExprError('Model has: Model.label, Model.confidence, Model.scores, Model.classes, Model.probs');
           return this.model[p];
         }
         const list = this.pickList(ctx, o);
@@ -643,6 +646,7 @@ export class Runtime {
         };
         for (const [k, v] of Object.entries(kind.extra || {})) inst.props[k] = d[k] ?? v;
         if (d.filterMode) inst.props.filterMode = d.filterMode;
+        if (d.valign) inst.props.valign = d.valign;
         if (kind.exposes?.includes('playing')) inst.props.playing = false;
         if (od.kind === 'drawing') { inst.props.lines = 0; inst.props.picture = ''; }
         if (od.kind === 'recorder') Object.assign(inst.props, { file: '', length: 0, start: 0, end: 0, recording: false });

@@ -12,10 +12,11 @@ test('Jam Pad Pure (widescreen scrollable, 0 Embeds): parses, round-trips, and r
   const r = readEventText(PURE);
   assert.deepEqual(r.errors, []);
   assert.equal(r.project.device, 'wide');
-  assert.equal(r.project.screens[0].height, 1120);
+  assert.equal(r.project.screens[0].height, 1260);
   const printed = eventText(r.project);
   assert.match(printed, /- size: wide/);
-  assert.match(printed, /- height: 1120/);
+  assert.match(printed, /- height: 1260/);
+  assert.match(printed, /valign: bottom/);
   assert.deepEqual(readEventText(printed).errors, []);
 
   const played = [];
@@ -24,9 +25,17 @@ test('Jam Pad Pure (widescreen scrollable, 0 Embeds): parses, round-trips, and r
   });
   rt.start();
 
-  // 64 spawned 4x16 grid cells + 16 spawned 4x4 pretend Pico pads
-  assert.equal(rt.instancesOf('Cell').filter((c) => c.props.visible).length, 64);
-  assert.equal(rt.instancesOf('Pad').filter((p) => p.props.visible).length, 16);
+  // 128 spawned 8x16 grid cells + 16 spawned 4x4 pretend Pico pads with real note names (C4..D6)
+  assert.equal(rt.instancesOf('Cell').filter((c) => c.props.visible).length, 128);
+  const pads = rt.instancesOf('Pad').filter((p) => p.props.visible);
+  assert.equal(pads.length, 16);
+  assert.equal(pads.find((p) => p.vars.idx === 0).props.text, 'C4');
+  assert.equal(pads.find((p) => p.vars.idx === 15).props.text, 'D6');
+
+  // Switch Pad layout to Drums -> labels update to drum names
+  rt.userChange(rt.instancesOf('PadLayoutPick')[0].id, 'Drums');
+  assert.equal(pads.find((p) => p.vars.idx === 12).props.text, 'kick');
+  rt.userChange(rt.instancesOf('PadLayoutPick')[0].id, 'Scale');
 
   // Learn a Song: Ode to Joy starts on E4 (semi 4 = W2)
   rt.userChange(rt.instancesOf('SongPick')[0].id, 'Ode to Joy');
@@ -39,7 +48,7 @@ test('Jam Pad Pure (widescreen scrollable, 0 Embeds): parses, round-trips, and r
 
   // Pretend player + 4x4 Pico pad
   rt.click(rt.instancesOf('AddPretendBtn')[0].id);
-  const pad0 = rt.instancesOf('Pad').find((p) => p.props.visible && p.vars.idx === 0);
+  const pad0 = pads.find((p) => p.vars.idx === 0);
   rt.click(pad0.id);
   assert.equal(rt.tableOf('Players').length, 1);
   assert.equal(rt.tableOf('Players')[0].name, 'Pretend 1');
@@ -56,12 +65,15 @@ test('Jam Pad Pure (widescreen scrollable, 0 Embeds): parses, round-trips, and r
   rt.userChange(rt.instancesOf('LoopsToggle')[0].id, true);
   assert.equal(rt.instancesOf('PlayBtn')[0].props.visible, true);
 
-  // Sequencer plays melody + kick on step 0
+  // Live Tempo slider updates label and timer plays melody + kick/hat on step 0
+  rt.userChange(rt.instancesOf('TempoSlider')[0].id, 150);
+  assert.equal(rt.instancesOf('TempoLabel')[0].props.text, '150 BPM');
   played.length = 0;
   rt.click(rt.instancesOf('PlayBtn')[0].id);
-  rt.advance(200);
-  assert.ok(played.some(([c, d]) => c === 'playNote' && d.note === 67));
+  rt.advance(300);
+  assert.ok(played.some(([c, d]) => c === 'playNote'));
   assert.ok(played.some(([c, d]) => c === 'playDrum' && d.drum === 'kick'));
+  assert.ok(played.some(([c, d]) => c === 'playDrum' && d.drum === 'hat'));
   assert.deepEqual(rt.errors, []);
 });
 

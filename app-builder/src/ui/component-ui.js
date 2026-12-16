@@ -82,6 +82,16 @@ export const RENDER = {
   // colour: '' is the app's own style; a Button's label turns white or dark to stay readable on its fill
   button: { make: () => h('button', { type: 'button' }), write: (inner, p) => {
     setText(inner, p);
+    const va = p.valign || '';
+    if ((inner.dataset.va || '') !== va) {
+      inner.dataset.va = va;
+      inner.style.display = va ? 'flex' : '';
+      inner.style.justifyContent = va ? 'center' : '';
+      inner.style.alignItems = va === 'bottom' ? 'flex-end' : va === 'top' ? 'flex-start' : '';
+      inner.style.paddingBottom = va === 'bottom' ? '10px' : '';
+      inner.style.paddingTop = va === 'top' ? '10px' : '';
+      inner.style.whiteSpace = va ? 'pre-line' : '';
+    }
     if ((inner.dataset.c || '') === (p.color || '')) return;
     inner.dataset.c = p.color || '';
     inner.style.background = p.color || ''; inner.style.borderColor = p.color || '';
@@ -422,7 +432,10 @@ export const RENDER = {
         const body = rec && bField ? (Array.isArray(r[bField]) ? r[bField].join(', ') : String(r[bField] ?? '')) : '';
         const pic = rec && picField ? r[picField] : (!rec && isPicValue(r) ? r : '');
         const card = h('div', { class: 'lst-row card-item' + (p.selected === i ? ' sel' : ''), role: 'listitem', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null });
-        if (pic && isPicValue(pic)) card.append(h('img', { class: 'card-pic', src: pictures.lookup(pic), alt: '' }));
+        if (pic && (p.pictureFields?.includes(picField) || isPicValue(pic))) {
+          const src = pictures.lookup(pic);
+          if (src) card.append(h('img', { class: 'card-pic', src, alt: '' }));
+        }
         card.append(h('div', { class: 'card-title' }, title || `Item ${i + 1}`));
         if (body) card.append(h('div', { class: 'card-body' }, body));
         return card;

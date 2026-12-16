@@ -6,49 +6,61 @@
 - group WhiteKeys = [W0, W1, W2, W3, W4, W5, W6, W7, W8, W9, W10, W11, W12, W13, W14]
 - group BlackKeys = [B0, B1, B2, B3, B4, B5, B6, B7, B8, B9]
 - group AllKeys = [W0, W1, W2, W3, W4, W5, W6, W7, W8, W9, W10, W11, W12, W13, W14, B0, B1, B2, B3, B4, B5, B6, B7, B8, B9]
-- group DrumPads = [KickBtn, SnareBtn, HatBtn, ClapBtn]
-- group LoopPanel = [LoopBg, LoopHead, PlayBtn, ScalePick, ClearGridBtn, RowLab0, RowLab1, RowLab2, RowLab3, Playhead, Cell]
+- group LoopPanel = [LoopBg, LoopHead, PlayBtn, TempoLabel, TempoSlider, ScalePick, LoopPresetPick, ClearGridBtn, RowLab0, RowLab1, RowLab2, RowLab3, RowLab4, RowLab5, RowLab6, RowLab7, Playhead, Cell]
 - variable octave = 4
 - variable wave = "triangle"
+- variable keyMode = "Scale"
+- variable pianoHidden = 0
 - variable playing = 0
 - variable hearing = 0
+- variable hearStep = 0.35
 - variable hearPos = 0
 - variable step = 0
 - variable r = 0
 - variable padIdx = 0
+- variable padLayout = "Scale"
 - variable learnMode = 0
 - variable lightsOn = 1
 - variable songPos = 0
 - variable streak = 0
 - variable targetSemi = -1
+- variable nextSemi = -1
 - variable pretendCount = 0
 - variable activePlayer = ""
 - variable padMode = 0
+- list ScaleLowKeys = ["A", "S", "D", "F", "G", "H", "J", "K"]
+- list ScaleHighKeys = ["Q", "W", "E", "R", "T", "Y", "U", "I"]
 - list WhiteKeyChars = ["A", "S", "D", "F", "G", "H", "J", "K"]
 - list WhiteSemis = [0, 2, 4, 5, 7, 9, 11, 12]
 - list BlackKeyChars = ["W", "E", "T", "Y", "U"]
 - list BlackSemis = [1, 3, 6, 8, 10]
 - list PadKeyChars = ["1", "2", "3", "4", "Q", "W", "E", "R", "A", "S", "D", "F", "Z", "X", "C", "V"]
-- list NoteLabels = ["C4", "C#4", "D4", "D#4", "E4", "F4", "F#4", "G4", "G#4", "A4", "A#4", "B4", "C5", "C#5", "D5", "D#5", "E5", "F5", "F#5", "G5", "G#5", "A5", "A#5", "B5", "C6"]
-- list ScaleSemis = [0, 2, 4, 5, 7, 9, 11, 12]
+- list PadScaleSemis = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24, 26]
+- list PadScaleNames = ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5", "E5", "F5", "G5", "A5", "B5", "C6", "D6"]
+- list PadChromNames = ["C4", "C#4", "D4", "D#4", "E4", "F4", "F#4", "G4", "G#4", "A4", "A#4", "B4", "C5", "C#5", "D5", "D#5"]
+- list PadDrumNames = ["hat", "hat", "clap", "clap", "hat", "snare", "snare", "clap", "snare", "snare", "hat", "clap", "kick", "snare", "hat", "kick"]
+- list NoteLabels = ["C4", "C#4", "D4", "D#4", "E4", "F4", "F#4", "G4", "G#4", "A4", "A#4", "B4", "C5", "C#5", "D5", "D#5", "E5", "F5", "F#5", "G5", "G#5", "A5", "A#5", "B5", "C6", "C#6", "D6"]
+- list ScaleSemis = [0, 2, 4, 7, 9, 12, 14, 16]
 - list ActiveSong = []
-- list Grid = [[1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0], [0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1], [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0]]
+- list Grid = [[1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0], [0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], [0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1], [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0], [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0]]
 - table Scales: name, semis (list)
 
   | name | semis |
   |---|---|
+  | Pentatonic | [0, 2, 4, 7, 9, 12, 14, 16] |
   | C Major | [0, 2, 4, 5, 7, 9, 11, 12] |
   | A Minor | [-3, -1, 0, 2, 4, 5, 7, 9] |
-  | Pentatonic | [0, 2, 4, 7, 9, 12, 14, 16] |
 
 - table Songs: title, semis (list)
 
   | title | semis |
   |---|---|
   | Off | [] |
-  | Ode to Joy | [4, 4, 5, 7, 7, 5, 4, 2, 0, 0, 2, 4, 4, 2, 2] |
-  | Twinkle Twinkle | [0, 0, 7, 7, 9, 9, 7, 5, 5, 4, 4, 2, 2, 0] |
-  | Mary Had a Little Lamb | [4, 2, 0, 2, 4, 4, 4, 2, 2, 2, 4, 7, 7] |
+  | Twinkle Twinkle | [0, 0, 7, 7, 9, 9, 7, 5, 5, 4, 4, 2, 2, 0, 7, 7, 5, 5, 4, 4, 2, 7, 7, 5, 5, 4, 4, 2] |
+  | Ode to Joy | [4, 4, 5, 7, 7, 5, 4, 2, 0, 0, 2, 4, 4, 2, 2, 4, 4, 5, 7, 7, 5, 4, 2, 0, 0, 2, 4, 2, 0, 0] |
+  | Frère Jacques | [12, 14, 16, 12, 12, 14, 16, 12, 16, 17, 19, 16, 17, 19, 19, 21, 19, 17, 16, 12, 12, 7, 12] |
+  | Row Row Row Your Boat | [0, 0, 0, 2, 4, 4, 2, 4, 5, 7, 12, 12, 12, 7, 7, 7, 4, 4, 4, 0, 0, 0, 7, 5, 4, 2, 0] |
+  | Happy Birthday | [7, 7, 9, 7, 12, 11, 7, 7, 9, 7, 14, 12, 7, 7, 19, 16, 12, 11, 9, 17, 17, 16, 12, 14, 12] |
 
 - table Players: name, source, lastNote
 
@@ -57,10 +69,11 @@
 - BlackKeys.colour = "#2b2433"
 ### learnMode == 1
 - targetSemi = ActiveSong[songPos]
+- nextSemi = ActiveSong[(songPos + 1) % count(ActiveSong)]
 #### lightsOn == 1
 ##### AllKeys.semi == targetSemi
 - AllKeys.colour = "#ffd43b"
-- GuideMsg.text = "Play: {NoteLabels[targetSemi]}  ·  Streak: {streak}"
+- GuideMsg.text = "Play: {NoteLabels[targetSemi]}  ·  Next: {NoteLabels[nextSemi]}  ·  Note {songPos + 1}/{count(ActiveSong)}  ·  Streak: {streak}"
 
 # Function HitSemi(semi, who)
 - Play note (octave + 1) * 12 + semi for 0.35
@@ -83,128 +96,148 @@
 #### row.name == pname
 - Players[index].lastNote = "MIDI {noteNum}"
 
+# Function PaintPads()
+## padLayout == "Scale"
+- Pad.text = "{PadScaleNames[Pad.idx]}"
+- Pad.colour = if(Pad.idx < 8, "#3a3150", "#2a2338")
+## padLayout == "Every note"
+- Pad.text = "{PadChromNames[Pad.idx]}"
+- Pad.colour = "#2a2338"
+## padLayout == "Drums"
+- Pad.text = "{PadDrumNames[Pad.idx]}"
+- Pad.colour = "#ff9f43"
+
+# Function PaintGrid()
+- Cell.on = Grid[Cell.row][Cell.col]
+- Cell.colour = if(Cell.on == 1, if(Cell.row < 5, "#8b6cff", "#ff9f43"), "#2a2338")
+
 # Screen Studio
-- height: 1120
+- height: 1260
 - TopBarBg: box; x: 0; y: 0; width: 1200; height: 58; colour: "#1b1624"
-- Brand: text "Jam Pad"; x: 20; y: 12; width: 140; height: 36; colour: "#f2eefa"
-- WavePick: dropdown; x: 180; y: 12; width: 140; height: 34; options: "triangle, sine, square, sawtooth"; value: "triangle"
-- OctDown: button "−"; x: 336; y: 12; width: 34; height: 34; colour: "#2a2338"
-- OctLabel: text "Oct 4"; x: 376; y: 16; width: 58; height: 26; colour: "#c7b8ff"
-- OctUp: button "+"; x: 438; y: 12; width: 34; height: 34; colour: "#2a2338"
+- Brand: text "Jam Pad"; x: 20; y: 12; width: 130; height: 34; colour: "#f2eefa"
+- WavePick: dropdown; x: 162; y: 12; width: 136; height: 34; options: "triangle, sine, square, sawtooth"; value: "triangle"
+- KeyModePick: dropdown; x: 310; y: 12; width: 146; height: 34; options: "Scale, Every note"; value: "Scale"
+- OctDown: button "−"; x: 470; y: 12; width: 34; height: 34; colour: "#2a2338"
+- OctLabel: text "Oct 4"; x: 510; y: 16; width: 58; height: 26; colour: "#c7b8ff"
+- OctUp: button "+"; x: 572; y: 12; width: 34; height: 34; colour: "#2a2338"
+- HidePianoBtn: button "Hide piano"; x: 622; y: 12; width: 112; height: 34; colour: "#2a2338"
 - LoopsToggle: toggle "Loops (advanced)"; x: 960; y: 14; width: 220; height: 32; on: yes
 
-- LearnBg: box; x: 20; y: 74; width: 1160; height: 106; colour: "#211b2c"
-- LearnHead: text "Learn a song — follow the gold keys"; x: 36; y: 84; width: 340; height: 26; colour: "#f2eefa"
-- SongPick: dropdown; x: 36; y: 118; width: 240; height: 38; shows: Songs; field: "title"
-- LightsPick: dropdown; x: 288; y: 118; width: 156; height: 38; options: "Wait for me, On my own"; value: "Wait for me"
-- HearBtn: button "▶ Hear it"; x: 456; y: 118; width: 110; height: 38; colour: "#8b6cff"
-- StartOverBtn: button "Start over"; x: 578; y: 118; width: 110; height: 38; colour: "#2a2338"
-- GuideMsg: text "Pick a song to light up keys, or play A–K / MIDI"; x: 706; y: 84; width: 456; height: 30; colour: "#ffd43b"
-- Judge: text ""; x: 706; y: 122; width: 456; height: 34; colour: "#3ddc97"
+- LearnBg: box; x: 20; y: 74; width: 1160; height: 108; colour: "#211b2c"
+- LearnHead: text "Learn a song — follow the lights"; x: 36; y: 84; width: 320; height: 26; colour: "#f2eefa"
+- SongPick: dropdown; x: 36; y: 118; width: 230; height: 38; shows: Songs; field: "title"
+- LightsPick: dropdown; x: 276; y: 118; width: 144; height: 38; options: "Wait for me, On my own"; value: "Wait for me"
+- SpeedPick: dropdown; x: 430; y: 118; width: 112; height: 38; options: "Medium, Slow, Full"; value: "Medium"
+- HearBtn: button "▶ Hear it"; x: 552; y: 118; width: 104; height: 38; colour: "#8b6cff"
+- StartOverBtn: button "Start over"; x: 666; y: 118; width: 104; height: 38; colour: "#2a2338"
+- GuideMsg: text "Pick a song to light up keys, or play A–K / Q–I / MIDI"; x: 786; y: 84; width: 380; height: 30; colour: "#ffd43b"
+- Judge: text ""; x: 786; y: 122; width: 380; height: 34; colour: "#3ddc97"
 
-- KeysBg: box; x: 20; y: 196; width: 1160; height: 236; colour: "#211b2c"
-- KeysHead: text "Keys — play along (laptop A–K + W E T Y U, mouse, or MIDI)"; x: 36; y: 206; width: 560; height: 26; colour: "#f2eefa"
-- W0: button "C (A)"; x: 36; y: 242; width: 72; height: 174; colour: "#fbfaff"
+- KeysBg: box; x: 20; y: 198; width: 1160; height: 236; colour: "#211b2c"
+- KeysHead: text "Keys — play along (A–K lower, Q–I upper, Z/X octave, or MIDI)"; x: 36; y: 208; width: 620; height: 26; colour: "#f2eefa"
+- W0: button "A\nC4"; x: 36; y: 244; width: 72; height: 174; colour: "#fbfaff"; valign: bottom
   - variable semi = 0
-- W1: button "D (S)"; x: 111; y: 242; width: 72; height: 174; colour: "#fbfaff"
+- W1: button "S\nD4"; x: 111; y: 244; width: 72; height: 174; colour: "#fbfaff"; valign: bottom
   - variable semi = 2
-- W2: button "E (D)"; x: 186; y: 242; width: 72; height: 174; colour: "#fbfaff"
+- W2: button "D\nE4"; x: 186; y: 244; width: 72; height: 174; colour: "#fbfaff"; valign: bottom
   - variable semi = 4
-- W3: button "F (F)"; x: 261; y: 242; width: 72; height: 174; colour: "#fbfaff"
+- W3: button "F\nF4"; x: 261; y: 244; width: 72; height: 174; colour: "#fbfaff"; valign: bottom
   - variable semi = 5
-- W4: button "G (G)"; x: 336; y: 242; width: 72; height: 174; colour: "#fbfaff"
+- W4: button "G\nG4"; x: 336; y: 244; width: 72; height: 174; colour: "#fbfaff"; valign: bottom
   - variable semi = 7
-- W5: button "A (H)"; x: 411; y: 242; width: 72; height: 174; colour: "#fbfaff"
+- W5: button "H\nA4"; x: 411; y: 244; width: 72; height: 174; colour: "#fbfaff"; valign: bottom
   - variable semi = 9
-- W6: button "B (J)"; x: 486; y: 242; width: 72; height: 174; colour: "#fbfaff"
+- W6: button "J\nB4"; x: 486; y: 244; width: 72; height: 174; colour: "#fbfaff"; valign: bottom
   - variable semi = 11
-- W7: button "C5 (K)"; x: 561; y: 242; width: 72; height: 174; colour: "#fbfaff"
+- W7: button "K · Q\nC5"; x: 561; y: 244; width: 72; height: 174; colour: "#fbfaff"; valign: bottom
   - variable semi = 12
-- W8: button "D5"; x: 636; y: 242; width: 72; height: 174; colour: "#fbfaff"
+- W8: button "W\nD5"; x: 636; y: 244; width: 72; height: 174; colour: "#fbfaff"; valign: bottom
   - variable semi = 14
-- W9: button "E5"; x: 711; y: 242; width: 72; height: 174; colour: "#fbfaff"
+- W9: button "E\nE5"; x: 711; y: 244; width: 72; height: 174; colour: "#fbfaff"; valign: bottom
   - variable semi = 16
-- W10: button "F5"; x: 786; y: 242; width: 72; height: 174; colour: "#fbfaff"
+- W10: button "R\nF5"; x: 786; y: 244; width: 72; height: 174; colour: "#fbfaff"; valign: bottom
   - variable semi = 17
-- W11: button "G5"; x: 861; y: 242; width: 72; height: 174; colour: "#fbfaff"
+- W11: button "T\nG5"; x: 861; y: 244; width: 72; height: 174; colour: "#fbfaff"; valign: bottom
   - variable semi = 19
-- W12: button "A5"; x: 936; y: 242; width: 72; height: 174; colour: "#fbfaff"
+- W12: button "Y\nA5"; x: 936; y: 244; width: 72; height: 174; colour: "#fbfaff"; valign: bottom
   - variable semi = 21
-- W13: button "B5"; x: 1011; y: 242; width: 72; height: 174; colour: "#fbfaff"
+- W13: button "U\nB5"; x: 1011; y: 244; width: 72; height: 174; colour: "#fbfaff"; valign: bottom
   - variable semi = 23
-- W14: button "C6"; x: 1086; y: 242; width: 72; height: 174; colour: "#fbfaff"
+- W14: button "I\nC6"; x: 1086; y: 244; width: 72; height: 174; colour: "#fbfaff"; valign: bottom
   - variable semi = 24
-- B0: button "C#"; x: 88; y: 242; width: 44; height: 102; colour: "#2b2433"
+- B0: button "C#"; x: 88; y: 244; width: 44; height: 98; colour: "#2b2433"; valign: bottom
   - variable semi = 1
-- B1: button "D#"; x: 163; y: 242; width: 44; height: 102; colour: "#2b2433"
+- B1: button "D#"; x: 163; y: 244; width: 44; height: 98; colour: "#2b2433"; valign: bottom
   - variable semi = 3
-- B2: button "F#"; x: 313; y: 242; width: 44; height: 102; colour: "#2b2433"
+- B2: button "F#"; x: 313; y: 244; width: 44; height: 98; colour: "#2b2433"; valign: bottom
   - variable semi = 6
-- B3: button "G#"; x: 388; y: 242; width: 44; height: 102; colour: "#2b2433"
+- B3: button "G#"; x: 388; y: 244; width: 44; height: 98; colour: "#2b2433"; valign: bottom
   - variable semi = 8
-- B4: button "A#"; x: 463; y: 242; width: 44; height: 102; colour: "#2b2433"
+- B4: button "A#"; x: 463; y: 244; width: 44; height: 98; colour: "#2b2433"; valign: bottom
   - variable semi = 10
-- B5: button "C#5"; x: 613; y: 242; width: 44; height: 102; colour: "#2b2433"
+- B5: button "C#5"; x: 613; y: 244; width: 44; height: 98; colour: "#2b2433"; valign: bottom
   - variable semi = 13
-- B6: button "D#5"; x: 688; y: 242; width: 44; height: 102; colour: "#2b2433"
+- B6: button "D#5"; x: 688; y: 244; width: 44; height: 98; colour: "#2b2433"; valign: bottom
   - variable semi = 15
-- B7: button "F#5"; x: 838; y: 242; width: 44; height: 102; colour: "#2b2433"
+- B7: button "F#5"; x: 838; y: 244; width: 44; height: 98; colour: "#2b2433"; valign: bottom
   - variable semi = 18
-- B8: button "G#5"; x: 913; y: 242; width: 44; height: 102; colour: "#2b2433"
+- B8: button "G#5"; x: 913; y: 244; width: 44; height: 98; colour: "#2b2433"; valign: bottom
   - variable semi = 20
-- B9: button "A#5"; x: 988; y: 242; width: 44; height: 102; colour: "#2b2433"
+- B9: button "A#5"; x: 988; y: 244; width: 44; height: 98; colour: "#2b2433"; valign: bottom
   - variable semi = 22
 
-- PlayersBg: box; x: 20; y: 448; width: 1160; height: 274; colour: "#211b2c"
-- PlayersHead: text "Players — Picos and MIDI keyboards"; x: 36; y: 458; width: 340; height: 26; colour: "#f2eefa"
-- AddPretendBtn: button "+ Add pretend player"; x: 36; y: 492; width: 190; height: 34; colour: "#8b6cff"
-- PadModeToggle: toggle "Laptop keys → Pico pad"; x: 238; y: 494; width: 210; height: 30
-- ClearPlayersBtn: button "Clear"; x: 460; y: 492; width: 72; height: 34; colour: "#2a2338"
-- PlayerCards: cards; x: 36; y: 536; width: 496; height: 170; shows: Players; titleField: name; bodyField: lastNote; layout: "grid"; cols: 2
-- PadHead: text "Pretend Pico 4×4 pad"; x: 556; y: 458; width: 220; height: 26; colour: "#c7b8ff"
-- Pad: button ""; x: 556; y: 492; width: 76; height: 48; hidden: yes; colour: "#2a2338"
+- PlayersBg: box; x: 20; y: 450; width: 1160; height: 278; colour: "#211b2c"
+- PlayersHead: text "Players — Picos and MIDI keyboards"; x: 36; y: 460; width: 340; height: 26; colour: "#f2eefa"
+- AddPretendBtn: button "+ Add pretend player"; x: 36; y: 494; width: 186; height: 34; colour: "#8b6cff"
+- PadModeToggle: toggle "Laptop keys → Pico pad"; x: 234; y: 496; width: 210; height: 30
+- ClearPlayersBtn: button "Clear"; x: 456; y: 494; width: 72; height: 34; colour: "#2a2338"
+- PlayerCards: cards; x: 36; y: 538; width: 492; height: 174; shows: Players; titleField: name; bodyField: lastNote; layout: "grid"; cols: 2
+- PadHead: text "Pretend Pico 4×4 pad (keys 1–4 / Q–R / A–F / Z–V)"; x: 556; y: 460; width: 420; height: 26; colour: "#c7b8ff"
+- PadLayoutPick: dropdown; x: 992; y: 456; width: 170; height: 32; options: "Scale, Every note, Drums"; value: "Scale"
+- Pad: button ""; x: 556; y: 496; width: 142; height: 48; hidden: yes; colour: "#2a2338"
   - variable idx = 0
-- DrumsHead: text "Quick drums"; x: 904; y: 458; width: 140; height: 26; colour: "#ff9f43"
-- KickBtn: button "kick"; x: 904; y: 492; width: 122; height: 98; colour: "#ff9f43"
-- SnareBtn: button "snare"; x: 1038; y: 492; width: 122; height: 98; colour: "#ff9f43"
-- HatBtn: button "hat"; x: 904; y: 602; width: 122; height: 98; colour: "#ff9f43"
-- ClapBtn: button "clap"; x: 1038; y: 602; width: 122; height: 98; colour: "#ff9f43"
 
-- LoopBg: box; x: 20; y: 738; width: 1160; height: 332; colour: "#211b2c"
-- LoopHead: text "Loop — click squares to build a 16-beat backing"; x: 36; y: 748; width: 420; height: 26; colour: "#f2eefa"
-- PlayBtn: button "▶ Play"; x: 36; y: 782; width: 116; height: 36; colour: "#8b6cff"
-- ScalePick: dropdown; x: 164; y: 782; width: 156; height: 36; shows: Scales; field: "name"
-- ClearGridBtn: button "Clear grid"; x: 332; y: 782; width: 106; height: 36; colour: "#2a2338"
-- RowLab0: text "Lead G"; x: 36; y: 850; width: 76; height: 28; colour: "#c7b8ff"
-- RowLab1: text "Lead E"; x: 36; y: 896; width: 76; height: 28; colour: "#c7b8ff"
-- RowLab2: text "Kick"; x: 36; y: 942; width: 76; height: 28; colour: "#ff9f43"
-- RowLab3: text "Snare"; x: 36; y: 988; width: 76; height: 28; colour: "#ff9f43"
-- Playhead: box; x: 120; y: 832; width: 60; height: 6; colour: "#3ddc97"
-- Cell: button ""; x: 120; y: 846; width: 60; height: 36; hidden: yes; colour: "#2a2338"
+- LoopBg: box; x: 20; y: 744; width: 1160; height: 472; colour: "#211b2c"
+- LoopHead: text "Loop — jam over a 16-beat backing"; x: 36; y: 754; width: 320; height: 26; colour: "#f2eefa"
+- PlayBtn: button "▶ Play"; x: 36; y: 788; width: 112; height: 36; colour: "#8b6cff"
+- TempoLabel: text "112 BPM"; x: 162; y: 794; width: 76; height: 26; colour: "#c7b8ff"
+- TempoSlider: slider; x: 242; y: 792; width: 160; height: 30; min: 60; max: 180; value: 112
+- ScalePick: dropdown; x: 416; y: 788; width: 146; height: 36; shows: Scales; field: "name"
+- LoopPresetPick: dropdown; x: 574; y: 788; width: 184; height: 36; options: "Pentatonic groove, Pop chords, Rock beat, Drums only, Empty"; value: "Pentatonic groove"
+- ClearGridBtn: button "Clear"; x: 770; y: 788; width: 82; height: 36; colour: "#2a2338"
+- RowLab0: text "Note 5"; x: 36; y: 856; width: 76; height: 26; colour: "#c7b8ff"
+- RowLab1: text "Note 4"; x: 36; y: 898; width: 76; height: 26; colour: "#c7b8ff"
+- RowLab2: text "Note 3"; x: 36; y: 940; width: 76; height: 26; colour: "#c7b8ff"
+- RowLab3: text "Note 2"; x: 36; y: 982; width: 76; height: 26; colour: "#c7b8ff"
+- RowLab4: text "Note 1"; x: 36; y: 1024; width: 76; height: 26; colour: "#c7b8ff"
+- RowLab5: text "Hi-hat"; x: 36; y: 1072; width: 76; height: 26; colour: "#ff9f43"
+- RowLab6: text "Snare"; x: 36; y: 1114; width: 76; height: 26; colour: "#ff9f43"
+- RowLab7: text "Kick"; x: 36; y: 1156; width: 76; height: 26; colour: "#ff9f43"
+- Playhead: box; x: 120; y: 838; width: 60; height: 6; colour: "#3ddc97"
+- Cell: button ""; x: 120; y: 852; width: 60; height: 34; hidden: yes; colour: "#2a2338"
   - variable row = 0
   - variable col = 0
   - variable on = 0
 
-- Status: text "Ready — play the 2-octave piano, plug in a Pico/MIDI keyboard, or toggle Loop squares"; x: 20; y: 1082; width: 1160; height: 28; colour: "#a79cba"
+- Status: text "Ready — play A–K / Q–I, plug in a Pico/MIDI keyboard, or build a 16-beat loop"; x: 20; y: 1226; width: 1160; height: 26; colour: "#a79cba"
 
 ## Screen starts
 - Synth.wave = wave
-### Repeat 4 times
+### Repeat 8 times
 - r = index
 #### Repeat 16 times
-- Create Cell at 120 + index * 65, 846 + r * 46
+- Create Cell at 120 + index * 65, if(r < 5, 852 + r * 42, 858 + r * 42)
 - Cell.row = r
 - Cell.col = index
-- Cell.on = Grid[r][index]
-- Cell.colour = if(Grid[r][index] == 1, if(r < 2, "#8b6cff", "#ff9f43"), "#2a2338")
 ### Repeat 4 times
 - r = index
 #### Repeat 4 times
 - padIdx = r * 4 + index
-- Create Pad at 556 + index * 82, 492 + r * 54
+- Create Pad at 556 + index * 152, 496 + r * 54
 - Pad.idx = padIdx
-- Pad.text = PadKeyChars[padIdx]
-- Pad.colour = if(r < 2, "#3a3150", "#2a2338")
+### Always
+- PaintGrid()
+- PaintPads()
 
 ## LoopsToggle switched
 ### LoopsToggle.on == true
@@ -212,9 +245,26 @@
 ### Else
 - Hide LoopPanel
 
+## HidePianoBtn clicked
+- pianoHidden = if(pianoHidden == 1, 0, 1)
+- HidePianoBtn.text = if(pianoHidden == 1, "Show piano", "Hide piano")
+### pianoHidden == 1
+- Hide AllKeys
+### Else
+- Show AllKeys
+
+## KeyModePick changed
+- keyMode = KeyModePick.value
+- Status.text = if(keyMode == "Scale", "Laptop keys: A–K lower octave, Q–I upper octave, Z/X octave", "Laptop keys: A–K white keys, W E T Y U black keys, Z/X octave")
+
 ## PadModeToggle switched
 - padMode = if(PadModeToggle.on == true, 1, 0)
-- Status.text = if(padMode == 1, "Laptop keys now play the 4×4 Pretend Pico pad", "Laptop keys now play the Piano")
+- Status.text = if(padMode == 1, "Laptop keys now play the 4×4 Pretend Pico pad (1–4 / Q–R / A–F / Z–V)", "Laptop keys now play the Piano")
+
+## PadLayoutPick changed
+- padLayout = PadLayoutPick.value
+- PaintPads()
+- Status.text = "Pico pad layout: {padLayout}"
 
 ## WavePick changed
 - wave = WavePick.value
@@ -239,11 +289,14 @@
 - learnMode = if(count(ActiveSong) > 0, 1, 0)
 - HighlightGuide()
 ### learnMode == 0
-- GuideMsg.text = "Pick a song to light up keys, or play A–K / MIDI"
+- GuideMsg.text = "Pick a song to light up keys, or play A–K / Q–I / MIDI"
 
 ## LightsPick changed
 - lightsOn = if(LightsPick.value == "Wait for me", 1, 0)
 - HighlightGuide()
+
+## SpeedPick changed
+- hearStep = if(SpeedPick.value == "Slow", 0.55, if(SpeedPick.value == "Full", 0.25, 0.38))
 
 ## HearBtn clicked
 ### count(ActiveSong) > 0
@@ -272,8 +325,16 @@
 ### activePlayer == ""
 - pretendCount += 1
 - activePlayer = "Pretend {pretendCount}"
-- HitSemi(semi = ScaleSemis[Pad.idx % count(ScaleSemis)], who = activePlayer)
-- RecordPlayer(pname = activePlayer, src = "pretend", noteNum = (octave + 1) * 12 + ScaleSemis[Pad.idx % count(ScaleSemis)])
+### padLayout == "Drums"
+- Play drum PadDrumNames[Pad.idx]
+- RecordPlayer(pname = activePlayer, src = "pretend", noteNum = Pad.idx)
+- Status.text = "{activePlayer}: {PadDrumNames[Pad.idx]}"
+### padLayout == "Every note"
+- HitSemi(semi = Pad.idx, who = activePlayer)
+- RecordPlayer(pname = activePlayer, src = "pretend", noteNum = (octave + 1) * 12 + Pad.idx)
+### Else
+- HitSemi(semi = PadScaleSemis[Pad.idx], who = activePlayer)
+- RecordPlayer(pname = activePlayer, src = "pretend", noteNum = (octave + 1) * 12 + PadScaleSemis[Pad.idx])
 
 ## PlayBtn clicked
 - playing = if(playing == 1, 0, 1)
@@ -281,10 +342,26 @@
 - PlayBtn.colour = if(playing == 1, "#3ddc97", "#8b6cff")
 - step = 0
 
+## TempoSlider moved
+- TempoLabel.text = "{TempoSlider.value} BPM"
+
+## LoopPresetPick changed
+### LoopPresetPick.value == "Pentatonic groove"
+- Grid = [[1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0], [0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], [0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1], [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0], [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0]]
+### LoopPresetPick.value == "Pop chords"
+- Grid = [[1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], [0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0], [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]]
+### LoopPresetPick.value == "Rock beat"
+- Grid = [[0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], [1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0]]
+### LoopPresetPick.value == "Drums only"
+- Grid = [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0]]
+### LoopPresetPick.value == "Empty"
+- Grid = [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]
+### Always
+- PaintGrid()
+
 ## ClearGridBtn clicked
-- Grid = [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]
-- Cell.on = 0
-- Cell.colour = "#2a2338"
+- Grid = [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]
+- PaintGrid()
 
 ## ScalePick changed
 - ScaleSemis = find(Scales, "name", ScalePick.value).semis
@@ -293,14 +370,10 @@
 ## Cell clicked
 - Cell.on = if(Cell.on == 1, 0, 1)
 - Grid[Cell.row][Cell.col] = Cell.on
-- Cell.colour = if(Cell.on == 1, if(Cell.row < 2, "#8b6cff", "#ff9f43"), "#2a2338")
+- Cell.colour = if(Cell.on == 1, if(Cell.row < 5, "#8b6cff", "#ff9f43"), "#2a2338")
 
 ## AllKeys clicked
 - HitSemi(semi = AllKeys.semi, who = "Piano")
-
-## DrumPads clicked
-- Play drum DrumPads.text
-- Status.text = "Drum: {DrumPads.text}"
 
 ## Key Any pressed
 ### padMode == 1
@@ -308,12 +381,30 @@
 ##### activePlayer == ""
 - pretendCount += 1
 - activePlayer = "Pretend {pretendCount}"
-- HitSemi(semi = ScaleSemis[indexOf(PadKeyChars, Key.last) % count(ScaleSemis)], who = activePlayer)
-- RecordPlayer(pname = activePlayer, src = "pretend", noteNum = (octave + 1) * 12 + ScaleSemis[indexOf(PadKeyChars, Key.last) % count(ScaleSemis)])
+##### padLayout == "Drums"
+- Play drum PadDrumNames[indexOf(PadKeyChars, Key.last)]
+##### padLayout == "Every note"
+- HitSemi(semi = indexOf(PadKeyChars, Key.last), who = activePlayer)
+- RecordPlayer(pname = activePlayer, src = "pretend", noteNum = (octave + 1) * 12 + indexOf(PadKeyChars, Key.last))
+##### Else
+- HitSemi(semi = PadScaleSemis[indexOf(PadKeyChars, Key.last)], who = activePlayer)
+- RecordPlayer(pname = activePlayer, src = "pretend", noteNum = (octave + 1) * 12 + PadScaleSemis[indexOf(PadKeyChars, Key.last)])
 ### Else
-#### indexOf(WhiteKeyChars, Key.last) >= 0
+#### Key.last == "Z"
+- octave = max(2, octave - 1)
+- OctLabel.text = "Oct {octave}"
+#### Key.last == "X"
+- octave = min(6, octave + 1)
+- OctLabel.text = "Oct {octave}"
+#### keyMode == "Scale"
+##### indexOf(ScaleLowKeys, Key.last) >= 0
+- HitSemi(semi = WhiteSemis[indexOf(ScaleLowKeys, Key.last)], who = "Keys")
+##### indexOf(ScaleHighKeys, Key.last) >= 0
+- HitSemi(semi = 12 + WhiteSemis[indexOf(ScaleHighKeys, Key.last)], who = "Keys")
+#### Else
+##### indexOf(WhiteKeyChars, Key.last) >= 0
 - HitSemi(semi = WhiteSemis[indexOf(WhiteKeyChars, Key.last)], who = "Keys")
-#### indexOf(BlackKeyChars, Key.last) >= 0
+##### indexOf(BlackKeyChars, Key.last) >= 0
 - HitSemi(semi = BlackSemis[indexOf(BlackKeyChars, Key.last)], who = "Keys")
 
 ## MIDI note pressed
@@ -327,7 +418,7 @@
 - Judge.text = "★ Nice!"
 - HighlightGuide()
 
-## Every 0.35 seconds
+## Every hearStep seconds
 ### hearing == 1
 - Play note (octave + 1) * 12 + ActiveSong[hearPos] for 0.3
 - hearPos += 1
@@ -335,16 +426,24 @@
 - hearing = 0
 - HearBtn.text = "▶ Hear it"
 
-## Every 0.2 seconds
+## Every 30 / TempoSlider.value seconds
 ### playing == 1
 - Playhead.x = 120 + step * 65
 #### Grid[0][step] == 1
 - Play note (octave + 1) * 12 + ScaleSemis[4] for 0.18
 #### Grid[1][step] == 1
-- Play note (octave + 1) * 12 + ScaleSemis[2] for 0.18
+- Play note (octave + 1) * 12 + ScaleSemis[3] for 0.18
 #### Grid[2][step] == 1
-- Play drum "kick"
+- Play note (octave + 1) * 12 + ScaleSemis[2] for 0.18
 #### Grid[3][step] == 1
+- Play note (octave + 1) * 12 + ScaleSemis[1] for 0.18
+#### Grid[4][step] == 1
+- Play note (octave + 1) * 12 + ScaleSemis[0] for 0.18
+#### Grid[5][step] == 1
+- Play drum "hat"
+#### Grid[6][step] == 1
 - Play drum "snare"
+#### Grid[7][step] == 1
+- Play drum "kick"
 #### Always
 - step = (step + 1) % 16

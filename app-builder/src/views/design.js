@@ -114,6 +114,14 @@ export function initDesign(root) {
 
     // extra fields for components that have more than text and size
     const extra = [];
+    if (obj.kind === 'button') {
+      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Label position'),
+        h('select', { class: 'ctl', 'data-ab': 'prop:valign', 'aria-label': 'Label position',
+          onchange: (e) => { if (e.target.value) inst.valign = e.target.value; else delete inst.valign; hooks.commit(); } },
+          h('option', { value: '', selected: !inst.valign }, 'Middle'),
+          h('option', { value: 'top', selected: inst.valign === 'top' }, 'Top'),
+          h('option', { value: 'bottom', selected: inst.valign === 'bottom' }, 'Bottom'))));
+    }
     if (obj.kind === 'toggle') {
       extra.push(h('label', { class: 'f check' }, h('input', { type: 'checkbox', checked: !!inst.on, onchange: (e) => { inst.on = e.target.checked; hooks.commit(); } }), h('span', {}, inst.look === 'tick' ? 'Starts ticked' : 'Starts on')));
       const look = h('select', { class: 'ctl', 'data-ab': 'prop:look', 'aria-label': 'Look', onchange: (e) => { inst.look = e.target.value; hooks.commit(); } },
