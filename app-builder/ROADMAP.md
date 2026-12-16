@@ -459,6 +459,55 @@ genuinely good out of the box and spread by word of mouth, with paid options par
   - *Commercial licence:* already framed by PolyForm Noncommercial (free for education and personal use; paid for
     commercial workshops, tutoring centres, or paid products/services).
 
+## 17. Create with text / AI, Share & Export *(plan, 16 Dec 2026, Matthew; not built)*
+
+Aim: let teachers, makers and prototypers create apps quickly from text (optionally assisted by an external LLM), share
+or host them cleanly, and hand them off as specs — reusing Event Text (`core/event-text.js`, `core/event-text-read.js`),
+`screenMap()`, and `player.js` without adding a server, built-in AI, or a second JS transpiler.
+
+**Decisions settled (16 Dec 2026, Matthew):**
+- **No Level 5:** Levels 1–4 stay the *learning* ladder (`4: Everything` is already the unlocked default). Create/AI and
+  Exports live in unlocked Level 4 and stay hidden on guided tutorials (`?lesson=`), locked links (`?lock=1`), and
+  Levels 1–3. *Why:* levels gate blocks, not user roles; naming a level "Teachers" narrows prototyping/startup use, and
+  Extensions already gate heavy/niche capabilities.
+- **Lives inside App Builder** (no separate `/create/` page like Tutorials Create). *Why:* App Builder already has the
+  visual editor, live preview, Event Text parser, and Share links; one tool to maintain.
+- **Top-bar button + honest learning framing:** Unlocked Level 4 gets a top-bar button (low `data-ov` priority so it
+  folds into `⋯ More` first on narrow screens) for starting from a prompt/text, plus a "Copy prompt to edit" route in
+  the Text view. No built-in LLM or API keys (§9): copyable prompt only, auto-generated from `catalog.js` /
+  `components.js` / `extensions.js` so Event Text syntax never drifts, paired with a paste → `readEventText()` →
+  **Copy errors for AI** loop. The dialog opens with a plain, non-preachy note: made for quick prototyping and classroom
+  tools; if you're trying to learn, ask the AI to *guide you step by step* rather than building the app for you (plus
+  the §9 school-AI note).
+- **`Embed` in LLM-assisted apps (matches §15's 3-layer rule):** The prompt instructs the LLM to use **Core** first,
+  then **Extensions**, and only use **`Embed`** for a specific widget/sim they genuinely can't do — keeping screens,
+  state, and events in App Builder via `Sends` / `Listens for` (never dumping the whole app into one Embed). Whenever
+  it uses `Embed`, the LLM must explain what gap it fills (useful feedback for future Core/Extensions) and warn the
+  user of the trade-offs: no `#play=` link (use standalone `.html` or `.app.zip`), and the widget lives as HTML/JS
+  rather than Design/Blocks. In the prompt builder, **"Allow custom HTML Embed if needed"** is an explicit toggle (off
+  by default for `#play=`-linkable apps); when used, the prompt asks for Event Text first and each Embed as a separate
+  named HTML block.
+- **Save vs. Share & Export (unified `Share` button):** Keep `Save` strictly for editable project files (`.app.json` /
+  `.app.zip` / Drive) and `Share` for finished outputs (top-bar label stays `Share`; dialog titled "Share & export" at
+  unlocked Level 4; Link-only on locked links and Levels 1–3). Three sections at Level 4:
+  1. **Link** *(default)*: `#play=` working app, `#open=` editable copy, plus a small "Classroom starter" fold
+     (`?level=`, `&lock=1`).
+  2. **Web app (`.html`)**: Construct-style standalone single-file `.html` bundling `player.js` + `core/` + project
+     (with images, sounds, and sandboxed `Embed` pages inlined). Subtle, non-disruptive *"Made with App Builder"*
+     branding (unbranded export stays parked in §16). Heavy ecosystem dependencies (such as Pattern Trainer `model` /
+     MediaPipe) stay loaded from `tools.learningwaypoints.com` when used rather than bloating the exported file. Also
+     serves as the natural fallback inside `Share` when an app with media or `Embed` pages is too big for a link.
+  3. **Spec (`.md`)**: both **Export App Spec (`.md`)** (overview: device, theme, extensions; Mermaid screen flow +
+     transitions from `screenMap()`; data model; full Event Text; Embed code and uploaded asset list) and **Copy as
+     Dev / AI handoff** (the same spec wrapped with a prompt header to implement it in vanilla HTML/JS, React, Python,
+     etc.). *Why:* standalone `.html` (100% faithful, zero drift) + Spec (clean path to editable source code in any
+     stack, plus student design folios) avoids maintaining a brittle full-app readable-JS transpiler; a small "Show as
+     JavaScript" teaching bridge for core blocks stays separate for later (§7, §14).
+- **Phase 2 (parked): semi-guided Markdown tutorials (`guide: open`).** Reuse `parseLesson()` (`src/edu/tutorial.js`) so
+  an AI prompt can generate a `guide: open` Markdown tutorial (step text, starter, `check` rules — no fragile `clip:`
+  selectors needed) and App Builder can load a pasted `.md` straight into its tutorial panel — letting teachers create
+  custom guided builds or students ask an AI to guide them step by step instead of doing the work for them.
+
 ## Suggested order
 
 Done (24–25 Nov 2026): toggle, slider, keys, timers, image and assets, lists, tables, linked tables, nested view, paste
