@@ -158,59 +158,22 @@ Later (optional): a **storyboard strip** (click a route through the map, such as
 to right with a caption box under each frame); a per-screen note of which variables and lists it reads or writes
 (probably too much for Years 7–8).
 
-## 9. AI help *(proposed 25 Nov 2026; full plan agreed with Matthew 29 Nov 2026; not built)*
+## 9. AI help *(current workflow live; see §17 and §18)*
 
-Aim: the best of low-code and "vibe coding". An AI can help write an app, but what it writes stays in event sheets a
-Year 7 can read, check and change, and students still learn every new block by adding it themselves. Same rule as Create
-in the tutorials: **no AI required; the only AI route is a copyable prompt.** No API keys, no backend, works with
-whatever AI the school allows, and every lesson works without it.
+App Builder's optional **Create with text / AI** workflow copies a prompt to use in an external AI chat. It can describe
+a new app or include the current app's Event Text for an edit. The prompt asks for a plain-language logic overview and
+purpose comments in the returned Event Text. **Read it** checks the reply against the catalogue, reports errors by line,
+and offers **Copy errors for AI**. **Make the app** opens the validated app in the editor. The portable `checker.mjs`
+(§17) also runs Event Text headlessly. Every lesson can be used without AI.
 
-Why (checked 25 Nov 2026):
-- Research on vibe coding with novices: what helps is how AI use is scaffolded, not access to it. Unrestricted AI lets
-  students hand over the thinking that builds understanding; making students explain the code before they can keep it
-  roughly halved later failures without AI (77% vs 39% in one 2026 study).
-- Classroom tools (for example CodeHS Vibe Coding) offer teacher on/off switches and visibility of AI chats, but nothing
-  that makes students explain or limits how much the AI writes. That is left to each teacher.
-- Close relatives: MIT Aptly (App Inventor; AI writes the blocks), Cognimates Scratch Copilot, TutoriaLLM (Blockly; AI
-  *highlights* the block in the toolbox instead of placing it). TutoriaLLM's maker found children leaned on AI entirely
-  when it built the program for them, so he switched to pointing. None of these use event sheets.
-- Why sheet text and not the saved JSON: the JSON holds hidden ids, positions and exact internal names, so an AI must get
-  all of it right and students can't check what it did. Sheet text reads like English (`event: when SaveButton is
-  clicked | do: Add 10 to variable Minutes`), AIs handle it well, and App Builder checks every line against the rules.
+**Original classroom proposal (agreed 29 Nov 2026, pending):** track blocks a learner has previously added by hand in
+that browser. For each suggested event, ask the learner to explain what it does before accepting familiar blocks,
+then guide them to add any unfamiliar blocks themselves. A teacher could disable one-click acceptance for a class.
+This per-event review and guided assembly is separate from the live whole-app import.
 
-**Decided (29 Nov 2026): students add new blocks themselves.** App Builder keeps a record, in that browser only, of the
-blocks a student has added by hand before (tutorials or their own apps). For a suggested event:
-- every block in it already added by hand before → the student says what it will do, then accepts it in one click;
-- any block they haven't used yet → they add it themselves, led by the guided tutorials' highlight (quick, but their
-  hands). Teachers can switch one-click accept off for a class.
-
-Plan, in order:
-1. **Search by meaning, no AI.** Tag every condition and action with plain phrases ("when clicked", "save between
-   visits", "count up"); a search box highlights the matching entry (reuse the `data-ab` labels). Useful on its own.
-2. **Read sheet text back in.** Today App Builder can write an app as sheet text but not read it. A strict reader turns
-   sheet text into events: every line checked against the catalog (block exists, its parts are filled, names exist,
-   values make sense, block allowed at this level), with line numbers and "did you mean…?" for anything wrong. It
-   changes events and objects only; the screen layout stays as it is and new objects are placed automatically. Round
-   trip test: every sample and lesson project → sheet text → back gives the same events. Useful without AI too
-   (teacher examples, sharing, fixing a sheet by editing text).
-3. **Tools an AI with a terminal can use** (Claude Code, Codex): `node tools/sheet.mjs check app.txt` (the reader's
-   errors) and `node tools/sheet.mjs run app.txt --click SaveButton --ticks 60` (runs the app with the headless engine
-   and prints variables, text, screens, problems and the "condition was false" notes). Optional `test:` lines in an app
-   ("after clicking Save twice, Minutes is 20"). For Matthew: drafting samples, tutorial projects and lesson solutions
-   already tested. Later, the same as an MCP connector.
-4. **Copy for AI.** One button copies the app's sheet text, the blocks allowed at the student's level (exact line
-   formats) and a space for their request, and asks the AI to reply with the whole sheet in sheet text only. Line under
-   the button: "Use an AI tool your school allows, if your teacher says you can."
-5. **Paste back and accept.** Paste the AI's reply; App Builder checks it (step 2), then shows what changed: events
-   added, changed and removed, one at a time. For each, the student first says what it will do (pick or type), then
-   accepts it in one click or adds it by hand, as decided above. Never a one-click import of everything.
-
-Students using a chat AI can't run step 3; for them, the reader's error messages are the test (paste them back to the
-AI). Risks: AIs make mistakes in made-up formats (so the reader is strict), and students may accept without reading
-(so predict first, and new blocks by hand).
-
-Not planned: built-in LLM calls (keys, costs, privacy for under-13s, upkeep). An in-browser model for step 1
-(Transformers.js, about 20–30 MB) only if plain phrase matching proves too weak.
+Search by meaning without AI was also proposed: tag catalogue entries with phrases such as “count up” or “save between
+visits”. Built-in model calls are outside the plan because the external-chat workflow avoids keys, backend costs and
+student accounts.
 
 ## 10. Make your own media *(proposed 26 Nov 2026, agreed with Matthew; steps 1–3 built 26 Nov: the media store, Drawing and Photo, Recorder with trim, zip Save and Open; README › Media store, › Drawing and Photo, › Recorder, › Saving and opening. Recording video: not planned, see point 2)*
 
@@ -352,7 +315,7 @@ Google Sites embeds can't do is the two-way bridge (phase 2) between the embedde
 data logger, exit ticket), watching what they change and where event sheets stop them.
 **Not planned:** a built-in AI widget (cost, keys, privacy, school approval).
 
-## 14. Event text *(proposed and agreed 13 Dec 2026, Matthew; step 1 built on branch event-text: README › Event text)*
+## 14. Event Text *(printer, parser and editable sheet live; README › Event text)*
 
 A whole app as Markdown that converts both ways with the editor, like MakeCode's Blocks ↔ JavaScript. Full proposal and
 reasons: Project doc `claude/event-text-proposal.md`. Decided 13 Dec: sub-events are headings (not indents), no
@@ -360,8 +323,8 @@ reasons: Project doc `claude/event-text-proposal.md`. Decided 13 Dec: sub-events
 framework-agnostic, one-way bindings later.
 
 1. **Printer** (app → text), spec in README, frozen v1 snapshot, "Show as text" and Copy. *(done 13 Dec: the Events
-   tab's Blocks / Text switch, read-only, at Level 4 or a lesson's `ui.text`; it follows the open sheet, with a Whole
-   app tick and Copy. Matthew chose the switch over a separate dialog so the text view never moves.)*
+   tab's Blocks / Text switch at Level 4 or a lesson's `ui.text`, with a Whole app tick and Copy. It first shipped as
+   read-only. Matthew chose the switch over a separate dialog so the text view never moves.)*
    *(13 Dec, branch event-text-concise: lines in the agreed short, code-shaped form, "events v2": a `text` template per
    catalog entry beside its English label, `lineText`; Project doc `claude/event-text-concise-syntax.md`.)*
 2. **Parser** (text → app): errors (red: can't read the line) and warnings (amber: unknown name, missing screen, Else
@@ -371,14 +334,11 @@ framework-agnostic, one-way bindings later.
    Paste (fix it and read again); old forms read with a note and Fix these; a single variable on the left reads as the
    variable check, anything else as Compare; new apps only. Round trip: every sample, every lesson project
    (`tests/fixtures/lessons`) and an app with every block.)*
-3. **Editable Text view** (needs the parser): type in the Text view and switch back to blocks. Lines that can't be read
-   become red blocks holding their text, and the app runs without them. Pasting events into the open app (names matched,
-   missing variables offered). **Help while typing** (14 Dec, Matthew, for this step, not before): a **block palette**
-   beside the text, like code.org's App Lab: click or drag a block and its line goes in with its gaps marked (`▢ += ▢`),
-   Tab to the next gap; **autocomplete** from the app's own names (`Msg.` → text, colour, width…; line starts like
-   Show, Add … to, Go to; variables and functions in values); red and amber underlines as you type, with "did you mean".
-   Suggested editor: CodeMirror 6 (MIT; autocomplete, underlines and colouring built in; about 150–300 KB in the single
-   file), over a hand-made text box. The parser's `nameKinds` and `matchLine` are what autocomplete reuses.
+3. **Editable Text view (live):** edit the current screen, All screens sheet or function in CodeMirror 6.
+   The editor offers a snippet palette, context-aware autocomplete, syntax colouring and inline errors and notes.
+   Valid edits sync to Blocks and the preview. While the text has errors, Blocks and the preview keep the last valid
+   sheet. The **Whole app** view is read-only and copyable. Use **New app from text…** to import a complete app.
+   Standalone `//` comments round-trip with Blocks (§18).
 4. **Lessons**: ```` ```events ```` fences in lesson.md, drawn as blocks on the site, checks against whole events.
 5. **Teachers**: the Create page and the teacher prompt for App Builder lessons.
 6. Later: one-way bindings, "Show as JavaScript", catalogs for other tools (core and catalog kept separate).
@@ -574,7 +534,8 @@ rows, Sound and Video. Next (26 Nov 2026, Matthew: both are useful whatever clas
 3. §10 media store in IndexedDB (built 26 Nov; upload caps raised from about 1 MB to about 5 MB for pictures and sounds).
 4. §10 Drawing and Photo, with the picture field and Set image to an expression (built 26 Nov; Level 3).
 5. §10 Recorder and the sound field (with a basic trim: start and end marks, no re-encoding; Matthew 26 Nov: useful if cheap); zip Save and Open with the data made while running (built 26 Nov).
-6. §9 AI help, once how AI is used in class is decided.  7. Layout and tabs, yes/no fields, Grid.
+6. §9 AI copy, inspect and import workflow (live; the classroom review proposal is pending).
+7. Layout and Tabs (live, §5) and Grid (live); yes/no table fields remain on the list.
 Alongside: Data apps tried with a class; its feedback can reorder this.
 
 ## Testing *(built 27 Nov 2026, 1.9.2; Matthew asked after two bugs reached the live site)*
