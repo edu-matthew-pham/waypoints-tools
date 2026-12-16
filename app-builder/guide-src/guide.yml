@@ -16,10 +16,11 @@ start:
   - title: Actions are what happens
     text: They run top to bottom, like a recipe. A sub-event, tucked under another event, only runs when the one above it does.
 
-# "Make an app with AI" (16 Dec 2026): the page's workflow section, after Reading event text. No block entries: this is
+# "Make an app with AI" (16 Dec 2026): the page's workflow section, at the end, after every block. No block entries: this is
 # how the AI dialog works (README › Make an app with text or AI; ROADMAP § 17). Keep it in step with ui/ai-create-dialog.js.
 ai:
   title: Make an app with AI
+  warning: This is for making a first version quickly, such as a prototype or a classroom tool. It is not recommended while you are learning to build apps, because the AI does the thinking you are meant to practise. Build with the blocks and the tutorials first.
   intro: App Builder has no AI inside it, and sends nothing anywhere. It writes a prompt, you paste it into an AI chat your school allows, and App Builder checks the answer before it becomes an app. Look for the AI button in the top bar (Level 4, on the plain address; not in guided tutorials or locked lesson links).
   steps:
     - title: Describe the app

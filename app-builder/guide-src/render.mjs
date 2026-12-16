@@ -200,7 +200,7 @@ export function guideProblems(data, guide) {
 /** "Make an app with AI": the workflow page section (guide-src/guide.yml `ai:`), numbered steps then tips. */
 function aiHtml(ai) {
   if (!ai) return '';
-  return `<section id="ai" class="wpt-et-top"><h2 class="wpt-et-h">${icon('ai')}${esc(ai.title)}</h2><p>${esc(ai.intro)}</p>` +
+  return `<section id="ai" class="wpt-et-top"><h2 class="wpt-et-h">${icon('ai')}${esc(ai.title)}</h2>${ai.warning ? `<p class="wpt-et-warn" style="border-left:4px solid #d9822b;padding:8px 12px;background:rgba(217,130,43,.12);border-radius:6px"><b>Not for learning.</b> ${esc(ai.warning)}</p>` : ''}<p>${esc(ai.intro)}</p>` +
     `<ul class="wpt-et-list">${ai.steps.map((x, i) => `<li><b>${i + 1}. ${esc(x.title)}.</b> ${esc(x.text)}</li>`).join('')}</ul>` +
     `<h3>Good to know</h3><ul class="wpt-et-list">${ai.tips.map((x) => `<li><b>${esc(x.title)}.</b> ${esc(x.text)}</li>`).join('')}</ul></section>`;
 }
@@ -215,7 +215,7 @@ export function guidePage(data, guide) {
       `<div class="wpt-et-head"><span>Block</span><span>Event text</span><span></span></div>${items}</section>`;
   }).join('');
   const ex = EXAMPLE_BLOCKS.map(([cls, c, a]) => `<div class="wpt-et-ev ${cls}"><div>${c.join('')}</div><div>${a.join('')}</div></div>`).join('');
-  const menu = [['start', 'Start here', 'start'], ['read', 'Reading event text', 'read'], ...(guide.ai ? [['ai', guide.ai.title, 'ai']] : []), ...guide.sections.map((x) => [`s-${x.id}`, x.title, x.id])];
+  const menu = [['start', 'Start here', 'start'], ['read', 'Reading event text', 'read'], ...guide.sections.map((x) => [`s-${x.id}`, x.title, x.id]), ...(guide.ai ? [['ai', guide.ai.title, 'ai']] : [])];
   // Show: Blocks · Text · Both, one setting for the whole page (remembered in this browser), in the side menu and,
   // on phones, in the sticky bar with Jump to.
   const mode = `<div class="wpt-et-mode" role="group" aria-label="Show"><span>Show</span>${[['b', 'Blocks'], ['t', 'Text'], ['both', 'Both']].map(([v, t]) => `<button type="button" data-m="${v}" aria-pressed="${v === 'both'}">${t}</button>`).join('')}</div>`;
@@ -224,14 +224,13 @@ export function guidePage(data, guide) {
   const start = `<section id="start" class="wpt-et-top"><h2 class="wpt-et-h">${icon('start')}Start here</h2><ul class="wpt-et-list">${guide.start.map((x) => `<li><b>${esc(x.title)}.</b> ${esc(x.text)}</li>`).join('')}</ul>` +
     `<h3>The same app, two ways</h3><p>On the Events tab, <b>Blocks / Text</b> shows the same app as text (at Level 4). It's how your app would look written as code. You build with blocks; the text is for reading, and to get used to code.</p>` +
     `<div class="wpt-et-ex"><div class="wpt-et-sheet" aria-label="As blocks">${ex}</div><pre class="wpt-et-md" aria-label="As event text">${esc(EXAMPLE_TEXT)}</pre></div></section>` +
-    `<section id="read" class="wpt-et-top"><h2 class="wpt-et-h">${icon('read')}Reading event text</h2><ul class="wpt-et-list">${RULES.map(([t, d]) => `<li><b>${t}.</b> ${d}</li>`).join('')}</ul></section>` +
-    aiHtml(guide.ai);
+    `<section id="read" class="wpt-et-top"><h2 class="wpt-et-h">${icon('read')}Reading event text</h2><ul class="wpt-et-list">${RULES.map(([t, d]) => `<li><b>${t}.</b> ${d}</li>`).join('')}</ul></section>`;
   const main = `<header class="top"><a class="crumb" href="../">← Open App Builder</a><h1>Blocks and event text</h1>` +
     `<p class="lede">Every App Builder block: what it does, how it looks as a block and as event text, and a <b>Try it</b> app to play with. Event text is how the Text view shows your app: a step closer to code.</p></header>` +
     `<div class="wpt-et-wrap" data-mode="both">${nav}<div class="wpt-et-main">${bar}${start}` +
     `<h2 class="wpt-et-all">Every block</h2><p>Grouped by what you want to do. <b>Try it</b> opens a small working app that uses the block in App Builder, as your own copy to run and change. To test yourself, choose <b>Show: Blocks</b> or <b>Text</b>, say what the hidden side should be, then click it to check.</p>` +
     `<input type="search" id="ref-search" class="ref-search" placeholder="Search: a block, a word or a sign, such as clicked, list or +=" aria-label="Search the blocks">` +
-    `<p id="ref-none" class="lede" hidden></p><div id="wpt-et-list">${sections}</div>` +
+    `<p id="ref-none" class="lede" hidden></p><div id="wpt-et-list">${sections}</div>${aiHtml(guide.ai)}` +
     `<p class="wpt-et-foot">The blocks, their event text and the Try it apps come from App Builder ${esc(data.appBuilder)} itself (event text "${esc(data.eventText)}"), so they show exactly what App Builder does.</p></div></div>` +
     `${SCRIPT}`;
   return `<!doctype html>
