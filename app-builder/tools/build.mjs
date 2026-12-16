@@ -54,6 +54,12 @@ if ((shell.match(/<script/gi) || []).length !== 1 || (shell.match(/<\/script/gi)
 writeFileSync(new URL('player-shell.html', here), shell);
 console.log(`player-shell.html: ${(shell.length / 1024).toFixed(0)} KB`);
 
+// Portable CLI checker (checker.mjs): zero-dependency Node 20+ bundle so coding agents or sandboxed LLMs
+// can validate and simulate Event Text before handing it back to App Builder (ROADMAP §9 step 3, §17).
+const checkerOut = await build({ entryPoints: [fileURLToPath(new URL('tools/check-app.mjs', here))], bundle: true, minify: true, platform: 'node', format: 'esm', write: false, target: 'node20', legalComments: 'none' });
+writeFileSync(new URL('checker.mjs', here), checkerOut.outputFiles[0].text);
+console.log(`checker.mjs: ${(checkerOut.outputFiles[0].text.length / 1024).toFixed(0)} KB`);
+
 // The guide, "Blocks and event text" (guide/index.html): every block as a block and as event text, with a Try it app
 // each, built from the catalog and examples here (guide-src/), so it always matches this App Builder. Its pictures
 // (guide/<section>.png) come from tools/guide-pictures.mjs, run by hand after a section app or the look changes.

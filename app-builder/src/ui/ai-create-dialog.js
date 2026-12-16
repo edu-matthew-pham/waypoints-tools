@@ -106,7 +106,14 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
       h('label', { class: 'ai-lbl' }, 'Theme', themeSel)),
     h('fieldset', { class: 'ai-exts' }, h('legend', {}, 'Optional extensions'), h('div', { class: 'ai-ext-grid' }, ...extChecks)),
     embedRow,
-    previewDetails);
+    previewDetails,
+    h('details', { class: 'ai-preview-wrap' },
+      h('summary', {}, 'Using an AI with a Node.js sandbox?'),
+      h('p', { class: 'muted small' }, 'Download the portable ',
+        h('a', { href: 'checker.mjs', download: 'checker.mjs' }, 'checker.mjs'),
+        ' so the AI can validate and simulate its Event Text with ',
+        h('code', {}, 'node checker.mjs app.md --click AddBtn'),
+        ' before you paste it back.')));
 
   // --- paste tab ---
   const paste = buildPastePanel({ onMake, onDone: () => closeFn?.() });
