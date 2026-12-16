@@ -35,7 +35,7 @@ export const L4_ONLY = {
 export const LEVELS = {
   1: { name: 'Starter',    kinds: ['button', 'text'], cond: L1_COND, act: L1_ACT, sub: false, else: false, pick: true, instVars: false, choice: false },
   2: { name: 'Conditions', kinds: BASIC_KINDS,          cond: L2_COND, act: L2_ACT, sub: true,  else: true,  pick: true, instVars: false, choice: false },
-  3: { name: 'Copies & lists',     kinds: [...BASIC_KINDS, 'list', 'drawing', 'photo', 'recorder', 'tabs'],          cond: L3_COND, act: L3_ACT, sub: true,  else: true,  pick: true, instVars: true,  choice: true, lists: true, remember: true, allScreens: true },
+  3: { name: 'Copies & lists',     kinds: [...BASIC_KINDS, 'list', 'drawing', 'photo', 'recorder', 'container', 'tabs'],          cond: L3_COND, act: L3_ACT, sub: true,  else: true,  pick: true, instVars: true,  choice: true, lists: true, remember: true, allScreens: true },
   4: { name: 'Everything', kinds: ALL_KINDS,          cond: null,    act: null,    sub: true,  else: true,  pick: true, instVars: true,  choice: true, lists: true, remember: true, tables: true, allScreens: true, functions: true, text: true },
 };
 

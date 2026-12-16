@@ -2,7 +2,9 @@
 import { kindLabel } from '../ui/component-ui.js';
 import { h } from '../ui/dom.js';
 import { OBJECT_KINDS } from '../core/catalog.js';
-import { addObject, newScreen, duplicateInstance, deleteInstance, isIdentifier, parseValue, sizeOf, isList, isTable, newTable, fieldValue, FIELD_TYPES, pasteRows, linkKeys, linksTo, renameKey, unlinkTable, nestedView } from '../core/project.js';
+import { isContainerKind, tabNames } from '../core/components.js';
+import { addObject, newScreen, duplicateInstance, deleteInstance, findInstance, childrenOf, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, isList, isTable, newTable, fieldValue, FIELD_TYPES, pasteRows, linkKeys, linksTo, renameKey, unlinkTable, nestedView } from '../core/project.js';
+import { confirmDeleteObject } from '../views/design.js';
 import { openMenu } from '../ui/menu.js';
 import { openObjectPicker } from '../ui/object-picker.js';
 import { renameInput } from '../ui/rename-input.js';
@@ -39,16 +41,58 @@ function rememberBtn(v) {
 
 const kindsAllowed = () => Object.entries(OBJECT_KINDS).filter(([k]) => !S.rf || S.rf.kinds.includes(k));
 
+function selectInTree(sc, id) {
+  // If selecting an object inside an inactive tab, switch that Tabs widget so the object is visible on stage
+  let cur = findInstance(sc, id)?.inst;
+  let switched = false;
+  const seen = new Set();
+  while (cur?.parent && !seen.has(cur.parent)) {
+    seen.add(cur.parent);
+    const pHit = findInstance(sc, cur.parent);
+    if (pHit?.obj.kind === 'tabs' && cur.tab) {
+      const list = tabNames(pHit.inst.tabs);
+      if (list.includes(cur.tab) && pHit.inst.value !== cur.tab) {
+        pHit.inst.value = cur.tab;
+        pHit.inst.index = list.indexOf(cur.tab);
+        switched = true;
+      }
+    }
+    cur = pHit?.inst;
+  }
+  if (switched) { S.selId = id; hooks.refresh(); }
+  else hooks.select(id);
+}
+
 function objectMenu(at, o, inst, returnFocus) {
+  const sc = screen();
   const many = o.instances.length > 1;
+  const parentHit = inst.parent ? findInstance(sc, inst.parent) : null;
+  const parentLayout = parentHit ? (parentHit.inst.layout || (parentHit.obj.kind === 'tabs' ? 'free' : 'column')) : 'free';
+  const inFlow = !!parentHit && parentLayout !== 'free';
   openMenu({ x: at.x, y: at.y, returnFocus, items: [
     { label: 'Rename', fn: () => { renamingObj = o.name; hooks.refresh(); } },
+    isContainerKind(o.kind) ? { label: 'Add object inside…', fn: () => openObjectPicker({
+      allowed: kindsAllowed().map(([k]) => k),
+      onPick: (k) => {
+        const { inst: created } = addObject(sc, k, sizeOf(S.project));
+        if (o.kind === 'tabs' && (Number(inst.h) || 0) <= 64) inst.h = 260;
+        const activeTab = o.kind === 'tabs' ? (inst.value || tabNames(inst.tabs)[0] || '') : null;
+        reparentInstance(sc, created.id, inst.id, { tab: activeTab, x: 12, y: 12 });
+        S.selId = created.id;
+        hooks.commit();
+      },
+    }) } : null,
+    inst.parent ? { label: 'Move out to screen', fn: () => { if (reparentInstance(sc, inst.id, null)) hooks.commit(); } } : null,
+    inFlow ? { label: parentLayout === 'row' ? 'Move earlier' : 'Move up', fn: () => { if (moveChildOrder(sc, inst.id, -1)) hooks.commit(); } } : null,
+    inFlow ? { label: parentLayout === 'row' ? 'Move later' : 'Move down', fn: () => { if (moveChildOrder(sc, inst.id, 1)) hooks.commit(); } } : null,
     !S.rf || S.rf.instVars || many ? { label: 'Duplicate', fn: () => { const c = duplicateInstance(o, inst, sizeOf(S.project)); S.selId = c.id; hooks.commit(); } } : null,
-    { label: many ? 'Delete this copy' : 'Delete', danger: true, fn: () => { deleteInstance(screen(), inst.id); S.selId = null; hooks.commit(); } },
+    { label: many ? 'Delete this copy' : 'Delete', danger: true, fn: () => confirmDeleteObject(sc, o, inst) },
   ] });
 }
 
-function objectRow(o) {
+function objectRow(o, sc, seen = new Set()) {
+  if (seen.has(o.name)) return null;
+  seen.add(o.name);
   const many = o.instances.length > 1;
   const first = o.instances[0];
   const sel = o.instances.find((i) => i.id === S.selId);
@@ -57,24 +101,54 @@ function objectRow(o) {
     const done = () => { renamingObj = null; hooks.refresh(); };
     return h('div', { class: 'tree-row obj on' }, renameInput({
       value: o.name, label: 'Object name', notify: hooks.notify, onDone: done,
-      taken: [...screen().objects.map((x) => x.name), ...functionsOf(S.project).map((f) => f.name), ...paramNames(S.project)],
-      onSave: (v) => { renameObject(screen(), o.name, v, S.project); renamingObj = null; hooks.commit(); },
+      taken: [...sc.objects.map((x) => x.name), ...functionsOf(S.project).map((f) => f.name), ...paramNames(S.project)],
+      onSave: (v) => { renameObject(sc, o.name, v, S.project); renamingObj = null; hooks.commit(); },
     }));
   }
+  const kids = isContainerKind(o.kind) && first ? childrenOf(sc, first.id) : [];
+  const hasKids = kids.length > 0;
+  const foldKey = 'obj:' + first?.id;
+  const folded = collapsed.has(foldKey);
+
   const row = h('div', { class: 'tree-row obj' + (on ? ' on' : '') },
+    hasKids ? h('button', { class: 'caret', type: 'button', 'aria-expanded': String(!folded), title: folded ? 'Show objects inside' : 'Hide objects inside',
+      onclick: () => { if (folded) collapsed.delete(foldKey); else collapsed.add(foldKey); hooks.refresh(); } }, folded ? '▸' : '▾') : null,
     h('button', { class: 'obj-btn', 'data-ab': 'object:' + o.name, title: `Select ${o.name} (double-click to rename)`, 'aria-current': on ? 'true' : null,
       ondblclick: () => { renamingObj = o.name; hooks.refresh(); },
-      onclick: () => hooks.select(on && many ? S.selId : first.id) },
+      onclick: () => selectInTree(sc, on && many ? S.selId : first.id) },
       h('span', { class: 'obj-name' }, o.name),
       h('span', { class: 'kind' }, kindLabel(o, OBJECT_KINDS[o.kind]?.label ?? o.kind))),
     many ? h('div', { class: 'chips' }, o.instances.map((i, n) => h('button', {
       class: 'chip' + (i.id === S.selId ? ' on' : ''),
       title: `Select ${o.name} copy ${n + 1}`,
-      onclick: () => hooks.select(i.id),
+      onclick: () => selectInTree(sc, i.id),
     }, String(n + 1)))) : null,
     on ? h('button', { class: 'icon more', type: 'button', title: 'More', 'aria-label': `More for ${o.name}`, 'data-ab': 'object-menu', 'aria-haspopup': 'menu',
       onclick: (e) => { const r = e.currentTarget.getBoundingClientRect(); objectMenu({ x: r.left, y: r.bottom + 4 }, o, sel, e.currentTarget); } }, '\u22ef') : null);
-  return row;
+
+  if (!hasKids || folded) return row;
+
+  if (o.kind === 'tabs') {
+    const names = tabNames(first.tabs);
+    const activeTab = first.value || names[0] || '';
+    const slotNodes = names.map((t) => {
+      const tabKids = kids.filter((k) => (k.inst.tab || names[0]) === t);
+      const uniqueObjs = [...new Set(tabKids.map((k) => k.obj))];
+      return h('div', { class: 'tree-node' },
+        h('div', { class: 'tree-row tab-slot' + (t === activeTab ? ' on' : '') },
+          h('button', { class: 'tab-slot-btn', type: 'button', 'data-ab': `tab-slot:${o.name}:${t}`, onclick: () => {
+            first.value = t;
+            first.index = names.indexOf(t);
+            S.selId = first.id;
+            hooks.refresh();
+          } }, `Tab: ${t}`)),
+        uniqueObjs.length ? h('div', { class: 'tree-children' }, ...uniqueObjs.map((ko) => objectRow(ko, sc, seen))) : null);
+    });
+    return h('div', { class: 'tree-node' }, row, h('div', { class: 'tree-children' }, ...slotNodes));
+  }
+
+  const uniqueKids = [...new Set(kids.map((k) => k.obj))];
+  return h('div', { class: 'tree-node' }, row, h('div', { class: 'tree-children' }, ...uniqueKids.map((ko) => objectRow(ko, sc, seen))));
 }
 
 // screens whose object list the user has folded away (the screen stays selected)
@@ -129,9 +203,11 @@ export function renderSide(el) {
       nameEl,
       h('button', { class: 'icon more', type: 'button', title: 'More', 'aria-label': 'More for this screen', 'data-ab': 'screen-menu', 'aria-haspopup': 'menu',
         onclick: (e) => { const r = e.currentTarget.getBoundingClientRect(); screenMenu({ x: r.left, y: r.bottom + 4 }, s, e.currentTarget); } }, '\u22ef'));
+    const topObjs = s.objects.filter((o) => !o.instances[0]?.parent);
+    const seenObjs = new Set();
     return h('div', { class: 'tree-node open' }, row,
       folded ? null : h('div', { class: 'tree-children' },
-        ...(s.objects.length ? s.objects.map(objectRow) : [h('p', { class: 'muted' }, 'Nothing on this screen yet.')]),
+        ...(s.objects.length ? topObjs.map((o) => objectRow(o, s, seenObjs)) : [h('p', { class: 'muted' }, 'Nothing on this screen yet.')]),
         h('button', { class: 'btn add-obj', type: 'button', 'data-ab': 'add-object', onclick: () => openObjectPicker({
           allowed: kindsAllowed().map(([k]) => k),
           onPick: (k) => { const { inst } = addObject(s, k, sizeOf(S.project)); S.selId = inst.id; hooks.commit(); },

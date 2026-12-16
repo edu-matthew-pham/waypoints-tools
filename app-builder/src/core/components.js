@@ -31,6 +31,7 @@ export const READABLE_PROPS = {
   table: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex' },
   dropdown: { ...PLACE, value: 'value', options: 'options', shows: 'source' },
   tabs: { ...PLACE, value: 'value', index: 'index', tabs: 'tabs' },
+  container: { ...PLACE, colour: 'color' },
   repeater: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex', shows: 'source' },
   grid: { ...PLACE, clickedItem: 'clickedItem', clickedRow: 'clickedRow', clickedCol: 'clickedCol', shows: 'source', colour: 'color' },
   chart: { ...PLACE, shows: 'source' },
@@ -38,6 +39,9 @@ export const READABLE_PROPS = {
 // where a property a formula names is kept: storedProp('drawing', 'penSize') is 'pen'
 export const storedProp = (kind, name) => (READABLE_PROPS[kind] || PLACE)[name] ?? name;
 export const readableProps = (kind) => Object.keys(READABLE_PROPS[kind] || PLACE);
+
+export const isContainerKind = (kind) => kind === 'container' || kind === 'tabs';
+export const tabNames = (tabs) => String(tabs ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 
 // Options shown in a Dropdown: from a bound List or Table column if `source` is set, else comma-separated `options` text.
 export function dropdownOptions(props, listItems, fields) {
@@ -73,5 +77,6 @@ export const COMPONENTS = {
   toggle: { id: 'toggle', label: 'Toggle',     category: 'Choices', hint: 'An on/off switch with a label.',        base: 'Toggle', props: { text: 'Switch', w: 180, h: 32 }, extra: { on: false, look: 'switch' }, exposes: ['on'] }, // look: 'switch' or 'tick' (a tick box), the same on/off
   slider: { id: 'slider', label: 'Slider',     category: 'Choices', hint: 'Drag to pick a number.',                base: 'Slider', props: { text: '',       w: 240, h: 32 }, extra: { min: 0, max: 100, value: 50 }, exposes: ['value', 'min', 'max'] },
   dropdown: { id: 'dropdown', label: 'Dropdown', category: 'Choices', hint: 'Pick one option from a list.',        base: 'Dropdown', props: { text: '',     w: 220, h: 42 }, extra: { options: 'Option 1, Option 2, Option 3', value: 'Option 1', source: '', field: '' }, exposes: ['value'] },
-  tabs:   { id: 'tabs',   label: 'Tabs',       category: 'Layout', hint: 'Switch between views without resetting the screen.', base: 'Tabs', props: { text: '', w: 380, h: 44 }, extra: { tabs: 'Overview, Details, Settings', value: 'Overview', index: 0 }, exposes: ['value', 'index'] },
+  container: { id: 'container', label: 'Container', category: 'Layout', hint: 'Arranges objects in a column, row, or scrollable box.', base: 'Container', props: { text: '', w: 360, h: 180 }, extra: { layout: 'column', gap: 10, padding: 12, align: 'stretch', justify: 'start', wrap: false, scroll: false, color: '', border: true } },
+  tabs:   { id: 'tabs',   label: 'Tabs',       category: 'Layout', hint: 'Switch between views without resetting the screen.', base: 'Tabs', props: { text: '', w: 380, h: 44 }, extra: { tabs: 'Overview, Details, Settings', value: 'Overview', index: 0, layout: 'free', gap: 10, padding: 12, align: 'stretch', scroll: false }, exposes: ['value', 'index'] },
 };

@@ -260,7 +260,7 @@ export const ACTIONS = {
   // Colours while the app runs (1.11): a Box's fill, a Text's letters, a Button's fill (its label stays readable).
   setColour: {
     category: 'Object', label: 'Set {target} colour to {value}', text: '{target}.colour = {value}',
-    params: [obj({ kinds: ['shape', 'text', 'button'] }), expr('value', '"black"')],
+    params: [obj({ kinds: ['shape', 'text', 'button', 'container'] }), expr('value', '"black"')],
     help: 'A colour name in quotes, like "black" or "light blue", or a code like "#1c2333". For a Text it is the colour of the words; for a Box or a Button, its fill.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setProp(inst, 'color', colourValue(fmt(rt.evalExpr(p.value, c))))),
   },

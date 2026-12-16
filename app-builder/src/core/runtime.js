@@ -22,7 +22,7 @@ import { isRef, isDataUrl, withRange } from './media.js';
 import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
 import { evaluate, parse, ExprError, fieldOf, isRecord, fmt, compare } from './expr.js';
 import { CONDITIONS, ACTIONS, OBJECT_KINDS, normaliseKey } from './catalog.js';
-import { storedProp } from './components.js';
+import { storedProp, tabNames } from './components.js';
 import { sharedEventsFor, objectNames, itemObjects } from './shared.js';
 import { findFunction, functionsOf } from './functions.js';
 import { meant } from './names.js';
@@ -174,6 +174,7 @@ export class Runtime {
       inst.props.value = String(value);
       const idx = names.indexOf(inst.props.value);
       if (idx >= 0) inst.props.index = idx;
+      this.#changed();
     } else if (inst.kind === 'drawing') {
       // the user finished a line: value is how many lines there are now
       inst.props.lines = Math.max(0, Number(value) || 0);
@@ -397,6 +398,27 @@ export class Runtime {
 
   // ---------- state access (used by catalog functions and renderers) ----------
   get allInstances() { return [...this.objects.values()].flatMap((o) => o.instances); }
+  isEffectivelyVisible(inst) {
+    if (!inst || inst.props.visible === false) return false;
+    const seen = new Set([inst.id]);
+    let cur = inst;
+    while (cur.props.parent) {
+      const pid = cur.props.parent;
+      if (seen.has(pid)) break;
+      seen.add(pid);
+      const p = this.byId.get(pid);
+      if (!p) break;
+      if (p.props.visible === false) return false;
+      if (p.kind === 'tabs') {
+        const names = tabNames(p.props.tabs);
+        const active = p.props.value || names[0] || '';
+        const myTab = cur.props.tab || names[0] || '';
+        if (myTab !== active) return false;
+      }
+      cur = p;
+    }
+    return true;
+  }
   instancesOf(name) {
     if (this.objects.has(name)) return this.objects.get(name).instances;
     const members = this.groups.get(name);
@@ -537,10 +559,19 @@ export class Runtime {
     if (!entry && !members) return;
     const victimIds = new Set(this.pickList(ctx, objName).map((i) => i.id));
     if (!victimIds.size) return;
-    if (entry) entry.instances = entry.instances.filter((i) => !victimIds.has(i.id));
-    if (members) for (const m of members) {
-      const me = this.objects.get(m);
-      if (me) me.instances = me.instances.filter((i) => !victimIds.has(i.id));
+    // also destroy any descendants mounted inside a destroyed container/tabs
+    let added = true;
+    while (added) {
+      added = false;
+      for (const inst of this.byId.values()) {
+        if (!victimIds.has(inst.id) && inst.props.parent && victimIds.has(inst.props.parent)) {
+          victimIds.add(inst.id);
+          added = true;
+        }
+      }
+    }
+    for (const o of this.objects.values()) {
+      o.instances = o.instances.filter((i) => !victimIds.has(i.id));
     }
     for (const id of victimIds) this.byId.delete(id);
     ctx.picked.set(objName, []);
@@ -744,6 +775,9 @@ export class Runtime {
         for (const [k, v] of Object.entries(kind.extra || {})) inst.props[k] = d[k] ?? v;
         if (d.filterMode) inst.props.filterMode = d.filterMode;
         if (d.valign) inst.props.valign = d.valign;
+        if (d.parent) inst.props.parent = d.parent;
+        if (d.tab) inst.props.tab = d.tab;
+        if (d.fill) inst.props.fill = true;
         if (kind.exposes?.includes('playing')) inst.props.playing = false;
         if (od.kind === 'drawing') { inst.props.lines = 0; inst.props.picture = ''; }
         if (od.kind === 'recorder') Object.assign(inst.props, { file: '', length: 0, start: 0, end: 0, recording: false });

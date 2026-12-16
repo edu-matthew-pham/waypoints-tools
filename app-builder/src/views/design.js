@@ -3,13 +3,14 @@ import { kindLabel } from '../ui/component-ui.js';
 import { h } from '../ui/dom.js';
 import { Stage } from '../ui/stage.js';
 import { OBJECT_KINDS } from '../core/catalog.js';
-import { dropdownOptions } from '../core/components.js';
-import { duplicateInstance, deleteInstance, findInstance, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES, DEVICES } from '../core/project.js';
+import { dropdownOptions, isContainerKind, tabNames } from '../core/components.js';
+import { addObject, duplicateInstance, deleteInstance, findInstance, childrenOf, descendantsOf, canReparent, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES, DEVICES } from '../core/project.js';
 import { S, screen, hooks } from '../state.js';
 import { renameInput } from '../ui/rename-input.js';
 import { keep, keepPage, getFile } from '../media-store.js';
 import { pickPicture, pickSound, pickPage, pageCap } from '../ui/upload.js';
 import { modal } from '../ui/sheet-dialogs.js';
+import { openObjectPicker } from '../ui/object-picker.js';
 import { badNames, embedPrompt, embedStarterHtml } from '../core/embed-bridge.js';
 import { createEmbedCodeEditor } from '../ui/embed-code-editor.js';
 import { imageNames, imageData, assetName, soundNames, soundInfo, soundAssetName, videoSource, BUILTIN_SOUNDS, pageNames, pageAssetName, embedSource } from '../core/assets.js';
@@ -17,6 +18,43 @@ import { renameInstVar } from '../core/rename.js';
 import { screenItems } from '../ui/screen-items.js';
 
 let renamingIvar = null;
+
+export function confirmDeleteObject(sc, obj, inst) {
+  const kids = descendantsOf(sc, inst.id);
+  if (!kids.length) {
+    deleteInstance(sc, inst.id);
+    S.selId = null;
+    hooks.commit();
+    return;
+  }
+  const n = kids.length;
+  let m;
+  const body = h('p', { class: 'hint' }, `${obj.name} has ${n} object${n === 1 ? '' : 's'} inside it. What should happen to them?`);
+  const foot = h('div', { class: 'btn-row' },
+    h('button', { class: 'btn primary', type: 'button', 'data-ab': 'delete-keep-children', onclick: () => {
+      deleteInstance(sc, inst.id, { deleteChildren: false }); S.selId = null; m.close(); hooks.commit();
+    } }, 'Keep objects on screen'),
+    h('button', { class: 'btn danger', type: 'button', 'data-ab': 'delete-with-children', onclick: () => {
+      deleteInstance(sc, inst.id, { deleteChildren: true }); S.selId = null; m.close(); hooks.commit();
+    } }, `Delete all (${n + 1})`),
+    h('button', { class: 'btn', type: 'button', 'data-ab': 'cancel', onclick: () => m.close() }, 'Cancel'));
+  m = modal(`Delete ${obj.name}?`, body, foot);
+}
+
+function addInsideContainer(sc, containerInst, tab = null) {
+  const allowed = Object.keys(OBJECT_KINDS).filter((k) => !S.rf || S.rf.kinds.includes(k));
+  openObjectPicker({
+    allowed,
+    onPick: (k) => {
+      const { inst: created } = addObject(sc, k, sizeOf(S.project));
+      const parentHit = findInstance(sc, containerInst.id);
+      if (parentHit?.obj.kind === 'tabs' && (Number(containerInst.h) || 0) <= 64) containerInst.h = 260;
+      reparentInstance(sc, created.id, containerInst.id, { tab, x: 12, y: 12 });
+      S.selId = created.id;
+      hooks.commit();
+    },
+  });
+}
 
 export function initDesign(root) {
   const stageHost = h('div', { class: 'stage-host' });
@@ -30,6 +68,33 @@ export function initDesign(root) {
     on: {
       select: (id) => hooks.select(id),
       move: (id, patch) => { Object.assign(findInstance(screen(), id).inst, patch); sync(); renderProps(true); },
+      tabPick: (id, tabName) => {
+        const hit = findInstance(screen(), id);
+        if (!hit || hit.obj.kind !== 'tabs') return;
+        const list = tabNames(hit.inst.tabs);
+        hit.inst.value = tabName;
+        hit.inst.index = Math.max(0, list.indexOf(tabName));
+        sync();
+        renderProps();
+      },
+      reorder: (id, insertBeforeId) => {
+        const sc = screen();
+        const hit = findInstance(sc, id);
+        if (!hit) return;
+        const fromIdx = sc.objects.indexOf(hit.obj);
+        if (fromIdx < 0) return;
+        if (insertBeforeId) {
+          const bHit = findInstance(sc, insertBeforeId);
+          if (!bHit || bHit.obj === hit.obj) return;
+          sc.objects.splice(fromIdx, 1);
+          const toIdx = sc.objects.indexOf(bHit.obj);
+          sc.objects.splice(toIdx, 0, hit.obj);
+        } else {
+          sc.objects.splice(fromIdx, 1);
+          sc.objects.push(hit.obj);
+        }
+        hooks.commit();
+      },
       commit: () => hooks.commit(),
     },
   });
@@ -267,15 +332,93 @@ export function initDesign(root) {
         extra.push(pick('Label field', 'xField'), pick('Value field', 'yField'));
       }
     }
+    if (obj.kind === 'container') {
+      const lay = inst.layout || 'column';
+      extra.push(
+        h('label', { class: 'f wide' }, h('span', {}, 'Layout'),
+          h('select', { class: 'ctl', 'data-ab': 'prop:layout', 'aria-label': 'Layout', onchange: (e) => { inst.layout = e.target.value; hooks.commit(); } },
+            h('option', { value: 'column', selected: lay === 'column' }, 'Column (top to bottom)'),
+            h('option', { value: 'row', selected: lay === 'row' }, 'Row (left to right)'),
+            h('option', { value: 'free', selected: lay === 'free' }, 'Free (place anywhere)'))),
+      );
+      if (lay !== 'free') {
+        extra.push(
+          h('div', { class: 'grid4' },
+            numField('Gap', 'gap', inst, 0),
+            numField('Padding', 'padding', inst, 0)),
+          h('label', { class: 'f wide' }, h('span', {}, 'Align'),
+            h('select', { class: 'ctl', 'data-ab': 'prop:align', 'aria-label': 'Align', onchange: (e) => { inst.align = e.target.value; hooks.commit(); } },
+              h('option', { value: 'stretch', selected: (inst.align || 'stretch') === 'stretch' }, 'Stretch to fit'),
+              h('option', { value: 'start', selected: inst.align === 'start' }, 'Start'),
+              h('option', { value: 'center', selected: inst.align === 'center' }, 'Centre'),
+              h('option', { value: 'end', selected: inst.align === 'end' }, 'End'))),
+          h('label', { class: 'f wide' }, h('span', {}, 'Spread'),
+            h('select', { class: 'ctl', 'data-ab': 'prop:justify', 'aria-label': 'Spread', onchange: (e) => { inst.justify = e.target.value; hooks.commit(); } },
+              h('option', { value: 'start', selected: (inst.justify || 'start') === 'start' }, 'Start'),
+              h('option', { value: 'center', selected: inst.justify === 'center' }, 'Centre'),
+              h('option', { value: 'end', selected: inst.justify === 'end' }, 'End'),
+              h('option', { value: 'between', selected: inst.justify === 'between' }, 'Space between'))),
+        );
+        if (lay === 'row') {
+          extra.push(h('label', { class: 'f check' },
+            h('input', { type: 'checkbox', checked: !!inst.wrap, 'data-ab': 'prop:wrap', onchange: (e) => { inst.wrap = e.target.checked; hooks.commit(); } }),
+            h('span', {}, 'Wrap onto next line')));
+        }
+      } else {
+        extra.push(h('div', { class: 'grid4' }, numField('Padding', 'padding', inst, 0)));
+      }
+      const ownBg = !inst.color;
+      extra.push(
+        h('label', { class: 'f check' },
+          h('input', { type: 'checkbox', checked: !!inst.scroll, 'data-ab': 'prop:scroll', onchange: (e) => { inst.scroll = e.target.checked; hooks.commit(); } }),
+          h('span', {}, 'Scroll when full')),
+        h('label', { class: 'f check' },
+          h('input', { type: 'checkbox', checked: inst.border !== false, 'data-ab': 'prop:border', onchange: (e) => { inst.border = e.target.checked; hooks.commit(); } }),
+          h('span', {}, 'Show border')),
+        h('label', { class: 'f wide' }, h('span', {}, 'Background colour'),
+          h('input', { type: 'color', 'data-ab': 'prop:color', value: /^#[0-9a-f]{6}$/i.test(inst.color || '') ? inst.color : '#f8fafc', 'aria-label': 'Background colour',
+            oninput: (e) => { inst.color = e.target.value; sync(); }, onchange: () => hooks.commit() }),
+          ownBg ? h('span', { class: 'muted small' }, 'the usual') : h('button', { class: 'btn small', type: 'button', 'data-ab': 'prop:color-reset', onclick: () => { inst.color = ''; hooks.commit(); } }, 'Usual')),
+        h('div', { class: 'btn-row' },
+          h('button', { class: 'btn', type: 'button', 'data-ab': 'add-inside', onclick: () => addInsideContainer(screen(), inst) }, '+ Add object inside')),
+      );
+    }
     if (obj.kind === 'tabs') {
-      const list = String(inst.tabs || '').split(',').map((s) => s.trim()).filter(Boolean);
+      const list = tabNames(inst.tabs);
+      const activeTab = inst.value || list[0] || '';
+      const lay = inst.layout || 'free';
       extra.push(
         h('label', { class: 'f wide' }, h('span', {}, 'Tab names (separated by commas)'),
           h('input', { class: 'ctl', 'data-ab': 'prop:tabs', value: inst.tabs || '', placeholder: 'Overview, Details, Settings', 'aria-label': 'Tab names',
-            oninput: (e) => { inst.tabs = e.target.value; sync(); }, onchange: () => hooks.commit() })),
-        list.length ? h('label', { class: 'f wide' }, h('span', {}, 'Starts on tab'),
+            oninput: (e) => { inst.tabs = e.target.value; sync(); },
+            onchange: (e) => {
+              const nextList = tabNames(e.target.value);
+              // If one tab was renamed in place, update attached children to follow it
+              if (nextList.length === list.length) {
+                const diffs = list.map((oldName, i) => [oldName, nextList[i]]).filter(([a, b]) => a !== b);
+                if (diffs.length === 1) {
+                  const [from, to] = diffs[0];
+                  for (const { inst: ch } of childrenOf(screen(), inst.id)) if (ch.tab === from) ch.tab = to;
+                  if (inst.value === from) inst.value = to;
+                }
+              }
+              if (nextList.length && !nextList.includes(inst.value)) { inst.value = nextList[0]; inst.index = 0; }
+              hooks.commit();
+            } })),
+        list.length ? h('label', { class: 'f wide' }, h('span', {}, 'Active / starting tab'),
           h('select', { class: 'ctl', 'data-ab': 'prop:value', 'aria-label': 'Starts on tab', onchange: (e) => { inst.value = e.target.value; inst.index = list.indexOf(e.target.value); hooks.commit(); } },
-            list.map((t) => h('option', { value: t, selected: inst.value === t }, t)))) : null,
+            list.map((t) => h('option', { value: t, selected: activeTab === t }, t)))) : null,
+        h('label', { class: 'f wide' }, h('span', {}, 'Panel layout'),
+          h('select', { class: 'ctl', 'data-ab': 'prop:layout', 'aria-label': 'Panel layout', onchange: (e) => { inst.layout = e.target.value; hooks.commit(); } },
+            h('option', { value: 'free', selected: lay === 'free' }, 'Free (place anywhere)'),
+            h('option', { value: 'column', selected: lay === 'column' }, 'Column (top to bottom)'),
+            h('option', { value: 'row', selected: lay === 'row' }, 'Row (left to right)'))),
+        lay !== 'free' ? h('div', { class: 'grid4' }, numField('Gap', 'gap', inst, 0), numField('Padding', 'padding', inst, 0)) : null,
+        h('label', { class: 'f check' },
+          h('input', { type: 'checkbox', checked: !!inst.scroll, 'data-ab': 'prop:scroll', onchange: (e) => { inst.scroll = e.target.checked; hooks.commit(); } }),
+          h('span', {}, 'Scroll panel when full')),
+        activeTab ? h('div', { class: 'btn-row' },
+          h('button', { class: 'btn', type: 'button', 'data-ab': 'add-inside', onclick: () => addInsideContainer(screen(), inst, activeTab) }, `+ Add to "${activeTab}"`)) : null,
       );
     }
     if (obj.kind === 'grid') {
@@ -360,10 +503,64 @@ export function initDesign(root) {
       extra.push(h('div', { class: 'grid4' }, num('Smallest', 'min'), num('Largest', 'max'), num('Starts at', 'value')));
     }
 
+    const sc = screen();
+    const parentHit = inst.parent ? findInstance(sc, inst.parent) : null;
+    const parentLayout = parentHit ? (parentHit.inst.layout || (parentHit.obj.kind === 'tabs' ? 'free' : 'column')) : 'free';
+    const inFlow = !!parentHit && parentLayout !== 'free';
+
+    // "Inside" parent picker (shown when the screen has any valid Container/Tabs, or when already nested)
+    const parentChoices = [];
+    for (const o2 of sc.objects) {
+      if (!isContainerKind(o2.kind)) continue;
+      const i2 = o2.instances[0];
+      if (!i2 || !canReparent(sc, inst.id, i2.id)) continue;
+      if (o2.kind === 'tabs') {
+        for (const t of tabNames(i2.tabs)) parentChoices.push({ value: `${i2.id}\0${t}`, label: `${o2.name} — ${t}` });
+      } else {
+        parentChoices.push({ value: i2.id, label: o2.name });
+      }
+    }
+    const curParentVal = inst.parent ? (parentHit?.obj.kind === 'tabs' ? `${inst.parent}\0${inst.tab || tabNames(parentHit.inst.tabs)[0] || ''}` : inst.parent) : '';
+    const parentPicker = (parentChoices.length || inst.parent) ? h('label', { class: 'f wide' }, h('span', {}, 'Inside'),
+      h('select', { class: 'ctl', 'data-ab': 'prop:parent', 'aria-label': 'Inside container', onchange: (e) => {
+        const val = e.target.value;
+        if (!val) {
+          reparentInstance(sc, inst.id, null);
+        } else if (val.includes('\0')) {
+          const [pid, tab] = val.split('\0');
+          const tHit = findInstance(sc, pid);
+          if (tHit && (Number(tHit.inst.h) || 0) <= 64) tHit.inst.h = 260;
+          reparentInstance(sc, inst.id, pid, { tab });
+          if (tHit) {
+            tHit.inst.value = tab;
+            tHit.inst.index = Math.max(0, tabNames(tHit.inst.tabs).indexOf(tab));
+          }
+        } else {
+          reparentInstance(sc, inst.id, val);
+        }
+        hooks.commit();
+      } },
+        h('option', { value: '', selected: !curParentVal }, 'Screen (top level)'),
+        parentChoices.map((c) => h('option', { value: c.value, selected: curParentVal === c.value }, c.label)))) : null;
+
+    const flowControls = inFlow ? [
+      h('div', { class: 'order-row' },
+        h('span', { class: 'muted small' }, `In ${parentHit.obj.name}:`),
+        h('button', { class: 'btn small', type: 'button', 'data-ab': 'move-earlier', title: 'Move earlier', onclick: () => { if (moveChildOrder(sc, inst.id, -1)) hooks.commit(); } }, parentLayout === 'row' ? '← Earlier' : '↑ Up'),
+        h('button', { class: 'btn small', type: 'button', 'data-ab': 'move-later', title: 'Move later', onclick: () => { if (moveChildOrder(sc, inst.id, 1)) hooks.commit(); } }, parentLayout === 'row' ? 'Later →' : '↓ Down')),
+      h('label', { class: 'f check' },
+        h('input', { type: 'checkbox', checked: !!inst.fill, 'data-ab': 'prop:fill', onchange: (e) => { if (e.target.checked) inst.fill = true; else delete inst.fill; hooks.commit(); } }),
+        h('span', {}, 'Fill available space')),
+    ] : [];
+
     props.replaceChildren(
       h('h3', {}, obj.name, h('small', {}, ` ${kindLabel(obj, OBJECT_KINDS[obj.kind]?.label ?? obj.kind)}${obj.instances.length > 1 ? ` · copy ${n} of ${obj.instances.length}` : ''}`)),
-      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'tabs', 'repeater', 'chart'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
-      h('div', { class: 'grid4' }, numField('X', 'x', inst), numField('Y', 'y', inst), numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20)),
+      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'container', 'tabs', 'repeater', 'chart'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
+      inFlow
+        ? h('div', { class: 'grid4' }, numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20))
+        : h('div', { class: 'grid4' }, numField('X', 'x', inst), numField('Y', 'y', inst), numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20)),
+      parentPicker,
+      ...flowControls,
       ...extra,
       h('label', { class: 'f check' }, h('input', { type: 'checkbox', checked: inst.visible !== false, onchange: (e) => { inst.visible = e.target.checked; hooks.commit(); } }), h('span', {}, 'Visible at start')),
       ...(showCopies || ivars.length ? [
@@ -372,7 +569,7 @@ export function initDesign(root) {
         showCopies ? addVar : null] : []),
       h('div', { class: 'btn-row' },
         showCopies || obj.instances.length > 1 ? h('button', { class: 'btn', 'data-ab': 'duplicate', onclick: () => { const c = duplicateInstance(obj, inst, sizeOf(S.project)); S.selId = c.id; hooks.commit(); } }, 'Duplicate (new copy)') : null,
-        h('button', { class: 'btn danger', 'data-ab': 'delete', onclick: () => { deleteInstance(screen(), inst.id); S.selId = null; hooks.commit(); } }, 'Delete')),
+        h('button', { class: 'btn danger', 'data-ab': 'delete', onclick: () => confirmDeleteObject(screen(), obj, inst) }, 'Delete')),
     );
   }
 

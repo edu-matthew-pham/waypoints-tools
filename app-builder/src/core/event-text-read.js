@@ -23,7 +23,7 @@
 // The parts that know which names fit where (nameKinds, matchLine) are exported, so the editable Text view can use
 // them for autocomplete later. No DOM in here.
 import { CONDITIONS, ACTIONS, KEYS } from './catalog.js';
-import { COMPONENTS } from './components.js';
+import { COMPONENTS, isContainerKind, tabNames } from './components.js';
 import { check } from './expr.js';
 import { meant } from './names.js';
 import { scopeFor, exprScopeFor, DEVICES, THEMES, uid, checkProject, objectMatchesKinds, fieldValue } from './project.js';
@@ -517,6 +517,11 @@ function readProps(o, inst, parts, l, res) {
       case 'on': inst.on = yes(val); break;
       case 'take-photo button': inst.shutter = yes(val); break;
       case 'look': inst.look = unquote(val); break;
+      case 'align': case 'justify': inst[key] = unquote(val); break;
+      case 'wrap': case 'scroll': case 'border': case 'fill': inst[key] = yes(val); break;
+      case 'gap': case 'padding': { const n = num(); if (n != null) inst[key] = n; break; }
+      case 'in': inst._in = unquote(val); inst._inLine = l; break;
+      case 'tab': inst.tab = unquote(val); break;
       case 'pen size': { const n = num(); if (n != null) inst.pen = n; break; }
       case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'tabs': case 'titlefield': case 'bodyfield': case 'picturefield': case 'colourfield': case 'layout': case 'charttype': case 'xfield': case 'yfield': case 'field': inst[m[1]] = unquote(val); break;
       default: {
@@ -587,7 +592,68 @@ function readObjects(project, screen, lines, res) {
     o = { name: m[1], kind: kw[1], instanceVars: [], instances: [inst] };
     readProps(o, inst, parts, l, res);
     screen.objects.push(o);
-    placeNew(screen, kw[1], size, inst);
+    if (!inst._in) placeNew(screen, kw[1], size, inst);
+  }
+  // resolve `in: ParentName` container references after all objects on the screen are read
+  const byName = new Map(screen.objects.map((ob) => [ob.name, ob]));
+  for (const ob of screen.objects) {
+    for (const i of ob.instances) {
+      if (!i._in) continue;
+      const pName = i._in, l = i._inLine;
+      delete i._in; delete i._inLine;
+      const pObj = byName.get(pName);
+      if (!pObj) {
+        res.errors.push({ line: l.n, text: l.text, message: `There's no container called "${pName}" on this screen.${meant(pName, [...byName.keys()])}` });
+        placeNew(screen, ob.kind, size, i);
+        continue;
+      }
+      if (!isContainerKind(pObj.kind)) {
+        res.errors.push({ line: l.n, text: l.text, message: `${pName} can't hold other objects; put objects inside a Container or Tabs.` });
+        placeNew(screen, ob.kind, size, i);
+        continue;
+      }
+      if (pObj === ob) {
+        res.errors.push({ line: l.n, text: l.text, message: `${ob.name} can't be inside itself.` });
+        placeNew(screen, ob.kind, size, i);
+        continue;
+      }
+      const pInst = pObj.instances[0];
+      i.parent = pInst.id;
+      if (pObj.kind === 'tabs') {
+        const names = tabNames(pInst.tabs);
+        if (!i.tab && names.length) i.tab = names[0];
+      }
+      const pLayout = pInst.layout || (pObj.kind === 'tabs' ? 'free' : 'column');
+      const k = COMPONENTS[ob.kind];
+      if (i.w == null) i.w = k.props.w;
+      if (i.h == null) i.h = k.props.h;
+      if (pLayout !== 'free') {
+        if (i.x == null) i.x = 0;
+        if (i.y == null) i.y = 0;
+      } else {
+        if (i.x == null) i.x = 0;
+        if (i.y == null) i.y = 0;
+      }
+    }
+  }
+  // detect cycles among container parent links
+  const byId = new Map();
+  for (const ob of screen.objects) for (const i of ob.instances) byId.set(i.id, { ob, i });
+  for (const ob of screen.objects) {
+    for (const i of ob.instances) {
+      if (!i.parent) continue;
+      const seen = new Set([i.id]);
+      let cur = i.parent;
+      while (cur) {
+        if (seen.has(cur)) {
+          res.errors.push({ line: lines[0]?.n || 1, text: ob.name, message: `${ob.name} is nested inside itself (a cycle of containers).` });
+          delete i.parent;
+          break;
+        }
+        seen.add(cur);
+        cur = byId.get(cur)?.i?.parent;
+      }
+    }
   }
   // every copy holds each object variable, as the editor keeps them (a copy's own value was written; the rest start the same)
   for (const ob of screen.objects) for (const i of ob.instances) for (const iv of ob.instanceVars) if (!(iv.name in (i.vars ||= {}))) i.vars[iv.name] = structuredClone(iv.value);

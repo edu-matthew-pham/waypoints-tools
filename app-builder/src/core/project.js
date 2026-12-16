@@ -12,7 +12,7 @@
 
 import { givesValue } from './functions.js';
 import { OBJECT_KINDS } from './catalog.js';
-import { readableProps, storedProp } from './components.js';
+import { readableProps, storedProp, isContainerKind, tabNames } from './components.js';
 import { countFromZero, POSITIONS_FROM } from './count-from-0.js';
 import { imageNames, soundNames } from './assets.js';
 import { messageNames } from './embed-bridge.js';
@@ -81,9 +81,139 @@ export function findInstance(screen, id) {
   return null;
 }
 
-export function deleteInstance(screen, id) {
+export function childrenOf(screen, parentId, tabName = null) {
+  const out = [];
+  for (const obj of screen?.objects || []) {
+    for (const inst of obj.instances || []) {
+      if (inst.parent !== parentId) continue;
+      if (tabName != null && (inst.tab || '') !== tabName) continue;
+      out.push({ obj, inst });
+    }
+  }
+  return out;
+}
+
+export function ancestorsOf(screen, instId) {
+  const out = [];
+  const seen = new Set([instId]);
+  let cur = findInstance(screen, instId)?.inst?.parent;
+  while (cur && !seen.has(cur)) {
+    seen.add(cur);
+    out.push(cur);
+    cur = findInstance(screen, cur)?.inst?.parent;
+  }
+  return out;
+}
+
+export function descendantsOf(screen, parentId) {
+  const out = [];
+  const queue = [parentId];
+  const seen = new Set([parentId]);
+  while (queue.length) {
+    const pid = queue.shift();
+    for (const hit of childrenOf(screen, pid)) {
+      if (seen.has(hit.inst.id)) continue;
+      seen.add(hit.inst.id);
+      out.push(hit);
+      queue.push(hit.inst.id);
+    }
+  }
+  return out;
+}
+
+export function canReparent(screen, childId, targetParentId) {
+  if (!targetParentId) return true; // moving to screen root is always allowed
+  if (childId === targetParentId) return false;
+  const target = findInstance(screen, targetParentId);
+  if (!target || !isContainerKind(target.obj.kind)) return false;
+  if (ancestorsOf(screen, targetParentId).includes(childId)) return false;
+  return true;
+}
+
+export function reparentInstance(screen, childId, targetParentId, { tab = null, x = null, y = null, insertBeforeId = null } = {}) {
+  const hit = findInstance(screen, childId);
+  if (!hit || !canReparent(screen, childId, targetParentId)) return false;
+  const { obj, inst } = hit;
+  if (!targetParentId) {
+    delete inst.parent;
+    delete inst.tab;
+    delete inst.fill;
+  } else {
+    const target = findInstance(screen, targetParentId);
+    inst.parent = targetParentId;
+    if (target.obj.kind === 'tabs') {
+      const names = tabNames(target.inst.tabs);
+      inst.tab = tab && names.includes(tab) ? tab : (target.inst.value || names[0] || '');
+    } else {
+      delete inst.tab;
+    }
+    const targetLayout = target.inst.layout || (target.obj.kind === 'tabs' ? 'free' : 'column');
+    if (targetLayout === 'free') delete inst.fill;
+  }
+  if (x != null) inst.x = Math.max(0, Math.round(x));
+  if (y != null) inst.y = Math.max(0, Math.round(y));
+  if (insertBeforeId && insertBeforeId !== childId) {
+    const fromIdx = screen.objects.indexOf(obj);
+    const beforeObj = findInstance(screen, insertBeforeId)?.obj;
+    const toIdx = beforeObj ? screen.objects.indexOf(beforeObj) : -1;
+    if (fromIdx >= 0 && toIdx >= 0 && fromIdx !== toIdx) {
+      screen.objects.splice(fromIdx, 1);
+      const nextIdx = screen.objects.indexOf(beforeObj);
+      screen.objects.splice(nextIdx, 0, obj);
+    }
+  }
+  return true;
+}
+
+export function moveChildOrder(screen, childId, delta) {
+  const hit = findInstance(screen, childId);
+  if (!hit || !delta) return false;
+  const parentId = hit.inst.parent || null;
+  const tab = hit.inst.tab || null;
+  const siblings = parentId
+    ? childrenOf(screen, parentId, tab)
+    : screen.objects.flatMap((o) => o.instances.filter((i) => !i.parent).map((i) => ({ obj: o, inst: i })));
+  const idx = siblings.findIndex((s) => s.inst.id === childId);
+  const swapIdx = idx + (delta > 0 ? 1 : -1);
+  if (idx < 0 || swapIdx < 0 || swapIdx >= siblings.length) return false;
+  const aObj = siblings[idx].obj;
+  const bObj = siblings[swapIdx].obj;
+  if (aObj === bObj) return false;
+  const aPos = screen.objects.indexOf(aObj);
+  const bPos = screen.objects.indexOf(bObj);
+  if (aPos < 0 || bPos < 0) return false;
+  screen.objects[aPos] = bObj;
+  screen.objects[bPos] = aObj;
+  return true;
+}
+
+export function deleteInstance(screen, id, { deleteChildren = false } = {}) {
   const hit = findInstance(screen, id);
   if (!hit) return;
+  if (deleteChildren) {
+    const desc = descendantsOf(screen, id).map((d) => d.inst.id);
+    for (const did of desc) {
+      const dh = findInstance(screen, did);
+      if (!dh) continue;
+      dh.obj.instances = dh.obj.instances.filter((i) => i.id !== did);
+      if (!dh.obj.instances.length) screen.objects = screen.objects.filter((o) => o !== dh.obj);
+    }
+  } else {
+    const parentOfDeleted = hit.inst.parent || null;
+    const tabOfDeleted = hit.inst.tab || null;
+    for (const { inst: ch } of childrenOf(screen, id)) {
+      if (parentOfDeleted) {
+        ch.parent = parentOfDeleted;
+        if (tabOfDeleted) ch.tab = tabOfDeleted; else delete ch.tab;
+      } else {
+        delete ch.parent;
+        delete ch.tab;
+        delete ch.fill;
+        ch.x = Math.max(0, Math.round((hit.inst.x || 0) + (ch.x || 0)));
+        ch.y = Math.max(0, Math.round((hit.inst.y || 0) + (ch.y || 0)));
+      }
+    }
+  }
   hit.obj.instances = hit.obj.instances.filter((i) => i.id !== id);
   if (!hit.obj.instances.length) screen.objects = screen.objects.filter((o) => o !== hit.obj);
 }
@@ -333,6 +463,24 @@ export function checkProject(p) {
       o.instanceVars ||= []; o.instances ||= [];
       // every copy needs its own id (selecting, dragging and picking go by id): rename any repeat
       for (const i of o.instances) { let id = String(i.id ?? ''); if (!id || seen.has(id)) { let n = 1; while (seen.has(`${id || 'i'}-${n}`)) n++; id = `${id || 'i'}-${n}`; } i.id = id; seen.add(id); }
+    }
+    // clean dangling or cyclic container parent links on this screen
+    const byId = new Map();
+    for (const o of s.objects) for (const i of o.instances) byId.set(i.id, { obj: o, inst: i });
+    for (const o of s.objects) {
+      for (const i of o.instances) {
+        if (!i.parent) continue;
+        const target = byId.get(i.parent);
+        if (!target || !isContainerKind(target.obj.kind) || i.parent === i.id) { delete i.parent; delete i.tab; delete i.fill; continue; }
+        const walk = new Set([i.id]);
+        let cur = i.parent, cycle = false;
+        while (cur) {
+          if (walk.has(cur)) { cycle = true; break; }
+          walk.add(cur);
+          cur = byId.get(cur)?.inst?.parent;
+        }
+        if (cycle) { delete i.parent; delete i.tab; delete i.fill; }
+      }
     }
   }
   return countFromZero(p); // saved before positions counted from 0 (version 1): converted (core/count-from-0.js)

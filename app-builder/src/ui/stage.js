@@ -5,6 +5,7 @@
 // item = { id, kind: 'button'|'text'|'input', props: { x, y, w, h, text, visible } }
 import { h } from './dom.js';
 import { DEVICES } from '../core/project.js';
+import { tabNames } from '../core/components.js';
 import { RENDER } from './component-ui.js';
 import { readMessage } from '../core/embed-bridge.js';
 
@@ -36,10 +37,26 @@ export class Stage {
         const w = e.target.closest('.w');
         if (!w) { this.on.select?.(null); return; }
         const id = w.dataset.id;
+        // Clicking a tab button in Design mode switches the previewed tab without starting a drag
+        const tabBtn = e.target.closest('.tab-btn');
+        if (tabBtn && w.classList.contains('w-tabs')) {
+          this.on.select?.(id);
+          this.on.tabPick?.(id, tabBtn.dataset.tab);
+          e.preventDefault();
+          return;
+        }
         this.on.select?.(id);
         const it = this.items.get(id);
         if (!it) return;
-        this.drag = { id, mode: e.target.closest('.handle') ? 'resize' : 'move', sx: e.clientX, sy: e.clientY, ...it.props, moved: false };
+        const parentItem = it.props.parent ? this.items.get(it.props.parent) : null;
+        const parentLayout = parentItem ? (parentItem.props.layout || (parentItem.kind === 'tabs' ? 'free' : 'column')) : 'free';
+        const inStack = !!parentItem && parentLayout !== 'free';
+        this.drag = {
+          id, mode: e.target.closest('.handle') ? 'resize' : 'move',
+          sx: e.clientX, sy: e.clientY,
+          parent: it.props.parent || null, parentLayout, inStack,
+          ...it.props, moved: false, insertBeforeId: undefined,
+        };
         this.el.setPointerCapture(e.pointerId);
         e.preventDefault();
       });
@@ -49,10 +66,42 @@ export class Stage {
         const dx = (e.clientX - d.sx) / this.scale, dy = (e.clientY - d.sy) / this.scale; // the stage may be shown smaller
         if (!d.moved && Math.abs(dx) + Math.abs(dy) < 3) return;
         d.moved = true;
-        if (d.mode === 'move') this.on.move?.(d.id, { x: clamp(Math.round(d.x + dx), 0, this.size.w - d.w), y: clamp(Math.round(d.y + dy), 0, this.size.h - d.h) });
-        else this.on.move?.(d.id, { w: clamp(Math.round(d.w + dx), 24, this.size.w - d.x), h: clamp(Math.round(d.h + dy), 20, this.size.h - d.y) });
+        if (d.mode === 'resize') {
+          const parentItem = d.parent ? this.items.get(d.parent) : null;
+          const parentNode = d.parent ? this.nodes.get(d.parent) : null;
+          const limW = parentNode?.body?.clientWidth || (parentItem ? parentItem.props.w : this.size.w);
+          const limH = parentItem?.props.scroll ? 2000 : (parentNode?.body?.clientHeight || (parentItem ? parentItem.props.h : this.size.h));
+          const maxW = Math.max(24, limW - (d.inStack ? 0 : d.x));
+          const maxH = Math.max(20, limH - (d.inStack ? 0 : d.y));
+          this.on.move?.(d.id, { w: clamp(Math.round(d.w + dx), 24, maxW), h: clamp(Math.round(d.h + dy), 20, maxH) });
+          return;
+        }
+        // Move mode: stay within the object's current parent (reorder siblings in a flow container; move x/y in free layout)
+        if (d.inStack) {
+          d.insertBeforeId = this.#stackInsertBefore(d.parent, d.parentLayout, e.clientX, e.clientY, d.id);
+          this.#markInsertSibling(d.insertBeforeId);
+          return;
+        }
+        const parentItem = d.parent ? this.items.get(d.parent) : null;
+        const parentNode = d.parent ? this.nodes.get(d.parent) : null;
+        const limW = parentNode?.body?.clientWidth || (parentItem ? parentItem.props.w : this.size.w);
+        const limH = parentItem?.props.scroll ? 3000 : (parentNode?.body?.clientHeight || (parentItem ? parentItem.props.h : this.size.h));
+        this.on.move?.(d.id, {
+          x: clamp(Math.round(d.x + dx), 0, Math.max(0, limW - d.w)),
+          y: clamp(Math.round(d.y + dy), 0, Math.max(0, limH - d.h)),
+        });
       });
-      const end = () => { if (this.drag?.moved) this.on.commit?.(); this.drag = null; };
+      const end = () => {
+        const d = this.drag;
+        this.drag = null;
+        this.#markInsertSibling(null);
+        if (!d?.moved) return;
+        if (d.mode === 'move' && d.inStack && d.insertBeforeId !== undefined) {
+          this.on.reorder?.(d.id, d.insertBeforeId);
+          return;
+        }
+        this.on.commit?.();
+      };
       this.el.addEventListener('pointerup', end);
       this.el.addEventListener('pointercancel', end);
     } else {
@@ -126,25 +175,91 @@ export class Stage {
     const r = RENDER[it.kind] || RENDER.text;
     const inner = r.make(this.design);
     const wrap = h('div', { class: `w w-${it.kind}`, 'data-id': it.id }, inner);
-    return { wrap, inner, kind: it.kind };
+    return { wrap, inner, body: inner._body || null, kind: it.kind };
+  }
+
+  #stackInsertBefore(containerId, layout, clientX, clientY, dragId) {
+    const body = this.nodes.get(containerId)?.body;
+    if (!body) return null;
+    const sibs = [...body.children].filter((el) => el.classList.contains('w') && el.dataset.id !== dragId && !el.classList.contains('tab-off'));
+    for (const el of sibs) {
+      const r = el.getBoundingClientRect();
+      const mid = layout === 'row' ? r.left + r.width / 2 : r.top + r.height / 2;
+      if ((layout === 'row' ? clientX : clientY) < mid) return el.dataset.id;
+    }
+    return null;
+  }
+
+  #markInsertSibling(beforeId) {
+    for (const [id, n] of this.nodes) n.wrap.classList.toggle('drop-before', !!beforeId && id === beforeId);
   }
 
   sync(items) {
     this.items = new Map(items.map((i) => [i.id, i]));
+    const hasChild = new Set();
+    for (const it of items) if (it.props.parent) hasChild.add(it.props.parent);
+
+    // Pass 1: create or update all nodes
     for (const it of items) {
       let n = this.nodes.get(it.id);
       if (n && n.kind !== it.kind) { n.wrap.remove(); this.nodes.delete(it.id); n = null; }
-      if (!n) { n = this.#make(it); this.nodes.set(it.id, n); this.el.append(n.wrap); }
+      if (!n) { n = this.#make(it); this.nodes.set(it.id, n); }
       if (it.name) n.wrap.dataset.ab = 'widget:' + it.name;
-      const p = it.props, s = n.wrap.style;
-      s.left = p.x + 'px'; s.top = p.y + 'px'; s.width = p.w + 'px'; s.height = p.h + 'px';
+      const p = it.props;
       n.wrap.classList.toggle('hidden', p.visible === false);
       n.wrap.classList.toggle('noplayer', it.kind === 'sound' && p.player === false); // plays from events, takes no space
       n.wrap.classList.toggle('nobox', it.kind === 'embed' && p.showBox === false); // headless Embed: runs in background, takes no space
-      (RENDER[it.kind] || RENDER.text).write(n.inner, p);
+      const writeProps = it.kind === 'tabs' ? { ...p, _hasChildren: hasChild.has(it.id) } : p;
+      (RENDER[it.kind] || RENDER.text).write(n.inner, writeProps);
     }
+
+    // Pass 2: remove deleted nodes (before mounting so stale wrappers don't interfere with order)
     for (const [id, n] of this.nodes) {
       if (!this.items.has(id)) { RENDER[n.kind]?.destroy?.(n.inner); n.wrap.remove(); this.nodes.delete(id); }
+    }
+
+    // Pass 3: mount each node into its parent body (or stage root) in items order, and apply flow/free positioning + tab visibility
+    const mounted = new Map(); // targetEl -> last mounted child element
+    for (const it of items) {
+      const n = this.nodes.get(it.id);
+      const p = it.props, s = n.wrap.style;
+      const parentItem = p.parent ? this.items.get(p.parent) : null;
+      const parentNode = p.parent ? this.nodes.get(p.parent) : null;
+      const target = parentNode?.body || this.el;
+      const prev = mounted.get(target) || null;
+      if (n.wrap.parentElement !== target || n.wrap.previousElementSibling !== prev) {
+        if (prev) prev.after(n.wrap);
+        else target.prepend(n.wrap);
+      }
+      mounted.set(target, n.wrap);
+
+      const parentLayout = parentItem ? (parentItem.props.layout || (parentItem.kind === 'tabs' ? 'free' : 'column')) : 'free';
+      const inStack = !!parentNode?.body && parentLayout !== 'free';
+      if (inStack) {
+        const align = parentItem.props.align || 'stretch';
+        n.wrap.classList.add('in-stack');
+        n.wrap.classList.toggle('fill-item', !!p.fill);
+        s.left = ''; s.top = '';
+        if (parentLayout === 'column') {
+          s.width = align === 'stretch' ? '100%' : p.w + 'px';
+          s.height = p.fill ? '' : p.h + 'px';
+        } else {
+          s.width = p.fill ? '' : p.w + 'px';
+          s.height = align === 'stretch' ? '100%' : p.h + 'px';
+        }
+      } else {
+        n.wrap.classList.remove('in-stack', 'fill-item');
+        s.left = p.x + 'px'; s.top = p.y + 'px'; s.width = p.w + 'px'; s.height = p.h + 'px';
+      }
+
+      if (parentItem?.kind === 'tabs' && parentNode?.body) {
+        const names = tabNames(parentItem.props.tabs);
+        const active = parentItem.props.value || names[0] || '';
+        const myTab = p.tab || names[0] || '';
+        n.wrap.classList.toggle('tab-off', myTab !== active);
+      } else {
+        n.wrap.classList.remove('tab-off');
+      }
     }
     this.#applySelection();
   }

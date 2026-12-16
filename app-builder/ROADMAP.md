@@ -85,11 +85,14 @@ Time runs from the interpreter's tick counter, not the wall clock, so tests are 
 - **Screen stack**: "Go back" action alongside "Go to screen".
 - **Rename** objects, variables and screens with references updated in events and expressions (rewrite identifiers via the tokenizer).
 
-## 5. Layout
+## 5. Layout *(built 16 Dec 2026)*
 
-Objects get an optional `children` array and a layout mode on containers (stack / free). Stage coordinates stay for free layout;
-stack layout ignores x/y and uses gap, padding, alignment. Tabs hold named panels and **keep state** when switching (screens reset;
-tabs don't). Scroll areas clip and scroll. Design mode shows a tree in the sidebar for nesting.
+Decided with Matthew (16 Dec 2026):
+- One **`Container`** component (Level 3+, `Layout: Column / Row / Free`, `gap`, `padding`, `align`, `justify`, `wrap`, `scroll`, `border`, `color`) — named `Container` rather than `Stack` to align with HTML flex containers and avoid colliding with the CS stack data structure — plus upgraded **`Tabs`** in-place (backward-compatible with 44px tab-bar-only apps; expands to hold attached tab panels that keep state when switching).
+- **Flat `screen.objects` with `parent` / `tab` / `fill` on child instances** (no nested `children` arrays), matching App Builder's flat object/instance model and keeping `runtime.js`, `rename.js`, `scopeFor`, and `sheet-text.js` clean.
+- **Flat Event Text** (`in: ParentName; tab: "TabName"; fill: yes`, omitting `x`/`y` for flow-layout children) — no indentation-based nesting.
+- **Delete prompt when non-empty:** deleting an empty container deletes immediately; deleting a container/tabs with children asks whether to keep children on screen (default, unparents them) or delete all.
+- **Explicit nesting only** (decided 16 Dec 2026): moving objects into/out of containers or between tabs is explicit via Properties **Inside**, **+ Add object inside**, or sidebar `⋯` (**Move out to screen**). Canvas dragging stays strictly inside the current parent (moving `x`/`y` in free layout or reordering siblings in a Row/Column container) so clipped containers never make dragged items vanish or accidentally pop out of a tab. Design mode also supports clicking tab headers on stage and a collapsible nested tree in the sidebar.
 
 ## 6. Sound, video, notifications, output (later)
 

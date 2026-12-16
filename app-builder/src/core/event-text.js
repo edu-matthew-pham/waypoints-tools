@@ -145,7 +145,7 @@ function appLines(project) {
 // ---- objects ----
 
 const KIND_WORD = Object.fromEntries(Object.values(COMPONENTS).map((c) => [c.id, c.label.toLowerCase()]));
-const SKIP = new Set(['id', 'x', 'y', 'w', 'h', 'text', 'visible', 'vars']);
+const SKIP = new Set(['id', 'x', 'y', 'w', 'h', 'text', 'visible', 'vars', 'parent', 'tab', 'fill']);
 
 // An instance's other properties, written like CSS declarations: "name: value", one rule for all of them, so they
 // can come in any order when read (decided 13 Dec 2026, Matthew). Values: numbers as they are, yes / no, names
@@ -165,18 +165,34 @@ function propWords(kind, key, v) {
     case 'on': return `on: ${yn(v)}`;
     case 'shutter': return `take-photo button: ${yn(v)}`;
     case 'look': return `look: ${word(v)}`;
+    case 'align': case 'justify': return `${key}: ${word(v)}`;
+    case 'wrap': case 'scroll': case 'border': return `${key}: ${yn(v)}`;
+    case 'gap': case 'padding': return `${key}: ${json(v)}`;
     case 'pen': return `pen size: ${json(v)}`;
     case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'tabs': case 'titleField': case 'bodyField': case 'pictureField': case 'colourField': case 'layout': case 'chartType': case 'xField': case 'yField': case 'field': return `${key}: ${q(v)}`;
     default: return `${key}: ${typeof v === 'boolean' ? yn(v) : json(v)}`;
   }
 }
 
-function instanceWords(o, inst, lead) {
+function findParent(screen, parentId) {
+  if (!screen || !parentId) return null;
+  for (const obj of screen.objects || []) {
+    const inst = (obj.instances || []).find((i) => i.id === parentId);
+    if (inst) return { obj, inst };
+  }
+  return null;
+}
+
+function instanceWords(o, inst, lead, screen) {
   const c = COMPONENTS[o.kind] || { props: {}, extra: {} };
   const parts = [lead];
   if ((inst.text ?? '') !== '') parts[0] += ` ${q(inst.text)}`;
+  const parentHit = findParent(screen, inst.parent);
+  const parentLayout = parentHit ? (parentHit.inst.layout || (parentHit.obj.kind === 'tabs' ? 'free' : 'column')) : 'free';
+  const inFlow = !!parentHit && parentLayout !== 'free';
   // the place as four properties, named as in the Properties panel and Construct, so each can be set on its own
-  parts.push(`x: ${inst.x}`, `y: ${inst.y}`, `width: ${inst.w}`, `height: ${inst.h}`);
+  if (inFlow) parts.push(`width: ${inst.w}`, `height: ${inst.h}`);
+  else parts.push(`x: ${inst.x}`, `y: ${inst.y}`, `width: ${inst.w}`, `height: ${inst.h}`);
   if (inst.visible === false) parts.push('hidden: yes');
   const defaults = c.extra || {};
   for (const [k, v] of Object.entries(inst)) {
@@ -185,17 +201,22 @@ function instanceWords(o, inst, lead) {
     const w = propWords(o.kind, k, v);
     if (w) parts.push(w);
   }
+  if (parentHit) {
+    parts.push(`in: ${word(parentHit.obj.name)}`);
+    if (inst.tab) parts.push(`tab: ${q(inst.tab)}`);
+    if (inst.fill) parts.push('fill: yes');
+  }
   // a copy's own value for an object variable ("variable" in front, so it can't clash with a property's name)
   const ivDefault = Object.fromEntries((o.instanceVars || []).map((iv) => [iv.name, iv.value]));
   for (const [k, v] of Object.entries(inst.vars || {})) if (json(ivDefault[k]) !== json(v)) parts.push(`variable ${k}: ${json(v)}`);
   return parts.join('; ');
 }
 
-function objectLines(o) {
+function objectLines(o, screen) {
   const [first, ...copies] = o.instances || [];
-  const out = [`- ${instanceWords(o, first || { x: 0, y: 0, w: 0, h: 0 }, `${o.name}: ${KIND_WORD[o.kind] ?? word(o.kind)}`)}`];
+  const out = [`- ${instanceWords(o, first || { x: 0, y: 0, w: 0, h: 0 }, `${o.name}: ${KIND_WORD[o.kind] ?? word(o.kind)}`, screen)}`];
   for (const iv of o.instanceVars || []) out.push(`  - variable ${iv.name} = ${json(iv.value)}`);
-  for (const inst of copies) out.push(`  - ${instanceWords(o, inst, 'copy')}`);
+  for (const inst of copies) out.push(`  - ${instanceWords(o, inst, 'copy', screen)}`);
   return out;
 }
 
@@ -213,7 +234,7 @@ export function eventText(project) {
   for (const f of functionsOf(project)) section(functionLines(f, screens));
   for (const s of screens) {
     const head = s.height ? [`- height: ${s.height}`] : [];
-    section(sectionLines(`Screen ${s.name}`, [...head, ...(s.objects || []).flatMap(objectLines)], s.events, screens));
+    section(sectionLines(`Screen ${s.name}`, [...head, ...(s.objects || []).flatMap((o) => objectLines(o, s))], s.events, screens));
   }
   return out.join('\n') + '\n';
 }

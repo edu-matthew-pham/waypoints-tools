@@ -2,9 +2,23 @@
 // Keyed by the ids in core/components.js. Icons are tiny inline SVGs (trusted, static) that use currentColor.
 import { h } from './dom.js';
 import { isPictureValue, isSoundValue, refRange } from '../core/media.js';
-import { dropdownOptions } from '../core/components.js';
+import { dropdownOptions, tabNames } from '../core/components.js';
 import { colourValue } from '../core/colour.js';
 const rowColour = (v) => { const s = String(v ?? '').trim(); if (!s) return ''; try { return colourValue(s); } catch { return ''; } };
+const ALIGN_CSS = { start: 'flex-start', center: 'center', end: 'flex-end', stretch: 'stretch' };
+const JUSTIFY_CSS = { start: 'flex-start', center: 'center', end: 'flex-end', between: 'space-between' };
+function applyBoxLayout(body, p, defaultLayout = 'column') {
+  const layout = p.layout || defaultLayout;
+  body.classList.toggle('cnt-col', layout === 'column');
+  body.classList.toggle('cnt-row', layout === 'row');
+  body.classList.toggle('cnt-free', layout === 'free');
+  body.classList.toggle('cnt-scroll', !!p.scroll);
+  body.classList.toggle('cnt-wrap', layout === 'row' && !!p.wrap);
+  body.style.gap = layout === 'free' ? '' : `${Math.max(0, Number(p.gap) || 0)}px`;
+  body.style.padding = `${Math.max(0, Number(p.padding) || 0)}px`;
+  body.style.alignItems = layout === 'free' ? '' : (ALIGN_CSS[p.align] || 'stretch');
+  body.style.justifyContent = layout === 'free' ? '' : (JUSTIFY_CSS[p.justify] || 'flex-start');
+}
 
 // name -> picture data; the app points this at the current project (uploads + built-ins)
 export const pictures = { lookup: () => '' };
@@ -42,6 +56,7 @@ export const ICONS = {
   toggle: svg('<rect x="6" y="15" width="36" height="18" rx="9"/><circle cx="33" cy="24" r="5"/>'),
   slider: svg('<path d="M8 24h32"/><circle cx="20" cy="24" r="5" fill="currentColor"/>'),
   dropdown: svg('<rect x="6" y="13" width="36" height="22" rx="5"/><path d="M14 24h10M31 22l4 4 4-4"/>'),
+  container: svg('<rect x="6" y="7" width="36" height="34" rx="5"/><rect x="12" y="13" width="24" height="8" rx="2"/><rect x="12" y="25" width="24" height="8" rx="2"/>'),
   tabs:     svg('<rect x="6" y="14" width="36" height="20" rx="5"/><path d="M18 14v20M30 14v20"/>'),
   repeater: svg('<rect x="6" y="8" width="16" height="14" rx="3"/><rect x="26" y="8" width="16" height="14" rx="3"/><rect x="6" y="26" width="16" height="14" rx="3"/><rect x="26" y="26" width="16" height="14" rx="3"/>'),
   grid:     svg('<rect x="6" y="6" width="10" height="10" rx="2"/><rect x="19" y="6" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="32" y="6" width="10" height="10" rx="2"/><rect x="6" y="19" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="19" y="19" width="10" height="10" rx="2"/><rect x="32" y="19" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="6" y="32" width="10" height="10" rx="2"/><rect x="19" y="32" width="10" height="10" rx="2"/><rect x="32" y="32" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/>'),
@@ -394,11 +409,28 @@ export const RENDER = {
     },
     read: (el) => el.value,
   },
+  container: {
+    make: () => {
+      const body = h('div', { class: 'cnt-body' });
+      const el = h('div', { class: 'cnt' }, body);
+      el._body = body;
+      return el;
+    },
+    write: (el, p) => {
+      el.classList.toggle('cnt-border', p.border !== false);
+      el.style.background = p.color || '';
+      applyBoxLayout(el._body, p, 'column');
+    },
+  },
   tabs: {
     make: (design) => {
-      const el = h('div', { class: 'tabs-bar', role: 'tablist' });
+      const bar = h('div', { class: 'tabs-bar', role: 'tablist' });
+      const body = h('div', { class: 'tabs-body' });
+      const el = h('div', { class: 'tabs-wrap' }, bar, body);
+      el._bar = bar;
+      el._body = body;
       if (!design) {
-        el.addEventListener('click', (e) => {
+        bar.addEventListener('click', (e) => {
           const btn = e.target.closest('button.tab-btn');
           if (!btn || el.closest('.picking')) return;
           el._picked = btn.dataset.tab;
@@ -407,14 +439,19 @@ export const RENDER = {
       }
       return el;
     },
-    write: (inner, p) => {
-      const list = String(p.tabs ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+    write: (el, p) => {
+      const bar = el._bar;
+      const list = tabNames(p.tabs);
       const cur = p.value || list[0] || '';
       const key = JSON.stringify([list, cur]);
-      if (inner._key === key) return;
-      inner._key = key;
-      inner.replaceChildren(...(list.length ? list.map((t) => h('button', { type: 'button', role: 'tab', class: 'tab-btn' + (t === cur ? ' on' : ''), 'data-tab': t, 'aria-selected': String(t === cur) }, t))
-        : [h('span', { class: 'lst-empty' }, 'Add tab names in Properties')]));
+      if (bar._key !== key) {
+        bar._key = key;
+        bar.replaceChildren(...(list.length ? list.map((t) => h('button', { type: 'button', role: 'tab', class: 'tab-btn' + (t === cur ? ' on' : ''), 'data-tab': t, 'aria-selected': String(t === cur) }, t))
+          : [h('span', { class: 'lst-empty' }, 'Add tab names in Properties')]));
+      }
+      const hasPanel = !!p._hasChildren || (Number(p.h) || 0) > 64;
+      el.classList.toggle('has-panel', hasPanel);
+      if (hasPanel) applyBoxLayout(el._body, p, 'free');
     },
     read: (el) => el._picked ?? '',
   },
