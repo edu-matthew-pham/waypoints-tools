@@ -12,6 +12,7 @@ import { makeZip, readZip, isZip } from './core/zip.js';
 import { getFile, keepAs, available } from './media-store.js';
 import { VERSION } from './version.js';
 import { validProgress } from './carry.js';
+import { extractProjectFromHtml } from './standalone-export.js';
 
 const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg',
   'text/html': 'html',
@@ -50,7 +51,12 @@ export const saveName = (project, zip) => fileName(project.name, zip ? '.app.zip
 // a File (or bytes) -> { project, remembered, progress, missing }
 export async function readProjectFile(file) {
   const bytes = file instanceof Uint8Array ? file : new Uint8Array(await file.arrayBuffer());
-  if (!isZip(bytes)) return split(JSON.parse(new TextDecoder().decode(bytes)), 0);
+  if (!isZip(bytes)) {
+    const text = new TextDecoder().decode(bytes);
+    const fromHtml = extractProjectFromHtml(text);
+    if (fromHtml) return split(fromHtml, 0);
+    return split(JSON.parse(text), 0);
+  }
   const entries = await readZip(bytes);
   const main = entries.get('project.json') || [...entries].find(([n]) => n.endsWith('/project.json') || n.endsWith('.app.json'))?.[1];
   if (!main) throw new Error('There is no project.json in this zip');

@@ -30,6 +30,30 @@ if ((html.match(/<script/gi) || []).length !== 1 || (html.match(/<\/script/gi) |
 writeFileSync(new URL('index.html', here), html);
 console.log(`index.html: ${(html.length / 1024).toFixed(0)} KB`);
 
+// Standalone player shell (player-shell.html): player-only bundle (core/ + stage, no editor/CodeMirror/templates)
+// fetched by Share -> Export web app (.html) to produce lightweight runnable single-file apps (ROADMAP §17).
+const playerOut = await build({ entryPoints: [fileURLToPath(new URL('src/standalone-player.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none' });
+const playerJs = playerOut.outputFiles[0].text.trimEnd().replace(/<script/gi, '<\\x73cript');
+const shell = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__AB_TITLE__</title>
+<style>${css}</style>
+</head>
+<body>
+<div id="app"></div>
+<script>window.__AB_PROJECT__=/*__AB_PROJECT__*/null;
+${playerJs}
+</script>
+</body>
+</html>
+`;
+if ((shell.match(/<script/gi) || []).length !== 1 || (shell.match(/<\/script/gi) || []).length !== 1) throw new Error('player-shell.html must have exactly one <script> element');
+writeFileSync(new URL('player-shell.html', here), shell);
+console.log(`player-shell.html: ${(shell.length / 1024).toFixed(0)} KB`);
+
 // The guide, "Blocks and event text" (guide/index.html): every block as a block and as event text, with a Try it app
 // each, built from the catalog and examples here (guide-src/), so it always matches this App Builder. Its pictures
 // (guide/<section>.png) come from tools/guide-pictures.mjs, run by hand after a section app or the look changes.

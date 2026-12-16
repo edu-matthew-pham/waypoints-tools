@@ -1,0 +1,57 @@
+// Unit tests for standalone .html export, re-open safety net, and player-shell.html (ROADMAP §17)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { buildStandaloneHtml, extractProjectFromHtml, inlineProjectMedia, resolveEmbedHtmlMap } from '../src/standalone-export.js';
+import { readEventText } from '../src/core/event-text-read.js';
+
+const shellHtml = readFileSync(new URL('../player-shell.html', import.meta.url), 'utf8');
+
+test('player-shell.html is built cleanly with exactly one <script> tag and no editor bundle bloat', () => {
+  assert.equal((shellHtml.match(/<script/gi) || []).length, 1);
+  assert.equal((shellHtml.match(/<\/script/gi) || []).length, 1);
+  assert.ok(shellHtml.includes('/*__AB_PROJECT__*/null'));
+  assert.ok(shellHtml.length < 400_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
+});
+
+test('buildStandaloneHtml escapes </script> inside Embed HTML and round-trips through extractProjectFromHtml', () => {
+  const { project, errors } = readEventText('# App Script <Test>\n\n# Screen Home\n\n- Btn: button "Go"\n');
+  assert.equal(errors.length, 0);
+  project.pages = [{
+    name: 'Widget',
+    data: 'data:text/html;charset=utf-8,' + encodeURIComponent('<script>alert("</script>")</script>'),
+  }];
+
+  const html = buildStandaloneHtml(project, shellHtml);
+  assert.match(html, /<title>Script &lt;Test&gt;<\/title>/);
+  assert.equal((html.match(/<script/gi) || []).length, 1);
+  assert.equal((html.match(/<\/script/gi) || []).length, 1);
+
+  const reopened = extractProjectFromHtml(html);
+  assert.ok(reopened);
+  assert.equal(reopened.name, 'Script <Test>');
+  assert.equal(reopened.pages[0].name, 'Widget');
+  assert.ok(reopened.appBuilder);
+});
+
+test('inlineProjectMedia and resolveEmbedHtmlMap resolve media: refs cleanly', async () => {
+  const proj = {
+    name: 'Media App',
+    assets: [{ name: 'pic', data: 'media:1111aaaa' }],
+    pages: [{ name: 'sim', data: 'media:2222bbbb' }],
+    screens: [],
+  };
+  const fakeFiles = {
+    'media:1111aaaa': { type: 'image/png', blob: new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }) },
+    'media:2222bbbb': { type: 'text/html;charset=utf-8', blob: new Blob(['<h1>Sim</h1>'], { type: 'text/html' }) },
+  };
+  const getFile = async (ref) => fakeFiles[ref] || null;
+
+  const { project: inlined, missing } = await inlineProjectMedia(proj, getFile);
+  assert.equal(missing, 0);
+  assert.ok(inlined.assets[0].data.startsWith('data:image/png;base64,'));
+  assert.ok(inlined.pages[0].data.startsWith('data:text/html;base64,'));
+
+  const embeds = await resolveEmbedHtmlMap(proj, getFile);
+  assert.equal(embeds.sim, '<h1>Sim</h1>');
+});

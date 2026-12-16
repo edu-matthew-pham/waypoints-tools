@@ -1,0 +1,84 @@
+// Unit tests for src/core/ai-prompt.js (ROADMAP §17)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildSyntaxReference, buildCreatePrompt, extractEmbedBlocks, formatErrorsForAi, attachEmbedPages } from '../src/core/ai-prompt.js';
+import { readEventText } from '../src/core/event-text-read.js';
+
+test('buildSyntaxReference includes Container/Tabs layout syntax and respects extensions + allowEmbed', () => {
+  const coreOnly = buildSyntaxReference({ extensions: [], allowEmbed: false });
+  assert.match(coreOnly, /container:/i);
+  assert.match(coreOnly, /in: ParentName/);
+  assert.match(coreOnly, /tab: "TabName"/);
+  assert.doesNotMatch(coreOnly, /^- chart:/m);
+  assert.doesNotMatch(coreOnly, /^- embed:/m);
+  assert.doesNotMatch(coreOnly, /playNote|Play note/i);
+
+  const withExt = buildSyntaxReference({ extensions: ['charts', 'synth'], allowEmbed: true });
+  assert.match(withExt, /^- chart:/m);
+  assert.match(withExt, /^- embed:/m);
+  assert.match(withExt, /sends/i);
+});
+
+test('buildCreatePrompt enforces Core -> Extensions -> Embed rule and supports New vs Edit modes', () => {
+  const noEmbed = buildCreatePrompt({ goal: 'Track habits', device: 'phone', theme: 'dark', extensions: ['charts'], allowEmbed: false });
+  assert.match(noEmbed, /Track habits/);
+  assert.match(noEmbed, /size: `phone`/);
+  assert.match(noEmbed, /theme: `dark`/i);
+  assert.match(noEmbed, /Do NOT use `embed`/);
+  assert.match(noEmbed, /`charts`/);
+
+  const withEmbed = buildCreatePrompt({ goal: 'Pendulum sim', allowEmbed: true });
+  assert.match(withEmbed, /3-layer priority \(Core -> Extensions -> Embed\)/);
+  assert.match(withEmbed, /#play=/);
+  assert.match(withEmbed, /<!-- embed: MyWidget -->/);
+
+  const parsed = readEventText('# App Counter\n\n- variable n = 0\n\n# Screen Home\n\n- GoBtn: button "Go"\n\n## GoBtn clicked\n- n += 1\n');
+  assert.equal(parsed.errors.length, 0);
+  const editPrompt = buildCreatePrompt({ goal: 'Add a Reset button', currentProject: parsed.project });
+  assert.match(editPrompt, /update an existing App Builder app/i);
+  assert.match(editPrompt, /Add a Reset button/);
+  assert.match(editPrompt, /# App Counter/);
+});
+
+test('extractEmbedBlocks separates named HTML fences and attachEmbedPages wires project.pages', () => {
+  const llmReply = [
+    'Here is your app:',
+    '',
+    '```markdown',
+    '# App Gauge Demo',
+    '',
+    '- uploaded page Gauge',
+    '',
+    '# Screen Home',
+    '',
+    '- Dial: embed; x: 20; y: 20; width: 300; height: 200; page: "Gauge"',
+    '```',
+    '',
+    '```html',
+    '<!-- embed: Gauge -->',
+    '<!doctype html><html><body><svg id="g"></svg></body></html>',
+    '```',
+  ].join('\n');
+
+  const { text, embeds } = extractEmbedBlocks(llmReply);
+  assert.equal(embeds.length, 1);
+  assert.equal(embeds[0].name, 'Gauge');
+  assert.match(embeds[0].html, /<svg id="g">/);
+  assert.match(text, /# App Gauge Demo/);
+
+  const read = readEventText(text);
+  assert.equal(read.errors.length, 0);
+  attachEmbedPages(read.project, embeds);
+  assert.equal(read.project.pages.length, 1);
+  assert.equal(read.project.pages[0].name, 'Gauge');
+  assert.ok(read.project.pages[0].data.startsWith('data:text/html;charset=utf-8,'));
+});
+
+test('formatErrorsForAi lists line numbers, offending lines and messages', () => {
+  const msg = formatErrorsForAi(
+    [{ line: 7, text: '- FooBar', message: 'I cannot read this action.' }],
+    [{ line: 9, text: 'Set Total text to "Hi"', fix: 'Total.text = "Hi"' }],
+  );
+  assert.match(msg, /Line 7: `- FooBar` — I cannot read this action\./);
+  assert.match(msg, /Line 9: `Set Total text to "Hi"` → `Total\.text = "Hi"`/);
+});

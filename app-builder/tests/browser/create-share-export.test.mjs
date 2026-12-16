@@ -1,0 +1,129 @@
+// Browser tests for §17: Create with text / AI, Spec export, Standalone .html export, and unified Share & export dialog.
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { page, openApp, close } from './helpers.mjs';
+
+after(close);
+
+const VALID_AI_REPLY = [
+  '```markdown',
+  '# App Score Counter',
+  '',
+  '- size: phone',
+  '- variable score = 0',
+  '',
+  '---',
+  '',
+  '# Screen Home',
+  '',
+  '- Box: container; x: 20; y: 20; width: 350; height: 220; layout: "column"; gap: 12; padding: 14',
+  '- Out: text "Score: 0"; width: 320; height: 36; in: Box',
+  '- PlusBtn: button "+5"; width: 320; height: 48; in: Box',
+  '',
+  '## PlusBtn clicked',
+  '- score += 5',
+  '- Out.text = "Score: {score}"',
+  '```',
+].join('\n');
+
+test('Create with AI button is shown at unlocked Level 4 and hidden on locked links or lower levels', async () => {
+  const p = await page({ view: [1400, 860] });
+  await openApp(p);
+  assert.equal(await p.locator("[data-ab='ai-create']").count(), 1);
+
+  await openApp(p, '?level=2');
+  assert.equal(await p.locator("[data-ab='ai-create']").count(), 0);
+
+  await openApp(p, '?level=4&lock=1');
+  assert.equal(await p.locator("[data-ab='ai-create']").count(), 0);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Create with AI dialog: prompt preview, error copy loop, and building a Container app from pasted text', async () => {
+  const p = await page({ view: [1400, 860] });
+  await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openApp(p);
+
+  await p.click("[data-ab='ai-create']");
+  assert.match(await p.textContent('.ai-note'), /guide you step by step/i);
+
+  await p.fill("[data-ab='ai-goal']", 'A simple score counter');
+  await p.click("[data-ab='ai-copy-prompt']");
+  const copied = await p.evaluate(() => navigator.clipboard.readText());
+  assert.match(copied, /A simple score counter/);
+  assert.match(copied, /Do NOT use `embed`/);
+  assert.match(copied, /container:/i);
+
+  // Switch to Paste & build tab, test invalid text -> Copy errors for AI
+  await p.click("[data-ab='ai-tab-paste']");
+  await p.fill("[data-ab='paste-text']", '# App Broken\n\n# Screen Home\n\n## Home clicked\n- NotARealAction\n');
+  await p.click("[data-ab='paste-read']");
+  assert.equal(await p.isVisible("[data-ab='paste-copy-errors']"), true);
+  await p.click("[data-ab='paste-copy-errors']");
+  const errClip = await p.evaluate(() => navigator.clipboard.readText());
+  assert.match(errClip, /NotARealAction/);
+
+  // Paste valid AI reply and build the app
+  await p.fill("[data-ab='paste-text']", VALID_AI_REPLY);
+  await p.click("[data-ab='paste-read']");
+  assert.match(await p.textContent("[data-ab='paste-out']"), /Ready: “Score Counter”/);
+  await p.click("[data-ab='paste-make']");
+
+  assert.equal(await p.inputValue("[data-ab='project-name']"), 'Score Counter');
+  assert.deepEqual(p.errors, []);
+});
+
+test('Unified Share & export: Link-only when locked, 3 tabs at Level 4, Spec download, and runnable standalone .html', async () => {
+  const p = await page({ view: [1400, 860] });
+  await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+
+  // Locked mode -> Link-only dialog (no Web app / Spec tabs)
+  await openApp(p, '?level=4&lock=1');
+  await p.click("[data-ab='share']");
+  assert.equal(await p.locator("[data-ab='share-tab-html']").count(), 0);
+  assert.equal(await p.locator("[data-ab='share-tab-spec']").count(), 0);
+  await p.keyboard.press('Escape');
+
+  // Unlocked Level 4 -> Build Score Counter, then test Share & export
+  await openApp(p);
+  await p.click("[data-ab='ai-create']");
+  await p.click("[data-ab='ai-tab-paste']");
+  await p.fill("[data-ab='paste-text']", VALID_AI_REPLY);
+  await p.click("[data-ab='paste-read']");
+  await p.click("[data-ab='paste-make']");
+
+  await p.click("[data-ab='share']");
+  await p.waitForSelector("[data-ab='share-tab-link']");
+  assert.equal(await p.isVisible("[data-ab='share-tab-link']"), true);
+  assert.equal(await p.isVisible("[data-ab='share-tab-html']"), true);
+  assert.equal(await p.isVisible("[data-ab='share-tab-spec']"), true);
+
+  // Spec tab: copy handoff prompt & download spec .md
+  await p.click("[data-ab='share-tab-spec']");
+  await p.click("[data-ab='export-handoff-copy']");
+  const handoff = await p.evaluate(() => navigator.clipboard.readText());
+  assert.match(handoff, /# Score Counter — App Spec/);
+  assert.match(handoff, /Vanilla HTML \/ CSS \/ JS/);
+
+  // Web app (.html) tab: download standalone HTML and run it in a fresh Chromium page!
+  await p.click("[data-ab='share-tab-html']");
+  const [dl] = await Promise.all([
+    p.waitForEvent('download'),
+    p.click("[data-ab='export-html-btn']"),
+  ]);
+  assert.equal(dl.suggestedFilename(), 'Score-Counter.html');
+  const exportedHtml = readFileSync(await dl.path(), 'utf8');
+  assert.match(exportedHtml, /<title>Score Counter<\/title>/);
+
+  // Open the exported standalone HTML directly and verify it runs interactively!
+  const runner = await page({ view: [900, 760] });
+  await runner.setContent(exportedHtml, { waitUntil: 'load' });
+  assert.match(await runner.textContent('.play-made-link'), /Made with App Builder/);
+  assert.equal(await runner.textContent("[data-ab='widget:Out']"), 'Score: 0');
+  await runner.click("[data-ab='widget:PlusBtn']");
+  await runner.waitForFunction(() => document.querySelector("[data-ab='widget:Out']")?.textContent === 'Score: 5', null, { timeout: 3000 });
+  assert.equal(await runner.textContent("[data-ab='widget:Out']"), 'Score: 5');
+  assert.deepEqual(runner.errors, []);
+  assert.deepEqual(p.errors, []);
+});

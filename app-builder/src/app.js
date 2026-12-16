@@ -33,6 +33,8 @@ import { openMenu } from './ui/menu.js';
 import { fitTop } from './ui/top-overflow.js';
 import { encodeApp, decodeApp, canShareByLink } from './core/share-link.js';
 import { startPlay } from './play-page.js';
+import { openAiCreateDialog } from './ui/ai-create-dialog.js';
+import { openShareDialog } from './ui/share-dialog.js';
 import { storeKeyFor, readProgress, writeProgress, fitsInLink, encodeCarry, decodeCarry, tutorialLinkPart } from './carry.js';
 import qrcode from 'qrcode-generator';
 import { DRIVE, configured } from './drive/config.js';
@@ -198,6 +200,8 @@ function renderTop() {
       level,
       (!S.locked && S.rf?.level >= 4) ? h('button', { class: 'btn', 'data-ab': 'extensions', 'data-ov': 6, title: 'Turn on optional extension packs (Charts, Synth & Drums, Web MIDI) for this app',
         onclick: openExtensions }, `Extensions${enabledExtensions(S.project).length ? ` (${enabledExtensions(S.project).length})` : ''}`) : '',
+      (!S.locked && S.rf?.level >= 4) ? h('button', { class: 'btn', 'data-ab': 'ai-create', 'data-ov': 5, title: 'Create or update an app using Event Text or an external AI chat',
+        onclick: () => openAiCreateDialog({ project: S.project, mode: 'new', notify, onMake: (p) => { loadProject(p); notify('Made a new app from text. The app you had is in Recent.'); } }) }, 'AI') : '',
       (() => {
         const d = h('select', { class: 'ctl', 'data-ab': 'screen-size', 'data-ov': 4, 'aria-label': 'Screen size', title: 'The size of the app you are building' },
           Object.entries(DEVICES).map(([k, v]) => h('option', { value: k, selected: S.project.device === k, title: `${v.w} × ${v.h}` }, v.label)));
@@ -388,16 +392,17 @@ async function openFile() {
   if (typeof window.showOpenFilePicker === 'function' && canPick) {
     let handle;
     try {
-      [handle] = await window.showOpenFilePicker({ types: [{ description: 'App Builder app', accept: { 'application/json': ['.json'], 'application/zip': ['.zip'] } }] });
+      [handle] = await window.showOpenFilePicker({ types: [{ description: 'App Builder app', accept: { 'application/json': ['.json'], 'application/zip': ['.zip'], 'text/html': ['.html', '.htm'] } }] });
     } catch (e) { if (e?.name === 'AbortError') return; handle = null; }
     if (handle) { await openFrom(await handle.getFile(), handle); return; }
   }
-  const input = h('input', { type: 'file', accept: '.json,.zip,application/json,application/zip' });
+  const input = h('input', { type: 'file', accept: '.json,.zip,.html,.htm,application/json,application/zip,text/html' });
   input.addEventListener('change', () => openFrom(input.files[0], null));
   input.click();
 }
 async function openFrom(fileObj, handle) {
-  try { await openRead(await readProjectFile(fileObj), handle ? { handle, zip: /\.zip$/i.test(handle.name) } : null); }
+  const isHtml = /\.html?$/i.test(fileObj?.name || '');
+  try { await openRead(await readProjectFile(fileObj), handle && !isHtml ? { handle, zip: /\.zip$/i.test(handle.name) } : null); }
   catch (e) { notify('Could not open that file: ' + e.message); }
 }
 // a project read from a file (on the computer or in a drive); target: where Save goes back to, or null
@@ -632,25 +637,7 @@ function qrFor(url) {
 // Share by link (core/share-link.js): the whole app inside the link; it opens just the working app (#play=), with a
 // button there to open a copy in App Builder (#open=). Apps with their own pictures or sounds are shared as a file.
 async function shareApp() {
-  if (!canShareByLink(S.project)) {
-    const { close } = modal('Share', h('p', {}, 'This app has pictures, sounds or web pages of its own (uploaded, recorded or pasted), and they can\u2019t go in a link. Save it and share the file instead: the other person opens it with Open\u2026 in App Builder.'),
-      [h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'), h('button', { class: 'btn primary', type: 'button', onclick: () => { close(); saveFile(); } }, 'Save the file')]);
-    return;
-  }
-  let url;
-  try { url = location.origin + location.pathname + '#play=' + await encodeApp(S.project); } catch (e) { notify('Could not make a link: ' + (e?.message || 'unknown problem')); return; }
-  const box = h('input', { class: 'ctl share-link', readonly: '', value: url, 'aria-label': 'Link to your app', 'data-ab': 'share-link', onfocus: (e) => e.target.select() });
-  const copy = h('button', { class: 'btn primary', type: 'button', 'data-ab': 'share-copy', onclick: async () => {
-    try { await navigator.clipboard.writeText(url); copy.textContent = 'Copied'; } catch { box.focus(); box.select(); copy.textContent = 'Press Ctrl+C to copy'; }
-  } }, 'Copy link');
-  const { close } = modal('Share by link',
-    h('div', {},
-      h('p', {}, 'Anyone with this link can use your app, and open their own copy to look inside. Your app stays as it is; if you change it later, share a new link.'),
-      box,
-      url.length > 8000 ? h('p', { class: 'muted small' }, `A long link (${Math.round(url.length / 1000)}k characters). Email or a class page is safest; some chat apps cut long links short.`) : null,
-      h('p', { class: 'muted small' }, 'Nothing is uploaded: the app is inside the link itself. What the app remembers stays in each person\u2019s own browser.')),
-    [h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'),
-      h('a', { class: 'btn', href: url, target: '_blank', rel: 'noopener', 'data-ab': 'share-open' }, 'Try the link'), copy]);
+  await openShareDialog({ project: S.project, locked: S.locked, level: S.rf?.level ?? 4, onSaveFile: () => saveFile(), notify });
 }
 
 function renderTabs() {

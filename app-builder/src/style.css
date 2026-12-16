@@ -1082,9 +1082,9 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .tree-row.tab-slot .tab-slot-btn:hover { background: #f0f2f7; color: var(--ink); }
 .tree-row.tab-slot.on .tab-slot-btn { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .props .order-row { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
-.stage[data-theme="warm"] .w-tabs > .tabs-bar { background: #f2e8da; border-color: #d9c5ad; }
+.stage[data-theme="warm"] .w-tabs .tabs-bar { background: #f2e8da; border-color: #d9c5ad; }
 .stage[data-theme="warm"] .w-tabs .tab-btn.on { background: #fffcf7; color: #c25e2c; }
-.stage[data-theme="contrast"] .w-tabs > .tabs-bar { background: #000; border: 2px solid #fff; }
+.stage[data-theme="contrast"] .w-tabs .tabs-bar { background: #000; border: 2px solid #fff; }
 .stage[data-theme="contrast"] .w-tabs .tab-btn { color: #fff; }
 .stage[data-theme="contrast"] .w-tabs .tab-btn.on { background: #ffeb3b; color: #000; }
 
@@ -1168,3 +1168,33 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .ab-dlg-msg { margin: 0; font-size: 14.5px; line-height: 1.45; white-space: pre-line; }
 .ab-dlg-input { width: 100%; }
 .ab-dlg-btns { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Create with text / AI & unified Share / Export dialogs (§17) */
+.dlg-tabs { display: flex; gap: 6px; margin: 0 0 12px; border-bottom: 1px solid var(--line); padding-bottom: 8px; flex-wrap: wrap; }
+.dlg-tab { border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 99px; padding: 5px 14px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.dlg-tab:hover { background: #f2f5fa; color: var(--ink); }
+.dlg-tab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.dlg-foot-grp { display: flex; align-items: center; gap: 8px; width: 100%; }
+.dlg-foot-grp[hidden] { display: none; }
+.ai-note { background: #fffbeb; border: 1px solid #f0c75e; border-radius: 8px; padding: 8px 12px; margin: 0 0 12px; font-size: 13px; line-height: 1.45; color: #5c3d00; }
+.ai-panel[hidden], .share-panel[hidden] { display: none; }
+.ai-mode-row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.ai-lbl { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; margin-bottom: 10px; flex: 1; min-width: 160px; }
+.ai-goal, .ai-preview { width: 100%; font: inherit; font-size: 13px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; resize: vertical; }
+.ai-preview { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; margin-top: 6px; background: #f7f9fc; }
+.ai-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.ai-exts { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 0 0 10px; }
+.ai-exts legend { font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 4px; }
+.ai-ext-grid { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.ai-check { display: inline-flex; align-items: flex-start; gap: 6px; font-size: 13px; cursor: pointer; }
+.ai-embed-opt { display: flex; margin: 4px 0 10px; padding: 8px 10px; background: #f7f9fc; border-radius: 8px; border: 1px solid var(--line); }
+.ai-preview-wrap { margin-top: 6px; font-size: 13px; }
+.ai-preview-wrap summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.share-actions-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.share-fold { margin-top: 12px; padding: 8px 10px; background: #f7f9fc; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.share-fold summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.share-starter-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.share-bullets { margin: 8px 0 10px; padding-left: 20px; font-size: 13px; line-height: 1.5; }
+.share-hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0 10px; }
+.play-made-link { color: rgba(255, 255, 255, .85); text-decoration: none; }
+.play-made-link:hover { color: #fff; text-decoration: underline; }

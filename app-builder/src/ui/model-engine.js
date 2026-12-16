@@ -2,7 +2,7 @@
 // Lazily imports MediaPipe from ../trainer/ only when an app actually classifies a picture.
 import { runHead, validateHead } from '../core/pattern-model.js';
 
-const TRAINER_BASE = '../trainer';
+let trainerBase = '../trainer';
 let visionMod = null;
 let imageEmbedder = null;
 let poseLandmarker = null;
@@ -32,16 +32,16 @@ function loadImage(src) {
 }
 
 async function getVision() {
-  if (!visionMod) visionMod = await import(/* @vite-ignore */ `${TRAINER_BASE}/vendor/mediapipe/vision_bundle.mjs`);
+  if (!visionMod) visionMod = await import(/* @vite-ignore */ `${trainerBase}/vendor/mediapipe/vision_bundle.mjs`);
   return visionMod;
 }
 
 async function getEmbedder() {
   if (imageEmbedder) return imageEmbedder;
   const { FilesetResolver, ImageEmbedder } = await getVision();
-  const files = await FilesetResolver.forVisionTasks(`${TRAINER_BASE}/vendor/mediapipe/wasm`);
+  const files = await FilesetResolver.forVisionTasks(`${trainerBase}/vendor/mediapipe/wasm`);
   imageEmbedder = await ImageEmbedder.createFromOptions(files, {
-    baseOptions: { modelAssetPath: `${TRAINER_BASE}/models/mobilenet_v2_embedder.tflite`, delegate: 'CPU' },
+    baseOptions: { modelAssetPath: `${trainerBase}/models/mobilenet_v2_embedder.tflite`, delegate: 'CPU' },
     runningMode: 'IMAGE',
   });
   return imageEmbedder;
@@ -50,9 +50,9 @@ async function getEmbedder() {
 async function getPose() {
   if (poseLandmarker) return poseLandmarker;
   const { FilesetResolver, PoseLandmarker } = await getVision();
-  const files = await FilesetResolver.forVisionTasks(`${TRAINER_BASE}/vendor/mediapipe/wasm`);
+  const files = await FilesetResolver.forVisionTasks(`${trainerBase}/vendor/mediapipe/wasm`);
   poseLandmarker = await PoseLandmarker.createFromOptions(files, {
-    baseOptions: { modelAssetPath: `${TRAINER_BASE}/models/pose_landmarker_lite.task`, delegate: 'CPU' },
+    baseOptions: { modelAssetPath: `${trainerBase}/models/pose_landmarker_lite.task`, delegate: 'CPU' },
     runningMode: 'IMAGE',
     numPoses: 1,
   });
@@ -75,7 +75,8 @@ function poseEmbedding(landmarks) {
   return out;
 }
 
-export function createModelEngine({ resolvePicture, onResult, onError }) {
+export function createModelEngine({ resolvePicture, onResult, onError, trainerBase: base } = {}) {
+  if (base) trainerBase = String(base).replace(/\/+$/, '');
   return {
     async classify(model, pictureValue) {
       try {

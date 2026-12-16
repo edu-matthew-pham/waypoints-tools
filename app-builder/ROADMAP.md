@@ -437,9 +437,8 @@ CodeMirror `Embed` box with starters + headless toggle, Run full-screen toggle, 
 monitor, `Set list` (`[…]`, `split()`, `indexOf()`, `find()`), `Key.last`, and `Create copy` / `Destroy` (visual OOP).
 
 **Next structural priorities (cannot be substituted by a Function):**
-- **Object Groups / Families** (§11): group objects for one-line `Show`/`Hide` of `Tabs` panels and shared click events.
 - **Shared objects ("Show on all screens")** (§11): persistent nav bar, `Tabs`, or headless `Embed` across screens.
-- **`Stack` layout / Design align & distribute** (§5): remove manual `x`/`y` spacing arithmetic.
+- **Design align & distribute** (§5): complement `Container` flow layout (built 16 Dec 2026) for free-positioned canvases.
 - **Advanced / Year 9–10 tutorials:** `guide: open` behavioural checks (no locked ring, works in Blocks or Editable
   Event Text), a "Patterns & Extensions" tab of 5–10 min remixable micro-guides (Table-driven UI, Visual OOP grids,
   Clean Event Text, Extensions, Recreate an extension in `Embed`), and a Patterns section in `guide/index.html`.
@@ -462,7 +461,7 @@ genuinely good out of the box and spread by word of mouth, with paid options par
   - *Commercial licence:* already framed by PolyForm Noncommercial (free for education and personal use; paid for
     commercial workshops, tutoring centres, or paid products/services).
 
-## 17. Create with text / AI, Share & Export *(plan, 16 Dec 2026, Matthew; not built)*
+## 17. Create with text / AI, Share & Export *(built 16 Dec 2026, Matthew; Phase 2 `guide: open` tutorials parked)*
 
 Aim: let teachers, makers and prototypers create apps quickly from text (optionally assisted by an external LLM), share
 or host them cleanly, and hand them off as specs — reusing Event Text (`core/event-text.js`, `core/event-text-read.js`),
@@ -690,6 +689,12 @@ Replacing the flat `Samples…` dropdown with a **Templates** gallery modal (`sr
 - Added `sum(list)` / `sum(table, "field")` to `expr.js` (simplifies dashboard totals alongside `count(filter(...))`).
 - Updated `indexOf` in `expr.js` to check row-object identity (`x === v`) first, so `indexOf(Tasks, FilteredCards.clickedItem)` finds the exact underlying row even on filtered views.
 - Refactored `jam-pad`, `sketchbook`, `budget`, `kanban`, `logbook`, and `timer-scoreboard` to remove boilerplate using `Grid`, `sum()`, `indexOf`, and `Groups`/copies.
+
+**Post-Container & Tabs template refinement pass (16 Dec 2026):**
+- Converted all 5 tabbed templates (`toolkit`, `catalogue`, `field-guide`, `ai-shapes`, `loan-tracker`) to native state-preserving `Tabs` panels (`in: Tabs; tab: "..."`), removing 12 visibility `Groups`, 5 tab-switching event/function blocks, and ~50 `hidden: yes` flags.
+- Adopted `Container` flow layouts (`row`, `column`, `fill`, `wrap`, card panels) across 18 templates (`toolkit`, `catalogue`, `field-guide`, `ai-shapes`, `loan-tracker`, `flashcards`, `checklist`, `timer-scoreboard`, `budget`, `logbook`, `kanban`, `data-logger`, `linked-tables`, `sketchbook`, `custom-embed`, `soundboard`, `grid-studio`), replacing fake `box` backgrounds and manual toolbar `x`/`y` positioning while keeping 5 templates (`memory-match`, `word-guess`, `reflex-arcade`, `jam-pad`, `pendulum`) free-positioned where coordinates are part of the mechanic or test contract.
+- Fixed a `style.css` selector regression (`.w-tabs > .tabs-bar` → `.w-tabs .tabs-bar`) on the `warm` and `contrast` themes.
+- **Note on event redundancy (agreed with Matthew, 16 Dec 2026):** cleaned up clear readability wins (`flashcards` `ActionRow`, `loan-tracker` `GearBtns`, `checklist` `AddHabit()` / `count(filter(...))`, `custom-embed` `SetGauge()` / `RunFactor()`, `story-guide` `# All screens` `BagText`), but small pockets of event repetition are intentionally left alone unless they clearly improve readability — no need to over-normalize every template.
 
 **App Builder limitations uncovered and fixed during Wave 1 (16 Dec 2026):**
 - `Cards` (`repeater`) previously checked `isPicValue(pic)` only (`media:`/`data:`), ignoring built-in/uploaded picture names like `star` or `water` in a `picture` field; fixed in `src/ui/component-ui.js` to match `Table` rendering via `p.pictureFields`.

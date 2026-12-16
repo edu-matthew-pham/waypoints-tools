@@ -53,7 +53,7 @@ export class Player {
   // itself; the editor keeps files in the media store and gives a reference), and hooks: onDraw(rt), onEventRan(id),
   // onCondFalse(id, index) and onUnheard(occ) (why something didn't happen: runtime.js),
   // onScreen(screen, project), onStop(), openLink(link)
-  constructor(host, { store = null, media = null, keepMedia = (d) => (d instanceof Blob ? URL.createObjectURL(d) : d), onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop, openLink } = {}) {
+  constructor(host, { store = null, media = null, trainerBase = null, keepMedia = (d) => (d instanceof Blob ? URL.createObjectURL(d) : d), onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop, openLink } = {}) {
     if (media) useMedia(media);
     this.keepMedia = keepMedia;
     this.stage = new Stage(host, {
@@ -92,6 +92,7 @@ export class Player {
       resolvePicture: (v) => pictures.lookup(v) || v,
       onResult: (res) => this.rt?.modelResult(res),
       onError: (msg) => { if (this.rt) { this.rt.errors.push({ eventId: null, message: msg, count: 1 }); this.dirty = true; } },
+      trainerBase,
     });
   }
 

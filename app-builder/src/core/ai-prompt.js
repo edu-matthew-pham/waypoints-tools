@@ -1,0 +1,265 @@
+// Auto-generated LLM prompts for creating or editing App Builder apps as Event Text (ROADMAP §17).
+// Pure core module (no DOM): builds the syntax reference directly from components.js, catalog.js and extensions.js
+// so the prompt never drifts from App Builder.
+import { COMPONENTS, readableProps } from './components.js';
+import { CONDITIONS, ACTIONS } from './catalog.js';
+import { EXTENSIONS, EXTENSION_KINDS, EXTENSION_CONDS, EXTENSION_ACTS } from './extensions.js';
+import { eventText } from './event-text.js';
+import { DEVICES, THEMES } from './project.js';
+
+function sampleTemplate(entry) {
+  return (entry.text ?? entry.label)
+    .replace(/\{op\}/g, '==')
+    .replace(/\{show\}/g, 'Show')
+    .replace(/\{state\}/g, 'true')
+    .replace(/\{dir\}/g, '')
+    .replace(/\{prop\}/g, 'width')
+    .replace(/\{key\}/g, 'Space')
+    .replace(/\{picture\}/g, 'Pictures.star')
+    .replace(/\{sound\}/g, 'Sounds.win')
+    .replace(/\{fields\}/g, 'field = value')
+    .replace(/\{args\}/g, 'arg = value')
+    .trim();
+}
+
+function allowedSet(extensions) {
+  const on = (extensions || []).filter((id) => id in EXTENSIONS).map((id) => EXTENSIONS[id]);
+  return {
+    kinds: new Set(on.flatMap((e) => e.kinds)),
+    cond: new Set(on.flatMap((e) => e.cond)),
+    act: new Set(on.flatMap((e) => e.act)),
+    ids: on.map((e) => e.id),
+  };
+}
+
+// Builds a concise Event Text reference for Core + selected Extensions (+ optional Embed).
+export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {}) {
+  const allow = allowedSet(extensions);
+  const compLines = [];
+  for (const c of Object.values(COMPONENTS)) {
+    if (c.id === 'embed' && !allowEmbed) continue;
+    if (EXTENSION_KINDS.has(c.id) && !allow.kinds.has(c.id)) continue;
+    const props = readableProps(c.id);
+    const extra = c.exposes?.length ? ` (reads: ${c.exposes.join(', ')})` : '';
+    const extraKeys = Object.keys(c.extra || {}).filter((k) => !['color', 'image', 'sound'].includes(k));
+    const hints = extraKeys.length ? ` — props: ${extraKeys.join(', ')}` : '';
+    compLines.push(`- ${c.label.toLowerCase()}: ${c.hint}${extra}${hints}${props.length ? '' : ''}`);
+  }
+
+  const condLines = [];
+  for (const [id, entry] of Object.entries(CONDITIONS)) {
+    if (!allowEmbed && id === 'onEmbedSends') continue;
+    if (EXTENSION_CONDS.has(id) && !allow.cond.has(id)) continue;
+    condLines.push(`- ${sampleTemplate(entry)}`);
+  }
+
+  const actLines = [];
+  for (const [id, entry] of Object.entries(ACTIONS)) {
+    if (!allowEmbed && id === 'sendToEmbed') continue;
+    if (EXTENSION_ACTS.has(id) && !allow.act.has(id)) continue;
+    actLines.push(`- ${sampleTemplate(entry)}`);
+  }
+
+  const lines = [
+    '## App Builder Event Text syntax (events v2)',
+    '',
+    'Structure:',
+    '- `# App <Name>` followed by app lines: `- size: web | wide | phone`, `- theme: light | dark | warm | high-contrast`, `- extension <id>`, `- variable name = 0`, `- list Items = ["a", "b"]`, `- table Songs: title, length (number)` (with an indented Markdown table of initial rows), `- group Nav = [Btn1, Btn2]`. Add `(remembered)` to keep data in localStorage.',
+    '- Optional `# All screens` and `# Function Name(param1, param2)` sections.',
+    '- One `# Screen <Name>` section per screen: objects as `- Name: kind "text"; prop: value; ...`, then events.',
+    '- Events are headings (`## <conditions>`), actions are `- <action>` lines, sub-events add `#` (`###`, `####`), and `### Else` / `### Else if <cond>` handles branches. Join multiple conditions with `and` (or `or`, never mixed in one heading). Use `## Always` for every-tick events.',
+    '- Expressions use `{...}` inside quoted strings (e.g. `"Total: {count(Tasks)}"`), 0-based indexing (`Tasks[0].title`), `if(cond, a, b)`, `count(...)`, `sum(table, "field")`, `indexOf(list, val)`, `round(...)`, `random(a, b)`, `today()`, `time()`.',
+    '',
+    'Layout (prefer Container and Tabs over manual pixel math):',
+    '- Use `container` (`layout: "column"` or `"row"`; `gap: 10`; `padding: 12`; `align: stretch`; `scroll: yes`) to stack controls cleanly without overlapping.',
+    '- Place children inside a Container or Tabs with `in: ParentName` (and `fill: yes` to stretch along a row/column, or `tab: "TabName"` for Tabs panels). Children inside a row/column Container only need `width` and `height` (no `x`/`y`).',
+    '- For free-placed top-level objects, set `x`, `y`, `width`, `height` inside the chosen screen size.',
+    '',
+    'Components:',
+    ...compLines,
+    '',
+    'Conditions (triggers & checks):',
+    ...condLines,
+    '',
+    'Actions:',
+    ...actLines,
+  ];
+  return lines.join('\n');
+}
+
+// Builds the full copyable prompt for starting a new app or editing the current app.
+export function buildCreatePrompt({
+  goal = '',
+  device = 'web',
+  theme = 'light',
+  extensions = [],
+  allowEmbed = false,
+  currentProject = null,
+} = {}) {
+  const dev = DEVICES[device] || DEVICES.web;
+  const th = THEMES[theme] ? theme : 'light';
+  const extIds = (extensions || []).filter((id) => id in EXTENSIONS);
+  const editing = !!currentProject;
+  const cleanGoal = String(goal || '').trim();
+
+  const header = editing
+    ? [
+        'You are helping update an existing App Builder app written in Event Text (events v2).',
+        'Return the complete updated Event Text inside one ```markdown code block so it can be pasted straight back into App Builder.',
+        'Keep existing screen, variable, table and object names unless the requested change asks to rename or remove them.',
+      ]
+    : [
+        'You are helping prototype an app in App Builder using Event Text (events v2).',
+        'Return the complete app inside one ```markdown code block so it can be pasted straight into App Builder.',
+      ];
+
+  const embedRule = allowEmbed
+    ? [
+        '- **3-layer priority (Core -> Extensions -> Embed):** Build the app using Core components and the enabled Extensions first. Only use an `embed` object for a specific custom widget or simulation (e.g. a Canvas physics sim or custom SVG visualiser) that Core + Extensions genuinely cannot do. Never dump the whole app into one Embed — keep navigation, state, tables, and controls in App Builder events wired through `sends` / `listens`.',
+        '- **If you use an Embed:** BEFORE the code blocks, briefly explain (1) what Core/Extension gap required the Embed, and (2) the trade-offs (the app can no longer use a `#play=` share link — it must be shared as a standalone `.html` export or `.app.zip`, and the embedded widget is HTML/JS rather than Design/Blocks).',
+        '- **Embed output format:** Put the App Builder Event Text in the first ```markdown block (naming the page with `- uploaded page MyWidget` and `page: "MyWidget"`), then output each Embed as its own separate self-contained ```html block starting with `<!-- embed: MyWidget -->` on line 1.',
+      ]
+    : [
+        '- **Core & Extensions only (no Embed):** Do NOT use `embed` objects or uploaded pictures/sounds, so the finished app stays 100% visually editable and shareable as a `#play=` link. If a requested feature genuinely needs a custom HTML/JS Embed, mention that briefly after the code block instead of inventing unsupported syntax.',
+      ];
+
+  const rules = [
+    '## Rules',
+    `- Screen size: \`${device}\` (${dev.w} x ${dev.h} px). Theme: \`${th}\`.`,
+    extIds.length
+      ? `- Enabled extensions: ${extIds.map((id) => `\`${id}\` (${EXTENSIONS[id].name})`).join(', ')}. Include \`- extension <id>\` lines in the \`# App\` section for any extension you use.`
+      : '- No extensions enabled (Core components and blocks only).',
+    ...embedRule,
+    '- Use `container` (row/column) and `tabs` to lay out screens cleanly without overlapping elements.',
+    '- Every variable, list, table, object, and screen referenced in events MUST be declared in the `# App` or `# Screen` section.',
+    '- Use ONLY the exact condition and action forms listed below — do not invent new block names or JavaScript syntax.',
+  ];
+
+  const task = editing
+    ? [
+        '## Requested changes',
+        cleanGoal || '(Describe the changes you want here)',
+        '',
+        '## Current app (Event Text)',
+        '```markdown',
+        eventText(currentProject).trimEnd(),
+        '```',
+      ]
+    : [
+        '## App idea',
+        cleanGoal || '(Describe the app you want to build here)',
+      ];
+
+  const miniExample = editing
+    ? []
+    : [
+        '',
+        '## Short example (shows valid formatting)',
+        '```markdown',
+        '# App Quick Counter',
+        '',
+        '- size: phone',
+        '- variable count = 0',
+        '',
+        '---',
+        '',
+        '# Screen Home',
+        '',
+        '- Stack: container; x: 24; y: 40; width: 342; height: 220; layout: "column"; gap: 12; padding: 16',
+        '- Title: text "Count: 0"; width: 310; height: 36; in: Stack',
+        '- AddBtn: button "+1"; width: 310; height: 48; in: Stack',
+        '',
+        '## AddBtn clicked',
+        '- count += 1',
+        '- Title.text = "Count: {count}"',
+        '```',
+      ];
+
+  return [
+    ...header,
+    '',
+    ...task,
+    '',
+    ...rules,
+    ...miniExample,
+    '',
+    buildSyntaxReference({ extensions: extIds, allowEmbed }),
+  ].join('\n');
+}
+
+// Extracts optional named HTML Embed fences (`<!-- embed: PageName -->`) from pasted LLM output,
+// returning the cleaned Event Text plus any extracted Embed pages.
+export function extractEmbedBlocks(raw) {
+  const src = String(raw ?? '').replace(/\r\n?/g, '\n');
+  const embeds = [];
+  const fenceRe = /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g;
+  const matches = [...src.matchAll(fenceRe)];
+  if (!matches.length) return { text: src, embeds };
+
+  let eventBlock = null;
+  let nonHtmlFallback = null;
+  const keptParts = [];
+  let lastIndex = 0;
+
+  for (const m of matches) {
+    const lang = (m[1] || '').toLowerCase();
+    const body = m[2];
+    const embedTag = body.match(/^\s*<!--\s*embed\s*:\s*([^>-]+?)\s*-->\s*\n?/i);
+    if (embedTag && (lang === 'html' || lang === 'htm' || lang === '')) {
+      const name = embedTag[1].trim();
+      const html = body.slice(embedTag[0].length).trim();
+      if (name && html) embeds.push({ name, html });
+      keptParts.push(src.slice(lastIndex, m.index));
+      lastIndex = m.index + m[0].length;
+      continue;
+    }
+    if (!eventBlock && /(^|\n)#\s+(App|Screen)\b/.test(body)) {
+      eventBlock = body.trim();
+    } else if (!nonHtmlFallback && lang !== 'html' && lang !== 'htm') {
+      nonHtmlFallback = body.trim();
+    }
+    keptParts.push(src.slice(lastIndex, m.index + m[0].length));
+    lastIndex = m.index + m[0].length;
+  }
+  keptParts.push(src.slice(lastIndex));
+
+  if (eventBlock) return { text: eventBlock, embeds };
+  if (embeds.length) {
+    const remaining = keptParts.join('\n').trim();
+    return { text: remaining || nonHtmlFallback || '', embeds };
+  }
+  return { text: src, embeds };
+}
+
+// Formats readEventText() errors into a concise correction prompt to paste back to an AI chat.
+export function formatErrorsForAi(errors = [], notes = []) {
+  const lines = [
+    'App Builder could not read these lines in the Event Text. Please fix them and return the full corrected Event Text:',
+    '',
+  ];
+  for (const e of errors) {
+    lines.push(`- Line ${e.line}: \`${String(e.text || '').trim()}\` — ${e.message}`);
+  }
+  const fixable = (notes || []).filter((n) => n.fix != null);
+  if (fixable.length) {
+    lines.push('', 'Also update these older-syntax lines:');
+    for (const n of fixable) {
+      lines.push(`- Line ${n.line}: \`${String(n.text || '').trim()}\` → \`${String(n.fix).trim()}\``);
+    }
+  }
+  return lines.join('\n');
+}
+
+// Attaches extracted HTML Embed pages onto a parsed project's `pages` array (as data: URLs; prepareMedia moves them to IndexedDB).
+export function attachEmbedPages(project, embeds = []) {
+  if (!embeds.length) return project;
+  project.pages = Array.isArray(project.pages) ? project.pages : [];
+  for (const { name, html } of embeds) {
+    const data = 'data:text/html;charset=utf-8,' + encodeURIComponent(html);
+    const existing = project.pages.find((p) => p.name === name);
+    if (existing) { existing.data = data; existing.size = html.length; }
+    else project.pages.push({ name, data, size: html.length });
+  }
+  return project;
+}
+
