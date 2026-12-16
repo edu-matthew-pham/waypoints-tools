@@ -71,7 +71,10 @@ export function initEvents(root) {
         list ? extra('fn-add-check', '+ Check', 'Only do some actions if something is true. The function becomes a small event sheet (with sub-events and Otherwise).',
           () => { fn.asSheet = true; hooks.commit(); }) : null,
         !givesValue(fn) ? extra('fn-give-value', '+ Give back a value', `Lets ${fn.name}(…) be used in a value box, like Total(price, qty). Adds a "Set return value" action to fill in.`,
-          () => { (fn.events[fn.events.length - 1] || (fn.events.push(newEvent()), fn.events[0])).actions.push({ type: 'setReturn', value: '' }); hooks.commit(); }) : null,
+          () => { const event = fn.events.findLast((row) => row.comment == null) || newEvent();
+            if (!fn.events.includes(event)) fn.events.push(event);
+            event.actions.push({ type: 'setReturn', value: '' });
+            hooks.commit(); }) : null,
         h('label', { class: 'fn-extra check' + (fn.copyPicked ? ' on' : ''), title: 'Ticked: the function works only on the objects the calling event picked (like the clicked Tile). Not ticked: it starts with every copy.' },
           h('input', { type: 'checkbox', 'data-ab': 'copy-picked', checked: !!fn.copyPicked, onchange: (e) => { if (e.target.checked) fn.copyPicked = true; else delete fn.copyPicked; hooks.commit(); } }),
           'Only the picked ones'),

@@ -70,11 +70,20 @@ test('New app from text: errors stop it, Fix these rewrites old lines, Make the 
   assert.equal(await p.isDisabled("[data-ab='paste-make']"), true);
   await p.screenshot({ path: '/tmp/paste-error.png' });
 
-  await p.fill("[data-ab='paste-text']", text.replace('Show Addbutton', 'Set Msg text to "{Count}"'));
+  const reply = [
+    '**Logic overview**',
+    '- The button adds one to the count and updates the display.',
+    '```markdown',
+    text.replace('## AddButton clicked', '// Update the count and its label.\n## AddButton clicked')
+      .replace('Show Addbutton', 'Set Msg text to "{Count}"').trimEnd(),
+    '```',
+  ].join('\n');
+  await p.fill("[data-ab='paste-text']", reply);
   await p.click("[data-ab='paste-read']");
-  assert.match(await p.textContent("[data-ab='paste-out']"), /Ready: “Pasted”, with 1 screen, 2 objects and 1 event/);
+  assert.match(await p.textContent("[data-ab='paste-out']"), /Ready: “Pasted”, with 1 screen, 2 objects, 1 event/);
   await p.click("[data-ab='paste-fix']");
   assert.match(await p.inputValue("[data-ab='paste-text']"), /- Msg\.text = "\{Count\}"/);
+  assert.match(await p.inputValue("[data-ab='paste-text']"), /^\*\*Logic overview\*\*/);
   assert.equal(await p.isVisible("[data-ab='paste-fix']"), false);
   await p.screenshot({ path: '/tmp/paste-ready.png' });
   await p.click("[data-ab='paste-make']");

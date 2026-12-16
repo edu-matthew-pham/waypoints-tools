@@ -19,6 +19,7 @@ const decoSection = Decoration.line({ class: 'et-line et-section' });
 const decoEvent = Decoration.line({ class: 'et-line et-event' });
 const decoAct = Decoration.line({ class: 'et-line et-act' });
 const decoRule = Decoration.line({ class: 'et-line et-rule' });
+const decoComment = Decoration.line({ class: 'et-line et-comment' });
 
 function decorateStrings(from, text, add) {
   const re = /"(?:[^"\\]|\\.)*"|\{[^{}]*\}/g;
@@ -53,6 +54,7 @@ function buildDecorations(view) {
       decorateStrings(line.from + head[1].length + 1, head[2], add);
       continue;
     }
+    if (t.trimStart().startsWith('//')) { depth = -1; add(line.from, line.from, decoComment); continue; }
     if (t === '---') { add(line.from, line.from, decoRule); continue; }
     const item = /^(\s*)- (.*)$/.exec(t);
     if (item) {
@@ -80,6 +82,7 @@ function makeCompleter(getCtx) {
     const names = nameKinds(ctx.project, ctx.target);
     const line = context.state.doc.lineAt(context.pos);
     const before = line.text.slice(0, context.pos - line.from);
+    if (line.text.trimStart().startsWith('//')) return null;
 
     // 1. After "Name." → offer that object's readable properties + object variables
     const dot = /([A-Za-z_]\w*)\.(\w*)$/.exec(before);

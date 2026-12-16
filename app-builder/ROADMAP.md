@@ -516,10 +516,13 @@ or host them cleanly, and hand them off as specs — reusing Event Text (`core/e
   selectors needed) and App Builder can load a pasted `.md` straight into its tutorial panel — letting teachers create
   custom guided builds or students ask an AI to guide them step by step instead of doing the work for them.
 
-**Planned change to the prompt (16 Dec 2026, Matthew; see § 18):** once comments exist, `core/ai-prompt.js` asks the AI for a
-one-line purpose comment at the top of each screen and function and above each run of related events, so the app's high-level logic is readable
-and the person can check it against the blocks. Add it to the worked example and to `tests/evals/` (a reply with no
-comments should be flagged, not failed). Not built.
+**Logic overview:** the New and Edit AI prompts ask for 3–5 plain-language bullets above the Event Text. The bullets
+explain what starts the main actions, what data changes, and how the app decides what to show. The whole reply can be
+pasted back. The overview stays in the AI conversation.
+
+**Purpose comments (§18):** the AI prompt asks for a one-line purpose comment before the first event on each screen
+and in each function, and before related runs of events. The worked example shows the syntax. The prompt eval flags
+replies without any purpose comments and grades their Event Text and runtime as before.
 
 **As built (16 Dec 2026):** `core/ai-prompt.js` (prompt generated from `components.js`, `catalog.js`, `extensions.js`),
 `ui/ai-create-dialog.js` (top-bar **AI** button, label kept short so the bar still fits at 1920 px; **Edit with AI…** in
@@ -755,32 +758,20 @@ Replacing the flat `Samples…` dropdown with a **Templates** gallery modal (`sr
   themes while the editor chrome stays light. When editor dark mode is added later, keep the read-only `● LIVE` table
   monitor as a recessed darker surface with an accent border (like a DevTools console) rather than inverting it to light.
 
-## 18. Comments in event sheets *(idea, 16 Dec 2026, Matthew; not built)*
+## 18. Comments in event sheets
 
-Problem: an app made by AI (or in a hurry) is editable but its high-level logic isn't clear; small parts read well, the
-intent doesn't. Blocks and event text say *what* happens, not *why*.
-
-**Comments (the plan to build):**
-- A **standalone comment**, as in Construct 3: its own line in the event sheet, between events, not attached to one, so
-  moving or deleting an event never leaves a comment orphaned. Event text: a plain line the parser ignores when it runs
-  the app, and keeps when it reads the text back in (needs a syntax chosen, and round-trip tests, §14's rule). Editor: a
-  comment block you can add from the add menu, edit and move like any block.
-- **Outline toggle:** a **Comments only** view that hides everything but the comments (a table of contents of the app).
-  Clicking a comment expands the events beneath it, down to the next comment, so one mechanism gives both the "view only
-  comments" and the "collapse code behind comments" ideas. Construct 3 collapses *groups*, not comments, so this is
-  App Builder's own take; if it proves confusing, a comment level (section heading vs note) can come later.
-- **AI prompt (§17, `core/ai-prompt.js`, also listed there as a planned change):** require a one-line purpose comment at the top of each screen and function and above each run of related events (App Builder has no event groups; this is the AI's judgment, so the eval can only check that comments exist), so the
-  AI explains its own structure and the person can check that against the blocks.
-- **Spec export (§17):** use the comments as the headings of the spec, so a hand-off reads as a description, not a dump.
+- **Standalone comments.** In Blocks, use **+ Add comment**, then edit, move or delete it with its row controls.
+  Event Text uses `// purpose` on a line before or between top-level events, after a screen's object declarations.
+  Comments work in screen, All screens and function sheets. They survive text round trips and are skipped by the
+  runtime and by the sheet text used for lesson checks. Guided lessons can show comments.
+- **Comments only.** A toggle on a sheet with comments hides events. Open a comment to see the events below it up
+  to the next comment. Events above the first comment can be opened separately.
+- **AI and spec export.** The AI still explains the logic in the chat and also adds purpose comments to the app.
+  The exported spec uses those comments as headings in its Event Sheet Logic section and includes the full Event Text.
 
 **Later, separate:** a generated **summary** (per screen: events grouped by trigger, variables and tables, which events
 change what). Mechanical, so reliable, but it says what, not why; build it after comments.
 
-**Open questions:** comment syntax in event text (a `>` line, `//`, or a `#`-free Markdown form); whether lessons'
-checks and `checker.mjs` must skip comments; whether guided tutorials show them.
-
-**Decided (16 Dec 2026, Matthew): comments plus prompt-directed structure first.** The AI is told where to put purpose
-comments; App Builder doesn't detect or enforce structure.
 **Parked: real event groups** (a named container every event must live in, as Construct 3's groups). Not now: they change
 the data model, interpreter, Blocks/Text round-trip and every lesson; `#` and `##` already mean screen and event in event
 text, so a group needs new syntax; and switching a group on or off isn't needed in Years 7–8. If comments prove too loose,

@@ -24,7 +24,7 @@ import { positionChecks, clearPositionChecks } from '../core/count-from-0.js';
 import { COMPONENTS } from '../core/components.js';
 import { canUse } from '../edu/features.js';
 import { h } from './dom.js';
-import { openChooser, openItemDialog } from './sheet-dialogs.js';
+import { modal, openChooser, openItemDialog } from './sheet-dialogs.js';
 import { openMenu } from './menu.js';
 
 export class EventSheet extends HTMLElement {
@@ -38,6 +38,7 @@ export class EventSheet extends HTMLElement {
     this._features = null;
     this._where = 'screen';
     this._sequence = false;
+    this._outline = false;
     this._sel = null;
     this._timers = new Map();
   }
@@ -46,6 +47,7 @@ export class EventSheet extends HTMLElement {
     this._notes = notes;
     this._where = where;
     this._sequence = sequence;
+    if (this._events !== events) this._outline = false;
     this._events = events;
     this._scope = scope;
     this._exprScope = exprScope;
@@ -102,7 +104,20 @@ export class EventSheet extends HTMLElement {
     const issues = new Map();
     for (const i of [...validateSheet(this._events, 0, [], false, this._where === 'function'), ...(this._notes || [])]) issues.set(i.id, [...(issues.get(i.id) || []), i.message]);
     const root = h('div', { class: 'es' + (this.guided ? ' guided' : this.edit ? '' : ' ro') });
-    if (this._sequence) { root.append(this._sequenceRow(issues)); return root; }
+    const editable = this.edit || this.guided;
+    const hasComments = this._events.some((row) => row.comment != null);
+    if (editable && hasComments) {
+      root.append(h('button', {
+        class: 'seg es-outline', type: 'button', 'data-ab': 'comments-only', 'aria-pressed': String(this._outline),
+        onclick: () => { this._outline = !this._outline; this.render(); this.querySelector('[data-ab="comments-only"]')?.focus(); },
+      }, 'Comments only'));
+      if (this._outline) { root.append(...this._outlineRows(issues)); return root; }
+    }
+    if (this._sequence) {
+      root.append(this._sequenceRow(issues));
+      if (editable) root.append(this._addCommentButton());
+      return root;
+    }
     if (!this._events.length) {
       root.append(h('p', { class: 'es-empty' }, this._where === 'function' ? 'Nothing in this function yet.' : this.edit || this.guided ? 'No events on this screen yet. An event says: when this happens, do that.' : 'No events on this screen.'));
     }
@@ -113,9 +128,66 @@ export class EventSheet extends HTMLElement {
         this._events.push(ev);
         this._sel = ev.id;
         this._changed();
-      }, 'data-ab': 'add-event' }, '+ Add event'));
+      }, 'data-ab': 'add-event' }, '+ Add event'), this._addCommentButton());
     }
     return root;
+  }
+
+  _addCommentButton() {
+    return h('button', { class: 'btn es-addev', type: 'button', 'data-ab': 'add-comment',
+      onclick: () => this._editComment() }, '+ Add comment');
+  }
+
+  _editComment(row) {
+    const input = h('input', { class: 'ctl', type: 'text', required: true, value: row?.comment ?? '', 'aria-label': 'Comment', 'data-ab': 'comment-text' });
+    const save = h('button', { class: 'btn primary', type: 'submit', 'data-ab': 'save-comment' }, 'Save comment');
+    const form = h('form', { onsubmit: (e) => {
+      e.preventDefault();
+      const comment = input.value.trim();
+      if (!comment) { input.focus(); return; }
+      if (row) row.comment = comment;
+      else {
+        const added = newEvent({ comment });
+        if (this._sequence) this._events.unshift(added);
+        else this._events.push(added);
+        this._sequence = false;
+      }
+      close();
+      this._changed();
+    } }, h('label', {}, 'What is this part of the sheet for?', input), save);
+    const { close } = modal(row ? 'Edit comment' : 'Add comment', form);
+    input.focus();
+  }
+
+  _commentRow(list, i, row) {
+    const editable = this.edit || this.guided;
+    return h('div', { class: 'es-comment', 'data-ab': 'comment', 'data-id': row.id },
+      h('span', {}, row.comment),
+      editable ? h('div', { class: 'ev-tools' },
+        h('button', { class: 'mini', type: 'button', onclick: () => this._editComment(row) }, 'Edit'),
+        h('button', { class: 'icon', type: 'button', 'aria-label': 'Move comment up', disabled: i === 0,
+          onclick: () => this._moveBy(list, i, -1) }, '↑'),
+        h('button', { class: 'icon', type: 'button', 'aria-label': 'Move comment down', disabled: i === list.length - 1,
+          onclick: () => this._moveBy(list, i, 1) }, '↓'),
+        h('button', { class: 'icon danger', type: 'button', 'aria-label': 'Delete comment',
+          onclick: () => { list.splice(i, 1); this._changed(); } }, '×'),
+      ) : null);
+  }
+
+  _outlineRows(issues) {
+    const groups = [];
+    let group = { title: 'Events before the first comment', indexes: [] };
+    for (const [i, row] of this._events.entries()) {
+      if (row.comment != null) {
+        if (group.indexes.length || group.isComment) groups.push(group);
+        group = { title: row.comment, indexes: [], isComment: true };
+      } else group.indexes.push(i);
+    }
+    groups.push(group);
+    return groups.map(({ title, indexes }) => indexes.length
+      ? h('details', { class: 'es-comment-section' }, h('summary', { class: 'es-comment' }, title),
+          ...indexes.map((i) => this._row(this._events, i, 0, issues)))
+      : h('div', { class: 'es-comment' }, title));
   }
 
   // A function shown as a plain list of actions: "When called, do this, then this". Its one event has no conditions.
@@ -148,51 +220,55 @@ export class EventSheet extends HTMLElement {
   }
 
   _rows(list, depth, issues) {
-    return list.map((ev, i) => {
-      const msgs = issues.get(ev.id);
-      const sel = this.guided && this._sel === ev.id;
-      const row = h('div', {
-        class: 'ev' + (ev.else ? ' else' : '') + (msgs ? ' bad' : '') + (sel ? ' sel' : ''),
-        'data-id': ev.id, 'data-ab': 'event', tabindex: this.guided ? '0' : null,
-      });
-      if (this.guided) {
-        row.addEventListener('click', (e) => { if (e.target.closest('.ev') === row && !e.target.closest('button')) this._select(ev.id); });
-        row.addEventListener('keydown', (e) => { if (e.target === row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this._select(ev.id, true); } });
-      }
-      const showAdd = this.edit || this.guided;
+    return list.map((_ev, i) => this._row(list, i, depth, issues));
+  }
 
-      const conds = h('div', { class: 'ev-conds' });
-      if (ev.else) conds.append(h('div', { class: 'badge' }, 'Else'));
-      ev.conds.forEach((c, ci) => {
-        if (ev.or && ci > 0) conds.append(h('div', { class: 'es-or' }, 'or'));
-        conds.append(this._item('cond', ev, ev.conds, c, ci));
-      });
-      if (showAdd) conds.append(this._addBtn('cond', ev, depth));
-      else if (!ev.conds.length && !ev.else) conds.append(h('span', { class: 'muted' }, '(always)'));
-
-      const acts = h('div', { class: 'ev-acts' });
-      ev.actions.forEach((a, ai) => acts.append(this._item('act', ev, ev.actions, a, ai)));
-      if (showAdd) acts.append(this._addBtn('act', ev, depth));
-      else if (!ev.actions.length && this.guided && !ev.children.length) acts.append(h('span', { class: 'muted' }, '(no actions yet)'));
-
-      const main = h('div', { class: 'ev-main' }, conds, acts);
-      if (this.edit) main.append(this._tools(list, i, ev));
-      else if (this.guided) main.append(h('div', { class: 'ev-tools' },
-        h('button', { class: 'icon', type: 'button', title: 'More', 'data-ab': 'event-menu', 'aria-label': 'More actions for this event', 'aria-haspopup': 'menu',
-          onclick: (e) => {
-            let btn = e.currentTarget;
-            if (!sel) {
-              this._select(ev.id);
-              btn = this.querySelector(`.ev[data-id="${CSS.escape(ev.id)}"] > .ev-main [data-ab='event-menu']`);
-            }
-            this._eventMenu(btn, list, i, ev);
-          } }, '⋯')));
-      row.append(main);
-      if (msgs) row.append(h('div', { class: 'ev-warn' }, '⚠ ' + msgs.join(' ')));
-      this._positionNote(row, ev);
-      if (ev.children.length) row.append(h('div', { class: 'ev-children' }, ...this._rows(ev.children, depth + 1, issues)));
-      return row;
+  _row(list, i, depth, issues) {
+    const ev = list[i];
+    if (ev.comment != null) return this._commentRow(list, i, ev);
+    const msgs = issues.get(ev.id);
+    const sel = this.guided && this._sel === ev.id;
+    const row = h('div', {
+      class: 'ev' + (ev.else ? ' else' : '') + (msgs ? ' bad' : '') + (sel ? ' sel' : ''),
+      'data-id': ev.id, 'data-ab': 'event', tabindex: this.guided ? '0' : null,
     });
+    if (this.guided) {
+      row.addEventListener('click', (e) => { if (e.target.closest('.ev') === row && !e.target.closest('button')) this._select(ev.id); });
+      row.addEventListener('keydown', (e) => { if (e.target === row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this._select(ev.id, true); } });
+    }
+    const showAdd = this.edit || this.guided;
+
+    const conds = h('div', { class: 'ev-conds' });
+    if (ev.else) conds.append(h('div', { class: 'badge' }, 'Else'));
+    ev.conds.forEach((c, ci) => {
+      if (ev.or && ci > 0) conds.append(h('div', { class: 'es-or' }, 'or'));
+      conds.append(this._item('cond', ev, ev.conds, c, ci));
+    });
+    if (showAdd) conds.append(this._addBtn('cond', ev, depth));
+    else if (!ev.conds.length && !ev.else) conds.append(h('span', { class: 'muted' }, '(always)'));
+
+    const acts = h('div', { class: 'ev-acts' });
+    ev.actions.forEach((a, ai) => acts.append(this._item('act', ev, ev.actions, a, ai)));
+    if (showAdd) acts.append(this._addBtn('act', ev, depth));
+    else if (!ev.actions.length && this.guided && !ev.children.length) acts.append(h('span', { class: 'muted' }, '(no actions yet)'));
+
+    const main = h('div', { class: 'ev-main' }, conds, acts);
+    if (this.edit) main.append(this._tools(list, i, ev));
+    else if (this.guided) main.append(h('div', { class: 'ev-tools' },
+      h('button', { class: 'icon', type: 'button', title: 'More', 'data-ab': 'event-menu', 'aria-label': 'More actions for this event', 'aria-haspopup': 'menu',
+        onclick: (e) => {
+          let btn = e.currentTarget;
+          if (!sel) {
+            this._select(ev.id);
+            btn = this.querySelector(`.ev[data-id="${CSS.escape(ev.id)}"] > .ev-main [data-ab='event-menu']`);
+          }
+          this._eventMenu(btn, list, i, ev);
+        } }, '⋯')));
+    row.append(main);
+    if (msgs) row.append(h('div', { class: 'ev-warn' }, '⚠ ' + msgs.join(' ')));
+    this._positionNote(row, ev);
+    if (ev.children.length) row.append(h('div', { class: 'ev-children' }, ...this._rows(ev.children, depth + 1, issues)));
+    return row;
   }
 
   _moveBy(list, i, d) {

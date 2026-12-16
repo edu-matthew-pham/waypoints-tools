@@ -26,7 +26,7 @@ import { CONDITIONS, ACTIONS, KEYS } from './catalog.js';
 import { COMPONENTS, isContainerKind, tabNames } from './components.js';
 import { check } from './expr.js';
 import { meant } from './names.js';
-import { scopeFor, exprScopeFor, DEVICES, THEMES, uid, checkProject, objectMatchesKinds, fieldValue } from './project.js';
+import { scopeFor, exprScopeFor, DEVICES, THEMES, uid, newEvent, checkProject, objectMatchesKinds, fieldValue } from './project.js';
 import { EXTENSIONS } from './extensions.js';
 import { allObjectsScreen } from './shared.js';
 import { lineText } from './event-text.js';
@@ -670,6 +670,14 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
     const err = (message) => res.errors.push({ line: l.n, text: l.text, message });
     const t = l.text.trim();
     if (t === '') continue;
+    if (t.startsWith('//')) {
+      const comment = t.slice(2).trim();
+      if (comment) top.push(newEvent({ comment }));
+      else err('Write a comment after //.');
+      stack.length = 0;
+      cur = null;
+      continue;
+    }
     const h = t.match(/^(#{2,})\s*(.*)$/);
     if (h) {
       const depth = h[1].length - 2;
@@ -682,7 +690,7 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
       else if (/^always$/i.test(words)) condText = '';
       else if (words === '') { err(`Write the event's conditions after the #, or Always`); }
       const siblings = depth === 0 ? top : stack[depth - 1].children;
-      if (ev.else && !siblings.length) err(`Else needs an event above it at the same level`);
+      if (ev.else && !siblings.some((row) => row.comment == null)) err(`Else needs an event above it at the same level`);
       const ctx = loopContext(stack.slice(0, depth));
       const orParts = condText ? splitTop(condText, ' or ') : [];
       const andParts = condText ? splitTop(condText, ' and ') : [];
@@ -805,7 +813,7 @@ export function readEventText(text) {
       if (project.screens.some((x) => x.name === name)) { err(head, `There's already a screen called ${name}`); continue; }
       const screen = { id: uid('s'), name, objects: [], events: [] };
       project.screens.push(screen);
-      const first = s.lines.findIndex((l) => /^\s*#{2,}/.test(l.text));
+      const first = s.lines.findIndex((l) => /^\s*(?:#{2,}|\/\/)/.test(l.text));
       const objLines = (first < 0 ? s.lines : s.lines.slice(0, first)).filter((l) => l.text.trim() !== '');
       readObjects(project, screen, objLines, res);
       later.push({ lines: first < 0 ? [] : s.lines.slice(first), sheet: screen.events, screen });

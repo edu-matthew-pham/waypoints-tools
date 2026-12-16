@@ -111,16 +111,14 @@ export function buildCreatePrompt({
   const editing = !!currentProject;
   const cleanGoal = String(goal || '').trim();
 
-  const header = editing
-    ? [
-        'You are helping update an existing App Builder app written in Event Text (events v2).',
-        'Return the complete updated Event Text inside one ```markdown code block so it can be pasted straight back into App Builder.',
-        'Keep existing screen, variable, table and object names unless the requested change asks to rename or remove them.',
-      ]
-    : [
-        'You are helping prototype an app in App Builder using Event Text (events v2).',
-        'Return the complete app inside one ```markdown code block so it can be pasted straight into App Builder.',
-      ];
+  const header = [
+    editing
+      ? 'You are helping update an existing App Builder app written in Event Text (events v2).'
+      : 'You are helping prototype an app in App Builder using Event Text (events v2).',
+    'Start your reply with a short **Logic overview** in 3–5 bullets of plain language. Explain what triggers the main actions, which values or tables change, and how key decisions affect what the app shows or which screen opens. Describe the app you actually return.',
+    'Put the overview above and outside the code block. Then return the complete Event Text inside one ```markdown code block so it can be pasted into App Builder.',
+    ...(editing ? ['Keep existing screen, variable, table and object names unless the requested change asks to rename or remove them.'] : []),
+  ];
 
   const embedRule = allowEmbed
     ? [
@@ -140,6 +138,7 @@ export function buildCreatePrompt({
       : '- No extensions enabled (Core components and blocks only).',
     ...embedRule,
     '- Use `container` (row/column) and `tabs` to lay out screens cleanly without overlapping elements.',
+    '- Write a short purpose comment as a standalone `// comment` line before the first event in each screen and function that has events, and before each group of related top-level events. In a screen, declare its objects first. Explain why the events are there. Keep comments above whole events, outside sub-events.',
     '- Every variable, list, table, object, and screen referenced in events MUST be declared in the `# App` or `# Screen` section.',
     '- Use ONLY the exact condition and action forms listed below — do not invent new block names or JavaScript syntax.',
   ];
@@ -187,9 +186,11 @@ export function buildCreatePrompt({
         '- AddBtn: button "Add task"; width: 300; height: 46; in: Form',
         '- Msg: text ""; width: 300; height: 28; in: Form',
         '',
+        '// Show a task count when the user lands on this screen.',
         '## Screen starts',
         '- Summary.text = "{count(Tasks)} tasks"',
         '',
+        '// Keep empty tasks out of the list and confirm each save.',
         '## AddBtn clicked',
         '### TitleIn.text == ""',
         '- Msg.text = "Type a task first"',
@@ -223,7 +224,7 @@ export function buildCreatePrompt({
 export function extractEmbedBlocks(raw) {
   const src = String(raw ?? '').replace(/\r\n?/g, '\n');
   const embeds = [];
-  const fenceRe = /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g;
+  const fenceRe = /^[ \t]*```([a-zA-Z0-9_-]*)[ \t]*\n([\s\S]*?)^[ \t]*```[ \t]*$/gm;
   const matches = [...src.matchAll(fenceRe)];
   if (!matches.length) return { text: src, embeds };
 

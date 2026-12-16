@@ -9,6 +9,7 @@
 // object  = { name, kind, instanceVars:[{name,value}], instances:[instance] }
 // instance= { id, x, y, w, h, text, visible, vars:{} }
 // event   = { id, else, conds:[{type,...params}], actions:[{type,...params}], children:[event] }
+// A standalone comment is an empty event row with a single-line comment string. It never runs.
 
 import { givesValue } from './functions.js';
 import { OBJECT_KINDS } from './catalog.js';

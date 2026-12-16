@@ -83,11 +83,15 @@ export function lineText(kind, item, screens = []) {
 // One event sheet (a list of events) as lines.
 export function eventLines(events, screens, depth = 0, out = []) {
   for (const ev of events || []) {
+    if (depth === 0 && out.length && out[out.length - 1] !== '') out.push('');
+    if (ev.comment != null) {
+      out.push(`// ${ev.comment}`);
+      continue;
+    }
     const conds = (ev.conds || []).map((c) => lineText('cond', c, screens));
     const joiner = ev.or ? ' or ' : ' and ';
     const words = ev.else ? (conds.length ? `Else if ${conds.join(joiner)}` : 'Else')
       : conds.length ? conds.join(joiner) : 'Always';
-    if (depth === 0 && out.length && out[out.length - 1] !== '') out.push('');
     out.push(`${'#'.repeat(2 + Math.min(depth, MAX_DEPTH - 1))} ${words}`);
     for (const a of ev.actions || []) out.push(`- ${lineText('act', a, screens)}`);
     eventLines(ev.children, screens, depth + 1, out);

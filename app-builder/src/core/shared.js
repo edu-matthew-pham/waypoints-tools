@@ -56,7 +56,7 @@ export function sharedEventsFor(project, screen) {
   const here = new Set((screen?.objects || []).map((o) => o.name));
   const groups = new Map((project.groups || []).map((g) => [g.name, g.members || []]));
   const present = (n) => here.has(n) || (groups.get(n)?.some((m) => here.has(m)) ?? false);
-  return events.filter((ev) => [...objectsMentioned(ev, known)].every(present));
+  return events.filter((ev) => ev.comment == null && [...objectsMentioned(ev, known)].every(present));
 }
 
 // A stand-in screen with every object in the app (one per name, object variables merged), so the All screens

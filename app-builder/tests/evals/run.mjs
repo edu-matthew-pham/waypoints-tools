@@ -13,13 +13,14 @@ import { fileURLToPath } from 'node:url';
 import { buildCreatePrompt, extractEmbedBlocks, attachEmbedPages } from '../../src/core/ai-prompt.js';
 import { readEventText } from '../../src/core/event-text-read.js';
 import { Runtime } from '../../src/core/runtime.js';
+import { allSheets } from '../../src/core/functions.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const CASES = JSON.parse(fs.readFileSync(path.join(HERE, 'cases.json'), 'utf8'));
 
 export const promptFor = (c) => buildCreatePrompt({ goal: c.goal, device: c.device, theme: c.theme, extensions: c.extensions, allowEmbed: c.allowEmbed });
 
-// One reply -> { ok, errors, notes, runtimeErrors, embeds }
+// One reply -> { ok, errors, notes, runtimeErrors, embeds, hasComments }
 export function gradeReply(reply) {
   const { text, embeds } = extractEmbedBlocks(reply);
   const read = readEventText(text);
@@ -34,7 +35,8 @@ export function gradeReply(reply) {
       for (const e of rt.errors || []) runtimeErrors.push(e.message || String(e));
     } catch (e) { runtimeErrors.push(e?.message || String(e)); }
   }
-  return { ok: read.errors.length === 0 && runtimeErrors.length === 0, errors: read.errors, notes: read.notes, runtimeErrors, embeds: embeds.length };
+  return { ok: read.errors.length === 0 && runtimeErrors.length === 0, errors: read.errors, notes: read.notes, runtimeErrors, embeds: embeds.length,
+    hasComments: allSheets(read.project).some(({ events }) => events.some((ev) => ev.comment != null)) };
 }
 
 // A folder of <id>.md replies -> one result per case that has a reply
@@ -61,6 +63,7 @@ function main() {
       console.log(`${r.ok ? 'PASS' : 'FAIL'} | ${r.id.padEnd(14)} | errors=${r.errors.length} notes=${r.notes.length} runtime=${r.runtimeErrors.length} embeds=${r.embeds}`);
       for (const e of r.errors) console.log(`   ERROR L${e.line}: ${e.text.trim()} -> ${e.message}`);
       for (const n of r.notes) console.log(`   NOTE  L${n.line}: ${n.text.trim()} -> ${n.message}`);
+      if (r.ok && !r.hasComments) console.log('   NOTE  No purpose comments in the Event Text');
       for (const m of r.runtimeErrors) console.log(`   RUNTIME: ${m}`);
     }
     const passed = results.filter((r) => r.ok).length;

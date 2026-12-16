@@ -7,6 +7,8 @@ import { page, openApp, close } from './helpers.mjs';
 after(close);
 
 const VALID_AI_REPLY = [
+  '**Logic overview**',
+  '- Pressing Plus adds five to the score and updates the display.',
   '```markdown',
   '# App Score Counter',
   '',
@@ -21,6 +23,7 @@ const VALID_AI_REPLY = [
   '- Out: text "Score: 0"; width: 320; height: 36; in: Box',
   '- PlusBtn: button "+5"; width: 320; height: 48; in: Box',
   '',
+  '// Keep the total and the displayed score in sync.',
   '## PlusBtn clicked',
   '- score += 5',
   '- Out.text = "Score: {score}"',
@@ -105,6 +108,7 @@ test('Unified Share & export: Link-only when locked, 3 tabs at Level 4, Spec dow
   const handoff = await p.evaluate(() => navigator.clipboard.readText());
   assert.match(handoff, /# Score Counter — App Spec/);
   assert.match(handoff, /Vanilla HTML \/ CSS \/ JS/);
+  assert.match(handoff, /^#### Keep the total and the displayed score in sync\.$/m);
 
   // Web app (.html) tab: download standalone HTML and run it in a fresh Chromium page!
   await p.click("[data-ab='share-tab-html']");

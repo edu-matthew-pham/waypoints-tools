@@ -297,6 +297,10 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
   `picture: none` (from 2.4.1), since leaving it out means the default star. Object variables
   (`  - variable done = 0`) and copies (`  - copy "text"; x: …`) sit underneath. When reading, a missing `x`/`y` places
   the object the way Add object does, and a missing `width`/`height` takes the kind's default size.
+- **Comments**: write `// Purpose of these events` on its own line before or between top-level events, after the
+  objects in a screen. In Blocks, use **+ Add comment** to add one and **Comments only** to browse the sheet by its
+  comments. Click a comment in that view to show the events below it up to the next comment. Comments are kept with
+  the app and appear in its exported spec.
 - **Events**: a heading is an event, written as its conditions joined by ` and `; `- ` lines are its actions; a
   sub-event is one more `#` (headings, not indents, so spacing can't break it). `Always` is an event with no conditions
   (the sheet's "(always)"); `Else`, and `Else if <conditions>` for an Else with conditions. A function shown as a list

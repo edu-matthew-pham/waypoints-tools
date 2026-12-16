@@ -133,6 +133,13 @@ select.ctl { padding-right: 4px; }
 .ev-note { font-size: 12px; color: #8a5a00; background: #fff6e0; border-radius: 6px; margin: 0 12px 8px; padding: 5px 8px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .item.pos-check { outline: 2px solid #e0a100; outline-offset: 1px; }
 .es-addev { margin-top: 6px; }
+.es-addev + .es-addev { margin-left: 6px; }
+.es-outline { margin-bottom: 8px; }
+.es-comment { margin: 5px 0; padding: 7px 10px; border-left: 3px solid var(--accent); border-radius: 4px; background: var(--accent-soft); overflow-wrap: anywhere; }
+div.es-comment { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.es-comment-section > summary { cursor: pointer; }
+.et-comment { color: var(--muted); }
+.es-dlg [data-ab="comment-text"] { display: block; width: 100%; margin: 6px 0 10px; }
 .val.bad { color: var(--bad); }
 .val.expr { background: #f3f4f8; border-radius: 6px; padding: 1px 6px; }
 

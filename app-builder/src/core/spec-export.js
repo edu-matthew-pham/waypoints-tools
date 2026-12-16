@@ -5,6 +5,7 @@ import { DEVICES, THEMES } from './project.js';
 import { EXTENSIONS, enabledExtensions } from './extensions.js';
 import { screenMap, linkSummary, mapProblems } from './map.js';
 import { eventText } from './event-text.js';
+import { allSheets } from './functions.js';
 
 export const HANDOFF_STACKS = [
   { id: 'vanilla', label: 'Vanilla HTML / CSS / JS', desc: 'Clean, dependency-free HTML, CSS, and JavaScript (no build step).' },
@@ -106,6 +107,19 @@ export function buildAppSpec(project, { embedHtml = {} } = {}) {
   }
 
   out.push('', '## Data Model', '', ...dataModelLines(project));
+
+  const purpose = allSheets(project).map(({ where, events }) => ({
+    where,
+    comments: events.filter((ev) => ev.comment != null).map((ev) => ev.comment),
+  })).filter(({ comments }) => comments.length);
+  if (purpose.length) {
+    const heading = (text) => text.replace(/\s+/g, ' ').replace(/[\\`*_\[\]<>#&!]/g, '\\$&');
+    out.push('', '## Event Sheet Logic');
+    for (const { where, comments } of purpose) {
+      out.push('', `### ${heading(where)}`);
+      for (const comment of comments) out.push('', `#### ${heading(comment)}`);
+    }
+  }
 
   out.push('', '## Screens, Components & Behaviour (Event Text)', '', '```markdown', eventText(project).trimEnd(), '```');
 

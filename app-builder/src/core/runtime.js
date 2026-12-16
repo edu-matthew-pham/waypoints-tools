@@ -138,7 +138,7 @@ export class Runtime {
 
   // every event that can run on this screen: the shared ones first, then its own
   get events() { return this.screen ? [...this.shared, ...(this.screen.events || [])] : []; }
-  get needsTick() { return this.events.some((ev) => !triggerOf(ev)); }
+  get needsTick() { return this.events.some((ev) => ev.comment == null && !triggerOf(ev)); }
 
   tick() {
     if (!this.screen || this.busy) return;
@@ -855,6 +855,7 @@ export class Runtime {
   #runChain(events, parentCtx, top, occ) {
     let chainRan = true; // an Else with nothing normal above it never runs
     for (const ev of events) {
+      if (ev.comment != null) continue;
       if (parentCtx.fn?.returned) return; // Return ends the function, as in code: nothing after it runs (14 Dec 2026)
       const trig = triggerOf(ev);
       const ctx = { picked: new Map(parentCtx.picked), loop: parentCtx.loop, clicked: parentCtx.clicked, fn: parentCtx.fn };

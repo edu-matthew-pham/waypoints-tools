@@ -10,12 +10,13 @@ import { extractEmbedBlocks, formatErrorsForAi, attachEmbedPages } from '../core
 import { copyText } from './event-text-view.js';
 
 const count = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
-function events(list) { let n = 0; for (const e of list || []) n += 1 + events(e.children); return n; }
+function events(list) { let n = 0; for (const e of list || []) if (e.comment == null) n += 1 + events(e.children); return n; }
 
 // Shared paste-and-validate panel reused by both openPasteText and the Create with AI dialog.
 export function buildPastePanel({ onMake, onDone }) {
   let read = null;
   let extractedEmbeds = [];
+  let parsedText = '';
   const box = h('textarea', { class: 'paste-text', 'data-ab': 'paste-text', rows: 13, spellcheck: 'false', 'aria-label': 'Event text',
     placeholder: '# App My app\n\n# Screen Home\n\n- SaveButton: button "Save"\n\n## SaveButton clicked\n- Show SaveButton' });
   const out = h('div', { class: 'paste-out', 'data-ab': 'paste-out', 'aria-live': 'polite' });
@@ -32,6 +33,7 @@ export function buildPastePanel({ onMake, onDone }) {
     if (!raw.trim()) { out.replaceChildren(h('p', { class: 'muted' }, 'Paste some event text first.')); return; }
     const { text, embeds } = extractEmbedBlocks(raw);
     extractedEmbeds = embeds;
+    parsedText = text;
     read = readEventText(text);
     const { project, errors, notes, uploads } = read;
     const parts = [];
@@ -54,14 +56,17 @@ export function buildPastePanel({ onMake, onDone }) {
       parts.push(h('p', { class: 'muted' }, `The text names uploads, but their files aren’t in it: ${missingUploads.map((u) => `${u.kind} ${u.name}`).join(', ')}. Upload them again with the same names after the app is made.`));
     }
     out.replaceChildren(...parts);
-    fixBtn.hidden = !notes.some((n) => n.fix != null);
+    fixBtn.hidden = !raw.includes(parsedText) || !notes.some((n) => n.fix != null);
     copyErrBtn.hidden = !errors.length;
     copyErrBtn.textContent = 'Copy errors for AI';
     makeBtn.disabled = errors.length > 0;
   };
 
   readBtn.addEventListener('click', show);
-  fixBtn.addEventListener('click', () => { box.value = applyFixes(box.value, read?.notes || []); show(); });
+  fixBtn.addEventListener('click', () => {
+    box.value = box.value.replace(parsedText, () => applyFixes(parsedText, read.notes));
+    show();
+  });
   copyErrBtn.addEventListener('click', async () => {
     if (!read?.errors?.length) return;
     const ok = await copyText(formatErrorsForAi(read.errors, read.notes));

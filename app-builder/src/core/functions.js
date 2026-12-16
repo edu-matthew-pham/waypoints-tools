@@ -33,7 +33,7 @@ export const showsAsList = (fn) => !fn.asSheet && isSequence(fn);
 // a plain list of actions (no conditions, sub-events or Else)
 export function isSequence(fn) {
   const evs = fn?.events || [];
-  return evs.length <= 1 && !evs.some((ev) => ev.else || (ev.conds || []).length || (ev.children || []).length);
+  return evs.length <= 1 && !evs.some((ev) => ev.comment != null || ev.else || (ev.conds || []).length || (ev.children || []).length);
 }
 
 // every event in a list, sub-events included

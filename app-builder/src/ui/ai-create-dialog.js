@@ -118,7 +118,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
   // --- paste tab ---
   const paste = buildPastePanel({ onMake, onDone: () => closeFn?.() });
   const pastePanel = h('div', { class: 'ai-panel', hidden: true },
-    h('p', { class: 'muted small' }, 'Paste the Event Text from your AI chat (including any named HTML Embed blocks). Press Read it to check, then Make the app. Your current app goes into Recent.'),
+    h('p', { class: 'muted small' }, 'Paste the whole reply from your AI chat. App Builder reads the Event Text and any named HTML Embed blocks. Press Read it to check, then Make the app. Your current app goes into Recent.'),
     paste.box, paste.out);
 
   // --- footer buttons (swapped per tab) ---

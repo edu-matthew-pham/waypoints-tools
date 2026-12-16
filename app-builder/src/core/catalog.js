@@ -726,6 +726,7 @@ export const FILTER_OPS = [
 export function validateSheet(events, depth = 0, out = [], underTrigger = false, inFunction = false) {
   let prevOk = false; // can an Else follow the previous event?
   for (const ev of events) {
+    if (ev.comment != null) continue;
     const trigs = (ev.conds || []).filter((c) => CONDITIONS[c.type]?.trigger);
     (ev.conds || []).forEach((c) => {
       if (!CONDITIONS[c.type]) out.push({ id: ev.id, message: `Unknown condition "${c.type}"` });

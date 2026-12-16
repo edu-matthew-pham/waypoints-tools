@@ -38,6 +38,7 @@ test('buildCreatePrompt enforces Core -> Extensions -> Embed rule and supports N
   assert.match(noEmbed, /theme: `dark`/i);
   assert.match(noEmbed, /Do NOT use `embed`/);
   assert.match(noEmbed, /`charts`/);
+  assert.match(noEmbed, /Logic overview.*3–5 bullets/);
 
   const withEmbed = buildCreatePrompt({ goal: 'Pendulum sim', allowEmbed: true });
   assert.match(withEmbed, /3-layer priority \(Core -> Extensions -> Embed\)/);
@@ -50,11 +51,35 @@ test('buildCreatePrompt enforces Core -> Extensions -> Embed rule and supports N
   assert.match(editPrompt, /update an existing App Builder app/i);
   assert.match(editPrompt, /Add a Reset button/);
   assert.match(editPrompt, /# App Counter/);
+  assert.match(editPrompt, /Logic overview.*3–5 bullets/);
+});
+
+test('a logic overview above Event Text can be pasted with the whole reply', () => {
+  const reply = [
+    '**Logic overview**',
+    '- Pressing Go adds one to the counter.',
+    '',
+    '```markdown',
+    '# App Counter',
+    '- variable n = 0',
+    '# Screen Home',
+    '- GoBtn: button "Go"',
+    '// Keep the ``` marker in this note.',
+    '## GoBtn clicked',
+    '- n += 1',
+    '```',
+  ].join('\n');
+  const { text, embeds } = extractEmbedBlocks(reply);
+  assert.doesNotMatch(text, /Logic overview/);
+  assert.match(text, /Keep the ``` marker/);
+  assert.deepEqual(embeds, []);
+  assert.deepEqual(readEventText(text).errors, []);
 });
 
 test('extractEmbedBlocks separates named HTML fences and attachEmbedPages wires project.pages', () => {
   const llmReply = [
-    'Here is your app:',
+    '**Logic overview**',
+    '- The Home screen shows a gauge from an embedded page.',
     '',
     '```markdown',
     '# App Gauge Demo',

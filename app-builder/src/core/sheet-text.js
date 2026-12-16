@@ -67,6 +67,7 @@ export function sheetText(project) {
   }
   const walk = (events, path) => {
     for (const ev of events || []) {
+      if (ev.comment != null) continue;
       const conds = (ev.conds || []).map((c) => 'when ' + itemText('cond', c, project.screens));
       const condPart = conds.join(ev.or ? ' or ' : ' and ');
       const here = [...(ev.else ? ['else'] : []), ...(condPart ? [condPart] : [])].join(' and ') || 'always';
@@ -76,7 +77,7 @@ export function sheetText(project) {
       walk(ev.children, full);
     }
   };
-  if (allScreensEvents(project).length) { out.push('all screens'); walk(allScreensEvents(project), []); }
+  if (allScreensEvents(project).some((ev) => ev.comment == null)) { out.push('all screens'); walk(allScreensEvents(project), []); }
   for (const f of functionsOf(project)) { out.push(`function ${f.name}(${f.params.join(', ')})${f.copyPicked ? ' (only the picked ones)' : ''}`); walk(f.events, []); }
   for (const s of project.screens || []) {
     out.push(`screen ${s.name}`);

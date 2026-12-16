@@ -36,6 +36,7 @@ export function drawEventText(el, text) {
       return h('div', { class: 'et-line ' + (n === 1 ? 'et-section' : 'et-event'), style: `--d:${Math.max(0, depth)}` },
         h('span', { class: 'et-mark' }, head[1] + ' '), h('span', { class: n === 1 ? '' : 'et-cond' }, ...pieces(head[2])));
     }
+    if (line.trimStart().startsWith('//')) { depth = -1; return h('div', { class: 'et-line et-comment' }, line); }
     if (line === '---') return h('div', { class: 'et-line et-rule' }, line);
     const item = /^(\s*)- (.*)$/.exec(line);
     if (item) {
