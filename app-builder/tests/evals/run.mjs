@@ -1,0 +1,74 @@
+// Prompt evals for "Create with text / AI" (ROADMAP §17). No AI is called from here and no keys are needed.
+//
+//   node tests/evals/run.mjs prompts [outDir]      write one prompt file per case (default: tests/evals/out/)
+//   node tests/evals/run.mjs grade <repliesDir>    grade <id>.md replies in that folder
+//
+// Loop: `prompts`, give each prompt to the model you want to test (a chat, or a subagent that can't see this repo),
+// save each reply as <id>.md in a folder, then `grade` it. A reply passes on its first try when readEventText() gives no
+// errors and the headless Runtime runs it for a second with no runtime errors. Old-syntax notes are listed, not failed.
+// Saved replies from the runs in ROADMAP §17 are in tests/evals/replies/.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildCreatePrompt, extractEmbedBlocks, attachEmbedPages } from '../../src/core/ai-prompt.js';
+import { readEventText } from '../../src/core/event-text-read.js';
+import { Runtime } from '../../src/core/runtime.js';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const CASES = JSON.parse(fs.readFileSync(path.join(HERE, 'cases.json'), 'utf8'));
+
+export const promptFor = (c) => buildCreatePrompt({ goal: c.goal, device: c.device, theme: c.theme, extensions: c.extensions, allowEmbed: c.allowEmbed });
+
+// One reply -> { ok, errors, notes, runtimeErrors, embeds }
+export function gradeReply(reply) {
+  const { text, embeds } = extractEmbedBlocks(reply);
+  const read = readEventText(text);
+  const runtimeErrors = [];
+  if (!read.errors.length) {
+    attachEmbedPages(read.project, embeds);
+    try {
+      const noop = () => {};
+      const rt = new Runtime(read.project, { hooks: { synth: noop, sendToEmbed: noop, toast: noop, dialog: noop, download: noop, openLink: noop } });
+      rt.start();
+      rt.advance(1000);
+      for (const e of rt.errors || []) runtimeErrors.push(e.message || String(e));
+    } catch (e) { runtimeErrors.push(e?.message || String(e)); }
+  }
+  return { ok: read.errors.length === 0 && runtimeErrors.length === 0, errors: read.errors, notes: read.notes, runtimeErrors, embeds: embeds.length };
+}
+
+// A folder of <id>.md replies -> one result per case that has a reply
+export function gradeFolder(dir) {
+  const out = [];
+  for (const c of CASES) {
+    const file = path.join(dir, c.id + '.md');
+    if (fs.existsSync(file)) out.push({ id: c.id, ...gradeReply(fs.readFileSync(file, 'utf8')) });
+  }
+  return out;
+}
+
+function main() {
+  const [cmd, arg] = process.argv.slice(2);
+  if (cmd === 'prompts') {
+    const dir = arg || path.join(HERE, 'out');
+    fs.mkdirSync(dir, { recursive: true });
+    for (const c of CASES) fs.writeFileSync(path.join(dir, `prompt-${c.id}.txt`), promptFor(c));
+    console.log(`Wrote ${CASES.length} prompts to ${dir}`);
+  } else if (cmd === 'grade' && arg) {
+    const results = gradeFolder(arg);
+    if (!results.length) { console.log(`No <id>.md replies found in ${arg} (cases: ${CASES.map((c) => c.id).join(', ')})`); process.exit(2); }
+    for (const r of results) {
+      console.log(`${r.ok ? 'PASS' : 'FAIL'} | ${r.id.padEnd(14)} | errors=${r.errors.length} notes=${r.notes.length} runtime=${r.runtimeErrors.length} embeds=${r.embeds}`);
+      for (const e of r.errors) console.log(`   ERROR L${e.line}: ${e.text.trim()} -> ${e.message}`);
+      for (const n of r.notes) console.log(`   NOTE  L${n.line}: ${n.text.trim()} -> ${n.message}`);
+      for (const m of r.runtimeErrors) console.log(`   RUNTIME: ${m}`);
+    }
+    const passed = results.filter((r) => r.ok).length;
+    console.log(`\nFirst-try clean: ${passed}/${results.length}`);
+    process.exit(passed === results.length ? 0 : 1);
+  } else {
+    console.log('Usage:\n  node tests/evals/run.mjs prompts [outDir]\n  node tests/evals/run.mjs grade <repliesDir>');
+    process.exit(2);
+  }
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

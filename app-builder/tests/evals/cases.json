@@ -1,0 +1,42 @@
+[
+  {
+    "id": "exit-ticket",
+    "goal": "A classroom exit ticket app with 2 tabs: Submit (Dropdown for confidence: Confident, Okay, Need help; Text input for a comment; Submit button adding a row to a Responses table) and Summary (Table showing Responses and a Text showing total responses).",
+    "device": "phone",
+    "theme": "light",
+    "extensions": [],
+    "allowEmbed": false
+  },
+  {
+    "id": "flashcards",
+    "goal": "A 2-screen vocab flashcard quiz: Home screen shows the current word from a Deck table, a Reveal button to show the meaning, a Next button, and a Manage screen button. Manage screen lets you add a new word and meaning to Deck and go back Home.",
+    "device": "web",
+    "theme": "light",
+    "extensions": [],
+    "allowEmbed": false
+  },
+  {
+    "id": "water-tracker",
+    "goal": "A dark-theme phone water tracker with a remembered total variable (starts at 0) and goal (2000). A +250 ml button, a Reset button, a Toggle for Daily reminder, and a status Text that says Goal reached! when total >= goal, else shows how many ml remain.",
+    "device": "phone",
+    "theme": "dark",
+    "extensions": [],
+    "allowEmbed": false
+  },
+  {
+    "id": "timer-synth",
+    "goal": "A classroom countdown timer with Start, Pause, and Reset buttons, a seconds variable starting at 60, a running variable, an Every 1 seconds trigger that counts down while running, and plays a synth note when it reaches 0.",
+    "device": "web",
+    "theme": "warm",
+    "extensions": ["synth"],
+    "allowEmbed": false
+  },
+  {
+    "id": "pendulum-embed",
+    "goal": "A Pendulum Lab with a custom HTML Embed widget (sends period, listens for gravity), Earth (9.8) and Moon (1.6) buttons that send gravity to the Embed, a Record button that logs gravity and period into a Readings table, and a bar Chart of Readings.",
+    "device": "web",
+    "theme": "light",
+    "extensions": ["charts"],
+    "allowEmbed": true
+  }
+]

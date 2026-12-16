@@ -528,8 +528,11 @@ only takes `true` / `false`, bound tables update by themselves (no `Table.shows 
 MIDI number. After adding those lines, `flash` was still clean and `flash_lite` reached 3/5 on the re-run apps. Its
 remaining slips were swapped `sends:` / `listens:` and a stray `-` before `### Else`, both reported with line numbers by
 **Copy errors for AI**, so one paste back fixes them. Takeaways: re-run this after any change to `ai-prompt.js` or a
-new block; the five prompts and the grader were scratch files, not kept in the repo (making them `tests/evals/` is a
-possible next step); the model-name examples in the prompt matter more than extra rules. Not tested: Claude, ChatGPT or
+new block; the model-name examples in the prompt matter more than extra rules. Kept in the repo (16 Dec 2026): the
+five cases (`tests/evals/cases.json`), the runner (`node tests/evals/run.mjs prompts` writes the prompts, `grade <dir>`
+scores `<id>.md` replies; also `npm run eval:prompts` / `eval:grade`) and every reply from the two runs
+(`tests/evals/replies/`). `tests/evals.test.js` checks the grader against those saved replies; it doesn't call a
+model, so a changed prompt still needs fresh replies. Not tested: Claude, ChatGPT or
 other chat models. Only Gemini-family subagents were used, so treat the pass rates as one family's, not all models'.
 
 **Portable checker (16 Dec 2026).** `tools/check-app.mjs`, bundled by `tools/build.mjs` to `app-builder/checker.mjs`
