@@ -19,6 +19,7 @@ function sampleTemplate(entry) {
     .replace(/\{sound\}/g, 'Sounds.win')
     .replace(/\{fields\}/g, 'field = value')
     .replace(/\{args\}/g, 'arg = value')
+    .replace(/\{note\}/g, '60')
     .trim();
 }
 
@@ -72,7 +73,10 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     '- Optional `# All screens` and `# Function Name(param1, param2)` sections.',
     '- One `# Screen <Name>` section per screen: objects as `- Name: kind "text"; prop: value; ...`, then events.',
     '- Events are headings (`## <conditions>`), actions are `- <action>` lines, sub-events add `#` (`###`, `####`, never indent sub-events), and `### Else` / `### Else if <cond>` handles branches. Join multiple conditions with `and` (or `or`, never mixed in one heading). Use `## Always` for every-tick events.',
-    '- Object property booleans use `yes` / `no` (`hidden: yes`, `scroll: yes`, `fill: yes`); event/expression booleans use `true` / `false` (`Dark = true`, `Toggle.on == true`). Screen names in `Go to Home` are unquoted.',
+    '- Object property booleans use `yes` / `no` (`hidden: yes`, `scroll: yes`, `fill: yes`, `border: yes`); event/expression booleans use `true` / `false` (`Dark = true`, `Toggle.on == true`). Screen names in `Go to Home` are unquoted.',
+    '- `Toggle.on` can only be set to literal `true` or `false` (not a variable — use `### var == true` / `### Else`). Tables, Lists, Cards, and Charts bound with `shows: TableName` update automatically whenever the data changes (never assign `Table.shows = ...`).',
+    ...(allow.ids.includes('synth') ? ['- Synth `Play note` takes a **MIDI note number** (e.g. `60` = Middle C, `72` = C5), NOT a note name string like `"C5"`.'] : []),
+    ...(allowEmbed ? ['- Embed bridge: in App Builder events, read the latest received value as `EmbedName.<messageName>` (e.g. `Sim.period`, never `Sim.value`). Inside the Embed HTML, send values with `parent.postMessage({ name: "period", value: 2.01 }, "*")` and listen with `window.addEventListener("message", e => { if (e.data?.name === "gravity") ... })`.'] : []),
     '- Expressions use `{...}` inside quoted strings (e.g. `"Total: {count(Tasks)}"`), 0-based indexing (`Tasks[0].title`), `if(cond, a, b)`, `count(...)`, `sum(table, "field")`, `indexOf(list, val)`, `round(...)`, `random(a, b)`, `today()`, `time()`.',
     '',
     'Layout (prefer Container and Tabs over manual pixel math):',
