@@ -7,6 +7,7 @@
 #     `what` (one plain sentence: what it does) and, only where students often slip, `watch` (one sentence).
 # Every block must be in exactly one section (the build stops if one is missing or listed twice).
 # Keep it short: the page is for looking things up; teaching happens in the lessons.
+# Voice check: read aloud as a teacher talking at a student's desk — plain, natural sentences, no spec-sheet jargon.
 
 start:
   - title: An app is a list of events
@@ -19,61 +20,61 @@ start:
 # "Design & app features" (16 Dec 2026): non-block features (layout, data views, themes, groups, extensions, export).
 features:
   title: Design & app features
-  intro: 'Not everything in App Builder is an event block. These Design-tab objects and project tools work alongside your events — open any linked template to see one in action.'
+  intro: 'Not everything in App Builder is an event block. These Design-tab objects and settings work alongside your events. Open any template link to see one working.'
   items:
-    - title: Container (flow layout)
-      text: 'Arranges objects placed inside it in a Column, Row, or Free box, with gap, padding, wrap, fill and scroll. Use Properties › Inside or + Add object inside to nest objects (dragging stays inside the current parent).'
+    - title: Container (automatic layout)
+      text: 'Lines up whatever you put inside it in a column, a row, or a scrolling box, with even gaps and padding. To place an object inside a Container, select it and choose the Container under Properties › Inside (or use + Add object inside) — dragging on the canvas stays where the object already is.'
       template: toolkit
-    - title: Tabs (state-preserving panels)
-      text: 'Switches between named views on one screen without resetting what the user typed or chose. Set each child object''s Inside to the Tabs object and pick its Tab name.'
+    - title: Tabs (views on one screen)
+      text: 'Lets users switch between views on the same screen without losing what they typed or picked. Put each object inside the Tabs box under Properties › Inside, then choose which tab it belongs to.'
       template: catalogue
-    - title: Cards (Repeater) & Dropdown
-      text: 'Cards stamps one visual card per row of a Table (title, body, picture and optional colour field). Dropdown lets the user pick one option from a fixed list, a List variable, or a Table column.'
+    - title: Cards and Dropdown
+      text: 'Cards draws one card for every row of a table — showing a title, details, a picture, and an optional colour tag. Dropdown gives users a clean menu of choices from a list you type, a List variable, or a column in a table.'
       template: kanban
-    - title: Grid & 2D lists
-      text: 'Shows a list of lists as a clickable grid of cells (text labels or on/off toggle pads), exposing Grid.clickedRow and Grid.clickedCol for boards, seating plans and beat sequencers.'
+    - title: Grid and 2D lists
+      text: 'Turns a list of lists into a clickable grid of tiles (either text labels or on/off pads). When a tile is clicked, Grid.clickedRow and Grid.clickedCol tell you which row and column it was — handy for seating plans, board games, and beat pads.'
       template: grid-studio
-    - title: Project Themes & Screen sizes
-      text: 'Choose Light, Dark, Warm or High contrast (plus an accent colour) in Design › App settings, and switch between Phone, Tablet, Web or Widescreen (1200×720) with optional scrollable height.'
+    - title: Themes and screen sizes
+      text: 'Switch the whole app to Light, Dark, Warm, or High contrast (and pick an accent colour) under Design › App settings. You can also choose Phone, Tablet, Web, or Widescreen (1200×720), with scrolling turned on if a screen needs more room.'
       template: budget
-    - title: Object Groups & OR blocks
-      text: 'Group several objects (e.g. GearBtns) in the sidebar so one event handles clicks on any of them. Toggle OR on an event heading when any one of its conditions should trigger the actions.'
+    - title: Object Groups and OR events
+      text: 'Put several objects into one group in the sidebar (for example, all your category buttons) so a single event handles clicks on any of them. Switch an event to an OR block when you want it to run if any one of its conditions is true.'
       template: loan-tracker
     - title: Extensions (Level 4)
-      text: 'Optional capability packs toggled per project via the Extensions button: Charts (bar/line/pie/scatter), Synth & Drums (Web Audio), Web MIDI (keyboards/Pico), Pattern Trainer (AI image/pose models), and Export & Backup (CSV, .xlsx, JSON, print).'
+      text: 'Extra tool packs you can turn on for a single project with the Extensions button: Charts (bar, line, pie, and scatter charts), Synth & Drums (musical notes and drums), Web MIDI (keyboards and Pico instruments), Pattern Trainer (your own AI image or pose model), and Export & Backup (CSV, Excel .xlsx, JSON backups, and printing).'
       template: data-logger
-    - title: Editable Event Text & Share / Export
-      text: 'Switch the Events tab to Text at Level 4 to edit events directly with autocomplete, lint underlines and a side block palette. Share exports a working #play= link, a standalone single-file .html web app, or a Markdown Spec (.md).'
+    - title: Editable Event Text, sharing and export
+      text: 'At Level 4, switch the Events tab to Text to edit your events directly, with autocomplete, error underlines, and a side list of blocks you can click to insert. Share lets you send a working play link, download a standalone .html web app, or export a Markdown spec (.md).'
       template: custom-embed
 
 # "Make an app with AI" (16 Dec 2026): the page's workflow section, at the end, after every block. No block entries: this is
 # how the AI dialog works (README › Make an app with text or AI; ROADMAP § 17). Keep it in step with ui/ai-create-dialog.js.
 ai:
   title: Make an app with AI
-  warning: This is for making a first version quickly, such as a prototype or a classroom tool. It is not recommended while you are learning to build apps, because the AI does the thinking you are meant to practise. Build with the blocks and the tutorials first.
-  intro: App Builder has no AI inside it, and sends nothing anywhere. It writes a prompt, you paste it into an AI chat your school allows, and App Builder checks the answer before it becomes an app. Look for the AI button in the top bar (Level 4, on the plain address; not in guided tutorials or locked lesson links).
+  warning: This workflow is for getting a first version running quickly — for example, a classroom tool or a quick prototype. Skip it while you are learning to build apps, because the AI does the thinking you are here to practise. Use the blocks and tutorials first.
+  intro: App Builder has no AI built in and never sends your work anywhere. Instead, it writes a ready-made prompt that you paste into an AI chat your school allows, and then checks the AI's reply before turning it into an app. You'll find the AI button in the top bar at Level 4 when you open App Builder directly (it stays hidden inside guided tutorials and locked lesson links).
   steps:
-    - title: Describe the app
-      text: 'Click AI, then Start a new app. To change an app you already have, such as a template or a lesson''s app, open it first and choose Edit this app (or Edit with AI… in the Text view): its event text goes into the prompt, so the AI changes it instead of starting over. Say what it should do or change, choose the screen size and theme, and tick any extensions it needs.'
+    - title: Describe what you want
+      text: 'Click AI, then Start a new app. If you want to change an app you already have — like a template or a lesson project — open it first and choose Edit this app (or Edit with AI… in the Text view) so its current event text is included in the prompt. Describe what the app should do, pick a screen size and theme, and tick any extensions it needs.'
     - title: Copy the prompt
-      text: The prompt lists exactly the blocks, objects and layout this App Builder has, with a worked example. Paste it into your AI chat.
-    - title: Paste the reply and Read it
-      text: In tab 2, Paste & build, paste what the AI wrote and press Read it. Every line is checked. A line it can't read is listed with its number and a hint.
-    - title: Send the errors back
-      text: Copy errors for AI puts the list on the clipboard, ready to paste into the chat. One round usually fixes it.
-    - title: Make the app, then check it
-      text: The app you had goes into Recent. Look at it on the Design, Events and Run tabs, and change it by hand. The blocks are the same ones the lessons use.
+      text: The prompt gives the AI the exact blocks, objects, and layout rules App Builder understands, along with a short example. Copy it and paste it into your AI chat.
+    - title: Paste the reply and check it
+      text: Open tab 2, Paste & build, paste the AI's reply, and click Read it. App Builder checks every line and flags anything it can't understand with a line number and a hint.
+    - title: Fix any errors
+      text: Click Copy errors for AI and paste that list back into your chat. One quick follow-up usually fixes everything.
+    - title: Build it and test it yourself
+      text: Click Make the app — your previous app is saved in Recent in case you want it back. Open the Design, Events, and Run tabs to test it and tweak anything by hand; it uses the exact same blocks as every other app.
   tips:
-    - title: Event text is how you check the AI
-      text: The AI writes event text, and you read it as blocks or text. Reading it is the check that the app does what you asked. App Builder only checks that it reads and runs.
-    - title: Blocks first, Embed last
-      text: The prompt asks for core blocks, then extensions, and only then an Embed. Leave Allow custom HTML Embed off unless the app needs a widget the blocks can't make. An app with an Embed can't be shared as a link.
-    - title: If you are learning, ask for steps
-      text: Ask the AI to guide you step by step instead of building the whole app. The tutorials stay AI-free.
-    - title: Share or save when it works
-      text: Save keeps an editable file. Share gives a link, a web app (.html) that runs anywhere (built-in sounds and Pattern Trainer models load from tools.learningwaypoints.com, so those need the internet), or a Spec (.md) to hand to a developer or an AI coding tool.
-    - title: AI tools that can run code
-      text: 'Claude Code, Codex or a chat with a code sandbox can run checker.mjs (node checker.mjs app.md --click AddBtn) to check an app before you paste it.'
+    - title: Read the event text to check the AI
+      text: App Builder can check that the AI's event text is valid and runs, but only you can check that it actually does what you asked. Read through the blocks or event text before you trust it.
+    - title: Stick to blocks before reaching for Embed
+      text: The prompt tells the AI to use normal blocks first, then extensions, and only use custom HTML in an Embed when blocks really can't do the job. Leave Allow custom HTML Embed switched off unless you truly need it — apps with custom Embeds can't be shared as a link.
+    - title: Ask for steps if you are learning
+      text: If you're stuck while learning, ask the AI to guide you one step at a time rather than writing the whole app for you. All guided tutorials stay AI-free.
+    - title: Save, share, or export when you're done
+      text: Use Save when you want an editable project file. Use Share to send a link, download a standalone .html web app (built-in sounds and Pattern Trainer models still load from tools.learningwaypoints.com, so those need internet), or export a Markdown Spec (.md) to hand to a developer or coding tool.
+    - title: Using AI tools that can run commands
+      text: 'If you are using Claude Code, Codex, or a chat with a code sandbox, it can test its own work with checker.mjs (for example: node checker.mjs app.md --click AddBtn) before you paste it into App Builder.'
 
 sections:
   - id: happen

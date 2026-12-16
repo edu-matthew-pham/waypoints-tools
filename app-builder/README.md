@@ -427,8 +427,14 @@ Builder runs from elsewhere (a lesson's copy on the tutorials site).
   tutorials site's copy of the guide; that copy now forwards here).
 - `guide-src/guide.yml`: the guide's own words (Start here; each section's title, intro and blocks with `what` and,
   where students slip, `watch`). Every block must be in exactly one section, or the build stops.
-  Its `ai:` entry is the **Make an app with AI** section (a not-for-learning warning, steps and tips; no blocks), at the end of the page after every block. Keep it in
-  step with `ui/ai-create-dialog.js` and the README section above.
+  Its `features:` entry is **Design & app features** (non-block objects and tools, with template links) and its `ai:`
+  entry is **Make an app with AI** (a not-for-learning warning, steps and tips; no blocks), at the end of the page
+  after every block. Keep them in step with `ui/ai-create-dialog.js` and the README section above.
+- **Voice check (student- and teacher-facing copy):** before rebuilding `guide/index.html` or UI help text, read it
+  aloud as a teacher talking to a student at their desk (mirroring `waypoints-tutorials/roadmap/checklist.md` ›
+  Editorial pass). Rewrite clipped or telegraphic sentences, internal jargon (like "on the plain address"), and
+  spec-sheet phrasing (like "capability packs" or "exposing a property"); keep real subject terms and explain them
+  plainly with a concrete example.
 - `guide-src/render.mjs`: the page. `tools/build.mjs` writes `guide/index.html`; commit it with the change.
 - `guide/<section>.png`: `node tools/guide-pictures.mjs` (real Chromium) after a section app or App Builder's look
   changes; commit them.
