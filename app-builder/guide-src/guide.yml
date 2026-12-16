@@ -23,7 +23,7 @@ ai:
   intro: App Builder has no AI inside it, and sends nothing anywhere. It writes a prompt, you paste it into an AI chat your school allows, and App Builder checks the answer before it becomes an app. Look for the AI button in the top bar (Level 4, on the plain address; not in guided tutorials or locked lesson links).
   steps:
     - title: Describe the app
-      text: Click AI, then Start a new app. To change an app you already have, such as a template or a lesson's app, open it first and choose Edit this app (or Edit with AI… in the Text view): its event text goes into the prompt, so the AI changes it instead of starting over. Say what it should do or change, choose the screen size and theme, and tick any extensions it needs.
+      text: 'Click AI, then Start a new app. To change an app you already have, such as a template or a lesson''s app, open it first and choose Edit this app (or Edit with AI… in the Text view): its event text goes into the prompt, so the AI changes it instead of starting over. Say what it should do or change, choose the screen size and theme, and tick any extensions it needs.'
     - title: Copy the prompt
       text: The prompt lists exactly the blocks, objects and layout this App Builder has, with a worked example. Paste it into your AI chat.
     - title: Paste the reply and Read it
