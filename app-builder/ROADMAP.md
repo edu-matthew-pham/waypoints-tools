@@ -771,3 +771,26 @@ A revision-checked replacement is staged for human approval using the normal pro
 not applied silently. Preserve named media and reject missing uploads. No lesson workflow changes.
 Implementation: `src/agent-api.js`, small shell/Run hooks; usage in README › Browser agent API;
 unit and Chromium integration tests. Real-time multi-agent editing, remote session access and MCP are not in scope.
+
+## 20. Extension modules, one file per feature *(idea, 17 Dec 2026, Matthew; not designed in detail)*
+
+Problem: a new block touches many places today (the block catalog, the synth engine or runtime, `block-examples.js`,
+`block-try.js`, `guide.yml`, the levels and extensions lists, the tests). It is easy to miss one, and the build only
+catches some. Long term this makes every feature costlier and pushes capabilities into the core.
+
+Idea: an **extension module format**. One file per extension (say `extensions/music.js`) holds everything about the
+feature: its blocks (label, parameters, help, what each does), the level it appears at, one example and Try it app per
+block, the guide wording, and its own tests. App Builder loads the modules and builds the catalog, add menus, guide page
+and checks from what they declare, so a half-finished feature can't leave the guide or tests out of step. Extensions stay
+switchable per app; the core stays small (§ 15's Core, then Extensions, then Embed). Later, a teacher could write a small
+extension without touching the core.
+
+- **First module: Music and MIDI.** Instrument hold and release (`Play instrument` for 0 seconds, `Stop instrument note`),
+  Program Change (a `MIDI.program` property or trigger; the MIDI bridge passes note on/off and CC only today), the General
+  MIDI instrument list shared with the Pico code and Jam Pad. Pairs with the Jam Pad instrument-change work.
+- **Cost:** moving the existing extensions over first, with every test still passing. Not a rewrite or a new stack: App
+  Builder stays plain ES modules bundled into one file.
+- **Smaller companions:** JSDoc or TypeScript checking on the catalog and runtime; audio timing in an AudioWorklet only if
+  real use shows a need; Embed stays the escape hatch for audio-heavy apps.
+- **Check first:** how the extensions are structured now (`src/core/extensions.js`, `src/edu/features.js`), before the
+  format is fixed.
