@@ -15,6 +15,9 @@ Live at https://tools.learningwaypoints.com/ (GitHub Pages from `main`, root fol
 
 If a tool ever needs a build step or its own releases, it moves to its own repo.
 
+The tools homepage includes Open Graph and Twitter metadata and `share-preview.jpg` for rich link previews.
+These are static previews, not live iframe support.
+
 ## Acknowledgements
 
 The Pattern Trainer is inspired by Google's [Teachable Machine](https://teachablemachine.withgoogle.com/) and built on
