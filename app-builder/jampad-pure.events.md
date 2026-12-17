@@ -17,6 +17,7 @@
 - variable hearPos = 0
 - variable step = 0
 - variable padLayout = "Scale"
+- variable midiPadIndex = -1
 - variable learnMode = 0
 - variable lightsOn = 1
 - variable songPos = 0
@@ -34,6 +35,7 @@
 - list BlackSemis = [1, 3, 6, 8, 10]
 - list PadKeyChars = ["1", "2", "3", "4", "Q", "W", "E", "R", "A", "S", "D", "F", "Z", "X", "C", "V"]
 - list PadScaleSemis = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24, 26]
+- list PicoDrumNotes = [49, 51, 56, 70, 50, 47, 45, 54, 37, 39, 46, 64, 36, 38, 42, 44]
 - list PadDrumNames = ["hat", "hat", "clap", "clap", "hat", "snare", "snare", "clap", "snare", "snare", "hat", "clap", "kick", "snare", "hat", "kick"]
 - list PadGrid = [["C4", "D4", "E4", "F4"], ["G4", "A4", "B4", "C5"], ["D5", "E5", "F5", "G5"], ["A5", "B5", "C6", "D6"]]
 - list NoteLabels = ["C4", "C#4", "D4", "D#4", "E4", "F4", "F#4", "G4", "G#4", "A4", "A#4", "B4", "C5", "C#5", "D5", "D#5", "E5", "F5", "F#5", "G5", "G#5", "A5", "A#5", "B5", "C6", "C#6", "D6"]
@@ -94,6 +96,7 @@
 - Players[index].lastNote = "MIDI {noteNum}"
 
 # Function HitPad(idx)
+- Highlight PicoPad cell floor(idx / 4), idx % 4 for 0.25 seconds
 ## activePlayer == ""
 - pretendCount += 1
 - activePlayer = "Pretend {pretendCount}"
@@ -367,6 +370,15 @@
 - Play note MIDI.note for 0.4
 - RecordPlayer(pname = "{MIDI.device} (Ch {MIDI.channel})", src = "midi", noteNum = MIDI.note)
 - Status.text = "{MIDI.device} Ch {MIDI.channel}: MIDI {MIDI.note}"
+- midiPadIndex = -1
+### MIDI.channel == 10 and padLayout == "Drums"
+- midiPadIndex = indexOf(PicoDrumNotes, MIDI.note)
+### MIDI.channel != 10 and padLayout == "Scale"
+- midiPadIndex = indexOf(PadScaleSemis, MIDI.note - (octave + 1) * 12)
+### MIDI.channel != 10 and padLayout == "Every note"
+- midiPadIndex = MIDI.note - (octave + 1) * 12
+### midiPadIndex >= 0 and midiPadIndex < 16
+- Highlight PicoPad cell floor(midiPadIndex / 4), midiPadIndex % 4 for 0.25 seconds
 ### learnMode == 1
 #### MIDI.note == (octave + 1) * 12 + targetSemi
 - streak += 1

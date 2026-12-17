@@ -55,6 +55,7 @@ test('Jam Pad Pure (widescreen scrollable, 0 Embeds): parses, round-trips, and r
   // Pretend player + 4x4 PicoPad grid click
   rt.click(rt.instancesOf('AddPretendBtn')[0].id);
   rt.gridClick(pico.id, 0, 0);
+  assert.equal(pico.selected, '0:0');
   assert.equal(rt.tableOf('Players').length, 1);
   assert.equal(rt.tableOf('Players')[0].name, 'Pretend 1');
 
@@ -63,6 +64,22 @@ test('Jam Pad Pure (widescreen scrollable, 0 Embeds): parses, round-trips, and r
   assert.equal(rt.tableOf('Players').length, 2);
   assert.equal(rt.tableOf('Players')[1].name, 'Pico Synth (Ch 1)');
   assert.equal(rt.tableOf('Players')[1].lastNote, 'MIDI 64');
+  assert.equal(pico.selected, '0:2');
+  assert.equal(rt.listOf('PadGrid')[0][2], 'E4');
+  assert.equal(rt.listOf('Grid')[0][1], 0);
+  rt.advance(250);
+  assert.equal(pico.selected, null);
+
+  const padLayout = rt.instancesOf('PadLayoutPick')[0];
+  rt.userChange(padLayout.id, 'Every note');
+  rt.midiEvent({ kind: 'noteOn', note: 64, velocity: 110, channel: 1, device: 'Pico Synth' });
+  assert.equal(pico.selected, '1:0');
+  rt.userChange(padLayout.id, 'Drums');
+  rt.midiEvent({ kind: 'noteOn', note: 36, velocity: 110, channel: 10, device: 'Pico Synth' });
+  assert.equal(pico.selected, '3:0');
+  rt.userChange(padLayout.id, 'Scale');
+  rt.midiEvent({ kind: 'noteOn', note: 61, velocity: 110, channel: 1, device: 'Pico Synth' });
+  assert.equal(pico.selected, null);
 
   // Loops toggle hides and shows the LoopPanel group
   rt.userChange(rt.instancesOf('LoopsToggle')[0].id, false);

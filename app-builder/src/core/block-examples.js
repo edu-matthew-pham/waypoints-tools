@@ -61,6 +61,7 @@ export const EXAMPLES = {
     [{ type: 'setBackground', value: '"white"' }, 'Screen.background = "white"'],
     [{ type: 'setOn', target: 'BedJob', state: 'off' }, 'BedJob.on = false'],
     [{ type: 'setSlider', target: 'Volume', value: '50' }, 'Volume.value = 50'],
+    [{ type: 'highlightGridCell', target: 'NoteGrid', row: '0', col: '1', seconds: '0.8' }, 'Highlight NoteGrid cell 0, 1 for 0.8 seconds'],
     [{ type: 'setChoice', target: 'Mood', value: '"Happy"' }, 'Mood.value = "Happy"'],
     [{ type: 'setTab', target: 'Pages', value: '"Settings"' }, 'Pages.value = "Settings"'],
     [{ type: 'setImage', target: 'Pic', image: 'heart' }, 'Pic.picture = Pictures.heart'],

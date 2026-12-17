@@ -63,6 +63,7 @@ export class Runtime {
     this.lastKey = '';
     this.time = 0;      // milliseconds of app time; the renderer feeds it with advance()
     this.timers = [];
+    this.gridHighlights = new Map(); // instance id -> expiry on the app clock
     this.once = new Map(); // event id -> tick its 'Trigger once' last passed
     this.depth = 0;        // how many function calls deep we are
     this.mentions = new WeakMap(); // condition/action -> object names it mentions (functions skip absent ones)
@@ -97,10 +98,16 @@ export class Runtime {
   }
 
   // Timers run on app time, not the wall clock, so tests can say advance(1000) and get exactly one second.
-  get hasTimers() { return this.timers.length > 0; }
+  get hasTimers() { return this.timers.length > 0 || this.gridHighlights.size > 0; }
   advance(ms) {
-    if (!this.screen || this.busy || !this.timers.length) return;
+    if (!this.screen || this.busy || !this.hasTimers) return;
     this.time += ms;
+    for (const [id, due] of this.gridHighlights) {
+      if (due > this.time) continue;
+      this.gridHighlights.delete(id);
+      const inst = this.byId.get(id);
+      if (inst?.selected != null) { inst.selected = null; this.#changed(); }
+    }
     const list = this.timers;
     for (const t of [...list]) {
       let n = 0;
@@ -220,9 +227,24 @@ export class Runtime {
     if (!Array.isArray(items) || !Number.isInteger(row) || row < 0 || row >= items.length) return;
     const r = items[row];
     if (!Array.isArray(r) || !Number.isInteger(col) || col < 0 || col >= r.length) return;
+    this.gridHighlights.delete(instanceId);
     const sel = `${row}:${col}`;
     if (inst.selected !== sel) { inst.selected = sel; this.#changed(); }
     this.fire('itemClicked', { object: inst.object, instance: inst, clicked: { object: inst.object, index: row, row, col, item: r[col] } });
+  }
+  highlightGridCell(inst, row, col, seconds) {
+    const items = this.globals.get(inst.props.source);
+    if (!Array.isArray(items)) throw new ExprError(`${inst.object} needs a list of rows`);
+    checkPosition(items, row, inst.object, 'row');
+    const cells = items[row];
+    if (!Array.isArray(cells)) throw new ExprError(`Row ${row} of ${inst.object} must be a list`);
+    checkPosition(cells, col, `Row ${row} of ${inst.object}`, 'column');
+    if (typeof seconds !== 'number' || !Number.isFinite(seconds * 1000) || seconds <= 0) {
+      throw new ExprError('A cell highlight needs a positive number of seconds');
+    }
+    this.gridHighlights.set(inst.id, this.time + seconds * 1000);
+    const sel = `${row}:${col}`;
+    if (inst.selected !== sel) { inst.selected = sel; this.#changed(); }
   }
   // Faceted view filter (top-level AND by default, or OR when filterMode === 'any';
   // within a list on one field: OR for '=' / 'contains', AND for 'containsAll'; "" or [] clears that filter).
@@ -757,6 +779,7 @@ export class Runtime {
   }
 
   #load(screenId) {
+    this.gridHighlights.clear();
     const scr = this.project.screens.find((s) => s.id === screenId) || this.project.screens[0];
     this.screen = scr;
     this.screenId = scr.id;

@@ -139,6 +139,9 @@ sections:
         what: Switches a toggle on (true) or off (false) for the user.
       - type: setSlider
         what: Moves a slider to a value.
+      - type: highlightGridCell
+        what: Highlights a cell for the given time and keeps its text or colour.
+        watch: The top row and leftmost column are both 0.
       - type: setChoice
         what: Picks an option in a Dropdown for the user.
       - type: setTab

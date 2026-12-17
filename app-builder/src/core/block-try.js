@@ -29,6 +29,7 @@ const WORLD = {
   Card: () => O('Card', 'shape', I('o_card', 145, 270, 100, 100, '', { color: '#2f6fdd' })),
   BedJob: () => O('BedJob', 'toggle', I('o_bed', 24, 160, 342, 44, 'Make my bed', { on: false, look: 'switch' })),
   Volume: () => O('Volume', 'slider', I('o_vol', 24, 170, 342, 40, '', { min: 0, max: 100, value: 10 })),
+  NoteGrid: () => O('NoteGrid', 'grid', I('o_notes', 24, 170, 342, 120, '', { source: 'Notes' })),
   Mood: () => O('Mood', 'dropdown', I('o_mood', 24, 170, 342, 42, '', { options: 'Calm, Happy, Excited', value: 'Calm', source: '' })),
   Pages: () => O('Pages', 'tabs', I('o_tabs', 24, 170, 342, 44, '', { tabs: 'Overview, Details, Settings', value: 'Overview', index: 0 })),
   Pad: () => O('Pad', 'drawing', I('o_pad', 24, 150, 342, 220, '', { color: '#222222', pen: 4, background: '' })),
@@ -43,6 +44,7 @@ const VARS = {
   Dark: { name: 'Dark', value: false }, Minutes: { name: 'Minutes', value: 0 }, Goal: { name: 'Goal', value: 30 },
   Total: { name: 'Total', value: 4 }, Choice: { name: 'Choice', value: 'win' }, Count: { name: 'Count', value: 0 },
   Journal: { name: 'Journal', value: ['Walked the dog', 'Read a book', 'Practised violin', 'Fed the cat'] },
+  Notes: { name: 'Notes', value: [['C', 'D'], ['E', 'F']] },
   Songs: { name: 'Songs', table: { fields: [{ name: 'title', type: 'text' }, { name: 'length', type: 'number' }] },
     value: [{ title: 'Morning', length: 3 }, { title: 'Rain', length: 5 }, { title: 'Bounce', length: 2 }] },
 };
@@ -129,6 +131,7 @@ const RECIPES = {
   setSize: { objs: ['Card'] },
   setOn: { objs: ['BedJob'], hint: 'Run it, switch it on, then press Try it.' },
   setSlider: { objs: ['Volume'], use: (i) => ({ ...i, value: '90' }), watch: '"Volume: {Volume.value}"' },
+  highlightGridCell: { objs: ['NoteGrid'], vars: ['Notes'], hint: 'Run it and press Try it. Watch the D cell.' },
   setChoice: { objs: ['Mood'], watch: '"Mood: {Mood.value}"' },
   setTab: { objs: ['Pages'], watch: '"Tab: {Pages.value}"' },
   setVisible: { objs: ['Pic'] },
