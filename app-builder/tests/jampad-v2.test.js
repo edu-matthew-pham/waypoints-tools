@@ -115,3 +115,29 @@ test('Jam Pad + Piano-Roll Embed: parses cleanly and sends song + pos messages t
   assert.ok(sent.some(([n, v]) => n === 'pos' && v === 0));
   assert.deepEqual(rt.errors, []);
 });
+
+test('Jam Pad Pure keeps distinct sounds for USB inputs with the same device name', () => {
+  const { project } = readEventText(PURE);
+  const heard = [];
+  const rt = new Runtime(project, { hooks: { synth: (cmd, data) => heard.push([cmd, data]) } });
+  rt.start();
+  const cards = rt.instancesOf('PlayerCards')[0];
+  const sound = rt.instancesOf('PlayerSound')[0];
+  const note = (input) => rt.midiEvent({ kind: 'noteOn', note: 60, velocity: 100, channel: 1, device: 'Pico', input });
+  note('pico-one');
+  note('pico-two');
+  assert.deepEqual(rt.tableOf('Players').map(player => player.name), ['Pico (Ch 1)', 'Pico (Ch 1) · 2']);
+  rt.itemClick(cards.id, 0);
+  rt.userChange(sound.id, 'Soft bells');
+  rt.itemClick(cards.id, 1);
+  rt.userChange(sound.id, 'Piano');
+  heard.length = 0;
+  note('pico-one');
+  note('pico-two');
+  assert.deepEqual(rt.tableOf('Players').map(player => player.instrument), ['Soft bells', 'Piano']);
+  assert.deepEqual(heard, [
+    ['playInstrument', { preset: 'Soft bells', note: 60, dur: 0.4 }],
+    ['playInstrument', { program: 0, preset: 'Soft bells', note: 60, dur: 0.4 }],
+  ]);
+  assert.deepEqual(rt.errors, []);
+});

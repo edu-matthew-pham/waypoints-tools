@@ -12,6 +12,7 @@ import { COMPONENTS } from './components.js';
 //              message (one of the names an Embed lists in Properties: prm.list is 'sends' or 'listens')
 
 import { ExprError, fmt, OPERATORS, compare } from './expr.js';
+import { instrumentVoice } from './instruments.js';
 import { colourValue } from './colour.js';
 import { plainValue } from './embed-bridge.js';
 
@@ -318,6 +319,22 @@ export const ACTIONS = {
     params: [expr('note', '60'), expr('seconds', '0.4')],
     help: 'Plays a musical note by MIDI note number (60 is middle C). Use 0 seconds to hold the note until Stop note.',
     run: (rt, ctx, p) => rt.synth('playNote', { note: num(rt.evalExpr(p.note, ctx)), dur: num(rt.evalExpr(p.seconds, ctx)) }),
+  },
+  playInstrument: {
+    category: 'Synth', label: 'Play {instrument} note {note} for {seconds} seconds',
+    text: 'Play instrument {instrument} note {note} for {seconds}',
+    params: [expr('instrument', '"Piano"'), expr('note', '60'), expr('seconds', '0.4')],
+    help: 'Plays a MIDI note with its own sound. Use "Pluck", "Soft bells", an instrument name like "Piano", or a General MIDI program number (0–127).',
+    run: (rt, ctx, p) => {
+      const instrument = rt.evalExpr(p.instrument, ctx);
+      const voice = instrumentVoice(instrument);
+      if (!voice) throw new ExprError(`Unknown instrument "${fmt(instrument)}". Use an instrument name or a General MIDI program from 0 to 127.`);
+      const note = rt.evalExpr(p.note, ctx);
+      if (!Number.isInteger(note) || note < 0 || note > 127) throw new ExprError('A MIDI note must be a whole number from 0 to 127.');
+      const dur = rt.evalExpr(p.seconds, ctx);
+      if (!Number.isFinite(dur) || dur <= 0) throw new ExprError('An instrument note needs a positive number of seconds.');
+      rt.synth('playInstrument', { ...voice, note, dur: Math.min(dur, 8) });
+    },
   },
   stopNote: {
     category: 'Synth', label: 'Stop note {note}', text: 'Stop note {note}',

@@ -1,9 +1,14 @@
 // Browser Web Audio engine for the Synth & Drums extension (Phase 2).
-// Lightweight, zero external dependencies: oscillator synth with gentle low-pass filter + 4 electronic drums.
+// Oscillator synth with a gentle low-pass filter, electronic drums and optional sampled instruments.
+import { INSTRUMENT_PRESETS } from '../core/instruments.js';
+import { createInstrumentEngine } from './instrument-engine.js';
+
 export function createSynthEngine() {
   let ctx = null, bus = null, noiseBuf = null;
   let wave = 'triangle';
   const held = new Map(); // midiNote -> { osc, gain }
+  const instrumentNotes = new Set();
+  let instruments;
 
   function ensure() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return ctx; }
@@ -95,13 +100,42 @@ export function createSynthEngine() {
     }
   }
 
+  function playInstrument(voice) {
+    const c = ensure();
+    if (!c) return;
+    if (voice.program !== undefined) {
+      instruments ??= createInstrumentEngine();
+      if (instruments.play(c, bus, voice)) return;
+    }
+    const preset = INSTRUMENT_PRESETS[voice.preset];
+    const t = c.currentTime;
+    const end = t + voice.dur;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = preset.wave;
+    osc.frequency.value = freq(voice.note);
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(preset.volume, Math.min(t + preset.attack, end));
+    gain.gain.setValueAtTime(preset.volume, end);
+    gain.gain.linearRampToValueAtTime(0, end + preset.release);
+    osc.connect(gain); gain.connect(bus);
+    instrumentNotes.add(osc);
+    osc.onended = () => { instrumentNotes.delete(osc); osc.disconnect(); gain.disconnect(); };
+    osc.start(t); osc.stop(end + preset.release);
+  }
+
   return {
     handle(cmd, data) {
       if (cmd === 'playNote') playNote(data.note, data.dur);
+      else if (cmd === 'playInstrument') playInstrument(data);
       else if (cmd === 'stopNote') stopNote(data.note);
       else if (cmd === 'playDrum') playDrum(data.drum);
       else if (cmd === 'setWave' && ['sine', 'triangle', 'square', 'sawtooth'].includes(data.wave)) wave = data.wave;
     },
-    stopAll() { stopNote(null); },
+    stopAll() {
+      stopNote(null);
+      instruments?.stopAll();
+      for (const osc of instrumentNotes) osc.stop();
+    },
   };
 }

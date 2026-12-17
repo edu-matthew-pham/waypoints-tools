@@ -750,3 +750,7 @@ try a *section* comment that owns the events beneath it before building containe
 
 The Tools home page lists Pico Simulator, standalone Jam Pad and Jam Pad Pure under **Trials**. The Pure link opens
 the Run view from `jampad-pure.events.md` and keeps edits in its own browser storage so visitors can explore the event sheet.
+
+**MIDI Instruments.** An optional extension plays each note with its own preset or General MIDI program.
+It shares Jam Pad’s SpessaSynth and GeneralUser GS assets and plays an oscillator sound while samples load.
+Jam Pad Pure lets you choose a player card and set its sound, with USB port IDs to distinguish identical Picos.

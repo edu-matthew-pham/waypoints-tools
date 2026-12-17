@@ -122,6 +122,7 @@ const RECIPES = {
   stopNote: { hint: 'Run it and press Try it to stop a held note.' },
   playDrum: { hint: 'Run it and press Try it to hear a kick drum.' },
   setSynthWave: { hint: 'Run it and press Try it to change the synth waveform.' },
+  playInstrument: { hint: 'Run it and press Try it twice. Listen for the piano once it has loaded.' },
   setSound: { objs: ['Cheer'], hint: 'Run it, press Try it, then play the sound.', sound: 'chime' },
   setSoundNamed: { objs: ['Cheer'], vars: ['Choice'], hint: 'Run it, press Try it, then play the sound. Choice holds "win".', sound: 'chime', use: (i) => ({ ...i, name: 'Sounds[Choice]' }) },
   setVideo: null,
@@ -210,6 +211,7 @@ export function tryApp(kind, example) {
   });
 
   const project = { version: 2, name: `Try it: ${line}`, device: 'phone', features: { level: 4 }, variables, screens: [] };
+  if (item.type === 'playInstrument') project.extensions = ['instruments'];
   if (r.screens) {
     // Go to Home: a first screen with the button, and Home (the example's screen) to arrive at
     project.screens = [

@@ -18,6 +18,31 @@ test('extensions are hidden by default at Level 4 and unlocked when enabled on t
   assert.equal(on.cond.has('onMidiNote'), true);
 });
 
+test('MIDI Instruments enables per-note playback without enabling Synth & Drums', () => {
+  const { project, errors } = readEventText(`# App Two instruments
+- extension instruments
+
+# Screen Studio
+
+## Screen starts
+- Play instrument "Soft bells" note 60 for 0.4
+- Play instrument "Harp" note 60 for 0.4
+- Play instrument 127 note 0 for 0.1
+`);
+  assert.deepEqual(errors, []);
+  assert.ok(resolve({ level: 4 }, ['instruments']).act.has('playInstrument'));
+  assert.ok(!resolve({ level: 4 }, ['synth']).act.has('playInstrument'));
+  const heard = [];
+  const rt = new Runtime(project, { hooks: { synth: (cmd, data) => heard.push([cmd, data]) } });
+  rt.start();
+  assert.deepEqual(heard, [
+    ['playInstrument', { preset: 'Soft bells', note: 60, dur: 0.4 }],
+    ['playInstrument', { program: 46, preset: 'Pluck', note: 60, dur: 0.4 }],
+    ['playInstrument', { program: 127, preset: 'Pluck', note: 0, dur: 0.1 }],
+  ]);
+  assert.deepEqual(rt.errors, []);
+});
+
 test('Synth & MIDI extensions: MIDI note triggers synth playNote and updates MIDI.note/velocity', () => {
   const p = checkProject(newProject('MidiSynth'));
   p.extensions = ['synth', 'midi'];

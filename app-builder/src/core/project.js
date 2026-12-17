@@ -429,7 +429,7 @@ export function exprScopeFor(project, screen, fn) {
       ...(screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...readableProps(o.kind), ...(OBJECT_KINDS[o.kind]?.exposes || []), ...o.instanceVars.map((v) => v.name),
         ...(o.kind === 'embed' ? messageNames(o.instances[0]?.sends) : [])])]),
       ...groupEntries,
-      ...(hasExtension(project, 'midi') ? [['MIDI', new Set(['note', 'velocity', 'channel', 'cc', 'value', 'device'])]] : []),
+      ...(hasExtension(project, 'midi') ? [['MIDI', new Set(['note', 'velocity', 'channel', 'cc', 'value', 'device', 'input'])]] : []),
       ...(hasExtension(project, 'model') ? [['Model', new Set(['label', 'confidence', 'scores', 'classes', 'probs'])]] : []),
     ]),
   };

@@ -30,6 +30,15 @@ export const EXTENSIONS = {
     act: [],
     globals: ['MIDI'],
   },
+  instruments: {
+    id: 'instruments',
+    name: 'MIDI Instruments',
+    summary: 'Choose a synth preset or a General MIDI instrument for each note.',
+    kinds: [],
+    cond: [],
+    act: ['playInstrument'],
+    globals: [],
+  },
   model: {
     id: 'model',
     name: 'Pattern Trainer (AI Model)',

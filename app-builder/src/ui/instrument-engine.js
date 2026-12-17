@@ -1,0 +1,85 @@
+// Use the same player, worklet and instrument files as standalone Jam Pad.
+const TOOLS_ROOT = 'https://tools.learningwaypoints.com/';
+const CHANNELS = Array.from({ length: 16 }, (_, channel) => channel).filter(channel => channel !== 9);
+const libraryLoads = new Map();
+
+function loadLibrary(url) {
+  if (!libraryLoads.has(url)) {
+    libraryLoads.set(url, new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = url;
+      script.onload = () => {
+        const Synth = window.SpessaSynth?.WorkletSynthesizer;
+        if (Synth) resolve(Synth);
+        else reject(new Error('MIDI audio library unavailable'));
+      };
+      script.onerror = () => reject(new Error('MIDI audio library unavailable'));
+      document.head.append(script);
+    }));
+  }
+  return libraryLoads.get(url);
+}
+
+async function fetchAsset(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Instrument asset unavailable: HTTP ${response.status}`);
+  return response;
+}
+
+export function createInstrumentEngine() {
+  const root = location.pathname.startsWith('/app-builder/') ? new URL('/', location.href) : TOOLS_ROOT;
+  const soundRoot = new URL('pico-sim/sound/', root);
+  const bankRoot = new URL('generaluser/', soundRoot);
+  const banks = new Map();
+  const active = new Map();
+  let synth, setup;
+
+  function ensure(context, output) {
+    setup ??= (async () => {
+      if (!context.audioWorklet) throw new Error('AudioWorklet unavailable');
+      const [Synth, manifest] = await Promise.all([
+        loadLibrary(new URL('jam-pad/vendor/spessasynth.min.js', root).href),
+        fetchAsset(new URL('index.json', bankRoot)).then(response => response.json()),
+        context.audioWorklet.addModule(new URL('spessasynth_processor.min.js', soundRoot)),
+      ]);
+      const player = new Synth(context);
+      await player.isReady;
+      player.connect(output);
+      synth = player;
+      return manifest.programs;
+    })();
+    return setup;
+  }
+
+  function play(context, output, { program, note, dur }) {
+    if (!banks.has(program)) {
+      banks.set(program, false);
+      ensure(context, output).then(async programs => {
+        const file = programs[program]?.file;
+        if (!file) return;
+        const response = await fetchAsset(new URL(file, bankRoot));
+        await synth.soundBankManager.addSoundBank(await response.arrayBuffer(), String(program));
+        banks.set(program, true);
+      }).catch(() => { /* Use the oscillator fallback if audio assets cannot load. */ });
+    }
+    if (!banks.get(program)) return false;
+    const channel = CHANNELS.find(candidate => !active.has(candidate));
+    if (channel === undefined) return false;
+    synth.sendMessage([0xc0 | channel, program]);
+    synth.sendMessage([0x90 | channel, note, 100]);
+    active.set(channel, setTimeout(() => {
+      synth.sendMessage([0x80 | channel, note, 0]);
+      active.delete(channel);
+    }, dur * 1000));
+    return true;
+  }
+
+  return {
+    play,
+    stopAll() {
+      for (const timer of active.values()) clearTimeout(timer);
+      active.clear();
+      if (synth) for (const channel of CHANNELS) synth.sendMessage([0xb0 | channel, 120, 0]);
+    },
+  };
+}

@@ -292,6 +292,9 @@ sections:
         what: Runs when a recording is finished.
       - type: playNote
         what: Plays a musical note by MIDI number (60 is middle C) using the Synth & Drums extension.
+      - type: playInstrument
+        what: Plays a note with a sound chosen for that note. Enable MIDI Instruments and choose a preset, an instrument such as "Piano", or a General MIDI program number from 0 to 127.
+        watch: Sampled instruments use a synth sound while the samples load.
       - type: stopNote
         what: Stops a held synth note (use 0 to stop every held note).
       - type: playDrum

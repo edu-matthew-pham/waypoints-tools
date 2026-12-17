@@ -29,7 +29,7 @@ const L3_ACT = [...L2_ACT, ...MAKE_MEDIA, 'setSoundNamed', 'setInst', 'addToInst
 // Level 4 only (level 4 offers everything; these lists say which entries are new there, so none is forgotten)
 export const L4_ONLY = {
   cond: ['forEachRow', 'onEmbedSends', 'onMidiNote', 'onMidiNoteOff', 'onMidiCC', 'onModelReady', 'onBackupRestored'],
-  act: ['tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableClear', 'tableSort', 'filterView', 'listSet2D', 'highlightGridCell', 'callFunction', 'setReturn', 'sendToEmbed', 'createCopy', 'destroy', 'playNote', 'stopNote', 'playDrum', 'setSynthWave', 'classifyPicture', 'exportCsv', 'exportXlsx', 'exportBackup', 'importBackup', 'printTable'],
+  act: ['tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableClear', 'tableSort', 'filterView', 'listSet2D', 'highlightGridCell', 'callFunction', 'setReturn', 'sendToEmbed', 'createCopy', 'destroy', 'playNote', 'playInstrument', 'stopNote', 'playDrum', 'setSynthWave', 'classifyPicture', 'exportCsv', 'exportXlsx', 'exportBackup', 'importBackup', 'printTable'],
 };
 
 export const LEVELS = {

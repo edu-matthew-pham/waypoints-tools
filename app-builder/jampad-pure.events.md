@@ -3,6 +3,7 @@
 - theme: dark
 - extension synth
 - extension midi
+- extension instruments
 - group WhiteKeys = [W0, W1, W2, W3, W4, W5, W6, W7, W8, W9, W10, W11, W12, W13, W14]
 - group BlackKeys = [B0, B1, B2, B3, B4, B5, B6, B7, B8, B9]
 - group AllKeys = [W0, W1, W2, W3, W4, W5, W6, W7, W8, W9, W10, W11, W12, W13, W14, B0, B1, B2, B3, B4, B5, B6, B7, B8, B9]
@@ -26,6 +27,8 @@
 - variable nextSemi = -1
 - variable pretendCount = 0
 - variable activePlayer = ""
+- variable selectedPlayer = ""
+- variable midiPlayer = ""
 - variable padMode = 0
 - list ScaleLowKeys = ["A", "S", "D", "F", "G", "H", "J", "K"]
 - list ScaleHighKeys = ["Q", "W", "E", "R", "T", "Y", "U", "I"]
@@ -61,7 +64,7 @@
   | Row Row Row Your Boat | [0, 0, 0, 2, 4, 4, 2, 4, 5, 7, 12, 12, 12, 7, 7, 7, 4, 4, 4, 0, 0, 0, 7, 5, 4, 2, 0] |
   | Happy Birthday | [7, 7, 9, 7, 12, 11, 7, 7, 9, 7, 14, 12, 7, 7, 19, 16, 12, 11, 9, 17, 17, 16, 12, 14, 12] |
 
-- table Players: name, source, lastNote
+- table Players: playerKey, name, source, lastNote, instrument
 
 # Function HighlightGuide()
 - WhiteKeys.colour = "#fbfaff"
@@ -75,7 +78,11 @@
 - GuideMsg.text = "Play: {NoteLabels[targetSemi]}  ·  Next: {NoteLabels[nextSemi]}  ·  Note {songPos + 1}/{count(ActiveSong)}  ·  Streak: {streak}"
 
 # Function HitSemi(semi, who)
+## count(filter(Players, "playerKey", who)) > 0
+- Play instrument filter(Players, "playerKey", who)[0].instrument note (octave + 1) * 12 + semi for 0.35
+## Else
 - Play note (octave + 1) * 12 + semi for 0.35
+## Always
 - Status.text = "{who}: {NoteLabels[semi]} (MIDI {(octave + 1) * 12 + semi})"
 ### learnMode == 1
 #### semi == targetSemi
@@ -87,12 +94,20 @@
 - streak = 0
 - Judge.text = "Try {NoteLabels[targetSemi]}"
 
-# Function RecordPlayer(pname, src, noteNum)
-## count(filter(Players, "name", pname)) == 0
-- Add row to Players: name = pname, source = src, lastNote = "MIDI {noteNum}"
+# Function ChoosePlayer(playerKey, pname, soundName)
+- selectedPlayer = playerKey
+- PlayerSoundLabel.text = "Sound for {pname}"
+- PlayerSound.value = soundName
+- Show PlayerSound
+
+# Function RecordPlayer(playerKey, pname, src, noteNum)
+## count(filter(Players, "playerKey", playerKey)) == 0
+- Add row to Players: playerKey = playerKey, name = if(count(filter(Players, "name", pname)) == 0, pname, "{pname} · {count(Players) + 1}"), source = src, lastNote = "MIDI {noteNum}", instrument = "Pluck"
+### selectedPlayer == ""
+- ChoosePlayer(playerKey = playerKey, pname = pname, soundName = "Pluck")
 ## Else
 ### For each row in Players
-#### row.name == pname
+#### row.playerKey == playerKey
 - Players[index].lastNote = "MIDI {noteNum}"
 
 # Function HitPad(idx)
@@ -102,14 +117,14 @@
 - activePlayer = "Pretend {pretendCount}"
 ## padLayout == "Drums"
 - Play drum PadDrumNames[idx]
-- RecordPlayer(pname = activePlayer, src = "pretend", noteNum = idx)
+- RecordPlayer(playerKey = activePlayer, pname = activePlayer, src = "pretend", noteNum = idx)
 - Status.text = "{activePlayer}: {PadDrumNames[idx]}"
 ## padLayout == "Every note"
+- RecordPlayer(playerKey = activePlayer, pname = activePlayer, src = "pretend", noteNum = (octave + 1) * 12 + idx)
 - HitSemi(semi = idx, who = activePlayer)
-- RecordPlayer(pname = activePlayer, src = "pretend", noteNum = (octave + 1) * 12 + idx)
 ## Else
+- RecordPlayer(playerKey = activePlayer, pname = activePlayer, src = "pretend", noteNum = (octave + 1) * 12 + PadScaleSemis[idx])
 - HitSemi(semi = PadScaleSemis[idx], who = activePlayer)
-- RecordPlayer(pname = activePlayer, src = "pretend", noteNum = (octave + 1) * 12 + PadScaleSemis[idx])
 
 # Screen Studio
 - height: 1260
@@ -191,7 +206,9 @@
 - AddPretendBtn: button "+ Add pretend player"; x: 36; y: 494; width: 186; height: 34; colour: "#8b6cff"
 - PadModeToggle: toggle "Laptop keys → Pico pad"; x: 234; y: 496; width: 210; height: 30
 - ClearPlayersBtn: button "Clear"; x: 456; y: 494; width: 72; height: 34; colour: "#2a2338"
-- PlayerCards: cards; x: 36; y: 538; width: 492; height: 174; shows: Players; titleField: name; bodyField: lastNote; layout: "grid"; cols: 2
+- PlayerCards: cards; x: 36; y: 538; width: 492; height: 132; shows: Players; titleField: name; bodyField: lastNote; layout: "grid"; cols: 2
+- PlayerSoundLabel: text "Select a player to change their sound"; x: 36; y: 678; width: 316; height: 32; colour: "#c7b8ff"
+- PlayerSound: dropdown; x: 358; y: 680; width: 170; height: 32; options: "Pluck, Soft bells, Organ, Pad, Chip, Piano, Electric piano, Marimba, MIDI organ, Acoustic guitar, Electric guitar, Acoustic bass, Electric bass, Violin, Viola, Cello, Double bass, Harp, Strings, Flute, Synth lead, Synth pad"; value: "Pluck"; visible: false
 - PadHead: text "Pretend Pico 4×4 pad (keys 1–4 / Q–R / A–F / Z–V)"; x: 556; y: 460; width: 420; height: 26; colour: "#c7b8ff"
 - PadLayoutPick: dropdown; x: 992; y: 456; width: 170; height: 32; options: "Scale, Every note, Drums"; value: "Scale"
 - PicoPad: grid; x: 556; y: 496; width: 606; height: 216; shows: PadGrid
@@ -299,13 +316,25 @@
 ## AddPretendBtn clicked
 - pretendCount += 1
 - activePlayer = "Pretend {pretendCount}"
-- Add row to Players: name = activePlayer, source = "pretend", lastNote = "Ready (tap pad)"
+- Add row to Players: playerKey = activePlayer, name = activePlayer, source = "pretend", lastNote = "Ready (tap pad)", instrument = "Pluck"
+- ChoosePlayer(playerKey = activePlayer, pname = activePlayer, soundName = "Pluck")
 - Status.text = "Added {activePlayer} — tap the 4×4 Pico pad"
+
+## PlayerCards item clicked
+- ChoosePlayer(playerKey = PlayerCards.clickedItem.playerKey, pname = PlayerCards.clickedItem.name, soundName = PlayerCards.clickedItem.instrument)
+
+## PlayerSound changed
+### For each row in Players
+#### row.playerKey == selectedPlayer
+- Players[index].instrument = PlayerSound.value
 
 ## ClearPlayersBtn clicked
 - Clear Players
 - pretendCount = 0
 - activePlayer = ""
+- selectedPlayer = ""
+- PlayerSoundLabel.text = "Select a player to change their sound"
+- Hide PlayerSound
 
 ## PicoPad item clicked
 - HitPad(idx = PicoPad.clickedRow * 4 + PicoPad.clickedCol)
@@ -367,8 +396,9 @@
 - HitSemi(semi = BlackSemis[indexOf(BlackKeyChars, Key.last)], who = "Keys")
 
 ## MIDI note pressed
-- Play note MIDI.note for 0.4
-- RecordPlayer(pname = "{MIDI.device} (Ch {MIDI.channel})", src = "midi", noteNum = MIDI.note)
+- midiPlayer = "MIDI:{if(MIDI.input == "", MIDI.device, MIDI.input)}:{MIDI.channel}"
+- RecordPlayer(playerKey = midiPlayer, pname = "{MIDI.device} (Ch {MIDI.channel})", src = "midi", noteNum = MIDI.note)
+- Play instrument filter(Players, "playerKey", midiPlayer)[0].instrument note MIDI.note for 0.4
 - Status.text = "{MIDI.device} Ch {MIDI.channel}: MIDI {MIDI.note}"
 - midiPadIndex = -1
 ### MIDI.channel == 10 and padLayout == "Drums"

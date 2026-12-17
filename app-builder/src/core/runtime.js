@@ -67,7 +67,7 @@ export class Runtime {
     this.once = new Map(); // event id -> tick its 'Trigger once' last passed
     this.depth = 0;        // how many function calls deep we are
     this.mentions = new WeakMap(); // condition/action -> object names it mentions (functions skip absent ones)
-    this.midi = { note: 0, velocity: 0, channel: 1, cc: 0, value: 0, device: '' };
+    this.midi = { note: 0, velocity: 0, channel: 1, cc: 0, value: 0, device: '', input: '' };
     this.model = { label: '', confidence: 0, scores: {}, classes: [], probs: [] };
     this.dialog = { tag: '', value: '' };
     this.lastToast = '';
@@ -381,14 +381,15 @@ export class Runtime {
   midiEvent(ev) {
     if (!ev) return;
     const device = String(ev.device || 'MIDI');
+    const input = String(ev.input || '');
     if (ev.kind === 'noteOn') {
-      this.midi = { ...this.midi, note: Number(ev.note) || 0, velocity: Number(ev.velocity) || 100, channel: Number(ev.channel) || 1, device };
+      this.midi = { ...this.midi, note: Number(ev.note) || 0, velocity: Number(ev.velocity) || 100, channel: Number(ev.channel) || 1, device, input };
       this.fire('midiNoteOn', {});
     } else if (ev.kind === 'noteOff') {
-      this.midi = { ...this.midi, note: Number(ev.note) || 0, velocity: 0, channel: Number(ev.channel) || 1, device };
+      this.midi = { ...this.midi, note: Number(ev.note) || 0, velocity: 0, channel: Number(ev.channel) || 1, device, input };
       this.fire('midiNoteOff', {});
     } else if (ev.kind === 'cc') {
-      this.midi = { ...this.midi, cc: Number(ev.cc) || 0, value: Number(ev.value) || 0, channel: Number(ev.channel) || 1, device };
+      this.midi = { ...this.midi, cc: Number(ev.cc) || 0, value: Number(ev.value) || 0, channel: Number(ev.channel) || 1, device, input };
       this.fire('midiCC', {});
     }
   }
@@ -663,7 +664,7 @@ export class Runtime {
           return this.dialog[p];
         }
         if (o === 'MIDI' && !this.objects.has(o)) {
-          if (!(p in this.midi)) throw new ExprError('MIDI has: MIDI.note, MIDI.velocity, MIDI.channel, MIDI.cc, MIDI.value, MIDI.device');
+          if (!(p in this.midi)) throw new ExprError('MIDI has: MIDI.note, MIDI.velocity, MIDI.channel, MIDI.cc, MIDI.value, MIDI.device, MIDI.input');
           return this.midi[p];
         }
         if (o === 'Model' && !this.objects.has(o)) {

@@ -142,6 +142,7 @@ export class Player {
 
   #credits(project) {
     const seen = new Set(), lines = [];
+    if (hasExtension(project, 'instruments')) lines.push('GeneralUser GS by S. Christian Collins · SpessaSynth by Spessasus');
     for (const sc of project.screens || []) for (const o of sc.objects || []) {
       if (o.kind !== 'sound') continue;
       for (const i of o.instances || []) {

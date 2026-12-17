@@ -80,6 +80,7 @@ export const EXAMPLES = {
     [{ type: 'playSound', target: 'Cheer' }, 'Play Cheer'],
     [{ type: 'stopSound', target: 'Cheer' }, 'Stop Cheer'],
     [{ type: 'playNote', note: '60', seconds: '0.4' }, 'Play note 60 for 0.4'],
+    [{ type: 'playInstrument', instrument: '"Piano"', note: '60', seconds: '0.4' }, 'Play instrument "Piano" note 60 for 0.4'],
     [{ type: 'stopNote', note: '60' }, 'Stop note 60'],
     [{ type: 'playDrum', drum: '"kick"' }, 'Play drum "kick"'],
     [{ type: 'setSynthWave', wave: '"triangle"' }, 'Synth.wave = "triangle"'],
