@@ -113,7 +113,13 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
         h('a', { href: 'checker.mjs', download: 'checker.mjs' }, 'checker.mjs'),
         ' so the AI can validate and simulate its Event Text with ',
         h('code', {}, 'node checker.mjs app.md --click AddBtn'),
-        ' before you paste it back.')));
+        ' before you paste it back.')),
+    h('details', { class: 'ai-preview-wrap' },
+      h('summary', {}, 'Using an agent with browser JavaScript access?'),
+      h('p', { class: 'muted small' }, 'Open App Builder with ', h('code', {}, 'agent=1'),
+        ' in the URL (unlocked Level 4). The agent can inspect, validate, simulate and propose Event Text changes using ',
+        h('code', {}, 'window.AppBuilder.agent'), '. You review edits before they are applied. ',
+        h('a', { href: 'https://github.com/edu-matthew-pham/waypoints-tools/blob/main/app-builder/README.md#browser-agent-api', target: '_blank', rel: 'noopener' }, 'API reference'))));
 
   // --- paste tab ---
   const paste = buildPastePanel({ onMake, onDone: () => closeFn?.() });

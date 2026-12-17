@@ -43,6 +43,7 @@ import { createOneDrive } from './drive/onedrive.js';
 import { createGoogleDrive } from './drive/gdrive.js';
 import { driveDialog } from './ui/drive-dialog.js';
 import { createAutosave, createNudge, ago as savedAgo } from './autosave.js';
+import { createAgentApi } from './agent-api.js';
 
 // ?sample=water opens that lesson project. Each lesson link keeps its own saved work, so a student who
 // comes back (or refreshes) carries on where they were; "Start again" reloads the original.
@@ -279,9 +280,10 @@ function recentMenu(btn) {
     : [{ label: 'No recent apps yet: when you start a new app or open another, the one you had goes here', fn: () => {}, disabled: true }] });
 }
 
-async function loadProject(p, { toRecent = true } = {}) {
+async function loadProject(p, { toRecent = true, guard = null } = {}) {
   p = checkProject(p); applyParams(p);
   await prepareMedia(p);
+  if (guard && !guard()) throw new Error('Project changed before the update could be applied.');
   const before = history && S.project;
   if (toRecent && before) keepInRecent(before);
   setTarget(null); // a different app: the next Save asks where (and nothing auto-saves over the old one's file)
@@ -865,6 +867,37 @@ refresh();
 const tab = new URLSearchParams(location.search).get('tab');
 if (tab && tabViews[tab] !== undefined) setTab(tab);
 window.__app = { S, setTab, loadProject }; // handy for debugging and tests
+
+// A page-local API, explicitly requested by the maker. Not a network or browser-session bridge.
+const agentAllowed = () => QS.get('agent') === '1' && self === top && !S.locked && !tutorialLink &&
+  !lessonId && !storeId && !params.allow && !S.rf?.custom && S.rf?.level >= 4 && !S.playing;
+if (agentAllowed()) {
+  const agent = createAgentApi({
+    allowed: agentAllowed, getProject: () => S.project,
+    applyProject: (p, guard) => loadProject(p, { guard }),
+    start: (id) => { if (id) S.screenId = id; setTab('run'); },
+    stop: () => { if (S.tab === 'run') setTab('design'); },
+    getRunner: () => S.tab === 'run' ? run.getRunner() : null,
+    review: ({ before, after, approve, reject }) => {
+      const text = (value, label) => h('textarea', { class: 'paste-text', readonly: true, rows: 8, 'aria-label': label, value });
+      const m = modal('Review agent changes', [
+        h('p', {}, 'The agent proposes replacing this app with the Event Text below. Your current app stays in Recent and Undo.'),
+        h('details', {}, h('summary', {}, 'Current Event Text'), text(before, 'Current Event Text')),
+        h('p', {}, 'Proposed Event Text'), text(after, 'Proposed Event Text'),
+      ], [
+        h('button', { class: 'btn', type: 'button', onclick: () => { reject(); m.close(); } }, 'Reject'),
+        h('button', { class: 'btn primary', type: 'button', 'data-ab': 'agent-approve', onclick: async (e) => {
+          e.target.disabled = true;
+          await approve(); m.close();
+        } }, 'Apply changes'),
+      ]);
+      m.dlg.addEventListener('close', reject);
+    },
+  });
+  window.AppBuilder = Object.freeze({ agent });
+  notify('Agent interface enabled for this tab. Changes require your review.');
+}
+
 if (lesson) tutorialTitle = lesson.title || '';
 if (carried?.progress) carryOn(carried); // a step for a tutorial that isn't open here
 if (lesson) tutorial = startTutorial({ tutorial: lesson, id: tutorialLink.id, lessonUrl: tutorialLink.url, getSheet: () => sheetText(S.project), getTab: () => S.tab, getProject: () => S.project, store,

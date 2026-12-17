@@ -970,3 +970,54 @@ in `src/drive/config.js`.
    `drive.file` is a non-sensitive scope, so no security assessment. Google Workspace for Education admins have to
    allow App Builder for under-18 accounts.
 
+
+## Browser agent API
+
+For a coding agent that already has JavaScript access to a browser page (e.g. Playwright's `page.evaluate`).
+Open [App Builder with agent access](https://tools.learningwaypoints.com/app-builder/?agent=1), or append
+`&agent=1` to an existing unlocked Level 4 project URL. The agent must have access to **that browser tab**;
+opening the URL in a separate browser does not connect to your local app. No model calls, MCP server, REST endpoint,
+or remote control connection is added. The opt-in flag is a UI/feature gate, not an authentication or security boundary.
+It is not available in play-only links, guided or sample lessons, embedded editors, locked/custom or lower-level editors.
+
+Methods on `window.AppBuilder.agent` (version 1), returning plain JSON-compatible objects:
+
+| Method | Result |
+|---|---|
+| `getProject()` | Current complete Event Text, name and revision number |
+| `validate(text)` | Parser errors and compatibility notes; no app changes |
+| `test({eventText, actions, screen})` | Isolated interpreter test, including variable values, table rows, object properties, errors and toasts. Omit eventText to test the current app. |
+| `apply(text, revision)` | Validates a complete replacement, stages it in a review dialog and returns proposalId. Never applies it automatically. |
+| `getProposalStatus(id)` | pending, applying, applied, rejected or failed (only latest proposal) |
+| `start(screenName)` | Opens the real Run tab on a named screen (optional) |
+| `getRuntimeState()` | Live variables, tables, object instances and properties, current screen, runtime errors and app time |
+| `interact(action)` | Sends a logical input to the running app, redraws the real preview and returns its state |
+| `stop()` | Closes the Run preview |
+
+Example with Playwright (existing agent-enabled tab):
+
+```js
+const project = await page.evaluate(() => AppBuilder.agent.getProject());
+const result = await page.evaluate(() => AppBuilder.agent.test({
+  actions: [{op: 'click', target: 'AddBtn'}]
+}));
+const proposal = await page.evaluate(({text, revision}) =>
+  AppBuilder.agent.apply(text, revision), {text: revisedEventText, revision: project.revision});
+// Wait for the human to approve/reject in the editor, then query getProposalStatus(proposal.proposalId).
+```
+
+For `test` and `interact`, actions are `{op:'click', target:'AddBtn'}`, `{op:'type', target:'Name', value:'Sam'}`,
+`{op:'change', target:'Toggle1', value:true}`, `{op:'submit',target:'Name'}`,
+`{op:'itemClick',target:'List1',index:0}`, `{op:'gridClick',target:'Grid1',row:0,col:0}`,
+or `{op:'key',key:'ArrowUp',down:true}`. Targets name a single visible, enabled instance; use an instance ID
+from the runtime state when there are copies. For isolated tests only, `{op:'advance',ms:1000}` advances app time.
+The isolated test has no real browser media, embed execution, external device connections or remembered data.
+Live Run uses the actual player and its normal side effects; use logical inputs to check app logic and actual
+browser interaction/screenshots when testing layout, focus, audio, Embed or device behaviour.
+
+Always read a fresh revision before proposing edits. Review shows the current Event Text and the proposed text
+(including any supplied Embed fences) before approval. Normal project loading preserves the old app in Recent
+and Undo; existing named media are reused, missing uploaded files are reported, and a stale proposal is rejected.
+This is a whole-app text replacement, not a collaborative merge or surgical ID-preserving patch.
+The standard copy/paste AI workflow and downloadable `checker.mjs` remain available for chat-only and
+code-only agents. Nothing is sent to an AI by App Builder.

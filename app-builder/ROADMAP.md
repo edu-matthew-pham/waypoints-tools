@@ -754,3 +754,14 @@ the Run view from `jampad-pure.events.md` and keeps edits in its own browser sto
 **MIDI Instruments.** An optional extension plays each note with its own preset or General MIDI program.
 It shares Jam Pad’s SpessaSynth and GeneralUser GS assets and plays an oscillator sound while samples load.
 Jam Pad Pure lets you choose a player card and set its sound, with USB port IDs to distinguish identical Picos.
+
+## 19. Browser agent interface (17 Dec 2026, Matthew)
+
+Agreed: keep external AI chats and the portable checker. Add a lightweight page-local JavaScript API first;
+no REST/MCP server or integration with a user's browser session. Opt in using `agent=1` at unlocked Level 4.
+The interface gives a browser-capable coding agent compact, structured access to Event Text, parser validation,
+isolated Runtime tests and live Run inputs/state, without repeatedly finding UI controls or interpreting screenshots.
+A revision-checked replacement is staged for human approval using the normal project loader (Recent/Undo),
+not applied silently. Preserve named media and reject missing uploads. No lesson workflow changes.
+Implementation: `src/agent-api.js`, small shell/Run hooks; usage in README › Browser agent API;
+unit and Chromium integration tests. Real-time multi-agent editing, remote session access and MCP are not in scope.

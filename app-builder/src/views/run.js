@@ -49,6 +49,7 @@ export function initRun(root) {
   restartBtn.addEventListener('click', start);
   forgetBtn.addEventListener('click', () => { runner.stop(); runner.forget(S.project); start(); });
   return {
+    getRunner: () => runner,
     activate: () => { document.documentElement.classList.add('ab-runtab'); forgetBtn.hidden = !S.project.variables.some((v) => v.remember); start(); },
     deactivate: () => { if (full) setFull(false); document.documentElement.classList.remove('ab-runtab'); runner.stop(); },
   };
