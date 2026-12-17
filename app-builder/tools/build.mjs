@@ -95,3 +95,6 @@ if (bad.length) throw new Error('guide-src/guide.yml:\n  ' + bad.join('\n  '));
 const guide = guidePage(data, words);
 writeFileSync(new URL('guide/index.html', here), guide);
 console.log(`guide/index.html: ${(guide.length / 1024).toFixed(0)} KB, ${data.blocks.length} blocks`);
+
+// Optional, independently bundled third-party component template.
+await import('./build-reading-widget.mjs');

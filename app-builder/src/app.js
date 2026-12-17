@@ -513,7 +513,7 @@ function openTemplates() {
     close();
     const res = await loadTemplate(tpl.id);
     if (!res) return;
-    await loadProject(res.project);
+    if (res.project) await loadProject(res.project);
     if (res.warning) notify(res.warning);
   };
   const show = (tierId) => {

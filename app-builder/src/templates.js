@@ -26,12 +26,15 @@ import aiShapes from './templates/ai-shapes.js';
 import pendulumLabTpl from './templates/pendulum-lab.js';
 import customEmbed from './templates/custom-embed.js';
 import loanTracker from './templates/loan-tracker.js';
+import readingAnalysis from './templates/reading-analysis.js';
+import linearExplorer from './templates/linear-explorer.js';
+import instrumentLab from './templates/instrument-lab.js';
 
 export const TEMPLATE_TIERS = [
   { id: 'common', label: 'Common', blurb: 'Everyday tools and classroom staples — easy to remix by editing a table.' },
   { id: 'data', label: 'Data & Media', blurb: 'Card grids, search filters, photos, drawing and voice notes.' },
   { id: 'games', label: 'Games & Interactive', blurb: 'Procedural grids, object picking, keyboard input and timers.' },
-  { id: 'advanced', label: 'Niche & Advanced', blurb: 'Extensions (Export & Backup, Synth, Web MIDI, Pattern Trainer AI, Charts) and Embed simulations.' },
+  { id: 'advanced', label: 'Niche & Advanced', blurb: 'Extensions (Interactive Graphs, Export & Backup, Synth, MIDI, Pattern Trainer, Charts) and reusable Embed components.' },
   { id: 'lessons', label: 'Tutorial apps', blurb: 'The starter apps used in the Learning Waypoints guided tutorials.' },
 ];
 
@@ -69,6 +72,9 @@ export const TEMPLATES = [
   pendulumLabTpl,
   customEmbed,
   loanTracker,
+  linearExplorer,
+  instrumentLab,
+  readingAnalysis,
   ...LESSON_TEMPLATES,
 ];
 
@@ -94,6 +100,16 @@ export async function loadTemplate(id, { fetchModel } = {}) {
   const tpl = templateById(id);
   if (!tpl) return null;
   const project = buildTemplate(id);
+  if (tpl.pageUrl) {
+    try {
+      const response = await fetch(tpl.pageUrl, { cache: 'no-cache' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      tpl.prepare(project, await response.text());
+      return { project };
+    } catch (e) {
+      return { project: null, warning: `Could not open ${tpl.title}: ${e?.message || 'offline'}. Try again when online.` };
+    }
+  }
   if (!tpl.modelUrl) return { project };
   try {
     const get = fetchModel || (async (url) => {
