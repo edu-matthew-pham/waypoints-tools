@@ -214,6 +214,8 @@ def tell_shift():
     menu = {15: (255, 120, 0), 0: (0, 80, 255), 1: (160, 0, 255), 2: (255, 0, 120),
             9: (0, 180, 255), 10: (255, 200, 0),
             12: (80, 80, 80), 13: (255, 0, 0), 14: (0, 255, 0)}
+    if layout in (0, 1, 2):        # the mode that is on shows white; the other mode pads keep their own colour
+        menu[layout] = (255, 255, 255)
     for k, colour in menu.items():
         keys.light(k, colour if shift else (0, 0, 0))
 
@@ -290,6 +292,8 @@ while True:
                     KEY = min(84, KEY + 1)
                 tell_key()
                 tell_layout()
+                if shift:
+                    tell_shift()       # redraw the Shift lights so the new mode shows white
         elif pressed:
             n = note_for(k)
             if n is not None:
