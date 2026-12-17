@@ -170,10 +170,10 @@ export class Runtime {
     if (!inst) return;
     if (inst.kind === 'input') inst.props.text = String(value);
     else if (inst.kind === 'toggle') inst.props.on = !!value;
-    else if (inst.kind === 'slider') {
+    else if (inst.kind === 'slider' || inst.kind === 'lineargraph') {
       const n = Number(value);
-      if (Number.isNaN(n)) return;
-      inst.props.value = Math.max(inst.props.min, Math.min(inst.props.max, n));
+      if (!Number.isFinite(n)) return;
+      inst.props.value = inst.kind === 'lineargraph' ? Math.max(-5, Math.min(5, n)) : Math.max(inst.props.min, Math.min(inst.props.max, n));
     } else if (inst.kind === 'dropdown') {
       inst.props.value = String(value);
     } else if (inst.kind === 'tabs') {

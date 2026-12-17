@@ -57,7 +57,7 @@ export const CONDITIONS = {
   },
   onSlid: {
     category: 'Object', label: '{target} is moved', text: '{target} moved', trigger: 'changed', object: 'target',
-    params: [obj({ kinds: ['slider'] })],
+    params: [obj({ kinds: ['slider', 'lineargraph'] })],
   },
   onChosen: {
     category: 'Object', label: '{target} choice changes', text: '{target} changed', trigger: 'changed', object: 'target',
@@ -434,7 +434,7 @@ export const ACTIONS = {
   },
   setSlider: {
     category: 'Object', label: 'Set {target} value to {value}', text: '{target}.value = {value}',
-    params: [obj({ kinds: ['slider'] }), expr()],
+    params: [obj({ kinds: ['slider', 'lineargraph'] }), expr()],
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setProp(inst, 'value', clampTo(inst, num(rt.evalExpr(p.value, c))))),
   },
   highlightGridCell: {
@@ -703,7 +703,7 @@ export const ACTIONS = {
   },
 };
 
-const clampTo = (inst, n) => Math.max(inst.props.min, Math.min(inst.props.max, n));
+const clampTo = (inst, n) => inst.kind === 'lineargraph' ? (Number.isFinite(n) ? Math.max(-5, Math.min(5, n)) : inst.props.value) : Math.max(inst.props.min, Math.min(inst.props.max, n));
 
 function num(v) {
   if (typeof v !== 'number') throw new ExprError(`Adding needs numbers, but this is ${typeof v === 'string' ? `text: "${v}"` : 'not a number'}. Use int(...) to turn text into a number.`);
@@ -831,7 +831,7 @@ const PARAM_HELP = {
   'repeat.count': 'How many times: a number or a variable.',
   'setSize.value': 'A number of pixels, or a calculation like (water / goal) * 300.',
   'setText.value': 'The text to show. Put words in "quotes", with a value in curly brackets, e.g. "Total: {minutes} min"',
-  'setSlider.value': "A number between the slider's smallest and largest. " + NUM_OR_CALC,
+  'setSlider.value': "A number between the slider's smallest and largest (or −5 to 5 for a linear graph's slope). " + NUM_OR_CALC,
   'highlightGridCell.row': 'Which row to highlight. The top row is 0.',
   'highlightGridCell.col': 'Which column to highlight. The leftmost column is 0.',
   'highlightGridCell.seconds': 'How long to highlight the cell. Use a positive number, such as 0.25.',

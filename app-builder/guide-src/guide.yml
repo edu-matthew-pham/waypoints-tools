@@ -96,7 +96,7 @@ sections:
       - type: onToggled
         what: Runs when a toggle is switched, on or off.
       - type: onSlid
-        what: Runs while a slider is being moved.
+        what: Runs while a slider or a linear graph’s slope is being moved.
       - type: onChosen
         what: Runs when someone picks a different option in a Dropdown.
       - type: onTabChanged
@@ -140,7 +140,7 @@ sections:
       - type: setOn
         what: Switches a toggle on (true) or off (false) for the user.
       - type: setSlider
-        what: Moves a slider to a value.
+        what: Moves a slider to a value, or sets a linear graph’s slope (−5 to 5).
       - type: highlightGridCell
         what: Highlights a cell for the given time and keeps its text or colour.
         watch: The top row and leftmost column are both 0.

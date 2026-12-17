@@ -5,8 +5,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const here = new URL('..', import.meta.url);
+const graphLicense = readFileSync(new URL('node_modules/jsxgraph/LICENSE.MIT', here), 'utf8');
 const css = readFileSync(new URL('src/style.css', here), 'utf8');
-const out = await build({ entryPoints: [fileURLToPath(new URL('src/app.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none' });
+const out = await build({ entryPoints: [fileURLToPath(new URL('src/app.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none', define: { __AB_WITH_GRAPHS__: 'true' } });
 // Inline in a <script> element, the text "<script" (e.g. inside an Embed sample's HTML) after a "<!--" (the bundle has
 // one) would stop the real </script> from closing it, and the page would be blank. esbuild already writes "</script"
 // as "<\/script"; write "<script" as "<\x73cript", which reads the same in a string, template or regex.
@@ -31,6 +32,9 @@ const html = `<!doctype html>
 <meta name="twitter:title" content="App Builder | Learning Waypoints">
 <meta name="twitter:description" content="Design interactive apps and widgets with visual event blocks, then run or share them in your browser.">
 <meta name="twitter:image" content="https://tools.learningwaypoints.com/app-builder/share-preview.jpg">
+<!-- JSXGraph (MIT):
+${graphLicense}
+-->
 <style>${css}</style>
 </head>
 <body>
@@ -46,7 +50,8 @@ console.log(`index.html: ${(html.length / 1024).toFixed(0)} KB`);
 
 // Standalone player shell (player-shell.html): player-only bundle (core/ + stage, no editor/CodeMirror/templates)
 // fetched by Share -> Export web app (.html) to produce lightweight runnable single-file apps (ROADMAP §17).
-const playerOut = await build({ entryPoints: [fileURLToPath(new URL('src/standalone-player.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none' });
+for (const graphs of [false, true]) {
+const playerOut = await build({ entryPoints: [fileURLToPath(new URL('src/standalone-player.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none', define: { __AB_WITH_GRAPHS__: String(graphs) } });
 const playerJs = playerOut.outputFiles[0].text.trimEnd().replace(/<script/gi, '<\\x73cript');
 const shell = `<!doctype html>
 <html lang="en">
@@ -54,6 +59,7 @@ const shell = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__AB_TITLE__</title>
+${graphs ? '<!-- JSXGraph (MIT):\n' + graphLicense + '\n-->' : ''}
 <style>${css}</style>
 </head>
 <body>
@@ -64,9 +70,11 @@ ${playerJs}
 </body>
 </html>
 `;
-if ((shell.match(/<script/gi) || []).length !== 1 || (shell.match(/<\/script/gi) || []).length !== 1) throw new Error('player-shell.html must have exactly one <script> element');
-writeFileSync(new URL('player-shell.html', here), shell);
-console.log(`player-shell.html: ${(shell.length / 1024).toFixed(0)} KB`);
+if ((shell.match(/<script/gi) || []).length !== 1 || (shell.match(/<\/script/gi) || []).length !== 1) throw new Error('player shell must have exactly one <script> element');
+const name = graphs ? 'player-shell-graphs.html' : 'player-shell.html';
+writeFileSync(new URL(name, here), shell);
+console.log(`${name}: ${(shell.length / 1024).toFixed(0)} KB`);
+}
 
 // Portable CLI checker (checker.mjs): zero-dependency Node 20+ bundle so coding agents or sandboxed LLMs
 // can validate and simulate Event Text before handing it back to App Builder (ROADMAP §9 step 3, §17).

@@ -3,6 +3,11 @@
 // No DOM in here: core/ and headless Node tests use this registry directly.
 
 export const EXTENSIONS = {
+  graphs: {
+    id: 'graphs', name: 'Interactive Graphs',
+    summary: 'Plot a line and explore how its slope changes.',
+    kinds: ['lineargraph'], cond: [], act: [], globals: [],
+  },
   charts: {
     id: 'charts',
     name: 'Charts',

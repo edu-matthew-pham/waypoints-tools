@@ -27,13 +27,15 @@ function triggerDownload(filename, content, type) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-let cachedShell = null;
-async function fetchPlayerShell() {
-  if (cachedShell) return cachedShell;
-  const r = await fetch(new URL('player-shell.html', location.href), { cache: 'no-cache' });
-  if (!r.ok) throw new Error(`Could not load player-shell.html (${r.status})`);
-  cachedShell = await r.text();
-  return cachedShell;
+const cachedShells = new Map();
+async function fetchPlayerShell(project) {
+  const graphs = project.screens.some(s => s.objects.some(o => o.kind === 'lineargraph'));
+  const name = graphs ? 'player-shell-graphs.html' : 'player-shell.html';
+  if (cachedShells.has(name)) return cachedShells.get(name);
+  const r = await fetch(new URL(name, location.href), { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`Could not load ${name} (${r.status})`);
+  const shell = await r.text(); cachedShells.set(name, shell);
+  return shell;
 }
 
 // A fold in the Link dialog keeps sharing simple for beginners, but makes embedding available at every level.
@@ -184,7 +186,7 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
     dlHtmlBtn.disabled = true;
     htmlStatus.textContent = 'Packaging standalone web app…';
     try {
-      const [shell, inlined] = await Promise.all([fetchPlayerShell(), inlineProjectMedia(project, getFile)]);
+      const [shell, inlined] = await Promise.all([fetchPlayerShell(project), inlineProjectMedia(project, getFile)]);
       const html = buildStandaloneHtml(inlined.project, shell);
       const fname = fileSlug(project.name, '.html');
       triggerDownload(fname, html, 'text/html;charset=utf-8');

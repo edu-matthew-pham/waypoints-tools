@@ -839,3 +839,7 @@ Add standard description, Open Graph and Twitter sharing tags to the generated e
 of the sample practice tracker. No changes to framing permissions, player URLs, runtime or standalone export.
 These tags help link discovery and previews; Canva live embedding remains unverified and may require a supported
 rich-media provider. Do not advertise Canva support until tested.
+
+### Shared Web Component pilot (17 Dec 2026)
+
+Matthew agreed to prove reuse before creating a third repository. `src/shared/linear-graph.js` is the canonical first component: a host-independent native Custom Element with JSXGraph supplied by the host, slope/intercept properties, a user-only `slope-change` event, resize and disconnect cleanup. The optional Interactive Graphs extension exposes Linear graph at level 4; the existing moved condition and set-value action use Graph.value (slope, −5 to 5). Intercept is a design property. Tutorials has a byte-identical pinned source copy and a standalone pilot, not a migration of its existing boards. Keep the copies in sync explicitly until there is a reason to extract a versioned components repo. The pinned JSXGraph dependency is bundled into the editor and a separate graph-enabled standalone player to preserve offline play; normal standalone exports remain lightweight. Review lazy loading in the editor before adding more graph types.

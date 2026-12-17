@@ -492,6 +492,14 @@ export function initDesign(root) {
             fields.map((f) => h('option', { value: f, selected: (inst.field || fields[0]) === f }, f)))));
       }
     }
+    if (obj.kind === 'lineargraph') {
+      const num = (label, key) => h('label', { class: 'f' }, h('span', {}, label),
+        h('input', { class: 'ctl small', type: 'number', value: inst[key], 'aria-label': label, step: '0.1', onchange: (e) => {
+          const n = Number(e.target.value);
+          inst[key] = key === 'value' ? Math.max(-5, Math.min(5, n)) : n; hooks.commit();
+        } }));
+      extra.push(h('div', { class: 'grid4' }, num('Starting slope', 'value'), num('Y-intercept', 'intercept')));
+    }
     if (obj.kind === 'slider') {
       const num = (label, key) => h('label', { class: 'f' }, h('span', {}, label),
         h('input', { class: 'ctl small', type: 'number', value: inst[key], 'aria-label': label, onchange: (e) => {
@@ -555,7 +563,7 @@ export function initDesign(root) {
 
     props.replaceChildren(
       h('h3', {}, obj.name, h('small', {}, ` ${kindLabel(obj, OBJECT_KINDS[obj.kind]?.label ?? obj.kind)}${obj.instances.length > 1 ? ` · copy ${n} of ${obj.instances.length}` : ''}`)),
-      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'container', 'tabs', 'repeater', 'chart'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
+      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'container', 'tabs', 'repeater', 'chart', 'lineargraph'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
       inFlow
         ? h('div', { class: 'grid4' }, numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20))
         : h('div', { class: 'grid4' }, numField('X', 'x', inst), numField('Y', 'y', inst), numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20)),

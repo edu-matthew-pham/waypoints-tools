@@ -462,6 +462,11 @@ export function checkProject(p) {
     s.objects ||= []; s.events ||= [];
     for (const o of s.objects) {
       o.instanceVars ||= []; o.instances ||= [];
+      if (o.kind === 'lineargraph') for (const i of o.instances) {
+        const value = Number(i.value ?? 1), intercept = Number(i.intercept ?? 1);
+        i.value = Number.isFinite(value) ? Math.max(-5, Math.min(5, value)) : 1;
+        i.intercept = Number.isFinite(intercept) ? intercept : 1;
+      }
       // every copy needs its own id (selecting, dragging and picking go by id): rename any repeat
       for (const i of o.instances) { let id = String(i.id ?? ''); if (!id || seen.has(id)) { let n = 1; while (seen.has(`${id || 'i'}-${n}`)) n++; id = `${id || 'i'}-${n}`; } i.id = id; seen.add(id); }
     }

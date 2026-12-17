@@ -111,3 +111,23 @@ test('Extensions and Chart component round-trip through Event Text', () => {
   assert.deepEqual(back.project.extensions, ['charts', 'synth']);
   assert.equal(eventText(back.project), txt);
 });
+
+test('linear graph is optional, round-trips and can use the slider event and action', () => {
+  assert.equal(resolve({level: 4}, []).kinds.includes('lineargraph'), false);
+  assert.equal(resolve({level: 4}, ['graphs']).kinds.includes('lineargraph'), true);
+  const p = newProject('Graph demo'); p.extensions = ['graphs'];
+  const s = p.screens[0];
+  const g = addObject(s, 'lineargraph').obj; g.name = 'Graph';
+  g.instances[0].value = -1; g.instances[0].intercept = 2;
+  const t = addObject(s, 'text').obj; t.name = 'Msg';
+  s.events.push(newEvent({ conds: [{ type: 'onStart' }], actions: [{ type: 'setSlider', target: 'Graph', value: '9' }] }),
+    newEvent({ conds: [{ type: 'onSlid', target: 'Graph' }], actions: [{ type: 'setText', target: 'Msg', value: '"Slope {Graph.value}"' }] }));
+  const parsed = readEventText(eventText(p));
+  assert.deepEqual(parsed.errors, []);
+  const rt = new Runtime(parsed.project, {}); rt.start();
+  const line = rt.instancesOf('Graph')[0];
+  assert.equal(line.props.value, 5);
+  assert.equal(line.props.intercept, 2);
+  rt.userChange(line.id, -2.5);
+  assert.equal(rt.instancesOf('Msg')[0].props.text, 'Slope -2.5');
+});

@@ -1,6 +1,7 @@
 // How each component looks: its picker icon and how it is drawn on the stage.
 // Keyed by the ids in core/components.js. Icons are tiny inline SVGs (trusted, static) that use currentColor.
 import { h } from './dom.js';
+import { registerLinearGraph } from '../shared/linear-graph.js';
 import { isPictureValue, isSoundValue, refRange } from '../core/media.js';
 import { dropdownOptions, tabNames } from '../core/components.js';
 import { colourValue } from '../core/colour.js';
@@ -60,6 +61,7 @@ export const ICONS = {
   tabs:     svg('<rect x="6" y="14" width="36" height="20" rx="5"/><path d="M18 14v20M30 14v20"/>'),
   repeater: svg('<rect x="6" y="8" width="16" height="14" rx="3"/><rect x="26" y="8" width="16" height="14" rx="3"/><rect x="6" y="26" width="16" height="14" rx="3"/><rect x="26" y="26" width="16" height="14" rx="3"/>'),
   grid:     svg('<rect x="6" y="6" width="10" height="10" rx="2"/><rect x="19" y="6" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="32" y="6" width="10" height="10" rx="2"/><rect x="6" y="19" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="19" y="19" width="10" height="10" rx="2"/><rect x="32" y="19" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="6" y="32" width="10" height="10" rx="2"/><rect x="19" y="32" width="10" height="10" rx="2"/><rect x="32" y="32" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/>'),
+  lineargraph: svg('<path d="M10 8v30h30M12 34l24-24"/>'),
   chart:    svg('<path d="M8 38h32"/><rect x="12" y="22" width="6" height="16" rx="1"/><rect x="21" y="14" width="6" height="24" rx="1"/><rect x="30" y="18" width="6" height="20" rx="1"/>'),
 };
 // group icons for the event chooser
@@ -385,6 +387,20 @@ export const RENDER = {
       if (label.textContent !== p.text) label.textContent = p.text;
     },
     read: (el) => el.checked,
+  },
+  lineargraph: {
+    make: () => {
+      // Only the graph-enabled editor/player bundle includes the engine.
+      if (__AB_WITH_GRAPHS__) registerLinearGraph(require('jsxgraph').default);
+      const graph = h('wp-linear-graph');
+      graph.addEventListener('slope-change', () => graph.dispatchEvent(new Event('input', { bubbles: true })));
+      return graph;
+    },
+    write: (inner, p) => {
+      if (inner.slope !== p.value) inner.slope = p.value;
+      if (inner.intercept !== p.intercept) inner.intercept = p.intercept;
+    },
+    read: (el) => el.slope,
   },
   slider: {
     make: () => h('input', { type: 'range', step: '1' }),
