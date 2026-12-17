@@ -832,3 +832,10 @@ apps that cannot be shared by link. Canva's arbitrary web app embedding is not v
 Tests: unit HTML escaping/dimensions; Chromium cross-origin iframe with and without fullscreen permission,
 resize/ratio, retained running state, copy buttons and Level 4/locked UI. Google Sites itself was tested by Matthew
 with the pre-existing play link; its permissions for the new fullscreen control still need a live check.
+
+Canva compatibility experiment (17 Dec 2026): Google Sites already accepts the player; Canva accepted a separate
+blog but not App Builder or the Learning Waypoints home page. Both Waypoints sites lacked Open Graph metadata.
+Add standard description, Open Graph and Twitter sharing tags to the generated editor page, with a real screenshot
+of the sample practice tracker. No changes to framing permissions, player URLs, runtime or standalone export.
+These tags help link discovery and previews; Canva live embedding remains unverified and may require a supported
+rich-media provider. Do not advertise Canva support until tested.

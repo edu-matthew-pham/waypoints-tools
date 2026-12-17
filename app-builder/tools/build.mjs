@@ -17,6 +17,20 @@ const html = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>App Builder (prototype)</title>
+<meta name="description" content="Design interactive apps and widgets with visual event blocks, then run or share them in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Learning Waypoints">
+<meta property="og:title" content="App Builder | Learning Waypoints">
+<meta property="og:description" content="Design interactive apps and widgets with visual event blocks, then run or share them in your browser.">
+<meta property="og:url" content="https://tools.learningwaypoints.com/app-builder/">
+<meta property="og:image" content="https://tools.learningwaypoints.com/app-builder/share-preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="App Builder editor showing a practice tracker app">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="App Builder | Learning Waypoints">
+<meta name="twitter:description" content="Design interactive apps and widgets with visual event blocks, then run or share them in your browser.">
+<meta name="twitter:image" content="https://tools.learningwaypoints.com/app-builder/share-preview.jpg">
 <style>${css}</style>
 </head>
 <body>
