@@ -30,6 +30,8 @@ const WORLD = {
   BedJob: () => O('BedJob', 'toggle', I('o_bed', 24, 160, 342, 44, 'Make my bed', { on: false, look: 'switch' })),
   Volume: () => O('Volume', 'slider', I('o_vol', 24, 170, 342, 40, '', { min: 0, max: 100, value: 10 })),
   NoteGrid: () => O('NoteGrid', 'grid', I('o_notes', 24, 170, 342, 120, '', { source: 'Notes' })),
+  CardPanel: () => O('CardPanel', 'container', I('o_panel', 24, 160, 342, 100, '', { layout: 'free' })),
+  PanelTitle: () => O('PanelTitle', 'text', I('o_panel_title', 12, 12, 250, 34, 'Player card', { parent: 'o_panel' })),
   Mood: () => O('Mood', 'dropdown', I('o_mood', 24, 170, 342, 42, '', { options: 'Calm, Happy, Excited', value: 'Calm', source: '' })),
   Pages: () => O('Pages', 'tabs', I('o_tabs', 24, 170, 342, 44, '', { tabs: 'Overview, Details, Settings', value: 'Overview', index: 0 })),
   Pad: () => O('Pad', 'drawing', I('o_pad', 24, 150, 342, 220, '', { color: '#222222', pen: 4, background: '' })),
@@ -123,6 +125,7 @@ const RECIPES = {
   playDrum: { hint: 'Run it and press Try it to hear a kick drum.' },
   setSynthWave: { hint: 'Run it and press Try it to change the synth waveform.' },
   playInstrument: { hint: 'Run it and press Try it twice. Listen for the piano once it has loaded.' },
+  playMidiDrum: { hint: 'Run it and press Try it to hear a kick drum.' },
   setSound: { objs: ['Cheer'], hint: 'Run it, press Try it, then play the sound.', sound: 'chime' },
   setSoundNamed: { objs: ['Cheer'], vars: ['Choice'], hint: 'Run it, press Try it, then play the sound. Choice holds "win".', sound: 'chime', use: (i) => ({ ...i, name: 'Sounds[Choice]' }) },
   setVideo: null,
@@ -133,10 +136,12 @@ const RECIPES = {
   setOn: { objs: ['BedJob'], hint: 'Run it, switch it on, then press Try it.' },
   setSlider: { objs: ['Volume'], use: (i) => ({ ...i, value: '90' }), watch: '"Volume: {Volume.value}"' },
   highlightGridCell: { objs: ['NoteGrid'], vars: ['Notes'], hint: 'Run it and press Try it. Watch the D cell.' },
+  setGridRows: { objs: ['NoteGrid'], vars: ['Notes'], hint: 'Run it and press Try it to change the Grid’s labels.' },
   setChoice: { objs: ['Mood'], watch: '"Mood: {Mood.value}"' },
   setTab: { objs: ['Pages'], watch: '"Tab: {Pages.value}"' },
   setVisible: { objs: ['Pic'] },
   createCopy: { objs: ['Chore'], hint: 'Run it and press Try it to spawn a new copy of Chore.' },
+  createCopyWithContents: { objs: ['CardPanel', 'PanelTitle'], hint: 'Run it and press Try it to copy the panel and its label.' },
   destroy: { objs: ['Chore'], hint: 'Run it and press Try it to remove Chore from the screen.' },
   setInst: { objs: ['Chore'], watch: '"done: {Chore.done}"' },
   addToInst: { objs: ['Chore'], watch: '"done: {Chore.done}"' },
@@ -211,7 +216,7 @@ export function tryApp(kind, example) {
   });
 
   const project = { version: 2, name: `Try it: ${line}`, device: 'phone', features: { level: 4 }, variables, screens: [] };
-  if (item.type === 'playInstrument') project.extensions = ['instruments'];
+  if (['playInstrument', 'playMidiDrum'].includes(item.type)) project.extensions = ['instruments'];
   if (r.screens) {
     // Go to Home: a first screen with the button, and Home (the example's screen) to arrive at
     project.screens = [

@@ -51,18 +51,22 @@ export function createInstrumentEngine() {
     return setup;
   }
 
-  function play(context, output, { program, note, dur }) {
-    if (!banks.has(program)) {
-      banks.set(program, false);
+  function bankReady(context, output, bank) {
+    if (!banks.has(bank)) {
+      banks.set(bank, false);
       ensure(context, output).then(async programs => {
-        const file = programs[program]?.file;
+        const file = bank === 'drums' ? 'drums.sf3' : programs[bank]?.file;
         if (!file) return;
         const response = await fetchAsset(new URL(file, bankRoot));
-        await synth.soundBankManager.addSoundBank(await response.arrayBuffer(), String(program));
-        banks.set(program, true);
+        await synth.soundBankManager.addSoundBank(await response.arrayBuffer(), String(bank));
+        banks.set(bank, true);
       }).catch(() => { /* Use the oscillator fallback if audio assets cannot load. */ });
     }
-    if (!banks.get(program)) return false;
+    return banks.get(bank);
+  }
+
+  function play(context, output, { program, note, dur }) {
+    if (!bankReady(context, output, program)) return false;
     const channel = CHANNELS.find(candidate => !active.has(candidate));
     if (channel === undefined) return false;
     synth.sendMessage([0xc0 | channel, program]);
@@ -76,10 +80,15 @@ export function createInstrumentEngine() {
 
   return {
     play,
+    drum(context, output, { note, velocity }) {
+      if (!bankReady(context, output, 'drums')) return false;
+      synth.sendMessage([0x99, note, velocity]);
+      return true;
+    },
     stopAll() {
       for (const timer of active.values()) clearTimeout(timer);
       active.clear();
-      if (synth) for (const channel of CHANNELS) synth.sendMessage([0xb0 | channel, 120, 0]);
+      if (synth) for (const channel of [...CHANNELS, 9]) synth.sendMessage([0xb0 | channel, 120, 0]);
     },
   };
 }

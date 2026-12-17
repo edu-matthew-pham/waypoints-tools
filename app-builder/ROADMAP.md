@@ -753,7 +753,13 @@ the Run view from `jampad-pure.events.md` and keeps edits in its own browser sto
 
 **MIDI Instruments.** An optional extension plays each note with its own preset or General MIDI program.
 It shares Jam Pad’s SpessaSynth and GeneralUser GS assets and plays an oscillator sound while samples load.
-Jam Pad Pure lets you choose a player card and set its sound, with USB port IDs to distinguish identical Picos.
+`Hit MIDI drum` uses the General MIDI percussion note and velocity. Acoustic uses the shared sample kit, and
+Electronic uses synthesised drums. Jam Pad Pure uses one kit selector for channel 10, pad clicks and the sequencer.
+
+Pure creates a native card per USB input or pretend player. Each card has its own Pad and Piano tabs, layout and sound.
+For the stock 4×4 Pico profile, control changes 20, 22 and 32–47 carry the key, layout and pad notes. Changing the
+Pico to drums keeps the same card and switches its grid. Containers can copy their designed contents and Grid copies
+can show their own rows, so the card layout and routing stay in Event Text.
 
 ## 19. Browser agent interface (17 Dec 2026, Matthew)
 

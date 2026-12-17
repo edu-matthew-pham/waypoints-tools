@@ -179,7 +179,7 @@ export class Player {
     this.hint.hidden = !usesKeys(rt.events);
     this.stage.sync(rt.allInstances.map((i) => ({ id: i.id, name: i.object, kind: i.kind,
       props: i.kind === 'list' ? { ...i.props, items: rt.viewItems(i), selected: i.selected ?? null }
-        : i.kind === 'grid' ? { ...i.props, items: rt.globals.get(i.props.source), selected: i.selected ?? null }
+        : i.kind === 'grid' ? { ...i.props, items: rt.gridRows(i), hasLiveRows: i.gridRows !== undefined, selected: i.selected ?? null }
         : i.kind === 'dropdown' && i.props.source ? { ...i.props, items: rt.globals.get(i.props.source), fields: tableColumns(rt.project, i.props) }
         : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'chart' ? { ...i.props, items: rt.viewItems(i), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null,
           pictureFields: (rt.tables.get(i.props.source) || []).filter((f) => f.type === 'picture').map((f) => f.name) }

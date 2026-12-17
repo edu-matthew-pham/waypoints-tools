@@ -28,10 +28,13 @@ test('MIDI Instruments enables per-note playback without enabling Synth & Drums'
 - Play instrument "Soft bells" note 60 for 0.4
 - Play instrument "Harp" note 60 for 0.4
 - Play instrument 127 note 0 for 0.1
+- Hit MIDI drum 36 with kit "Electronic" at velocity 90
 `);
   assert.deepEqual(errors, []);
   assert.ok(resolve({ level: 4 }, ['instruments']).act.has('playInstrument'));
   assert.ok(!resolve({ level: 4 }, ['synth']).act.has('playInstrument'));
+  assert.ok(resolve({ level: 4 }, ['instruments']).act.has('playMidiDrum'));
+  assert.ok(!resolve({ level: 4 }, ['synth']).act.has('playMidiDrum'));
   const heard = [];
   const rt = new Runtime(project, { hooks: { synth: (cmd, data) => heard.push([cmd, data]) } });
   rt.start();
@@ -39,6 +42,7 @@ test('MIDI Instruments enables per-note playback without enabling Synth & Drums'
     ['playInstrument', { preset: 'Soft bells', note: 60, dur: 0.4 }],
     ['playInstrument', { program: 46, preset: 'Pluck', note: 60, dur: 0.4 }],
     ['playInstrument', { program: 127, preset: 'Pluck', note: 0, dur: 0.1 }],
+    ['playMidiDrum', { note: 36, kit: 'electronic', velocity: 90 }],
   ]);
   assert.deepEqual(rt.errors, []);
 });

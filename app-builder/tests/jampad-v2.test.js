@@ -12,10 +12,10 @@ test('Jam Pad Pure (widescreen scrollable, 0 Embeds): parses, round-trips, and r
   const r = readEventText(PURE);
   assert.deepEqual(r.errors, []);
   assert.equal(r.project.device, 'wide');
-  assert.equal(r.project.screens[0].height, 1260);
+  assert.equal(r.project.screens[0].height, 1356);
   const printed = eventText(r.project);
   assert.match(printed, /- size: wide/);
-  assert.match(printed, /- height: 1260/);
+  assert.match(printed, /- height: 1356/);
   assert.match(printed, /valign: bottom/);
   assert.deepEqual(readEventText(printed).errors, []);
 
@@ -25,11 +25,7 @@ test('Jam Pad Pure (widescreen scrollable, 0 Embeds): parses, round-trips, and r
   });
   rt.start();
 
-  // 8x16 SeqGrid + 4x4 PicoPad are native Grid components (zero Create copy / Repeat spawning!)
   const seq = rt.instancesOf('SeqGrid')[0];
-  const pico = rt.instancesOf('PicoPad')[0];
-  assert.equal(rt.listOf('PadGrid')[0][0], 'C4');
-  assert.equal(rt.listOf('PadGrid')[3][3], 'D6');
 
   // Clicking a SeqGrid cell toggles 0 <-> colour automatically
   assert.equal(rt.listOf('Grid')[0][1], 0);
@@ -37,11 +33,6 @@ test('Jam Pad Pure (widescreen scrollable, 0 Embeds): parses, round-trips, and r
   assert.equal(rt.listOf('Grid')[0][1], '#8b6cff');
   rt.gridClick(seq.id, 0, 1);
   assert.equal(rt.listOf('Grid')[0][1], 0);
-
-  // Switch Pad layout to Drums -> PadGrid updates to drum names
-  rt.userChange(rt.instancesOf('PadLayoutPick')[0].id, 'Drums');
-  assert.equal(rt.listOf('PadGrid')[3][0], 'kick');
-  rt.userChange(rt.instancesOf('PadLayoutPick')[0].id, 'Scale');
 
   // Learn a Song: Ode to Joy starts on E4 (semi 4 = W2)
   rt.userChange(rt.instancesOf('SongPick')[0].id, 'Ode to Joy');
@@ -54,29 +45,47 @@ test('Jam Pad Pure (widescreen scrollable, 0 Embeds): parses, round-trips, and r
 
   // Pretend player + 4x4 PicoPad grid click
   rt.click(rt.instancesOf('AddPretendBtn')[0].id);
-  rt.gridClick(pico.id, 0, 0);
-  assert.equal(pico.selected, '0:0');
+  const pretend = rt.instancesOf('PicoPad').find(pad => pad.vars.slot === 0);
+  assert.equal(rt.gridRows(pretend)[0][0], 'C4');
+  assert.equal(rt.gridRows(pretend)[3][3], 'D6');
+  rt.gridClick(pretend.id, 0, 0);
+  assert.equal(pretend.selected, '0:0');
   assert.equal(rt.tableOf('Players').length, 1);
   assert.equal(rt.tableOf('Players')[0].name, 'Pretend 1');
 
   // Actual Pico MIDI with MIDI.device creates a distinct Player card automatically
   rt.midiEvent({ kind: 'noteOn', note: 64, velocity: 110, channel: 1, device: 'Pico Synth' });
+  const pico = rt.instancesOf('PicoPad').find(pad => pad.vars.slot === 1);
   assert.equal(rt.tableOf('Players').length, 2);
-  assert.equal(rt.tableOf('Players')[1].name, 'Pico Synth (Ch 1)');
+  assert.equal(rt.tableOf('Players')[1].name, 'Pico Synth');
   assert.equal(rt.tableOf('Players')[1].lastNote, 'MIDI 64');
   assert.equal(pico.selected, '0:2');
-  assert.equal(rt.listOf('PadGrid')[0][2], 'E4');
+  assert.equal(rt.gridRows(pico)[0][2], 'E4');
+  assert.equal(pretend.selected, '0:0');
+  rt.click(rt.instancesOf('OctUp')[0].id);
+  assert.equal(rt.gridRows(pretend)[0][0], 'C5');
+  assert.equal(rt.gridRows(pico)[0][0], 'C4');
+  rt.click(rt.instancesOf('OctDown')[0].id);
   assert.equal(rt.listOf('Grid')[0][1], 0);
   rt.advance(250);
   assert.equal(pico.selected, null);
 
-  const padLayout = rt.instancesOf('PadLayoutPick')[0];
+  const padLayout = rt.instancesOf('PadLayoutPick').find(pick => pick.vars.slot === 1);
   rt.userChange(padLayout.id, 'Every note');
   rt.midiEvent({ kind: 'noteOn', note: 64, velocity: 110, channel: 1, device: 'Pico Synth' });
   assert.equal(pico.selected, '1:0');
-  rt.userChange(padLayout.id, 'Drums');
+  rt.midiEvent({ kind: 'cc', cc: 22, value: 2, channel: 1, device: 'Pico Synth' });
+  assert.equal(rt.tableOf('Players').length, 2);
+  assert.equal(padLayout.props.value, 'Drums');
+  assert.equal(rt.gridRows(pico)[3][0], 'Kick');
   rt.midiEvent({ kind: 'noteOn', note: 36, velocity: 110, channel: 10, device: 'Pico Synth' });
   assert.equal(pico.selected, '3:0');
+  assert.deepEqual(played.at(-1), ['playMidiDrum', { note: 36, kit: 'acoustic', velocity: 110 }]);
+  rt.userChange(rt.instancesOf('DrumKitPick')[0].id, 'Electronic');
+  rt.midiEvent({ kind: 'noteOn', note: 46, velocity: 85, channel: 10, device: 'Pico Synth' });
+  assert.equal(pico.selected, '2:2');
+  assert.deepEqual(played.at(-1), ['playMidiDrum', { note: 46, kit: 'electronic', velocity: 85 }]);
+  assert.deepEqual(rt.gridRows(pretend)[0], ['C4', 'D4', 'E4', 'F4']);
   rt.userChange(padLayout.id, 'Scale');
   rt.midiEvent({ kind: 'noteOn', note: 61, velocity: 110, channel: 1, device: 'Pico Synth' });
   assert.equal(pico.selected, null);
@@ -94,8 +103,8 @@ test('Jam Pad Pure (widescreen scrollable, 0 Embeds): parses, round-trips, and r
   rt.click(rt.instancesOf('PlayBtn')[0].id);
   rt.advance(300);
   assert.ok(played.some(([c, d]) => c === 'playNote'));
-  assert.ok(played.some(([c, d]) => c === 'playDrum' && d.drum === 'kick'));
-  assert.ok(played.some(([c, d]) => c === 'playDrum' && d.drum === 'hat'));
+  assert.ok(played.some(([c, d]) => c === 'playMidiDrum' && d.note === 36 && d.kit === 'electronic'));
+  assert.ok(played.some(([c, d]) => c === 'playMidiDrum' && d.note === 42 && d.kit === 'electronic'));
   assert.deepEqual(rt.errors, []);
 });
 
@@ -121,16 +130,13 @@ test('Jam Pad Pure keeps distinct sounds for USB inputs with the same device nam
   const heard = [];
   const rt = new Runtime(project, { hooks: { synth: (cmd, data) => heard.push([cmd, data]) } });
   rt.start();
-  const cards = rt.instancesOf('PlayerCards')[0];
-  const sound = rt.instancesOf('PlayerSound')[0];
   const note = (input) => rt.midiEvent({ kind: 'noteOn', note: 60, velocity: 100, channel: 1, device: 'Pico', input });
   note('pico-one');
   note('pico-two');
-  assert.deepEqual(rt.tableOf('Players').map(player => player.name), ['Pico (Ch 1)', 'Pico (Ch 1) · 2']);
-  rt.itemClick(cards.id, 0);
-  rt.userChange(sound.id, 'Soft bells');
-  rt.itemClick(cards.id, 1);
-  rt.userChange(sound.id, 'Piano');
+  assert.deepEqual(rt.tableOf('Players').map(player => player.name), ['Pico', 'Pico · 2']);
+  const sounds = rt.instancesOf('PlayerSound');
+  rt.userChange(sounds.find(sound => sound.vars.slot === 0).id, 'Soft bells');
+  rt.userChange(sounds.find(sound => sound.vars.slot === 1).id, 'Piano');
   heard.length = 0;
   note('pico-one');
   note('pico-two');
@@ -139,5 +145,25 @@ test('Jam Pad Pure keeps distinct sounds for USB inputs with the same device nam
     ['playInstrument', { preset: 'Soft bells', note: 60, dur: 0.4 }],
     ['playInstrument', { program: 0, preset: 'Soft bells', note: 60, dur: 0.4 }],
   ]);
+  const [first, second] = rt.instancesOf('PlayerTabs').filter(tab => tab.props.parent !== rt.instancesOf('PlayerCard')[0].id);
+  rt.userChange(first.id, 'Piano');
+  assert.equal(first.props.value, 'Piano');
+  assert.equal(second.props.value, 'Pad');
+  const pianoKey = rt.instancesOf('PlayerKey0').find(key => key.vars.slot === 0);
+  assert.equal(pianoKey.props.parent, first.id);
+  assert.equal(pianoKey.props.tab, 'Piano');
+  rt.click(pianoKey.id);
+  assert.deepEqual(heard.at(-1), ['playInstrument', { preset: 'Soft bells', note: 60, dur: 0.35 }]);
+  assert.equal(pianoKey.props.color, '#ffd43b');
+  rt.advance(300);
+  assert.equal(pianoKey.props.color, '#fbfaff');
+  rt.midiEvent({ kind: 'cc', cc: 32, value: 72, input: 'pico-one', channel: 1, device: 'Pico' });
+  assert.equal(rt.gridRows(rt.instancesOf('PicoPad').find(pad => pad.vars.slot === 0))[0][0], 'C5');
+  assert.equal(rt.gridRows(rt.instancesOf('PicoPad').find(pad => pad.vars.slot === 1))[0][0], 'C4');
+  rt.click(rt.instancesOf('ClearPlayersBtn')[0].id);
+  assert.equal(rt.instancesOf('PlayerCard').length, 1);
+  assert.equal(rt.instancesOf('PlayerKey0').length, 1);
+  note('pico-two');
+  assert.equal(rt.instancesOf('PlayerCard').length, 2);
   assert.deepEqual(rt.errors, []);
 });

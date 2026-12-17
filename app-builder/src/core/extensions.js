@@ -33,10 +33,10 @@ export const EXTENSIONS = {
   instruments: {
     id: 'instruments',
     name: 'MIDI Instruments',
-    summary: 'Choose a synth preset or a General MIDI instrument for each note.',
+    summary: 'Play General MIDI instruments and switch between acoustic and electronic drums.',
     kinds: [],
     cond: [],
-    act: ['playInstrument'],
+    act: ['playInstrument', 'playMidiDrum'],
     globals: [],
   },
   model: {

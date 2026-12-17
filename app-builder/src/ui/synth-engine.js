@@ -3,6 +3,19 @@
 import { INSTRUMENT_PRESETS } from '../core/instruments.js';
 import { createInstrumentEngine } from './instrument-engine.js';
 
+const ELECTRONIC_DRUMS = {
+  35: 'kick', 36: 'kick', 38: 'snare', 39: 'clap', 40: 'snare', 42: 'hat', 44: 'hat', 46: 'open hat',
+};
+const PERCUSSION_TONES = {
+  37: [1700, 0.045, 'square'], 41: [85, 0.3], 43: [110, 0.3], 45: [130, 0.3],
+  47: [160, 0.3], 48: [180, 0.3], 50: [210, 0.3], 56: [560, 0.2, 'square'],
+  62: [320, 0.18], 63: [290, 0.18], 64: [200, 0.18],
+};
+const PERCUSSION_NOISE = {
+  49: [4500, 0.6], 51: [6500, 0.45], 54: [8000, 0.2],
+  57: [4500, 0.6], 59: [6500, 0.45], 69: [5500, 0.09], 70: [5500, 0.09],
+};
+
 export function createSynthEngine() {
   let ctx = null, bus = null, noiseBuf = null;
   let wave = 'triangle';
@@ -69,7 +82,7 @@ export function createSynthEngine() {
     }
   }
 
-  function playDrum(kind) {
+  function playDrum(kind, level = 1) {
     const c = ensure();
     if (!c) return;
     const t = c.currentTime;
@@ -77,27 +90,63 @@ export function createSynthEngine() {
     if (k === 'kick') {
       const o = c.createOscillator(), g = c.createGain();
       o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
-      g.gain.setValueAtTime(0.95, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+      g.gain.setValueAtTime(0.95 * level, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
       o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.35);
     } else if (k === 'snare') {
       const src = c.createBufferSource(); src.buffer = noiseBuf;
       const fl = c.createBiquadFilter(); fl.type = 'highpass'; fl.frequency.value = 1400;
-      const g = c.createGain(); g.gain.setValueAtTime(0.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+      const g = c.createGain(); g.gain.setValueAtTime(0.6 * level, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
       src.connect(fl); fl.connect(g); g.connect(bus); src.start(t); src.stop(t + 0.2);
     } else if (k === 'clap') {
       const src = c.createBufferSource(); src.buffer = noiseBuf;
       const fl = c.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = 1200;
       const g = c.createGain();
       g.gain.setValueAtTime(0.001, t);
-      [0, 0.012, 0.024].forEach((off) => g.gain.setValueAtTime(0.65, t + off));
+      [0, 0.012, 0.024].forEach((off) => g.gain.setValueAtTime(0.65 * level, t + off));
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
       src.connect(fl); fl.connect(g); g.connect(bus); src.start(t); src.stop(t + 0.2);
     } else { // hat
       const src = c.createBufferSource(); src.buffer = noiseBuf;
       const fl = c.createBiquadFilter(); fl.type = 'highpass'; fl.frequency.value = 7000;
-      const g = c.createGain(); g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
-      src.connect(fl); fl.connect(g); g.connect(bus); src.start(t); src.stop(t + 0.08);
+      const length = k === 'open hat' ? 0.28 : 0.06;
+      const g = c.createGain(); g.gain.setValueAtTime(0.35 * level, t); g.gain.exponentialRampToValueAtTime(0.001, t + length);
+      src.connect(fl); fl.connect(g); g.connect(bus); src.start(t); src.stop(t + length + 0.02);
     }
+  }
+
+  function playMidiDrum(hit) {
+    const c = ensure();
+    if (!c) return;
+    if (hit.kit === 'acoustic') {
+      instruments ??= createInstrumentEngine();
+      if (instruments.drum(c, bus, hit)) return;
+    }
+    const level = hit.velocity / 127;
+    const kind = ELECTRONIC_DRUMS[hit.note];
+    if (kind) { playDrum(kind, level); return; }
+    const t = c.currentTime;
+    const gain = c.createGain();
+    const noise = PERCUSSION_NOISE[hit.note];
+    let voice;
+    let duration;
+    if (noise) {
+      const filter = c.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.value = noise[0];
+      duration = noise[1];
+      voice = c.createBufferSource(); voice.buffer = noiseBuf;
+      voice.connect(filter); filter.connect(gain);
+    } else {
+      const [frequency, length, wave = 'sine'] = PERCUSSION_TONES[hit.note] || PERCUSSION_TONES[37];
+      duration = length;
+      voice = c.createOscillator(); voice.type = wave;
+      voice.frequency.setValueAtTime(frequency, t);
+      if (wave === 'sine') voice.frequency.exponentialRampToValueAtTime(frequency * 0.65, t + duration);
+      voice.connect(gain);
+    }
+    gain.gain.setValueAtTime(Math.max(0.001, (noise ? 0.35 : 0.55) * level), t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    gain.connect(bus); voice.start(t); voice.stop(t + duration);
   }
 
   function playInstrument(voice) {
@@ -128,6 +177,7 @@ export function createSynthEngine() {
     handle(cmd, data) {
       if (cmd === 'playNote') playNote(data.note, data.dur);
       else if (cmd === 'playInstrument') playInstrument(data);
+      else if (cmd === 'playMidiDrum') playMidiDrum(data);
       else if (cmd === 'stopNote') stopNote(data.note);
       else if (cmd === 'playDrum') playDrum(data.drum);
       else if (cmd === 'setWave' && ['sine', 'triangle', 'square', 'sawtooth'].includes(data.wave)) wave = data.wave;

@@ -223,7 +223,7 @@ export class Runtime {
   }
   gridClick(instanceId, row, col) {
     const inst = this.byId.get(instanceId);
-    const items = inst && this.globals.get(inst.props.source);
+    const items = inst && this.gridRows(inst);
     if (!Array.isArray(items) || !Number.isInteger(row) || row < 0 || row >= items.length) return;
     const r = items[row];
     if (!Array.isArray(r) || !Number.isInteger(col) || col < 0 || col >= r.length) return;
@@ -233,7 +233,7 @@ export class Runtime {
     this.fire('itemClicked', { object: inst.object, instance: inst, clicked: { object: inst.object, index: row, row, col, item: r[col] } });
   }
   highlightGridCell(inst, row, col, seconds) {
-    const items = this.globals.get(inst.props.source);
+    const items = this.gridRows(inst);
     if (!Array.isArray(items)) throw new ExprError(`${inst.object} needs a list of rows`);
     checkPosition(items, row, inst.object, 'row');
     const cells = items[row];
@@ -245,6 +245,14 @@ export class Runtime {
     this.gridHighlights.set(inst.id, this.time + seconds * 1000);
     const sel = `${row}:${col}`;
     if (inst.selected !== sel) { inst.selected = sel; this.#changed(); }
+  }
+  gridRows(inst) { return inst.gridRows ?? this.globals.get(inst.props.source); }
+  setGridRows(inst, rows) {
+    if (!Array.isArray(rows) || !rows.every(Array.isArray)) throw new ExprError(`${inst.object} needs a list of rows`);
+    inst.gridRows = structuredClone(rows);
+    this.gridHighlights.delete(inst.id);
+    inst.selected = null;
+    this.#changed();
   }
   // Faceted view filter (top-level AND by default, or OR when filterMode === 'any';
   // within a list on one field: OR for '=' / 'contains', AND for 'containsAll'; "" or [] clears that filter).
@@ -562,18 +570,40 @@ export class Runtime {
     if (inst.props[name] !== value) { inst.props[name] = value; this.#changed(); }
   }
   // Make a new copy (instance) of an object at (x, y) and pick it so subsequent actions configure it.
-  createCopy(ctx, objName, x, y) {
+  createCopy(ctx, objName, x, y, withContents = false) {
     const entry = this.objects.get(objName);
     if (!entry) return;
     const tpl = entry.def.instances?.[0] || {};
-    const props = structuredClone(tpl);
-    delete props.id; delete props.vars;
-    props.x = x; props.y = y; props.visible = true;
-    const vars = Object.fromEntries((entry.def.instanceVars || []).map((v) => [v.name, structuredClone(v.value)]));
-    const inst = { id: uid('i'), object: objName, kind: entry.kind, props, vars };
-    entry.instances.push(inst);
-    this.byId.set(inst.id, inst);
-    ctx.picked.set(objName, [inst]);
+    const copies = new Map();
+    const clone = (object, original, extra) => {
+      const { id, vars: initial, ...props } = structuredClone(original);
+      const vars = Object.fromEntries((object.def.instanceVars || []).map(v =>
+        [v.name, structuredClone(withContents && initial && v.name in initial ? initial[v.name] : v.value)]));
+      const inst = { id: uid('i'), object: object.def.name, kind: object.kind, props: { ...props, ...extra }, vars };
+      object.instances.push(inst);
+      this.byId.set(inst.id, inst);
+      const picks = copies.get(inst.object) || [];
+      picks.push(inst);
+      copies.set(inst.object, picks);
+      return inst;
+    };
+    const copy = clone(entry, tpl, { x, y, visible: true });
+    if (withContents && tpl.id) {
+      const children = new Map();
+      for (const object of this.objects.values()) for (const original of object.def.instances || []) {
+        if (!original.parent) continue;
+        const siblings = children.get(original.parent) || [];
+        siblings.push([object, original]);
+        children.set(original.parent, siblings);
+      }
+      const parents = [[tpl.id, copy.id]];
+      for (const [originalId, copyId] of parents) {
+        for (const [object, original] of children.get(originalId) || []) {
+          parents.push([original.id, clone(object, original, { parent: copyId }).id]);
+        }
+      }
+    }
+    for (const [name, picks] of copies) ctx.picked.set(name, picks);
     this.#changed();
   }
   destroy(ctx, objName) {
@@ -596,7 +626,10 @@ export class Runtime {
     for (const o of this.objects.values()) {
       o.instances = o.instances.filter((i) => !victimIds.has(i.id));
     }
-    for (const id of victimIds) this.byId.delete(id);
+    for (const id of victimIds) {
+      this.byId.delete(id);
+      this.gridHighlights.delete(id);
+    }
     ctx.picked.set(objName, []);
     this.#changed();
   }
@@ -765,7 +798,7 @@ export class Runtime {
 
   #changed(name) {
     this.version++;
-    if (name) for (const inst of this.allInstances) if (inst.selected != null && inst.props.source === name) inst.selected = null;
+    if (name) for (const inst of this.allInstances) if (inst.selected != null && !inst.gridRows && inst.props.source === name) inst.selected = null;
     if (name && this.remembered?.has(name)) { try { this.store?.save(name, this.globals.get(name)); } catch { /* storage blocked: the app still runs */ } }
     this.hooks.onChange?.();
   }

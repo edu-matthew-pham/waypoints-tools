@@ -336,6 +336,21 @@ export const ACTIONS = {
       rt.synth('playInstrument', { ...voice, note, dur: Math.min(dur, 8) });
     },
   },
+  playMidiDrum: {
+    category: 'Synth', label: 'Hit MIDI drum {note} with kit {kit} at velocity {velocity}',
+    text: 'Hit MIDI drum {note} with kit {kit} at velocity {velocity}',
+    params: [expr('note', '36'), expr('kit', '"Acoustic"'), expr('velocity', '100')],
+    help: 'Play a percussion note such as 36 (kick) or 42 (closed hi-hat). Choose "Acoustic" or "Electronic".',
+    run: (rt, ctx, p) => {
+      const note = rt.evalExpr(p.note, ctx);
+      const kit = fmt(rt.evalExpr(p.kit, ctx)).trim().toLowerCase();
+      const velocity = rt.evalExpr(p.velocity, ctx);
+      if (!Number.isInteger(note) || note < 0 || note > 127) throw new ExprError('A MIDI drum note must be a whole number from 0 to 127.');
+      if (kit !== 'acoustic' && kit !== 'electronic') throw new ExprError('Choose the "Acoustic" or "Electronic" drum kit.');
+      if (!Number.isInteger(velocity) || velocity < 1 || velocity > 127) throw new ExprError('Drum velocity must be a whole number from 1 to 127.');
+      rt.synth('playMidiDrum', { note, kit, velocity });
+    },
+  },
   stopNote: {
     category: 'Synth', label: 'Stop note {note}', text: 'Stop note {note}',
     params: [expr('note', '60')],
@@ -430,6 +445,12 @@ export const ACTIONS = {
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.highlightGridCell(inst,
       rt.evalExpr(p.row, c), rt.evalExpr(p.col, c), rt.evalExpr(p.seconds, c))),
   },
+  setGridRows: {
+    category: 'Object', label: 'Show {rows} in Grid {target}', text: 'Show rows {rows} in Grid {target}',
+    params: [expr('rows', '[[1, 2], [3, 4]]'), obj({ kinds: ['grid'] })],
+    help: 'Gives this Grid its own rows while the app runs. Each row is a list of cells.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setGridRows(inst, rt.evalExpr(p.rows, c))),
+  },
   setChoice: {
     category: 'Object', label: 'Set {target} choice to {value}', text: '{target}.value = {value}',
     params: [obj({ kinds: ['dropdown'] }), expr('value', '"Option 1"')],
@@ -456,6 +477,12 @@ export const ACTIONS = {
     params: [obj(), expr('x', '0'), expr('y', '0')],
     help: 'Makes a new copy (instance) of this object at (x, y) and picks it, so the next actions set its text, colour or variables.',
     run: (rt, ctx, p) => rt.createCopy(ctx, p.target, num(rt.evalExpr(p.x, ctx)), num(rt.evalExpr(p.y, ctx))),
+  },
+  createCopyWithContents: {
+    category: 'Object', label: 'Copy {target} with contents at {x}, {y}', text: 'Create {target} with contents at {x}, {y}',
+    params: [obj({ kinds: ['container', 'tabs'] }), expr('x', '0'), expr('y', '0')],
+    help: 'Copies a Container or Tabs and its designed contents. Subsequent actions can configure the new copies.',
+    run: (rt, ctx, p) => rt.createCopy(ctx, p.target, num(rt.evalExpr(p.x, ctx)), num(rt.evalExpr(p.y, ctx)), true),
   },
   destroy: {
     category: 'Object', label: 'Destroy {target}', text: 'Destroy {target}',

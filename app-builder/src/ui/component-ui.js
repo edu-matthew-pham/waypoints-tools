@@ -494,10 +494,10 @@ export const RENDER = {
     write: (inner, p) => {
       const rows = Array.isArray(p.items) ? p.items : [];
       const toggle = p.gridStyle === 'toggle';
-      const key = JSON.stringify([rows, p.gridStyle, p.color, p.selected]);
+      const key = JSON.stringify([rows, p.gridStyle, p.color, p.selected, p.source, p.hasLiveRows]);
       if (inner._key === key) return;
       inner._key = key;
-      if (!p.source) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'Choose a 2D list in Properties')); return; }
+      if (!p.source && !p.hasLiveRows) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'Choose a 2D list in Properties')); return; }
       const grid2d = rows.length && rows.every(Array.isArray) ? rows : (rows.length ? [rows] : []);
       if (!grid2d.length) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'Empty 2D list')); return; }
       const cols = Math.max(1, ...grid2d.map((r) => r.length));
