@@ -1,6 +1,6 @@
 // Prompt evals for "Create with text / AI" (ROADMAP §17). No AI is called from here and no keys are needed.
 //
-//   node tests/evals/run.mjs prompts [outDir]      write one prompt file per case (default: tests/evals/out/)
+//   node tests/evals/run.mjs prompts [outDir] [--agent-testing]  write one prompt file per case (default: tests/evals/out/)
 //   node tests/evals/run.mjs grade <repliesDir>    grade <id>.md replies in that folder
 //
 // Loop: `prompts`, give each prompt to the model you want to test (a chat, or a subagent that can't see this repo),
@@ -18,7 +18,7 @@ import { allSheets } from '../../src/core/functions.js';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const CASES = JSON.parse(fs.readFileSync(path.join(HERE, 'cases.json'), 'utf8'));
 
-export const promptFor = (c) => buildCreatePrompt({ goal: c.goal, device: c.device, theme: c.theme, extensions: c.extensions, allowEmbed: c.allowEmbed });
+export const promptFor = (c, { agentTesting = false } = {}) => buildCreatePrompt({ agentTesting, goal: c.goal, device: c.device, theme: c.theme, extensions: c.extensions, allowEmbed: c.allowEmbed });
 
 export function gradeReply(reply) {
   const { text, embeds } = extractEmbedBlocks(reply);
@@ -57,11 +57,13 @@ export function gradeFolder(dir) {
 }
 
 function main() {
-  const [cmd, arg] = process.argv.slice(2);
+  const flags = process.argv.slice(2);
+  const agentTesting = flags.includes('--agent-testing');
+  const [cmd, arg] = flags.filter((a) => a !== '--agent-testing');
   if (cmd === 'prompts') {
     const dir = arg || path.join(HERE, 'out');
     fs.mkdirSync(dir, { recursive: true });
-    for (const c of CASES) fs.writeFileSync(path.join(dir, `prompt-${c.id}.txt`), promptFor(c));
+    for (const c of CASES) fs.writeFileSync(path.join(dir, `prompt-${c.id}.txt`), promptFor(c, { agentTesting }));
     console.log(`Wrote ${CASES.length} prompts to ${dir}`);
   } else if (cmd === 'grade' && arg) {
     const results = gradeFolder(arg);
@@ -81,7 +83,7 @@ function main() {
     console.log(`\nFirst-try clean: ${passed}/${results.length}`);
     process.exit(passed === results.length ? 0 : 1);
   } else {
-    console.log('Usage:\n  node tests/evals/run.mjs prompts [outDir]\n  node tests/evals/run.mjs grade <repliesDir>');
+    console.log('Usage:\n  node tests/evals/run.mjs prompts [outDir] [--agent-testing]\n  node tests/evals/run.mjs grade <repliesDir>');
     process.exit(2);
   }
 }

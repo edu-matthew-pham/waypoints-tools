@@ -3,6 +3,7 @@
 // `node tests/evals/run.mjs prompts` and `grade`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CASES, promptFor, gradeFolder, gradeReply } from './evals/run.mjs';
@@ -17,6 +18,11 @@ test('every eval case builds a prompt that carries its goal and the Event Text r
     assert.ok(p.includes(c.goal), c.id);
     assert.match(p, /App Builder Event Text syntax/);
     assert.match(p, /standalone `\/\/ comment`/);
+    assert.doesNotMatch(p, /checker\.mjs/, c.id);
+    const agentPrompt = promptFor(c, { agentTesting: true });
+    assert.match(agentPrompt, /checker\.mjs/);
+    assert.match(agentPrompt, /agent=1/);
+    assert.ok(agentPrompt.includes(c.goal), c.id);
     assert.equal(/Do NOT use `embed`/.test(p), !c.allowEmbed, `${c.id}: Embed rule follows allowEmbed`);
   }
 });
@@ -77,4 +83,24 @@ test('saved replies: run 2 (after the prompt fixes) keeps its recorded results',
   assert.equal(lite['flashcards'].ok, false); // a stray "- " before ### Else
   assert.equal(lite['pendulum-embed'].ok, false); // sends: and listens: swapped
   assert.equal(byId(gradeFolder(path.join(REPLIES, 'run2-flash')))['timer-synth'].ok, true);
+});
+
+test('fresh agent-testing trial replies parse and run without errors', () => {
+  const replies = gradeFolder(path.join(REPLIES, 'run4-codex-agent'));
+  assert.equal(replies.length, 3);
+  for (const reply of replies) assert.equal(reply.ok, true, reply.id);
+});
+
+test('agent prompt Node route: the bundled checker verifies points and reset', () => {
+  const checker = fileURLToPath(new URL('../checker.mjs', import.meta.url));
+  const reply = path.join(REPLIES, 'run4-codex-agent', 'score-functions.md');
+  const run = (...args) => JSON.parse(execFileSync(process.execPath, [checker, reply, ...args, '--json'], { encoding: 'utf8' }));
+  const added = run('--click', 'OneBtn', '--click', 'FiveBtn');
+  assert.equal(added.ok, true);
+  assert.equal(added.variables.points, 6);
+  assert.equal(added.texts.Display, '6 points');
+  const reset = run('--click', 'FiveBtn', '--click', 'ResetBtn');
+  assert.equal(reset.ok, true);
+  assert.equal(reset.variables.points, 0);
+  assert.equal(reset.texts.Display, '0 points');
 });

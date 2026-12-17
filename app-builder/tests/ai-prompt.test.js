@@ -9,6 +9,7 @@ test('buildSyntaxReference includes Container/Tabs layout syntax, Event Text pro
   assert.match(coreOnly, /container:/i);
   assert.match(coreOnly, /in: ParentName/);
   assert.match(coreOnly, /tab: "TabName"/);
+  assert.match(coreOnly, /value: "Submit"/);
   assert.match(coreOnly, /props:.*\bshows\b/);
   assert.doesNotMatch(coreOnly, /props:.*\bsource\b/);
   assert.doesNotMatch(coreOnly, /props:.*\bgridStyle\b/);
@@ -118,4 +119,20 @@ test('formatErrorsForAi lists line numbers, offending lines and messages', () =>
   );
   assert.match(msg, /Line 7: `- FooBar` — I cannot read this action\./);
   assert.match(msg, /Line 9: `Set Total text to "Hi"` → `Total\.text = "Hi"`/);
+});
+
+test('agent testing instructions are opt-in and cover browser, checker, and chat-only fallback', () => {
+  const off = buildCreatePrompt({ goal: 'Counter' });
+  assert.doesNotMatch(off, /agent=1|checker\.mjs|Agent testing \(/);
+  const on = buildCreatePrompt({ goal: 'Counter', agentTesting: true });
+  assert.match(on, /https:\/\/tools\.learningwaypoints\.com\/app-builder\/\?agent=1/);
+  assert.match(on, /AppBuilder\.agent\.validate\(reply\)/);
+  assert.match(on, /AppBuilder\.agent\.test\(/);
+  assert.match(on, /https:\/\/tools\.learningwaypoints\.com\/app-builder\/checker\.mjs/);
+  assert.match(on, /node checker\.mjs app\.md --json/);
+  assert.match(on, /never click Apply changes/);
+  assert.match(on, /Never claim tests you did not execute/);
+  assert.match(on, /complete paste-ready Event Text/);
+  const currentProject = readEventText('# App My App\n# Screen Home').project;
+  assert.match(buildCreatePrompt({ currentProject, agentTesting: true }), /AppBuilder\.agent\.getProject\(\)/);
 });

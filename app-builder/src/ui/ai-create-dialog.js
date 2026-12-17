@@ -57,6 +57,11 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
     h('span', {}, h('strong', {}, 'Allow custom HTML Embed if needed'),
       ' (Core & Extensions come first; Embed disables ', h('code', {}, '#play='), ' links — use standalone ', h('code', {}, '.html'), ' export instead).'));
 
+  const agentTestingCb = h('input', { type: 'checkbox', checked: false, 'data-ab': 'ai-agent-testing' });
+  const agentTestingRow = h('label', { class: 'ai-check' }, agentTestingCb, ' ',
+    h('span', {}, h('strong', {}, 'Include agent testing instructions'),
+      ' (browser API or downloadable checker; ordinary chat still works).'));
+
   const previewText = h('textarea', { class: 'ai-preview', rows: 10, readonly: '', 'aria-label': 'Generated prompt preview', 'data-ab': 'ai-preview' });
   const previewDetails = h('details', { class: 'ai-preview-wrap' }, h('summary', {}, 'Preview prompt'), previewText);
 
@@ -66,6 +71,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
     theme: themeSel.value,
     extensions: [...selectedExts],
     allowEmbed: embedCb.checked,
+    agentTesting: agentTestingCb.checked,
     currentProject: currentMode === 'edit' ? project : null,
   });
 
@@ -77,6 +83,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
   devSel.addEventListener('change', updatePreview);
   themeSel.addEventListener('change', updatePreview);
   embedCb.addEventListener('change', updatePreview);
+  agentTestingCb.addEventListener('change', updatePreview);
 
   const setMode = (m) => {
     currentMode = m;
@@ -106,6 +113,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
       h('label', { class: 'ai-lbl' }, 'Theme', themeSel)),
     h('fieldset', { class: 'ai-exts' }, h('legend', {}, 'Optional extensions'), h('div', { class: 'ai-ext-grid' }, ...extChecks)),
     embedRow,
+    agentTestingRow,
     previewDetails,
     h('details', { class: 'ai-preview-wrap' },
       h('summary', {}, 'Using an AI with a Node.js sandbox?'),

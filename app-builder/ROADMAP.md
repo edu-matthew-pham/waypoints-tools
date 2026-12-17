@@ -772,6 +772,25 @@ not applied silently. Preserve named media and reject missing uploads. No lesson
 Implementation: `src/agent-api.js`, small shell/Run hooks; usage in README › Browser agent API;
 unit and Chromium integration tests. Real-time multi-agent editing, remote session access and MCP are not in scope.
 
+### Agent testing prompt and functional eval (17 Dec 2026, Matthew)
+
+The AI dialog now offers an unchecked **Include agent testing instructions** option. The generated prompt links to
+`?agent=1`, the API reference and hosted `checker.mjs`, gives example browser and Node calls, asks agents to test
+meaningful outcomes and fix failures, and retains the manual copy/paste fallback. A shared-tab edit requires human
+review; the agent may not approve it. No model service or MCP added. `eval:prompts -- <dir> --agent-testing` generates
+the same optional instructions for the six existing eval tasks.
+
+Trial: existing Codex reply fixtures still pass 6/6 parser/startup smoke tests. Three fresh replies (exit ticket,
+points/functions, timer/synth) were authored by Codex in the same session as this change, not a blind or independent
+model comparison. All three initially parsed and started (3/3), but functional checks uncovered an exit-ticket issue:
+the default Tabs value was "Overview" rather than an actual tab, so the form was hidden. Fixed the reply, added an
+explicit initial Tabs value instruction and corrected the prompt example. A single 60-second simulated advance also
+skipped timer events (the runtime deliberately caps catch-up); updated the testing instructions to use small repeated
+advances, not the runtime. Retested: 3/3 functional scenarios passed (browser API: row values/count/tab, countdown
+pause/resume/zero/reset; bundled portable checker: score and reset). No real synth/Embed output, external AI
+independence or live hosted checker download was established by these tests. The replies and tests are in
+`tests/evals/replies/run4-codex-agent/`, `tests/browser/agent-prompt-eval.test.mjs` and `tests/evals.test.js`.
+
 ## 20. Extension modules, one file per feature *(idea, 17 Dec 2026, Matthew; not designed in detail)*
 
 Problem: a new block touches many places today (the block catalog, the synth engine or runtime, `block-examples.js`,

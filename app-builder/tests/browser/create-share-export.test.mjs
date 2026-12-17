@@ -57,6 +57,16 @@ test('Create with AI dialog: prompt preview, error copy loop, and building a Con
   assert.match(copied, /A simple score counter/);
   assert.match(copied, /Do NOT use `embed`/);
   assert.match(copied, /container:/i);
+  assert.doesNotMatch(copied, /checker\.mjs/);
+  await p.check('[data-ab=ai-agent-testing]');
+  await p.click('[data-ab=ai-copy-prompt]');
+  const withTesting = await p.evaluate(() => navigator.clipboard.readText());
+  assert.match(withTesting, /agent=1/);
+  assert.match(withTesting, /https:\/\/tools\.learningwaypoints\.com\/app-builder\/checker\.mjs/);
+  await p.uncheck('[data-ab=ai-agent-testing]');
+  await p.click('[data-ab=ai-copy-prompt]');
+  assert.doesNotMatch(await p.evaluate(() => navigator.clipboard.readText()), /checker\.mjs/);
+
 
   // Switch to Paste & build tab, test invalid text -> Copy errors for AI
   await p.click("[data-ab='ai-tab-paste']");

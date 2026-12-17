@@ -81,6 +81,7 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     '',
     'Layout (prefer Container and Tabs over manual pixel math):',
     '- Use `container` (`layout: "column"` or `"row"`; `gap: 10`; `padding: 12`; `align: stretch`; `scroll: yes`) to stack controls cleanly without overlapping.',
+    '- For Tabs, explicitly set the initial `value` to one of its tab names (e.g. `tabs: "Submit, Summary"; value: "Submit"`). Otherwise the default tab name may not exist in your app and its children will be hidden.',
     '- Place children inside a Container or Tabs with `in: ParentName` (and `fill: yes` to stretch along a row/column, or `tab: "TabName"` for Tabs panels). Children inside a row/column Container only need `width` and `height` (no `x`/`y`).',
     '- For free-placed top-level objects, set `x`, `y`, `width`, `height` inside the chosen screen size.',
     '',
@@ -96,6 +97,18 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
   return lines.join('\n');
 }
 
+// An optional, capability-based workflow: the model may have browser JS, Node, or neither.
+function agentTestingInstructions() { return [
+  '## Agent testing (optional tools, no built-in AI)',
+  '- If you have browser JavaScript execution (e.g. Playwright page.evaluate), open https://tools.learningwaypoints.com/app-builder/?agent=1 or use the agent-enabled tab the user shares. Wait for `window.AppBuilder.agent`. A separate browser does NOT share the user’s current project.',
+  '- API reference: https://github.com/edu-matthew-pham/waypoints-tools/blob/main/app-builder/README.md#browser-agent-api',
+  '- Use `AppBuilder.agent.validate(reply)`, then `AppBuilder.agent.test({eventText: reply, actions: [{op: "click", target: "AddBtn"}]})` inside the page; reply is the full proposed Event Text/reply including named Embed fences. Use actual object names and suitable inputs; e.g. `{op:"type",target:"Name",value:"Sam"}` or `{op:"advance",ms:1000}`. Advance timers in small steps (e.g. repeated 1000 ms); a large jump can skip overdue timer events. Inspect errors, state.vars and state.objects, and compare with expected outcomes. No need to click through menus for routine logic testing.',
+  '- Only if the user requests an edit to a shared live tab: read `AppBuilder.agent.getProject()` and propose the validated replacement with `AppBuilder.agent.apply(reply, revision)`. Wait for the human to review; never click Apply changes on their behalf. Otherwise just return the complete Event Text.',
+  '- If browser JavaScript is unavailable but you can execute Node.js (20+), download https://tools.learningwaypoints.com/app-builder/checker.mjs or use the attached checker if provided. For example: `curl -fL https://tools.learningwaypoints.com/app-builder/checker.mjs -o checker.mjs`. Save the complete proposed reply to app.md and run `node checker.mjs app.md --json`, then `node checker.mjs app.md --type Name=Sam --click AddBtn --advance 1000 --json` with inputs appropriate to the app (repeat --advance in small steps for longer timers). Execute the checker; do not read its bundled source unless troubleshooting the tool itself.',
+  '- Fix reported syntax/runtime errors and retest. A PASS means the parser and tested runtime actions worked, not that all requirements are met. Check meaningful outcomes (variables, labels, screen, table counts). Headless tests do not execute real Embed HTML, audio, hardware or visual layout. If neither route is available or the download/API is blocked, return the complete Event Text for manual import and state that you could not run tests. Never claim tests you did not execute.',
+  '- Briefly report what you actually tested and the results outside the Event Text block. Keep the requested logic overview and complete paste-ready Event Text.',
+].join('\n'); }
+
 // Builds the full copyable prompt for starting a new app or editing the current app.
 export function buildCreatePrompt({
   goal = '',
@@ -104,6 +117,7 @@ export function buildCreatePrompt({
   extensions = [],
   allowEmbed = false,
   currentProject = null,
+  agentTesting = false,
 } = {}) {
   const dev = DEVICES[device] || DEVICES.web;
   const th = THEMES[theme] ? theme : 'light';
@@ -177,7 +191,7 @@ export function buildCreatePrompt({
         '',
         '# Screen Home',
         '',
-        '- Nav: tabs; x: 16; y: 16; width: 358; height: 660; tabs: "Tasks, Add"; layout: "column"; gap: 10; padding: 12',
+        '- Nav: tabs; x: 16; y: 16; width: 358; height: 660; tabs: "Tasks, Add"; value: "Tasks"; layout: "column"; gap: 10; padding: 12',
         '- Summary: text "1 task"; width: 330; height: 28; in: Nav; tab: "Tasks"',
         '- TaskCards: cards; width: 330; height: 520; shows: Tasks; titleField: "title"; bodyField: "priority"; layout: "stack"; in: Nav; tab: "Tasks"; fill: yes',
         '- Form: container; width: 330; height: 220; layout: "column"; gap: 10; padding: 12; in: Nav; tab: "Add"',
@@ -213,6 +227,7 @@ export function buildCreatePrompt({
     ...task,
     '',
     ...rules,
+    ...(agentTesting ? ['', agentTestingInstructions()] : []),
     ...miniExample,
     '',
     buildSyntaxReference({ extensions: extIds, allowEmbed }),

@@ -973,6 +973,13 @@ in `src/drive/config.js`.
 
 ## Browser agent API
 
+In the AI dialog, tick **Include agent testing instructions** to add the agent-enabled URL, API reference,
+direct downloadable [checker.mjs](https://tools.learningwaypoints.com/app-builder/checker.mjs), example Node commands,
+and a chat-only fallback to the copied prompt. Off by default; the normal paste-ready reply format stays the same.
+Agents can choose the available route and report actual test outcomes. No automatic model calls are made.
+Generate eval prompts with the same option using `npm run eval:prompts -- /tmp/app-prompts --agent-testing`.
+
+
 For a coding agent that already has JavaScript access to a browser page (e.g. Playwright's `page.evaluate`).
 Open [App Builder with agent access](https://tools.learningwaypoints.com/app-builder/?agent=1), or append
 `&agent=1` to an existing unlocked Level 4 project URL. The agent must have access to **that browser tab**;
