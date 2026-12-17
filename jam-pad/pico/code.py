@@ -55,6 +55,8 @@ PIANO_8X4 = [
 #   Row 3: kick, snare, closed hat, (pad 15 is Shift on 4x4 / pedal hat on 8x4 Split)
 DRUMS = [49, 51, 56, 70, 50, 47, 45, 54, 37, 39, 46, 64, 36, 38, 42, 44]
 DRUM_CHANNEL = 9                   # channel 10, counting from 0
+LIGHT_NOTE = (0, 160, 255)            # Pimoroni: a pad lights this colour while it is held (drum pads use LIGHT_DRUM)
+LIGHT_DRUM = (255, 120, 0)
 PEDAL_PIN = board.GP10             # pin 14 (next to GND on pin 13); set to None to disable
 PEDAL_DRUM = 36                    # Kick in 4x4 drum mode (or 44 for pedal hi-hat)
 PEDAL2_PIN = board.GP11            # pin 15 + GND pin 13: DIY Looper (CC 24); set to None to disable
@@ -217,8 +219,10 @@ def tell_shift():
 
 
 def release_all():
-    for note, ch in list(playing.values()):
+    for k, (note, ch) in list(playing.items()):
         midi.send(NoteOff(note, 0), channel=ch)
+        if KIND == "pimoroni":
+            keys.light(k, (0, 0, 0))
     playing.clear()
 
 
@@ -295,9 +299,13 @@ while True:
                     n = max(0, min(127, n + stick_shift))
                 playing[k] = (n, ch)
                 midi.send(NoteOn(n, 100), channel=ch)
+                if KIND == "pimoroni":
+                    keys.light(k, LIGHT_DRUM if drum else LIGHT_NOTE)
         elif k in playing:
             note, ch = playing.pop(k)
             midi.send(NoteOff(note, 0), channel=ch)
+            if KIND == "pimoroni":
+                keys.light(k, (0, 0, 0))
 
     now = time.monotonic()
 
