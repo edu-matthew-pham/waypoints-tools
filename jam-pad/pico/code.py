@@ -57,6 +57,7 @@ DRUMS = [49, 51, 56, 70, 50, 47, 45, 54, 37, 39, 46, 64, 36, 38, 42, 44]
 DRUM_CHANNEL = 9                   # channel 10, counting from 0
 LIGHT_NOTE = (0, 160, 255)            # Pimoroni: a pad lights this colour while it is held (drum pads use LIGHT_DRUM)
 LIGHT_DRUM = (255, 120, 0)
+MODE_COLOURS = {0: (0, 80, 255), 1: (160, 0, 255), 2: (255, 0, 120)}   # Pimoroni: the Shift pad glows the mode: scale, every note, drums
 PEDAL_PIN = board.GP10             # pin 14 (next to GND on pin 13); set to None to disable
 PEDAL_DRUM = 36                    # Kick in 4x4 drum mode (or 44 for pedal hi-hat)
 PEDAL2_PIN = board.GP11            # pin 15 + GND pin 13: DIY Looper (CC 24); set to None to disable
@@ -218,6 +219,8 @@ def tell_shift():
         menu[layout] = (255, 255, 255)
     for k, colour in menu.items():
         keys.light(k, colour if shift else (0, 0, 0))
+    if KIND == "pimoroni" and not shift:
+        keys.light(shift_pad(), MODE_COLOURS.get(layout, (0, 0, 0)))   # the Shift pad stays lit in the mode's colour
 
 
 def release_all():
