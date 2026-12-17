@@ -745,3 +745,8 @@ change what). Mechanical, so reliable, but it says what, not why; build it after
 the data model, interpreter, Blocks/Text round-trip and every lesson; `#` and `##` already mean screen and event in event
 text, so a group needs new syntax; and switching a group on or off isn't needed in Years 7–8. If comments prove too loose,
 try a *section* comment that owns the events beneath it before building containers.
+
+## Tools page trials
+
+The Tools home page lists Pico Simulator, standalone Jam Pad and Jam Pad Pure under **Trials**. The Pure link opens
+the Run view from `jampad-pure.events.md` and keeps edits in its own browser storage so visitors can explore the event sheet.

@@ -19,6 +19,7 @@ export function storeKeyFor(search, href) {
   if (t?.id) return 'appbuilder.tutorial.' + t.id;
   if (qs.get('sample')) return 'appbuilder.lesson.' + qs.get('sample');
   if (qs.get('template')) return 'appbuilder.template.' + qs.get('template');
+  if (qs.get('trial') === 'jam-pad') return 'appbuilder.trial.jam-pad';
   return 'appbuilder.prototype.v1';
 }
 

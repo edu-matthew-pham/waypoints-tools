@@ -16,6 +16,7 @@ import { embed } from './embed.js';
 import { parseSource, loadStarter, loadRef, tutorialUrl, TUTORIAL_LIST, tutorialSections } from './edu/tutorial.js';
 import { startTutorial } from './ui/tutorial-panel.js';
 import { sheetText } from './core/sheet-text.js';
+import { readEventText } from './core/event-text-read.js';
 import { addBuiltinSounds, sources } from './core/assets.js';
 import { projectMedia, useMedia, Player, localStore } from './player.js';
 // Where media comes from, set here rather than in core: built-in sound files beside App Builder, plus more listed in
@@ -808,6 +809,17 @@ else if (tutorialLink) {
   } catch (e) {
     lesson = null;
     notify(`The tutorial couldn\u2019t be opened: ${/fetch|network/i.test(e.message) ? 'check the internet connection and reload.' : e.message}${hadSaved ? ' Your work on it is still here.' : ''}`);
+  }
+}
+if (!lessonStart && QS.get('trial') === 'jam-pad') {
+  try {
+    const response = await fetch('jampad-pure.events.md');
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const { project, errors } = readEventText(await response.text());
+    if (errors.length) throw new Error(errors[0].message);
+    lessonStart = () => structuredClone(project);
+  } catch {
+    if (!initial) notify('Jam Pad Pure couldn’t be opened. Reload the page to try again.');
   }
 }
 if (!initial && !lessonStart && templateId) {

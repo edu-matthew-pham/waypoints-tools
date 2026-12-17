@@ -11,7 +11,9 @@
     main { max-width: 720px; margin: 0 auto; padding: 24px 16px; }
     h1 { margin: 0 0 4px; }
     p { color: var(--muted); margin: 0 0 20px; }
+    h2 { margin: 28px 0 12px; font-size: 1.25rem; }
     a.tool { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; color: inherit; text-decoration: none; }
+    a.tool + a.tool { margin-top: 12px; }
     a.tool:hover, a.tool:focus-visible { border-color: var(--accent); }
     a.tool strong { color: var(--accent); }
   </style>
@@ -21,7 +23,13 @@
     <h1>Waypoints Tools</h1>
     <p>Small browser tools for the classroom. Everything runs on your own computer.</p>
     <a class="tool" href="app-builder/"><strong>App Builder (prototype)</strong><br>Design app screens and make them work with an event sheet: when this happens, do that.</a>
-    <a class="tool" href="trainer/" style="margin-top:12px"><strong>Pattern Trainer</strong><br>Teach a computer to sort pictures into your own groups, then download the model for your Python app.</a>
+    <a class="tool" href="trainer/"><strong>Pattern Trainer</strong><br>Teach a computer to sort pictures into your own groups, then download the model for your Python app.</a>
+    <section aria-labelledby="trials">
+      <h2 id="trials">Trials</h2>
+      <a class="tool" href="pico-sim/"><strong>Pico Simulator</strong><br>Run CircuitPython and try buttons, a keypad and a joystick on a simulated Raspberry Pi Pico.</a>
+      <a class="tool" href="jam-pad/"><strong>Jam Pad (standalone)</strong><br>Play with a keyboard or MIDI controller, build loops and record your jam.</a>
+      <a class="tool" href="app-builder/?trial=jam-pad&amp;tab=run"><strong>Jam Pad Pure (App Builder)</strong><br>Play the pad, build a loop and open Events to see or change how it works.</a>
+    </section>
   </main>
 </body>
 </html>
