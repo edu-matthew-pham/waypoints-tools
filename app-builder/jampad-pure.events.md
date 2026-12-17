@@ -38,8 +38,12 @@
 - list BlackSemis = [1, 3, 6, 8, 10]
 - list PadKeyChars = ["1", "2", "3", "4", "Q", "W", "E", "R", "A", "S", "D", "F", "Z", "X", "C", "V"]
 - list PadScaleSemis = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24, 26]
+- list OctavePadSemis = [0, 2, 4, 5, 7, 9, 11, 12]
+- list PianoPadSemis = [-1, 13, 15, -1, 18, 20, 22, -1, 12, 14, 16, 17, 19, 21, 23, 24, -1, 1, 3, -1, 6, 8, 10, -1, 0, 2, 4, 5, 7, 9, 11, -1]
+- list PicoLayouts = ["Scale", "Every note", "Drums", "Split (8×4)", "Piano (8×4)"]
 - list PicoDrumNotes = [49, 51, 56, 70, 50, 47, 45, 54, 37, 39, 46, 64, 36, 38, 42, 44]
-- list PadDrumNames = ["Crash", "Ride", "Cowbell", "Shaker", "High tom", "Mid tom", "Low tom", "Tambourine", "Rim", "Clap", "Open hat", "Conga", "Kick", "Snare", "Closed hat", "Pedal hat"]
+- list NamedDrumNotes = [35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 54, 56, 57, 59, 62, 63, 64, 69, 70]
+- list DrumNames = ["Kick", "Kick", "Rim", "Snare", "Clap", "Snare", "Floor tom", "Closed hat", "Floor tom", "Pedal hat", "Low tom", "Open hat", "Mid tom", "Mid tom", "Crash", "High tom", "Ride", "Tamb", "Cowbell", "Crash", "Ride", "Hi conga", "Hi conga", "Low conga", "Cabasa", "Shaker"]
 - list PlayerNotes = []
 - list PitchNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 - list NoteLabels = ["C4", "C#4", "D4", "D#4", "E4", "F4", "F#4", "G4", "G#4", "A4", "A#4", "B4", "C5", "C#5", "D5", "D#5", "E5", "F5", "F#5", "G5", "G#5", "A5", "A#5", "B5", "C6", "C#6", "D6"]
@@ -65,7 +69,7 @@
   | Row Row Row Your Boat | [0, 0, 0, 2, 4, 4, 2, 4, 5, 7, 12, 12, 12, 7, 7, 7, 4, 4, 4, 0, 0, 0, 7, 5, 4, 2, 0] |
   | Happy Birthday | [7, 7, 9, 7, 12, 11, 7, 7, 9, 7, 14, 12, 7, 7, 19, 16, 12, 11, 9, 17, 17, 16, 12, 14, 12] |
 
-- table Players: playerKey, name, source, lastNote, instrument, slot (number), layout, baseNote (number)
+- table Players: playerKey, name, source, lastNote, instrument, slot (number), layout, baseNote (number), padCols (number)
 
 # Function HighlightGuide()
 - WhiteKeys.colour = "#fbfaff"
@@ -94,41 +98,78 @@
 - Status.text = "{who}: {NoteLabels[semi]} (MIDI {(octave + 1) * 12 + semi})"
 - ScoreNote(semi = semi)
 
+# Function IsDrumPad(slot, pad)
+## Players[slot].layout == "Drums"
+- Return 1
+## Players[slot].layout == "Split (8×4)" and pad % 8 < 4
+- Return 1
+## Always
+- Return 0
+
 # Function PadLabel(slot, pad)
 ## PlayerNotes[slot][pad] == 0
 - Return "–"
-## Players[slot].layout == "Drums"
-- Return if(indexOf(PicoDrumNotes, PlayerNotes[slot][pad]) >= 0, PadDrumNames[indexOf(PicoDrumNotes, PlayerNotes[slot][pad])], "Drum {PlayerNotes[slot][pad]}")
+## IsDrumPad(slot, pad) == 1
+- Return if(indexOf(NamedDrumNotes, PlayerNotes[slot][pad]) >= 0, DrumNames[indexOf(NamedDrumNotes, PlayerNotes[slot][pad])], "Drum {PlayerNotes[slot][pad]}")
 ## Always
 - Return "{PitchNames[PlayerNotes[slot][pad] % 12]}{floor(PlayerNotes[slot][pad] / 12) - 1}"
 
 # Function PadRow(slot, start)
+## Players[slot].padCols == 8
+- Return [PadLabel(slot, start), PadLabel(slot, start + 1), PadLabel(slot, start + 2), PadLabel(slot, start + 3), PadLabel(slot, start + 4), PadLabel(slot, start + 5), PadLabel(slot, start + 6), PadLabel(slot, start + 7)]
+## Always
 - Return [PadLabel(slot, start), PadLabel(slot, start + 1), PadLabel(slot, start + 2), PadLabel(slot, start + 3)]
 
 # Function RefreshPad(slot)
 ## PicoPad.slot == slot
-- Show rows [PadRow(slot, 0), PadRow(slot, 4), PadRow(slot, 8), PadRow(slot, 12)] in Grid PicoPad
+- Show rows [PadRow(slot, 0), PadRow(slot, Players[slot].padCols), PadRow(slot, 2 * Players[slot].padCols), PadRow(slot, 3 * Players[slot].padCols)] in Grid PicoPad
 
-# Function SetPadLayout(slot, layout, base)
+# Function DefaultPadNote(slot, pad, cols, layout, base)
+## pad >= cols * 4
+- Return 0
+## pad == cols * 4 - 1 and Players[slot].source == "midi"
+- Return 0
+## IsDrumPad(slot, pad) == 1
+- Return PicoDrumNotes[floor(pad / cols) * 4 + pad % cols]
+## layout == "Every note"
+- Return min(127, base + pad)
+## layout == "Piano (8×4)"
+- Return if(PianoPadSemis[pad] < 0, 0, min(127, base + PianoPadSemis[pad]))
+## layout == "Split (8×4)"
+- Return if(pad == 31, 0, min(127, base + PadScaleSemis[floor(pad / 8) * 4 + pad % 8 - 4]))
+## cols == 8
+- Return min(127, base + floor(pad / 8) * 12 + OctavePadSemis[pad % 8])
+## Always
+- Return min(127, base + PadScaleSemis[pad])
+
+# Function SetPadLayout(slot, layout, base, cols)
 - Players[slot].layout = layout
 - Players[slot].baseNote = base
-## Repeat 16 times
-- PlayerNotes[slot][index] = if(layout == "Drums", PicoDrumNotes[index], min(127, base + if(layout == "Every note", index, PadScaleSemis[index])))
+- Players[slot].padCols = cols
+## Repeat 32 times
+- PlayerNotes[slot][index] = DefaultPadNote(slot, index, cols, layout, base)
 ## Always
 - RefreshPad(slot = slot)
 ### PadLayoutPick.slot == slot
 - PadLayoutPick.value = layout
+
+# Function FindPad(slot, note, drum)
+## Repeat Players[slot].padCols * 4 times
+### PlayerNotes[slot][index] == note and IsDrumPad(slot, index) == drum
+- Return index
+## Always
+- Return -1
 
 # Function SetOctave(newOctave)
 - octave = newOctave
 - OctLabel.text = "Oct {octave}"
 ## For each row in Players
 ### row.source == "pretend"
-- SetPadLayout(slot = row.slot, layout = row.layout, base = (octave + 1) * 12)
+- SetPadLayout(slot = row.slot, layout = row.layout, base = (octave + 1) * 12, cols = row.padCols)
 
 # Function AddPlayer(playerKey, name, source, layout, slot)
-- Add row to Players: playerKey = playerKey, name = if(count(filter(Players, "name", name)) == 0, name, "{name} · {count(Players) + 1}"), source = source, lastNote = "Ready", instrument = "Pluck", slot = slot, layout = layout, baseNote = (octave + 1) * 12
-- Add [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] to PlayerNotes
+- Add row to Players: playerKey = playerKey, name = if(count(filter(Players, "name", name)) == 0, name, "{name} · {count(Players) + 1}"), source = source, lastNote = "Ready", instrument = "Pluck", slot = slot, layout = layout, baseNote = (octave + 1) * 12, padCols = 4
+- Add [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] to PlayerNotes
 - Create PlayerCard with contents at (slot % 2) * 550, floor(slot / 2) * 274
 - PlayerCard.slot = slot
 - PlayerTitle.text = Players[slot].name
@@ -149,7 +190,7 @@
 - PlayerKey11.slot = slot
 - PlayerKey12.slot = slot
 - Hide NoPlayers
-- SetPadLayout(slot = slot, layout = layout, base = (octave + 1) * 12)
+- SetPadLayout(slot = slot, layout = layout, base = (octave + 1) * 12, cols = 4)
 
 # Function FindMidiPlayer(layout)
 - midiPlayer = "MIDI:{if(MIDI.input == "", MIDI.device, MIDI.input)}"
@@ -163,8 +204,8 @@
 - Players[slot].lastNote = "MIDI {PlayerNotes[slot][pad]}"
 - Status.text = "{Players[slot].name}: {PadLabel(slot, pad)}"
 ### PicoPad.slot == slot
-- Highlight PicoPad cell floor(pad / 4), pad % 4 for 0.25 seconds
-### Players[slot].layout == "Drums"
+- Highlight PicoPad cell floor(pad / Players[slot].padCols), pad % Players[slot].padCols for 0.25 seconds
+### IsDrumPad(slot, pad) == 1
 - Hit MIDI drum PlayerNotes[slot][pad] with kit DrumKitPick.value at velocity 100
 ### Else
 - Play instrument Players[slot].instrument note PlayerNotes[slot][pad] for 0.35
@@ -267,7 +308,7 @@
   - variable slot = -1
 - PlayerTitle: text "Player"; x: 8; y: 4; width: 502; height: 28; colour: "#f2eefa"; in: PlayerCard
 - PadLayoutLabel: text "Layout"; x: 8; y: 36; width: 60; height: 30; colour: "#c7b8ff"; in: PlayerCard
-- PadLayoutPick: dropdown; x: 66; y: 36; width: 140; height: 30; options: "Scale, Every note, Drums"; value: "Scale"; in: PlayerCard
+- PadLayoutPick: dropdown; x: 66; y: 36; width: 140; height: 30; options: "Scale, Every note, Drums, Split (8×4), Piano (8×4)"; value: "Scale"; in: PlayerCard
   - variable slot = -1
 - PlayerSoundLabel: text "Sound"; x: 224; y: 36; width: 60; height: 30; colour: "#c7b8ff"; in: PlayerCard
 - PlayerSound: dropdown; x: 278; y: 36; width: 226; height: 30; options: "Pluck, Soft bells, Organ, Pad, Chip, Piano, Electric piano, Marimba, MIDI organ, Acoustic guitar, Electric guitar, Acoustic bass, Electric bass, Violin, Viola, Cello, Double bass, Harp, Strings, Flute, Synth lead, Synth pad"; value: "Pluck"; in: PlayerCard
@@ -388,7 +429,7 @@
 - Status.text = if(padMode == 1, "Laptop keys now play the 4×4 Pretend Pico pad (1–4 / Q–R / A–F / Z–V)", "Laptop keys now play the Piano")
 
 ## PadLayoutPick changed
-- SetPadLayout(slot = PadLayoutPick.slot, layout = PadLayoutPick.value, base = Players[PadLayoutPick.slot].baseNote)
+- SetPadLayout(slot = PadLayoutPick.slot, layout = PadLayoutPick.value, base = Players[PadLayoutPick.slot].baseNote, cols = if(indexOf(PicoLayouts, PadLayoutPick.value) >= 3, 8, 4))
 
 ## WavePick changed
 - wave = WavePick.value
@@ -451,7 +492,7 @@
 - Destroy PlayerCard
 
 ## PicoPad item clicked
-- HitPad(slot = PicoPad.slot, pad = PicoPad.clickedRow * 4 + PicoPad.clickedCol)
+- HitPad(slot = PicoPad.slot, pad = PicoPad.clickedRow * Players[PicoPad.slot].padCols + PicoPad.clickedCol)
 ### Players[PicoPad.slot].source == "pretend"
 - activePlayer = PicoPad.slot
 
@@ -508,7 +549,7 @@
 - activePlayer = count(Players)
 - AddPlayer(playerKey = "Pretend {pretendCount}", name = "Pretend {pretendCount}", source = "pretend", layout = "Scale", slot = activePlayer)
 #### indexOf(PadKeyChars, Key.last) >= 0 and activePlayer >= 0
-- HitPad(slot = activePlayer, pad = indexOf(PadKeyChars, Key.last))
+- HitPad(slot = activePlayer, pad = floor(indexOf(PadKeyChars, Key.last) / 4) * Players[activePlayer].padCols + indexOf(PadKeyChars, Key.last) % 4)
 ### Else
 #### Key.last == "Z"
 - SetOctave(newOctave = max(2, octave - 1))
@@ -526,21 +567,22 @@
 - HitSemi(semi = BlackSemis[indexOf(BlackKeyChars, Key.last)], who = "Keys")
 
 ## MIDI control changed
-### if(MIDI.cc == 20 or MIDI.cc == 22 or (MIDI.cc >= 32 and MIDI.cc <= 47), 1, 0) == 1
+### if(MIDI.cc == 20 or MIDI.cc == 22 or (MIDI.cc >= 32 and MIDI.cc <= 63), 1, 0) == 1
 - FindMidiPlayer(layout = "Scale")
 #### MIDI.cc == 20
-- SetPadLayout(slot = midiSlot, layout = Players[midiSlot].layout, base = MIDI.value)
-#### MIDI.cc == 22 and MIDI.value <= 2
-- SetPadLayout(slot = midiSlot, layout = if(MIDI.value == 2, "Drums", if(MIDI.value == 1, "Every note", "Scale")), base = Players[midiSlot].baseNote)
-#### MIDI.cc >= 32 and MIDI.cc <= 47
+- SetPadLayout(slot = midiSlot, layout = Players[midiSlot].layout, base = MIDI.value, cols = Players[midiSlot].padCols)
+#### MIDI.cc == 22 and MIDI.value < count(PicoLayouts)
+- SetPadLayout(slot = midiSlot, layout = PicoLayouts[MIDI.value], base = Players[midiSlot].baseNote, cols = if(MIDI.value >= 3, 8, 4))
+#### MIDI.cc >= 32 and MIDI.cc <= 63
 - PlayerNotes[midiSlot][MIDI.cc - 32] = MIDI.value
+- Players[midiSlot].padCols = if(MIDI.cc >= 48, 8, Players[midiSlot].padCols)
 - RefreshPad(slot = midiSlot)
 
 ## MIDI note pressed
 - FindMidiPlayer(layout = if(MIDI.channel == 10, "Drums", "Scale"))
 - Players[midiSlot].lastNote = "MIDI {MIDI.note}"
 - Status.text = "{Players[midiSlot].name}: MIDI {MIDI.note}"
-- midiPadIndex = indexOf(PlayerNotes[midiSlot], MIDI.note)
+- midiPadIndex = FindPad(midiSlot, MIDI.note, if(MIDI.channel == 10, 1, 0))
 ### MIDI.channel == 10
 - Hit MIDI drum MIDI.note with kit DrumKitPick.value at velocity MIDI.velocity
 ### Else
@@ -549,8 +591,8 @@
 #### learnMode == 1 and MIDI.note == (octave + 1) * 12 + targetSemi
 - ScoreNote(semi = targetSemi)
 ### midiPadIndex >= 0 and MIDI.note > 0
-#### PicoPad.slot == midiSlot and if(MIDI.channel == 10, 1, 0) == if(Players[midiSlot].layout == "Drums", 1, 0)
-- Highlight PicoPad cell floor(midiPadIndex / 4), midiPadIndex % 4 for 0.25 seconds
+#### PicoPad.slot == midiSlot
+- Highlight PicoPad cell floor(midiPadIndex / Players[midiSlot].padCols), midiPadIndex % Players[midiSlot].padCols for 0.25 seconds
 
 ## Every hearStep seconds
 ### hearing == 1

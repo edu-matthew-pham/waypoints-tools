@@ -1165,6 +1165,8 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .stage[data-theme="warm"] .w-grid .grd-cell { background: #fffcf7; border-color: #d9c5ad; color: #2b2118; }
 .stage[data-theme="contrast"] .w-grid .grd-cell { background: #000; border: 2px solid #fff; color: #fff; }
 .stage[data-theme="contrast"] .w-grid .grd-cell.tog.on { background: #ffeb3b; border-color: #ffeb3b; color: #000; }
+.stage .w-grid .grd-cell.sel { box-shadow: inset 0 0 0 3px #ffdb63; }
+.stage .w-grid .grd-cell.sel:not(.tog) { background: #ffdb63; border-color: #ffdb63; color: #241907; }
 
 /* In-app Toast & Confirm/Prompt dialogs */
 .ab-toast { position: fixed; right: 20px; bottom: 20px; z-index: 900; max-width: min(420px, calc(100vw - 32px)); padding: 10px 16px; border-radius: 10px; background: #1c2333; color: #fff; font-size: 13.5px; font-weight: 500; box-shadow: 0 10px 28px rgba(15, 23, 42, .24); pointer-events: none; }

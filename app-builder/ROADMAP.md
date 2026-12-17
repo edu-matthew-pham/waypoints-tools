@@ -757,9 +757,9 @@ It shares Jam Pad’s SpessaSynth and GeneralUser GS assets and plays an oscilla
 Electronic uses synthesised drums. Jam Pad Pure uses one kit selector for channel 10, pad clicks and the sequencer.
 
 Pure creates a native card per USB input or pretend player. Each card has its own Pad and Piano tabs, layout and sound.
-For the stock 4×4 Pico profile, control changes 20, 22 and 32–47 carry the key, layout and pad notes. Changing the
-Pico to drums keeps the same card and switches its grid. Containers can copy their designed contents and Grid copies
-can show their own rows, so the card layout and routing stay in Event Text.
+Control changes 20, 22 and 32–63 carry the key, layout and pad notes for 4×4 and 8×4 Picos. In Split mode the
+left half uses the drum kit and the right half uses the player instrument. Mouse and MIDI hits visibly flash the
+matching cell. Containers can copy their designed contents and Grid copies can show their own rows.
 
 ## 19. Browser agent interface (17 Dec 2026, Matthew)
 

@@ -167,3 +167,45 @@ test('Jam Pad Pure keeps distinct sounds for USB inputs with the same device nam
   assert.equal(rt.instancesOf('PlayerCard').length, 2);
   assert.deepEqual(rt.errors, []);
 });
+
+test('Jam Pad Pure follows all 32 reported pad notes and routes the two halves of Split', () => {
+  const { project, errors } = readEventText(PURE);
+  assert.deepEqual(errors, []);
+  const heard = [];
+  const rt = new Runtime(project, { hooks: { synth: (cmd, data) => heard.push([cmd, data]) } });
+  rt.start();
+  const input = { input: 'pico', device: 'Pico' };
+  const control = (cc, value) => rt.midiEvent({ kind: 'cc', channel: 1, cc, value, ...input });
+  const note = (channel, note) => rt.midiEvent({ kind: 'noteOn', channel, note, velocity: 100, ...input });
+  control(22, 3);
+  const pad = rt.instancesOf('PicoPad').find(grid => grid.vars.slot === 0);
+  assert.deepEqual(rt.gridRows(pad)[3].slice(0, 4), ['Kick', 'Snare', 'Closed hat', 'Pedal hat']);
+
+  // A custom melodic pad can have the same MIDI note number as a drum.
+  control(60, 36);
+  assert.equal(rt.gridRows(pad)[3][4], 'C2');
+  note(1, 36);
+  assert.equal(pad.selected, '3:4');
+  assert.deepEqual(heard.at(-1), ['playInstrument', { preset: 'Pluck', note: 36, dur: 0.4 }]);
+  note(10, 36);
+  assert.equal(pad.selected, '3:0');
+  assert.deepEqual(heard.at(-1), ['playMidiDrum', { note: 36, kit: 'acoustic', velocity: 100 }]);
+  rt.gridClick(pad.id, 3, 0);
+  assert.deepEqual(heard.at(-1), ['playMidiDrum', { note: 36, kit: 'acoustic', velocity: 100 }]);
+
+  control(22, 2);
+  assert.deepEqual(rt.gridRows(pad)[3], ['Kick', 'Snare', 'Closed hat', '–']);
+  control(32, 64);
+  assert.equal(rt.gridRows(pad)[0][0], 'Low conga');
+  rt.gridClick(pad.id, 0, 0);
+  assert.deepEqual(heard.at(-1), ['playMidiDrum', { note: 64, kit: 'acoustic', velocity: 100 }]);
+
+  // For the scale and Every note layouts, an 8×4 Pico uses the same mode ID as a 4×4.
+  control(22, 1);
+  control(32, 62);
+  control(63, 0);
+  assert.equal(rt.gridRows(pad)[0].length, 8);
+  assert.equal(rt.gridRows(pad)[0][0], 'D4');
+  assert.equal(rt.gridRows(pad)[3][7], '–');
+  assert.deepEqual(rt.errors, []);
+});
