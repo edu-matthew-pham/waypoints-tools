@@ -1213,6 +1213,20 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .share-hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0 10px; }
 .play-made-link { color: rgba(255, 255, 255, .85); text-decoration: none; }
 .play-made-link:hover { color: #fff; text-decoration: underline; }
+
+/* Share links embedded on a website use the same stage and scaling, with a compact, wrapping toolbar. */
+.share-dimension { width: 90px; }
+.play-bar { flex-wrap: wrap; overflow: visible; }
+.play-bar > .spacer { flex: 1; }
+.play-bar .btn[hidden] { display: none; }
+.play-fullscreen-status { flex-basis: 100%; font-size: 12px; }
+.play-fullscreen-status:empty { display: none; }
+.play-embedded .play-bar { gap: 4px; padding: 4px 8px; min-height: 36px; }
+.play-embedded .play-bar .brand { font-size: 13px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.play-embedded .play-bar .logo, .play-embedded .play-bar .play-made { display: none; }
+.play-embedded .play-bar .btn { font-size: 12px; padding: 4px 6px; }
+.play-embedded .play-bar .play-copy { text-decoration: underline; }
+#app.play-page:fullscreen { height: 100%; background: var(--bg); }
 </style>
 </head>
 <body>

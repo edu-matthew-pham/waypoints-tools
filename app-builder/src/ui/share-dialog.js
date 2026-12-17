@@ -6,7 +6,8 @@
 //   3. Spec (.md): App Spec (.md) + Dev/AI handoff prompt (Vanilla / React / Python / Brief)
 import { h } from './dom.js';
 import { modal } from './sheet-dialogs.js';
-import { encodeApp, canShareByLink } from '../core/share-link.js';
+import { encodeApp, canShareByLink, embedLink, embedCode } from '../core/share-link.js';
+import { sizeOf } from '../core/project.js';
 import { LEVELS } from '../edu/features.js';
 import { buildAppSpec, buildHandoffPrompt, HANDOFF_STACKS } from '../core/spec-export.js';
 import { inlineProjectMedia, resolveEmbedHtmlMap, buildStandaloneHtml } from '../standalone-export.js';
@@ -35,6 +36,45 @@ async function fetchPlayerShell() {
   return cachedShell;
 }
 
+// A fold in the Link dialog keeps sharing simple for beginners, but makes embedding available at every level.
+function embedOptions(project, playUrl) {
+  const { w, h: height } = sizeOf(project);
+  const dimension = (name, value) => h('input', { class: 'ctl share-dimension', type: 'number', min: '1', max: '10000', step: '1', value, 'aria-label': 'Embed ' + name, 'data-ab': 'embed-' + name });
+  const width = dimension('width', w), tall = dimension('height', height);
+  const url = embedLink(playUrl);
+  const urlBox = h('input', { class: 'ctl share-link', readonly: '', value: url, 'aria-label': 'Embed URL', 'data-ab': 'embed-url', onfocus: (e) => e.target.select() });
+  const codeBox = h('textarea', { class: 'ctl share-link', readonly: '', rows: '3', 'aria-label': 'Embed code', 'data-ab': 'embed-code', onfocus: (e) => e.target.select() });
+  const status = h('p', { class: 'small muted', 'aria-live': 'polite' });
+  const copyCode = h('button', { class: 'btn primary', type: 'button', 'data-ab': 'embed-copy-code', onclick: async () => {
+    status.textContent = (await copyText(codeBox.value)) ? 'Copied embed code.' : 'Select the code and copy it.';
+  } }, 'Copy embed code');
+  const copyUrl = h('button', { class: 'btn', type: 'button', 'data-ab': 'embed-copy-url', onclick: async () => {
+    status.textContent = (await copyText(url)) ? 'Copied embed URL.' : 'Select the URL and copy it.';
+  } }, 'Copy embed URL');
+  const update = () => {
+    try {
+      codeBox.value = embedCode(playUrl, project.name, width.valueAsNumber, tall.valueAsNumber);
+      copyCode.disabled = false;
+      status.textContent = '';
+    } catch (e) {
+      codeBox.value = '';
+      copyCode.disabled = true;
+      status.textContent = e.message;
+    }
+  };
+  width.addEventListener('input', update);
+  tall.addEventListener('input', update);
+  update();
+  return h('details', { class: 'share-fold', 'data-ab': 'share-embed' },
+    h('summary', {}, 'Embed in a website'),
+    h('p', { class: 'small' }, 'Google Sites: Insert → Embed → By URL, then paste the embed URL. Resize the embed on the page. Other websites may accept the HTML code below.'),
+    urlBox, copyUrl,
+    h('div', { class: 'share-actions-row' },
+      h('label', {}, 'Width (px) ', width), h('label', {}, 'Height (px) ', tall)),
+    codeBox, copyCode, status,
+    h('p', { class: 'muted small' }, 'The app keeps its design and scales to fit. Fullscreen and opening new tabs depend on the host website. Remembered values may be separate in each website or blocked by browser privacy settings.'));
+}
+
 export async function openShareDialog({ project, locked, level, onSaveFile, notify }) {
   const full = !locked && (level ?? 4) >= 4;
 
@@ -59,7 +99,8 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
         h('p', {}, 'Anyone with this link can use your app, and open their own copy to look inside. Your app stays as it is; if you change it later, share a new link.'),
         box,
         url.length > 8000 ? h('p', { class: 'muted small' }, `A long link (${Math.round(url.length / 1000)}k characters). Email or a class page is safest; some chat apps cut long links short.`) : null,
-        h('p', { class: 'muted small' }, 'Nothing is uploaded: the app is inside the link itself. What the app remembers stays in each person’s own browser.')),
+        h('p', { class: 'muted small' }, 'Nothing is uploaded: the app is inside the link itself. What the app remembers stays in each person’s own browser.'),
+        embedOptions(project, url)),
       [h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'),
         h('a', { class: 'btn', href: url, target: '_blank', rel: 'noopener', 'data-ab': 'share-open' }, 'Try the link'), copy]);
     return;
@@ -125,6 +166,7 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
         copyPlayBtn,
         h('a', { class: 'btn', href: playUrl, target: '_blank', rel: 'noopener', 'data-ab': 'share-open' }, 'Try the link')),
       playUrl.length > 8000 ? h('p', { class: 'muted small' }, `A long link (${Math.round(playUrl.length / 1000)}k characters). Some chat apps cut long links short — consider exporting Web app (.html) instead.`) : null,
+      embedOptions(project, playUrl),
       h('details', { class: 'share-fold' },
         h('summary', {}, 'Editable copy / classroom starter link'),
         h('p', { class: 'muted small' }, 'Opens directly in App Builder as the viewer’s own copy. Optionally set a level or lock the toolbar for a class starter.'),

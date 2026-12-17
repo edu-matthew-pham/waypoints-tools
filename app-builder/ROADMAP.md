@@ -813,3 +813,22 @@ extension without touching the core.
   real use shows a need; Embed stays the escape hatch for audio-heavy apps.
 - **Check first:** how the extensions are structured now (`src/core/extensions.js`, `src/edu/features.js`), before the
   format is fixed.
+
+
+## 21. Embed finished apps in websites (17 Dec 2026, Matthew)
+
+Matthew embedded Pocket Toolkit in Google Sites successfully. Keep App Builder focused on interactive apps, widgets
+and programming logic; let Google Sites or other website builders handle website navigation, content and aesthetics.
+Do not add a separate widget design mode or change the existing device sizes, layout or proportional scaling.
+
+Built: Share › Link › Embed in a website (also in the simple student Share dialog). Copy the embed URL for Google
+Sites, or iframe HTML with width and height adjustable in pixels, defaulting to the project's device dimensions.
+Existing play links detect when they are framed; `?embed=1#play=…` explicitly selects the compact player.
+Keep Restart and Open a copy in App Builder; offer Open app (the normal play link, in a new tab) and Full screen
+only where permitted by the host. Existing link eligibility and browser-local storage are unchanged; embeds can
+have separate or blocked storage depending on browser privacy. Standalone HTML export remains the fallback for
+apps that cannot be shared by link. Canva's arbitrary web app embedding is not verified.
+
+Tests: unit HTML escaping/dimensions; Chromium cross-origin iframe with and without fullscreen permission,
+resize/ratio, retained running state, copy buttons and Level 4/locked UI. Google Sites itself was tested by Matthew
+with the pre-existing play link; its permissions for the new fullscreen control still need a live check.

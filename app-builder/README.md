@@ -48,6 +48,11 @@ the same. For the same reason, **Tutorials** stay AI-free.
 output. At Level 4 it has three tabs:
 - **Link:** `#play=` (anyone can run it) and an editable-copy link, with an optional class starter (`?level=`, `lock=1`).
   Apps with their own pictures, sounds or Embed pages don't fit in a link; the tab says so and points to the next one.
+  Open **Embed in a website** to copy the embed URL for Google Sites (Insert → Embed → By URL), or HTML iframe code
+  with adjustable width and height in pixels. The defaults are the project's device dimensions; resizing the iframe
+  scales the original app without changing its design. Embedded play links have a compact bar with Restart, Full screen
+  (when allowed), Open app and Open a copy in App Builder. The latter still opens an independent editable copy. The
+  website controls fullscreen and pop-up permissions; browser storage may be partitioned or blocked inside embeds.
 - **Web app (.html):** one file that runs the app anywhere (a school site, GitHub Pages, double-click). It holds a play-only
   copy of the player (`player-shell.html`, built by `npm run build`), your app, and a small "Made with App Builder" link.
   Built-in sounds and Pattern Trainer models load from tools.learningwaypoints.com, so those need the internet. **Open…**
@@ -56,7 +61,7 @@ output. At Level 4 it has three tabs:
   Embed code) to download or copy, plus **Copy Dev / AI handoff** to hand it to a developer or an AI coding tool, for
   Vanilla HTML/JS, React, Python or a plain brief. Not a code export: use the web app for something that runs as is.
 
-On locked lesson links and below Level 4, Share is the plain link dialog, as before.
+On locked lesson links and below Level 4, Share is the plain link dialog, with the same optional embed fold.
 
 **For AI tools that can run code** (Claude Code, Codex, a chat with a code sandbox): `checker.mjs` (built beside
 `index.html`, Node 20+, no install) checks event text and runs it headless:

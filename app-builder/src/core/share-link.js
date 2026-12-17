@@ -39,3 +39,15 @@ export function linkKey(text) {
   for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h >>> 0).toString(16).padStart(8, '0');
 }
+
+// Dimensions are the iframe's outer viewport, not changes to the app's design.
+export function embedLink(playUrl) {
+  const url = new URL(playUrl);
+  url.searchParams.set('embed', '1');
+  return url.href;
+}
+const escapeAttribute = (value) => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export function embedCode(playUrl, title, width, height) {
+  if (![width, height].every((n) => Number.isInteger(n) && n > 0 && n <= 10000)) throw new Error('Enter a width and height between 1 and 10000 pixels.');
+  return `<iframe src="${escapeAttribute(embedLink(playUrl))}" title="${escapeAttribute(title || 'App Builder app')}" width="${width}" height="${height}" style="border:0;max-width:100%" allow="fullscreen" allowfullscreen></iframe>`;
+}
