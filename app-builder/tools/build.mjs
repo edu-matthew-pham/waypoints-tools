@@ -96,5 +96,5 @@ const guide = guidePage(data, words);
 writeFileSync(new URL('guide/index.html', here), guide);
 console.log(`guide/index.html: ${(guide.length / 1024).toFixed(0)} KB, ${data.blocks.length} blocks`);
 
-// Optional, independently bundled third-party component template.
-await import('./build-reading-widget.mjs');
+// Shared graph and optional reading template are vendored from a pinned release.
+await import('./check-shared-components.mjs');

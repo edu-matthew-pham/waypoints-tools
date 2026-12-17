@@ -1033,3 +1033,8 @@ and Undo; existing named media are reused, missing uploaded files are reported, 
 This is a whole-app text replacement, not a collaborative merge or surgical ID-preserving patch.
 The standard copy/paste AI workflow and downloadable `checker.mjs` remain available for chat-only and
 code-only agents. Nothing is sent to an AI by App Builder.
+
+
+### Shared components
+
+The reusable linear graph and Reading Analysis widget are maintained in [waypoints-components](https://github.com/edu-matthew-pham/waypoints-components). `shared-components.json` pins the source commit, version and SHA-256 of each vendored asset. The normal build verifies the local copies; it does not fetch code or rebuild HAX. To upgrade, check out the new shared release, run its `npm ci` and `npm run build`, copy the two assets to the manifest's paths, update the pin and run the App Builder unit and browser checks. Do not edit the vendored files here.
