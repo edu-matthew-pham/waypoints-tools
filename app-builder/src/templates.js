@@ -30,6 +30,7 @@ import readingAnalysis from './templates/reading-analysis.js';
 import numberLine from './templates/number-line.js';
 import leverLabelling from './templates/lever-labelling.js';
 import probabilityTrials from './templates/probability-trials.js';
+import materialsEstimator from './templates/materials-estimator.js';
 import linearExplorer from './templates/linear-explorer.js';
 import instrumentLab from './templates/instrument-lab.js';
 
@@ -81,6 +82,7 @@ export const TEMPLATES = [
   numberLine,
   leverLabelling,
   probabilityTrials,
+  materialsEstimator,
   ...LESSON_TEMPLATES,
 ];
 

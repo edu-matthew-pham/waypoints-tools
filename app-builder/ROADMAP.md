@@ -867,3 +867,7 @@ Optional 0.4.0 shared image labelling bundle, using the same original lever sche
 ### Shared probability trials template
 
 Use the dependency-free shared fair-event simulator as an optional advanced Embed template. The app receives trial count, successes, theoretical probability and relative frequency and sends run/reset actions. The component remains independent of App Builder and works in standalone exports. Existing simulation templates and chance functions remain unchanged.
+
+### Shared spreadsheet grid template
+
+The Materials Estimator uses the small, offline shared sheet distribution (fixed named numeric input/output mapping, no raw learner text through the bridge). A host button sends a quantity, grid edits recalculate formulas, and app events report total and errors, including an unavailable result rather than a stale total. Keep App Builder's existing tables and the full Tutorials sheet distinct.
