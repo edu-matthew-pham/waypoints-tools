@@ -859,3 +859,7 @@ The source of the reusable linear graph and HAX reading widget is now `edu-matth
 ### Number Line Explorer template
 
 The optional number-line Embed uses the same native source as Tutorials; its version 0.3.0 standalone distribution is approximately 6 KB, offline and sandboxed. It sends numeric value and listens for set_value. The phone-sized sample shows the app responding to movement and resetting the point through an event block. No new native palette kind or core dependency.
+
+### Lever Labelling (HAX)
+
+Optional 0.4.0 shared image labelling bundle, using the same original lever schematic as Tutorials. The template reports result/correct/attempts and accepts retry; the optional sandboxed bundle is fetched only when this template opens, not added to the editor bundle. Use a project or standalone HTML export rather than a long share URL for such large widgets.
