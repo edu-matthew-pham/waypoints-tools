@@ -32,6 +32,7 @@ import leverLabelling from './templates/lever-labelling.js';
 import probabilityTrials from './templates/probability-trials.js';
 import materialsEstimator from './templates/materials-estimator.js';
 import imageComparison from './templates/image-comparison.js';
+import chronologicalExplorer from './templates/chronological-explorer.js';
 import linearExplorer from './templates/linear-explorer.js';
 import instrumentLab from './templates/instrument-lab.js';
 
@@ -85,6 +86,7 @@ export const TEMPLATES = [
   probabilityTrials,
   materialsEstimator,
   imageComparison,
+  chronologicalExplorer,
   ...LESSON_TEMPLATES,
 ];
 

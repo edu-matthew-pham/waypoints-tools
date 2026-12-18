@@ -876,3 +876,7 @@ The Materials Estimator uses the small, offline shared sheet distribution (fixed
 ### HAX image comparison template
 
 Pin the optional 0.7.0 HAX image comparison bundle (approximately 230 KB), not a new editor dependency. The Image Comparison template demonstrates a numeric position report and app buttons sending explicit before/after/reset positions. Fictional storm diagrams are shared with the Tutorials Geography pilot; the percentage describes the slider, not the magnitude of erosion. Keep the app editable and standalone-exportable; no runtime network dependency, no new extension or general HAX authoring interface.
+
+### Chronological explorer template
+
+Optional native shared timeline (0.8.0, about 5.4 KB). The app receives the selected zero-based index and event count; buttons send an index to the Embed. Four fictional town records match the optional History tutorial. This is an ordered narrative, not a scaled date axis, and is independent of both hosts. No new core extension.
