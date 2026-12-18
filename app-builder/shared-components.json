@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/edu-matthew-pham/waypoints-components",
-  "version": "0.4.0",
-  "commit": "85f09d6ff0c0fba53c5ab3f39d97dc9f1f54e038",
+  "version": "0.5.1",
+  "commit": "2fddf7b19fd4d783b9d6c74c3e65251dea682a6f",
   "assets": {
     "src/shared/linear-graph.js": {
       "source": "src/linear-graph.js",
@@ -18,6 +18,10 @@
     "templates/image-dropzone.html": {
       "source": "dist/image-dropzone.html",
       "sha256": "c681daab7c5b9cc27c4ca3ab0b68b41ad193e703f0ff2fe961152e71a1f7b9cb"
+    },
+    "templates/probability-trials.html": {
+      "source": "dist/probability-trials.html",
+      "sha256": "c50dbeea6e4adc6be9061f67dbdd8bf09ac5d90887a5f40b305b89d75f0ab9bc"
     }
   }
 }

@@ -863,3 +863,7 @@ The optional number-line Embed uses the same native source as Tutorials; its ver
 ### Lever Labelling (HAX)
 
 Optional 0.4.0 shared image labelling bundle, using the same original lever schematic as Tutorials. The template reports result/correct/attempts and accepts retry; the optional sandboxed bundle is fetched only when this template opens, not added to the editor bundle. Use a project or standalone HTML export rather than a long share URL for such large widgets.
+
+### Shared probability trials template
+
+Use the dependency-free shared fair-event simulator as an optional advanced Embed template. The app receives trial count, successes, theoretical probability and relative frequency and sends run/reset actions. The component remains independent of App Builder and works in standalone exports. Existing simulation templates and chance functions remain unchanged.
