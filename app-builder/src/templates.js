@@ -27,6 +27,7 @@ import pendulumLabTpl from './templates/pendulum-lab.js';
 import customEmbed from './templates/custom-embed.js';
 import loanTracker from './templates/loan-tracker.js';
 import readingAnalysis from './templates/reading-analysis.js';
+import numberLine from './templates/number-line.js';
 import linearExplorer from './templates/linear-explorer.js';
 import instrumentLab from './templates/instrument-lab.js';
 
@@ -75,6 +76,7 @@ export const TEMPLATES = [
   linearExplorer,
   instrumentLab,
   readingAnalysis,
+  numberLine,
   ...LESSON_TEMPLATES,
 ];
 

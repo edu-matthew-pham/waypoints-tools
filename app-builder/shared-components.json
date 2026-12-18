@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/edu-matthew-pham/waypoints-components",
-  "version": "0.1.0",
-  "commit": "6647d3c2f99823234afc94bd43b39d93ab5cc729",
+  "version": "0.3.0",
+  "commit": "0162ab5aa7aaff1ab23c8dd4967959085c668cea",
   "assets": {
     "src/shared/linear-graph.js": {
       "source": "src/linear-graph.js",
@@ -10,6 +10,10 @@
     "templates/reading-analysis.html": {
       "source": "dist/reading-analysis.html",
       "sha256": "0fdbfdb1f7dd5ef18981f04965afaaa18ec5f649c6737dd0bc89bf26442b8d97"
+    },
+    "templates/number-line.html": {
+      "source": "dist/number-line.html",
+      "sha256": "2175b8316f21773869786d8115daddef7071a14ce34f2b23504296dbaed83518"
     }
   }
 }

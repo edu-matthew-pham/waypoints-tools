@@ -855,3 +855,7 @@ Next: use the same adapter in a Tutorials lesson with teacher review, then compa
 ### Dedicated shared-components repository (Matthew's go)
 
 The source of the reusable linear graph and HAX reading widget is now `edu-matthew-pham/waypoints-components`, version 0.1.0. Both hosts pin the exact source commit and SHA-256 of their local assets; the initial assets are byte-identical to the existing pilots. App Builder keeps its own templates and event adapters. Its build verifies the vendored copies rather than bundling HAX again, so HAX dependencies and its widget build-only source live in the shared repository, not here. No migration of other extensions or change to generated runtime pages is intended.
+
+### Number Line Explorer template
+
+The optional number-line Embed uses the same native source as Tutorials; its version 0.3.0 standalone distribution is approximately 6 KB, offline and sandboxed. It sends numeric value and listens for set_value. The phone-sized sample shows the app responding to movement and resetting the point through an event block. No new native palette kind or core dependency.
