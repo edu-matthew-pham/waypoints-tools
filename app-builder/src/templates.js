@@ -33,6 +33,7 @@ import probabilityTrials from './templates/probability-trials.js';
 import materialsEstimator from './templates/materials-estimator.js';
 import imageComparison from './templates/image-comparison.js';
 import chronologicalExplorer from './templates/chronological-explorer.js';
+import {imageHotspots,textIdentification} from './templates/identification.js';
 import linearExplorer from './templates/linear-explorer.js';
 import instrumentLab from './templates/instrument-lab.js';
 
@@ -87,6 +88,8 @@ export const TEMPLATES = [
   materialsEstimator,
   imageComparison,
   chronologicalExplorer,
+  imageHotspots,
+  textIdentification,
   ...LESSON_TEMPLATES,
 ];
 

@@ -880,3 +880,7 @@ Pin the optional 0.7.0 HAX image comparison bundle (approximately 230 KB), not a
 ### Chronological explorer template
 
 Optional native shared timeline (0.8.0, about 5.4 KB). The app receives the selected zero-based index and event count; buttons send an index to the Embed. Four fictional town records match the optional History tutorial. This is an ordered narrative, not a scaled date axis, and is independent of both hosts. No new core extension.
+
+### Image and text identification templates
+
+Pin shared 0.9.0. Image Hotspots wraps HAX, while Text Identification is a small native exact-selection activity for authored words, tokens or lines. Both use the same template factory and named result/attempt/retry event contract, with no new picker kind, editor dependency or network requirement. The code example selects all occurrences of score; the original switch diagram demonstrates spatial identification. Keep HAX optional; after these pilots, review community-driven general-purpose components for student-created apps as well as learning activities.
