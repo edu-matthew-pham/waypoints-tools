@@ -871,3 +871,8 @@ Use the dependency-free shared fair-event simulator as an optional advanced Embe
 ### Shared spreadsheet grid template
 
 The Materials Estimator uses the small, offline shared sheet distribution (fixed named numeric input/output mapping, no raw learner text through the bridge). A host button sends a quantity, grid edits recalculate formulas, and app events report total and errors, including an unavailable result rather than a stale total. Keep App Builder's existing tables and the full Tutorials sheet distinct.
+
+
+### HAX image comparison template
+
+Pin the optional 0.7.0 HAX image comparison bundle (approximately 230 KB), not a new editor dependency. The Image Comparison template demonstrates a numeric position report and app buttons sending explicit before/after/reset positions. Fictional storm diagrams are shared with the Tutorials Geography pilot; the percentage describes the slider, not the magnitude of erosion. Keep the app editable and standalone-exportable; no runtime network dependency, no new extension or general HAX authoring interface.
