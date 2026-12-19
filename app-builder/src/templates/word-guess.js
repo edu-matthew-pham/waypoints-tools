@@ -31,19 +31,22 @@ export default {
 - Cell.text = ""
 - Cell.colour = "#1e293b"
 
+# Function ColourRow()
+## Cell.row == attempt
+- Cell.text = GuessLetters[Cell.col]
+### GuessLetters[Cell.col] == SecretLetters[Cell.col]
+- Cell.colour = "#2fa36b"
+### Else if SecretLetters contains GuessLetters[Cell.col]
+- Cell.colour = "#d97706"
+### Else
+- Cell.colour = "#334155"
+
 # Function SubmitGuess()
 ## gameOver == 0
 - guess = upper(GuessInput.text)
 ### len(guess) == 5
 - GuessLetters = split(guess, "")
-#### Cell.row == attempt
-- Cell.text = GuessLetters[Cell.col]
-##### GuessLetters[Cell.col] == SecretLetters[Cell.col]
-- Cell.colour = "#2fa36b"
-##### Else if SecretLetters contains GuessLetters[Cell.col]
-- Cell.colour = "#d97706"
-##### Else
-- Cell.colour = "#334155"
+- ColourRow()
 ### Always
 - attempt += 1
 - GuessInput.text = ""

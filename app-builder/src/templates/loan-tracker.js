@@ -35,6 +35,17 @@ export default {
 ## Else
 - Return "#edf0f3"
 
+# Function TrackOut(i)
+- elapsed = max(0, minutesBetween(Loans[i].outTime, time()))
+- Loans[i].mins = elapsed
+- Loans[i].cardBody = "{Loans[i].item} · out {Loans[i].outTime} ({elapsed} min)"
+### elapsed >= redMins
+- Loans[i].colour = "#fde8e8"
+### Else if elapsed >= amberMins
+- Loans[i].colour = "#fff4df"
+### Else
+- Loans[i].colour = ItemColour(Loans[i].item)
+
 # Function RefreshAll()
 - outCount = 0
 - returnedToday = 0
@@ -45,15 +56,7 @@ export default {
 - loansToday += 1
 ##### row.status == "Out"
 - outCount += 1
-- elapsed = max(0, minutesBetween(row.outTime, time()))
-- Loans[index].mins = elapsed
-- Loans[index].cardBody = "{row.item} · out {row.outTime} ({elapsed} min)"
-###### elapsed >= redMins
-- Loans[index].colour = "#fde8e8"
-###### Else if elapsed >= amberMins
-- Loans[index].colour = "#fff4df"
-###### Else
-- Loans[index].colour = ItemColour(row.item)
+- TrackOut(i = index)
 ##### Else
 - returnedToday += 1
 ### Always

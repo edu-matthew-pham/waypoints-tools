@@ -16,6 +16,19 @@ export default {
 - Target.x = 34 + random(640)
 - Target.y = 124 + random(340)
 
+# Function EndGame()
+- playing = 0
+- Hide Target
+- StartBtn.text = "▶ Play again"
+### score > highScore
+- highScore = score
+- Sfx.sound = Sounds.win
+- Play Sfx
+- StatsText.text = "Score: {score}  ·  Time: 0 s  ·  Best: {highScore}"
+- MsgText.text = "New high score: {score}!"
+### Else
+- MsgText.text = "Time's up! Final score: {score} (Best: {highScore})."
+
 # Screen Arena
 - Title: text "Reflex Target Arcade"; x: 24; y: 16; width: 320; height: 34; colour: "#f8fafc"
 - StartBtn: button "▶ Start 20s round"; x: 560; y: 14; width: 216; height: 40; colour: "#3ddc97"
@@ -57,16 +70,6 @@ export default {
 - timeLeft -= 1
 - StatsText.text = "Score: {score}  ·  Time: {timeLeft} s  ·  Best: {highScore}"
 #### timeLeft == 0
-- playing = 0
-- Hide Target
-- StartBtn.text = "▶ Play again"
-##### score > highScore
-- highScore = score
-- Sfx.sound = Sounds.win
-- Play Sfx
-- StatsText.text = "Score: {score}  ·  Time: 0 s  ·  Best: {highScore}"
-- MsgText.text = "New high score: {score}!"
-##### Else
-- MsgText.text = "Time's up! Final score: {score} (Best: {highScore})."
+- EndGame()
 `,
 };

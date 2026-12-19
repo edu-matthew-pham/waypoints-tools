@@ -2818,6 +2818,26 @@ show(); tell(); draw();
 ## bestMoves == 0 or moves < bestMoves
 - bestMoves = moves
 
+# Function CheckMatch(sym)
+## sym == firstSym
+- MarkMatch()
+- pairs += 1
+- firstIdx = -1
+- firstSym = ""
+### pairs == 8
+- Sfx.sound = Sounds.win
+- Play Sfx
+- MsgText.text = "You cleared the board in {moves} moves!"
+- RecordBest()
+### Else
+- Sfx.sound = Sounds.chime
+- Play Sfx
+- MsgText.text = "Match! Keep going."
+## Else
+- locked = 1
+- flipWait = 4
+- MsgText.text = "Not a match..."
+
 # Screen Game
 - Title: text "Memory Match"; x: 176; y: 20; width: 280; height: 36; colour: "#f8fafc"
 - NewBtn: button "New game"; x: 486; y: 20; width: 138; height: 38; colour: "#3b82f6"
@@ -2845,24 +2865,7 @@ show(); tell(); draw();
 - firstSym = Tile.sym
 #### Else
 - moves += 1
-##### Tile.sym == firstSym
-- MarkMatch()
-- pairs += 1
-- firstIdx = -1
-- firstSym = ""
-###### pairs == 8
-- Sfx.sound = Sounds.win
-- Play Sfx
-- MsgText.text = "You cleared the board in {moves} moves!"
-- RecordBest()
-###### Else
-- Sfx.sound = Sounds.chime
-- Play Sfx
-- MsgText.text = "Match! Keep going."
-##### Else
-- locked = 1
-- flipWait = 4
-- MsgText.text = "Not a match..."
+- CheckMatch(sym = Tile.sym)
 #### Always
 - StatsText.text = "Moves: {moves}  \xB7  Pairs: {pairs} / 8{if(bestMoves > 0, "  \xB7  Best: {bestMoves}", "")}"
 
@@ -2902,19 +2905,22 @@ show(); tell(); draw();
 - Cell.text = ""
 - Cell.colour = "#1e293b"
 
+# Function ColourRow()
+## Cell.row == attempt
+- Cell.text = GuessLetters[Cell.col]
+### GuessLetters[Cell.col] == SecretLetters[Cell.col]
+- Cell.colour = "#2fa36b"
+### Else if SecretLetters contains GuessLetters[Cell.col]
+- Cell.colour = "#d97706"
+### Else
+- Cell.colour = "#334155"
+
 # Function SubmitGuess()
 ## gameOver == 0
 - guess = upper(GuessInput.text)
 ### len(guess) == 5
 - GuessLetters = split(guess, "")
-#### Cell.row == attempt
-- Cell.text = GuessLetters[Cell.col]
-##### GuessLetters[Cell.col] == SecretLetters[Cell.col]
-- Cell.colour = "#2fa36b"
-##### Else if SecretLetters contains GuessLetters[Cell.col]
-- Cell.colour = "#d97706"
-##### Else
-- Cell.colour = "#334155"
+- ColourRow()
 ### Always
 - attempt += 1
 - GuessInput.text = ""
@@ -3026,6 +3032,19 @@ show(); tell(); draw();
 - Target.x = 34 + random(640)
 - Target.y = 124 + random(340)
 
+# Function EndGame()
+- playing = 0
+- Hide Target
+- StartBtn.text = "\u25B6 Play again"
+### score > highScore
+- highScore = score
+- Sfx.sound = Sounds.win
+- Play Sfx
+- StatsText.text = "Score: {score}  \xB7  Time: 0 s  \xB7  Best: {highScore}"
+- MsgText.text = "New high score: {score}!"
+### Else
+- MsgText.text = "Time's up! Final score: {score} (Best: {highScore})."
+
 # Screen Arena
 - Title: text "Reflex Target Arcade"; x: 24; y: 16; width: 320; height: 34; colour: "#f8fafc"
 - StartBtn: button "\u25B6 Start 20s round"; x: 560; y: 14; width: 216; height: 40; colour: "#3ddc97"
@@ -3067,17 +3086,7 @@ show(); tell(); draw();
 - timeLeft -= 1
 - StatsText.text = "Score: {score}  \xB7  Time: {timeLeft} s  \xB7  Best: {highScore}"
 #### timeLeft == 0
-- playing = 0
-- Hide Target
-- StartBtn.text = "\u25B6 Play again"
-##### score > highScore
-- highScore = score
-- Sfx.sound = Sounds.win
-- Play Sfx
-- StatsText.text = "Score: {score}  \xB7  Time: 0 s  \xB7  Best: {highScore}"
-- MsgText.text = "New high score: {score}!"
-##### Else
-- MsgText.text = "Time's up! Final score: {score} (Best: {highScore})."
+- EndGame()
 `};var wS={id:"jam-pad",title:"Jam Pad (Beat Sequencer & Synth)",tier:"advanced",blurb:"4x8 Grid step sequencer, playable keyboard (A\u2013K), drum pads, scales, learn-a-song guide, and USB MIDI / Pico input.",tags:["Synth","Web MIDI","Grid","Groups","Dark"],text:`# App Jam Pad
 - size: wide
 - theme: dark
@@ -3490,6 +3499,17 @@ addEventListener('message', (e) => {
 ## Else
 - Return "#edf0f3"
 
+# Function TrackOut(i)
+- elapsed = max(0, minutesBetween(Loans[i].outTime, time()))
+- Loans[i].mins = elapsed
+- Loans[i].cardBody = "{Loans[i].item} \xB7 out {Loans[i].outTime} ({elapsed} min)"
+### elapsed >= redMins
+- Loans[i].colour = "#fde8e8"
+### Else if elapsed >= amberMins
+- Loans[i].colour = "#fff4df"
+### Else
+- Loans[i].colour = ItemColour(Loans[i].item)
+
 # Function RefreshAll()
 - outCount = 0
 - returnedToday = 0
@@ -3500,15 +3520,7 @@ addEventListener('message', (e) => {
 - loansToday += 1
 ##### row.status == "Out"
 - outCount += 1
-- elapsed = max(0, minutesBetween(row.outTime, time()))
-- Loans[index].mins = elapsed
-- Loans[index].cardBody = "{row.item} \xB7 out {row.outTime} ({elapsed} min)"
-###### elapsed >= redMins
-- Loans[index].colour = "#fde8e8"
-###### Else if elapsed >= amberMins
-- Loans[index].colour = "#fff4df"
-###### Else
-- Loans[index].colour = ItemColour(row.item)
+- TrackOut(i = index)
 ##### Else
 - returnedToday += 1
 ### Always
