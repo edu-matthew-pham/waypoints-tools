@@ -15,6 +15,7 @@ import { S, screen, hooks, showAllScreens, showFunctions, showText, openFunction
 import { eventText, sheetEventText } from '../core/event-text.js';
 import { applyFixes } from '../core/event-text-read.js';
 import { drawEventText, copyText } from '../ui/event-text-view.js';
+import { nestLevels, TEXT_LEVELS } from '../core/sheet-hints.js';
 import { createEventTextEditor, buildSnippetPalette } from '../ui/event-text-editor.js';
 
 export function initEvents(root) {
@@ -235,6 +236,10 @@ export function initEvents(root) {
           if (!fromTextEdit) { shownText = fresh; ed.setText(fresh); }
           hint.textContent = 'Edit events directly as text: Ctrl+Space for autocomplete, red underlines show errors. Valid changes sync straight to Blocks and Preview.';
         }
+        // 22: event text has 5 heading levels; deeper sub-events print at level 5 and read as if less nested
+        const lists = S.textWhole ? [...S.project.screens.map((s) => s.events), S.project.allScreens?.events, ...(S.project.functions || []).map((f) => f.events)]
+          : [fn ? fn.events : all ? S.project.allScreens.events : screen().events];
+        if (lists.some((l) => nestLevels(l) > TEXT_LEVELS)) hint.textContent += ` Some sub-events are nested more than ${TEXT_LEVELS} levels deep, and the text shows them at level ${TEXT_LEVELS}: check the blocks to see where they really sit.`;
         if (active) later();
         return;
       }
