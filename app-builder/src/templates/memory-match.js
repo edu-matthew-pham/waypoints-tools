@@ -57,6 +57,26 @@ export default {
 ## bestMoves == 0 or moves < bestMoves
 - bestMoves = moves
 
+# Function CheckMatch(sym)
+## sym == firstSym
+- MarkMatch()
+- pairs += 1
+- firstIdx = -1
+- firstSym = ""
+### pairs == 8
+- Sfx.sound = Sounds.win
+- Play Sfx
+- MsgText.text = "You cleared the board in {moves} moves!"
+- RecordBest()
+### Else
+- Sfx.sound = Sounds.chime
+- Play Sfx
+- MsgText.text = "Match! Keep going."
+## Else
+- locked = 1
+- flipWait = 4
+- MsgText.text = "Not a match..."
+
 # Screen Game
 - Title: text "Memory Match"; x: 176; y: 20; width: 280; height: 36; colour: "#f8fafc"
 - NewBtn: button "New game"; x: 486; y: 20; width: 138; height: 38; colour: "#3b82f6"
@@ -84,24 +104,7 @@ export default {
 - firstSym = Tile.sym
 #### Else
 - moves += 1
-##### Tile.sym == firstSym
-- MarkMatch()
-- pairs += 1
-- firstIdx = -1
-- firstSym = ""
-###### pairs == 8
-- Sfx.sound = Sounds.win
-- Play Sfx
-- MsgText.text = "You cleared the board in {moves} moves!"
-- RecordBest()
-###### Else
-- Sfx.sound = Sounds.chime
-- Play Sfx
-- MsgText.text = "Match! Keep going."
-##### Else
-- locked = 1
-- flipWait = 4
-- MsgText.text = "Not a match..."
+- CheckMatch(sym = Tile.sym)
 #### Always
 - StatsText.text = "Moves: {moves}  ·  Pairs: {pairs} / 8{if(bestMoves > 0, "  ·  Best: {bestMoves}", "")}"
 

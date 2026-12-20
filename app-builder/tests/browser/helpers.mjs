@@ -118,7 +118,7 @@ export async function followRing(p, { maxMoves = 45, pause = 350, slip = null } 
     if (seen.length > 3 && seen.slice(-4).every((x) => x === key)) return result({ built: false, moves, stop: 'repeats: ' + key });
     if (r.tag === 'INPUT' && /^(checkbox|radio)$/.test(await p.getAttribute('[data-ringed]', 'type') || '')) await p.click('[data-ringed]'); // a tick box: click it
     else if (/^(INPUT|TEXTAREA)$/.test(r.tag)) {
-      const text = /Leave it empty\.$/.test(r.caption) ? '' : r.caption.match(/Type: (.*)$/)?.[1] ?? r.caption.match(/^(?:Type|Make a variable called) (\w+)/)?.[1];
+      const text = /Leave it empty\.$/.test(r.caption) ? '' : r.caption.match(/Type: (.*)$/)?.[1] ?? r.caption.match(/^(?:Type|Make a (?:variable|list) called) (\w+)/)?.[1];
       if (text == null) return result({ built: false, moves, stop: 'a box with nothing to type: ' + r.caption });
       const startAt = r.caption.match(/^Make a variable called \S+, starting at (.+?): /)?.[1];
       if (startAt != null) await p.fill("[data-ab='new-variable-value']", startAt);

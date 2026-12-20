@@ -18,6 +18,7 @@ import { h } from './dom.js';
 import { ticks, mentionedVariables, clipUrls, pictureUrl, hintsOf, todo, missingUsed, partsOf, partAt, introOf, nextInstruction, whatsMissing } from '../edu/tutorial.js';
 import { COMPONENTS } from '../core/components.js';
 import { closest } from '../core/names.js';
+import { planNext } from '../edu/plan-moves.js';
 
 const OBJECTISH = /add-object|kind:|object-menu|menu:rename/; // clip moves that add or rename objects (a rename box only after menu:rename: functions are renamed in it too)
 const VARISH = /new-variable-/; // clip moves that make a variable
@@ -32,7 +33,7 @@ const ADDS = /add|new-table|new-list|new-variable|duplicate/i;
 const clipTab = (t, i) => { for (let k = Math.min(i, t.length) - 1; k >= 0; k--) { const m = t[k].selector.match(/\[data-ab='tab:(design|events|map)'\]/); if (m) return m[1]; } return 'design'; };
 const APP = (sel) => `.view-events .preview-col ${sel}, .view-run ${sel}`; // the running app: preview or Run tab
 
-export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getProject, getNav = () => null, setNav = () => {}, onTutorials = null, onShare = null, onRestore = null, onRestartStep = null, onPlay, onStepDone = () => {}, store }) {
+export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getProject, getNav = () => null, setNav = () => {}, onTutorials = null, onShare = null, onRestore = null, onRestartStep = null, onPlay, onStepDone = () => {}, getSolution = null, store }) {
   const KEY = 'appbuilder.tutorial.' + id + '.step';
   const TRIED = 'appbuilder.tutorial.' + id + '.tried';
   let done = ticks(tutorial, getSheet());
@@ -67,7 +68,17 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   // checklist, hints and Check my work stay. Kept per browser.
   const GKEY = 'appbuilder.tutorial.guided';
   let guidedOn = store((ls) => ls.getItem(GKEY)) !== 'off';
-  const openStep = (s) => s.guide === 'open' || !guidedOn;
+  // Guide me through this step (issue log 18, 21 Dec 2026): an open step stays independent until the student asks;
+  // then it's led like a guided step, with moves worked out from the step's solution app (edu/plan-moves.js) in place
+  // of a video's. guideHere: the step being led; theirs: the step's own moves, put back when the guiding stops.
+  let guideHere = null, theirs = null;
+  // The loop guard: if the student does what the ring asks at the same place three times with the step no further on
+  // (adding a Button, then being asked to add a Button again), Guide me can't lead this part. It stops, unlocks, and
+  // says so, rather than holding the student there. handedBack: that note, until the step changes.
+  let loopCount = new Map(), loopProgress = -1, handedBack = false, lostSince = 0;
+  const okCount = () => todo(tutorial.steps[at].check?.rules, getSheet()).filter((i) => i.ok).length;
+  const solutions = new Map(); // step key -> the step's solution app (null: none), loaded once
+  const openStep = (s) => (guideHere != null && tutorial.steps[guideHere] === s ? false : s.guide === 'open' || !guidedOn);
   let hintOpen = false, checking = false; // the Hint panel is open; Check my work was pressed (this step)
 
   const ring = h('div', { class: 'tut-ring', 'aria-hidden': 'true' });
@@ -85,7 +96,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   } });
   document.body.append(card, reopen);
 
-  const go = (i) => { at = Math.max(0, Math.min(tutorial.steps.length - 1, i)); ptr = 0; unmark(); cur = null; locked = false; showing = false; focus = null; hintOpen = false; checking = false; madeEvent = null; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || ''; finished = false; cheer = -1; wasAt = at; wasComplete = complete(at); store((ls) => ls.setItem(KEY, String(at))); draw(); };
+  const go = (i) => { stopGuide(false); handedBack = false; at = Math.max(0, Math.min(tutorial.steps.length - 1, i)); ptr = 0; unmark(); cur = null; locked = false; showing = false; focus = null; hintOpen = false; checking = false; madeEvent = null; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || ''; finished = false; cheer = -1; wasAt = at; wasComplete = complete(at); store((ls) => ls.setItem(KEY, String(at))); draw(); };
 
   // The end card (8 Dec 2026, Matthew: Finish did nothing): what they can do now (the lesson's goals), a quick check
   // from the lesson's own questions (feedback only, nothing marked or saved), then where to go next.
@@ -226,6 +237,42 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   // checklist that ticks in any order; Hint steps up the lesson's own hints (a nudge, then where it was taught, then
   // the answer) and then says the next thing to add; Show me leads just that one part, then lets go again.
   const canShow = (it) => it.type === 'object' || it.type === 'variable';
+  // the step's solution app (null until loaded, or none), which Guide me leads towards
+  const solutionOf = (s) => {
+    if (!getSolution || !s?.key) return null;
+    if (!solutions.has(s.key)) { solutions.set(s.key, null); Promise.resolve(getSolution(s)).then((p) => { if (p) { solutions.set(s.key, p); draw(); } }, () => {}); }
+    return solutions.get(s.key);
+  };
+  const canGuide = (s) => planNext(solutionOf(s), getProject(), getNav() || {}).length > 0;
+  // the next part to make, as moves; [] when the student's app has all the solution's events
+  function replan() {
+    const s = tutorial.steps[at];
+    s.targets = planNext(solutionOf(s), getProject(), getNav() || {});
+    ptr = 0; unmark(); card.dataset.next = s.targets[0]?.selector || '';
+    return s.targets.length > 0;
+  }
+  function startGuide() {
+    theirs = tutorial.steps[at].targets; guideHere = at; focus = null; showing = false;
+    loopCount = new Map(); loopProgress = okCount(); handedBack = false;
+    replan(); draw();
+  }
+  function handBack() { stopGuide(false); handedBack = true; draw(); }
+  // a move the student made at the ring while Guide me leads: count it, and hand back if it's going round in circles
+  function guideMove() {
+    if (guideHere !== at || !cur) return;
+    const now = okCount();
+    if (now > loopProgress) { loopProgress = now; loopCount = new Map(); } // the step moved on: start counting again
+    const key = (cur.el.dataset?.ab || cur.el.tagName) + '|' + cur.caption;
+    const n = (loopCount.get(key) || 0) + 1;
+    loopCount.set(key, n);
+    if (n >= 3) setTimeout(handBack, 0);
+  }
+  function stopGuide(redraw = true) {
+    if (guideHere == null) return;
+    tutorial.steps[guideHere].targets = theirs || [];
+    guideHere = null; theirs = null; ptr = 0; locked = false; document.body.classList.remove('tut-locked');
+    if (redraw) draw();
+  }
   const itemText = (it) => (it.type === 'event' ? 'An event: ' + it.frags.join(' \u2026 ') : it.label.replace(/^a /, 'A '));
   function openCard(s) {
     const items = todo(s.check.rules, getSheet());
@@ -237,12 +284,16 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       h('p', { class: 'tut-now-head' }, 'Your turn'),
       h('p', { class: 'tut-now-more' }, 'Do these in any order. Each ticks when your app has it.'),
       list,
+      handedBack ? h('p', { class: 'tut-now-more', 'data-ab': 'tutorial-handed-back' }, 'I can\u2019t show you the rest of this step. The list above and \u{1F4A1} Hint have what\u2019s left.')
+        : canGuide(s) ? h('button', { class: 'btn tut-guide-me', type: 'button', 'data-ab': 'tutorial-guide-me', onclick: () => startGuide() }, 'Guide me through this step') : null,
       h('p', { class: 'tut-now-more' }, clipUrls(s, lessonUrl) ? 'Stuck? \u{1F4A1} Hint at the top has hints, a picture and the video.' : 'Stuck? \u{1F4A1} Hint at the top has hints, a picture and the Blocks guide.'));
   }
 
   function stepBody(s) {
     const intro = introOf(s.body), parts = partsOf(s.targets), out = [];
     if (intro) out.push(markdown(intro));
+    // Guide me: a way out, above the rest of the card
+    if (guideHere === at && !built(at)) out.push(h('button', { class: 'mini tut-stop-guide', type: 'button', 'data-ab': 'tutorial-stop-guide', onclick: () => stopGuide() }, 'Stop guiding: I\u2019ll do the rest'));
     if (!built(at) && openStep(s) && s.check) out.push(openCard(s));
     else if (!built(at)) {
       if (shown.own) {
@@ -286,6 +337,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     card.dataset.ptr = ptr; // (for tests and the lesson audit)
     fixing = false;
     if (!open || finished) return null;
+    if (guideHere === at && !built(at) && ptr >= tutorial.steps[at].targets.length && !document.querySelector('dialog[open]')) replan();
     const s = tutorial.steps[at], t = s.targets;
     if (!built(at)) {
       // Building. What the step's check still needs comes first for objects (the clip may add them in another order,
@@ -310,18 +362,36 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       }
       // then one this step's events use that the app hasn't got (e.g. still called TextInput)
       obj = obj || missingUsed(tutorial, s, getSheet(), projectNames())[0];
+      // Guide me: an object the worked-out moves use that the app hasn't got yet (the solution app has it)
+      if (!obj && guideHere === at) {
+        const names = projectNames(), sol = solutionOf(s);
+        const want = t.slice(ptr).map((x) => x.selector.match(/group:object:(\w+)/)?.[1]).find((n) => n && !names.has(n));
+        const o = want && (sol?.screens || []).flatMap((sc) => sc.objects || []).find((x) => x.name === want);
+        if (o && COMPONENTS[o.kind]) obj = { type: 'object', name: o.name, kind: o.kind, present: false, label: `a ${COMPONENTS[o.kind].label} called ${o.name}` };
+      }
       if (obj) { const g = objectGuide(obj, items); if (g) return g; }
       // missing variables next (a clip's expressions may use one the step's text asks for), unless one exists by that name
       const names = new Set((getProject().variables || []).map((x) => x.name));
       const v = items.find((i) => i.type === 'variable' && !names.has(i.name));
       if (v && !document.querySelector('dialog[open]')) { const el = find("[data-ab='new-variable-name']"); if (el) return { el, want: v.name, also: find("[data-ab='new-variable-value']"), alsoWant: v.value !== '' ? v.value : null, caption: `Make a variable called ${v.name}${v.value !== '' ? `, starting at ${v.value}` : ''}: type its name here${v.value !== '' ? ` and ${v.value} in the box beside it` : ''}, then press Enter.` }; }
+      // Guide me: a variable or list the worked-out moves choose that the app hasn't got yet (the solution app has it)
+      if (guideHere === at && !document.querySelector('dialog[open]')) {
+        const have = new Set((getProject().variables || []).map((x) => x.name));
+        const need = t.slice(ptr).map((x) => x.needs).find((n) => n && !have.has(n.name));
+        if (need?.kind === 'variable') { const el = find("[data-ab='new-variable-name']"); if (el) return { el, want: need.name, also: find("[data-ab='new-variable-value']"), alsoWant: need.value !== '' ? need.value : null, caption: `Make a variable called ${need.name}${need.value !== '' ? `, starting at ${need.value}` : ''}: type its name here${need.value !== '' ? ` and ${need.value} in the box beside it` : ''}, then press Enter.` }; }
+        if (need?.kind === 'list') { const el = find("[data-ab='new-list-name']"); if (el) return { el, want: need.name, caption: `Make a list called ${need.name}: type its name here, then press Enter.` }; }
+      }
       skipMade(t); // first: a part already made is skipped whole (the box below may still hold its name)
       if (ptr < t.length && t[ptr].closes && !document.querySelector('dialog[open]')) ptr++; // closed with Esc or ✕: same thing
       // a box that already holds what the clip types (a starter that set it): nothing to do, so move on
       // (not a box the student is typing in when the clip types into the same box again next, such as the next new
       // field's name: their Enter moves on, and skipping it here too would skip that next one; seen on a slow computer)
       const sameNext = (k) => t.slice(k + 1).some((x) => x.action === 'type' && x.selector === t[k].selector);
-      while (ptr < t.length && t[ptr].action === 'type') { const el = find(t[ptr].selector); if (!el || el.value === undefined || (el === document.activeElement && sameNext(ptr)) || String(el.value).trim() !== String(t[ptr].text ?? '').trim()) break; ptr++; }
+      while (ptr < t.length && (t[ptr].action === 'type' || t[ptr].choose != null)) {
+        const el = find(t[ptr].selector);
+        if (t[ptr].choose != null) { if (!el || el.value !== t[ptr].choose) break; ptr++; continue; } // a dropdown already on the right choice
+        if (!el || el.value === undefined || (el === document.activeElement && sameNext(ptr)) || String(el.value).trim() !== String(t[ptr].text ?? '').trim()) break; ptr++;
+      }
       let renaming = false; // done another way: skip that part (and the name typed after an object's Rename)
       while (ptr < t.length && ((!obj && (OBJECTISH.test(t[ptr].selector) || (renaming && /input\.rename/.test(t[ptr].selector)))) || (!v && VARISH.test(t[ptr].selector)))) { renaming = /menu:rename/.test(t[ptr].selector); ptr++; }
       // a box the student has typed into, still open, that doesn't say what the lesson typed: back to it before moving on
@@ -449,7 +519,17 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     const o = (getProject().screens || []).flatMap((sc) => sc.objects || []).find((x) => x.name === item.name);
     return !!o && (o.instances?.[0]?.text ?? '') === item.text;
   };
+  // Guide me: an object goes on the screen the solution app has it on, so open that screen first
+  function screenFor(item) {
+    if (guideHere !== at || !item.name || document.querySelector('dialog[open]')) return null;
+    const sc = (solutionOf(tutorial.steps[at])?.screens || []).find((x) => (x.objects || []).some((o) => o.name === item.name));
+    const mine = sc && (getProject().screens || []).find((x) => x.name === sc.name);
+    if (!mine || mine.id === getNav()?.screenId || (getProject().screens || []).length < 2) return null;
+    const el = find(`[data-ab='screen:${CSS.escape(sc.name)}']`);
+    return el ? { el, caption: `Open the ${sc.name} screen: ${item.name} goes there.` } : null;
+  }
   function objectGuide(item, items) {
+    if (!item.present) { const g = screenFor(item); if (g) return g; }
     const c = COMPONENTS[item.kind];
     const tile = find(`[data-ab='kind:${item.kind}']`);
     if (tile) return { el: tile, caption: `Pick ${c.label}.` };
@@ -459,7 +539,13 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       const named = new Set(todo(tutorial.steps[at].check?.rules, '').filter((i) => i.name).map((i) => i.name));
       // only one that's free to rename (fresh, above)
       const taken = heldByUnnamed(item);
-      const cand = (getProject().screens || []).flatMap((sc) => sc.objects || []).filter((o) => o.kind === item.kind && fresh(o) && !named.has(o.name) && !wanted.has(o.name) && !taken.has(o)).pop(); // the newest: an earlier one may be for something else (a title)
+      const free = (getProject().screens || []).flatMap((sc) => (sc.objects || []).map((o) => [o, sc])).filter(([o]) => o.kind === item.kind && fresh(o) && !named.has(o.name) && !wanted.has(o.name) && !taken.has(o));
+      // the newest (an earlier one may be for something else, a title), preferring one on the screen that's open (its
+      // row is the one the student can rename) and one with its default name (Button1: just added). 21 Dec 2026: a
+      // Button on another screen, under a name the lesson never uses, was picked; its row wasn't there, so the guide
+      // asked for another Button, again and again.
+      const here = getNav()?.screenId, isNew = (o) => new RegExp(`^${COMPONENTS[o.kind]?.base || '\\W'}\\d+$`).test(o.name);
+      const cand = (free.filter(([o, sc]) => sc.id === here && isNew(o)).pop() || free.filter(([, sc]) => sc.id === here).pop() || free.pop())?.[0];
       if (cand) {
         const input = find('.side input.rename');
         if (input) return { el: input, want: item.name, caption: `Type ${item.name}, then press Enter.` };
@@ -540,6 +626,10 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   let lastEl = null;
   function place() {
     const s = tutorial.steps[at];
+    // Guide me: let go once the step (or the one event Show me was leading) is done
+    if (guideHere === at && built(at)) { stopGuide(); return; }
+    // Guide me with nothing it can point at for 3 seconds (not a box opening): it can't lead the rest, so hand back
+    if (guideHere === at && open && !cur && !document.querySelector('dialog[open]')) { if (Date.now() - (lostSince ||= Date.now()) > 3000) { lostSince = 0; handBack(); return; } } else lostSince = 0;
     const isOpen = openStep(s);
     const building = open && !finished && !!s.check && !built(at);
     // guide: open — the part Show me was leading is done: let go again
@@ -550,6 +640,9 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     const backBtn = isAway && card.querySelector("[data-ab='tutorial-come-back']");
     const t = isAway ? (backBtn ? { el: backBtn, caption: 'Come back here to carry on building.' } : null)
       : isOpen && !showing ? null : target(); // guide: open shows the ring only when asked
+    // Guide me pointing at something that can't be used (Done greyed out: the value uses a function the app hasn't
+    // got, which Guide me doesn't make): hand back rather than hold the student on it
+    if (guideHere === at && t?.el?.disabled) { handBack(); return; }
     // locked: building, and the ring points at a control (not something on the card); never on an open step
     locked = !!(building && t && (isAway || (!card.contains(t.el) && (!isOpen || focus)))); // Show me on an open step: locked for that part
     document.body.classList.toggle('tut-locked', locked);
@@ -689,9 +782,10 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     // Enter, then the browser's change event as the box loses focus: one move (allowing for a slow computer)
     if (action === 'change' && typedAt && typedAt.el === e.target && Date.now() - typedAt.at < 3000) return;
     for (let k = ptr; k < t.length; k++) {
-      if (t[k].action !== action && !(action === 'change' && (t[k].action === 'type' || t[k].key || t[k].arrows))) continue;
+      if (t[k].action !== action && !(action === 'change' && (t[k].action === 'type' || t[k].key || t[k].arrows || t[k].choose != null))) continue;
+      if (action === 'change' && t[k].choose != null && e.target.value !== t[k].choose) continue; // a dropdown: only the lesson's choice
       if (locked && t[k].action === 'type' && !matches(e.target, t[k].text)) continue; // locked: only exactly what the lesson types
-      if (action === 'click' && (t[k].key || t[k].arrows)) continue; // a dropdown: wait for the choice
+      if (action === 'click' && (t[k].key || t[k].arrows || t[k].choose != null)) continue; // a dropdown: wait for the choice
       let hit = false; try { hit = (k === ptr && cur?.direct && (cur.el === e.target || cur.el.contains(e.target))) || named(e.target, parseSel(t[k].selector).css); } catch { /* not a selector */ }
       if (hit) {
         if (madeEvent && /\.ev\.sel/.test(t[k].selector)) madeEvent = null;
@@ -701,7 +795,8 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     }
   };
   let down = null; // one press and its click are one move
-  document.addEventListener('pointerdown', (e) => { down = { el: e.target, at: Date.now() }; advance(e, 'click'); }, true);
+  document.addEventListener('pointerdown', (e) => { down = { el: e.target, at: Date.now() }; if (cur?.el?.contains(e.target) && cur.el.tagName !== 'SELECT' && !isBox(cur.el)) guideMove(); advance(e, 'click'); }, true);
+  document.addEventListener('change', (e) => { if (cur?.el === e.target) guideMove(); }, true);
   document.addEventListener('click', (e) => { if (down && down.el === e.target && Date.now() - down.at < 1000) return; advance(e, 'click'); }, true);
   document.addEventListener('change', (e) => advance(e, 'change'), true);
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter') advance(e, 'change'); }, true);
@@ -716,6 +811,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       try { tried = new Set(JSON.parse(store((ls) => ls.getItem(TRIED)) || '[]')); } catch { tried = new Set(); }
       const n = Number(store((ls) => ls.getItem(KEY)));
       at = Number.isInteger(n) && n >= 0 && n < tutorial.steps.length ? n : at;
+      stopGuide(false);
       ptr = 0; unmark(); finished = false; open = true; cheer = -1; lastEl = null; cur = null; locked = false; shown = { part: -1, own: false, locked: false, fix: '' }; wrongTry = false; copied = false; said = ''; typedIn = null; showing = false; focus = null; madeEvent = null; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || '';
       done = ticks(tutorial, getSheet());
       wasAt = at; wasComplete = complete(at); lastSig = sig(); // no "Step done" banner for progress that just arrived
@@ -778,6 +874,10 @@ function captionFor(t, el) {
     const o = [...el.options].find((x) => x.text.trim().toUpperCase().startsWith(t.key.toUpperCase()));
     if (o) return `${t.caption} Choose: ${o.text.trim()}`;
   }
+  if (t.choose != null && el.tagName === 'SELECT') {
+    const o = [...el.options].find((x) => x.value === t.choose);
+    if (o) return `${t.caption} Choose: ${o.text.trim()}`;
+  }
   return t.caption;
 }
 
@@ -785,6 +885,7 @@ function captionFor(t, el) {
 function wantFor(t, el) {
   if (t.action === 'type') return String(t.text ?? '');
   if (el.tagName !== 'SELECT') return null;
+  if (t.choose != null) { const c = [...el.options].find((x) => x.value === t.choose); return c && el.value !== t.choose ? c.text.trim() : null; }
   const o = t.arrows ? el.options[Math.max(0, Math.min(el.options.length - 1, el.selectedIndex + t.arrows))]
     : t.key ? [...el.options].find((x) => x.text.trim().toUpperCase().startsWith(t.key.toUpperCase())) : null;
   return o && o.index !== el.selectedIndex ? o.text.trim() : null;

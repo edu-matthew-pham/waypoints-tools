@@ -26,6 +26,7 @@ import { canUse } from '../edu/features.js';
 import { h } from './dom.js';
 import { modal, openChooser, openItemDialog } from './sheet-dialogs.js';
 import { openMenu } from './menu.js';
+import { alwaysHint, nestHint } from '../core/sheet-hints.js';
 
 export class EventSheet extends HTMLElement {
   constructor() {
@@ -267,6 +268,9 @@ export class EventSheet extends HTMLElement {
     row.append(main);
     if (msgs) row.append(h('div', { class: 'ev-warn' }, '⚠ ' + msgs.join(' ')));
     this._positionNote(row, ev);
+    if (showAdd) for (const tip of [alwaysHint(ev, depth, this._where, this._scope.screens), nestHint(list, i, depth)]) {
+      if (tip) row.append(h('div', { class: 'ev-tip', 'data-ab': 'hint' }, h('span', { 'aria-hidden': 'true' }, '💡 '), tip));
+    }
     if (ev.children.length) row.append(h('div', { class: 'ev-children' }, ...this._rows(ev.children, depth + 1, issues)));
     return row;
   }

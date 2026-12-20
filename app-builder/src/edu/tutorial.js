@@ -151,6 +151,9 @@ export function parseLesson(raw) {
   // else of it reaches students
   let goals = [];
   for (const tb of rest.matchAll(/^```teacher[ \t]*\n([\s\S]*?)\n```[ \t]*$/gm)) goals = goalsOf(tb[1]) || goals;
+  // and its solutions (step id -> file#region): the apps Guide me works out an open step's clicks from
+  let solutions = {};
+  for (const tb of rest.matchAll(/^```teacher[ \t]*\n([\s\S]*?)\n```[ \t]*$/gm)) solutions = solutionsOf(tb[1]) || solutions;
   rest = rest.replace(/^```teacher[ \t]*\n[\s\S]*?\n```[ \t]*$\n?/gm, ''); // teacher notes never reach students
   const sections = rest.split(/^## /m).slice(1);
   let keep, starter, level;
@@ -199,7 +202,12 @@ export function parseLesson(raw) {
   // may use one the student's app doesn't have (skipped the rename, or work saved before a lesson renamed it).
   const names = {};
   for (const st of steps) for (const it of todo(st.check?.rules, '')) if (it.type === 'object' && it.name) names[it.name] = it.kind;
-  return { title: meta.title ? String(meta.title) : 'Tutorial', starter: starter || '', level: Number(level) || null, steps, files, names, goals, quiz };
+  return { title: meta.title ? String(meta.title) : 'Tutorial', starter: starter || '', level: Number(level) || null, steps, files, names, goals, quiz, solutions };
+}
+// A step's solution app (the teacher notes' solutions:, else app.json#sol-<step>, as the tutorials site finds them)
+export const solutionRef = (tutorial, step) => tutorial.solutions?.[step.key] || 'app.json#sol-' + String(step.key).replace('#', '-');
+function solutionsOf(text) {
+  try { const s = yaml.load(String(text))?.solutions; return s && typeof s === 'object' ? Object.fromEntries(Object.entries(s).map(([k, v]) => [k, String(v)])) : null; } catch { return null; }
 }
 // "I can …" lines from teacher notes (YAML with goals:), or null
 function goalsOf(text) {

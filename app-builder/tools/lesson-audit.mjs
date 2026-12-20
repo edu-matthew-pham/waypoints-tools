@@ -51,6 +51,9 @@ async function lessons() {
         if (!existsSync(join(d, 'lesson.md'))) continue;
         const files = {};
         for (const n of readdirSync(d)) if (statSync(join(d, n)).isFile() && /\.(md|json|txt|csv|yml)$/.test(n)) files[n] = readFileSync(join(d, n), 'utf8').replace(/\r\n/g, '\n');
+        // as the published source.json has it: teacher notes folded into the lesson (their solutions: name the apps
+        // Guide me works out an open step's clicks from)
+        if (files['teacher.yml']) files['lesson.md'] += '\n```teacher\n' + files['teacher.yml'] + '\n```\n';
         out[`${course}/${l}`] = files;
       }
     }
@@ -67,6 +70,7 @@ async function lessons() {
 
 const all = await lessons();
 let bad = 0, total = 0, built = 0, handed = 0, slipRuns = 0, lost = 0;
+let gmTotal = 0, gmBuilt = 0, gmNone = 0, gmBad = 0, gmBack = 0; // Guide me through this step, on open steps (issue log 18)
 const report = []; // { slug, title, steps: [{ title, outcome, moves, problem, video }] }
 for (const [slug, files] of Object.entries(all)) {
   if (filter && !slug.includes(filter)) continue;
@@ -77,6 +81,31 @@ for (const [slug, files] of Object.entries(all)) {
   for (let i = 0; i < steps.length; i++) {
     const s = steps[i];
     if (s.check && !s.targets.length) table.push([ltitle, s.title, s.guide || '(not set)', s.guide === 'locked' ? 'no clip to lead it: your turn' : 'your turn (no clip)', s.guide === 'locked' ? 'locked without a clip' : '']);
+    // an open step (or one with no clip): a student who presses Guide me through this step and follows the ring
+    if (s.check && (s.guide === 'open' || !s.targets.length)) {
+      gmTotal++;
+      const p = await page({ lessons: { [slug]: files }, view: [1366, 768] });
+      let line;
+      try {
+        await openApp(p, '?lesson=' + slug);
+        const [file, name] = s.start.split('#');
+        await loadProject(p, JSON.parse(files[file].split('// region: ' + name + '\n')[1].split('\n// endregion')[0]));
+        await p.click(`[data-ab='tutorial-step:${i + 1}']`);
+        await p.waitForTimeout(600);
+        if (!(await p.locator("[data-ab='tutorial-guide-me']").count())) { gmNone++; line = `  · ${s.title}: Guide me: no button (no solution app, or nothing it can add)`; }
+        else {
+          await p.click("[data-ab='tutorial-guide-me']");
+          const r = await followRing(p, { maxMoves: 200, pause: 250 });
+          // built: led all the way. Handed back: the ring stopped and the card gives the student's turn (Guide me only
+          // adds events, conditions and actions; anything else is theirs). A loop or an error is a problem.
+          const loop = /^repeats|^too many/.test(r.stop), problem = loop || p.errors.length;
+          if (r.built && !problem) gmBuilt++; else if (problem) gmBad++; else gmBack++;
+          line = `  ${problem ? '✗' : r.built ? '✓' : '·'} ${s.title}: Guide me ${r.built ? 'built it' : loop ? 'LOOPS ' + r.stop : 'handed back (' + r.stop + ')'} (${r.moves} moves)${p.errors.length ? ' errors: ' + p.errors.slice(0, 2).join(' | ') : ''}`;
+        }
+      } catch (e) { gmBad++; line = `  ✗ ${s.title}: Guide me: the audit couldn't run it (${String(e.message).split('\n')[0]})`; }
+      finally { await p.context().close(); }
+      lines.push(line);
+    }
     if (!s.check || !s.targets.length) continue; // build steps with a clip and a code check
     total++;
     if (s.guide === 'open') { // no ring unless asked: nothing to follow
@@ -157,5 +186,6 @@ if (tableFile) {
 }
 if (reportFile) writeFileSync(reportFile, JSON.stringify({ when: new Date().toISOString(), version: readFileSync(new URL('../src/version.js', import.meta.url), 'utf8').match(/'([\d.]+)'/)?.[1] || '', total, built, handed, problems: bad, ...(slips ? { slipRuns, lost } : {}), lessons: report }, null, 1));
 console.log(`\n${total} guided build steps: ${built} built by the ring, ${handed} handed to the checklist, ${bad} with problems.`);
+if (gmTotal) console.log(`Guide me on ${gmTotal} open or clipless steps: ${gmBuilt} built by following the ring, ${gmBack} handed back part-way, ${gmNone} with no button, ${gmBad} with problems.`);
 if (slips) console.log(`Slips: ${slipRuns} tried, ${slipRuns - lost} recovered, ${lost} lost.`);
-process.exit(bad ? 1 : 0);
+process.exit(bad || gmBad ? 1 : 0);

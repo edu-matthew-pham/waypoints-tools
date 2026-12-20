@@ -7,6 +7,12 @@ import { fileURLToPath } from 'node:url';
 const here = new URL('..', import.meta.url);
 const graphLicense = readFileSync(new URL('node_modules/jsxgraph/LICENSE.MIT', here), 'utf8');
 const css = readFileSync(new URL('src/style.css', here), 'utf8');
+// The Add menus' purpose chips come from the guide's sections (guide-src/purposes.mjs); write them before bundling
+{
+  const { load } = await import('js-yaml');
+  const { purposesModule } = await import('../guide-src/purposes.mjs');
+  writeFileSync(new URL('src/core/block-purposes.js', here), purposesModule(load(readFileSync(new URL('guide-src/guide.yml', here), 'utf8'))));
+}
 const out = await build({ entryPoints: [fileURLToPath(new URL('src/app.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none', define: { __AB_WITH_GRAPHS__: 'true' } });
 // Inline in a <script> element, the text "<script" (e.g. inside an Embed sample's HTML) after a "<!--" (the bundle has
 // one) would stop the real </script> from closing it, and the page would be blank. esbuild already writes "</script"

@@ -557,3 +557,51 @@ test('draw journal: Build 1a then 1b carry on, already on the right screen', asy
   assert.ok(r.built, `1b: ${r.stop}`);
   assert.deepEqual(p.errors, []);
 });
+
+// Guide me through this step (issue log 18): an open step stays independent until the student asks; then the ring
+// leads it like a guided step, with clicks worked out from the step's solution app (no video), and lets go when done.
+// The fixture's own last step has no check, so the test adds an open step like the published lesson's Reset button.
+function withResetStep() {
+  const files = lessonFiles('practice-tracker');
+  const n = files['lesson.md'].split(/^## /m).length; // the new section's number (step-<n>)
+  files['lesson.md'] += `
+## A Reset button
+
+\`\`\`step
+stage: make
+try: { playground: appbuilder, starter: "app.json#done", keep: build, level: 2, height: 640 }
+guide: open
+check: { type: code, text: "A Reset button that sets Minutes back to 0", rules: { contains: ["object ResetButton (button)"], event: [["when ResetButton is clicked", "Set variable Minutes to 0"]] } }
+\`\`\`
+
+Add a Reset button that sets Minutes back to 0.
+
+\`\`\`teacher
+solutions:
+  step-${n}: app.json#sol-reset
+\`\`\`
+`;
+  return files;
+}
+test('Guide me through this step leads an open step from its solution app, and Stop guiding lets go', async () => {
+  let p = await atStep('practice-tracker', /^A Reset button/, [1366, 768], withResetStep());
+  assert.equal(await p.locator("[data-ab='tutorial-guide-me']").count(), 1);
+  assert.equal(await ring(p), null, 'open: no ring until asked');
+  await p.click("[data-ab='tutorial-guide-me']");
+  assert.equal(await p.locator("[data-ab='tutorial-stop-guide']").count(), 1);
+  const r = await followRing(p, { maxMoves: 60 });
+  assert.equal(r.built, true, r.stop);
+  await p.waitForTimeout(400);
+  assert.equal(await p.locator("[data-ab='tutorial-stop-guide']").count(), 0, 'lets go when the step is done');
+  assert.deepEqual(p.errors, []);
+
+  p = await atStep('practice-tracker', /^A Reset button/, [1366, 768], withResetStep());
+  await p.click("[data-ab='tutorial-guide-me']");
+  await p.waitForTimeout(400);
+  assert.ok(await ring(p), 'the ring leads');
+  await p.click("[data-ab='tutorial-stop-guide']");
+  await p.waitForTimeout(400);
+  assert.equal(await ring(p), null, 'Stop guiding: back to the open step, no ring');
+  assert.equal(await p.locator("[data-ab='tutorial-guide-me']").count(), 1);
+  assert.deepEqual(p.errors, []);
+});
