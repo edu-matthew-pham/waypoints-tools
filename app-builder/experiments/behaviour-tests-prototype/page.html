@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App Builder overview prototypes</title>
+<meta name="claude:search" content="Prototype comparing four zoom-out views of App Builder apps: a plain-English text summary of events, an annotated screen, a focused data flow diagram and a screen map with shared navigation. Pick a sample app and switch views. Similar to a data flow diagram or annotated wireframe.">
+<style>
+:root{color-scheme:light;--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--mut:#5d6675;--line:#dde1e7;--when:#f3a712;--whenbg:#fff4dc;--do:#2f6fdb;--dobg:#e8f0fd;--data:#138a72;--databg:#e3f5f0;--hl:#ffe08a}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:14px 16px 0;max-width:1000px;margin:auto}h1{font-size:19px;margin:0 0 4px;font-weight:600}
+.sub{color:var(--mut);font-size:13px;margin:0 0 12px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.bar button,.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+.bar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border-radius:8px 8px 0 0;border-bottom:none;background:transparent;border-color:transparent;padding:8px 12px;white-space:nowrap}
+.tabs button.on{background:#fff;border-color:var(--line);font-weight:600}
+main{max-width:1000px;margin:auto;padding:0 16px 40px}
+.panel{background:#fff;border:1px solid var(--line);border-top:none;border-radius:0 0 12px 12px;padding:16px}
+.note{font-size:13px;color:var(--mut);background:var(--bg);border-radius:8px;padding:8px 10px;margin:0 0 14px}
+h3{font-size:14px;margin:18px 0 6px;font-weight:600}h3:first-of-type{margin-top:0}
+.sec-k{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);font-weight:500}
+.ev{border:1px solid var(--line);border-radius:8px;margin:5px 0;overflow:hidden}
+.ev summary{list-style:none;cursor:pointer;padding:7px 10px;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.ev summary::-webkit-details-marker{display:none}
+.trig{background:var(--whenbg);border-left:3px solid var(--when);padding:1px 7px;border-radius:0 4px 4px 0;font-weight:500;font-size:14px}
+.eff{font-size:13.5px;color:var(--ink)}.eff b{font-weight:600}.chk{font-size:12px;color:var(--mut)}
+.lines{background:#fafbfc;border-top:1px solid var(--line);padding:6px 10px;font-size:12.5px;font-family:ui-monospace,Menlo,monospace;color:#333}
+.lines div{padding:1px 0}
+.heading{font-weight:600;font-size:13px;color:#7a4b00;margin:12px 0 2px}
+.chip{display:inline-block;background:var(--databg);color:#0b5c4b;border-radius:4px;padding:0 6px;font-size:13px;margin:1px 2px;cursor:pointer;border:1px solid transparent}
+.chip.on{border-color:var(--data);background:#c7ece2}
+.shot{position:relative;display:inline-block;max-width:100%}
+.shot img{display:block;max-width:100%;border-radius:8px;border:1px solid var(--line)}
+.box{position:absolute;border:1.5px solid rgba(47,111,219,.0);border-radius:4px;cursor:pointer}
+.box.has{border-color:rgba(47,111,219,.55);background:rgba(47,111,219,.06)}
+.box.sel{border-color:#e2471b;background:rgba(226,71,27,.14);border-width:2px}
+.box .tag{position:absolute;top:-9px;left:-4px;background:var(--do);color:#fff;font-size:10px;border-radius:8px;padding:0 5px;line-height:16px;display:none}
+.box.has .tag{display:block}
+.ann{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:720px){.ann{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.card h4{margin:0 0 6px;font-size:15px}.card .row{margin:4px 0}.k{color:var(--mut);font-size:12.5px;display:block}
+.flow{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:10px}
+.col{display:flex;flex-direction:column;gap:6px}
+.pill{border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:13px;background:#fff}
+.pill.w{border-left:3px solid var(--when)}.pill.r{border-left:3px solid var(--do)}.pill.s{border-left:3px solid #8a63d2}
+.store{background:var(--databg);border:2px solid var(--data);border-radius:10px;padding:12px 14px;text-align:center;min-width:110px}
+.store b{display:block;font-size:16px}.store span{font-size:12px;color:#0b5c4b}
+.arrow{color:var(--mut);font-size:12px;text-align:center}
+.colh{font-size:12px;color:var(--mut);font-weight:600;margin-bottom:2px}
+.empty{color:var(--mut);font-size:13px;font-style:italic}
+svg text{font-family:system-ui,sans-serif}
+.navstrip{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#f3effc;border:1px dashed #8a63d2;border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:10px}
+.toggle{font-size:13px;display:flex;gap:6px;align-items:center;margin:6px 0 10px;color:var(--mut)}
+.verdict{margin-top:14px;font-size:13px;border-top:1px solid var(--line);padding-top:10px;color:var(--mut)}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);gap:6px;align-items:center;margin:6px 0}
+.tr .arr{text-align:center;color:var(--mut)}
+.guard{display:block;font-size:12px;color:#7a4b00;background:var(--whenbg);border-radius:4px;padding:1px 6px;margin-top:3px}
+.chg{display:block;font-size:12px;color:var(--mut)}
+.quiet{color:var(--mut);font-size:12.5px;margin:2px 0 2px 4px}
+.tlist{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.tbtn{display:flex;gap:8px;align-items:center;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+.tbtn.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.ok{color:#1b7f4b;font-weight:600}.bad{color:#c0392b;font-weight:600}
+.exp{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;margin:2px 0}
+pre.md{background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12.5px;white-space:pre-wrap;margin:8px 0 0}
+</style></head><body>
+<header><h1>App Builder: zoom-out prototypes</h1>
+<p class="sub">Generated from real templates (no AI). Pick an app, then compare the four views.</p>
+<div class="bar" id="apps"></div>
+<div class="tabs" id="tabs"></div></header>
+<main><div class="panel" id="panel"></div></main>
+<script src="data.js"></script>
+<script>
+const VIEWS=[['tests','Tests → use cases'],['summary','Text summary'],['screen','Annotated screen'],['data','Data diagram'],['map','Screen map']];
+let app=Object.keys(APPS)[2]==='story-guide'?'loan-tracker':Object.keys(APPS)[0],view='summary',selData=null,selObj=null,allData=false,showShared=false;
+const T={'canteen':'Canteen orders (new)','memory-match':'Memory Match','lesson-journal':'Values journal','story-guide':'Story guide','jam-pad':'Jam Pad','loan-tracker':'Loan Tracker'};
+const $=(s)=>document.querySelector(s);
+const esc=(s)=>String(s).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function bar(){$('#apps').innerHTML=Object.keys(APPS).map(k=>`<button class="${k===app?'on':''}" data-a="${k}">${T[k]||k}</button>`).join('');
+$('#tabs').innerHTML=VIEWS.map(([k,l])=>`<button class="${k===view?'on':''}" data-v="${k}">${l}</button>`).join('');}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-v],[data-d],[data-o]');if(!t)return;
+if(t.dataset.a){app=t.dataset.a;selData=null;selObj=null}if(t.dataset.v)view=t.dataset.v;if(t.dataset.d){selData=t.dataset.d;if(view!=='data'){}}if(t.dataset.o)selObj=t.dataset.o;render()});
+document.addEventListener('change',e=>{if(e.target.id==='alld'){allData=e.target.checked;render()}if(e.target.id==='shs'){showShared=e.target.checked;render()}});
+const chips=(arr)=>arr.map(n=>`<span class="chip" data-d="${esc(n)}">${esc(n)}</span>`).join(' ');
+function effects(ev){const b=[];if(ev.changes.length)b.push('<b>changes</b> '+chips(ev.changes));if(ev.calls.length)b.push('<b>calls</b> '+ev.calls.map(esc).join(', '));if(ev.goes.length)b.push('<b>goes to</b> '+ev.goes.map(esc).join(', '));if(ev.says)b.push('shows a message');if(!b.length&&ev.reads.length)b.push('<b>uses</b> '+chips(ev.reads));if(!b.length)b.push('updates what\'s on screen');return b.join(' · ')}
+function summary(A){let h=`<p class="note">One line per trigger: what starts it and what it changes. Tap a line for the full event. Tap a green name to see it in the data diagram.</p>`;
+for(const s of A.sections){h+=`<h3><span class="sec-k">${s.kind==='function'?'Function':s.kind==='all'?'Every screen':'Screen'}</span><br>${esc(s.title.replace(/^(Screen|Function) /,''))}</h3>`;
+for(const ev of s.events){if(ev.heading!==undefined&&!ev.label){h+=`<div class="heading">${esc(ev.heading)}</div>`;continue}
+h+=`<details class="ev"><summary><span class="trig">${s.kind==='function'?'When called':esc(ev.label)}</span><span class="eff">${effects(ev)}</span>${ev.checks?`<span class="chk">${ev.checks} check${ev.checks>1?'s':''} inside</span>`:''}</summary><div class="lines">${ev.lines.map(l=>`<div style="padding-left:${l.depth*14}px"><span style="color:#b07400">${esc(l.cond)}</span>${l.acts.length?' → '+esc(l.acts.join('; ')):''}</div>`).join('')}</div></details>`}}
+const n=A.sections.reduce((a,s)=>a+s.events.reduce((b,e)=>b+(e.lines?e.lines.length:0),0),0),top=A.sections.reduce((a,s)=>a+s.events.filter(e=>e.label).length,0);
+h+=`<div class="verdict">${n} events in the sheet → ${top} summary lines. ${A.sections.some(s=>s.events.some(e=>e.heading&&!e.label))?'Headings come from event comments written by the app\'s author.':'No headings: this template has no event comments.'}</div>`;return h}
+function screen(A){const S=A.shot;if(!S)return '<p class="empty">No picture.</p>';
+const info=(n)=>A.objs[n]||null;
+let boxes=S.items.map(b=>{const o=info(b.name),has=o&&(o.triggers.length||o.changedBy.length||o.shows);if(!has)return '';
+return `<div class="box has ${selObj===b.name?'sel':''}" data-o="${esc(b.name)}" style="left:${b.x/S.w*100}%;top:${b.y/S.h*100}%;width:${b.w/S.w*100}%;height:${b.h/S.h*100}%"></div>`}).join('');
+const o=selObj&&info(selObj);
+let card=o?`<div class="card"><h4>${esc(selObj)}</h4>${o.triggers.length?`<div class="row"><span class="k">Starts</span>${o.triggers.map(esc).join('<br>')}</div>`:''}${o.changedBy.length?`<div class="row"><span class="k">Changed by</span>${o.changedBy.map(esc).join('<br>')}</div>`:''}${o.shows?`<div class="row"><span class="k">Shows</span>${chips([o.shows])}</div>`:''}</div>`:`<div class="card empty">Tap a highlighted object to see what it does and what changes it.</div>`;
+return `<p class="note">The real running screen. Objects that start or are changed by events are outlined. ${A.screens.length>1?'First screen only in this prototype.':''}</p><div class="ann"><div class="shot"><img src="${A.img}" alt="App screen">${boxes}</div>${card}</div>`}
+function data(A){const names=Object.keys(A.data);if(!names.length)return '<p class="empty">This app keeps no data.</p>';
+if(!selData||!A.data[selData])selData=Object.entries(A.data).sort((a,b)=>(b[1].changedBy.length+b[1].readBy.length+b[1].shownBy.length)-(a[1].changedBy.length+a[1].readBy.length+a[1].shownBy.length))[0][0];
+let h=`<p class="note">A simplified data flow diagram: what changes a piece of data, and what uses or shows it. Focused on one item at a time.</p><div>${names.map(n=>`<span class="chip ${n===selData?'on':''}" data-d="${esc(n)}">${esc(n)}</span>`).join(' ')}</div>`;
+h+=`<label class="toggle"><input type="checkbox" id="alld" ${allData?'checked':''}> Show everything at once (to see why focus helps)</label>`;
+if(allData)return h+allDiagram(A);
+const d=A.data[selData];const p=(arr,c)=>arr.length?arr.map(x=>typeof x==='string'?`<div class="pill ${c}">${esc(x)}</div>`:`<div class="pill ${c}">${esc(x.t)}<div class="chk">${esc(x.where)}</div></div>`).join(''):'<div class="empty">nothing</div>';
+const fixed=!d.changedBy.length;
+h+=`<div class="flow"><div class="col"><div class="colh">Changed by</div>${fixed?'<div class="empty">nothing: fixed data, set when the app starts</div>':p(d.changedBy,'w')}</div><div><div class="arrow">→</div><div class="store"><b>${esc(selData)}</b><span>${d.kind}${d.remembered?' · remembered':''}</span></div><div class="arrow">→</div></div><div class="col"><div class="colh">Used by</div>${p(d.readBy,'r')}${d.shownBy.length?`<div class="colh" style="margin-top:6px">Shown in</div>${p(d.shownBy,'s')}`:''}</div></div>`;
+return h}
+function allDiagram(A){const key=x=>x.where.split(' · ')[0]+': '+x.t;const ev=[...new Set(Object.values(A.data).flatMap(d=>[...d.changedBy,...d.readBy].map(key)))];const ds=Object.keys(A.data);
+const H=Math.max(ev.length,ds.length)*26+20,W=760;const ey=(i)=>20+i*((H-30)/Math.max(ev.length-1,1)),dy=(i)=>20+i*((H-30)/Math.max(ds.length-1,1));
+let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-height:640px">`;
+ds.forEach((n,j)=>{const d=A.data[n];ev.forEach((e,i)=>{if(d.changedBy.map(key).includes(e))s+=`<line x1="300" y1="${ey(i)}" x2="470" y2="${dy(j)}" stroke="#f3a712" stroke-opacity=".55"/>`;if(d.readBy.map(key).includes(e))s+=`<line x1="300" y1="${ey(i)}" x2="470" y2="${dy(j)}" stroke="#2f6fdb" stroke-opacity=".35" stroke-dasharray="3 3"/>`})});
+ev.forEach((e,i)=>s+=`<text x="294" y="${ey(i)+4}" text-anchor="end" font-size="11" fill="#333">${esc(e.length>44?e.slice(0,42)+'…':e)}</text>`);
+ds.forEach((n,j)=>s+=`<rect x="472" y="${dy(j)-9}" width="${n.length*7+14}" height="18" rx="4" fill="#e3f5f0" stroke="#138a72"/><text x="479" y="${dy(j)+4}" font-size="11" fill="#0b5c4b">${esc(n)}</text>`);
+return s+`</svg><p class="chk">Orange: changes · blue dashed: uses</p>`}
+function map(A){if(A.screens.length<2)return `<p class="note">One-screen app: nothing to map. A map earns its place only once there are several screens.</p>`;
+const shared=A.links.filter(l=>l.shared),journey=A.links.filter(l=>showShared||!l.shared);
+const cols={};A.screens.forEach(s=>{const d=s.depth??9;(cols[d]??=[]).push(s.name)});const keys=Object.keys(cols).map(Number).sort((a,b)=>a-b);
+const pos={};const W=720,cw=W/keys.length;let H=0;keys.forEach((k,ci)=>cols[k].forEach((n,ri)=>{pos[n]={x:ci*cw+cw/2,y:50+ri*90};H=Math.max(H,pos[n].y+60)}));
+let s=`<svg viewBox="0 0 ${W} ${H}" width="100%"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#777"/></marker></defs>`;
+journey.forEach(l=>{const a=pos[l.from],b=pos[l.to];if(!a||!b)return;const back=b.x<a.x-1;const mx=(a.x+b.x)/2,my=(a.y+b.y)/2+(back?55:0)+(a.y===b.y&&!back?-22:0);
+let ang=Math.atan2(b.y-my,b.x-mx),ex=b.x-Math.cos(ang)*58,ey=b.y-Math.sin(ang)*22;let sx=a.x,sy=a.y;if(Math.abs(a.x-b.x)<1){const dir=b.y>a.y?1:-1,off=dir>0?38:-38;sx=a.x+off;sy=a.y+dir*20;ex=b.x+off;ey=b.y-dir*20;}
+s+=`<path d="M${sx} ${sy} Q${Math.abs(a.x-b.x)<1?sx:mx} ${my} ${ex} ${ey}" fill="none" stroke="${l.shared?'#8a63d2':'#888'}" stroke-width="1.3" ${l.shared?'stroke-dasharray="4 3"':''} marker-end="url(#ar)"><title>${esc(l.why)}</title></path>`});
+Object.entries(pos).forEach(([n,p])=>s+=`<rect x="${p.x-56}" y="${p.y-20}" width="112" height="40" rx="6" fill="#fff" stroke="#556" /><text x="${p.x}" y="${p.y+5}" text-anchor="middle" font-size="13">${esc(n)}</text>`);
+s+='</svg>';
+const strip=shared.length?`<div class="navstrip"><b>From any screen:</b> ${[...new Set(shared.map(l=>l.why.replace(/ \(all screens\)/,'')+' → '+l.to))].map(esc).join(' · ')}</div>`:'';
+const sh=Object.entries(A.data).map(([n,d])=>[n,[...new Set([...d.changedBy,...d.readBy].map(x=>x.where.split(' · ')[0]).filter(w=>/ screen$/.test(w)).map(w=>w.replace(/ screen$/,'')))]]).filter(([,s])=>s.length>1);
+const dl=sh.length?`<div class="navstrip" style="background:#e3f5f0;border-color:#138a72"><b>Data shared between screens:</b> ${sh.map(([n,s])=>`<span class="chip" data-d="${esc(n)}" data-v="data">${esc(n)}</span> ${s.map(esc).join(', ')}`).join(' · ')}</div>`:'';
+s+=dl;
+return `<p class="note">Built from "Go to screen" actions. Shared navigation (on the All screens sheet) is shown once as a strip instead of an arrow from every screen.</p>${strip}<label class="toggle"><input type="checkbox" id="shs" ${showShared?'checked':''}> Draw shared navigation as arrows instead (${shared.length} extra)</label>${s}<p class="chk">${A.links.length} links in total; ${journey.length} drawn.</p>`}
+
+let selTest=0,testMode='one';
+const gclean=(g)=>g.replace(/Compare /g,'').replace(/≠ ""/g,'is not empty').replace(/NameInput text/g,'NameInput');
+function tests(A){if(!A.tests)return `<p class="note">No tests written for this app yet. Switch to Canteen orders to see tests in action.</p>`;
+const T=A.tests;const groups={};T.forEach((t,i)=>{const k=t.name.split(' with ')[0];(groups[k]??=[]).push(i)});
+let h=`<p class="note">Each test is written in Markdown (steps + expected results), replayed in the real App Builder engine, and recorded. The use-case diagram is drawn from what actually ran: no comments or guessing.</p><div class="tlist">`;
+h+=T.map((t,i)=>`<button class="tbtn ${testMode==='one'&&i===selTest?'on':''}" data-t="${i}"><span class="${t.pass?'ok':'bad'}">${t.pass?'✓':'✗'}</span>${esc(t.name)}<span class="chk" style="margin-left:auto">${t.steps.length} steps</span></button>`).join('');
+for(const [k,ix] of Object.entries(groups))if(ix.length>1)h+=`<button class="tbtn ${testMode==='merge'?'on':''}" data-m="${esc(k)}"><span style="color:#8a63d2">⧉</span>Merged use case: ${esc(k)}<span class="chk" style="margin-left:auto">${ix.length} tests</span></button>`;
+h+='</div>';
+if(testMode==='merge'){const k=Object.keys(groups).find(k=>groups[k].length>1);return h+merged(k,groups[k].map(i=>T[i]))}
+const t=T[selTest];
+h+=`<h3>${esc(t.name)} — use-case diagram</h3>`;
+let quiet=[];
+const flush=()=>{if(quiet.length){h+=`<div class="quiet">… ${quiet.map(esc).join(' · ')} <span class="chk">(no data changed)</span></div>`;quiet=[]}};
+for(const s of t.steps){const main=s.events.find(e=>e.depth===0)||s.events[0];const guard=s.events.find(e=>e.guard);
+if(!s.changes.length&&!guard){quiet.push(s.step+(s.goes?' → '+s.goes:''));continue}flush();
+const left=`<div class="pill w">${esc(s.step)}<span class="chg">${main?esc(main.where+(main.heading?' · '+main.heading:'')):''}</span>${guard?`<span class="guard">only if ${esc(gclean(guard.guard))}</span>`:''}</div>`;
+const right=s.changes.length?s.changes.map(c=>`<div class="pill r" style="border-left-color:var(--data)"><b>${esc(c.name)}</b><span class="chg">${esc(c.what)}</span></div>`).join(''):`<div class="empty">no data changed</div>`;
+h+=`<div class="tr">${left}<div class="arr">→</div><div class="col">${right}</div></div>`}
+flush();
+h+=`<h3>Expected results</h3>`+t.expect.map(x=>`<div class="exp"><span class="${x.pass?'ok':'bad'}">${x.pass?'✓':'✗'}</span> ${esc(x.text)}${x.pass?'':' (got '+esc(x.actual)+')'}</div>`).join('');
+h+=`<details style="margin-top:10px"><summary class="chk" style="cursor:pointer">Show the test as Markdown</summary><pre class="md">${esc(t.md)}</pre></details>`;
+return h}
+function merged(k,ts){const rows=new Map();
+for(const t of ts)for(const s of t.steps){const guard=s.events.find(e=>e.guard);const main=s.events.find(e=>e.depth===0)||s.events[0];if(!main||(!s.changes.length&&!guard))continue;
+const key=main.topLabel+'|'+(guard?guard.guard:'');if(!rows.has(key))rows.set(key,{main,guard,changes:new Map(),tests:new Set()});const r=rows.get(key);r.tests.add(t.name);s.changes.forEach(c=>r.changes.set(c.name,c.what.replace(/\(.*\)/,'').replace(/[\d.]+ → [\d.]+/,'changes')))}
+let h=`<h3>Use case: ${esc(k)} — merged from ${ts.length} tests</h3><p class="chk" style="margin:0 0 8px">Each path appears once, labelled with the condition that sends data down it.</p>`;
+for(const r of rows.values())h+=`<div class="tr"><div class="pill w">${esc(r.main.topLabel)}<span class="chg">${esc(r.main.where+(r.main.heading?' · '+r.main.heading:''))}</span>${r.guard?`<span class="guard">${/^otherwise/.test(r.guard.guard)?'otherwise':'only if '+esc(gclean(r.guard.guard))}</span>`:''}</div><div class="arr">→</div><div class="col">${r.changes.size?[...r.changes].map(([n,w])=>`<div class="pill r" style="border-left-color:var(--data)"><b>${esc(n)}</b><span class="chg">${esc(w)}</span></div>`).join(''):'<div class="empty">no data changed (shows a message)</div>'}</div></div>`;
+return h}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-m]');if(!t)return;if(t.dataset.t){selTest=+t.dataset.t;testMode='one'}else testMode='merge';render()});
+function render(){bar();const A=APPS[app];$('#panel').innerHTML={tests,summary,screen,data,map}[view](A)}
+app='canteen';view='tests';render();
+</script></body></html>

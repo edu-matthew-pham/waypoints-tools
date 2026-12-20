@@ -1,0 +1,555 @@
+[
+ {
+  "name": "Place an order",
+  "steps": [
+   {
+    "step": "Click MenuList row 0",
+    "screen": "Menu",
+    "goes": null,
+    "events": [
+     {
+      "where": "Menu screen",
+      "heading": "Choosing food",
+      "topLabel": "An item in MenuList is clicked",
+      "guard": null,
+      "depth": 0
+     }
+    ],
+    "changes": [
+     {
+      "name": "Total",
+      "what": "0 → 6.5"
+     },
+     {
+      "name": "Cart",
+      "what": "added 1 row (0 rows → 1 row)"
+     }
+    ],
+    "error": null
+   },
+   {
+    "step": "Click MenuList row 2",
+    "screen": "Menu",
+    "goes": null,
+    "events": [
+     {
+      "where": "Menu screen",
+      "heading": "Choosing food",
+      "topLabel": "An item in MenuList is clicked",
+      "guard": null,
+      "depth": 0
+     }
+    ],
+    "changes": [
+     {
+      "name": "Total",
+      "what": "6.5 → 9.5"
+     },
+     {
+      "name": "Cart",
+      "what": "added 1 row (1 row → 2 rows)"
+     }
+    ],
+    "error": null
+   },
+   {
+    "step": "Click NavCart",
+    "screen": "Menu",
+    "goes": "Cart",
+    "events": [
+     {
+      "where": "Every screen",
+      "heading": "Every screen: the same nav bar along the top",
+      "topLabel": "NavCart is clicked",
+      "guard": null,
+      "depth": 0
+     },
+     {
+      "where": "Cart screen",
+      "heading": "Checking the cart",
+      "topLabel": "On start of screen",
+      "guard": null,
+      "depth": 0
+     }
+    ],
+    "changes": [],
+    "error": null
+   },
+   {
+    "step": "Type \"Ava\" in NameInput",
+    "screen": "Cart",
+    "goes": null,
+    "events": [],
+    "changes": [],
+    "error": null
+   },
+   {
+    "step": "Click PlaceBtn",
+    "screen": "Cart",
+    "goes": null,
+    "events": [
+     {
+      "where": "Cart screen",
+      "heading": "Placing the order",
+      "topLabel": "PlaceBtn is clicked",
+      "guard": null,
+      "depth": 0
+     },
+     {
+      "where": "Cart screen",
+      "heading": "Placing the order",
+      "topLabel": "PlaceBtn is clicked",
+      "guard": "NameInput text ≠ \"\" and Compare count(Cart) > 0",
+      "depth": 1
+     }
+    ],
+    "changes": [
+     {
+      "name": "Total",
+      "what": "9.5 → 0"
+     },
+     {
+      "name": "NextNumber",
+      "what": "1 → 2"
+     },
+     {
+      "name": "Cart",
+      "what": "cleared (2 rows → 0 rows)"
+     },
+     {
+      "name": "Orders",
+      "what": "added 1 row (0 rows → 1 row)"
+     }
+    ],
+    "error": null
+   }
+  ],
+  "expect": [
+   {
+    "text": "count(Orders) == 1",
+    "pass": true,
+    "actual": "1"
+   },
+   {
+    "text": "Orders[0].status == \"New\"",
+    "pass": true,
+    "actual": "\"New\""
+   },
+   {
+    "text": "Orders[0].total == 9.5",
+    "pass": true,
+    "actual": "9.5"
+   },
+   {
+    "text": "Total == 0",
+    "pass": true,
+    "actual": "0"
+   },
+   {
+    "text": "count(Cart) == 0",
+    "pass": true,
+    "actual": "0"
+   }
+  ],
+  "pass": true
+ },
+ {
+  "name": "Place an order with an empty cart",
+  "steps": [
+   {
+    "step": "Click NavCart",
+    "screen": "Menu",
+    "goes": "Cart",
+    "events": [
+     {
+      "where": "Every screen",
+      "heading": "Every screen: the same nav bar along the top",
+      "topLabel": "NavCart is clicked",
+      "guard": null,
+      "depth": 0
+     },
+     {
+      "where": "Cart screen",
+      "heading": "Checking the cart",
+      "topLabel": "On start of screen",
+      "guard": null,
+      "depth": 0
+     }
+    ],
+    "changes": [],
+    "error": null
+   },
+   {
+    "step": "Type \"Ava\" in NameInput",
+    "screen": "Cart",
+    "goes": null,
+    "events": [],
+    "changes": [],
+    "error": null
+   },
+   {
+    "step": "Click PlaceBtn",
+    "screen": "Cart",
+    "goes": null,
+    "events": [
+     {
+      "where": "Cart screen",
+      "heading": "Placing the order",
+      "topLabel": "PlaceBtn is clicked",
+      "guard": null,
+      "depth": 0
+     },
+     {
+      "where": "Cart screen",
+      "heading": "Placing the order",
+      "topLabel": "PlaceBtn is clicked",
+      "guard": "otherwise (not: NameInput text ≠ \"\" and Compare count(Cart) > 0)",
+      "depth": 1
+     }
+    ],
+    "changes": [],
+    "error": null
+   }
+  ],
+  "expect": [
+   {
+    "text": "count(Orders) == 0",
+    "pass": true,
+    "actual": "0"
+   },
+   {
+    "text": "CartMsg.text == \"Add something to your cart and type your name first.\"",
+    "pass": true,
+    "actual": "\"Add something to your cart and type your name first.\""
+   }
+  ],
+  "pass": true
+ },
+ {
+  "name": "Removing an item lowers the total",
+  "steps": [
+   {
+    "step": "Click MenuList row 0",
+    "screen": "Menu",
+    "goes": null,
+    "events": [
+     {
+      "where": "Menu screen",
+      "heading": "Choosing food",
+      "topLabel": "An item in MenuList is clicked",
+      "guard": null,
+      "depth": 0
+     }
+    ],
+    "changes": [
+     {
+      "name": "Total",
+      "what": "0 → 6.5"
+     },
+     {
+      "name": "Cart",
+      "what": "added 1 row (0 rows → 1 row)"
+     }
+    ],
+    "error": null
+   },
+   {
+    "step": "Click MenuList row 4",
+    "screen": "Menu",
+    "goes": null,
+    "events": [
+     {
+      "where": "Menu screen",
+      "heading": "Choosing food",
+      "topLabel": "An item in MenuList is clicked",
+      "guard": null,
+      "depth": 0
+     }
+    ],
+    "changes": [
+     {
+      "name": "Total",
+      "what": "6.5 → 8.5"
+     },
+     {
+      "name": "Cart",
+      "what": "added 1 row (1 row → 2 rows)"
+     }
+    ],
+    "error": null
+   },
+   {
+    "step": "Click NavCart",
+    "screen": "Menu",
+    "goes": "Cart",
+    "events": [
+     {
+      "where": "Every screen",
+      "heading": "Every screen: the same nav bar along the top",
+      "topLabel": "NavCart is clicked",
+      "guard": null,
+      "depth": 0
+     },
+     {
+      "where": "Cart screen",
+      "heading": "Checking the cart",
+      "topLabel": "On start of screen",
+      "guard": null,
+      "depth": 0
+     }
+    ],
+    "changes": [],
+    "error": null
+   },
+   {
+    "step": "Click CartList row 0",
+    "screen": "Cart",
+    "goes": null,
+    "events": [
+     {
+      "where": "Cart screen",
+      "heading": "Checking the cart",
+      "topLabel": "An item in CartList is clicked",
+      "guard": null,
+      "depth": 0
+     }
+    ],
+    "changes": [
+     {
+      "name": "Total",
+      "what": "8.5 → 2"
+     },
+     {
+      "name": "Cart",
+      "what": "removed 1 row (2 rows → 1 row)"
+     }
+    ],
+    "error": null
+   }
+  ],
+  "expect": [
+   {
+    "text": "Total == 2",
+    "pass": true,
+    "actual": "2"
+   },
+   {
+    "text": "count(Cart) == 1",
+    "pass": true,
+    "actual": "1"
+   }
+  ],
+  "pass": true
+ },
+ {
+  "name": "Order from menu to collection",
+  "steps": [
+   {
+    "step": "Click MenuList row 1",
+    "screen": "Menu",
+    "goes": null,
+    "events": [
+     {
+      "where": "Menu screen",
+      "heading": "Choosing food",
+      "topLabel": "An item in MenuList is clicked",
+      "guard": null,
+      "depth": 0
+     }
+    ],
+    "changes": [
+     {
+      "name": "Total",
+      "what": "0 → 7"
+     },
+     {
+      "name": "Cart",
+      "what": "added 1 row (0 rows → 1 row)"
+     }
+    ],
+    "error": null
+   },
+   {
+    "step": "Click ToCartBtn",
+    "screen": "Menu",
+    "goes": "Cart",
+    "events": [
+     {
+      "where": "Menu screen",
+      "heading": "Choosing food",
+      "topLabel": "ToCartBtn is clicked",
+      "guard": null,
+      "depth": 0
+     },
+     {
+      "where": "Cart screen",
+      "heading": "Checking the cart",
+      "topLabel": "On start of screen",
+      "guard": null,
+      "depth": 0
+     }
+    ],
+    "changes": [],
+    "error": null
+   },
+   {
+    "step": "Type \"Ben\" in NameInput",
+    "screen": "Cart",
+    "goes": null,
+    "events": [],
+    "changes": [],
+    "error": null
+   },
+   {
+    "step": "Click PlaceBtn",
+    "screen": "Cart",
+    "goes": null,
+    "events": [
+     {
+      "where": "Cart screen",
+      "heading": "Placing the order",
+      "topLabel": "PlaceBtn is clicked",
+      "guard": null,
+      "depth": 0
+     },
+     {
+      "where": "Cart screen",
+      "heading": "Placing the order",
+      "topLabel": "PlaceBtn is clicked",
+      "guard": "NameInput text ≠ \"\" and Compare count(Cart) > 0",
+      "depth": 1
+     }
+    ],
+    "changes": [
+     {
+      "name": "Total",
+      "what": "7 → 0"
+     },
+     {
+      "name": "NextNumber",
+      "what": "1 → 2"
+     },
+     {
+      "name": "Cart",
+      "what": "cleared (1 row → 0 rows)"
+     },
+     {
+      "name": "Orders",
+      "what": "added 1 row (0 rows → 1 row)"
+     }
+    ],
+    "error": null
+   },
+   {
+    "step": "Click NavKitchen",
+    "screen": "Cart",
+    "goes": "Kitchen",
+    "events": [
+     {
+      "where": "Every screen",
+      "heading": "Every screen: the same nav bar along the top",
+      "topLabel": "NavKitchen is clicked",
+      "guard": null,
+      "depth": 0
+     },
+     {
+      "where": "Kitchen screen",
+      "heading": "Making the food",
+      "topLabel": "On start of screen",
+      "guard": null,
+      "depth": 0
+     }
+    ],
+    "changes": [],
+    "error": null
+   },
+   {
+    "step": "Click KitchenList row 0",
+    "screen": "Kitchen",
+    "goes": null,
+    "events": [
+     {
+      "where": "Kitchen screen",
+      "heading": "Making the food",
+      "topLabel": "An item in KitchenList is clicked",
+      "guard": null,
+      "depth": 0
+     }
+    ],
+    "changes": [
+     {
+      "name": "Orders",
+      "what": "row 0 status: \"New\" → \"Ready\" (1 row → 1 row)"
+     }
+    ],
+    "error": null
+   },
+   {
+    "step": "Click NavCollect",
+    "screen": "Kitchen",
+    "goes": "Collect",
+    "events": [
+     {
+      "where": "Every screen",
+      "heading": "Every screen: the same nav bar along the top",
+      "topLabel": "NavCollect is clicked",
+      "guard": null,
+      "depth": 0
+     },
+     {
+      "where": "Collect screen",
+      "heading": "Handing food over",
+      "topLabel": "On start of screen",
+      "guard": null,
+      "depth": 0
+     }
+    ],
+    "changes": [],
+    "error": null
+   },
+   {
+    "step": "Click ReadyList row 0",
+    "screen": "Collect",
+    "goes": null,
+    "events": [
+     {
+      "where": "Collect screen",
+      "heading": "Handing food over",
+      "topLabel": "An item in ReadyList is clicked",
+      "guard": null,
+      "depth": 0
+     }
+    ],
+    "changes": [
+     {
+      "name": "Takings",
+      "what": "0 → 7"
+     },
+     {
+      "name": "Orders",
+      "what": "row 0 status: \"Ready\" → \"Collected\" (1 row → 1 row)"
+     }
+    ],
+    "error": null
+   }
+  ],
+  "expect": [
+   {
+    "text": "Orders[0].status == \"Collected\"",
+    "pass": true,
+    "actual": "\"Collected\""
+   },
+   {
+    "text": "Takings == 7",
+    "pass": true,
+    "actual": "7"
+   },
+   {
+    "text": "count(Orders) == 1",
+    "pass": true,
+    "actual": "1"
+   }
+  ],
+  "pass": true
+ }
+]
