@@ -864,6 +864,13 @@ text › Reading). Nothing else changes.
 **2.4.1 (14 Dec 2026):** an Image with no picture prints `picture: none` in event text, so it reads back empty
 (before, it read back as the default star; issue log 24). Every lesson project now round-trips.
 
+**2.6.0 (21 Dec 2026):** the front door. "(prototype)" is gone from the name. A **For teachers** page
+(`teachers.html`, written by `tools/build.mjs` from `tools/showcase.mjs` and the template list; pictures by
+`tools/teacher-pictures.mjs`) shows eight apps to open, the four levels, privacy and every template, linked from the top
+bar (a cap icon, labelled in ⋯ More) and the Templates dialog. `#template=<id>` opens a fresh copy of a template (your app
+goes to Recent). `tools/app-steps.mjs` (click, type, choose, row, draw, wait in a running app) makes the guide's and the
+For teachers pictures, and the tutorials' `appPicture:` pictures. Apps are unchanged.
+
 ## Recent apps and Undo after New (26 Nov 2026)
 
 Loading another app (New, a sample, Open, Start again, a recent app) never loses the one you had: it goes into **Recent**
