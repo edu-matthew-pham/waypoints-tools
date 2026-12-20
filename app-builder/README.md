@@ -871,6 +871,11 @@ bar (a cap icon, labelled in ⋯ More) and the Templates dialog. `#template=<id>
 goes to Recent). `tools/app-steps.mjs` (click, type, choose, row, draw, wait in a running app) makes the guide's and the
 For teachers pictures, and the tutorials' `appPicture:` pictures. Apps are unchanged.
 
+**2.6.1 (21 Dec 2026):** keys keep working after a button changes screen. The clicked button went away with the old
+screen and took the keyboard focus with it, so an app such as a reaction timer (Start, then Space) heard no keys until
+it was clicked again; the app now takes the focus back (`ui/stage.js`, test `keys-focus`). `tools/app-steps.mjs` gains
+`key:` and `click: [Name, n]`.
+
 ## Recent apps and Undo after New (26 Nov 2026)
 
 Loading another app (New, a sample, Open, Start again, a recent app) never loses the one you had: it goes into **Recent**

@@ -165,6 +165,15 @@ export class Stage {
       this.el.addEventListener('focusin', () => this.el.classList.add('kb-focus'));
       this.el.addEventListener('focusout', (e) => {
         if (this.el.contains(e.relatedTarget)) return;
+        // A clicked button that goes away (Go to screen redraws the stage) takes the focus with it, so keys would stop
+        // reaching the app until it was clicked again (21 Dec 2026: a reaction timer's Start, then Space). If the focus
+        // fell to the page because the focused object was removed, give it back to the app.
+        if (!e.relatedTarget) {
+          const gone = e.target;
+          setTimeout(() => {
+            if (!gone.isConnected && this.el.isConnected && (document.activeElement === document.body || !document.activeElement)) this.el.focus({ preventScroll: true });
+          }, 0);
+        }
         this.el.classList.remove('kb-focus');
         this.on.keysReset?.(); // a key released while the app wasn't focused would otherwise stay "held"
       });

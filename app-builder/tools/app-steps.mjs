@@ -7,9 +7,10 @@
 //   { choose: ['SortBox', 'Price'] }    pick an option in a Dropdown (by its text)
 //   { row: ['SongTable', 1] }           click a row of a List or Table (counting from 0, as App Builder does)
 //   { draw: 'Canvas' }                 a wavy line across a Drawing space
+//   { key: 'Space' }                   press a key in the app (Space, Enter, A, ArrowUp…)
 //   { wait: 500 }                      wait (ms), for timers
 // Names are the app's object names. Throws when an object is missing or hidden, so a picture never quietly shows the wrong thing.
-export const STEP_KINDS = ['click', 'type', 'choose', 'row', 'draw', 'wait'];
+export const STEP_KINDS = ['click', 'type', 'choose', 'row', 'draw', 'key', 'wait'];
 
 /** Problems with a list of steps (for validators): [] when fine. */
 export function stepProblems(steps) {
@@ -24,6 +25,7 @@ export function stepProblems(steps) {
     if (k === 'type' && !(Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && v[1] != null)) out.push(`step ${i + 1}: type needs [object name, text]`);
     if (k === 'choose' && !(Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && v[1] != null)) out.push(`step ${i + 1}: choose needs [object name, option text]`);
     if (k === 'row' && !(Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && Number.isInteger(v[1]) && v[1] >= 0)) out.push(`step ${i + 1}: row needs [object name, position from 0]`);
+    if (k === 'key' && !(typeof v === 'string' && v.trim())) out.push(`step ${i + 1}: key needs a key name, such as Space`);
     if (k === 'wait' && !(Number.isFinite(v) && v >= 0 && v <= 10000)) out.push(`step ${i + 1}: wait needs milliseconds, 0 to 10000`);
   });
   return out;
@@ -53,6 +55,10 @@ export async function doSteps(p, steps = []) {
       const r = (await found(s.row[0])).locator(`.lst-row[data-index='${s.row[1]}']`).first();
       if (!(await r.count())) throw new Error(`${s.row[0]} has no row ${s.row[1]} (rows count from 0)`);
       await r.click();
+    }
+    if (s.key) { // the app hears keys while its stage has the keyboard
+      await p.locator('.view-run .stage').first().focus();
+      await p.keyboard.press(String(s.key) === 'Space' ? ' ' : String(s.key));
     }
     if (s.draw) { // a wavy line across the drawing space
       const b = await (await found(s.draw)).boundingBox();
