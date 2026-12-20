@@ -152,6 +152,7 @@ export function parseLesson(raw) {
   let goals = [];
   for (const tb of rest.matchAll(/^```teacher[ \t]*\n([\s\S]*?)\n```[ \t]*$/gm)) goals = goalsOf(tb[1]) || goals;
   rest = rest.replace(/^```teacher[ \t]*\n[\s\S]*?\n```[ \t]*$\n?/gm, ''); // teacher notes never reach students
+  rest = rest.replace(/^```test[ \t]*\n[\s\S]*?\n```[ \t]*$\n?/gm, ''); // behaviour tests (edu/behaviour-tests.js) aren't shown either
   const sections = rest.split(/^## /m).slice(1);
   let keep, starter, level;
   const steps = [];
