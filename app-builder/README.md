@@ -1,4 +1,4 @@
-# App Builder (prototype)
+# App Builder
 
 
 A small, no-event-cap tool for prototyping simple apps (Years 7-8). Apps are Web page (800×600) by default;

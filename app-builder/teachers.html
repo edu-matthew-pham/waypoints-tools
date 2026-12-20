@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For teachers · App Builder</title>
+<style>
+  :root { --ink: #1c2333; --muted: #5b6478; --line: #dfe4ee; --accent: #2563eb; --soft: #eef3fe; }
+  body { font: 16px/1.55 system-ui, sans-serif; color: var(--ink); margin: 0; }
+  main { max-width: 64rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  h1 { font-size: 1.7rem; margin: .5rem 0 .4rem; }
+  h2 { font-size: 1.25rem; margin-top: 2.2rem; }
+  h3 { font-size: 1.05rem; margin: .2rem 0; }
+  a { color: var(--accent); }
+  .lede { font-size: 1.08rem; max-width: 46rem; }
+  .muted { color: var(--muted); }
+  .cards { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(14.5rem, 1fr)); gap: 1rem; }
+  .card { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; background: #fff; }
+  .card img { width: 100%; height: 10.5rem; object-fit: cover; object-position: top; border-bottom: 1px solid var(--line); background: #f6f7fb; }
+  .card .body { padding: .7rem .85rem .9rem; display: flex; flex-direction: column; gap: .3rem; flex: 1; }
+  .card p { margin: 0; font-size: .95rem; }
+  .card .subj { color: var(--muted); font-size: .85rem; font-weight: 600; }
+  .card .open { margin-top: auto; align-self: flex-start; background: var(--accent); color: #fff; text-decoration: none; padding: .35rem .9rem; border-radius: 8px; font-weight: 600; font-size: .92rem; }
+  .card .open:hover { background: #1d4fd0; }
+  .levels { padding-left: 1.2rem; } .levels li { margin: .3rem 0; }
+  .list { padding-left: 1.2rem; font-size: .95rem; } .list li { margin: .25rem 0; }
+  details { margin-top: .6rem; } summary { cursor: pointer; font-weight: 600; }
+  .note { background: var(--soft); border-radius: 10px; padding: .7rem 1rem; }
+</style>
+</head>
+<body>
+<main>
+<p class="muted"><a href="./">App Builder</a> › For teachers</p>
+<h1>App Builder for teachers</h1>
+<p class="lede">App Builder is a free tool for making small working apps in the browser. Students lay out a screen, then make it work with an event sheet: <em>when this happens, do that</em>. It is built for Years 7 and 8, with room to grow. There is nothing to install and no account to make.</p>
+
+<h2>Eight apps to start with</h2>
+<p>Each one is a working app. <strong>Open it</strong> gives you your own copy to try and change; anything you had open stays in Recent.</p>
+<ul class="cards">
+<li class="card">
+  <img src="teachers/flashcards.png" alt="Flashcards &amp; Quiz Trainer, running" loading="lazy">
+  <div class="body">
+    <h3>Flashcards &amp; Quiz Trainer</h3>
+    <p class="subj">Any subject</p>
+    <p>Flip a card, mark it Got it or Review again, then retry only the ones missed. Change the questions in its Deck table.</p>
+    <a class="open" href="./#template=flashcards" target="_blank" rel="noopener">Open it</a>
+  </div>
+</li>
+<li class="card">
+  <img src="teachers/data-logger.png" alt="Experiment &amp; Prac Data Logger, running" loading="lazy">
+  <div class="body">
+    <h3>Experiment &amp; Prac Data Logger</h3>
+    <p class="subj">Science, Maths</p>
+    <p>Type three timed trials; it works out the average, sorts the rows and draws a line chart as you go.</p>
+    <a class="open" href="./#template=data-logger" target="_blank" rel="noopener">Open it</a>
+  </div>
+</li>
+<li class="card">
+  <img src="teachers/field-guide.png" alt="Field Guide (Photo &amp; Voice), running" loading="lazy">
+  <div class="body">
+    <h3>Field Guide (Photo &amp; Voice)</h3>
+    <p class="subj">Science, Geography</p>
+    <p>Take a photo, draw labels on it, record a voice note and keep each find in a gallery that stays between visits.</p>
+    <a class="open" href="./#template=field-guide" target="_blank" rel="noopener">Open it</a>
+  </div>
+</li>
+<li class="card">
+  <img src="teachers/story-guide.png" alt="Branching Story &amp; Decision Guide, running" loading="lazy">
+  <div class="body">
+    <h3>Branching Story &amp; Decision Guide</h3>
+    <p class="subj">English, Health, History</p>
+    <p>A choose-your-path story over five screens, with a bag that remembers what you picked up. Write your own story or decision guide.</p>
+    <a class="open" href="./#template=story-guide" target="_blank" rel="noopener">Open it</a>
+  </div>
+</li>
+<li class="card">
+  <img src="teachers/budget.png" alt="Budget &amp; Expense Tracker, running" loading="lazy">
+  <div class="body">
+    <h3>Budget &amp; Expense Tracker</h3>
+    <p class="subj">Maths, Commerce</p>
+    <p>Add expenses by category; the money left, the budget bar and the spending chart update, and the list is kept.</p>
+    <a class="open" href="./#template=budget" target="_blank" rel="noopener">Open it</a>
+  </div>
+</li>
+<li class="card">
+  <img src="teachers/jam-pad.png" alt="Jam Pad (Beat Sequencer &amp; Synth), running" loading="lazy">
+  <div class="body">
+    <h3>Jam Pad (Beat Sequencer &amp; Synth)</h3>
+    <p class="subj">Music</p>
+    <p>A beat grid, drum pads and a keyboard on the laptop keys (A to K), with scales and songs to learn. Works with a USB MIDI keyboard too.</p>
+    <a class="open" href="./#template=jam-pad" target="_blank" rel="noopener">Open it</a>
+  </div>
+</li>
+<li class="card">
+  <img src="teachers/memory-match.png" alt="Memory Match, running" loading="lazy">
+  <div class="body">
+    <h3>Memory Match</h3>
+    <p class="subj">Digital Technologies</p>
+    <p>A card game built from one card copied 16 times, a shuffle and a timer. Students read how it works, then change the cards or the rules.</p>
+    <a class="open" href="./#template=memory-match" target="_blank" rel="noopener">Open it</a>
+  </div>
+</li>
+<li class="card">
+  <img src="teachers/linear-explorer.png" alt="Linear Graph Explorer, running" loading="lazy">
+  <div class="body">
+    <h3>Linear Graph Explorer</h3>
+    <p class="subj">Maths, Science</p>
+    <p>Drag the slope or press a button and watch the line change; the app reacts to the graph, so students can predict first.</p>
+    <a class="open" href="./#template=linear-explorer" target="_blank" rel="noopener">Open it</a>
+  </div>
+</li>
+</ul>
+
+<h2>How students learn it</h2>
+<p>App Builder has four levels. Each one adds blocks to the menus, so students only see what they are ready for, and nothing they made is lost when the level changes.</p>
+<ol class="levels">
+  <li><strong>Starter:</strong> buttons and text. When something is clicked, change the text, add to a number, or go to another screen.</li>
+  <li><strong>Conditions:</strong> more kinds of objects (inputs, pictures, sounds, sliders), checks with Else, timers and keys.</li>
+  <li><strong>Copies &amp; lists:</strong> lists, copies of one object, drawing, photos and recordings, tabs.</li>
+  <li><strong>Everything:</strong> tables, functions, extensions such as charts and MIDI, and the events as text.</li>
+</ol>
+<p>Students can learn it step by step in the free lessons on Learning Waypoints, <a href="https://tutorials.learningwaypoints.com/code/apps/">App Builder apps</a> and then <a href="https://tutorials.learningwaypoints.com/code/data-apps/">Data apps</a>, or in the guided tutorials inside App Builder (Tutorials in the top bar), which point to what to click. The <a href="guide/">Blocks guide</a> shows every block, with a small app to try for each.</p>
+
+<h2>Privacy</h2>
+<p class="note">Apps and what they keep stay in the student's own browser unless they save a file or choose to save to their own OneDrive or Google Drive. The <a href="privacy.html">privacy page</a> has the details.</p>
+
+<h2>All the templates</h2>
+<p>There are 34 templates, and each link opens a copy. In App Builder they are under <strong>Templates</strong> in the top bar (in ⋯ More on a smaller screen), with the lessons' starting apps too.</p>
+<details>
+<summary>Show the full list</summary>
+<h3>Common</h3>
+<ul class="list">
+  <li><a href="./#template=checklist" target="_blank" rel="noopener">Checklist &amp; Habit Tracker</a> <span class="muted">Tap habits to tick them off with today() stamps, watch your daily progress bar fill, and keep your list between visits.</span></li>
+  <li><a href="./#template=timer-scoreboard" target="_blank" rel="noopener">Timer &amp; Scoreboard</a> <span class="muted">Countdown timer with focus/game presets, live MM:SS display, finish chime, and a two-team scoreboard.</span></li>
+  <li><a href="./#template=flashcards" target="_blank" rel="noopener">Flashcards &amp; Quiz Trainer</a> <span class="muted">Flip cards, track your score and streak, and retry only the ones you missed. Edit the Deck table in the sidebar for any subject.</span></li>
+  <li><a href="./#template=toolkit" target="_blank" rel="noopener">Calculator &amp; Converter Toolkit</a> <span class="muted">Three live-updating mini-tools inside state-preserving Tabs panels: Bill Splitter, Unit Converter, and Grade Calculator using Return functions.</span></li>
+  <li><a href="./#template=budget" target="_blank" rel="noopener">Budget &amp; Expense Tracker</a> <span class="muted">Log expenses, filter by category, watch your remaining budget bar, and see a live spending chart saved between visits.</span></li>
+  <li><a href="./#template=logbook" target="_blank" rel="noopener">Personal Logbook &amp; Journal</a> <span class="muted">Auto-stamped logbook with today() and time(), category tags, live search filter, and remembered browser storage.</span></li>
+</ul>
+<h3>Data &amp; Media</h3>
+<ul class="list">
+  <li><a href="./#template=catalogue" target="_blank" rel="noopener">Recipe Box &amp; Catalogue</a> <span class="muted">Browseable Cards grid with live search, category filter, full detail panel, and an Add new tab that keeps your place.</span></li>
+  <li><a href="./#template=kanban" target="_blank" rel="noopener">Kanban Task Board</a> <span class="muted">Three filtered Cards columns (To do, Doing, Done) in equal Container columns bound to one remembered Tasks table.</span></li>
+  <li><a href="./#template=data-logger" target="_blank" rel="noopener">Experiment &amp; Prac Data Logger</a> <span class="muted">Record repeated science trials, auto-calculate averages with a Return function, sort rows, and plot a live Line Chart.</span></li>
+  <li><a href="./#template=linked-tables" target="_blank" rel="noopener">Playlist &amp; Track Manager (Linked Tables)</a> <span class="muted">Two linked tables (Playlists and Tracks) with live filtering, Sound playback, and Nested JSON view in the sidebar.</span></li>
+  <li><a href="./#template=sketchbook" target="_blank" rel="noopener">Sketchbook &amp; Drawing Gallery</a> <span class="muted">Draw with a Grid colour palette and brush-size slider, save sketches into a remembered Cards gallery, and click any card to reopen it.</span></li>
+  <li><a href="./#template=field-guide" target="_blank" rel="noopener">Field Guide (Photo &amp; Voice)</a> <span class="muted">Snap a photo, draw labels over it, record a short voice note, and save entries into a remembered mobile gallery.</span></li>
+  <li><a href="./#template=story-guide" target="_blank" rel="noopener">Branching Story &amp; Decision Guide</a> <span class="muted">Multi-screen interactive adventure with an Inventory list and All screens restart — open the Map tab to see the full story graph.</span></li>
+</ul>
+<h3>Games &amp; Interactive</h3>
+<ul class="list">
+  <li><a href="./#template=memory-match" target="_blank" rel="noopener">Memory Match</a> <span class="muted">Procedural 4x4 card grid built with Create copy, picking, instance variables, timer flip-back, and remembered best score.</span></li>
+  <li><a href="./#template=word-guess" target="_blank" rel="noopener">5-Letter Word Guess</a> <span class="muted">Wordle-style 6x5 puzzle using Create copy, split(), colour feedback, and an editable Words list for any topic.</span></li>
+  <li><a href="./#template=grid-studio" target="_blank" rel="noopener">2D Grid Studio (Pixel Art &amp; Board)</a> <span class="muted">8x8 Grid pixel editor with a colour palette Grid, eraser toggle, and one-click preset patterns.</span></li>
+  <li><a href="./#template=reflex-arcade" target="_blank" rel="noopener">Reflex Target Arcade</a> <span class="muted">Fast 20-second target game with dynamic speed scaling, random x/y jumps, sound effects, and a remembered high score.</span></li>
+</ul>
+<h3>Niche &amp; Advanced</h3>
+<ul class="list">
+  <li><a href="./#template=jam-pad" target="_blank" rel="noopener">Jam Pad (Beat Sequencer &amp; Synth)</a> <span class="muted">4x8 Grid step sequencer, playable keyboard (A–K), drum pads, scales, learn-a-song guide, and USB MIDI / Pico input.</span></li>
+  <li><a href="./#template=soundboard" target="_blank" rel="noopener">Soundboard &amp; Sampler Deck</a> <span class="muted">8-pad Grid soundboard triggered by click, keys 1–8, or USB MIDI pads — plus a Recorder to sample your own clips onto any pad.</span></li>
+  <li><a href="./#template=ai-shapes" target="_blank" rel="noopener">AI Shape Classifier (Pattern Trainer)</a> <span class="muted">Draw a Circle, Square or Triangle to classify it with a pre-trained AI model — or swap in your own Pattern Trainer model in 3 clicks.</span></li>
+  <li><a href="./#template=pendulum" target="_blank" rel="noopener">Pendulum lab (Embed + Chart)</a> <span class="muted">Two-way Embed bridge: a custom HTML pendulum simulation sending readings into a Table and a live Period Chart.</span></li>
+  <li><a href="./#template=custom-embed" target="_blank" rel="noopener">Custom Widget &amp; Headless Embed</a> <span class="muted">Two tiny Embeds side by side: a visual 35-line SVG Gauge driven by a Slider, and an invisible headless JS Prime Factor helper.</span></li>
+  <li><a href="./#template=loan-tracker" target="_blank" rel="noopener">Maker Lab &amp; Gear Loan Tracker</a> <span class="muted">Check lab or club gear in and out with colour-coded overdue cards, date-range filters, fault log, multi-sheet Excel (.xlsx) export, and JSON backup/restore.</span></li>
+  <li><a href="./#template=linear-explorer" target="_blank" rel="noopener">Linear Graph Explorer</a> <span class="muted">Explore how the slope changes a line, and use graph events to update a prediction.</span></li>
+  <li><a href="./#template=instrument-lab" target="_blank" rel="noopener">Instrument Sound Lab</a> <span class="muted">Compare the same note on different instrument presets and change a drum kit. A small alternative to the full Jam Pad.</span></li>
+  <li><a href="./#template=reading-analysis" target="_blank" rel="noopener">Reading Evidence (HAX)</a> <span class="muted">Select evidence in a fictional passage. A reusable HAX component sends answer results into App Builder events.</span></li>
+  <li><a href="./#template=number-line" target="_blank" rel="noopener">Number Line Explorer</a> <span class="muted">Move a point between negative integers and use Embed messages to update the app.</span></li>
+  <li><a href="./#template=lever-labelling" target="_blank" rel="noopener">Lever Labelling (HAX)</a> <span class="muted">Label a lever diagram and use result and retry messages in events.</span></li>
+  <li><a href="./#template=probability-trials" target="_blank" rel="noopener">Probability Trials</a> <span class="muted">Compare theoretical probability with experimental frequency. Run trials and reset from app events.</span></li>
+  <li><a href="./#template=materials-estimator" target="_blank" rel="noopener">Materials Estimator</a> <span class="muted">Try different quantities and formulas in a small spreadsheet, then use the total in app events.</span></li>
+  <li><a href="./#template=image-comparison" target="_blank" rel="noopener">Image Comparison (HAX)</a> <span class="muted">Compare before-and-after images, display a numeric position and control the slider with app events.</span></li>
+  <li><a href="./#template=chronological-explorer" target="_blank" rel="noopener">Chronological Explorer</a> <span class="muted">Explore a sequence of dated events. Receive the selected event and jump to any record from app events.</span></li>
+  <li><a href="./#template=image-hotspots" target="_blank" rel="noopener">Image Hotspots (HAX)</a> <span class="muted">Identify regions in an image and use result and retry messages in events.</span></li>
+  <li><a href="./#template=text-identification" target="_blank" rel="noopener">Text Identification</a> <span class="muted">Build a selectable text or code activity, with exact checks and programmable feedback.</span></li>
+</ul>
+</details>
+</main>
+</body>
+</html>

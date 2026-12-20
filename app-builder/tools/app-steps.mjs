@@ -2,6 +2,7 @@
 // tools/teacher-pictures.mjs and, vendored beside App Builder, by the tutorials site's render-pictures (lessons' appPicture:).
 // The app must already be running (the Run tab open). Steps, in order:
 //   { click: 'SaveButton' }            click an object
+//   { click: ['Tile', 5] }             click one copy of an object (counting from 0)
 //   { type: ['MinutesBox', '20'] }     type into a Text input (replaces what is there)
 //   { choose: ['SortBox', 'Price'] }    pick an option in a Dropdown (by its text)
 //   { row: ['SongTable', 1] }           click a row of a List or Table (counting from 0, as App Builder does)
@@ -18,7 +19,8 @@ export function stepProblems(steps) {
     const keys = s && typeof s === 'object' && !Array.isArray(s) ? Object.keys(s) : [];
     if (keys.length !== 1 || !STEP_KINDS.includes(keys[0])) return out.push(`step ${i + 1}: use one of ${STEP_KINDS.join(', ')} (such as - click: SaveButton)`);
     const [k] = keys, v = s[k];
-    if ((k === 'click' || k === 'draw') && !(typeof v === 'string' && v.trim())) out.push(`step ${i + 1}: ${k} needs an object name`);
+    if (k === 'draw' && !(typeof v === 'string' && v.trim())) out.push(`step ${i + 1}: draw needs an object name`);
+    if (k === 'click' && !((typeof v === 'string' && v.trim()) || (Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && Number.isInteger(v[1]) && v[1] >= 0))) out.push(`step ${i + 1}: click needs an object name, or [name, copy from 0]`);
     if (k === 'type' && !(Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && v[1] != null)) out.push(`step ${i + 1}: type needs [object name, text]`);
     if (k === 'choose' && !(Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && v[1] != null)) out.push(`step ${i + 1}: choose needs [object name, option text]`);
     if (k === 'row' && !(Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && Number.isInteger(v[1]) && v[1] >= 0)) out.push(`step ${i + 1}: row needs [object name, position from 0]`);
@@ -28,18 +30,18 @@ export function stepProblems(steps) {
 }
 
 /** Object names a list of steps uses. */
-export const stepNames = (steps) => (Array.isArray(steps) ? steps.flatMap((s) => (s?.click ? [s.click] : s?.draw ? [s.draw] : (s?.type || s?.choose || s?.row) ? [(s.type || s.choose || s.row)[0]] : [])) : []);
+export const stepNames = (steps) => (Array.isArray(steps) ? steps.flatMap((s) => (s?.click ? [[s.click].flat()[0]] : s?.draw ? [s.draw] : (s?.type || s?.choose || s?.row) ? [(s.type || s.choose || s.row)[0]] : [])) : []);
 
 /** Does the steps in page p (Playwright). */
 export async function doSteps(p, steps = []) {
-  const widget = (name) => p.locator(`.view-run [data-ab='widget:${name}']`).first();
-  const found = async (name) => {
-    const w = widget(name);
-    if (!(await w.count()) || !(await w.isVisible())) throw new Error(`no visible object called ${name} on the running app's screen`);
+  const widget = (name, n = 0) => p.locator(`.view-run [data-ab='widget:${name}']`).nth(n);
+  const found = async (name, n = 0) => {
+    const w = widget(name, n);
+    if (!(await w.count()) || !(await w.isVisible())) throw new Error(`no visible object called ${name}${n ? ` (copy ${n})` : ''} on the running app's screen`);
     return w;
   };
   for (const s of steps) {
-    if (s.click) await (await found(s.click)).click();
+    if (s.click) await (await found(...[s.click].flat())).click();
     if (s.type) {
       const w = await found(s.type[0]);
       const box = (await w.locator('input, textarea').count()) ? w.locator('input, textarea').first() : w;

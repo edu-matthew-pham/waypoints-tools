@@ -50,6 +50,8 @@ import { createAgentApi } from './agent-api.js';
 const QS = new URLSearchParams(location.search);
 const lessonId = QS.get('sample');
 const templateId = QS.get('template');
+// The For teachers page: beside App Builder on tools.learningwaypoints.com, else (a copy inside the tutorials site) there.
+const TEACHERS_HREF = /\/app-builder\/(index\.html)?$/.test(location.pathname) ? 'teachers.html' : 'https://tools.learningwaypoints.com/app-builder/teachers.html';
 // ?store=<key>: a page that embeds App Builder (one per lesson step) keeps each copy's work apart.
 const storeId = QS.get('store') || QS.get('id'); // ?id= is a Waypoints lesson step
 // ?lesson=code/apps/practice-tracker (or ?tutorial=<url>): a guided tutorial read from that lesson (edu/tutorial.js).
@@ -168,6 +170,7 @@ function renderTop() {
     new: '<path d="M12 5v14M5 12h14"/>',
     recent: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
     guide: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 8h6M9 12h4"/>',
+    teach: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
     templates: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>',
     cloud: '<path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.2 9.2 4.4 4.4 0 0 0 7 18z"/>',
     carry: '<rect x="3" y="5" width="13" height="10" rx="1"/><path d="M1 18h17"/><rect x="18" y="9" width="5" height="10" rx="1"/>',
@@ -175,7 +178,7 @@ function renderTop() {
   };
   const icon = (k) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = ICON[k]; return s; };
   els.top.replaceChildren(
-    h('strong', { class: 'brand' }, h('span', { class: 'logo', 'aria-hidden': 'true' }, '⚡'), h('span', { class: 'brand-name' }, 'App Builder'), h('span', { class: 'tag' }, 'prototype')),
+    h('strong', { class: 'brand' }, h('span', { class: 'logo', 'aria-hidden': 'true' }, '⚡'), h('span', { class: 'brand-name' }, 'App Builder'), ),
     h('input', { class: 'ctl name', 'data-ab': 'project-name', value: S.project.name, 'aria-label': 'Project name', oninput: (e) => { S.project.name = e.target.value; }, onchange: () => commit() }),
     h('span', { class: 'grp' },
       lessonStart ? h('button', { class: 'btn', 'data-ab': 'start-again', 'data-ov': 9, title: 'Throw away your changes and reload the lesson project', onclick: () => {
@@ -198,6 +201,7 @@ function renderTop() {
     h('span', { class: 'spacer' }),
     h('span', { class: 'grp' },
       S.locked ? '' : h('button', { class: 'btn', 'data-ab': 'tutorials', 'data-ov': 8, title: 'Guided tutorials: build an app step by step, with a pointer to what to click', onclick: tutorialList }, icon('guide'), 'Tutorials'),
+      S.locked ? '' : h('a', { class: 'btn icon-only', 'data-ab': 'teachers', 'data-ov': 0, href: TEACHERS_HREF, target: '_blank', rel: 'noopener', title: 'For teachers: what App Builder is, example apps to open, and how students learn it' }, icon('teach'), h('span', { class: 'lbl' }, 'For teachers')),
       S.locked ? '' : h('button', { class: 'btn', 'data-ab': 'templates', 'data-ov': 2, title: 'Browse starter templates across tiers, from everyday tools to AI and games', onclick: openTemplates }, icon('templates'), 'Templates'),
       level,
       (!S.locked && S.rf?.level >= 4) ? h('button', { class: 'btn', 'data-ab': 'extensions', 'data-ov': 6, title: 'Turn on optional extension packs (Charts, Synth & Drums, Web MIDI) for this app',
@@ -537,7 +541,7 @@ function openTemplates() {
     panel.scrollTop = 0;
   };
   body.replaceChildren(
-    h('p', { class: 'muted small' }, 'Start from a working app across tiers — from simple everyday trackers to AI, audio and simulations. Your current app stays in Recent.'),
+    h('p', { class: 'muted small' }, 'Start from a working app across tiers — from simple everyday trackers to AI, audio and simulations. Your current app stays in Recent. Teaching with App Builder? ', h('a', { href: TEACHERS_HREF, target: '_blank', rel: 'noopener', 'data-ab': 'templates-teachers' }, 'For teachers'), ' picks eight to start with.'),
     tabs, tierIntro, panel);
   show(active);
 }
@@ -758,7 +762,7 @@ try {
 } catch { /* none */ }
 
 // a shared link pasted into this same tab only changes the # part, which doesn't reload the page: start again
-addEventListener('hashchange', () => { if (/^#(play|open|continue)=/.test(location.hash)) location.reload(); });
+addEventListener('hashchange', () => { if (/^#(play|open|continue|template)=/.test(location.hash)) location.reload(); });
 
 // ---------------- guided tutorial: Try the finished app ----------------
 // The lesson's finished app, running in a player over the editor: the student's own app is never swapped out.
@@ -848,6 +852,15 @@ if (location.hash.startsWith('#open=')) {
   window.history.replaceState(null, '', location.pathname + location.search);
   try { await loadProject(await decodeApp(code)); notify('This is your own copy of the shared app. The app you had before is in Recent.'); }
   catch { notify('That link couldn\u2019t be opened: it may have been cut short.'); }
+}
+// #template=<id> (21 Dec 2026): "Open it" on the For teachers page (teachers.html). Opens a fresh copy of that template,
+// as picking it in Templates does; your current app goes to Recent.
+if (location.hash.startsWith('#template=')) {
+  const id = decodeURIComponent(location.hash.slice(10));
+  window.history.replaceState(null, '', location.pathname + location.search);
+  const res = S.locked ? null : await loadTemplate(id);
+  if (res?.project) { await loadProject(res.project); notify(`This is your own copy of ${templateById(id)?.title || 'the template'}. The app you had before is in Recent.`); }
+  else notify(res?.warning || 'That template couldn\u2019t be found. Try Templates in the top bar.');
 }
 // #continue=…: "Continue on another device" from this student's own app (carry.js): the app, what it kept, and the
 // tutorial step. The tutorial (started below) reads the step it brought. Your current app goes to Recent.

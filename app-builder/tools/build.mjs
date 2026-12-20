@@ -17,7 +17,7 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>App Builder (prototype)</title>
+<title>App Builder</title>
 <meta name="description" content="Design interactive apps and widgets with visual event blocks, then run or share them in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Learning Waypoints">
@@ -98,3 +98,9 @@ console.log(`guide/index.html: ${(guide.length / 1024).toFixed(0)} KB, ${data.bl
 
 // Shared graph and optional reading template are vendored from a pinned release.
 await import('./check-shared-components.mjs');
+
+// The For teachers page (teachers.html; tools/teachers-page.mjs): eight showcase cards and the full template list.
+const { teachersPage } = await import('./teachers-page.mjs');
+writeFileSync(new URL('teachers.html', here), teachersPage());
+console.log('teachers.html written');
+
