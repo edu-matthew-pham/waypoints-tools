@@ -1,0 +1,174 @@
+// Unit tests for behaviour tests on App Builder steps (src/edu/behaviour-tests.js, issue log 26)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readEventText } from '../src/core/event-text-read.js';
+import { parseTests, runTest, runTests, explain, lessonTests, stripTests } from '../src/edu/behaviour-tests.js';
+
+const app = (text) => {
+  const r = readEventText(text);
+  assert.deepEqual(r.errors, []);
+  return r.project;
+};
+
+const GLASSES = `# App Water
+
+- variable Glasses = 0
+- variable Best = 0 (remembered)
+
+# Screen Water
+
+- GlassText: text "Glasses: 0"; x: 10; y: 10; width: 200; height: 30
+- AddButton: button "Add"; x: 10; y: 50; width: 100; height: 40
+- ResetButton: button "Reset"; x: 10; y: 100; width: 100; height: 40
+- Cheer: sound; x: 10; y: 150; width: 200; height: 40; sound: Sounds.win
+
+## Every tick
+- GlassText.text = "Glasses: {Glasses}"
+
+## AddButton clicked
+### Glasses < 3
+- Glasses += 1
+- Best = max(Best, Glasses)
+
+## ResetButton clicked
+- Glasses = 0
+
+## Glasses == 3 and Once while true
+- Play Cheer
+`;
+
+test('reads the lesson form and the prototype form', () => {
+  const a = parseTests(`Test: Adding counts
+- Click AddButton 2 times
+- Type "hi" in NameInput
+- Click Songs row 0
+- Switch BedJob on
+- Choose "Red" in Colours
+- Wait 2 seconds
+- Close and reopen the app
+Expect:
+- Glasses == 2
+- The screen shows "Glasses: 2"
+- The screen doesn't show "3"
+- Cheer played 1 time
+- Cheer is not playing`);
+  assert.deepEqual(a.errors, []);
+  assert.equal(a.tests.length, 1);
+  assert.deepEqual(a.tests[0].steps.map((s) => s.op), ['click', 'type', 'row', 'switch', 'choose', 'wait', 'reopen']);
+  assert.equal(a.tests[0].steps[0].times, 2);
+  assert.deepEqual(a.tests[0].expect.map((e) => e.kind), ['expr', 'shows', 'hides', 'played', 'playing']);
+  const b = parseTests('# Test Place an order\n## Steps\n- Click PlaceBtn\n## Expect\n- count(Orders) == 1');
+  assert.deepEqual(b.errors, []);
+  assert.equal(b.tests[0].name, 'Place an order');
+});
+
+test('reports lines it does not understand', () => {
+  const r = parseTests('Test: x\n- Tap AddButton\nExpect:\n- Glasses == 1\nTest: no expect\n- Click AddButton');
+  assert.equal(r.errors.length, 2);
+  assert.match(r.errors[0].message, /Unknown step "Tap AddButton"/);
+  assert.match(r.errors[1].message, /no Expect/);
+});
+
+test('passes when the app does what the test says, any route', () => {
+  const t = parseTests('Test: capped\n- Click AddButton 5 times\nExpect:\n- Glasses == 3\n- The screen shows "Glasses: 3"').tests[0];
+  assert.equal(runTest(app(GLASSES), t).pass, true);
+  const other = app(GLASSES.replace('### Glasses < 3\n- Glasses += 1', '- Glasses = min(Glasses + 1, 3)'));
+  assert.equal(runTest(other, t).pass, true);
+});
+
+test('fails with what happened and which events ran', () => {
+  const t = parseTests('Test: reset\n- Click AddButton 2 times\n- Click ResetButton\nExpect:\n- Glasses == 0').tests[0];
+  const broken = app(GLASSES.replace('## ResetButton clicked\n- Glasses = 0\n', ''));
+  const r = runTest(broken, t);
+  assert.equal(r.pass, false);
+  const lines = explain(r);
+  assert.ok(lines.some((l) => l === 'Click ResetButton: no event ran. Nothing changed'), lines.join('\n'));
+  assert.ok(lines.includes('Glasses is 2 (should be 0)'), lines.join('\n'));
+});
+
+test('a missing or hidden object stops the test with a plain reason', () => {
+  const t = parseTests('Test: x\n- Click SaveButton\nExpect:\n- Glasses == 0').tests[0];
+  assert.match(explain(runTest(app(GLASSES), t))[0], /There's no SaveButton on the Water screen/);
+  const hidden = app(GLASSES.replace('- AddButton: button "Add"; x: 10; y: 50; width: 100; height: 40', '- AddButton: button "Add"; x: 10; y: 50; width: 100; height: 40; visible: false'));
+  const t2 = parseTests('Test: x\n- Click AddButton\nExpect:\n- Glasses == 1').tests[0];
+  assert.match(explain(runTest(hidden, t2))[0], /AddButton is hidden/);
+});
+
+test('counts sounds and whether they are playing', () => {
+  const t = parseTests('Test: one cheer\n- Click AddButton 3 times\n- Wait 1 second\nExpect:\n- Cheer played 1 time\n- Cheer is playing').tests[0];
+  assert.equal(runTest(app(GLASSES), t).pass, true);
+  const every = app(GLASSES.replace('## Glasses == 3 and Once while true', '## Glasses == 3'));
+  const r = runTest(every, t);
+  assert.equal(r.pass, false);
+  assert.match(explain(r).at(-1), /Cheer played \d+ times \(should be 1\)/);
+});
+
+test('remembered data lasts through Close and reopen, and never leaks between tests', () => {
+  const t = parseTests('Test: remembers\n- Click AddButton 2 times\n- Close and reopen the app\nExpect:\n- Best == 2\n- Glasses == 0').tests[0];
+  assert.equal(runTest(app(GLASSES), t).pass, true);
+  const fresh = parseTests('Test: fresh\n- Click AddButton\nExpect:\n- Best == 1').tests[0];
+  assert.deepEqual(runTests(app(GLASSES), [t, fresh]).map((r) => r.pass), [true, true]);
+});
+
+test('a test that runs too long stops', () => {
+  const t = parseTests('Test: slow\n- Wait 100 seconds\nExpect:\n- Glasses == 0').tests[0];
+  const r = runTest(app(GLASSES), t, { budgetMs: 1 });
+  assert.equal(r.pass, false);
+  assert.match(r.error, /took too long/);
+});
+
+test('finds tests in a lesson by step and task key, and strips them for display', () => {
+  const lesson = `---
+title: x
+---
+Intro
+
+## Try it
+
+\`\`\`step
+stage: info
+\`\`\`
+
+## Build 1
+
+\`\`\`step
+stage: run
+\`\`\`
+
+Do it.
+
+\`\`\`test
+Test: one
+- Click AddButton
+Expect:
+- Glasses == 1
+\`\`\`
+
+## Make it yours
+
+\`\`\`step
+stage: modify
+\`\`\`
+
+### First task
+
+\`\`\`test
+Test: first
+- Click AddButton
+Expect:
+- Glasses == 1
+\`\`\`
+
+### Second task
+
+\`\`\`test
+Test: second
+- Click ResetButton
+Expect:
+- Glasses == 0
+\`\`\`
+`;
+  const found = lessonTests(lesson);
+  assert.deepEqual(found.map((b) => [b.key, b.tests.map((t) => t.name)]), [['step-2', ['one']], ['step-3#t1', ['first']], ['step-3#t2', ['second']]]);
+  assert.ok(!stripTests(lesson).includes('```test'));
+});

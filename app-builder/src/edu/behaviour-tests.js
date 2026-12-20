@@ -1,0 +1,288 @@
+// Behaviour tests for App Builder steps (issue log 26; Project doc claude/handoff-behaviour-tests.md, 21 Dec 2026).
+// A step's text rules check what the sheet *says*; a behaviour test checks what the app *does*, so any route that works
+// passes and the right text in the wrong place fails. Each test runs the app from a fresh start in its own Runtime:
+// never the student's running app, never their remembered data (an in-memory store), random seeded, sound, embeds,
+// dialogs and downloads off.
+//
+// The format (a ```test block in a lesson, under the step or task it checks; no # headings, since lesson files are
+// split on them):
+//
+//   Test: Reset sets the glasses back to 0
+//   - Click AddButton 3 times
+//   - Click ResetButton
+//   Expect:
+//   - Glasses == 0
+//   - The screen shows "0 of 8"
+//
+// Steps:  Click X · Click X 3 times · Click X row 2 (from 0) · Type "text" in X · Switch X on|off · Choose "a" in X ·
+//         Wait 2 seconds · Close and reopen the app
+// Expect: an App Builder expression that should be true (Glasses == 0, Songs[0].title == "Blue Sky", Glasses <= Goal)
+//         · The screen shows "text" · The screen doesn't show "text" · X played 1 time · X is playing · X is not playing
+// The prototype's standalone form (# Test name / ## Steps / ## Expect) is read too.
+import { Runtime } from '../core/runtime.js';
+import { itemText } from '../core/sheet-text.js';
+import { functionsOf } from '../core/functions.js';
+import { allScreensEvents } from '../core/shared.js';
+
+const FRAME = 1000 / 60;
+const MAX_WAIT = 120; // seconds a test may wait in app time
+const name = (s) => String(s).trim();
+
+// ---------- reading tests ----------
+const STEP_FORMS = [
+  [/^click (\w+) row (\d+)$/i, (m) => ({ op: 'row', target: m[1], index: +m[2] })],
+  [/^click (\w+) (\d+) times?$/i, (m) => ({ op: 'click', target: m[1], times: +m[2] })],
+  [/^click (\w+)$/i, (m) => ({ op: 'click', target: m[1], times: 1 })],
+  [/^type "(.*)" in(?:to)? (\w+)$/i, (m) => ({ op: 'type', target: m[2], value: m[1] })],
+  [/^switch (\w+) (on|off)$/i, (m) => ({ op: 'switch', target: m[1], value: m[2].toLowerCase() === 'on' })],
+  [/^choose "(.*)" in (\w+)$/i, (m) => ({ op: 'choose', target: m[2], value: m[1] })],
+  [/^wait (\d+(?:\.\d+)?) seconds?$/i, (m) => ({ op: 'wait', seconds: Math.min(+m[1], MAX_WAIT) })],
+  [/^close and reopen the app$/i, () => ({ op: 'reopen' })],
+];
+const EXPECT_FORMS = [
+  [/^the screen shows "(.*)"$/i, (m) => ({ kind: 'shows', value: m[1] })],
+  [/^the screen (?:doesn't|does not) show "(.*)"$/i, (m) => ({ kind: 'hides', value: m[1] })],
+  [/^(\w+) played (\d+) times?$/i, (m) => ({ kind: 'played', target: m[1], count: +m[2] })],
+  [/^(\w+) is (not )?playing$/i, (m) => ({ kind: 'playing', target: m[1], value: !m[2] })],
+];
+function parseLine(forms, text) {
+  for (const [re, make] of forms) { const m = text.match(re); if (m) return { text, ...make(m) }; }
+  return null;
+}
+
+// { tests: [{ name, steps: [{ text, op, ... }], expect: [{ text, kind, ... }] }], errors: [{ line, message }] }
+export function parseTests(text) {
+  const tests = [], errors = [];
+  let cur = null, part = null;
+  String(text || '').replace(/\r\n/g, '\n').split('\n').forEach((raw, i) => {
+    const l = raw.trim();
+    const line = i + 1;
+    if (!l) return;
+    let m;
+    if ((m = l.match(/^(?:#\s*)?Test:?\s+(.+)$/i)) && !l.startsWith('-')) { cur = { name: name(m[1]), steps: [], expect: [] }; tests.push(cur); part = 'steps'; return; }
+    if ((m = l.match(/^(?:##\s*)?(Steps|Expect):?$/i))) { part = m[1].toLowerCase(); if (!cur) errors.push({ line, message: `"${l}" comes before any Test: line` }); return; }
+    if (!l.startsWith('- ')) { errors.push({ line, message: `I don't understand "${l}". Lines start with Test:, Expect: or "- "` }); return; }
+    if (!cur) { errors.push({ line, message: `"${l}" comes before any Test: line` }); return; }
+    const body = l.slice(2).trim();
+    if (part === 'steps') {
+      const s = parseLine(STEP_FORMS, body);
+      if (s) cur.steps.push(s);
+      else errors.push({ line, message: `Unknown step "${body}". Steps: Click X, Click X 3 times, Click X row 0, Type "…" in X, Switch X on, Choose "…" in X, Wait 2 seconds, Close and reopen the app` });
+    } else cur.expect.push(parseLine(EXPECT_FORMS, body) || { text: body, kind: 'expr', src: body });
+  });
+  for (const t of tests) if (!t.expect.length) errors.push({ line: 0, message: `Test "${t.name}" has no Expect lines` });
+  return { tests, errors };
+}
+
+// ---------- describing what ran ----------
+// event id -> how the sheet text writes its "when" path: "when AddButton is clicked > when Glasses < Goal", "… > else"
+function eventLabels(project) {
+  const labels = new Map();
+  const screens = project.screens || [];
+  const walk = (evs, path) => {
+    let prev = null;
+    for (const ev of evs || []) {
+      if (ev.comment != null) continue;
+      const conds = (ev.conds || []).map((c) => 'when ' + itemText('cond', c, screens)).join(ev.or ? ' or ' : ' and ');
+      const otherwise = !path.length && prev ? `else (not ${prev})` : 'else'; // a top-level Else says what it's the else of
+      const here = [...(ev.else ? [otherwise] : []), ...(conds ? [conds] : [])].join(' and ') || 'always';
+      if (!ev.else) prev = conds || 'always';
+      const p = [...path, here];
+      labels.set(ev.id, p.join(' > '));
+      walk(ev.children, p);
+    }
+  };
+  walk(allScreensEvents(project), []);
+  for (const f of functionsOf(project)) walk(f.events, [`function ${f.name}`]);
+  for (const s of screens) walk(s.events, []);
+  return labels;
+}
+
+export const show = (v) => (Array.isArray(v) ? `${v.length} ${v.length === 1 ? 'item' : 'items'}` : typeof v === 'string' ? JSON.stringify(v) : v === undefined ? 'nothing' : JSON.stringify(v));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function changes(before, after) {
+  const out = [];
+  for (const [k, b] of Object.entries(after)) {
+    const a = before[k];
+    if (same(a, b)) continue;
+    if (Array.isArray(b) && Array.isArray(a) && b.length !== a.length) {
+      const d = b.length - a.length;
+      out.push(`${k}: ${d > 0 ? `${d} added` : b.length ? `${-d} removed` : 'emptied'} (${show(a)} → ${show(b)})`);
+    } else out.push(`${k}: ${show(a)} → ${show(b)}`);
+  }
+  return out;
+}
+const texts = (rt) => Object.fromEntries(rt.allInstances.filter((i) => typeof i.props?.text === 'string' && i.kind !== 'input').map((i) => [`${i.object}${rt.instancesOf(i.object).length > 1 ? '#' + i.id : ''} text`, i.props.text]));
+const visibleTexts = (rt) => rt.allInstances.filter((i) => i.kind !== 'input' && rt.isEffectivelyVisible(i) && typeof i.props?.text === 'string').map((i) => i.props.text); // not what was typed
+
+// Seeded random (mulberry32), so a test that rolls dice gets the same rolls every run.
+function seeded(seed = 1) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+class TooLong extends Error {}
+// "when A" and "when A > when B" both ran: say only the deeper one
+const deepest = (list) => list.filter((l) => !list.some((o) => o !== l && o.startsWith(l + ' > ')));
+
+// Run one test on a project. Returns { name, pass, steps: [{ text, screen, goes, ran: [labels], changes, error }],
+// expect: [{ text, pass, actual, message }], error }
+export function runTest(project, test, { budgetMs = 2000, seed = 1 } = {}) {
+  const labels = eventLabels(project);
+  const saved = new Map(); // the in-memory "Remember between visits"
+  const store = { load: (k) => (saved.has(k) ? structuredClone(saved.get(k)) : undefined), save: (k, v) => (v === undefined ? saved.delete(k) : saved.set(k, structuredClone(v))) };
+  const plays = {};
+  let sink = null; // where onEventRan writes: the step's own events, or a frame's
+  const t0 = Date.now();
+  const noop = () => {};
+  const make = () => {
+    const rt = new Runtime(structuredClone(project), {
+      store, random: seeded(seed), clock: () => new Date(2027, 1, 1, 9, 0, 0),
+      hooks: { onEventRan: (id) => sink?.push(id), synth: noop, sendToEmbed: noop, toast: noop, dialog: noop, download: noop, openLink: noop, classify: noop },
+    });
+    const media = rt.media.bind(rt);
+    rt.media = (inst, op) => { if (op === 'play') plays[inst.object] = (plays[inst.object] || 0) + 1; return media(inst, op); };
+    return rt;
+  };
+  // One animation frame, as the player runs it; returns the events that ran in it
+  const frame = (rt, ms = FRAME) => {
+    if (Date.now() - t0 > budgetMs) throw new TooLong();
+    const got = [], was = sink;
+    sink = got;
+    try {
+      if (rt.hasTimers) rt.advance(ms);
+      if (rt.needsTick) rt.tick();
+    } finally { sink = was; }
+    return got;
+  };
+  const result = { name: test.name, pass: false, steps: [], expect: [], error: null };
+  let rt;
+  try {
+    rt = make();
+    rt.start();
+    let last = frame(rt); // events that run every frame anyway (Every tick, a true condition) aren't news
+    for (const s of test.steps) {
+      const before = { ...rt.watch().vars, ...texts(rt) };
+      const screen = rt.screen?.name;
+      const errs = rt.errors.length;
+      const quiet = new Set(last), acted = [], framed = [];
+      const act = (fn) => { sink = acted; try { fn(); } finally { sink = null; } last = frame(rt); framed.push(...last); };
+      let error = null;
+      const one = () => {
+        const all = rt.instancesOf(s.target);
+        if (!all.length) throw new Error(`There's no ${s.target} on the ${rt.screen?.name} screen`);
+        const inst = all[0];
+        if (!rt.isEffectivelyVisible(inst)) throw new Error(`${s.target} is hidden, so it can't be used`);
+        if (inst.props.disabled) throw new Error(`${s.target} is turned off, so it can't be used`);
+        return inst;
+      };
+      try {
+        if (s.op === 'click') for (let n = 0; n < s.times; n++) act(() => rt.click(one().id));
+        else if (s.op === 'row') act(() => rt.itemClick(one().id, s.index));
+        else if (s.op === 'type') act(() => rt.typeInto(one().id, s.value));
+        else if (s.op === 'switch' || s.op === 'choose') act(() => rt.userChange(one().id, s.value));
+        else if (s.op === 'wait') for (let n = Math.round(s.seconds * 60); n > 0; n--) { last = frame(rt); framed.push(...last); }
+        else if (s.op === 'reopen') { rt = make(); rt.start(); last = frame(rt); }
+      } catch (e) {
+        if (e instanceof TooLong) throw e;
+        error = e.message;
+      }
+      const after = { ...rt.watch().vars, ...texts(rt) };
+      const appErrors = rt.errors.slice(errs).map((e) => e.message);
+      result.steps.push({
+        text: s.text, op: s.op, screen, goes: rt.screen?.name !== screen ? rt.screen?.name : null,
+        ran: deepest([...new Set([...acted, ...framed.filter((id) => !quiet.has(id))].map((id) => labels.get(id)).filter(Boolean))]), changes: changes(before, after),
+        error: error || (appErrors.length ? appErrors.join('; ') : null),
+      });
+      if (error) break; // the rest of the test can't mean anything
+    }
+    result.expect = test.expect.map((e) => check(rt, e, plays));
+  } catch (e) {
+    result.error = e instanceof TooLong ? 'This took too long to run. Is something waiting or looping a lot?' : e.message;
+  }
+  result.pass = !result.error && result.steps.every((s) => !s.error) && result.expect.length > 0 && result.expect.every((x) => x.pass);
+  return result;
+}
+
+const CMP = /^(.+?)\s*(==|!=|<=|>=|<|>|=)\s*(.+)$/;
+function check(rt, e, plays) {
+  const ctx = { picked: new Map(), loop: [], clicked: null, fn: null };
+  try {
+    if (e.kind === 'shows' || e.kind === 'hides') {
+      const found = visibleTexts(rt).some((t) => t.includes(e.value));
+      const pass = e.kind === 'shows' ? found : !found;
+      return { text: e.text, pass, actual: null, message: pass ? '' : e.kind === 'shows' ? `Nothing on the screen shows "${e.value}"` : `The screen still shows "${e.value}"` };
+    }
+    if (e.kind === 'played') {
+      const n = plays[e.target] || 0;
+      return { text: e.text, pass: n === e.count, actual: n, message: n === e.count ? '' : `${e.target} played ${n} ${n === 1 ? 'time' : 'times'} (should be ${e.count})` };
+    }
+    if (e.kind === 'playing') {
+      const inst = rt.instancesOf(e.target)[0];
+      if (!inst) return { text: e.text, pass: false, actual: null, message: `There's no ${e.target}` };
+      const on = !!inst.props.playing;
+      return { text: e.text, pass: on === e.value, actual: on, message: on === e.value ? '' : `${e.target} is ${on ? 'still playing' : 'not playing'}` };
+    }
+    const pass = rt.evalExpr(`if(${e.src}, 1, 0)`, ctx) === 1; // App Builder's own compare (comparisons live in if())
+    if (pass) return { text: e.text, pass, actual: true, message: '' };
+    const m = e.src.match(CMP);
+    if (!m) return { text: e.text, pass, actual: false, message: `This isn't true yet: ${e.src}` };
+    const left = rt.evalExpr(m[1], ctx);
+    const want = m[2] === '==' || m[2] === '=' ? show(rt.evalExpr(m[3], ctx)) : `${m[2]} ${m[3].trim()}`;
+    return { text: e.text, pass, actual: left, message: `${m[1].trim()} is ${show(left)} (should be ${want})` };
+  } catch (err) {
+    return { text: e.text, pass: false, actual: null, message: err.message };
+  }
+}
+
+export const runTests = (project, tests, opts) => tests.map((t) => runTest(project, t, opts));
+export const allPass = (results) => results.length > 0 && results.every((r) => r.pass);
+
+// What a student sees on Check my work for a failing test: what happened, and which events ran (issue log 26
+// decision 3). Steps that changed nothing and ran nothing are the commonest slip, so they always say so.
+export function explain(result) {
+  const lines = [];
+  if (result.error) return [result.error];
+  for (const s of result.steps) {
+    if (s.error) { lines.push(`${s.text}: ${s.error}`); continue; }
+    if (s.op === 'wait' || s.op === 'reopen') { if (s.changes.length) lines.push(`${s.text}: ${s.changes.join(', ')}`); continue; }
+    if (s.op === 'type' && !s.ran.length && !s.changes.length) continue; // typing alone usually runs nothing: not news
+    const where = s.ran.length ? `ran ${s.ran.map((r) => `"${r}"`).join(', ')}` : 'no event ran';
+    lines.push(`${s.text}: ${where}${s.changes.length ? `. Changed ${s.changes.join(', ')}` : '. Nothing changed'}${s.goes ? `. Went to ${s.goes}` : ''}`);
+  }
+  for (const x of result.expect) if (!x.pass) lines.push(x.message);
+  return lines;
+}
+
+// ---------- tests in a lesson ----------
+// The ```test blocks of a lesson, by the key App Builder's tutorial gives each step or task (tutorial.js parseLesson:
+// step-<section>, or step-<section>#t<n> when a step has two or more ### tasks). A block belongs to the section or
+// task it sits in.
+const TEST_RE = /^```test[ \t]*\n([\s\S]*?)\n```[ \t]*$/gm;
+export const stripTests = (text) => String(text).replace(/^```test[ \t]*\n[\s\S]*?\n```[ \t]*$\n?/gm, '');
+export function lessonTests(raw) {
+  raw = String(raw).replace(/\r\n/g, '\n');
+  const fm = raw.match(/^---\n[\s\S]*?\n---\n?/);
+  const rest = (fm ? raw.slice(fm[0].length) : raw)
+    .replace(/^```code[ \t]+[\w.\-/]+#[\w-]+[ \t]*\n[\s\S]*?\n```[ \t]*$\n?/gm, '')
+    .replace(/^```teacher[ \t]*\n[\s\S]*?\n```[ \t]*$\n?/gm, '');
+  const out = [];
+  let sec = 0;
+  for (const chunk of rest.split(/^## /m).slice(1)) {
+    sec++;
+    const body = chunk.replace(/```step[ \t]*\n[\s\S]*?\n```[ \t]*\n?/, '');
+    const parts = body.split(/^### /m);
+    const lead = parts.shift();
+    const add = (key, text) => {
+      const blocks = [...text.matchAll(TEST_RE)].map((m) => m[1]);
+      if (!blocks.length) return;
+      const parsed = blocks.map(parseTests);
+      out.push({ key, tests: parsed.flatMap((p) => p.tests), errors: parsed.flatMap((p) => p.errors) });
+    };
+    if (parts.length >= 2) {
+      add(`step-${sec}#t1`, lead + parts[0]); // tests before the first ### belong to the first task
+      parts.slice(1).forEach((p, n) => add(`step-${sec}#t${n + 2}`, p));
+    } else add(`step-${sec}`, body);
+  }
+  return out;
+}
