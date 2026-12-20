@@ -6,6 +6,8 @@ import { check, OPERATORS, highlight, FUNCTION_HELP, OPERATOR_HELP, NOT_OFFERED,
 import { objectMatchesKinds } from '../core/project.js';
 import { COMPONENTS } from '../core/components.js';
 import { ICONS, FALLBACK_ICON, kindLabel, iconOf } from './component-ui.js';
+import { PURPOSES, BLOCK_PURPOSE } from '../core/block-purposes.js';
+import { sectionIcon } from '../core/section-icons.js';
 
 const CATEGORIES = ['Screen', 'Object', 'Keyboard', 'Variables', 'Lists', 'Tables', 'Functions', 'System'];
 const plain = (label) => label.replace(/\{\w+\}/g, '\u2026');
@@ -39,11 +41,23 @@ const GROUPS = [
 const objParam = (e) => e.params.find((p) => p.type === 'object');
 const fitsObject = (e, o) => { const p = objParam(e); return !!p && objectMatchesKinds(o, p.kinds); };
 
+// Purpose chips (issue log 19, 20 Dec 2026): beginners think by purpose ("show my journal"), while the grid groups by
+// object, as Construct does and as the dot form reads (Journal.show). So the grid stays as it is and a row of chips
+// (All, then the guide's sections) dims the tiles and hides the blocks that aren't for that purpose, moving nothing.
+// Chips appear only for purposes this menu can use, and only when the menu is big enough to need them (never at
+// Level 1). The menu opens at All every time, so a forgotten filter never hides a block, and guided highlights
+// always find their target.
+export const PURPOSE_CHIPS_FROM = { blocks: 12, purposes: 3 };
+export const purposeOf = (type) => BLOCK_PURPOSE[type] || null;
+
 export function openChooser(sheet, kind, ev, depth, onPick) {
   const table = kind === 'cond' ? CONDITIONS : ACTIONS;
   const usable = Object.entries(table).filter(([type]) => sheet._can(kind, type));
   const body = h('div', { class: 'es-list' });
   let m;
+  let purpose = null; // null = All
+  let view = () => grid();
+  const fits = ([type]) => !purpose || purposeOf(type) === purpose;
 
   const entryBtn = ([type, entry], why, label, preset) => h('button', {
     'data-ab': 'entry:' + type, class: 'es-entry' + (entry.trigger ? ' trig' : ''), type: 'button', disabled: !!why, title: why,
@@ -61,26 +75,35 @@ export function openChooser(sheet, kind, ev, depth, onPick) {
   };
 
   function grid() {
+    view = grid;
     title.textContent = kind === 'cond' ? 'Add a condition' : 'Add an action';
-    const tile = (label, iconSvg, sub, onclick, abKey) => {
+    // a tile keeps its place under a filter: dimmed when none of its blocks fit, with a count when some do
+    const tile = (label, iconSvg, sub, list, open, abKey) => {
+      const shown = list.filter(fits);
       const ic = h('span', { class: 'op-icon' }); ic.innerHTML = iconSvg;
-      return h('button', { class: 'op-tile small', type: 'button', 'data-ab': abKey, onclick }, ic, h('strong', {}, label), sub ? h('small', {}, sub) : null);
+      const off = purpose && !shown.length;
+      return h('button', { class: 'op-tile small' + (off ? ' dim' : ''), type: 'button', 'data-ab': abKey, disabled: off,
+        title: off ? 'Nothing here for ' + chipName() : null, onclick: () => open(shown) },
+      ic, h('strong', {}, label), sub ? h('small', {}, sub) : null,
+      purpose && shown.length ? h('span', { class: 'op-count', 'aria-label': shown.length + ' blocks' }, String(shown.length)) : null);
     };
     const general = GROUPS.map((g) => [g, usable.filter(([, e]) => e.category === g.id && !objParam(e))])
       .filter(([, list]) => list.length)
-      .map(([g, list]) => tile(g.label, ICONS[g.icon] || FALLBACK_ICON, null, () => listFor(g.label, list.map((x) => entryBtn(x, sheet._blocked(kind, x[1], ev, depth), plain(x[1].label)))), 'group:' + g.id));
+      .map(([g, list]) => tile(g.label, ICONS[g.icon] || FALLBACK_ICON, null, list,
+        (shown) => listFor(g.label, shown.map((x) => entryBtn(x, sheet._blocked(kind, x[1], ev, depth), plain(x[1].label)))), 'group:' + g.id));
     const objs = sheet._scope.objects
       .map((o) => [o, usable.filter(([, e]) => fitsObject(e, o))])
       .filter(([, list]) => list.length)
-      .map(([o, list]) => tile(o.name, iconOf(o, ICONS[o.kind] || FALLBACK_ICON), o.kind === 'group' ? `Group (${o.members.length})` : kindLabel(o, COMPONENTS[o.kind]?.label), () => listFor(o.name, list.map((x) => {
-        const p = objParam(x[1]);
-        return entryBtn(x, whyFor(x[1], o), plain(x[1].label.replace(`{${p.name}}`, o.name)), { [p.name]: o.name });
-      })), 'group:object:' + o.name));
+      .map(([o, list]) => tile(o.name, iconOf(o, ICONS[o.kind] || FALLBACK_ICON), o.kind === 'group' ? `Group (${o.members.length})` : kindLabel(o, COMPONENTS[o.kind]?.label), list,
+        (shown) => listFor(o.name, shown.map((x) => {
+          const p = objParam(x[1]);
+          return entryBtn(x, whyFor(x[1], o), plain(x[1].label.replace(`{${p.name}}`, o.name)), { [p.name]: o.name });
+        })), 'group:object:' + o.name));
     body.replaceChildren(
       h('div', { class: 'op-grid small' }, general),
       objs.length ? h('div', { class: 'es-cat' }, sheet._where === 'screen' ? 'On this screen' : 'Objects (matched by name on each screen)') : null,
       objs.length ? h('div', { class: 'op-grid small' }, objs) : h('p', { class: 'muted' }, 'Add objects on the Design tab to see what they can do here.'));
-    body.querySelector('.op-tile')?.focus();
+    body.querySelector('.op-tile:not(:disabled)')?.focus();
   }
 
   function listFor(name, buttons) {
@@ -90,19 +113,44 @@ export function openChooser(sheet, kind, ev, depth, onPick) {
   }
 
   function flat(q) {
+    view = () => flat(q);
     title.textContent = kind === 'cond' ? 'Add a condition' : 'Add an action';
     body.replaceChildren();
     for (const cat of CATEGORIES) {
-      const hits = usable.filter(([, e]) => e.category === cat && plain(e.label).toLowerCase().includes(q.toLowerCase()));
+      const hits = usable.filter((x) => x[1].category === cat && fits(x) && plain(x[1].label).toLowerCase().includes(q.toLowerCase()));
       if (!hits.length) continue;
       body.append(h('div', { class: 'es-cat' }, cat), ...hits.map((x) => entryBtn(x, sheet._blocked(kind, x[1], ev, depth), plain(x[1].label))));
     }
-    if (!body.children.length) body.append(h('p', { class: 'muted' }, 'Nothing matches.'));
+    if (!body.children.length) {
+      body.append(h('p', { class: 'muted' }, purpose ? `Nothing in ${chipName()} matches. ` : 'Nothing matches.',
+        purpose ? h('button', { class: 'mini', type: 'button', 'data-ab': 'purpose-all', onclick: () => choose(null) }, 'Search all blocks') : null));
+    }
+  }
+
+  // the chips: only purposes this menu has, and only when the menu is big enough to need them
+  const purposes = PURPOSES.filter((pp) => usable.some(([type]) => purposeOf(type) === pp.id));
+  const chipName = () => PURPOSES.find((pp) => pp.id === purpose)?.short || 'All';
+  const chips = usable.length >= PURPOSE_CHIPS_FROM.blocks && purposes.length >= PURPOSE_CHIPS_FROM.purposes
+    ? h('div', { class: 'es-purpose', role: 'group', 'aria-label': 'Show blocks for' }) : null;
+  function choose(id) {
+    purpose = id;
+    for (const b of chips?.children || []) b.setAttribute('aria-pressed', String(b.dataset.purpose === (id || '')));
+    if (search.value.trim()) flat(search.value.trim()); else grid();
+  }
+  if (chips) {
+    const chip = (id, label, iconHtml, tip) => {
+      const b = h('button', { class: 'es-pchip', type: 'button', 'data-ab': 'purpose:' + (id || 'all'), 'data-purpose': id || '',
+        'aria-pressed': String(!id), title: tip, onclick: () => choose(id) });
+      if (iconHtml) { const ic = h('span', { class: 'es-pic' }); ic.innerHTML = iconHtml; b.append(ic); }
+      b.append(label);
+      return b;
+    };
+    chips.append(chip(null, 'All', '', 'Show every block'), ...purposes.map((pp) => chip(pp.id, pp.short, sectionIcon(pp.id, 16, ''), pp.title)));
   }
 
   const search = h('input', { class: 'ctl', type: 'search', 'data-ab': 'search', placeholder: kind === 'cond' ? 'Search conditions…' : 'Search actions…', 'aria-label': 'Search',
     oninput: () => (search.value.trim() ? flat(search.value.trim()) : grid()) });
-  m = modal(kind === 'cond' ? 'Add a condition' : 'Add an action', [search, body]);
+  m = modal(kind === 'cond' ? 'Add a condition' : 'Add an action', [search, chips, body].filter(Boolean));
   const title = m.dlg.querySelector('.dlg-head strong');
   grid();
 }

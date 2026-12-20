@@ -79,6 +79,7 @@ ai:
 sections:
   - id: happen
     title: Make something happen
+    short: Triggers
     intro: Triggers start an event the moment something happens, such as a click, a key or typing. Almost every app has at least one.
     blocks:
       - type: onStart
@@ -113,6 +114,7 @@ sections:
 
   - id: screen
     title: Change what's on screen
+    short: On screen
     intro: 'These actions change an object while the app runs. The dot reads like "the object''s …": Msg.text is the text of Msg.'
     blocks:
       - type: setText
@@ -153,6 +155,7 @@ sections:
 
   - id: remember
     title: Remember things
+    short: Remember
     intro: A variable is a named box that holds one value, like a score or a name. The whole app can read it and change it.
     blocks:
       - type: setVar
@@ -169,6 +172,7 @@ sections:
 
   - id: decide
     title: Make decisions
+    short: Decide
     intro: A check is a question with a yes or no answer. An event with a check runs its actions only while the answer is yes. Put "Else" under it for when the answer is no.
     blocks:
       - type: compareVar
@@ -200,6 +204,7 @@ sections:
 
   - id: lists
     title: Lists
+    short: Lists
     intro: A list keeps many values in order, like a journal of entries. Positions start at 0, so the first item is Journal[0].
     blocks:
       - type: listAdd
@@ -222,6 +227,7 @@ sections:
 
   - id: tables
     title: Tables
+    short: Tables
     intro: A table keeps records, one row each, with the same fields in every row, like a song's title and length. Songs[0].title is the title in the first row.
     blocks:
       - type: tableAdd
@@ -243,6 +249,7 @@ sections:
 
   - id: repeat
     title: Repeat and timing
+    short: Timing
     intro: Some conditions make actions run again and again, or later. A loop does its actions once for each item, row or count, all at once.
     blocks:
       - type: repeat
@@ -260,6 +267,7 @@ sections:
 
   - id: media
     title: Pictures, sounds, drawing and camera
+    short: Pictures & sound
     intro: These blocks work with the objects that make or play things. The browser asks first before an app can use the camera or microphone.
     blocks:
       - type: playSound
@@ -323,6 +331,7 @@ sections:
 
   - id: functions
     title: Functions
+    short: Functions
     intro: A function is a set of actions with a name, kept in one place. Call it from any event instead of copying the same actions again.
     blocks:
       - type: callFunction
@@ -333,6 +342,7 @@ sections:
 
   - id: screens
     title: Screens, links and embeds
+    short: Screens
     intro: An app can have more than one screen, open web pages, and talk to a page embedded inside it, such as a simulation.
     blocks:
       - type: goToScreen

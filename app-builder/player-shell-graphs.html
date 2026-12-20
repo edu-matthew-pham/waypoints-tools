@@ -431,6 +431,16 @@ select.ctl { padding-right: 6px; }
 /* event chooser: grid first */
 .op-grid.small { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 8px; }
 .op-tile.small { padding: 10px 6px 8px; gap: 2px; }
+.op-tile { position: relative; }
+.op-tile.dim { opacity: .38; cursor: default; }
+.op-tile.dim:hover { border-color: var(--line); background: #fff; }
+.op-count { position: absolute; top: 5px; right: 6px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; }
+.es-purpose { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0 6px; }
+.es-pchip { font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: inherit; cursor: pointer; white-space: nowrap; }
+.es-pchip:hover { border-color: var(--accent); }
+.es-pchip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.es-pchip:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+.es-pic { display: inline-flex; }
 .op-tile.small .op-icon svg { width: 32px; height: 32px; }
 .op-tile.small strong { font-size: 13px; overflow-wrap: anywhere; }
 .op-tile.small small { font-size: 11px; }
