@@ -13,7 +13,7 @@ import { checkProject, newProject, findInstance, DEVICES } from './core/project.
 import { EXTENSION_LIST, enabledExtensions } from './core/extensions.js';
 import { LEVELS, resolve, fromParams } from './edu/features.js';
 import { embed } from './embed.js';
-import { parseSource, loadStarter, loadRef, tutorialUrl, TUTORIAL_LIST, tutorialSections } from './edu/tutorial.js';
+import { parseSource, loadStarter, loadRef, solutionRef, tutorialUrl, TUTORIAL_LIST, tutorialSections } from './edu/tutorial.js';
 import { startTutorial } from './ui/tutorial-panel.js';
 import { sheetText } from './core/sheet-text.js';
 import { readEventText } from './core/event-text-read.js';
@@ -906,7 +906,8 @@ if (lesson) tutorial = startTutorial({ tutorial: lesson, id: tutorialLink.id, le
   onRestore: (p) => loadProject(p, { toRecent: false }),
   onRestartStep: async (ref) => { const p = await loadRef(lesson, ref, tutorialLink.url, getLessonFile); if (p) await loadProject(p, { toRecent: false }); },
   setNav: (n) => { S.screenId = n.screenId; S.sheet = n.sheet; S.selId = n.selId; setTab(n.tab); },
-  onPlay: (ref, opts) => playFinished(lesson, ref, opts), onStepDone: () => auto.flush() });
+  onPlay: (ref, opts) => playFinished(lesson, ref, opts), onStepDone: () => auto.flush(),
+  getSolution: async (step) => { try { return await loadRef(lesson, solutionRef(lesson, step), tutorialLink.url, getLessonFile); } catch { return null; } } });
 
 // An embedding page (a lesson) can start, reset and read the project. See src/embed.js.
 embed.start({

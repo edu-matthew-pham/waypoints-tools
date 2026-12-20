@@ -1232,3 +1232,5 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .play-embedded .play-bar .btn { font-size: 12px; padding: 4px 6px; }
 .play-embedded .play-bar .play-copy { text-decoration: underline; }
 #app.play-page:fullscreen { height: 100%; background: var(--bg); }
+.tut-guide-me { margin: 8px 0 4px; width: 100%; }
+.tut-stop-guide { margin-top: 6px; }
