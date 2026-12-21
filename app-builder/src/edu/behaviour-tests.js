@@ -15,7 +15,7 @@
 //   - The screen shows "0 of 8"
 //
 // Steps:  Click X · Click X 3 times · Click X row 2 (from 0) · Click X copy 1 (from 0) · Type "text" in X · Switch X on|off · Choose "a" in X ·
-//         Wait 2 seconds · Close and reopen the app · Do: <any App Builder action, as the Text view writes it>, to change
+//         Wait 2 seconds · Press Space (a key: Space, Enter, ArrowUp, A …) · Close and reopen the app · Do: <any App Builder action, as the Text view writes it>, to change
 //         the data first so a typed-in answer can't pass (Do: Add row to Songs: title = "Zed", artist = "Ola", length = 9)
 // Expect: an App Builder expression that should be true (Glasses == 0, Songs[0].title == "Blue Sky", Glasses <= Goal)
 //         · The screen shows "text" · The screen doesn't show "text" · X played 1 time · X is playing · X is not playing
@@ -43,6 +43,7 @@ const STEP_FORMS = [
   [/^choose "(.*)" in (\w+)$/i, (m) => ({ op: 'choose', target: m[2], value: m[1] })],
   [/^wait (\d+(?:\.\d+)?) seconds?$/i, (m) => ({ op: 'wait', seconds: Math.min(+m[1], MAX_WAIT) })],
   [/^close and reopen the app$/i, () => ({ op: 'reopen' })],
+  [/^press (?:the )?(?:key )?(\S+)(?: key)?$/i, (m) => ({ op: 'press', key: m[1] === 'space' || m[1] === 'Space' ? ' ' : m[1] })],
   [/^do:\s*(.+)$/i, (m) => ({ op: 'do', action: m[1].trim() })],
 ];
 const EXPECT_FORMS = [
@@ -75,7 +76,7 @@ export function parseTests(text) {
     if (part === 'steps') {
       const s = parseLine(STEP_FORMS, body);
       if (s) cur.steps.push(s);
-      else errors.push({ line, message: `Unknown step "${body}". Steps: Click X, Click X 3 times, Click X row 0, Click X copy 0, Type "…" in X, Switch X on, Choose "…" in X, Wait 2 seconds, Close and reopen the app, Do: <action>` });
+      else errors.push({ line, message: `Unknown step "${body}". Steps: Click X, Click X 3 times, Click X row 0, Click X copy 0, Type "…" in X, Switch X on, Choose "…" in X, Wait 2 seconds, Press Space, Close and reopen the app, Do: <action>` });
     } else cur.expect.push(parseLine(EXPECT_FORMS, body) || { text: body, kind: 'expr', src: body });
   });
   for (const t of tests) if (!t.expect.length) errors.push({ line: 0, message: `Test "${t.name}" has no Expect lines` });
@@ -192,6 +193,7 @@ export function runTest(project, test, { budgetMs = 2000, seed = 1, inspect = nu
         else if (s.op === 'type') act(() => rt.typeInto(one().id, s.value));
         else if (s.op === 'switch' || s.op === 'choose') act(() => rt.userChange(one().id, s.value));
         else if (s.op === 'wait') for (let n = Math.round(s.seconds * 60); n > 0; n--) { last = frame(rt); framed.push(...last); }
+        else if (s.op === 'press') act(() => { rt.key(s.key, true); rt.key(s.key, false); });
         else if (s.op === 'reopen') { rt = make(); rt.start(); last = frame(rt); }
         else if (s.op === 'do') {
           const r = matchLine('act', s.action, nameKinds(project, { screen: rt.screen }));
@@ -222,7 +224,7 @@ export function runTest(project, test, { budgetMs = 2000, seed = 1, inspect = nu
 
 // Dark or light, for "The background is dark": a colour code by its brightness, a name by a short list of dark names
 const DARK_NAMES = new Set('black navy darkblue midnightblue darkgreen maroon darkred indigo purple dimgray dimgrey slategray slategrey rebeccapurple darkviolet teal olive brown firebrick sienna forestgreen seagreen royalblue steelblue crimson darkslategray darkslategrey darkolivegreen'.split(' '));
-function isDark(c) {
+export function isDark(c) {
   const s = String(c).trim().toLowerCase().replace(/\s+/g, '');
   let m = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
   if (m) {
@@ -266,7 +268,7 @@ function check(rt, e, plays) {
     const m = e.src.match(CMP);
     if (!m) return { text: e.text, pass, actual: false, message: `This isn't true yet: ${e.src}` };
     const left = rt.evalExpr(m[1], ctx);
-    const want = m[2] === '==' || m[2] === '=' ? show(rt.evalExpr(m[3], ctx)) : `${m[2]} ${m[3].trim()}`;
+    const want = m[2] === '==' || m[2] === '=' ? show(rt.evalExpr(m[3], ctx)) : m[2] === '!=' ? `anything but ${show(rt.evalExpr(m[3], ctx))}` : `${m[2]} ${m[3].trim()}`;
     return { text: e.text, pass, actual: left, message: `${m[1].trim()} is ${show(left)} (should be ${want})` };
   } catch (err) {
     return { text: e.text, pass: false, actual: null, message: err.message };

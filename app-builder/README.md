@@ -876,6 +876,9 @@ screen and took the keyboard focus with it, so an app such as a reaction timer (
 it was clicked again; the app now takes the focus back (`ui/stage.js`, test `keys-focus`). `tools/app-steps.mjs` gains
 `key:` and `click: [Name, n]`.
 
+**2.7.4 (21 Dec 2026):** behaviour tests can press a key (`Press Space`, `Press ArrowUp`), and `!=` reads as "should be
+anything but …". The drafting tool also tries row clicks, pairs and threes of clicks, and leads with a screen change.
+
 `tools/draft-tests.mjs --content <tutorials>/content [filter] [--out drafts.md]` (21 Dec 2026) drafts behaviour tests
 for open steps that have none: it types into the boxes, clicks what the step's events listen to (rows too, and pairs
 such as add then remove), switches toggles and waits, on the step's starter and its solution, and keeps what the

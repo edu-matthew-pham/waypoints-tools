@@ -253,3 +253,20 @@ test('Do: changes the data first, so a typed-in answer fails', () => {
   const bad = runTest(real, parseTests('Test: x\n- Do: Frobnicate Songs\nExpect:\n- Over == 0').tests[0]);
   assert.match(explain(bad)[0], /I can't read "Frobnicate Songs"/);
 });
+
+test('Press Space presses a key, and != reads plainly', () => {
+  const p = app(`# App K
+
+- variable N = 0
+
+# Screen Home
+
+- T: text "a"; x: 1; y: 1; width: 10; height: 10
+
+## Key Space pressed
+- N += 1
+`);
+  assert.equal(runTest(p, parseTests('Test: k\n- Press Space\nExpect:\n- N == 1').tests[0]).pass, true);
+  const r = runTest(p, parseTests('Test: k\nExpect:\n- T.text != "a"').tests[0]);
+  assert.deepEqual(explain(r), ['T.text is "a" (should be anything but "a")']);
+});

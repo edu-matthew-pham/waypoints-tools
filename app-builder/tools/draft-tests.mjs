@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from '
 import { join, dirname, relative } from 'node:path';
 import yaml from 'js-yaml';
 import { parseLesson, region } from '../src/edu/tutorial.js';
-import { lessonTests, parseTests, runTest, show } from '../src/edu/behaviour-tests.js';
+import { lessonTests, parseTests, runTest, isDark } from '../src/edu/behaviour-tests.js';
 import { triggerOf } from '../src/core/runtime.js';
 import { CONDITIONS } from '../src/core/catalog.js';
 import { allScreensEvents } from '../src/core/shared.js';
@@ -80,18 +80,20 @@ function stateAfter(p, steps) {
 const lit = (v) => (typeof v === 'string' ? JSON.stringify(v) : String(v));
 function expectsFor(sol, start) {
   const ex = [];
+  const moved = sol.screen !== start?.screen;
+  if (moved) ex.push(`The screen is ${sol.screen}`); // then the texts are just the new screen's own: left out
   for (const [k, v] of Object.entries(sol.vars)) {
     if (JSON.stringify(v) === JSON.stringify(start?.vars[k])) continue;
     if (Array.isArray(v)) ex.push(`count(${k}) == ${v.length}`);
     else if (v !== null && typeof v === 'object') continue;
     else ex.push(`${k} == ${lit(v)}`);
   }
-  for (const t of sol.texts) if (!start?.texts.includes(t)) ex.push(`The screen shows ${JSON.stringify(t)}`);
-  if (sol.screen !== start?.screen) ex.push(`The screen is ${sol.screen}`);
+  if (!moved) for (const t of new Set(sol.texts)) if (!start?.texts.includes(t)) ex.push(`The screen shows ${JSON.stringify(t)}`);
   for (const [k, n] of Object.entries(sol.plays)) if (n !== (start?.plays[k] || 0)) ex.push(`${k} played ${n} ${n === 1 ? 'time' : 'times'}`);
+  const dark = (bg) => !!bg && isDark(bg);
+  if (dark(sol.background) !== dark(start?.background)) ex.push(`The background is ${dark(sol.background) ? 'dark' : 'light'}`);
   return ex;
 }
-
 let lines = [`# Draft behaviour tests (${new Date().toISOString().slice(0, 10)})`, '', 'Drafted from each step\'s starter and solution apps by tools/draft-tests.mjs. Read before using: keep what the step asks for, cut wording the step leaves to the student, and add one test on changed data (Do:) for data steps.', ''];
 let drafted = 0, skipped = 0;
 for (const file of lessonsIn(content).sort()) {
@@ -117,18 +119,20 @@ for (const file of lessonsIn(content).sort()) {
     for (const pk of pokes) { tries.push([...type, pk]); tries.push([...type, pk.replace(/^Click (\w+)$/, 'Click $1 3 times')]); }
     for (const a of pokes) for (const b of pokes) if (a !== b) tries.push([...type, a, b]); // add then remove, go then come back
     tries.push([...type, 'Wait 3 seconds']);
-    const tests = [], seen = new Set();
+    // three in a row (go there, do it, come back) when there aren't too many to try
+    if (pokes.length <= 6) for (const a of pokes) for (const b of pokes) for (const c of pokes) if (a !== b && b !== c) tries.push([...type, a, b, c]);
+    const tests = [], seen = new Set(), seenLines = new Set();
     for (const steps2 of tries) {
       const a = stateAfter(sol, steps2);
       if (!a) continue;
       const b = stateAfter(start, steps2); // null: the starter can't do these steps (an object it doesn't have yet)
       // what the solution does that the starter doesn't; where the starter can't even do the steps, what the steps
       // themselves change in the solution (the test fails on the starter anyway: its object isn't there)
-      const ex = b ? expectsFor(a, b) : expectsFor(a, stateAfter(sol, steps2.filter((x) => x.startsWith('Type'))));
+      const ex = b ? expectsFor(a, b) : expectsFor(a, stateAfter(sol, steps2.slice(0, -1))); // what the last step did
       if (!ex.length) continue;
       const sig = ex.join('|');
-      if (seen.has(sig)) continue;
-      seen.add(sig);
+      if (seen.has(sig) || ex.every((x) => seenLines.has(x))) continue; // nothing new to check
+      seen.add(sig); ex.forEach((x) => seenLines.add(x));
       const name = steps2.length ? steps2.filter((x) => !x.startsWith('Type')).join(', then ') : 'When the app opens';
       tests.push(`Test: ${name}\n${steps2.map((x) => '- ' + x).join('\n')}${steps2.length ? '\n' : ''}Expect:\n${ex.slice(0, 6).map((x) => '- ' + x).join('\n')}`);
     }
