@@ -15,7 +15,8 @@
 //   - The screen shows "0 of 8"
 //
 // Steps:  Click X · Click X 3 times · Click X row 2 (from 0) · Click X copy 1 (from 0) · Type "text" in X · Switch X on|off · Choose "a" in X ·
-//         Wait 2 seconds · Close and reopen the app
+//         Wait 2 seconds · Close and reopen the app · Do: <any App Builder action, as the Text view writes it>, to change
+//         the data first so a typed-in answer can't pass (Do: Add row to Songs: title = "Zed", artist = "Ola", length = 9)
 // Expect: an App Builder expression that should be true (Glasses == 0, Songs[0].title == "Blue Sky", Glasses <= Goal)
 //         · The screen shows "text" · The screen doesn't show "text" · X played 1 time · X is playing · X is not playing
 //         · The screen is Details · The background is dark|light
@@ -24,6 +25,8 @@ import { Runtime } from '../core/runtime.js';
 import { itemText } from '../core/sheet-text.js';
 import { functionsOf } from '../core/functions.js';
 import { allScreensEvents } from '../core/shared.js';
+import { matchLine, nameKinds } from '../core/event-text-read.js';
+import { ACTIONS } from '../core/catalog.js';
 
 const FRAME = 1000 / 60;
 const MAX_WAIT = 120; // seconds a test may wait in app time
@@ -40,6 +43,7 @@ const STEP_FORMS = [
   [/^choose "(.*)" in (\w+)$/i, (m) => ({ op: 'choose', target: m[2], value: m[1] })],
   [/^wait (\d+(?:\.\d+)?) seconds?$/i, (m) => ({ op: 'wait', seconds: Math.min(+m[1], MAX_WAIT) })],
   [/^close and reopen the app$/i, () => ({ op: 'reopen' })],
+  [/^do:\s*(.+)$/i, (m) => ({ op: 'do', action: m[1].trim() })],
 ];
 const EXPECT_FORMS = [
   [/^the screen shows "(.*)"$/i, (m) => ({ kind: 'shows', value: m[1] })],
@@ -71,7 +75,7 @@ export function parseTests(text) {
     if (part === 'steps') {
       const s = parseLine(STEP_FORMS, body);
       if (s) cur.steps.push(s);
-      else errors.push({ line, message: `Unknown step "${body}". Steps: Click X, Click X 3 times, Click X row 0, Click X copy 0, Type "…" in X, Switch X on, Choose "…" in X, Wait 2 seconds, Close and reopen the app` });
+      else errors.push({ line, message: `Unknown step "${body}". Steps: Click X, Click X 3 times, Click X row 0, Click X copy 0, Type "…" in X, Switch X on, Choose "…" in X, Wait 2 seconds, Close and reopen the app, Do: <action>` });
     } else cur.expect.push(parseLine(EXPECT_FORMS, body) || { text: body, kind: 'expr', src: body });
   });
   for (const t of tests) if (!t.expect.length) errors.push({ line: 0, message: `Test "${t.name}" has no Expect lines` });
@@ -189,6 +193,11 @@ export function runTest(project, test, { budgetMs = 2000, seed = 1 } = {}) {
         else if (s.op === 'switch' || s.op === 'choose') act(() => rt.userChange(one().id, s.value));
         else if (s.op === 'wait') for (let n = Math.round(s.seconds * 60); n > 0; n--) { last = frame(rt); framed.push(...last); }
         else if (s.op === 'reopen') { rt = make(); rt.start(); last = frame(rt); }
+        else if (s.op === 'do') {
+          const r = matchLine('act', s.action, nameKinds(project, { screen: rt.screen }));
+          if (r.error) throw new Error(`I can't read "${s.action}": ${r.error}`);
+          act(() => ACTIONS[r.item.type].run(rt, { picked: new Map(), loop: [], clicked: null, fn: null }, r.item));
+        }
       } catch (e) {
         if (e instanceof TooLong) throw e;
         error = e.message;
@@ -273,6 +282,7 @@ export function explain(result) {
   if (result.error) return [result.error];
   for (const s of result.steps) {
     if (s.error) { lines.push(`${s.text}: ${s.error}`); continue; }
+    if (s.op === 'do') { lines.push(`First the test changed the data: ${s.text.replace(/^do:\s*/i, '')}${s.changes.length ? ` (${s.changes.join(', ')})` : ''}`); continue; }
     if (s.op === 'wait' || s.op === 'reopen') { if (s.changes.length) lines.push(`${s.text}: ${s.changes.join(', ')}`); continue; }
     if (s.op === 'type' && !s.ran.length && !s.changes.length) continue; // typing alone usually runs nothing: not news
     const where = s.ran.length ? `ran ${s.ran.map((r) => `"${r}"`).join(', ')}` : 'no event ran';

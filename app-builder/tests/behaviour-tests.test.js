@@ -206,3 +206,50 @@ test('clicks a copy, and checks the screen and the background', () => {
   const wrong = runTest(p, parseTests('Test: x\n- Click Card copy 3\nExpect:\n- Picked == ""').tests[0]);
   assert.match(explain(wrong)[0], /only 2 copies of Card/);
 });
+
+test('Do: changes the data first, so a typed-in answer fails', () => {
+  const real = app(`# App Songs
+
+- table Songs: title, length (number)
+  | title | length |
+  |---|---|
+  | A | 5 |
+  | B | 2 |
+- variable Over = 0
+
+# Screen Home
+
+- CountButton: button "Count"; x: 10; y: 10; width: 100; height: 40
+- CountText: text; x: 10; y: 60; width: 200; height: 30
+
+## CountButton clicked
+- Over = 0
+### For each row in Songs and row.length > 4
+- Over += 1
+## CountButton clicked
+- CountText.text = "Over: {Over}"
+`);
+  const t = parseTests('Test: counts a new song too\n- Do: Add row to Songs: title = "C", length = 9\n- Click CountButton\nExpect:\n- CountText.text == "Over: 2"').tests[0];
+  assert.equal(runTest(real, t).pass, true);
+  const faked = app(`# App Songs
+
+- table Songs: title, length (number)
+  | title | length |
+  |---|---|
+  | A | 5 |
+  | B | 2 |
+
+# Screen Home
+
+- CountButton: button "Count"; x: 10; y: 10; width: 100; height: 40
+- CountText: text; x: 10; y: 60; width: 200; height: 30
+
+## CountButton clicked
+- CountText.text = "Over: 1"
+`);
+  const r = runTest(faked, t);
+  assert.equal(r.pass, false);
+  assert.ok(explain(r).includes('CountText.text is "Over: 1" (should be "Over: 2")'), explain(r).join('\n'));
+  const bad = runTest(real, parseTests('Test: x\n- Do: Frobnicate Songs\nExpect:\n- Over == 0').tests[0]);
+  assert.match(explain(bad)[0], /I can't read "Frobnicate Songs"/);
+});
