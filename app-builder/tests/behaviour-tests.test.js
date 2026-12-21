@@ -172,3 +172,37 @@ Expect:
   assert.deepEqual(found.map((b) => [b.key, b.tests.map((t) => t.name)]), [['step-2', ['one']], ['step-3#t1', ['first']], ['step-3#t2', ['second']]]);
   assert.ok(!stripTests(lesson).includes('```test'));
 });
+
+test('clicks a copy, and checks the screen and the background', () => {
+  const p = app(`# App Cards
+
+- variable Picked = ""
+
+# Screen Home
+
+- Card: button "A"; x: 10; y: 10; width: 80; height: 40; variable name: "Ari"
+  - variable name = ""
+  - copy "B"; x: 100; y: 10; width: 80; height: 40; variable name: "Bea"
+- DarkButton: button "Dark"; x: 10; y: 60; width: 80; height: 40
+
+## Card clicked
+- Picked = Card.name
+- Go to Details
+
+## DarkButton clicked
+- Screen.background = "#1c2333"
+
+# Screen Details
+
+- NameText: text; x: 10; y: 10; width: 200; height: 30
+
+## Screen starts
+- NameText.text = Picked
+`);
+  const t = parseTests('Test: second card\n- Click Card copy 1\nExpect:\n- The screen is Details\n- The screen shows "Bea"').tests[0];
+  assert.equal(runTest(p, t).pass, true);
+  const dark = parseTests('Test: dark\n- Click DarkButton\nExpect:\n- The background is dark\nTest: light at first\nExpect:\n- The background is light\n- The screen is Home').tests;
+  assert.deepEqual(runTests(p, dark).map((r) => r.pass), [true, true]);
+  const wrong = runTest(p, parseTests('Test: x\n- Click Card copy 3\nExpect:\n- Picked == ""').tests[0]);
+  assert.match(explain(wrong)[0], /only 2 copies of Card/);
+});

@@ -14,10 +14,11 @@
 //   - Glasses == 0
 //   - The screen shows "0 of 8"
 //
-// Steps:  Click X · Click X 3 times · Click X row 2 (from 0) · Type "text" in X · Switch X on|off · Choose "a" in X ·
+// Steps:  Click X · Click X 3 times · Click X row 2 (from 0) · Click X copy 1 (from 0) · Type "text" in X · Switch X on|off · Choose "a" in X ·
 //         Wait 2 seconds · Close and reopen the app
 // Expect: an App Builder expression that should be true (Glasses == 0, Songs[0].title == "Blue Sky", Glasses <= Goal)
 //         · The screen shows "text" · The screen doesn't show "text" · X played 1 time · X is playing · X is not playing
+//         · The screen is Details · The background is dark|light
 // The prototype's standalone form (# Test name / ## Steps / ## Expect) is read too.
 import { Runtime } from '../core/runtime.js';
 import { itemText } from '../core/sheet-text.js';
@@ -31,6 +32,7 @@ const name = (s) => String(s).trim();
 // ---------- reading tests ----------
 const STEP_FORMS = [
   [/^click (\w+) row (\d+)$/i, (m) => ({ op: 'row', target: m[1], index: +m[2] })],
+  [/^click (\w+) copy (\d+)$/i, (m) => ({ op: 'click', target: m[1], times: 1, copy: +m[2] })],
   [/^click (\w+) (\d+) times?$/i, (m) => ({ op: 'click', target: m[1], times: +m[2] })],
   [/^click (\w+)$/i, (m) => ({ op: 'click', target: m[1], times: 1 })],
   [/^type "(.*)" in(?:to)? (\w+)$/i, (m) => ({ op: 'type', target: m[2], value: m[1] })],
@@ -44,6 +46,8 @@ const EXPECT_FORMS = [
   [/^the screen (?:doesn't|does not) show "(.*)"$/i, (m) => ({ kind: 'hides', value: m[1] })],
   [/^(\w+) played (\d+) times?$/i, (m) => ({ kind: 'played', target: m[1], count: +m[2] })],
   [/^(\w+) is (not )?playing$/i, (m) => ({ kind: 'playing', target: m[1], value: !m[2] })],
+  [/^the screen is (\w+)$/i, (m) => ({ kind: 'screen', value: m[1] })],
+  [/^the background is (dark|light)$/i, (m) => ({ kind: 'background', value: m[1].toLowerCase() })],
 ];
 function parseLine(forms, text) {
   for (const [re, make] of forms) { const m = text.match(re); if (m) return { text, ...make(m) }; }
@@ -67,7 +71,7 @@ export function parseTests(text) {
     if (part === 'steps') {
       const s = parseLine(STEP_FORMS, body);
       if (s) cur.steps.push(s);
-      else errors.push({ line, message: `Unknown step "${body}". Steps: Click X, Click X 3 times, Click X row 0, Type "…" in X, Switch X on, Choose "…" in X, Wait 2 seconds, Close and reopen the app` });
+      else errors.push({ line, message: `Unknown step "${body}". Steps: Click X, Click X 3 times, Click X row 0, Click X copy 0, Type "…" in X, Switch X on, Choose "…" in X, Wait 2 seconds, Close and reopen the app` });
     } else cur.expect.push(parseLine(EXPECT_FORMS, body) || { text: body, kind: 'expr', src: body });
   });
   for (const t of tests) if (!t.expect.length) errors.push({ line: 0, message: `Test "${t.name}" has no Expect lines` });
@@ -108,7 +112,8 @@ function changes(before, after) {
     if (Array.isArray(b) && Array.isArray(a) && b.length !== a.length) {
       const d = b.length - a.length;
       out.push(`${k}: ${d > 0 ? `${d} added` : b.length ? `${-d} removed` : 'emptied'} (${show(a)} → ${show(b)})`);
-    } else out.push(`${k}: ${show(a)} → ${show(b)}`);
+    } else if (Array.isArray(b) && Array.isArray(a)) out.push(`${k}: ${b.length === 1 ? 'its item' : `its ${b.length} items`} changed`);
+    else out.push(`${k}: ${show(a)} → ${show(b)}`);
   }
   return out;
 }
@@ -171,7 +176,8 @@ export function runTest(project, test, { budgetMs = 2000, seed = 1 } = {}) {
       const one = () => {
         const all = rt.instancesOf(s.target);
         if (!all.length) throw new Error(`There's no ${s.target} on the ${rt.screen?.name} screen`);
-        const inst = all[0];
+        const inst = all[s.copy || 0];
+        if (!inst) throw new Error(`There are only ${all.length} copies of ${s.target}`);
         if (!rt.isEffectivelyVisible(inst)) throw new Error(`${s.target} is hidden, so it can't be used`);
         if (inst.props.disabled) throw new Error(`${s.target} is turned off, so it can't be used`);
         return inst;
@@ -204,6 +210,19 @@ export function runTest(project, test, { budgetMs = 2000, seed = 1 } = {}) {
   return result;
 }
 
+// Dark or light, for "The background is dark": a colour code by its brightness, a name by a short list of dark names
+const DARK_NAMES = new Set('black navy darkblue midnightblue darkgreen maroon darkred indigo purple dimgray dimgrey slategray slategrey rebeccapurple darkviolet teal olive brown firebrick sienna forestgreen seagreen royalblue steelblue crimson darkslategray darkslategrey darkolivegreen'.split(' '));
+function isDark(c) {
+  const s = String(c).trim().toLowerCase().replace(/\s+/g, '');
+  let m = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
+  if (m) {
+    const h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+    return 0.299 * r + 0.587 * g + 0.114 * b < 128;
+  }
+  return DARK_NAMES.has(s);
+}
+
 const CMP = /^(.+?)\s*(==|!=|<=|>=|<|>|=)\s*(.+)$/;
 function check(rt, e, plays) {
   const ctx = { picked: new Map(), loop: [], clicked: null, fn: null };
@@ -212,6 +231,15 @@ function check(rt, e, plays) {
       const found = visibleTexts(rt).some((t) => t.includes(e.value));
       const pass = e.kind === 'shows' ? found : !found;
       return { text: e.text, pass, actual: null, message: pass ? '' : e.kind === 'shows' ? `Nothing on the screen shows "${e.value}"` : `The screen still shows "${e.value}"` };
+    }
+    if (e.kind === 'screen') {
+      const now = rt.screen?.name;
+      return { text: e.text, pass: now === e.value, actual: now, message: now === e.value ? '' : `The app is on the ${now} screen (should be ${e.value})` };
+    }
+    if (e.kind === 'background') {
+      const dark = rt.background ? isDark(rt.background) : false; // as designed: the light theme
+      const pass = (e.value === 'dark') === dark;
+      return { text: e.text, pass, actual: rt.background, message: pass ? '' : `The background is ${dark ? 'dark' : 'light'} (should be ${e.value})` };
     }
     if (e.kind === 'played') {
       const n = plays[e.target] || 0;

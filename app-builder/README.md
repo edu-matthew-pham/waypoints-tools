@@ -876,6 +876,10 @@ screen and took the keyboard focus with it, so an app such as a reaction timer (
 it was clicked again; the app now takes the focus back (`ui/stage.js`, test `keys-focus`). `tools/app-steps.mjs` gains
 `key:` and `click: [Name, n]`.
 
+**2.7.2 (21 Dec 2026):** more for behaviour tests, for the "On your own" lessons: `Click Player copy 1` (one copy of
+an object, from 0), `The screen is Details`, `The background is dark` (or light), and a list whose rows changed but not
+their number says so.
+
 **2.7.1 (21 Dec 2026):** lesson pages tick by behaviour too. A Waypoints lesson step embeds App Builder with
 `&tests={"step-4": "Test: …"}` (its checks' ```test blocks); every report to the page (`wp: 'run'`) then carries
 `tests: { "step-4": [{ name, ok, lines }] }`, and the page ticks the check from those (plus its `how:` rules) in place of
