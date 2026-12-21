@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Small helpers used by more than one tool. No dependencies; imports nothing from any tool."
+}

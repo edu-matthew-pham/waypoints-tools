@@ -1,0 +1,183 @@
+// The project (the true record of a site) and moves on its page outline. No DOM. Moves change the page they're given
+// and return the moved or added node, or null with nothing changed.
+//
+//   { tool: 'site-builder', version: 1, name, pages: [{ id, name, file, title, children: [node] }] }
+//   node: { id, type, props, children? }     (children only on types that hold something)
+import { TYPES, holds, whyNot } from './types.js';
+import { PICTURES } from './pictures.js';
+
+export const VERSION = 1;
+export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
+export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+const withIds = (n) => ({ id: uid(), type: n.type, props: { ...n.props }, ...(holds(n.type) ? { children: (n.children || []).map(withIds) } : {}) });
+export const newNode = (type) => withIds({ type, ...TYPES[type].start() });
+
+export const newProject = () => ({ tool: 'site-builder', version: VERSION, name: 'My site', pages: [{ id: uid(), name: 'Home', file: 'index.html', title: 'My site', children: [] }] });
+
+export function exampleProject() {
+  const p = newProject(), page = p.pages[0];
+  p.name = page.title = 'Bush Club';
+  const hero = newNode('hero'), cards = newNode('cards'), footer = newNode('footer');
+  hero.children[0].props.text = 'Come outside with Bush Club';
+  hero.children[1].props.text = 'We walk, draw and look after the bush behind the school, every Thursday at lunch.';
+  Object.assign(hero.children[2].props, { text: 'See what we do', href: '#what-we-do' });
+  cards.props.anchor = 'what-we-do';
+  [['plant', 'Grow', 'Raise seedlings and plant them out in winter.'], ['book', 'Record', 'Keep a field journal of what you find.'], ['hills', 'Explore', 'Take a longer walk once a term.']]
+    .forEach(([pic, title, text], i) => {
+      const [img, h, para] = cards.children[i].children;
+      Object.assign(img.props, { picture: pic, alt: PICTURES[pic].alt }); h.props.text = title; para.props.text = text;
+    });
+  footer.children[0].props.text = 'Bush Club meets at the back gate. New members are always welcome.';
+  page.children = [hero, cards, footer];
+  return p;
+}
+
+// Every node with its parent (null = the page itself), in page order.
+export function* walk(page, parent = null) {
+  for (const n of (parent || page).children || []) { yield { node: n, parent }; yield* walk(page, n); }
+}
+export function find(page, id) {
+  for (const f of walk(page)) if (f.node.id === id) {
+    const siblings = (f.parent || page).children;
+    return { ...f, siblings, index: siblings.indexOf(f.node) };
+  }
+  return null;
+}
+const typeOf = (parent) => (parent ? parent.type : 'page');
+const contains = (node, id) => node.id === id || (node.children || []).some((c) => contains(c, id));
+
+// Where a new `type` goes when `selectedId` is picked: inside it, or after it, or after whatever it's in.
+// Returns { parent, index } or { why }.
+export function placeFor(page, selectedId, type) {
+  const at = selectedId && find(page, selectedId);
+  if (at) {
+    if (!whyNot(at.node.type, type)) return { parent: at.node, index: at.node.children.length };
+    for (let f = at; f; f = f.parent && find(page, f.parent.id)) {
+      if (!whyNot(typeOf(f.parent), type)) return { parent: f.parent, index: f.index + 1 };
+    }
+    return { why: whyNot(at.node.type, type) };
+  }
+  const why = whyNot('page', type);
+  if (why) return { why };
+  const last = page.children.at(-1);
+  return { parent: null, index: page.children.length - (last?.type === 'footer' ? 1 : 0) }; // a footer stays last
+}
+export function add(page, selectedId, type) {
+  const place = placeFor(page, selectedId, type);
+  if (place.why) return null;
+  const n = newNode(type);
+  (place.parent || page).children.splice(place.index, 0, n);
+  return n;
+}
+
+// Dropping beside or inside a node (targetId null = the page). where: before | after | inside. what: { id } or { type }
+export function dropPlace(page, what, targetId, where) {
+  const moving = what.id && find(page, what.id);
+  const type = moving ? moving.node.type : what.type;
+  if (!targetId) { const why = whyNot('page', type); return why ? { why } : { parent: null, index: page.children.length }; }
+  if (moving && contains(moving.node, targetId)) return { why: 'Something can’t go inside itself.' };
+  const t = find(page, targetId);
+  if (!t) return { why: 'That’s no longer on the page.' };
+  const parent = where === 'inside' ? t.node : t.parent;
+  const why = whyNot(typeOf(parent), type);
+  if (why) return { why };
+  return { parent, index: where === 'inside' ? t.node.children.length : t.index + (where === 'after' ? 1 : 0) };
+}
+export function drop(page, what, targetId, where) {
+  const place = dropPlace(page, what, targetId, where);
+  if (place.why) return null;
+  return what.id ? relocate(page, what.id, place) : insert(page, newNode(what.type), place);
+}
+const insert = (page, node, { parent, index }) => { (parent || page).children.splice(index, 0, node); return node; };
+function relocate(page, id, { parent, index }) {
+  const f = find(page, id), to = (parent || page).children;
+  f.siblings.splice(f.index, 1);
+  to.splice(to === f.siblings && f.index < index ? index - 1 : index, 0, f.node);
+  return f.node;
+}
+
+// The four keyboard moves. movePlace says where a move would go ({ parent, index }) or why it can't ({ why }).
+//   up, down  past the next thing; at the edge, into the neighbour of the same kind (one card to the next)
+//   in        into the thing just above it (or, for a card row, into its last card)
+//   out       to just after the thing it's in (or the nearest place outside where it's allowed)
+export function movePlace(page, id, dir) {
+  const f = find(page, id);
+  if (!f) return { why: 'Pick something in the outline first.' };
+  const { node, parent, index, siblings } = f;
+  if (dir === 'up' || dir === 'down') {
+    const step = dir === 'up' ? -1 : 1;
+    if (siblings[index + step]) return { parent, index: dir === 'up' ? index - 1 : index + 2 };
+    const up = parent && find(page, parent.id), next = up?.siblings[up.index + step];
+    if (next?.type === parent?.type && next) return { parent: next, index: dir === 'up' ? next.children.length : 0 };
+    return { why: dir === 'up' ? 'It’s already at the top.' : 'It’s already at the bottom.' };
+  }
+  if (dir === 'in') {
+    let into = siblings[index - 1];
+    if (!into) return { why: 'There’s nothing above it to go inside.' };
+    const why = whyNot(into.type, node.type);
+    while (into && whyNot(into.type, node.type)) into = into.children?.at(-1);
+    return into ? { parent: into, index: into.children.length } : { why };
+  }
+  if (!parent) return { why: 'It’s already straight on the page.' };
+  for (let p = find(page, parent.id); p; p = p.parent && find(page, p.parent.id)) {
+    if (!whyNot(typeOf(p.parent), node.type)) return { parent: p.parent, index: p.index + 1 };
+  }
+  return { why: whyNot('page', node.type) };
+}
+export function move(page, id, dir) {
+  const place = movePlace(page, id, dir);
+  return place.why ? null : relocate(page, id, place);
+}
+
+export function remove(page, id) {
+  const f = find(page, id);
+  if (!f) return null;
+  f.siblings.splice(f.index, 1);
+  return f.siblings[f.index] || f.siblings[f.index - 1] || f.parent; // what to pick next
+}
+export function duplicate(page, id) {
+  const f = find(page, id);
+  if (!f) return null;
+  const copy = withIds(f.node);
+  if (copy.props.anchor) copy.props.anchor = ''; // an id can only be used once on a page
+  f.siblings.splice(f.index + 1, 0, copy);
+  return copy;
+}
+
+// Set one property, tidied so the page's HTML stays valid. Returns a message if the value had to be refused.
+export function setProp(page, id, name, value) {
+  const node = find(page, id)?.node;
+  if (!node) return '';
+  if (name === 'anchor') {
+    value = slug(value);
+    if (/^\d/.test(value)) value = 'section-' + value;
+    if (value && [...walk(page)].some(({ node: n }) => n !== node && n.props.anchor === value)) return `“${value}” is already used on this page. Each id can only be used once.`;
+  }
+  node.props[name] = value;
+  return '';
+}
+
+// A saved project, checked and tidied: unknown or misplaced parts are left out rather than breaking the page.
+export function readProject(data) {
+  if (data?.tool !== 'site-builder' || !Array.isArray(data.pages) || !data.pages.length) throw new Error('This isn’t a Site Builder project.');
+  if (data.version > VERSION) throw new Error('This project was made with a newer Site Builder.');
+  const ids = new Set();
+  const freshId = (id) => { const k = typeof id === 'string' && id && !ids.has(id) ? id : uid(); ids.add(k); return k; };
+  const nodes = (list, parent, anchors) => (Array.isArray(list) ? list : []).filter((n) => TYPES[n?.type] && !whyNot(parent, n.type)).map((n) => {
+    const props = { ...TYPES[n.type].start().props };
+    for (const f of TYPES[n.type].fields) {
+      const v = n.props?.[f.name];
+      if (typeof v !== 'string') continue;
+      if (f.kind === 'choice' && !f.options.some(([o]) => o === v)) continue;
+      if (f.kind === 'picture' && !Object.hasOwn(PICTURES, v)) continue;
+      if (f.kind === 'anchor' && (v !== slug(v) || /^\d/.test(v) || anchors.has(v))) continue;
+      if (f.kind === 'anchor' && v) anchors.add(v);
+      props[f.name] = v;
+    }
+    return { id: freshId(n.id), type: n.type, props, ...(holds(n.type) ? { children: nodes(n.children, n.type, anchors) } : {}) };
+  });
+  const text = (v, or) => (typeof v === 'string' ? v : or);
+  return { tool: 'site-builder', version: VERSION, name: text(data.name, 'My site'),
+    pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: i ? `${slug(text(p?.name, '')) || 'page'}-${i + 1}.html` : 'index.html', title: text(p?.title, 'My site'), children: nodes(p?.children, 'page', new Set()) })) };
+}

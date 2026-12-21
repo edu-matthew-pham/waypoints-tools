@@ -1,4 +1,4 @@
-# App Builder's checks, on every push and pull request that touches app-builder/ or event-core/ (so a branch shows ✓ or
+# App Builder's checks, on every push and pull request that touches app-builder/, event-core/ or shared/ (so a branch shows ✓ or
 # ✗ before it is merged to main, which is live):
 #   0. event-core's own tests (the shared event-sheet engine against a tiny made-up catalog: it needs no tool)
 #   1. unit tests (npm test: core, education layer, project files, links; fast, no browser)
@@ -12,9 +12,9 @@
 name: "App Builder: tests"
 on:
   push:
-    paths: ["app-builder/**", "event-core/**", ".github/workflows/app-builder-tests.yml"]
+    paths: ["app-builder/**", "event-core/**", "shared/**", ".github/workflows/app-builder-tests.yml"]
   pull_request:
-    paths: ["app-builder/**", "event-core/**", ".github/workflows/app-builder-tests.yml"]
+    paths: ["app-builder/**", "event-core/**", "shared/**", ".github/workflows/app-builder-tests.yml"]
   schedule:
     - cron: "17 20 * * 0" # Monday morning, Australian time
   workflow_dispatch:

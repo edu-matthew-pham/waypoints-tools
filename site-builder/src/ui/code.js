@@ -1,0 +1,50 @@
+// The site's code, read-only: exactly what the zip will hold. Picking in the outline marks its lines; clicking a line
+// picks what it belongs to.
+import { h } from './dom.js';
+import { pageHtml, siteCss } from '../core/generate.js';
+import { find, walk } from '../core/tree.js';
+import { page, pick, pickedNode, state } from '../state.js';
+
+let tabs, pre, note, file = 'html', lines = [], ranges = {};
+
+export function mountCode(area) {
+  const tab = (id, name) => h('button', { role: 'tab', id: 'tab-' + id, 'data-file': id, 'aria-controls': 'code', onclick: () => show(id),
+    onkeydown: (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { show(file === 'html' ? 'css' : 'html'); tabs.querySelector('[aria-selected=true]').focus(); } } }, name);
+  tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Your site’s files' }, tab('html', 'index.html'), tab('css', 'css/style.css'));
+  note = h('p', { class: 'hint' });
+  pre = h('pre', { id: 'code', role: 'tabpanel', tabindex: '0' });
+  area.append(h('h2', {}, 'Code'), tabs, note, pre);
+}
+function show(id) { file = id; renderCode(); showPickedCode(); }
+
+// Colour a line: comments, tags or property names, and quoted or value text. Built as elements, so code stays text.
+function colour(text) {
+  if (/^\s*(<!--|\/\*)/.test(text)) return [h('span', { class: 'c-note' }, text)];
+  const parts = file === 'html' ? /(<\/?[a-zA-Z][a-zA-Z0-9]*|<!DOCTYPE html>|>)|("[^"]*")/g : /^(\s+[a-z-]+)(?=:)|(var\(--[a-z-]+\)|#[0-9a-f]{3,6}\b)/g;
+  const out = []; let at = 0;
+  for (const m of text.matchAll(parts)) { out.push(text.slice(at, m.index), h('span', { class: m[1] ? 'c-tag' : 'c-value' }, m[0])); at = m.index + m[0].length; }
+  return [...out, text.slice(at)];
+}
+export function renderCode() {
+  for (const t of tabs.children) { const on = t.dataset.file === file; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }
+  pre.setAttribute('aria-labelledby', 'tab-' + file);
+  if (file === 'html') ({ lines, ranges } = pageHtml(page())); else lines = siteCss(state.project);
+  pre.replaceChildren(...lines.map((l, i) => h('div', { class: 'line', 'data-line': i, onclick: () => fromLine(l) }, h('span', { class: 'n', 'aria-hidden': 'true' }, String(i + 1)), h('span', { class: 't' }, ...colour(l.text)))));
+}
+function fromLine(l) {
+  if (String(getSelection())) return; // selecting text to copy, not picking
+  if (file === 'html') return pick(l.node);
+  if (!l.types.length || l.types.includes(pickedNode()?.type)) return;
+  const first = [...walk(page())].find((f) => l.types.includes(f.node.type));
+  if (first) pick(first.node.id);
+}
+export function showPickedCode() {
+  const n = pickedNode(), [a, b] = (file === 'html' && ranges[n?.id]) || [1, 0];
+  const on = (l, i) => !!n && (file === 'html' ? i >= a && i <= b : l.types.includes(n.type));
+  let first = null;
+  [...pre.children].forEach((el, i) => { const is = on(lines[i], i); el.classList.toggle('on', is); if (is) first ??= el; });
+  note.textContent = !n ? 'Pick something to see its code. This is what you’ll download.'
+    : first ? 'The marked lines are what you’ve picked.'
+      : n.type === 'item' || n.type === 'list' || n.type === 'heading' || n.type === 'paragraph' || n.type === 'link' ? 'No CSS of its own: it uses the “whole page” rules' + (find(page(), n.id).parent ? ', and any for what it’s in.' : '.') : '';
+  if (first) pre.scrollTop = first.offsetTop - pre.offsetTop - 30;
+}

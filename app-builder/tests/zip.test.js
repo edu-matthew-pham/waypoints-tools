@@ -1,8 +1,8 @@
-// The small zip writer/reader behind Save and Open (core/zip.js).
+// The small zip writer/reader behind Save and Open (shared/zip.js, top of waypoints-tools).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
-import { makeZip, readZip, isZip, crc32 } from '../src/core/zip.js';
+import { makeZip, readZip, isZip, crc32 } from '../../shared/zip.js';
 
 test('crc32 matches the standard check value', () => {
   assert.equal(crc32(new TextEncoder().encode('123456789')), 0xcbf43926);

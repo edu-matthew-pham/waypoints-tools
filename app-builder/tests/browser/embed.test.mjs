@@ -4,7 +4,7 @@ import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { page, openApp, close, loadProject, BASE, showTop } from './helpers.mjs';
-import { readZip } from '../../src/core/zip.js';
+import { readZip } from '../../../shared/zip.js';
 
 after(close);
 

@@ -8,7 +8,7 @@
 // when asked, as project.json's "remembered": { name: value }; Open puts it back for this App Builder.
 // Where the student is in a guided tutorial goes in as "progress" (see carry.js), so they can carry on elsewhere.
 import { collectRefs, refFile, bytesToDataUrl } from './core/media.js';
-import { makeZip, readZip, isZip } from './core/zip.js';
+import { makeZip, readZip, isZip } from '../../shared/zip.js';
 import { getFile, keepAs, available } from './media-store.js';
 import { VERSION } from './version.js';
 import { validProgress } from './carry.js';

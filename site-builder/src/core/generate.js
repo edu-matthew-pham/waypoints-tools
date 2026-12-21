@@ -1,0 +1,188 @@
+// The site's files, from the project. The code view, the preview and the zip all use this one output, so they can't
+// differ. Lines carry the id of the node they came from (outside the text: nothing of the builder is in the code).
+import { TYPES } from './types.js';
+import { PICTURES, pictureFile } from './pictures.js';
+import { walk, slug } from './tree.js';
+
+const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+export const escapeText = (s) => oneLine(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export const escapeAttr = (s) => escapeText(s).replace(/"/g, '&quot;');
+
+// A link's address: a web page, an email or phone link, a place on this page (#name) or a file in the site.
+// Anything else that names a scheme (javascript: and so on) goes nowhere.
+export function cleanHref(v) {
+  const s = String(v ?? '').replace(/[\u0000-\u0020]+/g, (m) => (/^ +$/.test(m) ? ' ' : '')).trim().replace(/ /g, '%20');
+  if (!s) return '#';
+  if (/^www\./i.test(s)) return 'https://' + s;
+  return /^[a-z][a-z0-9+.-]*:/i.test(s) && !/^(https?|mailto|tel):/i.test(s) ? '#' : s;
+}
+
+const idAttr = (n) => (n.props.anchor ? ` id="${escapeAttr(n.props.anchor)}"` : '');
+// type -> [opening tag, text or null for "children go inside", closing tag]
+const TAGS = {
+  heading: (n) => [`<h${n.props.level}>`, escapeText(n.props.text), `</h${n.props.level}>`],
+  paragraph: (n) => ['<p>', escapeText(n.props.text), '</p>'],
+  image: (n) => [`<img src="${pictureFile(n.props.picture)}" alt="${escapeAttr(n.props.alt)}">`, '', ''],
+  list: (n) => (n.props.kind === 'numbers' ? ['<ol>', null, '</ol>'] : ['<ul>', null, '</ul>']),
+  item: (n) => ['<li>', escapeText(n.props.text), '</li>'],
+  link: (n) => [`<a href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
+  button: (n) => [`<a class="button" href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
+  hero: (n) => [`<section class="hero${n.props.layout === 'centred' ? ' hero-centred' : ''}"${idAttr(n)}>`, null, '</section>'],
+  cards: (n) => [`<div class="card-row"${idAttr(n)}>`, null, '</div>'],
+  card: () => ['<article class="card">', null, '</article>'],
+  footer: (n) => [`<footer class="site-footer"${idAttr(n)}>`, null, '</footer>'],
+};
+
+// Lines of { text, node } plus where each node's code starts and ends (line numbers from 0, both included).
+export function pageHtml(page) {
+  const lines = [], ranges = {};
+  const put = (depth, text, node = null) => lines.push({ text: text && '  '.repeat(depth) + text, node });
+  const nodes = (list, depth) => list.forEach((n) => {
+    const from = lines.length, name = TYPES[n.type].component, [open, text, close] = TAGS[n.type](n);
+    if (name) { put(0, ''); put(depth, `<!-- Component: ${name} -->`, n.id); }
+    if (text !== null || !n.children.length) put(depth, open + (text ?? '') + close, n.id);
+    else { put(depth, open, n.id); nodes(n.children, depth + 1); put(depth, close, n.id); }
+    ranges[n.id] = [name ? from + 1 : from, lines.length - 1];
+  });
+  put(0, '<!DOCTYPE html>'); put(0, '<html lang="en">'); put(0, '<head>');
+  put(1, '<meta charset="utf-8">');
+  put(1, '<meta name="viewport" content="width=device-width, initial-scale=1">');
+  put(1, `<title>${escapeText(page.title) || 'My site'}</title>`);
+  put(1, '<link rel="stylesheet" href="css/style.css">');
+  put(0, '</head>'); put(0, '<body>');
+  nodes(page.children, 1);
+  if (lines.at(-1).text !== '<body>') put(0, '');
+  put(0, '</body>'); put(0, '</html>');
+  return { lines, ranges };
+}
+
+// style.css in sections. `types`: the outline types a section styles; a section is only written if the site uses one.
+const THEME = `/* Theme: change a colour here and it changes everywhere */
+:root {
+  --primary: #1f4e5f;
+  --on-primary: #ffffff;
+  --accent: #ffc857;
+  --on-accent: #20302f;
+  --background: #ffffff;
+  --soft: #eef4f3;
+  --text: #20302f;
+  --link: #1f4e5f;
+  --radius: 12px;
+}`;
+const BASE = `/* The whole page */
+body {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  background: var(--background);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+h1, h2, h3 {
+  line-height: 1.2;
+}
+
+a {
+  color: var(--link);
+}`;
+const SECTIONS = [
+  { types: ['image'], css: `/* Images: never wider than the space they're in */
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+}` },
+  { types: ['button'], css: `/* Button: a link that looks like a button */
+.button {
+  display: inline-block;
+  padding: 0.7rem 1.3rem;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button:hover {
+  text-decoration: underline;
+}` },
+  { types: ['hero'], css: `/* Component: Hero */
+.hero {
+  --link: var(--on-primary);
+  margin-bottom: 2rem;
+  padding: 3.5rem 2.5rem;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 1.2rem;
+}
+
+.hero h1 {
+  max-width: 18ch;
+  margin-top: 0;
+  font-size: clamp(2.2rem, 6vw, 3.5rem);
+}
+
+.hero p {
+  max-width: 34rem;
+}`, variant: { when: (n) => n.props.layout === 'centred', css: `/* Hero, centred */
+.hero-centred {
+  text-align: center;
+}
+
+.hero-centred h1,
+.hero-centred p,
+.hero-centred img {
+  margin-left: auto;
+  margin-right: auto;
+}` } },
+  { types: ['cards', 'card'], css: `/* Component: Card row (as many cards side by side as fit) */
+.card-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.5rem;
+  margin: 2rem 0;
+}
+
+.card {
+  padding: 1.25rem;
+  border-radius: var(--radius);
+  background: var(--soft);
+}` },
+  { types: ['footer'], css: `/* Component: Footer */
+.site-footer {
+  margin-top: 3rem;
+  padding: 1rem 0;
+  border-top: 3px solid var(--primary);
+}` },
+];
+
+// Lines of { text, types } (types: what in the outline that line styles; empty for the theme and whole-page rules).
+export function siteCss(project) {
+  const nodes = project.pages.flatMap((p) => [...walk(p)].map((f) => f.node));
+  const lines = [];
+  const put = (css, types = []) => { if (lines.length) lines.push({ text: '', types: [] }); css.split('\n').forEach((text) => lines.push({ text, types })); };
+  put(THEME); put(BASE);
+  for (const s of SECTIONS) {
+    const used = nodes.filter((n) => s.types.includes(n.type));
+    if (used.length) put(s.css, s.types);
+    if (s.variant && used.some(s.variant.when)) put(s.variant.css, s.types);
+  }
+  return lines;
+}
+
+export const linesToText = (lines) => lines.map((l) => l.text).join('\n') + '\n';
+
+// Everything in the exported website: [{ name, text }]
+export function siteFiles(project) {
+  const pictures = new Set(project.pages.flatMap((p) => [...walk(p)].filter((f) => f.node.type === 'image').map((f) => f.node.props.picture)));
+  return [
+    ...project.pages.map((p) => ({ name: p.file, text: linesToText(pageHtml(p).lines) })),
+    { name: 'css/style.css', text: linesToText(siteCss(project)) },
+    ...[...pictures].map((id) => ({ name: pictureFile(id), text: PICTURES[id].svg })),
+  ];
+}
+export const zipName = (project) => `${slug(project.name) || 'my-site'}-website.zip`;

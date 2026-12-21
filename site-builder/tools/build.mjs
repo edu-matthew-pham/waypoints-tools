@@ -1,0 +1,30 @@
+// Builds index.html: one self-contained page (style.css inlined, src/ bundled and minified by esbuild).
+//   cd site-builder && npm install && npm run build
+import { build } from 'esbuild';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const here = new URL('..', import.meta.url);
+const css = readFileSync(new URL('src/style.css', here), 'utf8');
+const out = await build({ entryPoints: [fileURLToPath(new URL('src/app.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none' });
+// "<script" and "<!--" inside the bundle's own strings would confuse the page's real <script> element
+const js = out.outputFiles[0].text.trimEnd().replace(/<script/gi, '<\\x73cript').replace(/<!--/g, '<\\x21--');
+writeFileSync(new URL('index.html', here), `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Site Builder (prototype)</title>
+<style>
+${css}</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+${js}
+</script>
+</body>
+</html>
+`);
+console.log('index.html written');
