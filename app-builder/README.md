@@ -876,6 +876,16 @@ screen and took the keyboard focus with it, so an app such as a reaction timer (
 it was clicked again; the app now takes the focus back (`ui/stage.js`, test `keys-focus`). `tools/app-steps.mjs` gains
 `key:` and `click: [Name, n]`.
 
+**2.7.0 (21 Dec 2026):** behaviour tests on tutorial steps (issue log 26; Project doc claude/handoff-behaviour-tests.md).
+A lesson step or task can carry a ```test block (`Test:`, steps such as `Click AddButton 3 times`, `Expect:` lines such
+as `Glasses == 0` or `The screen shows "0 of 8"`). On such a step the tests decide the tick in place of its text rules,
+so any route that works passes and the right text in the wrong event doesn't; a check's `how:` rules still apply where
+the lesson's point is how. The checklist is the tests by name (no Show me on them), and Check my work lists what each
+failing test did: the events each click ran, what changed, and what's wrong ("The screen still shows "25""). Each test
+runs on a copy of the app from a fresh start (`edu/behaviour-tests.js`: in-memory remembered data, seeded random, a time
+limit). `tools/lesson-tests.mjs --content <tutorials>/content` checks every lesson test passes on its step's solution
+and at least one fails on its starter. Guide me stops when the tests pass.
+
 ## Recent apps and Undo after New (26 Nov 2026)
 
 Loading another app (New, a sample, Open, Start again, a recent app) never loses the one you had: it goes into **Recent**

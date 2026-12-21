@@ -1,0 +1,64 @@
+// Behaviour tests in the tutorial panel (issue log 26): a tested open step ticks when the app works, whatever route,
+// its checklist is the tests by name, and Check my work says what happened. Fixture: the practice tracker as published
+// with ```test blocks (waypoints-tutorials branch behaviour-tests).
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import { page, openApp, close, lessonFiles, region, loadProject } from './helpers.mjs';
+import { parseLesson } from '../../src/edu/tutorial.js';
+import { readEventText } from '../../src/core/event-text-read.js';
+import { eventText } from '../../src/core/event-text.js';
+
+after(close);
+
+const SLUG = 'code/apps/practice-tracker';
+const files = lessonFiles('tested-practice-tracker');
+const steps = parseLesson(files['lesson.md']).steps;
+const at = steps.findIndex((s) => s.key === 'step-7#t1'); // A Reset button
+const edited = (name, from, to) => {
+  const text = eventText(region(files, name));
+  assert.ok(text.includes(from), 'edit missed');
+  const r = readEventText(text.replace(from, to));
+  assert.deepEqual(r.errors, []);
+  return r.project;
+};
+const RESET = '## ResetButton clicked\n- Minutes = 0\n- TotalText.text = "You\'ve practised {Minutes} minutes"';
+
+async function open(project) {
+  const p = await page({ lessons: { [SLUG]: files } });
+  await openApp(p, '?lesson=' + SLUG);
+  await p.click(`[data-ab='tutorial-step:${at + 1}']`);
+  await loadProject(p, project);
+  await p.waitForTimeout(500);
+  return p;
+}
+
+test('the step has its tests, and they replace its text rules', () => {
+  assert.ok(at >= 0);
+  assert.equal(steps[at].tests.length, 1);
+  assert.equal(steps[at].tests[0].name, 'Reset clears the minutes and the display');
+});
+
+test('another route that works ticks the step (the text rules would not)', async () => {
+  const p = await open(edited('sol-reset', RESET, '## ResetButton clicked\n- Minutes -= Minutes\n- TotalText.text = "Back to {Minutes}"'));
+  await p.waitForSelector('.tut-main .tut-check.ok', { timeout: 3000 });
+  const done = await p.textContent('.tut-main .tut-check.ok');
+  assert.match(done, /^✓ Done/);
+});
+
+test('the checklist is the tests by name, and Check my work says what happened', async () => {
+  const p = await open(edited('sol-reset', RESET, '## ResetButton clicked\n- TotalText.text = "You\'ve practised {Minutes} minutes"\n- Minutes = 0'));
+  const list = await p.textContent("[data-ab='tutorial-list']");
+  assert.match(list, /Reset clears the minutes and the display/);
+  assert.equal(await p.locator("[data-ab='tutorial-show']").count(), 0); // no Show me on a test
+  await p.click("[data-ab='tutorial-checkwork']");
+  const said = await p.textContent("[data-ab='tutorial-checkwork-result']");
+  assert.match(said, /Reset clears the minutes and the display/);
+  assert.match(said, /Click ResetButton: ran "when ResetButton is clicked"/);
+  assert.match(said, /The screen still shows "25"/);
+});
+
+test('a missing button says so plainly', async () => {
+  const p = await open(region(files, 'done'));
+  await p.click("[data-ab='tutorial-checkwork']");
+  assert.match(await p.textContent("[data-ab='tutorial-checkwork-result']"), /There's no ResetButton on the Tracker screen/);
+});

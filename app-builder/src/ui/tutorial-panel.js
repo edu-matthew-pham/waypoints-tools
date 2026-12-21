@@ -15,7 +15,7 @@
 // Once a step is built, it points at what to try in the running app (a "Try it" tick, from the clip's expect: lines)
 // and then at the live value of any variable the step names, so students watch it change.
 import { h } from './dom.js';
-import { ticks, mentionedVariables, clipUrls, pictureUrl, hintsOf, todo, missingUsed, partsOf, partAt, introOf, nextInstruction, whatsMissing } from '../edu/tutorial.js';
+import { ticks, mentionedVariables, clipUrls, pictureUrl, hintsOf, todo, missingUsed, partsOf, partAt, introOf, nextInstruction, whatsMissing, tested, testItems, testGaps } from '../edu/tutorial.js';
 import { COMPONENTS } from '../core/components.js';
 import { closest } from '../core/names.js';
 import { planNext } from '../edu/plan-moves.js';
@@ -36,7 +36,7 @@ const APP = (sel) => `.view-events .preview-col ${sel}, .view-run ${sel}`; // th
 export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getProject, getNav = () => null, setNav = () => {}, onTutorials = null, onShare = null, onRestore = null, onRestartStep = null, onPlay, onStepDone = () => {}, getSolution = null, store }) {
   const KEY = 'appbuilder.tutorial.' + id + '.step';
   const TRIED = 'appbuilder.tutorial.' + id + '.tried';
-  let done = ticks(tutorial, getSheet());
+  let done = ticks(tutorial, getSheet(), getProject());
   // what has been tried in the running app ("<step>:<n>") or opened ("<step>:play"); kept, since the app's output moves on
   let tried; try { tried = new Set(JSON.parse(store((ls) => ls.getItem(TRIED)) || '[]')); } catch { tried = new Set(); }
   const mark = (k) => { tried.add(k); store((ls) => ls.setItem(TRIED, JSON.stringify([...tried]))); };
@@ -76,7 +76,9 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   // (adding a Button, then being asked to add a Button again), Guide me can't lead this part. It stops, unlocks, and
   // says so, rather than holding the student there. handedBack: that note, until the step changes.
   let loopCount = new Map(), loopProgress = -1, handedBack = false, lostSince = 0;
-  const okCount = () => todo(tutorial.steps[at].check?.rules, getSheet()).filter((i) => i.ok).length;
+  // a step's checklist: its text rules, or on a step with behaviour tests (issue log 26) the tests by name
+  const itemsOf = (s) => (tested(s) ? testItems(s, getSheet(), getProject()) : todo(s.check?.rules, getSheet()));
+  const okCount = () => itemsOf(tutorial.steps[at]).filter((i) => i.ok).length;
   const solutions = new Map(); // step key -> the step's solution app (null: none), loaded once
   const openStep = (s) => (guideHere != null && tutorial.steps[guideHere] === s ? false : s.guide === 'open' || !guidedOn);
   let hintOpen = false, checking = false; // the Hint panel is open; Check my work was pressed (this step)
@@ -160,7 +162,14 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       if (built(at)) check.push(h('p', { class: 'tut-check ok', role: 'status' }, '✓ Done: ', s.check.text));
       if (!built(at)) {
         check.push(h('button', { class: 'btn tut-checkwork', type: 'button', 'data-ab': 'tutorial-checkwork', onclick: () => { checking = true; draw(); } }, 'Check my work'));
-        const gaps = checking ? whatsMissing(s.check.rules, getSheet()) : [];
+        if (checking && tested(s)) {
+          // behaviour tests: each test that doesn't pass yet, with what happened when it ran your app
+          const fails = testGaps(s, getSheet(), getProject());
+          if (fails.length) check.push(h('div', { class: 'tut-gaps', role: 'status', 'data-ab': 'tutorial-checkwork-result' },
+            h('p', {}, fails.length === 1 ? 'Nearly. One thing doesn\u2019t work yet:' : `Not there yet. ${fails.length} things don\u2019t work yet:`),
+            h('ul', {}, fails.map((f) => h('li', {}, f.name ? h('strong', {}, f.name) : null, h('ul', { class: 'tut-ran' }, f.lines.map((l) => h('li', {}, l))))))));
+        }
+        const gaps = checking && !tested(s) ? whatsMissing(s.check.rules, getSheet()) : [];
         if (gaps.length) check.push(h('div', { class: 'tut-gaps', role: 'status', 'data-ab': 'tutorial-checkwork-result' },
           h('p', {}, gaps.length === 1 ? 'Nearly. One thing to fix:' : `Not there yet. ${gaps.length} things to fix:`), h('ul', {}, gaps.map((g) => h('li', {}, g)))));
       }
@@ -200,7 +209,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   // The Hint panel: the lesson's hints one at a time (then how the video does it, then the next thing to add), what the
   // step looks like when it's done (the video's last frame), the video, and Start this step again.
   function hintPanel(s) {
-    const caps = hintsOf(s), next = nextInstruction(s.check.rules, getSheet());
+    const caps = hintsOf(s), next = tested(s) ? null : nextInstruction(s.check.rules, getSheet()); // tested: any route, so no one next thing
     const ladder = [...(s.hints || []),
       ...(caps.length ? ['How the lesson video does it:\n\n' + caps.map((c, i) => `${i + 1}. ${c}`).join('\n')] : []),
       ...(next ? [`Next to add: ${next.label.replace(/^Add /, '')}`] : [])];
@@ -275,14 +284,14 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   }
   const itemText = (it) => (it.type === 'event' ? 'An event: ' + it.frags.join(' \u2026 ') : it.label.replace(/^a /, 'A '));
   function openCard(s) {
-    const items = todo(s.check.rules, getSheet());
+    const items = itemsOf(s);
     const list = h('ul', { class: 'tut-list', 'data-ab': 'tutorial-list' }, items.map((it) => h('li', { class: it.ok ? 'ok' : '' },
       h('span', { class: 'tut-tick', 'aria-hidden': 'true' }, it.ok ? '\u2713' : '\u25CB'), h('span', {}, itemText(it)),
       !it.ok && canShow(it) ? h('button', { class: 'tut-show', type: 'button', 'data-ab': 'tutorial-show', onclick: () => { focus = focus === it.label ? null : it.label; showing = !!focus; draw(); } },
         focus === it.label ? 'Hide the highlight' : 'Show me') : null)));
     return h('div', { class: 'tut-now own', 'data-ab': 'tutorial-now' },
       h('p', { class: 'tut-now-head' }, 'Your turn'),
-      h('p', { class: 'tut-now-more' }, 'Do these in any order. Each ticks when your app has it.'),
+      h('p', { class: 'tut-now-more' }, tested(s) ? 'Build it your way. Each ticks when your app does it.' : 'Do these in any order. Each ticks when your app has it.'),
       list,
       handedBack ? h('p', { class: 'tut-now-more', 'data-ab': 'tutorial-handed-back' }, 'I can\u2019t show you the rest of this step. The list above and \u{1F4A1} Hint have what\u2019s left.')
         : canGuide(s) ? h('button', { class: 'btn tut-guide-me', type: 'button', 'data-ab': 'tutorial-guide-me', onclick: () => startGuide() }, 'Guide me through this step') : null,
@@ -612,7 +621,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     if (changed) { celebrate(); draw(); }
   }
   // what the card shows that changes with the project: the ticks and this step's still-to-do list
-  const sig = () => at + ':' + done.join() + '|' + todo(tutorial.steps[at].check?.rules, getSheet()).map((i) => +i.ok).join('') + '|' + missingUsed(tutorial, tutorial.steps[at], getSheet(), projectNames()).map((i) => i.name).join();
+  const sig = () => at + ':' + done.join() + '|' + itemsOf(tutorial.steps[at]).map((i) => +i.ok).join('') + '|' + missingUsed(tutorial, tutorial.steps[at], getSheet(), projectNames()).map((i) => i.name).join();
   let lastSig = '';
   // a step that has just become complete gets the banner; a hidden card's Tutorial button turns green
   let wasComplete = complete(at), wasAt = at;
@@ -633,7 +642,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     const isOpen = openStep(s);
     const building = open && !finished && !!s.check && !built(at);
     // guide: open — the part Show me was leading is done: let go again
-    const listNow = isOpen && building ? todo(s.check.rules, getSheet()) : [];
+    const listNow = isOpen && building ? itemsOf(s) : [];
     if (focus && !listNow.some((i) => i.label === focus && !i.ok)) { focus = null; showing = false; }
     // looked around (another tab, screen or sheet) while locked: the ring goes on the card's ↩ Back to the step
     const isAway = building && !isOpen && away();
@@ -652,7 +661,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     // the card follows: which part of the step, or the student's turn (no ring left while building)
     // fix: the ring is on something the check still needs (an object, a text, a slip), not a move of the clip's part
     const fix = building && !isOpen && t && !t.clip && !card.contains(t.el) ? t.caption : '';
-    const now = { part: partAt(partsOf(s.targets), ptr), own: building && (isOpen || (!t && ptr >= s.targets.length)), locked, fix, away: isAway, list: listNow.map((i) => (i.ok ? 1 : 0)).join('') + (focus || '') + (checking && building ? '|' + whatsMissing(s.check.rules, getSheet()).join('|') : '') }; // an open step stays on Your turn, Show me or not
+    const now = { part: partAt(partsOf(s.targets), ptr), own: building && (isOpen || (!t && ptr >= s.targets.length)), locked, fix, away: isAway, list: listNow.map((i) => (i.ok ? 1 : 0)).join('') + (focus || '') + (checking && building ? '|' + (tested(s) ? testGaps(s, getSheet(), getProject()).map((g) => g.name + g.lines.join()).join('|') : whatsMissing(s.check.rules, getSheet()).join('|')) : '') }; // an open step stays on Your turn, Show me or not
     if (now.part !== shown.part || now.own !== shown.own || now.locked !== shown.locked || now.fix !== shown.fix || now.away !== shown.away || now.list !== shown.list || (isAway && !backBtn)) { shown = now; draw(); return; }
     if (!t) { ring.remove(); bubble.remove(); return; }
     if (t.el !== lastEl) { lastEl = t.el; t.el.scrollIntoView({ block: 'center', inline: 'nearest' }); } // off-screen in a long panel (centre: clear of sticky headings)
@@ -813,7 +822,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       at = Number.isInteger(n) && n >= 0 && n < tutorial.steps.length ? n : at;
       stopGuide(false);
       ptr = 0; unmark(); finished = false; open = true; cheer = -1; lastEl = null; cur = null; locked = false; shown = { part: -1, own: false, locked: false, fix: '' }; wrongTry = false; copied = false; said = ''; typedIn = null; showing = false; focus = null; madeEvent = null; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || '';
-      done = ticks(tutorial, getSheet());
+      done = ticks(tutorial, getSheet(), getProject());
       wasAt = at; wasComplete = complete(at); lastSig = sig(); // no "Step done" banner for progress that just arrived
       draw();
     },
@@ -828,7 +837,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       ptr = Math.min(markAt, t.length); finished = false; lastEl = null; clearedFor = new Set(); card.dataset.next = t[ptr]?.selector || '';
     },
     changed() {
-      done = ticks(tutorial, getSheet());
+      done = ticks(tutorial, getSheet(), getProject());
       const now = sig();
       if (now !== lastSig) { lastSig = now; celebrate(); draw(); } else place();
     },

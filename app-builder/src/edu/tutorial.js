@@ -20,6 +20,7 @@
 // No DOM here, so tests run it in Node. Imports nothing from core/ or the editor.
 import yaml from 'js-yaml';
 import { COMPONENTS } from '../core/components.js';
+import { lessonTests, runTests, allPass, explain } from './behaviour-tests.js';
 
 const STEP_RE = /```step[ \t]*\n([\s\S]*?)\n```[ \t]*\n?/;
 
@@ -203,6 +204,8 @@ export function parseLesson(raw) {
   // may use one the student's app doesn't have (skipped the rename, or work saved before a lesson renamed it).
   const names = {};
   for (const st of steps) for (const it of todo(st.check?.rules, '')) if (it.type === 'object' && it.name) names[it.name] = it.kind;
+  // behaviour tests (issue log 26): a step or task's ```test blocks decide its tick in place of its text rules
+  for (const b of lessonTests(raw)) { const st = steps.find((x) => x.key === b.key); if (st?.check && b.tests.length) st.tests = b.tests; }
   return { title: meta.title ? String(meta.title) : 'Tutorial', starter: starter || '', level: Number(level) || null, steps, files, names, goals, quiz, solutions };
 }
 // A step's solution app (the teacher notes' solutions:, else app.json#sol-<step>, as the tutorials site finds them)
@@ -216,7 +219,7 @@ function goalsOf(text) {
 }
 // A step's or task's hint: (one, or a list from a nudge to the answer), as on the lesson page
 const hintList = (x) => (x == null ? [] : [].concat(x).map((v) => String(typeof v === 'object' && v ? v.text ?? '' : v)).filter(Boolean));
-const codeCheck = (c) => (c && c.type === 'code' && c.rules ? { text: String(c.text || ''), rules: c.rules } : null);
+const codeCheck = (c) => (c && c.type === 'code' && c.rules ? { text: String(c.text || ''), rules: c.rules, ...(c.how ? { how: c.how } : {}) } : null); // how: text rules kept beside behaviour tests
 
 // What a tutorial link fetches: a lesson.md, or the lesson's source.json from the tutorials site ({ title, files },
 // written beside each lesson page for Create's "Make your own version"), whose files hold lesson.md and app.json.
@@ -266,8 +269,42 @@ export function missingUsed(tutorial, step, text, projectNames) {
   return out;
 }
 
-// Which steps are done: a step with a check is done while its rules pass (so undoing un-ticks it).
-export const ticks = (tutorial, text) => tutorial.steps.map((s) => (s.check ? passes(s.check.rules, text) : null));
+// Behaviour tests (issue log 26, 21 Dec 2026): on a step with tests, the tests decide the tick, so any route that works
+// passes, plus the check's how: rules where the lesson's point is how (water sound's Once while true). Its text rules
+// are then not used here (the lesson page still reads them until it runs the tests). Results are kept per step for the
+// project as it is (JSON), so asking again costs nothing.
+const runs = new WeakMap(); // step -> { json, results }
+export function testResults(step, project, json) {
+  if (!step?.tests?.length || !project) return null;
+  json ??= JSON.stringify(project);
+  const was = runs.get(step);
+  if (was && was.json === json) return was.results;
+  let results;
+  try { results = runTests(project, step.tests); } catch (e) { results = step.tests.map((t) => ({ name: t.name, pass: false, steps: [], expect: [], error: e.message })); }
+  runs.set(step, { json, results });
+  return results;
+}
+export const tested = (step) => !!step?.tests?.length;
+export function stepPasses(step, text, project, json) {
+  if (!step.check) return null;
+  const res = testResults(step, project, json);
+  if (!res) return passes(step.check.rules, text);
+  return allPass(res) && (!step.check.how || passes(step.check.how, text));
+}
+// A tested step's checklist (test names, then any how: items) and what Check my work says for it
+export function testItems(step, text, project) {
+  const res = testResults(step, project) || [];
+  return [...res.map((r) => ({ type: 'test', label: r.name, ok: r.pass })), ...(step.check.how ? todo(step.check.how, text) : [])];
+}
+export function testGaps(step, text, project) {
+  const res = testResults(step, project) || [];
+  const out = res.filter((r) => !r.pass).map((r) => ({ name: r.name, lines: explain(r) }));
+  if (step.check.how) for (const g of whatsMissing(step.check.how, text)) out.push({ name: '', lines: [g] });
+  return out;
+}
+
+// Which steps are done: a step with a check is done while its rules (or its tests) pass, so undoing un-ticks it.
+export const ticks = (tutorial, text, project) => { const json = project ? JSON.stringify(project) : undefined; return tutorial.steps.map((s) => stepPasses(s, text, project, json)); };
 
 // Where a tutorial comes from. ?lesson=code/apps/practice-tracker reads that lesson as published on the tutorials site
 // (its source.json), so the tutorial matches the page students see. ?tutorial=<url>: a lesson.md or source.json on an
