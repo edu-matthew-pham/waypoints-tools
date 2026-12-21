@@ -72,6 +72,8 @@ test('linear explorer template connects slider and buttons', async () => {
   await graph.locator('input').fill('3');
   await p.locator(".view-run [data-ab='widget:Result']").getByText('Slope: 3').waitFor();
   await p.locator(".view-run [data-ab='widget:Flat']").click();
+  // the graph takes the new slope on the app's next frame, not at once (21 Dec 2026: read at once, it failed some runs)
+  await graph.evaluate((el) => new Promise((ok, no) => { const t0 = Date.now(); (function w() { if (el.slope === 0) ok(); else if (Date.now() - t0 > 3000) no(new Error('slope stayed ' + el.slope)); else setTimeout(w, 30); })(); }));
   assert.equal(await graph.evaluate(e => e.slope), 0);
   assert.deepEqual(p.errors, []);
 });

@@ -21,7 +21,13 @@ test('every Try it app runs, and Try it does something without a problem', async
       const pad = await run('Pad');
       if (pad && item.type !== 'setDrawingBackground') { const b = await pad.boundingBox(); await p.mouse.move(b.x + 30, b.y + 30); await p.mouse.down(); await p.mouse.move(b.x + 120, b.y + 90, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(150); }
       const btn = await run('TryIt');
-      for (let n = 0; n < 2 && btn; n++) { const b = await run('TryIt'); if (!b) break; await b.click(); await p.waitForTimeout(250); } // twice: some show on the second press
+      for (let n = 0; n < 2 && btn; n++) {
+        const b = await run('TryIt'); if (!b) break; await b.click(); await p.waitForTimeout(250);
+        // a Confirm or Ask dialog (onConfirmed, askConfirm, askInput) covers the app until it is answered: answer OK, as a
+        // student would, so the second press can reach Try it (21 Dec 2026: the test timed out on onConfirmed)
+        const ok = await p.$('.view-run .ab-dlg-wrap:not([hidden]) .ab-dlg .btn.primary');
+        if (ok) { await ok.click(); await p.waitForTimeout(250); }
+      } // twice: some show on the second press
       const after = await p.evaluate(() => document.querySelector(".view-run [data-ab='widget:Show']")?.textContent ?? '');
       const problems = await p.evaluate(() => [...document.querySelectorAll('.problem')].map((e) => e.textContent));
       seen.push(`${item.type.padEnd(20)} ${JSON.stringify(before).slice(0, 40).padEnd(42)} → ${JSON.stringify(after).slice(0, 60)}`);

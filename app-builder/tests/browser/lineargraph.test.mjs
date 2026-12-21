@@ -24,6 +24,9 @@ test('linear graph extension runs two independent graphs and connects to event b
   await p.waitForFunction(() => document.querySelector(".view-run [data-ab='widget:Msg']")?.textContent === 'Slope 3');
   assert.equal(await b.evaluate(el => el.slope), -1);
   await p.click(".view-run [data-ab='widget:Reset']");
+  // the app redraws on its next frame, so the graph's slope changes a moment after the click (21 Dec 2026: this
+  // read it at once and failed every run)
+  await a.evaluate((el) => new Promise((ok, no) => { const t0 = Date.now(); (function w() { if (el.slope === 2) ok(); else if (Date.now() - t0 > 3000) no(new Error('slope stayed ' + el.slope)); else setTimeout(w, 30); })(); }));
   assert.equal(await a.evaluate(el => el.slope), 2);
   assert.equal(await a.evaluate(el => el.evaluate(2)), 5);
   assert.deepEqual(p.errors, []);
