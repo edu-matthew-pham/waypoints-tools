@@ -876,6 +876,11 @@ screen and took the keyboard focus with it, so an app such as a reaction timer (
 it was clicked again; the app now takes the focus back (`ui/stage.js`, test `keys-focus`). `tools/app-steps.mjs` gains
 `key:` and `click: [Name, n]`.
 
+`tools/draft-tests.mjs --content <tutorials>/content [filter] [--out drafts.md]` (21 Dec 2026) drafts behaviour tests
+for open steps that have none: it types into the boxes, clicks what the step's events listen to (rows too, and pairs
+such as add then remove), switches toggles and waits, on the step's starter and its solution, and keeps what the
+solution does differently. Drafts test what the solution happens to do, wording included, so read them before use.
+
 **2.7.3 (21 Dec 2026):** a behaviour test can change the data first with `Do:` and any action as the Text view writes it
 (`- Do: Add row to Songs: title = "Zed", artist = "Ola", length = 9`), like a unit test run with other inputs, so an
 answer typed in by hand fails. Check my work says "First the test changed the data: …".

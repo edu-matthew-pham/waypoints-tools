@@ -136,7 +136,7 @@ const deepest = (list) => list.filter((l) => !list.some((o) => o !== l && o.star
 
 // Run one test on a project. Returns { name, pass, steps: [{ text, screen, goes, ran: [labels], changes, error }],
 // expect: [{ text, pass, actual, message }], error }
-export function runTest(project, test, { budgetMs = 2000, seed = 1 } = {}) {
+export function runTest(project, test, { budgetMs = 2000, seed = 1, inspect = null } = {}) { // inspect(rt, plays): the app as the test leaves it (tools/draft-tests.mjs)
   const labels = eventLabels(project);
   const saved = new Map(); // the in-memory "Remember between visits"
   const store = { load: (k) => (saved.has(k) ? structuredClone(saved.get(k)) : undefined), save: (k, v) => (v === undefined ? saved.delete(k) : saved.set(k, structuredClone(v))) };
@@ -211,6 +211,7 @@ export function runTest(project, test, { budgetMs = 2000, seed = 1 } = {}) {
       });
       if (error) break; // the rest of the test can't mean anything
     }
+    if (inspect) inspect(rt, plays);
     result.expect = test.expect.map((e) => check(rt, e, plays));
   } catch (e) {
     result.error = e instanceof TooLong ? 'This took too long to run. Is something waiting or looping a lot?' : e.message;
