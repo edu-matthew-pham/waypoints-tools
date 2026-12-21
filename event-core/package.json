@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "The shared event-sheet engine used by App Builder (and later Site Builder). No dependencies.",
+  "scripts": { "test": "node --test tests/*.test.js" }
+}

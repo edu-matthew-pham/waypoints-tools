@@ -1,0 +1,52 @@
+// The App Builder player on its own: plays one app (its project JSON) in a box on any page, with nothing of the editor.
+// Uses ONLY player.js (event-core/ and core/ plus the stage). Used by:
+//   - the standalone web app export (standalone-player.js, inside player-shell.html), which adds a bar on top;
+//   - app-player.js, the one-file build of this (tools/build.mjs), for pages that frame an app: later Site Builder's
+//     exported sites (apps/app-player.js beside apps/<name>/app.json).
+// The editor's Run view wraps the same Player (run-engine.js), adding live values and the Problems panel.
+import { h } from './ui/dom.js';
+import { Player, localStore, projectMedia } from './player.js';
+import { checkProject } from './core/project.js';
+
+export const SOUND_BASE = 'https://tools.learningwaypoints.com/app-builder/sounds/';
+export const TRAINER_BASE = 'https://tools.learningwaypoints.com/trainer';
+export const HOME_URL = 'https://tools.learningwaypoints.com/app-builder/';
+
+// a name safe for a storage key or a file: "My Plant App" → "my-plant-app"
+export const slugOf = (title) => String(title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'app';
+
+// Convert inlined data:text/html pages to Blob URLs so sandboxed Embed iframes load reliably.
+export function preparePages(project) {
+  for (const pg of project.pages || []) {
+    if (typeof pg.data === 'string' && pg.data.startsWith('data:text/html')) {
+      try {
+        const comma = pg.data.indexOf(',');
+        const meta = pg.data.slice(0, comma);
+        const body = pg.data.slice(comma + 1);
+        const html = /;base64/i.test(meta) ? atob(body) : decodeURIComponent(body);
+        pg.data = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+      } catch { /* keep data URL fallback */ }
+    }
+  }
+}
+
+// Play an app in `area` (an element; it gets the class play-stage). raw: the project JSON (an object).
+//   store       where "Remember between visits" keeps values (default: this browser, under the app's name)
+//   maxHeight   () => the most height the app may use (default: the area's own height, or the window's)
+// → { player, project, restart() }. Throws if raw isn't an app project.
+export function playApp(area, raw, { store, maxHeight, soundBase = SOUND_BASE, trainerBase = TRAINER_BASE } = {}) {
+  const project = checkProject(raw);
+  preparePages(project);
+  area.classList.add('play-stage');
+  const host = h('div', { class: 'stage-host' });
+  area.replaceChildren(host);
+  const player = new Player(host, {
+    store: store || localStore('appbuilder.standalone.' + slugOf(project.name)),
+    media: projectMedia(() => project, { soundBase }),
+    trainerBase,
+  });
+  player.stage.fitTo(area, maxHeight || (() => area.clientHeight || innerHeight));
+  const restart = () => { player.start(project); player.focus(); };
+  restart();
+  return { player, project, restart };
+}

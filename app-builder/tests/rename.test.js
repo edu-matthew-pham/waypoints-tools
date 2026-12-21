@@ -5,7 +5,7 @@ import { musicTracker, dailyChores } from '../src/samples.js';
 import { Runtime } from '../src/core/runtime.js';
 import { validateSheet } from '../src/core/catalog.js';
 import { exprScopeFor } from '../src/core/project.js';
-import { check } from '../src/core/expr.js';
+import { check } from '../../event-core/expr.js';
 
 const allExprsOk = (p) => p.screens.every((s) => {
   const sc = exprScopeFor(p, s);

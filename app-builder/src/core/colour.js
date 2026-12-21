@@ -1,6 +1,6 @@
 // Colours an app sets while it runs: a name in quotes ("black", "light blue") or a code ("#1c2333", "#fff").
 // Names are the common CSS ones, with spaces allowed ("dark blue" = darkblue). Anything else: a plain message.
-import { ExprError } from './expr.js';
+import { ExprError } from '../../../event-core/expr.js';
 
 const NAMES = 'black white red green blue yellow orange purple pink brown grey gray silver gold navy teal aqua cyan ' +
   'lime olive maroon magenta fuchsia violet indigo coral salmon tomato crimson khaki beige ivory lavender plum orchid ' +

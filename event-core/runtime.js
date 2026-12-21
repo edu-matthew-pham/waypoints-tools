@@ -1,0 +1,739 @@
+// The interpreter: the event-sheet engine every tool shares. No DOM in here: it runs headless, so it can be tested in
+// Node, used to check projects, and drive any renderer. It knows no tool's blocks or objects: the tool passes in its
+// catalog (events.js) and, for what its objects do, extends this class (README › What a tool provides).
+//
+// Rules (same ideas as an event sheet):
+//  - Triggers (On start, X is clicked, ...) run their event the moment it happens.
+//  - Other events are checked every tick, top to bottom.
+//  - A condition can *pick* copies; the actions and sub-events use only those.
+//  - A sub-event runs only if its parent's conditions passed (and sees the parent's picks).
+//  - Else runs if the event above it (and any Else above) didn't run.
+//  - Actions run before sub-events.
+//  - "Go to screen" happens after the current event finishes. Globals survive, copies reset.
+//  - The All screens sheet (shared.js) runs first, as its own chain: an Else at the top of a screen's sheet
+//    never follows a shared event. If a shared event goes to another screen, that screen's own events don't run for it.
+//  - A function call (functions.js) runs the function's events there and then, as a chain of their own, and
+//    carries on. Parameters are plain names inside it. Picking starts fresh (all copies) unless the function has
+//    Copy picked, which starts it with the caller's picks. An object the screen doesn't have is matched by name:
+//    a condition that mentions it is false and an action that mentions it is skipped, quietly.
+//
+// What a tool's subclass can change (each has a plain default here):
+//   instanceProps(objectDef, instanceDef)   an object copy's starting props
+//   readSystem(name, prop)                  a name a formula can read that isn't an object (Key.last); NOT_SYSTEM if not
+//   readObject(name, prop, inst, kind, ctx) Object.prop in a formula, once the copy is picked
+//   exprEnv(ctx)                            what formulas see (add to super's)
+//   shownIn(parent, child)                  is a child shown inside its parent (a tab that isn't open: no)
+//   reportsUnheard(occ)                     report a click no event listens for (hooks.onUnheard)
+//   changed(name), clockMoved(), leavingScreen(), dropped(instanceId)   call super where it has one
+
+import { evaluate, parse, ExprError, fieldOf, isRecord, fmt } from './expr.js';
+import { uid, triggerIn } from './events.js';
+import { sharedEventsFor, objectNames, itemObjects } from './shared.js';
+import { findFunction, functionsOf } from './functions.js';
+import { fieldValue } from './values.js';
+import { meant } from './names.js';
+
+const MAX_DEPTH = 50; // calls inside calls
+
+// readSystem's answer for a name it doesn't handle
+export const NOT_SYSTEM = Symbol('not a system name');
+
+// Keys as the engine names them: e.key normalised so "a" and "A" are the same key, " " is Space.
+export const normaliseKey = (k) => (k === ' ' ? 'Space' : String(k).length === 1 ? String(k).toUpperCase() : String(k));
+
+// A position for Remove item / Set item / row actions: a whole number from 0 to length - 1
+export function checkPosition(list, i, name, what) {
+  if (Number.isInteger(i) && i >= 0 && i < list.length) return;
+  const n = list.length, s = n === 1 ? '' : 's';
+  if (!n) throw new ExprError(`${name} is empty, so there is no ${what} ${i}`);
+  throw new ExprError(`${name} has ${n} ${what}${s}, so there is no ${what} ${i}. Positions start at 0: the first is ${what} 0, the last is ${what} ${n - 1}.`);
+}
+
+export class EventRuntime {
+  // opts.catalog: { conditions, actions } (events.js). opts.random, opts.clock, opts.store, opts.hooks as below.
+  constructor(project, opts = {}) {
+    if (!opts.catalog?.conditions || !opts.catalog?.actions) throw new Error('EventRuntime needs a catalog: { conditions, actions }');
+    this.catalog = opts.catalog;
+    this.project = project;
+    this.random = opts.random || Math.random;
+    this.clock = opts.clock || (() => new Date());
+    this.store = opts.store || null; // { load(name) -> value | undefined, save(name, value) } for "Remember between visits"
+    this.hooks = opts.hooks || {};
+    this.globals = new Map();
+    this.errors = [];
+    this.queue = [];
+    this.busy = false;
+    this.pendingScreen = null;
+    this.screen = null;
+    this.screenId = null;
+    this.shared = []; // the All screens events that apply to this screen
+    this.objects = new Map(); // name -> { def, kind, instances:[] }
+    this.groups = new Map();  // groupName -> Set(memberObjectName)
+    this.byId = new Map();
+    this.version = 0;
+    this.ticks = 0;
+    this.keysDown = new Set();
+    this.lastKey = '';
+    this.time = 0;      // milliseconds of app time; the renderer feeds it with advance()
+    this.timers = [];
+    this.once = new Map(); // event id -> tick its 'Trigger once' last passed
+    this.depth = 0;        // how many function calls deep we are
+    this.mentions = new WeakMap(); // condition/action -> object names it mentions (functions skip absent ones)
+  }
+
+  triggerOf(ev) { return triggerIn(this.catalog, ev); }
+
+  // ---------- lifecycle ----------
+  start(screenId) {
+    this.globals = new Map(this.project.variables.map((v) => [v.name, structuredClone(v.value)])); // lists are copied, so a run never changes the project
+    this.tables = new Map(this.project.variables.filter((v) => v.table).map((v) => [v.name, v.table.fields || []]));
+    this.remembered = new Set(this.project.variables.filter((v) => v.remember).map((v) => v.name));
+    for (const name of this.remembered) {
+      let saved;
+      try { saved = this.store?.load(name); } catch { saved = undefined; }
+      if (saved !== undefined && Array.isArray(saved) === Array.isArray(this.globals.get(name))) this.globals.set(name, saved);
+    }
+    this.errors = [];
+    this.groups = new Map((this.project.groups || []).map((g) => [g.name, new Set(g.members || [])]));
+    this.known = objectNames(this.project);
+    this.depth = 0;
+    this.keysDown = new Set();
+    this.lastKey = '';
+    this.time = 0;
+    this.queue = [{ name: 'start' }];
+    this.pendingScreen = null;
+    this.#load(screenId ?? this.project.screens[0].id);
+    this.#pump();
+  }
+
+  // Timers run on app time, not the wall clock, so tests can say advance(1000) and get exactly one second.
+  get hasTimers() { return this.timers.length > 0; }
+  advance(ms) {
+    if (!this.screen || this.busy || !this.hasTimers) return;
+    this.time += ms;
+    this.clockMoved();
+    const list = this.timers;
+    for (const t of [...list]) {
+      let n = 0;
+      while (!t.done && t.due <= this.time && n++ < 20) {
+        this.fire('timer', { eventId: t.ev.id });
+        if (this.timers !== list) return;            // the event changed screen: these timers are gone
+        if (t.kind === 'after') { t.done = true; break; }
+        const gap = this.#timerGap(t.ev);
+        if (gap === null) { t.done = true; break; }
+        t.due += gap;
+      }
+      if (!t.done && t.due <= this.time) t.due = this.time + (this.#timerGap(t.ev) ?? 1000); // fell far behind (tab was hidden): skip ahead
+    }
+  }
+  // the app clock moved on (before timers run): a tool's own timed things
+  clockMoved() {}
+  #timerGap(ev) {
+    const trig = this.triggerOf(ev);
+    try {
+      const secs = this.evalExpr(trig.seconds, this.#ctx());
+      if (typeof secs !== 'number' || !(secs >= 0.1)) throw new ExprError('A timer needs a number of seconds of at least 0.1');
+      return secs * 1000;
+    } catch (e) {
+      if (e instanceof ExprError) { this.reportError(ev.id, e.message); return null; }
+      throw e;
+    }
+  }
+  #setUpTimers() {
+    this.timers = [];
+    for (const ev of this.events) {
+      const entry = this.catalog.conditions[this.triggerOf(ev)?.type];
+      if (!entry?.timer) continue;
+      const gap = this.#timerGap(ev);
+      if (gap !== null) this.timers.push({ ev, kind: entry.timer, due: this.time + gap, done: false });
+    }
+  }
+
+  // every event that can run on this screen: the shared ones first, then its own
+  get events() { return this.screen ? [...this.shared, ...(this.screen.events || [])] : []; }
+  get needsTick() { return this.events.some((ev) => ev.comment == null && !this.triggerOf(ev)); }
+
+  tick() {
+    if (!this.screen || this.busy) return;
+    this.ticks++;
+    this.#pump(() => this.#runBoth(null));
+  }
+
+  // ---------- input from a renderer ----------
+  click(instanceId) {
+    const inst = this.byId.get(instanceId);
+    if (inst) this.fire('clicked', { object: inst.object, instance: inst });
+  }
+  typeInto(instanceId, text) {
+    const inst = this.byId.get(instanceId);
+    if (!inst) return;
+    inst.props.text = String(text);
+    this.fire('changed', { object: inst.object, instance: inst });
+  }
+  press(instanceId) { this.#touch('pressed', instanceId); }
+  release(instanceId) { this.#touch('released', instanceId); }
+  submit(instanceId) { this.#touch('submitted', instanceId); }
+  #touch(name, instanceId) {
+    const inst = this.byId.get(instanceId);
+    if (inst) this.fire(name, { object: inst.object, instance: inst });
+  }
+  // Keyboard: name is a browser key ("a", "Enter", " ", "ArrowUp"). Holding a key fires once, not repeatedly.
+  key(name, down) {
+    const k = normaliseKey(name);
+    this.lastKey = k;
+    if (down) {
+      if (this.keysDown.has(k)) return;
+      this.keysDown.add(k);
+      this.fire('keyDown', { key: k });
+    } else {
+      this.keysDown.delete(k);
+      this.fire('keyUp', { key: k });
+    }
+  }
+  releaseKeys() { this.keysDown.clear(); }
+  fire(name, occ = {}) {
+    this.queue.push({ name, ...occ });
+    if (!this.busy) this.#pump();
+  }
+
+  // ---------- state access (used by catalog functions and renderers) ----------
+  get allInstances() { return [...this.objects.values()].flatMap((o) => o.instances); }
+  isEffectivelyVisible(inst) {
+    if (!inst || inst.props.visible === false) return false;
+    const seen = new Set([inst.id]);
+    let cur = inst;
+    while (cur.props.parent) {
+      const pid = cur.props.parent;
+      if (seen.has(pid)) break;
+      seen.add(pid);
+      const p = this.byId.get(pid);
+      if (!p) break;
+      if (p.props.visible === false) return false;
+      if (!this.shownIn(p, cur)) return false;
+      cur = p;
+    }
+    return true;
+  }
+  // is this child shown inside this (visible) parent?
+  shownIn(parent, child) { return true; }
+  instancesOf(name) {
+    if (this.objects.has(name)) return this.objects.get(name).instances;
+    const members = this.groups.get(name);
+    if (members) return [...members].flatMap((m) => this.objects.get(m)?.instances ?? []);
+    return [];
+  }
+  // "There's no variable called "Minuts". Did you mean Minutes?"
+  #noVar(name) { return new ExprError(`There's no variable called "${name}".${meant(name, this.globals.keys())}`); }
+  getVar(name) {
+    if (!this.globals.has(name)) throw this.#noVar(name);
+    this.hooks.onRead?.(name); // what an event reads (behaviour tests' data flow)
+    return this.globals.get(name);
+  }
+  setVar(name, value) {
+    if (!this.globals.has(name)) throw this.#noVar(name);
+    if (this.tables.has(name)) throw new ExprError(`${name} is a table: use the table actions (Add a row, Set a field ...)`);
+    if (Array.isArray(this.globals.get(name))) throw new ExprError(`${name} is a list: use the list actions (Add to list, Clear list ...)`);
+    if (Array.isArray(value)) throw new ExprError(`A variable can't hold a whole list or table. Use one item, like ${name}[0]`);
+    this.hooks.onWrite?.(name); // what an event writes, changed or not (behaviour tests' data flow)
+    if (this.globals.get(name) !== value) { this.globals.set(name, isRecord(value) ? { ...value } : value); this.changed(name); }
+  }
+  // a list or a table (both are lists of items; a table's items are rows)
+  listOf(name) {
+    const l = this.globals.get(name);
+    if (!Array.isArray(l)) throw new ExprError(`There's no list or table called "${name}".${meant(name, [...this.globals].filter(([, v]) => Array.isArray(v)).map(([k]) => k))}`);
+    return l;
+  }
+  listChange(name, fn) {
+    if (this.tables.has(name)) throw new ExprError(`${name} is a table: use the table actions (Add a row ...)`);
+    fn(this.listOf(name)); this.hooks.onWrite?.(name); this.changed(name);
+  }
+  // ---------- tables ----------
+  tableOf(name) {
+    if (!this.tables.has(name)) throw new ExprError(`There's no table called "${name}".${meant(name, this.tables.keys())}`);
+    return this.globals.get(name);
+  }
+  fieldsOf(name) { this.tableOf(name); return this.tables.get(name); }
+  fieldType(table, field) {
+    const f = this.fieldsOf(table).find((x) => x.name === field);
+    if (!f) throw new ExprError(`${table} has no field "${field}". Its fields are ${this.fieldsOf(table).map((x) => x.name).join(', ') || 'none yet'}.`);
+    return f.type;
+  }
+  // a value going into a field, in the field's type (a number field won't take "abc")
+  toField(table, field, v) {
+    const type = this.fieldType(table, field);
+    if (type === 'list') return Array.isArray(v) ? [...v] : fieldValue('list', v).value;
+    if (type !== 'number') return typeof v === 'string' ? v : String(v ?? '');
+    if (typeof v === 'number') return v;
+    const t = String(v ?? '').trim();
+    const n = t === '' ? 0 : Number(t);
+    if (!Number.isFinite(n)) throw new ExprError(`${field} is a number field, but this is text: "${v}". Use int(...) to turn text into a number.`);
+    return n;
+  }
+  tableChange(name, fn) { fn(this.tableOf(name)); this.hooks.onWrite?.(name); this.changed(name); }
+  // positions count from 0: the first row is row 0, the last is row count - 1
+  checkRow(t, i, name) { checkPosition(t, i, name, 'row'); }
+  checkIndex(l, i, name = 'The list') { checkPosition(l, i, name, 'item'); }
+  instVar(inst, name) {
+    if (!(name in inst.vars)) throw new ExprError(`${inst.object} has no variable called "${name}"`);
+    return inst.vars[name];
+  }
+  setInstVar(inst, name, value) {
+    if (!(name in inst.vars)) throw new ExprError(`${inst.object} has no variable called "${name}"`);
+    if (inst.vars[name] !== value) { inst.vars[name] = isRecord(value) ? { ...value } : value; this.changed(); }
+  }
+  setProp(inst, name, value) {
+    this.hooks.onWrite?.(inst.object, name);
+    if (inst.props[name] !== value) { inst.props[name] = value; this.changed(); }
+  }
+  // Make a new copy (instance) of an object at (x, y) and pick it so subsequent actions configure it.
+  createCopy(ctx, objName, x, y, withContents = false) {
+    const entry = this.objects.get(objName);
+    if (!entry) return;
+    const tpl = entry.def.instances?.[0] || {};
+    const copies = new Map();
+    const clone = (object, original, extra) => {
+      const { id, vars: initial, ...props } = structuredClone(original);
+      const vars = Object.fromEntries((object.def.instanceVars || []).map(v =>
+        [v.name, structuredClone(withContents && initial && v.name in initial ? initial[v.name] : v.value)]));
+      const inst = { id: uid('i'), object: object.def.name, kind: object.kind, props: { ...props, ...extra }, vars };
+      object.instances.push(inst);
+      this.byId.set(inst.id, inst);
+      const picks = copies.get(inst.object) || [];
+      picks.push(inst);
+      copies.set(inst.object, picks);
+      return inst;
+    };
+    const copy = clone(entry, tpl, { x, y, visible: true });
+    if (withContents && tpl.id) {
+      const children = new Map();
+      for (const object of this.objects.values()) for (const original of object.def.instances || []) {
+        if (!original.parent) continue;
+        const siblings = children.get(original.parent) || [];
+        siblings.push([object, original]);
+        children.set(original.parent, siblings);
+      }
+      const parents = [[tpl.id, copy.id]];
+      for (const [originalId, copyId] of parents) {
+        for (const [object, original] of children.get(originalId) || []) {
+          parents.push([original.id, clone(object, original, { parent: copyId }).id]);
+        }
+      }
+    }
+    for (const [name, picks] of copies) ctx.picked.set(name, picks);
+    this.changed();
+  }
+  destroy(ctx, objName) {
+    const members = this.groups.get(objName);
+    const entry = this.objects.get(objName);
+    if (!entry && !members) return;
+    const victimIds = new Set(this.pickList(ctx, objName).map((i) => i.id));
+    if (!victimIds.size) return;
+    // also destroy any descendants mounted inside a destroyed container/tabs
+    let added = true;
+    while (added) {
+      added = false;
+      for (const inst of this.byId.values()) {
+        if (!victimIds.has(inst.id) && inst.props.parent && victimIds.has(inst.props.parent)) {
+          victimIds.add(inst.id);
+          added = true;
+        }
+      }
+    }
+    for (const o of this.objects.values()) {
+      o.instances = o.instances.filter((i) => !victimIds.has(i.id));
+    }
+    for (const id of victimIds) {
+      this.byId.delete(id);
+      this.dropped(id);
+    }
+    ctx.picked.set(objName, []);
+    this.changed();
+  }
+  // a copy was destroyed: forget anything a tool keeps about it
+  dropped(instanceId) {}
+  goTo(screenId) {
+    if (!this.project.screens.some((s) => s.id === screenId)) throw new ExprError('That screen no longer exists');
+    this.pendingScreen = screenId;
+  }
+
+  // picking: the copies an event is currently working on
+  pickList(ctx, objName) {
+    const known = this.objects.has(objName) || this.groups.has(objName);
+    if (!known && ctx.fn) return []; // in a function: an object this screen doesn't have has no copies
+    if (!known) throw new ExprError(`There's no object called "${objName}" on this screen.${meant(objName, [...this.objects.keys(), ...this.groups.keys()])}`);
+    return ctx.picked.get(objName) ?? this.instancesOf(objName);
+  }
+  ctxWith(ctx, objName, inst) {
+    const picked = new Map(ctx.picked);
+    picked.set(objName, [inst]);
+    return { picked, loop: ctx.loop, clicked: ctx.clicked, fn: ctx.fn };
+  }
+  // Run fn once per picked copy; expressions see just that copy.
+  each(ctx, objName, fn) {
+    for (const inst of this.pickList(ctx, objName)) fn(inst, this.ctxWith(ctx, objName, inst));
+  }
+  evalExpr(src, ctx) {
+    return evaluate(parse(String(src ?? '')), this.exprEnv(ctx));
+  }
+  // what a formula sees (expr.js: evaluate's env)
+  exprEnv(ctx) {
+    const env = {
+      random: this.random,
+      now: () => this.clock(),
+      getVar: (n) => {
+        if (n === 'ClickedIndex' || n === 'ClickedItem') {
+          if (!ctx.clicked) throw new ExprError(`${n} only works in an "item in ... is clicked" event`);
+          return n === 'ClickedIndex' ? ctx.clicked.index : ctx.clicked.item;
+        }
+        if ((n === 'item' || n === 'row' || n === 'index') && !this.globals.has(n)) return this.#loopWord(n, ctx);
+        if (n === 'LoopIndex' || n === 'LoopItem') {
+          const l = ctx.loop?.[ctx.loop.length - 1];
+          if (!l) throw new ExprError(`${n} only works inside a "For each" or "Repeat" event`);
+          return n === 'LoopIndex' ? l.index : l.item;
+        }
+        if (ctx.fn?.args.has(n)) return ctx.fn.args.get(n); // a parameter of the function running
+        return this.getVar(n);
+      },
+      owns: (n) => this.globals.has(n) || this.objects.has(n) || this.groups.has(n) || !!ctx.fn?.args.has(n),
+      getProp: (o, p) => this.readProp(o, p, ctx, env),
+      call: (name, values) => this.callFunction(name, values, ctx, true), // Total(price, qty)
+    };
+    return env;
+  }
+  // Name.prop in a formula
+  readProp(o, p, ctx, env) {
+    if (!this.objects.has(o) && (this.globals.has(o) || ctx.fn?.args.has(o) || /^(Loop|Clicked)(Item|Index)$/.test(o) || o === 'item' || o === 'row')) {
+      return fieldOf(evaluate({ k: 'var', name: o }, env), p, o); // LoopItem.artist, NowPlaying.title
+    }
+    if (!this.objects.has(o)) {
+      const v = this.readSystem(o, p);
+      if (v !== NOT_SYSTEM) return v;
+    }
+    const list = this.pickList(ctx, o);
+    const inst = list[0];
+    const kind = inst?.kind ?? this.objects.get(o)?.kind;
+    this.hooks.onRead?.(o, p);
+    return this.readObject(o, p, inst, kind, ctx);
+  }
+  // a name that isn't an object here (the engine's: Key.last)
+  readSystem(o, p) {
+    if (o === 'Key') {
+      if (p !== 'last') throw new ExprError('Key has one property a formula can read: Key.last');
+      return this.lastKey;
+    }
+    return NOT_SYSTEM;
+  }
+  // Object.prop, once picked (inst: the first picked copy, or none)
+  readObject(o, p, inst, kind, ctx) {
+    if (!inst) throw new ExprError(`There's no ${o} to read "${p}" from`);
+    if (p in inst.vars) return inst.vars[p];
+    if (p in inst.props) return inst.props[p];
+    throw new ExprError(`${o} has no property "${p}".${meant(p, [...Object.keys(inst.props), ...Object.keys(inst.vars)])}`);
+  }
+
+  // item / row: the nearest loop going through a list / a table; index: the nearest loop's position (from 0)
+  #loopWord(n, ctx) {
+    const loops = ctx.loop || [];
+    if (n === 'index') {
+      if (!loops.length) throw new ExprError('index only works inside a "For each" or "Repeat" event');
+      return loops[loops.length - 1].index;
+    }
+    const l = [...loops].reverse().find((x) => x.kind === n);
+    if (l) return l.item;
+    const near = loops[loops.length - 1];
+    if (near?.kind === 'item') throw new ExprError('This loop goes through a list: use item (row is for "For each row" in a table)');
+    if (near?.kind === 'row') throw new ExprError('This loop goes through a table: use row, like row.title (item is for "For each item" in a list)');
+    if (near) throw new ExprError(`Repeat counts with index (0, 1, 2 ...); ${n} is for "For each ${n}"`);
+    throw new ExprError(`${n} only works inside a "For each ${n}" event`);
+  }
+
+  // ---------- functions ----------
+  // the values a call gives, in the order of the function's parameters (args = { param: expression })
+  argValues(name, args, ctx) {
+    const f = findFunction(this.project, name);
+    if (!f) throw new ExprError(name ? `There's no function called "${name}".${meant(name, functionsOf(this.project).map((x) => x.name))}` : 'Choose a function to call');
+    return f.params.map((p) => {
+      const src = args?.[p];
+      if (src == null || String(src).trim() === '') throw new ExprError(`${name} needs a value for ${p}`);
+      return this.evalExpr(src, ctx);
+    });
+  }
+  // Run a function now. asValue: it was used in a value box, so it must set a return value.
+  callFunction(name, values, ctx, asValue = false) {
+    const f = findFunction(this.project, name);
+    if (!f) throw new ExprError(`There's no function called "${name}".${meant(name, functionsOf(this.project).map((x) => x.name))}`);
+    if (values.length !== f.params.length) throw new ExprError(`${name}() needs ${f.params.length} value${f.params.length === 1 ? '' : 's'}`);
+    if (this.depth >= MAX_DEPTH) throw new ExprError(`${name} was called inside itself more than ${MAX_DEPTH} times, so it was stopped. Does it call itself without a way to stop?`);
+    const frame = { fn: f, args: new Map(f.params.map((p, i) => [p, values[i]])), ret: undefined, returned: false };
+    const fctx = f.copyPicked
+      ? { picked: new Map(ctx.picked), loop: [], clicked: ctx.clicked, fn: frame }
+      : { picked: new Map(), loop: [], clicked: null, fn: frame };
+    this.depth++;
+    try { this.#runChain(f.events || [], fctx, false, null); } finally { this.depth--; }
+    if (asValue && !frame.returned) throw new ExprError(`${name} doesn't give a value back yet. Add "Set return value" inside it.`);
+    return frame.ret;
+  }
+  setReturn(ctx, value) {
+    if (!ctx.fn) throw new ExprError('Set return value only works inside a function');
+    ctx.fn.ret = isRecord(value) ? { ...value } : value;
+    ctx.fn.returned = true;
+  }
+  // in a function: does this condition or action mention an object this screen doesn't have?
+  #absent(item, entry) {
+    let names = this.mentions.get(item);
+    if (!names) { names = [...itemObjects(item, entry, this.known)]; this.mentions.set(item, names); }
+    return names.some((n) => !this.objects.has(n) && !(this.groups.has(n) && [...this.groups.get(n)].some((m) => this.objects.has(m))));
+  }
+  #where(ctx, message) { return ctx.fn ? `${ctx.fn.fn.name}: ${message}` : message; }
+
+  watch() {
+    return { screen: this.screen?.name, tables: [...this.tables.keys()], fields: Object.fromEntries([...this.tables].map(([k, f]) => [k, f.map((x) => x.name)])), vars: Object.fromEntries([...this.globals].map(([k, v]) => [k, Array.isArray(v) ? v.map((x) => (isRecord(x) ? { ...x } : x)) : v])) };
+  }
+  // Forget what "Remember between visits" kept, so the next start is a first visit.
+  forget() { for (const name of this.remembered) { try { this.store?.save(name, undefined); } catch { /* storage blocked */ } } }
+
+  // Something changed (name: the variable, list or table, if it was one): the renderer redraws.
+  changed(name) {
+    this.version++;
+    if (name && this.remembered?.has(name)) { try { this.store?.save(name, this.globals.get(name)); } catch { /* storage blocked: the app still runs */ } }
+    this.hooks.onChange?.();
+  }
+
+  // A problem while the app runs, shown once with a count (the latest 50 kept)
+  reportError(eventId, message) {
+    const hit = this.errors.find((e) => e.eventId === eventId && e.message === message);
+    if (hit) { hit.count++; return; }
+    const err = { eventId, message, count: 1 };
+    this.errors.push(err);
+    if (this.errors.length > 50) this.errors.shift();
+    this.hooks.onError?.(err);
+  }
+
+  // ---------- internals ----------
+  #ctx() { return { picked: new Map(), loop: [], clicked: null, fn: null }; }
+
+  // an object copy's starting props (a tool sets its objects' own)
+  instanceProps(od, d) {
+    const props = { x: d.x ?? 0, y: d.y ?? 0, w: d.w ?? 0, h: d.h ?? 0, text: d.text ?? '', visible: d.visible !== false };
+    if (d.parent) props.parent = d.parent;
+    return props;
+  }
+  // about to load a screen: a tool's per-screen state is cleared here
+  leavingScreen() {}
+
+  #load(screenId) {
+    this.leavingScreen();
+    const scr = this.project.screens.find((s) => s.id === screenId) || this.project.screens[0];
+    this.screen = scr;
+    this.screenId = scr.id;
+    this.shared = sharedEventsFor(this.catalog, this.project, scr);
+    this.objects = new Map();
+    this.byId = new Map();
+    for (const od of scr.objects || []) {
+      const instances = (od.instances || []).map((d) => {
+        const vars = {};
+        for (const iv of od.instanceVars || []) vars[iv.name] = d.vars && iv.name in d.vars ? d.vars[iv.name] : iv.value;
+        const inst = { id: d.id, object: od.name, kind: od.kind, vars, props: this.instanceProps(od, d) };
+        this.byId.set(inst.id, inst);
+        return inst;
+      });
+      this.objects.set(od.name, { def: od, kind: od.kind, instances });
+    }
+    this.once = new Map();
+    this.#setUpTimers();
+    this.hooks.onScreen?.(scr);
+    this.changed();
+  }
+
+  #applyPending() {
+    if (this.pendingScreen === null) return;
+    const id = this.pendingScreen;
+    this.pendingScreen = null;
+    this.#load(id);
+    this.queue = [{ name: 'start' }]; // old clicks refer to copies that no longer exist
+  }
+
+  #pump(initial) {
+    this.busy = true;
+    try {
+      initial?.();
+      this.#applyPending();
+      let guard = 0;
+      while (this.queue.length) {
+        if (++guard > 500) {
+          this.reportError(null, 'Too many screen changes in a row. Is one screen sending you back and forth?');
+          this.queue = [];
+          break;
+        }
+        const occ = this.queue.shift();
+        this.#runBoth(occ);
+        this.#applyPending();
+      }
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  // should a click that no event listens for be reported (hooks.onUnheard)?
+  reportsUnheard(occ) { return false; }
+
+  // the All screens chain, then this screen's own (skipped if a shared event is changing screen)
+  // For "why didn't it work?" (29 Nov 2026): while a click, key or other happening is handled, conditions that turn out
+  // false are reported (hooks.onCondFalse(eventId, index in conds, the condition, what happened)); a click that no event
+  // listens for is reported too, where reportsUnheard says so (hooks.onUnheard(occ)). Not for the events that run every
+  // tick: they'd report all the time.
+  #runBoth(occ) {
+    this.current = occ; this.heard = false;
+    if (this.shared.length) this.#runChain(this.shared, this.#ctx(), true, occ);
+    if (this.pendingScreen === null) this.#runChain(this.screen.events || [], this.#ctx(), true, occ);
+    if (occ && !this.heard && this.reportsUnheard(occ)) this.hooks.onUnheard?.(occ);
+    this.current = null;
+  }
+
+  #matches(trig, occ, ctx, ev) {
+    const entry = this.catalog.conditions[trig.type];
+    if (!entry || entry.trigger !== occ.name) return false;
+    if (entry.keyed && trig.key !== 'any' && trig.key !== occ.key) return false;
+    if (entry.timer && occ.eventId !== ev.id) return false;
+    if (entry.message && trig[entry.message] !== occ.message) return false;
+    if (entry.tag && fmt(this.evalExpr(trig[entry.tag], ctx)) !== occ.tag) return false;
+    if (entry.object) {
+      const target = trig[entry.object];
+      const match = target === occ.object || (this.groups.get(target)?.has(occ.object) ?? false);
+      if (!match) return false;
+      if (occ.clicked) ctx.clicked = occ.clicked;
+      ctx.picked.set(target, [occ.instance]);
+      if (target !== occ.object) ctx.picked.set(occ.object, [occ.instance]);
+    }
+    return true;
+  }
+
+  #runChain(events, parentCtx, top, occ) {
+    const CONDITIONS = this.catalog.conditions;
+    let chainRan = true; // an Else with nothing normal above it never runs
+    for (const ev of events) {
+      if (ev.comment != null) continue;
+      if (parentCtx.fn?.returned) return; // Return ends the function, as in code: nothing after it runs (14 Dec 2026)
+      const trig = this.triggerOf(ev);
+      const ctx = { picked: new Map(parentCtx.picked), loop: parentCtx.loop, clicked: parentCtx.clicked, fn: parentCtx.fn };
+      if (top) {
+        // trigger pass runs only matching trigger events; tick pass runs only non-trigger events
+        if (occ ? (!trig || !this.#matches(trig, occ, ctx, ev)) : !!trig) { chainRan = true; continue; }
+        if (occ) this.heard = true;
+      }
+      if (ev.else && chainRan) continue;
+      const loopC = (ev.conds || []).find((c) => CONDITIONS[c.type]?.loop);
+      const rounds = loopC ? this.#loopRounds(ev, loopC, ctx) : [null];
+      let ran = false;
+      for (const round of rounds) {
+        if (ctx.fn?.returned) break;
+        const rctx = round ? { picked: new Map(ctx.picked), loop: [...ctx.loop, round], clicked: ctx.clicked, fn: ctx.fn } : ctx;
+        this.hooks.onEventCheck?.(ev.id);
+        if (!this.#testConds(ev, rctx, trig)) continue;
+        ran = true;
+        this.hooks.onEventRan?.(ev.id);
+        this.#runActions(ev, rctx);
+        if (rctx.fn?.returned) break;
+        this.#runChain(ev.children || [], rctx, false, null);
+      }
+      if (ev.else) { if (ran) chainRan = true; } else chainRan = ran;
+    }
+  }
+
+  // the rounds of a For each / Repeat event: [{ index, item }]. The list is copied first, so adding to it
+  // inside the loop can't make the loop run forever.
+  #loopRounds(ev, c, ctx) {
+    const entry = this.catalog.conditions[c.type];
+    try {
+      let items;
+      if (entry.loop === 'each') { items = [...this.listOf(c.list ?? c.table)]; this.hooks.onRead?.(c.list ?? c.table); }
+      else {
+        const n = this.evalExpr(c.count, ctx);
+        if (typeof n !== 'number' || n < 0) throw new ExprError('Repeat needs a number of times, like 3');
+        items = Array.from({ length: Math.floor(n) }, (_, i) => i); // Repeat 3 times counts 0, 1, 2 (like range(3))
+      }
+      if (items.length > 1000) { this.reportError(ev.id, 'That loop would run more than 1000 times, so it was stopped.'); items = items.slice(0, 1000); }
+      const kind = entry.loop === 'each' ? (entry.gives || 'item') : 'index'; // what the loop gives
+      return items.map((item, i) => ({ index: i, item, kind })); // index from 0, like Songs[0]
+    } catch (e) {
+      if (e instanceof ExprError) { this.reportError(ev.id, this.#where(ctx, e.message)); return []; }
+      throw e;
+    }
+  }
+
+  #testConds(ev, ctx, matchedTrigger) {
+    const CONDITIONS = this.catalog.conditions;
+    if (ev.or && (ev.conds || []).length > 0) {
+      const basePicked = new Map(ctx.picked);
+      const union = new Map();
+      let anyPassed = false;
+      for (const [ci, c] of (ev.conds || []).entries()) {
+        const entry = CONDITIONS[c.type];
+        if (!entry) { this.reportError(ev.id, `Unknown condition "${c.type}"`); continue; }
+        if (entry.trigger) { this.reportError(ev.id, "An OR event can't contain a trigger."); return false; }
+        if (entry.loop) { this.reportError(ev.id, "An OR event can't contain a loop."); return false; }
+        if (entry.once) { this.reportError(ev.id, "An OR event can't contain Trigger once."); return false; }
+        if (ctx.fn && this.#absent(c, entry)) continue;
+        const bctx = { ...ctx, picked: new Map(basePicked) };
+        try {
+          if (entry.test(this, bctx, c)) {
+            anyPassed = true;
+            for (const [k, list] of bctx.picked) {
+              if (list === basePicked.get(k)) continue;
+              let bucket = union.get(k);
+              if (!bucket) { bucket = new Map(); union.set(k, bucket); }
+              for (const inst of list) bucket.set(inst.id, inst);
+            }
+          }
+        } catch (e) {
+          if (e instanceof ExprError) { this.reportError(ev.id, this.#where(ctx, e.message)); continue; }
+          throw e;
+        }
+      }
+      if (!anyPassed) {
+        if (this.current) this.hooks.onCondFalse?.(ev.id, 0, ev.conds[0], this.current);
+        return false;
+      }
+      for (const [k, bucket] of union) ctx.picked.set(k, [...bucket.values()]);
+      return true;
+    }
+    for (const [ci, c] of (ev.conds || []).entries()) {
+      if (c === matchedTrigger) continue;
+      const entry = CONDITIONS[c.type];
+      if (!entry) { this.reportError(ev.id, `Unknown condition "${c.type}"`); return false; }
+      if (entry.trigger) { this.reportError(ev.id, "A trigger can only be the first condition of a top-level event."); return false; }
+      if (entry.loop) continue; // handled by #loopRounds
+      if (ctx.fn && this.#absent(c, entry)) return false; // an object this screen doesn't have: false, quietly
+      if (entry.once) {
+        // Construct-style: true only if the conditions above were NOT all true on the previous tick.
+        // Per event, not per copy. Re-arms after a tick where the event didn't get this far.
+        const prev = this.once.get(ev.id);
+        this.once.set(ev.id, this.ticks);
+        if (prev === this.ticks - 1 || prev === this.ticks) return false;
+        continue;
+      }
+      try {
+        if (!entry.test(this, ctx, c)) { if (this.current) this.hooks.onCondFalse?.(ev.id, ci, c, this.current); return false; }
+      } catch (e) {
+        if (e instanceof ExprError) { this.reportError(ev.id, this.#where(ctx, e.message)); return false; }
+        throw e;
+      }
+    }
+    return true;
+  }
+
+  #runActions(ev, ctx) {
+    for (const a of ev.actions || []) {
+      const entry = this.catalog.actions[a.type];
+      if (!entry) { this.reportError(ev.id, `Unknown action "${a.type}"`); continue; }
+      if (ctx.fn && this.#absent(a, entry)) continue; // an object this screen doesn't have: skipped, quietly
+      try {
+        entry.run(this, ctx, a);
+        if (ctx.fn?.returned) return; // Return: the rest of the function is skipped
+      } catch (e) {
+        if (e instanceof ExprError) this.reportError(ev.id, this.#where(ctx, e.message));
+        else throw e;
+      }
+    }
+  }
+}

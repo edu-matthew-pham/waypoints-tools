@@ -18,7 +18,7 @@
 //                LoopItem inside a Repeat (it counted 1, 2, 3; now 0, 1, 2). The block gets positionCheck: true and
 //                the event sheet shows an amber note until the student says it's right. Nothing flagged is changed.
 import { CONDITIONS, ACTIONS } from './catalog.js';
-import { parse, ExprError, LOOP_WORDS } from './expr.js';
+import { parse, ExprError, LOOP_WORDS } from '../../../event-core/expr.js';
 import { renameVariable, renameObject, renameParam } from './rename.js';
 
 export const POSITIONS_FROM = 2; // the project version that counts from 0

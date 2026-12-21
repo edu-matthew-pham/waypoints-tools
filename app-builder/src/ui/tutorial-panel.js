@@ -17,7 +17,7 @@
 import { h } from './dom.js';
 import { ticks, mentionedVariables, clipUrls, pictureUrl, hintsOf, todo, missingUsed, partsOf, partAt, introOf, nextInstruction, whatsMissing, tested, testItems, testGaps } from '../edu/tutorial.js';
 import { COMPONENTS } from '../core/components.js';
-import { closest } from '../core/names.js';
+import { closest } from '../../../event-core/names.js';
 import { planNext } from '../edu/plan-moves.js';
 
 const OBJECTISH = /add-object|kind:|object-menu|menu:rename/; // clip moves that add or rename objects (a rename box only after menu:rename: functions are renamed in it too)

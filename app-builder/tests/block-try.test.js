@@ -6,7 +6,7 @@ import { tryApp, tryElse, tryNest } from '../src/core/block-try.js';
 import { EXAMPLES } from '../src/core/block-examples.js';
 import { entryFor } from '../src/core/catalog.js';
 import { checkProject, exprScopeFor } from '../src/core/project.js';
-import { check } from '../src/core/expr.js';
+import { check } from '../../event-core/expr.js';
 import { encodeApp, canShareByLink } from '../src/core/share-link.js';
 import { GUIDE_APPS, guideAppText } from '../src/core/guide-apps.js';
 

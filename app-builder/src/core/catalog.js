@@ -11,10 +11,11 @@ import { COMPONENTS } from './components.js';
 //              args (one value box per parameter of the chosen function: { param: expression }),
 //              message (one of the names an Embed lists in Properties: prm.list is 'sends' or 'listens')
 
-import { ExprError, fmt, OPERATORS, compare } from './expr.js';
+import { ExprError, fmt, OPERATORS, compare } from '../../../event-core/expr.js';
 import { instrumentVoice } from './instruments.js';
 import { colourValue } from './colour.js';
 import { plainValue } from './embed-bridge.js';
+import { validateSheet as coreValidateSheet, entryIn } from '../../../event-core/events.js';
 
 export const OBJECT_KINDS = COMPONENTS; // kept under the old name for the interpreter and project helpers
 export { OPERATORS, compare };
@@ -25,7 +26,7 @@ export const KEYS = [
   ['ArrowUp', 'Up arrow'], ['ArrowDown', 'Down arrow'], ['ArrowLeft', 'Left arrow'], ['ArrowRight', 'Right arrow'],
   ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('').map((c) => [c, c]),
 ];
-export const normaliseKey = (k) => (k === ' ' ? 'Space' : String(k).length === 1 ? String(k).toUpperCase() : String(k));
+export { normaliseKey } from '../../../event-core/runtime.js'; // keys as the engine names them
 
 const obj = (extra = {}) => ({ name: 'target', type: 'object', ...extra });
 const expr = (name = 'value', def = '') => ({ name, type: 'expr', default: def });
@@ -170,7 +171,7 @@ export const CONDITIONS = {
     help: 'Inside it, Results.clickedItem is the item (or row/cell) that was clicked, and Results.clickedIndex is its position (for Grid: clickedRow and clickedCol). For a table or Cards, View.clickedItem.title is one field of that row.',
   },
   forEachRow: {
-    category: 'Tables', label: 'For each row in table {table}', text: 'For each row in {table}', loop: 'each',
+    category: 'Tables', label: 'For each row in table {table}', text: 'For each row in {table}', loop: 'each', gives: 'row',
     params: [{ name: 'table', type: 'table' }],
     help: 'Runs the event once for every row. Inside it, row is the row (row.title is one field) and index is its position (the first is 0).',
   },
@@ -712,7 +713,9 @@ function num(v) {
 
 // ---- helpers used by the editor ----
 
-export const entryFor = (kind, type) => (kind === 'cond' ? CONDITIONS : ACTIONS)[type];
+// App Builder's catalog as event-core takes it (README › What a tool provides)
+export const CATALOG = { conditions: CONDITIONS, actions: ACTIONS };
+export const entryFor = (kind, type) => entryIn(CATALOG, kind, type);
 
 // scope = { objects: [{name, kind, vars:[names]}], variables:[names], screens:[{id,name}] }
 export function defaultParams(entry, scope) {
@@ -773,39 +776,10 @@ export const FILTER_OPS = [
   ['contains', 'contains'], ['containsAll', 'contains all'],
 ];
 
-// Structural checks the editor shows as warnings. Returns [{ id, message }].
+// Structural checks the editor shows as warnings (event-core/events.js, with App Builder's catalog). Returns [{ id, message }].
 // inFunction: the events are a function's body (no triggers there: calling it is what starts it).
-export function validateSheet(events, depth = 0, out = [], underTrigger = false, inFunction = false) {
-  let prevOk = false; // can an Else follow the previous event?
-  for (const ev of events) {
-    if (ev.comment != null) continue;
-    const trigs = (ev.conds || []).filter((c) => CONDITIONS[c.type]?.trigger);
-    (ev.conds || []).forEach((c) => {
-      if (!CONDITIONS[c.type]) out.push({ id: ev.id, message: `Unknown condition "${c.type}"` });
-    });
-    (ev.actions || []).forEach((a) => {
-      if (!ACTIONS[a.type]) out.push({ id: ev.id, message: `Unknown action "${a.type}"` });
-    });
-    if (trigs.length > 1) out.push({ id: ev.id, message: 'An event can have only one trigger.' });
-    if (trigs.length && (ev.conds[0] !== trigs[0])) out.push({ id: ev.id, message: 'The trigger must be the first condition.' });
-    if (trigs.length && inFunction) out.push({ id: ev.id, message: "Triggers can't go in a function: calling it is what starts it." });
-    else if (trigs.length && depth > 0) out.push({ id: ev.id, message: "Triggers can't go in sub-events." });
-    if (!inFunction && (ev.actions || []).some((a) => a.type === 'setReturn')) out.push({ id: ev.id, message: 'Set return value only works inside a function.' });
-    if (ev.else && !prevOk) out.push({ id: ev.id, message: 'Else needs a normal (non-trigger) event right above it.' });
-    if (ev.else && trigs.length) out.push({ id: ev.id, message: "An Else event can't have a trigger." });
-    const onceAt = (ev.conds || []).findIndex((c) => c.type === 'triggerOnce');
-    if (onceAt >= 0 && onceAt !== ev.conds.length - 1) out.push({ id: ev.id, message: 'Trigger once should be the last condition (it only looks at the ones above it).' });
-    if (onceAt >= 0 && (trigs.length || underTrigger)) out.push({ id: ev.id, message: 'Trigger once is only needed in events checked every tick. ⚡ events already run once.' });
-    if (ev.or) {
-      if (trigs.length) out.push({ id: ev.id, message: "An OR event can't contain a trigger (use a separate event calling a function)." });
-      if ((ev.conds || []).some((c) => CONDITIONS[c.type]?.loop)) out.push({ id: ev.id, message: "An OR event can't contain a loop (For each / Repeat)." });
-      if (onceAt >= 0) out.push({ id: ev.id, message: "An OR event can't contain Trigger once." });
-    }
-    prevOk = ev.else ? prevOk : trigs.length === 0;
-    if (ev.children?.length) validateSheet(ev.children, depth + 1, out, underTrigger || trigs.length > 0, inFunction);
-  }
-  return out;
-}
+export const validateSheet = (events, depth = 0, out = [], underTrigger = false, inFunction = false) =>
+  coreValidateSheet(CATALOG, events, depth, out, underTrigger, inFunction);
 
 // One line of help under each value box (like Construct's parameter descriptions).
 const NUM_OR_CALC = 'A number, a variable, or a calculation like score + 1.';

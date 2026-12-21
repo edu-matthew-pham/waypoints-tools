@@ -82,6 +82,46 @@ writeFileSync(new URL(name, here), shell);
 console.log(`${name}: ${(shell.length / 1024).toFixed(0)} KB`);
 }
 
+// app-player.js: the player on its own as one file, for any page that frames an app (later Site Builder's exported
+// sites, as apps/app-player.js). Everything an app can use is in it (graphs, instruments, MIDI, trained models), and the
+// look (style.css), so it needs nothing else. Two ways to use it, after <script src="app-player.js"></script>:
+//   <div data-app-player data-src="app.json"></div>            the app's file, fetched (needs a web server)
+//   <script type="application/json" data-app-player>{…}</script>  the app written in the page (works opened from a folder)
+//   AppPlayer.play(element, project)                           from a script: → { player, project, restart() }
+{
+  const entry = `
+import { playApp } from './app-player.js';
+const css = ${JSON.stringify(css)};
+function addLook() {
+  if (document.getElementById('app-player-style')) return;
+  const s = document.createElement('style'); s.id = 'app-player-style'; s.textContent = css;
+  document.head.append(s);
+}
+function play(el, project, opts) { addLook(); return playApp(el, project, opts); }
+function problem(el, text) { el.textContent = text; el.className = 'play-error'; }
+async function boot() {
+  for (const el of document.querySelectorAll('[data-app-player]')) {
+    if (el.tagName === 'SCRIPT') {
+      const box = document.createElement('div'); box.className = 'app-player'; el.after(box);
+      try { play(box, JSON.parse(el.textContent)); } catch (e) { problem(box, 'This app could not be played: ' + e.message); }
+    } else if (el.dataset.src) {
+      try {
+        const res = await fetch(el.dataset.src);
+        if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
+        play(el, await res.json());
+      } catch (e) { problem(el, 'This app could not be loaded (' + el.dataset.src + '): ' + e.message); }
+    }
+  }
+}
+window.AppPlayer = { play };
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+`;
+  const out = await build({ stdin: { contents: entry, resolveDir: fileURLToPath(new URL('src/', here)), sourcefile: 'app-player-entry.js' }, bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none', define: { __AB_WITH_GRAPHS__: 'true' } });
+  const js = `/* App Builder player (tools.learningwaypoints.com/app-builder) — plays one App Builder app. Built from app-builder/src by tools/build.mjs.\n   JSXGraph (MIT):\n${graphLicense.replace(/\*\//g, '* /')}\n*/\n` + out.outputFiles[0].text;
+  writeFileSync(new URL('app-player.js', here), js);
+  console.log(`app-player.js: ${(js.length / 1024).toFixed(0)} KB`);
+}
+
 // Portable CLI checker (checker.mjs): zero-dependency Node 20+ bundle so coding agents or sandboxed LLMs
 // can validate and simulate Event Text before handing it back to App Builder (ROADMAP §9 step 3, §17).
 const checkerOut = await build({ entryPoints: [fileURLToPath(new URL('tools/check-app.mjs', here))], bundle: true, minify: true, platform: 'node', format: 'esm', write: false, target: 'node20', legalComments: 'none' });

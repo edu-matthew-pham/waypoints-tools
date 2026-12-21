@@ -80,7 +80,7 @@ test('share by link: not for apps with their own pages, or linking a site off th
 import { messageNames, badNames, readMessage, plainValue, embedPrompt } from '../src/core/embed-bridge.js';
 import { Runtime } from '../src/core/runtime.js';
 import { newEvent, scopeFor, exprScopeFor } from '../src/core/project.js';
-import { check } from '../src/core/expr.js';
+import { check } from '../../event-core/expr.js';
 import { defaultParams } from '../src/core/catalog.js';
 
 test('message names: identifiers only, no repeats, none of the Embed\'s own property names', () => {

@@ -6,7 +6,7 @@ import { newProject, newScreen, newEvent, addObject, checkProject, exprScopeFor 
 import { isSequence, functionUsers, newFunction, callsInExpr, showsAsList, givesValue } from '../src/core/functions.js';
 import { renameFunction, renameParam, addParam, removeParam, renameObject, renameVariable, functionNamesTaken, paramNamesTaken, nameProblem } from '../src/core/rename.js';
 import { validateSheet } from '../src/core/catalog.js';
-import { check } from '../src/core/expr.js';
+import { check } from '../../event-core/expr.js';
 import { sheetText } from '../src/core/sheet-text.js';
 import { screenMap } from '../src/core/map.js';
 import { resolve, canUse } from '../src/edu/features.js';

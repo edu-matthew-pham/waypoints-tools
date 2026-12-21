@@ -18,6 +18,10 @@ import { countFromZero, POSITIONS_FROM } from './count-from-0.js';
 import { imageNames, soundNames } from './assets.js';
 import { messageNames } from './embed-bridge.js';
 import { hasExtension } from './extensions.js';
+import { uid, newEvent } from '../../../event-core/events.js';
+import { fieldValue, parseValue } from '../../../event-core/values.js';
+
+export { uid, newEvent } from '../../../event-core/events.js'; // ids and new events: the shared engine's
 
 // Screen size of the app being built. Web page is the default; Phone is a per-project option.
 export const DEVICES = {
@@ -39,13 +43,11 @@ export function sizeOf(project, scr) {
 }
 export const PROP_NAMES = ['text', 'x', 'y', 'w', 'h', 'visible'];
 
-export const uid = (prefix = '') => prefix + Math.random().toString(36).slice(2, 8);
 
 export function newScreen(name = 'Screen') { return { id: uid('s'), name, objects: [], events: [] }; }
 export function newProject(name = 'My app') {
   return { version: POSITIONS_FROM, name, device: 'web', features: { level: 4 }, variables: [], screens: [newScreen('Home')] }; // New: everything offered; lessons set a level
 }
-export function newEvent(extra = {}) { return { id: uid('e'), else: false, conds: [], actions: [], children: [], ...extra }; }
 
 export function uniqueObjectName(screen, base) {
   const names = new Set(screen.objects.map((o) => o.name));
@@ -271,25 +273,8 @@ export function tableColumns(project, inst) {
 
 export function newTable(name) { return { name, table: { fields: [{ name: 'name', type: 'text' }] }, value: [] }; }
 
-// A value typed into a table cell (or given by an action), turned into the field's type.
-// Returns { value } or { error } (a number field given text that isn't a number).
-export function fieldValue(type, v) {
-  if (type === 'list') {
-    if (Array.isArray(v)) return { value: [...v] };
-    const t = String(v ?? '').trim();
-    if (t === '') return { value: [] };
-    if (t.startsWith('[') && t.endsWith(']')) {
-      try { const arr = JSON.parse(t); if (Array.isArray(arr)) return { value: arr }; } catch { /* fall through */ }
-    }
-    return { value: t.split(',').map((s) => s.trim()).filter(Boolean).map(parseValue) };
-  }
-  if (type !== 'number') return { value: typeof v === 'string' ? v : v == null ? '' : String(v) };
-  if (typeof v === 'number') return { value: v };
-  const t = String(v ?? '').trim();
-  if (t === '') return { value: 0 };
-  const n = Number(t);
-  return Number.isFinite(n) ? { value: n } : { error: `"${v}" isn't a number` };
-}
+// A value typed into a table cell, turned into the field's type: event-core/values.js
+export { fieldValue } from '../../../event-core/values.js';
 
 // Text copied from a spreadsheet: rows on lines, cells split by tabs (or commas when there are no tabs).
 // Quoted cells may hold tabs, commas or new lines ("a ""quoted"" word" as spreadsheets write it).
@@ -438,10 +423,7 @@ export function exprScopeFor(project, screen, fn) {
 export function isIdentifier(s) { return /^[A-Za-z_][A-Za-z0-9_]*$/.test(s) && s !== 'true' && s !== 'false'; }
 
 // "12" -> 12, anything else stays text
-export function parseValue(s) {
-  const t = String(s).trim();
-  return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : String(s);
-}
+export { parseValue } from '../../../event-core/values.js';
 
 export function checkProject(p) {
   if (!p || typeof p !== 'object' || !Array.isArray(p.screens) || !p.screens.length) throw new Error('This file is not an app project.');

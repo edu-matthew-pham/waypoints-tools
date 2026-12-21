@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Runtime } from '../src/core/runtime.js';
-import { check } from '../src/core/expr.js';
+import { check } from '../../event-core/expr.js';
 import { newProject, addObject, exprScopeFor, scopeFor, newEvent, fieldValue, tableColumns, checkProject } from '../src/core/project.js';
 import { sheetText } from '../src/core/sheet-text.js';
 import { renameField, renameVariable } from '../src/core/rename.js';

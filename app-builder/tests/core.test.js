@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, evaluate, check, ExprError } from '../src/core/expr.js';
+import { parse, evaluate, check, ExprError } from '../../event-core/expr.js';
 import { Runtime } from '../src/core/runtime.js';
 import { validateSheet } from '../src/core/catalog.js';
 import { exprScopeFor } from '../src/core/project.js';
@@ -384,7 +384,7 @@ test('trigger once: warnings when misplaced or in a ⚡ event', () => {
 
 test('help: every value box has a help line; every function has help; highlighter never throws', async () => {
   const { CONDITIONS, ACTIONS } = await import('../src/core/catalog.js');
-  const { FUNCTION_HELP, FUNCTION_NAMES, highlight } = await import('../src/core/expr.js');
+  const { FUNCTION_HELP, FUNCTION_NAMES, highlight } = await import('../../event-core/expr.js');
   for (const t of [CONDITIONS, ACTIONS]) for (const [id, e] of Object.entries(t)) for (const p of e.params) if (p.type === 'expr') assert.ok(p.help, `${id}.${p.name} has no help`);
   for (const f of FUNCTION_NAMES()) assert.ok(FUNCTION_HELP[f], `function ${f} has no help`);
   for (const src of ['"open', '((', 'a.', '“smart”', '', '1.5.6', 'if(x ≥ 2, "a", "b")']) {

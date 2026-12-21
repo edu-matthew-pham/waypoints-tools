@@ -18,7 +18,7 @@
 // It only knows the catalog and plain JSON. Nothing here depends on the stage or runtime,
 // so the same element can sit in a lesson page or in the editor.
 import { OPERATORS, defaultParams, validateSheet, entryFor, CONDITIONS, KEYS, SORT_DIRS, FILTER_OPS } from '../core/catalog.js';
-import { check } from '../core/expr.js';
+import { check } from '../../../event-core/expr.js';
 import { newEvent, objectMatchesKinds } from '../core/project.js';
 import { positionChecks, clearPositionChecks } from '../core/count-from-0.js';
 import { COMPONENTS } from '../core/components.js';

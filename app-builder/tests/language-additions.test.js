@@ -7,7 +7,7 @@ import { eventText } from '../src/core/event-text.js';
 import { sheetText } from '../src/core/sheet-text.js';
 import { validateSheet } from '../src/core/catalog.js';
 import { Runtime } from '../src/core/runtime.js';
-import { evaluate, parse, check } from '../src/core/expr.js';
+import { evaluate, parse, check } from '../../event-core/expr.js';
 
 test('tableAddTo (+=) updates table number cells and round-trips through Event Text', () => {
   const src = `# App TableAdd

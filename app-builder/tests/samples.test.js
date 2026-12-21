@@ -4,7 +4,7 @@ import { SAMPLES, SAMPLE_IDS, sampleById, practiceTracker, choresChecklist, wate
 import { Runtime } from '../src/core/runtime.js';
 import { validateSheet, CONDITIONS, ACTIONS } from '../src/core/catalog.js';
 import { exprScopeFor } from '../src/core/project.js';
-import { check } from '../src/core/expr.js';
+import { check } from '../../event-core/expr.js';
 import { resolve, canUse } from '../src/edu/features.js';
 
 test('every sample: no warnings, every value valid, everything allowed at its level', () => {

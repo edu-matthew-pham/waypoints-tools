@@ -2,7 +2,7 @@
 // fill-in-the-blanks form for one condition or action. Native <dialog>: focus trap, Esc, backdrop.
 import { h } from './dom.js';
 import { CONDITIONS, ACTIONS } from '../core/catalog.js';
-import { check, OPERATORS, highlight, FUNCTION_HELP, OPERATOR_HELP, NOT_OFFERED, parse, evaluate, fmt, ExprError, fieldOf } from '../core/expr.js';
+import { check, OPERATORS, highlight, FUNCTION_HELP, OPERATOR_HELP, NOT_OFFERED, parse, evaluate, fmt, ExprError, fieldOf } from '../../../event-core/expr.js';
 import { objectMatchesKinds } from '../core/project.js';
 import { COMPONENTS } from '../core/components.js';
 import { ICONS, FALLBACK_ICON, kindLabel, iconOf } from './component-ui.js';

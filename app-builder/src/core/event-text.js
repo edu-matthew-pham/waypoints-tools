@@ -37,9 +37,9 @@ import { entryFor } from './catalog.js';
 import { allScreensEvents } from './shared.js';
 import { functionsOf, showsAsList } from './functions.js';
 import { COMPONENTS } from './components.js';
+import { fillTemplate, eventLines as coreEventLines } from '../../../event-core/event-text.js';
 
 export const EVENT_TEXT_VERSION = 'events v2'; // v1 (2.0.0): each line was the block's English label
-const MAX_DEPTH = 5; // ## to ######: Markdown has six heading levels
 
 const q = (v) => JSON.stringify(String(v ?? ''));
 const word = (v) => (/^[\w-]+$/.test(String(v)) ? String(v) : q(v));
@@ -52,14 +52,12 @@ const SIZE_WORD = { w: 'width', h: 'height', x: 'x', y: 'y' };
 const named = (set, v) => (/^[A-Za-z_]\w*$/.test(String(v)) ? `${set}.${v}` : `${set}[${q(v)}]`); // Pictures.heart, Pictures["my dog"]
 const pairs = (v) => Object.entries(v || {}).filter(([, x]) => String(x).trim() !== '').map(([k, x]) => `${k} = ${x}`).join(', ');
 
-// One condition or action ("cond" / "act") in its short form, from the catalog entry's text template.
+// One condition or action ("cond" / "act") in its short form, from the catalog entry's text template
+// (event-core/event-text.js fills it; this says how App Builder writes each type of param).
 export function lineText(kind, item, screens = []) {
   const entry = entryFor(kind, item.type);
   if (!entry) return `(unknown ${item.type})`;
-  const line = (entry.text ?? entry.label).replace(/\{(\w+)\}/g, (m, name) => {
-    const prm = entry.params.find((p) => p.name === name);
-    const v = item[name] ?? '';
-    if (!prm) return m;
+  return fillTemplate(entry, item, (prm, v) => {
     switch (prm.type) {
       case 'screen': return screens.find((s) => s.id === v)?.name ?? v;
       case 'key': return v === 'any' ? 'Any' : String(v); // the key's own name, as JavaScript calls it: Space, ArrowUp, A
@@ -75,29 +73,13 @@ export function lineText(kind, item, screens = []) {
       default: return String(v);
     }
   });
-  return line.replace(/:\s*$/, '').trim(); // "Add row to Songs" when no field is given
 }
 
 // ---- events ----
 
-// One event sheet (a list of events) as lines.
-export function eventLines(events, screens, depth = 0, out = []) {
-  for (const ev of events || []) {
-    if (depth === 0 && out.length && out[out.length - 1] !== '') out.push('');
-    if (ev.comment != null) {
-      out.push(`// ${ev.comment}`);
-      continue;
-    }
-    const conds = (ev.conds || []).map((c) => lineText('cond', c, screens));
-    const joiner = ev.or ? ' or ' : ' and ';
-    const words = ev.else ? (conds.length ? `Else if ${conds.join(joiner)}` : 'Else')
-      : conds.length ? conds.join(joiner) : 'Always';
-    out.push(`${'#'.repeat(2 + Math.min(depth, MAX_DEPTH - 1))} ${words}`);
-    for (const a of ev.actions || []) out.push(`- ${lineText('act', a, screens)}`);
-    eventLines(ev.children, screens, depth + 1, out);
-  }
-  return out;
-}
+// One event sheet (a list of events) as lines (event-core/event-text.js: headings, "and"/"or", Else, sub-events).
+export const eventLines = (events, screens, depth = 0, out = []) =>
+  coreEventLines(events, (kind, item) => lineText(kind, item, screens), depth, out);
 
 // ---- the app section ----
 

@@ -24,13 +24,14 @@
 // them for autocomplete later. No DOM in here.
 import { CONDITIONS, ACTIONS, KEYS } from './catalog.js';
 import { COMPONENTS, isContainerKind, tabNames } from './components.js';
-import { check } from './expr.js';
-import { meant } from './names.js';
+import { check } from '../../../event-core/expr.js';
+import { meant } from '../../../event-core/names.js';
 import { scopeFor, exprScopeFor, DEVICES, THEMES, uid, newEvent, checkProject, objectMatchesKinds, fieldValue } from './project.js';
 import { EXTENSIONS } from './extensions.js';
 import { allObjectsScreen } from './shared.js';
 import { lineText } from './event-text.js';
 import { POSITIONS_FROM } from './count-from-0.js';
+import { compile, fits } from '../../../event-core/event-text.js';
 
 const NAME = /^[A-Za-z_]\w*$/;
 const QUOTE_CHARS = new Set(['"', '“', '”']);
@@ -91,64 +92,6 @@ function collectionName(set, s) {
 }
 
 // ---- matching a line against a template ----
-
-// A template ("{target}.text = {value}") as parts: literal pieces become patterns where a space is optional next to a
-// sign (Minutes+=10 reads as Minutes += 10) and needed between words; words match in any capitals.
-function compile(template) {
-  const parts = [];
-  let at = 0;
-  const src = template.trim();
-  const add = (lit, before, after) => {
-    if (!lit) return;
-    let re = '';
-    for (const m of lit.matchAll(/(\s+)|([^\s]+)/g)) {
-      if (m[1]) {
-        const i = m.index;
-        const prev = i === 0 ? before : lit[i - 1];
-        const next = i + m[1].length >= lit.length ? after : lit[i + m[1].length];
-        re += /\w/.test(prev) && /\w/.test(next) ? '\\s+' : '\\s*';
-      } else re += m[2].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    }
-    parts.push({ lit, re: new RegExp(re, 'iy'), size: lit.replace(/\s/g, '').length });
-  };
-  for (const m of src.matchAll(/\{(\w+)\}/g)) {
-    add(src.slice(at, m.index), 'a', 'a');
-    parts.push({ hole: m[1] });
-    at = m.index + m[0].length;
-  }
-  add(src.slice(at), 'a', 'a');
-  // a space between a hole and a word (Play {target}) must be there; next to a sign it may be left out
-  return parts;
-}
-
-// Every way the line fits the parts: [{ name: text }], each piece trimmed and whole (quotes and brackets closed).
-function fits(parts, line, shapeOk) {
-  const out = [], seen = new Set();
-  const go = (pi, pos, acc) => {
-    if (pi === parts.length) {
-      if (line.slice(pos).trim() !== '') return;
-      const key = JSON.stringify(acc);
-      if (!seen.has(key)) { seen.add(key); out.push({ ...acc }); }
-      return;
-    }
-    const p = parts[pi];
-    if (p.lit) {
-      p.re.lastIndex = pos;
-      const m = p.re.exec(line);
-      if (m) go(pi + 1, pos + m[0].length, acc);
-      return;
-    }
-    for (let end = line.length; end >= pos; end--) {
-      const piece = line.slice(pos, end).trim();
-      if (!shapeOk(p.hole, piece)) continue;
-      acc[p.hole] = piece;
-      go(pi + 1, end, acc);
-      delete acc[p.hole];
-    }
-  };
-  go(0, 0, {});
-  return out;
-}
 
 // What a piece of each kind can look like (before its name is checked against the app)
 const OPS = { '==': '=', '!=': '≠', '<=': '≤', '>=': '≥', '<': '<', '>': '>', '=': '=', '≠': '≠', '≤': '≤', '≥': '≥' };

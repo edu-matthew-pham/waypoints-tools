@@ -1,7 +1,7 @@
 // Renaming that keeps the app working: every event and expression that mentions the old name is updated.
 // Expressions are rewritten token by token (text in "quotes" is never touched).
 import { CONDITIONS, ACTIONS } from './catalog.js';
-import { highlight, FUNCTION_NAMES, LOOP_NAMES, LOOP_WORDS } from './expr.js';
+import { highlight, FUNCTION_NAMES, LOOP_NAMES, LOOP_WORDS } from '../../../event-core/expr.js';
 import { isIdentifier } from './project.js';
 import { allScreensEvents, objectNames } from './shared.js';
 import { functionsOf, findFunction } from './functions.js';

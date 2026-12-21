@@ -585,6 +585,18 @@ Left, on purpose:
 - Lesson URL settings (`?level`, `?allow`, `?lock`, `?sample`) and the Waypoints embed messages stay in the app shell
   (`app.js`, `embed.js`), which is the education tool.
 
+**Shared with Site Builder (22 Dec 2026, branch `event-core`; Project docs handoff-event-core, site-builder-proposal):**
+the engine moved to a top-level `event-core/` that neither tool owns (its README says what a tool provides). App
+Builder passes in its catalog (`core/catalog.js` › `CATALOG`) and extends the engine's runtime with what its objects
+do (`core/runtime.js`); `core/shared.js` and `core/functions.js` bind the catalog. Levels were already out of core.
+`app-player.js` is the player as one file (README › Layout). event-core has its own tests against a tiny made-up
+catalog, run in CI with App Builder's. No change to behaviour or the project format. Left for later, on purpose:
+- Event text's whole-app reader and printer stay in App Builder; only the line template, line matching and the
+  heading-per-event shape moved. The rest moves when Site Builder's design text is designed, so that spec shapes it.
+- `expr.js` still knows App Builder's built-in names (`Pictures`, `Sounds`, `Screen`, `Dialog`, `MIDI`, `Model`).
+- The tutorials' vendored copy of App Builder is untouched until the next re-vendor (which also re-records clips).
+  If vendoring copies `src/` rather than the built files, it will need `event-core/` too.
+
 ## Guided tutorials *(built 26 Nov 2026, App Builder 1.1; README › Guided tutorials)*
 
 Was a later idea (Markdown tutorials like MakeCode's, waiting for class feedback). Matthew, 26 Nov 2026: build it now,

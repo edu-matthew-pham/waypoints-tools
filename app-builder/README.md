@@ -177,18 +177,22 @@ their course's own section. The dialog opens on the section you're in, else the 
 
 ## Layout
 
-    src/core/expr.js        safe expression parser/evaluator (no eval) + static checker
+    ../event-core/          the shared event-sheet engine (its README): runtime, formulas (expr.js), events and
+                            their checks, functions, the All screens sheet, event text's shared parts. App Builder
+                            passes in its catalog; Site Builder will do the same
     src/core/components.js  component registry (data): Button, Text, Text input, List, Table ...; categories, hints, defaults
     src/ui/component-ui.js  icons and how each component is drawn
     src/ui/object-picker.js tile picker for "Add an object"
     src/core/catalog.js     every condition and action: label template, params, one small function
     src/core/project.js     project JSON model and helpers
-    src/core/runtime.js     interpreter: triggers, every tick, picking, sub-events, Else, screens
+    src/core/runtime.js     Runtime: event-core's interpreter with App Builder's catalog, plus what its objects do
+                            (user changes, lists and grids, media, drawing, dialogs, exports, MIDI, the model)
     src/ui/stage.js         draws items as DOM; design mode adds select/drag/resize; pick mode
     src/ui/event-sheet.js   <event-sheet> custom element: edit | readonly, flash(id), pickobject event
     src/state.js            shared state + the few callbacks views use to talk to the shell
     src/history.js          undo/redo as JSON snapshots
-    src/player.js           Player: runs project JSON in a container; only core/ and the stage (a test checks)
+    src/player.js           Player: runs project JSON in a container; only core/, event-core/ and the stage (a test checks)
+    src/app-player.js       playApp(area, project): the player on its own; built to app-player.js (one file, below)
     src/run-engine.js       Runner: the editor's Player, adding live values in the sidebar + Problems panel
     src/edu/features.js     levels and lesson allow lists (the education layer; core only carries project.features)
     src/edu/tutorial.js     guided tutorials: a Waypoints lesson.md -> steps, ticks, pointers (no DOM)
@@ -199,8 +203,8 @@ their course's own section. The dialog opens on the section you're in, else the 
     src/views/run.js        Run tab: full-size app + read-only sheet that flashes as rows run
     src/views/map.js        Map tab: every screen as a small picture, arrows from Go to screen actions
     src/core/map.js         screenMap(project): links, start, unreachable screens, dead ends (no DOM; tests and checks use it)
-    src/core/shared.js      the All screens sheet: which shared events apply to a screen (objects matched by name)
-    src/core/functions.js   functions: the model and helpers (where one is called, is it a plain list of actions)
+    src/core/shared.js      the All screens sheet (event-core/shared.js with App Builder's catalog)
+    src/core/functions.js   functions (event-core/functions.js with App Builder's catalog)
     src/core/media.js       media references (media:7f3a09c2): finding them, ref -> loaded URL, data: URL <-> bytes
     src/media-store.js      the media store in IndexedDB: keep, load on start, move old uploads, tidy, forget
     src/project-file.js     Save and Open: .json, or a .zip with project.json + media/
@@ -215,10 +219,19 @@ their course's own section. The dialog opens on the section you're in, else the 
     src/templates.js        Templates gallery modal (22 showcase templates in src/templates/ + tutorial apps)
     tests/                  interpreter and features tests
 
-`core/` has no DOM, so it runs in Node: tests today, checking student projects tomorrow. It imports only `core/`, and
-the player only `core/` and `ui/` (`tests/layers.test.js`), so the event-sheet engine stays reusable apart from the
-editor and the education layer (levels, lessons). Where media comes from (the built-in sound folder, `extra.json`) is
-set in `app.js` (MEDIA_SOURCES), not in core.
+`core/` has no DOM, so it runs in Node: tests today, checking student projects tomorrow. The layers
+(`tests/layers.test.js`): `event-core/` imports only itself; `core/` (App Builder's catalog, objects and project format)
+only `core/` and `event-core/`; the player only those, `shared/` and `ui/`. So the engine stays reusable apart from
+App Builder, and App Builder's logic apart from the editor and the education layer (levels, lessons). Where media
+comes from (the built-in sound folder, `extra.json`) is set in `app.js` (MEDIA_SOURCES), not in core.
+
+**app-player.js** (built by `npm run build`, committed like `index.html`): the player as one file (about 1.2 MB, with
+graphs, instruments, MIDI, models and the look), for a page that frames one app: later Site Builder's exported sites
+(`apps/app-player.js`, each app in `apps/<name>/`). After `<script src="app-player.js"></script>`, either
+`<div data-app-player data-src="app.json"></div>` (fetched, so it needs a web server) or the app written in the page
+in `<script type="application/json" data-app-player>…</script>` (works opened straight from a folder), or
+`AppPlayer.play(element, project)`. It brings App Builder's whole look, page styles included, so it's meant for a page
+of its own inside an `<iframe>`. The web app export (`player-shell.html`) uses the same `playApp`.
 
 ## Map
 
@@ -880,6 +893,10 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.8.2 (22 Dec 2026):** no change for students or teachers. The event-sheet engine moved to `event-core/` at the top
+of waypoints-tools, shared with the planned Site Builder (ROADMAP › Core kept reusable); App Builder passes in its
+catalog. New `app-player.js`: the player as one file for pages that frame an app (README › Layout).
 
 **2.8.0 (22 Dec 2026):** a **Tests** tab (Design · Events · Map · Tests · Run). Students write tests for their own app,
 in the same form as a lesson's ```test blocks (`Test:` / `- steps` / `Expect:` / `- lines`), and see which pass and,

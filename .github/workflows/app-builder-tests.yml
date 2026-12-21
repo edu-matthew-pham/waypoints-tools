@@ -1,5 +1,6 @@
-# App Builder's checks, on every push and pull request that touches app-builder/ (so a branch shows ✓ or ✗ before it
-# is merged to main, which is live):
+# App Builder's checks, on every push and pull request that touches app-builder/ or event-core/ (so a branch shows ✓ or
+# ✗ before it is merged to main, which is live):
+#   0. event-core's own tests (the shared event-sheet engine against a tiny made-up catalog: it needs no tool)
 #   1. unit tests (npm test: core, education layer, project files, links; fast, no browser)
 #   2. index.html is built from src/ (a src/ change without a fresh build fails here)
 #   3. browser tests (npm run test:browser: real Chromium, files from disk: saving, guided tutorials following the
@@ -11,9 +12,9 @@
 name: "App Builder: tests"
 on:
   push:
-    paths: ["app-builder/**", ".github/workflows/app-builder-tests.yml"]
+    paths: ["app-builder/**", "event-core/**", ".github/workflows/app-builder-tests.yml"]
   pull_request:
-    paths: ["app-builder/**", ".github/workflows/app-builder-tests.yml"]
+    paths: ["app-builder/**", "event-core/**", ".github/workflows/app-builder-tests.yml"]
   schedule:
     - cron: "17 20 * * 0" # Monday morning, Australian time
   workflow_dispatch:
@@ -32,12 +33,14 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: app-builder/package-lock.json }
       - run: npm ci
+      - name: event-core tests (the shared engine on its own)
+        run: npm test --prefix ../event-core
       - name: Unit tests
         run: npm test
-      - name: index.html and guide/index.html are built from src/ and guide-src/
+      - name: index.html, guide/index.html and app-player.js are built from src/ and guide-src/
         run: |
           npm run build
-          git diff --exit-code -- index.html guide/index.html || { echo "::error::index.html or guide/index.html is out of date: run npm run build and commit them"; exit 1; }
+          git diff --exit-code -- index.html guide/index.html app-player.js || { echo "::error::index.html, guide/index.html or app-player.js is out of date: run npm run build and commit them"; exit 1; }
       - name: Browser
         run: npx playwright install --with-deps chromium
       - name: Browser tests

@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Runtime } from '../src/core/runtime.js';
-import { check, highlight } from '../src/core/expr.js';
+import { check, highlight } from '../../event-core/expr.js';
 import { newProject, addObject, exprScopeFor, newEvent } from '../src/core/project.js';
 import { renameField } from '../src/core/rename.js';
 

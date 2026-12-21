@@ -1,8 +1,8 @@
 // "Did you mean …?" for names that aren't there (src/core/names.js), in the editor's checks and the running app.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closest, meant } from '../src/core/names.js';
-import { check } from '../src/core/expr.js';
+import { closest, meant } from '../../event-core/names.js';
+import { check } from '../../event-core/expr.js';
 import { Runtime } from '../src/core/runtime.js';
 import { newProject, addObject, newEvent, exprScopeFor } from '../src/core/project.js';
 
