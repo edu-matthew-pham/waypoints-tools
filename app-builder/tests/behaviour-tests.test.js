@@ -270,3 +270,22 @@ test('Press Space presses a key, and != reads plainly', () => {
   const r = runTest(p, parseTests('Test: k\nExpect:\n- T.text != "a"').tests[0]);
   assert.deepEqual(explain(r), ['T.text is "a" (should be anything but "a")']);
 });
+
+test('an Embed sends a value', () => {
+  const p = app(`# App Lab
+
+- table Readings: period (number)
+
+# Screen Lab
+
+- Sim: embed; x: 1; y: 1; width: 100; height: 100; sends: "period"
+- Record: button "Record"; x: 1; y: 120; width: 80; height: 40
+
+## Record clicked
+- Add row to Readings: period = Sim.period
+`);
+  const t = parseTests('Test: r\n- Sim sends period 2.01\n- Click Record\nExpect:\n- Readings[0].period == 2.01').tests[0];
+  assert.equal(runTest(p, t).pass, true);
+  const before = runTest(p, parseTests('Test: r\n- Click Record\nExpect:\n- count(Readings) == 1').tests[0]);
+  assert.match(explain(before)[0], /Sim hasn't sent period yet/);
+});

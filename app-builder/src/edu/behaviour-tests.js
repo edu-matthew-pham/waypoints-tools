@@ -15,7 +15,7 @@
 //   - The screen shows "0 of 8"
 //
 // Steps:  Click X · Click X 3 times · Click X row 2 (from 0) · Click X copy 1 (from 0) · Type "text" in X · Switch X on|off · Choose "a" in X ·
-//         Wait 2 seconds · Press Space (a key: Space, Enter, ArrowUp, A …) · Close and reopen the app · Do: <any App Builder action, as the Text view writes it>, to change
+//         Sim sends period 2.01 (an Embed's page sending a value) · Wait 2 seconds · Press Space (a key: Space, Enter, ArrowUp, A …) · Close and reopen the app · Do: <any App Builder action, as the Text view writes it>, to change
 //         the data first so a typed-in answer can't pass (Do: Add row to Songs: title = "Zed", artist = "Ola", length = 9)
 // Expect: an App Builder expression that should be true (Glasses == 0, Songs[0].title == "Blue Sky", Glasses <= Goal)
 //         · The screen shows "text" · The screen doesn't show "text" · X played 1 time · X is playing · X is not playing
@@ -45,6 +45,7 @@ const STEP_FORMS = [
   [/^close and reopen the app$/i, () => ({ op: 'reopen' })],
   [/^press (?:the )?(?:key )?(\S+)(?: key)?$/i, (m) => ({ op: 'press', key: m[1] === 'space' || m[1] === 'Space' ? ' ' : m[1] })],
   [/^do:\s*(.+)$/i, (m) => ({ op: 'do', action: m[1].trim() })],
+  [/^(\w+) sends (\w+)(?: =)? (.+)$/i, (m) => ({ op: 'sends', target: m[1], name: m[2], value: /^-?\d+(\.\d+)?$/.test(m[3].trim()) ? +m[3] : m[3].trim().replace(/^"(.*)"$/, '$1') })],
 ];
 const EXPECT_FORMS = [
   [/^the screen shows "(.*)"$/i, (m) => ({ kind: 'shows', value: m[1] })],
@@ -76,7 +77,7 @@ export function parseTests(text) {
     if (part === 'steps') {
       const s = parseLine(STEP_FORMS, body);
       if (s) cur.steps.push(s);
-      else errors.push({ line, message: `Unknown step "${body}". Steps: Click X, Click X 3 times, Click X row 0, Click X copy 0, Type "…" in X, Switch X on, Choose "…" in X, Wait 2 seconds, Press Space, Close and reopen the app, Do: <action>` });
+      else errors.push({ line, message: `Unknown step "${body}". Steps: Click X, Click X 3 times, Click X row 0, Click X copy 0, Type "…" in X, Switch X on, Choose "…" in X, Wait 2 seconds, Press Space, Close and reopen the app, Do: <action>, Sim sends period 2.01` });
     } else cur.expect.push(parseLine(EXPECT_FORMS, body) || { text: body, kind: 'expr', src: body });
   });
   for (const t of tests) if (!t.expect.length) errors.push({ line: 0, message: `Test "${t.name}" has no Expect lines` });
@@ -193,6 +194,7 @@ export function runTest(project, test, { budgetMs = 2000, seed = 1, inspect = nu
         else if (s.op === 'type') act(() => rt.typeInto(one().id, s.value));
         else if (s.op === 'switch' || s.op === 'choose') act(() => rt.userChange(one().id, s.value));
         else if (s.op === 'wait') for (let n = Math.round(s.seconds * 60); n > 0; n--) { last = frame(rt); framed.push(...last); }
+        else if (s.op === 'sends') { const inst = one(); act(() => rt.embedMessage(inst.id, s.name, s.value)); }
         else if (s.op === 'press') act(() => { rt.key(s.key, true); rt.key(s.key, false); });
         else if (s.op === 'reopen') { rt = make(); rt.start(); last = frame(rt); }
         else if (s.op === 'do') {

@@ -876,6 +876,9 @@ screen and took the keyboard focus with it, so an app such as a reaction timer (
 it was clicked again; the app now takes the focus back (`ui/stage.js`, test `keys-focus`). `tools/app-steps.mjs` gains
 `key:` and `click: [Name, n]`.
 
+**2.7.5 (21 Dec 2026):** a behaviour test can stand in for an Embed's page: `Sim sends period 2.01` (for the
+pendulum lab's Record).
+
 **2.7.4 (21 Dec 2026):** behaviour tests can press a key (`Press Space`, `Press ArrowUp`), and `!=` reads as "should be
 anything but …". The drafting tool also tries row clicks, pairs and threes of clicks, and leads with a screen change.
 
