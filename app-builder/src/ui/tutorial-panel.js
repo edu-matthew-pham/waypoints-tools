@@ -183,7 +183,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       h('button', { class: 'btn', 'data-ab': 'tutorial-back', disabled: at === 0, onclick: () => go(at - 1) }, 'Back'),
       h('span', { class: 'spacer' }),
       last ? (finished ? null : h('button', { class: 'btn' + (ok || !(s.check || s.tries.length) ? ' primary' : ''), 'data-ab': 'tutorial-finish', onclick: () => { finished = true; small = false; picked.clear(); draw(); } }, 'Finish'))
-        : h('button', { class: 'btn' + (ok ? ' primary' : ''), 'data-ab': 'tutorial-next', onclick: () => go(at + 1) }, 'Next'));
+        : h('button', { class: 'btn' + (ok || !(s.check || s.tries.length || s.play) ? ' primary' : ''), 'data-ab': 'tutorial-next', onclick: () => go(at + 1) }, 'Next')); // blue when there's nothing to wait for, as Finish is
     const body = finished ? endCard()
       : s.check ? stepBody(s) : h('div', { class: 'tut-body' }, markdown(s.body));
     const banner = cheer === at && !finished ? h('div', { class: 'tut-cheer', role: 'status' },
@@ -458,9 +458,23 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       if (!find(APP('.stage'))) { const te = find("[data-ab='tab:events']"); if (te) return { el: te, caption: 'Open Events to try it in the app.' }; }
       return null;
     }
+    // a step with nothing to build, try or play (Look at it nested, Share it): no Watch ring to wait on; the card's
+    // Next (blue) is the way on (progress audit, 21 Dec 2026)
+    if (!(s.check || s.tries.length || s.play)) return null;
     const names = (getProject().variables || []).map((v) => v.name); // then watch the variables it names
     const watch = mentionedVariables(s.body, names);
-    for (const n of watch) { const el = find(`.side [data-now='${CSS.escape(n)}']`); if (el) return { el, caption: `Watch ${n} here while you use the app.` }; }
+    // Once it has changed (its live value is no longer what it starts at), the bubble says so and has a Next: watching
+    // is the whole job here, and nothing else moves the student on (21 Dec 2026, Matthew).
+    for (const n of watch) {
+      const el = find(`.side [data-now='${CSS.escape(n)}']`);
+      if (!el) continue;
+      // its real value, not just what the side shows (a table sorted or searched keeps its row count): Next comes only
+      // once the student has seen it change (Matthew, 21 Dec 2026: the point of watching is to see something change)
+      const now = el.dataset.value || String(el.textContent ?? '').trim(), key = `${at}:${n}`;
+      if (!watchedFrom.has(key)) watchedFrom.set(key, now); // what it was when the ring first pointed here
+      if (now !== watchedFrom.get(key)) return { el, caption: `${n} changed. Try it a few more times, then go on.`, watched: true };
+      return { el, caption: `Watch ${n} here while you use the app.` };
+    }
     // live values show only while the app runs (Events preview or Run)
     if (watch.length && !find(APP('.stage'))) { const te = find("[data-ab='tab:events']"); if (te) return { el: te, caption: `Open Events to run the app and watch ${watch[0]} change.` }; }
     return null;
@@ -475,6 +489,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   // project already has it: skip the part, rather than lead making it again (3 Dec 2026: App Builder refuses a second
   // Minutes, and the lock would hold the student on that box). Only at a part's start, so a part in progress goes on.
   const NAMES = /new-variable-name|input\.rename|Field name|new-table-name/;
+  const watchedFrom = new Map(); // step:variable -> its live value when the Watch ring first pointed at it
   let madeEvent = null; // the event a skipped part would have made: target its own control directly
   function skipMade(t) {
     const parts = partsOf(t);
@@ -699,7 +714,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     const off = t.want != null && typedIn === t.el && typed !== '' && !matches(t.el, t.want);
     const wrong = off && (wrongTry || !String(t.want).trim().startsWith(typed));
     const words = wrong && !/^Not quite/.test(t.caption) ? `Not quite: it should be exactly this. Type: ${t.want}` : t.caption || '';
-    const key = words + '|' + off + '|' + copied;
+    const key = words + '|' + off + '|' + copied + '|' + !!t.watched + '|' + at;
     if (key !== said) {
       said = key;
       // Put this in (8 Dec 2026, Matthew: Copy meant click the box, delete, then paste): replaces what's in the box
@@ -712,7 +727,11 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
           box.focus?.(); try { box.setSelectionRange(box.value.length, box.value.length); } catch {}
           copied = true; typedIn = box; wrongTry = false; place();
         } });
-      bubble.replaceChildren(document.createTextNode(words), ...(copy ? [copy] : []));
+      // watched it change: Next (or Finish on the last step) right where the student is looking
+      const last = at === tutorial.steps.length - 1;
+      const onward = t.watched && h('button', { class: 'tut-copy tut-onward', 'data-ab': 'tutorial-bubble-next', 'data-label': last ? 'Finish' : 'Next \u203a',
+        onclick: () => (last ? card.querySelector("[data-ab='tutorial-finish']")?.click() : go(at + 1)) });
+      bubble.replaceChildren(document.createTextNode(words), ...(copy ? [copy] : []), ...(onward ? [onward] : []));
     }
     bubble.hidden = !words;
   }

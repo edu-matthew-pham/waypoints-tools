@@ -77,3 +77,23 @@ test('an embedded lesson step reports its test results to the page', async () =>
   assert.deepEqual(Object.keys(m.tests), ['step-7#t1']);
   assert.deepEqual(m.tests['step-7#t1'].map((r) => [r.name, r.ok]), [['Reset clears the minutes and the display', true]]);
 });
+
+// Watching a variable is the whole job on some steps (Build 2: count with a variable). Once it has changed, the bubble
+// by its live value has a Next, so the student isn't left wondering how to move on (21 Dec 2026, Matthew).
+test('the Watch bubble offers Next once the value changes', async () => {
+  const p = await page({ lessons: { [SLUG]: files } });
+  await openApp(p, '?lesson=' + SLUG);
+  await p.click("[data-ab='tutorial-step:3']");
+  await loadProject(p, region(files, 'sol-step-3'));
+  await p.click("[data-ab='tab:events']");
+  await p.waitForSelector('.tut-bubble:not([hidden])', { timeout: 4000 });
+  assert.match(await p.textContent('.tut-bubble'), /Watch Minutes here/);
+  assert.equal(await p.locator("[data-ab='tutorial-bubble-next']").count(), 0); // nothing to move on from yet
+  await p.fill(".view-events .preview-col [data-ab='widget:MinutesInput'] input", '10');
+  await p.click(".view-events .preview-col [data-ab='widget:SaveButton']");
+  await p.waitForSelector("[data-ab='tutorial-bubble-next']", { timeout: 3000 });
+  assert.match(await p.textContent('.tut-bubble'), /Minutes changed/);
+  await p.click("[data-ab='tutorial-bubble-next']");
+  await p.waitForSelector("[data-ab='tutorial-step:4'][aria-current='step'], [data-ab='tutorial-step:4'].on", { timeout: 3000 }).catch(() => {});
+  assert.match(await p.textContent('.tut-main'), /Build 3/);
+});

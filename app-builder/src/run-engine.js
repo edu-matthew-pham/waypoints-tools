@@ -106,6 +106,7 @@ export function showNow(w) {
   document.documentElement.classList.toggle('ab-running', !!w);
   for (const el of document.querySelectorAll('[data-now]')) {
     const v = w?.vars[el.dataset.now];
+    el.dataset.value = w ? JSON.stringify(v ?? null) : ''; // the real value (the tutorial's Watch ring: sorted rows change it too)
     const text = nowText(el.dataset.now, w);
     if (el.textContent !== text) {
       if (w && el.textContent !== '') { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
