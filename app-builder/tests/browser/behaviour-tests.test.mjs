@@ -62,3 +62,18 @@ test('a missing button says so plainly', async () => {
   await p.click("[data-ab='tutorial-checkwork']");
   assert.match(await p.textContent("[data-ab='tutorial-checkwork-result']"), /There's no ResetButton on the Tracker screen/);
 });
+
+// A lesson page embeds App Builder with ?id=&code=&tests= (2.7.1): every report carries the tests' results by check, so
+// the page ticks by what the app does.
+test('an embedded lesson step reports its test results to the page', async () => {
+  const p = await page();
+  const solution = edited('sol-reset', RESET, '## ResetButton clicked\n- Minutes -= Minutes\n- TotalText.text = "Back to {Minutes}"');
+  const tests = { 'step-7#t1': steps[at].tests.length ? files['lesson.md'].match(/```test\n([\s\S]*?)\n```/)[1] : '' };
+  const q = new URLSearchParams({ id: 'code/apps/practice-tracker/step-7', code: JSON.stringify(solution), tests: JSON.stringify(tests) });
+  await p.route('http://127.0.0.1:8123/harness.html', (r) => r.fulfill({ contentType: 'text/html', body: `<!DOCTYPE html><script>window.got=[];addEventListener('message',function(e){if(e.data&&e.data.wp==='run')got.push(e.data)})</script><iframe src="index.html?${q.toString().replace(/"/g, '&quot;')}" width="1000" height="700"></iframe>` }));
+  await p.goto('http://127.0.0.1:8123/harness.html');
+  await p.waitForFunction(() => window.got.length > 0, null, { timeout: 8000 });
+  const m = await p.evaluate(() => window.got.at(-1));
+  assert.deepEqual(Object.keys(m.tests), ['step-7#t1']);
+  assert.deepEqual(m.tests['step-7#t1'].map((r) => [r.name, r.ok]), [['Reset clears the minutes and the display', true]]);
+});

@@ -876,6 +876,11 @@ screen and took the keyboard focus with it, so an app such as a reaction timer (
 it was clicked again; the app now takes the focus back (`ui/stage.js`, test `keys-focus`). `tools/app-steps.mjs` gains
 `key:` and `click: [Name, n]`.
 
+**2.7.1 (21 Dec 2026):** lesson pages tick by behaviour too. A Waypoints lesson step embeds App Builder with
+`&tests={"step-4": "Test: …"}` (its checks' ```test blocks); every report to the page (`wp: 'run'`) then carries
+`tests: { "step-4": [{ name, ok, lines }] }`, and the page ticks the check from those (plus its `how:` rules) in place of
+its text rules; Check my work shows each failing test's lines.
+
 **2.7.0 (21 Dec 2026):** behaviour tests on tutorial steps (issue log 26; Project doc claude/handoff-behaviour-tests.md).
 A lesson step or task can carry a ```test block (`Test:`, steps such as `Click AddButton 3 times`, `Expect:` lines such
 as `Glasses == 0` or `The screen shows "0 of 8"`). On such a step the tests decide the tick in place of its text rules,
