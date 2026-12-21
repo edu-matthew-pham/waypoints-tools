@@ -880,8 +880,8 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 (`Watch Minutes here while you use the app`) gets a **Next ›** in its bubble once the value has really changed (its
 value, not just what the side shows, so a sorted table counts). Steps with nothing to build, try or play ("Run it and
 write it down", "Share it") have a blue Next and no Watch ring. `tools/progress-audit.mjs --content <tutorials>/content`
-walks every guided step done, clicks around and reports any step where nothing points the way on: 85 of 87 fine; the
-other 2 are fine when the student follows the step's text.
+walks every guided step done, clicks around and reports any step where nothing points the way on: 86 of 87 fine; the
+other (reaction timer's wait, then NOW!) is fine when the student opens the Wait screen as its text says.
 
 **2.7.7 (21 Dec 2026):** `random(a, b)` gives a whole number from a to b, both included (`random(1, 6)` is a dice roll;
 `random(80, 300)` a spot across the screen). `random(n)` is unchanged (0 up to n - 1). The AI help prompt already
