@@ -474,6 +474,16 @@ test('Finish shows Now you can, a quick check from the lesson, and what next', a
   await p.click("[data-ab='tutorial-quiz:1:1']");
   assert.match(await p.locator("[data-ab='tutorial-quiz:1'] .tut-fb").innerText(), /^✓ /);
   assert.equal(await p.locator("[data-ab='tutorial-end-share']").count(), 1);
+  // Check in (2.7.10): My progress opens in a new tab with this tutorial in the link
+  await p.context().route('https://tools.learningwaypoints.com/progress/**', (r) => r.fulfill({ contentType: 'text/html', body: '<p>My progress</p>' }));
+  const [tab] = await Promise.all([p.context().waitForEvent('page'), p.click("[data-ab='tutorial-end-checkin']")]);
+  await tab.waitForURL(/progress\/#c=/);
+  assert.match(tab.url(), /^https:\/\/tools\.learningwaypoints\.com\/progress\/#c=[zj]/);
+  const { decode } = await import('../../../progress/link.js');
+  const ctx = await decode(tab.url().split('#c=')[1]);
+  assert.equal(ctx.lesson.key, 'lesson:tutorials/code/apps/practice-tracker');
+  assert.equal(ctx.aims[0].ican.length, 3, 'the Now you can lines');
+  await tab.close();
   await p.click("[data-ab='tutorial-end-keep']");
   assert.equal(await p.isVisible('.tut'), false, 'Keep building hides the card');
   assert.deepEqual(p.errors, []);

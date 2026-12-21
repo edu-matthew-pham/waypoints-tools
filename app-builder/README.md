@@ -878,6 +878,12 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 
 **2.7.9 (22 Dec 2026):** a ▶ Try it button on the tutorial card, on steps that ask you to try something in the app. It opens the Run tab and shrinks the card to its bar, so the card no longer covers the app's buttons on small screens; clicking the bar brings the card back. Ticks and the Watch bubble keep working.
 
+**2.7.10 (22 Dec 2026):** a Check in ↗ button on guided tutorials, at the end (What next?) and in the 💡 Hint panel. It
+opens My progress (`tools/progress`) in a new tab with the tutorial filled in: the lesson, its unit from the tutorials
+list (the same stop the lesson page's Check in will open), the Now you can lines and the steps done so far. All of it is
+in the link's `#` part; nothing is sent, and My progress saves nothing until the student does (`edu/checkin.js`, which
+uses `progress/link.js`; tests `checkin` and the Finish browser test).
+
 **2.7.8 (21 Dec 2026):** clearer ways on in guided tutorials (Matthew: "not always clear how you go next"). A Watch ring
 (`Watch Minutes here while you use the app`) gets a **Next ›** in its bubble once the value has really changed (its
 value, not just what the side shows, so a sorted table counts). Steps with nothing to build, try or play ("Run it and

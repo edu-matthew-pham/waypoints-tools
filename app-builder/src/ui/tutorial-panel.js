@@ -33,7 +33,7 @@ const ADDS = /add|new-table|new-list|new-variable|duplicate/i;
 const clipTab = (t, i) => { for (let k = Math.min(i, t.length) - 1; k >= 0; k--) { const m = t[k].selector.match(/\[data-ab='tab:(design|events|map)'\]/); if (m) return m[1]; } return 'design'; };
 const APP = (sel) => `.view-events .preview-col ${sel}, .view-run ${sel}`; // the running app: preview or Run tab
 
-export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getProject, getNav = () => null, setNav = () => {}, onTutorials = null, onShare = null, onRestore = null, onRestartStep = null, onPlay, onStepDone = () => {}, getSolution = null, store }) {
+export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getProject, getNav = () => null, setNav = () => {}, onTutorials = null, onShare = null, onCheckIn = null, onRestore = null, onRestartStep = null, onPlay, onStepDone = () => {}, getSolution = null, store }) {
   const KEY = 'appbuilder.tutorial.' + id + '.step';
   const TRIED = 'appbuilder.tutorial.' + id + '.tried';
   let done = ticks(tutorial, getSheet(), getProject());
@@ -101,6 +101,10 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
 
   const go = (i) => { stopGuide(false); handedBack = false; at = Math.max(0, Math.min(tutorial.steps.length - 1, i)); ptr = 0; unmark(); cur = null; locked = false; showing = false; focus = null; hintOpen = false; checking = false; madeEvent = null; clearedFor = new Set(); card.dataset.next = tutorial.steps[at].targets[0]?.selector || ''; finished = false; cheer = -1; wasAt = at; wasComplete = complete(at); store((ls) => ls.setItem(KEY, String(at))); draw(); };
 
+  // Check in (2.7.10): opens My progress in a new tab with this tutorial and the steps done so far filled in
+  const checkInBtn = (ab) => h('button', { class: 'btn', type: 'button', 'data-ab': ab,
+    title: 'Write how it\u2019s going and what you\u2019ll try next, in My progress (opens a new tab). It stays private unless you show your teacher.',
+    onclick: () => onCheckIn(tutorial.steps.filter((st, i) => complete(i)).map((st) => st.title)) }, 'Check in \u2197');
   // The end card (8 Dec 2026, Matthew: Finish did nothing): what they can do now (the lesson's goals), a quick check
   // from the lesson's own questions (feedback only, nothing marked or saved), then where to go next.
   const picked = new Map();
@@ -127,6 +131,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     out.push(h('h3', { class: 'tut-end-h' }, 'What next?'), h('div', { class: 'tut-next' },
       onTutorials ? h('button', { class: 'btn primary', type: 'button', 'data-ab': 'tutorial-end-more', onclick: () => onTutorials() }, 'Another tutorial') : null,
       onShare ? h('button', { class: 'btn', type: 'button', 'data-ab': 'tutorial-end-share', onclick: () => onShare() }, 'Share with your teacher') : null,
+      onCheckIn ? checkInBtn('tutorial-end-checkin') : null,
       h('button', { class: 'btn', type: 'button', 'data-ab': 'tutorial-end-keep', onclick: () => { open = false; hiddenAt = null; draw(); } }, 'Keep building')));
     return h('div', { class: 'tut-body tut-end' }, out);
   }
@@ -242,7 +247,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     return h('div', { class: 'tut-hintbox', 'data-ab': 'tutorial-stuck' },
       ladder.length ? h('div', { class: 'tut-hints', 'data-ab': 'tutorial-hints' }, ladder.slice(0, used).map((x, i) => h('div', { class: 'tut-hint' }, h('strong', {}, `Hint ${i + 1}: `), markdown(x)))) : null,
       used < ladder.length ? h('button', { class: 'btn', type: 'button', 'data-ab': 'tutorial-hint', onclick: () => { hintsUsed.set(at, used + 1); draw(); } }, 'Another hint') : null,
-      pic, h('div', { class: 'tut-next' }, watch, again, guideLink), where);
+      pic, h('div', { class: 'tut-next' }, watch, again, guideLink, onCheckIn ? checkInBtn('tutorial-hint-checkin') : null), where);
   }
 
   // A build step, broken down: its opening words (what this is and why), then just the part being done now (the clip's

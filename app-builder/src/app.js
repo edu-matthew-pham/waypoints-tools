@@ -13,6 +13,8 @@ import { checkProject, newProject, findInstance, DEVICES } from './core/project.
 import { EXTENSION_LIST, enabledExtensions } from './core/extensions.js';
 import { LEVELS, resolve, fromParams } from './edu/features.js';
 import { embed } from './embed.js';
+import { checkInContext } from './edu/checkin.js';
+import { checkInLink } from '../../progress/link.js';
 import { parseSource, loadStarter, loadRef, solutionRef, tutorialUrl, TUTORIAL_LIST, tutorialSections } from './edu/tutorial.js';
 import { startTutorial } from './ui/tutorial-panel.js';
 import { sheetText } from './core/sheet-text.js';
@@ -546,6 +548,21 @@ function openTemplates() {
   show(active);
 }
 
+// ---------------- Check in (2.7.10) ----------------
+// Opens My progress in a new tab with this tutorial filled in (edu/checkin.js). The tab is opened at once, before the
+// link is made, so browsers don't block it as a pop-up; the tutorials list only finds the lesson's unit.
+let listJson = null;
+async function checkIn(lesson, finished) {
+  const w = window.open('', '_blank');
+  try {
+    if (!listJson) { try { const r = await fetch(TUTORIAL_LIST, { cache: 'no-cache' }); if (r.ok) listJson = await r.json(); } catch { /* no unit then */ } }
+    const back = location.origin + location.pathname + location.search;
+    const ctx = checkInContext({ id: tutorialLink?.id, title: lesson?.title, goals: lesson?.goals || [], finished, list: listJson, from: { name: 'App Builder', url: back } });
+    const { href } = await checkInLink(ctx);
+    if (w) { w.opener = null; w.location.href = href; } else location.href = href;
+  } catch { if (w) w.close(); notify('My progress couldn\u2019t be opened.'); }
+}
+
 // ---------------- the list of guided tutorials ----------------
 // From the tutorials site (edu/tutorial.js TUTORIAL_LIST), so new lessons appear by themselves. Choosing one opens it
 // here with ?lesson=; the app you were building stays in this browser (each tutorial keeps its own work too).
@@ -915,7 +932,7 @@ if (lesson) tutorialTitle = lesson.title || '';
 if (carried?.progress) carryOn(carried); // a step for a tutorial that isn't open here
 if (lesson) tutorial = startTutorial({ tutorial: lesson, id: tutorialLink.id, lessonUrl: tutorialLink.url, getSheet: () => sheetText(S.project), getTab: () => S.tab, getProject: () => S.project, store,
   getNav: () => ({ tab: S.tab, screenId: S.screenId, sheet: S.sheet, selId: S.selId }),
-  onTutorials: () => tutorialList(), onShare: () => shareApp(),
+  onTutorials: () => tutorialList(), onShare: () => shareApp(), onCheckIn: (finished) => checkIn(lesson, finished),
   onRestore: (p) => loadProject(p, { toRecent: false }),
   onRestartStep: async (ref) => { const p = await loadRef(lesson, ref, tutorialLink.url, getLessonFile); if (p) await loadProject(p, { toRecent: false }); },
   setNav: (n) => { S.screenId = n.screenId; S.sheet = n.sheet; S.selId = n.selId; setTab(n.tab); },
