@@ -222,7 +222,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     const caps = hintsOf(s), next = tested(s) ? null : nextInstruction(s.check.rules, getSheet()); // tested: any route, so no one next thing
     const ladder = [...(s.hints || []),
       ...(caps.length ? ['How the lesson video does it:\n\n' + caps.map((c, i) => `${i + 1}. ${c}`).join('\n')] : []),
-      ...(next ? [`Next to add: ${next.label.replace(/^Add /, '')}`] : [])];
+      ...(next ? [next.item?.fix || `Next to add: ${next.label.replace(/^Add /, '')}`] : [])];
     const used = Math.min(hintsUsed.get(at) ?? 1, ladder.length); // the first one shows straight away
     const clip = clipUrls(s, lessonUrl);
     const where = h('div', { class: 'tut-video' });

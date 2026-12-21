@@ -215,3 +215,21 @@ test('whatsMissing: what a step still needs, in plain words', async () => {
   assert.match(got[2], /still needs: “Set variable Minutes to 0”/);
   assert.deepEqual(whatsMissing(rules, ''), ['Add a Button called ResetButton (text "Reset").', 'Make a variable called Sessions.', 'There’s no event yet for “when ResetButton is clicked”.']);
 });
+
+test('checks on the student\'s own tests say what to do, not the rule (2.8.3)', async () => {
+  const { whatsMissing, nextInstruction } = await import('../src/edu/tutorial.js');
+  const sketch = { contains: ['test:'], lacks: ['test: What the user does (planned)'] };
+  const run = { contains: ['(passes)'], lacks: ['(fails)'] };
+  assert.deepEqual(todo(sketch, '').map((i) => i.label), ['A test on the Tests tab', 'Your sketch has its own name']);
+  assert.deepEqual(whatsMissing(sketch, ''), ['Add a test: press + Sketch on the Tests tab.']);
+  assert.deepEqual(whatsMissing(sketch, 'test: What the user does (planned)'), ['Give your sketch a name of its own, in place of “What the user does”.']);
+  assert.deepEqual(whatsMissing(sketch, 'test: Reset (passes)'), []);
+  assert.deepEqual(whatsMissing(run, 'test: Reset (planned)'), ['Your test is still a sketch. Record it, or type its steps and what should happen.']);
+  // one failing test is said once, not as "none pass" as well
+  assert.deepEqual(whatsMissing(run, 'test: Reset (fails)'), ['Your test “Reset” fails. Check your app first, then your test.']);
+  assert.equal(nextInstruction(run, 'test: Add (passes)\ntest: Reset (fails)').label, 'Your test “Reset” fails. Check your app first, then your test.');
+  // a named test, as in Test your water tracker
+  assert.deepEqual(whatsMissing({ contains: ['test: Reset (passes)'], lacks: ['(planned)', '(fails)'] }, 'test: Reset (planned)'), ['“Reset” is still a sketch. Record it, or type its steps and what should happen.']);
+  // other rules read as before
+  assert.deepEqual(whatsMissing({ contains: ['clicks 7'], lacks: ['foo'] }, 'foo'), ['Your app needs: clicks 7.', 'Take out: foo.']);
+});
