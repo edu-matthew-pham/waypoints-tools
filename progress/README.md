@@ -18,7 +18,7 @@ Default test for any feature: does it save the student effort, or does it watch 
 
 | File | What it does |
 |---|---|
-| `index.html`, `app.js`, `style.css` | The page: home (units, add your own, export and import) and a unit page (check in, where I am, open items, check-ins, share) |
+| `index.html`, `app.js`, `style.css` | The page, laptop first. Home: pick up where you left off, stops grouped by subject (chips when there are several groups or anything stuck), moments, keep a copy. Inside a stop: last time's next step (I did it / Still on it), one How's it going? row, a stuck panel (ask for a hand, show my teacher), a two-line check-in, earlier check-ins, share |
 | `record.js` | The record format, adding, merging and working out the current state. No DOM, so Node tests use it |
 | `link.js` | The link contract for feeders (below). Copy this file into a feeder; it has no dependencies |
 | `tests/record.test.mjs` | `cd progress && npm test` |
@@ -39,11 +39,13 @@ next: Check the event uses the right label name
 light: lesson:tutorials/code/apps/first-app#1 | stuck | I can write a when-clicked event
 item: h7x2k1 | help | The label name in my event
 status: h7x2k1 | sorted
+light: unit:tutorials/code/apps/screens | ready
+follow: k3f9a1 | did
 goal: my:q81bz0 | Make an app my little brother can use
 remove: <entry id>
 ```
 
-A field that runs over several lines continues on lines that start with two spaces. Keys: `node:<Kit id>` where a lesson has a Kit node, otherwise `lesson:<site>/<course>/<lesson>#<n>`; units `unit:<site>/<course>/<unit>`; the student's own goals and units use `my:` and `my-unit:`. The site name is part of the key, so feeders can't clash.
+The stop's overall light uses the stop's own key; `follow` says whether last time's next step happened. A field that runs over several lines continues on lines that start with two spaces. Keys: `node:<Kit id>` where a lesson has a Kit node, otherwise `lesson:<site>/<course>/<lesson>#<n>`; units `unit:<site>/<course>/<unit>`; the student's own goals and units use `my:` and `my-unit:`. The site name is part of the key, so feeders can't clash.
 
 ## The link contract (for feeders)
 

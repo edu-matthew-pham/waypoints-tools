@@ -88,7 +88,12 @@ export const field = {
   status: (id, s) => ({ name: 'status', value: `${id} | ${s}` }),
   goal: (key, text) => ({ name: 'goal', value: `${cleanKey(key)} | ${oneLine(text)}` }),
   remove: (id) => ({ name: 'remove', value: id }),
+  // Did last time's next step happen? Attached to the check-in that set it.
+  follow: (checkinId, how) => ({ name: 'follow', value: `${checkinId} | ${how}` }),
 };
+
+// One overall light per stop uses the stop's own key, so it sits beside any per-aim lights.
+export function stopLight(u) { return u.lights.get(u.key) || null; }
 
 // ---- state
 
@@ -101,7 +106,7 @@ export function state(blocks) {
     const uf = b.fields.find((f) => f.name === 'unit'); if (!uf) continue;
     const [key, title] = split(uf.value, 2);
     let u = units.get(key);
-    if (!u) units.set(key, (u = { key, title, from: null, lessons: [], aims: new Map(), lights: new Map(), items: new Map(), checkins: [], first: b.date, last: b.date }));
+    if (!u) units.set(key, (u = { key, title, from: null, lessons: [], aims: new Map(), lights: new Map(), items: new Map(), checkins: [], follow: new Map(), first: b.date, last: b.date }));
     u.title = title || u.title; u.last = b.date;
     const ci = { id: b.id, date: b.date, source: b.source };
     for (const f of b.fields) {
@@ -117,6 +122,7 @@ export function state(blocks) {
       else if (f.name === 'check' || f.name === 'buildup') { const [k, url] = split(v, 2); const a = u.aims.get(k); if (a && safeUrl(url)) a[f.name] = safeUrl(url); }
       else if (f.name === 'light') { const [k, s, part] = split(v, 3); if (LIGHTS.includes(s)) u.lights.set(k, { state: s, part: part && part !== s ? part : '', date: b.date }); }
       else if (f.name === 'item') { const [id, kind, text] = split(v, 3); if (ITEM_STATUS[kind]) u.items.set(id, { id, kind, text, status: ITEM_STATUS[kind][0], date: b.date }); }
+      else if (f.name === 'follow') { const [id, how] = split(v, 2); if (how === 'did' || how === 'still') u.follow.set(id, how); }
       else if (f.name === 'status') { const [id, s] = split(v, 2); const it = u.items.get(id); if (it && ITEM_STATUS[it.kind].includes(s)) { it.status = s; it.changed = b.date; } }
     }
     if (TEXT_FIELDS.some((n) => ci[n]) && !removed.has(b.id)) u.checkins.push(ci);
@@ -160,4 +166,22 @@ export function unitAsText(u, { stuckOnly = false, noNotes = false } = {}) {
     for (const [n, label] of [['where', 'What I did'], ['next', 'Next'], ['stuck', 'Stuck on'], ...(stuckOnly || noNotes ? [] : [['notes', 'Notes']])]) if (c[n]) out.push(`${label}: ${c[n].replace(/\n/g, ' ')}`);
   }
   return out.join('\n');
+}
+
+// Moments worth marking, found only in the student's own record (nothing is tracked to make them).
+export function moments(blocks) {
+  const out = []; const wasStuck = new Map(); const seen = new Set();
+  const add = (kind, key, title, date) => { if (!seen.has(kind + key)) { seen.add(kind + key); out.push({ kind, title, date }); } };
+  const units = new Map();
+  for (const b of blocks) {
+    const uf = b.fields.find((f) => f.name === 'unit'); if (!uf) continue;
+    const [ukey, title] = split(uf.value, 2); units.set(ukey, title || units.get(ukey));
+    for (const f of b.fields) {
+      if (f.name === 'light') { const [k, s] = split(f.value, 3); const id = ukey + ' ' + k;
+        if (s === 'stuck') wasStuck.set(id, true); else if (s === 'ready' && wasStuck.get(id)) add('unstuck', id, units.get(ukey), b.date); }
+      if (f.name === 'status' && / \| sorted$/.test(f.value)) add('hand', ukey + ' ' + f.value, units.get(ukey), b.date);
+      if (f.name === 'follow' && / \| did$/.test(f.value)) add('back', ukey, units.get(ukey), b.date);
+    }
+  }
+  return out;
 }
