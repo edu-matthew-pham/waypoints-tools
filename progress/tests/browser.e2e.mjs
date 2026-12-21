@@ -47,18 +47,18 @@ const shot = (n, p = page) => p.screenshot({ path: path.join(shots, n + '.png'),
 
 await page.goto(href);
 await page.getByRole('heading', { name: 'App Builder apps: screens and buttons' }).waitFor();
-assert.ok(await page.getByText('From Waypoints tutorials › Your first app').isVisible());
+assert.ok(await page.getByText('You came from Waypoints tutorials › Your first app').isVisible());
 assert.equal(await page.evaluate(() => localStorage.getItem('wpp-record')), null, 'nothing saved from a link alone');
 assert.equal(await page.evaluate(() => window.pwned), undefined, 'link text is never HTML');
 await shot('1-from-link');
 
 // Check in: two lines
-await page.getByRole('button', { name: 'Fill in what I finished' }).click();
+await page.getByRole('button', { name: 'Add the steps I finished' }).click();
 assert.match(await page.locator('#ci-where').inputValue(), /Finished: Add a button; Add a label/);
 await page.locator('#ci-where').fill('Button shows up. Label does not change yet.');
 await page.locator('#ci-next').fill('Check the event says the right label name');
 await page.getByRole('button', { name: 'Save check-in' }).click();
-await page.getByText('Last time, your next step was').waitFor();
+await page.getByText('Last time, you planned to').waitFor();
 assert.match(page.url(), /\?u=unit%3Atutorials/);
 const rec = await page.evaluate(() => localStorage.getItem('wpp-record'));
 assert.match(rec, /lesson: lesson:tutorials\/code\/apps\/first-app \| https:/); assert.match(rec, /\nwhere: Button shows up/);
@@ -66,59 +66,59 @@ assert.match(rec, /lesson: lesson:tutorials\/code\/apps\/first-app \| https:/); 
 // Last time's next step: I did it
 await page.reload();
 await page.getByRole('button', { name: 'I did it' }).click();
-await page.getByText('You did it.').waitFor();
+await page.getByText('Done. Nice work.').waitFor();
 
 // Stuck: ask for a hand, then sorted, then Got it
 await page.getByRole('button', { name: 'Stuck', exact: true }).click();
-await page.getByText('Being stuck is part of it').waitFor();
-await page.getByRole('button', { name: 'Ask for a hand' }).click();
-await page.getByText('Write what’s blocking you first.').waitFor();
+await page.getByText('Getting stuck is normal').waitFor();
+await page.getByRole('button', { name: 'Ask for help' }).click();
+await page.getByText('First, write what you’re stuck on.').waitFor();
 await page.locator('#stuck-text').fill('The label name in my event. I tried the hint.');
-await page.getByRole('button', { name: 'Ask for a hand' }).click();
+await page.getByRole('button', { name: 'Ask for help' }).click();
 await page.locator('.wpp-help').filter({ hasText: 'The label name in my event' }).waitFor();
 await shot('2-stuck-desktop');
 await page.getByRole('button', { name: 'Show my teacher' }).click();
 await page.getByRole('dialog').getByText('The label name in my event').first().waitFor();
 await page.keyboard.press('Escape');
-await page.getByRole('button', { name: 'It’s sorted' }).click();
+await page.getByRole('button', { name: 'It’s sorted now' }).click();
 await page.getByRole('button', { name: 'Got it', exact: true }).click();
 await page.locator('.wpp-light.wpp-ready[aria-pressed=true]').waitFor();
 await shot('3-stop-desktop');
 
 // Share link
-await page.locator('summary', { hasText: 'Share with your teacher' }).click();
-await page.getByRole('button', { name: 'Copy a share link' }).click();
+await page.locator('summary', { hasText: 'Show your teacher' }).click();
+await page.getByRole('button', { name: 'Copy a link' }).click();
 await page.getByText('Link copied').waitFor();
 const share = await page.evaluate(() => navigator.clipboard.readText());
 assert.match(share, /#s=z/);
 
 // Home: pick up, groups, moments, own stop
-await page.getByRole('link', { name: '← All my stops' }).click();
-await page.getByText('Pick up where you left off · App Builder apps: screens and buttons').waitFor();
+await page.getByRole('link', { name: '← Back to My progress' }).click();
+await page.getByText('Carry on with App Builder apps: screens and buttons').waitFor();
 assert.ok(await page.getByRole('heading', { name: 'Code' }).isVisible());
-for (const m of ['Stuck → got it', 'Asked for a hand', 'Did my next step']) assert.ok(await page.locator('.wpp-moment', { hasText: m }).count(), m);
-await page.getByRole('button', { name: '+ Something I’m working on' }).click();
-await page.getByPlaceholder('What are you working on?').fill('Ukulele: my first song');
+for (const m of ['Got unstuck', 'Asked for help', 'Did what I planned']) assert.ok(await page.locator('.wpp-moment', { hasText: m }).count(), m);
+await page.getByRole('button', { name: '+ Add something I’m learning' }).click();
+await page.getByPlaceholder('What are you learning? For example: ukulele, my first song').fill('Ukulele: my first song');
 await page.getByRole('button', { name: 'Add', exact: true }).click();
 await page.getByRole('heading', { name: 'Ukulele: my first song' }).waitFor();
-await page.getByRole('link', { name: '← All my stops' }).click();
-await page.locator('.wpp-s-my-own .wpp-stop-card', { hasText: 'Ukulele' }).waitFor();
+await page.getByRole('link', { name: '← Back to My progress' }).click();
+await page.locator('.wpp-s-outside-the-lessons .wpp-stop-card', { hasText: 'Ukulele' }).waitFor();
 await shot('4-home-desktop');
 
 // Export, clear, import
-const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export a copy' }).click()]);
+const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a copy' }).click()]);
 const file = path.join(shots, 'export.txt'); await dl.saveAs(file);
 assert.equal(fs.readFileSync(file, 'utf8'), await page.evaluate(() => localStorage.getItem('wpp-record')));
 await page.evaluate(() => localStorage.clear()); await page.reload();
-await page.getByText('Nothing here yet.').waitFor();
-const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Import a file' }).click()]);
+await page.getByText('Nothing here yet, and that’s fine.').waitFor();
+const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Open a saved copy' }).click()]);
 await chooser.setFiles(file);
-await page.getByText('Pick up where you left off').waitFor();
+await page.getByText('Carry on with', { exact: false }).waitFor();
 
 // The shared copy opens read-only in another browser
 const teacher = await newPage({ viewport: { width: 1280, height: 900 } });
 await teacher.goto(share);
-await teacher.getByText(/A copy shared on/).waitFor();
+await teacher.getByText(/Shared on/).waitFor();
 assert.equal(await teacher.evaluate(() => localStorage.getItem('wpp-record')), null, 'opening a share saves nothing');
 await shot('5-shared-copy', teacher);
 
@@ -131,7 +131,7 @@ for (const [name, opts] of [['phone-light', { viewport: { width: 390, height: 84
   await p.goto(unitUrl); await p.getByText('How’s it going?').waitFor();
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `${name}: nothing wider than the screen`);
   await shot('6-stop-' + name, p);
-  await p.goto(base); await p.getByText('Pick up where you left off').waitFor();
+  await p.goto(base); await p.getByText('Carry on with', { exact: false }).waitFor();
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `${name}: home fits`);
   await shot('7-home-' + name, p);
 }

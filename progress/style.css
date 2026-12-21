@@ -50,7 +50,7 @@ p { margin: 0; }
 .wpp-chip[aria-pressed=true] { border: 2px solid var(--go); background: var(--soft); font-weight: 700; }
 .wpp-group h2 { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
 .wpp-group h2::before { content: ""; width: 12px; height: 12px; border-radius: 3px; background: var(--sub, var(--s-other)); transform: rotate(45deg); }
-.wpp-s-code { --sub: var(--s-code); } .wpp-s-science { --sub: var(--s-science); } .wpp-s-maths { --sub: var(--s-maths); } .wpp-s-my-own { --sub: var(--s-own); }
+.wpp-s-code { --sub: var(--s-code); } .wpp-s-science { --sub: var(--s-science); } .wpp-s-maths { --sub: var(--s-maths); } .wpp-s-outside-the-lessons { --sub: var(--s-own); }
 .wpp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
 .wpp-stop-card { display: flex; flex-direction: column; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; color: var(--text); text-decoration: none; position: relative; overflow: hidden; }
 .wpp-stop-card::after { content: ""; position: absolute; top: 0; right: 0; width: 48px; height: 48px; background: var(--sub, var(--s-other)); opacity: .12; border-bottom-left-radius: 48px; }

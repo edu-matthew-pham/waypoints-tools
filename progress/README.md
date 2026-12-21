@@ -18,7 +18,7 @@ Default test for any feature: does it save the student effort, or does it watch 
 
 | File | What it does |
 |---|---|
-| `index.html`, `app.js`, `style.css` | The page, laptop first. Home: pick up where you left off, stops grouped by subject (chips when there are several groups or anything stuck), moments, keep a copy. Inside a stop: last time's next step (I did it / Still on it), one How's it going? row, a stuck panel (ask for a hand, show my teacher), a two-line check-in, earlier check-ins, share |
+| `index.html`, `app.js`, `style.css` | The page, laptop first. Home: carry on with, stops grouped by subject (chips when there are several groups or anything stuck), moments, save a copy. Inside a stop: last time's next step (I did it / Still on it), one How's it going? row, a stuck panel (ask for help, show my teacher), a two-line check-in, earlier check-ins, share |
 | `record.js` | The record format, adding, merging and working out the current state. No DOM, so Node tests use it |
 | `link.js` | The link contract for feeders (below). Copy this file into a feeder; it has no dependencies |
 | `tests/record.test.mjs` | `cd progress && npm test` |
