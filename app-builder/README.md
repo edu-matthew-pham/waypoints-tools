@@ -894,12 +894,17 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
-**2.8.3 (22 Dec 2026):** the top bar no longer moves an item into ⋯ More when everything would fit without the ⋯ button
+**2.8.4 (22 Dec 2026):** the top bar no longer moves an item into ⋯ More when everything would fit without the ⋯ button
 (it counted the button's own width too early).
 
 **2.8.2 (22 Dec 2026):** no change for students or teachers. The event-sheet engine moved to `event-core/` at the top
 of waypoints-tools, shared with the planned Site Builder (ROADMAP › Core kept reusable); App Builder passes in its
 catalog. New `app-player.js`: the player as one file for pages that frame an app (README › Layout).
+
+**2.8.3 (22 Dec 2026):** guided tutorials say what to do about the student's own tests in plain words: "Your test “Reset”
+fails. Check your app first, then your test.", not "Take out: (fails)." (`ownTestWords` in `src/edu/tutorial.js`, the
+same words as the lesson pages on the tutorials site). The checklist, Check my work and the hints all use them. What
+passes a check is unchanged.
 
 **2.8.0 (22 Dec 2026):** a **Tests** tab (Design · Events · Map · Tests · Run). Students write tests for their own app,
 in the same form as a lesson's ```test blocks (`Test:` / `- steps` / `Expect:` / `- lines`), and see which pass and,

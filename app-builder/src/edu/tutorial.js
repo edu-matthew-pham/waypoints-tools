@@ -105,6 +105,33 @@ export function evalRules(rules, text) {
 }
 export const passes = (rules, text) => evalRules(rules, text).every((r) => r.ok);
 
+// A rule about the student's own tests (the `test: <name> (passes|fails|planned)` lines checkText adds) in words a student
+// can use: { label, fix }, what the check asks and what to do about it; null for any other rule. The same function, with
+// the same words, as the lesson page (waypoints-tutorials tools/lesson-core.mjs): change both together.
+export function ownTestWords(frag, lacks, text) {
+  var m = /^(?:test:\s*(.*?))?\s*(?:\((passes|fails|planned)\))?$/.exec(String(frag).trim());
+  if (!m || (m[1] === undefined && !m[2])) return null;
+  var name = m[1] || '', state = m[2] || '', q = function (n) { return '\u201C' + n + '\u201D'; };
+  var own = String(text || '').split('\n').map(function (l) { return /^test: (.*) \((passes|fails|planned)\)$/.exec(l); }).filter(Boolean);
+  var named = function (st) { return own.filter(function (t) { return t[2] === st; }).map(function (t) { return t[1]; }); };
+  var fails = named('fails'), planned = named('planned');
+  var check = ' Check your app first, then your test.', run = ' Record it, or type its steps and what should happen.';
+  if (lacks) {
+    if (name) return state === 'planned' ? { label: 'Your sketch has its own name', fix: 'Give your sketch a name of its own, in place of ' + q(name) + '.' } : null;
+    if (state === 'fails') return { label: 'None of your tests fail', fix: (fails.length > 1 ? fails.length + ' of your tests fail.' : 'Your test ' + (fails.length ? q(fails[0]) + ' ' : '') + 'fails.') + check };
+    if (state === 'planned') return { label: 'No tests are still sketches', fix: (planned.length > 1 ? planned.length + ' of your tests are still sketches. Record them, or type their steps and what should happen.' : (planned.length ? q(planned[0]) : 'Your test') + ' is still a sketch.' + run) };
+    return null;
+  }
+  if (!name) {
+    if (state === 'passes') return { label: 'At least one of your tests passes', fix: fails.length ? 'None of your tests pass yet.' + check : planned.length ? 'Your test is still a sketch.' + run : 'Add a test on the Tests tab: record it, or type its steps and what should happen.' };
+    if (state) return null;
+    return { label: 'A test on the Tests tab', fix: 'Add a test: press + Sketch on the Tests tab.' };
+  }
+  if (state === 'planned') return { label: 'A sketch called ' + q(name), fix: 'Add a sketch called ' + q(name) + ' on the Tests tab.' };
+  if (state === 'passes') return { label: q(name) + ' runs and passes', fix: fails.indexOf(name) >= 0 ? q(name) + ' fails.' + check : planned.indexOf(name) >= 0 ? q(name) + ' is still a sketch.' + run : 'Add a test called ' + q(name) + ' on the Tests tab.' };
+  return null;
+}
+
 // A step's check as a "still to do" list in plain words, each with what kind of thing it asks for, so the tutorial can
 // show progress inside a step and point at the right control when the clip doesn't match what the student is doing:
 //   object SaveButton (button) -> { type: 'object', name: 'SaveButton', kind: 'button', label: 'a Button called SaveButton' }
@@ -117,6 +144,8 @@ export function todo(rules, text) {
   const results = evalRules(rules, text);
   const items = [
     ...(rules.contains || []).map((f) => {
+      const own = ownTestWords(f, false, text);
+      if (own) return { type: 'other', rule: String(f), ...own };
       // the object's kind in brackets, perhaps with its settings after: object EntriesTable (table) text "" shows Entries
       const m = String(f).trim().match(/^(?:object (\w+) )?\(([^)]+)\)(?:\s+(.*))?$/);
       const c = m && KIND_BY_LABEL[m[2].toLowerCase()];
@@ -136,7 +165,7 @@ export function todo(rules, text) {
       return { type: 'other', label: String(f) };
     }),
     ...(rules.event || []).map((fs) => ({ type: 'event', frags: [].concat(fs).map(String), label: 'an event: ' + [].concat(fs).join(' \u2026 ') })),
-    ...(rules.lacks || []).map((f) => ({ type: 'other', label: `no longer: ${f}` })),
+    ...(rules.lacks || []).map((f) => { const own = ownTestWords(f, true, text); return own ? { type: 'other', rule: String(f), ...own } : { type: 'other', label: `no longer: ${f}` }; }),
   ];
   return items.map((it, i) => ({ ...it, ok: results[i].ok }));
 }
@@ -417,7 +446,14 @@ export function whatsMissing(rules, text) {
   const flat = (x) => String(x).replace(/\s+/g, '');
   const lines = String(text).split('\n').filter((l) => l.startsWith('event:')).map(flat);
   const out = [];
+  const lacks = (rules?.lacks || []).map(flat);
   for (const it of todo(rules, text).filter((i) => !i.ok)) {
+    if (it.fix) { // about the student's own tests
+      // said once: a test that fails (or is still a sketch) is named by its own lacks: rule
+      const why = /Check your app first/.test(it.fix) ? '(fails)' : /still a sketch/.test(it.fix) ? '(planned)' : '';
+      if (!why || flat(it.rule) === why || !lacks.includes(why)) out.push(it.fix);
+      continue;
+    }
     if (it.type === 'event') {
       let best = null, bestN = 0;
       for (const l of lines) { const n = it.frags.filter((f) => l.includes(flat(f))).length; if (n > bestN) { best = l; bestN = n; } }
@@ -438,7 +474,7 @@ export function nextInstruction(rules, text) {
   if (!items.length) return null;
   const first = items[0], left = items.length - 1;
   if (first.type !== 'event') {
-    const label = /^no longer: /.test(first.label) ? first.label.replace(/^no longer: /, 'Take out: ')
+    const label = first.fix ? first.fix : /^no longer: /.test(first.label) ? first.label.replace(/^no longer: /, 'Take out: ')
       : first.type === 'other' && !/^a (list|table) /.test(first.label) ? `Your app needs: ${first.label}` : `Add ${first.label}`;
     return { label, left, item: first };
   }
