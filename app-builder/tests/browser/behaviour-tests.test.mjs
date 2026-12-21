@@ -97,3 +97,18 @@ test('the Watch bubble offers Next once the value changes', async () => {
   await p.waitForSelector("[data-ab='tutorial-step:4'][aria-current='step'], [data-ab='tutorial-step:4'].on", { timeout: 3000 }).catch(() => {});
   assert.match(await p.textContent('.tut-main'), /Build 3/);
 });
+
+// Steps that ask you to try something have a Try it button: it runs the app and tucks the card down; clicking the bar brings it back.
+test('Try it runs the app and shrinks the card; clicking the bar opens it again', async () => {
+  const p = await page({ lessons: { [SLUG]: files } });
+  await openApp(p, '?lesson=' + SLUG);
+  await p.click("[data-ab='tutorial-step:4']");
+  await loadProject(p, region(files, 'sol-step-3'));
+  await p.click("[data-ab='tab:events']");
+  assert.equal(await p.locator("[data-ab='tutorial-tryit']").count(), 1);
+  await p.click("[data-ab='tutorial-tryit']");
+  assert.equal(await p.locator("[data-ab='tab:run'].on").count(), 1);
+  assert.ok(await p.locator('.tut.small').count());
+  await p.click('.tut.small .tut-title');
+  assert.equal(await p.locator('.tut.small').count(), 0);
+});

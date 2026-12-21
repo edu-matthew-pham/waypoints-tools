@@ -876,6 +876,8 @@ screen and took the keyboard focus with it, so an app such as a reaction timer (
 it was clicked again; the app now takes the focus back (`ui/stage.js`, test `keys-focus`). `tools/app-steps.mjs` gains
 `key:` and `click: [Name, n]`.
 
+**2.7.9 (22 Dec 2026):** a ▶ Try it button on the tutorial card, on steps that ask you to try something in the app. It opens the Run tab and shrinks the card to its bar, so the card no longer covers the app's buttons on small screens; clicking the bar brings the card back. Ticks and the Watch bubble keep working.
+
 **2.7.8 (21 Dec 2026):** clearer ways on in guided tutorials (Matthew: "not always clear how you go next"). A Watch ring
 (`Watch Minutes here while you use the app`) gets a **Next ›** in its bubble once the value has really changed (its
 value, not just what the side shows, so a sorted table counts). Steps with nothing to build, try or play ("Run it and

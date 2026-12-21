@@ -86,6 +86,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   const ring = h('div', { class: 'tut-ring', 'aria-hidden': 'true' });
   const bubble = h('div', { class: 'tut-bubble', 'aria-hidden': 'true' });
   const card = h('aside', { class: 'tut', 'data-ab': 'tutorial', 'aria-label': 'Tutorial' });
+  card.addEventListener('click', (e) => { if (small && !e.target.closest('button, a, input, select')) { small = false; draw(); } }); // the small bar opens again when you click it
   // ✕ keeps a copy of the app; reopening after changes offers it back (8 Dec 2026, Matthew: in case students get the app
   // into a state that's hard to fix). The step's own start is also there: Stuck? › Start this step again.
   let hiddenAt = null, changed = null;
@@ -178,6 +179,10 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
         h('p', {}, 'Check what you typed. The lesson\u2019s video types:'), h('ul', {}, typed.map((x) => h('li', {}, h('code', {}, x))))));
     }
     s.tries.forEach((t, n) => { const y = tried.has(`${at}:${n}`); check.push(h('p', { class: 'tut-check' + (y ? ' ok' : ''), role: 'status' }, (y ? '✓ ' : '') + tryText(t))); });
+    // trying things needs the app on show: one button runs it (the Run tab, as the Run button does) and tucks the card down to its bar
+    if (getTab() !== 'run' && s.tries.some((_, n) => !tried.has(`${at}:${n}`))) check.push(h('button', { class: 'btn tut-tryit', type: 'button', 'data-ab': 'tutorial-tryit',
+      title: 'Run the app and shrink this card so you can see it',
+      onclick: () => { find("[data-ab='tab:run']")?.click(); small = true; draw(); } }, '\u25B6 Try it'));
     if (!check.length) check.push(h('p', { class: 'tut-check none' }, 'When you’ve done this, choose Next.'));
     const nav = h('div', { class: 'tut-nav' },
       h('button', { class: 'btn', 'data-ab': 'tutorial-back', disabled: at === 0, onclick: () => go(at - 1) }, 'Back'),
