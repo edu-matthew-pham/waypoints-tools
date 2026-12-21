@@ -364,8 +364,12 @@ export function evaluate(n, env) {
     }
     case 'call': {
       if (n.name === 'random') {
-        if (n.args.length !== 1) throw new ExprError('random() needs 1 value, e.g. random(6)');
-        return Math.floor(env.random() * needNum(ev(n.args[0])));
+        // random(n): 0 up to n - 1. random(a, b): a whole number from a to b, both included (random(1, 6) is a dice roll)
+        if (n.args.length === 1) return Math.floor(env.random() * needNum(ev(n.args[0])));
+        if (n.args.length !== 2) throw new ExprError('random() needs 1 or 2 values: random(6) or random(1, 6)');
+        let lo = Math.ceil(needNum(ev(n.args[0]))), hi = Math.floor(needNum(ev(n.args[1])));
+        if (lo > hi) [lo, hi] = [hi, lo];
+        return lo + Math.floor(env.random() * (hi - lo + 1));
       }
       if (n.name === 'sum') {
         if (n.args.length !== 1 && n.args.length !== 2) throw new ExprError('sum() needs a list, or a table and a field name: sum(Scores) or sum(Expenses, "amount")');
@@ -506,7 +510,7 @@ export function check(src, scope) {
 // Help for the "Find expressions" browser: [signature, what it does, example]
 export const FUNCTION_HELP = {
   if:     ['if(test, yes, no)', 'Use one value or another, depending on a test.', 'if(score ≥ 10, "Win!", "Keep going")'],
-  random: ['random(n)', 'A random whole number from 0 up to n - 1.', 'random(6) + 1   (a dice roll)'],
+  random: ['random(n) or random(a, b)', 'A random whole number: random(n) from 0 up to n - 1; random(a, b) from a to b, both included.', 'random(1, 6)   (a dice roll)'],
   round:  ['round(x)', 'Rounds to the nearest whole number.', 'round(2.6)  gives 3'],
   floor:  ['floor(x)', 'Rounds down.', 'floor(2.6)  gives 2'],
   ceil:   ['ceil(x)', 'Rounds up.', 'ceil(2.1)  gives 3'],

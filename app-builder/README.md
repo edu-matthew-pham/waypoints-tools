@@ -876,6 +876,10 @@ screen and took the keyboard focus with it, so an app such as a reaction timer (
 it was clicked again; the app now takes the focus back (`ui/stage.js`, test `keys-focus`). `tools/app-steps.mjs` gains
 `key:` and `click: [Name, n]`.
 
+**2.7.7 (21 Dec 2026):** `random(a, b)` gives a whole number from a to b, both included (`random(1, 6)` is a dice roll;
+`random(80, 300)` a spot across the screen). `random(n)` is unchanged (0 up to n - 1). The AI help prompt already
+suggested `random(a, b)`, which errored until now.
+
 **2.7.6 (21 Dec 2026):** behaviour tests can count an object's copies (`Star has 3 copies`), for Create copy and Destroy.
 
 **2.7.5 (21 Dec 2026):** a behaviour test can stand in for an Embed's page: `Sim sends period 2.01` (for the

@@ -24,6 +24,10 @@ test('expressions: precedence, text joining, functions', () => {
   assert.equal(run('int("abc")'), 0);
   assert.equal(run('upper("hi") & len("four")'), 'HI4');
   assert.equal(run('random(6)'), 3);
+  assert.equal(run('random(1, 6)'), 4);        // 1 + floor(0.5 * 6): a whole number from 1 to 6
+  assert.equal(run('random(80, 300)'), 190);
+  assert.equal(run('random(6, 1)'), 4);        // either order
+  assert.throws(() => run('random(1, 2, 3)'), /1 or 2 values/);
   assert.equal(run('Card.hearts + 1', {}, { 'Card.hearts': 2 }), 3);
   assert.equal(run('“hello”'), 'hello');   // tablet smart quotes
 });
