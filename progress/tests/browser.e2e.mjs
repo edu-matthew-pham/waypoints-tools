@@ -47,7 +47,7 @@ const shot = (n, p = page) => p.screenshot({ path: path.join(shots, n + '.png'),
 
 await page.goto(href);
 await page.getByRole('heading', { name: 'App Builder apps: screens and buttons' }).waitFor();
-assert.ok(await page.getByText('New here, from Waypoints tutorials › Your first app').isVisible());
+assert.ok(await page.getByText('From Waypoints tutorials › Your first app').isVisible());
 assert.equal(await page.evaluate(() => localStorage.getItem('wpp-record')), null, 'nothing saved from a link alone');
 assert.equal(await page.evaluate(() => window.pwned), undefined, 'link text is never HTML');
 await shot('1-from-link');

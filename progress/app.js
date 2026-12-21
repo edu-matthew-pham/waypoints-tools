@@ -83,10 +83,14 @@ function renderHome() {
   const us = units();
   const kids = [
     h('h1', {}, 'My progress'),
-    h('p', { class: 'wpp-muted' }, 'Where you’re at, what’s next, and what you need. Kept in this browser; nobody else sees it unless you share it.'),
+    h('p', {}, 'A quick way to keep track of your own learning: what you got done, what’s next, and what you need help with. It takes about a minute.'),
+    h('ul', { class: 'wpp-muted wpp-small wpp-how' },
+      h('li', {}, 'At the end of a lesson, press Check in. Or add something of your own below.'),
+      h('li', {}, 'Pick how it’s going: ready, need practice, or stuck.'),
+      h('li', {}, 'It stays in this browser on this computer. Your teacher only sees it if you share it. Export a copy to keep it safe.')),
   ];
   if (!storageWorks()) kids.push(h('p', { class: 'wpp-banner' }, 'This browser isn’t keeping anything right now (private window or school settings?). Export a copy before you leave.'));
-  if (!us.length) kids.push(h('div', { class: 'wpp-card' }, h('p', {}, 'Nothing here yet.'), h('p', { class: 'wpp-muted' }, 'Use “Check in” at the end of a lesson or tutorial, or add something of your own below.')));
+  if (!us.length) kids.push(h('div', { class: 'wpp-card' }, h('p', {}, 'Nothing here yet.'), h('p', { class: 'wpp-muted' }, 'Press Check in at the end of a lesson, or add something you’re working on below.')));
   else kids.push(h('div', { class: 'wpp-units' }, us.map((u) => h('a', { class: 'wpp-card wpp-unit', href: unitHref(u.key), onclick: (e) => { e.preventDefault(); go(unitHref(u.key)); } },
     h('b', {}, u.title || 'Untitled'),
     h('div', { class: 'wpp-small' }, h('span', { class: u.openHelp ? 'wpp-help-on' : 'wpp-muted' }, R.openLine(u)), h('span', { class: 'wpp-muted' }, ` · last ${niceDate(u.last)}`)),
@@ -140,7 +144,7 @@ function renderUnit(key) {
     h('nav', { class: 'wpp-top' }, h('a', { href: location.pathname, onclick: (e) => { e.preventDefault(); pending = null; go(location.pathname); } }, '← My progress'),
       back && back.url ? h('a', { href: back.url }, `Back to ${back.name || 'the lesson'} ↗`) : null),
     h('h1', {}, u.title),
-    h('div', { class: 'wpp-small ' + (u.openHelp ? 'wpp-help-on' : 'wpp-muted') }, saved ? R.openLine(u) : `New here, from ${pendingSource()}`),
+    h('div', { class: 'wpp-small ' + (u.openHelp ? 'wpp-help-on' : 'wpp-muted') }, saved ? R.openLine(u) : `From ${pendingSource()}`),
   ];
   if (u.lastNext) kids.push(h('div', { class: 'wpp-last' }, 'Last time you said next: ', h('q', {}, u.lastNext.next), h('span', { class: 'wpp-muted wpp-small' }, ` (${niceDate(u.lastNext.date)})`)));
   kids.push(h('div', { class: 'wpp-grid' },
@@ -152,7 +156,7 @@ function renderUnit(key) {
   app.replaceChildren(...kids);
 }
 
-const PROMPTS = [['where', 'Where I’m at…'], ['next', 'Next time I’ll… (and how)'], ['stuck', 'Stuck on anything? What have I tried?'], ['notes', 'Notes to self']];
+const PROMPTS = [['where', 'What I did or got working…'], ['next', 'Next time I’ll… (and how)'], ['stuck', 'Stuck on anything? What have I tried?'], ['notes', 'Notes to self']];
 const draft = {}; // keeps what is typed across re-renders on the same page
 
 function checkInBox(unit) {
@@ -180,7 +184,7 @@ const LIGHT_BTNS = [['ready', '🟢', 'Ready to move on'], ['practice', '🟡', 
 function whereIAm(u, unit, saved) {
   const kids = [h('h2', { id: 'wpp-h-where' }, 'Where I am')];
   const aims = [...u.aims.values()];
-  if (aims.length) kids.push(h('p', { class: 'wpp-rule' }, 'What do you need now? Ready means you can do it without hints, on a new example, and explain it to someone.'));
+  if (aims.length) kids.push(h('p', { class: 'wpp-rule' }, 'How’s it going? Ready means you could do it without hints, on a new example, and explain it.'));
   else kids.push(h('p', { class: 'wpp-muted wpp-small' }, 'Nothing to aim for here yet. Add a goal of your own if you like.'));
   // Light goal prompt at the start of a unit: once, easy to skip.
   const hasGoal = aims.some((a) => a.mine);
@@ -200,7 +204,7 @@ function aimRow(u, unit, a) {
     h('div', { class: 'wpp-aim-text' }, a.text, a.mine ? h('span', { class: 'wpp-tag' }, 'my goal') : null),
     h('div', { class: 'wpp-lights', role: 'group', 'aria-label': `What do you need now: ${a.text}` }, LIGHT_BTNS.map(([s, dot, label]) =>
       h('button', { type: 'button', class: `wpp-light wpp-${s}`, 'aria-pressed': cur && cur.state === s ? 'true' : 'false', onclick: () => { if (!cur || cur.state !== s) set(s); } }, h('span', { 'aria-hidden': 'true' }, dot), label))));
-  if (a.ican && a.ican.length && !(cur && cur.state !== 'ready')) row.append(h('details', { class: 'wpp-fold' }, h('summary', {}, 'What this looks like'), h('ul', {}, a.ican.map((c) => h('li', {}, c)))));
+  if (a.ican && a.ican.length && !(cur && cur.state !== 'ready')) row.append(h('details', { class: 'wpp-fold' }, h('summary', {}, 'What you should be able to do'), h('ul', {}, a.ican.map((c) => h('li', {}, c)))));
   if (cur) row.append(nextMove(u, unit, a, cur, set));
   return row;
 }
@@ -240,13 +244,14 @@ function openItems(u, unit) {
     i.kind === 'help'
       ? h('div', { class: 'wpp-seg' }, [['open', 'Help needed'], ['sorted', 'Sorted']].map(([s, l]) => h('button', { type: 'button', 'aria-pressed': i.status === s ? 'true' : 'false', onclick: () => i.status !== s && status(i, s) }, l)))
       : h('div', { class: 'wpp-seg' }, [['todo', 'To do'], ['doing', 'Doing'], ['done', 'Done']].map(([s, l]) => h('button', { type: 'button', 'aria-pressed': i.status === s ? 'true' : 'false', onclick: () => i.status !== s && status(i, s) }, l))));
-  const kids = [h('h2', { id: 'wpp-h-items' }, 'Open items')];
+  const kids = [h('h2', { id: 'wpp-h-items' }, 'To do and help')];
   if (live.length) kids.push(h('ul', { class: 'wpp-items' }, live.map(li)));
-  else kids.push(h('p', { class: 'wpp-muted wpp-small' }, 'Nothing open. Add a next step or a help request when you need one.'));
+  else kids.push(h('p', { class: 'wpp-muted wpp-small' }, 'Nothing here yet. Add a next step, or a help request when you’re stuck.'));
   if (open.help) kids.push(inlineForm('help', 'What do you need help with?', 'Add', (t) => { add(unit, 'me', [R.field.item(R.newId(), 'help', t)]); open.helpText = ''; render(); }, open.helpText ? `${open.helpText}: ` : ''));
   else if (open.next) kids.push(inlineForm('next', 'A next step (small is good)', 'Add', (t) => { add(unit, 'me', [R.field.item(R.newId(), 'next', t)]); render(); }));
   else kids.push(h('div', { class: 'wpp-row' }, h('button', { class: 'wpp-btn', type: 'button', onclick: () => { open.next = true; render(); } }, '+ Next step'),
     h('button', { class: 'wpp-btn', type: 'button', onclick: () => { open.help = true; open.helpText = ''; render(); } }, '+ Help request')));
+  kids.push(h('p', { class: 'wpp-muted wpp-small', style: 'margin:8px 0 0' }, 'Help requests don’t go to your teacher by themselves. Share them below when you want help.'));
   if (done.length) kids.push(h('details', { class: 'wpp-fold', style: 'margin-top:10px' }, h('summary', {}, `Finished (${done.length})`), h('ul', { class: 'wpp-items' }, done.map(li))));
   return kids;
 }
@@ -259,7 +264,7 @@ function historyBox(u, unit) {
   for (const c of show) kids.push(h('article', { class: 'wpp-ci' },
     h('div', { class: 'wpp-ci-head' }, h('span', {}, niceDate(c.date), c.source && c.source !== 'me' ? ` · ${c.source}` : ''),
       h('button', { class: 'wpp-link wpp-small', type: 'button', onclick: () => { if (confirm('Remove this check-in? It stays in exported copies made before now.')) { add(unit, 'me', [R.field.remove(c.id)]); render(); } } }, 'Remove')),
-    h('dl', {}, PROMPTS.filter(([n]) => c[n]).map(([n]) => [h('dt', {}, { where: 'Where I was at', next: 'Next', stuck: 'Stuck on', notes: 'Notes' }[n]), h('dd', {}, c[n])]))));
+    h('dl', {}, PROMPTS.filter(([n]) => c[n]).map(([n]) => [h('dt', {}, { where: 'What I did', next: 'Next', stuck: 'Stuck on', notes: 'Notes' }[n]), h('dd', {}, c[n])]))));
   if (list.length > 3) kids.push(h('button', { class: 'wpp-link wpp-small', type: 'button', onclick: () => { open.all = !open.all; render(); } }, open.all ? 'Show fewer' : `Show older (${list.length - 3})`));
   return kids;
 }
@@ -279,8 +284,8 @@ function snapshotOf(u, stuckOnly) {
 function shareBox(u, saved) {
   const only = !!ui().stuckOnly;
   const copy = async (text, msg) => { try { await navigator.clipboard.writeText(text); toast(msg); } catch (e) { window.prompt('Copy this:', text); } };
-  return [h('h2', { id: 'wpp-h-share' }, 'Share (your choice)'),
-    h('p', { class: 'wpp-muted wpp-small' }, 'Nothing is shared unless you press one of these. Notes to self stay out of shared copies.'),
+  return [h('h2', { id: 'wpp-h-share' }, 'Share with your teacher'),
+    h('p', { class: 'wpp-muted wpp-small' }, 'Only if you want to. Notes to self are never shared.'),
     h('label', { class: 'wpp-small' }, h('input', { type: 'checkbox', checked: only, onchange: (e) => { setUi('stuckOnly', e.target.checked ? 1 : 0); render(); } }), ' Only what I’m stuck on'),
     h('div', { class: 'wpp-row', style: 'margin-top:8px' },
       h('button', { class: 'wpp-btn', type: 'button', disabled: !saved, onclick: () => copy(R.unitAsText(u, { stuckOnly: only, noNotes: true }), 'Copied. Paste it where your teacher asked.') }, 'Copy as text'),
@@ -298,7 +303,7 @@ function snapshotView(s, { shared }) {
   if (s.help.length) kids.push(h('h2', {}, 'Help needed'), h('ul', {}, s.help.map((t) => h('li', {}, t))));
   if (s.next.length) kids.push(h('h2', {}, 'Next steps'), h('ul', {}, s.next.map((t) => h('li', {}, t))));
   for (const c of [...s.checkins].reverse()) kids.push(h('div', { class: 'wpp-ci' }, h('div', { class: 'wpp-ci-head' }, niceDate(c.date)),
-    h('dl', {}, [['where', 'Where I was at'], ['next', 'Next'], ['stuck', 'Stuck on']].filter(([n]) => c[n]).map(([n, l]) => [h('dt', {}, l), h('dd', {}, c[n])]))));
+    h('dl', {}, [['where', 'What I did'], ['next', 'Next'], ['stuck', 'Stuck on']].filter(([n]) => c[n]).map(([n, l]) => [h('dt', {}, l), h('dd', {}, c[n])]))));
   if (!s.aims.length && !s.help.length && !s.checkins.length) kids.push(h('p', { class: 'wpp-muted' }, 'Nothing to show yet.'));
   return kids;
 }

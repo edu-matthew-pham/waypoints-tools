@@ -157,7 +157,7 @@ export function unitAsText(u, { stuckOnly = false, noNotes = false } = {}) {
   const c = u.checkins[u.checkins.length - 1];
   if (c) {
     out.push('', `Last check-in (${c.date.slice(0, 10)}):`);
-    for (const [n, label] of [['where', "Where I'm at"], ['next', 'Next'], ['stuck', 'Stuck on'], ...(stuckOnly || noNotes ? [] : [['notes', 'Notes']])]) if (c[n]) out.push(`${label}: ${c[n].replace(/\n/g, ' ')}`);
+    for (const [n, label] of [['where', 'What I did'], ['next', 'Next'], ['stuck', 'Stuck on'], ...(stuckOnly || noNotes ? [] : [['notes', 'Notes']])]) if (c[n]) out.push(`${label}: ${c[n].replace(/\n/g, ' ')}`);
   }
   return out.join('\n');
 }
