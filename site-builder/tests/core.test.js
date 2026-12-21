@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TYPES, whyNot } from '../src/core/types.js';
-import { add, drop, dropPlace, duplicate, exampleProject, find, move, movePlace, newProject, readProject, remove, setProp, walk } from '../src/core/tree.js';
+import { add, addAt, drop, dropAim, dropPlace, duplicate, exampleProject, find, move, movePlace, newProject, readProject, remove, setProp, walk } from '../src/core/tree.js';
 
 const outline = (page) => { const s = (n) => n.type + (n.children ? `(${n.children.map(s).join(' ')})` : ''); return page.children.map(s).join(' '); };
 const fresh = () => newProject().pages[0];
@@ -98,4 +98,21 @@ test('whatever is moved, the nesting stays allowed and nothing is lost', () => {
     const ids = new Set();
     for (const { node, parent } of walk(p)) { assert.equal(whyNot(parent ? parent.type : 'page', node.type), ''); assert.ok(!ids.has(node.id)); ids.add(node.id); }
   }
+});
+
+test('the drag rule: beside what is pointed at, inside with Shift, and an empty container takes a plain drop', () => {
+  const p = fresh(), hero = add(p, null, 'hero'), row = add(p, null, 'cards'), card = row.children[0], h = card.children[1], para = { type: 'paragraph' };
+  assert.deepEqual(dropAim(p, para, h.id), { id: h.id, where: 'beside' });
+  assert.deepEqual(dropAim(p, para, h.id, true), { id: card.id, where: 'inside' }, 'the nearest thing out that can hold it');
+  assert.deepEqual(dropAim(p, para, card.id), { id: row.id, where: 'beside' }, 'a card row only holds cards');
+  assert.deepEqual(dropAim(p, para, card.id, true), { id: card.id, where: 'inside' });
+  assert.deepEqual(dropAim(p, { id: row.children[2].id }, h.id), { id: card.id, where: 'beside' });
+  assert.deepEqual(dropAim(p, { type: 'card' }, row.id), { near: row.id }, 'the gap between cards');
+  assert.match(dropAim(p, { type: 'card' }, hero.id).why, /only goes in a card row/);
+  assert.match(dropAim(p, { type: 'hero' }, h.id, true).why, /whole section/);
+  assert.deepEqual(dropAim(p, { id: card.id }, h.id), { stay: true });
+  card.children = [];
+  assert.deepEqual(dropAim(p, para, card.id), { id: card.id, where: 'inside' });
+  assert.equal(addAt(p, 'paragraph', row.id, 0), null);
+  assert.equal(addAt(p, 'card', row.id, 1), row.children[1]);
 });

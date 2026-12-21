@@ -6,7 +6,12 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.1.0** Outline with keyboard moves and dragging; hero, card row and footer; heading, paragraph, image, list, link and
   button; code view in step with the outline; undo; kept in the browser; zip export.
 
+- **0.2.0** Building in the preview: container outlines, + slots, and dragging (beside, or inside with Shift), the same in
+  the outline. Press and hold to drag by touch.
+
 ## Next (v1)
+- Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now
+- Outline: cards folded to start with; a wider code panel
 - Pages and links between them; navbar, gallery, text section, table, form
 - Containers and the layout picker; preview widths; box-model panel
 - More themes and starter templates; picture uploads, the library and web links

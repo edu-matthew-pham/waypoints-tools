@@ -1,11 +1,12 @@
 // The page outline: the nesting tree, which is the HTML. Add, pick, drag, and move with the keyboard or the buttons.
 import { h } from './dom.js';
-import { TYPES, holds, whyNot } from '../core/types.js';
-import { add, drop, dropPlace, duplicate, find, move, movePlace, placeFor, remove, walk } from '../core/tree.js';
+import { TYPES, whyNot } from '../core/types.js';
+import { add, dropAim, duplicate, find, move, movePlace, placeFor, remove, walk } from '../core/tree.js';
+import { addZone, dragFrom } from './drag.js';
 import { commit, page, pick, pickedNode, say, state } from '../state.js';
 
 const collapsed = new Set();
-let tree, tools, addMenu, drag = null; // drag: { id } or { type }
+let tree, tools, addMenu;
 
 const name = (n) => (n ? TYPES[n.type].label : 'Page');
 const tagOf = (n) => (n.type === 'heading' ? 'h' + n.props.level : n.type === 'list' ? (n.props.kind === 'numbers' ? 'ol' : 'ul')
@@ -31,8 +32,7 @@ export function removeNode() {
 const duplicateNode = () => pickedNode() && commit(() => { state.picked = duplicate(page(), state.picked).id; }, { message: 'Copied.' });
 
 export function mountOutline(area) {
-  const tile = (type) => h('button', { class: 'tile', draggable: 'true', 'data-add': type, title: TYPES[type].about, onclick: () => addNode(type),
-    ondragstart: (e) => startDrag(e, { type }), ondragend: endDrag }, TYPES[type].label);
+  const tile = (type) => h('button', { class: 'tile', 'data-add': type, title: TYPES[type].about, onclick: () => addNode(type) }, TYPES[type].label);
   const group = (g) => Object.keys(TYPES).filter((t) => TYPES[t].group === g).map(tile);
   addMenu = h('div', { class: 'add' }, h('h2', {}, 'Add'),
     h('h3', {}, 'Components'), h('div', { class: 'tiles' }, group('component')),
@@ -42,9 +42,12 @@ export function mountOutline(area) {
     tool('up', '↑', 'Move up (Shift + ↑)', () => moveNode('up')), tool('down', '↓', 'Move down (Shift + ↓)', () => moveNode('down')),
     tool('in', '→', 'Move in (Shift + →)', () => moveNode('in')), tool('out', '←', 'Move out (Shift + ←)', () => moveNode('out')),
     tool('copy', 'Copy', 'Copy it, just below', duplicateNode), tool('delete', 'Delete', 'Delete (Delete key)', removeNode));
-  tree = h('ul', { class: 'tree', role: 'tree', 'aria-label': 'Page outline', onkeydown: keys, ondragover: over, ondrop: dropped, ondragleave: (e) => { if (!tree.contains(e.relatedTarget)) mark(); } });
+  tree = h('ul', { class: 'tree', role: 'tree', 'aria-label': 'Page outline', onkeydown: keys });
+  dragFrom(addMenu, (e) => { const type = e.target.closest('.tile')?.dataset.add; return type && { type }; });
+  dragFrom(tree, (e) => { const id = !e.target.closest('.twist:not(:empty)') && e.target.closest('[role=treeitem]')?.dataset.id; return id && { id }; });
+  addZone(outlineZone);
   area.append(addMenu, h('div', { class: 'outline' }, h('h2', {}, 'Page outline'), tools, tree,
-    h('p', { class: 'hint' }, 'Drag to move, or hold Shift and press an arrow key.')));
+    h('p', { class: 'hint' }, 'Drag to move. Shift + drag puts it inside. Or hold Shift and press an arrow key.')));
 }
 
 const rows = () => [...tree.querySelectorAll('[role=treeitem]')];
@@ -54,8 +57,8 @@ export function renderOutline() {
   const row = (n, depth) => {
     const id = n?.id ?? null, on = state.picked === id, kids = (n || page()).children, open = !n || !collapsed.has(id);
     const out = [h('li', { role: 'treeitem', 'data-id': id ?? '', 'aria-level': depth + 1, 'aria-selected': String(on), 'aria-expanded': kids?.length ? String(open) : null,
-      tabindex: on ? '0' : '-1', class: n && TYPES[n.type].component ? 'comp' : null, style: `--depth:${depth}`, draggable: n ? 'true' : null,
-      onclick: () => { pick(id); focusPicked(); }, ondragstart: n && ((e) => startDrag(e, { id })), ondragend: endDrag },
+      tabindex: on ? '0' : '-1', class: n && TYPES[n.type].component ? 'comp' : null, style: `--depth:${depth}`,
+      onclick: () => { pick(id); focusPicked(); } },
     n && kids?.length ? h('span', { class: 'twist', 'aria-hidden': 'true', onclick: (e) => { e.stopPropagation(); toggle(id); } }, open ? '▾' : '▸') : h('span', { class: 'twist' }),
     h('span', { class: 'what' }, name(n)), h('span', { class: 'snip' }, n ? snippet(n) : ''), h('code', {}, n ? tagOf(n) : 'body'))];
     if (open) for (const k of kids || []) out.push(...row(k, depth + 1));
@@ -70,7 +73,7 @@ export function renderOutline() {
   for (const t of ['copy', 'delete']) tools.querySelector(`[data-tool=${t}]`).disabled = !n;
   if (hadFocus) focusPicked(); else tree.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
 }
-const focusPicked = () => tree.querySelector('[aria-selected=true]')?.focus();
+export const focusPicked = () => tree.querySelector('[aria-selected=true]')?.focus();
 function toggle(id) {
   if (!collapsed.delete(id)) {
     collapsed.add(id);
@@ -98,34 +101,32 @@ function keys(e) {
   e.preventDefault();
 }
 
-// Dragging: the top of a row = before it, the bottom = after, the middle of something that holds things = inside
-function startDrag(e, what) { drag = what; e.stopPropagation(); e.dataTransfer.effectAllowed = 'copyMove'; e.dataTransfer.setData('text/plain', ''); document.body.classList.add('dragging'); }
-function endDrag() { drag = null; mark(); document.body.classList.remove('dragging'); }
-function mark(row = null, where = '') {
-  tree.querySelectorAll('[data-drop]').forEach((r) => r.removeAttribute('data-drop'));
-  if (row) row.dataset.drop = where;
+// The outline as somewhere to drop (ui/drag.js): the line shows where it lands, at that level's depth
+function mark(aim) {
+  tree.querySelectorAll('[data-drop]').forEach((r) => { r.removeAttribute('data-drop'); r.style.removeProperty('--drop-depth'); });
+  if (!aim) return;
+  const all = rows(), at = all.findIndex((r) => r.dataset.id === (aim.id ?? ''));
+  if (at < 0) return;
+  const level = Number(all[at].getAttribute('aria-level'));
+  let row = all[at];
+  if (aim.where === 'after') for (let i = at + 1; i < all.length && Number(all[i].getAttribute('aria-level')) > level; i++) row = all[i]; // below everything in it
+  row.dataset.drop = aim.where;
+  row.style.setProperty('--drop-depth', level - 1);
 }
-function target(e) {
-  const row = e.target.closest?.('[role=treeitem]'), id = row?.dataset.id;
-  if (!id) return { row, id: null, where: 'inside' };
-  const box = row.getBoundingClientRect(), y = (e.clientY - box.top) / box.height, node = find(page(), id)?.node;
-  const type = drag.type || find(page(), drag.id)?.node.type;
-  const inside = node && holds(node.type) && !whyNot(node.type, type);
-  return { row, id, where: inside && y > 0.25 && y < 0.75 ? 'inside' : y < 0.5 ? 'before' : 'after' };
-}
-function over(e) {
-  if (!drag) return;
-  const t = target(e), place = dropPlace(page(), drag, t.id, t.where);
-  e.preventDefault(); // always, so letting go in a wrong place can say why
-  e.dataTransfer.dropEffect = drag.type ? 'copy' : 'move';
-  mark(t.row, place.why ? 'no' : t.where);
-}
-function dropped(e) {
-  if (!drag) return;
-  e.preventDefault();
-  const what = drag, t = target(e), place = dropPlace(page(), what, t.id, t.where);
-  endDrag();
-  if (place.why) return say(place.why);
-  if (place.parent) collapsed.delete(place.parent.id);
-  commit(() => { state.picked = drop(page(), what, t.id, t.where).id; }, { message: what.type ? `Added: ${TYPES[what.type].label}.` : 'Moved.' });
-}
+const outlineZone = {
+  get el() { return tree; },
+  aim(x, y, what, inside) {
+    const row = document.elementFromPoint(x, y)?.closest?.('.tree [role=treeitem]'), type = what.type || find(page(), what.id).node.type;
+    if (!row?.dataset.id) { const why = whyNot('page', type); return why ? { why } : { id: null, where: 'inside' }; } // the Page row, or below them all
+    const aim = dropAim(page(), what, row.dataset.id, inside);
+    if (aim.near) { const kids = find(page(), aim.near).node.children; return { id: kids[0].id, where: 'before' }; } // on the card row itself: first in it
+    if (aim.where !== 'beside') return aim;
+    // the side comes from the row pointed at, or, when that's deep inside, from above or below the middle of the whole thing
+    const all = rows(), at = all.findIndex((r) => r.dataset.id === aim.id), level = Number(all[at].getAttribute('aria-level'));
+    let end = at;
+    while (aim.id !== row.dataset.id && end + 1 < all.length && Number(all[end + 1].getAttribute('aria-level')) > level) end++;
+    return { id: aim.id, where: y < (all[at].getBoundingClientRect().top + all[end].getBoundingClientRect().bottom) / 2 ? 'before' : 'after' };
+  },
+  show: mark,
+  clear: () => mark(null),
+};

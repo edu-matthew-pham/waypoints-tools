@@ -1,59 +1,219 @@
-// The page as it will look. The frame shows the generated HTML and CSS unchanged and runs no scripts; clicks land on a
-// cover above it, which works out what is under the pointer. The page's elements and the outline are the same tree, so
-// walking both together says which is which without putting ids in the code.
+// The page as it will look. The frame shows the generated HTML and CSS and runs no scripts; everything else (outlines, the
+// picked box, + slots, drop lines) is drawn on a cover above it, so none of it can end up in the student's code. The page's
+// elements and the outline are the same tree, so walking both together says which is which without ids in the code.
 import { h } from './dom.js';
 import { linesToText, pageHtml, siteCss } from '../core/generate.js';
 import { PICTURES } from '../core/pictures.js';
-import { TYPES } from '../core/types.js';
-import { page, pick, state } from '../state.js';
+import { TYPES, holds, whyNot } from '../core/types.js';
+import { addAt, dropAim, find, walk } from '../core/tree.js';
+import { addZone, dragFrom, dragging } from './drag.js';
+import { focusPicked } from './outline.js';
+import { commit, page, pick, state } from '../state.js';
 
 const dataUrl = Object.fromEntries(Object.entries(PICTURES).map(([id, p]) => [`images/${id}.svg`, 'data:image/svg+xml,' + encodeURIComponent(p.svg)]));
-let frame, cover, box, scroller, empty, byElement = new Map(), byId = new Map();
+let frame, cover, box, marks, dropMark, plus, menu, scroller, empty, toggle, byElement = new Map(), byId = new Map();
+const KEY = 'site-builder.outlines';
+let outlines = true;
+try { outlines = localStorage.getItem(KEY) !== 'off'; } catch { /* storage blocked: on */ }
 
 export function mountPreview(area, { onExample }) {
   // allow-same-origin lets the builder read the page; with no allow-scripts, nothing in the page can run
-  frame = h('iframe', { title: 'Preview of your page', sandbox: 'allow-same-origin', tabindex: '-1', srcdoc: '<!DOCTYPE html><html lang="en"><head><style></style></head><body></body></html>' });
+  frame = h('iframe', { title: 'Preview of your page', sandbox: 'allow-same-origin', tabindex: '-1', srcdoc: '<!DOCTYPE html><html lang="en"><head><style></style><style></style></head><body></body></html>' });
   box = h('div', { class: 'pickbox', hidden: true }, h('span', {}));
-  cover = h('div', { class: 'cover', onclick: (e) => {
-    const r = cover.getBoundingClientRect();
-    let el = frame.contentDocument.elementFromPoint(e.clientX - r.left, e.clientY - r.top);
-    while (el && !byElement.has(el)) el = el.parentElement;
-    pick(el ? byElement.get(el) : null);
-  } }, box);
+  marks = h('div', { class: 'marks' });
+  dropMark = h('div', { class: 'dropmark', hidden: true });
+  plus = h('button', { class: 'plus', type: 'button', tabindex: '-1', 'aria-label': 'Add something here', hidden: true, onclick: (e) => { e.stopPropagation(); openMenu(); } }, '+');
+  menu = h('div', { class: 'slotmenu', role: 'menu', 'aria-label': 'Add here', hidden: true, onkeydown: menuKeys });
+  cover = h('div', { class: 'cover', onpointermove: hover, onpointerleave: () => hideSlot(), onclick: (e) => {
+    if (e.target.closest('.slotmenu')) return;
+    if (!menu.hidden) return closeMenu();
+    pick(e.target.closest('[data-handle]')?.dataset.handle || hit(e.clientX, e.clientY));
+    focusPicked(); // so the outline's keys (Shift + arrows, Delete, Enter) work from here too
+  } }, marks, box, dropMark, plus, menu);
   empty = h('div', { class: 'empty' }, h('p', {}, h('strong', {}, 'Your page is empty.')), h('p', {}, 'Add a hero to start, or look at an example first.'),
     h('button', { class: 'main-button', 'data-do': 'example', onclick: onExample }, 'Start with an example'));
   scroller = h('div', { class: 'scroller' }, h('div', { class: 'sheet' }, frame, cover, empty));
-  area.append(scroller);
+  toggle = h('button', { 'data-do': 'outlines', 'aria-pressed': String(outlines), title: 'Show where each container is. Never part of your page.', onclick: () => {
+    outlines = !outlines; toggle.setAttribute('aria-pressed', String(outlines));
+    try { localStorage.setItem(KEY, outlines ? 'on' : 'off'); } catch { /* this visit only */ }
+    renderPreview(); showPicked(false);
+  } }, 'Outlines');
+  area.append(h('div', { class: 'viewbar' }, toggle, h('span', { class: 'hint' }, 'Drag to move. Shift + drag puts it inside.')), scroller);
+  dragFrom(cover, (e) => {
+    if (e.target.closest('.plus, .slotmenu')) return null;
+    closeMenu();
+    const id = e.target.closest('[data-handle]')?.dataset.handle || hit(e.clientX, e.clientY);
+    return id && { id };
+  });
+  addZone(zone);
+  addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target) && !cover.contains(e.target)) closeMenu(); });
   frame.addEventListener('load', () => { renderPreview(); showPicked(); });
   new ResizeObserver(() => { fit(); showPicked(false); }).observe(scroller);
 }
+
 export function renderPreview() {
-  const doc = frame.contentDocument;
-  if (!doc?.querySelector('style')) return;
+  const doc = frame.contentDocument, styles = doc?.querySelectorAll('style');
+  if (styles?.length !== 2) return;
   const html = new DOMParser().parseFromString(linesToText(pageHtml(page()).lines), 'text/html');
   for (const img of html.images) img.setAttribute('src', dataUrl[img.getAttribute('src')] || '');
-  doc.querySelector('style').textContent = linesToText(siteCss(state.project));
+  styles[0].textContent = linesToText(siteCss(state.project));
+  // an empty container has no height to point at, so while outlines show it gets some (here only, never in the code)
+  styles[1].textContent = outlines ? '.hero:empty, .card-row:empty, .card:empty, .site-footer:empty, ul:empty, ol:empty { min-height: 4rem; }' : '';
   doc.body.replaceChildren(...[...html.body.childNodes].map((n) => doc.importNode(n, true)));
   byElement = new Map(); byId = new Map();
   const match = (els, nodes) => nodes.forEach((n, i) => { byElement.set(els[i], n.id); byId.set(n.id, els[i]); if (n.children) match(els[i].children, n.children); });
   match(doc.body.children, page().children);
   empty.hidden = page().children.length > 0;
   for (const img of doc.images) if (!img.complete) img.onload = () => { fit(); showPicked(false); };
-  fit();
+  hideSlot(true); closeMenu(); fit();
 }
 function fit() {
   const body = frame.contentDocument?.body;
-  if (body) frame.style.height = Math.max(body.offsetHeight, scroller.clientHeight - 2) + 'px';
+  if (!body) return;
+  frame.style.height = Math.max(body.offsetHeight, scroller.clientHeight - 2) + 'px';
+  drawOutlines();
 }
+
+// Outlines round the containers, each with its name, which is also a handle: click it to pick, drag it to move
+const GAP = { hero: 4, cards: 8, card: 0, footer: 4, list: 2 };
+function drawOutlines() {
+  marks.replaceChildren();
+  if (!outlines) return;
+  for (const { node } of walk(page())) {
+    if (!holds(node.type) || !byId.has(node.id)) continue; // (not drawn yet: the frame is still loading)
+    const bare = !node.children.length;
+    if (node.type === 'list' && !bare) continue; // a list with things in it already looks like one
+    const r = rectOf(node.id), g = GAP[node.type];
+    marks.append(h('div', { class: 'mark', style: place({ left: r.left - g, top: r.top - g, width: r.width + 2 * g, height: r.height + 2 * g }) },
+      bare && h('span', { class: 'bare' }, 'Drop something here')),
+    h('span', { class: 'handle' + (node.type === 'cards' ? ' right' : ''), 'data-handle': node.id, title: 'Click to pick, drag to move',
+      style: node.type === 'cards' ? `left:${r.right - 10}px;top:${r.top - g}px` : `left:${r.left + 10}px;top:${r.top - g}px` }, TYPES[node.type].label));
+  }
+}
+const place = (r) => `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+
 export function showPicked(scroll = true) {
   const el = byId.get(state.picked);
   box.hidden = !el;
   if (!el) return;
-  const r = el.getBoundingClientRect(), n = page() && state.picked;
-  Object.assign(box.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-  box.firstChild.textContent = label(page().children, n);
-  if (scroll) {
-    if (r.top < scroller.scrollTop || r.bottom > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = Math.max(0, r.top - 40);
-  }
+  const r = el.getBoundingClientRect();
+  box.style.cssText = place(r);
+  box.firstChild.textContent = TYPES[find(page(), state.picked).node.type].label;
+  if (scroll && (r.top < scroller.scrollTop || r.bottom > scroller.scrollTop + scroller.clientHeight)) scroller.scrollTop = Math.max(0, r.top - 40);
 }
-const label = (list, id) => { for (const n of list) { if (n.id === id) return TYPES[n.type].label; const k = n.children && label(n.children, id); if (k) return k; } return ''; };
+
+// ---- Where things are ----
+const rectOf = (id) => byId.get(id).getBoundingClientRect();
+const kidsOf = (id) => (id ? find(page(), id).node : page()).children;
+const local = (x, y) => { const r = cover.getBoundingClientRect(); return [x - r.left, y - r.top]; };
+// The deepest thing on the page at a point in the window, or null for the page itself
+function hit(x, y) {
+  let el = frame.contentDocument.elementFromPoint(...local(x, y));
+  while (el && !byElement.has(el)) el = el.parentElement;
+  return el ? byElement.get(el) : null;
+}
+const nearest = (list, x, y) => {
+  const far = (n) => { const r = rectOf(n.id); return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); };
+  return list.reduce((best, n) => (far(n) < far(best) ? n : best));
+};
+const sameRow = (a, b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.height, b.height) / 2;
+// Do this thing and its neighbours sit side by side? From where they really are, so it follows wrapping and narrow screens
+function sideways(id) {
+  const { siblings, index, parent } = find(page(), id), r = rectOf(id);
+  if ([siblings[index - 1], siblings[index + 1]].some((n) => n && sameRow(r, rectOf(n.id)))) return true;
+  return parent?.type === 'cards' && siblings.some((n, i) => i && sameRow(rectOf(n.id), rectOf(siblings[i - 1].id)));
+}
+const sideAt = (id, x, y) => { const r = rectOf(id); return (sideways(id) ? x < (r.left + r.right) / 2 : y < (r.top + r.bottom) / 2) ? 'before' : 'after'; };
+// The line for "before" or "after" something: halfway to its neighbour, or just outside it at an end or a wrap
+function lineFor(id, where) {
+  const { siblings, index } = find(page(), id), r = rectOf(id), after = where === 'after', x = sideways(id);
+  const next = siblings[index + (after ? 1 : -1)], n = next && rectOf(next.id), beside = n && sameRow(r, n);
+  if (x) {
+    const edge = after ? r.right : r.left, at = beside ? (edge + (after ? n.left : n.right)) / 2 : edge + (after ? 8 : -8);
+    return { upright: true, left: at - 2, top: r.top, width: 4, height: r.height };
+  }
+  const edge = after ? r.bottom : r.top, other = n && (after ? n.top : n.bottom), at = n && !beside && Math.abs(other - edge) < 80 ? (edge + other) / 2 : edge + (after ? 8 : -8);
+  const up = byId.get(id).parentElement.getBoundingClientRect(), inline = r.width < up.width / 2; // a small button's line is still easy to see
+  return { left: r.left, top: at - 2, width: inline ? Math.min(up.right - r.left, Math.max(r.width, 160)) : r.width, height: 4 };
+}
+
+// ---- The preview as somewhere to drop (ui/drag.js) ----
+const zone = {
+  get el() { return cover; },
+  get scroller() { return scroller; },
+  aim(cx, cy, what, inside) {
+    const [x, y] = local(cx, cy), type = what.type || find(page(), what.id).node.type;
+    let over = hit(cx, cy);
+    const beside = (id) => (id === what.id ? { stay: true } : { id, where: sideAt(id, x, y), over });
+    if (!over) { // the page itself: between two sections, or past the last one
+      const list = page().children, why = whyNot('page', type);
+      if (inside && list.length) return { why: 'Point at something to put it inside.' };
+      if (!list.length) return why ? { why } : { id: null, where: 'inside' };
+      const n = nearest(list, x, y);
+      if (!why) return beside(n.id);
+      over = n.id;
+    }
+    const a = dropAim(page(), what, over, inside);
+    if (a.near) return beside(nearest(kidsOf(a.near), x, y).id);
+    return a.where === 'beside' ? beside(a.id) : a;
+  },
+  show(a) {
+    if (slot) hideSlot(true);
+    dropMark.hidden = !a;
+    if (!a) return;
+    const inside = a.where === 'inside';
+    dropMark.className = 'dropmark' + (inside ? ' inside' : '');
+    dropMark.style.cssText = place(inside ? (a.id ? rectOf(a.id) : { left: 0, top: 0, width: cover.clientWidth, height: cover.clientHeight }) : lineFor(a.id, a.where));
+  },
+  clear() { dropMark.hidden = true; },
+};
+
+// ---- + slots: point at a gap to add something exactly there ----
+let slot = null, leaving = 0;
+function hover(e) {
+  if (dragging() || !menu.hidden || e.pointerType === 'touch') return;
+  if (e.target === plus) return clearTimeout(leaving);
+  const s = outlines && !e.target.closest('[data-handle]') ? slotAt(e.clientX, e.clientY) : null;
+  if (!s) return hideSlot();
+  clearTimeout(leaving); leaving = 0;
+  if (slot && slot.parent === s.parent && slot.index === s.index) return;
+  slot = s;
+  const l = s.line;
+  plus.hidden = false;
+  plus.style.left = l.left + l.width / 2 + 'px'; plus.style.top = l.top + l.height / 2 + 'px';
+  dropMark.hidden = !!s.bare; dropMark.className = 'dropmark thin'; dropMark.style.cssText = place(l);
+}
+function slotAt(cx, cy) {
+  const parent = hit(cx, cy), [x, y] = local(cx, cy);
+  if (parent && !holds(find(page(), parent).node.type)) return null; // on a heading or a picture, not in a gap
+  const list = kidsOf(parent);
+  if (!list.length) { if (!parent) return null; const r = rectOf(parent); return { parent, index: 0, bare: true, line: { left: r.right - 60, top: r.top, width: 60, height: r.height } }; }
+  const id = nearest(list, x, y).id, where = sideAt(id, x, y), line = lineFor(id, where);
+  const off = line.upright ? Math.abs(x - line.left - 2) : Math.abs(y - line.top - 2);
+  if (off > 12) return null;
+  return { parent, index: list.findIndex((n) => n.id === id) + (where === 'after' ? 1 : 0), line };
+}
+function hideSlot(at_once = false) {
+  if (!slot || (leaving && !at_once)) return;
+  const go = () => { leaving = 0; if (!menu.hidden) return; slot = null; plus.hidden = true; if (!dragging()) dropMark.hidden = true; };
+  if (at_once) { clearTimeout(leaving); go(); } else leaving = setTimeout(go, 250); // time to reach the +
+}
+function openMenu() {
+  const parent = slot.parent ? find(page(), slot.parent).node.type : 'page', { index } = slot, into = slot.parent;
+  menu.replaceChildren(...holds(parent).map((type) => h('button', { role: 'menuitem', type: 'button', 'data-slot-add': type, onclick: () => {
+    closeMenu();
+    commit(() => { state.picked = addAt(page(), type, into, index).id; }, { message: `Added: ${TYPES[type].label}.` });
+    focusPicked();
+  } }, TYPES[type].label)));
+  menu.hidden = false;
+  const left = Math.min(plus.offsetLeft + 18, cover.clientWidth - menu.offsetWidth - 6), low = scroller.scrollTop + scroller.clientHeight - menu.offsetHeight - 6;
+  menu.style.left = Math.max(6, left) + 'px'; menu.style.top = Math.max(scroller.scrollTop + 6, Math.min(plus.offsetTop, low)) + 'px';
+  menu.firstChild.focus({ preventScroll: true });
+}
+function closeMenu() { if (menu.hidden) return; menu.hidden = true; hideSlot(true); }
+function menuKeys(e) {
+  const all = [...menu.children], at = all.indexOf(document.activeElement);
+  if (e.key === 'Escape') { closeMenu(); focusPicked(); } else if (e.key === 'ArrowDown') all[(at + 1) % all.length].focus();
+  else if (e.key === 'ArrowUp') all[(at - 1 + all.length) % all.length].focus(); else return;
+  e.preventDefault(); e.stopPropagation();
+}

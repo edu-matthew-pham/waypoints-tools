@@ -13,8 +13,13 @@ Builder is for events and state, Site Builder is for structure and flow. Not on 
 
 ## Using it
 
-- Click something in **Add** to put it inside, or after, what's picked. Or drag it onto the outline.
-- Move with the arrows above the outline, by dragging, or with **Shift + an arrow key**: up, down, in (→) and out (←).
+- Click something in **Add** to put it inside, or after, what's picked. Or drag it into the
+  outline or the preview.
+- **Dragging has one rule everywhere:** it lands **beside** what you point at, or **inside** it while **Shift** is held. The
+  label says which before you let go; Escape puts it back. By touch, press and hold first.
+- In the preview, dashed **outlines** show the containers (the button above turns them off). Drag one by its name, or point
+  at a gap and press **+** to add something exactly there.
+- Move with the arrows above the outline, or with **Shift + an arrow key**: up, down, in (→) and out (←).
   Arrow keys alone walk the outline. Delete removes, Enter goes to the properties, Ctrl + Z undoes.
 - Picking in the outline, the preview or the code marks the same thing in all three.
 - The site is kept in this browser (localStorage). There's no Save or Open yet.
@@ -28,6 +33,7 @@ Builder is for events and state, Site Builder is for structure and flow. Not on 
     src/core/pictures.js   the four built-in pictures (drawn for this tool)
     src/state.js           the open project, what's picked, undo, autosave
     src/ui/                outline, preview, properties, code view
+    src/ui/drag.js         the one drag that Add, the outline and the preview share
     src/app.js             the page: top bar, and keeping the parts in step
     ../shared/zip.js       the zip writer, shared with App Builder
 
@@ -44,6 +50,13 @@ from it and never read back.
 ## Choices worth knowing
 
 - **Button is a link** (`<a class="button">`): it takes you somewhere. A real `<button>` needs behaviour, which comes later.
+- **Where you point never decides beside or inside.** Guessing from the edge or the middle is what makes drop lines
+  unreliable, so only Shift does (`dropAim` in `tree.js`). If something can't go at that level, the nearest level out where it
+  can is used. The one exception is an empty container, which takes a plain drop, as there's nothing in it to be beside. A
+  browser test drags to points all over the page and checks that what lands is what the label said.
+- **Block and inline are left to the browser.** Links and buttons sit side by side; headings and paragraphs stack. The drop
+  line is upright or flat from where things really are, so it follows wrapping and narrow screens.
+- **Outlines, slots and lines are drawn over the preview**, never in the page, so they can't reach the code.
 - **The preview runs no scripts.** Its frame is sandboxed, what students type is always text, and links to `javascript:`
   and similar become `#`.
 - **CSS is only written for what's used**, so adding a hero adds the hero's rules, and a fourth card adds nothing.

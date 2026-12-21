@@ -71,6 +71,29 @@ export function add(page, selectedId, type) {
   return n;
 }
 
+// The drag rule. Dragging lands beside what's pointed at; with Shift (inside = true) it lands inside it. Where on the thing
+// you point never changes which: it only picks the side. The one exception is an empty container, which has nothing in it
+// to be beside, so a plain drag goes in. If it can't go at that level, the nearest level out where it can is used.
+// Returns { id, where: 'inside' | 'beside' }, { near: id } (beside whichever of that container's children is nearest: a
+// card over the gap in a card row), { stay: true } (over itself), or { why }.
+export function dropAim(page, what, targetId, inside = false) {
+  const moving = what.id && find(page, what.id)?.node, type = moving ? moving.type : what.type;
+  const target = find(page, targetId);
+  if (!target) return { why: 'That’s no longer on the page.' };
+  if (moving && contains(moving, targetId)) return { stay: true };
+  const chain = [];
+  for (let f = target; f; f = f.parent && find(page, f.parent.id)) chain.push(f);
+  if (inside) {
+    const into = chain.find((f) => !whyNot(f.node.type, type));
+    return into ? { id: into.node.id, where: 'inside' } : { why: whyNot(target.node.type, type) };
+  }
+  if (target.node.children?.length === 0 && !whyNot(target.node.type, type)) return { id: targetId, where: 'inside' };
+  const beside = chain.find((f) => !whyNot(typeOf(f.parent), type));
+  if (beside) return { id: beside.node.id, where: 'beside' };
+  const near = chain.find((f) => f.node.children?.length && !whyNot(f.node.type, type));
+  return near ? { near: near.node.id } : { why: whyNot('page', type) };
+}
+
 // Dropping beside or inside a node (targetId null = the page). where: before | after | inside. what: { id } or { type }
 export function dropPlace(page, what, targetId, where) {
   const moving = what.id && find(page, what.id);
@@ -88,6 +111,12 @@ export function drop(page, what, targetId, where) {
   const place = dropPlace(page, what, targetId, where);
   if (place.why) return null;
   return what.id ? relocate(page, what.id, place) : insert(page, newNode(what.type), place);
+}
+// A new `type` at an exact place (a + slot). parentId null = the page.
+export function addAt(page, type, parentId, index) {
+  const parent = parentId ? find(page, parentId)?.node : null;
+  if ((parentId && !parent) || whyNot(typeOf(parent), type)) return null;
+  return insert(page, newNode(type), { parent, index });
 }
 const insert = (page, node, { parent, index }) => { (parent || page).children.splice(index, 0, node); return node; };
 function relocate(page, id, { parent, index }) {

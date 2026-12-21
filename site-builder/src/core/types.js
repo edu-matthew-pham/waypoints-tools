@@ -79,6 +79,15 @@ function card(picture, alt, title) {
     { type: 'paragraph', props: { text: 'A sentence about it.' } }] };
 }
 
+// A node in a few words, to tell one card from another: Card “Grow”
+export function describe(node) {
+  if (!node) return 'the page';
+  const words = (n) => n.props.text || (n.type === 'image' ? n.props.alt : '') || '';
+  const inside = (n) => words(n) || (n.children || []).map((c) => (c.type === 'image' ? '' : inside(c))).find(Boolean) || '';
+  const text = holds(node.type) && node.type !== 'card' ? '' : inside(node); // a whole section's name is enough
+  return TYPES[node.type].label + (text ? ` “${text.length > 22 ? text.slice(0, 20).trimEnd() + '…' : text}”` : '');
+}
+
 export const PAGE_HOLDS = [...BASIC, 'hero', 'cards', 'footer'];
 export const holds = (type) => (type === 'page' ? PAGE_HOLDS : TYPES[type]?.holds);
 

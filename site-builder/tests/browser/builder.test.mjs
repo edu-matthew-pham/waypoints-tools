@@ -85,19 +85,149 @@ test('the keyboard alone: walk, move up, down, in and out, delete, undo', async 
   assert.deepEqual(p.errors, []);
 });
 
-test('dragging: from Add into a card, from card to card, and a wrong place says why', async () => {
-  const p = await open({ example: true, view: [1366, 1100] }); // tall, so no row has to be scrolled to mid-drag
-  await p.dragAndDrop('.tile[data-add=list]', '[role=treeitem]:has(code:text-is("article.card"))');
+const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('site-builder.project')).pages[0]);
+// Press on a, move to a point, and read what the label says will happen
+async function carry(p, from, x, y, { shift = false } = {}) {
+  await p.mouse.move(from.x, from.y); await p.mouse.down();
+  await p.mouse.move(from.x + 8, from.y + 8); await p.mouse.move(x, y, { steps: 2 });
+  if (shift) await p.keyboard.down('Shift');
+  return p.$eval('.ghost', (g) => ({ text: g.children[1].textContent, where: g.dataset.where, target: g.dataset.target }));
+}
+async function letGo(p, { shift = false } = {}) { await p.mouse.up(); if (shift) await p.keyboard.up('Shift'); await p.waitForTimeout(60); }
+const middle = (b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+const centre = async (l) => middle(await l.boundingBox());
+
+test('dragging in the outline: beside, or inside with Shift, and a wrong place says why', async () => {
+  const p = await open({ example: true, view: [1366, 1100] });
+  const card = p.locator('[role=treeitem]:has(code:text-is("article.card"))').first(), tile = (t) => p.locator(`.tile[data-add=${t}]`);
+  const at = await centre(card);
+  // a list can't be beside a card, so a plain drag lands beside the whole card row; with Shift, inside the card
+  assert.equal((await carry(p, await centre(tile('list')), at.x, at.y)).text, 'Before Card row');
+  await p.keyboard.down('Shift');
+  assert.equal(await p.textContent('.ghost span'), 'Inside Card “Grow”');
+  await letGo(p, { shift: true });
   assert.deepEqual((await outline(p)).slice(6, 13), ['3 Card', '4 Image', '4 Heading', '4 Paragraph', '4 List', '5 List item', '5 List item']);
-  const row = await item(p, 'Record').boundingBox();
-  await item(p, 'Grow').dragTo(item(p, 'Record'), { targetPosition: { x: 80, y: row.height - 3 } });
+  // a heading from one card to another
+  const to = await item(p, 'Record').boundingBox();
+  await carry(p, await centre(item(p, 'Grow')), to.x + 80, to.y + to.height - 4); await letGo(p);
   assert.equal(await picked(p), 'Heading|Grow');
   assert.match(await codeText(p), /<h2>Record<\/h2>\n\s+<h2>Grow<\/h2>/);
-  const before = await outline(p);
-  await p.dragAndDrop('.tile[data-add=hero]', '[role=treeitem]:has(code:text-is("article.card"))');
+  // Shift, somewhere it can't go
+  const before = await outline(p), h1 = await centre(item(p, 'Come outside'));
+  assert.match((await carry(p, await centre(tile('hero')), h1.x, h1.y, { shift: true })).text, /A hero is a whole section/);
+  await letGo(p, { shift: true });
   assert.deepEqual(await outline(p), before);
   assert.match(await message(p), /A hero is a whole section/);
   assert.deepEqual(p.errors, []);
+});
+
+test('dragging in the preview: what lands is always what the label said', async () => {
+  const p = await open({ example: true, view: [1500, 1700] });
+  // a second button and a link beside the first, and an empty card, so side-by-side and empty places are swept too
+  await item(p, 'See what we do').click();
+  await p.click('.tile[data-add=button]'); await p.click('.tile[data-add=link]');
+  await p.locator('[role=treeitem]:has(code:text-is("article.card"))').last().click();
+  for (let i = 0; i < 3; i++) { await item(p, ['Green hills', 'Explore', 'Take a longer'][i]).click(); await p.keyboard.press('Delete'); }
+  await p.locator('.scroller').evaluate((s) => { s.scrollTop = 0; });
+  const area = await p.locator('.cover').boundingBox(), start = JSON.stringify(await saved(p)), seen = { before: 0, after: 0, inside: 0, none: 0 };
+  const sources = [p.locator('.tile[data-add=paragraph]'), p.locator('.tile[data-add=hero]'), p.locator('.handle', { hasText: /^Card$/ }).first(), p.locator('.handle', { hasText: 'Footer' })];
+  let n = 0;
+  for (const shift of [false, true]) for (const source of sources) for (let fy = 0.03; fy < 1; fy += 0.085) {
+    const fx = [0.07, 0.31, 0.5, 0.74, 0.95][n++ % 5], from = await centre(source);
+    const said = await carry(p, from, area.x + area.width * fx, area.y + area.height * fy, { shift });
+    await letGo(p, { shift });
+    const now = await saved(p), where = `${said.text} (shift ${shift}, ${fx.toFixed(2)}, ${fy.toFixed(2)})`;
+    if (!said.where) { assert.equal(JSON.stringify(now), start, where); seen.none++; continue; }
+    seen[said.where]++;
+    if (shift) assert.equal(said.where, 'inside', where);
+    const list = (parent) => { for (const k of parent.children || []) { if (k.id === said.target) return { siblings: parent.children, node: k }; const r = list(k); if (r) return r; } return null; };
+    const { siblings, node } = list(now), id = await p.$eval('[role=treeitem][aria-selected=true]', (r) => r.dataset.id);
+    const landed = said.where === 'inside' ? node.children.at(-1) : siblings[siblings.indexOf(node) + (said.where === 'after' ? 1 : -1)];
+    assert.equal(landed?.id, id, where);
+    if (JSON.stringify(now) !== start) await p.click('[data-do=undo]');
+    assert.equal(JSON.stringify(await saved(p)), start, 'undone: ' + where);
+  }
+  assert.ok(seen.before > 5 && seen.after > 5 && seen.inside > 5, JSON.stringify(seen));
+  assert.deepEqual(p.errors, []);
+});
+
+test('the drop line is upright between things side by side and flat between stacked ones, and follows wrapping', async () => {
+  const p = await open({ example: true, view: [1700, 1300] });
+  const shape = async () => { const b = await p.locator('.dropmark').boundingBox(); return b.height > b.width ? 'upright' : 'flat'; };
+  const card = (n) => frame(p).locator('.card').nth(n).boundingBox(), handle = p.locator('.handle', { hasText: /^Card$/ }).last();
+  let b = await card(0);
+  assert.match((await carry(p, await centre(handle), b.x + b.width - 6, b.y + 60)).text, /^After Card/); assert.equal(await shape(), 'upright');
+  await p.keyboard.press('Escape'); await letGo(p);
+  assert.match(await message(p), /Put back/);
+  const h = await frame(p).locator('h1').boundingBox();
+  await carry(p, await centre(p.locator('.tile[data-add=button]')), h.x + 50, h.y + 4); assert.equal(await shape(), 'flat');
+  await p.keyboard.press('Escape'); await letGo(p);
+  // a narrow window: one card per row, so the same drag is now above and below
+  await p.setViewportSize({ width: 1010, height: 1500 }); await p.waitForTimeout(150);
+  b = await card(0);
+  await carry(p, await centre(handle), b.x + b.width / 2, b.y + b.height - 6); assert.equal(await shape(), 'flat');
+  await p.keyboard.press('Escape'); await letGo(p);
+  assert.deepEqual(p.errors, []);
+});
+
+test('+ slots: add exactly there, with only what can go there; none of it in the code', async () => {
+  const p = await open({ example: true });
+  const hero = await frame(p).locator('.hero').boundingBox();
+  await p.mouse.move(hero.x + hero.width / 2, hero.y + hero.height + 14); await p.click('.plus');
+  assert.ok(!(await p.locator('[data-slot-add=card]').count()) && await p.locator('[data-slot-add=footer]').count());
+  await p.click('[data-slot-add=heading]');
+  assert.deepEqual((await outline(p)).filter((r) => r[0] === '2'), ['2 Hero', '2 Heading', '2 Card row', '2 Footer']);
+  // between the cards: only a card
+  const [a, b] = [await frame(p).locator('.card').nth(0).boundingBox(), await frame(p).locator('.card').nth(1).boundingBox()];
+  await p.mouse.move((a.x + a.width + b.x) / 2, a.y + a.height / 2); await p.click('.plus');
+  assert.deepEqual(await p.$$eval('.slotmenu button', (l) => l.map((x) => x.textContent)), ['Card']);
+  await p.keyboard.press('Enter');
+  assert.equal(await picked(p), 'Card|');
+  assert.equal((await saved(p)).children[2].children.length, 4);
+  assert.match(await codeText(p), /<h2>Grow<\/h2>[\s\S]*<h2>New card<\/h2>[\s\S]*<h2>Record<\/h2>/);
+  assert.doesNotMatch(await codeText(p), /Drop something|handle|dropmark|min-height/);
+  assert.deepEqual(p.errors, []);
+});
+
+test('outlines: an empty container can be dropped into, and the switch is remembered', async () => {
+  const p = await open();
+  await p.click('.tile[data-add=footer]'); await item(p, 'Made by me').click(); await p.keyboard.press('Delete');
+  assert.equal(await p.textContent('.bare'), 'Drop something here');
+  const box = await centre(p.locator('.bare'));
+  assert.equal((await carry(p, await centre(p.locator('.tile[data-add=link]')), box.x, box.y)).text, 'Inside Footer'); await letGo(p);
+  assert.deepEqual(await outline(p), ['1 Page', '2 Footer', '3 Link']);
+  await p.click('[data-do=outlines]');
+  assert.equal(await p.locator('.mark, .handle').count(), 0);
+  await p.reload();
+  assert.equal(await p.getAttribute('[data-do=outlines]', 'aria-pressed'), 'false');
+  assert.deepEqual(p.errors, []);
+});
+
+test('after picking in the preview, the keys work: Shift + arrows move it, Delete removes it', async () => {
+  const p = await open({ example: true });
+  await frame(p).locator('h1').evaluate(() => {}); // loaded
+  const h = await centre(frame(p).locator('h1'));
+  await p.mouse.click(h.x, h.y);
+  await p.keyboard.press('Shift+ArrowDown');
+  assert.deepEqual((await outline(p)).slice(1, 5), ['2 Hero', '3 Paragraph', '3 Heading', '3 Button']);
+  await p.keyboard.press('Delete');
+  assert.deepEqual((await outline(p)).slice(1, 4), ['2 Hero', '3 Paragraph', '3 Button']);
+});
+
+test('by touch: press and hold to drag; a quick swipe does not', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 }, hasTouch: true });
+  await ctx.route(URL_ + '**', (r) => r.fulfill({ contentType: 'text/html', body: HTML }));
+  const p = await ctx.newPage(); await p.goto(URL_); await p.tap('[data-do=example]');
+  const cdp = await ctx.newCDPSession(p), touch = (type, pt) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pt ? [pt] : [] });
+  const from = await centre(p.locator('.tile[data-add=paragraph]')), to = await centre(frame(p).locator('h1')), before = await outline(p);
+  await touch('touchStart', from); await touch('touchMove', { x: from.x + 40, y: from.y + 40 }); await touch('touchMove', to); await touch('touchEnd');
+  assert.deepEqual(await outline(p), before);
+  await touch('touchStart', from); await p.waitForTimeout(450);
+  await touch('touchMove', { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); await touch('touchMove', to);
+  assert.match(await p.textContent('.ghost span'), /^(Before|After) Heading/);
+  await touch('touchEnd'); await p.waitForTimeout(80);
+  assert.equal((await outline(p)).length, before.length + 1);
+  await ctx.close();
 });
 
 test('typing in a box is one undo step; a used id is refused', async () => {
