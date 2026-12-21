@@ -12,7 +12,7 @@
 // Messages go only to, and are only taken from, the embedding page's origin when it is on the allow list.
 import { sheetText } from './core/sheet-text.js';
 import { checkProject } from './core/project.js';
-import { parseTests, runTests, explain } from './edu/behaviour-tests.js';
+import { parseTests, runTests, explain, checkText } from './edu/behaviour-tests.js';
 
 const ALLOWED = [/^https:\/\/([a-z0-9-]+\.)*learningwaypoints\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const embedded = window.parent !== window;
@@ -42,7 +42,7 @@ const testReport = (project) => wpTests && Object.fromEntries(Object.entries(wpT
 let reported = false;
 const sendWp = (project) => {
   if (!wpId || !target) return;
-  const msg = { wp: 'run', kind: 'appbuilder', id: wpId, status: 'done', quiet: !reported, code: sheetText(project) };
+  const msg = { wp: 'run', kind: 'appbuilder', id: wpId, status: 'done', quiet: !reported, code: checkText(project) }; // + the student's own tests (2.8.1)
   const tests = testReport(project);
   if (tests) msg.tests = tests;
   try { window.parent.postMessage(msg, target); } catch { /* gone */ }

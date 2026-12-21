@@ -876,6 +876,11 @@ screen and took the keyboard focus with it, so an app such as a reaction timer (
 it was clicked again; the app now takes the focus back (`ui/stage.js`, test `keys-focus`). `tools/app-steps.mjs` gains
 `key:` and `click: [Name, n]`.
 
+**2.8.1 (22 Dec 2026):** lesson checks can see the student's own tests. The text a lesson's checks read (the page's
+report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
+(passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
+reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
 **2.8.0 (22 Dec 2026):** a **Tests** tab (Design · Events · Map · Tests · Run). Students write tests for their own app,
 in the same form as a lesson's ```test blocks (`Test:` / `- steps` / `Expect:` / `- lines`), and see which pass and,
 for a failing one, what happened. Tests are saved in the app as `project.tests` (text; older apps have none, and

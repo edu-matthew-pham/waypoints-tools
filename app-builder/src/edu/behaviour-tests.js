@@ -22,7 +22,7 @@
 //         · The screen is Details · The background is dark|light · Star has 3 copies
 // The prototype's standalone form (# Test name / ## Steps / ## Expect) is read too.
 import { Runtime } from '../core/runtime.js';
-import { itemText } from '../core/sheet-text.js';
+import { itemText, sheetText } from '../core/sheet-text.js';
 import { functionsOf } from '../core/functions.js';
 import { allScreensEvents } from '../core/shared.js';
 import { matchLine, nameKinds } from '../core/event-text-read.js';
@@ -443,4 +443,19 @@ export function lessonTests(raw) {
     } else add(`step-${sec}`, body);
   }
   return out;
+}
+
+// The text lesson checks read (2.8.1): the app's sheet text, then one line per test the student wrote in the Tests
+// tab: "test: Save adds the minutes (passes)", "(fails)", or "(planned)" for a sketch. An app with no tests reads
+// exactly as sheetText, so every check that was written before tests existed reads the same.
+export function checkText(project) {
+  const text = sheetText(project);
+  const own = String(project?.tests || '');
+  if (!own.trim()) return text;
+  const { tests, sketches } = parseTests(own);
+  const { tests: _t, ...app } = project;
+  let results = [];
+  try { results = runTests(app, tests); } catch { results = tests.map((t) => ({ name: t.name, pass: false })); }
+  const lines = [...results.map((r) => `test: ${r.name} (${r.pass ? 'passes' : 'fails'})`), ...sketches.map((k) => `test: ${k.name} (planned)`)];
+  return lines.length ? text + '\n' + lines.join('\n') : text;
 }

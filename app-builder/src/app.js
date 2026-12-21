@@ -19,6 +19,7 @@ import { checkInLink } from '../../progress/link.js';
 import { parseSource, loadStarter, loadRef, solutionRef, tutorialUrl, TUTORIAL_LIST, tutorialSections } from './edu/tutorial.js';
 import { startTutorial } from './ui/tutorial-panel.js';
 import { sheetText } from './core/sheet-text.js';
+import { checkText } from './edu/behaviour-tests.js'; // sheet text + the student's own tests, for lesson checks (2.8.1)
 import { readEventText } from './core/event-text-read.js';
 import { addBuiltinSounds, sources } from './core/assets.js';
 import { projectMedia, useMedia, Player, localStore } from './player.js';
@@ -935,7 +936,7 @@ if (agentAllowed()) {
 
 if (lesson) tutorialTitle = lesson.title || '';
 if (carried?.progress) carryOn(carried); // a step for a tutorial that isn't open here
-if (lesson) tutorial = startTutorial({ tutorial: lesson, id: tutorialLink.id, lessonUrl: tutorialLink.url, getSheet: () => sheetText(S.project), getTab: () => S.tab, getProject: () => S.project, store,
+if (lesson) tutorial = startTutorial({ tutorial: lesson, id: tutorialLink.id, lessonUrl: tutorialLink.url, getSheet: () => checkText(S.project), getTab: () => S.tab, getProject: () => S.project, store,
   getNav: () => ({ tab: S.tab, screenId: S.screenId, sheet: S.sheet, selId: S.selId }),
   onTutorials: () => tutorialList(), onShare: () => shareApp(), onCheckIn: (finished) => checkIn(lesson, finished),
   onRestore: (p) => loadProject(p, { toRecent: false }),

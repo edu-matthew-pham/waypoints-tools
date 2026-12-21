@@ -307,3 +307,14 @@ test('the Data view puts each data store level with the events that use it, unte
   assert.equal(L.stores[0].y, (L.procs[0].y + L.procs[1].y) / 2);
   assert.ok(L.user.h > L.procs[2].y);
 });
+
+// ---------- 2.8.1: lesson checks can read the student's own tests ----------
+import { checkText } from '../src/edu/behaviour-tests.js';
+import { sheetText } from '../src/core/sheet-text.js';
+test('checkText is the sheet text, plus a line per test: passes, fails or planned', () => {
+  const p = app(PRACTICE);
+  assert.equal(checkText(p), sheetText(p)); // no tests: exactly as before
+  const t = checkText({ ...p, tests: TESTS + '\n\nTest: Clear\nI press Clear and it empties.' });
+  assert.ok(t.startsWith(sheetText(p)));
+  assert.deepEqual(t.split('\n').filter((l) => l.startsWith('test: ')), ['test: Save adds the minutes (passes)', 'test: Reset clears the minutes (fails)', 'test: Clear (planned)']);
+});
