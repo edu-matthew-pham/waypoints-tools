@@ -217,7 +217,7 @@ test('after picking in the preview, the keys work: Shift + arrows move it, Delet
 test('by touch: press and hold to drag; a quick swipe does not', async () => {
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 }, hasTouch: true });
   await ctx.route(URL_ + '**', (r) => r.fulfill({ contentType: 'text/html', body: HTML }));
-  const p = await ctx.newPage(); await p.goto(URL_); await p.tap('[data-do=example]');
+  const p = await ctx.newPage(); p.setDefaultTimeout(5000); await p.goto(URL_); await p.tap('[data-do=example]');
   const cdp = await ctx.newCDPSession(p), touch = (type, pt) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pt ? [pt] : [] });
   const from = await centre(p.locator('.tile[data-add=paragraph]')), to = await centre(frame(p).locator('h1')), before = await outline(p);
   await touch('touchStart', from); await touch('touchMove', { x: from.x + 40, y: from.y + 40 }); await touch('touchMove', to); await touch('touchEnd');

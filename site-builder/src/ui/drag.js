@@ -13,6 +13,9 @@ let now = null; // the drag under way: { what, x, y, shift, zone, aim, ghost, fr
 export const dragging = () => now?.what || null;
 
 export function dragFrom(el, getWhat) {
+  // No scrolling once a drag has started. Always listening, not added as the finger lands: by then the browser may already
+  // have decided it's a scroll, and cancels the drag
+  el.addEventListener('touchmove', (t) => { if (now && t.cancelable) t.preventDefault(); }, { passive: false });
   el.addEventListener('pointerdown', (e) => {
     if (e.button || now || !e.isPrimary) return;
     const what = getWhat(e);
@@ -36,18 +39,17 @@ export function dragFrom(el, getWhat) {
       if (k.key === 'Escape' && k.type === 'keydown') { k.preventDefault(); k.stopPropagation(); done(); say('Put back where it was.'); }
       if (k.key === 'Shift') { now.shift = k.type === 'keydown'; aim(); }
     };
-    const still = (t) => { if (now) t.preventDefault(); }; // no scrolling or long-press menu once a drag has started
-    const menu = (c) => { if (touch) c.preventDefault(); };
+    const menu = (c) => { if (touch) c.preventDefault(); }; // no long-press menu either
     const done = () => {
       clearTimeout(timer); timer = 0;
       removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel);
       removeEventListener('keydown', key, true); removeEventListener('keyup', key, true);
-      removeEventListener('touchmove', still); removeEventListener('contextmenu', menu);
+      removeEventListener('contextmenu', menu);
       if (now) end();
     };
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', cancel);
     addEventListener('keydown', key, true); addEventListener('keyup', key, true);
-    addEventListener('touchmove', still, { passive: false }); addEventListener('contextmenu', menu);
+    addEventListener('contextmenu', menu);
   });
 }
 
