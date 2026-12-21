@@ -1,0 +1,95 @@
+// What a page can be made of (data). Each type is one HTML element, or a component: basic elements grouped in one
+// element with a class. No DOM here.
+//
+//   label     its name in the outline and the Add menu
+//   about     one plain sentence for the properties panel
+//   group     'element' or 'component' in the Add menu; none = only added inside its parent (a card, a list item)
+//   component the name in its code comment ("Component: Hero")
+//   holds     the types it can contain (missing = it contains nothing)
+//   fields    what the properties panel edits: { name, label, kind: text | long | choice | picture | link | anchor }
+//   start()   a new one's props and children
+
+const BASIC = ['heading', 'paragraph', 'image', 'list', 'link', 'button'];
+
+export const TYPES = {
+  heading: {
+    label: 'Heading', group: 'element', about: 'A title. Level 1 is the page’s main heading; level 2 starts a section, and level 3 is inside a section.',
+    fields: [{ name: 'text', label: 'Text', kind: 'text' }, { name: 'level', label: 'Level', kind: 'choice', options: [['1', '1 (main heading)'], ['2', '2 (section)'], ['3', '3 (inside a section)']] }],
+    start: () => ({ props: { text: 'New heading', level: '2' } }),
+  },
+  paragraph: {
+    label: 'Paragraph', group: 'element', about: 'Ordinary writing.',
+    fields: [{ name: 'text', label: 'Text', kind: 'long' }],
+    start: () => ({ props: { text: 'Write something here.' } }),
+  },
+  image: {
+    label: 'Image', group: 'element', about: 'A picture, kept in the images folder beside your page.',
+    fields: [{ name: 'picture', label: 'Picture', kind: 'picture' }, { name: 'alt', label: 'Description (alt text)', kind: 'text', hint: 'Read aloud to people who can’t see the picture. Leave it empty only if the picture is just decoration.' }],
+    start: () => ({ props: { picture: 'hills', alt: 'Green hills under a morning sun' } }),
+  },
+  list: {
+    label: 'List', group: 'element', about: 'Bullet points, or numbered steps.', holds: ['item'],
+    fields: [{ name: 'kind', label: 'Kind', kind: 'choice', options: [['bullets', 'Bullet points'], ['numbers', 'Numbers']] }],
+    start: () => ({ props: { kind: 'bullets' }, children: [{ type: 'item', props: { text: 'First item' } }, { type: 'item', props: { text: 'Second item' } }] }),
+  },
+  item: {
+    label: 'List item', about: 'One line of a list.',
+    fields: [{ name: 'text', label: 'Text', kind: 'text' }],
+    start: () => ({ props: { text: 'New item' } }),
+  },
+  link: {
+    label: 'Link', group: 'element', about: 'Text that goes somewhere when it’s clicked.',
+    fields: [{ name: 'text', label: 'Text', kind: 'text' }, { name: 'href', label: 'Goes to', kind: 'link' }],
+    start: () => ({ props: { text: 'Find out more', href: 'https://example.com' } }),
+  },
+  button: {
+    label: 'Button', group: 'element', about: 'A link that looks like a button. In HTML, something that takes you somewhere is a link (<a>), even when it looks like a button.',
+    fields: [{ name: 'text', label: 'Text', kind: 'text' }, { name: 'href', label: 'Goes to', kind: 'link' }],
+    start: () => ({ props: { text: 'Click me', href: 'https://example.com' } }),
+  },
+  hero: {
+    label: 'Hero', group: 'component', component: 'Hero', about: 'The big opening section: what the page is about and what to do first.', holds: BASIC,
+    fields: [{ name: 'layout', label: 'Layout', kind: 'choice', options: [['left', 'Left'], ['centred', 'Centred']] }, { name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }],
+    start: () => ({ props: { layout: 'left', anchor: '' }, children: [
+      { type: 'heading', props: { text: 'Say what your site is about', level: '1' } },
+      { type: 'paragraph', props: { text: 'One or two sentences that make someone want to keep reading.' } },
+      { type: 'button', props: { text: 'Find out more', href: 'https://example.com' } }] }),
+  },
+  cards: {
+    label: 'Card row', group: 'component', component: 'Card row', about: 'Cards side by side. They wrap onto new lines on a small screen.', holds: ['card'],
+    fields: [{ name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }],
+    start: () => ({ props: { anchor: '' }, children: [
+      card('plant', 'A plant in a pot', 'First card'), card('book', 'An open book', 'Second card'), card('planet', 'A planet with a ring', 'Third card')] }),
+  },
+  card: {
+    label: 'Card', about: 'A box for one idea.', holds: BASIC,
+    fields: [],
+    start: () => card('hills', 'Green hills under a morning sun', 'New card'),
+  },
+  footer: {
+    label: 'Footer', group: 'component', component: 'Footer', about: 'The end of the page: who made it, and useful links.', holds: BASIC,
+    fields: [{ name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }],
+    start: () => ({ props: { anchor: '' }, children: [{ type: 'paragraph', props: { text: 'Made by me' } }] }),
+  },
+};
+function card(picture, alt, title) {
+  return { type: 'card', props: {}, children: [
+    { type: 'image', props: { picture, alt } },
+    { type: 'heading', props: { text: title, level: '2' } },
+    { type: 'paragraph', props: { text: 'A sentence about it.' } }] };
+}
+
+export const PAGE_HOLDS = [...BASIC, 'hero', 'cards', 'footer'];
+export const holds = (type) => (type === 'page' ? PAGE_HOLDS : TYPES[type]?.holds);
+
+// '' if `child` can go straight inside `parent`, or the reason it can't, in plain words.
+export function whyNot(parent, child) {
+  if (holds(parent)?.includes(child)) return '';
+  const c = TYPES[child].label.toLowerCase();
+  if (child === 'item') return 'A list item only goes in a list.';
+  if (child === 'card') return 'A card only goes in a card row.';
+  if (TYPES[child].group === 'component') return `A ${c} is a whole section, so it goes straight on the page.`;
+  if (parent === 'cards') return `A card row only holds cards. Put the ${c} inside a card.`;
+  if (parent === 'list') return 'A list only holds list items.';
+  return `A ${TYPES[parent].label.toLowerCase()} can’t have anything inside it.`;
+}

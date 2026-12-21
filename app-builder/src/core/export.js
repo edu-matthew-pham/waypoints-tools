@@ -1,6 +1,6 @@
 // Pure data export & backup helpers (no DOM, runs in Node tests and browser).
-// Reuses core/zip.js to build real multi-sheet .xlsx workbooks with zero external dependencies.
-import { makeZip } from './zip.js';
+// Reuses shared/zip.js (top of waypoints-tools) to build real multi-sheet .xlsx workbooks with zero external dependencies.
+import { makeZip } from '../../../shared/zip.js';
 
 const utf8 = (s) => new TextEncoder().encode(s);
 const cellStr = (v) => (Array.isArray(v) ? v.join(', ') : v == null ? '' : String(v));

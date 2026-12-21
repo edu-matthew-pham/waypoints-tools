@@ -212,7 +212,7 @@ their course's own section. The dialog opens on the section you're in, else the 
     src/drive/              Your drive: config.js (client IDs), oauth.js (sign-in window), onedrive.js, gdrive.js
     src/ui/drive-dialog.js  the Drive dialog (sign in, save, your apps, open)
     auth.html               where Microsoft sends the student back after signing in; privacy.html: the privacy page
-    src/core/zip.js         small zip writer (stored) and reader (stored or deflated)
+    ../shared/zip.js        small zip writer (stored) and reader (stored or deflated); Site Builder uses it too
     src/ui/screen-items.js  what the stage draws for one screen (shared by Design and Map)
     src/app.js              shell: top bar, tabs, save/open, wiring
     src/samples.js          tutorial apps (Practice tracker, Daily chores, ...)
@@ -824,7 +824,7 @@ Pictures made while the app runs. Like an upload, each one is a file in the medi
 
 - **No pictures or recordings:** Save writes `name.app.json`, as before.
 - **With them:** `name.app.zip`, an ordinary zip: `project.json` (keeps its `media:` references, plus `mediaFiles`,
-  reference -> file and type) and `media/<id>.<ext>` for each file (`src/project-file.js`, `src/core/zip.js`).
+  reference -> file and type) and `media/<id>.<ext>` for each file (`src/project-file.js`, `../shared/zip.js`).
 - **What the app kept while running** (Remember between visits values, and the drawings, photos and recordings in
   them): when there is any, Save asks, ticked by default; untick it to save just the app (a starter to share). It goes
   in `project.json` as `"remembered": { name: value }`, and Open puts it back for this App Builder.

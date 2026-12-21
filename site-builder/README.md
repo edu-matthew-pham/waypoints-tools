@@ -1,0 +1,60 @@
+# Site Builder (prototype)
+
+Build a web page by arranging an outline, and see the HTML and CSS it makes as you go. App Builder's sister tool: App
+Builder is for events and state, Site Builder is for structure and flow. Not on the tools homepage yet.
+
+- **The outline is the HTML.** Things are added, reordered and nested, never placed at an x and y. What can go inside
+  what follows HTML's own rules, and a move that isn't allowed says why.
+- **A component is ordinary elements in one element with a class.** Hero, card row and footer open up in the outline, so
+  every part can be picked and changed. The hero's centred layout is one more class.
+- **The code view is the download.** The code, the preview and the zip come from one place (`src/core/generate.js`), with
+  nothing of the builder in them. It's read-only: Site Builder writes the code, and students carry on by hand after
+  exporting.
+
+## Using it
+
+- Click something in **Add** to put it inside, or after, what's picked. Or drag it onto the outline.
+- Move with the arrows above the outline, by dragging, or with **Shift + an arrow key**: up, down, in (→) and out (←).
+  Arrow keys alone walk the outline. Delete removes, Enter goes to the properties, Ctrl + Z undoes.
+- Picking in the outline, the preview or the code marks the same thing in all three.
+- The site is kept in this browser (localStorage). There's no Save or Open yet.
+- **Export website** downloads `index.html`, `css/style.css` and the pictures used, in `images/`.
+
+## Layout
+
+    src/core/types.js      every element and component: name, fields, what it can hold, what a new one starts with
+    src/core/tree.js       the project, moves on the outline (add, up, down, in, out, drop), reading a saved project
+    src/core/generate.js   project -> HTML and CSS lines, and the exported files
+    src/core/pictures.js   the four built-in pictures (drawn for this tool)
+    src/state.js           the open project, what's picked, undo, autosave
+    src/ui/                outline, preview, properties, code view
+    src/app.js             the page: top bar, and keeping the parts in step
+    ../shared/zip.js       the zip writer, shared with App Builder
+
+`src/core/` has no DOM and imports only itself, so it runs in Node. `index.html` is built from `src/` and committed.
+
+## Project format (version 1)
+
+    { tool: 'site-builder', version: 1, name,
+      pages: [{ id, name, file, title, children: [{ id, type, props, children? }] }] }
+
+`pages` is a list from the start, though the editor shows one for now. The JSON is the true record: the code is made
+from it and never read back.
+
+## Choices worth knowing
+
+- **Button is a link** (`<a class="button">`): it takes you somewhere. A real `<button>` needs behaviour, which comes later.
+- **The preview runs no scripts.** Its frame is sandboxed, what students type is always text, and links to `javascript:`
+  and similar become `#`.
+- **CSS is only written for what's used**, so adding a hero adds the hero's rules, and a fourth card adds nothing.
+
+## Working on it
+
+    npm install
+    npm test                 # core, in Node (generated HTML is checked with html-validate)
+    npm run build            # writes index.html; commit it with src/ changes
+    npm run test:browser     # needs `npx playwright install chromium` once
+
+## Licence
+
+Same as App Builder for now (see the repository's LICENSE), subject to the Learning Waypoints IP discussion.

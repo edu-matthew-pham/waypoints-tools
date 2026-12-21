@@ -1,13 +1,15 @@
 # Waypoints tools
 
 Small browser tools for classroom use. Each tool lives in its own folder with its own `index.html` and README,
-plain HTML/JS, with no shared code between tools except `event-core/` below.
+plain HTML/JS, with no shared code between tools except `event-core/` and `shared/` below.
 
 | Tool | What it does |
 |---|---|
 | [`app-builder/`](app-builder/) | App Builder: build simple app screens and drive them with an event sheet (*when this happens, do that*), for about Years 7–8. |
 | [`jam-pad/`](jam-pad/) | Jam Pad (prototype): a loop grid and a keyboard to play over it (laptop keys, mouse or MIDI), with sounds and a recorder, for the Year 10 web route. |
 | [`pico-sim/`](pico-sim/) | Pico simulator (prototype): run real CircuitPython on a pretend Raspberry Pi Pico, with its USB MIDI, for the Build an instrument course. |
+| [`site-builder/`](site-builder/) | Site Builder (prototype, not on the homepage yet): build a web page from an outline, with its HTML and CSS always in view, and download it as ordinary files. |
+| [`shared/`](shared/) | Not a tool: small helpers more than one tool uses (the zip reader and writer). |
 | [`event-core/`](event-core/) | Not a tool: the event-sheet engine App Builder runs on (and Site Builder will), kept here so neither tool owns it. |
 | [`trainer/`](trainer/) | Pattern Trainer: train an image classifier in the browser and download it for the [Python/Gradio starters](https://github.com/edu-matthew-pham/pattern-detector-starters). |
 

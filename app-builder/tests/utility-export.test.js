@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readEventText } from '../src/core/event-text-read.js';
 import { eventText } from '../src/core/event-text.js';
 import { Runtime } from '../src/core/runtime.js';
-import { readZip } from '../src/core/zip.js';
+import { readZip } from '../../shared/zip.js';
 
 const CLOCK = () => new Date(2026, 11, 16, 10, 30, 0); // Wed 2026-12-16 10:30
 
