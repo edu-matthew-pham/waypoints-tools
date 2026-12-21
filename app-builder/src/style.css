@@ -585,6 +585,110 @@ p.small, .muted.small { font-size: 12px; }
 .json-nest select { flex: 1; min-width: 0; font-size: 13px; }
 .json-wrap > .btn { margin-top: 4px; }
 
+/* tests tab (views/tests.js) */
+.view-tests { display: flex; flex-direction: column; gap: 10px; }
+.tests-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tests-cols { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.tests-write { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.tests-editor { width: 100%; min-width: 0; }
+.tests-editor .cm-editor { width: 100%; }
+/* the two levels of a test: sketch words read like comments, the runnable lines like code (ui/tests-editor.js) */
+.tt-test { font-weight: 700; color: var(--ink); }
+.tt-test .tt-kw { color: var(--accent); }
+.tt-head .tt-kw { color: var(--accent); font-weight: 700; }
+.tt-note { color: var(--muted); font-style: italic; font-family: system-ui, sans-serif; }
+.tt-step { color: #1f4e9c; }
+.tt-expect { color: #7a3e9d; }
+.tt-data { color: #555; background: rgba(0, 0, 0, 0.03); }
+.tt-dash { color: #aab; }
+.tt-str { color: #2f7d32; }
+.tt-val { color: #b7791f; font-weight: 700; }
+.tt-name { font-weight: 700; }
+.tests-problems { margin: 0; padding-left: 20px; color: var(--bad); font-size: 13px; }
+.tests-problems[hidden] { display: none; }
+.tests-names > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+.tests-names .lbl { font-size: 12px; color: var(--muted); min-width: 52px; }
+.tests-chip { font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 3px 8px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel); }
+.tests-chip:hover { border-color: var(--accent); color: var(--accent); }
+.tests-results { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.tests-result { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--bad); border-radius: var(--radius); padding: 8px 12px; }
+.tests-result.ok { border-left-color: #2f9e5b; }
+.tests-result-head { display: flex; gap: 8px; align-items: baseline; }
+.tests-mark { font-weight: 700; color: var(--bad); }
+.tests-result.ok .tests-mark { color: #2f9e5b; }
+.tests-why { margin: 6px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
+.tests-empty { background: var(--panel); border: 1px dashed var(--line); border-radius: var(--radius); padding: 10px 14px; font-size: 14px; }
+.tests-empty pre { font-size: 12px; background: var(--bg); padding: 8px 10px; border-radius: 6px; margin: 6px 0; white-space: pre-wrap; }
+.tests-badge { font-size: 12px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--bad-soft); color: var(--bad); white-space: nowrap; }
+.tests-badge.ok { background: var(--ok); color: #1f7a45; }
+.tests-badge[hidden] { display: none; }
+.tests-recorder { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 8px; background: var(--panel); border: 2px solid var(--accent); border-radius: var(--radius); padding: 10px 12px; }
+.tests-recorder[hidden], .tests-results[hidden] { display: none; }
+.tests-rec-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.tests-rec-head strong { color: var(--bad); }
+.tests-rec-stage { align-self: flex-start; border: 1px solid var(--line); }
+.tests-rec-steps { margin: 0; font-size: 12px; background: var(--bg); padding: 8px 10px; border-radius: 6px; white-space: pre-wrap; }
+.tests-recorder .lbl { font-size: 12px; color: var(--muted); }
+.tests-rec-name, .tests-rec-extra { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+.tests-rec-extra { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+.tests-rec-choices { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.tests-rec-choices code { font-size: 13px; }
+.tests-result.planned { border-left-color: var(--muted); border-style: dashed; border-left-style: solid; }
+.tests-result.planned .tests-mark { color: var(--muted); }
+.tests-notes { margin: 4px 0 2px; font-size: 14px; }
+.tests-tip { font-size: 13px; color: var(--muted); }
+.tests-tip summary { cursor: pointer; }
+.tests-tip ul { margin: 4px 0 0; padding-left: 20px; }
+/* map tab: Screens | Data, and the data flow diagram (views/data-flow-view.js) */
+.map-mode { display: inline-flex; }
+.map-mode .btn { border-radius: 0; }
+.map-mode .btn:first-child { border-radius: 8px 0 0 8px; }
+.map-mode .btn:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
+.map-mode .btn[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.map-data { padding: 12px 8px; overflow: auto; }
+.map-data[hidden], .map-board[hidden] { display: none; }
+.dfd { font: 13px system-ui, sans-serif; overflow: visible; }
+.dfd-user rect { fill: #f1f5fb; stroke: #4a5568; stroke-width: 1.5; }
+.dfd-user text { font-weight: 700; }
+.dfd-proc circle { fill: #eef3ff; stroke: var(--accent); stroke-width: 1.5; }
+.dfd-proc.untested circle { fill: #fafafa; stroke: #b9bec8; stroke-dasharray: 5 4; }
+.dfd-proc.untested text { fill: var(--muted); }
+.dfd-store-fill { fill: #fff8e6; stroke: none; }
+.dfd-store path { fill: none; stroke: #b7791f; stroke-width: 1.5; }
+.dfd-flow path { fill: none; stroke: #5a6270; stroke-width: 1.3; }
+.dfd-flow.store path { stroke: #b7791f; }
+.dfd-headmark { fill: #5a6270; }
+.dfd-label { font-size: 12px; fill: #384152; }
+/* the layers of one test (Tests tab): table and flow, concrete; In the whole app → Map › Data, abstract */
+.tests-layers { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.tests-layer-btn { font-size: 12px; padding: 2px 10px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel); }
+.tests-layer-btn[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.tests-layer { margin-top: 8px; overflow-x: auto; overflow-y: hidden; }
+.tests-table { border-collapse: collapse; font-size: 12.5px; width: 100%; margin-bottom: 8px; }
+.tests-table th, .tests-table td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+.tests-table th { background: var(--bg); font-weight: 600; }
+.tests-table .bad, .tests-table tr.bad td { color: var(--bad); }
+.tests-data { color: #b7791f; }
+.tests-flow { display: flex; flex-direction: column; gap: 10px; }
+.tf-step { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12.5px; }
+.tf-n { color: var(--muted); font-weight: 700; min-width: 14px; }
+.tf-box { border: 1.5px solid #4a5568; padding: 4px 8px; background: #f1f5fb; border-radius: 3px; max-width: 190px; }
+.tf-k { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.tf-event { border-color: var(--accent); background: #eef3ff; border-radius: 999px; padding: 8px 14px; font-weight: 600; }
+.tf-data { border-color: #b7791f; background: #fff8e6; border-right: none; border-radius: 0; }
+.tf-out { border-color: #5a6270; background: #fff; transform: skewX(-10deg); }
+.tf-out > * { display: block; transform: skewX(10deg); }
+.tf-out { display: flex; flex-direction: column; }
+.tf-none { border-style: dashed; color: var(--muted); background: none; }
+.tf-outs { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; flex-basis: 100%; padding-left: 22px; }
+.tf-outs::before { content: '↳'; color: #5a6270; align-self: center; }
+.tf-arrow { color: #5a6270; }
+.tf-box.bad, .tf-event.bad { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
+.tf-fails { align-self: flex-start; }
+.map-focus { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 8px 0 0; }
+.dfd .faded { opacity: 0.22; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 /* map tab */
 .view-map { display: flex; flex-direction: column; gap: 10px; }
 .map-bar .hint { margin-bottom: 8px; }

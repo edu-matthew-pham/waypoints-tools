@@ -9,6 +9,7 @@ import { initDesign } from './views/design.js';
 import { initEvents } from './views/events.js';
 import { initRun } from './views/run.js';
 import { initMap } from './views/map.js';
+import { initTests } from './views/tests.js';
 import { checkProject, newProject, findInstance, DEVICES } from './core/project.js';
 import { EXTENSION_LIST, enabledExtensions } from './core/extensions.js';
 import { LEVELS, resolve, fromParams } from './edu/features.js';
@@ -141,13 +142,15 @@ els.design = h('section', { class: 'view view-design' });
 els.events = h('section', { class: 'view view-events' });
 els.run = h('section', { class: 'view view-run' });
 els.map = h('section', { class: 'view view-map' });
-app.append(els.top, els.side, h('main', { class: 'main' }, els.tabs, els.design, els.events, els.run, els.map));
+els.tests = h('section', { class: 'view view-tests' });
+app.append(els.top, els.side, h('main', { class: 'main' }, els.tabs, els.design, els.events, els.run, els.map, els.tests));
 
 const design = initDesign(els.design);
 const events = initEvents(els.events);
 const run = initRun(els.run);
 const map = initMap(els.map);
-const tabViews = { design: null, events, run, map };
+const tests = initTests(els.tests);
+const tabViews = { design: null, events, run, map, tests };
 Object.assign(hooks, { commit, refresh, select, notify, setTab, load: (p) => loadProject(p) });
 
 // ---------------- top bar & tabs ----------------
@@ -667,7 +670,7 @@ async function shareApp() {
 function renderTabs() {
   // while the app runs, the Run tab reads Stop and goes back to the tab you came from (Restart is on the Run tab)
   const running = S.tab === 'run';
-  els.tabs.replaceChildren(...[['design', 'Design'], ['events', 'Events'], ['map', 'Map'], ['run', running ? '■ Stop' : 'Run ▶']].map(([id, label]) =>
+  els.tabs.replaceChildren(...[['design', 'Design'], ['events', 'Events'], ['map', 'Map'], ['tests', 'Tests'], ['run', running ? '■ Stop' : 'Run ▶']].map(([id, label]) =>
     h('button', { class: 'tab' + (S.tab === id ? ' on' : '') + (id === 'run' && running ? ' stop' : ''), 'data-ab': 'tab:' + id, role: 'tab', 'aria-selected': S.tab === id,
       title: id === 'run' ? (running ? 'Stop the app and go back' : 'Run the app') : null,
       onclick: () => setTab(id === 'run' && running ? (lastTab !== 'run' ? lastTab : 'design') : id) }, label)));
@@ -675,6 +678,7 @@ function renderTabs() {
   els.events.hidden = S.tab !== 'events';
   els.run.hidden = S.tab !== 'run';
   els.map.hidden = S.tab !== 'map';
+  els.tests.hidden = S.tab !== 'tests';
 }
 let lastTab = 'design';
 function setTab(t) {
@@ -694,6 +698,7 @@ function refresh(source) {
   design.render();
   events.render(source);
   map.render();
+  tests.render(source);
   renderTabs();
 }
 

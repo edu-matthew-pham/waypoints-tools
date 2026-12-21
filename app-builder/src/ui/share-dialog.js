@@ -10,6 +10,7 @@ import { encodeApp, canShareByLink, embedLink, embedCode } from '../core/share-l
 import { sizeOf } from '../core/project.js';
 import { LEVELS } from '../edu/features.js';
 import { buildAppSpec, buildHandoffPrompt, HANDOFF_STACKS } from '../core/spec-export.js';
+import { testSpecLines } from '../edu/data-flow.js'; // use cases and data flow from the app's own tests (2.8.0)
 import { inlineProjectMedia, resolveEmbedHtmlMap, buildStandaloneHtml } from '../standalone-export.js';
 import { copyText } from './event-text-view.js';
 import { getFile } from '../media-store.js';
@@ -219,7 +220,7 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
 
   const dlSpecBtn = h('button', { class: 'btn primary', type: 'button', 'data-ab': 'export-spec-dl' }, 'Download App Spec (.md)');
   dlSpecBtn.addEventListener('click', async () => {
-    const md = buildAppSpec(project, { embedHtml: await getEmbeds() });
+    const md = buildAppSpec(project, { embedHtml: await getEmbeds(), extraLines: testSpecLines(project) });
     const fname = fileSlug(project.name, '-spec.md');
     triggerDownload(fname, md, 'text/markdown;charset=utf-8');
     specStatus.textContent = `Downloaded ${fname}.`;
@@ -228,14 +229,14 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
 
   const copySpecBtn = h('button', { class: 'btn', type: 'button', 'data-ab': 'export-spec-copy' }, 'Copy App Spec');
   copySpecBtn.addEventListener('click', async () => {
-    const md = buildAppSpec(project, { embedHtml: await getEmbeds() });
+    const md = buildAppSpec(project, { embedHtml: await getEmbeds(), extraLines: testSpecLines(project) });
     const ok = await copyText(md);
     specStatus.textContent = ok ? 'Copied App Spec Markdown to clipboard.' : 'Couldn’t copy to clipboard.';
   });
 
   const copyHandoffBtn = h('button', { class: 'btn', type: 'button', 'data-ab': 'export-handoff-copy' }, 'Copy Dev / AI handoff prompt');
   copyHandoffBtn.addEventListener('click', async () => {
-    const prompt = buildHandoffPrompt(project, { stack: stackSel.value, embedHtml: await getEmbeds() });
+    const prompt = buildHandoffPrompt(project, { stack: stackSel.value, embedHtml: await getEmbeds(), extraLines: testSpecLines(project) });
     const ok = await copyText(prompt);
     const label = HANDOFF_STACKS.find((s) => s.id === stackSel.value)?.label || stackSel.value;
     specStatus.textContent = ok ? `Copied handoff prompt (${label}).` : 'Couldn’t copy to clipboard.';

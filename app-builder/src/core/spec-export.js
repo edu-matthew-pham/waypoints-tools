@@ -61,7 +61,8 @@ function dataModelLines(project) {
 
 // Builds a structured, human-readable Markdown specification of the whole app.
 // embedHtml: optional map of { [pageName]: rawHtmlString } resolved by the caller from mediaStore / data URLs.
-export function buildAppSpec(project, { embedHtml = {} } = {}) {
+// extraLines: Markdown lines to put after the Data Model (core/ can't import edu/, so the caller adds them).
+export function buildAppSpec(project, { embedHtml = {}, extraLines = [] } = {}) {
   const name = project?.name || 'Untitled app';
   const dev = DEVICES[project?.device] || DEVICES.web;
   const th = THEMES[project?.theme]?.label || project?.theme || 'Light';
@@ -107,6 +108,7 @@ export function buildAppSpec(project, { embedHtml = {} } = {}) {
   }
 
   out.push('', '## Data Model', '', ...dataModelLines(project));
+  out.push(...extraLines); // e.g. use cases and data flow from the app's tests (edu/data-flow.js testSpecLines)
 
   const purpose = allSheets(project).map(({ where, events }) => ({
     where,
@@ -146,9 +148,9 @@ export function buildAppSpec(project, { embedHtml = {} } = {}) {
 }
 
 // Wraps the App Spec in a clear, stack-targeted Dev / AI handoff prompt.
-export function buildHandoffPrompt(project, { stack = 'vanilla', embedHtml = {} } = {}) {
+export function buildHandoffPrompt(project, { stack = 'vanilla', embedHtml = {}, extraLines = [] } = {}) {
   const chosen = HANDOFF_STACKS.find((s) => s.id === stack) || HANDOFF_STACKS[0];
-  const spec = buildAppSpec(project, { embedHtml });
+  const spec = buildAppSpec(project, { embedHtml, extraLines });
   if (chosen.id === 'brief') return spec;
 
   return [

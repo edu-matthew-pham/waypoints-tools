@@ -461,6 +461,7 @@ export class Runtime {
   #noVar(name) { return new ExprError(`There's no variable called "${name}".${meant(name, this.globals.keys())}`); }
   getVar(name) {
     if (!this.globals.has(name)) throw this.#noVar(name);
+    this.hooks.onRead?.(name); // what an event reads (behaviour tests' data flow)
     return this.globals.get(name);
   }
   setVar(name, value) {
@@ -468,6 +469,7 @@ export class Runtime {
     if (this.tables.has(name)) throw new ExprError(`${name} is a table: use the table actions (Add a row, Set a field ...)`);
     if (Array.isArray(this.globals.get(name))) throw new ExprError(`${name} is a list: use the list actions (Add to list, Clear list ...)`);
     if (Array.isArray(value)) throw new ExprError(`A variable can't hold a whole list or table. Use one item, like ${name}[0]`);
+    this.hooks.onWrite?.(name); // what an event writes, changed or not (behaviour tests' data flow)
     if (this.globals.get(name) !== value) { this.globals.set(name, isRecord(value) ? { ...value } : value); this.#changed(name); }
   }
   // a list or a table (both are lists of items; a table's items are rows)
@@ -478,7 +480,7 @@ export class Runtime {
   }
   listChange(name, fn) {
     if (this.tables.has(name)) throw new ExprError(`${name} is a table: use the table actions (Add a row ...)`);
-    fn(this.listOf(name)); this.#changed(name);
+    fn(this.listOf(name)); this.hooks.onWrite?.(name); this.#changed(name);
   }
   // ---------- tables ----------
   tableOf(name) {
@@ -502,7 +504,7 @@ export class Runtime {
     if (!Number.isFinite(n)) throw new ExprError(`${field} is a number field, but this is text: "${v}". Use int(...) to turn text into a number.`);
     return n;
   }
-  tableChange(name, fn) { fn(this.tableOf(name)); this.#changed(name); }
+  tableChange(name, fn) { fn(this.tableOf(name)); this.hooks.onWrite?.(name); this.#changed(name); }
   // positions count from 0: the first row is row 0, the last is row count - 1
   checkRow(t, i, name) { checkPosition(t, i, name, 'row'); }
   checkIndex(l, i, name = 'The list') { checkPosition(l, i, name, 'item'); }
@@ -567,6 +569,7 @@ export class Runtime {
   hasSound(name) { return isRef(name) || name.startsWith('data:audio/') || soundNames(this.project).includes(name); }
   openLink(link) { this.hooks.openLink?.(link); }
   setProp(inst, name, value) {
+    this.hooks.onWrite?.(inst.object, name);
     if (inst.props[name] !== value) { inst.props[name] = value; this.#changed(); }
   }
   // Make a new copy (instance) of an object at (x, y) and pick it so subsequent actions configure it.
@@ -707,6 +710,7 @@ export class Runtime {
         const list = this.pickList(ctx, o);
         const inst = list[0];
         const kind = inst?.kind ?? this.objects.get(o)?.kind;
+        this.hooks.onRead?.(o, p);
         if ((kind === 'list' || kind === 'table' || kind === 'repeater' || kind === 'grid') && (p === 'clickedItem' || p === 'clickedIndex' || p === 'clickedRow' || p === 'clickedCol')) {
           // the item or cell clicked: Results.clickedItem, Results.clickedIndex, Grid.clickedRow, Grid.clickedCol
           const clickedMatch = ctx.clicked?.object === o || this.groups.get(o)?.has(ctx.clicked?.object);
@@ -928,6 +932,7 @@ export class Runtime {
       for (const round of rounds) {
         if (ctx.fn?.returned) break;
         const rctx = round ? { picked: new Map(ctx.picked), loop: [...ctx.loop, round], clicked: ctx.clicked, fn: ctx.fn } : ctx;
+        this.hooks.onEventCheck?.(ev.id);
         if (!this.#testConds(ev, rctx, trig)) continue;
         ran = true;
         this.hooks.onEventRan?.(ev.id);
@@ -944,7 +949,7 @@ export class Runtime {
   #loopRounds(ev, c, ctx) {
     try {
       let items;
-      if (CONDITIONS[c.type].loop === 'each') items = [...this.listOf(c.list ?? c.table)];
+      if (CONDITIONS[c.type].loop === 'each') { items = [...this.listOf(c.list ?? c.table)]; this.hooks.onRead?.(c.list ?? c.table); }
       else {
         const n = this.evalExpr(c.count, ctx);
         if (typeof n !== 'number' || n < 0) throw new ExprError('Repeat needs a number of times, like 3');

@@ -17,8 +17,23 @@ import { applyFixes } from '../core/event-text-read.js';
 import { drawEventText, copyText } from '../ui/event-text-view.js';
 import { nestLevels, TEXT_LEVELS } from '../core/sheet-hints.js';
 import { createEventTextEditor, buildSnippetPalette } from '../ui/event-text-editor.js';
+import { appTests } from '../edu/app-tests.js';
 
 export function initEvents(root) {
+  // the app's own tests (Tests tab): how many pass, shortly after each edit; click to see them
+  const testsBadge = h('button', { class: 'tests-badge', type: 'button', 'data-ab': 'tests-badge', hidden: true, title: 'Your tests: open the Tests tab', onclick: () => hooks.setTab('tests') });
+  let badgeTimer = null;
+  const drawBadge = () => {
+    clearTimeout(badgeTimer);
+    badgeTimer = setTimeout(() => {
+      const run = appTests(S.project);
+      testsBadge.hidden = !run.results.length && !run.sketches.length;
+      if (testsBadge.hidden) return;
+      const all = run.results.length > 0 && run.passed === run.results.length;
+      testsBadge.classList.toggle('ok', all && !run.sketches.length);
+      testsBadge.textContent = [run.results.length ? `Tests ${run.passed} of ${run.results.length}${all ? ' ✓' : ''}` : 'Tests', run.sketches.length ? `${run.sketches.length} planned` : ''].filter(Boolean).join(' · ');
+    }, 300);
+  };
   const hint = h('p', { class: 'hint' });
   // which sheet: this screen's, or the All screens sheet (Level 3+)
   const whichBar = h('div', { class: 'which-sheet', role: 'group', 'aria-label': 'Which event sheet' });
@@ -174,7 +189,7 @@ export function initEvents(root) {
     href: /\/app-builder\/(index\.html)?$/.test(location.pathname) ? 'guide/' : 'https://tools.learningwaypoints.com/app-builder/guide/',
     title: 'Every block: what it does, as a block and as event text, with a Try it app (opens in a new tab)' }, 'Blocks guide ↗');
   root.append(
-    h('div', { class: 'sheet-col' }, viewBar, whichBar, fnBar, h('div', { class: 'sheet-bar' }, hint, guideLink, modeBtn), sheet, textPane),
+    h('div', { class: 'sheet-col' }, viewBar, whichBar, fnBar, h('div', { class: 'sheet-bar' }, hint, testsBadge, guideLink, modeBtn), sheet, textPane),
     h('div', { class: 'preview-col' },
       h('div', { class: 'run-bar' },
         h('button', { class: 'btn', 'data-ab': 'restart', onclick: restart }, '↻ Restart'),
@@ -206,6 +221,7 @@ export function initEvents(root) {
 
   return {
     render(source) {
+      drawBadge();
       const fn = openFunction();
       if ((S.sheet === 'all' && !showAllScreens()) || (S.sheet.startsWith('fn:') && !fn)) S.sheet = 'screen';
       if (S.sheetView === 'text' && !showText()) S.sheetView = 'blocks';

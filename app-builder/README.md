@@ -876,6 +876,50 @@ screen and took the keyboard focus with it, so an app such as a reaction timer (
 it was clicked again; the app now takes the focus back (`ui/stage.js`, test `keys-focus`). `tools/app-steps.mjs` gains
 `key:` and `click: [Name, n]`.
 
+**2.8.0 (22 Dec 2026):** a **Tests** tab (Design · Events · Map · Tests · Run). Students write tests for their own app,
+in the same form as a lesson's ```test blocks (`Test:` / `- steps` / `Expect:` / `- lines`), and see which pass and,
+for a failing one, what happened. Tests are saved in the app as `project.tests` (text; older apps have none, and
+nothing else in the format changes). Each test runs the app from a fresh start, away from the running app and its
+remembered data (`src/edu/app-tests.js` over `src/edu/behaviour-tests.js`, cached by the project). + New test starts
+one from the app's own names; chips under the box add a step or an Expect line. The Events tab shows "Tests 2 of 3"
+beside the hint (click it to open the Tests tab).
+
+The **Spec (.md)** export (and the handoff prompt) gains **Use Cases** (each test: actor, starting state, steps,
+result, passes or fails) and **Data Flow**, a level-1 diagram in Mermaid drawn from what happened while the tests ran
+(`src/edu/data-flow.js`): Yourdon/DeMarco shapes (user rectangle, event circles, variables, lists and tables as data
+stores, drawn as cylinders since Mermaid has no open-ended box), labelled flows from the user (clicks, typed text) and
+back (texts set, sounds played). Top-level events no test ran are listed under it ("Not in any test yet"). To record
+it, the runtime gains optional hooks `onRead(object|variable, prop?)`, `onWrite(…)` (on every write, changed or not)
+and `onEventCheck(id)`; `runTest` returns `flow` per test. Nothing else changes in how apps run.
+Each use case in the Spec has a **step flow** (Mermaid: user input → event → data change and what's shown, step by
+step, for one real run; failures in red) and a **test table** (step, input, event, data, output; then expected
+against actual). **Test data:** a test can use `{name}` placeholders and a `Test data:` table (`| minutes | total |`,
+one row per value: normal, boundary, invalid); each row runs as its own test, named with its values. In the Spec,
+bold values are test data, rows that take another path through the events get their own flow with the differences
+highlighted, and the DFD leaves off fixed values (data no event changes) and draws the user twice (in on the left,
+out on the right) to cut crossing arrows.
+**● Record a test** (Tests tab): the app plays beside the test text, from a fresh start with nothing remembered (its
+own Player; the running app and saved data are untouched). Clicks, row clicks, typing (the last text per box), toggles,
+dropdowns and key presses become steps as the student goes, written as a typed test would be ("Click SaveButton 3
+times"); sliders, drawing, photos, recorders and grid clicks are listed as not recorded yet. At Stop the steps are
+replayed headlessly and what changed is offered as Expect lines (data, texts shown, the screen, sounds), none ticked:
+a recording says what did happen, the student ticks what *should* (`src/edu/test-recorder.js`).
+An Else in a test's report and the Spec says what it's the else of, nested ones too ("else (not Glasses < Goal)").
+**Sketches:** a test with only words under its `Test:` line is planned, not run (○ in the Tests tab, "planned" in the
+Events badge and the Spec, where its words are the use case's Plan). A recording can make a sketch runnable: its steps
+and Expect lines go under the words, which stay. `TotalText shows "…"` / `doesn't show` checks one text (the recorder
+offers these). The Tests box is a coloured CodeMirror editor (`src/ui/tests-editor.js`): sketch words grey and italic
+like comments, steps and Expect lines in their own colours, the app's names bold, test data in a table; mistakes are
+underlined on their line, and steps and checks autocomplete from the app's names.
+**Map tab: Screens | Data.** Data draws the data flow diagram live from the tests (`src/views/data-flow-view.js`), with
+App Builder's own layout so arrows don't cross: the User as one tall box on the left (data in above each pair of
+arrows, what's shown below), the events as circles in the middle, the data stores on the right, each level with the
+events that use it. Events no test runs are dashed and grey. With no tests it points to the Tests tab.
+**Layers of one test** (Tests tab): each test has Table (step, input, event, data, output, then expected against
+actual: what happened, with real values), Flow (the same steps as boxes: user → event, then the data it changed and what
+it showed) and **In the whole app →** (Map › Data with the events this test runs picked out, the rest faded). From
+concrete to abstract: one run's values, its steps, the whole app's data flow (`testLayers` in `src/edu/data-flow.js`).
+Next (Project doc claude/use-cases-and-dfd-proposal.md): the "test it" lesson.
 **2.7.9 (22 Dec 2026):** a ▶ Try it button on the tutorial card, on steps that ask you to try something in the app. It opens the Run tab and shrinks the card to its bar, so the card no longer covers the app's buttons on small screens; clicking the bar brings the card back. Ticks and the Watch bubble keep working.
 
 **2.7.10 (22 Dec 2026):** a Check in ↗ button on guided tutorials, at the end (What next?) and in the 💡 Hint panel. It

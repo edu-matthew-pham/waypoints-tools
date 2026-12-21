@@ -2,6 +2,7 @@
 // Read-only for links: arrows come only from "Go to screen" actions in the events (core/map.js), so the map
 // can never disagree with the app. Click a screen to open it; Add screen makes a new, empty one.
 // A tool, not a method: it shows what exists, whether a class plans screens first or builds one at a time.
+// Data (2.8.0): the same tab can show the app's data flow diagram instead, drawn from its tests (views/data-flow-view.js).
 import { h } from '../ui/dom.js';
 import { Stage } from '../ui/stage.js';
 import { screenItems } from '../ui/screen-items.js';
@@ -9,6 +10,7 @@ import { screenMap, mapProblems, linkSummary } from '../core/map.js';
 import { sizeOf } from '../core/project.js';
 import { addScreen } from '../panels/side.js';
 import { S, hooks } from '../state.js';
+import { drawDataFlow } from './data-flow-view.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, ...kids) => {
@@ -27,6 +29,11 @@ export function initMap(root) {
   const labels = svg('svg', { class: 'map-arrows map-labels', 'aria-hidden': 'true' });
   root.append(bar, board);
   let active = false, map = null;
+  // S.mapMode: 'screens' | 'data' (the Tests tab's "In the whole app" opens Data, with S.dfdFocus: that test's events)
+  const dataBoard = h('div', { class: 'map-data', 'data-ab': 'map-data', hidden: true });
+  root.append(dataBoard);
+  const modeBtns = h('div', { class: 'map-mode', role: 'group', 'aria-label': 'Show' },
+    ...[['screens', 'Screens'], ['data', 'Data']].map(([m, label]) => h('button', { class: 'btn', type: 'button', 'data-ab': 'map-mode:' + m, onclick: () => { S.mapMode = m; S.dfdFocus = null; render(); } }, label)));
   const cards = new Map(); // screen id -> card element
   const colOf = new Map(); // screen id -> which column it is drawn in
 
@@ -74,14 +81,35 @@ export function initMap(root) {
     return el;
   }
 
+  function renderData() {
+    board.hidden = true; dataBoard.hidden = false;
+    const focus = S.dfdFocus;
+    const { svg, model } = drawDataFlow(S.project, { focus: focus ? new Set(focus.events) : null });
+    const none = !model.processes.length;
+    bar.replaceChildren(
+      h('p', { class: 'hint' }, 'How data moves in your app: what the user puts in, which events use it, the data they keep, and what they show. It is drawn from what happened when your tests ran, so it grows as you add tests.'),
+      h('div', { class: 'map-tools' }, modeBtns,
+        h('span', { class: 'muted' }, 'User = a rectangle, each event a circle, each variable, list or table that changes a data store. Dashed: no test runs that event yet.')),
+      focus ? h('p', { class: 'map-focus', 'data-ab': 'dfd-focus' }, 'Picked out: what the test ', h('strong', {}, focus.name), ' runs. ',
+        h('button', { class: 'btn', type: 'button', 'data-ab': 'dfd-focus-clear', onclick: () => { S.dfdFocus = null; render(); } }, 'Show all'),
+        ' ', h('button', { class: 'btn', type: 'button', 'data-ab': 'dfd-focus-back', onclick: () => hooks.setTab('tests') }, '← Back to the test')) : '');
+    dataBoard.replaceChildren(none
+      ? h('div', { class: 'tests-empty' }, h('p', {}, h('strong', {}, 'No data flow yet.'), ' It is drawn from your tests: write or record one in the Tests tab, and come back.'),
+        h('button', { class: 'btn', type: 'button', 'data-ab': 'map-data-tests', onclick: () => hooks.setTab('tests') }, 'Open Tests'))
+      : svg);
+  }
+
   function render() {
     if (!active) return;
+    for (const b of modeBtns.children) b.setAttribute('aria-pressed', String(b.dataset.ab === 'map-mode:' + (S.mapMode || 'screens')));
+    if (S.mapMode === 'data') { renderData(); return; }
+    board.hidden = false; dataBoard.hidden = true;
     map = screenMap(S.project);
     const problems = mapProblems(map);
     const one = map.screens.length === 1;
     bar.replaceChildren(
       h('p', { class: 'hint' }, 'Every screen in your app. The arrows come from your events: each Go to screen action makes one. Click a screen to open it.'),
-      h('div', { class: 'map-tools' },
+      h('div', { class: 'map-tools' }, modeBtns,
         h('button', { class: 'btn', type: 'button', 'data-ab': 'map-add-screen', title: 'Add a new, empty screen. You can name it now and fill it in later.', onclick: () => addScreen() }, '+ Add screen'),
         h('span', { class: 'muted' }, one ? 'Only one screen so far.'
           : problems.length ? '' : 'Every screen can be reached, and each one has a way out.')),
@@ -117,7 +145,7 @@ export function initMap(root) {
   };
 
   function draw() {
-    if (!active || !map) return;
+    if (!active || !map || S.mapMode === 'data') return;
     const base = board.getBoundingClientRect();
     arrows.setAttribute('width', board.scrollWidth);
     arrows.setAttribute('height', board.scrollHeight);
