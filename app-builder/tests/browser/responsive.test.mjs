@@ -49,6 +49,32 @@ test('top bar: never even 1px too wide, at any width from 500 to 1400', async ()
   assert.deepEqual(p.errors, []);
 });
 
+// ⋯ itself takes room, so counting it too early moved an item out of a bar that would have fitted (22 Dec 2026: GitHub's
+// wider font showed it at 1920px).
+test('top bar: nothing goes into ⋯ More if the whole bar would fit without it', async () => {
+  const p = await page({ view: [1300, 800] });
+  await openApp(p);
+  const early = [];
+  for (let w = 1300; w <= 2300; w += 5) {
+    await p.setViewportSize({ width: w, height: 800 });
+    await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const needless = await p.evaluate(() => {
+      const top = document.querySelector('.top'), more = top.querySelector("[data-ab='more']"), { moved } = top._ov;
+      if (!moved.length) return false;
+      for (const [el, mark] of moved) mark.replaceWith(el);
+      more.hidden = true;
+      const fits = top.scrollWidth <= top.clientWidth;
+      more.hidden = false;
+      for (const [el, mark] of moved) el.replaceWith(mark);
+      top._ov.panel.append(...moved.map(([el]) => el));
+      return fits;
+    });
+    if (needless) early.push(w);
+  }
+  assert.deepEqual(early, []);
+  assert.deepEqual(p.errors, []);
+});
+
 test('⋯ More: its buttons and selects work, and it closes after', async () => {
   const p = await page({ view: [700, 800] });
   await openApp(p);

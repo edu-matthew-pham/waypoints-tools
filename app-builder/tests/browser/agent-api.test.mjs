@@ -51,7 +51,7 @@ test('agent can validate, test, request reviewed changes and interact with real 
   assert.equal((await call(p, 'getProposalStatus', pending.proposalId)).status, 'rejected');
 
   const accepted = await call(p, 'apply', APP, before.revision);
-  await p.locator('[data-ab=agent-approve]').click();
+  await p.locator('dialog[open] [data-ab=agent-approve]').click(); // the open one: the rejected one leaves the page a moment after it closes
   await p.waitForFunction((id) => window.AppBuilder.agent.getProposalStatus(id).status === 'applied', accepted.proposalId);
   assert.equal(await p.inputValue('[data-ab=project-name]'), 'Agent counter');
   assert.equal((await call(p, 'apply', APP, before.revision)).ok, false);

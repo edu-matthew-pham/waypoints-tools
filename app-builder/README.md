@@ -894,6 +894,9 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.8.3 (22 Dec 2026):** the top bar no longer moves an item into ⋯ More when everything would fit without the ⋯ button
+(it counted the button's own width too early).
+
 **2.8.2 (22 Dec 2026):** no change for students or teachers. The event-sheet engine moved to `event-core/` at the top
 of waypoints-tools, shared with the planned Site Builder (ROADMAP › Core kept reusable); App Builder passes in its
 catalog. New `app-player.js`: the player as one file for pages that frame an app (README › Layout).

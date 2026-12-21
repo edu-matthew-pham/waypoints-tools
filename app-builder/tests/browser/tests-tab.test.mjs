@@ -2,7 +2,7 @@
 // the app, and the Events tab shows how many pass.
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { page, openApp, close, loadProject } from './helpers.mjs';
+import { page, openApp, close, loadProject, showTop } from './helpers.mjs';
 import { readEventText } from '../../src/core/event-text-read.js';
 
 after(close);
@@ -91,6 +91,7 @@ test('the Spec has the use cases and the data flow from the tests', async () => 
   await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await openApp(p);
   await loadProject(p, { ...APP, tests: RESET });
+  await showTop(p, 'share'); // in ⋯ More where the font is wider
   await p.click("[data-ab='share']");
   await p.click("[data-ab='share-tab-spec']");
   await p.click("[data-ab='export-spec-copy']");

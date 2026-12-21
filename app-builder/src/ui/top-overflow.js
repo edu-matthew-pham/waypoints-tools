@@ -15,12 +15,13 @@ export function fitTop(top) {
   state.panel.replaceChildren();
   top.append(state.btn, state.panel); // after a render, at the end again
   for (const g of top.querySelectorAll('.grp')) g.hidden = false;
-  state.btn.hidden = false;
+  state.btn.hidden = true; // ⋯ takes room too: only count it once something has to move
   const over = () => top.scrollWidth > top.clientWidth; // even 1px: a bar that is 1px too wide scrolls sideways
   const items = [...top.querySelectorAll('[data-ov]')].filter((el) => !state.panel.contains(el))
     .sort((a, b) => Number(a.dataset.ov) - Number(b.dataset.ov));
   for (const el of items) {
     if (!over()) break;
+    state.btn.hidden = false;
     const mark = document.createComment('ov');
     el.replaceWith(mark);
     state.moved.push([el, mark]);

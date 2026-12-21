@@ -24,6 +24,8 @@ async function exercise(p,kind,prefix=''){
     await w.getByRole('button',{name:'Check answer'}).press('Enter');
     await feedback.getByText('Try again',{exact:true}).waitFor();await attempts.getByText('Attempts: 1',{exact:true}).waitFor();
     await retry();
+    // Retry reaches the activity as a message: answer once it has cleared, or the late reset wipes the answer
+    await w.locator('button[aria-pressed="false"]:not(:disabled)',{hasText:'print'}).waitFor();
     for(const b of await w.getByRole('button',{name:'score',exact:true}).all())await b.press('Enter');
     await w.getByRole('button',{name:'Check answer'}).press('Enter');
   }
