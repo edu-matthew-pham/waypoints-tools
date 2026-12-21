@@ -289,3 +289,22 @@ test('an Embed sends a value', () => {
   const before = runTest(p, parseTests('Test: r\n- Click Record\nExpect:\n- count(Readings) == 1').tests[0]);
   assert.match(explain(before)[0], /Sim hasn't sent period yet/);
 });
+
+test('counts the copies of an object', () => {
+  const p = app(`# App Stars
+
+# Screen Home
+
+- SpawnBtn: button "Spawn"; x: 1; y: 1; width: 80; height: 40
+- Star: image "star"; x: 100; y: 100; width: 40; height: 40
+
+## SpawnBtn clicked
+- Create Star at 50 + random(100), 120
+
+## Star clicked
+- Destroy Star
+`);
+  const t = parseTests('Test: s\n- Click SpawnBtn 2 times\n- Click Star copy 1\nExpect:\n- Star has 2 copies').tests[0];
+  assert.equal(runTest(p, t).pass, true);
+  assert.deepEqual(explain(runTest(p, parseTests('Test: s\nExpect:\n- Star has 3 copies').tests[0])), ['Star has 1 copy (should be 3)']);
+});

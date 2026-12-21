@@ -876,6 +876,8 @@ screen and took the keyboard focus with it, so an app such as a reaction timer (
 it was clicked again; the app now takes the focus back (`ui/stage.js`, test `keys-focus`). `tools/app-steps.mjs` gains
 `key:` and `click: [Name, n]`.
 
+**2.7.6 (21 Dec 2026):** behaviour tests can count an object's copies (`Star has 3 copies`), for Create copy and Destroy.
+
 **2.7.5 (21 Dec 2026):** a behaviour test can stand in for an Embed's page: `Sim sends period 2.01` (for the
 pendulum lab's Record).
 

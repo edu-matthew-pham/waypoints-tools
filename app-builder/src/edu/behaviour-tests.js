@@ -19,7 +19,7 @@
 //         the data first so a typed-in answer can't pass (Do: Add row to Songs: title = "Zed", artist = "Ola", length = 9)
 // Expect: an App Builder expression that should be true (Glasses == 0, Songs[0].title == "Blue Sky", Glasses <= Goal)
 //         · The screen shows "text" · The screen doesn't show "text" · X played 1 time · X is playing · X is not playing
-//         · The screen is Details · The background is dark|light
+//         · The screen is Details · The background is dark|light · Star has 3 copies
 // The prototype's standalone form (# Test name / ## Steps / ## Expect) is read too.
 import { Runtime } from '../core/runtime.js';
 import { itemText } from '../core/sheet-text.js';
@@ -53,6 +53,7 @@ const EXPECT_FORMS = [
   [/^(\w+) played (\d+) times?$/i, (m) => ({ kind: 'played', target: m[1], count: +m[2] })],
   [/^(\w+) is (not )?playing$/i, (m) => ({ kind: 'playing', target: m[1], value: !m[2] })],
   [/^the screen is (\w+)$/i, (m) => ({ kind: 'screen', value: m[1] })],
+  [/^(\w+) has (\d+) cop(?:y|ies)$/i, (m) => ({ kind: 'copies', target: m[1], count: +m[2] })],
   [/^the background is (dark|light)$/i, (m) => ({ kind: 'background', value: m[1].toLowerCase() })],
 ];
 function parseLine(forms, text) {
@@ -245,6 +246,10 @@ function check(rt, e, plays) {
       const found = visibleTexts(rt).some((t) => t.includes(e.value));
       const pass = e.kind === 'shows' ? found : !found;
       return { text: e.text, pass, actual: null, message: pass ? '' : e.kind === 'shows' ? `Nothing on the screen shows "${e.value}"` : `The screen still shows "${e.value}"` };
+    }
+    if (e.kind === 'copies') {
+      const n = rt.instancesOf(e.target).length;
+      return { text: e.text, pass: n === e.count, actual: n, message: n === e.count ? '' : `${e.target} has ${n} ${n === 1 ? 'copy' : 'copies'} (should be ${e.count})` };
     }
     if (e.kind === 'screen') {
       const now = rt.screen?.name;
