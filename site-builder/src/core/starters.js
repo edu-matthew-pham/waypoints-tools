@@ -1,7 +1,7 @@
-// The templates: six finished sites to edit, and for each, the sample words to change first. Content and reasons are in the
-// Project doc claude/site-builder-starter-sites.md. A site made from one remembers which (project.starter), and nothing else:
-// what's still to change is worked out by looking for the sample words, so copying, deleting and Undo need nothing special.
-import { readProject, walk } from './tree.js';
+// The templates: six finished sites to explore, and to change if they like. Each is an ordinary site, with nothing to fill in: a
+// checklist of sample words was tried and taken out, as it left students the retyping and made the interesting decisions for
+// them. Content and reasons: the Project doc claude/site-builder-starter-sites.md.
+import { readProject } from './tree.js';
 
 // Short ways to write each part
 const n = (type, props, children) => ({ type, props, ...(children ? { children } : {}) });
@@ -68,70 +68,12 @@ const SITES = {
     button('See the shop', 'shop.html')])], shared('Hill Road Honey is a made-up business, for practice.')),
 };
 
-// To change first. names: anywhere they're said, in any words round them, page titles and the site's name included.
-// find: whole texts or addresses, exactly as the template has them
-const inPage = (site, i, not) => [...new Set([...walk(site.pages[i])].map((f) => f.node.props.text).filter((t) => t && !not.test(t)))];
-const SAME = /^(What it’s for|What I tried|What changed after testing|What I’d do next|All projects|Next: .*)$/;
-const project_ = (name, i, card) => ({ label: `${name} project`, names: [name], find: [card, ...inPage(SITES.portfolio, i, SAME)] });
-const PRODUCTS = ['Light and runny. Good on toast.', 'Cut straight from the frame.', 'Slow burning, with a faint honey smell.', 'Light and runny. It may turn cloudy in winter. Stand the jar in warm water and it clears again.', '400 g glass jar', 'Bring the empty jar back for $1 off',
-  'Cut straight from the frame. Eat it wax and all, on warm bread.', 'About 300 g, in a box', 'Only from December to March', 'Slow burning, with a faint honey smell. Trim the wick before you light one.', '20 cm tall', 'Made from wax left over from the honey'];
-
 export const STARTERS = [
-  { id: 'app-launch', label: 'App page', about: 'Show off an app you made', first: [
-    { label: 'App name', names: ['Water Buddy'] },
-    { label: 'What it does', find: ['Never forget to water a plant again', 'Water Buddy keeps a list of your plants and shows which ones are thirsty today.'] },
-    { label: 'Where the button goes', find: ['https://example.com/water-buddy'] },
-    { label: 'How to use it', find: ['Add a plant and give it a name.', 'Choose how many days it can go without water.', 'Press Watered each time you water it.', 'Check the Today screen to see who’s thirsty.'] },
-    { label: 'How you made it', find: ['I made Water Buddy in App Builder. The hardest part was counting the days since each plant was last watered.', 'Three friends tested it. Two of them missed the Watered button, so I made it bigger.', 'A photo of each plant', 'A holiday mode, so a friend can take over'] },
-    { label: 'Your name', names: ['Sam'] }] },
-  { id: 'club', label: 'Club', about: 'What you do, when and where', first: [
-    { label: 'Club name', names: ['Night Sky Club'] },
-    { label: 'What you do', find: ['We learn the stars, watch the planets and share a lot of hot chocolate. No telescope needed.', 'Spot planets', 'Find out which planets are up tonight, and how to tell them from stars.', 'Keep a sky journal', 'Draw the Moon each week and watch its shape change.', 'Go somewhere dark', 'Once a term we head for the hills, away from the street lights.'] },
-    { label: 'Day and time', find: ['Every second Wednesday, 6:30 to 8 pm'] },
-    { label: 'Place', find: ['Meet at the oval gate', 'If it’s cloudy, we meet in the library'] }] },
-  { id: 'school-event', label: 'School event', about: 'The date, place and what to bring', first: [
-    { label: 'Event name', names: ['Book Swap Day'] },
-    { label: 'Date', names: ['18 June'] },
-    { label: 'Place', find: ['The library. Come in by the courtyard door.'] },
-    { label: 'Times', find: ['8:30 am: drop your books at the library desk', '8:45 am: get one token for each book', '12:40 pm: doors open, one token for one book', '1:15 pm: last picks, and leftovers are free'] },
-    { label: 'Email address', find: ['mailto:library@school.example'] }] },
-  { id: 'portfolio', label: 'Portfolio', about: 'Your projects, a page for each', first: [
-    { label: 'Your name', names: ['Ari'] },
-    project_('Trail map', 1, 'A walking map that new walkers can follow without help.'), project_('Reading corner', 2, 'A quiet space for the library, planned in cardboard first.'), project_('Planet game', 3, 'A quiz game that Year 3 can play without asking for help.'),
-    { label: 'About you', find: inPage(SITES.portfolio, 4, /^(About me|How I work|What I want to learn|Get in touch|Email me)$/) },
-    { label: 'Email address', find: ['mailto:ari@school.example'] }] },
-  { id: 'topic-explainer', label: 'Explain a topic', about: 'One idea, step by step', first: [
-    { label: 'Your question', names: ['How a seed becomes a plant'], find: ['How does a seed become a plant?', 'A seed can wait for months, or even years. Then the right conditions come along and it starts to grow. This is called germination.'] },
-    { label: 'Steps', find: ['The seed soaks up water and swells.', 'Its coat splits open.', 'The root comes out first.', 'The shoot follows, with the first leaves.'] },
-    { label: 'Facts', find: ['What a seed needs', 'Water, to wake it up', 'Oxygen, to release the energy stored inside it', 'The right temperature, which depends on the plant', 'Some seeds need light as well. Others need the dark.', 'Why doesn’t it need soil at first?', 'A seed carries its own packed lunch. It lives on stored food until its leaves can make their own, using sunlight.'] },
-    { label: 'Activity', find: ['Put a dry bean on wet paper towel in a clear jar. Keep it damp and look every day. Which part comes out first?'] },
-    { label: 'Sources', find: ['Germinating seeds, West Virginia University Extension', 'Germination 101, University of Missouri Extension', 'The Great Plant Escape, University of Illinois Extension', 'https://extension.wvu.edu/lawn-gardening-pests/news/2021/02/01/germinating-seeds', 'https://extension.missouri.edu/news/germination-101', 'https://web.extension.illinois.edu/gpe/case3/c3facts3.html'] }] },
-  { id: 'small-business', label: 'Small business', about: 'What you sell and how to get it', first: [
-    { label: 'Business name', names: ['Hill Road Honey'], find: ['Honey from ten hives on Hill Road'] },
-    { label: 'Products', names: ['Clear honey', 'Honeycomb', 'Beeswax candles', 'our candles'], find: PRODUCTS }, // not the warning about babies: keep it if you sell honey
-    { label: 'Prices', find: ['$9 a jar', '$14 a piece', '$12 a pair'] },
-    { label: 'Opening hours', find: ['Open on Saturdays', '9 am to noon, at the farm gate. Bring a bag.', 'Saturdays, 9 am to noon. Come early for honeycomb.'] },
-    { label: 'How to find you', find: ['Drive to the top of Hill Road.', 'Look for the blue gate, just past the fir trees.', 'Park on the grass, not in front of the gate.'] },
-    { label: 'Email address', find: ['mailto:orders@hillroadhoney.example'] }] },
+  { id: 'app-launch', label: 'App page', about: 'Show off an app you made' },
+  { id: 'club', label: 'Club', about: 'What you do, when and where' },
+  { id: 'school-event', label: 'School event', about: 'The date, place and what to bring' },
+  { id: 'portfolio', label: 'Portfolio', about: 'Your projects, a page for each' },
+  { id: 'topic-explainer', label: 'Explain a topic', about: 'One idea, step by step' },
+  { id: 'small-business', label: 'Small business', about: 'What you sell and how to get it' },
 ].map((s) => ({ ...s, pages: SITES[s.id].pages.length }));
-export const fromStarter = (id) => readProject({ ...SITES[id], starter: { id } });
-
-const matcher = ({ names = [], find = [] }) => {
-  const said = names.length && new RegExp(`(?<![\\p{L}\\p{N}])(?:${names.join('|')})(?![\\p{L}\\p{N}])`, 'iu'), whole = new Set(find);
-  return { says: (t) => !!t && ((said && said.test(t)) || whole.has(t.trim())), goes: (href) => whole.has(href) };
-};
-// What to change first and where its sample words still are: [{ label, places: [{ page, id, field }] }], or null.
-// No id: it's one of the page's or site's own boxes, in the settings when nothing is picked
-export function toChange(project) {
-  const starter = STARTERS.find((s) => s.id === project.starter?.id);
-  return starter ? starter.first.map((item) => {
-    const { says, goes } = matcher(item), places = [], seen = new Set();
-    for (const page of project.pages) for (const { node } of walk(page)) {
-      const field = says(node.props.text) ? 'text' : goes(node.props.href) ? 'href' : '';
-      if (field && !seen.has(node.id)) { seen.add(node.id); places.push({ page, id: node.id, field }); } // (one footer is on every page)
-    }
-    for (const page of project.pages) { if (says(page.name)) places.push({ page, id: null, field: 'page-name' }); if (says(page.title)) places.push({ page, id: null, field: 'title' }); }
-    if (says(project.name)) places.push({ page: project.pages[0], id: null, field: 'name' });
-    return { label: item.label, places };
-  }) : null;
-}
+export const fromStarter = (id) => readProject(SITES[id]);

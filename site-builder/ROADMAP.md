@@ -37,7 +37,7 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.10.0** One layout for every page: Outline and Code are tabs on the left, full screen is on the Code tab, Preview is beside the
   page tabs, and settings have the right side to themselves.
 
-- **0.11.0** Templates: six finished sites to edit, with a list of the sample words to change first.
+- **0.11.0** Templates: six finished sites to explore, or to change.
 
 ## Next (v1)
 - Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now

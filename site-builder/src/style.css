@@ -188,20 +188,6 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .empty button { pointer-events: auto; }
 
 .right { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-left: 1px solid var(--line); }
-/* Sample words to change, from a template: the list, and a dashed box round each on the page */
-.yours-list { flex: none; max-height: 48%; overflow-y: auto; padding: 12px 14px 8px; background: #fffaeb; border-bottom: 1px solid var(--line); }
-.yours-head { display: flex; justify-content: space-between; align-items: baseline; }
-.yours-head h2 { margin: 0; }
-.yours-head span, .yours-list small { color: #635c48; font-size: 0.929rem; }
-.yours-list ul { list-style: none; margin: 6px -6px 4px; padding: 0; }
-.yours-list li button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 4px 6px; border-color: transparent; background: none; text-align: left; }
-.yours-list li button.now { background: #ffedb8; }
-.yours-list li button.done { opacity: 1; color: #635c48; }
-.yours-list li small { margin-left: auto; white-space: nowrap; }
-.yours-list i { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid #8a7433; border-radius: 50%; font: 700 12px/1 system-ui; color: #fff; }
-.yours-list .done i { background: var(--land); border-color: var(--land); }
-.sample { position: absolute; border: 2px dashed #d99a00; border-radius: 5px; background: #ffcf401f; }
-
 /* A window over the tool: Templates */
 .window { width: min(880px, 94vw); max-height: 92vh; padding: 0; border: 0; border-radius: 12px; background: var(--panel); color: inherit; box-shadow: 0 12px 40px #0005; overflow-y: auto; }
 .window::backdrop { background: #1c233366; }

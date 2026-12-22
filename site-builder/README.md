@@ -82,9 +82,8 @@ HTML blocks.
     src/core/pictures.js   the built-in pictures (the ten newer ones are in drawings.js)
     src/state.js           the open project, what's picked, undo, autosave
     src/ui/                outline, preview (the page), properties (settings), code
-    src/core/starters.js   the templates, and which sample words to change first
+    src/core/starters.js   the templates
     src/ui/templates.js    the Templates window
-    src/ui/yours.js        "Change these first"
     src/ui/panels.js       the left panel: Add, the Outline and Code tabs, full screen
     src/ui/typed-outline.js  the Outline tab of a page typed by hand (not made yet, so its tab is hidden)
     src/ui/pages.js        the page tabs
@@ -109,9 +108,8 @@ true record: the code is made from it and never read back.
 
 ## Choices worth knowing
 
-- **A template is an ordinary site** (`src/core/starters.js`). The site remembers only which one it came from (`starter`), and "Change
-  these first" looks for that template's sample words each time, so copying, deleting and Undo just work. It can tell that words
-  have changed, not that the new ones are any good. If you change a template's words, change its list too: a test checks they match.
+- **A template is an ordinary, finished site** (`src/core/starters.js`), to explore first and change if they like. No checklist of words
+  to replace: that would leave students the tedious part and make the interesting decisions for them.
 - **One layout for every page**, built or typed: Add, Outline and Code on the left, the page in the middle, settings on the right.
   The tabs never switch by themselves when something is picked, and the last one used is remembered for each kind of page.
   Escape leaves Preview or full screen; in the typing box the first Escape only leaves the box.

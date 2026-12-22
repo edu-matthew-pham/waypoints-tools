@@ -6,7 +6,6 @@ import { isWritten, linesToText, pageHtml, siteCss } from '../core/generate.js';
 import { PICTURES, pictureNamed } from '../core/pictures.js';
 import { LAYOUTS, TYPES, holds, whyNot } from '../core/types.js';
 import { followLink } from '../core/pages.js';
-import { toChange } from '../core/starters.js';
 import { addAt, cantHold, isShared, dropAim, find, remove, setProp, splitText, walk } from '../core/tree.js';
 import { addZone, dragFrom, dragging } from './drag.js';
 import { focusPicked } from './outline.js';
@@ -126,20 +125,8 @@ function fit() {
 
 // Outlines round the containers, each with its name, which is also a handle: click it to pick, drag it to move
 const GAP = { hero: 4, cards: 8, card: 0, footer: 4, list: 2, row: 14, column: 8 }, RIGHT = ['cards', 'row']; // (named on the right, clear of the first thing in it)
-// A template's sample words, until they're changed (yours.js has the list). Never in the page itself, like the outlines
-function markSamples() {
-  if (using() || state.project.starter?.hidden) return;
-  const ids = new Set((toChange(state.project) || []).flatMap((i) => i.places.map((p) => p.id)));
-  for (const id of ids) {
-    const el = byId.get(id);
-    if (!el || edit?.id === id) continue;
-    const range = el.ownerDocument.createRange(); range.selectNodeContents(el);
-    const r = el.classList.contains('button') ? el.getBoundingClientRect() : range.getBoundingClientRect();
-    marks.append(h('div', { class: 'sample', style: place({ left: r.left - 4, top: r.top - 2, width: r.width + 8, height: r.height + 4 }) }));
-  }
-}
 function drawOutlines() {
-  marks.replaceChildren(); markSamples();
+  marks.replaceChildren();
   if (!outlines || using()) return;
   for (const { node } of walk(page())) {
     if (!holds(node.type) || !byId.has(node.id)) continue; // (not drawn yet: the frame is still loading)
@@ -187,7 +174,6 @@ function startEdit(id, { caret = 'all', fresh = false } = {}) {
     },
     onblur: () => endEdit(false) });
   edit = { id, input, was: n.props.text, fresh };
-  drawOutlines(); // without the dashed box round these words
   cover.append(input); cover.classList.add('editing');
   placeEditor(); input.focus({ preventScroll: true });
   if (caret === 'all') input.select(); else { const at = caret === 'end' ? input.value.length : 0; input.setSelectionRange(at, at); }
