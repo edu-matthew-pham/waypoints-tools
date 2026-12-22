@@ -2,11 +2,18 @@
 // elements, never HTML from the lesson, so a lesson can't put a script on the page.
 const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.append(...kids); return e; };
 
-export function markdown(src) {
+// full: tables and ``` code too, for lessons that use them
+export function markdown(src, { full = false } = {}) {
   const frag = document.createDocumentFragment();
-  const blocks = String(src || '').split(/\n\s*\n/);
+  const text = String(src || '');
+  if (full && /^```/m.test(text)) { // each code block by itself, as it can have empty lines in it
+    text.split(/^```[^\n]*\n([\s\S]*?)\n?^```[ \t]*$/m).forEach((part, i) => frag.append(i % 2 ? el('pre', {}, el('code', {}, part)) : markdown(part, { full })));
+    return frag;
+  }
+  const blocks = text.split(/\n\s*\n/);
   for (const b of blocks) {
     const lines = b.split('\n');
+    if (full && /^\s*\|.*\|\s*$/.test(lines[0]) && /^\s*\|[\s|:-]+\|\s*$/.test(lines[1] || '')) { frag.append(table(lines)); continue; }
     const kind = /^\s*\d+\.\s/.test(lines[0]) ? 'ol' : /^\s*[-*]\s/.test(lines[0]) ? 'ul' : 'p';
     if (kind === 'p') { const txt = lines.join(' ').trim(); if (txt && !/^!\[[^\]]*\]\([^)]*\)$/.test(txt)) frag.append(el('p', {}, ...inline(txt))); continue; }
     const list = el(kind, {});
@@ -19,6 +26,11 @@ export function markdown(src) {
     frag.append(list);
   }
   return frag;
+}
+const cells = (line) => line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+function table([head, , ...rows]) {
+  const row = (line, tag) => el('tr', {}, ...cells(line).map((c) => el(tag, {}, ...inline(c))));
+  return el('table', {}, row(head, 'th'), ...rows.filter((l) => l.trim()).map((l) => row(l, 'td')));
 }
 function inline(text) {
   const out = [];

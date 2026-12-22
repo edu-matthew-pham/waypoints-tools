@@ -28,6 +28,26 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .tag { font-size: 0.929rem; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
 .version, .saved { font-size: 0.929rem; color: var(--muted); }
 .version { margin-right: 10px; }
+/* A lesson's steps, beside the tool. The dots are App Builder's, so the card is recognised */
+.lesson { --card: 280px; } .step-folded { --card: 40px; }
+#app.lesson { grid-template-columns: minmax(0, 35fr) minmax(0, 44fr) minmax(0, 21fr) var(--card); }
+#app.lesson.by-hand:not(.step-folded) { grid-template-columns: 35% minmax(0, 1fr) var(--card); } #app.lesson.by-hand:not(.step-folded) .right { display: none; }
+#app.lesson:is([data-view=preview], [data-view=code]) { grid-template-columns: minmax(0, 1fr) var(--card); }
+.step { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--line); border-top: 4px solid #f59e0b; background: var(--panel); }
+.step header { display: flex; align-items: center; gap: 6px; padding: 7px 8px 7px 14px; border-bottom: 1px solid var(--line); }
+.step header b { flex: 1; color: #9a4705; font-size: .929rem; white-space: nowrap; } .step header button { padding: 3px 8px; font-size: .929rem; }
+.step main { flex: 1; min-height: 0; padding: 10px 14px; overflow-y: auto; } .step h2 { margin: 2px 0 8px; font-size: 1.13rem; } .step h2:focus { outline: none; }
+.step :is(.words, .hints) :is(p, ul, ol, pre, table) { margin: 0 0 9px; line-height: 1.5; } .step :is(ul, ol) { padding-left: 20px; } .step li { margin-bottom: 5px; }
+.step code { padding: 0 4px; border-radius: 4px; background: var(--bg); font-family: ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace; font-size: .93em; letter-spacing: 0; overflow-wrap: anywhere; }
+.step pre { max-height: none; padding: 6px 8px; overflow-x: auto; border-radius: 6px; background: var(--bg); } .step pre code { padding: 0; }
+.step table { width: 100%; border-collapse: collapse; font-size: .929rem; } .step :is(th, td) { padding: 4px 6px 4px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.dots { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px -5px; } .dots button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; background: none; }
+.dots button::before { content: ''; width: 14px; height: 14px; border: 2px solid #8a93a6; border-radius: 50%; } .dots .ok::before { border-color: #16803c; background: #16803c; } .dots [aria-current]::before { outline: 2px solid #f59e0b; outline-offset: 1px; }
+.step .tick { display: flex; gap: 8px; margin: 2px 0 12px; padding: 8px 10px; border-radius: 8px; background: var(--bg); line-height: 1.4; cursor: pointer; } .step .tick input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: #16803c; }
+.step .hints { margin-bottom: 10px; padding: 8px 10px; border-left: 3px solid #f59e0b; border-radius: 6px; background: color-mix(in srgb, #f59e0b 10%, var(--panel)); } .step .hints > div > :last-child { margin-bottom: 4px; }
+.step main > :is(.quiet, .leave) { display: block; margin: 0 0 6px; padding: 0; font-size: .929rem; text-align: left; } .leave { color: var(--accent); }
+.step footer { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px 10px; border-top: 1px solid var(--line); } .step footer span { color: var(--muted); }
+.step.folded { align-items: center; } .step.folded header { padding: 8px 0 4px; border: 0; } .step.folded header b { display: none; } .step.folded .dots { flex-flow: column; margin: 0 0 8px; } .step.folded > span { writing-mode: vertical-rl; min-height: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #9a4705; font-weight: 700; }
 .site-name { flex: 1 1 7em; min-width: 0; max-width: 12em; padding: 5px 9px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); font-weight: 600; }
 /* Pressing twice beside the page would select all of it */
 .middle { -webkit-user-select: none; user-select: none; } .middle :is(input, textarea) { -webkit-user-select: text; user-select: text; }
@@ -416,6 +436,8 @@ pre { margin: 0; flex: 1; min-height: 0; overflow: auto; padding: 6px 0; border-
   #app { display: block; height: auto; }
   .left, .right { border: 0; border-bottom: 1px solid var(--line); }
   .tree, .props, .add { max-height: none; }
+  .step { position: sticky; bottom: 0; z-index: 4; max-height: 50vh; border-left: 0; } #app.lesson.by-hand:not(.step-folded) .right { display: flex; }
+  .step.folded { flex-direction: row; gap: 10px; padding: 4px 10px; } .step.folded header { padding: 0; } .step.folded .dots { flex-flow: row; margin: 0; } .step.folded > span { writing-mode: initial; }
   .middle { height: 70vh; }
   pre { max-height: 60vh; }
 }

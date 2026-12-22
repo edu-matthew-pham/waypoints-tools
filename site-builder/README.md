@@ -150,6 +150,19 @@ true record: the code is made from it and never read back.
   `style.css`; the rules under it and the HTML never change. Tests check that words can be read in every one.
 - **CSS is only written for what's used**, so adding a hero adds the hero's rules, and a fourth card adds nothing.
 
+## Lessons beside the tool
+`?lesson=code/site-builder/same-page-two-ways` opens a lesson from the tutorials site: its steps go on a card down the right, and its
+starter opens on Home. `?tutorial=<address of a lesson.md>` does the same for one that isn't published, from the tutorials repo on GitHub
+or a local copy. Each lesson keeps its own site, step and ticks in the browser, apart from your own site.
+
+In the lesson, a step belongs here when its `step` block has `tool: site-builder`, or
+`tool: { name: site-builder, starter: page.html#plant, done: "My page has four things in the list." }`. `starter` goes on the first of
+them (HTML, or a saved `.site.json`), and `done` is what's beside the tick; without it, the step's own `reflect` words are used.
+
+    src/lesson-link.js     which lesson the address opens
+    src/lesson-steps.js    what Site Builder takes from it (reading the lesson file itself is ../shared/lesson.js)
+    src/ui/lesson-card.js  the card
+
 ## Working on it
 
     npm install

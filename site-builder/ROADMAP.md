@@ -80,7 +80,11 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
   (`src/ui/choose-picture.js`). The tag goes in where the caret was, with the description selected to write over
   (`src/core/put-picture.js`). Later: folders, sounds, deleting files, and the same window on built pages.
 
+- **0.23.0** A lesson's steps beside the tool (`?lesson=code/<course>/<lesson>`, or `?tutorial=<address>` before it's published): only the
+  steps done here, in the lesson's own words, with its starter already open. Each lesson keeps its own site. Ticks are the student's own for now.
+
 ## Next (v1)
+- Lesson ticks that check the work, and progress kept in the saved file
 - Read aloud
 - More layouts as they're asked for
 - Section styles (plain, tinted, solid); a few open-licence fonts in the download; calmer pictures; picture library and web links

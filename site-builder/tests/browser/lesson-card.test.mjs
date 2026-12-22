@@ -1,0 +1,60 @@
+// A lesson's steps beside the tool, end to end in real Chromium. The lesson here is made up, in the tutorials site's format.
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const HTML = readFileSync(fileURLToPath(new URL('../../index.html', import.meta.url)), 'utf8'), TOOL = 'http://127.0.0.1:8127/site-builder/', LINK = TOOL + '?lesson=code/site-builder/plants';
+const F = '```', step = (title, config, body) => `## ${title}\n\n${F}step\n${config}\n${F}\n\n${body}\n\n`;
+const LESSON = '---\ntitle: Plants\n---\nHello.\n\n' + step('Guess', 'check: { type: question, q: "How many?", options: ["1", "2"], answer: 1 }', 'Guess first.')
+  + step('Make it yours', 'tool: { name: site-builder, starter: page.html#plant }\nhint: ["Only the words.", "Copy a whole `<li>` line."]\ncheck: { type: reflect, text: "Four things in the list." }', 'Change the words. Add one more `<li>`.\n\n- Keep them **short**')
+  + step('Sketch it', 'check: { type: reflect, text: "Done." }', 'On paper.') + step('Build it', 'tool: site-builder', 'Press **+ Page**.\n\n| Outline | Code |\n|---|---|\n| A row | `<p>` |\n\n' + F + 'text\nPage\n\n    Heading\n' + F + '\n\nThen look.')
+  + step('Move it', 'tool: { name: site-builder, done: "I moved the list." }', '<img src=x onerror="window.bad=1"> Press **↑**.');
+const SOURCE = JSON.stringify({ title: 'Plants', files: { 'lesson.md': LESSON, 'page.html': '<!-- region: plant -->\n<h1>A plant</h1>\n<ul>\n  <li>Light</li>\n</ul>\n<!-- endregion -->' } });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+after(() => browser.close());
+async function open(url = LINK, { width = 1366, height = 650, reply = () => ({ contentType: 'application/json', body: SOURCE }), ctx } = {}) {
+  ctx ||= await browser.newContext({ viewport: { width, height } });
+  await ctx.route(TOOL + '**', (r) => r.fulfill({ contentType: 'text/html', body: HTML })); await ctx.route('https://tutorials.learningwaypoints.com/**', (r) => { const a = reply(r); return a ? r.fulfill({ headers: { 'access-control-allow-origin': '*' }, ...a }) : r.abort(); });
+  const p = await ctx.newPage(); p.errors = []; p.on('pageerror', (e) => p.errors.push(e.message)); await p.goto(url); return p;
+}
+const title = (p) => p.textContent('.step h2'), count = (p) => p.textContent('.step header b'), frame = (p) => p.frameLocator('iframe[title="Preview of your page"]'), wide = async (p, s) => (await p.locator(s).boundingBox())?.width ?? 0;
+
+test('a lesson link opens its starter and shows only the steps done here, in its own words', async () => {
+  const p = await open(); await p.waitForSelector('.step h2'); assert.equal(await title(p), 'Make it yours'); assert.equal(await count(p), 'Step 1 of 3');
+  assert.equal(await p.inputValue('.typing'), '<h1>A plant</h1>\n<ul>\n  <li>Light</li>\n</ul>'); assert.equal(await frame(p).locator('h1').textContent(), 'A plant'); assert.equal(await p.textContent('.step .words p'), 'Change the words. Add one more <li>.'); assert.equal(await p.textContent('.step .tick'), 'Four things in the list.');
+  assert.doesNotMatch(await p.textContent('.step'), /Guess|paper|How many/); assert.equal(await p.isDisabled('[data-do=step-back]'), true); assert.equal(await p.isDisabled('[data-do=undo]'), true, 'there’s nothing to undo yet');
+  await p.click('[data-do=hint]'); assert.equal(await p.locator('.hints > div').count(), 1); await p.click('[data-do=another-hint]'); assert.match(await p.textContent('.hints'), /Only the words\.Copy a whole <li> line\./); assert.equal(await p.locator('[data-do=another-hint]').count(), 0);
+  await p.click('[data-do=step-next]'); assert.equal(await title(p), 'Build it'); assert.equal(await p.locator('.hints').count(), 0); assert.deepEqual(await p.$$eval('.step table tr', (l) => l.map((r) => [...r.children].map((c) => c.textContent).join('|'))), ['Outline|Code', 'A row|<p>']); assert.equal(await p.textContent('.step pre'), 'Page\n\n    Heading'); assert.equal(await p.locator('.step .words > :last-child').textContent(), 'Then look.'); assert.equal(await p.textContent('.step .tick'), 'I’ve done this step.');
+  await p.click('[data-do=step-next]'); assert.equal(await p.textContent('.step .tick'), 'I moved the list.'); assert.match(await p.textContent('.step .words'), /<img src=x/); assert.equal(await p.locator('.step img').count(), 0); assert.equal(await p.locator('[data-do=step-next]').count(), 0); assert.match(await p.textContent('.step footer'), /Last step/); assert.deepEqual(p.errors, []);
+});
+
+test('the card is never over anything: in place of the settings on a typed page, beside them on a built one', async () => {
+  const p = await open(); await p.waitForSelector('.step h2'); assert.equal(await p.isVisible('.right'), false); assert.ok(await wide(p, '.left') > 470); assert.ok(await wide(p, '.middle') > 580);
+  await p.click('[data-do=fold-step]'); assert.equal(await p.isVisible('.right'), true); assert.ok(await wide(p, '.step') <= 41); assert.match(await p.textContent('.step'), /Step 1 of 3: Make it yours/); await p.click('[data-do=fold-step]');
+  await p.click('[data-do=look]'); assert.equal(await p.isVisible('.props [name=style]'), true, 'asking for the style folds the card'); await p.click('[data-do=fold-step]'); assert.equal(await p.isVisible('.right'), false); assert.equal(await title(p), 'Make it yours');
+  await p.click('[data-do=add-page]'); await p.keyboard.type('Built'); assert.equal(await p.isVisible('.right'), true); await p.click('.tile[data-add=heading]'); await p.keyboard.press('Escape'); assert.equal(await p.isVisible('.props [name=level]'), true); assert.ok(await wide(p, '.scroller') > 430);
+  const edges = await p.$$eval('.left, .middle, .right, .step', (l) => l.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; })); edges.reduce((a, b) => { assert.ok(b[0] >= a[1] - 1); return b; }); assert.equal(edges.at(-1)[1], 1366); assert.ok((await p.locator('.top').boundingBox()).height < 60);
+  await p.click('[data-do=preview]'); assert.equal(await p.isVisible('.step h2'), true); await p.focus('[data-do=step-next]'); await p.keyboard.press('Escape'); assert.equal(await p.textContent('[data-do=preview]'), 'Back to editing', 'Escape in the card doesn’t leave Preview'); await p.click('[data-do=preview]');
+  await p.click('#panel-code'); await p.click('[data-do=full]'); assert.equal(await p.isVisible('.step h2'), true); assert.deepEqual(p.errors, []);
+});
+
+test('each lesson keeps its own site, step and ticks, and never touches your own site', async () => {
+  const own = await open(TOOL), ctx = own.context(); assert.equal(await own.locator('.step').count(), 0); await own.click('.tile[data-add=heading]'); await own.keyboard.press('Control+a'); await own.keyboard.type('Mine'); await own.keyboard.press('Escape');
+  let p = await open(LINK, { ctx }); await p.waitForSelector('.step h2'); await p.fill('.typing', '<h1>Biscuit</h1>'); await p.check('[name=step-done]'); await p.click('[data-do=step-next]'); await p.close();
+  p = await open(LINK, { ctx }); await p.waitForSelector('.step h2'); assert.equal(await title(p), 'Build it'); assert.equal(await p.inputValue('.typing'), '<h1>Biscuit</h1>'); assert.match(await p.getAttribute('.dots button', 'aria-label'), /Make it yours, done/); await p.click('.dots button'); assert.equal(await p.isChecked('[name=step-done]'), true);
+  await p.click('[data-do=lesson-again]'); assert.equal(await p.inputValue('.typing'), '<h1>Biscuit</h1>', 'it asks first'); await p.click('[data-do=lesson-again]'); await p.waitForFunction(() => /A plant/.test(document.querySelector('.typing').value)); assert.equal(await p.isChecked('[name=step-done]'), false); await p.click('[data-do=recent]'); assert.equal(await p.locator('.menu button').count(), 1); await p.click('.menu button'); assert.equal(await p.inputValue('.typing'), '<h1>Biscuit</h1>');
+  await p.click('.leave'); await p.waitForSelector('.tree'); assert.equal(await p.locator('.step').count(), 0); assert.equal(await frame(p).locator('h2').textContent(), 'Mine'); assert.deepEqual(p.errors, []);
+});
+
+test('a lesson that can’t be opened says why and can be tried again, with saved work kept', async () => {
+  let ok = false; const reply = () => (ok ? { contentType: 'application/json', body: SOURCE } : null), p = await open(LINK, { reply }); await p.waitForSelector('[data-do=try-lesson]'); assert.match(await p.textContent('.step'), /Check the internet connection/); await p.click('.tile[data-add=hero]');
+  ok = true; await p.click('[data-do=try-lesson]'); await p.waitForSelector('.step h2'); assert.equal(await p.locator('.tree [data-tag="section.hero"]').count(), 1, 'what they made meanwhile stays');
+  const q = await open(LINK, { reply: () => ({ status: 404, body: '' }) }); await q.waitForSelector('[data-do=try-lesson]'); assert.match(await q.textContent('.step'), /check the link/);
+  const r = await open(TOOL + '?tutorial=https://example.com/lesson.md'); assert.match(await r.textContent('.message'), /only from Learning Waypoints/); assert.equal(await r.locator('.step').count(), 0); assert.deepEqual([...p.errors, ...q.errors, ...r.errors], []);
+});
+
+test('on a phone the card is a strip along the bottom, folded to start with', async () => {
+  const p = await open(LINK, { width: 390, height: 780 }); await p.waitForSelector('.step.folded .dots'); const b = await p.locator('.step').boundingBox(); assert.ok(b.y + b.height <= 781 && b.height < 60 && b.width > 380); await p.click('[data-do=fold-step]'); assert.ok((await p.locator('.step').boundingBox()).height <= 391); assert.equal(await title(p), 'Make it yours'); assert.deepEqual(p.errors, []);
+});
