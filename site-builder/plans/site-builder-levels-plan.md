@@ -3,9 +3,8 @@
 **Agreed by Matthew:** the four sets, their names, the switch beside Add, both kinds of page at every level, and a place for an AI button.
 
 ## Where it's up to (23 Dec 2026)
-- **Done:** `src/core/levels.js`, `src/state.js`, `src/app.js`, `src/lesson-steps.js`, `src/ui/outline.js` (Add and the "Parts shown" switch), `src/ui/preview.js` (**+**, Outlines, Boxes), `src/ui/props.js` (My components, Box model, Put in a row), the AI button slot (`[data-slot=ai]`), unit tests (`tests/levels.test.js`), and browser tests (`tests/browser/levels.test.mjs`) on the branch `site-builder-levels`, with `main` (including Safari fixes) brought in and `index.html` rebuilt.
-- **Next:** Matthew checks the screenshots and tries the branch; once Lesson 1 merges to `main`, bring `main` in, set the version and `ROADMAP.md`, rebuild, and merge. Then add `level:` to the four lessons in `waypoints-tutorials`.
-- **Before merging:** Matthew sees it first.
+- **Done:** Built, tested, and merged as **0.32.0** (`src/core/levels.js`, `src/state.js`, `src/app.js`, `src/lesson-steps.js`, `src/ui/outline.js`, `src/ui/preview.js`, `src/ui/props.js`, `[data-slot=ai]`, `tests/levels.test.js`, `tests/browser/levels.test.mjs`).
+- **Next:** Add one `level:` line to each of the four lessons in `waypoints-tutorials` once the lesson changes settle.
 
 **Why (Matthew):** a lesson link shows only what that lesson needs, and people move up over time.
 
@@ -73,6 +72,5 @@ Lesson 4 shows less than Lesson 3, as the link gives only what's needed.
 | Adding a card, list item or column to something already on the page works on Basics | Counts as changing what's already there | Hiding them below Components / Layout |
 
 ## Left to do
-- Bring in Lesson 1 changes once they merge to `main`, set the next version and `ROADMAP.md`, rebuild, and merge after Matthew's go-ahead.
-- One `level:` line in each of the four lessons in `waypoints-tutorials`.
-- Every new part must be given a set. A test on the branch fails if one is forgotten.
+- One `level:` line in each of the four lessons in `waypoints-tutorials` (waiting until the lessons finish changing).
+- Every new part must be given a set. A test fails if one is forgotten.

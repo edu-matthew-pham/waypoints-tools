@@ -9,13 +9,13 @@ A tool for making small websites from parts, where the HTML and CSS are always i
 Builder's sister tool: App Builder is for input, logic and data; Site Builder is for structure, pages and design. Beginners come
 first. Later it should also suit experienced developers who want a quick prototype.
 
-- **Live:** 0.31.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
+- **Live:** 0.32.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
 - **How it works:** `README.md`. **What each version added:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/site-builder/`. How to write one: `roadmap/site-builder-lessons.md` there.
 
 | Plan | What it covers |
 |---|---|
-| `plans/site-builder-levels-plan.md` | Showing only the parts a lesson needs. Agreed, started, not on `main` |
+| `plans/site-builder-levels-plan.md` | Showing only the parts a lesson needs. Built (0.32.0); `level:` in lessons waits for lesson changes |
 | `plans/site-builder-guided-tutorials-plan.md` | The lesson panel, ticks, guiding, link tests |
 | `plans/site-builder-layout.md` | What goes where on the screen, and why. Built |
 | `plans/site-builder-test-report-3.md` | 18 problems found in 0.28.0, and what became of each |
@@ -89,6 +89,7 @@ Matthew made or agreed these.
 - **Try your branch with the other person's before either merges.** It has caught problems that neither branch had alone.
 
 - **Look at a branch on GitHub, and at who has the job, before carrying on.** Levels was passed to another assistant while the first still had the branch open.
+- **The branch `site-builder-lesson-1` also changes `src/ui/preview.js`,** so whoever merges that later needs to combine it with the levels changes in `preview.js`.
 
 **In the code**
 - **Dragging never makes a new row.** It can put something into a row that's there. Only *Put in a row* makes one. The first levels plan had this wrong.
@@ -123,7 +124,7 @@ npx playwright install chromium    # once
 npm run test:browser               # about 5 minutes; set CHROMIUM_PATH to use an installed Chrome
 node --test tests/browser/lesson-guide.test.mjs    # one file
 ```
-At 0.31.0: 153 core tests and 124 browser tests pass.
+At 0.32.0: 163 core tests and 129 browser tests pass.
 
 1. **One branch for each job.** Show Matthew a mock-up first of anything people will see.
 2. **While building:** the core tests, and the browser test for the part you're changing.
@@ -146,10 +147,10 @@ At 0.31.0: 153 core tests and 124 browser tests pass.
 
 ## What's left
 **Agreed.** *The order is suggested*, so check it with Matthew
-1. **Levels.** Built and tested on `site-builder-levels` (joined to Add, preview, props, lessons and the AI slot), waiting for Matthew's review and Lesson 1 to merge first. See its plan.
-2. **Guiding for Lesson 1's other steps.** Only *Build your page* has it. He wants to say so first.
-3. **Link tests:** a check that a visitor can really get from one page to another. Needed before the first lesson with links between pages. See the guided tutorials plan.
-4. **Folders for pictures and sounds** in the Choose windows, and the same windows on built pages, so sounds can be added there too (number 18 in the test report).
+1. **Guiding for Lesson 1's other steps.** Only *Build your page* has it. He wants to say so first.
+2. **Link tests:** a check that a visitor can really get from one page to another. Needed before the first lesson with links between pages. See the guided tutorials plan.
+3. **Folders for pictures and sounds** in the Choose windows, and the same windows on built pages, so sounds can be added there too (number 18 in the test report).
+4. **Add `level:` to the four lessons** in `waypoints-tutorials` once the lesson redesign settles.
 
 **Agreed, not scheduled**
 - Share a site by link, as App Builder does. Sites with uploads are shared as a file.
