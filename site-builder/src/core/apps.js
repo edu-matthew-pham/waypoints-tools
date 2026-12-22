@@ -1,0 +1,81 @@
+// Embedded App Builder apps ("App" component). Pure core module (no DOM).
+// Each app is stored in project.apps as { slug, name, device, data, size? } where `data` is a media:<8-hex> ref
+// (in IndexedDB) or a data:application/json;base64,... fallback. Exported sites write apps/app-player.js once
+// and apps/<slug>/index.html per app so exported sites work straight from a local unzipped folder (file://).
+
+export const APP_SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const APP_DEVICES = { web: 'Web', wide: 'Widescreen', phone: 'Phone' };
+
+const slugify = (s) => String(s ?? '').toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const escHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// Clean, unique folder name inside apps/<slug>/index.html
+export function appSlug(name, existing = []) {
+  const base = slugify(name) || 'my-app';
+  const used = new Set((existing || []).map((a) => a.slug));
+  let out = base;
+  for (let n = 2; used.has(out); n++) out = `${base}-${n}`;
+  return out;
+}
+
+export const appPath = (slug) => `apps/${slug}/index.html`;
+export const appBySlug = (project, slug) => (project?.apps || []).find((a) => a.slug === slug) || null;
+
+// Safely serialise JSON inside an inline <script type="application/json"> tag
+export function safeInlineJson(jsonText) {
+  return String(jsonText ?? '')
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+// The tiny page written to apps/<slug>/index.html in an exported website.
+// Uses <script type="application/json" data-app-player> + ../app-player.js so it works from file:// without fetch().
+export function appFrameHtml(app, projectJsonText, { playerSrc = '../app-player.js', inlinePlayerJs = '' } = {}) {
+  const title = escHtml(app?.name || 'App');
+  const scriptTag = inlinePlayerJs
+    ? `<script>\n${inlinePlayerJs.replace(/<\/script/gi, '<\\/script')}\n</script>`
+    : `<script src="${escHtml(playerSrc)}"></script>`;
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${title}</title>
+  <style>html, body { margin: 0; height: 100%; background: transparent; } .app-player { width: 100%; height: 100%; }</style>
+</head>
+<body>
+  <script type="application/json" data-app-player>${safeInlineJson(projectJsonText)}</script>
+  ${scriptTag}
+</body>
+</html>
+`;
+}
+
+// Extract embedded App Builder project JSON from a standalone exported .html file (same markers as App Builder)
+const START_MARK = '/*__AB_PROJECT_START__*/';
+const END_MARK = '/*__AB_PROJECT_END__*/';
+export function extractAppProjectFromHtml(htmlText) {
+  const text = String(htmlText ?? '');
+  const a = text.indexOf(START_MARK);
+  if (a < 0) return null;
+  const b = text.indexOf(END_MARK, a + START_MARK.length);
+  if (b < 0) return null;
+  const raw = text.slice(a + START_MARK.length, b).trim();
+  return raw || null;
+}
+
+// Validate a parsed or raw JSON string as an App Builder project.
+export function parseAppJson(text, fallbackName = 'My app') {
+  let obj;
+  try { obj = typeof text === 'string' ? JSON.parse(text) : text; } catch {
+    throw new Error('That file isn’t a valid App Builder app.');
+  }
+  if (!obj || typeof obj !== 'object' || !Array.isArray(obj.screens) || !obj.screens.length) {
+    throw new Error('That file isn’t an App Builder app (no screens found).');
+  }
+  const name = typeof obj.name === 'string' && obj.name.trim() ? obj.name.trim() : fallbackName;
+  const device = Object.hasOwn(APP_DEVICES, obj.device) ? obj.device : 'web';
+  return { name, device, project: obj };
+}

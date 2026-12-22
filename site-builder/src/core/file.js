@@ -3,7 +3,7 @@ import { packed, readProject, slug } from './tree.js';
 
 export const ENDING = '.site.json';
 export const ZIP_ENDING = '.site.zip';
-export const savesAsZip = (project) => Boolean(project?.uploads?.length);
+export const savesAsZip = (project) => Boolean(project?.uploads?.length || project?.apps?.length);
 export const saveName = (project, zip = savesAsZip(project)) => (slug(project.name) || 'my-site') + (zip ? ZIP_ENDING : ENDING);
 export const saveText = (project) => JSON.stringify(packed(project), null, 2) + '\n';
 

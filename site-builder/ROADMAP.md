@@ -54,6 +54,10 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.16.0** Custom HTML blocks: drop a block of hand-typed HTML into any built page (`<div class="custom-html">`), with live
   mistake checks (`check.js`), automatic `style.css` rules and `images/` upload tracking, and the same script-free preview sandbox.
 
+- **0.17.0** App Builder apps in a page: add an **App** component from `.app.json`, `.app.zip`, or standalone `.html`, stored in
+  IndexedDB (saves as `.site.zip`), shown as a clean placeholder in Edit and live playable in Preview, and exported to
+  `apps/<slug>/index.html` beside `apps/app-player.js` so it runs straight from an unzipped local folder.
+
 ## Next (v1)
 - Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now
 - A layout view: the space each thing takes, with its padding and margin
@@ -62,7 +66,6 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - More layouts as they're asked for; box-model panel
 - Section styles (plain, tinted, solid); a few open-licence fonts in the download; calmer pictures; picture library and web links
 - Share by link; Google Drive; learning and clean export; levels
-- App Builder apps in a page (`../app-builder/app-player.js`)
 
 ## Later
 - Linked components / custom Web Component builder (agreed 22 Dec 2026: keep My components light as a shared CSS class for v1,
@@ -76,5 +79,3 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 
 ## To decide
 - `<main>`: pages have no `<main>` element yet. Add it when navbar and pages arrive, as something shown in the outline?
-- Embedded apps: write each app into its own `apps/<name>/index.html`, as browsers block loading `app.json` when a site is
-  opened from a folder. Agreed in principle, not built.

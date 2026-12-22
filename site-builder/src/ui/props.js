@@ -1,6 +1,8 @@
 // The properties panel for what's picked, or for the page when nothing is.
 import { h } from './dom.js';
-import { isWritten, pagesUsingUpload } from '../core/generate.js';
+import { isWritten, pagesUsingApp, pagesUsingUpload } from '../core/generate.js';
+import { APP_DEVICES, appBySlug, appSlug } from '../core/apps.js';
+import { pickAppFile } from './app-upload.js';
 import { checkHtml } from '../core/check.js';
 import { brokenLinks, canMovePage, copyPage, followLink, linkPlaces, movePage, removePage, renamePage } from '../core/pages.js';
 import { TYPES, describe, holds } from '../core/types.js';
@@ -273,6 +275,53 @@ export function renderProps(force = false) {
         h('div', { class: 'pictures' }, Object.entries(PICTURES).map(([k, p]) => h('label', {},
           h('input', { type: 'radio', name: 'picture', value: k, checked: k === value, onchange: pickBuiltIn(k, p) }),
           h('img', { src: pictureSrc(state.project, k), alt: '' }), p.label))));
+    }
+    if (f.kind === 'app') {
+      const apps = state.project.apps || [];
+      const pickApp = (a) => () => {
+        commit(() => {
+          const node = find(page(), id).node;
+          const prev = appBySlug(state.project, node.props.app);
+          if (!node.props.title || node.props.title === prev?.name) node.props.title = a.name;
+          node.props.app = a.slug;
+        });
+        const titleBox = area.querySelector('[name=title]');
+        if (titleBox) titleBox.value = find(page(), id).node.props.title;
+      };
+      const removeApp = (a) => (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const usedOn = pagesUsingApp(state.project, a.slug);
+        if (usedOn.length) {
+          say(`${a.name} is used on ${usedOn.map((p) => p.name).join(', ')}. Remove or change it there first.`);
+          return;
+        }
+        commit(() => { state.project.apps = (state.project.apps || []).filter((x) => x.slug !== a.slug); }, { message: `Removed ${a.name}. Undo brings it back.` });
+        renderProps(true);
+      };
+      const chooseNew = () => pickAppFile(async ({ name, device, dataUrl, size }) => {
+        const kept = await keep(dataUrl);
+        const slug = appSlug(name, state.project.apps);
+        commit(() => {
+          const node = find(page(), id)?.node;
+          if (!node) return;
+          state.project.apps = [...(state.project.apps || []), { slug, name, device, data: kept.data, size }];
+          const prev = appBySlug(state.project, node.props.app);
+          if (!node.props.title || node.props.title === prev?.name) node.props.title = name;
+          node.props.app = slug;
+        }, { message: `Added ${name} (apps/${slug}/index.html). Press Preview to try it.` });
+        renderProps(true);
+      }, say);
+      return h('fieldset', { class: 'field' }, h('legend', {}, f.label),
+        h('div', { class: 'pictures-sub' }, 'Your apps'),
+        h('div', { class: 'app-list' },
+          ...apps.map((a) => h('div', { class: 'app-tile' },
+            h('label', { title: `apps/${a.slug}/index.html` },
+              h('input', { type: 'radio', name: 'app', value: a.slug, checked: a.slug === value, onchange: pickApp(a) }),
+              h('span', { class: 'app-tile-body' },
+                h('strong', {}, a.name),
+                h('small', {}, `${APP_DEVICES[a.device] || 'Web'} · apps/${a.slug}`))),
+            h('button', { type: 'button', class: 'upload-remove', 'data-remove-app': a.slug, title: `Remove ${a.name}`, 'aria-label': `Remove ${a.name}`, onclick: removeApp(a) }, '×'))),
+          h('button', { type: 'button', class: 'upload-add app-add', 'data-do': 'upload-app', onclick: chooseNew }, '+ Choose app file (.app.json, .app.zip, .html)')));
     }
     if (f.kind === 'link') {
       // pick a page or a section, or type any address: the box always shows what the code will say

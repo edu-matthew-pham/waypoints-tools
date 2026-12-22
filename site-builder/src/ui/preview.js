@@ -4,7 +4,8 @@
 import { h } from './dom.js';
 import { isWritten, linesToText, pageHtml, siteCss } from '../core/generate.js';
 import { pictureNamed } from '../core/pictures.js';
-import { pictureSrc } from '../media.js';
+import { pictureSrc, uploadBytes } from '../media.js';
+import { appBySlug, appFrameHtml } from '../core/apps.js';
 import { LAYOUTS, TYPES, holds, whyNot } from '../core/types.js';
 import { followLink } from '../core/pages.js';
 import { addAt, cantHold, isShared, dropAim, find, remove, setProp, splitText, walk } from '../core/tree.js';
@@ -16,7 +17,7 @@ import { pageTabs, renderTabs } from './pages.js';
 export { focusPreview } from './pages.js';
 import { commit, goToPage, justAdded, onAdded, onHoverRow, page, pick, say, state, undo } from '../state.js';
 
-let howTo, example, frame, cover, box, marks, hint, dropMark, plus, menu, scroller, empty, toggle, byElement = new Map(), byId = new Map();
+let howTo, example, frame, cover, box, marks, liveApps, hint, dropMark, plus, menu, scroller, empty, toggle, byElement = new Map(), byId = new Map();
 const KEY = 'site-builder.outlines';
 let outlines = true;
 try { outlines = localStorage.getItem(KEY) !== 'off'; } catch { /* storage blocked: on */ }
@@ -31,7 +32,7 @@ export function mountPreview(area, { onExample }) {
   // allow-same-origin lets the builder read the page; with no allow-scripts, nothing in the page can run
   frame = h('iframe', { title: 'Preview of your page', sandbox: 'allow-same-origin', tabindex: '-1', srcdoc: '<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob:; style-src \'unsafe-inline\'"><style></style><style></style></head><body></body></html>' });
   box = h('div', { class: 'pickbox', hidden: true }, h('span', {}));
-  marks = h('div', { class: 'marks' }); hint = h('div', { class: 'hintbox', hidden: true });
+  marks = h('div', { class: 'marks' }); liveApps = h('div', { class: 'live-apps' }); hint = h('div', { class: 'hintbox', hidden: true });
   onHoverRow((id) => { const el = !dragging() && byId.get(id); hint.hidden = !el; if (el) hint.style.cssText = place(el.getBoundingClientRect()); });
   dropMark = h('div', { class: 'dropmark', hidden: true });
   plus = h('button', { class: 'plus', type: 'button', tabindex: '-1', 'aria-label': 'Add something here', hidden: true, onclick: (e) => { e.stopPropagation(); openMenu(); } }, '+');
@@ -42,7 +43,7 @@ export function mountPreview(area, { onExample }) {
     if (!menu.hidden) return closeMenu();
     pick(e.target.closest('[data-handle]')?.dataset.handle || hit(e.clientX, e.clientY));
     focusPicked(); // so the outline's keys (Shift + arrows, Delete, Enter) work from here too
-  }, ondblclick: (e) => { if (!using() && !e.target.closest('.slotmenu, .plus, .editor')) startEdit(hit(e.clientX, e.clientY)); } }, marks, hint, box, dropMark, plus, menu);
+  }, ondblclick: (e) => { if (!using() && !e.target.closest('.slotmenu, .plus, .editor')) startEdit(hit(e.clientX, e.clientY)); } }, marks, liveApps, hint, box, dropMark, plus, menu);
   empty = h('div', { class: 'empty' }, h('p', {}, h('strong', {}, 'Your page is empty.')), h('p', {}, 'Add a heading to start, or something else from the left.'),
     example = h('button', { class: 'main-button', 'data-do': 'example', onclick: onExample }, 'Start with an example'),
     h('p', { class: 'or' }, 'Or type the code yourself, with this page beside it.'), h('button', { class: 'quiet', 'data-do': 'write', onclick: startWriting }, 'Write the HTML'));
@@ -79,12 +80,23 @@ export function renderPreview() {
   const doc = frame.contentDocument, styles = doc?.head?.querySelectorAll('style');
   if (styles?.length !== 2) return;
   const html = new DOMParser().parseFromString(linesToText(pageHtml(page(), state.project).lines), 'text/html');
+  // Replace Site Builder's own <iframe class="app-frame"> with a clean placeholder before stripping any hand-typed iframes
+  for (const el of [...html.querySelectorAll('iframe.app-frame[src^="apps/"]')]) {
+    const slug = el.getAttribute('src').replace(/^apps\/|\/index\.html$/g, '');
+    const app = appBySlug(state.project, slug);
+    const ph = html.createElement('div');
+    ph.className = el.className + ' app-placeholder';
+    ph.dataset.appSlug = slug;
+    ph.textContent = app ? `${app.name} — App Builder app (press Preview to try it)` : 'App Builder app';
+    el.replaceWith(ph);
+  }
   html.querySelectorAll('script, iframe, frame, object, embed, link, meta, base').forEach((el) => el.remove()); // typed by hand: they'd do nothing here, or lead the preview elsewhere
   for (const img of html.images) img.removeAttribute('srcset');
   for (const img of html.images) img.setAttribute('src', pictureSrc(state.project, pictureNamed(img.getAttribute('src'), state.project.uploads)));
   styles[0].textContent = linesToText(siteCss(state.project));
   // an empty container has no height to point at, so while outlines show it gets some (here only, never in the code)
-  styles[1].textContent = outlines && !using() ? '.hero:empty, .card-row:empty, .card:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }' : '';
+  styles[1].textContent = '.app-placeholder, .app-frame-empty { display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--text); opacity: .75; box-sizing: border-box; }';
+  if (outlines && !using()) styles[1].textContent += '.hero:empty, .card-row:empty, .card:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }';
   // something with no words would vanish, so it says what it is (here only, too)
   if (!using()) styles[1].textContent += Object.entries({ 'h1:empty, h2:empty, h3': 'heading', p: 'paragraph', li: 'list item', a: 'link', '.custom-html': 'custom HTML' }).map(([sel, what]) => `${sel}:empty { min-height: 1.6em; } :is(${sel}:empty)::before { content: "Empty ${what}"; opacity: .5; }`).join(' ');
   doc.body.replaceChildren(...[...html.body.childNodes].map((n) => doc.importNode(n, true)));
@@ -120,7 +132,46 @@ function fit() {
   if (!body) return;
   frame.style.height = Math.max(body.offsetHeight, scroller.clientHeight - 2) + 'px';
   drawOutlines();
+  drawLiveApps();
   placeEditor();
+}
+
+// In Preview mode, overlay a real sandboxed App Builder iframe over each .app-placeholder so the app is live and playable
+// while keeping the main preview iframe strictly script-free (sandbox="allow-same-origin").
+let liveAppToken = 0, cachedPreviewPlayer = null;
+async function loadPreviewPlayer() {
+  if (cachedPreviewPlayer) return cachedPreviewPlayer;
+  const r = await fetch(new URL('../app-builder/app-player.js', location.href), { cache: 'no-cache' });
+  if (!r.ok) return '';
+  cachedPreviewPlayer = await r.text();
+  return cachedPreviewPlayer;
+}
+function drawLiveApps() {
+  const token = ++liveAppToken;
+  if (state.view !== 'preview') { liveApps.replaceChildren(); return; }
+  const doc = frame.contentDocument;
+  const holders = [...(doc?.querySelectorAll('.app-placeholder[data-app-slug]') || [])];
+  if (!holders.length) { liveApps.replaceChildren(); return; }
+  loadPreviewPlayer().then((playerJs) => {
+    if (token !== liveAppToken || !playerJs) return;
+    return Promise.all(holders.map(async (el) => {
+      const slug = el.dataset.appSlug, app = appBySlug(state.project, slug);
+      const f = app && await uploadBytes(app);
+      if (!f) return null;
+      const jsonText = new TextDecoder().decode(f.bytes);
+      const r = el.getBoundingClientRect();
+      return h('iframe', {
+        class: 'live-app-frame',
+        title: app.name,
+        sandbox: 'allow-scripts',
+        style: place(r),
+        srcdoc: appFrameHtml(app, jsonText, { inlinePlayerJs: playerJs }),
+      });
+    })).then((frames) => {
+      if (token !== liveAppToken) return;
+      liveApps.replaceChildren(...frames.filter(Boolean));
+    });
+  }).catch(() => {});
 }
 
 // Outlines round the containers, each with its name, which is also a handle: click it to pick, drag it to move

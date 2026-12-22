@@ -14,7 +14,7 @@
 import { PICTURES } from './pictures.js';
 
 const BASIC = ['heading', 'paragraph', 'image', 'list', 'link', 'button', 'html'];
-const WITH_ROWS = [...BASIC, 'row'];
+const WITH_ROWS = [...BASIC, 'row', 'app'];
 
 export const TYPES = {
   heading: {
@@ -97,6 +97,14 @@ export const TYPES = {
     fields: [{ name: 'shared', label: 'The same footer on every page', kind: 'tick' }, { name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }],
     start: () => ({ props: { shared: '', anchor: '' }, children: [{ type: 'paragraph', props: { text: 'Made by me' } }] }),
   },
+  app: {
+    label: 'App', group: 'component', component: 'App', about: 'An App Builder app, kept in the apps folder beside your page.',
+    fields: [
+      { name: 'app', label: 'App', kind: 'app' },
+      { name: 'title', label: 'Title (for screen readers)', kind: 'text', hint: 'Says what this app is for visitors who can’t see it.' },
+    ],
+    start: () => ({ props: { app: '', title: '' } }),
+  },
 };
 function picture(id) { return { picture: id, alt: PICTURES[id].alt, decorative: '' }; }
 function card(id, title) {
@@ -134,7 +142,7 @@ export function brief(text, max = 10) {
   return (space > 2 ? cut.slice(0, space) : s.slice(0, max)).replace(/[\s,.;:!?–-]+$/, '') + '…';
 }
 
-export const PAGE_HOLDS = [...BASIC, 'navbar', 'hero', 'cards', 'footer', 'row']; // (the order the + menu lists them)
+export const PAGE_HOLDS = [...BASIC, 'navbar', 'hero', 'cards', 'footer', 'app', 'row']; // (the order the + menu lists them)
 export const holds = (type) => (type === 'page' ? PAGE_HOLDS : TYPES[type]?.holds);
 
 // '' if `child` can go straight inside `parent`, or the reason it can't, in plain words.

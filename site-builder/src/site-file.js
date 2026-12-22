@@ -29,6 +29,16 @@ export async function buildSave(project, { getBytes = uploadBytes } = {}) {
       files.push({ name: path, bytes: f.bytes });
     }
   }
+  for (const a of out.apps || []) {
+    const f = await getBytes(a);
+    if (!f) { missing++; continue; }
+    const key = isRef(a.data) ? a.data : `app:${a.slug}`;
+    const path = isRef(a.data) ? `media/${a.data.slice(6)}.json` : `media/${a.slug}.json`;
+    if (!media[key]) {
+      media[key] = { file: path, type: 'application/json' };
+      files.push({ name: path, bytes: f.bytes });
+    }
+  }
   out.mediaFiles = media;
   files.unshift({ name: 'site.json', bytes: new TextEncoder().encode(JSON.stringify(out, null, 2) + '\n') });
   return { filename: saveName(project, true), data: makeZip(files), type: 'application/zip', zip: true, missing };
@@ -71,6 +81,21 @@ export async function readSiteFile(bytes, { hasStore = available, putMedia = kee
   if (swap.size) {
     for (const u of project.uploads) {
       if (swap.has(u.data)) u.data = swap.get(u.data);
+    }
+  }
+  const appSwap = new Map();
+  for (const ref of collectRefs(project.apps)) {
+    const entryPath = manifest[ref]?.file || [...entries.keys()].find((n) => n === `media/${ref.slice(6)}.json`);
+    if (!entryPath || entryPath.includes('..')) { missing++; continue; }
+    const data = entries.get(entryPath);
+    if (!data) { missing++; continue; }
+    const kept = store ? await putMedia(ref, new Blob([data], { type: 'application/json' })) : null;
+    const now = kept || bytesToDataUrl(data, 'application/json');
+    if (now !== ref) appSwap.set(ref, now);
+  }
+  if (appSwap.size) {
+    for (const a of project.apps) {
+      if (appSwap.has(a.data)) a.data = appSwap.get(a.data);
     }
   }
   return { project, zip: true, missing };

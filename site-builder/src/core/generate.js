@@ -6,6 +6,7 @@ import { tagsIn } from './check.js';
 import { isShared, walk, slug } from './tree.js';
 import { lookVars } from './looks.js';
 import { componentById, componentCss } from './components.js';
+import { appBySlug, appPath } from './apps.js';
 
 const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 export const escapeText = (s) => oneLine(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -39,6 +40,12 @@ const TAGS = {
   cards: (n, p) => [`<div class="card-row${extraClass(n, p)}"${idAttr(n)}>`, null, '</div>'],
   card: (n, p) => [`<article class="card${extraClass(n, p)}">`, null, '</article>'],
   footer: (n, p) => [`<footer class="site-footer${extraClass(n, p)}"${idAttr(n)}>`, null, '</footer>'],
+  app: (n, p) => {
+    const a = n.props.app && appBySlug(p, n.props.app);
+    if (!a) return ['<div class="app-frame app-frame-empty">', 'Choose an App Builder file in Settings.', '</div>'];
+    const size = a.device === 'wide' ? ' app-frame-wide' : a.device === 'phone' ? ' app-frame-phone' : '';
+    return [`<iframe class="app-frame${size}" src="${escapeAttr(appPath(a.slug))}" title="${escapeAttr(n.props.title || a.name)}">`, '', '</iframe>'];
+  },
 };
 
 // ---- Pages written by hand ----
@@ -271,13 +278,33 @@ img {
   padding: 1rem 0;
   border-top: 1px solid var(--line);
 }` },
+  { name: 'app', types: ['app'], css: `/* Component: App */
+.app-frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin: 1.5rem 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--soft);
+}`, variant: { name: 'wide app', when: (n, p) => appBySlug(p, n.props.app)?.device === 'wide', css: `/* App, widescreen */
+.app-frame-wide {
+  aspect-ratio: 5 / 3;
+}` } },
+  { name: 'phone app', types: ['app'], when: (n, p) => appBySlug(p, n.props.app)?.device === 'phone', css: `/* App, phone */
+.app-frame-phone {
+  max-width: 25rem;
+  aspect-ratio: 390 / 700;
+  margin-left: auto;
+  margin-right: auto;
+}` },
 ];
 
 // Which sections a project uses, and how many things use each: Map(name -> count)
 export function cssInUse(project) {
   const nodes = everything(project), out = new Map();
   for (const s of SECTIONS) {
-    const used = nodes.filter((n) => s.types.includes(n.type)), varied = s.variant ? used.filter(s.variant.when) : [];
+    const used = nodes.filter((n) => s.types.includes(n.type) && (!s.when || s.when(n, project))), varied = s.variant ? used.filter((n) => s.variant.when(n, project)) : [];
     if (used.length) out.set(s.name, used.length);
     if (varied.length) out.set(s.variant.name, varied.length);
   }
@@ -304,9 +331,9 @@ export function siteCss(project) {
   const put = (css, types = []) => { if (lines.length) lines.push({ text: '', types: [] }); css.split('\n').forEach((text) => lines.push({ text, types })); };
   put(theme(project.look)); put(BASE);
   for (const s of SECTIONS) {
-    const used = nodes.filter((n) => s.types.includes(n.type));
+    const used = nodes.filter((n) => s.types.includes(n.type) && (!s.when || s.when(n, project)));
     if (used.length) put(s.css, s.types);
-    if (s.variant && used.some(s.variant.when)) put(s.variant.css, s.types);
+    if (s.variant && used.some((n) => s.variant.when(n, project))) put(s.variant.css, s.types);
   }
   for (const c of project?.components || []) {
     const css = componentCss(c);
@@ -334,6 +361,15 @@ export function usedUploads(project) {
 // Pages that currently use an uploaded picture (by filename)
 export function pagesUsingUpload(project, file) {
   const id = `upload:${file}`;
-  return project.pages.filter((p) => pageNodes(p, project.uploads).some((n) => n.type === 'image' && n.props.picture === id));
+  return project.pages.filter((p) => pageNodes(p, project.uploads, project.components).some((n) => n.type === 'image' && n.props.picture === id));
+}
+// Embedded App Builder apps used on any built page, for export
+export function usedApps(project) {
+  const used = new Set(everything(project).filter((n) => n.type === 'app' && n.props.app).map((n) => n.props.app));
+  return (project.apps || []).filter((a) => used.has(a.slug));
+}
+// Pages that currently use an embedded App Builder app (by slug)
+export function pagesUsingApp(project, slug) {
+  return project.pages.filter((p) => pageNodes(p, project.uploads, project.components).some((n) => n.type === 'app' && n.props.app === slug));
 }
 export const zipName = (project) => `${slug(project.name) || 'my-site'}-website.zip`;

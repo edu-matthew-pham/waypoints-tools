@@ -2,7 +2,7 @@
 // depends on seeing the colour; the names beside them stay dark so they're easy to read.
 import { h } from './dom.js';
 
-const KIND = { heading: 'text', paragraph: 'text', list: 'text', item: 'text', image: 'pic', link: 'go', button: 'go', html: 'go', navbar: 'comp', hero: 'comp', cards: 'comp', card: 'comp', footer: 'comp', row: 'lay', column: 'lay' };
+const KIND = { heading: 'text', paragraph: 'text', list: 'text', item: 'text', image: 'pic', link: 'go', button: 'go', html: 'go', navbar: 'comp', hero: 'comp', cards: 'comp', card: 'comp', footer: 'comp', app: 'comp', row: 'lay', column: 'lay' };
 export const kindOf = (type) => KIND[type] || '';
 
 const box = (x, y, w, hh, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="1.5"${fill ? ' fill="currentColor" stroke="none"' : ''}/>`;
@@ -22,6 +22,7 @@ const SHAPES = {
   cards: box(1.5, 3, 4.6, 8, true) + box(7.7, 3, 4.6, 8, true) + box(13.9, 3, 4.6, 8, true),
   card: box(5, 1, 10, 12) + box(6.8, 2.8, 6.4, 4, true),
   footer: line('M2.5 2H17.5', 'M2.5 5H17.5') + box(2, 8, 16, 4.5, true),
+  app: box(2, 1.5, 16, 11) + line('M8.5 4.8L13 7L8.5 9.2Z'),
   row: box(2, 2, 7, 10) + box(11, 2, 7, 10),
   column: box(6, 1.5, 8, 11),
   columns3: box(1.5, 2, 4.6, 10) + box(7.7, 2, 4.6, 10) + box(13.9, 2, 4.6, 10),

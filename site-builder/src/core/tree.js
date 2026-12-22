@@ -9,8 +9,9 @@ import { LAYOUTS, TYPES, holds, whyNot } from './types.js';
 import { PICTURES, UPLOAD_FILE_RE, isUpload, uploadFile } from './pictures.js';
 import { newLook, readLook } from './looks.js';
 import { COMPONENT_TYPES, readComponentLook } from './components.js';
+import { APP_DEVICES, APP_SLUG_RE } from './apps.js';
 
-export const VERSION = 6; // 2: written pages; 3: a navbar, and one footer for every page; 4: uploaded pictures; 5: My components; 6: Custom HTML blocks. Older files still open.
+export const VERSION = 7; // 2: written pages; 3: a navbar, and one footer for every page; 4: uploaded pictures; 5: My components; 6: Custom HTML blocks; 7: App Builder apps. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -24,13 +25,14 @@ export function linkShared(project) {
 }
 // The project as it's kept: each shared part once
 export const packed = (project) => {
-  const { navbar, footer, uploads, components, ...rest } = project;
+  const { navbar, footer, uploads, components, apps, ...rest } = project;
   return {
     ...rest,
     ...(navbar ? { navbar } : {}),
     ...(footer ? { footer } : {}),
     ...(uploads?.length ? { uploads: uploads.map(({ file, data, type, size }) => ({ file, data, ...(type ? { type } : {}), ...(typeof size === 'number' ? { size } : {}) })) } : {}),
     ...(components?.length ? { components } : {}),
+    ...(apps?.length ? { apps: apps.map(({ slug: s, name, device, data, size }) => ({ slug: s, name, device, data, ...(typeof size === 'number' ? { size } : {}) })) } : {}),
     pages: project.pages.map(({ menu, html, children, ...p }) => ({ ...p, ...(menu === false ? { menu } : {}), ...(html === undefined ? {} : { html }), children: children.filter((n) => !isShared(n)) })),
   };
 };
@@ -49,7 +51,7 @@ export const newNode = (type, layout, component) => (component
   ? withIds({ ...component.template, props: { ...component.template.props, component: component.id } })
   : withIds({ type, ...(LAYOUTS[layout] || TYPES[type]).start() }));
 
-export const newProject = () => ({ tool: 'site-builder', version: VERSION, name: 'My site', look: newLook(), navbar: null, footer: null, uploads: [], components: [], pages: [{ id: uid(), name: 'Home', file: 'index.html', title: 'My site', children: [] }] });
+export const newProject = () => ({ tool: 'site-builder', version: VERSION, name: 'My site', look: newLook(), navbar: null, footer: null, uploads: [], components: [], apps: [], pages: [{ id: uid(), name: 'Home', file: 'index.html', title: 'My site', children: [] }] });
 
 export function exampleProject() {
   const p = newProject(), page = p.pages[0];
@@ -296,6 +298,7 @@ export function setProp(page, id, name, value) {
 
 // A saved project, checked and tidied: unknown or misplaced parts are left out rather than breaking the page.
 const UPLOAD_DATA_RE = /^(media:[0-9a-f]{8}|data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+)$/;
+const APP_DATA_RE = /^(media:[0-9a-f]{8}|data:application\/json;base64,[A-Za-z0-9+/=]+)$/;
 const UPLOAD_TYPES = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
 export function readProject(data) {
   if (data?.tool !== 'site-builder' || !Array.isArray(data.pages) || !data.pages.length) throw new Error('This isn’t a Site Builder project.');
@@ -310,6 +313,15 @@ export function readProject(data) {
     const type = typeof u.type === 'string' && Object.values(UPLOAD_TYPES).includes(u.type) ? u.type : UPLOAD_TYPES[ext];
     uploads.push({ file: u.file, data: u.data, type, ...(typeof u.size === 'number' && u.size >= 0 ? { size: Math.round(u.size) } : {}) });
   }
+  const seenApps = new Set(), apps = [];
+  for (const a of Array.isArray(data.apps) ? data.apps : []) {
+    if (typeof a?.slug !== 'string' || !APP_SLUG_RE.test(a.slug) || seenApps.has(a.slug)) continue;
+    if (typeof a?.data !== 'string' || !APP_DATA_RE.test(a.data)) continue;
+    seenApps.add(a.slug);
+    const name = typeof a.name === 'string' && a.name.trim() ? a.name.trim() : a.slug;
+    const device = Object.hasOwn(APP_DEVICES, a.device) ? a.device : 'web';
+    apps.push({ slug: a.slug, name, device, data: a.data, ...(typeof a.size === 'number' && a.size >= 0 ? { size: Math.round(a.size) } : {}) });
+  }
   const ids = new Set();
   const freshId = (id) => { const k = typeof id === 'string' && id && !ids.has(id) ? id : uid(); ids.add(k); return k; };
   const COMP_CLASS_RE = /^[a-z][a-z0-9-]*$/;
@@ -322,6 +334,7 @@ export function readProject(data) {
       if (f.kind === 'choice' && !f.options.some(([o]) => o === v)) continue;
       if (f.kind === 'tick' && v !== 'yes' && v !== '') continue;
       if (f.kind === 'picture' && !Object.hasOwn(PICTURES, v) && !(isUpload(v) && seenFiles.has(uploadFile(v)))) continue;
+      if (f.kind === 'app' && v && !seenApps.has(v)) continue;
       if (f.kind === 'anchor') continue;
       props[f.name] = f.kind === 'html' ? v.replace(/\r\n?/g, '\n').slice(0, 50000) : v;
     }
@@ -353,6 +366,7 @@ export function readProject(data) {
       if (f.kind === 'choice' && !f.options.some(([o]) => o === v)) continue;
       if (f.kind === 'tick' && v !== 'yes' && v !== '') continue;
       if (f.kind === 'picture' && !Object.hasOwn(PICTURES, v) && !(isUpload(v) && seenFiles.has(uploadFile(v)))) continue;
+      if (f.kind === 'app' && v && !seenApps.has(v)) continue;
       if (f.kind === 'anchor' && (v !== slug(v) || /^\d/.test(v) || anchors.has(v))) continue;
       if (f.kind === 'anchor' && v) anchors.add(v);
       props[f.name] = f.kind === 'html' ? v.replace(/\r\n?/g, '\n').slice(0, 50000) : v;
@@ -364,7 +378,7 @@ export function readProject(data) {
   const file = (p, i) => { const f = !i ? 'index.html' : /^[a-z0-9]+(-[a-z0-9]+)*\.html$/.test(p?.file) && p.file !== 'index.html' && !files.some((x) => x.file === p.file) ? p.file : fileFor(files, text(p?.name, '')); files.push({ file: f }); return f; };
   const text = (v, or) => (typeof v === 'string' ? v : or);
   const own = (list) => nodes(list, 'page', new Set()).filter((n) => !isShared(n)), one = (n, type) => { const [x] = n?.type === type ? nodes([n], 'page', new Set()) : []; return x && isShared(x) ? x : null; };
-  return linkShared({ tool: 'site-builder', version: VERSION, name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'), uploads, components,
+  return linkShared({ tool: 'site-builder', version: VERSION, name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'), uploads, components, apps,
     pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: file(p, i), title: text(p?.title, 'My site'), ...(p?.menu === false ? { menu: false } : {}),
       ...(typeof p?.html === 'string' ? { html: p.html.replace(/\r\n?/g, '\n').slice(0, 200000), children: [] } : { children: own(p?.children) }) })) });
 }

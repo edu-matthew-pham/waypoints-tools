@@ -268,6 +268,18 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .upload-remove:hover { background: var(--warn-soft, #fde8e8); border-color: var(--warn, #b42318); color: var(--warn, #b42318); opacity: 1; }
 .upload-add { display: grid; place-items: center; min-height: 54px; padding: 6px 4px; border: 1.5px dashed var(--line); border-radius: 5px; background: transparent; color: var(--accent); font-size: 0.857rem; font-weight: 600; cursor: pointer; text-align: center; }
 .upload-add:hover { border-color: var(--accent); background: var(--accent-soft); }
+.app-list { display: grid; gap: 6px; }
+.app-tile { position: relative; }
+.app-tile label { display: block; cursor: pointer; }
+.app-tile input { position: absolute; opacity: 0; }
+.app-tile-body { display: block; padding: 7px 26px 7px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.app-tile-body strong { display: block; font-size: 0.929rem; }
+.app-tile-body small { display: block; font-size: 0.786rem; color: var(--muted); }
+.app-tile input:checked + .app-tile-body { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.app-tile input:focus-visible + .app-tile-body { outline: 2px solid var(--ink); outline-offset: 1px; }
+.app-add { min-height: 40px; padding: 8px 10px; width: 100%; }
+.live-apps { position: absolute; inset: 0; pointer-events: none; }
+.live-app-frame { position: absolute; border: 0; border-radius: 6px; pointer-events: auto; background: transparent; }
 .comp-box { padding-top: 10px; border-top: 1px solid var(--line); }
 .comp-meta { margin: 2px 0 8px; }
 .comp-meta code { font-size: 0.857rem; }

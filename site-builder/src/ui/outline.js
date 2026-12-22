@@ -3,6 +3,7 @@ import { h } from './dom.js';
 import { LAYOUTS, TYPES, brief, titleOf, whyNot } from '../core/types.js';
 import { checkHtml } from '../core/check.js';
 import { componentById } from '../core/components.js';
+import { appBySlug } from '../core/apps.js';
 import { add, dropAim, isShared, duplicate, find, move, movePlace, placeFor, remove, walk } from '../core/tree.js';
 import { addZone, dragFrom } from './drag.js';
 import { pictureSrc } from '../media.js';
@@ -18,7 +19,7 @@ let tree, tools, addMenu, myHeading, myTiles, foldAll;
 const name = (n) => (n ? (n.props.component && componentById(state.project, n.props.component)?.name) || TYPES[n.type].label : 'Page');
 const tagOf = (n) => {
   const base = n.type === 'heading' ? 'h' + n.props.level : n.type === 'list' ? (n.props.kind === 'numbers' ? 'ol' : 'ul')
-    : { paragraph: 'p', image: 'img', item: 'li', link: 'a', button: 'a.button', html: 'div.custom-html', navbar: 'nav.navbar', hero: 'section.hero', row: 'div.row', column: 'div.column', cards: 'div.card-row', card: 'article.card', footer: 'footer.site-footer' }[n.type];
+    : { paragraph: 'p', image: 'img', item: 'li', link: 'a', button: 'a.button', html: 'div.custom-html', navbar: 'nav.navbar', hero: 'section.hero', row: 'div.row', column: 'div.column', cards: 'div.card-row', card: 'article.card', footer: 'footer.site-footer', app: 'iframe.app-frame' }[n.type];
   const comp = n.props.component && componentById(state.project, n.props.component);
   return comp ? `${base}.${comp.className}` : base;
 };
@@ -34,6 +35,10 @@ function words(n) {
     const bad = checkHtml(n.props.html || '').length;
     if (bad) return h('span', { class: 'snip warn' }, `${bad === 1 ? '1 check' : bad + ' checks'}`);
     return h('span', { class: 'snip' }, brief(first, 16) || 'empty');
+  }
+  if (n.type === 'app') {
+    const a = n.props.app && appBySlug(state.project, n.props.app);
+    return a ? h('span', { class: 'snip' }, brief(a.name, 16)) : h('span', { class: 'snip warn' }, 'No app chosen');
   }
   const count = n.children?.length;
   if (isShared(n)) return h('span', { class: 'snip' }, state.project.pages.length > 1 ? 'every page' : '');
