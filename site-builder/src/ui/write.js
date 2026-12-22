@@ -1,9 +1,10 @@
 // Writing a page's HTML by hand. The student's lines sit between the page's own ones, which show in grey and can't be
 // changed. The coloured text is drawn under a see-through text box laid exactly over it, so typing is the browser's own.
 import { h } from './dom.js';
-import { checkHtml } from '../core/check.js';
+import { DESCRIBE, checkHtml } from '../core/check.js';
+import { putPicture } from '../core/put-picture.js';
 import { isWritten, pageHtml, writtenAt } from '../core/generate.js';
-import { commit, page, pick, state } from '../state.js';
+import { commit, page, pick, say, state } from '../state.js';
 import { followLink } from '../core/pages.js';
 import { colourHtml } from './code.js';
 import { markOutline, openCode } from './panels.js';
@@ -23,6 +24,7 @@ export function mountWrite(el) {
 
 // A pause or a new line starts a new undo step, so Undo takes back a bit at a time
 function typed(e) {
+  box.classList.remove('to-write');
   const now = Date.now();
   if (now - last > 1200 || e?.inputType === 'insertLineBreak' || /Paste|Cut|Drop/.test(e?.inputType || '')) burst++;
   last = now;
@@ -45,6 +47,15 @@ function keys(e) {
   if (a !== b) box.setSelectionRange(line, line + now.length);
   typed();
 }
+// A picture they chose goes where the caret was, with the words they need to write selected
+export function addPicture(file) {
+  openCode('html');
+  const { html, from, to, kept } = putPicture(box.value, box.selectionEnd, file);
+  burst++; box.setRangeText(html, 0, box.value.length, 'end'); typed(); burst++;
+  selectWords(from, to); checkNow();
+  if (kept) say('New picture. Check the description still fits it.');
+}
+function selectWords(from, to) { box.focus({ preventScroll: true }); box.setSelectionRange(from, to); keepInView(); box.classList.add('to-write'); }
 function insert(text, a, b) { box.setRangeText(text, a, b, 'end'); typed(); keepInView(); }
 
 export function renderWrite() {
@@ -102,7 +113,9 @@ function whichLine(f, from) {
 }
 export function goTo(line) {
   const at = box.value.split('\n').slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0);
-  box.focus({ preventScroll: true }); box.setSelectionRange(at, at + box.value.slice(at).split('\n')[0].length); keepInView();
+  const text = box.value.slice(at).split('\n')[0], words = text.indexOf(`"${DESCRIBE}"`) + 1;
+  if (words) return selectWords(at + words, at + words + DESCRIBE.length); // so typing can't replace the whole tag
+  box.focus({ preventScroll: true }); box.setSelectionRange(at, at + text.length); keepInView();
 }
 // ---- Where a missing closing tag could go (core/closing-spots.js), once they've asked ----
 let help = null; // { at: where the open tag starts, tag, say: [{ spot, ask, text }], html: the text the lines are for }

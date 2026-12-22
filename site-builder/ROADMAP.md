@@ -73,10 +73,12 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
   (`src/core/contain.js`).
 - **0.20.2** A student's own picture isn't called a mistake in typed HTML, or as somewhere for a link to go. A name that's nearly right gets
   "Did you mean…?"
-
 - **0.21.0** The panels: This page and Whole site have their own settings, and picking something shows only its own; the site's name is in the
   top bar and a tab is renamed by double-clicking; a note while typing says what symbols and keys do; what something is in gets a
   solid outline and a line down its code; the outline and code always have room on a small screen.
+- **0.22.0** Choose image on a page typed by hand: a window with their own pictures, the ready-made ones and Upload
+  (`src/ui/choose-picture.js`). The tag goes in where the caret was, with the description selected to write over
+  (`src/core/put-picture.js`). Later: folders, sounds, deleting files, and the same window on built pages.
 
 ## Next (v1)
 - Read aloud

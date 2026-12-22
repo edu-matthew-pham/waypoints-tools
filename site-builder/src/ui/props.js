@@ -17,6 +17,7 @@ import { keep, pictureSrc } from '../media.js';
 import { commit, openSettings, page, pickedNode, say, state } from '../state.js';
 import { addNode } from './outline.js';
 import { pickPicture } from './upload.js';
+import { choosePictureField } from './choose-picture.js';
 import { boxMetrics, boxesOn, onBoxesChange } from './preview.js';
 
 const named = (list) => list.map((c) => `“${c.name}”`).join(' and ');
@@ -210,7 +211,7 @@ export function renderProps(force = false) {
   if (!n) {
     area.dataset.page = '';
     const p = page(), home = p === state.project.pages[0], file = h('code', { class: 'file' }, p.file);
-    return area.replaceChildren(isWritten(p) ? h('p', { class: 'about' }, 'You’re writing this page’s HTML. To build one from components instead, add another page.') : '',
+    return area.replaceChildren(isWritten(p) ? choosePictureField() : '', isWritten(p) ? h('p', { class: 'about' }, 'You’re writing this page’s HTML. To build one from components instead, add another page.') : '',
       pageName(p, file), h('p', { class: 'hint file-line' }, 'File: ', file, home ? ', always the one a browser opens first' : ''), ...tabWords(p),
       home && state.project.pages.length === 1 ? '' : pageButtons(p, home),
       state.project.navbar ? inMenu(p, 'Show in the navbar’s menu') : '',

@@ -9,6 +9,7 @@
 // The examples it was written for are in tests/mistakes.js, many of them from real beginners' pages.
 import { PICTURES, pictureNamed } from './pictures.js';
 
+export const DESCRIBE = 'Describe the picture'; // what a chosen picture's alt says until the student writes over it
 const words = (s) => new Set(s.split(' '));
 const VOID = words('area base br col embed hr img input link meta source track wbr');
 const KNOWN = words('a abbr address article aside audio b bdi bdo blockquote br button canvas caption cite code col colgroup data datalist dd del details dfn dialog div dl dt em embed fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr i iframe img input ins kbd label legend li link main map mark menu meta meter nav noscript object ol optgroup option output p picture pre progress q rp rt ruby s samp script search section select slot small source span strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr center font');
@@ -206,6 +207,7 @@ export function checkHtml(html, link = () => '', uploads = []) {
     else if (/^(https?:)?\/\//i.test(src)) say(at, 'Pictures from other websites don’t show in the preview yet. They will in your exported site.');
     else if (!pictureNamed(src, uploads)) say(at, `There’s no picture called ${src.slice(0, 40)}. ${otherPictures(src, uploads)}`);
     if (!('alt' in t.attrs)) bare.push(at);
+    else if (t.attrs.alt?.trim() === DESCRIBE) say(at, `Now write over “${DESCRIBE}” with what it shows. It’s read out to people who can’t see it.`).tip = true;
   }
   function close(name, at, end) {
     if (VOID.has(name)) { if (name !== 'br') say(at, `${tag(name)} doesn’t need closing. Take out </${name}>.`); return; }
