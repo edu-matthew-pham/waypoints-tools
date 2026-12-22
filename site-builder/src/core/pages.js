@@ -59,7 +59,7 @@ export function followLink(project, page, href) {
   const to = file ? project.pages.find((p) => p.file === file) : page;
   if (!to) {
     if (file === 'css/style.css' || Object.keys(PICTURES).some((k) => pictureFile(k) === file)) return { file };
-    const near = bare(file) === '' ? project.pages[0] : project.pages.find((p) => bare(p.file) === bare(file)) || project.pages.find((p) => bare(p.name) === bare(file));
+    const near = bare(file) === '' ? project.pages[0] : project.pages.find((p) => bare(p.file) === bare(file)) || project.pages.find((p) => bare(p.name) === bare(file)) || project.pages.find((p) => bare(p.file).startsWith(bare(file) + '-'));
     return { why: `There’s no file called ${file.slice(0, 40)}.` + (near ? ` Did you mean ${near.file}?` : ` Your pages are: ${project.pages.map((p) => p.file).join(', ')}.`) };
   }
   if (id && !idsOn(to).includes(id)) return { why: to === page ? `Nothing on this page has the id ${id}.` : `Nothing on ${to.file} has the id ${id}.` };

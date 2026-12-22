@@ -104,7 +104,7 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .cover.using { cursor: default; }
 .cover.using.over-link { cursor: pointer; }
 .page-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
-.file-line { margin: -4px 0 10px; }
+.field + .file-line { margin: 0 0 10px; }
 .file { color: #a0441c; }
 .whole { margin-top: 18px; }
 .link-field .field { margin-bottom: 6px; }

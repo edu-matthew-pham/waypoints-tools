@@ -40,7 +40,7 @@ test('a link works only if it would work in the exported site', () => {
   for (const [h, to] of [['index.html', home], ['about-us.html', about], ['./about-us.html', about], ['#top', news], ['index.html#what-we-do', home]]) assert.equal(go(h).page, to, h);
   for (const h of ['https://a.b', 'mailto:a@b.c', '//a.b/c']) assert.ok(go(h).web, h);
   assert.equal(go('images/hills.svg').file, 'images/hills.svg');
-  for (const [h, re] of [['about-us', /Did you mean about-us\.html/], ['/about-us.html', /Did you mean about-us/], ['About-Us.html', /Did you mean about-us/], ['about us.html', /Did you mean about-us/], ['/', /Did you mean index/], ['home.html', /Did you mean index/], ['shop.html', /Your pages are: index\.html, about-us\.html, news\.html/],
+  for (const [h, re] of [['about-us', /Did you mean about-us\.html/], ['about.html', /Did you mean about-us\.html/], ['/about-us.html', /Did you mean about-us/], ['About-Us.html', /Did you mean about-us/], ['about us.html', /Did you mean about-us/], ['/', /Did you mean index/], ['home.html', /Did you mean index/], ['shop.html', /Your pages are: index\.html, about-us\.html, news\.html/],
     ['', /anywhere yet/], ['#', /anywhere yet/], ['#nope', /Nothing on this page has the id nope/], ['index.html#nope', /Nothing on index\.html/], ['www.a.b', /https:\/\/www\.a\.b/], ['javascript:alert(1)', /can’t start with javascript/]]) assert.match(go(h).why || 'worked', re, h);
   assert.deepEqual(linkPlaces(p, news).map((x) => x.href), ['index.html', 'about-us.html', 'news.html', '#top', 'index.html#what-we-do']);
   assert.match(checkHtml('<p>x</p>\n<a href="about">A</a>', (h) => go(h).why || '')[0].text, /about-us/);
