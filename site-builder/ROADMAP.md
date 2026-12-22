@@ -103,12 +103,15 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.31.0** More from the third test report: a part's name in a lesson has its icon but isn't drawn as a button, code to copy has a Copy
   button, a shadow shows when a step has more to read, a message in a lesson waits for the next click or key, and a lesson's file opened
   and saved outside its lesson keeps its step and ticks.
+- **0.32.0** Levels (`src/core/levels.js`): four sets of parts and tools (Basics, Components, Layout, Everything) with a **Parts shown**
+  switch on Add's row, `?level=` and `&lock=1`, `level:` in lessons, existing parts above the active set kept working (including adding a
+  card, list item or column to what's already on the page), and a place for an AI button at Everything outside lessons and locked links.
 
 ## Next (v1)
 - Read aloud
 - More layouts as they're asked for
 - Section styles (plain, tinted, solid); a few open-licence fonts in the download; calmer pictures; picture library and web links
-- Share by link; Google Drive; learning and clean export; levels
+- Share by link; Google Drive; learning and clean export
 
 ## Later
 - Paste text or Markdown and it becomes parts of the outline (perhaps an extension)
