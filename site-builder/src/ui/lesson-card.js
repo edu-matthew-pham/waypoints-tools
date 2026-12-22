@@ -63,10 +63,20 @@ function redraw() {
   if (was) (card.querySelector(`[data-do="${was}"]`) || card.querySelector('h2'))?.focus({ preventScroll: true });
 }
 // Kept in a saved file, and read back from one. Opening it in its own lesson carries on from there; anywhere else, say how to
-export const lessonPart = () => (lesson ? { id: lessonLink.id, step: lesson.steps[at].key, done: [...done], seen } : null);
+// A lesson's file opened outside its lesson still has its step and ticks, so saving it again keeps them. key: which site it is
+const KEPT = 'site-builder.kept-lesson'; let kept = null;
+try { // after a refresh the site has a new key, so go by the one it was last saved under
+  kept = JSON.parse(localStorage.getItem(KEPT)); if (kept && kept.key === localStorage.getItem((lessonLink?.id ? 'site-builder.lesson.' + lessonLink.id : 'site-builder.project') + '.key')) kept.key = state.key;
+} catch { /* none */ }
+const keptPart = () => (kept?.key === state.key ? kept.part : null);
+export const lessonPart = () => keptPart() || (lesson ? { id: lessonLink.id, step: lesson.steps[at].key, done: [...done], seen } : null);
+// The lesson to go to for the site that's open, when it's from another one: only one of ours
+export const lessonFor = () => { const id = keptPart()?.id; return /^code\/[a-z0-9-]+\/[a-z0-9-]+$/.test(id || '') ? `?lesson=${id}` : ''; };
 export function openedLesson(part) {
   if (!part) return '';
-  if (!lesson || part.id !== lessonLink?.id) return ' It’s from a lesson. To carry on with the steps, open the lesson’s link, then open this file there.';
+  const mine = lesson && part.id === lessonLink?.id; kept = mine ? null : { key: state.key, part };
+  try { if (kept) localStorage.setItem(KEPT, JSON.stringify(kept)); } catch { /* this visit only */ }
+  if (!mine) return ' It’s from a lesson. To carry on with the steps, open the lesson’s link, then open this file there.';
   done = new Set(part.done.filter((k) => lesson.steps.some((s) => s.key === k))); seen = part.seen; at = Math.max(0, lesson.steps.findIndex((s) => s.key === part.step));
   hinting = false; asked = ''; hints.clear(); clearTimeout(timer); keep(); draw(); look(); return '';
 }
@@ -88,18 +98,31 @@ function draw() {
   if (folded) return card.replaceChildren(h('header', {}, folder), dots, h('span', {}, `${count}: ${s.title}`));
   const tick = h('input', { type: 'checkbox', name: 'step-done', checked: done.has(s.key), onchange: () => { if (tick.checked) done.add(s.key); else done.delete(s.key); keep(); draw(); card.querySelector('[name=step-done]').focus(); } });
   const was = card.querySelector('main')?.scrollTop, same = card.dataset.step === s.key; card.dataset.step = s.key;
-  const main = h('main', {}, hinting && hintBox(s), s.part && h('p', { class: 'part' }, s.part), h('h2', { tabindex: '-1' }, s.title), dots, h('div', { class: 'words' }, markdown(s.body, { full: true, button: buttonLook })), startAgain(), leave());
+  const main = h('main', {}, hinting && hintBox(s), s.part && h('p', { class: 'part' }, s.part), h('h2', { tabindex: '-1' }, s.title), dots, h('div', { class: 'words' }, withCopy(markdown(s.body, { full: true, button: buttonLook }))), startAgain(), leave());
   card.replaceChildren(h('header', {}, h('b', {}, count), s.hints.length ? h('button', { type: 'button', 'data-do': 'hint', 'aria-expanded': String(hinting), onclick: () => { hinting = !hinting; draw(); card.querySelector('[data-do=hint]').focus(); card.querySelector('main').scrollTop = 0; } }, '💡 Hint') : null, folder), main,
     s.ticks ? h('div', { class: 'tick' + (done.has(s.key) ? ' ok' : '') }, h('span', { class: 'ring', 'aria-hidden': 'true' }), h('div', {}, h('span', {}, s.done), done.has(s.key) ? h('span', { class: 'unseen' }, ' Done.') : [asked && h('p', { role: 'status' }, asked), h('button', { type: 'button', 'data-do': 'check-work', onclick: checkWork }, 'Check my work')]))
       : h('label', { class: 'tick' }, tick, h('span', {}, s.done)), // always in view, however long the step is
     h('footer', {}, h('button', { type: 'button', 'data-do': 'step-back', disabled: !at, onclick: () => go(at - 1) }, 'Back'), s.guide && h('button', { type: 'button', class: 'guide', 'data-do': 'guide', 'aria-pressed': String(guiding), title: guiding ? 'The ring shows where to go. Press to turn it off' : 'Show where to go, with a ring', onclick: () => { guiding = !guiding; try { localStorage.setItem(GUIDE, guiding ? 'on' : 'off'); } catch { /* this visit only */ } redraw(); } }, `Guide: ${guiding ? 'on' : 'off'}`), at < steps.length - 1 ? h('button', { type: 'button', class: done.has(s.key) ? 'main-button' : '', 'data-do': 'step-next', onclick: () => go(at + 1) }, 'Next') : h('span', {}, done.size === steps.length ? 'All done' : 'Last step')));
   main.scrollTop = same ? was : 0;
   guide(guiding && !done.has(s.key) ? s.guide : null, card);
+  const more = () => main.classList.toggle('more', main.scrollTop + main.clientHeight < main.scrollHeight - 6); // a shadow while there's more to read
+  main.addEventListener('scroll', more); new ResizeObserver(more).observe(main); more();
 }
 // One at a time, as on the lesson's page
 function hintBox(s) {
   const used = Math.min(hints.get(s.key) || 1, s.hints.length);
   return h('div', { class: 'hints', role: 'status' }, s.hints.slice(0, used).map((t) => h('div', {}, markdown(t, { full: true, button: buttonLook }))), used < s.hints.length && h('button', { type: 'button', 'data-do': 'another-hint', onclick: () => { hints.set(s.key, used + 1); draw(); card.querySelector('[data-do=hint]').focus(); } }, 'Another hint'));
+}
+// Code to use, more than a line of it, gets a Copy button. Not an outline, nor code that shows where to look
+function withCopy(words) {
+  for (const pre of words.querySelectorAll('pre')) {
+    const code = pre.textContent; if (!/\n/.test(code) || !/<[a-z]/i.test(code) || pre.querySelector('mark')) continue;
+    const b = h('button', { type: 'button', class: 'copy-code', 'data-do': 'copy-code', onclick: async () => {
+      try { await navigator.clipboard.writeText(code); b.textContent = 'Copied'; } catch { getSelection().selectAllChildren(pre); b.textContent = 'Now press Ctrl + C'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 3000);
+    } }, 'Copy'); pre.before(b);
+  }
+  return words;
 }
 function startAgain() {
   const b = h('button', { type: 'button', class: 'quiet', 'data-do': 'lesson-again', onclick: () => {
