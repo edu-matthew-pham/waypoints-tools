@@ -61,15 +61,19 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.18.0** More v1 parts: **Text section** (`section.text-section`), **Gallery** (`div.gallery` of images), **Table**
   (`table.data-table` with row/column editor in Settings), and **Form** (`form.site-form` with field editor in Settings).
 
+- **0.19.0** Layout & Box-model view: a **Boxes** toggle beside Outlines shows computed margin, border, padding, content size,
+  and Grid/Flex item tracks on the preview cover (never touching the student's code), plus a read-only **Box model (px)** diagram
+  in Settings.
+
 ## Next (v1)
 - Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now
-- A layout view: the space each thing takes, with its padding and margin
 - A Markdown block that shows the HTML it becomes; read aloud
-- More layouts as they're asked for; box-model panel
+- More layouts as they're asked for
 - Section styles (plain, tinted, solid); a few open-licence fonts in the download; calmer pictures; picture library and web links
 - Share by link; Google Drive; learning and clean export; levels
 
 ## Later
+- A dedicated **Flex layout** block alongside Grid-based Rows (flagged 22 Dec 2026: Navbar already teaches `display: flex; flex-wrap: wrap` and the Box-model view inspects both Grid and Flex; a separate Flex block waits for later)
 - Linked components / custom Web Component builder (agreed 22 Dec 2026: keep My components light as a shared CSS class for v1,
   with `project.components` IDs, kebab-case `className` and starter `template` ready for a later linked-structure mode that
   expands to plain HTML by default or optionally exports `js/components.js`)

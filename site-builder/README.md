@@ -55,7 +55,7 @@ HTML blocks.
 - **Edit, Code, Preview** (top bar): everything, only the code, or only the page as a visitor uses it, at full, tablet or phone
   width. **Hide code** is for when the code is too much in Edit. **Easier reading** makes the builder's text larger with more space, on cream if they
   like; it never changes the student's page.
-- In the preview, dashed **outlines** show the containers (the button above turns them off). Drag one by its name, or point
+- In the preview, dashed **outlines** show the containers (the button above turns them off), and **Boxes** shows computed margin, padding, content size and Grid/Flex tracks alongside a read-only **Box model (px)** diagram in Settings. Drag a container by its name, or point
   at a gap and press **+** to add something exactly there.
 - Move with the arrows above the outline, or with **Shift + an arrow key**: up, down, in (→) and out (←).
   Arrow keys alone walk the outline. Delete removes, Enter goes to the properties, Ctrl + Z undoes.

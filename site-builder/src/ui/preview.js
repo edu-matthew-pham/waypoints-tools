@@ -17,10 +17,14 @@ import { pageTabs, renderTabs } from './pages.js';
 export { focusPreview } from './pages.js';
 import { commit, goToPage, justAdded, onAdded, onHoverRow, page, pick, say, state, undo } from '../state.js';
 
-let howTo, example, frame, cover, box, marks, liveApps, hint, dropMark, plus, menu, scroller, empty, toggle, byElement = new Map(), byId = new Map();
-const KEY = 'site-builder.outlines';
-let outlines = true;
+let howTo, example, frame, cover, box, marks, boxOverlay, liveApps, hint, dropMark, plus, menu, scroller, empty, toggle, boxesToggle, byElement = new Map(), byId = new Map();
+const KEY = 'site-builder.outlines', BOX_KEY = 'site-builder.boxes';
+let outlines = true, boxes = false, hoveredId = null;
+const boxListeners = [];
+export const boxesOn = () => boxes;
+export const onBoxesChange = (fn) => boxListeners.push(fn);
 try { outlines = localStorage.getItem(KEY) !== 'off'; } catch { /* storage blocked: on */ }
+try { boxes = localStorage.getItem(BOX_KEY) === 'on'; } catch { /* storage blocked: off */ }
 // Trying the page out: links go where they say, and nothing can be changed. A page written by hand is always like this, as
 // it's changed in the code
 const WIDTHS = { full: ['Full width', ''], tablet: ['Tablet', '768px'], phone: ['Phone', '375px'] };
@@ -32,8 +36,13 @@ export function mountPreview(area, { onExample }) {
   // allow-same-origin lets the builder read the page; with no allow-scripts, nothing in the page can run
   frame = h('iframe', { title: 'Preview of your page', sandbox: 'allow-same-origin', tabindex: '-1', srcdoc: '<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob:; style-src \'unsafe-inline\'"><style></style><style></style></head><body></body></html>' });
   box = h('div', { class: 'pickbox', hidden: true }, h('span', {}));
-  marks = h('div', { class: 'marks' }); liveApps = h('div', { class: 'live-apps' }); hint = h('div', { class: 'hintbox', hidden: true });
-  onHoverRow((id) => { const el = !dragging() && byId.get(id); hint.hidden = !el; if (el) hint.style.cssText = place(el.getBoundingClientRect()); });
+  marks = h('div', { class: 'marks' }); boxOverlay = h('div', { class: 'box-overlay', 'aria-hidden': 'true' }); liveApps = h('div', { class: 'live-apps' }); hint = h('div', { class: 'hintbox', hidden: true });
+  onHoverRow((id) => {
+    hoveredId = id;
+    const el = !dragging() && byId.get(id);
+    hint.hidden = !el; if (el) hint.style.cssText = place(el.getBoundingClientRect());
+    drawBoxOverlay();
+  });
   dropMark = h('div', { class: 'dropmark', hidden: true });
   plus = h('button', { class: 'plus', type: 'button', tabindex: '-1', 'aria-label': 'Add something here', hidden: true, onclick: (e) => { e.stopPropagation(); openMenu(); } }, '+');
   menu = h('div', { class: 'slotmenu', role: 'menu', 'aria-label': 'Add here', hidden: true, onkeydown: menuKeys });
@@ -43,7 +52,7 @@ export function mountPreview(area, { onExample }) {
     if (!menu.hidden) return closeMenu();
     pick(e.target.closest('[data-handle]')?.dataset.handle || hit(e.clientX, e.clientY));
     focusPicked(); // so the outline's keys (Shift + arrows, Delete, Enter) work from here too
-  }, ondblclick: (e) => { if (!using() && !e.target.closest('.slotmenu, .plus, .editor')) startEdit(hit(e.clientX, e.clientY)); } }, marks, liveApps, hint, box, dropMark, plus, menu);
+  }, ondblclick: (e) => { if (!using() && !e.target.closest('.slotmenu, .plus, .editor')) startEdit(hit(e.clientX, e.clientY)); } }, marks, boxOverlay, liveApps, hint, box, dropMark, plus, menu);
   empty = h('div', { class: 'empty' }, h('p', {}, h('strong', {}, 'Your page is empty.')), h('p', {}, 'Add a heading to start, or something else from the left.'),
     example = h('button', { class: 'main-button', 'data-do': 'example', onclick: onExample }, 'Start with an example'),
     h('p', { class: 'or' }, 'Or type the code yourself, with this page beside it.'), h('button', { class: 'quiet', 'data-do': 'write', onclick: startWriting }, 'Write the HTML'));
@@ -53,10 +62,16 @@ export function mountPreview(area, { onExample }) {
     try { localStorage.setItem(KEY, outlines ? 'on' : 'off'); } catch { /* this visit only */ }
     renderPreview(); showPicked(false);
   } }, 'Outlines');
+  boxesToggle = h('button', { 'data-do': 'boxes', 'aria-pressed': String(boxes), title: 'Show margin, padding, and Grid/Flex layout space. Never part of your page.', onclick: () => {
+    boxes = !boxes; boxesToggle.setAttribute('aria-pressed', String(boxes));
+    try { localStorage.setItem(BOX_KEY, boxes ? 'on' : 'off'); } catch { /* this visit only */ }
+    drawBoxOverlay();
+    boxListeners.forEach((fn) => fn(boxes));
+  } }, 'Boxes');
   widths = h('div', { class: 'views widths', role: 'group', 'aria-label': 'Width' }, Object.entries(WIDTHS).map(([id, [text]]) => h('button', { 'data-width': id, 'aria-pressed': String(id === 'full'), onclick: () => setWidth(id) }, text)));
   const look = h('button', { 'data-do': 'look', title: 'Style and colours for the whole site', onclick: () => { pick(null); const now = document.querySelector('.props [name=style]:checked'); now?.focus({ preventScroll: true }); now?.closest('fieldset').scrollIntoView(); } }, 'Style');
   howTo = h('span', { class: 'hint' });
-  area.append(pageTabs(), h('div', { class: 'viewbar' }, toggle, look, widths, howTo), scroller);
+  area.append(pageTabs(), h('div', { class: 'viewbar' }, toggle, boxesToggle, look, widths, howTo), scroller);
   dragFrom(cover, (e) => {
     if (using() || e.target.closest('.plus, .slotmenu, .editor')) return null;
     closeMenu();
@@ -107,7 +122,7 @@ export function renderPreview() {
   for (const img of doc.images) if (!img.complete) img.onload = () => { fit(); showPicked(false); };
   example.hidden = state.project.pages.length > 1; // it's a whole site, so it would take the other pages' place
   const alone = state.view === 'preview', to = alone ? WIDTHS[width][1] : '';
-  toggle.hidden = using(); widths.hidden = !alone; if (sheet.style.width !== to) sheet.style.width = to; cover.classList.toggle('using', using()); cover.classList.remove('over-link');
+  toggle.hidden = boxesToggle.hidden = using(); widths.hidden = !alone; if (sheet.style.width !== to) sheet.style.width = to; cover.classList.toggle('using', using()); cover.classList.remove('over-link');
   howTo.textContent = alone ? 'As a visitor sees it: links work. Escape goes back.' : using() ? 'Click a link to try it.' : 'Double-click to type. Drag to move. Shift changes where it lands.';
   howTo.title = howTo.textContent;
   renderTabs();
@@ -132,8 +147,63 @@ function fit() {
   if (!body) return;
   frame.style.height = Math.max(body.offsetHeight, scroller.clientHeight - 2) + 'px';
   drawOutlines();
+  drawBoxOverlay();
   drawLiveApps();
   placeEditor();
+}
+
+// Computed CSS box-model & Grid/Flex layout measurements for one node (read-only teaching lens)
+const px = (v) => Math.round(parseFloat(v) || 0);
+export function boxMetrics(id) {
+  const el = id && byId.get(id), win = frame?.contentWindow;
+  if (!el || !win) return null;
+  const s = win.getComputedStyle(el), r = el.getBoundingClientRect();
+  const margin = [px(s.marginTop), px(s.marginRight), px(s.marginBottom), px(s.marginLeft)];
+  const border = [px(s.borderTopWidth), px(s.borderRightWidth), px(s.borderBottomWidth), px(s.borderLeftWidth)];
+  const padding = [px(s.paddingTop), px(s.paddingRight), px(s.paddingBottom), px(s.paddingLeft)];
+  const contentW = Math.max(0, Math.round(r.width - border[1] - border[3] - padding[1] - padding[3]));
+  const contentH = Math.max(0, Math.round(r.height - border[0] - border[2] - padding[0] - padding[2]));
+  const display = s.display || 'block';
+  const rowGap = px(s.rowGap), colGap = px(s.columnGap);
+  const gapText = rowGap || colGap ? (rowGap === colGap ? `gap ${rowGap} px` : `gap ${rowGap} px / ${colGap} px`) : '';
+  let note = '';
+  if (display.includes('grid')) {
+    const cols = s.gridTemplateColumns && s.gridTemplateColumns !== 'none' ? s.gridTemplateColumns.trim().split(/\s+/).length : 0;
+    note = ['Grid', cols ? `${cols} column${cols === 1 ? '' : 's'}` : '', gapText].filter(Boolean).join(' · ');
+  } else if (display.includes('flex')) {
+    const wraps = s.flexWrap && s.flexWrap !== 'nowrap' ? 'wraps' : '';
+    note = ['Flex', s.flexDirection || 'row', wraps, gapText].filter(Boolean).join(' · ');
+  } else {
+    const parentDisp = el.parentElement ? win.getComputedStyle(el.parentElement).display : '';
+    const role = parentDisp.includes('grid') ? 'Grid item' : parentDisp.includes('flex') ? 'Flex item' : display === 'inline' || display === 'inline-block' ? 'Inline' : 'Block';
+    note = `${role} · ${Math.round(r.width)} × ${Math.round(r.height)} px`;
+  }
+  return { rect: r, width: contentW, height: contentH, margin, border, padding, display, note };
+}
+
+function drawBoxOverlay() {
+  boxOverlay.replaceChildren();
+  if (!boxes || using()) return;
+  const id = hoveredId || state.picked;
+  const m = boxMetrics(id);
+  if (!m) return;
+  const { rect: r, margin: [mt, mr, mb, ml], border: [bt, br, bb, bl], padding: [pt, pr, pb, pl], display } = m;
+  const pieces = [];
+  if (mt || mr || mb || ml) {
+    pieces.push(h('div', { class: 'bm-margin', style: place({ left: r.left - ml, top: r.top - mt, width: r.width + ml + mr, height: r.height + mt + mb }) }));
+  }
+  if (pt || pr || pb || pl) {
+    pieces.push(h('div', { class: 'bm-padding', style: place({ left: r.left + bl, top: r.top + bt, width: Math.max(0, r.width - bl - br), height: Math.max(0, r.height - bt - bb) }) }));
+  }
+  pieces.push(h('div', { class: 'bm-content', style: place({ left: r.left + bl + pl, top: r.top + bt + pt, width: m.width, height: m.height }) }));
+  if (display.includes('grid') || display.includes('flex')) {
+    const el = byId.get(id);
+    for (const child of el.children) {
+      const cr = child.getBoundingClientRect();
+      pieces.push(h('div', { class: 'bm-track', style: place(cr) }));
+    }
+  }
+  boxOverlay.append(...pieces);
 }
 
 // In Preview mode, overlay a real sandboxed App Builder iframe over each .app-placeholder so the app is live and playable
@@ -195,6 +265,7 @@ const place = (r) => `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:
 export function showPicked(scroll = true) {
   const el = byId.get(state.picked);
   box.hidden = !el || state.view === 'preview';
+  drawBoxOverlay();
   if (!el) return;
   const r = el.getBoundingClientRect();
   box.style.cssText = place(r);
