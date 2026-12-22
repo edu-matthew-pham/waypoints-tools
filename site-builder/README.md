@@ -82,6 +82,7 @@ HTML blocks.
     src/state.js           the open project, what's picked, undo, autosave
     src/ui/                outline, preview, properties, code view
     src/ui/pages.js        the page tabs
+    src/core/shared.js     the navbar and footer that every built page has
     src/ui/write.js        writing a page's HTML by hand
     src/ui/files.js        Save, Open and Recent
     src/ui/drag.js         the one drag that Add, the outline and the preview share
@@ -90,16 +91,21 @@ HTML blocks.
 
 `src/core/` has no DOM and imports only itself, so it runs in Node. `index.html` is built from `src/` and committed.
 
-## Project format (version 2)
+## Project format (version 3)
 
-    { tool: 'site-builder', version: 2, name, look,
-      pages: [{ id, name, file, title, children: [{ id, type, props, children? }] }] }
+    { tool: 'site-builder', version: 3, name, look, navbar?, footer?,
+      pages: [{ id, name, file, title, menu?, children: [{ id, type, props, children? }] }] }
 
 The first page is home. A link is stored as the code will say it (`about-us.html#team`). A page written by
-hand has `html`, exactly as typed, and no children. (Version 1 had no written pages; those files still open.) The JSON is the
+hand has `html`, exactly as typed, and no children. A page with `menu: false` is left out
+of the navbar's menu. (Version 1 had no written pages, and version 2 no `navbar` or `footer`; those files still open.) The JSON is the
 true record: the code is made from it and never read back.
 
 ## Choices worth knowing
+
+- **The navbar and a shared footer are kept once** (`src/core/shared.js`), and every built page holds that same object while the
+  site is open, so there are no copies to keep in step. The menu is made from the page list. A page typed by hand gets neither:
+  writing the menu is the point there. The menu wraps on a phone, with no script.
 
 - **Button is a link** (`<a class="button">`): it takes you somewhere. A real `<button>` needs behaviour, which comes later.
 - **Where on a thing you point never decides beside or inside.** Guessing from the edge or the middle is what makes drop lines

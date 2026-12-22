@@ -787,3 +787,44 @@ test('dropping: into a column that has something, after a hero, and the label sa
   assert.deepEqual((await saved(p)).children.map((n) => n.type), ['row', 'row', 'hero', 'image', 'footer']);
   assert.deepEqual(p.errors, []);
 });
+
+test('the navbar and one footer on a five-page portfolio: made in the tool, tried, undone, saved and exported', async () => {
+  const p = await open(); await reopen(p, noPickers);
+  const [c] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-do=open]')]); await c.setFiles(fileURLToPath(new URL('../starters/portfolio.site.json', import.meta.url))); await says(p, /Opened Ari/);
+  await p.click('.pages [data-page] >> nth=1'); await p.click('.tile[data-add=navbar]');
+  const links = () => frame(p).locator('nav a').allTextContents();
+  assert.deepEqual(await links(), ['Ari’s work', 'Home', 'Trail map', 'Reading corner', 'Planet game', 'About']);
+  for (const i of [1, 2, 3]) await p.locator('.props [data-menu]').nth(i).uncheck();
+  assert.deepEqual(await links(), ['Ari’s work', 'Home', 'About']); assert.match(await p.locator('[role=treeitem][data-tag="nav.navbar"]').textContent(), /every page/);
+  await p.click('[role=treeitem][data-tag="footer.site-footer"]'); await p.check('.props [name=shared]'); await says(p, /Now on every page you build\. It took the place of 4 other footers/);
+  await p.click('.pages [data-page] >> nth=4'); assert.deepEqual(await links(), ['Ari’s work', 'Home', 'About']); assert.equal(await frame(p).locator('[aria-current=page]').textContent(), 'About');
+  const words_ = await frame(p).locator('footer p').boundingBox(); await p.mouse.dblclick(words_.x + 30, words_.y + 8); await p.keyboard.press('Control+a'); await p.keyboard.type('By Ari'); await p.keyboard.press('Escape'); // Escape puts it back
+  await p.mouse.dblclick(words_.x + 30, words_.y + 8); await p.keyboard.press('Control+a'); await p.keyboard.type('By Ari, 2027'); await p.click('.pages [data-page] >> nth=0');
+  assert.equal(await frame(p).locator('footer p').textContent(), 'By Ari, 2027');
+  await p.click('[data-view=preview]'); await clickIn(p, 'nav a >> nth=2'); assert.match(await h1(p), /About me/); await clickIn(p, 'nav a >> nth=0'); assert.match(await h1(p), /I’m Ari/); await p.keyboard.press('Escape');
+  await p.reload(); assert.deepEqual(await links(), ['Ari’s work', 'Home', 'About']); assert.equal(await frame(p).locator('footer p').textContent(), 'By Ari, 2027');
+  await p.click('[role=treeitem][data-tag="nav.navbar"]'); await p.keyboard.press('Delete'); assert.equal(await frame(p).locator('nav').count(), 0); await p.click('.pages [data-page] >> nth=2'); assert.equal(await frame(p).locator('nav').count(), 0);
+  await p.click('[data-do=undo]'); assert.equal(await frame(p).locator('nav').count(), 1);
+  await p.click('.pages [data-page] >> nth=2'); assert.equal(await frame(p).locator('nav').count(), 1);
+  await p.click('[data-do=add-page]'); assert.equal(await frame(p).locator('nav').count(), 1); assert.equal(await p.isVisible('[data-do=write]'), true); await p.click('[data-do=write]'); assert.equal(await frame(p).locator('nav').count(), 0); assert.match(await p.textContent('.props'), /Type your own menu with <nav>/); await p.click('[data-do=undo]'); await p.click('[data-do=undo]');
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=export]')]), dir = mkdtempSync(join(tmpdir(), 'nav-'));
+  try {
+    for (const [n, bytes] of await readZip(new Uint8Array(readFileSync(await d.path())))) { mkdirSync(dirname(join(dir, n)), { recursive: true }); writeFileSync(join(dir, n), bytes); }
+    const site = await browser.newPage({ viewport: { width: 375, height: 700 } }); await site.goto(pathToFileURL(join(dir, 'planet-game.html')).href);
+    await site.click('nav >> text=About'); assert.match(site.url(), /about\.html$/); assert.ok(await site.evaluate(() => document.documentElement.scrollWidth) <= 375); await site.click('.navbar-name'); assert.match(site.url(), /index\.html$/); await site.close();
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  assert.deepEqual(p.errors, []);
+});
+
+test('the Navbar tile, dragged anywhere, lands at the top; a second one isn’t added; nothing lands above it', async () => {
+  const p = await open({ example: true });
+  const drag = async (from, to, at) => { const a = await p.locator(from).boundingBox(), b = await to.boundingBox(); await p.mouse.move(a.x + 20, a.y + 10); await p.mouse.down(); await p.mouse.move(a.x + 40, a.y + 30); const y = b.y + (at === 'top' ? 3 : Math.min(b.height / 2, 200)); await p.mouse.move(b.x + b.width / 2, y - 4); await p.mouse.move(b.x + b.width / 2, y); await p.mouse.up(); };
+  const tags = () => frame(p).locator('body > *').evaluateAll((l) => l.map((e) => e.className || e.localName));
+  const before = await tags();
+  await drag('.tile[data-add=navbar]', frame(p).locator('.card').first()); assert.deepEqual(await tags(), ['navbar', ...before]);
+  await drag('.tile[data-add=navbar]', frame(p).locator('.card').first()); assert.deepEqual(await tags(), ['navbar', ...before]);
+  await drag('.tile[data-add=heading]', frame(p).locator('.navbar'), 'top'); assert.deepEqual(await tags(), ['navbar', 'h2', ...before]);
+  const q = await open();
+  const a = await q.locator('.tile[data-add=navbar]').boundingBox(), b = await q.locator('.sheet').boundingBox(); await q.mouse.move(a.x + 20, a.y + 10); await q.mouse.down(); await q.mouse.move(b.x + 200, b.y + 100); await q.mouse.move(b.x + 210, b.y + 120); await q.mouse.up();
+  assert.equal(await frame(q).locator('nav.navbar').count(), 1); assert.deepEqual([...p.errors, ...q.errors], []);
+});

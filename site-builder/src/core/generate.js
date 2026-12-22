@@ -3,7 +3,7 @@
 import { TYPES } from './types.js';
 import { PICTURES, pictureFile, pictureNamed } from './pictures.js';
 import { tagsIn } from './check.js';
-import { walk, slug } from './tree.js';
+import { isShared, walk, slug } from './tree.js';
 import { lookVars } from './looks.js';
 
 const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
@@ -29,6 +29,7 @@ const TAGS = {
   item: (n) => ['<li>', escapeText(n.props.text), '</li>'],
   link: (n) => [`<a href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
   button: (n) => [`<a class="button" href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
+  navbar: () => ['<nav class="navbar">', null, '</nav>'],
   hero: (n) => [`<section class="hero${n.props.layout === 'centred' ? ' hero-centred' : ''}"${idAttr(n)}>`, null, '</section>'],
   row: (n) => [`<div class="row${n.props.align === 'middle' ? ' row-middle' : ''}"${idAttr(n)}>`, null, '</div>'],
   column: () => ['<div class="column">', null, '</div>'],
@@ -42,7 +43,7 @@ export const isWritten = (page) => typeof page.html === 'string';
 // Which lines of the page are the student's: [first, one past the last], from 0
 export const writtenAt = (page) => { const { lines } = pageHtml(page), from = lines.findIndex((l) => l.text === '<body>') + 1; return [from, from + page.html.split('\n').length]; };
 // What a written page uses, as if they were outline types, so style.css gets the rules for a tag or a class typed by hand
-const CLASSES = { button: 'button', hero: 'hero', 'hero-centred': 'hero', row: 'row', 'row-middle': 'row', column: 'column', 'card-row': 'cards', card: 'card', 'site-footer': 'footer' };
+const CLASSES = { navbar: 'navbar', button: 'button', hero: 'hero', 'hero-centred': 'hero', row: 'row', 'row-middle': 'row', column: 'column', 'card-row': 'cards', card: 'card', 'site-footer': 'footer' };
 function* usedIn(html) {
   for (const { name, attrs } of tagsIn(html)) {
     if (name === 'nav') yield { type: 'nav', props: {} };
@@ -53,14 +54,20 @@ function* usedIn(html) {
 }
 const everything = (project) => project.pages.flatMap((p) => (isWritten(p) ? [...usedIn(p.html)] : [...walk(p)].map((f) => f.node)));
 
+// The navbar's links, one line each: the site's name, then every page that's in the menu
+function menuLines(project, page, n) {
+  const link = (p, cls = '', text = p.name) => `<a${cls} href="${escapeAttr(p.file)}"${!cls && p === page ? ' aria-current="page"' : ''}>${escapeText(text)}</a>`;
+  return [...(n.props.brand ? [link(project.pages[0], ' class="navbar-name"', project.name)] : []), ...project.pages.filter((p) => p.menu !== false).map((p) => link(p))];
+}
 // Lines of { text, node } plus where each node's code starts and ends (line numbers from 0, both included).
-export function pageHtml(page) {
+export function pageHtml(page, project = { name: '', pages: [page] }) {
   const lines = [], ranges = {};
   const put = (depth, text, node = null) => lines.push({ text: text && '  '.repeat(depth) + text, node });
   const nodes = (list, depth) => list.forEach((n) => {
-    const from = lines.length, t = TYPES[n.type], name = t.component ? `Component: ${t.component}` : t.comment, [open, text, close] = TAGS[n.type](n);
+    const from = lines.length, t = TYPES[n.type], name = t.component ? `Component: ${t.component}${isShared(n) && project.pages.length > 1 ? ' (the same on every page)' : ''}` : t.comment, [open, text, close] = TAGS[n.type](n);
     if (name) { put(0, ''); put(depth, `<!-- ${name} -->`, n.id); }
-    if (text !== null || !n.children.length) put(depth, open + (text ?? '') + close, n.id);
+    if (n.type === 'navbar') { put(depth, open, n.id); menuLines(project, page, n).forEach((l) => put(depth + 1, l, n.id)); put(depth, close, n.id); }
+    else if (text !== null || !n.children.length) put(depth, open + (text ?? '') + close, n.id);
     else { put(depth, open, n.id); nodes(n.children, depth + 1); put(depth, close, n.id); }
     ranges[n.id] = [name ? from + 1 : from, lines.length - 1];
   });
@@ -107,7 +114,7 @@ a {
   color: var(--link);
 }`;
 const SECTIONS = [
-  { name: 'menu', types: ['nav'], css: `/* Menu: the links in a <nav> sit side by side, and wrap if there's no room */
+  { name: 'menu', types: ['nav', 'navbar'], css: `/* Menu: the links in a <nav> sit side by side, and wrap if there's no room */
 nav, nav ul {
   display: flex;
   flex-wrap: wrap;
@@ -118,6 +125,29 @@ nav ul {
   margin: 0;
   padding: 0;
   list-style: none;
+}` },
+  { name: 'navbar', types: ['navbar'], css: `/* Component: Navbar */
+.navbar {
+  align-items: baseline;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.navbar-name {
+  margin-right: auto;
+  color: var(--text);
+  font-family: var(--heading-font);
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* The page you're on */
+.navbar [aria-current="page"] {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
 }` },
   { name: 'image', types: ['image'], css: `/* Images: never wider than the space they're in */
 img {
@@ -139,6 +169,11 @@ img {
 
 .button:hover {
   text-decoration: underline;
+}
+
+/* Some space when a link or button comes straight after */
+.button:has(+ a) {
+  margin-right: 0.75rem;
 }` },
   { name: 'hero', types: ['hero'], css: `/* Component: Hero */
 .hero {
@@ -261,7 +296,7 @@ export const linesToText = (lines) => lines.map((l) => l.text).join('\n') + '\n'
 export function siteFiles(project) {
   const pictures = new Set(everything(project).filter((n) => n.type === 'image' && n.props.picture).map((n) => n.props.picture));
   return [
-    ...project.pages.map((p) => ({ name: p.file, text: linesToText(pageHtml(p).lines) })),
+    ...project.pages.map((p) => ({ name: p.file, text: linesToText(pageHtml(p, project).lines) })),
     { name: 'css/style.css', text: linesToText(siteCss(project)) },
     ...[...pictures].map((id) => ({ name: pictureFile(id), text: PICTURES[id].svg })),
   ];

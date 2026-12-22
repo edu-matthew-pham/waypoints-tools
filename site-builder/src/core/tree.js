@@ -1,18 +1,30 @@
 // The project (the true record of a site) and moves on its page outline. No DOM. Moves change the page they're given
 // and return the moved or added node, or null with nothing changed.
 //
-//   { tool: 'site-builder', version: 2, name, look, pages: [{ id, name, file, title, children: [node] }] }
+//   { tool: 'site-builder', version: 3, name, look, navbar?, footer?, pages: [{ id, name, file, title, children: [node] }] }
+//   navbar, footer: nodes that are the same on every built page (see shared.js). A page with menu: false isn't in the navbar.
 //   A page the student writes by hand has its HTML too: { …, html: '<h1>…' }, and no children.
 //   node: { id, type, props, children? }     (children only on types that hold something)
 import { LAYOUTS, TYPES, holds, whyNot } from './types.js';
 import { PICTURES } from './pictures.js';
 import { newLook, readLook } from './looks.js';
 
-export const VERSION = 2; // 2: written pages. Older files still open.
+export const VERSION = 3; // 2: written pages; 3: a navbar, and one footer for every page. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 const withIds = (n) => ({ id: uid(), type: n.type, props: { ...TYPES[n.type].start().props, ...n.props }, ...(holds(n.type) ? { children: (n.children || []).map(withIds) } : {}) });
+// ---- Parts every built page has (shared.js) ----
+export const isShared = (n) => n.type === 'navbar' || (n.type === 'footer' && n.props.shared === 'yes');
+// Put the one navbar and the one footer in every built page, first and last
+export function linkShared(project) {
+  for (const p of project.pages) p.children = typeof p.html === 'string' ? [] : [project.navbar, ...p.children.filter((n) => !isShared(n)), project.footer].filter(Boolean);
+  return project;
+}
+// The project as it's kept: each shared part once
+export const packed = (project) => { const { navbar, footer, ...rest } = project; return { ...rest, ...(navbar ? { navbar } : {}), ...(footer ? { footer } : {}), pages: project.pages.map(({ menu, html, children, ...p }) => ({ ...p, ...(menu === false ? { menu } : {}), ...(html === undefined ? {} : { html }), children: children.filter((n) => !isShared(n)) })) }; };
+const stuck = (n) => (n.type === 'navbar' ? 'The navbar stays at the top of every page.' : isShared(n) ? 'This footer is on every page, so it stays at the bottom.' : '');
+
 export const copyNodes = (list) => list.map(withIds); // the same things with ids of their own
 // A page's file name, from its name: "About us" is about-us.html. `others`: the pages it mustn't clash with
 export function fileFor(others, name) {
@@ -24,7 +36,7 @@ export function fileFor(others, name) {
 // `layout`: one of LAYOUTS, a ready-made row
 export const newNode = (type, layout) => withIds({ type, ...(LAYOUTS[layout] || TYPES[type]).start() });
 
-export const newProject = () => ({ tool: 'site-builder', version: VERSION, name: 'My site', look: newLook(), pages: [{ id: uid(), name: 'Home', file: 'index.html', title: 'My site', children: [] }] });
+export const newProject = () => ({ tool: 'site-builder', version: VERSION, name: 'My site', look: newLook(), navbar: null, footer: null, pages: [{ id: uid(), name: 'Home', file: 'index.html', title: 'My site', children: [] }] });
 
 export function exampleProject() {
   const p = newProject(), page = p.pages[0];
@@ -83,6 +95,7 @@ const footerLast = (page) => page.children.at(-1)?.type === 'footer';
 // Where a new `type` goes when `selectedId` is picked: inside it, or after it, or after whatever it's in.
 // Returns { parent, index } or { why }. A footer that's last stays last.
 export function placeFor(page, selectedId, type) {
+  if (type === 'navbar') return page.children[0]?.type === 'navbar' ? { why: 'This site already has a navbar, on every page.' } : { parent: null, index: 0 };
   const what = { type }, chain = selectedId ? chainOf(page, selectedId) : [], at = chain[0];
   const place = (parent, index) => ({ parent, index: !parent && type !== 'footer' && footerLast(page) ? Math.min(index, page.children.length - 1) : index });
   if (!at) { const why = whyNot('page', type); return why ? { why } : place(null, page.children.length); }
@@ -114,6 +127,8 @@ export function add(page, selectedId, type, layout) {
 // nearest), { stay: true } (over itself), or { why }.
 export function dropAim(page, what, targetId, other = false) {
   const node = (what.id && find(page, what.id)?.node) || null, type = node ? node.type : what.type, it = { type, node };
+  if (type === 'navbar') return node ? { stay: true } : page.children[0]?.type === 'navbar' ? { why: 'This site already has a navbar, on every page.' } : { id: page.children[0].id, where: 'before' };
+  if (node && isShared(node)) return { why: stuck(node) };
   const chain = chainOf(page, targetId), target = chain[0];
   if (!target) return { why: 'That’s no longer on the page.' };
   if (node && contains(node, targetId)) return { stay: true };
@@ -135,8 +150,8 @@ export function dropAim(page, what, targetId, other = false) {
   const near = chain.find((f) => f.node.children?.length && !cantHold(page, f.node, it));
   return near ? { near: near.node.id } : { why: whyNot('page', type) };
 }
-// A footer that's last stays last: what would land after it goes just above
-export const aboveFooter = (page, what, aim) => (aim?.where === 'after' && footerLast(page) && aim.id === page.children.at(-1).id && (what.type || find(page, what.id)?.node.type) !== 'footer' ? { ...aim, where: 'before' } : aim);
+// The navbar stays first and a footer that's last stays last: what would land beyond them goes just inside
+export const aboveFooter = (page, what, aim) => (aim?.where === 'before' && page.children[0]?.type === 'navbar' && aim.id === page.children[0].id ? { ...aim, where: 'after' } : aim?.where === 'after' && footerLast(page) && aim.id === page.children.at(-1).id && (what.type || find(page, what.id)?.node.type) !== 'footer' ? { ...aim, where: 'before' } : aim);
 
 // Dropping beside or inside a node (targetId null = the page). where: before | after | inside. what: { id } or { type, layout? }
 export function dropPlace(page, what, targetId, where) {
@@ -178,9 +193,10 @@ export function movePlace(page, id, dir) {
   const f = find(page, id);
   if (!f) return { why: 'Pick something in the outline first.' };
   const { node, parent, index, siblings } = f, it = { type: node.type, node };
+  if (stuck(node)) return { why: stuck(node) };
   if (dir === 'up' || dir === 'down') {
     const step = dir === 'up' ? -1 : 1;
-    if (siblings[index + step]) return { parent, index: dir === 'up' ? index - 1 : index + 2 };
+    if (siblings[index + step] && !isShared(siblings[index + step])) return { parent, index: dir === 'up' ? index - 1 : index + 2 };
     const up = parent && find(page, parent.id), next = up?.siblings[up.index + step];
     if (next?.type === parent?.type && next && !cantHold(page, next, it)) return { parent: next, index: dir === 'up' ? next.children.length : 0 };
     return { why: dir === 'up' ? 'It’s already at the top.' : 'It’s already at the bottom.' };
@@ -212,7 +228,7 @@ export function remove(page, id) {
 }
 export function duplicate(page, id) {
   const f = find(page, id);
-  if (!f) return null;
+  if (!f || isShared(f.node)) return null;
   const copy = withIds(f.node);
   if (copy.props.anchor) copy.props.anchor = ''; // an id can only be used once on a page
   f.siblings.splice(f.index + 1, 0, copy);
@@ -288,7 +304,8 @@ export function readProject(data) {
   const files = []; // a file name that's fine is kept, as links may use it
   const file = (p, i) => { const f = !i ? 'index.html' : /^[a-z0-9]+(-[a-z0-9]+)*\.html$/.test(p?.file) && p.file !== 'index.html' && !files.some((x) => x.file === p.file) ? p.file : fileFor(files, text(p?.name, '')); files.push({ file: f }); return f; };
   const text = (v, or) => (typeof v === 'string' ? v : or);
-  return { tool: 'site-builder', version: VERSION, name: text(data.name, 'My site'), look: readLook(data.look),
-    pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: file(p, i), title: text(p?.title, 'My site'),
-      ...(typeof p?.html === 'string' ? { html: p.html.replace(/\r\n?/g, '\n').slice(0, 200000), children: [] } : { children: nodes(p?.children, 'page', new Set()) }) })) };
+  const own = (list) => nodes(list, 'page', new Set()).filter((n) => !isShared(n)), one = (n, type) => { const [x] = n?.type === type ? nodes([n], 'page', new Set()) : []; return x && isShared(x) ? x : null; };
+  return linkShared({ tool: 'site-builder', version: VERSION, name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'),
+    pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: file(p, i), title: text(p?.title, 'My site'), ...(p?.menu === false ? { menu: false } : {}),
+      ...(typeof p?.html === 'string' ? { html: p.html.replace(/\r\n?/g, '\n').slice(0, 200000), children: [] } : { children: own(p?.children) }) })) });
 }

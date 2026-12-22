@@ -53,6 +53,11 @@ export const TYPES = {
     fields: [{ name: 'text', label: 'Text', kind: 'text' }, { name: 'href', label: 'Goes to', kind: 'link' }],
     start: () => ({ props: { text: 'Click me', href: 'https://example.com' } }),
   },
+  navbar: {
+    label: 'Navbar', group: 'component', component: 'Navbar', about: 'The menu at the top of every page you build. It fills itself in from your pages.',
+    fields: [{ name: 'brand', label: 'Show the site’s name first', kind: 'tick' }],
+    start: () => ({ props: { brand: 'yes' } }),
+  },
   hero: {
     label: 'Hero', group: 'component', component: 'Hero', about: 'The big opening section: what the page is about and what to do first.', holds: WITH_ROWS,
     fields: [{ name: 'layout', label: 'Layout', kind: 'choice', options: [['left', 'Left'], ['centred', 'Centred']] }, { name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }],
@@ -84,8 +89,8 @@ export const TYPES = {
   },
   footer: {
     label: 'Footer', group: 'component', component: 'Footer', about: 'The end of the page: who made it, and useful links.', holds: WITH_ROWS,
-    fields: [{ name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }],
-    start: () => ({ props: { anchor: '' }, children: [{ type: 'paragraph', props: { text: 'Made by me' } }] }),
+    fields: [{ name: 'shared', label: 'The same footer on every page', kind: 'tick' }, { name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }],
+    start: () => ({ props: { shared: '', anchor: '' }, children: [{ type: 'paragraph', props: { text: 'Made by me' } }] }),
   },
 };
 function picture(id) { return { picture: id, alt: PICTURES[id].alt, decorative: '' }; }
@@ -124,7 +129,7 @@ export function brief(text, max = 10) {
   return (space > 2 ? cut.slice(0, space) : s.slice(0, max)).replace(/[\s,.;:!?–-]+$/, '') + '…';
 }
 
-export const PAGE_HOLDS = [...BASIC, 'hero', 'cards', 'footer', 'row']; // (the order the + menu lists them)
+export const PAGE_HOLDS = [...BASIC, 'navbar', 'hero', 'cards', 'footer', 'row']; // (the order the + menu lists them)
 export const holds = (type) => (type === 'page' ? PAGE_HOLDS : TYPES[type]?.holds);
 
 // '' if `child` can go straight inside `parent`, or the reason it can't, in plain words.

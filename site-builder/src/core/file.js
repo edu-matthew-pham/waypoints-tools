@@ -1,9 +1,9 @@
 // The editable file: the project as readable JSON, and reading one back with a plain reason when it can't be opened.
-import { readProject, slug } from './tree.js';
+import { packed, readProject, slug } from './tree.js';
 
 export const ENDING = '.site.json';
 export const saveName = (project) => (slug(project.name) || 'my-site') + ENDING;
-export const saveText = (project) => JSON.stringify(project, null, 2) + '\n';
+export const saveText = (project) => JSON.stringify(packed(project), null, 2) + '\n';
 
 // bytes (Uint8Array) -> the project, or an Error whose message can be shown as it is
 export function readSaved(bytes) {

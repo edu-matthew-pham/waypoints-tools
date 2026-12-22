@@ -1,7 +1,7 @@
 // The page outline: the nesting tree, which is the HTML. Add, pick, drag, and move with the keyboard or the buttons.
 import { h } from './dom.js';
 import { LAYOUTS, TYPES, brief, titleOf, whyNot } from '../core/types.js';
-import { add, dropAim, duplicate, find, move, movePlace, placeFor, remove, walk } from '../core/tree.js';
+import { add, dropAim, isShared, duplicate, find, move, movePlace, placeFor, remove, walk } from '../core/tree.js';
 import { addZone, dragFrom } from './drag.js';
 import { PICTURES } from '../core/pictures.js';
 import { icon, kindOf } from './icons.js';
@@ -15,7 +15,7 @@ let tree, tools, addMenu, foldAll;
 
 const name = (n) => (n ? TYPES[n.type].label : 'Page');
 const tagOf = (n) => (n.type === 'heading' ? 'h' + n.props.level : n.type === 'list' ? (n.props.kind === 'numbers' ? 'ol' : 'ul')
-  : { paragraph: 'p', image: 'img', item: 'li', link: 'a', button: 'a.button', hero: 'section.hero', row: 'div.row', column: 'div.column', cards: 'div.card-row', card: 'article.card', footer: 'footer.site-footer' }[n.type]);
+  : { paragraph: 'p', image: 'img', item: 'li', link: 'a', button: 'a.button', navbar: 'nav.navbar', hero: 'section.hero', row: 'div.row', column: 'div.column', cards: 'div.card-row', card: 'article.card', footer: 'footer.site-footer' }[n.type]);
 const snippet = (n) => n.props.text ?? (n.type === 'image' && !n.props.decorative ? n.props.alt : '');
 // The words after the name: the start of its text, a picture's alt text, a card's heading, how many in a list
 function words(n) {
@@ -24,6 +24,7 @@ function words(n) {
     return n.props.alt.trim() ? h('span', { class: 'snip alt' }, h('b', {}, 'alt'), brief(n.props.alt)) : h('span', { class: 'snip warn' }, 'No description');
   }
   const count = n.children?.length;
+  if (isShared(n)) return h('span', { class: 'snip' }, state.project.pages.length > 1 ? 'every page' : '');
   return h('span', { class: 'snip' }, n.type === 'card' ? brief(titleOf(n)) : n.type === 'list' ? `${count} item${count === 1 ? '' : 's'}` : brief(n.props.text));
 }
 function tag(n) { // coloured as in the code
@@ -31,9 +32,10 @@ function tag(n) { // coloured as in the code
   return h('code', {}, h('span', { class: 'c-tag' }, name), rest && h('span', { class: 'c-value' }, rest));
 }
 
+const cantHoldHere = () => page().children[0]?.type !== 'navbar';
 export function addNode(type, layout) {
   const place = placeFor(page(), state.picked, type);
-  if (place.why) return say(place.why);
+  if (place.why) { if (type === 'navbar' && !cantHoldHere()) pick(page().children[0].id); return say(place.why); }
   commit(() => { state.picked = add(page(), state.picked, type, layout).id; }, { message: `Added: ${(LAYOUTS[layout] || TYPES[type]).label}, ${place.parent ? 'in the ' + name(place.parent).toLowerCase() : 'on the page'}.` });
   justAdded(state.picked);
 }
@@ -46,7 +48,7 @@ export function moveNode(dir) {
 }
 export function removeNode() {
   const n = pickedNode();
-  if (n) commit(() => { state.picked = remove(page(), n.id)?.id ?? null; }, { message: `Deleted: ${name(n)}. Undo brings it back.` });
+  if (n) commit(() => { state.picked = remove(page(), n.id)?.id ?? null; }, { message: `Deleted: ${name(n)}${isShared(n) && state.project.pages.length > 1 ? ', from every page' : ''}. Undo brings it back.` });
 }
 const duplicateNode = () => pickedNode() && commit(() => { state.picked = duplicate(page(), state.picked).id; }, { message: 'Copied.' });
 
@@ -99,7 +101,7 @@ export function renderOutline() {
     // not `disabled`: the button still says why when it's pressed, and keeps the keyboard's place
     tools.querySelector(`[data-tool=${dir}]`).setAttribute('aria-disabled', String(!n || !!movePlace(page(), n.id, dir).why));
   }
-  for (const t of ['copy', 'delete']) tools.querySelector(`[data-tool=${t}]`).disabled = !n;
+  for (const t of ['copy', 'delete']) tools.querySelector(`[data-tool=${t}]`).disabled = !n || (t === 'copy' && isShared(n));
   if (hadFocus) focusPicked(); else tree.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
 }
 export const focusPicked = () => tree.querySelector('[aria-selected=true]')?.focus();

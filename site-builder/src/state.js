@@ -1,6 +1,7 @@
 // The open project, what's picked, undo, and autosave. Views listen with onChange; only commit() changes the project.
 import { cssInUse, cssNews } from './core/generate.js';
-import { exampleProject, find, newProject, readProject, uid } from './core/tree.js';
+import { settle, sharedBefore } from './core/shared.js';
+import { exampleProject, find, linkShared, newProject, packed, readProject, uid } from './core/tree.js';
 
 const KEY = 'site-builder.project';
 const listeners = [];
@@ -12,13 +13,13 @@ export const page = () => state.project.pages.find((p) => p.id === state.pageId)
 export const pickedNode = () => (state.picked && find(page(), state.picked)?.node) || null;
 
 let past = [], future = [], typing = null;
-const snap = () => JSON.stringify({ project: state.project, picked: state.picked, pageId: page().id, key: state.key }); // Undo goes to the page it changes
-const restore = (s) => Object.assign(state, JSON.parse(s));
+const snap = () => JSON.stringify({ project: packed(state.project), picked: state.picked, pageId: page().id, key: state.key }); // Undo goes to the page it changes
+const restore = (s) => { Object.assign(state, JSON.parse(s)); linkShared(state.project); };
 
 // Change the project in fn. `key` joins typing in one box into one undo step.
 export function commit(fn, { key = null, message = '', css = '' } = {}) {
-  const before = snap(), rules = cssInUse(state.project);
-  fn();
+  const before = snap(), rules = cssInUse(state.project), shared = sharedBefore(page());
+  fn(); settle(state.project, shared);
   if (snap() === before) return;
   if (!key || key !== typing) { past.push(before); if (past.length > 100) past.shift(); }
   future = []; typing = key; state.message = message; state.css = cssNews(rules, cssInUse(state.project)) || css;
@@ -68,8 +69,8 @@ function setRecent(list) {
   for (list = list.slice(0, KEEP); ; list.pop()) try { localStorage.setItem(RECENT, JSON.stringify(list)); return list.length > 0; } catch { if (!list.length) return false; } // full: drop the oldest
 }
 function swap(project, message, { key = uid(), without = null } = {}) {
-  const had = state.project, same = JSON.stringify(had), rest = recentSites().filter((r) => r.at !== without && r.key !== state.key && JSON.stringify(r.project) !== same);
-  const kept = hasWork(had) ? setRecent([{ name: had.name, at: Date.now(), key: state.key, project: had }, ...rest]) : (setRecent(rest), false);
+  const had = state.project, same = JSON.stringify(packed(had)), rest = recentSites().filter((r) => r.at !== without && r.key !== state.key && JSON.stringify(r.project) !== same);
+  const kept = hasWork(had) ? setRecent([{ name: had.name, at: Date.now(), key: state.key, project: packed(had) }, ...rest]) : (setRecent(rest), false);
   commit(() => { state.project = project; state.picked = null; state.pageId = null; state.key = key; }, { message: message + (kept ? ' The site you had is in Recent.' : '') });
 }
 export const startNew = () => swap(newProject(), 'New site.');
@@ -92,7 +93,7 @@ function keepOther(text) {
   try { project = readProject(JSON.parse(text)); } catch { return; }
   if (!hasWork(project)) return;
   const key = localStorage.getItem(KEY + '.key');
-  if (setRecent([{ name: project.name, at: Date.now(), key, project }, ...recentSites().filter((r) => r.key !== key)]) && !told) notice('Site Builder is open in another tab too. That tab’s site is in Recent.');
+  if (setRecent([{ name: project.name, at: Date.now(), key, project: packed(project) }, ...recentSites().filter((r) => r.key !== key)]) && !told) notice('Site Builder is open in another tab too. That tab’s site is in Recent.');
 }
 export const watchTabs = () => addEventListener('storage', (e) => {
   if (e.key !== KEY || e.newValue === last || told || !hasWork(state.project)) return;
@@ -100,7 +101,7 @@ export const watchTabs = () => addEventListener('storage', (e) => {
 });
 function save() {
   try {
-    const text = JSON.stringify(state.project), there = localStorage.getItem(KEY);
+    const text = JSON.stringify(packed(state.project)), there = localStorage.getItem(KEY);
     if (there && there !== last && there !== text) keepOther(there);
     localStorage.setItem(KEY, text); last = text; localStorage.setItem(KEY + '.key', state.key);
     localStorage.setItem(KEY + '.page', page().id); state.saved = true; } catch { state.saved = false; }

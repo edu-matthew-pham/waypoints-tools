@@ -32,7 +32,7 @@ export function renderCode() {
   tabs.firstChild.hidden = isWritten(page()); tabs.firstChild.textContent = page().file;
   for (const t of tabs.children) { const on = t.dataset.file === file; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }
   pre.setAttribute('aria-labelledby', 'tab-' + file);
-  if (file === 'html') ({ lines, ranges } = pageHtml(page())); else lines = siteCss(state.project);
+  if (file === 'html') ({ lines, ranges } = pageHtml(page(), state.project)); else lines = siteCss(state.project);
   pre.replaceChildren(...lines.map((l, i) => h('div', { class: 'line', 'data-line': i, onclick: () => fromLine(l) }, h('span', { class: 'n', 'aria-hidden': 'true' }, String(i + 1)), h('span', { class: 't' }, ...colour(l.text)))));
 }
 function fromLine(l) {

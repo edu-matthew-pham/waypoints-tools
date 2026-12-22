@@ -6,6 +6,7 @@ import { TYPES, describe, holds } from '../core/types.js';
 import { PICTURES } from '../core/pictures.js';
 import { COLOURS, CORNERS, HEADINGS, STYLES, changed, choose, lookVars, mainShows } from '../core/looks.js';
 import { find, putInRow, removeRow, rowPartners, setProp } from '../core/tree.js';
+import { footersReplaced } from '../core/shared.js';
 import { commit, page, pickedNode, say, state } from '../state.js';
 import { addNode } from './outline.js';
 
@@ -47,6 +48,14 @@ function lookFields() {
       pickOne('Corners', 'corners', CORNERS, now.style.radius), pickOne('Headings', 'headings', HEADINGS, now.style['heading-font'])), links];
 }
 
+// Which pages are in the navbar. Their names and order come from the tabs
+const inMenu = (p, label) => h('label', { class: 'field tick' }, h('input', { type: 'checkbox', 'data-menu': p.id, checked: p.menu !== false, onchange: (e) => commit(() => { const q = state.project.pages.find((x) => x.id === p.id); if (e.target.checked) delete q.menu; else q.menu = false; }) }), label);
+const menuPages = () => h('fieldset', { class: 'field' }, h('legend', {}, 'Pages in the menu'), ...state.project.pages.map((p) => inMenu(p, p.name || 'No name')), h('p', { class: 'hint' }, 'Rename or move a page’s tab and the menu follows.'));
+function oneFooter(id, on) {
+  const others = footersReplaced(state.project, page()), many = state.project.pages.length > 1;
+  commit(() => setProp(page(), id, 'shared', on ? 'yes' : ''), { message: !on ? (many ? 'Each page has its own footer again.' : '') : many ? `Now on every page you build.${others ? ` It took the place of ${others === 1 ? 'another footer' : others + ' other footers'}. Undo brings ${others === 1 ? 'it' : 'them'} back.` : ''}` : 'New pages will have it too.' });
+}
+
 function pageName(p, file, home) {
   let was = p.file;
   const input = h('input', { type: 'text', name: 'page-name', value: p.name, onfocus: () => { was = page().file; },
@@ -85,6 +94,8 @@ export function renderProps(force = false) {
     return area.replaceChildren(h('h2', {}, 'Page'), h('p', { class: 'about' }, isWritten(p) ? 'You’re writing this page’s HTML. To build one from components instead, add another page.' : 'Everything in the outline sits inside the page’s <body>.'),
       pageName(p, file, home), h('p', { class: 'hint file-line' }, 'File: ', file, home ? '. The home page is always index.html, the one a browser opens first.' : ''),
       home && state.project.pages.length === 1 ? '' : pageButtons(p, home),
+      state.project.navbar ? inMenu(p, 'Show in the navbar’s menu') : '',
+      isWritten(p) && state.project.navbar ? h('p', { class: 'hint' }, 'The navbar isn’t on pages you write. Type your own menu with <nav> and links.') : '',
       textField('Page title', 'title', () => p.title, (v) => commit(() => { page().title = v; }, { key: 'title' }), 'Shown on the browser tab and in search results.'),
       h('h2', { class: 'whole' }, 'Whole site'),
       textField('Site name', 'name', () => state.project.name, (v) => commit(() => { state.project.name = v; }, { key: 'name' }), 'Used to name your download.'),
@@ -96,6 +107,7 @@ export function renderProps(force = false) {
   const make = (f) => {
     const value = n.props[f.name];
     if (f.kind === 'long') return field(f.label, h('textarea', { name: f.name, rows: '4', value, oninput: (e) => set(f.name)(e.target.value) }));
+    if (f.name === 'shared') return h('label', { class: 'field tick' }, h('input', { type: 'checkbox', name: f.name, checked: value === 'yes', onchange: (e) => oneFooter(id, e.target.checked) }), f.label);
     if (f.kind === 'tick') return h('label', { class: 'field tick' }, h('input', { type: 'checkbox', name: f.name, checked: value === 'yes', onchange: (e) => set(f.name)(e.target.checked ? 'yes' : '') }), f.label);
     if (f.kind === 'choice') return field(f.label, h('select', { name: f.name, onchange: (e) => set(f.name)(e.target.value) }, f.options.map(([v, label]) => h('option', { value: v, selected: v === value }, label))));
     if (f.kind === 'picture') return h('fieldset', { class: 'field' }, h('legend', {}, f.label), h('div', { class: 'pictures' }, Object.entries(PICTURES).map(([k, p]) => h('label', {},
@@ -124,6 +136,7 @@ export function renderProps(force = false) {
   const side = rowPartners(page(), id).map(({ where, node }) => h('button', { 'data-row-with': where, onclick: () => commit(() => { state.picked = putInRow(page(), id, node.id).id; }, { message: 'Side by side, in a new row.' }) }, `Beside the one ${where}: ${describe(node)}`));
   area.replaceChildren(h('h2', {}, t.label), h('p', { class: 'about' }, t.about), h('p', { class: 'flow' }, flow), ...t.fields.map(make),
     side.length ? h('div', { class: 'field side' }, h('div', { class: 'legend' }, 'Put in a row'), ...side) : '',
+    n.type === 'navbar' ? menuPages() : '',
     n.type === 'row' ? h('button', { 'data-do': 'unrow', onclick: () => commit(() => { state.picked = removeRow(page(), id)?.id ?? null; }, { message: 'Row removed. What was in it is stacked again.' }) }, 'Remove the row, keep what’s in it') : '',
     only ? h('button', { 'data-add': only, onclick: () => addNode(only) }, `Add a ${TYPES[only].label.toLowerCase()}`) : '');
 }

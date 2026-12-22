@@ -6,7 +6,7 @@ import { isWritten, linesToText, pageHtml, siteCss } from '../core/generate.js';
 import { PICTURES, pictureNamed } from '../core/pictures.js';
 import { LAYOUTS, TYPES, holds, whyNot } from '../core/types.js';
 import { followLink } from '../core/pages.js';
-import { addAt, cantHold, dropAim, find, remove, setProp, splitText, walk } from '../core/tree.js';
+import { addAt, cantHold, isShared, dropAim, find, remove, setProp, splitText, walk } from '../core/tree.js';
 import { addZone, dragFrom, dragging } from './drag.js';
 import { focusPicked } from './outline.js';
 import { kindOf } from './icons.js';
@@ -77,7 +77,7 @@ function setWidth(id) {
 export function renderPreview() {
   const doc = frame.contentDocument, styles = doc?.head?.querySelectorAll('style');
   if (styles?.length !== 2) return;
-  const html = new DOMParser().parseFromString(linesToText(pageHtml(page()).lines), 'text/html');
+  const html = new DOMParser().parseFromString(linesToText(pageHtml(page(), state.project).lines), 'text/html');
   html.querySelectorAll('script, iframe, frame, object, embed, link, meta, base').forEach((el) => el.remove()); // typed by hand: they'd do nothing here, or lead the preview elsewhere
   for (const img of html.images) img.removeAttribute('srcset');
   for (const img of html.images) img.setAttribute('src', dataUrl[pictureNamed(img.getAttribute('src'))] || '');
@@ -90,7 +90,7 @@ export function renderPreview() {
   byElement = new Map(); byId = new Map();
   const match = (els, nodes) => nodes.forEach((n, i) => { byElement.set(els[i], n.id); byId.set(n.id, els[i]); if (n.children) match(els[i].children, n.children); });
   match(doc.body.children, page().children);
-  empty.hidden = page().children.length > 0 || isWritten(page());
+  empty.hidden = page().children.some((n) => !isShared(n)) || isWritten(page());
   for (const img of doc.images) if (!img.complete) img.onload = () => { fit(); showPicked(false); };
   example.hidden = state.project.pages.length > 1; // it's a whole site, so it would take the other pages' place
   const alone = state.view === 'preview', to = alone ? WIDTHS[width][1] : '';
@@ -146,7 +146,7 @@ export function showPicked(scroll = true) {
   if (!el) return;
   const r = el.getBoundingClientRect();
   box.style.cssText = place(r);
-  box.firstChild.textContent = TYPES[find(page(), state.picked).node.type].label;
+  box.classList.toggle('above', find(page(), state.picked)?.node.type === 'navbar'); box.firstChild.textContent = TYPES[find(page(), state.picked).node.type].label;
   if (scroll && (r.top < scroller.scrollTop || r.bottom > scroller.scrollTop + scroller.clientHeight)) scroller.scrollTop = Math.max(0, r.top - 40);
 }
 
@@ -328,7 +328,7 @@ function hideSlot(at_once = false) {
 }
 function openMenu() {
   const parent = slot.parent ? find(page(), slot.parent).node.type : 'page', { index } = slot, into = slot.parent;
-  const choices = holds(parent).filter((type) => !cantHold(page(), slot.parent ? find(page(), slot.parent).node : null, { type })).flatMap((type) => (type === 'row' ? Object.entries(LAYOUTS).map(([k, l]) => [type, l.label, k]) : [[type, TYPES[type].label]]));
+  const choices = holds(parent).filter((type) => type !== 'navbar' && !cantHold(page(), slot.parent ? find(page(), slot.parent).node : null, { type })).flatMap((type) => (type === 'row' ? Object.entries(LAYOUTS).map(([k, l]) => [type, l.label, k]) : [[type, TYPES[type].label]]));
   menu.replaceChildren(...choices.map(([type, label, layout]) => h('button', { role: 'menuitem', type: 'button', 'data-slot-add': layout || type, onclick: () => {
     closeMenu();
     commit(() => { state.picked = addAt(page(), type, into, index, layout).id; }, { message: `Added: ${label}.` });

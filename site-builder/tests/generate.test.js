@@ -14,7 +14,7 @@ async function assertValid(html, note = '') {
   const r = await checker.validateString(html);
   assert.ok(r.valid, note + '\n' + r.results.flatMap((x) => x.messages.map((m) => `${m.line}: ${m.message} (${m.ruleId})`)).join('\n') + '\n' + html);
 }
-const html = (project) => linesToText(pageHtml(project.pages[0]).lines);
+const html = (project) => linesToText(pageHtml(project.pages[0], project).lines);
 const css = (project) => linesToText(siteCss(project));
 
 test('the example site', async () => {

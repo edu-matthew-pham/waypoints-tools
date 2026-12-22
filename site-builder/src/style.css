@@ -176,6 +176,7 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .ghost small:empty { display: none; }
 .ghost.no { background: #8f2a1f; }
 /* What's being moved: faded where it was, until it lands */
+.pickbox.above span { top: auto; bottom: 100%; } /* the navbar's links are where the name would go */
 .moving .pickbox { background: #ffffff99; outline-style: dashed; }
 .moving .tree li[aria-selected=true] { outline: 2px dashed var(--accent); outline-offset: -2px; }
 .moving .tree li[aria-selected=true] > * { opacity: .55; }
@@ -192,7 +193,7 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .flow { margin: 6px 0 0; font-size: 0.929rem; font-weight: 600; color: #3f4f80; }
 .side button { display: block; width: 100%; margin-top: 5px; text-align: left; }
 .tick { display: flex; align-items: center; gap: 7px; }
-.field > label, .field legend, .legend { display: block; font-size: 0.929rem; font-weight: 600; margin-bottom: 4px; padding: 0; }
+.field > label:not(.tick), .field legend, .legend { display: block; font-size: 0.929rem; font-weight: 600; margin-bottom: 4px; padding: 0; }
 .field input[type=text], .link-field > input, .field select, .field textarea { width: 100%; padding: 6px 8px; border: 1px solid #b9c0cc; border-radius: 6px; background: #fff; }
 .field textarea { resize: vertical; display: block; }
 .pictures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
