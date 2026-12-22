@@ -38,6 +38,11 @@ test('each task of a step is a step of its own, and one with only a question has
   p = await open(LINK, { ctx, reply }); await p.waitForSelector('.step h2'); assert.equal(await title(p), 'Compare them'); assert.deepEqual(await p.$$eval('.dots .ok', (l) => l.length), 1); await p.click('[data-do=step-next]'); assert.equal(await p.locator('.step .part').count(), 0); assert.deepEqual(p.errors, []);
 });
 
+test('the tick is always in view, however long the step', async () => {
+  const long = '---\ntitle: Long\n---\n' + step('Build it', 'tool: { name: site-builder, starter: page.html#plant, done: "It has the same parts, in the same order." }', 'Words to read. '.repeat(200)), reply = () => ({ contentType: 'application/json', body: JSON.stringify({ files: { ...JSON.parse(SOURCE).files, 'lesson.md': long } }) });
+  for (const [width, height] of [[1366, 650], [1280, 600]]) { const p = await open(LINK, { width, height, reply }); await p.waitForSelector('.step h2'); if (height === 600) await p.selectOption('[data-do=reading]', 'large'); const t = await p.locator('.step .tick').boundingBox(), f = await p.locator('.step footer').boundingBox(); assert.ok(t.y > 200 && t.y + t.height <= f.y + 1 && f.y + f.height <= height + 1); assert.ok(await p.$eval('.step main', (m) => m.scrollHeight > m.clientHeight)); }
+});
+
 test('the card is never over anything: in place of the settings on a typed page, beside them on a built one', async () => {
   const p = await open(); await p.waitForSelector('.step h2'); assert.equal(await p.isVisible('.right'), false); assert.ok(await wide(p, '.left') > 470); assert.ok(await wide(p, '.middle') > 580);
   await p.click('[data-do=fold-step]'); assert.equal(await p.isVisible('.right'), true); assert.ok(await wide(p, '.step') <= 41); assert.match(await p.textContent('.step'), /Step 1 of 3: Make it yours/); await p.click('[data-do=fold-step]');
