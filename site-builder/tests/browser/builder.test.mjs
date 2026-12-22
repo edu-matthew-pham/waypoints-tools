@@ -588,7 +588,7 @@ test('Save asks once, then updates the same file, and Undo after Open never save
 
 test('Recent keeps the last five sites, and opening one swaps it with this one', async () => {
   const p = await open();
-  await p.click('[data-do=recent]'); assert.match(await p.textContent('.menu'), /Nothing yet/); await p.click('.preview, .middle', { position: { x: 5, y: 5 } });
+  await p.click('[data-do=recent]'); assert.match(await p.textContent('.menu'), /Nothing yet/); await p.keyboard.press('Escape'); assert.equal(await p.isVisible('.menu'), false);
   for (let i = 1; i <= 7; i++) { await p.click('.tile[data-add=heading]'); await p.click('[data-id=""]'); await p.fill('.props [name=name]', 'Site ' + i); await p.click('[data-do=new]'); }
   const names = () => p.$$eval('.menu strong', (l) => l.map((x) => x.textContent));
   await p.reload(); await p.click('[data-do=recent]');
