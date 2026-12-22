@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import yaml from 'js-yaml';
 import { PIECES, SETS, allParts, fromAddress, homeSet, offers, readSet, setChoices, setOf, shows } from '../src/core/levels.js';
 import { LAYOUTS, TYPES, holds } from '../src/core/types.js';
+import { readSteps } from '../src/lesson-steps.js';
 
 const added = (n) => allParts().filter((p) => p !== 'row' && (LAYOUTS[p] ? setOf('row', p) : setOf(p)) === n).map((p) => (LAYOUTS[p] || TYPES[p]).label).sort();
 
@@ -77,4 +79,13 @@ test('anything that isn’t a set shows everything, never nothing', () => {
     assert.equal(shows(bad, 'boxes'), true, String(bad));
   }
   assert.equal(readSet(' 2 '), 2);
+});
+
+test('readSteps reads level from a lesson’s tool block, and rejects an unknown one', () => {
+  const md = (tool) => `---\ntitle: Test\n---\n\n## Build\n\n\`\`\`step\ntool: ${tool}\n\`\`\`\n\nDo it.\n`;
+  assert.equal(readSteps(md('site-builder'), yaml).level, null);
+  assert.equal(readSteps(md('{ name: site-builder, level: 1 }'), yaml).level, 1);
+  assert.equal(readSteps(md('{ name: site-builder, level: 3 }'), yaml).level, 3);
+  assert.throws(() => readSteps(md('{ name: site-builder, level: 9 }'), yaml), /level “9”/);
+  assert.throws(() => readSteps(md('{ name: site-builder, level: Basics }'), yaml), /level “Basics”/);
 });

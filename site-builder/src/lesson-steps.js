@@ -10,13 +10,17 @@
 import { hintList, lessonSource, readLesson, region } from '../../shared/lesson.js';
 import { readCheck } from './core/lesson-checks.js';
 import { readGuide } from './core/lesson-guide.js';
+import { readSet } from './core/levels.js';
 import { newProject, readProject } from './core/tree.js';
 
 const ours = (config) => { const t = config?.tool; return t === 'site-builder' ? {} : t?.name === 'site-builder' ? t : null; };
 export function readSteps(text, yaml) {
   const { md, files } = lessonSource(text), l = readLesson(md, yaml), all = l.sections.map((s) => ({ ...s, tool: ours(s.config) })).filter((s) => s.tool);
   if (!all.length) throw new Error('This lesson has no steps for Site Builder.');
-  return { title: String(l.meta.title || 'Lesson'), files: { ...files, ...l.files }, starter: String(all.find((s) => s.tool.starter)?.tool.starter || ''),
+  const rawLevel = all.find((s) => s.tool.level !== undefined)?.tool.level;
+  const level = rawLevel === undefined || rawLevel === null || rawLevel === '' ? null : readSet(rawLevel);
+  if (rawLevel !== undefined && rawLevel !== null && rawLevel !== '' && level === null) throw new Error(`This lesson asks for level “${rawLevel}”, which isn’t 1 to 4.`);
+  return { title: String(l.meta.title || 'Lesson'), files: { ...files, ...l.files }, starter: String(all.find((s) => s.tool.starter)?.tool.starter || ''), level,
     steps: all.flatMap(({ n, title, body, config, tool }) => {
       const [lead, ...parts] = body.split(/^### /m);
       if (parts.length < 2) return [oneStep(String(n), title, body, config, tool)];

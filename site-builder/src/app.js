@@ -10,7 +10,8 @@ import { mountProps, renderProps } from './ui/props.js';
 import { templatesButton } from './ui/templates.js';
 import { dragging } from './ui/drag.js';
 import { hasFile, open, recentButton, save, savedNote } from './ui/files.js';
-import { beginLesson, canRedo, canUndo, commit, hasSaved, load, onChange, page, redo, say, setView, startAgain, startExample, startNew, state, undo, watchTabs } from './state.js';
+import { applyLessonLevel, beginLesson, canRedo, canUndo, commit, hasSaved, inLesson, load, onChange, page, redo, say, setView, startAgain, startExample, startNew, state, undo, watchTabs } from './state.js';
+import { shows } from './core/levels.js';
 import { isWritten, siteFiles, usedApps, usedSounds, usedUploads, zipName, pagesWithFixes } from './core/generate.js';
 import { appFrameHtml, appPath } from './core/apps.js';
 import { brokenLinks } from './core/pages.js';
@@ -93,10 +94,11 @@ const words = h('span', { role: 'status' }), see = h('button', { type: 'button',
 const toLesson = h('a', { 'data-do': 'to-lesson', hidden: true }), message = h('div', { class: 'message', hidden: true }, words, see, toLesson);
 const left = h('section', { class: 'left', 'aria-label': 'Outline and code' }), middle = h('section', { class: 'middle', 'aria-label': 'The page' });
 const props = h('div', { class: 'props' }), right = h('section', { class: 'right', 'aria-label': 'Settings' }, props);
+const aiSlot = h('span', { class: 'ai-slot', 'data-slot': 'ai', hidden: true });
 const app = document.getElementById('app');
 app.append(
   h('header', { class: 'top' }, h('h1', {}, 'Site Builder'), h('span', { class: 'tag' }, 'prototype'), h('span', { class: 'version' }, VERSION), siteName,
-    h('button', { 'data-do': 'new', title: 'Start a new site', onclick: startNew }, 'New'), templatesButton(), h('button', { 'data-do': 'open', title: 'Open a site you saved (Ctrl + O)', onclick: open }, 'Open'), recentButton(), saveB, saveAsB, undoB, redoB, saved, reading,
+    h('button', { 'data-do': 'new', title: 'Start a new site', onclick: startNew }, 'New'), templatesButton(), h('button', { 'data-do': 'open', title: 'Open a site you saved (Ctrl + O)', onclick: open }, 'Open'), recentButton(), saveB, saveAsB, undoB, redoB, saved, reading, aiSlot,
     h('button', { class: 'main-button', 'data-do': 'export', title: 'The finished website: HTML, CSS and pictures, as a zip. It can’t be opened here again; use Save for that.', onclick: exportSite }, 'Export website')),
   left, middle, right, message);
 
@@ -115,7 +117,9 @@ function render(what) {
   saved.textContent = kept || (!state.saved ? 'Not kept: this browser is blocking storage. Use Save.' : state.project.pages.some((p) => p.children.length || isWritten(p)) ? 'Kept in this browser' : '');
   saved.title = saved.textContent; // the whole of it, if there's no room
   saveAsB.hidden = !hasFile();
+  aiSlot.hidden = !shows(state.set, 'ai', { locked: state.locked, lesson: inLesson });
   if (what === 'message' || what === 'saved') return;
+  if (what === 'set') { renderOutline(); renderPreview(); renderProps(true); return; }
   app.dataset.view = state.view; // everything, only the code, or only the page
   if (what === 'view') { renderPreview(); renderPanels(); showPicked(); return; }
   if (what === 'project' || what === 'page') { app.classList.toggle('by-hand', isWritten(page())); renderWrite(); renderPreview(); renderPanels(); }
@@ -162,6 +166,7 @@ async function openLesson() {
   const site = (lesson) => starterSite(lesson, (file) => get(new URL(file, url).href));
   try {
     const lesson = readSteps(await get(url), yaml), first = await site(lesson);
+    applyLessonLevel(lesson.level);
     if (!hasSaved()) beginLesson(first);
     showLesson(lesson, first, async () => startAgain(await site(lesson)));
   } catch (e) {
