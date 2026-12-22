@@ -1,7 +1,7 @@
 // The page as it will look. The frame shows the generated HTML and CSS and runs no scripts; everything else (outlines, the
 // picked box, + slots, drop lines) is drawn on a cover above it, so none of it can end up in the student's code. The page's
 // elements and the outline are the same tree, so walking both together says which is which without ids in the code.
-import { h } from './dom.js';
+import { h, onDoubleTap } from './dom.js';
 import { isWritten, linesToText, pageHtml, sentence, siteCss } from '../core/generate.js';
 import { pictureNamed } from '../core/pictures.js';
 import { soundNamed } from '../core/sounds.js';
@@ -52,13 +52,15 @@ export function mountPreview(area, { onExample }) {
   dropMark = h('div', { class: 'dropmark', hidden: true });
   plus = h('button', { class: 'plus', type: 'button', tabindex: '-1', 'aria-label': 'Add something here', hidden: true, onclick: (e) => { e.stopPropagation(); openMenu(); } }, '+');
   menu = h('div', { class: 'slotmenu', role: 'menu', 'aria-label': 'Add here', hidden: true, onkeydown: menuKeys });
+  const openEdit = (e) => { if (!using() && !e.target.closest('.plus, ' + OURS)) startEdit(hit(e.clientX, e.clientY)); };
   cover = h('div', { class: 'cover', onpointermove: hover, onpointerleave: () => hideSlot(), onclick: (e) => {
     if (e.target.closest(OURS)) return;
     if (using()) return labelAt(frame.contentDocument.elementFromPoint(...local(e.clientX, e.clientY))) || follow(linkAt(e.clientX, e.clientY));
     if (!menu.hidden) return closeMenu();
     pick(e.target.closest('[data-handle]')?.dataset.handle || hit(e.clientX, e.clientY));
     focusPicked(); // so the outline's keys (Shift + arrows, Delete, Enter) work from here too
-  }, ondblclick: (e) => { if (!using() && !e.target.closest('.plus, ' + OURS)) startEdit(hit(e.clientX, e.clientY)); } }, marks, boxOverlay, liveApps, liveSounds, hint, box, dropMark, plus, menu);
+  }, ondblclick: openEdit }, marks, boxOverlay, liveApps, liveSounds, hint, box, dropMark, plus, menu);
+  onDoubleTap(cover, openEdit);
   empty = h('div', { class: 'empty' }, h('p', {}, h('strong', {}, 'Your page is empty.')), h('p', {}, 'Add a heading to start, or something else from the left.'),
     example = h('button', { class: 'main-button', 'data-do': 'example', onclick: onExample }, 'Start with an example'),
     h('p', { class: 'or' }, 'Or type the code yourself, with this page beside it.'), h('button', { class: 'quiet', 'data-do': 'write', onclick: startWriting }, 'Write the HTML'));

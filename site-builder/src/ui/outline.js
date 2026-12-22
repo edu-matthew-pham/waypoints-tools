@@ -156,7 +156,7 @@ export function renderOutline() {
 }
 // (the code, when that's the tab that's open: it passes on the keys that change what's picked)
 export const focusPicked = () => (tree.checkVisibility() ? tree.querySelector('[aria-selected=true]') : document.getElementById('code'))?.focus({ preventScroll: !tree.checkVisibility() });
-export function keysFromCode(e) { if (['Delete', 'Enter'].includes(e.key) || (e.metaKey && e.key === 'Backspace') || (e.shiftKey && ARROWS[e.key])) keys(e); }
+export function keysFromCode(e) { if (['Delete', 'Enter', 'Backspace'].includes(e.key) || (e.shiftKey && ARROWS[e.key])) keys(e); }
 const topOf = (id) => { let f = find(page(), id); while (f?.parent) f = find(page(), f.parent.id); return f?.node.id ?? null; };
 function toggle(id) {
   const n = find(page(), id).node, open = !isOpen(n);
@@ -169,6 +169,7 @@ const ARROWS = { ArrowUp: 'up', ArrowDown: 'down', ArrowRight: 'in', ArrowLeft: 
 function keys(e) {
   if (e.metaKey && e.key === 'Backspace') { e.preventDefault(); return removeNode(); } // a Mac's laptop has no Delete key
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Backspace') return e.preventDefault(); // don't navigate back in Safari/WebKit
   const dir = ARROWS[e.key], all = rows(), at = all.findIndex((r) => r.dataset.id === (state.picked ?? '')), n = pickedNode();
   const go = (r) => r && pick(r.dataset.id || null);
   if (dir && e.shiftKey) { if (n) moveNode(dir); else say('Pick something on the page first.'); }

@@ -1,5 +1,5 @@
 // "Choose sound" on a page typed by hand: listen to the student's own sounds and the ready-made ones, then put one in as a tag.
-import { h } from './dom.js';
+import { h, pickFile } from './dom.js';
 import { componentsUsing, pagesUsingSound } from '../core/generate.js';
 import { SOUNDS, SOUND_TYPES, soundEnding, soundFileName } from '../core/sounds.js';
 import { available, keep, soundSrc } from '../media.js';
@@ -40,11 +40,14 @@ function remove(s, i) {
 // How long it is, in seconds. A file this browser can't play is turned away here, not found out on the finished page
 const lengthOf = (url) => new Promise((ok, no) => { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => ok(a.duration); a.onerror = no; a.src = url; });
 const readFile = (file) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+const canOgg = () => { try { return !!new Audio().canPlayType('audio/ogg'); } catch { return false; } };
 function upload() {
-  const input = h('input', { type: 'file', accept: 'audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,.mp3,.m4a,.wav,.ogg' });
-  input.addEventListener('change', async () => {
-    const [file] = input.files, end = soundEnding(file?.name); if (!file) return;
-    if (!end) return draw('Choose a sound file: MP3, M4A, WAV or OGG.');
+  const ogg = canOgg();
+  const accept = ogg ? 'audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,.mp3,.m4a,.wav,.ogg' : 'audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,.mp3,.m4a,.wav';
+  pickFile(accept, async (file) => {
+    const end = soundEnding(file?.name);
+    if (!end) return draw(ogg ? 'Choose a sound file: MP3, M4A, WAV or OGG.' : 'Choose a sound file: MP3, M4A or WAV.');
+    if (end === 'ogg' && !ogg) return draw('This browser can’t play OGG files. Try an MP3, M4A or WAV.');
     const max = CAP[(await available()) ? 0 : 1];
     if (file.size > max) return draw(`That sound is too big. Keep it under ${Math.round(max / 1e6)} MB: a shorter one, or an MP3.`);
     let data; try { data = String(await readFile(file)).replace(/^data:[^,]*,/, `data:${SOUND_TYPES[end]};base64,`); await lengthOf(data); } catch { return draw('This browser can’t play that file. Try an MP3.'); }
@@ -53,7 +56,6 @@ function upload() {
     if (!win.open) return;
     chosen = name; draw(); const at = win.querySelector('input:checked'); at.focus(); at.scrollIntoView({ block: 'nearest' });
   });
-  input.click();
 }
 const clock = (s) => (Number.isFinite(s) ? `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}` : '');
 

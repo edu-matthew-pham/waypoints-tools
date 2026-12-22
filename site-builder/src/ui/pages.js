@@ -1,20 +1,22 @@
 // The site's pages, as tabs above the preview. A tab's details (its name, file and so on) are in the panel on the right.
-import { h } from './dom.js';
+import { h, onDoubleTap } from './dom.js';
 import { addPage, renamePage } from '../core/pages.js';
 import { commit, goToPage, page, pick, setView, state } from '../state.js';
 import { leftBehind } from './props.js';
 
 let bar, preview;
 export function pageTabs() {
-  bar = h('nav', { class: 'pages', 'aria-label': 'Pages', ondblclick: (e) => { // (the first click may have redrawn the tabs, so look at what's there now)
+  const renameAt = (e) => { // (the first click may have redrawn the tabs, so look at what's there now)
     const id = document.elementFromPoint(e.clientX, e.clientY)?.closest('.pages [data-page]')?.dataset.page; if (id) rename(id);
-  }, onkeydown: (e) => {
+  };
+  bar = h('nav', { class: 'pages', 'aria-label': 'Pages', ondblclick: renameAt, onkeydown: (e) => {
     if (e.target.matches('input')) return;
     if (e.key === 'F2' && e.target.dataset.page) { e.preventDefault(); return rename(e.target.dataset.page); }
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     const all = [...bar.children], at = all.indexOf(document.activeElement);
     all[(at + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length].focus(); e.preventDefault();
   } });
+  onDoubleTap(bar, renameAt);
   preview = h('button', { 'data-do': 'preview', onclick: () => setView(state.view === 'preview' ? 'edit' : 'preview') });
   return h('div', { class: 'page-bar' }, bar, preview);
 }

@@ -140,15 +140,11 @@ At 0.31.0: 153 core tests and 124 browser tests pass.
 ## Where it's up to
 - **Tutorials `main`:** Lessons 1 to 4. All four open in 0.31.0 with their steps showing. **Published:** only Lesson 1, in an earlier version without its guide.
 - **Next is a full publish** of the tutorials site, with these lessons and App Builder 2.8.8. **Ask Matthew before any full publish.**
-- **Tried in WebKit,** Safari's engine, on Windows (0.29.0). Lesson 1 worked from start to finish. The problems it found are the first thing in *What's left*.
+- **Tried in WebKit,** Safari's engine, on Windows (0.29.0, fixed on 0.31.0). Lesson 1 worked from start to finish; Backspace in the outline, touch double-tap, OGG filtering and attached file inputs are fixed.
+- **Still needs a real iPad:** audio playback and uploads, HEIC photos, Safari's file picker and Save/Export sheets, software keyboard height over overlays (`.fbar`, `.linkbox`, lesson tick), native touch selection callouts over `.fbar`, real touch scroll/drag inertia, and IndexedDB `Blob` storage.
 - **Not tested:** real beginners, a real iPad, tablet or trackpad, Safari itself, Firefox, a screen reader, and Chrome's own Save box.
 
 ## What's left
-**Problems from `WEBKIT-REPORT.md`, not fixed yet**
-- **Backspace in the outline can leave Site Builder** by going back a page. The worst of them: fix this first (*suggested*).
-- **Double-tapping on a touch screen** doesn't open words for typing or rename a page tab.
-- **OGG sounds are offered,** but Safari can't play them.
-
 **Agreed.** *The order is suggested*, so check it with Matthew
 1. **Levels.** Branch `site-builder-levels` has `src/core/levels.js` and its tests, not joined to the screen. See its plan. Show him before merging.
 2. **Guiding for Lesson 1's other steps.** Only *Build your page* has it. He wants to say so first.
