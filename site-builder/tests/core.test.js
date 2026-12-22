@@ -1,7 +1,7 @@
 // The outline, its moves, and the project file (no browser).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TYPES, whyNot } from '../src/core/types.js';
+import { TYPES, brief, whyNot } from '../src/core/types.js';
 import { add, addAt, drop, dropAim, dropPlace, duplicate, exampleProject, find, move, movePlace, newProject, putInRow, readProject, remove, removeRow, rowPartners, setProp, walk } from '../src/core/tree.js';
 
 const outline = (page) => { const s = (n) => n.type + (n.children ? `(${n.children.map(s).join(' ')})` : ''); return page.children.map(s).join(' '); };
@@ -135,4 +135,8 @@ test('rows: ready-made layouts, and putting neighbours that are already there si
   assert.equal(outline(p), 'row(column() column()) image heading paragraph');
   const saved = { ...newProject(), pages: [{ ...p, title: 'x', name: 'Home' }] };
   assert.equal(outline(readProject(JSON.parse(JSON.stringify(saved))).pages[0]), outline(p));
+});
+
+test('long words are cut short at the end of a word', () => {
+  assert.deepEqual(['Grow', 'Green hills', 'Come outside with us', 'We walk, draw and look', 'Supercalifragilistic', '  ', undefined].map((s) => brief(s)), ['Grow', 'Green hills', 'Come…', 'We walk…', 'Supercalif…', '', '']);
 });

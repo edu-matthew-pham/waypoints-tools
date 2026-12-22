@@ -5,13 +5,14 @@ import { h } from './dom.js';
 import { linesToText, pageHtml, siteCss } from '../core/generate.js';
 import { PICTURES } from '../core/pictures.js';
 import { LAYOUTS, TYPES, holds, whyNot } from '../core/types.js';
-import { addAt, dropAim, find, walk } from '../core/tree.js';
+import { addAt, dropAim, find, setProp, walk } from '../core/tree.js';
 import { addZone, dragFrom, dragging } from './drag.js';
 import { focusPicked } from './outline.js';
-import { commit, page, pick, state } from '../state.js';
+import { kindOf } from './icons.js';
+import { commit, onHoverRow, page, pick, say, state, undo } from '../state.js';
 
 const dataUrl = Object.fromEntries(Object.entries(PICTURES).map(([id, p]) => [`images/${id}.svg`, 'data:image/svg+xml,' + encodeURIComponent(p.svg)]));
-let frame, cover, box, marks, dropMark, plus, menu, scroller, empty, toggle, byElement = new Map(), byId = new Map();
+let frame, cover, box, marks, hint, dropMark, plus, menu, scroller, empty, toggle, byElement = new Map(), byId = new Map();
 const KEY = 'site-builder.outlines';
 let outlines = true;
 try { outlines = localStorage.getItem(KEY) !== 'off'; } catch { /* storage blocked: on */ }
@@ -20,16 +21,17 @@ export function mountPreview(area, { onExample }) {
   // allow-same-origin lets the builder read the page; with no allow-scripts, nothing in the page can run
   frame = h('iframe', { title: 'Preview of your page', sandbox: 'allow-same-origin', tabindex: '-1', srcdoc: '<!DOCTYPE html><html lang="en"><head><style></style><style></style></head><body></body></html>' });
   box = h('div', { class: 'pickbox', hidden: true }, h('span', {}));
-  marks = h('div', { class: 'marks' });
+  marks = h('div', { class: 'marks' }); hint = h('div', { class: 'hintbox', hidden: true });
+  onHoverRow((id) => { const el = !dragging() && byId.get(id); hint.hidden = !el; if (el) hint.style.cssText = place(el.getBoundingClientRect()); });
   dropMark = h('div', { class: 'dropmark', hidden: true });
   plus = h('button', { class: 'plus', type: 'button', tabindex: '-1', 'aria-label': 'Add something here', hidden: true, onclick: (e) => { e.stopPropagation(); openMenu(); } }, '+');
   menu = h('div', { class: 'slotmenu', role: 'menu', 'aria-label': 'Add here', hidden: true, onkeydown: menuKeys });
   cover = h('div', { class: 'cover', onpointermove: hover, onpointerleave: () => hideSlot(), onclick: (e) => {
-    if (e.target.closest('.slotmenu')) return;
+    if (e.target.closest('.slotmenu, .editor')) return;
     if (!menu.hidden) return closeMenu();
     pick(e.target.closest('[data-handle]')?.dataset.handle || hit(e.clientX, e.clientY));
     focusPicked(); // so the outline's keys (Shift + arrows, Delete, Enter) work from here too
-  } }, marks, box, dropMark, plus, menu);
+  }, ondblclick: (e) => { if (!e.target.closest('.slotmenu, .plus, .editor')) startEdit(hit(e.clientX, e.clientY)); } }, marks, hint, box, dropMark, plus, menu);
   empty = h('div', { class: 'empty' }, h('p', {}, h('strong', {}, 'Your page is empty.')), h('p', {}, 'Add a heading to start, or look at an example first.'),
     h('button', { class: 'main-button', 'data-do': 'example', onclick: onExample }, 'Start with an example'));
   scroller = h('div', { class: 'scroller' }, h('div', { class: 'sheet' }, frame, cover, empty));
@@ -38,9 +40,9 @@ export function mountPreview(area, { onExample }) {
     try { localStorage.setItem(KEY, outlines ? 'on' : 'off'); } catch { /* this visit only */ }
     renderPreview(); showPicked(false);
   } }, 'Outlines');
-  area.append(h('div', { class: 'viewbar' }, toggle, h('span', { class: 'hint' }, 'Drag to move. Shift + drag puts it inside.')), scroller);
+  area.append(h('div', { class: 'viewbar' }, toggle, h('span', { class: 'hint' }, 'Double-click words to change them. Drag to move; Shift + drag puts it inside.')), scroller);
   dragFrom(cover, (e) => {
-    if (e.target.closest('.plus, .slotmenu')) return null;
+    if (e.target.closest('.plus, .slotmenu, .editor')) return null;
     closeMenu();
     const id = e.target.closest('[data-handle]')?.dataset.handle || hit(e.clientX, e.clientY);
     return id && { id };
@@ -65,13 +67,14 @@ export function renderPreview() {
   match(doc.body.children, page().children);
   empty.hidden = page().children.length > 0;
   for (const img of doc.images) if (!img.complete) img.onload = () => { fit(); showPicked(false); };
-  hideSlot(true); closeMenu(); fit();
+  hideSlot(true); closeMenu(); hint.hidden = true; fit(); placeEditor();
 }
 function fit() {
   const body = frame.contentDocument?.body;
   if (!body) return;
   frame.style.height = Math.max(body.offsetHeight, scroller.clientHeight - 2) + 'px';
   drawOutlines();
+  placeEditor();
 }
 
 // Outlines round the containers, each with its name, which is also a handle: click it to pick, drag it to move
@@ -84,9 +87,9 @@ function drawOutlines() {
     const bare = !node.children.length;
     if (node.type === 'list' && !bare) continue; // a list with things in it already looks like one
     const r = rectOf(node.id), g = GAP[node.type];
-    marks.append(h('div', { class: 'mark', style: place({ left: r.left - g, top: r.top - g, width: r.width + 2 * g, height: r.height + 2 * g }) },
+    marks.append(h('div', { class: 'mark k-' + kindOf(node.type), style: place({ left: r.left - g, top: r.top - g, width: r.width + 2 * g, height: r.height + 2 * g }) },
       bare && h('span', { class: 'bare' }, 'Drop something here')),
-    h('span', { class: 'handle' + (RIGHT.includes(node.type) ? ' right' : ''), 'data-handle': node.id, title: 'Click to pick, drag to move',
+    h('span', { class: 'handle k-' + kindOf(node.type) + (RIGHT.includes(node.type) ? ' right' : ''), 'data-handle': node.id, title: 'Click to pick, drag to move',
       style: RIGHT.includes(node.type) ? `left:${r.right - 10}px;top:${r.top - g}px` : `left:${r.left + 10}px;top:${r.top - g}px` }, TYPES[node.type].label));
   }
 }
@@ -100,6 +103,43 @@ export function showPicked(scroll = true) {
   box.style.cssText = place(r);
   box.firstChild.textContent = TYPES[find(page(), state.picked).node.type].label;
   if (scroll && (r.top < scroller.scrollTop || r.bottom > scroller.scrollTop + scroller.clientHeight)) scroller.scrollTop = Math.max(0, r.top - 40);
+}
+
+// ---- Changing words on the page ----
+// A text box laid exactly over the words, in the same type, while the words under it are hidden. Every keystroke changes the
+// project, so the page, code and outline follow along; the whole edit is one undo step.
+let edit = null; // { id, input, was }
+function startEdit(id) {
+  const n = id && find(page(), id)?.node;
+  if (typeof n?.props.text !== 'string' || edit) return;
+  pick(id);
+  const input = h('textarea', { class: 'editor', rows: '1', 'aria-label': `Words of this ${TYPES[n.type].label.toLowerCase()}`, value: n.props.text,
+    oninput: () => commit(() => setProp(page(), id, 'text', input.value.replace(/\s*\n\s*/g, ' ')), { key: id + 'on-page' }),
+    onkeydown: (e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endEdit(e.key === 'Escape'); focusPicked(); } },
+    onblur: () => endEdit(false) });
+  edit = { id, input, was: n.props.text };
+  cover.append(input); cover.classList.add('editing');
+  placeEditor(); input.focus({ preventScroll: true }); input.select();
+}
+function endEdit(cancel) {
+  if (!edit) return;
+  const { id, input, was } = edit;
+  edit = null; // (first, as taking the box away also blurs it)
+  input.remove(); cover.classList.remove('editing');
+  const el = byId.get(id); if (el) el.style.visibility = '';
+  if (cancel && find(page(), id)?.node.props.text !== was) { undo(); say('Put back how it was.'); }
+}
+function placeEditor() {
+  if (!edit) return;
+  const el = byId.get(edit.id), n = find(page(), edit.id)?.node;
+  if (!el || !n) return endEdit(false);
+  const r = el.getBoundingClientRect(), look = frame.contentWindow.getComputedStyle(el), s = edit.input.style;
+  if (edit.input.value.replace(/\s*\n\s*/g, ' ') !== n.props.text) edit.input.value = n.props.text; // undone, or changed in properties
+  const line = TYPES[n.type].flow === 'inline'; // as wide as its words, so give it room to grow
+  s.left = r.left + 'px'; s.top = r.top + 'px'; s.width = (line ? Math.max(r.width + 3, 40) : r.width) + 'px'; s.height = Math.max(r.height, 24) + 'px';
+  for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'textAlign', 'color', 'padding', 'backgroundColor', 'borderRadius']) s[k] = look[k];
+  s.whiteSpace = line ? 'nowrap' : 'pre-wrap'; s.caretColor = look.color;
+  el.style.visibility = 'hidden';
 }
 
 // ---- Where things are ----
@@ -157,13 +197,17 @@ const zone = {
     if (a.near) return beside(nearest(kidsOf(a.near), x, y).id);
     return a.where === 'beside' ? beside(a.id) : a;
   },
-  show(a) {
+  show(a, following = false) {
     if (slot) hideSlot(true);
     dropMark.hidden = !a;
     if (!a) return;
     const inside = a.where === 'inside';
     dropMark.className = 'dropmark' + (inside ? ' inside' : '');
     dropMark.style.cssText = place(inside ? (a.id ? rectOf(a.id) : { left: 0, top: 0, width: cover.clientWidth, height: cover.clientHeight }) : lineFor(a.id, a.where));
+    if (following && a.id) { // dragging in the outline: bring the place into view
+      const top = dropMark.offsetTop, end = top + Math.min(dropMark.offsetHeight, 80);
+      if (top < scroller.scrollTop || end > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = Math.max(0, top - scroller.clientHeight / 3);
+    }
   },
   clear() { dropMark.hidden = true; },
 };
@@ -171,7 +215,7 @@ const zone = {
 // ---- + slots: point at a gap to add something exactly there ----
 let slot = null, leaving = 0;
 function hover(e) {
-  if (dragging() || !menu.hidden || e.pointerType === 'touch') return;
+  if (dragging() || edit || !menu.hidden || e.pointerType === 'touch') return;
   if (e.target === plus) return clearTimeout(leaving);
   const s = outlines && !e.target.closest('[data-handle]') ? slotAt(e.clientX, e.clientY) : null;
   if (!s) return hideSlot();

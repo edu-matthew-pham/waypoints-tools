@@ -17,6 +17,13 @@ Builder is for events and state, Site Builder is for structure and flow. Not on 
   outline or the preview.
 - **Dragging has one rule everywhere:** it lands **beside** what you point at, or **inside** it while **Shift** is held. The
   label says which before you let go; Escape puts it back. By touch, press and hold first.
+- **Double-click words in the preview** to change them there. Enter or a click elsewhere finishes; Escape puts them back.
+- **The outline starts folded,** so a page reads as its big pieces first; Open all shows everything. Each row has an icon
+  (coloured by kind), its name, the first few words, and its tag in the code's own colours. Pictures show a small copy and
+  their alt text, or "No description". Pointing at a row shows the thing in the preview.
+- **While dragging,** blue and dashed is what's moving, green is where it lands, in the outline and the preview at once.
+- **Code** hides or shows the code. **Easier reading** makes the builder's text larger with more space, on cream if they
+  like; it never changes the student's page.
 - In the preview, dashed **outlines** show the containers (the button above turns them off). Drag one by its name, or point
   at a gap and press **+** to add something exactly there.
 - Move with the arrows above the outline, or with **Shift + an arrow key**: up, down, in (→) and out (←).

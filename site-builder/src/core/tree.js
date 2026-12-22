@@ -222,6 +222,7 @@ export function readProject(data) {
       const v = n.props?.[f.name];
       if (typeof v !== 'string') continue;
       if (f.kind === 'choice' && !f.options.some(([o]) => o === v)) continue;
+      if (f.kind === 'tick' && v !== 'yes' && v !== '') continue;
       if (f.kind === 'picture' && !Object.hasOwn(PICTURES, v)) continue;
       if (f.kind === 'anchor' && (v !== slug(v) || /^\d/.test(v) || anchors.has(v))) continue;
       if (f.kind === 'anchor' && v) anchors.add(v);

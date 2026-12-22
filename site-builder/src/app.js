@@ -22,15 +22,31 @@ function exportSite() {
 const undoB = h('button', { 'data-do': 'undo', title: 'Undo (Ctrl + Z)', onclick: undo }, 'Undo');
 const redoB = h('button', { 'data-do': 'redo', title: 'Redo (Ctrl + Y)', onclick: redo }, 'Redo');
 const saved = h('span', { class: 'saved' });
-const words = h('span', { role: 'status' }), see = h('button', { type: 'button', 'data-do': 'see-css', onclick: () => { show('css'); clear(); } }, 'See them');
+// How the builder itself looks, never the student's page. Named for what it does, so nobody has to label themselves to use it.
+const LOOK = 'site-builder.reading';
+const reading = h('select', { 'aria-label': 'Easier reading', 'data-do': 'reading', title: 'Changes the builder, not your page', onchange: (e) => { look(e.target.value); try { localStorage.setItem(LOOK, e.target.value); } catch { /* this visit only */ } } },
+  [['', 'Standard text'], ['large', 'Easier reading'], ['large cream', 'Easier reading, cream']].map(([v, t]) => h('option', { value: v }, t)));
+function look(v) { document.documentElement.className = ['large', 'large cream'].includes(v) ? v : ''; reading.value = document.documentElement.className; }
+try { look(localStorage.getItem(LOOK) || ''); } catch { /* standard */ }
+const words = h('span', { role: 'status' }), see = h('button', { type: 'button', 'data-do': 'see-css', onclick: () => { showCode(true, true); show('css'); clear(); } }, 'See them');
 const message = h('div', { class: 'message', hidden: true }, words, see);
 const left = h('section', { class: 'left', 'aria-label': 'Add and outline' }), middle = h('section', { class: 'middle', 'aria-label': 'Preview' });
 const props = h('div', { class: 'props' }), code = h('div', { class: 'codebox' });
+const right = h('section', { class: 'right', 'aria-label': 'Properties and code' }, props, code);
 document.getElementById('app').append(
   h('header', { class: 'top' }, h('h1', {}, 'Site Builder'), h('span', { class: 'tag' }, 'prototype'), h('span', { class: 'version' }, VERSION),
-    undoB, redoB, h('button', { 'data-do': 'new', onclick: startNew }, 'New'), saved, h('span', { class: 'spacer' }),
+    undoB, redoB, h('button', { 'data-do': 'new', onclick: startNew }, 'New'), saved, h('span', { class: 'spacer' }), reading,
     h('button', { class: 'main-button', 'data-do': 'export', title: 'Your site’s HTML, CSS and pictures, as a zip', onclick: exportSite }, 'Export website')),
-  left, middle, h('section', { class: 'right', 'aria-label': 'Properties and code' }, props, code), message);
+  left, middle, right, message);
+
+// Hide the code if it's too much for now. It's on to start with: seeing it is the point
+const CODE = 'site-builder.code';
+const codeB = h('button', { 'data-do': 'code', title: 'Show or hide the code', onclick: () => showCode(code.hidden, true) }, 'Code');
+function showCode(on, keep) {
+  code.hidden = !on; right.classList.toggle('no-code', !on); codeB.setAttribute('aria-pressed', String(on));
+  if (keep) try { localStorage.setItem(CODE, on ? 'on' : 'off'); } catch { /* this visit only */ }
+}
+reading.before(codeB);
 
 mountOutline(left); mountPreview(middle, { onExample: startExample }); mountProps(props); mountCode(code);
 
@@ -57,5 +73,8 @@ addEventListener('keydown', (e) => {
   renderProps(true); // a box being typed in shows the undone text
 });
 
+let codeOn = true;
+try { codeOn = localStorage.getItem(CODE) !== 'off'; } catch { /* on */ }
+showCode(codeOn);
 load();
 render('project');

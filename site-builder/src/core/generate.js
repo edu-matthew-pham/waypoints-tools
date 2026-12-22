@@ -22,7 +22,7 @@ const idAttr = (n) => (n.props.anchor ? ` id="${escapeAttr(n.props.anchor)}"` : 
 const TAGS = {
   heading: (n) => [`<h${n.props.level}>`, escapeText(n.props.text), `</h${n.props.level}>`],
   paragraph: (n) => ['<p>', escapeText(n.props.text), '</p>'],
-  image: (n) => [`<img src="${pictureFile(n.props.picture)}" alt="${escapeAttr(n.props.alt)}">`, '', ''],
+  image: (n) => [`<img src="${pictureFile(n.props.picture)}" alt="${n.props.decorative ? '' : escapeAttr(n.props.alt)}">`, '', ''],
   list: (n) => (n.props.kind === 'numbers' ? ['<ol>', null, '</ol>'] : ['<ul>', null, '</ul>']),
   item: (n) => ['<li>', escapeText(n.props.text), '</li>'],
   link: (n) => [`<a href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],

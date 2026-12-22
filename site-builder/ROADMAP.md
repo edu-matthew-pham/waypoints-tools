@@ -12,9 +12,13 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.3.0** Rows and columns: 2 columns, 3 columns, picture + text; Put in a row; a block or inline note.
 - **0.3.1** Says when rules join or leave `style.css`, and when something shares rules that are already there.
 
+- **0.4.0** Typing on the page; a shorter, folded outline with icons and colour; drags shown in both places; Code can be
+  hidden; Easier reading.
+
 ## Next (v1)
 - Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now
-- Outline: cards folded to start with; a wider code panel
+- A layout view: the space each thing takes, with its padding and margin
+- A Markdown block that shows the HTML it becomes; read aloud
 - Pages and links between them; navbar, gallery, text section, table, form
 - More layouts as they're asked for; preview widths; box-model panel
 - More themes and starter templates; picture uploads, the library and web links

@@ -1,0 +1,32 @@
+// An icon and a colour for each kind of thing, used in the Add menu and the outline. The shapes differ too, so nothing
+// depends on seeing the colour; the names beside them stay dark so they're easy to read.
+import { h } from './dom.js';
+
+const KIND = { heading: 'text', paragraph: 'text', list: 'text', item: 'text', image: 'pic', link: 'go', button: 'go', hero: 'comp', cards: 'comp', card: 'comp', footer: 'comp', row: 'lay', column: 'lay' };
+export const kindOf = (type) => KIND[type] || '';
+
+const box = (x, y, w, hh, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="1.5"${fill ? ' fill="currentColor" stroke="none"' : ''}/>`;
+const line = (...p) => `<path d="${p.join(' ')}"/>`;
+// Drawn on a 20 by 14 grid. Fixed text from this file only, never anything a student typed.
+const SHAPES = {
+  heading: line('M6 2.5V11.5', 'M14 2.5V11.5', 'M6 7H14'),
+  paragraph: line('M3 3H17', 'M3 7H17', 'M3 11H11'),
+  list: line('M7 3H17', 'M7 7H17', 'M7 11H17', 'M3 3H3.6', 'M3 7H3.6', 'M3 11H3.6'),
+  item: line('M7 7H17', 'M3 7H3.6'),
+  image: box(2, 1.5, 16, 11) + line('M3 11L8 6L11 9L13.5 7L17 10.5'),
+  link: line('M6 11L14 3', 'M8 3H14V9'),
+  button: box(1.5, 3, 17, 8) + line('M6 7H14'),
+  hero: box(2, 1.5, 16, 7.5, true) + line('M2.5 12.3H17.5'),
+  cards: box(1.5, 3, 4.6, 8, true) + box(7.7, 3, 4.6, 8, true) + box(13.9, 3, 4.6, 8, true),
+  card: box(5, 1, 10, 12) + box(6.8, 2.8, 6.4, 4, true),
+  footer: line('M2.5 2H17.5', 'M2.5 5H17.5') + box(2, 8, 16, 4.5, true),
+  row: box(2, 2, 7, 10) + box(11, 2, 7, 10),
+  column: box(6, 1.5, 8, 11),
+  columns3: box(1.5, 2, 4.6, 10) + box(7.7, 2, 4.6, 10) + box(13.9, 2, 4.6, 10),
+  pictureText: box(1.5, 2, 8, 10, true) + line('M12.5 4H18.5', 'M12.5 7H18.5', 'M12.5 10H16'),
+};
+export function icon(type, shape = type) {
+  const el = h('span', { class: 'icon k-' + kindOf(type), 'aria-hidden': 'true' });
+  el.innerHTML = `<svg viewBox="0 0 20 14" width="20" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${SHAPES[shape] || SHAPES[type]}</svg>`;
+  return el;
+}

@@ -14,18 +14,19 @@ const URL_ = 'http://127.0.0.1:8124/site-builder/'; // never contacted: answered
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 after(() => browser.close());
 
-async function open({ example = false, view = [1366, 768] } = {}) {
+async function open({ folded = false, example = false, view = [1366, 768] } = {}) {
   const ctx = await browser.newContext({ viewport: { width: view[0], height: view[1] }, acceptDownloads: true });
   await ctx.route(URL_ + '**', (r) => r.fulfill({ contentType: 'text/html', body: HTML }));
   const p = await ctx.newPage();
   p.errors = []; p.on('pageerror', (e) => p.errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && p.errors.push(m.text()));
   await p.goto(URL_);
   if (example) await p.click('[data-do=example]');
+  if (!folded) await p.click('[data-do=fold-all]'); // most tests read the whole outline
   return p;
 }
-const item = (p, text) => p.locator('[role=treeitem]', { hasText: text }).first();
+const item = (p, text) => p.locator(`[role=treeitem][data-text*="${text}" i], [role=treeitem]:has(.what:text-is("${text}"))`).first(); // by its whole text, or its name
 const outline = (p) => p.$$eval('[role=treeitem]', (r) => r.map((x) => x.getAttribute('aria-level') + ' ' + x.querySelector('.what').textContent));
-const picked = (p) => p.$eval('[role=treeitem][aria-selected=true]', (r) => r.querySelector('.what').textContent + '|' + r.querySelector('.snip').textContent);
+const picked = (p) => p.$eval('[role=treeitem][aria-selected=true]', (r) => r.querySelector('.what').textContent + '|' + r.dataset.text);
 const codeText = (p) => p.$$eval('#code .line .t', (l) => l.map((x) => x.textContent).join('\n') + '\n');
 const marked = (p) => p.$$eval('#code .line.on .t', (l) => l.map((x) => x.textContent.trim()));
 const message = (p) => p.textContent('[role=status]');
@@ -99,7 +100,7 @@ const centre = async (l) => middle(await l.boundingBox());
 
 test('dragging in the outline: beside, or inside with Shift, and a wrong place says why', async () => {
   const p = await open({ example: true, view: [1366, 1100] });
-  const card = p.locator('[role=treeitem]:has(code:text-is("article.card"))').first(), tile = (t) => p.locator(`.tile[data-add=${t}]`);
+  const card = p.locator('[role=treeitem][data-tag="article.card"]').first(), tile = (t) => p.locator(`.tile[data-add=${t}]`);
   const at = await centre(card);
   // a list can't be beside a card, so a plain drag lands beside the whole card row; with Shift, inside the card
   assert.equal((await carry(p, await centre(tile('list')), at.x, at.y)).text, 'Before Card row');
@@ -126,7 +127,7 @@ test('dragging in the preview: what lands is always what the label said', async 
   // a second button and a link beside the first, and an empty card, so side-by-side and empty places are swept too
   await item(p, 'See what we do').click();
   await p.click('.tile[data-add=button]'); await p.click('.tile[data-add=link]'); await p.click('.tile[data-layout=pictureText]');
-  await p.locator('[role=treeitem]:has(code:text-is("article.card"))').last().click();
+  await p.locator('[role=treeitem][data-tag="article.card"]').last().click();
   for (let i = 0; i < 3; i++) { await item(p, ['Green hills', 'Explore', 'Take a longer'][i]).click(); await p.keyboard.press('Delete'); }
   await p.locator('.scroller').evaluate((s) => { s.scrollTop = 0; });
   const area = await p.locator('.cover').boundingBox(), start = JSON.stringify(await saved(p)), seen = { before: 0, after: 0, inside: 0, none: 0 };
@@ -163,7 +164,7 @@ test('the drop line is upright between things side by side and flat between stac
   await carry(p, await centre(p.locator('.tile[data-add=button]')), h.x + 50, h.y + 4); assert.equal(await shape(), 'flat');
   await p.keyboard.press('Escape'); await letGo(p);
   // a narrow window: one card per row, so the same drag is now above and below
-  await p.setViewportSize({ width: 1010, height: 1500 }); await p.waitForTimeout(150);
+  await p.setViewportSize({ width: 1010, height: 1900 }); await p.waitForTimeout(150);
   b = await card(0);
   await carry(p, await centre(handle), b.x + b.width / 2, b.y + b.height - 6); assert.equal(await shape(), 'flat');
   await p.keyboard.press('Escape'); await letGo(p);
@@ -201,7 +202,7 @@ test('rows: put two things that are already there side by side, and undo that', 
   assert.deepEqual(await outline(p), ['1 Page', '2 Row', '3 Image', '3 Paragraph']);
   await item(p, 'Write something').click();
   assert.match(await p.textContent('.flow'), /puts it beside its neighbours/);
-  await p.locator('[role=treeitem]:has(code:text-is("div.row"))').click(); await p.click('[data-do=unrow]');
+  await p.locator('[role=treeitem][data-tag="div.row"]').click(); await p.click('[data-do=unrow]');
   assert.deepEqual(await outline(p), ['1 Page', '2 Image', '2 Paragraph']);
   await p.click('.tile[data-add=button]');
   assert.match(await p.textContent('.flow'), /^Inline/);
@@ -240,6 +241,109 @@ test('what is dragged is picked from the moment it lifts, everywhere, and the pr
   await carry(p, t, 700, 400);
   assert.equal(await p.textContent('.tile.lifted'), 'Image'); assert.equal(await p.locator('body.moving').count(), 0);
   await p.keyboard.press('Escape'); await letGo(p);
+  assert.deepEqual(p.errors, []);
+});
+
+test('the outline starts folded and short: big pieces, card headings, alt text marked, missing alt text flagged', async () => {
+  const p = await open({ example: true, folded: true });
+  assert.deepEqual(await outline(p), ['1 Page', '2 Hero', '2 Card row', '2 Footer']);
+  const row = p.locator('[role=treeitem]', { hasText: 'Card row' });
+  await row.locator('.twist').click();
+  assert.deepEqual(await p.$$eval('[aria-level="3"] .snip', (l) => l.map((x) => x.textContent)), ['Grow', 'Record', 'Explore']);
+  // picking something inside, in the preview, opens the way to it
+  const h = await centre(frame(p).locator('h1')); await p.mouse.click(h.x, h.y);
+  const heading = p.locator('.tree [aria-selected=true]');
+  assert.equal(await heading.locator('.snip').textContent(), 'Come…'); assert.equal(await heading.locator('code').textContent(), 'h1');
+  assert.match(await heading.getAttribute('aria-label'), /^Heading, Come outside with Bush Club, h1$/);
+  await p.click('[data-do=fold-all]');
+  await item(p, 'A plant in a pot').click();
+  assert.equal(await p.locator('.tree [aria-selected=true] .snip.alt').textContent(), 'altA plant in…');
+  await p.fill('.props [name=alt]', '');
+  assert.equal(await p.locator('.tree [aria-selected=true] .snip.warn').textContent(), 'No description');
+  await p.check('.props [name=decorative]');
+  assert.equal(await p.locator('.tree [aria-selected=true] .snip').textContent(), 'decoration'); assert.equal(await p.locator('.snip.warn').count(), 0);
+  await p.click('[data-do=fold-all]');
+  assert.equal((await outline(p)).length, 4);
+  await item(p, 'Hero').hover(); assert.equal(await p.isVisible('.hintbox'), true);
+  assert.deepEqual(p.errors, []);
+});
+
+test('changing words on the page: double-click, type, and one undo; Escape puts them back', async () => {
+  const p = await open({ example: true, view: [1500, 1400] });
+  const on = async (sel) => { const c = await centre(frame(p).locator(sel).first()); await p.mouse.dblclick(c.x, c.y); };
+  await on('h1');
+  assert.equal(await p.inputValue('.editor'), 'Come outside with Bush Club');
+  await p.keyboard.type('Join us <today>');
+  assert.equal(await p.inputValue('.props [name=text]'), 'Join us <today>', 'properties follow'); assert.match(await codeText(p), /<h1>Join us &lt;today&gt;<\/h1>/);
+  const [box, at] = [await p.locator('.editor').boundingBox(), await frame(p).locator('h1').boundingBox()];
+  assert.ok(Math.abs(box.x - at.x) < 1 && Math.abs(box.y - at.y) < 1 && Math.abs(box.height - at.height) < 1, 'laid over the words');
+  await p.keyboard.press('Enter');
+  assert.equal(await p.locator('.editor').count(), 0); assert.equal(await picked(p), 'Heading|Join us <today>');
+  await p.keyboard.press('Control+z');
+  assert.equal(await frame(p).locator('h1').textContent(), 'Come outside with Bush Club');
+  await on('a.button'); await p.keyboard.type('Nope'); await p.keyboard.press('Escape');
+  assert.equal(await frame(p).locator('a.button').textContent(), 'See what we do');
+  // clicking somewhere else finishes, and dragging inside the box selects words rather than moving the heading
+  await on('.card p'); await p.keyboard.type('New words'); const f = await frame(p).locator('.hero').boundingBox();
+  await p.mouse.click(f.x + 6, f.y + f.height - 6);
+  assert.equal(await p.locator('.editor').count(), 0); assert.equal(await frame(p).locator('.card p').first().textContent(), 'New words');
+  assert.equal(await frame(p).locator('.card p').first().evaluate((e) => getComputedStyle(e).visibility), 'visible');
+  await on('.card img'); assert.equal(await p.locator('.editor').count(), 0);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Easier reading changes the builder, is remembered, and never touches the page', async () => {
+  const p = await open({ example: true });
+  const html = await codeText(p), size = () => p.locator('.tree .what').first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  const small = await p.$$eval('#app *', (l) => Math.min(...l.filter((e) => e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).map((e) => parseFloat(getComputedStyle(e).fontSize))));
+  assert.ok(small >= 12.99, 'smallest text ' + small);
+  const was = await size(), page = await frame(p).locator('h1').evaluate((e) => getComputedStyle(e).letterSpacing);
+  await p.selectOption('[data-do=reading]', 'large cream'); await p.reload();
+  assert.ok(await size() > was + 2); assert.equal(await p.inputValue('[data-do=reading]'), 'large cream');
+  assert.equal(await codeText(p), html); assert.equal(await frame(p).locator('h1').evaluate((e) => getComputedStyle(e).letterSpacing), page);
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  assert.deepEqual(p.errors, []);
+});
+
+test('a drag shows in both places at once: the outline and the preview', async () => {
+  const p = await open({ example: true, view: [1500, 900] });
+  const both = async () => [await p.locator('.tree [data-drop]').getAttribute('data-drop'), await p.locator('.tree [data-drop]').getAttribute('data-tag'), await p.isVisible('.dropmark')];
+  // from the preview
+  const h = await frame(p).locator('h1').boundingBox();
+  await carry(p, await centre(p.locator('.tile[data-add=image]')), h.x + 60, h.y + 4);
+  assert.deepEqual(await both(), ['before', 'h1', true]);
+  await p.keyboard.down('Shift'); assert.deepEqual(await both(), ['inside', 'section.hero', true]); await p.keyboard.up('Shift');
+  await p.keyboard.press('Escape'); await letGo(p);
+  assert.equal(await p.locator('.tree [data-drop]').count(), 0); assert.equal(await p.isVisible('.dropmark'), false);
+  // from the outline, to something further down the page: the preview brings it into view
+  await p.locator('[data-tag="footer.site-footer"]').scrollIntoViewIfNeeded();
+  const f = await centre(p.locator('[data-tag="footer.site-footer"]'));
+  await carry(p, await centre(p.locator('.tile[data-add=image]')), f.x, f.y + 6);
+  const [line, view] = [await p.locator('.dropmark').boundingBox(), await p.locator('.scroller').boundingBox()];
+  assert.ok(line.y >= view.y && line.y <= view.y + view.height, 'the line is in view');
+  await p.keyboard.press('Escape'); await letGo(p);
+  // folded: the outline shows the thing it would go in
+  await p.click('[data-do=fold-all]'); await p.locator('.scroller').evaluate((s) => { s.scrollTop = 0; });
+  await carry(p, await centre(p.locator('.tile[data-add=image]')), h.x + 60, h.y + 4);
+  assert.deepEqual(await both(), ['inside', 'section.hero', true]);
+  await p.keyboard.press('Escape'); await letGo(p);
+  assert.deepEqual(p.errors, []);
+});
+
+test('the code can be hidden, stays hidden, and See them brings it back', async () => {
+  const p = await open();
+  await p.click('[data-do=code]'); assert.equal(await p.isVisible('#code'), false);
+  await p.reload(); assert.equal(await p.isVisible('#code'), false);
+  await p.click('.tile[data-add=hero]'); await p.click('[data-do=see-css]');
+  assert.equal(await p.isVisible('#code'), true); assert.ok((await marked(p)).includes('.hero {'));
+  assert.deepEqual(p.errors, []);
+});
+
+test('on a school laptop the outline has room, more so with Add folded', async () => {
+  const p = await open({ example: true }), rows = () => p.$$eval('[role=treeitem]', (l) => { const t = document.querySelector('.tree').getBoundingClientRect(); return l.filter((r) => r.getBoundingClientRect().bottom <= t.bottom + 1).length; });
+  const before = await rows(); assert.ok(before >= 9, before + ' rows showing');
+  await p.click('.add summary'); assert.ok(await rows() >= before + 5);
+  await p.reload(); assert.equal(await p.isVisible('.tile'), false, 'remembered');
   assert.deepEqual(p.errors, []);
 });
 
@@ -291,7 +395,7 @@ test('after picking in the preview, the keys work: Shift + arrows move it, Delet
 async function openTouch() {
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 }, hasTouch: true });
   await ctx.route(URL_ + '**', (r) => r.fulfill({ contentType: 'text/html', body: HTML }));
-  const p = await ctx.newPage(); p.setDefaultTimeout(5000); await p.goto(URL_); await p.tap('[data-do=example]');
+  const p = await ctx.newPage(); p.setDefaultTimeout(5000); await p.goto(URL_); await p.tap('[data-do=example]'); await p.tap('[data-do=fold-all]');
   await p.evaluate(() => { window.__log = []; for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'contextmenu', 'scroll', 'blur'])
     addEventListener(t, (e) => window.__log.push(`${Math.round(performance.now())} ${t}${e.cancelable ? '' : ' (fixed)'}${document.querySelector('.ghost') ? ' ghost' : ''}`), true); });
   const cdp = await ctx.newCDPSession(p);
@@ -324,7 +428,7 @@ test('typing in a box is one undo step; a used id is refused', async () => {
   await p.fill('.props [name=text]', ''); await p.type('.props [name=text]', 'Hello there');
   await p.keyboard.press('Control+z');
   assert.equal(await p.inputValue('.props [name=text]'), 'Come outside with Bush Club');
-  await p.locator('[role=treeitem]:has(code:text-is("section.hero"))').click();
+  await p.locator('[role=treeitem][data-tag="section.hero"]').click();
   await p.fill('.props [name=anchor]', 'What we do'); await p.keyboard.press('Tab');
   assert.match(await message(p), /already used/);
   assert.equal(await p.inputValue('.props [name=anchor]'), '');

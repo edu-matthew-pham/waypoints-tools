@@ -6,7 +6,7 @@ import { LAYOUTS, TYPES, describe } from '../core/types.js';
 import { drop, dropAim, find } from '../core/tree.js';
 import { commit, page, pick, say, state } from '../state.js';
 
-const zones = []; // { el, aim(x, y, what, inside) -> { id, where } | { why } | { stay }, show(aim), clear() }
+const zones = []; // { el, aim(x, y, what, inside) -> { id, where } | { why } | { stay }, show(aim, following), clear() }
 export const addZone = (z) => zones.push(z);
 
 let now = null; // the drag under way: { what, x, y, shift, zone, aim, ghost, frame }
@@ -76,11 +76,10 @@ function begin(what, x, y, shift, tile) {
 function aim() {
   const { x, y, what, shift, ghost } = now;
   const zone = zones.find((z) => { const r = (z.scroller || z.el).getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }) || null;
-  if (now.zone && now.zone !== zone) now.zone.clear();
   const a = zone && zone.aim(x, y, what, shift);
   Object.assign(now, { zone, aim: a });
   const lands = !!a && 'where' in a;
-  zone?.show(lands ? a : null);
+  for (const z of zones) if (lands) z.show(a, z !== zone); else z.clear(); // in both places, so each shows what the other will do
   const target = lands && a.id ? find(page(), a.id).node : null;
   const text = !zone ? 'Drag it onto the page' : lands ? `${{ inside: 'Inside', before: 'Before', after: 'After' }[a.where]} ${describe(target)}` : a.stay ? 'Stays here' : a.why;
   ghost.children[1].textContent = text;
@@ -93,7 +92,7 @@ function aim() {
   ghost.style.transform = `translate(${Math.max(4, Math.min(x + 14, innerWidth - w - 6))}px, ${Math.max(4, Math.min(y + 16, innerHeight - tall - 6))}px)`;
 }
 function end() {
-  cancelAnimationFrame(now.frame); now.zone?.clear(); now.ghost.remove(); now.tile?.classList.remove('lifted'); now = null;
+  cancelAnimationFrame(now.frame); zones.forEach((z) => z.clear()); now.ghost.remove(); now.tile?.classList.remove('lifted'); now = null;
   document.body.classList.remove('dragging', 'moving');
   // the click that follows letting go isn't a click on something
   const eat = (e) => { e.stopPropagation(); e.preventDefault(); };

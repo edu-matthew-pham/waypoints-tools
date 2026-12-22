@@ -33,6 +33,7 @@ export function renderProps(force = false) {
   const make = (f) => {
     const value = n.props[f.name];
     if (f.kind === 'long') return field(f.label, h('textarea', { name: f.name, rows: '4', value, oninput: (e) => set(f.name)(e.target.value) }));
+    if (f.kind === 'tick') return h('label', { class: 'field tick' }, h('input', { type: 'checkbox', name: f.name, checked: value === 'yes', onchange: (e) => set(f.name)(e.target.checked ? 'yes' : '') }), f.label);
     if (f.kind === 'choice') return field(f.label, h('select', { name: f.name, onchange: (e) => set(f.name)(e.target.value) }, f.options.map(([v, label]) => h('option', { value: v, selected: v === value }, label))));
     if (f.kind === 'picture') return h('fieldset', { class: 'field' }, h('legend', {}, f.label), h('div', { class: 'pictures' }, Object.entries(PICTURES).map(([k, p]) => h('label', {},
       h('input', { type: 'radio', name: 'picture', value: k, checked: k === value, onchange: () => {

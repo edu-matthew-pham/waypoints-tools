@@ -6,7 +6,7 @@
 //   group     'element' or 'component' in the Add menu; none = only added inside its parent (a card, a list item)
 //   component the name in its code comment ("Component: Hero")
 //   holds     the types it can contain (missing = it contains nothing)
-//   fields    what the properties panel edits: { name, label, kind: text | long | choice | picture | link | anchor }
+//   fields    what the properties panel edits: { name, label, kind: text | long | choice | tick ('yes' or '') | picture | link | anchor }
 //   start()   a new one's props and children
 
 //   flow      'inline' if it sits in the line with its neighbours (everything else is a block, on its own line)
@@ -27,8 +27,9 @@ export const TYPES = {
   },
   image: {
     label: 'Image', group: 'element', about: 'A picture, kept in the images folder beside your page.',
-    fields: [{ name: 'picture', label: 'Picture', kind: 'picture' }, { name: 'alt', label: 'Description (alt text)', kind: 'text', hint: 'Read aloud to people who can’t see the picture. Leave it empty only if the picture is just decoration.' }],
-    start: () => ({ props: { picture: 'hills', alt: 'Green hills under a morning sun' } }),
+    fields: [{ name: 'picture', label: 'Picture', kind: 'picture' }, { name: 'alt', label: 'Description (alt text)', kind: 'text', hint: 'Read aloud to people who can’t see the picture. Say what matters in it.' },
+      { name: 'decorative', label: 'Just decoration (nothing to describe)', kind: 'tick' }],
+    start: () => ({ props: { picture: 'hills', alt: 'Green hills under a morning sun', decorative: '' } }),
   },
   list: {
     label: 'List', group: 'element', about: 'Bullet points, or numbered steps.', holds: ['item'],
@@ -87,12 +88,13 @@ export const TYPES = {
 };
 function card(picture, alt, title) {
   return { type: 'card', props: {}, children: [
-    { type: 'image', props: { picture, alt } },
+    { type: 'image', props: { picture, alt, decorative: '' } },
     { type: 'heading', props: { text: title, level: '2' } },
     { type: 'paragraph', props: { text: 'A sentence about it.' } }] };
 }
 
 // A node in a few words, to tell one card from another: Card “Grow”
+export const titleOf = (card) => card.children.find((c) => c.type === 'heading')?.props.text || '';
 export function describe(node) {
   if (!node) return 'the page';
   const words = (n) => n.props.text || (n.type === 'image' ? n.props.alt : '') || '';
@@ -107,9 +109,17 @@ export const LAYOUTS = {
   columns2: { label: '2 columns', about: 'Two empty columns side by side, to fill.', start: () => ({ props: { align: 'top' }, children: [column(), column()] }) },
   columns3: { label: '3 columns', about: 'Three empty columns side by side, to fill.', start: () => ({ props: { align: 'top' }, children: [column(), column(), column()] }) },
   pictureText: { label: 'Picture + text', about: 'A picture with a heading and writing beside it.', start: () => ({ props: { align: 'middle' }, children: [
-    { type: 'image', props: { picture: 'hills', alt: 'Green hills under a morning sun' } },
+    { type: 'image', props: { picture: 'hills', alt: 'Green hills under a morning sun', decorative: '' } },
     column({ type: 'heading', props: { text: 'New heading', level: '2' } }, { type: 'paragraph', props: { text: 'Write something here.' } })] }) },
 };
+
+// A long line cut short for the outline, at the end of a word if there is one: "Come…"
+export function brief(text, max = 10) {
+  const s = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (s.length <= max + 2) return s;
+  const cut = s.slice(0, max + 1), space = cut.lastIndexOf(' ');
+  return (space > 2 ? cut.slice(0, space) : s.slice(0, max)).replace(/[\s,.;:!?–-]+$/, '') + '…';
+}
 
 export const PAGE_HOLDS = [...BASIC, 'hero', 'cards', 'footer', 'row']; // (the order the + menu lists them)
 export const holds = (type) => (type === 'page' ? PAGE_HOLDS : TYPES[type]?.holds);

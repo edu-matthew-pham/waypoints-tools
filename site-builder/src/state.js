@@ -30,6 +30,10 @@ export function pick(id, message = '') {
   if (state.picked === id) return tell('message');
   state.picked = id; tell('picked');
 }
+// The outline row under the pointer: the preview shows which thing it is
+let overRow = () => {};
+export const onHoverRow = (fn) => { overRow = fn; };
+export const hoverRow = (id) => overRow(id);
 export function say(message) { state.message = message; state.css = ''; tell('message'); }
 
 export const canUndo = () => past.length > 0;
