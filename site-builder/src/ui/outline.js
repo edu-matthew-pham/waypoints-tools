@@ -57,7 +57,7 @@ export function mountOutline(area) {
   const tile = (type) => h('button', { class: 'tile', 'data-add': type, title: TYPES[type].about, onclick: () => addNode(type) }, icon(type), TYPES[type].label);
   const group = (g) => Object.keys(TYPES).filter((t) => TYPES[t].group === g).map(tile);
   const layouts = Object.entries(LAYOUTS).map(([k, l]) => h('button', { class: 'tile', 'data-add': 'row', 'data-layout': k, title: l.about, onclick: () => addNode('row', k) }, icon('row', k), l.label));
-  addMenu = h('details', { class: 'add', open: store('add') !== 'folded', ontoggle: () => store('add', addMenu.open ? 'open' : 'folded') }, h('summary', {}, 'Add'),
+  addMenu = h('details', { class: 'add', open: store('add') !== 'folded' }, h('summary', { onclick: () => store('add', addMenu.open ? 'folded' : 'open') }, 'Add'), /* the click comes just before it folds */
     // in the order they're learnt: elements, components made of them, then arranging them
     h('h3', {}, 'Elements'), h('div', { class: 'tiles' }, group('element')),
     h('h3', {}, 'Components'), h('div', { class: 'tiles' }, group('component')),
