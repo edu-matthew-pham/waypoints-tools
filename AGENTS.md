@@ -33,3 +33,9 @@ These are defaults with reasons, not blanket rules.
 - **Other assistants may be working at the same time.** Pull before you start and before every push. Never force-push `main`.
 - **This repo is public.** Keep private matters out: ownership talks, money, school business and anything about students.
 - **Built files** (such as each builder's `index.html`) are never edited or merged by hand. Rebuild them and commit them with the `src/` change.
+
+## Keep the repo up to date
+Any AI should be able to take over at any point.
+- Push your branch after each working piece.
+- Keep "Where it's up to" at the top of the plan you're working from.
+- Record each decision with its reason and what was turned down.
