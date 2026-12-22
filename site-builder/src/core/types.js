@@ -88,6 +88,47 @@ export const TYPES = {
     start: () => ({ props: { anchor: '' }, children: [
       card('forest', 'First card'), card('desk', 'Second card'), card('coast', 'Third card')] }),
   },
+  section: {
+    label: 'Text section', group: 'component', component: 'Text section', about: 'A comfortable width for reading a heading and paragraphs.', holds: WITH_ROWS,
+    fields: [{ name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }],
+    start: () => ({ props: { anchor: '' }, children: [
+      { type: 'heading', props: { text: 'Section heading', level: '2' } },
+      { type: 'paragraph', props: { text: 'Write a short paragraph here. Keep lines a comfortable width to read.' } }] }),
+  },
+  gallery: {
+    label: 'Gallery', group: 'component', component: 'Gallery', about: 'Pictures arranged in a neat grid that adjusts to the screen.', holds: ['image'],
+    fields: [{ name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }],
+    start: () => ({ props: { anchor: '' }, children: [
+      { type: 'image', props: picture('river') },
+      { type: 'image', props: picture('forest') },
+      { type: 'image', props: picture('coast') }] }),
+  },
+  table: {
+    label: 'Table', group: 'component', component: 'Table', about: 'Rows and columns of information, with a heading row at the top.',
+    fields: [{ name: 'table', label: 'Columns and rows', kind: 'table' }, { name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }],
+    start: () => ({ props: {
+      anchor: '',
+      headers: ['Day', 'Activity', 'Where'],
+      rows: [['Thursday', 'Bush walk', 'Back gate'], ['Friday', 'Seedlings', 'Greenhouse']],
+    } }),
+  },
+  form: {
+    label: 'Form', group: 'component', component: 'Form', about: 'Boxes for visitors to type into. A static site needs a server (or App Builder) to save answers.',
+    fields: [
+      { name: 'fields', label: 'Form fields', kind: 'form' },
+      { name: 'submit', label: 'Button text', kind: 'text' },
+      { name: 'anchor', label: 'Name for links (id)', kind: 'anchor' },
+    ],
+    start: () => ({ props: {
+      anchor: '',
+      submit: 'Send',
+      fields: [
+        { label: 'Your name', kind: 'text' },
+        { label: 'Email', kind: 'email' },
+        { label: 'Message', kind: 'long' },
+      ],
+    } }),
+  },
   card: {
     label: 'Card', about: 'A box for one idea.', holds: BASIC,
     fields: [],
@@ -143,7 +184,7 @@ export function brief(text, max = 10) {
   return (space > 2 ? cut.slice(0, space) : s.slice(0, max)).replace(/[\s,.;:!?–-]+$/, '') + '…';
 }
 
-export const PAGE_HOLDS = [...BASIC, 'navbar', 'hero', 'cards', 'footer', 'app', 'row']; // (the order the + menu lists them)
+export const PAGE_HOLDS = [...BASIC, 'navbar', 'hero', 'section', 'cards', 'gallery', 'table', 'form', 'footer', 'app', 'row']; // (the order the + menu lists them)
 export const holds = (type) => (type === 'page' ? PAGE_HOLDS : TYPES[type]?.holds);
 
 // '' if `child` can go straight inside `parent`, or the reason it can't, in plain words.
@@ -157,6 +198,7 @@ export function whyNot(parent, child) {
   if (child === 'row' && parent === 'row') return 'Put it in a column of the row.';
   if (TYPES[child].group === 'component') return `A ${c} is a whole section, so it goes straight on the page.`;
   if (parent === 'cards') return `A card row only holds cards. Put the ${c} inside a card.`;
+  if (parent === 'gallery') return 'A gallery only holds images.';
   if (parent === 'list') return 'A list only holds list items.';
   return `A ${TYPES[parent].label.toLowerCase()} can’t have anything inside it.`;
 }

@@ -59,10 +59,24 @@ test('sites from before this look just as they did, and new ones open as saved',
   setProp(p.pages[0], para.id, 'text', '**wow**'); assert.equal(readSaved(new TextEncoder().encode(saveText(p))).pages[0].children[0].props.text, '**wow**');
   assert.ok(parse('*a '.repeat(3000)).length, 'quick even when nothing matches');
 });
-test('My components keep the bold in their sentences, and stars from before version 8 stay stars in them too', () => {
+test('My components keep the bold in their sentences, and stars from before version 9 stay stars in them too', () => {
   const p = newProject(), [home] = p.pages, cards = add(home, null, 'cards'), card = cards.children[0], text = card.children.find((c) => c.type === 'paragraph');
   setProp(home, text.id, 'text', '**Free** entry'); const made = createComponent(p, card, 'Event card', () => 'c1'); assert.ok(made);
   const copy = add(home, cards.id, 'card', undefined, p.components[0]); assert.match(linesToText(pageHtml(home, p).lines), /<p><strong>Free<\/strong> entry<\/p>[\s\S]*<p><strong>Free<\/strong> entry<\/p>/); assert.ok(copy);
   const words = (q) => q.components[0].template.children.find((c) => c.type === 'paragraph').props.text, data = JSON.parse(saveText(p));
-  assert.equal(words(readProject(data)), '**Free** entry'); assert.equal(sentence(words(readProject({ ...data, version: 7 }))), '**Free** entry');
+  assert.equal(words(readProject(data)), '**Free** entry'); for (const version of [7, 8]) assert.equal(sentence(words(readProject({ ...data, version }))), '**Free** entry');
+});
+test('a version 8 site opens with its stars and brackets just as typed, everywhere, and stays that way once saved again', () => {
+  const typed = '**Free** entry, *bring* [a hat](hat.html), 5*3 \\* C:\\[x]', p = newProject(), [home] = p.pages, all = [];
+  const put = (n) => { setProp(home, n.id, 'text', typed); all.push(n.id); };
+  put(add(home, null, 'paragraph')); const list = add(home, null, 'list'); put(list.children[0]);
+  const section = add(home, null, 'section'); put(section.children[1]); createComponent(p, section, 'Notice', () => 'c1'); add(home, section.id, 'section', undefined, p.components[0]);
+  const table = add(home, null, 'table'); table.props.headers = [typed, 'b']; table.props.rows = [[typed, 'c']]; const form = add(home, null, 'form'); form.props.fields = [{ label: typed, kind: 'text' }]; form.props.submit = typed;
+  const old = { ...JSON.parse(saveText(p)), version: 8 }, seen = typed.replace(/&/g, '&amp;'), html = (q) => linesToText(pageHtml(q.pages[0], q).lines);
+  const count = (q) => html(q).split(seen).length - 1; // paragraph, list item, text section, its copy, two table cells, a form label and its button
+  const opened = readProject(old); assert.equal(count(opened), 8); assert.doesNotMatch(html(opened), /<strong>|<em>|<a /); assert.deepEqual(brokenLinks(opened), []);
+  const again = readSaved(new TextEncoder().encode(saveText(opened))); assert.equal(JSON.parse(saveText(opened)).version, 9); assert.equal(count(again), 8); assert.equal(html(again), html(opened));
+  const copy = add(again.pages[0], null, 'section', undefined, again.components[0]); assert.ok(copy); assert.equal(count(again), 9, 'a new copy of the saved component too');
+  // from version 9 the same words are Markdown in sentences, and still plain in tables and forms
+  const now = html(readProject({ ...old, version: 9 })); assert.equal(now.split('<strong>Free</strong> entry, <em>bring</em> <a href="hat.html">a hat</a>').length - 1, 4); assert.equal(now.split(seen).length - 1, 4);
 });

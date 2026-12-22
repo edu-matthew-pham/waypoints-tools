@@ -40,10 +40,14 @@ const TAGS = {
   html: () => ['<div class="custom-html">', null, '</div>'],
   navbar: () => ['<nav class="navbar">', null, '</nav>'],
   hero: (n, p) => [`<section class="hero${n.props.layout === 'centred' ? ' hero-centred' : ''}${extraClass(n, p)}"${idAttr(n)}>`, null, '</section>'],
+  section: (n, p) => [`<section class="text-section${extraClass(n, p)}"${idAttr(n)}>`, null, '</section>'],
   row: (n, p) => [`<div class="row${n.props.align === 'middle' ? ' row-middle' : ''}${extraClass(n, p)}"${idAttr(n)}>`, null, '</div>'],
   column: () => ['<div class="column">', null, '</div>'],
   cards: (n, p) => [`<div class="card-row${extraClass(n, p)}"${idAttr(n)}>`, null, '</div>'],
   card: (n, p) => [`<article class="card${extraClass(n, p)}">`, null, '</article>'],
+  gallery: (n, p) => [`<div class="gallery${extraClass(n, p)}"${idAttr(n)}>`, null, '</div>'],
+  table: (n) => [`<div class="table-wrap"${idAttr(n)}>`, null, '</div>'],
+  form: (n) => [`<form class="site-form" action="#"${idAttr(n)}>`, null, '</form>'],
   footer: (n, p) => [`<footer class="site-footer${extraClass(n, p)}"${idAttr(n)}>`, null, '</footer>'],
   app: (n, p) => {
     const a = n.props.app && appBySlug(p, n.props.app);
@@ -58,7 +62,7 @@ export const isWritten = (page) => typeof page.html === 'string';
 // Which lines of the page are the student's: [first, one past the last], from 0
 export const writtenAt = (page) => { const { lines } = pageHtml(page), from = lines.findIndex((l) => l.text === '<body>') + 1; return [from, from + page.html.split('\n').length]; };
 // What a written page uses, as if they were outline types, so style.css gets the rules for a tag or a class typed by hand
-const CLASSES = { navbar: 'navbar', button: 'button', hero: 'hero', 'hero-centred': 'hero', row: 'row', 'row-middle': 'row', column: 'column', 'card-row': 'cards', card: 'card', 'site-footer': 'footer' };
+const CLASSES = { navbar: 'navbar', button: 'button', hero: 'hero', 'hero-centred': 'hero', 'text-section': 'section', row: 'row', 'row-middle': 'row', column: 'column', 'card-row': 'cards', card: 'card', gallery: 'gallery', 'data-table': 'table', 'site-form': 'form', 'site-footer': 'footer' };
 function* usedIn(html, uploads = [], components = []) {
   const byClass = new Map((components || []).map((c) => [c.className, c]));
   for (const { name, attrs } of tagsIn(html)) {
@@ -93,6 +97,35 @@ export function pageHtml(page, project = { name: '', pages: [page] }) {
       put(depth, open, n.id);
       const raw = String(n.props.html ?? '').replace(/\r\n?/g, '\n');
       if (raw.trim()) for (const line of raw.split('\n')) put(line ? depth + 1 : 0, line, n.id);
+      put(depth, close, n.id);
+    }
+    else if (n.type === 'table') {
+      put(depth, open, n.id);
+      put(depth + 1, '<table class="data-table">', n.id);
+      put(depth + 2, '<thead>', n.id);
+      put(depth + 3, `<tr>${(n.props.headers || []).map((c) => `<th>${escapeText(c)}</th>`).join('')}</tr>`, n.id);
+      put(depth + 2, '</thead>', n.id);
+      put(depth + 2, '<tbody>', n.id);
+      for (const r of n.props.rows || []) put(depth + 3, `<tr>${r.map((c) => `<td>${escapeText(c)}</td>`).join('')}</tr>`, n.id);
+      put(depth + 2, '</tbody>', n.id);
+      put(depth + 1, '</table>', n.id);
+      put(depth, close, n.id);
+    }
+    else if (n.type === 'form') {
+      put(depth, open, n.id);
+      const usedNames = new Set();
+      for (const f of n.props.fields || []) {
+        const base = slug(f.label) || 'field';
+        let fname = base;
+        for (let k = 2; usedNames.has(fname); k++) fname = `${base}-${k}`;
+        usedNames.add(fname);
+        put(depth + 1, '<label>', n.id);
+        put(depth + 2, `<span>${escapeText(f.label) || 'Field'}</span>`, n.id);
+        if (f.kind === 'long') put(depth + 2, `<textarea name="${escapeAttr(fname)}" rows="4"></textarea>`, n.id);
+        else put(depth + 2, `<input type="${f.kind === 'email' ? 'email' : 'text'}" name="${escapeAttr(fname)}">`, n.id);
+        put(depth + 1, '</label>', n.id);
+      }
+      put(depth + 1, `<button class="button" type="submit">${escapeText(n.props.submit) || 'Send'}</button>`, n.id);
       put(depth, close, n.id);
     }
     else if (text !== null || !n.children.length) put(depth, open + (text ?? '') + close, n.id);
@@ -184,7 +217,7 @@ img {
   height: auto;
   border-radius: var(--radius);
 }` },
-  { name: 'button', types: ['button'], css: `/* Button: a link that looks like a button */
+  { name: 'button', types: ['button', 'form'], css: `/* Button: a link that looks like a button */
 .button {
   display: inline-block;
   padding: 0.7rem 1.3rem;
@@ -276,6 +309,76 @@ img {
   border: var(--card-border);
   border-radius: var(--radius);
   background: var(--card-background);
+}` },
+  { name: 'text section', types: ['section'], css: `/* Component: Text section */
+.text-section {
+  max-width: 42rem;
+  margin: 2.5rem 0;
+}` },
+  { name: 'gallery', types: ['gallery'], css: `/* Component: Gallery */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+  margin: 2rem 0;
+}
+
+.gallery img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}` },
+  { name: 'table', types: ['table'], css: `/* Component: Table */
+.table-wrap {
+  overflow-x: auto;
+  margin: 2rem 0;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+.data-table th {
+  background: var(--soft);
+  font-weight: 700;
+}` },
+  { name: 'form', types: ['form'], css: `/* Component: Form */
+.site-form {
+  display: grid;
+  gap: 1rem;
+  max-width: 32rem;
+  margin: 2rem 0;
+}
+
+.site-form label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+
+.site-form input,
+.site-form textarea {
+  font: inherit;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--text);
+}
+
+.site-form button {
+  justify-self: start;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
 }` },
   { name: 'footer', types: ['footer'], css: `/* Component: Footer */
 .site-footer {

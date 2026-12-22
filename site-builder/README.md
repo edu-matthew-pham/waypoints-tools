@@ -56,7 +56,7 @@ HTML blocks.
 - **Edit, Code, Preview** (top bar): everything, only the code, or only the page as a visitor uses it, at full, tablet or phone
   width. **Hide code** is for when the code is too much in Edit. **Easier reading** makes the builder's text larger with more space, on cream if they
   like; it never changes the student's page.
-- In the preview, dashed **outlines** show the containers (the button above turns them off). Drag one by its name, or point
+- In the preview, dashed **outlines** show the containers (the button above turns them off), and **Boxes** shows computed margin, padding, content size and Grid/Flex tracks alongside a read-only **Box model (px)** diagram in Settings. Drag a container by its name, or point
   at a gap and press **+** to add something exactly there.
 - Move with the arrows above the outline, or with **Shift + an arrow key**: up, down, in (→) and out (←).
   Arrow keys alone walk the outline. Delete removes, Enter goes to the properties, Ctrl + Z undoes.
@@ -103,15 +103,15 @@ HTML blocks.
 
 `src/core/` has no DOM and imports only itself, so it runs in Node. `index.html` is built from `src/` and committed.
 
-## Project format (version 8)
+## Project format (version 9)
 
-    { tool: 'site-builder', version: 8, name, look, navbar?, footer?, uploads?, components?, apps?,
+    { tool: 'site-builder', version: 9, name, look, navbar?, footer?, uploads?, components?, apps?,
       pages: [{ id, name, file, title, menu?, children: [{ id, type, props, children? }] }] }
 
 The first page is home. A link is stored as the code will say it (`about-us.html#team`). A page written by
 hand has `html`, exactly as typed, and no children. A page with `menu: false` is left out
-of the navbar's menu. Uploaded pictures and embedded App Builder apps (`apps`) live in IndexedDB (`media:<id>` refs, exported to `images/` and `apps/<slug>/index.html` beside `apps/app-player.js`); sites with uploads or apps save as `.site.zip`, and sites without save as `.site.json`. Saved components (`components`) store a starter tree and a shared CSS class (`className` + theme-safe `look` options); copies share that class while their HTML stays independent. Custom HTML blocks (`type: 'html'`) hold raw HTML emitted inside `<div class="custom-html">`. Versions 1–7 still open: stars and brackets typed
-in a sentence before version 8, which brought Markdown, are kept as they were. The JSON is the
+of the navbar's menu. Uploaded pictures and embedded App Builder apps (`apps`) live in IndexedDB (`media:<id>` refs, exported to `images/` and `apps/<slug>/index.html` beside `apps/app-player.js`); sites with uploads or apps save as `.site.zip`, and sites without save as `.site.json`. Saved components (`components`) store a starter tree and a shared CSS class (`className` + theme-safe `look` options); copies share that class while their HTML stays independent. Custom HTML blocks (`type: 'html'`) hold raw HTML emitted inside `<div class="custom-html">`. Versions 1–8 still open: stars and brackets typed
+in a sentence before version 9, which brought Markdown, are kept as they were. The JSON is the
 true record: the code is made from it and never read back.
 
 ## Choices worth knowing

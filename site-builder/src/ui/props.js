@@ -17,9 +17,10 @@ import { keep, pictureSrc } from '../media.js';
 import { commit, page, pickedNode, say, state } from '../state.js';
 import { addNode } from './outline.js';
 import { pickPicture } from './upload.js';
+import { boxMetrics, boxesOn, onBoxesChange } from './preview.js';
 
 let area, shown;
-export function mountProps(el) { area = el; }
+export function mountProps(el) { area = el; onBoxesChange(() => renderProps(true)); }
 
 const field = (label, input, hint) => {
   const id = 'f-' + Math.random().toString(36).slice(2, 8);
@@ -158,6 +159,32 @@ function componentSection(n) {
       h('button', { type: 'button', 'data-do': 'delete-component', onclick: () => { commit(() => { deleteComponent(state.project, comp.id); }, { message: `Deleted “${comp.name}”. Copies kept as ordinary ${TYPES[comp.baseType].label.toLowerCase()}s. Undo brings it back.` }); renderProps(true); } }, 'Delete')));
 }
 
+// Read-only computed CSS Box model + Grid/Flex diagram (teaching lens, never edits styles inline).
+function boxModelSection(id) {
+  const host = h('div', { class: 'bm-diagram-host' });
+  const fill = () => {
+    const m = boxMetrics(id);
+    if (!m) { host.replaceChildren(); return; }
+    const [mt, mr, mb, ml] = m.margin, [bt, br, bb, bl] = m.border, [pt, pr, pb, pl] = m.padding;
+    const ring = (cls, name, [t, r, b, l], inner) => h('div', { class: 'bm-ring ' + cls },
+      h('span', { class: 'bm-tag' }, name),
+      h('span', { class: 'bm-v bm-t' }, String(t)),
+      h('span', { class: 'bm-v bm-l' }, String(l)),
+      inner,
+      h('span', { class: 'bm-v bm-r' }, String(r)),
+      h('span', { class: 'bm-v bm-b' }, String(b)));
+    host.replaceChildren(
+      ring('bm-m', 'margin', [mt, mr, mb, ml],
+        ring('bm-b', 'border', [bt, br, bb, bl],
+          ring('bm-p', 'padding', [pt, pr, pb, pl],
+            h('div', { class: 'bm-c' }, `${m.width} × ${m.height}`)))),
+      h('p', { class: 'hint bm-note' }, m.note));
+  };
+  fill();
+  queueMicrotask(fill); // refresh once preview frame finishes laying out any edit
+  return h('details', { class: 'field box-panel', open: boxesOn() }, h('summary', {}, 'Box model (px)'), host);
+}
+
 // Rebuilt when something else is picked or a change came from elsewhere (undo); left alone while typing in it.
 export function renderProps(force = false) {
   const n = pickedNode(), key = n ? n.id : 'page ' + page().id;
@@ -283,6 +310,57 @@ export function renderProps(force = false) {
           h('input', { type: 'radio', name: 'picture', value: k, checked: k === value, onchange: pickBuiltIn(k, p) }),
           h('img', { src: pictureSrc(state.project, k), alt: '' }), p.label))));
     }
+    if (f.kind === 'table') {
+      const headers = n.props.headers || ['Column 1'], rows = n.props.rows || [];
+      const setCell = (r, c, v) => commit(() => {
+        const node = find(page(), id).node;
+        if (r < 0) node.props.headers[c] = v; else node.props.rows[r][c] = v;
+      }, { key: `${id}-t-${r}-${c}` });
+      const addRow = () => { commit(() => { const node = find(page(), id).node; node.props.rows.push(node.props.headers.map(() => '')); }, { message: 'Added a row.' }); renderProps(true); };
+      const delRow = (r) => () => { commit(() => { find(page(), id).node.props.rows.splice(r, 1); }, { message: 'Removed a row.' }); renderProps(true); };
+      const addCol = () => {
+        if (headers.length >= 12) return say('A table can have up to 12 columns.');
+        commit(() => {
+          const node = find(page(), id).node;
+          node.props.headers.push(`Column ${node.props.headers.length + 1}`);
+          for (const r of node.props.rows) r.push('');
+        }, { message: 'Added a column.' }); renderProps(true);
+      };
+      const delCol = () => {
+        if (headers.length <= 1) return say('A table needs at least one column.');
+        commit(() => {
+          const node = find(page(), id).node;
+          node.props.headers.pop();
+          for (const r of node.props.rows) r.pop();
+        }, { message: 'Removed the last column.' }); renderProps(true);
+      };
+      return h('fieldset', { class: 'field table-ed' }, h('legend', {}, f.label),
+        h('div', { class: 'table-ed-scroll' },
+          h('table', {},
+            h('thead', {}, h('tr', {},
+              ...headers.map((text, c) => h('th', {}, h('input', { type: 'text', value: text, 'aria-label': `Column ${c + 1} heading`, oninput: (e) => setCell(-1, c, e.target.value) }))),
+              h('th', { class: 'ed-act' }))),
+            h('tbody', {}, ...rows.map((row, r) => h('tr', {},
+              ...headers.map((_, c) => h('td', {}, h('input', { type: 'text', value: row[c] ?? '', 'aria-label': `Row ${r + 1}, column ${c + 1}`, oninput: (e) => setCell(r, c, e.target.value) }))),
+              h('td', { class: 'ed-act' }, h('button', { type: 'button', class: 'ed-del', 'data-del-row': String(r), title: 'Remove row', 'aria-label': `Remove row ${r + 1}`, onclick: delRow(r) }, '×'))))))),
+        h('div', { class: 'comp-actions' },
+          h('button', { type: 'button', 'data-do': 'table-add-row', onclick: addRow }, '+ Row'),
+          h('button', { type: 'button', 'data-do': 'table-add-col', onclick: addCol }, '+ Column'),
+          headers.length > 1 ? h('button', { type: 'button', 'data-do': 'table-del-col', onclick: delCol }, '− Column') : ''));
+    }
+    if (f.kind === 'form') {
+      const list = n.props.fields || [];
+      const setField = (i, key, val) => commit(() => { find(page(), id).node.props.fields[i][key] = val; }, { key: `${id}-ff-${i}-${key}` });
+      const addField = () => { commit(() => { find(page(), id).node.props.fields.push({ label: 'New field', kind: 'text' }); }, { message: 'Added a form field.' }); renderProps(true); };
+      const delField = (i) => () => { commit(() => { find(page(), id).node.props.fields.splice(i, 1); }, { message: 'Removed a form field.' }); renderProps(true); };
+      return h('fieldset', { class: 'field form-ed' }, h('legend', {}, f.label),
+        ...list.map((item, i) => h('div', { class: 'form-ed-row' },
+          h('input', { type: 'text', value: item.label, 'aria-label': `Field ${i + 1} label`, oninput: (e) => setField(i, 'label', e.target.value) }),
+          h('select', { 'aria-label': `Field ${i + 1} type`, onchange: (e) => setField(i, 'kind', e.target.value) },
+            [['text', 'Short text'], ['email', 'Email'], ['long', 'Long text']].map(([v, text]) => h('option', { value: v, selected: item.kind === v }, text))),
+          list.length > 1 ? h('button', { type: 'button', class: 'ed-del', 'data-del-field': String(i), title: 'Remove field', 'aria-label': `Remove ${item.label}`, onclick: delField(i) }, '×') : '')),
+        h('div', { class: 'comp-actions' }, h('button', { type: 'button', 'data-do': 'form-add-field', onclick: addField }, '+ Add field')));
+    }
     if (f.kind === 'app') {
       const apps = state.project.apps || [];
       const pickApp = (a) => () => {
@@ -350,6 +428,7 @@ export function renderProps(force = false) {
   const side = rowPartners(page(), id).map(({ where, node }) => h('button', { 'data-row-with': where, onclick: () => commit(() => { state.picked = putInRow(page(), id, node.id).id; }, { message: 'Side by side, in a new row.' }) }, `Beside the one ${where}: ${describe(node)}`));
   area.replaceChildren(h('h2', {}, t.label), h('p', { class: 'about' }, t.about), h('p', { class: 'flow' }, flow), ...t.fields.map(make),
     componentSection(n),
+    boxModelSection(id),
     side.length ? h('div', { class: 'field side' }, h('div', { class: 'legend' }, 'Put in a row'), ...side) : '',
     n.type === 'navbar' ? menuPages() : '',
     n.type === 'row' ? h('button', { 'data-do': 'unrow', onclick: () => commit(() => { state.picked = removeRow(page(), id)?.id ?? null; }, { message: 'Row removed. What was in it is stacked again.' }) }, 'Remove the row, keep what’s in it') : '',
