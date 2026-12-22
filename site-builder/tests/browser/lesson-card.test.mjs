@@ -38,6 +38,21 @@ test('each task of a step is a step of its own, and one with only a question has
   p = await open(LINK, { ctx, reply }); await p.waitForSelector('.step h2'); assert.equal(await title(p), 'Compare them'); assert.deepEqual(await p.$$eval('.dots .ok', (l) => l.length), 1); await p.click('[data-do=step-next]'); assert.equal(await p.locator('.step .part').count(), 0); assert.deepEqual(p.errors, []);
 });
 
+test('short numbered parts, with buttons drawn like the real ones and code that shows where to look', async () => {
+  const body = 'Make it.\n1. Press **+ Page** and name it `Built`.\n2. Add a **Heading**, then open\n**Outline**. See **Home**.\n\n   ' + F + 'html find="</h2>"\n   <h2>Hi</h2>\n\n   <p>\n   ' + F + '\n\n   Then **look**:\n   - one\n   - two\n\n3. Set **Level 1**.\n\n- A dot\n\n4. Four\n\n**Finished?** Press **Save**.', reply = () => ({ contentType: 'application/json', body: JSON.stringify({ files: { ...JSON.parse(SOURCE).files, 'lesson.md': '---\ntitle: Parts\n---\n' + step('Do it', 'tool: { name: site-builder, starter: page.html#plant }\nhint: "Press **Undo**."', body) } }) });
+  const p = await open(LINK, { reply }); await p.waitForSelector('.step h2');
+  assert.deepEqual(await p.$$eval('.step .words > *', (l) => l.map((e) => e.localName + (e.getAttribute('start') || '') + (/l$/.test(e.localName) ? e.children.length : ''))), ['p', 'ol3', 'ul1', 'ol41', 'p']);
+  const two = p.locator('.step .words > ol').first().locator(':scope > li').nth(1); assert.match(await two.textContent(), /^Add a Heading, then open Outline\. See Home\.<h2>Hi<\/h2>\n\n<p>Then look:onetwo$/); assert.equal(await two.locator('mark').textContent(), '</h2>');
+  assert.deepEqual(await p.$$eval('.step .like-button', (l) => l.map((e) => e.textContent)), ['+ Page', 'Heading', 'Outline', 'Level 1', 'Save']); assert.equal(await p.locator('.like-button .icon').count(), 1); assert.equal(await p.locator('.step button.like-button').count(), 0, 'a picture of a button, not one to press');
+  assert.equal(await p.$eval('.step ol[start="4"] > li', (e) => getComputedStyle(e.parentElement).counterReset), 'part 3'); await p.click('[data-do=hint]'); assert.equal(await p.textContent('.hints .like-button'), 'Undo'); assert.deepEqual(p.errors, []);
+});
+test('every name a lesson can use for a button is on a real one', async () => {
+  const src = readFileSync(fileURLToPath(new URL('../../src/ui/lesson-buttons.js', import.meta.url)), 'utf8'), names = [...src.match(/new Set\(\[([\s\S]*?)\]\)/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]), seen = new Set(), p = await open(TOOL);
+  const look = async () => { for (const t of await p.$$eval('button', (l) => l.map((b) => b.textContent.trim()))) seen.add(t); };
+  await look(); await p.click('[data-do=example]'); await p.click('.tree [data-tag="section.hero"]'); await look(); await p.click('.tile[data-add=image]'); await look(); await p.click('[data-do=preview]'); await look(); await p.click('[data-do=preview]'); await p.click('[data-do=add-page]'); await look(); await p.click('[data-do=write]'); await look(); await p.context().close();
+  assert.deepEqual(names.filter((n) => !seen.has(n)), []); assert.ok(names.length > 20);
+});
+
 test('the tick is always in view, however long the step', async () => {
   const long = '---\ntitle: Long\n---\n' + step('Build it', 'tool: { name: site-builder, starter: page.html#plant, done: "It has the same parts, in the same order." }', 'Words to read. '.repeat(200)), reply = () => ({ contentType: 'application/json', body: JSON.stringify({ files: { ...JSON.parse(SOURCE).files, 'lesson.md': long } }) });
   for (const [width, height] of [[1366, 650], [1280, 600]]) { const p = await open(LINK, { width, height, reply }); await p.waitForSelector('.step h2'); if (height === 600) await p.selectOption('[data-do=reading]', 'large'); const t = await p.locator('.step .tick').boundingBox(), f = await p.locator('.step footer').boundingBox(); assert.ok(t.y > 200 && t.y + t.height <= f.y + 1 && f.y + f.height <= height + 1); assert.ok(await p.$eval('.step main', (m) => m.scrollHeight > m.clientHeight)); }

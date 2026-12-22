@@ -160,9 +160,13 @@ In the lesson, a step belongs here when its `step` block has `tool: site-builder
 them (HTML, or a saved `.site.json`), and `done` is what's beside the tick; without it, the words of the step's own `reflect` or
 `code` check are used. A step with two or more `###` tasks shows as a step each, with their settings in `tasks:`.
 
+Words in bold that are exactly what a button says (`**+ Page**`, `**Heading**`) are drawn like that button. In a code block, ` ```html find="</h2>" `
+marks that piece. How to write for the panel: `roadmap/site-builder-lessons.md` in the tutorials repo.
+
     src/lesson-link.js     which lesson the address opens
     src/lesson-steps.js    what Site Builder takes from it (reading the lesson file itself is ../shared/lesson.js)
-    src/ui/lesson-card.js  the card
+    src/ui/lesson-card.js  the lesson panel
+    src/ui/lesson-buttons.js  which bold words are drawn as buttons
 
 ## Working on it
 
