@@ -280,6 +280,15 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .app-add { min-height: 40px; padding: 8px 10px; width: 100%; }
 .live-apps { position: absolute; inset: 0; pointer-events: none; }
 .live-app-frame { position: absolute; border: 0; border-radius: 6px; pointer-events: auto; background: transparent; }
+.table-ed-scroll { overflow-x: auto; }
+.table-ed table { width: 100%; border-collapse: collapse; }
+.table-ed th, .table-ed td { padding: 2px; }
+.table-ed input { width: 100%; min-width: 68px; padding: 4px 6px; font-size: 0.857rem; }
+.table-ed th input { font-weight: 600; background: var(--bg); }
+.ed-act { width: 24px; text-align: center; }
+.ed-del { width: 22px; height: 22px; padding: 0; border-radius: 4px; line-height: 1; }
+.form-ed-row { display: grid; grid-template-columns: 1fr auto auto; gap: 4px; align-items: center; margin-top: 6px; }
+.form-ed-row input, .form-ed-row select { padding: 5px 6px; font-size: 0.857rem; }
 .comp-box { padding-top: 10px; border-top: 1px solid var(--line); }
 .comp-meta { margin: 2px 0 8px; }
 .comp-meta code { font-size: 0.857rem; }

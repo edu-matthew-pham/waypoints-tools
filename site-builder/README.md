@@ -100,14 +100,14 @@ HTML blocks.
 
 `src/core/` has no DOM and imports only itself, so it runs in Node. `index.html` is built from `src/` and committed.
 
-## Project format (version 7)
+## Project format (version 8)
 
-    { tool: 'site-builder', version: 7, name, look, navbar?, footer?, uploads?, components?, apps?,
+    { tool: 'site-builder', version: 8, name, look, navbar?, footer?, uploads?, components?, apps?,
       pages: [{ id, name, file, title, menu?, children: [{ id, type, props, children? }] }] }
 
 The first page is home. A link is stored as the code will say it (`about-us.html#team`). A page written by
 hand has `html`, exactly as typed, and no children. A page with `menu: false` is left out
-of the navbar's menu. Uploaded pictures and embedded App Builder apps (`apps`) live in IndexedDB (`media:<id>` refs, exported to `images/` and `apps/<slug>/index.html` beside `apps/app-player.js`); sites with uploads or apps save as `.site.zip`, and sites without save as `.site.json`. Saved components (`components`) store a starter tree and a shared CSS class (`className` + theme-safe `look` options); copies share that class while their HTML stays independent. Custom HTML blocks (`type: 'html'`) hold raw HTML emitted inside `<div class="custom-html">`. (Versions 1–6 still open.) The JSON is the
+of the navbar's menu. Uploaded pictures and embedded App Builder apps (`apps`) live in IndexedDB (`media:<id>` refs, exported to `images/` and `apps/<slug>/index.html` beside `apps/app-player.js`); sites with uploads or apps save as `.site.zip`, and sites without save as `.site.json`. Saved components (`components`) store a starter tree and a shared CSS class (`className` + theme-safe `look` options); copies share that class while their HTML stays independent. Custom HTML blocks (`type: 'html'`) hold raw HTML emitted inside `<div class="custom-html">`. (Versions 1–7 still open.) The JSON is the
 true record: the code is made from it and never read back.
 
 ## Choices worth knowing

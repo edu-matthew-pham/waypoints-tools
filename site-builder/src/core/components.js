@@ -3,7 +3,7 @@
 // Designed so a future "linked" / custom Web Component mode can sit on the same id, className and template without migrating saved sites.
 import { TYPES, holds } from './types.js';
 
-export const COMPONENT_TYPES = ['card', 'hero', 'row', 'cards', 'footer'];
+export const COMPONENT_TYPES = ['card', 'hero', 'section', 'row', 'cards', 'gallery', 'footer'];
 export const COMPONENT_SURFACES = [
   ['default', 'Plain'],
   ['tinted', 'Tinted'],
@@ -20,8 +20,8 @@ export const COMPONENT_BORDERS = [
 ];
 
 const RESERVED_CLASSES = new Set([
-  'navbar', 'navbar-name', 'button', 'hero', 'hero-centred',
-  'row', 'row-middle', 'column', 'card-row', 'card', 'site-footer',
+  'navbar', 'navbar-name', 'button', 'hero', 'hero-centred', 'text-section',
+  'row', 'row-middle', 'column', 'card-row', 'card', 'gallery', 'table-wrap', 'data-table', 'site-form', 'site-footer', 'app-frame', 'custom-html',
 ]);
 
 const slug = (s) => String(s ?? '').toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -67,7 +67,7 @@ export const componentById = (project, id) => (project?.components || []).find((
 export function componentCss(comp) {
   const look = readComponentLook(comp.look);
   const rules = [];
-  const boxed = ['row', 'cards', 'footer'].includes(comp.baseType);
+  const boxed = ['section', 'row', 'cards', 'gallery', 'footer'].includes(comp.baseType);
   if (look.surface === 'tinted') {
     rules.push('  background: var(--soft);');
     rules.push('  color: var(--text);');

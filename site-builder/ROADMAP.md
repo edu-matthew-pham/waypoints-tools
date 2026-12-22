@@ -58,11 +58,13 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
   IndexedDB (saves as `.site.zip`), shown as a clean placeholder in Edit and live playable in Preview, and exported to
   `apps/<slug>/index.html` beside `apps/app-player.js` so it runs straight from an unzipped local folder.
 
+- **0.18.0** More v1 parts: **Text section** (`section.text-section`), **Gallery** (`div.gallery` of images), **Table**
+  (`table.data-table` with row/column editor in Settings), and **Form** (`form.site-form` with field editor in Settings).
+
 ## Next (v1)
 - Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now
 - A layout view: the space each thing takes, with its padding and margin
 - A Markdown block that shows the HTML it becomes; read aloud
-- Gallery, text section, table, form
 - More layouts as they're asked for; box-model panel
 - Section styles (plain, tinted, solid); a few open-licence fonts in the download; calmer pictures; picture library and web links
 - Share by link; Google Drive; learning and clean export; levels

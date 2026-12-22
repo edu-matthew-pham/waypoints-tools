@@ -11,7 +11,7 @@ import { icon, kindOf } from './icons.js';
 import { commit, hoverRow, justAdded, page, pick, pickedNode, say, state } from '../state.js';
 
 // Components and lists start folded, so a page reads as its big pieces first. `folds` holds what the student changed.
-const folds = new Map(), START_FOLDED = ['hero', 'cards', 'card', 'footer', 'list'];
+const folds = new Map(), START_FOLDED = ['hero', 'section', 'cards', 'card', 'gallery', 'footer', 'list'];
 let allOpen = false;
 const isOpen = (n) => folds.get(n.id) ?? (allOpen || !START_FOLDED.includes(n.type));
 let tree, tools, addMenu, myHeading, myTiles, foldAll;
@@ -19,7 +19,7 @@ let tree, tools, addMenu, myHeading, myTiles, foldAll;
 const name = (n) => (n ? (n.props.component && componentById(state.project, n.props.component)?.name) || TYPES[n.type].label : 'Page');
 const tagOf = (n) => {
   const base = n.type === 'heading' ? 'h' + n.props.level : n.type === 'list' ? (n.props.kind === 'numbers' ? 'ol' : 'ul')
-    : { paragraph: 'p', image: 'img', item: 'li', link: 'a', button: 'a.button', html: 'div.custom-html', navbar: 'nav.navbar', hero: 'section.hero', row: 'div.row', column: 'div.column', cards: 'div.card-row', card: 'article.card', footer: 'footer.site-footer', app: 'iframe.app-frame' }[n.type];
+    : { paragraph: 'p', image: 'img', item: 'li', link: 'a', button: 'a.button', html: 'div.custom-html', navbar: 'nav.navbar', hero: 'section.hero', section: 'section.text-section', row: 'div.row', column: 'div.column', cards: 'div.card-row', card: 'article.card', gallery: 'div.gallery', table: 'table.data-table', form: 'form.site-form', footer: 'footer.site-footer', app: 'iframe.app-frame' }[n.type];
   const comp = n.props.component && componentById(state.project, n.props.component);
   return comp ? `${base}.${comp.className}` : base;
 };
@@ -42,6 +42,9 @@ function words(n) {
   }
   const count = n.children?.length;
   if (isShared(n)) return h('span', { class: 'snip' }, state.project.pages.length > 1 ? 'every page' : '');
+  if (n.type === 'gallery') return h('span', { class: 'snip' }, `${count} picture${count === 1 ? '' : 's'}`);
+  if (n.type === 'table') { const r = n.props.rows?.length || 0; return h('span', { class: 'snip' }, `${r} row${r === 1 ? '' : 's'}`); }
+  if (n.type === 'form') { const f = n.props.fields?.length || 0; return h('span', { class: 'snip' }, `${f} field${f === 1 ? '' : 's'}`); }
   return h('span', { class: 'snip' }, n.type === 'card' ? brief(titleOf(n)) : n.type === 'list' ? `${count} item${count === 1 ? '' : 's'}` : brief(n.props.text));
 }
 function tag(n) { // coloured as in the code

@@ -11,11 +11,11 @@ import { newLook, readLook } from './looks.js';
 import { COMPONENT_TYPES, readComponentLook } from './components.js';
 import { APP_DEVICES, APP_SLUG_RE } from './apps.js';
 
-export const VERSION = 7; // 2: written pages; 3: a navbar, and one footer for every page; 4: uploaded pictures; 5: My components; 6: Custom HTML blocks; 7: App Builder apps. Older files still open.
+export const VERSION = 8; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
-const withIds = (n) => ({ id: uid(), type: n.type, props: { ...TYPES[n.type].start().props, ...n.props }, ...(holds(n.type) ? { children: (n.children || []).map(withIds) } : {}) });
+const withIds = (n) => ({ id: uid(), type: n.type, props: structuredClone({ ...TYPES[n.type].start().props, ...n.props }), ...(holds(n.type) ? { children: (n.children || []).map(withIds) } : {}) });
 // ---- Parts every built page has (shared.js) ----
 export const isShared = (n) => n.type === 'navbar' || (n.type === 'footer' && n.props.shared === 'yes');
 // Put the one navbar and the one footer in every built page, first and last
@@ -297,6 +297,23 @@ export function setProp(page, id, name, value) {
 }
 
 // A saved project, checked and tidied: unknown or misplaced parts are left out rather than breaking the page.
+const FORM_KINDS = new Set(['text', 'email', 'long']);
+function cleanTableProps(raw, props) {
+  if (!Array.isArray(raw?.headers) || !raw.headers.length) return;
+  const cols = Math.min(raw.headers.length, 12);
+  props.headers = raw.headers.slice(0, cols).map((h) => String(h ?? ''));
+  props.rows = (Array.isArray(raw.rows) ? raw.rows : []).slice(0, 50).map((r) => {
+    const arr = Array.isArray(r) ? r : [];
+    return Array.from({ length: cols }, (_, i) => String(arr[i] ?? ''));
+  });
+}
+function cleanFormProps(raw, props) {
+  if (!Array.isArray(raw?.fields)) return;
+  const list = raw.fields.slice(0, 20)
+    .filter((x) => x && typeof x.label === 'string')
+    .map((x) => ({ label: x.label, kind: FORM_KINDS.has(x.kind) ? x.kind : 'text' }));
+  if (list.length) props.fields = list;
+}
 const UPLOAD_DATA_RE = /^(media:[0-9a-f]{8}|data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+)$/;
 const APP_DATA_RE = /^(media:[0-9a-f]{8}|data:application\/json;base64,[A-Za-z0-9+/=]+)$/;
 const UPLOAD_TYPES = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
@@ -327,8 +344,10 @@ export function readProject(data) {
   const COMP_CLASS_RE = /^[a-z][a-z0-9-]*$/;
   const cleanTemplate = (n, parent) => {
     if (!TYPES[n?.type] || (parent && whyNot(parent, n.type))) return null;
-    const props = { ...TYPES[n.type].start().props };
+    const props = structuredClone(TYPES[n.type].start().props);
     for (const f of TYPES[n.type].fields) {
+      if (f.kind === 'table') { cleanTableProps(n.props, props); continue; }
+      if (f.kind === 'form') { cleanFormProps(n.props, props); continue; }
       const v = n.props?.[f.name];
       if (typeof v !== 'string') continue;
       if (f.kind === 'choice' && !f.options.some(([o]) => o === v)) continue;
@@ -359,8 +378,10 @@ export function readProject(data) {
     components.push(comp); compById.set(comp.id, comp); seenClasses.add(comp.className);
   }
   const nodes = (list, parent, anchors) => (Array.isArray(list) ? list : []).filter((n) => TYPES[n?.type] && !whyNot(parent, n.type)).map((n) => {
-    const props = { ...TYPES[n.type].start().props };
+    const props = structuredClone(TYPES[n.type].start().props);
     for (const f of TYPES[n.type].fields) {
+      if (f.kind === 'table') { cleanTableProps(n.props, props); continue; }
+      if (f.kind === 'form') { cleanFormProps(n.props, props); continue; }
       const v = n.props?.[f.name];
       if (typeof v !== 'string') continue;
       if (f.kind === 'choice' && !f.options.some(([o]) => o === v)) continue;
