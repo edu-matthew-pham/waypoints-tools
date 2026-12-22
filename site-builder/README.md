@@ -11,6 +11,16 @@ Builder is for events and state, Site Builder is for structure and flow. Not on 
   nothing of the builder in them. It's read-only: Site Builder writes the code, and students carry on by hand after
   exporting.
 
+## Two ways to make a page
+
+- **Build it** from elements and components, in the outline and the preview.
+- **Write the HTML** (on an empty page): the student types what goes inside `<body>`, and the page shows beside it. The
+  lines round theirs show in grey and can't be changed. Common mistakes are listed with the line (`src/core/check.js`),
+  since browsers quietly repair broken HTML. It gets the same looks, and typing a class such as `card` brings in its CSS.
+
+The choice belongs to the page, not the site. A page stays as it was started for now; the two join up when there are custom
+HTML blocks.
+
 ## Using it
 
 - Click something in **Add** to put it inside, or after, what's picked. Or drag it into the
@@ -43,10 +53,12 @@ Builder is for events and state, Site Builder is for structure and flow. Not on 
     src/core/tree.js       the project, moves on the outline (add, up, down, in, out, drop), reading a saved project
     src/core/looks.js      styles, colours and what a student changes on top
     src/core/generate.js   project -> HTML and CSS lines, and the exported files
+    src/core/check.js      likely mistakes in typed HTML, in plain words
     src/core/file.js       the editable file: writing it, and reading one back
     src/core/pictures.js   the four built-in pictures (drawn for this tool)
     src/state.js           the open project, what's picked, undo, autosave
     src/ui/                outline, preview, properties, code view
+    src/ui/write.js        writing a page's HTML by hand
     src/ui/files.js        Save, Open and Recent
     src/ui/drag.js         the one drag that Add, the outline and the preview share
     src/app.js             the page: top bar, and keeping the parts in step
@@ -54,13 +66,14 @@ Builder is for events and state, Site Builder is for structure and flow. Not on 
 
 `src/core/` has no DOM and imports only itself, so it runs in Node. `index.html` is built from `src/` and committed.
 
-## Project format (version 1)
+## Project format (version 2)
 
-    { tool: 'site-builder', version: 1, name, look,
+    { tool: 'site-builder', version: 2, name, look,
       pages: [{ id, name, file, title, children: [{ id, type, props, children? }] }] }
 
-`pages` is a list from the start, though the editor shows one for now. The JSON is the true record: the code is made
-from it and never read back.
+`pages` is a list from the start, though the editor shows one for now. A page written by
+hand has `html`, exactly as typed, and no children. (Version 1 had no written pages; those files still open.) The JSON is the
+true record: the code is made from it and never read back.
 
 ## Choices worth knowing
 
@@ -72,8 +85,9 @@ from it and never read back.
 - **Block and inline are left to the browser.** Links and buttons sit side by side; headings and paragraphs stack. The drop
   line is upright or flat from where things really are, so it follows wrapping and narrow screens.
 - **Outlines, slots and lines are drawn over the preview**, never in the page, so they can't reach the code.
-- **The preview runs no scripts.** Its frame is sandboxed, what students type is always text, and links to `javascript:`
-  and similar become `#`.
+- **The preview runs no scripts and fetches nothing.** Its frame is sandboxed, with a content security policy that only allows
+  what's already in it. On a built page what students type is always text, and links to `javascript:` and similar become `#`.
+  On a written page the export is exactly what they typed.
 - **A row is always side by side**, all the same width, and stacks at one media query. (A card row fits as many as it can and
   wraps.) So "3 columns" is three columns. The layouts in the Add menu are only a row with something in it.
 - **One fixed class per kind of thing**; a variation is a second class (`row row-middle`). Nothing is generated for a single

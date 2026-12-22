@@ -58,7 +58,7 @@ function setRecent(list) {
 }
 function swap(project, message, { key = uid(), without = null } = {}) {
   const had = state.project, same = JSON.stringify(had), rest = recentSites().filter((r) => r.at !== without && JSON.stringify(r.project) !== same);
-  const kept = had.pages.some((p) => p.children.length) ? setRecent([{ name: had.name, at: Date.now(), key: state.key, project: had }, ...rest]) : (setRecent(rest), false);
+  const kept = had.pages.some((p) => p.children.length || p.html?.trim()) ? setRecent([{ name: had.name, at: Date.now(), key: state.key, project: had }, ...rest]) : (setRecent(rest), false);
   commit(() => { state.project = project; state.picked = null; state.key = key; }, { message: message + (kept ? ' The site you had is in Recent.' : '') });
 }
 export const startNew = () => swap(newProject(), 'New site.');

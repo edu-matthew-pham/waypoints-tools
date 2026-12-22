@@ -5,7 +5,7 @@ import { HtmlValidate } from 'html-validate';
 import { LAYOUTS, TYPES } from '../src/core/types.js';
 import { PICTURES } from '../src/core/pictures.js';
 import { add, exampleProject, move, newProject, setProp, walk } from '../src/core/tree.js';
-import { cleanHref, cssInUse, cssNews, linesToText, pageHtml, siteCss, siteFiles, zipName } from '../src/core/generate.js';
+import { cleanHref, cssInUse, cssNews, linesToText, pageHtml, siteCss, siteFiles, writtenAt, zipName } from '../src/core/generate.js';
 import { makeZip, readZip } from '../../shared/zip.js';
 
 // The HTML standard's own rules (html-validate's "standard" set)
@@ -118,4 +118,22 @@ test('what a change did to style.css, in words', () => {
   assert.equal(after(() => add(page, null, 'heading')), '', 'plain elements have no rules of their own');
   assert.equal(after(() => add(page, null, 'hero')), 'Added the button and hero rules to style.css.');
   assert.equal(after(() => { page.children = []; }), 'Took the button, hero, row and middle row rules out of style.css: nothing uses them now.');
+});
+
+test('a written page: exactly what was typed, between the page’s own lines', () => {
+  const p = newProject(), page = p.pages[0], typed = '<h1>Hi</h1>\n   <p class="card">odd   spaces</p>\n\n<img src="images/plant.svg" alt="A plant">';
+  page.html = typed;
+  const out = html(p), [from, to] = writtenAt(page);
+  assert.equal(out.split('<body>\n')[1].split('\n</body>')[0], typed);
+  assert.deepEqual(out.split('\n').slice(from, to), typed.split('\n'));
+  assert.match(css(p), /\.card \{/); assert.match(css(p), /^img \{/m); assert.doesNotMatch(css(p), /\.hero|\.button/); // only what it uses
+  assert.deepEqual(siteFiles(p).map((f) => f.name), ['index.html', 'css/style.css', 'images/plant.svg']);
+  page.html = '<!-- <img src="images/hills.svg"> --><img src="cat.png"><img'; assert.deepEqual(siteFiles(p).map((f) => f.name), ['index.html', 'css/style.css']);
+});
+
+test('HTML copied out of a built page looks the same when it’s written', () => {
+  const built = exampleProject(), wrote = newProject();
+  const text = html(built);
+  wrote.pages[0].html = text.slice(text.indexOf('<body>\n') + 7, text.indexOf('\n</body>')); wrote.look = built.look;
+  assert.equal(css(wrote), css(built));
 });

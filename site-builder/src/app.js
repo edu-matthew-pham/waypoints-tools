@@ -3,11 +3,12 @@ import { h } from './ui/dom.js';
 import { mountOutline, renderOutline } from './ui/outline.js';
 import { mountPreview, renderPreview, showPicked } from './ui/preview.js';
 import { mountCode, renderCode, show, showPickedCode } from './ui/code.js';
+import { mountWrite, renderWrite } from './ui/write.js';
 import { mountProps, renderProps } from './ui/props.js';
 import { dragging } from './ui/drag.js';
 import { hasFile, open, recentButton, save, savedNote } from './ui/files.js';
 import { canRedo, canUndo, load, onChange, page, redo, say, startExample, startNew, state, undo } from './state.js';
-import { siteFiles, zipName } from './core/generate.js';
+import { isWritten, siteFiles, zipName } from './core/generate.js';
 import { makeZip } from '../../shared/zip.js';
 import { VERSION } from './version.js';
 
@@ -33,14 +34,14 @@ function look(v) { document.documentElement.className = ['large', 'large cream']
 try { look(localStorage.getItem(LOOK) || ''); } catch { /* standard */ }
 const words = h('span', { role: 'status' }), see = h('button', { type: 'button', 'data-do': 'see-css', onclick: () => { showCode(true, true); show('css'); clear(); } }, 'See them');
 const message = h('div', { class: 'message', hidden: true }, words, see);
-const left = h('section', { class: 'left', 'aria-label': 'Add and outline' }), middle = h('section', { class: 'middle', 'aria-label': 'Preview' });
+const left = h('section', { class: 'left', 'aria-label': 'Add and outline' }), writing = h('section', { class: 'writing', 'aria-label': 'Write the HTML', hidden: true }), middle = h('section', { class: 'middle', 'aria-label': 'Preview' });
 const props = h('div', { class: 'props' }), code = h('div', { class: 'codebox' });
 const right = h('section', { class: 'right', 'aria-label': 'Properties and code' }, props, code);
 document.getElementById('app').append(
   h('header', { class: 'top' }, h('h1', {}, 'Site Builder'), h('span', { class: 'tag' }, 'prototype'), h('span', { class: 'version' }, VERSION),
     h('button', { 'data-do': 'new', title: 'Start a new site', onclick: startNew }, 'New'), h('button', { 'data-do': 'open', title: 'Open a site you saved (Ctrl + O)', onclick: open }, 'Open'), recentButton(), saveB, saveAsB, undoB, redoB, saved, reading,
     h('button', { class: 'main-button', 'data-do': 'export', title: 'The finished website: HTML, CSS and pictures, as a zip. It can’t be opened here again; use Save for that.', onclick: exportSite }, 'Export website')),
-  left, middle, right, message);
+  left, writing, middle, right, message);
 
 // Hide the code if it's too much for now. It's on to start with: seeing it is the point
 const CODE = 'site-builder.code';
@@ -51,7 +52,7 @@ function showCode(on, keep) {
 }
 reading.before(codeB);
 
-mountOutline(left); mountPreview(middle, { onExample: startExample }); mountProps(props); mountCode(code);
+mountOutline(left); mountWrite(writing); mountPreview(middle, { onExample: startExample }); mountProps(props); mountCode(code);
 
 let fade;
 function clear() { state.message = state.css = words.textContent = ''; message.hidden = true; }
@@ -60,11 +61,11 @@ function render(what) {
   see.hidden = !/^(Added|No new|Only)/.test(state.css);
   clearTimeout(fade); fade = setTimeout(clear, state.css ? 9000 : 6000);
   const kept = savedNote();
-  saved.textContent = kept || (!state.saved ? 'Not kept: this browser is blocking storage. Use Save.' : page().children.length ? 'Kept in this browser' : '');
+  saved.textContent = kept || (!state.saved ? 'Not kept: this browser is blocking storage. Use Save.' : page().children.length || isWritten(page()) ? 'Kept in this browser' : '');
   saved.title = saved.textContent; // the whole of it, if there's no room
   saveAsB.hidden = !hasFile();
   if (what === 'message' || what === 'saved') return;
-  if (what === 'project') { renderPreview(); renderCode(); }
+  if (what === 'project') { const by = isWritten(page()); left.hidden = by; document.getElementById('app').classList.toggle('by-hand', by); renderWrite(); renderPreview(); renderCode(); }
   renderOutline(); renderProps(); showPicked(!dragging()); showPickedCode(); // (the preview mustn't scroll away from what's just been lifted)
   undoB.disabled = !canUndo(); redoB.disabled = !canRedo();
 }

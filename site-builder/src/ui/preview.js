@@ -2,13 +2,14 @@
 // picked box, + slots, drop lines) is drawn on a cover above it, so none of it can end up in the student's code. The page's
 // elements and the outline are the same tree, so walking both together says which is which without ids in the code.
 import { h } from './dom.js';
-import { linesToText, pageHtml, siteCss } from '../core/generate.js';
+import { isWritten, linesToText, pageHtml, siteCss } from '../core/generate.js';
 import { PICTURES } from '../core/pictures.js';
 import { LAYOUTS, TYPES, holds, whyNot } from '../core/types.js';
 import { addAt, dropAim, find, setProp, walk } from '../core/tree.js';
 import { addZone, dragFrom, dragging } from './drag.js';
 import { focusPicked } from './outline.js';
 import { kindOf } from './icons.js';
+import { startWriting } from './write.js';
 import { commit, onHoverRow, page, pick, say, state, undo } from '../state.js';
 
 const dataUrl = Object.fromEntries(Object.entries(PICTURES).map(([id, p]) => [`images/${id}.svg`, 'data:image/svg+xml,' + encodeURIComponent(p.svg)]));
@@ -18,8 +19,9 @@ let outlines = true;
 try { outlines = localStorage.getItem(KEY) !== 'off'; } catch { /* storage blocked: on */ }
 
 export function mountPreview(area, { onExample }) {
+  // (and nothing is fetched from anywhere: the preview can only show what's already here)
   // allow-same-origin lets the builder read the page; with no allow-scripts, nothing in the page can run
-  frame = h('iframe', { title: 'Preview of your page', sandbox: 'allow-same-origin', tabindex: '-1', srcdoc: '<!DOCTYPE html><html lang="en"><head><style></style><style></style></head><body></body></html>' });
+  frame = h('iframe', { title: 'Preview of your page', sandbox: 'allow-same-origin', tabindex: '-1', srcdoc: '<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'"><style></style><style></style></head><body></body></html>' });
   box = h('div', { class: 'pickbox', hidden: true }, h('span', {}));
   marks = h('div', { class: 'marks' }); hint = h('div', { class: 'hintbox', hidden: true });
   onHoverRow((id) => { const el = !dragging() && byId.get(id); hint.hidden = !el; if (el) hint.style.cssText = place(el.getBoundingClientRect()); });
@@ -33,7 +35,8 @@ export function mountPreview(area, { onExample }) {
     focusPicked(); // so the outline's keys (Shift + arrows, Delete, Enter) work from here too
   }, ondblclick: (e) => { if (!e.target.closest('.slotmenu, .plus, .editor')) startEdit(hit(e.clientX, e.clientY)); } }, marks, hint, box, dropMark, plus, menu);
   empty = h('div', { class: 'empty' }, h('p', {}, h('strong', {}, 'Your page is empty.')), h('p', {}, 'Add a heading to start, or look at an example first.'),
-    h('button', { class: 'main-button', 'data-do': 'example', onclick: onExample }, 'Start with an example'));
+    h('button', { class: 'main-button', 'data-do': 'example', onclick: onExample }, 'Start with an example'),
+    h('p', { class: 'or' }, 'Or type the code yourself, with this page beside it.'), h('button', { 'data-do': 'write', onclick: startWriting }, 'Write the HTML'));
   scroller = h('div', { class: 'scroller' }, h('div', { class: 'sheet' }, frame, cover, empty));
   toggle = h('button', { 'data-do': 'outlines', 'aria-pressed': String(outlines), title: 'Show where each container is. Never part of your page.', onclick: () => {
     outlines = !outlines; toggle.setAttribute('aria-pressed', String(outlines));
@@ -55,9 +58,11 @@ export function mountPreview(area, { onExample }) {
 }
 
 export function renderPreview() {
-  const doc = frame.contentDocument, styles = doc?.querySelectorAll('style');
+  const doc = frame.contentDocument, styles = doc?.head?.querySelectorAll('style');
   if (styles?.length !== 2) return;
   const html = new DOMParser().parseFromString(linesToText(pageHtml(page()).lines), 'text/html');
+  html.querySelectorAll('script, iframe, frame, object, embed, link, meta, base').forEach((el) => el.remove()); // typed by hand: they'd do nothing here, or lead the preview elsewhere
+  for (const img of html.images) img.removeAttribute('srcset');
   for (const img of html.images) img.setAttribute('src', dataUrl[img.getAttribute('src')] || '');
   styles[0].textContent = linesToText(siteCss(state.project));
   // an empty container has no height to point at, so while outlines show it gets some (here only, never in the code)
@@ -66,7 +71,7 @@ export function renderPreview() {
   byElement = new Map(); byId = new Map();
   const match = (els, nodes) => nodes.forEach((n, i) => { byElement.set(els[i], n.id); byId.set(n.id, els[i]); if (n.children) match(els[i].children, n.children); });
   match(doc.body.children, page().children);
-  empty.hidden = page().children.length > 0;
+  empty.hidden = page().children.length > 0 || isWritten(page());
   for (const img of doc.images) if (!img.complete) img.onload = () => { fit(); showPicked(false); };
   hideSlot(true); closeMenu(); hint.hidden = true; fit(); placeEditor();
 }

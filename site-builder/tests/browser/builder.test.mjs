@@ -600,3 +600,56 @@ test('Recent keeps the last five sites, and opening one swaps it with this one',
   await p.keyboard.press('Escape'); assert.equal(await p.isVisible('.menu'), false);
   assert.deepEqual(p.errors, []);
 });
+
+const typing = (p) => p.getByLabel('Your HTML', { exact: true });
+async function write(view) { const p = await open({ view }); await p.click('[data-do=write]'); return p; }
+
+test('write a page by hand: live page, locked lines round it, and exactly that in the download', async () => {
+  const p = await write();
+  assert.equal(await h1(p), 'My page'); assert.equal(await p.isVisible('.tree'), false);
+  assert.match(await p.textContent('.fixed'), /<!DOCTYPE html>/);
+  const mine = '<h1>My cat</h1>\n<p>She is <strong>big</strong>.</p>\n<img src="images/plant.svg" alt="Her plant">';
+  await typing(p).fill(mine);
+  assert.equal(await h1(p), 'My cat'); assert.equal(await frame(p).locator('strong').textContent(), 'big');
+  assert.equal(await frame(p).locator('img').evaluate((i) => i.naturalWidth > 0), true);
+  await p.waitForFunction(() => /No common mistakes/.test(document.querySelector('.found').textContent));
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=export]')]);
+  const files = new Map((await readZip(new Uint8Array(readFileSync(await d.path())))).map?.((f) => [f.name, f.bytes]) ?? await readZip(new Uint8Array(readFileSync(await d.path()))));
+  assert.ok(new TextDecoder().decode(files.get('index.html')).includes('<body>\n' + mine + '\n</body>')); assert.ok(files.has('images/plant.svg'));
+  await p.reload(); assert.equal(await typing(p).inputValue(), mine); assert.equal(await h1(p), 'My cat');
+  await p.click('[data-do=look]'); await p.check('.props [name=colours][value=night]', { force: true });
+  assert.equal(await frame(p).locator('body').evaluate((b) => getComputedStyle(b).backgroundColor), 'rgb(20, 32, 43)');
+  assert.equal(await typing(p).inputValue(), mine);
+  await p.click('[data-do=new]'); assert.equal(await p.isVisible('.tree'), true); assert.equal(await p.isVisible('.writing'), false);
+  assert.deepEqual(p.errors, []);
+});
+
+test('writing: the letters sit exactly under the caret, keys, undo in steps, and mistakes with a way to them', async () => {
+  const p = await write();
+  const long = '<p>' + 'word '.repeat(60) + '</p>';
+  await typing(p).fill(['<h1>A</h1>', long, '', '  <p>end</p>'].join('\n'));
+  // the drawn lines and the text box wrap alike: the box needs no more height than the lines have
+  const fits = () => p.evaluate(() => { const t = document.querySelector('.typing'), s = document.querySelector('.shade'); return Math.abs(t.scrollHeight - s.offsetHeight); });
+  assert.ok(await fits() <= 1); await p.selectOption('[data-do=reading]', 'large'); assert.ok(await fits() <= 1); await p.selectOption('[data-do=reading]', '');
+  await typing(p).press('Control+End'); await typing(p).press('Enter'); await p.keyboard.type('<b>x');
+  assert.match(await typing(p).inputValue(), /\n {2}<p>end<\/p>\n {2}<b>x$/);
+  await p.click('.found button'); assert.match(await p.textContent('.found'), /Line 14 <b> is never closed/);
+  assert.equal(await p.evaluate(() => { const t = document.querySelector('.typing'); return t.value.slice(t.selectionStart, t.selectionEnd); }), '  <b>x');
+  assert.equal(await p.textContent('.row-line.look .n'), '14');
+  await p.keyboard.press('Control+z'); assert.match(await typing(p).inputValue(), /end<\/p>/); assert.doesNotMatch(await typing(p).inputValue(), /<b>x/);
+  await typing(p).fill('<p>a</p>'); await typing(p).press('Home'); await p.keyboard.press('Tab'); assert.equal(await typing(p).inputValue(), '  <p>a</p>');
+  await p.keyboard.press('Shift+Tab'); assert.equal(await typing(p).inputValue(), '<p>a</p>');
+  await p.keyboard.press('Escape'); await p.keyboard.press('Tab'); assert.equal(await typing(p).evaluate((t) => t === document.activeElement), false);
+  assert.deepEqual(p.errors, []);
+});
+
+test('nothing typed by hand can run, load from elsewhere, or break the preview', async () => {
+  const p = await write(), sent = new Set(), web = (r) => /^http/.test(r.url());
+  p.on('request', (r) => web(r) && sent.add(r.url())); // ones the preview's own rule stops are reported too, as failed for that reason
+  p.on('requestfailed', (r) => web(r) && r.failure().errorText === 'csp' && sent.delete(r.url()));
+  await typing(p).fill(['<script>parent.hacked = 1</script><img src="x" alt="a" onerror="parent.hacked = 1"><svg onload="parent.hacked = 1"></svg>', '<iframe src="https://example.com"></iframe><meta http-equiv="refresh" content="0;url=https://example.com">',
+    '<link rel="stylesheet" href="https://example.com/a.css"><img src="https://example.com/b.png" srcset="https://example.com/c.png" alt="b"><style>@import "https://example.com/d.css"; body { background: url(https://example.com/e.png) }</style>', '</body></html><h1>Still here</h1><video src="https://example.com/v.mp4" autoplay></video>'].join('\n'));
+  await p.waitForTimeout(500);
+  assert.equal(await h1(p), 'Still here'); assert.equal(await p.evaluate(() => window.hacked), undefined); assert.deepEqual([...sent], []);
+  await typing(p).fill('<h1>And after</h1>'); assert.equal(await h1(p), 'And after');
+});

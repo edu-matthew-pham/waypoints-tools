@@ -1,0 +1,85 @@
+// Writing a page's HTML by hand. The student's lines sit between the page's own ones, which show in grey and can't be
+// changed. The coloured text is drawn under a see-through text box laid exactly over it, so typing is the browser's own.
+import { h } from './dom.js';
+import { checkHtml } from '../core/check.js';
+import { isWritten, pageHtml, writtenAt } from '../core/generate.js';
+import { commit, page, pick } from '../state.js';
+import { colourHtml } from './code.js';
+
+let area, box, shade, top, bottom, list, scroller, burst = 0, last = 0, wait, found = [];
+
+export function mountWrite(el) {
+  area = el;
+  box = h('textarea', { class: 'typing', 'aria-label': 'Your HTML', 'aria-describedby': 'write-keys', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', wrap: 'soft', oninput: typed, onkeydown: keys });
+  box.setAttribute('autocorrect', 'off');
+  shade = h('div', { class: 'shade', 'aria-hidden': 'true' }); top = h('div', { class: 'fixed' }); bottom = h('div', { class: 'fixed' });
+  list = h('ul', { class: 'found', 'aria-live': 'polite', 'aria-label': 'Things to check' });
+  scroller = h('div', { class: 'paper' }, top, h('div', { class: 'yours' }, shade, box), bottom);
+  area.append(h('div', { class: 'write-head' }, h('h2', {}, 'Your HTML'), h('p', { class: 'hint', id: 'write-keys' }, 'Type between the grey lines. Tab indents; press Escape then Tab to leave.')), scroller, list);
+}
+
+// A pause or a new line starts a new undo step, so Undo takes back a bit at a time
+function typed(e) {
+  const now = Date.now();
+  if (now - last > 1200 || e?.inputType === 'insertLineBreak' || /Paste|Cut|Drop/.test(e?.inputType || '')) burst++;
+  last = now;
+  commit(() => { page().html = box.value; }, { key: 'html' + burst });
+}
+let leaving = false;
+function keys(e) {
+  if (e.key === 'Escape') { leaving = true; return; }
+  const out = leaving; leaving = false;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const { selectionStart: a, selectionEnd: b, value } = box, line = value.lastIndexOf('\n', a - 1) + 1;
+  if (e.key === 'Enter') { // keep the indent of the line above
+    e.preventDefault(); insert('\n' + /^[ \t]*/.exec(value.slice(line, a))[0], a, b); burst++; return;
+  }
+  if (e.key !== 'Tab' || out) return;
+  e.preventDefault(); burst++;
+  if (a === b && !e.shiftKey) return insert('  ', a, b);
+  const end = Math.max(line, value[b - 1] === '\n' && b > a ? b - 1 : b), was = value.slice(line, end), now = e.shiftKey ? was.replace(/^( {1,2}|\t)/gm, '') : was.replace(/^(?=.)/gm, '  ');
+  box.setRangeText(now, line, end, 'preserve');
+  if (a !== b) box.setSelectionRange(line, line + now.length);
+  typed();
+}
+function insert(text, a, b) { box.setRangeText(text, a, b, 'end'); typed(); keepInView(); }
+
+export function renderWrite(moved) {
+  const p = page(), on = isWritten(p);
+  area.hidden = !on;
+  if (!on) return;
+  if (box.value !== p.html) { // undone, or another page: put the caret where it changed
+    const was = box.value, now = p.html, most = Math.min(was.length, now.length); let tail = 0;
+    while (tail < most && was.at(-1 - tail) === now.at(-1 - tail)) tail++;
+    box.value = now; box.setSelectionRange(now.length - tail, now.length - tail); burst++;
+  }
+  const { lines } = pageHtml(p), [from, to] = writtenAt(p);
+  const row = (l, i) => h('div', { class: 'row-line', 'data-line': i + 1 }, h('span', { class: 'n' }, String(i + 1)), h('span', { class: 't' }, ...colourHtml(l.text), l.text ? '' : '\u200b'));
+  top.replaceChildren(...lines.slice(0, from).map(row));
+  shade.replaceChildren(...lines.slice(from, to).map((l, i) => row(l, i + from)));
+  bottom.replaceChildren(...lines.slice(to).map((l, i) => row(l, i + to)));
+  mark();
+  clearTimeout(wait); wait = setTimeout(check, moved === 'now' ? 0 : 700); // not while they're half way through a tag
+}
+function check() { if (!isWritten(page())) return; found = checkHtml(page().html); mark(); show(); }
+const MOST = 4;
+function mark() { const bad = new Set(found.map((f) => f.line)); [...shade.children].forEach((r, i) => r.classList.toggle('look', bad.has(i + 1))); }
+function show() {
+  const from = writtenAt(page())[0];
+  const items = found.slice(0, MOST).map((f) => h('li', {}, h('button', { type: 'button', onclick: () => goTo(f.line) }, h('strong', {}, `Line ${f.line + from}`), ' ', f.text)));
+  if (found.length > MOST) items.push(h('li', { class: 'hint' }, `And ${found.length - MOST} more. Fixing the first often clears others.`));
+  const next = items.length ? items : [h('li', { class: 'hint' }, 'No common mistakes found.')];
+  if (next.map((x) => x.textContent).join('|') !== [...list.children].map((x) => x.textContent).join('|')) list.replaceChildren(...next);
+}
+function goTo(line) {
+  const at = box.value.split('\n').slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0);
+  box.focus({ preventScroll: true }); box.setSelectionRange(at, at + box.value.slice(at).split('\n')[0].length); keepInView();
+}
+function keepInView() { // the box is as tall as its words, so it's the paper round it that scrolls
+  const r = shade.children[box.value.slice(0, box.selectionEnd).split('\n').length - 1]?.getBoundingClientRect(), s = scroller.getBoundingClientRect();
+  if (!r) return;
+  if (r.bottom > s.bottom - 10) scroller.scrollTop += r.bottom - s.bottom + 30; else if (r.top < s.top + 10) scroller.scrollTop -= s.top - r.top + 30;
+}
+
+const STARTER = '<h1>My page</h1>\n<p>Write something here.</p>\n';
+export const startWriting = () => { commit(() => { page().html = STARTER; }, { message: 'Type in the box on the left. The page changes as you go.' }); pick(null); box.focus(); };

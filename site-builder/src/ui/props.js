@@ -1,5 +1,6 @@
 // The properties panel for what's picked, or for the page when nothing is.
 import { h } from './dom.js';
+import { isWritten } from '../core/generate.js';
 import { TYPES, describe, holds } from '../core/types.js';
 import { PICTURES } from '../core/pictures.js';
 import { COLOURS, CORNERS, HEADINGS, STYLES, changed, choose, lookVars, mainShows } from '../core/looks.js';
@@ -52,7 +53,7 @@ export function renderProps(force = false) {
   shown = key;
   if (!n) {
     const p = page();
-    return area.replaceChildren(h('h2', {}, 'Page'), h('p', { class: 'about' }, 'Everything in the outline sits inside the page’s <body>.'),
+    return area.replaceChildren(h('h2', {}, 'Page'), h('p', { class: 'about' }, isWritten(p) ? 'You’re writing this page’s HTML. To build one from components instead, press New.' : 'Everything in the outline sits inside the page’s <body>.'),
       textField('Page title', 'title', () => p.title, (v) => commit(() => { page().title = v; }, { key: 'title' }), 'Shown on the browser tab and in search results.'),
       textField('Site name', 'name', () => state.project.name, (v) => commit(() => { state.project.name = v; }, { key: 'name' }), 'Used to name your download.'),
       ...lookFields());

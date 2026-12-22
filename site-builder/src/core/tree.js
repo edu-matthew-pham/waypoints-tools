@@ -1,13 +1,14 @@
 // The project (the true record of a site) and moves on its page outline. No DOM. Moves change the page they're given
 // and return the moved or added node, or null with nothing changed.
 //
-//   { tool: 'site-builder', version: 1, name, look, pages: [{ id, name, file, title, children: [node] }] }
+//   { tool: 'site-builder', version: 2, name, look, pages: [{ id, name, file, title, children: [node] }] }
+//   A page the student writes by hand has its HTML too: { …, html: '<h1>…' }, and no children.
 //   node: { id, type, props, children? }     (children only on types that hold something)
 import { LAYOUTS, TYPES, holds, whyNot } from './types.js';
 import { PICTURES } from './pictures.js';
 import { newLook, readLook } from './looks.js';
 
-export const VERSION = 1;
+export const VERSION = 2; // 2: written pages. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -233,5 +234,6 @@ export function readProject(data) {
   });
   const text = (v, or) => (typeof v === 'string' ? v : or);
   return { tool: 'site-builder', version: VERSION, name: text(data.name, 'My site'), look: readLook(data.look),
-    pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: i ? `${slug(text(p?.name, '')) || 'page'}-${i + 1}.html` : 'index.html', title: text(p?.title, 'My site'), children: nodes(p?.children, 'page', new Set()) })) };
+    pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: i ? `${slug(text(p?.name, '')) || 'page'}-${i + 1}.html` : 'index.html', title: text(p?.title, 'My site'),
+      ...(typeof p?.html === 'string' ? { html: p.html.replace(/\r\n?/g, '\n').slice(0, 200000), children: [] } : { children: nodes(p?.children, 'page', new Set()) }) })) };
 }

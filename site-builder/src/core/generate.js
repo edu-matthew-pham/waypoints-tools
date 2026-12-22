@@ -36,6 +36,21 @@ const TAGS = {
   footer: (n) => [`<footer class="site-footer"${idAttr(n)}>`, null, '</footer>'],
 };
 
+// ---- Pages written by hand ----
+export const isWritten = (page) => typeof page.html === 'string';
+// Which lines of the page are the student's: [first, one past the last], from 0
+export const writtenAt = (page) => { const { lines } = pageHtml(page), from = lines.findIndex((l) => l.text === '<body>') + 1; return [from, from + page.html.split('\n').length]; };
+// What a written page uses, as if they were outline types, so style.css gets the rules for a tag or a class typed by hand
+const CLASSES = { button: 'button', hero: 'hero', 'hero-centred': 'hero', row: 'row', 'row-middle': 'row', column: 'column', 'card-row': 'cards', card: 'card', 'site-footer': 'footer' };
+function* usedIn(html) {
+  for (const [, name, rest] of html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<([a-z][a-z0-9]*)\b([^<>]*)>/gi)) {
+    if (name.toLowerCase() === 'img') yield { type: 'image', props: { picture: Object.keys(PICTURES).find((id) => rest.includes(`"${pictureFile(id)}"`) || rest.includes(`'${pictureFile(id)}'`)) } };
+    const list = /\sclass\s*=\s*["']?([^"'>]*)/i.exec(rest)?.[1].split(/\s+/) || [];
+    for (const type of new Set(list.filter((c) => Object.hasOwn(CLASSES, c)).map((c) => CLASSES[c]))) yield { type, props: { layout: list.includes('hero-centred') ? 'centred' : '', align: list.includes('row-middle') ? 'middle' : '' } };
+  }
+}
+const everything = (project) => project.pages.flatMap((p) => (isWritten(p) ? [...usedIn(p.html)] : [...walk(p)].map((f) => f.node)));
+
 // Lines of { text, node } plus where each node's code starts and ends (line numbers from 0, both included).
 export function pageHtml(page) {
   const lines = [], ranges = {};
@@ -53,8 +68,8 @@ export function pageHtml(page) {
   put(1, `<title>${escapeText(page.title) || 'My site'}</title>`);
   put(1, '<link rel="stylesheet" href="css/style.css">');
   put(0, '</head>'); put(0, '<body>');
-  nodes(page.children, 1);
-  if (lines.at(-1).text !== '<body>') put(0, '');
+  if (isWritten(page)) for (const text of page.html.split('\n')) put(0, text); // exactly as typed
+  else { nodes(page.children, 1); if (lines.at(-1).text !== '<body>') put(0, ''); }
   put(0, '</body>'); put(0, '</html>');
   return { lines, ranges };
 }
@@ -194,7 +209,7 @@ img {
 
 // Which sections a project uses, and how many things use each: Map(name -> count)
 export function cssInUse(project) {
-  const nodes = project.pages.flatMap((p) => [...walk(p)].map((f) => f.node)), out = new Map();
+  const nodes = everything(project), out = new Map();
   for (const s of SECTIONS) {
     const used = nodes.filter((n) => s.types.includes(n.type)), varied = s.variant ? used.filter(s.variant.when) : [];
     if (used.length) out.set(s.name, used.length);
@@ -213,7 +228,7 @@ export function cssNews(before, after) {
 
 // Lines of { text, types } (types: what in the outline that line styles; empty for the theme and whole-page rules).
 export function siteCss(project) {
-  const nodes = project.pages.flatMap((p) => [...walk(p)].map((f) => f.node));
+  const nodes = everything(project);
   const lines = [];
   const put = (css, types = []) => { if (lines.length) lines.push({ text: '', types: [] }); css.split('\n').forEach((text) => lines.push({ text, types })); };
   put(theme(project.look)); put(BASE);
@@ -229,7 +244,7 @@ export const linesToText = (lines) => lines.map((l) => l.text).join('\n') + '\n'
 
 // Everything in the exported website: [{ name, text }]
 export function siteFiles(project) {
-  const pictures = new Set(project.pages.flatMap((p) => [...walk(p)].filter((f) => f.node.type === 'image').map((f) => f.node.props.picture)));
+  const pictures = new Set(everything(project).filter((n) => n.type === 'image' && n.props.picture).map((n) => n.props.picture));
   return [
     ...project.pages.map((p) => ({ name: p.file, text: linesToText(pageHtml(p).lines) })),
     { name: 'css/style.css', text: linesToText(siteCss(project)) },
