@@ -894,6 +894,10 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.8.5 (22 Dec 2026):** Guide me through this step no longer lets go as the last letter of a value is typed. It looked at
+Add before the box had switched it back on, took it for one that can't be used and handed back. Lesson audit, 102 open
+steps: led all the way 14 → 57, handed back 66 → 24. The audit now reports letting go with Add ready as a problem.
+
 **2.8.4 (22 Dec 2026):** the top bar no longer moves an item into ⋯ More when everything would fit without the ⋯ button
 (it counted the button's own width too early).
 

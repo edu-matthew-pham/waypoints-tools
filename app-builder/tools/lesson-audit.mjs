@@ -98,9 +98,11 @@ for (const [slug, files] of Object.entries(all)) {
           const r = await followRing(p, { maxMoves: 200, pause: 250 });
           // built: led all the way. Handed back: the ring stopped and the card gives the student's turn (Guide me only
           // adds events, conditions and actions; anything else is theirs). A loop or an error is a problem.
-          const loop = /^repeats|^too many/.test(r.stop), problem = loop || p.errors.length;
+          // So is letting go with a box open that's ready to press Add (2.8.5: it did, on the last letter typed).
+          const early = !r.built && await p.evaluate(() => [...document.querySelectorAll("dialog[open] [data-ab='done']")].some((b) => !b.disabled));
+          const loop = /^repeats|^too many/.test(r.stop), problem = loop || early || p.errors.length;
           if (r.built && !problem) gmBuilt++; else if (problem) gmBad++; else gmBack++;
-          line = `  ${problem ? '✗' : r.built ? '✓' : '·'} ${s.title}: Guide me ${r.built ? 'built it' : loop ? 'LOOPS ' + r.stop : 'handed back (' + r.stop + ')'} (${r.moves} moves)${p.errors.length ? ' errors: ' + p.errors.slice(0, 2).join(' | ') : ''}`;
+          line = `  ${problem ? '✗' : r.built ? '✓' : '·'} ${s.title}: Guide me ${r.built ? 'built it' : loop ? 'LOOPS ' + r.stop : early ? 'LET GO with Add ready (' + r.stop + ')' : 'handed back (' + r.stop + ')'} (${r.moves} moves)${p.errors.length ? ' errors: ' + p.errors.slice(0, 2).join(' | ') : ''}`;
         }
       } catch (e) { gmBad++; line = `  ✗ ${s.title}: Guide me: the audit couldn't run it (${String(e.message).split('\n')[0]})`; }
       finally { await p.context().close(); }

@@ -780,7 +780,8 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       if (type === 'pointerdown' && e.target instanceof HTMLSelectElement) selWas.set(e.target, e.target.value);
     }, { capture: true, passive: false });
   }
-  document.addEventListener('input', (e) => { if (cur && e.target === cur.el) { typedIn = e.target; place(); } }, true);
+  // after the box's own check of what was typed, which is what switches Add and Done on (this listener runs before it)
+  document.addEventListener('input', (e) => { if (cur && e.target === cur.el) { typedIn = e.target; setTimeout(place, 0); } }, true);
   document.addEventListener('focusin', (e) => { if (e.target instanceof HTMLSelectElement) selWas.set(e.target, e.target.value); }, true);
   // an earlier box in this step's clip that already says exactly what the lesson typed (the ring has moved on to Done)
   const doneBox = (n) => tutorial.steps[at].targets.slice(0, ptr + 1).some((x) => x.action === 'type' && named(n, parseSel(x.selector).css) && matches(n, x.text));
