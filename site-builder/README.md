@@ -23,6 +23,8 @@ Builder is for events and state, Site Builder is for structure and flow. Not on 
   Arrow keys alone walk the outline. Delete removes, Enter goes to the properties, Ctrl + Z undoes.
 - Picking in the outline, the preview or the code marks the same thing in all three.
 - The site is kept in this browser (localStorage). There's no Save or Open yet.
+- **Side by side:** add a layout and fill its columns, or pick something that's already there and use **Put in a row** in the
+  properties. Removing a row keeps what was in it.
 - **Export website** downloads `index.html`, `css/style.css` and the pictures used, in `images/`.
 
 ## Layout
@@ -59,6 +61,10 @@ from it and never read back.
 - **Outlines, slots and lines are drawn over the preview**, never in the page, so they can't reach the code.
 - **The preview runs no scripts.** Its frame is sandboxed, what students type is always text, and links to `javascript:`
   and similar become `#`.
+- **A row is always side by side**, all the same width, and stacks at one media query. (A card row fits as many as it can and
+  wraps.) So "3 columns" is three columns. The layouts in the Add menu are only a row with something in it.
+- **One fixed class per kind of thing**; a variation is a second class (`row row-middle`). Nothing is generated for a single
+  element, and ids are only there when a student names a section to link to.
 - **CSS is only written for what's used**, so adding a hero adds the hero's rules, and a fourth card adds nothing.
 
 ## Working on it

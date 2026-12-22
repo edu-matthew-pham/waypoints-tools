@@ -4,7 +4,7 @@
 import { h } from './dom.js';
 import { linesToText, pageHtml, siteCss } from '../core/generate.js';
 import { PICTURES } from '../core/pictures.js';
-import { TYPES, holds, whyNot } from '../core/types.js';
+import { LAYOUTS, TYPES, holds, whyNot } from '../core/types.js';
 import { addAt, dropAim, find, walk } from '../core/tree.js';
 import { addZone, dragFrom, dragging } from './drag.js';
 import { focusPicked } from './outline.js';
@@ -58,7 +58,7 @@ export function renderPreview() {
   for (const img of html.images) img.setAttribute('src', dataUrl[img.getAttribute('src')] || '');
   styles[0].textContent = linesToText(siteCss(state.project));
   // an empty container has no height to point at, so while outlines show it gets some (here only, never in the code)
-  styles[1].textContent = outlines ? '.hero:empty, .card-row:empty, .card:empty, .site-footer:empty, ul:empty, ol:empty { min-height: 4rem; }' : '';
+  styles[1].textContent = outlines ? '.hero:empty, .card-row:empty, .card:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }' : '';
   doc.body.replaceChildren(...[...html.body.childNodes].map((n) => doc.importNode(n, true)));
   byElement = new Map(); byId = new Map();
   const match = (els, nodes) => nodes.forEach((n, i) => { byElement.set(els[i], n.id); byId.set(n.id, els[i]); if (n.children) match(els[i].children, n.children); });
@@ -75,7 +75,7 @@ function fit() {
 }
 
 // Outlines round the containers, each with its name, which is also a handle: click it to pick, drag it to move
-const GAP = { hero: 4, cards: 8, card: 0, footer: 4, list: 2 };
+const GAP = { hero: 4, cards: 8, card: 0, footer: 4, list: 2, row: 14, column: 8 }, RIGHT = ['cards', 'row']; // (named on the right, clear of the first thing in it)
 function drawOutlines() {
   marks.replaceChildren();
   if (!outlines) return;
@@ -86,8 +86,8 @@ function drawOutlines() {
     const r = rectOf(node.id), g = GAP[node.type];
     marks.append(h('div', { class: 'mark', style: place({ left: r.left - g, top: r.top - g, width: r.width + 2 * g, height: r.height + 2 * g }) },
       bare && h('span', { class: 'bare' }, 'Drop something here')),
-    h('span', { class: 'handle' + (node.type === 'cards' ? ' right' : ''), 'data-handle': node.id, title: 'Click to pick, drag to move',
-      style: node.type === 'cards' ? `left:${r.right - 10}px;top:${r.top - g}px` : `left:${r.left + 10}px;top:${r.top - g}px` }, TYPES[node.type].label));
+    h('span', { class: 'handle' + (RIGHT.includes(node.type) ? ' right' : ''), 'data-handle': node.id, title: 'Click to pick, drag to move',
+      style: RIGHT.includes(node.type) ? `left:${r.right - 10}px;top:${r.top - g}px` : `left:${r.left + 10}px;top:${r.top - g}px` }, TYPES[node.type].label));
   }
 }
 const place = (r) => `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
@@ -121,7 +121,7 @@ const sameRow = (a, b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) 
 function sideways(id) {
   const { siblings, index, parent } = find(page(), id), r = rectOf(id);
   if ([siblings[index - 1], siblings[index + 1]].some((n) => n && sameRow(r, rectOf(n.id)))) return true;
-  return parent?.type === 'cards' && siblings.some((n, i) => i && sameRow(rectOf(n.id), rectOf(siblings[i - 1].id)));
+  return ['cards', 'row'].includes(parent?.type) && siblings.some((n, i) => i && sameRow(rectOf(n.id), rectOf(siblings[i - 1].id)));
 }
 const sideAt = (id, x, y) => { const r = rectOf(id); return (sideways(id) ? x < (r.left + r.right) / 2 : y < (r.top + r.bottom) / 2) ? 'before' : 'after'; };
 // The line for "before" or "after" something: halfway to its neighbour, or just outside it at an end or a wrap
@@ -200,11 +200,12 @@ function hideSlot(at_once = false) {
 }
 function openMenu() {
   const parent = slot.parent ? find(page(), slot.parent).node.type : 'page', { index } = slot, into = slot.parent;
-  menu.replaceChildren(...holds(parent).map((type) => h('button', { role: 'menuitem', type: 'button', 'data-slot-add': type, onclick: () => {
+  const choices = holds(parent).flatMap((type) => (type === 'row' ? Object.entries(LAYOUTS).map(([k, l]) => [type, l.label, k]) : [[type, TYPES[type].label]]));
+  menu.replaceChildren(...choices.map(([type, label, layout]) => h('button', { role: 'menuitem', type: 'button', 'data-slot-add': layout || type, onclick: () => {
     closeMenu();
-    commit(() => { state.picked = addAt(page(), type, into, index).id; }, { message: `Added: ${TYPES[type].label}.` });
+    commit(() => { state.picked = addAt(page(), type, into, index, layout).id; }, { message: `Added: ${label}.` });
     focusPicked();
-  } }, TYPES[type].label)));
+  } }, label)));
   menu.hidden = false;
   const left = Math.min(plus.offsetLeft + 18, cover.clientWidth - menu.offsetWidth - 6), low = scroller.scrollTop + scroller.clientHeight - menu.offsetHeight - 6;
   menu.style.left = Math.max(6, left) + 'px'; menu.style.top = Math.max(scroller.scrollTop + 6, Math.min(plus.offsetTop, low)) + 'px';

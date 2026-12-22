@@ -2,7 +2,7 @@
 // pointed at, or inside it with Shift. Pointer events rather than the browser's own drag and drop: Shift can be read at any
 // moment, the label can say what will happen before letting go, and it works by touch (press and hold).
 import { h } from './dom.js';
-import { TYPES, describe } from '../core/types.js';
+import { LAYOUTS, TYPES, describe } from '../core/types.js';
 import { drop, dropAim, find } from '../core/tree.js';
 import { commit, page, say, state } from '../state.js';
 
@@ -57,7 +57,7 @@ const nodeOf = (what) => what.id && find(page(), what.id)?.node;
 function begin(what, x, y, shift) {
   const n = nodeOf(what);
   if (what.id && !n) return;
-  now = { what, x, y, shift, zone: null, aim: null, ghost: h('div', { class: 'ghost' }, h('strong', {}, n ? describe(n) : TYPES[what.type].label), h('span'), h('small')) };
+  now = { what, x, y, shift, zone: null, aim: null, ghost: h('div', { class: 'ghost' }, h('strong', {}, n ? describe(n) : (LAYOUTS[what.layout] || TYPES[what.type]).label), h('span'), h('small')) };
   document.body.append(now.ghost); document.body.classList.add('dragging');
   aim();
   const edge = () => { // near the top or bottom of a list or the preview, scroll it

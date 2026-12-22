@@ -9,7 +9,10 @@
 //   fields    what the properties panel edits: { name, label, kind: text | long | choice | picture | link | anchor }
 //   start()   a new one's props and children
 
+//   flow      'inline' if it sits in the line with its neighbours (everything else is a block, on its own line)
+
 const BASIC = ['heading', 'paragraph', 'image', 'list', 'link', 'button'];
+const WITH_ROWS = [...BASIC, 'row'];
 
 export const TYPES = {
   heading: {
@@ -38,22 +41,32 @@ export const TYPES = {
     start: () => ({ props: { text: 'New item' } }),
   },
   link: {
-    label: 'Link', group: 'element', about: 'Text that goes somewhere when it’s clicked.',
+    label: 'Link', group: 'element', flow: 'inline', about: 'Text that goes somewhere when it’s clicked.',
     fields: [{ name: 'text', label: 'Text', kind: 'text' }, { name: 'href', label: 'Goes to', kind: 'link' }],
     start: () => ({ props: { text: 'Find out more', href: 'https://example.com' } }),
   },
   button: {
-    label: 'Button', group: 'element', about: 'A link that looks like a button. In HTML, something that takes you somewhere is a link (<a>), even when it looks like a button.',
+    label: 'Button', group: 'element', flow: 'inline', about: 'A link that looks like a button. In HTML, something that takes you somewhere is a link (<a>), even when it looks like a button.',
     fields: [{ name: 'text', label: 'Text', kind: 'text' }, { name: 'href', label: 'Goes to', kind: 'link' }],
     start: () => ({ props: { text: 'Click me', href: 'https://example.com' } }),
   },
   hero: {
-    label: 'Hero', group: 'component', component: 'Hero', about: 'The big opening section: what the page is about and what to do first.', holds: BASIC,
+    label: 'Hero', group: 'component', component: 'Hero', about: 'The big opening section: what the page is about and what to do first.', holds: WITH_ROWS,
     fields: [{ name: 'layout', label: 'Layout', kind: 'choice', options: [['left', 'Left'], ['centred', 'Centred']] }, { name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }],
     start: () => ({ props: { layout: 'left', anchor: '' }, children: [
       { type: 'heading', props: { text: 'Say what your site is about', level: '1' } },
       { type: 'paragraph', props: { text: 'One or two sentences that make someone want to keep reading.' } },
       { type: 'button', props: { text: 'Find out more', href: 'https://example.com' } }] }),
+  },
+  row: {
+    label: 'Row', comment: 'Layout: Row', about: 'Puts what’s in it side by side, all the same width. On a small screen they stack.', holds: [...BASIC, 'column'],
+    fields: [{ name: 'align', label: 'Line up', kind: 'choice', options: [['top', 'Tops'], ['middle', 'Middles']] }],
+    start: () => ({ props: { align: 'top' }, children: [] }),
+  },
+  column: {
+    label: 'Column', about: 'One part of a row. What’s in it stacks, as it does on the page.', holds: WITH_ROWS,
+    fields: [],
+    start: () => ({ props: {}, children: [] }),
   },
   cards: {
     label: 'Card row', group: 'component', component: 'Card row', about: 'Cards side by side. They wrap onto new lines on a small screen.', holds: ['card'],
@@ -67,7 +80,7 @@ export const TYPES = {
     start: () => card('hills', 'Green hills under a morning sun', 'New card'),
   },
   footer: {
-    label: 'Footer', group: 'component', component: 'Footer', about: 'The end of the page: who made it, and useful links.', holds: BASIC,
+    label: 'Footer', group: 'component', component: 'Footer', about: 'The end of the page: who made it, and useful links.', holds: WITH_ROWS,
     fields: [{ name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }],
     start: () => ({ props: { anchor: '' }, children: [{ type: 'paragraph', props: { text: 'Made by me' } }] }),
   },
@@ -88,7 +101,17 @@ export function describe(node) {
   return TYPES[node.type].label + (text ? ` “${text.length > 22 ? text.slice(0, 20).trimEnd() + '…' : text}”` : '');
 }
 
-export const PAGE_HOLDS = [...BASIC, 'hero', 'cards', 'footer'];
+// Ready-made rows for the Add menu: each is a row with something in it, nothing more
+const column = (...children) => ({ type: 'column', props: {}, children });
+export const LAYOUTS = {
+  columns2: { label: '2 columns', about: 'Two empty columns side by side, to fill.', start: () => ({ props: { align: 'top' }, children: [column(), column()] }) },
+  columns3: { label: '3 columns', about: 'Three empty columns side by side, to fill.', start: () => ({ props: { align: 'top' }, children: [column(), column(), column()] }) },
+  pictureText: { label: 'Picture + text', about: 'A picture with a heading and writing beside it.', start: () => ({ props: { align: 'middle' }, children: [
+    { type: 'image', props: { picture: 'hills', alt: 'Green hills under a morning sun' } },
+    column({ type: 'heading', props: { text: 'New heading', level: '2' } }, { type: 'paragraph', props: { text: 'Write something here.' } })] }) },
+};
+
+export const PAGE_HOLDS = [...WITH_ROWS, 'hero', 'cards', 'footer'];
 export const holds = (type) => (type === 'page' ? PAGE_HOLDS : TYPES[type]?.holds);
 
 // '' if `child` can go straight inside `parent`, or the reason it can't, in plain words.
@@ -97,6 +120,9 @@ export function whyNot(parent, child) {
   const c = TYPES[child].label.toLowerCase();
   if (child === 'item') return 'A list item only goes in a list.';
   if (child === 'card') return 'A card only goes in a card row.';
+  if (child === 'column') return 'A column only goes in a row.';
+  if (child === 'row' && parent === 'card') return 'A card is too narrow to split into a row.';
+  if (child === 'row' && parent === 'row') return 'Put it in a column of the row.';
   if (TYPES[child].group === 'component') return `A ${c} is a whole section, so it goes straight on the page.`;
   if (parent === 'cards') return `A card row only holds cards. Put the ${c} inside a card.`;
   if (parent === 'list') return 'A list only holds list items.';

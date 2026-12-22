@@ -125,12 +125,12 @@ test('dragging in the preview: what lands is always what the label said', async 
   const p = await open({ example: true, view: [1500, 1700] });
   // a second button and a link beside the first, and an empty card, so side-by-side and empty places are swept too
   await item(p, 'See what we do').click();
-  await p.click('.tile[data-add=button]'); await p.click('.tile[data-add=link]');
+  await p.click('.tile[data-add=button]'); await p.click('.tile[data-add=link]'); await p.click('.tile[data-layout=pictureText]');
   await p.locator('[role=treeitem]:has(code:text-is("article.card"))').last().click();
   for (let i = 0; i < 3; i++) { await item(p, ['Green hills', 'Explore', 'Take a longer'][i]).click(); await p.keyboard.press('Delete'); }
   await p.locator('.scroller').evaluate((s) => { s.scrollTop = 0; });
   const area = await p.locator('.cover').boundingBox(), start = JSON.stringify(await saved(p)), seen = { before: 0, after: 0, inside: 0, none: 0 };
-  const sources = [p.locator('.tile[data-add=paragraph]'), p.locator('.tile[data-add=hero]'), p.locator('.handle', { hasText: /^Card$/ }).first(), p.locator('.handle', { hasText: 'Footer' })];
+  const sources = [p.locator('.tile[data-add=paragraph]'), p.locator('.tile[data-layout=columns2]'), p.locator('.handle', { hasText: /^Column$/ }).first(), p.locator('.tile[data-add=hero]'), p.locator('.handle', { hasText: /^Card$/ }).first(), p.locator('.handle', { hasText: 'Footer' })];
   let n = 0;
   for (const shift of [false, true]) for (const source of sources) for (let fy = 0.03; fy < 1; fy += 0.085) {
     const fx = [0.07, 0.31, 0.5, 0.74, 0.95][n++ % 5], from = await centre(source);
@@ -167,6 +167,44 @@ test('the drop line is upright between things side by side and flat between stac
   b = await card(0);
   await carry(p, await centre(handle), b.x + b.width / 2, b.y + b.height - 6); assert.equal(await shape(), 'flat');
   await p.keyboard.press('Escape'); await letGo(p);
+  assert.deepEqual(p.errors, []);
+});
+
+test('rows: drag in a layout, fill its columns, and it stacks on a narrow screen', async () => {
+  const p = await open({ example: true, view: [1700, 1300] });
+  const tile = (s) => centre(p.locator(`.tile${s}`)), hero = await frame(p).locator('.hero').boundingBox();
+  assert.equal((await carry(p, await tile('[data-layout=columns2]'), hero.x + 200, hero.y + hero.height - 8)).text, 'After Hero'); await letGo(p);
+  assert.equal(await p.locator('.bare').count(), 2);
+  for (const [n, what] of [[0, 'image'], [0, 'paragraph']]) { // always the first empty one left
+    const to = await centre(p.locator('.bare').nth(n));
+    assert.equal((await carry(p, await tile(`[data-add=${what}]`), to.x, to.y)).text, 'Inside Column'); await letGo(p);
+  }
+  assert.deepEqual((await outline(p)).slice(5, 10), ['2 Row', '3 Column', '4 Image', '3 Column', '4 Paragraph']);
+  const box = (n) => frame(p).locator('.column').nth(n).boundingBox();
+  let [a, b] = [await box(0), await box(1)];
+  assert.ok(b.x > a.x + a.width - 1 && Math.abs(a.y - b.y) < 1, 'side by side');
+  await p.setViewportSize({ width: 1010, height: 1300 }); await p.waitForTimeout(150);
+  [a, b] = [await box(0), await box(1)];
+  assert.ok(Math.abs(a.x - b.x) < 1 && b.y > a.y + a.height - 1, 'stacked');
+  // three columns are three across on an ordinary school laptop
+  await p.setViewportSize({ width: 1366, height: 768 }); await p.click('[data-do=new]'); await p.click('.tile[data-layout=columns3]');
+  const tops = await frame(p).locator('.column').evaluateAll((l) => l.map((c) => c.getBoundingClientRect().top));
+  assert.deepEqual(tops, [tops[0], tops[0], tops[0]]);
+  assert.deepEqual(p.errors, []);
+});
+
+test('rows: put two things that are already there side by side, and undo that', async () => {
+  const p = await open({ view: [1500, 900] });
+  await p.click('.tile[data-add=image]'); await p.click('.tile[data-add=paragraph]');
+  assert.match(await p.textContent('.flow'), /^Block/);
+  await p.click('[data-row-with=above]');
+  assert.deepEqual(await outline(p), ['1 Page', '2 Row', '3 Image', '3 Paragraph']);
+  await item(p, 'Write something').click();
+  assert.match(await p.textContent('.flow'), /puts it beside its neighbours/);
+  await p.locator('[role=treeitem]:has(code:text-is("div.row"))').click(); await p.click('[data-do=unrow]');
+  assert.deepEqual(await outline(p), ['1 Page', '2 Image', '2 Paragraph']);
+  await p.click('.tile[data-add=button]');
+  assert.match(await p.textContent('.flow'), /^Inline/);
   assert.deepEqual(p.errors, []);
 });
 

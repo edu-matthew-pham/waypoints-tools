@@ -9,11 +9,13 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.2.0** Building in the preview: container outlines, + slots, and dragging (beside, or inside with Shift), the same in
   the outline. Press and hold to drag by touch.
 
+- **0.3.0** Rows and columns: 2 columns, 3 columns, picture + text; Put in a row; a block or inline note.
+
 ## Next (v1)
 - Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now
 - Outline: cards folded to start with; a wider code panel
 - Pages and links between them; navbar, gallery, text section, table, form
-- Containers and the layout picker; preview widths; box-model panel
+- More layouts as they're asked for; preview widths; box-model panel
 - More themes and starter templates; picture uploads, the library and web links
 - Save and Open a project file; share by link; learning and clean export; levels
 - App Builder apps in a page (`../app-builder/app-player.js`)

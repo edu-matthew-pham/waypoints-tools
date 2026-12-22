@@ -1,8 +1,8 @@
 // The properties panel for what's picked, or for the page when nothing is.
 import { h } from './dom.js';
-import { TYPES, holds } from '../core/types.js';
+import { TYPES, describe, holds } from '../core/types.js';
 import { PICTURES } from '../core/pictures.js';
-import { find, setProp, walk } from '../core/tree.js';
+import { find, putInRow, removeRow, rowPartners, setProp, walk } from '../core/tree.js';
 import { commit, page, pickedNode, say, state } from '../state.js';
 import { addNode } from './outline.js';
 
@@ -49,6 +49,12 @@ export function renderProps(force = false) {
     return textField(f.label, f.name, () => value, set(f.name), f.hint);
   };
   const only = holds(n.type)?.length === 1 ? holds(n.type)[0] : null;
-  area.replaceChildren(h('h2', {}, t.label), h('p', { class: 'about' }, t.about), ...t.fields.map(make),
+  const inRow = ['row', 'cards'].includes(find(page(), id).parent?.type);
+  const flow = inRow ? 'The row it’s in puts it beside its neighbours.' : t.flow === 'inline' ? 'Inline: sits in the line, beside its neighbours if there’s room.'
+    : n.type === 'image' ? 'Block: on its own line. (Images start out inline; the CSS changes that.)' : 'Block: starts on its own line.';
+  const side = rowPartners(page(), id).map(({ where, node }) => h('button', { 'data-row-with': where, onclick: () => commit(() => { state.picked = putInRow(page(), id, node.id).id; }, { message: 'Side by side, in a new row.' }) }, `Beside the one ${where}: ${describe(node)}`));
+  area.replaceChildren(h('h2', {}, t.label), h('p', { class: 'about' }, t.about), h('p', { class: 'flow' }, flow), ...t.fields.map(make),
+    side.length ? h('div', { class: 'field side' }, h('div', { class: 'legend' }, 'Put in a row'), ...side) : '',
+    n.type === 'row' ? h('button', { 'data-do': 'unrow', onclick: () => commit(() => { state.picked = removeRow(page(), id)?.id ?? null; }, { message: 'Row removed. What was in it is stacked again.' }) }, 'Remove the row, keep what’s in it') : '',
     only ? h('button', { 'data-add': only, onclick: () => addNode(only) }, `Add a ${TYPES[only].label.toLowerCase()}`) : '');
 }

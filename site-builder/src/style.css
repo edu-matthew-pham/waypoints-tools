@@ -85,7 +85,9 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .props { padding: 12px 14px; max-height: 50%; overflow-y: auto; border-bottom: 1px solid var(--line); flex: none; }
 .props > button { margin-top: 12px; }
 .field { margin: 12px 0 0; padding: 0; border: 0; }
-.field > label, .field legend { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; padding: 0; }
+.flow { margin: 6px 0 0; font-size: 12.5px; font-weight: 600; color: #3f4f80; }
+.side button { display: block; width: 100%; margin-top: 5px; text-align: left; }
+.field > label, .field legend, .legend { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; padding: 0; }
 .field input[type=text], .field select, .field textarea { width: 100%; padding: 6px 8px; border: 1px solid #b9c0cc; border-radius: 6px; background: #fff; }
 .field textarea { resize: vertical; display: block; }
 .pictures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }

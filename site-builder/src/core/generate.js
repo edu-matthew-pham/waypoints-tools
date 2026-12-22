@@ -28,6 +28,8 @@ const TAGS = {
   link: (n) => [`<a href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
   button: (n) => [`<a class="button" href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
   hero: (n) => [`<section class="hero${n.props.layout === 'centred' ? ' hero-centred' : ''}"${idAttr(n)}>`, null, '</section>'],
+  row: (n) => [`<div class="row${n.props.align === 'middle' ? ' row-middle' : ''}">`, null, '</div>'],
+  column: () => ['<div class="column">', null, '</div>'],
   cards: (n) => [`<div class="card-row"${idAttr(n)}>`, null, '</div>'],
   card: () => ['<article class="card">', null, '</article>'],
   footer: (n) => [`<footer class="site-footer"${idAttr(n)}>`, null, '</footer>'],
@@ -38,8 +40,8 @@ export function pageHtml(page) {
   const lines = [], ranges = {};
   const put = (depth, text, node = null) => lines.push({ text: text && '  '.repeat(depth) + text, node });
   const nodes = (list, depth) => list.forEach((n) => {
-    const from = lines.length, name = TYPES[n.type].component, [open, text, close] = TAGS[n.type](n);
-    if (name) { put(0, ''); put(depth, `<!-- Component: ${name} -->`, n.id); }
+    const from = lines.length, t = TYPES[n.type], name = t.component ? `Component: ${t.component}` : t.comment, [open, text, close] = TAGS[n.type](n);
+    if (name) { put(0, ''); put(depth, `<!-- ${name} -->`, n.id); }
     if (text !== null || !n.children.length) put(depth, open + (text ?? '') + close, n.id);
     else { put(depth, open, n.id); nodes(n.children, depth + 1); put(depth, close, n.id); }
     ranges[n.id] = [name ? from + 1 : from, lines.length - 1];
@@ -138,6 +140,36 @@ img {
 .hero-centred img {
   margin-left: auto;
   margin-right: auto;
+}` } },
+  { types: ['row', 'column'], css: `/* Layout: Row (side by side, all the same width) */
+.row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 1.5rem 2rem;
+  margin: 2rem 0;
+}
+
+.row > * {
+  margin: 0;
+}
+
+.row > .button {
+  justify-self: start;
+}
+
+.column > :first-child {
+  margin-top: 0;
+}
+
+/* On a small screen, stack them instead */
+@media (max-width: 34rem) {
+  .row {
+    grid-auto-flow: row;
+  }
+}`, variant: { when: (n) => n.props.align === 'middle', css: `/* Row, middles lined up */
+.row-middle {
+  align-items: center;
 }` } },
   { types: ['cards', 'card'], css: `/* Component: Card row (as many cards side by side as fit) */
 .card-row {

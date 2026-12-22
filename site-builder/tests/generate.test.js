@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HtmlValidate } from 'html-validate';
-import { TYPES } from '../src/core/types.js';
+import { LAYOUTS, TYPES } from '../src/core/types.js';
 import { PICTURES } from '../src/core/pictures.js';
 import { add, exampleProject, move, newProject, setProp, walk } from '../src/core/tree.js';
 import { cleanHref, linesToText, pageHtml, siteCss, siteFiles, zipName } from '../src/core/generate.js';
@@ -95,4 +95,15 @@ test('the zip holds exactly the generated files, and every file the page asks fo
   for (const [, path] of html(p).matchAll(/(?:src|href)="([^"#:]+)"/g)) assert.ok(back.has(path), path);
   assert.equal(zipName(p), 'bush-club-website.zip');
   for (const pic of Object.values(PICTURES)) assert.ok(pic.alt && pic.svg.startsWith('<svg xmlns'));
+});
+
+test('rows and columns: valid, one set of rules however many there are, middles a second class', async () => {
+  const p = newProject(), page = p.pages[0];
+  for (const l of Object.keys(LAYOUTS)) add(page, null, 'row', l);
+  const hero = add(page, null, 'hero'); add(page, hero.id, 'row', 'pictureText');
+  await assertValid(html(p));
+  assert.match(html(p), /<!-- Layout: Row -->\n {2}<div class="row">\n {4}<div class="column"><\/div>/);
+  assert.match(html(p), /<div class="row row-middle">\n {4}<img/);
+  assert.equal(css(p).match(/^\.row \{/gm).length, 1); assert.match(css(p), /\.row-middle/);
+  assert.doesNotMatch(css(newProject()), /\.row|\.column/);
 });

@@ -3,7 +3,7 @@
 //
 //   { tool: 'site-builder', version: 1, name, pages: [{ id, name, file, title, children: [node] }] }
 //   node: { id, type, props, children? }     (children only on types that hold something)
-import { TYPES, holds, whyNot } from './types.js';
+import { LAYOUTS, TYPES, holds, whyNot } from './types.js';
 import { PICTURES } from './pictures.js';
 
 export const VERSION = 1;
@@ -11,7 +11,8 @@ export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 const withIds = (n) => ({ id: uid(), type: n.type, props: { ...n.props }, ...(holds(n.type) ? { children: (n.children || []).map(withIds) } : {}) });
-export const newNode = (type) => withIds({ type, ...TYPES[type].start() });
+// `layout`: one of LAYOUTS, a ready-made row
+export const newNode = (type, layout) => withIds({ type, ...(LAYOUTS[layout] || TYPES[type]).start() });
 
 export const newProject = () => ({ tool: 'site-builder', version: VERSION, name: 'My site', pages: [{ id: uid(), name: 'Home', file: 'index.html', title: 'My site', children: [] }] });
 
@@ -63,10 +64,10 @@ export function placeFor(page, selectedId, type) {
   const last = page.children.at(-1);
   return { parent: null, index: page.children.length - (last?.type === 'footer' ? 1 : 0) }; // a footer stays last
 }
-export function add(page, selectedId, type) {
+export function add(page, selectedId, type, layout) {
   const place = placeFor(page, selectedId, type);
   if (place.why) return null;
-  const n = newNode(type);
+  const n = newNode(type, layout);
   (place.parent || page).children.splice(place.index, 0, n);
   return n;
 }
@@ -94,7 +95,7 @@ export function dropAim(page, what, targetId, inside = false) {
   return near ? { near: near.node.id } : { why: whyNot('page', type) };
 }
 
-// Dropping beside or inside a node (targetId null = the page). where: before | after | inside. what: { id } or { type }
+// Dropping beside or inside a node (targetId null = the page). where: before | after | inside. what: { id } or { type, layout? }
 export function dropPlace(page, what, targetId, where) {
   const moving = what.id && find(page, what.id);
   const type = moving ? moving.node.type : what.type;
@@ -110,13 +111,13 @@ export function dropPlace(page, what, targetId, where) {
 export function drop(page, what, targetId, where) {
   const place = dropPlace(page, what, targetId, where);
   if (place.why) return null;
-  return what.id ? relocate(page, what.id, place) : insert(page, newNode(what.type), place);
+  return what.id ? relocate(page, what.id, place) : insert(page, newNode(what.type, what.layout), place);
 }
 // A new `type` at an exact place (a + slot). parentId null = the page.
-export function addAt(page, type, parentId, index) {
+export function addAt(page, type, parentId, index, layout) {
   const parent = parentId ? find(page, parentId)?.node : null;
   if ((parentId && !parent) || whyNot(typeOf(parent), type)) return null;
-  return insert(page, newNode(type), { parent, index });
+  return insert(page, newNode(type, layout), { parent, index });
 }
 const insert = (page, node, { parent, index }) => { (parent || page).children.splice(index, 0, node); return node; };
 function relocate(page, id, { parent, index }) {
@@ -172,6 +173,28 @@ export function duplicate(page, id) {
   if (copy.props.anchor) copy.props.anchor = ''; // an id can only be used once on a page
   f.siblings.splice(f.index + 1, 0, copy);
   return copy;
+}
+
+// Putting things that are already there side by side: the neighbours this could share a new row with
+export function rowPartners(page, id) {
+  const f = find(page, id);
+  if (!f || whyNot(typeOf(f.parent), 'row') || whyNot('row', f.node.type)) return [];
+  return [['above', f.siblings[f.index - 1]], ['below', f.siblings[f.index + 1]]].filter(([, n]) => n && !whyNot('row', n.type)).map(([where, node]) => ({ where, node }));
+}
+export function putInRow(page, id, partnerId) {
+  if (!rowPartners(page, id).some((p) => p.node.id === partnerId)) return null;
+  const { siblings, index } = find(page, id), first = Math.min(index, siblings.findIndex((n) => n.id === partnerId));
+  const row = newNode('row');
+  row.children = siblings.splice(first, 2, row);
+  return row;
+}
+// Take a row away and leave what was in it, stacked, where the row was
+export function removeRow(page, id) {
+  const f = find(page, id);
+  if (f?.node.type !== 'row') return null;
+  const kept = f.node.children.flatMap((n) => (n.type === 'column' ? n.children : [n]));
+  f.siblings.splice(f.index, 1, ...kept);
+  return kept[0] || f.siblings[f.index] || f.siblings[f.index - 1] || f.parent;
 }
 
 // Set one property, tidied so the page's HTML stays valid. Returns a message if the value had to be refused.

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TYPES, whyNot } from '../src/core/types.js';
-import { add, addAt, drop, dropAim, dropPlace, duplicate, exampleProject, find, move, movePlace, newProject, readProject, remove, setProp, walk } from '../src/core/tree.js';
+import { add, addAt, drop, dropAim, dropPlace, duplicate, exampleProject, find, move, movePlace, newProject, putInRow, readProject, remove, removeRow, rowPartners, setProp, walk } from '../src/core/tree.js';
 
 const outline = (page) => { const s = (n) => n.type + (n.children ? `(${n.children.map(s).join(' ')})` : ''); return page.children.map(s).join(' '); };
 const fresh = () => newProject().pages[0];
@@ -115,4 +115,24 @@ test('the drag rule: beside what is pointed at, inside with Shift, and an empty 
   assert.deepEqual(dropAim(p, para, card.id), { id: card.id, where: 'inside' });
   assert.equal(addAt(p, 'paragraph', row.id, 0), null);
   assert.equal(addAt(p, 'card', row.id, 1), row.children[1]);
+});
+
+test('rows: ready-made layouts, and putting neighbours that are already there side by side', () => {
+  const p = fresh();
+  add(p, null, 'row', 'columns2'); add(p, null, 'row', 'pictureText');
+  assert.equal(outline(p), 'row(column() column()) row(image column(heading paragraph))');
+  assert.match(whyNot('page', 'column'), /only goes in a row/); assert.match(whyNot('card', 'row'), /too narrow/); assert.ok(whyNot('row', 'row'));
+  const q = fresh(), a = add(q, null, 'image'), b = add(q, null, 'paragraph'), hero = add(q, null, 'hero');
+  assert.deepEqual(rowPartners(q, a.id).map((x) => x.where), ['below']);
+  assert.deepEqual(rowPartners(q, b.id).map((x) => x.where), ['above'], 'a hero is a whole section, so not with that');
+  assert.deepEqual(rowPartners(q, hero.id), []);
+  const row = putInRow(q, b.id, a.id);
+  assert.equal(outline(q), 'row(image paragraph) hero(heading paragraph button)');
+  assert.deepEqual(rowPartners(q, a.id), [], 'already in a row');
+  assert.equal(removeRow(q, row.id), a);
+  assert.equal(outline(q), 'image paragraph hero(heading paragraph button)');
+  assert.equal(removeRow(p, p.children[1].id).type, 'image');
+  assert.equal(outline(p), 'row(column() column()) image heading paragraph');
+  const saved = { ...newProject(), pages: [{ ...p, title: 'x', name: 'Home' }] };
+  assert.equal(outline(readProject(JSON.parse(JSON.stringify(saved))).pages[0]), outline(p));
 });

@@ -1,6 +1,6 @@
 // The page outline: the nesting tree, which is the HTML. Add, pick, drag, and move with the keyboard or the buttons.
 import { h } from './dom.js';
-import { TYPES, whyNot } from '../core/types.js';
+import { LAYOUTS, TYPES, whyNot } from '../core/types.js';
 import { add, dropAim, duplicate, find, move, movePlace, placeFor, remove, walk } from '../core/tree.js';
 import { addZone, dragFrom } from './drag.js';
 import { commit, page, pick, pickedNode, say, state } from '../state.js';
@@ -10,13 +10,13 @@ let tree, tools, addMenu;
 
 const name = (n) => (n ? TYPES[n.type].label : 'Page');
 const tagOf = (n) => (n.type === 'heading' ? 'h' + n.props.level : n.type === 'list' ? (n.props.kind === 'numbers' ? 'ol' : 'ul')
-  : { paragraph: 'p', image: 'img', item: 'li', link: 'a', button: 'a.button', hero: 'section.hero', cards: 'div.card-row', card: 'article.card', footer: 'footer.site-footer' }[n.type]);
+  : { paragraph: 'p', image: 'img', item: 'li', link: 'a', button: 'a.button', hero: 'section.hero', row: 'div.row', column: 'div.column', cards: 'div.card-row', card: 'article.card', footer: 'footer.site-footer' }[n.type]);
 const snippet = (n) => n.props.text ?? (n.type === 'image' ? n.props.alt : '');
 
-export function addNode(type) {
+export function addNode(type, layout) {
   const place = placeFor(page(), state.picked, type);
   if (place.why) return say(place.why);
-  commit(() => { state.picked = add(page(), state.picked, type).id; }, { message: `Added: ${TYPES[type].label}, ${place.parent ? 'in the ' + name(place.parent).toLowerCase() : 'on the page'}.` });
+  commit(() => { state.picked = add(page(), state.picked, type, layout).id; }, { message: `Added: ${(LAYOUTS[layout] || TYPES[type]).label}, ${place.parent ? 'in the ' + name(place.parent).toLowerCase() : 'on the page'}.` });
 }
 export function moveNode(dir) {
   const id = state.picked, place = movePlace(page(), id, dir);
@@ -34,8 +34,10 @@ const duplicateNode = () => pickedNode() && commit(() => { state.picked = duplic
 export function mountOutline(area) {
   const tile = (type) => h('button', { class: 'tile', 'data-add': type, title: TYPES[type].about, onclick: () => addNode(type) }, TYPES[type].label);
   const group = (g) => Object.keys(TYPES).filter((t) => TYPES[t].group === g).map(tile);
+  const layouts = Object.entries(LAYOUTS).map(([k, l]) => h('button', { class: 'tile', 'data-add': 'row', 'data-layout': k, title: l.about, onclick: () => addNode('row', k) }, l.label));
   addMenu = h('div', { class: 'add' }, h('h2', {}, 'Add'),
     h('h3', {}, 'Components'), h('div', { class: 'tiles' }, group('component')),
+    h('h3', {}, 'Side by side'), h('div', { class: 'tiles' }, layouts),
     h('h3', {}, 'Elements'), h('div', { class: 'tiles' }, group('element')));
   const tool = (id, text, label, fn) => h('button', { 'data-tool': id, 'aria-label': label, title: label, onclick: fn }, text);
   tools = h('div', { class: 'tools', role: 'group', 'aria-label': 'Move what’s picked' },
@@ -43,7 +45,7 @@ export function mountOutline(area) {
     tool('in', '→', 'Move in (Shift + →)', () => moveNode('in')), tool('out', '←', 'Move out (Shift + ←)', () => moveNode('out')),
     tool('copy', 'Copy', 'Copy it, just below', duplicateNode), tool('delete', 'Delete', 'Delete (Delete key)', removeNode));
   tree = h('ul', { class: 'tree', role: 'tree', 'aria-label': 'Page outline', onkeydown: keys });
-  dragFrom(addMenu, (e) => { const type = e.target.closest('.tile')?.dataset.add; return type && { type }; });
+  dragFrom(addMenu, (e) => { const t = e.target.closest('.tile')?.dataset; return t && { type: t.add, layout: t.layout }; });
   dragFrom(tree, (e) => { const id = !e.target.closest('.twist:not(:empty)') && e.target.closest('[role=treeitem]')?.dataset.id; return id && { id }; });
   addZone(outlineZone);
   area.append(addMenu, h('div', { class: 'outline' }, h('h2', {}, 'Page outline'), tools, tree,
