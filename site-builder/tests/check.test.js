@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkHtml } from '../src/core/check.js';
 import { exampleProject, add } from '../src/core/tree.js';
+import { MISTAKES } from './mistakes.js';
 import { TYPES } from '../src/core/types.js';
 import { linesToText, pageHtml } from '../src/core/generate.js';
 
@@ -10,7 +11,7 @@ const one = (html, line, re) => { const f = checkHtml(html); assert.equal(f.leng
 test('good HTML gets no messages', () => {
   for (const ok of ['', 'Just words', '<h1>Hi</h1>\n<p>One <strong>two</strong> <a href="#x">three</a><br>four</p>', '<ul>\n  <li>A</li>\n  <li>B\n    <ol><li>C</li></ol>\n  </li>\n</ul>',
     '<img src="images/hills.svg" alt="">', "<img src='images/plant.svg' alt='A \"plant\"' />", '<!-- <p> not closed -->\n<p>x</p>', '<P>Capital</P>', '<p>5 < 6 and a<b</p>'.replace('a<b', 'a &lt; b'), '<p>I <3 you</p>',
-    '<table><tr><td>1<td>2<tr><td>3</table>', '<div class="card"><h2>x</h2></div>', '<style>p > a { color: red }</style>', '<svg viewBox="0 0 1 1"><path d="M0 0"/></svg>', '<my-thing>x</my-thing>', '<hr>\n<a id="here"></a>', '<input disabled value=3>',
+    '<table><tr><td>1</td></tr></table>', '<ul><li><p>a</p></li></ul>', '<pre>h1 { color: red; }</pre><code>id="x"</code>', '<p>a</p>\n\n<p>{ not css }</p>', '<h2>x</h2><h1>y</h1><h2>z</h2>', '<div class="card"><h2>x</h2></div>', '<style>p > a { color: red }</style>', '<svg viewBox="0 0 1 1"><path d="M0 0"/></svg>', '<my-thing>x</my-thing>', '<hr>\n<a id="here"></a>', '<input disabled value=3>',
     '<p\n  class="x"\n>y</p>', '<a href="https://a.b/?x=1&y=2">q</a>', '<h1>\n  Long\n</h1>\n<h1>Two</h1>', '<button>Go</button>', '<blockquote><p>q</p></blockquote>']) assert.deepEqual(checkHtml(ok), [], ok);
 });
 
@@ -22,16 +23,17 @@ test('nothing the builder writes gets a message', () => {
 });
 
 test('the common mistakes, each with one message on the right line', () => {
-  one('<h1>Hi</h1>\n<p>Never closed', 2, /<p> is never closed\. Add <\/p>/);
-  one('<p>One\n<p>Two</p>', 1, /<p> is never closed/);
-  one('<p>One\n<h2>Two</h2>', 1, /<p> is never closed/);
+  one('<h1>Hi</h1>\n<h2>Never closed', 2, /<h2> is never closed\. Add <\/h2>/); one('<h1>Hi</h1>\n<p>Never closed', 2, /works, but add <\/p>/);
+  one('<p>One\n<p>Two</p>', 1, /works, but add <\/p>/);
+  one('<p>One\n<h2>Two</h2>', 1, /works, but add <\/p>/);
+  one('<p>One <h2>Two</h2></p>', 1, /A <h2> can’t go inside a paragraph/); one('<li>x</p></li>'.replace(/^/, '<ul>') + '</ul>', 1, /<\/p> has nothing to close/); one('<setion>x</setion>', 1, /Did you mean <section>/);
   one('<h1>Title<h1>\n<p>x</p>', 1, /add a slash: <\/h1>/);
   one('<h1>Title</h2>', 1, /starts as <h1> but ends with <\/h2>/);
   one('<h1>Title\n<p>x</p>', 1, /<h1> is never closed/);
   one('<p>x</p>\n</div>', 2, /<\/div> has nothing to close/);
   one('<p>\n<b><i>x</b></i></p>', 2, /wrong way round\. Close <i> first/);
   one('<p><strong>x</p>', 1, /<strong> is never closed/);
-  one('<ul>\n<li>A\n<li>B</li>\n</ul>', 2, /<li> is never closed/);
+  one('<ul>\n<li>A\n<li>B</li>\n</ul>', 2, /works, but add <\/li>/);
   one('<li>A</li>', 1, /only works inside a list/);
   one('<ul>\n<p>x</p>\n</ul>', 2, /Only <li> goes straight inside <ul>/);
   one('<p\n<b>x</b></p>', 1, /<p> is missing its >/);
@@ -57,4 +59,10 @@ test('it always finishes, whatever is typed, and at every point while typing', (
   let seed = 7; const rnd = (n) => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n, bits = ['<', '>', '</', '/>', '"', "'", '=', ' ', '\n', 'p', 'h1', 'li', 'ul', 'a href', 'img src', '<!--', '-->', '<script>', 'x', '“'];
   for (let k = 0; k < 3000; k++) checkHtml(Array.from({ length: rnd(25) }, () => bits[rnd(bits.length)]).join(''));
   const t = Date.now(); checkHtml('<p>x\n'.repeat(20000)); assert.ok(Date.now() - t < 2000);
+});
+
+for (const [name, html, want] of MISTAKES) test('mistake: ' + name, () => {
+  const got = checkHtml(html), all = JSON.stringify(got);
+  assert.equal(got.length, want.length, all);
+  want.forEach((w, i) => { const tip = w[0] === 'tip', [line, ...has] = tip ? w.slice(1) : w; assert.equal(got[i].line, line, all); assert.equal(!!got[i].tip, tip, all); for (const x of has) assert.ok(got[i].text.includes(x), x + ' in ' + all); });
 });

@@ -25,3 +25,5 @@ export const PICTURES = {
   <path d="M232 183 A90 90 0 0 1 405 168 L402 190 Q320 218 233 214Z" fill="#ef8a5b"/>`) },
 };
 export const pictureFile = (id) => `images/${id}.svg`;
+// The picture an address in the code means, or undefined: images/hills.svg and ./images/hills.svg are the same file
+export const pictureNamed = (src) => { const file = String(src ?? '').trim().replace(/^(\.\/)+/, ''); return Object.keys(PICTURES).find((id) => pictureFile(id) === file); };

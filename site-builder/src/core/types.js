@@ -17,8 +17,8 @@ const WITH_ROWS = [...BASIC, 'row'];
 export const TYPES = {
   heading: {
     label: 'Heading', group: 'element', about: 'A title. Level 1 is the page’s main heading; level 2 starts a section, and level 3 is inside a section.',
-    fields: [{ name: 'text', label: 'Text', kind: 'text' }, { name: 'level', label: 'Level', kind: 'choice', options: [['1', '1 (main heading)'], ['2', '2 (section)'], ['3', '3 (inside a section)']] }],
-    start: () => ({ props: { text: 'New heading', level: '2' } }),
+    fields: [{ name: 'text', label: 'Text', kind: 'text' }, { name: 'level', label: 'Level', kind: 'choice', options: [['1', '1 (main heading)'], ['2', '2 (section)'], ['3', '3 (inside a section)']] }, { name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }],
+    start: () => ({ props: { text: 'New heading', level: '2', anchor: '' } }),
   },
   paragraph: {
     label: 'Paragraph', group: 'element', about: 'Ordinary writing.',
@@ -61,8 +61,8 @@ export const TYPES = {
   },
   row: {
     label: 'Row', comment: 'Layout: Row', about: 'Puts what’s in it side by side, all the same width. On a small screen they stack.', holds: [...BASIC, 'column'],
-    fields: [{ name: 'align', label: 'Line up', kind: 'choice', options: [['top', 'Tops'], ['middle', 'Middles']] }],
-    start: () => ({ props: { align: 'top' }, children: [] }),
+    fields: [{ name: 'align', label: 'Line up', kind: 'choice', options: [['top', 'Tops'], ['middle', 'Middles']] }, { name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }],
+    start: () => ({ props: { align: 'top', anchor: '' }, children: [] }),
   },
   column: {
     label: 'Column', about: 'One part of a row. What’s in it stacks, as it does on the page.', holds: WITH_ROWS,

@@ -5,7 +5,7 @@ import { add, dropAim, duplicate, find, move, movePlace, placeFor, remove, walk 
 import { addZone, dragFrom } from './drag.js';
 import { PICTURES } from '../core/pictures.js';
 import { icon, kindOf } from './icons.js';
-import { commit, hoverRow, page, pick, pickedNode, say, state } from '../state.js';
+import { commit, hoverRow, justAdded, page, pick, pickedNode, say, state } from '../state.js';
 
 // Components and lists start folded, so a page reads as its big pieces first. `folds` holds what the student changed.
 const folds = new Map(), START_FOLDED = ['hero', 'cards', 'card', 'footer', 'list'];
@@ -35,6 +35,7 @@ export function addNode(type, layout) {
   const place = placeFor(page(), state.picked, type);
   if (place.why) return say(place.why);
   commit(() => { state.picked = add(page(), state.picked, type, layout).id; }, { message: `Added: ${(LAYOUTS[layout] || TYPES[type]).label}, ${place.parent ? 'in the ' + name(place.parent).toLowerCase() : 'on the page'}.` });
+  justAdded(state.picked);
 }
 export function moveNode(dir) {
   const id = state.picked, place = movePlace(page(), id, dir);
@@ -112,6 +113,7 @@ function toggle(id) {
 
 const ARROWS = { ArrowUp: 'up', ArrowDown: 'down', ArrowRight: 'in', ArrowLeft: 'out' };
 function keys(e) {
+  if (e.metaKey && e.key === 'Backspace') { e.preventDefault(); return removeNode(); } // a Mac's laptop has no Delete key
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const dir = ARROWS[e.key], all = rows(), at = all.findIndex((r) => r.dataset.id === (state.picked ?? '')), n = pickedNode();
   const go = (r) => r && pick(r.dataset.id || null);
@@ -122,7 +124,7 @@ function keys(e) {
   else if (dir === 'out') { if (n?.children?.length && isOpen(n)) toggle(n.id); else if (n) pick(find(page(), n.id).parent?.id ?? null); }
   else if (e.key === 'Home') go(all[0]);
   else if (e.key === 'End') go(all.at(-1));
-  else if (e.key === 'Delete' || e.key === 'Backspace') removeNode();
+  else if (e.key === 'Delete') removeNode();
   else if (e.key === 'Enter') document.querySelector('.props input, .props textarea, .props select')?.focus();
   else return;
   e.preventDefault();

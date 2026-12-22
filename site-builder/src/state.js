@@ -7,7 +7,7 @@ const listeners = [];
 export const onChange = (fn) => listeners.push(fn);
 const tell = (what) => listeners.forEach((fn) => fn(what));
 
-export const state = { project: newProject(), picked: null, pageId: null, key: uid(), message: '', css: '', saved: true }; // key: which site this is, for this visit; css: what the last change did to style.css
+export const state = { project: newProject(), picked: null, pageId: null, key: uid(), notice: '', message: '', css: '', saved: true }; // key: which site this is, for this visit; css: what the last change did to style.css
 export const page = () => state.project.pages.find((p) => p.id === state.pageId) || state.project.pages[0]; // the one being worked on
 export const pickedNode = () => (state.picked && find(page(), state.picked)?.node) || null;
 
@@ -36,6 +36,10 @@ export function pick(id, message = '') {
   state.picked = id; tell('picked');
 }
 // The outline row under the pointer: the preview shows which thing it is
+// Something was just added from a button: it opens for typing on the page
+let added = () => {};
+export const onAdded = (fn) => { added = fn; };
+export const justAdded = (id) => added(id);
 let overRow = () => {};
 export const onHoverRow = (fn) => { overRow = fn; };
 export const hoverRow = (id) => overRow(id);
@@ -62,8 +66,8 @@ function setRecent(list) {
   for (list = list.slice(0, KEEP); ; list.pop()) try { localStorage.setItem(RECENT, JSON.stringify(list)); return list.length > 0; } catch { if (!list.length) return false; } // full: drop the oldest
 }
 function swap(project, message, { key = uid(), without = null } = {}) {
-  const had = state.project, same = JSON.stringify(had), rest = recentSites().filter((r) => r.at !== without && JSON.stringify(r.project) !== same);
-  const kept = had.pages.some((p) => p.children.length || p.html?.trim()) ? setRecent([{ name: had.name, at: Date.now(), key: state.key, project: had }, ...rest]) : (setRecent(rest), false);
+  const had = state.project, same = JSON.stringify(had), rest = recentSites().filter((r) => r.at !== without && r.key !== state.key && JSON.stringify(r.project) !== same);
+  const kept = hasWork(had) ? setRecent([{ name: had.name, at: Date.now(), key: state.key, project: had }, ...rest]) : (setRecent(rest), false);
   commit(() => { state.project = project; state.picked = null; state.pageId = null; state.key = key; }, { message: message + (kept ? ' The site you had is in Recent.' : '') });
 }
 export const startNew = () => swap(newProject(), 'New site.');
@@ -76,13 +80,34 @@ export function openRecent(i) {
 export function tellSaved(message) { state.message = message; state.css = ''; tell('saved'); }
 export const startExample = () => commit(() => { state.project = exampleProject(); state.picked = null; }, { message: 'An example to change however you like.' });
 
+// Two tabs share one place to keep a site. Before saving over a site that came from the other tab, it goes into Recent
+// (a notice stays up while they carry on typing, which clears ordinary messages)
+function notice(text) { told = true; state.notice = text; setTimeout(() => { state.notice = ''; tell('message'); }, 15000); }
+let last = null, told = false; // last: the text this tab saved or opened
+const hasWork = (project) => project.pages.some((p) => p.children.length || p.html?.trim());
+function keepOther(text) {
+  let project;
+  try { project = readProject(JSON.parse(text)); } catch { return; }
+  if (!hasWork(project)) return;
+  const key = localStorage.getItem(KEY + '.key');
+  if (setRecent([{ name: project.name, at: Date.now(), key, project }, ...recentSites().filter((r) => r.key !== key)]) && !told) notice('Site Builder is open in another tab too. That tab’s site is in Recent.');
+}
+export const watchTabs = () => addEventListener('storage', (e) => {
+  if (e.key !== KEY || e.newValue === last || told || !hasWork(state.project)) return;
+  notice('Site Builder is open in another tab too. If you refresh this one, look for this site in Recent.'); tell('message');
+});
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state.project)); localStorage.setItem(KEY + '.page', page().id); state.saved = true; } catch { state.saved = false; }
+  try {
+    const text = JSON.stringify(state.project), there = localStorage.getItem(KEY);
+    if (there && there !== last && there !== text) keepOther(there);
+    localStorage.setItem(KEY, text); last = text; localStorage.setItem(KEY + '.key', state.key);
+    localStorage.setItem(KEY + '.page', page().id); state.saved = true; } catch { state.saved = false; }
 }
 export function load() {
   try {
     const text = localStorage.getItem(KEY);
     if (!text) return;
+    last = text;
     try { state.project = readProject(JSON.parse(text)); state.pageId = localStorage.getItem(KEY + '.page'); } catch (e) {
       localStorage.setItem(KEY + '.unreadable', text); // kept, in case it can be rescued
       state.message = 'Your last site couldn’t be opened, so this is a new one. ' + e.message;

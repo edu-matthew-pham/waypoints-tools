@@ -7,7 +7,7 @@ import { mountWrite, renderWrite } from './ui/write.js';
 import { mountProps, renderProps } from './ui/props.js';
 import { dragging } from './ui/drag.js';
 import { hasFile, open, recentButton, save, savedNote } from './ui/files.js';
-import { canRedo, canUndo, load, onChange, page, redo, say, startExample, startNew, state, undo } from './state.js';
+import { canRedo, canUndo, load, onChange, page, redo, say, startExample, startNew, state, undo, watchTabs } from './state.js';
 import { isWritten, siteFiles, zipName } from './core/generate.js';
 import { brokenLinks } from './core/pages.js';
 import { makeZip } from '../../shared/zip.js';
@@ -57,9 +57,9 @@ reading.before(codeB);
 mountOutline(left); mountWrite(writing); mountPreview(middle, { onExample: startExample }); mountProps(props); mountCode(code);
 
 let fade;
-function clear() { state.message = state.css = words.textContent = ''; message.hidden = true; }
+function clear() { state.message = state.css = ''; words.textContent = state.notice; message.hidden = !state.notice; }
 function render(what) {
-  words.textContent = [state.message, state.css].filter(Boolean).join(' '); message.hidden = !words.textContent;
+  words.textContent = [state.notice, state.message, state.css].filter(Boolean).join(' '); message.hidden = !words.textContent;
   see.hidden = !/^(Added|No new|Only)/.test(state.css);
   clearTimeout(fade); fade = setTimeout(clear, state.css ? 9000 : 6000);
   const kept = savedNote();
@@ -87,5 +87,5 @@ addEventListener('keydown', (e) => {
 let codeOn = true;
 try { codeOn = localStorage.getItem(CODE) !== 'off'; } catch { /* on */ }
 showCode(codeOn);
-load();
+load(); watchTabs();
 render('project');

@@ -10,9 +10,9 @@ import { newLook, readLook } from './looks.js';
 
 export const VERSION = 2; // 2: written pages. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
-export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
-const withIds = (n) => ({ id: uid(), type: n.type, props: { ...n.props }, ...(holds(n.type) ? { children: (n.children || []).map(withIds) } : {}) });
+const withIds = (n) => ({ id: uid(), type: n.type, props: { ...TYPES[n.type].start().props, ...n.props }, ...(holds(n.type) ? { children: (n.children || []).map(withIds) } : {}) });
 export const copyNodes = (list) => list.map(withIds); // the same things with ids of their own
 // A page's file name, from its name: "About us" is about-us.html. `others`: the pages it mustn't clash with
 export function fileFor(others, name) {
@@ -205,6 +205,17 @@ export function removeRow(page, id) {
   const kept = f.node.children.flatMap((n) => (n.type === 'column' ? n.children : [n]));
   f.siblings.splice(f.index, 1, ...kept);
   return kept[0] || f.siblings[f.index] || f.siblings[f.index - 1] || f.parent;
+}
+
+// Words split over several of the same thing, one after another (Enter in a paragraph, or lines pasted in). Returns the last,
+// or null where another wouldn't stack below it
+export function splitText(page, id, texts) {
+  const f = find(page, id);
+  if (!f || !['paragraph', 'item'].includes(f.node.type) || f.parent?.type === 'row') return null;
+  f.node.props.text = texts[0];
+  const more = texts.slice(1).map((text) => withIds({ type: f.node.type, props: { text } }));
+  f.siblings.splice(f.index + 1, 0, ...more);
+  return more.at(-1) || f.node;
 }
 
 // Set one property, tidied so the page's HTML stays valid. Returns a message if the value had to be refused.

@@ -3,18 +3,18 @@
 // elements and the outline are the same tree, so walking both together says which is which without ids in the code.
 import { h } from './dom.js';
 import { isWritten, linesToText, pageHtml, siteCss } from '../core/generate.js';
-import { PICTURES } from '../core/pictures.js';
+import { PICTURES, pictureNamed } from '../core/pictures.js';
 import { LAYOUTS, TYPES, holds, whyNot } from '../core/types.js';
 import { followLink } from '../core/pages.js';
-import { addAt, dropAim, find, setProp, walk } from '../core/tree.js';
+import { addAt, dropAim, find, remove, setProp, splitText, walk } from '../core/tree.js';
 import { addZone, dragFrom, dragging } from './drag.js';
 import { focusPicked } from './outline.js';
 import { kindOf } from './icons.js';
 import { startWriting } from './write.js';
 import { pageTabs, renderTabs } from './pages.js';
-import { commit, goToPage, onHoverRow, page, pick, say, state, undo } from '../state.js';
+import { commit, goToPage, justAdded, onAdded, onHoverRow, page, pick, say, state, undo } from '../state.js';
 
-const dataUrl = Object.fromEntries(Object.entries(PICTURES).map(([id, p]) => [`images/${id}.svg`, 'data:image/svg+xml,' + encodeURIComponent(p.svg)]));
+const dataUrl = Object.fromEntries(Object.entries(PICTURES).map(([id, p]) => [id, 'data:image/svg+xml,' + encodeURIComponent(p.svg)]));
 let howTo, example, frame, cover, box, marks, hint, dropMark, plus, menu, scroller, empty, toggle, byElement = new Map(), byId = new Map();
 const KEY = 'site-builder.outlines';
 let outlines = true;
@@ -64,6 +64,7 @@ export function mountPreview(area, { onExample }) {
   });
   addZone(zone);
   addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target) && !cover.contains(e.target)) closeMenu(); });
+  onAdded((id) => { if (trying) tryB.click(); state.picked = id; showPicked(); startEdit(id); if (!edit) focusPicked(); });
   frame.addEventListener('load', () => { renderPreview(); showPicked(); });
   new ResizeObserver(() => { fit(); showPicked(false); }).observe(scroller);
 }
@@ -74,10 +75,12 @@ export function renderPreview() {
   const html = new DOMParser().parseFromString(linesToText(pageHtml(page()).lines), 'text/html');
   html.querySelectorAll('script, iframe, frame, object, embed, link, meta, base').forEach((el) => el.remove()); // typed by hand: they'd do nothing here, or lead the preview elsewhere
   for (const img of html.images) img.removeAttribute('srcset');
-  for (const img of html.images) img.setAttribute('src', dataUrl[img.getAttribute('src')] || '');
+  for (const img of html.images) img.setAttribute('src', dataUrl[pictureNamed(img.getAttribute('src'))] || '');
   styles[0].textContent = linesToText(siteCss(state.project));
   // an empty container has no height to point at, so while outlines show it gets some (here only, never in the code)
   styles[1].textContent = outlines && !using() ? '.hero:empty, .card-row:empty, .card:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }' : '';
+  // something with no words would vanish, so it says what it is (here only, too)
+  if (!using()) styles[1].textContent += Object.entries({ 'h1:empty, h2:empty, h3': 'heading', p: 'paragraph', li: 'list item', a: 'link' }).map(([sel, what]) => `${sel}:empty { min-height: 1.6em; } :is(${sel}:empty)::before { content: "Empty ${what}"; opacity: .5; }`).join(' ');
   doc.body.replaceChildren(...[...html.body.childNodes].map((n) => doc.importNode(n, true)));
   byElement = new Map(); byId = new Map();
   const match = (els, nodes) => nodes.forEach((n, i) => { byElement.set(els[i], n.id); byId.set(n.id, els[i]); if (n.children) match(els[i].children, n.children); });
@@ -145,25 +148,63 @@ export function showPicked(scroll = true) {
 // A text box laid exactly over the words, in the same type, while the words under it are hidden. Every keystroke changes the
 // project, so the page, code and outline follow along; the whole edit is one undo step.
 let edit = null; // { id, input, was }
-function startEdit(id) {
+const SPLITS = ['paragraph', 'item'];
+// caret: 'all' (everything selected), 'start' or 'end'. fresh: made by Enter, so it goes again if nothing is typed
+function startEdit(id, { caret = 'all', fresh = false } = {}) {
   const n = id && find(page(), id)?.node;
   if (typeof n?.props.text !== 'string' || edit) return;
-  pick(id);
+  if (state.picked !== id) pick(id);
   const input = h('textarea', { class: 'editor', rows: '1', 'aria-label': `Words of this ${TYPES[n.type].label.toLowerCase()}`, value: n.props.text,
     oninput: () => commit(() => setProp(page(), id, 'text', input.value.replace(/\s*\n\s*/g, ' ')), { key: id + 'on-page' }),
-    onkeydown: (e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endEdit(e.key === 'Escape'); focusPicked(); } },
+    onkeydown: (e) => {
+      if (e.isComposing) return;
+      if (e.key === 'Escape' || (e.key === 'Enter' && !split(e.shiftKey))) { endEdit(e.key === 'Escape'); focusPicked(); } else if (e.key === 'Backspace' && !input.value && backInto(id)) { /* joined the one before */ } else if (e.key !== 'Enter') return;
+      e.preventDefault(); e.stopPropagation();
+    },
+    onpaste: (e) => {
+      const lines = (e.clipboardData?.getData('text/plain') || '').split(/\r?\n/).map((l) => l.replace(/^\s*[•·▪◦‣●*-]\s+/, '').trim()).filter(Boolean);
+      if (lines.length > 1 && breakUp(lines)) e.preventDefault();
+    },
     onblur: () => endEdit(false) });
-  edit = { id, input, was: n.props.text };
+  edit = { id, input, was: n.props.text, fresh };
   cover.append(input); cover.classList.add('editing');
-  placeEditor(); input.focus({ preventScroll: true }); input.select();
+  placeEditor(); input.focus({ preventScroll: true });
+  if (caret === 'all') input.select(); else { const at = caret === 'end' ? input.value.length : 0; input.setSelectionRange(at, at); }
+
+  // Enter in a paragraph or a list item starts another below, with whatever was after the caret. On an empty one, it's the end
+  function split(shift) {
+    if (shift || !SPLITS.includes(n.type) || (!input.value.trim() && fresh)) return false;
+    return breakUp(['', '']);
+  }
+  // Put lines in at the caret, each its own paragraph or item, and carry on in the last
+  function breakUp(lines) {
+    const before = input.value.slice(0, input.selectionStart), after = input.value.slice(input.selectionEnd), all = [...lines];
+    all[0] = (before + all[0]).trim(); all[all.length - 1] = (all.at(-1) + after).trim();
+    if (!SPLITS.includes(n.type) || find(page(), id)?.parent?.type === 'row') return false;
+    endEdit(false, true);
+    commit(() => { state.picked = splitText(page(), id, all).id; });
+    startEdit(state.picked, { caret: after.trim() ? 'start' : 'end', fresh: !all.at(-1) });
+    return true;
+  }
 }
-function endEdit(cancel) {
+function backInto(id) {
+  const f = find(page(), id), before = f.siblings[f.index - 1];
+  if (!SPLITS.includes(f.node.type) || before?.type !== f.node.type) return false;
+  endEdit(false, true); commit(() => { remove(page(), id); state.picked = before.id; });
+  startEdit(before.id, { caret: 'end' });
+  return true;
+}
+function endEdit(cancel, goingOn = false) {
   if (!edit) return;
-  const { id, input, was } = edit;
+  const { id, input, was, fresh } = edit;
   edit = null; // (first, as taking the box away also blurs it)
   input.remove(); cover.classList.remove('editing');
   const el = byId.get(id); if (el) el.style.visibility = '';
-  if (cancel && find(page(), id)?.node.props.text !== was) { undo(); say('Put back how it was.'); }
+  const text = () => find(page(), id)?.node.props.text;
+  if (cancel && text() !== was) { undo(); say('Put back how it was.'); }
+  if (!fresh || goingOn) return;
+  const tidy = () => { if (text() === '' && edit?.id !== id) commit(() => { const next = find(page(), id), before = next.siblings[next.index - 1]; remove(page(), id); if (state.picked === id) state.picked = before?.id ?? null; }); };
+  if (document.activeElement === document.body || cancel) tidy(); else setTimeout(tidy, 300); // (a click elsewhere finishes first)
 }
 function placeEditor() {
   if (!edit) return;
@@ -285,7 +326,7 @@ function openMenu() {
   menu.replaceChildren(...choices.map(([type, label, layout]) => h('button', { role: 'menuitem', type: 'button', 'data-slot-add': layout || type, onclick: () => {
     closeMenu();
     commit(() => { state.picked = addAt(page(), type, into, index, layout).id; }, { message: `Added: ${label}.` });
-    focusPicked();
+    justAdded(state.picked);
   } }, label)));
   menu.hidden = false;
   const left = Math.min(plus.offsetLeft + 18, cover.clientWidth - menu.offsetWidth - 6), low = scroller.scrollTop + scroller.clientHeight - menu.offsetHeight - 6;

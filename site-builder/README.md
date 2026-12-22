@@ -37,7 +37,8 @@ HTML blocks.
   outline or the preview.
 - **Dragging has one rule everywhere:** it lands **beside** what you point at, or **inside** it while **Shift** is held. The
   label says which before you let go; Escape puts it back. By touch, press and hold first.
-- **Double-click words in the preview** to change them there. Enter or a click elsewhere finishes; Escape puts them back.
+- **Double-click words in the preview** to change them there; something just added opens for typing by itself. In a paragraph or list
+  item, Enter starts another and Backspace on an empty one goes back. Elsewhere Enter finishes. Escape puts the words back.
 - **The outline starts folded,** so a page reads as its big pieces first; Open all shows everything. Each row has an icon
   (coloured by kind), its name, the first few words, and its tag in the code's own colours. Pictures show a small copy and
   their alt text, or "No description". Pointing at a row shows the thing in the preview.
@@ -49,7 +50,8 @@ HTML blocks.
 - Move with the arrows above the outline, or with **Shift + an arrow key**: up, down, in (→) and out (←).
   Arrow keys alone walk the outline. Delete removes, Enter goes to the properties, Ctrl + Z undoes.
 - Picking in the outline, the preview or the code marks the same thing in all three.
-- The site is kept in this browser (localStorage), and **Recent** holds the last five you had open.
+- The site is kept in this browser (localStorage), and **Recent** holds the last five you had open. If two tabs are
+  open, the one saved over goes into Recent.
 - **Save** writes an editable file (`bush-club.site.json`). In Chrome and Edge, saving again updates the same file; other
   browsers download one each time. **Open** reads it back, and says why if a file can't be opened.
 - **Save is for editing here; Export is the finished website.** An export can't be opened here again.

@@ -1,7 +1,8 @@
 // The site's files, from the project. The code view, the preview and the zip all use this one output, so they can't
 // differ. Lines carry the id of the node they came from (outside the text: nothing of the builder is in the code).
 import { TYPES } from './types.js';
-import { PICTURES, pictureFile } from './pictures.js';
+import { PICTURES, pictureFile, pictureNamed } from './pictures.js';
+import { tagsIn } from './check.js';
 import { walk, slug } from './tree.js';
 import { lookVars } from './looks.js';
 
@@ -21,7 +22,7 @@ export function cleanHref(v) {
 const idAttr = (n) => (n.props.anchor ? ` id="${escapeAttr(n.props.anchor)}"` : '');
 // type -> [opening tag, text or null for "children go inside", closing tag]
 const TAGS = {
-  heading: (n) => [`<h${n.props.level}>`, escapeText(n.props.text), `</h${n.props.level}>`],
+  heading: (n) => [`<h${n.props.level}${idAttr(n)}>`, escapeText(n.props.text), `</h${n.props.level}>`],
   paragraph: (n) => ['<p>', escapeText(n.props.text), '</p>'],
   image: (n) => [`<img src="${pictureFile(n.props.picture)}" alt="${n.props.decorative ? '' : escapeAttr(n.props.alt)}">`, '', ''],
   list: (n) => (n.props.kind === 'numbers' ? ['<ol>', null, '</ol>'] : ['<ul>', null, '</ul>']),
@@ -29,7 +30,7 @@ const TAGS = {
   link: (n) => [`<a href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
   button: (n) => [`<a class="button" href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
   hero: (n) => [`<section class="hero${n.props.layout === 'centred' ? ' hero-centred' : ''}"${idAttr(n)}>`, null, '</section>'],
-  row: (n) => [`<div class="row${n.props.align === 'middle' ? ' row-middle' : ''}">`, null, '</div>'],
+  row: (n) => [`<div class="row${n.props.align === 'middle' ? ' row-middle' : ''}"${idAttr(n)}>`, null, '</div>'],
   column: () => ['<div class="column">', null, '</div>'],
   cards: (n) => [`<div class="card-row"${idAttr(n)}>`, null, '</div>'],
   card: () => ['<article class="card">', null, '</article>'],
@@ -43,10 +44,10 @@ export const writtenAt = (page) => { const { lines } = pageHtml(page), from = li
 // What a written page uses, as if they were outline types, so style.css gets the rules for a tag or a class typed by hand
 const CLASSES = { button: 'button', hero: 'hero', 'hero-centred': 'hero', row: 'row', 'row-middle': 'row', column: 'column', 'card-row': 'cards', card: 'card', 'site-footer': 'footer' };
 function* usedIn(html) {
-  if (/<nav[\s>]/i.test(html.replace(/<!--[\s\S]*?-->/g, ''))) yield { type: 'nav', props: {} };
-  for (const [, name, rest] of html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<([a-z][a-z0-9]*)\b([^<>]*)>/gi)) {
-    if (name.toLowerCase() === 'img') yield { type: 'image', props: { picture: Object.keys(PICTURES).find((id) => rest.includes(`"${pictureFile(id)}"`) || rest.includes(`'${pictureFile(id)}'`)) } };
-    const list = /\sclass\s*=\s*["']?([^"'>]*)/i.exec(rest)?.[1].split(/\s+/) || [];
+  for (const { name, attrs } of tagsIn(html)) {
+    if (name === 'nav') yield { type: 'nav', props: {} };
+    if (name === 'img') yield { type: 'image', props: { picture: pictureNamed(attrs.src) } };
+    const list = (attrs.class || '').split(/\s+/);
     for (const type of new Set(list.filter((c) => Object.hasOwn(CLASSES, c)).map((c) => CLASSES[c]))) yield { type, props: { layout: list.includes('hero-centred') ? 'centred' : '', align: list.includes('row-middle') ? 'middle' : '' } };
   }
 }
@@ -94,6 +95,7 @@ body {
   color: var(--text);
   font-family: var(--font);
   line-height: 1.6;
+  overflow-wrap: break-word;
 }
 
 h1, h2, h3 {

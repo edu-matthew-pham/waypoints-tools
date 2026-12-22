@@ -2,6 +2,8 @@
 // elsewhere it downloads a file each time. Each open site has a key, so Undo after opening another can't save over its file.
 import { h } from './dom.js';
 import { readSaved, saveName, saveText } from '../core/file.js';
+import { walk } from '../core/tree.js';
+import { brief } from '../core/types.js';
 import { openRecent, openSite, recentSites, say, state, tellSaved } from '../state.js';
 
 const files = new Map(); // state.key -> { handle?, name, text }: where this site was last saved, and what was in it
@@ -62,6 +64,11 @@ async function read(file, handle) {
   tellSaved(state.message);
 }
 
+// To tell one "My site" from another
+function firstHeading(project) {
+  const [p] = project.pages, text = typeof p?.html === 'string' ? /<h1[^>]*>([^<]*)/i.exec(p.html)?.[1] : [...walk({ children: p?.children || [] })].find((f) => f.node.type === 'heading')?.node.props.text;
+  return brief(text || '', 24);
+}
 // Recent: the last few sites this browser had open
 export function recentButton() {
   const menu = h('div', { class: 'menu', role: 'menu', 'aria-label': 'Recent sites', hidden: true, onkeydown: keys });
@@ -70,7 +77,7 @@ export function recentButton() {
   const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   function show() {
     const list = recentSites();
-    menu.replaceChildren(...(list.length ? list.map((r, i) => h('button', { role: 'menuitem', type: 'button', onclick: () => { hide(true); openRecent(i); } }, h('strong', {}, r.name), h('small', {}, when(r.at))))
+    menu.replaceChildren(...(list.length ? list.map((r, i) => h('button', { role: 'menuitem', type: 'button', onclick: () => { hide(true); openRecent(i); } }, h('strong', {}, r.name), h('small', {}, [firstHeading(r.project), when(r.at)].filter(Boolean).join(' · '))))
       : [h('p', { class: 'hint' }, 'Nothing yet. When you start or open another site, the one you had goes here.')]));
     menu.hidden = false; button.setAttribute('aria-expanded', 'true'); menu.querySelector('button')?.focus();
   }

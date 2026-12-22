@@ -26,6 +26,9 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 
 - **0.8.0** Pages, links between them, and Try it.
 
+- **0.8.1** From the first test reports: typing after adding, Enter and Backspace, two tabs, pictures missing from the download,
+  links to any heading or row, and much better messages about typed HTML (48 examples in `tests/mistakes.js`).
+
 ## Next (v1)
 - Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now
 - A layout view: the space each thing takes, with its padding and margin

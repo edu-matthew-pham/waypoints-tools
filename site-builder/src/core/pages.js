@@ -3,7 +3,8 @@
 // from a folder: about.html does, about and /about don't.
 import { copyNodes, fileFor, uid, walk } from './tree.js';
 import { cleanHref, isWritten } from './generate.js';
-import { PICTURES, pictureFile } from './pictures.js';
+import { pictureNamed } from './pictures.js';
+import { tagsIn } from './check.js';
 
 export function addPage(project, name = '') {
   let n = project.pages.length + 1;
@@ -46,7 +47,7 @@ export function renamePage(project, id, name) {
   }
 }
 
-const idsOn = (page) => (isWritten(page) ? [...page.html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<[a-z][^<>]*?\sid\s*=\s*["']?([^"'\s>]+)/gi)].map((m) => m[1]) : [...walk(page)].map((f) => f.node.props.anchor).filter(Boolean));
+const idsOn = (page) => (isWritten(page) ? [...tagsIn(page.html)].map((t) => t.attrs.id || (t.name === 'a' && t.attrs.name)).filter(Boolean) : [...walk(page)].map((f) => f.node.props.anchor).filter(Boolean));
 const bare = (s) => s.toLowerCase().replace(/^(\.?\/)+/, '').replace(/\/$/, '').replace(/\.html?$/, '').replace(/%20|[\s_]+/g, '-');
 // Where a link on `page` goes: { page, id }, { web }, { file } or { why }, what's wrong with it in plain words
 export function followLink(project, page, href) {
@@ -58,17 +59,19 @@ export function followLink(project, page, href) {
   const [path, id] = h.split('#'), file = path.split('?')[0].replace(/^\.\//, '');
   const to = file ? project.pages.find((p) => p.file === file) : page;
   if (!to) {
-    if (file === 'css/style.css' || Object.keys(PICTURES).some((k) => pictureFile(k) === file)) return { file };
+    if (file === 'css/style.css' || pictureNamed(file)) return { file };
+    if (/^[^@\s/]+@[^@\s/]+\.[a-z]+$/i.test(h)) return { why: `Did you mean mailto:${h}? That opens an email to them.` };
+    if (/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(\/|$)/i.test(file) && !/\.(html?|css|js|svg|png|jpe?g|gif|webp|pdf)$/i.test(file)) return { why: `Did you mean https://${h}? A web address needs https:// at the front.` };
     const near = bare(file) === '' ? project.pages[0] : project.pages.find((p) => bare(p.file) === bare(file)) || project.pages.find((p) => bare(p.name) === bare(file)) || project.pages.find((p) => bare(p.file).startsWith(bare(file) + '-'));
     return { why: `There’s no file called ${file.slice(0, 40)}.` + (near ? ` Did you mean ${near.file}?` : ` Your pages are: ${project.pages.map((p) => p.file).join(', ')}.`) };
   }
-  if (id && !idsOn(to).includes(id)) return { why: to === page ? `Nothing on this page has the id ${id}.` : `Nothing on ${to.file} has the id ${id}.` };
+  if (id && !(id === 'top' && !idsOn(to).includes('top')) && !idsOn(to).includes(id)) return { why: to === page ? `Nothing on this page has the id ${id}.` : `Nothing on ${to.file} has the id ${id}.` };
   return { page: to, id: id || '' };
 }
 // Every link that wouldn't work: [{ page, href, why }]
 export function brokenLinks(project) {
   return project.pages.flatMap((page) => (isWritten(page)
-    ? [...page.html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<a\b[^<>]*?\shref\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)].map((m) => m[1] ?? m[2])
+    ? [...tagsIn(page.html)].filter((t) => t.name === 'a' && 'href' in t.attrs).map((t) => t.attrs.href)
     : [...walk(page)].filter((f) => 'href' in f.node.props).map((f) => f.node.props.href))
     .map((href) => ({ page, href, why: followLink(project, page, href).why })).filter((l) => l.why));
 }

@@ -61,16 +61,25 @@ export function renderWrite() {
   shade.replaceChildren(...lines.slice(from, to).map((l, i) => row(l, i + from)));
   bottom.replaceChildren(...lines.slice(to).map((l, i) => row(l, i + to)));
   mark();
-  clearTimeout(wait); wait = setTimeout(check, another ? 0 : 700); // not while they're half way through a tag
+  clearTimeout(wait); wait = setTimeout(check, another ? 0 : 700, !another); // not while they're half way through a tag
 }
-function check() { if (!isWritten(page())) return; found = checkHtml(page().html, (href) => followLink(state.project, page(), href).why || ''); mark(); show(); }
+// soon: leave out the line they're on, which may not be finished, and look again in a moment
+function check(soon) {
+  if (!isWritten(page())) return;
+  found = checkHtml(page().html, (href) => followLink(state.project, page(), href).why || '');
+  const line = soon && document.activeElement === box ? box.value.slice(0, box.selectionEnd).split('\n').length : 0, all = found;
+  found = all.filter((f) => f.line !== line); more = all.length - found.length;
+  if (more) wait = setTimeout(check, 2500);
+  mark(); show();
+}
+let more = 0;
 const MOST = 4;
-function mark() { const bad = new Set(found.map((f) => f.line)); [...shade.children].forEach((r, i) => r.classList.toggle('look', bad.has(i + 1))); }
+function mark() { const bad = new Set(found.filter((f) => !f.tip).map((f) => f.line)); [...shade.children].forEach((r, i) => r.classList.toggle('look', bad.has(i + 1))); }
 function show() {
   const from = writtenAt(page())[0];
-  const items = found.slice(0, MOST).map((f) => h('li', {}, h('button', { type: 'button', onclick: () => goTo(f.line) }, h('strong', {}, `Line ${f.line + from}`), ' ', f.text)));
+  const items = found.slice(0, MOST).map((f) => h('li', { class: f.tip ? 'tip' : '' }, h('button', { type: 'button', onclick: () => goTo(f.line) }, h('strong', {}, `${f.tip ? 'Tip, line' : 'Line'} ${f.line + from}`), ' ', f.text)));
   if (found.length > MOST) items.push(h('li', { class: 'hint' }, `And ${found.length - MOST} more. Fixing the first often clears others.`));
-  const next = items.length ? items : [h('li', { class: 'hint' }, 'No common mistakes found.')];
+  const next = items.length || more ? items : [h('li', { class: 'hint' }, 'No common mistakes found.')];
   if (next.map((x) => x.textContent).join('|') !== [...list.children].map((x) => x.textContent).join('|')) list.replaceChildren(...next);
 }
 function goTo(line) {

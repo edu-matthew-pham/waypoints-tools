@@ -50,6 +50,7 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .found { list-style: none; margin: 0; padding: 8px 10px; border-top: 1px solid var(--line); max-height: 34%; overflow-y: auto; }
 .found button { width: 100%; text-align: left; border-color: transparent; line-height: 1.45; }
 .found strong { color: #8a4b00; margin-right: 4px; }
+.found .tip strong { color: #23683d; }
 .found .hint { padding: 4px 11px; margin: 0; }
 .empty .or { margin-top: 18px; }
 .left { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-right: 1px solid var(--line); }

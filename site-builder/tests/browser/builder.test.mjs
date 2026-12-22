@@ -353,6 +353,7 @@ test('+ slots: add exactly there, with only what can go there; none of it in the
   await p.mouse.move(hero.x + hero.width / 2, hero.y + hero.height + 14); await p.click('.plus');
   assert.ok(!(await p.locator('[data-slot-add=card]').count()) && await p.locator('[data-slot-add=footer]').count());
   await p.click('[data-slot-add=heading]');
+  await p.keyboard.press('Enter'); // it opened for typing
   assert.deepEqual((await outline(p)).filter((r) => r[0] === '2'), ['2 Hero', '2 Heading', '2 Card row', '2 Footer']);
   // between the cards: only a card
   const [a, b] = [await frame(p).locator('.card').nth(0).boundingBox(), await frame(p).locator('.card').nth(1).boundingBox()];
@@ -699,5 +700,61 @@ test('Undo goes to the page it changes; delete, copy, move and refresh', async (
   await p.click('[data-do=page-left]'); assert.deepEqual(await tabs(p), ['Home', '*Two copy', 'Two']); assert.equal(await p.isDisabled('[data-do=page-left]'), true);
   await p.click('[data-do=page-delete]'); await says(p, /Deleted Two copy/); assert.deepEqual(await tabs(p), ['Home', '*Two']);
   await p.click('.pages [data-page] >> nth=0'); assert.equal(await p.locator('[data-do=page-delete]').count(), 0);
+  assert.deepEqual(p.errors, []);
+});
+
+const words = (p, sel) => frame(p).locator(sel).allTextContents();
+test('typing straight after adding goes into the new thing, and Enter and Backspace work as in a document', async () => {
+  const p = await open();
+  await p.click('.tile[data-add=heading]'); await p.keyboard.type('My first web page'); await p.keyboard.press('Enter');
+  assert.deepEqual(await words(p, 'h2'), ['My first web page']);
+  await p.click('.tile[data-add=paragraph]'); await p.keyboard.type('One'); await p.keyboard.press('Enter'); await p.keyboard.type('Twoo'); await p.keyboard.press('Backspace');
+  assert.deepEqual(await words(p, 'p'), ['One', 'Two']);
+  for (let i = 0; i < 2; i++) await p.keyboard.press('ArrowLeft');
+  await p.keyboard.press('Enter'); assert.deepEqual(await words(p, 'p'), ['One', 'T', 'wo']); // splits where the caret is
+  await p.keyboard.press('End'); await p.keyboard.press('Enter'); assert.equal((await words(p, 'p')).length, 4);
+  await p.keyboard.press('Backspace'); await p.keyboard.type('!'); assert.deepEqual(await words(p, 'p'), ['One', 'T', 'wo!']); // back into the one before
+  await p.keyboard.press('Enter'); await p.keyboard.press('Enter'); assert.deepEqual(await words(p, 'p'), ['One', 'T', 'wo!']); // an empty one is the end
+  await p.keyboard.press('Backspace'); assert.deepEqual(await words(p, 'p'), ['One', 'T', 'wo!']); // in the outline now: Backspace deletes nothing
+  await p.click('.tile[data-add=list]'); await item(p, 'First item').dblclick(); await frame(p).locator('li').first().waitFor();
+  const li = await frame(p).locator('li').last().boundingBox(); await p.mouse.dblclick(li.x + 20, li.y + 8); await p.keyboard.press('End'); await p.keyboard.press('Enter'); await p.keyboard.type('Third');
+  assert.deepEqual(await words(p, 'li'), ['First item', 'Second item', 'Third']);
+  assert.deepEqual(p.errors, []);
+});
+
+test('several lines pasted in become several paragraphs, and something with no words can still be found', async () => {
+  const p = await open();
+  await p.click('.tile[data-add=paragraph]');
+  await p.locator('.editor').evaluate((el) => { const d = new DataTransfer(); d.setData('text/plain', 'What to bring:\n\u2022\tA hat\n\n\u2022\tWater'); el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
+  assert.deepEqual(await words(p, 'p'), ['What to bring:', 'A hat', 'Water']); await p.keyboard.press('Escape');
+  await p.click('.tile[data-add=heading]'); await p.keyboard.press('Backspace'); await p.keyboard.press('Escape'); // Escape puts the words back
+  assert.deepEqual(await words(p, 'h2'), ['New heading']);
+  await item(p, 'New heading').click(); await p.fill('.props [name=text]', '');
+  assert.ok((await frame(p).locator('h2').boundingBox()).height > 20); assert.match(await codeText(p), /<h2><\/h2>/);
+  assert.deepEqual(p.errors, []);
+});
+
+test('two tabs: neither one loses the other’s site', async () => {
+  const a = await open(), b = await a.context().newPage(); await b.goto(URL_);
+  await b.click('.tile[data-add=hero]'); await b.click('[data-id=""]'); await b.fill('.props [name=name]', 'Site B');
+  await a.click('.tile[data-add=paragraph]'); await a.keyboard.type('From A'); await says(a, /open in another tab too\. That tab’s site is in Recent/); await says(b, /look for this site in Recent/);
+  await b.fill('.props [name=name]', 'Site B2'); await a.keyboard.type('!'); // each goes on working, and each keeps one place in Recent
+  await b.reload(); assert.deepEqual(await words(b, 'p'), ['From A!']);
+  await b.click('[data-do=recent]'); assert.deepEqual((await b.$$eval('.menu strong', (l) => l.map((x) => x.textContent))).slice(0, 1), ['Site B2']);
+  await b.click('.menu button'); assert.equal(await frame(b).locator('.hero').count(), 1);
+});
+
+test('a heading or a row can be linked to, and pictures typed any way are in the download', async () => {
+  const p = await open({ example: true });
+  await item(p, 'Grow').click(); const card = await item(p, 'Grow').getAttribute('data-id'); assert.ok(card);
+  await p.click('[role=treeitem][data-tag=h2] >> nth=0'); await p.fill('.props [name=anchor]', 'Growing things'); await p.keyboard.press('Tab');
+  assert.match(await codeText(p), /<h2 id="growing-things">Grow<\/h2>/);
+  await item(p, 'See what we do').click(); await p.selectOption('.props [name=place]', '#growing-things'); assert.match(await codeText(p), /href="#growing-things"/);
+  await p.fill('.props [name=href]', 'google.com'); assert.match(await p.textContent('[data-note=link]'), /Did you mean https:\/\/google\.com/);
+  await p.click('[data-do=new]'); await p.click('[data-do=write]');
+  await typing(p).fill('<img src=images/hills.svg alt=Hills><img alt="a > b" src="images/plant.svg"><img src="./images/book.svg" alt="">');
+  assert.deepEqual(await frame(p).locator('img').evaluateAll((l) => l.map((i) => i.naturalWidth > 0)), [true, true, true]);
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=export]')]), got = await readZip(new Uint8Array(readFileSync(await d.path())));
+  for (const n of ['hills', 'plant', 'book']) assert.ok(got.has(`images/${n}.svg`), n);
   assert.deepEqual(p.errors, []);
 });
