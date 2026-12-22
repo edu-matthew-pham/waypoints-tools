@@ -4,7 +4,7 @@ import { h } from './dom.js';
 import { DESCRIBE, checkHtml } from '../core/check.js';
 import { putPicture, putSound } from '../core/put-picture.js';
 import { isWritten, pageHtml, writtenAt } from '../core/generate.js';
-import { commit, page, pick, say, state } from '../state.js';
+import { commit, inLesson, page, pick, say, state } from '../state.js';
 import { followLink } from '../core/pages.js';
 import { colourHtml } from './code.js';
 import { markOutline, openCode } from './panels.js';
@@ -92,14 +92,18 @@ export const checkNow = () => { clearTimeout(wait); check(); };
 function check(soon) {
   if (!isWritten(page())) return;
   found = checkHtml(page().html, (href) => followLink(state.project, page(), href).why || '', state.project.uploads, state.project.sounds);
+  held = holding && found.length > 0; if (held) found = [];
   const line = soon && document.activeElement === box ? box.value.slice(0, box.selectionEnd).split('\n').length : 0, all = found;
   found = all.filter((f) => f.line !== line); more = all.length - found.length;
   if (more) wait = setTimeout(check, 2500);
-  notes = readTyped(); if (help && !notes.has(help.at)) help = null; // fixed
+  notes = held ? new Map() : readTyped(); if (help && !notes.has(help.at)) help = null; // fixed
   markOutline(found.some((f) => notes.has(f.unclosed)));
   mark(); show();
 }
 let more = 0;
+// While a lesson asks what they can see on the page, the messages wait, as they'd say it for them
+let holding = false, held = false;
+export function holdMessages(on) { if (on === holding) return; holding = on; if (area && isWritten(page())) checkNow(); }
 const MOST = 4;
 function mark() { const bad = new Set(found.filter((f) => !f.tip).flatMap((f) => f.lines || f.line)); [...shade.children].forEach((r, i) => r.classList.toggle('look', bad.has(i + 1))); }
 function show() {
@@ -108,8 +112,8 @@ function show() {
     notes.has(f.unclosed) && h('button', { type: 'button', class: 'see', 'data-do': 'see-outline', onclick: () => notes.get(f.unclosed)?.() }, 'See in outline')));
   if (help) items.unshift(h('li', { class: 'spots' }, help.say.map((s) => h('button', { type: 'button', disabled: !s.spot, onclick: () => goToSpot(s.spot) }, s.ask && h('strong', {}, s.ask), s.ask && ' ', s.text)), help.say[0].spot && h('p', { class: 'hint' }, 'Only a suggestion. You know what you meant.')));
   if (found.length > MOST) items.push(h('li', { class: 'hint' }, `And ${found.length - MOST} more. Fixing the first often clears others.`));
-  if (!box.value.trim()) items.push(h('li', {}, h('button', { type: 'button', 'data-do': 'build-instead', onclick: () => commit(() => { delete page().html; }, { message: 'Build the page from parts, or write it after all.' }) }, 'Build this page from parts instead')));
-  const next = items.length || more ? items : [h('li', { class: 'hint' }, 'No common mistakes found.')];
+  if (!box.value.trim() && !inLesson) items.push(h('li', {}, h('button', { type: 'button', 'data-do': 'build-instead', onclick: () => commit(() => { delete page().html; }, { message: 'Build the page from parts, or write it after all.' }) }, 'Build this page from parts instead')));
+  const next = held ? [h('li', { class: 'hint' }, 'Look at your page, then answer the question in the lesson.')] : items.length || more ? items : [h('li', { class: 'hint' }, 'No common mistakes found.')];
   const key = next.map((x) => x.textContent).join('|') + found.map((f) => f.unclosed).join(); // (the same words can be about a tag that has moved)
   if (key !== showing || !list.children.length) { showing = key; list.replaceChildren(...next); }
 }
@@ -142,6 +146,37 @@ function drawSpots() {
 function goToSpot({ at, line }) {
   const all = box.value.split('\n'), n = Math.min(at === 'above' ? line - 1 : line, all.length), to = all.slice(0, n).join('\n').length;
   box.focus({ preventScroll: true }); box.setSelectionRange(to, to); keepInView();
+}
+// Where a lesson's guide points in the code: { left, top, right, bottom, line? }, or null when it isn't certain, or they've begun there
+//   under  a line below the first <tag>, while there's nothing after it    last  a line below a list's last item
+//   end    the first </tag> itself
+export function codeSpot({ code, tag }) {
+  if (!area || area.hidden || !area.checkVisibility()) return null;
+  const text = box.value, lineOf = (at) => text.slice(0, at).split('\n').length - 1;
+  if (code === 'end') {
+    const at = text.search(new RegExp(`</${tag}>`, 'i')); if (at < 0) return null;
+    const n = lineOf(at), from = at - (text.lastIndexOf('\n', at - 1) + 1), r = lettersAt(shade.children[n]?.querySelector('.t'), from, from + tag.length + 3);
+    return r && { left: r.left, top: r.top, right: r.right, bottom: r.bottom, el: shade };
+  }
+  let n;
+  if (code === 'under') {
+    const m = new RegExp(tag === 'img' ? '<img\\b[^>]*>' : `<${tag}\\b[^>]*>[\\s\\S]*?</${tag}>`, 'i').exec(text); if (!m || text.slice(m.index + m[0].length).trim()) return null;
+    n = lineOf(m.index + m[0].length);
+  } else {
+    const end = text.search(new RegExp(`</${tag}>`, 'i')), above = text.slice(0, Math.max(0, end)).trimEnd(); if (end < 0 || !/<\/li>$/i.test(above)) return null;
+    n = lineOf(above.length);
+  }
+  const r = shade.children[n]?.getBoundingClientRect();
+  return r && { left: r.left + 48, top: r.bottom - 1, right: r.right - 12, bottom: r.bottom + 1, line: true, el: shade };
+}
+function lettersAt(el, from, to) {
+  if (!el) return null;
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), range = document.createRange(); let at = 0, open = false;
+  for (let t = walk.nextNode(); t; at += t.length, t = walk.nextNode()) {
+    if (!open && from < at + t.length) { range.setStart(t, from - at); open = true; }
+    if (open && to <= at + t.length) { range.setEnd(t, to - at); return range.getBoundingClientRect(); }
+  }
+  return null;
 }
 function keepInView() { // the box is as tall as its words, so it's the paper round it that scrolls
   const r = shade.children[box.value.slice(0, box.selectionEnd).split('\n').length - 1]?.getBoundingClientRect(), s = scroller.getBoundingClientRect();

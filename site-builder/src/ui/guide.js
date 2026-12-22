@@ -5,50 +5,55 @@
 import { h } from './dom.js';
 import { isWritten } from '../core/generate.js';
 import { STARTING_WORDS } from '../core/types.js';
+import { hasName } from '../core/lesson-checks.js';
 import { PLACES } from '../core/lesson-guide.js';
+import { codeSpot } from './write.js';
 import { onChange, page, state } from '../state.js';
 
 const PAUSE = 1500, REST = 1000;
-let ring, says, panel, isSo, parts = null, now = -1, stale = true, changed = 0;
+let ring, line, says, next, finished = [], panel, isSo, parts = null, now = -1, stale = true, changed = 0;
 
 // met(check): is it so on the site?
 export function mountGuide(met) {
-  isSo = met; ring = h('div', { class: 'guide-ring', 'aria-hidden': 'true', hidden: true }); says = h('div', { class: 'guide-says', 'aria-hidden': 'true', hidden: true }); document.body.append(ring, says); // (the lit part says the same to a screen reader)
+  isSo = met; ring = h('div', { class: 'guide-ring', 'aria-hidden': 'true', hidden: true }); line = h('div', { class: 'guide-line', 'aria-hidden': 'true', hidden: true }); says = h('div', { class: 'guide-says', 'aria-hidden': 'true', hidden: true }); document.body.append(ring, line, says); // (the lit part says the same to a screen reader)
   onChange((what) => { if (what === 'project') { stale = true; changed = Date.now(); } });
   addEventListener('scroll', place, true); addEventListener('resize', place);
   setInterval(() => { if (parts) place(); }, 200); // the screen changes in more ways than there are events for
 }
-// A step's guide, or null for no ring. el: the lesson panel, just drawn
-export function guide(list, el) { if (list !== parts) now = -1; parts = list; panel = el; stale = true; if (now >= 0) light(); place(); } // (the panel is drawn again as they go: same part)
+// A step's guide, or null for no ring. el: the lesson panel, just drawn. done: its parts that are; on: the part they're on, for when nothing needs pointing at
+export function guide(list, el, done = [], on = 0) { if (list !== parts) now = -1; parts = list; panel = el; finished = done; next = on; stale = true; light(); place(); } // (the panel is drawn again as they go: same part)
 
 const isKind = (p, kind) => isWritten(p) === (kind === 'typed');
 function over(g) {
+  if (g.until === 'done') return finished.includes(g.part); // a guide with no parts lasts as long as its step
   const pages = state.project.pages.filter((p) => isKind(p, g.page));
   if (g.until === 'made') return pages.length > 0;
   if (g.until !== 'named') return isSo(g.until);
   if (document.activeElement?.name === 'page-name' && Date.now() - changed < PAUSE) { stale = true; return false; } // still typing it: look again
-  return pages.some((p) => p.name.trim() && !/^Page \d+$/.test(p.name.trim()));
+  return pages.some(hasName);
 }
 
 // Half way through typing on the page: wait for a rest, and for there to be words, before going on
 const typing = () => { const on = document.activeElement; return on?.classList.contains('editor') && (!on.value.trim() || Date.now() - changed < REST); };
 function place() {
-  ring.hidden = says.hidden = true; if (!parts) return;
+  ring.hidden = line.hidden = says.hidden = true; if (!parts) return;
   if (stale && !(now >= 0 && typing())) { stale = false; now = parts.findIndex((g) => !over(g)); light(); }
   const g = parts[now], spot = g && (g.until === 'made' || isKind(page(), g.page)) && g.at.map(seen).find(Boolean);
   if (!spot) return;
-  Object.assign(ring.style, { left: spot.left - 6 + 'px', top: spot.top - 6 + 'px', width: spot.right - spot.left + 12 + 'px', height: spot.bottom - spot.top + 12 + 'px' }); ring.hidden = false;
+  if (spot.line) { Object.assign(line.style, { left: spot.left + 'px', top: spot.top + 'px', width: spot.right - spot.left + 'px' }); line.hidden = false; } else Object.assign(ring.style, { left: spot.left - 6 + 'px', top: spot.top - 6 + 'px', width: spot.right - spot.left + 12 + 'px', height: spot.bottom - spot.top + 12 + 'px' }); ring.hidden = Boolean(spot.line);
   if (g.label) speak(g.label, spot);
 }
 // The label: under a button; over words on the page, at the right, clear of what shows round words being typed
+// (and beside a line in the code, at its right-hand end)
 function speak(label, spot) {
   if (says.textContent !== label) says.textContent = label;
   says.hidden = false; const { width, height } = says.getBoundingClientRect(), over = spot.onPage && spot.top - height - 14 > 0;
-  Object.assign(says.style, { left: Math.max(6, Math.min(spot.onPage ? spot.right - width : spot.left, innerWidth - width - 6)) + 'px', top: (over ? spot.top - height - 12 : spot.bottom + 12) + 'px' });
+  Object.assign(says.style, { left: Math.max(6, Math.min(spot.onPage || spot.line ? spot.right - width : spot.left, innerWidth - width - 6)) + 'px', top: (over ? spot.top - height - 12 : spot.bottom + (spot.line ? 3 : 12)) + 'px' });
 }
 // Where the place is on the screen, if at least half of it can be seen and nothing is over it
 function seen(name) {
   if (PLACES[name].tags) return onPage(PLACES[name].tags);
+  if (PLACES[name].code) { const s = Date.now() - changed < REST ? null : codeSpot(PLACES[name]), box = s && shown(s.el, s); return box && { ...box, line: s.line }; }
   const el = [...document.querySelectorAll(PLACES[name])].find((e) => e.checkVisibility()); if (!el) return null;
   const box = shown(el, el.getBoundingClientRect());
   return box && el.contains(document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2)) ? box : null;
@@ -71,6 +76,6 @@ function onPage(tags) {
   return { ...box, onPage: true };
 }
 function light() {
-  const part = parts[now]?.part;
+  if (!parts) return; const part = parts[now]?.part ?? next;
   panel.querySelectorAll('.words > ol > li').forEach((li, i) => { li.classList.toggle('now', i + 1 === part); if (i + 1 === part) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); });
 }

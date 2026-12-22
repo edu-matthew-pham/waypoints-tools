@@ -6,7 +6,7 @@ import { walk } from '../core/tree.js';
 import { brief } from '../core/types.js';
 import { loadMedia } from '../media.js';
 import { buildSave, readSiteFile } from '../site-file.js';
-import { openedLesson, lessonPart } from './lesson-card.js';
+import { didSave, openedLesson, lessonPart } from './lesson-card.js';
 import { inLesson, openRecent, openSite, recentSites, say, state, tellSaved } from '../state.js';
 
 const files = new Map(); // state.key -> { handle?, name, text, zip }: where this site was last saved, and what was in it
@@ -45,7 +45,7 @@ export async function save({ as = false } = {}) {
     return say('That file couldn’t be saved to. Press Save to choose where.');
   }
   files.set(key, { handle, name: handle.name, text, zip });
-  tellSaved(`Saved to ${handle.name}.${size}${miss}`);
+  tellSaved(`Saved to ${handle.name}.${size}${miss}`); didSave();
 }
 function download(key, built, text, miss = '') {
   const url = URL.createObjectURL(new Blob([built.data], { type: built.type }));
@@ -53,7 +53,7 @@ function download(key, built, text, miss = '') {
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   files.set(key, { name: built.filename, text, zip: built.zip });
-  tellSaved(`Downloaded ${built.filename}. Open it here to keep editing.${miss}`);
+  tellSaved(`Downloaded ${built.filename}. Open it here to keep editing.${miss}`); didSave();
 }
 
 export async function open() {

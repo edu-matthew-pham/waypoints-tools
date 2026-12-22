@@ -104,6 +104,13 @@ export function openRecent(i) {
 export const hasSaved = () => { try { return localStorage.getItem(KEY) !== null; } catch { return false; } };
 const lessonStarts = (project) => { lesson = { name: project.name, page: hasWork(project) }; keepText(LESSON, JSON.stringify(lesson)); startsAs(project); };
 export function beginLesson(project) { if (hasWork(state.project)) return; lessonStarts(project); state.project = project; state.pageId = state.picked = null; past = []; future = []; tell('project'); }
+// Their page from the lesson before this one, in this browser: a copy of its site, or null. name: that lesson's, in the same course
+export function bringFrom(name) {
+  try {
+    const project = readProject(JSON.parse(localStorage.getItem('site-builder.lesson.' + lessonLink.id.replace(/[^/]+$/, name))));
+    return project.pages[0].html?.trim() ? project : null;
+  } catch { return null; }
+}
 export const startAgain = (project) => { swap(project, 'Started again.'); lessonStarts(project); };
 // Saved to a file: nothing in the project changed, only what the top bar says
 export function tellSaved(message) { state.message = message; state.css = ''; tell('saved'); }

@@ -8,12 +8,13 @@ import { markdown } from '../../../shared/lesson-text.js';
 import { buttonLook } from './lesson-buttons.js';
 import { isWritten } from '../core/generate.js';
 import { guide, mountGuide } from './guide.js';
+import { holdMessages } from './write.js';
 import { lookAt } from '../core/lesson-checks.js';
 import { lessonLink } from '../lesson-link.js';
 import { onChange, openSettings, page, state } from '../state.js';
 
 let app, card, key, lesson = null, trouble = '', at = 0, done = new Set(), folded = false, again, hints = new Map(), hinting = false;
-let start = null, seen = {}, parts = [], left = '', news, timer, guiding = true; // start: the site the lesson began with; seen: how far each in-order check has got; parts: the numbered parts of this step that are done; left: what it still needs
+let start = null, seen = {}, parts = [], left = '', ask = false, picked = -1, wrong = '', news, timer, guiding = true; // start: the site the lesson began with; seen: how far each in-order check has got; parts: the numbered parts of this step that are done; left: what it still needs; ask: its question is showing; picked, wrong: the answer they chose, and what was said
 const GUIDE = 'site-builder.guide'; // off stays off, in every lesson, until they turn it on
 const parse = (text) => new DOMParser().parseFromString(text, 'text/html');
 const keep = () => { try { localStorage.setItem(key, JSON.stringify({ step: lesson.steps[at].key, done: [...done], seen, folded })); } catch { /* this visit only */ } };
@@ -22,8 +23,9 @@ export function mountLesson(root, id) {
   app = root; key = `site-builder.lesson.${id}.card`; app.classList.add('lesson');
   card = h('aside', { class: 'step', 'aria-label': 'Lesson' }); app.querySelector('.right').after(card);
   news = h('p', { class: 'step-news', role: 'status' }); card.after(news);
-  onChange((what) => { if (what !== 'project' || !lesson) return; clearTimeout(timer); const wait = isWritten(page()) ? 700 : typingBox() ? 1000 : 0; if (wait) timer = setTimeout(pause, wait); else look(); }); // typing gets a pause, as mistake messages do
+  onChange((what) => { if (what !== 'project' || !lesson) return; clearTimeout(timer); const wait = isWritten(page()) ? 700 : typingBox() || document.activeElement?.name === 'page-name' ? 1000 : 0; if (wait) timer = setTimeout(pause, wait); else look(); }); // typing gets a pause, as mistake messages do
   try { guiding = localStorage.getItem(GUIDE) !== 'off'; } catch { /* on */ }
+  onChange(noteDone); for (const e of ['click', 'keyup']) document.addEventListener(e, () => setTimeout(noteDone)); // a tab or the settings opening isn't a change to the site
   mountGuide((check) => lookAt(check, { project: state.project, start, parse }).ok);
   folded = innerWidth <= 900; draw();
 }
@@ -46,15 +48,38 @@ function look() {
   const s = lesson.steps[at], had = JSON.stringify(seen), won = [], was = left + parts;
   for (const x of lesson.steps) {
     if (!x.ticks || done.has(x.key) || (x.ticks.order && x !== s)) continue;
-    const is = lookAt(x.ticks, { project: state.project, start, parse, seen: seen[x.key] });
+    const is = lookAt(x.ticks, { project: state.project, start, parse, seen: seen[x.key], did: didIn(x) }), right = Boolean(seen[x.key + '.ask']), asking = x.ask && !right && (is.ok || x.ask.part < is.next);
     if (is.seen) seen[x.key] = is.seen;
-    if (x === s) { parts = is.parts; left = is.say; }
-    if (is.ok) { done.add(x.key); won.push(x); }
+    if (x === s) { parts = right ? [...is.parts, x.ask.part] : is.parts; left = asking ? 'Choose an answer.' : is.say; ask = asking || right; }
+    if (is.ok && (right || !x.ask)) { done.add(x.key); won.push(x); }
   }
   if (won.length || JSON.stringify(seen) !== had) keep();
   if (won.length) { redraw(); news.textContent = `Done: ${won.map((x) => x.title).join(', ')}.`; } else if (left + parts !== was) { redraw(); if (s.ticks && !done.has(s.key)) news.textContent = whatsLeft(s); }
 }
-const howMany = (s) => new Set((s.ticks.needs || s.ticks.order).map((r) => r.part).filter(Boolean)).size;
+// What's been done while this step is open, which the site itself can't show. Kept with the lesson's progress as '6.preview': 1
+const didIn = (x) => new Set((x.ticks.needs || []).map((r) => r.did).filter((d) => d && seen[`${x.key}.${d}`]));
+function didNow(d) {
+  const s = lesson?.steps[at], asks = (what) => s?.ticks?.needs?.some((r) => r.did === what);
+  if (!asks(d) || done.has(s.key) || seen[`${s.key}.${d}`]) return false;
+  seen[`${s.key}.${d}`] = 1; return true;
+}
+const NOW = { // is it so at the moment, on the kind of page the step is about?
+  preview: () => state.view === 'preview', back: (key) => seen[key + '.preview'] && state.view !== 'preview', style: () => state.settings === 'site' && state.view !== 'preview',
+  code: () => document.querySelector('#panel-code')?.getAttribute('aria-selected') === 'true', outline: () => document.querySelector('#panel-outline')?.getAttribute('aria-selected') === 'true',
+};
+function noteDone() {
+  const s = lesson?.steps[at]; if (!s?.ticks || isWritten(page()) !== (s.ticks.page === 'typed')) return;
+  if (Object.keys(NOW).filter((d) => NOW[d](s.key) && didNow(d)).length) { keep(); look(); }
+}
+export function didSave() { if (didNow('save')) { keep(); look(); } }
+// The step's own question, inside its numbered part, once the parts before it are done
+function question(s) {
+  const right = Boolean(seen[s.key + '.ask']), says = h('p', { class: 'answer', role: 'status' }, right ? s.ask.explain : wrong);
+  return h('fieldset', { class: 'ask' }, h('legend', { class: 'unseen' }, s.ask.q), s.ask.options.map((o, i) => (!right || i === s.ask.answer) && h('label', {}, h('input', { type: 'radio', name: 'lesson-ask', 'data-do': 'ask-' + i, checked: right ? i === s.ask.answer : i === picked, disabled: right && i !== s.ask.answer, onchange: () => {
+    picked = i; wrong = i === s.ask.answer ? '' : s.ask.feedback[i] || 'Look again.'; if (i === s.ask.answer) { seen[s.key + '.ask'] = 1; keep(); } look(); redraw();
+  } }), o)), (right || wrong) && says);
+}
+const howMany = (s) => new Set([...(s.ticks.needs || s.ticks.order).map((r) => r.part), s.ask?.part].filter(Boolean)).size;
 const whatsLeft = (s) => `${parts.length && howMany(s) > 1 ? `${parts.length} of ${howMany(s)} done. ` : ''}${left}`;
 // Draw again without taking the keyboard from where it is
 function redraw() {
@@ -73,6 +98,7 @@ export const lessonPart = () => keptPart() || (lesson ? { id: lessonLink.id, ste
 export const lessonFor = () => { const id = keptPart()?.id; return /^code\/[a-z0-9-]+\/[a-z0-9-]+$/.test(id || '') ? `?lesson=${id}` : ''; };
 export function openedLesson(part) {
   if (!part) return '';
+  if (lesson?.from && part.id === lessonLink.id.replace(/[^/]+$/, lesson.from)) { redraw(); return ''; } // the page this lesson carries on from
   const mine = lesson && part.id === lessonLink?.id; kept = mine ? null : { key: state.key, part };
   try { if (kept) localStorage.setItem(KEPT, JSON.stringify(kept)); } catch { /* this visit only */ }
   if (!mine) return ' It’s from a lesson. To carry on with the steps, open the lesson’s link, then open this file there.';
@@ -80,7 +106,7 @@ export function openedLesson(part) {
   hinting = false; parts = []; left = ''; hints.clear(); clearTimeout(timer); keep(); draw(); look(); return '';
 }
 
-function go(i) { at = i; hinting = false; parts = []; left = ''; news.textContent = ''; keep(); draw(); look(); card.querySelector('h2').focus({ preventScroll: true }); }
+function go(i) { at = i; hinting = false; parts = []; left = ''; ask = false; picked = -1; wrong = ''; news.textContent = ''; keep(); draw(); look(); noteDone(); card.querySelector('h2').focus({ preventScroll: true }); }
 function fold(on) { folded = on; if (!on && covering()) openSettings('page'); if (lesson) keep(); draw(); card.querySelector('[data-do=fold-step]').focus(); }
 const covering = () => isWritten(page()) && state.settings === 'site'; // they've asked for settings that the card is in place of
 export function settingsWanted() { if (card && !folded && covering() && state.view === 'edit') { folded = true; if (lesson) keep(); draw(); } }
@@ -97,14 +123,19 @@ function draw() {
   if (folded) return card.replaceChildren(h('header', {}, folder), dots, h('span', {}, `${count}: ${s.title}`));
   const tick = h('input', { type: 'checkbox', name: 'step-done', checked: done.has(s.key), onchange: () => { if (tick.checked) done.add(s.key); else done.delete(s.key); keep(); draw(); card.querySelector('[name=step-done]').focus(); } });
   const was = card.querySelector('main')?.scrollTop, same = card.dataset.step === s.key; card.dataset.step = s.key;
-  const main = h('main', {}, hinting && hintBox(s), s.part && h('p', { class: 'part' }, s.part), h('h2', { tabindex: '-1' }, s.title), dots, h('div', { class: 'words' }, withCopy(markdown(s.body, { full: true, button: buttonLook }))), startAgain(), leave());
+  const main = h('main', {}, hinting && hintBox(s), s.part && h('p', { class: 'part' }, s.part), h('h2', { tabindex: '-1' }, s.title), dots, h('div', { class: 'words' }, withCopy(markdown(s.body, { full: true, button: buttonLook })), needsPage() && h('p', { class: 'bring' }, 'Your page from the last lesson isn’t in this browser. Press ', buttonLook('Open'), ' and choose the file you saved, or use this example.')));
   card.replaceChildren(h('header', {}, h('b', {}, count), s.hints.length ? h('button', { type: 'button', 'data-do': 'hint', 'aria-expanded': String(hinting), onclick: () => { hinting = !hinting; draw(); card.querySelector('[data-do=hint]').focus(); card.querySelector('main').scrollTop = 0; } }, '💡 Hint') : null, folder), main,
     s.ticks ? h('p', { class: 'to-go' + (done.has(s.key) ? ' ok' : '') }, done.has(s.key) ? [h('b', {}, 'Done.'), at < steps.length - 1 ? ' Press Next when you’re ready.' : ''] : whatsLeft(s))
-      : h('label', { class: 'tick' }, tick, h('span', {}, s.done)), // always in view, however long the step is
+      : h('label', { class: 'tick' }, tick, h('span', {}, s.done)), // straight under the words, and always in view: a long step's words scroll above it
+    h('div', { class: 'ways-out' }, startAgain(), leave()),
     h('footer', {}, h('button', { type: 'button', 'data-do': 'step-back', disabled: !at, onclick: () => go(at - 1) }, 'Back'), s.guide && h('button', { type: 'button', class: 'guide', 'data-do': 'guide', 'aria-pressed': String(guiding), title: guiding ? 'The ring shows where to go. Press to turn it off' : 'Show where to go, with a ring', onclick: () => { guiding = !guiding; try { localStorage.setItem(GUIDE, guiding ? 'on' : 'off'); } catch { /* this visit only */ } redraw(); } }, `Guide: ${guiding ? 'on' : 'off'}`), at < steps.length - 1 ? h('button', { type: 'button', class: done.has(s.key) ? 'main-button' : '', 'data-do': 'step-next', onclick: () => go(at + 1) }, 'Next') : h('span', {}, done.size === steps.length ? 'All done' : 'Last step')));
   main.querySelectorAll('.words > ol > li').forEach((li, i) => { if (s.ticks && (done.has(s.key) || parts.includes(i + 1))) { li.classList.add('ok'); li.prepend(h('span', { class: 'unseen' }, 'Done: ')); } });
+  if (s.ask && (ask || done.has(s.key))) main.querySelector(`.words > ol > li:nth-child(${s.ask.part})`)?.append(question(s));
+  holdMessages(Boolean(s.ask) && s.ticks.page === 'typed' && !seen[s.key + '.ask'] && !done.has(s.key));
   main.scrollTop = same ? was : 0;
-  guide(guiding && !done.has(s.key) ? s.guide : null, card);
+  guide(guiding && !done.has(s.key) ? s.guide : null, card, parts, Array.from({ length: s.ticks ? howMany(s) : 0 }, (_, i) => i + 1).find((n) => !parts.includes(n)));
+  const on = main.querySelector('li.now'), on1 = on?.getBoundingClientRect(), m = main.getBoundingClientRect(); // the part they're on, if it's out of sight in the panel
+  if (on && same && (on1.bottom > m.bottom || on1.top < m.top)) main.scrollTop += Math.min(on1.bottom - m.bottom + 14, on1.top - m.top - 8);
   const more = () => main.classList.toggle('more', main.scrollTop + main.clientHeight < main.scrollHeight - 6); // a shadow while there's more to read
   main.addEventListener('scroll', more); new ResizeObserver(more).observe(main); more();
 }
@@ -124,10 +155,12 @@ function withCopy(words) {
   }
   return words;
 }
+// They've no page from the lesson before, and are still on the example
+const needsPage = () => at === 0 && lesson.from && state.project.pages[0].html === lesson.example;
 function startAgain() {
   const b = h('button', { type: 'button', class: 'quiet', 'data-do': 'lesson-again', onclick: () => {
     if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Sure? Your work goes into Recent. Press again'; return; }
-    done.clear(); hints.clear(); seen = {}; parts = []; left = ''; at = 0; again(); keep(); draw(); card.querySelector('h2').focus({ preventScroll: true });
+    done.clear(); hints.clear(); seen = {}; parts = []; left = ''; ask = false; picked = -1; wrong = ''; at = 0; again(); keep(); draw(); card.querySelector('h2').focus({ preventScroll: true });
   } }, 'Start the lesson again');
   return b;
 }

@@ -10,7 +10,7 @@ import { mountProps, renderProps } from './ui/props.js';
 import { templatesButton } from './ui/templates.js';
 import { dragging } from './ui/drag.js';
 import { hasFile, open, recentButton, save, savedNote } from './ui/files.js';
-import { beginLesson, canRedo, canUndo, commit, hasSaved, load, onChange, page, redo, say, setView, startAgain, startExample, startNew, state, undo, watchTabs } from './state.js';
+import { beginLesson, bringFrom, canRedo, canUndo, commit, hasSaved, load, onChange, page, redo, say, setView, startAgain, startExample, startNew, state, undo, watchTabs } from './state.js';
 import { isWritten, siteFiles, usedApps, usedSounds, usedUploads, zipName, pagesWithFixes } from './core/generate.js';
 import { appFrameHtml, appPath } from './core/apps.js';
 import { brokenLinks } from './core/pages.js';
@@ -159,7 +159,10 @@ loadMedia(state.project).then((missing) => {
 // A lesson from the tutorials site: its steps go on the card, and its starter opens unless there's work on it here already
 async function openLesson() {
   const { url } = lessonLink, get = async (u) => { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status === 404 ? 'It isn’t there: check the link.' : 'The lessons site didn’t answer.'); return r.text(); };
-  const site = (lesson) => starterSite(lesson, (file) => get(new URL(file, url).href));
+  const site = async (lesson) => {
+    const first = await starterSite(lesson, (file) => get(new URL(file, url).href)); lesson.example = first.pages[0].html;
+    const theirs = lesson.from && bringFrom(lesson.from); return theirs ? Object.assign(theirs, { name: first.name }) : first;
+  };
   try {
     const lesson = readSteps(await get(url), yaml), first = await site(lesson);
     if (!hasSaved()) beginLesson(first);

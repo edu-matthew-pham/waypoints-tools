@@ -6,7 +6,7 @@
 //     - { part: 2, page: built, at: Heading on the page, label: Type your own words, until: [{ has: h1, own: true }] }
 // The one they're on is the first whose `until` isn't so yet.   part: which numbered part of the step to light.
 // page: the kind of page it's about, typed or built.   until: made (there is one), named (it has a name of its own, not Page 2), or a check's words without `say`
-// (lesson-checks.js).   at: a place, by name, or a few to try in order: the first one that's on the screen is ringed.
+// (lesson-checks.js), or done: once the step's own check says that part is.   at: a place, by name, or a few to try in order: the first one that's on the screen is ringed.
 // label: a few words beside the ring, saying what to do there.
 // Be explicit: one thing at a time. Where finding the place is the thinking, leave the guide out instead of ringing a lot of things.
 import { readRules } from './lesson-checks.js';
@@ -24,6 +24,19 @@ export const PLACES = {
   ...Object.fromEntries(Object.entries(TYPES).filter(([, t]) => t.group).map(([k, t]) => [`Add ${t.label}`, `.tile[data-add=${k}]:not([data-layout], [data-component])`])),
   'Heading on the page': { tags: 'h1, h2, h3' },
   'Paragraph on the page': { tags: 'p' },
+  Preview: '[data-do=preview]', // it says Back to editing once they're there
+  Save: '[data-do=save]',
+  Style: '[data-do=look]',
+  Looks: '.props .looks.style',
+  'Code tab': '#panel-code',
+  'Outline tab': '#panel-outline',
+  // In the code of a typed page (ui/write.js finds them). under: a line below that thing, while there's nothing after it yet
+  'Code box': '.typing-file:not([hidden]) .yours, .writing:not([hidden]) .yours',
+  'Under the heading in the code': { code: 'under', tag: 'h1' },
+  'Under the sentence in the code': { code: 'under', tag: 'p' },
+  'Under the picture in the code': { code: 'under', tag: 'img' },
+  'End of the list in the code': { code: 'last', tag: 'ul' },
+  'The heading\'s end tag in the code': { code: 'end', tag: 'h1' },
   'List item on the page': { tags: 'li' },
 };
 export function readGuide(raw) {
@@ -33,11 +46,11 @@ export function readGuide(raw) {
   return raw.map((g) => {
     const odd = Object.keys(g || {}).find((k) => !['part', 'page', 'at', 'until', 'label'].includes(k)), at = [].concat(g?.at ?? []), none = at.find((name) => !Object.hasOwn(PLACES, name));
     if (odd) wrong(`it doesn’t know “${odd}”`);
-    if (!(g?.part > 0)) wrong('each line says which part it’s for');
+    if (g?.part !== undefined && !(g.part > 0)) wrong('part is a number');
     if (!['typed', 'built'].includes(g?.page)) wrong('page is typed or built');
     if (!at.length) wrong('each line says at');
     if (none !== undefined) wrong(`there’s no place called “${none}”`);
     if (!g.until) wrong('each line says until');
-    return { part: g.part, page: g.page, at, label: String(g.label || ''), until: ['made', 'named'].includes(g.until) ? g.until : { page: g.page, needs: readRules(g.until, wrong, false) } };
+    return { part: g.part, page: g.page, at, label: String(g.label || ''), until: ['made', 'named', 'done'].includes(g.until) ? g.until : { page: g.page, needs: readRules(g.until, wrong, false) } };
   });
 }
