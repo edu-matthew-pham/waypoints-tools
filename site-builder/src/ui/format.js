@@ -76,7 +76,7 @@ const OPEN = 'site-builder.markdown';
 export function markdownHelp() {
   let open = true; try { open = localStorage.getItem(OPEN) !== 'folded'; } catch { /* open */ }
   const row = (md, html) => h('tr', {}, h('td', {}, h('code', {}, md)), h('td', {}, h('code', {}, html)));
-  const el = h('details', { class: 'md-help', open, ontoggle: () => { try { localStorage.setItem(OPEN, el.open ? 'open' : 'folded'); } catch { /* this visit only */ } } }, h('summary', {}, 'Bold, italic and links'),
+  const el = h('details', { class: 'md-help', open }, h('summary', { onclick: () => { try { localStorage.setItem(OPEN, el.open ? 'folded' : 'open'); } catch { /* this visit only */ } } }, /* the click comes just before it folds */ 'Bold, italic and links'),
     h('p', {}, 'This is Markdown: a quick way to write that turns into HTML.'),
     h('table', {}, h('tr', {}, h('th', {}, 'Markdown'), h('th', {}, 'HTML')), row('**wow**', '<strong>wow</strong>'), row('*wow*', '<em>wow</em>'), row('[go](a.html)', '<a href="a.html">go</a>')),
     h('p', {}, 'Chat apps, notes and coding sites use Markdown too. The symbols aren’t the same in all of them.'));

@@ -50,6 +50,15 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .found button { width: 100%; text-align: left; border-color: transparent; line-height: 1.45; }
 .found .see { flex: none; width: auto; border-color: var(--line); color: var(--accent); font-weight: 600; }
 .found strong { color: #8a4b00; margin-right: 4px; }
+.found .spots { border: 2px dashed var(--land); border-radius: var(--radius); background: #eefaf2; }
+.found .spots button { background: none; } .found .spots button:disabled { opacity: 1; color: inherit; cursor: default; }
+.found .spots strong { color: #17693a; }
+.found .spots .hint { padding: 0 11px 6px; }
+.spot { position: absolute; z-index: 1; right: 0; left: 0; top: -1px; border-top: 2px dashed var(--land); color: #17693a; font: 600 .929rem/1 system-ui, sans-serif; text-align: right; }
+.spot span { position: absolute; right: 8px; bottom: 5px; } /* on the line before, which is where it would go */
+.spot.last { top: auto; bottom: 0; } .spot.last span { bottom: -22px; }
+.spot.end { top: auto; bottom: 0; border: 0; } .spot.end span { padding: 3px 7px; border: 2px dashed var(--land); border-radius: 6px; background: #eefaf2; bottom: 1px; }
+.spot b { font: 600 .929rem ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace; }
 .found .tip strong { color: #23683d; }
 .found .hint { padding: 4px 11px; margin: 0; }
 .empty .or { margin-top: 18px; }
@@ -95,6 +104,7 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .snippet .n { flex: none; min-width: 1.4em; text-align: right; color: var(--muted); }
 .snippet .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
 .snippet em { flex: none; font: 600 .95rem system-ui, sans-serif; color: #8a4b00; }
+.where { margin: 0 .3em .45em; border-color: #d9a441; background: var(--panel); color: var(--accent); font-size: 1rem; font-weight: 600; }
 .snippet p { margin: 0; padding: .1em .7em .3em; color: var(--muted); }
 .inside-mark { display: inline-grid; place-items: center; width: 1.35em; height: 1.35em; margin: -2px 0 -2px 6px; border: 1.5px solid #d9a441; border-radius: 50%; background: #fff0c8; color: #6b3a00; font-size: .86em; line-height: 1; vertical-align: middle; }
 .tools { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }

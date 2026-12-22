@@ -13,7 +13,7 @@ export function wordsOf(node) {
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six'], count = (n) => COUNT[n] || String(n);
 // In a sentence: "this heading", but "this <b>", as "this bold" isn't English
 const PLAIN = ['b', 'i', 'em', 'strong', 'main'];
-const inText = (node) => (NAMES[node.tag] && !PLAIN.includes(node.tag) ? NAMES[node.tag].toLowerCase() : `<${node.tag}>`), many = (node) => inText(node) + 's';
+export const inText = (node) => (NAMES[node.tag] && !PLAIN.includes(node.tag) ? NAMES[node.tag].toLowerCase() : `<${node.tag}>`), many = (node) => inText(node) + 's';
 const MOST = 8;
 // What to say where something was left open, or null when nothing ended up in the wrong place:
 //   { what, so, lines: [{ line, label }], more, from }   what + so: one sentence. lines: the code it's about. more: how many

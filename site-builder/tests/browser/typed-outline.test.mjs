@@ -56,6 +56,28 @@ test('a missing </section>: the page looks fine, so the outline says it, and nam
   assert.deepEqual(p.errors, []);
 });
 
+test('where could it go? Only when asked; two choices when either could be meant; the student types it', async () => {
+  const p = await typing(TWO); await settled(p); assert.equal(await p.locator('.spot').count(), 0); await p.click('[data-do=see-outline]'); assert.equal(await p.locator('.spots').count(), 0);
+  await p.click('[data-do=where]'); assert.equal(await p.isVisible('.typing'), true); assert.equal(await p.inputValue('.typing'), TWO, 'nothing is typed for them');
+  assert.deepEqual(await p.$$eval('.spots strong', (l) => l.map((x) => x.textContent)), ['Meant to be side by side?', 'Meant to be one inside the other?']); assert.equal(await p.locator('.spot').count(), 2); assert.match(await p.textContent('.spots'), /Only a suggestion/);
+  await p.keyboard.type('</sec'); assert.equal(await p.locator('.spot').count(), 0, 'the lines may have moved'); await settled(p); assert.equal(await p.isVisible('.spots'), true, 'the words stay while they type');
+  await p.keyboard.type('tion>'); await settled(p); assert.equal(await p.locator('.spots').count(), 0); assert.equal(await p.locator(MARK).count(), 0); assert.equal(await p.inputValue('.typing'), TWO.replace('</p>\n\n<section>', '</p>\n</section>\n<section>'));
+  // the other choice
+  await p.click('[data-do=undo]'); await p.fill('.typing', TWO); await p.evaluate(() => document.activeElement.blur()); await settled(p); await p.click('[data-do=see-outline]'); await p.click('[data-do=where]'); await p.click('.spots button >> nth=1');
+  await p.keyboard.press('Enter'); await p.keyboard.type('</section>'); await settled(p); assert.equal(await p.locator(MARK).count(), 0); assert.ok((await p.inputValue('.typing')).endsWith('</footer>\n</section>'));
+  assert.deepEqual(p.errors, []);
+});
+
+test('where could it go? a heading, no clue, another page, and a closing tag that was only mistyped', async () => {
+  const p = await typing(LESSON.replace('</h2>', '')); await settled(p); await p.click('[data-do=see-outline]'); await p.click('[data-do=where]');
+  await p.keyboard.type('</h2>'); await settled(p); assert.equal(await p.inputValue('.typing'), LESSON); assert.equal(await p.locator('.spots').count(), 0);
+  const flat = '<section>\n<h1>Club</h1>\n<p>a</p>\n<div>\n<p>b</p>\n</div>'; await p.fill('.typing', flat); await p.evaluate(() => document.activeElement.blur()); await settled(p); await p.click('[data-do=see-outline]'); await p.click('[data-do=where]');
+  assert.match(await p.textContent('.spots'), /no clear clue.*Indenting/); assert.equal(await p.locator('.spot').count(), 0);
+  await p.click('[data-do=add-page]'); await p.click('.pages [data-page] >> nth=0'); await settled(p); assert.equal(await p.locator('.spots').count(), 0);
+  await p.click('[data-tab=code]'); await p.fill('.typing', '<article>\n<p>a</p>\n</aritcle>\n<p>b</p>'); await p.evaluate(() => document.activeElement.blur()); await settled(p); await p.click('[data-do=see-outline]'); assert.equal(await p.locator('[data-do=where]').count(), 0); // the message already says what to fix
+  assert.deepEqual(p.errors, []);
+});
+
 test('mistakes that move nothing get no mark; what the browser added or repeated says so', async () => {
   const p = await typing('<ul>\n<li>a\n<li>b\n</ul>\n<img src="images/river.svg">\n<table>\n<tr><td>x</td></tr>\n</table>'); await settled(p);
   assert.match(await p.textContent('.found'), /<\/li>/); assert.equal(await p.locator(MARK).count(), 0); assert.equal(await p.locator('.see').count(), 0);

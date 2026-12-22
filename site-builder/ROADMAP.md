@@ -42,7 +42,10 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.12.0** The Outline tab on pages typed by hand: what's inside what, as the browser reads it. Where a tag was left open, a box
   shows what it caught and the lines it's about, with a calm mark on the tab and a way there from the message under the code.
 
-- **0.13.0** Bold, italic and links in a sentence, written in Markdown and shown beside the HTML it becomes. Escape keeps what was
+- **0.13.0** Where could it go? A student who asks is shown a likely spot for a missing closing tag, and why, or two when either could
+  be meant. Nothing is typed for them, and with no good clue it says so.
+
+- **0.14.0** Bold, italic and links in a sentence, written in Markdown and shown beside the HTML it becomes. Escape keeps what was
   typed.
 
 ## Next (v1)
@@ -57,6 +60,7 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 ## Later
 - Paste text or Markdown and it becomes parts of the outline (perhaps an extension)
 - Repeated parts made from a table, as App Builder keeps its data
+- Typed pages: go over the students' wording and the look of the outline's notes and "Where could it go?", best after a class has used them
 - Custom HTML blocks, which join writing and building: a block of typed HTML in a built page, a whole page with its `<head>`
   unlocked, and turning typed HTML into parts of the outline
 - Detailed theme settings in their own window: text, tint, line and link colours, text size, spacing, fonts

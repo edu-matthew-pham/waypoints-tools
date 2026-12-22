@@ -80,6 +80,7 @@ HTML blocks.
     src/core/check.js      likely mistakes in typed HTML, in plain words
     src/core/structure.js  what a browser makes of some HTML: what's inside what, and what a missing closing tag did
     src/core/structure-words.js  what that's called, and what to say where something was left open
+    src/core/closing-spots.js  where a missing closing tag could go, for a student who asks: a suggestion, with its reason
     src/core/file.js       the editable file: writing it, and reading one back
     src/core/pictures.js   the built-in pictures (the ten newer ones are in drawings.js)
     src/state.js           the open project, what's picked, undo, autosave

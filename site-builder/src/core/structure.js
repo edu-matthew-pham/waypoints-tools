@@ -13,6 +13,7 @@
 //     unclosed  a mistake left it open: { at, line, holds, copies, among? }
 //       at      where its tag starts in the text, as in checkHtml's messages
 //       holds   the children it may have caught: those typed on later lines
+//       mistyped  true: something was typed for its end, but wrongly (</aritcle>), so nothing needs adding
 //       copies  how many times the browser repeated it further down
 //       among   when others of the same kind inside it are closed, any of them could be the one that isn't:
 //               { opened: [lines], closed: [lines of the ends that are there] }. Then only the outermost has `unclosed`
@@ -70,13 +71,13 @@ export function structureOf(html, parse) {
   }
   const traced = marks.length === tags.length, used = new Map(); // mark -> the thing it's on
   const wasOpen = new Set(); // things left open, before the ones inside another of their kind are folded into it
-  const left = new Set(checkHtml(html).filter((f) => f.unclosed !== undefined).map((f) => f.unclosed));
+  const left = new Map(checkHtml(html).filter((f) => f.unclosed !== undefined).map((f) => [f.unclosed, !f.never])); // where it starts -> is its end there, but mistyped?
 
   const read = (el) => {
     const mark = el.getAttribute(MARK), t = mark === null ? null : marks[mark], node = { tag: el.localName, attrs: {}, words: wordsOf(el), line: t?.line ?? null, children: [] };
     for (const a of el.attributes) if (a.name !== MARK) node.attrs[a.name] = a.value;
     if (!t) { if (traced) node.added = true; } else if (used.has(mark)) { node.copyOf = t.line; node.line = null; const first = used.get(mark); if (first.unclosed) first.unclosed.copies++; } else used.set(mark, node);
-    if (t && !node.copyOf && left.has(t.at)) { node.unclosed = { at: t.at, line: t.line, holds: [], copies: 0 }; wasOpen.add(node); }
+    if (t && !node.copyOf && left.has(t.at)) { node.unclosed = { at: t.at, line: t.line, holds: [], copies: 0, mistyped: left.get(t.at) }; wasOpen.add(node); }
     if (!WHOLE.has(node.tag)) node.children = [...el.children].map(read);
     if (node.unclosed) {
       node.unclosed.holds = node.children.filter((c) => c.line > t.line);
