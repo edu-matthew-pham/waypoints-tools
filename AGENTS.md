@@ -8,7 +8,7 @@ and an experienced developer. Each tool has its own folder and README; the root 
 | Tool | Read |
 |---|---|
 | App Builder | `app-builder/HANDOFF.md` first, then its `README.md` (how it works, every version) and `ROADMAP.md` (plans and why) |
-| Site Builder | `site-builder/HANDOFF.md` first, then its `README.md` (how it works), `ROADMAP.md` (every version) and `plans/` (levels, guided tutorials, layout, the third test report) |
+| Site Builder | `site-builder/HANDOFF.md` first, then its `README.md` (how it works), `ROADMAP.md` (every version) and `plans/` (levels, guided tutorials, layout, the third test report). `WEBKIT-REPORT.md` has problems found in Safari's engine |
 | Shared engine | `event-core/README.md`. Both builders depend on it: run App Builder's tests after any change |
 | Jam Pad | `jam-pad/HANDOFF.md` |
 
