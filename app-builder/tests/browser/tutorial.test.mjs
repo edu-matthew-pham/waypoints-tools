@@ -630,10 +630,9 @@ test('Guide me carries on to Add after the last letter of a value is typed', asy
 test('Guide me adds a new object rather than renaming one in use, and repeats an action without giving up', async () => {
   const files = withResetStep();
   const sol = region(files, 'sol-reset'), sc = sol.screens[0];
-  sol.variables.push({ name: 'Sessions', value: 0 });
   sc.objects.push({ ...structuredClone(sc.objects.find((o) => o.name === 'TotalText')), id: 'sess', name: 'SessionsText' });
   const click = (id, target) => ({ id, else: false, conds: [{ type: 'onClicked', target }], actions: [], children: [] });
-  const again = { type: 'setText', target: 'SessionsText', value: '"Sessions: {Sessions}"' };
+  const again = { type: 'setText', target: 'SessionsText', value: '"So far: {Minutes}"' };
   for (const e of sc.events) e.actions.push({ ...again });
   for (const k of ['Enter', 'Escape']) sc.events.push({ ...click('k' + k, ''), conds: [{ type: 'onKey', key: k }], actions: [{ ...again }] });
   files['app.json'] += '\n// region: sol-keys\n' + JSON.stringify(sol) + '\n// endregion\n';
