@@ -169,9 +169,14 @@ A step ticks itself when its `tool` has a `check` (the words it can use are at t
 site, so any way of getting there counts, and it waits for a pause in typing. Without a check, students tick the step themselves.
 Next always works either way. A saved file carries the lesson, step and ticks: open it in the same lesson to carry on.
 
+A step's `tool` can also have a `guide`: the place for each numbered part, named by the lesson (`src/core/lesson-guide.js`). A ring goes
+round it if it's on the screen; if not, there's no ring. It only points: it never changes the site, scrolls or locks anything.
+
     src/lesson-link.js     which lesson the address opens
     src/lesson-steps.js    what Site Builder takes from it (reading the lesson file itself is ../shared/lesson.js)
     src/core/lesson-checks.js  what ticks a step by itself
+    src/core/lesson-guide.js  the places a guide can name
+    src/ui/guide.js        the ring
     src/ui/lesson-card.js  the lesson panel
     src/ui/lesson-buttons.js  which bold words are drawn as buttons
 

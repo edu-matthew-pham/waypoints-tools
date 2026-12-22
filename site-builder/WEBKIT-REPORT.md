@@ -1,0 +1,82 @@
+# Site Builder WebKit Test Report
+
+Tested `site-builder/index.html` on `main` (`e0f3169`) in Playwright WebKit 27.2 (`webkit-2413`) on Windows at:
+- **1366 × 768** (desktop)
+- **1180 × 820** (touch iPad held sideways, `hasTouch: true`)
+
+No code was changed.
+
+---
+
+## 1. Real problems found (worst first)
+
+### 1. Pressing `Backspace` in the outline navigates Back out of Site Builder
+- **Impact:** High — students can accidentally leave the tool (back to Google Classroom or the tutorials page) right after finishing an inline edit or trying to delete a selected outline item.
+- **Why:** In WebKit, pressing `Backspace` when focus is on a non-editable element (like `[role=treeitem]` in the outline) triggers browser Back navigation unless prevented. `site-builder/src/ui/outline.js` does not call `preventDefault()` on `Backspace`.
+- **Steps to repeat:**
+  1. Open Site Builder from another page (so browser history has a previous entry).
+  2. Add a **Paragraph**, type `Hello`, press `Enter` twice (exiting inline edit, which returns focus to the outline row).
+  3. Press `Backspace`.
+  4. **Actual:** WebKit navigates back to the previous URL. **Expected:** Stay on Site Builder (do nothing).
+
+### 2. Double-tapping on a touch iPad does not edit words on the page or rename page tabs
+- **Impact:** Medium–High on iPads — students cannot edit existing text directly on the preview (or rename a page tab inline) by double-tapping, even though the hint bar says *"Double-click to type"*.
+- **Why:** `site-builder/src/ui/preview.js` (line 59) and `site-builder/src/ui/pages.js` (line 9) rely solely on `ondblclick`, which does not fire from touch double-taps in WebKit (`hasTouch: true`).
+- **Workarounds that still work:** Adding a new element opens its inline editor automatically; tapping an existing element lets you edit its text in the **Settings** panel on the right (and rename pages in **This page** settings).
+- **Steps to repeat:**
+  1. Open Site Builder at `1180 × 820` with touch enabled and click **Start with an example**.
+  2. Double-tap the main heading in the preview.
+  3. **Actual:** Focus/selection only; `textarea.editor` never opens.
+  4. Double-tap the **Home** page tab.
+  5. **Actual:** Inline rename input never opens.
+
+### 3. `.ogg` audio is offered in Choose Sound, though Safari/WebKit cannot play OGG
+- **Impact:** Low–Medium — Safari/WebKit reports `canPlayType('audio/ogg') === ""`. `site-builder/src/ui/choose-sound.js` (lines 44–50) lists OGG in `accept` and the error prompt (*"MP3, M4A, WAV or OGG"*). On real Safari/iPad, uploading an `.ogg` will be caught cleanly by `lengthOf()` with *"This browser can’t play that file. Try an MP3."*, so it won't corrupt the site, but the UI promises a format Safari cannot play.
+
+### 4. Top bar is 63 px tall in WebKit with `Easier reading: large` (minor, single-line)
+- **Impact:** Low — the top bar does **not** wrap onto a second line (`rowSpread = 4–5 px`, `overflowX = 0 px` at `1366 × 768`, `1280 × 600`, and `1180 × 820`), so students aren't affected, but WebKit's native `<select>`/`<button>` metrics make `.top` 63 px tall instead of `< 62 px`, which fails `tests/browser/panels.test.mjs:63`.
+
+---
+
+## 2. Existing browser test suite in WebKit (`tests/browser/*.test.mjs`)
+
+Ran all 21 test files unmodified via a Node `--import` loader shim mapping `playwright.chromium` → `playwright.webkit`: **108 passed, 9 failed** (out of 117 tests).
+
+| Test file & test | Verdict | Cause |
+|---|---|---|
+| `builder.test.mjs:721` (*typing straight after adding…*) | **Real WebKit bug** | Failed at line 732: `Backspace` in the outline navigated away (`Execution context was destroyed`). See #1 above. |
+| `panels.test.mjs:61` (*top bar keeps to one line…*) | **Test threshold / font metrics** | `.top` stayed on one line (`rowSpread=4px`), but WebKit height is `63px` vs the test's `< 62` check. |
+| `builder.test.mjs:418` & `:426` (*by touch: swipe / hold*) | **Test-only** | Uses `browserContext.newCDPSession`, which is Chromium-only. |
+| `builder.test.mjs:807` (*five-page portfolio…*) | **Test-only (Windows)** | `EBUSY` on `rmSync` of the temp exported `file://` folder while WebKit still held a handle to `images/paper.svg`. |
+| `choose-sound.test.mjs:26` & `:43` (*listen, upload, play…*) | **Windows WebKit limitation** | Playwright's Windows WebKit build returns `MEDIA_ERR_SRC_NOT_SUPPORTED` (code 4) for `data:` and `blob:` audio (both MP3 and WAV), and times out on HTTP MP3 metadata — so `lengthOf()` rejects every uploaded sound in Windows WebKit. Needs testing on real Safari/iPadOS. |
+| `uploads.test.mjs:38` (*upload a picture…*) | **Windows WebKit / ephemeral IDB** | Storing a `Blob` in IndexedDB aborted in Playwright WebKit on Windows (`putBlobErr`), so `media-store.js` fell back to `data:image/png;base64,…` instead of `blob:…`. The image still rendered at 800×400 and persisted. |
+| `saved-parts.test.mjs:19` (*six 4.6 MB pictures…*) | **Test-only + IDB fallback** | Playwright's `setFiles({ buffer })` rejected the saved zip (`Cannot set buffer larger than 50Mb, please write it to a file and pass its path instead`), likely compounded by the IDB fallback above. |
+
+---
+
+## 3. Year 7 student walkthrough & Lesson 1 (`?lesson=code/site-builder/same-page-two-ways`)
+
+Tested at **1366 × 768** (desktop) and **1180 × 820** (touch iPad landscape):
+
+- **What worked cleanly in both modes:**
+  - **Add things:** Hero, heading, paragraph, list, image, button, footer all added and rendered in preview, outline, and code.
+  - **Drag:** Mouse drag worked; touch press-and-hold (400 ms) lifted the ghost and dropped, while a quick touch swipe did not trigger a drag.
+  - **Bold, italic & links:** Floating format bar (`.fbar`) appeared on selection; Bold, Link dialog (`Another address…` + Done), and rendered `<strong>` / `<a>` all worked without `focusout` closing the dialog prematurely.
+  - **Upload a picture:** PNG uploaded, resized, rendered in preview, persisted across refresh, and exported into `images/` in the zip.
+  - **Typed page & Choose sound:** Live preview rendered; inserting ready-made `chime.mp3` inserted `<audio controls src="sounds/chime.mp3"></audio>`, drew `.live-sound`, and bundled `sounds/chime.mp3` on Export. (Actual audio playback/upload could not be verified on Windows WebKit — see below.)
+  - **Form in Preview:** `.live-forms` overlay aligned to the pixel (`dx=0, dy=0, dw=0, dh=0`), inputs/checkboxes/selects worked, and Submit showed the *"Sent! (pretend)"* note cleanly inside the viewport.
+  - **Save, Open, Export & Refresh:** Save downloaded `.site.zip` (via `<a download>` fallback since WebKit has no `showSaveFilePicker`), Export downloaded a valid zip with `index.html`, `typed.html`, `css/style.css`, `images/`, and `sounds/`, Refresh kept both pages, and Open restored the saved `.site.zip`.
+  - **Lesson 1 (`same-page-two-ways`):** All 6 steps completed end-to-end with auto-ticks (`100000` → `111111`), fold/unfold card (`40px` / `280px`), tick always in view, zero horizontal overflow and zero panel overlap even with all 4 columns open on `Built` at `1180 × 820` in `Easier reading: large` (preview scroller width stayed `368px` on iPad, `450px` on desktop).
+- **Harmless console noise noted:** WebKit logs `Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed and the 'allow-scripts' permission is not set` (~20 times per session) whenever the sandboxed preview iframe renders. It does not affect behaviour.
+
+---
+
+## 4. What WebKit on Windows can't tell us about a real iPad
+
+1. **Real Safari/iPadOS audio playback and upload:** Windows WebKit failed to decode *any* audio (`MEDIA_ERR_SRC_NOT_SUPPORTED` for MP3 and WAV), so built-in sound playback, uploaded MP3/M4A/WAV duration checks, `.live-sound` playback in Preview, and iOS autoplay/gesture restrictions still need a quick check on a real iPad.
+2. **Detached `<input type="file">` reliability on iPadOS:** `site-builder/src/ui/files.js` (lines 65–66), `site-builder/src/ui/upload.js` (lines 12–14), and `site-builder/src/ui/choose-sound.js` (lines 44–56) call `input.click()` without appending the `<input>` to `document.body`. That works in Playwright WebKit, but real iOS/iPadOS Safari has a history of dropping `change` events on detached file inputs (especially when the Photos/Files picker stays open for a few seconds).
+3. **HEIC photo uploads:** Real iPads/iPhones capture HEIC; Windows WebKit can't test whether iPadOS Safari decodes HEIC into canvas as expected.
+4. **On-screen keyboard & visual viewport:** Playwright doesn't open the iPadOS software keyboard, which shrinks `visualViewport.height` by ~40–50% and can push fixed/absolute overlays (`.fbar`, `.linkbox`, `.keys`, `.sent-note`, or the Lesson 1 `.step .tick` footer) behind the keyboard.
+5. **Native iOS touch selection & callout bar:** Selecting text in `textarea.editor` on a real iPad shows Apple's native Copy/Look Up/Format callout right above the selection — which may sit directly on top of Site Builder's `.fbar` floating toolbar.
+6. **Real iOS scroll/drag inertia and long-press callouts:** Touch press-and-hold drag vs native scrolling/text-selection/context-menu suppression (e.g. `-webkit-touch-callout: none`) behaves differently under real iPadOS touch recognition than synthetic `PointerEvent`s.
+7. **Real IndexedDB `Blob` storage & iPadOS 7-day eviction / quota:** Windows Playwright WebKit aborted `Blob` writes in IndexedDB; real iPadOS Safari supports `Blob` in IndexedDB, though storage pressure and the Files app download sheet for `<a download>` (Save / Export) should be verified on device.

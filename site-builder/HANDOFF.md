@@ -1,0 +1,180 @@
+# Site Builder: taking over (23 Dec 2026)
+
+For the next assistant working with Matthew. It covers where things stand and what isn't obvious from the code. **If this and
+the code disagree, trust the code.** Read `../AGENTS.md` first for how Matthew works. Items marked *suggested* are advice, not
+decisions.
+
+## What it is
+A tool for making small websites from parts, where the HTML and CSS are always in view and the download is ordinary files. It's App
+Builder's sister tool: App Builder is for input, logic and data; Site Builder is for structure, pages and design. Beginners come
+first. Later it should also suit experienced developers who want a quick prototype.
+
+- **Live:** 0.31.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
+- **How it works:** `README.md`. **What each version added:** `ROADMAP.md`.
+- **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/site-builder/`. How to write one: `roadmap/site-builder-lessons.md` there.
+
+| Plan | What it covers |
+|---|---|
+| `plans/site-builder-levels-plan.md` | Showing only the parts a lesson needs. Agreed, started, not on `main` |
+| `plans/site-builder-guided-tutorials-plan.md` | The lesson panel, ticks, guiding, link tests |
+| `plans/site-builder-layout.md` | What goes where on the screen, and why. Built |
+| `plans/site-builder-test-report-3.md` | 18 problems found in 0.28.0, and what became of each |
+| `WEBKIT-REPORT.md` (beside this file) | 0.29.0 tried in WebKit, the engine Safari uses |
+
+## How it's put together
+```
+the project (JSON) ── src/core/tree.js, types.js
+   ├─ generate.js ──> the HTML and CSS lines ──> the Code tab, the preview and the zip
+   └─ file.js, site-file.js ──> the saved file (.site.json, or .site.zip once there are uploads)
+```
+- **The JSON is the only true record.** Code is made from it and never read back.
+- **`src/core/` has no DOM** and imports only itself, so it's tested in Node. `src/state.js` holds the open project, undo and autosave.
+  `src/ui/` draws. `src/app.js` joins them up.
+- **Change the project only through `commit()`** in `state.js`. It gives undo, autosave and redrawing. Views listen with `onChange`.
+- **A typed page is saved only as text.** To know what's inside what, use `structureOf` in `src/core/structure.js`. The typed outline and
+  the lesson ticks share it, so they always agree.
+- **A new kind of part** goes in `types.js` (what it is and can hold) and `generate.js` (its HTML and CSS), with an icon.
+- **Uploads live in IndexedDB** (`src/media.js` and `../shared/media-store.js`); the project holds only references.
+- **Shared with App Builder:** `../shared/` has the zip writer and the lesson reader. **Changing them changes App Builder too,** so run its tests
+  and rebuild both. (App Builder still has its own media store.)
+- **Saved files are version 10.** Older files must still open. Older copies of the tool can't open newer files, so raise the number only when needed.
+
+**Lessons beside the tool:** `lesson-link.js` (which lesson) → `../shared/lesson.js` (reads the file) → `lesson-steps.js` (the steps done here) →
+`ui/lesson-card.js` (the panel). Ticks are in `core/lesson-checks.js`; guiding is in `core/lesson-guide.js` and `ui/guide.js`.
+
+## Decisions to keep
+Matthew made or agreed these.
+
+**The page and its code**
+- **The outline is the HTML.** Things are added, nested and reordered, never placed at an x and y. *Why:* free placing teaches that a fixed width fits any screen.
+- **Plain, readable code:** one fixed class for each kind of thing and a second for a variation. No generated classes, inline styles, frameworks
+  or builder-only names. *Why:* the code should look normal to a developer, and be worth reading.
+- **Export is one-way.** Reading edited code back would be a different tool. It opens from a folder, offline.
+- **A component is ordinary elements in one box with a class.** My components share a look through a class, not a structure. Think of a
+  Construct object type, not a Unity prefab.
+- **A look only changes variables** at the top of `style.css`.
+- **A built page's menu is made from the page list; on a typed page you write your own,** because writing it is the point there.
+
+**Two kinds of page**
+- **Each page is either built or typed,** and one site can have both.
+- **Typed pages get a calm mark, not an alarm.** Browsers repair a lot, and a mistake may not have broken anything. A missing `</li>` is only a tip.
+- **A mistake in a Custom HTML block stays in that block** (`contain.js`), with a comment to say so. The learner's typing is never changed.
+  Typed pages are left as a browser reads them, as seeing what a mistake does is the lesson.
+
+**Using it**
+- **Layout:** see its plan. Picking something never switches tabs.
+- **A drop lands beside what's pointed at; Shift puts it inside.** Where on the thing you point never decides. The README has the exceptions. *Why:* guessing from the edge or middle was unreliable.
+- **A sentence is written in a little Markdown;** the page shows the finished look and the Code tab always shows HTML. *Why:* Markdown is useful
+  elsewhere, and seeing one idea in two languages is a lesson in itself. Headings and lists come only from Add.
+- **Templates are finished sites to explore, not forms to fill in.** A "Change these first" list was built and taken out: it handed people the
+  tedious part and took away the interesting decisions.
+- **The tool can take over tedious steps, but the thinking stays with the learner.** This is behind most of the list. Check new features against it.
+- **When something isn't decided, look at how App Builder does it,** and say what's the same, what's different and why, and what's extra. It's a starting point, not a limit.
+
+**Safety**
+- **The page preview runs no scripts and fetches nothing.** Its frame has `allow-same-origin`; an embedded app's frame has `allow-scripts`.
+  **Never put both on one frame:** what's inside could then reach the tool and any work saved in that browser.
+- **No accounts, no hosting, no built-in AI.** Help from AI is a prompt to copy out, as in App Builder.
+
+**Lessons**
+- **One source.** The panel shows the website lesson's own words, and only the steps done in the tool.
+- **Ticks are feedback, not a gate.** Next always works, and a tick stays once it's earned.
+- **Guiding only points.** The lesson names the place. It never changes work, locks anything or gives the answer. If the place isn't on the screen, there's no ring.
+- **Call it the "lesson panel".** "Card" confused him, as a card is also something you add to a page.
+
+## What caught us out
+**Working at the same time as others**
+- **`index.html` clashes on every merge.** Take either side, then rebuild. Clashes in `ROADMAP.md` and `style.css` are common too.
+- **Whoever merges second takes the next version number.** Check `src/version.js` on `main` just before merging.
+- **Try your branch with the other person's before either merges.** It has caught problems that neither branch had alone.
+
+**In the code**
+- **Copy a project before keeping it to compare with.** The lesson's starter was the same object that was being edited, so "has it changed?" was always no. Use `structuredClone`.
+- **Clicks inside the preview don't reach the page,** as it's a frame. Listen for changes to the project instead.
+- **`state.key` is new on every visit.** To recognise a site after a refresh, compare with the key it was last saved under.
+- **Wait for a pause in typing** (0.7 seconds) before judging typed HTML. A half-deleted tag is normal.
+- **Hidden text still counts** for tests and may be read aloud. Add words only when they should be there.
+- **Long lines hide mistakes.** A comment added in the middle of one switched off the code after it.
+
+**Lessons and guiding**
+- **`?lesson=` opens the published lesson.** To try one that's only on a branch, use `?tutorial=<raw GitHub address of lesson.md>`. The two keep separate
+  work, and a file saved in one isn't recognised by the other.
+- **A slip in a lesson's `check` or `guide` stops it opening** and names the slip. Open every changed lesson before publishing.
+- **The first version of guiding was too clever.** It worked out its own way back, remembered what was done and scrolled the screen. It was dropped
+  for one that does what the lesson says and reads everything fresh. App Builder had the same trouble: guidance is fragile.
+- **The lesson-only publish also replaces the course page,** so it can link to lessons that aren't published yet.
+
+**Testing**
+- **A test that passes first time may be testing nothing.** Break the code on purpose and see that it fails.
+- **GitHub's computer has a wider font.** The top bar has wrapped there before. Check at 1366 × 650 too, and with Easier reading on.
+- **"Pages" sometimes fails to publish with "try again later".** Run it again: `gh run rerun <id> --failed`.
+
+## Testing and merging
+In `site-builder/`:
+```
+npm install
+npm test                           # core, in Node: seconds
+npm run build                      # writes index.html: commit it with the src/ change
+npx playwright install chromium    # once
+npm run test:browser               # about 5 minutes; set CHROMIUM_PATH to use an installed Chrome
+node --test tests/browser/lesson-guide.test.mjs    # one file
+```
+At 0.31.0: 153 core tests and 124 browser tests pass.
+
+1. **One branch for each job.** Show Matthew a mock-up first of anything people will see.
+2. **While building:** the core tests, and the browser test for the part you're changing.
+3. **Before merging:** bring in the latest `main`, set the version, add a line to `ROADMAP.md`, rebuild, and run every test once on the final version.
+4. **Push and wait for GitHub to pass.**
+5. **Ask Matthew before merging: `main` is live.** The exception is a small fix that puts right something broken without changing how the tool
+   works. That can go in once every test passes; tell him afterwards.
+6. **After merging,** check the version number in the live page's top bar. It only shows in a wide window.
+
+`tests/lessons/same-page-two-ways.json` is a copy of Lesson 1, so its tests don't need the internet. If Lesson 1's steps, checks or guide change, copy it in again.
+
+**Keep the handoff true:** update this file and the plan you worked on in the same branch as the change.
+
+## Where it's up to
+- **Tutorials `main`:** Lessons 1 to 4. All four open in 0.31.0 with their steps showing. **Published:** only Lesson 1, in an earlier version without its guide.
+- **Next is a full publish** of the tutorials site, with these lessons and App Builder 2.8.8. **Ask Matthew before any full publish.**
+- **Tried in WebKit,** Safari's engine, on Windows (0.29.0). Lesson 1 worked from start to finish. The problems it found are the first thing in *What's left*.
+- **Not tested:** real beginners, a real iPad, tablet or trackpad, Safari itself, Firefox, a screen reader, and Chrome's own Save box.
+
+## What's left
+**Problems from `WEBKIT-REPORT.md`, not fixed yet**
+- **Backspace in the outline can leave Site Builder** by going back a page. The worst of them: fix this first (*suggested*).
+- **Double-tapping on a touch screen** doesn't open words for typing or rename a page tab.
+- **OGG sounds are offered,** but Safari can't play them.
+
+**Agreed.** *The order is suggested*, so check it with Matthew
+1. **Levels.** Branch `site-builder-levels` has `src/core/levels.js` and its tests, not joined to the screen. See its plan. Show him before merging.
+2. **Guiding for Lesson 1's other steps.** Only *Build your page* has it. He wants to say so first.
+3. **Link tests:** a check that a visitor can really get from one page to another. Needed before the first lesson with links between pages. See the guided tutorials plan.
+4. **Folders for pictures and sounds** in the Choose windows, and the same windows on built pages, so sounds can be added there too (number 18 in the test report).
+
+**Agreed, not scheduled**
+- Share a site by link, as App Builder does. Sites with uploads are shared as a file.
+- Saving to Google Drive, through App Builder's code.
+- Pictures from the web, always with their credit, and a setting for off, Wikimedia Commons only, or any link.
+- Export with or without the explaining comments.
+- A place for an AI button, only at the fullest level. The button itself isn't planned yet.
+
+*Suggested next:* sharing by link, then accessibility tips (links and form boxes with no words, skipped heading levels), then a link from the tools
+homepage once levels are in.
+
+**Small:** tinted sections, a `<main>` element, page description and language (always English now), page names in other alphabets, read aloud.
+
+**Large, later.** The thinking so far, so it isn't lost:
+- **Behaviour tab:** events on a page, on the engine in `../event-core/`. Things are picked by id or class, and actions mostly add or remove a class:
+  JavaScript changes the class, CSS does the look. No "every tick", as the web waits for events. The export would be readable JavaScript.
+- **Your own scripts** need a separate Run view with `allow-scripts` only. See Safety.
+- **Extensions** (lightbox, tabs): one plain JS file and one CSS file each, added only if used. The page must work without them. Plain scripts, not modules,
+  as browsers block modules when a site is opened from a folder.
+- **Messages between a page and its embedded app:** named messages only. The page looks after where the app sits; the app looks after everything inside it.
+- **Design text:** a whole site as Markdown that can be read back in, for AI and people who like text. Every setting needs a text form, and a line it can't read is an error, not a guess.
+- **Turning typed HTML into parts:** only where the builder would write the same HTML back.
+- **Repeated parts made from a table,** as App Builder keeps its data.
+
+## Out of date in the other docs
+- **`README.md`:** *Using it* still describes Edit, Code and Preview in the top bar, and Hide code. They went in 0.10.0. *Project format* says version 9 in its heading;
+  it's 10. *Lessons beside the tool* says "card" for the lesson panel, and that part names are drawn as buttons; since 0.31.0 they have an icon only.
+- **`ROADMAP.md`:** *Next (v1)* and *Later* aren't in order. Use the list above.

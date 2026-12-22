@@ -16,7 +16,7 @@ test('a check says its page and one list of parts, and a slip in it is named', (
 });
 test('in Lesson 1, the steps with something to check tick themselves and the rest are the student’s', () => {
   const { steps } = readSteps(readFileSync(new URL('./lessons/same-page-two-ways.json', import.meta.url), 'utf8'), yaml);
-  assert.deepEqual(steps.map((s) => [s.key, s.ticks?.page ?? null, s.ticks?.needs?.length ?? s.ticks?.order.length ?? 0]), [['2', 'typed', 2], ['4.1', 'built', 6], ['4.2', null, 0], ['5', null, 0], ['6', 'typed', 2], ['7', 'built', 2]]);
+  assert.deepEqual(steps.map((s) => [s.key, s.ticks?.page ?? null, s.ticks?.needs?.length ?? s.ticks?.order.length ?? 0]), [['2', 'typed', 2], ['4.1', 'built', 6], ['4.2', null, 0], ['5', null, 0], ['6', 'typed', 2], ['7', 'built', 3]]);
 });
 test('a saved file keeps the lesson beside the site, never in it', () => {
   const p = newProject(), part = { id: 'code/a/b', step: '6', done: ['2'], seen: { 6: 1 } }, text = saveText(p, part);
