@@ -73,7 +73,7 @@ test('each lesson keeps its own site, step and ticks, and never touches your own
   let p = await open(LINK, { ctx }); await p.waitForSelector('.step h2'); await p.fill('.typing', '<h1>Biscuit</h1>'); await p.check('[name=step-done]'); await p.click('[data-do=step-next]'); await p.close();
   p = await open(LINK, { ctx }); await p.waitForSelector('.step h2'); assert.equal(await title(p), 'Build it'); assert.equal(await p.inputValue('.typing'), '<h1>Biscuit</h1>'); assert.match(await p.getAttribute('.dots button', 'aria-label'), /Make it yours, done/); await p.click('.dots button'); assert.equal(await p.isChecked('[name=step-done]'), true);
   await p.click('[data-do=lesson-again]'); assert.equal(await p.inputValue('.typing'), '<h1>Biscuit</h1>', 'it asks first'); await p.click('[data-do=lesson-again]'); await p.waitForFunction(() => /A plant/.test(document.querySelector('.typing').value)); assert.equal(await p.isChecked('[name=step-done]'), false); await p.click('[data-do=recent]'); assert.equal(await p.locator('.menu button').count(), 1); await p.click('.menu button'); assert.equal(await p.inputValue('.typing'), '<h1>Biscuit</h1>');
-  await p.click('.leave'); await p.waitForSelector('.tree'); assert.equal(await p.locator('.step').count(), 0); assert.equal(await frame(p).locator('h2').textContent(), 'Mine'); assert.deepEqual(p.errors, []);
+  await p.click('.leave'); await p.waitForSelector('.tree'); assert.equal(await p.locator('.step').count(), 0); assert.equal(await frame(p).locator('h1').textContent(), 'Mine'); assert.deepEqual(p.errors, []);
 });
 
 test('a lesson that can’t be opened says why and can be tried again, with saved work kept', async () => {

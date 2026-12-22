@@ -572,10 +572,10 @@ test('Save downloads a file, Open brings it back, and a wrong file changes nothi
   await p.click('.tile[data-add=heading]');
   const pickFile = async (name, buffer) => { const [c] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-do=open]')]); await c.setFiles({ name, mimeType: 'application/json', buffer }); };
   await pickFile('site.zip', Buffer.from('PK\u0003\u0004')); await says(p, /exported website/);
-  assert.equal(await frame(p).locator('h2').textContent(), 'New heading');
+  assert.equal(await frame(p).locator('h1').textContent(), 'New heading');
   await pickFile('bush-club.site.json', file); await says(p, /Opened Bush Club/);
   assert.match(await h1(p), /Bush Club/); assert.equal(await p.textContent('.saved'), 'Saved: bush-club.site.json');
-  await p.click('[data-do=undo]'); assert.equal(await frame(p).locator('h2').textContent(), 'New heading');
+  await p.click('[data-do=undo]'); assert.equal(await frame(p).locator('h1').textContent(), 'New heading');
   assert.deepEqual(p.errors, []);
 });
 
@@ -721,7 +721,7 @@ const words = (p, sel) => frame(p).locator(sel).allTextContents();
 test('typing straight after adding goes into the new thing, and Enter and Backspace work as in a document', async () => {
   const p = await open();
   await p.click('.tile[data-add=heading]'); await p.keyboard.type('My first web page'); await p.keyboard.press('Enter');
-  assert.deepEqual(await words(p, 'h2'), ['My first web page']);
+  assert.deepEqual(await words(p, 'h1'), ['My first web page']);
   await p.click('.tile[data-add=paragraph]'); await p.keyboard.type('One'); await p.keyboard.press('Enter'); await p.keyboard.type('Twoo'); await p.keyboard.press('Backspace');
   assert.deepEqual(await words(p, 'p'), ['One', 'Two']);
   for (let i = 0; i < 2; i++) await p.keyboard.press('ArrowLeft');
@@ -742,9 +742,9 @@ test('several lines pasted in become several paragraphs, and something with no w
   await p.locator('.editor').evaluate((el) => { const d = new DataTransfer(); d.setData('text/plain', 'What to bring:\n\u2022\tA hat\n\n\u2022\tWater'); el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
   assert.deepEqual(await words(p, 'p'), ['What to bring:', 'A hat', 'Water']); await p.keyboard.press('Escape');
   await p.click('.tile[data-add=heading]'); await p.keyboard.type('New heading'); await p.keyboard.press('Escape');
-  assert.deepEqual(await words(p, 'h2'), ['New heading']);
+  assert.deepEqual(await words(p, 'h1'), ['New heading']);
   await item(p, 'New heading').click(); await p.fill('.props [name=text]', '');
-  assert.ok((await frame(p).locator('h2').boundingBox()).height > 20); assert.match(await codeText(p), /<h2><\/h2>/);
+  assert.ok((await frame(p).locator('h1').boundingBox()).height > 20); assert.match(await codeText(p), /<h1><\/h1>/);
   assert.deepEqual(p.errors, []);
 });
 
@@ -890,7 +890,7 @@ test('sentences: Enter in the middle of bold, the settings box, list items, and 
   await box.evaluate((t) => t.setSelectionRange(0, 3)); await p.keyboard.press('Control+b'); assert.equal(await box.inputValue(), '**See** [home](index.html) and [x](nope.html)');
   assert.match(await p.textContent('.md-help'), /MarkdownHTML\*\*wow\*\*<strong>wow<\/strong>/); await p.click('.md-help summary'); await p.reload(); await p.locator('[role=treeitem][data-tag=p]').first().click(); assert.equal(await p.isVisible('.md-help table'), false);
   assert.match(await p.locator('[role=treeitem][data-tag=p]').last().textContent(), /See home/);
-  await p.click('[role=treeitem][data-tag=h2]'); assert.equal(await p.locator('.md-help').count(), 0); await p.keyboard.press('Enter'); const b = await frame(p).locator('h2').boundingBox(); await p.mouse.dblclick(b.x + 10, b.y + 8); assert.equal(await p.locator('.fbar').count(), 0); await p.keyboard.press('Escape');
+  await p.click('[role=treeitem][data-tag=h1]'); assert.equal(await p.locator('.md-help').count(), 0); await p.keyboard.press('Enter'); const b = await frame(p).locator('h1').boundingBox(); await p.mouse.dblclick(b.x + 10, b.y + 8); assert.equal(await p.locator('.fbar').count(), 0); await p.keyboard.press('Escape');
   await p.click('.tile[data-add=list]'); const li = await frame(p).locator('li').first().boundingBox(); await p.mouse.dblclick(li.x + 10, li.y + 8); await p.keyboard.press('Control+a'); await p.keyboard.press('Control+i'); assert.equal(await p.isVisible('.fbar'), true); await p.keyboard.press('Enter');
   assert.match(await frame(p).locator('li').first().evaluate((e) => e.innerHTML), /^<em>.*<\/em>$/); await p.keyboard.press('Escape');
   assert.deepEqual(p.errors, []);

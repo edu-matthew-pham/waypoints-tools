@@ -17,23 +17,23 @@ async function open(url = LINK, { source = SOURCE, ctx } = {}) {
 }
 const done = (p) => p.$$eval('.dots button', (l) => l.map((b) => (b.className === 'ok' ? 1 : 0)).join('')), title = (p) => p.textContent('.step h2');
 const ticked = (p, dots) => p.waitForFunction((d) => [...document.querySelectorAll('.dots button')].map((b) => (b.className === 'ok' ? 1 : 0)).join('') === d, dots, { timeout: 5000 });
-const says = async (p) => { await p.click('[data-do=check-work]'); return p.textContent('.step .tick p'); };
+const says = async (p) => { await p.waitForTimeout(1100); return p.textContent('.step .to-go'); }; // what's left, after a pause
 const change = async (p, from, to) => { const t = await p.inputValue('.typing'); assert.ok(t.includes(from), from); await p.fill('.typing', t.replace(from, to)); };
 const item = async (p) => { await p.locator('.tree [data-tag=ul]').click(); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowDown'); await p.click('[data-tool=copy]'); await p.click('[data-tool=copy]'); };
 const file = (p, text, name = 'mine.site.json') => p.waitForEvent('filechooser').then((c) => c.setFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text) }));
 
-test('Lesson 1 from start to finish: each step ticks itself once it’s done, and Check my work says where to look', async () => {
+test('Lesson 1 from start to finish: each step ticks itself once it’s done, and the panel says what’s left', async () => {
   const p = await open(); await p.waitForSelector('.step h2'); assert.equal(await done(p), '000000'); assert.equal(await p.locator('[name=step-done]').count(), 0);
-  assert.equal(await p.locator('.step .tick p').count(), 0, 'nothing is said until they ask'); assert.match(await says(p), /main heading still has its first words/);
-  await change(p, 'Looking after a pothos', 'Biscuit the dog'); await p.waitForTimeout(900); assert.equal(await done(p), '000000'); assert.equal(await p.locator('.step .tick p').count(), 0, 'what it said goes once it isn’t so'); assert.match(await says(p), /one more item/);
+  assert.match(await says(p), /main heading still has its first words/);
+  await change(p, 'Looking after a pothos', 'Biscuit the dog'); await p.waitForTimeout(900); assert.equal(await done(p), '000000'); assert.match(await says(p), /one more item/);
   await change(p, '</ul>', '  <li></li>\n</ul>'); await p.waitForTimeout(900); assert.equal(await done(p), '000000', 'an empty item doesn’t count');
   await p.focus('.typing'); await change(p, '<li></li>', '<li>Walks</li>'); assert.equal(await done(p), '000000', 'it waits for a pause'); await ticked(p, '100000');
-  assert.equal(await p.evaluate(() => document.activeElement.className), 'typing', 'the keyboard stays where they’re typing'); assert.match(await p.textContent('.step-news'), /Done: Make it yours/); assert.equal(await p.locator('[data-do=check-work]').count(), 0);
+  assert.equal(await p.evaluate(() => document.activeElement.className), 'typing', 'the keyboard stays where they’re typing'); assert.match(await p.textContent('.step-news'), /Done: Make it yours/); assert.match(await p.textContent('.step .to-go.ok'), /^Done\. Press Next/);
 
   await p.click('[data-do=step-next]'); assert.equal(await title(p), 'Build your page'); assert.match(await says(p), /isn’t a page made from parts/);
   await p.click('[data-do=add-page]'); await p.keyboard.type('Mine'); await p.keyboard.press('Enter');
   const add = async (part, words) => { await p.click(`.tile[data-add=${part}]`); if (words) { await p.keyboard.press('Control+a'); await p.keyboard.type(words); } await p.keyboard.press('Escape'); };
-  await add('heading', 'Biscuit'); assert.match(await says(p), /from Home is missing/); await add('paragraph', 'A dog.'); await add('image'); await add('heading', 'What he needs'); await add('list');
+  await add('heading', 'Biscuit'); await p.selectOption('.props [name=level]', '2'); assert.match(await says(p), /from Home is missing/); await add('paragraph', 'A dog.'); await add('image'); await add('heading', 'What he needs'); await add('list');
   assert.match(await says(p), /isn't Level 1/); await p.locator('.tree [data-tag=h2]').first().click(); await p.selectOption('.props [name=level]', '1');
   assert.match(await says(p), /Count the items/); await item(p); await ticked(p, '110000');
 
@@ -64,7 +64,7 @@ test('progress is in the saved file, so they can carry on from it on another com
 });
 
 test('Move the list says so when the main heading isn’t Level 1 yet', async () => {
-  const p = await open(); await p.waitForSelector('.step h2'); await p.click('[data-do=add-page]'); await p.keyboard.press('Enter'); for (const t of ['heading', 'heading', 'list']) { await p.click(`.tile[data-add=${t}]`); await p.keyboard.press('Escape'); }
+  const p = await open(); await p.waitForSelector('.step h2'); await p.click('[data-do=add-page]'); await p.keyboard.press('Enter'); for (const t of ['heading', 'heading', 'list']) { await p.click(`.tile[data-add=${t}]`); await p.keyboard.press('Escape'); if (t === 'heading') await p.selectOption('.props [name=level]', '2'); }
   await p.locator('.dots button').nth(5).click(); await p.locator('.tree [data-tag=ul]').click(); await p.click('[data-tool=up]'); assert.match(await says(p), /needs to be Level 1 first/); await p.click('[data-do=undo]');
   await p.locator('.tree [data-tag=h2]').first().click(); await p.selectOption('.props [name=level]', '1'); await p.locator('.tree [data-tag=ul]').click(); await p.click('[data-tool=up]'); await p.click('[data-do=undo]'); await ticked(p, '000001'); assert.deepEqual(p.errors, []);
 });

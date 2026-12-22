@@ -79,7 +79,8 @@ Matthew made or agreed these.
 **Lessons**
 - **One source.** The panel shows the website lesson's own words, and only the steps done in the tool.
 - **Ticks are feedback, not a gate.** Next always works, and a tick stays once it's earned.
-- **Guiding only points.** The lesson names the place. It never changes work, locks anything or gives the answer. If the place isn't on the screen, there's no ring.
+- **Guiding is explicit, or it's off** (23 Dec 2026). The ring goes round one thing at a time, with a few words saying what to do. A step that needs less has no ring, not a vaguer one. The lesson names the place. It never changes work or locks anything. If the place isn't on the screen, there's no ring.
+- **A step that checks itself has no box to tick.** Each numbered part gets a ✓, and the line at the bottom says what's left. The words a new thing comes with ("New heading") never count as the learner's. A box always means it's theirs to press.
 - **Call it the "lesson panel".** "Card" confused him, as a card is also something you add to a page.
 
 ## What caught us out
@@ -144,6 +145,11 @@ At 0.31.0: 153 core tests and 124 browser tests pass.
 - **Backspace in the outline can leave Site Builder** by going back a page. The worst of them: fix this first (*suggested*).
 - **Double-tapping on a touch screen** doesn't open words for typing or rename a page tab.
 - **OGG sounds are offered,** but Safari can't play them.
+
+**From the lesson review** (`roadmap/site-builder-lesson-review.md` in the tutorials repo has every decision and why)
+- **Built on the branch `site-builder-lesson-1`,** not merged: one-at-a-time guiding with labels, ✓ on each part, what's left, own words, and the first heading as Level 1. Its lesson, *Make your first page*, is on the tutorials branch of the same name. Matthew tests it first.
+- **Check before merging:** the first heading is now Level 1, so in *Same page, two ways* part 3 of *Build your page* is done as soon as they add one. That step goes when the lesson becomes Lesson 2.
+- **Next:** Lesson 2 opens with the page from Lesson 1, and a built page can be copied as a typed one; marks in the code; **Show me** on open steps; **Same as page name** for the browser tab.
 
 **Agreed.** *The order is suggested*, so check it with Matthew
 1. **Levels.** Branch `site-builder-levels` has `src/core/levels.js` and its tests, not joined to the screen. See its plan. Show him before merging.
