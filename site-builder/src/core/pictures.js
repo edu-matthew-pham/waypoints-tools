@@ -27,6 +27,34 @@ export const PICTURES = {
   <ellipse cx="320" cy="200" rx="165" ry="34" fill="none" stroke="#ffc857" stroke-width="14" transform="rotate(-14 320 200)"/>
   <path d="M232 183 A90 90 0 0 1 405 168 L402 190 Q320 218 233 214Z" fill="#ef8a5b"/>`) },
 };
-export const pictureFile = (id) => `images/${id}.svg`;
+export const UPLOAD_PREFIX = 'upload:';
+export const UPLOAD_FILE_RE = /^[a-z0-9]+(-[a-z0-9]+)*\.(png|jpg|gif|webp)$/;
+export const isUpload = (id) => typeof id === 'string' && id.startsWith(UPLOAD_PREFIX);
+export const uploadFile = (id) => (isUpload(id) ? id.slice(UPLOAD_PREFIX.length) : '');
+export const uploadId = (file) => UPLOAD_PREFIX + file;
+
+const UPLOAD_EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' };
+const slugPart = (s) => String(s ?? '').toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+// A clean, unique filename for an uploaded picture, e.g. "My Cat.JPG" -> "my-cat.jpg" (or "my-cat-2.jpg")
+export function uploadFileName(rawName, mimeType, existing = []) {
+  const m = /\.([a-z0-9]+)$/i.exec(String(rawName ?? ''));
+  const rawExt = m ? m[1].toLowerCase().replace(/^jpeg$/, 'jpg') : '';
+  const ext = UPLOAD_EXT[String(mimeType || '').split(';')[0].toLowerCase()] || (['png', 'jpg', 'gif', 'webp'].includes(rawExt) ? rawExt : 'png');
+  const base = slugPart(m ? String(rawName).slice(0, -m[0].length) : rawName) || 'picture';
+  const used = new Set(existing.map((x) => (typeof x === 'string' ? x : x?.file)).filter(Boolean));
+  let file = `${base}.${ext}`;
+  for (let n = 2; used.has(file); n++) file = `${base}-${n}.${ext}`;
+  return file;
+}
+
+export const pictureFile = (id) => (isUpload(id) ? `images/${uploadFile(id)}` : `images/${id}.svg`);
 // The picture an address in the code means, or undefined: images/hills.svg and ./images/hills.svg are the same file
-export const pictureNamed = (src) => { const file = String(src ?? '').trim().replace(/^(\.\/)+/, ''); return Object.keys(PICTURES).find((id) => pictureFile(id) === file); };
+export function pictureNamed(src, uploads = []) {
+  const file = String(src ?? '').trim().replace(/^(\.\/)+/, '');
+  const builtin = Object.keys(PICTURES).find((id) => `images/${id}.svg` === file);
+  if (builtin) return builtin;
+  const up = (uploads || []).find((u) => u?.file && `images/${u.file}` === file);
+  return up ? uploadId(up.file) : undefined;
+}
+

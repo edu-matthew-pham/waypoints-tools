@@ -2,10 +2,12 @@
 // differ. Lines carry the id of the node they came from (outside the text: nothing of the builder is in the code).
 import { parse } from './markdown.js';
 import { TYPES } from './types.js';
-import { PICTURES, pictureFile, pictureNamed } from './pictures.js';
+import { PICTURES, isUpload, pictureFile, pictureNamed, uploadFile } from './pictures.js';
 import { tagsIn } from './check.js';
 import { isShared, walk, slug } from './tree.js';
 import { lookVars } from './looks.js';
+import { componentById, componentCss } from './components.js';
+import { appBySlug, appPath } from './apps.js';
 
 const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -22,6 +24,7 @@ export function cleanHref(v) {
 }
 
 const idAttr = (n) => (n.props.anchor ? ` id="${escapeAttr(n.props.anchor)}"` : '');
+const extraClass = (n, project) => { const c = n.props.component && componentById(project, n.props.component); return c ? ` ${c.className}` : ''; };
 // type -> [opening tag, text or null for "children go inside", closing tag]
 // A paragraph's or list item's words: its Markdown as tags, and everything else as text
 const inline = (list) => list.map((t) => (!t.type ? escape(t.text) : t.type === 'a' ? `<a href="${escapeAttr(cleanHref(t.href))}">${inline(t.children)}</a>` : `<${t.type}>${inline(t.children)}</${t.type}>`)).join('');
@@ -34,13 +37,20 @@ const TAGS = {
   item: (n) => ['<li>', sentence(n.props.text), '</li>'],
   link: (n) => [`<a href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
   button: (n) => [`<a class="button" href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
+  html: () => ['<div class="custom-html">', null, '</div>'],
   navbar: () => ['<nav class="navbar">', null, '</nav>'],
-  hero: (n) => [`<section class="hero${n.props.layout === 'centred' ? ' hero-centred' : ''}"${idAttr(n)}>`, null, '</section>'],
-  row: (n) => [`<div class="row${n.props.align === 'middle' ? ' row-middle' : ''}"${idAttr(n)}>`, null, '</div>'],
+  hero: (n, p) => [`<section class="hero${n.props.layout === 'centred' ? ' hero-centred' : ''}${extraClass(n, p)}"${idAttr(n)}>`, null, '</section>'],
+  row: (n, p) => [`<div class="row${n.props.align === 'middle' ? ' row-middle' : ''}${extraClass(n, p)}"${idAttr(n)}>`, null, '</div>'],
   column: () => ['<div class="column">', null, '</div>'],
-  cards: (n) => [`<div class="card-row"${idAttr(n)}>`, null, '</div>'],
-  card: () => ['<article class="card">', null, '</article>'],
-  footer: (n) => [`<footer class="site-footer"${idAttr(n)}>`, null, '</footer>'],
+  cards: (n, p) => [`<div class="card-row${extraClass(n, p)}"${idAttr(n)}>`, null, '</div>'],
+  card: (n, p) => [`<article class="card${extraClass(n, p)}">`, null, '</article>'],
+  footer: (n, p) => [`<footer class="site-footer${extraClass(n, p)}"${idAttr(n)}>`, null, '</footer>'],
+  app: (n, p) => {
+    const a = n.props.app && appBySlug(p, n.props.app);
+    if (!a) return ['<div class="app-frame app-frame-empty">', 'Choose an App Builder file in Settings.', '</div>'];
+    const size = a.device === 'wide' ? ' app-frame-wide' : a.device === 'phone' ? ' app-frame-phone' : '';
+    return [`<iframe class="app-frame${size}" src="${escapeAttr(appPath(a.slug))}" title="${escapeAttr(n.props.title || a.name)}">`, '', '</iframe>'];
+  },
 };
 
 // ---- Pages written by hand ----
@@ -49,15 +59,20 @@ export const isWritten = (page) => typeof page.html === 'string';
 export const writtenAt = (page) => { const { lines } = pageHtml(page), from = lines.findIndex((l) => l.text === '<body>') + 1; return [from, from + page.html.split('\n').length]; };
 // What a written page uses, as if they were outline types, so style.css gets the rules for a tag or a class typed by hand
 const CLASSES = { navbar: 'navbar', button: 'button', hero: 'hero', 'hero-centred': 'hero', row: 'row', 'row-middle': 'row', column: 'column', 'card-row': 'cards', card: 'card', 'site-footer': 'footer' };
-function* usedIn(html) {
+function* usedIn(html, uploads = [], components = []) {
+  const byClass = new Map((components || []).map((c) => [c.className, c]));
   for (const { name, attrs } of tagsIn(html)) {
     if (name === 'nav') yield { type: 'nav', props: {} };
-    if (name === 'img') yield { type: 'image', props: { picture: pictureNamed(attrs.src) } };
+    if (name === 'img') yield { type: 'image', props: { picture: pictureNamed(attrs.src, uploads) } };
     const list = (attrs.class || '').split(/\s+/);
     for (const type of new Set(list.filter((c) => Object.hasOwn(CLASSES, c)).map((c) => CLASSES[c]))) yield { type, props: { layout: list.includes('hero-centred') ? 'centred' : '', align: list.includes('row-middle') ? 'middle' : '' } };
+    for (const c of list) { const comp = byClass.get(c); if (comp) yield { type: comp.baseType, props: { component: comp.id } }; }
   }
 }
-const everything = (project) => project.pages.flatMap((p) => (isWritten(p) ? [...usedIn(p.html)] : [...walk(p)].map((f) => f.node)));
+const pageNodes = (p, uploads, components) => (isWritten(p)
+  ? [...usedIn(p.html, uploads, components)]
+  : [...walk(p)].flatMap((f) => (f.node.type === 'html' ? [f.node, ...usedIn(f.node.props.html, uploads, components)] : [f.node])));
+const everything = (project) => project.pages.flatMap((p) => pageNodes(p, project.uploads, project.components));
 
 // The navbar's links, one line each: the site's name, then every page that's in the menu
 function menuLines(project, page, n) {
@@ -69,9 +84,17 @@ export function pageHtml(page, project = { name: '', pages: [page] }) {
   const lines = [], ranges = {};
   const put = (depth, text, node = null) => lines.push({ text: text && '  '.repeat(depth) + text, node });
   const nodes = (list, depth) => list.forEach((n) => {
-    const from = lines.length, t = TYPES[n.type], name = t.component ? `Component: ${t.component}${isShared(n) && project.pages.length > 1 ? ' (the same on every page)' : ''}` : t.comment, [open, text, close] = TAGS[n.type](n);
+    const from = lines.length, t = TYPES[n.type], comp = n.props.component && componentById(project, n.props.component);
+    const name = comp ? `My component: ${comp.name}` : t.component ? `Component: ${t.component}${isShared(n) && project.pages.length > 1 ? ' (the same on every page)' : ''}` : t.comment;
+    const [open, text, close] = TAGS[n.type](n, project);
     if (name) { put(0, ''); put(depth, `<!-- ${name} -->`, n.id); }
     if (n.type === 'navbar') { put(depth, open, n.id); menuLines(project, page, n).forEach((l) => put(depth + 1, l, n.id)); put(depth, close, n.id); }
+    else if (n.type === 'html') {
+      put(depth, open, n.id);
+      const raw = String(n.props.html ?? '').replace(/\r\n?/g, '\n');
+      if (raw.trim()) for (const line of raw.split('\n')) put(line ? depth + 1 : 0, line, n.id);
+      put(depth, close, n.id);
+    }
     else if (text !== null || !n.children.length) put(depth, open + (text ?? '') + close, n.id);
     else { put(depth, open, n.id); nodes(n.children, depth + 1); put(depth, close, n.id); }
     ranges[n.id] = [name ? from + 1 : from, lines.length - 1];
@@ -260,15 +283,40 @@ img {
   padding: 1rem 0;
   border-top: 1px solid var(--line);
 }` },
+  { name: 'app', types: ['app'], css: `/* Component: App */
+.app-frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin: 1.5rem 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--soft);
+}`, variant: { name: 'wide app', when: (n, p) => appBySlug(p, n.props.app)?.device === 'wide', css: `/* App, widescreen */
+.app-frame-wide {
+  aspect-ratio: 5 / 3;
+}` } },
+  { name: 'phone app', types: ['app'], when: (n, p) => appBySlug(p, n.props.app)?.device === 'phone', css: `/* App, phone */
+.app-frame-phone {
+  max-width: 25rem;
+  aspect-ratio: 390 / 700;
+  margin-left: auto;
+  margin-right: auto;
+}` },
 ];
 
 // Which sections a project uses, and how many things use each: Map(name -> count)
 export function cssInUse(project) {
   const nodes = everything(project), out = new Map();
   for (const s of SECTIONS) {
-    const used = nodes.filter((n) => s.types.includes(n.type)), varied = s.variant ? used.filter(s.variant.when) : [];
+    const used = nodes.filter((n) => s.types.includes(n.type) && (!s.when || s.when(n, project))), varied = s.variant ? used.filter((n) => s.variant.when(n, project)) : [];
     if (used.length) out.set(s.name, used.length);
     if (varied.length) out.set(s.variant.name, varied.length);
+  }
+  for (const c of project?.components || []) {
+    if (!componentCss(c)) continue;
+    const used = nodes.filter((n) => n.props?.component === c.id).length;
+    if (used) out.set('.' + c.className, used);
   }
   return out;
 }
@@ -288,22 +336,45 @@ export function siteCss(project) {
   const put = (css, types = []) => { if (lines.length) lines.push({ text: '', types: [] }); css.split('\n').forEach((text) => lines.push({ text, types })); };
   put(theme(project.look)); put(BASE);
   for (const s of SECTIONS) {
-    const used = nodes.filter((n) => s.types.includes(n.type));
+    const used = nodes.filter((n) => s.types.includes(n.type) && (!s.when || s.when(n, project)));
     if (used.length) put(s.css, s.types);
-    if (s.variant && used.some(s.variant.when)) put(s.variant.css, s.types);
+    if (s.variant && used.some((n) => s.variant.when(n, project))) put(s.variant.css, s.types);
+  }
+  for (const c of project?.components || []) {
+    const css = componentCss(c);
+    if (css && nodes.some((n) => n.props?.component === c.id)) put(css, [c.baseType]);
   }
   return lines;
 }
 
 export const linesToText = (lines) => lines.map((l) => l.text).join('\n') + '\n';
 
-// Everything in the exported website: [{ name, text }]
+// Everything in the exported website that's text: [{ name, text }]
 export function siteFiles(project) {
-  const pictures = new Set(everything(project).filter((n) => n.type === 'image' && n.props.picture).map((n) => n.props.picture));
+  const pictures = new Set(everything(project).filter((n) => n.type === 'image' && n.props.picture && Object.hasOwn(PICTURES, n.props.picture)).map((n) => n.props.picture));
   return [
     ...project.pages.map((p) => ({ name: p.file, text: linesToText(pageHtml(p, project).lines) })),
     { name: 'css/style.css', text: linesToText(siteCss(project)) },
     ...[...pictures].map((id) => ({ name: pictureFile(id), text: PICTURES[id].svg })),
   ];
+}
+// Uploaded pictures used on any built or written page, for export
+export function usedUploads(project) {
+  const used = new Set(everything(project).filter((n) => n.type === 'image' && isUpload(n.props.picture)).map((n) => uploadFile(n.props.picture)));
+  return (project.uploads || []).filter((u) => used.has(u.file));
+}
+// Pages that currently use an uploaded picture (by filename)
+export function pagesUsingUpload(project, file) {
+  const id = `upload:${file}`;
+  return project.pages.filter((p) => pageNodes(p, project.uploads, project.components).some((n) => n.type === 'image' && n.props.picture === id));
+}
+// Embedded App Builder apps used on any built page, for export
+export function usedApps(project) {
+  const used = new Set(everything(project).filter((n) => n.type === 'app' && n.props.app).map((n) => n.props.app));
+  return (project.apps || []).filter((a) => used.has(a.slug));
+}
+// Pages that currently use an embedded App Builder app (by slug)
+export function pagesUsingApp(project, slug) {
+  return project.pages.filter((p) => pageNodes(p, project.uploads, project.components).some((n) => n.type === 'app' && n.props.app === slug));
 }
 export const zipName = (project) => `${slug(project.name) || 'my-site'}-website.zip`;

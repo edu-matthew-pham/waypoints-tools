@@ -14,8 +14,8 @@
 import { PICTURES } from './pictures.js';
 import { RICH, plainWords } from './markdown.js';
 
-const BASIC = ['heading', 'paragraph', 'image', 'list', 'link', 'button'];
-const WITH_ROWS = [...BASIC, 'row'];
+const BASIC = ['heading', 'paragraph', 'image', 'list', 'link', 'button', 'html'];
+const WITH_ROWS = [...BASIC, 'row', 'app'];
 
 export const TYPES = {
   heading: {
@@ -53,6 +53,11 @@ export const TYPES = {
     label: 'Button', group: 'element', flow: 'inline', about: 'A link that looks like a button. In HTML, something that takes you somewhere is a link (<a>), even when it looks like a button.',
     fields: [{ name: 'text', label: 'Text', kind: 'text' }, { name: 'href', label: 'Goes to', kind: 'link' }],
     start: () => ({ props: { text: 'Click me', href: 'https://example.com' } }),
+  },
+  html: {
+    label: 'Custom HTML', group: 'element', comment: 'Custom HTML', about: 'Type your own HTML for this spot. Scripts don’t run in the preview.',
+    fields: [{ name: 'html', label: 'HTML', kind: 'html' }],
+    start: () => ({ props: { html: '<details>\n  <summary>Read more</summary>\n  <p>Write your own HTML here.</p>\n</details>' } }),
   },
   navbar: {
     label: 'Navbar', group: 'component', component: 'Navbar', about: 'The menu at the top of every page you build. It fills itself in from your pages.',
@@ -93,6 +98,14 @@ export const TYPES = {
     fields: [{ name: 'shared', label: 'The same footer on every page', kind: 'tick' }, { name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }],
     start: () => ({ props: { shared: '', anchor: '' }, children: [{ type: 'paragraph', props: { text: 'Made by me' } }] }),
   },
+  app: {
+    label: 'App', group: 'component', component: 'App', about: 'An App Builder app, kept in the apps folder beside your page.',
+    fields: [
+      { name: 'app', label: 'App', kind: 'app' },
+      { name: 'title', label: 'Title (for screen readers)', kind: 'text', hint: 'Says what this app is for visitors who can’t see it.' },
+    ],
+    start: () => ({ props: { app: '', title: '' } }),
+  },
 };
 function picture(id) { return { picture: id, alt: PICTURES[id].alt, decorative: '' }; }
 function card(id, title) {
@@ -130,7 +143,7 @@ export function brief(text, max = 10) {
   return (space > 2 ? cut.slice(0, space) : s.slice(0, max)).replace(/[\s,.;:!?–-]+$/, '') + '…';
 }
 
-export const PAGE_HOLDS = [...BASIC, 'navbar', 'hero', 'cards', 'footer', 'row']; // (the order the + menu lists them)
+export const PAGE_HOLDS = [...BASIC, 'navbar', 'hero', 'cards', 'footer', 'app', 'row']; // (the order the + menu lists them)
 export const holds = (type) => (type === 'page' ? PAGE_HOLDS : TYPES[type]?.holds);
 
 // '' if `child` can go straight inside `parent`, or the reason it can't, in plain words.

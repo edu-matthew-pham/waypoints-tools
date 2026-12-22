@@ -1,16 +1,22 @@
 // The properties panel for what's picked, or for the page when nothing is.
 import { h } from './dom.js';
-import { isWritten } from '../core/generate.js';
+import { isWritten, pagesUsingApp, pagesUsingUpload } from '../core/generate.js';
+import { APP_DEVICES, appBySlug, appSlug } from '../core/apps.js';
+import { pickAppFile } from './app-upload.js';
+import { checkHtml } from '../core/check.js';
 import { brokenLinks, canMovePage, copyPage, followLink, linkPlaces, movePage, removePage, renamePage } from '../core/pages.js';
 import { TYPES, describe, holds } from '../core/types.js';
-import { PICTURES } from '../core/pictures.js';
+import { COMPONENT_ALIGNS, COMPONENT_BORDERS, COMPONENT_SURFACES, canSaveComponent, componentById, componentUsage, createComponent, deleteComponent, renameComponent } from '../core/components.js';
+import { PICTURES, uploadFileName, uploadId } from '../core/pictures.js';
 import { COLOURS, CORNERS, HEADINGS, STYLES, changed, choose, lookVars, mainShows } from '../core/looks.js';
-import { find, putInRow, removeRow, rowPartners, setProp } from '../core/tree.js';
+import { find, putInRow, removeRow, rowPartners, setProp, uid } from '../core/tree.js';
 import { RICH, linksIn } from '../core/markdown.js';
 import { markKey, markdownHelp } from './format.js';
 import { footersReplaced } from '../core/shared.js';
+import { keep, pictureSrc } from '../media.js';
 import { commit, page, pickedNode, say, state } from '../state.js';
 import { addNode } from './outline.js';
+import { pickPicture } from './upload.js';
 
 let area, shown;
 export function mountProps(el) { area = el; }
@@ -85,6 +91,73 @@ function pageButtons(p, home) {
     }));
 }
 
+// Shared look & reuse ("My components") for a saveable card or section.
+function componentSection(n) {
+  if (!canSaveComponent(n)) return '';
+  const id = n.id, comp = n.props.component ? componentById(state.project, n.props.component) : null;
+  if (!comp) {
+    const matching = (state.project.components || []).filter((c) => c.baseType === n.type);
+    const form = h('div', { class: 'comp-form', hidden: true });
+    const nameBox = h('input', { type: 'text', name: 'comp-name', placeholder: `e.g. Event ${TYPES[n.type].label.toLowerCase()}`, 'aria-label': 'Component name' });
+    const saveNow = () => {
+      const val = nameBox.value.trim();
+      if (!val) { nameBox.focus(); return; }
+      let made;
+      commit(() => { made = createComponent(state.project, find(page(), id).node, val, uid); }, { message: `Saved “${val}” in Add → My components (.${made?.className || ''}).` });
+      if (made) say(`Saved “${made.name}” in Add → My components (.${made.className}).`);
+      renderProps(true);
+    };
+    nameBox.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveNow(); } if (e.key === 'Escape') { form.hidden = true; openBtn.hidden = false; openBtn.focus(); } });
+    form.append(nameBox, h('div', { class: 'comp-actions' },
+      h('button', { type: 'button', class: 'main-button', 'data-do': 'save-component-confirm', onclick: saveNow }, 'Save'),
+      h('button', { type: 'button', onclick: () => { form.hidden = true; openBtn.hidden = false; openBtn.focus(); } }, 'Cancel')));
+    const openBtn = h('button', { type: 'button', 'data-do': 'save-component', onclick: () => { openBtn.hidden = true; form.hidden = false; nameBox.value = ''; nameBox.focus(); } }, 'Save as my component…');
+    const useExisting = matching.length ? field('Or use a saved look', h('select', { name: 'use-component', onchange: (e) => {
+      if (!e.target.value) return;
+      const picked = componentById(state.project, e.target.value);
+      commit(() => { find(page(), id).node.props.component = e.target.value; }, { message: `Using .${picked.className}.` });
+      renderProps(true);
+    } }, h('option', { value: '' }, 'None (ordinary ' + TYPES[n.type].label.toLowerCase() + ')'), ...matching.map((c) => h('option', { value: c.id }, `${c.name} (.${c.className})`)))) : '';
+    return h('div', { class: 'field comp-box' }, h('div', { class: 'legend' }, 'My component'), openBtn, form, useExisting);
+  }
+  const { count } = componentUsage(state.project, comp.id);
+  const setLook = (key, val) => {
+    commit(() => { const c = componentById(state.project, comp.id); if (c) c.look[key] = val; },
+      { css: `Updated .${comp.className} in style.css.` });
+    renderProps(true);
+  };
+  const pills = (label, key, options) => h('div', { class: 'comp-row' },
+    h('span', { class: 'comp-label' }, label),
+    h('div', { class: 'comp-pills', role: 'radiogroup', 'aria-label': label }, ...options.map(([v, text]) => h('button', {
+      type: 'button', role: 'radio', 'aria-checked': String(comp.look[key] === v), 'data-comp-look': `${key}:${v}`,
+      onclick: () => setLook(key, v),
+    }, text))));
+  const renameForm = h('div', { class: 'comp-form', hidden: true });
+  const renameBox = h('input', { type: 'text', name: 'comp-rename', value: comp.name, 'aria-label': 'New component name' });
+  const doRename = () => {
+    const val = renameBox.value.trim();
+    if (!val) { renameBox.focus(); return; }
+    commit(() => { renameComponent(state.project, comp.id, val); }, { message: `Renamed to “${val}”.` });
+    renderProps(true);
+  };
+  renameBox.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doRename(); } if (e.key === 'Escape') { renameForm.hidden = true; } });
+  renameForm.append(renameBox, h('div', { class: 'comp-actions' },
+    h('button', { type: 'button', class: 'main-button', 'data-do': 'rename-component-confirm', onclick: doRename }, 'Rename'),
+    h('button', { type: 'button', onclick: () => { renameForm.hidden = true; } }, 'Cancel')));
+  return h('div', { class: 'field comp-box' },
+    h('div', { class: 'legend' }, `Shared look: ${comp.name}`),
+    h('p', { class: 'hint comp-meta' }, 'Class: ', h('code', {}, '.' + comp.className), ` (used ${count === 1 ? 'once' : count + ' times'})`),
+    pills('Surface', 'surface', COMPONENT_SURFACES),
+    pills('Align', 'align', COMPONENT_ALIGNS),
+    pills('Border', 'border', COMPONENT_BORDERS),
+    h('p', { class: 'hint' }, count > 1 ? `Changing this updates all ${count} copies in style.css.` : 'Changing this writes .' + comp.className + ' in style.css.'),
+    renameForm,
+    h('div', { class: 'comp-actions' },
+      h('button', { type: 'button', 'data-do': 'rename-component', onclick: () => { renameForm.hidden = false; renameBox.value = comp.name; renameBox.focus(); } }, 'Rename…'),
+      h('button', { type: 'button', 'data-do': 'detach-component', onclick: () => { commit(() => { delete find(page(), id).node.props.component; }, { message: `Detached from .${comp.className}.` }); renderProps(true); } }, 'Detach copy'),
+      h('button', { type: 'button', 'data-do': 'delete-component', onclick: () => { commit(() => { deleteComponent(state.project, comp.id); }, { message: `Deleted “${comp.name}”. Copies kept as ordinary ${TYPES[comp.baseType].label.toLowerCase()}s. Undo brings it back.` }); renderProps(true); } }, 'Delete')));
+}
+
 // Rebuilt when something else is picked or a change came from elsewhere (undo); left alone while typing in it.
 export function renderProps(force = false) {
   const n = pickedNode(), key = n ? n.id : 'page ' + page().id;
@@ -114,15 +187,149 @@ export function renderProps(force = false) {
       check(); return h('div', {}, field(f.label, box), note, markdownHelp());
     }
     if (f.kind === 'long') return field(f.label, h('textarea', { name: f.name, rows: '4', value, oninput: (e) => set(f.name)(e.target.value) }));
+    if (f.kind === 'html') {
+      const notes = h('div', { class: 'block-check', 'aria-live': 'polite' });
+      const renderNotes = (src) => {
+        const found = checkHtml(src || '');
+        if (!found.length) {
+          notes.replaceChildren(h('p', { class: 'hint html-ok' }, 'No mistakes spotted.'));
+        } else {
+          notes.replaceChildren(h('ul', { class: 'found block-found' }, ...found.map((m) => h('li', {}, h('strong', {}, `Line ${m.line}: `), m.text))));
+        }
+      };
+      const box = h('textarea', {
+        class: 'code-input', name: f.name, rows: '8', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', value,
+        oninput: (e) => { set(f.name)(e.target.value); renderNotes(e.target.value); },
+        onkeydown: (e) => {
+          if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            const a = box.selectionStart, b = box.selectionEnd;
+            box.setRangeText('  ', a, b, 'end');
+            set(f.name)(box.value); renderNotes(box.value);
+          }
+        },
+      });
+      box.setAttribute('autocorrect', 'off');
+      renderNotes(value);
+      return h('div', { class: 'field' }, field(f.label, box, 'Use plain HTML tags. Classes like card or button use style.css automatically.'), notes);
+    }
     if (f.name === 'shared') return h('label', { class: 'field tick' }, h('input', { type: 'checkbox', name: f.name, checked: value === 'yes', onchange: (e) => oneFooter(id, e.target.checked) }), f.label);
     if (f.kind === 'tick') return h('label', { class: 'field tick' }, h('input', { type: 'checkbox', name: f.name, checked: value === 'yes', onchange: (e) => set(f.name)(e.target.checked ? 'yes' : '') }), f.label);
     if (f.kind === 'choice') return field(f.label, h('select', { name: f.name, onchange: (e) => set(f.name)(e.target.value) }, f.options.map(([v, label]) => h('option', { value: v, selected: v === value }, label))));
-    if (f.kind === 'picture') return h('fieldset', { class: 'field' }, h('legend', {}, f.label), h('div', { class: 'pictures' }, Object.entries(PICTURES).map(([k, p]) => h('label', {},
-      h('input', { type: 'radio', name: 'picture', value: k, checked: k === value, onchange: () => {
+    if (f.kind === 'picture') {
+      const pickBuiltIn = (k, p) => () => {
         // a description that still says what the old picture shows changes with it; one the student wrote stays
-        commit(() => { const node = find(page(), id).node; if (node.props.alt === PICTURES[node.props.picture].alt) node.props.alt = p.alt; node.props.picture = k; });
-        const alt = area.querySelector('[name=alt]'); if (alt) alt.value = find(page(), id).node.props.alt;
-      } }), h('img', { src: 'data:image/svg+xml,' + encodeURIComponent(p.svg), alt: '' }), p.label))));
+        commit(() => {
+          const node = find(page(), id).node;
+          if (node.props.alt === PICTURES[node.props.picture]?.alt) node.props.alt = p.alt;
+          node.props.picture = k;
+        });
+        const alt = area.querySelector('[name=alt]');
+        if (alt) alt.value = find(page(), id).node.props.alt;
+      };
+      const pickUploaded = (u) => () => {
+        const key = uploadId(u.file);
+        commit(() => {
+          const node = find(page(), id).node;
+          if (node.props.alt === PICTURES[node.props.picture]?.alt) node.props.alt = '';
+          node.props.picture = key;
+        });
+        const alt = area.querySelector('[name=alt]');
+        if (alt) alt.value = find(page(), id).node.props.alt;
+      };
+      const removeUploaded = (u) => (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const usedOn = pagesUsingUpload(state.project, u.file);
+        if (usedOn.length) {
+          say(`${u.file} is used on ${usedOn.map((p) => p.name).join(', ')}. Pick another picture there first.`);
+          return;
+        }
+        commit(() => {
+          state.project.uploads = (state.project.uploads || []).filter((x) => x.file !== u.file);
+        }, { message: `Removed ${u.file}. Undo brings it back.` });
+        renderProps(true);
+      };
+      const uploadNew = () => pickPicture(async ({ fileName, data }) => {
+        const kept = await keep(data);
+        const file = uploadFileName(fileName, kept.type, state.project.uploads);
+        const key = uploadId(file);
+        commit(() => {
+          const node = find(page(), id)?.node;
+          if (!node) return;
+          state.project.uploads = [...(state.project.uploads || []), { file, data: kept.data, type: kept.type, size: kept.size }];
+          if (node.props.alt === PICTURES[node.props.picture]?.alt) node.props.alt = '';
+          node.props.picture = key;
+        }, { message: `Added ${file}. Describe what’s in your picture, or tick “Just decoration”.` });
+        renderProps(true);
+        const alt = area.querySelector('[name=alt]');
+        if (alt) { alt.value = find(page(), id)?.node.props.alt ?? ''; alt.focus(); }
+      }, say);
+      const uploads = state.project.uploads || [];
+      return h('fieldset', { class: 'field' }, h('legend', {}, f.label),
+        h('div', { class: 'pictures-sub' }, 'Your pictures'),
+        h('div', { class: 'pictures uploads' },
+          ...uploads.map((u) => {
+            const key = uploadId(u.file);
+            return h('div', { class: 'upload-tile' },
+              h('label', { title: u.file },
+                h('input', { type: 'radio', name: 'picture', value: key, checked: key === value, onchange: pickUploaded(u) }),
+                h('img', { src: pictureSrc(state.project, key), alt: '' }),
+                h('span', { class: 'upload-name' }, u.file)),
+              h('button', { type: 'button', class: 'upload-remove', 'data-remove-upload': u.file, title: `Remove ${u.file}`, 'aria-label': `Remove ${u.file}`, onclick: removeUploaded(u) }, '×'));
+          }),
+          h('button', { type: 'button', class: 'upload-add', 'data-do': 'upload-picture', onclick: uploadNew }, '+ Upload')),
+        h('div', { class: 'pictures-sub' }, 'Built-in pictures'),
+        h('div', { class: 'pictures' }, Object.entries(PICTURES).map(([k, p]) => h('label', {},
+          h('input', { type: 'radio', name: 'picture', value: k, checked: k === value, onchange: pickBuiltIn(k, p) }),
+          h('img', { src: pictureSrc(state.project, k), alt: '' }), p.label))));
+    }
+    if (f.kind === 'app') {
+      const apps = state.project.apps || [];
+      const pickApp = (a) => () => {
+        commit(() => {
+          const node = find(page(), id).node;
+          const prev = appBySlug(state.project, node.props.app);
+          if (!node.props.title || node.props.title === prev?.name) node.props.title = a.name;
+          node.props.app = a.slug;
+        });
+        const titleBox = area.querySelector('[name=title]');
+        if (titleBox) titleBox.value = find(page(), id).node.props.title;
+      };
+      const removeApp = (a) => (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const usedOn = pagesUsingApp(state.project, a.slug);
+        if (usedOn.length) {
+          say(`${a.name} is used on ${usedOn.map((p) => p.name).join(', ')}. Remove or change it there first.`);
+          return;
+        }
+        commit(() => { state.project.apps = (state.project.apps || []).filter((x) => x.slug !== a.slug); }, { message: `Removed ${a.name}. Undo brings it back.` });
+        renderProps(true);
+      };
+      const chooseNew = () => pickAppFile(async ({ name, device, dataUrl, size }) => {
+        const kept = await keep(dataUrl);
+        const slug = appSlug(name, state.project.apps);
+        commit(() => {
+          const node = find(page(), id)?.node;
+          if (!node) return;
+          state.project.apps = [...(state.project.apps || []), { slug, name, device, data: kept.data, size }];
+          const prev = appBySlug(state.project, node.props.app);
+          if (!node.props.title || node.props.title === prev?.name) node.props.title = name;
+          node.props.app = slug;
+        }, { message: `Added ${name} (apps/${slug}/index.html). Press Preview to try it.` });
+        renderProps(true);
+      }, say);
+      return h('fieldset', { class: 'field' }, h('legend', {}, f.label),
+        h('div', { class: 'pictures-sub' }, 'Your apps'),
+        h('div', { class: 'app-list' },
+          ...apps.map((a) => h('div', { class: 'app-tile' },
+            h('label', { title: `apps/${a.slug}/index.html` },
+              h('input', { type: 'radio', name: 'app', value: a.slug, checked: a.slug === value, onchange: pickApp(a) }),
+              h('span', { class: 'app-tile-body' },
+                h('strong', {}, a.name),
+                h('small', {}, `${APP_DEVICES[a.device] || 'Web'} · apps/${a.slug}`))),
+            h('button', { type: 'button', class: 'upload-remove', 'data-remove-app': a.slug, title: `Remove ${a.name}`, 'aria-label': `Remove ${a.name}`, onclick: removeApp(a) }, '×'))),
+          h('button', { type: 'button', class: 'upload-add app-add', 'data-do': 'upload-app', onclick: chooseNew }, '+ Choose app file (.app.json, .app.zip, .html)')));
+    }
     if (f.kind === 'link') {
       // pick a page or a section, or type any address: the box always shows what the code will say
       const places = linkPlaces(state.project, page()), note = h('p', { class: 'hint', 'data-note': 'link' });
@@ -142,6 +349,7 @@ export function renderProps(force = false) {
     : n.type === 'image' ? 'Block: on its own line. (Images start out inline; the CSS changes that.)' : 'Block: starts on its own line.';
   const side = rowPartners(page(), id).map(({ where, node }) => h('button', { 'data-row-with': where, onclick: () => commit(() => { state.picked = putInRow(page(), id, node.id).id; }, { message: 'Side by side, in a new row.' }) }, `Beside the one ${where}: ${describe(node)}`));
   area.replaceChildren(h('h2', {}, t.label), h('p', { class: 'about' }, t.about), h('p', { class: 'flow' }, flow), ...t.fields.map(make),
+    componentSection(n),
     side.length ? h('div', { class: 'field side' }, h('div', { class: 'legend' }, 'Put in a row'), ...side) : '',
     n.type === 'navbar' ? menuPages() : '',
     n.type === 'row' ? h('button', { 'data-do': 'unrow', onclick: () => commit(() => { state.picked = removeRow(page(), id)?.id ?? null; }, { message: 'Row removed. What was in it is stacked again.' }) }, 'Remove the row, keep what’s in it') : '',

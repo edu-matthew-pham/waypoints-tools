@@ -7,10 +7,12 @@
 //   node: { id, type, props, children? }     (children only on types that hold something)
 import { RICH, asTyped } from './markdown.js';
 import { LAYOUTS, TYPES, holds, whyNot } from './types.js';
-import { PICTURES } from './pictures.js';
+import { PICTURES, UPLOAD_FILE_RE, isUpload, uploadFile } from './pictures.js';
 import { newLook, readLook } from './looks.js';
+import { COMPONENT_TYPES, readComponentLook } from './components.js';
+import { APP_DEVICES, APP_SLUG_RE } from './apps.js';
 
-export const VERSION = 4; // 2: written pages; 3: a navbar, and one footer for every page; 4: Markdown in sentences. Older files still open.
+export const VERSION = 8; // 2: written pages; 3: a navbar, and one footer for every page; 4: uploaded pictures; 5: My components; 6: Custom HTML blocks; 7: App Builder apps; 8: Markdown in sentences. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -23,7 +25,18 @@ export function linkShared(project) {
   return project;
 }
 // The project as it's kept: each shared part once
-export const packed = (project) => { const { navbar, footer, ...rest } = project; return { ...rest, ...(navbar ? { navbar } : {}), ...(footer ? { footer } : {}), pages: project.pages.map(({ menu, html, children, ...p }) => ({ ...p, ...(menu === false ? { menu } : {}), ...(html === undefined ? {} : { html }), children: children.filter((n) => !isShared(n)) })) }; };
+export const packed = (project) => {
+  const { navbar, footer, uploads, components, apps, ...rest } = project;
+  return {
+    ...rest,
+    ...(navbar ? { navbar } : {}),
+    ...(footer ? { footer } : {}),
+    ...(uploads?.length ? { uploads: uploads.map(({ file, data, type, size }) => ({ file, data, ...(type ? { type } : {}), ...(typeof size === 'number' ? { size } : {}) })) } : {}),
+    ...(components?.length ? { components } : {}),
+    ...(apps?.length ? { apps: apps.map(({ slug: s, name, device, data, size }) => ({ slug: s, name, device, data, ...(typeof size === 'number' ? { size } : {}) })) } : {}),
+    pages: project.pages.map(({ menu, html, children, ...p }) => ({ ...p, ...(menu === false ? { menu } : {}), ...(html === undefined ? {} : { html }), children: children.filter((n) => !isShared(n)) })),
+  };
+};
 const stuck = (n) => (n.type === 'navbar' ? 'The navbar stays at the top of every page.' : isShared(n) ? 'This footer is on every page, so it stays at the bottom.' : '');
 
 export const copyNodes = (list) => list.map(withIds); // the same things with ids of their own
@@ -34,10 +47,12 @@ export function fileFor(others, name) {
   for (let n = 2; used.has(file); n++) file = `${base}-${n}.html`;
   return file;
 }
-// `layout`: one of LAYOUTS, a ready-made row
-export const newNode = (type, layout) => withIds({ type, ...(LAYOUTS[layout] || TYPES[type]).start() });
+// `layout`: one of LAYOUTS, a ready-made row; `component`: a saved My component object
+export const newNode = (type, layout, component) => (component
+  ? withIds({ ...component.template, props: { ...component.template.props, component: component.id } })
+  : withIds({ type, ...(LAYOUTS[layout] || TYPES[type]).start() }));
 
-export const newProject = () => ({ tool: 'site-builder', version: VERSION, name: 'My site', look: newLook(), navbar: null, footer: null, pages: [{ id: uid(), name: 'Home', file: 'index.html', title: 'My site', children: [] }] });
+export const newProject = () => ({ tool: 'site-builder', version: VERSION, name: 'My site', look: newLook(), navbar: null, footer: null, uploads: [], components: [], apps: [], pages: [{ id: uid(), name: 'Home', file: 'index.html', title: 'My site', children: [] }] });
 
 export function exampleProject() {
   const p = newProject(), page = p.pages[0];
@@ -109,10 +124,10 @@ export function placeFor(page, selectedId, type) {
   const next = chain.find((f) => !cantHold(page, f.parent, what));
   return next ? place(next.parent, next.index + 1) : { why: whyNot(at.node.type, type) };
 }
-export function add(page, selectedId, type, layout) {
+export function add(page, selectedId, type, layout, component) {
   const place = placeFor(page, selectedId, type);
   if (place.why) return null;
-  const n = newNode(type, layout);
+  const n = newNode(type, layout, component);
   (place.parent || page).children.splice(place.index, 0, n);
   return n;
 }
@@ -170,13 +185,13 @@ export function dropPlace(page, what, targetId, where) {
 export function drop(page, what, targetId, where) {
   const place = dropPlace(page, what, targetId, where);
   if (place.why) return null;
-  return what.id ? relocate(page, what.id, place) : insert(page, newNode(what.type, what.layout), place);
+  return what.id ? relocate(page, what.id, place) : insert(page, newNode(what.type, what.layout, what.component), place);
 }
 // A new `type` at an exact place (a + slot). parentId null = the page.
-export function addAt(page, type, parentId, index, layout) {
+export function addAt(page, type, parentId, index, layout, component) {
   const parent = parentId ? find(page, parentId)?.node : null;
   if ((parentId && !parent) || cantHold(page, parent, { type })) return null;
-  return insert(page, newNode(type, layout), { parent, index });
+  return insert(page, newNode(type, layout, component), { parent, index });
 }
 const insert = (page, node, { parent, index }) => { (parent || page).children.splice(index, 0, node); return node; };
 function relocate(page, id, { parent, index }) {
@@ -283,11 +298,68 @@ export function setProp(page, id, name, value) {
 }
 
 // A saved project, checked and tidied: unknown or misplaced parts are left out rather than breaking the page.
+const UPLOAD_DATA_RE = /^(media:[0-9a-f]{8}|data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+)$/;
+const APP_DATA_RE = /^(media:[0-9a-f]{8}|data:application\/json;base64,[A-Za-z0-9+/=]+)$/;
+const UPLOAD_TYPES = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
 export function readProject(data) {
   if (data?.tool !== 'site-builder' || !Array.isArray(data.pages) || !data.pages.length) throw new Error('This isn’t a Site Builder project.');
   if (data.version > VERSION) throw new Error('This project was made with a newer Site Builder.');
+  const words = (n, f, v) => (f.name === 'text' && RICH.includes(n.type) && !(data.version >= 8) ? asTyped(v) : v); // stars from before Markdown stay stars
+  const seenFiles = new Set();
+  const uploads = [];
+  for (const u of Array.isArray(data.uploads) ? data.uploads : []) {
+    if (typeof u?.file !== 'string' || !UPLOAD_FILE_RE.test(u.file) || seenFiles.has(u.file)) continue;
+    if (typeof u?.data !== 'string' || !UPLOAD_DATA_RE.test(u.data)) continue;
+    seenFiles.add(u.file);
+    const ext = u.file.split('.').pop();
+    const type = typeof u.type === 'string' && Object.values(UPLOAD_TYPES).includes(u.type) ? u.type : UPLOAD_TYPES[ext];
+    uploads.push({ file: u.file, data: u.data, type, ...(typeof u.size === 'number' && u.size >= 0 ? { size: Math.round(u.size) } : {}) });
+  }
+  const seenApps = new Set(), apps = [];
+  for (const a of Array.isArray(data.apps) ? data.apps : []) {
+    if (typeof a?.slug !== 'string' || !APP_SLUG_RE.test(a.slug) || seenApps.has(a.slug)) continue;
+    if (typeof a?.data !== 'string' || !APP_DATA_RE.test(a.data)) continue;
+    seenApps.add(a.slug);
+    const name = typeof a.name === 'string' && a.name.trim() ? a.name.trim() : a.slug;
+    const device = Object.hasOwn(APP_DEVICES, a.device) ? a.device : 'web';
+    apps.push({ slug: a.slug, name, device, data: a.data, ...(typeof a.size === 'number' && a.size >= 0 ? { size: Math.round(a.size) } : {}) });
+  }
   const ids = new Set();
   const freshId = (id) => { const k = typeof id === 'string' && id && !ids.has(id) ? id : uid(); ids.add(k); return k; };
+  const COMP_CLASS_RE = /^[a-z][a-z0-9-]*$/;
+  const cleanTemplate = (n, parent) => {
+    if (!TYPES[n?.type] || (parent && whyNot(parent, n.type))) return null;
+    const props = { ...TYPES[n.type].start().props };
+    for (const f of TYPES[n.type].fields) {
+      const v = n.props?.[f.name];
+      if (typeof v !== 'string') continue;
+      if (f.kind === 'choice' && !f.options.some(([o]) => o === v)) continue;
+      if (f.kind === 'tick' && v !== 'yes' && v !== '') continue;
+      if (f.kind === 'picture' && !Object.hasOwn(PICTURES, v) && !(isUpload(v) && seenFiles.has(uploadFile(v)))) continue;
+      if (f.kind === 'app' && v && !seenApps.has(v)) continue;
+      if (f.kind === 'anchor') continue;
+      props[f.name] = f.kind === 'html' ? v.replace(/\r\n?/g, '\n').slice(0, 50000) : words(n, f, v);
+    }
+    if (n.type === 'footer') props.shared = '';
+    return { type: n.type, props, ...(holds(n.type) ? { children: (Array.isArray(n.children) ? n.children : []).map((c) => cleanTemplate(c, n.type)).filter(Boolean) } : {}) };
+  };
+  const components = [], compById = new Map(), seenClasses = new Set();
+  for (const c of Array.isArray(data.components) ? data.components : []) {
+    if (!c || typeof c.id !== 'string' || !c.id || compById.has(c.id)) continue;
+    if (!COMPONENT_TYPES.includes(c.baseType)) continue;
+    if (typeof c.className !== 'string' || !COMP_CLASS_RE.test(c.className) || seenClasses.has(c.className)) continue;
+    const template = cleanTemplate(c.template?.type === c.baseType ? c.template : { type: c.baseType, props: {} }, null);
+    if (!template) continue;
+    const comp = {
+      id: c.id,
+      name: typeof c.name === 'string' && c.name.trim() ? c.name.trim() : TYPES[c.baseType].label,
+      className: c.className,
+      baseType: c.baseType,
+      look: readComponentLook(c.look),
+      template,
+    };
+    components.push(comp); compById.set(comp.id, comp); seenClasses.add(comp.className);
+  }
   const nodes = (list, parent, anchors) => (Array.isArray(list) ? list : []).filter((n) => TYPES[n?.type] && !whyNot(parent, n.type)).map((n) => {
     const props = { ...TYPES[n.type].start().props };
     for (const f of TYPES[n.type].fields) {
@@ -295,18 +367,20 @@ export function readProject(data) {
       if (typeof v !== 'string') continue;
       if (f.kind === 'choice' && !f.options.some(([o]) => o === v)) continue;
       if (f.kind === 'tick' && v !== 'yes' && v !== '') continue;
-      if (f.kind === 'picture' && !Object.hasOwn(PICTURES, v)) continue;
+      if (f.kind === 'picture' && !Object.hasOwn(PICTURES, v) && !(isUpload(v) && seenFiles.has(uploadFile(v)))) continue;
+      if (f.kind === 'app' && v && !seenApps.has(v)) continue;
       if (f.kind === 'anchor' && (v !== slug(v) || /^\d/.test(v) || anchors.has(v))) continue;
       if (f.kind === 'anchor' && v) anchors.add(v);
-      props[f.name] = f.name === 'text' && RICH.includes(n.type) && !(data.version >= 4) ? asTyped(v) : v;
+      props[f.name] = f.kind === 'html' ? v.replace(/\r\n?/g, '\n').slice(0, 50000) : words(n, f, v);
     }
+    if (typeof n.props?.component === 'string' && compById.get(n.props.component)?.baseType === n.type) props.component = n.props.component;
     return { id: freshId(n.id), type: n.type, props, ...(holds(n.type) ? { children: nodes(n.children, n.type, anchors) } : {}) };
   });
   const files = []; // a file name that's fine is kept, as links may use it
   const file = (p, i) => { const f = !i ? 'index.html' : /^[a-z0-9]+(-[a-z0-9]+)*\.html$/.test(p?.file) && p.file !== 'index.html' && !files.some((x) => x.file === p.file) ? p.file : fileFor(files, text(p?.name, '')); files.push({ file: f }); return f; };
   const text = (v, or) => (typeof v === 'string' ? v : or);
   const own = (list) => nodes(list, 'page', new Set()).filter((n) => !isShared(n)), one = (n, type) => { const [x] = n?.type === type ? nodes([n], 'page', new Set()) : []; return x && isShared(x) ? x : null; };
-  return linkShared({ tool: 'site-builder', version: VERSION, name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'),
+  return linkShared({ tool: 'site-builder', version: VERSION, name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'), uploads, components, apps,
     pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: file(p, i), title: text(p?.title, 'My site'), ...(p?.menu === false ? { menu: false } : {}),
       ...(typeof p?.html === 'string' ? { html: p.html.replace(/\r\n?/g, '\n').slice(0, 200000), children: [] } : { children: own(p?.children) }) })) });
 }

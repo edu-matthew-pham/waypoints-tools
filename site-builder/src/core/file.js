@@ -2,12 +2,14 @@
 import { packed, readProject, slug } from './tree.js';
 
 export const ENDING = '.site.json';
-export const saveName = (project) => (slug(project.name) || 'my-site') + ENDING;
+export const ZIP_ENDING = '.site.zip';
+export const savesAsZip = (project) => Boolean(project?.uploads?.length || project?.apps?.length);
+export const saveName = (project, zip = savesAsZip(project)) => (slug(project.name) || 'my-site') + (zip ? ZIP_ENDING : ENDING);
 export const saveText = (project) => JSON.stringify(packed(project), null, 2) + '\n';
 
 // bytes (Uint8Array) -> the project, or an Error whose message can be shown as it is
 export function readSaved(bytes) {
-  const look = `Look for the file you saved, ending in ${ENDING}.`;
+  const look = `Look for the file you saved, ending in ${ENDING} or ${ZIP_ENDING}.`;
   if (bytes[0] === 0x50 && bytes[1] === 0x4b) throw new Error(`That’s a zip, so it’s probably an exported website. Exports can’t be opened here. ${look}`);
   const text = new TextDecoder().decode(bytes).trim();
   if (text.startsWith('<')) throw new Error(`That’s a finished web page, not an editable site. ${look}`);

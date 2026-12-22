@@ -7,6 +7,7 @@ import { brokenLinks, addPage, renamePage } from '../src/core/pages.js';
 import { add, newProject, readProject, setProp } from '../src/core/tree.js';
 import { readSaved, saveText } from '../src/core/file.js';
 import { describe } from '../src/core/types.js';
+import { createComponent } from '../src/core/components.js';
 import { HtmlValidate } from 'html-validate';
 
 const is = (list) => { for (const [md, html] of list) assert.equal(sentence(md), html, md); };
@@ -57,4 +58,11 @@ test('sites from before this look just as they did, and new ones open as saved',
   for (const t of ['**wow** [a](b)', 'C:\\*x\\*', 'plain', '5 * 3']) assert.equal(sentence(old(t)), t); assert.equal(old('5 * 3'), '5 * 3'); assert.equal(asTyped('hello'), 'hello');
   setProp(p.pages[0], para.id, 'text', '**wow**'); assert.equal(readSaved(new TextEncoder().encode(saveText(p))).pages[0].children[0].props.text, '**wow**');
   assert.ok(parse('*a '.repeat(3000)).length, 'quick even when nothing matches');
+});
+test('My components keep the bold in their sentences, and stars from before version 8 stay stars in them too', () => {
+  const p = newProject(), [home] = p.pages, cards = add(home, null, 'cards'), card = cards.children[0], text = card.children.find((c) => c.type === 'paragraph');
+  setProp(home, text.id, 'text', '**Free** entry'); const made = createComponent(p, card, 'Event card', () => 'c1'); assert.ok(made);
+  const copy = add(home, cards.id, 'card', undefined, p.components[0]); assert.match(linesToText(pageHtml(home, p).lines), /<p><strong>Free<\/strong> entry<\/p>[\s\S]*<p><strong>Free<\/strong> entry<\/p>/); assert.ok(copy);
+  const words = (q) => q.components[0].template.children.find((c) => c.type === 'paragraph').props.text, data = JSON.parse(saveText(p));
+  assert.equal(words(readProject(data)), '**Free** entry'); assert.equal(sentence(words(readProject({ ...data, version: 7 }))), '**Free** entry');
 });

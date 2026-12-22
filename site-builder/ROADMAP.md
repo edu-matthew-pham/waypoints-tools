@@ -45,7 +45,20 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.13.0** Where could it go? A student who asks is shown a likely spot for a missing closing tag, and why, or two when either could
   be meant. Nothing is typed for them, and with no good clue it says so.
 
-- **0.14.0** Bold, italic and links in a sentence, written in Markdown and shown beside the HTML it becomes. Escape keeps what was
+- **0.14.0** Students' own pictures: upload PNG, JPEG, GIF or WebP (photos resized to 800 px and metadata stripped), stored in
+  IndexedDB via `shared/media-store.js`, exported to `images/`, prompts for alt text, and saves as `.site.zip` when a site has uploads.
+
+- **0.15.0** My components: save a customised card or section as a named component in Add → My components; copies start with those
+  parts and share a look (Plain / Tinted / Solid surface, Left / Centred, border) through one CSS class in `style.css`.
+
+- **0.16.0** Custom HTML blocks: drop a block of hand-typed HTML into any built page (`<div class="custom-html">`), with live
+  mistake checks (`check.js`), automatic `style.css` rules and `images/` upload tracking, and the same script-free preview sandbox.
+
+- **0.17.0** App Builder apps in a page: add an **App** component from `.app.json`, `.app.zip`, or standalone `.html`, stored in
+  IndexedDB (saves as `.site.zip`), shown as a clean placeholder in Edit and live playable in Preview, and exported to
+  `apps/<slug>/index.html` beside `apps/app-player.js` so it runs straight from an unzipped local folder.
+
+- **0.18.0** Bold, italic and links in a sentence, written in Markdown and shown beside the HTML it becomes. Escape keeps what was
   typed.
 
 ## Next (v1)
@@ -53,21 +66,20 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - Read aloud
 - Gallery, text section, table, form
 - More layouts as they're asked for; box-model panel
-- Section styles (plain, tinted, solid); a few open-licence fonts in the download; calmer pictures; picture uploads, the library and web links
-- My components (a shared look through a class); share by link; Google Drive; a zip file once pictures can be uploaded; learning and clean export; levels
-- App Builder apps in a page (`../app-builder/app-player.js`)
+- Section styles (plain, tinted, solid); a few open-licence fonts in the download; calmer pictures; picture library and web links
+- Share by link; Google Drive; learning and clean export; levels
 
 ## Later
 - Paste text or Markdown and it becomes parts of the outline (perhaps an extension)
 - Repeated parts made from a table, as App Builder keeps its data
+- Linked components / custom Web Component builder (agreed 22 Dec 2026: keep My components light as a shared CSS class for v1,
+  with `project.components` IDs, kebab-case `className` and starter `template` ready for a later linked-structure mode that
+  expands to plain HTML by default or optionally exports `js/components.js`)
 - Typed pages: go over the students' wording and the look of the outline's notes and "Where could it go?", best after a class has used them
-- Custom HTML blocks, which join writing and building: a block of typed HTML in a built page, a whole page with its `<head>`
-  unlocked, and turning typed HTML into parts of the outline
+- Custom HTML follow-ups: a whole page with its `<head>` unlocked, and turning typed HTML into parts of the outline
 - Detailed theme settings in their own window: text, tint, line and link colours, text size, spacing, fonts
 - A light and dark switch for the finished site's visitors, as an advanced step (it needs a second set of colours and some JS)
 - Behaviour tab on `../event-core/`, extensions, accessibility tips, custom HTML, CSS and JS, design text
 
 ## To decide
 - `<main>`: pages have no `<main>` element yet. Add it when navbar and pages arrive, as something shown in the outline?
-- Embedded apps: write each app into its own `apps/<name>/index.html`, as browsers block loading `app.json` when a site is
-  opened from a folder. Agreed in principle, not built.
