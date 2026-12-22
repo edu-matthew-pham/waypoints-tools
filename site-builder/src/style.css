@@ -45,7 +45,8 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .dots button::before { content: ''; width: 14px; height: 14px; border: 2px solid #8a93a6; border-radius: 50%; } .dots .ok::before { border-color: #16803c; background: #16803c; } .dots [aria-current]::before { outline: 2px solid #f59e0b; outline-offset: 1px; }
 .step .tick { display: flex; flex: none; gap: 8px; padding: 9px 14px; border: solid var(--line); border-width: 1px 0; background: var(--bg); line-height: 1.4; cursor: pointer; } .step .tick input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: #16803c; }
 .step .tick { align-items: flex-start; }
-.step .to-go { flex: none; margin: 0; padding: 10px 14px; border: solid var(--line); border-width: 1px 0; background: var(--bg); line-height: 1.4; } .step .to-go.ok { background: color-mix(in srgb, #16803c 12%, var(--panel)); }
+.step .to-go { flex: none; margin: 0; padding: 10px 14px; border: solid var(--line); border-width: 1px 0; background: var(--bg); line-height: 1.4; } .step .to-go.slip { background: #fff0c8; } .step .fix-line { margin: 8px 0; } .step .fix-line b { display: block; font-size: 0.929rem; } .step .fix-line code { display: block; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; white-space: pre-wrap; overflow-wrap: anywhere; } .step .fix-line mark { background: #ffe08a; padding: 1px 0; }
+.step .to-go.ok { background: color-mix(in srgb, #16803c 12%, var(--panel)); }
 .guide-ring { position: fixed; z-index: 30; pointer-events: none; border: 3px solid #f59e0b; border-radius: 10px; box-shadow: 0 0 0 5px rgba(245, 158, 11, .25); } .step footer .guide { padding: 3px 8px; font-size: .929rem; } .step footer .guide[aria-pressed=true] { border-color: #f59e0b; background: color-mix(in srgb, #f59e0b 13%, var(--panel)); }
 .step ol > li.now { border-radius: 4px; background: color-mix(in srgb, #f59e0b 13%, var(--panel)); box-shadow: 0 0 0 6px color-mix(in srgb, #f59e0b 13%, var(--panel)); scroll-margin: 12px; } .step ol > li.now::before { background: #f59e0b; color: #1f1300; }
 .step ol > li.ok::before { content: '✓'; background: #16803c; color: #fff; }
@@ -462,6 +463,9 @@ pre { margin: 0; flex: 1; min-height: 0; overflow: auto; padding: 6px 0; border-
 .c-note { color: #4d6b3c; }
 .c-tag { color: #1d4fc4; }
 .c-value { color: #a0441c; }
+.c-wrong { color: #c01c28; text-decoration: underline wavy #c01c28 1px; text-underline-offset: 3px; }
+::highlight(tag-pair) { background-color: #cfe0ff; }
+::highlight(tag-alone) { background-color: #ffd9d9; color: #a30f1c; }
 
 .message { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; width: max-content; max-width: min(90vw, 640px); padding: 9px 16px; border-radius: var(--radius); background: var(--ink); color: #fff; box-shadow: 0 4px 14px #0003; pointer-events: none; }
 .message a { flex: none; color: #fff; font-weight: 600; pointer-events: auto; }

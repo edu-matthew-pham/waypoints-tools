@@ -60,6 +60,8 @@ function everything(page, project, parse) {
 const bodyOf = (lines) => { const t = lines.map((l) => l.text).join('\n'); return t.slice(t.indexOf('>', t.indexOf('<body')) + 1, t.lastIndexOf('</body>')); };
 const full = (node) => Boolean(node.words) || THERE.has(node.tag) || node.children.some(full);
 
+// <h1>Title<p>words</p></h1>: the paragraph is there, but in the wrong place, and the checker says so. A rule that asks for it there still can
+const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'], NOT_IN_HEADING = new Set(['p', 'ul', 'ol', ...HEADINGS]);
 const isOwn = (node) => Boolean(node.words) && !STARTING_WORDS.has(node.words.trim());
 export const hasName = (p) => Boolean(p.name.trim()) && !/^Page \d+$/.test(p.name.trim());
 const met = (rule, all, start, more) => stands(rule, all, start, more).ok;
@@ -79,6 +81,7 @@ function stands(rule, all, start, { did, pages, looks }) {
   const inside = list(rule.inside), outside = list(rule.outside), above = list(rule.before), below = list(rule.after), at = first(above.length ? above : below, all);
   if ((above.length || below.length) && at < 0) return { ok: false, count: 0 };
   const found = all.filter((x, i) => list(rule.has).includes(x.node.tag) && full(x.node) && (!rule.own || isOwn(x.node)) && (!rule.closed || (!x.node.unclosed && ended(x.node.tag, all.text)))
+    && (inside.length || !NOT_IN_HEADING.has(x.node.tag) || !x.within.some((w) => HEADINGS.includes(w.tag)))
     && (!inside.length || x.within.some((w) => inside.includes(w.tag))) && !x.within.some((w) => outside.includes(w.tag))
     && (!above.length || i < at) && (!below.length || i > at));
   const need = Number(rule.count) || 1;

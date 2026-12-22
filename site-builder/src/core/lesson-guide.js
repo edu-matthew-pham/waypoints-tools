@@ -31,7 +31,7 @@ export const PLACES = {
   'Code tab': '#panel-code',
   'Outline tab': '#panel-outline',
   // In the code of a typed page (ui/write.js finds them). under: a line below that thing, while there's nothing after it yet
-  'Code box': '.typing-file:not([hidden]) .yours, .writing:not([hidden]) .yours',
+  'Code box': { code: 'empty' }, // while there's nothing in it
   'Under the heading in the code': { code: 'under', tag: 'h1' },
   'Under the sentence in the code': { code: 'under', tag: 'p' },
   'Under the picture in the code': { code: 'under', tag: 'img' },

@@ -7,11 +7,11 @@ import { isWritten } from '../core/generate.js';
 import { STARTING_WORDS } from '../core/types.js';
 import { hasName } from '../core/lesson-checks.js';
 import { PLACES } from '../core/lesson-guide.js';
-import { codeSpot } from './write.js';
+import { codeSpot, mistakeSpot } from './write.js';
 import { onChange, page, state } from '../state.js';
 
 const PAUSE = 1500, REST = 1000;
-let ring, line, says, next, finished = [], panel, isSo, parts = null, now = -1, stale = true, changed = 0;
+let slip = null, ring, line, says, next, finished = [], panel, isSo, parts = null, now = -1, stale = true, changed = 0;
 
 // met(check): is it so on the site?
 export function mountGuide(met) {
@@ -20,8 +20,8 @@ export function mountGuide(met) {
   addEventListener('scroll', place, true); addEventListener('resize', place);
   setInterval(() => { if (parts) place(); }, 200); // the screen changes in more ways than there are events for
 }
-// A step's guide, or null for no ring. el: the lesson panel, just drawn. done: its parts that are; on: the part they're on, for when nothing needs pointing at
-export function guide(list, el, done = [], on = 0) { if (list !== parts) now = -1; parts = list; panel = el; finished = done; next = on; stale = true; light(); place(); } // (the panel is drawn again as they go: same part)
+// A step's guide, or null for no ring. el: the lesson panel, just drawn. done: its parts that are; wrong: a mistake in their code to point at first; on: the part they're on, for when nothing needs pointing at
+export function guide(list, el, done = [], on = 0, wrong = null) { slip = list && wrong; if (list !== parts) now = -1; parts = list; panel = el; finished = done; next = on; stale = true; light(); place(); } // (the panel is drawn again as they go: same part)
 
 const isKind = (p, kind) => isWritten(p) === (kind === 'typed');
 function over(g) {
@@ -38,6 +38,11 @@ const typing = () => { const on = document.activeElement; return on?.classList.c
 function place() {
   ring.hidden = line.hidden = says.hidden = true; if (!parts) return;
   if (stale && !(now >= 0 && typing())) { stale = false; now = parts.findIndex((g) => !over(g)); light(); }
+  if (slip) { // until it's mended, that's the place to look
+    const s = Date.now() - changed < 500 ? null : mistakeSpot(slip.at), box = s && shown(s.el, s); if (!box) return;
+    Object.assign(ring.style, { left: box.left - 4 + 'px', top: box.top - 3 + 'px', width: box.right - box.left + 8 + 'px', height: box.bottom - box.top + 6 + 'px' }); ring.hidden = false;
+    return speak(slip.never ? 'This needs its end tag' : 'Look here', box);
+  }
   const g = parts[now], spot = g && (g.until === 'made' || isKind(page(), g.page)) && g.at.map(seen).find(Boolean);
   if (!spot) return;
   if (spot.line) { Object.assign(line.style, { left: spot.left + 'px', top: spot.top + 'px', width: spot.right - spot.left + 'px' }); line.hidden = false; } else Object.assign(ring.style, { left: spot.left - 6 + 'px', top: spot.top - 6 + 'px', width: spot.right - spot.left + 12 + 'px', height: spot.bottom - spot.top + 12 + 'px' }); ring.hidden = Boolean(spot.line);

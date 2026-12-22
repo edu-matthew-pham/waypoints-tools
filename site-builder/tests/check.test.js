@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkHtml } from '../src/core/check.js';
 import { exampleProject, add } from '../src/core/tree.js';
+import { tagPairs } from '../src/core/tag-pairs.js';
 import { MISTAKES } from './mistakes.js';
 import { TYPES } from '../src/core/types.js';
 import { linesToText, pageHtml } from '../src/core/generate.js';
@@ -9,7 +10,7 @@ import { linesToText, pageHtml } from '../src/core/generate.js';
 const one = (html, line, re) => { const f = checkHtml(html); assert.equal(f.length, 1, html + '\n' + JSON.stringify(f)); assert.equal(f[0].line, line, html + '\n' + f[0].text); assert.match(f[0].text, re); };
 
 test('good HTML gets no messages', () => {
-  for (const ok of ['', 'Just words', '<h1>Hi</h1>\n<p>One <strong>two</strong> <a href="#x">three</a><br>four</p>', '<ul>\n  <li>A</li>\n  <li>B\n    <ol><li>C</li></ol>\n  </li>\n</ul>',
+  for (const ok of ['', '<p>Just words</p>', '<h1>Hi</h1>\n<p>One <strong>two</strong> <a href="#x">three</a><br>four</p>', '<ul>\n  <li>A</li>\n  <li>B\n    <ol><li>C</li></ol>\n  </li>\n</ul>',
     '<img src="images/hills.svg" alt="">', "<img src='images/plant.svg' alt='A \"plant\"' />", '<!-- <p> not closed -->\n<p>x</p>', '<P>Capital</P>', '<p>5 < 6 and a<b</p>'.replace('a<b', 'a &lt; b'), '<p>I <3 you</p>',
     '<table><tr><td>1</td></tr></table>', '<ul><li><p>a</p></li></ul>', '<pre>h1 { color: red; }</pre><code>id="x"</code>', '<p>a</p>\n\n<p>{ not css }</p>', '<h2>x</h2><h1>y</h1><h2>z</h2>', '<div class="card"><h2>x</h2></div>', '<style>p > a { color: red }</style>', '<svg viewBox="0 0 1 1"><path d="M0 0"/></svg>', '<my-thing>x</my-thing>', '<hr>\n<a id="here"></a>', '<input disabled value=3>',
     '<p\n  class="x"\n>y</p>', '<a href="https://a.b/?x=1&y=2">q</a>', '<h1>\n  Long\n</h1>\n<h1>Two</h1>', '<button>Go</button>', '<blockquote><p>q</p></blockquote>']) assert.deepEqual(checkHtml(ok), [], ok);
@@ -44,7 +45,7 @@ test('the common mistakes, each with one message on the right line', () => {
   one('<a href=“x”>y</a>', 1, /straight quotes/);
   one('<image src="x">', 1, /isn’t an HTML tag\. Did you mean <img>/);
   one('<heading>x</heading>', 1, /Did you mean <h1>/); one('<zzz>x</zzz>', 1, /Check the spelling/);
-  one('< p>x', 1, /Take out the space/);
+  one('< p>x</p>', 1, /Take out the space/);
   one('<p />', 1, /doesn’t close itself/); one('<img src="images/hills.svg" alt=""></img>', 1, /doesn’t need closing/);
   one('<p>x</p>\n<!-- oops', 2, /comment is never closed/);
   one('<body>\n<p>x</p>\n</body>', 1, /already on your page/); one('<!DOCTYPE html>', 1, /already at the top/);
@@ -84,4 +85,31 @@ test('a student’s own pictures: fine by name, and offered when a name is wrong
   assert.match(says('images/my-dog.jpg', []), /no picture called.*You can use river/); assert.match(says('images/my-dog.jpg', null), /no picture called/); // not in this site
   assert.match(says('images/zebra.jpg', Array.from({ length: 9 }, (_, i) => ({ file: `holiday-${i}.jpg` }))), /holiday-8\.jpg and 4 more\./);
   assert.match(says('images/.jpg', [{ file: 'picture.png' }]), /Yours: images\/picture\.png/);
+});
+
+test('what beginners type first: words with no tag, a lost <, things inside a heading', () => {
+  one('Netball', 1, /“Netball” isn’t inside a tag\. For a heading, write <h1>Netball<\/h1>/);
+  one('<h1>Netball</h1>\nI like it.', 2, /For a sentence, write <p>I like it\.<\/p>/);
+  one('<h1>A</h1>\nI <strong>really</strong> like it.', 2, /Put <p> before it/);
+  one('<h1>Netball/h1>', 1, /\/h1> is missing its < at the start/); one('h1>Netball</h1>', 1, /^h1> is missing its </);
+  one('<h1Netball</h1>', 1, /<h1> is missing its >/);
+  one('<h1>Netball<p>I like it.</p></h1>', 1, /A <p> can’t go inside a heading\. Put <\/h1> before the <p>/);
+  one('<h1>Netball\n<ul>\n<li>x</li>\n</ul>\n</h1>', 2, /A list can’t go inside a heading/); one('<h1>A <h2>b</h2></h1>', 1, /A <h2> can’t go inside a heading/);
+  for (const ok of ['<h1>A <em>b</em> <img src="images/hills.svg" alt=""></h1>', '<div>Words in a box</div>', '<h1>x</h1>\n<hr>\n–', '<p>and/or > x</p>', '<p>a/b>c</p>']) assert.deepEqual(checkHtml(ok), [], ok);
+});
+test('a fix puts it right, and brings no new mistake', () => {
+  let n = 0;
+  for (const html of ['Netball', '<h1>A</h1>\nI like it.', '<h1>Netball', '<h1>Netball<h1>', '<h1>Netball</h1', '<h1Netball</h1>', '<h1 Netball</h1>', '<hl>Netball</hl>', '<h1>Netball</h2>', '< h1>Netball</h1>', '<h1>Netball</ h1>', '<h1>Netball<\\h1>', 'h1>Netball</h1>', '<h1>Netball/h1>', '<h1>N<p>x</p></h1>', '<p>x<p>', '<heading>x</heading>', '<img scr="images/hills.svg" alt="">', '<article>\nx\n</aritcle>', ...MISTAKES.map((m) => m[1])]) for (const f of checkHtml(html).filter((x) => x.fix)) {
+    let t = html; for (const [a, b, put] of [...f.fix].sort((x, y) => y[0] - x[0])) t = t.slice(0, a) + put + t.slice(b);
+    const now = checkHtml(t).filter((x) => !x.tip), was = checkHtml(html).filter((x) => !x.tip); n++;
+    assert.equal(now.length, was.length - 1, `${html}\n-> ${t}\n${JSON.stringify(now)}`);
+  }
+  assert.ok(n > 20);
+});
+test('tags in pairs, and the ones with nothing to go with', () => {
+  const alone = (html) => tagPairs(html).filter((t) => t.alone).map((t) => html.slice(t.from, t.to));
+  const [a, , , b] = tagPairs('<h1>A <em>b</em></h1>'); assert.equal(a.mate, b); assert.equal(b.mate, a);
+  assert.deepEqual(alone('<h1>x</h1><p>y<br></p><img src="a"><table><tr><td>1</table>'), []);
+  assert.deepEqual(alone('<h1>x<h1>'), ['<h1>', '<h1>']); assert.deepEqual(alone('<h1>x</h2>'), ['<h1>', '</h2>']); assert.deepEqual(alone('<p>a<p>b</p>'), ['<p>']);
+  assert.deepEqual(alone('<div><div>x</div>'), []); assert.deepEqual(alone('<!-- <p> --><style>p>a{}</style>'), []);
 });

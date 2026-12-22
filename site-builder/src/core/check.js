@@ -4,6 +4,8 @@
 //   tip: it works, but there's a better way. Said once a page, not once each time.
 //   unclosed: where the tag starts in the text, when a mistake left it open (structure.js uses it to say what ended up inside)
 //   lines: every line it could be about, when tags of the same kind are inside each other and any of them could be the one
+//   at: where in the text it is.   sure: it can't be something they're half way through typing, so it needn't wait
+//   fix: [[from, to, text]…], the changes that would put it right, when there's only one likely way (a hint shows them; nothing makes them)
 //   link(href): what's wrong with where a link goes, or '' (it knows the site's pages)
 //   uploads, sounds: the student's own pictures and sounds, [{ file }]
 // The examples it was written for are in tests/mistakes.js, many of them from real beginners' pages.
@@ -24,6 +26,9 @@ const CELLS = words('tr td th');
 const OPTIONAL = words('tbody thead tfoot tr td th dt dd option colgroup'); // may be left unclosed
 const HINTS = { image: 'img', picture: 'img', heading: 'h1', header1: 'h1', para: 'p', paragraph: 'p', text: 'p', link: 'a', bold: 'strong', italic: 'em', list: 'ul', item: 'li', bullet: 'li', line: 'hr', break: 'br', h: 'h1', pp: 'p', il: 'li', lu: 'ul', lo: 'ol', sp: 'p', imge: 'img', igm: 'img', figurecaption: 'figcaption' };
 const SLIPS = { scr: 'src', rsc: 'src', crs: 'src', scource: 'src', source: 'src', herf: 'href', hfer: 'href', hrf: 'href', hre: 'href', ref: 'href', calss: 'class', clas: 'class', clss: 'class' };
+const IN_SVG = words('circle path rect g line polygon polyline ellipse text tspan defs use lineargradient radialgradient stop clippath mask pattern symbol');
+export const isTag = (name) => { const n = name.toLowerCase(); return KNOWN.has(n) || FRAME.has(n) || IN_SVG.has(n); };
+export const endsItself = (name) => VOID.has(name), mayStayOpen = (name) => OPTIONAL.has(name) || FRAME.has(name), isHeading = (name) => HEADINGS.has(name);
 const andList = (names) => names.join(', ').replace(/, ([^,]*)$/, ' and $1');
 const tag = (n) => `<${n}>`;
 
@@ -31,10 +36,11 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = []) {
   const found = [], open = [], slipped = [], closed = [], told = new Set(); // open: tags waiting to be closed; closed: ones that were; slipped: ones closed by something round them; told: tips given
   const starts = [0]; for (let i = 0; i < html.length; i++) if (html[i] === '\n') starts.push(i + 1);
   const lineOf = (at) => { let a = 0, b = starts.length; while (b - a > 1) { const m = (a + b) >> 1; if (starts[m] <= at) a = m; else b = m; } return a + 1; };
-  const say = (at, text) => { const f = { line: lineOf(at), text }; found.push(f); return f; };
+  const say = (at, text) => { const f = { line: lineOf(at), text, at }; found.push(f); return f; };
+  const sure = (f, ...fix) => { f.sure = true; if (fix.length) f.fix = fix; return f; };
   const tip = (at, text, once) => { if (told.has(once)) return null; told.add(once); const f = say(at, text); f.tip = true; return f; };
   const lower = html.toLowerCase(), all = [...tagsIn(html)], ids = new Set(all.map((t) => t.attrs.id).filter(Boolean)), seen = new Set(), bare = [];
-  let i = 0, spare = null, level = 0, inHead = false, endedP = null, pasted = false, fences = [], justOpened = null;
+  let i = 0, spare = null, level = 0, inHead = false, endedP = null, pasted = false, fences = [], justOpened = null, untagged = null;
   const inCode = () => open.some((t) => t.name === 'code' || t.name === 'pre');
 
   while (i < html.length) {
@@ -52,7 +58,12 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = []) {
     const m = /^<(\/?)([a-z][a-z0-9-]*)/i.exec(html.slice(at, at + 60));
     if (!m) { i = odd(at); continue; }
     const name = m[2].toLowerCase(), closing = !!m[1], t = readTag(html, at + m[0].length);
-    if (t.problem) say(t.problemAt ?? at, t.problem(closing ? `</${name}>` : `<${name}>`));
+    const stuck = !closing && t.problem && /^(h[1-6])./.exec(name)?.[1]; // <h1Netball</h1>
+    if (stuck) { say(at, `<${stuck}> is missing its > at the end.`).fix = [[at + 3, at + 3, '>']]; opening(stuck, at, { ...t, problem: null }); i = t.end; continue; }
+    if (t.problem) {
+      const f = say(t.problemAt ?? at, t.problem(closing ? `</${name}>` : `<${name}>`)), after = at + m[0].length, rest = html.slice(after, t.end);
+      if (t.problemAt === undefined && (closing || !rest.includes('='))) f.fix = [[after, after + (/^ \S/.test(rest) ? 1 : 0), '>']];
+    }
     i = t.end;
     if (FRAME.has(name)) {
       if (name === 'head') inHead = !closing;
@@ -63,7 +74,11 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = []) {
     if (inHead && !IN_HEAD.has(name) && !told.has('head')) { told.add('head'); say(at, `${tag(name)} is in the <head>, which is for information about the page. Move it into the <body>.`); }
     if (!KNOWN.has(name) && !name.includes('-')) {
       const hint = HINTS[name] || nearest(name);
-      say(at, name === 'hl' ? '<hl> has the letter l. Use the number 1: <h1>.' : `${tag(name)} isn’t an HTML tag.${hint ? ` Did you mean ${tag(hint)}?` : ' Check the spelling.'}`);
+      const f = say(at, name === 'hl' ? '<hl> has the letter l. Use the number 1: <h1>.' : `${tag(name)} isn’t an HTML tag.${hint ? ` Did you mean ${tag(hint)}?` : ' Check the spelling.'}`);
+      if (!t.problem) {
+        const good = name === 'hl' ? 'h1' : hint, end = html.slice(t.end).split('\n')[0].toLowerCase().indexOf(`</${name}>`);
+        sure(f, ...(good ? [[at + 1, at + 1 + name.length, good], ...(end < 0 ? [] : [[t.end + end + 2, t.end + end + 2 + name.length, good]])] : []));
+      }
       if (!t.selfClosing) open.push({ name, at, end: t.end, unknown: true }); // so its closing tag isn't reported as well
       continue;
     }
@@ -78,6 +93,11 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = []) {
   return finish();
 
   function finish() {
+    if (untagged && !found.some((f) => !f.tip && f.line === lineOf(untagged.at))) { // said last, as another slip on the line may be why
+      const { at, text, alone } = untagged, short = text.length > 40 ? `${text.slice(0, 40).trim()}…` : text, name = all.some((t) => HEADINGS.has(t.name)) || /[.!?]$/.test(text) || text.length > 40 ? 'p' : 'h1';
+      const f = say(at, `“${short}” isn’t inside a tag. ${!alone || text.length > 40 ? 'Put <p> before it and </p> after it.' : `For a ${name === 'p' ? 'sentence' : 'heading'}, write <${name}>${text}</${name}>.`}`);
+      f.words = text.length; if (alone) f.fix = [[at, at, `<${name}>`], [at + text.length, at + text.length, `</${name}>`]];
+    }
     if (bare.length === 1) say(bare[0], 'Add alt="…" to say what the picture shows, for people who can’t see it.');
     if (bare.length > 1) say(bare[0], `${bare.length} pictures need alt text (lines ${lineOf(bare[0])} to ${lineOf(bare.at(-1))}). Add alt="…" to say what each one shows.`);
     if (fences.length) { const l = fences.map(lineOf); say(fences[0], `The \`\`\` lines aren’t HTML, so they show on the page. Take out line${l.length > 1 ? 's' : ''} ${l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l.at(-1) : l[0]}.`); }
@@ -88,6 +108,8 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = []) {
   function unclosed(t) {
     const others = closed.filter((c) => c.name === t.name && c.at > t.at), f = leftOpen(say(t.at, `${others.length ? `One of these ${tag(t.name)}s` : tag(t.name)} is never closed. Add </${t.name}> after what’s in it.`), t.at);
     f.never = t.name;
+    const rest = html.slice(t.end ?? t.at).split('\n')[0].trimEnd();
+    if (HEADINGS.has(t.name) && rest.trim() && !rest.includes('<')) f.fix = [[t.end + rest.length, t.end + rest.length, `</${t.name}>`]];
     if (others.length) f.lines = [...new Set([t, ...others].sort((a, b) => a.at - b.at).map((x) => lineOf(x.at)))];
     return f;
   }
@@ -105,6 +127,18 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = []) {
     return pasted;
   }
   function onText(text, from) {
+    // h1>Title</h1> and <h1>Title/h1>: the < was missed
+    const first = !inCode() && /^(\s*)([a-z][a-z0-9]*)>/i.exec(text), tagName = first && first[2].toLowerCase();
+    if (first && KNOWN.has(tagName) && !VOID.has(tagName) && lower.slice(from).split('\n')[0].includes(`/${tagName}>`)) {
+      const at = from + first[1].length, end = from + first[0].length; sure(say(at, `${tagName}> is missing its < at the start. Write <${tagName}>.`), [at, at, '<']);
+      open.push({ name: tagName, at, end }); if (HEADINGS.has(tagName)) level = +tagName[1]; onText(text.slice(first[0].length), end); return;
+    }
+    const last = !inCode() && /\/([a-z][a-z0-9]*)>/i.exec(text), was = last && open.findLast((t) => t.name === last[1].toLowerCase());
+    if (was) {
+      const at = from + last.index, end = at + last[0].length;
+      onText(text.slice(0, last.index), from); leftOpen(sure(say(at, `/${was.name}> is missing its < at the start. Write </${was.name}>.`), [at, at, '<']), was.at);
+      close(was.name, at, end); onText(text.slice(end - from), end); return;
+    }
     const after = justOpened; justOpened = null;
     if (!text.trim()) return;
     spare = null;
@@ -114,6 +148,12 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = []) {
     for (const f of text.matchAll(/^[ \t]*```\w*[ \t]*$/gm)) fences.push(from + f.index);
     const css = !told.has('css') && /^[ \t]*[.#*]?[a-z][^\n<>{}]*\{\s*[a-z-]+\s*:[^;{}<>]+;[^{}<>]*\}/im.exec(text);
     if (css) { told.add('css'); say(from + css.index, 'This looks like CSS, so it shows as words. Put <style> before it and </style> after it.'); }
+    // Words on their own. Browsers show them, so nothing on the page says anything is missing
+    if (!open.length && !untagged && !pasted && !inHead && !loose && !css) for (const l of text.matchAll(/[^\n]+/g)) {
+      const own = l[0].trim(); if (!/[\p{L}\p{N}]/u.test(own) || /^```/.test(own)) continue;
+      const at = from + l.index + l[0].indexOf(own), line = starts[lineOf(at) - 1];
+      untagged = { at, text: own, alone: html.slice(line).split('\n')[0].trim() === own }; break;
+    }
     const list = open.at(-1);
     if ((list?.name === 'ul' || list?.name === 'ol') && !list.told) { list.told = true; const first = text.trim().split('\n')[0].trim(); say(from + text.indexOf(first), `Each thing in a list needs its own tag: <li>${first.slice(0, 30)}</li>.`); }
   }
@@ -122,18 +162,22 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = []) {
     const near = html.slice(at, at + 200), back = /^<\\\/?\s*([a-z][a-z0-9]*)\s*>/i.exec(near), gap = /^<\s*(\/?)\s*([a-z][a-z0-9]*)[^<>]*>/i.exec(near);
     if (back && KNOWN.has(back[1].toLowerCase())) {
       const name = back[1].toLowerCase(), f = say(at, `The slash leans the other way in a closing tag: </${name}>, not ${back[0]}.`), was = open.findLast((t) => t.name === name);
-      if (was) leftOpen(f, was.at);
+      sure(f, [at, at + back[0].length, `</${name}>`]); if (was) leftOpen(f, was.at);
       if (open.some((t) => t.name === name)) close(name, at, at + back[0].length);
       return at + back[0].length;
     }
-    if (gap && KNOWN.has(gap[2].toLowerCase())) say(at, `Take out the space: write <${gap[1]}${gap[2].toLowerCase()}>.`);
+    if (gap && KNOWN.has(gap[2].toLowerCase())) {
+      const name = gap[2].toLowerCase(), tight = gap[0].replace(/^<\s*(\/?)\s*/, '<$1'), t = readTag(html, at + gap[0].length - tight.length + 1 + gap[1].length + name.length);
+      sure(say(at, `Take out the space: write <${gap[1]}${name}>.`), [at, at + gap[0].length, tight]);
+      if (gap[1]) close(name, at, t.end); else if (!t.problem) opening(name, at, t); return at + gap[0].length;
+    }
     else if (/^<\/?>/.test(near)) say(at, 'There’s no tag name between < and >.');
     return at + 1;
   }
   function opening(name, at, t) {
     spare = null;
     for (const [bad, good] of Object.entries(SLIPS)) if (bad in t.attrs && !(good in t.attrs) && (good === 'class' || (good === 'src' ? name === 'img' || name === 'audio' : name === 'a'))) {
-      say(at, `${bad} should be ${good}.${[...bad].sort().join() === [...good].sort().join() ? ' The letters are swapped.' : ''}`); t.attrs[good] = undefined;
+      const f = say(at, `${bad} should be ${good}.${[...bad].sort().join() === [...good].sort().join() ? ' The letters are swapped.' : ''}`), k = html.slice(at, t.end).search(new RegExp(`\\s${bad}\\s*=`, 'i')) + 1; if (k) f.fix = [[at + k, at + k + bad.length, good]]; t.attrs[good] = undefined;
     }
     const { id } = t.attrs;
     if (id) {
@@ -159,11 +203,13 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = []) {
     // <h1>Title<h1>: the slash was forgotten
     if (top?.name === name && next && html.slice(top.end, at).trim()) {
       const line = starts[lineOf(at) - 1], alone = html.slice(line).split('\n')[0].trim() === tag(name);
-      if (HEADINGS.has(name) && alone && lineOf(top.at) !== lineOf(at)) { leftOpen(say(at, `This opens a second ${tag(name)}. To end the first one, add a slash: </${name}>.`), at); open.pop(); return; }
-      if ((HEADINGS.has(name) || ['p', 'a', 'li', 'strong', 'em', 'b', 'i'].includes(name)) && lineOf(top.at) === lineOf(at)) { leftOpen(say(at, `${tag(name)} is opened again here. To close it, add a slash: </${name}>.`), at); open.pop(); return; }
+      if (HEADINGS.has(name) && alone && lineOf(top.at) !== lineOf(at)) { leftOpen(sure(say(at, `This opens a second ${tag(name)}. To end the first one, add a slash: </${name}>.`), [at, t.end, `</${name}>`]), at); open.pop(); return; }
+      if ((HEADINGS.has(name) || ['p', 'a', 'li', 'strong', 'em', 'b', 'i'].includes(name)) && lineOf(top.at) === lineOf(at)) { leftOpen(sure(say(at, `${tag(name)} is opened again here. To close it, add a slash: </${name}>.`), [at, t.end, `</${name}>`]), at); open.pop(); return; }
     }
     if (name === 'p') endedP = null;
-    if (ENDS_P.has(name)) {
+    const head = ENDS_P.has(name) && open.findLast((x) => HEADINGS.has(x.name)), within = head && !head.holds && ends(head.name, t.end);
+    if (within) head.holds = { name, at }; // said when the heading ends
+    if (ENDS_P.has(name) && !within) {
       const p = open.findLastIndex((x) => x.name === 'p');
       if (p >= 0) { endedP = name === 'p' ? null : { at: open[p].at, by: name }; if (name === 'p' || !laterEnd(t.end)) left(open[p]); open.splice(p); }
       else if (HEADINGS.has(name) && HEADINGS.has(top?.name)) unclosed(open.pop());
@@ -182,7 +228,8 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = []) {
     open.push({ name, at, end: t.end, unfinished: !!t.problem }); justOpened = name;
   }
   // After something ended a paragraph early: is there a </p> further on that was meant for it?
-  function laterEnd(from) { const p = /<(\/?)p[\s>]/i.exec(html.slice(from)); return p?.[1] === '/'; }
+  function laterEnd(from) { return ends('p', from); }
+  function ends(name, from) { return new RegExp(`<(/?)${name}[\\s>]`, 'i').exec(html.slice(from))?.[1] === '/'; }
   function anchor(at, t) {
     if (open.some((x) => x.name === 'button')) say(at, `A link can’t go inside a button. Use a link that looks like one: <a class="button" href="${t.attrs.href || '…'}">.`);
     if (t.problem) return;
@@ -224,6 +271,11 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = []) {
   function close(name, at, end) {
     if (VOID.has(name)) { if (name !== 'br') say(at, `${tag(name)} doesn’t need closing. Take out </${name}>.`); return; }
     const top = open.at(-1);
+    const holds = (open.findLast((x) => x.name === name))?.holds;
+    if (holds) {
+      const what = holds.name === 'ul' || holds.name === 'ol' ? 'list' : tag(holds.name), f = say(holds.at, `A ${what} can’t go inside a heading. Put </${name}> before the ${tag(holds.name)}, and take out the </${name}> after ${what === 'list' ? 'the list' : 'it'}.`);
+      sure(f, [holds.at, holds.at, `</${name}>`], [at, end, '']);
+    }
     if (top?.name === name) { closed.push(open.pop()); spare = null; return; }
     const k = open.findLastIndex((x) => x.name === name);
     if (k >= 0) {
@@ -244,12 +296,12 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = []) {
     if (!KNOWN.has(name)) {
       const j = open.findLastIndex((x) => !x.unknown && apart(x.name, name) <= (name.length > 4 ? 2 : 1));
       if (j < 0) { say(at, `</${name}> isn’t an HTML tag. Check the spelling.`); return; }
-      const [was] = open.splice(j).slice(0, 1); leftOpen(say(at, `</${name}> is spelt wrong. It should be </${was.name}>.`), was.at); return;
+      const [was] = open.splice(j).slice(0, 1); leftOpen(sure(say(at, `</${name}> is spelt wrong. It should be </${was.name}>.`), [at, end, `</${was.name}>`]), was.at); return;
     }
     if (top?.unknown) { open.pop(); return; }
     // <h1>…</h2>, or anything opened and closed on one line, unless its own end is just about to come
     if (top && ((HEADINGS.has(top.name) && HEADINGS.has(name)) || lineOf(top.at) === lineOf(at)) && !new RegExp(`^\\s*</${top.name}[\\s>]`, 'i').test(html.slice(end))) {
-      open.pop(); const f = say(at, `This starts as ${tag(top.name)} but ends with </${name}>. Make them the same.`);
+      open.pop(); const f = sure(say(at, `This starts as ${tag(top.name)} but ends with </${name}>. Make them the same.`), [at, end, `</${top.name}>`]);
       if (!HEADINGS.has(top.name) || !HEADINGS.has(name)) leftOpen(f, top.at); // (any heading's end closes any heading)
       return;
     }

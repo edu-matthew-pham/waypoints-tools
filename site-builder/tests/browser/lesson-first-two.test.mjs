@@ -77,3 +77,13 @@ test('saving, Preview and Style count only while their step is open, and turning
   const p = await open(FIRST); await p.fill('.typing', PAGE); await p.click('[data-do=preview]'); await p.click('[data-do=preview]'); await Promise.all([p.waitForEvent('download'), p.click('[data-do=save]')]); await step(p, 5); assert.equal((await sees(p))[2], '000');
   await step(p, 4); assert.equal((await sees(p))[0], 'ring'); await p.click('[data-do=guide]'); assert.equal((await sees(p))[0], ''); await p.fill('.typing', PAGE.split('\n')[0]); await step(p, 4); assert.equal((await sees(p))[0], ''); await p.click('[data-do=guide]'); assert.equal((await sees(p))[0], 'ring'); assert.deepEqual(p.errors, []);
 });
+
+test('A slip in their code: the panel says which, the ring moves to it, and Hint can show the line put right', async () => {
+  const p = await open(FIRST), type = async (html) => { await p.fill('.typing', ''); await p.focus('.typing'); await p.keyboard.insertText(html); }, slip = () => p.textContent('.to-go'), lit = (name) => p.evaluate((n) => [...(CSS.highlights.get(n) || [])].map(String), name);
+  await type('<h1>Biscuit</h2>'); await p.waitForTimeout(1300); assert.match(await slip(), /^Line 10: This starts as <h1> but ends with <\/h2>/, 'at the first pause: it can’t be half typed'); assert.equal(await p.textContent('.guide-says'), 'Look here');
+  await p.click('[data-do=hint]'); assert.equal(await p.locator('.fix-line').count(), 0); await p.click('[data-do=show-me]'); assert.deepEqual(await p.locator('.fix-line code').allTextContents(), ['<h1>Biscuit</h2>', '<h1>Biscuit</h1>']); assert.equal(await p.inputValue('.typing'), '<h1>Biscuit</h2>', 'theirs to change'); assert.deepEqual(await lit('tag-alone'), ['<h1>', '</h2>']);
+  await type('<h1>Biscuit</h1>'); assert.equal((await sees(p))[3], DONE); assert.equal(await p.locator('.hints').count(), 0); assert.deepEqual(await lit('tag-alone'), []); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(200); assert.deepEqual(await lit('tag-pair'), ['</h1>', '<h1>'].sort());
+  await next(p); await type('<h1>Biscuit<p>He is lazy.</p></h1>'); await p.waitForTimeout(1300); assert.match(await slip(), /can’t go inside a heading/, 'a sentence in the heading isn’t done');
+  await type('<h1>Biscuit</h1>\nHe is lazy.'); await p.waitForTimeout(1300); assert.doesNotMatch(await slip(), /inside a tag/, 'they may not have finished'); await p.waitForTimeout(2700); assert.match(await slip(), /write <p>He is lazy\.<\/p>/);
+  await p.fill('.typing', '<hl>x</hl>'); assert.deepEqual(await p.locator('.yours .c-wrong').allTextContents(), ['<hl', '</hl']); assert.deepEqual(p.errors, []); await p.context().close();
+});

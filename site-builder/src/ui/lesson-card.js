@@ -8,7 +8,7 @@ import { markdown } from '../../../shared/lesson-text.js';
 import { buttonLook } from './lesson-buttons.js';
 import { isWritten } from '../core/generate.js';
 import { guide, mountGuide } from './guide.js';
-import { holdMessages } from './write.js';
+import { checkNow, holdMessages, mistake, whenMistake } from './write.js';
 import { lookAt } from '../core/lesson-checks.js';
 import { lessonLink } from '../lesson-link.js';
 import { onChange, openSettings, page, state } from '../state.js';
@@ -26,6 +26,7 @@ export function mountLesson(root, id) {
   onChange((what) => { if (what !== 'project' || !lesson) return; clearTimeout(timer); const wait = isWritten(page()) ? 700 : typingBox() || document.activeElement?.name === 'page-name' ? 1000 : 0; if (wait) timer = setTimeout(pause, wait); else look(); }); // typing gets a pause, as mistake messages do
   try { guiding = localStorage.getItem(GUIDE) !== 'off'; } catch { /* on */ }
   onChange(noteDone); for (const e of ['click', 'keyup']) document.addEventListener(e, () => setTimeout(noteDone)); // a tab or the settings opening isn't a change to the site
+  whenMistake(() => { if (!lesson) return; const now = JSON.stringify(slip()); if (now === shownSlip) return; if (now === 'null' && hinting === 'slip') hinting = false; redraw(); });
   mountGuide((check) => lookAt(check, { project: state.project, start, parse }).ok);
   folded = innerWidth <= 900; draw();
 }
@@ -79,6 +80,13 @@ function question(s) {
     picked = i; wrong = i === s.ask.answer ? '' : s.ask.feedback[i] || 'Look again.'; if (i === s.ask.answer) { seen[s.key + '.ask'] = 1; keep(); } look(); redraw();
   } }), o)), (right || wrong) && says);
 }
+// A mistake in what they've typed that's stopping this step, in place of what's left: "close your heading" doesn't help someone who
+// thinks they have. An in-order step may ask them to break something, and one with a question is about finding the mistake: left to them
+let shownSlip = 'null', showFix = false;
+function slip() { const s = lesson?.steps[at]; return s?.ticks?.page === 'typed' && s.ticks.needs && !s.ask && !done.has(s.key) && !folded ? mistake() : null; }
+const slipWords = (s, x) => (x.never && left.includes(`</${x.never}>`) ? whatsLeft(s) : [h('b', {}, `${x.line}: `), x.say]);
+const codeLine = (name, bits) => h('div', { class: 'fix-line' }, h('b', {}, name), h('code', {}, bits.map(([t, changed]) => (changed && t ? h('mark', {}, t) : t))));
+const slipHint = (x) => h('div', { class: 'hints', role: 'status' }, h('p', {}, h('b', {}, `${x.line}: `), x.say), x.fixed && (showFix ? [codeLine('Yours', x.now), codeLine('Fixed', x.fixed), h('p', {}, 'Change yours to match.')] : h('button', { type: 'button', 'data-do': 'show-me', onclick: () => { showFix = true; redraw(); } }, 'Show me')));
 const howMany = (s) => new Set([...(s.ticks.needs || s.ticks.order).map((r) => r.part), s.ask?.part].filter(Boolean)).size;
 const whatsLeft = (s) => `${parts.length && howMany(s) > 1 ? `${parts.length} of ${howMany(s)} done. ` : ''}${left}`;
 // Draw again without taking the keyboard from where it is
@@ -112,6 +120,7 @@ const covering = () => isWritten(page()) && state.settings === 'site'; // they'v
 export function settingsWanted() { if (card && !folded && covering() && state.view === 'edit') { folded = true; if (lesson) keep(); draw(); } }
 
 function draw() {
+  const wrong = slip(), was2 = shownSlip; shownSlip = JSON.stringify(wrong); if (shownSlip !== was2) showFix = false;
   app.classList.toggle('step-folded', folded); card.classList.toggle('folded', folded);
   const folder = h('button', { type: 'button', 'data-do': 'fold-step', 'aria-expanded': String(!folded), 'aria-label': folded ? 'Show the step' : 'Fold the step away', title: folded ? 'Show the step' : 'Fold the step away, for more room', onclick: () => fold(!folded) }, folded ? '◂' : '▸');
   if (!lesson) {
@@ -123,9 +132,9 @@ function draw() {
   if (folded) return card.replaceChildren(h('header', {}, folder), dots, h('span', {}, `${count}: ${s.title}`));
   const tick = h('input', { type: 'checkbox', name: 'step-done', checked: done.has(s.key), onchange: () => { if (tick.checked) done.add(s.key); else done.delete(s.key); keep(); draw(); card.querySelector('[name=step-done]').focus(); } });
   const was = card.querySelector('main')?.scrollTop, same = card.dataset.step === s.key; card.dataset.step = s.key;
-  const main = h('main', {}, hinting && hintBox(s), s.part && h('p', { class: 'part' }, s.part), h('h2', { tabindex: '-1' }, s.title), dots, h('div', { class: 'words' }, withCopy(markdown(s.body, { full: true, button: buttonLook })), needsPage() && h('p', { class: 'bring' }, 'Your page from the last lesson isn’t in this browser. Press ', buttonLook('Open'), ' and choose the file you saved, or use this example.')));
-  card.replaceChildren(h('header', {}, h('b', {}, count), s.hints.length ? h('button', { type: 'button', 'data-do': 'hint', 'aria-expanded': String(hinting), onclick: () => { hinting = !hinting; draw(); card.querySelector('[data-do=hint]').focus(); card.querySelector('main').scrollTop = 0; } }, '💡 Hint') : null, folder), main,
-    s.ticks ? h('p', { class: 'to-go' + (done.has(s.key) ? ' ok' : '') }, done.has(s.key) ? [h('b', {}, 'Done.'), at < steps.length - 1 ? ' Press Next when you’re ready.' : ''] : whatsLeft(s))
+  const main = h('main', {}, hinting && (wrong ? slipHint(wrong) : hintBox(s)), s.part && h('p', { class: 'part' }, s.part), h('h2', { tabindex: '-1' }, s.title), dots, h('div', { class: 'words' }, withCopy(markdown(s.body, { full: true, button: buttonLook })), needsPage() && h('p', { class: 'bring' }, 'Your page from the last lesson isn’t in this browser. Press ', buttonLook('Open'), ' and choose the file you saved, or use this example.')));
+  card.replaceChildren(h('header', {}, h('b', {}, count), s.hints.length || wrong ? h('button', { type: 'button', 'data-do': 'hint', 'aria-expanded': String(hinting), onclick: () => { if (!hinting && s.ticks?.page === 'typed' && isWritten(page())) { clearTimeout(timer); look(); checkNow(); } hinting = hinting ? false : slip() ? 'slip' : 'hint'; draw(); card.querySelector('[data-do=hint]').focus(); card.querySelector('main').scrollTop = 0; } }, '💡 Hint') : null, folder), main,
+    s.ticks ? h('p', { class: 'to-go' + (done.has(s.key) ? ' ok' : wrong ? ' slip' : '') }, done.has(s.key) ? [h('b', {}, 'Done.'), at < steps.length - 1 ? ' Press Next when you’re ready.' : ''] : wrong ? slipWords(s, wrong) : whatsLeft(s))
       : h('label', { class: 'tick' }, tick, h('span', {}, s.done)), // straight under the words, and always in view: a long step's words scroll above it
     h('div', { class: 'ways-out' }, startAgain(), leave()),
     h('footer', {}, h('button', { type: 'button', 'data-do': 'step-back', disabled: !at, onclick: () => go(at - 1) }, 'Back'), s.guide && h('button', { type: 'button', class: 'guide', 'data-do': 'guide', 'aria-pressed': String(guiding), title: guiding ? 'The ring shows where to go. Press to turn it off' : 'Show where to go, with a ring', onclick: () => { guiding = !guiding; try { localStorage.setItem(GUIDE, guiding ? 'on' : 'off'); } catch { /* this visit only */ } redraw(); } }, `Guide: ${guiding ? 'on' : 'off'}`), at < steps.length - 1 ? h('button', { type: 'button', class: done.has(s.key) ? 'main-button' : '', 'data-do': 'step-next', onclick: () => go(at + 1) }, 'Next') : h('span', {}, done.size === steps.length ? 'All done' : 'Last step')));
@@ -133,7 +142,7 @@ function draw() {
   if (s.ask && (ask || done.has(s.key))) main.querySelector(`.words > ol > li:nth-child(${s.ask.part})`)?.append(question(s));
   holdMessages(Boolean(s.ask) && s.ticks.page === 'typed' && !seen[s.key + '.ask'] && !done.has(s.key));
   main.scrollTop = same ? was : 0;
-  guide(guiding && !done.has(s.key) ? s.guide : null, card, parts, Array.from({ length: s.ticks ? howMany(s) : 0 }, (_, i) => i + 1).find((n) => !parts.includes(n)));
+  guide(guiding && !done.has(s.key) ? s.guide : null, card, parts, Array.from({ length: s.ticks ? howMany(s) : 0 }, (_, i) => i + 1).find((n) => !parts.includes(n)), wrong);
   const on = main.querySelector('li.now'), on1 = on?.getBoundingClientRect(), m = main.getBoundingClientRect(); // the part they're on, if it's out of sight in the panel
   if (on && same && (on1.bottom > m.bottom || on1.top < m.top)) main.scrollTop += Math.min(on1.bottom - m.bottom + 14, on1.top - m.top - 8);
   const more = () => main.classList.toggle('more', main.scrollTop + main.clientHeight < main.scrollHeight - 6); // a shadow while there's more to read
