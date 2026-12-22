@@ -2,6 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { fromFile } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -15,7 +16,7 @@ const start = async () => {
   const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push(e.message)); return { p, errors };
 };
 const go = async (p, url) => { await p.goto(url); await p.waitForSelector(url === TOOL ? '.tree' : '.step h2'); };
-const recent = async (p) => { await p.click('[data-do=recent]'); const l = await p.$$eval('.menu:not([hidden]) button', (b) => b.map((x) => x.textContent.split(' · ')[0])); await p.keyboard.press('Escape'); return l; };
+const recent = async (p) => { await p.click('[data-do=file]'); const l = await p.$$eval('[data-recent]', (b) => b.map((x) => x.textContent.split(' · ')[0])); await p.keyboard.press('Escape'); return l; };
 const heading = async (p, words) => { await p.click('.tile[data-add=heading]'); await p.keyboard.type(words); await p.keyboard.press('Escape'); };
 const template = async (p, i) => { await p.click('[data-do=templates]'); await p.locator('.template button').nth(i).click(); };
 const says = (p) => p.textContent('.message'), page = (p) => p.frameLocator('.sheet iframe').first(), words = (p, s) => page(p).locator(s).allTextContents();
@@ -28,26 +29,26 @@ test('looking through every template, refreshing as they go, never pushes out th
   assert.deepEqual(await recent(p), ['My siteMy real work']); assert.doesNotMatch(await says(p), /in Recent/);
   const hint = async () => { await p.click('[data-do=templates]'); const t = await p.textContent('.window .hint'); await p.click('[data-do=close-templates]'); return t; };
   assert.doesNotMatch(await hint(), /Recent/); await heading(p, 'Mine now'); assert.match(await hint(), /goes into Recent/); await template(p, 3); assert.match(await says(p), /The site you had is in Recent/); assert.equal((await recent(p)).length, 2); // changed, so it's theirs
-  await p.click('[data-do=new]'); await p.click('[data-do=example]'); await p.click('[data-do=new]'); assert.equal((await recent(p)).length, 2);
+  await fromFile(p, 'new'); await p.click('[data-do=example]'); await fromFile(p, 'new'); assert.equal((await recent(p)).length, 2);
   await p.click('[data-do=undo]'); assert.match((await words(p, 'h1'))[0], /Bush Club/); assert.deepEqual(errors, []);
 });
 
 test('a lesson has its own Recent, so their own sites stay out of it', async () => {
-  const { p, errors } = await start(); await go(p, TOOL); await heading(p, 'My club'); await p.click('[data-do=new]'); await heading(p, 'Second');
-  await go(p, PLANTS); assert.deepEqual(await recent(p), []); await p.click('[data-do=recent]'); assert.match(await p.textContent('.menu:not([hidden])'), /Nothing yet.*Only this lesson’s sites are here\. Your own are in Recent when you leave/); await p.keyboard.press('Escape');
-  await p.fill('.typing', '<h1>Biscuit</h1>'); await p.click('[data-do=new]'); assert.deepEqual(await recent(p), ['PlantsBiscuit']);
+  const { p, errors } = await start(); await go(p, TOOL); await heading(p, 'My club'); await fromFile(p, 'new'); await heading(p, 'Second');
+  await go(p, PLANTS); assert.deepEqual(await recent(p), []); await p.click('[data-do=file]'); assert.match(await p.textContent('.menu:not([hidden])'), /Nothing yet.*Only this lesson’s sites are here\. Your own are in Recent when you leave/); await p.keyboard.press('Escape');
+  await p.fill('.typing', '<h1>Biscuit</h1>'); await fromFile(p, 'new'); assert.deepEqual(await recent(p), ['PlantsBiscuit']);
   await p.click('.leave'); await p.waitForSelector('.tree'); assert.deepEqual(await words(p, 'h2'), ['Second']); assert.deepEqual(await recent(p), ['My siteMy club']);
-  await go(p, PLANTS); await p.click('[data-do=recent]'); await p.click('.menu:not([hidden]) button'); await p.waitForFunction(() => document.querySelector('.typing')?.value.includes('Biscuit')); assert.deepEqual(errors, []);
+  await go(p, PLANTS); await p.click('[data-do=file]'); await p.click('[data-recent]'); await p.waitForFunction(() => document.querySelector('.typing')?.value.includes('Biscuit')); assert.deepEqual(errors, []);
 });
 
 test('a lesson’s site has its name, and New there says how to get its page back', async () => {
   const { p, errors } = await start(), name = () => p.inputValue('.top input'); await go(p, PLANTS); assert.equal(await name(), 'Plants');
-  await p.click('[data-do=new]'); assert.match(await says(p), /^New site\. To get the lesson’s page back, press Undo or choose Start the lesson again\./); assert.equal(await name(), 'Plants');
+  await fromFile(p, 'new'); assert.match(await says(p), /^New site\. To get the lesson’s page back, press Undo or choose Start the lesson again\./); assert.equal(await name(), 'Plants');
   await p.click('[data-do=undo]'); assert.equal(await p.inputValue('.typing'), '<h1>A plant</h1>\n<p>Green.</p>');
-  await p.click('[data-do=new]'); await go(p, PLANTS); assert.equal(await p.isVisible('.typing'), false); await p.click('[data-do=lesson-again]'); await p.click('[data-do=lesson-again]'); await p.waitForSelector('.typing'); assert.equal(await name(), 'Plants');
+  await fromFile(p, 'new'); await go(p, PLANTS); assert.equal(await p.isVisible('.typing'), false); await p.click('[data-do=lesson-again]'); await p.click('[data-do=lesson-again]'); await p.waitForSelector('.typing'); assert.equal(await name(), 'Plants');
   const [d] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => { delete window.showSaveFilePicker; document.querySelector('[data-do=save]').click(); })]); assert.equal(d.suggestedFilename(), 'plants.site.json');
-  await go(p, EMPTY); assert.equal(await name(), 'What’s inside?'); await heading(p, 'Hi'); await p.click('[data-do=new]'); assert.doesNotMatch(await says(p), /lesson’s page/); assert.equal(await name(), 'What’s inside?'); // it opens empty, so there's no page to get back
-  await go(p, TOOL); await p.click('[data-do=new]'); assert.equal(await name(), 'My site'); assert.doesNotMatch(await says(p), /lesson/); assert.deepEqual(errors, []);
+  await go(p, EMPTY); assert.equal(await name(), 'What’s inside?'); await heading(p, 'Hi'); await fromFile(p, 'new'); assert.doesNotMatch(await says(p), /lesson’s page/); assert.equal(await name(), 'What’s inside?'); // it opens empty, so there's no page to get back
+  await go(p, TOOL); await fromFile(p, 'new'); assert.equal(await name(), 'My site'); assert.doesNotMatch(await says(p), /lesson/); assert.deepEqual(errors, []);
 });
 
 test('beside a lesson, a typed page’s Preview and Full screen use all the width there is', async () => {
@@ -60,7 +61,7 @@ test('beside a lesson, a typed page’s Preview and Full screen use all the widt
 test('double-clicking selects only the words a thing came with; their own are added to', async () => {
   const { p, errors } = await start(); await go(p, TOOL); await p.click('[data-do=example]'); await twice(p, '.hero p'); await p.keyboard.type(' Meet at the back gate.'); await p.keyboard.press('Escape');
   assert.equal((await words(p, '.hero p'))[0], 'We walk, draw and look after the bush behind the school, every Thursday at lunch. Meet at the back gate.');
-  await p.click('[data-do=new]'); await p.click('.tile[data-add=hero]'); await twice(p, '.hero h1'); await p.keyboard.type('Rex'); await p.keyboard.press('Escape'); assert.deepEqual(await words(p, 'h1'), ['Rex']);
+  await fromFile(p, 'new'); await p.click('.tile[data-add=hero]'); await twice(p, '.hero h1'); await p.keyboard.type('Rex'); await p.keyboard.press('Escape'); assert.deepEqual(await words(p, 'h1'), ['Rex']);
   await twice(p, '.hero h1'); await p.keyboard.type(' the dog'); await p.keyboard.press('Escape'); assert.deepEqual(await words(p, 'h1'), ['Rex the dog']); assert.deepEqual(errors, []);
 });
 

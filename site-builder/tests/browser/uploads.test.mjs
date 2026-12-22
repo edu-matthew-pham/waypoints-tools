@@ -2,6 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { fromFile } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readZip } from '../../../shared/zip.js';
@@ -102,11 +103,11 @@ test('upload a picture, resize to 800px, prompt for alt text, persist across rel
   const savedZipPath = await saveDl.path();
 
   // Start a new site, then Open the .site.zip back
-  await p.click('[data-do=new]');
+  await fromFile(p, 'new');
   assert.equal(await p.frameLocator('.sheet iframe').locator('img').count(), 0);
   const [openChooser] = await Promise.all([
     p.waitForEvent('filechooser'),
-    p.click('[data-do=open]'),
+    fromFile(p, 'open'),
   ]);
   await openChooser.setFiles(savedZipPath);
   await p.frameLocator('.sheet iframe').locator('img').waitFor();

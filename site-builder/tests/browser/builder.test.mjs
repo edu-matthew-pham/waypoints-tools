@@ -3,6 +3,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { fromFile, setReading, readingNow } from './top-bar.mjs';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -189,7 +190,7 @@ test('rows: drag in a layout, fill its columns, and it stacks on a narrow screen
   [a, b] = [await box(0), await box(1)];
   assert.ok(Math.abs(a.x - b.x) < 1 && b.y > a.y + a.height - 1, 'stacked');
   // three columns are three across on an ordinary school laptop
-  await p.setViewportSize({ width: 1366, height: 768 }); await p.click('[data-do=new]'); await p.click('.tile[data-layout=columns3]');
+  await p.setViewportSize({ width: 1366, height: 768 }); await fromFile(p, 'new'); await p.click('.tile[data-layout=columns3]');
   const tops = await frame(p).locator('.column').evaluateAll((l) => l.map((c) => c.getBoundingClientRect().top));
   assert.deepEqual(tops, [tops[0], tops[0], tops[0]]);
   assert.deepEqual(p.errors, []);
@@ -300,8 +301,8 @@ test('Easier reading changes the builder, is remembered, and never touches the p
   const small = await p.$$eval('#app *', (l) => Math.min(...l.filter((e) => e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).map((e) => parseFloat(getComputedStyle(e).fontSize))));
   assert.ok(small >= 12.99, 'smallest text ' + small);
   const was = await size(), page = await frame(p).locator('h1').evaluate((e) => getComputedStyle(e).letterSpacing);
-  await p.selectOption('[data-do=reading]', 'large cream'); await p.reload();
-  assert.ok(await size() > was + 2); assert.equal(await p.inputValue('[data-do=reading]'), 'large cream');
+  await setReading(p, 'large cream'); await p.reload();
+  assert.ok(await size() > was + 2); assert.equal(await readingNow(p), 'large cream');
   assert.equal(await codeText(p), html); assert.equal(await frame(p).locator('h1').evaluate((e) => getComputedStyle(e).letterSpacing), page);
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.deepEqual(p.errors, []);
@@ -343,7 +344,7 @@ test('the last tab is remembered, Outline or Code, and the keys still work from 
   assert.ok(await p.locator('#code .line.on').evaluate((l) => { const a = l.getBoundingClientRect(), c = l.parentElement.getBoundingClientRect(); return a.top >= c.top && a.bottom <= c.bottom; }));
   await p.keyboard.press('Shift+ArrowDown'); await says(p, /Moved down/); await p.keyboard.press('Delete'); await says(p, /Deleted: Heading/); assert.ok(!(await codeText(p)).includes(line));
   await p.click('[data-tab=outline]'); await p.keyboard.press('ArrowRight'); assert.deepEqual(await shows(), [false, true, true]); await p.keyboard.press('ArrowLeft'); assert.deepEqual(await shows(), [true, false, true]);
-  await p.click('[data-do=new]'); await p.click('.tile[data-add=hero]'); await p.click('[data-do=see-css]'); assert.deepEqual(await shows(), [false, true, true]); assert.ok((await marked(p)).includes('.hero {'));
+  await fromFile(p, 'new'); await p.click('.tile[data-add=hero]'); await p.click('[data-do=see-css]'); assert.deepEqual(await shows(), [false, true, true]); assert.ok((await marked(p)).includes('.hero {'));
   // typing one page opens Code there, not on the others; its own outline is only for looking (typed-outline.test.mjs)
   await p.click('[data-tab=outline]'); await p.click('[data-do=add-page]'); await p.click('[data-do=write]');
   assert.equal(await p.isVisible('.typing'), true); assert.equal(await p.isVisible('[data-tab=outline]'), true); assert.equal(await p.isVisible('.tile[data-add=hero]'), false);
@@ -566,11 +567,11 @@ test('Save downloads a file, Open brings it back, and a wrong file changes nothi
   const p = await open({ example: true }); await reopen(p, noPickers);
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=save]')]);
   assert.equal(d.suggestedFilename(), 'bush-club.site.json');
-  assert.equal(await p.textContent('.saved'), 'Saved: bush-club.site.json'); assert.equal(await p.isVisible('[data-do=save-as]'), false);
+  assert.equal(await p.textContent('.saved'), 'Saved: bush-club.site.json'); await p.click('[data-do=file]'); assert.equal(await p.isVisible('[data-do=open]'), true); assert.equal(await p.isVisible('[data-do=save-as]'), false, 'there’s no file to save beside'); await p.keyboard.press('Escape');
   const file = readFileSync(await d.path());
-  await p.click('[data-do=new]'); await says(p, /New site\./);
+  await fromFile(p, 'new'); await says(p, /New site\./);
   await p.click('.tile[data-add=heading]');
-  const pickFile = async (name, buffer) => { const [c] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-do=open]')]); await c.setFiles({ name, mimeType: 'application/json', buffer }); };
+  const pickFile = async (name, buffer) => { const [c] = await Promise.all([p.waitForEvent('filechooser'), fromFile(p, 'open')]); await c.setFiles({ name, mimeType: 'application/json', buffer }); };
   await pickFile('site.zip', Buffer.from('PK\u0003\u0004')); await says(p, /exported website/);
   assert.equal(await frame(p).locator('h2').textContent(), 'New heading');
   await pickFile('bush-club.site.json', file); await says(p, /Opened Bush Club/);
@@ -589,9 +590,9 @@ test('Save asks once, then updates the same file, and Undo after Open never save
   await title('Second'); assert.equal(await p.textContent('.saved'), 'Changed since you saved');
   await p.keyboard.press('Control+s'); await p.waitForFunction(() => /"Second"/.test(window.disk['a.site.json']));
   assert.equal(await p.evaluate(() => window.asked), 2);
-  await p.evaluate(() => { window.next = 'b.site.json'; }); await p.click('[data-do=save-as]'); await says(p, /Saved to b\.site\.json/);
+  await p.evaluate(() => { window.next = 'b.site.json'; }); await fromFile(p, 'save-as'); await says(p, /Saved to b\.site\.json/);
   await title('Third');
-  await p.evaluate(() => { window.next = 'a.site.json'; }); await p.click('[data-do=open]'); await says(p, /Opened/);
+  await p.evaluate(() => { window.next = 'a.site.json'; }); await fromFile(p, 'open'); await says(p, /Opened/);
   await p.click('[data-do=undo]'); await p.click('[data-do=save]'); await p.waitForFunction(() => /"Third"/.test(window.disk['b.site.json']));
   assert.match(await disk('a.site.json'), /"Second"/); // the opened file is untouched
   await p.evaluate(() => { window.broken = true; }); await title('Fourth'); await p.click('[data-do=save]'); await says(p, /couldn’t be saved to/);
@@ -601,17 +602,18 @@ test('Save asks once, then updates the same file, and Undo after Open never save
 
 test('Recent keeps the last five sites, and opening one swaps it with this one', async () => {
   const p = await open();
-  await p.click('[data-do=recent]'); assert.match(await p.textContent('.menu'), /Nothing yet/); await p.keyboard.press('Escape'); assert.equal(await p.isVisible('.menu'), false);
-  for (let i = 1; i <= 7; i++) { await p.click('.tile[data-add=heading]'); await p.click('[data-id=""]'); await p.fill('.site-name', 'Site ' + i); await p.click('[data-do=new]'); }
+  await p.click('[data-do=file]'); assert.match(await p.textContent('.menu:not([hidden])'), /Nothing yet/); await p.keyboard.press('Escape'); assert.equal(await p.locator('.menu:not([hidden])').count(), 0);
+  for (let i = 1; i <= 7; i++) { await p.click('.tile[data-add=heading]'); await p.click('[data-id=""]'); await p.fill('.site-name', 'Site ' + i); await fromFile(p, 'new'); }
   const names = () => p.$$eval('.menu strong', (l) => l.map((x) => x.textContent));
-  await p.reload(); await p.click('[data-do=recent]');
+  await p.reload(); await p.click('[data-do=file]');
   assert.deepEqual(await names(), ['Site 7', 'Site 6', 'Site 5', 'Site 4', 'Site 3']);
-  await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); // Site 6; the empty one isn't kept
+  for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowDown'); // past New and Open
+  await p.keyboard.press('Enter'); // Site 6; the empty one isn't kept
   await p.click('[data-id=""]'); assert.equal(await p.inputValue('.site-name'), 'Site 6');
-  await p.click('[data-do=recent]'); assert.deepEqual(await names(), ['Site 7', 'Site 5', 'Site 4', 'Site 3']);
-  await p.click('.menu button:nth-child(4)'); await p.click('[data-do=recent]');
+  await p.click('[data-do=file]'); assert.deepEqual(await names(), ['Site 7', 'Site 5', 'Site 4', 'Site 3']);
+  await p.click('[data-recent="3"]'); await p.click('[data-do=file]');
   assert.deepEqual(await names(), ['Site 6', 'Site 7', 'Site 5', 'Site 4']);
-  await p.keyboard.press('Escape'); assert.equal(await p.isVisible('.menu'), false);
+  await p.keyboard.press('Escape'); assert.equal(await p.locator('.menu:not([hidden])').count(), 0);
   assert.deepEqual(p.errors, []);
 });
 
@@ -634,7 +636,7 @@ test('write a page by hand: live page, locked lines round it, and exactly that i
   await p.click('[data-do=look]'); await p.check('.props [name=colours][value=night]', { force: true });
   assert.equal(await frame(p).locator('body').evaluate((b) => getComputedStyle(b).backgroundColor), 'rgb(20, 32, 43)');
   assert.equal(await typing(p).inputValue(), mine);
-  await p.click('[data-do=new]'); assert.equal(await p.isVisible('.tree'), true); assert.equal(await p.isVisible('.writing'), false);
+  await fromFile(p, 'new'); assert.equal(await p.isVisible('.tree'), true); assert.equal(await p.isVisible('.writing'), false);
   assert.deepEqual(p.errors, []);
 });
 
@@ -644,7 +646,7 @@ test('writing: the letters sit exactly under the caret, keys, undo in steps, and
   await typing(p).fill(['<h1>A</h1>', long, '', '  <p>end</p>'].join('\n'));
   // the drawn lines and the text box wrap alike: the box needs no more height than the lines have
   const fits = () => p.evaluate(() => { const t = document.querySelector('.typing'), s = document.querySelector('.shade'); return Math.abs(t.scrollHeight - s.offsetHeight); });
-  assert.ok(await fits() <= 1); await p.selectOption('[data-do=reading]', 'large'); assert.ok(await fits() <= 1); await p.selectOption('[data-do=reading]', '');
+  assert.ok(await fits() <= 1); await setReading(p, 'large'); assert.ok(await fits() <= 1); await setReading(p, '');
   await typing(p).press('Control+End'); await typing(p).press('Enter'); await p.keyboard.type('<b>x');
   assert.match(await typing(p).inputValue(), /\n {2}<p>end<\/p>\n {2}<b>x$/);
   await p.click('.found button'); assert.match(await p.textContent('.found'), /Line 14 <b> is never closed/);
@@ -754,8 +756,8 @@ test('two tabs: neither one loses the other’s site', async () => {
   await a.click('.tile[data-add=paragraph]'); await a.keyboard.type('From A'); await says(a, /open in another tab too\. That tab’s site is in Recent/); await says(b, /look for this site in Recent/);
   await b.fill('.site-name', 'Site B2'); await a.keyboard.type('!'); // each goes on working, and each keeps one place in Recent
   await b.reload(); assert.deepEqual(await words(b, 'p'), ['From A!']);
-  await b.click('[data-do=recent]'); assert.deepEqual((await b.$$eval('.menu strong', (l) => l.map((x) => x.textContent))).slice(0, 1), ['Site B2']);
-  await b.click('.menu button'); assert.equal(await frame(b).locator('.hero').count(), 1);
+  await b.click('[data-do=file]'); assert.deepEqual((await b.$$eval('.menu strong', (l) => l.map((x) => x.textContent))).slice(0, 1), ['Site B2']);
+  await b.click('[data-recent="0"]'); assert.equal(await frame(b).locator('.hero').count(), 1);
 });
 
 test('a heading or a row can be linked to, and pictures typed any way are in the download', async () => {
@@ -765,7 +767,7 @@ test('a heading or a row can be linked to, and pictures typed any way are in the
   assert.match(await codeText(p), /<h2 id="growing-things">Grow<\/h2>/);
   await item(p, 'See what we do').click(); await p.selectOption('.props [name=place]', '#growing-things'); assert.match(await codeText(p), /href="#growing-things"/);
   await p.fill('.props [name=href]', 'google.com'); assert.match(await p.textContent('[data-note=link]'), /Did you mean https:\/\/google\.com/);
-  await p.click('[data-do=new]'); await p.click('[data-do=write]');
+  await fromFile(p, 'new'); await p.click('[data-do=write]');
   await typing(p).fill('<img src=images/hills.svg alt=Hills><img alt="a > b" src="images/plant.svg"><img src="./images/book.svg" alt="">');
   assert.deepEqual(await frame(p).locator('img').evaluateAll((l) => l.map((i) => i.naturalWidth > 0)), [true, true, true]);
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=export]')]), got = await readZip(new Uint8Array(readFileSync(await d.path())));
@@ -785,7 +787,7 @@ test('Preview and full screen: phone and tablet widths, Escape, and back to wher
   await p.keyboard.press('Escape'); assert.equal(await focused(), 'preview'); assert.equal(await picked(p), 'Button|See what we do'); assert.ok(await wide('.sheet') < 700); assert.equal(await p.isVisible('.pickbox'), true);
   await p.click('[data-do=preview]'); assert.equal(await p.textContent('[data-do=preview]'), 'Back to editing'); await p.click('[data-do=preview]'); assert.equal(await p.isVisible('#code'), true);
   // typing: the first Escape leaves the box, the second leaves full screen; Tab goes back to indenting
-  await p.click('[data-do=new]'); await p.click('[data-do=write]'); await p.click('[data-do=full]'); assert.ok(await wide('.typing') > 1300); await typing(p).click();
+  await fromFile(p, 'new'); await p.click('[data-do=write]'); await p.click('[data-do=full]'); assert.ok(await wide('.typing') > 1300); await typing(p).click();
   await p.keyboard.press('Escape'); assert.equal(await focused(), 'full'); assert.ok(await wide('.typing') > 1300); await typing(p).press('Home'); await p.keyboard.press('Tab'); assert.equal(await focused(), 'typing');
   await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); assert.ok(await wide('.typing') < 600); assert.equal(await p.isVisible('.sheet'), true);
   await typing(p).fill(''); await p.click('[data-do=build-instead]'); await p.click('[data-tab=outline]'); assert.equal(await p.isVisible('[data-do=write]'), true);
@@ -806,7 +808,7 @@ test('dropping: into a column that has something, after a hero, and the label sa
 
 test('the navbar and one footer on a five-page portfolio: made in the tool, tried, undone, saved and exported', async () => {
   const p = await open(); await reopen(p, noPickers);
-  const [c] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-do=open]')]); await c.setFiles(fileURLToPath(new URL('../starters/portfolio.site.json', import.meta.url))); await says(p, /Opened Ari/);
+  const [c] = await Promise.all([p.waitForEvent('filechooser'), fromFile(p, 'open')]); await c.setFiles(fileURLToPath(new URL('../starters/portfolio.site.json', import.meta.url))); await says(p, /Opened Ari/);
   await p.click('.pages [data-page] >> nth=1'); await p.click('.tile[data-add=navbar]');
   const links = () => frame(p).locator('nav a').allTextContents();
   assert.deepEqual(await links(), ['Ari’s work', 'Home', 'Trail map', 'Reading corner', 'Planet game', 'About']);
@@ -854,7 +856,7 @@ test('Templates: a window of finished sites; opening one keeps the site you had,
   await p.click('[data-do=templates]'); await p.click('[data-template=portfolio]'); await says(p, /Opened the Portfolio template\. The site you had is in Recent/); assert.deepEqual(await tabs(p), ['*Home', 'Trail map', 'Reading corner', 'Planet game', 'About']);
   await p.click('[data-do=preview]'); await clickIn(p, 'nav a >> nth=2'); assert.match(await h1(p), /About me/); await p.keyboard.press('Escape');
   await p.click('[data-do=undo]'); assert.match(await h1(p), /Bush Club/);
-  await p.click('[data-do=new]'); await p.click('[data-do=templates]'); assert.doesNotMatch(await p.textContent('.window'), /Recent/); // nothing to keep
+  await fromFile(p, 'new'); await p.click('[data-do=templates]'); assert.doesNotMatch(await p.textContent('.window'), /Recent/); // nothing to keep
   assert.deepEqual(p.errors, []);
 });
 

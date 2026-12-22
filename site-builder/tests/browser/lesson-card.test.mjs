@@ -2,6 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { setReading } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -55,7 +56,7 @@ test('every name a lesson can use for a button is on a real one', async () => {
 
 test('the tick is always in view, however long the step', async () => {
   const long = '---\ntitle: Long\n---\n' + step('Build it', 'tool: { name: site-builder, starter: page.html#plant, done: "It has the same parts, in the same order." }', 'Words to read. '.repeat(200)), reply = () => ({ contentType: 'application/json', body: JSON.stringify({ files: { ...JSON.parse(SOURCE).files, 'lesson.md': long } }) });
-  for (const [width, height] of [[1366, 650], [1280, 600]]) { const p = await open(LINK, { width, height, reply }); await p.waitForSelector('.step h2'); if (height === 600) await p.selectOption('[data-do=reading]', 'large'); const t = await p.locator('.step .tick').boundingBox(), f = await p.locator('.step footer').boundingBox(); assert.ok(t.y > 200 && t.y + t.height <= f.y + 1 && f.y + f.height <= height + 1); assert.ok(await p.$eval('.step main', (m) => m.scrollHeight > m.clientHeight)); }
+  for (const [width, height] of [[1366, 650], [1280, 600]]) { const p = await open(LINK, { width, height, reply }); await p.waitForSelector('.step h2'); if (height === 600) await setReading(p, 'large'); const t = await p.locator('.step .tick').boundingBox(), f = await p.locator('.step footer').boundingBox(); assert.ok(t.y > 200 && t.y + t.height <= f.y + 1 && f.y + f.height <= height + 1); assert.ok(await p.$eval('.step main', (m) => m.scrollHeight > m.clientHeight)); }
 });
 
 test('the card is never over anything: in place of the settings on a typed page, beside them on a built one', async () => {
@@ -72,7 +73,7 @@ test('each lesson keeps its own site, step and ticks, and never touches your own
   const own = await open(TOOL), ctx = own.context(); assert.equal(await own.locator('.step').count(), 0); await own.click('.tile[data-add=heading]'); await own.keyboard.press('Control+a'); await own.keyboard.type('Mine'); await own.keyboard.press('Escape');
   let p = await open(LINK, { ctx }); await p.waitForSelector('.step h2'); await p.fill('.typing', '<h1>Biscuit</h1>'); await p.check('[name=step-done]'); await p.click('[data-do=step-next]'); await p.close();
   p = await open(LINK, { ctx }); await p.waitForSelector('.step h2'); assert.equal(await title(p), 'Build it'); assert.equal(await p.inputValue('.typing'), '<h1>Biscuit</h1>'); assert.match(await p.getAttribute('.dots button', 'aria-label'), /Make it yours, done/); await p.click('.dots button'); assert.equal(await p.isChecked('[name=step-done]'), true);
-  await p.click('[data-do=lesson-again]'); assert.equal(await p.inputValue('.typing'), '<h1>Biscuit</h1>', 'it asks first'); await p.click('[data-do=lesson-again]'); await p.waitForFunction(() => /A plant/.test(document.querySelector('.typing').value)); assert.equal(await p.isChecked('[name=step-done]'), false); await p.click('[data-do=recent]'); assert.equal(await p.locator('.menu button').count(), 1); await p.click('.menu button'); assert.equal(await p.inputValue('.typing'), '<h1>Biscuit</h1>');
+  await p.click('[data-do=lesson-again]'); assert.equal(await p.inputValue('.typing'), '<h1>Biscuit</h1>', 'it asks first'); await p.click('[data-do=lesson-again]'); await p.waitForFunction(() => /A plant/.test(document.querySelector('.typing').value)); assert.equal(await p.isChecked('[name=step-done]'), false); await p.click('[data-do=file]'); assert.equal(await p.locator('[data-recent]').count(), 1); await p.click('[data-recent]'); assert.equal(await p.inputValue('.typing'), '<h1>Biscuit</h1>');
   await p.click('.leave'); await p.waitForSelector('.tree'); assert.equal(await p.locator('.step').count(), 0); assert.equal(await frame(p).locator('h2').textContent(), 'Mine'); assert.deepEqual(p.errors, []);
 });
 

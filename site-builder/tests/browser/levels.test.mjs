@@ -2,6 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { fromFile, setReading } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -92,7 +93,7 @@ test('plain address shows Everything, and switching sets updates Add, preview to
   assert.notEqual(await p.locator('[data-slot=ai]').getAttribute('hidden'), null);
 
   // New on the plain address resets to Everything
-  await p.click('[data-do=new]');
+  await fromFile(p, 'new');
   assert.equal(await p.inputValue('[data-do=set]'), '4');
   assert.equal(await p.isVisible('.tile[data-add=html]'), true);
   assert.deepEqual(p.errors, []);
@@ -133,7 +134,7 @@ test('on Basics, existing Card row, List and Row still let students add a card, 
   assert.equal(await p.locator('.tree [data-tag="div.column"]').count(), 2);
 
   // Hovering the gap between things on Basics shows + and only offers Basics parts
-  await p.click('[data-do=new]');
+  await fromFile(p, 'new');
   await p.selectOption('[data-do=set]', '1');
   await p.click('.tile[data-add=heading]');
   await p.keyboard.press('Escape');
@@ -150,18 +151,21 @@ test('on Basics, existing Card row, List and Row still let students add a card, 
   assert.deepEqual(p.errors, []);
 });
 
-test('?level= and &lock=1 work as agreed, and typed pages hide the switch', async () => {
+test('?level= and &lock=1 work as agreed, and the switch stays for a typed page', async () => {
   const p = await open(TOOL + '?level=2');
   assert.equal(await p.inputValue('[data-do=set]'), '2');
   assert.equal(await p.isVisible('[data-do=set]'), true);
   await p.selectOption('[data-do=set]', '4');
   assert.equal(await p.inputValue('[data-do=set]'), '4');
-  await p.click('[data-do=new]');
+  await fromFile(p, 'new');
   assert.equal(await p.inputValue('[data-do=set]'), '2', 'New goes back to the address set');
 
-  // Typed page hides Add and the switch
+  // A typed page has no Add, but the switch stays, so the top bar doesn't jump
+  const before = await p.locator('[data-do=undo]').boundingBox();
   await p.click('[data-do=write]');
-  assert.equal(await p.isVisible('[data-do=set]'), false);
+  assert.equal(await p.isVisible('.add'), false);
+  assert.equal(await p.isVisible('[data-do=set]'), true);
+  assert.equal((await p.locator('[data-do=undo]').boundingBox()).x, before.x);
   assert.deepEqual(p.errors, []);
 
   // Locked link hides the switch and the AI slot even at Everything
@@ -188,7 +192,7 @@ test('a lesson sets the starting set, remembers a change on reload, resets on Ne
   await p.waitForSelector('.step h2');
   assert.equal(await p.inputValue('[data-do=set]'), '2', 'manual switch kept across reload');
 
-  await p.click('[data-do=new]');
+  await fromFile(p, 'new');
   assert.equal(await p.inputValue('[data-do=set]'), '1', 'New in a lesson goes back to the lesson’s set');
   assert.deepEqual(p.errors, []);
 
@@ -204,7 +208,7 @@ test('fits 1366 × 650 without wrapping the top bar, including with Easier readi
   assert.ok(topHeight < 60, `top bar should stay on one line, got ${topHeight}px`);
   const summaryHeight = await p.$eval('.add summary', (el) => el.getBoundingClientRect().height);
   assert.ok(summaryHeight < 46, `Add summary row should stay on one line, got ${summaryHeight}px`);
-  await p.selectOption('[data-do=reading]', 'large');
+  await setReading(p, 'large');
   const largeTop = await p.$eval('.top', (el) => el.getBoundingClientRect().height);
   assert.ok(largeTop < 70, `top bar should stay on one line in Easier reading, got ${largeTop}px`);
   assert.deepEqual(p.errors, []);

@@ -2,6 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { setReading } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -45,7 +46,7 @@ test('change a picture, cancel, and use the keyboard', async () => {
   await p.click('[data-tab=outline]'); await p.click('[data-do=choose-image]'); await p.dblclick('.choose label:has(input[value=coast])'); assert.equal(await p.isVisible('.typing'), true); assert.match(await p.text(), /coast\.svg/); assert.deepEqual(p.errors, []);
 });
 test('lots of pictures, a small screen and bigger text: the buttons can still be reached', async () => {
-  const p = await start({ width: 1280, height: 600 }); await p.click('[data-do=write]'); await p.selectOption('[data-do=reading]', { index: 1 }); await p.click('[data-do=choose-image]');
+  const p = await start({ width: 1280, height: 600 }); await p.click('[data-do=write]'); await setReading(p, { index: 1 }); await p.click('[data-do=choose-image]');
   const [pick] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-do=upload-here]')]); await pick.setFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') }); await p.waitForSelector('.choose .problem:not(:empty)');
   for (let i = 0; i < 30; i++) { const [c] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-do=upload-here]')]); await c.setFiles({ name: `A rather long picture name ${i}.png`, mimeType: 'image/png', buffer: p.png }); await p.waitForFunction((n) => document.querySelectorAll('.choose .pictures')[0]?.children.length === n && document.querySelectorAll('.choose .pictures').length === 2, i + 1); }
   assert.equal(await p.textContent('.choose .problem'), ''); await shot(p, 'lots');

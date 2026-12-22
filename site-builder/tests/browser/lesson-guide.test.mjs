@@ -4,6 +4,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { setReading } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -74,7 +75,7 @@ test('nothing is locked: another order, other parts and typing all work while th
 });
 
 test('it can be turned off and stays off, and fits a small screen with Easier reading', async () => {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 600 } }); let p = await open({ ctx }); await p.selectOption('[data-do=reading]', 'large'); await p.locator('.dots button').nth(1).click(); assert.deepEqual(await sees(p), [PLUS, 1]);
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 600 } }); let p = await open({ ctx }); await setReading(p, 'large'); await p.locator('.dots button').nth(1).click(); assert.deepEqual(await sees(p), [PLUS, 1]);
   const foot = await p.$$eval('.step footer > *', (l) => l.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.height]; })); assert.ok(foot.length === 3 && foot[0][1] <= foot[1][0] && foot[1][1] <= foot[2][0] && foot[2][1] <= 1280 && foot.every((f) => f[2] < 45));
   await p.click('[data-do=guide]'); assert.deepEqual(await sees(p), ['', 0]); assert.equal(await p.textContent('[data-do=guide]'), 'Guide: off'); assert.equal(await p.evaluate(() => document.activeElement.dataset.do), 'guide'); await p.close();
   p = await open({ ctx }); assert.deepEqual(await sees(p), ['', 0]); await p.click(PLUS); await p.keyboard.type('Mine'); await p.click('[data-do=guide]'); assert.deepEqual((await sees(p))[1], 2, 'turned on part way, it starts from where they are'); assert.deepEqual(p.errors, []);

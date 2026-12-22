@@ -111,7 +111,7 @@ function setRecent(list) {
 function swap(project, message, { key = uid(), without = null, after = '' } = {}) {
   const had = state.project, same = JSON.stringify(packed(had)), rest = recentSites().filter((r) => r.at !== without && r.key !== state.key && JSON.stringify(r.project) !== same);
   const inRecent = theirs(had) ? setRecent([{ name: had.name, at: Date.now(), key: state.key, project: packed(had) }, ...rest]) : (setRecent(rest), false);
-  commit(() => { state.project = project; state.picked = null; state.pageId = null; state.key = key; }, { message: message + (inRecent ? ' The site you had is in Recent.' : '') + after });
+  commit(() => { state.project = project; state.picked = null; state.pageId = null; state.key = key; }, { message: message + (inRecent ? ' The site you had is in Recent, in the File menu.' : '') + after });
 }
 export function startNew() {
   resetSet();
@@ -143,11 +143,11 @@ function keepOther(text) {
   try { project = readProject(JSON.parse(text)); } catch { return; }
   if (!hasWork(project)) return;
   const key = localStorage.getItem(KEY + '.key');
-  if (setRecent([{ name: project.name, at: Date.now(), key, project: packed(project) }, ...recentSites().filter((r) => r.key !== key)]) && !told) notice('Site Builder is open in another tab too. That tab’s site is in Recent.');
+  if (setRecent([{ name: project.name, at: Date.now(), key, project: packed(project) }, ...recentSites().filter((r) => r.key !== key)]) && !told) notice('Site Builder is open in another tab too. That tab’s site is in Recent, in the File menu.');
 }
 export const watchTabs = () => addEventListener('storage', (e) => {
   if (e.key !== KEY || e.newValue === last || told || !hasWork(state.project)) return;
-  notice('Site Builder is open in another tab too. If you refresh this one, look for this site in Recent.'); tell('message');
+  notice('Site Builder is open in another tab too. If you refresh this one, look for this site in Recent, in the File menu.'); tell('message');
 });
 function save() {
   try {
