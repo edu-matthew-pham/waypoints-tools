@@ -8,13 +8,13 @@ advice, not decisions.
 An event-sheet app maker (*when this happens, do that*) for prototyping apps. Years 7–8 are the main audience, not the
 ceiling. It's meant for any school. It's free for education; commercial use is by permission.
 
-- **Live:** 2.8.6, https://tools.learningwaypoints.com/app-builder/
+- **Live:** 2.8.7, https://tools.learningwaypoints.com/app-builder/
 - **How it works, and every version:** `README.md`. **Plans and reasons:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/apps`, `data-apps` and `apps-features`. That site
   runs its own copy of App Builder, still **2.8.1**.
 
 ## Where it's up to
-The features planned for Years 7–8 are built. Checked on 2.8.6, 22 Dec:
+The features planned for Years 7–8 are built. Checked on 2.8.6 and 2.8.7, 22 Dec:
 
 | Check | Result |
 |---|---|
@@ -38,14 +38,13 @@ and Wikimedia videos on Safari and iPad are also still to do.
 3. **Drive sign-in for schools:** see `ROADMAP.md` › Sign in to save to your drive. Lessons mustn't rely on it; saving files works without it.
 
 **Ready to do, with his go-ahead**
-1. **Bring the tutorials site up to 2.8.6.** Until then its copy has the "Guide me" bugs fixed in 2.8.5 and 2.8.6; one can spoil a student's app. The steps are below.
+1. **Bring the tutorials site up to 2.8.7.** Until then its copy has the "Guide me" bugs fixed in 2.8.5 and 2.8.6; one can spoil a student's app. The steps are below.
    It needs a whole-site publish, which records the App Builder clips again, so *suggested*: do it with the next batch.
 2. **Fresh audit videos.** They were recorded on 2.5.0. The audit runs every Monday morning (Australian time), or run "App Builder: tests"
    from the Actions tab with the audit box ticked.
 
-3. **Accessibility and touch fixes** (first check, 22 Dec, with axe and a simulated iPad): the main tabs need a `tablist` parent; white on the
-   lighter blue in the top bar is about 4.2 to 1 (4.5 needed); an app's text input has no label; Map thumbnails hold controls inside
-   a button; resize handles are about 7 px and Save's ▾ is 22 px wide (24 needed).
+3. **Try it on a real tablet and with a screen reader.** 2.8.7 fixed what axe and a simulated iPad found, on the main views, one dialog and
+   the tutorial card. The other dialogs and all the object types haven't been checked.
 
 **Ideas, not commitments**
 - **Component picker:** `ROADMAP.md` › Proposed: shared component picker. This is the main unbuilt piece of the group of work planned after 21 Dec.

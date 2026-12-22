@@ -94,6 +94,10 @@ h4 { font-size: 13px; margin: 18px 0 6px; }
 .design .w.sel { outline: 2px solid var(--accent); outline-offset: 2px; }
 .design .w:not(.sel):hover { outline: 1px dashed #9aa6c4; outline-offset: 2px; }
 .handle { position: absolute; right: -6px; bottom: -6px; width: 14px; height: 14px; border-radius: 4px; background: var(--accent); border: 2px solid #fff; cursor: nwse-resize; pointer-events: auto !important; }
+/* easier to grab than it looks: the part that takes the press reaches further out, more so for a finger (the stage is often
+   shown at half size) */
+.handle::after { content: ""; position: absolute; inset: -4px -10px -10px -4px; }
+@media (pointer: coarse) { .handle { width: 20px; height: 20px; right: -10px; bottom: -10px; } .handle::after { inset: -10px -22px -22px -10px; } }
 .props { flex: 1; max-width: 360px; min-width: 260px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 16px 16px; }
 .props h3:first-child { margin-top: 12px; font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--ink); }
 .f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
@@ -344,6 +348,7 @@ select.ctl { padding-right: 6px; }
 
 .caret { border: 0; background: none; padding: 2px 4px; border-radius: 4px; cursor: pointer; color: var(--muted); }
 .caret:hover { background: #eceff5; color: var(--ink); }
+@media (pointer: coarse) { .caret { min-width: 26px; min-height: 28px; } }
 
 /* hide until needed: more buttons, deletes */
 .tree-row.screen.on { align-items: center; }
@@ -780,23 +785,24 @@ p.small, .muted.small { font-size: 12px; }
 @media (min-width: 901px) { #app { grid-template-columns: 250px 1fr; } }
 
 /* the brand bar: grouped tools on blue */
-.top { margin: 0 -8px; padding: 8px 14px; gap: 6px; background: var(--accent); color: #fff; border: 0; min-height: 56px; }
+/* darker, not lighter, than the bar: white words on a lighter blue were 4.2 to 1, and 4.5 is the least for reading */
+.top { --on-bar: rgba(8, 24, 72, .22); --on-bar-hover: rgba(8, 24, 72, .36); margin: 0 -8px; padding: 8px 14px; gap: 6px; background: var(--accent); color: #fff; border: 0; min-height: 56px; }
 .top .brand { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; color: #fff; margin-right: 4px; }
 .top .logo { width: 24px; height: 24px; border-radius: 6px; background: #fff; display: grid; place-items: center; color: var(--accent); font-size: 14px; }
-.top .tag { background: rgba(255, 255, 255, .2); color: #fff; }
+.top .tag { background: var(--on-bar); color: #fff; }
 .top a.btn { text-decoration: none; } /* For teachers: a link that looks like the bar's buttons */
-.top .ctl.name { background: rgba(255, 255, 255, .16); border: 1px solid transparent; color: #fff; font-weight: 600; min-width: 150px; }
-.top .ctl.name:hover { background: rgba(255, 255, 255, .24); }
+.top .ctl.name { background: var(--on-bar); border: 1px solid transparent; color: #fff; font-weight: 600; min-width: 150px; }
+.top .ctl.name:hover { background: var(--on-bar-hover); }
 .top .ctl.name:focus { background: #fff; color: var(--ink); outline: none; }
 .top .grp { display: flex; align-items: center; gap: 2px; padding-left: 8px; margin-left: 4px; border-left: 1px solid rgba(255, 255, 255, .28); }
 .top .btn { background: transparent; border: 1px solid transparent; color: #fff; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; }
 .top .btn svg { width: 16px; height: 16px; flex: none; }
-.top .btn:hover:not(:disabled) { background: rgba(255, 255, 255, .16); }
+.top .btn:hover:not(:disabled) { background: var(--on-bar-hover); }
 .top .btn:disabled { opacity: .45; }
 .top .btn.primary { background: #fff; color: var(--accent); font-weight: 600; border-color: #fff; }
 .top .btn.primary:hover { background: #eef3fe; }
-.top select.ctl { background: rgba(255, 255, 255, .16); color: #fff; border: 1px solid transparent; max-width: 190px; }
-.top select.ctl:hover { background: rgba(255, 255, 255, .24); }
+.top select.ctl { background: var(--on-bar); color: #fff; border: 1px solid transparent; max-width: 190px; }
+.top select.ctl:hover { background: var(--on-bar-hover); }
 .top select.ctl option { color: var(--ink); background: #fff; }
 .top .sep { display: none; }
 .top :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
@@ -906,7 +912,7 @@ button.item.guided .val { font-family: ui-monospace, SFMono-Regular, Menlo, Cons
 .tab.stop.on { background: #fde8e7; color: #b42318; }
 .pic-row .snd-ico { width: 28px; text-align: center; font-size: 16px; flex: none; }
 .side .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
-.top .btn.save-as { margin-left: -4px; padding: 6px 6px; color: #fff; }
+.top .btn.save-as { margin-left: -4px; padding: 6px 7px; min-width: 26px; justify-content: center; color: #fff; }
 
 /* share by link, and the play-only page a link opens */
 .share-link { width: 100%; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; margin: 6px 0; }
@@ -954,7 +960,7 @@ button.item.guided .val { font-family: ui-monospace, SFMono-Regular, Menlo, Cons
 .tut-main { padding: 10px 14px 12px; overflow-y: auto; }
 .tut-part { margin: 0; font-size: 12px; color: var(--muted); }
 .tut-title { font-size: 16px; margin: 2px 0 8px; }
-.tut-dots { display: flex; gap: 5px; margin-bottom: 8px; flex-wrap: wrap; }
+.tut-dots { display: flex; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
 .tut-dot { width: 14px; height: 14px; padding: 0; border-radius: 99px; border: 2px solid #d4d8e1; background: #fff; }
 .tut-dot.done { background: #16a34a; border-color: #16a34a; }
 .tut-dot.on { outline: 2px solid #f59e0b; outline-offset: 1px; }
@@ -1038,9 +1044,9 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .tpl-tag { background: #f1f5f9; color: #334155; }
 /* auto-save status beside Save (autosave.js): quiet when saved, noticeable when only in this browser or not saved */
 .top .ab-saved { flex: none; border: 0; background: transparent; color: rgba(255, 255, 255, .85); font: inherit; font-size: 12px; padding: 4px 8px; border-radius: 999px; white-space: nowrap; cursor: pointer; }
-.top .ab-saved:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+.top .ab-saved:hover { background: var(--on-bar-hover); color: #fff; }
 .top .ab-saved[data-kind="ok"]::before { content: "\2713\00a0"; }
-.top .ab-saved[data-kind="here"] { background: rgba(255, 255, 255, .14); color: #fff; }
+.top .ab-saved[data-kind="here"] { background: var(--on-bar); color: #fff; }
 .top .ab-saved[data-kind="bad"] { background: #fff4d6; color: #7a4b00; font-weight: 600; }
 .top .ab-saved:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 @media (max-width: 700px) { .top .ab-saved[data-kind="ok"] { display: none; } }
@@ -1341,3 +1347,4 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 #app.play-page:fullscreen { height: 100%; background: var(--bg); }
 .tut-guide-me { margin: 8px 0 4px; width: 100%; }
 .tut-stop-guide { margin-top: 6px; }
+.cm-editor .cm-placeholder { color: #667085; } /* the editor's own grey was 3.5 to 1 */

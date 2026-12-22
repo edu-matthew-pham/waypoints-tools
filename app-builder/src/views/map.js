@@ -50,7 +50,7 @@ export function initMap(root) {
 
   function thumb(sc) {
     const size = sizeOf(S.project);
-    const host = h('div', { class: 'stage-host map-thumb-stage' });
+    const host = h('div', { class: 'stage-host map-thumb-stage', inert: true, 'aria-hidden': 'true' }); // a picture: its boxes and buttons aren't for using
     const stage = new Stage(host, { design: true });
     stage.setSize(size);
     stage.sync(screenItems(S.project, sc));

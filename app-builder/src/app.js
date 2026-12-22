@@ -138,7 +138,7 @@ const els = {};
 const app = document.getElementById('app');
 els.top = h('header', { class: 'top' });
 els.side = h('aside', { class: 'side' });
-els.tabs = h('nav', { class: 'tabs' });
+els.tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Views' });
 els.design = h('section', { class: 'view view-design' });
 els.events = h('section', { class: 'view view-events' });
 els.run = h('section', { class: 'view view-run' });
@@ -672,7 +672,7 @@ function renderTabs() {
   // while the app runs, the Run tab reads Stop and goes back to the tab you came from (Restart is on the Run tab)
   const running = S.tab === 'run';
   els.tabs.replaceChildren(...[['design', 'Design'], ['events', 'Events'], ['map', 'Map'], ['tests', 'Tests'], ['run', running ? '■ Stop' : 'Run ▶']].map(([id, label]) =>
-    h('button', { class: 'tab' + (S.tab === id ? ' on' : '') + (id === 'run' && running ? ' stop' : ''), 'data-ab': 'tab:' + id, role: 'tab', 'aria-selected': S.tab === id,
+    h('button', { class: 'tab' + (S.tab === id ? ' on' : '') + (id === 'run' && running ? ' stop' : ''), 'data-ab': 'tab:' + id, role: 'tab', 'aria-selected': String(S.tab === id),
       title: id === 'run' ? (running ? 'Stop the app and go back' : 'Run the app') : null,
       onclick: () => setTab(id === 'run' && running ? (lastTab !== 'run' ? lastTab : 'design') : id) }, label)));
   els.design.hidden = S.tab !== 'design';
