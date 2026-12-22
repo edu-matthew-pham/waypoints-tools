@@ -16,6 +16,7 @@ import { addZone, dragFrom, dragging } from './drag.js';
 import { focusPicked } from './outline.js';
 import { kindOf } from './icons.js';
 import { startWriting } from './write.js';
+import { drawForms, formLayer, labelAt } from './try-form.js';
 import { pageTabs, renderTabs } from './pages.js';
 export { focusPreview } from './pages.js';
 import { commit, goToPage, justAdded, onAdded, onHoverRow, openSettings, page, pick, say, state, undo } from '../state.js';
@@ -51,7 +52,7 @@ export function mountPreview(area, { onExample }) {
   menu = h('div', { class: 'slotmenu', role: 'menu', 'aria-label': 'Add here', hidden: true, onkeydown: menuKeys });
   cover = h('div', { class: 'cover', onpointermove: hover, onpointerleave: () => hideSlot(), onclick: (e) => {
     if (e.target.closest(OURS)) return;
-    if (using()) return follow(linkAt(e.clientX, e.clientY));
+    if (using()) return labelAt(frame.contentDocument.elementFromPoint(...local(e.clientX, e.clientY))) || follow(linkAt(e.clientX, e.clientY));
     if (!menu.hidden) return closeMenu();
     pick(e.target.closest('[data-handle]')?.dataset.handle || hit(e.clientX, e.clientY));
     focusPicked(); // so the outline's keys (Shift + arrows, Delete, Enter) work from here too
@@ -59,7 +60,7 @@ export function mountPreview(area, { onExample }) {
   empty = h('div', { class: 'empty' }, h('p', {}, h('strong', {}, 'Your page is empty.')), h('p', {}, 'Add a heading to start, or something else from the left.'),
     example = h('button', { class: 'main-button', 'data-do': 'example', onclick: onExample }, 'Start with an example'),
     h('p', { class: 'or' }, 'Or type the code yourself, with this page beside it.'), h('button', { class: 'quiet', 'data-do': 'write', onclick: startWriting }, 'Write the HTML'));
-  sheet = h('div', { class: 'sheet' }, frame, cover, empty); scroller = h('div', { class: 'scroller' }, sheet);
+  sheet = h('div', { class: 'sheet' }, frame, cover, formLayer(), empty); scroller = h('div', { class: 'scroller' }, sheet);
   toggle = h('button', { 'data-do': 'outlines', 'aria-pressed': String(outlines), title: 'Show where each container is. Never part of your page.', onclick: () => {
     outlines = !outlines; toggle.setAttribute('aria-pressed', String(outlines));
     try { localStorage.setItem(KEY, outlines ? 'on' : 'off'); } catch { /* this visit only */ }
@@ -130,7 +131,7 @@ export function renderPreview() {
   example.hidden = state.project.pages.length > 1; // it's a whole site, so it would take the other pages' place
   const alone = state.view === 'preview', to = alone ? WIDTHS[width][1] : '';
   toggle.hidden = boxesToggle.hidden = using(); widths.hidden = !alone; if (sheet.style.width !== to) sheet.style.width = to; cover.classList.toggle('using', using()); cover.classList.remove('over-link');
-  howTo.textContent = alone ? 'As a visitor sees it: links work. Escape goes back.' : using() ? 'Click a link to try it.' : 'Double-click to type. Drag to move. Shift changes where it lands.';
+  howTo.textContent = alone ? 'As a visitor sees it: links and forms work. Escape goes back.' : using() ? 'Click a link or fill in a form to try it.' : 'Double-click to type. Drag to move. Shift changes where it lands.';
   howTo.title = howTo.textContent;
   renderTabs();
   if (showingPage !== page().id) { showingPage = page().id; endEdit(false); scroller.scrollTop = 0; }
@@ -155,7 +156,7 @@ function fit() {
   frame.style.height = Math.max(body.offsetHeight, scroller.clientHeight - 2) + 'px';
   drawOutlines();
   drawBoxOverlay();
-  drawLiveApps(); drawLiveSounds();
+  drawLiveApps(); drawLiveSounds(); drawForms(frame.contentDocument, using(), page().id);
   placeEditor();
 }
 

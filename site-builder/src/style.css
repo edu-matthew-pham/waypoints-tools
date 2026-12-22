@@ -354,6 +354,11 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .live-apps { position: absolute; inset: 0; pointer-events: none; }
 .live-apps:focus { outline: none; }
 .live-sound { position: absolute; pointer-events: auto; }
+.live-forms :is(input, textarea, select, button) { position: absolute; box-sizing: border-box; min-width: 0; min-height: 0; max-width: none; margin: 0; resize: none; pointer-events: auto; user-select: auto; -webkit-user-select: auto; }
+.sent-note { position: absolute; z-index: 3; padding: 10px 40px 12px 14px; border: 1px solid var(--accent); border-left-width: 4px; border-radius: 8px; background: #fff; color: var(--ink); line-height: 1.45; box-shadow: 0 4px 14px #0003; pointer-events: auto; }
+.sent-note p { margin: 2px 0 0; } .sent-note dl { display: grid; grid-template-columns: fit-content(160px) 1fr; gap: 4px 16px; max-height: 220px; margin: 8px -26px 2px 0; padding: 6px 10px; overflow: auto; border-radius: 6px; background: var(--accent-soft); }
+.sent-note dl div { display: contents; } .sent-note dt { overflow-wrap: anywhere; font-family: ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace; } .sent-note dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.sent-note > button { top: 6px; right: 6px; width: 28px; height: 28px; padding: 0; border: 0; background: none; font-size: 1.2rem; }
 .live-app-frame { position: absolute; border: 0; border-radius: 6px; pointer-events: auto; background: transparent; }
 .table-ed-scroll { overflow-x: auto; }
 .table-ed table { width: 100%; border-collapse: collapse; }

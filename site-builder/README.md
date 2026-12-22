@@ -91,6 +91,8 @@ HTML blocks.
     src/ui/                outline, preview (the page), properties (settings), code
     src/core/starters.js   the templates
     src/core/markdown.js   bold, italic and links in a sentence
+    src/ui/try-form.js     a form that can be tried in the preview, and the pretend Send
+    src/ui/drop-picture.js a photo dropped from outside the browser
     src/ui/format.js       the bar for them, and the help beside the text
     src/ui/templates.js    the Templates window
     src/ui/panels.js       the left panel: Add, the Outline and Code tabs, full screen

@@ -90,6 +90,10 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
   itself still fetches and runs nothing), and is in the saved file (version 10) and the export (`sounds/`).
 - **0.26.0** The lesson panel is quicker to follow: numbered parts, buttons drawn like the real ones, and code marked where to look.
 
+- **0.27.0** A form can be tried in Preview, and beside code being typed (`src/ui/try-form.js`). Send only pretends: a note says a real form needs
+  a server, and lists what it would get. The exported form is unchanged. A photo can be dropped on the page from the desktop
+  (`src/ui/drop-picture.js`), and an iPhone (HEIC) photo that can't be read says what to do.
+
 ## Next (v1)
 - Lesson ticks that check the work, and progress kept in the saved file
 - Read aloud
