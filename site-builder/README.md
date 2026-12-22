@@ -29,7 +29,10 @@ Builder is for events and state, Site Builder is for structure and flow. Not on 
 - Move with the arrows above the outline, or with **Shift + an arrow key**: up, down, in (→) and out (←).
   Arrow keys alone walk the outline. Delete removes, Enter goes to the properties, Ctrl + Z undoes.
 - Picking in the outline, the preview or the code marks the same thing in all three.
-- The site is kept in this browser (localStorage). There's no Save or Open yet.
+- The site is kept in this browser (localStorage), and **Recent** holds the last five you had open.
+- **Save** writes an editable file (`bush-club.site.json`). In Chrome and Edge, saving again updates the same file; other
+  browsers download one each time. **Open** reads it back, and says why if a file can't be opened.
+- **Save is for editing here; Export is the finished website.** An export can't be opened here again.
 - **Side by side:** add a layout and fill its columns, or pick something that's already there and use **Put in a row** in the
   properties. Removing a row keeps what was in it.
 - **Export website** downloads `index.html`, `css/style.css` and the pictures used, in `images/`.
@@ -40,9 +43,11 @@ Builder is for events and state, Site Builder is for structure and flow. Not on 
     src/core/tree.js       the project, moves on the outline (add, up, down, in, out, drop), reading a saved project
     src/core/looks.js      styles, colours and what a student changes on top
     src/core/generate.js   project -> HTML and CSS lines, and the exported files
+    src/core/file.js       the editable file: writing it, and reading one back
     src/core/pictures.js   the four built-in pictures (drawn for this tool)
     src/state.js           the open project, what's picked, undo, autosave
     src/ui/                outline, preview, properties, code view
+    src/ui/files.js        Save, Open and Recent
     src/ui/drag.js         the one drag that Add, the outline and the preview share
     src/app.js             the page: top bar, and keeping the parts in step
     ../shared/zip.js       the zip writer, shared with App Builder
@@ -51,7 +56,7 @@ Builder is for events and state, Site Builder is for structure and flow. Not on 
 
 ## Project format (version 1)
 
-    { tool: 'site-builder', version: 1, name,
+    { tool: 'site-builder', version: 1, name, look,
       pages: [{ id, name, file, title, children: [{ id, type, props, children? }] }] }
 
 `pages` is a list from the start, though the editor shows one for now. The JSON is the true record: the code is made

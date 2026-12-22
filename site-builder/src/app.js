@@ -5,6 +5,7 @@ import { mountPreview, renderPreview, showPicked } from './ui/preview.js';
 import { mountCode, renderCode, show, showPickedCode } from './ui/code.js';
 import { mountProps, renderProps } from './ui/props.js';
 import { dragging } from './ui/drag.js';
+import { hasFile, open, recentButton, save, savedNote } from './ui/files.js';
 import { canRedo, canUndo, load, onChange, page, redo, say, startExample, startNew, state, undo } from './state.js';
 import { siteFiles, zipName } from './core/generate.js';
 import { makeZip } from '../../shared/zip.js';
@@ -16,11 +17,13 @@ function exportSite() {
   const a = h('a', { href: url, download: zipName(state.project) });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  say('Downloaded. Unzip it, then open index.html.');
+  say('Downloaded the finished website. Unzip it, then open index.html. To keep editing here, use Save.');
 }
 
 const undoB = h('button', { 'data-do': 'undo', title: 'Undo (Ctrl + Z)', onclick: undo }, 'Undo');
 const redoB = h('button', { 'data-do': 'redo', title: 'Redo (Ctrl + Y)', onclick: redo }, 'Redo');
+const saveB = h('button', { 'data-do': 'save', title: 'Save an editable file, to carry on later or on another computer (Ctrl + S)', onclick: () => save() }, 'Save');
+const saveAsB = h('button', { 'data-do': 'save-as', title: 'Save as another file (Ctrl + Shift + S)', onclick: () => save({ as: true }) }, 'Save as…');
 const saved = h('span', { class: 'saved' });
 // How the builder itself looks, never the student's page. Named for what it does, so nobody has to label themselves to use it.
 const LOOK = 'site-builder.reading';
@@ -35,8 +38,8 @@ const props = h('div', { class: 'props' }), code = h('div', { class: 'codebox' }
 const right = h('section', { class: 'right', 'aria-label': 'Properties and code' }, props, code);
 document.getElementById('app').append(
   h('header', { class: 'top' }, h('h1', {}, 'Site Builder'), h('span', { class: 'tag' }, 'prototype'), h('span', { class: 'version' }, VERSION),
-    undoB, redoB, h('button', { 'data-do': 'new', onclick: startNew }, 'New'), saved, h('span', { class: 'spacer' }), reading,
-    h('button', { class: 'main-button', 'data-do': 'export', title: 'Your site’s HTML, CSS and pictures, as a zip', onclick: exportSite }, 'Export website')),
+    h('button', { 'data-do': 'new', title: 'Start a new site', onclick: startNew }, 'New'), h('button', { 'data-do': 'open', title: 'Open a site you saved (Ctrl + O)', onclick: open }, 'Open'), recentButton(), saveB, saveAsB, undoB, redoB, saved, h('span', { class: 'spacer' }), reading,
+    h('button', { class: 'main-button', 'data-do': 'export', title: 'The finished website: HTML, CSS and pictures, as a zip. It can’t be opened here again; use Save for that.', onclick: exportSite }, 'Export website')),
   left, middle, right, message);
 
 // Hide the code if it's too much for now. It's on to start with: seeing it is the point
@@ -56,17 +59,21 @@ function render(what) {
   words.textContent = [state.message, state.css].filter(Boolean).join(' '); message.hidden = !words.textContent;
   see.hidden = !/^(Added|No new|Only)/.test(state.css);
   clearTimeout(fade); fade = setTimeout(clear, state.css ? 9000 : 6000);
-  if (what === 'message') return;
+  const kept = savedNote();
+  saved.textContent = kept || (!state.saved ? 'Not kept: this browser is blocking storage. Use Save.' : page().children.length ? 'Kept in this browser' : '');
+  saveAsB.hidden = !hasFile();
+  if (what === 'message' || what === 'saved') return;
   if (what === 'project') { renderPreview(); renderCode(); }
   renderOutline(); renderProps(); showPicked(!dragging()); showPickedCode(); // (the preview mustn't scroll away from what's just been lifted)
   undoB.disabled = !canUndo(); redoB.disabled = !canRedo();
-  saved.textContent = !state.saved ? 'Not kept: this browser is blocking storage' : page().children.length ? 'Kept in this browser' : '';
 }
 onChange(render);
 
 addEventListener('keydown', (e) => {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-  const k = e.key.toLowerCase(), back = k === 'z' && !e.shiftKey, forward = k === 'y' || (k === 'z' && e.shiftKey);
+  const k = e.key.toLowerCase();
+  if (k === 's' || (k === 'o' && !e.shiftKey)) { e.preventDefault(); if (k === 'o') open(); else save({ as: e.shiftKey }); return; }
+  const back = k === 'z' && !e.shiftKey, forward = k === 'y' || (k === 'z' && e.shiftKey);
   if (!back && !forward) return;
   e.preventDefault();
   if (back) undo(); else redo();

@@ -534,3 +534,68 @@ test('changed colours or style say so, and one button goes back', async () => {
   assert.ok(!(await seen('[data-back=style]')));
   assert.deepEqual(p.errors, []);
 });
+
+// Chrome's own Save and Open boxes can't be used in a test, so these stand in for them, or take them away
+const noPickers = (p) => p.addInitScript(() => { window.showSaveFilePicker = undefined; window.showOpenFilePicker = undefined; });
+const fakePickers = (p) => p.addInitScript(() => {
+  window.disk = {}; window.asked = 0; window.next = null;
+  const handle = (name) => ({ name, queryPermission: async () => 'granted', getFile: async () => new File([window.disk[name]], name),
+    createWritable: async () => { if (window.broken) throw new Error('gone'); let t = ''; return { write: async (x) => { t += x; }, close: async () => { window.disk[name] = t; } }; } });
+  window.showSaveFilePicker = async (o) => { window.asked++; if (window.next === 'cancel') throw new DOMException('', 'AbortError'); return handle(window.next || o.suggestedName); };
+  window.showOpenFilePicker = async () => [handle(window.next)];
+});
+const reopen = async (p, setup) => { await setup(p); await p.reload(); };
+const says = (p, re) => p.waitForFunction((r) => new RegExp(r).test(document.querySelector('[role=status]').textContent), re.source);
+const h1 = (p) => frame(p).locator('h1').textContent();
+
+test('Save downloads a file, Open brings it back, and a wrong file changes nothing', async () => {
+  const p = await open({ example: true }); await reopen(p, noPickers);
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=save]')]);
+  assert.equal(d.suggestedFilename(), 'bush-club.site.json');
+  assert.equal(await p.textContent('.saved'), 'Saved: bush-club.site.json'); assert.equal(await p.isVisible('[data-do=save-as]'), false);
+  const file = readFileSync(await d.path());
+  await p.click('[data-do=new]'); await says(p, /New site\. The site you had is in Recent/);
+  await p.click('.tile[data-add=heading]');
+  const pickFile = async (name, buffer) => { const [c] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-do=open]')]); await c.setFiles({ name, mimeType: 'application/json', buffer }); };
+  await pickFile('site.zip', Buffer.from('PK\u0003\u0004')); await says(p, /exported website/);
+  assert.equal(await frame(p).locator('h2').textContent(), 'New heading');
+  await pickFile('bush-club.site.json', file); await says(p, /Opened Bush Club/);
+  assert.match(await h1(p), /Bush Club/); assert.equal(await p.textContent('.saved'), 'Saved: bush-club.site.json');
+  await p.click('[data-do=undo]'); assert.equal(await frame(p).locator('h2').textContent(), 'New heading');
+  assert.deepEqual(p.errors, []);
+});
+
+test('Save asks once, then updates the same file, and Undo after Open never saves over the other one', async () => {
+  const p = await open({ example: true }); await reopen(p, fakePickers);
+  const disk = (n) => p.evaluate((k) => window.disk[k], n), title = async (t) => { await p.click('[data-id=""]'); await p.fill('.props [name=title]', t); };
+  await p.evaluate(() => { window.next = 'cancel'; }); await p.keyboard.press('Control+s');
+  assert.equal(await p.textContent('.saved'), 'Kept in this browser');
+  await p.evaluate(() => { window.next = 'a.site.json'; }); await p.click('[data-do=save]'); await says(p, /Saved to a\.site\.json/);
+  await title('Second'); assert.equal(await p.textContent('.saved'), 'Changed since you saved');
+  await p.keyboard.press('Control+s'); await p.waitForFunction(() => /"Second"/.test(window.disk['a.site.json']));
+  assert.equal(await p.evaluate(() => window.asked), 2);
+  await p.evaluate(() => { window.next = 'b.site.json'; }); await p.click('[data-do=save-as]'); await says(p, /Saved to b\.site\.json/);
+  await title('Third');
+  await p.evaluate(() => { window.next = 'a.site.json'; }); await p.click('[data-do=open]'); await says(p, /Opened/);
+  await p.click('[data-do=undo]'); await p.click('[data-do=save]'); await p.waitForFunction(() => /"Third"/.test(window.disk['b.site.json']));
+  assert.match(await disk('a.site.json'), /"Second"/); // the opened file is untouched
+  await p.evaluate(() => { window.broken = true; }); await title('Fourth'); await p.click('[data-do=save]'); await says(p, /couldn’t be saved to/);
+  assert.equal(await p.textContent('.saved'), 'Changed since you saved');
+  assert.deepEqual(p.errors, []);
+});
+
+test('Recent keeps the last five sites, and opening one swaps it with this one', async () => {
+  const p = await open();
+  await p.click('[data-do=recent]'); assert.match(await p.textContent('.menu'), /Nothing yet/); await p.click('.preview, .middle', { position: { x: 5, y: 5 } });
+  for (let i = 1; i <= 7; i++) { await p.click('.tile[data-add=heading]'); await p.click('[data-id=""]'); await p.fill('.props [name=name]', 'Site ' + i); await p.click('[data-do=new]'); }
+  const names = () => p.$$eval('.menu strong', (l) => l.map((x) => x.textContent));
+  await p.reload(); await p.click('[data-do=recent]');
+  assert.deepEqual(await names(), ['Site 7', 'Site 6', 'Site 5', 'Site 4', 'Site 3']);
+  await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); // Site 6; the empty one isn't kept
+  await p.click('[data-id=""]'); assert.equal(await p.inputValue('.props [name=name]'), 'Site 6');
+  await p.click('[data-do=recent]'); assert.deepEqual(await names(), ['Site 7', 'Site 5', 'Site 4', 'Site 3']);
+  await p.click('.menu button:nth-child(4)'); await p.click('[data-do=recent]');
+  assert.deepEqual(await names(), ['Site 6', 'Site 7', 'Site 5', 'Site 4']);
+  await p.keyboard.press('Escape'); assert.equal(await p.isVisible('.menu'), false);
+  assert.deepEqual(p.errors, []);
+});

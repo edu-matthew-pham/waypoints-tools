@@ -1,0 +1,19 @@
+// The editable file: the project as readable JSON, and reading one back with a plain reason when it can't be opened.
+import { readProject, slug } from './tree.js';
+
+export const ENDING = '.site.json';
+export const saveName = (project) => (slug(project.name) || 'my-site') + ENDING;
+export const saveText = (project) => JSON.stringify(project, null, 2) + '\n';
+
+// bytes (Uint8Array) -> the project, or an Error whose message can be shown as it is
+export function readSaved(bytes) {
+  const look = `Look for the file you saved, ending in ${ENDING}.`;
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b) throw new Error(`That’s a zip, so it’s probably an exported website. Exports can’t be opened here. ${look}`);
+  const text = new TextDecoder().decode(bytes).trim();
+  if (text.startsWith('<')) throw new Error(`That’s a finished web page, not an editable site. ${look}`);
+  let data;
+  try { data = JSON.parse(text); } catch { throw new Error(`That file can’t be read as a site. ${look}`); }
+  if (Array.isArray(data?.screens)) throw new Error('That’s an App Builder app. Open it in App Builder.');
+  if (data?.tool !== 'site-builder') throw new Error(`That isn’t a Site Builder file. ${look}`);
+  return readProject(data);
+}

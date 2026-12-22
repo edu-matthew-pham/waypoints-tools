@@ -97,6 +97,12 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .dropmark.thin { background: var(--accent); opacity: .55; }
 .dropmark.inside { background: #17804822; outline: 3px solid var(--land); outline-offset: -1px; border-radius: 12px; }
 .plus { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: #fff; font-size: 1.357rem; line-height: 24px; box-shadow: 0 1px 5px #0004; }
+.menu-at { position: relative; }
+.menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 5; display: grid; width: max-content; min-width: 200px; max-width: 320px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 6px 20px #0003; }
+.menu button { border: 0; text-align: left; border-radius: 5px; }
+.menu button:hover, .menu button:focus { background: var(--accent-soft); }
+.menu small { display: block; color: var(--muted); font-size: 0.929rem; }
+.menu .hint { margin: 6px 8px; }
 .slotmenu { position: absolute; z-index: 2; display: grid; min-width: 130px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 6px 20px #0003; }
 .slotmenu button { border: 0; text-align: left; border-radius: 5px; }
 .slotmenu button:hover, .slotmenu button:focus { background: var(--accent-soft); }
