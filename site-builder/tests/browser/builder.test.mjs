@@ -214,20 +214,35 @@ test('after picking in the preview, the keys work: Shift + arrows move it, Delet
   assert.deepEqual((await outline(p)).slice(1, 4), ['2 Hero', '3 Paragraph', '3 Button']);
 });
 
-test('by touch: press and hold to drag; a quick swipe does not', async () => {
+// A page with a touch screen. log: the touch and pointer events it saw, to say what happened if a test fails on another machine
+async function openTouch() {
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 }, hasTouch: true });
   await ctx.route(URL_ + '**', (r) => r.fulfill({ contentType: 'text/html', body: HTML }));
   const p = await ctx.newPage(); p.setDefaultTimeout(5000); await p.goto(URL_); await p.tap('[data-do=example]');
-  const cdp = await ctx.newCDPSession(p), touch = (type, pt) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pt ? [pt] : [] });
-  const from = await centre(p.locator('.tile[data-add=paragraph]')), to = await centre(frame(p).locator('h1')), before = await outline(p);
+  await p.evaluate(() => { window.__log = []; for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'contextmenu', 'scroll', 'blur'])
+    addEventListener(t, (e) => window.__log.push(`${Math.round(performance.now())} ${t}${e.cancelable ? '' : ' (fixed)'}${document.querySelector('.ghost') ? ' ghost' : ''}`), true); });
+  const cdp = await ctx.newCDPSession(p);
+  return { p, touch: (type, pt) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pt ? [pt] : [] }), log: () => p.evaluate(() => window.__log.join('\n')) };
+}
+test('by touch: a quick swipe scrolls, it does not drag', async () => {
+  const { p, touch } = await openTouch(), before = await outline(p);
+  const from = await centre(p.locator('.tile[data-add=paragraph]')), to = await centre(frame(p).locator('h1'));
   await touch('touchStart', from); await touch('touchMove', { x: from.x + 40, y: from.y + 40 }); await touch('touchMove', to); await touch('touchEnd');
-  assert.deepEqual(await outline(p), before);
-  await touch('touchStart', from); await p.waitForTimeout(450);
+  await p.waitForTimeout(100);
+  assert.equal(await p.locator('.ghost').count(), 0); assert.deepEqual(await outline(p), before);
+  await p.context().close();
+});
+test('by touch: press and hold, then drag', async () => {
+  const { p, touch, log } = await openTouch(), before = await outline(p);
+  const from = await centre(p.locator('.tile[data-add=paragraph]')), to = await centre(frame(p).locator('h1'));
+  await touch('touchStart', from); await p.waitForTimeout(600);
+  assert.equal(await p.locator('.ghost').count(), 1, 'held: the drag has started\n' + await log());
   await touch('touchMove', { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); await touch('touchMove', to);
+  assert.equal(await p.locator('.ghost').count(), 1, 'still dragging\n' + await log());
   assert.match(await p.textContent('.ghost span'), /^(Before|After) Heading/);
   await touch('touchEnd'); await p.waitForTimeout(80);
-  assert.equal((await outline(p)).length, before.length + 1);
-  await ctx.close();
+  assert.equal((await outline(p)).length, before.length + 1, await log());
+  await p.context().close();
 });
 
 test('typing in a box is one undo step; a used id is refused', async () => {
