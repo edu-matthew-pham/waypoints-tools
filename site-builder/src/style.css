@@ -212,6 +212,23 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .empty button { pointer-events: auto; }
 
 .right { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-left: 1px solid var(--line); }
+/* A window over the tool: Templates */
+.window { width: min(880px, 94vw); max-height: 92vh; padding: 0; border: 0; border-radius: 12px; background: var(--panel); color: inherit; box-shadow: 0 12px 40px #0005; overflow-y: auto; }
+.window::backdrop { background: #1c233366; }
+.window-in { padding: 16px 20px 20px; }
+.window header { display: flex; justify-content: space-between; align-items: center; }
+.window h2 { font-size: 1.2rem; margin: 0; }
+.templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-top: 14px; }
+.template { position: relative; display: flex; flex-direction: column; padding-bottom: 9px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.template:hover, .template:focus-within { border-color: var(--accent); }
+.template button { padding: 7px 10px 0; border: 0; background: none; text-align: left; font-weight: 600; }
+.template button::after { content: ''; position: absolute; inset: 0; } /* the whole card can be pressed */
+.template button:focus-visible { outline: none; }
+.template button:focus-visible::after { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: inherit; }
+.template span { padding: 0 10px; color: var(--muted); font-size: 0.929rem; line-height: 1.4; }
+.thumb-page { height: 150px; overflow: hidden; border-bottom: 1px solid var(--line); }
+.thumb-page iframe { display: block; width: 768px; height: 500px; border: 0; transform-origin: 0 0; pointer-events: none; }
+
 .props { flex: 1; min-height: 0; padding: 12px 14px; overflow-y: auto; }
 .props > button { margin-top: 12px; }
 .field { margin: 12px 0 0; padding: 0; border: 0; }

@@ -45,7 +45,7 @@ export function mountPreview(area, { onExample }) {
   }, ondblclick: (e) => { if (!using() && !e.target.closest('.slotmenu, .plus, .editor')) startEdit(hit(e.clientX, e.clientY)); } }, marks, hint, box, dropMark, plus, menu);
   empty = h('div', { class: 'empty' }, h('p', {}, h('strong', {}, 'Your page is empty.')), h('p', {}, 'Add a heading to start, or something else from the left.'),
     example = h('button', { class: 'main-button', 'data-do': 'example', onclick: onExample }, 'Start with an example'),
-    h('p', { class: 'or' }, 'Or type the code yourself, with this page beside it.'), h('button', { 'data-do': 'write', onclick: startWriting }, 'Write the HTML'));
+    h('p', { class: 'or' }, 'Or type the code yourself, with this page beside it.'), h('button', { class: 'quiet', 'data-do': 'write', onclick: startWriting }, 'Write the HTML'));
   sheet = h('div', { class: 'sheet' }, frame, cover, empty); scroller = h('div', { class: 'scroller' }, sheet);
   toggle = h('button', { 'data-do': 'outlines', 'aria-pressed': String(outlines), title: 'Show where each container is. Never part of your page.', onclick: () => {
     outlines = !outlines; toggle.setAttribute('aria-pressed', String(outlines));

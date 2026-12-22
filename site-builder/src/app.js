@@ -6,6 +6,7 @@ import { showPickedCode } from './ui/code.js';
 import { focusFull, mountPanels, openCode, renderPanels } from './ui/panels.js';
 import { renderWrite } from './ui/write.js';
 import { mountProps, renderProps } from './ui/props.js';
+import { templatesButton } from './ui/templates.js';
 import { dragging } from './ui/drag.js';
 import { hasFile, open, recentButton, save, savedNote } from './ui/files.js';
 import { canRedo, canUndo, load, onChange, page, redo, say, setView, startExample, startNew, state, undo, watchTabs } from './state.js';
@@ -42,7 +43,7 @@ const props = h('div', { class: 'props' }), right = h('section', { class: 'right
 const app = document.getElementById('app');
 app.append(
   h('header', { class: 'top' }, h('h1', {}, 'Site Builder'), h('span', { class: 'tag' }, 'prototype'), h('span', { class: 'version' }, VERSION),
-    h('button', { 'data-do': 'new', title: 'Start a new site', onclick: startNew }, 'New'), h('button', { 'data-do': 'open', title: 'Open a site you saved (Ctrl + O)', onclick: open }, 'Open'), recentButton(), saveB, saveAsB, undoB, redoB, saved, reading,
+    h('button', { 'data-do': 'new', title: 'Start a new site', onclick: startNew }, 'New'), templatesButton(), h('button', { 'data-do': 'open', title: 'Open a site you saved (Ctrl + O)', onclick: open }, 'Open'), recentButton(), saveB, saveAsB, undoB, redoB, saved, reading,
     h('button', { class: 'main-button', 'data-do': 'export', title: 'The finished website: HTML, CSS and pictures, as a zip. It can’t be opened here again; use Save for that.', onclick: exportSite }, 'Export website')),
   left, middle, right, message);
 
@@ -70,7 +71,7 @@ onChange(render);
 // Escape goes back from Preview and from full screen. In the typing box the first one only leaves the box, as that's what
 // Escape means there; the next leaves full screen. (Caught on the way down, so the box doesn't also wait for a Tab.)
 addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || e.isComposing || state.view === 'edit' || document.querySelector('.menu:not([hidden])')) return;
+  if (e.key !== 'Escape' || e.isComposing || state.view === 'edit' || document.querySelector('.menu:not([hidden]), dialog[open]')) return;
   e.stopPropagation();
   if (e.target.matches?.('.typing')) return focusFull();
   const from = state.view;

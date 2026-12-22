@@ -843,3 +843,16 @@ test('the Navbar tile, dragged anywhere, lands at the top; a second one isn’t 
   const a = await q.locator('.tile[data-add=navbar]').boundingBox(), b = await q.locator('.sheet').boundingBox(); await q.mouse.move(a.x + 20, a.y + 10); await q.mouse.down(); await q.mouse.move(b.x + 200, b.y + 100); await q.mouse.move(b.x + 210, b.y + 120); await q.mouse.up();
   assert.equal(await frame(q).locator('nav.navbar').count(), 1); assert.deepEqual([...p.errors, ...q.errors], []);
 });
+
+test('Templates: a window of finished sites; opening one keeps the site you had, and it’s an ordinary site', async () => {
+  const p = await open({ example: true });
+  await p.click('[data-do=templates]'); assert.equal(await p.locator('.template').count(), 6); assert.match(await p.textContent('.window'), /goes into Recent/);
+  await p.frameLocator('.thumb-page iframe >> nth=1').locator('h1', { hasText: 'Night Sky Club' }).waitFor();
+  assert.ok(await p.evaluate(() => { const w = document.querySelector('.window'); return w.scrollWidth <= w.clientWidth; })); assert.ok((await p.locator('.top').boundingBox()).height < 60);
+  await p.keyboard.press('Escape'); assert.equal(await p.isVisible('.window'), false); assert.match(await h1(p), /Bush Club/);
+  await p.click('[data-do=templates]'); await p.click('[data-template=portfolio]'); await says(p, /Opened the Portfolio template\. The site you had is in Recent/); assert.deepEqual(await tabs(p), ['*Home', 'Trail map', 'Reading corner', 'Planet game', 'About']);
+  await p.click('[data-do=preview]'); await clickIn(p, 'nav a >> nth=2'); assert.match(await h1(p), /About me/); await p.keyboard.press('Escape');
+  await p.click('[data-do=undo]'); assert.match(await h1(p), /Bush Club/);
+  await p.click('[data-do=new]'); await p.click('[data-do=templates]'); assert.doesNotMatch(await p.textContent('.window'), /Recent/); // nothing to keep
+  assert.deepEqual(p.errors, []);
+});
