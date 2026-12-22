@@ -94,6 +94,8 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
   (`src/ui/drop-picture.js`), and an iPhone (HEIC) photo that can't be read says what to do.
 - **0.28.0** Lesson steps tick themselves when the site shows they're done (`src/core/lesson-checks.js`), on typed and built pages.
   **Check my work** says where to look, only when asked. Ticks stay once earned, and are in the saved file with the step they were on.
+- **Next version** Guiding: a ring round the place a lesson names for the part of a step they're on (`src/ui/guide.js`), so far for Lesson 1's
+  Build your page. It only points, and **Guide** in the lesson panel turns it off.
 
 ## Next (v1)
 - Read aloud
