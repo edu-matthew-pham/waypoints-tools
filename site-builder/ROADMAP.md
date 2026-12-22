@@ -78,7 +78,9 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
   solid outline and a line down its code; the outline and code always have room on a small screen.
 - **0.22.0** Choose image on a page typed by hand: a window with their own pictures, the ready-made ones and Upload
   (`src/ui/choose-picture.js`). The tag goes in where the caret was, with the description selected to write over
-  (`src/core/put-picture.js`). Later: folders, sounds, deleting files, and the same window on built pages.
+  (`src/core/put-picture.js`). Later: folders, sounds, and the same window on built pages.
+- **0.23.0** Choose image also works in full screen code, and their own pictures can be removed from its window (not while something uses
+  one). A picture that's only linked to is now in the exported site, and counts as used.
 
 ## Next (v1)
 - Read aloud

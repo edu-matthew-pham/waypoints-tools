@@ -1,8 +1,8 @@
 // The site's files, from the project. The code view, the preview and the zip all use this one output, so they can't
 // differ. Lines carry the id of the node they came from (outside the text: nothing of the builder is in the code).
-import { parse } from './markdown.js';
+import { RICH, linksIn, parse } from './markdown.js';
 import { TYPES } from './types.js';
-import { PICTURES, isUpload, pictureFile, pictureNamed, uploadFile } from './pictures.js';
+import { PICTURES, pictureFile, pictureNamed, uploadId } from './pictures.js';
 import { tagsIn } from './check.js';
 import { contain } from './contain.js';
 import { isShared, walk, slug } from './tree.js';
@@ -77,6 +77,12 @@ function* usedIn(html, uploads = [], components = []) {
 const pageNodes = (p, uploads, components) => (isWritten(p)
   ? [...usedIn(p.html, uploads, components)]
   : [...walk(p)].flatMap((f) => (f.node.type === 'html' ? [f.node, ...usedIn(f.node.props.html, uploads, components)] : [f.node])));
+// Pictures in some HTML or in one part of a page: the ones it shows, and the ones its links open
+const picturesInHtml = (html, uploads) => [...tagsIn(html || '')].map((t) => (t.name === 'img' ? t.attrs.src : t.name === 'a' ? t.attrs.href : '')).map((at) => pictureNamed(at, uploads));
+const picturesOf = ({ type, props }, uploads) => (type === 'html' ? picturesInHtml(props.html, uploads)
+  : [type === 'image' && props.picture, ...['href' in props ? props.href : '', ...(RICH.includes(type) ? linksIn(props.text) : [])].map((at) => pictureNamed(at, uploads))]);
+const picturesOn = (page, uploads) => new Set((isWritten(page) ? picturesInHtml(page.html, uploads) : [...walk(page)].flatMap((f) => picturesOf(f.node, uploads))).filter(Boolean));
+const allPictures = (project) => new Set(project.pages.flatMap((p) => [...picturesOn(p, project.uploads)]));
 const everything = (project) => project.pages.flatMap((p) => pageNodes(p, project.uploads, project.components));
 
 // The navbar's links, one line each: the site's name, then every page that's in the menu
@@ -455,7 +461,7 @@ export const linesToText = (lines) => lines.map((l) => l.text).join('\n') + '\n'
 
 // Everything in the exported website that's text: [{ name, text }]
 export function siteFiles(project) {
-  const pictures = new Set(everything(project).filter((n) => n.type === 'image' && n.props.picture && Object.hasOwn(PICTURES, n.props.picture)).map((n) => n.props.picture));
+  const pictures = [...allPictures(project)].filter((id) => Object.hasOwn(PICTURES, id));
   return [
     ...project.pages.map((p) => ({ name: p.file, text: linesToText(pageHtml(p, project).lines) })),
     { name: 'css/style.css', text: linesToText(siteCss(project)) },
@@ -466,13 +472,13 @@ export function siteFiles(project) {
 export const pagesWithFixes = (project) => project.pages.filter((p) => !isWritten(p) && [...walk(p)].some((f) => f.node.type === 'html' && contain(f.node.props.html).changed));
 // Uploaded pictures used on any built or written page, for export
 export function usedUploads(project) {
-  const used = new Set(everything(project).filter((n) => n.type === 'image' && isUpload(n.props.picture)).map((n) => uploadFile(n.props.picture)));
-  return (project.uploads || []).filter((u) => used.has(u.file));
+  const used = allPictures(project);
+  return (project.uploads || []).filter((u) => used.has(uploadId(u.file)));
 }
 // Pages that currently use an uploaded picture (by filename)
 export function pagesUsingUpload(project, file) {
   const id = `upload:${file}`;
-  return project.pages.filter((p) => pageNodes(p, project.uploads, project.components).some((n) => n.type === 'image' && n.props.picture === id));
+  return project.pages.filter((p) => picturesOn(p, project.uploads).has(id));
 }
 // Embedded App Builder apps used on any built page, for export
 export function usedApps(project) {
@@ -485,7 +491,7 @@ export function pagesUsingApp(project, slug) {
 }
 // Saved components that have an uploaded picture (`upload:<file>`) or an app (its slug) in them, so it isn't taken from under them
 export function componentsUsing(project, { picture, app }) {
-  const uses = (n) => [n, ...(n.type === 'html' ? usedIn(n.props.html, project.uploads, project.components) : [])].some((x) => (picture && x.type === 'image' && x.props.picture === picture) || (app && x.type === 'app' && x.props.app === app)) || (n.children || []).some(uses);
+  const uses = (n) => [n, ...(n.type === 'html' ? usedIn(n.props.html, project.uploads, project.components) : [])].some((x) => (picture && picturesOf(x, project.uploads).includes(picture)) || (app && x.type === 'app' && x.props.app === app)) || (n.children || []).some(uses);
   return (project.components || []).filter((c) => uses(c.template));
 }
 export const zipName = (project) => `${slug(project.name) || 'my-site'}-website.zip`;
