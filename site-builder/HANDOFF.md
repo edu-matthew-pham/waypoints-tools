@@ -91,6 +91,7 @@ Matthew made or agreed these.
 
 - **Look at a branch on GitHub, and at who has the job, before carrying on.** Levels was passed to another assistant while the first still had the branch open.
 - **The branch `site-builder-lesson-1` also changes `src/ui/preview.js`,** so whoever merges that later needs to combine it with the levels changes in `preview.js`.
+- **Levels switch moving to the top bar:** Matthew missed the "Parts shown" switch beside Add, so it's moving to the top bar (like App Builder) as part of the top-bar redesign.
 
 **In the code**
 - **Dragging never makes a new row.** It can put something into a row that's there. Only *Put in a row* makes one. The first levels plan had this wrong.
