@@ -160,7 +160,7 @@ async function openLesson() {
   try {
     const lesson = readSteps(await get(url), yaml), first = await site(lesson);
     if (!hasSaved()) beginLesson(first);
-    showLesson(lesson, async () => startAgain(await site(lesson)));
+    showLesson(lesson, first, async () => startAgain(await site(lesson)));
   } catch (e) {
     lessonTrouble(`This lesson couldn’t be opened. ${e instanceof TypeError ? 'Check the internet connection.' : e.message}${hasSaved() ? ' Your work on it is still here.' : ''}`, () => { lessonTrouble(''); openLesson(); });
   }

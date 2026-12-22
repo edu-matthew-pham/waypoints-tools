@@ -6,6 +6,7 @@ import { walk } from '../core/tree.js';
 import { brief } from '../core/types.js';
 import { loadMedia } from '../media.js';
 import { buildSave, readSiteFile } from '../site-file.js';
+import { openedLesson, lessonPart } from './lesson-card.js';
 import { openRecent, openSite, recentSites, say, state, tellSaved } from '../state.js';
 
 const files = new Map(); // state.key -> { handle?, name, text, zip }: where this site was last saved, and what was in it
@@ -27,7 +28,7 @@ export async function save({ as = false } = {}) {
     handle = null;
     say(zip ? 'This site now has uploaded pictures, so it saves as a .site.zip: choose where.' : 'This site no longer has uploaded pictures, so it saves as a .site.json: choose where.');
   }
-  const built = await buildSave(state.project);
+  const built = await buildSave(state.project, { lesson: lessonPart() });
   const miss = built.missing ? ` (${built.missing === 1 ? '1 file was' : built.missing + ' files were'} missing from this browser.)` : '', size = sizeNote(typeof built.data === 'string' ? new Blob([built.data]).size : built.data.length);
   if (!handle && window.showSaveFilePicker) {
     try { handle = await window.showSaveFilePicker({ suggestedName: as && known && known.zip === zip ? known.name : built.filename, types: zip ? ZIP_TYPE : JSON_TYPE }); } catch (e) {
@@ -74,7 +75,7 @@ async function read(file, handle) {
   openSite(result.project);
   files.set(state.key, { handle, name: file.name, text: saveText(result.project), zip: result.zip });
   const miss = result.missing ? ` (${result.missing === 1 ? '1 file was' : result.missing + ' files were'} missing from the file.)` : '';
-  tellSaved(state.message + miss);
+  tellSaved(state.message + miss + openedLesson(result.lesson));
 }
 
 // To tell one "My site" from another

@@ -163,8 +163,13 @@ them (HTML, or a saved `.site.json`), and `done` is what's beside the tick; with
 Words in bold that are exactly what a button says (`**+ Page**`, `**Heading**`) are drawn like that button. In a code block, ` ```html find="</h2>" `
 marks that piece. How to write for the panel: `roadmap/site-builder-lessons.md` in the tutorials repo.
 
+A step ticks itself when its `tool` has a `check` (the words it can use are at the top of `src/core/lesson-checks.js`). It reads the
+site, so any way of getting there counts, and it waits for a pause in typing. Without a check, students tick the step themselves.
+Next always works either way. A saved file carries the lesson, step and ticks: open it in the same lesson to carry on.
+
     src/lesson-link.js     which lesson the address opens
     src/lesson-steps.js    what Site Builder takes from it (reading the lesson file itself is ../shared/lesson.js)
+    src/core/lesson-checks.js  what ticks a step by itself
     src/ui/lesson-card.js  the lesson panel
     src/ui/lesson-buttons.js  which bold words are drawn as buttons
 

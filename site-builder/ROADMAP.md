@@ -89,6 +89,8 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
   (up to 5 MB) or App Builder's eight. It plays on the page and in Preview, through a real player laid over the page (the preview
   itself still fetches and runs nothing), and is in the saved file (version 10) and the export (`sounds/`).
 - **0.26.0** The lesson panel is quicker to follow: numbered parts, buttons drawn like the real ones, and code marked where to look.
+- **0.27.0** Lesson steps tick themselves when the site shows they're done (`src/core/lesson-checks.js`), on typed and built pages.
+  **Check my work** says where to look, only when asked. Ticks stay once earned, and are in the saved file with the step they were on.
 
 ## Next (v1)
 - Lesson ticks that check the work, and progress kept in the saved file

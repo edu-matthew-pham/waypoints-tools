@@ -1,32 +1,73 @@
 // A lesson's steps beside the tool: a column down the right that folds to a strip. It's never over the page or the code. On a page
 // typed by hand it takes the settings' place, as there's little to set there; folding it brings them back.
-// Back and Next always work. Ticks are the student's own for now, and stay once made.
+// Back and Next always work. A step the lesson can check ticks itself, at a pause in the work; the rest have a box students tick.
+// Ticks stay once made: a later step may ask them to break what an earlier one asked for.
 import { h } from './dom.js';
 import { markdown } from '../../../shared/lesson-text.js';
 import { buttonLook } from './lesson-buttons.js';
 import { isWritten } from '../core/generate.js';
-import { openSettings, page, state } from '../state.js';
+import { lookAt } from '../core/lesson-checks.js';
+import { lessonLink } from '../lesson-link.js';
+import { onChange, openSettings, page, state } from '../state.js';
 
 let app, card, key, lesson = null, trouble = '', at = 0, done = new Set(), folded = false, again, hints = new Map(), hinting = false;
-const keep = () => { try { localStorage.setItem(key, JSON.stringify({ step: lesson.steps[at].key, done: [...done], folded })); } catch { /* this visit only */ } };
+let start = null, seen = {}, asked = '', news, timer; // start: the site the lesson began with; seen: how far each in-order check has got; asked: what Check my work said
+const parse = (text) => new DOMParser().parseFromString(text, 'text/html');
+const keep = () => { try { localStorage.setItem(key, JSON.stringify({ step: lesson.steps[at].key, done: [...done], seen, folded })); } catch { /* this visit only */ } };
 
 export function mountLesson(root, id) {
   app = root; key = `site-builder.lesson.${id}.card`; app.classList.add('lesson');
   card = h('aside', { class: 'step', 'aria-label': 'Lesson' }); app.querySelector('.right').after(card);
+  news = h('p', { class: 'step-news', role: 'status' }); card.after(news);
+  onChange((what) => { if (what !== 'project' || !lesson) return; clearTimeout(timer); if (isWritten(page())) timer = setTimeout(look, 700); else look(); }); // typing gets a pause, as mistake messages do
   folded = innerWidth <= 900; draw();
 }
-export function showLesson(l, restart) {
-  lesson = l; again = restart; trouble = '';
+export function showLesson(l, first, restart) {
+  lesson = l; start = structuredClone(first); /* theirs changes */ again = restart; trouble = '';
   try {
     const was = JSON.parse(localStorage.getItem(key) || '{}'); done = new Set((was.done || []).filter((k) => l.steps.some((s) => s.key === k)));
-    at = Math.max(0, l.steps.findIndex((s) => s.key === was.step)); folded = was.folded ?? folded;
+    seen = { ...was.seen }; at = Math.max(0, l.steps.findIndex((s) => s.key === was.step)); folded = was.folded ?? folded;
   } catch { /* from the start */ }
-  draw();
+  draw(); look();
 }
 // It couldn't be opened: say so, with a way to try again. The site is as it was
 export function lessonTrouble(text, retry) { trouble = text; again = retry; draw(); }
 
-function go(i) { at = i; hinting = false; keep(); draw(); card.querySelector('h2').focus({ preventScroll: true }); }
+// Has anything been done? What's done and then put back counts only while its own step is open
+function look() {
+  const s = lesson.steps[at], had = JSON.stringify(seen), won = []; let old = false; // old: what Check my work said isn't so any more
+  for (const x of lesson.steps) {
+    if (!x.ticks || done.has(x.key) || (x.ticks.order && x !== s)) continue;
+    const is = lookAt(x.ticks, { project: state.project, start, parse, seen: seen[x.key] });
+    if (is.seen) seen[x.key] = is.seen;
+    if (is.ok) { done.add(x.key); won.push(x); } else if (x === s && asked && asked !== is.say) { asked = ''; old = true; }
+  }
+  if (won.length || JSON.stringify(seen) !== had) keep();
+  if (!won.length) { if (old) redraw(); return; }
+  if (won.includes(s)) asked = '';
+  redraw(); news.textContent = `Done: ${won.map((x) => x.title).join(', ')}.`;
+}
+// What Check my work says: one thing at a time, and only when they ask
+function checkWork() {
+  clearTimeout(timer); look(); const s = lesson.steps[at];
+  if (done.has(s.key)) return card.querySelector('[data-do=step-next]')?.focus();
+  asked = lookAt(s.ticks, { project: state.project, start, parse, seen: seen[s.key] }).say; redraw();
+}
+// Draw again without taking the keyboard from where it is
+function redraw() {
+  const was = card.contains(document.activeElement) && document.activeElement.dataset.do; draw();
+  if (was) (card.querySelector(`[data-do="${was}"]`) || card.querySelector('h2'))?.focus({ preventScroll: true });
+}
+// Kept in a saved file, and read back from one. Opening it in its own lesson carries on from there; anywhere else, say how to
+export const lessonPart = () => (lesson ? { id: lessonLink.id, step: lesson.steps[at].key, done: [...done], seen } : null);
+export function openedLesson(part) {
+  if (!part) return '';
+  if (!lesson || part.id !== lessonLink?.id) return ' It’s from a lesson. To carry on with the steps, open the lesson’s link, then open this file there.';
+  done = new Set(part.done.filter((k) => lesson.steps.some((s) => s.key === k))); seen = part.seen; at = Math.max(0, lesson.steps.findIndex((s) => s.key === part.step));
+  hinting = false; asked = ''; hints.clear(); clearTimeout(timer); keep(); draw(); look(); return '';
+}
+
+function go(i) { at = i; hinting = false; asked = ''; news.textContent = ''; keep(); draw(); look(); card.querySelector('h2').focus({ preventScroll: true }); }
 function fold(on) { folded = on; if (!on && covering()) openSettings('page'); if (lesson) keep(); draw(); card.querySelector('[data-do=fold-step]').focus(); }
 const covering = () => isWritten(page()) && state.settings === 'site'; // they've asked for settings that the card is in place of
 export function settingsWanted() { if (card && !folded && covering() && state.view === 'edit') { folded = true; if (lesson) keep(); draw(); } }
@@ -44,7 +85,8 @@ function draw() {
   const was = card.querySelector('main')?.scrollTop, same = card.dataset.step === s.key; card.dataset.step = s.key;
   const main = h('main', {}, hinting && hintBox(s), s.part && h('p', { class: 'part' }, s.part), h('h2', { tabindex: '-1' }, s.title), dots, h('div', { class: 'words' }, markdown(s.body, { full: true, button: buttonLook })), startAgain(), leave());
   card.replaceChildren(h('header', {}, h('b', {}, count), s.hints.length ? h('button', { type: 'button', 'data-do': 'hint', 'aria-expanded': String(hinting), onclick: () => { hinting = !hinting; draw(); card.querySelector('[data-do=hint]').focus(); card.querySelector('main').scrollTop = 0; } }, '💡 Hint') : null, folder), main,
-    h('label', { class: 'tick' }, tick, h('span', {}, s.done)), // always in view, however long the step is
+    s.ticks ? h('div', { class: 'tick' + (done.has(s.key) ? ' ok' : '') }, h('span', { class: 'ring', 'aria-hidden': 'true' }), h('div', {}, h('span', {}, s.done), done.has(s.key) ? h('span', { class: 'unseen' }, ' Done.') : [asked && h('p', { role: 'status' }, asked), h('button', { type: 'button', 'data-do': 'check-work', onclick: checkWork }, 'Check my work')]))
+      : h('label', { class: 'tick' }, tick, h('span', {}, s.done)), // always in view, however long the step is
     h('footer', {}, h('button', { type: 'button', 'data-do': 'step-back', disabled: !at, onclick: () => go(at - 1) }, 'Back'), at < steps.length - 1 ? h('button', { type: 'button', class: done.has(s.key) ? 'main-button' : '', 'data-do': 'step-next', onclick: () => go(at + 1) }, 'Next') : h('span', {}, done.size === steps.length ? 'All done' : 'Last step')));
   main.scrollTop = same ? was : 0;
 }
@@ -56,7 +98,7 @@ function hintBox(s) {
 function startAgain() {
   const b = h('button', { type: 'button', class: 'quiet', 'data-do': 'lesson-again', onclick: () => {
     if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Sure? Your work goes into Recent. Press again'; return; }
-    done.clear(); hints.clear(); at = 0; again(); keep(); draw(); card.querySelector('h2').focus({ preventScroll: true });
+    done.clear(); hints.clear(); seen = {}; asked = ''; at = 0; again(); keep(); draw(); card.querySelector('h2').focus({ preventScroll: true });
   } }, 'Start the lesson again');
   return b;
 }

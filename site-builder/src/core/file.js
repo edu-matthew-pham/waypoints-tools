@@ -5,7 +5,13 @@ export const ENDING = '.site.json';
 export const ZIP_ENDING = '.site.zip';
 export const savesAsZip = (project) => Boolean(project?.uploads?.length || project?.sounds?.length || project?.apps?.length);
 export const saveName = (project, zip = savesAsZip(project)) => (slug(project.name) || 'my-site') + (zip ? ZIP_ENDING : ENDING);
-export const saveText = (project) => JSON.stringify(packed(project), null, 2) + '\n';
+// lesson: how far they've got in a guided lesson, so they can carry on from the file on another computer. Not part of the site
+export const saveText = (project, lesson) => JSON.stringify({ ...packed(project), ...(lesson ? { lesson } : {}) }, null, 2) + '\n';
+export function readLessonPart(data) {
+  const l = data?.lesson, text = (v) => typeof v === 'string' && v.length > 0 && v.length < 300;
+  if (!text(l?.id)) return null;
+  return { id: l.id, step: text(l.step) ? l.step : '', done: (Array.isArray(l.done) ? l.done : []).filter(text), seen: Object.fromEntries(Object.entries(l.seen && typeof l.seen === 'object' ? l.seen : {}).filter(([, n]) => Number.isInteger(n) && n > 0)) };
+}
 
 // Open takes files up to MOST; Save says so well before a site gets there. (The limit only stops a huge wrong file freezing the tab)
 export const MOST = 500e6, LARGE = 100e6;
