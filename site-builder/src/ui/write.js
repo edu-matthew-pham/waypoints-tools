@@ -6,6 +6,7 @@ import { isWritten, pageHtml, writtenAt } from '../core/generate.js';
 import { commit, page, pick, state } from '../state.js';
 import { followLink } from '../core/pages.js';
 import { colourHtml } from './code.js';
+import { openCode } from './panels.js';
 
 let area, box, shade, top, bottom, list, scroller, burst = 0, last = 0, wait, found = [], on = null;
 
@@ -94,4 +95,4 @@ function keepInView() { // the box is as tall as its words, so it's the paper ro
 }
 
 const starter = (p) => `<h1>${p === state.project.pages[0] ? 'My page' : p.name.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</h1>\n<p>Write something here.</p>\n`;
-export const startWriting = () => { commit(() => { page().html = starter(page()); }, { message: 'Type in the box on the left. The page changes as you go.' }); pick(null); box.focus(); };
+export const startWriting = () => { commit(() => { page().html = starter(page()); }, { message: 'Type in the box on the left. The page changes as you go.' }); pick(null); openCode('html'); box.focus(); };

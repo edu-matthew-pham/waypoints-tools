@@ -1,26 +1,30 @@
-// The site's code, read-only: exactly what the zip will hold. Picking in the outline marks its lines; clicking a line
+// The Code tab: the site's files, exactly as the zip will hold them. Read-only, but for the HTML of a page typed by hand. Picking in the outline marks its lines; clicking a line
 // picks what it belongs to.
 import { h } from './dom.js';
 import { isWritten, pageHtml, siteCss } from '../core/generate.js';
 import { find, walk } from '../core/tree.js';
 import { page, pick, pickedNode, state } from '../state.js';
+import { keysFromCode } from './outline.js';
+import { mountWrite } from './write.js';
 
-let tabs, pre, note, shown = 'html', lines = [], ranges = {};
-const current = () => (isWritten(page()) ? 'css' : shown); // a page being written already shows its HTML, on the left
+let tabs, pre, note, typing, shown = 'html', lines = [], ranges = {};
+const byHand = () => shown === 'html' && isWritten(page()); // the box to type in takes the place of the lines (write.js)
 
 export function mountCode(area) {
   const tab = (id, name) => h('button', { role: 'tab', id: 'tab-' + id, 'data-file': id, 'aria-controls': 'code', onclick: () => show(id),
     onkeydown: (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { show(shown === 'html' ? 'css' : 'html'); tabs.querySelector('[aria-selected=true]').focus(); } } }, name);
   tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Your site’s files' }, tab('html', 'index.html'), tab('css', 'css/style.css'));
   note = h('p', { class: 'hint' });
-  pre = h('pre', { id: 'code', role: 'tabpanel', tabindex: '0' });
-  area.append(h('h2', {}, 'Code'), tabs, note, pre);
+  pre = h('pre', { id: 'code', role: 'tabpanel', tabindex: '0', onkeydown: (e) => { if (!isWritten(page())) keysFromCode(e); } });
+  const box = h('div', { class: 'writing' });
+  typing = h('div', { class: 'typing-file', role: 'tabpanel', 'aria-labelledby': 'tab-html' }, box); mountWrite(box);
+  area.append(tabs, note, pre, typing);
 }
 export function show(id) { shown = id; renderCode(); pre.scrollTop = 0; showPickedCode(); }
 
 // Colour a line: comments, tags or property names, and quoted or value text. Built as elements, so code stays text.
 export const colourHtml = (text) => colour(text, 'html');
-function colour(text, file = current()) {
+function colour(text, file = shown) {
   if (/^\s*(<!--|\/\*)/.test(text)) return [h('span', { class: 'c-note' }, text)];
   const parts = file === 'html' ? /(<\/?[a-zA-Z][a-zA-Z0-9]*|<!DOCTYPE html>|>)|("[^"]*")/g : /^(\s+[a-z-]+)(?=:)|(var\(--[a-z-]+\)|#[0-9a-f]{3,6}\b)/g;
   const out = []; let at = 0;
@@ -28,15 +32,17 @@ function colour(text, file = current()) {
   return [...out, text.slice(at)];
 }
 export function renderCode() {
-  const file = current();
-  tabs.firstChild.hidden = isWritten(page()); tabs.firstChild.textContent = page().file;
+  const file = shown;
+  tabs.firstChild.textContent = page().file;
   for (const t of tabs.children) { const on = t.dataset.file === file; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }
   pre.setAttribute('aria-labelledby', 'tab-' + file);
+  pre.hidden = note.hidden = byHand(); typing.hidden = !byHand();
+  if (byHand()) { lines = []; ranges = {}; return pre.replaceChildren(); }
   if (file === 'html') ({ lines, ranges } = pageHtml(page(), state.project)); else lines = siteCss(state.project);
   pre.replaceChildren(...lines.map((l, i) => h('div', { class: 'line', 'data-line': i, onclick: () => fromLine(l) }, h('span', { class: 'n', 'aria-hidden': 'true' }, String(i + 1)), h('span', { class: 't' }, ...colour(l.text)))));
 }
 function fromLine(l) {
-  const file = current();
+  const file = shown;
   if (String(getSelection())) return; // selecting text to copy, not picking
   if (file === 'html') return pick(l.node);
   if (!l.types.length || l.types.includes(pickedNode()?.type)) return;
@@ -44,7 +50,8 @@ function fromLine(l) {
   if (first) pick(first.node.id);
 }
 export function showPickedCode() {
-  const file = current();
+  if (byHand()) return;
+  const file = shown;
   const n = pickedNode(), [a, b] = (file === 'html' && ranges[n?.id]) || [1, 0];
   const on = (l, i) => !!n && (file === 'html' ? i >= a && i <= b : l.types.includes(n.type));
   let first = null;

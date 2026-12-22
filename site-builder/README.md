@@ -80,7 +80,9 @@ HTML blocks.
     src/core/file.js       the editable file: writing it, and reading one back
     src/core/pictures.js   the built-in pictures (the ten newer ones are in drawings.js)
     src/state.js           the open project, what's picked, undo, autosave
-    src/ui/                outline, preview, properties, code view
+    src/ui/                outline, preview (the page), properties (settings), code
+    src/ui/panels.js       the left panel: Add, the Outline and Code tabs, full screen
+    src/ui/typed-outline.js  the Outline tab of a page typed by hand (not made yet, so its tab is hidden)
     src/ui/pages.js        the page tabs
     src/core/shared.js     the navbar and footer that every built page has
     src/ui/write.js        writing a page's HTML by hand
@@ -103,6 +105,9 @@ true record: the code is made from it and never read back.
 
 ## Choices worth knowing
 
+- **One layout for every page**, built or typed: Add, Outline and Code on the left, the page in the middle, settings on the right.
+  The tabs never switch by themselves when something is picked, and the last one used is remembered for each kind of page.
+  Escape leaves Preview or full screen; in the typing box the first Escape only leaves the box.
 - **The navbar and a shared footer are kept once** (`src/core/shared.js`), and every built page holds that same object while the
   site is open, so there are no copies to keep in step. The menu is made from the page list. A page typed by hand gets neither:
   writing the menu is the point there. The menu wraps on a phone, with no script.

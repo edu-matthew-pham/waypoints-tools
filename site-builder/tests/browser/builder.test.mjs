@@ -49,6 +49,7 @@ test('picking is in step: outline, preview and code, each way', async () => {
   const p = await open({ example: true });
   await item(p, 'Grow').click();
   assert.deepEqual(await marked(p), ['<h2>Grow</h2>']);
+  await p.click('[data-tab=code]');
   await p.locator('#code .line', { hasText: 'Component: Footer' }).click();
   assert.match(await picked(p), /^Footer/);
   // a click in the preview, on the hero's button: picks it and doesn't follow the link
@@ -330,12 +331,23 @@ test('a drag shows in both places at once: the outline and the preview', async (
   assert.deepEqual(p.errors, []);
 });
 
-test('the code can be hidden, stays hidden, and See them brings it back', async () => {
-  const p = await open();
-  await p.click('[data-do=code]'); assert.equal(await p.isVisible('#code'), false);
-  await p.reload(); assert.equal(await p.isVisible('#code'), false);
-  await p.click('.tile[data-add=hero]'); await p.click('[data-do=see-css]');
-  assert.equal(await p.isVisible('#code'), true); assert.ok((await marked(p)).includes('.hero {'));
+test('the last tab is remembered, Outline or Code, and the keys still work from the page on either', async () => {
+  const p = await open({ example: true }), shows = async () => [await p.isVisible('.tree'), await p.isVisible('#code'), await p.isVisible('.tile[data-add=hero]')];
+  assert.deepEqual(await shows(), [true, false, true]); assert.equal(await p.isVisible('[data-do=full]'), false);
+  await p.click('[data-tab=code]'); assert.deepEqual(await shows(), [false, true, true]);
+  await p.reload(); assert.deepEqual(await shows(), [false, true, true]);
+  // picked on the page: its lines are marked, the tab stays, and Shift + arrows and Delete work
+  const b = await frame(p).locator('.hero h1').boundingBox(); await p.mouse.click(b.x + 10, b.y + 8);
+  assert.deepEqual(await shows(), [false, true, true]); const [line] = await marked(p); assert.match(line, /^<h1>/);
+  assert.ok(await p.locator('#code .line.on').evaluate((l) => { const a = l.getBoundingClientRect(), c = l.parentElement.getBoundingClientRect(); return a.top >= c.top && a.bottom <= c.bottom; }));
+  await p.keyboard.press('Shift+ArrowDown'); await says(p, /Moved down/); await p.keyboard.press('Delete'); await says(p, /Deleted: Heading/); assert.ok(!(await codeText(p)).includes(line));
+  await p.click('[data-tab=outline]'); await p.keyboard.press('ArrowRight'); assert.deepEqual(await shows(), [false, true, true]); await p.keyboard.press('ArrowLeft'); assert.deepEqual(await shows(), [true, false, true]);
+  await p.click('[data-do=new]'); await p.click('.tile[data-add=hero]'); await p.click('[data-do=see-css]'); assert.deepEqual(await shows(), [false, true, true]); assert.ok((await marked(p)).includes('.hero {'));
+  // typing one page opens Code there, not on the others; its Outline tab waits until there's something in it
+  await p.click('[data-tab=outline]'); await p.click('[data-do=add-page]'); await p.click('[data-do=write]');
+  assert.equal(await p.isVisible('.typing'), true); assert.equal(await p.isVisible('[data-tab=outline]'), false); assert.equal(await p.isVisible('.tile[data-add=hero]'), false);
+  await p.click('[data-file=css]'); assert.equal(await p.isVisible('.typing'), false); assert.match(await codeText(p), /\.hero \{/); await p.click('[data-file=html]'); assert.equal(await p.isVisible('.typing'), true);
+  await p.click('.pages [data-page] >> nth=0'); assert.deepEqual(await shows(), [true, false, true]);
   assert.deepEqual(p.errors, []);
 });
 
@@ -450,7 +462,7 @@ test('changing the picture changes its built-in description, but not one the stu
 test('the download is the code view exactly, and opens from a folder', async () => {
   const p = await open({ example: true });
   const html = await codeText(p);
-  await p.click('[data-file=css]');
+  await p.click('[data-tab=code]'); await p.click('[data-file=css]');
   const css = await codeText(p);
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=export]')]);
   assert.equal(d.suggestedFilename(), 'bush-club-website.zip');
@@ -673,7 +685,7 @@ test('two pages, one built and one typed, linked both ways, tried out and export
   // the button on Home goes to the new page, picked from the list
   await item(p, 'See what we do').click(); await p.selectOption('.props [name=place]', 'about-us.html'); assert.equal(await p.inputValue('.props [name=href]'), 'about-us.html');
   await clickIn(p, '.hero a'); assert.deepEqual(await tabs(p), ['*Home', 'About us']); // building: a click picks
-  await p.click('[data-view=preview]'); assert.equal(await p.isVisible('.mark'), false); assert.equal(await p.isVisible('.tree'), false);
+  await p.click('[data-do=preview]'); assert.equal(await p.isVisible('.mark'), false); assert.equal(await p.isVisible('.tree'), false);
   await clickIn(p, '.hero a'); assert.deepEqual(await tabs(p), ['Home', '*About us']); assert.equal(await p.isVisible('.writing'), false);
   await p.keyboard.press('Escape'); assert.equal(await p.isVisible('.writing'), true);
   await p.click('.pages [data-page] >> nth=1'); await p.fill('.props [name=page-name]', 'Our team'); await p.press('.props [name=page-name]', 'Tab');
@@ -760,19 +772,22 @@ test('a heading or a row can be linked to, and pictures typed any way are in the
   assert.deepEqual(p.errors, []);
 });
 
-test('views: edit, code and preview, with phone and tablet widths, and back to where you were', async () => {
+test('Preview and full screen: phone and tablet widths, Escape, and back to where you were', async () => {
   const p = await open({ example: true }); await item(p, 'See what we do').click();
-  const wide = async (sel) => (await p.locator(sel).boundingBox()).width;
-  await p.click('[data-view=code]'); assert.ok(await wide('#code') > 1300); assert.equal(await p.isVisible('.sheet'), false); assert.deepEqual(await marked(p), ['<a class="button" href="#what-we-do">See what we do</a>']);
-  await p.click('[data-view=preview]'); assert.equal(await p.isVisible('#code'), false); assert.ok(await wide('.sheet') > 1300); assert.equal(await p.isVisible('.pickbox'), false);
+  const wide = async (sel) => (await p.locator(sel).boundingBox()).width, focused = () => p.evaluate(() => document.activeElement.dataset.do || document.activeElement.className);
+  await p.click('[data-tab=code]'); await p.click('[data-do=full]'); assert.ok(await wide('#code') > 1300); assert.equal(await p.isVisible('.sheet'), false); assert.deepEqual(await marked(p), ['<a class="button" href="#what-we-do">See what we do</a>']);
+  await p.click('[data-do=full]'); assert.ok(await wide('#code') < 600); await p.click('[data-do=full]'); await p.keyboard.press('Escape'); assert.ok(await wide('#code') < 600); assert.equal(await focused(), 'full');
+  await p.click('[data-do=preview]'); assert.equal(await p.isVisible('#code'), false); assert.ok(await wide('.sheet') > 1300); assert.equal(await p.isVisible('.pickbox'), false); assert.equal(await p.isVisible('[data-do=add-page]'), false); assert.equal(await p.textContent('.pages'), 'Home');
   await p.click('[data-width=phone]'); assert.equal(await wide('.sheet'), 375);
   const cards = await frame(p).locator('.card').evaluateAll((l) => new Set(l.map((c) => c.getBoundingClientRect().left)).size); assert.equal(cards, 1, 'stacked, as on a phone');
   await p.click('[data-width=tablet]'); assert.equal(await wide('.sheet'), 768);
-  await p.click('[data-do=add-page]'); assert.equal(await p.isVisible('.props [name=page-name]'), true); await p.click('[data-do=undo]'); await item(p, 'See what we do').click(); await p.click('[data-view=preview]');
-  await p.keyboard.press('Escape'); assert.equal(await picked(p), 'Button|See what we do'); assert.ok(await wide('.sheet') < 700); assert.equal(await p.isVisible('.pickbox'), true);
-  await p.click('[data-do=code]'); await p.click('[data-view=code]'); assert.equal(await p.isVisible('#code'), true); await p.click('[data-view=edit]'); assert.equal(await p.isVisible('#code'), false); // hidden in Edit only
-  await p.click('[data-do=new]'); await p.click('[data-do=write]'); await p.click('[data-view=code]'); assert.ok(await wide('.typing') > 700); assert.equal(await p.isVisible('.sheet'), false);
-  await typing(p).fill(''); await p.click('[data-do=build-instead]'); await p.click('[data-view=edit]'); assert.equal(await p.isVisible('[data-do=write]'), true);
+  await p.keyboard.press('Escape'); assert.equal(await focused(), 'preview'); assert.equal(await picked(p), 'Button|See what we do'); assert.ok(await wide('.sheet') < 700); assert.equal(await p.isVisible('.pickbox'), true);
+  await p.click('[data-do=preview]'); assert.equal(await p.textContent('[data-do=preview]'), 'Back to editing'); await p.click('[data-do=preview]'); assert.equal(await p.isVisible('#code'), true);
+  // typing: the first Escape leaves the box, the second leaves full screen; Tab goes back to indenting
+  await p.click('[data-do=new]'); await p.click('[data-do=write]'); await p.click('[data-do=full]'); assert.ok(await wide('.typing') > 1300); await typing(p).click();
+  await p.keyboard.press('Escape'); assert.equal(await focused(), 'full'); assert.ok(await wide('.typing') > 1300); await typing(p).press('Home'); await p.keyboard.press('Tab'); assert.equal(await focused(), 'typing');
+  await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); assert.ok(await wide('.typing') < 600); assert.equal(await p.isVisible('.sheet'), true);
+  await typing(p).fill(''); await p.click('[data-do=build-instead]'); await p.click('[data-tab=outline]'); assert.equal(await p.isVisible('[data-do=write]'), true);
   assert.deepEqual(p.errors, []);
 });
 
@@ -801,7 +816,7 @@ test('the navbar and one footer on a five-page portfolio: made in the tool, trie
   const words_ = await frame(p).locator('footer p').boundingBox(); await p.mouse.dblclick(words_.x + 30, words_.y + 8); await p.keyboard.press('Control+a'); await p.keyboard.type('By Ari'); await p.keyboard.press('Escape'); // Escape puts it back
   await p.mouse.dblclick(words_.x + 30, words_.y + 8); await p.keyboard.press('Control+a'); await p.keyboard.type('By Ari, 2027'); await p.click('.pages [data-page] >> nth=0');
   assert.equal(await frame(p).locator('footer p').textContent(), 'By Ari, 2027');
-  await p.click('[data-view=preview]'); await clickIn(p, 'nav a >> nth=2'); assert.match(await h1(p), /About me/); await clickIn(p, 'nav a >> nth=0'); assert.match(await h1(p), /I’m Ari/); await p.keyboard.press('Escape');
+  await p.click('[data-do=preview]'); await clickIn(p, 'nav a >> nth=2'); assert.match(await h1(p), /About me/); await clickIn(p, 'nav a >> nth=0'); assert.match(await h1(p), /I’m Ari/); await p.keyboard.press('Escape');
   await p.reload(); assert.deepEqual(await links(), ['Ari’s work', 'Home', 'About']); assert.equal(await frame(p).locator('footer p').textContent(), 'By Ari, 2027');
   await p.click('[role=treeitem][data-tag="nav.navbar"]'); await p.keyboard.press('Delete'); assert.equal(await frame(p).locator('nav').count(), 0); await p.click('.pages [data-page] >> nth=2'); assert.equal(await frame(p).locator('nav').count(), 0);
   await p.click('[data-do=undo]'); assert.equal(await frame(p).locator('nav').count(), 1);

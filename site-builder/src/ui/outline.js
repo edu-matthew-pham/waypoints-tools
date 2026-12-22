@@ -56,7 +56,7 @@ const duplicateNode = () => pickedNode() && commit(() => { state.picked = duplic
 function store(name, value) {
   try { return value ? localStorage.setItem('site-builder.' + name, value) : localStorage.getItem('site-builder.' + name); } catch { return null; }
 }
-export function mountOutline(area) {
+export function mountOutline(top, area) {
   const tile = (type) => h('button', { class: 'tile', 'data-add': type, title: TYPES[type].about, onclick: () => addNode(type) }, icon(type), TYPES[type].label);
   const group = (g) => Object.keys(TYPES).filter((t) => TYPES[t].group === g).map(tile);
   const layouts = Object.entries(LAYOUTS).map(([k, l]) => h('button', { class: 'tile', 'data-add': 'row', 'data-layout': k, title: l.about, onclick: () => addNode('row', k) }, icon('row', k), l.label));
@@ -75,7 +75,7 @@ export function mountOutline(area) {
   dragFrom(addMenu, (e) => { const t = e.target.closest('.tile')?.dataset; return t && { type: t.add, layout: t.layout }; });
   dragFrom(tree, (e) => { const id = !e.target.closest('.twist:not(:empty)') && e.target.closest('[role=treeitem]')?.dataset.id; return id && { id }; });
   addZone(outlineZone);
-  area.append(addMenu, h('div', { class: 'outline' }, h('div', { class: 'outline-head' }, h('h2', {}, 'Page outline'), foldAll), tools, tree));
+  top.append(addMenu); area.append(h('div', { class: 'outline-head' }, tools, foldAll), tree);
 }
 
 const rows = () => [...tree.querySelectorAll('[role=treeitem]')];
@@ -104,7 +104,9 @@ export function renderOutline() {
   for (const t of ['copy', 'delete']) tools.querySelector(`[data-tool=${t}]`).disabled = !n || (t === 'copy' && isShared(n));
   if (hadFocus) focusPicked(); else tree.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
 }
-export const focusPicked = () => tree.querySelector('[aria-selected=true]')?.focus();
+// (the code, when that's the tab that's open: it passes on the keys that change what's picked)
+export const focusPicked = () => (tree.checkVisibility() ? tree.querySelector('[aria-selected=true]') : document.getElementById('code'))?.focus({ preventScroll: !tree.checkVisibility() });
+export function keysFromCode(e) { if (['Delete', 'Enter'].includes(e.key) || (e.metaKey && e.key === 'Backspace') || (e.shiftKey && ARROWS[e.key])) keys(e); }
 const topOf = (id) => { let f = find(page(), id); while (f?.parent) f = find(page(), f.parent.id); return f?.node.id ?? null; };
 function toggle(id) {
   const n = find(page(), id).node, open = !isOpen(n);

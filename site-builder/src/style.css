@@ -22,7 +22,7 @@ h2 { font-size: 1rem; margin: 0 0 8px; }
 h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--muted); }
 .hint, .about { color: var(--muted); font-size: 0.929rem; line-height: 1.45; margin: 5px 0 0; }
 
-#app { display: grid; height: 100vh; grid-template: auto minmax(0, 1fr) / min(24rem, 375px) minmax(0, 1fr) minmax(320px, 30%); }
+#app { display: grid; height: 100vh; grid-template: auto minmax(0, 1fr) / 35% minmax(0, 1fr) minmax(280px, 21%); } /* the same for every page. The page gets enough of a 1366px laptop that rows stay side by side */
 .top select { padding: 5px 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
 .top { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .tag { font-size: 0.929rem; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
@@ -30,10 +30,8 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .version { margin-right: 10px; }
 .saved { flex: 1 1 80px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Writing a page by hand: the code is as wide as the page beside it */
-#app.by-hand { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(290px, 24%); }
-
-.writing { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); border-right: 1px solid var(--line); }
+/* Writing a page by hand */
+.typing-file, .writing { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
 .write-head { padding: 10px 14px; }
 .write-head h2 { margin: 0; }
 .paper { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 0 40px; border-top: 1px solid var(--line); font: 1rem/1.6 ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace; letter-spacing: 0; word-spacing: 0; }
@@ -69,8 +67,13 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .tiles { display: flex; flex-wrap: wrap; gap: 6px; }
 .tile, .tree li { -webkit-touch-callout: none; user-select: none; }
 .tile { cursor: grab; padding: 3px 8px; }
-.outline { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 12px 14px; }
-.tools { display: flex; gap: 4px; margin-bottom: 8px; }
+.by-hand .add { display: none; }
+.panel-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; padding: 6px 14px 0 6px; border-bottom: 1px solid var(--line); }
+.panel-bar .tabs { padding: 0; border: 0; }
+.panel-bar .tabs button { padding: 6px 12px; font-weight: 600; }
+.panel-bar > button { padding: 3px 10px; margin-bottom: 5px; font-size: 0.929rem; }
+.outline, .typed-outline { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 10px 14px; }
+.tools { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
 .tools button { padding: 5px 9px; }
 .tree { list-style: none; margin: 0 -6px; padding: 2px 0; overflow-y: auto; flex: 1; min-height: 120px; }
 .tree li { position: relative; display: flex; align-items: center; gap: 7px; padding: .35rem 6px .35rem calc(4px + var(--depth) * 18px); border-radius: 6px; cursor: pointer; white-space: nowrap; }
@@ -107,24 +110,22 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .tree li[data-drop=after]::before { bottom: -1px; }
 
 .middle { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; padding: 10px 14px 14px; }
-/* One of a few: Edit, Code, Preview; and the widths in Preview */
+/* One of a few: the widths in Preview */
 .views { display: flex; flex: none; }
 .views button { border-radius: 0; margin-left: -1px; padding: 5px 11px; }
 .views button:first-child { border-radius: var(--radius) 0 0 var(--radius); }
 .views button:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
 .views button[aria-pressed=true] { position: relative; background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .top select { width: 9.5em; }
-.code-bar { flex: none; padding: 8px 14px 0; }
-.code-bar button { padding: 3px 10px; font-size: 0.929rem; }
-.props[data-page] { max-height: 62%; }
 #app[data-view=preview], #app[data-view=code] { grid-template-columns: minmax(0, 1fr); }
-#app[data-view=code].by-hand { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-[data-view=preview] :is(.left, .writing, .right, [data-do=look]), [data-view=code] :is(.left, .middle, .props, .code-bar) { display: none; }
-[data-view=code] .right { border: 0; }
+[data-view=preview] :is(.left, .right, [data-do=look]), [data-view=code] :is(.middle, .right, .add) { display: none; }
+[data-view=code] .left { border: 0; }
 [data-view=code] pre { font-size: 1rem; }
 [data-view=preview] .scroller { background: #dfe3ea; }
 [data-view=preview] .sheet { margin: 0 auto; max-width: 100%; background: #fff; }
-.pages { display: flex; gap: 4px; overflow-x: auto; flex: none; border-bottom: 1px solid var(--line); position: relative; }
+.page-bar { display: flex; align-items: center; gap: 10px; flex: none; border-bottom: 1px solid var(--line); }
+.page-bar > button { flex: none; padding: 4px 12px; }
+.pages { display: flex; gap: 4px; overflow-x: auto; flex: 1; min-width: 0; align-self: end; position: relative; }
 .pages button { flex: none; max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-color: transparent; border-radius: var(--radius) var(--radius) 0 0; background: transparent; }
 .pages button[aria-current=page] { background: var(--panel); border-color: var(--line); border-bottom-color: var(--panel); font-weight: 700; }
 .pages [data-do=add-page] { color: var(--accent); font-weight: 600; }
@@ -187,7 +188,7 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .empty button { pointer-events: auto; }
 
 .right { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-left: 1px solid var(--line); }
-.props { padding: 12px 14px; max-height: 50%; overflow-y: auto; border-bottom: 1px solid var(--line); flex: none; }
+.props { flex: 1; min-height: 0; padding: 12px 14px; overflow-y: auto; }
 .props > button { margin-top: 12px; }
 .field { margin: 12px 0 0; padding: 0; border: 0; }
 .flow { margin: 6px 0 0; font-size: 0.929rem; font-weight: 600; color: #3f4f80; }
@@ -227,10 +228,9 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .own { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .own .field { margin: 0; }
 .own input[type=color] { width: 100%; height: 32px; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); cursor: pointer; }
-.codebox { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 12px 0 0; }
-.right.no-code .props { max-height: none; border: 0; }
-.codebox h2, .codebox .hint { margin-left: 14px; margin-right: 14px; }
-.codebox .hint { margin-bottom: 8px; }
+.codebox { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 4px 0 0; }
+.codebox > .hint { margin-left: 14px; margin-right: 14px; }
+.codebox > .hint { margin-bottom: 8px; }
 .tabs { display: flex; gap: 4px; padding: 0 14px; border-bottom: 1px solid var(--line); }
 .tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 5px 8px; color: var(--muted); }
 .tabs button[aria-selected=true] { border-color: var(--accent); color: var(--ink); font-weight: 600; }
