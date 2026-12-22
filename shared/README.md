@@ -8,5 +8,7 @@ when a second tool needs it, not before. Plain JavaScript modules, no dependenci
 | `zip.js` | writes a zip (stored) and reads one (stored or deflated) | App Builder (Save and Open, exports), Site Builder (Save, Open, Export website) |
 | `media.js` | `media:<id>` references, object URL registry, and `data:` URL <-> bytes helpers | Site Builder (uploads); App Builder to switch over next |
 | `media-store.js` | IndexedDB file store factory with 24-hour tidy-up and `data:` URL fallback | Site Builder (uploads); App Builder to switch over next |
+| `lesson.js` | finds a Waypoints lesson from a link, and reads the lesson file: sections, settings, hints, goals, quiz. No DOM; pass in `js-yaml` | App Builder (guided tutorials); Site Builder next |
+| `lesson-text.js` | a lesson's words as elements, never as HTML | App Builder (guided tutorials); Site Builder next |
 
-`zip.js` is tested by `app-builder/tests/zip.test.js`. Changes here run both tools' checks.
+`zip.js` is tested by `app-builder/tests/zip.test.js`, and `lesson.js` by `app-builder/tests/shared-lesson.test.js`. Changes here run both tools' checks.

@@ -15,6 +15,7 @@
 // Once a step is built, it points at what to try in the running app (a "Try it" tick, from the clip's expect: lines)
 // and then at the live value of any variable the step names, so students watch it change.
 import { h } from './dom.js';
+import { markdown } from '../../../shared/lesson-text.js';
 import { ticks, mentionedVariables, clipUrls, pictureUrl, hintsOf, todo, missingUsed, partsOf, partAt, introOf, nextInstruction, whatsMissing, tested, testItems, testGaps } from '../edu/tutorial.js';
 import { COMPONENTS } from '../core/components.js';
 import { closest } from '../../../event-core/names.js';
@@ -941,40 +942,4 @@ function tryText(t) {
   const first = t.after ? `click ${t.after} in the app, then ` : '';
   if (!t.widget) return `Try it: ${first}check the app shows \u201C${t.contains}\u201D.`;
   return `Try it: ${first}check ${t.widget} changes${t.contains ? ` (in the lesson it showed \u201C${t.contains}\u201D)` : ''}.`;
-}
-
-// The lesson's Markdown, simply: paragraphs, numbered and bulleted lists, **bold**, *italic*, `code`, links.
-// Built as DOM nodes from text, never as HTML, so nothing in a lesson can run as code. Pictures are left out.
-export function markdown(src) {
-  const frag = document.createDocumentFragment();
-  const blocks = String(src || '').split(/\n\s*\n/);
-  for (const b of blocks) {
-    const lines = b.split('\n');
-    const kind = /^\s*\d+\.\s/.test(lines[0]) ? 'ol' : /^\s*[-*]\s/.test(lines[0]) ? 'ul' : 'p';
-    if (kind === 'p') { const txt = lines.join(' ').trim(); if (txt && !/^!\[[^\]]*\]\([^)]*\)$/.test(txt)) frag.append(h('p', {}, inline(txt))); continue; }
-    const list = h(kind, {});
-    for (const line of lines) {
-      const m = line.match(kind === 'ol' ? /^\s*\d+\.\s+(.*)$/ : /^\s*[-*]\s+(.*)$/);
-      if (m) { list.append(h('li', {})); list.lastChild.dataset.src = m[1]; }
-      else if (list.lastChild) list.lastChild.dataset.src += ' ' + line.trim();
-    }
-    for (const li of list.children) { li.append(...inline(li.dataset.src)); delete li.dataset.src; }
-    frag.append(list);
-  }
-  return frag;
-}
-function inline(text) {
-  const out = [];
-  const re = /!\[[^\]]*\]\([^)]*\)|\*\*(.+?)\*\*|\*(.+?)\*|`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)/g;
-  let last = 0, m;
-  while ((m = re.exec(text))) {
-    out.push(text.slice(last, m.index));
-    if (m[1]) out.push(h('strong', {}, inline(m[1])));
-    else if (m[2]) out.push(h('em', {}, inline(m[2])));
-    else if (m[3]) out.push(h('code', {}, m[3]));
-    else if (m[4]) out.push(/^https?:\/\//.test(m[5]) ? h('a', { href: m[5], target: '_blank', rel: 'noopener' }, m[4]) : m[4]);
-    last = re.lastIndex;
-  }
-  out.push(text.slice(last));
-  return out;
 }
