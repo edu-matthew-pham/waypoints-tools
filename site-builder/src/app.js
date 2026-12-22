@@ -2,7 +2,7 @@
 import { h } from './ui/dom.js';
 import { mountOutline, renderOutline } from './ui/outline.js';
 import { mountPreview, renderPreview, showPicked } from './ui/preview.js';
-import { mountCode, renderCode, showPickedCode } from './ui/code.js';
+import { mountCode, renderCode, show, showPickedCode } from './ui/code.js';
 import { mountProps, renderProps } from './ui/props.js';
 import { canRedo, canUndo, load, onChange, page, redo, say, startExample, startNew, state, undo } from './state.js';
 import { siteFiles, zipName } from './core/generate.js';
@@ -21,7 +21,8 @@ function exportSite() {
 const undoB = h('button', { 'data-do': 'undo', title: 'Undo (Ctrl + Z)', onclick: undo }, 'Undo');
 const redoB = h('button', { 'data-do': 'redo', title: 'Redo (Ctrl + Y)', onclick: redo }, 'Redo');
 const saved = h('span', { class: 'saved' });
-const message = h('div', { class: 'message', role: 'status' });
+const words = h('span', { role: 'status' }), see = h('button', { type: 'button', 'data-do': 'see-css', onclick: () => { show('css'); clear(); } }, 'See them');
+const message = h('div', { class: 'message', hidden: true }, words, see);
 const left = h('section', { class: 'left', 'aria-label': 'Add and outline' }), middle = h('section', { class: 'middle', 'aria-label': 'Preview' });
 const props = h('div', { class: 'props' }), code = h('div', { class: 'codebox' });
 document.getElementById('app').append(
@@ -33,9 +34,11 @@ document.getElementById('app').append(
 mountOutline(left); mountPreview(middle, { onExample: startExample }); mountProps(props); mountCode(code);
 
 let fade;
+function clear() { state.message = state.css = words.textContent = ''; message.hidden = true; }
 function render(what) {
-  message.textContent = state.message;
-  clearTimeout(fade); fade = setTimeout(() => { message.textContent = state.message = ''; }, 6000);
+  words.textContent = [state.message, state.css].filter(Boolean).join(' '); message.hidden = !words.textContent;
+  see.hidden = !/^(Added|No new)/.test(state.css);
+  clearTimeout(fade); fade = setTimeout(clear, state.css ? 9000 : 6000);
   if (what === 'message') return;
   if (what === 'project') { renderPreview(); renderCode(); }
   renderOutline(); renderProps(); showPicked(); showPickedCode();

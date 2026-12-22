@@ -112,8 +112,10 @@ pre { margin: 0; flex: 1; min-height: 0; overflow: auto; padding: 6px 0; border-
 .c-tag { color: #1d4fc4; }
 .c-value { color: #a0441c; }
 
-.message { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); max-width: 90vw; padding: 9px 16px; border-radius: var(--radius); background: var(--ink); color: #fff; box-shadow: 0 4px 14px #0003; pointer-events: none; }
-.message:empty { display: none; }
+.message { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; width: max-content; max-width: min(90vw, 640px); padding: 9px 16px; border-radius: var(--radius); background: var(--ink); color: #fff; box-shadow: 0 4px 14px #0003; pointer-events: none; }
+.message button { flex: none; padding: 3px 10px; background: transparent; color: #fff; border-color: #8d97ad; pointer-events: auto; }
+.message button:hover { background: #fff2; }
+.message :focus-visible { outline-color: #fff; }
 
 /* Small screens: one column, in the order you'd use it */
 @media (max-width: 900px) {

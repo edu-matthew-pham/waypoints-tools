@@ -90,14 +90,14 @@ a {
   color: var(--link);
 }`;
 const SECTIONS = [
-  { types: ['image'], css: `/* Images: never wider than the space they're in */
+  { name: 'image', types: ['image'], css: `/* Images: never wider than the space they're in */
 img {
   display: block;
   max-width: 100%;
   height: auto;
   border-radius: var(--radius);
 }` },
-  { types: ['button'], css: `/* Button: a link that looks like a button */
+  { name: 'button', types: ['button'], css: `/* Button: a link that looks like a button */
 .button {
   display: inline-block;
   padding: 0.7rem 1.3rem;
@@ -111,7 +111,7 @@ img {
 .button:hover {
   text-decoration: underline;
 }` },
-  { types: ['hero'], css: `/* Component: Hero */
+  { name: 'hero', types: ['hero'], css: `/* Component: Hero */
 .hero {
   --link: var(--on-primary);
   margin-bottom: 2rem;
@@ -130,7 +130,7 @@ img {
 
 .hero p {
   max-width: 34rem;
-}`, variant: { when: (n) => n.props.layout === 'centred', css: `/* Hero, centred */
+}`, variant: { name: 'centred hero', when: (n) => n.props.layout === 'centred', css: `/* Hero, centred */
 .hero-centred {
   text-align: center;
 }
@@ -141,7 +141,7 @@ img {
   margin-left: auto;
   margin-right: auto;
 }` } },
-  { types: ['row', 'column'], css: `/* Layout: Row (side by side, all the same width) */
+  { name: 'row', types: ['row', 'column'], css: `/* Layout: Row (side by side, all the same width) */
 .row {
   display: grid;
   grid-auto-flow: column;
@@ -167,11 +167,11 @@ img {
   .row {
     grid-auto-flow: row;
   }
-}`, variant: { when: (n) => n.props.align === 'middle', css: `/* Row, middles lined up */
+}`, variant: { name: 'middle row', when: (n) => n.props.align === 'middle', css: `/* Row, middles lined up */
 .row-middle {
   align-items: center;
 }` } },
-  { types: ['cards', 'card'], css: `/* Component: Card row (as many cards side by side as fit) */
+  { name: 'card row', types: ['cards', 'card'], css: `/* Component: Card row (as many cards side by side as fit) */
 .card-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
@@ -184,13 +184,32 @@ img {
   border-radius: var(--radius);
   background: var(--soft);
 }` },
-  { types: ['footer'], css: `/* Component: Footer */
+  { name: 'footer', types: ['footer'], css: `/* Component: Footer */
 .site-footer {
   margin-top: 3rem;
   padding: 1rem 0;
   border-top: 3px solid var(--primary);
 }` },
 ];
+
+// Which sections a project uses, and how many things use each: Map(name -> count)
+export function cssInUse(project) {
+  const nodes = project.pages.flatMap((p) => [...walk(p)].map((f) => f.node)), out = new Map();
+  for (const s of SECTIONS) {
+    const used = nodes.filter((n) => s.types.includes(n.type)), varied = s.variant ? used.filter(s.variant.when) : [];
+    if (used.length) out.set(s.name, used.length);
+    if (varied.length) out.set(s.variant.name, varied.length);
+  }
+  return out;
+}
+// What a change did to style.css, in words: rules arrive with the first thing that needs them, and are shared after that
+export function cssNews(before, after) {
+  const list = (names) => names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0];
+  const came = [...after.keys()].filter((k) => !before.has(k)), went = [...before.keys()].filter((k) => !after.has(k));
+  const shared = [...after.keys()].filter((k) => before.has(k) && after.get(k) > before.get(k));
+  return [came.length && `Added the ${list(came)} rules to style.css.`, went.length && `Took the ${list(went)} rules out of style.css: nothing uses them now.`,
+    shared.length && !came.length && !went.length && `No new CSS: it shares the ${list(shared)} rules.`].filter(Boolean).join(' ');
+}
 
 // Lines of { text, types } (types: what in the outline that line styles; empty for the theme and whole-page rules).
 export function siteCss(project) {

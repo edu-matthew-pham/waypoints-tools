@@ -10,6 +10,7 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
   the outline. Press and hold to drag by touch.
 
 - **0.3.0** Rows and columns: 2 columns, 3 columns, picture + text; Put in a row; a block or inline note.
+- **0.3.1** Says when rules join or leave `style.css`, and when something shares rules that are already there.
 
 ## Next (v1)
 - Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now

@@ -5,7 +5,7 @@ import { HtmlValidate } from 'html-validate';
 import { LAYOUTS, TYPES } from '../src/core/types.js';
 import { PICTURES } from '../src/core/pictures.js';
 import { add, exampleProject, move, newProject, setProp, walk } from '../src/core/tree.js';
-import { cleanHref, linesToText, pageHtml, siteCss, siteFiles, zipName } from '../src/core/generate.js';
+import { cleanHref, cssInUse, cssNews, linesToText, pageHtml, siteCss, siteFiles, zipName } from '../src/core/generate.js';
 import { makeZip, readZip } from '../../shared/zip.js';
 
 // The HTML standard's own rules (html-validate's "standard" set)
@@ -106,4 +106,16 @@ test('rows and columns: valid, one set of rules however many there are, middles 
   assert.match(html(p), /<div class="row row-middle">\n {4}<img/);
   assert.equal(css(p).match(/^\.row \{/gm).length, 1); assert.match(css(p), /\.row-middle/);
   assert.doesNotMatch(css(newProject()), /\.row|\.column/);
+});
+
+test('what a change did to style.css, in words', () => {
+  const p = newProject(), page = p.pages[0];
+  const after = (fn) => { const was = cssInUse(p); fn(); return cssNews(was, cssInUse(p)); };
+  let row;
+  assert.equal(after(() => { row = add(page, null, 'row', 'columns2'); }), 'Added the row rules to style.css.');
+  assert.equal(after(() => add(page, null, 'row', 'columns3')), 'No new CSS: it shares the row rules.');
+  assert.equal(after(() => setProp(page, row.id, 'align', 'middle')), 'Added the middle row rules to style.css.');
+  assert.equal(after(() => add(page, null, 'heading')), '', 'plain elements have no rules of their own');
+  assert.equal(after(() => add(page, null, 'hero')), 'Added the button and hero rules to style.css.');
+  assert.equal(after(() => { page.children = []; }), 'Took the button, hero, row and middle row rules out of style.css: nothing uses them now.');
 });

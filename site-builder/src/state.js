@@ -1,4 +1,5 @@
 // The open project, what's picked, undo, and autosave. Views listen with onChange; only commit() changes the project.
+import { cssInUse, cssNews } from './core/generate.js';
 import { exampleProject, find, newProject, readProject } from './core/tree.js';
 
 const KEY = 'site-builder.project';
@@ -6,7 +7,7 @@ const listeners = [];
 export const onChange = (fn) => listeners.push(fn);
 const tell = (what) => listeners.forEach((fn) => fn(what));
 
-export const state = { project: newProject(), picked: null, message: '', saved: true };
+export const state = { project: newProject(), picked: null, message: '', css: '', saved: true }; // css: what the last change did to style.css
 export const page = () => state.project.pages[0]; // one page for now; the project already holds a list
 export const pickedNode = () => (state.picked && find(page(), state.picked)?.node) || null;
 
@@ -16,27 +17,28 @@ const restore = (s) => Object.assign(state, JSON.parse(s));
 
 // Change the project in fn. `key` joins typing in one box into one undo step.
 export function commit(fn, { key = null, message = '' } = {}) {
-  const before = snap();
+  const before = snap(), rules = cssInUse(state.project);
   fn();
   if (snap() === before) return;
   if (!key || key !== typing) { past.push(before); if (past.length > 100) past.shift(); }
-  future = []; typing = key; state.message = message;
+  future = []; typing = key; state.message = message; state.css = cssNews(rules, cssInUse(state.project));
   save(); tell('project');
 }
 export function pick(id, message = '') {
   typing = null;
-  state.message = message;
+  state.message = message; state.css = '';
   if (state.picked === id) return tell('message');
   state.picked = id; tell('picked');
 }
-export function say(message) { state.message = message; tell('message'); }
+export function say(message) { state.message = message; state.css = ''; tell('message'); }
 
 export const canUndo = () => past.length > 0;
 export const canRedo = () => future.length > 0;
 function step(from, to, message) {
   if (!from.length) return;
+  const rules = cssInUse(state.project);
   to.push(snap()); restore(from.pop());
-  typing = null; state.message = message;
+  typing = null; state.message = message; state.css = cssNews(rules, cssInUse(state.project));
   save(); tell('project');
 }
 export const undo = () => step(past, future, 'Undone.');

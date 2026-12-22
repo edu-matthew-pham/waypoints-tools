@@ -208,6 +208,22 @@ test('rows: put two things that are already there side by side, and undo that', 
   assert.deepEqual(p.errors, []);
 });
 
+test('adding the first of something says its rules joined style.css, and shows them', async () => {
+  const p = await open();
+  await p.click('.tile[data-layout=columns2]');
+  assert.match(await message(p), /Added the row rules to style\.css\./);
+  await p.click('[data-do=see-css]');
+  assert.equal(await p.getAttribute('[data-file=css]', 'aria-selected'), 'true');
+  assert.ok((await marked(p)).includes('.row {'));
+  assert.equal(await message(p), '');
+  await p.click('.tile[data-layout=columns3]');
+  assert.match(await message(p), /No new CSS: it shares the row rules\./);
+  await p.click('[data-do=undo]'); await p.click('[data-do=undo]');
+  assert.match(await message(p), /^Undone\. Took the row rules out of style\.css/);
+  assert.equal(await p.isVisible('[data-do=see-css]'), false);
+  assert.deepEqual(p.errors, []);
+});
+
 test('+ slots: add exactly there, with only what can go there; none of it in the code', async () => {
   const p = await open({ example: true });
   const hero = await frame(p).locator('.hero').boundingBox();
