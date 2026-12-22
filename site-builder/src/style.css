@@ -137,6 +137,17 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .looks label > span { display: block; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--radius); }
 .looks input:checked + span { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .looks input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 1px; }
+/* Each style as a tiny page, using the same variables as the student's style.css */
+.looks.style label > span { display: flex; gap: 10px; align-items: center; padding: 6px; }
+.looks small { display: block; font-size: 0.929rem; font-weight: 400; color: var(--muted); }
+.sketch { flex: none; display: grid; gap: 5px; width: 92px; height: 66px; padding: 5px; box-sizing: border-box; border: 1px solid #0003; background: var(--background); }
+.s-hero { display: flex; justify-content: space-between; align-items: center; padding: 0 5px; border-radius: calc(var(--radius) / 2); background: var(--hero-background); color: var(--hero-text); }
+.s-hero b { font: 700 17px/26px var(--heading-font); letter-spacing: 0; }
+.s-hero i { width: 22px; height: 9px; border-radius: calc(var(--radius) / 3); background: var(--button-background); }
+.s-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.s-cards span { padding: calc(var(--card-padding) / 8); border: var(--card-border); border-radius: calc(var(--radius) / 3); background: var(--card-background); }
+.s-cards i, .s-cards u { display: block; height: 11px; border-radius: calc(var(--radius) / 4); background: var(--primary); opacity: .45; }
+.s-cards u { height: 2px; margin-top: 3px; background: var(--text); }
 .dots { display: inline-flex; margin-right: 8px; vertical-align: -2px; }
 .dots i { width: 14px; height: 14px; border: 1px solid var(--muted); border-radius: 50%; margin-right: -4px; }
 .own { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

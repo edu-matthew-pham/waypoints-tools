@@ -20,20 +20,25 @@ const textField = (label, name, get, set, hint) => field(label, h('input', { typ
 
 // Style and colours for the whole site: start from one of each, then change parts of it
 const SAME = 'Only the top of style.css changed. The HTML is the same.';
+// A tiny page in a style, from the same variables style.css gets, in the site's colours now
+const paint = (el, style) => { const { colours, own } = state.project.look, v = lookVars({ style, colours, own: { primary: own.primary, accent: own.accent } });
+  for (const [k, x] of Object.entries({ ...v.colours, ...v.style })) el.style.setProperty('--' + k, x); };
+const sketch = (style) => { const el = h('span', { class: 'sketch', 'data-sketch': style, 'aria-hidden': 'true' }, h('span', { class: 's-hero' }, h('b', {}, 'Aa'), h('i', {})), h('span', { class: 's-cards' }, ...[1, 2, 3].map(() => h('span', {}, h('i', {}), h('u', {}))))); paint(el, style); return el; };
 function lookFields() {
   const { look } = state.project, now = lookVars(look);
   const change = (name, fn, message, key) => { commit(() => fn(state.project.look), { message, css: SAME, key }); if (!key) { renderProps(true); area.querySelector(`[name=${name}]${['style', 'colours'].includes(name) ? ':checked' : ''}`)?.focus(); } };
   const cards = (half, title, all, inside) => h('fieldset', { class: 'field looks ' + half }, h('legend', {}, title), ...Object.entries(all).map(([id, l]) => h('label', {},
-    h('input', { type: 'radio', name: half, value: id, checked: look[half] === id, onchange: () => change(half, (k) => choose(k, half, id), `${title}: ${l.label}.`) }), h('span', {}, ...inside(l)))));
+    h('input', { type: 'radio', name: half, value: id, checked: look[half] === id, onchange: () => change(half, (k) => choose(k, half, id), `${title}: ${l.label}.`) }), h('span', {}, ...inside(l, id)))));
   const colour = (label, name) => field(label, h('input', { type: 'color', name, value: now.colours[name], oninput: (e) => { change(name, (k) => { k.own[name] = e.target.value; }, `${label} changed.`, 'look' + name); note(); } }));
   const pickOne = (label, name, all, is) => field(label, h('select', { name, onchange: (e) => change(name, (k) => { k.own[name] = e.target.value; }, `${label} changed.`) },
     ...(Object.values(all).some(([, v]) => v === is) ? [] : [h('option', { value: '', selected: true, disabled: true }, 'From the style')]), ...Object.entries(all).map(([v, [text, css]]) => h('option', { value: v, selected: css === is }, text))));
+  const usesAccent = Object.values(STYLES[look.style].vars).some((v) => v.includes('--accent')); // no point offering a colour that shows nowhere
   const links = h('p', { class: 'hint', 'data-note': 'links' });
-  const note = () => { links.textContent = linksUseMain(state.project.look) ? '' : 'Links use the text colour: your main colour would be hard to read on this background.'; };
+  const note = () => { area.querySelectorAll('[data-sketch]').forEach((el) => paint(el, el.dataset.sketch)); links.textContent = linksUseMain(state.project.look) ? '' : 'Links use the text colour: your main colour would be hard to read on this background.'; };
   note();
-  return [cards('style', 'Style', STYLES, (l) => [h('strong', {}, l.label), ' ', l.about]),
+  return [cards('style', 'Style', STYLES, (l, id) => [sketch(id), h('span', {}, h('strong', {}, l.label), h('small', {}, l.about))]),
     cards('colours', 'Colours', COLOURS, (l) => [h('span', { class: 'dots', 'aria-hidden': 'true' }, ...['background', 'primary', 'accent'].map((k) => h('i', { style: 'background:' + l.vars[k] }))), l.label]),
-    h('fieldset', { class: 'field own' }, h('legend', {}, 'Make it yours'), colour('Main colour', 'primary'), colour('Accent colour', 'accent'),
+    h('fieldset', { class: 'field own' }, h('legend', {}, 'Make it yours'), colour('Main colour', 'primary'), usesAccent && colour('Accent colour', 'accent'),
       pickOne('Corners', 'corners', CORNERS, now.style.radius), pickOne('Headings', 'headings', HEADINGS, now.style['heading-font'])), links];
 }
 

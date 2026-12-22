@@ -8,8 +8,8 @@ export const STYLES = {
     font: SANS, 'heading-font': 'var(--font)', radius: '8px', 'hero-background': 'var(--soft)', 'hero-text': 'var(--text)', 'hero-padding': '3.5rem 2.5rem',
     'button-background': 'var(--primary)', 'button-text': 'var(--on-primary)', 'card-background': 'var(--background)', 'card-border': '1px solid var(--line)', 'card-padding': '1.25rem' } },
   editorial: { label: 'Editorial', about: 'Serif headings, square corners, no boxes. Suits writing, portfolios and exhibitions.', vars: {
-    font: SANS, 'heading-font': SERIF, radius: '0', 'hero-background': 'none', 'hero-text': 'var(--text)', 'hero-padding': '3.5rem 0',
-    'button-background': 'var(--primary)', 'button-text': 'var(--on-primary)', 'card-background': 'none', 'card-border': 'none', 'card-padding': '0' } },
+    font: SANS, 'heading-font': SERIF, radius: '0px', 'hero-background': 'none', 'hero-text': 'var(--text)', 'hero-padding': '3.5rem 0',
+    'button-background': 'var(--primary)', 'button-text': 'var(--on-primary)', 'card-background': 'none', 'card-border': 'none', 'card-padding': '0px' } },
   playful: { label: 'Playful', about: 'A solid banner, tinted cards, round corners. Suits clubs, events and younger readers.', vars: {
     font: SANS, 'heading-font': 'var(--font)', radius: '12px', 'hero-background': 'var(--primary)', 'hero-text': 'var(--on-primary)', 'hero-padding': '3.5rem 2.5rem',
     'button-background': 'var(--accent)', 'button-text': 'var(--on-accent)', 'card-background': 'var(--soft)', 'card-border': 'none', 'card-padding': '1.25rem' } },
@@ -21,7 +21,7 @@ export const COLOURS = {
   berry: { label: 'Berry', vars: { primary: '#8a2846', 'on-primary': '#ffffff', accent: '#f6b99d', 'on-accent': '#33202a', background: '#ffffff', soft: '#f9f1f2', line: '#e6d6d9', text: '#33202a' } },
   night: { label: 'Night', vars: { primary: '#8cc8ff', 'on-primary': '#0f1a23', accent: '#ffd166', 'on-accent': '#0f1a23', background: '#14202b', soft: '#1e2d3a', line: '#3a4b5a', text: '#e8eef2' } },
 };
-export const CORNERS = { square: ['Square', '0'], soft: ['Soft', '8px'], round: ['Round', '20px'] };
+export const CORNERS = { square: ['Square', '0px'], soft: ['Soft', '8px'], round: ['Round', '20px'] };
 export const HEADINGS = { plain: ['Plain', 'var(--font)'], serif: ['Serif', SERIF] };
 
 export const newLook = () => ({ style: 'clean', colours: 'ocean', own: {} });

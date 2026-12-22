@@ -488,13 +488,17 @@ test('choose a style and colours, make them yours, undo, and find them again', a
   await item(p, 'Grow').click();
   await p.click('[data-do=look]');
   const html = await codeText(p);
+  assert.equal(await p.locator('.props [name=accent]').count(), 0); // Clean doesn't use it
   await p.check('.props [name=style][value=playful]', { force: true });
+  assert.equal(await p.locator('.props [name=accent]').count(), 1);
   assert.deepEqual(await heroLook(), ['rgb(31, 78, 95)', 'rgb(255, 255, 255)', '12px']);
   assert.equal(await codeText(p), html);
   assert.match(await message(p), /^Style: Playful\. Only the top of style\.css changed/);
   await p.click('[data-do=see-css]'); assert.match(await codeText(p), /--radius: 12px;/);
   await p.check('.props [name=colours][value=night]', { force: true });
   await p.fill('.props [name=primary]', '#ffee00');
+  const drawn = (id) => p.$eval(`[data-sketch=${id}] .s-hero`, (el) => getComputedStyle(el).backgroundColor);
+  assert.deepEqual([await drawn('playful'), await drawn('editorial')], ['rgb(255, 238, 0)', 'rgba(0, 0, 0, 0)']); // the sketches follow the colours
   await p.selectOption('.props [name=corners]', 'round');
   assert.deepEqual(await heroLook(), ['rgb(255, 238, 0)', 'rgb(0, 0, 0)', '20px']);
   await p.reload();
