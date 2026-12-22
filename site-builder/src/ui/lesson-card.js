@@ -6,12 +6,14 @@ import { h } from './dom.js';
 import { markdown } from '../../../shared/lesson-text.js';
 import { buttonLook } from './lesson-buttons.js';
 import { isWritten } from '../core/generate.js';
+import { forgetGuide, guide, mountGuide } from './guide.js';
 import { lookAt } from '../core/lesson-checks.js';
 import { lessonLink } from '../lesson-link.js';
 import { onChange, openSettings, page, state } from '../state.js';
 
 let app, card, key, lesson = null, trouble = '', at = 0, done = new Set(), folded = false, again, hints = new Map(), hinting = false;
-let start = null, seen = {}, asked = '', news, timer; // start: the site the lesson began with; seen: how far each in-order check has got; asked: what Check my work said
+let start = null, seen = {}, asked = '', news, timer, guiding = true; // start: the site the lesson began with; seen: how far each in-order check has got; asked: what Check my work said
+const GUIDE = 'site-builder.guide'; // off stays off, in every lesson, until they turn it on
 const parse = (text) => new DOMParser().parseFromString(text, 'text/html');
 const keep = () => { try { localStorage.setItem(key, JSON.stringify({ step: lesson.steps[at].key, done: [...done], seen, folded })); } catch { /* this visit only */ } };
 
@@ -20,6 +22,8 @@ export function mountLesson(root, id) {
   card = h('aside', { class: 'step', 'aria-label': 'Lesson' }); app.querySelector('.right').after(card);
   news = h('p', { class: 'step-news', role: 'status' }); card.after(news);
   onChange((what) => { if (what !== 'project' || !lesson) return; clearTimeout(timer); if (isWritten(page())) timer = setTimeout(look, 700); else look(); }); // typing gets a pause, as mistake messages do
+  try { guiding = localStorage.getItem(GUIDE) !== 'off'; } catch { /* on */ }
+  mountGuide((check) => lookAt(check, { project: state.project, start, parse }).ok);
   folded = innerWidth <= 900; draw();
 }
 export function showLesson(l, first, restart) {
@@ -64,7 +68,7 @@ export function openedLesson(part) {
   if (!part) return '';
   if (!lesson || part.id !== lessonLink?.id) return ' It’s from a lesson. To carry on with the steps, open the lesson’s link, then open this file there.';
   done = new Set(part.done.filter((k) => lesson.steps.some((s) => s.key === k))); seen = part.seen; at = Math.max(0, lesson.steps.findIndex((s) => s.key === part.step));
-  hinting = false; asked = ''; hints.clear(); clearTimeout(timer); keep(); draw(); look(); return '';
+  hinting = false; asked = ''; hints.clear(); forgetGuide(); clearTimeout(timer); keep(); draw(); look(); return '';
 }
 
 function go(i) { at = i; hinting = false; asked = ''; news.textContent = ''; keep(); draw(); look(); card.querySelector('h2').focus({ preventScroll: true }); }
@@ -80,15 +84,15 @@ function draw() {
   }
   const { steps } = lesson, s = steps[at], count = `Step ${at + 1} of ${steps.length}`;
   const dots = h('div', { class: 'dots', role: 'group', 'aria-label': 'Steps' }, steps.map((x, i) => h('button', { type: 'button', class: done.has(x.key) ? 'ok' : '', 'aria-current': i === at ? 'step' : null, title: x.title, 'aria-label': `Step ${i + 1}: ${x.title}${done.has(x.key) ? ', done' : ''}`, onclick: () => { if (folded) folded = false; go(i); } })));
-  if (folded) return card.replaceChildren(h('header', {}, folder), dots, h('span', {}, `${count}: ${s.title}`));
+  if (folded) { guide(null); return card.replaceChildren(h('header', {}, folder), dots, h('span', {}, `${count}: ${s.title}`)); } // folded, there are no words for the ring to go with
   const tick = h('input', { type: 'checkbox', name: 'step-done', checked: done.has(s.key), onchange: () => { if (tick.checked) done.add(s.key); else done.delete(s.key); keep(); draw(); card.querySelector('[name=step-done]').focus(); } });
   const was = card.querySelector('main')?.scrollTop, same = card.dataset.step === s.key; card.dataset.step = s.key;
   const main = h('main', {}, hinting && hintBox(s), s.part && h('p', { class: 'part' }, s.part), h('h2', { tabindex: '-1' }, s.title), dots, h('div', { class: 'words' }, markdown(s.body, { full: true, button: buttonLook })), startAgain(), leave());
   card.replaceChildren(h('header', {}, h('b', {}, count), s.hints.length ? h('button', { type: 'button', 'data-do': 'hint', 'aria-expanded': String(hinting), onclick: () => { hinting = !hinting; draw(); card.querySelector('[data-do=hint]').focus(); card.querySelector('main').scrollTop = 0; } }, '💡 Hint') : null, folder), main,
     s.ticks ? h('div', { class: 'tick' + (done.has(s.key) ? ' ok' : '') }, h('span', { class: 'ring', 'aria-hidden': 'true' }), h('div', {}, h('span', {}, s.done), done.has(s.key) ? h('span', { class: 'unseen' }, ' Done.') : [asked && h('p', { role: 'status' }, asked), h('button', { type: 'button', 'data-do': 'check-work', onclick: checkWork }, 'Check my work')]))
       : h('label', { class: 'tick' }, tick, h('span', {}, s.done)), // always in view, however long the step is
-    h('footer', {}, h('button', { type: 'button', 'data-do': 'step-back', disabled: !at, onclick: () => go(at - 1) }, 'Back'), at < steps.length - 1 ? h('button', { type: 'button', class: done.has(s.key) ? 'main-button' : '', 'data-do': 'step-next', onclick: () => go(at + 1) }, 'Next') : h('span', {}, done.size === steps.length ? 'All done' : 'Last step')));
-  main.scrollTop = same ? was : 0;
+    h('footer', {}, h('button', { type: 'button', 'data-do': 'step-back', disabled: !at, onclick: () => go(at - 1) }, 'Back'), s.guide && h('button', { type: 'button', class: 'guide', 'data-do': 'guide', 'aria-pressed': String(guiding), title: guiding ? 'The ring shows where to go. Press to turn it off' : 'Show where to go, with a ring', onclick: () => { guiding = !guiding; try { localStorage.setItem(GUIDE, guiding ? 'on' : 'off'); } catch { /* this visit only */ } redraw(); } }, `Guide: ${guiding ? 'on' : 'off'}`), at < steps.length - 1 ? h('button', { type: 'button', class: done.has(s.key) ? 'main-button' : '', 'data-do': 'step-next', onclick: () => go(at + 1) }, 'Next') : h('span', {}, done.size === steps.length ? 'All done' : 'Last step')));
+  main.scrollTop = same ? was : 0; guide(s.guide && guiding && !done.has(s.key) ? s : null, card);
 }
 // One at a time, as on the lesson's page
 function hintBox(s) {
@@ -98,7 +102,7 @@ function hintBox(s) {
 function startAgain() {
   const b = h('button', { type: 'button', class: 'quiet', 'data-do': 'lesson-again', onclick: () => {
     if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Sure? Your work goes into Recent. Press again'; return; }
-    done.clear(); hints.clear(); seen = {}; asked = ''; at = 0; again(); keep(); draw(); card.querySelector('h2').focus({ preventScroll: true });
+    done.clear(); hints.clear(); forgetGuide(); seen = {}; asked = ''; at = 0; again(); keep(); draw(); card.querySelector('h2').focus({ preventScroll: true });
   } }, 'Start the lesson again');
   return b;
 }

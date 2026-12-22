@@ -29,13 +29,17 @@ export function readCheck(raw) {
   const rules = raw.needs ?? raw['in-order'], wrong = (what) => { throw new Error(`This lesson has a check Site Builder can’t read: ${what}.`); };
   if (!Object.hasOwn(PAGES, raw.page)) wrong('page is typed or built');
   if (!Array.isArray(rules) || !rules.length || (raw.needs && raw['in-order'])) wrong('it has one list, needs or in-order');
-  for (const r of rules) {
+  return { page: raw.page, [raw.needs ? 'needs' : 'order']: readRules(rules, wrong) };
+}
+// The parts of a check. says: each has a `say` (a guide's parts don't)
+export function readRules(rules, wrong, says = true) {
+  for (const r of [].concat(rules)) {
     const odd = Object.keys(r || {}).find((k) => !WORDS.includes(k));
     if (odd) wrong(`it doesn’t know “${odd}”`);
     if (!r?.has === !r?.changed) wrong('each part says has or changed');
-    if (!r.say) wrong('each part has a say');
+    if (says && !r.say) wrong('each part has a say');
   }
-  return { page: raw.page, [raw.needs ? 'needs' : 'order']: rules };
+  return [].concat(rules);
 }
 
 // Everything on a page in the order it comes, each with what it's in: { node, within: [outermost … nearest] }. The menu made for
