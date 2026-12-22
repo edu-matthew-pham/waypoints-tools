@@ -1,7 +1,7 @@
 // Save, Open and Recent. Where the browser allows it (Chrome, Edge), Save asks where once and then updates that same file;
 // elsewhere it downloads a file each time. Each open site has a key, so Undo after opening another can't save over its file.
 import { h } from './dom.js';
-import { saveName, saveText, savesAsZip } from '../core/file.js';
+import { MOST, saveName, saveText, savesAsZip, sizeNote } from '../core/file.js';
 import { walk } from '../core/tree.js';
 import { brief } from '../core/types.js';
 import { loadMedia } from '../media.js';
@@ -28,13 +28,13 @@ export async function save({ as = false } = {}) {
     say(zip ? 'This site now has uploaded pictures, so it saves as a .site.zip: choose where.' : 'This site no longer has uploaded pictures, so it saves as a .site.json: choose where.');
   }
   const built = await buildSave(state.project);
-  const miss = built.missing ? ` (${built.missing === 1 ? '1 picture was' : built.missing + ' pictures were'} missing from this browser.)` : '';
+  const miss = built.missing ? ` (${built.missing === 1 ? '1 picture was' : built.missing + ' pictures were'} missing from this browser.)` : '', size = sizeNote(typeof built.data === 'string' ? new Blob([built.data]).size : built.data.length);
   if (!handle && window.showSaveFilePicker) {
     try { handle = await window.showSaveFilePicker({ suggestedName: as && known && known.zip === zip ? known.name : built.filename, types: zip ? ZIP_TYPE : JSON_TYPE }); } catch (e) {
       if (e?.name === 'AbortError') return; // closed the box
     }
   }
-  if (!handle) return download(key, built, text, miss);
+  if (!handle) return download(key, built, text, size + miss);
   try {
     if ((await handle.queryPermission?.({ mode: 'readwrite' })) === 'prompt') await handle.requestPermission({ mode: 'readwrite' });
     const w = await handle.createWritable();
@@ -44,7 +44,7 @@ export async function save({ as = false } = {}) {
     return say('That file couldn’t be saved to. Press Save to choose where.');
   }
   files.set(key, { handle, name: handle.name, text, zip });
-  tellSaved(`Saved to ${handle.name}.${miss}`);
+  tellSaved(`Saved to ${handle.name}.${size}${miss}`);
 }
 function download(key, built, text, miss = '') {
   const url = URL.createObjectURL(new Blob([built.data], { type: built.type }));
@@ -67,8 +67,7 @@ export async function open() {
 async function read(file, handle) {
   let result;
   try {
-    const max = file.name.toLowerCase().endsWith('.zip') ? 25e6 : 5e6;
-    if (file.size > max) throw new Error('That file is too big to be a Site Builder site.');
+    if (file.size > MOST) throw new Error('That file is too big to be a Site Builder site.');
     result = await readSiteFile(new Uint8Array(await file.arrayBuffer()));
   } catch (e) { return say(e.message); } // the site that's open is left alone
   await loadMedia(result.project);

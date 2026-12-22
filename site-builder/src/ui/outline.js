@@ -33,7 +33,7 @@ function words(n) {
   }
   if (n.type === 'html') {
     const first = String(n.props.html || '').split('\n').map((s) => s.trim()).find(Boolean) || '';
-    const bad = checkHtml(n.props.html || '').length;
+    const bad = checkHtml(n.props.html || '', undefined, state.project.uploads).length;
     if (bad) return h('span', { class: 'snip warn' }, `${bad === 1 ? '1 check' : bad + ' checks'}`);
     return h('span', { class: 'snip' }, brief(first, 16) || 'empty');
   }

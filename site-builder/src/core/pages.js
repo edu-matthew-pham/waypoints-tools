@@ -42,11 +42,14 @@ export function renamePage(project, id, name) {
   if (p === project.pages[0]) return;
   p.file = fileFor(project.pages.filter((x) => x !== p), name);
   if (p.file === was) return;
-  for (const q of project.pages) for (const { node } of walk(q)) {
-    const follow = (href) => { const [path, ...rest] = href.split('#'); return path === was ? [p.file, ...rest].join('#') : href; };
+  const follow = (href) => { const [path, ...rest] = href.split('#'); return path === was ? [p.file, ...rest].join('#') : href; };
+  const update = (node) => {
     if ('href' in node.props) node.props.href = follow(String(node.props.href ?? ''));
     if (RICH.includes(node.type)) node.props.text = changeLinks(node.props.text, follow);
-  }
+    (node.children || []).forEach(update);
+  };
+  for (const q of project.pages) q.children.forEach(update);
+  for (const c of project.components || []) update(c.template); // the next copy of a saved component too
 }
 
 const idsOn = (page) => (isWritten(page) ? [...tagsIn(page.html)].map((t) => t.attrs.id || (t.name === 'a' && t.attrs.name)).filter(Boolean) : [...walk(page)].map((f) => f.node.props.anchor).filter(Boolean));

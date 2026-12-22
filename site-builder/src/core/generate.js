@@ -480,4 +480,9 @@ export function usedApps(project) {
 export function pagesUsingApp(project, slug) {
   return project.pages.filter((p) => pageNodes(p, project.uploads, project.components).some((n) => n.type === 'app' && n.props.app === slug));
 }
+// Saved components that have an uploaded picture (`upload:<file>`) or an app (its slug) in them, so it isn't taken from under them
+export function componentsUsing(project, { picture, app }) {
+  const uses = (n) => [n, ...(n.type === 'html' ? usedIn(n.props.html, project.uploads, project.components) : [])].some((x) => (picture && x.type === 'image' && x.props.picture === picture) || (app && x.type === 'app' && x.props.app === app)) || (n.children || []).some(uses);
+  return (project.components || []).filter((c) => uses(c.template));
+}
 export const zipName = (project) => `${slug(project.name) || 'my-site'}-website.zip`;
