@@ -18,6 +18,8 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.5.0** Looks: a style (Clean, Editorial, Playful) and colours (Ocean, Forest, Berry, Night), then your own
   background and main colours (accent where a style uses it), corners and heading font on top. Only the variables at the top of `style.css` change.
 
+- **0.5.1** Two well-known palettes, Solarized and Nord; says when a style or colours have been changed, with a way back.
+
 ## Next (v1)
 - Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now
 - A layout view: the space each thing takes, with its padding and margin

@@ -148,6 +148,8 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .s-cards span { padding: calc(var(--card-padding) / 8); border: var(--card-border); border-radius: calc(var(--radius) / 3); background: var(--card-background); }
 .s-cards i, .s-cards u { display: block; height: 11px; border-radius: calc(var(--radius) / 4); background: var(--primary); opacity: .45; }
 .s-cards u { height: 2px; margin-top: 3px; background: var(--text); }
+.looks em { margin-left: 6px; font-weight: 400; color: var(--muted); }
+.looks .back { grid-column: 1 / -1; justify-self: start; padding: 4px 10px; font-size: 0.929rem; }
 .dots { display: inline-flex; margin-right: 8px; vertical-align: -2px; }
 .dots i { width: 14px; height: 14px; border: 1px solid var(--muted); border-radius: 50%; margin-right: -4px; }
 .own { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

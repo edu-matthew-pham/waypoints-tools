@@ -87,3 +87,8 @@ from it and never read back.
 ## Licence
 
 Same as App Builder for now (see the repository's LICENSE), subject to the Learning Waypoints IP discussion.
+
+## Credits
+Two palettes in `src/core/looks.js` come from open-source projects, both under the MIT licence:
+- **Solarized**, copyright (c) 2011 Ethan Schoonover
+- **Nord**, copyright (c) 2016-present Sven Greb, with its roles as set in daisyUI, copyright (c) 2020 Pouya Saadeghi

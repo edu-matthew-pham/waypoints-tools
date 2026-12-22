@@ -517,3 +517,20 @@ test('choose a style and colours, make them yours, undo, and find them again', a
   assert.equal(await p.inputValue('.props [name=primary]'), '#1f4e5f');
   assert.deepEqual(p.errors, []);
 });
+
+test('changed colours or style say so, and one button goes back', async () => {
+  const p = await open({ example: true });
+  await p.click('[data-do=look]');
+  const seen = (s) => p.isVisible(`.props ${s}`);
+  await p.check('.props [name=colours][value=solarized]', { force: true });
+  assert.ok(!(await seen('[data-changed=colours]')) && !(await seen('[data-back=colours]')));
+  await p.fill('.props [name=background]', '#ffffff'); await p.selectOption('.props [name=corners]', 'round');
+  assert.equal(await p.textContent('.props label:has([value=solarized])'), 'Solarizedchanged');
+  assert.ok(await seen('[data-changed=colours]') && await seen('[data-changed=style]'));
+  await p.click('.props [data-back=colours]');
+  assert.equal(await p.inputValue('.props [name=background]'), '#fdf6e3');
+  assert.ok(!(await seen('[data-back=colours]')) && await seen('[data-back=style]')); // the other half is left alone
+  await p.click('.props [data-back=style]');
+  assert.ok(!(await seen('[data-back=style]')));
+  assert.deepEqual(p.errors, []);
+});

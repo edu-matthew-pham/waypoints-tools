@@ -19,6 +19,9 @@ export const COLOURS = {
   ocean: { label: 'Ocean', vars: { primary: '#1f4e5f', 'on-primary': '#ffffff', accent: '#ffc857', 'on-accent': '#20302f', background: '#ffffff', soft: '#eef4f3', line: '#d5dfde', text: '#20302f' } },
   forest: { label: 'Forest', vars: { primary: '#2f5d3a', 'on-primary': '#ffffff', accent: '#e9b44c', 'on-accent': '#26301f', background: '#fdfcf8', soft: '#f1f0e6', line: '#dcdccb', text: '#26301f' } },
   berry: { label: 'Berry', vars: { primary: '#8a2846', 'on-primary': '#ffffff', accent: '#f6b99d', 'on-accent': '#33202a', background: '#ffffff', soft: '#f9f1f2', line: '#e6d6d9', text: '#33202a' } },
+  // Two well-known palettes, credited in README.md. Which colour does which job here is our choice.
+  solarized: { label: 'Solarized', vars: { primary: '#cb4b16', 'on-primary': '#ffffff', accent: '#073642', 'on-accent': '#fdf6e3', background: '#fdf6e3', soft: '#eee8d5', line: '#d9d2bd', text: '#073642' } },
+  nord: { label: 'Nord', vars: { primary: '#5e81ac', 'on-primary': '#03060b', accent: '#88c0d0', 'on-accent': '#070d10', background: '#eceff4', soft: '#e5e9f0', line: '#d8dee9', text: '#2e3440' } },
   night: { label: 'Night', vars: { primary: '#8cc8ff', 'on-primary': '#0f1a23', accent: '#ffd166', 'on-accent': '#0f1a23', background: '#14202b', soft: '#1e2d3a', line: '#3a4b5a', text: '#e8eef2' } },
 };
 export const CORNERS = { square: ['Square', '0px'], soft: ['Soft', '8px'], round: ['Round', '20px'] };
@@ -65,6 +68,8 @@ export function lookVars({ style, colours, own }) {
   if (own.headings) s['heading-font'] = HEADINGS[own.headings][1];
   return { colours: c, style: s };
 }
+// Has the student changed this half ('style' or 'colours') from what they chose?
+export const changed = (look, half) => JSON.stringify(lookVars(look)[half]) !== JSON.stringify(lookVars({ ...look, own: {} })[half]);
 // Where the main colour is hard to see: on the background as words (links), or even as a shape (a button)
 export function mainShows(look) {
   const { colours: c } = lookVars(look), on = contrast(c.primary, c.background);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLOURS, STYLES, choose, contrast, lookVars, newLook, readLook } from '../src/core/looks.js';
+import { COLOURS, STYLES, changed, choose, contrast, lookVars, newLook, readLook } from '../src/core/looks.js';
 import { exampleProject, readProject } from '../src/core/tree.js';
 import { linesToText, pageHtml, siteCss } from '../src/core/generate.js';
 
@@ -46,4 +46,12 @@ test('reading a look: older sites keep theirs, and nothing odd gets into the CSS
     { style: 'clean', colours: 'ocean', own: { accent: '#ABCDEF', headings: 'serif' } });
   const kept = { style: 'editorial', colours: 'night', own: { primary: '#abcdef' } };
   assert.deepEqual(readLook(JSON.parse(JSON.stringify(kept))), kept);
+});
+
+test('knows when a half has been changed, and when it is back as it was', () => {
+  const look = newLook();
+  assert.ok(!changed(look, 'style') && !changed(look, 'colours'));
+  look.own.primary = '#123456'; assert.ok(changed(look, 'colours') && !changed(look, 'style'));
+  look.own.primary = COLOURS.ocean.vars.primary; look.own.corners = 'soft'; assert.ok(!changed(look, 'colours') && !changed(look, 'style')); // the same as Clean's own
+  look.own.corners = 'round'; assert.ok(changed(look, 'style'));
 });

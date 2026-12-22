@@ -2,7 +2,7 @@
 import { h } from './dom.js';
 import { TYPES, describe, holds } from '../core/types.js';
 import { PICTURES } from '../core/pictures.js';
-import { COLOURS, CORNERS, HEADINGS, STYLES, choose, lookVars, mainShows } from '../core/looks.js';
+import { COLOURS, CORNERS, HEADINGS, STYLES, changed, choose, lookVars, mainShows } from '../core/looks.js';
 import { find, putInRow, removeRow, rowPartners, setProp, walk } from '../core/tree.js';
 import { commit, page, pickedNode, say, state } from '../state.js';
 import { addNode } from './outline.js';
@@ -28,15 +28,17 @@ function lookFields() {
   const { look } = state.project, now = lookVars(look);
   const change = (name, fn, message, key) => { commit(() => fn(state.project.look), { message, css: SAME, key }); if (!key) { renderProps(true); area.querySelector(`[name=${name}]${['style', 'colours'].includes(name) ? ':checked' : ''}`)?.focus(); } };
   const cards = (half, title, all, inside) => h('fieldset', { class: 'field looks ' + half }, h('legend', {}, title), ...Object.entries(all).map(([id, l]) => h('label', {},
-    h('input', { type: 'radio', name: half, value: id, checked: look[half] === id, onchange: () => change(half, (k) => choose(k, half, id), `${title}: ${l.label}.`) }), h('span', {}, ...inside(l, id)))));
+    h('input', { type: 'radio', name: half, value: id, checked: look[half] === id, onchange: () => change(half, (k) => choose(k, half, id), `${title}: ${l.label}.`) }), h('span', {}, ...inside(l, id), look[half] === id && h('em', { 'data-changed': half }, 'changed')))),
+    h('button', { type: 'button', class: 'back', 'data-back': half, onclick: () => change(half, (k) => choose(k, half, k[half]), `Back to ${all[look[half]].label}.`) }, `Back to ${all[look[half]].label}`));
   const colour = (label, name) => field(label, h('input', { type: 'color', name, value: now.colours[name], oninput: (e) => { change(name, (k) => { k.own[name] = e.target.value; }, `${label} changed.`, 'look' + name); note(); } }));
   const pickOne = (label, name, all, is) => field(label, h('select', { name, onchange: (e) => change(name, (k) => { k.own[name] = e.target.value; }, `${label} changed.`) },
     ...(Object.values(all).some(([, v]) => v === is) ? [] : [h('option', { value: '', selected: true, disabled: true }, 'From the style')]), ...Object.entries(all).map(([v, [text, css]]) => h('option', { value: v, selected: css === is }, text))));
   const usesAccent = Object.values(STYLES[look.style].vars).some((v) => v.includes('--accent')); // no point offering a colour that shows nowhere
   const links = h('p', { class: 'hint', 'data-note': 'links' });
   const note = () => { area.querySelectorAll('[data-sketch]').forEach((el) => paint(el, el.dataset.sketch)); const see = mainShows(state.project.look);
-    links.textContent = [!see.links && 'Links use the text colour: your main colour would be hard to read on this background.', !see.shapes && 'Your main colour and background are close, so other things may be hard to spot too.'].filter(Boolean).join(' '); };
-  note();
+    for (const half of ['style', 'colours']) area.querySelectorAll(`[data-changed=${half}], [data-back=${half}]`).forEach((el) => { el.hidden = !changed(state.project.look, half); });
+    links.textContent = [!see.links && 'Links use the text colour: the main colour would be hard to read on this background.', !see.shapes && 'The main colour and background are close, so other things may be hard to spot too.'].filter(Boolean).join(' '); };
+  queueMicrotask(note); // once these are on the page
   return [cards('style', 'Style', STYLES, (l, id) => [sketch(id), h('span', {}, h('strong', {}, l.label), h('small', {}, l.about))]),
     cards('colours', 'Colours', COLOURS, (l) => [h('span', { class: 'dots', 'aria-hidden': 'true' }, ...['background', 'primary', 'accent'].map((k) => h('i', { style: 'background:' + l.vars[k] }))), l.label]),
     h('fieldset', { class: 'field own' }, h('legend', {}, 'Make it yours'), colour('Background', 'background'), colour('Main colour', 'primary'), usesAccent && colour('Accent colour', 'accent'),
