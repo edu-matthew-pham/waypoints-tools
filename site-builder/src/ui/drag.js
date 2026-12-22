@@ -4,7 +4,7 @@
 import { h } from './dom.js';
 import { LAYOUTS, TYPES, describe } from '../core/types.js';
 import { drop, dropAim, find } from '../core/tree.js';
-import { commit, page, say, state } from '../state.js';
+import { commit, page, pick, say, state } from '../state.js';
 
 const zones = []; // { el, aim(x, y, what, inside) -> { id, where } | { why } | { stay }, show(aim), clear() }
 export const addZone = (z) => zones.push(z);
@@ -20,15 +20,15 @@ export function dragFrom(el, getWhat) {
     if (e.button || now || !e.isPrimary) return;
     const what = getWhat(e);
     if (!what) return;
-    const touch = e.pointerType === 'touch', x0 = e.clientX, y0 = e.clientY;
-    let timer = touch ? setTimeout(() => begin(what, x0, y0, false), 350) : 0; // a finger that moves first is scrolling
+    const tile = e.target.closest('.tile'), touch = e.pointerType === 'touch', x0 = e.clientX, y0 = e.clientY;
+    let timer = touch ? setTimeout(() => begin(what, x0, y0, false, tile), 350) : 0; // a finger that moves first is scrolling
     const move = (m) => {
       if (m.pointerId !== e.pointerId) return;
       const far = Math.hypot(m.clientX - x0, m.clientY - y0);
       if (!now) {
         if (touch) { if (far > 8) done(); return; }
         if (far < 5) return;
-        begin(what, m.clientX, m.clientY, m.shiftKey);
+        begin(what, m.clientX, m.clientY, m.shiftKey, tile);
       }
       Object.assign(now, { x: m.clientX, y: m.clientY, shift: m.shiftKey }); aim();
     };
@@ -54,11 +54,13 @@ export function dragFrom(el, getWhat) {
 }
 
 const nodeOf = (what) => what.id && find(page(), what.id)?.node;
-function begin(what, x, y, shift) {
+function begin(what, x, y, shift, tile) {
   const n = nodeOf(what);
   if (what.id && !n) return;
-  now = { what, x, y, shift, zone: null, aim: null, ghost: h('div', { class: 'ghost' }, h('strong', {}, n ? describe(n) : (LAYOUTS[what.layout] || TYPES[what.type]).label), h('span'), h('small')) };
+  now = { what, x, y, shift, tile, zone: null, aim: null, ghost: h('div', { class: 'ghost' }, h('strong', {}, n ? describe(n) : (LAYOUTS[what.layout] || TYPES[what.type]).label), h('span'), h('small')) };
   document.body.append(now.ghost); document.body.classList.add('dragging');
+  if (n) { document.body.classList.add('moving'); pick(n.id); } // picked as soon as it's lifted, so it's clear what's moving
+  else now.tile?.classList.add('lifted');
   aim();
   const edge = () => { // near the top or bottom of a list or the preview, scroll it
     if (!now) return;
@@ -91,8 +93,8 @@ function aim() {
   ghost.style.transform = `translate(${Math.max(4, Math.min(x + 14, innerWidth - w - 6))}px, ${Math.max(4, Math.min(y + 16, innerHeight - tall - 6))}px)`;
 }
 function end() {
-  cancelAnimationFrame(now.frame); now.zone?.clear(); now.ghost.remove(); now = null;
-  document.body.classList.remove('dragging');
+  cancelAnimationFrame(now.frame); now.zone?.clear(); now.ghost.remove(); now.tile?.classList.remove('lifted'); now = null;
+  document.body.classList.remove('dragging', 'moving');
   // the click that follows letting go isn't a click on something
   const eat = (e) => { e.stopPropagation(); e.preventDefault(); };
   addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat, true), 50);

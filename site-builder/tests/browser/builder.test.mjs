@@ -224,6 +224,25 @@ test('adding the first of something says its rules joined style.css, and shows t
   assert.deepEqual(p.errors, []);
 });
 
+test('what is dragged is picked from the moment it lifts, everywhere, and the preview stays put', async () => {
+  const p = await open({ example: true }); // the hero is taller than what's left of the window, so picking it could scroll
+  await p.locator('.scroller').evaluate((s) => { s.scrollTop = 150; });
+  const from = await centre(p.locator('.handle', { hasText: 'Card row' }));
+  await carry(p, from, from.x - 60, from.y + 60);
+  assert.equal(await picked(p), 'Card row|');
+  assert.equal(await p.textContent('.pickbox'), 'Card row'); assert.ok((await marked(p)).includes('<!-- Component: Card row -->'));
+  assert.equal(await p.locator('.scroller').evaluate((s) => s.scrollTop), 150);
+  assert.ok(await p.locator('body.moving').count());
+  await p.keyboard.press('Escape'); await letGo(p);
+  assert.equal(await picked(p), 'Card row|', 'still picked, put back'); assert.equal(await p.locator('body.moving').count(), 0);
+  // from Add, it's the tile that shows; what was picked isn't the thing moving
+  const t = await centre(p.locator('.tile[data-add=image]'));
+  await carry(p, t, 700, 400);
+  assert.equal(await p.textContent('.tile.lifted'), 'Image'); assert.equal(await p.locator('body.moving').count(), 0);
+  await p.keyboard.press('Escape'); await letGo(p);
+  assert.deepEqual(p.errors, []);
+});
+
 test('+ slots: add exactly there, with only what can go there; none of it in the code', async () => {
   const p = await open({ example: true });
   const hero = await frame(p).locator('.hero').boundingBox();

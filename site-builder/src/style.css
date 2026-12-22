@@ -76,6 +76,11 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .ghost small { color: #c6cde0; }
 .ghost small:empty { display: none; }
 .ghost.no { background: #8f2a1f; }
+/* What's being moved: faded where it was, until it lands */
+.moving .pickbox { background: #ffffff99; outline-style: dashed; }
+.moving .tree li[aria-selected=true] { outline: 2px dashed var(--accent); outline-offset: -2px; }
+.moving .tree li[aria-selected=true] > * { opacity: .55; }
+.tile.lifted { background: var(--accent-soft); border: 1px dashed var(--accent); }
 .dragging, .dragging * { cursor: grabbing !important; user-select: none !important; }
 .empty { position: absolute; inset: 0; pointer-events: none; display: grid; align-content: center; justify-items: center; text-align: center; padding: 20px; }
 .empty p { margin: 0 0 8px; }

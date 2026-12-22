@@ -4,6 +4,7 @@ import { mountOutline, renderOutline } from './ui/outline.js';
 import { mountPreview, renderPreview, showPicked } from './ui/preview.js';
 import { mountCode, renderCode, show, showPickedCode } from './ui/code.js';
 import { mountProps, renderProps } from './ui/props.js';
+import { dragging } from './ui/drag.js';
 import { canRedo, canUndo, load, onChange, page, redo, say, startExample, startNew, state, undo } from './state.js';
 import { siteFiles, zipName } from './core/generate.js';
 import { makeZip } from '../../shared/zip.js';
@@ -41,7 +42,7 @@ function render(what) {
   clearTimeout(fade); fade = setTimeout(clear, state.css ? 9000 : 6000);
   if (what === 'message') return;
   if (what === 'project') { renderPreview(); renderCode(); }
-  renderOutline(); renderProps(); showPicked(); showPickedCode();
+  renderOutline(); renderProps(); showPicked(!dragging()); showPickedCode(); // (the preview mustn't scroll away from what's just been lifted)
   undoB.disabled = !canUndo(); redoB.disabled = !canRedo();
   saved.textContent = !state.saved ? 'Not kept: this browser is blocking storage' : page().children.length ? 'Kept in this browser' : '';
 }
