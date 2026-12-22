@@ -75,3 +75,13 @@ test('one inside another of the same kind: nobody can say which was left open, s
   assert.equal(checkHtml('<section>\n<p>a</p>\n</section>\n<section>\n<p>b</p>')[0].lines, undefined);
   assert.deepEqual(checkHtml('<section>\n<section>\n<p>b</p>').map((x) => [x.line, x.lines]), [[1, undefined], [2, undefined]]);
 });
+
+test('a student’s own pictures: fine by name, and offered when a name is wrong', () => {
+  const own = [{ file: 'my-dog.jpg' }, { file: 'beach.png' }], says = (src, uploads = own) => checkHtml(`<img src="${src}" alt="x">`, undefined, uploads).map((f) => f.text).join();
+  assert.equal(says('images/my-dog.jpg'), ''); assert.equal(says('./images/beach.png'), ''); assert.equal(says('images/river.svg'), '');
+  for (const src of ['images/My Dog.JPG', 'my-dog.jpg', 'images/my-dog.png', 'images/my-dgo.jpg', 'images/my%20dog.jpg']) assert.match(says(src), /Did you mean images\/my-dog\.jpg\?$/, src);
+  assert.match(says('images/cat.jpg'), /Yours: images\/my-dog\.jpg and images\/beach\.png\. You can also use river, /);
+  assert.match(says('images/my-dog.jpg', []), /no picture called.*You can use river/); assert.match(says('images/my-dog.jpg', null), /no picture called/); // not in this site
+  assert.match(says('images/zebra.jpg', Array.from({ length: 9 }, (_, i) => ({ file: `holiday-${i}.jpg` }))), /holiday-8\.jpg and 4 more\./);
+  assert.match(says('images/.jpg', [{ file: 'picture.png' }]), /Yours: images\/picture\.png/);
+});

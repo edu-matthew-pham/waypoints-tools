@@ -53,3 +53,8 @@ test('files are kept when a site is opened again, and made safe if they were cha
   assert.deepEqual(files(readProject(JSON.parse(JSON.stringify(p)))), ['index.html', 'about-us.html', 'news.html']);
   p.pages[1].file = 'news.html'; p.pages[2].file = 'news.html'; assert.deepEqual(files(readProject(p)), ['index.html', 'news.html', 'news-2.html']);
 });
+
+test('a link to one of the student’s own pictures goes somewhere', () => {
+  const p = { ...exampleProject(), uploads: [{ file: 'dog.jpg', data: 'media:0011aabb', type: 'image/jpeg' }] }, [home] = p.pages;
+  assert.deepEqual(followLink(p, home, 'images/dog.jpg'), { file: 'images/dog.jpg' }); assert.match(followLink(p, home, 'images/cat.jpg').why, /no file/);
+});
