@@ -29,12 +29,15 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.8.1** From the first test reports: typing after adding, Enter and Backspace, two tabs, pictures missing from the download,
   links to any heading or row, and much better messages about typed HTML (48 examples in `tests/mistakes.js`).
 
+- **0.8.2** Edit, Code and Preview views, with phone and tablet widths (in place of Try it); new rules for where things land; ten
+  calmer pictures.
+
 ## Next (v1)
 - Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now
 - A layout view: the space each thing takes, with its padding and margin
 - A Markdown block that shows the HTML it becomes; read aloud
 - Navbar for built pages, filled in from the page list; gallery, text section, table, form
-- More layouts as they're asked for; preview widths; box-model panel
+- More layouts as they're asked for; box-model panel
 - Starter sites; section styles (plain, tinted, solid); a few open-licence fonts in the download; calmer pictures; picture uploads, the library and web links
 - My components (a shared look through a class); share by link; Google Drive; a zip file once pictures can be uploaded; learning and clean export; levels
 - App Builder apps in a page (`../app-builder/app-player.js`)

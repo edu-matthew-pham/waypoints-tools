@@ -7,7 +7,7 @@ const listeners = [];
 export const onChange = (fn) => listeners.push(fn);
 const tell = (what) => listeners.forEach((fn) => fn(what));
 
-export const state = { project: newProject(), picked: null, pageId: null, key: uid(), notice: '', message: '', css: '', saved: true }; // key: which site this is, for this visit; css: what the last change did to style.css
+export const state = { project: newProject(), picked: null, pageId: null, key: uid(), view: 'edit', notice: '', message: '', css: '', saved: true }; // key: which site this is, for this visit; css: what the last change did to style.css
 export const page = () => state.project.pages.find((p) => p.id === state.pageId) || state.project.pages[0]; // the one being worked on
 export const pickedNode = () => (state.picked && find(page(), state.picked)?.node) || null;
 
@@ -29,6 +29,8 @@ export function goToPage(id, message = '') {
   try { localStorage.setItem(KEY + '.page', id); } catch { /* opens on the home page */ }
   tell('page');
 }
+// Everything, only the code, or only the page as a visitor would use it
+export function setView(view) { state.view = view; typing = null; tell('view'); }
 export function pick(id, message = '') {
   typing = null;
   state.message = message; state.css = '';

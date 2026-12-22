@@ -89,7 +89,7 @@ test('CSS: theme first, only the parts in use, and a fourth card adds none', () 
 
 test('the zip holds exactly the generated files, and every file the page asks for', async () => {
   const p = exampleProject(), files = siteFiles(p);
-  assert.deepEqual(files.map((f) => f.name), ['index.html', 'css/style.css', 'images/plant.svg', 'images/book.svg', 'images/hills.svg']);
+  assert.deepEqual(files.map((f) => f.name), ['index.html', 'css/style.css', 'images/forest.svg', 'images/desk.svg', 'images/river.svg']);
   const back = await readZip(makeZip(files.map((f) => ({ name: f.name, bytes: new TextEncoder().encode(f.text) }))));
   for (const f of files) assert.equal(new TextDecoder().decode(back.get(f.name)), f.text);
   for (const [, path] of html(p).matchAll(/(?:src|href)="([^"#:]+)"/g)) assert.ok(back.has(path), path);

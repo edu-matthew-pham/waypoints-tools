@@ -1,7 +1,10 @@
 // The built-in pictures, drawn for Site Builder. Exported as real files in images/, so the page's code uses a real path.
+// The four below came first. Saved sites use them, so their names and drawings stay as they are.
+import { DRAWINGS } from './drawings.js';
 const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">\n${body}\n</svg>\n`;
 
 export const PICTURES = {
+  ...DRAWINGS,
   hills: { label: 'Hills', alt: 'Green hills under a morning sun', svg: svg(`  <rect width="640" height="400" fill="#cfe8ef"/>
   <circle cx="470" cy="120" r="52" fill="#ffc857"/>
   <path d="M0 270 Q160 130 340 260 T640 220 V400 H0Z" fill="#7fb08a"/>

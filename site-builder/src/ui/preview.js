@@ -6,7 +6,7 @@ import { isWritten, linesToText, pageHtml, siteCss } from '../core/generate.js';
 import { PICTURES, pictureNamed } from '../core/pictures.js';
 import { LAYOUTS, TYPES, holds, whyNot } from '../core/types.js';
 import { followLink } from '../core/pages.js';
-import { addAt, dropAim, find, remove, setProp, splitText, walk } from '../core/tree.js';
+import { addAt, cantHold, dropAim, find, remove, setProp, splitText, walk } from '../core/tree.js';
 import { addZone, dragFrom, dragging } from './drag.js';
 import { focusPicked } from './outline.js';
 import { kindOf } from './icons.js';
@@ -21,8 +21,9 @@ let outlines = true;
 try { outlines = localStorage.getItem(KEY) !== 'off'; } catch { /* storage blocked: on */ }
 // Trying the page out: links go where they say, and nothing can be changed. A page written by hand is always like this, as
 // it's changed in the code
-let trying = false, tryB, showingPage = null;
-const using = () => trying || isWritten(page());
+const WIDTHS = { full: ['Full width', ''], tablet: ['Tablet', '768px'], phone: ['Phone', '375px'] };
+let widths, sheet, showingPage = null;
+const using = () => state.view === 'preview' || isWritten(page());
 
 export function mountPreview(area, { onExample }) {
   // (and nothing is fetched from anywhere: the preview can only show what's already here)
@@ -44,18 +45,16 @@ export function mountPreview(area, { onExample }) {
   empty = h('div', { class: 'empty' }, h('p', {}, h('strong', {}, 'Your page is empty.')), h('p', {}, 'Add a heading to start, or something else from the left.'),
     example = h('button', { class: 'main-button', 'data-do': 'example', onclick: onExample }, 'Start with an example'),
     h('p', { class: 'or' }, 'Or type the code yourself, with this page beside it.'), h('button', { 'data-do': 'write', onclick: startWriting }, 'Write the HTML'));
-  scroller = h('div', { class: 'scroller' }, h('div', { class: 'sheet' }, frame, cover, empty));
+  sheet = h('div', { class: 'sheet' }, frame, cover, empty); scroller = h('div', { class: 'scroller' }, sheet);
   toggle = h('button', { 'data-do': 'outlines', 'aria-pressed': String(outlines), title: 'Show where each container is. Never part of your page.', onclick: () => {
     outlines = !outlines; toggle.setAttribute('aria-pressed', String(outlines));
     try { localStorage.setItem(KEY, outlines ? 'on' : 'off'); } catch { /* this visit only */ }
     renderPreview(); showPicked(false);
   } }, 'Outlines');
-  tryB = h('button', { 'data-do': 'try', 'aria-pressed': 'false', title: 'Use the page as a visitor would: links work, and nothing can be moved', onclick: () => {
-    trying = !trying; tryB.setAttribute('aria-pressed', String(trying)); if (trying) pick(null); renderPreview(); showPicked(false);
-  } }, 'Try it');
+  widths = h('div', { class: 'views widths', role: 'group', 'aria-label': 'Width' }, Object.entries(WIDTHS).map(([id, [text]]) => h('button', { 'data-width': id, 'aria-pressed': String(id === 'full'), onclick: () => setWidth(id) }, text)));
   const look = h('button', { 'data-do': 'look', title: 'Style and colours for the whole site', onclick: () => { pick(null); const now = document.querySelector('.props [name=style]:checked'); now?.focus({ preventScroll: true }); now?.closest('fieldset').scrollIntoView(); } }, 'Style');
   howTo = h('span', { class: 'hint' });
-  area.append(pageTabs(), h('div', { class: 'viewbar' }, toggle, look, tryB, howTo), scroller);
+  area.append(pageTabs(), h('div', { class: 'viewbar' }, toggle, look, widths, howTo), scroller);
   dragFrom(cover, (e) => {
     if (using() || e.target.closest('.plus, .slotmenu, .editor')) return null;
     closeMenu();
@@ -64,11 +63,17 @@ export function mountPreview(area, { onExample }) {
   });
   addZone(zone);
   addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target) && !cover.contains(e.target)) closeMenu(); });
-  onAdded((id) => { if (trying) tryB.click(); state.picked = id; showPicked(); startEdit(id); if (!edit) focusPicked(); });
+  onAdded((id) => { state.picked = id; showPicked(); startEdit(id); if (!edit) focusPicked(); });
   frame.addEventListener('load', () => { renderPreview(); showPicked(); });
   new ResizeObserver(() => { fit(); showPicked(false); }).observe(scroller);
 }
 
+let width = 'full';
+function setWidth(id) {
+  width = id;
+  for (const b of widths.children) b.setAttribute('aria-pressed', String(b.dataset.width === id));
+  sheet.style.width = state.view === 'preview' ? WIDTHS[id][1] : ''; fit();
+}
 export function renderPreview() {
   const doc = frame.contentDocument, styles = doc?.head?.querySelectorAll('style');
   if (styles?.length !== 2) return;
@@ -88,8 +93,9 @@ export function renderPreview() {
   empty.hidden = page().children.length > 0 || isWritten(page());
   for (const img of doc.images) if (!img.complete) img.onload = () => { fit(); showPicked(false); };
   example.hidden = state.project.pages.length > 1; // it's a whole site, so it would take the other pages' place
-  toggle.hidden = using(); tryB.hidden = isWritten(page()); cover.classList.toggle('using', using()); cover.classList.remove('over-link');
-  howTo.textContent = using() ? 'Click a link to try it.' : 'Double-click to type. Drag to move; Shift + drag goes inside.';
+  const alone = state.view === 'preview', to = alone ? WIDTHS[width][1] : '';
+  toggle.hidden = using(); widths.hidden = !alone; if (sheet.style.width !== to) sheet.style.width = to; cover.classList.toggle('using', using()); cover.classList.remove('over-link');
+  howTo.textContent = alone ? 'As a visitor sees it: links work. Escape goes back.' : using() ? 'Click a link to try it.' : 'Double-click to type. Drag to move. Shift changes where it lands.';
   howTo.title = howTo.textContent;
   renderTabs();
   if (showingPage !== page().id) { showingPage = page().id; endEdit(false); scroller.scrollTop = 0; }
@@ -136,7 +142,7 @@ const place = (r) => `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:
 
 export function showPicked(scroll = true) {
   const el = byId.get(state.picked);
-  box.hidden = !el || trying;
+  box.hidden = !el || state.view === 'preview';
   if (!el) return;
   const r = el.getBoundingClientRect();
   box.style.cssText = place(r);
@@ -272,7 +278,7 @@ const zone = {
     }
     const a = dropAim(page(), what, over, inside);
     if (a.near) return beside(nearest(kidsOf(a.near), x, y).id);
-    return a.where === 'beside' ? beside(a.id) : a;
+    return a.where === 'beside' ? beside(a.id) : { ...a, over };
   },
   show(a, following = false) {
     if (slot) hideSlot(true);
@@ -322,7 +328,7 @@ function hideSlot(at_once = false) {
 }
 function openMenu() {
   const parent = slot.parent ? find(page(), slot.parent).node.type : 'page', { index } = slot, into = slot.parent;
-  const choices = holds(parent).flatMap((type) => (type === 'row' ? Object.entries(LAYOUTS).map(([k, l]) => [type, l.label, k]) : [[type, TYPES[type].label]]));
+  const choices = holds(parent).filter((type) => !cantHold(page(), slot.parent ? find(page(), slot.parent).node : null, { type })).flatMap((type) => (type === 'row' ? Object.entries(LAYOUTS).map(([k, l]) => [type, l.label, k]) : [[type, TYPES[type].label]]));
   menu.replaceChildren(...choices.map(([type, label, layout]) => h('button', { role: 'menuitem', type: 'button', 'data-slot-add': layout || type, onclick: () => {
     closeMenu();
     commit(() => { state.picked = addAt(page(), type, into, index, layout).id; }, { message: `Added: ${label}.` });

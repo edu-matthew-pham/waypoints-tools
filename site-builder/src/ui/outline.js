@@ -125,7 +125,7 @@ function keys(e) {
   else if (e.key === 'Home') go(all[0]);
   else if (e.key === 'End') go(all.at(-1));
   else if (e.key === 'Delete') removeNode();
-  else if (e.key === 'Enter') document.querySelector('.props input, .props textarea, .props select')?.focus();
+  else if (e.key === 'Enter') { const box = document.querySelector('.props input, .props textarea, .props select'); if (box) box.focus(); else say(`${name(n)}: no settings of its own. Press → to go inside.`); }
   else return;
   e.preventDefault();
 }
@@ -151,13 +151,14 @@ const outlineZone = {
     const row = document.elementFromPoint(x, y)?.closest?.('.tree [role=treeitem]'), type = what.type || find(page(), what.id).node.type;
     if (!row?.dataset.id) { const why = whyNot('page', type); return why ? { why } : { id: null, where: 'inside' }; } // the Page row, or below them all
     const aim = dropAim(page(), what, row.dataset.id, inside);
+    if (aim.near && ['column', 'card'].includes(find(page(), aim.near).node.type)) return { id: aim.near, where: 'inside', over: aim.near };
     if (aim.near) { const kids = find(page(), aim.near).node.children; return { id: kids[0].id, where: 'before' }; } // on the card row itself: first in it
-    if (aim.where !== 'beside') return aim;
+    if (aim.where !== 'beside') return { ...aim, over: row.dataset.id };
     // the side comes from the row pointed at, or, when that's deep inside, from above or below the middle of the whole thing
     const all = rows(), at = all.findIndex((r) => r.dataset.id === aim.id), level = Number(all[at].getAttribute('aria-level'));
     let end = at;
     while (aim.id !== row.dataset.id && end + 1 < all.length && Number(all[end + 1].getAttribute('aria-level')) > level) end++;
-    return { id: aim.id, where: y < (all[at].getBoundingClientRect().top + all[end].getBoundingClientRect().bottom) / 2 ? 'before' : 'after' };
+    return { id: aim.id, over: row.dataset.id, where: y < (all[at].getBoundingClientRect().top + all[end].getBoundingClientRect().bottom) / 2 ? 'before' : 'after' };
   },
   show: mark,
   clear: () => mark(null),

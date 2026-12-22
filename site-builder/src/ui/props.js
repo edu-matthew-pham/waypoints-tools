@@ -80,6 +80,7 @@ export function renderProps(force = false) {
   if (!force && shown === key && area.contains(document.activeElement)) return;
   shown = key;
   if (!n) {
+    area.dataset.page = '';
     const p = page(), home = p === state.project.pages[0], file = h('code', { class: 'file' }, p.file);
     return area.replaceChildren(h('h2', {}, 'Page'), h('p', { class: 'about' }, isWritten(p) ? 'You’re writing this page’s HTML. To build one from components instead, add another page.' : 'Everything in the outline sits inside the page’s <body>.'),
       pageName(p, file, home), h('p', { class: 'hint file-line' }, 'File: ', file, home ? '. The home page is always index.html, the one a browser opens first.' : ''),
@@ -89,6 +90,7 @@ export function renderProps(force = false) {
       textField('Site name', 'name', () => state.project.name, (v) => commit(() => { state.project.name = v; }, { key: 'name' }), 'Used to name your download.'),
       ...lookFields());
   }
+  delete area.dataset.page;
   const t = TYPES[n.type], id = n.id;
   const set = (name) => (v) => { let refused = ''; commit(() => { refused = setProp(page(), id, name, v); }, { key: id + name }); if (refused) say(refused); };
   const make = (f) => {

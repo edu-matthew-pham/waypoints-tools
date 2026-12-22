@@ -79,6 +79,7 @@ function show() {
   const from = writtenAt(page())[0];
   const items = found.slice(0, MOST).map((f) => h('li', { class: f.tip ? 'tip' : '' }, h('button', { type: 'button', onclick: () => goTo(f.line) }, h('strong', {}, `${f.tip ? 'Tip, line' : 'Line'} ${f.line + from}`), ' ', f.text)));
   if (found.length > MOST) items.push(h('li', { class: 'hint' }, `And ${found.length - MOST} more. Fixing the first often clears others.`));
+  if (!box.value.trim()) items.push(h('li', {}, h('button', { type: 'button', 'data-do': 'build-instead', onclick: () => commit(() => { delete page().html; }, { message: 'Build the page from parts, or write it after all.' }) }, 'Build this page from parts instead')));
   const next = items.length || more ? items : [h('li', { class: 'hint' }, 'No common mistakes found.')];
   if (next.map((x) => x.textContent).join('|') !== [...list.children].map((x) => x.textContent).join('|')) list.replaceChildren(...next);
 }

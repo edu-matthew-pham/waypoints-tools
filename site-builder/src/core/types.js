@@ -11,6 +11,8 @@
 
 //   flow      'inline' if it sits in the line with its neighbours (everything else is a block, on its own line)
 
+import { PICTURES } from './pictures.js';
+
 const BASIC = ['heading', 'paragraph', 'image', 'list', 'link', 'button'];
 const WITH_ROWS = [...BASIC, 'row'];
 
@@ -29,7 +31,7 @@ export const TYPES = {
     label: 'Image', group: 'element', about: 'A picture, kept in the images folder beside your page.',
     fields: [{ name: 'picture', label: 'Picture', kind: 'picture' }, { name: 'alt', label: 'Description (alt text)', kind: 'text', hint: 'Read aloud to people who can’t see the picture. Say what matters in it.' },
       { name: 'decorative', label: 'Just decoration (nothing to describe)', kind: 'tick' }],
-    start: () => ({ props: { picture: 'hills', alt: 'Green hills under a morning sun', decorative: '' } }),
+    start: () => ({ props: picture('river') }),
   },
   list: {
     label: 'List', group: 'element', about: 'Bullet points, or numbered steps.', holds: ['item'],
@@ -73,12 +75,12 @@ export const TYPES = {
     label: 'Card row', group: 'component', component: 'Card row', about: 'Cards side by side. They wrap onto new lines on a small screen.', holds: ['card'],
     fields: [{ name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }],
     start: () => ({ props: { anchor: '' }, children: [
-      card('plant', 'A plant in a pot', 'First card'), card('book', 'An open book', 'Second card'), card('planet', 'A planet with a ring', 'Third card')] }),
+      card('forest', 'First card'), card('desk', 'Second card'), card('coast', 'Third card')] }),
   },
   card: {
     label: 'Card', about: 'A box for one idea.', holds: BASIC,
     fields: [],
-    start: () => card('hills', 'Green hills under a morning sun', 'New card'),
+    start: () => card('river', 'New card'),
   },
   footer: {
     label: 'Footer', group: 'component', component: 'Footer', about: 'The end of the page: who made it, and useful links.', holds: WITH_ROWS,
@@ -86,9 +88,10 @@ export const TYPES = {
     start: () => ({ props: { anchor: '' }, children: [{ type: 'paragraph', props: { text: 'Made by me' } }] }),
   },
 };
-function card(picture, alt, title) {
+function picture(id) { return { picture: id, alt: PICTURES[id].alt, decorative: '' }; }
+function card(id, title) {
   return { type: 'card', props: {}, children: [
-    { type: 'image', props: { picture, alt, decorative: '' } },
+    { type: 'image', props: picture(id) },
     { type: 'heading', props: { text: title, level: '2' } },
     { type: 'paragraph', props: { text: 'A sentence about it.' } }] };
 }
@@ -109,7 +112,7 @@ export const LAYOUTS = {
   columns2: { label: '2 columns', about: 'Two empty columns side by side, to fill.', start: () => ({ props: { align: 'top' }, children: [column(), column()] }) },
   columns3: { label: '3 columns', about: 'Three empty columns side by side, to fill.', start: () => ({ props: { align: 'top' }, children: [column(), column(), column()] }) },
   pictureText: { label: 'Picture + text', about: 'A picture with a heading and writing beside it.', start: () => ({ props: { align: 'middle' }, children: [
-    { type: 'image', props: { picture: 'hills', alt: 'Green hills under a morning sun', decorative: '' } },
+    { type: 'image', props: picture('river') },
     column({ type: 'heading', props: { text: 'New heading', level: '2' } }, { type: 'paragraph', props: { text: 'Write something here.' } })] }) },
 };
 

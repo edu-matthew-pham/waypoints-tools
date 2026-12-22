@@ -48,7 +48,7 @@ test('the common mistakes, each with one message on the right line', () => {
   one('<p />', 1, /doesn’t close itself/); one('<img src="images/hills.svg" alt=""></img>', 1, /doesn’t need closing/);
   one('<p>x</p>\n<!-- oops', 2, /comment is never closed/);
   one('<body>\n<p>x</p>\n</body>', 1, /already on your page/); one('<!DOCTYPE html>', 1, /already at the top/);
-  one('<img alt="x">', 1, /needs a src/); one('<img src="images/hills.svg">', 1, /Add alt=/); one('<img src="cat.png" alt="x">', 1, /no picture called cat\.png.*images\/hills\.svg/);
+  one('<img alt="x">', 1, /needs a src/); one('<img src="images/hills.svg">', 1, /Add alt=/); one('<img src="cat.png" alt="x">', 1, /no picture called cat\.png.*river.*written like images\/river\.svg/);
   one('<img src="https://a.b/c.png" alt="x">', 1, /other websites/);
   one('<a>x</a>', 1, /needs an href/); one('<script>if (a < b) {}</script>', 1, /don’t run/);
 });

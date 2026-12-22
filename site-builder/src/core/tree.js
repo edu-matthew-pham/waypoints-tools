@@ -34,7 +34,7 @@ export function exampleProject() {
   hero.children[1].props.text = 'We walk, draw and look after the bush behind the school, every Thursday at lunch.';
   Object.assign(hero.children[2].props, { text: 'See what we do', href: '#what-we-do' });
   cards.props.anchor = 'what-we-do';
-  [['plant', 'Grow', 'Raise seedlings and plant them out in winter.'], ['book', 'Record', 'Keep a field journal of what you find.'], ['hills', 'Explore', 'Take a longer walk once a term.']]
+  [['forest', 'Grow', 'Raise seedlings and plant them out in winter.'], ['desk', 'Record', 'Keep a field journal of what you find.'], ['river', 'Explore', 'Take a longer walk once a term.']]
     .forEach(([pic, title, text], i) => {
       const [img, h, para] = cards.children[i].children;
       Object.assign(img.props, { picture: pic, alt: PICTURES[pic].alt }); h.props.text = title; para.props.text = text;
@@ -58,21 +58,42 @@ export function find(page, id) {
 const typeOf = (parent) => (parent ? parent.type : 'page');
 const contains = (node, id) => node.id === id || (node.children || []).some((c) => contains(c, id));
 
-// Where a new `type` goes when `selectedId` is picked: inside it, or after it, or after whatever it's in.
-// Returns { parent, index } or { why }.
-export function placeFor(page, selectedId, type) {
-  const at = selectedId && find(page, selectedId);
-  if (at) {
-    if (!whyNot(at.node.type, type)) return { parent: at.node, index: at.node.children.length };
-    for (let f = at; f; f = f.parent && find(page, f.parent.id)) {
-      if (!whyNot(typeOf(f.parent), type)) return { parent: f.parent, index: f.index + 1 };
-    }
-    return { why: whyNot(at.node.type, type) };
+// '' if this can go straight inside `parent` (null = the page), or why not. On top of what HTML allows (whyNot), pages stay
+// shallow: a row can go in a column once, and only where the column is half the page. A site saved with more still opens.
+//   what: { type } for something new, { type, node } for something being moved
+export function cantHold(page, parent, { type, node = null }) {
+  const why = whyNot(typeOf(parent), type);
+  if (why) return why;
+  const rowIn = (n) => !!n && (n.children || []).some((c) => c.type === 'row' || rowIn(c));
+  if (type === 'row' && parent?.type === 'column') {
+    const row = find(page, parent.id)?.parent, out = row && find(page, row.id)?.parent;
+    if (out?.type === 'column') return 'This column can’t be split again. Add another row below.';
+    if (row && row.children.length > 2) return 'A third of the page is too narrow to split. Add another row below.';
+    if (rowIn(node)) return 'This row already has one inside it. Put it on the page.';
   }
-  const why = whyNot('page', type);
-  if (why) return { why };
-  const last = page.children.at(-1);
-  return { parent: null, index: page.children.length - (last?.type === 'footer' ? 1 : 0) }; // a footer stays last
+  if (parent?.type === 'row' && rowIn(node) && find(page, parent.id)?.parent?.type === 'column') return 'This has a row inside it, so it can’t go in a row that’s in a column.';
+  return '';
+}
+const chainOf = (page, id) => { const chain = []; for (let f = find(page, id); f; f = f.parent && find(page, f.parent.id)) chain.push(f); return chain; };
+// The outermost row around something that's in a column: where another row goes, below it
+const outerRow = (chain) => (chain.some((f) => f.node.type === 'column') ? chain.findLast((f) => f.node.type === 'row') : null);
+const SELF_CONTAINED = ['hero', 'footer'], OPEN = ['column', 'card']; // new things go after the first two, and into the others
+const footerLast = (page) => page.children.at(-1)?.type === 'footer';
+
+// Where a new `type` goes when `selectedId` is picked: inside it, or after it, or after whatever it's in.
+// Returns { parent, index } or { why }. A footer that's last stays last.
+export function placeFor(page, selectedId, type) {
+  const what = { type }, chain = selectedId ? chainOf(page, selectedId) : [], at = chain[0];
+  const place = (parent, index) => ({ parent, index: !parent && type !== 'footer' && footerLast(page) ? Math.min(index, page.children.length - 1) : index });
+  if (!at) { const why = whyNot('page', type); return why ? { why } : place(null, page.children.length); }
+  const outer = type === 'row' && outerRow(chain);
+  if (outer) return place(outer.parent, outer.index + 1);
+  if (at.node.type === 'row' && type !== 'column') { // fill its first empty column, or go below it
+    const gap = at.node.children.find((c) => c.type === 'column' && !c.children.length && !cantHold(page, c, what));
+    if (gap && type !== 'row') return { parent: gap, index: 0 };
+  } else if (!(SELF_CONTAINED.includes(at.node.type) && at.node.children.length) && !cantHold(page, at.node, what)) return { parent: at.node, index: at.node.children.length };
+  const next = chain.find((f) => !cantHold(page, f.parent, what));
+  return next ? place(next.parent, next.index + 1) : { why: whyNot(at.node.type, type) };
 }
 export function add(page, selectedId, type, layout) {
   const place = placeFor(page, selectedId, type);
@@ -82,28 +103,40 @@ export function add(page, selectedId, type, layout) {
   return n;
 }
 
-// The drag rule. Dragging lands beside what's pointed at; with Shift (inside = true) it lands inside it. Where on the thing
-// you point never changes which: it only picks the side. The one exception is an empty container, which has nothing in it
-// to be beside, so a plain drag goes in. If it can't go at that level, the nearest level out where it can is used.
-// Returns { id, where: 'inside' | 'beside' }, { near: id } (beside whichever of that container's children is nearest: a
-// card over the gap in a card row), { stay: true } (over itself), or { why }.
-export function dropAim(page, what, targetId, inside = false) {
-  const moving = what.id && find(page, what.id)?.node, type = moving ? moving.type : what.type;
-  const target = find(page, targetId);
+// The drag rule. What a plain drop does depends on what's pointed at; Shift (other = true) does the other one:
+//   column, card              inside, whether or not there's something in it   Shift: beside
+//   hero, footer, the rest    beside                                            Shift: inside
+//   a row, over a column      below the outer row                               Shift: inside, where a row can go
+// Pointing at something inside one of them lands beside that thing. Where on a thing you point only ever picks the side.
+// An empty container has nothing in it to be beside, so a plain drop goes in (not a row in a column, so nobody nests by
+// accident). If it can't go at that level, the nearest level out where it can is used.
+// Returns { id, where: 'inside' | 'beside' | 'after' }, { near: id } (beside whichever of that container's children is
+// nearest), { stay: true } (over itself), or { why }.
+export function dropAim(page, what, targetId, other = false) {
+  const node = (what.id && find(page, what.id)?.node) || null, type = node ? node.type : what.type, it = { type, node };
+  const chain = chainOf(page, targetId), target = chain[0];
   if (!target) return { why: 'That’s no longer on the page.' };
-  if (moving && contains(moving, targetId)) return { stay: true };
-  const chain = [];
-  for (let f = target; f; f = f.parent && find(page, f.parent.id)) chain.push(f);
-  if (inside) {
-    const into = chain.find((f) => !whyNot(f.node.type, type));
-    return into ? { id: into.node.id, where: 'inside' } : { why: whyNot(target.node.type, type) };
+  if (node && contains(node, targetId)) return { stay: true };
+  const { type: kind, children } = target.node, fits = !cantHold(page, target.node, it), column = type === 'row' && chain.find((f) => f.node.type === 'column');
+  if (column) {
+    if (!other) return { id: outerRow(chain).node.id, where: 'after' };
+    const why = cantHold(page, column.node, it);
+    return why ? { why } : { id: column.node.id, where: 'inside' };
   }
-  if (target.node.children?.length === 0 && !whyNot(target.node.type, type)) return { id: targetId, where: 'inside' };
-  const beside = chain.find((f) => !whyNot(typeOf(f.parent), type));
+  const opens = OPEN.includes(kind) && fits;
+  if (other && !opens) {
+    const into = chain.find((f) => !cantHold(page, f.node, it));
+    return into ? { id: into.node.id, where: 'inside' } : { why: whyNot(kind, type) };
+  }
+  if (!other && fits && !children.length) return { id: targetId, where: 'inside' };
+  if (!other && opens) return { near: targetId };
+  const beside = chain.find((f) => !cantHold(page, f.parent, it));
   if (beside) return { id: beside.node.id, where: 'beside' };
-  const near = chain.find((f) => f.node.children?.length && !whyNot(f.node.type, type));
+  const near = chain.find((f) => f.node.children?.length && !cantHold(page, f.node, it));
   return near ? { near: near.node.id } : { why: whyNot('page', type) };
 }
+// A footer that's last stays last: what would land after it goes just above
+export const aboveFooter = (page, what, aim) => (aim?.where === 'after' && footerLast(page) && aim.id === page.children.at(-1).id && (what.type || find(page, what.id)?.node.type) !== 'footer' ? { ...aim, where: 'before' } : aim);
 
 // Dropping beside or inside a node (targetId null = the page). where: before | after | inside. what: { id } or { type, layout? }
 export function dropPlace(page, what, targetId, where) {
@@ -114,7 +147,7 @@ export function dropPlace(page, what, targetId, where) {
   const t = find(page, targetId);
   if (!t) return { why: 'That’s no longer on the page.' };
   const parent = where === 'inside' ? t.node : t.parent;
-  const why = whyNot(typeOf(parent), type);
+  const why = cantHold(page, parent, { type, node: moving?.node });
   if (why) return { why };
   return { parent, index: where === 'inside' ? t.node.children.length : t.index + (where === 'after' ? 1 : 0) };
 }
@@ -126,7 +159,7 @@ export function drop(page, what, targetId, where) {
 // A new `type` at an exact place (a + slot). parentId null = the page.
 export function addAt(page, type, parentId, index, layout) {
   const parent = parentId ? find(page, parentId)?.node : null;
-  if ((parentId && !parent) || whyNot(typeOf(parent), type)) return null;
+  if ((parentId && !parent) || cantHold(page, parent, { type })) return null;
   return insert(page, newNode(type, layout), { parent, index });
 }
 const insert = (page, node, { parent, index }) => { (parent || page).children.splice(index, 0, node); return node; };
@@ -144,24 +177,25 @@ function relocate(page, id, { parent, index }) {
 export function movePlace(page, id, dir) {
   const f = find(page, id);
   if (!f) return { why: 'Pick something in the outline first.' };
-  const { node, parent, index, siblings } = f;
+  const { node, parent, index, siblings } = f, it = { type: node.type, node };
   if (dir === 'up' || dir === 'down') {
     const step = dir === 'up' ? -1 : 1;
     if (siblings[index + step]) return { parent, index: dir === 'up' ? index - 1 : index + 2 };
     const up = parent && find(page, parent.id), next = up?.siblings[up.index + step];
-    if (next?.type === parent?.type && next) return { parent: next, index: dir === 'up' ? next.children.length : 0 };
+    if (next?.type === parent?.type && next && !cantHold(page, next, it)) return { parent: next, index: dir === 'up' ? next.children.length : 0 };
     return { why: dir === 'up' ? 'It’s already at the top.' : 'It’s already at the bottom.' };
   }
   if (dir === 'in') {
     let into = siblings[index - 1];
     if (!into) return { why: 'There’s nothing above it to go inside.' };
-    const why = whyNot(into.type, node.type);
-    while (into && whyNot(into.type, node.type)) into = into.children?.at(-1);
+    const why = cantHold(page, into, it) || whyNot(into.type, node.type);
+    if (into.type === 'row' && into.children.at(-1)?.type === 'column') into = into.children.at(-1); // into its last column, not beside them
+    while (into && cantHold(page, into, it)) into = into.children?.at(-1);
     return into ? { parent: into, index: into.children.length } : { why };
   }
   if (!parent) return { why: 'It’s already straight on the page.' };
   for (let p = find(page, parent.id); p; p = p.parent && find(page, p.parent.id)) {
-    if (!whyNot(typeOf(p.parent), node.type)) return { parent: p.parent, index: p.index + 1 };
+    if (!cantHold(page, p.parent, it)) return { parent: p.parent, index: p.index + 1 };
   }
   return { why: whyNot('page', node.type) };
 }
@@ -188,7 +222,7 @@ export function duplicate(page, id) {
 // Putting things that are already there side by side: the neighbours this could share a new row with
 export function rowPartners(page, id) {
   const f = find(page, id);
-  if (!f || whyNot(typeOf(f.parent), 'row') || whyNot('row', f.node.type)) return [];
+  if (!f || cantHold(page, f.parent, { type: 'row' }) || whyNot('row', f.node.type)) return [];
   return [['above', f.siblings[f.index - 1]], ['below', f.siblings[f.index + 1]]].filter(([, n]) => n && !whyNot('row', n.type)).map(([where, node]) => ({ where, node }));
 }
 export function putInRow(page, id, partnerId) {

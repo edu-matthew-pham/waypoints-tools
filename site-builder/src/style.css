@@ -97,6 +97,23 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .tree li[data-drop=after]::before { bottom: -1px; }
 
 .middle { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; padding: 10px 14px 14px; }
+/* One of a few: Edit, Code, Preview; and the widths in Preview */
+.views { display: flex; flex: none; }
+.views button { border-radius: 0; margin-left: -1px; padding: 5px 11px; }
+.views button:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.views button:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.views button[aria-pressed=true] { position: relative; background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.top select { width: 9.5em; }
+.code-bar { flex: none; padding: 8px 14px 0; }
+.code-bar button { padding: 3px 10px; font-size: 0.929rem; }
+.props[data-page] { max-height: 62%; }
+#app[data-view=preview], #app[data-view=code] { grid-template-columns: minmax(0, 1fr); }
+#app[data-view=code].by-hand { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+[data-view=preview] :is(.left, .writing, .right, [data-do=look]), [data-view=code] :is(.left, .middle, .props, .code-bar) { display: none; }
+[data-view=code] .right { border: 0; }
+[data-view=code] pre { font-size: 1rem; }
+[data-view=preview] .scroller { background: #dfe3ea; }
+[data-view=preview] .sheet { margin: 0 auto; max-width: 100%; background: #fff; }
 .pages { display: flex; gap: 4px; overflow-x: auto; flex: none; border-bottom: 1px solid var(--line); position: relative; }
 .pages button { flex: none; max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-color: transparent; border-radius: var(--radius) var(--radius) 0 0; background: transparent; }
 .pages button[aria-current=page] { background: var(--panel); border-color: var(--line); border-bottom-color: var(--panel); font-weight: 700; }

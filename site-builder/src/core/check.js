@@ -4,7 +4,7 @@
 //   tip: it works, but there's a better way. Said once a page, not once each time.
 //   link(href): what's wrong with where a link goes, or '' (it knows the site's pages)
 // The examples it was written for are in tests/mistakes.js, many of them from real beginners' pages.
-import { PICTURES, pictureFile, pictureNamed } from './pictures.js';
+import { PICTURES, pictureNamed } from './pictures.js';
 
 const words = (s) => new Set(s.split(' '));
 const VOID = words('area base br col embed hr img input link meta source track wbr');
@@ -18,6 +18,7 @@ const CELLS = words('tr td th');
 const OPTIONAL = words('tbody thead tfoot tr td th dt dd option colgroup'); // may be left unclosed
 const HINTS = { image: 'img', picture: 'img', heading: 'h1', header1: 'h1', para: 'p', paragraph: 'p', text: 'p', link: 'a', bold: 'strong', italic: 'em', list: 'ul', item: 'li', bullet: 'li', line: 'hr', break: 'br', h: 'h1', pp: 'p', il: 'li', lu: 'ul', lo: 'ol', sp: 'p', imge: 'img', igm: 'img', figurecaption: 'figcaption' };
 const SLIPS = { scr: 'src', rsc: 'src', crs: 'src', scource: 'src', source: 'src', herf: 'href', hfer: 'href', hrf: 'href', hre: 'href', ref: 'href', calss: 'class', clas: 'class', clss: 'class' };
+const NAMES = Object.keys(PICTURES).join(', ').replace(/, ([^,]*)$/, ' and $1');
 const tag = (n) => `<${n}>`;
 
 export function checkHtml(html, link = () => '') {
@@ -187,11 +188,11 @@ export function checkHtml(html, link = () => '') {
   function image(at, t) {
     if (t.problem) return;
     const { src } = t.attrs;
-    if (!('src' in t.attrs) || src === '') say(at, '<img> needs a src: the picture to show, like src="images/hills.svg".');
+    if (!('src' in t.attrs) || src === '') say(at, '<img> needs a src: the picture to show, like src="images/river.svg".');
     else if (src === undefined) { /* misspelt, and said so */ }
-    else if (/^([a-z]:[\\/]|file:|\/(users|home)\/)/i.test(src)) say(at, 'This picture is on your own computer, so nobody else can see it. Use one from the images/ folder, like images/hills.svg.');
+    else if (/^([a-z]:[\\/]|file:|\/(users|home)\/)/i.test(src)) say(at, 'This picture is on your own computer, so nobody else can see it. Use one from the images/ folder, like images/river.svg.');
     else if (/^(https?:)?\/\//i.test(src)) say(at, 'Pictures from other websites don’t show in the preview yet. They will in your exported site.');
-    else if (!pictureNamed(src)) say(at, `There’s no picture called ${src.slice(0, 40)}. You can use: ${Object.keys(PICTURES).map(pictureFile).join(', ')}.`);
+    else if (!pictureNamed(src)) say(at, `There’s no picture called ${src.slice(0, 40)}. You can use ${NAMES}, written like images/river.svg.`);
     if (!('alt' in t.attrs)) bare.push(at);
   }
   function close(name, at, end) {

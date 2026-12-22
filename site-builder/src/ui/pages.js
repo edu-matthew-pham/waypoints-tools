@@ -1,7 +1,7 @@
 // The site's pages, as tabs above the preview. A tab's details (its name, file and so on) are in the panel on the right.
 import { h } from './dom.js';
 import { addPage } from '../core/pages.js';
-import { commit, goToPage, page, pick, state } from '../state.js';
+import { commit, goToPage, page, pick, setView, state } from '../state.js';
 
 let bar;
 export function pageTabs() {
@@ -21,6 +21,7 @@ export function renderTabs() {
   if (tab.offsetLeft < bar.scrollLeft || tab.offsetLeft + tab.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = tab.offsetLeft - 20;
 }
 function add() {
+  if (state.view !== 'edit') setView('edit'); // its name is asked for there
   commit(() => { state.pageId = addPage(state.project).id; state.picked = null; }, { message: 'New page. Give it a name on the right.' });
   const name = document.querySelector('.props [name=page-name]'); name?.focus(); name?.select();
 }

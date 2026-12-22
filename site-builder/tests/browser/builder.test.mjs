@@ -98,15 +98,16 @@ async function letGo(p, { shift = false } = {}) { await p.mouse.up(); if (shift)
 const middle = (b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 const centre = async (l) => middle(await l.boundingBox());
 
-test('dragging in the outline: beside, or inside with Shift, and a wrong place says why', async () => {
+test('dragging in the outline: into a card, or beside with Shift, and a wrong place says why', async () => {
   const p = await open({ example: true, view: [1366, 1100] });
   const card = p.locator('[role=treeitem][data-tag="article.card"]').first(), tile = (t) => p.locator(`.tile[data-add=${t}]`);
   const at = await centre(card);
-  // a list can't be beside a card, so a plain drag lands beside the whole card row; with Shift, inside the card
-  assert.equal((await carry(p, await centre(tile('list')), at.x, at.y)).text, 'Before Card row');
+  // a plain drag goes into a card; a list can't be beside a card, so with Shift it's beside the whole card row
+  assert.equal((await carry(p, await centre(tile('list')), at.x, at.y)).text, 'Inside Card “Grow”');
+  assert.equal(await p.textContent('.ghost small'), 'Hold Shift: beside Card row');
   await p.keyboard.down('Shift');
-  assert.equal(await p.textContent('.ghost span'), 'Inside Card “Grow”');
-  await letGo(p, { shift: true });
+  assert.equal(await p.textContent('.ghost span'), 'Before Card row');
+  await p.keyboard.up('Shift'); await letGo(p);
   assert.deepEqual((await outline(p)).slice(6, 13), ['3 Card', '4 Image', '4 Heading', '4 Paragraph', '4 List', '5 List item', '5 List item']);
   // a heading from one card to another
   const to = await item(p, 'Record').boundingBox();
@@ -128,7 +129,7 @@ test('dragging in the preview: what lands is always what the label said', async 
   await item(p, 'See what we do').click();
   await p.click('.tile[data-add=button]'); await p.click('.tile[data-add=link]'); await p.click('.tile[data-layout=pictureText]');
   await p.locator('[role=treeitem][data-tag="article.card"]').last().click();
-  for (let i = 0; i < 3; i++) { await item(p, ['Green hills', 'Explore', 'Take a longer'][i]).click(); await p.keyboard.press('Delete'); }
+  for (let i = 0; i < 3; i++) { await item(p, ['A river', 'Explore', 'Take a longer'][i]).click(); await p.keyboard.press('Delete'); }
   await p.locator('.scroller').evaluate((s) => { s.scrollTop = 0; });
   const area = await p.locator('.cover').boundingBox(), start = JSON.stringify(await saved(p)), seen = { before: 0, after: 0, inside: 0, none: 0 };
   const sources = [p.locator('.tile[data-add=paragraph]'), p.locator('.tile[data-layout=columns2]'), p.locator('.handle', { hasText: /^Column$/ }).first(), p.locator('.tile[data-add=hero]'), p.locator('.handle', { hasText: /^Card$/ }).first(), p.locator('.handle', { hasText: 'Footer' })];
@@ -140,7 +141,6 @@ test('dragging in the preview: what lands is always what the label said', async 
     const now = await saved(p), where = `${said.text} (shift ${shift}, ${fx.toFixed(2)}, ${fy.toFixed(2)})`;
     if (!said.where) { assert.equal(JSON.stringify(now), start, where); seen.none++; continue; }
     seen[said.where]++;
-    if (shift) assert.equal(said.where, 'inside', where);
     const list = (parent) => { for (const k of parent.children || []) { if (k.id === said.target) return { siblings: parent.children, node: k }; const r = list(k); if (r) return r; } return null; };
     const { siblings, node } = list(now), id = await p.$eval('[role=treeitem][aria-selected=true]', (r) => r.dataset.id);
     const landed = said.where === 'inside' ? node.children.at(-1) : siblings[siblings.indexOf(node) + (said.where === 'after' ? 1 : -1)];
@@ -256,8 +256,8 @@ test('the outline starts folded and short: big pieces, card headings, alt text m
   assert.equal(await heading.locator('.snip').textContent(), 'Come…'); assert.equal(await heading.locator('code').textContent(), 'h1');
   assert.match(await heading.getAttribute('aria-label'), /^Heading, Come outside with Bush Club, h1$/);
   await p.click('[data-do=fold-all]');
-  await item(p, 'A plant in a pot').click();
-  assert.equal(await p.locator('.tree [aria-selected=true] .snip.alt').textContent(), 'altA plant in…');
+  await item(p, 'Fir trees').click();
+  assert.equal(await p.locator('.tree [aria-selected=true] .snip.alt').textContent(), 'altFir trees…');
   await p.fill('.props [name=alt]', '');
   assert.equal(await p.locator('.tree [aria-selected=true] .snip.warn').textContent(), 'No description');
   await p.check('.props [name=decorative]');
@@ -438,7 +438,7 @@ test('typing in a box is one undo step; a used id is refused', async () => {
 
 test('changing the picture changes its built-in description, but not one the student wrote', async () => {
   const p = await open({ example: true });
-  await item(p, 'A plant in a pot').click();
+  await item(p, 'Fir trees').click();
   await p.check('.props [value=planet]', { force: true });
   assert.equal(await p.inputValue('.props [name=alt]'), 'A planet with a ring');
   await p.fill('.props [name=alt]', 'My planet');
@@ -673,8 +673,9 @@ test('two pages, one built and one typed, linked both ways, tried out and export
   // the button on Home goes to the new page, picked from the list
   await item(p, 'See what we do').click(); await p.selectOption('.props [name=place]', 'about-us.html'); assert.equal(await p.inputValue('.props [name=href]'), 'about-us.html');
   await clickIn(p, '.hero a'); assert.deepEqual(await tabs(p), ['*Home', 'About us']); // building: a click picks
-  await p.click('[data-do=try]'); assert.equal(await p.isVisible('.mark'), false);
-  await clickIn(p, '.hero a'); assert.deepEqual(await tabs(p), ['Home', '*About us']);
+  await p.click('[data-view=preview]'); assert.equal(await p.isVisible('.mark'), false); assert.equal(await p.isVisible('.tree'), false);
+  await clickIn(p, '.hero a'); assert.deepEqual(await tabs(p), ['Home', '*About us']); assert.equal(await p.isVisible('.writing'), false);
+  await p.keyboard.press('Escape'); assert.equal(await p.isVisible('.writing'), true);
   await p.click('.pages [data-page] >> nth=1'); await p.fill('.props [name=page-name]', 'Our team'); await p.press('.props [name=page-name]', 'Tab');
   await says(p, /A link typed by hand still goes to about-us\.html/);
   await p.click('.pages [data-page] >> nth=0'); await item(p, 'See what we do').click(); assert.equal(await p.inputValue('.props [name=href]'), 'our-team.html');
@@ -756,5 +757,33 @@ test('a heading or a row can be linked to, and pictures typed any way are in the
   assert.deepEqual(await frame(p).locator('img').evaluateAll((l) => l.map((i) => i.naturalWidth > 0)), [true, true, true]);
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=export]')]), got = await readZip(new Uint8Array(readFileSync(await d.path())));
   for (const n of ['hills', 'plant', 'book']) assert.ok(got.has(`images/${n}.svg`), n);
+  assert.deepEqual(p.errors, []);
+});
+
+test('views: edit, code and preview, with phone and tablet widths, and back to where you were', async () => {
+  const p = await open({ example: true }); await item(p, 'See what we do').click();
+  const wide = async (sel) => (await p.locator(sel).boundingBox()).width;
+  await p.click('[data-view=code]'); assert.ok(await wide('#code') > 1300); assert.equal(await p.isVisible('.sheet'), false); assert.deepEqual(await marked(p), ['<a class="button" href="#what-we-do">See what we do</a>']);
+  await p.click('[data-view=preview]'); assert.equal(await p.isVisible('#code'), false); assert.ok(await wide('.sheet') > 1300); assert.equal(await p.isVisible('.pickbox'), false);
+  await p.click('[data-width=phone]'); assert.equal(await wide('.sheet'), 375);
+  const cards = await frame(p).locator('.card').evaluateAll((l) => new Set(l.map((c) => c.getBoundingClientRect().left)).size); assert.equal(cards, 1, 'stacked, as on a phone');
+  await p.click('[data-width=tablet]'); assert.equal(await wide('.sheet'), 768);
+  await p.click('[data-do=add-page]'); assert.equal(await p.isVisible('.props [name=page-name]'), true); await p.click('[data-do=undo]'); await item(p, 'See what we do').click(); await p.click('[data-view=preview]');
+  await p.keyboard.press('Escape'); assert.equal(await picked(p), 'Button|See what we do'); assert.ok(await wide('.sheet') < 700); assert.equal(await p.isVisible('.pickbox'), true);
+  await p.click('[data-do=code]'); await p.click('[data-view=code]'); assert.equal(await p.isVisible('#code'), true); await p.click('[data-view=edit]'); assert.equal(await p.isVisible('#code'), false); // hidden in Edit only
+  await p.click('[data-do=new]'); await p.click('[data-do=write]'); await p.click('[data-view=code]'); assert.ok(await wide('.typing') > 700); assert.equal(await p.isVisible('.sheet'), false);
+  await typing(p).fill(''); await p.click('[data-do=build-instead]'); await p.click('[data-view=edit]'); assert.equal(await p.isVisible('[data-do=write]'), true);
+  assert.deepEqual(p.errors, []);
+});
+
+test('dropping: into a column that has something, after a hero, and the label says what Shift would do', async () => {
+  const p = await open(); await p.click('.tile[data-layout=columns2]'); await p.click('.tile[data-add=image]'); await p.click('[role=treeitem][data-tag="div.row"]'); await p.click('.tile[data-add=heading]'); await p.keyboard.press('Enter');
+  const drag = async (sel, to, shift) => { const t = await p.locator(sel).boundingBox(); await p.mouse.move(t.x + 20, t.y + 10); await p.mouse.down(); await p.mouse.move(to[0], to[1], { steps: 6 }); if (shift) await p.keyboard.down('Shift'); await p.waitForTimeout(60); const said = await p.locator('.ghost').innerText(); await p.mouse.up(); if (shift) await p.keyboard.up('Shift'); await p.waitForTimeout(60); return said; };
+  const at = async (sel, dx, dy) => { const b = await frame(p).locator(sel).boundingBox(); return [b.x + b.width * dx, b.y + b.height * dy]; };
+  const said = await drag('.tile[data-add=paragraph]', await at('.column >> nth=1', 0.5, 0.8)); assert.match(said, /After Heading[\s\S]*Hold Shift: beside Column/);
+  assert.equal((await saved(p)).children[0].children.length, 2); assert.deepEqual((await saved(p)).children[0].children[1].children.map((n) => n.type), ['heading', 'paragraph']);
+  assert.match(await drag('.tile[data-layout=columns2]', await at('.column >> nth=1', 0.5, 0.8)), /After Row[\s\S]*Hold Shift: inside Column/); assert.equal((await saved(p)).children.length, 2);
+  await p.click('[role=treeitem][data-id=""]'); await p.click('.tile[data-add=hero]'); await p.click('.tile[data-add=footer]'); await p.click('.tile[data-add=image]');
+  assert.deepEqual((await saved(p)).children.map((n) => n.type), ['row', 'row', 'hero', 'image', 'footer']);
   assert.deepEqual(p.errors, []);
 });

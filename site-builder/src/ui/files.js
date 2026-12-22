@@ -71,7 +71,7 @@ function firstHeading(project) {
 }
 // Recent: the last few sites this browser had open
 export function recentButton() {
-  const menu = h('div', { class: 'menu', role: 'menu', 'aria-label': 'Recent sites', hidden: true, onkeydown: keys });
+  const menu = h('div', { class: 'menu', role: 'menu', 'aria-label': 'Recent sites', hidden: true, tabindex: '-1', onkeydown: keys });
   const button = h('button', { 'data-do': 'recent', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: 'Sites you had open before, in this browser', onclick: () => (menu.hidden ? show() : hide()) }, 'Recent');
   const hide = (back) => { menu.hidden = true; button.setAttribute('aria-expanded', 'false'); if (back) button.focus(); };
   const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -79,7 +79,7 @@ export function recentButton() {
     const list = recentSites();
     menu.replaceChildren(...(list.length ? list.map((r, i) => h('button', { role: 'menuitem', type: 'button', onclick: () => { hide(true); openRecent(i); } }, h('strong', {}, r.name), h('small', {}, [firstHeading(r.project), when(r.at)].filter(Boolean).join(' · '))))
       : [h('p', { class: 'hint' }, 'Nothing yet. When you start or open another site, the one you had goes here.')]));
-    menu.hidden = false; button.setAttribute('aria-expanded', 'true'); menu.querySelector('button')?.focus();
+    menu.hidden = false; button.setAttribute('aria-expanded', 'true'); (menu.querySelector('button') || menu).focus();
   }
   function keys(e) {
     const all = [...menu.querySelectorAll('button')], at = all.indexOf(document.activeElement);

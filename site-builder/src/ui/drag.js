@@ -1,9 +1,9 @@
-// One drag for Add, the outline and the preview, so they all follow the same rule (core/tree.js dropAim): beside what's
-// pointed at, or inside it with Shift. Pointer events rather than the browser's own drag and drop: Shift can be read at any
+// One drag for Add, the outline and the preview, so they all follow the same rule (core/tree.js dropAim): what's pointed at
+// decides beside or inside, and Shift does the other one. Pointer events rather than the browser's own drag and drop: Shift can be read at any
 // moment, the label can say what will happen before letting go, and it works by touch (press and hold).
 import { h } from './dom.js';
 import { LAYOUTS, TYPES, describe } from '../core/types.js';
-import { drop, dropAim, find } from '../core/tree.js';
+import { aboveFooter, drop, dropAim, find } from '../core/tree.js';
 import { commit, page, pick, say, state } from '../state.js';
 
 const zones = []; // { el, aim(x, y, what, inside) -> { id, where } | { why } | { stay }, show(aim, following), clear() }
@@ -76,7 +76,7 @@ function begin(what, x, y, shift, tile) {
 function aim() {
   const { x, y, what, shift, ghost } = now;
   const zone = zones.find((z) => { const r = (z.scroller || z.el).getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }) || null;
-  const a = zone && zone.aim(x, y, what, shift);
+  const a = zone && aboveFooter(page(), what, zone.aim(x, y, what, shift));
   Object.assign(now, { zone, aim: a });
   const lands = !!a && 'where' in a;
   for (const z of zones) if (lands) z.show(a, z !== zone); else z.clear(); // in both places, so each shows what the other will do
@@ -84,8 +84,9 @@ function aim() {
   const text = !zone ? 'Drag it onto the page' : lands ? `${{ inside: 'Inside', before: 'Before', after: 'After' }[a.where]} ${describe(target)}` : a.stay ? 'Stays here' : a.why;
   ghost.children[1].textContent = text;
   // the tip shows only where Shift would really do something different
-  const over = !shift && zone && lands && a.over && dropAim(page(), what, a.over, true);
-  ghost.children[2].textContent = over?.where && over.id !== a.id && over.id !== find(page(), a.id)?.parent?.id ? `Hold Shift: inside ${describe(find(page(), over.id).node)}` : '';
+  const over = !shift && zone && a?.over && dropAim(page(), what, a.over, true), to = over?.where && find(page(), over.id);
+  const same = to && lands && over.where === 'inside' && (over.id === (a.where === 'inside' ? a.id : find(page(), a.id)?.parent?.id));
+  ghost.children[2].textContent = to && !same && over.id !== what.id ? `Hold Shift: ${over.where} ${describe(to.node)}` : '';
   ghost.classList.toggle('no', !!a?.why);
   ghost.dataset.where = lands ? a.where : ''; ghost.dataset.target = lands ? a.id ?? '' : '';
   const w = ghost.offsetWidth, tall = ghost.offsetHeight;

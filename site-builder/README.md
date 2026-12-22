@@ -27,23 +27,33 @@ HTML blocks.
 - On a built page, a link's destination is picked from a list or typed. Renaming a page updates links that match its file. HTML
   typed by hand is never changed; the student is told if it still uses the old name.
 - **A link counts as working only if it would in the exported site** (`src/core/pages.js`): `about.html` does, `about` and
-  `/about` don't, and the message suggests the right file. Clicking a link in the preview goes to that page: with **Try it** on
-  a built page, and always on a written one.
+  `/about` don't, and the message suggests the right file. Clicking a link in the preview goes to that page in **Preview**,
+  and always on a written page.
 - On a written page the student types their own menu, so they learn how one works.
 
 ## Using it
 
 - Click something in **Add** to put it inside, or after, what's picked. Or drag it into the
   outline or the preview.
-- **Dragging has one rule everywhere:** it lands **beside** what you point at, or **inside** it while **Shift** is held. The
-  label says which before you let go; Escape puts it back. By touch, press and hold first.
+- **Where things land depends on what you point at** (Matthew's standard for now; it can change with use):
+
+  | Pointing at | Plain drop, or a click in Add | With Shift |
+  |---|---|---|
+  | Hero, footer | after it | inside |
+  | Column, card | inside, even with something in it | beside, where allowed |
+  | A column, with a row | below the outer row | inside: once, and only in a row of two |
+  | Something inside one of them | beside that thing | inside what holds it |
+
+  The label says what will happen, and what Shift would do instead. A footer that's last stays last. Escape puts it back. By
+  touch, press and hold first. Sites saved with deeper nesting open unchanged; the limit is for new moves.
 - **Double-click words in the preview** to change them there; something just added opens for typing by itself. In a paragraph or list
   item, Enter starts another and Backspace on an empty one goes back. Elsewhere Enter finishes. Escape puts the words back.
 - **The outline starts folded,** so a page reads as its big pieces first; Open all shows everything. Each row has an icon
   (coloured by kind), its name, the first few words, and its tag in the code's own colours. Pictures show a small copy and
   their alt text, or "No description". Pointing at a row shows the thing in the preview.
 - **While dragging,** blue and dashed is what's moving, green is where it lands, in the outline and the preview at once.
-- **Code** hides or shows the code. **Easier reading** makes the builder's text larger with more space, on cream if they
+- **Edit, Code, Preview** (top bar): everything, only the code, or only the page as a visitor uses it, at full, tablet or phone
+  width. **Hide code** is for when the code is too much in Edit. **Easier reading** makes the builder's text larger with more space, on cream if they
   like; it never changes the student's page.
 - In the preview, dashed **outlines** show the containers (the button above turns them off). Drag one by its name, or point
   at a gap and press **+** to add something exactly there.
@@ -68,7 +78,7 @@ HTML blocks.
     src/core/pages.js      pages, their files, and where links go
     src/core/check.js      likely mistakes in typed HTML, in plain words
     src/core/file.js       the editable file: writing it, and reading one back
-    src/core/pictures.js   the four built-in pictures (drawn for this tool)
+    src/core/pictures.js   the built-in pictures (the ten newer ones are in drawings.js)
     src/state.js           the open project, what's picked, undo, autosave
     src/ui/                outline, preview, properties, code view
     src/ui/pages.js        the page tabs
@@ -92,10 +102,10 @@ true record: the code is made from it and never read back.
 ## Choices worth knowing
 
 - **Button is a link** (`<a class="button">`): it takes you somewhere. A real `<button>` needs behaviour, which comes later.
-- **Where you point never decides beside or inside.** Guessing from the edge or the middle is what makes drop lines
-  unreliable, so only Shift does (`dropAim` in `tree.js`). If something can't go at that level, the nearest level out where it
-  can is used. The one exception is an empty container, which takes a plain drop, as there's nothing in it to be beside. A
-  browser test drags to points all over the page and checks that what lands is what the label said.
+- **Where on a thing you point never decides beside or inside.** Guessing from the edge or the middle is what makes drop lines
+  unreliable, so the kind of thing decides, and Shift does the other one (`dropAim` in `tree.js`). If something can't go at that
+  level, the nearest level out where it can is used. An empty container takes a plain drop, as there's nothing in it to be
+  beside. A browser test drags to points all over the page and checks that what lands is what the label said.
 - **Block and inline are left to the browser.** Links and buttons sit side by side; headings and paragraphs stack. The drop
   line is upright or flat from where things really are, so it follows wrapping and narrow screens.
 - **Outlines, slots and lines are drawn over the preview**, never in the page, so they can't reach the code.
@@ -122,6 +132,9 @@ true record: the code is made from it and never read back.
 Same as App Builder for now (see the repository's LICENSE), subject to the Learning Waypoints IP discussion.
 
 ## Credits
+All the built-in pictures (`src/core/drawings.js` and `src/core/pictures.js`) were made for Site Builder with AI and are **CC0**:
+anyone can use them for anything, with no credit needed.
+
 Two palettes in `src/core/looks.js` come from open-source projects, both under the MIT licence:
 - **Solarized**, copyright (c) 2011 Ethan Schoonover
 - **Nord**, copyright (c) 2016-present Sven Greb, with its roles as set in daisyUI, copyright (c) 2020 Pouya Saadeghi
