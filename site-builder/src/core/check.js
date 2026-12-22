@@ -3,6 +3,7 @@
 //   checkHtml(text, link?) -> [{ line, text, tip? }] (lines count from 1): mistakes in line order, then tips
 //   tip: it works, but there's a better way. Said once a page, not once each time.
 //   unclosed: where the tag starts in the text, when a mistake left it open (structure.js uses it to say what ended up inside)
+//   lines: every line it could be about, when tags of the same kind are inside each other and any of them could be the one
 //   link(href): what's wrong with where a link goes, or '' (it knows the site's pages)
 // The examples it was written for are in tests/mistakes.js, many of them from real beginners' pages.
 import { PICTURES, pictureNamed } from './pictures.js';
@@ -23,7 +24,7 @@ const NAMES = Object.keys(PICTURES).join(', ').replace(/, ([^,]*)$/, ' and $1');
 const tag = (n) => `<${n}>`;
 
 export function checkHtml(html, link = () => '') {
-  const found = [], open = [], slipped = [], told = new Set(); // open: tags waiting to be closed; slipped: ones closed by something round them; told: tips given
+  const found = [], open = [], slipped = [], closed = [], told = new Set(); // open: tags waiting to be closed; closed: ones that were; slipped: ones closed by something round them; told: tips given
   const starts = [0]; for (let i = 0; i < html.length; i++) if (html[i] === '\n') starts.push(i + 1);
   const lineOf = (at) => { let a = 0, b = starts.length; while (b - a > 1) { const m = (a + b) >> 1; if (starts[m] <= at) a = m; else b = m; } return a + 1; };
   const say = (at, text) => { const f = { line: lineOf(at), text }; found.push(f); return f; };
@@ -79,7 +80,13 @@ export function checkHtml(html, link = () => '') {
     return found.map((f, k) => [f, k]).sort(([a, j], [b, k]) => !!a.tip - !!b.tip || a.line - b.line || j - k).map(([f]) => f);
   }
   // Something was never closed. Browsers finish a <p>, an <li> and a table cell themselves, so those are tips
-  function unclosed(t) { return leftOpen(say(t.at, `${tag(t.name)} is never closed. Add </${t.name}> after what’s in it.`), t.at); }
+  // With one inside another, the end that's there closes the inner one, whichever was meant, so nobody can say which it is
+  function unclosed(t) {
+    const others = closed.filter((c) => c.name === t.name && c.at > t.at), f = leftOpen(say(t.at, `${others.length ? `One of these ${tag(t.name)}s` : tag(t.name)} is never closed. Add </${t.name}> after what’s in it.`), t.at);
+    f.never = t.name;
+    if (others.length) f.lines = [...new Set([t, ...others].sort((a, b) => a.at - b.at).map((x) => lineOf(x.at)))];
+    return f;
+  }
   function leftOpen(f, at) { f.unclosed = at; return f; }
   function left(t) {
     if (t.unknown || t.unfinished) return null;
@@ -201,7 +208,7 @@ export function checkHtml(html, link = () => '') {
   function close(name, at, end) {
     if (VOID.has(name)) { if (name !== 'br') say(at, `${tag(name)} doesn’t need closing. Take out </${name}>.`); return; }
     const top = open.at(-1);
-    if (top?.name === name) { open.pop(); spare = null; return; }
+    if (top?.name === name) { closed.push(open.pop()); spare = null; return; }
     const k = open.findLastIndex((x) => x.name === name);
     if (k >= 0) {
       spare = null;
@@ -215,7 +222,7 @@ export function checkHtml(html, link = () => '') {
     const s = slipped.findLastIndex((x) => x.name === name);
     if (s >= 0) { // <b><i>…</b></i>
       const [x] = slipped.splice(s, 1);
-      x.said.line = lineOf(x.at2); x.said.text = `</${x.by}> and </${name}> are the wrong way round. Close ${tag(name)} first, as it was opened last.`;
+      delete x.said.lines; x.said.line = lineOf(x.at2); x.said.text = `</${x.by}> and </${name}> are the wrong way round. Close ${tag(name)} first, as it was opened last.`;
       return;
     }
     if (!KNOWN.has(name)) {
@@ -230,7 +237,7 @@ export function checkHtml(html, link = () => '') {
       if (!HEADINGS.has(top.name) || !HEADINGS.has(name)) leftOpen(f, top.at); // (any heading's end closes any heading)
       return;
     }
-    if (found.some((f) => f.text.startsWith(`<${name}> is never closed`))) return;
+    if (found.some((f) => f.never === name)) return;
     if (spare) { // a run of leftover ends, as when a menu is pasted
       spare.names.push(`</${name}>`);
       spare.said.text = `These closing tags don’t match anything: ${spare.names.join(', ')} (lines ${spare.said.line} to ${lineOf(at)}). Take them out.`;

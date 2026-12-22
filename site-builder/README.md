@@ -77,13 +77,14 @@ HTML blocks.
     src/core/generate.js   project -> HTML and CSS lines, and the exported files
     src/core/pages.js      pages, their files, and where links go
     src/core/check.js      likely mistakes in typed HTML, in plain words
-    src/core/structure.js  what a browser makes of some HTML: what's inside what, and what a missing closing tag did (not used in the tool yet)
+    src/core/structure.js  what a browser makes of some HTML: what's inside what, and what a missing closing tag did
+    src/core/structure-words.js  what that's called, and what to say where something was left open
     src/core/file.js       the editable file: writing it, and reading one back
     src/core/pictures.js   the built-in pictures (the ten newer ones are in drawings.js)
     src/state.js           the open project, what's picked, undo, autosave
     src/ui/                outline, preview (the page), properties (settings), code
     src/ui/panels.js       the left panel: Add, the Outline and Code tabs, full screen
-    src/ui/typed-outline.js  the Outline tab of a page typed by hand (not made yet, so its tab is hidden)
+    src/ui/typed-outline.js  the Outline tab of a page typed by hand: only for looking, with a box round what a mistake caught
     src/ui/pages.js        the page tabs
     src/core/shared.js     the navbar and footer that every built page has
     src/ui/write.js        writing a page's HTML by hand

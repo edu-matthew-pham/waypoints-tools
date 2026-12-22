@@ -66,3 +66,12 @@ for (const [name, html, want] of MISTAKES) test('mistake: ' + name, () => {
   assert.equal(got.length, want.length, all);
   want.forEach((w, i) => { const tip = w[0] === 'tip', [line, ...has] = tip ? w.slice(1) : w; assert.equal(got[i].line, line, all); assert.equal(!!got[i].tip, tip, all); for (const x of has) assert.ok(got[i].text.includes(x), x + ' in ' + all); });
 });
+
+test('one inside another of the same kind: nobody can say which was left open, so the message names them all', () => {
+  const [f, ...more] = checkHtml('<section>\n<h1>a</h1>\n<section>\n<p>b</p>\n</section>\n<p>c</p>');
+  assert.equal(more.length, 0); assert.match(f.text, /^One of these <section>s is never closed\. Add <\/section>/); assert.deepEqual(f.lines, [1, 3]); assert.equal(f.unclosed, 0);
+  const cards = checkHtml('<div>\n<div>\n<p>a</p>\n<div>\n<p>b</p>\n</div>\n</div>'); assert.deepEqual(cards.map((x) => x.lines), [[1, 2, 4]]);
+  // beside each other, or with none closed, it's plain which
+  assert.equal(checkHtml('<section>\n<p>a</p>\n</section>\n<section>\n<p>b</p>')[0].lines, undefined);
+  assert.deepEqual(checkHtml('<section>\n<section>\n<p>b</p>').map((x) => [x.line, x.lines]), [[1, undefined], [2, undefined]]);
+});

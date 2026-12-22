@@ -10,7 +10,12 @@
 //     line      the line its tag was typed on, from 1, or null when that isn't known
 //     added     true: nobody typed it. The browser put it in, like the <tbody> in a table
 //     copyOf    a line: the browser repeated the tag from there, as it does with a <b> that's never closed
-//     unclosed  a mistake left it open: { line, holds: [the children typed on later lines, which are now inside it] }
+//     unclosed  a mistake left it open: { at, line, holds, copies, among? }
+//       at      where its tag starts in the text, as in checkHtml's messages
+//       holds   the children it may have caught: those typed on later lines
+//       copies  how many times the browser repeated it further down
+//       among   when others of the same kind inside it are closed, any of them could be the one that isn't:
+//               { opened: [lines], closed: [lines of the ends that are there] }. Then only the outermost has `unclosed`
 //   traced: false when the lines couldn't all be worked out. The structure is still right.
 //
 // How lines are found: a browser doesn't say where an element came from. So the HTML is read twice, once as it is and once
@@ -36,6 +41,12 @@ function openings(html) {
   }
   return out;
 }
+// Where each </name> after a point is, as line numbers
+function endsAfter(html, name, at) {
+  const out = [], skip = /<!--[\s\S]*?(?:-->|$)|<\/([a-z][a-z0-9-]*)/gi; skip.lastIndex = at;
+  for (const m of html.matchAll(skip)) if (m[1]?.toLowerCase() === name) out.push(html.slice(0, m.index).split('\n').length);
+  return out;
+}
 const numbered = (html, tags) => { let out = '', from = 0; tags.forEach((t, n) => { out += html.slice(from, t.nameEnd) + ` ${MARK}="${n}"`; from = t.nameEnd; }); return out + html.slice(from); };
 const inPage = (html) => `<!DOCTYPE html>\n<html lang="en">\n<head>\n</head>\n<body>\n${html}\n</body>\n</html>\n`;
 
@@ -57,15 +68,26 @@ export function structureOf(html, parse) {
     const tried = parse(inPage(numbered(html, some)));
     if (same(plain.documentElement, tried.documentElement)) { marks = some; doc = tried; break; }
   }
-  const traced = marks.length === tags.length, used = new Set();
+  const traced = marks.length === tags.length, used = new Map(); // mark -> the thing it's on
+  const wasOpen = new Set(); // things left open, before the ones inside another of their kind are folded into it
   const left = new Set(checkHtml(html).filter((f) => f.unclosed !== undefined).map((f) => f.unclosed));
 
   const read = (el) => {
     const mark = el.getAttribute(MARK), t = mark === null ? null : marks[mark], node = { tag: el.localName, attrs: {}, words: wordsOf(el), line: t?.line ?? null, children: [] };
     for (const a of el.attributes) if (a.name !== MARK) node.attrs[a.name] = a.value;
-    if (!t) { if (traced) node.added = true; } else if (used.has(mark)) { node.copyOf = t.line; node.line = null; } else used.add(mark);
+    if (!t) { if (traced) node.added = true; } else if (used.has(mark)) { node.copyOf = t.line; node.line = null; const first = used.get(mark); if (first.unclosed) first.unclosed.copies++; } else used.set(mark, node);
+    if (t && !node.copyOf && left.has(t.at)) { node.unclosed = { at: t.at, line: t.line, holds: [], copies: 0 }; wasOpen.add(node); }
     if (!WHOLE.has(node.tag)) node.children = [...el.children].map(read);
-    if (t && !node.copyOf && left.has(t.at)) node.unclosed = { line: t.line, holds: node.children.filter((c) => c.line > t.line) };
+    if (node.unclosed) {
+      node.unclosed.holds = node.children.filter((c) => c.line > t.line);
+      const inside = [], look = (n) => n.children.forEach((c) => { if (c.tag === node.tag && c.line) inside.push(c); look(c); });
+      look(node);
+      const shut = inside.filter((c) => !wasOpen.has(c)).length;
+      if (shut) {
+        node.unclosed.among = { opened: [t.line, ...inside.map((c) => c.line)], closed: endsAfter(html, node.tag, t.at).slice(0, shut) };
+        inside.forEach((c) => { delete c.unclosed; });
+      }
+    }
     return node;
   };
   return { tag: 'body', words: wordsOf(doc.body), children: [...doc.body.children].map(read), traced };

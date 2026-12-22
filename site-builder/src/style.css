@@ -46,7 +46,9 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .typing::selection { background: #3563e940; }
 .typing:focus-visible { outline: none; box-shadow: inset 3px 0 0 var(--accent); }
 .found { list-style: none; margin: 0; padding: 8px 10px; border-top: 1px solid var(--line); max-height: 34%; overflow-y: auto; }
+.found li:has(.see) { display: flex; align-items: center; gap: 6px; }
 .found button { width: 100%; text-align: left; border-color: transparent; line-height: 1.45; }
+.found .see { flex: none; width: auto; border-color: var(--line); color: var(--accent); font-weight: 600; }
 .found strong { color: #8a4b00; margin-right: 4px; }
 .found .tip strong { color: #23683d; }
 .found .hint { padding: 4px 11px; margin: 0; }
@@ -73,6 +75,28 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .panel-bar .tabs button { padding: 6px 12px; font-weight: 600; }
 .panel-bar > button { padding: 3px 10px; margin-bottom: 5px; font-size: 0.929rem; }
 .outline, .typed-outline { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 10px 14px; }
+
+/* The outline of a page typed by hand. Larger than the built one, as it's for reading, sometimes from the back of a room */
+.typed-outline { display: block; overflow-y: auto; }
+.typed-outline .hint { margin: 0 0 8px; }
+.made { list-style: none; margin: 0; padding: 0; font-size: 1.13rem; }
+.made .made { padding-left: 1.6em; font-size: 1em; }
+.thing { display: flex; align-items: baseline; gap: .6em; width: 100%; padding: .3em .45em; border: 1px solid transparent; background: none; font-size: 1em; line-height: 1.4; text-align: left; }
+.thing .icon { align-self: center; flex: none; }
+.thing b { font-weight: 650; white-space: nowrap; }
+.thing .words { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #41506a; }
+.thing small { font-size: .9em; font-style: italic; color: var(--muted); }
+.thing code { color: #1d4fc4; font-weight: 600; white-space: nowrap; }
+.caught { margin: .15em 0 .35em 1.2em; padding: 0 .3em .3em; border: 2px solid #d9a441; border-radius: 10px; background: #fffaeb; }
+.caught > p { margin: 0; padding: .45em .4em; line-height: 1.4; color: #5a3200; }
+.caught > .made { padding-left: 0; }
+.snippet { margin: 0 .3em .4em; border: 1px solid #ecd9a8; border-radius: 7px; background: var(--panel); overflow: hidden; }
+.snippet button { display: flex; align-items: baseline; gap: .8em; width: 100%; padding: .1em .7em; border: 0; border-radius: 0; background: none; font: 1rem/1.7 ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace; letter-spacing: 0; word-spacing: 0; text-align: left; }
+.snippet .n { flex: none; min-width: 1.4em; text-align: right; color: var(--muted); }
+.snippet .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.snippet em { flex: none; font: 600 .95rem system-ui, sans-serif; color: #8a4b00; }
+.snippet p { margin: 0; padding: .1em .7em .3em; color: var(--muted); }
+.inside-mark { display: inline-grid; place-items: center; width: 1.35em; height: 1.35em; margin: -2px 0 -2px 6px; border: 1.5px solid #d9a441; border-radius: 50%; background: #fff0c8; color: #6b3a00; font-size: .86em; line-height: 1; vertical-align: middle; }
 .tools { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
 .tools button { padding: 5px 9px; }
 .tree { list-style: none; margin: 0 -6px; padding: 2px 0; overflow-y: auto; flex: 1; min-height: 120px; }

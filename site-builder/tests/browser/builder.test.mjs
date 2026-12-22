@@ -343,9 +343,9 @@ test('the last tab is remembered, Outline or Code, and the keys still work from 
   await p.keyboard.press('Shift+ArrowDown'); await says(p, /Moved down/); await p.keyboard.press('Delete'); await says(p, /Deleted: Heading/); assert.ok(!(await codeText(p)).includes(line));
   await p.click('[data-tab=outline]'); await p.keyboard.press('ArrowRight'); assert.deepEqual(await shows(), [false, true, true]); await p.keyboard.press('ArrowLeft'); assert.deepEqual(await shows(), [true, false, true]);
   await p.click('[data-do=new]'); await p.click('.tile[data-add=hero]'); await p.click('[data-do=see-css]'); assert.deepEqual(await shows(), [false, true, true]); assert.ok((await marked(p)).includes('.hero {'));
-  // typing one page opens Code there, not on the others; its Outline tab waits until there's something in it
+  // typing one page opens Code there, not on the others; its own outline is only for looking (typed-outline.test.mjs)
   await p.click('[data-tab=outline]'); await p.click('[data-do=add-page]'); await p.click('[data-do=write]');
-  assert.equal(await p.isVisible('.typing'), true); assert.equal(await p.isVisible('[data-tab=outline]'), false); assert.equal(await p.isVisible('.tile[data-add=hero]'), false);
+  assert.equal(await p.isVisible('.typing'), true); assert.equal(await p.isVisible('[data-tab=outline]'), true); assert.equal(await p.isVisible('.tile[data-add=hero]'), false);
   await p.click('[data-file=css]'); assert.equal(await p.isVisible('.typing'), false); assert.match(await codeText(p), /\.hero \{/); await p.click('[data-file=html]'); assert.equal(await p.isVisible('.typing'), true);
   await p.click('.pages [data-page] >> nth=0'); assert.deepEqual(await shows(), [true, false, true]);
   assert.deepEqual(p.errors, []);

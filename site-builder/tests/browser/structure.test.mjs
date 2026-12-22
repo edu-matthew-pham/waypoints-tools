@@ -43,6 +43,17 @@ test('the other ways to leave a tag open', async () => {
   await is('<h1>Title</h2>\n<p>a</p>', ['h1 1', 'p 2']); // any heading's end will do
 });
 
+test('one inside another of the same kind: the lines of them all, and only the outermost is marked', async () => {
+  const s = await is('<section>\n<h1>a</h1>\n<section>\n<p>b</p>\n</section>\n<!-- </section> -->\n<footer>c</footer>', ['section 1 open, holds h1 section footer', '  h1 2', '  section 3', '    p 4', '  footer 7']);
+  assert.deepEqual(s.children[0].unclosed.among, { opened: [1, 3], closed: [5] });
+  const cards = await read('<div>\n<div>\n<p>a</p>\n<div>\n<p>b</p>\n</div>\n</div>\n<p>c</p>');
+  assert.deepEqual(cards.children[0].unclosed.among, { opened: [1, 2, 4], closed: [6, 7] });
+  const two = await read('<div>\n<div>\n<div>\n<p>b</p>\n</div>\n<p>c</p>'); // two missing, one end
+  assert.deepEqual(two.children[0].unclosed.among, { opened: [1, 2, 3], closed: [5] }); assert.equal(two.children[0].children[0].unclosed, undefined);
+  const none = await read('<div>\n<div>\n<p>b</p>'); assert.equal(none.children[0].unclosed.among, undefined); assert.equal(none.children[0].children[0].unclosed.line, 2);
+  assert.equal((await read('<p>One <b>two</p>\n<p>Three</p>\n<p>Four</p>')).children[0].children[0].unclosed.copies, 1);
+});
+
 test('leaving out </p>, </li> or </td> works, so nothing is said to be open', async () => {
   await is('<p>One\n<p>Two\n<ul>\n<li>a\n<li>b\n</ul>', ['p 1', 'p 2', 'ul 3', '  li 4', '  li 5']);
 });

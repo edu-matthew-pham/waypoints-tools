@@ -6,7 +6,8 @@ import { isWritten, pageHtml, writtenAt } from '../core/generate.js';
 import { commit, page, pick, state } from '../state.js';
 import { followLink } from '../core/pages.js';
 import { colourHtml } from './code.js';
-import { openCode } from './panels.js';
+import { markOutline, openCode } from './panels.js';
+import { readTyped } from './typed-outline.js';
 
 let area, box, shade, top, bottom, list, scroller, burst = 0, last = 0, wait, found = [], on = null;
 
@@ -50,7 +51,7 @@ export function renderWrite() {
   const p = page(), another = on !== p.id;
   area.hidden = !isWritten(p); on = isWritten(p) ? p.id : null;
   if (!on) return;
-  if (another) { found = []; list.replaceChildren(); scroller.scrollTop = 0; }
+  if (another) { found = []; notes = new Map(); markOutline(false); list.replaceChildren(); scroller.scrollTop = 0; }
   if (box.value !== p.html) { // undone, or another page: put the caret where it changed
     const was = box.value, now = p.html, most = Math.min(was.length, now.length); let tail = 0;
     while (tail < most && was.at(-1 - tail) === now.at(-1 - tail)) tail++;
@@ -64,6 +65,10 @@ export function renderWrite() {
   mark();
   clearTimeout(wait); wait = setTimeout(check, another ? 0 : 700, !another); // not while they're half way through a tag
 }
+// The outline is read at the same time, so its mark, its notes and the messages here always agree. A mistake gets a way to the
+// outline only if it put something in the wrong place.
+let notes = new Map();
+export const checkNow = () => { clearTimeout(wait); check(); };
 // soon: leave out the line they're on, which may not be finished, and look again in a moment
 function check(soon) {
   if (!isWritten(page())) return;
@@ -71,20 +76,29 @@ function check(soon) {
   const line = soon && document.activeElement === box ? box.value.slice(0, box.selectionEnd).split('\n').length : 0, all = found;
   found = all.filter((f) => f.line !== line); more = all.length - found.length;
   if (more) wait = setTimeout(check, 2500);
+  notes = readTyped(); markOutline(found.some((f) => notes.has(f.unclosed)));
   mark(); show();
 }
 let more = 0;
 const MOST = 4;
-function mark() { const bad = new Set(found.filter((f) => !f.tip).map((f) => f.line)); [...shade.children].forEach((r, i) => r.classList.toggle('look', bad.has(i + 1))); }
+function mark() { const bad = new Set(found.filter((f) => !f.tip).flatMap((f) => f.lines || f.line)); [...shade.children].forEach((r, i) => r.classList.toggle('look', bad.has(i + 1))); }
 function show() {
   const from = writtenAt(page())[0];
-  const items = found.slice(0, MOST).map((f) => h('li', { class: f.tip ? 'tip' : '' }, h('button', { type: 'button', onclick: () => goTo(f.line) }, h('strong', {}, `${f.tip ? 'Tip, line' : 'Line'} ${f.line + from}`), ' ', f.text)));
+  const items = found.slice(0, MOST).map((f) => h('li', { class: f.tip ? 'tip' : '' }, h('button', { type: 'button', onclick: () => goTo(f.line) }, h('strong', {}, whichLine(f, from)), ' ', f.text),
+    notes.has(f.unclosed) && h('button', { type: 'button', class: 'see', 'data-do': 'see-outline', onclick: () => notes.get(f.unclosed)?.() }, 'See in outline')));
   if (found.length > MOST) items.push(h('li', { class: 'hint' }, `And ${found.length - MOST} more. Fixing the first often clears others.`));
   if (!box.value.trim()) items.push(h('li', {}, h('button', { type: 'button', 'data-do': 'build-instead', onclick: () => commit(() => { delete page().html; }, { message: 'Build the page from parts, or write it after all.' }) }, 'Build this page from parts instead')));
   const next = items.length || more ? items : [h('li', { class: 'hint' }, 'No common mistakes found.')];
-  if (next.map((x) => x.textContent).join('|') !== [...list.children].map((x) => x.textContent).join('|')) list.replaceChildren(...next);
+  const key = next.map((x) => x.textContent).join('|') + found.map((f) => f.unclosed).join(); // (the same words can be about a tag that has moved)
+  if (key !== showing || !list.children.length) { showing = key; list.replaceChildren(...next); }
 }
-function goTo(line) {
+let showing = '';
+function whichLine(f, from) {
+  const all = (f.lines || [f.line]).map((l) => l + from);
+  if (all.length > 1) return all.length > 4 ? `Lines ${all[0]} to ${all.at(-1)}` : `Lines ${all.slice(0, -1).join(', ')} and ${all.at(-1)}`;
+  return `${f.tip ? 'Tip, line' : 'Line'} ${all[0]}`;
+}
+export function goTo(line) {
   const at = box.value.split('\n').slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0);
   box.focus({ preventScroll: true }); box.setSelectionRange(at, at + box.value.slice(at).split('\n')[0].length); keepInView();
 }
