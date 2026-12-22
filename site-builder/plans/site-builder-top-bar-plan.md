@@ -5,7 +5,7 @@ Builder first. Items marked *suggested* are advice he hasn't settled.
 
 ## Where it's up to (23 Dec 2026)
 - **Done:** mock-ups of both tools' bars, agreed. Levels is on `main` (0.32.0), so nothing is in the way.
-- **Now:** being built on the branch `site-builder-top-bar`. Matthew sees it before it's merged.
+- **Built:** 0.34.0, on the branch `site-builder-top-bar`. Matthew sees it before it's merged. `site-builder-lesson-1` (0.33.0) also isn't on `main` yet.
 - **After it:** the AI button (`site-builder-design-text-plan.md`). App Builder's bar comes later.
 
 **Why:** every button had the same weight, so what's used all the time sat beside what's used once. Site Builder had 11 controls with AI added.
@@ -59,6 +59,12 @@ would move there; a few name Templates and Extensions in their words.
 | Recent sites are listed in File | One click fewer than a menu inside a menu | A Recent button |
 | Called Options | The right-hand panel already holds a page's settings | Settings |
 | Site Builder first | Fewer lessons and tests to change, and the AI button is waiting for it | Both at once |
+
+## Found while building
+- **Guiding relied on the switch by accident.** With Add scrolled, the ring only hid because the switch covered the middle of the buttons. It now counts
+  what Add's own heading covers.
+- **On a tablet the bar wraps** (below 1130 wide, or 1270 with Easier reading), and menus shift to stay on the screen.
+- **Messages say "Recent, in the File menu",** as there's no Recent button to look for.
 
 ## Building it
 1. `src/ui/menu.js`: one menu, used by File and Options, and by Create later.

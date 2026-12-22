@@ -109,7 +109,8 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
   .top .tag { margin-right: 4px; }
 }
 @media (max-width: 1400px) { html.large .top .tag { display: none; } }
-@media (max-width: 1100px) { .top { flex-wrap: wrap; } } /* a tablet: no room for one line, so nothing is cut off */
+@media (max-width: 1130px) { .top { flex-wrap: wrap; } }
+@media (max-width: 1270px) { html.large .top { flex-wrap: wrap; } } /* a tablet: no room for one line, so nothing is cut off */
 
 .left { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-right: 1px solid var(--line); }
 .ai-slot:empty { display: none; }

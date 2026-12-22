@@ -55,15 +55,17 @@ HTML blocks.
   (coloured by kind), its name, the first few words, and its tag in the code's own colours. Pictures show a small copy and
   their alt text, or "No description". Pointing at a row shows the thing in the preview.
 - **While dragging,** blue and dashed is what's moving, green is where it lands, in the outline and the preview at once.
-- **Edit, Code, Preview** (top bar): everything, only the code, or only the page as a visitor uses it, at full, tablet or phone
-  width. **Hide code** is for when the code is too much in Edit. **Easier reading** makes the builder's text larger with more space, on cream if they
-  like; it never changes the student's page.
+- **The top bar** is for the whole site. **File** has New, Open, Save as (in Chrome and Edge, once there's a file to save beside) and the recent
+  sites. **Save, Undo and Redo** are buttons. **Parts** sets how much is shown (`src/core/levels.js`). **Options** has easier reading: larger builder
+  text with more space, on cream if they like; it never changes the student's page. App Builder's bar will follow the same plan
+  (`plans/site-builder-top-bar-plan.md`).
+- **Preview**, by the page tabs, shows the page as a visitor uses it, at full, tablet or phone width. **Full screen**, on the Code tab, shows only the code.
 - In the preview, dashed **outlines** show the containers (the button above turns them off), and **Boxes** shows computed margin, padding, content size and Grid/Flex tracks alongside a read-only **Box model (px)** diagram in Settings. Drag a container by its name, or point
   at a gap and press **+** to add something exactly there.
 - Move with the arrows above the outline, or with **Shift + an arrow key**: up, down, in (→) and out (←).
   Arrow keys alone walk the outline. Delete removes, Enter goes to the properties, Ctrl + Z undoes.
 - Picking in the outline, the preview or the code marks the same thing in all three.
-- The site is kept in this browser (localStorage), and **Recent** holds the last five you had open. If two tabs are
+- The site is kept in this browser (localStorage), and **Recent**, in the File menu, holds the last five you had open. If two tabs are
   open, the one saved over goes into Recent.
 - **Save** writes an editable file (`bush-club.site.json`). In Chrome and Edge, saving again updates the same file; other
   browsers download one each time. **Open** reads it back, and says why if a file can't be opened.
@@ -100,7 +102,8 @@ HTML blocks.
     src/ui/pages.js        the page tabs
     src/core/shared.js     the navbar and footer that every built page has
     src/ui/write.js        writing a page's HTML by hand
-    src/ui/files.js        Save, Open and Recent
+    src/ui/files.js        Save, and the File menu: New, Open, Save as and Recent
+    src/ui/menu.js         a button that opens a menu: File and Options
     src/ui/drag.js         the one drag that Add, the outline and the preview share
     src/app.js             the page: top bar, and keeping the parts in step
     ../shared/zip.js       the zip writer, shared with App Builder

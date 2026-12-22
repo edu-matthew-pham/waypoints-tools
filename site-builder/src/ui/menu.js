@@ -13,6 +13,8 @@ export function menuButton(name, label, title, fill, { atEnd = false } = {}) {
   function show() {
     shut?.();
     menu.replaceChildren(...fill()); menu.hidden = false; button.setAttribute('aria-expanded', 'true'); shut = hide;
+    menu.style.translate = ''; const { left, right } = menu.getBoundingClientRect(), over = Math.max(0, right - innerWidth + 6); // kept on the screen, where the bar has wrapped
+    menu.style.translate = `${left - over < 6 ? 6 - left : -over}px`;
     (menu.querySelector('[aria-checked=true]') || all()[0] || menu).focus();
   }
   function hide(back) { menu.hidden = true; button.setAttribute('aria-expanded', 'false'); shut = null; if (back) button.focus(); }

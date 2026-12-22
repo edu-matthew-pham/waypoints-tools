@@ -170,7 +170,8 @@ checks everything first, and a test compares what was read with what was made.
 **Make the site** works like opening a template: the open site goes into Recent, and Undo brings it back.
 
 ## The button
-- **Where:** `[data-slot=ai]` in the top bar, just before Export website.
+- **Where:** in a **Create** menu with Templates, in the top bar (agreed with the top bar, 23 Dec; `site-builder-top-bar-plan.md`). It takes the place of the
+  Templates button when AI shows; `menuButton` in `src/ui/menu.js` makes the menu, and `[data-slot=ai]` marks the place.
 - **When:** only at Everything, never in a lesson or on a locked link. The levels code already does this.
 - **Fit:** tried in Chrome on the levels branch with a site open. The bar stayed on one line at 1280, 1366 and 1920 wide, with standard and larger text.
   Not tried: Safari, GitHub's wider font, or with Save as… showing.
