@@ -21,35 +21,11 @@
 import yaml from 'js-yaml';
 import { COMPONENTS } from '../core/components.js';
 import { lessonTests, runTests, allPass, explain } from './behaviour-tests.js';
+import { LESSON_BASE, goalsOf, hintList, inlineFiles, lessonFromLink, lessonSource, readLesson, region } from '../../../shared/lesson.js';
 
-const STEP_RE = /```step[ \t]*\n([\s\S]*?)\n```[ \t]*\n?/;
-
-// A ```code file#region block inside the lesson is that file's region (the tutorials' inline code).
-export function inlineFiles(text) {
-  const files = {};
-  const rest = text.replace(/^```code[ \t]+([\w.\-/]+)#([\w-]+)[ \t]*\n([\s\S]*?)\n```[ \t]*$\n?/gm, (_, file, name, body) => {
-    files[file] = (files[file] || '') + `// region: ${name}\n${body}\n// endregion\n`;
-    return '';
-  });
-  return { files, rest };
-}
-
-// file#region: the lines between `// region: name` and `// endregion` (any comment style the tutorials use)
-export function region(text, name) {
-  const marker = /^\s*(?:#|\/\/|<!--|\/\*|%%)\s*(end)?region\b\s*:?\s*([\w-]*)/;
-  const lines = String(text).replace(/\r\n/g, '\n').split('\n');
-  if (!name) return lines.filter((l) => !marker.test(l)).join('\n').trim();
-  const out = [];
-  let on = false;
-  for (const line of lines) {
-    const m = line.match(marker);
-    if (m && !m[1] && m[2] === name) { on = true; continue; }
-    if (m && m[1] && on) break;
-    if (on) out.push(line);
-  }
-  if (!out.length) throw new Error(`region "${name}" not found`);
-  return out.join('\n').trim();
-}
+// Reading the lesson itself is shared with Site Builder; what follows is only what App Builder makes of it.
+export { LESSON_BASE, inlineFiles, region };
+export const tutorialUrl = (params, here) => lessonFromLink(params, here);
 
 // What the student is pointed at, from a lesson clip: click and type actions, each with the caption before it.
 export function targetsOf(clip) {
@@ -172,40 +148,13 @@ export function todo(rules, text) {
 
 // lesson.md text -> { title, starter: 'app.json#start', level, steps: [{ title, body, check, targets }], files }
 export function parseLesson(raw) {
-  raw = String(raw).replace(/\r\n/g, '\n');
-  const fm = raw.match(/^---\n([\s\S]*?)\n---\n?/);
-  if (!fm) throw new Error('This isn’t a lesson: it should start with --- frontmatter ---.');
-  const meta = yaml.load(fm[1]) || {};
-  let { files, rest } = inlineFiles(raw.slice(fm[0].length));
-  // the lesson's goals (the "Now you can" a student sees on the lesson page) come from the teacher block; nothing
-  // else of it reaches students
-  let goals = [];
-  for (const tb of rest.matchAll(/^```teacher[ \t]*\n([\s\S]*?)\n```[ \t]*$/gm)) goals = goalsOf(tb[1]) || goals;
-  // and its solutions (step id -> file#region): the apps Guide me works out an open step's clicks from
-  let solutions = {};
-  for (const tb of rest.matchAll(/^```teacher[ \t]*\n([\s\S]*?)\n```[ \t]*$/gm)) solutions = solutionsOf(tb[1]) || solutions;
-  rest = rest.replace(/^```teacher[ \t]*\n[\s\S]*?\n```[ \t]*$\n?/gm, ''); // teacher notes never reach students
-  rest = rest.replace(/^```test[ \t]*\n[\s\S]*?\n```[ \t]*$\n?/gm, ''); // behaviour tests (edu/behaviour-tests.js) aren't shown either
-  const sections = rest.split(/^## /m).slice(1);
+  const { meta, files, teacher, goals, sections, quiz } = readLesson(raw, yaml); // goals: "Now you can"; quiz: the end card's quick check
+  // its solutions (step id -> file#region): the apps Guide me works out an open step's clicks from
+  const solutions = teacher.map(solutionsOf).filter(Boolean).at(-1) || {};
   let keep, starter, level;
   const steps = [];
-  const quiz = []; // the lesson's own multiple-choice questions, for the end card's quick check
-  let sec = 0; // the website numbers every section: its clip video is clips/step-<sec>.mp4
-  for (const chunk of sections) {
-    sec++;
-    const nl = chunk.indexOf('\n');
-    const title = (nl === -1 ? chunk : chunk.slice(0, nl)).trim();
-    let body = nl === -1 ? '' : chunk.slice(nl + 1);
-    const m = body.match(STEP_RE);
-    if (!m) continue;
-    let config;
-    try { config = yaml.load(m[1]) || {}; } catch { continue; }
-    body = body.replace(m[0], '');
-    for (const c of [config.check, ...(Array.isArray(config.tasks) ? config.tasks.map((k) => k?.check) : [])]) {
-      if (c?.type === 'question' && c.q && Array.isArray(c.options) && Number.isInteger(c.answer)) {
-        quiz.push({ q: String(c.q), options: c.options.map(String), answer: c.answer, feedback: Array.isArray(c.feedback) ? c.feedback.map((f) => (f == null ? '' : String(f))) : [], explain: String(c.explain || '') });
-      }
-    }
+  for (const { n: sec, title, body, config } of sections) { // sec: the website's number for it, as in clips/step-<sec>.mp4
+    if (!config) continue;
     const t = config.try;
     if (t?.playground !== 'appbuilder') continue;
     if (!t.keep) {
@@ -239,29 +188,17 @@ export function parseLesson(raw) {
 }
 // A step's solution app (the teacher notes' solutions:, else app.json#sol-<step>, as the tutorials site finds them)
 export const solutionRef = (tutorial, step) => tutorial.solutions?.[step.key] || 'app.json#sol-' + String(step.key).replace('#', '-');
-function solutionsOf(text) {
-  try { const s = yaml.load(String(text))?.solutions; return s && typeof s === 'object' ? Object.fromEntries(Object.entries(s).map(([k, v]) => [k, String(v)])) : null; } catch { return null; }
+function solutionsOf(notes) {
+  const s = notes?.solutions; return s && typeof s === 'object' ? Object.fromEntries(Object.entries(s).map(([k, v]) => [k, String(v)])) : null;
 }
-// "I can …" lines from teacher notes (YAML with goals:), or null
-function goalsOf(text) {
-  try { const g = yaml.load(String(text))?.goals; return Array.isArray(g) && g.length ? g.map(String) : null; } catch { return null; }
-}
-// A step's or task's hint: (one, or a list from a nudge to the answer), as on the lesson page
-const hintList = (x) => (x == null ? [] : [].concat(x).map((v) => String(typeof v === 'object' && v ? v.text ?? '' : v)).filter(Boolean));
 const codeCheck = (c) => (c && c.type === 'code' && c.rules ? { text: String(c.text || ''), rules: c.rules, ...(c.how ? { how: c.how } : {}) } : null); // how: text rules kept beside behaviour tests
 
 // What a tutorial link fetches: a lesson.md, or the lesson's source.json from the tutorials site ({ title, files },
 // written beside each lesson page for Create's "Make your own version"), whose files hold lesson.md and app.json.
 export function parseSource(text) {
-  const t = String(text);
-  if (!t.trimStart().startsWith('{')) return parseLesson(t);
-  let src;
-  try { src = JSON.parse(t); } catch { throw new Error('The lesson file couldn\u2019t be read.'); }
-  const md = src?.files?.['lesson.md'];
-  if (typeof md !== 'string') throw new Error('That isn\u2019t a lesson.');
-  const tut = parseLesson(md);
-  for (const [name, body] of Object.entries(src.files)) if (name !== 'lesson.md' && typeof body === 'string' && !(name in tut.files)) tut.files[name] = body;
-  if (!tut.goals.length && typeof src.files['teacher.yml'] === 'string') tut.goals = goalsOf(src.files['teacher.yml']) || [];
+  const { md, files } = lessonSource(text), tut = parseLesson(md);
+  for (const [name, body] of Object.entries(files)) if (!(name in tut.files)) tut.files[name] = body;
+  if (!tut.goals.length && files['teacher.yml']) try { tut.goals = goalsOf(yaml.load(files['teacher.yml'])) || []; } catch { /* none */ }
   return tut;
 }
 
@@ -334,26 +271,6 @@ export function testGaps(step, text, project) {
 
 // Which steps are done: a step with a check is done while its rules (or its tests) pass, so undoing un-ticks it.
 export const ticks = (tutorial, text, project) => { const json = project ? JSON.stringify(project) : undefined; return tutorial.steps.map((s) => stepPasses(s, text, project, json)); };
-
-// Where a tutorial comes from. ?lesson=code/apps/practice-tracker reads that lesson as published on the tutorials site
-// (its source.json), so the tutorial matches the page students see. ?tutorial=<url>: a lesson.md or source.json on an
-// allowed site (Waypoints, the tutorials repo on GitHub, or a local copy while writing one); a lesson page's own
-// address (ending in /) means its source.json.
-export const LESSON_BASE = 'https://tutorials.learningwaypoints.com/';
-const ALLOWED = [/^https:\/\/([a-z0-9-]+\.)*learningwaypoints\.com\//, /^https:\/\/raw\.githubusercontent\.com\/edu-matthew-pham\//, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//];
-export function tutorialUrl(params, here) {
-  const lesson = params.get('lesson');
-  if (lesson) {
-    if (!/^[\w-]+(\/[\w-]+)+$/.test(lesson)) return { error: `"${lesson}" isn’t a lesson name like code/apps/practice-tracker.` };
-    return { url: LESSON_BASE + lesson + '/source.json', id: lesson };
-  }
-  const t = params.get('tutorial');
-  if (!t) return null;
-  let url;
-  try { url = new URL(t, here).href; if (url.endsWith('/')) url += 'source.json'; } catch { return { error: 'That tutorial link couldn’t be read.' }; }
-  if (!ALLOWED.some((re) => re.test(url))) return { error: 'Tutorials open only from Learning Waypoints or its tutorials repo.' };
-  return { url, id: url.replace(/^https?:\/\//, '').replace(/\/(lesson\.md|source\.json)$/, '') };
-}
 
 // A project from beside the lesson (or inside it): `file#region`. loadStarter: the one the tutorial starts from.
 export const loadStarter = (tutorial, lessonUrl, fetchText) => loadRef(tutorial, tutorial.starter, lessonUrl, fetchText);
