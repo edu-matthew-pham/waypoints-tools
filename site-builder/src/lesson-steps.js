@@ -4,8 +4,10 @@
 //   tool: { name: site-builder, starter: page.html#plant, done: "My page has four things in the list." }
 // starter (on the first one that has it): the HTML the lesson opens with, typed on Home, or a saved site (.site.json).
 // done: the words beside its tick. Without it, the words of its own check are used, or a plain line: a question is for the website.
+// check: what ticks the step by itself (core/lesson-checks.js). Without it, students tick the step themselves.
 // A step with two or more tasks (### headings, with their settings in tasks:) is a step each, as on App Builder's card.
 import { hintList, lessonSource, readLesson, region } from '../../shared/lesson.js';
+import { readCheck } from './core/lesson-checks.js';
 import { newProject, readProject } from './core/tree.js';
 
 const ours = (config) => { const t = config?.tool; return t === 'site-builder' ? {} : t?.name === 'site-builder' ? t : null; };
@@ -15,14 +17,14 @@ export function readSteps(text, yaml) {
   return { title: String(l.meta.title || 'Lesson'), files: { ...files, ...l.files }, starter: String(all.find((s) => s.tool.starter)?.tool.starter || ''),
     steps: all.flatMap(({ n, title, body, config, tool }) => {
       const [lead, ...parts] = body.split(/^### /m);
-      if (parts.length < 2) return [oneStep(String(n), title, body, config, tool.done)];
+      if (parts.length < 2) return [oneStep(String(n), title, body, config, tool)];
       return parts.map((p, i) => {
         const [name, ...rest] = p.split('\n'), task = (Array.isArray(config.tasks) && config.tasks[i]) || {}; // (what's above the first task is for it)
-        return { ...oneStep(`${n}.${i + 1}`, name.trim(), [i ? '' : lead.trim(), rest.join('\n').trim()].filter(Boolean).join('\n\n'), { hint: task.hint ?? (i ? null : config.hint), check: task.check }, task.done ?? ours(task)?.done), part: title };
+        return { ...oneStep(`${n}.${i + 1}`, name.trim(), [i ? '' : lead.trim(), rest.join('\n').trim()].filter(Boolean).join('\n\n'), { hint: task.hint ?? (i ? null : config.hint), check: task.check }, { done: task.done, ...ours(task) }), part: title };
       });
     }) };
 }
-const oneStep = (key, title, body, { hint, check }, done) => ({ key, title, body: body.trim(), hints: hintList(hint), done: String(done || (['reflect', 'code'].includes(check?.type) && check.text) || 'I’ve done this step.') });
+const oneStep = (key, title, body, { hint, check }, tool) => ({ key, title, body: body.trim(), hints: hintList(hint), ticks: readCheck(tool.check), done: String(tool.done || (['reflect', 'code'].includes(check?.type) && check.text) || 'I’ve done this step.') });
 // The site a lesson starts from. getFile(name) fetches a file kept beside the lesson
 export async function starterSite(lesson, getFile) {
   if (!lesson.starter) return newProject();

@@ -1,7 +1,7 @@
 // Saving and opening a Site Builder project as .site.json (no uploads) or .site.zip (with uploaded pictures, sounds or apps).
 import { makeZip, readZip, isZip } from '../../shared/zip.js';
 import { IMAGE_EXT, IMAGE_TYPE, bytesToDataUrl, collectRefs, isRef } from '../../shared/media.js';
-import { ENDING, ZIP_ENDING, readSaved, saveName, saveText, savesAsZip } from './core/file.js';
+import { ENDING, ZIP_ENDING, readLessonPart, readSaved, saveName, saveText, savesAsZip } from './core/file.js';
 import { packed, readProject } from './core/tree.js';
 import { SOUND_TYPES, soundEnding } from './core/sounds.js';
 import { available, keepAs, uploadBytes } from './media.js';
@@ -10,9 +10,9 @@ const baseType = (t) => String(t || '').split(';')[0].toLowerCase();
 const SAFE_IMAGE_TYPES = new Set(Object.keys(IMAGE_EXT));
 
 // Build a saveable file: plain .site.json when there are no uploads, or .site.zip holding site.json + media/
-export async function buildSave(project, { getBytes = uploadBytes } = {}) {
+export async function buildSave(project, { getBytes = uploadBytes, lesson = null } = {}) {
   if (!savesAsZip(project)) {
-    return { filename: saveName(project, false), data: saveText(project), type: 'application/json', zip: false, missing: 0 };
+    return { filename: saveName(project, false), data: saveText(project, lesson), type: 'application/json', zip: false, missing: 0 };
   }
   const out = packed(project);
   const files = [];
@@ -46,14 +46,14 @@ export async function buildSave(project, { getBytes = uploadBytes } = {}) {
       files.push({ name: path, bytes: f.bytes });
     }
   }
-  out.mediaFiles = media;
+  out.mediaFiles = media; if (lesson) out.lesson = lesson;
   files.unshift({ name: 'site.json', bytes: new TextEncoder().encode(JSON.stringify(out, null, 2) + '\n') });
   return { filename: saveName(project, true), data: makeZip(files), type: 'application/zip', zip: true, missing };
 }
 
-// Read either a .site.json or a .site.zip back into a Site Builder project
+// Read either a .site.json or a .site.zip back into a Site Builder project, with how far they'd got if it's from a lesson
 export async function readSiteFile(bytes, { hasStore = available, putMedia = keepAs } = {}) {
-  if (!isZip(bytes)) return { project: readSaved(bytes), zip: false, missing: 0 };
+  if (!isZip(bytes)) return { project: readSaved(bytes), lesson: readLessonPart(JSON.parse(new TextDecoder().decode(bytes).trim())), zip: false, missing: 0 };
   const look = `Look for the file you saved, ending in ${ENDING} or ${ZIP_ENDING}.`;
   let entries;
   try { entries = await readZip(bytes); } catch {
@@ -112,5 +112,5 @@ export async function readSiteFile(bytes, { hasStore = available, putMedia = kee
       if (appSwap.has(a.data)) a.data = appSwap.get(a.data);
     }
   }
-  return { project, zip: true, missing };
+  return { project, lesson: readLessonPart(raw), zip: true, missing };
 }
