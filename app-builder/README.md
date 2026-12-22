@@ -897,6 +897,9 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.8.8 (23 Dec 2026):** the word "null" no longer shows in Properties. A part the panel left out (**Inside**, when there's
+nothing to put the object in; a second one on Tabs) was written out as text, since 16 Dec. Test: `tests/browser/props-panel.test.mjs`.
+
 **2.8.7 (22 Dec 2026):** screen readers, contrast and touch, from a check with axe and an iPad-sized screen.
 - The views (Design, Events, Map, Tests, Run) are a tab list that says which is open. Map pictures hold nothing to tab into.
 - A box, slider or dropdown in a running app is named after its object ("Minutes Input").
