@@ -38,7 +38,7 @@ const props = h('div', { class: 'props' }), code = h('div', { class: 'codebox' }
 const right = h('section', { class: 'right', 'aria-label': 'Properties and code' }, props, code);
 document.getElementById('app').append(
   h('header', { class: 'top' }, h('h1', {}, 'Site Builder'), h('span', { class: 'tag' }, 'prototype'), h('span', { class: 'version' }, VERSION),
-    h('button', { 'data-do': 'new', title: 'Start a new site', onclick: startNew }, 'New'), h('button', { 'data-do': 'open', title: 'Open a site you saved (Ctrl + O)', onclick: open }, 'Open'), recentButton(), saveB, saveAsB, undoB, redoB, saved, h('span', { class: 'spacer' }), reading,
+    h('button', { 'data-do': 'new', title: 'Start a new site', onclick: startNew }, 'New'), h('button', { 'data-do': 'open', title: 'Open a site you saved (Ctrl + O)', onclick: open }, 'Open'), recentButton(), saveB, saveAsB, undoB, redoB, saved, reading,
     h('button', { class: 'main-button', 'data-do': 'export', title: 'The finished website: HTML, CSS and pictures, as a zip. It can’t be opened here again; use Save for that.', onclick: exportSite }, 'Export website')),
   left, middle, right, message);
 
@@ -61,6 +61,7 @@ function render(what) {
   clearTimeout(fade); fade = setTimeout(clear, state.css ? 9000 : 6000);
   const kept = savedNote();
   saved.textContent = kept || (!state.saved ? 'Not kept: this browser is blocking storage. Use Save.' : page().children.length ? 'Kept in this browser' : '');
+  saved.title = saved.textContent; // the whole of it, if there's no room
   saveAsB.hidden = !hasFile();
   if (what === 'message' || what === 'saved') return;
   if (what === 'project') { renderPreview(); renderCode(); }

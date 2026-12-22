@@ -571,6 +571,7 @@ test('Save asks once, then updates the same file, and Undo after Open never save
   await p.evaluate(() => { window.next = 'cancel'; }); await p.keyboard.press('Control+s');
   assert.equal(await p.textContent('.saved'), 'Kept in this browser');
   await p.evaluate(() => { window.next = 'a.site.json'; }); await p.click('[data-do=save]'); await says(p, /Saved to a\.site\.json/);
+  assert.ok((await p.locator('.top').boundingBox()).height < 60, 'the top bar stays on one line at laptop width');
   await title('Second'); assert.equal(await p.textContent('.saved'), 'Changed since you saved');
   await p.keyboard.press('Control+s'); await p.waitForFunction(() => /"Second"/.test(window.disk['a.site.json']));
   assert.equal(await p.evaluate(() => window.asked), 2);
