@@ -94,7 +94,11 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
   (`src/ui/drop-picture.js`), and an iPhone (HEIC) photo that can't be read says what to do.
 - **0.28.0** Lesson steps tick themselves when the site shows they're done (`src/core/lesson-checks.js`), on typed and built pages.
   **Check my work** says where to look, only when asked. Ticks stay once earned, and are in the saved file with the step they were on.
-- **Next version** Guiding: a ring round the place a lesson names for the part of a step they're on (`src/ui/guide.js`), so far for Lesson 1's
+- **0.29.0** Fixes from the third test report. A template, the example or a lesson's start isn't put in Recent until it's changed, so looking
+  through the templates can't push out their own site. Each lesson has a Recent of its own, its site has the lesson's name, and New there says
+  how to get its page back. A typed page's Preview and Full screen use the whole width beside a lesson. Double-clicking words selects them
+  only while they're the ones the thing came with; otherwise the caret goes to the end. A new list opens ready to type in.
+- **0.30.0** Guiding: a ring round the place a lesson names for the part of a step they're on (`src/ui/guide.js`), so far for Lesson 1's
   Build your page. It only points, and **Guide** in the lesson panel turns it off.
 
 ## Next (v1)

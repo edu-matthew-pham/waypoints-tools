@@ -84,7 +84,11 @@ export function mountPreview(area, { onExample }) {
   });
   addZone(zone);
   addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target) && !cover.contains(e.target)) closeMenu(); });
-  onAdded((id) => { state.picked = id; showPicked(); startEdit(id); if (!edit) focusPicked(); });
+  onAdded((id) => {
+    const n = find(page(), id)?.node; // a list opens at its first item
+    if (n?.type === 'list') pick(id = n.children[0].id, state.message); else state.picked = id;
+    showPicked(); startEdit(id); if (!edit) focusPicked();
+  });
   frame.addEventListener('load', () => { renderPreview(); showPicked(); });
   new ResizeObserver(() => { fit(); showPicked(false); }).observe(scroller);
 }
@@ -321,10 +325,14 @@ export function showPicked(scroll = true) {
 // project, so the page, code and outline follow along; the whole edit is one undo step.
 let edit = null; // { id, input, fresh, bar }. Escape and clicking away both keep the words; Undo takes the whole edit back
 const SPLITS = ['paragraph', 'item'];
+// The words a new thing comes with. Typing replaces those; a student's own are kept, with the caret at the end, ready to add to
+const wordsIn = (n) => [...(n.props?.text ? [n.props.text] : []), ...(n.children || []).flatMap(wordsIn)];
+const PLACEHOLDERS = new Set([...Object.values(TYPES), ...Object.values(LAYOUTS)].flatMap((t) => wordsIn(t.start())));
 // caret: 'all' (everything selected), 'start' or 'end'. fresh: made by Enter, so it goes again if nothing is typed
-function startEdit(id, { caret = 'all', fresh = false } = {}) {
+function startEdit(id, { caret = null, fresh = false } = {}) {
   const n = id && find(page(), id)?.node;
   if (typeof n?.props.text !== 'string' || edit) return;
+  caret ||= PLACEHOLDERS.has(n.props.text) ? 'all' : 'end';
   if (state.picked !== id) pick(id);
   const rich = RICH.includes(n.type), typed = (text) => commit(() => setProp(page(), id, 'text', text.replace(/\s*\n\s*/g, ' ')), { key: id + 'on-page' });
   const input = h('textarea', { class: 'editor', rows: '1', 'aria-label': `Words of this ${TYPES[n.type].label.toLowerCase()}`, value: n.props.text,
@@ -350,7 +358,9 @@ function startEdit(id, { caret = 'all', fresh = false } = {}) {
   // Enter in a paragraph or a list item starts another below, with whatever was after the caret. On an empty one, it's the end
   function split(shift) {
     if (shift || !SPLITS.includes(n.type) || (!input.value.trim() && fresh)) return false;
-    input.setSelectionRange(input.selectionEnd, input.selectionEnd); // opening a sentence selects all of it, and Enter mustn't wipe that
+    input.setSelectionRange(input.selectionEnd, input.selectionEnd); // new words open with all of them selected, and Enter mustn't wipe that
+    const f = find(page(), id), next = n.type === 'item' && f.siblings[f.index + 1]; // a new list's second item is still to write: go there, not between
+    if (next && input.selectionEnd === input.value.length && PLACEHOLDERS.has(next.props.text)) { endEdit(false, true); startEdit(next.id); return true; }
     return breakUp(['', '']);
   }
   // Put lines in at the caret, each its own paragraph or item, and carry on in the last

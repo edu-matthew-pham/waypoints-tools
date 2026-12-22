@@ -7,7 +7,7 @@ import { brief } from '../core/types.js';
 import { loadMedia } from '../media.js';
 import { buildSave, readSiteFile } from '../site-file.js';
 import { openedLesson, lessonPart } from './lesson-card.js';
-import { openRecent, openSite, recentSites, say, state, tellSaved } from '../state.js';
+import { inLesson, openRecent, openSite, recentSites, say, state, tellSaved } from '../state.js';
 
 const files = new Map(); // state.key -> { handle?, name, text, zip }: where this site was last saved, and what was in it
 const JSON_TYPE = [{ description: 'Site Builder site', accept: { 'application/json': ['.json'] } }];
@@ -92,7 +92,7 @@ export function recentButton() {
   function show() {
     const list = recentSites();
     menu.replaceChildren(...(list.length ? list.map((r, i) => h('button', { role: 'menuitem', type: 'button', onclick: async () => { hide(true); await loadMedia(r.project); openRecent(i); } }, h('strong', {}, r.name), h('small', {}, [firstHeading(r.project), when(r.at)].filter(Boolean).join(' · '))))
-      : [h('p', { class: 'hint' }, 'Nothing yet. When you start or open another site, the one you had goes here.')]));
+      : [h('p', { class: 'hint' }, 'Nothing yet. When you start or open another site, the one you had goes here.')]), inLesson ? h('p', { class: 'hint' }, 'Only this lesson’s sites are here. Your own are in Recent when you leave the lesson.') : '');
     menu.hidden = false; button.setAttribute('aria-expanded', 'true'); (menu.querySelector('button') || menu).focus();
   }
   function keys(e) {
