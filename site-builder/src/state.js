@@ -8,7 +8,7 @@ const listeners = [];
 export const onChange = (fn) => listeners.push(fn);
 const tell = (what) => listeners.forEach((fn) => fn(what));
 
-export const state = { project: newProject(), picked: null, pageId: null, key: uid(), view: 'edit', notice: '', message: '', css: '', saved: true }; // key: which site this is, for this visit; css: what the last change did to style.css
+export const state = { project: newProject(), picked: null, pageId: null, key: uid(), view: 'edit', notice: '', message: '', css: '', saved: true, settings: 'page' }; // settings: with nothing picked, whose are on the right, this 'page' or the whole 'site'; key: which site this is, for this visit; css: what the last change did to style.css
 export const page = () => state.project.pages.find((p) => p.id === state.pageId) || state.project.pages[0]; // the one being worked on
 export const pickedNode = () => (state.picked && find(page(), state.picked)?.node) || null;
 
@@ -35,8 +35,13 @@ export function setView(view) { state.view = view; typing = null; tell('view'); 
 export function pick(id, message = '') {
   typing = null;
   state.message = message; state.css = '';
-  if (state.picked === id) return tell('message');
-  state.picked = id; tell('picked');
+  if (state.picked === id && (id || state.settings === 'page')) return tell('message');
+  state.picked = id; state.settings = 'page'; tell('picked');
+}
+// The settings of this 'page' or the whole 'site', in place of what's picked
+export function openSettings(which) {
+  if (which === 'page') return pick(null);
+  typing = null; state.message = state.css = ''; state.picked = null; state.settings = 'site'; tell('picked');
 }
 // The outline row under the pointer: the preview shows which thing it is
 // Something was just added from a button: it opens for typing on the page

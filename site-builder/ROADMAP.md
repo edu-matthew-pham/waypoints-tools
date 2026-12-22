@@ -72,6 +72,10 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
   components are looked after like those on a page; and a mistake in a Custom HTML block stays in that block
   (`src/core/contain.js`).
 
+- **0.21.0** The panels: This page and Whole site have their own settings, and picking something shows only its own; the site's name is in the
+  top bar and a tab is renamed by double-clicking; a note while typing says what symbols and keys do; what something is in gets a
+  solid outline and a line down its code; the outline and code always have room on a small screen.
+
 ## Next (v1)
 - Read aloud
 - More layouts as they're asked for
