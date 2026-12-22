@@ -86,7 +86,7 @@ export function renderPreview() {
   // an empty container has no height to point at, so while outlines show it gets some (here only, never in the code)
   styles[1].textContent = outlines && !using() ? '.hero:empty, .card-row:empty, .card:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }' : '';
   // something with no words would vanish, so it says what it is (here only, too)
-  if (!using()) styles[1].textContent += Object.entries({ 'h1:empty, h2:empty, h3': 'heading', p: 'paragraph', li: 'list item', a: 'link' }).map(([sel, what]) => `${sel}:empty { min-height: 1.6em; } :is(${sel}:empty)::before { content: "Empty ${what}"; opacity: .5; }`).join(' ');
+  if (!using()) styles[1].textContent += Object.entries({ 'h1:empty, h2:empty, h3': 'heading', p: 'paragraph', li: 'list item', a: 'link', '.custom-html': 'custom HTML' }).map(([sel, what]) => `${sel}:empty { min-height: 1.6em; } :is(${sel}:empty)::before { content: "Empty ${what}"; opacity: .5; }`).join(' ');
   doc.body.replaceChildren(...[...html.body.childNodes].map((n) => doc.importNode(n, true)));
   byElement = new Map(); byId = new Map();
   const match = (els, nodes) => nodes.forEach((n, i) => { byElement.set(els[i], n.id); byId.set(n.id, els[i]); if (n.children) match(els[i].children, n.children); });

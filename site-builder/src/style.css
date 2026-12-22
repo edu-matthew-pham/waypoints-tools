@@ -248,6 +248,10 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .field > label:not(.tick), .field legend, .legend { display: block; font-size: 0.929rem; font-weight: 600; margin-bottom: 4px; padding: 0; }
 .field input[type=text], .link-field > input, .field select, .field textarea { width: 100%; padding: 6px 8px; border: 1px solid #b9c0cc; border-radius: 6px; background: #fff; }
 .field textarea { resize: vertical; display: block; }
+.field textarea.code-input { font: 0.857rem/1.5 ui-monospace, Menlo, Consolas, monospace; tab-size: 2; }
+.block-check { margin-top: 6px; }
+.block-found { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 0.857rem; }
+.block-found li { padding: 5px 8px; border-left: 3px solid #c27d14; background: #fdf6e7; border-radius: 0 4px 4px 0; }
 .pictures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .pictures label { font-size: 0.929rem; text-align: center; cursor: pointer; position: relative; }
 .pictures input { position: absolute; opacity: 0; }

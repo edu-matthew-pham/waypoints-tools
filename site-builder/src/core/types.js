@@ -13,7 +13,7 @@
 
 import { PICTURES } from './pictures.js';
 
-const BASIC = ['heading', 'paragraph', 'image', 'list', 'link', 'button'];
+const BASIC = ['heading', 'paragraph', 'image', 'list', 'link', 'button', 'html'];
 const WITH_ROWS = [...BASIC, 'row'];
 
 export const TYPES = {
@@ -52,6 +52,11 @@ export const TYPES = {
     label: 'Button', group: 'element', flow: 'inline', about: 'A link that looks like a button. In HTML, something that takes you somewhere is a link (<a>), even when it looks like a button.',
     fields: [{ name: 'text', label: 'Text', kind: 'text' }, { name: 'href', label: 'Goes to', kind: 'link' }],
     start: () => ({ props: { text: 'Click me', href: 'https://example.com' } }),
+  },
+  html: {
+    label: 'Custom HTML', group: 'element', comment: 'Custom HTML', about: 'Type your own HTML for this spot. Scripts don’t run in the preview.',
+    fields: [{ name: 'html', label: 'HTML', kind: 'html' }],
+    start: () => ({ props: { html: '<details>\n  <summary>Read more</summary>\n  <p>Write your own HTML here.</p>\n</details>' } }),
   },
   navbar: {
     label: 'Navbar', group: 'component', component: 'Navbar', about: 'The menu at the top of every page you build. It fills itself in from your pages.',

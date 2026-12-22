@@ -51,6 +51,9 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.15.0** My components: save a customised card or section as a named component in Add → My components; copies start with those
   parts and share a look (Plain / Tinted / Solid surface, Left / Centred, border) through one CSS class in `style.css`.
 
+- **0.16.0** Custom HTML blocks: drop a block of hand-typed HTML into any built page (`<div class="custom-html">`), with live
+  mistake checks (`check.js`), automatic `style.css` rules and `images/` upload tracking, and the same script-free preview sandbox.
+
 ## Next (v1)
 - Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now
 - A layout view: the space each thing takes, with its padding and margin
@@ -66,8 +69,7 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
   with `project.components` IDs, kebab-case `className` and starter `template` ready for a later linked-structure mode that
   expands to plain HTML by default or optionally exports `js/components.js`)
 - Typed pages: go over the students' wording and the look of the outline's notes and "Where could it go?", best after a class has used them
-- Custom HTML blocks, which join writing and building: a block of typed HTML in a built page, a whole page with its `<head>`
-  unlocked, and turning typed HTML into parts of the outline
+- Custom HTML follow-ups: a whole page with its `<head>` unlocked, and turning typed HTML into parts of the outline
 - Detailed theme settings in their own window: text, tint, line and link colours, text size, spacing, fonts
 - A light and dark switch for the finished site's visitors, as an advanced step (it needs a second set of colours and some JS)
 - Behaviour tab on `../event-core/`, extensions, accessibility tips, custom HTML, CSS and JS, design text

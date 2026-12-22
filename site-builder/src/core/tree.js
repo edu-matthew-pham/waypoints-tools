@@ -10,7 +10,7 @@ import { PICTURES, UPLOAD_FILE_RE, isUpload, uploadFile } from './pictures.js';
 import { newLook, readLook } from './looks.js';
 import { COMPONENT_TYPES, readComponentLook } from './components.js';
 
-export const VERSION = 5; // 2: written pages; 3: a navbar, and one footer for every page; 4: uploaded pictures; 5: My components. Older files still open.
+export const VERSION = 6; // 2: written pages; 3: a navbar, and one footer for every page; 4: uploaded pictures; 5: My components; 6: Custom HTML blocks. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -323,7 +323,7 @@ export function readProject(data) {
       if (f.kind === 'tick' && v !== 'yes' && v !== '') continue;
       if (f.kind === 'picture' && !Object.hasOwn(PICTURES, v) && !(isUpload(v) && seenFiles.has(uploadFile(v)))) continue;
       if (f.kind === 'anchor') continue;
-      props[f.name] = v;
+      props[f.name] = f.kind === 'html' ? v.replace(/\r\n?/g, '\n').slice(0, 50000) : v;
     }
     if (n.type === 'footer') props.shared = '';
     return { type: n.type, props, ...(holds(n.type) ? { children: (Array.isArray(n.children) ? n.children : []).map((c) => cleanTemplate(c, n.type)).filter(Boolean) } : {}) };
@@ -355,7 +355,7 @@ export function readProject(data) {
       if (f.kind === 'picture' && !Object.hasOwn(PICTURES, v) && !(isUpload(v) && seenFiles.has(uploadFile(v)))) continue;
       if (f.kind === 'anchor' && (v !== slug(v) || /^\d/.test(v) || anchors.has(v))) continue;
       if (f.kind === 'anchor' && v) anchors.add(v);
-      props[f.name] = v;
+      props[f.name] = f.kind === 'html' ? v.replace(/\r\n?/g, '\n').slice(0, 50000) : v;
     }
     if (typeof n.props?.component === 'string' && compById.get(n.props.component)?.baseType === n.type) props.component = n.props.component;
     return { id: freshId(n.id), type: n.type, props, ...(holds(n.type) ? { children: nodes(n.children, n.type, anchors) } : {}) };

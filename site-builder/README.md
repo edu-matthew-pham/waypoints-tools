@@ -99,14 +99,14 @@ HTML blocks.
 
 `src/core/` has no DOM and imports only itself, so it runs in Node. `index.html` is built from `src/` and committed.
 
-## Project format (version 5)
+## Project format (version 6)
 
-    { tool: 'site-builder', version: 5, name, look, navbar?, footer?, uploads?, components?,
+    { tool: 'site-builder', version: 6, name, look, navbar?, footer?, uploads?, components?,
       pages: [{ id, name, file, title, menu?, children: [{ id, type, props, children? }] }] }
 
 The first page is home. A link is stored as the code will say it (`about-us.html#team`). A page written by
 hand has `html`, exactly as typed, and no children. A page with `menu: false` is left out
-of the navbar's menu. Uploaded pictures live in IndexedDB (`media:<id>` refs in `uploads`, with clean filenames exported to `images/`); sites with uploads save as `.site.zip`, and sites without save as `.site.json`. Saved components (`components`) store a starter tree and a shared CSS class (`className` + theme-safe `look` options); copies share that class while their HTML stays independent. (Versions 1–4 still open.) The JSON is the
+of the navbar's menu. Uploaded pictures live in IndexedDB (`media:<id>` refs in `uploads`, with clean filenames exported to `images/`); sites with uploads save as `.site.zip`, and sites without save as `.site.json`. Saved components (`components`) store a starter tree and a shared CSS class (`className` + theme-safe `look` options); copies share that class while their HTML stays independent. Custom HTML blocks (`type: 'html'`) hold raw HTML emitted inside `<div class="custom-html">`. (Versions 1–5 still open.) The JSON is the
 true record: the code is made from it and never read back.
 
 ## Choices worth knowing

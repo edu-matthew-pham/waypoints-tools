@@ -1,6 +1,7 @@
 // The properties panel for what's picked, or for the page when nothing is.
 import { h } from './dom.js';
 import { isWritten, pagesUsingUpload } from '../core/generate.js';
+import { checkHtml } from '../core/check.js';
 import { brokenLinks, canMovePage, copyPage, followLink, linkPlaces, movePage, removePage, renamePage } from '../core/pages.js';
 import { TYPES, describe, holds } from '../core/types.js';
 import { COMPONENT_ALIGNS, COMPONENT_BORDERS, COMPONENT_SURFACES, canSaveComponent, componentById, componentUsage, createComponent, deleteComponent, renameComponent } from '../core/components.js';
@@ -177,6 +178,32 @@ export function renderProps(force = false) {
   const make = (f) => {
     const value = n.props[f.name];
     if (f.kind === 'long') return field(f.label, h('textarea', { name: f.name, rows: '4', value, oninput: (e) => set(f.name)(e.target.value) }));
+    if (f.kind === 'html') {
+      const notes = h('div', { class: 'block-check', 'aria-live': 'polite' });
+      const renderNotes = (src) => {
+        const found = checkHtml(src || '');
+        if (!found.length) {
+          notes.replaceChildren(h('p', { class: 'hint html-ok' }, 'No mistakes spotted.'));
+        } else {
+          notes.replaceChildren(h('ul', { class: 'found block-found' }, ...found.map((m) => h('li', {}, h('strong', {}, `Line ${m.line}: `), m.text))));
+        }
+      };
+      const box = h('textarea', {
+        class: 'code-input', name: f.name, rows: '8', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', value,
+        oninput: (e) => { set(f.name)(e.target.value); renderNotes(e.target.value); },
+        onkeydown: (e) => {
+          if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            const a = box.selectionStart, b = box.selectionEnd;
+            box.setRangeText('  ', a, b, 'end');
+            set(f.name)(box.value); renderNotes(box.value);
+          }
+        },
+      });
+      box.setAttribute('autocorrect', 'off');
+      renderNotes(value);
+      return h('div', { class: 'field' }, field(f.label, box, 'Use plain HTML tags. Classes like card or button use style.css automatically.'), notes);
+    }
     if (f.name === 'shared') return h('label', { class: 'field tick' }, h('input', { type: 'checkbox', name: f.name, checked: value === 'yes', onchange: (e) => oneFooter(id, e.target.checked) }), f.label);
     if (f.kind === 'tick') return h('label', { class: 'field tick' }, h('input', { type: 'checkbox', name: f.name, checked: value === 'yes', onchange: (e) => set(f.name)(e.target.checked ? 'yes' : '') }), f.label);
     if (f.kind === 'choice') return field(f.label, h('select', { name: f.name, onchange: (e) => set(f.name)(e.target.value) }, f.options.map(([v, label]) => h('option', { value: v, selected: v === value }, label))));

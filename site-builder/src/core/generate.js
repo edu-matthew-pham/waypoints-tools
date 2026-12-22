@@ -31,6 +31,7 @@ const TAGS = {
   item: (n) => ['<li>', escapeText(n.props.text), '</li>'],
   link: (n) => [`<a href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
   button: (n) => [`<a class="button" href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
+  html: () => ['<div class="custom-html">', null, '</div>'],
   navbar: () => ['<nav class="navbar">', null, '</nav>'],
   hero: (n, p) => [`<section class="hero${n.props.layout === 'centred' ? ' hero-centred' : ''}${extraClass(n, p)}"${idAttr(n)}>`, null, '</section>'],
   row: (n, p) => [`<div class="row${n.props.align === 'middle' ? ' row-middle' : ''}${extraClass(n, p)}"${idAttr(n)}>`, null, '</div>'],
@@ -56,7 +57,9 @@ function* usedIn(html, uploads = [], components = []) {
     for (const c of list) { const comp = byClass.get(c); if (comp) yield { type: comp.baseType, props: { component: comp.id } }; }
   }
 }
-const pageNodes = (p, uploads, components) => (isWritten(p) ? [...usedIn(p.html, uploads, components)] : [...walk(p)].map((f) => f.node));
+const pageNodes = (p, uploads, components) => (isWritten(p)
+  ? [...usedIn(p.html, uploads, components)]
+  : [...walk(p)].flatMap((f) => (f.node.type === 'html' ? [f.node, ...usedIn(f.node.props.html, uploads, components)] : [f.node])));
 const everything = (project) => project.pages.flatMap((p) => pageNodes(p, project.uploads, project.components));
 
 // The navbar's links, one line each: the site's name, then every page that's in the menu
@@ -74,6 +77,12 @@ export function pageHtml(page, project = { name: '', pages: [page] }) {
     const [open, text, close] = TAGS[n.type](n, project);
     if (name) { put(0, ''); put(depth, `<!-- ${name} -->`, n.id); }
     if (n.type === 'navbar') { put(depth, open, n.id); menuLines(project, page, n).forEach((l) => put(depth + 1, l, n.id)); put(depth, close, n.id); }
+    else if (n.type === 'html') {
+      put(depth, open, n.id);
+      const raw = String(n.props.html ?? '').replace(/\r\n?/g, '\n');
+      if (raw.trim()) for (const line of raw.split('\n')) put(line ? depth + 1 : 0, line, n.id);
+      put(depth, close, n.id);
+    }
     else if (text !== null || !n.children.length) put(depth, open + (text ?? '') + close, n.id);
     else { put(depth, open, n.id); nodes(n.children, depth + 1); put(depth, close, n.id); }
     ranges[n.id] = [name ? from + 1 : from, lines.length - 1];
