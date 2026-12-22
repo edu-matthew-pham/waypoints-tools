@@ -84,6 +84,7 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 
 - **0.24.0** A lesson's steps beside the tool (`?lesson=code/<course>/<lesson>`, or `?tutorial=<address>` before it's published): only the
   steps done here, in the lesson's own words, with its starter already open. Each lesson keeps its own site. Ticks are the student's own for now.
+- **0.24.1** The lesson card's tick stays in view, just above Back and Next.
 
 ## Next (v1)
 - Lesson ticks that check the work, and progress kept in the saved file
