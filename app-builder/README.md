@@ -897,6 +897,13 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.8.7 (22 Dec 2026):** screen readers, contrast and touch, from a check with axe and an iPad-sized screen.
+- The views (Design, Events, Map, Tests, Run) are a tab list that says which is open. Map pictures hold nothing to tab into.
+- A box, slider or dropdown in a running app is named after its object ("Minutes Input").
+- The top bar's boxes are darker than the bar, not lighter, so white words are at least 4.5 to 1.
+- The resize corner takes a press from further out, and is bigger on touch screens. Save's ▾, the side panel's arrows (on touch
+  screens) and the gaps between a tutorial's step dots are bigger. Tests: `tests/browser/a11y-touch.test.mjs`.
+
 **2.8.6 (22 Dec 2026):** three fixes to Guide me through this step, found by the lesson audit.
 - It never has the student rename an object the finished app still has. A step that needed a new Text had them rename one in
   use, then rename it back, adding the same action each time (8 of 102 open steps).

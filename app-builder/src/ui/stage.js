@@ -11,6 +11,8 @@ import { readMessage } from '../core/embed-bridge.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
+const spoken = (name) => String(name).replace(/_/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2');
+
 export class Stage {
   constructor(host, { design = false, on = {} } = {}) {
     this.design = design;
@@ -220,6 +222,9 @@ export class Stage {
       n.wrap.classList.toggle('nobox', it.kind === 'embed' && p.showBox === false); // headless Embed: runs in background, takes no space
       const writeProps = it.kind === 'tabs' ? { ...p, _hasChildren: hasChild.has(it.id) } : p;
       (RENDER[it.kind] || RENDER.text).write(n.inner, writeProps);
+      // a box, slider or dropdown has no words of its own: a screen reader says its name (MinutesInput: "Minutes Input")
+      const field = it.name && (n.inner.matches?.('input, select, textarea') ? n.inner : n.inner.querySelector?.(':scope > input:only-of-type, :scope > select'));
+      if (field && !field.closest('label')) field.setAttribute('aria-label', spoken(it.name));
     }
 
     // Pass 2: remove deleted nodes (before mounting so stale wrappers don't interfere with order)
