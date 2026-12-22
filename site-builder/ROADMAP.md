@@ -100,6 +100,9 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
   only while they're the ones the thing came with; otherwise the caret goes to the end. A new list opens ready to type in.
 - **0.30.0** Guiding: a ring round the place a lesson names for the part of a step they're on (`src/ui/guide.js`), so far for Lesson 1's
   Build your page. It only points, and **Guide** in the lesson panel turns it off.
+- **0.31.0** More from the third test report: a part's name in a lesson has its icon but isn't drawn as a button, code to copy has a Copy
+  button, a shadow shows when a step has more to read, a message in a lesson waits for the next click or key, and a lesson's file opened
+  and saved outside its lesson keeps its step and ticks.
 
 ## Next (v1)
 - Read aloud

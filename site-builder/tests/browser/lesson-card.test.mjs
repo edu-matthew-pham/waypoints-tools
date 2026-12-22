@@ -43,7 +43,7 @@ test('short numbered parts, with buttons drawn like the real ones and code that 
   const p = await open(LINK, { reply }); await p.waitForSelector('.step h2');
   assert.deepEqual(await p.$$eval('.step .words > *', (l) => l.map((e) => e.localName + (e.getAttribute('start') || '') + (/l$/.test(e.localName) ? e.children.length : ''))), ['p', 'ol3', 'ul1', 'ol41', 'p']);
   const two = p.locator('.step .words > ol').first().locator(':scope > li').nth(1); assert.match(await two.textContent(), /^Add a Heading, then open Outline\. See Home\.<h2>Hi<\/h2>\n\n<p>Then look:onetwo$/); assert.equal(await two.locator('mark').textContent(), '</h2>');
-  assert.deepEqual(await p.$$eval('.step .like-button', (l) => l.map((e) => e.textContent)), ['+ Page', 'Heading', 'Outline', 'Level 1', 'Save']); assert.equal(await p.locator('.like-button .icon').count(), 1); assert.equal(await p.locator('.step button.like-button').count(), 0, 'a picture of a button, not one to press');
+  assert.deepEqual(await p.$$eval('.step .like-button', (l) => l.map((e) => e.textContent)), ['+ Page', 'Outline', 'Level 1', 'Save']); assert.deepEqual(await p.$$eval('.step .like-part', (l) => l.map((e) => e.textContent + (e.querySelector('.icon') ? ' has its icon' : ''))), ['Heading has its icon'], 'a part isn’t drawn as a button: it may be a row in the outline'); assert.equal(await p.locator('.step button.like-button').count(), 0, 'a picture of a button, not one to press');
   assert.equal(await p.$eval('.step ol[start="4"] > li', (e) => getComputedStyle(e.parentElement).counterReset), 'part 3'); await p.click('[data-do=hint]'); assert.equal(await p.textContent('.hints .like-button'), 'Undo'); assert.deepEqual(p.errors, []);
 });
 test('every name a lesson can use for a button is on a real one', async () => {
@@ -85,4 +85,12 @@ test('a lesson that can’t be opened says why and can be tried again, with save
 
 test('on a phone the card is a strip along the bottom, folded to start with', async () => {
   const p = await open(LINK, { width: 390, height: 780 }); await p.waitForSelector('.step.folded .dots'); const b = await p.locator('.step').boundingBox(); assert.ok(b.y + b.height <= 781 && b.height < 60 && b.width > 380); await p.click('[data-do=fold-step]'); assert.ok((await p.locator('.step').boundingBox()).height <= 391); assert.equal(await title(p), 'Make it yours'); assert.deepEqual(p.errors, []);
+});
+
+test('code to use has a Copy button, a shadow shows there’s more to read, and a message waits to be read', async () => {
+  const body = 'Copy this:\n\n' + F + 'html\n<section class="hero">\n  <h1>Hello</h1>\n</section>\n' + F + '\n\nLike this:\n\n' + F + 'text\nPage\n  Hero\n' + F + '\n\nAnd ' + F + '\n\n' + 'Words to read. '.repeat(150), reply = () => ({ contentType: 'application/json', body: JSON.stringify({ files: { ...JSON.parse(SOURCE).files, 'lesson.md': '---\ntitle: Copy\n---\n' + step('Do it', 'tool: { name: site-builder, starter: page.html#plant }', body.replace('And ' + F, 'And')) } }) });
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 650 } }); await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://127.0.0.1:8127' }); const p = await open(LINK, { ctx, reply }); await p.waitForSelector('.step h2');
+  assert.equal(await p.locator('[data-do=copy-code]').count(), 1); await p.click('[data-do=copy-code]'); await p.waitForFunction(() => document.querySelector('[data-do=copy-code]').textContent === 'Copied'); assert.equal(await p.evaluate(() => navigator.clipboard.readText()), '<section class="hero">\n  <h1>Hello</h1>\n</section>');
+  assert.equal(await p.locator('.step main.more').count(), 1); await p.$eval('.step main', (m) => { m.scrollTop = m.scrollHeight; }); await p.waitForFunction(() => !document.querySelector('.step main.more'));
+  await p.click('[data-do=add-page]'); await p.keyboard.press('Enter'); await p.click('.tile[data-add=heading]'); await p.keyboard.press('Escape'); await p.waitForTimeout(8000); assert.equal(await p.isVisible('.message'), true, 'still there'); await p.click('.step h2'); assert.equal(await p.isVisible('.message'), false); assert.deepEqual(p.errors, []);
 });
