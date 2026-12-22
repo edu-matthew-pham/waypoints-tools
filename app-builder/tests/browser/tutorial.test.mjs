@@ -625,3 +625,29 @@ test('Guide me carries on to Add after the last letter of a value is typed', asy
   assert.equal(r.built, true, r.stop);
   assert.deepEqual(p.errors, []);
 });
+// A step that needs a new Text (SessionsText) had the student rename one in use, then rename it back (2.8.6). And one
+// that needs the same action in several events isn't a loop.
+test('Guide me adds a new object rather than renaming one in use, and repeats an action without giving up', async () => {
+  const files = withResetStep();
+  const sol = region(files, 'sol-reset'), sc = sol.screens[0];
+  sol.variables.push({ name: 'Sessions', value: 0 });
+  sc.objects.push({ ...structuredClone(sc.objects.find((o) => o.name === 'TotalText')), id: 'sess', name: 'SessionsText' });
+  const click = (id, target) => ({ id, else: false, conds: [{ type: 'onClicked', target }], actions: [], children: [] });
+  const again = { type: 'setText', target: 'SessionsText', value: '"Sessions: {Sessions}"' };
+  for (const e of sc.events) e.actions.push({ ...again });
+  for (const k of ['Enter', 'Escape']) sc.events.push({ ...click('k' + k, ''), conds: [{ type: 'onKey', key: k }], actions: [{ ...again }] });
+  files['app.json'] += '\n// region: sol-keys\n' + JSON.stringify(sol) + '\n// endregion\n';
+  files['lesson.md'] = files['lesson.md'].replace('app.json#sol-reset', 'app.json#sol-keys')
+    .replace(/event: \[\["when ResetButton is clicked", "Set variable Minutes to 0"\]\]/, 'event: [["when Key Escape is pressed", "Set SessionsText text"]]');
+  const p = await atStep('practice-tracker', /^A Reset button/, [1366, 768], files);
+  const names = () => p.evaluate(() => window.__app.S.project.screens[0].objects.map((o) => o.name));
+  const before = await names();
+  await p.click("[data-ab='tutorial-guide-me']");
+  const r = await followRing(p, { maxMoves: 120 });
+  assert.equal(await p.locator("[data-ab='tutorial-handed-back']").count(), 0, 'handed back: ' + r.stop);
+  const after = await names();
+  assert.deepEqual(before.filter((n) => !after.includes(n)), [], 'kept every object');
+  assert.ok(after.includes('SessionsText'), after.join());
+  assert.equal(r.built, true, r.stop);
+  assert.deepEqual(p.errors, []);
+});
