@@ -2,6 +2,7 @@
 // nobody would know. It looks for the common ones and says nothing when unsure: a wrong warning is worse than a missed one.
 //   checkHtml(text, link?) -> [{ line, text, tip? }] (lines count from 1): mistakes in line order, then tips
 //   tip: it works, but there's a better way. Said once a page, not once each time.
+//   unclosed: where the tag starts in the text, when a mistake left it open (structure.js uses it to say what ended up inside)
 //   link(href): what's wrong with where a link goes, or '' (it knows the site's pages)
 // The examples it was written for are in tests/mistakes.js, many of them from real beginners' pages.
 import { PICTURES, pictureNamed } from './pictures.js';
@@ -78,7 +79,8 @@ export function checkHtml(html, link = () => '') {
     return found.map((f, k) => [f, k]).sort(([a, j], [b, k]) => !!a.tip - !!b.tip || a.line - b.line || j - k).map(([f]) => f);
   }
   // Something was never closed. Browsers finish a <p>, an <li> and a table cell themselves, so those are tips
-  function unclosed(t) { return say(t.at, `${tag(t.name)} is never closed. Add </${t.name}> after what’s in it.`); }
+  function unclosed(t) { return leftOpen(say(t.at, `${tag(t.name)} is never closed. Add </${t.name}> after what’s in it.`), t.at); }
+  function leftOpen(f, at) { f.unclosed = at; return f; }
   function left(t) {
     if (t.unknown || t.unfinished) return null;
     if (t.name === 'p') return tip(t.at, 'This works, but add </p> so it’s clear where each paragraph ends.', 'p');
@@ -108,7 +110,8 @@ export function checkHtml(html, link = () => '') {
   function odd(at) {
     const near = html.slice(at, at + 200), back = /^<\\\/?\s*([a-z][a-z0-9]*)\s*>/i.exec(near), gap = /^<\s*(\/?)\s*([a-z][a-z0-9]*)[^<>]*>/i.exec(near);
     if (back && KNOWN.has(back[1].toLowerCase())) {
-      const name = back[1].toLowerCase(); say(at, `The slash leans the other way in a closing tag: </${name}>, not ${back[0]}.`);
+      const name = back[1].toLowerCase(), f = say(at, `The slash leans the other way in a closing tag: </${name}>, not ${back[0]}.`), was = open.findLast((t) => t.name === name);
+      if (was) leftOpen(f, was.at);
       if (open.some((t) => t.name === name)) close(name, at, at + back[0].length);
       return at + back[0].length;
     }
@@ -144,8 +147,8 @@ export function checkHtml(html, link = () => '') {
     // <h1>Title<h1>: the slash was forgotten
     if (top?.name === name && next && html.slice(top.end, at).trim()) {
       const line = starts[lineOf(at) - 1], alone = html.slice(line).split('\n')[0].trim() === tag(name);
-      if (HEADINGS.has(name) && alone && lineOf(top.at) !== lineOf(at)) { say(at, `This opens a second ${tag(name)}. To end the first one, add a slash: </${name}>.`); open.pop(); return; }
-      if ((HEADINGS.has(name) || ['p', 'a', 'li', 'strong', 'em', 'b', 'i'].includes(name)) && lineOf(top.at) === lineOf(at)) { say(at, `${tag(name)} is opened again here. To close it, add a slash: </${name}>.`); open.pop(); return; }
+      if (HEADINGS.has(name) && alone && lineOf(top.at) !== lineOf(at)) { leftOpen(say(at, `This opens a second ${tag(name)}. To end the first one, add a slash: </${name}>.`), at); open.pop(); return; }
+      if ((HEADINGS.has(name) || ['p', 'a', 'li', 'strong', 'em', 'b', 'i'].includes(name)) && lineOf(top.at) === lineOf(at)) { leftOpen(say(at, `${tag(name)} is opened again here. To close it, add a slash: </${name}>.`), at); open.pop(); return; }
     }
     if (name === 'p') endedP = null;
     if (ENDS_P.has(name)) {
@@ -218,12 +221,14 @@ export function checkHtml(html, link = () => '') {
     if (!KNOWN.has(name)) {
       const j = open.findLastIndex((x) => !x.unknown && apart(x.name, name) <= (name.length > 4 ? 2 : 1));
       if (j < 0) { say(at, `</${name}> isn’t an HTML tag. Check the spelling.`); return; }
-      const [was] = open.splice(j).slice(0, 1); say(at, `</${name}> is spelt wrong. It should be </${was.name}>.`); return;
+      const [was] = open.splice(j).slice(0, 1); leftOpen(say(at, `</${name}> is spelt wrong. It should be </${was.name}>.`), was.at); return;
     }
     if (top?.unknown) { open.pop(); return; }
     // <h1>…</h2>, or anything opened and closed on one line, unless its own end is just about to come
     if (top && ((HEADINGS.has(top.name) && HEADINGS.has(name)) || lineOf(top.at) === lineOf(at)) && !new RegExp(`^\\s*</${top.name}[\\s>]`, 'i').test(html.slice(end))) {
-      open.pop(); say(at, `This starts as ${tag(top.name)} but ends with </${name}>. Make them the same.`); return;
+      open.pop(); const f = say(at, `This starts as ${tag(top.name)} but ends with </${name}>. Make them the same.`);
+      if (!HEADINGS.has(top.name) || !HEADINGS.has(name)) leftOpen(f, top.at); // (any heading's end closes any heading)
+      return;
     }
     if (found.some((f) => f.text.startsWith(`<${name}> is never closed`))) return;
     if (spare) { // a run of leftover ends, as when a menu is pasted
@@ -259,7 +264,7 @@ export function* tagsIn(html) {
   }
 }
 // The rest of a tag from just after its name: { attrs, end (after the >), selfClosing, problem? (tag -> words), problemAt? }
-function readTag(html, i) {
+export function readTag(html, i) {
   const attrs = {}, bad = (problem, end, problemAt) => ({ attrs, end, selfClosing: false, problem, problemAt });
   const nextEnd = (from) => { const gt = html.indexOf('>', from), nl = html.indexOf('\n', from); return gt >= 0 && (nl < 0 || gt < nl) ? gt + 1 : nl < 0 ? html.length : nl; };
   for (;;) {

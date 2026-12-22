@@ -77,6 +77,7 @@ HTML blocks.
     src/core/generate.js   project -> HTML and CSS lines, and the exported files
     src/core/pages.js      pages, their files, and where links go
     src/core/check.js      likely mistakes in typed HTML, in plain words
+    src/core/structure.js  what a browser makes of some HTML: what's inside what, and what a missing closing tag did (not used in the tool yet)
     src/core/file.js       the editable file: writing it, and reading one back
     src/core/pictures.js   the built-in pictures (the ten newer ones are in drawings.js)
     src/state.js           the open project, what's picked, undo, autosave
