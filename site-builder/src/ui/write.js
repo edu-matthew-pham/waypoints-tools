@@ -51,7 +51,7 @@ export function renderWrite() {
   const p = page(), another = on !== p.id;
   area.hidden = !isWritten(p); on = isWritten(p) ? p.id : null;
   if (!on) return;
-  if (another) { found = []; notes = new Map(); markOutline(false); list.replaceChildren(); scroller.scrollTop = 0; }
+  if (another) { help = null; found = []; notes = new Map(); markOutline(false); list.replaceChildren(); scroller.scrollTop = 0; }
   if (box.value !== p.html) { // undone, or another page: put the caret where it changed
     const was = box.value, now = p.html, most = Math.min(was.length, now.length); let tail = 0;
     while (tail < most && was.at(-1 - tail) === now.at(-1 - tail)) tail++;
@@ -62,7 +62,7 @@ export function renderWrite() {
   top.replaceChildren(...lines.slice(0, from).map(row));
   shade.replaceChildren(...lines.slice(from, to).map((l, i) => row(l, i + from)));
   bottom.replaceChildren(...lines.slice(to).map((l, i) => row(l, i + to)));
-  mark();
+  mark(); drawSpots();
   clearTimeout(wait); wait = setTimeout(check, another ? 0 : 700, !another); // not while they're half way through a tag
 }
 // The outline is read at the same time, so its mark, its notes and the messages here always agree. A mistake gets a way to the
@@ -76,7 +76,8 @@ function check(soon) {
   const line = soon && document.activeElement === box ? box.value.slice(0, box.selectionEnd).split('\n').length : 0, all = found;
   found = all.filter((f) => f.line !== line); more = all.length - found.length;
   if (more) wait = setTimeout(check, 2500);
-  notes = readTyped(); markOutline(found.some((f) => notes.has(f.unclosed)));
+  notes = readTyped(); if (help && !notes.has(help.at)) help = null; // fixed
+  markOutline(found.some((f) => notes.has(f.unclosed)));
   mark(); show();
 }
 let more = 0;
@@ -84,8 +85,9 @@ const MOST = 4;
 function mark() { const bad = new Set(found.filter((f) => !f.tip).flatMap((f) => f.lines || f.line)); [...shade.children].forEach((r, i) => r.classList.toggle('look', bad.has(i + 1))); }
 function show() {
   const from = writtenAt(page())[0];
-  const items = found.slice(0, MOST).map((f) => h('li', { class: f.tip ? 'tip' : '' }, h('button', { type: 'button', onclick: () => goTo(f.line) }, h('strong', {}, whichLine(f, from)), ' ', f.text),
+  const items = found.filter((f) => !help || f.unclosed !== help.at).slice(0, MOST).map((f) => h('li', { class: f.tip ? 'tip' : '' }, h('button', { type: 'button', onclick: () => goTo(f.line) }, h('strong', {}, whichLine(f, from)), ' ', f.text),
     notes.has(f.unclosed) && h('button', { type: 'button', class: 'see', 'data-do': 'see-outline', onclick: () => notes.get(f.unclosed)?.() }, 'See in outline')));
+  if (help) items.unshift(h('li', { class: 'spots' }, help.say.map((s) => h('button', { type: 'button', disabled: !s.spot, onclick: () => goToSpot(s.spot) }, s.ask && h('strong', {}, s.ask), s.ask && ' ', s.text)), help.say[0].spot && h('p', { class: 'hint' }, 'Only a suggestion. You know what you meant.')));
   if (found.length > MOST) items.push(h('li', { class: 'hint' }, `And ${found.length - MOST} more. Fixing the first often clears others.`));
   if (!box.value.trim()) items.push(h('li', {}, h('button', { type: 'button', 'data-do': 'build-instead', onclick: () => commit(() => { delete page().html; }, { message: 'Build the page from parts, or write it after all.' }) }, 'Build this page from parts instead')));
   const next = items.length || more ? items : [h('li', { class: 'hint' }, 'No common mistakes found.')];
@@ -101,6 +103,24 @@ function whichLine(f, from) {
 export function goTo(line) {
   const at = box.value.split('\n').slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0);
   box.focus({ preventScroll: true }); box.setSelectionRange(at, at + box.value.slice(at).split('\n')[0].length); keepInView();
+}
+// ---- Where a missing closing tag could go (core/closing-spots.js), once they've asked ----
+let help = null; // { at: where the open tag starts, tag, say: [{ spot, ask, text }], html: the text the lines are for }
+export function suggest(at, tag, say) {
+  help = { at, tag, say, html: page().html };
+  drawSpots(); show();
+  if (say[0].spot) goToSpot(say[0].spot);
+}
+// Marks beside the code, until the text changes and the lines may have moved. They lie over it, so nothing shifts under the caret
+function drawSpots() {
+  shade.querySelectorAll('.spot').forEach((s) => s.remove());
+  if (!help || help.html !== page().html) return;
+  help.say.forEach(({ spot }, i) => { if (spot) shade.children[Math.min(spot.line, shade.children.length) - 1]?.append(h('span', { class: `spot ${spot.at}${i ? ' other' : ''}` }, h('span', {}, h('b', {}, `</${help.tag}>`), i ? ' or here?' : ' here?'))); });
+}
+// The caret goes where they'd type: at the end of the line, or of the one before
+function goToSpot({ at, line }) {
+  const all = box.value.split('\n'), n = Math.min(at === 'above' ? line - 1 : line, all.length), to = all.slice(0, n).join('\n').length;
+  box.focus({ preventScroll: true }); box.setSelectionRange(to, to); keepInView();
 }
 function keepInView() { // the box is as tall as its words, so it's the paper round it that scrolls
   const r = shade.children[box.value.slice(0, box.selectionEnd).split('\n').length - 1]?.getBoundingClientRect(), s = scroller.getBoundingClientRect();

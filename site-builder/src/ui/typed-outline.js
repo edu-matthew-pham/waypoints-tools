@@ -5,9 +5,10 @@ import { icon } from './icons.js';
 import { colourHtml } from './code.js';
 import { structureOf } from '../core/structure.js';
 import { nameOf, noteOf, tagOf, wordsOf } from '../core/structure-words.js';
+import { spotWords, spotsFor } from '../core/closing-spots.js';
 import { writtenAt } from '../core/generate.js';
 import { page } from '../state.js';
-import { goTo } from './write.js';
+import { goTo, suggest } from './write.js';
 import { openCode, openOutline } from './panels.js';
 
 const ICONS = { p: 'paragraph', img: 'image', ul: 'list', ol: 'list', li: 'item', a: 'link', button: 'button', footer: 'footer', strong: 'paragraph', b: 'paragraph', em: 'paragraph', i: 'paragraph', span: 'paragraph' };
@@ -37,15 +38,20 @@ const toLine = (line) => { openCode('html'); goTo(line); };
 function draw(is) {
   const kids = is.children.filter((c) => !QUIET.includes(c.tag));
   area.replaceChildren(h('p', { class: 'hint' }, 'What’s inside what, as the browser reads your HTML. Change it in the code.'),
-    kids.length ? h('ul', { class: 'made', 'aria-label': 'Page outline' }, kids.map(thing)) : h('p', {}, 'Nothing here yet. Things show up once they have a tag, like <h1>.'));
+    kids.length ? h('ul', { class: 'made', 'aria-label': 'Page outline' }, kids.map((c) => thing(c, is))) : h('p', {}, 'Nothing here yet. Things show up once they have a tag, like <h1>.'));
 }
-function thing(node) {
+function thing(node, parent) {
   const words = wordsOf(node), label = node.added ? 'added by the browser' : node.copyOf ? 'repeated by the browser' : '';
   const row = [iconFor(node.tag), h('b', {}, nameOf(node)), h('span', { class: 'words' }, label ? h('small', {}, label) : null, label && words ? ' ' : null, words), h('code', {}, tagOf(node))];
   const note = noteOf(node), kids = note ? node.children.slice(0, note.from) : node.children, caught = note ? node.children.slice(note.from) : [];
-  const list = (nodes) => { const some = nodes.filter((c) => !QUIET.includes(c.tag)); return some.length ? h('ul', { class: 'made' }, some.map(thing)) : null; };
+  const list = (nodes) => { const some = nodes.filter((c) => !QUIET.includes(c.tag)); return some.length ? h('ul', { class: 'made' }, some.map((c) => thing(c, node))) : null; };
   return h('li', {}, node.line ? h('button', { type: 'button', class: 'thing', 'data-line': node.line, title: `Go to line ${node.line + from}`, onclick: () => toLine(node.line) }, row) : h('div', { class: 'thing' }, row),
-    list(kids), note && h('div', { class: 'caught' }, h('p', { tabindex: '-1', 'data-at': node.unclosed.at }, h('strong', {}, note.what), note.so), snippet(note), list(caught)));
+    list(kids), note && h('div', { class: 'caught' }, h('p', { tabindex: '-1', 'data-at': node.unclosed.at }, h('strong', {}, note.what), note.so), snippet(note),
+      !node.unclosed.mistyped && h('button', { type: 'button', class: 'where', 'data-do': 'where', onclick: () => ask(node, parent) }, 'Where could it go?'), list(caught)));
+}
+// A suggested spot, only when they ask. Nothing is typed for them: they decide, and write the tag
+function ask(node, parent) {
+  openCode('html'); suggest(node.unclosed.at, node.tag, spotWords(node, spotsFor(node, parent, source.join('\n')), from));
 }
 // The lines of code the note is about, each a way to it
 function snippet({ lines, more }) {

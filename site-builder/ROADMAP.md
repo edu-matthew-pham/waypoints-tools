@@ -42,6 +42,9 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.12.0** The Outline tab on pages typed by hand: what's inside what, as the browser reads it. Where a tag was left open, a box
   shows what it caught and the lines it's about, with a calm mark on the tab and a way there from the message under the code.
 
+- **0.13.0** Where could it go? A student who asks is shown a likely spot for a missing closing tag, and why, or two when either could
+  be meant. Nothing is typed for them, and with no good clue it says so.
+
 ## Next (v1)
 - Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now
 - A layout view: the space each thing takes, with its padding and margin
