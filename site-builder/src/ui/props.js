@@ -231,7 +231,7 @@ export function renderProps(force = false) {
     if (f.kind === 'html') {
       const notes = h('div', { class: 'block-check', 'aria-live': 'polite' });
       const renderNotes = (src) => {
-        const found = blockChecks(src, state.project.uploads);
+        const found = blockChecks(src, state.project.uploads, state.project.sounds);
         if (!found.length) {
           notes.replaceChildren(h('p', { class: 'hint html-ok' }, 'No mistakes spotted.'));
         } else {

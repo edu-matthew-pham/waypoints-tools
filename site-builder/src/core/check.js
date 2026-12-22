@@ -1,13 +1,14 @@
 // Likely mistakes in HTML a student typed, in plain words with the line. Browsers quietly repair broken HTML, so without this
 // nobody would know. It looks for the common ones and says nothing when unsure: a wrong warning is worse than a missed one.
-//   checkHtml(text, link?, uploads?) -> [{ line, text, tip? }] (lines count from 1): mistakes in line order, then tips
+//   checkHtml(text, link?, uploads?, sounds?) -> [{ line, text, tip? }] (lines count from 1): mistakes in line order, then tips
 //   tip: it works, but there's a better way. Said once a page, not once each time.
 //   unclosed: where the tag starts in the text, when a mistake left it open (structure.js uses it to say what ended up inside)
 //   lines: every line it could be about, when tags of the same kind are inside each other and any of them could be the one
 //   link(href): what's wrong with where a link goes, or '' (it knows the site's pages)
-//   uploads: the student's own pictures, [{ file }]
+//   uploads, sounds: the student's own pictures and sounds, [{ file }]
 // The examples it was written for are in tests/mistakes.js, many of them from real beginners' pages.
 import { PICTURES, pictureNamed } from './pictures.js';
+import { SOUNDS, soundNamed } from './sounds.js';
 
 export const DESCRIBE = 'Describe the picture'; // what a chosen picture's alt says until the student writes over it
 const words = (s) => new Set(s.split(' '));
@@ -15,6 +16,7 @@ const VOID = words('area base br col embed hr img input link meta source track w
 const KNOWN = words('a abbr address article aside audio b bdi bdo blockquote br button canvas caption cite code col colgroup data datalist dd del details dfn dialog div dl dt em embed fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr i iframe img input ins kbd label legend li link main map mark menu meta meter nav noscript object ol optgroup option output p picture pre progress q rp rt ruby s samp script search section select slot small source span strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr center font');
 const FRAME = words('html head body title');       // already on the page, round the student's part
 const IN_HEAD = words('title meta link style script base noscript template');
+const ON_COMPUTER = /^([a-z]:[\\/]|file:|\/(users|home)\/)/i;
 const HEADINGS = words('h1 h2 h3 h4 h5 h6');
 const RAW = words('script style textarea svg');    // what's inside isn't ordinary HTML
 const ENDS_P = words('address article aside blockquote details div dl fieldset figure footer form h1 h2 h3 h4 h5 h6 header hr main menu nav ol p pre section table ul'); // these close an open <p>
@@ -23,10 +25,9 @@ const OPTIONAL = words('tbody thead tfoot tr td th dt dd option colgroup'); // m
 const HINTS = { image: 'img', picture: 'img', heading: 'h1', header1: 'h1', para: 'p', paragraph: 'p', text: 'p', link: 'a', bold: 'strong', italic: 'em', list: 'ul', item: 'li', bullet: 'li', line: 'hr', break: 'br', h: 'h1', pp: 'p', il: 'li', lu: 'ul', lo: 'ol', sp: 'p', imge: 'img', igm: 'img', figurecaption: 'figcaption' };
 const SLIPS = { scr: 'src', rsc: 'src', crs: 'src', scource: 'src', source: 'src', herf: 'href', hfer: 'href', hrf: 'href', hre: 'href', ref: 'href', calss: 'class', clas: 'class', clss: 'class' };
 const andList = (names) => names.join(', ').replace(/, ([^,]*)$/, ' and $1');
-const NAMES = andList(Object.keys(PICTURES));
 const tag = (n) => `<${n}>`;
 
-export function checkHtml(html, link = () => '', uploads = []) {
+export function checkHtml(html, link = () => '', uploads = [], sounds = []) {
   const found = [], open = [], slipped = [], closed = [], told = new Set(); // open: tags waiting to be closed; closed: ones that were; slipped: ones closed by something round them; told: tips given
   const starts = [0]; for (let i = 0; i < html.length; i++) if (html[i] === '\n') starts.push(i + 1);
   const lineOf = (at) => { let a = 0, b = starts.length; while (b - a > 1) { const m = (a + b) >> 1; if (starts[m] <= at) a = m; else b = m; } return a + 1; };
@@ -131,7 +132,7 @@ export function checkHtml(html, link = () => '', uploads = []) {
   }
   function opening(name, at, t) {
     spare = null;
-    for (const [bad, good] of Object.entries(SLIPS)) if (bad in t.attrs && !(good in t.attrs) && (good === 'class' || (good === 'src' ? name === 'img' : name === 'a'))) {
+    for (const [bad, good] of Object.entries(SLIPS)) if (bad in t.attrs && !(good in t.attrs) && (good === 'class' || (good === 'src' ? name === 'img' || name === 'audio' : name === 'a'))) {
       say(at, `${bad} should be ${good}.${[...bad].sort().join() === [...good].sort().join() ? ' The letters are swapped.' : ''}`); t.attrs[good] = undefined;
     }
     const { id } = t.attrs;
@@ -146,6 +147,7 @@ export function checkHtml(html, link = () => '', uploads = []) {
     if (name === 'script') say(at, 'Scripts don’t run in Site Builder yet, so this won’t do anything here.');
     if (name === 'iframe' || name === 'embed' || name === 'object') say(at, `${tag(name)} doesn’t show in the preview yet.`);
     if (name === 'img') image(at, t);
+    if (name === 'audio' || name === 'source') sound(at, t, name);
     if (name === 'a') anchor(at, t);
     if (name === 'button' && open.some((x) => x.name === 'a' && !x.unknown)) say(at, 'A button can’t go inside a link. Use a link that looks like one: <a class="button" href="…">.');
     if (HEADINGS.has(name)) {
@@ -198,12 +200,22 @@ export function checkHtml(html, link = () => '', uploads = []) {
     if (to[0] === '#' && to.length > 1 && marks.size) return say(at, `Nothing on this page has id="${to.slice(1)}", so this link won’t go anywhere. Add it to the heading you want: <h2 id="${to.slice(1)}">.`);
     const why = link(href); if (why) say(at, why);
   }
+  function sound(at, t, name) {
+    if (t.problem || (name === 'source' && !open.some((x) => x.name === 'audio'))) return;
+    const { src } = t.attrs, inside = name === 'audio' && /^[^<]*(<!--[^]*?-->[^<]*)*<source\b/i.test(html.slice(t.end));
+    if (!('src' in t.attrs) || src === '') { if (!inside) say(at, `<${name}> needs a src: the sound to play, like src="sounds/calm.mp3".`); }
+    else if (src === undefined) { /* misspelt, and said so */ }
+    else if (ON_COMPUTER.test(src)) say(at, 'This sound is on your own computer, so nobody else can play it. Use one from the sounds/ folder, like sounds/calm.mp3.');
+    else if (/^(https?:)?\/\//i.test(src)) say(at, 'Sounds from other websites don’t play here. They may in your exported site.');
+    else if (!soundNamed(src, sounds)) say(at, `There’s no sound called ${src.slice(0, 40)}. ${otherSounds(src, sounds)}`);
+    if (name === 'audio' && !('controls' in t.attrs)) say(at, 'Add controls, as in <audio controls …>, or nobody will see a play button.');
+  }
   function image(at, t) {
     if (t.problem) return;
     const { src } = t.attrs;
     if (!('src' in t.attrs) || src === '') say(at, '<img> needs a src: the picture to show, like src="images/river.svg".');
     else if (src === undefined) { /* misspelt, and said so */ }
-    else if (/^([a-z]:[\\/]|file:|\/(users|home)\/)/i.test(src)) say(at, 'This picture is on your own computer, so nobody else can see it. Use one from the images/ folder, like images/river.svg.');
+    else if (ON_COMPUTER.test(src)) say(at, 'This picture is on your own computer, so nobody else can see it. Use one from the images/ folder, like images/river.svg.');
     else if (/^(https?:)?\/\//i.test(src)) say(at, 'Pictures from other websites don’t show in the preview yet. They will in your exported site.');
     else if (!pictureNamed(src, uploads)) say(at, `There’s no picture called ${src.slice(0, 40)}. ${otherPictures(src, uploads)}`);
     if (!('alt' in t.attrs)) bare.push(at);
@@ -251,12 +263,17 @@ export function checkHtml(html, link = () => '', uploads = []) {
 
 // What to use instead of a picture that isn't there: their own with nearly that name (My Dog.JPG was kept as my-dog.jpg), or a list
 const MOST_NAMES = 5;
-function otherPictures(src, uploads) {
-  const own = (uploads || []).map((u) => u.file), bare = (s) => s.replace(/^.*\//, '').replace(/\.[a-z0-9]+$/i, '').toLowerCase().replace(/%20|[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, ''), want = bare(src);
+function nearlyNamed(src, own) {
+  const bare = (s) => s.replace(/^.*\//, '').replace(/\.[a-z0-9]+$/i, '').toLowerCase().replace(/%20|[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, ''), want = bare(src);
   const like = own.find((f) => bare(f) === want) || (want.length > 2 && want.length < 40 && own.find((f) => apart(bare(f), want) === 1));
-  if (like) return `Did you mean images/${like}?`;
-  const some = own.slice(-MOST_NAMES).map((f) => `images/${f}`), left = own.length - some.length;
-  return own.length ? `Yours: ${left ? `${some.join(', ')} and ${left} more` : andList(some)}. You can also use ${NAMES}, written like images/river.svg.` : `You can use ${NAMES}, written like images/river.svg.`;
+  return like;
+}
+const otherPictures = (src, uploads) => others(src, uploads, 'images', Object.keys(PICTURES), 'river.svg'), otherSounds = (src, sounds) => others(src, sounds, 'sounds', Object.keys(SOUNDS), 'calm.mp3');
+function others(src, mine, folder, ready, example) {
+  const own = (mine || []).map((u) => u.file), like = nearlyNamed(src, [...own, ...(folder === 'sounds' ? ready.map((r) => `${r}.mp3`) : [])]);
+  if (like) return `Did you mean ${folder}/${like}?`;
+  const some = own.slice(-MOST_NAMES).map((f) => `${folder}/${f}`), left = own.length - some.length, names = `use ${andList(ready)}, written like ${folder}/${example}.`;
+  return own.length ? `Yours: ${left ? `${some.join(', ')} and ${left} more` : andList(some)}. You can also ${names}` : `You can ${names}`;
 }
 
 // How many letters apart two words are: swapped neighbours count as one

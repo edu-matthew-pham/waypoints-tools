@@ -4,7 +4,8 @@
 import { h } from './dom.js';
 import { isWritten, linesToText, pageHtml, sentence, siteCss } from '../core/generate.js';
 import { pictureNamed } from '../core/pictures.js';
-import { pictureSrc, uploadBytes } from '../media.js';
+import { soundNamed } from '../core/sounds.js';
+import { pictureSrc, soundSrc, uploadBytes } from '../media.js';
 import { appBySlug, appFrameHtml } from '../core/apps.js';
 import { RICH, marksIn, splitSentence } from '../core/markdown.js';
 import { formatBar } from './format.js';
@@ -19,7 +20,7 @@ import { pageTabs, renderTabs } from './pages.js';
 export { focusPreview } from './pages.js';
 import { commit, goToPage, justAdded, onAdded, onHoverRow, openSettings, page, pick, say, state, undo } from '../state.js';
 
-let howTo, example, frame, cover, box, marks, boxOverlay, liveApps, hint, dropMark, plus, menu, scroller, empty, toggle, boxesToggle, byElement = new Map(), byId = new Map();
+let howTo, example, frame, cover, box, marks, boxOverlay, liveApps, liveSounds, hint, dropMark, plus, menu, scroller, empty, toggle, boxesToggle, byElement = new Map(), byId = new Map();
 const KEY = 'site-builder.outlines', BOX_KEY = 'site-builder.boxes', OURS = '.slotmenu, .editor, .fbar, .linkbox'; // on the cover, but not the page
 let outlines = true, boxes = false, hoveredId = null;
 const boxListeners = [];
@@ -38,7 +39,7 @@ export function mountPreview(area, { onExample }) {
   // allow-same-origin lets the builder read the page; with no allow-scripts, nothing in the page can run
   frame = h('iframe', { title: 'Preview of your page', sandbox: 'allow-same-origin', tabindex: '-1', srcdoc: '<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob:; style-src \'unsafe-inline\'"><style></style><style></style></head><body></body></html>' });
   box = h('div', { class: 'pickbox', hidden: true }, h('span', {}));
-  marks = h('div', { class: 'marks' }); boxOverlay = h('div', { class: 'box-overlay', 'aria-hidden': 'true' }); liveApps = h('div', { class: 'live-apps' }); hint = h('div', { class: 'hintbox', hidden: true });
+  marks = h('div', { class: 'marks' }); boxOverlay = h('div', { class: 'box-overlay', 'aria-hidden': 'true' }); liveApps = h('div', { class: 'live-apps' }); liveSounds = h('div', { class: 'live-apps', tabindex: '-1', onclick: (e) => e.stopPropagation() }); hint = h('div', { class: 'hintbox', hidden: true });
   onHoverRow((id) => {
     hoveredId = id;
     const el = !dragging() && byId.get(id);
@@ -54,7 +55,7 @@ export function mountPreview(area, { onExample }) {
     if (!menu.hidden) return closeMenu();
     pick(e.target.closest('[data-handle]')?.dataset.handle || hit(e.clientX, e.clientY));
     focusPicked(); // so the outline's keys (Shift + arrows, Delete, Enter) work from here too
-  }, ondblclick: (e) => { if (!using() && !e.target.closest('.plus, ' + OURS)) startEdit(hit(e.clientX, e.clientY)); } }, marks, boxOverlay, liveApps, hint, box, dropMark, plus, menu);
+  }, ondblclick: (e) => { if (!using() && !e.target.closest('.plus, ' + OURS)) startEdit(hit(e.clientX, e.clientY)); } }, marks, boxOverlay, liveApps, liveSounds, hint, box, dropMark, plus, menu);
   empty = h('div', { class: 'empty' }, h('p', {}, h('strong', {}, 'Your page is empty.')), h('p', {}, 'Add a heading to start, or something else from the left.'),
     example = h('button', { class: 'main-button', 'data-do': 'example', onclick: onExample }, 'Start with an example'),
     h('p', { class: 'or' }, 'Or type the code yourself, with this page beside it.'), h('button', { class: 'quiet', 'data-do': 'write', onclick: startWriting }, 'Write the HTML'));
@@ -110,6 +111,10 @@ export function renderPreview() {
   html.querySelectorAll('script, iframe, frame, object, embed, link, meta, base').forEach((el) => el.remove()); // typed by hand: they'd do nothing here, or lead the preview elsewhere
   for (const img of html.images) img.removeAttribute('srcset');
   for (const img of html.images) img.setAttribute('src', pictureSrc(state.project, pictureNamed(img.getAttribute('src'), state.project.uploads)));
+  for (const a of html.querySelectorAll('audio')) { // what's drawn in the page can't play: drawLiveSounds puts one that can on top
+    a.dataset.sound = soundNamed(a.getAttribute('src') ?? a.querySelector('source')?.getAttribute('src'), state.project.sounds) || '';
+    a.removeAttribute('src'); a.removeAttribute('autoplay'); a.querySelectorAll('source').forEach((s) => s.remove());
+  }
   styles[0].textContent = linesToText(siteCss(state.project));
   // an empty container has no height to point at, so while outlines show it gets some (here only, never in the code)
   styles[1].textContent = '.app-placeholder, .app-frame-empty { display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--text); opacity: .75; box-sizing: border-box; }';
@@ -150,7 +155,7 @@ function fit() {
   frame.style.height = Math.max(body.offsetHeight, scroller.clientHeight - 2) + 'px';
   drawOutlines();
   drawBoxOverlay();
-  drawLiveApps();
+  drawLiveApps(); drawLiveSounds();
   placeEditor();
 }
 
@@ -244,6 +249,28 @@ function drawLiveApps() {
       liveApps.replaceChildren(...frames.filter(Boolean));
     });
   }).catch(() => {});
+}
+
+// Chrome keeps every key pressed on a player to itself, so after a click the focus comes back out, or Escape, Save and Undo would stop
+// working. With Tab it stays, so the player can be used from the keyboard, and those keys are sent on.
+let tabbed = 0;
+addEventListener('keydown', (e) => { if (e.key === 'Tab') tabbed = Date.now(); }, true);
+function letGo() { if (Date.now() - tabbed > 200) setTimeout(() => liveSounds.focus({ preventScroll: true })); }
+function passOn(e) {
+  if (e.key !== 'Escape' && !e.ctrlKey && !e.metaKey) return;
+  e.stopPropagation();
+  if (!liveSounds.dispatchEvent(new KeyboardEvent('keydown', { key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey, altKey: e.altKey, bubbles: true, cancelable: true }))) e.preventDefault();
+}
+// A real player over each sound, wherever the page can be tried. One that's playing carries on while the page is typed
+function drawLiveSounds() {
+  const wanted = using() ? [...frame.contentDocument.querySelectorAll('audio[controls]')] : [], had = [...liveSounds.children], now = [];
+  for (const a of wanted) {
+    const file = a.dataset.sound, r = a.getBoundingClientRect(), src = file && soundSrc(state.project, file); if (!src || !r.width) continue;
+    const at = had.findIndex((x) => x.dataset.sound === file), el = at < 0 ? h('audio', { controls: true, class: 'live-sound', 'data-sound': file, src, preload: 'metadata', onkeydown: passOn, onfocusin: letGo }) : had.splice(at, 1)[0];
+    el.style.cssText = place(r); now.push(el);
+  }
+  for (const el of had) { el.pause(); el.remove(); }
+  now.forEach((el, i) => { if (liveSounds.children[i] !== el) liveSounds.insertBefore(el, liveSounds.children[i] || null); });
 }
 
 // Outlines round the containers, each with its name, which is also a handle: click it to pick, drag it to move

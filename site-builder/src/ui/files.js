@@ -28,7 +28,7 @@ export async function save({ as = false } = {}) {
     say(zip ? 'This site now has uploaded pictures, so it saves as a .site.zip: choose where.' : 'This site no longer has uploaded pictures, so it saves as a .site.json: choose where.');
   }
   const built = await buildSave(state.project);
-  const miss = built.missing ? ` (${built.missing === 1 ? '1 picture was' : built.missing + ' pictures were'} missing from this browser.)` : '', size = sizeNote(typeof built.data === 'string' ? new Blob([built.data]).size : built.data.length);
+  const miss = built.missing ? ` (${built.missing === 1 ? '1 file was' : built.missing + ' files were'} missing from this browser.)` : '', size = sizeNote(typeof built.data === 'string' ? new Blob([built.data]).size : built.data.length);
   if (!handle && window.showSaveFilePicker) {
     try { handle = await window.showSaveFilePicker({ suggestedName: as && known && known.zip === zip ? known.name : built.filename, types: zip ? ZIP_TYPE : JSON_TYPE }); } catch (e) {
       if (e?.name === 'AbortError') return; // closed the box
@@ -73,7 +73,7 @@ async function read(file, handle) {
   await loadMedia(result.project);
   openSite(result.project);
   files.set(state.key, { handle, name: file.name, text: saveText(result.project), zip: result.zip });
-  const miss = result.missing ? ` (${result.missing === 1 ? '1 picture was' : result.missing + ' pictures were'} missing from the file.)` : '';
+  const miss = result.missing ? ` (${result.missing === 1 ? '1 file was' : result.missing + ' files were'} missing from the file.)` : '';
   tellSaved(state.message + miss);
 }
 

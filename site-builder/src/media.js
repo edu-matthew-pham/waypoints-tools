@@ -1,6 +1,7 @@
 // Site Builder's IndexedDB media store and picture URL resolver.
 import { createMediaStore } from '../../shared/media-store.js';
 import { dataUrlToBytes, isRef, mediaSrc } from '../../shared/media.js';
+import { readyMade, soundNamed } from './core/sounds.js';
 import { PICTURES, isUpload, uploadFile } from './core/pictures.js';
 
 export const store = createMediaStore({
@@ -25,6 +26,13 @@ export function pictureSrc(project, id) {
     return up ? mediaSrc(up.data) : '';
   }
   return '';
+}
+
+// Where to play a sound from (its file name): the student's own, or one of App Builder's, which sit beside this tool
+export const readySound = (file) => new URL(`../app-builder/sounds/${file}`, location.href).href;
+export function soundSrc(project, file) {
+  if (!soundNamed(`sounds/${file}`, project?.sounds)) return '';
+  return readyMade(file) ? readySound(file) : mediaSrc(project.sounds.find((s) => s.file === file).data);
 }
 
 // Raw bytes for an upload entry (from IndexedDB or its data: URL fallback), or null if missing

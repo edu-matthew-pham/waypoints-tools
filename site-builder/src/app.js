@@ -10,10 +10,10 @@ import { templatesButton } from './ui/templates.js';
 import { dragging } from './ui/drag.js';
 import { hasFile, open, recentButton, save, savedNote } from './ui/files.js';
 import { beginLesson, canRedo, canUndo, commit, hasSaved, load, onChange, page, redo, say, setView, startAgain, startExample, startNew, state, undo, watchTabs } from './state.js';
-import { isWritten, siteFiles, usedApps, usedUploads, zipName, pagesWithFixes } from './core/generate.js';
+import { isWritten, siteFiles, usedApps, usedSounds, usedUploads, zipName, pagesWithFixes } from './core/generate.js';
 import { appFrameHtml, appPath } from './core/apps.js';
 import { brokenLinks } from './core/pages.js';
-import { loadMedia, setNotify, tidy, uploadBytes } from './media.js';
+import { loadMedia, readySound, setNotify, tidy, uploadBytes } from './media.js';
 import { makeZip } from '../../shared/zip.js';
 import { VERSION } from './version.js';
 import yaml from 'js-yaml';
@@ -37,6 +37,11 @@ async function exportSite() {
     const f = await uploadBytes(u);
     if (f) files.push({ name: `images/${u.file}`, bytes: f.bytes });
     else missing++;
+  }
+  const sounds = usedSounds(state.project); let missingSounds = 0;
+  for (const s of sounds.own) { const f = await uploadBytes(s); if (f) files.push({ name: `sounds/${s.file}`, bytes: f.bytes }); else missingSounds++; }
+  for (const file of sounds.ready) {
+    try { const r = await fetch(readySound(file)); if (!r.ok) throw new Error(r.status); files.push({ name: `sounds/${file}`, bytes: new Uint8Array(await r.arrayBuffer()) }); } catch { missingSounds++; }
   }
   const apps = usedApps(state.project);
   let missingApps = 0, playerFailed = false;
@@ -62,6 +67,7 @@ async function exportSite() {
   const miss = [
     fixed.length ? `A Custom HTML block on ${fixed.join(' and ')} has a mistake. Site Builder kept it from breaking the page, but check it.` : '',
     missing ? `${missing === 1 ? 'One uploaded picture was' : missing + ' uploaded pictures were'} missing from this browser.` : '',
+    missingSounds ? `${missingSounds === 1 ? 'One sound' : missingSounds + ' sounds'} couldn’t be put in, so ${missingSounds === 1 ? 'it won’t' : 'they won’t'} play.` : '',
     missingApps ? `${missingApps === 1 ? 'One embedded app was' : missingApps + ' embedded apps were'} missing from this browser.` : '',
     playerFailed ? 'Could not fetch app-player.js, so embedded apps may not run.' : '',
   ].filter(Boolean).join(' ');
@@ -142,8 +148,8 @@ load(); watchTabs();
 render('project');
 if (lessonLink?.error) say(lessonLink.error); else if (lessonLink) { mountLesson(app, lessonLink.id); openLesson(); }
 loadMedia(state.project).then((missing) => {
-  if (state.project.uploads?.length) { renderPreview(); renderOutline(); renderProps(true); }
-  if (missing) say(`${missing === 1 ? 'One uploaded picture' : missing + ' uploaded pictures'} couldn’t be found in this browser.`);
+  if (state.project.uploads?.length || state.project.sounds?.length) { renderPreview(); renderOutline(); renderProps(true); }
+  if (missing) say(`${missing === 1 ? 'One uploaded file' : missing + ' uploaded files'} couldn’t be found in this browser.`);
   tidy(state.project);
 });
 

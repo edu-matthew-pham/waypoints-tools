@@ -70,7 +70,7 @@ HTML blocks.
 - **Save is for editing here; Export is the finished website.** An export can't be opened here again.
 - **Side by side:** add a layout and fill its columns, or pick something that's already there and use **Put in a row** in the
   properties. Removing a row keeps what was in it.
-- **Export website** downloads `index.html`, `css/style.css` and the pictures used, in `images/`.
+- **Export website** downloads `index.html`, `css/style.css`, the pictures used, in `images/`, and the sounds used, in `sounds/`.
 
 ## Layout
 
@@ -107,12 +107,12 @@ HTML blocks.
 
 ## Project format (version 9)
 
-    { tool: 'site-builder', version: 9, name, look, navbar?, footer?, uploads?, components?, apps?,
+    { tool: 'site-builder', version: 10, name, look, navbar?, footer?, uploads?, sounds?, components?, apps?,
       pages: [{ id, name, file, title, menu?, children: [{ id, type, props, children? }] }] }
 
 The first page is home. A link is stored as the code will say it (`about-us.html#team`). A page written by
 hand has `html`, exactly as typed, and no children. A page with `menu: false` is left out
-of the navbar's menu. Uploaded pictures and embedded App Builder apps (`apps`) live in IndexedDB (`media:<id>` refs, exported to `images/` and `apps/<slug>/index.html` beside `apps/app-player.js`); sites with uploads or apps save as `.site.zip`, and sites without save as `.site.json`. Saved components (`components`) store a starter tree and a shared CSS class (`className` + theme-safe `look` options); copies share that class while their HTML stays independent. Custom HTML blocks (`type: 'html'`) hold raw HTML emitted inside `<div class="custom-html">`. Versions 1–8 still open: stars and brackets typed
+of the navbar's menu. Uploaded pictures, sounds and embedded App Builder apps (`apps`) live in IndexedDB (`media:<id>` refs, exported to `images/` and `apps/<slug>/index.html` beside `apps/app-player.js`); sites with uploads or apps save as `.site.zip`, and sites without save as `.site.json`. Saved components (`components`) store a starter tree and a shared CSS class (`className` + theme-safe `look` options); copies share that class while their HTML stays independent. Custom HTML blocks (`type: 'html'`) hold raw HTML emitted inside `<div class="custom-html">`. Versions 1–8 still open: stars and brackets typed
 in a sentence before version 9, which brought Markdown, are kept as they were. The JSON is the
 true record: the code is made from it and never read back.
 

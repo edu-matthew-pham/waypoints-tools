@@ -2,7 +2,7 @@
 // changed. The coloured text is drawn under a see-through text box laid exactly over it, so typing is the browser's own.
 import { h } from './dom.js';
 import { DESCRIBE, checkHtml } from '../core/check.js';
-import { putPicture } from '../core/put-picture.js';
+import { putPicture, putSound } from '../core/put-picture.js';
 import { isWritten, pageHtml, writtenAt } from '../core/generate.js';
 import { commit, page, pick, say, state } from '../state.js';
 import { followLink } from '../core/pages.js';
@@ -10,6 +10,7 @@ import { colourHtml } from './code.js';
 import { markOutline, openCode } from './panels.js';
 import { readTyped } from './typed-outline.js';
 import { openChoose } from './choose-picture.js';
+import { openSounds } from './choose-sound.js';
 
 let area, box, shade, top, bottom, list, scroller, burst = 0, last = 0, wait, found = [], on = null;
 
@@ -20,7 +21,7 @@ export function mountWrite(el) {
   shade = h('div', { class: 'shade', 'aria-hidden': 'true' }); top = h('div', { class: 'fixed' }); bottom = h('div', { class: 'fixed' });
   list = h('ul', { class: 'found', 'aria-live': 'polite', 'aria-label': 'Things to check' });
   scroller = h('div', { class: 'paper' }, top, h('div', { class: 'yours' }, shade, box), bottom);
-  area.append(h('div', { class: 'write-head' }, h('h2', {}, 'Your HTML'), h('p', { class: 'hint', id: 'write-keys' }, 'Type between the grey lines. Tab indents; press Escape then Tab to leave.'), h('button', { type: 'button', 'data-do': 'choose-image-full', onclick: openChoose }, 'Choose image…')), scroller, list);
+  area.append(h('div', { class: 'write-head' }, h('h2', {}, 'Your HTML'), h('p', { class: 'hint', id: 'write-keys' }, 'Type between the grey lines. Tab indents; press Escape then Tab to leave.'), h('button', { type: 'button', 'data-do': 'choose-image-full', onclick: openChoose }, 'Choose image…'), h('button', { type: 'button', 'data-do': 'choose-sound-full', onclick: openSounds }, 'Choose sound…')), scroller, list);
 }
 
 // A pause or a new line starts a new undo step, so Undo takes back a bit at a time
@@ -56,6 +57,12 @@ export function addPicture(file) {
   selectWords(from, to); checkNow();
   if (kept) say('New picture. Check the description still fits it.');
 }
+export function addSound(file) {
+  openCode('html');
+  const { html, from } = putSound(box.value, box.selectionEnd, file);
+  burst++; box.setRangeText(html, 0, box.value.length, 'end'); typed(); burst++;
+  box.focus({ preventScroll: true }); box.setSelectionRange(from, from); keepInView(); checkNow();
+}
 function selectWords(from, to) { box.focus({ preventScroll: true }); box.setSelectionRange(from, to); keepInView(); box.classList.add('to-write'); }
 function insert(text, a, b) { box.setRangeText(text, a, b, 'end'); typed(); keepInView(); }
 
@@ -84,7 +91,7 @@ export const checkNow = () => { clearTimeout(wait); check(); };
 // soon: leave out the line they're on, which may not be finished, and look again in a moment
 function check(soon) {
   if (!isWritten(page())) return;
-  found = checkHtml(page().html, (href) => followLink(state.project, page(), href).why || '', state.project.uploads);
+  found = checkHtml(page().html, (href) => followLink(state.project, page(), href).why || '', state.project.uploads, state.project.sounds);
   const line = soon && document.activeElement === box ? box.value.slice(0, box.selectionEnd).split('\n').length : 0, all = found;
   found = all.filter((f) => f.line !== line); more = all.length - found.length;
   if (more) wait = setTimeout(check, 2500);

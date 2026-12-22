@@ -5,11 +5,12 @@ import { componentsUsing, pagesUsingUpload } from '../core/generate.js';
 import { PICTURES, pictureFile, uploadFileName, uploadId } from '../core/pictures.js';
 import { keep, pictureSrc } from '../media.js';
 import { commit, page, state, undo } from '../state.js';
+import { openSounds } from './choose-sound.js';
 import { pickPicture } from './upload.js';
 import { addPicture } from './write.js';
 
 let win, chosen = null;
-export const choosePictureField = () => h('div', { class: 'for-pictures' }, h('h2', {}, 'Pictures'), h('button', { type: 'button', 'data-do': 'choose-image', onclick: openChoose }, 'Choose image…'), h('p', { class: 'hint' }, 'Pick one of yours, or upload a new one.'));
+export const choosePictureField = () => h('div', { class: 'for-pictures' }, h('h2', {}, 'Pictures and sounds'), h('div', { class: 'two' }, h('button', { type: 'button', 'data-do': 'choose-image', onclick: openChoose }, 'Choose image…'), h('button', { type: 'button', 'data-do': 'choose-sound', onclick: openSounds }, 'Choose sound…')), h('p', { class: 'hint' }, 'Pick one of yours, or upload a new one.'));
 
 export function openChoose() {
   if (!win) { win = h('dialog', { class: 'window choose', 'aria-labelledby': 'choose-title', onclick: (e) => { if (e.target === win) win.close(); } }); document.body.append(win); }

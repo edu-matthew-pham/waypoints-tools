@@ -8,11 +8,12 @@
 import { RICH, asTyped } from './markdown.js';
 import { LAYOUTS, TYPES, holds, whyNot } from './types.js';
 import { PICTURES, UPLOAD_FILE_RE, isUpload, uploadFile } from './pictures.js';
+import { SOUND_DATA_RE, SOUND_FILE_RE, SOUND_TYPES, soundEnding } from './sounds.js';
 import { newLook, readLook } from './looks.js';
 import { COMPONENT_TYPES, readComponentLook } from './components.js';
 import { APP_DEVICES, APP_SLUG_RE } from './apps.js';
 
-export const VERSION = 9; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences. Older files still open.
+export const VERSION = 10; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -26,12 +27,13 @@ export function linkShared(project) {
 }
 // The project as it's kept: each shared part once
 export const packed = (project) => {
-  const { navbar, footer, uploads, components, apps, ...rest } = project;
+  const { navbar, footer, uploads, sounds, components, apps, ...rest } = project;
   return {
     ...rest,
     ...(navbar ? { navbar } : {}),
     ...(footer ? { footer } : {}),
     ...(uploads?.length ? { uploads: uploads.map(({ file, data, type, size }) => ({ file, data, ...(type ? { type } : {}), ...(typeof size === 'number' ? { size } : {}) })) } : {}),
+    ...(sounds?.length ? { sounds: sounds.map(({ file, data, type, size }) => ({ file, data, type, ...(typeof size === 'number' ? { size } : {}) })) } : {}),
     ...(components?.length ? { components } : {}),
     ...(apps?.length ? { apps: apps.map(({ slug: s, name, device, data, size }) => ({ slug: s, name, device, data, ...(typeof size === 'number' ? { size } : {}) })) } : {}),
     pages: project.pages.map(({ menu, html, children, ...p }) => ({ ...p, ...(menu === false ? { menu } : {}), ...(html === undefined ? {} : { html }), children: children.filter((n) => !isShared(n)) })),
@@ -52,7 +54,7 @@ export const newNode = (type, layout, component) => (component
   ? withIds({ ...component.template, props: { ...component.template.props, component: component.id } })
   : withIds({ type, ...(LAYOUTS[layout] || TYPES[type]).start() }));
 
-export const newProject = () => ({ tool: 'site-builder', version: VERSION, name: 'My site', look: newLook(), navbar: null, footer: null, uploads: [], components: [], apps: [], pages: [{ id: uid(), name: 'Home', file: 'index.html', title: 'My site', children: [] }] });
+export const newProject = () => ({ tool: 'site-builder', version: VERSION, name: 'My site', look: newLook(), navbar: null, footer: null, uploads: [], sounds: [], components: [], apps: [], pages: [{ id: uid(), name: 'Home', file: 'index.html', title: 'My site', children: [] }] });
 
 export function exampleProject() {
   const p = newProject(), page = p.pages[0];
@@ -332,6 +334,11 @@ export function readProject(data) {
     const type = typeof u.type === 'string' && Object.values(UPLOAD_TYPES).includes(u.type) ? u.type : UPLOAD_TYPES[ext];
     uploads.push({ file: u.file, data: u.data, type, ...(typeof u.size === 'number' && u.size >= 0 ? { size: Math.round(u.size) } : {}) });
   }
+  const sounds = [];
+  for (const s of Array.isArray(data.sounds) ? data.sounds : []) {
+    if (typeof s?.file !== 'string' || !SOUND_FILE_RE.test(s.file) || sounds.some((x) => x.file === s.file) || typeof s.data !== 'string' || !SOUND_DATA_RE.test(s.data)) continue;
+    sounds.push({ file: s.file, data: s.data, type: SOUND_TYPES[soundEnding(s.file)], ...(typeof s.size === 'number' && s.size >= 0 ? { size: Math.round(s.size) } : {}) });
+  }
   const seenApps = new Set(), apps = [];
   for (const a of Array.isArray(data.apps) ? data.apps : []) {
     if (typeof a?.slug !== 'string' || !APP_SLUG_RE.test(a.slug) || seenApps.has(a.slug)) continue;
@@ -401,7 +408,7 @@ export function readProject(data) {
   const file = (p, i) => { const f = !i ? 'index.html' : /^[a-z0-9]+(-[a-z0-9]+)*\.html$/.test(p?.file) && p.file !== 'index.html' && !files.some((x) => x.file === p.file) ? p.file : fileFor(files, text(p?.name, '')); files.push({ file: f }); return f; };
   const text = (v, or) => (typeof v === 'string' ? v : or);
   const own = (list) => nodes(list, 'page', new Set()).filter((n) => !isShared(n)), one = (n, type) => { const [x] = n?.type === type ? nodes([n], 'page', new Set()) : []; return x && isShared(x) ? x : null; };
-  return linkShared({ tool: 'site-builder', version: VERSION, name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'), uploads, components, apps,
+  return linkShared({ tool: 'site-builder', version: VERSION, name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'), uploads, sounds, components, apps,
     pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: file(p, i), title: text(p?.title, 'My site'), ...(p?.menu === false ? { menu: false } : {}),
       ...(typeof p?.html === 'string' ? { html: p.html.replace(/\r\n?/g, '\n').slice(0, 200000), children: [] } : { children: own(p?.children) }) })) });
 }

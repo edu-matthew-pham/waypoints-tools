@@ -1,8 +1,9 @@
-// Saving and opening a Site Builder project as .site.json (no uploads) or .site.zip (with uploaded pictures).
+// Saving and opening a Site Builder project as .site.json (no uploads) or .site.zip (with uploaded pictures, sounds or apps).
 import { makeZip, readZip, isZip } from '../../shared/zip.js';
 import { IMAGE_EXT, IMAGE_TYPE, bytesToDataUrl, collectRefs, isRef } from '../../shared/media.js';
 import { ENDING, ZIP_ENDING, readSaved, saveName, saveText, savesAsZip } from './core/file.js';
 import { packed, readProject } from './core/tree.js';
+import { SOUND_TYPES, soundEnding } from './core/sounds.js';
 import { available, keepAs, uploadBytes } from './media.js';
 
 const baseType = (t) => String(t || '').split(';')[0].toLowerCase();
@@ -28,6 +29,12 @@ export async function buildSave(project, { getBytes = uploadBytes } = {}) {
       media[key] = { file: path, type };
       files.push({ name: path, bytes: f.bytes });
     }
+  }
+  for (const s of out.sounds || []) {
+    const f = await getBytes(s);
+    if (!f) { missing++; continue; }
+    const key = isRef(s.data) ? s.data : `sound:${s.file}`, path = isRef(s.data) ? `media/${s.data.slice(6)}.${soundEnding(s.file)}` : `media/${s.file}`;
+    if (!media[key]) { media[key] = { file: path, type: s.type }; files.push({ name: path, bytes: f.bytes }); }
   }
   for (const a of out.apps || []) {
     const f = await getBytes(a);
@@ -82,6 +89,13 @@ export async function readSiteFile(bytes, { hasStore = available, putMedia = kee
     for (const u of project.uploads) {
       if (swap.has(u.data)) u.data = swap.get(u.data);
     }
+  }
+  for (const s of project.sounds) {
+    if (!isRef(s.data)) continue;
+    const path = `media/${s.data.slice(6)}.${soundEnding(s.file)}`, data = entries.get(path);
+    if (!data) { missing++; continue; }
+    const type = SOUND_TYPES[soundEnding(s.file)], kept = store ? await putMedia(s.data, new Blob([data], { type })) : null;
+    s.data = kept || bytesToDataUrl(data, type);
   }
   const appSwap = new Map();
   for (const ref of collectRefs(project.apps)) {

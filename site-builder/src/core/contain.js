@@ -79,7 +79,7 @@ export function contain(typed) {
 }
 
 // What to say beside a block: its likely mistakes, and always something if part of it had to be put right
-export function blockChecks(html, uploads) {
-  const found = checkHtml(html || '', undefined, uploads);
+export function blockChecks(html, uploads, sounds) {
+  const found = checkHtml(html || '', undefined, uploads, sounds);
   return found.length || !contain(html).changed ? found : [{ line: 1, text: 'Something in here isn’t finished. Site Builder kept it inside this block: look for its note in the Code tab.' }];
 }

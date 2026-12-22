@@ -3,6 +3,7 @@
 import { RICH, linksIn, parse } from './markdown.js';
 import { TYPES } from './types.js';
 import { PICTURES, pictureFile, pictureNamed, uploadId } from './pictures.js';
+import { SOUNDS, soundNamed } from './sounds.js';
 import { tagsIn } from './check.js';
 import { contain } from './contain.js';
 import { isShared, walk, slug } from './tree.js';
@@ -83,6 +84,16 @@ const picturesOf = ({ type, props }, uploads) => (type === 'html' ? picturesInHt
   : [type === 'image' && props.picture, ...['href' in props ? props.href : '', ...(RICH.includes(type) ? linksIn(props.text) : [])].map((at) => pictureNamed(at, uploads))]);
 const picturesOn = (page, uploads) => new Set((isWritten(page) ? picturesInHtml(page.html, uploads) : [...walk(page)].flatMap((f) => picturesOf(f.node, uploads))).filter(Boolean));
 const allPictures = (project) => new Set(project.pages.flatMap((p) => [...picturesOn(p, project.uploads)]));
+// Sounds, the same way: the ones that can be played, and the ones a link opens
+const soundsInHtml = (html, own) => [...tagsIn(html || '')].map((t) => (['audio', 'source'].includes(t.name) ? t.attrs.src : t.name === 'a' ? t.attrs.href : '')).map((at) => soundNamed(at, own));
+const soundsOf = ({ type, props }, own) => (type === 'html' ? soundsInHtml(props.html, own) : ['href' in props ? props.href : '', ...(RICH.includes(type) ? linksIn(props.text) : [])].map((at) => soundNamed(at, own)));
+const soundsOn = (page, own) => new Set((isWritten(page) ? soundsInHtml(page.html, own) : [...walk(page)].flatMap((f) => soundsOf(f.node, own))).filter(Boolean));
+// The sounds on any page, for export: { own: [the student's], ready: ['calm.mp3'] }
+export function usedSounds(project) {
+  const used = new Set(project.pages.flatMap((p) => [...soundsOn(p, project.sounds)]));
+  return { own: (project.sounds || []).filter((s) => used.has(s.file)), ready: Object.keys(SOUNDS).map((s) => `${s}.mp3`).filter((f) => used.has(f)) };
+}
+export const pagesUsingSound = (project, file) => project.pages.filter((p) => soundsOn(p, project.sounds).has(file));
 const everything = (project) => project.pages.flatMap((p) => pageNodes(p, project.uploads, project.components));
 
 // The navbar's links, one line each: the site's name, then every page that's in the menu
@@ -490,8 +501,8 @@ export function pagesUsingApp(project, slug) {
   return project.pages.filter((p) => pageNodes(p, project.uploads, project.components).some((n) => n.type === 'app' && n.props.app === slug));
 }
 // Saved components that have an uploaded picture (`upload:<file>`) or an app (its slug) in them, so it isn't taken from under them
-export function componentsUsing(project, { picture, app }) {
-  const uses = (n) => [n, ...(n.type === 'html' ? usedIn(n.props.html, project.uploads, project.components) : [])].some((x) => (picture && picturesOf(x, project.uploads).includes(picture)) || (app && x.type === 'app' && x.props.app === app)) || (n.children || []).some(uses);
+export function componentsUsing(project, { picture, app, sound }) {
+  const uses = (n) => [n, ...(n.type === 'html' ? usedIn(n.props.html, project.uploads, project.components) : [])].some((x) => (picture && picturesOf(x, project.uploads).includes(picture)) || (sound && soundsOf(x, project.sounds).includes(sound)) || (app && x.type === 'app' && x.props.app === app)) || (n.children || []).some(uses);
   return (project.components || []).filter((c) => uses(c.template));
 }
 export const zipName = (project) => `${slug(project.name) || 'my-site'}-website.zip`;

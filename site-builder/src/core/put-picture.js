@@ -1,6 +1,6 @@
-// Puts a chosen picture into HTML a student is typing.
-//   putPicture(html, caret, file) -> { html, from, to, kept } (from, to: what to select next; kept: a description that was already there)
-// Inside an <img>, only its address changes. Anywhere else a whole tag goes in, with words to write over, and never in the middle
+// Puts a chosen picture or sound into HTML a student is typing.
+//   putPicture(html, caret, file), putSound(html, caret, file) -> { html, from, to, kept } (from, to: what to select next; kept: a description that was already there)
+// Inside an <img> or <audio>, only its address changes. Anywhere else a whole tag goes in, with words to write over, and never in the middle
 // of another tag, a comment or a word.
 import { DESCRIBE, readTag } from './check.js';
 
@@ -31,7 +31,7 @@ export function putPicture(html, caret, file) {
     const at = from + before.length + tag.indexOf(DESCRIBE);
     return { html: html.slice(0, from) + before + tag + after + html.slice(to), from: at, to: at + DESCRIBE.length, kept: '' };
   };
-  let t = around(html, caret);
+  const t = around(html, caret);
   if (t?.name === 'img') {
     const was = html.slice(t.at, t.end);
     if (t.whole) return change(html, t, was, src);
@@ -42,6 +42,21 @@ export function putPicture(html, caret, file) {
       return { html: html.slice(0, t.at) + start + said + start.at(-1) + '>' + html.slice(t.end), from: to, to, kept: said };
     }
   }
+  return place(html, caret, t, fresh, done);
+}
+export function putSound(html, caret, file) {
+  const src = `src="${file}"`, fresh = `<audio controls ${src}></audio>`;
+  const done = (from, to, tag, before = '', after = '') => { const at = from + before.length + tag.length; return { html: html.slice(0, from) + before + tag + after + html.slice(to), from: at, to: at, kept: '' }; };
+  const t = around(html, caret);
+  if (t?.name === 'audio') {
+    const was = html.slice(t.at, t.end);
+    if (t.whole) { const tag = swapSrc(was, 6, src), at = t.at + tag.length; return { html: html.slice(0, t.at) + tag + html.slice(t.end), from: at, to: at, kept: '' }; }
+    if (/^<audio(\s+(controls|src(\s*=\s*("[^"]*"?|'[^']*'?|[^\s"'>]*))?))*\s*$/i.test(was)) return done(t.at, t.end, fresh);
+  }
+  return place(html, caret, t, fresh, done);
+}
+// A whole tag, where the caret is or as near as it can go
+function place(html, caret, t, fresh, done) {
   let at = caret, moved = false;
   for (; t; t = around(html, at)) { const next = lineEnd(html, t.end); moved = true; if (next === at) break; at = next; }
   const start = html.lastIndexOf('\n', at - 1) + 1, end = lineEnd(html, at), indent = /^[ \t]*/.exec(html.slice(start, end))[0];
@@ -51,6 +66,13 @@ export function putPicture(html, caret, file) {
   if (!before) return done(start + indent.length, start + indent.length, fresh, '', '\n' + indent);
   if (/[\p{L}\p{N}]$/u.test(html.slice(0, at))) at += /^[\p{L}\p{N}\p{M}'’-]*/u.exec(html.slice(at))[0].length; // to the end of the word
   return done(at, at, fresh);
+}
+
+// A tag with a new address. `after`: where the tag's name ends
+function swapSrc(was, after, src) {
+  const parts = /([^\s"'<>/=]+)(\s*=\s*("[^"]*"|'[^']*'|[^\s>"']+))?/g; parts.lastIndex = after;
+  for (let m; (m = parts.exec(was));) if (m[1].toLowerCase() === 'src') return was.slice(0, m.index) + src + was.slice(parts.lastIndex);
+  return `${was.slice(0, after)} ${src}${was.slice(after)}`;
 }
 
 // A finished <img>: a new address, and room for a description if it has none
