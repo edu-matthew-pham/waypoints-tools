@@ -48,6 +48,9 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.14.0** Students' own pictures: upload PNG, JPEG, GIF or WebP (photos resized to 800 px and metadata stripped), stored in
   IndexedDB via `shared/media-store.js`, exported to `images/`, prompts for alt text, and saves as `.site.zip` when a site has uploads.
 
+- **0.15.0** My components: save a customised card or section as a named component in Add → My components; copies start with those
+  parts and share a look (Plain / Tinted / Solid surface, Left / Centred, border) through one CSS class in `style.css`.
+
 ## Next (v1)
 - Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now
 - A layout view: the space each thing takes, with its padding and margin
@@ -55,10 +58,13 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - Gallery, text section, table, form
 - More layouts as they're asked for; box-model panel
 - Section styles (plain, tinted, solid); a few open-licence fonts in the download; calmer pictures; picture library and web links
-- My components (a shared look through a class); share by link; Google Drive; learning and clean export; levels
+- Share by link; Google Drive; learning and clean export; levels
 - App Builder apps in a page (`../app-builder/app-player.js`)
 
 ## Later
+- Linked components / custom Web Component builder (agreed 22 Dec 2026: keep My components light as a shared CSS class for v1,
+  with `project.components` IDs, kebab-case `className` and starter `template` ready for a later linked-structure mode that
+  expands to plain HTML by default or optionally exports `js/components.js`)
 - Typed pages: go over the students' wording and the look of the outline's notes and "Where could it go?", best after a class has used them
 - Custom HTML blocks, which join writing and building: a block of typed HTML in a built page, a whole page with its `<head>`
   unlocked, and turning typed HTML into parts of the outline

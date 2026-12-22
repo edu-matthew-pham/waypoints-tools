@@ -264,6 +264,17 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .upload-remove:hover { background: var(--warn-soft, #fde8e8); border-color: var(--warn, #b42318); color: var(--warn, #b42318); opacity: 1; }
 .upload-add { display: grid; place-items: center; min-height: 54px; padding: 6px 4px; border: 1.5px dashed var(--line); border-radius: 5px; background: transparent; color: var(--accent); font-size: 0.857rem; font-weight: 600; cursor: pointer; text-align: center; }
 .upload-add:hover { border-color: var(--accent); background: var(--accent-soft); }
+.comp-box { padding-top: 10px; border-top: 1px solid var(--line); }
+.comp-meta { margin: 2px 0 8px; }
+.comp-meta code { font-size: 0.857rem; }
+.comp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.comp-label { font-size: 0.857rem; color: var(--muted); }
+.comp-pills { display: flex; gap: 4px; }
+.comp-pills button { padding: 3px 8px; font-size: 0.857rem; }
+.comp-pills button[aria-checked=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+.comp-form { margin-top: 6px; }
+.comp-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.comp-actions button { padding: 4px 9px; font-size: 0.857rem; }
 .looks { display: grid; gap: 6px; }
 .looks.colours { grid-template-columns: 1fr 1fr; }
 .looks label { position: relative; cursor: pointer; font-size: 0.929rem; line-height: 1.4; }

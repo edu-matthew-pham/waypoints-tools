@@ -3,6 +3,7 @@
 // moment, the label can say what will happen before letting go, and it works by touch (press and hold).
 import { h } from './dom.js';
 import { LAYOUTS, TYPES, describe } from '../core/types.js';
+import { componentById } from '../core/components.js';
 import { aboveFooter, drop, dropAim, find } from '../core/tree.js';
 import { commit, page, pick, say, state } from '../state.js';
 
@@ -57,7 +58,8 @@ const nodeOf = (what) => what.id && find(page(), what.id)?.node;
 function begin(what, x, y, shift, tile) {
   const n = nodeOf(what);
   if (what.id && !n) return;
-  now = { what, x, y, shift, tile, zone: null, aim: null, ghost: h('div', { class: 'ghost' }, h('strong', {}, n ? describe(n) : (LAYOUTS[what.layout] || TYPES[what.type]).label), h('span'), h('small')) };
+  const comp = what.componentId ? componentById(state.project, what.componentId) : null;
+  now = { what, x, y, shift, tile, zone: null, aim: null, ghost: h('div', { class: 'ghost' }, h('strong', {}, n ? describe(n) : comp ? comp.name : (LAYOUTS[what.layout] || TYPES[what.type]).label), h('span'), h('small')) };
   document.body.append(now.ghost); document.body.classList.add('dragging');
   if (n) { document.body.classList.add('moving'); pick(n.id); } // picked as soon as it's lifted, so it's clear what's moving
   else now.tile?.classList.add('lifted');
@@ -102,5 +104,6 @@ function end() {
 function finish({ what, aim: a, ghost }) {
   if (!a || a.stay) return;
   if (a.why) return say(a.why);
-  commit(() => { state.picked = drop(page(), what, a.id, a.where).id; }, { message: `${what.type ? 'Added' : 'Moved'}: ${ghost.children[1].textContent.replace(/^./, (c) => c.toLowerCase())}.` });
+  const comp = what.componentId ? componentById(state.project, what.componentId) : null;
+  commit(() => { state.picked = drop(page(), comp ? { ...what, component: comp } : what, a.id, a.where).id; }, { message: `${what.type ? 'Added' : 'Moved'}: ${ghost.children[1].textContent.replace(/^./, (c) => c.toLowerCase())}.` });
 }

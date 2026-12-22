@@ -1,6 +1,7 @@
 // The page outline: the nesting tree, which is the HTML. Add, pick, drag, and move with the keyboard or the buttons.
 import { h } from './dom.js';
 import { LAYOUTS, TYPES, brief, titleOf, whyNot } from '../core/types.js';
+import { componentById } from '../core/components.js';
 import { add, dropAim, isShared, duplicate, find, move, movePlace, placeFor, remove, walk } from '../core/tree.js';
 import { addZone, dragFrom } from './drag.js';
 import { pictureSrc } from '../media.js';
@@ -11,11 +12,15 @@ import { commit, hoverRow, justAdded, page, pick, pickedNode, say, state } from 
 const folds = new Map(), START_FOLDED = ['hero', 'cards', 'card', 'footer', 'list'];
 let allOpen = false;
 const isOpen = (n) => folds.get(n.id) ?? (allOpen || !START_FOLDED.includes(n.type));
-let tree, tools, addMenu, foldAll;
+let tree, tools, addMenu, myHeading, myTiles, foldAll;
 
-const name = (n) => (n ? TYPES[n.type].label : 'Page');
-const tagOf = (n) => (n.type === 'heading' ? 'h' + n.props.level : n.type === 'list' ? (n.props.kind === 'numbers' ? 'ol' : 'ul')
-  : { paragraph: 'p', image: 'img', item: 'li', link: 'a', button: 'a.button', navbar: 'nav.navbar', hero: 'section.hero', row: 'div.row', column: 'div.column', cards: 'div.card-row', card: 'article.card', footer: 'footer.site-footer' }[n.type]);
+const name = (n) => (n ? (n.props.component && componentById(state.project, n.props.component)?.name) || TYPES[n.type].label : 'Page');
+const tagOf = (n) => {
+  const base = n.type === 'heading' ? 'h' + n.props.level : n.type === 'list' ? (n.props.kind === 'numbers' ? 'ol' : 'ul')
+    : { paragraph: 'p', image: 'img', item: 'li', link: 'a', button: 'a.button', navbar: 'nav.navbar', hero: 'section.hero', row: 'div.row', column: 'div.column', cards: 'div.card-row', card: 'article.card', footer: 'footer.site-footer' }[n.type];
+  const comp = n.props.component && componentById(state.project, n.props.component);
+  return comp ? `${base}.${comp.className}` : base;
+};
 const snippet = (n) => n.props.text ?? (n.type === 'image' && !n.props.decorative ? n.props.alt : '');
 // The words after the name: the start of its text, a picture's alt text, a card's heading, how many in a list
 function words(n) {
@@ -33,10 +38,12 @@ function tag(n) { // coloured as in the code
 }
 
 const cantHoldHere = () => page().children[0]?.type !== 'navbar';
-export function addNode(type, layout) {
+export function addNode(type, layout, componentId) {
+  const comp = componentId ? componentById(state.project, componentId) : null;
   const place = placeFor(page(), state.picked, type);
   if (place.why) { if (type === 'navbar' && !cantHoldHere()) pick(page().children[0].id); return say(place.why); }
-  commit(() => { state.picked = add(page(), state.picked, type, layout).id; }, { message: `Added: ${(LAYOUTS[layout] || TYPES[type]).label}, ${place.parent ? 'in the ' + name(place.parent).toLowerCase() : 'on the page'}.` });
+  const label = comp ? comp.name : (LAYOUTS[layout] || TYPES[type]).label;
+  commit(() => { state.picked = add(page(), state.picked, type, layout, comp).id; }, { message: `Added: ${label}, ${place.parent ? 'in the ' + name(place.parent).toLowerCase() : 'on the page'}.` });
   justAdded(state.picked);
 }
 export function moveNode(dir) {
@@ -60,11 +67,14 @@ export function mountOutline(top, area) {
   const tile = (type) => h('button', { class: 'tile', 'data-add': type, title: TYPES[type].about, onclick: () => addNode(type) }, icon(type), TYPES[type].label);
   const group = (g) => Object.keys(TYPES).filter((t) => TYPES[t].group === g).map(tile);
   const layouts = Object.entries(LAYOUTS).map(([k, l]) => h('button', { class: 'tile', 'data-add': 'row', 'data-layout': k, title: l.about, onclick: () => addNode('row', k) }, icon('row', k), l.label));
+  myHeading = h('h3', { hidden: true }, 'My components');
+  myTiles = h('div', { class: 'tiles', hidden: true });
   addMenu = h('details', { class: 'add', open: store('add') !== 'folded' }, h('summary', { onclick: () => store('add', addMenu.open ? 'folded' : 'open') }, 'Add'), /* the click comes just before it folds */
     // in the order they're learnt: elements, components made of them, then arranging them
     h('h3', {}, 'Elements'), h('div', { class: 'tiles' }, group('element')),
     h('h3', {}, 'Components'), h('div', { class: 'tiles' }, group('component')),
-    h('h3', {}, 'Side by side'), h('div', { class: 'tiles' }, layouts));
+    h('h3', {}, 'Side by side'), h('div', { class: 'tiles' }, layouts),
+    myHeading, myTiles);
   const tool = (id, text, label, fn) => h('button', { 'data-tool': id, 'aria-label': label, title: label, onclick: fn }, text);
   tools = h('div', { class: 'tools', role: 'group', 'aria-label': 'Move what’s picked' },
     tool('up', '↑', 'Move up (Shift + ↑)', () => moveNode('up')), tool('down', '↓', 'Move down (Shift + ↓)', () => moveNode('down')),
@@ -72,7 +82,7 @@ export function mountOutline(top, area) {
     tool('copy', 'Copy', 'Copy it, just below', duplicateNode), tool('delete', 'Delete', 'Delete (Delete key)', removeNode));
   foldAll = h('button', { class: 'quiet', 'data-do': 'fold-all', onclick: () => { allOpen = !allOpen; folds.clear(); if (!allOpen && state.picked) state.picked = topOf(state.picked); pick(state.picked); renderOutline(); } });
   tree = h('ul', { class: 'tree', role: 'tree', 'aria-label': 'Page outline', onkeydown: keys, onpointerover: (e) => hoverRow(e.target.closest('[role=treeitem]')?.dataset.id || null), onpointerleave: () => hoverRow(null) });
-  dragFrom(addMenu, (e) => { const t = e.target.closest('.tile')?.dataset; return t && { type: t.add, layout: t.layout }; });
+  dragFrom(addMenu, (e) => { const t = e.target.closest('.tile')?.dataset; return t && { type: t.add, layout: t.layout, componentId: t.component }; });
   dragFrom(tree, (e) => { const id = !e.target.closest('.twist:not(:empty)') && e.target.closest('[role=treeitem]')?.dataset.id; return id && { id }; });
   addZone(outlineZone);
   top.append(addMenu); area.append(h('div', { class: 'outline-head' }, tools, foldAll), tree);
@@ -80,6 +90,9 @@ export function mountOutline(top, area) {
 
 const rows = () => [...tree.querySelectorAll('[role=treeitem]')];
 export function renderOutline() {
+  const comps = state.project.components || [];
+  myHeading.hidden = myTiles.hidden = !comps.length;
+  myTiles.replaceChildren(...comps.map((c) => h('button', { class: 'tile', 'data-add': c.baseType, 'data-component': c.id, title: `My component (.${c.className})`, onclick: () => addNode(c.baseType, null, c.id) }, icon(c.baseType), c.name)));
   const hadFocus = tree.contains(document.activeElement);
   for (let f = state.picked && find(page(), state.picked); f?.parent; f = find(page(), f.parent.id)) folds.set(f.parent.id, true); // what's picked is always showing
   const row = (n, depth) => {

@@ -3,9 +3,10 @@ import { h } from './dom.js';
 import { isWritten, pagesUsingUpload } from '../core/generate.js';
 import { brokenLinks, canMovePage, copyPage, followLink, linkPlaces, movePage, removePage, renamePage } from '../core/pages.js';
 import { TYPES, describe, holds } from '../core/types.js';
+import { COMPONENT_ALIGNS, COMPONENT_BORDERS, COMPONENT_SURFACES, canSaveComponent, componentById, componentUsage, createComponent, deleteComponent, renameComponent } from '../core/components.js';
 import { PICTURES, uploadFileName, uploadId } from '../core/pictures.js';
 import { COLOURS, CORNERS, HEADINGS, STYLES, changed, choose, lookVars, mainShows } from '../core/looks.js';
-import { find, putInRow, removeRow, rowPartners, setProp } from '../core/tree.js';
+import { find, putInRow, removeRow, rowPartners, setProp, uid } from '../core/tree.js';
 import { footersReplaced } from '../core/shared.js';
 import { keep, pictureSrc } from '../media.js';
 import { commit, page, pickedNode, say, state } from '../state.js';
@@ -83,6 +84,73 @@ function pageButtons(p, home) {
       const n = brokenLinks(state.project).length - before;
       say(`Deleted ${p.name}. Undo brings it back.` + (n > 0 ? ` ${n === 1 ? 'A link' : n + ' links'} still ${n === 1 ? 'goes' : 'go'} to ${p.file}.` : ''));
     }));
+}
+
+// Shared look & reuse ("My components") for a saveable card or section.
+function componentSection(n) {
+  if (!canSaveComponent(n)) return '';
+  const id = n.id, comp = n.props.component ? componentById(state.project, n.props.component) : null;
+  if (!comp) {
+    const matching = (state.project.components || []).filter((c) => c.baseType === n.type);
+    const form = h('div', { class: 'comp-form', hidden: true });
+    const nameBox = h('input', { type: 'text', name: 'comp-name', placeholder: `e.g. Event ${TYPES[n.type].label.toLowerCase()}`, 'aria-label': 'Component name' });
+    const saveNow = () => {
+      const val = nameBox.value.trim();
+      if (!val) { nameBox.focus(); return; }
+      let made;
+      commit(() => { made = createComponent(state.project, find(page(), id).node, val, uid); }, { message: `Saved “${val}” in Add → My components (.${made?.className || ''}).` });
+      if (made) say(`Saved “${made.name}” in Add → My components (.${made.className}).`);
+      renderProps(true);
+    };
+    nameBox.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveNow(); } if (e.key === 'Escape') { form.hidden = true; openBtn.hidden = false; openBtn.focus(); } });
+    form.append(nameBox, h('div', { class: 'comp-actions' },
+      h('button', { type: 'button', class: 'main-button', 'data-do': 'save-component-confirm', onclick: saveNow }, 'Save'),
+      h('button', { type: 'button', onclick: () => { form.hidden = true; openBtn.hidden = false; openBtn.focus(); } }, 'Cancel')));
+    const openBtn = h('button', { type: 'button', 'data-do': 'save-component', onclick: () => { openBtn.hidden = true; form.hidden = false; nameBox.value = ''; nameBox.focus(); } }, 'Save as my component…');
+    const useExisting = matching.length ? field('Or use a saved look', h('select', { name: 'use-component', onchange: (e) => {
+      if (!e.target.value) return;
+      const picked = componentById(state.project, e.target.value);
+      commit(() => { find(page(), id).node.props.component = e.target.value; }, { message: `Using .${picked.className}.` });
+      renderProps(true);
+    } }, h('option', { value: '' }, 'None (ordinary ' + TYPES[n.type].label.toLowerCase() + ')'), ...matching.map((c) => h('option', { value: c.id }, `${c.name} (.${c.className})`)))) : '';
+    return h('div', { class: 'field comp-box' }, h('div', { class: 'legend' }, 'My component'), openBtn, form, useExisting);
+  }
+  const { count } = componentUsage(state.project, comp.id);
+  const setLook = (key, val) => {
+    commit(() => { const c = componentById(state.project, comp.id); if (c) c.look[key] = val; },
+      { css: `Updated .${comp.className} in style.css.` });
+    renderProps(true);
+  };
+  const pills = (label, key, options) => h('div', { class: 'comp-row' },
+    h('span', { class: 'comp-label' }, label),
+    h('div', { class: 'comp-pills', role: 'radiogroup', 'aria-label': label }, ...options.map(([v, text]) => h('button', {
+      type: 'button', role: 'radio', 'aria-checked': String(comp.look[key] === v), 'data-comp-look': `${key}:${v}`,
+      onclick: () => setLook(key, v),
+    }, text))));
+  const renameForm = h('div', { class: 'comp-form', hidden: true });
+  const renameBox = h('input', { type: 'text', name: 'comp-rename', value: comp.name, 'aria-label': 'New component name' });
+  const doRename = () => {
+    const val = renameBox.value.trim();
+    if (!val) { renameBox.focus(); return; }
+    commit(() => { renameComponent(state.project, comp.id, val); }, { message: `Renamed to “${val}”.` });
+    renderProps(true);
+  };
+  renameBox.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doRename(); } if (e.key === 'Escape') { renameForm.hidden = true; } });
+  renameForm.append(renameBox, h('div', { class: 'comp-actions' },
+    h('button', { type: 'button', class: 'main-button', 'data-do': 'rename-component-confirm', onclick: doRename }, 'Rename'),
+    h('button', { type: 'button', onclick: () => { renameForm.hidden = true; } }, 'Cancel')));
+  return h('div', { class: 'field comp-box' },
+    h('div', { class: 'legend' }, `Shared look: ${comp.name}`),
+    h('p', { class: 'hint comp-meta' }, 'Class: ', h('code', {}, '.' + comp.className), ` (used ${count === 1 ? 'once' : count + ' times'})`),
+    pills('Surface', 'surface', COMPONENT_SURFACES),
+    pills('Align', 'align', COMPONENT_ALIGNS),
+    pills('Border', 'border', COMPONENT_BORDERS),
+    h('p', { class: 'hint' }, count > 1 ? `Changing this updates all ${count} copies in style.css.` : 'Changing this writes .' + comp.className + ' in style.css.'),
+    renameForm,
+    h('div', { class: 'comp-actions' },
+      h('button', { type: 'button', 'data-do': 'rename-component', onclick: () => { renameForm.hidden = false; renameBox.value = comp.name; renameBox.focus(); } }, 'Rename…'),
+      h('button', { type: 'button', 'data-do': 'detach-component', onclick: () => { commit(() => { delete find(page(), id).node.props.component; }, { message: `Detached from .${comp.className}.` }); renderProps(true); } }, 'Detach copy'),
+      h('button', { type: 'button', 'data-do': 'delete-component', onclick: () => { commit(() => { deleteComponent(state.project, comp.id); }, { message: `Deleted “${comp.name}”. Copies kept as ordinary ${TYPES[comp.baseType].label.toLowerCase()}s. Undo brings it back.` }); renderProps(true); } }, 'Delete')));
 }
 
 // Rebuilt when something else is picked or a change came from elsewhere (undo); left alone while typing in it.
@@ -198,6 +266,7 @@ export function renderProps(force = false) {
     : n.type === 'image' ? 'Block: on its own line. (Images start out inline; the CSS changes that.)' : 'Block: starts on its own line.';
   const side = rowPartners(page(), id).map(({ where, node }) => h('button', { 'data-row-with': where, onclick: () => commit(() => { state.picked = putInRow(page(), id, node.id).id; }, { message: 'Side by side, in a new row.' }) }, `Beside the one ${where}: ${describe(node)}`));
   area.replaceChildren(h('h2', {}, t.label), h('p', { class: 'about' }, t.about), h('p', { class: 'flow' }, flow), ...t.fields.map(make),
+    componentSection(n),
     side.length ? h('div', { class: 'field side' }, h('div', { class: 'legend' }, 'Put in a row'), ...side) : '',
     n.type === 'navbar' ? menuPages() : '',
     n.type === 'row' ? h('button', { 'data-do': 'unrow', onclick: () => commit(() => { state.picked = removeRow(page(), id)?.id ?? null; }, { message: 'Row removed. What was in it is stacked again.' }) }, 'Remove the row, keep what’s in it') : '',

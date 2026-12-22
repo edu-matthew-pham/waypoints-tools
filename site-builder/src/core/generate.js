@@ -5,6 +5,7 @@ import { PICTURES, isUpload, pictureFile, pictureNamed, uploadFile } from './pic
 import { tagsIn } from './check.js';
 import { isShared, walk, slug } from './tree.js';
 import { lookVars } from './looks.js';
+import { componentById, componentCss } from './components.js';
 
 const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 export const escapeText = (s) => oneLine(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -20,6 +21,7 @@ export function cleanHref(v) {
 }
 
 const idAttr = (n) => (n.props.anchor ? ` id="${escapeAttr(n.props.anchor)}"` : '');
+const extraClass = (n, project) => { const c = n.props.component && componentById(project, n.props.component); return c ? ` ${c.className}` : ''; };
 // type -> [opening tag, text or null for "children go inside", closing tag]
 const TAGS = {
   heading: (n) => [`<h${n.props.level}${idAttr(n)}>`, escapeText(n.props.text), `</h${n.props.level}>`],
@@ -30,12 +32,12 @@ const TAGS = {
   link: (n) => [`<a href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
   button: (n) => [`<a class="button" href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
   navbar: () => ['<nav class="navbar">', null, '</nav>'],
-  hero: (n) => [`<section class="hero${n.props.layout === 'centred' ? ' hero-centred' : ''}"${idAttr(n)}>`, null, '</section>'],
-  row: (n) => [`<div class="row${n.props.align === 'middle' ? ' row-middle' : ''}"${idAttr(n)}>`, null, '</div>'],
+  hero: (n, p) => [`<section class="hero${n.props.layout === 'centred' ? ' hero-centred' : ''}${extraClass(n, p)}"${idAttr(n)}>`, null, '</section>'],
+  row: (n, p) => [`<div class="row${n.props.align === 'middle' ? ' row-middle' : ''}${extraClass(n, p)}"${idAttr(n)}>`, null, '</div>'],
   column: () => ['<div class="column">', null, '</div>'],
-  cards: (n) => [`<div class="card-row"${idAttr(n)}>`, null, '</div>'],
-  card: () => ['<article class="card">', null, '</article>'],
-  footer: (n) => [`<footer class="site-footer"${idAttr(n)}>`, null, '</footer>'],
+  cards: (n, p) => [`<div class="card-row${extraClass(n, p)}"${idAttr(n)}>`, null, '</div>'],
+  card: (n, p) => [`<article class="card${extraClass(n, p)}">`, null, '</article>'],
+  footer: (n, p) => [`<footer class="site-footer${extraClass(n, p)}"${idAttr(n)}>`, null, '</footer>'],
 };
 
 // ---- Pages written by hand ----
@@ -44,16 +46,18 @@ export const isWritten = (page) => typeof page.html === 'string';
 export const writtenAt = (page) => { const { lines } = pageHtml(page), from = lines.findIndex((l) => l.text === '<body>') + 1; return [from, from + page.html.split('\n').length]; };
 // What a written page uses, as if they were outline types, so style.css gets the rules for a tag or a class typed by hand
 const CLASSES = { navbar: 'navbar', button: 'button', hero: 'hero', 'hero-centred': 'hero', row: 'row', 'row-middle': 'row', column: 'column', 'card-row': 'cards', card: 'card', 'site-footer': 'footer' };
-function* usedIn(html, uploads = []) {
+function* usedIn(html, uploads = [], components = []) {
+  const byClass = new Map((components || []).map((c) => [c.className, c]));
   for (const { name, attrs } of tagsIn(html)) {
     if (name === 'nav') yield { type: 'nav', props: {} };
     if (name === 'img') yield { type: 'image', props: { picture: pictureNamed(attrs.src, uploads) } };
     const list = (attrs.class || '').split(/\s+/);
     for (const type of new Set(list.filter((c) => Object.hasOwn(CLASSES, c)).map((c) => CLASSES[c]))) yield { type, props: { layout: list.includes('hero-centred') ? 'centred' : '', align: list.includes('row-middle') ? 'middle' : '' } };
+    for (const c of list) { const comp = byClass.get(c); if (comp) yield { type: comp.baseType, props: { component: comp.id } }; }
   }
 }
-const pageNodes = (p, uploads) => (isWritten(p) ? [...usedIn(p.html, uploads)] : [...walk(p)].map((f) => f.node));
-const everything = (project) => project.pages.flatMap((p) => pageNodes(p, project.uploads));
+const pageNodes = (p, uploads, components) => (isWritten(p) ? [...usedIn(p.html, uploads, components)] : [...walk(p)].map((f) => f.node));
+const everything = (project) => project.pages.flatMap((p) => pageNodes(p, project.uploads, project.components));
 
 // The navbar's links, one line each: the site's name, then every page that's in the menu
 function menuLines(project, page, n) {
@@ -65,7 +69,9 @@ export function pageHtml(page, project = { name: '', pages: [page] }) {
   const lines = [], ranges = {};
   const put = (depth, text, node = null) => lines.push({ text: text && '  '.repeat(depth) + text, node });
   const nodes = (list, depth) => list.forEach((n) => {
-    const from = lines.length, t = TYPES[n.type], name = t.component ? `Component: ${t.component}${isShared(n) && project.pages.length > 1 ? ' (the same on every page)' : ''}` : t.comment, [open, text, close] = TAGS[n.type](n);
+    const from = lines.length, t = TYPES[n.type], comp = n.props.component && componentById(project, n.props.component);
+    const name = comp ? `My component: ${comp.name}` : t.component ? `Component: ${t.component}${isShared(n) && project.pages.length > 1 ? ' (the same on every page)' : ''}` : t.comment;
+    const [open, text, close] = TAGS[n.type](n, project);
     if (name) { put(0, ''); put(depth, `<!-- ${name} -->`, n.id); }
     if (n.type === 'navbar') { put(depth, open, n.id); menuLines(project, page, n).forEach((l) => put(depth + 1, l, n.id)); put(depth, close, n.id); }
     else if (text !== null || !n.children.length) put(depth, open + (text ?? '') + close, n.id);
@@ -266,6 +272,11 @@ export function cssInUse(project) {
     if (used.length) out.set(s.name, used.length);
     if (varied.length) out.set(s.variant.name, varied.length);
   }
+  for (const c of project?.components || []) {
+    if (!componentCss(c)) continue;
+    const used = nodes.filter((n) => n.props?.component === c.id).length;
+    if (used) out.set('.' + c.className, used);
+  }
   return out;
 }
 // What a change did to style.css, in words: rules arrive with the first thing that needs them, and are shared after that
@@ -287,6 +298,10 @@ export function siteCss(project) {
     const used = nodes.filter((n) => s.types.includes(n.type));
     if (used.length) put(s.css, s.types);
     if (s.variant && used.some(s.variant.when)) put(s.variant.css, s.types);
+  }
+  for (const c of project?.components || []) {
+    const css = componentCss(c);
+    if (css && nodes.some((n) => n.props?.component === c.id)) put(css, [c.baseType]);
   }
   return lines;
 }

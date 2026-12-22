@@ -73,6 +73,7 @@ HTML blocks.
 
     src/core/types.js      every element and component: name, fields, what it can hold, what a new one starts with
     src/core/tree.js       the project, moves on the outline (add, up, down, in, out, drop), reading a saved project
+    src/core/components.js saved reusable starters ("My components") and their shared CSS class rules
     src/core/looks.js      styles, colours and what a student changes on top
     src/core/generate.js   project -> HTML and CSS lines, and the exported files
     src/core/pages.js      pages, their files, and where links go
@@ -98,14 +99,14 @@ HTML blocks.
 
 `src/core/` has no DOM and imports only itself, so it runs in Node. `index.html` is built from `src/` and committed.
 
-## Project format (version 4)
+## Project format (version 5)
 
-    { tool: 'site-builder', version: 4, name, look, navbar?, footer?, uploads?,
+    { tool: 'site-builder', version: 5, name, look, navbar?, footer?, uploads?, components?,
       pages: [{ id, name, file, title, menu?, children: [{ id, type, props, children? }] }] }
 
 The first page is home. A link is stored as the code will say it (`about-us.html#team`). A page written by
 hand has `html`, exactly as typed, and no children. A page with `menu: false` is left out
-of the navbar's menu. Uploaded pictures live in IndexedDB (`media:<id>` refs in `uploads`, with clean filenames exported to `images/`); sites with uploads save as `.site.zip`, and sites without save as `.site.json`. (Versions 1–3 still open.) The JSON is the
+of the navbar's menu. Uploaded pictures live in IndexedDB (`media:<id>` refs in `uploads`, with clean filenames exported to `images/`); sites with uploads save as `.site.zip`, and sites without save as `.site.json`. Saved components (`components`) store a starter tree and a shared CSS class (`className` + theme-safe `look` options); copies share that class while their HTML stays independent. (Versions 1–4 still open.) The JSON is the
 true record: the code is made from it and never read back.
 
 ## Choices worth knowing
