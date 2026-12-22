@@ -30,7 +30,7 @@ export function mountPreview(area, { onExample }) {
     pick(e.target.closest('[data-handle]')?.dataset.handle || hit(e.clientX, e.clientY));
     focusPicked(); // so the outline's keys (Shift + arrows, Delete, Enter) work from here too
   } }, marks, box, dropMark, plus, menu);
-  empty = h('div', { class: 'empty' }, h('p', {}, h('strong', {}, 'Your page is empty.')), h('p', {}, 'Add a hero to start, or look at an example first.'),
+  empty = h('div', { class: 'empty' }, h('p', {}, h('strong', {}, 'Your page is empty.')), h('p', {}, 'Add a heading to start, or look at an example first.'),
     h('button', { class: 'main-button', 'data-do': 'example', onclick: onExample }, 'Start with an example'));
   scroller = h('div', { class: 'scroller' }, h('div', { class: 'sheet' }, frame, cover, empty));
   toggle = h('button', { 'data-do': 'outlines', 'aria-pressed': String(outlines), title: 'Show where each container is. Never part of your page.', onclick: () => {

@@ -111,7 +111,7 @@ export const LAYOUTS = {
     column({ type: 'heading', props: { text: 'New heading', level: '2' } }, { type: 'paragraph', props: { text: 'Write something here.' } })] }) },
 };
 
-export const PAGE_HOLDS = [...WITH_ROWS, 'hero', 'cards', 'footer'];
+export const PAGE_HOLDS = [...BASIC, 'hero', 'cards', 'footer', 'row']; // (the order the + menu lists them)
 export const holds = (type) => (type === 'page' ? PAGE_HOLDS : TYPES[type]?.holds);
 
 // '' if `child` can go straight inside `parent`, or the reason it can't, in plain words.

@@ -36,9 +36,10 @@ export function mountOutline(area) {
   const group = (g) => Object.keys(TYPES).filter((t) => TYPES[t].group === g).map(tile);
   const layouts = Object.entries(LAYOUTS).map(([k, l]) => h('button', { class: 'tile', 'data-add': 'row', 'data-layout': k, title: l.about, onclick: () => addNode('row', k) }, l.label));
   addMenu = h('div', { class: 'add' }, h('h2', {}, 'Add'),
+    // in the order they're learnt: elements, components made of them, then arranging them
+    h('h3', {}, 'Elements'), h('div', { class: 'tiles' }, group('element')),
     h('h3', {}, 'Components'), h('div', { class: 'tiles' }, group('component')),
-    h('h3', {}, 'Side by side'), h('div', { class: 'tiles' }, layouts),
-    h('h3', {}, 'Elements'), h('div', { class: 'tiles' }, group('element')));
+    h('h3', {}, 'Side by side'), h('div', { class: 'tiles' }, layouts));
   const tool = (id, text, label, fn) => h('button', { 'data-tool': id, 'aria-label': label, title: label, onclick: fn }, text);
   tools = h('div', { class: 'tools', role: 'group', 'aria-label': 'Move what’s picked' },
     tool('up', '↑', 'Move up (Shift + ↑)', () => moveNode('up')), tool('down', '↓', 'Move down (Shift + ↓)', () => moveNode('down')),
