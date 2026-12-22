@@ -147,7 +147,7 @@ At 0.31.0: 153 core tests and 124 browser tests pass.
 - **OGG sounds are offered,** but Safari can't play them.
 
 **From the lesson review** (`roadmap/site-builder-lesson-review.md` in the tutorials repo has every decision and why)
-- **Built on the branch `site-builder-lesson-1`,** not merged: one-at-a-time guiding with labels, ✓ on each part, what's left, own words, and the first heading as Level 1. Its lesson, *Make your first page*, is on the tutorials branch of the same name. Matthew tests it first.
+- **Built on the branch `site-builder-lesson-1`,** not merged: one-at-a-time guiding with labels, ✓ on each part, what's left, own words, and the first heading as Level 1. Its lesson, *Make your first page*, is on the tutorials branch `site-builder-first-page`. Matthew tests it first.
 - **Check before merging:** the first heading is now Level 1, so in *Same page, two ways* part 3 of *Build your page* is done as soon as they add one. That step goes when the lesson becomes Lesson 2.
 - **Next:** Lesson 2 opens with the page from Lesson 1, and a built page can be copied as a typed one; marks in the code; **Show me** on open steps; **Same as page name** for the browser tab.
 
