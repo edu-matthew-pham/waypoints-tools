@@ -27,10 +27,11 @@ export function readSteps(text, yaml) {
     }) };
 }
 const oneStep = (key, title, body, { hint, check }, tool) => ({ key, title, body: body.trim(), hints: hintList(hint), ticks: readCheck(tool.check), guide: readGuide(tool.guide), done: String(tool.done || (['reflect', 'code'].includes(check?.type) && check.text) || 'I’ve done this step.') });
-// The site a lesson starts from. getFile(name) fetches a file kept beside the lesson
+// The site a lesson starts from, with the lesson's name, so its file and its place in Recent aren't just another "My site". getFile(name) fetches a file kept beside the lesson
 export async function starterSite(lesson, getFile) {
-  if (!lesson.starter) return newProject();
+  const project = newProject(); if (lesson.title) project.name = lesson.title;
+  if (!lesson.starter) return project;
   const [file, name] = lesson.starter.split('#'), text = region(lesson.files[file] ?? await getFile(file), name);
   if (/\.json$/.test(file)) return readProject(JSON.parse(text));
-  const project = newProject(); project.pages[0].html = text; return project;
+  project.pages[0].html = text; return project;
 }

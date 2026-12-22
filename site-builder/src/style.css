@@ -32,7 +32,7 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .lesson { --card: 280px; } .step-folded { --card: 40px; }
 #app.lesson { grid-template-columns: minmax(0, 35fr) minmax(0, 44fr) minmax(0, 21fr) var(--card); }
 #app.lesson.by-hand:not(.step-folded) { grid-template-columns: 35% minmax(0, 1fr) var(--card); } #app.lesson.by-hand:not(.step-folded) .right { display: none; }
-#app.lesson:is([data-view=preview], [data-view=code]) { grid-template-columns: minmax(0, 1fr) var(--card); }
+#app.lesson[data-view]:is([data-view=preview], [data-view=code]) { grid-template-columns: minmax(0, 1fr) var(--card); }
 .step { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--line); border-top: 4px solid #f59e0b; background: var(--panel); }
 .step header { display: flex; align-items: center; gap: 6px; padding: 7px 8px 7px 14px; border-bottom: 1px solid var(--line); }
 .step header b { flex: 1; color: #9a4705; font-size: .929rem; white-space: nowrap; } .step header button { padding: 3px 8px; font-size: .929rem; }
