@@ -1,5 +1,6 @@
 # App Builder
 
+**Taking over this tool? Start with [`HANDOFF.md`](HANDOFF.md).**
 
 A small, no-event-cap tool for prototyping simple apps (Years 7-8). Apps are Web page (800×600) by default;
 each project can switch to Widescreen (1200×720) or Phone (390×700), with optional scrollable page height per screen
@@ -501,6 +502,8 @@ The editor menu, controls, validation and the interpreter pick it up with no UI 
 - New catalog entries must be placed in a level in `features.js` (a test fails if one is forgotten).
 
 ## Not done yet (ideas, in rough priority)
+
+**Out of date (22 Dec 2026):** most of this list has been built. `HANDOFF.md` › Outstanding has what's left.
 
 - Image object + small asset panel (upload, built-in icons)
 - Layout: stacks / flex, containers, Tabs component (keeps state; screens reset), scrolling, repeater bound to a list, gallery

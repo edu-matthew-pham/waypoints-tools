@@ -1,0 +1,121 @@
+# App Builder: taking over (22 Dec 2026)
+
+For the next assistant working with Matthew. It covers where things stand and what isn't obvious from the code. **If this
+and the code disagree, trust the code.** Read `../AGENTS.md` first for how Matthew works. Items marked *suggested* are
+advice, not decisions.
+
+## What it is
+An event-sheet app maker (*when this happens, do that*) for prototyping apps. Years 7–8 are the main audience, not the
+ceiling. It's meant for any school. It's free for education; commercial use is by permission.
+
+- **Live:** 2.8.5, https://tools.learningwaypoints.com/app-builder/
+- **How it works, and every version:** `README.md`. **Plans and reasons:** `ROADMAP.md`.
+- **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/apps`, `data-apps` and `apps-features`. That site
+  runs its own copy of App Builder, still **2.8.1**.
+
+## Where it's up to
+The features planned for Years 7–8 are built. Checked on 2.8.5, 22 Dec:
+
+| Check | Result |
+|---|---|
+| Unit tests | 423 pass |
+| Browser tests | pass on GitHub |
+| Guided steps in lessons | 44: 27 led all the way, 13 handed to the checklist as intended, 0 with problems (the audit puts the other 4 in neither group) |
+| Open steps with "Guide me" | 102: 57 led all the way, 24 handed back, 21 with no button, 0 with problems |
+
+**Not tested:** students have tried App Builder in class, but there's no record of a class trying the newer lessons, "Guide
+me" or the Tests tab. The scripted student in the audit isn't a substitute. Touch and tablets, a full accessibility check,
+and Wikimedia videos on Safari and iPad are also still to do.
+
+## Outstanding
+
+**Needs Matthew**
+1. **The audit page can disappear.** https://tools.learningwaypoints.com/app-builder/audit/ has a video of every guided step.
+   Each push publishes the site twice: "Publish site" (with the page) and GitHub's own "pages build and deployment" (without
+   it). It was a 404 on 22 Dec, then came back after later pushes. *Likely* fix: Settings › Pages › Source: **GitHub Actions**.
+   `README.md` says it's already set that way, but the second publish was still running on 22 Dec.
+2. **Review:** the lesson wording from the 9 Dec batch (the "why" lines and the split steps), and the behaviour tests in lessons.
+3. **Drive sign-in for schools:** see `ROADMAP.md` › Sign in to save to your drive. Lessons mustn't rely on it; saving files works without it.
+
+**Ready to do, with his go-ahead**
+1. **Bring the tutorials site up to 2.8.5.** Until then its copy has the "Guide me" bug fixed in 2.8.5. The steps are below.
+   It needs a whole-site publish, which records the App Builder clips again, so *suggested*: do it with the next batch.
+2. **Fresh audit videos.** They were recorded on 2.5.0. The audit runs every Monday morning (Australian time), or run "App Builder: tests"
+   from the Actions tab with the audit box ticked.
+
+**Ideas, not commitments**
+- **Component picker:** `ROADMAP.md` › Proposed: shared component picker. This is the main unbuilt piece of the group of work planned after 21 Dec.
+- **A zoomed-out view of an app:** still being explored. Matthew leans towards a Plan tab for the student's own notes beside a
+  generated Summary. The Map's Data view and the use cases in the Spec export came out of the same thinking.
+- **Tests:** record Wait steps; offer "doesn't show" when a recording stops; stand-ins for drawing, photos and dialogs, so those steps can have tests.
+- **A testing lesson in Data apps** (parked): for example, test the search with no matches, a repeated artist and a new song.
+- **AI assistants using App Builder directly, through MCP** (parked). It needs a small hosted server. The risk is that nobody
+  reads the app, so changes should appear as blocks to accept. People would bring their own assistant.
+- **Smaller:** objects shared across screens, yes/no table fields, align tools, map snapshots.
+
+## Decisions to keep
+- **No game engine, no Blockly, no built-in AI.** AI help is a prompt to copy out and an answer to paste back.
+- **No App Builder accounts.** Work stays in the browser, in files, in a link or in the student's own drive.
+- **No built-in table filter.** Students build one with For each, because that's the algorithm.
+- **One taught way for each thing,** even where others work: `{}` to put values in text, counting from 0, `Songs[0]`, `Results.clickedItem`.
+- **Event text** uses headings for nesting. It lists its errors and makes no app if a line can't be read.
+- **One-way bindings only,** and no "show as React/Vue/Svelte" view.
+- **Lessons belong in the tutorials repo.** Guided tutorials read the same lesson file as the web page: one source.
+- **Levels reveal features in place.** The plain address opens everything (Level 4); lesson links set their own level.
+- **Both compare blocks stay.** Removing one would break lessons and saved apps for little gain.
+- **Old saved apps must still open** (`tests/v1-compat.test.js`).
+
+**Guided steps**
+- **Guide only the new idea.** Every build step sets `guide:` to `locked`, `guided` or `open`. Known moves are `open`, with help on request.
+- **Open steps tick on behaviour, not wording,** so any working route passes. Add a `how:` rule only when the method is the point.
+  Steps a test can't judge (looks, devices) keep text rules.
+- **"Guide me" only adds** events, conditions, actions, and the variables, lists and objects they need. It hands back for
+  functions, removing things and most Features lessons. That's by design; don't chase every case.
+- **Guidance is fragile.** Name the known pitfalls in any plan that touches it, and run the lesson audit afterwards.
+
+**Students' own tests**
+- They start as messy sketches in the student's own words, then become runnable by recording or typing.
+- Recording offers what changed with nothing ticked: the student decides what *should* happen.
+- **No "make the events my tests need" button.** It would skip the thinking.
+- The Map's Screens and Data views are always drawn from the app and never edited into events.
+- The order test table → flow → data flow diagram is deliberate: concrete to abstract.
+
+## Working on the code
+In `app-builder/`:
+
+```
+npm install
+npm test
+npm run build                      # rebuilds index.html, the guide and the teachers page: commit them
+npx playwright install chromium    # once
+npm run test:browser               # about 15 minutes; set CHROMIUM_PATH to use an installed Chrome
+npm run audit:lessons              # the published lessons
+node tools/lesson-audit.mjs --content <tutorials>/content [filter]     # a local copy of the lessons
+node tools/lesson-tests.mjs --content <tutorials>/content --coverage   # the behaviour tests in lessons
+node tools/progress-audit.mjs --content <tutorials>/content            # can a student always move on?
+```
+
+- **A release:** change `src/version.js`, add a line to `README.md` › Versions, build, test, merge, then check the version at the foot of the live page's left panel.
+- **Layers:** `src/core/` must not import `src/edu/` (a test checks this). The engine is in `../event-core/`, shared with Site Builder.
+- **`ownTestWords` is copied in both repos.** Change `src/edu/` here and `tools/lesson-core.mjs` in the tutorials together.
+- **Five embed template tests can fail on a locked-down machine** and pass on GitHub: image hotspots, lever labelling,
+  materials estimator, probability trials and reading analysis. Trust GitHub's result.
+- **`progress-audit` flags one step wrongly:** the reaction timer's "wait, then NOW!". It ticks when a student does what the step says.
+- **Tags:** Claude's sessions couldn't push tags, so some versions have none. 2.8.5 is commit `c34e272`.
+
+**The 2.8.5 bug, as a pattern to watch for:** the guide's `input` listener ran before the dialog's own check, so it saw Add still
+greyed out and gave up. When the guide reads a control's state after typing, let the control's own handlers run first.
+
+## Updating the tutorials site's copy
+The full list is at the top of `playground-appbuilder/README.md` in the tutorials repo. In short:
+1. Copy in `index.html`, `sounds/`, `auth.html`, `privacy.html` and `tools/app-steps.mjs`.
+2. Keep that copy's one local change: the trainer's base URL is `https://tools.learningwaypoints.com/trainer`.
+3. Rebuild `sheet-text.mjs` and `behaviour-tests.mjs` from the same commit.
+4. Run `npm run check-appbuilder` and `npm run validate`, and note the new commit in that README.
+5. Ask Matthew before the whole-site publish.
+
+That repo's `CLAUDE.md` still says it has App Builder 2.3.0. Its `playground-appbuilder/README.md` is right.
+
+## Out of date in the other docs
+- `README.md` › Not done yet: mostly built since. Check the code before starting anything on it.
+- `ROADMAP.md` › Suggested order: nearly all built.

@@ -1,0 +1,35 @@
+# Notes for coding agents (any assistant)
+
+Small classroom web tools, live at https://tools.learningwaypoints.com/ straight from `main`. Owner: Matthew, a teacher
+and an experienced developer. Each tool has its own folder and README; the root `README.md` lists them.
+
+**Start here, by tool**
+
+| Tool | Read |
+|---|---|
+| App Builder | `app-builder/HANDOFF.md` first, then its `README.md` (how it works, every version) and `ROADMAP.md` (plans and why) |
+| Site Builder | `site-builder/README.md` and `ROADMAP.md`. Ask Matthew for its takeover note (*Site Builder: taking over*) |
+| Shared engine | `event-core/README.md`. Both builders depend on it: run App Builder's tests after any change |
+| Jam Pad | `jam-pad/HANDOFF.md` |
+
+The lessons are in another repo, `edu-matthew-pham/waypoints-tutorials`. Read its `AGENTS.md` before changing anything there.
+
+**Notes that aren't in the repo.** Where a doc says "Project doc" or gives a path starting `claude/`, it means a document
+in Matthew's Claude Project. You can't open those. Ask him for one if you need it.
+
+## How Matthew likes to work
+These are defaults with reasons, not blanket rules.
+- **Talk first, build second.** Agree a short plan, one decision at a time. For anything students will see, show a mock-up.
+- **A question is often thinking aloud,** not a request for a change. Check what he means before acting.
+- **Look for a "both" option** (a switch, a filter, an optional layer) before an either/or. Give the reason and the cost of each option, and of waiting.
+- **"Not now" usually means later,** not never.
+- **If a job grows or changes, stop and talk** rather than carrying on under an earlier yes.
+- **Plain, short language** in replies and docs. Text students read should sound like a teacher.
+- **Check a claim in the code before making it,** and say plainly what hasn't been tested.
+- An assistant's advice on licences, money or priorities is advice, not a decision. Label it that way in docs.
+
+## Working in this repo
+- **`main` is live.** Work on a branch, run the tests, get Matthew's go-ahead, then merge. He prefers finished work to go live as it's done, not saved up in a batch.
+- **Other assistants may be working at the same time.** Pull before you start and before every push. Never force-push `main`.
+- **This repo is public.** Keep private matters out: ownership talks, money, school business and anything about students.
+- **Built files** (such as each builder's `index.html`) are never edited or merged by hand. Rebuild them and commit them with the `src/` change.
