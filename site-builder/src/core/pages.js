@@ -64,7 +64,7 @@ export function followLink(project, page, href) {
   const [path, id] = h.split('#'), file = path.split('?')[0].replace(/^\.\//, '');
   const to = file ? project.pages.find((p) => p.file === file) : page;
   if (!to) {
-    if (file === 'css/style.css' || pictureNamed(file)) return { file };
+    if (file === 'css/style.css' || pictureNamed(file, project.uploads)) return { file };
     if (/^[^@\s/]+@[^@\s/]+\.[a-z]+$/i.test(h)) return { why: `Did you mean mailto:${h}? That opens an email to them.` };
     if (/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(\/|$)/i.test(file) && !/\.(html?|css|js|svg|png|jpe?g|gif|webp|pdf)$/i.test(file)) return { why: `Did you mean https://${h}? A web address needs https:// at the front.` };
     const near = bare(file) === '' ? project.pages[0] : project.pages.find((p) => bare(p.file) === bare(file)) || project.pages.find((p) => bare(p.name) === bare(file)) || project.pages.find((p) => bare(p.file).startsWith(bare(file) + '-'));

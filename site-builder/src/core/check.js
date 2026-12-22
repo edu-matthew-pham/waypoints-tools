@@ -1,10 +1,11 @@
 // Likely mistakes in HTML a student typed, in plain words with the line. Browsers quietly repair broken HTML, so without this
 // nobody would know. It looks for the common ones and says nothing when unsure: a wrong warning is worse than a missed one.
-//   checkHtml(text, link?) -> [{ line, text, tip? }] (lines count from 1): mistakes in line order, then tips
+//   checkHtml(text, link?, uploads?) -> [{ line, text, tip? }] (lines count from 1): mistakes in line order, then tips
 //   tip: it works, but there's a better way. Said once a page, not once each time.
 //   unclosed: where the tag starts in the text, when a mistake left it open (structure.js uses it to say what ended up inside)
 //   lines: every line it could be about, when tags of the same kind are inside each other and any of them could be the one
 //   link(href): what's wrong with where a link goes, or '' (it knows the site's pages)
+//   uploads: the student's own pictures, [{ file }]
 // The examples it was written for are in tests/mistakes.js, many of them from real beginners' pages.
 import { PICTURES, pictureNamed } from './pictures.js';
 
@@ -20,10 +21,11 @@ const CELLS = words('tr td th');
 const OPTIONAL = words('tbody thead tfoot tr td th dt dd option colgroup'); // may be left unclosed
 const HINTS = { image: 'img', picture: 'img', heading: 'h1', header1: 'h1', para: 'p', paragraph: 'p', text: 'p', link: 'a', bold: 'strong', italic: 'em', list: 'ul', item: 'li', bullet: 'li', line: 'hr', break: 'br', h: 'h1', pp: 'p', il: 'li', lu: 'ul', lo: 'ol', sp: 'p', imge: 'img', igm: 'img', figurecaption: 'figcaption' };
 const SLIPS = { scr: 'src', rsc: 'src', crs: 'src', scource: 'src', source: 'src', herf: 'href', hfer: 'href', hrf: 'href', hre: 'href', ref: 'href', calss: 'class', clas: 'class', clss: 'class' };
-const NAMES = Object.keys(PICTURES).join(', ').replace(/, ([^,]*)$/, ' and $1');
+const andList = (names) => names.join(', ').replace(/, ([^,]*)$/, ' and $1');
+const NAMES = andList(Object.keys(PICTURES));
 const tag = (n) => `<${n}>`;
 
-export function checkHtml(html, link = () => '') {
+export function checkHtml(html, link = () => '', uploads = []) {
   const found = [], open = [], slipped = [], closed = [], told = new Set(); // open: tags waiting to be closed; closed: ones that were; slipped: ones closed by something round them; told: tips given
   const starts = [0]; for (let i = 0; i < html.length; i++) if (html[i] === '\n') starts.push(i + 1);
   const lineOf = (at) => { let a = 0, b = starts.length; while (b - a > 1) { const m = (a + b) >> 1; if (starts[m] <= at) a = m; else b = m; } return a + 1; };
@@ -202,7 +204,7 @@ export function checkHtml(html, link = () => '') {
     else if (src === undefined) { /* misspelt, and said so */ }
     else if (/^([a-z]:[\\/]|file:|\/(users|home)\/)/i.test(src)) say(at, 'This picture is on your own computer, so nobody else can see it. Use one from the images/ folder, like images/river.svg.');
     else if (/^(https?:)?\/\//i.test(src)) say(at, 'Pictures from other websites don’t show in the preview yet. They will in your exported site.');
-    else if (!pictureNamed(src)) say(at, `There’s no picture called ${src.slice(0, 40)}. You can use ${NAMES}, written like images/river.svg.`);
+    else if (!pictureNamed(src, uploads)) say(at, `There’s no picture called ${src.slice(0, 40)}. ${otherPictures(src, uploads)}`);
     if (!('alt' in t.attrs)) bare.push(at);
   }
   function close(name, at, end) {
@@ -243,6 +245,16 @@ export function checkHtml(html, link = () => '') {
       spare.said.text = `These closing tags don’t match anything: ${spare.names.join(', ')} (lines ${spare.said.line} to ${lineOf(at)}). Take them out.`;
     } else spare = { names: [`</${name}>`], said: say(at, `</${name}> has nothing to close. Is its ${tag(name)} missing?`) };
   }
+}
+
+// What to use instead of a picture that isn't there: their own with nearly that name (My Dog.JPG was kept as my-dog.jpg), or a list
+const MOST_NAMES = 5;
+function otherPictures(src, uploads) {
+  const own = (uploads || []).map((u) => u.file), bare = (s) => s.replace(/^.*\//, '').replace(/\.[a-z0-9]+$/i, '').toLowerCase().replace(/%20|[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, ''), want = bare(src);
+  const like = own.find((f) => bare(f) === want) || (want.length > 2 && want.length < 40 && own.find((f) => apart(bare(f), want) === 1));
+  if (like) return `Did you mean images/${like}?`;
+  const some = own.slice(-MOST_NAMES).map((f) => `images/${f}`), left = own.length - some.length;
+  return own.length ? `Yours: ${left ? `${some.join(', ')} and ${left} more` : andList(some)}. You can also use ${NAMES}, written like images/river.svg.` : `You can use ${NAMES}, written like images/river.svg.`;
 }
 
 // How many letters apart two words are: swapped neighbours count as one
