@@ -28,6 +28,15 @@ These are defaults with reasons, not blanket rules.
 - **Check a claim in the code before making it,** and say plainly what hasn't been tested.
 - An assistant's advice on licences, money or priorities is advice, not a decision. Label it that way in docs.
 
+## Say how it's going
+Matthew runs several chats at once and can't see progress while one is busy. Bundling work so the slow tests run once is fine;
+going quiet isn't.
+- **At the start:** what you're doing, roughly how long, and which part is slow.
+- **Partway through a longer job:** one line at each milestone, such as "the lesson is written" or "testing now".
+- **If it runs over, or grows:** say so and why, before he has to ask.
+- **At the end:** what changed, what wasn't tested, and the one thing you need from him, last.
+- **One complete message to paste,** if something has to go to another chat. Don't follow it with a correction.
+
 ## Working in this repo
 - **`main` is live.** Work on a branch, run the tests, get Matthew's go-ahead, then merge. He prefers finished work to go live as it's done, not saved up in a batch.
 - **Other assistants may be working at the same time.** Pull before you start and before every push. Never force-push `main`.
