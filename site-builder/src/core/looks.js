@@ -1,5 +1,5 @@
 // How a site looks: a style (shapes, space, type) and colours, chosen separately, then anything the student changes on top.
-//   project.look = { style, colours, own: { primary?, accent?, corners?, headings? } }
+//   project.look = { style, colours, own: { background?, primary?, accent?, corners?, headings? } }
 // It all comes out as the variables at the top of style.css. The rules below them, and the HTML, are the same in every look.
 const SANS = 'system-ui, sans-serif', SERIF = 'Georgia, "Times New Roman", serif';
 
@@ -28,13 +28,13 @@ export const newLook = () => ({ style: 'clean', colours: 'ocean', own: {} });
 // Sites saved before there were looks keep the one they were made with
 const FIRST = { style: 'playful', colours: 'ocean' };
 const isColour = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
-const OWN = { primary: isColour, accent: isColour, corners: (v) => Object.hasOwn(CORNERS, v), headings: (v) => Object.hasOwn(HEADINGS, v) };
+const OWN = { background: isColour, primary: isColour, accent: isColour, corners: (v) => Object.hasOwn(CORNERS, v), headings: (v) => Object.hasOwn(HEADINGS, v) };
 export function readLook(v) {
   return { style: Object.hasOwn(STYLES, v?.style) ? v.style : FIRST.style, colours: Object.hasOwn(COLOURS, v?.colours) ? v.colours : FIRST.colours,
     own: Object.fromEntries(Object.entries(OWN).filter(([k, ok]) => ok(v?.own?.[k])).map(([k]) => [k, v.own[k]])) };
 }
 // Choosing a style or colours starts from it afresh: it drops the student's changes to that half, and keeps the other half's
-const HALF = { style: ['corners', 'headings'], colours: ['primary', 'accent'] };
+const HALF = { style: ['corners', 'headings'], colours: ['background', 'primary', 'accent'] };
 export function choose(look, half, id) { look[half] = id; for (const k of HALF[half]) delete look.own[k]; }
 
 // How far apart two colours are in brightness, 1 to 21 (WCAG contrast). 4.5 is the least for ordinary text.
@@ -45,17 +45,28 @@ const light = (c) => [[1, 0.2126], [3, 0.7152], [5, 0.0722]].reduce((sum, [i, sh
 export function contrast(a, b) { const [x, y] = [light(a), light(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); }
 const textOn = (c) => (contrast('#ffffff', c) >= 4.5 ? '#ffffff' : '#000000'); // one of the two always reads well
 
+const mix = (a, b, share) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - share) + parseInt(b.slice(i, i + 2), 16) * share).toString(16).padStart(2, '0')).join('');
+// A background of the student's own: the text, tint and lines that go with it follow
+function onBackground(background, text) {
+  if (contrast(text, background) < 7) text = textOn(background);
+  let soft = mix(background, text, 0.06);
+  if (contrast(text, soft) < 4.5) soft = mix(background, text === '#000000' ? '#ffffff' : '#000000', 0.12); // a middling colour: tint the other way
+  return { background, soft, line: mix(background, text, 0.2), text };
+}
+
 // { colours, style }: the variables, in order. A colour of the student's own gets text that can be read on it, and links
 // only use the main colour where it can be read on the page.
 export function lookVars({ style, colours, own }) {
   const c = { ...COLOURS[colours].vars }, s = { ...STYLES[style].vars };
+  if (own.background) Object.assign(c, onBackground(own.background, c.text));
   for (const k of ['primary', 'accent']) if (own[k]) { c[k] = own[k]; c['on-' + k] = textOn(own[k]); }
-  c.link = linksUseMain({ style, colours, own }) ? c.primary : c.text;
+  c.link = contrast(c.primary, c.background) >= 4.5 && contrast(c.primary, c.soft) >= 4.5 ? c.primary : c.text;
   if (own.corners) s.radius = CORNERS[own.corners][1];
   if (own.headings) s['heading-font'] = HEADINGS[own.headings][1];
   return { colours: c, style: s };
 }
-export function linksUseMain({ colours, own }) {
-  const c = COLOURS[colours].vars, main = own.primary || c.primary;
-  return contrast(main, c.background) >= 4.5 && contrast(main, c.soft) >= 4.5;
+// Where the main colour is hard to see: on the background as words (links), or even as a shape (a button)
+export function mainShows(look) {
+  const { colours: c } = lookVars(look), on = contrast(c.primary, c.background);
+  return { links: c.link === c.primary, shapes: on >= 3 };
 }

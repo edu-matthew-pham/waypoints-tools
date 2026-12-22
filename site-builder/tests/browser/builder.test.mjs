@@ -509,6 +509,10 @@ test('choose a style and colours, make them yours, undo, and find them again', a
   await p.fill('.props [name=primary]', '#ffee00');
   assert.match(await p.textContent('[data-note=links]'), /hard to read/);
   await p.click('[data-do=undo]');
+  await p.fill('.props [name=background]', '#101010');
+  assert.deepEqual(await frame(p).locator('body').evaluate((el) => { const s = getComputedStyle(el); return [s.backgroundColor, s.color]; }), ['rgb(16, 16, 16)', 'rgb(255, 255, 255)']);
+  assert.match(await p.textContent('[data-note=links]'), /hard to spot/);
+  await p.click('[data-do=undo]');
   assert.deepEqual(await heroLook(), ['rgb(31, 78, 95)', 'rgb(255, 255, 255)', '20px']);
   assert.equal(await p.inputValue('.props [name=primary]'), '#1f4e5f');
   assert.deepEqual(p.errors, []);

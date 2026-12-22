@@ -15,8 +15,8 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.4.0** Typing on the page; a shorter, folded outline with icons and colour; drags shown in both places; Code can be
   hidden; Easier reading.
 
-- **0.5.0** Looks: a style (Clean, Editorial, Playful) and colours (Ocean, Forest, Berry, Night), then your own main and
-  accent colours, corners and heading font on top. Only the variables at the top of `style.css` change.
+- **0.5.0** Looks: a style (Clean, Editorial, Playful) and colours (Ocean, Forest, Berry, Night), then your own
+  background and main colours (accent where a style uses it), corners and heading font on top. Only the variables at the top of `style.css` change.
 
 ## Next (v1)
 - Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now
@@ -29,6 +29,8 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - App Builder apps in a page (`../app-builder/app-player.js`)
 
 ## Later
+- Detailed theme settings in their own window: text, tint, line and link colours, text size, spacing, fonts
+- A light and dark switch for the finished site's visitors, as an advanced step (it needs a second set of colours and some JS)
 - Behaviour tab on `../event-core/`, extensions, accessibility tips, custom HTML, CSS and JS, design text
 
 ## To decide

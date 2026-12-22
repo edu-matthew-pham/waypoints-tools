@@ -2,7 +2,7 @@
 import { h } from './dom.js';
 import { TYPES, describe, holds } from '../core/types.js';
 import { PICTURES } from '../core/pictures.js';
-import { COLOURS, CORNERS, HEADINGS, STYLES, choose, linksUseMain, lookVars } from '../core/looks.js';
+import { COLOURS, CORNERS, HEADINGS, STYLES, choose, lookVars, mainShows } from '../core/looks.js';
 import { find, putInRow, removeRow, rowPartners, setProp, walk } from '../core/tree.js';
 import { commit, page, pickedNode, say, state } from '../state.js';
 import { addNode } from './outline.js';
@@ -21,7 +21,7 @@ const textField = (label, name, get, set, hint) => field(label, h('input', { typ
 // Style and colours for the whole site: start from one of each, then change parts of it
 const SAME = 'Only the top of style.css changed. The HTML is the same.';
 // A tiny page in a style, from the same variables style.css gets, in the site's colours now
-const paint = (el, style) => { const { colours, own } = state.project.look, v = lookVars({ style, colours, own: { primary: own.primary, accent: own.accent } });
+const paint = (el, style) => { const { colours, own } = state.project.look, v = lookVars({ style, colours, own: { background: own.background, primary: own.primary, accent: own.accent } });
   for (const [k, x] of Object.entries({ ...v.colours, ...v.style })) el.style.setProperty('--' + k, x); };
 const sketch = (style) => { const el = h('span', { class: 'sketch', 'data-sketch': style, 'aria-hidden': 'true' }, h('span', { class: 's-hero' }, h('b', {}, 'Aa'), h('i', {})), h('span', { class: 's-cards' }, ...[1, 2, 3].map(() => h('span', {}, h('i', {}), h('u', {}))))); paint(el, style); return el; };
 function lookFields() {
@@ -34,11 +34,12 @@ function lookFields() {
     ...(Object.values(all).some(([, v]) => v === is) ? [] : [h('option', { value: '', selected: true, disabled: true }, 'From the style')]), ...Object.entries(all).map(([v, [text, css]]) => h('option', { value: v, selected: css === is }, text))));
   const usesAccent = Object.values(STYLES[look.style].vars).some((v) => v.includes('--accent')); // no point offering a colour that shows nowhere
   const links = h('p', { class: 'hint', 'data-note': 'links' });
-  const note = () => { area.querySelectorAll('[data-sketch]').forEach((el) => paint(el, el.dataset.sketch)); links.textContent = linksUseMain(state.project.look) ? '' : 'Links use the text colour: your main colour would be hard to read on this background.'; };
+  const note = () => { area.querySelectorAll('[data-sketch]').forEach((el) => paint(el, el.dataset.sketch)); const see = mainShows(state.project.look);
+    links.textContent = [!see.links && 'Links use the text colour: your main colour would be hard to read on this background.', !see.shapes && 'Your main colour and background are close, so other things may be hard to spot too.'].filter(Boolean).join(' '); };
   note();
   return [cards('style', 'Style', STYLES, (l, id) => [sketch(id), h('span', {}, h('strong', {}, l.label), h('small', {}, l.about))]),
     cards('colours', 'Colours', COLOURS, (l) => [h('span', { class: 'dots', 'aria-hidden': 'true' }, ...['background', 'primary', 'accent'].map((k) => h('i', { style: 'background:' + l.vars[k] }))), l.label]),
-    h('fieldset', { class: 'field own' }, h('legend', {}, 'Make it yours'), colour('Main colour', 'primary'), usesAccent && colour('Accent colour', 'accent'),
+    h('fieldset', { class: 'field own' }, h('legend', {}, 'Make it yours'), colour('Background', 'background'), colour('Main colour', 'primary'), usesAccent && colour('Accent colour', 'accent'),
       pickOne('Corners', 'corners', CORNERS, now.style.radius), pickOne('Headings', 'headings', HEADINGS, now.style['heading-font'])), links];
 }
 

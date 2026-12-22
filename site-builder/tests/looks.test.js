@@ -16,6 +16,7 @@ test('words can be read in every style and palette, and on any colour a student 
   for (const style in STYLES) for (const colours in COLOURS) {
     readable({ style, colours, own: {} }, `${style}, ${colours}`);
     for (const c of ['#ffff00', '#ff0000', '#777777', '#767676', '#0000ff', '#000000', '#ffffff', '#33cc99']) readable({ style, colours, own: { primary: c, accent: c } }, `${style}, ${colours}, ${c}`);
+    for (let v = 0; v < 256; v += 5) for (const c of [[v, v, v], [v, 128, 255 - v], [255, v, 0]]) { const background = '#' + c.map((x) => x.toString(16).padStart(2, '0')).join(''); readable({ style, colours, own: { background } }, `${style}, ${colours}, background ${background}`); }
   }
 });
 
