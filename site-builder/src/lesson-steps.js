@@ -1,0 +1,32 @@
+// What Site Builder shows of a lesson: only the steps done here, in the lesson's own words. A step is one of ours when its step
+// block says so:
+//   tool: site-builder          or, to say more,
+//   tool: { name: site-builder, starter: page.html#plant, done: "My page has four things in the list." }
+// starter (on the first one that has it): the HTML the lesson opens with, typed on Home, or a saved site (.site.json).
+// done: the words beside its tick. Without it, the words of its own check are used, or a plain line: a question is for the website.
+// A step with two or more tasks (### headings, with their settings in tasks:) is a step each, as on App Builder's card.
+import { hintList, lessonSource, readLesson, region } from '../../shared/lesson.js';
+import { newProject, readProject } from './core/tree.js';
+
+const ours = (config) => { const t = config?.tool; return t === 'site-builder' ? {} : t?.name === 'site-builder' ? t : null; };
+export function readSteps(text, yaml) {
+  const { md, files } = lessonSource(text), l = readLesson(md, yaml), all = l.sections.map((s) => ({ ...s, tool: ours(s.config) })).filter((s) => s.tool);
+  if (!all.length) throw new Error('This lesson has no steps for Site Builder.');
+  return { title: String(l.meta.title || 'Lesson'), files: { ...files, ...l.files }, starter: String(all.find((s) => s.tool.starter)?.tool.starter || ''),
+    steps: all.flatMap(({ n, title, body, config, tool }) => {
+      const [lead, ...parts] = body.split(/^### /m);
+      if (parts.length < 2) return [oneStep(String(n), title, body, config, tool.done)];
+      return parts.map((p, i) => {
+        const [name, ...rest] = p.split('\n'), task = (Array.isArray(config.tasks) && config.tasks[i]) || {}; // (what's above the first task is for it)
+        return { ...oneStep(`${n}.${i + 1}`, name.trim(), [i ? '' : lead.trim(), rest.join('\n').trim()].filter(Boolean).join('\n\n'), { hint: task.hint ?? (i ? null : config.hint), check: task.check }, task.done ?? ours(task)?.done), part: title };
+      });
+    }) };
+}
+const oneStep = (key, title, body, { hint, check }, done) => ({ key, title, body: body.trim(), hints: hintList(hint), done: String(done || (['reflect', 'code'].includes(check?.type) && check.text) || 'I’ve done this step.') });
+// The site a lesson starts from. getFile(name) fetches a file kept beside the lesson
+export async function starterSite(lesson, getFile) {
+  if (!lesson.starter) return newProject();
+  const [file, name] = lesson.starter.split('#'), text = region(lesson.files[file] ?? await getFile(file), name);
+  if (/\.json$/.test(file)) return readProject(JSON.parse(text));
+  const project = newProject(); project.pages[0].html = text; return project;
+}

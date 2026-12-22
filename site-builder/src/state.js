@@ -3,7 +3,9 @@ import { cssInUse, cssNews } from './core/generate.js';
 import { settle, sharedBefore } from './core/shared.js';
 import { exampleProject, find, linkShared, newProject, packed, readProject, uid } from './core/tree.js';
 
-const KEY = 'site-builder.project';
+import { lessonLink } from './lesson-link.js';
+
+const OWN = 'site-builder.project', KEY = lessonLink?.id ? 'site-builder.lesson.' + lessonLink.id : OWN; // a lesson keeps its own site
 const listeners = [];
 export const onChange = (fn) => listeners.push(fn);
 const tell = (what) => listeners.forEach((fn) => fn(what));
@@ -66,7 +68,7 @@ export const undo = () => step(past, future, 'Undone.');
 export const redo = () => step(future, past, 'Redone.');
 
 // Another site in place of this one: the one you had goes into Recent, and Undo brings it back
-const RECENT = KEY + '.recent', KEEP = 5;
+const RECENT = OWN + '.recent', KEEP = 5;
 export function recentSites() {
   try { return JSON.parse(localStorage.getItem(RECENT) || '[]').filter((r) => typeof r?.name === 'string' && r.project); } catch { return []; }
 }
@@ -85,6 +87,10 @@ export function openRecent(i) {
   const r = recentSites()[i];
   try { swap(readProject(r.project), `Opened ${r.name}.`, { key: r.key, without: r.at }); } catch { say('That site couldn’t be opened.'); }
 }
+// A lesson's own start. Nothing to undo or keep until they change something. startAgain: their work goes into Recent first
+export const hasSaved = () => { try { return localStorage.getItem(KEY) !== null; } catch { return false; } };
+export function beginLesson(project) { if (hasWork(state.project)) return; state.project = project; state.pageId = state.picked = null; past = []; future = []; tell('project'); }
+export const startAgain = (project) => swap(project, 'Started again.');
 // Saved to a file: nothing in the project changed, only what the top bar says
 export function tellSaved(message) { state.message = message; state.css = ''; tell('saved'); }
 export const startExample = () => commit(() => { state.project = exampleProject(); state.picked = null; }, { message: 'An example to change however you like.' });

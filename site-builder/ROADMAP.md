@@ -82,7 +82,11 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.23.0** Choose image also works in full screen code, and their own pictures can be removed from its window (not while something uses
   one). A picture that's only linked to is now in the exported site, and counts as used.
 
+- **0.24.0** A lesson's steps beside the tool (`?lesson=code/<course>/<lesson>`, or `?tutorial=<address>` before it's published): only the
+  steps done here, in the lesson's own words, with its starter already open. Each lesson keeps its own site. Ticks are the student's own for now.
+
 ## Next (v1)
+- Lesson ticks that check the work, and progress kept in the saved file
 - Read aloud
 - More layouts as they're asked for
 - Section styles (plain, tinted, solid); a few open-licence fonts in the download; calmer pictures; picture library and web links

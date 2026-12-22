@@ -9,13 +9,17 @@ import { mountProps, renderProps } from './ui/props.js';
 import { templatesButton } from './ui/templates.js';
 import { dragging } from './ui/drag.js';
 import { hasFile, open, recentButton, save, savedNote } from './ui/files.js';
-import { canRedo, canUndo, commit, load, onChange, page, redo, say, setView, startExample, startNew, state, undo, watchTabs } from './state.js';
+import { beginLesson, canRedo, canUndo, commit, hasSaved, load, onChange, page, redo, say, setView, startAgain, startExample, startNew, state, undo, watchTabs } from './state.js';
 import { isWritten, siteFiles, usedApps, usedUploads, zipName, pagesWithFixes } from './core/generate.js';
 import { appFrameHtml, appPath } from './core/apps.js';
 import { brokenLinks } from './core/pages.js';
 import { loadMedia, setNotify, tidy, uploadBytes } from './media.js';
 import { makeZip } from '../../shared/zip.js';
 import { VERSION } from './version.js';
+import yaml from 'js-yaml';
+import { lessonLink } from './lesson-link.js';
+import { readSteps, starterSite } from './lesson-steps.js';
+import { lessonTrouble, mountLesson, settingsWanted, showLesson } from './ui/lesson-card.js';
 
 let cachedPlayerJs = null;
 async function fetchAppPlayerJs() {
@@ -106,6 +110,7 @@ function render(what) {
   app.dataset.view = state.view; // everything, only the code, or only the page
   if (what === 'view') { renderPreview(); renderPanels(); showPicked(); return; }
   if (what === 'project' || what === 'page') { app.classList.toggle('by-hand', isWritten(page())); renderWrite(); renderPreview(); renderPanels(); }
+  if (what === 'picked') settingsWanted();
   renderOutline(); renderProps(); showPicked(!dragging()); showPickedCode(); // (the preview mustn't scroll away from what's just been lifted)
   undoB.disabled = !canUndo(); redoB.disabled = !canRedo();
 }
@@ -114,7 +119,7 @@ onChange(render);
 // Escape goes back from Preview and from full screen. In the typing box the first one only leaves the box, as that's what
 // Escape means there; the next leaves full screen. (Caught on the way down, so the box doesn't also wait for a Tab.)
 addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || e.isComposing || state.view === 'edit' || document.querySelector('.menu:not([hidden]), dialog[open]')) return;
+  if (e.key !== 'Escape' || e.isComposing || state.view === 'edit' || e.target.closest?.('.step') || document.querySelector('.menu:not([hidden]), dialog[open]')) return;
   e.stopPropagation();
   if (e.target.matches?.('.typing')) return focusFull();
   const from = state.view;
@@ -135,8 +140,22 @@ addEventListener('keydown', (e) => {
 setNotify(say);
 load(); watchTabs();
 render('project');
+if (lessonLink?.error) say(lessonLink.error); else if (lessonLink) { mountLesson(app, lessonLink.id); openLesson(); }
 loadMedia(state.project).then((missing) => {
   if (state.project.uploads?.length) { renderPreview(); renderOutline(); renderProps(true); }
   if (missing) say(`${missing === 1 ? 'One uploaded picture' : missing + ' uploaded pictures'} couldn’t be found in this browser.`);
   tidy(state.project);
 });
+
+// A lesson from the tutorials site: its steps go on the card, and its starter opens unless there's work on it here already
+async function openLesson() {
+  const { url } = lessonLink, get = async (u) => { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status === 404 ? 'It isn’t there: check the link.' : 'The lessons site didn’t answer.'); return r.text(); };
+  const site = (lesson) => starterSite(lesson, (file) => get(new URL(file, url).href));
+  try {
+    const lesson = readSteps(await get(url), yaml), first = await site(lesson);
+    if (!hasSaved()) beginLesson(first);
+    showLesson(lesson, async () => startAgain(await site(lesson)));
+  } catch (e) {
+    lessonTrouble(`This lesson couldn’t be opened. ${e instanceof TypeError ? 'Check the internet connection.' : e.message}${hasSaved() ? ' Your work on it is still here.' : ''}`, () => { lessonTrouble(''); openLesson(); });
+  }
+}
