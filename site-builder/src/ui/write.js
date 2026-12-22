@@ -9,6 +9,7 @@ import { followLink } from '../core/pages.js';
 import { colourHtml } from './code.js';
 import { markOutline, openCode } from './panels.js';
 import { readTyped } from './typed-outline.js';
+import { openChoose } from './choose-picture.js';
 
 let area, box, shade, top, bottom, list, scroller, burst = 0, last = 0, wait, found = [], on = null;
 
@@ -19,7 +20,7 @@ export function mountWrite(el) {
   shade = h('div', { class: 'shade', 'aria-hidden': 'true' }); top = h('div', { class: 'fixed' }); bottom = h('div', { class: 'fixed' });
   list = h('ul', { class: 'found', 'aria-live': 'polite', 'aria-label': 'Things to check' });
   scroller = h('div', { class: 'paper' }, top, h('div', { class: 'yours' }, shade, box), bottom);
-  area.append(h('div', { class: 'write-head' }, h('h2', {}, 'Your HTML'), h('p', { class: 'hint', id: 'write-keys' }, 'Type between the grey lines. Tab indents; press Escape then Tab to leave.')), scroller, list);
+  area.append(h('div', { class: 'write-head' }, h('h2', {}, 'Your HTML'), h('p', { class: 'hint', id: 'write-keys' }, 'Type between the grey lines. Tab indents; press Escape then Tab to leave.'), h('button', { type: 'button', 'data-do': 'choose-image-full', onclick: openChoose }, 'Choose image…')), scroller, list);
 }
 
 // A pause or a new line starts a new undo step, so Undo takes back a bit at a time

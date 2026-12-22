@@ -52,3 +52,18 @@ test('lots of pictures, a small screen and bigger text: the buttons can still be
   for (const b of ['use-picture', 'cancel-choose', 'upload-here']) { const r = await p.locator(`[data-do=${b}]`).boundingBox(); assert.ok(r.y >= 0 && r.y + r.height <= 600, b); }
   assert.equal(await p.$eval('.choose .choices', (c) => c.scrollWidth <= c.clientWidth), true); assert.deepEqual(p.errors, []);
 });
+test('remove one of their own: only when nothing uses it, and it can be put back', async () => {
+  const p = await start(); await p.click('[data-do=write]'); await p.click('[data-do=choose-image]');
+  for (const n of ['one', 'two']) { const [c] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-do=upload-here]')]); await c.setFiles({ name: `${n}.png`, mimeType: 'image/png', buffer: p.png }); await p.waitForSelector(`[data-remove="${n}.png"]`); }
+  await p.click('[data-remove="two.png"]'); assert.equal(await p.locator('[data-remove]').count(), 1); assert.match(await p.textContent('.choose .removed'), /Removed two\.png/); assert.equal(await p.isDisabled('[data-do=use-picture]'), true); await shot(p, 'removed');
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.do), 'upload-here');
+  await p.click('[data-do=put-back]'); assert.equal(await p.locator('[data-remove]').count(), 2); assert.equal(await p.locator('.choose .removed').count(), 0);
+  await p.click('.choose label:has(input[value="upload:one.png"])'); await p.click('[data-do=use-picture]'); await p.click('[data-do=choose-image]'); await p.click('[data-remove="one.png"]');
+  assert.match(await p.textContent('.choose .problem'), /used on this page/); assert.equal(await p.locator('[data-remove]').count(), 2); await shot(p, 'in-use'); assert.deepEqual(p.errors, []);
+});
+test('in full screen code there’s a button above the code, and it stays in full screen', async () => {
+  const p = await start(); await p.click('[data-do=write]'); assert.equal(await p.isVisible('[data-do=choose-image-full]'), false);
+  await p.click('[data-do=full]'); await p.waitForTimeout(100); await shot(p, 'full'); await p.click('[data-do=choose-image-full]'); await p.click('.choose label:has(input[value=forest])'); await p.click('[data-do=use-picture]');
+  assert.equal(await p.getAttribute('#app', 'data-view'), 'code'); assert.equal(await p.picked(), 'Describe the picture'); assert.match(await p.text(), /forest\.svg/);
+  await p.click('[data-do=choose-image-full]'); await p.keyboard.press('Escape'); assert.equal(await p.isVisible('.choose'), false); assert.equal(await p.getAttribute('#app', 'data-view'), 'code'); await shot(p, 'full-after'); assert.deepEqual(p.errors, []);
+});

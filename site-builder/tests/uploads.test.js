@@ -118,3 +118,11 @@ test('readSiteFile rejects exported website zips and App Builder zips with clear
   const appZip = makeZip([{ name: 'project.json', bytes: new TextEncoder().encode('{"screens":[]}') }]);
   await assert.rejects(() => readSiteFile(appZip), /App Builder/);
 });
+
+test('a picture that’s only linked to is in the exported site, and counts as used', () => {
+  const p = newProject(), [home] = p.pages; p.uploads = ['a', 'b', 'c', 'd'].map((n) => ({ file: `${n}.jpg`, data: 'media:00', type: 'image/jpeg' }));
+  home.html = '<a href="images/a.jpg">Big</a> <a href="./images/river.svg">River</a> <!-- <a href="images/d.jpg">no</a> -->';
+  p.pages.push({ id: 'two', name: 'Two', file: 'two.html', title: 'Two', children: [{ id: 'x', type: 'paragraph', props: { text: 'See [it](images/b.jpg)' }, children: [] }, { id: 'y', type: 'html', props: { html: '<a href="images/c.jpg">c</a>' }, children: [] }] });
+  assert.deepEqual(usedUploads(p).map((u) => u.file), ['a.jpg', 'b.jpg', 'c.jpg']); assert.ok(siteFiles(p).some((f) => f.name === 'images/river.svg'));
+  assert.deepEqual(['a', 'b', 'c', 'd'].map((n) => pagesUsingUpload(p, `${n}.jpg`).map((x) => x.name).join()), ['Home', 'Two', 'Two', '']);
+});

@@ -157,7 +157,8 @@ or a local copy. Each lesson keeps its own site, step and ticks in the browser, 
 
 In the lesson, a step belongs here when its `step` block has `tool: site-builder`, or
 `tool: { name: site-builder, starter: page.html#plant, done: "My page has four things in the list." }`. `starter` goes on the first of
-them (HTML, or a saved `.site.json`), and `done` is what's beside the tick; without it, the step's own `reflect` words are used.
+them (HTML, or a saved `.site.json`), and `done` is what's beside the tick; without it, the words of the step's own `reflect` or
+`code` check are used. A step with two or more `###` tasks shows as a step each, with their settings in `tasks:`.
 
     src/lesson-link.js     which lesson the address opens
     src/lesson-steps.js    what Site Builder takes from it (reading the lesson file itself is ../shared/lesson.js)
