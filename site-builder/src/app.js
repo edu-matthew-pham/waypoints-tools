@@ -90,7 +90,7 @@ const reading = h('select', { 'aria-label': 'Easier reading', 'data-do': 'readin
 function look(v) { document.documentElement.className = ['large', 'large cream'].includes(v) ? v : ''; reading.value = document.documentElement.className; }
 try { look(localStorage.getItem(LOOK) || ''); } catch { /* standard */ }
 const words = h('span', { role: 'status' }), see = h('button', { type: 'button', 'data-do': 'see-css', onclick: () => { if (state.view === 'preview') setView('edit'); openCode('css'); clear(); } }, 'See them');
-const toLesson = h('a', { 'data-do': 'to-lesson', hidden: true }, 'Open the lesson'), message = h('div', { class: 'message', hidden: true }, words, see, toLesson);
+const toLesson = h('a', { 'data-do': 'to-lesson', hidden: true }), message = h('div', { class: 'message', hidden: true }, words, see, toLesson);
 const left = h('section', { class: 'left', 'aria-label': 'Outline and code' }), middle = h('section', { class: 'middle', 'aria-label': 'The page' });
 const props = h('div', { class: 'props' }), right = h('section', { class: 'right', 'aria-label': 'Settings' }, props);
 const app = document.getElementById('app');
@@ -109,7 +109,7 @@ function render(what) {
   words.textContent = [state.notice, state.message, state.css].filter(Boolean).join(' '); message.hidden = !words.textContent;
   see.hidden = !/^(Added|No new|Only)/.test(state.css);
   clearTimeout(fade); waiting = false; fade = setTimeout(() => { if (app.classList.contains('lesson')) waiting = true; else clear(); }, state.css ? 7000 : 5000);
-  const go = /from a lesson/.test(state.message) && lessonFor(); toLesson.hidden = !go; if (go) toLesson.href = go;
+  const go = /from a lesson/.test(state.message) && lessonFor(); toLesson.hidden = !go; toLesson.textContent = go ? 'Open the lesson' : ''; if (go) toLesson.href = go;
   if (siteName.value !== state.project.name) siteName.value = state.project.name;
   const kept = savedNote();
   saved.textContent = kept || (!state.saved ? 'Not kept: this browser is blocking storage. Use Save.' : state.project.pages.some((p) => p.children.length || isWritten(p)) ? 'Kept in this browser' : '');
