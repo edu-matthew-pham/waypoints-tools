@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+<rect x="0" y="0" width="640" height="400" fill="#d9c4a5"/>
+<path d="M0 82 H640 M0 188 H640 M0 296 H640" fill="none" stroke="#cbb392" stroke-width="3"/>
+<path d="M60 40 H210 M390 130 H560 M30 240 H120 M430 350 H610" fill="none" stroke="#cfb898" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="rotate(-6 300 210)">
+<rect x="142" y="96" width="330" height="226" fill="#3b3226" opacity=".13" rx="8"/>
+<rect x="134" y="86" width="330" height="226" fill="#2f4f5a" rx="8"/>
+<rect x="142" y="92" width="156" height="212" fill="#fbf8f1" rx="3"/>
+<rect x="300" y="92" width="156" height="212" fill="#f4efe4" rx="3"/>
+<path d="M162 126 H262 M162 150 H278 M162 174 H270 M162 198 H278 M162 222 H236" fill="none" stroke="#b9c2c0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M322 236 L352 196 L380 212 L432 142" fill="none" stroke="#c07a5a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M322 126 V250 H436" fill="none" stroke="#8b9a9b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g transform="rotate(28 520 260)">
+<rect x="516" y="176" width="13" height="150" fill="#3b3226" opacity=".13"/>
+<rect x="510" y="170" width="13" height="140" fill="#d6a24e"/>
+<rect x="510" y="170" width="13" height="14" fill="#b9685a"/>
+<path d="M510 310 h13 l-6.500 24Z" fill="#f0dfc2"/>
+<path d="M514 325 h5 l-2.500 9Z" fill="#33424a"/>
+</g>
+<circle cx="546" cy="92" r="50" fill="#3b3226" opacity=".13"/>
+<rect x="582" y="74" width="34" height="20" fill="#f4efe6" rx="10" transform="rotate(-20 582 84)"/>
+<circle cx="540" cy="84" r="48" fill="#f4efe6"/>
+<circle cx="540" cy="84" r="38" fill="#6b4a38"/>
+<path d="M516 74 A28 28 0 0 1 544 57" fill="none" stroke="#8a6550" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M20 400 Q10 330 58 290 Q84 350 50 400Z" fill="#5f7f6b"/>
+<path d="M40 400 Q80 330 132 334 Q120 384 70 400Z" fill="#7a9a83"/>
+<path d="M0 380 Q-6 310 12 270 Q40 320 24 390Z" fill="#46655a"/>
+</svg>

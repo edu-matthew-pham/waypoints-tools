@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+<rect x="0" y="0" width="640" height="400" fill="#f1eadc"/>
+<rect x="0" y="0" width="80.5" height="80.5" fill="#dfe6e1"/>
+<rect x="80" y="0" width="80.5" height="80.5" fill="#dcb36b"/>
+<circle cx="120" cy="40" r="22" fill="#a9beb8"/>
+<rect x="160" y="0" width="80.5" height="80.5" fill="#5f8089"/>
+<path d="M160 0h80a80 80 0 0 1 -80 80Z" fill="#c98468" transform="rotate(90 200 40)"/>
+<rect x="240" y="0" width="80.5" height="80.5" fill="#f1eadc"/>
+<path d="M240 0h80a40 40 0 0 1 -80 0Z" fill="#dfe6e1" transform="rotate(270 280 40)"/>
+<rect x="320" y="0" width="80.5" height="80.5" fill="#dfe6e1"/>
+<path d="M320 0h80a80 80 0 0 1 -80 80Z" fill="#a9beb8" transform="rotate(90 360 40)"/>
+<rect x="400" y="0" width="80.5" height="80.5" fill="#dcb36b"/>
+<circle cx="440" cy="40" r="22" fill="#f1eadc"/>
+<rect x="480" y="0" width="80.5" height="80.5" fill="#2f4d5a"/>
+<path d="M480 0h80a80 80 0 0 1 -80 80Z" fill="#5f8089" transform="rotate(180 520 40)"/>
+<rect x="560" y="0" width="80.5" height="80.5" fill="#c98468"/>
+<rect x="0" y="80" width="80.5" height="80.5" fill="#dcb36b"/>
+<path d="M0 80h80a80 80 0 0 1 -80 80Z" fill="#a9beb8" transform="rotate(90 40 120)"/>
+<rect x="80" y="80" width="80.5" height="80.5" fill="#c98468"/>
+<path d="M80 80h80a80 80 0 0 1 -80 80Z" fill="#f1eadc" transform="rotate(0 120 120)"/>
+<rect x="160" y="80" width="80.5" height="80.5" fill="#2f4d5a"/>
+<path d="M160 80h80l-80 80Z" fill="#dfe6e1" transform="rotate(180 200 120)"/>
+<rect x="240" y="80" width="80.5" height="80.5" fill="#c98468"/>
+<path d="M240 80h80a80 80 0 0 1 -80 80Z" fill="#5f8089" transform="rotate(90 280 120)"/>
+<rect x="320" y="80" width="80.5" height="80.5" fill="#f1eadc"/>
+<path d="M320 80h80a80 80 0 0 1 -80 80Z" fill="#2f4d5a" transform="rotate(0 360 120)"/>
+<rect x="400" y="80" width="80.5" height="80.5" fill="#a9beb8"/>
+<rect x="480" y="80" width="80.5" height="80.5" fill="#f1eadc"/>
+<circle cx="520" cy="120" r="22" fill="#c98468"/>
+<rect x="560" y="80" width="80.5" height="80.5" fill="#a9beb8"/>
+<path d="M560 80h80a80 80 0 0 1 -80 80Z" fill="#5f8089" transform="rotate(270 600 120)"/>
+<rect x="0" y="160" width="80.5" height="80.5" fill="#a9beb8"/>
+<circle cx="40" cy="200" r="22" fill="#5f8089"/>
+<rect x="80" y="160" width="80.5" height="80.5" fill="#5f8089"/>
+<circle cx="120" cy="200" r="22" fill="#2f4d5a"/>
+<rect x="160" y="160" width="80.5" height="80.5" fill="#f1eadc"/>
+<path d="M160 160h80a80 80 0 0 1 -80 80Z" fill="#dfe6e1" transform="rotate(270 200 200)"/>
+<rect x="240" y="160" width="80.5" height="80.5" fill="#dfe6e1"/>
+<path d="M240 160h80a80 80 0 0 1 -80 80Z" fill="#2f4d5a" transform="rotate(90 280 200)"/>
+<rect x="320" y="160" width="80.5" height="80.5" fill="#dcb36b"/>
+<path d="M320 160h80a40 40 0 0 1 -80 0Z" fill="#2f4d5a" transform="rotate(0 360 200)"/>
+<rect x="400" y="160" width="80.5" height="80.5" fill="#dfe6e1"/>
+<path d="M400 160h80a80 80 0 0 1 -80 80Z" fill="#dcb36b" transform="rotate(180 440 200)"/>
+<rect x="480" y="160" width="80.5" height="80.5" fill="#2f4d5a"/>
+<path d="M480 160h80l-80 80Z" fill="#a9beb8" transform="rotate(180 520 200)"/>
+<rect x="560" y="160" width="80.5" height="80.5" fill="#dfe6e1"/>
+<path d="M560 160h80a80 80 0 0 1 -80 80Z" fill="#f1eadc" transform="rotate(0 600 200)"/>
+<rect x="0" y="240" width="80.5" height="80.5" fill="#dfe6e1"/>
+<path d="M0 240h80a40 40 0 0 1 -80 0Z" fill="#2f4d5a" transform="rotate(90 40 280)"/>
+<rect x="80" y="240" width="80.5" height="80.5" fill="#f1eadc"/>
+<path d="M80 240h80l-80 80Z" fill="#dcb36b" transform="rotate(90 120 280)"/>
+<rect x="160" y="240" width="80.5" height="80.5" fill="#2f4d5a"/>
+<rect x="240" y="240" width="80.5" height="80.5" fill="#5f8089"/>
+<path d="M240 240h80l-80 80Z" fill="#2f4d5a" transform="rotate(270 280 280)"/>
+<rect x="320" y="240" width="80.5" height="80.5" fill="#dfe6e1"/>
+<path d="M320 240h80a80 80 0 0 1 -80 80Z" fill="#a9beb8" transform="rotate(0 360 280)"/>
+<rect x="400" y="240" width="80.5" height="80.5" fill="#2f4d5a"/>
+<rect x="480" y="240" width="80.5" height="80.5" fill="#f1eadc"/>
+<path d="M480 240h80a80 80 0 0 1 -80 80Z" fill="#5f8089" transform="rotate(180 520 280)"/>
+<rect x="560" y="240" width="80.5" height="80.5" fill="#2f4d5a"/>
+<circle cx="600" cy="280" r="22" fill="#f1eadc"/>
+<rect x="0" y="320" width="80.5" height="80.5" fill="#a9beb8"/>
+<path d="M0 320h80a80 80 0 0 1 -80 80Z" fill="#2f4d5a" transform="rotate(180 40 360)"/>
+<rect x="80" y="320" width="80.5" height="80.5" fill="#5f8089"/>
+<rect x="160" y="320" width="80.5" height="80.5" fill="#f1eadc"/>
+<path d="M160 320h80a80 80 0 0 1 -80 80Z" fill="#5f8089" transform="rotate(270 200 360)"/>
+<rect x="240" y="320" width="80.5" height="80.5" fill="#dfe6e1"/>
+<path d="M240 320h80a40 40 0 0 1 -80 0Z" fill="#a9beb8" transform="rotate(90 280 360)"/>
+<rect x="320" y="320" width="80.5" height="80.5" fill="#5f8089"/>
+<circle cx="360" cy="360" r="22" fill="#c98468"/>
+<rect x="400" y="320" width="80.5" height="80.5" fill="#dcb36b"/>
+<path d="M400 320h80a40 40 0 0 1 -80 0Z" fill="#5f8089" transform="rotate(90 440 360)"/>
+<rect x="480" y="320" width="80.5" height="80.5" fill="#c98468"/>
+<path d="M480 320h80a40 40 0 0 1 -80 0Z" fill="#2f4d5a" transform="rotate(90 520 360)"/>
+<rect x="560" y="320" width="80.5" height="80.5" fill="#f1eadc"/>
+</svg>
