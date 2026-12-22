@@ -67,21 +67,34 @@ function step(from, to, message) {
 export const undo = () => step(past, future, 'Undone.');
 export const redo = () => step(future, past, 'Redone.');
 
-// Another site in place of this one: the one you had goes into Recent, and Undo brings it back
-const RECENT = OWN + '.recent', KEEP = 5;
+// Another site in place of this one: the one you had goes into Recent, and Undo brings it back.
+// A lesson has a Recent of its own, as in App Builder, so opening one of your own sites never moves it into a lesson
+const RECENT = KEY + '.recent', KEEP = 5;
+export const inLesson = KEY !== OWN;
+// A template, the example or a lesson's start isn't theirs until they change it, so it takes no place in Recent. What it was like when
+// it opened is kept, for after a refresh
+const START = KEY + '.start', LESSON = KEY + '.lesson';
+const kept = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+const keepText = (key, text) => { try { localStorage.setItem(key, text); } catch { /* this visit only */ } };
+let start = kept(START), lesson = null; try { lesson = JSON.parse(kept(LESSON)); } catch { /* as if it's new */ } // lesson: { name, page: does it open with a page made for it? }
+const startsAs = (project) => { start = JSON.stringify(packed(project)); keepText(START, start); };
+const theirs = (project) => hasWork(project) && JSON.stringify(packed(project)) !== start;
 export function recentSites() {
   try { return JSON.parse(localStorage.getItem(RECENT) || '[]').filter((r) => typeof r?.name === 'string' && r.project); } catch { return []; }
 }
 function setRecent(list) {
   for (list = list.slice(0, KEEP); ; list.pop()) try { localStorage.setItem(RECENT, JSON.stringify(list)); return list.length > 0; } catch { if (!list.length) return false; } // full: drop the oldest
 }
-function swap(project, message, { key = uid(), without = null } = {}) {
+function swap(project, message, { key = uid(), without = null, after = '' } = {}) {
   const had = state.project, same = JSON.stringify(packed(had)), rest = recentSites().filter((r) => r.at !== without && r.key !== state.key && JSON.stringify(r.project) !== same);
-  const kept = hasWork(had) ? setRecent([{ name: had.name, at: Date.now(), key: state.key, project: packed(had) }, ...rest]) : (setRecent(rest), false);
-  commit(() => { state.project = project; state.picked = null; state.pageId = null; state.key = key; }, { message: message + (kept ? ' The site you had is in Recent.' : '') });
+  const inRecent = theirs(had) ? setRecent([{ name: had.name, at: Date.now(), key: state.key, project: packed(had) }, ...rest]) : (setRecent(rest), false);
+  commit(() => { state.project = project; state.picked = null; state.pageId = null; state.key = key; }, { message: message + (inRecent ? ' The site you had is in Recent.' : '') + after });
 }
-export const startNew = () => swap(newProject(), 'New site.');
-export const openTemplate = (project, label) => swap(project, `Opened the ${label} template.`);
+export function startNew() {
+  const project = newProject(); if (lesson) project.name = lesson.name;
+  swap(project, 'New site.', { after: lesson?.page ? ' To get the lesson’s page back, press Undo or choose Start the lesson again.' : '' });
+}
+export const openTemplate = (project, label) => { swap(project, `Opened the ${label} template.`); startsAs(project); };
 export const openSite = (project) => swap(project, `Opened ${project.name}.`);
 export function openRecent(i) {
   const r = recentSites()[i];
@@ -89,11 +102,12 @@ export function openRecent(i) {
 }
 // A lesson's own start. Nothing to undo or keep until they change something. startAgain: their work goes into Recent first
 export const hasSaved = () => { try { return localStorage.getItem(KEY) !== null; } catch { return false; } };
-export function beginLesson(project) { if (hasWork(state.project)) return; state.project = project; state.pageId = state.picked = null; past = []; future = []; tell('project'); }
-export const startAgain = (project) => swap(project, 'Started again.');
+const lessonStarts = (project) => { lesson = { name: project.name, page: hasWork(project) }; keepText(LESSON, JSON.stringify(lesson)); startsAs(project); };
+export function beginLesson(project) { if (hasWork(state.project)) return; lessonStarts(project); state.project = project; state.pageId = state.picked = null; past = []; future = []; tell('project'); }
+export const startAgain = (project) => { swap(project, 'Started again.'); lessonStarts(project); };
 // Saved to a file: nothing in the project changed, only what the top bar says
 export function tellSaved(message) { state.message = message; state.css = ''; tell('saved'); }
-export const startExample = () => commit(() => { state.project = exampleProject(); state.picked = null; }, { message: 'An example to change however you like.' });
+export const startExample = () => commit(() => { state.project = exampleProject(); state.picked = null; startsAs(state.project); }, { message: 'An example to change however you like.' });
 
 // Two tabs share one place to keep a site. Before saving over a site that came from the other tab, it goes into Recent
 // (a notice stays up while they carry on typing, which clears ordinary messages)

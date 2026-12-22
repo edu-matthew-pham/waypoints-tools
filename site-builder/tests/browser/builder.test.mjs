@@ -274,7 +274,7 @@ test('changing words on the page: double-click, type, and one undo; Escape keeps
   const on = async (sel) => { const c = await centre(frame(p).locator(sel).first()); await p.mouse.dblclick(c.x, c.y); };
   await on('h1');
   assert.equal(await p.inputValue('.editor'), 'Come outside with Bush Club');
-  await p.keyboard.type('Join us <today>');
+  await p.keyboard.press('Control+a'); await p.keyboard.type('Join us <today>'); // (their own words open with the caret at the end)
   assert.equal(await p.inputValue('.props [name=text]'), 'Join us <today>', 'properties follow'); assert.match(await codeText(p), /<h1>Join us &lt;today&gt;<\/h1>/);
   const [box, at] = [await p.locator('.editor').boundingBox(), await frame(p).locator('h1').boundingBox()];
   assert.ok(Math.abs(box.x - at.x) < 1 && Math.abs(box.y - at.y) < 1 && Math.abs(box.height - at.height) < 1, 'laid over the words');
@@ -282,11 +282,11 @@ test('changing words on the page: double-click, type, and one undo; Escape keeps
   assert.equal(await p.locator('.editor').count(), 0); assert.equal(await picked(p), 'Heading|Join us <today>');
   await p.keyboard.press('Control+z');
   assert.equal(await frame(p).locator('h1').textContent(), 'Come outside with Bush Club');
-  await on('a.button'); await p.keyboard.type('Look'); await p.keyboard.press('Escape'); assert.equal(await p.locator('.editor').count(), 0);
+  await on('a.button'); await p.keyboard.press('Control+a'); await p.keyboard.type('Look'); await p.keyboard.press('Escape'); assert.equal(await p.locator('.editor').count(), 0);
   assert.equal(await frame(p).locator('a.button').textContent(), 'Look'); await p.keyboard.press('Control+z');
   assert.equal(await frame(p).locator('a.button').textContent(), 'See what we do');
   // clicking somewhere else finishes, and dragging inside the box selects words rather than moving the heading
-  await on('.card p'); await p.keyboard.type('New words'); const f = await frame(p).locator('.hero').boundingBox();
+  await on('.card p'); await p.keyboard.press('Control+a'); await p.keyboard.type('New words'); const f = await frame(p).locator('.hero').boundingBox();
   await p.mouse.click(f.x + 6, f.y + f.height - 6);
   assert.equal(await p.locator('.editor').count(), 0); assert.equal(await frame(p).locator('.card p').first().textContent(), 'New words');
   assert.equal(await frame(p).locator('.card p').first().evaluate((e) => getComputedStyle(e).visibility), 'visible');
@@ -568,7 +568,7 @@ test('Save downloads a file, Open brings it back, and a wrong file changes nothi
   assert.equal(d.suggestedFilename(), 'bush-club.site.json');
   assert.equal(await p.textContent('.saved'), 'Saved: bush-club.site.json'); assert.equal(await p.isVisible('[data-do=save-as]'), false);
   const file = readFileSync(await d.path());
-  await p.click('[data-do=new]'); await says(p, /New site\. The site you had is in Recent/);
+  await p.click('[data-do=new]'); await says(p, /New site\./);
   await p.click('.tile[data-add=heading]');
   const pickFile = async (name, buffer) => { const [c] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-do=open]')]); await c.setFiles({ name, mimeType: 'application/json', buffer }); };
   await pickFile('site.zip', Buffer.from('PK\u0003\u0004')); await says(p, /exported website/);
@@ -846,7 +846,7 @@ test('the Navbar tile, dragged anywhere, lands at the top; a second one isn’t 
 });
 
 test('Templates: a window of finished sites; opening one keeps the site you had, and it’s an ordinary site', async () => {
-  const p = await open({ example: true });
+  const p = await open({ example: true }); await p.click('.tile[data-add=heading]'); await p.keyboard.press('Escape'); // changed, so it’s theirs to keep
   await p.click('[data-do=templates]'); assert.equal(await p.locator('.template').count(), 6); assert.match(await p.textContent('.window'), /goes into Recent/);
   await p.frameLocator('.thumb-page iframe >> nth=1').locator('h1', { hasText: 'Night Sky Club' }).waitFor();
   assert.ok(await p.evaluate(() => { const w = document.querySelector('.window'); return w.scrollWidth <= w.clientWidth; })); assert.ok((await p.locator('.top').boundingBox()).height < 60);
