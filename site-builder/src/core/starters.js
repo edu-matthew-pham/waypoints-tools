@@ -13,7 +13,7 @@ const pic = (picture) => n('image', { picture, alt: ALT[picture], decorative: ''
 const hero = (layout, ...c) => n('hero', { layout, anchor: '' }, c), row = (align, anchor, ...c) => n('row', { align, anchor }, c), col = (...c) => n('column', {}, c);
 const cards = (anchor, ...c) => n('cards', { anchor }, c), card = (...c) => n('card', {}, c), footer = (anchor, ...c) => n('footer', { shared: '', anchor }, c);
 const pg = (name, file, title, children, more = {}) => ({ name, file, title, ...more, children });
-const site = (name, style, colours, pages, more = {}) => ({ tool: 'site-builder', version: 3, name, look: { style, colours, own: {} }, pages, ...more });
+const site = (name, style, colours, pages, more = {}) => ({ tool: 'site-builder', version: 4, name, look: { style, colours, own: {} }, pages, ...more });
 const shared = (text) => ({ navbar: n('navbar', { brand: 'yes' }), footer: n('footer', { shared: 'yes', anchor: '' }, [p(text)]) });
 const project = (name, file, picture, intro, purpose, tried, changed, next, [toText, to]) => pg(name, file, `${name}, by Ari`, [hero('left', h(1, name), p(intro)), row('middle', '', pic(picture), col(h(2, 'What it’s for'), p(purpose))),
   row('top', '', col(h(2, 'What I tried'), steps(...tried)), col(h(2, 'What changed after testing'), p(changed))), h(2, 'What I’d do next'), p(next), button('Next: ' + toText, to), link('All projects', 'index.html#projects')], { menu: false });

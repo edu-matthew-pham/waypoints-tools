@@ -269,7 +269,7 @@ test('the outline starts folded and short: big pieces, card headings, alt text m
   assert.deepEqual(p.errors, []);
 });
 
-test('changing words on the page: double-click, type, and one undo; Escape puts them back', async () => {
+test('changing words on the page: double-click, type, and one undo; Escape keeps them too', async () => {
   const p = await open({ example: true, view: [1500, 1400] });
   const on = async (sel) => { const c = await centre(frame(p).locator(sel).first()); await p.mouse.dblclick(c.x, c.y); };
   await on('h1');
@@ -282,7 +282,8 @@ test('changing words on the page: double-click, type, and one undo; Escape puts 
   assert.equal(await p.locator('.editor').count(), 0); assert.equal(await picked(p), 'Heading|Join us <today>');
   await p.keyboard.press('Control+z');
   assert.equal(await frame(p).locator('h1').textContent(), 'Come outside with Bush Club');
-  await on('a.button'); await p.keyboard.type('Nope'); await p.keyboard.press('Escape');
+  await on('a.button'); await p.keyboard.type('Look'); await p.keyboard.press('Escape'); assert.equal(await p.locator('.editor').count(), 0);
+  assert.equal(await frame(p).locator('a.button').textContent(), 'Look'); await p.keyboard.press('Control+z');
   assert.equal(await frame(p).locator('a.button').textContent(), 'See what we do');
   // clicking somewhere else finishes, and dragging inside the box selects words rather than moving the heading
   await on('.card p'); await p.keyboard.type('New words'); const f = await frame(p).locator('.hero').boundingBox();
@@ -740,7 +741,7 @@ test('several lines pasted in become several paragraphs, and something with no w
   await p.click('.tile[data-add=paragraph]');
   await p.locator('.editor').evaluate((el) => { const d = new DataTransfer(); d.setData('text/plain', 'What to bring:\n\u2022\tA hat\n\n\u2022\tWater'); el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
   assert.deepEqual(await words(p, 'p'), ['What to bring:', 'A hat', 'Water']); await p.keyboard.press('Escape');
-  await p.click('.tile[data-add=heading]'); await p.keyboard.press('Backspace'); await p.keyboard.press('Escape'); // Escape puts the words back
+  await p.click('.tile[data-add=heading]'); await p.keyboard.type('New heading'); await p.keyboard.press('Escape');
   assert.deepEqual(await words(p, 'h2'), ['New heading']);
   await item(p, 'New heading').click(); await p.fill('.props [name=text]', '');
   assert.ok((await frame(p).locator('h2').boundingBox()).height > 20); assert.match(await codeText(p), /<h2><\/h2>/);
@@ -813,7 +814,7 @@ test('the navbar and one footer on a five-page portfolio: made in the tool, trie
   assert.deepEqual(await links(), ['Ari’s work', 'Home', 'About']); assert.match(await p.locator('[role=treeitem][data-tag="nav.navbar"]').textContent(), /every page/);
   await p.click('[role=treeitem][data-tag="footer.site-footer"]'); await p.check('.props [name=shared]'); await says(p, /Now on every page you build\. It took the place of 4 other footers/);
   await p.click('.pages [data-page] >> nth=4'); assert.deepEqual(await links(), ['Ari’s work', 'Home', 'About']); assert.equal(await frame(p).locator('[aria-current=page]').textContent(), 'About');
-  const words_ = await frame(p).locator('footer p').boundingBox(); await p.mouse.dblclick(words_.x + 30, words_.y + 8); await p.keyboard.press('Control+a'); await p.keyboard.type('By Ari'); await p.keyboard.press('Escape'); // Escape puts it back
+  const words_ = await frame(p).locator('footer p').boundingBox(); await p.mouse.dblclick(words_.x + 30, words_.y + 8); await p.keyboard.press('Control+a'); await p.keyboard.type('By Ari'); await p.keyboard.press('Escape');
   await p.mouse.dblclick(words_.x + 30, words_.y + 8); await p.keyboard.press('Control+a'); await p.keyboard.type('By Ari, 2027'); await p.click('.pages [data-page] >> nth=0');
   assert.equal(await frame(p).locator('footer p').textContent(), 'By Ari, 2027');
   await p.click('[data-do=preview]'); await clickIn(p, 'nav a >> nth=2'); assert.match(await h1(p), /About me/); await clickIn(p, 'nav a >> nth=0'); assert.match(await h1(p), /I’m Ari/); await p.keyboard.press('Escape');
@@ -854,5 +855,43 @@ test('Templates: a window of finished sites; opening one keeps the site you had,
   await p.click('[data-do=preview]'); await clickIn(p, 'nav a >> nth=2'); assert.match(await h1(p), /About me/); await p.keyboard.press('Escape');
   await p.click('[data-do=undo]'); assert.match(await h1(p), /Bush Club/);
   await p.click('[data-do=new]'); await p.click('[data-do=templates]'); assert.doesNotMatch(await p.textContent('.window'), /Recent/); // nothing to keep
+  assert.deepEqual(p.errors, []);
+});
+
+const chosen = async (p) => p.$eval('.editor', (t) => t.value.slice(0, t.selectionStart) + '|' + t.value.slice(t.selectionStart, t.selectionEnd) + '|' + t.value.slice(t.selectionEnd));
+const select = (p, text) => p.$eval('.editor', (t, s) => { const i = t.value.indexOf(s); t.focus(); t.setSelectionRange(i, i + s.length); }, text);
+async function sentenceOn(p, text) { await p.click('.tile[data-add=heading]'); await p.keyboard.press('Enter'); await p.click('.tile[data-add=paragraph]'); await p.keyboard.type(text); }
+const inP = (p) => frame(p).locator('p').first().evaluate((e) => e.innerHTML);
+
+test('bold, italic and a link while typing: symbols as you type, finished after, tags in the code', async () => {
+  const p = await open(); await sentenceOn(p, 'Meet every Thursday. Read our guide first.');
+  assert.equal(await p.isVisible('.fbar'), false); await select(p, 'every Thursday'); await p.locator('.fbar').waitFor();
+  const bar = await p.locator('.fbar').boundingBox(), ed = await p.locator('.editor').boundingBox(); assert.ok(bar.y + bar.height <= ed.y + 2 && bar.x > ed.x, 'above the words');
+  await p.click('[data-format=bold]'); assert.equal(await chosen(p), 'Meet **|every Thursday|**. Read our guide first.'); await p.click('[data-format=bold]'); assert.equal(await chosen(p), 'Meet |every Thursday|. Read our guide first.');
+  await p.keyboard.press('Control+b'); await p.keyboard.press('Control+i'); assert.equal(await chosen(p), 'Meet ***|every Thursday|***. Read our guide first.'); await p.keyboard.press('Control+i');
+  await select(p, 'our guide'); await p.click('[data-format=link]'); assert.equal(await p.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Goes to'); assert.match(await codeText(p), /Read our guide first/); // nothing yet
+  await p.selectOption('.linkbox select', '?'); await p.keyboard.type('google.com'); assert.match(await p.textContent('.linkbox .hint'), /Did you mean https:\/\/google\.com/); await p.fill('.linkbox input', 'https://example.com/a (b)'); await p.keyboard.press('Enter');
+  assert.equal(await chosen(p), 'Meet **every Thursday**. Read [|our guide|](https://example.com/a%20%28b%29) first.'); assert.equal(await p.isVisible('.linkbox'), false);
+  // on the page: symbols now, finished when it's left, and symbols again when it's opened
+  assert.match(await inP(p), /\*\*every Thursday\*\*/); await p.keyboard.press('Control+End'); await p.keyboard.press('Enter'); await p.keyboard.press('Backspace'); await p.locator('.scroller').click({ position: { x: 300, y: 500 } }); assert.equal(await p.locator('.editor').count(), 0);
+  assert.match(await inP(p), /^Meet <strong>every Thursday<\/strong>\. Read <a href="https:\/\/example\.com\/a%20%28b%29">our guide<\/a>/);
+  assert.match(await codeText(p), /<p>Meet <strong>every Thursday<\/strong>\. Read <a href="https:\/\/example\.com\/a%20%28b%29">our guide<\/a>/);
+  await p.locator('[role=treeitem][data-tag=p]').first().click(); await p.click('[data-tab=code]'); assert.deepEqual(await p.$$eval('.line.on .from-md', (l) => l.map((x) => x.textContent)), ['<strong>', '</strong>', '<a href="https://example.com/a%20%28b%29">', '</a>']); assert.equal(await p.textContent('.line.on .t'), '  ' + (await codeText(p)).match(/<p>Meet.*<\/p>/)[0]);
+  const s = await frame(p).locator('p strong').boundingBox(); await p.mouse.dblclick(s.x + 10, s.y + 8); assert.match(await p.inputValue('.editor'), /\*\*every Thursday\*\*/);
+  // take the link off; Escape keeps that, and Undo takes the whole edit back
+  await select(p, 'our guide'); await p.keyboard.press('Control+k'); await p.click('[data-format=unlink]'); assert.match(await chosen(p), /Read \|our guide\| first/); await p.keyboard.press('Escape'); assert.match(await inP(p), /Read our guide first/); await p.click('[data-do=undo]'); assert.match(await inP(p), /our guide<\/a>/);
+  assert.deepEqual(p.errors, []);
+});
+
+test('sentences: Enter in the middle of bold, the settings box, list items, and what doesn’t get a bar', async () => {
+  const p = await open(); await sentenceOn(p, 'One **two three** four'); await p.$eval('.editor', (t) => { const i = t.value.indexOf('three'); t.setSelectionRange(i, i); }); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
+  assert.deepEqual(await frame(p).locator('p').evaluateAll((l) => l.map((e) => e.innerHTML)), ['One <strong>two</strong>', '<strong>three</strong> four']);
+  const box = p.locator('.props [name=text]'); await box.fill('See [home](index.html) and [x](nope.html)'); assert.match(await p.textContent('[data-note=links]'), /no file called nope\.html/); assert.equal(await frame(p).locator('p').last().evaluate((e) => e.innerHTML), 'See <a href="index.html">home</a> and <a href="nope.html">x</a>');
+  await box.evaluate((t) => t.setSelectionRange(0, 3)); await p.keyboard.press('Control+b'); assert.equal(await box.inputValue(), '**See** [home](index.html) and [x](nope.html)');
+  assert.match(await p.textContent('.md-help'), /MarkdownHTML\*\*wow\*\*<strong>wow<\/strong>/); await p.click('.md-help summary'); await p.reload(); await p.locator('[role=treeitem][data-tag=p]').first().click(); assert.equal(await p.isVisible('.md-help table'), false);
+  assert.match(await p.locator('[role=treeitem][data-tag=p]').last().textContent(), /See home/);
+  await p.click('[role=treeitem][data-tag=h2]'); assert.equal(await p.locator('.md-help').count(), 0); await p.keyboard.press('Enter'); const b = await frame(p).locator('h2').boundingBox(); await p.mouse.dblclick(b.x + 10, b.y + 8); assert.equal(await p.locator('.fbar').count(), 0); await p.keyboard.press('Escape');
+  await p.click('.tile[data-add=list]'); const li = await frame(p).locator('li').first().boundingBox(); await p.mouse.dblclick(li.x + 10, li.y + 8); await p.keyboard.press('Control+a'); await p.keyboard.press('Control+i'); assert.equal(await p.isVisible('.fbar'), true); await p.keyboard.press('Enter');
+  assert.match(await frame(p).locator('li').first().evaluate((e) => e.innerHTML), /^<em>.*<\/em>$/); await p.keyboard.press('Escape');
   assert.deepEqual(p.errors, []);
 });

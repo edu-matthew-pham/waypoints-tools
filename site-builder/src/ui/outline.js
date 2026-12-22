@@ -3,6 +3,7 @@ import { h } from './dom.js';
 import { LAYOUTS, TYPES, brief, titleOf, whyNot } from '../core/types.js';
 import { add, dropAim, isShared, duplicate, find, move, movePlace, placeFor, remove, walk } from '../core/tree.js';
 import { addZone, dragFrom } from './drag.js';
+import { RICH, plainWords } from '../core/markdown.js';
 import { PICTURES } from '../core/pictures.js';
 import { icon, kindOf } from './icons.js';
 import { commit, hoverRow, justAdded, page, pick, pickedNode, say, state } from '../state.js';
@@ -16,7 +17,7 @@ let tree, tools, addMenu, foldAll;
 const name = (n) => (n ? TYPES[n.type].label : 'Page');
 const tagOf = (n) => (n.type === 'heading' ? 'h' + n.props.level : n.type === 'list' ? (n.props.kind === 'numbers' ? 'ol' : 'ul')
   : { paragraph: 'p', image: 'img', item: 'li', link: 'a', button: 'a.button', navbar: 'nav.navbar', hero: 'section.hero', row: 'div.row', column: 'div.column', cards: 'div.card-row', card: 'article.card', footer: 'footer.site-footer' }[n.type]);
-const snippet = (n) => n.props.text ?? (n.type === 'image' && !n.props.decorative ? n.props.alt : '');
+const snippet = (n) => (RICH.includes(n.type) ? plainWords(n.props.text) : n.props.text) ?? (n.type === 'image' && !n.props.decorative ? n.props.alt : '');
 // The words after the name: the start of its text, a picture's alt text, a card's heading, how many in a list
 function words(n) {
   if (n.type === 'image') {
@@ -25,7 +26,7 @@ function words(n) {
   }
   const count = n.children?.length;
   if (isShared(n)) return h('span', { class: 'snip' }, state.project.pages.length > 1 ? 'every page' : '');
-  return h('span', { class: 'snip' }, n.type === 'card' ? brief(titleOf(n)) : n.type === 'list' ? `${count} item${count === 1 ? '' : 's'}` : brief(n.props.text));
+  return h('span', { class: 'snip' }, n.type === 'card' ? brief(titleOf(n)) : n.type === 'list' ? `${count} item${count === 1 ? '' : 's'}` : brief(snippet(n)));
 }
 function tag(n) { // coloured as in the code
   const [, name, rest] = (n ? tagOf(n) : 'body').match(/^([a-z0-9]+)(.*)$/);

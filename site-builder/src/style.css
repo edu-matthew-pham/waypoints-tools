@@ -182,6 +182,26 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .handle:hover { border-color: var(--k); background: var(--k-soft); }
 .hintbox { position: absolute; background: #3563e91f; outline: 2px solid #3563e980; border-radius: 4px; pointer-events: none; }
 .editor { position: absolute; z-index: 1; margin: 0; border: 0; resize: none; overflow: hidden; outline: none; cursor: text; user-select: text; }
+.fbar { position: absolute; z-index: 3; display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--ink); box-shadow: 0 5px 16px #0005; }
+.fbar button { min-width: 34px; padding: 3px 10px; border: 0; border-radius: 6px; background: none; color: #fff; }
+.fbar button:hover { background: #ffffff2b; }
+.fbar i { font-family: Georgia, serif; }
+.linkbox { position: absolute; z-index: 3; display: grid; gap: 7px; width: 300px; max-width: calc(100% - 8px); padding: 11px 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 20px #0004; cursor: default; user-select: text; }
+.linkbox select, .linkbox input { width: 100%; padding: 6px 8px; border: 1px solid #b9c0cc; border-radius: 6px; background: #fff; }
+.linkbox div { display: flex; gap: 8px; }
+.linkbox .main-button { margin-left: auto; }
+.linkbox .hint { margin: 0; }
+.linkbox .hint:empty { display: none; }
+.md-help { margin: 10px 0 0; padding: 8px 7px 8px 9px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); font-size: 0.929rem; line-height: 1.4; }
+.md-help summary { cursor: pointer; font-weight: 600; }
+.md-help p { margin: 6px 0; color: var(--muted); }
+.md-help table { width: 100%; border-collapse: collapse; }
+.md-help th { text-align: left; font-weight: 600; }
+.md-help td { padding: 3px 5px 3px 0; vertical-align: top; overflow-wrap: anywhere; }
+.md-help td:first-child { width: 5.2rem; }
+.md-help code { font-size: 0.867rem; }
+.editing .pickbox span { display: none; } /* it would sit over the words being typed */
+.line.on .from-md { background: #ffe9a8; border-radius: 3px; }
 .editing .handle { pointer-events: none; }
 .dropmark { position: absolute; background: var(--land); border-radius: 2px; pointer-events: none; }
 .dropmark.thin { background: var(--accent); opacity: .55; }

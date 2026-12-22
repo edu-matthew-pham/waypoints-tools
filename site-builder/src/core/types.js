@@ -12,6 +12,7 @@
 //   flow      'inline' if it sits in the line with its neighbours (everything else is a block, on its own line)
 
 import { PICTURES } from './pictures.js';
+import { RICH, plainWords } from './markdown.js';
 
 const BASIC = ['heading', 'paragraph', 'image', 'list', 'link', 'button'];
 const WITH_ROWS = [...BASIC, 'row'];
@@ -105,7 +106,7 @@ function card(id, title) {
 export const titleOf = (card) => card.children.find((c) => c.type === 'heading')?.props.text || '';
 export function describe(node) {
   if (!node) return 'the page';
-  const words = (n) => n.props.text || (n.type === 'image' ? n.props.alt : '') || '';
+  const words = (n) => (RICH.includes(n.type) ? plainWords(n.props.text) : n.props.text) || (n.type === 'image' ? n.props.alt : '') || '';
   const inside = (n) => words(n) || (n.children || []).map((c) => (c.type === 'image' ? '' : inside(c))).find(Boolean) || '';
   const text = holds(node.type) && node.type !== 'card' ? '' : inside(node); // a whole section's name is enough
   return TYPES[node.type].label + (text ? ` “${text.length > 22 ? text.slice(0, 20).trimEnd() + '…' : text}”` : '');

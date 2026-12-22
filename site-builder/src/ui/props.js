@@ -6,6 +6,8 @@ import { TYPES, describe, holds } from '../core/types.js';
 import { PICTURES } from '../core/pictures.js';
 import { COLOURS, CORNERS, HEADINGS, STYLES, changed, choose, lookVars, mainShows } from '../core/looks.js';
 import { find, putInRow, removeRow, rowPartners, setProp } from '../core/tree.js';
+import { RICH, linksIn } from '../core/markdown.js';
+import { markKey, markdownHelp } from './format.js';
 import { footersReplaced } from '../core/shared.js';
 import { commit, page, pickedNode, say, state } from '../state.js';
 import { addNode } from './outline.js';
@@ -106,6 +108,11 @@ export function renderProps(force = false) {
   const set = (name) => (v) => { let refused = ''; commit(() => { refused = setProp(page(), id, name, v); }, { key: id + name }); if (refused) say(refused); };
   const make = (f) => {
     const value = n.props[f.name];
+    if (f.name === 'text' && RICH.includes(n.type)) { // a sentence: Markdown, as it is while typing on the page
+      const note = h('p', { class: 'hint', 'data-note': 'links' }), check = () => { note.textContent = linksIn(find(page(), id).node.props.text).map((href) => followLink(state.project, page(), href).why).find(Boolean) || ''; };
+      const box = h('textarea', { name: 'text', rows: f.kind === 'long' ? '4' : '3', value, oninput: () => { set('text')(box.value.replace(/\s*\n\s*/g, ' ')); check(); }, onkeydown: (e) => markKey(e, box, (r) => { box.value = r.text; set('text')(r.text); box.setSelectionRange(r.from, r.to); check(); }) });
+      check(); return h('div', {}, field(f.label, box), note, markdownHelp());
+    }
     if (f.kind === 'long') return field(f.label, h('textarea', { name: f.name, rows: '4', value, oninput: (e) => set(f.name)(e.target.value) }));
     if (f.name === 'shared') return h('label', { class: 'field tick' }, h('input', { type: 'checkbox', name: f.name, checked: value === 'yes', onchange: (e) => oneFooter(id, e.target.checked) }), f.label);
     if (f.kind === 'tick') return h('label', { class: 'field tick' }, h('input', { type: 'checkbox', name: f.name, checked: value === 'yes', onchange: (e) => set(f.name)(e.target.checked ? 'yes' : '') }), f.label);

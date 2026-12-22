@@ -47,7 +47,8 @@ HTML blocks.
   The label says what will happen, and what Shift would do instead. A footer that's last stays last. Escape puts it back. By
   touch, press and hold first. Sites saved with deeper nesting open unchanged; the limit is for new moves.
 - **Double-click words in the preview** to change them there; something just added opens for typing by itself. In a paragraph or list
-  item, Enter starts another and Backspace on an empty one goes back. Elsewhere Enter finishes. Escape puts the words back.
+  item, Enter starts another and Backspace on an empty one goes back. Elsewhere Enter finishes. Escape
+  and clicking away finish too, and Undo takes the whole edit back.
 - **The outline starts folded,** so a page reads as its big pieces first; Open all shows everything. Each row has an icon
   (coloured by kind), its name, the first few words, and its tag in the code's own colours. Pictures show a small copy and
   their alt text, or "No description". Pointing at a row shows the thing in the preview.
@@ -84,6 +85,8 @@ HTML blocks.
     src/state.js           the open project, what's picked, undo, autosave
     src/ui/                outline, preview (the page), properties (settings), code
     src/core/starters.js   the templates
+    src/core/markdown.js   bold, italic and links in a sentence
+    src/ui/format.js       the bar for them, and the help beside the text
     src/ui/templates.js    the Templates window
     src/ui/panels.js       the left panel: Add, the Outline and Code tabs, full screen
     src/ui/typed-outline.js  the Outline tab of a page typed by hand: only for looking, with a box round what a mistake caught
@@ -97,18 +100,23 @@ HTML blocks.
 
 `src/core/` has no DOM and imports only itself, so it runs in Node. `index.html` is built from `src/` and committed.
 
-## Project format (version 3)
+## Project format (version 4)
 
-    { tool: 'site-builder', version: 3, name, look, navbar?, footer?,
+    { tool: 'site-builder', version: 4, name, look, navbar?, footer?,
       pages: [{ id, name, file, title, menu?, children: [{ id, type, props, children? }] }] }
 
 The first page is home. A link is stored as the code will say it (`about-us.html#team`). A page written by
 hand has `html`, exactly as typed, and no children. A page with `menu: false` is left out
-of the navbar's menu. (Version 1 had no written pages, and version 2 no `navbar` or `footer`; those files still open.) The JSON is the
+of the navbar's menu. (Version 1 had no written pages, version 2 no `navbar` or `footer`, and
+version 3 no Markdown: its stars and brackets are kept as they were typed. Those files still open.) The JSON is the
 true record: the code is made from it and never read back.
 
 ## Choices worth knowing
 
+- **A sentence is written in a little Markdown** (`src/core/markdown.js`): bold, italic and links, in paragraphs and list items. The
+  one being typed shows its symbols and the rest of the page shows how it will look; the code always shows the HTML. Matthew's
+  reasons: Markdown is useful outside web pages too, and seeing one idea in two languages is a lesson in itself. Headings and
+  lists come only from Add, so there's one way to make each. What doesn't make sense is left as typed, never a broken page.
 - **A template is an ordinary, finished site** (`src/core/starters.js`), to explore first and change if they like. No checklist of words
   to replace: that would leave students the tedious part and make the interesting decisions for them.
 - **One layout for every page**, built or typed: Add, Outline and Code on the left, the page in the middle, settings on the right.

@@ -1,5 +1,6 @@
 // The site's files, from the project. The code view, the preview and the zip all use this one output, so they can't
 // differ. Lines carry the id of the node they came from (outside the text: nothing of the builder is in the code).
+import { parse } from './markdown.js';
 import { TYPES } from './types.js';
 import { PICTURES, pictureFile, pictureNamed } from './pictures.js';
 import { tagsIn } from './check.js';
@@ -7,7 +8,8 @@ import { isShared, walk, slug } from './tree.js';
 import { lookVars } from './looks.js';
 
 const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
-export const escapeText = (s) => oneLine(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export const escapeText = (s) => escape(oneLine(s));
 export const escapeAttr = (s) => escapeText(s).replace(/"/g, '&quot;');
 
 // A link's address: a web page, an email or phone link, a place on this page (#name) or a file in the site.
@@ -21,12 +23,15 @@ export function cleanHref(v) {
 
 const idAttr = (n) => (n.props.anchor ? ` id="${escapeAttr(n.props.anchor)}"` : '');
 // type -> [opening tag, text or null for "children go inside", closing tag]
+// A paragraph's or list item's words: its Markdown as tags, and everything else as text
+const inline = (list) => list.map((t) => (!t.type ? escape(t.text) : t.type === 'a' ? `<a href="${escapeAttr(cleanHref(t.href))}">${inline(t.children)}</a>` : `<${t.type}>${inline(t.children)}</${t.type}>`)).join('');
+export const sentence = (text) => inline(parse(oneLine(text)));
 const TAGS = {
   heading: (n) => [`<h${n.props.level}${idAttr(n)}>`, escapeText(n.props.text), `</h${n.props.level}>`],
-  paragraph: (n) => ['<p>', escapeText(n.props.text), '</p>'],
+  paragraph: (n) => ['<p>', sentence(n.props.text), '</p>'],
   image: (n) => [`<img src="${pictureFile(n.props.picture)}" alt="${n.props.decorative ? '' : escapeAttr(n.props.alt)}">`, '', ''],
   list: (n) => (n.props.kind === 'numbers' ? ['<ol>', null, '</ol>'] : ['<ul>', null, '</ul>']),
-  item: (n) => ['<li>', escapeText(n.props.text), '</li>'],
+  item: (n) => ['<li>', sentence(n.props.text), '</li>'],
   link: (n) => [`<a href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
   button: (n) => [`<a class="button" href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
   navbar: () => ['<nav class="navbar">', null, '</nav>'],

@@ -5,6 +5,7 @@ import { copyNodes, fileFor, isShared, uid, walk } from './tree.js';
 import { cleanHref, isWritten } from './generate.js';
 import { pictureNamed } from './pictures.js';
 import { tagsIn } from './check.js';
+import { RICH, changeLinks, linksIn } from './markdown.js';
 
 export function addPage(project, name = '') {
   let n = project.pages.length + 1;
@@ -42,8 +43,9 @@ export function renamePage(project, id, name) {
   p.file = fileFor(project.pages.filter((x) => x !== p), name);
   if (p.file === was) return;
   for (const q of project.pages) for (const { node } of walk(q)) {
-    const [path, ...rest] = String(node.props.href ?? '').split('#');
-    if (path === was) node.props.href = [p.file, ...rest].join('#');
+    const follow = (href) => { const [path, ...rest] = href.split('#'); return path === was ? [p.file, ...rest].join('#') : href; };
+    if ('href' in node.props) node.props.href = follow(String(node.props.href ?? ''));
+    if (RICH.includes(node.type)) node.props.text = changeLinks(node.props.text, follow);
   }
 }
 
@@ -72,7 +74,7 @@ export function followLink(project, page, href) {
 export function brokenLinks(project) {
   return project.pages.flatMap((page) => (isWritten(page)
     ? [...tagsIn(page.html)].filter((t) => t.name === 'a' && 'href' in t.attrs).map((t) => t.attrs.href)
-    : [...walk(page)].filter((f) => 'href' in f.node.props).map((f) => f.node.props.href))
+    : [...walk(page)].flatMap(({ node }) => ('href' in node.props ? [node.props.href] : RICH.includes(node.type) ? linksIn(node.props.text) : [])))
     .map((href) => ({ page, href, why: followLink(project, page, href).why })).filter((l) => l.why));
 }
 // Places a link on `page` can go: [{ href, label }]

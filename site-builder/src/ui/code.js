@@ -2,6 +2,7 @@
 // picks what it belongs to.
 import { h } from './dom.js';
 import { isWritten, pageHtml, siteCss } from '../core/generate.js';
+import { RICH } from '../core/markdown.js';
 import { find, walk } from '../core/tree.js';
 import { page, pick, pickedNode, state } from '../state.js';
 import { keysFromCode } from './outline.js';
@@ -31,6 +32,11 @@ function colour(text, file = shown) {
   for (const m of text.matchAll(parts)) { out.push(text.slice(at, m.index), h('span', { class: m[1] ? 'c-tag' : 'c-value' }, m[0])); at = m.index + m[0].length; }
   return [...out, text.slice(at)];
 }
+// In a sentence, the tags its Markdown became stand out when it's picked
+function sentenceTags(text) {
+  const [, open, inside, close] = /^(\s*<\w+>)(.*)(<\/\w+>)$/.exec(text);
+  return [...colour(open), ...inside.split(/(<[^>]+>)/).map((t) => (t[0] === '<' ? h('span', { class: 'from-md' }, ...colour(t)) : t)), ...colour(close)];
+}
 export function renderCode() {
   const file = shown;
   tabs.firstChild.textContent = page().file;
@@ -39,7 +45,7 @@ export function renderCode() {
   pre.hidden = note.hidden = byHand(); typing.hidden = !byHand();
   if (byHand()) { lines = []; ranges = {}; return pre.replaceChildren(); }
   if (file === 'html') ({ lines, ranges } = pageHtml(page(), state.project)); else lines = siteCss(state.project);
-  pre.replaceChildren(...lines.map((l, i) => h('div', { class: 'line', 'data-line': i, onclick: () => fromLine(l) }, h('span', { class: 'n', 'aria-hidden': 'true' }, String(i + 1)), h('span', { class: 't' }, ...colour(l.text)))));
+  pre.replaceChildren(...lines.map((l, i) => h('div', { class: 'line', 'data-line': i, onclick: () => fromLine(l) }, h('span', { class: 'n', 'aria-hidden': 'true' }, String(i + 1)), h('span', { class: 't' }, ...(file === 'html' && RICH.includes(find(page(), l.node)?.node.type) ? sentenceTags(l.text) : colour(l.text))))));
 }
 function fromLine(l) {
   const file = shown;

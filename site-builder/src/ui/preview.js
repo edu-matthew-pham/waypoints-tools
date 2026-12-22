@@ -2,7 +2,9 @@
 // picked box, + slots, drop lines) is drawn on a cover above it, so none of it can end up in the student's code. The page's
 // elements and the outline are the same tree, so walking both together says which is which without ids in the code.
 import { h } from './dom.js';
-import { isWritten, linesToText, pageHtml, siteCss } from '../core/generate.js';
+import { isWritten, linesToText, pageHtml, sentence, siteCss } from '../core/generate.js';
+import { RICH, splitSentence } from '../core/markdown.js';
+import { formatBar } from './format.js';
 import { PICTURES, pictureNamed } from '../core/pictures.js';
 import { LAYOUTS, TYPES, holds, whyNot } from '../core/types.js';
 import { followLink } from '../core/pages.js';
@@ -17,7 +19,7 @@ import { commit, goToPage, justAdded, onAdded, onHoverRow, page, pick, say, stat
 
 const dataUrl = Object.fromEntries(Object.entries(PICTURES).map(([id, p]) => [id, 'data:image/svg+xml,' + encodeURIComponent(p.svg)]));
 let howTo, example, frame, cover, box, marks, hint, dropMark, plus, menu, scroller, empty, toggle, byElement = new Map(), byId = new Map();
-const KEY = 'site-builder.outlines';
+const KEY = 'site-builder.outlines', OURS = '.slotmenu, .editor, .fbar, .linkbox'; // on the cover, but not the page
 let outlines = true;
 try { outlines = localStorage.getItem(KEY) !== 'off'; } catch { /* storage blocked: on */ }
 // Trying the page out: links go where they say, and nothing can be changed. A page written by hand is always like this, as
@@ -37,12 +39,12 @@ export function mountPreview(area, { onExample }) {
   plus = h('button', { class: 'plus', type: 'button', tabindex: '-1', 'aria-label': 'Add something here', hidden: true, onclick: (e) => { e.stopPropagation(); openMenu(); } }, '+');
   menu = h('div', { class: 'slotmenu', role: 'menu', 'aria-label': 'Add here', hidden: true, onkeydown: menuKeys });
   cover = h('div', { class: 'cover', onpointermove: hover, onpointerleave: () => hideSlot(), onclick: (e) => {
-    if (e.target.closest('.slotmenu, .editor')) return;
+    if (e.target.closest(OURS)) return;
     if (using()) return follow(linkAt(e.clientX, e.clientY));
     if (!menu.hidden) return closeMenu();
     pick(e.target.closest('[data-handle]')?.dataset.handle || hit(e.clientX, e.clientY));
     focusPicked(); // so the outline's keys (Shift + arrows, Delete, Enter) work from here too
-  }, ondblclick: (e) => { if (!using() && !e.target.closest('.slotmenu, .plus, .editor')) startEdit(hit(e.clientX, e.clientY)); } }, marks, hint, box, dropMark, plus, menu);
+  }, ondblclick: (e) => { if (!using() && !e.target.closest('.plus, ' + OURS)) startEdit(hit(e.clientX, e.clientY)); } }, marks, hint, box, dropMark, plus, menu);
   empty = h('div', { class: 'empty' }, h('p', {}, h('strong', {}, 'Your page is empty.')), h('p', {}, 'Add a heading to start, or something else from the left.'),
     example = h('button', { class: 'main-button', 'data-do': 'example', onclick: onExample }, 'Start with an example'),
     h('p', { class: 'or' }, 'Or type the code yourself, with this page beside it.'), h('button', { class: 'quiet', 'data-do': 'write', onclick: startWriting }, 'Write the HTML'));
@@ -57,7 +59,7 @@ export function mountPreview(area, { onExample }) {
   howTo = h('span', { class: 'hint' });
   area.append(pageTabs(), h('div', { class: 'viewbar' }, toggle, look, widths, howTo), scroller);
   dragFrom(cover, (e) => {
-    if (using() || e.target.closest('.plus, .slotmenu, .editor')) return null;
+    if (using() || e.target.closest('.plus, ' + OURS)) return null;
     closeMenu();
     const id = e.target.closest('[data-handle]')?.dataset.handle || hit(e.clientX, e.clientY);
     return id && { id };
@@ -90,7 +92,7 @@ export function renderPreview() {
   doc.body.replaceChildren(...[...html.body.childNodes].map((n) => doc.importNode(n, true)));
   byElement = new Map(); byId = new Map();
   const match = (els, nodes) => nodes.forEach((n, i) => { byElement.set(els[i], n.id); byId.set(n.id, els[i]); if (n.children) match(els[i].children, n.children); });
-  match(doc.body.children, page().children);
+  match(doc.body.children, page().children); drawWords(edit?.id, true);
   empty.hidden = page().children.some((n) => !isShared(n)) || isWritten(page()) || state.view === 'preview';
   for (const img of doc.images) if (!img.complete) img.onload = () => { fit(); showPicked(false); };
   example.hidden = state.project.pages.length > 1; // it's a whole site, so it would take the other pages' place
@@ -154,17 +156,18 @@ export function showPicked(scroll = true) {
 // ---- Changing words on the page ----
 // A text box laid exactly over the words, in the same type, while the words under it are hidden. Every keystroke changes the
 // project, so the page, code and outline follow along; the whole edit is one undo step.
-let edit = null; // { id, input, was }
+let edit = null; // { id, input, fresh, bar }. Escape and clicking away both keep the words; Undo takes the whole edit back
 const SPLITS = ['paragraph', 'item'];
 // caret: 'all' (everything selected), 'start' or 'end'. fresh: made by Enter, so it goes again if nothing is typed
 function startEdit(id, { caret = 'all', fresh = false } = {}) {
   const n = id && find(page(), id)?.node;
   if (typeof n?.props.text !== 'string' || edit) return;
   if (state.picked !== id) pick(id);
+  const rich = RICH.includes(n.type), typed = (text) => commit(() => setProp(page(), id, 'text', text.replace(/\s*\n\s*/g, ' ')), { key: id + 'on-page' });
   const input = h('textarea', { class: 'editor', rows: '1', 'aria-label': `Words of this ${TYPES[n.type].label.toLowerCase()}`, value: n.props.text,
-    oninput: () => commit(() => setProp(page(), id, 'text', input.value.replace(/\s*\n\s*/g, ' ')), { key: id + 'on-page' }),
+    oninput: () => typed(input.value),
     onkeydown: (e) => {
-      if (e.isComposing) return;
+      if (e.isComposing || edit?.bar?.key(e)) return;
       if (e.key === 'Escape' || (e.key === 'Enter' && !split(e.shiftKey))) { endEdit(e.key === 'Escape'); focusPicked(); } else if (e.key === 'Backspace' && !input.value && backInto(id)) { /* joined the one before */ } else if (e.key !== 'Enter') return;
       e.preventDefault(); e.stopPropagation();
     },
@@ -172,20 +175,23 @@ function startEdit(id, { caret = 'all', fresh = false } = {}) {
       const lines = (e.clipboardData?.getData('text/plain') || '').split(/\r?\n/).map((l) => l.replace(/^\s*[•·▪◦‣●*-]\s+/, '').trim()).filter(Boolean);
       if (lines.length > 1 && breakUp(lines)) e.preventDefault();
     },
-    onblur: () => endEdit(false) });
-  edit = { id, input, was: n.props.text, fresh };
+    onblur: (e) => { if (!edit?.bar?.has(e.relatedTarget)) endEdit(false); } });
+  edit = { id, input, fresh };
   cover.append(input); cover.classList.add('editing');
-  placeEditor(); input.focus({ preventScroll: true });
+  if (rich) edit.bar = formatBar(cover, input, { words: () => byId.get(id), leave: () => endEdit(false), change: (r) => { input.value = r.text; typed(r.text); input.setSelectionRange(r.from, r.to); } });
+  drawWords(id, true); fit(); showPicked(false); input.focus({ preventScroll: true });
   if (caret === 'all') input.select(); else { const at = caret === 'end' ? input.value.length : 0; input.setSelectionRange(at, at); }
+  edit.bar?.place();
 
   // Enter in a paragraph or a list item starts another below, with whatever was after the caret. On an empty one, it's the end
   function split(shift) {
     if (shift || !SPLITS.includes(n.type) || (!input.value.trim() && fresh)) return false;
+    input.setSelectionRange(input.selectionEnd, input.selectionEnd); // opening a sentence selects all of it, and Enter mustn't wipe that
     return breakUp(['', '']);
   }
   // Put lines in at the caret, each its own paragraph or item, and carry on in the last
   function breakUp(lines) {
-    const before = input.value.slice(0, input.selectionStart), after = input.value.slice(input.selectionEnd), all = [...lines];
+    const [before, after] = rich ? splitSentence(input.value, input.selectionStart, input.selectionEnd) : ['', ''], all = [...lines]; // (only sentences split)
     all[0] = (before + all[0]).trim(); all[all.length - 1] = (all.at(-1) + after).trim();
     if (!SPLITS.includes(n.type) || find(page(), id)?.parent?.type === 'row') return false;
     endEdit(false, true);
@@ -203,15 +209,19 @@ function backInto(id) {
 }
 function endEdit(cancel, goingOn = false) {
   if (!edit) return;
-  const { id, input, was, fresh } = edit;
+  const { id, input, fresh, bar } = edit;
   edit = null; // (first, as taking the box away also blurs it)
-  input.remove(); cover.classList.remove('editing');
-  const el = byId.get(id); if (el) el.style.visibility = '';
+  bar?.remove(); input.remove(); cover.classList.remove('editing');
+  const el = byId.get(id); if (el) { el.style.visibility = ''; drawWords(id, false); fit(); showPicked(false); }
   const text = () => find(page(), id)?.node.props.text;
-  if (cancel && text() !== was) { undo(); say('Put back how it was.'); }
   if (!fresh || goingOn) return;
   const tidy = () => { if (text() === '' && edit?.id !== id) commit(() => { const next = find(page(), id), before = next.siblings[next.index - 1]; remove(page(), id); if (state.picked === id) state.picked = before?.id ?? null; }); };
   if (document.activeElement === document.body || cancel) tidy(); else setTimeout(tidy, 300); // (a click elsewhere finishes first)
+}
+// The sentence being typed shows its symbols; everything else on the page shows how it will look
+function drawWords(id, symbols) {
+  const el = byId.get(id), n = el && find(page(), id)?.node;
+  if (n && RICH.includes(n.type)) if (symbols) el.textContent = n.props.text; else el.innerHTML = sentence(n.props.text);
 }
 function placeEditor() {
   if (!edit) return;
@@ -223,7 +233,7 @@ function placeEditor() {
   s.left = r.left + 'px'; s.top = r.top + 'px'; s.width = (line ? Math.max(r.width + 3, 40) : r.width) + 'px'; s.height = Math.max(r.height, 24) + 'px';
   for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'textAlign', 'color', 'padding', 'backgroundColor', 'borderRadius']) s[k] = look[k];
   s.whiteSpace = line ? 'nowrap' : 'pre-wrap'; s.caretColor = look.color;
-  el.style.visibility = 'hidden';
+  el.style.visibility = 'hidden'; edit.bar?.place();
 }
 
 // ---- Where things are ----

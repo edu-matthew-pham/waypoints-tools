@@ -1,15 +1,16 @@
 // The project (the true record of a site) and moves on its page outline. No DOM. Moves change the page they're given
 // and return the moved or added node, or null with nothing changed.
 //
-//   { tool: 'site-builder', version: 3, name, look, navbar?, footer?, pages: [{ id, name, file, title, children: [node] }] }
+//   { tool: 'site-builder', version: 4, name, look, navbar?, footer?, pages: [{ id, name, file, title, children: [node] }] }
 //   navbar, footer: nodes that are the same on every built page (see shared.js). A page with menu: false isn't in the navbar.
 //   A page the student writes by hand has its HTML too: { …, html: '<h1>…' }, and no children.
 //   node: { id, type, props, children? }     (children only on types that hold something)
+import { RICH, asTyped } from './markdown.js';
 import { LAYOUTS, TYPES, holds, whyNot } from './types.js';
 import { PICTURES } from './pictures.js';
 import { newLook, readLook } from './looks.js';
 
-export const VERSION = 3; // 2: written pages; 3: a navbar, and one footer for every page. Older files still open.
+export const VERSION = 4; // 2: written pages; 3: a navbar, and one footer for every page; 4: Markdown in sentences. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -297,7 +298,7 @@ export function readProject(data) {
       if (f.kind === 'picture' && !Object.hasOwn(PICTURES, v)) continue;
       if (f.kind === 'anchor' && (v !== slug(v) || /^\d/.test(v) || anchors.has(v))) continue;
       if (f.kind === 'anchor' && v) anchors.add(v);
-      props[f.name] = v;
+      props[f.name] = f.name === 'text' && RICH.includes(n.type) && !(data.version >= 4) ? asTyped(v) : v;
     }
     return { id: freshId(n.id), type: n.type, props, ...(holds(n.type) ? { children: nodes(n.children, n.type, anchors) } : {}) };
   });
