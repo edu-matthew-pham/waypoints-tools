@@ -4,6 +4,7 @@ import { parse } from './markdown.js';
 import { TYPES } from './types.js';
 import { PICTURES, isUpload, pictureFile, pictureNamed, uploadFile } from './pictures.js';
 import { tagsIn } from './check.js';
+import { contain } from './contain.js';
 import { isShared, walk, slug } from './tree.js';
 import { lookVars } from './looks.js';
 import { componentById, componentCss } from './components.js';
@@ -95,7 +96,7 @@ export function pageHtml(page, project = { name: '', pages: [page] }) {
     if (n.type === 'navbar') { put(depth, open, n.id); menuLines(project, page, n).forEach((l) => put(depth + 1, l, n.id)); put(depth, close, n.id); }
     else if (n.type === 'html') {
       put(depth, open, n.id);
-      const raw = String(n.props.html ?? '').replace(/\r\n?/g, '\n');
+      const raw = contain(String(n.props.html ?? '').replace(/\r\n?/g, '\n')).html; // a mistake in it stays in it
       if (raw.trim()) for (const line of raw.split('\n')) put(line ? depth + 1 : 0, line, n.id);
       put(depth, close, n.id);
     }
@@ -461,6 +462,8 @@ export function siteFiles(project) {
     ...[...pictures].map((id) => ({ name: pictureFile(id), text: PICTURES[id].svg })),
   ];
 }
+// Pages with a Custom HTML block that had to be put right, for Export's message
+export const pagesWithFixes = (project) => project.pages.filter((p) => !isWritten(p) && [...walk(p)].some((f) => f.node.type === 'html' && contain(f.node.props.html).changed));
 // Uploaded pictures used on any built or written page, for export
 export function usedUploads(project) {
   const used = new Set(everything(project).filter((n) => n.type === 'image' && isUpload(n.props.picture)).map((n) => uploadFile(n.props.picture)));

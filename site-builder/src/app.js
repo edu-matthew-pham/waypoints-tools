@@ -10,7 +10,7 @@ import { templatesButton } from './ui/templates.js';
 import { dragging } from './ui/drag.js';
 import { hasFile, open, recentButton, save, savedNote } from './ui/files.js';
 import { canRedo, canUndo, load, onChange, page, redo, say, setView, startExample, startNew, state, undo, watchTabs } from './state.js';
-import { isWritten, siteFiles, usedApps, usedUploads, zipName } from './core/generate.js';
+import { isWritten, siteFiles, usedApps, usedUploads, zipName, pagesWithFixes } from './core/generate.js';
 import { appFrameHtml, appPath } from './core/apps.js';
 import { brokenLinks } from './core/pages.js';
 import { loadMedia, setNotify, tidy, uploadBytes } from './media.js';
@@ -54,7 +54,9 @@ async function exportSite() {
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   const bad = brokenLinks(state.project);
+  const fixed = pagesWithFixes(state.project).map((p) => p.name);
   const miss = [
+    fixed.length ? `A Custom HTML block on ${fixed.join(' and ')} has a mistake. Site Builder kept it from breaking the page, but check it.` : '',
     missing ? `${missing === 1 ? 'One uploaded picture was' : missing + ' uploaded pictures were'} missing from this browser.` : '',
     missingApps ? `${missingApps === 1 ? 'One embedded app was' : missingApps + ' embedded apps were'} missing from this browser.` : '',
     playerFailed ? 'Could not fetch app-player.js, so embedded apps may not run.' : '',

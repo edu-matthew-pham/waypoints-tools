@@ -1,7 +1,7 @@
 // The page outline: the nesting tree, which is the HTML. Add, pick, drag, and move with the keyboard or the buttons.
 import { h } from './dom.js';
 import { LAYOUTS, TYPES, brief, titleOf, whyNot } from '../core/types.js';
-import { checkHtml } from '../core/check.js';
+import { blockChecks } from '../core/contain.js';
 import { componentById } from '../core/components.js';
 import { appBySlug } from '../core/apps.js';
 import { add, dropAim, isShared, duplicate, find, move, movePlace, placeFor, remove, walk } from '../core/tree.js';
@@ -33,7 +33,7 @@ function words(n) {
   }
   if (n.type === 'html') {
     const first = String(n.props.html || '').split('\n').map((s) => s.trim()).find(Boolean) || '';
-    const bad = checkHtml(n.props.html || '', undefined, state.project.uploads).length;
+    const bad = blockChecks(n.props.html, state.project.uploads).length;
     if (bad) return h('span', { class: 'snip warn' }, `${bad === 1 ? '1 check' : bad + ' checks'}`);
     return h('span', { class: 'snip' }, brief(first, 16) || 'empty');
   }

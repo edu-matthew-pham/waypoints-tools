@@ -3,7 +3,7 @@ import { h } from './dom.js';
 import { componentsUsing, isWritten, pagesUsingApp, pagesUsingUpload } from '../core/generate.js';
 import { APP_DEVICES, appBySlug, appSlug } from '../core/apps.js';
 import { pickAppFile } from './app-upload.js';
-import { checkHtml } from '../core/check.js';
+import { blockChecks } from '../core/contain.js';
 import { brokenLinks, canMovePage, copyPage, followLink, linkPlaces, movePage, removePage, renamePage } from '../core/pages.js';
 import { TYPES, describe, holds } from '../core/types.js';
 import { COMPONENT_ALIGNS, COMPONENT_BORDERS, COMPONENT_SURFACES, canSaveComponent, componentById, componentUsage, createComponent, deleteComponent, renameComponent } from '../core/components.js';
@@ -218,7 +218,7 @@ export function renderProps(force = false) {
     if (f.kind === 'html') {
       const notes = h('div', { class: 'block-check', 'aria-live': 'polite' });
       const renderNotes = (src) => {
-        const found = checkHtml(src || '', undefined, state.project.uploads);
+        const found = blockChecks(src, state.project.uploads);
         if (!found.length) {
           notes.replaceChildren(h('p', { class: 'hint html-ok' }, 'No mistakes spotted.'));
         } else {
