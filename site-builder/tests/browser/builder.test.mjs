@@ -581,7 +581,7 @@ test('Save downloads a file, Open brings it back, and a wrong file changes nothi
 
 test('Save asks once, then updates the same file, and Undo after Open never saves over the other one', async () => {
   const p = await open({ example: true }); await reopen(p, fakePickers);
-  const disk = (n) => p.evaluate((k) => window.disk[k], n), title = async (t) => { await p.click('[data-id=""]'); await p.fill('.props [name=title]', t); };
+  const disk = (n) => p.evaluate((k) => window.disk[k], n), title = async (t) => { await p.click('[data-id=""]'); if (await p.isVisible('[data-do=tab-words]')) await p.click('[data-do=tab-words]'); await p.fill('.props [name=title]', t); };
   await p.evaluate(() => { window.next = 'cancel'; }); await p.keyboard.press('Control+s');
   assert.equal(await p.textContent('.saved'), 'Kept in this browser');
   await p.evaluate(() => { window.next = 'a.site.json'; }); await p.click('[data-do=save]'); await says(p, /Saved to a\.site\.json/);
@@ -602,12 +602,12 @@ test('Save asks once, then updates the same file, and Undo after Open never save
 test('Recent keeps the last five sites, and opening one swaps it with this one', async () => {
   const p = await open();
   await p.click('[data-do=recent]'); assert.match(await p.textContent('.menu'), /Nothing yet/); await p.keyboard.press('Escape'); assert.equal(await p.isVisible('.menu'), false);
-  for (let i = 1; i <= 7; i++) { await p.click('.tile[data-add=heading]'); await p.click('[data-id=""]'); await p.fill('.props [name=name]', 'Site ' + i); await p.click('[data-do=new]'); }
+  for (let i = 1; i <= 7; i++) { await p.click('.tile[data-add=heading]'); await p.click('[data-id=""]'); await p.fill('.site-name', 'Site ' + i); await p.click('[data-do=new]'); }
   const names = () => p.$$eval('.menu strong', (l) => l.map((x) => x.textContent));
   await p.reload(); await p.click('[data-do=recent]');
   assert.deepEqual(await names(), ['Site 7', 'Site 6', 'Site 5', 'Site 4', 'Site 3']);
   await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); // Site 6; the empty one isn't kept
-  await p.click('[data-id=""]'); assert.equal(await p.inputValue('.props [name=name]'), 'Site 6');
+  await p.click('[data-id=""]'); assert.equal(await p.inputValue('.site-name'), 'Site 6');
   await p.click('[data-do=recent]'); assert.deepEqual(await names(), ['Site 7', 'Site 5', 'Site 4', 'Site 3']);
   await p.click('.menu button:nth-child(4)'); await p.click('[data-do=recent]');
   assert.deepEqual(await names(), ['Site 6', 'Site 7', 'Site 5', 'Site 4']);
@@ -750,9 +750,9 @@ test('several lines pasted in become several paragraphs, and something with no w
 
 test('two tabs: neither one loses the other’s site', async () => {
   const a = await open(), b = await a.context().newPage(); await b.goto(URL_);
-  await b.click('.tile[data-add=hero]'); await b.click('[data-id=""]'); await b.fill('.props [name=name]', 'Site B');
+  await b.click('.tile[data-add=hero]'); await b.click('[data-id=""]'); await b.fill('.site-name', 'Site B');
   await a.click('.tile[data-add=paragraph]'); await a.keyboard.type('From A'); await says(a, /open in another tab too\. That tab’s site is in Recent/); await says(b, /look for this site in Recent/);
-  await b.fill('.props [name=name]', 'Site B2'); await a.keyboard.type('!'); // each goes on working, and each keeps one place in Recent
+  await b.fill('.site-name', 'Site B2'); await a.keyboard.type('!'); // each goes on working, and each keeps one place in Recent
   await b.reload(); assert.deepEqual(await words(b, 'p'), ['From A!']);
   await b.click('[data-do=recent]'); assert.deepEqual((await b.$$eval('.menu strong', (l) => l.map((x) => x.textContent))).slice(0, 1), ['Site B2']);
   await b.click('.menu button'); assert.equal(await frame(b).locator('.hero').count(), 1);

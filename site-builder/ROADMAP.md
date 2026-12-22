@@ -74,6 +74,10 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.20.2** A student's own picture isn't called a mistake in typed HTML, or as somewhere for a link to go. A name that's nearly right gets
   "Did you mean…?"
 
+- **0.21.0** The panels: This page and Whole site have their own settings, and picking something shows only its own; the site's name is in the
+  top bar and a tab is renamed by double-clicking; a note while typing says what symbols and keys do; what something is in gets a
+  solid outline and a line down its code; the outline and code always have room on a small screen.
+
 ## Next (v1)
 - Read aloud
 - More layouts as they're asked for

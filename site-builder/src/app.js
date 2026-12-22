@@ -9,7 +9,7 @@ import { mountProps, renderProps } from './ui/props.js';
 import { templatesButton } from './ui/templates.js';
 import { dragging } from './ui/drag.js';
 import { hasFile, open, recentButton, save, savedNote } from './ui/files.js';
-import { canRedo, canUndo, load, onChange, page, redo, say, setView, startExample, startNew, state, undo, watchTabs } from './state.js';
+import { canRedo, canUndo, commit, load, onChange, page, redo, say, setView, startExample, startNew, state, undo, watchTabs } from './state.js';
 import { isWritten, siteFiles, usedApps, usedUploads, zipName, pagesWithFixes } from './core/generate.js';
 import { appFrameHtml, appPath } from './core/apps.js';
 import { brokenLinks } from './core/pages.js';
@@ -69,6 +69,9 @@ const redoB = h('button', { 'data-do': 'redo', title: 'Redo (Ctrl + Y)', onclick
 const saveB = h('button', { 'data-do': 'save', title: 'Save an editable file, to carry on later or on another computer (Ctrl + S)', onclick: () => save() }, 'Save');
 const saveAsB = h('button', { 'data-do': 'save-as', title: 'Save as another file (Ctrl + Shift + S)', onclick: () => save({ as: true }) }, 'Save as…');
 const saved = h('span', { class: 'saved' });
+// The site's name, in the top bar as in App Builder
+const siteName = h('input', { type: 'text', class: 'site-name', name: 'site-name', 'aria-label': 'Site name', title: 'Your site’s name. It names your files, and shows in the navbar.', autocomplete: 'off', spellcheck: 'false',
+  oninput: () => commit(() => { state.project.name = siteName.value; }, { key: 'name' }), onkeydown: (e) => { if (e.key === 'Enter') siteName.blur(); } });
 // How the builder itself looks, never the student's page. Named for what it does, so nobody has to label themselves to use it.
 const LOOK = 'site-builder.reading';
 const reading = h('select', { 'aria-label': 'Easier reading', 'data-do': 'reading', title: 'Changes the builder, not your page', onchange: (e) => { look(e.target.value); try { localStorage.setItem(LOOK, e.target.value); } catch { /* this visit only */ } } },
@@ -81,7 +84,7 @@ const left = h('section', { class: 'left', 'aria-label': 'Outline and code' }), 
 const props = h('div', { class: 'props' }), right = h('section', { class: 'right', 'aria-label': 'Settings' }, props);
 const app = document.getElementById('app');
 app.append(
-  h('header', { class: 'top' }, h('h1', {}, 'Site Builder'), h('span', { class: 'tag' }, 'prototype'), h('span', { class: 'version' }, VERSION),
+  h('header', { class: 'top' }, h('h1', {}, 'Site Builder'), h('span', { class: 'tag' }, 'prototype'), h('span', { class: 'version' }, VERSION), siteName,
     h('button', { 'data-do': 'new', title: 'Start a new site', onclick: startNew }, 'New'), templatesButton(), h('button', { 'data-do': 'open', title: 'Open a site you saved (Ctrl + O)', onclick: open }, 'Open'), recentButton(), saveB, saveAsB, undoB, redoB, saved, reading,
     h('button', { class: 'main-button', 'data-do': 'export', title: 'The finished website: HTML, CSS and pictures, as a zip. It can’t be opened here again; use Save for that.', onclick: exportSite }, 'Export website')),
   left, middle, right, message);
@@ -94,6 +97,7 @@ function render(what) {
   words.textContent = [state.notice, state.message, state.css].filter(Boolean).join(' '); message.hidden = !words.textContent;
   see.hidden = !/^(Added|No new|Only)/.test(state.css);
   clearTimeout(fade); fade = setTimeout(clear, state.css ? 7000 : 5000);
+  if (siteName.value !== state.project.name) siteName.value = state.project.name;
   const kept = savedNote();
   saved.textContent = kept || (!state.saved ? 'Not kept: this browser is blocking storage. Use Save.' : state.project.pages.some((p) => p.children.length || isWritten(p)) ? 'Kept in this browser' : '');
   saved.title = saved.textContent; // the whole of it, if there's no room

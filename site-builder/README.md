@@ -24,6 +24,8 @@ HTML blocks.
 ## Pages and links
 
 - Pages are tabs above the preview. A page's name gives its file: "About us" is `about-us.html`. Home is always `index.html`.
+  Double-click a tab (or F2) to rename it. The site's own name is in the top bar.
+- The right panel shows what's picked. **This page** and **Whole site** are always at the top of it.
 - On a built page, a link's destination is picked from a list or typed. Renaming a page updates links that match its file. HTML
   typed by hand is never changed; the student is told if it still uses the old name.
 - **A link counts as working only if it would in the exported site** (`src/core/pages.js`): `about.html` does, `about` and

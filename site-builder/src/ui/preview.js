@@ -6,7 +6,7 @@ import { isWritten, linesToText, pageHtml, sentence, siteCss } from '../core/gen
 import { pictureNamed } from '../core/pictures.js';
 import { pictureSrc, uploadBytes } from '../media.js';
 import { appBySlug, appFrameHtml } from '../core/apps.js';
-import { RICH, splitSentence } from '../core/markdown.js';
+import { RICH, marksIn, splitSentence } from '../core/markdown.js';
 import { formatBar } from './format.js';
 import { LAYOUTS, TYPES, holds, whyNot } from '../core/types.js';
 import { followLink } from '../core/pages.js';
@@ -17,7 +17,7 @@ import { kindOf } from './icons.js';
 import { startWriting } from './write.js';
 import { pageTabs, renderTabs } from './pages.js';
 export { focusPreview } from './pages.js';
-import { commit, goToPage, justAdded, onAdded, onHoverRow, page, pick, say, state, undo } from '../state.js';
+import { commit, goToPage, justAdded, onAdded, onHoverRow, openSettings, page, pick, say, state, undo } from '../state.js';
 
 let howTo, example, frame, cover, box, marks, boxOverlay, liveApps, hint, dropMark, plus, menu, scroller, empty, toggle, boxesToggle, byElement = new Map(), byId = new Map();
 const KEY = 'site-builder.outlines', BOX_KEY = 'site-builder.boxes', OURS = '.slotmenu, .editor, .fbar, .linkbox'; // on the cover, but not the page
@@ -71,7 +71,7 @@ export function mountPreview(area, { onExample }) {
     boxListeners.forEach((fn) => fn(boxes));
   } }, 'Boxes');
   widths = h('div', { class: 'views widths', role: 'group', 'aria-label': 'Width' }, Object.entries(WIDTHS).map(([id, [text]]) => h('button', { 'data-width': id, 'aria-pressed': String(id === 'full'), onclick: () => setWidth(id) }, text)));
-  const look = h('button', { 'data-do': 'look', title: 'Style and colours for the whole site', onclick: () => { pick(null); const now = document.querySelector('.props [name=style]:checked'); now?.focus({ preventScroll: true }); now?.closest('fieldset').scrollIntoView(); } }, 'Style');
+  const look = h('button', { 'data-do': 'look', title: 'Style and colours for the whole site', onclick: () => { openSettings('site'); const now = document.querySelector('.props [name=style]:checked'); now?.focus({ preventScroll: true }); now?.closest('fieldset').scrollIntoView(); } }, 'Style');
   howTo = h('span', { class: 'hint' });
   area.append(pageTabs(), h('div', { class: 'viewbar' }, toggle, boxesToggle, look, widths, howTo), scroller);
   dragFrom(cover, (e) => {
@@ -255,19 +255,32 @@ function drawOutlines() {
     if (!holds(node.type) || !byId.has(node.id)) continue; // (not drawn yet: the frame is still loading)
     const bare = !node.children.length;
     if (node.type === 'list' && !bare) continue; // a list with things in it already looks like one
-    const r = rectOf(node.id), g = GAP[node.type];
-    marks.append(h('div', { class: 'mark k-' + kindOf(node.type), style: place({ left: r.left - g, top: r.top - g, width: r.width + 2 * g, height: r.height + 2 * g }) },
-      bare && h('span', { class: 'bare' }, 'Drop something here')),
+    outline(node, bare);
+  }
+  markParent();
+}
+function outline(node, bare) {
+  const r = rectOf(node.id), g = GAP[node.type];
+  marks.append(h('div', { class: 'mark k-' + kindOf(node.type), 'data-mark': node.id, style: place({ left: r.left - g, top: r.top - g, width: r.width + 2 * g, height: r.height + 2 * g }) },
+    bare && h('span', { class: 'bare' }, 'Drop something here')),
     h('span', { class: 'handle k-' + kindOf(node.type) + (RIGHT.includes(node.type) ? ' right' : ''), 'data-handle': node.id, title: 'Click to pick, drag to move',
       style: RIGHT.includes(node.type) ? `left:${r.right - 10}px;top:${r.top - g}px` : `left:${r.left + 10}px;top:${r.top - g}px` }, TYPES[node.type].label));
-  }
+}
+// What the picked thing is directly inside: a solid outline and a filled-in name (and a line down its code, in code.js)
+function markParent() {
+  marks.querySelectorAll('.only-now').forEach((el) => el.remove()); marks.querySelectorAll('.parent').forEach((el) => el.classList.remove('parent'));
+  const up = state.picked && outlines && !using() && find(page(), state.picked)?.parent;
+  if (!up || !byId.has(up.id)) return;
+  const its = () => marks.querySelectorAll(`[data-mark="${up.id}"], [data-handle="${up.id}"]`);
+  if (!its().length) { outline(up); its().forEach((el) => el.classList.add('only-now')); } // a list with things in it
+  its().forEach((el) => el.classList.add('parent'));
 }
 const place = (r) => `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
 
 export function showPicked(scroll = true) {
   const el = byId.get(state.picked);
   box.hidden = !el || state.view === 'preview';
-  drawBoxOverlay();
+  drawBoxOverlay(); markParent();
   if (!el) return;
   const r = el.getBoundingClientRect();
   box.style.cssText = place(r);
@@ -298,8 +311,9 @@ function startEdit(id, { caret = 'all', fresh = false } = {}) {
       if (lines.length > 1 && breakUp(lines)) e.preventDefault();
     },
     onblur: (e) => { if (!edit?.bar?.has(e.relatedTarget)) endEdit(false); } });
-  edit = { id, input, fresh };
-  cover.append(input); cover.classList.add('editing');
+  const note = h('div', { class: 'keys', id: 'keys-note' }); input.setAttribute('aria-describedby', 'keys-note');
+  edit = { id, input, fresh, note };
+  cover.append(input, note); cover.classList.add('editing');
   if (rich) edit.bar = formatBar(cover, input, { words: () => byId.get(id), leave: () => endEdit(false), change: (r) => { input.value = r.text; typed(r.text); input.setSelectionRange(r.from, r.to); } });
   drawWords(id, true); fit(); showPicked(false); input.focus({ preventScroll: true });
   if (caret === 'all') input.select(); else { const at = caret === 'end' ? input.value.length : 0; input.setSelectionRange(at, at); }
@@ -331,9 +345,9 @@ function backInto(id) {
 }
 function endEdit(cancel, goingOn = false) {
   if (!edit) return;
-  const { id, input, fresh, bar } = edit;
+  const { id, input, fresh, bar, note } = edit;
   edit = null; // (first, as taking the box away also blurs it)
-  bar?.remove(); input.remove(); cover.classList.remove('editing');
+  bar?.remove(); note.remove(); input.remove(); cover.classList.remove('editing');
   const el = byId.get(id); if (el) { el.style.visibility = ''; drawWords(id, false); fit(); showPicked(false); }
   const text = () => find(page(), id)?.node.props.text;
   if (!fresh || goingOn) return;
@@ -356,6 +370,18 @@ function placeEditor() {
   for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'textAlign', 'color', 'padding', 'backgroundColor', 'borderRadius']) s[k] = look[k];
   s.whiteSpace = line ? 'nowrap' : 'pre-wrap'; s.caretColor = look.color;
   el.style.visibility = 'hidden'; edit.bar?.place();
+  tellKeys(n); const { note } = edit, low = r.bottom + 7; // under the words, or over them at the very end of the page
+  note.style.left = Math.max(4, Math.min(r.left, cover.clientWidth - note.offsetWidth - 4)) + 'px'; note.style.top = (low + note.offsetHeight > cover.clientHeight ? Math.max(2, r.top - note.offsetHeight - 7) : low) + 'px';
+}
+// The note by the words being typed: what their symbols do, since a ** can look like a mistake, and what the keys do here
+const DOES = { strong: ['**', 'makes words bold.'], em: ['*', 'makes words italic.'], a: ['[words](address)', 'makes a link.'] };
+function tellKeys(n) {
+  const f = find(page(), n.id), empty = !n.props.text.trim(), splits = SPLITS.includes(n.type) && f.parent?.type !== 'row' && !(empty && edit.fresh), item = n.type === 'item' ? 'new item' : 'new paragraph';
+  const keys = [['Enter', splits ? item : 'finish'], empty && SPLITS.includes(n.type) && f.siblings[f.index - 1]?.type === n.type && ['Backspace', 'remove'], splits && ['Esc', 'finish']].filter(Boolean);
+  const used = RICH.includes(n.type) ? marksIn(n.props.text) : [], says = JSON.stringify([keys, used]);
+  if (edit.note.dataset.says === says) return;
+  edit.note.dataset.says = says;
+  edit.note.replaceChildren(...used.map((t, i) => h('p', {}, h('b', {}, DOES[t][0]), ' ' + DOES[t][1], i === used.length - 1 && ' You’ll see it when you finish.')), h('p', {}, ...keys.map(([k, what]) => h('span', {}, h('kbd', {}, k), ' ' + what + ' '))));
 }
 
 // ---- Where things are ----

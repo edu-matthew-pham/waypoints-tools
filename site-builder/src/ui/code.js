@@ -7,6 +7,7 @@ import { find, walk } from '../core/tree.js';
 import { page, pick, pickedNode, state } from '../state.js';
 import { keysFromCode } from './outline.js';
 import { mountWrite } from './write.js';
+import { kindOf } from './icons.js';
 
 let tabs, pre, note, typing, shown = 'html', lines = [], ranges = {};
 const byHand = () => shown === 'html' && isWritten(page()); // the box to type in takes the place of the lines (write.js)
@@ -32,6 +33,7 @@ function colour(text, file = shown) {
   for (const m of text.matchAll(parts)) { out.push(text.slice(at, m.index), h('span', { class: m[1] ? 'c-tag' : 'c-value' }, m[0])); at = m.index + m[0].length; }
   return [...out, text.slice(at)];
 }
+const indent = (text) => /^ */.exec(text)[0].length;
 // In a sentence, the tags its Markdown became stand out when it's picked
 function sentenceTags(text) {
   const [, open, inside, close] = /^(\s*<\w+>)(.*)(<\/\w+>)$/.exec(text);
@@ -45,7 +47,7 @@ export function renderCode() {
   pre.hidden = note.hidden = byHand(); typing.hidden = !byHand();
   if (byHand()) { lines = []; ranges = {}; return pre.replaceChildren(); }
   if (file === 'html') ({ lines, ranges } = pageHtml(page(), state.project)); else lines = siteCss(state.project);
-  pre.replaceChildren(...lines.map((l, i) => h('div', { class: 'line', 'data-line': i, onclick: () => fromLine(l) }, h('span', { class: 'n', 'aria-hidden': 'true' }, String(i + 1)), h('span', { class: 't' }, ...(file === 'html' && RICH.includes(find(page(), l.node)?.node.type) ? sentenceTags(l.text) : colour(l.text))))));
+  pre.replaceChildren(...lines.map((l, i) => h('div', { class: 'line', style: `--in:${indent(l.text)}`, 'data-line': i, onclick: () => fromLine(l) }, h('span', { class: 'n', 'aria-hidden': 'true' }, String(i + 1)), h('span', { class: 't' }, ...(file === 'html' && RICH.includes(find(page(), l.node)?.node.type) ? sentenceTags(l.text) : colour(l.text))))));
 }
 function fromLine(l) {
   const file = shown;
@@ -61,9 +63,14 @@ export function showPickedCode() {
   const n = pickedNode(), [a, b] = (file === 'html' && ranges[n?.id]) || [1, 0];
   const on = (l, i) => !!n && (file === 'html' ? i >= a && i <= b : l.types.includes(n.type));
   let first = null;
-  [...pre.children].forEach((el, i) => { const is = on(lines[i], i); el.classList.toggle('on', is); if (is) first ??= el; });
+  // A line down the code from the opening tag of what it's in to the closing one. For something on the page itself, that's <body>
+  const up = file === 'html' && n && find(page(), n.id).parent, lineOf = (re) => lines.findIndex((l) => re.test(l.text));
+  const [from, to] = !n || file !== 'html' ? [1, 0] : up ? [ranges[up.id][0] + /^\s*<!--/.test(lines[ranges[up.id][0]].text), ranges[up.id][1]] : [lineOf(/^\s*<body\b/), lineOf(/^\s*<\/body>/)], at = n && lines[from] ? indent(lines[from].text) : 0;
+  pre.style.setProperty('--at', at); pre.dataset.kind = up ? kindOf(up.type) : 'page';
+  [...pre.children].forEach((el, i) => { const is = on(lines[i], i); el.classList.toggle('on', is); el.classList.toggle('in-parent', i >= from && i <= to); if (is) first ??= el; });
   note.textContent = !n ? (isWritten(page()) ? 'Written for you: the look of your page.' : 'Pick something to see its code. This is what you’ll download.')
-    : first ? 'The marked lines are what you’ve picked.'
+    : first ? 'Shaded: what you’ve picked.' + (to > from ? ' Line at the side: what it’s in.' : '')
       : n.type === 'item' || n.type === 'list' || n.type === 'heading' || n.type === 'paragraph' || n.type === 'link' ? 'No CSS of its own: it uses the “whole page” rules' + (find(page(), n.id).parent ? ', and any for what it’s in.' : '.') : '';
-  if (first) pre.scrollTop = first.offsetTop - pre.offsetTop - 30;
+  const top = to > from && pre.children[from], near = first && top && first.offsetTop - top.offsetTop < pre.clientHeight / 2 ? top : first; // the opening tag of what it's in too, if there's room
+  if (first) pre.scrollTop = near.offsetTop - pre.offsetTop - (near === first ? 30 : 4);
 }

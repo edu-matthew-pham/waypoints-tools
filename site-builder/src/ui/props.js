@@ -14,14 +14,20 @@ import { RICH, linksIn } from '../core/markdown.js';
 import { markKey, markdownHelp } from './format.js';
 import { footersReplaced } from '../core/shared.js';
 import { keep, pictureSrc } from '../media.js';
-import { commit, page, pickedNode, say, state } from '../state.js';
+import { commit, openSettings, page, pickedNode, say, state } from '../state.js';
 import { addNode } from './outline.js';
 import { pickPicture } from './upload.js';
 import { boxMetrics, boxesOn, onBoxesChange } from './preview.js';
 
 const named = (list) => list.map((c) => `“${c.name}”`).join(' and ');
-let area, shown;
-export function mountProps(el) { area = el; onBoxesChange(() => renderProps(true)); }
+let area, shown, which;
+export function mountProps(el) {
+  area = el;
+  // Always there, so whatever is picked, the page's and the site's own settings are one click away. Neither is on while something is picked
+  const go = (id, text, title) => h('button', { type: 'button', 'data-settings': id, title, onclick: () => openSettings(id) }, text);
+  which = h('nav', { class: 'tabs which', 'aria-label': 'Settings for' }, go('page', 'This page', 'The page’s name and file'), go('site', 'Whole site', 'Style and colours, for every page')); el.before(which);
+  onBoxesChange(() => renderProps(true));
+}
 
 const field = (label, input, hint) => {
   const id = 'f-' + Math.random().toString(36).slice(2, 8);
@@ -66,15 +72,23 @@ function oneFooter(id, on) {
   commit(() => setProp(page(), id, 'shared', on ? 'yes' : ''), { message: !on ? (many ? 'Each page has its own footer again.' : '') : many ? `Now on every page you build.${others ? ` It took the place of ${others === 1 ? 'another footer' : others + ' other footers'}. Undo brings ${others === 1 ? 'it' : 'them'} back.` : ''}` : 'New pages will have it too.' });
 }
 
-function pageName(p, file, home) {
+// After a page is renamed: links typed by hand that still go to its old file
+export function leftBehind(was, p) {
+  const n = p.file === was ? 0 : brokenLinks(state.project).filter((l) => l.href.split('#')[0] === was).length;
+  if (n) say(`${n === 1 ? 'A link' : n + ' links'} typed by hand still ${n === 1 ? 'goes' : 'go'} to ${was}. The file is ${p.file} now.`);
+}
+// What the browser tab says is the page's name, unless they change it
+function tabWords(p) {
+  const box = textField('Browser tab says', 'title', () => p.title, (v) => commit(() => { page().title = v; }, { key: 'title' }), 'Shown in search results too.'); box.hidden = true;
+  const line = h('p', { class: 'hint file-line' }, 'Browser tab: ', h('span', { class: 'tab-says' }, p.title || 'My site'), ' ', h('button', { type: 'button', 'data-do': 'tab-words', 'aria-label': 'Change what the browser tab says', onclick: () => { line.hidden = true; box.hidden = false; const i = box.querySelector('input'); i.value = page().title; i.focus(); i.select(); } }, 'Change'));
+  return [line, box];
+}
+function pageName(p, file) {
   let was = p.file;
-  const input = h('input', { type: 'text', name: 'page-name', value: p.name, onfocus: () => { was = page().file; },
-    oninput: () => { const { title, name } = page(); commit(() => renamePage(state.project, p.id, input.value), { key: 'name ' + p.id }); file.textContent = page().file; if (title === name) area.querySelector('[name=title]').value = page().title; },
+  const input = h('input', { type: 'text', name: 'page-name', value: p.name, autocomplete: 'off', onfocus: () => { was = page().file; },
+    oninput: () => { const { title, name } = page(); commit(() => renamePage(state.project, p.id, input.value), { key: 'name ' + p.id }); file.textContent = page().file; if (title === name) { area.querySelector('[name=title]').value = page().title; area.querySelector('.tab-says').textContent = page().title || 'My site'; } },
     onchange: () => { // links picked from the list have followed; ones typed by hand haven't
-      if (home || page().file === was) return;
-      const n = brokenLinks(state.project).filter((l) => l.href.split('#')[0] === was).length;
-      if (n) say(`${n === 1 ? 'A link' : n + ' links'} typed by hand still ${n === 1 ? 'goes' : 'go'} to ${was}. The file is ${page().file} now.`);
-      was = page().file;
+      leftBehind(was, page()); was = page().file;
     } });
   return field('Page name', input);
 }
@@ -188,21 +202,19 @@ function boxModelSection(id) {
 
 // Rebuilt when something else is picked or a change came from elsewhere (undo); left alone while typing in it.
 export function renderProps(force = false) {
-  const n = pickedNode(), key = n ? n.id : 'page ' + page().id;
+  const n = pickedNode(), site = !n && state.settings === 'site', key = n ? n.id : site ? 'site' : 'page ' + page().id;
+  for (const b of which.children) { if (!n && b.dataset.settings === state.settings) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
   if (!force && shown === key && area.contains(document.activeElement)) return;
   shown = key;
+  if (site) return area.replaceChildren(h('p', { class: 'about' }, 'These change every page.'), ...lookFields());
   if (!n) {
     area.dataset.page = '';
     const p = page(), home = p === state.project.pages[0], file = h('code', { class: 'file' }, p.file);
-    return area.replaceChildren(h('h2', {}, 'Page'), h('p', { class: 'about' }, isWritten(p) ? 'You’re writing this page’s HTML. To build one from components instead, add another page.' : 'Everything in the outline sits inside the page’s <body>.'),
-      pageName(p, file, home), h('p', { class: 'hint file-line' }, 'File: ', file, home ? '. The home page is always index.html, the one a browser opens first.' : ''),
+    return area.replaceChildren(isWritten(p) ? h('p', { class: 'about' }, 'You’re writing this page’s HTML. To build one from components instead, add another page.') : '',
+      pageName(p, file), h('p', { class: 'hint file-line' }, 'File: ', file, home ? ', always the one a browser opens first' : ''), ...tabWords(p),
       home && state.project.pages.length === 1 ? '' : pageButtons(p, home),
       state.project.navbar ? inMenu(p, 'Show in the navbar’s menu') : '',
-      isWritten(p) && state.project.navbar ? h('p', { class: 'hint' }, 'The navbar isn’t on pages you write. Type your own menu with <nav> and links.') : '',
-      textField('Page title', 'title', () => p.title, (v) => commit(() => { page().title = v; }, { key: 'title' }), 'Shown on the browser tab and in search results.'),
-      h('h2', { class: 'whole' }, 'Whole site'),
-      textField('Site name', 'name', () => state.project.name, (v) => commit(() => { state.project.name = v; }, { key: 'name' }), 'Used to name your download.'),
-      ...lookFields());
+      isWritten(p) && state.project.navbar ? h('p', { class: 'hint' }, 'The navbar isn’t on pages you write. Type your own menu with <nav> and links.') : '');
   }
   delete area.dataset.page;
   const t = TYPES[n.type], id = n.id;

@@ -43,6 +43,7 @@ const words = (list) => list.map((t) => (t.type ? words(t.children) : t.text)).j
 
 export const plainWords = (text) => words(parse(String(text ?? ''))); // without the symbols: for the outline
 export const linksIn = (text) => all(text).filter((t) => t.type === 'a').map((t) => t.href);
+export const marksIn = (text) => ['strong', 'em', 'a'].filter((k) => all(text).some((t) => t.type === k)); // the kinds of symbol used
 export const hasMarks = (text) => all(text).length > 0;
 // Change where links go: change(href) gives the new address
 export function changeLinks(text, change) {
