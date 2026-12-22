@@ -21,6 +21,16 @@ Builder is for events and state, Site Builder is for structure and flow. Not on 
 The choice belongs to the page, not the site. A page stays as it was started for now; the two join up when there are custom
 HTML blocks.
 
+## Pages and links
+
+- Pages are tabs above the preview. A page's name gives its file: "About us" is `about-us.html`. Home is always `index.html`.
+- On a built page, a link's destination is picked from a list or typed. Renaming a page updates links that match its file. HTML
+  typed by hand is never changed; the student is told if it still uses the old name.
+- **A link counts as working only if it would in the exported site** (`src/core/pages.js`): `about.html` does, `about` and
+  `/about` don't, and the message suggests the right file. Clicking a link in the preview goes to that page: with **Try it** on
+  a built page, and always on a written one.
+- On a written page the student types their own menu, so they learn how one works.
+
 ## Using it
 
 - Click something in **Add** to put it inside, or after, what's picked. Or drag it into the
@@ -53,11 +63,13 @@ HTML blocks.
     src/core/tree.js       the project, moves on the outline (add, up, down, in, out, drop), reading a saved project
     src/core/looks.js      styles, colours and what a student changes on top
     src/core/generate.js   project -> HTML and CSS lines, and the exported files
+    src/core/pages.js      pages, their files, and where links go
     src/core/check.js      likely mistakes in typed HTML, in plain words
     src/core/file.js       the editable file: writing it, and reading one back
     src/core/pictures.js   the four built-in pictures (drawn for this tool)
     src/state.js           the open project, what's picked, undo, autosave
     src/ui/                outline, preview, properties, code view
+    src/ui/pages.js        the page tabs
     src/ui/write.js        writing a page's HTML by hand
     src/ui/files.js        Save, Open and Recent
     src/ui/drag.js         the one drag that Add, the outline and the preview share
@@ -71,7 +83,7 @@ HTML blocks.
     { tool: 'site-builder', version: 2, name, look,
       pages: [{ id, name, file, title, children: [{ id, type, props, children? }] }] }
 
-`pages` is a list from the start, though the editor shows one for now. A page written by
+The first page is home. A link is stored as the code will say it (`about-us.html#team`). A page written by
 hand has `html`, exactly as typed, and no children. (Version 1 had no written pages; those files still open.) The JSON is the
 true record: the code is made from it and never read back.
 

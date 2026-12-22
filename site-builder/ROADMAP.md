@@ -24,11 +24,13 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 
 - **0.7.0** Write HTML mode: a page can be typed by hand, with the page beside it and common mistakes explained.
 
+- **0.8.0** Pages, links between them, and Try it.
+
 ## Next (v1)
 - Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now
 - A layout view: the space each thing takes, with its padding and margin
 - A Markdown block that shows the HTML it becomes; read aloud
-- Pages and links between them; navbar, gallery, text section, table, form
+- Navbar for built pages, filled in from the page list; gallery, text section, table, form
 - More layouts as they're asked for; preview widths; box-model panel
 - Starter sites; section styles (plain, tinted, solid); a few open-licence fonts in the download; calmer pictures; picture uploads, the library and web links
 - My components (a shared look through a class); share by link; Google Drive; a zip file once pictures can be uploaded; learning and clean export; levels

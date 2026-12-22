@@ -1,0 +1,78 @@
+// The site's pages and the links between them. No DOM. The first page is always index.html, the one a browser opens first;
+// the others are named after their page. A link only counts as working if it would work once the site is exported and opened
+// from a folder: about.html does, about and /about don't.
+import { copyNodes, fileFor, uid, walk } from './tree.js';
+import { cleanHref, isWritten } from './generate.js';
+import { PICTURES, pictureFile } from './pictures.js';
+
+export function addPage(project, name = '') {
+  let n = project.pages.length + 1;
+  while (!name && project.pages.some((p) => p.name === `Page ${n}`)) n++;
+  const p = { id: uid(), name: name || `Page ${n}`, file: '', title: '', children: [] };
+  p.file = fileFor(project.pages, p.name); p.title = p.name;
+  project.pages.push(p);
+  return p;
+}
+export function copyPage(project, id) {
+  const at = project.pages.findIndex((p) => p.id === id), from = project.pages[at], name = `${from.name} copy`;
+  const p = { ...from, id: uid(), name, file: fileFor(project.pages, name), title: from.title === from.name ? name : from.title, children: copyNodes(from.children) };
+  project.pages.splice(at + 1, 0, p);
+  return p;
+}
+export function removePage(project, id) { // the page to show next, or null: the home page stays
+  const at = project.pages.findIndex((p) => p.id === id);
+  if (at < 1) return null;
+  project.pages.splice(at, 1);
+  return project.pages[at] || project.pages[at - 1];
+}
+export function canMovePage(project, id, step) { const at = project.pages.findIndex((p) => p.id === id); return at > 0 && at + step > 0 && at + step < project.pages.length; }
+export function movePage(project, id, step) {
+  if (!canMovePage(project, id, step)) return false;
+  const at = project.pages.findIndex((p) => p.id === id);
+  project.pages.splice(at + step, 0, ...project.pages.splice(at, 1));
+  return true;
+}
+// A new name is a new file name (except for home), and links that were picked follow it. HTML typed by hand is never changed.
+export function renamePage(project, id, name) {
+  const p = project.pages.find((x) => x.id === id), was = p.file;
+  if (p.title === p.name) p.title = name;
+  p.name = name;
+  if (p === project.pages[0]) return;
+  p.file = fileFor(project.pages.filter((x) => x !== p), name);
+  if (p.file === was) return;
+  for (const q of project.pages) for (const { node } of walk(q)) {
+    const [path, ...rest] = String(node.props.href ?? '').split('#');
+    if (path === was) node.props.href = [p.file, ...rest].join('#');
+  }
+}
+
+const idsOn = (page) => (isWritten(page) ? [...page.html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<[a-z][^<>]*?\sid\s*=\s*["']?([^"'\s>]+)/gi)].map((m) => m[1]) : [...walk(page)].map((f) => f.node.props.anchor).filter(Boolean));
+const bare = (s) => s.toLowerCase().replace(/^(\.?\/)+/, '').replace(/\/$/, '').replace(/\.html?$/, '').replace(/%20|[\s_]+/g, '-');
+// Where a link on `page` goes: { page, id }, { web }, { file } or { why }, what's wrong with it in plain words
+export function followLink(project, page, href) {
+  const h = isWritten(page) ? String(href).trim() : cleanHref(href);
+  if (h === '' || h === '#') return { why: 'This link doesn’t go anywhere yet.' };
+  if (/^(https?:)?\/\//i.test(h) || /^(mailto|tel):/i.test(h)) return { web: h };
+  if (/^www\./i.test(h)) return { why: `Add https:// to the front: https://${h}` };
+  if (/^[a-z][a-z0-9+.-]*:/i.test(h)) return { why: `Links can’t start with ${h.split(':')[0]}: here.` };
+  const [path, id] = h.split('#'), file = path.split('?')[0].replace(/^\.\//, '');
+  const to = file ? project.pages.find((p) => p.file === file) : page;
+  if (!to) {
+    if (file === 'css/style.css' || Object.keys(PICTURES).some((k) => pictureFile(k) === file)) return { file };
+    const near = bare(file) === '' ? project.pages[0] : project.pages.find((p) => bare(p.file) === bare(file)) || project.pages.find((p) => bare(p.name) === bare(file));
+    return { why: `There’s no file called ${file.slice(0, 40)}.` + (near ? ` Did you mean ${near.file}?` : ` Your pages are: ${project.pages.map((p) => p.file).join(', ')}.`) };
+  }
+  if (id && !idsOn(to).includes(id)) return { why: to === page ? `Nothing on this page has the id ${id}.` : `Nothing on ${to.file} has the id ${id}.` };
+  return { page: to, id: id || '' };
+}
+// Every link that wouldn't work: [{ page, href, why }]
+export function brokenLinks(project) {
+  return project.pages.flatMap((page) => (isWritten(page)
+    ? [...page.html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<a\b[^<>]*?\shref\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)].map((m) => m[1] ?? m[2])
+    : [...walk(page)].filter((f) => 'href' in f.node.props).map((f) => f.node.props.href))
+    .map((href) => ({ page, href, why: followLink(project, page, href).why })).filter((l) => l.why));
+}
+// Places a link on `page` can go: [{ href, label }]
+export const linkPlaces = (project, page) => [...project.pages.map((p) => ({ href: p.file, label: `${p.name} (${p.file})` })),
+  ...idsOn(page).map((id) => ({ href: '#' + id, label: `On this page: #${id}` })),
+  ...project.pages.filter((p) => p !== page).flatMap((p) => idsOn(p).map((id) => ({ href: `${p.file}#${id}`, label: `${p.name}: #${id}` })))];

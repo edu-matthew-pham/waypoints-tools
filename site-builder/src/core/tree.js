@@ -13,6 +13,14 @@ export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 const withIds = (n) => ({ id: uid(), type: n.type, props: { ...n.props }, ...(holds(n.type) ? { children: (n.children || []).map(withIds) } : {}) });
+export const copyNodes = (list) => list.map(withIds); // the same things with ids of their own
+// A page's file name, from its name: "About us" is about-us.html. `others`: the pages it mustn't clash with
+export function fileFor(others, name) {
+  const base = slug(name) || 'page', used = new Set(['index.html', ...others.map((p) => p.file)]);
+  let file = base + '.html';
+  for (let n = 2; used.has(file); n++) file = `${base}-${n}.html`;
+  return file;
+}
 // `layout`: one of LAYOUTS, a ready-made row
 export const newNode = (type, layout) => withIds({ type, ...(LAYOUTS[layout] || TYPES[type]).start() });
 
@@ -232,8 +240,10 @@ export function readProject(data) {
     }
     return { id: freshId(n.id), type: n.type, props, ...(holds(n.type) ? { children: nodes(n.children, n.type, anchors) } : {}) };
   });
+  const files = []; // a file name that's fine is kept, as links may use it
+  const file = (p, i) => { const f = !i ? 'index.html' : /^[a-z0-9]+(-[a-z0-9]+)*\.html$/.test(p?.file) && p.file !== 'index.html' && !files.some((x) => x.file === p.file) ? p.file : fileFor(files, text(p?.name, '')); files.push({ file: f }); return f; };
   const text = (v, or) => (typeof v === 'string' ? v : or);
   return { tool: 'site-builder', version: VERSION, name: text(data.name, 'My site'), look: readLook(data.look),
-    pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: i ? `${slug(text(p?.name, '')) || 'page'}-${i + 1}.html` : 'index.html', title: text(p?.title, 'My site'),
+    pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: file(p, i), title: text(p?.title, 'My site'),
       ...(typeof p?.html === 'string' ? { html: p.html.replace(/\r\n?/g, '\n').slice(0, 200000), children: [] } : { children: nodes(p?.children, 'page', new Set()) }) })) };
 }

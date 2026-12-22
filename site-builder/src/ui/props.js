@@ -1,10 +1,11 @@
 // The properties panel for what's picked, or for the page when nothing is.
 import { h } from './dom.js';
 import { isWritten } from '../core/generate.js';
+import { brokenLinks, canMovePage, copyPage, followLink, linkPlaces, movePage, removePage, renamePage } from '../core/pages.js';
 import { TYPES, describe, holds } from '../core/types.js';
 import { PICTURES } from '../core/pictures.js';
 import { COLOURS, CORNERS, HEADINGS, STYLES, changed, choose, lookVars, mainShows } from '../core/looks.js';
-import { find, putInRow, removeRow, rowPartners, setProp, walk } from '../core/tree.js';
+import { find, putInRow, removeRow, rowPartners, setProp } from '../core/tree.js';
 import { commit, page, pickedNode, say, state } from '../state.js';
 import { addNode } from './outline.js';
 
@@ -46,15 +47,45 @@ function lookFields() {
       pickOne('Corners', 'corners', CORNERS, now.style.radius), pickOne('Headings', 'headings', HEADINGS, now.style['heading-font'])), links];
 }
 
+function pageName(p, file, home) {
+  let was = p.file;
+  const input = h('input', { type: 'text', name: 'page-name', value: p.name, onfocus: () => { was = page().file; },
+    oninput: () => { const { title, name } = page(); commit(() => renamePage(state.project, p.id, input.value), { key: 'name ' + p.id }); file.textContent = page().file; if (title === name) area.querySelector('[name=title]').value = page().title; },
+    onchange: () => { // links picked from the list have followed; ones typed by hand haven't
+      if (home || page().file === was) return;
+      const n = brokenLinks(state.project).filter((l) => l.href.split('#')[0] === was).length;
+      if (n) say(`${n === 1 ? 'A link' : n + ' links'} typed by hand still ${n === 1 ? 'goes' : 'go'} to ${was}. The file is ${page().file} now.`);
+      was = page().file;
+    } });
+  return field('Page name', input);
+}
+function pageButtons(p, home) {
+  const { project } = state, change = (fn, message, focus) => { commit(fn, { message }); renderProps(true); area.querySelector(`[data-do=${focus}]:not(:disabled)`)?.focus(); };
+  const go = (id, text, label, fn, on = true) => h('button', { type: 'button', 'data-do': id, title: label, 'aria-label': label, disabled: !on, onclick: fn }, text);
+  return h('div', { class: 'field page-buttons' },
+    !home && go('page-left', '←', 'Move this page earlier', () => change(() => movePage(project, p.id, -1), 'Moved.', 'page-left'), canMovePage(project, p.id, -1)),
+    !home && go('page-right', '→', 'Move this page later', () => change(() => movePage(project, p.id, 1), 'Moved.', 'page-right'), canMovePage(project, p.id, 1)),
+    go('page-copy', 'Copy page', 'Copy this page', () => change(() => { state.pageId = copyPage(project, p.id).id; }, 'Copied. You’re on the copy.', 'page-copy')),
+    !home && go('page-delete', 'Delete page', 'Delete this page', () => {
+      const before = brokenLinks(project).length;
+      commit(() => { state.pageId = removePage(project, p.id).id; });
+      const n = brokenLinks(state.project).length - before;
+      say(`Deleted ${p.name}. Undo brings it back.` + (n > 0 ? ` ${n === 1 ? 'A link' : n + ' links'} still ${n === 1 ? 'goes' : 'go'} to ${p.file}.` : ''));
+    }));
+}
+
 // Rebuilt when something else is picked or a change came from elsewhere (undo); left alone while typing in it.
 export function renderProps(force = false) {
-  const n = pickedNode(), key = n ? n.id : 'page';
+  const n = pickedNode(), key = n ? n.id : 'page ' + page().id;
   if (!force && shown === key && area.contains(document.activeElement)) return;
   shown = key;
   if (!n) {
-    const p = page();
-    return area.replaceChildren(h('h2', {}, 'Page'), h('p', { class: 'about' }, isWritten(p) ? 'You’re writing this page’s HTML. To build one from components instead, press New.' : 'Everything in the outline sits inside the page’s <body>.'),
+    const p = page(), home = p === state.project.pages[0], file = h('code', { class: 'file' }, p.file);
+    return area.replaceChildren(h('h2', {}, 'Page'), h('p', { class: 'about' }, isWritten(p) ? 'You’re writing this page’s HTML. To build one from components instead, add another page.' : 'Everything in the outline sits inside the page’s <body>.'),
+      pageName(p, file, home), h('p', { class: 'hint file-line' }, 'File: ', file, home ? '. The home page is always index.html, the one a browser opens first.' : ''),
+      home && state.project.pages.length === 1 ? '' : pageButtons(p, home),
       textField('Page title', 'title', () => p.title, (v) => commit(() => { page().title = v; }, { key: 'title' }), 'Shown on the browser tab and in search results.'),
+      h('h2', { class: 'whole' }, 'Whole site'),
       textField('Site name', 'name', () => state.project.name, (v) => commit(() => { state.project.name = v; }, { key: 'name' }), 'Used to name your download.'),
       ...lookFields());
   }
@@ -72,9 +103,14 @@ export function renderProps(force = false) {
         const alt = area.querySelector('[name=alt]'); if (alt) alt.value = find(page(), id).node.props.alt;
       } }), h('img', { src: 'data:image/svg+xml,' + encodeURIComponent(p.svg), alt: '' }), p.label))));
     if (f.kind === 'link') {
-      const places = [...walk(page())].map((x) => x.node.props.anchor).filter(Boolean).map((a) => '#' + a);
-      const input = textField(f.label, f.name, () => value, set(f.name), 'A web address, or # and the id of a section on this page' + (places.length ? ': ' + places.join(', ') : '') + '.');
-      return input;
+      // pick a page or a section, or type any address: the box always shows what the code will say
+      const places = linkPlaces(state.project, page()), note = h('p', { class: 'hint', 'data-note': 'link' });
+      const box = h('input', { type: 'text', name: f.name, 'aria-label': 'Address', value, oninput: () => { set(f.name)(box.value); show(); } });
+      const list = h('select', { name: 'place', onchange: () => { if (list.value) { box.value = list.value; set(f.name)(box.value); } else { box.value = 'https://'; box.focus(); } show(); } },
+        ...places.map((p) => h('option', { value: p.href }, p.label)), h('option', { value: '' }, 'Another address…'));
+      const show = () => { list.value = places.some((p) => p.href === box.value) ? box.value : ''; note.textContent = followLink(state.project, page(), box.value).why || ''; };
+      show();
+      return h('div', { class: 'link-field' }, field(f.label, list), box, note);
     }
     if (f.kind === 'anchor') return field(f.label, h('input', { type: 'text', name: f.name, value, onchange: (e) => { set(f.name)(e.target.value); e.target.value = find(page(), id).node.props[f.name]; } }), 'Lets a link jump here: name it about, then link to #about.');
     return textField(f.label, f.name, () => value, set(f.name), f.hint);

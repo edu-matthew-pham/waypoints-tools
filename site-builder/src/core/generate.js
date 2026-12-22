@@ -43,6 +43,7 @@ export const writtenAt = (page) => { const { lines } = pageHtml(page), from = li
 // What a written page uses, as if they were outline types, so style.css gets the rules for a tag or a class typed by hand
 const CLASSES = { button: 'button', hero: 'hero', 'hero-centred': 'hero', row: 'row', 'row-middle': 'row', column: 'column', 'card-row': 'cards', card: 'card', 'site-footer': 'footer' };
 function* usedIn(html) {
+  if (/<nav[\s>]/i.test(html.replace(/<!--[\s\S]*?-->/g, ''))) yield { type: 'nav', props: {} };
   for (const [, name, rest] of html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<([a-z][a-z0-9]*)\b([^<>]*)>/gi)) {
     if (name.toLowerCase() === 'img') yield { type: 'image', props: { picture: Object.keys(PICTURES).find((id) => rest.includes(`"${pictureFile(id)}"`) || rest.includes(`'${pictureFile(id)}'`)) } };
     const list = /\sclass\s*=\s*["']?([^"'>]*)/i.exec(rest)?.[1].split(/\s+/) || [];
@@ -104,6 +105,18 @@ a {
   color: var(--link);
 }`;
 const SECTIONS = [
+  { name: 'menu', types: ['nav'], css: `/* Menu: the links in a <nav> sit side by side, and wrap if there's no room */
+nav, nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+
+nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}` },
   { name: 'image', types: ['image'], css: `/* Images: never wider than the space they're in */
 img {
   display: block;

@@ -9,6 +9,7 @@ import { dragging } from './ui/drag.js';
 import { hasFile, open, recentButton, save, savedNote } from './ui/files.js';
 import { canRedo, canUndo, load, onChange, page, redo, say, startExample, startNew, state, undo } from './state.js';
 import { isWritten, siteFiles, zipName } from './core/generate.js';
+import { brokenLinks } from './core/pages.js';
 import { makeZip } from '../../shared/zip.js';
 import { VERSION } from './version.js';
 
@@ -18,7 +19,8 @@ function exportSite() {
   const a = h('a', { href: url, download: zipName(state.project) });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  say('Downloaded the finished website. Unzip it, then open index.html. To keep editing here, use Save.');
+  const bad = brokenLinks(state.project);
+  say('Downloaded the finished website. Unzip it, then open index.html. To keep editing here, use Save.' + (bad.length ? ` ${bad.length === 1 ? 'One link won’t' : bad.length + ' links won’t'} work: look on ${[...new Set(bad.map((l) => l.page.name))].slice(0, 3).join(', ')}.` : ''));
 }
 
 const undoB = h('button', { 'data-do': 'undo', title: 'Undo (Ctrl + Z)', onclick: undo }, 'Undo');
@@ -61,11 +63,11 @@ function render(what) {
   see.hidden = !/^(Added|No new|Only)/.test(state.css);
   clearTimeout(fade); fade = setTimeout(clear, state.css ? 9000 : 6000);
   const kept = savedNote();
-  saved.textContent = kept || (!state.saved ? 'Not kept: this browser is blocking storage. Use Save.' : page().children.length || isWritten(page()) ? 'Kept in this browser' : '');
+  saved.textContent = kept || (!state.saved ? 'Not kept: this browser is blocking storage. Use Save.' : state.project.pages.some((p) => p.children.length || isWritten(p)) ? 'Kept in this browser' : '');
   saved.title = saved.textContent; // the whole of it, if there's no room
   saveAsB.hidden = !hasFile();
   if (what === 'message' || what === 'saved') return;
-  if (what === 'project') { const by = isWritten(page()); left.hidden = by; document.getElementById('app').classList.toggle('by-hand', by); renderWrite(); renderPreview(); renderCode(); }
+  if (what === 'project' || what === 'page') { const by = isWritten(page()); left.hidden = by; document.getElementById('app').classList.toggle('by-hand', by); renderWrite(); renderPreview(); renderCode(); }
   renderOutline(); renderProps(); showPicked(!dragging()); showPickedCode(); // (the preview mustn't scroll away from what's just been lifted)
   undoB.disabled = !canUndo(); redoB.disabled = !canRedo();
 }

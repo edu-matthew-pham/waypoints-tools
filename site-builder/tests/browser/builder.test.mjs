@@ -356,7 +356,7 @@ test('+ slots: add exactly there, with only what can go there; none of it in the
   assert.deepEqual((await outline(p)).filter((r) => r[0] === '2'), ['2 Hero', '2 Heading', '2 Card row', '2 Footer']);
   // between the cards: only a card
   const [a, b] = [await frame(p).locator('.card').nth(0).boundingBox(), await frame(p).locator('.card').nth(1).boundingBox()];
-  await p.mouse.move((a.x + a.width + b.x) / 2, a.y + a.height / 2); await p.click('.plus');
+  await p.mouse.move((a.x + a.width + b.x) / 2, a.y + 40); await p.locator('.plus').waitFor(); await p.click('.plus');
   assert.deepEqual(await p.$$eval('.slotmenu button', (l) => l.map((x) => x.textContent)), ['Card']);
   await p.keyboard.press('Enter');
   assert.equal(await picked(p), 'Card|');
@@ -652,4 +652,52 @@ test('nothing typed by hand can run, load from elsewhere, or break the preview',
   await p.waitForTimeout(500);
   assert.equal(await h1(p), 'Still here'); assert.equal(await p.evaluate(() => window.hacked), undefined); assert.deepEqual([...sent], []);
   await typing(p).fill('<h1>And after</h1>'); assert.equal(await h1(p), 'And after');
+});
+
+const tabs = (p) => p.$$eval('.pages [data-page]', (l) => l.map((b) => (b.getAttribute('aria-current') === 'page' ? '*' : '') + b.textContent));
+const clickIn = async (p, sel) => { const b = await frame(p).locator(sel).boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
+
+test('two pages, one built and one typed, linked both ways, tried out and exported', async () => {
+  const p = await open({ example: true });
+  await p.click('[data-do=add-page]'); await p.keyboard.type('About us'); // the name is ready to be typed over
+  assert.deepEqual(await tabs(p), ['Home', '*About us']); assert.equal(await p.textContent('.props .file'), 'about-us.html');
+  assert.equal(await p.inputValue('.props [name=title]'), 'About us'); assert.equal(await p.isVisible('[data-do=example]'), false);
+  await p.click('[data-do=write]'); assert.equal(await h1(p), 'About us');
+  await typing(p).fill('<nav>\n  <a href="index">Home</a>\n  <a href="about-us.html">About</a>\n</nav>\n<h1>About us</h1>');
+  await p.waitForFunction(() => /no file called index\. Did you mean index\.html/.test(document.querySelector('.found').textContent));
+  await clickIn(p, 'nav a >> nth=0'); await says(p, /Did you mean index\.html/); assert.deepEqual(await tabs(p), ['Home', '*About us']);
+  await typing(p).fill((await typing(p).inputValue()).replace('"index"', '"index.html"'));
+  assert.equal(await frame(p).locator('nav').evaluate((n) => getComputedStyle(n).display), 'flex');
+  await clickIn(p, 'nav a >> nth=0'); assert.deepEqual(await tabs(p), ['*Home', 'About us']); assert.match(await h1(p), /Bush Club/); assert.equal(await p.isVisible('.tree'), true);
+  // the button on Home goes to the new page, picked from the list
+  await item(p, 'See what we do').click(); await p.selectOption('.props [name=place]', 'about-us.html'); assert.equal(await p.inputValue('.props [name=href]'), 'about-us.html');
+  await clickIn(p, '.hero a'); assert.deepEqual(await tabs(p), ['*Home', 'About us']); // building: a click picks
+  await p.click('[data-do=try]'); assert.equal(await p.isVisible('.mark'), false);
+  await clickIn(p, '.hero a'); assert.deepEqual(await tabs(p), ['Home', '*About us']);
+  await p.click('.pages [data-page] >> nth=1'); await p.fill('.props [name=page-name]', 'Our team'); await p.press('.props [name=page-name]', 'Tab');
+  await says(p, /A link typed by hand still goes to about-us\.html/);
+  await p.click('.pages [data-page] >> nth=0'); await item(p, 'See what we do').click(); assert.equal(await p.inputValue('.props [name=href]'), 'our-team.html');
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=export]')]); await says(p, /One link won’t work: look on Our team/);
+  const dir = mkdtempSync(join(tmpdir(), 'site-')); // open it from a folder and click through
+  try {
+    const got = await readZip(new Uint8Array(readFileSync(await d.path())));
+    for (const [n, bytes] of got) { mkdirSync(dirname(join(dir, n)), { recursive: true }); writeFileSync(join(dir, n), bytes); }
+    const site = await browser.newPage(); await site.goto(pathToFileURL(join(dir, 'index.html')).href);
+    await site.click('.hero a'); assert.match(site.url(), /our-team\.html$/); await site.click('nav a >> nth=0'); assert.match(site.url(), /index\.html$/); await site.close();
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  assert.deepEqual(p.errors, []);
+});
+
+test('Undo goes to the page it changes; delete, copy, move and refresh', async () => {
+  const p = await open({ example: true });
+  await p.click('.tile[data-add=heading]'); await p.click('[data-do=add-page]'); await p.keyboard.type('Two'); await p.click('.tile[data-add=paragraph]');
+  await p.click('.pages [data-page] >> nth=0'); await p.click('[data-do=undo]'); assert.deepEqual(await tabs(p), ['Home', '*Two']); assert.equal(await frame(p).locator('p').count(), 0);
+  await p.click('[data-do=undo]'); await p.click('[data-do=undo]'); assert.deepEqual(await tabs(p), ['*Home']);
+  await p.click('[data-do=redo]'); await p.click('[data-do=redo]'); assert.deepEqual(await tabs(p), ['Home', '*Two']);
+  await p.reload(); assert.deepEqual(await tabs(p), ['Home', '*Two']);
+  await p.click('[data-do=page-copy]'); assert.deepEqual(await tabs(p), ['Home', 'Two', '*Two copy']);
+  await p.click('[data-do=page-left]'); assert.deepEqual(await tabs(p), ['Home', '*Two copy', 'Two']); assert.equal(await p.isDisabled('[data-do=page-left]'), true);
+  await p.click('[data-do=page-delete]'); await says(p, /Deleted Two copy/); assert.deepEqual(await tabs(p), ['Home', '*Two']);
+  await p.click('.pages [data-page] >> nth=0'); assert.equal(await p.locator('[data-do=page-delete]').count(), 0);
+  assert.deepEqual(p.errors, []);
 });

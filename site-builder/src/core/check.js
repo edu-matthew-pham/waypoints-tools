@@ -1,6 +1,7 @@
 // Likely mistakes in HTML a student typed, in plain words with the line. Browsers quietly repair broken HTML, so without this
 // nobody would know. It looks for the common ones and says nothing when unsure: a wrong warning is worse than a missed one.
-//   checkHtml(text) -> [{ line, text }], in line order (lines count from 1)
+//   checkHtml(text, link?) -> [{ line, text }], in line order (lines count from 1)
+//   link(href): what's wrong with where a link goes, or '' (it knows the site's pages)
 import { PICTURES, pictureFile } from './pictures.js';
 
 const words = (s) => new Set(s.split(' '));
@@ -14,7 +15,7 @@ const OPTIONAL = words('tbody thead tfoot tr td th dt dd option colgroup'); // m
 const HINTS = { image: 'img', picture: 'img', heading: 'h1', header1: 'h1', para: 'p', paragraph: 'p', text: 'p', link: 'a', bold: 'strong', italic: 'em', list: 'ul', item: 'li', bullet: 'li', line: 'hr', break: 'br', h: 'h1', pp: 'p', il: 'li', lu: 'ul', lo: 'ol', sp: 'p', imge: 'img', igm: 'img' };
 const tag = (n) => `<${n}>`;
 
-export function checkHtml(html) {
+export function checkHtml(html, link = () => '') {
   const found = [], open = [], slipped = []; // open: tags waiting to be closed; slipped: ones closed by something round them
   const starts = [0]; for (let i = 0; i < html.length; i++) if (html[i] === '\n') starts.push(i + 1);
   const lineOf = (at) => { let a = 0, b = starts.length; while (b - a > 1) { const m = (a + b) >> 1; if (starts[m] <= at) a = m; else b = m; } return a + 1; };
@@ -65,6 +66,7 @@ export function checkHtml(html) {
     if (name === 'iframe' || name === 'embed' || name === 'object') say(at, `${tag(name)} doesn’t show in the preview yet.`);
     if (name === 'img') image(at, t);
     if (name === 'a' && !t.problem && !('href' in t.attrs) && !('id' in t.attrs)) say(at, '<a> needs an href to go anywhere, like <a href="https://example.com">.');
+    if (name === 'a' && !t.problem && 'href' in t.attrs) { const why = link(t.attrs.href); if (why) say(at, why); }
     const top = open.at(-1), next = html.slice(t.end).match(/^[ \t]*(\n|$|<)/);
     // <h1>Title<h1>: the slash was forgotten
     if (top?.name === name && next && !VOID.has(name) && (HEADINGS.has(name) || ['p', 'a', 'li', 'strong', 'em', 'b', 'i'].includes(name)) && html.slice(top.end, at).trim() && lineOf(top.at) === lineOf(at)) {

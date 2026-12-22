@@ -7,12 +7,12 @@ const listeners = [];
 export const onChange = (fn) => listeners.push(fn);
 const tell = (what) => listeners.forEach((fn) => fn(what));
 
-export const state = { project: newProject(), picked: null, key: uid(), message: '', css: '', saved: true }; // key: which site this is, for this visit; css: what the last change did to style.css
-export const page = () => state.project.pages[0]; // one page for now; the project already holds a list
+export const state = { project: newProject(), picked: null, pageId: null, key: uid(), message: '', css: '', saved: true }; // key: which site this is, for this visit; css: what the last change did to style.css
+export const page = () => state.project.pages.find((p) => p.id === state.pageId) || state.project.pages[0]; // the one being worked on
 export const pickedNode = () => (state.picked && find(page(), state.picked)?.node) || null;
 
 let past = [], future = [], typing = null;
-const snap = () => JSON.stringify({ project: state.project, picked: state.picked, key: state.key });
+const snap = () => JSON.stringify({ project: state.project, picked: state.picked, pageId: page().id, key: state.key }); // Undo goes to the page it changes
 const restore = (s) => Object.assign(state, JSON.parse(s));
 
 // Change the project in fn. `key` joins typing in one box into one undo step.
@@ -23,6 +23,11 @@ export function commit(fn, { key = null, message = '', css = '' } = {}) {
   if (!key || key !== typing) { past.push(before); if (past.length > 100) past.shift(); }
   future = []; typing = key; state.message = message; state.css = cssNews(rules, cssInUse(state.project)) || css;
   save(); tell('project');
+}
+export function goToPage(id, message = '') {
+  typing = null; state.pageId = id; state.picked = null; state.message = message; state.css = '';
+  try { localStorage.setItem(KEY + '.page', id); } catch { /* opens on the home page */ }
+  tell('page');
 }
 export function pick(id, message = '') {
   typing = null;
@@ -59,7 +64,7 @@ function setRecent(list) {
 function swap(project, message, { key = uid(), without = null } = {}) {
   const had = state.project, same = JSON.stringify(had), rest = recentSites().filter((r) => r.at !== without && JSON.stringify(r.project) !== same);
   const kept = had.pages.some((p) => p.children.length || p.html?.trim()) ? setRecent([{ name: had.name, at: Date.now(), key: state.key, project: had }, ...rest]) : (setRecent(rest), false);
-  commit(() => { state.project = project; state.picked = null; state.key = key; }, { message: message + (kept ? ' The site you had is in Recent.' : '') });
+  commit(() => { state.project = project; state.picked = null; state.pageId = null; state.key = key; }, { message: message + (kept ? ' The site you had is in Recent.' : '') });
 }
 export const startNew = () => swap(newProject(), 'New site.');
 export const openSite = (project) => swap(project, `Opened ${project.name}.`);
@@ -72,13 +77,13 @@ export function tellSaved(message) { state.message = message; state.css = ''; te
 export const startExample = () => commit(() => { state.project = exampleProject(); state.picked = null; }, { message: 'An example to change however you like.' });
 
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state.project)); state.saved = true; } catch { state.saved = false; }
+  try { localStorage.setItem(KEY, JSON.stringify(state.project)); localStorage.setItem(KEY + '.page', page().id); state.saved = true; } catch { state.saved = false; }
 }
 export function load() {
   try {
     const text = localStorage.getItem(KEY);
     if (!text) return;
-    try { state.project = readProject(JSON.parse(text)); } catch (e) {
+    try { state.project = readProject(JSON.parse(text)); state.pageId = localStorage.getItem(KEY + '.page'); } catch (e) {
       localStorage.setItem(KEY + '.unreadable', text); // kept, in case it can be rescued
       state.message = 'Your last site couldn’t be opened, so this is a new one. ' + e.message;
     }

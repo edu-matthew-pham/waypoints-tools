@@ -5,18 +5,24 @@ import { h } from './dom.js';
 import { isWritten, linesToText, pageHtml, siteCss } from '../core/generate.js';
 import { PICTURES } from '../core/pictures.js';
 import { LAYOUTS, TYPES, holds, whyNot } from '../core/types.js';
+import { followLink } from '../core/pages.js';
 import { addAt, dropAim, find, setProp, walk } from '../core/tree.js';
 import { addZone, dragFrom, dragging } from './drag.js';
 import { focusPicked } from './outline.js';
 import { kindOf } from './icons.js';
 import { startWriting } from './write.js';
-import { commit, onHoverRow, page, pick, say, state, undo } from '../state.js';
+import { pageTabs, renderTabs } from './pages.js';
+import { commit, goToPage, onHoverRow, page, pick, say, state, undo } from '../state.js';
 
 const dataUrl = Object.fromEntries(Object.entries(PICTURES).map(([id, p]) => [`images/${id}.svg`, 'data:image/svg+xml,' + encodeURIComponent(p.svg)]));
-let frame, cover, box, marks, hint, dropMark, plus, menu, scroller, empty, toggle, byElement = new Map(), byId = new Map();
+let howTo, example, frame, cover, box, marks, hint, dropMark, plus, menu, scroller, empty, toggle, byElement = new Map(), byId = new Map();
 const KEY = 'site-builder.outlines';
 let outlines = true;
 try { outlines = localStorage.getItem(KEY) !== 'off'; } catch { /* storage blocked: on */ }
+// Trying the page out: links go where they say, and nothing can be changed. A page written by hand is always like this, as
+// it's changed in the code
+let trying = false, tryB, showingPage = null;
+const using = () => trying || isWritten(page());
 
 export function mountPreview(area, { onExample }) {
   // (and nothing is fetched from anywhere: the preview can only show what's already here)
@@ -30,12 +36,13 @@ export function mountPreview(area, { onExample }) {
   menu = h('div', { class: 'slotmenu', role: 'menu', 'aria-label': 'Add here', hidden: true, onkeydown: menuKeys });
   cover = h('div', { class: 'cover', onpointermove: hover, onpointerleave: () => hideSlot(), onclick: (e) => {
     if (e.target.closest('.slotmenu, .editor')) return;
+    if (using()) return follow(linkAt(e.clientX, e.clientY));
     if (!menu.hidden) return closeMenu();
     pick(e.target.closest('[data-handle]')?.dataset.handle || hit(e.clientX, e.clientY));
     focusPicked(); // so the outline's keys (Shift + arrows, Delete, Enter) work from here too
-  }, ondblclick: (e) => { if (!e.target.closest('.slotmenu, .plus, .editor')) startEdit(hit(e.clientX, e.clientY)); } }, marks, hint, box, dropMark, plus, menu);
-  empty = h('div', { class: 'empty' }, h('p', {}, h('strong', {}, 'Your page is empty.')), h('p', {}, 'Add a heading to start, or look at an example first.'),
-    h('button', { class: 'main-button', 'data-do': 'example', onclick: onExample }, 'Start with an example'),
+  }, ondblclick: (e) => { if (!using() && !e.target.closest('.slotmenu, .plus, .editor')) startEdit(hit(e.clientX, e.clientY)); } }, marks, hint, box, dropMark, plus, menu);
+  empty = h('div', { class: 'empty' }, h('p', {}, h('strong', {}, 'Your page is empty.')), h('p', {}, 'Add a heading to start, or something else from the left.'),
+    example = h('button', { class: 'main-button', 'data-do': 'example', onclick: onExample }, 'Start with an example'),
     h('p', { class: 'or' }, 'Or type the code yourself, with this page beside it.'), h('button', { 'data-do': 'write', onclick: startWriting }, 'Write the HTML'));
   scroller = h('div', { class: 'scroller' }, h('div', { class: 'sheet' }, frame, cover, empty));
   toggle = h('button', { 'data-do': 'outlines', 'aria-pressed': String(outlines), title: 'Show where each container is. Never part of your page.', onclick: () => {
@@ -43,10 +50,14 @@ export function mountPreview(area, { onExample }) {
     try { localStorage.setItem(KEY, outlines ? 'on' : 'off'); } catch { /* this visit only */ }
     renderPreview(); showPicked(false);
   } }, 'Outlines');
+  tryB = h('button', { 'data-do': 'try', 'aria-pressed': 'false', title: 'Use the page as a visitor would: links work, and nothing can be moved', onclick: () => {
+    trying = !trying; tryB.setAttribute('aria-pressed', String(trying)); if (trying) pick(null); renderPreview(); showPicked(false);
+  } }, 'Try it');
   const look = h('button', { 'data-do': 'look', title: 'Style and colours for the whole site', onclick: () => { pick(null); const now = document.querySelector('.props [name=style]:checked'); now?.focus({ preventScroll: true }); now?.closest('fieldset').scrollIntoView(); } }, 'Style');
-  area.append(h('div', { class: 'viewbar' }, toggle, look, h('span', { class: 'hint' }, 'Double-click words to change them. Drag to move; Shift + drag puts it inside.')), scroller);
+  howTo = h('span', { class: 'hint' });
+  area.append(pageTabs(), h('div', { class: 'viewbar' }, toggle, look, tryB, howTo), scroller);
   dragFrom(cover, (e) => {
-    if (e.target.closest('.plus, .slotmenu, .editor')) return null;
+    if (using() || e.target.closest('.plus, .slotmenu, .editor')) return null;
     closeMenu();
     const id = e.target.closest('[data-handle]')?.dataset.handle || hit(e.clientX, e.clientY);
     return id && { id };
@@ -66,14 +77,33 @@ export function renderPreview() {
   for (const img of html.images) img.setAttribute('src', dataUrl[img.getAttribute('src')] || '');
   styles[0].textContent = linesToText(siteCss(state.project));
   // an empty container has no height to point at, so while outlines show it gets some (here only, never in the code)
-  styles[1].textContent = outlines ? '.hero:empty, .card-row:empty, .card:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }' : '';
+  styles[1].textContent = outlines && !using() ? '.hero:empty, .card-row:empty, .card:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }' : '';
   doc.body.replaceChildren(...[...html.body.childNodes].map((n) => doc.importNode(n, true)));
   byElement = new Map(); byId = new Map();
   const match = (els, nodes) => nodes.forEach((n, i) => { byElement.set(els[i], n.id); byId.set(n.id, els[i]); if (n.children) match(els[i].children, n.children); });
   match(doc.body.children, page().children);
   empty.hidden = page().children.length > 0 || isWritten(page());
   for (const img of doc.images) if (!img.complete) img.onload = () => { fit(); showPicked(false); };
+  example.hidden = state.project.pages.length > 1; // it's a whole site, so it would take the other pages' place
+  toggle.hidden = using(); tryB.hidden = isWritten(page()); cover.classList.toggle('using', using()); cover.classList.remove('over-link');
+  howTo.textContent = using() ? 'Click a link to try it.' : 'Double-click to type. Drag to move; Shift + drag goes inside.';
+  howTo.title = howTo.textContent;
+  renderTabs();
+  if (showingPage !== page().id) { showingPage = page().id; endEdit(false); scroller.scrollTop = 0; }
   hideSlot(true); closeMenu(); hint.hidden = true; fit(); placeEditor();
+}
+// ---- Trying links ----
+// The frame runs nothing and never leaves the page: a click on the cover says which link it was, and the builder goes there
+const linkAt = (x, y) => frame.contentDocument.elementFromPoint(...local(x, y))?.closest('a[href]')?.getAttribute('href');
+function follow(href) {
+  if (href == null) return;
+  const to = followLink(state.project, page(), href);
+  if (to.why) return say(to.why);
+  if (to.web) return say(`Goes to ${to.web.slice(0, 80)} in your finished site.`);
+  if (!to.page) return say(`Opens ${to.file} in your finished site.`);
+  if (to.page !== page()) goToPage(to.page.id);
+  const at = to.id && frame.contentDocument.getElementById(to.id);
+  scroller.scrollTop = at ? at.getBoundingClientRect().top : 0;
 }
 function fit() {
   const body = frame.contentDocument?.body;
@@ -87,7 +117,7 @@ function fit() {
 const GAP = { hero: 4, cards: 8, card: 0, footer: 4, list: 2, row: 14, column: 8 }, RIGHT = ['cards', 'row']; // (named on the right, clear of the first thing in it)
 function drawOutlines() {
   marks.replaceChildren();
-  if (!outlines) return;
+  if (!outlines || using()) return;
   for (const { node } of walk(page())) {
     if (!holds(node.type) || !byId.has(node.id)) continue; // (not drawn yet: the frame is still loading)
     const bare = !node.children.length;
@@ -103,7 +133,7 @@ const place = (r) => `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:
 
 export function showPicked(scroll = true) {
   const el = byId.get(state.picked);
-  box.hidden = !el;
+  box.hidden = !el || trying;
   if (!el) return;
   const r = el.getBoundingClientRect();
   box.style.cssText = place(r);
@@ -221,6 +251,7 @@ const zone = {
 // ---- + slots: point at a gap to add something exactly there ----
 let slot = null, leaving = 0;
 function hover(e) {
+  if (using()) return cover.classList.toggle('over-link', linkAt(e.clientX, e.clientY) != null);
   if (dragging() || edit || !menu.hidden || e.pointerType === 'touch') return;
   if (e.target === plus) return clearTimeout(leaving);
   const s = outlines && !e.target.closest('[data-handle]') ? slotAt(e.clientX, e.clientY) : null;

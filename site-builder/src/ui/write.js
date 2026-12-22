@@ -3,10 +3,11 @@
 import { h } from './dom.js';
 import { checkHtml } from '../core/check.js';
 import { isWritten, pageHtml, writtenAt } from '../core/generate.js';
-import { commit, page, pick } from '../state.js';
+import { commit, page, pick, state } from '../state.js';
+import { followLink } from '../core/pages.js';
 import { colourHtml } from './code.js';
 
-let area, box, shade, top, bottom, list, scroller, burst = 0, last = 0, wait, found = [];
+let area, box, shade, top, bottom, list, scroller, burst = 0, last = 0, wait, found = [], on = null;
 
 export function mountWrite(el) {
   area = el;
@@ -44,10 +45,11 @@ function keys(e) {
 }
 function insert(text, a, b) { box.setRangeText(text, a, b, 'end'); typed(); keepInView(); }
 
-export function renderWrite(moved) {
-  const p = page(), on = isWritten(p);
-  area.hidden = !on;
+export function renderWrite() {
+  const p = page(), another = on !== p.id;
+  area.hidden = !isWritten(p); on = isWritten(p) ? p.id : null;
   if (!on) return;
+  if (another) { found = []; list.replaceChildren(); scroller.scrollTop = 0; }
   if (box.value !== p.html) { // undone, or another page: put the caret where it changed
     const was = box.value, now = p.html, most = Math.min(was.length, now.length); let tail = 0;
     while (tail < most && was.at(-1 - tail) === now.at(-1 - tail)) tail++;
@@ -59,9 +61,9 @@ export function renderWrite(moved) {
   shade.replaceChildren(...lines.slice(from, to).map((l, i) => row(l, i + from)));
   bottom.replaceChildren(...lines.slice(to).map((l, i) => row(l, i + to)));
   mark();
-  clearTimeout(wait); wait = setTimeout(check, moved === 'now' ? 0 : 700); // not while they're half way through a tag
+  clearTimeout(wait); wait = setTimeout(check, another ? 0 : 700); // not while they're half way through a tag
 }
-function check() { if (!isWritten(page())) return; found = checkHtml(page().html); mark(); show(); }
+function check() { if (!isWritten(page())) return; found = checkHtml(page().html, (href) => followLink(state.project, page(), href).why || ''); mark(); show(); }
 const MOST = 4;
 function mark() { const bad = new Set(found.map((f) => f.line)); [...shade.children].forEach((r, i) => r.classList.toggle('look', bad.has(i + 1))); }
 function show() {
@@ -81,5 +83,5 @@ function keepInView() { // the box is as tall as its words, so it's the paper ro
   if (r.bottom > s.bottom - 10) scroller.scrollTop += r.bottom - s.bottom + 30; else if (r.top < s.top + 10) scroller.scrollTop -= s.top - r.top + 30;
 }
 
-const STARTER = '<h1>My page</h1>\n<p>Write something here.</p>\n';
-export const startWriting = () => { commit(() => { page().html = STARTER; }, { message: 'Type in the box on the left. The page changes as you go.' }); pick(null); box.focus(); };
+const starter = (p) => `<h1>${p === state.project.pages[0] ? 'My page' : p.name.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</h1>\n<p>Write something here.</p>\n`;
+export const startWriting = () => { commit(() => { page().html = starter(page()); }, { message: 'Type in the box on the left. The page changes as you go.' }); pick(null); box.focus(); };

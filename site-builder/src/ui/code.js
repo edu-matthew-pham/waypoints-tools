@@ -29,7 +29,7 @@ function colour(text, file = current()) {
 }
 export function renderCode() {
   const file = current();
-  tabs.firstChild.hidden = isWritten(page());
+  tabs.firstChild.hidden = isWritten(page()); tabs.firstChild.textContent = page().file;
   for (const t of tabs.children) { const on = t.dataset.file === file; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }
   pre.setAttribute('aria-labelledby', 'tab-' + file);
   if (file === 'html') ({ lines, ranges } = pageHtml(page())); else lines = siteCss(state.project);
