@@ -2,13 +2,9 @@
 
 **Agreed by Matthew:** the four sets, their names, the switch beside Add, both kinds of page at every level, and a place for an AI button.
 
-## Where it's up to (23 Dec 2026, 9:40 am)
-- **Done:** `src/core/levels.js` (the sets, what each offers, and what the address and lesson ask for) and `tests/levels.test.js`, on the
-  branch `site-builder-levels`, with `main` at 0.31.0 brought in. Nothing on screen has changed.
-- **Next:** *Left to do*, at the end of this plan. Start with Add and its switch.
-- **Waiting on Matthew:**
-  1. Which assistant builds the rest. Only one should work on this branch at a time.
-  2. Another card, list item or column inside something already on the page: offered in every set? Built as yes. See question 3 below.
+## Where it's up to (23 Dec 2026)
+- **Done:** `src/core/levels.js`, `src/state.js`, `src/app.js`, `src/lesson-steps.js`, `src/ui/outline.js` (Add and the "Parts shown" switch), `src/ui/preview.js` (**+**, Outlines, Boxes), `src/ui/props.js` (My components, Box model, Put in a row), the AI button slot (`[data-slot=ai]`), unit tests (`tests/levels.test.js`), and browser tests (`tests/browser/levels.test.mjs`) on the branch `site-builder-levels`, with `main` (including Safari fixes) brought in and `index.html` rebuilt.
+- **Next:** Matthew checks the screenshots and tries the branch; once Lesson 1 merges to `main`, bring `main` in, set the version and `ROADMAP.md`, rebuild, and merge. Then add `level:` to the four lessons in `waypoints-tutorials`.
 - **Before merging:** Matthew sees it first.
 
 **Why (Matthew):** a lesson link shows only what that lesson needs, and people move up over time.
@@ -49,8 +45,8 @@ On screen they go by name, not number. Each set adds to the one before.
 2. **Typed and built pages: limit neither.** Both can be made in every set. A set only changes what Add offers on built pages. Typed HTML always
    works, whatever tags it uses.
 3. **A site with parts above its set works fully.** They show, and can be changed, moved, copied, saved and exported. They just can't be added new,
-   from Add or from the **+** between things. *Suggested while building:* another card in a card row that's already there, another list item, or
-   another column in a row counts as changing it, so those are offered in every set.
+   from Add or from the **+** between things. **Settled:** another card in a card row that's already there, another list item, or
+   another column in a row counts as changing it, so those are offered in every set (including Basics).
 
 ## Lessons
 None of them has a `level` yet.
@@ -74,10 +70,9 @@ Lesson 4 shows less than Lesson 3, as the link gives only what's needed.
 | The set is kept in the browser | Opening a site never changes what's offered, and saved files stay the same | Keeping it in the saved file, as App Builder does |
 | Dragging is the same in every set | Dragging never makes a new row (only Put in a row does), so there's nothing to hide | Dragging side by side only from Layout |
 | Only a place for the AI button, at Everything | Same as App Builder | Building the button in this job |
+| Adding a card, list item or column to something already on the page works on Basics | Counts as changing what's already there | Hiding them below Components / Layout |
 
 ## Left to do
-- Join it to the screen: `src/ui/outline.js` (Add and the switch), `src/ui/preview.js` (**+**, Outlines and Boxes), `src/ui/props.js` (Box model, Put in a row).
-- `src/lesson-steps.js` reads `level`.
-- One line in each lesson, in the tutorials repo.
-- **Watch the guiding:** its ring goes round the first set of Add buttons (`.add .tiles`). Run `tests/browser/lesson-guide.test.mjs`.
+- Bring in Lesson 1 changes once they merge to `main`, set the next version and `ROADMAP.md`, rebuild, and merge after Matthew's go-ahead.
+- One `level:` line in each of the four lessons in `waypoints-tutorials`.
 - Every new part must be given a set. A test on the branch fails if one is forgotten.

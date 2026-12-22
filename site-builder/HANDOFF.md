@@ -146,7 +146,7 @@ At 0.31.0: 153 core tests and 124 browser tests pass.
 
 ## What's left
 **Agreed.** *The order is suggested*, so check it with Matthew
-1. **Levels.** Branch `site-builder-levels` has `src/core/levels.js` and its tests, not joined to the screen. See its plan. Show him before merging.
+1. **Levels.** Built and tested on `site-builder-levels` (joined to Add, preview, props, lessons and the AI slot), waiting for Matthew's review and Lesson 1 to merge first. See its plan.
 2. **Guiding for Lesson 1's other steps.** Only *Build your page* has it. He wants to say so first.
 3. **Link tests:** a check that a visitor can really get from one page to another. Needed before the first lesson with links between pages. See the guided tutorials plan.
 4. **Folders for pictures and sounds** in the Choose windows, and the same windows on built pages, so sounds can be added there too (number 18 in the test report).
