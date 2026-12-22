@@ -78,7 +78,7 @@ const kept = (key) => { try { return localStorage.getItem(key); } catch { return
 const keepText = (key, text) => { try { localStorage.setItem(key, text); } catch { /* this visit only */ } };
 let start = kept(START), lesson = null; try { lesson = JSON.parse(kept(LESSON)); } catch { /* as if it's new */ } // lesson: { name, page: does it open with a page made for it? }
 const startsAs = (project) => { start = JSON.stringify(packed(project)); keepText(START, start); };
-const theirs = (project) => hasWork(project) && JSON.stringify(packed(project)) !== start;
+export const theirs = (project) => hasWork(project) && JSON.stringify(packed(project)) !== start;
 export function recentSites() {
   try { return JSON.parse(localStorage.getItem(RECENT) || '[]').filter((r) => typeof r?.name === 'string' && r.project); } catch { return []; }
 }

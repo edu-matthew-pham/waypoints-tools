@@ -26,7 +26,8 @@ test('looking through every template, refreshing as they go, never pushes out th
   for (let i = 0; i < 6; i++) { await template(p, i); if (i % 2) await go(p, TOOL); }
   for (let i = 0; i < 6; i++) await template(p, i % 2);
   assert.deepEqual(await recent(p), ['My siteMy real work']); assert.doesNotMatch(await says(p), /in Recent/);
-  await heading(p, 'Mine now'); await template(p, 3); assert.match(await says(p), /The site you had is in Recent/); assert.equal((await recent(p)).length, 2); // changed, so it's theirs
+  const hint = async () => { await p.click('[data-do=templates]'); const t = await p.textContent('.window .hint'); await p.click('[data-do=close-templates]'); return t; };
+  assert.doesNotMatch(await hint(), /Recent/); await heading(p, 'Mine now'); assert.match(await hint(), /goes into Recent/); await template(p, 3); assert.match(await says(p), /The site you had is in Recent/); assert.equal((await recent(p)).length, 2); // changed, so it's theirs
   await p.click('[data-do=new]'); await p.click('[data-do=example]'); await p.click('[data-do=new]'); assert.equal((await recent(p)).length, 2);
   await p.click('[data-do=undo]'); assert.match((await words(p, 'h1'))[0], /Bush Club/); assert.deepEqual(errors, []);
 });
