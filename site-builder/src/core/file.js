@@ -7,6 +7,9 @@ export const savesAsZip = (project) => Boolean(project?.uploads?.length || proje
 export const saveName = (project, zip = savesAsZip(project)) => (slug(project.name) || 'my-site') + (zip ? ZIP_ENDING : ENDING);
 export const saveText = (project) => JSON.stringify(packed(project), null, 2) + '\n';
 
+// Open takes files up to MOST; Save says so well before a site gets there. (The limit only stops a huge wrong file freezing the tab)
+export const MOST = 500e6, LARGE = 100e6;
+export const sizeNote = (bytes) => { const mb = Math.round(bytes / 1e6); return bytes > MOST ? ` It’s ${mb} MB, too big to open again here. Take out some large pictures or apps, then save once more.` : bytes > LARGE ? ` It’s ${mb} MB, so it may be slow to open. Smaller pictures would help.` : ''; };
 // bytes (Uint8Array) -> the project, or an Error whose message can be shown as it is
 export function readSaved(bytes) {
   const look = `Look for the file you saved, ending in ${ENDING} or ${ZIP_ENDING}.`;

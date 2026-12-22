@@ -68,6 +68,10 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.20.0** Bold, italic and links in a sentence, written in Markdown and shown beside the HTML it becomes. Escape keeps what was
   typed.
 
+- **0.20.1** From the second test report: a site with lots of large pictures opens again; pictures, apps and links inside saved
+  components are looked after like those on a page; and a mistake in a Custom HTML block stays in that block
+  (`src/core/contain.js`).
+
 ## Next (v1)
 - Read aloud
 - More layouts as they're asked for

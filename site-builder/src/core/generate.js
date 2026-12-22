@@ -4,6 +4,7 @@ import { parse } from './markdown.js';
 import { TYPES } from './types.js';
 import { PICTURES, isUpload, pictureFile, pictureNamed, uploadFile } from './pictures.js';
 import { tagsIn } from './check.js';
+import { contain } from './contain.js';
 import { isShared, walk, slug } from './tree.js';
 import { lookVars } from './looks.js';
 import { componentById, componentCss } from './components.js';
@@ -95,7 +96,7 @@ export function pageHtml(page, project = { name: '', pages: [page] }) {
     if (n.type === 'navbar') { put(depth, open, n.id); menuLines(project, page, n).forEach((l) => put(depth + 1, l, n.id)); put(depth, close, n.id); }
     else if (n.type === 'html') {
       put(depth, open, n.id);
-      const raw = String(n.props.html ?? '').replace(/\r\n?/g, '\n');
+      const raw = contain(String(n.props.html ?? '').replace(/\r\n?/g, '\n')).html; // a mistake in it stays in it
       if (raw.trim()) for (const line of raw.split('\n')) put(line ? depth + 1 : 0, line, n.id);
       put(depth, close, n.id);
     }
@@ -461,6 +462,8 @@ export function siteFiles(project) {
     ...[...pictures].map((id) => ({ name: pictureFile(id), text: PICTURES[id].svg })),
   ];
 }
+// Pages with a Custom HTML block that had to be put right, for Export's message
+export const pagesWithFixes = (project) => project.pages.filter((p) => !isWritten(p) && [...walk(p)].some((f) => f.node.type === 'html' && contain(f.node.props.html).changed));
 // Uploaded pictures used on any built or written page, for export
 export function usedUploads(project) {
   const used = new Set(everything(project).filter((n) => n.type === 'image' && isUpload(n.props.picture)).map((n) => uploadFile(n.props.picture)));
@@ -479,5 +482,10 @@ export function usedApps(project) {
 // Pages that currently use an embedded App Builder app (by slug)
 export function pagesUsingApp(project, slug) {
   return project.pages.filter((p) => pageNodes(p, project.uploads, project.components).some((n) => n.type === 'app' && n.props.app === slug));
+}
+// Saved components that have an uploaded picture (`upload:<file>`) or an app (its slug) in them, so it isn't taken from under them
+export function componentsUsing(project, { picture, app }) {
+  const uses = (n) => [n, ...(n.type === 'html' ? usedIn(n.props.html, project.uploads, project.components) : [])].some((x) => (picture && x.type === 'image' && x.props.picture === picture) || (app && x.type === 'app' && x.props.app === app)) || (n.children || []).some(uses);
+  return (project.components || []).filter((c) => uses(c.template));
 }
 export const zipName = (project) => `${slug(project.name) || 'my-site'}-website.zip`;

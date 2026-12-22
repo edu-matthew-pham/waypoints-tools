@@ -1,9 +1,9 @@
 // The properties panel for what's picked, or for the page when nothing is.
 import { h } from './dom.js';
-import { isWritten, pagesUsingApp, pagesUsingUpload } from '../core/generate.js';
+import { componentsUsing, isWritten, pagesUsingApp, pagesUsingUpload } from '../core/generate.js';
 import { APP_DEVICES, appBySlug, appSlug } from '../core/apps.js';
 import { pickAppFile } from './app-upload.js';
-import { checkHtml } from '../core/check.js';
+import { blockChecks } from '../core/contain.js';
 import { brokenLinks, canMovePage, copyPage, followLink, linkPlaces, movePage, removePage, renamePage } from '../core/pages.js';
 import { TYPES, describe, holds } from '../core/types.js';
 import { COMPONENT_ALIGNS, COMPONENT_BORDERS, COMPONENT_SURFACES, canSaveComponent, componentById, componentUsage, createComponent, deleteComponent, renameComponent } from '../core/components.js';
@@ -19,6 +19,7 @@ import { addNode } from './outline.js';
 import { pickPicture } from './upload.js';
 import { boxMetrics, boxesOn, onBoxesChange } from './preview.js';
 
+const named = (list) => list.map((c) => `“${c.name}”`).join(' and ');
 let area, shown;
 export function mountProps(el) { area = el; onBoxesChange(() => renderProps(true)); }
 
@@ -217,7 +218,7 @@ export function renderProps(force = false) {
     if (f.kind === 'html') {
       const notes = h('div', { class: 'block-check', 'aria-live': 'polite' });
       const renderNotes = (src) => {
-        const found = checkHtml(src || '');
+        const found = blockChecks(src, state.project.uploads);
         if (!found.length) {
           notes.replaceChildren(h('p', { class: 'hint html-ok' }, 'No mistakes spotted.'));
         } else {
@@ -271,6 +272,8 @@ export function renderProps(force = false) {
           say(`${u.file} is used on ${usedOn.map((p) => p.name).join(', ')}. Pick another picture there first.`);
           return;
         }
+        const kept = componentsUsing(state.project, { picture: uploadId(u.file) });
+        if (kept.length) return say(`${u.file} is part of ${named(kept)}, saved in My components. Delete that component first, or keep the picture.`);
         commit(() => {
           state.project.uploads = (state.project.uploads || []).filter((x) => x.file !== u.file);
         }, { message: `Removed ${u.file}. Undo brings it back.` });
@@ -380,6 +383,8 @@ export function renderProps(force = false) {
           say(`${a.name} is used on ${usedOn.map((p) => p.name).join(', ')}. Remove or change it there first.`);
           return;
         }
+        const kept = componentsUsing(state.project, { app: a.slug });
+        if (kept.length) return say(`${a.name} is part of ${named(kept)}, saved in My components. Delete that component first, or keep the app.`);
         commit(() => { state.project.apps = (state.project.apps || []).filter((x) => x.slug !== a.slug); }, { message: `Removed ${a.name}. Undo brings it back.` });
         renderProps(true);
       };
