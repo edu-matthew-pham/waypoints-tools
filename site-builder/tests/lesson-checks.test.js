@@ -27,8 +27,16 @@ test('the first heading on a page is its main one, and only the first', () => {
   const [home] = newProject().pages, first = add(home, null, 'heading'), second = add(home, null, 'heading'); assert.deepEqual([first.props.level, second.props.level], ['1', '2']);
   const [other] = newProject().pages; add(other, null, 'hero'); assert.equal(add(other, '', 'heading').props.level, '2', 'a hero has the main heading'); const [slot] = newProject().pages; assert.equal(addAt(slot, 'heading', null, 0).props.level, '1', 'from a + too');
 });
-test('the new first lesson: its checks and guide can be read, and its parts match its numbers', () => {
-  const { steps, starter } = readSteps(readFileSync(new URL('./lessons/your-first-page.md', import.meta.url), 'utf8'), yaml); assert.equal(starter, '');
-  assert.deepEqual(steps.map((s) => [Boolean(s.ticks), Boolean(s.guide)]), [[true, true], [true, true], [false, false], [false, false]]);
-  for (const s of steps.filter((x) => x.ticks)) { const n = s.body.match(/^\d+\. /gm).length, parts = (l) => [...new Set(l.map((r) => r.part))]; assert.deepEqual(parts(s.ticks.needs).length, n); assert.deepEqual(parts(s.guide), parts(s.ticks.needs)); assert.ok(s.guide.every((g) => g.label)); }
+test('the first two lessons: their checks, guides and questions can be read, and their parts match their numbers', () => {
+  for (const [file, starter, from] of [['type-your-first-page', 'typed', ''], ['built-second', 'page.html#example', 'type-your-first-page']]) {
+    const lesson = readSteps(readFileSync(new URL(`./lessons/${file}.md`, import.meta.url), 'utf8'), yaml); assert.deepEqual([lesson.starter, lesson.from], [starter, from]);
+    for (const s of lesson.steps.filter((x) => x.ticks)) {
+      const n = (s.body.match(/^\d+\. /gm) || []).length, parts = new Set([...(s.ticks.needs || s.ticks.order).map((r) => r.part), s.ask?.part].filter(Boolean));
+      assert.equal(parts.size, n, s.title); assert.ok(s.guide.every((g) => g.label), s.title);
+    }
+  }
+});
+test('a slip in a new kind of check, or a question with nothing to ask, is named', () => {
+  assert.throws(() => readCheck({ page: 'typed', needs: [{ did: 'dance', say: 'x' }] }), /“dance”/); assert.throws(() => readCheck({ page: 'typed', needs: [{ did: 'save', has: 'p', say: 'x' }] }), /has or changed/);
+  assert.throws(() => readSteps('---\ntitle: T\n---\n\n## A\n\n```step\ntool: { name: site-builder, ask: 1 }\ncheck: { type: reflect, text: x }\n```\n\nHi', yaml), /needs a question/);
 });
