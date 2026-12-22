@@ -53,6 +53,16 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .found .tip strong { color: #23683d; }
 .found .hint { padding: 4px 11px; margin: 0; }
 .empty .or { margin-top: 18px; }
+/* A laptop's width: keep the top bar on one line, whatever the font */
+@media (max-width: 1500px) {
+  .top { gap: 5px; padding: 8px 10px; }
+  .top .version { display: none; }
+  .top button { padding: 6px 8px; }
+  .top select { width: 7.5em; }
+  .top .tag { margin-right: 4px; }
+  .top .saved { flex-basis: 30px; }
+}
+
 .left { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-right: 1px solid var(--line); }
 .add summary { cursor: pointer; font-weight: 700; }
 .add { padding: 10px 14px; border-bottom: 1px solid var(--line); }
