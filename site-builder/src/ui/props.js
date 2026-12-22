@@ -1,14 +1,16 @@
 // The properties panel for what's picked, or for the page when nothing is.
 import { h } from './dom.js';
-import { isWritten } from '../core/generate.js';
+import { isWritten, pagesUsingUpload } from '../core/generate.js';
 import { brokenLinks, canMovePage, copyPage, followLink, linkPlaces, movePage, removePage, renamePage } from '../core/pages.js';
 import { TYPES, describe, holds } from '../core/types.js';
-import { PICTURES } from '../core/pictures.js';
+import { PICTURES, uploadFileName, uploadId } from '../core/pictures.js';
 import { COLOURS, CORNERS, HEADINGS, STYLES, changed, choose, lookVars, mainShows } from '../core/looks.js';
 import { find, putInRow, removeRow, rowPartners, setProp } from '../core/tree.js';
 import { footersReplaced } from '../core/shared.js';
+import { keep, pictureSrc } from '../media.js';
 import { commit, page, pickedNode, say, state } from '../state.js';
 import { addNode } from './outline.js';
+import { pickPicture } from './upload.js';
 
 let area, shown;
 export function mountProps(el) { area = el; }
@@ -110,12 +112,73 @@ export function renderProps(force = false) {
     if (f.name === 'shared') return h('label', { class: 'field tick' }, h('input', { type: 'checkbox', name: f.name, checked: value === 'yes', onchange: (e) => oneFooter(id, e.target.checked) }), f.label);
     if (f.kind === 'tick') return h('label', { class: 'field tick' }, h('input', { type: 'checkbox', name: f.name, checked: value === 'yes', onchange: (e) => set(f.name)(e.target.checked ? 'yes' : '') }), f.label);
     if (f.kind === 'choice') return field(f.label, h('select', { name: f.name, onchange: (e) => set(f.name)(e.target.value) }, f.options.map(([v, label]) => h('option', { value: v, selected: v === value }, label))));
-    if (f.kind === 'picture') return h('fieldset', { class: 'field' }, h('legend', {}, f.label), h('div', { class: 'pictures' }, Object.entries(PICTURES).map(([k, p]) => h('label', {},
-      h('input', { type: 'radio', name: 'picture', value: k, checked: k === value, onchange: () => {
+    if (f.kind === 'picture') {
+      const pickBuiltIn = (k, p) => () => {
         // a description that still says what the old picture shows changes with it; one the student wrote stays
-        commit(() => { const node = find(page(), id).node; if (node.props.alt === PICTURES[node.props.picture].alt) node.props.alt = p.alt; node.props.picture = k; });
-        const alt = area.querySelector('[name=alt]'); if (alt) alt.value = find(page(), id).node.props.alt;
-      } }), h('img', { src: 'data:image/svg+xml,' + encodeURIComponent(p.svg), alt: '' }), p.label))));
+        commit(() => {
+          const node = find(page(), id).node;
+          if (node.props.alt === PICTURES[node.props.picture]?.alt) node.props.alt = p.alt;
+          node.props.picture = k;
+        });
+        const alt = area.querySelector('[name=alt]');
+        if (alt) alt.value = find(page(), id).node.props.alt;
+      };
+      const pickUploaded = (u) => () => {
+        const key = uploadId(u.file);
+        commit(() => {
+          const node = find(page(), id).node;
+          if (node.props.alt === PICTURES[node.props.picture]?.alt) node.props.alt = '';
+          node.props.picture = key;
+        });
+        const alt = area.querySelector('[name=alt]');
+        if (alt) alt.value = find(page(), id).node.props.alt;
+      };
+      const removeUploaded = (u) => (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const usedOn = pagesUsingUpload(state.project, u.file);
+        if (usedOn.length) {
+          say(`${u.file} is used on ${usedOn.map((p) => p.name).join(', ')}. Pick another picture there first.`);
+          return;
+        }
+        commit(() => {
+          state.project.uploads = (state.project.uploads || []).filter((x) => x.file !== u.file);
+        }, { message: `Removed ${u.file}. Undo brings it back.` });
+        renderProps(true);
+      };
+      const uploadNew = () => pickPicture(async ({ fileName, data }) => {
+        const kept = await keep(data);
+        const file = uploadFileName(fileName, kept.type, state.project.uploads);
+        const key = uploadId(file);
+        commit(() => {
+          const node = find(page(), id)?.node;
+          if (!node) return;
+          state.project.uploads = [...(state.project.uploads || []), { file, data: kept.data, type: kept.type, size: kept.size }];
+          if (node.props.alt === PICTURES[node.props.picture]?.alt) node.props.alt = '';
+          node.props.picture = key;
+        }, { message: `Added ${file}. Describe what’s in your picture, or tick “Just decoration”.` });
+        renderProps(true);
+        const alt = area.querySelector('[name=alt]');
+        if (alt) { alt.value = find(page(), id)?.node.props.alt ?? ''; alt.focus(); }
+      }, say);
+      const uploads = state.project.uploads || [];
+      return h('fieldset', { class: 'field' }, h('legend', {}, f.label),
+        h('div', { class: 'pictures-sub' }, 'Your pictures'),
+        h('div', { class: 'pictures uploads' },
+          ...uploads.map((u) => {
+            const key = uploadId(u.file);
+            return h('div', { class: 'upload-tile' },
+              h('label', { title: u.file },
+                h('input', { type: 'radio', name: 'picture', value: key, checked: key === value, onchange: pickUploaded(u) }),
+                h('img', { src: pictureSrc(state.project, key), alt: '' }),
+                h('span', { class: 'upload-name' }, u.file)),
+              h('button', { type: 'button', class: 'upload-remove', 'data-remove-upload': u.file, title: `Remove ${u.file}`, 'aria-label': `Remove ${u.file}`, onclick: removeUploaded(u) }, '×'));
+          }),
+          h('button', { type: 'button', class: 'upload-add', 'data-do': 'upload-picture', onclick: uploadNew }, '+ Upload')),
+        h('div', { class: 'pictures-sub' }, 'Built-in pictures'),
+        h('div', { class: 'pictures' }, Object.entries(PICTURES).map(([k, p]) => h('label', {},
+          h('input', { type: 'radio', name: 'picture', value: k, checked: k === value, onchange: pickBuiltIn(k, p) }),
+          h('img', { src: pictureSrc(state.project, k), alt: '' }), p.label))));
+    }
     if (f.kind === 'link') {
       // pick a page or a section, or type any address: the box always shows what the code will say
       const places = linkPlaces(state.project, page()), note = h('p', { class: 'hint', 'data-note': 'link' });

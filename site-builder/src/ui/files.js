@@ -1,13 +1,17 @@
 // Save, Open and Recent. Where the browser allows it (Chrome, Edge), Save asks where once and then updates that same file;
 // elsewhere it downloads a file each time. Each open site has a key, so Undo after opening another can't save over its file.
 import { h } from './dom.js';
-import { readSaved, saveName, saveText } from '../core/file.js';
+import { saveName, saveText, savesAsZip } from '../core/file.js';
 import { walk } from '../core/tree.js';
 import { brief } from '../core/types.js';
+import { loadMedia } from '../media.js';
+import { buildSave, readSiteFile } from '../site-file.js';
 import { openRecent, openSite, recentSites, say, state, tellSaved } from '../state.js';
 
-const files = new Map(); // state.key -> { handle?, name, text }: where this site was last saved, and what was in it
-const TYPE = [{ description: 'Site Builder site', accept: { 'application/json': ['.json'] } }];
+const files = new Map(); // state.key -> { handle?, name, text, zip }: where this site was last saved, and what was in it
+const JSON_TYPE = [{ description: 'Site Builder site', accept: { 'application/json': ['.json'] } }];
+const ZIP_TYPE = [{ description: 'Site Builder site (with pictures)', accept: { 'application/zip': ['.zip'] } }];
+const OPEN_TYPES = [{ description: 'Site Builder site', accept: { 'application/json': ['.json'], 'application/zip': ['.zip'] } }];
 
 export function savedNote() {
   const f = files.get(state.key);
@@ -16,52 +20,62 @@ export function savedNote() {
 export const hasFile = () => !!files.get(state.key)?.handle;
 
 export async function save({ as = false } = {}) {
-  const { key } = state, text = saveText(state.project), known = files.get(key);
+  const { key } = state, text = saveText(state.project), known = files.get(key), zip = savesAsZip(state.project);
   let handle = !as && known?.handle;
+  if (handle && known.zip !== zip) {
+    known.handle = null;
+    handle = null;
+    say(zip ? 'This site now has uploaded pictures, so it saves as a .site.zip: choose where.' : 'This site no longer has uploaded pictures, so it saves as a .site.json: choose where.');
+  }
+  const built = await buildSave(state.project);
+  const miss = built.missing ? ` (${built.missing === 1 ? '1 picture was' : built.missing + ' pictures were'} missing from this browser.)` : '';
   if (!handle && window.showSaveFilePicker) {
-    try { handle = await window.showSaveFilePicker({ suggestedName: as && known ? known.name : saveName(state.project), types: TYPE }); } catch (e) {
+    try { handle = await window.showSaveFilePicker({ suggestedName: as && known && known.zip === zip ? known.name : built.filename, types: zip ? ZIP_TYPE : JSON_TYPE }); } catch (e) {
       if (e?.name === 'AbortError') return; // closed the box
     }
   }
-  if (!handle) return download(key, text);
+  if (!handle) return download(key, built, text, miss);
   try {
     if ((await handle.queryPermission?.({ mode: 'readwrite' })) === 'prompt') await handle.requestPermission({ mode: 'readwrite' });
     const w = await handle.createWritable();
-    await w.write(text); await w.close();
+    await w.write(built.data); await w.close();
   } catch {
     if (known) known.handle = null; // moved, deleted or not allowed: the next Save asks where
     return say('That file couldn’t be saved to. Press Save to choose where.');
   }
-  files.set(key, { handle, name: handle.name, text });
-  tellSaved(`Saved to ${handle.name}.`);
+  files.set(key, { handle, name: handle.name, text, zip });
+  tellSaved(`Saved to ${handle.name}.${miss}`);
 }
-function download(key, text) {
-  const name = saveName(state.project), url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const a = h('a', { href: url, download: name });
+function download(key, built, text, miss = '') {
+  const url = URL.createObjectURL(new Blob([built.data], { type: built.type }));
+  const a = h('a', { href: url, download: built.filename });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  files.set(key, { name, text });
-  tellSaved(`Downloaded ${name}. Open it here to keep editing.`);
+  files.set(key, { name: built.filename, text, zip: built.zip });
+  tellSaved(`Downloaded ${built.filename}. Open it here to keep editing.${miss}`);
 }
 
 export async function open() {
   if (window.showOpenFilePicker) {
     let handle;
-    try { [handle] = await window.showOpenFilePicker({ types: TYPE }); } catch (e) { if (e?.name === 'AbortError') return; }
+    try { [handle] = await window.showOpenFilePicker({ types: OPEN_TYPES }); } catch (e) { if (e?.name === 'AbortError') return; }
     if (handle) return read(await handle.getFile(), handle);
   }
   const input = h('input', { type: 'file', accept: '.json,.zip,.html', onchange: () => input.files[0] && read(input.files[0]) });
   input.click();
 }
 async function read(file, handle) {
-  let project;
+  let result;
   try {
-    if (file.size > 5e6) throw new Error('That file is too big to be a Site Builder site.');
-    project = readSaved(new Uint8Array(await file.arrayBuffer()));
+    const max = file.name.toLowerCase().endsWith('.zip') ? 25e6 : 5e6;
+    if (file.size > max) throw new Error('That file is too big to be a Site Builder site.');
+    result = await readSiteFile(new Uint8Array(await file.arrayBuffer()));
   } catch (e) { return say(e.message); } // the site that's open is left alone
-  openSite(project);
-  files.set(state.key, { handle, name: file.name, text: saveText(project) });
-  tellSaved(state.message);
+  await loadMedia(result.project);
+  openSite(result.project);
+  files.set(state.key, { handle, name: file.name, text: saveText(result.project), zip: result.zip });
+  const miss = result.missing ? ` (${result.missing === 1 ? '1 picture was' : result.missing + ' pictures were'} missing from the file.)` : '';
+  tellSaved(state.message + miss);
 }
 
 // To tell one "My site" from another
@@ -77,7 +91,7 @@ export function recentButton() {
   const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   function show() {
     const list = recentSites();
-    menu.replaceChildren(...(list.length ? list.map((r, i) => h('button', { role: 'menuitem', type: 'button', onclick: () => { hide(true); openRecent(i); } }, h('strong', {}, r.name), h('small', {}, [firstHeading(r.project), when(r.at)].filter(Boolean).join(' · '))))
+    menu.replaceChildren(...(list.length ? list.map((r, i) => h('button', { role: 'menuitem', type: 'button', onclick: async () => { hide(true); await loadMedia(r.project); openRecent(i); } }, h('strong', {}, r.name), h('small', {}, [firstHeading(r.project), when(r.at)].filter(Boolean).join(' · '))))
       : [h('p', { class: 'hint' }, 'Nothing yet. When you start or open another site, the one you had goes here.')]));
     menu.hidden = false; button.setAttribute('aria-expanded', 'true'); (menu.querySelector('button') || menu).focus();
   }

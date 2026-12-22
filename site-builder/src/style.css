@@ -251,9 +251,19 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .pictures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .pictures label { font-size: 0.929rem; text-align: center; cursor: pointer; position: relative; }
 .pictures input { position: absolute; opacity: 0; }
-.pictures img { display: block; width: 100%; border-radius: 5px; margin-bottom: 2px; }
+.pictures img { display: block; width: 100%; border-radius: 5px; margin-bottom: 2px; aspect-ratio: 16 / 10; object-fit: cover; background: var(--line); }
 .pictures input:checked + img { outline: 3px solid var(--accent); }
 .pictures input:focus-visible + img { outline: 3px solid var(--ink); }
+.pictures-sub { font-size: 0.857rem; font-weight: 600; color: var(--muted); margin: 8px 0 4px; }
+.pictures-sub:first-of-type { margin-top: 2px; }
+.pictures.uploads { grid-template-columns: repeat(3, 1fr); }
+.upload-tile { position: relative; min-width: 0; }
+.upload-tile label { display: block; }
+.upload-tile .upload-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.786rem; }
+.upload-remove { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 0.857rem; line-height: 1; display: grid; place-items: center; cursor: pointer; opacity: 0.9; }
+.upload-remove:hover { background: var(--warn-soft, #fde8e8); border-color: var(--warn, #b42318); color: var(--warn, #b42318); opacity: 1; }
+.upload-add { display: grid; place-items: center; min-height: 54px; padding: 6px 4px; border: 1.5px dashed var(--line); border-radius: 5px; background: transparent; color: var(--accent); font-size: 0.857rem; font-weight: 600; cursor: pointer; text-align: center; }
+.upload-add:hover { border-color: var(--accent); background: var(--accent-soft); }
 .looks { display: grid; gap: 6px; }
 .looks.colours { grid-template-columns: 1fr 1fr; }
 .looks label { position: relative; cursor: pointer; font-size: 0.929rem; line-height: 1.4; }

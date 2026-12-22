@@ -1,7 +1,7 @@
 // The site's files, from the project. The code view, the preview and the zip all use this one output, so they can't
 // differ. Lines carry the id of the node they came from (outside the text: nothing of the builder is in the code).
 import { TYPES } from './types.js';
-import { PICTURES, pictureFile, pictureNamed } from './pictures.js';
+import { PICTURES, isUpload, pictureFile, pictureNamed, uploadFile } from './pictures.js';
 import { tagsIn } from './check.js';
 import { isShared, walk, slug } from './tree.js';
 import { lookVars } from './looks.js';
@@ -44,15 +44,16 @@ export const isWritten = (page) => typeof page.html === 'string';
 export const writtenAt = (page) => { const { lines } = pageHtml(page), from = lines.findIndex((l) => l.text === '<body>') + 1; return [from, from + page.html.split('\n').length]; };
 // What a written page uses, as if they were outline types, so style.css gets the rules for a tag or a class typed by hand
 const CLASSES = { navbar: 'navbar', button: 'button', hero: 'hero', 'hero-centred': 'hero', row: 'row', 'row-middle': 'row', column: 'column', 'card-row': 'cards', card: 'card', 'site-footer': 'footer' };
-function* usedIn(html) {
+function* usedIn(html, uploads = []) {
   for (const { name, attrs } of tagsIn(html)) {
     if (name === 'nav') yield { type: 'nav', props: {} };
-    if (name === 'img') yield { type: 'image', props: { picture: pictureNamed(attrs.src) } };
+    if (name === 'img') yield { type: 'image', props: { picture: pictureNamed(attrs.src, uploads) } };
     const list = (attrs.class || '').split(/\s+/);
     for (const type of new Set(list.filter((c) => Object.hasOwn(CLASSES, c)).map((c) => CLASSES[c]))) yield { type, props: { layout: list.includes('hero-centred') ? 'centred' : '', align: list.includes('row-middle') ? 'middle' : '' } };
   }
 }
-const everything = (project) => project.pages.flatMap((p) => (isWritten(p) ? [...usedIn(p.html)] : [...walk(p)].map((f) => f.node)));
+const pageNodes = (p, uploads) => (isWritten(p) ? [...usedIn(p.html, uploads)] : [...walk(p)].map((f) => f.node));
+const everything = (project) => project.pages.flatMap((p) => pageNodes(p, project.uploads));
 
 // The navbar's links, one line each: the site's name, then every page that's in the menu
 function menuLines(project, page, n) {
@@ -292,13 +293,23 @@ export function siteCss(project) {
 
 export const linesToText = (lines) => lines.map((l) => l.text).join('\n') + '\n';
 
-// Everything in the exported website: [{ name, text }]
+// Everything in the exported website that's text: [{ name, text }]
 export function siteFiles(project) {
-  const pictures = new Set(everything(project).filter((n) => n.type === 'image' && n.props.picture).map((n) => n.props.picture));
+  const pictures = new Set(everything(project).filter((n) => n.type === 'image' && n.props.picture && Object.hasOwn(PICTURES, n.props.picture)).map((n) => n.props.picture));
   return [
     ...project.pages.map((p) => ({ name: p.file, text: linesToText(pageHtml(p, project).lines) })),
     { name: 'css/style.css', text: linesToText(siteCss(project)) },
     ...[...pictures].map((id) => ({ name: pictureFile(id), text: PICTURES[id].svg })),
   ];
+}
+// Uploaded pictures used on any built or written page, for export
+export function usedUploads(project) {
+  const used = new Set(everything(project).filter((n) => n.type === 'image' && isUpload(n.props.picture)).map((n) => uploadFile(n.props.picture)));
+  return (project.uploads || []).filter((u) => used.has(u.file));
+}
+// Pages that currently use an uploaded picture (by filename)
+export function pagesUsingUpload(project, file) {
+  const id = `upload:${file}`;
+  return project.pages.filter((p) => pageNodes(p, project.uploads).some((n) => n.type === 'image' && n.props.picture === id));
 }
 export const zipName = (project) => `${slug(project.name) || 'my-site'}-website.zip`;

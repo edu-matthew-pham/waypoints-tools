@@ -98,14 +98,14 @@ HTML blocks.
 
 `src/core/` has no DOM and imports only itself, so it runs in Node. `index.html` is built from `src/` and committed.
 
-## Project format (version 3)
+## Project format (version 4)
 
-    { tool: 'site-builder', version: 3, name, look, navbar?, footer?,
+    { tool: 'site-builder', version: 4, name, look, navbar?, footer?, uploads?,
       pages: [{ id, name, file, title, menu?, children: [{ id, type, props, children? }] }] }
 
 The first page is home. A link is stored as the code will say it (`about-us.html#team`). A page written by
 hand has `html`, exactly as typed, and no children. A page with `menu: false` is left out
-of the navbar's menu. (Version 1 had no written pages, and version 2 no `navbar` or `footer`; those files still open.) The JSON is the
+of the navbar's menu. Uploaded pictures live in IndexedDB (`media:<id>` refs in `uploads`, with clean filenames exported to `images/`); sites with uploads save as `.site.zip`, and sites without save as `.site.json`. (Versions 1–3 still open.) The JSON is the
 true record: the code is made from it and never read back.
 
 ## Choices worth knowing

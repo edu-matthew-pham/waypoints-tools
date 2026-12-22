@@ -3,7 +3,8 @@
 // elements and the outline are the same tree, so walking both together says which is which without ids in the code.
 import { h } from './dom.js';
 import { isWritten, linesToText, pageHtml, siteCss } from '../core/generate.js';
-import { PICTURES, pictureNamed } from '../core/pictures.js';
+import { pictureNamed } from '../core/pictures.js';
+import { pictureSrc } from '../media.js';
 import { LAYOUTS, TYPES, holds, whyNot } from '../core/types.js';
 import { followLink } from '../core/pages.js';
 import { addAt, cantHold, isShared, dropAim, find, remove, setProp, splitText, walk } from '../core/tree.js';
@@ -15,7 +16,6 @@ import { pageTabs, renderTabs } from './pages.js';
 export { focusPreview } from './pages.js';
 import { commit, goToPage, justAdded, onAdded, onHoverRow, page, pick, say, state, undo } from '../state.js';
 
-const dataUrl = Object.fromEntries(Object.entries(PICTURES).map(([id, p]) => [id, 'data:image/svg+xml,' + encodeURIComponent(p.svg)]));
 let howTo, example, frame, cover, box, marks, hint, dropMark, plus, menu, scroller, empty, toggle, byElement = new Map(), byId = new Map();
 const KEY = 'site-builder.outlines';
 let outlines = true;
@@ -29,7 +29,7 @@ const using = () => state.view === 'preview' || isWritten(page());
 export function mountPreview(area, { onExample }) {
   // (and nothing is fetched from anywhere: the preview can only show what's already here)
   // allow-same-origin lets the builder read the page; with no allow-scripts, nothing in the page can run
-  frame = h('iframe', { title: 'Preview of your page', sandbox: 'allow-same-origin', tabindex: '-1', srcdoc: '<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'"><style></style><style></style></head><body></body></html>' });
+  frame = h('iframe', { title: 'Preview of your page', sandbox: 'allow-same-origin', tabindex: '-1', srcdoc: '<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob:; style-src \'unsafe-inline\'"><style></style><style></style></head><body></body></html>' });
   box = h('div', { class: 'pickbox', hidden: true }, h('span', {}));
   marks = h('div', { class: 'marks' }); hint = h('div', { class: 'hintbox', hidden: true });
   onHoverRow((id) => { const el = !dragging() && byId.get(id); hint.hidden = !el; if (el) hint.style.cssText = place(el.getBoundingClientRect()); });
@@ -81,7 +81,7 @@ export function renderPreview() {
   const html = new DOMParser().parseFromString(linesToText(pageHtml(page(), state.project).lines), 'text/html');
   html.querySelectorAll('script, iframe, frame, object, embed, link, meta, base').forEach((el) => el.remove()); // typed by hand: they'd do nothing here, or lead the preview elsewhere
   for (const img of html.images) img.removeAttribute('srcset');
-  for (const img of html.images) img.setAttribute('src', dataUrl[pictureNamed(img.getAttribute('src'))] || '');
+  for (const img of html.images) img.setAttribute('src', pictureSrc(state.project, pictureNamed(img.getAttribute('src'), state.project.uploads)));
   styles[0].textContent = linesToText(siteCss(state.project));
   // an empty container has no height to point at, so while outlines show it gets some (here only, never in the code)
   styles[1].textContent = outlines && !using() ? '.hero:empty, .card-row:empty, .card:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }' : '';

@@ -45,14 +45,17 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.13.0** Where could it go? A student who asks is shown a likely spot for a missing closing tag, and why, or two when either could
   be meant. Nothing is typed for them, and with no good clue it says so.
 
+- **0.14.0** Students' own pictures: upload PNG, JPEG, GIF or WebP (photos resized to 800 px and metadata stripped), stored in
+  IndexedDB via `shared/media-store.js`, exported to `images/`, prompts for alt text, and saves as `.site.zip` when a site has uploads.
+
 ## Next (v1)
 - Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now
 - A layout view: the space each thing takes, with its padding and margin
 - A Markdown block that shows the HTML it becomes; read aloud
 - Gallery, text section, table, form
 - More layouts as they're asked for; box-model panel
-- Section styles (plain, tinted, solid); a few open-licence fonts in the download; calmer pictures; picture uploads, the library and web links
-- My components (a shared look through a class); share by link; Google Drive; a zip file once pictures can be uploaded; learning and clean export; levels
+- Section styles (plain, tinted, solid); a few open-licence fonts in the download; calmer pictures; picture library and web links
+- My components (a shared look through a class); share by link; Google Drive; learning and clean export; levels
 - App Builder apps in a page (`../app-builder/app-player.js`)
 
 ## Later

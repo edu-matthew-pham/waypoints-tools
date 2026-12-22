@@ -3,7 +3,7 @@ import { h } from './dom.js';
 import { LAYOUTS, TYPES, brief, titleOf, whyNot } from '../core/types.js';
 import { add, dropAim, isShared, duplicate, find, move, movePlace, placeFor, remove, walk } from '../core/tree.js';
 import { addZone, dragFrom } from './drag.js';
-import { PICTURES } from '../core/pictures.js';
+import { pictureSrc } from '../media.js';
 import { icon, kindOf } from './icons.js';
 import { commit, hoverRow, justAdded, page, pick, pickedNode, say, state } from '../state.js';
 
@@ -89,7 +89,7 @@ export function renderOutline() {
       tabindex: on ? '0' : '-1', class: n && ['comp', 'lay'].includes(kindOf(n.type)) ? 'big' : null, style: `--depth:${depth}`,
       onclick: () => { pick(id); focusPicked(); } },
     n && kids?.length ? h('span', { class: 'twist', 'aria-hidden': 'true', onclick: (e) => { e.stopPropagation(); toggle(id); } }, h('span', { class: open ? 'open' : '' })) : h('span', { class: 'twist' }),
-    n && (n.type === 'image' ? h('img', { class: 'thumb', alt: '', draggable: 'false', src: 'data:image/svg+xml,' + encodeURIComponent(PICTURES[n.props.picture].svg) }) : icon(n.type)),
+    n && (n.type === 'image' ? h('img', { class: 'thumb', alt: '', draggable: 'false', src: pictureSrc(state.project, n.props.picture) }) : icon(n.type)),
     h('span', { class: 'what' }, name(n)), n ? words(n) : h('span', { class: 'snip' }), tag(n))];
     if (open) for (const k of kids || []) out.push(...row(k, depth + 1));
     return out;

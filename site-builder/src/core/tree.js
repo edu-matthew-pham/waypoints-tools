@@ -6,10 +6,10 @@
 //   A page the student writes by hand has its HTML too: { …, html: '<h1>…' }, and no children.
 //   node: { id, type, props, children? }     (children only on types that hold something)
 import { LAYOUTS, TYPES, holds, whyNot } from './types.js';
-import { PICTURES } from './pictures.js';
+import { PICTURES, UPLOAD_FILE_RE, isUpload, uploadFile } from './pictures.js';
 import { newLook, readLook } from './looks.js';
 
-export const VERSION = 3; // 2: written pages; 3: a navbar, and one footer for every page. Older files still open.
+export const VERSION = 4; // 2: written pages; 3: a navbar, and one footer for every page; 4: uploaded pictures. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -22,7 +22,16 @@ export function linkShared(project) {
   return project;
 }
 // The project as it's kept: each shared part once
-export const packed = (project) => { const { navbar, footer, ...rest } = project; return { ...rest, ...(navbar ? { navbar } : {}), ...(footer ? { footer } : {}), pages: project.pages.map(({ menu, html, children, ...p }) => ({ ...p, ...(menu === false ? { menu } : {}), ...(html === undefined ? {} : { html }), children: children.filter((n) => !isShared(n)) })) }; };
+export const packed = (project) => {
+  const { navbar, footer, uploads, ...rest } = project;
+  return {
+    ...rest,
+    ...(navbar ? { navbar } : {}),
+    ...(footer ? { footer } : {}),
+    ...(uploads?.length ? { uploads: uploads.map(({ file, data, type, size }) => ({ file, data, ...(type ? { type } : {}), ...(typeof size === 'number' ? { size } : {}) })) } : {}),
+    pages: project.pages.map(({ menu, html, children, ...p }) => ({ ...p, ...(menu === false ? { menu } : {}), ...(html === undefined ? {} : { html }), children: children.filter((n) => !isShared(n)) })),
+  };
+};
 const stuck = (n) => (n.type === 'navbar' ? 'The navbar stays at the top of every page.' : isShared(n) ? 'This footer is on every page, so it stays at the bottom.' : '');
 
 export const copyNodes = (list) => list.map(withIds); // the same things with ids of their own
@@ -36,7 +45,7 @@ export function fileFor(others, name) {
 // `layout`: one of LAYOUTS, a ready-made row
 export const newNode = (type, layout) => withIds({ type, ...(LAYOUTS[layout] || TYPES[type]).start() });
 
-export const newProject = () => ({ tool: 'site-builder', version: VERSION, name: 'My site', look: newLook(), navbar: null, footer: null, pages: [{ id: uid(), name: 'Home', file: 'index.html', title: 'My site', children: [] }] });
+export const newProject = () => ({ tool: 'site-builder', version: VERSION, name: 'My site', look: newLook(), navbar: null, footer: null, uploads: [], pages: [{ id: uid(), name: 'Home', file: 'index.html', title: 'My site', children: [] }] });
 
 export function exampleProject() {
   const p = newProject(), page = p.pages[0];
@@ -282,9 +291,21 @@ export function setProp(page, id, name, value) {
 }
 
 // A saved project, checked and tidied: unknown or misplaced parts are left out rather than breaking the page.
+const UPLOAD_DATA_RE = /^(media:[0-9a-f]{8}|data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+)$/;
+const UPLOAD_TYPES = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
 export function readProject(data) {
   if (data?.tool !== 'site-builder' || !Array.isArray(data.pages) || !data.pages.length) throw new Error('This isn’t a Site Builder project.');
   if (data.version > VERSION) throw new Error('This project was made with a newer Site Builder.');
+  const seenFiles = new Set();
+  const uploads = [];
+  for (const u of Array.isArray(data.uploads) ? data.uploads : []) {
+    if (typeof u?.file !== 'string' || !UPLOAD_FILE_RE.test(u.file) || seenFiles.has(u.file)) continue;
+    if (typeof u?.data !== 'string' || !UPLOAD_DATA_RE.test(u.data)) continue;
+    seenFiles.add(u.file);
+    const ext = u.file.split('.').pop();
+    const type = typeof u.type === 'string' && Object.values(UPLOAD_TYPES).includes(u.type) ? u.type : UPLOAD_TYPES[ext];
+    uploads.push({ file: u.file, data: u.data, type, ...(typeof u.size === 'number' && u.size >= 0 ? { size: Math.round(u.size) } : {}) });
+  }
   const ids = new Set();
   const freshId = (id) => { const k = typeof id === 'string' && id && !ids.has(id) ? id : uid(); ids.add(k); return k; };
   const nodes = (list, parent, anchors) => (Array.isArray(list) ? list : []).filter((n) => TYPES[n?.type] && !whyNot(parent, n.type)).map((n) => {
@@ -294,7 +315,7 @@ export function readProject(data) {
       if (typeof v !== 'string') continue;
       if (f.kind === 'choice' && !f.options.some(([o]) => o === v)) continue;
       if (f.kind === 'tick' && v !== 'yes' && v !== '') continue;
-      if (f.kind === 'picture' && !Object.hasOwn(PICTURES, v)) continue;
+      if (f.kind === 'picture' && !Object.hasOwn(PICTURES, v) && !(isUpload(v) && seenFiles.has(uploadFile(v)))) continue;
       if (f.kind === 'anchor' && (v !== slug(v) || /^\d/.test(v) || anchors.has(v))) continue;
       if (f.kind === 'anchor' && v) anchors.add(v);
       props[f.name] = v;
@@ -305,7 +326,7 @@ export function readProject(data) {
   const file = (p, i) => { const f = !i ? 'index.html' : /^[a-z0-9]+(-[a-z0-9]+)*\.html$/.test(p?.file) && p.file !== 'index.html' && !files.some((x) => x.file === p.file) ? p.file : fileFor(files, text(p?.name, '')); files.push({ file: f }); return f; };
   const text = (v, or) => (typeof v === 'string' ? v : or);
   const own = (list) => nodes(list, 'page', new Set()).filter((n) => !isShared(n)), one = (n, type) => { const [x] = n?.type === type ? nodes([n], 'page', new Set()) : []; return x && isShared(x) ? x : null; };
-  return linkShared({ tool: 'site-builder', version: VERSION, name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'),
+  return linkShared({ tool: 'site-builder', version: VERSION, name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'), uploads,
     pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: file(p, i), title: text(p?.title, 'My site'), ...(p?.menu === false ? { menu: false } : {}),
       ...(typeof p?.html === 'string' ? { html: p.html.replace(/\r\n?/g, '\n').slice(0, 200000), children: [] } : { children: own(p?.children) }) })) });
 }

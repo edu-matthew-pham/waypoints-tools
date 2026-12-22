@@ -10,19 +10,27 @@ import { templatesButton } from './ui/templates.js';
 import { dragging } from './ui/drag.js';
 import { hasFile, open, recentButton, save, savedNote } from './ui/files.js';
 import { canRedo, canUndo, load, onChange, page, redo, say, setView, startExample, startNew, state, undo, watchTabs } from './state.js';
-import { isWritten, siteFiles, zipName } from './core/generate.js';
+import { isWritten, siteFiles, usedUploads, zipName } from './core/generate.js';
 import { brokenLinks } from './core/pages.js';
+import { loadMedia, setNotify, tidy, uploadBytes } from './media.js';
 import { makeZip } from '../../shared/zip.js';
 import { VERSION } from './version.js';
 
-function exportSite() {
+async function exportSite() {
   const files = siteFiles(state.project).map((f) => ({ name: f.name, bytes: new TextEncoder().encode(f.text) }));
+  let missing = 0;
+  for (const u of usedUploads(state.project)) {
+    const f = await uploadBytes(u);
+    if (f) files.push({ name: `images/${u.file}`, bytes: f.bytes });
+    else missing++;
+  }
   const url = URL.createObjectURL(new Blob([makeZip(files)], { type: 'application/zip' }));
   const a = h('a', { href: url, download: zipName(state.project) });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   const bad = brokenLinks(state.project);
-  say('Downloaded the finished website. Unzip it, then open index.html. To keep editing here, use Save.' + (bad.length ? ` ${bad.length === 1 ? 'One link won’t' : bad.length + ' links won’t'} work: look on ${[...new Set(bad.map((l) => l.page.name))].slice(0, 3).join(', ')}.` : ''));
+  const miss = missing ? ` ${missing === 1 ? 'One uploaded picture was' : missing + ' uploaded pictures were'} missing from this browser.` : '';
+  say('Downloaded the finished website. Unzip it, then open index.html. To keep editing here, use Save.' + miss + (bad.length ? ` ${bad.length === 1 ? 'One link won’t' : bad.length + ' links won’t'} work: look on ${[...new Set(bad.map((l) => l.page.name))].slice(0, 3).join(', ')}.` : ''));
 }
 
 const undoB = h('button', { 'data-do': 'undo', title: 'Undo (Ctrl + Z)', onclick: undo }, 'Undo');
@@ -89,5 +97,11 @@ addEventListener('keydown', (e) => {
   renderProps(true); // a box being typed in shows the undone text
 });
 
+setNotify(say);
 load(); watchTabs();
 render('project');
+loadMedia(state.project).then((missing) => {
+  if (state.project.uploads?.length) { renderPreview(); renderOutline(); renderProps(true); }
+  if (missing) say(`${missing === 1 ? 'One uploaded picture' : missing + ' uploaded pictures'} couldn’t be found in this browser.`);
+  tidy(state.project);
+});
