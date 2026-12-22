@@ -54,6 +54,15 @@ export function dragFrom(el, getWhat) {
   });
 }
 
+// A photo dragged in from outside the browser (ui/drop-picture.js) lands by the same rule, with the same line
+export function aimFrom(what, x, y, shift) {
+  const zone = zones.find((z) => { const r = (z.scroller || z.el).getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
+  const a = zone && aboveFooter(page(), what, zone.aim(x, y, what, shift));
+  for (const z of zones) if (a && 'where' in a) z.show(a, z !== zone); else z.clear();
+  return a || null;
+}
+export const clearAim = () => zones.forEach((z) => z.clear());
+
 const nodeOf = (what) => what.id && find(page(), what.id)?.node;
 function begin(what, x, y, shift, tile) {
   const n = nodeOf(what);

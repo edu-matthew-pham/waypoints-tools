@@ -450,5 +450,5 @@ export function renderProps(force = false) {
     side.length ? h('div', { class: 'field side' }, h('div', { class: 'legend' }, 'Put in a row'), ...side) : '',
     n.type === 'navbar' ? menuPages() : '',
     n.type === 'row' ? h('button', { 'data-do': 'unrow', onclick: () => commit(() => { state.picked = removeRow(page(), id)?.id ?? null; }, { message: 'Row removed. What was in it is stacked again.' }) }, 'Remove the row, keep what’s in it') : '',
-    only ? h('button', { 'data-add': only, onclick: () => addNode(only) }, `Add a ${TYPES[only].label.toLowerCase()}`) : '');
+    only ? h('button', { 'data-add': only, onclick: () => addNode(only) }, `Add ${/^[aeiou]/i.test(TYPES[only].label) ? 'an' : 'a'} ${TYPES[only].label.toLowerCase()}`) : '');
 }
