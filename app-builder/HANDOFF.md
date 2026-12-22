@@ -8,10 +8,10 @@ advice, not decisions.
 An event-sheet app maker (*when this happens, do that*) for prototyping apps. Years 7–8 are the main audience, not the
 ceiling. It's meant for any school. It's free for education; commercial use is by permission.
 
-- **Live:** 2.8.7, https://tools.learningwaypoints.com/app-builder/
+- **Live:** 2.8.8, https://tools.learningwaypoints.com/app-builder/
 - **How it works, and every version:** `README.md`. **Plans and reasons:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/apps`, `data-apps` and `apps-features`. That site
-  runs its own copy of App Builder, still **2.8.1**.
+  runs its own copy of App Builder, **2.8.7** (published 22 Dec).
 
 ## Where it's up to
 The features planned for Years 7–8 are built. Checked on 2.8.6 and 2.8.7, 22 Dec:
@@ -38,8 +38,8 @@ and Wikimedia videos on Safari and iPad are also still to do.
 3. **Drive sign-in for schools:** see `ROADMAP.md` › Sign in to save to your drive. Lessons mustn't rely on it; saving files works without it.
 
 **Ready to do, with his go-ahead**
-1. **Bring the tutorials site up to 2.8.7.** Until then its copy has the "Guide me" bugs fixed in 2.8.5 and 2.8.6; one can spoil a student's app. The steps are below.
-   It needs a whole-site publish, which records the App Builder clips again, so *suggested*: do it with the next batch.
+1. **Bring the tutorials site up to 2.8.8.** Only the "null" text in Properties differs, so *suggested*: do it with the next
+   whole-site publish. The steps are below.
 2. **Fresh audit videos.** They were recorded on 2.5.0. The audit runs every Monday morning (Australian time), or run "App Builder: tests"
    from the Actions tab with the audit box ticked.
 
