@@ -2,8 +2,9 @@
 
 **Agreed by Matthew:** the four sets, their names, the switch beside Add, both kinds of page at every level, and a place for an AI button.
 
-**Status:** started, not on `main`. The branch `site-builder-levels` (9e1917a) has `src/core/levels.js` and its tests. Nothing on screen has
-changed. It was started from an earlier `main`, so bring in the latest first. **Matthew sees it before it's merged.**
+## Where it's up to (23 Dec 2026)
+- **Done:** Built, tested, and merged as **0.32.0** (`src/core/levels.js`, `src/state.js`, `src/app.js`, `src/lesson-steps.js`, `src/ui/outline.js`, `src/ui/preview.js`, `src/ui/props.js`, `[data-slot=ai]`, `tests/levels.test.js`, `tests/browser/levels.test.mjs`).
+- **Next:** Add one `level:` line to each of the four lessons in `waypoints-tutorials` once the lesson changes settle.
 
 **Why (Matthew):** a lesson link shows only what that lesson needs, and people move up over time.
 
@@ -43,8 +44,8 @@ On screen they go by name, not number. Each set adds to the one before.
 2. **Typed and built pages: limit neither.** Both can be made in every set. A set only changes what Add offers on built pages. Typed HTML always
    works, whatever tags it uses.
 3. **A site with parts above its set works fully.** They show, and can be changed, moved, copied, saved and exported. They just can't be added new,
-   from Add or from the **+** between things. *Suggested while building:* another card in a card row that's already there, another list item, or
-   another column in a row counts as changing it, so those are offered in every set.
+   from Add or from the **+** between things. **Settled:** another card in a card row that's already there, another list item, or
+   another column in a row counts as changing it, so those are offered in every set (including Basics).
 
 ## Lessons
 None of them has a `level` yet.
@@ -58,9 +59,18 @@ None of them has a `level` yet.
 
 Lesson 4 shows less than Lesson 3, as the link gives only what's needed.
 
+## Decided, and what was turned down
+| Decided | Why | Turned down |
+|---|---|---|
+| Four sets | Events on a page aren't built, so a set for them would be empty | Five sets, with one for behaviour |
+| Basics has six parts to add | Lesson 1 builds a page from parts as well as typing one | Basics as typed HTML only |
+| Names on screen, not numbers | "Level 1" is already a heading's setting | "L2: Components", as App Builder does |
+| The switch is on Add's row | It changes only what Add offers, and the top bar is nearly full | The top bar, as App Builder does |
+| The set is kept in the browser | Opening a site never changes what's offered, and saved files stay the same | Keeping it in the saved file, as App Builder does |
+| Dragging is the same in every set | Dragging never makes a new row (only Put in a row does), so there's nothing to hide | Dragging side by side only from Layout |
+| Only a place for the AI button, at Everything | Same as App Builder | Building the button in this job |
+| Adding a card, list item or column to something already on the page works on Basics | Counts as changing what's already there | Hiding them below Components / Layout |
+
 ## Left to do
-- Join it to the screen: `src/ui/outline.js` (Add and the switch), `src/ui/preview.js` (**+**, Outlines and Boxes), `src/ui/props.js` (Box model, Put in a row).
-- `src/lesson-steps.js` reads `level`.
-- One line in each lesson, in the tutorials repo.
-- **Watch the guiding:** its ring goes round the first set of Add buttons (`.add .tiles`). Run `tests/browser/lesson-guide.test.mjs`.
-- Every new part must be given a set. A test on the branch fails if one is forgotten.
+- One `level:` line in each of the four lessons in `waypoints-tutorials` (waiting until the lessons finish changing).
+- Every new part must be given a set. A test fails if one is forgotten.

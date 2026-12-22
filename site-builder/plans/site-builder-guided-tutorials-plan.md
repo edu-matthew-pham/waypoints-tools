@@ -28,6 +28,7 @@
 5. **They wait for a pause in typing.**
 6. **Next always works.** Nothing is scored or sent.
 7. **The line at the bottom says what's left,** one thing at a time: where to look, not the answer. It replaced **Check my work** (23 Dec 2026), as an unfinished step looked like a box to tick.
+   `did:` notices what the site can't show: Preview, coming back, Save, Style, Code and Outline, while that step is open. `ask: 2` asks the step's own question as part 2, and messages about the code wait for the answer.
    `part: 2` on a check gives that numbered part its own ✓. `own: true` leaves out the words a new thing comes with. `{count}` in `say` is how many there are so far.
 8. **A step with nothing to check** has a box to tick by hand. That suits looking and comparing.
 

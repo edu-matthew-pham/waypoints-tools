@@ -1,7 +1,7 @@
 // The page as it will look. The frame shows the generated HTML and CSS and runs no scripts; everything else (outlines, the
 // picked box, + slots, drop lines) is drawn on a cover above it, so none of it can end up in the student's code. The page's
 // elements and the outline are the same tree, so walking both together says which is which without ids in the code.
-import { h } from './dom.js';
+import { h, onDoubleTap } from './dom.js';
 import { isWritten, linesToText, pageHtml, sentence, siteCss } from '../core/generate.js';
 import { pictureNamed } from '../core/pictures.js';
 import { soundNamed } from '../core/sounds.js';
@@ -10,6 +10,7 @@ import { appBySlug, appFrameHtml } from '../core/apps.js';
 import { RICH, marksIn, splitSentence } from '../core/markdown.js';
 import { formatBar } from './format.js';
 import { LAYOUTS, STARTING_WORDS, TYPES, holds, whyNot } from '../core/types.js';
+import { offers, shows } from '../core/levels.js';
 import { followLink } from '../core/pages.js';
 import { addAt, cantHold, isShared, dropAim, find, remove, setProp, splitText, walk } from '../core/tree.js';
 import { addZone, dragFrom, dragging } from './drag.js';
@@ -34,6 +35,7 @@ try { boxes = localStorage.getItem(BOX_KEY) === 'on'; } catch { /* storage block
 const WIDTHS = { full: ['Full width', ''], tablet: ['Tablet', '768px'], phone: ['Phone', '375px'] };
 let widths, sheet, showingPage = null;
 const using = () => state.view === 'preview' || isWritten(page());
+const outlinesOn = () => outlines && shows(state.set, 'outlines');
 
 export function mountPreview(area, { onExample }) {
   // (and nothing is fetched from anywhere: the preview can only show what's already here)
@@ -50,13 +52,15 @@ export function mountPreview(area, { onExample }) {
   dropMark = h('div', { class: 'dropmark', hidden: true });
   plus = h('button', { class: 'plus', type: 'button', tabindex: '-1', 'aria-label': 'Add something here', hidden: true, onclick: (e) => { e.stopPropagation(); openMenu(); } }, '+');
   menu = h('div', { class: 'slotmenu', role: 'menu', 'aria-label': 'Add here', hidden: true, onkeydown: menuKeys });
+  const openEdit = (e) => { if (!using() && !e.target.closest('.plus, ' + OURS)) startEdit(hit(e.clientX, e.clientY)); };
   cover = h('div', { class: 'cover', onpointermove: hover, onpointerleave: () => hideSlot(), onclick: (e) => {
     if (e.target.closest(OURS)) return;
     if (using()) return labelAt(frame.contentDocument.elementFromPoint(...local(e.clientX, e.clientY))) || follow(linkAt(e.clientX, e.clientY));
     if (!menu.hidden) return closeMenu();
     pick(e.target.closest('[data-handle]')?.dataset.handle || hit(e.clientX, e.clientY));
     focusPicked(); // so the outline's keys (Shift + arrows, Delete, Enter) work from here too
-  }, ondblclick: (e) => { if (!using() && !e.target.closest('.plus, ' + OURS)) startEdit(hit(e.clientX, e.clientY)); } }, marks, boxOverlay, liveApps, liveSounds, hint, box, dropMark, plus, menu);
+  }, ondblclick: openEdit }, marks, boxOverlay, liveApps, liveSounds, hint, box, dropMark, plus, menu);
+  onDoubleTap(cover, openEdit);
   empty = h('div', { class: 'empty' }, h('p', {}, h('strong', {}, 'Your page is empty.')), h('p', {}, 'Add a heading to start, or something else from the left.'),
     example = h('button', { class: 'main-button', 'data-do': 'example', onclick: onExample }, 'Start with an example'),
     h('p', { class: 'or' }, 'Or type the code yourself, with this page beside it.'), h('button', { class: 'quiet', 'data-do': 'write', onclick: startWriting }, 'Write the HTML'));
@@ -123,7 +127,7 @@ export function renderPreview() {
   styles[0].textContent = linesToText(siteCss(state.project));
   // an empty container has no height to point at, so while outlines show it gets some (here only, never in the code)
   styles[1].textContent = '.app-placeholder, .app-frame-empty { display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--text); opacity: .75; box-sizing: border-box; }';
-  if (outlines && !using()) styles[1].textContent += '.hero:empty, .text-section:empty, .card-row:empty, .card:empty, .gallery:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }';
+  if (outlinesOn() && !using()) styles[1].textContent += '.hero:empty, .text-section:empty, .card-row:empty, .card:empty, .gallery:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }';
   // something with no words would vanish, so it says what it is (here only, too)
   if (!using()) styles[1].textContent += Object.entries({ 'h1:empty, h2:empty, h3': 'heading', p: 'paragraph', li: 'list item', a: 'link', '.custom-html': 'custom HTML' }).map(([sel, what]) => `${sel}:empty { min-height: 1.6em; } :is(${sel}:empty)::before { content: "Empty ${what}"; opacity: .5; }`).join(' ');
   doc.body.replaceChildren(...[...html.body.childNodes].map((n) => doc.importNode(n, true)));
@@ -134,7 +138,7 @@ export function renderPreview() {
   for (const img of doc.images) if (!img.complete) img.onload = () => { fit(); showPicked(false); };
   example.hidden = state.project.pages.length > 1; // it's a whole site, so it would take the other pages' place
   const alone = state.view === 'preview', to = alone ? WIDTHS[width][1] : '';
-  toggle.hidden = boxesToggle.hidden = using(); widths.hidden = !alone; if (sheet.style.width !== to) sheet.style.width = to; cover.classList.toggle('using', using()); cover.classList.remove('over-link');
+  toggle.hidden = using() || !shows(state.set, 'outlines'); boxesToggle.hidden = using() || !shows(state.set, 'boxes'); widths.hidden = !alone; if (sheet.style.width !== to) sheet.style.width = to; cover.classList.toggle('using', using()); cover.classList.remove('over-link');
   howTo.textContent = alone ? 'As a visitor sees it: links and forms work. Escape goes back.' : using() ? 'Click a link or fill in a form to try it.' : 'Double-click to type. Drag to move. Shift changes where it lands.';
   howTo.title = howTo.textContent;
   renderTabs();
@@ -195,7 +199,7 @@ export function boxMetrics(id) {
 
 function drawBoxOverlay() {
   boxOverlay.replaceChildren();
-  if (!boxes || using()) return;
+  if (!boxes || using() || !shows(state.set, 'boxes')) return;
   const id = hoveredId || state.picked;
   const m = boxMetrics(id);
   if (!m) return;
@@ -282,7 +286,7 @@ function drawLiveSounds() {
 const GAP = { hero: 4, section: 4, cards: 8, card: 0, gallery: 4, footer: 4, list: 2, row: 14, column: 8 }, RIGHT = ['cards', 'row']; // (named on the right, clear of the first thing in it)
 function drawOutlines() {
   marks.replaceChildren();
-  if (!outlines || using()) return;
+  if (!outlinesOn() || using()) return;
   for (const { node } of walk(page())) {
     if (!holds(node.type) || !byId.has(node.id)) continue; // (not drawn yet: the frame is still loading)
     const bare = !node.children.length;
@@ -301,7 +305,7 @@ function outline(node, bare) {
 // What the picked thing is directly inside: a solid outline and a filled-in name (and a line down its code, in code.js)
 function markParent() {
   marks.querySelectorAll('.only-now').forEach((el) => el.remove()); marks.querySelectorAll('.parent').forEach((el) => el.classList.remove('parent'));
-  const up = state.picked && outlines && !using() && find(page(), state.picked)?.parent;
+  const up = state.picked && outlinesOn() && !using() && find(page(), state.picked)?.parent;
   if (!up || !byId.has(up.id)) return;
   const its = () => marks.querySelectorAll(`[data-mark="${up.id}"], [data-handle="${up.id}"]`);
   if (!its().length) { outline(up); its().forEach((el) => el.classList.add('only-now')); } // a list with things in it
@@ -496,7 +500,7 @@ function hover(e) {
   if (using()) return cover.classList.toggle('over-link', linkAt(e.clientX, e.clientY) != null);
   if (dragging() || edit || !menu.hidden || e.pointerType === 'touch') return;
   if (e.target === plus) return clearTimeout(leaving);
-  const s = outlines && !e.target.closest('[data-handle]') ? slotAt(e.clientX, e.clientY) : null;
+  const s = (!shows(state.set, 'outlines') || outlines) && !e.target.closest('[data-handle]') ? slotAt(e.clientX, e.clientY) : null;
   if (!s) return hideSlot();
   clearTimeout(leaving); leaving = 0;
   if (slot && slot.parent === s.parent && slot.index === s.index) return;
@@ -523,7 +527,8 @@ function hideSlot(at_once = false) {
 }
 function openMenu() {
   const parent = slot.parent ? find(page(), slot.parent).node.type : 'page', { index } = slot, into = slot.parent;
-  const choices = holds(parent).filter((type) => type !== 'navbar' && !cantHold(page(), slot.parent ? find(page(), slot.parent).node : null, { type })).flatMap((type) => (type === 'row' ? Object.entries(LAYOUTS).map(([k, l]) => [type, l.label, k]) : [[type, TYPES[type].label]]));
+  const choices = holds(parent).filter((type) => type !== 'navbar' && !cantHold(page(), slot.parent ? find(page(), slot.parent).node : null, { type })).flatMap((type) => (type === 'row' ? Object.entries(LAYOUTS).map(([k, l]) => [type, l.label, k]) : [[type, TYPES[type].label]])).filter(([type, , layout]) => offers(state.set, type, layout));
+  if (!choices.length) return;
   menu.replaceChildren(...choices.map(([type, label, layout]) => h('button', { role: 'menuitem', type: 'button', 'data-slot-add': layout || type, onclick: () => {
     closeMenu();
     commit(() => { state.picked = addAt(page(), type, into, index, layout).id; }, { message: `Added: ${label}.` });

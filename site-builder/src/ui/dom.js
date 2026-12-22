@@ -10,3 +10,27 @@ export function h(tag, attrs = {}, ...kids) {
   el.append(...kids.flat().filter((k) => k != null && k !== false));
   return el;
 }
+
+// Double-tapping on a touch screen: WebKit doesn't fire dblclick from touch taps, so watch two close touch clicks.
+export function onDoubleTap(el, fn) {
+  let touchAt = 0, last = null;
+  el.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch' && e.isPrimary) touchAt = Date.now(); });
+  el.addEventListener('click', (e) => {
+    const now = Date.now();
+    if (now - touchAt > 150) { last = null; return; }
+    if (last && now - last.t < 400 && Math.hypot(e.clientX - last.x, e.clientY - last.y) <= 30) {
+      last = null; fn(e);
+    } else last = { t: now, x: e.clientX, y: e.clientY };
+  });
+}
+
+// Put the hidden file box in the page before opening it (iPadOS Safari can drop change on a detached one), then tidy it away.
+export function pickFile(accept, onFile) {
+  document.querySelector('input[data-file-picker]')?.remove();
+  const input = h('input', { type: 'file', accept, 'data-file-picker': '', hidden: true, style: 'display:none', tabindex: '-1', 'aria-hidden': 'true' });
+  const clean = () => input.remove();
+  input.addEventListener('change', () => { const [file] = input.files; clean(); if (file) onFile(file); }, { once: true });
+  input.addEventListener('cancel', clean, { once: true });
+  document.body.append(input);
+  input.click();
+}

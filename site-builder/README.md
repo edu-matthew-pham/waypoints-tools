@@ -167,7 +167,8 @@ marks that piece. How to write for the panel: `roadmap/site-builder-lessons.md` 
 
 A step ticks itself when its `tool` has a `check` (the words it can use are at the top of `src/core/lesson-checks.js`). It reads the
 site, so any way of getting there counts, and it waits for a pause in typing. Without a check, students tick the step themselves.
-Next always works either way. A saved file carries the lesson, step and ticks: open it in the same lesson to carry on.
+The words it can use also cover things students do (`did: preview`), and a step's `ask: 2` puts its own question in part 2. A lesson that says `from:` opens with their page
+from that lesson. Next always works either way. A saved file carries the lesson, step and ticks: open it in the same lesson to carry on.
 
 A step's `tool` can also have a `guide`: the place for each numbered part, named by the lesson (`src/core/lesson-guide.js`). A ring goes
 round it if it's on the screen; if not, there's no ring. It only points: it never changes the site, scrolls or locks anything.

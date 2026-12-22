@@ -9,13 +9,13 @@ A tool for making small websites from parts, where the HTML and CSS are always i
 Builder's sister tool: App Builder is for input, logic and data; Site Builder is for structure, pages and design. Beginners come
 first. Later it should also suit experienced developers who want a quick prototype.
 
-- **Live:** 0.31.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
+- **Live:** 0.32.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
 - **How it works:** `README.md`. **What each version added:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/site-builder/`. How to write one: `roadmap/site-builder-lessons.md` there.
 
 | Plan | What it covers |
 |---|---|
-| `plans/site-builder-levels-plan.md` | Showing only the parts a lesson needs. Agreed, started, not on `main` |
+| `plans/site-builder-levels-plan.md` | Showing only the parts a lesson needs. Built (0.32.0); `level:` in lessons waits for lesson changes |
 | `plans/site-builder-guided-tutorials-plan.md` | The lesson panel, ticks, guiding, link tests |
 | `plans/site-builder-layout.md` | What goes where on the screen, and why. Built |
 | `plans/site-builder-test-report-3.md` | 18 problems found in 0.28.0, and what became of each |
@@ -89,7 +89,12 @@ Matthew made or agreed these.
 - **Whoever merges second takes the next version number.** Check `src/version.js` on `main` just before merging.
 - **Try your branch with the other person's before either merges.** It has caught problems that neither branch had alone.
 
+- **Look at a branch on GitHub, and at who has the job, before carrying on.** Levels was passed to another assistant while the first still had the branch open.
+- **The branch `site-builder-lesson-1` also changes `src/ui/preview.js`,** so whoever merges that later needs to combine it with the levels changes in `preview.js`.
+
 **In the code**
+- **Dragging never makes a new row.** It can put something into a row that's there. Only *Put in a row* makes one. The first levels plan had this wrong.
+- **A card, list item and column aren't in Add.** They only go inside one kind of part, so a rule about "what Add offers" has to say what happens to them.
 - **Copy a project before keeping it to compare with.** The lesson's starter was the same object that was being edited, so "has it changed?" was always no. Use `structuredClone`.
 - **Clicks inside the preview don't reach the page,** as it's a frame. Listen for changes to the project instead.
 - **`state.key` is new on every visit.** To recognise a site after a refresh, compare with the key it was last saved under.
@@ -120,7 +125,7 @@ npx playwright install chromium    # once
 npm run test:browser               # about 5 minutes; set CHROMIUM_PATH to use an installed Chrome
 node --test tests/browser/lesson-guide.test.mjs    # one file
 ```
-At 0.31.0: 153 core tests and 124 browser tests pass.
+At 0.32.0: 163 core tests and 129 browser tests pass.
 
 1. **One branch for each job.** Show Matthew a mock-up first of anything people will see.
 2. **While building:** the core tests, and the browser test for the part you're changing.
@@ -130,32 +135,27 @@ At 0.31.0: 153 core tests and 124 browser tests pass.
    works. That can go in once every test passes; tell him afterwards.
 6. **After merging,** check the version number in the live page's top bar. It only shows in a wide window.
 
-`tests/lessons/same-page-two-ways.json` is a copy of Lesson 1, so its tests don't need the internet. If Lesson 1's steps, checks or guide change, copy it in again.
+The copies in `tests/lessons/` mean the tests don't need the internet. `type-your-first-page.md` and `built-second.md` (*Same page, two ways*) are the first two lessons: if their steps, checks or guide change, copy them in again. `same-page-two-ways.json` is the first lesson as it was until 0.32.0, kept because many tests are written on it.
 
 **Keep the handoff true:** update this file and the plan you worked on in the same branch as the change.
 
 ## Where it's up to
 - **Tutorials `main`:** Lessons 1 to 4. All four open in 0.31.0 with their steps showing. **Published:** only Lesson 1, in an earlier version without its guide.
 - **Next is a full publish** of the tutorials site, with these lessons and App Builder 2.8.8. **Ask Matthew before any full publish.**
-- **Tried in WebKit,** Safari's engine, on Windows (0.29.0). Lesson 1 worked from start to finish. The problems it found are the first thing in *What's left*.
+- **Tried in WebKit,** Safari's engine, on Windows (0.29.0, fixed on 0.31.0). Lesson 1 worked from start to finish; Backspace in the outline, touch double-tap, OGG filtering and attached file inputs are fixed.
+- **Still needs a real iPad:** audio playback and uploads, HEIC photos, Safari's file picker and Save/Export sheets, software keyboard height over overlays (`.fbar`, `.linkbox`, lesson tick), native touch selection callouts over `.fbar`, real touch scroll/drag inertia, and IndexedDB `Blob` storage.
 - **Not tested:** real beginners, a real iPad, tablet or trackpad, Safari itself, Firefox, a screen reader, and Chrome's own Save box.
 
 ## What's left
-**Problems from `WEBKIT-REPORT.md`, not fixed yet**
-- **Backspace in the outline can leave Site Builder** by going back a page. The worst of them: fix this first (*suggested*).
-- **Double-tapping on a touch screen** doesn't open words for typing or rename a page tab.
-- **OGG sounds are offered,** but Safari can't play them.
-
 **From the lesson review** (`roadmap/site-builder-lesson-review.md` in the tutorials repo has every decision and why)
-- **Built on the branch `site-builder-lesson-1`,** not merged: one-at-a-time guiding with labels, ✓ on each part, what's left, own words, and the first heading as Level 1. Its lesson, *Make your first page*, is on the tutorials branch `site-builder-first-page`. Matthew tests it first.
-- **Check before merging:** the first heading is now Level 1, so in *Same page, two ways* part 3 of *Build your page* is done as soon as they add one. That step goes when the lesson becomes Lesson 2.
-- **Next:** Lesson 2 opens with the page from Lesson 1, and a built page can be copied as a typed one; marks in the code; **Show me** on open steps; **Same as page name** for the browser tab.
+- **Built on the branch `site-builder-lesson-1`** as 0.33.0, with the first two lessons on the tutorials branch `site-builder-first-page`. Matthew tries it before it's merged.
+- **Merge the tool first.** The new lessons won't open in an older one.
+- **Next:** **Show me** on open steps, **Same as page name** for the browser tab, exact typing with **Put this in**, then the panel's consistency with App Builder's.
 
 **Agreed.** *The order is suggested*, so check it with Matthew
-1. **Levels.** Branch `site-builder-levels` has `src/core/levels.js` and its tests, not joined to the screen. See its plan. Show him before merging.
-2. **Guiding for Lesson 1's other steps.** Only *Build your page* has it. He wants to say so first.
-3. **Link tests:** a check that a visitor can really get from one page to another. Needed before the first lesson with links between pages. See the guided tutorials plan.
-4. **Folders for pictures and sounds** in the Choose windows, and the same windows on built pages, so sounds can be added there too (number 18 in the test report).
+1. **Link tests:** a check that a visitor can really get from one page to another. Needed before the first lesson with links between pages. See the guided tutorials plan.
+2. **Folders for pictures and sounds** in the Choose windows, and the same windows on built pages, so sounds can be added there too (number 18 in the test report).
+3. **Add `level:` to the last three lessons** in `waypoints-tutorials` once the lesson redesign settles.
 
 **Agreed, not scheduled**
 - Share a site by link, as App Builder does. Sites with uploads are shared as a file.

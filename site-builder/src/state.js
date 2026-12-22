@@ -3,14 +3,39 @@ import { cssInUse, cssNews } from './core/generate.js';
 import { settle, sharedBefore } from './core/shared.js';
 import { exampleProject, find, linkShared, newProject, packed, readProject, uid } from './core/tree.js';
 
+import { EVERYTHING, fromAddress, homeSet, readSet } from './core/levels.js';
 import { lessonLink } from './lesson-link.js';
 
 const OWN = 'site-builder.project', KEY = lessonLink?.id ? 'site-builder.lesson.' + lessonLink.id : OWN; // a lesson keeps its own site
+const SET_KEY = KEY + '.set', address = fromAddress(location.search);
+const kept = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+const keepText = (key, text) => { try { localStorage.setItem(key, text); } catch { /* this visit only */ } };
+let lessonLevel = null;
 const listeners = [];
 export const onChange = (fn) => listeners.push(fn);
 const tell = (what) => listeners.forEach((fn) => fn(what));
 
-export const state = { project: newProject(), picked: null, pageId: null, key: uid(), view: 'edit', notice: '', message: '', css: '', saved: true, settings: 'page' }; // settings: with nothing picked, whose are on the right, this 'page' or the whole 'site'; key: which site this is, for this visit; css: what the last change did to style.css
+export const state = { project: newProject(), picked: null, pageId: null, key: uid(), view: 'edit', notice: '', message: '', css: '', saved: true, settings: 'page',
+  set: address.locked ? homeSet(address) : (address.set ?? readSet(kept(SET_KEY)) ?? EVERYTHING), locked: address.locked }; // settings: with nothing picked, whose are on the right, this 'page' or the whole 'site'; key: which site this is, for this visit; css: what the last change did to style.css; set: which parts are offered (1-4)
+export function chooseSet(n) {
+  if (state.locked) return;
+  const next = readSet(n) ?? EVERYTHING;
+  if (next === state.set) return;
+  state.set = next;
+  if (!address.set) keepText(SET_KEY, String(next));
+  tell('set');
+}
+export function applyLessonLevel(level) {
+  lessonLevel = readSet(level);
+  const wanted = homeSet(address, lessonLevel);
+  if (state.locked || (!address.set && !readSet(kept(SET_KEY)))) {
+    if (state.set !== wanted) { state.set = wanted; tell('set'); }
+  }
+}
+function resetSet() {
+  if (!address.set) try { localStorage.removeItem(SET_KEY); } catch { /* this visit only */ }
+  state.set = homeSet(address, lessonLevel);
+}
 export const page = () => state.project.pages.find((p) => p.id === state.pageId) || state.project.pages[0]; // the one being worked on
 export const pickedNode = () => (state.picked && find(page(), state.picked)?.node) || null;
 
@@ -74,8 +99,6 @@ export const inLesson = KEY !== OWN;
 // A template, the example or a lesson's start isn't theirs until they change it, so it takes no place in Recent. What it was like when
 // it opened is kept, for after a refresh
 const START = KEY + '.start', LESSON = KEY + '.lesson';
-const kept = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
-const keepText = (key, text) => { try { localStorage.setItem(key, text); } catch { /* this visit only */ } };
 let start = kept(START), lesson = null; try { lesson = JSON.parse(kept(LESSON)); } catch { /* as if it's new */ } // lesson: { name, page: does it open with a page made for it? }
 const startsAs = (project) => { start = JSON.stringify(packed(project)); keepText(START, start); };
 export const theirs = (project) => hasWork(project) && JSON.stringify(packed(project)) !== start;
@@ -91,6 +114,7 @@ function swap(project, message, { key = uid(), without = null, after = '' } = {}
   commit(() => { state.project = project; state.picked = null; state.pageId = null; state.key = key; }, { message: message + (inRecent ? ' The site you had is in Recent.' : '') + after });
 }
 export function startNew() {
+  resetSet();
   const project = newProject(); if (lesson) project.name = lesson.name;
   swap(project, 'New site.', { after: lesson?.page ? ' To get the lesson’s page back, press Undo or choose Start the lesson again.' : '' });
 }
@@ -111,7 +135,7 @@ export function bringFrom(name) {
     return project.pages[0].html?.trim() ? project : null;
   } catch { return null; }
 }
-export const startAgain = (project) => { swap(project, 'Started again.'); lessonStarts(project); };
+export const startAgain = (project) => { resetSet(); swap(project, 'Started again.'); lessonStarts(project); };
 // Saved to a file: nothing in the project changed, only what the top bar says
 export function tellSaved(message) { state.message = message; state.css = ''; tell('saved'); }
 export const startExample = () => commit(() => { state.project = exampleProject(); state.picked = null; startsAs(state.project); }, { message: 'An example to change however you like.' });

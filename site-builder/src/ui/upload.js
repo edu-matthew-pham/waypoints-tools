@@ -1,6 +1,6 @@
 // Pick a picture file from the device, resize photos to at most 800 px (and re-encode PNG/JPEG/WebP through a canvas
 // so camera EXIF/GPS metadata is always stripped; GIFs stay untouched so animations play).
-import { h } from './dom.js';
+import { pickFile } from './dom.js';
 import { available } from '../media.js';
 
 const MAX_SIDE = 800;
@@ -9,9 +9,7 @@ const mbText = (n) => `${Math.round(n / 1e6)} MB`;
 const dataBytes = (url) => Math.round((url.length - url.indexOf(',') - 1) * 0.75);
 
 export function pickPicture(onReady, notify) {
-  const input = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp' });
-  input.addEventListener('change', () => { if (input.files[0]) readPicture(input.files[0], onReady, notify); });
-  input.click();
+  pickFile('image/png,image/jpeg,image/gif,image/webp', (file) => readPicture(file, onReady, notify));
 }
 const HEIC = /\.hei[cf]$/i; // what iPhones take. Most browsers can't open one (Safari can, and then it's saved as a PNG like any other)
 export const looksLikePicture = (file) => file.type.startsWith('image/') || HEIC.test(file.name);
