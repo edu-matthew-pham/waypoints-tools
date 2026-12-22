@@ -33,7 +33,7 @@ test('Lesson 1 from start to finish: each step ticks itself once it’s done, an
   await p.click('[data-do=step-next]'); assert.equal(await title(p), 'Build your page'); assert.match(await says(p), /isn’t a page made from parts/);
   await p.click('[data-do=add-page]'); await p.keyboard.type('Mine'); await p.keyboard.press('Enter');
   const add = async (part, words) => { await p.click(`.tile[data-add=${part}]`); if (words) { await p.keyboard.press('Control+a'); await p.keyboard.type(words); } await p.keyboard.press('Escape'); };
-  await add('heading', 'Biscuit'); assert.match(await says(p), /isn't on Built yet/); await add('paragraph', 'A dog.'); await add('image'); await add('heading', 'What he needs'); await add('list');
+  await add('heading', 'Biscuit'); assert.match(await says(p), /from Home is missing/); await add('paragraph', 'A dog.'); await add('image'); await add('heading', 'What he needs'); await add('list');
   assert.match(await says(p), /isn't Level 1/); await p.locator('.tree [data-tag=h2]').first().click(); await p.selectOption('.props [name=level]', '1');
   assert.match(await says(p), /Count the items/); await item(p); await ticked(p, '110000');
 
