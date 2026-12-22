@@ -9,6 +9,6 @@ when a second tool needs it, not before. Plain JavaScript modules, no dependenci
 | `media.js` | `media:<id>` references, object URL registry, and `data:` URL <-> bytes helpers | Site Builder (uploads); App Builder to switch over next |
 | `media-store.js` | IndexedDB file store factory with 24-hour tidy-up and `data:` URL fallback | Site Builder (uploads); App Builder to switch over next |
 | `lesson.js` | finds a Waypoints lesson from a link, and reads the lesson file: sections, settings, hints, goals, quiz. No DOM; pass in `js-yaml` | App Builder (guided tutorials), Site Builder (lesson card) |
-| `lesson-text.js` | a lesson's words as elements, never as HTML. `{ full: true }` adds tables and code blocks | App Builder (guided tutorials), Site Builder (lesson card, `full`) |
+| `lesson-text.js` | a lesson's words as elements, never as HTML. `{ full: true }` adds tables, code blocks and lists with more in them; `button` can draw bold button names as buttons | App Builder (guided tutorials), Site Builder (lesson card, `full`) |
 
 `zip.js` is tested by `app-builder/tests/zip.test.js`, and `lesson.js` by `app-builder/tests/shared-lesson.test.js`. Changes here run both tools' checks.

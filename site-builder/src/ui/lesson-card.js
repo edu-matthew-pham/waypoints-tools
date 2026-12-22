@@ -3,6 +3,7 @@
 // Back and Next always work. Ticks are the student's own for now, and stay once made.
 import { h } from './dom.js';
 import { markdown } from '../../../shared/lesson-text.js';
+import { buttonLook } from './lesson-buttons.js';
 import { isWritten } from '../core/generate.js';
 import { openSettings, page, state } from '../state.js';
 
@@ -41,7 +42,7 @@ function draw() {
   if (folded) return card.replaceChildren(h('header', {}, folder), dots, h('span', {}, `${count}: ${s.title}`));
   const tick = h('input', { type: 'checkbox', name: 'step-done', checked: done.has(s.key), onchange: () => { if (tick.checked) done.add(s.key); else done.delete(s.key); keep(); draw(); card.querySelector('[name=step-done]').focus(); } });
   const was = card.querySelector('main')?.scrollTop, same = card.dataset.step === s.key; card.dataset.step = s.key;
-  const main = h('main', {}, hinting && hintBox(s), s.part && h('p', { class: 'part' }, s.part), h('h2', { tabindex: '-1' }, s.title), dots, h('div', { class: 'words' }, markdown(s.body, { full: true })), startAgain(), leave());
+  const main = h('main', {}, hinting && hintBox(s), s.part && h('p', { class: 'part' }, s.part), h('h2', { tabindex: '-1' }, s.title), dots, h('div', { class: 'words' }, markdown(s.body, { full: true, button: buttonLook })), startAgain(), leave());
   card.replaceChildren(h('header', {}, h('b', {}, count), s.hints.length ? h('button', { type: 'button', 'data-do': 'hint', 'aria-expanded': String(hinting), onclick: () => { hinting = !hinting; draw(); card.querySelector('[data-do=hint]').focus(); card.querySelector('main').scrollTop = 0; } }, '💡 Hint') : null, folder), main,
     h('label', { class: 'tick' }, tick, h('span', {}, s.done)), // always in view, however long the step is
     h('footer', {}, h('button', { type: 'button', 'data-do': 'step-back', disabled: !at, onclick: () => go(at - 1) }, 'Back'), at < steps.length - 1 ? h('button', { type: 'button', class: done.has(s.key) ? 'main-button' : '', 'data-do': 'step-next', onclick: () => go(at + 1) }, 'Next') : h('span', {}, done.size === steps.length ? 'All done' : 'Last step')));
@@ -50,7 +51,7 @@ function draw() {
 // One at a time, as on the lesson's page
 function hintBox(s) {
   const used = Math.min(hints.get(s.key) || 1, s.hints.length);
-  return h('div', { class: 'hints', role: 'status' }, s.hints.slice(0, used).map((t) => h('div', {}, markdown(t, { full: true }))), used < s.hints.length && h('button', { type: 'button', 'data-do': 'another-hint', onclick: () => { hints.set(s.key, used + 1); draw(); card.querySelector('[data-do=hint]').focus(); } }, 'Another hint'));
+  return h('div', { class: 'hints', role: 'status' }, s.hints.slice(0, used).map((t) => h('div', {}, markdown(t, { full: true, button: buttonLook }))), used < s.hints.length && h('button', { type: 'button', 'data-do': 'another-hint', onclick: () => { hints.set(s.key, used + 1); draw(); card.querySelector('[data-do=hint]').focus(); } }, 'Another hint'));
 }
 function startAgain() {
   const b = h('button', { type: 'button', class: 'quiet', 'data-do': 'lesson-again', onclick: () => {
