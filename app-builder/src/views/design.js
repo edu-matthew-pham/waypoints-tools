@@ -561,7 +561,8 @@ export function initDesign(root) {
         h('span', {}, 'Fill available space')),
     ] : [];
 
-    props.replaceChildren(
+    // replaceChildren writes a left-out part as the word "null", so the empty ones are dropped first.
+    props.replaceChildren(...[
       h('h3', {}, obj.name, h('small', {}, ` ${kindLabel(obj, OBJECT_KINDS[obj.kind]?.label ?? obj.kind)}${obj.instances.length > 1 ? ` · copy ${n} of ${obj.instances.length}` : ''}`)),
       ...(['slider', 'shape', 'list', 'table', 'dropdown', 'container', 'tabs', 'repeater', 'chart', 'lineargraph'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
       inFlow
@@ -578,7 +579,7 @@ export function initDesign(root) {
       h('div', { class: 'btn-row' },
         showCopies || obj.instances.length > 1 ? h('button', { class: 'btn', 'data-ab': 'duplicate', onclick: () => { const c = duplicateInstance(obj, inst, sizeOf(S.project)); S.selId = c.id; hooks.commit(); } }, 'Duplicate (new copy)') : null,
         h('button', { class: 'btn danger', 'data-ab': 'delete', onclick: () => confirmDeleteObject(screen(), obj, inst) }, 'Delete')),
-    );
+    ].flat().filter(Boolean));
   }
 
   // An Embed: one of the app's web pages (paste HTML or upload a .html file) or a link to a website.
