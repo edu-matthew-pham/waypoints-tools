@@ -98,6 +98,8 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
   through the templates can't push out their own site. Each lesson has a Recent of its own, its site has the lesson's name, and New there says
   how to get its page back. A typed page's Preview and Full screen use the whole width beside a lesson. Double-clicking words selects them
   only while they're the ones the thing came with; otherwise the caret goes to the end. A new list opens ready to type in.
+- **0.30.0** Guiding: a ring round the place a lesson names for the part of a step they're on (`src/ui/guide.js`), so far for Lesson 1's
+  Build your page. It only points, and **Guide** in the lesson panel turns it off.
 
 ## Next (v1)
 - Read aloud
