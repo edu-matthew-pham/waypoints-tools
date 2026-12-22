@@ -1,4 +1,5 @@
 // Choosing an App Builder file (.app.json, .app.zip, or standalone exported .html) to embed in a Site Builder page.
+import { pickFile } from './dom.js';
 import { readZip, isZip } from '../../../shared/zip.js';
 import { bytesToDataUrl, IMAGE_TYPE } from '../../../shared/media.js';
 import { extractAppProjectFromHtml, parseAppJson } from '../core/apps.js';
@@ -50,12 +51,7 @@ export async function readAppUploadBytes(bytes, fileName = 'my-app') {
 }
 
 export function pickAppFile(onDone, onError) {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = '.json,.zip,.html';
-  input.onchange = async () => {
-    const file = input.files?.[0];
-    if (!file) return;
+  pickFile('.json,.zip,.html', async (file) => {
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
       const res = await readAppUploadBytes(bytes, file.name);
@@ -63,6 +59,5 @@ export function pickAppFile(onDone, onError) {
     } catch (e) {
       onError(e?.message || 'That file couldn’t be read as an App Builder app.');
     }
-  };
-  input.click();
+  });
 }

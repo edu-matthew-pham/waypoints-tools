@@ -1,6 +1,6 @@
 // Save, Open and Recent. Where the browser allows it (Chrome, Edge), Save asks where once and then updates that same file;
 // elsewhere it downloads a file each time. Each open site has a key, so Undo after opening another can't save over its file.
-import { h } from './dom.js';
+import { h, pickFile } from './dom.js';
 import { MOST, saveName, saveText, savesAsZip, sizeNote } from '../core/file.js';
 import { walk } from '../core/tree.js';
 import { brief } from '../core/types.js';
@@ -62,8 +62,7 @@ export async function open() {
     try { [handle] = await window.showOpenFilePicker({ types: OPEN_TYPES }); } catch (e) { if (e?.name === 'AbortError') return; }
     if (handle) return read(await handle.getFile(), handle);
   }
-  const input = h('input', { type: 'file', accept: '.json,.zip,.html', onchange: () => input.files[0] && read(input.files[0]) });
-  input.click();
+  pickFile('.json,.zip,.html', (file) => read(file));
 }
 async function read(file, handle) {
   let result;
