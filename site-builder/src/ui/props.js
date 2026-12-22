@@ -6,6 +6,7 @@ import { TYPES, describe, holds } from '../core/types.js';
 import { PICTURES } from '../core/pictures.js';
 import { COLOURS, CORNERS, HEADINGS, STYLES, changed, choose, lookVars, mainShows } from '../core/looks.js';
 import { find, putInRow, removeRow, rowPartners, setProp } from '../core/tree.js';
+import { toChange } from '../core/starters.js';
 import { footersReplaced } from '../core/shared.js';
 import { commit, page, pickedNode, say, state } from '../state.js';
 import { addNode } from './outline.js';
@@ -99,6 +100,7 @@ export function renderProps(force = false) {
       textField('Page title', 'title', () => p.title, (v) => commit(() => { page().title = v; }, { key: 'title' }), 'Shown on the browser tab and in search results.'),
       h('h2', { class: 'whole' }, 'Whole site'),
       textField('Site name', 'name', () => state.project.name, (v) => commit(() => { state.project.name = v; }, { key: 'name' }), 'Used to name your download.'),
+      state.project.starter?.hidden && toChange(state.project)?.some((i) => i.places.length) ? h('button', { type: 'button', 'data-do': 'show-first', onclick: () => { commit(() => { delete state.project.starter.hidden; }); renderProps(true); } }, 'Show what to change first') : '',
       ...lookFields());
   }
   delete area.dataset.page;

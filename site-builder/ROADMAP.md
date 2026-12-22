@@ -37,13 +37,15 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.10.0** One layout for every page: Outline and Code are tabs on the left, full screen is on the Code tab, Preview is beside the
   page tabs, and settings have the right side to themselves.
 
+- **0.11.0** Templates: six finished sites to edit, with a list of the sample words to change first.
+
 ## Next (v1)
 - Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now
 - A layout view: the space each thing takes, with its padding and margin
 - A Markdown block that shows the HTML it becomes; read aloud
 - Gallery, text section, table, form
 - More layouts as they're asked for; box-model panel
-- Starter sites; section styles (plain, tinted, solid); a few open-licence fonts in the download; calmer pictures; picture uploads, the library and web links
+- Section styles (plain, tinted, solid); a few open-licence fonts in the download; calmer pictures; picture uploads, the library and web links
 - My components (a shared look through a class); share by link; Google Drive; a zip file once pictures can be uploaded; learning and clean export; levels
 - App Builder apps in a page (`../app-builder/app-player.js`)
 

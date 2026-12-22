@@ -188,6 +188,37 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .empty button { pointer-events: auto; }
 
 .right { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-left: 1px solid var(--line); }
+/* Sample words to change, from a template: the list, and a dashed box round each on the page */
+.yours-list { flex: none; max-height: 48%; overflow-y: auto; padding: 12px 14px 8px; background: #fffaeb; border-bottom: 1px solid var(--line); }
+.yours-head { display: flex; justify-content: space-between; align-items: baseline; }
+.yours-head h2 { margin: 0; }
+.yours-head span, .yours-list small { color: #635c48; font-size: 0.929rem; }
+.yours-list ul { list-style: none; margin: 6px -6px 4px; padding: 0; }
+.yours-list li button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 4px 6px; border-color: transparent; background: none; text-align: left; }
+.yours-list li button.now { background: #ffedb8; }
+.yours-list li button.done { opacity: 1; color: #635c48; }
+.yours-list li small { margin-left: auto; white-space: nowrap; }
+.yours-list i { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid #8a7433; border-radius: 50%; font: 700 12px/1 system-ui; color: #fff; }
+.yours-list .done i { background: var(--land); border-color: var(--land); }
+.sample { position: absolute; border: 2px dashed #d99a00; border-radius: 5px; background: #ffcf401f; }
+
+/* A window over the tool: Templates */
+.window { width: min(880px, 94vw); max-height: 92vh; padding: 0; border: 0; border-radius: 12px; background: var(--panel); color: inherit; box-shadow: 0 12px 40px #0005; overflow-y: auto; }
+.window::backdrop { background: #1c233366; }
+.window-in { padding: 16px 20px 20px; }
+.window header { display: flex; justify-content: space-between; align-items: center; }
+.window h2 { font-size: 1.2rem; margin: 0; }
+.templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-top: 14px; }
+.template { position: relative; display: flex; flex-direction: column; padding-bottom: 9px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.template:hover, .template:focus-within { border-color: var(--accent); }
+.template button { padding: 7px 10px 0; border: 0; background: none; text-align: left; font-weight: 600; }
+.template button::after { content: ''; position: absolute; inset: 0; } /* the whole card can be pressed */
+.template button:focus-visible { outline: none; }
+.template button:focus-visible::after { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: inherit; }
+.template span { padding: 0 10px; color: var(--muted); font-size: 0.929rem; line-height: 1.4; }
+.thumb-page { height: 150px; overflow: hidden; border-bottom: 1px solid var(--line); }
+.thumb-page iframe { display: block; width: 768px; height: 500px; border: 0; transform-origin: 0 0; pointer-events: none; }
+
 .props { flex: 1; min-height: 0; padding: 12px 14px; overflow-y: auto; }
 .props > button { margin-top: 12px; }
 .field { margin: 12px 0 0; padding: 0; border: 0; }

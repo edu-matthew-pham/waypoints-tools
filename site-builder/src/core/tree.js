@@ -2,6 +2,7 @@
 // and return the moved or added node, or null with nothing changed.
 //
 //   { tool: 'site-builder', version: 3, name, look, navbar?, footer?, pages: [{ id, name, file, title, children: [node] }] }
+//   starter: { id, hidden? }, if it was made from a template (starters.js): which one, and whether its list is hidden
 //   navbar, footer: nodes that are the same on every built page (see shared.js). A page with menu: false isn't in the navbar.
 //   A page the student writes by hand has its HTML too: { …, html: '<h1>…' }, and no children.
 //   node: { id, type, props, children? }     (children only on types that hold something)
@@ -306,6 +307,7 @@ export function readProject(data) {
   const text = (v, or) => (typeof v === 'string' ? v : or);
   const own = (list) => nodes(list, 'page', new Set()).filter((n) => !isShared(n)), one = (n, type) => { const [x] = n?.type === type ? nodes([n], 'page', new Set()) : []; return x && isShared(x) ? x : null; };
   return linkShared({ tool: 'site-builder', version: VERSION, name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'),
+    ...(typeof data.starter?.id === 'string' && /^[a-z-]{1,40}$/.test(data.starter.id) ? { starter: { id: data.starter.id, ...(data.starter.hidden === true ? { hidden: true } : {}) } } : {}),
     pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: file(p, i), title: text(p?.title, 'My site'), ...(p?.menu === false ? { menu: false } : {}),
       ...(typeof p?.html === 'string' ? { html: p.html.replace(/\r\n?/g, '\n').slice(0, 200000), children: [] } : { children: own(p?.children) }) })) });
 }

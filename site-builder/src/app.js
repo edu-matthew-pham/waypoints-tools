@@ -6,6 +6,9 @@ import { showPickedCode } from './ui/code.js';
 import { focusFull, mountPanels, openCode, renderPanels } from './ui/panels.js';
 import { renderWrite } from './ui/write.js';
 import { mountProps, renderProps } from './ui/props.js';
+import { mountYours, renderYours } from './ui/yours.js';
+import { templatesButton } from './ui/templates.js';
+import { toChange } from './core/starters.js';
 import { dragging } from './ui/drag.js';
 import { hasFile, open, recentButton, save, savedNote } from './ui/files.js';
 import { canRedo, canUndo, load, onChange, page, redo, say, setView, startExample, startNew, state, undo, watchTabs } from './state.js';
@@ -20,8 +23,9 @@ function exportSite() {
   const a = h('a', { href: url, download: zipName(state.project) });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  const bad = brokenLinks(state.project);
-  say('Downloaded the finished website. Unzip it, then open index.html. To keep editing here, use Save.' + (bad.length ? ` ${bad.length === 1 ? 'One link won’t' : bad.length + ' links won’t'} work: look on ${[...new Set(bad.map((l) => l.page.name))].slice(0, 3).join(', ')}.` : ''));
+  const bad = brokenLinks(state.project), sample = (toChange(state.project) || []).filter((i) => i.places.length).map((i) => i.label);
+  say('Downloaded the finished website. Unzip it, then open index.html. To keep editing here, use Save.' + (bad.length ? ` ${bad.length === 1 ? 'One link won’t' : bad.length + ' links won’t'} work: look on ${[...new Set(bad.map((l) => l.page.name))].slice(0, 3).join(', ')}.` : '')
+    + (sample.length ? ` The template’s sample words are still in: ${sample.join(', ')}.` : ''));
 }
 
 const undoB = h('button', { 'data-do': 'undo', title: 'Undo (Ctrl + Z)', onclick: undo }, 'Undo');
@@ -38,15 +42,15 @@ try { look(localStorage.getItem(LOOK) || ''); } catch { /* standard */ }
 const words = h('span', { role: 'status' }), see = h('button', { type: 'button', 'data-do': 'see-css', onclick: () => { if (state.view === 'preview') setView('edit'); openCode('css'); clear(); } }, 'See them');
 const message = h('div', { class: 'message', hidden: true }, words, see);
 const left = h('section', { class: 'left', 'aria-label': 'Outline and code' }), middle = h('section', { class: 'middle', 'aria-label': 'The page' });
-const props = h('div', { class: 'props' }), right = h('section', { class: 'right', 'aria-label': 'Settings' }, props);
+const props = h('div', { class: 'props' }), yours = h('div', { class: 'yours-list', role: 'group', 'aria-label': 'Change these first', hidden: true }), right = h('section', { class: 'right', 'aria-label': 'Settings' }, yours, props);
 const app = document.getElementById('app');
 app.append(
   h('header', { class: 'top' }, h('h1', {}, 'Site Builder'), h('span', { class: 'tag' }, 'prototype'), h('span', { class: 'version' }, VERSION),
-    h('button', { 'data-do': 'new', title: 'Start a new site', onclick: startNew }, 'New'), h('button', { 'data-do': 'open', title: 'Open a site you saved (Ctrl + O)', onclick: open }, 'Open'), recentButton(), saveB, saveAsB, undoB, redoB, saved, reading,
+    h('button', { 'data-do': 'new', title: 'Start a new site', onclick: startNew }, 'New'), templatesButton(), h('button', { 'data-do': 'open', title: 'Open a site you saved (Ctrl + O)', onclick: open }, 'Open'), recentButton(), saveB, saveAsB, undoB, redoB, saved, reading,
     h('button', { class: 'main-button', 'data-do': 'export', title: 'The finished website: HTML, CSS and pictures, as a zip. It can’t be opened here again; use Save for that.', onclick: exportSite }, 'Export website')),
   left, middle, right, message);
 
-mountPanels(left); mountPreview(middle, { onExample: () => { startExample(); focusPicked(); } }); mountProps(props);
+mountPanels(left); mountPreview(middle, { onExample: () => { startExample(); focusPicked(); } }); mountProps(props); mountYours(yours);
 
 let fade;
 function clear() { state.message = state.css = ''; words.textContent = state.notice; message.hidden = !state.notice; }
@@ -62,7 +66,7 @@ function render(what) {
   app.dataset.view = state.view; // everything, only the code, or only the page
   if (what === 'view') { renderPreview(); renderPanels(); showPicked(); return; }
   if (what === 'project' || what === 'page') { app.classList.toggle('by-hand', isWritten(page())); renderWrite(); renderPreview(); renderPanels(); }
-  renderOutline(); renderProps(); showPicked(!dragging()); showPickedCode(); // (the preview mustn't scroll away from what's just been lifted)
+  renderYours(); renderOutline(); renderProps(); showPicked(!dragging()); showPickedCode(); // (the preview mustn't scroll away from what's just been lifted)
   undoB.disabled = !canUndo(); redoB.disabled = !canRedo();
 }
 onChange(render);
@@ -70,7 +74,7 @@ onChange(render);
 // Escape goes back from Preview and from full screen. In the typing box the first one only leaves the box, as that's what
 // Escape means there; the next leaves full screen. (Caught on the way down, so the box doesn't also wait for a Tab.)
 addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || e.isComposing || state.view === 'edit' || document.querySelector('.menu:not([hidden])')) return;
+  if (e.key !== 'Escape' || e.isComposing || state.view === 'edit' || document.querySelector('.menu:not([hidden]), dialog[open]')) return;
   e.stopPropagation();
   if (e.target.matches?.('.typing')) return focusFull();
   const from = state.view;

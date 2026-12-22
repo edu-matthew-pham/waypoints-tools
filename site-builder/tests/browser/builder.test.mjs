@@ -843,3 +843,38 @@ test('the Navbar tile, dragged anywhere, lands at the top; a second one isn’t 
   const a = await q.locator('.tile[data-add=navbar]').boundingBox(), b = await q.locator('.sheet').boundingBox(); await q.mouse.move(a.x + 20, a.y + 10); await q.mouse.down(); await q.mouse.move(b.x + 200, b.y + 100); await q.mouse.move(b.x + 210, b.y + 120); await q.mouse.up();
   assert.equal(await frame(q).locator('nav.navbar').count(), 1); assert.deepEqual([...p.errors, ...q.errors], []);
 });
+
+test('Templates: choose one, change its sample words from the list, and none of it reaches the code', async () => {
+  const p = await open({ example: true });
+  await p.click('[data-do=templates]'); assert.equal(await p.locator('.template').count(), 6);
+  await p.frameLocator('.thumb-page iframe >> nth=1').locator('h1', { hasText: 'Night Sky Club' }).waitFor();
+  assert.ok(await p.evaluate(() => { const w = document.querySelector('.window'); return w.scrollWidth <= w.clientWidth; })); assert.ok((await p.locator('.top').boundingBox()).height < 60);
+  await p.keyboard.press('Escape'); assert.equal(await p.isVisible('.window'), false); assert.match(await h1(p), /Bush Club/);
+  await p.click('[data-do=templates]'); await p.click('[data-template=club]'); await says(p, /Opened the Club template\. The site you had is in Recent/); assert.match(await h1(p), /Night Sky/);
+  const list = () => p.$$eval('.yours-list li button', (l) => l.map((b) => (b.classList.contains('done') ? '✓' : '') + b.textContent.replace(/^✓/, '')));
+  assert.deepEqual(await list(), ['Club name3 places', 'What you do7 places', 'Day and time', 'Place2 places']); assert.equal(await p.locator('.sample').count(), 11); assert.ok(!/sample/.test(await codeText(p)));
+  // goes to the words on the page, ready to type over; then to the boxes in the settings
+  await p.click('[data-first="2"]'); await p.keyboard.press('Control+a'); await p.keyboard.type('Mondays at lunch'); assert.match(await frame(p).locator('li').first().textContent(), /Mondays at lunch/);
+  await p.click('[data-first="0"]'); await p.keyboard.type('Robot Club'); assert.equal(await h1(p), 'Robot Club');
+  await p.click('[data-first="0"]'); assert.equal(await p.evaluate(() => document.activeElement.name), 'title'); await p.keyboard.type('Robot Club');
+  await p.click('[data-first="0"]'); assert.equal(await p.evaluate(() => document.activeElement.name), 'name'); await p.keyboard.type('Robot Club');
+  assert.deepEqual(await list(), ['✓Club namedone', 'What you do7 places', '✓Day and timedone', 'Place2 places']); assert.match(await p.textContent('.yours-head'), /2 of 4/);
+  await p.click('[data-first="3"]'); assert.match(await picked(p), /oval gate/); await p.click('[data-first="3"]'); assert.match(await picked(p), /cloudy/); // the next one
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=export]')]); await says(p, /sample words are still in: What you do, Place\./);
+  const files = await readZip(new Uint8Array(readFileSync(await d.path()))); assert.ok(![...files.values()].some((b) => /class="sample|dashed #d99a00/.test(new TextDecoder().decode(b))));
+  await p.click('[data-do=preview]'); assert.equal(await p.locator('.sample').count(), 0); await p.keyboard.press('Escape');
+  await p.click('[data-do=hide-first]'); assert.equal(await p.isVisible('.yours-list'), false); assert.equal(await p.locator('.sample').count(), 0); await p.reload(); assert.equal(await p.isVisible('.yours-list'), false);
+  await p.click('[data-id=""]'); await p.click('[data-do=show-first]'); assert.equal(await p.isVisible('.yours-list'), true);
+  await p.click('[data-do=new]'); assert.equal(await p.isVisible('.yours-list'), false);
+  assert.deepEqual(p.errors, []);
+});
+
+test('a template with several pages: the list goes to the right page, an address, and a page’s name', async () => {
+  const p = await open(); await p.click('[data-do=templates]'); await p.click('[data-template=portfolio]');
+  await p.click('.yours-list button:has-text("Email address")'); assert.deepEqual(await tabs(p), ['Home', 'Trail map', 'Reading corner', 'Planet game', '*About']);
+  assert.equal(await p.evaluate(() => document.activeElement.name), 'href'); await p.keyboard.type('mailto:me@school.example'); assert.equal(await p.locator('.yours-list button:has-text("Email address")').isDisabled(), true);
+  const project = p.locator('.yours-list button:has-text("Trail map project")'); let steps = 0;
+  while (steps++ < 40 && await project.isEnabled()) { await project.click(); await p.keyboard.press('Control+a'); await p.keyboard.type('Bus ' + steps); } // one place after another, to the end
+  assert.ok(await project.isDisabled(), 'all changed'); assert.ok(steps > 10); assert.ok((await tabs(p)).some((t) => /Bus/.test(t))); assert.doesNotMatch(await p.evaluate(() => localStorage.getItem('site-builder.project').replace(/trail-map\.html/g, '')), /trail map/i);
+  assert.deepEqual(p.errors, []);
+});
