@@ -56,6 +56,7 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - App Builder apps in a page (`../app-builder/app-player.js`)
 
 ## Later
+- Typed pages: go over the students' wording and the look of the outline's notes and "Where could it go?", best after a class has used them
 - Custom HTML blocks, which join writing and building: a block of typed HTML in a built page, a whole page with its `<head>`
   unlocked, and turning typed HTML into parts of the outline
 - Detailed theme settings in their own window: text, tint, line and link colours, text size, spacing, fonts
