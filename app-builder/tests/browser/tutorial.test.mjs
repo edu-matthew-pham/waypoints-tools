@@ -571,7 +571,7 @@ test('draw journal: Build 1a then 1b carry on, already on the right screen', asy
 // Guide me through this step (issue log 18): an open step stays independent until the student asks; then the ring
 // leads it like a guided step, with clicks worked out from the step's solution app (no video), and lets go when done.
 // The fixture's own last step has no check, so the test adds an open step like the published lesson's Reset button.
-function withResetStep() {
+function withResetStep(andText = false) {
   const files = lessonFiles('practice-tracker');
   const n = files['lesson.md'].split(/^## /m).length; // the new section's number (step-<n>)
   files['lesson.md'] += `
@@ -581,7 +581,7 @@ function withResetStep() {
 stage: make
 try: { playground: appbuilder, starter: "app.json#done", keep: build, level: 2, height: 640 }
 guide: open
-check: { type: code, text: "A Reset button that sets Minutes back to 0", rules: { contains: ["object ResetButton (button)"], event: [["when ResetButton is clicked", "Set variable Minutes to 0"]] } }
+check: { type: code, text: "A Reset button that sets Minutes back to 0", rules: { contains: ["object ResetButton (button)"], event: [["when ResetButton is clicked", "Set variable Minutes to 0"${andText ? ', "Set TotalText text"' : ''}]] } }
 \`\`\`
 
 Add a Reset button that sets Minutes back to 0.
@@ -613,5 +613,15 @@ test('Guide me through this step leads an open step from its solution app, and S
   await p.waitForTimeout(400);
   assert.equal(await ring(p), null, 'Stop guiding: back to the open step, no ring');
   assert.equal(await p.locator("[data-ab='tutorial-guide-me']").count(), 1);
+  assert.deepEqual(p.errors, []);
+});
+// A value box that opens empty (Set text) has Add greyed out until something valid is typed. Guide me looked at Add before
+// the box had switched it back on, took it for one that can't be used and handed back on the last letter (2.8.5).
+test('Guide me carries on to Add after the last letter of a value is typed', async () => {
+  const p = await atStep('practice-tracker', /^A Reset button/, [1366, 768], withResetStep(true));
+  await p.click("[data-ab='tutorial-guide-me']");
+  const r = await followRing(p, { maxMoves: 60 });
+  assert.equal(await p.locator("[data-ab='tutorial-handed-back']").count(), 0, 'handed back: ' + r.stop);
+  assert.equal(r.built, true, r.stop);
   assert.deepEqual(p.errors, []);
 });
