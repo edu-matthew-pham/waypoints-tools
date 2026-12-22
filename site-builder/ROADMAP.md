@@ -34,6 +34,9 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 
 - **0.9.0** A navbar on every built page, filled in from the page list (any page can be left out), and one footer for every page.
 
+- **0.10.0** One layout for every page: Outline and Code are tabs on the left, full screen is on the Code tab, Preview is beside the
+  page tabs, and settings have the right side to themselves.
+
 ## Next (v1)
 - Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now
 - A layout view: the space each thing takes, with its padding and margin

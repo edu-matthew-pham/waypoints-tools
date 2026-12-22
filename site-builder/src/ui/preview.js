@@ -12,6 +12,7 @@ import { focusPicked } from './outline.js';
 import { kindOf } from './icons.js';
 import { startWriting } from './write.js';
 import { pageTabs, renderTabs } from './pages.js';
+export { focusPreview } from './pages.js';
 import { commit, goToPage, justAdded, onAdded, onHoverRow, page, pick, say, state, undo } from '../state.js';
 
 const dataUrl = Object.fromEntries(Object.entries(PICTURES).map(([id, p]) => [id, 'data:image/svg+xml,' + encodeURIComponent(p.svg)]));
@@ -90,7 +91,7 @@ export function renderPreview() {
   byElement = new Map(); byId = new Map();
   const match = (els, nodes) => nodes.forEach((n, i) => { byElement.set(els[i], n.id); byId.set(n.id, els[i]); if (n.children) match(els[i].children, n.children); });
   match(doc.body.children, page().children);
-  empty.hidden = page().children.some((n) => !isShared(n)) || isWritten(page());
+  empty.hidden = page().children.some((n) => !isShared(n)) || isWritten(page()) || state.view === 'preview';
   for (const img of doc.images) if (!img.complete) img.onload = () => { fit(); showPicked(false); };
   example.hidden = state.project.pages.length > 1; // it's a whole site, so it would take the other pages' place
   const alone = state.view === 'preview', to = alone ? WIDTHS[width][1] : '';
