@@ -24,7 +24,7 @@
 import { readFileSync, readdirSync, statSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { page, openApp, close, region, loadProject, watchFlips, followRing } from '../tests/browser/helpers.mjs';
-import { parseLesson, tutorialSections, TUTORIAL_LIST, LESSON_BASE } from '../src/edu/tutorial.js';
+import { parseLesson, solutionRef, tutorialSections, TUTORIAL_LIST, LESSON_BASE } from '../src/edu/tutorial.js';
 
 const args = process.argv.slice(2);
 const content = args.includes('--content') ? args[args.indexOf('--content') + 1] : null;
@@ -68,14 +68,40 @@ async function lessons() {
   return out;
 }
 
+// Did following Guide me spoil the student's app? Every object they had must still be there under its name (unless the
+// solution app drops it too), and no event may hold the same action twice when it didn't before (2.8.6: a spare name was
+// found by renaming an object in use, then renamed back, adding the same action each time).
+const solutionApp = (files, tut, s) => {
+  const [file, name] = solutionRef(tut, s).split('#');
+  try { return JSON.parse(files[file].split('// region: ' + name + '\n')[1].split('\n// endregion')[0]); } catch { return null; }
+};
+const objNames = (pr) => new Set((pr?.screens || []).flatMap((sc) => (sc.objects || []).map((o) => o.name)));
+function harmed(before, after, solution) {
+  const now = objNames(after), sol = solution ? objNames(solution) : null;
+  const gone = [...objNames(before)].filter((n) => !now.has(n) && (!sol || sol.has(n)));
+  const twice = (pr) => {
+    const out = new Set();
+    const walk = (evs) => { for (const e of evs || []) {
+      const said = (e.actions || []).map((a) => JSON.stringify({ ...a, id: undefined }));
+      said.forEach((a, k) => { if (said.indexOf(a) !== k) out.add(a); });
+      walk(e.children);
+    } };
+    for (const sc of pr?.screens || []) walk(sc.events);
+    walk(pr?.allScreens?.events);
+    return out;
+  };
+  const was = twice(before), again = [...twice(after)].filter((a) => !was.has(a));
+  return [gone.length ? 'lost ' + gone.join(', ') : '', again.length ? 'the same action twice' : ''].filter(Boolean).join('; ');
+}
+
 const all = await lessons();
 let bad = 0, total = 0, built = 0, handed = 0, slipRuns = 0, lost = 0;
 let gmTotal = 0, gmBuilt = 0, gmNone = 0, gmBad = 0, gmBack = 0; // Guide me through this step, on open steps (issue log 18)
 const report = []; // { slug, title, steps: [{ title, outcome, moves, problem, video }] }
 for (const [slug, files] of Object.entries(all)) {
   if (filter && !slug.includes(filter)) continue;
-  let steps;
-  try { steps = parseLesson(files['lesson.md']).steps; } catch { continue; } // no guided steps (e.g. Your own app)
+  let steps, tut;
+  try { tut = parseLesson(files['lesson.md']); steps = tut.steps; } catch { continue; } // no guided steps (e.g. Your own app)
   const lines = [], rsteps = [];
   const ltitle = files['lesson.md'].match(/^title:\s*(.+)$/m)?.[1]?.replace(/^["']|["']$/g, '') || slug;
   for (let i = 0; i < steps.length; i++) {
@@ -94,15 +120,17 @@ for (const [slug, files] of Object.entries(all)) {
         await p.waitForTimeout(600);
         if (!(await p.locator("[data-ab='tutorial-guide-me']").count())) { gmNone++; line = `  · ${s.title}: Guide me: no button (no solution app, or nothing it can add)`; }
         else {
+          const starter = await p.evaluate(() => JSON.parse(JSON.stringify(window.__app.S.project)));
           await p.click("[data-ab='tutorial-guide-me']");
           const r = await followRing(p, { maxMoves: 200, pause: 250 });
           // built: led all the way. Handed back: the ring stopped and the card gives the student's turn (Guide me only
           // adds events, conditions and actions; anything else is theirs). A loop or an error is a problem.
           // So is letting go with a box open that's ready to press Add (2.8.5: it did, on the last letter typed).
           const early = !r.built && await p.evaluate(() => [...document.querySelectorAll("dialog[open] [data-ab='done']")].some((b) => !b.disabled));
-          const loop = /^repeats|^too many/.test(r.stop), problem = loop || early || p.errors.length;
+          const harm = harmed(starter, await p.evaluate(() => JSON.parse(JSON.stringify(window.__app.S.project))), solutionApp(files, tut, s));
+          const loop = /^repeats|^too many/.test(r.stop), problem = loop || early || harm || p.errors.length;
           if (r.built && !problem) gmBuilt++; else if (problem) gmBad++; else gmBack++;
-          line = `  ${problem ? '✗' : r.built ? '✓' : '·'} ${s.title}: Guide me ${r.built ? 'built it' : loop ? 'LOOPS ' + r.stop : early ? 'LET GO with Add ready (' + r.stop + ')' : 'handed back (' + r.stop + ')'} (${r.moves} moves)${p.errors.length ? ' errors: ' + p.errors.slice(0, 2).join(' | ') : ''}`;
+          line = `  ${problem ? '✗' : r.built ? '✓' : '·'} ${s.title}: Guide me ${r.built && !harm ? 'built it' : loop ? 'LOOPS ' + r.stop : early ? 'LET GO with Add ready (' + r.stop + ')' : harm ? 'HARMED THE APP: ' + harm : 'handed back (' + r.stop + ')'} (${r.moves} moves)${p.errors.length ? ' errors: ' + p.errors.slice(0, 2).join(' | ') : ''}`;
         }
       } catch (e) { gmBad++; line = `  ✗ ${s.title}: Guide me: the audit couldn't run it (${String(e.message).split('\n')[0]})`; }
       finally { await p.context().close(); }

@@ -897,6 +897,13 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.8.6 (22 Dec 2026):** three fixes to Guide me through this step, found by the lesson audit.
+- It never has the student rename an object the finished app still has. A step that needed a new Text had them rename one in
+  use, then rename it back, adding the same action each time (8 of 102 open steps).
+- An action or event the student has with other values is theirs to change; it no longer adds a second one beside it.
+- The same action in several events isn't taken for going in circles (`leftToAdd` in `src/edu/plan-moves.js`).
+The audit now reports a step where following Guide me loses an object or doubles an action.
+
 **2.8.5 (22 Dec 2026):** Guide me through this step no longer lets go as the last letter of a value is typed. It looked at
 Add before the box had switched it back on, took it for one that can't be used and handed back. Lesson audit, 102 open
 steps: led all the way 14 → 57, handed back 66 → 24. The audit now reports letting go with Add ready as a problem.

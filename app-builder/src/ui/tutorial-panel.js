@@ -18,7 +18,7 @@ import { h } from './dom.js';
 import { ticks, mentionedVariables, clipUrls, pictureUrl, hintsOf, todo, missingUsed, partsOf, partAt, introOf, nextInstruction, whatsMissing, tested, testItems, testGaps } from '../edu/tutorial.js';
 import { COMPONENTS } from '../core/components.js';
 import { closest } from '../../../event-core/names.js';
-import { planNext } from '../edu/plan-moves.js';
+import { planNext, leftToAdd } from '../edu/plan-moves.js';
 
 const OBJECTISH = /add-object|kind:|object-menu|menu:rename/; // clip moves that add or rename objects (a rename box only after menu:rename: functions are renamed in it too)
 const VARISH = /new-variable-/; // clip moves that make a variable
@@ -75,7 +75,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   // The loop guard: if the student does what the ring asks at the same place three times with the step no further on
   // (adding a Button, then being asked to add a Button again), Guide me can't lead this part. It stops, unlocks, and
   // says so, rather than holding the student there. handedBack: that note, until the step changes.
-  let loopCount = new Map(), loopProgress = -1, handedBack = false, lostSince = 0;
+  let loopCount = new Map(), loopProgress = -1, loopLeft = 0, handedBack = false, lostSince = 0;
   // a step's checklist: its text rules, or on a step with behaviour tests (issue log 26) the tests by name
   const itemsOf = (s) => (tested(s) ? testItems(s, getSheet(), getProject()) : todo(s.check?.rules, getSheet()));
   const okCount = () => itemsOf(tutorial.steps[at]).filter((i) => i.ok).length;
@@ -272,15 +272,17 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   }
   function startGuide() {
     theirs = tutorial.steps[at].targets; guideHere = at; focus = null; showing = false;
-    loopCount = new Map(); loopProgress = okCount(); handedBack = false;
+    loopCount = new Map(); loopProgress = okCount(); loopLeft = leftToAdd(solutionOf(tutorial.steps[at]), getProject()); handedBack = false;
     replan(); draw();
   }
   function handBack() { stopGuide(false); handedBack = true; draw(); }
   // a move the student made at the ring while Guide me leads: count it, and hand back if it's going round in circles
   function guideMove() {
     if (guideHere !== at || !cur) return;
-    const now = okCount();
-    if (now > loopProgress) { loopProgress = now; loopCount = new Map(); } // the step moved on: start counting again
+    // the step moved on (something ticked, or there's less left to add): start counting again. Without the second, a step
+    // that needs the same action in three events (Count what's done) was taken for a loop (22 Dec 2026)
+    const now = okCount(), left = leftToAdd(solutionOf(tutorial.steps[at]), getProject());
+    if (now > loopProgress || left < loopLeft) { loopProgress = Math.max(now, loopProgress); loopLeft = Math.min(left, loopLeft); loopCount = new Map(); }
     const key = (cur.el.dataset?.ab || cur.el.tagName) + '|' + cur.caption;
     const n = (loopCount.get(key) || 0) + 1;
     loopCount.set(key, n);
@@ -573,7 +575,10 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
       const named = new Set(todo(tutorial.steps[at].check?.rules, '').filter((i) => i.name).map((i) => i.name));
       // only one that's free to rename (fresh, above)
       const taken = heldByUnnamed(item);
-      const free = (getProject().screens || []).flatMap((sc) => (sc.objects || []).map((o) => [o, sc])).filter(([o]) => o.kind === item.kind && fresh(o) && !named.has(o.name) && !wanted.has(o.name) && !taken.has(o));
+      // nor one the finished app still has: the student is using it (22 Dec 2026: Guide me had GlassText renamed Message,
+      // then back again, adding the same action each time)
+      const kept = new Set((solutionOf(tutorial.steps[at])?.screens || []).flatMap((sc) => (sc.objects || []).map((o) => o.name)));
+      const free = (getProject().screens || []).flatMap((sc) => (sc.objects || []).map((o) => [o, sc])).filter(([o]) => o.kind === item.kind && fresh(o) && !kept.has(o.name) && !named.has(o.name) && !wanted.has(o.name) && !taken.has(o));
       // the newest (an earlier one may be for something else, a title), preferring one on the screen that's open (its
       // row is the one the student can rename) and one with its default name (Button1: just added). 21 Dec 2026: a
       // Button on another screen, under a name the lesson never uses, was picked; its row wasn't there, so the guide

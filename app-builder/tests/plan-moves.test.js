@@ -2,7 +2,7 @@
 // by comparing it with the step's solution app (not the step's text check).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planNext } from '../src/edu/plan-moves.js';
+import { planNext, leftToAdd } from '../src/edu/plan-moves.js';
 
 const ev = (id, conds, actions, children = [], extra = {}) => ({ id, else: false, conds, actions, children, ...extra });
 const click = { type: 'onClicked', target: 'SaveButton' };
@@ -52,4 +52,26 @@ test('a sub-event goes on the studentâ€™s own parent; an Else below the studentâ
   assert.ok(!moves.some((m) => /sub-event/.test(m.selector)));
   moves = planNext(sol, app([ev('p', [click], [], [ev('q', [dark], [add])])]), { tab: 'events' });
   assert.deepEqual(sels(moves).slice(0, 2), [".ev[data-id='q'] > .ev-main [data-ab='event-menu']", "[data-ab='menu:add-an-else-below']"]);
+});
+
+test('an action or event the student has with other values is theirs to change, never added a second time', () => {
+  const more = { ...show, value: '"Total: {Minutes} of 60"' };
+  // the text to change is left to them; the other missing action is still led
+  const moves = planNext(app([ev('a', [click], [add, more])]), app([ev('x', [click], [show])]), { tab: 'events' });
+  assert.ok(moves.some((m) => /entry:addTo/.test(m.selector)));
+  assert.ok(!moves.some((m) => /entry:setText/.test(m.selector)));
+  assert.deepEqual(planNext(app([ev('a', [click], [more])]), app([ev('x', [click], [show])]), { tab: 'events' }), []);
+  // an event whose condition changes
+  assert.deepEqual(planNext(app([ev('a', [{ ...dark, value: 'true' }], [add])]), app([ev('x', [dark], [add])]), { tab: 'events' }), []);
+  // but two of a kind that the solution does have are both led
+  const two = planNext(app([ev('a', [dark], [add]), ev('b', [{ ...dark, value: 'true' }], [add])]), app([ev('x', [dark], [add])]), { tab: 'events' });
+  assert.ok(two.length > 0);
+});
+
+test('leftToAdd goes down as the solution is built, and is 0 when it is all there', () => {
+  const sol = app([ev('a', [click], [add, show])]);
+  assert.equal(leftToAdd(sol, app([])), 4);
+  assert.equal(leftToAdd(sol, app([ev('x', [click], [add])])), 1);
+  assert.equal(leftToAdd(sol, sol), 0);
+  assert.equal(leftToAdd(null, app([])), 0);
 });

@@ -93,14 +93,55 @@ function levelMoves(solution, project, e, nav) {
   return out;
 }
 
+// What an action does and to what, without its values: Set TotalText text, Add a row to Songs
+function aim(a, kind = 'act') {
+  const e = entryFor(kind, a.type);
+  return [a.type, ...(e?.params || []).filter((p) => !['expr', 'fields', 'args', 'screen'].includes(p.type)).map((p) => String(a[p.name] ?? ''))].join('|');
+}
+// The solution's actions this event of the student's hasn't got. One the student has with other values (Add a row to
+// Songs, without the new field) is theirs to change, not one to add a second time: left out, so the checklist asks for it.
+function toAdd(solution, project, e, have) {
+  const say = (pr) => (a) => flat(itemText('act', a, pr.screens || []));
+  const mine = have.ev.actions || [], got = new Set(mine.map(say(project))), sol = new Set((e.ev.actions || []).map(say(solution)));
+  const other = mine.filter((a) => !sol.has(say(project)(a))).map((a) => aim(a));
+  return (e.ev.actions || []).filter((a) => {
+    if (got.has(say(solution)(a))) return false;
+    const k = other.indexOf(aim(a));
+    if (k < 0) return true;
+    other.splice(k, 1);
+    return false;
+  });
+}
+
+// An event the solution has with other values in its conditions (the search, now looking at artists too): the student's
+// is one to change, so a second beside it would run as well. Same place, same kind of conditions, and not in the solution.
+function toChange(solution, project, e) {
+  const conds = (ev) => (ev.conds || []).map((c) => aim(c, 'cond')).join('&');
+  if (e.ev.else || !(e.ev.conds || []).length) return false;
+  const up = (x) => x.path.slice(0, -1).join(' > ');
+  for (const s of walkAll(project)) {
+    if (s.home.sheet === e.home.sheet && s.home.name === e.home.name && up(s) === up(e) && !s.ev.else && conds(s.ev) === conds(e.ev) && !matchIn(solution, s)) return true;
+  }
+  return false;
+}
+
 // The event is there: just the actions it hasn't got
 function missingActions(solution, project, e, have, nav) {
-  const screens = solution.screens || [];
-  const got = new Set((have.ev.actions || []).map((a) => flat(itemText('act', a, project.screens || []))));
-  const need = (e.ev.actions || []).filter((a) => !got.has(flat(itemText('act', a, screens))));
+  const need = toAdd(solution, project, e, have);
   if (!need.length) return [];
   const sel = `.view-events .ev[data-id='${esc(have.ev.id)}']`;
   return [...goTo(project, e, nav), ...need.flatMap((a) => itemMoves('act', a, sel, solution, project))];
+}
+
+/** How much of the solution is still to add (events, their conditions and actions). Goes down as the student builds. */
+export function leftToAdd(solution, project) {
+  let n = 0;
+  if (solution) for (const e of walkAll(solution)) {
+    if (e.home.sheet === 'function') continue;
+    const have = matchIn(project, e);
+    n += have ? toAdd(solution, project, e, have).length : 1 + (e.ev.conds || []).length + (e.ev.actions || []).length;
+  }
+  return n;
 }
 
 // One condition or action: + Condition / + Action, its tile, its entry, each blank, then Add
@@ -144,6 +185,7 @@ export function planNext(solution, project, nav = {}) {
     if (e.ev.else && e.i > 0 && !matchIn(project, findEntry(solution, e.list[e.i - 1]))) continue; // the event above it comes first
     if (e.parents.length && !matchIn(project, findEntry(solution, e.parents[e.parents.length - 1]))) continue; // and its parent
     const have = matchIn(project, e);
+    if (!have && toChange(solution, project, e)) continue; // theirs to change, not one to add
     const moves = have ? missingActions(solution, project, e, have, nav) : levelMoves(solution, project, e, nav);
     if (moves.length) return moves;
   }
