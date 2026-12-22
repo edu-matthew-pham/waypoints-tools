@@ -5,6 +5,7 @@
 ## Where it's up to (23 Dec 2026)
 - **Done:** Built, tested, and merged as **0.32.0** (`src/core/levels.js`, `src/state.js`, `src/app.js`, `src/lesson-steps.js`, `src/ui/outline.js`, `src/ui/preview.js`, `src/ui/props.js`, `[data-slot=ai]`, `tests/levels.test.js`, `tests/browser/levels.test.mjs`).
 - **Next:** Add one `level:` line to each of the four lessons in `waypoints-tutorials` once the lesson changes settle.
+- **Change queued for the top-bar redesign:** Matthew missed the "Parts shown" switch beside Add, so it's moving to the top bar (like App Builder) as part of the top-bar redesign.
 
 **Why (Matthew):** a lesson link shows only what that lesson needs, and people move up over time.
 
@@ -65,7 +66,7 @@ Lesson 4 shows less than Lesson 3, as the link gives only what's needed.
 | Four sets | Events on a page aren't built, so a set for them would be empty | Five sets, with one for behaviour |
 | Basics has six parts to add | Lesson 1 builds a page from parts as well as typing one | Basics as typed HTML only |
 | Names on screen, not numbers | "Level 1" is already a heading's setting | "L2: Components", as App Builder does |
-| The switch is on Add's row | It changes only what Add offers, and the top bar is nearly full | The top bar, as App Builder does |
+| The switch is on Add's row (for now; moving to the top bar in the top-bar redesign) | Shipped on Add's row because the top bar was nearly full; Matthew missed it there, so the top-bar redesign will move it to the top bar like App Builder | Leaving it beside Add permanently |
 | The set is kept in the browser | Opening a site never changes what's offered, and saved files stay the same | Keeping it in the saved file, as App Builder does |
 | Dragging is the same in every set | Dragging never makes a new row (only Put in a row does), so there's nothing to hide | Dragging side by side only from Layout |
 | Only a place for the AI button, at Everything | Same as App Builder | Building the button in this job |
