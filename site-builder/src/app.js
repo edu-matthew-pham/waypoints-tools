@@ -1,6 +1,7 @@
 // Site Builder's page: the top bar, and the outline, preview, properties and code kept in step.
 import { h } from './ui/dom.js';
 import { focusPicked, renderOutline } from './ui/outline.js';
+import { mountPictureDrop } from './ui/drop-picture.js';
 import { focusPreview, mountPreview, renderPreview, showPicked } from './ui/preview.js';
 import { showPickedCode } from './ui/code.js';
 import { focusFull, mountPanels, openCode, renderPanels } from './ui/panels.js';
@@ -99,7 +100,7 @@ app.append(
     h('button', { class: 'main-button', 'data-do': 'export', title: 'The finished website: HTML, CSS and pictures, as a zip. It can’t be opened here again; use Save for that.', onclick: exportSite }, 'Export website')),
   left, middle, right, message);
 
-mountPanels(left); mountPreview(middle, { onExample: () => { startExample(); focusPicked(); } }); mountProps(props);
+mountPanels(left); mountPreview(middle, { onExample: () => { startExample(); focusPicked(); } }); mountProps(props); mountPictureDrop();
 
 let fade;
 function clear() { state.message = state.css = ''; words.textContent = state.notice; message.hidden = !state.notice; }

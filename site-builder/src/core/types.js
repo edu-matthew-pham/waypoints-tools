@@ -113,7 +113,7 @@ export const TYPES = {
     } }),
   },
   form: {
-    label: 'Form', group: 'component', component: 'Form', about: 'Boxes for visitors to type into. A static site needs a server (or App Builder) to save answers.',
+    label: 'Form', group: 'component', component: 'Form', about: 'Boxes for visitors to type into. In Preview, Send only pretends: a real form needs a server to receive the answers.',
     fields: [
       { name: 'fields', label: 'Form fields', kind: 'form' },
       { name: 'submit', label: 'Button text', kind: 'text' },

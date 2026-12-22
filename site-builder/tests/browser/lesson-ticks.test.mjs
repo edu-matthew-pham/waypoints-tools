@@ -1,4 +1,4 @@
-// Steps that tick themselves, walked through as a student would, in a copy of Lesson 1 as it was when this was built (0.27.0).
+// Steps that tick themselves, walked through as a student would, in a copy of Lesson 1 as it was when this was built (0.28.0).
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';

@@ -89,11 +89,13 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
   (up to 5 MB) or App Builder's eight. It plays on the page and in Preview, through a real player laid over the page (the preview
   itself still fetches and runs nothing), and is in the saved file (version 10) and the export (`sounds/`).
 - **0.26.0** The lesson panel is quicker to follow: numbered parts, buttons drawn like the real ones, and code marked where to look.
-- **0.27.0** Lesson steps tick themselves when the site shows they're done (`src/core/lesson-checks.js`), on typed and built pages.
+- **0.27.0** A form can be tried in Preview, and beside code being typed (`src/ui/try-form.js`). Send only pretends: a note says a real form needs
+  a server, and lists what it would get. The exported form is unchanged. A photo can be dropped on the page from the desktop
+  (`src/ui/drop-picture.js`), and an iPhone (HEIC) photo that can't be read says what to do.
+- **0.28.0** Lesson steps tick themselves when the site shows they're done (`src/core/lesson-checks.js`), on typed and built pages.
   **Check my work** says where to look, only when asked. Ticks stay once earned, and are in the saved file with the step they were on.
 
 ## Next (v1)
-- Lesson ticks that check the work, and progress kept in the saved file
 - Read aloud
 - More layouts as they're asked for
 - Section styles (plain, tinted, solid); a few open-licence fonts in the download; calmer pictures; picture library and web links

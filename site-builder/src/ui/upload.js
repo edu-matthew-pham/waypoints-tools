@@ -10,22 +10,20 @@ const dataBytes = (url) => Math.round((url.length - url.indexOf(',') - 1) * 0.75
 
 export function pickPicture(onReady, notify) {
   const input = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/gif,image/webp' });
-  input.addEventListener('change', async () => {
-    const file = input.files[0];
-    if (!file) return;
-    try {
-      const data = await toDataUrl(file);
-      const max = (await available()) ? PICTURE_CAP[0] : PICTURE_CAP[1];
-      if (dataBytes(data) > max) {
-        notify(`That picture is too big. Try a smaller one (under about ${mbText(max)}).`);
-        return;
-      }
-      onReady({ fileName: file.name, data });
-    } catch {
-      notify('Could not read that picture.');
-    }
-  });
+  input.addEventListener('change', () => { if (input.files[0]) readPicture(input.files[0], onReady, notify); });
   input.click();
+}
+const HEIC = /\.hei[cf]$/i; // what iPhones take. Most browsers can't open one (Safari can, and then it's saved as a PNG like any other)
+export const looksLikePicture = (file) => file.type.startsWith('image/') || HEIC.test(file.name);
+export async function readPicture(file, onReady, notify) {
+  try {
+    const data = await toDataUrl(file);
+    const max = (await available()) ? PICTURE_CAP[0] : PICTURE_CAP[1];
+    if (dataBytes(data) > max) return notify(`That picture is too big. Try a smaller one (under about ${mbText(max)}).`);
+    await onReady({ fileName: file.name, data });
+  } catch {
+    notify(HEIC.test(file.name) || /hei[cf]/.test(file.type) ? `${file.name} is an iPhone photo (HEIC), which this browser can’t open. Save a copy as a JPG, then use that.` : 'Could not read that picture.');
+  }
 }
 
 function readAsDataUrl(file) {
