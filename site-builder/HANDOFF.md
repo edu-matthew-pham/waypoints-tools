@@ -88,7 +88,11 @@ Matthew made or agreed these.
 - **Whoever merges second takes the next version number.** Check `src/version.js` on `main` just before merging.
 - **Try your branch with the other person's before either merges.** It has caught problems that neither branch had alone.
 
+- **Look at a branch on GitHub, and at who has the job, before carrying on.** Levels was passed to another assistant while the first still had the branch open.
+
 **In the code**
+- **Dragging never makes a new row.** It can put something into a row that's there. Only *Put in a row* makes one. The first levels plan had this wrong.
+- **A card, list item and column aren't in Add.** They only go inside one kind of part, so a rule about "what Add offers" has to say what happens to them.
 - **Copy a project before keeping it to compare with.** The lesson's starter was the same object that was being edited, so "has it changed?" was always no. Use `structuredClone`.
 - **Clicks inside the preview don't reach the page,** as it's a frame. Listen for changes to the project instead.
 - **`state.key` is new on every visit.** To recognise a site after a refresh, compare with the key it was last saved under.

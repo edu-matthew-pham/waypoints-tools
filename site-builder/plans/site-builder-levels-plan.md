@@ -2,8 +2,14 @@
 
 **Agreed by Matthew:** the four sets, their names, the switch beside Add, both kinds of page at every level, and a place for an AI button.
 
-**Status:** started, not on `main`. The branch `site-builder-levels` (9e1917a) has `src/core/levels.js` and its tests. Nothing on screen has
-changed. It was started from an earlier `main`, so bring in the latest first. **Matthew sees it before it's merged.**
+## Where it's up to (23 Dec 2026, 9:40 am)
+- **Done:** `src/core/levels.js` (the sets, what each offers, and what the address and lesson ask for) and `tests/levels.test.js`, on the
+  branch `site-builder-levels`, with `main` at 0.31.0 brought in. Nothing on screen has changed.
+- **Next:** *Left to do*, at the end of this plan. Start with Add and its switch.
+- **Waiting on Matthew:**
+  1. Which assistant builds the rest. Only one should work on this branch at a time.
+  2. Another card, list item or column inside something already on the page: offered in every set? Built as yes. See question 3 below.
+- **Before merging:** Matthew sees it first.
 
 **Why (Matthew):** a lesson link shows only what that lesson needs, and people move up over time.
 
@@ -57,6 +63,17 @@ None of them has a `level` yet.
 | 4 One change, whole site | Components | No |
 
 Lesson 4 shows less than Lesson 3, as the link gives only what's needed.
+
+## Decided, and what was turned down
+| Decided | Why | Turned down |
+|---|---|---|
+| Four sets | Events on a page aren't built, so a set for them would be empty | Five sets, with one for behaviour |
+| Basics has six parts to add | Lesson 1 builds a page from parts as well as typing one | Basics as typed HTML only |
+| Names on screen, not numbers | "Level 1" is already a heading's setting | "L2: Components", as App Builder does |
+| The switch is on Add's row | It changes only what Add offers, and the top bar is nearly full | The top bar, as App Builder does |
+| The set is kept in the browser | Opening a site never changes what's offered, and saved files stay the same | Keeping it in the saved file, as App Builder does |
+| Dragging is the same in every set | Dragging never makes a new row (only Put in a row does), so there's nothing to hide | Dragging side by side only from Layout |
+| Only a place for the AI button, at Everything | Same as App Builder | Building the button in this job |
 
 ## Left to do
 - Join it to the screen: `src/ui/outline.js` (Add and the switch), `src/ui/preview.js` (**+**, Outlines and Boxes), `src/ui/props.js` (Box model, Put in a row).
