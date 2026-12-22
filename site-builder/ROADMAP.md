@@ -15,13 +15,16 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.4.0** Typing on the page; a shorter, folded outline with icons and colour; drags shown in both places; Code can be
   hidden; Easier reading.
 
+- **0.5.0** Looks: a style (Clean, Editorial, Playful) and colours (Ocean, Forest, Berry, Night), then your own main and
+  accent colours, corners and heading font on top. Only the variables at the top of `style.css` change.
+
 ## Next (v1)
 - Links, bold and italic inside a sentence (select some words); paragraphs only hold plain text now
 - A layout view: the space each thing takes, with its padding and margin
 - A Markdown block that shows the HTML it becomes; read aloud
 - Pages and links between them; navbar, gallery, text section, table, form
 - More layouts as they're asked for; preview widths; box-model panel
-- More themes and starter templates; picture uploads, the library and web links
+- Starter sites; section styles (plain, tinted, solid); a few open-licence fonts in the download; calmer pictures; picture uploads, the library and web links
 - Save and Open a project file; share by link; learning and clean export; levels
 - App Builder apps in a page (`../app-builder/app-player.js`)
 

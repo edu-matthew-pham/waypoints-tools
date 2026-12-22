@@ -54,7 +54,7 @@ let fade;
 function clear() { state.message = state.css = words.textContent = ''; message.hidden = true; }
 function render(what) {
   words.textContent = [state.message, state.css].filter(Boolean).join(' '); message.hidden = !words.textContent;
-  see.hidden = !/^(Added|No new)/.test(state.css);
+  see.hidden = !/^(Added|No new|Only)/.test(state.css);
   clearTimeout(fade); fade = setTimeout(clear, state.css ? 9000 : 6000);
   if (what === 'message') return;
   if (what === 'project') { renderPreview(); renderCode(); }

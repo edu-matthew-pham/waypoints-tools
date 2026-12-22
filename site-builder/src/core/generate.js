@@ -3,6 +3,7 @@
 import { TYPES } from './types.js';
 import { PICTURES, pictureFile } from './pictures.js';
 import { walk, slug } from './tree.js';
+import { lookVars } from './looks.js';
 
 const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 export const escapeText = (s) => oneLine(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -59,18 +60,15 @@ export function pageHtml(page) {
 }
 
 // style.css in sections. `types`: the outline types a section styles; a section is only written if the site uses one.
-const THEME = `/* Theme: change a colour here and it changes everywhere */
+const vars = (list) => Object.entries(list).map(([k, v]) => `  --${k}: ${v};`).join('\n');
+const theme = (look) => { const { colours, style } = lookVars(look); return `/* Theme: change something here and it changes everywhere */
 :root {
-  --primary: #1f4e5f;
-  --on-primary: #ffffff;
-  --accent: #ffc857;
-  --on-accent: #20302f;
-  --background: #ffffff;
-  --soft: #eef4f3;
-  --text: #20302f;
-  --link: #1f4e5f;
-  --radius: 12px;
-}`;
+  /* Colours */
+${vars(colours)}
+
+  /* Style */
+${vars(style)}
+}`; };
 const BASE = `/* The whole page */
 body {
   max-width: 64rem;
@@ -78,11 +76,12 @@ body {
   padding: 1.5rem;
   background: var(--background);
   color: var(--text);
-  font-family: system-ui, sans-serif;
+  font-family: var(--font);
   line-height: 1.6;
 }
 
 h1, h2, h3 {
+  font-family: var(--heading-font);
   line-height: 1.2;
 }
 
@@ -102,8 +101,8 @@ img {
   display: inline-block;
   padding: 0.7rem 1.3rem;
   border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--button-background);
+  color: var(--button-text);
   font-weight: 600;
   text-decoration: none;
 }
@@ -113,12 +112,12 @@ img {
 }` },
   { name: 'hero', types: ['hero'], css: `/* Component: Hero */
 .hero {
-  --link: var(--on-primary);
+  --link: var(--hero-text);
   margin-bottom: 2rem;
-  padding: 3.5rem 2.5rem;
+  padding: var(--hero-padding);
   border-radius: var(--radius);
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--hero-background);
+  color: var(--hero-text);
   font-size: 1.2rem;
 }
 
@@ -180,15 +179,16 @@ img {
 }
 
 .card {
-  padding: 1.25rem;
+  padding: var(--card-padding);
+  border: var(--card-border);
   border-radius: var(--radius);
-  background: var(--soft);
+  background: var(--card-background);
 }` },
   { name: 'footer', types: ['footer'], css: `/* Component: Footer */
 .site-footer {
   margin-top: 3rem;
   padding: 1rem 0;
-  border-top: 3px solid var(--primary);
+  border-top: 1px solid var(--line);
 }` },
 ];
 
@@ -216,7 +216,7 @@ export function siteCss(project) {
   const nodes = project.pages.flatMap((p) => [...walk(p)].map((f) => f.node));
   const lines = [];
   const put = (css, types = []) => { if (lines.length) lines.push({ text: '', types: [] }); css.split('\n').forEach((text) => lines.push({ text, types })); };
-  put(THEME); put(BASE);
+  put(theme(project.look)); put(BASE);
   for (const s of SECTIONS) {
     const used = nodes.filter((n) => s.types.includes(n.type));
     if (used.length) put(s.css, s.types);

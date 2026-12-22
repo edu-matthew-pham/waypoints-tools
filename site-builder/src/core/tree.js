@@ -1,10 +1,11 @@
 // The project (the true record of a site) and moves on its page outline. No DOM. Moves change the page they're given
 // and return the moved or added node, or null with nothing changed.
 //
-//   { tool: 'site-builder', version: 1, name, pages: [{ id, name, file, title, children: [node] }] }
+//   { tool: 'site-builder', version: 1, name, look, pages: [{ id, name, file, title, children: [node] }] }
 //   node: { id, type, props, children? }     (children only on types that hold something)
 import { LAYOUTS, TYPES, holds, whyNot } from './types.js';
 import { PICTURES } from './pictures.js';
+import { newLook, readLook } from './looks.js';
 
 export const VERSION = 1;
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
@@ -14,7 +15,7 @@ const withIds = (n) => ({ id: uid(), type: n.type, props: { ...n.props }, ...(ho
 // `layout`: one of LAYOUTS, a ready-made row
 export const newNode = (type, layout) => withIds({ type, ...(LAYOUTS[layout] || TYPES[type]).start() });
 
-export const newProject = () => ({ tool: 'site-builder', version: VERSION, name: 'My site', pages: [{ id: uid(), name: 'Home', file: 'index.html', title: 'My site', children: [] }] });
+export const newProject = () => ({ tool: 'site-builder', version: VERSION, name: 'My site', look: newLook(), pages: [{ id: uid(), name: 'Home', file: 'index.html', title: 'My site', children: [] }] });
 
 export function exampleProject() {
   const p = newProject(), page = p.pages[0];
@@ -231,6 +232,6 @@ export function readProject(data) {
     return { id: freshId(n.id), type: n.type, props, ...(holds(n.type) ? { children: nodes(n.children, n.type, anchors) } : {}) };
   });
   const text = (v, or) => (typeof v === 'string' ? v : or);
-  return { tool: 'site-builder', version: VERSION, name: text(data.name, 'My site'),
+  return { tool: 'site-builder', version: VERSION, name: text(data.name, 'My site'), look: readLook(data.look),
     pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: i ? `${slug(text(p?.name, '')) || 'page'}-${i + 1}.html` : 'index.html', title: text(p?.title, 'My site'), children: nodes(p?.children, 'page', new Set()) })) };
 }

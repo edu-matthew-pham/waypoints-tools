@@ -463,7 +463,7 @@ test('the download is the code view exactly, and opens from a folder', async () 
       site.on('requestfailed', (r) => failed.push(r.url())); site.on('console', (m) => m.type() === 'error' && failed.push(m.text()));
       await site.goto(pathToFileURL(join(dir, 'index.html')).href);
       const seen = await site.evaluate(() => ({ hero: getComputedStyle(document.querySelector('.hero')).backgroundColor, images: [...document.images].map((i) => i.naturalWidth), wide: document.documentElement.scrollWidth }));
-      assert.equal(seen.hero, 'rgb(31, 78, 95)'); assert.deepEqual(seen.images, [640, 640, 640]);
+      assert.equal(seen.hero, 'rgb(238, 244, 243)'); assert.deepEqual(seen.images, [640, 640, 640]);
       assert.ok(seen.wide <= width, 'no sideways scrolling at ' + width);
       await site.click('a.button'); assert.match(site.url(), /#what-we-do$/);
       assert.deepEqual(failed, []);
@@ -480,4 +480,32 @@ test('a damaged saved site starts a new one and is kept aside', async () => {
   assert.equal(await p.evaluate(() => localStorage.getItem('site-builder.project.unreadable')), '{oops');
   await p.click('.tile[data-add=hero]');
   assert.equal(await frame(p).locator('.hero').count(), 1);
+});
+
+test('choose a style and colours, make them yours, undo, and find them again', async () => {
+  const p = await open({ example: true });
+  const heroLook = () => frame(p).locator('.hero').evaluate((el) => { const s = getComputedStyle(el); return [s.backgroundColor, s.color, s.borderRadius]; });
+  await item(p, 'Grow').click();
+  await p.click('[data-do=look]');
+  const html = await codeText(p);
+  await p.check('.props [name=style][value=playful]', { force: true });
+  assert.deepEqual(await heroLook(), ['rgb(31, 78, 95)', 'rgb(255, 255, 255)', '12px']);
+  assert.equal(await codeText(p), html);
+  assert.match(await message(p), /^Style: Playful\. Only the top of style\.css changed/);
+  await p.click('[data-do=see-css]'); assert.match(await codeText(p), /--radius: 12px;/);
+  await p.check('.props [name=colours][value=night]', { force: true });
+  await p.fill('.props [name=primary]', '#ffee00');
+  await p.selectOption('.props [name=corners]', 'round');
+  assert.deepEqual(await heroLook(), ['rgb(255, 238, 0)', 'rgb(0, 0, 0)', '20px']);
+  await p.reload();
+  assert.deepEqual(await heroLook(), ['rgb(255, 238, 0)', 'rgb(0, 0, 0)', '20px']);
+  await p.click('[data-do=look]');
+  assert.equal(await p.inputValue('.props [name=primary]'), '#ffee00');
+  await p.check('.props [name=colours][value=ocean]', { force: true });
+  await p.fill('.props [name=primary]', '#ffee00');
+  assert.match(await p.textContent('[data-note=links]'), /hard to read/);
+  await p.click('[data-do=undo]');
+  assert.deepEqual(await heroLook(), ['rgb(31, 78, 95)', 'rgb(255, 255, 255)', '20px']);
+  assert.equal(await p.inputValue('.props [name=primary]'), '#1f4e5f');
+  assert.deepEqual(p.errors, []);
 });

@@ -40,7 +40,8 @@ export function mountPreview(area, { onExample }) {
     try { localStorage.setItem(KEY, outlines ? 'on' : 'off'); } catch { /* this visit only */ }
     renderPreview(); showPicked(false);
   } }, 'Outlines');
-  area.append(h('div', { class: 'viewbar' }, toggle, h('span', { class: 'hint' }, 'Double-click words to change them. Drag to move; Shift + drag puts it inside.')), scroller);
+  const look = h('button', { 'data-do': 'look', title: 'Style and colours for the whole site', onclick: () => { pick(null); const now = document.querySelector('.props [name=style]:checked'); now?.focus({ preventScroll: true }); now?.closest('fieldset').scrollIntoView(); } }, 'Style');
+  area.append(h('div', { class: 'viewbar' }, toggle, look, h('span', { class: 'hint' }, 'Double-click words to change them. Drag to move; Shift + drag puts it inside.')), scroller);
   dragFrom(cover, (e) => {
     if (e.target.closest('.plus, .slotmenu, .editor')) return null;
     closeMenu();

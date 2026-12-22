@@ -16,12 +16,12 @@ const snap = () => JSON.stringify({ project: state.project, picked: state.picked
 const restore = (s) => Object.assign(state, JSON.parse(s));
 
 // Change the project in fn. `key` joins typing in one box into one undo step.
-export function commit(fn, { key = null, message = '' } = {}) {
+export function commit(fn, { key = null, message = '', css = '' } = {}) {
   const before = snap(), rules = cssInUse(state.project);
   fn();
   if (snap() === before) return;
   if (!key || key !== typing) { past.push(before); if (past.length > 100) past.shift(); }
-  future = []; typing = key; state.message = message; state.css = cssNews(rules, cssInUse(state.project));
+  future = []; typing = key; state.message = message; state.css = cssNews(rules, cssInUse(state.project)) || css;
   save(); tell('project');
 }
 export function pick(id, message = '') {

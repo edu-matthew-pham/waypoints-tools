@@ -2,6 +2,7 @@
 import { h } from './dom.js';
 import { TYPES, describe, holds } from '../core/types.js';
 import { PICTURES } from '../core/pictures.js';
+import { COLOURS, CORNERS, HEADINGS, STYLES, choose, linksUseMain, lookVars } from '../core/looks.js';
 import { find, putInRow, removeRow, rowPartners, setProp, walk } from '../core/tree.js';
 import { commit, page, pickedNode, say, state } from '../state.js';
 import { addNode } from './outline.js';
@@ -17,6 +18,25 @@ const field = (label, input, hint) => {
 };
 const textField = (label, name, get, set, hint) => field(label, h('input', { type: 'text', name, value: get(), oninput: (e) => set(e.target.value) }), hint);
 
+// Style and colours for the whole site: start from one of each, then change parts of it
+const SAME = 'Only the top of style.css changed. The HTML is the same.';
+function lookFields() {
+  const { look } = state.project, now = lookVars(look);
+  const change = (name, fn, message, key) => { commit(() => fn(state.project.look), { message, css: SAME, key }); if (!key) { renderProps(true); area.querySelector(`[name=${name}]${['style', 'colours'].includes(name) ? ':checked' : ''}`)?.focus(); } };
+  const cards = (half, title, all, inside) => h('fieldset', { class: 'field looks ' + half }, h('legend', {}, title), ...Object.entries(all).map(([id, l]) => h('label', {},
+    h('input', { type: 'radio', name: half, value: id, checked: look[half] === id, onchange: () => change(half, (k) => choose(k, half, id), `${title}: ${l.label}.`) }), h('span', {}, ...inside(l)))));
+  const colour = (label, name) => field(label, h('input', { type: 'color', name, value: now.colours[name], oninput: (e) => { change(name, (k) => { k.own[name] = e.target.value; }, `${label} changed.`, 'look' + name); note(); } }));
+  const pickOne = (label, name, all, is) => field(label, h('select', { name, onchange: (e) => change(name, (k) => { k.own[name] = e.target.value; }, `${label} changed.`) },
+    ...(Object.values(all).some(([, v]) => v === is) ? [] : [h('option', { value: '', selected: true, disabled: true }, 'From the style')]), ...Object.entries(all).map(([v, [text, css]]) => h('option', { value: v, selected: css === is }, text))));
+  const links = h('p', { class: 'hint', 'data-note': 'links' });
+  const note = () => { links.textContent = linksUseMain(state.project.look) ? '' : 'Links use the text colour: your main colour would be hard to read on this background.'; };
+  note();
+  return [cards('style', 'Style', STYLES, (l) => [h('strong', {}, l.label), ' ', l.about]),
+    cards('colours', 'Colours', COLOURS, (l) => [h('span', { class: 'dots', 'aria-hidden': 'true' }, ...['background', 'primary', 'accent'].map((k) => h('i', { style: 'background:' + l.vars[k] }))), l.label]),
+    h('fieldset', { class: 'field own' }, h('legend', {}, 'Make it yours'), colour('Main colour', 'primary'), colour('Accent colour', 'accent'),
+      pickOne('Corners', 'corners', CORNERS, now.style.radius), pickOne('Headings', 'headings', HEADINGS, now.style['heading-font'])), links];
+}
+
 // Rebuilt when something else is picked or a change came from elsewhere (undo); left alone while typing in it.
 export function renderProps(force = false) {
   const n = pickedNode(), key = n ? n.id : 'page';
@@ -26,7 +46,8 @@ export function renderProps(force = false) {
     const p = page();
     return area.replaceChildren(h('h2', {}, 'Page'), h('p', { class: 'about' }, 'Everything in the outline sits inside the page’s <body>.'),
       textField('Page title', 'title', () => p.title, (v) => commit(() => { page().title = v; }, { key: 'title' }), 'Shown on the browser tab and in search results.'),
-      textField('Site name', 'name', () => state.project.name, (v) => commit(() => { state.project.name = v; }, { key: 'name' }), 'Used to name your download.'));
+      textField('Site name', 'name', () => state.project.name, (v) => commit(() => { state.project.name = v; }, { key: 'name' }), 'Used to name your download.'),
+      ...lookFields());
   }
   const t = TYPES[n.type], id = n.id;
   const set = (name) => (v) => { let refused = ''; commit(() => { refused = setProp(page(), id, name, v); }, { key: id + name }); if (refused) say(refused); };

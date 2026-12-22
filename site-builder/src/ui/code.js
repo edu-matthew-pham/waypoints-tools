@@ -15,7 +15,7 @@ export function mountCode(area) {
   pre = h('pre', { id: 'code', role: 'tabpanel', tabindex: '0' });
   area.append(h('h2', {}, 'Code'), tabs, note, pre);
 }
-export function show(id) { file = id; renderCode(); showPickedCode(); }
+export function show(id) { file = id; renderCode(); pre.scrollTop = 0; showPickedCode(); }
 
 // Colour a line: comments, tags or property names, and quoted or value text. Built as elements, so code stays text.
 function colour(text) {

@@ -38,6 +38,7 @@ Builder is for events and state, Site Builder is for structure and flow. Not on 
 
     src/core/types.js      every element and component: name, fields, what it can hold, what a new one starts with
     src/core/tree.js       the project, moves on the outline (add, up, down, in, out, drop), reading a saved project
+    src/core/looks.js      styles, colours and what a student changes on top
     src/core/generate.js   project -> HTML and CSS lines, and the exported files
     src/core/pictures.js   the four built-in pictures (drawn for this tool)
     src/state.js           the open project, what's picked, undo, autosave
@@ -72,6 +73,8 @@ from it and never read back.
   wraps.) So "3 columns" is three columns. The layouts in the Add menu are only a row with something in it.
 - **One fixed class per kind of thing**; a variation is a second class (`row row-middle`). Nothing is generated for a single
   element, and ids are only there when a student names a section to link to.
+- **A look is only variables.** Style, colours and the student's own changes (`src/core/looks.js`) set the top of
+  `style.css`; the rules under it and the HTML never change. Tests check that words can be read in every one.
 - **CSS is only written for what's used**, so adding a hero adds the hero's rules, and a fourth card adds nothing.
 
 ## Working on it
