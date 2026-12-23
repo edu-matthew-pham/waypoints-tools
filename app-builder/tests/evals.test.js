@@ -111,6 +111,11 @@ test('saved replies: ChatGPT with the new prompt reads first time, and what stil
   }
 });
 
+test('saved replies: Haiku with the 2.9.1 prompt gets four ideas right first time', () => {
+  const replies = gradeFolder(path.join(REPLIES, 'run7-haiku')); assert.equal(replies.length, 4);
+  for (const r of replies) assert.equal(r.ok, true, `${r.id}: ${JSON.stringify([...r.errors, ...r.runtimeErrors])}`);
+});
+
 test('agent prompt Node route: the bundled checker verifies points and reset', () => {
   const checker = fileURLToPath(new URL('../checker.mjs', import.meta.url));
   const reply = path.join(REPLIES, 'run4-codex-agent', 'score-functions.md');

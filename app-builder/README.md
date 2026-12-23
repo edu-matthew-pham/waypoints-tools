@@ -901,7 +901,8 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 the new prompt read with no errors but couldn't remove a sponsor. **An empty Else** with the next step beside it, not inside it: that step runs
 every time. And **something past the bottom of a Container or Tabs that doesn't scroll**, so nobody can press it. `index` used in a clicked event
 now says to use `SponsorTable.clickedIndex`. The prompt's example shows a choice inside an Else, `clickedIndex` and `scroll: yes`. The
-replies are in `tests/evals/replies/run6-chatgpt*`: its repair, made from 2.9.0's messages, kept the empty Else and removed the wrong row.
+replies are in `tests/evals/replies/run6-chatgpt*`: its repair, made from 2.9.0's messages, kept the empty Else and removed the wrong row. Claude Haiku, given
+the new prompt for four of the ideas, got all four right first time (`run7-haiku`; one reply each, and used by hand as well).
 
 **2.9.0 (23 Dec 2026):** the AI window tries an app before it says **Ready** (`src/core/try-app.js`, tests `try-app` and
 `create-share-export`). It runs a hidden copy with nothing plugged in, and uses each screen with the text boxes empty, then with `3`, then
