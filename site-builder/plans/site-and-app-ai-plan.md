@@ -5,8 +5,8 @@
 
 ## Where it's up to (23 Dec 2026)
 - **Tried:** today's way by hand, then one combined prompt with two ideas in ChatGPT.
-- **Part 2 (Site Builder's reader and prompt):** built and tested on branch `site-builder-ai-text-part2` (waiting for Matthew's review before merging).
-- **Next:** Matthew reviews Part 2's messages, and says whether to start Part 1.
+- **Part 2 (Site Builder's reader and prompt):** merged in `0.36.1`.
+- **Next:** Matthew says whether to start Part 1.
 
 ## In short
 1. **One prompt can make both.** Both replies came back as two separate halves. Matching names and the app's place on the page were right too.
