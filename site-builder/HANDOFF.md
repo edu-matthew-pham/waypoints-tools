@@ -9,7 +9,7 @@ A tool for making small websites from parts, where the HTML and CSS are always i
 Builder's sister tool: App Builder is for input, logic and data; Site Builder is for structure, pages and design. Beginners come
 first. Later it should also suit experienced developers who want a quick prototype.
 
-- **Live:** 0.34.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
+- **Live:** 0.36.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
 - **How it works:** `README.md`. **What each version added:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/site-builder/`. How to write one: `roadmap/site-builder-lessons.md` there.
 
@@ -18,9 +18,10 @@ first. Later it should also suit experienced developers who want a quick prototy
 | `plans/site-builder-levels-plan.md` | Showing only the parts a lesson needs. Built (0.32.0); `level:` in lessons waits for lesson changes |
 | `plans/site-builder-guided-tutorials-plan.md` | The lesson panel, ticks, guiding, link tests |
 | `plans/site-builder-top-bar-plan.md` | The top bar's menus, and App Builder's bar to match later. Built (0.34.0) |
-| `plans/site-builder-design-text-plan.md` | Create with text / AI. Agreed, not started. Comes after the top bar |
+| `plans/site-builder-design-text-plan.md` | Create with text / AI, and the text format. Built (0.35.0); one real AI reply tried (ChatGPT, 23 Dec 2026) |
 | `plans/site-builder-layout.md` | What goes where on the screen, and why. Built |
 | `plans/site-builder-test-report-3.md` | 18 problems found in 0.28.0, and what became of each |
+| `plans/site-builder-tips-plan.md` | Friendly accessibility tips under Outline and in Settings, hidden in lessons unless asked. Built in 0.36.0 |
 | `WEBKIT-REPORT.md` (beside this file) | 0.29.0 tried in WebKit, the engine Safari uses |
 
 ## How it's put together
@@ -128,7 +129,7 @@ npx playwright install chromium    # once
 npm run test:browser               # about 5 minutes; set CHROMIUM_PATH to use an installed Chrome
 node --test tests/browser/lesson-guide.test.mjs    # one file
 ```
-At 0.34.1: 172 core tests and 147 browser tests pass. `tests/browser/typing-slips.test.mjs` makes every one-character slip in a lesson's typed steps; add a lesson to it when it has some.
+At 0.36.1: 188 core tests and 155 browser tests pass. `tests/browser/typing-slips.test.mjs` makes every one-character slip in a lesson's typed steps; add a lesson to it when it has some.
 
 1. **One branch for each job.** Show Matthew a mock-up first of anything people will see.
 2. **While building:** the core tests, and the browser test for the part you're changing.
@@ -148,6 +149,7 @@ The copies in `tests/lessons/` mean the tests don't need the internet. `type-you
 - **Tried in WebKit,** Safari's engine, on Windows (0.29.0, fixed on 0.31.0). Lesson 1 worked from start to finish; Backspace in the outline, touch double-tap, OGG filtering and attached file inputs are fixed.
 - **Still needs a real iPad:** audio playback and uploads, HEIC photos, Safari's file picker and Save/Export sheets, software keyboard height over overlays (`.fbar`, `.linkbox`, lesson tick), native touch selection callouts over `.fbar`, real touch scroll/drag inertia, and IndexedDB `Blob` storage.
 - **Not tested:** real beginners, a real iPad, tablet or trackpad, Safari itself, Firefox, a screen reader, and Chrome's own Save box.
+- **Create with text / AI (0.35.0), not tried yet:** other AI chats (only one ChatGPT reply, a one-page site), a real AI reply with several pages, Safari, and a real tablet.
 
 ## What's left
 **From the lesson review** (`roadmap/site-builder-lesson-review.md` in the tutorials repo has every decision and why)
@@ -167,7 +169,7 @@ The copies in `tests/lessons/` mean the tests don't need the internet. `type-you
 - Export with or without the explaining comments.
 - A place for an AI button, only at the fullest level. The button itself isn't planned yet.
 
-*Suggested next:* sharing by link, then accessibility tips (links and form boxes with no words, skipped heading levels), then a link from the tools
+*Suggested next:* sharing by link, then a link from the tools
 homepage once levels are in.
 
 **Small:** tinted sections, a `<main>` element, page description and language (always English now), page names in other alphabets, read aloud.

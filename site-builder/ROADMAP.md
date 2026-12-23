@@ -110,9 +110,15 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
   step gets a ✓, and the panel says what's left. A step can notice Preview, Save, Style, Code and Outline, and ask its own question. The next lesson
   opens with the page from the last one. The first heading on a page is its main heading.
 - **0.34.0** A calmer top bar: **File** (New, Open, Save as, Recent) and **Options** (easier reading) are menus (`src/ui/menu.js`), and the levels
-- **0.34.1** Lesson steps in any order. A step that works on something they skipped says so, with a way back (`uses`), and nothing is locked. Done means correct: `closed` wants every end tag, and if something breaks later the panel says which line. Messages wait only while a question about them is showing. **Where could it go?** is beside the message, in place of **See in outline**. A tick is live while its step is open, and never comes while there's a mistake, half a line included. End tags are added as they type (`src/ui/end-tags.js`; off in **Options**, or with `end-tags: typed` in a step). Picture names nearly right get \"Did you mean\", an extra `<` or `>` is noticed, **Choose image…** is beside the code, and a double-click on **Next** goes on once.
   switch is in the bar as **Parts**, where App Builder has its own. Save, Undo, Redo, Templates and Export website stay as buttons, and nothing moves when
   the saved note changes. Guiding no longer rings the Add buttons when Add's own heading covers most of them.
+- **0.35.0** Create with text / AI: a **Create** menu with Templates and AI, only at Everything, never in a lesson or on a locked link. Copy a prompt into any
+  AI chat, paste the reply, fix or copy back the lines that can't be read, look at each page, then make the site. New sites only, from the parts the templates
+  use. The text is written and read by `src/core/site-text.js` and `site-text-read.js`; the prompt is `src/core/ai-prompt.js`.
+- **0.36.0** Accessibility tips (`src/core/tips.js`, `src/ui/tips.js`): calm, friendly tips on built pages for links or buttons with no words, form boxes with
+- **0.36.1** Lesson steps in any order. A step that works on something they skipped says so, with a way back (`uses`), and nothing is locked. Done means correct: `closed` wants every end tag, and if something breaks later the panel says which line. Messages wait only while a question about them is showing. **Where could it go?** is beside the message, in place of **See in outline**. A tick is live while its step is open, and never comes while there's a mistake, half a line included. End tags are added as they type (`src/ui/end-tags.js`; off in **Options**, or with `end-tags: typed` in a step). Picture names nearly right get \"Did you mean\", an extra `<` or `>` is noticed, **Choose image…** is beside the code, and a double-click on **Next** goes on once.
+  no label, skipped heading levels and pictures with no description. Shown in a foldable strip under Outline (clicking or pressing Enter unfolds the part and puts
+  the cursor in the matching Settings box) and inline in Settings. Hidden during lessons unless a lesson sets `tips: true`, with **Hide** on the strip and a toggle in **Options**.
 
 ## Next (v1)
 - Read aloud
@@ -131,7 +137,8 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - Custom HTML follow-ups: a whole page with its `<head>` unlocked, and turning typed HTML into parts of the outline
 - Detailed theme settings in their own window: text, tint, line and link colours, text size, spacing, fonts
 - A light and dark switch for the finished site's visitors, as an advanced step (it needs a second set of colours and some JS)
-- Behaviour tab on `../event-core/`, extensions, accessibility tips, custom HTML, CSS and JS, design text
+- Form fields (*suggested*): dropdowns with choices, default values and optional grey hint text inside a box (note: grey hint text inside a box isn't a replacement for a label)
+- Behaviour tab on `../event-core/`, extensions, typed-page accessibility tips, custom HTML, CSS and JS, design text
 
 ## To decide
 - `<main>`: pages have no `<main>` element yet. Add it when navbar and pages arrive, as something shown in the outline?

@@ -7,7 +7,9 @@ import { showPickedCode } from './ui/code.js';
 import { focusFull, mountPanels, openCode, renderPanels } from './ui/panels.js';
 import { renderWrite } from './ui/write.js';
 import { mountProps, renderProps } from './ui/props.js';
-import { templatesButton } from './ui/templates.js';
+import { openTemplates, templatesButton } from './ui/templates.js';
+import { openAi } from './ui/ai-window.js';
+import { allowLessonTips, setTipsOn, tipsOffered, tipsOn } from './ui/tips.js';
 import { dragging } from './ui/drag.js';
 import { fileMenu, open, save, savedNote } from './ui/files.js';
 import { want, wants } from './ui/end-tags.js';
@@ -90,7 +92,9 @@ const LOOK = 'site-builder.reading';
 const LOOKS = [['', 'Standard'], ['large', 'Easier reading'], ['large cream', 'Easier reading, on cream']];
 const look = (v) => { document.documentElement.className = LOOKS.some(([k]) => k === v) ? v : ''; };
 const options = menuButton('options', 'Options', 'How Site Builder looks. It never changes your page.', () => [h('h2', {}, 'Text in Site Builder'),
-  ...LOOKS.map(([v, t]) => item({ role: 'menuitemradio', 'data-reading': v, 'aria-checked': String(document.documentElement.className === v), onclick: () => { look(v); try { localStorage.setItem(LOOK, v); } catch { /* this visit only */ } } }, t)), h('h2', {}, 'Typing HTML'), item({ role: 'menuitemcheckbox', 'data-do': 'end-tags', 'aria-checked': String(wants()), onclick: () => want(!wants()) }, 'Add end tags for me')], { atEnd: true });
+  ...LOOKS.map(([v, t]) => item({ role: 'menuitemradio', 'data-reading': v, 'aria-checked': String(document.documentElement.className === v), onclick: () => { look(v); try { localStorage.setItem(LOOK, v); } catch { /* this visit only */ } } }, t)), h('hr'), h('h2', {}, 'Typing HTML'), item({ role: 'menuitemcheckbox', 'data-do': 'end-tags', 'aria-checked': String(wants()), onclick: () => want(!wants()) }, 'Add end tags for me'),
+  ...(tipsOffered() ? [h('hr'), h('h2', {}, 'Tips'),
+    item({ role: 'menuitemcheckbox', 'data-do': 'toggle-tips', 'aria-checked': String(tipsOn()), onclick: () => setTipsOn(!tipsOn(), { quiet: true }) }, 'Show accessibility tips')] : [])], { atEnd: true });
 // Which parts and tools are offered (core/levels.js). It stays for a typed page, so nothing in the bar jumps
 const parts = h('select', { 'data-do': 'set', 'aria-label': 'Parts shown', title: 'How many parts and tools to show. Nothing on your page is ever removed.', onchange: (e) => chooseSet(e.target.value) }, setChoices().map((c) => h('option', { value: String(c.set) }, c.name)));
 const partsWrap = h('label', { class: 'level-pick' }, 'Parts: ', parts);
@@ -99,11 +103,15 @@ const words = h('span', { role: 'status' }), see = h('button', { type: 'button',
 const toLesson = h('a', { 'data-do': 'to-lesson', hidden: true }), message = h('div', { class: 'message', hidden: true }, words, see, toLesson);
 const left = h('section', { class: 'left', 'aria-label': 'Outline and code' }), middle = h('section', { class: 'middle', 'aria-label': 'The page' });
 const props = h('div', { class: 'props' }), right = h('section', { class: 'right', 'aria-label': 'Settings' }, props);
-const aiSlot = h('span', { class: 'ai-slot', 'data-slot': 'ai', hidden: true });
+// Create has Templates and AI. Where AI isn't offered (core/levels.js: not in a lesson or on a locked link) it's only a Templates button
+const templates = templatesButton(), aiSlot = h('span', { class: 'ai-slot', 'data-slot': 'ai', hidden: true });
+const create = menuButton('create', 'Create', 'Ways to start a site', () => [
+  item({ 'data-do': 'templates', onclick: openTemplates }, h('span', {}, 'Templates'), h('small', {}, 'Finished sites to explore or change')),
+  item({ 'data-do': 'ai', onclick: openAi }, h('span', {}, 'Create with text / AI'), h('small', {}, 'Describe a site, then paste the reply'))], { atEnd: true });
 const app = document.getElementById('app');
 app.append(
   h('header', { class: 'top' }, h('h1', {}, 'Site Builder'), h('span', { class: 'tag' }, 'prototype'), h('span', { class: 'version' }, VERSION), siteName,
-    fileMenu(), saveB, saved, undoB, redoB, partsWrap, h('span', { class: 'gap' }), options, aiSlot, templatesButton(),
+    fileMenu(), saveB, saved, undoB, redoB, partsWrap, h('span', { class: 'gap' }), options, aiSlot, templates,
     h('button', { class: 'main-button', 'data-do': 'export', title: 'The finished website: HTML, CSS and pictures, as a zip. It can’t be opened here again; use Save for that.', onclick: exportSite }, 'Export website')),
   left, middle, right, message);
 
@@ -123,7 +131,8 @@ function render(what) {
   saved.title = saved.textContent; // the whole of it, if there’s no room
   saved.classList.toggle('loud', !kept && !state.saved);
   parts.value = String(state.set); partsWrap.hidden = state.locked;
-  aiSlot.hidden = !shows(state.set, 'ai', { locked: state.locked, lesson: inLesson });
+  const ai = shows(state.set, 'ai', { locked: state.locked, lesson: inLesson });
+  if (aiSlot.hidden === ai || !aiSlot.isConnected) { aiSlot.hidden = !ai; aiSlot.replaceChildren(...(ai ? [create] : [])); if (ai) templates.remove(); else aiSlot.after(templates); }
   if (what === 'message' || what === 'saved') return;
   if (what === 'set') { renderOutline(); renderPreview(); renderProps(true); return; }
   app.dataset.view = state.view; // everything, only the code, or only the page
@@ -176,6 +185,7 @@ async function openLesson() {
   try {
     const lesson = readSteps(await get(url), yaml), first = await site(lesson);
     applyLessonLevel(lesson.level);
+    allowLessonTips(lesson.tips);
     if (!hasSaved()) beginLesson(first);
     showLesson(lesson, first, async () => startAgain(await site(lesson)));
   } catch (e) {

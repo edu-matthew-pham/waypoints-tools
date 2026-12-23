@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 23 Dec 2026, 11:05 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 23 Dec 2026, 12:32 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -11,29 +11,40 @@ this file to `main`. Pull first.
 ## Who's changing what
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
-| **Lesson 1 review** (Claude) | 0.33.0 and new Lessons 1 and 2 are merged, not published. Next: steps in any order, as 0.34.1. Matthew is trying it | `site-builder-any-order`, in both repos | Changes `src/ui/lesson-card.js`, `src/core/lesson-checks.js`, `src/lesson-steps.js` and `src/ui/write.js`. The message under the code has **Where could it go?** in place of **See in outline** |
-| **AI button** (Claude, was top bar) | 0.34.0, the top bar, is merged. Next: **Create with text / AI** as 0.35.0. Built; Matthew sees it before it's merged | `site-builder-ai` | **Templates moves into a Create menu** when Parts is at Everything, outside lessons. In a lesson it stays a button. Browser tests reach the menus with `tests/browser/top-bar.mjs` |
-| **HTML to parts** (Gemini, was levels) | Plan only: a button that turns a typed page into parts | None yet | It will add a button to a typed page's settings, and a note after it's used. Not being built until the two above are merged |
-| **Tips** (Gemini, was Safari) | Accessibility tips. The core is done, and a mock-up is next | `site-builder-tips` | Bring in `main` before changing the screen. Don't put anything in the top bar |
-| **Lessons** (Gemini) | Paused. Automatic ticks for *What's inside a component?* are done, not merged | `site-builder-lessons-2-4-ticks` in waypoints-tutorials | Lessons are being redesigned. Read `roadmap/site-builder-lesson-review.md` there before writing or changing one |
+| **Lesson 1 review** (Claude) | Lesson steps in any order, and everything Matthew found trying Lesson 1, are built as **0.36.1**. He tries it before it's merged | `site-builder-any-order`, in both repos | "Done" means the code is right, and is live while the step is open. End tags are added as they type, with a switch in **Options**. **Where could it go?** replaces **See in outline**. **Choose image…** is beside the code |
+| **AI and text** (Claude) | **Create with text / AI** is merged (0.35.0). Planned, not started: one prompt for a site with an app inside it (`plans/site-and-app-ai-plan.md`). *Suggested:* part 1 next, in `app-builder/` only | | **Templates is in a Create menu** when Parts is at Everything, outside lessons. In a lesson it's a button. Browser tests reach the menus with `tests/browser/top-bar.mjs` |
+| **HTML to parts** (Gemini, was levels) | The converter and the note are built. Next: the button, joined up on 0.36.0 | `site-builder-html-to-parts` | It adds **Turn into parts** to a typed page's settings (`props.js`), and a note after it's used |
+| **Tips** (Gemini, was Safari) | **Accessibility tips** merged (0.36.0). Nothing in progress | | Foldable strip under Outline (focuses matching Settings box on click/Enter) + inline line in Settings, hidden in lessons unless `tips: true`, toggle in Options |
+| **Ticks for *What's inside a component?*** (paused) | Done, not merged | `site-builder-lessons-2-4-ticks` in waypoints-tutorials | Lessons are being redesigned. Read `roadmap/site-builder-lesson-review.md` there before writing or changing one |
+| **Share by link** (Gemini, was lessons) | The link code and view-only page are built. Next: the **Share** menu and opening links, on 0.36.0 | `site-builder-share-link` | **Export website moves into a Share menu.** Changes `app.js`, `state.js` and `style.css` |
+| **App Builder's top bar** (Gemini, new) | Matching Site Builder's bar | Its own | Changes `app-builder/` only: the bar, its styles, tests and guide. **⋯ More** goes; New, Open and Recent move into **File** |
 
 ## Merge order
 1. ~~Lesson 1's tool changes (0.33.0), then its lessons.~~ Merged 23 Dec.
 2. ~~The top bar (0.34.0), then the words "Press **New**" in the other three lessons.~~ Merged 23 Dec.
-3. **Tips**, once Matthew has agreed to the mock-up.
+3. ~~Create with text / AI (0.35.0).~~ Merged 23 Dec.
+4. **Lesson 1's fixes,** then the lessons that go with them. Then one publish of the tutorials, when Matthew says so.
+5. ~~Tips (0.36.0).~~ Merged 23 Dec.
+6. *Suggested, whichever is ready first:* sharing by link, HTML to parts. Each needs his yes.
+7. *Suggested:* the site and app AI plan. Parts 1 and 2 any time. Part 3 after HTML to parts, as both change Settings.
 
-Then one publish of the tutorials, when Matthew says so.
+Whoever merges next takes the next version number.
+
+**Later:** Report a problem, in both tools, before a trial with other teachers (`plans/report-a-problem-plan.md`).
 
 ## Files that more than one chat is changing
 | File | Who |
 |---|---|
-| `src/app.js`, `src/state.js`, `src/style.css`, `src/ui/templates.js` | AI button |
-| `src/ui/preview.js`, `src/ui/write.js` | Lesson 1. HTML to parts and tips may want them later |
-| `tests/browser/builder.test.mjs`, `report-3.test.mjs` | AI button |
+| `src/app.js` | Lesson 1, sharing by link |
+| `src/style.css`, `src/lesson-steps.js` | Lesson 1, HTML to parts. Sharing by link changes `style.css` too |
+| `src/ui/props.js` | HTML to parts now, the site and app AI plan (part 3) later |
+| `app-builder/index.html` (built) | App Builder's top bar, and the AI plan's part 1 |
 
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again.
 
 ## Merged lately
+- **0.36.0:** Accessibility tips under Outline and in Settings, hidden in lessons unless `tips: true`, with a toggle in **Options**.
+- **0.35.0:** Create with text / AI.
 - **0.34.0:** the top bar. New, Open and Recent are in **File**, easier reading is in **Options**, and Parts is in the bar.
 - **0.33.0:** the lesson panel beside the code, steps that tick part by part, one thing pointed at a time, and new messages for HTML mistakes.
 - **0.32.0:** levels (Basics, Components, Layout, Everything).
