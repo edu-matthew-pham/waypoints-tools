@@ -209,7 +209,7 @@ check:
   options: ["They're in a banner now", "Nothing changed", "They moved to another page"]
   answer: 0
   shuffle: false
-  feedback: [null, "Look at the colour behind your words. Is it the same as before?", "Look at Home. Are they still there?"]
+  feedback: [null, "Look at the space around your heading and sentence. Has it changed?", "Look at Home. Are they still there?"]
   fault: logic
   misconception: class-is-a-label
   explain: "A class is only a name. A file called style.css has a look for anything named hero, so your box gets that look too."
@@ -236,7 +236,7 @@ tool:
   check:
     page: typed
     in-order:
-      - { part: 1, has: section, not-class: hero, say: "On Home, change hero to heroo." }
+      - { part: 1, has: section, class: heroo, closed: true, say: "On Home, change hero to heroo." }
       - { part: 3, has: section, class: hero, say: "Change it back to hero." }
   guide:
     - { part: 1, page: typed, at: Home tab, label: "Click Home", until: home }
@@ -251,13 +251,13 @@ check:
   options: ["Nothing changed on the page", "The words disappeared too", "The words stayed, the look went"]
   answer: 2
   shuffle: false
-  feedback: ["Look at the box round your words. Is its colour still there?", "Look at the top of the page. Can you still read your heading?", null]
+  feedback: ["Look at the space around your heading and sentence. Has it changed?", "Look at the top of the page. Can you still read your heading?", null]
   fault: syntax
   misconception: class-is-a-label
   explain: "style.css has a look for hero but none for heroo, so the box loses its look. The HTML still works, so your words stay and there's no message."
 ```
 
-The look comes from `style.css`. This is a simpler version of what it says about the name `hero`:
+The look comes from `style.css`. For example, `.hero` could set a background colour and add space around the words:
 
 ```css
 .hero {
@@ -266,7 +266,7 @@ The look comes from `style.css`. This is a simpler version of what it says about
 }
 ```
 
-You'll change that file yourself in a later lesson. For now, what if your class doesn't match the name?
+Your style may look different. What if the class name doesn’t match?
 
 1. On **Home**, in **Code**, change `hero` to `heroo`.
 2. Look at your page. What changed?

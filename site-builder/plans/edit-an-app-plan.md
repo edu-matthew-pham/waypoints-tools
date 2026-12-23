@@ -6,7 +6,7 @@ He also agreed (23 Dec): what was typed while running an app is always left out 
 
 ## Where it's up to (23 Dec 2026)
 - **Step 1** (leaving out what was typed) is merged (0.39.1).
-- **Step 2** (Replace) — **waiting for Matthew:** built on `site-builder-replace-app` as `0.41.0` (`src/ui/app-field.js` move + `replaceApp` in `src/core/apps.js` + **Replace…** button + tests), awaiting review and go-ahead to merge to `main`.
+- **Step 2** (Replace) — approved by Matthew; merging `main`, bumped to `0.42.0`, waiting for GitHub's full test run to pass before merging to `main`.
 - **Step 3** (Edit in App Builder) isn't started.
 - **Who's next:** Gemini, now that Pictures from the web (0.40.0) is merged (Matthew, 23 Dec). Start each step on a new branch from `main`. Matthew sees each
   step before it's merged. *Notes for whoever builds this*, below, says what was found by reading the code.

@@ -24,6 +24,7 @@
 // linked: true: with has: a, only one that goes somewhere other than where a new button does.   finished: page: nothing on it still has the words it came with.
 // class: hero, not-class: hero: with has, only ones that have that class, or don't.
 // made: new page: one more page of that kind than the lesson started with.   named: new page: and all of them have names.
+// name: Built: with named, require this exact page name.
 // made: page, named: page: there's a page of that kind; it has a name of its own, not Page 2.   changed: look: another look for the site.
 // part: which numbered part of the step it's for. That part gets a tick of its own once all its lines are so.
 // say: what the panel says is left when it isn't so. Say where to look, not the answer. {count}: how many there are so far.
@@ -34,7 +35,7 @@ import { tagPairs } from './tag-pairs.js';
 import { STARTING_WORDS } from './types.js';
 
 const list = (v) => (v === undefined || v === null ? [] : [].concat(v).map(String));
-const WORDS = ['has', 'inside', 'outside', 'before', 'after', 'count', 'changed', 'own', 'closed', 'did', 'made', 'named', 'open', 'described', 'class', 'not-class', 'linked', 'finished', 'part', 'say'], KINDS = ['has', 'changed', 'did', 'made', 'named', 'open', 'finished'], DID = ['preview', 'back', 'save', 'code', 'outline', 'style', 'card row', 'page picked', 'last page', 'style.css'];
+const WORDS = ['has', 'inside', 'outside', 'before', 'after', 'count', 'changed', 'own', 'closed', 'did', 'made', 'named', 'name', 'open', 'described', 'class', 'not-class', 'linked', 'finished', 'part', 'say'], KINDS = ['has', 'changed', 'did', 'made', 'named', 'open', 'finished'], DID = ['preview', 'back', 'save', 'code', 'outline', 'style', 'card row', 'page picked', 'last page', 'style.css', 'picture'];
 const THERE = new Set(['img', 'svg', 'iframe', 'audio', 'video', 'input', 'textarea', 'select', 'hr']); // there without words
 const PAGES = { typed: 'There isn’t a page typed as HTML here.', built: 'There isn’t a page made from parts yet.' };
 
@@ -54,6 +55,7 @@ export function readRules(rules, wrong, says = true) {
     const odd = Object.keys(r || {}).find((k) => !WORDS.includes(k));
     if (odd) wrong(`it doesn’t know “${odd}”`);
     if (KINDS.filter((k) => r?.[k]).length !== 1) wrong('each part says has or changed, or did, made or named');
+    if (r.name !== undefined && (!r.named || typeof r.name !== 'string' || !r.name.trim())) wrong('name needs named and a page name');
     if (r.did && !DID.includes(r.did)) wrong(`it doesn’t know how to see “${r.did}”`);
     if (says && !r.say) wrong('each part has a say');
     if (r.part !== undefined && !(r.part > 0)) wrong('part is a number');
@@ -66,7 +68,7 @@ export function readRules(rules, wrong, says = true) {
 function everything(page, project, parse) {
   const text = isWritten(page) ? page.html : bodyOf(pageHtml(page, project).lines), all = [];
   const look = (node, within) => node.children.forEach((c) => { if (c.tag === 'nav' || c.added) return c.added ? look(c, within) : undefined; all.push({ node: c, within }); look(c, [...within, c]); });
-  look(structureOf(text, parse), []); all.lost = new Set(tagPairs(text).filter((t) => t.alone && text[t.from + 1] !== '/').map((t) => t.name)); all.described = allDescribed(text); return all; // lost: the kinds of tag with one that's missing its end
+  look(structureOf(text, parse), []); all.lost = new Set(tagPairs(text).filter((t) => t.alone && text[t.from + 1] !== '/').map((t) => t.name)); all.described = allDescribed(text); all.page = page; return all; // lost: the kinds of tag with one that's missing its end
 }
 const bodyOf = (lines) => { const t = lines.map((l) => l.text).join('\n'); return t.slice(t.indexOf('>', t.indexOf('<body')) + 1, t.lastIndexOf('</body>')); };
 const full = (node) => Boolean(node.words) || THERE.has(node.tag) || node.children.some(full);
@@ -81,7 +83,7 @@ const met = (rule, all, start, more) => stands(rule, all, start, more).ok;
 function stands(rule, all, start, { did, pages, looks, anywhere, before }) {
   if (rule.did) return { ok: did.has(rule.did), count: 0 };
   if (rule.made) return { ok: pages.length > (rule.made === 'new page' ? before : 0), count: pages.length };
-  if (rule.named) return { ok: rule.named === 'new page' ? pages.length > before && pages.every(hasName) : pages.some(hasName), count: 0 };
+  if (rule.named) return { ok: rule.name !== undefined ? (rule.named !== 'new page' || pages.indexOf(all.page) >= before) && all.page.name.trim() === rule.name : rule.named === 'new page' ? pages.length > before && pages.every(hasName) : pages.some(hasName), count: 0 };
   if (rule.changed === 'look') return { ok: looks[0] !== looks[1], count: 0 };
   if (rule.finished) return { ok: all.length > 0 && !all.some((x) => STARTING_WORDS.has(String(x.node.words ?? '').trim())), count: 0 };
   if (rule.open) return { ok: all.lost.has(rule.open), count: 0 };
