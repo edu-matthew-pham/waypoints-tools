@@ -3,8 +3,10 @@
 ## Where it's up to
 - Done: shared reporter, both Options menus and fresh builds. 199 site and 449 app unit tests passed. Seven new browser checks passed at 1366 × 650 using an intercepted form.
 - Verified: both GitHub test suites passed on `507da84`, and both pushed `index.html` files matched the local builds byte for byte.
-- Now: the branch is ready for form setup and remains unmerged.
-- Waiting for Matthew: a pre-filled Google Form link with the sample words below. Then verify sign-out and make a test submission. Check access on the school network.
+- 23 Dec: Matthew supplied the pre-filled link. Configured the trusted shared destination, rebuilt both tools and verified that all 11 fields map and round-trip. The real form opened signed out with all 11 sample answers in the right fields; Submit was available without required sign-in. No response was submitted.
+- Both builds, all 199 site and 449 app unit tests, and all seven reporting browser checks passed again using Chromium 158. The browser checks intercept opening the form.
+- Now: configured on this branch, not merged. Bring in the latest main, set release versions and rebuild/test before merging.
+- Still to check: a real test submission reaches the private responses sheet, and the form opens on the school network. Await Matthew's approval to merge.
 
 ## Decisions and evidence
 Use Options → Report a problem in both builders. A shared review window allows every detail to be removed. Open the pre-filled form in another tab for explicit submission. Opening already sends details to Google. Keep the window open for Copy report if blocked. Avoid direct submission because we cannot confirm delivery. In class, ask the teacher to send it.
@@ -22,4 +24,4 @@ Use these exact answers in the pre-filled link, in question order as grouped abo
 - Short answers: `tool`, `version`, `browser`, `size`, `lesson`, `step`, `error`.
 - Paragraphs: `goal`, `result`, `recent`, `work`.
 
-Replace only the placeholder in `shared/report/model.js`, rebuild both tools and repeat the tests. Check the real form signed out and on a school network. In a locked App Builder step, Options offers just the report so keyboard users can reach it without changing other settings. The report is discarded when closed. A blocked tab leaves it open. If clipboard access fails the report is selected for manual copying.
+The pre-filled link is now configured in `shared/report/model.js`. Rebuild both tools after any change to it. Signed-out access is verified; school network and delivery remain untested. In a locked App Builder step, Options offers just the report so keyboard users can reach it without changing other settings. The report is discarded when closed. A blocked tab leaves it open. If clipboard access fails the report is selected for manual copying.

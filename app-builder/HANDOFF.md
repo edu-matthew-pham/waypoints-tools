@@ -124,4 +124,4 @@ That repo's `CLAUDE.md` still says it has App Builder 2.3.0. Its `playground-app
 - `ROADMAP.md` › Suggested order: nearly all built.
 
 ## Report a problem (branch only)
-Hidden until a complete pre-filled form is configured in `shared/report/model.js`. See `site-builder/plans/report-a-problem-plan.md` from the repo root. Run both builders’ tests after shared changes.
+The real form is configured in `shared/report/model.js` on the report-a-problem branch. Signed-out access and the local reporting tests pass; submission and school-network access are not yet tested. See `site-builder/plans/report-a-problem-plan.md` from the repo root. Run both builders’ tests after shared changes.

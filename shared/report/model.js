@@ -7,7 +7,7 @@ export const fields = Object.freeze({
 
 // Paste a pre-filled link with each answer set to its key above (tool, version, goal, ...).
 // Never read the destination from the page URL, a project, storage or a lesson.
-const prefilled = 'PLACEHOLDER_GOOGLE_FORM';
+const prefilled = 'https://docs.google.com/forms/d/e/1FAIpQLSd7fqy3aAGOLnSXMvEmPC_2xzeSkFqOBA1Fcd8MJhU1ApySEw/viewform?usp=pp_url&entry.1688790190=goal&entry.1698481460=result&entry.66073597=tool&entry.2021228651=version&entry.2138206052=browser&entry.1117790904=size&entry.385296105=lesson&entry.789614351=step&entry.1808286697=recent&entry.1240908241=error&entry.2070278989=work';
 export function readForm(link) {
   let url;
   try { url = new URL(link); } catch { return null; }
