@@ -1,0 +1,198 @@
+# Online data for App Builder: plan
+
+**Read from commit** `b49563169a3ba12b9303fb7a1e970ecf6cb094f4` (24 Dec 2026, App Builder 2.10.0).
+
+## Where it's up to
+Plan only. Nothing is built, and building needs Matthew's go-ahead. Next: finish the checks under **Still to test**, then build stage 1.
+
+**Agreed** means Matthew chose it. **Suggested** is advice. All names and rows here are made up.
+
+## The idea
+A table gets a setting, **Rows come from**: this app (as now), a Google Sheet, or later Supabase. The data stays in the maker's own account.
+
+**Agreed**
+- App Builder runs no server, holds no data and adds no accounts of its own.
+- Google Sheets first, read only, with a button that can open a Google Form. Supabase later. No Google Apps Script.
+- Events, searches and filters work the same way whichever source is used.
+- It's an **extension**, "Online data": off by default and hidden in lessons. It's for adults and older students. Years 7 and 8 aren't asked to make accounts.
+- **Form answers are checked by an adult**, who copies the good ones into the shared sheet. The form's own sheet stays private.
+- If Google can't be reached, the app shows the **last copy, with its time**.
+- Rows load when the app opens and when someone presses **Refresh**. A timer can come later.
+- The sheet's address and its rows stay **out of AI prompts**.
+
+## The example: Club fixtures
+A shared sheet:
+
+| Date | Team | Playing against | Place | Start |
+|---|---|---|---|---|
+| 2027-02-13 | Blue | Riverbend | Oval 1 | 9:30 |
+| 2027-02-13 | Gold | Hilltop | Oval 2 | 11:00 |
+| 2027-02-27 | Gold | Riverbend | Oval 1 | TBC |
+
+The app has a `Fixtures` table, a list, a search box, **Refresh** and **Suggest a fixture**. The search is the event App Builder has today, unchanged:
+
+```
+## Search.text changes
+- Filter FixtureList: "any" contains Search.text
+```
+
+## What was checked
+
+| Check | Result |
+|---|---|
+| Google's public sample sheet, no key, through `gviz/tq` | Works, with queries. About half a second. |
+| Ordinary request (`fetch`) from a website | Works |
+| `fetch` from a file, or from a sealed frame | **Refused by Google** |
+| Script request from a sealed frame, opened from a file or a website | Works |
+| A tab that doesn't exist | **Google sends the first tab and says "ok"** |
+| A sheet that doesn't exist | A website sees "404". A file sees only "failed". |
+| Rows replaced while a search is on | The search still applies. The clicked row is cleared. |
+
+The Google checks ran in Chrome on 24 December 2026. The last row ran on App Builder’s engine in Node. "Sealed frame" means an iframe with `sandbox="allow-scripts"`.
+
+**Still to test**, using `google-sheet-test.html` (given to Matthew with this plan):
+- A private sheet. Google is reported to send a sign-in page, which a web page sees only as "failed".
+- A column of mixed types. Google's [QUERY help](https://support.google.com/docs/answer/3093343) says the less common type is treated as blank.
+- How soon a change to the sheet arrives.
+- A school network, Safari and iPads.
+- Supabase. Nothing was run against it.
+
+## Stage 1: read a Google Sheet
+
+### Setup, as the maker sees it (suggested wording)
+Turn on **Online data** in Options › Extensions. On the table, choose **Rows come from: A Google Sheet**, then **Set up…**
+
+```
+Use a Google Sheet                                   Step 1 of 3
+ ! Anyone who uses your app can open this whole spreadsheet.
+   That includes hidden columns and every other tab.
+   Never use the one your Google Form fills in. It holds every
+   answer people gave.
+ 1. In Google Sheets, make a new, separate spreadsheet.
+ 2. Put headings in row 1, and only what everyone may see below.
+ 3. Choose Share, then Anyone with the link and Viewer.
+ 4. Copy the link and paste it here.  [______________________]
+ [ ] I've looked at every tab. Nothing in this spreadsheet is private.
+                                      [Cancel] [Check the sheet]
+
+Is this the right sheet?                             Step 2 of 3
+ Heading in the sheet   Name in your app   Kind    First rows
+ Playing against        [against]          [Text]  Riverbend, Hilltop
+ Start                  [start]            [Text]  9:30, 11:00
+ ! Start is blank in 1 of 3 rows. If it isn't blank in your sheet,
+   select the column there, choose Format, Number, Plain text,
+   then check again.
+                          [Back] [Check again] [Use these rows]
+
+Let people send in new fixtures? (optional)          Step 3 of 3
+ Link to the form [__________]   Button [Suggest a fixture]
+ Answers land in the form's own private spreadsheet. Read them,
+ then copy the good ones into the sheet you shared.
+                               [Back] [No form] [Add the button]
+```
+
+**Check the sheet** stays greyed out until the box is ticked.
+
+### When something is wrong (suggested)
+
+| What happened | What the maker sees |
+|---|---|
+| Not a Google Sheet link, or a "Publish to web" link | "That isn't a link to a Google Sheet. Open the sheet, choose Share, Copy link, and paste that." |
+| No such sheet (404) | "There's no sheet at that link. Copy it again." |
+| Private, offline or blocked. A page can't tell which. | "Couldn't open that sheet. Most often it isn't shared yet. You may also be offline, or this network may block Google Sheets." |
+| It looks like a form's answers (a Timestamp or Email address heading) | "This looks like a form's answers. Make a separate spreadsheet with only the columns everyone may see." Setup stops there. |
+| A heading was renamed, or the tab was deleted | "Can't find the heading 'Playing against'." The last copy stays until it's matched again. |
+| Mixed types | The blank count in step 2. App Builder can't tell a dropped value from an empty cell. |
+| More than 1,000 rows | "Only the first 1,000 rows are used." |
+
+The form check is a safety net, not a guarantee: headings can be renamed or in another language.
+
+### Rules for reading (suggested)
+- **Match columns by heading,** never by position. Check every heading on every load, because Google swaps in the first tab without warning.
+- Ask for `headers=1`, and ignore columns with no heading.
+- **Dates become `2027-02-13`** and times become `9:30`, so sorting, `today()` and `weekday()` work.
+- **Two ways to read.** Try `fetch` without the reader's Google sign-in. If the page is a file or a sealed frame, use a script request inside a sealed frame, so Google's script can't touch the app or anything saved.
+- **Setup accepts `fetch` only.** A script request may carry the maker's own sign-in, so a private sheet could look shared.
+- Load all the rows, then search and filter in the app as now. Don't turn events into Google queries.
+
+### While the app runs
+
+| Moment | What people see |
+|---|---|
+| Loading | "Getting the fixtures…" |
+| Loaded | The rows, and "Updated 3:40 pm" |
+| No answer in 10 seconds, with a last copy | "These may be out of date", the copy's time, and **Try again** |
+| No answer and no copy | "Couldn't get the fixtures", the likely reasons, and **Try again**. The rest of the app works. |
+
+- The 10-second limit and these words are suggested. The Table, Cards and Chart objects show the messages, so makers don't build them.
+- **New blocks (suggested):** the trigger *Fixtures has loaded*, and the actions *Refresh Fixtures* and *Open the form for Fixtures*. "Screen starts" runs before the rows arrive, so anything that needs them belongs under *has loaded*.
+- **Refresh** keeps the search. If the rows haven't changed, it also keeps the clicked row.
+- **Sort** works on what's shown and is applied again after a refresh. Add row, Set field, Remove row and Clear aren't offered for this table. If an old event uses one, Problems says why.
+- The rows typed in App Builder become **example rows**, for designing, tests and the headless checker.
+- **Remember between visits** is replaced by the last copy. Backup and restore skip this table.
+- The last copy can stay on a shared computer after the sheet stops being shared. **Forget saved data** clears it in App Builder. *Suggested:* offer it in the play page and exported page too.
+
+### Privacy
+- Sharing a sheet shares **all of it**. Google says viewers can still [get at hidden sheets](https://support.google.com/docs/answer/1218656?hl=en). Choosing only some columns in App Builder hides nothing either.
+- So the safe sheet is a **separate spreadsheet**, filled by hand. Don't link it to the private one with `IMPORTRANGE`: that would skip the check that was agreed.
+- The warning appears in setup, beside the table's setting, and in Share.
+- People using the app connect to Google, which sees the request. `privacy.html` needs a line saying so.
+- The maker can change the sheet after a teacher has looked at the app. *Suggested:* the play page says "Rows come from a Google Sheet kept by the app's maker".
+- A form may ask people to sign in to Google. Step 3 should say to try it in a private window.
+
+### What each way of sharing does
+
+| | Rows | Sheet's address | To change |
+|---|---|---|---|
+| **Play link** | Fresh each time | Inside the link | Share now says "Nothing is uploaded". Add: "This also shares your Google Sheet's address. Anyone with the app can open the whole spreadsheet." |
+| **Editable copy, Continue link, saved file** | Fresh | Included | Same warning. A copy reads the maker's sheet until its owner changes it. |
+| **Web app (.html)** | Fresh, even from a folder | Inside the file | Export now says it runs "completely offline". Say the rows need the internet. |
+| **App inside Site Builder** | Fresh, with no need to press Replace | In the website's files | The live preview is a sealed frame: it needs the script way, can't keep a last copy, and won't open the form. The exported site should do all three. |
+| **Create with text / AI** | Example rows only | **Left out** | See below |
+| **Spec (.md)** | Example rows only | Left out | Says "from a Google Sheet" |
+| **Report a problem** | None | Only if the person includes a link to their work | Mention it beside that tick box |
+
+- **Leave example rows out of play links and exports.** Older copies of App Builder ignore the new setting and would show them as real.
+- **AI text** says `- table Fixtures: date, team, against, place, start (from a Google Sheet)`. When the reply is pasted back into the open app, a table with the same name keeps its sheet. A new app opens with example rows and a **Set up…** message. The form's link stays out too, which is why it has its own action instead of *Open link*.
+
+### Where it goes in the code (suggested)
+- **Saved shape:** `variable.source = { kind: 'google-sheet', id, gid, columns: { against: 'Playing against' }, form }`. No `source` means "this app", so old apps open as before.
+- **Engine:** `event-core/runtime.js` gets one way to replace a table's rows and fire *has loaded*. It never uses the network. Both builders share it, so run both sets of tests.
+- **Loading:** a new module beside `src/player.js`, used by Run, the play page, the export and Site Builder's player.
+- **Also touched:** `core/extensions.js` (an online table counts as using the extension), `core/catalog.js`, `panels/side.js`, `core/event-text.js` and `event-text-read.js`, `core/ai-prompt.js`, `core/spec-export.js`, `core/export.js`, `ui/share-dialog.js`, `ui/component-ui.js`, `privacy.html`, the guide.
+
+### Order of work
+1. Finish **Still to test**. If a school blocks Google Sheets, stop and talk.
+2. The engine and loader, tested with a stand-in for Google.
+3. Setup, its messages, and what the running app shows.
+4. Share, export, Site Builder, AI text and the privacy page.
+5. The form button.
+6. Try it with a real sheet from a website, a folder, a Site Builder site and an iPad.
+
+**Done when** Club fixtures works in all four places, its search needs no special events, and every problem in the table above shows its message.
+
+## Stage 2: after people have used it (suggested)
+Only what use shows is needed: a refresh timer, pictures from web addresses, more than 1,000 rows.
+
+## Stage 3: Supabase
+**Agreed order:** everyone reads and adds rows first. Then sign-in, so people can change only their own.
+
+**What it needs**
+- The maker's own Supabase project, its address and its **publishable** key.
+- **Refuse secret keys.** Accept only `sb_publishable_…`. Refuse `sb_secret_…` and the older long keys, and never save what was pasted. [Supabase's key guide](https://supabase.com/docs/guides/api/api-keys) says a secret key gets past every access rule, and that the older keys are being retired in early 2027.
+- **Access rules on every table.** The publishable key is safe only with them. New tables also need [permission granted](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically) before an app can reach them. App Builder can supply the setup text to paste, but it can't prove the rules are right, so it must say that.
+- **Adding rows without sign-in** lets anyone with the app add anything. Limit it to adding, cap the length, and have an adult check.
+- **Sign-in** makes the maker responsible for other people's details. Adults only, with its own plan first. It may not work from a file in a folder.
+- Free projects can be [paused after about a week of low use](https://supabase.com/docs/guides/platform/free-project-pausing), so the last copy matters here too.
+
+**What stage 1 must do so it doesn't get in the way**
+- Keep `kind` in `source`, and one small loader per kind.
+- Let the source say whether rows can be added or changed. Don't fix "read only" into tables.
+- Leave room for a hidden id on each row and for actions that wait or fail.
+- Name blocks after the table (*Refresh Fixtures*), not after Google.
+
+## Turned down
+- **Google Apps Script:** Matthew's decision.
+- **Showing form answers straight away,** or through a sheet that fills itself: nobody would have checked them.
+- **Hiding columns or using another tab** as protection: it doesn't protect anything.
+- **A blank list when Google can't be reached:** the last copy is more useful.
