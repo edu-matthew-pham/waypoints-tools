@@ -3,10 +3,11 @@
 **Agreed by Matthew:** one prompt that makes both, starting in Site Builder; no messages between the site and the app for now.
 **Suggested, not settled:** everything else here, including the order of work.
 
-## Where it's up to (23 Dec 2026)
-- **Part 1, App Builder's AI window:** merged (2.8.9, 2.9.0, 2.9.1, 2.9.3, 2.9.4, 2.9.5 and 2.9.6).
-- **Part 2, Site Builder's reader and prompt:** merged by another chat (0.36.1).
-- **Stopped here, on Matthew's say.** Nothing is in progress. Next, when he asks: test the new target below, then part 3.
+## Where it's up to (24 Dec 2026)
+- **Part 1, App Builder's AI window:** merged (2.8.9–2.9.6). Matthew tested it and is happy with it for now; skipping the pre-Part-3 evals and leaving App Builder's prompt unchanged.
+- **Part 2, Site Builder's reader and prompt:** merged (0.36.1).
+- **Edit in App Builder and Replace:** merged (0.44.0).
+- **Part 3, the combined window (`site-builder-app-prompt`):** started; **waiting for Matthew:** sign-off on the mock-up and 5 design choices (bundle size/lazy-load, app options in Tab 1, mismatched app names, pasting an `# App` block when the box is unticked, and `tryApp` warnings button state). No code written yet.
 
 ## The target (Matthew, 23 Dec 2026)
 **An app works after one Copy errors for AI.** Getting it right in one go isn't the target any more.
