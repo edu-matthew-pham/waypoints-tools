@@ -117,6 +117,7 @@ function whyKept(el, s, checks, project, parentType, nestedReason) {
     return { reason: 'HTML mistake on this line.', mistake: true };
   }
   const tag = el.localName;
+  if (tag === 'details') return { reason: 'Show more needs a plain summary first, supported children and only an optional open attribute.', mistake: false };
   if (tag === 'nav') return { reason: 'typed menu (a built Navbar fills itself in from your pages)', mistake: false };
   if (/^h[4-6]$/.test(tag)) return { reason: 'Site Builder headings are h1, h2 and h3', mistake: false };
   if (tag === 'img') {
@@ -286,6 +287,23 @@ export function htmlToParts(html, project = {}, parse) {
       }
       return true;
     };
+
+    // A native disclosure: all children must convert, or the whole block stays as HTML.
+    if (tag === 'details') {
+      if (!canPlace('details') || !onlyAttrs(el, ['open']) || hasNonWsText(el)) return null;
+      const [summary, ...children] = el.children;
+      if (!summary || summary.localName !== 'summary' || summary.attributes.length || summary.children.length || !oneLine(summary.textContent)) return null;
+      if (children.some(c => c.localName === 'summary')) return null;
+      const node = { id: uid(), type: 'details', props: { label: oneLine(summary.textContent), open: el.hasAttribute('open') ? 'yes' : '' }, children: [] };
+      const before = parts, altBefore = needsAlt.length;
+      for (let i = 0; i < children.length; i++) {
+        const child = tryElement(children[i], s.children[i + 1], [...ancestors, node], endLine);
+        if (!child) { parts = before; needsAlt.length = altBefore; return null; }
+        node.children.push(child);
+      }
+      parts++;
+      return node;
+    }
 
     // Heading: h1, h2, h3
     if (/^h[1-3]$/.test(tag)) {

@@ -4,6 +4,8 @@
 
 **Started (24 Dec 2026)** · Matthew approved Basics onwards in Add → Elements, several simple children (paragraphs, images, lists and links), native HTML only. Working on `site-builder-show-more`; no merge until approved. Keep text-reader and prompt changes small, and leave ai-window.js alone.
 
+**First piece built** · Native part, Basics, settings, HTML, text forms and conversion implemented; targeted existing unit tests passed (44). Browser and regression checks next. Version candidate 0.46.0; saved format 13 prevents old tools silently discarding the new part.
+
 ## A learner’s first hint
 
 | Outline | Page · closed | Settings |

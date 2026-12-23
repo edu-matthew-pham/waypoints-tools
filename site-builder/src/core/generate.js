@@ -43,6 +43,7 @@ const TAGS = {
   item: (n) => ['<li>', sentence(n.props.text), '</li>'],
   link: (n) => [`<a href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
   button: (n) => [`<a class="button" href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
+  details: (n) => [`<details${n.props.open === 'yes' ? ' open' : ''}>`, null, '</details>'],
   html: () => ['<div class="custom-html">', null, '</div>'],
   navbar: () => ['<nav class="navbar">', null, '</nav>'],
   hero: (n, p) => [`<section class="hero${n.props.layout === 'centred' ? ' hero-centred' : ''}${extraClass(n, p)}"${idAttr(n)}>`, null, '</section>'],
@@ -130,6 +131,12 @@ export function pageHtml(page, project = { name: '', pages: [page] }) {
       put(depth, open, n.id);
       put(depth + 1, imageTag(n), n.id);
       put(depth + 1, `<figcaption>${escapeText(imageCredit(n))}</figcaption>`, n.id);
+      put(depth, close, n.id);
+    }
+    else if (n.type === 'details') {
+      put(depth, open, n.id);
+      put(depth + 1, `<summary>${escapeText(n.props.label) || 'Need a hint?'}</summary>`, n.id);
+      nodes(n.children, depth + 1);
       put(depth, close, n.id);
     }
     else if (n.type === 'html') {

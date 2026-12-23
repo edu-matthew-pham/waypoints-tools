@@ -2,7 +2,7 @@
 // depends on seeing the colour; the names beside them stay dark so they're easy to read.
 import { h } from './dom.js';
 
-const KIND = { heading: 'text', paragraph: 'text', list: 'text', item: 'text', image: 'pic', link: 'go', button: 'go', html: 'go', navbar: 'comp', hero: 'comp', section: 'comp', cards: 'comp', card: 'comp', gallery: 'comp', table: 'comp', form: 'comp', footer: 'comp', app: 'comp', row: 'lay', column: 'lay' };
+const KIND = { heading: 'text', paragraph: 'text', list: 'text', item: 'text', image: 'pic', link: 'go', button: 'go', details: 'go', html: 'go', navbar: 'comp', hero: 'comp', section: 'comp', cards: 'comp', card: 'comp', gallery: 'comp', table: 'comp', form: 'comp', footer: 'comp', app: 'comp', row: 'lay', column: 'lay' };
 export const kindOf = (type) => KIND[type] || '';
 
 const box = (x, y, w, hh, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="1.5"${fill ? ' fill="currentColor" stroke="none"' : ''}/>`;
@@ -16,6 +16,7 @@ const SHAPES = {
   image: box(2, 1.5, 16, 11) + line('M3 11L8 6L11 9L13.5 7L17 10.5'),
   link: line('M6 11L14 3', 'M8 3H14V9'),
   button: box(1.5, 3, 17, 8) + line('M6 7H14'),
+  details: line('M3 3L7 7L3 11Z', 'M10 4H17', 'M10 10H17'),
   html: line('M6.5 3.5L2.5 7L6.5 10.5', 'M13.5 3.5L17.5 7L13.5 10.5', 'M11.5 2.5L8.5 11.5'),
   navbar: box(1.5, 2, 17, 4.5, true) + line('M4 11H6', 'M9 11H11', 'M14 11H16'),
   hero: box(2, 1.5, 16, 7.5, true) + line('M2.5 12.3H17.5'),
