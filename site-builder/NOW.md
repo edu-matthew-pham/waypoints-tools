@@ -32,6 +32,8 @@ this file to `main`. Pull first.
 
 Whoever merges next takes the next version number.
 
+**Agreed, not started:** bigger apps in a page (`plans/app-size-plan.md`), after pictures from the web.
+
 **Later:** Report a problem, in both tools, before a trial with other teachers (`plans/report-a-problem-plan.md`).
 
 ## Files that more than one chat is changing
