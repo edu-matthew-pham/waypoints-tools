@@ -331,3 +331,72 @@ test('Real student page: finished Type your first page converts completely to pa
     assert.deepEqual(picRes.kept, []);
   }
 });
+
+test('In-between spectrum: mixed clean parts, inline styles, <code>, <h4>, target=_blank, external img, missing alt, and mid-page mistakes', async () => {
+  // 1. Mix of convertible parts and small unsupported tweaks on one page
+  const mixed = `<h1>Club news</h1>
+<p style="color: red">Big announcement!</p>
+<p>Normal text with <strong>bold</strong> and <a href="about.html">a link</a>.</p>
+<p>Type <code>npm test</code> to run.</p>
+<h4>Smaller heading</h4>
+<a href="https://example.com" target="_blank">Opens new tab</a>
+<img src="https://example.com/cat.jpg" alt="External cat">
+<img src="images/river.svg">`;
+  const r1 = await convert(mixed);
+  // h1 (part), p[style] (html), p (part), p>code + h4 + a[target] + external img (grouped into 1 html block), river img (part, needsAlt)
+  assert.deepEqual(r1.children.map((c) => c.type), ['heading', 'html', 'paragraph', 'html', 'image']);
+  assert.equal(r1.kept.length, 2);
+  assert.match(r1.kept[0].reason, /inline style/);
+  assert.match(r1.kept[1].reason, /<code>/);
+  assert.equal(r1.needsAlt.length, 1);
+  assert.equal(r1.needsAlt[0].picture, 'river');
+
+  // 2. Mistake partway down the page: clean parts above still convert; unclosed <ul> stays raw Custom HTML
+  const halfBroken = `<h1>My pets</h1>
+<p>I have two dogs.</p>
+<ul>
+  <li>Rex</li>
+  <li>Max
+<p>They love the park.</p>`;
+  const r2 = await convert(halfBroken);
+  assert.deepEqual(r2.children.map((c) => c.type), ['heading', 'paragraph', 'html']);
+  assert.equal(r2.kept.length, 1);
+  assert.equal(r2.kept[0].mistake, true);
+  assert.match(r2.children[2].props.html, /^<ul>/);
+
+  // 3. Card row where one card has an extra <small> badge inside: card-row + cards convert, only <small> stays Custom HTML
+  const mixedCards = `<div class="card-row">
+  <article class="card">
+    <h2>Walks</h2>
+    <p>Thursdays</p>
+  </article>
+  <article class="card">
+    <small>New</small>
+    <h2>Kayaking</h2>
+    <p>Fridays</p>
+  </article>
+</div>`;
+  const r3 = await convert(mixedCards);
+  assert.deepEqual(r3.children.map((c) => c.type), ['cards']);
+  assert.deepEqual(r3.children[0].children[0].children.map((c) => c.type), ['heading', 'paragraph']);
+  assert.deepEqual(r3.children[0].children[1].children.map((c) => c.type), ['html', 'heading', 'paragraph']);
+  assert.equal(r3.children[0].children[1].children[0].props.html, '<small>New</small>');
+  assert.equal(r3.kept.length, 1);
+
+  // 4. Two-column Row where one column has a <details> accordion and the other has normal parts
+  const mixedRow = `<div class="row">
+  <div class="column">
+    <h2>FAQ</h2>
+    <details><summary>When?</summary><p>3pm</p></details>
+  </div>
+  <div class="column">
+    <img src="images/hills.svg" alt="Green hills">
+  </div>
+</div>`;
+  const r4 = await convert(mixedRow);
+  assert.deepEqual(r4.children.map((c) => c.type), ['row']);
+  assert.deepEqual(r4.children[0].children.map((c) => c.type), ['column', 'column']);
+  assert.deepEqual(r4.children[0].children[0].children.map((c) => c.type), ['heading', 'html']);
+  assert.deepEqual(r4.children[0].children[1].children.map((c) => c.type), ['image']);
+  assert.equal(r4.kept.length, 1);
+});
