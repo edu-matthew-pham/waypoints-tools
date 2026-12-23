@@ -63,7 +63,7 @@ test('remove one of their own: only when nothing uses it, and it can be put back
   assert.match(await p.textContent('.choose .problem'), /used on this page/); assert.equal(await p.locator('[data-remove]').count(), 2); await shot(p, 'in-use'); assert.deepEqual(p.errors, []);
 });
 test('in full screen code there’s a button above the code, and it stays in full screen', async () => {
-  const p = await start(); await p.click('[data-do=write]'); assert.equal(await p.isVisible('[data-do=choose-image-full]'), false);
+  const p = await start(); await p.click('[data-do=write]'); assert.equal(await p.isVisible('[data-do=choose-image-full]'), true, 'beside the code in the ordinary view too');
   await p.click('[data-do=full]'); await p.waitForTimeout(100); await shot(p, 'full'); await p.click('[data-do=choose-image-full]'); await p.click('.choose label:has(input[value=forest])'); await p.click('[data-do=use-picture]');
   assert.equal(await p.getAttribute('#app', 'data-view'), 'code'); assert.equal(await p.picked(), 'Describe the picture'); assert.match(await p.text(), /forest\.svg/);
   await p.click('[data-do=choose-image-full]'); await p.keyboard.press('Escape'); assert.equal(await p.isVisible('.choose'), false); assert.equal(await p.getAttribute('#app', 'data-view'), 'code'); await shot(p, 'full-after'); assert.deepEqual(p.errors, []);

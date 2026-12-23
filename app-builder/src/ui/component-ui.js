@@ -5,6 +5,7 @@ import { registerLinearGraph } from '../shared/linear-graph.js';
 import { isPictureValue, isSoundValue, refRange } from '../core/media.js';
 import { dropdownOptions, tabNames } from '../core/components.js';
 import { colourValue } from '../core/colour.js';
+import { fmt } from '../../../event-core/expr.js';
 const rowColour = (v) => { const s = String(v ?? '').trim(); if (!s) return ''; try { return colourValue(s); } catch { return ''; } };
 const ALIGN_CSS = { start: 'flex-start', center: 'center', end: 'flex-end', stretch: 'stretch' };
 const JUSTIFY_CSS = { start: 'flex-start', center: 'center', end: 'flex-end', between: 'space-between' };
@@ -219,7 +220,7 @@ export const RENDER = {
       if (inner._key === key) return;
       inner._key = key;
       inner.replaceChildren(...(items.length
-        ? items.map((it, i) => h('div', { class: 'lst-row' + (p.selected === i ? ' sel' : ''), role: 'listitem', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null }, isPicValue(it) || isSoundValue(it) ? thumb(it) : Array.isArray(it) ? it.join(', ') : String(it)))
+        ? items.map((it, i) => h('div', { class: 'lst-row' + (p.selected === i ? ' sel' : ''), role: 'listitem', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null }, isPicValue(it) || isSoundValue(it) ? thumb(it) : fmt(it)))
         : [h('div', { class: 'lst-empty' }, p.source ? 'Empty list' : 'Choose a list in Properties')]));
     },
   },
@@ -241,7 +242,7 @@ export const RENDER = {
             const col = p.colourField && r && typeof r === 'object' ? rowColour(r[p.colourField]) : '';
             const tr = h('tr', { class: 'lst-row tbl-row' + (p.selected === i ? ' sel' : ''), role: 'row', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null }, fields.map((f) => {
               const v = r && f in r ? r[f] : '';
-              return (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? h('td', { role: 'cell' }, thumb(v)) : cell('td', Array.isArray(v) ? v.join(', ') : String(v));
+              return (p.pictureFields?.includes(f) && v !== '') || isPicValue(v) || isSoundValue(v) ? h('td', { role: 'cell' }, thumb(v)) : cell('td', fmt(v));
             }));
             if (col) { tr.style.boxShadow = `inset 4px 0 0 ${col}`; tr.style.background = `color-mix(in srgb, ${col} 18%, transparent)`; }
             return tr;
@@ -489,8 +490,8 @@ export const RENDER = {
       const bField = p.bodyField || nonPic[1] || '';
       inner.replaceChildren(...rows.map((r, i) => {
         const rec = r && typeof r === 'object' && !Array.isArray(r);
-        const title = rec ? String(r[tField] ?? '') : String(r ?? '');
-        const body = rec && bField ? (Array.isArray(r[bField]) ? r[bField].join(', ') : String(r[bField] ?? '')) : '';
+        const title = fmt((rec ? r[tField] : r) ?? '');
+        const body = rec && bField ? fmt(r[bField] ?? '') : '';
         const pic = rec && picField ? r[picField] : (!rec && isPicValue(r) ? r : '');
         const col = rec && p.colourField ? rowColour(r[p.colourField]) : '';
         const card = h('div', { class: 'lst-row card-item' + (p.selected === i ? ' sel' : ''), role: 'listitem', 'data-index': String(i), 'aria-selected': p.selected === i ? 'true' : null });

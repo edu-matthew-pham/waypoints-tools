@@ -37,7 +37,6 @@ function openTab(id) {
   if (id === 'outline' && kind() === 'typed') checkNow(); // it's read at each pause in typing, so it may be a moment behind
 }
 export function openCode(file) { openTab('code'); show(file); }
-export const openOutline = () => openTab('outline');
 // A calm mark on the Outline tab: a mistake in typed HTML put something inside the wrong thing, even if the page looks fine
 export function markOutline(on) {
   const tab = bar.firstChild, mark = tab.querySelector('.inside-mark');

@@ -86,6 +86,7 @@ HTML blocks.
     src/core/pages.js      pages, their files, and where links go
     src/core/check.js      likely mistakes in typed HTML, in plain words
     src/core/tag-pairs.js  which opening tag goes with which closing tag
+    src/ui/end-tags.js     adds the end tag as they type an opening one
     src/core/structure.js  what a browser makes of some HTML: what's inside what, and what a missing closing tag did
     src/core/structure-words.js  what that's called, and what to say where something was left open
     src/core/closing-spots.js  where a missing closing tag could go, for a student who asks: a suggestion, with its reason

@@ -507,3 +507,11 @@ test('expressions: {…} inside text is worked out and put in', () => {
   for (const bad of ['"a {"', '"a }"', '"a {}"']) assert.throws(() => parse(bad), ExprError);
   assert.equal(check('"{Nope}"', { vars: new Set(['Minutes']), objects: new Map() }) !== '', true, 'unknown names inside are caught');
 });
+
+test('"Maths needs numbers" says how to fix it: a number for typed text, { } for words joined to a value', () => {
+  const says = (src) => { try { run(src); } catch (e) { return e.message; } return 'no error'; };
+  assert.match(says('"2.50" * 2'), /text: "2\.50"\. Turn text into a number first: int\(\.\.\.\) for whole numbers, float\(\.\.\.\) for decimals/);
+  assert.match(says('"3" + 1'), /float\(\.\.\.\)/);
+  assert.match(says('"Sponsors: " + 3'), /To put a value into words, use \{ \} inside the quotes, like "Total: \{total\}"/);
+  assert.match(says('"Sam" * 2'), /float\(\.\.\.\)/);
+});

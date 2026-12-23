@@ -65,7 +65,7 @@ test('a pretend student builds the page by the ring and the words, wandering off
   await p.evaluate((s) => { const box = document.querySelector('.right'); box.style.alignSelf = 'start'; box.style.height = document.querySelector(s).getBoundingClientRect().top - box.getBoundingClientRect().top + 14 + 'px'; }, LEVEL); assert.notEqual((await sees(p))[0], LEVEL, 'only a sliver of it in sight'); await p.evaluate(() => { document.querySelector('.right').removeAttribute('style'); }); assert.deepEqual(await sees(p), [LEVEL, 3]);
   await p.locator('.tree [data-tag=img]').click(); await p.click('[data-tool=delete]'); assert.deepEqual(await sees(p), [ADD, 2], 'a part they delete is wanted again'); await p.click('[data-do=undo]'); await p.locator('.tree [data-tag=h2]').first().click(); assert.deepEqual(await sees(p), [LEVEL, 3]);
   await p.selectOption('.props [name=level]', '1'); assert.deepEqual(await sees(p), ['', 0]); assert.equal(await p.locator('.step .to-go.ok').count(), 1);
-  await p.click('[data-do=undo]'); assert.deepEqual(await sees(p), ['', 0], 'the tick stays, so there’s nothing left to point at'); assert.deepEqual(p.errors, []);
+  await p.click('[data-do=undo]'); assert.deepEqual(await sees(p), [LEVEL, 3], 'the tick is live while the step is open'); assert.deepEqual(p.errors, []);
 });
 
 test('nothing is locked: another order, other parts and typing all work while the ring is up', async () => {
