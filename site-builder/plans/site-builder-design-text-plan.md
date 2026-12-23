@@ -5,7 +5,8 @@ shows. Everything marked *suggested* is advice he hasn't settled.
 
 ## Where it's up to (23 Dec 2026)
 - **Built:** steps 1 to 3 below, and merged as 0.35.0 (23 Dec 2026).
-- **Started:** step 4, replies from real AI chats. One ChatGPT reply (a one-page site) read with no mistakes. Copied without its code block, the AI's last sentence stopped it; that's now left out with a note. Other AI chats and sites with several pages haven't been tried.
+- **Started:** step 4, replies from real AI chats. One ChatGPT reply (a one-page site) read with no mistakes. Copied without its code block, the AI's last sentence stopped it; that's now left out with a note.
+- **Not tried yet:** other AI chats, a real AI reply with several pages, Safari, and a real tablet.
 - **Changed while building:** clicking a line's number goes to that line in the box; the learning note goes once a site is ready, to make room for the pages.
 
 ## What it is
