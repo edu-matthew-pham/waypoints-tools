@@ -8,6 +8,7 @@ import { focusFull, mountPanels, openCode, renderPanels } from './ui/panels.js';
 import { renderWrite } from './ui/write.js';
 import { mountProps, renderProps } from './ui/props.js';
 import { templatesButton } from './ui/templates.js';
+import { setTipsOn, tipsOn } from './ui/tips.js';
 import { dragging } from './ui/drag.js';
 import { fileMenu, open, save, savedNote } from './ui/files.js';
 import { item, menuButton } from './ui/menu.js';
@@ -89,7 +90,9 @@ const LOOK = 'site-builder.reading';
 const LOOKS = [['', 'Standard'], ['large', 'Easier reading'], ['large cream', 'Easier reading, on cream']];
 const look = (v) => { document.documentElement.className = LOOKS.some(([k]) => k === v) ? v : ''; };
 const options = menuButton('options', 'Options', 'How Site Builder looks. It never changes your page.', () => [h('h2', {}, 'Text in Site Builder'),
-  ...LOOKS.map(([v, t]) => item({ role: 'menuitemradio', 'data-reading': v, 'aria-checked': String(document.documentElement.className === v), onclick: () => { look(v); try { localStorage.setItem(LOOK, v); } catch { /* this visit only */ } } }, t))], { atEnd: true });
+  ...LOOKS.map(([v, t]) => item({ role: 'menuitemradio', 'data-reading': v, 'aria-checked': String(document.documentElement.className === v), onclick: () => { look(v); try { localStorage.setItem(LOOK, v); } catch { /* this visit only */ } } }, t)),
+  h('hr'), h('h2', {}, 'Tips'),
+  item({ role: 'menuitemcheckbox', 'data-do': 'toggle-tips', 'aria-checked': String(tipsOn()), onclick: () => setTipsOn(!tipsOn(), { quiet: true }) }, 'Show accessibility tips')], { atEnd: true });
 // Which parts and tools are offered (core/levels.js). It stays for a typed page, so nothing in the bar jumps
 const parts = h('select', { 'data-do': 'set', 'aria-label': 'Parts shown', title: 'How many parts and tools to show. Nothing on your page is ever removed.', onchange: (e) => chooseSet(e.target.value) }, setChoices().map((c) => h('option', { value: String(c.set) }, c.name)));
 const partsWrap = h('label', { class: 'level-pick' }, 'Parts: ', parts);

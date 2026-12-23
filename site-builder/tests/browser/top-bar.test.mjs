@@ -27,7 +27,7 @@ test('File and Options work by mouse and by keyboard, one at a time', async () =
   await p.keyboard.press('End'); assert.equal(await focused(p), 'open'); await p.keyboard.press('Escape'); assert.deepEqual(await shown(p), []); assert.equal(await focused(p), 'file');
   await p.keyboard.press('Enter'); await p.keyboard.press('Tab'); assert.deepEqual(await shown(p), []); assert.equal(await focused(p), 'save', 'Tab goes on along the bar');
   await setReading(p, 'large cream'); assert.equal(await readingNow(p), 'large cream'); assert.deepEqual(await shown(p), []); await p.reload(); assert.equal(await readingNow(p), 'large cream');
-  await p.click('[data-do=options]'); assert.equal(await focused(p), 'large cream', 'it opens on the one that’s chosen'); assert.equal(await p.locator('.menu [aria-checked=true]').count(), 1); assert.deepEqual(p.errors, []);
+  await p.click('[data-do=options]'); assert.equal(await focused(p), 'large cream', 'it opens on the one that’s chosen'); assert.equal(await p.locator('.menu [role=menuitemradio][aria-checked=true]').count(), 1); assert.deepEqual(p.errors, []);
 });
 
 test('Escape closes a menu and leaves Preview open', async () => {
