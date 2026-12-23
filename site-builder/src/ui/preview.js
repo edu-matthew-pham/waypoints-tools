@@ -224,7 +224,7 @@ function drawBoxOverlay() {
 
 // In Preview mode, overlay a real sandboxed App Builder iframe over each .app-placeholder so the app is live and playable
 // while keeping the main preview iframe strictly script-free (sandbox="allow-same-origin").
-let liveAppToken = 0, cachedPreviewPlayer = null;
+let liveAppToken = 0, cachedPreviewPlayer = null, mountedApps = [];
 async function loadPreviewPlayer() {
   if (cachedPreviewPlayer) return cachedPreviewPlayer;
   const r = await fetch(new URL('../app-builder/app-player.js', location.href), { cache: 'no-cache' });
@@ -234,10 +234,14 @@ async function loadPreviewPlayer() {
 }
 function drawLiveApps() {
   const token = ++liveAppToken;
-  if (state.view !== 'preview') { liveApps.replaceChildren(); return; }
-  const doc = frame.contentDocument;
-  const holders = [...(doc?.querySelectorAll('.app-placeholder[data-app-slug]') || [])];
-  if (!holders.length) { liveApps.replaceChildren(); return; }
+  const holders = state.view === 'preview'
+    ? [...frame.contentDocument.querySelectorAll('.app-placeholder[data-app-slug]')] : [];
+  if (!holders.length) { mountedApps = []; liveApps.replaceChildren(); return; }
+  // Resizing lays out the same placeholders again. Replacing their iframes would restart the apps.
+  if (holders.length === mountedApps.length && holders.every((el, i) => el === mountedApps[i].el)) {
+    for (const { el, player } of mountedApps) if (player) player.style.cssText = place(el.getBoundingClientRect());
+    return;
+  }
   loadPreviewPlayer().then((playerJs) => {
     if (token !== liveAppToken || !playerJs) return;
     return Promise.all(holders.map(async (el) => {
@@ -255,6 +259,7 @@ function drawLiveApps() {
       });
     })).then((frames) => {
       if (token !== liveAppToken) return;
+      mountedApps = holders.map((el, i) => ({ el, player: frames[i] }));
       liveApps.replaceChildren(...frames.filter(Boolean));
     });
   }).catch(() => {});
