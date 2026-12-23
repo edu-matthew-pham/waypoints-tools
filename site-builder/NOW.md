@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 23 Dec 2026, 5:16 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 23 Dec 2026, 5:18 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -9,11 +9,11 @@ something that's about to move. The code and `HANDOFF.md` say what's there today
 this file to `main`. Pull first.
 
 ## Who's changing what
-Live now: Site Builder 0.39.1, App Builder 2.9.4.
+On `main`: Site Builder 0.39.1, App Builder 2.9.6.
 
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
-| **AI and text** (Claude) | App Builder's **AI** window: finding what's cut off (2.9.5), then a window where people only type an idea, with every extension in the prompt (2.9.6). Both pushed, not merged. Both have passed GitHub's tests and wait for Matthew to try them. The 2.9.6 branch includes 2.9.5, so merging it brings in both. **Next:** Replace, step 2 of `plans/edit-an-app-plan.md` | `app-builder-layout-check`, `app-builder-simple-ai-window` | Replace will move the App part's settings from `props.js` to `src/ui/app-field.js`. The App Builder prompt isn't being tuned any more (`plans/site-and-app-ai-plan.md`) |
+| **AI and text** (Claude) | App Builder 2.9.6 merged (it includes 2.9.5): **Read it** finds what's cut off, and people only type an idea and press **Copy prompt**. **Next:** Replace, step 2 of `plans/edit-an-app-plan.md` | | Replace will move the App part's settings from `props.js` to `src/ui/app-field.js`. The App Builder prompt isn't being tuned any more (`plans/site-and-app-ai-plan.md`) |
 | **Pictures from the web** (Gemini) | Built, not merged. Matthew agreed to its plan | `site-builder-web-pictures` | Adds **Find a picture online** to **Choose image**. It says 0.39.0, which is taken, so it needs `main` and the next number. It passed its tests on 0.38.0, but now clashes with `main` in `app.js`, `lesson-steps.js`, `version.js`, `HANDOFF.md`, `ROADMAP.md` and the built `index.html` |
 | **Lesson audit** (ChatGPT) | Under way (Matthew, 23 Dec, 5:10 pm). The plan is `plans/lesson-audit.md` on its branch: a script that checks every lesson can be done. Clips later, after Matthew sees a sample | `site-builder-lesson-audit` | New files only. It doesn't edit lessons. Its branch also adds a row to this page, which clashes: keep this row |
 | **Using it as a person would** (ChatGPT) | Testing the features together. Report only, no fixes: `plans/site-builder-test-report-4.md`. All seven journeys are run (0.39.1); it's writing up what it found | `site-builder-test-report-4` | The orchestrator shares out what it finds |
@@ -25,7 +25,7 @@ Live now: Site Builder 0.39.1, App Builder 2.9.4.
 
 ## What's next
 Suggested by the orchestrator unless it says agreed. Whoever merges next takes the next version number.
-1. **App Builder 2.9.5, then 2.9.6,** once Matthew has seen them.
+1. ~~App Builder 2.9.5, then 2.9.6.~~ Merged 23 Dec.
 2. **Pictures from the web,** then **Replace** and **Edit** for an app in a site, as they change the same settings.
 3. **Fix what the testing finds,** before any big new feature.
 4. **Bigger apps in a page** (agreed, `plans/app-size-plan.md`), after pictures and Replace.
@@ -35,6 +35,7 @@ Suggested by the orchestrator unless it says agreed. Whoever merges next takes t
 **Later:** ChatGPT takes over lesson building and the AI workflow from Claude, each at a natural break, with its notes brought up to date first.
 
 ## Loose ends
+- **App Builder 2.9.6's AI window:** merged on its tests. Matthew hasn't tried it himself yet, and will another time. Not urgent.
 - **Next publish of the tutorials:** one clearer line in *Improve a page*. Not urgent.
 - **App Builder lessons:** the words for its new top bar are on `app-builder-top-bar-words` in waypoints-tutorials. They go in with a newer copy of App Builder, which means recording its clips again.
 - **Old branches that can go,** once Matthew agrees: `chatgpt-check`, `site-builder-guide`, and `site-builder-lessons-2-4-ticks` in waypoints-tutorials (replaced by the rebuilt lessons).
@@ -45,7 +46,7 @@ Suggested by the orchestrator unless it says agreed. Whoever merges next takes t
 |---|---|
 | `src/ui/props.js` | Pictures from the web, then Replace |
 | `src/app.js` in both tools | Report a problem |
-| `app-builder/index.html` (built) | The two AI window branches, then Report a problem |
+| `app-builder/index.html` (built) | Report a problem |
 
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again. Check for leftover conflict markers before pushing: one got onto `main` on 23 December.
 

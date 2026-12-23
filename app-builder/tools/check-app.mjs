@@ -3,12 +3,15 @@
 // Zero external dependencies (Node 20+). Also bundled by tools/build.mjs into app-builder/checker.mjs
 // so an external LLM with a Node sandbox can validate and simulate its own Event Text.
 //
+// It always looks at the layout and uses the app, as the AI window does before it says Ready. The options add steps of your own.
+//
 // Usage:
 //   node check-app.mjs <file.md | -> [--click Obj] [--type Input=hello] [--advance 1000] [--json]
 import { readFileSync } from 'node:fs';
 import { extractEmbedBlocks, attachEmbedPages } from '../src/core/ai-prompt.js';
 import { readEventText } from '../src/core/event-text-read.js';
 import { Runtime } from '../src/core/runtime.js';
+import { problemsIn, saysTried, tryApp } from '../src/core/try-app.js';
 
 function parseArgs(argv) {
   const actions = [];
@@ -50,6 +53,8 @@ function run() {
     embeds: embeds.map((e) => e.name),
     errors: parsed.errors.map((e) => ({ line: e.line, text: e.text.trim(), message: e.message })),
     notes: parsed.notes.map((n) => ({ line: n.line, text: n.text.trim(), message: n.message, fix: n.fix?.trim() ?? null })),
+    problems: [], // what's wrong with its layout, and what broke when it was used (core/try-app.js), as the AI window finds them
+    tried: '',
     runtimeErrors: [],
     toasts: [],
     variables: {},
@@ -59,6 +64,9 @@ function run() {
   if (!parsed.errors.length) {
     attachEmbedPages(parsed.project, embeds);
     try {
+      const tried = tryApp(parsed.project);
+      report.problems = problemsIn(tried, parsed).map((p) => ({ line: p.line ?? null, text: String(p.text || '').trim(), message: p.did ? `When ${p.did}: ${p.message}` : p.message }));
+      if (!report.problems.length) report.tried = saysTried(tried);
       const rt = new Runtime(parsed.project, {
         hooks: {
           synth: () => {},
@@ -98,7 +106,7 @@ function run() {
     }
   }
 
-  report.ok = report.errors.length === 0 && report.runtimeErrors.length === 0;
+  report.ok = report.errors.length === 0 && report.problems.length === 0 && report.runtimeErrors.length === 0;
 
   if (asJson) {
     console.log(JSON.stringify(report, null, 2));
@@ -106,6 +114,8 @@ function run() {
     console.log(`${report.ok ? 'PASS' : 'FAIL'}: ${report.app || '(unnamed)'} (${report.screens.length} screen${report.screens.length === 1 ? '' : 's'}${report.embeds.length ? `, ${report.embeds.length} embed` : ''})`);
     for (const e of report.errors) console.log(`  ERROR Line ${e.line}: ${e.text} -> ${e.message}`);
     for (const n of report.notes) console.log(`  NOTE  Line ${n.line}: ${n.text} -> ${n.message}${n.fix ? ` (fix: ${n.fix})` : ''}`);
+    for (const p of report.problems) console.log(`  PROBLEM ${p.line ? `Line ${p.line}: ${p.text} -> ` : ''}${p.message}`);
+    if (report.tried) console.log(`  ${report.tried}`);
     for (const re of report.runtimeErrors) console.log(`  RUNTIME ERROR: ${re}`);
     if (report.ok && actions.length) {
       console.log(`  Screen: ${report.screen}`);

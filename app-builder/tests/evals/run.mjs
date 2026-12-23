@@ -1,6 +1,6 @@
 // Prompt evals for "Create with text / AI" (ROADMAP §17). No AI is called from here and no keys are needed.
 //
-//   node tests/evals/run.mjs prompts [outDir] [--agent-testing]  write one prompt file per case (default: tests/evals/out/)
+//   node tests/evals/run.mjs prompts [outDir] [--no-agent-testing]  write one prompt file per case (default: tests/evals/out/)
 //   node tests/evals/run.mjs grade <repliesDir>    grade <id>.md replies in that folder
 //
 // Loop: `prompts`, give each prompt to the model you want to test (a chat, or a subagent that can't see this repo),
@@ -14,13 +14,15 @@ import { buildCreatePrompt, extractEmbedBlocks, attachEmbedPages } from '../../s
 import { readEventText } from '../../src/core/event-text-read.js';
 import { Runtime } from '../../src/core/runtime.js';
 import { tryApp } from '../../src/core/try-app.js';
+import { EXTENSIONS, usedExtensions } from '../../src/core/extensions.js';
 import { VERSION } from '../../src/version.js';
 import { allSheets } from '../../src/core/functions.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const CASES = JSON.parse(fs.readFileSync(path.join(HERE, 'cases.json'), 'utf8'));
 
-export const promptFor = (c, { agentTesting = false } = {}) => buildCreatePrompt({ version: VERSION, agentTesting, goal: c.goal, device: c.device, theme: c.theme, extensions: c.extensions, allowEmbed: c.allowEmbed });
+// As the AI window makes it: every extension on offer, and testing instructions. A case's own extensions are the ones its app should use
+export const promptFor = (c, { agentTesting = true } = {}) => buildCreatePrompt({ version: VERSION, agentTesting, goal: c.goal, device: c.device, theme: c.theme, extensions: Object.keys(EXTENSIONS), allowEmbed: c.allowEmbed });
 
 export function gradeReply(reply) {
   const { text, embeds } = extractEmbedBlocks(reply);
@@ -44,7 +46,7 @@ export function gradeReply(reply) {
   const missingOpeningComments = sheets
     .filter(({ sheet }) => !sheet.events[0].comment?.trim())
     .map(({ sheet, kind }) => `${kind} ${sheet.name}`);
-  return { ok: read.errors.length === 0 && runtimeErrors.length === 0, errors: read.errors, notes: read.notes, runtimeErrors, embeds: embeds.length,
+  return { extensions: usedExtensions(read.project), named: read.project.extensions || [], ok: read.errors.length === 0 && runtimeErrors.length === 0, errors: read.errors, notes: read.notes, runtimeErrors, embeds: embeds.length,
     hasComments: allSheets(read.project).some(({ events }) => events.some((ev) => ev.comment != null)),
     sheetsWithEvents: sheets.length, missingOpeningComments };
 }
@@ -61,8 +63,8 @@ export function gradeFolder(dir) {
 
 function main() {
   const flags = process.argv.slice(2);
-  const agentTesting = flags.includes('--agent-testing');
-  const [cmd, arg] = flags.filter((a) => a !== '--agent-testing');
+  const agentTesting = !flags.includes('--no-agent-testing');
+  const [cmd, arg] = flags.filter((a) => !a.endsWith('agent-testing'));
   if (cmd === 'prompts') {
     const dir = arg || path.join(HERE, 'out');
     fs.mkdirSync(dir, { recursive: true });
@@ -72,7 +74,7 @@ function main() {
     const results = gradeFolder(arg);
     if (!results.length) { console.log(`No <id>.md replies found in ${arg} (cases: ${CASES.map((c) => c.id).join(', ')})`); process.exit(2); }
     for (const r of results) {
-      console.log(`${r.ok ? 'PASS' : 'FAIL'} | ${r.id.padEnd(14)} | errors=${r.errors.length} notes=${r.notes.length} runtime=${r.runtimeErrors.length} embeds=${r.embeds}`);
+      console.log(`${r.ok ? 'PASS' : 'FAIL'} | ${r.id.padEnd(14)} | errors=${r.errors.length} notes=${r.notes.length} runtime=${r.runtimeErrors.length} embeds=${r.embeds} extensions=${r.extensions.join('+') || 'none'}`);
       for (const e of r.errors) console.log(`   ERROR L${e.line}: ${e.text.trim()} -> ${e.message}`);
       for (const n of r.notes) console.log(`   NOTE  L${n.line}: ${n.text.trim()} -> ${n.message}`);
       if (!r.errors.length) {
