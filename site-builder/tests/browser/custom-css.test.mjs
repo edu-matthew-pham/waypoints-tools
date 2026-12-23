@@ -10,7 +10,7 @@ const HTML = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 const TOOL = 'http://127.0.0.1:8151/site-builder/';
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 after(() => browser.close());
-async function open(project, hash = '', viewport = { width: 1366, height: 650 }) {
+async function open(project, hash = '', viewport = { width: 1366, height: 650 }, level = 3) {
   const context = await browser.newContext({viewport, acceptDownloads:true});
   const hits = [];
   await context.route('**', r => {
@@ -21,7 +21,7 @@ async function open(project, hash = '', viewport = { width: 1366, height: 650 })
   const p = await context.newPage(), errors=[];
   p.on('pageerror', e=>errors.push(e.message));
   if (!hash) await p.addInitScript(data => { if(!localStorage.getItem('site-builder.project'))localStorage.setItem('site-builder.project', data); }, JSON.stringify(packed(project)));
-  await p.goto(TOOL + '?level=3&web-pictures=any' + hash);
+  await p.goto(TOOL + '?level=' + level + '&web-pictures=any' + hash);
   return {p,context,hits,errors};
 }
 const editFrame = p => p.frameLocator('iframe[title="Preview of your page"]');
@@ -177,4 +177,56 @@ test('page and inline styles work across Preview and both links, with unsafe dra
       assert.deepEqual(a.errors,[]);
     } finally { await a.context.close(); }
   }
+});
+
+test('Everything has one removable page block and distinct inline undo, pause and line links', async () => {
+  const a = await open(exampleProject(), '', undefined, 4), {p} = a;
+  p.setDefaultTimeout(3500);
+  try {
+    await p.click('[data-do=add-page-css]');
+    await p.fill('.css-wide textarea','.hero { color: green; }');
+    await p.keyboard.press('Escape');
+    assert.equal(await p.locator('[data-do=page-css-row]:visible').count(),1);
+    await p.click('[data-tag="section.hero"]');
+    await p.click('.css-inline summary');
+    await p.fill('[name=inline-css]','color: purple;');
+    assert.equal(await colour(editFrame(p),'.hero'),'rgb(128, 0, 128)');
+    await p.click('.css-inline [data-do=pause-css]');
+    assert.notEqual(await colour(editFrame(p),'.hero'),'rgb(128, 0, 128)');
+    await p.click('.css-inline [data-do=pause-css]');
+    await p.fill('[name=inline-css]','color: red;\nbackground: url(bad)');
+    await fromShare(p,'export');
+    const box = p.locator('.css-wide textarea');
+    assert.equal(await box.evaluate(e=>e.value.slice(e.selectionStart,e.selectionEnd)),'url(bad)');
+    await box.fill('color: purple;');
+    await p.keyboard.press('Escape');
+    await p.click('[data-do=page-css-row]');
+    await p.click('.css-wide [data-do=remove-css]');
+    assert.equal(await p.locator('[data-do=page-css-row]:visible').count(),0);
+    await p.click('[data-do=undo]');
+    assert.equal(await p.locator('[data-do=page-css-row]:visible').count(),1);
+    assert.deepEqual(a.errors,[]);
+  } finally { await a.context.close(); }
+});
+
+test('typed page keeps its source and copies page rules and equivalent inline styles into parts', async () => {
+  const site = exampleProject(), home = site.pages[0];
+  home.html = '<h1 class="club" style="color: purple">Join us</h1>\n<p style="background:url(pic)">Hi</p>';
+  home.children = [];
+  const a = await open(site,'',undefined,4), {p} = a;
+  p.setDefaultTimeout(4000);
+  try {
+    await p.click('[data-do=write-page-css]');
+    await p.fill('.css-wide textarea','.club {padding: 1rem}');
+    await p.keyboard.press('Escape');
+    assert.equal(await p.inputValue('.typing'),home.html);
+    await p.click('[data-do=turn-into-parts]');
+    const [before,after] = await p.evaluate(()=>JSON.parse(localStorage.getItem('site-builder.project')).pages);
+    assert.equal(before.html,home.html);
+    assert.equal(after.customCss,'.club {padding: 1rem}');
+    assert.deepEqual(after.children[0].props.classes,['club']);
+    assert.equal(after.children[0].props.inlineCss,'color: purple');
+    assert.equal(after.children[1].type,'html');
+    assert.deepEqual(a.errors,[]);
+  } finally { await a.context.close(); }
 });

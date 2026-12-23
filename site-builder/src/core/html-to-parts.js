@@ -6,6 +6,8 @@
 //     parts     how many built (non-html) parts were created
 //     kept      [{ id, line, tag, reason, mistake }] for each Custom HTML block, for the summary note
 //     needsAlt  [{ id, line, picture }] for each converted Image that had no alt attribute
+import { analyzeCss } from './custom-css.js';
+import { RESERVED_CLASSES } from './components.js';
 import { appPath } from './apps.js';
 import { checkHtml } from './check.js';
 import { cleanHref, sentence } from './generate.js';
@@ -174,7 +176,7 @@ function sliceLines(lines, fromLine, toLineExclusive) {
   return lines.slice(from, to).join('\n').trim();
 }
 
-export function htmlToParts(html, project = {}, parse) {
+export function htmlToParts(html, project = {}, parse, localCss = false) {
   const source = String(html ?? '').replace(/\r\n?/g, '\n');
   const lines = source.split('\n');
   const kept = [], needsAlt = [];
@@ -274,6 +276,31 @@ export function htmlToParts(html, project = {}, parse) {
   }
 
   function tryElement(el, s, ancestors, endLine) {
+    // Only lift a style when the normal converter can reproduce its outer element.
+    // Leave loads in their original HTML so conversion never changes the HTML policy.
+    if (!localCss || !el.hasAttribute('style')) return plainElement(el, s, ancestors, endLine);
+    const inlineCss = el.getAttribute('style');
+    if (!analyzeCss(inlineCss, true).ok) return null;
+    const original = el.getAttribute('class'), names = classList(original);
+    const extra = names.filter(c => !RESERVED_CLASSES.has(c) && !project.components?.some(x => x.className === c));
+    if (readClasses(extra).length !== extra.length) return null;
+    const structural = names.filter(c => !extra.includes(c));
+    el.removeAttribute('style');
+    if (structural.length) el.setAttribute('class', structural.join(' '));
+    else el.removeAttribute('class');
+    try {
+      const node = plainElement(el, s, ancestors, endLine);
+      if (!node) return null;
+      node.props.inlineCss = inlineCss;
+      if (extra.length) node.props.classes = extra;
+      return node;
+    } finally {
+      el.setAttribute('style', inlineCss);
+      if (original !== null) el.setAttribute('class', original);
+    }
+  }
+
+  function plainElement(el, s, ancestors, endLine) {
     if (!s || firstMistake(s)) return null;
     const parentNode = ancestors.at(-1) || null;
     const parentType = parentNode ? parentNode.type : 'page';

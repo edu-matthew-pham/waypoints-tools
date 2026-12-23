@@ -2,6 +2,8 @@
 
 ## Where it's up to
 
+**Editors ready. 23 Chromium CSS and conversion checks and 5 level checks passed. Existing class-only HTML keeps its conversion behaviour. Equivalent styled parts carry safe inline text and classes across in Everything. Next is the Why purple? panel.**
+
 **Format v14 and rendering ready. 20 Node and 5 Chromium checks passed including both link modes, unsafe drafts and an unchanged v13 export. Next are editors and inspection.**
 
 **Core ranking ready. Three focused checks passed. A browser check is required before naming a winner, even for identical colours. Next are storage and rendering.**

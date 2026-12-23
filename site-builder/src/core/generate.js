@@ -186,6 +186,7 @@ export function pageHtml(page, project = { name: '', pages: [page] }, options = 
     }
     else if (text !== null || !n.children.length) put(depth, open + (text ?? '') + close, n.id);
     else { put(depth, open, n.id); nodes(n.children, depth + 1); put(depth, close, n.id); }
+    if (open.includes(' style="')) lines[name ? from + 2 : from].inlineCss = n.id;
     ranges[n.id] = [name ? from + 1 : from, lines.length - 1];
   });
   put(0, '<!DOCTYPE html>'); put(0, '<html lang="en">'); put(0, '<head>');

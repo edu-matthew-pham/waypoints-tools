@@ -1,4 +1,5 @@
 // The page outline: the nesting tree, which is the HTML. Add, pick, drag, and move with the keyboard or the buttons.
+import { openPageCss, pageCssOffered } from './css-editor.js';
 import { h } from './dom.js';
 import { LAYOUTS, TYPES, brief, titleOf, whyNot } from '../core/types.js';
 import { blockChecks } from '../core/contain.js';
@@ -18,7 +19,7 @@ import { commit, hoverRow, justAdded, page, pick, pickedNode, say, state } from 
 const folds = new Map(), START_FOLDED = ['hero', 'section', 'cards', 'card', 'gallery', 'footer', 'list'];
 let allOpen = false;
 const isOpen = (n) => folds.get(n.id) ?? (allOpen || !START_FOLDED.includes(n.type));
-let tree, tools, addMenu, addGroups, myHeading, myTiles, foldAll;
+let pageTile, pageRow, tree, tools, addMenu, addGroups, myHeading, myTiles, foldAll;
 
 const name = (n) => (n ? (n.props.component && componentById(state.project, n.props.component)?.name) || TYPES[n.type].label : 'Page');
 const tagOf = (n) => {
@@ -85,11 +86,13 @@ function store(name, value) {
   try { return value ? localStorage.setItem('site-builder.' + name, value) : localStorage.getItem('site-builder.' + name); } catch { return null; }
 }
 export function mountOutline(top, area) {
+  pageTile = h('button', { 'data-do': 'add-page-css', onclick: () => openPageCss() });
+  pageRow = h('button', { 'data-do': 'page-css-row', onclick: () => openPageCss() }, 'CSS · This page only');
   const tile = (type) => h('button', { class: 'tile', 'data-add': type, title: TYPES[type].about, onclick: () => addNode(type) }, icon(type), TYPES[type].label);
   const group = (g) => Object.keys(TYPES).filter((t) => TYPES[t].group === g).map(tile);
   const layouts = Object.entries(LAYOUTS).map(([k, l]) => h('button', { class: 'tile', 'data-add': 'row', 'data-layout': k, title: l.about, onclick: () => addNode('row', k) }, icon('row', k), l.label));
   addGroups = [
-    [h('h3', {}, 'Elements'), h('div', { class: 'tiles' }, group('element'))],
+    [h('h3', {}, 'Elements'), h('div', { class: 'tiles' }, group('element'), pageTile)],
     [h('h3', {}, 'Components'), h('div', { class: 'tiles' }, group('component'))],
     [h('h3', {}, 'Side by side'), h('div', { class: 'tiles' }, layouts)],
   ];
@@ -111,15 +114,17 @@ export function mountOutline(top, area) {
   dragFrom(addMenu, (e) => { const t = e.target.closest('.tile')?.dataset; return t && { type: t.add, layout: t.layout, componentId: t.component }; });
   dragFrom(tree, (e) => { const id = !e.target.closest('.twist:not(:empty)') && e.target.closest('[role=treeitem]')?.dataset.id; return id && { id }; });
   addZone(outlineZone);
-  top.append(addWrap); area.append(h('div', { class: 'outline-head' }, tools, foldAll), tree);
+  top.append(addWrap); area.append(h('div', { class: 'outline-head' }, tools, foldAll), pageRow, tree);
 }
 
 const rows = () => [...tree.querySelectorAll('[role=treeitem]')];
 export function renderOutline() {
+  pageRow.hidden = page().customCss === undefined;
+  pageTile.textContent = pageRow.hidden ? 'CSS · This page only' : 'Open page CSS';
   for (const [heading, box] of addGroups) {
     let any = false;
     for (const el of box.children) {
-      const ok = offers(state.set, el.dataset.add, el.dataset.layout);
+      const ok = el === pageTile ? pageCssOffered() : offers(state.set, el.dataset.add, el.dataset.layout);
       el.hidden = !ok;
       if (ok) any = true;
     }

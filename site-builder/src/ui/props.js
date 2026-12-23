@@ -1,5 +1,5 @@
 // The properties panel for what's picked, or for the page when nothing is.
-import { cssSettings, classSettings } from './css-editor.js';
+import { cssSettings, classSettings, pageCssSettings, inlineSettings } from './css-editor.js';
 import { h } from './dom.js';
 import { componentsUsing, isWritten, pagesUsingUpload } from '../core/generate.js';
 import { appField } from './app-field.js';
@@ -227,7 +227,7 @@ export function renderProps(force = false) {
       h('button', { type: 'button', 'data-do': 'turn-into-parts', onclick: () => turnPageIntoParts(p) }, 'Turn into parts'),
       h('p', { class: 'hint' }, 'Makes a new built page and keeps this one.')) : '';
     return area.replaceChildren(note, isWritten(p) ? choosePictureField() : '', isWritten(p) ? h('p', { class: 'about' }, 'You’re writing this page’s HTML. To build one from components instead, add another page.') : '',
-      convertBox,
+      convertBox, pageCssSettings(),
       pageName(p, file), h('p', { class: 'hint file-line' }, 'File: ', file, home ? ', always the one a browser opens first' : ''), ...tabWords(p),
       home && state.project.pages.length === 1 ? '' : pageButtons(p, home),
       state.project.navbar ? inMenu(p, 'Show in the navbar’s menu') : '',
@@ -440,7 +440,7 @@ export function renderProps(force = false) {
   const side = shows(state.set, 'put-in-row') ? rowPartners(page(), id).map(({ where, node }) => h('button', { 'data-row-with': where, onclick: () => commit(() => { state.picked = putInRow(page(), id, node.id).id; }, { message: 'Side by side, in a new row.' }) }, `Beside the one ${where}: ${describe(node)}`)) : [];
   area.replaceChildren(h('h2', {}, t.label), h('p', { class: 'about' }, t.about), h('p', { class: 'flow' }, flow), ...t.fields.map(make),
     componentSection(n),
-    classSettings(n, () => renderProps(true)),
+    classSettings(n, () => renderProps(true)), inlineSettings(n),
     shows(state.set, 'box-model') ? boxModelSection(id) : '',
     side.length ? h('div', { class: 'field side' }, h('div', { class: 'legend' }, 'Put in a row'), ...side) : '',
     n.type === 'navbar' ? menuPages() : '',
@@ -450,7 +450,7 @@ export function renderProps(force = false) {
 }
 
 function turnPageIntoParts(p) {
-  const res = htmlToParts(p.html, state.project, (t) => new DOMParser().parseFromString(t, 'text/html'));
+  const res = htmlToParts(p.html, state.project, (t) => new DOMParser().parseFromString(t, 'text/html'), shows(state.set, 'local-css'));
   let made = null;
   commit(() => {
     const at = state.project.pages.findIndex((x) => x.id === p.id);
