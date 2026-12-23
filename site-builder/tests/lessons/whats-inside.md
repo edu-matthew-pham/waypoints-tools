@@ -22,7 +22,7 @@ check:
   options: ["A special <hero> tag", "A picture with words on it", "Ordinary parts in one box"]
   fault: logic
   misconception: component-is-special
-  actual: "Ordinary parts in one box: a heading, a paragraph and a button inside a <section>. Its class gives it the banner look."
+  actual: "Ordinary parts in one box: a heading, a paragraph and a button inside a <section>. Its class is a name that connects it to its look, in a file called style.css."
 ```
 
 A **hero** is the big banner at the top of a page. What do you think it's made of?
@@ -104,24 +104,24 @@ tool:
   guide:
     - { part: 1, page: built, at: [Hero in the outline, Code tab], label: "Click Hero, then Code", until: done }
 stage: investigate
-insight: "The box is an ordinary element. The class is the only thing that makes it a hero, and it's the new idea in this lesson."
+insight: "The class is the new idea. Here students only notice it. What it does comes when they add one themselves."
 hint: "Look at the first line of the hero's code, just under its grey comment."
 check:
   type: question
-  q: "What makes this section look like a banner?"
-  options: ['Its class, "hero"', "Its big heading", "The word section"]
+  q: "What does this section tag have, besides its name?"
+  options: ['class="hero"', 'src="hero.svg"', "Nothing else"]
   answer: 0
   shuffle: false
-  feedback: [null, "A heading is big on any page. Look at the line above it. What does it have that your own tags didn't?", "A section is a plain box. What else is written in the same tag?"]
+  feedback: [null, "That's how a picture says which file to show. Read the section line again.", "Look between the word section and the >. What's written there?"]
   fault: logic
   misconception: component-is-special
-  explain: "The box is an ordinary <section>. Its class is a name: hero. Another file, style.css, says how anything with that name should look."
+  explain: "A class is a name you give a tag. This one is named hero. You'll soon see what the name is for."
 ```
 
 The hero is held together by a `<section>`. That's a box that groups things, like `<ul>` groups the things in your list.
 
 1. In **Outline**, click **Hero**. Then open **Code**.
-2. Find the line that starts with `<section`. What makes this one look like a banner?
+2. Find the line that starts with `<section`. What else is in that tag?
 
 ## Put yours in a box
 
@@ -156,7 +156,7 @@ check:
   feedback: [null, "Look at the row under Section. Is it set in?", "Look at the row just under Section."]
   fault: logic
   misconception: every-line-a-thing
-  explain: "A section groups things together. Your page looks the same, because a box has no look of its own."
+  explain: "Your heading and sentence are grouped together now. That's what a section is for."
 ```
 
 Now make one yourself. Start with only the box, on the page you typed.
@@ -173,7 +173,7 @@ Now make one yourself. Start with only the box, on the page you typed.
    </section>
    ```
 
-3. Did your page change? Open **Outline**. Where is your heading now?
+3. Your page looks the same, because a box has no look of its own. Open **Outline**. Where is your heading now?
 
 ## Give it a class
 
@@ -182,22 +182,32 @@ tool:
   name: site-builder
   example: example.html#banner
   end-tags: typed
+  ask: 2
   uses:
     - { has: section, step: Put yours in a box, say: "This step needs a section on your Home page." }
   check:
     page: typed
     needs:
-      - { has: section, class: hero, closed: true, say: 'On Home, change <section> to <section class="hero">.' }
+      - { part: 1, has: section, class: hero, closed: true, say: 'On Home, change <section> to <section class="hero">.' }
   guide:
-    - { page: typed, at: Home tab, label: "Click Home", until: home }
-    - { page: typed, at: The section tag in the code, label: "Add the class here", until: done }
+    - { part: 1, page: typed, at: Home tab, label: "Click Home", until: home }
+    - { part: 1, page: typed, at: The section tag in the code, label: "Add the class here", until: done }
 stage: modify
-insight: "Only the class was added, so it must be what makes the banner. It has to be exact, because the rules in style.css go by that name."
+insight: "The class is only a name. The look comes from style.css, which has rules for anything named hero. That's why the name has to be exact."
 hint: "The class goes inside the first tag, before the `>`: `<section class=\"hero\">`. Check both quote marks."
-check: { type: reflect, text: "My Home page has a hero I typed myself." }
+check:
+  type: question
+  q: "What happened to your heading and sentence?"
+  options: ["They're in a banner now", "Nothing changed", "They moved to another page"]
+  answer: 0
+  shuffle: false
+  feedback: [null, "Look at the colour behind your words. Is it the same as before?", "Look at Home. Are they still there?"]
+  fault: logic
+  misconception: class-is-a-label
+  explain: "A class is only a name. A file called style.css has a look for anything named hero, so your box gets that look too."
 ```
 
-Your box has no look yet. Give it the hero's class.
+Your box has no look yet. Give it the same class as the hero.
 
 1. On **Home**, open **Code** and change `<section>` to:
 
@@ -205,7 +215,7 @@ Your box has no look yet. Give it the hero's class.
    <section class="hero">
    ```
 
-What happens to your heading and sentence?
+2. Look at your page. What happened to your heading and sentence?
 
 ## Spell it wrong
 
@@ -220,6 +230,10 @@ tool:
     in-order:
       - { part: 1, has: section, not-class: hero, say: "On Home, change hero to heroo." }
       - { part: 3, has: section, class: hero, say: "Change it back to hero." }
+  guide:
+    - { part: 1, page: typed, at: Home tab, label: "Click Home", until: home }
+    - { part: 1, page: typed, at: "The section's class in the code", label: "Change hero to heroo", until: done }
+    - { part: 3, page: typed, at: "The section's class in the code", label: "Change it back to hero", until: done }
 stage: investigate
 insight: "A class connects an element to its rules in style.css. Spelt wrong, the HTML still works but the look goes, and no message says so."
 hint: "The class should be `class=\"hero\"`, with both quote marks and one `o`."
@@ -235,7 +249,7 @@ check:
   explain: "style.css has a look for hero but none for heroo, so the box loses its look. The HTML still works, so your words stay and there's no message."
 ```
 
-A file called `style.css` says how things look. This is a simpler version of what it says about the name `hero`:
+The look comes from `style.css`. This is a simpler version of what it says about the name `hero`:
 
 ```css
 .hero {

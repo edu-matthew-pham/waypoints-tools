@@ -37,6 +37,7 @@ export const PLACES = {
   // In the code of a typed page (ui/write.js finds them). under: a line below that thing, while there's nothing after it yet
   'Code box': { code: 'empty' }, // while there's nothing in it
   'The section tag in the code': { code: 'start', tag: 'section' },
+  'The section\'s class in the code': { code: 'class', tag: 'section' }, // the name between the quotes
   // above, after: a line above it, or below it, whatever else is there. unless: words that mean they've done it
   'Above the heading in the code': { code: 'above', tag: 'h1', unless: '<section' },
   'After the sentence in the code': { code: 'after', tag: 'p', unless: '</section' },

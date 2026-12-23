@@ -41,10 +41,23 @@ function endTag() {
   const at = box.selectionStart, end = added(box.value, at), extra = end ? 0 : spare(box.value, at);
   if (end) box.setRangeText(end, at, at, 'start'); else if (extra) box.setRangeText('', at, at + extra, 'start');
 }
+// Home and End go to the ends of the whole line, as in a code editor. Left alone, they stop where a long line wraps, and do nothing on a Mac
+const MAC = /Mac|iPad|iPhone/.test(navigator.platform);
+function lineEnds(e) {
+  const cmd = MAC && e.metaKey && { ArrowLeft: 'Home', ArrowRight: 'End' }[e.key], key = cmd || (!e.metaKey && ['Home', 'End'].includes(e.key) && e.key);
+  if (!key || e.ctrlKey || e.altKey || e.isComposing) return false;
+  e.preventDefault();
+  const { selectionStart: a, selectionEnd: b, value } = box, back = box.selectionDirection === 'backward', caret = back ? a : b, anchor = back ? b : a;
+  const start = value.lastIndexOf('\n', caret - 1) + 1, words = start + /^[ \t]*/.exec(value.slice(start))[0].length, end = value.indexOf('\n', caret);
+  const to = key === 'End' ? (end < 0 ? value.length : end) : caret === words ? start : words; // Home: the first letter, then the very start
+  if (e.shiftKey) box.setSelectionRange(Math.min(anchor, to), Math.max(anchor, to), to < anchor ? 'backward' : 'forward'); else box.setSelectionRange(to, to);
+  keepInView(); return true;
+}
 let leaving = false;
 function keys(e) {
   if (e.key === 'Escape') { leaving = true; return; }
   const out = leaving; leaving = false;
+  if (lineEnds(e)) return;
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
   const { selectionStart: a, selectionEnd: b, value } = box, line = value.lastIndexOf('\n', a - 1) + 1;
   if (e.key === 'Enter') { // keep the indent of the line above
@@ -203,7 +216,7 @@ function goToSpot({ at, line }) {
 // Where a lesson's guide points in the code: { left, top, right, bottom, line? }, or null when it isn't certain, or they've begun there
 //   above, after  a line above or below the first <tag>, unless they have done it
 //   under  a line below the first <tag>, while there's nothing after it    last  a line below a list's last item
-//   start, end  the first <tag> or </tag> itself    empty  the whole box, until something's typed in it
+//   start, end  the first <tag> or </tag> itself    class  what's in the first <tag>'s class    empty  the whole box, until something's typed in it
 export function codeSpot({ code, tag, unless }) {
   if (!area || area.hidden || !area.checkVisibility()) return null;
   const text = box.value, lineOf = (at) => text.slice(0, at).split('\n').length - 1;
@@ -211,6 +224,11 @@ export function codeSpot({ code, tag, unless }) {
   if (code === 'end' || code === 'start') {
     const m = new RegExp(code === 'end' ? `</${tag}>` : `<${tag}\\b[^<>\\n]*>`, 'i').exec(text); if (!m) return null; const at = m.index;
     const n = lineOf(at), from = at - (text.lastIndexOf('\n', at - 1) + 1), r = lettersAt(shade.children[n]?.querySelector('.t'), from, from + m[0].length);
+    return r && { left: r.left, top: r.top, right: r.right, bottom: r.bottom, el: shade };
+  }
+  if (code === 'class') {
+    const m = new RegExp(`<${tag}\\b[^<>\\n]*?\\bclass\\s*=\\s*(["'])([^"'<>\\n]+)\\1`, 'i').exec(text); if (!m) return null; const to = m.index + m[0].length - 1;
+    const line = text.lastIndexOf('\n', to - 1) + 1, r = lettersAt(shade.children[lineOf(to)]?.querySelector('.t'), to - m[2].length - line, to - line);
     return r && { left: r.left, top: r.top, right: r.right, bottom: r.bottom, el: shade };
   }
   let n, top = false;

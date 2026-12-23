@@ -36,9 +36,10 @@ function over(g) {
 
 // Half way through typing on the page: wait for a rest, and for there to be words, before going on
 const typing = () => { const on = document.activeElement; return on?.classList.contains('editor') && (!on.value.trim() || Date.now() - changed < REST); };
+// (nothing's pointed at while an earlier part, such as a question, is still to do)
 function place() {
   ring.hidden = line.hidden = says.hidden = true; if (!parts) return;
-  if (stale && !(now >= 0 && typing())) { stale = false; now = parts.findIndex((g) => !over(g)); light(); }
+  if (stale && !(now >= 0 && typing())) { stale = false; now = parts.findIndex((g) => !over(g)); if (now >= 0 && next && parts[now].part > next) now = -1; light(); }
   // (an end tag that's simply what comes next isn't a mistake yet: point at where the lesson says it goes, if it does)
   const g = parts[now], spot = (!slip || slip.next) && g && (['made', 'home'].includes(g.until) || g.until.needs?.[0].made || isKind(page(), g.page)) && g.at.map(seen).find(Boolean);
   if (slip && !spot) { // until it's mended, that's the place to look
