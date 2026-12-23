@@ -183,6 +183,25 @@ test('Plan page 4: mistake stays raw in Custom HTML with mistake message, while 
   assert.equal(broken.children.length, 1);
   assert.equal(broken.children[0].type, 'html');
   assert.equal(broken.kept[0].mistake, true);
+
+  // Pasted whole HTML page with <!DOCTYPE> and <meta content="..."> never crashes and stays Custom HTML with a mistake note
+  const wholePage = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test</title>
+</head>
+<body>
+  <h1>Hello</h1>
+</body>
+</html>`;
+  const rWhole = await convert(wholePage);
+  assert.equal(rWhole.parts, 0);
+  assert.equal(rWhole.children.length, 1);
+  assert.equal(rWhole.children[0].type, 'html');
+  assert.equal(rWhole.kept[0].mistake, true);
+  assert.ok(rWhole.kept[0].reason.length > 5);
 });
 
 test('Plan page 5: HTML copied from another website groups into one Custom HTML block', async () => {

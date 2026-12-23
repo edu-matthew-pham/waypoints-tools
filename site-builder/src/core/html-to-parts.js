@@ -194,6 +194,14 @@ export function htmlToParts(html, project = {}, parse) {
 
   const doc = parse(inPage(source));
 
+  // A pasted whole HTML page (<!DOCTYPE>, <html>, <head>, <body>) or head-only tags (<meta>, <title>): keep as Custom HTML with the mistake message
+  if (doc.head.children.length || /<!doctype|<\/?(?:html|head|body)\b/i.test(source)) {
+    const id = uid();
+    const hit = checks.find((c) => !c.tip);
+    kept.push({ id, line: hit?.line ?? 1, tag: 'html', reason: hit?.text || 'This looks like a whole HTML page — leave out <!DOCTYPE>, <html>, <head> and <body>.', mistake: true });
+    return { children: [{ id, type: 'html', props: { html: source.trim() } }], parts: 0, kept, needsAlt: [] };
+  }
+
   const makeHtml = (raw, line, tag, info) => {
     const id = uid();
     kept.push({ id, line: line ?? null, tag, reason: info.reason, mistake: !!info.mistake });
