@@ -64,11 +64,11 @@ export function buildPastePanel({ onMake, onDone }) {
       const embedNote = embeds.length ? ` and ${count(embeds.length, 'embedded HTML page')}` : '';
       attachEmbedPages(project, embeds);
       const tried = tryApp(project);
-      problems = tried.problems.map((p) => ({ ...p, ...(read.lines[p.eventId] || {}) })).sort((a, b) => (a.line || 0) - (b.line || 0));
+      problems = tried.problems.map((p) => ({ ...p, ...(read.lines[p.eventId ?? p.objectId] || {}) })).sort((a, b) => (a.line || 0) - (b.line || 0));
       const what = `“${project.name}”, with ${count(project.screens.length, 'screen')}, ${count(objects, 'object')}, ${count(evs, 'event')}${embedNote}.`;
       if (problems.length) {
-        parts.push(h('p', { class: 'paste-bad' }, `It reads, but ${problems.length === 1 ? 'something' : `${problems.length} things`} broke when I tried it. Fix ${problems.length === 1 ? 'it' : 'them'} in the box (or copy the errors back to your AI chat) and press Read it again.`),
-          h('ul', { class: 'paste-list' }, ...problems.map((p) => (p.line ? line('bad', { ...p, message: `When ${p.did}: ${p.message}` }) : h('li', { class: 'bad' }, `When ${p.did}: ${p.message}`)))));
+        parts.push(h('p', { class: 'paste-bad' }, `It reads, but ${problems.length === 1 ? 'something isn’t' : `${problems.length} things aren’t`} right yet. Fix ${problems.length === 1 ? 'it' : 'them'} in the box (or copy the errors back to your AI chat) and press Read it again.`),
+          h('ul', { class: 'paste-list' }, ...problems.map((p) => { const message = p.did ? `When ${p.did}: ${p.message}` : p.message; return p.line ? line('bad', { ...p, message }) : h('li', { class: 'bad' }, message); })));
       } else parts.push(h('p', { class: 'paste-ok' }, `Ready: ${what}`), h('p', { class: 'muted', 'data-ab': 'paste-tried' }, saysTried(tried)));
     }
     if (notes.length) {

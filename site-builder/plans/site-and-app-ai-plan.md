@@ -4,9 +4,10 @@
 **Suggested, not settled:** everything else here, including the order of work.
 
 ## Where it's up to (23 Dec 2026)
-- **Part 1, App Builder's AI window:** the prompt, error messages and `[object Object]` fix are merged (2.8.9). So is trying the app before **Ready** (2.9.0).
+- **Part 1, App Builder's AI window:** the prompt, error messages and `[object Object]` fix are merged (2.8.9). So is trying the app before **Ready** (2.9.0), and finding an empty Else and buttons nobody can reach (2.9.1).
 - **Part 2, Site Builder's reader and prompt:** merged by another chat (0.36.1).
-- **Not tried yet:** the new prompt with a real AI chat.
+- **Tried:** ChatGPT with the 2.8.9 prompt (one idea): every line read first time, but removing a sponsor failed, and its repair removed the wrong one. That led to 2.9.1. Claude Haiku with the 2.9.1 prompt (four ideas, one reply each): all four right first time.
+- **Not tried yet:** ChatGPT with the 2.9.1 prompt, an idea that isn't in the prompt tests, and any other AI chat.
 - **Next:** part 4's tests, then part 3. Part 3 can use the same check: `tryApp(project)` in `app-builder/src/core/try-app.js` has no screen code.
 
 ## In short
