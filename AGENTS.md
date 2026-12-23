@@ -40,6 +40,8 @@ going quiet isn't.
 ## Working in this repo
 - **`main` is live.** Work on a branch, run the tests, get Matthew's go-ahead, then merge. He prefers finished work to go live as it's done, not saved up in a batch.
 - **Other assistants may be working at the same time.** Pull before you start and before every push. Never force-push `main`.
+- **For Site Builder, read `site-builder/NOW.md`** before you start a job, show a mock-up or merge. It says what other chats are changing, what
+  that means for you, and the merge order. Pull first, as it changes through the day.
 - **This repo is public.** Keep private matters out: ownership talks, money, school business and anything about students.
 - **Built files** (such as each builder's `index.html`) are never edited or merged by hand. Rebuild them and commit them with the `src/` change.
 
