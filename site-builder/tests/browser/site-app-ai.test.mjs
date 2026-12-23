@@ -293,8 +293,10 @@ test('broken app -> repair one half keeps site; Make the site without the app st
     // 6. Make the site without the app -> strips App part cleanly
     await p.fill('[name=ai-reply]', combinedReply(GOOD_SITE, BROKEN_APP_READ));
     await p.click('[data-do=ai-read]');
+    await p.locator('[data-part=app] .ai-bad').waitFor({ state: 'visible' });
     assert.equal(await p.locator('[data-do=ai-make]').textContent(), 'Make the site without the app');
     await p.click('[data-do=ai-make]');
+    await p.locator('.window.ai').waitFor({ state: 'hidden' });
     assert.equal(await p.locator('[role=treeitem][data-tag="iframe.app-frame"]').count(), 0);
 
     assert.deepEqual(p.errors, []);

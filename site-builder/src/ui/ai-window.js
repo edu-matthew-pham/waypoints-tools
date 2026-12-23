@@ -220,14 +220,16 @@ function build() {
     }
 
     // Combined site + app mode
-    found.replaceChildren(h('p', { class: 'hint' }, 'Loading app reader…'));
-    let ai;
-    try { ai = await ensureAppAi(); } catch (e) {
+    let ai = appAiRef;
+    if (!ai) {
+      found.replaceChildren(h('p', { class: 'hint' }, 'Loading app reader…'));
+      try { ai = await ensureAppAi(); } catch (e) {
+        if (token !== readToken) return;
+        found.replaceChildren(h('p', { class: 'ai-bad' }, e?.message || 'Couldn’t load the app reader.'));
+        return;
+      }
       if (token !== readToken) return;
-      found.replaceChildren(h('p', { class: 'ai-bad' }, e?.message || 'Couldn’t load the app reader.'));
-      return;
     }
-    if (token !== readToken) return;
 
     const res = readCombinedReply(reply.value, { keptSite, keptApp }, ai);
     combined = res;
