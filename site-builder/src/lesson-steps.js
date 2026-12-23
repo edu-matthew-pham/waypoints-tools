@@ -4,6 +4,7 @@
 //   tool: { name: site-builder, starter: page.html#plant, done: "My page has four things in the list." }
 // starter (on the first one that has it): the HTML the lesson opens with, typed on Home, or a saved site (.site.json). `starter: typed` is an empty page to type on.
 // from: the lesson before, in the same course. Their page from it is brought across, and the starter is only for when there isn't one.
+// ask, with no check: the question is the whole step.
 // ask: 2: the step's own question (check:) is asked here, as its part 2, once the parts before it are done. Messages about their
 // code wait while it's showing, until it's answered, so they look at the page first.
 // done: the words beside its tick. Without it, the words of its own check are used, or a plain line: a question is for the website.
@@ -11,6 +12,8 @@
 // uses: what the step works on that an earlier step made, for someone who skipped ahead. Nothing is locked: while it isn't there the panel
 //   says so, with a way back.   uses: [{ has: p, step: Add a sentence, say: "This step needs a sentence under your heading." }]
 // end-tags: typed: while this step is open they type their own end tags. Otherwise the tool adds them (ui/end-tags.js).
+// example: page.html#cards: HTML kept beside the lesson, drawn small as a page and shown with the hints. shows: the same, but in the step itself.
+//   It's drawn by the tool, so it never goes out of date.
 // guide: where each numbered part is done, for the ring (core/lesson-guide.js).
 // A step with two or more tasks (### headings, with their settings in tasks:) is a step each, as on App Builder's card.
 import { hintList, lessonSource, readLesson, region } from '../../shared/lesson.js';
@@ -39,17 +42,22 @@ export function readSteps(text, yaml) {
   for (const s of lesson.steps) for (const u of s.uses) if (!lesson.steps.some((x) => x.title === u.step)) throw new Error(`This lesson says a step uses “${u.step}”, but there’s no step called that.`);
   return lesson;
 }
-const oneStep = (key, title, body, { hint, check }, tool) => ({ key, title, body: body.trim(), hints: hintList(hint), ticks: readCheck(tool.check), guide: readGuide(tool.guide), uses: readUses(tool), byHand: tool['end-tags'] === 'typed', ask: tool.ask ? question(check, tool) : null, done: String(tool.done || (['reflect', 'code'].includes(check?.type) && check.text) || 'I’ve done this step.') });
+const oneStep = (key, title, body, { hint, check }, tool) => ({ key, title, body: body.trim(), hints: hintList(hint), ticks: tool.ask && !tool.check ? { page: 'any', needs: [] } : readCheck(tool.check), example: String(tool.shows || tool.example || ''), shown: Boolean(tool.shows), guide: readGuide(tool.guide), uses: readUses(tool), byHand: tool['end-tags'] === 'typed', ask: tool.ask ? question(check, tool) : null, done: String(tool.done || (['reflect', 'code'].includes(check?.type) && check.text) || 'I’ve done this step.') });
 function readUses({ uses, check }) {
   if (!uses) return [];
   const wrong = (what) => { throw new Error(`This lesson has a uses Site Builder can’t read: ${what}.`); };
   if (!check) wrong('the step needs a check too, to say which page');
   return [].concat(uses).map(({ step, ...rule }) => { if (!step) wrong('each part says step'); readRules(rule, wrong); return { ...rule, step: String(step) }; });
 }
-function question(check, { ask, check: ticks }) {
-  if (check?.type !== 'question' || !Array.isArray(check.options) || !Number.isInteger(check.answer) || !ticks) throw new Error('This lesson has an ask Site Builder can’t use: it needs a question and a check.');
+function question(check, { ask }) {
+  if (check?.type !== 'question' || !Array.isArray(check.options) || !Number.isInteger(check.answer)) throw new Error('This lesson has an ask Site Builder can’t use: it needs a question.');
   return { part: Number(ask), q: String(check.q), options: check.options.map(String), answer: check.answer, feedback: [].concat(check.feedback || []).map((f) => String(f ?? '')), explain: String(check.explain || '') };
 }
+// The pages its examples draw. One that can't be fetched is only left out
+export const readExamples = (lesson, getFile) => Promise.all(lesson.steps.filter((s) => s.example).map(async (s) => {
+  const [file, name] = s.example.split('#'); let html = ''; try { html = region(lesson.files[file] ?? await getFile(file), name); } catch { /* no picture */ }
+  s.example = html;
+}));
 // The site a lesson starts from, with the lesson's name, so its file and its place in Recent aren't just another "My site". getFile(name) fetches a file kept beside the lesson
 export async function starterSite(lesson, getFile) {
   const project = newProject(); if (lesson.title) project.name = lesson.title;

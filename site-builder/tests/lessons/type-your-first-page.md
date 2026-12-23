@@ -121,6 +121,7 @@ Then make it fit your topic:
 ```step
 tool:
   name: site-builder
+  example: example.html#finished
   check:
     page: typed
     needs:

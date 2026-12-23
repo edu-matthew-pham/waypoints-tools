@@ -3,6 +3,7 @@
 //     name: site-builder
 //     check:
 //       page: typed                   which kind of page, whatever it's called: typed (the HTML is written by hand) or built
+//       with: { has: section, class: hero }   only a page with this counts (a site can have several pages of a kind)
 //       needs:                        all of these, in any order
 //         - { changed: h1, say: "The main heading still has its first words." }
 //         - { has: li, inside: ul, count: 4, say: "Your list needs one more item." }
@@ -41,7 +42,8 @@ export function readCheck(raw) {
   const rules = raw.needs ?? raw['in-order'], wrong = (what) => { throw new Error(`This lesson has a check Site Builder can’t read: ${what}.`); };
   if (!Object.hasOwn(PAGES, raw.page)) wrong('page is typed or built');
   if (!Array.isArray(rules) || !rules.length || (raw.needs && raw['in-order'])) wrong('it has one list, needs or in-order');
-  return { page: raw.page, [raw.needs ? 'needs' : 'order']: readRules(rules, wrong) };
+  if (raw.with) readRules(raw.with, wrong, false);
+  return { page: raw.page, ...(raw.with ? { with: raw.with } : {}), [raw.needs ? 'needs' : 'order']: readRules(rules, wrong) };
 }
 // The parts of a check. says: each has a `say` (a guide's don't)
 export function readRules(rules, wrong, says = true) {
@@ -107,11 +109,12 @@ export function lacks(uses, page, { project, start, parse }) {
 // did: a Set of what's been done while it's open.
 //   -> { ok, seen, say, next, parts }   say: the first thing that isn't so yet; next: its part; parts: the numbered parts that are done, as in [1, 3]
 export function lookAt(check, { project, start, parse, seen = 0, did = new Set(), anywhere = false }) {
-  const mine = project.pages.filter((p) => isWritten(p) === (check.page === 'typed'));
-  const more = { did, anywhere, before: (start?.pages || []).filter((p) => isWritten(p) === (check.page === 'typed')).length, pages: mine, looks: [project, start].map((p) => JSON.stringify(p?.look)) }, first = (check.needs || check.order)[0];
+  const mine = project.pages.filter((p) => check.page === 'any' || isWritten(p) === (check.page === 'typed'));
+  const more = { did, anywhere, before: (start?.pages || []).filter((p) => isWritten(p) === (check.page === 'typed')).length, pages: mine, looks: [project, start].map((p) => JSON.stringify(p?.look)) }, first = (check.needs || check.order)[0] || {};
   if (!mine.length) return { ok: false, seen, say: first.made ? first.say : PAGES[check.page], next: first.part, parts: [] };
   const from = start?.pages.find((p) => isWritten(p) === (check.page === 'typed')), was = from ? everything(from, start, parse) : [];
-  const pages = mine.map((p) => everything(p, project, parse));
+  const made = mine.map((p) => everything(p, project, parse)), pages = check.with ? made.filter((all) => met(check.with, all, was, more)) : made;
+  if (!pages.length) return { ok: false, seen, say: String(first.say || ''), next: first.part, parts: [] };
   if (check.order) {
     while (seen < check.order.length && pages.some((all) => met(check.order[seen], all, was, more))) seen++;
     return { ok: seen >= check.order.length, seen, say: check.order[seen]?.say || '', next: check.order[seen]?.part, parts: partsOf(check.order, (r, i) => i < seen) };

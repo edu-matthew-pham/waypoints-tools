@@ -9,6 +9,8 @@ import { markdown } from '../../../shared/lesson-text.js';
 import { buttonLook } from './lesson-buttons.js';
 import { isWritten } from '../core/generate.js';
 import { guide, mountGuide } from './guide.js';
+import { pagePicture, sizePictures } from './templates.js';
+import { newProject } from '../core/tree.js';
 import { typeByHand } from './end-tags.js';
 import { checkNow, holdMessages, isWrong, mistake, whenMistake } from './write.js';
 import { lacks, lookAt } from '../core/lesson-checks.js';
@@ -150,8 +152,8 @@ function draw() {
   const lack = missing(s);
   const tick = h('input', { type: 'checkbox', name: 'step-done', checked: done.has(s.key), onchange: () => { if (tick.checked) done.add(s.key); else done.delete(s.key); keep(); draw(); card.querySelector('[name=step-done]').focus(); } });
   const was = card.querySelector('main')?.scrollTop, same = card.dataset.step === s.key; card.dataset.step = s.key;
-  const main = h('main', {}, hinting && (wrong ? slipHint(wrong) : hintBox(s)), s.part && h('p', { class: 'part' }, s.part), h('h2', { tabindex: '-1' }, s.title), dots, lack && goBack(lack), h('div', { class: 'words' }, withCopy(markdown(s.body, { full: true, button: buttonLook })), needsPage() && h('p', { class: 'bring' }, 'Your page from the last lesson isn’t in this browser. Press ', buttonLook('File'), ', then ', buttonLook('Open'), ', and choose the file you saved, or use this example.')));
-  card.replaceChildren(h('header', {}, h('b', {}, count), s.hints.length || wrong ? h('button', { type: 'button', 'data-do': 'hint', 'aria-expanded': String(hinting), onclick: () => { if (!hinting && s.ticks?.page === 'typed' && isWritten(page())) { clearTimeout(timer); look(); checkNow(); } hinting = hinting ? false : slip() ? 'slip' : 'hint'; draw(); card.querySelector('[data-do=hint]').focus(); card.querySelector('main').scrollTop = 0; } }, '💡 Hint') : null, h('button', { type: 'button', 'data-do': 'swap-side', title: 'Move this to the other side', 'aria-label': 'Move the lesson to the other side', onclick: swap }, '⇆'), folder), main,
+  const main = h('main', {}, hinting && (wrong ? slipHint(wrong) : hintBox(s)), s.part && h('p', { class: 'part' }, s.part), h('h2', { tabindex: '-1' }, s.title), dots, lack && goBack(lack), h('div', { class: 'words' }, s.example && s.shown && example(s), withCopy(markdown(s.body, { full: true, button: buttonLook })), needsPage() && h('p', { class: 'bring' }, 'Your page from the last lesson isn’t in this browser. Press ', buttonLook('File'), ', then ', buttonLook('Open'), ', and choose the file you saved, or use this example.')));
+  card.replaceChildren(h('header', {}, h('b', {}, count), s.hints.length || (s.example && !s.shown) || wrong ? h('button', { type: 'button', 'data-do': 'hint', 'aria-expanded': String(hinting), onclick: () => { if (!hinting && s.ticks?.page === 'typed' && isWritten(page())) { clearTimeout(timer); look(); checkNow(); } hinting = hinting ? false : slip() ? 'slip' : 'hint'; draw(); card.querySelector('[data-do=hint]').focus(); card.querySelector('main').scrollTop = 0; } }, '💡 Hint') : null, h('button', { type: 'button', 'data-do': 'swap-side', title: 'Move this to the other side', 'aria-label': 'Move the lesson to the other side', onclick: swap }, '⇆'), folder), main,
     s.ticks ? h('p', { class: 'to-go' + (wrong ? ' slip' : done.has(s.key) ? ' ok' : '') }, done.has(s.key) && wrong ? `You finished this step, but ${wrong.line.replace(/^L/, 'l')} needs fixing now.` : done.has(s.key) ? [h('b', {}, 'Done.'), at < steps.length - 1 ? ' Press Next when you’re ready.' : ''] : wrong ? slipWords(s, wrong) : whatsLeft(s))
       : h('label', { class: 'tick' }, tick, h('span', {}, s.done)), // straight under the words, and always in view: a long step's words scroll above it
     h('div', { class: 'ways-out' }, startAgain(), leave()),
@@ -159,7 +161,7 @@ function draw() {
   main.querySelectorAll('.words > ol > li').forEach((li, i) => { if (s.ticks && (done.has(s.key) || parts.includes(i + 1))) { li.classList.add('ok'); li.prepend(h('span', { class: 'unseen' }, 'Done: ')); } });
   if (s.ask && (ask || done.has(s.key))) main.querySelector(`.words > ol > li:nth-child(${s.ask.part})`)?.append(question(s));
   typeByHand(Boolean(s.byHand)); holdMessages(Boolean(s.ask) && ask && s.ticks.page === 'typed' && !seen[s.key + '.ask'] && !done.has(s.key));
-  main.scrollTop = same ? was : 0;
+  sizePictures(main); main.scrollTop = same ? was : 0;
   guide(guiding && !done.has(s.key) && !lack ? s.guide : null, card, parts, Array.from({ length: s.ticks ? howMany(s) : 0 }, (_, i) => i + 1).find((n) => !parts.includes(n)), wrong && { ...wrong, next: isNext(wrong) });
   const on = main.querySelector('li.now'), on1 = on?.getBoundingClientRect(), m = main.getBoundingClientRect(); // the part they're on, if it's out of sight in the panel
   if (on && same && (on1.bottom > m.bottom || on1.top < m.top)) main.scrollTop += Math.min(on1.bottom - m.bottom + 14, on1.top - m.top - 8);
@@ -169,7 +171,15 @@ function draw() {
 // One at a time, as on the lesson's page
 function hintBox(s) {
   const used = Math.min(hints.get(s.key) || 1, s.hints.length);
-  return h('div', { class: 'hints', role: 'status' }, s.hints.slice(0, used).map((t) => h('div', {}, markdown(t, { full: true, button: buttonLook }))), used < s.hints.length && h('button', { type: 'button', 'data-do': 'another-hint', onclick: () => { hints.set(s.key, used + 1); draw(); card.querySelector('[data-do=hint]').focus(); } }, 'Another hint'));
+  return h('div', { class: 'hints', role: 'status' }, s.hints.slice(0, used).map((t) => h('div', {}, markdown(t, { full: true, button: buttonLook }))), s.example && !s.shown && example(s), used < s.hints.length && h('button', { type: 'button', 'data-do': 'another-hint', onclick: () => { hints.set(s.key, used + 1); draw(); card.querySelector('[data-do=hint]').focus(); } }, 'Another hint'));
+}
+// A finished page drawn small, on another topic, and larger when it's pressed. It's to look at, not to copy
+function example(s) {
+  const site = newProject(); site.pages[0].html = s.example;
+  return h('figure', { class: 'example' }, h('button', { type: 'button', 'data-do': 'example', 'aria-label': 'An example. See it larger', onclick: () => {
+    const win = h('dialog', { class: 'window example-window', 'aria-label': 'An example', onclick: (e) => { if (e.target === win) win.close(); }, onclose: () => win.remove() }), pic = pagePicture(site, site.pages[0]).firstChild; pic.removeAttribute('tabindex'); pic.title = 'An example page';
+    win.append(h('div', { class: 'window-in' }, h('header', {}, h('h2', {}, 'An example'), h('button', { type: 'button', onclick: () => win.close() }, 'Close')), pic)); document.body.append(win); win.showModal();
+  } }, pagePicture(site, site.pages[0])), h('figcaption', {}, 'An example. Press to see it larger.'));
 }
 // Code to use, more than a line of it, gets a Copy button. Not an outline, nor code that shows where to look
 function withCopy(words) {

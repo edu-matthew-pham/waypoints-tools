@@ -5,11 +5,11 @@ moveId: component-is-elements
 introduces: [class, semantic]
 recipes: [link]
 title: "What's inside a component?"
-summary: Add a banner and cards to your own site, open them up, then make a banner by hand. Every component is ordinary HTML in a box with a class.
+summary: Add a banner to your own site, open it up, then make one by hand. A component is ordinary HTML in a box with a class.
 language: html
 hook: "Site builders give you ready-made banners and cards. Open one up and you'll find the exact same HTML tags you already know."
 ---
-Site Builder has ready-made parts called components. What are they really made of? You'll add some to your own site to find out.
+Site Builder has ready-made parts called components. What are they really made of? You'll add one to your own site to find out.
 
 ## Guess what's inside
 
@@ -35,6 +35,7 @@ Answer the question below first. Then open <a href="https://tools.learningwaypoi
 tool:
   name: site-builder
   level: 2
+  example: example.html#hero
   starter: page.html#example
   from: same-page-two-ways
   check:
@@ -114,7 +115,7 @@ check:
   feedback: [null, "A heading is big on any page. Look at the line above it. What does it have that your own tags didn't?", "A section is a plain box. What else is written in the same tag?"]
   fault: logic
   misconception: component-is-special
-  explain: "The box is an ordinary <section>. Its class is a name, hero, and style.css has rules for that name. They give it the banner look."
+  explain: "The box is an ordinary <section>. Its class is a name: hero. Another file, style.css, says how anything with that name should look."
 ```
 
 The hero is held together by a `<section>`. That's a box that groups things, like `<ul>` groups the things in your list.
@@ -179,6 +180,7 @@ Now make one yourself. Start with only the box, on the page you typed.
 ```step
 tool:
   name: site-builder
+  example: example.html#banner
   end-tags: typed
   uses:
     - { has: section, step: Put yours in a box, say: "This step needs a section on your Home page." }
@@ -230,80 +232,22 @@ check:
   feedback: ["Look at the box round your words. Is its colour still there?", "Look at the top of the page. Can you still read your heading?", null]
   fault: syntax
   misconception: class-is-a-label
-  explain: "style.css has rules for .hero but none for .heroo, so the box loses its look. The HTML still works, so your words stay and there's no message."
+  explain: "style.css has a look for hero but none for heroo, so the box loses its look. The HTML still works, so your words stay and there's no message."
 ```
 
-A class has to match exactly. What if it doesn't?
+A file called `style.css` says how things look. This is a simpler version of what it says about the name `hero`:
+
+```css
+.hero {
+  background: lightblue;
+  padding: 40px;
+}
+```
+
+You'll change that file yourself in a later lesson. For now, what if your class doesn't match the name?
 
 1. On **Home**, change `hero` to `heroo`.
 2. Look at your page. What changed?
 3. Change it back to `hero`.
 
-## Add some cards
-
-```step
-tool:
-  name: site-builder
-  ask: 3
-  uses:
-    - { made: new page, step: Add a hero, say: "This step needs your new page." }
-  check:
-    page: built
-    needs:
-      - { part: 1, has: div, class: card-row, say: "Click your new page, then press Card row." }
-      - { part: 2, has: [h1, h2, h3], inside: article, own: true, say: "Type your own heading on one of the cards." }
-stage: run
-insight: "A card row is a component made of other components. Counting only what's directly inside is what the outline is for."
-hint:
-  - "Your new page is a tab above the page, beside **Home** and **+ Page**."
-  - "In **Outline**, click the small arrow beside **Card row**. Count only the rows one step in."
-check:
-  type: question
-  q: "What's directly inside the card row?"
-  options: ["Three cards", "Nine things", "One picture"]
-  answer: 0
-  shuffle: false
-  feedback: [null, "That counts what's inside the cards as well. Look only one step in from Card row.", "Pictures are inside the cards. What are the pictures inside?"]
-  fault: logic
-  misconception: every-line-a-thing
-  explain: "Three cards are directly inside. Each card then has its own picture, heading and paragraph. Components can hold other components."
-```
-
-1. Click your new page, then press **Card row**.
-2. Change one card's heading to something about your topic.
-3. Look at **Card row** in **Outline**. What's directly inside it?
-
-## Add one more card
-
-```step
-tool:
-  name: site-builder
-  ask: 2
-  uses:
-    - { has: div, class: card-row, step: Add some cards, say: "This step needs your card row." }
-  check:
-    page: built
-    needs:
-      - { part: 1, has: article, inside: div, count: 4, say: "In Outline, click a card, then press Copy." }
-  guide:
-    - { part: 1, page: built, at: [Copy a card, Card in the outline], label: "Click a card, then Copy", until: done }
-stage: modify
-insight: "Every card shares the class card, so another one adds nothing to style.css. That's the point of a class."
-hint: "In **Outline**, click a **Card** and press **Copy**. Then read the message at the bottom of the screen."
-check:
-  type: question
-  q: "You added a fourth card. What changed in style.css?"
-  options: ["It gets new rules for the card", "Nothing changes in style.css", "The card rules repeat again"]
-  answer: 1
-  feedback: ["Look at the message when you press Copy: it says no new CSS was added.", null, "All four cards share the class card, so one set of rules styles them all."]
-  fault: logic
-  misconception: copy-adds-style
-  explain: "Nothing changes in style.css. All four cards have class=\"card\", so they share the same rules."
-```
-
-Does another card need more CSS?
-
-1. In **Outline**, click one **Card** and press **Copy**.
-2. Read the message at the bottom. What changed in `style.css`?
-
-Press **Preview** to see your cards side by side. Then come back and press **Save**, so you can keep going with your site.
+Press **Save** when you're done, so you can keep going with your site.

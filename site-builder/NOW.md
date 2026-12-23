@@ -11,7 +11,7 @@ this file to `main`. Pull first.
 ## Who's changing what
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
-| **Lesson 1 review** (Claude) | Lessons 1 and 2 are merged, not published. *What's inside a component?* is rebuilt to the same rules, with a small tool change as 0.36.3. Matthew tries it before it's merged | `site-builder-lesson-3`, in both repos | Changes `lesson-checks.js`, `lesson-guide.js`, `guide.js`, `write.js` and `lesson-card.js`. The paused ticks for this lesson aren't needed any more |
+| **Lesson 1 review** (Claude) | Lessons 1 and 2 are live (published and checked 23 Dec). *What's inside a component?* and *Your page* are rebuilt to the same rules, with tool changes as 0.36.3 (example pictures in hints). Matthew tries them before they’re merged | `site-builder-lesson-3`, in both repos | Changes `lesson-checks.js`, `lesson-guide.js`, `guide.js`, `write.js` and `lesson-card.js`. The paused ticks for this lesson aren't needed any more |
 | **AI and text** (Claude) | The site and app AI plan (`plans/site-and-app-ai-plan.md`): part 1 is merged (App Builder 2.8.9 and 2.9.0). Nothing in progress. Next: try the new prompt with real AI chats, then part 3 | | **Templates is in a Create menu** when Parts is at Everything, outside lessons. In a lesson it's a button. Browser tests reach the menus with `tests/browser/top-bar.mjs` |
 | **HTML to parts** (Gemini, was levels) | The converter and the note are built. Next: the button, joined up on 0.36.0 | `site-builder-html-to-parts` | It adds **Turn into parts** to a typed page's settings (`props.js`), and a note after it's used |
 | **Tips** (Gemini, was Safari) | **Accessibility tips** merged (0.36.0). Nothing in progress | | Foldable strip under Outline (focuses matching Settings box on click/Enter) + inline line in Settings, hidden in lessons unless `tips: true`, toggle in Options |
@@ -23,7 +23,7 @@ this file to `main`. Pull first.
 1. ~~Lesson 1's tool changes (0.33.0), then its lessons.~~ Merged 23 Dec.
 2. ~~The top bar (0.34.0), then the words "Press **New**" in the other three lessons.~~ Merged 23 Dec.
 3. ~~Create with text / AI (0.35.0).~~ Merged 23 Dec.
-4. ~~Lesson 1's fixes (0.36.2), then the lessons that go with them.~~ Merged 23 Dec. Then one publish of the tutorials, when Matthew says so.
+4. ~~Lesson 1's fixes (0.36.2), then the lessons that go with them.~~ Merged 23 Dec. The tutorials were published and checked the same day.
 5. ~~Tips (0.36.0).~~ Merged 23 Dec.
 6. *Suggested, whichever is ready first:* sharing by link, HTML to parts. Each needs his yes.
 7. *Suggested:* the site and app AI plan. ~~Part 2 (0.36.1)~~ merged 23 Dec. Part 1 any time; Part 3 after HTML to parts, as both change Settings.

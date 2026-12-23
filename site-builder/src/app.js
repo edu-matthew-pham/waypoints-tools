@@ -24,7 +24,7 @@ import { makeZip } from '../../shared/zip.js';
 import { VERSION } from './version.js';
 import yaml from 'js-yaml';
 import { lessonLink } from './lesson-link.js';
-import { readSteps, starterSite } from './lesson-steps.js';
+import { readExamples, readSteps, starterSite } from './lesson-steps.js';
 import { lessonFor, lessonTrouble, mountLesson, settingsWanted, showLesson } from './ui/lesson-card.js';
 
 let cachedPlayerJs = null;
@@ -183,7 +183,7 @@ async function openLesson() {
     const theirs = lesson.from && bringFrom(lesson.from); return theirs ? Object.assign(theirs, { name: first.name }) : first;
   };
   try {
-    const lesson = readSteps(await get(url), yaml), first = await site(lesson);
+    const lesson = readSteps(await get(url), yaml), first = await site(lesson); await readExamples(lesson, (file) => get(new URL(file, url).href));
     applyLessonLevel(lesson.level);
     allowLessonTips(lesson.tips);
     if (!hasSaved()) beginLesson(first);
