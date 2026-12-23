@@ -57,3 +57,12 @@ export const blockedCss = project => analyzeCss(project?.customCss).issues.find(
 // Keep a literal closing style tag inside authored CSS from turning into HTML
 // when making a thumbnail. In strings this CSS escape represents the same character.
 export const cssInHtml = source => source.replace(/<(?=\/style)/gi, '\\3c ');
+
+// The cascade reader needs individual selectors and exact declaration spans.
+// Keep the parser dependency here. Recovery is useful advice but cannot prove a winner.
+export function cssSyntax(text, inline, uncertain) {
+  if (text.length > 50000) return uncertain();
+  try {
+    return parse(text, { context: inline ? 'declarationList' : 'stylesheet', positions: true, onParseError: uncertain });
+  } catch { uncertain(); }
+}

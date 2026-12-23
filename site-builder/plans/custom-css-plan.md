@@ -2,6 +2,8 @@
 
 ## Where it's up to
 
+**Core ranking ready. Three focused checks passed. A browser check is required before naming a winner, even for identical colours. Next are storage and rendering.**
+
 **Release 2 started** from 634f5f9 (Show more merged). First checkpoint is the reusable cascade explanation. Working on site-builder-css-release-2.
 
 **Release 1 · finished and live as 0.45.0 (24 Dec 2026).** Matthew approved `ccca8a8`, full branch run 51448074602 (214 unit, 202 browser tests), and it merged into main as `f93bdea` with only concurrent NOW.md notes brought in. Main full run 51454730185 passed (214 unit, 202 browser tests); publish run 51454730223 succeeded. The live HTML matched the merged build byte-for-byte. Chromium: opened a genuine version-11 Bush Club save downloaded using 0.44.0; added `h1 { color: purple; }`, checked editor and Preview, opened the generated shared link and checked its heading, downloaded the ZIP and opened it offline (rule last in css/style.css). No errors. Safari and real iPads not tested.
