@@ -1,8 +1,8 @@
 # Report a problem
 
 ## Where it's up to
-- Done: link measurements, mock-ups and shared field, privacy and length checks. Three unit tests passed.
-- Now: connecting the review window and lesson controls in both builders.
+- Done: both Options menus and the shared window, hidden behind the placeholder. Both builds, 199 site and 449 app unit tests passed. Opened the window and generated a link in each tool with a test form at 1366 × 650.
+- Now: browser regression tests for privacy, lesson guidance, blocked forms and offline copying.
 - Waiting for Matthew: a pre-filled Google Form link with a different sample in each box. This only blocks activation. School network check later.
 
 ## Decisions and evidence

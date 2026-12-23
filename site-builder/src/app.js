@@ -14,7 +14,8 @@ import { dragging } from './ui/drag.js';
 import { fileMenu, open, save, savedNote } from './ui/files.js';
 import { openShare } from './ui/share.js';
 import { startView } from './view-page.js';
-import { canShareByLink, decodeSite } from './core/share-link.js';
+import { reporter } from '../../shared/report/window.js';
+import { canShareByLink, encodeSite, decodeSite } from './core/share-link.js';
 import { want, wants } from './ui/end-tags.js';
 import { item, menuButton } from './ui/menu.js';
 import { allowTurnIntoParts, applyLessonLevel, beginLesson, bringFrom, canRedo, canUndo, chooseSet, commit, hasSaved, inLesson, load, onChange, openShared, page, redo, say, setView, startAgain, startExample, state, undo, watchTabs } from './state.js';
@@ -28,7 +29,7 @@ import { VERSION } from './version.js';
 import yaml from 'js-yaml';
 import { lessonLink } from './lesson-link.js';
 import { readExamples, readSteps, starterSite } from './lesson-steps.js';
-import { lessonFor, lessonTrouble, mountLesson, settingsWanted, showLesson } from './ui/lesson-card.js';
+import { reportLesson, lessonFor, lessonTrouble, mountLesson, settingsWanted, showLesson } from './ui/lesson-card.js';
 
 let cachedPlayerJs = null;
 async function fetchAppPlayerJs() {
@@ -110,10 +111,13 @@ const siteName = h('input', { type: 'text', class: 'site-name', name: 'site-name
 const LOOK = 'site-builder.reading';
 const LOOKS = [['', 'Standard'], ['large', 'Easier reading'], ['large cream', 'Easier reading, on cream']];
 const look = (v) => { document.documentElement.className = LOOKS.some(([k]) => k === v) ? v : ''; };
+const reportProblem = reporter({ tool: 'Site Builder', version: VERSION, attribute: 'data-do', lesson: reportLesson,
+  share: async () => canShareByLink(state.project) && 'https://tools.learningwaypoints.com/site-builder/#open=' + await encodeSite(state.project) });
 const options = menuButton('options', 'Options', 'How Site Builder looks. It never changes your page.', () => [h('h2', {}, 'Text in Site Builder'),
   ...LOOKS.map(([v, t]) => item({ role: 'menuitemradio', 'data-reading': v, 'aria-checked': String(document.documentElement.className === v), onclick: () => { look(v); try { localStorage.setItem(LOOK, v); } catch { /* this visit only */ } } }, t)), h('hr'), h('h2', {}, 'Typing HTML'), item({ role: 'menuitemcheckbox', 'data-do': 'end-tags', 'aria-checked': String(wants()), onclick: () => want(!wants()) }, 'Add end tags for me'),
   ...(tipsOffered() ? [h('hr'), h('h2', {}, 'Tips'),
-    item({ role: 'menuitemcheckbox', 'data-do': 'toggle-tips', 'aria-checked': String(tipsOn()), onclick: () => setTipsOn(!tipsOn(), { quiet: true }) }, 'Show accessibility tips')] : [])], { atEnd: true });
+    item({ role: 'menuitemcheckbox', 'data-do': 'toggle-tips', 'aria-checked': String(tipsOn()), onclick: () => setTipsOn(!tipsOn(), { quiet: true }) }, 'Show accessibility tips')] : []),
+  ...(reportProblem ? [h('hr'), item({ 'data-do': 'report-problem', onclick: reportProblem }, 'Report a problem')] : [])], { atEnd: true });
 // Which parts and tools are offered (core/levels.js). It stays for a typed page, so nothing in the bar jumps
 const parts = h('select', { 'data-do': 'set', 'aria-label': 'Parts shown', title: 'How many parts and tools to show. Nothing on your page is ever removed.', onchange: (e) => chooseSet(e.target.value) }, setChoices().map((c) => h('option', { value: String(c.set) }, c.name)));
 const partsWrap = h('label', { class: 'level-pick' }, 'Parts: ', parts);

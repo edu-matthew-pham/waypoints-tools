@@ -17,6 +17,8 @@ import { embed } from './embed.js';
 import { checkInContext } from './edu/checkin.js';
 import { checkInLink } from '../../progress/link.js';
 import { parseSource, loadStarter, loadRef, solutionRef, tutorialUrl, TUTORIAL_LIST, tutorialSections } from './edu/tutorial.js';
+import { reporter } from '../../shared/report/window.js';
+import { VERSION } from './version.js';
 import { startTutorial } from './ui/tutorial-panel.js';
 import { sheetText } from './core/sheet-text.js';
 import { checkText } from './edu/behaviour-tests.js'; // sheet text + the student's own tests, for lesson checks (2.8.1)
@@ -62,6 +64,8 @@ const storeId = QS.get('store') || QS.get('id'); // ?id= is a Waypoints lesson s
 // Off without one of these, so nothing changes for normal use or in the lessons' own clips.
 const tutorialLink = tutorialUrl(QS, location.href);
 const STORE_KEY = storeKeyFor(location.search, location.href); // ?store=, then a tutorial, then ?sample=, else the playground
+const reportProblem = reporter({ tool: 'App Builder', version: VERSION, attribute: 'data-ab', lesson: () => tutorial?.reportLesson(),
+  share: async () => canShareByLink(S.project) && 'https://tools.learningwaypoints.com/app-builder/#open=' + await encodeApp(S.project) });
 let tutorial = null; // the step card, once loaded
 const store = (fn) => { try { return fn(localStorage); } catch { return null; } };
 S.storeKey = STORE_KEY;
@@ -221,6 +225,7 @@ function renderTop() {
         'data-ab': 'teachers', href: TEACHERS_HREF, target: '_blank', rel: 'noopener',
         title: 'For teachers: what App Builder is, example apps to open, and how students learn it',
       }, h('span', {}, 'For teachers'), h('small', {}, 'Examples and how students learn it'))] : []),
+      ...(reportProblem ? [menuItem({ 'data-ab': 'report-problem', onclick: () => queueMicrotask(reportProblem) }, 'Report a problem')] : []),
     ];
   }, { atEnd: true });
   const createMenu = S.locked ? '' : menuButton('create', 'Create', 'Templates, Tutorials, and Create with text / AI', () => [

@@ -666,6 +666,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   const designText = (name) => { for (const sc of getProject().screens || []) for (const o of sc.objects || []) if (o.name === name) return String(o.instances?.[0]?.text ?? ''); return null; };
   let lastEl = null;
   function place() {
+    if (document.querySelector('dialog.problem-report[open]')) return;
     const s = tutorial.steps[at];
     // Guide me: let go once the step (or the one event Show me was leading) is done
     if (guideHere === at && built(at)) { stopGuide(); return; }
@@ -753,7 +754,9 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     bubble.hidden = !words;
   }
   // the lock: only the ringed control (and the card, and the bubble) can be used while it's on
-  const mine = (n) => card.contains(n) || reopen.contains(n) || bubble.contains(n);
+  const reporting = (n) => n.closest?.('dialog.problem-report, [data-ab=report-problem]') ||
+    (n.matches?.('[data-ab=options]') && document.querySelector('[data-ab=report-problem]'));
+  const mine = (n) => reporting(n) || card.contains(n) || reopen.contains(n) || bubble.contains(n);
   // Looking around is fine while locked (7 Dec 2026, Matthew: "should be ok to navigate"): the tabs, other screens,
   // All screens, functions, This screen/All screens, selecting an object, Run and Restart, Save and ⋯. Changing
   // anything is still only the highlighted control. Where the student was is kept (home); while they're elsewhere,
@@ -852,6 +855,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
 
   draw();
   return {
+    reportLesson: () => ({ title: tutorial.title, step: at + 1 }),
     // progress brought from another device (a Continue link or a saved file, carry.js) was just written to the keys
     reload() {
       try { tried = new Set(JSON.parse(store((ls) => ls.getItem(TRIED)) || '[]')); } catch { tried = new Set(); }

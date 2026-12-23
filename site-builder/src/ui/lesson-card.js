@@ -39,6 +39,7 @@ export function mountLesson(root, id) {
 function putSide() { app.classList.toggle('step-right', onRight); if (onRight) app.querySelector('.right').after(card); else app.querySelector('.left').before(card); }
 function swap() { onRight = !onRight; try { localStorage.setItem(SIDE, onRight ? 'right' : 'left'); } catch { /* this visit only */ } const was = card.querySelector('main')?.scrollTop; putSide(); draw(); if (was) card.querySelector('main').scrollTop = was; card.querySelector('[data-do=swap-side]').focus(); }
 // fresh: the site has just been put here. stoodIn: there wasn't one of theirs to bring, or that one was a stand-in too
+export const reportLesson = () => lesson && ({ title: lesson.title, step: at + 1 });
 let siteKey = null;
 export function showLesson(l, first, restart, fresh) {
   lesson = l; start = structuredClone(first); /* theirs changes */ again = restart; trouble = '';

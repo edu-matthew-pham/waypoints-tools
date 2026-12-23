@@ -17,7 +17,7 @@ Live now: Site Builder 0.39.1, App Builder 2.9.4.
 | **Pictures from the web** (Gemini) | Built, not merged. Matthew agreed to its plan | `site-builder-web-pictures` | Adds **Find a picture online** to **Choose image**. It says 0.39.0, which is taken, so it needs `main` and the next number. It passed its tests on 0.38.0, but now clashes with `main` in `app.js`, `lesson-steps.js`, `version.js`, `HANDOFF.md`, `ROADMAP.md` and the built `index.html` |
 | **Lesson audit** (ChatGPT) | Under way (Matthew, 23 Dec, 5:10 pm). The plan is `plans/lesson-audit.md` on its branch: a script that checks every lesson can be done. Clips later, after Matthew sees a sample | `site-builder-lesson-audit` | New files only. It doesn't edit lessons. Its branch also adds a row to this page, which clashes: keep this row |
 | **Using it as a person would** (ChatGPT) | Testing the features together. Report only, no fixes: `plans/site-builder-test-report-4.md` | Its own | The orchestrator shares out what it finds |
-| **Report a problem** (ChatGPT) | Both tools, sent to a Google Form. Tests and a mock-up first (`plans/report-a-problem-plan.md`) | Its own | Adds a line to **Options** in both tools, and small changes to both `app.js` files |
+| **Report a problem** (ChatGPT) | Both tools, sent to a Google Form. Hidden until configured (`plans/report-a-problem-plan.md`) | `report-a-problem` | Adds a line to **Options** in both tools, and small changes to both `app.js` files |
 
 **Finished, nothing in progress:** the lesson review (Claude), and tips, sharing by link, Turn into parts and App Builder's top bar (Gemini). How each works is in `HANDOFF.md`.
 
