@@ -2,7 +2,7 @@
 
 ## Where it's up to
 
-23 December 2026. Both walkthroughs finished on 0.40.0. Matthew approved fixing the seven findings. Checks, lesson wording and guide changes are built and tested on top of 0.40.1 (200 unit tests, 17 lesson browser tests passed). The tutorial edits are on tutorials main (`c63103e`), not published. Long steps still scroll; the full skip walkthrough is being checked. Waiting for merge approval after verification. Clips stay separate.
+23 December 2026. Both walkthroughs finished on 0.40.0. Matthew approved fixing the seven findings. Checks, lesson wording and guide changes are built and tested on top of 0.40.1 (200 unit tests, 17 lesson browser tests passed). The tutorial edits are on tutorials main (`c63103e`), not published. The full skip walkthrough finished all 31 in-tool steps; remaining findings are nine scroll observations and two guide markers that appear after scrolling/opening Code. Waiting for merge approval. Clips stay separate.
 
 ## Audit the current lessons
 
