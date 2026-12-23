@@ -2,7 +2,7 @@
 
 ## Where it's up to
 
-**Started · release 1 only.** Matthew approved three separate releases on 24 Dec. Merged current main into this branch. Next: saved data and safety before any UI.
+**Release 1 · saved data checkpoint.** Matthew approved three separate releases on 24 Dec. Main merged. Optional site text and extra class tokens now survive JSON, link payloads, copies, shared roots and component starters (format v12). Draft CSS remains text only; not rendered or editable yet. 47 focused Node tests passed; index rebuilt. Next: safety before rendering. No UI changes.
 
 - Release 1: whole-site CSS in Layout, saved rules and extra classes, safety checks, editor, class uses and rule mentions, Preview, links and export. No computed cascade explanation.
 - Release 2: This page only and Just this part in Everything, including the full Why purple? explanation.

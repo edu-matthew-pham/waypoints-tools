@@ -157,7 +157,7 @@ export const startExample = () => commit(() => { state.project = exampleProject(
 // (a notice stays up while they carry on typing, which clears ordinary messages)
 function notice(text) { told = true; state.notice = text; setTimeout(() => { state.notice = ''; tell('message'); }, 15000); }
 let last = null, told = false; // last: the text this tab saved or opened
-const hasWork = (project) => project.pages.some((p) => p.children.length || p.html?.trim());
+const hasWork = (project) => !!project.customCss?.trim() || project.pages.some((p) => p.children.length || p.html?.trim());
 function keepOther(text) {
   let project;
   try { project = readProject(JSON.parse(text)); } catch { return; }
