@@ -85,6 +85,7 @@ HTML blocks.
     src/core/generate.js   project -> HTML and CSS lines, and the exported files
     src/core/pages.js      pages, their files, and where links go
     src/core/check.js      likely mistakes in typed HTML, in plain words
+    src/core/tag-pairs.js  which opening tag goes with which closing tag
     src/core/structure.js  what a browser makes of some HTML: what's inside what, and what a missing closing tag did
     src/core/structure-words.js  what that's called, and what to say where something was left open
     src/core/closing-spots.js  where a missing closing tag could go, for a student who asks: a suggestion, with its reason
@@ -133,7 +134,7 @@ true record: the code is made from it and never read back.
   lists come only from Add, so there's one way to make each. What doesn't make sense is left as typed, never a broken page.
 - **A template is an ordinary, finished site** (`src/core/starters.js`), to explore first and change if they like. No checklist of words
   to replace: that would leave students the tedious part and make the interesting decisions for them.
-- **One layout for every page**, built or typed: Add, Outline and Code on the left, the page in the middle, settings on the right.
+- **One layout for every page**, built or typed: Add, Outline and Code on the left, the page in the middle, settings on the right. In a lesson, the lesson panel is beside the code; **⇆** moves it to the other side.
   The tabs never switch by themselves when something is picked, and the last one used is remembered for each kind of page.
   Escape leaves Preview or full screen; in the typing box the first Escape only leaves the box.
 - **The navbar and a shared footer are kept once** (`src/core/shared.js`), and every built page holds that same object while the
@@ -174,7 +175,8 @@ marks that piece. How to write for the panel: `roadmap/site-builder-lessons.md` 
 
 A step ticks itself when its `tool` has a `check` (the words it can use are at the top of `src/core/lesson-checks.js`). It reads the
 site, so any way of getting there counts, and it waits for a pause in typing. Without a check, students tick the step themselves.
-Next always works either way. A saved file carries the lesson, step and ticks: open it in the same lesson to carry on.
+The words it can use also cover things students do (`did: preview`), and a step's `ask: 2` puts its own question in part 2. A lesson that says `from:` opens with their page
+from that lesson. Next always works either way. A saved file carries the lesson, step and ticks: open it in the same lesson to carry on.
 
 A step's `tool` can also have a `guide`: the place for each numbered part, named by the lesson (`src/core/lesson-guide.js`). A ring goes
 round it if it's on the screen; if not, there's no ring. It only points: it never changes the site, scrolls or locks anything.

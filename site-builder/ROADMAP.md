@@ -106,6 +106,9 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.32.0** Levels (`src/core/levels.js`): four sets of parts and tools (Basics, Components, Layout, Everything) with a **Parts shown**
   switch on Add's row, `?level=` and `&lock=1`, `level:` in lessons, existing parts above the active set kept working (including adding a
   card, list item or column to what's already on the page), and a place for an AI button at Everything outside lessons and locked links.
+- **0.33.0** Lessons for complete beginners. The guide points at one thing at a time and says what to do, on the page and in the code too. Each part of a A mistake in typed code is named in the lesson panel, with the ring on it, and **Hint** can show the line put right. Tags light up in pairs, and only real tags are blue. New messages: words with no tag, things inside a heading, a missed `<`. The lesson panel is on the left, beside the code; **⇆** moves it to the right.
+  step gets a ✓, and the panel says what's left. A step can notice Preview, Save, Style, Code and Outline, and ask its own question. The next lesson
+  opens with the page from the last one. The first heading on a page is its main heading.
 - **0.34.0** A calmer top bar: **File** (New, Open, Save as, Recent) and **Options** (easier reading) are menus (`src/ui/menu.js`), and the levels
   switch is in the bar as **Parts**, where App Builder has its own. Save, Undo, Redo, Templates and Export website stay as buttons, and nothing moves when
   the saved note changes. Guiding no longer rings the Add buttons when Add's own heading covers most of them.

@@ -141,7 +141,7 @@ test('on Basics, existing Card row, List and Row still let students add a card, 
   await p.click('.tile[data-add=paragraph]');
   await p.keyboard.press('Escape');
   const box = await p.locator('.cover').boundingBox();
-  const h2 = await p.frameLocator('iframe[title="Preview of your page"]').locator('h2').boundingBox();
+  const h2 = await p.frameLocator('iframe[title="Preview of your page"]').locator('h1').boundingBox();
   const para = await p.frameLocator('iframe[title="Preview of your page"]').locator('p').boundingBox();
   await p.mouse.move(box.x + 80, (h2.y + h2.height + para.y) / 2);
   await p.waitForSelector('.plus:not([hidden])');

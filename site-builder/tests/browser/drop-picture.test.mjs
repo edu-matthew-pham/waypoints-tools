@@ -31,7 +31,7 @@ test('a photo dropped on a built page lands where the line shows, and Undo takes
   assert.deepEqual(await fire(p, ['dragover'], 'My Dog.png', 'image/png', at), { dragover: true });
   assert.equal(await p.locator('.dropmark').isVisible(), true);
   await fire(p, ['drop'], 'My Dog.png', 'image/png', at); await says(p, /Added my-dog\.png/);
-  assert.deepEqual(await p.frameLocator('.sheet iframe').first().locator('body > *').evaluateAll((e) => e.map((x) => x.tagName)), ['H2', 'IMG', 'P']);
+  assert.deepEqual(await p.frameLocator('.sheet iframe').first().locator('body > *').evaluateAll((e) => e.map((x) => x.tagName)), ['H1', 'IMG', 'P']);
   assert.equal(await p.locator('.dropmark').isVisible(), false);
   assert.equal(await p.evaluate(() => document.activeElement.name), 'alt'); // ready to describe it
   await p.click('[data-do=undo]'); assert.equal(await p.frameLocator('.sheet iframe').first().locator('img').count(), 0);

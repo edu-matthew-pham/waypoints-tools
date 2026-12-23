@@ -37,7 +37,7 @@ test('a lesson has its own Recent, so their own sites stay out of it', async () 
   const { p, errors } = await start(); await go(p, TOOL); await heading(p, 'My club'); await fromFile(p, 'new'); await heading(p, 'Second');
   await go(p, PLANTS); assert.deepEqual(await recent(p), []); await p.click('[data-do=file]'); assert.match(await p.textContent('.menu:not([hidden])'), /Nothing yet.*Only this lesson’s sites are here\. Your own are in Recent when you leave/); await p.keyboard.press('Escape');
   await p.fill('.typing', '<h1>Biscuit</h1>'); await fromFile(p, 'new'); assert.deepEqual(await recent(p), ['PlantsBiscuit']);
-  await p.click('.leave'); await p.waitForSelector('.tree'); assert.deepEqual(await words(p, 'h2'), ['Second']); assert.deepEqual(await recent(p), ['My siteMy club']);
+  await p.click('.leave'); await p.waitForSelector('.tree'); assert.deepEqual(await words(p, 'h1'), ['Second']); assert.deepEqual(await recent(p), ['My siteMy club']);
   await go(p, PLANTS); await p.click('[data-do=file]'); await p.click('[data-recent]'); await p.waitForFunction(() => document.querySelector('.typing')?.value.includes('Biscuit')); assert.deepEqual(errors, []);
 });
 
@@ -70,6 +70,6 @@ test('a new list opens ready to type, Enter goes to its second item and then mak
   assert.match(await p.textContent('.tree [aria-selected=true]'), /List item/); assert.equal(await p.inputValue('.props [name=text]'), 'First item'); assert.match(await says(p), /Added: List/); // the same thing is picked everywhere
   for (const w of ['Food', 'Water', 'Love', 'Walks']) { await p.keyboard.type(w); if (w !== 'Walks') await p.keyboard.press('Enter'); }
   assert.deepEqual(await words(p, 'li'), ['Food', 'Water', 'Love', 'Walks']);
-  await heading(p, 'After'); assert.deepEqual(await page(p).locator('body > *').evaluateAll((l) => l.map((e) => e.tagName)), ['UL', 'H2']); // what's added next goes after the list
+  await heading(p, 'After'); assert.deepEqual(await page(p).locator('body > *').evaluateAll((l) => l.map((e) => e.tagName)), ['UL', 'H1']); // what's added next goes after the list
   await twice(p, 'li'); await p.keyboard.press('Enter'); await p.keyboard.type('Treats'); await p.keyboard.press('Escape'); assert.deepEqual(await words(p, 'li'), ['Food', 'Treats', 'Water', 'Love', 'Walks']); assert.deepEqual(errors, []);
 });

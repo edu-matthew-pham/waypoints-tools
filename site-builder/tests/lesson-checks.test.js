@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import yaml from 'js-yaml';
 import { readCheck } from '../src/core/lesson-checks.js';
 import { readLessonPart, readSaved, saveText } from '../src/core/file.js';
-import { newProject } from '../src/core/tree.js';
+import { add, addAt, newProject } from '../src/core/tree.js';
 import { readSteps } from '../src/lesson-steps.js';
 
 const has = { has: 'ul', say: 'Look again.' };
@@ -22,4 +22,21 @@ test('a saved file keeps the lesson beside the site, never in it', () => {
   const p = newProject(), part = { id: 'code/a/b', step: '6', done: ['2'], seen: { 6: 1 } }, text = saveText(p, part);
   assert.deepEqual(readLessonPart(JSON.parse(text)), part); assert.equal('lesson' in readSaved(new TextEncoder().encode(text)), false); assert.equal('lesson' in JSON.parse(saveText(p)), false);
   assert.equal(readLessonPart({}), null); assert.equal(readLessonPart({ lesson: { id: 5 } }), null); assert.deepEqual(readLessonPart({ lesson: { id: 'x', step: 3, done: [1, 'a', {}], seen: { a: 'no', b: 2 } } }), { id: 'x', step: '', done: ['a'], seen: { b: 2 } });
+});
+test('the first heading on a page is its main one, and only the first', () => {
+  const [home] = newProject().pages, first = add(home, null, 'heading'), second = add(home, null, 'heading'); assert.deepEqual([first.props.level, second.props.level], ['1', '2']);
+  const [other] = newProject().pages; add(other, null, 'hero'); assert.equal(add(other, '', 'heading').props.level, '2', 'a hero has the main heading'); const [slot] = newProject().pages; assert.equal(addAt(slot, 'heading', null, 0).props.level, '1', 'from a + too');
+});
+test('the first two lessons: their checks, guides and questions can be read, and their parts match their numbers', () => {
+  for (const [file, starter, from] of [['type-your-first-page', 'typed', ''], ['built-second', 'page.html#example', 'type-your-first-page']]) {
+    const lesson = readSteps(readFileSync(new URL(`./lessons/${file}.md`, import.meta.url), 'utf8'), yaml); assert.deepEqual([lesson.starter, lesson.from], [starter, from]);
+    for (const s of lesson.steps.filter((x) => x.ticks)) {
+      const n = (s.body.match(/^\d+\. /gm) || []).length, parts = new Set([...(s.ticks.needs || s.ticks.order).map((r) => r.part), s.ask?.part].filter(Boolean));
+      assert.equal(parts.size, n, s.title); assert.ok(s.guide.every((g) => g.label), s.title);
+    }
+  }
+});
+test('a slip in a new kind of check, or a question with nothing to ask, is named', () => {
+  assert.throws(() => readCheck({ page: 'typed', needs: [{ did: 'dance', say: 'x' }] }), /“dance”/); assert.throws(() => readCheck({ page: 'typed', needs: [{ did: 'save', has: 'p', say: 'x' }] }), /has or changed/);
+  assert.throws(() => readSteps('---\ntitle: T\n---\n\n## A\n\n```step\ntool: { name: site-builder, ask: 1 }\ncheck: { type: reflect, text: x }\n```\n\nHi', yaml), /needs a question/);
 });

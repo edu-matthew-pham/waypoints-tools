@@ -202,3 +202,7 @@ export function whyNot(parent, child) {
   if (parent === 'list') return 'A list only holds list items.';
   return `A ${TYPES[parent].label.toLowerCase()} can’t have anything inside it.`;
 }
+
+// The words a new thing comes with, so typing can replace them and a lesson can tell them from a student's own
+const wordsIn = (n) => [...(n.props?.text ? [n.props.text] : []), ...(n.children || []).flatMap(wordsIn)];
+export const STARTING_WORDS = new Set([...Object.values(TYPES), ...Object.values(LAYOUTS)].flatMap((t) => wordsIn(t.start())));

@@ -17,6 +17,6 @@ test('what’s missing is added, and what’s extra left out, with a comment tha
 test('the code after a block is whole, the typing is kept, and there’s always something said', () => {
   const p = newProject(), [home] = p.pages, block = add(home, null, 'html'), next = add(home, null, 'heading'); block.props.html = '<p>ok</p>'; assert.deepEqual(pagesWithFixes(p), []);
   block.props.html = '<style>h2 {'; next.props.text = 'After'; const { lines, ranges } = pageHtml(home, p), text = linesToText(lines);
-  assert.match(text, /<style>h2 \{\n +<\/style> <!-- added by Site Builder[^\n]*-->\n +<\/div>\n +<h2>After<\/h2>/); assert.equal(block.props.html, '<style>h2 {'); assert.match(lines[ranges[next.id][0]].text, /After/); assert.deepEqual(pagesWithFixes(p), [home]);
+  assert.match(text, /<style>h2 \{\n +<\/style> <!-- added by Site Builder[^\n]*-->\n +<\/div>\n +<h1>After<\/h1>/); assert.equal(block.props.html, '<style>h2 {'); assert.match(lines[ranges[next.id][0]].text, /After/); assert.deepEqual(pagesWithFixes(p), [home]);
   for (const s of ['<style>', '<b>', '</section></div>', '<!--', '<div class="a', '<', '<body>', '<plaintext>', '<select><div>', '<svg><g>']) assert.ok(!contain(s).changed || blockChecks(s, []).length, s);
 });
