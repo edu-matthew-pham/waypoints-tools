@@ -2,7 +2,7 @@
 
 ## Where it's up to
 
-23 December 2026. Proposal for review. Wait for agreement before building the audit. Report findings before making one sample. Wait for feedback on that sample before rolling out clips. No lesson edits, merge or publish authorised.
+23 December 2026. Started with approval. Testing the audit against the six current lessons. Report findings before making one sample. Wait for feedback on that sample before rolling out clips. No lesson edits, merge or publish authorised.
 
 ## Audit the current lessons
 
