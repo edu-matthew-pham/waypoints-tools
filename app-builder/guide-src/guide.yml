@@ -41,7 +41,7 @@ features:
       text: 'Put several objects into one group in the sidebar (for example, all your category buttons) so a single event handles clicks on any of them. Switch an event to an OR block when you want it to run if any one of its conditions is true.'
       template: loan-tracker
     - title: Extensions (Level 4)
-      text: 'Extra tool packs you can turn on for a single project with the Extensions button: Charts (bar, line, pie, and scatter charts), Synth & Drums (musical notes and drums), Web MIDI (keyboards and Pico instruments), Pattern Trainer (your own AI image or pose model), and Export & Backup (CSV, Excel .xlsx, JSON backups, and printing).'
+      text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Synth & Drums (musical notes and drums), Web MIDI (keyboards and Pico instruments), Pattern Trainer (your own AI image or pose model), and Export & Backup (CSV, Excel .xlsx, JSON backups, and printing).'
       template: data-logger
     - title: Editable Event Text, sharing and export
       text: 'At Level 4, switch the Events tab to Text to edit your events directly, with autocomplete, error underlines, and a side list of blocks you can click to insert. Share lets you send a working play link, download a standalone .html web app, or export a Markdown spec (.md).'
@@ -52,10 +52,10 @@ features:
 ai:
   title: Make an app with AI
   warning: This workflow is for getting a first version running quickly — for example, a classroom tool or a quick prototype. Skip it while you are learning to build apps, because the AI does the thinking you are here to practise. Use the blocks and tutorials first.
-  intro: App Builder has no AI built in and never sends your work anywhere. Instead, it writes a ready-made prompt that you paste into an AI chat your school allows, and then checks the AI's reply before turning it into an app. You'll find the AI button in the top bar at Level 4 when you open App Builder directly (it stays hidden inside guided tutorials and locked lesson links).
+  intro: App Builder has no AI built in and never sends your work anywhere. Instead, it writes a ready-made prompt that you paste into an AI chat your school allows, and then checks the AI's reply before turning it into an app. You'll find Create with text / AI under Create in the top bar at Level 4 when you open App Builder directly (it stays hidden inside guided tutorials and locked lesson links).
   steps:
     - title: Describe what you want
-      text: 'Click AI, then Start a new app. If you want to change an app you already have — like a template or a lesson project — open it first and choose Edit this app (or Edit with AI… in the Text view) so its current event text is included in the prompt. Describe what the app should do, pick a screen size and theme, and tick any extensions it needs.'
+      text: 'Open Create › Create with text / AI, then Start a new app. If you want to change an app you already have — like a template or a lesson project — open it first and choose Edit this app (or Edit with AI… in the Text view) so its current event text is included in the prompt. Describe what the app should do, pick a screen size and theme, and tick any extensions it needs.'
     - title: Copy the prompt
       text: The prompt gives the AI the exact blocks, objects, and layout rules App Builder understands, along with a short example. Copy it and paste it into your AI chat.
     - title: Paste the reply and check it
@@ -63,7 +63,7 @@ ai:
     - title: Fix any errors
       text: Click Copy errors for AI and paste that list back into your chat. One quick follow-up usually fixes everything.
     - title: Build it and test it yourself
-      text: Click Make the app — your previous app is saved in Recent in case you want it back. Open the Design, Events, and Run tabs to test it and tweak anything by hand; it uses the exact same blocks as every other app.
+      text: Click Make the app — your previous app is saved in File › Recent in case you want it back. Open the Design, Events, and Run tabs to test it and tweak anything by hand; it uses the exact same blocks as every other app.
   tips:
     - title: Read the event text to check the AI
       text: App Builder can check that the AI's event text is valid and runs, but only you can check that it actually does what you asked. Read through the blocks or event text before you trust it.

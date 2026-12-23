@@ -31,7 +31,7 @@ import { tagPairs } from './tag-pairs.js';
 import { STARTING_WORDS } from './types.js';
 
 const list = (v) => (v === undefined || v === null ? [] : [].concat(v).map(String));
-const WORDS = ['has', 'inside', 'outside', 'before', 'after', 'count', 'changed', 'own', 'closed', 'did', 'made', 'named', 'open', 'described', 'class', 'not-class', 'part', 'say'], KINDS = ['has', 'changed', 'did', 'made', 'named', 'open'], DID = ['preview', 'back', 'save', 'code', 'outline', 'style', 'card row', 'plan'];
+const WORDS = ['has', 'inside', 'outside', 'before', 'after', 'count', 'changed', 'own', 'closed', 'did', 'made', 'named', 'open', 'described', 'class', 'not-class', 'part', 'say'], KINDS = ['has', 'changed', 'did', 'made', 'named', 'open'], DID = ['preview', 'back', 'save', 'code', 'outline', 'style', 'card row'];
 const THERE = new Set(['img', 'svg', 'iframe', 'audio', 'video', 'input', 'textarea', 'select', 'hr']); // there without words
 const PAGES = { typed: 'There isn’t a page typed as HTML here.', built: 'There isn’t a page made from parts yet.' };
 

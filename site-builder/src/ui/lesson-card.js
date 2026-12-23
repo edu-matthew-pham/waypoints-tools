@@ -19,10 +19,10 @@ import { onChange, openSettings, page, pickedNode, state } from '../state.js';
 
 let app, card, key, lesson = null, trouble = '', at = 0, moved = 0, done = new Set(), gone = new Set(), folded = false, again, hints = new Map(), hinting = false;
 let start = null, seen = {}, parts = [], left = '', ask = false, picked = -1, wrong = '', news, timer, guiding = true, onRight = false; // start: the site the lesson began with; seen: how far each in-order check has got; parts: the numbered parts of this step that are done; left: what it still needs; ask: its question is showing; picked, wrong: the answer they chose, and what was said
-let plans = {}, standIn = false, planWait; // plans: what they wrote in a plan, by step; standIn: this is somebody else's site, as theirs wasn't here
+let standIn = false, planOpen = false; // standIn: this is somebody else's site, as theirs wasn't here
 const SIDE = 'site-builder.lesson-side', GUIDE = 'site-builder.guide'; // off stays off, in every lesson, until they turn it on
 const parse = (text) => new DOMParser().parseFromString(text, 'text/html');
-const keep = () => { try { localStorage.setItem(key, JSON.stringify({ step: lesson.steps[at].key, done: [...done], left: [...gone], seen, folded, plan: plans, standIn })); } catch { /* this visit only */ } };
+const keep = () => { try { localStorage.setItem(key, JSON.stringify({ step: lesson.steps[at].key, done: [...done], left: [...gone], seen, folded, standIn })); } catch { /* this visit only */ } };
 
 export function mountLesson(root, id) {
   app = root; key = `site-builder.lesson.${id}.card`; app.classList.add('lesson');
@@ -44,7 +44,7 @@ export function showLesson(l, first, restart, fresh) {
   lesson = l; start = structuredClone(first); /* theirs changes */ again = restart; trouble = '';
   try {
     const was = JSON.parse(localStorage.getItem(key) || '{}'); done = new Set((was.done || []).filter((k) => l.steps.some((s) => s.key === k)));
-    gone = new Set(was.left || was.done || []); seen = { ...was.seen }; at = Math.max(0, l.steps.findIndex((s) => s.key === was.step)); folded = was.folded ?? folded; plans = was.plan || {}; standIn = fresh ? stoodIn(l) : Boolean(was.standIn);
+    gone = new Set(was.left || was.done || []); seen = { ...was.seen }; at = Math.max(0, l.steps.findIndex((s) => s.key === was.step)); folded = was.folded ?? folded; standIn = fresh ? stoodIn(l) : Boolean(was.standIn);
   } catch { /* from the start */ }
   siteKey = state.key; onChange(() => { if (state.key !== siteKey) { siteKey = state.key; if (standIn) { standIn = false; keep(); redraw(); } } }); // they've opened another
   keep(); draw(); look();
@@ -113,8 +113,8 @@ const howMany = (s) => new Set([...(s.ticks.needs || s.ticks.order).map((r) => r
 const whatsLeft = (s) => `${parts.length && howMany(s) > 1 ? `${parts.length} of ${howMany(s)} done. ` : ''}${left}`;
 // Draw again without taking the keyboard from where it is
 function redraw() {
-  const on = card.contains(document.activeElement) && document.activeElement, was = on && on.dataset.do, caret = on?.name === 'plan' && [on.selectionStart, on.selectionEnd]; draw();
-  const now = was && (card.querySelector(`[data-do="${was}"]`) || card.querySelector('h2')); if (now) { now.focus({ preventScroll: true }); if (caret && now.name === 'plan') now.setSelectionRange(...caret); }
+  const on = card.contains(document.activeElement) && document.activeElement, was = on && on.dataset.do; draw();
+  if (was) (card.querySelector(`[data-do="${was}"]`) || card.querySelector('h2'))?.focus({ preventScroll: true });
 }
 // Kept in a saved file, and read back from one. Opening it in its own lesson carries on from there; anywhere else, say how to
 // A lesson's file opened outside its lesson still has its step and ticks, so saving it again keeps them. key: which site it is
@@ -123,7 +123,7 @@ try { // after a refresh the site has a new key, so go by the one it was last sa
   kept = JSON.parse(localStorage.getItem(KEPT)); if (kept && kept.key === localStorage.getItem((lessonLink?.id ? 'site-builder.lesson.' + lessonLink.id : 'site-builder.project') + '.key')) kept.key = state.key;
 } catch { /* none */ }
 const keptPart = () => (kept?.key === state.key ? kept.part : null);
-export const lessonPart = () => keptPart() || (lesson ? { id: lessonLink.id, step: lesson.steps[at].key, done: [...done], seen, ...(Object.keys(plans).length ? { plan: plans } : {}) } : null);
+export const lessonPart = () => keptPart() || (lesson ? { id: lessonLink.id, step: lesson.steps[at].key, done: [...done], seen } : null);
 // The lesson to go to for the site that's open, when it's from another one: only one of ours
 export const lessonFor = () => { const id = keptPart()?.id; return /^code\/[a-z0-9-]+\/[a-z0-9-]+$/.test(id || '') ? `?lesson=${id}` : ''; };
 export function openedLesson(part) {
@@ -132,7 +132,7 @@ export function openedLesson(part) {
   const mine = lesson && part.id === lessonLink?.id; kept = mine ? null : { key: state.key, part };
   try { if (kept) localStorage.setItem(KEPT, JSON.stringify(kept)); } catch { /* this visit only */ }
   if (!mine) return ' It’s from a lesson. To carry on with the steps, open the lesson’s link, then open this file there.';
-  done = new Set(part.done.filter((k) => lesson.steps.some((s) => s.key === k))); gone = new Set(done); seen = part.seen; plans = part.plan || {}; at = Math.max(0, lesson.steps.findIndex((s) => s.key === part.step));
+  done = new Set(part.done.filter((k) => lesson.steps.some((s) => s.key === k))); gone = new Set(done); seen = part.seen; at = Math.max(0, lesson.steps.findIndex((s) => s.key === part.step));
   hinting = false; parts = []; left = ''; hints.clear(); clearTimeout(timer); keep(); draw(); look(); return '';
 }
 
@@ -157,12 +157,13 @@ function draw() {
   const lack = missing(s);
   const tick = h('input', { type: 'checkbox', name: 'step-done', checked: done.has(s.key), onchange: () => { if (tick.checked) done.add(s.key); else done.delete(s.key); keep(); draw(); card.querySelector('[name=step-done]').focus(); } });
   const was = card.querySelector('main')?.scrollTop, same = card.dataset.step === s.key; card.dataset.step = s.key;
-  const main = h('main', {}, hinting && (wrong ? slipHint(wrong) : hintBox(s)), s.part && h('p', { class: 'part' }, s.part), h('h2', { tabindex: '-1' }, s.title), dots, standIn && notTheirs(), lack && goBack(lack), fromPlan(s), h('div', { class: 'words' }, s.example && s.shown && example(s), withCopy(markdown(s.body, { full: true, button: buttonLook })), s.plan && planForm(s)));
-  card.replaceChildren(h('header', {}, h('b', {}, count), s.hints.length || (s.example && !s.shown) || wrong ? h('button', { type: 'button', 'data-do': 'hint', 'aria-expanded': String(hinting), onclick: () => { if (!hinting && s.ticks?.page === 'typed' && isWritten(page())) { clearTimeout(timer); look(); checkNow(); } hinting = hinting ? false : slip() ? 'slip' : 'hint'; draw(); card.querySelector('[data-do=hint]').focus(); card.querySelector('main').scrollTop = 0; } }, '💡 Hint') : null, h('button', { type: 'button', 'data-do': 'swap-side', title: 'Move this to the other side', 'aria-label': 'Move the lesson to the other side', onclick: swap }, '⇆'), folder), main,
+  const main = h('main', {}, hinting && (wrong ? slipHint(wrong) : hintBox(s)), s.part && h('p', { class: 'part' }, s.part), h('h2', { tabindex: '-1' }, s.title), dots, standIn && notTheirs(), lack && goBack(lack), fromPlan(s), h('div', { class: 'words' }, s.example && s.shown && example(s), withCopy(markdown(s.body, { full: true, button: buttonLook }))));
+  card.replaceChildren(...[h('header', {}, h('b', {}, count), s.hints.length || (s.example && !s.shown) || wrong ? h('button', { type: 'button', 'data-do': 'hint', 'aria-expanded': String(hinting), onclick: () => { if (!hinting && s.ticks?.page === 'typed' && isWritten(page())) { clearTimeout(timer); look(); checkNow(); } hinting = hinting ? false : slip() ? 'slip' : 'hint'; draw(); card.querySelector('[data-do=hint]').focus(); card.querySelector('main').scrollTop = 0; } }, '💡 Hint') : null, h('button', { type: 'button', 'data-do': 'swap-side', title: 'Move this to the other side', 'aria-label': 'Move the lesson to the other side', onclick: swap }, '⇆'), folder), main,
     s.ticks ? h('p', { class: 'to-go' + (wrong ? ' slip' : done.has(s.key) ? ' ok' : '') }, done.has(s.key) && wrong ? `You finished this step, but ${wrong.line.replace(/^L/, 'l')} needs fixing now.` : done.has(s.key) ? [h('b', {}, 'Done.'), at < steps.length - 1 ? ' Press Next when you’re ready.' : ''] : wrong ? slipWords(s, wrong) : whatsLeft(s))
       : h('label', { class: 'tick' }, tick, h('span', {}, s.done)), // straight under the words, and always in view: a long step's words scroll above it
+    at === steps.length - 1 && done.has(s.key) && stillToDo(),
     h('div', { class: 'ways-out' }, startAgain(), leave()),
-    h('footer', {}, h('button', { type: 'button', 'data-do': 'step-back', disabled: !at, onclick: press(at - 1) }, 'Back'), s.guide && h('button', { type: 'button', class: 'guide', 'data-do': 'guide', 'aria-pressed': String(guiding), title: guiding ? 'The ring shows where to go. Press to turn it off' : 'Show where to go, with a ring', onclick: () => { guiding = !guiding; try { localStorage.setItem(GUIDE, guiding ? 'on' : 'off'); } catch { /* this visit only */ } redraw(); } }, `Guide: ${guiding ? 'on' : 'off'}`), at < steps.length - 1 ? h('button', { type: 'button', class: done.has(s.key) ? 'main-button' : '', 'data-do': 'step-next', onclick: press(at + 1) }, 'Next') : h('span', {}, done.size === steps.length ? 'All done' : 'Last step')));
+    h('footer', {}, h('button', { type: 'button', 'data-do': 'step-back', disabled: !at, onclick: press(at - 1) }, 'Back'), s.guide && h('button', { type: 'button', class: 'guide', 'data-do': 'guide', 'aria-pressed': String(guiding), title: guiding ? 'The ring shows where to go. Press to turn it off' : 'Show where to go, with a ring', onclick: () => { guiding = !guiding; try { localStorage.setItem(GUIDE, guiding ? 'on' : 'off'); } catch { /* this visit only */ } redraw(); } }, `Guide: ${guiding ? 'on' : 'off'}`), at < steps.length - 1 ? h('button', { type: 'button', class: done.has(s.key) ? 'main-button' : '', 'data-do': 'step-next', onclick: press(at + 1) }, 'Next') : h('span', {}, done.size === steps.length ? 'All done' : 'Last step'))].filter(Boolean));
   main.querySelectorAll('.words > ol > li').forEach((li, i) => { if (s.ticks && (done.has(s.key) || parts.includes(i + 1))) { li.classList.add('ok'); li.prepend(h('span', { class: 'unseen' }, 'Done: ')); } });
   if (s.ask && (ask || done.has(s.key))) main.querySelector(`.words > ol > li:nth-child(${s.ask.part})`)?.append(question(s));
   typeByHand(Boolean(s.byHand)); holdMessages(Boolean(s.ask) && ask && s.ticks.page === 'typed' && !seen[s.key + '.ask'] && !done.has(s.key));
@@ -177,6 +178,11 @@ function draw() {
 function hintBox(s) {
   const used = Math.min(hints.get(s.key) || 1, s.hints.length);
   return h('div', { class: 'hints', role: 'status' }, s.hints.slice(0, used).map((t) => h('div', {}, markdown(t, { full: true, button: buttonLook }))), s.example && !s.shown && example(s), used < s.hints.length && h('button', { type: 'button', 'data-do': 'another-hint', onclick: () => { hints.set(s.key, used + 1); draw(); card.querySelector('[data-do=hint]').focus(); } }, 'Another hint'));
+}
+// They've done the last step, and skipped some on the way: which, with a way back to each. Nothing's locked, so this is the place to say it
+function stillToDo() {
+  const left = lesson.steps.map((x, i) => [x, i]).filter(([x]) => !done.has(x.key)); if (!left.length) return null;
+  return h('div', { class: 'still-to-do' }, h('p', {}, left.length > 1 ? `${left.length} steps aren’t finished yet. Go back to:` : 'One step isn’t finished yet. Go back to:'), left.map(([x, i]) => h('button', { type: 'button', 'data-do': `unfinished-${i + 1}`, onclick: () => go(i) }, `${i + 1}. ${x.title}`)));
 }
 // A finished page drawn small, on another topic, and larger when it's pressed. It's to look at, not to copy
 function example(s) {
@@ -199,29 +205,17 @@ function withCopy(words) {
 }
 // They've no site from the lesson before, so this is somebody else's. Said on every step, as the steps say "your page"
 const notTheirs = () => h('p', { class: 'bring' }, `This is ${lesson.whose ? `${lesson.whose}’s site` : 'an example site'}. `, at ? 'Practise on it, or press ' : 'Yours isn’t in this browser. Press ', buttonLook('File'), ', then ', buttonLook('Open'), at ? ' to use your own.' : ', and choose the file you saved, or practise on this one.');
-// The plan: a box for each row that isn't filled in for them
-function planForm(s) {
-  const mine = (plans[s.key] ||= []);
-  return h('div', { class: 'plan' }, s.plan.map((r, i) => {
-    const box = !r.given && h('input', { type: 'text', name: 'plan', 'data-do': `plan-${i + 1}`, maxlength: '200', autocomplete: 'off', placeholder: r.like, value: mine[i] || '', oninput: () => {
-      mine[i] = box.value; const all = s.plan.every((x, n) => x.given || mine[n]?.trim()); if (all) seen[s.key + '.plan'] = 1; else delete seen[s.key + '.plan'];
-      keep(); clearTimeout(planWait); planWait = setTimeout(look, 700);
-    } });
-    return h(r.given ? 'div' : 'label', { class: 'plan-row' }, h('b', {}, r.ask), h('span', {}, r.goes), box || h('p', {}, r.given));
-  }));
-}
-const planStep = () => lesson.steps.findIndex((x) => x.plan), planned = (i) => { const p = lesson.steps[planStep()]; return p.plan[i].given || plans[p.key]?.[i]?.trim() || ''; };
-// The rows this step uses, and all of it to open, in any step after the plan
+// The rows of the plan this step builds from, and all of it to open
 function fromPlan(s) {
-  const n = planStep(); if (n < 0 || at <= n) return null;
-  const row = (r, i) => [h('dt', {}, r.ask), h('dd', {}, planned(i) || h('button', { type: 'button', 'data-do': 'to-plan', onclick: () => go(n) }, 'Fill this in'))], all = lesson.steps[n].plan;
-  return h('div', { class: 'my-plan' }, s.fromPlan.length > 0 && [h('b', {}, 'From your plan'), h('dl', {}, s.fromPlan.flatMap((k) => row(all[k - 1], k - 1)))], h('details', { open: planOpen, ontoggle: (e) => { planOpen = e.target.open; } }, h('summary', {}, s.fromPlan.length ? 'See all of it' : 'My plan'), h('dl', {}, all.flatMap(row))));
+  if (!s.fromPlan.length) return null;
+  const row = (r, all) => [h('dt', {}, r.ask), h('dd', {}, r.answer, all && h('span', {}, r.goes))];
+  return h('div', { class: 'my-plan' }, h('b', {}, 'From the plan'), h('dl', {}, s.fromPlan.flatMap((n) => row(lesson.plan[n - 1]))),
+    s.fromPlan.length < lesson.plan.length && h('details', { open: planOpen, ontoggle: (e) => { planOpen = e.target.open; } }, h('summary', {}, 'See the whole plan'), h('dl', {}, lesson.plan.flatMap((r) => row(r, true)))));
 }
-let planOpen = false;
 function startAgain() {
   const b = h('button', { type: 'button', class: 'quiet', 'data-do': 'lesson-again', onclick: () => {
     if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Sure? Your work goes into Recent. Press again'; return; }
-    done.clear(); gone.clear(); hints.clear(); seen = {}; plans = {}; parts = []; left = ''; ask = false; picked = -1; wrong = ''; at = 0; again().then(() => { siteKey = state.key; standIn = stoodIn(lesson); keep(); redraw(); }); keep(); draw(); card.querySelector('h2').focus({ preventScroll: true });
+    done.clear(); gone.clear(); hints.clear(); seen = {}; parts = []; left = ''; ask = false; picked = -1; wrong = ''; at = 0; again().then(() => { siteKey = state.key; standIn = stoodIn(lesson); keep(); redraw(); }); keep(); draw(); card.querySelector('h2').focus({ preventScroll: true });
   } }, 'Start the lesson again');
   return b;
 }

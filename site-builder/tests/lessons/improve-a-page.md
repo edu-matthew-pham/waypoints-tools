@@ -1,14 +1,14 @@
 ---
 order: 4
 unit: structure
-moveId: plan-for-a-visitor
+moveId: improve-a-page
 recipes: [div-span, link]
-title: Plan a page
-summary: Look at a club's page as a visitor, plan what's missing, then fix it so a new student finds what they need.
+title: Improve a page
+summary: Look at a club's page as a visitor, find what's missing, then improve it so a new student gets what they need.
 language: html
 hook: "Builders make it easy to add parts. The harder job is deciding what a visitor needs first, and putting it where they'll actually look."
 ---
-A good page helps someone do something. Bush Club wants new members, but its page hides something they need to know. You'll plan what to change, then fix it.
+A good page helps someone do something. Bush Club has a page, but new students can't find what they need. You'll find out why, then improve it.
 
 ## Where would you look?
 
@@ -26,7 +26,7 @@ check:
 
 You're new at school, and you want to join Bush Club. Where on their page would you look first to find **when and where** it meets?
 
-Answer the question below first. Then open <a href="https://tools.learningwaypoints.com/site-builder/?lesson=code/site-builder/plan-a-page" target="_blank" rel="noopener">this lesson in Site Builder</a> (it opens in a new tab). It has Bush Club's page ready for you. Your own site stays as you left it.
+Answer the question below first. Then open <a href="https://tools.learningwaypoints.com/site-builder/?lesson=code/site-builder/improve-a-page" target="_blank" rel="noopener">this lesson in Site Builder</a> (it opens in a new tab). It has Bush Club's page ready for you. Your own site stays as you left it.
 
 ## Be the visitor
 
@@ -35,6 +35,12 @@ tool:
   name: site-builder
   level: 2
   starter: bush-club
+  plan:
+    - { ask: "Who is it for?", answer: "New students who might join", goes: "Helps you choose everything else" }
+    - { ask: "What do they need to know first?", answer: "Thursday lunch, at the back gate", goes: "The banner's sentence" }
+    - { ask: "What should they do next?", answer: "Find out how to join", goes: "The banner's button" }
+    - { ask: "What do we do now?", answer: "We're building nest boxes for birds", goes: "The first card" }
+    - { ask: "What should they bring?", answer: "A hat, water and walking shoes", goes: "A new list" }
   ask: 1
 stage: investigate
 insight: "The place is on the page, but at the very bottom. Looking as a visitor shows that having the information isn't enough."
@@ -55,33 +61,37 @@ This is Bush Club's page. You're new at school, and you want to join.
 
 1. Read the page from top to bottom. Which part says **where** the club meets?
 
-## Plan the page
+## What's missing?
 
 ```step
 tool:
   name: site-builder
-  plan:
-    - { ask: "Who is it for?", goes: "This helps you choose everything else", given: "New students who might join" }
-    - { ask: "What is it?", goes: "The banner's heading", given: "Come outside with Bush Club" }
-    - { ask: "What do they need to know first?", goes: "The sentence under the heading", like: "When is it, and where?" }
-    - { ask: "What should they do next?", goes: "The words on the button. The club hopes they'll come along", like: "Find out how to join" }
-    - { ask: "What else would they ask?", goes: "A list you'll add: what to bring for a walk in the bush", like: "A hat, …" }
+  ask: 1
 stage: investigate
-insight: "Each question leads to words in one place on the page, so the plan turns straight into the fix."
-hint:
-  - "For **What do they need to know first?**, look at the page again. The day is in the banner, and the place is at the bottom."
-  - "A few words are enough. You'll turn them into sentences on the page."
-check: { type: reflect, text: "I've planned what Bush Club's page should say." }
+insight: "Some things are hard to find, and some aren't there at all. Finding both before seeing the plan gives the plan a reason."
+hint: "Look for each question on the page. Which one can't you answer?"
+check:
+  type: question
+  q: "Which question does the page not answer?"
+  options: ["What does the club do?", "What day is it on?", "What should I bring?"]
+  answer: 2
+  shuffle: false
+  feedback: ["Look at the three cards. What do they say?", "Read the banner again. Is there a day?", null]
+  fault: logic
+  misconception: any-order
+  explain: "Nothing on the page says what to bring. A new student would have to ask, or might turn up without water."
 ```
 
-Decide what the page needs to say before you change it. Many people do this on paper. A few words in each box are enough.
+One thing was hard to find. Is anything not there at all?
+
+1. Read the page once more. Which question does it **not** answer?
 
 ## Fix the banner
 
 ```step
 tool:
   name: site-builder
-  from-plan: [3, 4]
+  from-plan: [2, 3]
   check:
     page: built
     needs:
@@ -96,16 +106,17 @@ hint: "Double-click the words, type yours, then press **Escape**."
 check: { type: reflect, text: "The banner says when and where, and what to do next." }
 ```
 
-A new student reads the banner first, so the most important things go here.
+The club has a plan to fix this. Start with the banner, as people read it first.
 
-1. Change the sentence under the heading. Say what the club does, and **when and where** it meets.
-2. Change the button's words to what they should do next. It takes them down the page to find out more.
+1. Change the sentence under the heading. Say **when and where** the club meets.
+2. Change the button's words. It takes people down the page to find out more.
 
-## Answer "What do you do?"
+## Update a card
 
 ```step
 tool:
   name: site-builder
+  from-plan: [4]
   check:
     page: built
     needs:
@@ -120,14 +131,14 @@ hint: "Scroll down to the cards. The first one has a picture of trees."
 check: { type: reflect, text: "The first card says what the club is doing now." }
 ```
 
-Next, a new student might ask **what do you do?** The cards answer that. Cards are good for a few things of the same kind.
+The cards say what the club does. Cards are good for a few things of the same kind.
 
-But one is out of date. The club has finished planting, and now it's building nest boxes for birds.
+One is out of date, as the club has finished planting.
 
 1. Scroll down to the cards. Change the first one's heading, **Grow**, to `Build`.
 2. Change its sentence to say what they're building.
 
-## Answer "What do I bring?"
+## Add a list
 
 ```step
 tool:
@@ -146,7 +157,7 @@ tool:
     - { part: 3, page: built, at: Add List, label: "Press List", until: [{ has: li, inside: ul }] }
     - { part: 3, page: built, at: List item on the page, label: "Type the first thing, then press Enter", until: done }
 stage: modify
-insight: "A list suits short things to check off. Choosing the part by the question it answers is the plan at work."
+insight: "A list suits short things to check off. The part is chosen by the question it answers."
 hint:
   - "Click **Card row** first, so your heading goes under the cards and not inside one."
   - "Press **Enter** after each thing in the list. Press **Delete** to take out one you don't need."
@@ -193,3 +204,20 @@ You're the new student again. Does the page help you now?
 1. Press **Preview** to see it as a visitor.
 2. Look for **where** the club meets. Which part tells you?
 3. Press **Save** to keep it.
+
+## Plan your own first
+
+```step
+stage: info
+insight: "Planning is a job of its own, and doesn't need the tool. The same questions work on paper for any page."
+check: { type: reflect, text: "I know the questions to answer before I build a page." }
+```
+
+You looked at a page, found what was missing, and used a plan to improve it. You can do the same for your own page. Answer these **on paper** first:
+
+1. Who is it for?
+2. What do they need to know first?
+3. What should they do next?
+4. What else would they ask?
+
+Then keep your plan beside you while you build.

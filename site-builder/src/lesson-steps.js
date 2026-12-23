@@ -16,9 +16,8 @@
 //   It's drawn by the tool, so it never goes out of date.
 // starter: bush-club is the example site, as in Start with an example.
 // stand-in: Bush Club: beside from, whose page the starter is. While they're on it, the panel says so on every step.
-// plan: a table to fill in, kept with their progress: a row for each, { ask: "Who is it for?", goes: "Under the heading" }. given: is filled in for them,
-//   and like: is a pale example in an empty box. The step is done when every box has something in it. What they wrote is never judged.
-// from-plan: [3, 4]: later on, the rows of the plan this step uses. From the step after it, the whole plan is there to open as well.
+// plan: on the first step, a finished plan to build from, a row for each: { ask: "What do they need first?", answer: "Thursday lunch", goes: "The banner's sentence" }.
+//   from-plan: [1, 2] shows those rows in a step, with the rest there to open. There's nothing to fill in: learners plan their own site on paper.
 // guide: where each numbered part is done, for the ring (core/lesson-guide.js).
 // A step with two or more tasks (### headings, with their settings in tasks:) is a step each, as on App Builder's card.
 import { hintList, lessonSource, readLesson, region } from '../../shared/lesson.js';
@@ -35,7 +34,8 @@ export function readSteps(text, yaml) {
   const level = rawLevel === undefined || rawLevel === null || rawLevel === '' ? null : readSet(rawLevel);
   if (rawLevel !== undefined && rawLevel !== null && rawLevel !== '' && level === null) throw new Error(`This lesson asks for level “${rawLevel}”, which isn’t 1 to 4.`);
   const tips = all.some((s) => s.tool.tips === true);
-  const lesson = { title: String(l.meta.title || 'Lesson'), files: { ...files, ...l.files }, starter: String(all.find((s) => s.tool.starter)?.tool.starter || ''), from: String(all.find((s) => s.tool.from)?.tool.from || ''), whose: String(all.find((s) => s.tool['stand-in'])?.tool['stand-in'] || ''), level, tips,
+  const turnIntoParts = all.some((s) => s.tool.turnIntoParts === true);
+  const lesson = { title: String(l.meta.title || 'Lesson'), files: { ...files, ...l.files }, starter: String(all.find((s) => s.tool.starter)?.tool.starter || ''), from: String(all.find((s) => s.tool.from)?.tool.from || ''), whose: String(all.find((s) => s.tool['stand-in'])?.tool['stand-in'] || ''), level, tips, turnIntoParts, plan: readPlan(all.find((s) => s.tool.plan)?.tool.plan),
     steps: all.flatMap(({ n, title, body, config, tool }) => {
       const [lead, ...parts] = body.split(/^### /m);
       if (parts.length < 2) return [oneStep(String(n), title, body, config, tool)];
@@ -44,16 +44,15 @@ export function readSteps(text, yaml) {
         return { ...oneStep(`${n}.${i + 1}`, name.trim(), [i ? '' : lead.trim(), rest.join('\n').trim()].filter(Boolean).join('\n\n'), { hint: task.hint ?? (i ? null : config.hint), check: task.check }, { done: task.done, ...ours(task) }), part: title };
       });
     }) };
-  const plan = lesson.steps.find((s) => s.plan)?.plan;
-  for (const s of lesson.steps) if (s.fromPlan.some((n) => !plan?.[n - 1])) throw new Error(`This lesson’s step “${s.title}” uses a row that isn’t in its plan.`);
+  for (const s of lesson.steps) if (s.fromPlan.some((n) => !lesson.plan[n - 1])) throw new Error(`This lesson’s step “${s.title}” uses a row that isn’t in its plan.`);
   for (const s of lesson.steps) for (const u of s.uses) if (!lesson.steps.some((x) => x.title === u.step)) throw new Error(`This lesson says a step uses “${u.step}”, but there’s no step called that.`);
   return lesson;
 }
-const oneStep = (key, title, body, { hint, check }, tool) => ({ key, title, body: body.trim(), hints: hintList(hint), ticks: tool.plan ? { page: 'any', needs: [{ did: 'plan', say: 'Fill in what’s left in the plan.' }] } : tool.ask && !tool.check ? { page: 'any', needs: [] } : readCheck(tool.check), example: String(tool.shows || tool.example || ''), shown: Boolean(tool.shows), guide: readGuide(tool.guide), uses: readUses(tool), byHand: tool['end-tags'] === 'typed', ask: tool.ask ? question(check, tool) : null, plan: readPlan(tool.plan), fromPlan: [].concat(tool['from-plan'] ?? []).map(Number), done: String(tool.done || (['reflect', 'code'].includes(check?.type) && check.text) || 'I’ve done this step.') });
+const oneStep = (key, title, body, { hint, check }, tool) => ({ key, title, body: body.trim(), hints: hintList(hint), ticks: tool.ask && !tool.check ? { page: 'any', needs: [] } : readCheck(tool.check), example: String(tool.shows || tool.example || ''), shown: Boolean(tool.shows), guide: readGuide(tool.guide), uses: readUses(tool), byHand: tool['end-tags'] === 'typed', ask: tool.ask ? question(check, tool) : null, fromPlan: [].concat(tool['from-plan'] ?? []).map(Number), done: String(tool.done || (['reflect', 'code'].includes(check?.type) && check.text) || 'I’ve done this step.') });
 function readPlan(rows) {
-  if (!rows) return null;
-  if (!Array.isArray(rows) || !rows.length || rows.some((r) => !r?.ask || !r.goes)) throw new Error('This lesson has a plan Site Builder can’t read: each row says ask and goes.');
-  return rows.map((r) => ({ ask: String(r.ask), goes: String(r.goes), given: String(r.given ?? ''), like: String(r.like ?? '') }));
+  if (!rows) return [];
+  if (!Array.isArray(rows) || rows.some((r) => !r?.ask || !r.answer || !r.goes)) throw new Error('This lesson has a plan Site Builder can’t read: each row says ask, answer and goes.');
+  return rows.map(({ ask, answer, goes }) => ({ ask: String(ask), answer: String(answer), goes: String(goes) }));
 }
 function readUses({ uses, check }) {
   if (!uses) return [];

@@ -1,7 +1,7 @@
 // Browser test for Phase 1 & 2: Dropdown, Themes, Tabs, Cards, Editable Event Text, and Extensions + Chart.
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { page, openApp, close, loadProject } from './helpers.mjs';
+import { page, openApp, close, loadProject, clickTop } from './helpers.mjs';
 
 after(close);
 
@@ -65,7 +65,7 @@ test('Themes, Dropdown, Tabs, Cards and Chart render and interact in Run', async
 test('Extensions dialog toggles packs and Editable Event Text updates blocks live', async () => {
   const p = await page(); await openApp(p);
   await loadProject(p, demoApp());
-  await p.click("[data-ab='extensions']");
+  await clickTop(p, 'extensions');
   assert.equal(await p.isVisible("[data-ab='ext:charts']"), true);
   assert.equal(await p.isVisible("[data-ab='ext:midi']"), true);
   await p.click("[data-ab='ext:midi'] input");
@@ -227,7 +227,7 @@ test('2D List grid editor in sidebar and Pattern Trainer model extension toggle'
   await p.press("[data-ab='grid:Grid:0:1']", 'Tab');
 
   // Enable Pattern Trainer (model) extension and verify sidebar upload button appears
-  await p.click("[data-ab='extensions']");
+  await clickTop(p, 'extensions');
   await p.click("[data-ab='ext:model'] input");
   await p.click("[data-ab='ext-done']");
   await p.waitForSelector("[data-ab='upload-model']");

@@ -11,9 +11,9 @@ this file to `main`. Pull first.
 ## Who's changing what
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
-| **Lesson 1 review** (Claude) | Lessons 1 and 2 are live (published and checked 23 Dec). *What's inside a component?* and *Plan a page* (was *Your page*) are rebuilt, with tool changes as 0.36.3 (example pictures, and a plan to fill in). Matthew tries them before they’re merged | `site-builder-lesson-3`, in both repos | Changes `lesson-checks.js`, `lesson-guide.js`, `guide.js`, `write.js` and `lesson-card.js`. The paused ticks for this lesson aren't needed any more |
+| **Lesson 1 review** (Claude) | Lessons 1 and 2 are live (published and checked 23 Dec). *What's inside a component?* and *Improve a page* (was *Your page*) are rebuilt, with tool changes as 0.38.0 (example pictures, a plan to work from, unfinished steps listed at the end). Matthew tries them before they’re merged | `site-builder-lesson-3`, in both repos | Changes `lesson-checks.js`, `lesson-guide.js`, `guide.js`, `write.js` and `lesson-card.js`. The paused ticks for this lesson aren't needed any more |
 | **AI and text** (Claude) | The site and app AI plan (`plans/site-and-app-ai-plan.md`): part 1 is merged (App Builder 2.8.9 to 2.9.1). Nothing in progress. Next: try the 2.9.1 prompt in ChatGPT with a new idea, then part 3 | | **Templates is in a Create menu** when Parts is at Everything, outside lessons. In a lesson it's a button. Browser tests reach the menus with `tests/browser/top-bar.mjs` |
-| **HTML to parts** (Gemini, was levels) | The converter and the note are built. Next: the button, joined up on 0.36.0 | `site-builder-html-to-parts` | It adds **Turn into parts** to a typed page's settings (`props.js`), and a note after it's used |
+| **HTML to parts** (Gemini, was levels) | **Turn into parts** merged (0.37.0). Nothing in progress | | Button in typed page settings (`props.js`), summary note (`convert-note.js`), one-step Undo, hidden in lessons unless `turnIntoParts: true` |
 | **Tips** (Gemini, was Safari) | **Accessibility tips** merged (0.36.0). Nothing in progress | | Foldable strip under Outline (focuses matching Settings box on click/Enter) + inline line in Settings, hidden in lessons unless `tips: true`, toggle in Options |
 | **Ticks for *What's inside a component?*** (paused) | Done, not merged | `site-builder-lessons-2-4-ticks` in waypoints-tutorials | Lessons are being redesigned. Read `roadmap/site-builder-lesson-review.md` there before writing or changing one |
 | **Share by link** (Gemini, was lessons) | The link code and view-only page are built. Next: the **Share** menu and opening links, on 0.36.0 | `site-builder-share-link` | **Export website moves into a Share menu.** Changes `app.js`, `state.js` and `style.css` |
@@ -43,6 +43,7 @@ Whoever merges next takes the next version number.
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again.
 
 ## Merged lately
+- **0.37.0:** Turn into parts (`src/core/html-to-parts.js`, `src/ui/convert-note.js`) on typed pages, with one-step Undo, menu exclusion, and `<meta content>` fix in `structure.js`.
 - **0.36.2:** lesson steps in any order, Done only when the code is right, end tags added as they type, and clearer messages for HTML slips.
 - **0.36.1:** AI text reader and prompt improvements (part 2 of `plans/site-and-app-ai-plan.md`): `Image: hills: words`, Navbar error message, duplicate-footer note, and prompt rules.
 - **0.36.0:** Accessibility tips under Outline and in Settings, hidden in lessons unless `tips: true`, with a toggle in **Options**.
