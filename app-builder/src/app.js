@@ -35,7 +35,7 @@ import * as mediaStore from './media-store.js';
 import { buildSave, readProjectFile, savesAsZip, saveName } from './project-file.js';
 import { modal } from './ui/sheet-dialogs.js';
 import { openMenu } from './ui/menu.js';
-import { fitTop } from './ui/top-overflow.js';
+import { menuButton, item as menuItem, linkItem as menuLink } from './ui/top-menu.js';
 import { encodeApp, decodeApp, canShareByLink } from './core/share-link.js';
 import { startPlay } from './play-page.js';
 import { openAiCreateDialog } from './ui/ai-create-dialog.js';
@@ -158,71 +158,95 @@ Object.assign(hooks, { commit, refresh, select, notify, setTab, load: (p) => loa
 function renderTop() {
   paintStatus();
   const f = S.project.features;
-  const level = S.locked ? h('span', { class: 'tag lvl', 'data-ov': 3, title: 'Set by your teacher' }, S.rf.custom ? 'Lesson' : S.rf.name)
+  const level = S.locked ? h('span', { class: 'tag lvl', title: 'Set by your teacher' }, S.rf.custom ? 'Lesson' : S.rf.name)
     : (() => {
-      const l = h('select', { class: 'ctl', 'data-ab': 'level', 'data-ov': 3, 'aria-label': 'Level', title: 'How many blocks to show. Nothing you built is ever removed.' },
+      const l = h('select', { class: 'ctl', 'data-ab': 'level', 'aria-label': 'Level', title: 'How many blocks to show. Nothing you built is ever removed.' },
         S.rf.custom ? h('option', { value: 'custom', selected: true }, 'Level: Custom') : null,
         Object.entries(LEVELS).map(([n, d]) => h('option', { value: n, selected: !S.rf.custom && f.level === Number(n) }, `L${n}: ${d.name}`)));
       l.addEventListener('change', () => { if (l.value === 'custom') return; S.project.features = { level: Number(l.value) }; S.rf = resolve(S.project.features, S.project.extensions || []); commit(); });
-      return l;
+      return h('label', { class: 'level-pick' }, h('span', { class: 'level-lbl' }, 'Level: '), l);
     })();
-  // the brand bar: name, then File (Open, Save), Edit (Undo, Redo), then the app's settings and templates
-  const ICON = {
-    open: '<path d="M4 7h6l2 2h8v10H4z"/>',
-    save: '<path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/>',
-    undo: '<path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/>',
-    redo: '<path d="m15 14 5-5-5-5M20 9H9a5 5 0 0 0 0 10h3"/>',
-    again: '<path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/>',
-    new: '<path d="M12 5v14M5 12h14"/>',
-    recent: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
-    guide: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 8h6M9 12h4"/>',
-    teach: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
-    templates: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>',
-    cloud: '<path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.2 9.2 4.4 4.4 0 0 0 7 18z"/>',
-    carry: '<rect x="3" y="5" width="13" height="10" rx="1"/><path d="M1 18h17"/><rect x="18" y="9" width="5" height="10" rx="1"/>',
-    share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
-  };
-  const icon = (k) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = ICON[k]; return s; };
+  const hasDrives = Object.keys(drives).length > 0;
+  const fileMenu = menuButton('file', 'File', 'New, Open, Save to, Other device, and Recent apps', () => {
+    const list = recentApps();
+    const anchor = () => document.querySelector("[data-ab='file']");
+    return [
+      lessonStart
+        ? menuItem({ 'data-ab': 'start-again', title: 'Throw away your changes and reload the lesson project', onclick: () => {
+          if (confirmTwice('Start again? Your changes to this lesson will be lost.')) loadProject(lessonStart());
+        } }, 'Start again')
+        : menuItem({ 'data-ab': 'new', title: 'Start a new app', onclick: () => loadProject(newProject()) }, 'New'),
+      menuItem({
+        'data-ab': 'open', 'data-keys': 'Ctrl + O',
+        title: hasDrives ? 'Open a saved app: from this computer, or from your drive' : 'Open a saved app (.json, .zip or .html)',
+        onclick: () => (hasDrives ? openMenuAt(anchor()) : openFile()),
+      }, 'Open\u2026'),
+      (canPick || hasDrives) ? menuItem({
+        'data-ab': 'save-as', 'data-keys': 'Ctrl + Shift + S', hidden: !saveTo,
+        title: hasDrives ? 'Save to this computer or your drive (Ctrl+Shift+S)' : 'Save as a new file (Ctrl+Shift+S)',
+        onclick: () => (hasDrives ? saveMenuAt(anchor()) : saveFile({ as: true })),
+      }, hasDrives ? 'Save to\u2026' : 'Save as\u2026') : null,
+      menuItem({ 'data-ab': 'continue', title: 'Carry on with this app (and your tutorial step) on another computer or tablet', onclick: continueElsewhere },
+        h('span', {}, 'Other device'), h('small', {}, 'Link or QR code to carry on elsewhere')),
+      ...(S.locked ? [] : [
+        h('h2', {}, 'Recent'),
+        ...(list.length ? list.map((it, i) => menuItem({ 'data-ab': 'recent:' + i, onclick: () => {
+          keepInRecent(S.project);
+          const rest = recentApps().filter((x) => x.json !== it.json);
+          store((ls) => ls.setItem(RECENT_KEY, JSON.stringify(rest)));
+          loadProject(JSON.parse(it.json), { toRecent: false });
+        } }, h('strong', {}, it.name), h('small', {}, ago(it.at))))
+          : [h('p', { class: 'hint' }, 'Nothing yet. When you start or open another app, the one you had goes here.')]),
+      ]),
+      ...(hasDrives ? Object.values(drives).filter((d) => d.signedIn()).map((d) => menuItem({
+        onclick: () => { d.signOut(); renderTop(); notify(`Signed out of ${d.name}.`); },
+      }, `Sign out of ${d.name}${d.account()?.email ? ' (' + d.account().email + ')' : ''}`)) : []),
+    ];
+  });
+  const optionsMenu = menuButton('options', 'Options', 'Screen size, Extensions, and For teachers', () => {
+    const extCount = enabledExtensions(S.project).length;
+    const showExt = !S.locked && S.rf?.level >= 4;
+    return [
+      h('h2', {}, 'Screen size'),
+      ...Object.entries(DEVICES).map(([k, v]) => menuItem({
+        role: 'menuitemradio', 'data-ab': 'screen-size:' + k, 'aria-checked': String(S.project.device === k),
+        onclick: () => { S.project.device = k; commit(); },
+      }, v.label, h('small', {}, `${v.w} \u00d7 ${v.h}`))),
+      ...(!S.locked ? [h('div', { class: 'm-sep', role: 'separator' })] : []),
+      ...(showExt ? [menuItem({
+        'data-ab': 'extensions', title: 'Turn on optional extension packs (Charts, Synth & Drums, Web MIDI) for this app',
+        onclick: openExtensions,
+      }, h('span', {}, `Extensions${extCount ? ` (${extCount})` : ''}`), h('small', {}, 'Charts, Synth & Drums, MIDI, AI model\u2026'))] : []),
+      ...(!S.locked ? [menuLink({
+        'data-ab': 'teachers', href: TEACHERS_HREF, target: '_blank', rel: 'noopener',
+        title: 'For teachers: what App Builder is, example apps to open, and how students learn it',
+      }, h('span', {}, 'For teachers'), h('small', {}, 'Examples and how students learn it'))] : []),
+    ];
+  }, { atEnd: true });
+  const createMenu = S.locked ? '' : menuButton('create', 'Create', 'Templates, Tutorials, and Create with text / AI', () => [
+    menuItem({ 'data-ab': 'templates', title: 'Browse starter templates across tiers, from everyday tools to AI and games', onclick: openTemplates },
+      h('span', {}, 'Templates'), h('small', {}, 'Finished apps to explore or change')),
+    menuItem({ 'data-ab': 'tutorials', title: 'Guided tutorials: build an app step by step, with a pointer to what to click', onclick: tutorialList },
+      h('span', {}, 'Tutorials'), h('small', {}, 'Build an app step by step')),
+    ...(S.rf?.level >= 4 ? [menuItem({
+      'data-ab': 'ai-create', title: 'Create or update an app using Event Text or an external AI chat',
+      onclick: () => openAiCreateDialog({ project: S.project, mode: 'new', notify, onMake: (p) => { loadProject(p); notify('Made a new app from text. The app you had is in File › Recent.'); } }),
+    }, h('span', {}, 'Create with text / AI'), h('small', {}, 'Describe an app, then paste the reply'))] : []),
+  ], { atEnd: true });
   els.top.replaceChildren(
-    h('strong', { class: 'brand' }, h('span', { class: 'logo', 'aria-hidden': 'true' }, '⚡'), h('span', { class: 'brand-name' }, 'App Builder'), ),
+    h('strong', { class: 'brand' }, h('span', { class: 'logo', 'aria-hidden': 'true' }, '⚡'), h('span', { class: 'brand-name' }, 'App Builder')),
     h('input', { class: 'ctl name', 'data-ab': 'project-name', value: S.project.name, 'aria-label': 'Project name', oninput: (e) => { S.project.name = e.target.value; }, onchange: () => commit() }),
-    h('span', { class: 'grp' },
-      lessonStart ? h('button', { class: 'btn', 'data-ab': 'start-again', 'data-ov': 9, title: 'Throw away your changes and reload the lesson project', onclick: () => {
-        if (confirmTwice('Start again? Your changes to this lesson will be lost.')) loadProject(lessonStart());
-      } }, icon('again'), 'Start again')
-        : h('button', { class: 'btn', 'data-ab': 'new', 'data-ov': 9, title: 'Start a new app', onclick: () => loadProject(newProject()) }, icon('new'), 'New'),
-      h('button', { class: 'btn', 'data-ab': 'open', 'data-ov': 10, title: Object.keys(drives).length ? 'Open a saved app: from this computer, or from your drive' : 'Open a saved app (.json or .zip)', 'aria-haspopup': Object.keys(drives).length ? 'menu' : null,
-        onclick: (e) => (Object.keys(drives).length ? openMenuAt(e.currentTarget) : openFile()) }, icon('open'), 'Open…'),
-      S.locked ? '' : h('button', { class: 'btn', 'data-ab': 'recent', 'data-ov': 6, title: 'Apps you had before in this browser', 'aria-haspopup': 'menu', onclick: (e) => recentMenu(e.currentTarget) }, icon('recent'), 'Recent'),
-      h('button', { class: 'btn primary', 'data-ab': 'save', title: saveTo?.drive ? `Save to ${drives[saveTo.drive].name}: ${saveTo.name} (Ctrl+S)` : saveTo ? `Save to ${saveTo.handle.name} (Ctrl+S)` : Object.keys(drives).length ? 'Save this app: to this computer or your drive (Ctrl+S)' : 'Save this app as a file (Ctrl+S)', onclick: () => saveFile() }, icon('save'), 'Save'),
-      (canPick || Object.keys(drives).length) ? h('button', { class: 'btn icon-only save-as', 'data-ab': 'save-as', 'aria-haspopup': Object.keys(drives).length ? 'menu' : null,
-        title: Object.keys(drives).length ? 'Save to… this computer or your drive (Ctrl+Shift+S)' : 'Save as… a new file (Ctrl+Shift+S)',
-        onclick: (e) => (Object.keys(drives).length ? saveMenuAt(e.currentTarget) : saveFile({ as: true })) }, h('span', { 'aria-hidden': 'true' }, '▾'), h('span', { class: 'lbl' }, 'Save to…')) : '',
-      statusEl,
-      h('button', { class: 'btn', 'data-ab': 'share', 'data-ov': 5, title: 'Share a link to your working app', onclick: shareApp }, icon('share'), 'Share'),
-      h('button', { class: 'btn', 'data-ab': 'continue', 'data-ov': 1, title: 'Carry on with this app (and your tutorial step) on another computer or tablet', onclick: continueElsewhere }, icon('carry'), 'Other device')),
-    h('span', { class: 'grp' },
-      h('button', { class: 'btn icon-only', 'data-ab': 'undo', 'data-ov': 12, disabled: !history.canUndo, title: 'Undo (Ctrl+Z)', onclick: () => undo(-1) }, icon('undo'), h('span', { class: 'lbl' }, 'Undo')),
-      h('button', { class: 'btn icon-only', 'data-ab': 'redo', 'data-ov': 11, disabled: !history.canRedo, title: 'Redo (Ctrl+Shift+Z)', onclick: () => undo(1) }, icon('redo'), h('span', { class: 'lbl' }, 'Redo'))),
-    h('span', { class: 'spacer' }),
-    h('span', { class: 'grp' },
-      S.locked ? '' : h('button', { class: 'btn', 'data-ab': 'tutorials', 'data-ov': 8, title: 'Guided tutorials: build an app step by step, with a pointer to what to click', onclick: tutorialList }, icon('guide'), 'Tutorials'),
-      S.locked ? '' : h('a', { class: 'btn icon-only', 'data-ab': 'teachers', 'data-ov': 0, href: TEACHERS_HREF, target: '_blank', rel: 'noopener', title: 'For teachers: what App Builder is, example apps to open, and how students learn it' }, icon('teach'), h('span', { class: 'lbl' }, 'For teachers')),
-      S.locked ? '' : h('button', { class: 'btn', 'data-ab': 'templates', 'data-ov': 2, title: 'Browse starter templates across tiers, from everyday tools to AI and games', onclick: openTemplates }, icon('templates'), 'Templates'),
-      level,
-      (!S.locked && S.rf?.level >= 4) ? h('button', { class: 'btn', 'data-ab': 'extensions', 'data-ov': 6, title: 'Turn on optional extension packs (Charts, Synth & Drums, Web MIDI) for this app',
-        onclick: openExtensions }, `Extensions${enabledExtensions(S.project).length ? ` (${enabledExtensions(S.project).length})` : ''}`) : '',
-      (!S.locked && S.rf?.level >= 4) ? h('button', { class: 'btn', 'data-ab': 'ai-create', 'data-ov': 5, title: 'Create or update an app using Event Text or an external AI chat',
-        onclick: () => openAiCreateDialog({ project: S.project, mode: 'new', notify, onMake: (p) => { loadProject(p); notify('Made a new app from text. The app you had is in Recent.'); } }) }, 'AI') : '',
-      (() => {
-        const d = h('select', { class: 'ctl', 'data-ab': 'screen-size', 'data-ov': 4, 'aria-label': 'Screen size', title: 'The size of the app you are building' },
-          Object.entries(DEVICES).map(([k, v]) => h('option', { value: k, selected: S.project.device === k, title: `${v.w} × ${v.h}` }, v.label)));
-        d.addEventListener('change', () => { S.project.device = d.value; commit(); });
-        return d;
-      })()),
+    fileMenu,
+    h('button', { class: 'btn', 'data-ab': 'save', title: saveTo?.drive ? `Save to ${drives[saveTo.drive].name}: ${saveTo.name} (Ctrl+S)` : saveTo ? `Save to ${saveTo.handle.name} (Ctrl+S)` : hasDrives ? 'Save this app: to this computer or your drive (Ctrl+S)' : 'Save this app as a file (Ctrl+S)', onclick: () => saveFile() }, 'Save'),
+    statusEl,
+    h('button', { class: 'btn', 'data-ab': 'undo', disabled: !history.canUndo, title: 'Undo (Ctrl+Z)', onclick: () => undo(-1) }, 'Undo'),
+    h('button', { class: 'btn', 'data-ab': 'redo', disabled: !history.canRedo, title: 'Redo (Ctrl+Shift+Z)', onclick: () => undo(1) }, 'Redo'),
+    level,
+    h('span', { class: 'gap' }),
+    optionsMenu,
+    createMenu,
+    h('button', { class: 'btn primary', 'data-ab': 'share', title: 'Share a link to your working app', onclick: shareApp }, 'Share'),
   );
-  statusEl.dataset.ov = 7;
-  fitTop(els.top); // what doesn't fit goes into ⋯ More (ui/top-overflow.js)
 }
 function openExtensions() {
   const enabled = new Set(enabledExtensions(S.project));
@@ -547,7 +571,7 @@ function openTemplates() {
     panel.scrollTop = 0;
   };
   body.replaceChildren(
-    h('p', { class: 'muted small' }, 'Start from a working app across tiers — from simple everyday trackers to AI, audio and simulations. Your current app stays in Recent. Teaching with App Builder? ', h('a', { href: TEACHERS_HREF, target: '_blank', rel: 'noopener', 'data-ab': 'templates-teachers' }, 'For teachers'), ' picks eight to start with.'),
+    h('p', { class: 'muted small' }, 'Start from a working app across tiers — from simple everyday trackers to AI, audio and simulations. Your current app stays in File › Recent. Teaching with App Builder? ', h('a', { href: TEACHERS_HREF, target: '_blank', rel: 'noopener', 'data-ab': 'templates-teachers' }, 'For teachers'), ' picks eight to start with.'),
     tabs, tierIntro, panel);
   show(active);
 }
@@ -630,7 +654,7 @@ async function continueElsewhere() {
     const { close } = modal('Continue on another device',
       h('div', {},
         h('p', {}, `This app has pictures or recordings of its own, which are too big for a link. Save it as a file instead: it holds ${what}.`),
-        h('p', {}, 'Save it somewhere you can reach from the other computer, like your OneDrive or Google Drive, then use Open… in App Builder there.')),
+        h('p', {}, 'Save it somewhere you can reach from the other computer, like your OneDrive or Google Drive, then use File › Open… in App Builder there.')),
       [h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'), h('button', { class: 'btn primary', type: 'button', 'data-ab': 'continue-save', onclick: () => { close(); saveFile(); } }, 'Save the file')]);
     return;
   }
@@ -707,6 +731,7 @@ document.addEventListener('keydown', (e) => {
   if (S.playing || !history) return;
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); undo(e.shiftKey ? 1 : -1); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o' && !e.shiftKey) { e.preventDefault(); openFile(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (e.shiftKey && Object.keys(drives).length) saveMenuAt(document.querySelector('[data-ab=save]')); else saveFile({ as: e.shiftKey }); return; }
   if (S.tab === 'design' && !typing && design.onKey(e)) e.preventDefault();
 });
@@ -753,19 +778,20 @@ async function saveQuietly() {
   await w.close();
 }
 // the line beside Save
-const statusEl = h('button', { class: 'ab-saved', 'data-ab': 'save-status', type: 'button', onclick: () => saveFile() });
+const statusTxt = h('span', { class: 'ab-saved-txt' });
+const statusEl = h('button', { class: 'ab-saved', 'data-ab': 'save-status', type: 'button', onclick: () => saveFile() }, statusTxt);
 function paintStatus() {
   if (!history) return;
   const st = auto.state(), where = saveTo?.drive ? drives[saveTo.drive]?.name || 'your drive' : saveTo?.handle?.name || '';
   let text, tip, kind;
   if (!saveTo) {
-    if (downloaded) { text = `Copy downloaded ${savedAgo(downloaded)}`; tip = 'Changes since then are only in this browser. Press to save again.'; kind = 'here'; }
-    else { text = 'Only in this browser'; tip = 'This app is kept in this browser only. Press to save a copy you can\u2019t lose.'; kind = 'here'; }
+    if (downloaded) { text = `Copy downloaded ${savedAgo(downloaded)}`; tip = 'Changes since then are only in this browser. Click Save to keep an updated file.'; kind = 'here'; }
+    else { text = 'Only in this browser'; tip = 'Kept in this browser only — clearing browser data or switching computers will lose it. Click Save to keep a copy.'; kind = 'here'; }
   } else if (st.saving) { text = 'Saving\u2026'; tip = `Saving to ${where}`; kind = 'ok'; }
   else if (st.paused) { text = 'Not saved: ' + (saveTo.drive ? 'sign in again' : 'press Save'); tip = st.failed || 'Press to save.'; kind = 'bad'; }
   else if (st.failed) { text = 'Not saved yet: trying again soon'; tip = st.failed; kind = 'bad'; }
   else { text = `Saved ${st.savedAt ? savedAgo(st.savedAt) : ''}`.trim(); tip = `Saved to ${where}. Changes save by themselves.`; kind = 'ok'; }
-  statusEl.textContent = text; statusEl.title = tip; statusEl.dataset.kind = kind;
+  statusTxt.textContent = text; statusEl.dataset.tip = tip; statusEl.dataset.kind = kind;
   statusEl.setAttribute('aria-label', text + '. ' + tip);
 }
 setInterval(() => {
@@ -873,7 +899,7 @@ mediaStore.tidy(S.project).catch(() => {});
 if (location.hash.startsWith('#open=')) {
   const code = location.hash.slice(6);
   window.history.replaceState(null, '', location.pathname + location.search);
-  try { await loadProject(await decodeApp(code)); notify('This is your own copy of the shared app. The app you had before is in Recent.'); }
+  try { await loadProject(await decodeApp(code)); notify('This is your own copy of the shared app. The app you had before is in File › Recent.'); }
   catch { notify('That link couldn\u2019t be opened: it may have been cut short.'); }
 }
 // #template=<id> (21 Dec 2026): "Open it" on the For teachers page (teachers.html). Opens a fresh copy of that template,
@@ -882,8 +908,8 @@ if (location.hash.startsWith('#template=')) {
   const id = decodeURIComponent(location.hash.slice(10));
   window.history.replaceState(null, '', location.pathname + location.search);
   const res = S.locked ? null : await loadTemplate(id);
-  if (res?.project) { await loadProject(res.project); notify(`This is your own copy of ${templateById(id)?.title || 'the template'}. The app you had before is in Recent.`); }
-  else notify(res?.warning || 'That template couldn\u2019t be found. Try Templates in the top bar.');
+  if (res?.project) { await loadProject(res.project); notify(`This is your own copy of ${templateById(id)?.title || 'the template'}. The app you had before is in File › Recent.`); }
+  else notify(res?.warning || 'That template couldn\u2019t be found. Try Create › Templates in the top bar.');
 }
 // #continue=…: "Continue on another device" from this student's own app (carry.js): the app, what it kept, and the
 // tutorial step. The tutorial (started below) reads the step it brought. Your current app goes to Recent.
@@ -896,7 +922,7 @@ if (location.hash.startsWith('#continue=')) {
     if (carried.remembered) store((ls) => { for (const [k, v] of Object.entries(carried.remembered)) ls.setItem(`${STORE_KEY}.remember.${k}`, JSON.stringify(v)); });
     await loadProject(carried.project);
     if (carried.progress && lesson && carried.progress.tutorial === tutorialLink.id) { writeProgress(store, carried.progress); carried = null; }
-    notify('Carrying on from the other device. The app you had here before is in Recent.');
+    notify('Carrying on from the other device. The app you had here before is in File › Recent.');
   } catch { carried = null; notify('That link couldn\u2019t be opened: it may have been cut short.'); }
 }
 refresh();
@@ -917,7 +943,7 @@ if (agentAllowed()) {
     review: ({ before, after, approve, reject }) => {
       const text = (value, label) => h('textarea', { class: 'paste-text', readonly: true, rows: 8, 'aria-label': label, value });
       const m = modal('Review agent changes', [
-        h('p', {}, 'The agent proposes replacing this app with the Event Text below. Your current app stays in Recent and Undo.'),
+        h('p', {}, 'The agent proposes replacing this app with the Event Text below. Your current app stays in File › Recent and Undo.'),
         h('details', {}, h('summary', {}, 'Current Event Text'), text(before, 'Current Event Text')),
         h('p', {}, 'Proposed Event Text'), text(after, 'Proposed Event Text'),
       ], [

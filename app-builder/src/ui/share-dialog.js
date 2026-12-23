@@ -175,7 +175,7 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
         h('p', { class: 'muted small' }, 'Opens directly in App Builder as the viewer’s own copy. Optionally set a level or lock the toolbar for a class starter.'),
         h('div', { class: 'share-starter-row' },
           h('label', {}, 'Level ', starterLvl),
-          h('label', { class: 'ai-check' }, starterLock, ' Lock toolbar (hide Templates & AI)')),
+          h('label', { class: 'ai-check' }, starterLock, ' Lock toolbar (hide Create & Extensions)')),
         remixBox,
         h('div', { class: 'share-actions-row' }, copyRemixBtn)));
   }
@@ -208,7 +208,7 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
       h('li', {}, usesModel
         ? 'Built-in sounds and Pattern Trainer AI models load from tools.learningwaypoints.com (needs internet).'
         : 'Runs completely offline except for built-in sounds, which load from tools.learningwaypoints.com.'),
-      h('li', {}, 'Need to edit later? Keep your ', h('code', {}, '.app.json'), ' / ', h('code', {}, '.app.zip'), ' (or use Open… on the exported ', h('code', {}, '.html'), ' as a backup).')),
+      h('li', {}, 'Need to edit later? Keep your ', h('code', {}, '.app.json'), ' / ', h('code', {}, '.app.zip'), ' (or use File › Open… on the exported ', h('code', {}, '.html'), ' as a backup).')),
     h('div', { class: 'share-actions-row' }, dlHtmlBtn),
     htmlStatus);
 

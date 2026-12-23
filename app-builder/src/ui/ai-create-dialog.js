@@ -22,7 +22,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
     h('strong', {}, 'Made for quick prototyping and classroom tools. '),
     'If you’re trying to learn app building, ask the AI to ',
     h('em', {}, 'guide you step by step'),
-    ' rather than building the app for you — or try Tutorials. Use an AI tool your school allows, if your teacher says you can.');
+    ' rather than building the app for you — or try Create › Tutorials. Use an AI tool your school allows, if your teacher says you can.');
 
   // --- tabs ---
   const tabPromptBtn = h('button', { class: 'dlg-tab on', type: 'button', role: 'tab', 'aria-selected': 'true', 'data-ab': 'ai-tab-prompt' }, '1. Copy prompt');

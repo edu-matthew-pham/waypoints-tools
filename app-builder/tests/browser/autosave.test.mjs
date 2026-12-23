@@ -3,7 +3,7 @@
 // what was written), and Playwright's clock moves time on.
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { page, openApp, close } from './helpers.mjs';
+import { page, openApp, close, clickTop } from './helpers.mjs';
 
 after(close);
 
@@ -62,7 +62,7 @@ test('another app: nothing auto-saves over the old one’s file', async () => {
   const p = await page(); await withPicker(p); await p.clock.install();
   await openApp(p);
   await saveToComputer(p);
-  await p.click("[data-ab='new']");
+  await clickTop(p, 'new');
   assert.equal(await status(p), 'Only in this browser');
   await p.fill("[data-ab='project-name']", 'A different app');
   await p.press("[data-ab='project-name']", 'Tab');
