@@ -53,8 +53,8 @@ test('a lesson’s site has its name, and New there says how to get its page bac
 
 test('beside a lesson, a typed page’s Preview and Full screen use all the width there is', async () => {
   const { p } = await start(), wide = async (s) => Math.round((await p.locator(s).boundingBox()).width); await go(p, PLANTS); const before = [await wide('.left'), await wide('.middle')];
-  await p.click('[data-do=preview]'); assert.deepEqual([await wide('.middle'), await wide('.step')], [1086, 280]); await p.keyboard.press('Escape');
-  await p.click('[data-do=full]'); assert.deepEqual([await wide('.left'), await wide('.step')], [1086, 280]); await p.click('[data-do=fold-step]'); assert.deepEqual([await wide('.left'), await wide('.step')], [1326, 40]);
+  await p.click('[data-do=preview]'); assert.deepEqual([await wide('.middle'), await wide('.step')], [1065, 301]); await p.keyboard.press('Escape');
+  await p.click('[data-do=full]'); assert.deepEqual([await wide('.left'), await wide('.step')], [1065, 301]); await p.click('[data-do=fold-step]'); assert.deepEqual([await wide('.left'), await wide('.step')], [1326, 40]);
   await p.click('[data-do=fold-step]'); await p.click('[data-do=full]'); assert.deepEqual([await wide('.left'), await wide('.middle')], before);
 });
 

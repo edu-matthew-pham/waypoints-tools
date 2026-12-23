@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 23 Dec 2026, 10:47 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 23 Dec 2026, 10:50 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -15,8 +15,8 @@ On `main`: Site Builder 0.40.2, App Builder 2.9.6.
 
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
-| **Replace an app** (Gemini, from Claude's AI and text chat) | Being built: step 2 of `plans/edit-an-app-plan.md`. The App part's settings have moved to `src/ui/app-field.js` on its branch, and Replace itself comes next | `site-builder-replace-app` | Don't change the App part's settings in `props.js`. The App Builder prompt isn't being tuned any more (`plans/site-and-app-ai-plan.md`) |
-| **Lesson audit** (ChatGPT) | Its fixes are merged and published (0.40.2), but two browser tests fail, above. **Next:** fix those, then publish the tutorials, then one sample clip | | The new lesson wording is on waypoints-tutorials' `main` (`c63103e`), not published. **Don't publish it until GitHub's tests pass on `main`** |
+| **Replace an app** (Gemini, from Claude's AI and text chat) | Built, not merged, and being tested on GitHub. It says 0.41.0, which **Report a problem** has also taken, so it takes the next number after that. **Waiting for Matthew:** a yes to merge | `site-builder-replace-app` | The App part's settings are in `src/ui/app-field.js`, not `props.js`. Goes third, below |
+| **Lesson audit** (ChatGPT) | Its fixes are merged and published (0.40.2), but two browser tests fail, above. **Doing now:** fixing those. Then publishing the tutorials, then one sample clip | `site-builder-lesson-width-fix` | The new lesson wording is on waypoints-tutorials' `main` (`c63103e`), not published. **Don't publish it until GitHub's tests pass on `main`** |
 | **Using it as a person would** (ChatGPT) | Merged (0.40.1), with its report. Nothing in progress. Fault 1 (the exported form) has a suggestion for Matthew, and 5 to 8 are for later | | |
 | **Report a problem** (ChatGPT) | Built for both tools and connected to Matthew's Google Form. Not merged. Still to do: `main` brought in, version numbers, and a real test report | `report-a-problem` | Adds a line to **Options** in both tools, and small changes to both `app.js` files and `lesson-card.js`. Bring in 0.40.2 before merging, as both change `lesson-card.js` |
 | **Pages for teachers and testers** (ChatGPT) | Both pages are drafted, for a trial. **Waiting for Matthew:** a look, and where feedback should go (`plans/teachers-page-plan.md` on its branch) | `site-builder-teachers-page` | New pages only. Nothing in Site Builder links to them yet |
@@ -27,6 +27,9 @@ On `main`: Site Builder 0.40.2, App Builder 2.9.6.
 
 ## What's next
 Suggested by the orchestrator unless it says agreed. Whoever merges next takes the next version number.
+
+**Merge order, 23 Dec, 10:50 pm:** the lesson panel width fix (`site-builder-lesson-width-fix`), then Report a problem, then Replace. Each brings in `main` first, and waits for GitHub's full test run.
+
 1. ~~App Builder 2.9.5, then 2.9.6.~~ Merged 23 Dec.
 2. ~~Pictures from the web~~ (merged, 0.40.0), then **Replace** and **Edit** for an app in a site, as they change the same settings.
 3. **Fix what the testing finds,** before any big new feature.
