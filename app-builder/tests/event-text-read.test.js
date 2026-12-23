@@ -219,3 +219,18 @@ test('functions: a list of actions, or a sheet', () => {
   assert.deepEqual([add.params, add.events[0].actions[0].type, add.asSheet], [['n'], 'addTo', undefined]);
   assert.deepEqual([pick.copyPicked, pick.asSheet], [true, true]);
 });
+
+test('common slips get a message that says what to do instead', () => {
+  const read = (...lines) => readEventText(['# App T', '- table Tools: name, job', '# Screen Home', '- ToolCards: cards; shows: Tools', '- Go: button "Go"', '## Go clicked', ...lines].join('\n')).errors.map((e) => e.message);
+  const one = (...lines) => { const list = read(...lines); assert.equal(list.length, 1, list.join(' | ')); return list[0]; };
+  assert.match(one('- ToolCards.shows = Tools'), /^What ToolCards shows can't change while the app runs/);
+  assert.match(one('- ToolCards.titleField = "job"'), /title field can't change/);
+  assert.equal(one('- Filter ToolCards: job == "Garden"'), `Put the column's name in quotes: "job"`);
+  assert.match(one('- For each row in Tools'), /^Write this as ### For each row in Tools, without the -/);
+  assert.match(one('### Always', '- For each row in Tools'), /^Write this as #### For each row in Tools/);
+  assert.match(one('### Go clicked', '- ### Else'), /^Take the - off this line/);
+  assert.match(one('### Go clicked', '- Else'), /^Write this as ### Else, without the -/);
+  assert.match(one('- Wibble'), /^I can't read this as an action/);
+  assert.match(one('- Goo.text = "a"'), /Goo/, 'a wrong name still says so');
+  assert.deepEqual(read('- Filter ToolCards: "job" == "Garden"', '### For each row in Tools', '- Tools[index].job = "x"'), []);
+});

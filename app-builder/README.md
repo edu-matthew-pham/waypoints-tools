@@ -897,6 +897,13 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.8.9 (23 Dec 2026):** better first replies from AI chats, after ChatGPT's two apps read well and didn't work
+(`site-builder/plans/site-and-app-ai-plan.md`, part 1). The prompt's example shows typed text turned into a number, words joined with
+`{ }`, a filter, a clicked row's column, a loop and a function. Lines that can't be read say what to do instead: `X.shows = …`, a
+heading written with a `-`, and a filter's column with no quotes. A list shows a whole row as its words, not `[object Object]`, and
+numbers in tables and cards lose tails like 4.800000000000001. "Maths needs numbers" (in `event-core/`) names `float(...)` as
+well as `int(...)`, and for words joined with `+` it says to use `{ }`. ChatGPT's replies are in `tests/evals/replies/run5-chatgpt*`.
+
 **2.8.8 (23 Dec 2026):** the word "null" no longer shows in Properties. A part the panel left out (**Inside**, when there's
 nothing to put the object in; a second one on Tabs) was written out as text, since 16 Dec. Test: `tests/browser/props-panel.test.mjs`.
 

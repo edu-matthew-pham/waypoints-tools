@@ -12,7 +12,7 @@ const REPLIES = path.join(path.dirname(fileURLToPath(import.meta.url)), 'evals/r
 const byId = (rs) => Object.fromEntries(rs.map((r) => [r.id, r]));
 
 test('every eval case builds a prompt that carries its goal and the Event Text reference', () => {
-  assert.equal(CASES.length, 6);
+  assert.equal(CASES.length, 8);
   for (const c of CASES) {
     const p = promptFor(c);
     assert.ok(p.includes(c.goal), c.id);
@@ -59,7 +59,7 @@ test('opening comment coverage is per active screen or function and advisory', (
 
 test('the saved Codex trial includes openings for both screens and functions', () => {
   const replies = gradeFolder(path.join(REPLIES, 'run3-codex'));
-  assert.equal(replies.length, CASES.length);
+  assert.equal(replies.length, 6); // the cases there were then
   assert.equal(replies.reduce((total, r) => total + r.sheetsWithEvents, 0), 8);
   for (const reply of replies) {
     assert.equal(reply.ok, true, reply.id);
@@ -89,6 +89,17 @@ test('fresh agent-testing trial replies parse and run without errors', () => {
   const replies = gradeFolder(path.join(REPLIES, 'run4-codex-agent'));
   assert.equal(replies.length, 3);
   for (const reply of replies) assert.equal(reply.ok, true, reply.id);
+});
+
+// Two apps from ChatGPT's quick model (23 Dec 2026, a prompt that asked for a site and its app together). Reading them isn't
+// enough: the repaired tool finder passes here, though it added a whole row to a list of names.
+test('saved replies: ChatGPT, with the app picked out of a reply that also has a site, and the error saying what to do', () => {
+  const first = byId(gradeFolder(path.join(REPLIES, 'run5-chatgpt')));
+  assert.deepEqual(first['tool-finder'].errors.map((e) => e.line), [29, 36, 38, 40]);
+  for (const e of first['tool-finder'].errors) assert.match(e.message, /can't change while the app runs.*use Filter ToolCards: "column" == value/);
+  assert.deepEqual(first.sponsorship.errors.map((e) => e.line), [56]);
+  assert.match(first.sponsorship.errors[0].message, /Write this as #### For each row in Sponsors, without the -/);
+  assert.equal(byId(gradeFolder(path.join(REPLIES, 'run5-chatgpt-repair')))['tool-finder'].ok, true);
 });
 
 test('agent prompt Node route: the bundled checker verifies points and reset', () => {

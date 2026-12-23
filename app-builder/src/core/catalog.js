@@ -707,7 +707,7 @@ export const ACTIONS = {
 const clampTo = (inst, n) => inst.kind === 'lineargraph' ? (Number.isFinite(n) ? Math.max(-5, Math.min(5, n)) : inst.props.value) : Math.max(inst.props.min, Math.min(inst.props.max, n));
 
 function num(v) {
-  if (typeof v !== 'number') throw new ExprError(`Adding needs numbers, but this is ${typeof v === 'string' ? `text: "${v}"` : 'not a number'}. Use int(...) to turn text into a number.`);
+  if (typeof v !== 'number') throw new ExprError(`Adding needs numbers, but this is ${typeof v === 'string' ? `text: "${v}"` : 'not a number'}. Turn text into a number first: int(...) for whole numbers, float(...) for decimals like 2.50.`);
   return v;
 }
 
