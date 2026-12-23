@@ -1,15 +1,14 @@
 # Changing an app that's in a site: plan (23 Dec 2026)
 
 **Agreed by Matthew:** plan this slice of the site and app work first (`site-and-app-ai-plan.md`, part 3). It helps with or without AI.
-He also agreed (23 Dec): what was typed while running an app is always left out of a site, and **Edit in App Builder** shows in lessons too, though lessons don't
-point to it.
-**Suggested, not settled:** everything else here.
+He also agreed (23 Dec): what was typed while running an app is always left out of a site, **Edit in App Builder** shows in lessons too (though lessons don't point to it), and for **Replace…** (step 2): the button sits under the currently chosen app only, the folder slug (`apps/<slug>`) stays the same, built App part titles follow the new name only when blank or still matching the old name, Custom HTML `<iframe>` titles stay untouched, and the status message names everywhere it was replaced (pages and My components).
+**Suggested, not settled:** step 3 details below.
 
 ## Where it's up to (23 Dec 2026)
 - **Step 1** (leaving out what was typed) is merged (0.39.1).
-- **Step 2** (Replace) isn't started. There's no code and no branch: an earlier version of this page named one, but it never existed on GitHub.
-- **Step 3** (Edit in App Builder) isn't started.
-- **Who's next:** ChatGPT, once Pictures from the web is merged (Matthew, 23 Dec). Start each step on a new branch from `main`. Matthew sees each
+- **Step 2** (Replace) is merged (`0.42.0`).
+- **Step 3** (Edit in App Builder) isn't started — waiting for Matthew to say when to start it.
+- **Who's next:** Gemini, now that Pictures from the web (0.40.0) is merged (Matthew, 23 Dec). Start each step on a new branch from `main`. Matthew sees each
   step before it's merged. *Notes for whoever builds this*, below, says what was found by reading the code.
 
 ## The problem

@@ -9,12 +9,12 @@ something that's about to move. The code and `HANDOFF.md` say what's there today
 this file to `main`. Pull first.
 
 ## Who's changing what
-On `main`: Site Builder 0.40.3, App Builder 2.9.6.
+On `main`: Site Builder 0.42.0, App Builder 2.9.6.
 
 
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
-| **Replace an app** (Gemini, from Claude's AI and text chat) | Built, not merged, and being tested on GitHub. It says 0.41.0, which **Report a problem** has also taken, so it takes the next number after that. **Waiting for Matthew:** a yes to merge | `site-builder-replace-app` | The App part's settings are in `src/ui/app-field.js`, not `props.js`. Goes third, below |
+| **Replace an app** (Gemini, from Claude's AI and text chat) | **Replace** merged (0.42.0). Nothing in progress; Step 3 (**Edit in App Builder**) not started | | The App part's settings are in `src/ui/app-field.js`, not `props.js`. **Replace…** updates the app everywhere while keeping `apps/<slug>/index.html`, with one-step Undo |
 | **Lesson audit** (ChatGPT) | 0.40.3 width fix merged after full branch CI passed. **Doing now:** verify deployment and full main CI, then publish and check lessons 2, 3 and 6 | | Tutorial corrections on `main` (`c63103e`); wait for 0.40.3 to be live and passing on main before publishing. |
 | **Using it as a person would** (ChatGPT) | Merged (0.40.1), with its report. Nothing in progress. Fault 1 (the exported form) has a suggestion for Matthew, and 5 to 8 are for later | | |
 | **Report a problem** (ChatGPT) | Built for both tools and connected to Matthew's Google Form. Not merged. Still to do: `main` brought in, version numbers, and a real test report | `report-a-problem` | Adds a line to **Options** in both tools, and small changes to both `app.js` files and `lesson-card.js`. Bring in 0.40.2 before merging, as both change `lesson-card.js` |
@@ -57,6 +57,7 @@ Suggested by the orchestrator unless it says agreed. Whoever merges next takes t
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again. Check for leftover conflict markers before pushing: one got onto `main` on 23 December.
 
 ## Merged lately
+- **0.42.0:** Replace an embedded app in place (`src/ui/app-field.js`, `replaceApp` in `src/core/apps.js`): **Replace…** under the chosen app updates every page and My components while keeping `apps/<slug>/index.html`, refreshes Preview straight away, and supports one-step Undo. Full branch CI passed (run 51327539202).
 - **0.40.3:** Responsive lesson panel, 301 px at 1366 × 650; original workspace minimums retained. Full branch CI passed (run 51325019766).
 - **0.40.2:** Lesson audit checks, feedback and lesson panel/guide fixes. See `plans/lesson-audit-report.md`.
 - **0.40.0:** Pictures from the web (`src/core/web-pictures.js`, `src/ui/web-picture-ui.js`): Pics4Learning & Openverse finder, web link pasting with required credit (`<figure class="picture-credit">`), Outline `"from the web"` badge, `?web-pictures=` teacher setting, `#view=` trust-warning opt-in. Saved format v11.
