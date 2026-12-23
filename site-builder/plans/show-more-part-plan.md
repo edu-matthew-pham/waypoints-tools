@@ -2,11 +2,7 @@
 
 ## Where it's up to
 
-**Matthew’s choices before a build** · Offer this in Basics or wait for Components? Allow several parts inside or just a paragraph? I suggest Basics and several simple parts so a hint can include a picture or list.
-
-**Agreed** · Plan a standalone Show more part using native HTML `<details>` and `<summary>`. No events or JavaScript required. No build approved.
-
-**Suggested** · Put **Show more** in **Add → Elements**, after Button, from **Basics** onwards. It works independently of Behaviour and custom CSS. Use it when the label sits directly above its content. Use [a page event](events-plan.md) when a separate control acts elsewhere.
+**Started (24 Dec 2026)** · Matthew approved Basics onwards in Add → Elements, several simple children (paragraphs, images, lists and links), native HTML only. Working on `site-builder-show-more`; no merge until approved. Keep text-reader and prompt changes small, and leave ai-window.js alone.
 
 ## A learner’s first hint
 
