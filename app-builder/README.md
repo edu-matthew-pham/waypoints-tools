@@ -897,6 +897,14 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.9.0 (23 Dec 2026):** the AI window tries an app before it says **Ready** (`src/core/try-app.js`, tests `try-app` and
+`create-share-export`). It runs a hidden copy with nothing plugged in, and uses each screen with the text boxes empty, then with `3`, then
+with `Sam`: buttons, lists, dropdowns, switches, sliders, tabs, dialogs, keys and three seconds of timers. It reaches a screen by pressing
+what goes there. What broke is listed with its event's line and goes into **Copy errors for AI**, and the app can still be made (**Make it
+anyway**). A camera, microphone or web page isn't there, so it says it couldn't try those. It can't tell a wrong answer from a right one, or
+see the layout. All the templates and samples pass (no false alarms), and each takes well under a tenth of a second. The prompt tests
+(`tests/evals/run.mjs`) use it too, so ChatGPT's repaired tool finder now fails there, as it should.
+
 **2.8.9 (23 Dec 2026):** better first replies from AI chats, after ChatGPT's two apps read well and didn't work
 (`site-builder/plans/site-and-app-ai-plan.md`, part 1). The prompt's example shows typed text turned into a number, words joined with
 `{ }`, a filter, a clicked row's column, a loop and a function. Lines that can't be read say what to do instead: `X.shows = …`, a
