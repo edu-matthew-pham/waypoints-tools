@@ -556,6 +556,7 @@ function readObjects(project, screen, lines, res) {
     o = { name: m[1], kind: kw[1], instanceVars: [], instances: [inst] };
     readProps(o, inst, parts, l, res);
     screen.objects.push(o);
+    if (res.lines) res.lines[`${screen.id}\0${o.name}`] = { line: l.n, text: l.text };
     if (!inst._in) placeNew(screen, kw[1], size, inst);
   }
   // resolve `in: ParentName` container references after all objects on the screen are read

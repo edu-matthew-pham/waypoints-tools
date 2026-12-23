@@ -33,7 +33,7 @@ export function gradeReply(reply) {
       rt.start();
       rt.advance(1000);
       for (const e of rt.errors || []) runtimeErrors.push(e.message || String(e));
-      for (const p of tryApp(read.project).problems) if (!runtimeErrors.includes(p.message)) runtimeErrors.push(`When ${p.did}: ${p.message}`);
+      for (const p of tryApp(read.project).problems) if (!runtimeErrors.includes(p.message)) runtimeErrors.push(p.did ? `When ${p.did}: ${p.message}` : p.message);
     } catch (e) { runtimeErrors.push(e?.message || String(e)); }
   }
   const sheets = [

@@ -2,7 +2,8 @@
 // Reading an app isn't enough: ChatGPT's first apps read with no mistakes and then added nothing when Add was pressed.
 //
 //   tryApp(project) -> { problems, buttons: { pressed, all, missed }, screens: { all, missed }, others, untried, early }
-//     problems  [{ eventId, did, message }]   what broke, and what was being done
+//     problems  [{ eventId, did, message }]   what broke, and what was being done. Mistakes that show without running it
+//               come first (look-over.js): no did, and an objectId in place of the eventId if it's about an object
 //     others    how many boxes, lists and other things were used
 //     untried   what this can't stand in for: a camera, a microphone, a web page…
 //     early     true when it ran out of time (a very big app)
@@ -11,6 +12,7 @@
 // person would, by pressing something that goes there, so a results screen isn't opened before there are any results.
 // It runs a copy with nothing plugged in: no sound, downloads, links or storage. It can't tell a wrong answer from a right one.
 import { Runtime } from './runtime.js';
+import { lookOver } from './look-over.js';
 import { CONDITIONS } from './catalog.js';
 import { dropdownOptions, tabNames } from './components.js';
 import { fmt, isRecord } from '../../../event-core/expr.js';
@@ -30,9 +32,10 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
   const nameOf = (id) => project.screens.find((s) => s.id === id)?.name;
 
   // what the events listen to: a Text or Image is only worth clicking if something happens
-  const listened = new Set(), keys = new Set(), groups = new Map((project.groups || []).map((g) => [g.name, g.members || []]));
+  const listened = new Set(), clickedBy = new Map(), keys = new Set(), groups = new Map((project.groups || []).map((g) => [g.name, g.members || []]));
   for (const sheet of [...project.screens, project.allScreens || {}]) everyEvent(sheet.events, (ev) => {
     for (const c of ev.conds || []) {
+      if (c.type === 'onItemClicked') { clickedBy.set(ev.id, c.target); everyEvent(ev.children, (e) => clickedBy.set(e.id, c.target)); }
       if (c.target && CONDITIONS[c.type]?.trigger) for (const name of groups.get(c.target) || [c.target]) listened.add(name);
       if (['onKey', 'onKeyUp', 'keyHeld'].includes(c.type) && c.key && c.key !== 'any') keys.add(c.key);
     }
@@ -41,8 +44,12 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
   const add = (eventId, message, did) => {
     const same = `${eventId} ${message.replace(/"[^"]*"/, '')}`; // the same slip with 3 and with Sam is one problem
     if (NOT_THERE.test(message) || seen.has(same)) return;
-    seen.add(same); problems.push({ eventId, did, message });
+    seen.add(same);
+    const more = /^index only works inside/.test(message) ? `. For the row that was clicked, use ${clickedBy.get(eventId) || 'the table\'s name, like SongTable'}.clickedIndex.` : '';
+    problems.push({ eventId, did, message: message + more });
   };
+
+  for (const p of lookOver(project)) problems.push({ ...p, did: null });
 
   // One run of the app from its first screen. do(action) works the same each time, so a run can be done again to get back to a screen
   function open() {

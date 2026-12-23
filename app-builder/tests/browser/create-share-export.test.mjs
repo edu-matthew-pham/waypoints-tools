@@ -149,7 +149,7 @@ test('an app that reads is tried before it says Ready: what broke is listed and 
   await p.click("[data-ab='ai-create']"); await p.click("[data-ab='ai-tab-paste']");
   const app = (sum) => `# App Laps\n- variable total = 0\n# Screen Home\n- Laps: text input\n- Add: button "Add"\n## Add clicked\n- total = ${sum}\n`, out = () => p.textContent("[data-ab='paste-out']");
   await p.fill("[data-ab='paste-text']", app('Laps.text * 2')); await p.click("[data-ab='paste-read']");
-  assert.match(await out(), /It reads, but something broke when I tried it/); assert.doesNotMatch(await out(), /Ready/);
+  assert.match(await out(), /It reads, but something isn’t right yet/); assert.doesNotMatch(await out(), /Ready/);
   assert.match(await out(), /Line 6[\s\S]*When I pressed Add: Maths needs numbers/);
   assert.equal(await p.textContent("[data-ab='paste-make']"), 'Make it anyway'); assert.equal(await p.isEnabled("[data-ab='paste-make']"), true);
   await p.click("[data-ab='paste-copy-errors']"); await p.waitForFunction(() => document.querySelector("[data-ab='paste-copy-errors']").textContent === 'Copied errors');
