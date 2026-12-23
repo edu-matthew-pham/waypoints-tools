@@ -16,7 +16,7 @@ this file to `main`. Pull first.
 | **HTML to parts** (Gemini, was levels) | The converter and the note are built. Next: the button, joined up on 0.36.0 | `site-builder-html-to-parts` | It adds **Turn into parts** to a typed page's settings (`props.js`), and a note after it's used |
 | **Tips** (Gemini, was Safari) | **Accessibility tips** merged (0.36.0). Nothing in progress | | Foldable strip under Outline (focuses matching Settings box on click/Enter) + inline line in Settings, hidden in lessons unless `tips: true`, toggle in Options |
 | **Ticks for *What's inside a component?*** (paused) | Done, not merged | `site-builder-lessons-2-4-ticks` in waypoints-tutorials | Lessons are being redesigned. Read `roadmap/site-builder-lesson-review.md` there before writing or changing one |
-| **Share by link** (Gemini, was lessons) | The link code and view-only page are built. Next: the **Share** menu and opening links, on 0.36.0 | `site-builder-share-link` | **Export website moves into a Share menu.** Changes `app.js`, `state.js` and `style.css` |
+| **Share by link** (Gemini, was lessons) | Built on 0.36.0 and tested; ready for Matthew to try (not merged) | `site-builder-share-link` | **Export website moves into a Share menu** (`fromShare` in `top-bar.mjs`). Changes `app.js`, `state.js`, `style.css` and `index.html` |
 | **App Builder's top bar** (Gemini, new) | Matching Site Builder's bar | Its own | Changes `app-builder/` only: the bar, its styles, tests and guide. **⋯ More** goes; New, Open and Recent move into **File** |
 
 ## Merge order

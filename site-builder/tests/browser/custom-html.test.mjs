@@ -2,6 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { fromShare } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -75,7 +76,7 @@ test('A mistake in a block never takes the rest of the page with it: while typin
     for (let i = 1; i <= typed.length; i++) { await box.fill(typed.slice(0, i)); assert.equal(await heading.count(), 1, typed.slice(0, i)); assert.ok(await heading.isVisible()); }
     await box.fill('<style>\n.x {'); assert.equal(await p.locator('.props .block-found li').count(), 1);
     assert.equal(await box.inputValue(), '<style>\n.x {'); await p.locator('#panel-code').click(); assert.match(await p.locator('#code').textContent(), /<\/style> <!-- added by Site Builder: this style wasn’t closed -->/);
-    const [d] = await Promise.all([p.waitForEvent('download'), p.locator('[data-do=export]').click()]); assert.match(readFileSync(await d.path(), 'latin1'), /added by Site Builder/); // (text in the zip isn't squashed)
+    const [d] = await Promise.all([p.waitForEvent('download'), fromShare(p, 'export')]); assert.match(readFileSync(await d.path(), 'latin1'), /added by Site Builder/); // (text in the zip isn't squashed)
     assert.match(await p.locator('body').innerText(), /A Custom HTML block on Home has a mistake\. Site Builder kept it from breaking the page, but check it\./);
     if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
     await p.locator('#panel-outline').click(); await p.locator('.tree [role=treeitem][data-tag="h1"]').click(); assert.equal(await p.locator('.props h2').textContent(), 'Heading'); assert.deepEqual(p.errors, []);

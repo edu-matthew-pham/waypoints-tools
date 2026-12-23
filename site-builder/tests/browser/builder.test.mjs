@@ -3,7 +3,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { fromCreate, fromFile, setReading, readingNow } from './top-bar.mjs';
+import { fromCreate, fromFile, fromShare, setReading, readingNow } from './top-bar.mjs';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -466,7 +466,7 @@ test('the download is the code view exactly, and opens from a folder', async () 
   const html = await codeText(p);
   await p.click('[data-tab=code]'); await p.click('[data-file=css]');
   const css = await codeText(p);
-  const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=export]')]);
+  const [d] = await Promise.all([p.waitForEvent('download'), fromShare(p, 'export')]);
   assert.equal(d.suggestedFilename(), 'bush-club-website.zip');
   const files = await readZip(new Uint8Array(readFileSync(await d.path()))), text = (n) => new TextDecoder().decode(files.get(n));
   assert.equal(text('index.html'), html); assert.equal(text('css/style.css'), css);
@@ -629,7 +629,7 @@ test('write a page by hand: live page, locked lines round it, and exactly that i
   assert.equal(await h1(p), 'My cat'); assert.equal(await frame(p).locator('strong').textContent(), 'big');
   assert.equal(await frame(p).locator('img').evaluate((i) => i.naturalWidth > 0), true);
   await p.waitForFunction(() => /No common mistakes/.test(document.querySelector('.found').textContent));
-  const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=export]')]);
+  const [d] = await Promise.all([p.waitForEvent('download'), fromShare(p, 'export')]);
   const files = new Map((await readZip(new Uint8Array(readFileSync(await d.path())))).map?.((f) => [f.name, f.bytes]) ?? await readZip(new Uint8Array(readFileSync(await d.path()))));
   assert.ok(new TextDecoder().decode(files.get('index.html')).includes('<body>\n' + mine + '\n</body>')); assert.ok(files.has('images/plant.svg'));
   await p.reload(); assert.equal(await typing(p).inputValue(), mine); assert.equal(await h1(p), 'My cat');
@@ -694,7 +694,7 @@ test('two pages, one built and one typed, linked both ways, tried out and export
   await p.click('.pages [data-page] >> nth=1'); await p.fill('.props [name=page-name]', 'Our team'); await p.press('.props [name=page-name]', 'Tab');
   await says(p, /A link typed by hand still goes to about-us\.html/);
   await p.click('.pages [data-page] >> nth=0'); await item(p, 'See what we do').click(); assert.equal(await p.inputValue('.props [name=href]'), 'our-team.html');
-  const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=export]')]); await says(p, /One link won’t work: look on Our team/);
+  const [d] = await Promise.all([p.waitForEvent('download'), fromShare(p, 'export')]); await says(p, /One link won’t work: look on Our team/);
   const dir = mkdtempSync(join(tmpdir(), 'site-')); // open it from a folder and click through
   try {
     const got = await readZip(new Uint8Array(readFileSync(await d.path())));
@@ -770,7 +770,7 @@ test('a heading or a row can be linked to, and pictures typed any way are in the
   await fromFile(p, 'new'); await p.click('[data-do=write]');
   await typing(p).fill('<img src=images/hills.svg alt=Hills><img alt="a > b" src="images/plant.svg"><img src="./images/book.svg" alt="">');
   assert.deepEqual(await frame(p).locator('img').evaluateAll((l) => l.map((i) => i.naturalWidth > 0)), [true, true, true]);
-  const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=export]')]), got = await readZip(new Uint8Array(readFileSync(await d.path())));
+  const [d] = await Promise.all([p.waitForEvent('download'), fromShare(p, 'export')]), got = await readZip(new Uint8Array(readFileSync(await d.path())));
   for (const n of ['hills', 'plant', 'book']) assert.ok(got.has(`images/${n}.svg`), n);
   assert.deepEqual(p.errors, []);
 });
@@ -825,7 +825,7 @@ test('the navbar and one footer on a five-page portfolio: made in the tool, trie
   await p.click('[data-do=undo]'); assert.equal(await frame(p).locator('nav').count(), 1);
   await p.click('.pages [data-page] >> nth=2'); assert.equal(await frame(p).locator('nav').count(), 1);
   await p.click('[data-do=add-page]'); assert.equal(await frame(p).locator('nav').count(), 1); assert.equal(await p.isVisible('[data-do=write]'), true); await p.click('[data-do=write]'); assert.equal(await frame(p).locator('nav').count(), 0); assert.match(await p.textContent('.props'), /Type your own menu with <nav>/); await p.click('[data-do=undo]'); await p.click('[data-do=undo]');
-  const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=export]')]), dir = mkdtempSync(join(tmpdir(), 'nav-'));
+  const [d] = await Promise.all([p.waitForEvent('download'), fromShare(p, 'export')]), dir = mkdtempSync(join(tmpdir(), 'nav-'));
   try {
     for (const [n, bytes] of await readZip(new Uint8Array(readFileSync(await d.path())))) { mkdirSync(dirname(join(dir, n)), { recursive: true }); writeFileSync(join(dir, n), bytes); }
     const site = await browser.newPage({ viewport: { width: 375, height: 700 } }); await site.goto(pathToFileURL(join(dir, 'planet-game.html')).href);

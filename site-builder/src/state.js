@@ -121,6 +121,7 @@ export function startNew() {
 export const openTemplate = (project, label) => { swap(project, `Opened the ${label} template.`); startsAs(project); };
 export const openMade = (project) => swap(project, `Made ${project.name}.`); // from text (ui/ai-window.js)
 export const openSite = (project) => swap(project, `Opened ${project.name}.`);
+export const openShared = (project) => swap(project, `This is your own copy of ${project.name || 'the shared site'}.`);
 export function openRecent(i) {
   const r = recentSites()[i];
   try { swap(readProject(r.project), `Opened ${r.name}.`, { key: r.key, without: r.at }); } catch { say('That site couldn’t be opened.'); }

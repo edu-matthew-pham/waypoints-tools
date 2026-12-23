@@ -329,6 +329,16 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .for-pictures h2, .for-pictures p { margin: 0; }
 /* Create with text / AI */
 .window.ai { width: min(720px, 94vw); }
+.window.share { width: min(560px, 94vw); }
+.share-url { width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; font: 13px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--bg); color: inherit; margin: 4px 0 8px; }
+.share-list { margin: 8px 0 12px; padding-left: 20px; line-height: 1.5; }
+.share-fold { margin: 12px 0 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.share-fold summary { cursor: pointer; font-weight: 600; }
+.share-starter-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 8px 0; font-size: .929rem; }
+.share-check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.share-actions { display: flex; gap: 8px; margin-top: 4px; }
+.btn-link { display: inline-flex; align-items: center; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: inherit; text-decoration: none; font: inherit; }
+.btn-link:hover { border-color: var(--accent); }
 .ai-note { margin: 12px 0; padding: 8px 12px; border: 1px solid #f0c75e; border-radius: 8px; background: #fffbeb; color: #5c3d00; font-size: .929rem; line-height: 1.45; }
 .ai-tabs { display: flex; gap: 6px; margin: 12px 0; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .ai-tabs button { padding: 5px 14px; border-radius: 99px; color: var(--muted); font-weight: 600; } .ai-tabs [aria-selected=true] { border-color: var(--accent); background: var(--accent); color: #fff; }
