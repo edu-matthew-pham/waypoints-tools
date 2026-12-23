@@ -166,7 +166,7 @@ hint: "Your heading's line should end with `</h1>` again."
 check:
   type: question
   q: "What changed on your page?"
-  options: ["Everything under the heading went big and bold", "Only the heading changed", "The heading disappeared"]
+  options: ["Everything went big and bold", "Only the heading changed", "The heading disappeared"]
   answer: 0
   shuffle: false
   feedback: [null, "Look at your sentence and your list too. Are they the same as before?", "Look at the top of the page. Your heading is still there."]
