@@ -17,6 +17,8 @@ The lessons are in another repo, `edu-matthew-pham/waypoints-tutorials`. Read it
 **Notes that aren't in the repo.** Where a doc says "Project doc" or gives a path starting `claude/`, it means a document
 in Matthew's Claude Project. You can't open those. Ask him for one if you need it.
 
+**Keeping track of several chats for Matthew?** Read `ORCHESTRATING.md`.
+
 ## How Matthew likes to work
 These are defaults with reasons, not blanket rules.
 - **Talk first, build second.** Agree a short plan, one decision at a time. For anything students will see, show a mock-up.
