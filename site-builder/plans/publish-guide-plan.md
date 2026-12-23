@@ -1,7 +1,7 @@
 # Put your site online: plan for one page
 
 ## Where it's up to (24 Dec 2026)
-The outline is agreed and the page isn't written. Nobody has signed in to a host and tried the steps yet. The hosts' own websites were checked on 24 December 2026.
+**Started** on the branch `site-builder-publish-guide`. The outline is agreed and the page is being written. Nobody has signed in to a host and tried the steps yet. The hosts' own websites were checked on 24 December 2026.
 
 ## Brief for whoever writes it
 Make `site-builder/publish.html`, for adults putting a personal, club, school or community site online for the first time, with no coding or Git.
