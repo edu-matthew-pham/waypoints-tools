@@ -2,6 +2,7 @@
 // stored anywhere. index.html#view=… opens a read-only view of the finished site; index.html#open=… opens an editable copy.
 // Sites with uploaded pictures, sounds or embedded apps are too big for a link: those are shared as a file instead.
 // No DOM; CompressionStream exists in browsers and in Node 18+.
+import { blockedCss } from './custom-css.js';
 import { savesAsZip } from './file.js';
 import { packed, readProject } from './tree.js';
 
@@ -49,6 +50,8 @@ export function stripShareIds(project) {
 // project -> "z.<base64url of deflated JSON>" (or "j.<base64url of JSON>" where compression isn't available)
 export async function encodeSite(project) {
   if (!canShareByLink(project)) throw new Error('Sites with uploaded pictures, sounds or apps can’t go in a link.');
+  const issue = blockedCss(project);
+  if (issue) throw new Error("Your CSS, line " + issue.line + ": " + issue.message);
   const json = new TextEncoder().encode(JSON.stringify(stripShareIds(project)));
   if (typeof CompressionStream === 'function') return 'z.' + b64url(await pipe(json, new CompressionStream('deflate-raw')));
   return 'j.' + b64url(json);

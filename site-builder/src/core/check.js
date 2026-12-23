@@ -387,7 +387,7 @@ export function* tagsIn(html) {
     const m = /^<([a-z][a-z0-9-]*)/i.exec(html.slice(i, i + 60));
     if (!m) { i++; continue; }
     const name = m[1].toLowerCase(), t = readTag(html, i + m[0].length);
-    yield { name, attrs: t.attrs };
+    yield { name, attrs: t.attrs, at: i };
     i = t.end;
     if (name === 'script' || name === 'style' || name === 'textarea') { i = html.toLowerCase().indexOf('</' + name, i); if (i < 0) return; }
   }

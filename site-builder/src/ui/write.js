@@ -88,7 +88,7 @@ export function addSound(file) {
   burst++; box.setRangeText(html, 0, box.value.length, 'end'); typed(); burst++;
   box.focus({ preventScroll: true }); box.setSelectionRange(from, from); keepInView(); checkNow();
 }
-function selectWords(from, to) { box.focus({ preventScroll: true }); box.setSelectionRange(from, to); keepInView(); box.classList.add('to-write'); }
+export function selectWords(from, to) { box.focus({ preventScroll: true }); box.setSelectionRange(from, to); keepInView(); box.classList.add('to-write'); }
 function insert(text, a, b) { box.setRangeText(text, a, b, 'end'); typed(); keepInView(); }
 
 export function renderWrite() {

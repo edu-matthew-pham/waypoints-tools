@@ -1,0 +1,152 @@
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { readFileSync } from 'node:fs';
+import { exampleProject, packed } from '../../src/core/tree.js';
+import { encodeSite, stripShareIds } from '../../src/core/share-link.js';
+import { fromShare } from './top-bar.mjs';
+
+const HTML = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+const TOOL = 'http://127.0.0.1:8151/site-builder/';
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+after(() => browser.close());
+async function open(project, hash = '', viewport = { width: 1366, height: 650 }) {
+  const context = await browser.newContext({viewport, acceptDownloads:true});
+  const hits = [];
+  await context.route('**', r => {
+    if (r.request().url().startsWith(TOOL)) return r.fulfill({contentType:'text/html',body:HTML});
+    if (/^https?:/.test(r.request().url())) hits.push(r.request().url());
+    return r.abort();
+  });
+  const p = await context.newPage(), errors=[];
+  p.on('pageerror', e=>errors.push(e.message));
+  if (!hash) await p.addInitScript(data => { if(!localStorage.getItem('site-builder.project'))localStorage.setItem('site-builder.project', data); }, JSON.stringify(packed(project)));
+  await p.goto(TOOL + '?level=3&web-pictures=any' + hash);
+  return {p,context,hits,errors};
+}
+const editFrame = p => p.frameLocator('iframe[title="Preview of your page"]');
+const viewFrame = p => p.frameLocator('[data-sb=view-frame]');
+const colour = async (frame, selector) => frame.locator(selector).first().evaluate(e=>getComputedStyle(e).color);
+const rawLink = project => 'j.'+Buffer.from(JSON.stringify(stripShareIds(project))).toString('base64url');
+
+test('incomplete Your CSS still affects its own rules, not generated styles, in Preview and shared links', async () => {
+  const p = exampleProject();
+  p.customCss = 'h1 { color: purple; }\n.featured { colour: teal; /* unfinished';
+  let a = await open(p);
+  try {
+    assert.equal(await colour(editFrame(a.p),'h1'),'rgb(128, 0, 128)');
+    const display = await editFrame(a.p).locator('.card-row').evaluate(e=>getComputedStyle(e).display);
+    assert.equal(display, 'grid');
+    await a.p.click('[data-do=preview]');
+    assert.equal(await colour(editFrame(a.p),'h1'),'rgb(128, 0, 128)');
+    assert.deepEqual(a.errors,[]);
+  } finally { await a.context.close(); }
+  a = await open(p,'#view='+await encodeSite(p));
+  try {
+    assert.equal(await colour(viewFrame(a.p),'h1'),'rgb(128, 0, 128)');
+    assert.equal(await viewFrame(a.p).locator('.card-row').evaluate(e=>getComputedStyle(e).display),'grid');
+    assert.deepEqual(a.errors,[]);
+  } finally { await a.context.close(); }
+});
+
+test('resource-loading Your CSS does not request anything in editing or a crafted shared link, even with web pictures enabled', async () => {
+  const p = exampleProject();
+  p.customCss = String.raw`h1 { color: purple; background: u\72l("https://example.test/css-pixel.png"); } .hero { cursor: url(https://example.test/cursor.png), auto; }`;
+  // A separate chosen web picture permits the viewer to enable its HTTPS img-src policy.
+  p.pages[0].html = '<h1>Club</h1><img src="https://example.test/chosen.png" alt="Chosen picture">';
+  p.pages[0].children=[];
+  let a = await open(p);
+  try {
+    assert.notEqual(await colour(editFrame(a.p),'h1'),'rgb(128, 0, 128)');
+    await a.p.click('[data-do=preview]');
+    await a.p.waitForTimeout(200);
+    assert.ok(!a.hits.some(u => /css-pixel|cursor\.png/.test(u)), a.hits.join(', '));
+    assert.deepEqual(a.errors,[]);
+  } finally { await a.context.close(); }
+  a = await open(p,'#view='+rawLink(p));
+  try {
+    await a.p.locator('[data-do=view-show-web]').click();
+    assert.notEqual(await colour(viewFrame(a.p),'h1'),'rgb(128, 0, 128)');
+    await a.p.waitForTimeout(200);
+    assert.ok(a.hits.some(u=>u.includes('chosen.png')));
+    assert.ok(!a.hits.some(u => /css-pixel|cursor\.png/.test(u)),a.hits.join(', '));
+    assert.deepEqual(a.errors,[]);
+  } finally { await a.context.close(); }
+});
+
+test('Layout editor adds a rule and a class, finds the use, pauses and expands, and survives reload', async () => {
+  const a=await open(exampleProject());
+  const {p}=a;
+  try {
+    await p.click('[data-do=look]');
+    await p.locator('.css-fold summary').click();
+    const box=p.locator('.css-fold [name=custom-css]');
+    await box.fill('h1 { col');
+    await box.press('ArrowDown'); await box.press('Enter');
+    assert.equal(await box.inputValue(),'h1 { color: ');
+    await box.fill('h1 { color: purple; }');
+    assert.equal(await colour(editFrame(p),'h1'),'rgb(128, 0, 128)');
+    await p.locator('.css-fold').getByRole('button',{name:'Pause my CSS'}).click();
+    assert.notEqual(await colour(editFrame(p),'h1'),'rgb(128, 0, 128)');
+    await p.locator('.css-fold').getByRole('button',{name:'Resume my CSS'}).click();
+    await p.locator('.css-fold').getByRole('button',{name:'Expand'}).click();
+    assert.equal(await p.locator('.css-wide textarea').inputValue(),'h1 { color: purple; }');
+    await p.locator('.css-wide').getByRole('button',{name:'Done'}).click();
+    await p.click('[data-do=fold-all]'); await p.locator('[role=treeitem][data-text*="Come outside"]').click();
+    await p.fill('[name=css-class]','featured');
+    await p.locator('.css-classes').getByRole('button',{name:'Add class'}).click();
+    assert.equal(await editFrame(p).locator('h1').getAttribute('class'),'featured');
+    await p.locator('.css-class-row').filter({hasText:'.featured'}).getByRole('button',{name:'Write a rule'}).click();
+    const wide=p.locator('.css-wide textarea');
+    assert.match(await wide.inputValue(),/\.featured \{/);
+    await wide.fill('h1 { color: purple; }\n.featured { color: teal; }');
+    assert.equal(await colour(editFrame(p),'h1'),'rgb(0, 128, 128)');
+    await p.locator('.css-wide').getByRole('button',{name:'Find a class'}).click();
+    await p.locator('.css-find').getByRole('button',{name:'.featured (1)',exact:true}).click();
+    assert.match(await p.locator('.css-use-list').innerText(),/1 on this page · 1 across the site/);
+    assert.match(await p.locator('.css-use-list').innerText(),/Your CSS · line 2/);
+    await p.locator('.css-find').getByRole('button',{name:'Close'}).click();
+    await p.locator('.css-wide').getByRole('button',{name:'Find a class'}).click();
+    assert.match(await p.locator('.css-use-list').innerText(),/Your CSS · line 2/);
+    await p.locator('.css-find').getByRole('button',{name:'.hero (1)',exact:true}).click();
+    assert.match(await p.locator('.css-use-list').innerText(),/Generated CSS · line/);
+    await p.locator('.css-find').getByRole('button',{name:'Close'}).click();
+    if(process.env.CSS_SHOTS) await p.screenshot({path:process.env.CSS_SHOTS+'/custom-css-expanded.png'});
+    await p.locator('.css-wide').getByRole('button',{name:'Done'}).click();
+    await p.click('[data-do=look]');
+    if(!await p.locator('.css-fold').evaluate(e=>e.open)) await p.locator('.css-fold summary').click();
+    if(process.env.CSS_SHOTS) await p.screenshot({path:process.env.CSS_SHOTS+'/custom-css-layout.png'});
+    await p.locator('[role=treeitem][data-text*="We walk, draw"]').click();
+    await p.fill('[name=css-class]','intro');
+    await p.locator('.css-classes').getByRole('button',{name:'Add class'}).click();
+    await p.click('[data-tab=code]'); await p.click('[data-file=html]');
+    assert.ok(await p.locator('#code').innerText().then(t=>t.includes('<p class="intro">')));
+    await p.reload();
+    assert.equal(await colour(editFrame(p),'h1'),'rgb(0, 128, 128)');
+    assert.deepEqual(a.errors,[]);
+  } finally { await a.context.close(); }
+});
+
+test('export and sharing select the offending line; incomplete CSS still exports and shares', async () => {
+  const a=await open(exampleProject()), {p}=a;
+  try {
+    await p.click('[data-do=look]');
+    await p.locator('.css-fold summary').click();
+    await p.fill('.css-fold textarea','h1 { color: purple; }\n.hero { background: url(https://example.test/blocked.png); }');
+    await fromShare(p,'export');
+    const box=p.locator('.css-wide textarea');
+    assert.match(await p.locator('.css-wide .css-checks').innerText(),/Line 2/);
+    assert.equal(await box.evaluate(e=>e.value.slice(e.selectionStart,e.selectionEnd)),'url(https://example.test/blocked.png)');
+    await p.locator('.css-wide').getByRole('button',{name:'Done'}).click();
+    await fromShare(p,'share-link');
+    assert.equal(await box.isVisible(),true);
+    await box.fill('h1 { color: purple; }\n.hero {');
+    await p.locator('.css-wide').getByRole('button',{name:'Done'}).click();
+    await fromShare(p,'share-link');
+    await p.locator('[data-do=share-url]').waitFor({state:'visible'});
+    await p.click('[data-do=share-close]');
+    const [download]=await Promise.all([p.waitForEvent('download'),fromShare(p,'export')]);
+    assert.match(readFileSync(await download.path(),'latin1'),/h1 \{ color: purple; \}\n\.hero \{/);
+    assert.deepEqual(a.errors,[]);
+  } finally { await a.context.close(); }
+});
