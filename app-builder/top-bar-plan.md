@@ -21,7 +21,7 @@
 
 | Menu | Items |
 |---|---|
-| **File** | `New` (or `Start again` in a lesson/sample), `Open…` (`Ctrl + O`, or computer + drives), `Save as…` / `Save to…` (`Ctrl + Shift + S`, when supported or drives configured), `Other device`, then **Recent** apps inline (omitted when `&lock=1`) |
+| **File** | `New` (or `Start again` in a lesson/sample), `Open…` (`Ctrl + O`, opens computer/drive chooser when drives are configured), `Save to…` / `Save as…` (`Ctrl + Shift + S`, shown once saved to a file or drive), `Other device`, then **Recent** apps inline (omitted when `&lock=1`) |
 | **Options** | **Screen size** (radio choices: Web page, Widescreen, Phone), `Extensions` (Level 4, unlocked), `For teachers` (unlocked) |
 | **Create** | `Templates`, `Tutorials`, `Create with text / AI` (Level 4, unlocked) |
 

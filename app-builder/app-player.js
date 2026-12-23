@@ -1289,7 +1289,14 @@ body.tut-locked .tut-bubble { z-index: 1003; }\r
 .top > * { flex: none; }\r
 .top .gap { flex: 1 0 0; }\r
 .top > .ctl.name { flex: 0 1 11em; min-width: 5em; width: auto; padding: 5px 9px; }\r
-.top .ab-saved { flex: 0 1 11em; min-width: 3em; overflow: hidden; text-overflow: ellipsis; text-align: left; }\r
+.top .ab-saved { position: relative; flex: 0 1 11em; min-width: 3em; text-align: left; }\r
+.top .ab-saved-txt { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\r
+.top .ab-saved[data-tip]:hover::after, .top .ab-saved[data-tip]:focus-visible::after {\r
+  content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 45;\r
+  width: max-content; max-width: min(270px, calc(100vw - 24px)); padding: 7px 10px;\r
+  background: var(--ink); color: #fff; border-radius: 7px; font-size: 12.5px; font-weight: 400;\r
+  line-height: 1.4; white-space: normal; box-shadow: 0 6px 18px rgba(16, 24, 40, .28); pointer-events: none;\r
+}\r
 .top .btn { padding: 6px 10px; font-size: 14px; }\r
 .top .btn.opens::after { content: ''; display: inline-block; margin-left: 6px; border: 4px solid transparent; border-top-color: currentColor; transform: translateY(2px); opacity: .85; }\r
 .top .btn.opens[aria-expanded=true] { background: var(--on-bar-hover); border-color: rgba(255, 255, 255, .45); }\r
@@ -1300,7 +1307,8 @@ body.tut-locked .tut-bubble { z-index: 1003; }\r
 .top .menu[hidden] { display: none !important; }\r
 .top .menu.at-end { left: auto; right: 0; }\r
 .top .menu button, .top .menu a.m-item { display: block; width: 100%; padding: 7px 10px; border: 0; border-radius: 5px; background: transparent; color: var(--ink); text-align: left; text-decoration: none; font: inherit; font-size: 14px; white-space: normal; cursor: pointer; }\r
-.top .menu button:hover, .top .menu button:focus, .top .menu a.m-item:hover, .top .menu a.m-item:focus { background: var(--accent-soft); outline: none; }\r
+.top .menu button:hover, .top .menu button:focus-visible,\r
+.top .menu a.m-item:hover, .top .menu a.m-item:focus-visible { background: var(--accent-soft); outline: none; }\r
 .top .menu [data-keys] { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; }\r
 .top .menu [data-keys]::after { content: attr(data-keys); color: var(--muted); font-size: 12px; white-space: nowrap; }\r
 .top .menu [role=menuitemradio] { display: flex; align-items: baseline; }\r

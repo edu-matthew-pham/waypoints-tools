@@ -167,28 +167,25 @@ function renderTop() {
       return h('label', { class: 'level-pick' }, h('span', { class: 'level-lbl' }, 'Level: '), l);
     })();
   const hasDrives = Object.keys(drives).length > 0;
-  const fileMenu = menuButton('file', 'File', 'New, Open, Save as, Other device, and Recent apps', () => {
+  const fileMenu = menuButton('file', 'File', 'New, Open, Save to, Other device, and Recent apps', () => {
     const list = recentApps();
+    const anchor = () => document.querySelector("[data-ab='file']");
     return [
       lessonStart
         ? menuItem({ 'data-ab': 'start-again', title: 'Throw away your changes and reload the lesson project', onclick: () => {
           if (confirmTwice('Start again? Your changes to this lesson will be lost.')) loadProject(lessonStart());
         } }, 'Start again')
         : menuItem({ 'data-ab': 'new', title: 'Start a new app', onclick: () => loadProject(newProject()) }, 'New'),
-      ...(hasDrives ? [
-        menuItem({ 'data-ab': 'open', 'data-keys': 'Ctrl + O', title: 'Open a saved app from this computer', onclick: openFile }, 'Open from this computer\u2026'),
-        ...Object.values(drives).map((d) => menuItem({ 'data-ab': 'open-drive:' + d.id, onclick: () => driveBox(d, 'open') }, `Open from ${d.name}\u2026`)),
-      ] : [
-        menuItem({ 'data-ab': 'open', 'data-keys': 'Ctrl + O', title: 'Open a saved app (.json, .zip or .html)', onclick: openFile }, 'Open\u2026'),
-      ]),
-      ...(hasDrives ? [
-        ...Object.values(drives).map((d) => menuItem({ 'data-ab': 'save-drive:' + d.id, onclick: () => driveBox(d, 'save') }, `Save to ${d.name}\u2026`)),
-        menuItem({ 'data-ab': 'save-as', 'data-keys': 'Ctrl + Shift + S', title: 'Save to this computer (Ctrl+Shift+S)', onclick: () => saveFile({ as: true }) }, 'Save to this computer\u2026'),
-        ...Object.values(drives).filter((d) => d.signedIn()).map((d) => menuItem({ onclick: () => { d.signOut(); renderTop(); notify(`Signed out of ${d.name}.`); } },
-          `Sign out of ${d.name}${d.account()?.email ? ' (' + d.account().email + ')' : ''}`)),
-      ] : (canPick ? [
-        menuItem({ 'data-ab': 'save-as', 'data-keys': 'Ctrl + Shift + S', title: 'Save as a new file (Ctrl+Shift+S)', onclick: () => saveFile({ as: true }) }, 'Save as\u2026'),
-      ] : [])),
+      menuItem({
+        'data-ab': 'open', 'data-keys': 'Ctrl + O',
+        title: hasDrives ? 'Open a saved app: from this computer, or from your drive' : 'Open a saved app (.json, .zip or .html)',
+        onclick: () => (hasDrives ? openMenuAt(anchor()) : openFile()),
+      }, 'Open\u2026'),
+      (canPick || hasDrives) ? menuItem({
+        'data-ab': 'save-as', 'data-keys': 'Ctrl + Shift + S', hidden: !saveTo,
+        title: hasDrives ? 'Save to this computer or your drive (Ctrl+Shift+S)' : 'Save as a new file (Ctrl+Shift+S)',
+        onclick: () => (hasDrives ? saveMenuAt(anchor()) : saveFile({ as: true })),
+      }, hasDrives ? 'Save to\u2026' : 'Save as\u2026') : null,
       menuItem({ 'data-ab': 'continue', title: 'Carry on with this app (and your tutorial step) on another computer or tablet', onclick: continueElsewhere },
         h('span', {}, 'Other device'), h('small', {}, 'Link or QR code to carry on elsewhere')),
       ...(S.locked ? [] : [
@@ -201,6 +198,9 @@ function renderTop() {
         } }, h('strong', {}, it.name), h('small', {}, ago(it.at))))
           : [h('p', { class: 'hint' }, 'Nothing yet. When you start or open another app, the one you had goes here.')]),
       ]),
+      ...(hasDrives ? Object.values(drives).filter((d) => d.signedIn()).map((d) => menuItem({
+        onclick: () => { d.signOut(); renderTop(); notify(`Signed out of ${d.name}.`); },
+      }, `Sign out of ${d.name}${d.account()?.email ? ' (' + d.account().email + ')' : ''}`)) : []),
     ];
   });
   const optionsMenu = menuButton('options', 'Options', 'Screen size, Extensions, and For teachers', () => {
@@ -778,19 +778,20 @@ async function saveQuietly() {
   await w.close();
 }
 // the line beside Save
-const statusEl = h('button', { class: 'ab-saved', 'data-ab': 'save-status', type: 'button', onclick: () => saveFile() });
+const statusTxt = h('span', { class: 'ab-saved-txt' });
+const statusEl = h('button', { class: 'ab-saved', 'data-ab': 'save-status', type: 'button', onclick: () => saveFile() }, statusTxt);
 function paintStatus() {
   if (!history) return;
   const st = auto.state(), where = saveTo?.drive ? drives[saveTo.drive]?.name || 'your drive' : saveTo?.handle?.name || '';
   let text, tip, kind;
   if (!saveTo) {
-    if (downloaded) { text = `Copy downloaded ${savedAgo(downloaded)}`; tip = 'Changes since then are only in this browser. Press to save again.'; kind = 'here'; }
-    else { text = 'Only in this browser'; tip = 'This app is kept in this browser only. Press to save a copy you can\u2019t lose.'; kind = 'here'; }
+    if (downloaded) { text = `Copy downloaded ${savedAgo(downloaded)}`; tip = 'Changes since then are only in this browser. Click Save to keep an updated file.'; kind = 'here'; }
+    else { text = 'Only in this browser'; tip = 'Kept in this browser only — clearing browser data or switching computers will lose it. Click Save to keep a copy.'; kind = 'here'; }
   } else if (st.saving) { text = 'Saving\u2026'; tip = `Saving to ${where}`; kind = 'ok'; }
   else if (st.paused) { text = 'Not saved: ' + (saveTo.drive ? 'sign in again' : 'press Save'); tip = st.failed || 'Press to save.'; kind = 'bad'; }
   else if (st.failed) { text = 'Not saved yet: trying again soon'; tip = st.failed; kind = 'bad'; }
   else { text = `Saved ${st.savedAt ? savedAgo(st.savedAt) : ''}`.trim(); tip = `Saved to ${where}. Changes save by themselves.`; kind = 'ok'; }
-  statusEl.textContent = text; statusEl.title = tip; statusEl.dataset.kind = kind;
+  statusTxt.textContent = text; statusEl.dataset.tip = tip; statusEl.dataset.kind = kind;
   statusEl.setAttribute('aria-label', text + '. ' + tip);
 }
 setInterval(() => {
