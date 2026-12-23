@@ -301,6 +301,8 @@ const SHOWN = { shows: 'shows', source: 'shows', columns: 'columns', options: 'o
 function sayInstead(text, names, depth = 1) {
   const because = 'It\'s a heading, not an action, and its actions go on the lines under it.';
   if (/^#{2,}\s*\S/.test(text)) return `Take the - off this line. ${because}`;
+  const iff = text.match(/^if\s+(.+?)(?:\s*then)?:?$/i);
+  if (iff) return `Write this as ${'#'.repeat(depth + 2)} ${iff[1]}, with no If and without the -. ${because}`;
   if (/^else(\s+if\s.+)?$/i.test(text)) return `Write this as ${'#'.repeat(depth + 1)} ${text}, without the -. ${because}`;
   const set = text.match(/^([A-Za-z_]\w*)\.(\w+)\s*=(?!=)/), object = set && names.objects.get(set[1]);
   if (object && Object.hasOwn(SHOWN, set[2]) && !(object.vars || []).includes(set[2])) {
@@ -668,7 +670,7 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
       const condParts = (isOr ? orParts : andParts).map((x) => x.trim()).filter(Boolean);
       for (const c of condParts) {
         const r = readLine('cond', c, names, ctx);
-        if (r.error) { res.errors.push({ line: l.n, text: l.text, message: condParts.length > 1 ? `${c}: ${r.error}` : r.error }); continue; }
+        if (r.error) { res.errors.push({ line: l.n, text: l.text, message: (condParts.length > 1 ? `${c}: ${r.error}` : r.error) + (depth === 0 && /^I can't read this as a condition/.test(r.error) ? ' If it\'s a note, start it with // in place of ##.' : '') }); continue; }
         ev.conds.push(r.item);
         for (const n of r.notes) res.notes.push({ line: l.n, text: l.text, message: n, ...(r.fixed ? { fix: l.text.replace(c, r.fixed) } : {}) });
       }

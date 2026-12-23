@@ -6,6 +6,7 @@
 //               come first (look-over.js): no did, and an objectId in place of the eventId if it's about an object
 //     others    how many boxes, lists and other things were used
 //     untried   what this can't stand in for: a camera, a microphone, a web page…
+//     quiet     cards that do nothing when one is chosen
 //     early     true when it ran out of time (a very big app)
 //
 // It uses each screen three times, with the text boxes empty, then with 3 in them, then with Sam. It gets to a screen the way a
@@ -32,8 +33,9 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
   const nameOf = (id) => project.screens.find((s) => s.id === id)?.name;
 
   // what the events listen to: a Text or Image is only worth clicking if something happens
-  const listened = new Set(), clickedBy = new Map(), keys = new Set(), groups = new Map((project.groups || []).map((g) => [g.name, g.members || []]));
-  for (const sheet of [...project.screens, project.allScreens || {}]) everyEvent(sheet.events, (ev) => {
+  const filters = new Set(), listened = new Set(), clickedBy = new Map(), keys = new Set(), groups = new Map((project.groups || []).map((g) => [g.name, g.members || []]));
+  for (const sheet of [...project.screens, project.allScreens || {}, ...(project.functions || [])]) everyEvent(sheet.events, (ev) => {
+    if ((ev.actions || []).some((a) => a.type === 'filterView')) filters.add(ev.id);
     for (const c of ev.conds || []) {
       if (c.type === 'onItemClicked') { clickedBy.set(ev.id, c.target); everyEvent(ev.children, (e) => clickedBy.set(e.id, c.target)); }
       if (c.target && CONDITIONS[c.type]?.trigger) for (const name of groups.get(c.target) || [c.target]) listened.add(name);
@@ -54,8 +56,8 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
 
   // One run of the app from its first screen. do(action) works the same each time, so a run can be done again to get back to a screen
   function open() {
-    let ran = null; const wrote = new Map(), said = new Set();
-    const hooks = { onEventRan: (id) => { ran = id; }, onWrite: (name) => wrote.set(name, ran) };
+    let ran = null, filtered = null; const wrote = new Map(), said = new Set();
+    const hooks = { onEventRan: (id) => { ran = id; if (filters.has(id)) filtered = id; }, onWrite: (name) => wrote.set(name, ran) };
     const rt = new Runtime(structuredClone(project), { hooks, random: () => 0.5 });
     const look = (did) => {
       for (const e of rt.errors) add(e.eventId, e.message, did);
@@ -74,9 +76,10 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
     };
     try { rt.start(); rt.tick(); } catch (e) { add(null, e?.message || String(e), 'the app opened'); }
     look('the app opened');
-    return { rt, act };
+    return { rt, act, lastFilter: () => filtered };
   }
 
+  const ways0 = new Map(); // how each screen was first reached
   for (const typed of TYPED) {
     const ways = new Map([[project.screens[0]?.id, []]]); // screen -> what to do, from the start, to get there
     for (const [screen, way] of ways) {
@@ -105,12 +108,44 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
         }
         if (early || run.rt.screenId !== screen) break;
       }
-      for (const id of ways.keys()) reached.add(id);
+      for (const [id, w] of ways) { reached.add(id); if (!ways0.has(id)) ways0.set(id, w); }
       if (early) break;
     }
     if (early) break;
   }
+  for (const [screen, way] of ways0) narrowing(screen, way);
   return report();
+
+  // Searches and filters: choosing All, or emptying the search, brings everything back; and part of a word finds something
+  function narrowing(screen, way) {
+    const start = () => { const run = open(); for (const a of way) run.act(a); return run.rt.screenId === screen ? run : null; };
+    const first = start(); if (!first) return;
+    const showing = (rt) => rt.allInstances.filter((i) => LISTS.has(i.kind)).map((i) => [i.object, rt.viewItems(i)?.length ?? 0]);
+    const fewer = (rt, before) => { const now = new Map(showing(rt)); return before.find(([name, n]) => now.has(name) && now.get(name) < n); };
+    for (const { object, kind } of first.rt.allInstances) {
+      if (now() > stopAt) return;
+      if (!listened.has(object) || (kind !== 'dropdown' && kind !== 'input')) continue;
+      const run = start(), rt = run?.rt, inst = rt?.instancesOf(object)[0]; if (!inst) continue;
+      const before = showing(rt);
+      if (kind === 'dropdown') {
+        const all = dropdownOptions(inst.props, rt.globals.get(inst.props.source)), every = all.find((o) => /^(all|any|every\w*)\b/i.test(o)); if (!every) continue;
+        for (const o of all) if (o !== every) { rt.userChange(inst.id, o); rt.tick(); }
+        rt.userChange(inst.id, every); rt.tick();
+        const lost = fewer(rt, before), left = lost && new Map(showing(rt)).get(lost[0]);
+        if (lost) problems.push({ eventId: run.lastFilter(), did: `I chose ${every} in ${object} after another choice`, message: `${lost[0]} still shows only ${left} of ${lost[1]}. Each filter stays until its own column is cleared: Filter ${lost[0]}: "column" == "".` });
+        continue;
+      }
+      const type = (v) => { rt.typeInto(inst.id, v); rt.tick(); };
+      type('zzzz'); const hid = fewer(rt, before); type('');
+      if (!hid) continue; // not a search
+      const lost = fewer(rt, before);
+      if (lost) { problems.push({ eventId: run.lastFilter(), did: `I emptied ${object} after typing in it`, message: `${lost[0]} doesn't show everything again. An empty search needs Filter ${lost[0]}: "column" contains ${object}.text, with no check for an empty box.` }); continue; }
+      const rows = rt.viewItems(rt.instancesOf(hid[0])[0]), words = (isRecord(rows[0]) ? Object.values(rows[0]) : [rows[0]]).filter((w) => typeof w === 'string' && w.length > 4);
+      const finds = (v) => { type(v); const n = rt.viewItems(rt.instancesOf(hid[0])[0]).length; type(''); return n; };
+      const whole = words.find((w) => finds(w));
+      if (whole && !finds(whole.slice(0, 3))) { type(whole); problems.push({ eventId: run.lastFilter(), did: `I typed part of a word in ${object}`, message: `Nothing is found until it's typed in full. For a search, use contains in place of ==.` }); }
+    }
+  }
 
   // The next thing to use on this screen: fill the boxes, then each control once, then the other tabs
   function nextFor(rt, did, typed) {
@@ -141,6 +176,8 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
     const buttons = project.screens.flatMap((s) => (s.objects || []).filter((o) => o.kind === 'button' && o.instances?.length).map((o) => [s.name, o.name]));
     const kinds = new Set(project.screens.flatMap((s) => (s.objects || []).map((o) => o.kind)).filter((k) => ['embed', 'photo', 'recorder'].includes(k)));
     return {
+      // cards look like something to press: worth a word if nothing listens, though they may only be there to read
+      quiet: project.screens.flatMap((s) => (s.objects || []).filter((o) => o.kind === 'repeater' && !listened.has(o.name)).map((o) => o.name)),
       problems, early, others: used.size,
       buttons: { all: buttons.length, pressed: buttons.filter((b) => pressed.has(b.join('\0'))).length, missed: buttons.filter(([s, b]) => reachedName(s) && !pressed.has(`${s}\0${b}`)).map(([, b]) => b) },
       screens: { all: project.screens.length, missed: project.screens.filter((s) => !reached.has(s.id)).map((s) => s.name) },

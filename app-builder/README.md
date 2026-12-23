@@ -897,6 +897,12 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.9.4 (23 Dec 2026):** the AI window uses searches and filters too (`narrowing` in `src/core/try-app.js`): after choosing All, or emptying a
+search, everything should be back, and part of a word should find something. ChatGPT's next two book swaps failed all three
+(`run8-chatgpt-again`, 2.9.1's prompt; `run9-chatgpt`, 2.9.3's). When nothing broke, it also says if choosing a card does nothing: one
+of them let you press Claim but never choose a book. An `If` written as an action, and a note written as a heading, say what to write.
+The prompt shows a loop inside a function, says how filters stack, and asks for its version back at the end of the overview.
+
 **2.9.3 (23 Dec 2026):** the right row in a filtered list. ChatGPT's book swap (`run8-chatgpt`, 2.9.1's prompt) claimed The Hobbit when Wonder was
 clicked, because `clickedIndex` counts only the rows showing and the prompt had said to use it. The prompt now uses
 `indexOf(Tasks, TaskCards.clickedItem)`, and the AI window points at `clickedIndex` on a list that's filtered (`look-over.js`). The prompt

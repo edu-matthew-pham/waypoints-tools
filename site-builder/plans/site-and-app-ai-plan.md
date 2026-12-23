@@ -4,12 +4,39 @@
 **Suggested, not settled:** everything else here, including the order of work.
 
 ## Where it's up to (23 Dec 2026)
-- **Part 1, App Builder's AI window:** the prompt, error messages and `[object Object]` fix are merged (2.8.9). So is trying the app before **Ready** (2.9.0), and finding an empty Else and buttons nobody can reach (2.9.1).
+- **Part 1, App Builder's AI window:** merged (2.8.9, 2.9.0, 2.9.1, 2.9.3 and 2.9.4).
 - **Part 2, Site Builder's reader and prompt:** merged by another chat (0.36.1).
-- **Tried:** ChatGPT with the 2.8.9 prompt (one idea): every line read first time, but removing a sponsor failed, and its repair removed the wrong one. That led to 2.9.1. Claude Haiku with the 2.9.1 prompt (four ideas, one reply each): all four right first time.
-- ChatGPT with the 2.9.1 prompt and a new idea (a book swap): the reply stopped before its last function, claimed the wrong book from a filtered list, and only found exact titles. The last two came from the prompt; 2.9.3 fixes them.
-- **Not tried yet:** the 2.9.3 prompt with any AI chat, and chats other than ChatGPT and Claude Haiku.
-- **Next:** part 4's tests, then part 3. Part 3 can use the same check: `tryApp(project)` in `app-builder/src/core/try-app.js` has no screen code.
+- **Stopped here, on Matthew's say.** Nothing is in progress. Next, when he asks: test the new target below, then part 3.
+
+## The target (Matthew, 23 Dec 2026)
+**An app works after one Copy errors for AI.** Getting it right in one go isn't the target any more.
+
+- **Don't keep improving the App Builder prompt.** We were fixing one ChatGPT slip at a time, and each new reply slipped somewhere else.
+- **How to judge it:** paste the first reply, press **Read it**, send **Copy errors for AI** once, paste the second reply, then use the app by hand. "Ready" isn't enough, because the window can't tell whether an app does what was asked.
+
+## What's been tried
+ChatGPT's quick model, new chats, one reply each:
+
+| Idea | Prompt | First reply | After one repair |
+|---|---|---|---|
+| Tool library | First site and app draft | 4 lines not read | All read, but the borrow list showed `[object Object]` |
+| Charity walk | Second site and app draft | 1 line not read, and adding a sponsor did nothing | Not tried |
+| Charity walk | 2.8.9's | All read, but a sponsor couldn't be removed | Worse: Remove with nobody chosen took one off |
+| Book swap | 2.9.1's | Stopped before its last function; claimed the wrong book | Not tried |
+| Book swap | 2.9.1's again | 2 lines not read; wrong book; search and All didn't work | Not tried |
+| Book swap | 2.9.3's | 3 lines not read; no way to choose a book, so none could be claimed | Not tried |
+
+- **None worked as it came, and neither of the two repairs worked.** Both repairs were made from older messages, before the window could say why.
+- **The new target hasn't been tested.** 2.9.4's messages point at the causes of most of these, but no AI has been sent them, and none has seen 2.9.4's prompt.
+- **Claude Haiku,** 2.9.1's prompt, four ideas, one reply each: all passed the check. Three were also used by hand, and worked. The four runs used about 500,000 tokens, so pasting into a chat by hand is far cheaper.
+- **What the window still can't tell:** a wrong sum, a message that makes no sense, or a feature that was never written. It does mention cards that do nothing when chosen.
+
+The replies are in `app-builder/tests/evals/replies/` (`run5` to `run9`).
+
+## One idea for later: start from the closest template
+Not agreed or planned. Pick the template nearest to the idea, and ask the AI to change it, not write an app from nothing. The template already
+works, and the AI has fewer rules to get right. The AI window's **Edit this app** already sends an app's text with the changes wanted, so
+trying it by hand needs no code: open a template, press **Edit this app**, describe the idea, and compare with the table above.
 
 ## In short
 1. **One prompt can make both.** Both replies came back as two separate halves. Matching names and the app's place on the page were right too.
@@ -105,9 +132,11 @@ Each part is useful without the next. Parts 1 and 2 don't need each other.
 ## Part 4: test again
 App Builder already has prompt tests: six app ideas, and a runner that marks the replies (`app-builder/tests/evals/`). They read each app and run it for one second, but press nothing, so they'd miss both hidden faults here. ChatGPT wasn't one of the chats tried. Add these two ideas, and have the runner use each app with the check from part 1.
 
-Then, after part 1 and again after part 3: at least three ideas by hand, on a quick and a slower ChatGPT model and one other AI. For each, count lines not read, apps that work without repair, and repairs needed. Keep the replies as test files, with nothing personal in them.
+That's done, and there are nine ideas now.
 
-**If the app half still needs repairs most of the time,** fall back to two steps in the same window: site first, then the app, with the site's text in the second prompt.
+Then, before part 3 and again after it: at least three ideas by hand, on a quick and a slower ChatGPT model and one other AI. For each, count the apps that work after one **Copy errors for AI** (the target above). Keep the replies as test files, with nothing personal in them.
+
+**If most apps still don't work after one repair,** try the template idea above, or fall back to two steps in the same window: site first, then the app, with the site's text in the second prompt.
 
 ## What else it touches
 - **App Builder:** the tutorials site runs its own copy, so part 1 reaches lessons only when that's updated.
