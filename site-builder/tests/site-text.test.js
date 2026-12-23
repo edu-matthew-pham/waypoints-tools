@@ -31,6 +31,11 @@ test('the whole reply can be pasted: talk round it, a code block, and other peop
   assert.deepEqual(readSiteText('```\n# Site Cut off\n# Page Home\n- Heading 1: Hi').errors, [], 'a block that never closes');
   assert.equal(readSiteText('Hello\n```text\n' + onPage('- Buton to a.html: Go') + '\n```').errors[0].line, 5, 'the line’s number in what was pasted');
 });
+test('copied off the screen, with no code block: what the AI says after the site is left out, and it says so', () => {
+  const text = siteText(fromStarter('small-business')), lines = text.trimEnd().split('\n').length, { project, errors, notes } = readSiteText('- I made up the prices\n' + text + 'Add a photo of your hives.\n\nIs this helpful so far?');
+  assert.deepEqual(errors, []); assert.deepEqual(plain(project), plain(fromStarter('small-business'))); assert.equal(notes.length, 1); assert.equal(notes[0].line, lines + 2); assert.match(notes[0].message, /left out/);
+  assert.match(first('# Site A\n# Page Home\n- Paragraph: One\nand two\n- Paragraph: Three'), /^4: Each line starts with -/, 'a broken line in the middle is still a mistake');
+});
 test('after a row, a line further out is back on the page', () => {
   assert.deepEqual(shape(onPage('- Row', '  - Column', '    - Heading 2: In', '- Heading 2: Out')), [['row', 'column', 'heading', 'heading']]);
   assert.deepEqual(readSiteText(onPage('- Row', '  - Column', '- Heading 2: Out')).project.pages[0].children.map((n) => n.type), ['row', 'heading']);

@@ -18,7 +18,7 @@ first. Later it should also suit experienced developers who want a quick prototy
 | `plans/site-builder-levels-plan.md` | Showing only the parts a lesson needs. Built (0.32.0); `level:` in lessons waits for lesson changes |
 | `plans/site-builder-guided-tutorials-plan.md` | The lesson panel, ticks, guiding, link tests |
 | `plans/site-builder-top-bar-plan.md` | The top bar's menus, and App Builder's bar to match later. Built (0.34.0) |
-| `plans/site-builder-design-text-plan.md` | Create with text / AI, and the text format. Built (0.35.0); replies from real AI chats not tried yet |
+| `plans/site-builder-design-text-plan.md` | Create with text / AI, and the text format. Built (0.35.0); one real AI reply tried (ChatGPT, 23 Dec 2026) |
 | `plans/site-builder-layout.md` | What goes where on the screen, and why. Built |
 | `plans/site-builder-test-report-3.md` | 18 problems found in 0.28.0, and what became of each |
 | `WEBKIT-REPORT.md` (beside this file) | 0.29.0 tried in WebKit, the engine Safari uses |

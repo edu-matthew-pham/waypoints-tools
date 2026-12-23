@@ -36,14 +36,18 @@ function siteLines(text) {
   const blocks = []; let block = null;
   for (const l of all) if (/^\s*(```|~~~)/.test(l.words)) { if (block) blocks.push(block); block = block ? null : []; } else block?.push(l);
   if (block) blocks.push(block); // a reply that was cut off
-  const from = blocks.find((b) => b.some(isStart)) || all, at = from.findIndex(isStart);
-  return at < 0 ? [] : from.slice(at);
+  const inBlock = blocks.find((b) => b.some(isStart)), from = inBlock || all, at = from.findIndex(isStart);
+  if (at < 0) return { from: [], after: [] };
+  // Copied off the screen there's no code block, so what the AI says after the site comes too
+  const end = inBlock ? from.length : from.findLastIndex((l) => /^\s*(#|[-*•+]\s|\d+[.)]\s)/.test(l.words)) + 1;
+  return { from: from.slice(at, end), after: from.slice(end).filter((l) => l.words.trim()) };
 }
 
 export function readSiteText(text) {
-  const errors = [], notes = [], from = siteLines(text), links = [], lineOf = new Map();
+  const errors = [], notes = [], { from, after } = siteLines(text), links = [], lineOf = new Map();
   const raw = { tool: 'site-builder', version: VERSION, name: 'My site', look: { style: 'clean', colours: 'ocean', own: {} }, navbar: null, footer: null, pages: [] };
   if (!from.length) return { project: null, notes, errors: [{ line: 1, text: '', message: 'There’s no site here. It starts with a line like # Site My site, then # Page Home.' }] };
+  if (after.length) notes.push({ line: after[0].line, text: after[0].words.trim(), message: 'The words from here on come after the site, so they’re left out. If they belong to its last line, put them on the end of that line.' });
   let place = null, stack = [], page = null;
   for (const { words: full, line } of from) {
     const wrong = (message) => { errors.push({ line, text: full.trim(), message }); return null; };
