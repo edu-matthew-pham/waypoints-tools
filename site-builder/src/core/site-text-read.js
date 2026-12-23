@@ -39,7 +39,7 @@ function siteLines(text) {
   const inBlock = blocks.find((b) => b.some(isStart)), from = inBlock || all, at = from.findIndex(isStart);
   if (at < 0) return { from: [], after: [] };
   // Copied off the screen there's no code block, so what the AI says after the site comes too
-  const end = inBlock ? from.length : from.findLastIndex((l) => /^\s*(#|[-*•+]\s|\d+[.)]\s)/.test(l.words)) + 1;
+  const last = from.findLastIndex((l) => /^\s*(#|[-*•+]\s|\d+[.)]\s)/.test(l.words)), end = inBlock || /^\s*#/.test(from[last].words) ? from.length : last + 1;
   return { from: from.slice(at, end), after: from.slice(end).filter((l) => l.words.trim()) };
 }
 
