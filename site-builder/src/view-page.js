@@ -1,6 +1,7 @@
 // The read-only view for a shared link (index.html#view=…): shows the finished site full size in a sandboxed iframe
 // with no scripts, no forms sent, and no external fetches. A slim bar at the top always shows the site's name,
 // "Made with Site Builder", and a link to open an editable copy (#open=…). Never touches localStorage.
+import { blockedCss } from './core/custom-css.js';
 import { h } from './ui/dom.js';
 import { linesToText, pageHtml, siteCss, usedWebPictures } from './core/generate.js';
 import { followLink } from './core/pages.js';
@@ -81,7 +82,8 @@ export async function startView(code, { root = document.getElementById('app'), b
   // allow-same-origin lets the viewer switch pages and intercept clicks; without allow-scripts, allow-forms,
   // allow-popups or allow-top-navigation, nothing in the shared page can run scripts, submit forms or navigate away.
   const frame = h('iframe', { class: 'sb-view-frame', 'data-sb': 'view-frame', title: `${project.name || 'Shared site'} preview`, sandbox: 'allow-same-origin', srcdoc: frameSrcdoc(false) });
-  const wrap = h('div', { class: 'sb-view-root' }, bar, webBar, frame, note);
+  const cssIssue = blockedCss(project);
+  const wrap = h('div', { class: 'sb-view-root' }, bar, webBar, cssIssue && h('p', {class:'sb-view-web-bar'}, 'Your CSS is not shown: it tries to load a resource on line ' + cssIssue.line + '.'), frame, note);
   root.replaceChildren(wrap);
 
   let currentPage = project.pages[0], noteTimer = null;
@@ -125,7 +127,7 @@ export async function startView(code, { root = document.getElementById('app'), b
         }
       }
     }
-    styles[0].textContent = linesToText(siteCss(project));
+    styles[0].textContent = linesToText(siteCss(project, { preview: true }));
     styles[1].textContent = FRAME_EXTRA_CSS;
     doc.body.replaceChildren(...[...parsed.body.childNodes].map((n) => doc.importNode(n, true)));
     for (const img of [...doc.images]) {

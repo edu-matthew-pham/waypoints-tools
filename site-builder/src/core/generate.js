@@ -7,9 +7,10 @@ import { formatCredit, parseWebImageUrl } from './web-pictures.js';
 import { SOUNDS, soundNamed } from './sounds.js';
 import { tagsIn } from './check.js';
 import { contain } from './contain.js';
-import { isShared, walk, slug } from './tree.js';
+import { isShared, walk, slug, readClasses } from './tree.js';
 import { lookVars } from './looks.js';
 import { componentById, componentCss } from './components.js';
+import { blockedCss } from './custom-css.js';
 import { appBySlug, appPath } from './apps.js';
 
 const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
@@ -62,6 +63,15 @@ const TAGS = {
   },
 };
 
+// Append literal extra tokens to the actual outer element, including void and App tags.
+export function withClasses(tag, values) {
+  const classes = readClasses(values);
+  if (!classes.length) return tag;
+  if (/ class="[^"]*"/.test(tag)) return tag.replace(/ class="([^"]*)"/, (_, existing) => ' class="' + [...new Set([...existing.split(/\s+/), ...classes])].join(' ') + '"');
+  return tag.replace(/^<[^\s>]+/, '$& class="' + classes.join(' ') + '"');
+}
+export function partTag(node, project) { return withClasses(TAGS[node.type](node, project)[0], node.props.classes); }
+
 // ---- Pages written by hand ----
 export const isWritten = (page) => typeof page.html === 'string';
 // Which lines of the page are the student's: [first, one past the last], from 0
@@ -112,8 +122,9 @@ export function pageHtml(page, project = { name: '', pages: [page] }) {
   const nodes = (list, depth) => list.forEach((n) => {
     const from = lines.length, t = TYPES[n.type], comp = n.props.component && componentById(project, n.props.component);
     const name = comp ? `My component: ${comp.name}` : t.component ? `Component: ${t.component}${isShared(n) && project.pages.length > 1 ? ' (the same on every page)' : ''}` : t.comment;
-    const [open, text, close] = TAGS[n.type](n, project);
-    if (name) { put(0, ''); put(depth, `<!-- ${name} -->`, n.id); }
+    const [tag, text, close] = TAGS[n.type](n, project);
+    const open = withClasses(tag, n.props.classes);
+    if (name) { put(0, ''); put(depth, `<!-- ${name.replace(/--/g, "- -").replace(/</g, "&lt;")} -->`, n.id); }
     if (n.type === 'navbar') { put(depth, open, n.id); menuLines(project, page, n).forEach((l) => put(depth + 1, l, n.id)); put(depth, close, n.id); }
     else if (n.type === 'image' && imageCredit(n)) {
       put(depth, open, n.id);
@@ -470,7 +481,7 @@ export function cssNews(before, after) {
 }
 
 // Lines of { text, types } (types: what in the outline that line styles; empty for the theme and whole-page rules).
-export function siteCss(project) {
+export function siteCss(project, { preview = false, paused = false } = {}) {
   const nodes = everything(project);
   const lines = [];
   const put = (css, types = []) => { if (lines.length) lines.push({ text: '', types: [] }); css.split('\n').forEach((text) => lines.push({ text, types })); };
@@ -484,6 +495,10 @@ export function siteCss(project) {
     const css = componentCss(c);
     if (css && nodes.some((n) => n.props?.component === c.id)) put(css, [c.baseType]);
   }
+  if (project.customCss?.trim() && (!preview || (!paused && !blockedCss(project)))) {
+    lines.push({ text: '', types: [] });
+    project.customCss.split('\n').forEach((text, i) => lines.push({ text, types: [], custom: i + 1 }));
+  }
   return lines;
 }
 
@@ -491,6 +506,8 @@ export const linesToText = (lines) => lines.map((l) => l.text).join('\n') + '\n'
 
 // Everything in the exported website that's text: [{ name, text }]
 export function siteFiles(project) {
+  const issue = blockedCss(project);
+  if (issue) throw new Error('Your CSS, line ' + issue.line + ': ' + issue.message);
   const pictures = [...allPictures(project)].filter((id) => Object.hasOwn(PICTURES, id));
   return [
     ...project.pages.map((p) => ({ name: p.file, text: linesToText(pageHtml(p, project).lines) })),

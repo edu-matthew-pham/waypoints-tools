@@ -81,7 +81,7 @@ export function mountPreview(area, { onExample }) {
     boxListeners.forEach((fn) => fn(boxes));
   } }, 'Boxes');
   widths = h('div', { class: 'views widths', role: 'group', 'aria-label': 'Width' }, Object.entries(WIDTHS).map(([id, [text]]) => h('button', { 'data-width': id, 'aria-pressed': String(id === 'full'), onclick: () => setWidth(id) }, text)));
-  const look = h('button', { 'data-do': 'look', title: 'Style and colours for the whole site', onclick: () => { openSettings('site'); const now = document.querySelector('.props [name=style]:checked'); now?.focus({ preventScroll: true }); now?.closest('fieldset').scrollIntoView(); } }, 'Style');
+  const look = h('button', { 'data-do': 'look', title: 'Style and colours for the whole site', onclick: () => { openSettings('site'); const now = document.querySelector('.props .css-fold summary') || document.querySelector('.props [name=style]:checked'); now?.focus({ preventScroll: true }); now?.closest('fieldset,details')?.scrollIntoView({block:'start'}); } }, 'Style');
   howTo = h('span', { class: 'hint' });
   area.append(pageTabs(), h('div', { class: 'viewbar' }, toggle, boxesToggle, look, widths, howTo), scroller);
   dragFrom(cover, (e) => {
@@ -155,7 +155,7 @@ export function renderPreview() {
     a.dataset.sound = soundNamed(a.getAttribute('src') ?? a.querySelector('source')?.getAttribute('src'), state.project.sounds) || '';
     a.removeAttribute('src'); a.removeAttribute('autoplay'); a.querySelectorAll('source').forEach((s) => s.remove());
   }
-  styles[0].textContent = linesToText(siteCss(state.project));
+  styles[0].textContent = linesToText(siteCss(state.project, { preview: true, paused: state.pausedCssKey === state.key }));
   // an empty container has no height to point at, so while outlines show it gets some (here only, never in the code)
   styles[1].textContent = '.app-placeholder, .app-frame-empty { display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--text); opacity: .75; box-sizing: border-box; } .web-img-placeholder { display: grid; place-items: center; min-height: 6rem; padding: 1rem; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius); background: var(--soft); color: var(--text); opacity: .85; font-size: .9rem; box-sizing: border-box; }';
   if (outlinesOn() && !using()) styles[1].textContent += '.hero:empty, .text-section:empty, .card-row:empty, .card:empty, .gallery:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }';

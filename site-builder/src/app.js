@@ -1,4 +1,6 @@
 // Site Builder's page: the top bar, and the outline, preview, properties and code kept in step.
+import { blockedCss } from './core/custom-css.js';
+import { expandCss } from './ui/css-editor.js';
 import { h } from './ui/dom.js';
 import { focusPicked, renderOutline } from './ui/outline.js';
 import { mountPictureDrop } from './ui/drop-picture.js';
@@ -40,7 +42,15 @@ async function fetchAppPlayerJs() {
   return cachedPlayerJs;
 }
 
+function allowCssDistribution() {
+  const issue = blockedCss(state.project);
+  if (!issue) return true;
+  say('Your CSS, line ' + issue.line + ': ' + issue.message + ' Fix it before sharing or exporting.');
+  expandCss(issue);
+  return false;
+}
 async function exportSite() {
+  if (!allowCssDistribution()) return;
   const files = siteFiles(state.project).map((f) => ({ name: f.name, bytes: new TextEncoder().encode(f.text) }));
   let missing = 0;
   for (const u of usedUploads(state.project)) {
@@ -114,7 +124,7 @@ const LOOK = 'site-builder.reading';
 const LOOKS = [['', 'Standard'], ['large', 'Easier reading'], ['large cream', 'Easier reading, on cream']];
 const look = (v) => { document.documentElement.className = LOOKS.some(([k]) => k === v) ? v : ''; };
 const reportProblem = reporter({ tool: 'Site Builder', version: VERSION, attribute: 'data-do', lesson: reportLesson,
-  share: async () => canShareByLink(state.project) && 'https://tools.learningwaypoints.com/site-builder/#open=' + await encodeSite(state.project) });
+  share: async () => !blockedCss(state.project) && canShareByLink(state.project) && 'https://tools.learningwaypoints.com/site-builder/#open=' + await encodeSite(state.project) });
 const options = menuButton('options', 'Options', 'How Site Builder looks. It never changes your page.', () => [h('h2', {}, 'Text in Site Builder'),
   ...LOOKS.map(([v, t]) => item({ role: 'menuitemradio', 'data-reading': v, 'aria-checked': String(document.documentElement.className === v), onclick: () => { look(v); try { localStorage.setItem(LOOK, v); } catch { /* this visit only */ } } }, t)), h('hr'), h('h2', {}, 'Typing HTML'), item({ role: 'menuitemcheckbox', 'data-do': 'end-tags', 'aria-checked': String(wants()), onclick: () => want(!wants()) }, 'Add end tags for me'),
   ...(tipsOffered() ? [h('hr'), h('h2', {}, 'Tips'),
@@ -134,7 +144,7 @@ const create = menuButton('create', 'Create', 'Ways to start a site', () => [
   item({ 'data-do': 'templates', onclick: openTemplates }, h('span', {}, 'Templates'), h('small', {}, 'Finished sites to explore or change')),
   item({ 'data-do': 'ai', onclick: openAi }, h('span', {}, 'Create with text / AI'), h('small', {}, 'Describe a site, then paste the reply'))], { atEnd: true });
 const share = menuButton('share', 'Share', 'Share a link or export the finished website', () => [
-  item({ 'data-do': 'share-link', title: 'One link to view, or open a copy', onclick: () => openShare({ onExport: exportSite, onSave: () => save() }) }, 'Share by link…'),
+  item({ 'data-do': 'share-link', title: 'One link to view, or open a copy', onclick: () => { if (allowCssDistribution()) openShare({ onExport: exportSite, onSave: () => save() }); } }, 'Share by link…'),
   item({ 'data-do': 'export', title: 'The finished website: HTML, CSS and pictures, as a zip. It can’t be opened here again; use Save for that.', onclick: exportSite }, 'Export website')], { atEnd: true });
 share.querySelector('button').classList.add('main-button');
 app.append(
@@ -161,7 +171,7 @@ function render(what) {
   const ai = shows(state.set, 'ai', { locked: state.locked, lesson: inLesson });
   if (aiSlot.hidden === ai || !aiSlot.isConnected) { aiSlot.hidden = !ai; aiSlot.replaceChildren(...(ai ? [create] : [])); if (ai) templates.remove(); else aiSlot.after(templates); }
   if (what === 'message' || what === 'saved') return;
-  if (what === 'set') { renderOutline(); renderPreview(); renderProps(true); return; }
+  if (what === 'set') { renderOutline(); renderPreview(); renderProps(true); renderPanels(); return; }
   app.dataset.view = state.view; // everything, only the code, or only the page
   if (what === 'view') { renderPreview(); renderPanels(); showPicked(); return; }
   if (what === 'project' || what === 'page') { app.classList.toggle('by-hand', isWritten(page())); renderWrite(); renderPreview(); renderPanels(); }

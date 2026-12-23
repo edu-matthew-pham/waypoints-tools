@@ -9,7 +9,7 @@ A tool for making small websites from parts, where the HTML and CSS are always i
 Builder's sister tool: App Builder is for input, logic and data; Site Builder is for structure, pages and design. Beginners come
 first. Later it should also suit experienced developers who want a quick prototype.
 
-- **Release:** 0.44.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
+- **Release candidate:** 0.45.0 (custom CSS branch, not live). Last live release: 0.44.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
 - **How it works:** `README.md`. **What each version added:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/site-builder/`. How to write one: `roadmap/site-builder-lessons.md` there.
 
@@ -28,6 +28,7 @@ first. Later it should also suit experienced developers who want a quick prototy
 | `plans/edit-an-app-plan.md` | Changing an app that's in a site. Step 1 (0.39.1), Step 2 Replace (0.42.0) and Step 3 Edit in App Builder / Download to edit (0.44.0, `src/ui/app-field.js`) are built |
 | `plans/site-builder-web-pictures-plan.md` | Pictures from the web (Pics4Learning & Openverse finder, web link pasting with required credit, Outline badge, `?web-pictures=` teacher setting, `#view=` opt-in). Built in 0.40.0 |
 | `plans/site-builder-share-link-plan.md` | Share menu (`Share by link…` + `Export website`), `#view=` read-only page, `#open=` copy/starter links. Built in 0.38.0 |
+| `plans/custom-css-plan.md` | Your CSS release 1: whole-site CSS in Layout, saved format v12, safety and classes. Page/part scopes and AI are later. |
 | `WEBKIT-REPORT.md` (beside this file) | 0.29.0 tried in WebKit, the engine Safari uses |
 
 ## How it's put together
@@ -37,7 +38,7 @@ the project (JSON) ── src/core/tree.js, types.js
    └─ file.js, site-file.js ──> the saved file (.site.json, or .site.zip once there are uploads)
 ```
 - **The JSON is the only true record.** Code is made from it and never read back.
-- **`src/core/` has no DOM** and imports only itself, so it's tested in Node. `src/state.js` holds the open project, undo and autosave.
+- **`src/core/` has no DOM** and imports only itself (apart from the local css-tree parser in custom-css.js), so it's tested in Node. `src/state.js` holds the open project, undo and autosave.
   `src/ui/` draws. `src/app.js` joins them up.
 - **Change the project only through `commit()`** in `state.js`. It gives undo, autosave and redrawing. Views listen with `onChange`.
 - **A typed page is saved only as text.** To know what's inside what, use `structureOf` in `src/core/structure.js`. The typed outline and

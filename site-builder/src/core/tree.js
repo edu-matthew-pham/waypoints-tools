@@ -14,7 +14,7 @@ import { newLook, readLook } from './looks.js';
 import { COMPONENT_TYPES, readComponentLook } from './components.js';
 import { APP_DEVICES, APP_SLUG_RE } from './apps.js';
 
-export const VERSION = 11; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits. Older files still open.
+export const VERSION = 12; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -304,6 +304,15 @@ export function setProp(page, id, name, value) {
 }
 
 // A saved project, checked and tidied: unknown or misplaced parts are left out rather than breaking the page.
+// Class names are literal case-sensitive CSS identifiers in the supported authoring subset.
+export const CLASS_TOKEN = /^-?[A-Za-z_][A-Za-z0-9_-]*$/;
+export function readClasses(value) {
+  return Array.isArray(value) ? [...new Set(value.filter(x => typeof x === 'string' && CLASS_TOKEN.test(x)))] : [];
+}
+function readExtraClasses(raw, props) {
+  const classes = readClasses(raw?.classes);
+  if (classes.length) props.classes = classes;
+}
 const FORM_KINDS = new Set(['text', 'email', 'long']);
 function cleanTableProps(raw, props) {
   if (!Array.isArray(raw?.headers) || !raw.headers.length) return;
@@ -370,6 +379,7 @@ export function readProject(data) {
       if (f.kind === 'anchor') continue;
       props[f.name] = f.kind === 'html' ? v.replace(/\r\n?/g, '\n').slice(0, 50000) : words(n, f, v);
     }
+    readExtraClasses(n.props, props);
     if (n.type === 'footer') props.shared = '';
     return { type: n.type, props, ...(holds(n.type) ? { children: (Array.isArray(n.children) ? n.children : []).map((c) => cleanTemplate(c, n.type)).filter(Boolean) } : {}) };
   };
@@ -405,6 +415,7 @@ export function readProject(data) {
       if (f.kind === 'anchor' && v) anchors.add(v);
       props[f.name] = f.kind === 'html' ? v.replace(/\r\n?/g, '\n').slice(0, 50000) : words(n, f, v);
     }
+    readExtraClasses(n.props, props);
     if (typeof n.props?.component === 'string' && compById.get(n.props.component)?.baseType === n.type) props.component = n.props.component;
     return { id: freshId(n.id), type: n.type, props, ...(holds(n.type) ? { children: nodes(n.children, n.type, anchors) } : {}) };
   });
@@ -412,7 +423,7 @@ export function readProject(data) {
   const file = (p, i) => { const f = !i ? 'index.html' : /^[a-z0-9]+(-[a-z0-9]+)*\.html$/.test(p?.file) && p.file !== 'index.html' && !files.some((x) => x.file === p.file) ? p.file : fileFor(files, text(p?.name, '')); files.push({ file: f }); return f; };
   const text = (v, or) => (typeof v === 'string' ? v : or);
   const own = (list) => nodes(list, 'page', new Set()).filter((n) => !isShared(n)), one = (n, type) => { const [x] = n?.type === type ? nodes([n], 'page', new Set()) : []; return x && isShared(x) ? x : null; };
-  return linkShared({ tool: 'site-builder', version: VERSION, name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'), uploads, sounds, components, apps,
+  return linkShared({ tool: 'site-builder', version: VERSION, ...(typeof data.customCss === 'string' ? { customCss: data.customCss.replace(/\r\n?/g, '\n') } : {}), name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'), uploads, sounds, components, apps,
     pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: file(p, i), title: text(p?.title, 'My site'), ...(p?.menu === false ? { menu: false } : {}),
       ...(typeof p?.html === 'string' ? { html: p.html.replace(/\r\n?/g, '\n').slice(0, 200000), children: [] } : { children: own(p?.children) }) })) });
 }
