@@ -4,6 +4,7 @@
 import { h, onDoubleTap } from './dom.js';
 import { isWritten, linesToText, pageHtml, sentence, siteCss } from '../core/generate.js';
 import { pictureNamed } from '../core/pictures.js';
+import { webImageAllowed, webImgCsp } from '../core/web-pictures.js';
 import { soundNamed } from '../core/sounds.js';
 import { pictureSrc, soundSrc, uploadBytes } from '../media.js';
 import { appBySlug, appFrameHtml } from '../core/apps.js';
@@ -37,10 +38,13 @@ let widths, sheet, showingPage = null;
 const using = () => state.view === 'preview' || isWritten(page());
 const outlinesOn = () => outlines && shows(state.set, 'outlines');
 
+const previewSrcdoc = (mode) => `<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webImgCsp(mode)}; style-src 'unsafe-inline'"><style></style><style></style></head><body></body></html>`;
+let frameWebMode = null;
+
 export function mountPreview(area, { onExample }) {
-  // (and nothing is fetched from anywhere: the preview can only show what's already here)
   // allow-same-origin lets the builder read the page; with no allow-scripts, nothing in the page can run
-  frame = h('iframe', { title: 'Preview of your page', sandbox: 'allow-same-origin', tabindex: '-1', srcdoc: '<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob:; style-src \'unsafe-inline\'"><style></style><style></style></head><body></body></html>' });
+  frameWebMode = state.webPictures;
+  frame = h('iframe', { title: 'Preview of your page', sandbox: 'allow-same-origin', tabindex: '-1', srcdoc: previewSrcdoc(frameWebMode) });
   box = h('div', { class: 'pickbox', hidden: true }, h('span', {}));
   marks = h('div', { class: 'marks' }); boxOverlay = h('div', { class: 'box-overlay', 'aria-hidden': 'true' }); liveApps = h('div', { class: 'live-apps' }); liveSounds = h('div', { class: 'live-apps', tabindex: '-1', onclick: (e) => e.stopPropagation() }); hint = h('div', { class: 'hintbox', hidden: true });
   onHoverRow((id) => {
@@ -104,6 +108,11 @@ function setWidth(id) {
   sheet.style.width = state.view === 'preview' ? WIDTHS[id][1] : ''; fit();
 }
 export function renderPreview() {
+  if (frame && frameWebMode !== state.webPictures) {
+    frameWebMode = state.webPictures;
+    frame.srcdoc = previewSrcdoc(frameWebMode);
+    return;
+  }
   const doc = frame.contentDocument, styles = doc?.head?.querySelectorAll('style');
   if (styles?.length !== 2) return;
   const html = new DOMParser().parseFromString(linesToText(pageHtml(page(), state.project).lines), 'text/html');
@@ -118,15 +127,37 @@ export function renderPreview() {
     el.replaceWith(ph);
   }
   html.querySelectorAll('script, iframe, frame, object, embed, link, meta, base').forEach((el) => el.remove()); // typed by hand: they'd do nothing here, or lead the preview elsewhere
-  for (const img of html.images) img.removeAttribute('srcset');
-  for (const img of html.images) img.setAttribute('src', pictureSrc(state.project, pictureNamed(img.getAttribute('src'), state.project.uploads)));
+  for (const img of [...html.images]) {
+    img.removeAttribute('srcset');
+    const raw = img.getAttribute('src') || '';
+    const named = pictureNamed(raw, state.project.uploads);
+    if (named) {
+      img.setAttribute('src', pictureSrc(state.project, named, state.webPictures));
+    } else if (/^(https?:)?\/\//i.test(raw)) {
+      const res = webImageAllowed(raw, state.webPictures);
+      if (res.ok) {
+        img.setAttribute('src', res.url);
+        img.setAttribute('referrerpolicy', 'no-referrer');
+        img.dataset.webImg = '1';
+      } else {
+        const ph = html.createElement('div');
+        ph.className = 'web-img-placeholder';
+        ph.dataset.webBlocked = '1';
+        const alt = (img.getAttribute('alt') || '').trim();
+        ph.textContent = alt ? `${alt} — ${res.problem}` : res.problem;
+        img.replaceWith(ph);
+      }
+    } else {
+      img.setAttribute('src', '');
+    }
+  }
   for (const a of html.querySelectorAll('audio')) { // what's drawn in the page can't play: drawLiveSounds puts one that can on top
     a.dataset.sound = soundNamed(a.getAttribute('src') ?? a.querySelector('source')?.getAttribute('src'), state.project.sounds) || '';
     a.removeAttribute('src'); a.removeAttribute('autoplay'); a.querySelectorAll('source').forEach((s) => s.remove());
   }
   styles[0].textContent = linesToText(siteCss(state.project));
   // an empty container has no height to point at, so while outlines show it gets some (here only, never in the code)
-  styles[1].textContent = '.app-placeholder, .app-frame-empty { display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--text); opacity: .75; box-sizing: border-box; }';
+  styles[1].textContent = '.app-placeholder, .app-frame-empty { display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--text); opacity: .75; box-sizing: border-box; } .web-img-placeholder { display: grid; place-items: center; min-height: 6rem; padding: 1rem; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius); background: var(--soft); color: var(--text); opacity: .85; font-size: .9rem; box-sizing: border-box; }';
   if (outlinesOn() && !using()) styles[1].textContent += '.hero:empty, .text-section:empty, .card-row:empty, .card:empty, .gallery:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }';
   // something with no words would vanish, so it says what it is (here only, too)
   if (!using()) styles[1].textContent += Object.entries({ 'h1:empty, h2:empty, h3': 'heading', p: 'paragraph', li: 'list item', a: 'link', '.custom-html': 'custom HTML' }).map(([sel, what]) => `${sel}:empty { min-height: 1.6em; } :is(${sel}:empty)::before { content: "Empty ${what}"; opacity: .5; }`).join(' ');
@@ -135,7 +166,25 @@ export function renderPreview() {
   const match = (els, nodes) => nodes.forEach((n, i) => { byElement.set(els[i], n.id); byId.set(n.id, els[i]); if (n.children) match(els[i].children, n.children); });
   match(doc.body.children, page().children); drawWords(edit?.id, true);
   empty.hidden = page().children.some((n) => !isShared(n)) || isWritten(page()) || state.view === 'preview';
-  for (const img of doc.images) if (!img.complete) img.onload = () => { fit(); showPicked(false); };
+  for (const img of [...doc.images]) {
+    if (!img.complete) img.onload = () => { fit(); showPicked(false); };
+    if (img.dataset.webImg === '1') {
+      const onBroken = () => {
+        if (!img.isConnected) return;
+        const ph = doc.createElement('div');
+        ph.className = 'web-img-placeholder';
+        ph.dataset.webBroken = '1';
+        const alt = (img.getAttribute('alt') || '').trim();
+        ph.textContent = (alt ? `${alt} — ` : '') + 'This web picture couldn’t load — the link may be broken or offline.';
+        const mappedId = byElement.get(img);
+        img.replaceWith(ph);
+        if (mappedId) { byElement.delete(img); byElement.set(ph, mappedId); byId.set(mappedId, ph); }
+        fit(); showPicked(false);
+      };
+      img.onerror = onBroken;
+      if (img.complete && img.naturalWidth === 0) onBroken();
+    }
+  }
   example.hidden = state.project.pages.length > 1; // it's a whole site, so it would take the other pages' place
   const alone = state.view === 'preview', to = alone ? WIDTHS[width][1] : '';
   toggle.hidden = using() || !shows(state.set, 'outlines'); boxesToggle.hidden = using() || !shows(state.set, 'boxes'); widths.hidden = !alone; if (sheet.style.width !== to) sheet.style.width = to; cover.classList.toggle('using', using()); cover.classList.remove('over-link');

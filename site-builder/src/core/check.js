@@ -11,6 +11,7 @@
 //   uploads, sounds: the student's own pictures and sounds, [{ file }]
 // The examples it was written for are in tests/mistakes.js, many of them from real beginners' pages.
 import { PICTURES, pictureNamed } from './pictures.js';
+import { DEFAULT_FREE_WEB_MODE, webImageAllowed } from './web-pictures.js';
 import { SOUNDS, soundNamed } from './sounds.js';
 
 export const DESCRIBE = 'Describe the picture'; // what a chosen picture's alt says until the student writes over it
@@ -33,7 +34,7 @@ export const endsItself = (name) => VOID.has(name), mayStayOpen = (name) => OPTI
 const andList = (names) => names.join(', ').replace(/, ([^,]*)$/, ' and $1');
 const tag = (n) => `<${n}>`;
 
-export function checkHtml(html, link, uploads = [], sounds = []) {
+export function checkHtml(html, link, uploads = [], sounds = [], webMode = DEFAULT_FREE_WEB_MODE) {
   const found = [], open = [], slipped = [], closed = [], told = new Set(); // open: tags waiting to be closed; closed: ones that were; slipped: ones closed by something round them; told: tips given
   const starts = [0]; for (let i = 0; i < html.length; i++) if (html[i] === '\n') starts.push(i + 1);
   const lineOf = (at) => { let a = 0, b = starts.length; while (b - a > 1) { const m = (a + b) >> 1; if (starts[m] <= at) a = m; else b = m; } return a + 1; };
@@ -279,7 +280,10 @@ export function checkHtml(html, link, uploads = [], sounds = []) {
     if (!('src' in t.attrs) || src === '') say(at, '<img> needs a src: the picture to show, like src="images/river.svg".');
     else if (src === undefined) { /* misspelt, and said so */ }
     else if (ON_COMPUTER.test(src)) say(at, 'This picture is on your own computer, so nobody else can see it. Use one from the images/ folder, like images/river.svg.');
-    else if (/^(https?:)?\/\//i.test(src)) say(at, 'Pictures from other websites don’t show in the preview yet. They will in your exported site.');
+    else if (/^(https?:)?\/\//i.test(src)) {
+      const res = webImageAllowed(src, webMode);
+      if (!res.ok) say(at, res.problem);
+    }
     else if (!pictureNamed(src, uploads)) {
       const like = nearlyNamed(src, [...(uploads || []).map((u) => u.file), ...READY]), f = say(at, `There’s no picture called ${src.slice(0, 40)}. ${otherPictures(src, uploads)}`), k = html.slice(at, t.end).indexOf(src);
       if (like && k > 0 && src) f.fix = [[at + k, at + k + src.length, `images/${like}`]];

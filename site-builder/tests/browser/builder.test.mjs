@@ -15,12 +15,12 @@ const URL_ = 'http://127.0.0.1:8124/site-builder/'; // never contacted: answered
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 after(() => browser.close());
 
-async function open({ folded = false, example = false, view = [1366, 768] } = {}) {
+async function open({ folded = false, example = false, view = [1366, 768], query = '' } = {}) {
   const ctx = await browser.newContext({ viewport: { width: view[0], height: view[1] }, acceptDownloads: true });
   await ctx.route(URL_ + '**', (r) => r.fulfill({ contentType: 'text/html', body: HTML }));
   const p = await ctx.newPage();
   p.errors = []; p.on('pageerror', (e) => p.errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && p.errors.push(m.text()));
-  await p.goto(URL_);
+  await p.goto(URL_ + query);
   if (example) await p.click('[data-do=example]');
   if (!folded) await p.click('[data-do=fold-all]'); // most tests read the whole outline
   return p;
@@ -660,7 +660,8 @@ test('writing: the letters sit exactly under the caret, keys, undo in steps, and
 });
 
 test('nothing typed by hand can run, load from elsewhere, or break the preview', async () => {
-  const p = await write(), sent = new Set(), web = (r) => /^http/.test(r.url());
+  const p = await open({ query: '?web-pictures=off' }); await p.click('[data-do=write]');
+  const sent = new Set(), web = (r) => /^http/.test(r.url()) && !r.url().startsWith(URL_);
   p.on('request', (r) => web(r) && sent.add(r.url())); // ones the preview's own rule stops are reported too, as failed for that reason
   p.on('requestfailed', (r) => web(r) && r.failure().errorText === 'csp' && sent.delete(r.url()));
   await typing(p).fill(['<script>parent.hacked = 1</script><img src="x" alt="a" onerror="parent.hacked = 1"><svg onload="parent.hacked = 1"></svg>', '<iframe src="https://example.com"></iframe><meta http-equiv="refresh" content="0;url=https://example.com">',
