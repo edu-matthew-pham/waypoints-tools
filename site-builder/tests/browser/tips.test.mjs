@@ -56,28 +56,34 @@ test('a clean page stays quiet; all four tips appear, jump to their part, show i
     ['heading-level', 'link-text', 'image-alt', 'form-label'],
   );
 
-  // Clicking a tip selects its part and shows the inline tip in Settings
+  // Clicking a tip selects its part, focuses the matching Settings box, and shows the inline tip
   await p.click('.tips-list [data-tip-kind=link-text]');
+  assert.equal(await p.evaluate(() => document.activeElement?.getAttribute('name')), 'text');
   assert.match(await p.textContent('.prop-tip'), /Add words to this link/);
   // Fixing it clears the inline tip live while still focused in Settings
   await p.fill('.props [name=text]', 'More info');
   assert.equal(await p.locator('.prop-tip').count(), 0);
   assert.equal(await p.locator('.tips-list button').count(), 3);
 
-  // Fix heading level
-  await p.click('.tips-list [data-tip-kind=heading-level]');
+  // Keyboard activation (Enter) on a tip focuses its matching Settings box too
+  await p.focus('.tips-list [data-tip-kind=heading-level]');
+  await p.keyboard.press('Enter');
+  assert.equal(await p.evaluate(() => document.activeElement?.getAttribute('name')), 'level');
   assert.match(await p.textContent('.prop-tip'), /Use Level 2/);
   await p.selectOption('.props [name=level]', '2');
   assert.equal(await p.locator('.tips-list button').count(), 2);
 
-  // Fix image alt by marking decorative
+  // Fix image alt by marking decorative (focus lands in alt box first)
   await p.click('.tips-list [data-tip-kind=image-alt]');
+  assert.equal(await p.evaluate(() => document.activeElement?.getAttribute('name')), 'alt');
   assert.match(await p.textContent('.prop-tip'), /Just decoration/);
   await p.check('.props [name=decorative]');
   assert.equal(await p.locator('.tips-list button').count(), 1);
 
-  // Fix form label -> strip hides completely
-  await p.click('.tips-list [data-tip-kind=form-label]');
+  // Fix form label -> focuses the blank field label box, and strip hides once fixed
+  await p.focus('.tips-list [data-tip-kind=form-label]');
+  await p.keyboard.press('Enter');
+  assert.equal(await p.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Field 1 label');
   assert.match(await p.textContent('.prop-tip'), /Add a label to box 1/);
   await p.locator('.props .form-ed-row input[type=text]').first().fill('Your name');
   assert.equal(await p.isVisible('.tips-bar'), false);
@@ -133,4 +139,21 @@ test('tips are hidden during lessons by default, and shown when a lesson sets ti
     assert.deepEqual(p.errors, []);
     await ctx.close();
   }
+});
+
+test('activating a tip inside a folded card unfolds it in the outline and focuses its Settings box', async () => {
+  const p = await open();
+  await p.click('.tile[data-add=cards]');
+  // Open all, clear alt on first card's image, then fold all again
+  await p.click('[data-do=fold-all]');
+  await p.locator('.tree [data-tag=img]').first().click();
+  await p.fill('.props [name=alt]', '');
+  await p.click('[data-do=fold-all]');
+  assert.equal(await p.locator('.tree [data-tag=img]').count(), 0, 'image is folded away');
+
+  await p.click('.tips-list [data-tip-kind=image-alt]');
+  assert.ok((await p.locator('.tree [data-tag=img]').count()) >= 1, 'card unfolded in outline');
+  assert.equal(await p.evaluate(() => document.activeElement?.getAttribute('name')), 'alt', 'cursor is in Description box');
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
 });

@@ -115,6 +115,9 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.35.0** Create with text / AI: a **Create** menu with Templates and AI, only at Everything, never in a lesson or on a locked link. Copy a prompt into any
   AI chat, paste the reply, fix or copy back the lines that can't be read, look at each page, then make the site. New sites only, from the parts the templates
   use. The text is written and read by `src/core/site-text.js` and `site-text-read.js`; the prompt is `src/core/ai-prompt.js`.
+- **0.36.0** Accessibility tips (`src/core/tips.js`, `src/ui/tips.js`): calm, friendly tips on built pages for links or buttons with no words, form boxes with
+  no label, skipped heading levels and pictures with no description. Shown in a foldable strip under Outline (clicking or pressing Enter unfolds the part and puts
+  the cursor in the matching Settings box) and inline in Settings. Hidden during lessons unless a lesson sets `tips: true`, with **Hide** on the strip and a toggle in **Options**.
 
 ## Next (v1)
 - Read aloud
@@ -133,7 +136,8 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - Custom HTML follow-ups: a whole page with its `<head>` unlocked, and turning typed HTML into parts of the outline
 - Detailed theme settings in their own window: text, tint, line and link colours, text size, spacing, fonts
 - A light and dark switch for the finished site's visitors, as an advanced step (it needs a second set of colours and some JS)
-- Behaviour tab on `../event-core/`, extensions, accessibility tips, custom HTML, CSS and JS, design text
+- Form fields (*suggested*): dropdowns with choices, default values and optional grey hint text inside a box (note: grey hint text inside a box isn't a replacement for a label)
+- Behaviour tab on `../event-core/`, extensions, typed-page accessibility tips, custom HTML, CSS and JS, design text
 
 ## To decide
 - `<main>`: pages have no `<main>` element yet. Add it when navbar and pages arrive, as something shown in the outline?

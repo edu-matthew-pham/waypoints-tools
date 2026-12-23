@@ -1,9 +1,9 @@
 # Site Builder: Accessibility tips plan
 
 ## Where it's up to
-**Built on branch `site-builder-tips`, not merged yet (23 Dec 2026).**
-- Core (`src/core/tips.js` + `tests/tips.test.js`) and built-page UI (`src/ui/tips.js`, wired into `panels.js`, `props.js`, `app.js`, `lesson-steps.js`, `style.css`, plus `tests/browser/tips.test.mjs`) are implemented and tested.
-- Waiting for Matthew to try it and give the go-ahead before merging (and for `site-builder-ai` if it merges first, as both touch `src/app.js`).
+**Merged in 0.36.0 (23 Dec 2026).**
+- Core (`src/core/tips.js` + `tests/tips.test.js`) and built-page UI (`src/ui/tips.js`, wired into `panels.js`, `props.js`, `app.js`, `lesson-steps.js`, `style.css`, plus `tests/browser/tips.test.mjs`) are live.
+- Clicking or pressing Enter on a tip unfolds its part in Outline and puts the cursor straight into the matching Settings box.
 - Typed-page tips (empty links/buttons and unlabelled form boxes alongside `check.js`) are planned below, not built yet.
 
 ---
@@ -24,7 +24,7 @@ Give students calm, friendly accessibility tips as they build — saying **what 
    - **Left out:** colour contrast, because `src/core/looks.js` already guarantees readable text contrast and `props.js` already explains a low-contrast main colour under the picker.
 
 2. **Where they appear — both Outline strip and Settings (`src/ui/tips.js`):**
-   - **Foldable `💡` strip at the bottom of Outline** (open by default when there are tips; hidden completely at 0 tips; scrollable after ~3 rows). Clicking a tip picks that part (unfolding its card/gallery/hero if folded) and opens its Settings.
+   - **Foldable `💡` strip at the bottom of Outline** (open by default when there are tips; hidden completely at 0 tips; scrollable after ~3 rows). Clicking or pressing Enter on a tip picks that part (unfolding its card/gallery/hero if folded), opens its Settings, and puts the cursor directly into the matching Settings box (`alt`, `text`, `level`, or the first blank form label).
    - **Inline `💡` line at the top of Settings** for the picked part, clearing live as the student fixes it without losing focus.
    - **Same calm style as App Builder** (`sheet-hints.js` / `.ev-tip`): muted text, `💡` icon, never red/`⚠`, never in the top bar.
    - *Turned down:* top-bar badge (clutters the bar and feels like a mark); Settings-only (hides tips inside folded cards/heroes); Outline-only (loses the hint while editing the field); starting folded (beginners rarely click a folded bar to discover tips, and a clean page already takes 0 px).

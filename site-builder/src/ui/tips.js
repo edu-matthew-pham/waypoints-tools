@@ -40,6 +40,17 @@ export function mountTips(area) {
   area.append(box);
 }
 
+function focusTipField(kind) {
+  const root = propArea || document.querySelector('.props');
+  if (!root) return;
+  const field = kind === 'image-alt' ? root.querySelector('[name=alt]')
+    : kind === 'link-text' ? root.querySelector('[name=text]')
+    : kind === 'heading-level' ? root.querySelector('[name=level]')
+    : kind === 'form-label' ? ([...root.querySelectorAll('.form-ed-row input[type=text]')].find((i) => !i.value.trim()) || root.querySelector('.form-ed-row input[type=text]'))
+    : null;
+  if (field) { field.focus(); field.scrollIntoView({ block: 'nearest' }); }
+}
+
 export function renderTips() {
   if (!box) return;
   const tips = active() ? pageTips(page()) : [];
@@ -52,7 +63,7 @@ export function renderTips() {
       class: state.picked === t.id ? 'on' : null,
       'data-tip-id': t.id,
       'data-tip-kind': t.kind,
-      onclick: () => pick(t.id),
+      onclick: () => { pick(t.id); focusTipField(t.kind); },
     }, h('b', {}, t.where + ': '), t.text))));
 }
 

@@ -14,7 +14,7 @@ this file to `main`. Pull first.
 | **Lesson 1 review** (Claude) | New Lessons 1 and 2 are on the tutorials `main`, not published. Next: steps that work in any order, plus what Matthew found trying them (list in `roadmap/site-builder-lesson-review.md`, waypoints-tutorials) | `site-builder-any-order`, in both repos | "Done" will mean the code is right. New messages for HTML slips. It also changes "Press Open" to **File**, then **Open**, in the lesson panel and the *Your page* teacher notes |
 | **AI and text** (Claude) | **Create with text / AI** is merged (0.35.0). Nothing in progress | | **Templates is in a Create menu** when Parts is at Everything, outside lessons. In a lesson it's a button. Browser tests reach the menus with `tests/browser/top-bar.mjs` |
 | **HTML to parts** (Gemini, was levels) | The converter is built. The note is next, in its own file. The button waits for Lesson 1's fixes | `site-builder-html-to-parts` | It will add **Turn into parts** to a typed page's settings, and a note after it's used |
-| **Tips** (Gemini, was Safari) | Built, merged with 0.35.0, plan saved (`plans/site-builder-tips-plan.md`), pushed for Matthew to try. Next (waiting on orchestrator/Matthew): focus the matching Settings box on tip click; later Form ideas noted (dropdowns, placeholder/default text) | `site-builder-tips` | Foldable strip under Outline + inline line in Settings, hidden in lessons unless `tips: true`, toggle in Options. Touches `src/app.js`, `src/style.css`, `src/ui/panels.js`, `src/ui/props.js`, `src/lesson-steps.js` |
+| **Tips** (Gemini, was Safari) | **Accessibility tips** merged (0.36.0). Nothing in progress | | Foldable strip under Outline (focuses matching Settings box on click/Enter) + inline line in Settings, hidden in lessons unless `tips: true`, toggle in Options |
 | **Lessons** (Gemini) | Paused. Automatic ticks for *What's inside a component?* are done, not merged | `site-builder-lessons-2-4-ticks` in waypoints-tutorials | Lessons are being redesigned. Read `roadmap/site-builder-lesson-review.md` there before writing or changing one |
 | **Share by link** (Gemini) | Plan pushed. Building new files only (`src/core/share-link.js`, `src/view-page.js` and tests); not touching `app.js`, `state.js`, `style.css` or top bar yet | `site-builder-share-link` | When wired up later, **Export website will move into a Share menu** (matching App Builder) |
 
@@ -36,6 +36,7 @@ Whoever merges next takes the next version number.
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again.
 
 ## Merged lately
+- **0.36.0:** Accessibility tips under Outline and in Settings, hidden in lessons unless `tips: true`, with a toggle in **Options**.
 - **0.35.0:** Create with text / AI.
 - **0.34.0:** the top bar. New, Open and Recent are in **File**, easier reading is in **Options**, and Parts is in the bar.
 - **0.33.0:** the lesson panel beside the code, steps that tick part by part, one thing pointed at a time, and new messages for HTML mistakes.
