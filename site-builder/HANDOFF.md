@@ -149,7 +149,7 @@ The copies in `tests/lessons/` mean the tests don't need the internet. `type-you
 
 ## What's left
 **From the lesson review** (`roadmap/site-builder-lesson-review.md` in the tutorials repo has every decision and why)
-- **Built on the branch `site-builder-lesson-1`** as 0.33.0, with the first two lessons on the tutorials branch `site-builder-first-page`. Matthew tries it before it's merged.
+- **Merged 23 Dec 2026** as 0.33.0. The first two lessons are on the tutorials `main`, not published yet: Matthew publishes once, after the top bar (0.34.0).
 - **Merge the tool first.** The new lessons won't open in an older one.
 - **Next:** **Show me** on open steps, **Same as page name** for the browser tab, exact typing with **Put this in**, then the panel's consistency with App Builder's.
 

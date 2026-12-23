@@ -11,14 +11,14 @@ this file to `main`. Pull first.
 ## Who's changing what
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
-| **Lesson 1 review** (Claude) | New Lessons 1 and 2, and their tool changes, as 0.33.0. Matthew is trying it | `site-builder-lesson-1`; lessons on `site-builder-first-page` in waypoints-tutorials | The **lesson panel moves to the left**, beside the code, with a button to swap sides. Steps tick themselves part by part. Guiding rings one thing at a time. New messages for HTML mistakes |
+| **Lesson 1 review** (Claude) | 0.33.0 and new Lessons 1 and 2 are **merged, not published**. Small fixes next, as Matthew finds them | New branch for each fix | The **lesson panel is on the left**, beside the code, with a button to swap sides. Steps tick themselves part by part. Guiding rings one thing at a time. New messages for HTML mistakes. Still to change with the File menu: "Press Open" in `src/ui/lesson-card.js` |
 | **Top bar** (Claude) | New top bar as 0.34.0, then the AI button | `site-builder-top-bar` | **New, Open and Recent move into a File menu.** Easier reading moves into **Options**. Save, Undo, Redo, Templates and Export website stay as buttons. **Parts** (the levels switch) moves from Add to the top bar |
 | **HTML to parts** (Gemini, was levels) | Plan only: a button that turns a typed page into parts | None yet | It will add a button to a typed page's settings, and a note after it's used. Not being built until the two above are merged |
 | **Tips** (Gemini, was Safari) | Accessibility tips. The core is done, and a mock-up is next | `site-builder-tips` | Bring in `main` before changing the screen. Don't put anything in the top bar |
 | **Lessons** (Gemini) | Paused. Automatic ticks for *What's inside a component?* are done, not merged | `site-builder-lessons-2-4-ticks` in waypoints-tutorials | Lessons are being redesigned. Read `roadmap/site-builder-lesson-review.md` there before writing or changing one |
 
 ## Merge order
-1. **Lesson 1's tool changes** (0.33.0), then its lessons.
+1. ~~Lesson 1's tool changes (0.33.0), then its lessons.~~ Merged 23 Dec.
 2. **The top bar** (0.34.0), then the words "Press **New**" in the other three lessons.
 3. **Tips**, once Matthew has agreed to the mock-up.
 
@@ -34,5 +34,6 @@ Then one publish of the tutorials, when Matthew says so.
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again.
 
 ## Merged lately
+- **0.33.0:** the lesson panel beside the code, steps that tick part by part, one thing pointed at a time, and new messages for HTML mistakes.
 - **0.32.0:** levels (Basics, Components, Layout, Everything).
 - **0.31.0 and after:** guiding for Lesson 1's *Build your page*, and fixes for Safari and touch screens.
