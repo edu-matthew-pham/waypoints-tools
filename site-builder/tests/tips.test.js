@@ -68,7 +68,7 @@ test('skipped heading levels get a tip, while stepping back up does not', () => 
   assert.equal(tips.length, 1);
   assert.equal(tips[0].id, 'h3');
   assert.equal(tips[0].kind, 'heading-level');
-  assert.match(tips[0].text, /Use Level 2/);
+  assert.match(tips[0].text, /Use Level 2 here: heading levels show what belongs under what, not how big the words are\./);
 
   // A page starting with Level 2 (the default new Heading) is not flagged
   assert.deepEqual(pageTips(page(

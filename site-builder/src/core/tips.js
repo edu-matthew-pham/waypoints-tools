@@ -63,7 +63,7 @@ export function pageTips(page) {
           id,
           kind: 'heading-level',
           where: describe(node),
-          text: `Use Level ${prevHeading + 1} for this heading so the outline doesn’t skip a level.`,
+          text: `Use Level ${prevHeading + 1} here: heading levels show what belongs under what, not how big the words are.`,
         });
       }
       if (level > 0) prevHeading = level;

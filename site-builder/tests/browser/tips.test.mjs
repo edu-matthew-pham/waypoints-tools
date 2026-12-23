@@ -109,3 +109,28 @@ test('Hide turns tips off, persists across reload, and Options turns them back o
   assert.deepEqual(p.errors, []);
   await p.context().close();
 });
+
+test('tips are hidden during lessons by default, and shown when a lesson sets tips: true', async () => {
+  const makeLesson = (extra = '') => JSON.stringify({
+    title: 'Try tips',
+    files: {
+      'lesson.md': `---\ntitle: Try tips\n---\n\n## Build\n\n\`\`\`step\ntool: { name: site-builder${extra} }\n\`\`\`\n\nAdd a link.\n`,
+    },
+  });
+  for (const [label, extra, expected] of [['default lesson', '', false], ['lesson with tips: true', ', tips: true', true]]) {
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 650 } });
+    await ctx.route(URL_ + '**', (r) => r.fulfill({ contentType: 'text/html', body: HTML }));
+    await ctx.route('https://tutorials.learningwaypoints.com/**', (r) =>
+      r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: makeLesson(extra) }));
+    const p = await ctx.newPage();
+    p.errors = []; p.on('pageerror', (e) => p.errors.push(e.message));
+    await p.goto(URL_ + '?lesson=code/site-builder/try-tips');
+    await p.waitForSelector('.step h2');
+    await p.click('.tile[data-add=link]'); await p.keyboard.press('Escape');
+    await p.fill('.props [name=text]', '');
+    assert.equal(await p.isVisible('.tips-bar'), expected, label + ' strip');
+    assert.equal(await p.locator('.prop-tip').count(), expected ? 1 : 0, label + ' inline tip');
+    assert.deepEqual(p.errors, []);
+    await ctx.close();
+  }
+});

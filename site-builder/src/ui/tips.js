@@ -2,15 +2,22 @@
 // Tips are friendly and never block anything. Shown by default; students can hide them here or in Options.
 import { h } from './dom.js';
 import { pageTips } from '../core/tips.js';
-import { page, pick, pickedNode, say, state } from '../state.js';
+import { inLesson, page, pick, pickedNode, say, state } from '../state.js';
 
 const KEY = 'site-builder.tips';
-let on = true;
+let on = true, lessonTips = false;
 try { on = localStorage.getItem(KEY) !== 'off'; } catch { /* on */ }
 
 let box, count, list, propArea = null;
 
+export const tipsOffered = () => !inLesson || lessonTips;
 export const tipsOn = () => on;
+const active = () => on && tipsOffered();
+export function allowLessonTips(allow) {
+  lessonTips = !!allow;
+  renderTips();
+  if (propArea) syncPropTip(propArea, pickedNode()?.id ?? null);
+}
 export function setTipsOn(next, { quiet = false } = {}) {
   on = !!next;
   try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { /* this visit only */ }
@@ -35,7 +42,7 @@ export function mountTips(area) {
 
 export function renderTips() {
   if (!box) return;
-  const tips = on ? pageTips(page()) : [];
+  const tips = active() ? pageTips(page()) : [];
   box.hidden = !tips.length;
   if (!tips.length) return list.replaceChildren();
   count.textContent = tips.length === 1 ? '1 tip for this page' : `${tips.length} tips for this page`;
@@ -53,7 +60,7 @@ export function renderTips() {
 export function syncPropTip(area, id) {
   propArea = area;
   const old = area.querySelector(':scope > .prop-tip');
-  const tip = on && id ? pageTips(page()).find((t) => t.id === id) : null;
+  const tip = active() && id ? pageTips(page()).find((t) => t.id === id) : null;
   if (!tip) { old?.remove(); return; }
   if (old) {
     old.dataset.tipKind = tip.kind;
