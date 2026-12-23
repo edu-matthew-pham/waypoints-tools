@@ -4,9 +4,9 @@
 shows. Everything marked *suggested* is advice he hasn't settled.
 
 ## Where it's up to (23 Dec 2026)
-- **Done:** this plan, and two templates written out as text by hand to find what's hard to describe.
-- **Not started:** any code. Matthew sees a mock-up first.
-- **Waits for:** levels (branch `site-builder-levels`), which keeps the button's place.
+- **Built:** steps 1 to 3 below, and merged as 0.35.0 (23 Dec 2026).
+- **Started:** step 4, replies from real AI chats. One ChatGPT reply (a one-page site) read with no mistakes. Copied without its code block, the AI's last sentence stopped it; that's now left out with a note. Other AI chats and sites with several pages haven't been tried.
+- **Changed while building:** clicking a line's number goes to that line in the box; the learning note goes once a site is ready, to make room for the pages.
 
 ## What it is
 You describe a site, copy a prompt into any AI chat, and paste the reply back. Site Builder reads it and makes an ordinary site from ordinary

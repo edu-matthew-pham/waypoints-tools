@@ -2,7 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { fromFile } from './top-bar.mjs';
+import { fromCreate, fromFile } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -18,7 +18,7 @@ const start = async () => {
 const go = async (p, url) => { await p.goto(url); await p.waitForSelector(url === TOOL ? '.tree' : '.step h2'); };
 const recent = async (p) => { await p.click('[data-do=file]'); const l = await p.$$eval('[data-recent]', (b) => b.map((x) => x.textContent.split(' · ')[0])); await p.keyboard.press('Escape'); return l; };
 const heading = async (p, words) => { await p.click('.tile[data-add=heading]'); await p.keyboard.type(words); await p.keyboard.press('Escape'); };
-const template = async (p, i) => { await p.click('[data-do=templates]'); await p.locator('.template button').nth(i).click(); };
+const template = async (p, i) => { await fromCreate(p, 'templates'); await p.locator('.template button').nth(i).click(); };
 const says = (p) => p.textContent('.message'), page = (p) => p.frameLocator('.sheet iframe').first(), words = (p, s) => page(p).locator(s).allTextContents();
 const twice = async (p, sel) => { const f = await p.locator('.sheet iframe').first().boundingBox(), r = await page(p).locator(sel).first().evaluate((e) => { const b = e.getBoundingClientRect(); return [b.x + 20, b.y + b.height / 2]; }); await p.mouse.dblclick(f.x + r[0], f.y + r[1]); };
 
@@ -27,7 +27,7 @@ test('looking through every template, refreshing as they go, never pushes out th
   for (let i = 0; i < 6; i++) { await template(p, i); if (i % 2) await go(p, TOOL); }
   for (let i = 0; i < 6; i++) await template(p, i % 2);
   assert.deepEqual(await recent(p), ['My siteMy real work']); assert.doesNotMatch(await says(p), /in Recent/);
-  const hint = async () => { await p.click('[data-do=templates]'); const t = await p.textContent('.window .hint'); await p.click('[data-do=close-templates]'); return t; };
+  const hint = async () => { await fromCreate(p, 'templates'); const t = await p.textContent('.window .hint'); await p.click('[data-do=close-templates]'); return t; };
   assert.doesNotMatch(await hint(), /Recent/); await heading(p, 'Mine now'); assert.match(await hint(), /goes into Recent/); await template(p, 3); assert.match(await says(p), /The site you had is in Recent/); assert.equal((await recent(p)).length, 2); // changed, so it's theirs
   await fromFile(p, 'new'); await p.click('[data-do=example]'); await fromFile(p, 'new'); assert.equal((await recent(p)).length, 2);
   await p.click('[data-do=undo]'); assert.match((await words(p, 'h1'))[0], /Bush Club/); assert.deepEqual(errors, []);

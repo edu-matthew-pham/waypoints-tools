@@ -51,6 +51,8 @@ test('every name a lesson can use for a button is on a real one', async () => {
   const src = readFileSync(fileURLToPath(new URL('../../src/ui/lesson-buttons.js', import.meta.url)), 'utf8'), names = [...src.match(/new Set\(\[([\s\S]*?)\]\)/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]), seen = new Set(), p = await open(TOOL);
   const look = async () => { for (const t of await p.$$eval('button', (l) => l.map((b) => b.textContent.trim()))) seen.add(t); };
   await look(); await p.click('[data-do=example]'); await p.click('.tree [data-tag="section.hero"]'); await look(); await p.click('.tile[data-add=image]'); await look(); await p.click('[data-do=preview]'); await look(); await p.click('[data-do=preview]'); await p.click('[data-do=add-page]'); await look(); await p.click('[data-do=write]'); await look(); await p.context().close();
+  // Templates is a button of its own in a lesson; elsewhere it's inside Create
+  const q = await open(LINK); await q.waitForSelector('.step h2'); for (const t of await q.$$eval('.top button', (l) => l.filter((b) => b.offsetParent).map((b) => b.textContent.trim()))) seen.add(t); await q.context().close();
   assert.deepEqual(names.filter((n) => !seen.has(n)), []); assert.ok(names.length > 20);
 });
 
