@@ -12,7 +12,7 @@ this file to `main`. Pull first.
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
 | **Lesson 1 review** (Claude) | 0.36.2 and its lessons are **merged, not published**. Next: the three later lessons, with Matthew | New branch for each job | "Done" means the code is right, and is live while the step is open. End tags are added as they type, with a switch in **Options**. **Where could it go?** replaces **See in outline**. **Choose image…** is beside the code |
-| **AI and text** (Claude) | The site and app AI plan (`plans/site-and-app-ai-plan.md`): part 1 is merged (App Builder 2.8.9 to 2.9.1, and 2.9.3). Nothing in progress. Next: try the 2.9.3 prompt in ChatGPT, then part 3 | | **Templates is in a Create menu** when Parts is at Everything, outside lessons. In a lesson it's a button. Browser tests reach the menus with `tests/browser/top-bar.mjs` |
+| **AI and text** (Claude) | The site and app AI plan (`plans/site-and-app-ai-plan.md`): part 1 is merged (up to App Builder 2.9.4). **Stopped, nothing in progress.** The App Builder prompt isn't being improved any more: the target is an app that works after one **Copy errors for AI**, which hasn't been tested yet. Part 3 waits for Matthew | | **Templates is in a Create menu** when Parts is at Everything, outside lessons. In a lesson it's a button. Browser tests reach the menus with `tests/browser/top-bar.mjs` |
 | **HTML to parts** (Gemini, was levels) | **Turn into parts** merged (0.37.0). Nothing in progress | | Button in typed page settings (`props.js`), summary note (`convert-note.js`), one-step Undo, hidden in lessons unless `turnIntoParts: true` |
 | **Tips** (Gemini, was Safari) | **Accessibility tips** merged (0.36.0). Nothing in progress | | Foldable strip under Outline (focuses matching Settings box on click/Enter) + inline line in Settings, hidden in lessons unless `tips: true`, toggle in Options |
 | **Ticks for *What's inside a component?*** (paused) | Done, not merged | `site-builder-lessons-2-4-ticks` in waypoints-tutorials | Lessons are being redesigned. Read `roadmap/site-builder-lesson-review.md` there before writing or changing one |
@@ -28,7 +28,7 @@ this file to `main`. Pull first.
 5. ~~Tips (0.36.0).~~ Merged 23 Dec.
 6. ~~Turn into parts (0.37.0). Share by link (0.38.0).~~ Merged 23 Dec.
 7. *Suggested:* the later lessons' tool changes (`site-builder-lesson-3`), then pictures from the web. Whichever is ready first.
-8. *Suggested:* the site and app AI plan. ~~Part 2 (0.36.1)~~ merged 23 Dec, and so is part 1. Part 3 can start, as nothing else is changing Settings but pictures.
+8. *Suggested:* the site and app AI plan. ~~Part 2 (0.36.1)~~ merged 23 Dec, and so is part 1. Part 3 waits for Matthew, and for a test of the new target. When it starts, only pictures is also changing Settings.
 
 Whoever merges next takes the next version number.
 
