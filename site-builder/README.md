@@ -55,15 +55,17 @@ HTML blocks.
   (coloured by kind), its name, the first few words, and its tag in the code's own colours. Pictures show a small copy and
   their alt text, or "No description". Pointing at a row shows the thing in the preview.
 - **While dragging,** blue and dashed is what's moving, green is where it lands, in the outline and the preview at once.
-- **Edit, Code, Preview** (top bar): everything, only the code, or only the page as a visitor uses it, at full, tablet or phone
-  width. **Hide code** is for when the code is too much in Edit. **Easier reading** makes the builder's text larger with more space, on cream if they
-  like; it never changes the student's page.
+- **The top bar** is for the whole site. **File** has New, Open, Save as (in Chrome and Edge, once there's a file to save beside) and the recent
+  sites. **Save, Undo and Redo** are buttons. **Parts** sets how much is shown (`src/core/levels.js`). **Options** has easier reading: larger builder
+  text with more space, on cream if they like; it never changes the student's page. App Builder's bar will follow the same plan
+  (`plans/site-builder-top-bar-plan.md`).
+- **Preview**, by the page tabs, shows the page as a visitor uses it, at full, tablet or phone width. **Full screen**, on the Code tab, shows only the code.
 - In the preview, dashed **outlines** show the containers (the button above turns them off), and **Boxes** shows computed margin, padding, content size and Grid/Flex tracks alongside a read-only **Box model (px)** diagram in Settings. Drag a container by its name, or point
   at a gap and press **+** to add something exactly there.
 - Move with the arrows above the outline, or with **Shift + an arrow key**: up, down, in (→) and out (←).
   Arrow keys alone walk the outline. Delete removes, Enter goes to the properties, Ctrl + Z undoes.
 - Picking in the outline, the preview or the code marks the same thing in all three.
-- The site is kept in this browser (localStorage), and **Recent** holds the last five you had open. If two tabs are
+- The site is kept in this browser (localStorage), and **Recent**, in the File menu, holds the last five you had open. If two tabs are
   open, the one saved over goes into Recent.
 - **Save** writes an editable file (`bush-club.site.json`). In Chrome and Edge, saving again updates the same file; other
   browsers download one each time. **Open** reads it back, and says why if a file can't be opened.
@@ -82,6 +84,7 @@ HTML blocks.
     src/core/generate.js   project -> HTML and CSS lines, and the exported files
     src/core/pages.js      pages, their files, and where links go
     src/core/check.js      likely mistakes in typed HTML, in plain words
+    src/core/tag-pairs.js  which opening tag goes with which closing tag
     src/core/structure.js  what a browser makes of some HTML: what's inside what, and what a missing closing tag did
     src/core/structure-words.js  what that's called, and what to say where something was left open
     src/core/closing-spots.js  where a missing closing tag could go, for a student who asks: a suggestion, with its reason
@@ -100,7 +103,8 @@ HTML blocks.
     src/ui/pages.js        the page tabs
     src/core/shared.js     the navbar and footer that every built page has
     src/ui/write.js        writing a page's HTML by hand
-    src/ui/files.js        Save, Open and Recent
+    src/ui/files.js        Save, and the File menu: New, Open, Save as and Recent
+    src/ui/menu.js         a button that opens a menu: File and Options
     src/ui/drag.js         the one drag that Add, the outline and the preview share
     src/app.js             the page: top bar, and keeping the parts in step
     ../shared/zip.js       the zip writer, shared with App Builder
@@ -126,7 +130,7 @@ true record: the code is made from it and never read back.
   lists come only from Add, so there's one way to make each. What doesn't make sense is left as typed, never a broken page.
 - **A template is an ordinary, finished site** (`src/core/starters.js`), to explore first and change if they like. No checklist of words
   to replace: that would leave students the tedious part and make the interesting decisions for them.
-- **One layout for every page**, built or typed: Add, Outline and Code on the left, the page in the middle, settings on the right.
+- **One layout for every page**, built or typed: Add, Outline and Code on the left, the page in the middle, settings on the right. In a lesson, the lesson panel is beside the code; **⇆** moves it to the other side.
   The tabs never switch by themselves when something is picked, and the last one used is remembered for each kind of page.
   Escape leaves Preview or full screen; in the typing box the first Escape only leaves the box.
 - **The navbar and a shared footer are kept once** (`src/core/shared.js`), and every built page holds that same object while the
@@ -167,7 +171,8 @@ marks that piece. How to write for the panel: `roadmap/site-builder-lessons.md` 
 
 A step ticks itself when its `tool` has a `check` (the words it can use are at the top of `src/core/lesson-checks.js`). It reads the
 site, so any way of getting there counts, and it waits for a pause in typing. Without a check, students tick the step themselves.
-Next always works either way. A saved file carries the lesson, step and ticks: open it in the same lesson to carry on.
+The words it can use also cover things students do (`did: preview`), and a step's `ask: 2` puts its own question in part 2. A lesson that says `from:` opens with their page
+from that lesson. Next always works either way. A saved file carries the lesson, step and ticks: open it in the same lesson to carry on.
 
 A step's `tool` can also have a `guide`: the place for each numbered part, named by the lesson (`src/core/lesson-guide.js`). A ring goes
 round it if it's on the screen; if not, there's no ring. It only points: it never changes the site, scrolls or locks anything.

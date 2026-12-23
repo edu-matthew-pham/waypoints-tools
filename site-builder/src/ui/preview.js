@@ -9,7 +9,8 @@ import { pictureSrc, soundSrc, uploadBytes } from '../media.js';
 import { appBySlug, appFrameHtml } from '../core/apps.js';
 import { RICH, marksIn, splitSentence } from '../core/markdown.js';
 import { formatBar } from './format.js';
-import { LAYOUTS, TYPES, holds, whyNot } from '../core/types.js';
+import { LAYOUTS, STARTING_WORDS, TYPES, holds, whyNot } from '../core/types.js';
+import { offers, shows } from '../core/levels.js';
 import { followLink } from '../core/pages.js';
 import { addAt, cantHold, isShared, dropAim, find, remove, setProp, splitText, walk } from '../core/tree.js';
 import { addZone, dragFrom, dragging } from './drag.js';
@@ -34,6 +35,7 @@ try { boxes = localStorage.getItem(BOX_KEY) === 'on'; } catch { /* storage block
 const WIDTHS = { full: ['Full width', ''], tablet: ['Tablet', '768px'], phone: ['Phone', '375px'] };
 let widths, sheet, showingPage = null;
 const using = () => state.view === 'preview' || isWritten(page());
+const outlinesOn = () => outlines && shows(state.set, 'outlines');
 
 export function mountPreview(area, { onExample }) {
   // (and nothing is fetched from anywhere: the preview can only show what's already here)
@@ -125,7 +127,7 @@ export function renderPreview() {
   styles[0].textContent = linesToText(siteCss(state.project));
   // an empty container has no height to point at, so while outlines show it gets some (here only, never in the code)
   styles[1].textContent = '.app-placeholder, .app-frame-empty { display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--text); opacity: .75; box-sizing: border-box; }';
-  if (outlines && !using()) styles[1].textContent += '.hero:empty, .text-section:empty, .card-row:empty, .card:empty, .gallery:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }';
+  if (outlinesOn() && !using()) styles[1].textContent += '.hero:empty, .text-section:empty, .card-row:empty, .card:empty, .gallery:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }';
   // something with no words would vanish, so it says what it is (here only, too)
   if (!using()) styles[1].textContent += Object.entries({ 'h1:empty, h2:empty, h3': 'heading', p: 'paragraph', li: 'list item', a: 'link', '.custom-html': 'custom HTML' }).map(([sel, what]) => `${sel}:empty { min-height: 1.6em; } :is(${sel}:empty)::before { content: "Empty ${what}"; opacity: .5; }`).join(' ');
   doc.body.replaceChildren(...[...html.body.childNodes].map((n) => doc.importNode(n, true)));
@@ -136,7 +138,7 @@ export function renderPreview() {
   for (const img of doc.images) if (!img.complete) img.onload = () => { fit(); showPicked(false); };
   example.hidden = state.project.pages.length > 1; // it's a whole site, so it would take the other pages' place
   const alone = state.view === 'preview', to = alone ? WIDTHS[width][1] : '';
-  toggle.hidden = boxesToggle.hidden = using(); widths.hidden = !alone; if (sheet.style.width !== to) sheet.style.width = to; cover.classList.toggle('using', using()); cover.classList.remove('over-link');
+  toggle.hidden = using() || !shows(state.set, 'outlines'); boxesToggle.hidden = using() || !shows(state.set, 'boxes'); widths.hidden = !alone; if (sheet.style.width !== to) sheet.style.width = to; cover.classList.toggle('using', using()); cover.classList.remove('over-link');
   howTo.textContent = alone ? 'As a visitor sees it: links and forms work. Escape goes back.' : using() ? 'Click a link or fill in a form to try it.' : 'Double-click to type. Drag to move. Shift changes where it lands.';
   howTo.title = howTo.textContent;
   renderTabs();
@@ -197,7 +199,7 @@ export function boxMetrics(id) {
 
 function drawBoxOverlay() {
   boxOverlay.replaceChildren();
-  if (!boxes || using()) return;
+  if (!boxes || using() || !shows(state.set, 'boxes')) return;
   const id = hoveredId || state.picked;
   const m = boxMetrics(id);
   if (!m) return;
@@ -284,7 +286,7 @@ function drawLiveSounds() {
 const GAP = { hero: 4, section: 4, cards: 8, card: 0, gallery: 4, footer: 4, list: 2, row: 14, column: 8 }, RIGHT = ['cards', 'row']; // (named on the right, clear of the first thing in it)
 function drawOutlines() {
   marks.replaceChildren();
-  if (!outlines || using()) return;
+  if (!outlinesOn() || using()) return;
   for (const { node } of walk(page())) {
     if (!holds(node.type) || !byId.has(node.id)) continue; // (not drawn yet: the frame is still loading)
     const bare = !node.children.length;
@@ -303,7 +305,7 @@ function outline(node, bare) {
 // What the picked thing is directly inside: a solid outline and a filled-in name (and a line down its code, in code.js)
 function markParent() {
   marks.querySelectorAll('.only-now').forEach((el) => el.remove()); marks.querySelectorAll('.parent').forEach((el) => el.classList.remove('parent'));
-  const up = state.picked && outlines && !using() && find(page(), state.picked)?.parent;
+  const up = state.picked && outlinesOn() && !using() && find(page(), state.picked)?.parent;
   if (!up || !byId.has(up.id)) return;
   const its = () => marks.querySelectorAll(`[data-mark="${up.id}"], [data-handle="${up.id}"]`);
   if (!its().length) { outline(up); its().forEach((el) => el.classList.add('only-now')); } // a list with things in it
@@ -327,14 +329,12 @@ export function showPicked(scroll = true) {
 // project, so the page, code and outline follow along; the whole edit is one undo step.
 let edit = null; // { id, input, fresh, bar }. Escape and clicking away both keep the words; Undo takes the whole edit back
 const SPLITS = ['paragraph', 'item'];
-// The words a new thing comes with. Typing replaces those; a student's own are kept, with the caret at the end, ready to add to
-const wordsIn = (n) => [...(n.props?.text ? [n.props.text] : []), ...(n.children || []).flatMap(wordsIn)];
-const PLACEHOLDERS = new Set([...Object.values(TYPES), ...Object.values(LAYOUTS)].flatMap((t) => wordsIn(t.start())));
+// Typing replaces the words a new thing comes with (STARTING_WORDS); a student's own are kept, with the caret at the end, ready to add to
 // caret: 'all' (everything selected), 'start' or 'end'. fresh: made by Enter, so it goes again if nothing is typed
 function startEdit(id, { caret = null, fresh = false } = {}) {
   const n = id && find(page(), id)?.node;
   if (typeof n?.props.text !== 'string' || edit) return;
-  caret ||= PLACEHOLDERS.has(n.props.text) ? 'all' : 'end';
+  caret ||= STARTING_WORDS.has(n.props.text) ? 'all' : 'end';
   if (state.picked !== id) pick(id);
   const rich = RICH.includes(n.type), typed = (text) => commit(() => setProp(page(), id, 'text', text.replace(/\s*\n\s*/g, ' ')), { key: id + 'on-page' });
   const input = h('textarea', { class: 'editor', rows: '1', 'aria-label': `Words of this ${TYPES[n.type].label.toLowerCase()}`, value: n.props.text,
@@ -362,7 +362,7 @@ function startEdit(id, { caret = null, fresh = false } = {}) {
     if (shift || !SPLITS.includes(n.type) || (!input.value.trim() && fresh)) return false;
     input.setSelectionRange(input.selectionEnd, input.selectionEnd); // new words open with all of them selected, and Enter mustn't wipe that
     const f = find(page(), id), next = n.type === 'item' && f.siblings[f.index + 1]; // a new list's second item is still to write: go there, not between
-    if (next && input.selectionEnd === input.value.length && PLACEHOLDERS.has(next.props.text)) { endEdit(false, true); startEdit(next.id); return true; }
+    if (next && input.selectionEnd === input.value.length && STARTING_WORDS.has(next.props.text)) { endEdit(false, true); startEdit(next.id); return true; }
     return breakUp(['', '']);
   }
   // Put lines in at the caret, each its own paragraph or item, and carry on in the last
@@ -500,7 +500,7 @@ function hover(e) {
   if (using()) return cover.classList.toggle('over-link', linkAt(e.clientX, e.clientY) != null);
   if (dragging() || edit || !menu.hidden || e.pointerType === 'touch') return;
   if (e.target === plus) return clearTimeout(leaving);
-  const s = outlines && !e.target.closest('[data-handle]') ? slotAt(e.clientX, e.clientY) : null;
+  const s = (!shows(state.set, 'outlines') || outlines) && !e.target.closest('[data-handle]') ? slotAt(e.clientX, e.clientY) : null;
   if (!s) return hideSlot();
   clearTimeout(leaving); leaving = 0;
   if (slot && slot.parent === s.parent && slot.index === s.index) return;
@@ -527,7 +527,8 @@ function hideSlot(at_once = false) {
 }
 function openMenu() {
   const parent = slot.parent ? find(page(), slot.parent).node.type : 'page', { index } = slot, into = slot.parent;
-  const choices = holds(parent).filter((type) => type !== 'navbar' && !cantHold(page(), slot.parent ? find(page(), slot.parent).node : null, { type })).flatMap((type) => (type === 'row' ? Object.entries(LAYOUTS).map(([k, l]) => [type, l.label, k]) : [[type, TYPES[type].label]]));
+  const choices = holds(parent).filter((type) => type !== 'navbar' && !cantHold(page(), slot.parent ? find(page(), slot.parent).node : null, { type })).flatMap((type) => (type === 'row' ? Object.entries(LAYOUTS).map(([k, l]) => [type, l.label, k]) : [[type, TYPES[type].label]])).filter(([type, , layout]) => offers(state.set, type, layout));
+  if (!choices.length) return;
   menu.replaceChildren(...choices.map(([type, label, layout]) => h('button', { role: 'menuitem', type: 'button', 'data-slot-add': layout || type, onclick: () => {
     closeMenu();
     commit(() => { state.picked = addAt(page(), type, into, index, layout).id; }, { message: `Added: ${label}.` });

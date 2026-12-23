@@ -9,8 +9,10 @@ import { renderWrite } from './ui/write.js';
 import { mountProps, renderProps } from './ui/props.js';
 import { templatesButton } from './ui/templates.js';
 import { dragging } from './ui/drag.js';
-import { hasFile, open, recentButton, save, savedNote } from './ui/files.js';
-import { beginLesson, canRedo, canUndo, commit, hasSaved, load, onChange, page, redo, say, setView, startAgain, startExample, startNew, state, undo, watchTabs } from './state.js';
+import { fileMenu, open, save, savedNote } from './ui/files.js';
+import { item, menuButton } from './ui/menu.js';
+import { applyLessonLevel, beginLesson, bringFrom, canRedo, canUndo, chooseSet, commit, hasSaved, inLesson, load, onChange, page, redo, say, setView, startAgain, startExample, state, undo, watchTabs } from './state.js';
+import { setChoices, shows } from './core/levels.js';
 import { isWritten, siteFiles, usedApps, usedSounds, usedUploads, zipName, pagesWithFixes } from './core/generate.js';
 import { appFrameHtml, appPath } from './core/apps.js';
 import { brokenLinks } from './core/pages.js';
@@ -78,25 +80,29 @@ async function exportSite() {
 const undoB = h('button', { 'data-do': 'undo', title: 'Undo (Ctrl + Z)', onclick: undo }, 'Undo');
 const redoB = h('button', { 'data-do': 'redo', title: 'Redo (Ctrl + Y)', onclick: redo }, 'Redo');
 const saveB = h('button', { 'data-do': 'save', title: 'Save an editable file, to carry on later or on another computer (Ctrl + S)', onclick: () => save() }, 'Save');
-const saveAsB = h('button', { 'data-do': 'save-as', title: 'Save as another file (Ctrl + Shift + S)', onclick: () => save({ as: true }) }, 'Save as…');
 const saved = h('span', { class: 'saved' });
 // The site's name, in the top bar as in App Builder
 const siteName = h('input', { type: 'text', class: 'site-name', name: 'site-name', 'aria-label': 'Site name', title: 'Your site’s name. It names your files, and shows in the navbar.', autocomplete: 'off', spellcheck: 'false',
   oninput: () => commit(() => { state.project.name = siteName.value; }, { key: 'name' }), onkeydown: (e) => { if (e.key === 'Enter') siteName.blur(); } });
 // How the builder itself looks, never the student's page. Named for what it does, so nobody has to label themselves to use it.
 const LOOK = 'site-builder.reading';
-const reading = h('select', { 'aria-label': 'Easier reading', 'data-do': 'reading', title: 'Changes the builder, not your page', onchange: (e) => { look(e.target.value); try { localStorage.setItem(LOOK, e.target.value); } catch { /* this visit only */ } } },
-  [['', 'Standard text'], ['large', 'Easier reading'], ['large cream', 'Easier reading, cream']].map(([v, t]) => h('option', { value: v }, t)));
-function look(v) { document.documentElement.className = ['large', 'large cream'].includes(v) ? v : ''; reading.value = document.documentElement.className; }
+const LOOKS = [['', 'Standard'], ['large', 'Easier reading'], ['large cream', 'Easier reading, on cream']];
+const look = (v) => { document.documentElement.className = LOOKS.some(([k]) => k === v) ? v : ''; };
+const options = menuButton('options', 'Options', 'How Site Builder looks. It never changes your page.', () => [h('h2', {}, 'Text in Site Builder'),
+  ...LOOKS.map(([v, t]) => item({ role: 'menuitemradio', 'data-reading': v, 'aria-checked': String(document.documentElement.className === v), onclick: () => { look(v); try { localStorage.setItem(LOOK, v); } catch { /* this visit only */ } } }, t))], { atEnd: true });
+// Which parts and tools are offered (core/levels.js). It stays for a typed page, so nothing in the bar jumps
+const parts = h('select', { 'data-do': 'set', 'aria-label': 'Parts shown', title: 'How many parts and tools to show. Nothing on your page is ever removed.', onchange: (e) => chooseSet(e.target.value) }, setChoices().map((c) => h('option', { value: String(c.set) }, c.name)));
+const partsWrap = h('label', { class: 'level-pick' }, 'Parts: ', parts);
 try { look(localStorage.getItem(LOOK) || ''); } catch { /* standard */ }
 const words = h('span', { role: 'status' }), see = h('button', { type: 'button', 'data-do': 'see-css', onclick: () => { if (state.view === 'preview') setView('edit'); openCode('css'); clear(); } }, 'See them');
 const toLesson = h('a', { 'data-do': 'to-lesson', hidden: true }), message = h('div', { class: 'message', hidden: true }, words, see, toLesson);
 const left = h('section', { class: 'left', 'aria-label': 'Outline and code' }), middle = h('section', { class: 'middle', 'aria-label': 'The page' });
 const props = h('div', { class: 'props' }), right = h('section', { class: 'right', 'aria-label': 'Settings' }, props);
+const aiSlot = h('span', { class: 'ai-slot', 'data-slot': 'ai', hidden: true });
 const app = document.getElementById('app');
 app.append(
   h('header', { class: 'top' }, h('h1', {}, 'Site Builder'), h('span', { class: 'tag' }, 'prototype'), h('span', { class: 'version' }, VERSION), siteName,
-    h('button', { 'data-do': 'new', title: 'Start a new site', onclick: startNew }, 'New'), templatesButton(), h('button', { 'data-do': 'open', title: 'Open a site you saved (Ctrl + O)', onclick: open }, 'Open'), recentButton(), saveB, saveAsB, undoB, redoB, saved, reading,
+    fileMenu(), saveB, saved, undoB, redoB, partsWrap, h('span', { class: 'gap' }), options, aiSlot, templatesButton(),
     h('button', { class: 'main-button', 'data-do': 'export', title: 'The finished website: HTML, CSS and pictures, as a zip. It can’t be opened here again; use Save for that.', onclick: exportSite }, 'Export website')),
   left, middle, right, message);
 
@@ -113,9 +119,12 @@ function render(what) {
   if (siteName.value !== state.project.name) siteName.value = state.project.name;
   const kept = savedNote();
   saved.textContent = kept || (!state.saved ? 'Not kept: this browser is blocking storage. Use Save.' : state.project.pages.some((p) => p.children.length || isWritten(p)) ? 'Kept in this browser' : '');
-  saved.title = saved.textContent; // the whole of it, if there's no room
-  saveAsB.hidden = !hasFile();
+  saved.title = saved.textContent; // the whole of it, if there’s no room
+  saved.classList.toggle('loud', !kept && !state.saved);
+  parts.value = String(state.set); partsWrap.hidden = state.locked;
+  aiSlot.hidden = !shows(state.set, 'ai', { locked: state.locked, lesson: inLesson });
   if (what === 'message' || what === 'saved') return;
+  if (what === 'set') { renderOutline(); renderPreview(); renderProps(true); return; }
   app.dataset.view = state.view; // everything, only the code, or only the page
   if (what === 'view') { renderPreview(); renderPanels(); showPicked(); return; }
   if (what === 'project' || what === 'page') { app.classList.toggle('by-hand', isWritten(page())); renderWrite(); renderPreview(); renderPanels(); }
@@ -159,9 +168,13 @@ loadMedia(state.project).then((missing) => {
 // A lesson from the tutorials site: its steps go on the card, and its starter opens unless there's work on it here already
 async function openLesson() {
   const { url } = lessonLink, get = async (u) => { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status === 404 ? 'It isn’t there: check the link.' : 'The lessons site didn’t answer.'); return r.text(); };
-  const site = (lesson) => starterSite(lesson, (file) => get(new URL(file, url).href));
+  const site = async (lesson) => {
+    const first = await starterSite(lesson, (file) => get(new URL(file, url).href)); lesson.example = first.pages[0].html;
+    const theirs = lesson.from && bringFrom(lesson.from); return theirs ? Object.assign(theirs, { name: first.name }) : first;
+  };
   try {
     const lesson = readSteps(await get(url), yaml), first = await site(lesson);
+    applyLessonLevel(lesson.level);
     if (!hasSaved()) beginLesson(first);
     showLesson(lesson, first, async () => startAgain(await site(lesson)));
   } catch (e) {

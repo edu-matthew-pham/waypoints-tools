@@ -2,6 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { setReading } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -55,7 +56,7 @@ test('every name a lesson can use for a button is on a real one', async () => {
 
 test('the tick is always in view, however long the step', async () => {
   const long = '---\ntitle: Long\n---\n' + step('Build it', 'tool: { name: site-builder, starter: page.html#plant, done: "It has the same parts, in the same order." }', 'Words to read. '.repeat(200)), reply = () => ({ contentType: 'application/json', body: JSON.stringify({ files: { ...JSON.parse(SOURCE).files, 'lesson.md': long } }) });
-  for (const [width, height] of [[1366, 650], [1280, 600]]) { const p = await open(LINK, { width, height, reply }); await p.waitForSelector('.step h2'); if (height === 600) await p.selectOption('[data-do=reading]', 'large'); const t = await p.locator('.step .tick').boundingBox(), f = await p.locator('.step footer').boundingBox(); assert.ok(t.y > 200 && t.y + t.height <= f.y + 1 && f.y + f.height <= height + 1); assert.ok(await p.$eval('.step main', (m) => m.scrollHeight > m.clientHeight)); }
+  for (const [width, height] of [[1366, 650], [1280, 600]]) { const p = await open(LINK, { width, height, reply }); await p.waitForSelector('.step h2'); if (height === 600) await setReading(p, 'large'); const t = await p.locator('.step .tick').boundingBox(), f = await p.locator('.step footer').boundingBox(); assert.ok(t.y > 200 && t.y + t.height <= f.y + 1 && f.y + f.height <= height + 1); assert.ok(await p.$eval('.step main', (m) => m.scrollHeight > m.clientHeight)); }
 });
 
 test('the card is never over anything: in place of the settings on a typed page, beside them on a built one', async () => {
@@ -63,7 +64,7 @@ test('the card is never over anything: in place of the settings on a typed page,
   await p.click('[data-do=fold-step]'); assert.equal(await p.isVisible('.right'), true); assert.ok(await wide(p, '.step') <= 41); assert.match(await p.textContent('.step'), /Step 1 of 3: Make it yours/); await p.click('[data-do=fold-step]');
   await p.click('[data-do=look]'); assert.equal(await p.isVisible('.props [name=style]'), true, 'asking for the style folds the card'); await p.click('[data-do=fold-step]'); assert.equal(await p.isVisible('.right'), false); assert.equal(await title(p), 'Make it yours');
   await p.click('[data-do=add-page]'); await p.keyboard.type('Built'); assert.equal(await p.isVisible('.right'), true); await p.click('.tile[data-add=heading]'); await p.keyboard.press('Escape'); assert.equal(await p.isVisible('.props [name=level]'), true); assert.ok(await wide(p, '.scroller') > 430);
-  const edges = await p.$$eval('.left, .middle, .right, .step', (l) => l.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; })); edges.reduce((a, b) => { assert.ok(b[0] >= a[1] - 1); return b; }); assert.equal(edges.at(-1)[1], 1366); assert.ok((await p.locator('.top').boundingBox()).height < 60);
+  const edges = await p.$$eval('.step, .left, .middle, .right', (l) => l.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; })); edges.reduce((a, b) => { assert.ok(b[0] >= a[1] - 1); return b; }); assert.equal(edges.at(-1)[1], 1366); assert.ok((await p.locator('.top').boundingBox()).height < 60);
   await p.click('[data-do=preview]'); assert.equal(await p.isVisible('.step h2'), true); await p.focus('[data-do=step-next]'); await p.keyboard.press('Escape'); assert.equal(await p.textContent('[data-do=preview]'), 'Back to editing', 'Escape in the card doesn’t leave Preview'); await p.click('[data-do=preview]');
   await p.click('#panel-code'); await p.click('[data-do=full]'); assert.equal(await p.isVisible('.step h2'), true); assert.deepEqual(p.errors, []);
 });
@@ -72,8 +73,8 @@ test('each lesson keeps its own site, step and ticks, and never touches your own
   const own = await open(TOOL), ctx = own.context(); assert.equal(await own.locator('.step').count(), 0); await own.click('.tile[data-add=heading]'); await own.keyboard.press('Control+a'); await own.keyboard.type('Mine'); await own.keyboard.press('Escape');
   let p = await open(LINK, { ctx }); await p.waitForSelector('.step h2'); await p.fill('.typing', '<h1>Biscuit</h1>'); await p.check('[name=step-done]'); await p.click('[data-do=step-next]'); await p.close();
   p = await open(LINK, { ctx }); await p.waitForSelector('.step h2'); assert.equal(await title(p), 'Build it'); assert.equal(await p.inputValue('.typing'), '<h1>Biscuit</h1>'); assert.match(await p.getAttribute('.dots button', 'aria-label'), /Make it yours, done/); await p.click('.dots button'); assert.equal(await p.isChecked('[name=step-done]'), true);
-  await p.click('[data-do=lesson-again]'); assert.equal(await p.inputValue('.typing'), '<h1>Biscuit</h1>', 'it asks first'); await p.click('[data-do=lesson-again]'); await p.waitForFunction(() => /A plant/.test(document.querySelector('.typing').value)); assert.equal(await p.isChecked('[name=step-done]'), false); await p.click('[data-do=recent]'); assert.equal(await p.locator('.menu button').count(), 1); await p.click('.menu button'); assert.equal(await p.inputValue('.typing'), '<h1>Biscuit</h1>');
-  await p.click('.leave'); await p.waitForSelector('.tree'); assert.equal(await p.locator('.step').count(), 0); assert.equal(await frame(p).locator('h2').textContent(), 'Mine'); assert.deepEqual(p.errors, []);
+  await p.click('[data-do=lesson-again]'); assert.equal(await p.inputValue('.typing'), '<h1>Biscuit</h1>', 'it asks first'); await p.click('[data-do=lesson-again]'); await p.waitForFunction(() => /A plant/.test(document.querySelector('.typing').value)); assert.equal(await p.isChecked('[name=step-done]'), false); await p.click('[data-do=file]'); assert.equal(await p.locator('[data-recent]').count(), 1); await p.click('[data-recent]'); assert.equal(await p.inputValue('.typing'), '<h1>Biscuit</h1>');
+  await p.click('.leave'); await p.waitForSelector('.tree'); assert.equal(await p.locator('.step').count(), 0); assert.equal(await frame(p).locator('h1').textContent(), 'Mine'); assert.deepEqual(p.errors, []);
 });
 
 test('a lesson that can’t be opened says why and can be tried again, with saved work kept', async () => {
@@ -93,4 +94,11 @@ test('code to use has a Copy button, a shadow shows there’s more to read, and 
   assert.equal(await p.locator('[data-do=copy-code]').count(), 1); await p.click('[data-do=copy-code]'); await p.waitForFunction(() => document.querySelector('[data-do=copy-code]').textContent === 'Copied'); assert.equal(await p.evaluate(() => navigator.clipboard.readText()), '<section class="hero">\n  <h1>Hello</h1>\n</section>');
   assert.equal(await p.locator('.step main.more').count(), 1); await p.$eval('.step main', (m) => { m.scrollTop = m.scrollHeight; }); await p.waitForFunction(() => !document.querySelector('.step main.more'));
   await p.click('[data-do=add-page]'); await p.keyboard.press('Enter'); await p.click('.tile[data-add=heading]'); await p.keyboard.press('Escape'); await p.waitForTimeout(8000); assert.equal(await p.isVisible('.message'), true, 'still there'); await p.click('.step h2'); assert.equal(await p.isVisible('.message'), false); assert.deepEqual(p.errors, []);
+});
+
+test('the lesson starts beside the code, and ⇆ moves it to the other side and remembers', async () => {
+  const p = await open(), order = () => p.$$eval('.step, .left, .middle', (l) => l.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map((e) => e.classList[0]).join()), dom = () => p.$$eval('.step, .left, .middle', (l) => l.map((e) => e.classList[0]).join());
+  await p.waitForSelector('.step h2'); assert.equal(await order(), 'step,left,middle'); assert.equal(await dom(), 'step,left,middle', 'Tab goes the same way'); assert.equal(await p.textContent('[data-do=fold-step]'), '◂');
+  const code = await wide(p, '.left'), pageW = await wide(p, '.middle'); await p.click('[data-do=swap-side]'); assert.equal(await order(), 'left,middle,step'); assert.equal(await dom(), 'left,middle,step'); assert.deepEqual([await wide(p, '.left'), await wide(p, '.middle')], [code, pageW], 'nothing gets smaller'); assert.equal(await p.evaluate(() => document.activeElement.dataset.do), 'swap-side'); assert.equal(await p.textContent('[data-do=fold-step]'), '▸');
+  await p.reload(); await p.waitForSelector('.step h2'); assert.equal(await order(), 'left,middle,step'); await p.click('[data-do=preview]'); assert.ok(await wide(p, '.middle') > 1000); await p.click('[data-do=swap-side]'); assert.ok(await wide(p, '.middle') > 1000); assert.ok((await p.locator('.step').boundingBox()).x < 5 && (await p.locator('.middle').boundingBox()).x > 270); assert.deepEqual(p.errors, []);
 });

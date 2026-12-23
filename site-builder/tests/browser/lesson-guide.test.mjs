@@ -4,6 +4,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { setReading } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -52,7 +53,7 @@ test('a pretend student builds the page by the ring and the words, wandering off
   // Part 2. The ring is round all the elements, the same whatever comes next. Which one is the student's to work out from Home
   await wander(p, ADD, 2);
   await p.click('[data-do=undo]'); assert.deepEqual(await sees(p), [NAME, 1], 'undoing the name goes back to it'); while (await p.locator('nav [data-page]').count() > 1) await p.click('[data-do=undo]'); assert.deepEqual(await sees(p), [PLUS, 1], 'undoing the page goes back further'); while (await p.isEnabled('[data-do=redo]')) await p.click('[data-do=redo]'); if (await p.getAttribute('nav [data-page]:nth-of-type(2)', 'aria-current') !== 'page') await go(p, 1); assert.deepEqual(await sees(p), [ADD, 2]);
-  for (const part of ['heading', 'paragraph', 'image', 'heading', 'list']) { assert.deepEqual(await sees(p), [ADD, 2], `before ${part}`); await p.locator(ADD).first().locator(`[data-add=${part}]`).click(); await p.keyboard.press('Escape'); }
+  for (const part of ['heading', 'paragraph', 'image', 'heading', 'list']) { assert.deepEqual(await sees(p), [ADD, 2], `before ${part}`); await p.locator(ADD).first().locator(`[data-add=${part}]`).click(); await p.keyboard.press('Escape'); if (part === 'heading') await p.selectOption('.props [name=level]', '2'); }
   await p.$eval('.add', (a) => { a.scrollTop = a.scrollHeight; }); assert.deepEqual(await sees(p), ['', 2], 'Add scrolled away'); assert.ok(await p.$eval('.add', (a) => a.scrollTop > 0), 'it isn’t scrolled back for them'); await p.$eval('.add', (a) => { a.scrollTop = 0; }); assert.deepEqual(await sees(p), [ADD, 2]);
   await p.$eval('.add', (a) => { const t = a.querySelector('.tiles').getBoundingClientRect(); a.scrollTop = t.bottom - a.getBoundingClientRect().top - 18; }); assert.deepEqual(await sees(p), ['', 2], 'only a sliver of it left in sight'); await p.$eval('.add', (a) => { a.scrollTop = 0; });
   await p.click('.add summary'); assert.deepEqual(await sees(p), ['', 2], 'Add folded'); await p.click('.add summary');
@@ -63,7 +64,7 @@ test('a pretend student builds the page by the ring and the words, wandering off
   await p.locator('.tree [data-tag=h2]').first().click(); await wander(p, LEVEL, 3);
   await p.evaluate((s) => { const box = document.querySelector('.right'); box.style.alignSelf = 'start'; box.style.height = document.querySelector(s).getBoundingClientRect().top - box.getBoundingClientRect().top + 14 + 'px'; }, LEVEL); assert.notEqual((await sees(p))[0], LEVEL, 'only a sliver of it in sight'); await p.evaluate(() => { document.querySelector('.right').removeAttribute('style'); }); assert.deepEqual(await sees(p), [LEVEL, 3]);
   await p.locator('.tree [data-tag=img]').click(); await p.click('[data-tool=delete]'); assert.deepEqual(await sees(p), [ADD, 2], 'a part they delete is wanted again'); await p.click('[data-do=undo]'); await p.locator('.tree [data-tag=h2]').first().click(); assert.deepEqual(await sees(p), [LEVEL, 3]);
-  await p.selectOption('.props [name=level]', '1'); assert.deepEqual(await sees(p), ['', 0]); assert.equal(await p.locator('.step .tick.ok').count(), 1);
+  await p.selectOption('.props [name=level]', '1'); assert.deepEqual(await sees(p), ['', 0]); assert.equal(await p.locator('.step .to-go.ok').count(), 1);
   await p.click('[data-do=undo]'); assert.deepEqual(await sees(p), ['', 0], 'the tick stays, so there’s nothing left to point at'); assert.deepEqual(p.errors, []);
 });
 
@@ -74,7 +75,7 @@ test('nothing is locked: another order, other parts and typing all work while th
 });
 
 test('it can be turned off and stays off, and fits a small screen with Easier reading', async () => {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 600 } }); let p = await open({ ctx }); await p.selectOption('[data-do=reading]', 'large'); await p.locator('.dots button').nth(1).click(); assert.deepEqual(await sees(p), [PLUS, 1]);
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 600 } }); let p = await open({ ctx }); await setReading(p, 'large'); await p.locator('.dots button').nth(1).click(); assert.deepEqual(await sees(p), [PLUS, 1]);
   const foot = await p.$$eval('.step footer > *', (l) => l.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.height]; })); assert.ok(foot.length === 3 && foot[0][1] <= foot[1][0] && foot[1][1] <= foot[2][0] && foot[2][1] <= 1280 && foot.every((f) => f[2] < 45));
   await p.click('[data-do=guide]'); assert.deepEqual(await sees(p), ['', 0]); assert.equal(await p.textContent('[data-do=guide]'), 'Guide: off'); assert.equal(await p.evaluate(() => document.activeElement.dataset.do), 'guide'); await p.close();
   p = await open({ ctx }); assert.deepEqual(await sees(p), ['', 0]); await p.click(PLUS); await p.keyboard.type('Mine'); await p.click('[data-do=guide]'); assert.deepEqual((await sees(p))[1], 2, 'turned on part way, it starts from where they are'); assert.deepEqual(p.errors, []);

@@ -9,13 +9,14 @@ import { addZone, dragFrom } from './drag.js';
 import { RICH, plainWords } from '../core/markdown.js';
 import { pictureSrc } from '../media.js';
 import { icon, kindOf } from './icons.js';
+import { offers, shows } from '../core/levels.js';
 import { commit, hoverRow, justAdded, page, pick, pickedNode, say, state } from '../state.js';
 
 // Components and lists start folded, so a page reads as its big pieces first. `folds` holds what the student changed.
 const folds = new Map(), START_FOLDED = ['hero', 'section', 'cards', 'card', 'gallery', 'footer', 'list'];
 let allOpen = false;
 const isOpen = (n) => folds.get(n.id) ?? (allOpen || !START_FOLDED.includes(n.type));
-let tree, tools, addMenu, myHeading, myTiles, foldAll;
+let tree, tools, addMenu, addGroups, myHeading, myTiles, foldAll;
 
 const name = (n) => (n ? (n.props.component && componentById(state.project, n.props.component)?.name) || TYPES[n.type].label : 'Page');
 const tagOf = (n) => {
@@ -83,14 +84,19 @@ export function mountOutline(top, area) {
   const tile = (type) => h('button', { class: 'tile', 'data-add': type, title: TYPES[type].about, onclick: () => addNode(type) }, icon(type), TYPES[type].label);
   const group = (g) => Object.keys(TYPES).filter((t) => TYPES[t].group === g).map(tile);
   const layouts = Object.entries(LAYOUTS).map(([k, l]) => h('button', { class: 'tile', 'data-add': 'row', 'data-layout': k, title: l.about, onclick: () => addNode('row', k) }, icon('row', k), l.label));
+  addGroups = [
+    [h('h3', {}, 'Elements'), h('div', { class: 'tiles' }, group('element'))],
+    [h('h3', {}, 'Components'), h('div', { class: 'tiles' }, group('component'))],
+    [h('h3', {}, 'Side by side'), h('div', { class: 'tiles' }, layouts)],
+  ];
   myHeading = h('h3', { hidden: true }, 'My components');
   myTiles = h('div', { class: 'tiles', hidden: true });
-  addMenu = h('details', { class: 'add', open: store('add') !== 'folded' }, h('summary', { onclick: () => store('add', addMenu.open ? 'folded' : 'open') }, 'Add'), /* the click comes just before it folds */
+  addMenu = h('details', { class: 'add', open: store('add') !== 'folded' },
+    h('summary', { onclick: () => store('add', addMenu.open ? 'folded' : 'open') }, 'Add'), /* the click comes just before it folds */
     // in the order they're learnt: elements, components made of them, then arranging them
-    h('h3', {}, 'Elements'), h('div', { class: 'tiles' }, group('element')),
-    h('h3', {}, 'Components'), h('div', { class: 'tiles' }, group('component')),
-    h('h3', {}, 'Side by side'), h('div', { class: 'tiles' }, layouts),
+    ...addGroups.flat(),
     myHeading, myTiles);
+  const addWrap = h('div', { class: 'add-wrap' }, addMenu);
   const tool = (id, text, label, fn) => h('button', { 'data-tool': id, 'aria-label': label, title: label, onclick: fn }, text);
   tools = h('div', { class: 'tools', role: 'group', 'aria-label': 'Move what’s picked' },
     tool('up', '↑', 'Move up (Shift + ↑)', () => moveNode('up')), tool('down', '↓', 'Move down (Shift + ↓)', () => moveNode('down')),
@@ -101,12 +107,21 @@ export function mountOutline(top, area) {
   dragFrom(addMenu, (e) => { const t = e.target.closest('.tile')?.dataset; return t && { type: t.add, layout: t.layout, componentId: t.component }; });
   dragFrom(tree, (e) => { const id = !e.target.closest('.twist:not(:empty)') && e.target.closest('[role=treeitem]')?.dataset.id; return id && { id }; });
   addZone(outlineZone);
-  top.append(addMenu); area.append(h('div', { class: 'outline-head' }, tools, foldAll), tree);
+  top.append(addWrap); area.append(h('div', { class: 'outline-head' }, tools, foldAll), tree);
 }
 
 const rows = () => [...tree.querySelectorAll('[role=treeitem]')];
 export function renderOutline() {
-  const comps = state.project.components || [];
+  for (const [heading, box] of addGroups) {
+    let any = false;
+    for (const el of box.children) {
+      const ok = offers(state.set, el.dataset.add, el.dataset.layout);
+      el.hidden = !ok;
+      if (ok) any = true;
+    }
+    heading.hidden = box.hidden = !any;
+  }
+  const comps = shows(state.set, 'my-components') ? (state.project.components || []).filter((c) => offers(state.set, c.baseType)) : [];
   myHeading.hidden = myTiles.hidden = !comps.length;
   myTiles.replaceChildren(...comps.map((c) => h('button', { class: 'tile', 'data-add': c.baseType, 'data-component': c.id, title: `My component (.${c.className})`, onclick: () => addNode(c.baseType, null, c.id) }, icon(c.baseType), c.name)));
   const hadFocus = tree.contains(document.activeElement);

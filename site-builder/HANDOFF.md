@@ -9,14 +9,16 @@ A tool for making small websites from parts, where the HTML and CSS are always i
 Builder's sister tool: App Builder is for input, logic and data; Site Builder is for structure, pages and design. Beginners come
 first. Later it should also suit experienced developers who want a quick prototype.
 
-- **Live:** 0.31.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
+- **Live:** 0.34.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
 - **How it works:** `README.md`. **What each version added:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/site-builder/`. How to write one: `roadmap/site-builder-lessons.md` there.
 
 | Plan | What it covers |
 |---|---|
-| `plans/site-builder-levels-plan.md` | Showing only the parts a lesson needs. Agreed, started, not on `main` |
+| `plans/site-builder-levels-plan.md` | Showing only the parts a lesson needs. Built (0.32.0); `level:` in lessons waits for lesson changes |
 | `plans/site-builder-guided-tutorials-plan.md` | The lesson panel, ticks, guiding, link tests |
+| `plans/site-builder-top-bar-plan.md` | The top bar's menus, and App Builder's bar to match later. Built (0.34.0) |
+| `plans/site-builder-design-text-plan.md` | Create with text / AI. Agreed, not started. Comes after the top bar |
 | `plans/site-builder-layout.md` | What goes where on the screen, and why. Built |
 | `plans/site-builder-test-report-3.md` | 18 problems found in 0.28.0, and what became of each |
 | `WEBKIT-REPORT.md` (beside this file) | 0.29.0 tried in WebKit, the engine Safari uses |
@@ -79,7 +81,8 @@ Matthew made or agreed these.
 **Lessons**
 - **One source.** The panel shows the website lesson's own words, and only the steps done in the tool.
 - **Ticks are feedback, not a gate.** Next always works, and a tick stays once it's earned.
-- **Guiding only points.** The lesson names the place. It never changes work, locks anything or gives the answer. If the place isn't on the screen, there's no ring.
+- **Guiding is explicit, or it's off** (23 Dec 2026). The ring goes round one thing at a time, with a few words saying what to do. A step that needs less has no ring, not a vaguer one. The lesson names the place. It never changes work or locks anything. If the place isn't on the screen, there's no ring.
+- **A step that checks itself has no box to tick.** Each numbered part gets a ✓, and the line at the bottom says what's left. The words a new thing comes with ("New heading") never count as the learner's. A box always means it's theirs to press.
 - **Call it the "lesson panel".** "Card" confused him, as a card is also something you add to a page.
 
 ## What caught us out
@@ -88,11 +91,17 @@ Matthew made or agreed these.
 - **Whoever merges second takes the next version number.** Check `src/version.js` on `main` just before merging.
 - **Try your branch with the other person's before either merges.** It has caught problems that neither branch had alone.
 
+- **Look at a branch on GitHub, and at who has the job, before carrying on.** Levels was passed to another assistant while the first still had the branch open.
+- **The branch `site-builder-lesson-1` also changes `src/ui/preview.js`,** so whoever merges that later needs to combine it with the levels changes in `preview.js`.
+
 **In the code**
+- **Dragging never makes a new row.** It can put something into a row that's there. Only *Put in a row* makes one. The first levels plan had this wrong.
+- **A card, list item and column aren't in Add.** They only go inside one kind of part, so a rule about "what Add offers" has to say what happens to them.
 - **Copy a project before keeping it to compare with.** The lesson's starter was the same object that was being edited, so "has it changed?" was always no. Use `structuredClone`.
 - **Clicks inside the preview don't reach the page,** as it's a frame. Listen for changes to the project instead.
 - **`state.key` is new on every visit.** To recognise a site after a refresh, compare with the key it was last saved under.
 - **Wait for a pause in typing** (0.7 seconds) before judging typed HTML. A half-deleted tag is normal.
+- **Don't call anything `right`, `left` or `step`.** The lesson panel finds its place with `.right`, so a menu with that class put the panel in the top bar.
 - **Hidden text still counts** for tests and may be read aloud. Add words only when they should be there.
 - **Long lines hide mistakes.** A comment added in the middle of one switched off the code after it.
 
@@ -119,7 +128,7 @@ npx playwright install chromium    # once
 npm run test:browser               # about 5 minutes; set CHROMIUM_PATH to use an installed Chrome
 node --test tests/browser/lesson-guide.test.mjs    # one file
 ```
-At 0.31.0: 153 core tests and 124 browser tests pass.
+At 0.34.0: 170 core tests and 143 browser tests pass.
 
 1. **One branch for each job.** Show Matthew a mock-up first of anything people will see.
 2. **While building:** the core tests, and the browser test for the part you're changing.
@@ -129,7 +138,7 @@ At 0.31.0: 153 core tests and 124 browser tests pass.
    works. That can go in once every test passes; tell him afterwards.
 6. **After merging,** check the version number in the live page's top bar. It only shows in a wide window.
 
-`tests/lessons/same-page-two-ways.json` is a copy of Lesson 1, so its tests don't need the internet. If Lesson 1's steps, checks or guide change, copy it in again.
+The copies in `tests/lessons/` mean the tests don't need the internet. `type-your-first-page.md` and `built-second.md` (*Same page, two ways*) are the first two lessons: if their steps, checks or guide change, copy them in again. `same-page-two-ways.json` is the first lesson as it was until 0.32.0, kept because many tests are written on it.
 
 **Keep the handoff true:** update this file and the plan you worked on in the same branch as the change.
 
@@ -141,11 +150,15 @@ At 0.31.0: 153 core tests and 124 browser tests pass.
 - **Not tested:** real beginners, a real iPad, tablet or trackpad, Safari itself, Firefox, a screen reader, and Chrome's own Save box.
 
 ## What's left
+**From the lesson review** (`roadmap/site-builder-lesson-review.md` in the tutorials repo has every decision and why)
+- **Merged 23 Dec 2026** as 0.33.0. The first two lessons are on the tutorials `main`, not published yet: Matthew publishes once, after the top bar (0.34.0).
+- **Merge the tool first.** The new lessons won't open in an older one.
+- **Next:** **Show me** on open steps, **Same as page name** for the browser tab, exact typing with **Put this in**, then the panel's consistency with App Builder's.
+
 **Agreed.** *The order is suggested*, so check it with Matthew
-1. **Levels.** Branch `site-builder-levels` has `src/core/levels.js` and its tests, not joined to the screen. See its plan. Show him before merging.
-2. **Guiding for Lesson 1's other steps.** Only *Build your page* has it. He wants to say so first.
-3. **Link tests:** a check that a visitor can really get from one page to another. Needed before the first lesson with links between pages. See the guided tutorials plan.
-4. **Folders for pictures and sounds** in the Choose windows, and the same windows on built pages, so sounds can be added there too (number 18 in the test report).
+1. **Link tests:** a check that a visitor can really get from one page to another. Needed before the first lesson with links between pages. See the guided tutorials plan.
+2. **Folders for pictures and sounds** in the Choose windows, and the same windows on built pages, so sounds can be added there too (number 18 in the test report).
+3. **Add `level:` to the last three lessons** in `waypoints-tutorials` once the lesson redesign settles.
 
 **Agreed, not scheduled**
 - Share a site by link, as App Builder does. Sites with uploads are shared as a file.
@@ -171,6 +184,6 @@ homepage once levels are in.
 - **Repeated parts made from a table,** as App Builder keeps its data.
 
 ## Out of date in the other docs
-- **`README.md`:** *Using it* still describes Edit, Code and Preview in the top bar, and Hide code. They went in 0.10.0. *Project format* says version 9 in its heading;
+- **`README.md`:** *Project format* says version 9 in its heading;
   it's 10. *Lessons beside the tool* says "card" for the lesson panel, and that part names are drawn as buttons; since 0.31.0 they have an icon only.
 - **`ROADMAP.md`:** *Next (v1)* and *Later* aren't in order. Use the list above.
