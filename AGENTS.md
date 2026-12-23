@@ -40,7 +40,7 @@ going quiet isn't.
 - **One complete message to paste,** if something has to go to another chat. Don't follow it with a correction.
 
 ## Working in this repo
-- **`main` is live.** Work on a branch, run the tests, get Matthew's go-ahead, then merge. He prefers finished work to go live as it's done, not saved up in a batch.
+- **`main` is live.** Work on a branch, run the tests, wait for the full GitHub test run on the branch's final commit to pass, show Matthew the result and get his go-ahead, then merge. He prefers finished work to go live as it's done, not saved up in a batch.
 - **Other assistants may be working at the same time.** Pull before you start and before every push. Never force-push `main`.
 - **For Site Builder, read `site-builder/NOW.md`** before you start a job, show a mock-up or merge. It says what other chats are changing, what
   that means for you, and the merge order. Pull first, as it changes through the day.

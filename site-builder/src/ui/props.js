@@ -1,8 +1,7 @@
 // The properties panel for what's picked, or for the page when nothing is.
 import { h } from './dom.js';
-import { componentsUsing, isWritten, pagesUsingApp, pagesUsingUpload } from '../core/generate.js';
-import { APP_DEVICES, appBySlug, appSlug } from '../core/apps.js';
-import { pickAppFile } from './app-upload.js';
+import { componentsUsing, isWritten, pagesUsingUpload } from '../core/generate.js';
+import { appField } from './app-field.js';
 import { blockChecks } from '../core/contain.js';
 import { addPage, blockLinkProblem, brokenLinks, canMovePage, copyPage, followLink, linkPlaces, movePage, removePage, renamePage } from '../core/pages.js';
 import { htmlToParts } from '../core/html-to-parts.js';
@@ -419,55 +418,7 @@ export function renderProps(force = false) {
           list.length > 1 ? h('button', { type: 'button', class: 'ed-del', 'data-del-field': String(i), title: 'Remove field', 'aria-label': `Remove ${item.label}`, onclick: delField(i) }, '×') : '')),
         h('div', { class: 'comp-actions' }, h('button', { type: 'button', 'data-do': 'form-add-field', onclick: addField }, '+ Add field')));
     }
-    if (f.kind === 'app') {
-      const apps = state.project.apps || [];
-      const pickApp = (a) => () => {
-        commit(() => {
-          const node = find(page(), id).node;
-          const prev = appBySlug(state.project, node.props.app);
-          if (!node.props.title || node.props.title === prev?.name) node.props.title = a.name;
-          node.props.app = a.slug;
-        });
-        const titleBox = area.querySelector('[name=title]');
-        if (titleBox) titleBox.value = find(page(), id).node.props.title;
-      };
-      const removeApp = (a) => (e) => {
-        e.preventDefault(); e.stopPropagation();
-        const usedOn = pagesUsingApp(state.project, a.slug);
-        if (usedOn.length) {
-          say(`${a.name} is used on ${usedOn.map((p) => p.name).join(', ')}. Remove or change it there first.`);
-          return;
-        }
-        const kept = componentsUsing(state.project, { app: a.slug });
-        if (kept.length) return say(`${a.name} is part of ${named(kept)}, saved in My components. Delete that component first, or keep the app.`);
-        commit(() => { state.project.apps = (state.project.apps || []).filter((x) => x.slug !== a.slug); }, { message: `Removed ${a.name}. Undo brings it back.` });
-        renderProps(true);
-      };
-      const chooseNew = () => pickAppFile(async ({ name, device, dataUrl, size, left }) => {
-        const kept = await keep(dataUrl);
-        const slug = appSlug(name, state.project.apps);
-        commit(() => {
-          const node = find(page(), id)?.node;
-          if (!node) return;
-          state.project.apps = [...(state.project.apps || []), { slug, name, device, data: kept.data, size }];
-          const prev = appBySlug(state.project, node.props.app);
-          if (!node.props.title || node.props.title === prev?.name) node.props.title = name;
-          node.props.app = slug;
-        }, { message: `Added ${name} (apps/${slug}/index.html). ${left ? 'What was typed while running it was left out. It’s still in your app’s file.' : 'Press Preview to try it.'}` });
-        renderProps(true);
-      }, say);
-      return h('fieldset', { class: 'field' }, h('legend', {}, f.label),
-        h('div', { class: 'pictures-sub' }, 'Your apps'),
-        h('div', { class: 'app-list' },
-          ...apps.map((a) => h('div', { class: 'app-tile' },
-            h('label', { title: `apps/${a.slug}/index.html` },
-              h('input', { type: 'radio', name: 'app', value: a.slug, checked: a.slug === value, onchange: pickApp(a) }),
-              h('span', { class: 'app-tile-body' },
-                h('strong', {}, a.name),
-                h('small', {}, `${APP_DEVICES[a.device] || 'Web'} · apps/${a.slug}`))),
-            h('button', { type: 'button', class: 'upload-remove', 'data-remove-app': a.slug, title: `Remove ${a.name}`, 'aria-label': `Remove ${a.name}`, onclick: removeApp(a) }, '×'))),
-          h('button', { type: 'button', class: 'upload-add app-add', 'data-do': 'upload-app', onclick: chooseNew }, '+ Choose app file (.app.json, .app.zip, .html)')));
-    }
+    if (f.kind === 'app') return appField({ id, label: f.label, value, area, renderProps });
     if (f.kind === 'link') {
       // pick a page or a section, or type any address: the box always shows what the code will say
       const places = linkPlaces(state.project, page()), note = h('p', { class: 'hint', 'data-note': 'link' });

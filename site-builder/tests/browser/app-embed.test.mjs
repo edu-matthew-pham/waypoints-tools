@@ -128,3 +128,108 @@ test('an app saved with what was typed in it: the message says it was left out, 
     assert.deepEqual(p.errors, []);
   } finally { await p.context().close(); }
 });
+
+test('Replace updates an app across two pages and My components, refreshes Preview immediately, supports one Undo, and ignores bad files', async () => {
+  const p = await open([1366, 650]);
+  try {
+    // Add a Text section containing our App so we can save it as a My component too
+    await p.locator('.add .tile[data-add=section]').click();
+    await p.locator('.add .tile[data-add=app]').click();
+    let [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.locator('[data-do=upload-app]').click()]);
+    await chooser.setFiles({ name: 'tap-counter.app.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(TINY_APP)) });
+    await p.locator('[data-do=replace-app]').waitFor({ state: 'visible' });
+
+    // Save the parent Text section as a My component
+    await p.locator('[role=treeitem][data-tag="section.text-section"]').click();
+    await p.locator('[data-do=save-component]').click();
+    await p.fill('input[name=comp-name]', 'Counter Box');
+    await p.locator('[data-do=save-component-confirm]').click();
+
+    // Add a second page using the same app, with a custom title
+    await p.locator('[data-do=add-page]').click();
+    await p.keyboard.type('Play');
+    await p.keyboard.press('Enter');
+    await p.locator('.add .tile[data-add=app]').click();
+    await p.locator('input[name=app][value="tap-counter"]').click({ force: true });
+    await p.fill('.props input[name=title]', 'My custom counter');
+
+    // Go back to Home and preview the old app first
+    await p.locator('.pages [data-page]').first().click();
+    await p.locator('[data-do=preview]').click();
+    const oldFrame = p.frameLocator('iframe.live-app-frame[title="Tap Counter"]');
+    await oldFrame.locator('[data-ab="widget:TapBtn"]').waitFor({ state: 'visible' });
+    assert.equal(await oldFrame.locator('[data-ab="widget:Label"]').textContent(), 'Count: 0');
+    await p.keyboard.press('Escape');
+
+    // Pick the App part on Home
+    await p.locator('[role=treeitem][data-tag="iframe.app-frame"]').click();
+    await p.locator('[data-do=replace-app]').waitFor({ state: 'visible' });
+
+    // Bad file changes nothing and says why
+    [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.locator('[data-do=replace-app]').click()]);
+    await chooser.setFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('not json') });
+    await p.waitForFunction(() => /valid App Builder app/i.test(document.querySelector('[role=status]')?.textContent || ''));
+    assert.equal(await p.inputValue('.props input[name=title]'), 'Tap Counter');
+
+    // Replace with a renamed, updated app (with remembered data that must be stripped)
+    const UPDATED_APP = {
+      ...TINY_APP,
+      name: 'Score Keeper',
+      device: 'wide',
+      remembered: { Player: 'Zoe' },
+      screens: [{
+        ...TINY_APP.screens[0],
+        objects: [
+          { name: 'Label', kind: 'text', instances: [{ id: 'o1', x: 40, y: 40, w: 240, h: 48, text: 'Score: 99', visible: true }] },
+          { name: 'TapBtn', kind: 'button', instances: [{ id: 'o2', x: 40, y: 110, w: 160, h: 48, text: 'Add point', visible: true }] },
+        ],
+      }],
+    };
+    [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.locator('[data-do=replace-app]').click()]);
+    await chooser.setFiles({ name: 'score-keeper.app.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(UPDATED_APP)) });
+
+    // Status message mentions 2 pages, My components, left-out typed data, and Undo
+    await p.waitForFunction(() => /Replaced Tap Counter with Score Keeper on 2 pages and in My components\./.test(document.querySelector('[role=status]')?.textContent || ''));
+    assert.match(await p.textContent('[role=status]'), /What was typed while running it was left out/);
+    assert.match(await p.textContent('[role=status]'), /Undo brings the old one back/);
+
+    // Only one app in Your apps, same folder slug, updated default title
+    assert.equal(await p.locator('.app-tile').count(), 1);
+    assert.match(await p.locator('.app-tile').textContent(), /Score Keeper/);
+    assert.match(await p.locator('.app-tile').textContent(), /apps\/tap-counter/);
+    assert.equal(await p.inputValue('.props input[name=title]'), 'Score Keeper');
+
+    // Preview immediately shows the replaced app without a refresh
+    await p.locator('[data-do=preview]').click();
+    const newFrame = p.frameLocator('iframe.live-app-frame[title="Score Keeper"]');
+    await newFrame.locator('[data-ab="widget:Label"]').waitFor({ state: 'visible' });
+    assert.equal(await newFrame.locator('[data-ab="widget:Label"]').textContent(), 'Score: 99');
+    await p.keyboard.press('Escape');
+
+    // Page 2 kept its custom title while using the same slug
+    await p.locator('.pages [data-page]').nth(1).click();
+    await p.locator('[role=treeitem][data-tag="iframe.app-frame"]').click();
+    assert.equal(await p.inputValue('.props input[name=title]'), 'My custom counter');
+
+    // Export runs the replaced app and has no Zoe
+    const [dl] = await Promise.all([p.waitForEvent('download'), fromShare(p, 'export')]);
+    const entries = await readZip(new Uint8Array(readFileSync(await dl.path())));
+    const appHtml = new TextDecoder().decode(entries.get('apps/tap-counter/index.html'));
+    assert.match(appHtml, /Score: 99/);
+    assert.doesNotMatch(appHtml, /Zoe/);
+
+    // One Undo restores the old app everywhere (including Preview)
+    await p.locator('.pages [data-page]').first().click();
+    await p.locator('[data-do=undo]').click();
+    await p.locator('[role=treeitem][data-tag="iframe.app-frame"]').click();
+    assert.equal(await p.inputValue('.props input[name=title]'), 'Tap Counter');
+    await p.locator('[data-do=preview]').click();
+    const backFrame = p.frameLocator('iframe.live-app-frame[title="Tap Counter"]');
+    await backFrame.locator('[data-ab="widget:Label"]').waitFor({ state: 'visible' });
+    assert.equal(await backFrame.locator('[data-ab="widget:Label"]').textContent(), 'Count: 0');
+
+    assert.deepEqual(p.errors, []);
+  } finally {
+    await p.context().close();
+  }
+});

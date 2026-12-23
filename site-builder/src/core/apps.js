@@ -21,6 +21,34 @@ export function appSlug(name, existing = []) {
 export const appPath = (slug) => `apps/${slug}/index.html`;
 export const appBySlug = (project, slug) => (project?.apps || []).find((a) => a.slug === slug) || null;
 
+// Replace an embedded app's file in place, keeping its folder slug so links and Custom HTML <iframe>s keep working.
+// Updates props.title on built App parts across every page, shared navbar/footer and saved My components only when
+// the title was blank or still matched the app's old name. Custom HTML <iframe> titles are left untouched.
+export function replaceApp(project, slug, next) {
+  const entry = appBySlug(project, slug);
+  if (!entry || !next) return null;
+  const oldName = entry.name;
+  const newName = typeof next.name === 'string' && next.name.trim() ? next.name.trim() : oldName;
+  entry.name = newName;
+  entry.device = Object.hasOwn(APP_DEVICES, next.device) ? next.device : 'web';
+  entry.data = next.data;
+  if (typeof next.size === 'number' && next.size >= 0) entry.size = Math.round(next.size);
+  else delete entry.size;
+
+  const updateTitles = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'app' && node.props?.app === slug) {
+      if (!node.props.title || node.props.title === oldName) node.props.title = newName;
+    }
+    if (Array.isArray(node.children)) for (const c of node.children) updateTitles(c);
+  };
+  for (const p of project?.pages || []) if (Array.isArray(p.children)) for (const n of p.children) updateTitles(n);
+  if (project?.navbar) updateTitles(project.navbar);
+  if (project?.footer) updateTitles(project.footer);
+  for (const c of project?.components || []) if (c?.template) updateTitles(c.template);
+  return { slug: entry.slug, oldName, name: newName };
+}
+
 // What App Builder adds to a saved app that isn't the app: what was typed while running it (remembered), any photos and
 // drawings in that (listed in mediaFiles), and someone's place in a tutorial (progress). A website is for other people, so none
 // of it goes in one. The app's own file still has it. -> { project, left: was anything typed left out? }

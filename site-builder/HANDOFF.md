@@ -9,7 +9,7 @@ A tool for making small websites from parts, where the HTML and CSS are always i
 Builder's sister tool: App Builder is for input, logic and data; Site Builder is for structure, pages and design. Beginners come
 first. Later it should also suit experienced developers who want a quick prototype.
 
-- **Release:** 0.41.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
+- **Release:** 0.43.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
 - **How it works:** `README.md`. **What each version added:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/site-builder/`. How to write one: `roadmap/site-builder-lessons.md` there.
 
@@ -25,7 +25,7 @@ first. Later it should also suit experienced developers who want a quick prototy
 | `plans/site-builder-test-report-4.md` | Four faults and screenshots from a walkthrough; faults 2–4 fixed in 0.40.1. Exported forms (fault 1) await a decision |
 | `plans/site-builder-tips-plan.md` | Friendly accessibility tips under Outline and in Settings, hidden in lessons unless asked. Built in 0.36.0 |
 | `plans/site-builder-html-to-parts-plan.md` | Turning typed HTML into parts (one-way, DOM-equivalent, Custom HTML fallback + summary note). Built in 0.37.0 |
-| `plans/edit-an-app-plan.md` | Changing an app that's in a site. Step 1, leaving out what was typed, is built (0.39.1); Replace and Edit aren't |
+| `plans/edit-an-app-plan.md` | Changing an app that's in a site. Step 1 (0.39.1) and Step 2, Replace (0.42.0, `src/ui/app-field.js`), are built; Step 3 (Edit in App Builder) isn't |
 | `plans/site-builder-web-pictures-plan.md` | Pictures from the web (Pics4Learning & Openverse finder, web link pasting with required credit, Outline badge, `?web-pictures=` teacher setting, `#view=` opt-in). Built in 0.40.0 |
 | `plans/site-builder-share-link-plan.md` | Share menu (`Share by link…` + `Export website`), `#view=` read-only page, `#open=` copy/starter links. Built in 0.38.0 |
 | `WEBKIT-REPORT.md` (beside this file) | 0.29.0 tried in WebKit, the engine Safari uses |
@@ -195,4 +195,4 @@ homepage once levels are in.
 - **`ROADMAP.md`:** *Next (v1)* and *Later* aren't in order. Use the list above.
 
 ## Report a problem
-Options → Report a problem uses the shared Google Form destination in `shared/report/model.js`. Signed-out access, local reporting tests and a synthetic submission passed; the private response sheet and school-network access still need Matthew to check. See `site-builder/plans/report-a-problem-plan.md` from the repo root. Run both builders’ tests after shared changes.
+Options → Report a problem uses the shared Google Form destination in `shared/report/model.js`. Signed-out access, local reporting tests and a synthetic submission passed; Matthew confirmed the report arrived; school-network access remains to be checked. See `site-builder/plans/report-a-problem-plan.md` from the repo root. Run both builders’ tests after shared changes.

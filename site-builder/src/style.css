@@ -31,7 +31,7 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .version, .saved { font-size: 0.929rem; color: var(--muted); }
 .version { margin-right: 10px; }
 /* A lesson's steps, beside the tool: on the left, or the right once they move it (.step-right). The dots are App Builder's, so the card is recognised */
-.lesson { --card: clamp(280px, 26vw, 360px); } .step-folded { --card: 40px; }
+.lesson { --card: clamp(280px, 22vw, 340px); } .step-folded { --card: 40px; }
 #app.lesson { grid-template-columns: var(--card) minmax(0, 35fr) minmax(0, 44fr) minmax(0, 21fr); } #app.lesson.step-right { grid-template-columns: minmax(0, 35fr) minmax(0, 44fr) minmax(0, 21fr) var(--card); }
 #app.lesson.by-hand:not(.step-folded) { grid-template-columns: var(--card) 35% minmax(0, 1fr); } #app.lesson.by-hand.step-right:not(.step-folded) { grid-template-columns: 35% minmax(0, 1fr) var(--card); } #app.lesson.by-hand:not(.step-folded) .right { display: none; }
 #app.lesson[data-view]:is([data-view=preview], [data-view=code]) { grid-template-columns: var(--card) minmax(0, 1fr); } #app.lesson.step-right[data-view]:is([data-view=preview], [data-view=code]) { grid-template-columns: minmax(0, 1fr) var(--card); }
@@ -405,6 +405,9 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .app-tile-body small { display: block; font-size: 0.786rem; color: var(--muted); }
 .app-tile input:checked + .app-tile-body { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .app-tile input:focus-visible + .app-tile-body { outline: 2px solid var(--ink); outline-offset: 1px; }
+.app-tile-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.app-tile-actions button { font: inherit; font-size: 0.84rem; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--ink); cursor: pointer; }
+.app-tile-actions button:hover { border-color: var(--accent); background: var(--accent-soft); }
 .app-add { min-height: 40px; padding: 8px 10px; width: 100%; }
 .live-apps { position: absolute; inset: 0; pointer-events: none; }
 .live-apps:focus { outline: none; }

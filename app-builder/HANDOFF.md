@@ -124,4 +124,4 @@ That repo's `CLAUDE.md` still says it has App Builder 2.3.0. Its `playground-app
 - `ROADMAP.md` › Suggested order: nearly all built.
 
 ## Report a problem
-Options → Report a problem uses the shared Google Form destination in `shared/report/model.js`. Signed-out access, local reporting tests and a synthetic submission passed; the private response sheet and school-network access still need Matthew to check. See `site-builder/plans/report-a-problem-plan.md` from the repo root. Run both builders’ tests after shared changes.
+Options → Report a problem uses the shared Google Form destination in `shared/report/model.js`. Signed-out access, local reporting tests and a synthetic submission passed; Matthew confirmed the report arrived; school-network access remains to be checked. See `site-builder/plans/report-a-problem-plan.md` from the repo root. Run both builders’ tests after shared changes.
