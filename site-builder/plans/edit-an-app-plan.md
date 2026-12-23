@@ -7,9 +7,9 @@ point to it.
 
 ## Where it's up to (23 Dec 2026)
 - **Step 1** (leaving out what was typed) is merged (0.39.1).
-- **Step 2** (Replace) isn't started. There's no code and no branch: an earlier version of this page named one, but it never existed on GitHub.
+- **Step 2** (Replace) — **waiting for Matthew:** confirm the Replace mock-up and the suggested choices (Replace button on chosen app only vs every app, keeping the folder slug, leaving Custom HTML `<iframe>` titles untouched) before building. Branch `site-builder-replace-app` created from `main` (0.40.0), no code yet.
 - **Step 3** (Edit in App Builder) isn't started.
-- **Who's next:** ChatGPT, once Pictures from the web is merged (Matthew, 23 Dec). Start each step on a new branch from `main`. Matthew sees each
+- **Who's next:** Gemini, now that Pictures from the web (0.40.0) is merged (Matthew, 23 Dec). Start each step on a new branch from `main`. Matthew sees each
   step before it's merged. *Notes for whoever builds this*, below, says what was found by reading the code.
 
 ## The problem
