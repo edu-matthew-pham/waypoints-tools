@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkHtml } from '../src/core/check.js';
+import { checkHtml, inShort } from '../src/core/check.js';
 import { exampleProject, add } from '../src/core/tree.js';
 import { tagPairs } from '../src/core/tag-pairs.js';
 import { MISTAKES } from './mistakes.js';
@@ -112,4 +112,9 @@ test('tags in pairs, and the ones with nothing to go with', () => {
   assert.deepEqual(alone('<h1>x</h1><p>y<br></p><img src="a"><table><tr><td>1</table>'), []);
   assert.deepEqual(alone('<h1>x<h1>'), ['<h1>', '<h1>']); assert.deepEqual(alone('<h1>x</h2>'), ['<h1>', '</h2>']); assert.deepEqual(alone('<p>a<p>b</p>'), ['<p>']);
   assert.deepEqual(alone('<div><div>x</div>'), []); assert.deepEqual(alone('<!-- <p> --><style>p>a{}</style>'), []);
+});
+test('a few words for beside the tag', () => {
+  const says = (html) => inShort(checkHtml(html)[0], html);
+  for (const [html, words] of [['<h1>A</h2>', 'Make this </h1>'], ['<h1>A<h1>', 'Make this </h1>'], ['<hl>A</hl>', 'Make this <h1>'], ['<h1>A/h1>', 'Add the missing <'], ['<h1>A</h1', 'Add the missing >'], ['<h1>A', 'This needs its </h1>'], ['A', 'Put this in <h1>'],
+    ['<h1>A<p>b</p></h1>', 'Put </h1> before this'], ['<img scr="images/hills.svg" alt="">', 'Change scr to src'], ['<img src="images/hills.svg>', 'Look here']]) assert.equal(says(html), words, html);
 });

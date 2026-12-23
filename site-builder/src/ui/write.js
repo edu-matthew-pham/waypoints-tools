@@ -1,7 +1,7 @@
 // Writing a page's HTML by hand. The student's lines sit between the page's own ones, which show in grey and can't be
 // changed. The coloured text is drawn under a see-through text box laid exactly over it, so typing is the browser's own.
 import { h } from './dom.js';
-import { DESCRIBE, checkHtml } from '../core/check.js';
+import { DESCRIBE, checkHtml, inShort } from '../core/check.js';
 import { tagPairs } from '../core/tag-pairs.js';
 import { putPicture, putSound } from '../core/put-picture.js';
 import { isWritten, pageHtml, writtenAt } from '../core/generate.js';
@@ -128,7 +128,7 @@ export const whenMistake = (fn) => { onMistake = fn; };
 export function mistake() {
   if (!area || area.hidden || !isWritten(page()) || box.value !== page().html) return null;
   const f = found.find((x) => !x.tip); if (!f) return null;
-  return { line: whichLine(f, writtenAt(page())[0]), say: f.text, never: f.never, at: f.at, ...mended(f) };
+  return { line: whichLine(f, writtenAt(page())[0]), say: f.text, never: f.never, at: f.at, short: inShort(f, box.value), ...mended(f) };
 }
 function mended({ fix, line }) {
   const text = box.value, start = text.split('\n').slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0), end = text.indexOf('\n', start) < 0 ? text.length : text.indexOf('\n', start);

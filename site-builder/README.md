@@ -127,7 +127,7 @@ true record: the code is made from it and never read back.
   lists come only from Add, so there's one way to make each. What doesn't make sense is left as typed, never a broken page.
 - **A template is an ordinary, finished site** (`src/core/starters.js`), to explore first and change if they like. No checklist of words
   to replace: that would leave students the tedious part and make the interesting decisions for them.
-- **One layout for every page**, built or typed: Add, Outline and Code on the left, the page in the middle, settings on the right.
+- **One layout for every page**, built or typed: Add, Outline and Code on the left, the page in the middle, settings on the right. In a lesson, the lesson panel is beside the code; **⇆** moves it to the other side.
   The tabs never switch by themselves when something is picked, and the last one used is remembered for each kind of page.
   Escape leaves Preview or full screen; in the typing box the first Escape only leaves the box.
 - **The navbar and a shared footer are kept once** (`src/core/shared.js`), and every built page holds that same object while the

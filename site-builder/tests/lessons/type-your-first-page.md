@@ -27,7 +27,7 @@ What could you tell someone about? Choose one thing. Here are some ideas:
 
 Keep private things off your page, such as your full name, address or phone number.
 
-Then open <a href="https://tools.learningwaypoints.com/site-builder/?lesson=code/site-builder/type-your-first-page" target="_blank" rel="noopener">this lesson in Site Builder</a> (it opens in a new tab). Follow the steps in its lesson panel, on the right. They tick as you go.
+Then open <a href="https://tools.learningwaypoints.com/site-builder/?lesson=code/site-builder/type-your-first-page" target="_blank" rel="noopener">this lesson in Site Builder</a> (it opens in a new tab). Follow the steps in its lesson panel, beside the code. They tick as you go.
 
 ## Type a heading
 
@@ -39,7 +39,7 @@ tool:
   check:
     page: typed
     needs:
-      - { has: h1, say: "Type your heading in the code box, on the left." }
+      - { has: h1, say: "Type your heading in the code box." }
       - { has: h1, closed: true, say: "Now close your heading with </h1>." }
   guide:
     - { page: typed, at: Code box, label: "Type your heading here", until: done }

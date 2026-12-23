@@ -28,12 +28,13 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .tag { font-size: 0.929rem; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
 .version, .saved { font-size: 0.929rem; color: var(--muted); }
 .version { margin-right: 10px; }
-/* A lesson's steps, beside the tool. The dots are App Builder's, so the card is recognised */
+/* A lesson's steps, beside the tool: on the left, or the right once they move it (.step-right). The dots are App Builder's, so the card is recognised */
 .lesson { --card: 280px; } .step-folded { --card: 40px; }
-#app.lesson { grid-template-columns: minmax(0, 35fr) minmax(0, 44fr) minmax(0, 21fr) var(--card); }
-#app.lesson.by-hand:not(.step-folded) { grid-template-columns: 35% minmax(0, 1fr) var(--card); } #app.lesson.by-hand:not(.step-folded) .right { display: none; }
-#app.lesson[data-view]:is([data-view=preview], [data-view=code]) { grid-template-columns: minmax(0, 1fr) var(--card); }
-.step { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--line); border-top: 4px solid #f59e0b; background: var(--panel); }
+#app.lesson { grid-template-columns: var(--card) minmax(0, 35fr) minmax(0, 44fr) minmax(0, 21fr); } #app.lesson.step-right { grid-template-columns: minmax(0, 35fr) minmax(0, 44fr) minmax(0, 21fr) var(--card); }
+#app.lesson.by-hand:not(.step-folded) { grid-template-columns: var(--card) 35% minmax(0, 1fr); } #app.lesson.by-hand.step-right:not(.step-folded) { grid-template-columns: 35% minmax(0, 1fr) var(--card); } #app.lesson.by-hand:not(.step-folded) .right { display: none; }
+#app.lesson[data-view]:is([data-view=preview], [data-view=code]) { grid-template-columns: var(--card) minmax(0, 1fr); } #app.lesson.step-right[data-view]:is([data-view=preview], [data-view=code]) { grid-template-columns: minmax(0, 1fr) var(--card); }
+.step { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--line); border-top: 4px solid #f59e0b; background: var(--panel); }
+.step-right .step { border-right: 0; border-left: 1px solid var(--line); }
 .step header { display: flex; align-items: center; gap: 6px; padding: 7px 8px 7px 14px; border-bottom: 1px solid var(--line); }
 .step header b { flex: 1; color: #9a4705; font-size: .929rem; white-space: nowrap; } .step header button { padding: 3px 8px; font-size: .929rem; }
 .step main { flex: 0 1 auto; min-height: 0; padding: 10px 14px; overflow-y: auto; } .step h2 { margin: 2px 0 8px; font-size: 1.13rem; } .step h2:focus { outline: none; } .step .part { margin: 0; color: var(--muted); font-size: .929rem; }
@@ -478,7 +479,7 @@ pre { margin: 0; flex: 1; min-height: 0; overflow: auto; padding: 6px 0; border-
   #app { display: block; height: auto; }
   .left, .right { border: 0; border-bottom: 1px solid var(--line); }
   .tree, .props, .add { max-height: none; }
-  .step { position: sticky; bottom: 0; z-index: 4; max-height: 50vh; border-left: 0; } #app.lesson.by-hand:not(.step-folded) .right { display: flex; }
+  .step { position: sticky; bottom: 0; z-index: 4; max-height: 50vh; order: 1; border-width: 4px 0 0 !important; } .step [data-do=swap-side] { display: none; } #app.lesson.by-hand:not(.step-folded) .right { display: flex; }
   .step.folded { flex-direction: row; gap: 10px; padding: 4px 10px; } .step.folded header { padding: 0; } .step.folded .dots { flex-flow: row; margin: 0; } .step.folded > span { writing-mode: initial; }
   .middle { height: 70vh; }
   pre { max-height: 60vh; }

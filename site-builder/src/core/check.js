@@ -313,6 +313,15 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = []) {
   }
 }
 
+// A few words for beside the tag itself, saying what to do there. The message has the reason
+export function inShort(f, html) {
+  if (f.never) return `This needs its </${f.never}>`;
+  const [a, b] = f.fix || [], LONG = 24; if (!a || a[2].length > LONG) return 'Look here';
+  if (f.words) return `Put this in <${a[2].slice(1, -1)}>`;
+  if (a[0] === a[1]) return b ? `Put ${a[2]} before this` : `Add the missing ${a[2]}`;
+  if (/^[a-z0-9]+$/.test(a[2])) return a[0] === f.at + 1 ? `Make this <${a[2]}>` : `Change ${html.slice(a[0], a[1])} to ${a[2]}`;
+  return `Make this ${a[2]}`;
+}
 // What to use instead of a picture that isn't there: their own with nearly that name (My Dog.JPG was kept as my-dog.jpg), or a list
 const MOST_NAMES = 5;
 function nearlyNamed(src, own) {

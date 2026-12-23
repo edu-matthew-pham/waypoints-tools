@@ -104,7 +104,7 @@ tool:
   check:
     page: built
     needs:
-      - { part: 1, did: code, say: "Open Code, on the left." }
+      - { part: 1, did: code, say: "Open the Code tab." }
   guide:
     - { part: 1, page: built, at: Code tab, label: "Open Code", until: done }
 stage: investigate
@@ -135,7 +135,7 @@ tool:
   check:
     page: built
     needs:
-      - { part: 1, did: outline, say: "Open Outline, on the left." }
+      - { part: 1, did: outline, say: "Open the Outline tab." }
   guide:
     - { part: 1, page: built, at: Outline tab, label: "Open Outline", until: done }
 stage: investigate

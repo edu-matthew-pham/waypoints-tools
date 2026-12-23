@@ -41,7 +41,7 @@ function place() {
   if (slip) { // until it's mended, that's the place to look
     const s = Date.now() - changed < 500 ? null : mistakeSpot(slip.at), box = s && shown(s.el, s); if (!box) return;
     Object.assign(ring.style, { left: box.left - 4 + 'px', top: box.top - 3 + 'px', width: box.right - box.left + 8 + 'px', height: box.bottom - box.top + 6 + 'px' }); ring.hidden = false;
-    return speak(slip.never ? 'This needs its end tag' : 'Look here', box);
+    return speak(slip.short, box);
   }
   const g = parts[now], spot = g && (g.until === 'made' || isKind(page(), g.page)) && g.at.map(seen).find(Boolean);
   if (!spot) return;
