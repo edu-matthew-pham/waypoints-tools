@@ -53,11 +53,13 @@ export function renamePage(project, id, name) {
   for (const c of project.components || []) update(c.template); // the next copy of a saved component too
 }
 
-const idsOn = (page) => (isWritten(page) ? [...tagsIn(page.html)].map((t) => t.attrs.id || (t.name === 'a' && t.attrs.name)).filter(Boolean) : [...walk(page)].map((f) => f.node.props.anchor).filter(Boolean));
+const htmlIds = (html) => [...tagsIn(html)].map((t) => t.attrs.id || (t.name === 'a' && t.attrs.name)).filter(Boolean);
+const idsOn = (page) => isWritten(page) ? htmlIds(page.html) : [...walk(page)].flatMap(({ node }) =>
+  node.type === 'html' ? htmlIds(node.props.html || '') : node.props.anchor ? [node.props.anchor] : []);
 const bare = (s) => s.toLowerCase().replace(/^(\.?\/)+/, '').replace(/\/$/, '').replace(/\.html?$/, '').replace(/%20|[\s_]+/g, '-');
 // Where a link on `page` goes: { page, id }, { web }, { file } or { why }, what's wrong with it in plain words
-export function followLink(project, page, href) {
-  const h = isWritten(page) ? String(href).trim() : cleanHref(href);
+export function followLink(project, page, href, raw = isWritten(page)) {
+  const h = raw ? String(href).trim() : cleanHref(href);
   if (h === '' || h === '#') return { why: 'This link doesn’t go anywhere yet.' };
   if (/^(https?:)?\/\//i.test(h) || /^(mailto|tel):/i.test(h)) return { web: h };
   if (/^www\./i.test(h)) return { why: `Add https:// to the front: https://${h}` };
@@ -74,12 +76,22 @@ export function followLink(project, page, href) {
   if (id && !(id === 'top' && !idsOn(to).includes('top')) && !idsOn(to).includes(id)) return { why: to === page ? `Nothing on this page has the id ${id}.` : `Nothing on ${to.file} has the id ${id}.` };
   return { page: to, id: id || '' };
 }
+// A bare # in hand-written blocks is a valid jump to the top of the exported page.
+export const blockLinkProblem = (project, page, href) =>
+  href.trim() === '#' ? '' : followLink(project, page, href, true).why || '';
+const htmlLinks = (html) => [...tagsIn(html)].filter((t) => t.name === 'a' && typeof t.attrs.href === 'string').map((t) => t.attrs.href);
+
 // Every link that wouldn't work: [{ page, href, why }]
 export function brokenLinks(project) {
-  return project.pages.flatMap((page) => (isWritten(page)
-    ? [...tagsIn(page.html)].filter((t) => t.name === 'a' && 'href' in t.attrs).map((t) => t.attrs.href)
-    : [...walk(page)].flatMap(({ node }) => ('href' in node.props ? [node.props.href] : RICH.includes(node.type) ? linksIn(node.props.text) : [])))
-    .map((href) => ({ page, href, why: followLink(project, page, href).why })).filter((l) => l.why));
+  return project.pages.flatMap((page) => {
+    const checked = (href) => ({ page, href, why: followLink(project, page, href).why });
+    if (isWritten(page)) return htmlLinks(page.html).map(checked);
+    return [...walk(page)].flatMap(({ node }) => {
+      if (node.type === 'html') return htmlLinks(node.props.html || '').map((href) => ({ page, href, why: blockLinkProblem(project, page, href) }));
+      if ('href' in node.props) return [checked(node.props.href)];
+      return RICH.includes(node.type) ? linksIn(node.props.text).map(checked) : [];
+    });
+  }).filter((l) => l.why);
 }
 // Places a link on `page` can go: [{ href, label }]
 export const linkPlaces = (project, page) => [...project.pages.map((p) => ({ href: p.file, label: `${p.name} (${p.file})` })),
