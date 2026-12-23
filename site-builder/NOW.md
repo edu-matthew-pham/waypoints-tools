@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 23 Dec 2026, 5:16 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 23 Dec 2026, 5:18 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -9,7 +9,7 @@ something that's about to move. The code and `HANDOFF.md` say what's there today
 this file to `main`. Pull first.
 
 ## Who's changing what
-Live now: Site Builder 0.39.1, App Builder 2.9.4.
+On `main`: Site Builder 0.39.1, App Builder 2.9.6.
 
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
@@ -35,6 +35,7 @@ Suggested by the orchestrator unless it says agreed. Whoever merges next takes t
 **Later:** ChatGPT takes over lesson building and the AI workflow from Claude, each at a natural break, with its notes brought up to date first.
 
 ## Loose ends
+- **App Builder 2.9.6's AI window:** merged on its tests. Matthew hasn't tried it himself yet, and will another time. Not urgent.
 - **Next publish of the tutorials:** one clearer line in *Improve a page*. Not urgent.
 - **App Builder lessons:** the words for its new top bar are on `app-builder-top-bar-words` in waypoints-tutorials. They go in with a newer copy of App Builder, which means recording its clips again.
 - **Old branches that can go,** once Matthew agrees: `chatgpt-check`, `site-builder-guide`, and `site-builder-lessons-2-4-ticks` in waypoints-tutorials (replaced by the rebuilt lessons).
@@ -45,7 +46,7 @@ Suggested by the orchestrator unless it says agreed. Whoever merges next takes t
 |---|---|
 | `src/ui/props.js` | Pictures from the web, then Replace |
 | `src/app.js` in both tools | Report a problem |
-| `app-builder/index.html` (built) | The two AI window branches, then Report a problem |
+| `app-builder/index.html` (built) | Report a problem |
 
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again. Check for leftover conflict markers before pushing: one got onto `main` on 23 December.
 
