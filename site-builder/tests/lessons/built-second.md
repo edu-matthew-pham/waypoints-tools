@@ -84,7 +84,7 @@ tool:
     page: built
     needs:
       - { part: 1, has: ul, say: "Your Built page needs its list." }
-      - { part: 1, has: li, inside: ul, own: true, say: "Type your first thing over First item." }
+      - { part: 1, has: li, inside: ul, own: true, say: "Type your own first thing in the list." }
       - { part: 2, has: li, inside: ul, own: true, count: 3, say: "{count} of 3 things in your list so far." }
   guide:
     - { part: 1, page: built, at: Add List, label: "Press List", until: [{ has: ul }] }
@@ -176,10 +176,10 @@ tool:
     page: built
     needs:
       - { part: 1, did: style, say: "Press Style, above your page." }
-      - { part: 2, changed: look, say: "Choose a different style, on the right." }
+      - { part: 2, changed: look, say: "Choose a different style. If you can't see them, press Style again." }
   guide:
     - { part: 1, page: built, at: Style, label: "Press Style", until: done }
-    - { part: 2, page: built, at: Looks, label: "Try Editorial", until: done }
+    - { part: 2, page: built, at: [Looks, Style], label: "Try Editorial", until: done }
 stage: modify
 insight: "One choice changes both pages, because the look isn't in either page's HTML. A later lesson explains why."
 check: { type: reflect, text: "I chose a different look for my site." }

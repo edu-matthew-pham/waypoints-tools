@@ -116,7 +116,7 @@ test('tags in pairs, and the ones with nothing to go with', () => {
 test('a few words for beside the tag', () => {
   const says = (html) => inShort(checkHtml(html)[0], html);
   for (const [html, words] of [['<h1>A</h2>', 'Make this </h1>'], ['<h1>A<h1>', 'Make this </h1>'], ['<hl>A</hl>', 'Make this <h1>'], ['<h1>A/h1>', 'Add the missing <'], ['<h1>A</h1', 'Add the missing >'], ['<h1>A', 'This needs its </h1>'], ['A', 'Put this in <h1>'],
-    ['<h1>A<p>b</p></h1>', 'Put </h1> before this'], ['<img scr="images/hills.svg" alt="">', 'Change scr to src'], ['<img src="images/hills.svg>', 'Look here']]) assert.equal(says(html), words, html);
+    ['<h1>A<p>b</p></h1>', 'Put </h1> before this'], ['<img scr="images/hills.svg" alt="">', 'Change scr to src'], ['<img src="river.svg" alt="x">', 'Try images/river.svg'], ['<img src="images/hills.svg>', 'Look here']]) assert.equal(says(html), words, html);
 });
 test('an extra < or >, a closing quote too early, and pictures nearly named', () => {
   one('<h1>>A</h1>', 1, /extra > after <h1>/); one('<<h1>A</h1>', 1, /extra </); one('<h1>A<</h1>', 1, /extra </); one('<h1>A</h1>>', 1, /extra > after <\/h1>/); one('<ul>\n<li>x</li>>\n</ul>', 2, /extra >/); one('<p>x<.p>', 1, /needs a slash: <\/p>, not <\.p>/);

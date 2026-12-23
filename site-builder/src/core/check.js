@@ -332,7 +332,7 @@ export function inShort(f, html) {
   if (f.words) return `Put this in <${a[2].slice(1, -1)}>`;
   if (a[0] === a[1]) return b ? `Put ${a[2]} before this` : `Add the missing ${a[2]}`;
   if (!a[2]) return 'Take this out';
-  if (/^images\//.test(a[2])) return `Did you mean ${a[2].slice(7)}?`;
+  if (/^images\//.test(a[2])) return `Try ${a[2]}`;
   if (/^[a-z0-9]+$/.test(a[2])) return a[0] === f.at + 1 ? `Make this <${a[2]}>` : `Change ${html.slice(a[0], a[1])} to ${a[2]}`;
   return `Make this ${a[2]}`;
 }

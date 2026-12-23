@@ -217,7 +217,7 @@ export function codeSpot({ code, tag }) {
     const m = new RegExp(tag === 'img' ? '<img\\b[^>]*>' : `<${tag}\\b[^>]*>[\\s\\S]*?</${tag}>`, 'i').exec(text); if (!m || text.slice(m.index + m[0].length).trim()) return null;
     n = lineOf(m.index + m[0].length);
   } else {
-    const end = text.search(new RegExp(`</${tag}>`, 'i')), above = text.slice(0, Math.max(0, end)).trimEnd(); if (end < 0 || !/<\/li>$/i.test(above)) return null;
+    const end = text.search(new RegExp(`</${tag}>`, 'i')), above = text.slice(0, Math.max(0, end)).trimEnd(); if (end < 0 || !/<\/li>$/i.test(above) || /<li>\s*<\/li>$/i.test(above)) return null; // (an empty one is where they are)
     n = lineOf(above.length);
   }
   const r = shade.children[n]?.getBoundingClientRect();
