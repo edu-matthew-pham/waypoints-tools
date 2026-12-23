@@ -21,6 +21,7 @@ function sampleTemplate(entry) {
     .replace(/\{args\}/g, 'arg = value')
     .replace(/\{note\}/g, '60')
     .replace(/^(Filter \{target\}: )\{field\}/, '$1"column"')
+    .replace(/^(Filter .*)$/, '$1 (or `contains` in place of `==`, for a search)')
     .trim();
 }
 
@@ -78,7 +79,7 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     '- `Toggle.on` can only be set to literal `true` or `false` (not a variable — use `### var == true` / `### Else`). Tables, Lists, Cards, and Charts bound with `shows: TableName` update automatically whenever the data changes (never assign `Table.shows = ...`; to show different things, use one table and Filter, or show one list and change what is in it).',
     '- What people type is text, even digits. Turn it into a number before any maths or comparing: `float(PriceIn.text) * 2`, `int(AgeIn.text) >= 12`. `+` only adds numbers: put values into words with `{...}`, never `"Total: " + total`.',
     '- Loops (`For each row in Tasks`, `For each item in Names`, `Repeat 3 times`) are headings (`### For each row in Tasks`), never `- ` lines. Inside one, use `row` or `item`, and `index`. What happens after the loop needs its own heading at the same level, such as `### Always`.',
-    '- When an object shows a table, `TaskCards.clickedItem` is the whole row: use one column, `TaskCards.clickedItem.title`. When it shows a list, `clickedItem` is the item itself. Its position is `TaskCards.clickedIndex` (plain `index` is only for loops).',
+    '- When an object shows a table, `TaskCards.clickedItem` is the whole row: use one column, `TaskCards.clickedItem.title`. When it shows a list, `clickedItem` is the item itself. To change, remove or remember the clicked row, use its place in the table: `indexOf(Tasks, TaskCards.clickedItem)`. `TaskCards.clickedIndex` counts only the rows showing, so it is wrong once the list is filtered (plain `index` is only for loops).',
     '- A choice inside an Else goes one step deeper, with one more #: `### Else`, then `#### Score > 10` and `#### Else` under it. A heading at the same level as the Else is not inside it, and runs every time. Never leave an Else empty.',
     ...(allow.ids.includes('synth') ? ['- Synth `Play note` takes a **MIDI note number** (e.g. `60` = Middle C, `72` = C5), NOT a note name string like `"C5"`.'] : []),
     ...(allowEmbed ? ['- Embed bridge: in App Builder events, read the latest received value as `EmbedName.<messageName>` (e.g. `Sim.period`, never `Sim.value`). Inside the Embed HTML, send values with `parent.postMessage({ name: "period", value: 2.01 }, "*")` and listen with `window.addEventListener("message", e => { if (e.data?.name === "gravity") ... })`.'] : []),
@@ -183,7 +184,7 @@ export function buildCreatePrompt({
     ? []
     : [
         '',
-        '## Short example (its lines are patterns to copy: typed text into a number, words with {...}, Filter, a clicked row\'s column and position, a loop, a function, and a choice inside an Else)',
+        '## Short example (its lines are patterns to copy: typed text into a number, words with {...}, a search and a filter, a clicked row\'s column, changing that row in its table, a loop, a function, and a choice inside an Else)',
         '```markdown',
         '# App Study Plan',
         '',
@@ -203,8 +204,11 @@ export function buildCreatePrompt({
         '',
         '- Nav: tabs; x: 16; y: 16; width: 358; height: 660; tabs: "Tasks, Add"; value: "Tasks"; layout: "column"; gap: 10; padding: 12; scroll: yes',
         '- Summary: text ""; width: 330; height: 28; in: Nav; tab: "Tasks"',
+        '- FindLabel: text "Find a task"; width: 330; height: 24; in: Nav; tab: "Tasks"',
+        '- FindIn: text input; width: 330; height: 42; in: Nav; tab: "Tasks"',
+        '- PrioLabel: text "Priority"; width: 330; height: 24; in: Nav; tab: "Tasks"',
         '- PrioView: dropdown; width: 330; height: 42; options: "All, High, Low"; value: "All"; in: Nav; tab: "Tasks"',
-        '- TaskCards: cards; width: 330; height: 230; shows: Tasks; titleField: "title"; bodyField: "minutes"; layout: "stack"; in: Nav; tab: "Tasks"',
+        '- TaskCards: cards; width: 330; height: 200; shows: Tasks; titleField: "title"; bodyField: "minutes"; layout: "stack"; in: Nav; tab: "Tasks"',
         '- LongerBtn: button "Add 5 minutes to every task"; width: 330; height: 42; in: Nav; tab: "Tasks"',
         '- TodayLabel: text "Tap a task to do it today"; width: 330; height: 28; in: Nav; tab: "Tasks"',
         '- TodayList: list; width: 330; height: 110; shows: Today; in: Nav; tab: "Tasks"',
@@ -219,6 +223,10 @@ export function buildCreatePrompt({
         '// Show the totals as soon as the app opens.',
         '## Screen starts',
         '- ShowTotals()',
+        '',
+        '// Search as they type. This works together with the priority filter, and an empty box shows everything.',
+        '## FindIn.text changes',
+        '- Filter TaskCards: "title" contains FindIn.text',
         '',
         '// Show one priority at a time, or every task again.',
         '## PrioView changed',
@@ -236,6 +244,7 @@ export function buildCreatePrompt({
         '- Toast "Three tasks are plenty for one day"',
         '#### Else',
         '- Add TaskCards.clickedItem.title to Today',
+        '- Tasks[indexOf(Tasks, TaskCards.clickedItem)].priority = "High"',
         '',
         '// Tapping a task in today\'s list takes it off again.',
         '## TodayList item clicked',

@@ -57,6 +57,7 @@ export function buildPastePanel({ onMake, onDone }) {
     const parts = [];
     if (errors.length) {
       parts.push(h('p', { class: 'paste-bad' }, `${count(errors.length, 'line')} can’t be read yet. Fix ${errors.length === 1 ? 'it' : 'them'} in the box (or copy the errors back to your AI chat) and press Read it again.`),
+        errors.some((e) => /^There's no (function|screen) called/.test(e.message)) ? h('p', { 'data-ab': 'paste-cut' }, 'Part of the app is missing. If the reply stopped early, or was copied before it finished, copy it again first.') : '',
         h('ul', { class: 'paste-list' }, ...errors.map((e) => line('bad', e))));
     } else {
       const objects = project.screens.reduce((n, s) => n + s.objects.length, 0);

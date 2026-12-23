@@ -45,7 +45,8 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
     const same = `${eventId} ${message.replace(/"[^"]*"/, '')}`; // the same slip with 3 and with Sam is one problem
     if (NOT_THERE.test(message) || seen.has(same)) return;
     seen.add(same);
-    const more = /^index only works inside/.test(message) ? `. For the row that was clicked, use ${clickedBy.get(eventId) || 'the table\'s name, like SongTable'}.clickedIndex.` : '';
+    const list = clickedBy.get(eventId) || 'SongTable', from = project.screens.flatMap((s) => s.objects || []).find((o) => o.name === list)?.instances[0]?.source || 'Songs';
+    const more = /^index only works inside/.test(message) ? `. For the row that was clicked, use indexOf(${from}, ${list}.clickedItem).` : '';
     problems.push({ eventId, did, message: message + more });
   };
 
