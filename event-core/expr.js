@@ -244,9 +244,13 @@ export function fmt(v) {
   return String(v);
 }
 
-function needNum(v) {
+// joining: this is for a +, where words mean someone is joining them to a value
+function needNum(v, joining = false) {
   if (typeof v !== 'number') {
-    throw new ExprError(`Maths needs numbers, but this is ${typeof v === 'string' ? `text: "${v}"` : 'not a number'}. Use int(...) to turn text into a number.`);
+    const words = joining && typeof v === 'string' && v.trim() !== '' && Number.isNaN(Number(v));
+    throw new ExprError(`Maths needs numbers, but this is ${typeof v === 'string' ? `text: "${v}"` : 'not a number'}. ${words
+      ? 'To put a value into words, use { } inside the quotes, like "Total: {total}".'
+      : 'Turn text into a number first: int(...) for whole numbers, float(...) for decimals like 2.50.'}`);
   }
   return v;
 }
@@ -352,7 +356,7 @@ export function evaluate(n, env) {
     case 'bin': {
       const a = ev(n.l), b = ev(n.r);
       if (n.op === '&') return fmt(a) + fmt(b);
-      needNum(a); needNum(b);
+      needNum(a, n.op === '+'); needNum(b, n.op === '+');
       switch (n.op) {
         case '+': return a + b;
         case '-': return a - b;
