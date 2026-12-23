@@ -25,6 +25,9 @@ function sampleTemplate(entry) {
     .trim();
 }
 
+// " (extension: charts)" after what belongs to an extension, so the AI knows it's using one
+const markOf = (list, id) => { const e = Object.values(EXTENSIONS).find((x) => x[list].includes(id)); return e ? ` (extension: ${e.id})` : ''; };
+
 function allowedSet(extensions) {
   const on = (extensions || []).filter((id) => id in EXTENSIONS).map((id) => EXTENSIONS[id]);
   return {
@@ -50,21 +53,21 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     const extra = c.exposes?.length ? ` (reads: ${c.exposes.join(', ')})` : '';
     const extraKeys = Object.keys(c.extra || {}).map((k) => (c.id === 'drawing' && k === 'color' ? 'pen colour' : (PROP_TEXT_NAME[k] || k)));
     const hints = extraKeys.length ? ` — props: ${extraKeys.join(', ')}` : '';
-    compLines.push(`- ${c.label.toLowerCase()}: ${c.hint}${extra}${hints}`);
+    compLines.push(`- ${c.label.toLowerCase()}: ${c.hint}${extra}${hints}${markOf('kinds', c.id)}`);
   }
 
   const condLines = [];
   for (const [id, entry] of Object.entries(CONDITIONS)) {
     if (!allowEmbed && id === 'onEmbedSends') continue;
     if (EXTENSION_CONDS.has(id) && !allow.cond.has(id)) continue;
-    condLines.push(`- ${sampleTemplate(entry)}`);
+    condLines.push(`- ${sampleTemplate(entry)}${markOf('cond', id)}`);
   }
 
   const actLines = [];
   for (const [id, entry] of Object.entries(ACTIONS)) {
     if (!allowEmbed && id === 'sendToEmbed') continue;
     if (EXTENSION_ACTS.has(id) && !allow.act.has(id)) continue;
-    actLines.push(`- ${sampleTemplate(entry)}`);
+    actLines.push(`- ${sampleTemplate(entry)}${markOf('act', id)}`);
   }
 
   const lines = [
@@ -113,7 +116,7 @@ function agentTestingInstructions() { return [
   '- Use `AppBuilder.agent.validate(reply)`, then `AppBuilder.agent.test({eventText: reply, actions: [{op: "click", target: "AddBtn"}]})` inside the page; reply is the full proposed Event Text/reply including named Embed fences. Use actual object names and suitable inputs; e.g. `{op:"type",target:"Name",value:"Sam"}` or `{op:"advance",ms:1000}`. Advance timers in small steps (e.g. repeated 1000 ms); a large jump can skip overdue timer events. Inspect errors, state.vars and state.objects, and compare with expected outcomes. No need to click through menus for routine logic testing.',
   '- Only if the user requests an edit to a shared live tab: read `AppBuilder.agent.getProject()` and propose the validated replacement with `AppBuilder.agent.apply(reply, revision)`. Wait for the human to review; never click Apply changes on their behalf. Otherwise just return the complete Event Text.',
   '- If browser JavaScript is unavailable but you can execute Node.js (20+), download https://tools.learningwaypoints.com/app-builder/checker.mjs or use the attached checker if provided. For example: `curl -fL https://tools.learningwaypoints.com/app-builder/checker.mjs -o checker.mjs`. Save the complete proposed reply to app.md and run `node checker.mjs app.md --json`, then `node checker.mjs app.md --type Name=Sam --click AddBtn --advance 1000 --json` with inputs appropriate to the app (repeat --advance in small steps for longer timers). Execute the checker; do not read its bundled source unless troubleshooting the tool itself.',
-  '- Fix reported syntax/runtime errors and retest. A PASS means the parser and tested runtime actions worked, not that all requirements are met. Check meaningful outcomes (variables, labels, screen, table counts). Headless tests do not execute real Embed HTML, audio, hardware or visual layout. If neither route is available or the download/API is blocked, return the complete Event Text for manual import and state that you could not run tests. Never claim tests you did not execute.',
+  '- Fix reported syntax/runtime errors and retest. A PASS means it reads, nothing was found cut off, and what was tested worked, not that all requirements are met. Check meaningful outcomes (variables, labels, screen, table counts). Headless tests do not execute real Embed HTML, audio or hardware, or show how the app looks. If neither route is available or the download/API is blocked, return the complete Event Text for manual import and state that you could not run tests. Never claim tests you did not execute.',
   '- Briefly report what you actually tested and the results outside the Event Text block. Keep the requested logic overview and complete paste-ready Event Text.',
 ].join('\n'); }
 
@@ -158,7 +161,7 @@ export function buildCreatePrompt({
     '## Rules',
     `- Screen size: \`${device}\` (${dev.w} x ${dev.h} px). Theme: \`${th}\`.`,
     extIds.length
-      ? `- Enabled extensions: ${extIds.map((id) => `\`${id}\` (${EXTENSIONS[id].name})`).join(', ')}. Include \`- extension <id>\` lines in the \`# App\` section for any extension you use.`
+      ? `- Extensions you can use: ${extIds.map((id) => `\`${id}\` (${EXTENSIONS[id].name})`).join(', ')}. What belongs to one is marked with its id below. Use one only when the app idea needs what it does, never as an extra: most apps need none. Include \`- extension <id>\` lines in the \`# App\` section for any extension you use.`
       : '- No extensions enabled (Core components and blocks only).',
     ...embedRule,
     '- Use `container` (row/column) and `tabs` to lay out screens cleanly without overlapping elements.',

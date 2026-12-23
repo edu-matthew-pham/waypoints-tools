@@ -26,10 +26,11 @@ import { CONDITIONS, ACTIONS, KEYS } from './catalog.js';
 import { COMPONENTS, isContainerKind, tabNames } from './components.js';
 import { check } from '../../../event-core/expr.js';
 import { meant } from '../../../event-core/names.js';
-import { scopeFor, exprScopeFor, DEVICES, THEMES, uid, newEvent, checkProject, objectMatchesKinds, fieldValue } from './project.js';
+import { scopeFor, exprScopeFor, sizeOf, DEVICES, THEMES, uid, newEvent, checkProject, objectMatchesKinds, fieldValue } from './project.js';
 import { EXTENSIONS } from './extensions.js';
 import { allObjectsScreen } from './shared.js';
 import { lineText } from './event-text.js';
+import { giveHeights } from './layout.js';
 import { POSITIONS_FROM } from './count-from-0.js';
 import { compile, fits } from '../../../event-core/event-text.js';
 
@@ -509,12 +510,13 @@ function placeNew(screen, kind, size, inst) {
   if (inst.x == null) inst.x = Math.round((size.w - inst.w) / 2);
   if (inst.y == null) {
     const bottom = screen.objects.flatMap((o) => o.instances).filter((i) => i !== inst && i.y != null).reduce((m, i) => Math.max(m, i.y + i.h), 8);
-    inst.y = Math.min(bottom + 16, size.h - inst.h - 8);
+    inst.y = Math.max(0, Math.min(bottom + 16, size.h - inst.h - 8));
   }
 }
 
 function readObjects(project, screen, lines, res) {
   const size = DEVICES[project.device] || DEVICES.web;
+  const noHeight = new Set(), placed = []; // boxes written with no height, and what was put on the screen for want of a y
   let o = null;
   for (const l of lines) {
     const err = (message) => res.errors.push({ line: l.n, text: l.text, message });
@@ -559,7 +561,8 @@ function readObjects(project, screen, lines, res) {
     readProps(o, inst, parts, l, res);
     screen.objects.push(o);
     if (res.lines) res.lines[`${screen.id}\0${o.name}`] = { line: l.n, text: l.text };
-    if (!inst._in) placeNew(screen, kw[1], size, inst);
+    if (inst.h == null && isContainerKind(kw[1])) noHeight.add(inst);
+    if (!inst._in) { if (inst.y == null) placed.push(inst); placeNew(screen, kw[1], size, inst); }
   }
   // resolve `in: ParentName` container references after all objects on the screen are read
   const byName = new Map(screen.objects.map((ob) => [ob.name, ob]));
@@ -621,6 +624,15 @@ function readObjects(project, screen, lines, res) {
         cur = byId.get(cur)?.i?.parent;
       }
     }
+  }
+  // Tabs open on a tab they have: with no value: written they had the example's, "Overview", and showed nothing until one was clicked
+  for (const ob of screen.objects) if (ob.kind === 'tabs') for (const i of ob.instances) { const names = tabNames(i.tabs); if (names.length && i.value && !names.includes(i.value)) { i.value = names[0]; i.index = 0; } }
+  // a Container or Tabs that holds things and has no height: as tall as they need, not the 44 pixels of an empty one
+  const tall = sizeOf(project, screen), before = [...noHeight].map((i) => i.h).join();
+  giveHeights(screen, tall, noHeight);
+  if (placed.length && [...noHeight].map((i) => i.h).join() !== before) { // what comes under one of those moves down
+    const top = screen.objects.flatMap((ob) => ob.instances).filter((i) => !i.parent);
+    for (const i of placed.filter((p) => top.indexOf(p) > 0)) i.y = Math.max(0, Math.min(top.slice(0, top.indexOf(i)).reduce((m, x) => Math.max(m, x.y + x.h), 8) + 16, tall.h - i.h - 8));
   }
   // every copy holds each object variable, as the editor keeps them (a copy's own value was written; the rest start the same)
   for (const ob of screen.objects) for (const i of ob.instances) for (const iv of ob.instanceVars) if (!(iv.name in (i.vars ||= {}))) i.vars[iv.name] = structuredClone(iv.value);

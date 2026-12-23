@@ -86,3 +86,23 @@ export function allowedByExtensions(project) {
     globals: new Set(on.flatMap((e) => e.globals)),
   };
 }
+
+// The extensions an app really uses: its objects, conditions and actions, and MIDI. or Model. in its expressions
+export function usedExtensions(project) {
+  const kinds = new Set(), types = new Set(); let words = '';
+  const walk = (v) => {
+    if (typeof v === 'string') words += v + '\n';
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === 'object') { if (typeof v.type === 'string') types.add(v.type); Object.values(v).forEach(walk); }
+  };
+  const sheets = [...(project.screens || []), project.allScreens, ...(project.functions || [])].filter(Boolean);
+  for (const s of sheets) { for (const o of s.objects || []) kinds.add(o.kind); walk((s.events || []).map(function bare({ comment, children, ...ev }) { return { ...ev, children: (children || []).map(bare) }; })); }
+  return EXTENSION_LIST.filter((e) => e.kinds.some((k) => kinds.has(k)) || [...e.cond, ...e.act].some((t) => types.has(t)) || e.globals.some((g) => new RegExp(`\\b${g}\\.[a-z]`).test(words))).map((e) => e.id);
+}
+
+// Turns on what an app from an AI uses, whether or not it said so, and turns off what it named and doesn't use. keep: ones the open app has on
+export function useExtensions(project, keep = []) {
+  const used = usedExtensions(project), on = new Set([...used, ...enabledExtensions(project).filter((id) => keep.includes(id))]);
+  if (on.size) project.extensions = [...on]; else delete project.extensions;
+  return used.map((id) => EXTENSIONS[id].name);
+}
