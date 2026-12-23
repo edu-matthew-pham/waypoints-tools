@@ -127,6 +127,9 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
   anything else (including mistakes, with the mistake named) stays in a Custom HTML block, listed in a dismissible summary note with clickable items and pictures needing
   alt text. Hidden in lessons unless `turnIntoParts: true`. Also fixes a `structure.js` crash on `<meta content="...">`.
 - **0.38.0** Share a site by link (`src/core/share-link.js`, `src/ui/share.js`, `src/view-page.js`): **Export website** moves into a **Share** menu with **Share by link…**. The site travels compressed after `#view=` (no server, nothing uploaded), with random node/page IDs stripped (keeping `components[].id`), a warning above 8,000 characters, a 20,000-character cutoff, and a file-sharing fallback for sites with uploaded pictures, sounds or apps. Includes a collapsed classroom starter `#open=` link fold (`?level=` and `&lock=1`). `#view=` opens in a sandboxed iframe (no scripts, no forms sent, no automatic redirects, external links shown without opening) beneath an always-visible bar with **Open a copy in Site Builder**, leaving `localStorage` untouched; `#open=` moves any existing site to **Recent** and **Undo** brings it back.
+- **0.38.1** What was typed while running an app in App Builder is left out when the app goes into a site, with any photos or drawings in it
+  (`withoutTyped` in `src/core/apps.js`). App Builder's Save includes it unless you untick a box, so names could end up in a website's code. The app's own
+  file still has it. The exported website leaves it out for sites made before this, too. `plans/edit-an-app-plan.md`, step 1.
 
 ## Next (v1)
 - Read aloud

@@ -416,7 +416,7 @@ export function renderProps(force = false) {
         commit(() => { state.project.apps = (state.project.apps || []).filter((x) => x.slug !== a.slug); }, { message: `Removed ${a.name}. Undo brings it back.` });
         renderProps(true);
       };
-      const chooseNew = () => pickAppFile(async ({ name, device, dataUrl, size }) => {
+      const chooseNew = () => pickAppFile(async ({ name, device, dataUrl, size, left }) => {
         const kept = await keep(dataUrl);
         const slug = appSlug(name, state.project.apps);
         commit(() => {
@@ -426,7 +426,7 @@ export function renderProps(force = false) {
           const prev = appBySlug(state.project, node.props.app);
           if (!node.props.title || node.props.title === prev?.name) node.props.title = name;
           node.props.app = slug;
-        }, { message: `Added ${name} (apps/${slug}/index.html). Press Preview to try it.` });
+        }, { message: `Added ${name} (apps/${slug}/index.html). ${left ? 'What was typed while running it was left out. It’s still in your app’s file.' : 'Press Preview to try it.'}` });
         renderProps(true);
       }, say);
       return h('fieldset', { class: 'field' }, h('legend', {}, f.label),

@@ -44,10 +44,10 @@ export async function readAppUploadBytes(bytes, fileName = 'my-app') {
       jsonText = text;
     }
   }
-  const { name, device, project } = parseAppJson(jsonText, fallbackName);
+  const { name, device, project, left } = parseAppJson(jsonText, fallbackName);
   const cleanJson = JSON.stringify(project);
   const bytesOut = new TextEncoder().encode(cleanJson);
-  return { name, device, jsonText: cleanJson, dataUrl: bytesToDataUrl(bytesOut, 'application/json'), size: bytesOut.byteLength };
+  return { name, device, left, jsonText: cleanJson, dataUrl: bytesToDataUrl(bytesOut, 'application/json'), size: bytesOut.byteLength };
 }
 
 export function pickAppFile(onDone, onError) {
