@@ -21,3 +21,9 @@ App Builder follows the ring from each starter, distinguishes a handover from ge
 Try Type a heading. Click the code box, type a complete heading at a readable pace with the caret visible, pause for the preview and tick, then verify both. Respect the step's end-tag setting. Use a clean example project and the same actions as the audit. Try the tutorials recorder's caption, click, type, press and expect actions with a Site Builder starter. Check editor selection and preview frame targeting before proposing any recorder changes.
 
 Aim for 10 to 25 seconds on screen. At one clip per tool step, 31 clips would take 5 min 10 s to 12 min 55 s of serial playback plus setup and encoding. Time the sample before estimating actual publishing time. Prefer clips for new moves. Use changed-lessons.mjs and render.mjs --lesson with --seed to reuse matching live clips. Include the relevant builder version, starting state and actions in cache dependencies. A builder-only change needs a separate stale-clip check because the lesson files may be unchanged. Full publishes already divide recording across jobs.
+
+## Verification before handover
+
+Run the audit on the six current sources and account for each step by name. Include both repository revisions in the report. Flag new or missing steps rather than silently skipping them. A broken button label, a hidden ring and a missing way back must each be detected in controlled tests. Keep test changes in memory so the original lessons stay untouched.
+
+After each push, fetch the branch and compare its files with the local work. Rebuild index.html and check for any difference. Check the Site Builder workflow on the exact commit before reporting a pass.
