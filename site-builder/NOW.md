@@ -9,12 +9,12 @@ something that's about to move. The code and `HANDOFF.md` say what's there today
 this file to `main`. Pull first.
 
 ## Who's changing what
-On `main`: Site Builder 0.39.1, App Builder 2.9.6.
+On `main`: Site Builder 0.40.0, App Builder 2.9.6.
 
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
 | **AI and text** (Claude) | App Builder 2.9.6 merged (it includes 2.9.5): **Read it** finds what's cut off, and people only type an idea and press **Copy prompt**. **Next:** Replace, step 2 of `plans/edit-an-app-plan.md` | | Replace will move the App part's settings from `props.js` to `src/ui/app-field.js`. The App Builder prompt isn't being tuned any more (`plans/site-and-app-ai-plan.md`) |
-| **Pictures from the web** (Gemini) | Built, not merged. Matthew agreed to its plan | `site-builder-web-pictures` | Adds **Find a picture online** to **Choose image**. It says 0.39.0, which is taken, so it needs `main` and the next number. It passed its tests on 0.38.0, but now clashes with `main` in `app.js`, `lesson-steps.js`, `version.js`, `HANDOFF.md`, `ROADMAP.md` and the built `index.html` |
+| **Pictures from the web** (Gemini) | **Pictures from the web** merged (0.40.0). Nothing in progress | | **Find a picture online** (Pics4Learning & Openverse) + **Or paste a web address** in Choose image and Settings; `<figure class="picture-credit">` + `<figcaption>`; Outline `"from the web"` badge; `?web-pictures=off|approved|any`; `#view=` trust warning + opt-in. Saved format v11 |
 | **Lesson audit** (ChatGPT) | Under way (Matthew, 23 Dec, 5:10 pm). The plan is `plans/lesson-audit.md` on its branch: a script that checks every lesson can be done. Clips later, after Matthew sees a sample | `site-builder-lesson-audit` | New files only. It doesn't edit lessons. Its branch also adds a row to this page, which clashes: keep this row |
 | **Using it as a person would** (ChatGPT) | Testing the features together. Report only, no fixes: `plans/site-builder-test-report-4.md`. All seven journeys are run (0.39.1); it's writing up what it found | `site-builder-test-report-4` | The orchestrator shares out what it finds |
 | **Report a problem** (ChatGPT) | Both tools, sent to a Google Form. Link tests and mock-ups are done, and it's building the shared report (`plans/report-a-problem-plan.md` on its branch). Turning it on waits for Matthew's Google Form link | `report-a-problem` | Adds a line to **Options** in both tools, and small changes to both `app.js` files |
@@ -51,6 +51,8 @@ Suggested by the orchestrator unless it says agreed. Whoever merges next takes t
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again. Check for leftover conflict markers before pushing: one got onto `main` on 23 December.
 
 ## Merged lately
+- **0.40.0:** Pictures from the web (`src/core/web-pictures.js`, `src/ui/web-picture-ui.js`): Pics4Learning & Openverse finder, web link pasting with required credit (`<figure class="picture-credit">`), Outline `"from the web"` badge, `?web-pictures=` teacher setting, `#view=` trust-warning opt-in. Saved format v11.
+- **0.39.1:** app privacy fix (`withoutTyped` in `src/core/apps.js`).
 - **0.39.0:** for the lessons: a plan to work from, example pictures, unfinished steps listed at the end, and saying whose site it is when a learner's own isn't there. **Home** and **End** go to the ends of the whole line in the code.
 - **0.38.0:** Share by link (`#view=` sandboxed viewer, `#open=` copy/classroom starter links, **Export website** moved into the **Share** menu).
 - **0.37.0:** Turn into parts (`src/core/html-to-parts.js`, `src/ui/convert-note.js`) on typed pages, with one-step Undo, menu exclusion, and `<meta content>` fix in `structure.js`.

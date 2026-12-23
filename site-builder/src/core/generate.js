@@ -2,7 +2,8 @@
 // differ. Lines carry the id of the node they came from (outside the text: nothing of the builder is in the code).
 import { RICH, linksIn, parse } from './markdown.js';
 import { TYPES } from './types.js';
-import { PICTURES, pictureFile, pictureNamed, uploadId } from './pictures.js';
+import { PICTURES, isWebPicture, pictureFile, pictureNamed, uploadId, webPictureUrl } from './pictures.js';
+import { formatCredit, parseWebImageUrl } from './web-pictures.js';
 import { SOUNDS, soundNamed } from './sounds.js';
 import { tagsIn } from './check.js';
 import { contain } from './contain.js';
@@ -31,10 +32,12 @@ const extraClass = (n, project) => { const c = n.props.component && componentByI
 // A paragraph's or list item's words: its Markdown as tags, and everything else as text
 const inline = (list) => list.map((t) => (!t.type ? escape(t.text) : t.type === 'a' ? `<a href="${escapeAttr(cleanHref(t.href))}">${inline(t.children)}</a>` : `<${t.type}>${inline(t.children)}</${t.type}>`)).join('');
 export const sentence = (text) => inline(parse(oneLine(text)));
+const imageCredit = (n) => formatCredit(n.props?.creditBy, n.props?.creditFrom);
+const imageTag = (n) => `<img src="${escapeAttr(pictureFile(n.props.picture))}" alt="${n.props.decorative ? '' : escapeAttr(n.props.alt)}">`;
 const TAGS = {
   heading: (n) => [`<h${n.props.level}${idAttr(n)}>`, escapeText(n.props.text), `</h${n.props.level}>`],
   paragraph: (n) => ['<p>', sentence(n.props.text), '</p>'],
-  image: (n) => [`<img src="${pictureFile(n.props.picture)}" alt="${n.props.decorative ? '' : escapeAttr(n.props.alt)}">`, '', ''],
+  image: (n) => (imageCredit(n) ? ['<figure class="picture-credit">', null, '</figure>'] : [imageTag(n), '', '']),
   list: (n) => (n.props.kind === 'numbers' ? ['<ol>', null, '</ol>'] : ['<ul>', null, '</ul>']),
   item: (n) => ['<li>', sentence(n.props.text), '</li>'],
   link: (n) => [`<a href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
@@ -71,6 +74,7 @@ function* usedIn(html, uploads = [], components = []) {
     if (name === 'nav') yield { type: 'nav', props: {} };
     if (name === 'img') yield { type: 'image', props: { picture: pictureNamed(attrs.src, uploads) } };
     const list = (attrs.class || '').split(/\s+/);
+    if (name === 'figure' && list.includes('picture-credit')) yield { type: 'image', props: { hasFigureCredit: true } };
     for (const type of new Set(list.filter((c) => Object.hasOwn(CLASSES, c)).map((c) => CLASSES[c]))) yield { type, props: { layout: list.includes('hero-centred') ? 'centred' : '', align: list.includes('row-middle') ? 'middle' : '' } };
     for (const c of list) { const comp = byClass.get(c); if (comp) yield { type: comp.baseType, props: { component: comp.id } }; }
   }
@@ -111,6 +115,12 @@ export function pageHtml(page, project = { name: '', pages: [page] }) {
     const [open, text, close] = TAGS[n.type](n, project);
     if (name) { put(0, ''); put(depth, `<!-- ${name} -->`, n.id); }
     if (n.type === 'navbar') { put(depth, open, n.id); menuLines(project, page, n).forEach((l) => put(depth + 1, l, n.id)); put(depth, close, n.id); }
+    else if (n.type === 'image' && imageCredit(n)) {
+      put(depth, open, n.id);
+      put(depth + 1, imageTag(n), n.id);
+      put(depth + 1, `<figcaption>${escapeText(imageCredit(n))}</figcaption>`, n.id);
+      put(depth, close, n.id);
+    }
     else if (n.type === 'html') {
       put(depth, open, n.id);
       const raw = contain(String(n.props.html ?? '').replace(/\r\n?/g, '\n')).html; // a mistake in it stays in it
@@ -234,7 +244,16 @@ img {
   max-width: 100%;
   height: auto;
   border-radius: var(--radius);
-}` },
+}`, variant: { name: 'picture credit', when: (n) => Boolean(imageCredit(n) || n.props?.hasFigureCredit), css: `/* Image credit */
+.picture-credit {
+  margin: 0;
+}
+
+.picture-credit figcaption {
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}` } },
   { name: 'button', types: ['button', 'form'], css: `/* Button: a link that looks like a button */
 .button {
   display: inline-block;
@@ -504,5 +523,19 @@ export function pagesUsingApp(project, slug) {
 export function componentsUsing(project, { picture, app, sound }) {
   const uses = (n) => [n, ...(n.type === 'html' ? usedIn(n.props.html, project.uploads, project.components) : [])].some((x) => (picture && picturesOf(x, project.uploads).includes(picture)) || (sound && soundsOf(x, project.sounds).includes(sound)) || (app && x.type === 'app' && x.props.app === app)) || (n.children || []).some(uses);
   return (project.components || []).filter((c) => uses(c.template));
+}
+// Web picture URLs used anywhere on built or typed pages (for export notes and shared-view opt-in)
+export function usedWebPictures(project) {
+  const urls = new Set();
+  const addUrl = (src) => { const p = parseWebImageUrl(src); if (p.ok) urls.add(p.url); };
+  const fromHtml = (html) => { for (const t of tagsIn(html || '')) if (t.name === 'img') addUrl(t.attrs.src); };
+  for (const p of project?.pages || []) {
+    if (isWritten(p)) fromHtml(p.html);
+    else for (const { node } of walk(p)) {
+      if (node.type === 'image' && isWebPicture(node.props?.picture)) addUrl(webPictureUrl(node.props.picture));
+      else if (node.type === 'html') fromHtml(node.props?.html);
+    }
+  }
+  return [...urls];
 }
 export const zipName = (project) => `${slug(project.name) || 'my-site'}-website.zip`;

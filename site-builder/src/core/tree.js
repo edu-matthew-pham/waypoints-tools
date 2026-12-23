@@ -7,13 +7,14 @@
 //   node: { id, type, props, children? }     (children only on types that hold something)
 import { RICH, asTyped } from './markdown.js';
 import { LAYOUTS, TYPES, holds, whyNot } from './types.js';
-import { PICTURES, UPLOAD_FILE_RE, isUpload, uploadFile } from './pictures.js';
+import { PICTURES, UPLOAD_FILE_RE, isUpload, isWebPicture, uploadFile, webPictureUrl } from './pictures.js';
+import { parseWebImageUrl } from './web-pictures.js';
 import { SOUND_DATA_RE, SOUND_FILE_RE, SOUND_TYPES, soundEnding } from './sounds.js';
 import { newLook, readLook } from './looks.js';
 import { COMPONENT_TYPES, readComponentLook } from './components.js';
 import { APP_DEVICES, APP_SLUG_RE } from './apps.js';
 
-export const VERSION = 10; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds. Older files still open.
+export const VERSION = 11; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -364,7 +365,7 @@ export function readProject(data) {
       if (typeof v !== 'string') continue;
       if (f.kind === 'choice' && !f.options.some(([o]) => o === v)) continue;
       if (f.kind === 'tick' && v !== 'yes' && v !== '') continue;
-      if (f.kind === 'picture' && !Object.hasOwn(PICTURES, v) && !(isUpload(v) && seenFiles.has(uploadFile(v)))) continue;
+      if (f.kind === 'picture' && !Object.hasOwn(PICTURES, v) && !(isUpload(v) && seenFiles.has(uploadFile(v))) && !(isWebPicture(v) && parseWebImageUrl(webPictureUrl(v)).ok)) continue;
       if (f.kind === 'app' && v && !seenApps.has(v)) continue;
       if (f.kind === 'anchor') continue;
       props[f.name] = f.kind === 'html' ? v.replace(/\r\n?/g, '\n').slice(0, 50000) : words(n, f, v);
@@ -398,7 +399,7 @@ export function readProject(data) {
       if (typeof v !== 'string') continue;
       if (f.kind === 'choice' && !f.options.some(([o]) => o === v)) continue;
       if (f.kind === 'tick' && v !== 'yes' && v !== '') continue;
-      if (f.kind === 'picture' && !Object.hasOwn(PICTURES, v) && !(isUpload(v) && seenFiles.has(uploadFile(v)))) continue;
+      if (f.kind === 'picture' && !Object.hasOwn(PICTURES, v) && !(isUpload(v) && seenFiles.has(uploadFile(v))) && !(isWebPicture(v) && parseWebImageUrl(webPictureUrl(v)).ok)) continue;
       if (f.kind === 'app' && v && !seenApps.has(v)) continue;
       if (f.kind === 'anchor' && (v !== slug(v) || /^\d/.test(v) || anchors.has(v))) continue;
       if (f.kind === 'anchor' && v) anchors.add(v);

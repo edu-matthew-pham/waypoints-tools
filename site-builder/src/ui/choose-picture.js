@@ -7,6 +7,7 @@ import { keep, pictureSrc } from '../media.js';
 import { commit, page, state, undo } from '../state.js';
 import { openSounds } from './choose-sound.js';
 import { pickPicture } from './upload.js';
+import { findOnlineFold, pasteWebPanel } from './web-picture-ui.js';
 import { addPicture } from './write.js';
 
 let win, chosen = null;
@@ -39,11 +40,20 @@ function draw(problem = '', note = '') {
     if (!win.open) return;
     chosen = uploadId(file); draw(); win.querySelector('input:checked').focus();
   }, (text) => draw(text));
+  const webOn = state.webPictures !== 'off';
+  const pasteBox = webOn ? pasteWebPanel({
+    mode: state.webPictures,
+    buttonLabel: 'Use this web picture',
+    onUse: ({ url, alt, credit }) => { win.close(); addPicture(url, { alt, credit }); },
+  }) : '';
   win.replaceChildren(h('form', { class: 'window-in', onsubmit: (e) => { e.preventDefault(); use(); }, ondblclick: (e) => { if (e.target.closest('.pictures label')) use(); } },
     h('header', {}, h('h2', { id: 'choose-title' }, 'Choose image'), h('button', { type: 'button', 'data-do': 'upload-here', onclick: upload }, '+ Upload picture')),
     h('p', { class: 'problem', role: 'alert' }, problem), note,
-    h('div', { class: 'choices' }, h('h3', {}, 'Yours'), own.length ? h('div', { class: 'pictures' }, own.map((u, i) => h('div', { class: 'upload-tile' }, tile(uploadId(u.file), u.file), h('button', { type: 'button', class: 'upload-remove', 'data-remove': u.file, title: `Remove ${u.file}`, 'aria-label': `Remove ${u.file}`, onclick: () => remove(u, i) }, '×')))) : h('p', { class: 'hint' }, 'None yet. Upload one, or use a ready-made picture.'),
-      h('h3', {}, 'Ready to use'), h('div', { class: 'pictures' }, Object.keys(PICTURES).map((id) => tile(id, `${id}.svg`)))),
+    h('div', { class: 'choices' },
+      webOn ? findOnlineFold() : '',
+      h('h3', {}, 'Yours'), own.length ? h('div', { class: 'pictures' }, own.map((u, i) => h('div', { class: 'upload-tile' }, tile(uploadId(u.file), u.file), h('button', { type: 'button', class: 'upload-remove', 'data-remove': u.file, title: `Remove ${u.file}`, 'aria-label': `Remove ${u.file}`, onclick: () => remove(u, i) }, '×')))) : h('p', { class: 'hint' }, 'None yet. Upload one, or use a ready-made picture.'),
+      h('h3', {}, 'Ready to use'), h('div', { class: 'pictures' }, Object.keys(PICTURES).map((id) => tile(id, `${id}.svg`))),
+      pasteBox),
     h('footer', {}, where, h('button', { type: 'button', 'data-do': 'cancel-choose', onclick: () => win.close() }, 'Cancel'), go)));
   ready();
 }

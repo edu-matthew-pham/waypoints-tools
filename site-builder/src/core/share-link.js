@@ -72,13 +72,14 @@ export async function decodeSite(text) {
 }
 
 // Build #view= and #open= links from a tool URL (stripping any existing ?lesson= or #hash).
-export function shareUrls(baseUrl, encoded, { level = '', lock = false } = {}) {
+export function shareUrls(baseUrl, encoded, { level = '', lock = false, webPictures = '' } = {}) {
   const u = new URL(baseUrl);
   const clean = u.origin + u.pathname;
   const view = `${clean}#view=${encoded}`;
   const params = [];
   if (level) params.push(`level=${encodeURIComponent(String(level))}`);
   if (lock) params.push('lock=1');
+  if (webPictures) params.push(`web-pictures=${encodeURIComponent(String(webPictures))}`);
   const open = `${clean}${params.length ? '?' + params.join('&') : ''}#open=${encoded}`;
   const tooLong = view.length > MAX_LENGTH;
   const warn = !tooLong && view.length > WARN_LENGTH;

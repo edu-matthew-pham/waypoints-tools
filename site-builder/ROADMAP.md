@@ -131,6 +131,7 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.39.1** What was typed while running an app in App Builder is left out when the app goes into a site, with any photos or drawings in it
   (`withoutTyped` in `src/core/apps.js`). App Builder's Save includes it unless you untick a box, so names could end up in a website's code. The app's own
   file still has it. The exported website leaves it out for sites made before this, too. `plans/edit-an-app-plan.md`, step 1.
+- **0.40.0** Pictures from the web (`src/core/web-pictures.js`, `src/ui/web-picture-ui.js`): **Find a picture online** lists Pics4Learning and Openverse (opening in a new tab), with upload first and **Or paste a web address** second. Pasting a web address checks that the picture loads (with a specific message for web page addresses), requires a description and credit (**Made by** and **Where it’s from**), renders `<figure class="picture-credit">` + `<figcaption>` on the page, and marks linked pictures **"from the web"** in the Outline. Teacher setting (`?web-pictures=off|approved|any`, lesson `webPictures:`, and in **Share → Classroom starter link**) defaults to `any` in free-use and `off` in lessons. Broken web pictures show a calm placeholder in Preview; `#view=` shared links keep outside images hidden behind a trust warning with a **Show web pictures** opt-in button. Saved format version 11.
 
 ## Next (v1)
 - Read aloud

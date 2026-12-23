@@ -25,7 +25,30 @@ function around(html, caret) {
   return null;
 }
 
-export function putPicture(html, caret, file) {
+const escapeAttr = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const escapeText = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+export function putPicture(html, caret, file, { alt = '', credit = '' } = {}) {
+  const cleanCredit = String(credit ?? '').replace(/\s+/g, ' ').trim();
+  const cleanAlt = String(alt ?? '').replace(/\s+/g, ' ').trim();
+  if (cleanCredit) {
+    const imgLine = `<img src="${escapeAttr(file)}" alt="${escapeAttr(cleanAlt)}">`;
+    const fig = (indent = '') => `<figure class="picture-credit">\n${indent}  ${imgLine}\n${indent}  <figcaption>${escapeText(cleanCredit)}</figcaption>\n${indent}</figure>`;
+    const t = around(html, caret);
+    let at = caret, moved = false;
+    for (let cur = t; cur; cur = around(html, at)) { const next = lineEnd(html, cur.end); moved = true; if (next === at) break; at = next; }
+    const start = html.lastIndexOf('\n', at - 1) + 1, end = lineEnd(html, at), indent = /^[ \t]*/.exec(html.slice(start, end))[0];
+    const before = html.slice(start, at).trim(), after = html.slice(at, end).trim();
+    const block = fig(indent);
+    const done = (from, to, pre = '', post = '') => {
+      const pos = from + pre.length + block.length;
+      return { html: html.slice(0, from) + pre + block + post + html.slice(to), from: pos, to: pos, kept: cleanAlt };
+    };
+    if (moved || (before && !after)) return done(end, end, '\n' + indent);
+    if (!before && !after) return done(at, at);
+    if (!before) return done(start + indent.length, start + indent.length, '', '\n' + indent);
+    return done(at, at, '\n' + indent);
+  }
   const src = `src="${file}"`, fresh = `<img ${src} alt="${DESCRIBE}">`;
   const done = (from, to, tag, before = '', after = '') => {
     const at = from + before.length + tag.indexOf(DESCRIBE);
