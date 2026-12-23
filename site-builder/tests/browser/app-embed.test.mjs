@@ -99,3 +99,20 @@ test('embed an App Builder .app.json, see placeholder in Edit, run live in Previ
     await p.context().close();
   }
 });
+
+test('an app saved with what was typed in it: the message says it was left out, and it isn’t in the saved site or the website', async () => {
+  const p = await open();
+  try {
+    await p.locator('.add .tile[data-add=app]').click();
+    const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.locator('[data-do=upload-app]').click()]);
+    await chooser.setFiles({ name: 'tap-counter.app.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...TINY_APP, remembered: { Names: ['Zoe'] } })) });
+    await p.getByText('What was typed while running it was left out. It’s still in your app’s file.').waitFor();
+    const [dl] = await Promise.all([p.waitForEvent('download'), fromShare(p, 'export')]);
+    const entries = await readZip(new Uint8Array(readFileSync(await dl.path()))), page = new TextDecoder().decode(entries.get('apps/tap-counter/index.html'));
+    assert.match(page, /Tap Counter/); for (const [name, data] of entries) assert.doesNotMatch(new TextDecoder().decode(data), /Zoe/, name);
+    await p.evaluate(() => { window.showSaveFilePicker = undefined; }); // Save downloads, as in Firefox and Safari
+    const [site] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=save]')]);
+    const kept = await readZip(new Uint8Array(readFileSync(await site.path()))); assert.ok(kept.size > 1); for (const [name, data] of kept) assert.doesNotMatch(new TextDecoder().decode(data), /Zoe/, name);
+    assert.deepEqual(p.errors, []);
+  } finally { await p.context().close(); }
+});

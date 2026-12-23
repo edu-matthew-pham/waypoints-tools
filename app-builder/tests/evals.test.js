@@ -13,7 +13,7 @@ const REPLIES = path.join(path.dirname(fileURLToPath(import.meta.url)), 'evals/r
 const byId = (rs) => Object.fromEntries(rs.map((r) => [r.id, r]));
 
 test('every eval case builds a prompt that carries its goal and the Event Text reference', () => {
-  assert.equal(CASES.length, 8);
+  assert.equal(CASES.length, 9);
   for (const c of CASES) {
     const p = promptFor(c);
     assert.ok(p.includes(c.goal), c.id);
@@ -121,7 +121,13 @@ test('saved replies: ChatGPT’s book swap stops before its last function, and p
   const reply = readFileSync(path.join(REPLIES, 'run8-chatgpt/book-swap.md'), 'utf8'), r = gradeReply(reply);
   assert.equal(r.errors.length, 4); for (const e of r.errors) assert.match(e.message, /no function called "UpdateStats"/);
   const whole = gradeReply(reply.replace(/\n```\s*$/, '\n\n# Function UpdateStats()\n\n- FreeLabel.text = "{count(Books)}"\n```\n'));
-  assert.deepEqual(whole.errors, []); assert.equal(whole.runtimeErrors.length, 1); assert.match(whole.runtimeErrors[0], /BookCards is filtered.*indexOf\(Books, BookCards\.clickedItem\)/);
+  assert.deepEqual(whole.errors, []); assert.match(whole.runtimeErrors[0], /BookCards is filtered.*indexOf\(Books, BookCards\.clickedItem\)/); assert.ok(whole.runtimeErrors.some((m) => /part of a word in SearchIn.*use contains/.test(m)));
+});
+
+test('saved replies: an If or a loop written as an action, and a note written as a heading, say what to write', () => {
+  const again = byId(gradeFolder(path.join(REPLIES, 'run8-chatgpt-again')))['book-swap'].errors, next = byId(gradeFolder(path.join(REPLIES, 'run9-chatgpt')))['book-swap'].errors;
+  assert.deepEqual(again.map((e) => e.line), [97, 142]); assert.match(again[0].message, /^Write this as ##### Books\[SelectedBook\]\.available == true, with no If/);
+  assert.deepEqual(next.map((e) => e.line), [57, 101, 103]); assert.match(next[0].message, /start it with \/\/ in place of ##/);
 });
 
 test('agent prompt Node route: the bundled checker verifies points and reset', () => {

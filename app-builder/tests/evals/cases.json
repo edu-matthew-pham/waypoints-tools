@@ -62,5 +62,13 @@
     "theme": "light",
     "extensions": [],
     "allowEmbed": false
+  },
+  {
+    "id": "book-swap",
+    "goal": "Help a class run a book swap. Students add a book with its title, who brought it and its condition (Like new, Good, Worn). Everyone can search by title, show only one condition, and claim a book by typing their name. Show how many books are still free, and let someone undo a claim.",
+    "device": "web",
+    "theme": "light",
+    "extensions": [],
+    "allowEmbed": false
   }
 ]

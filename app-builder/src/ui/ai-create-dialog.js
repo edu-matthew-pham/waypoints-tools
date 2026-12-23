@@ -6,6 +6,7 @@ import { modal } from './sheet-dialogs.js';
 import { DEVICES, THEMES } from '../core/project.js';
 import { EXTENSION_LIST, enabledExtensions } from '../core/extensions.js';
 import { buildCreatePrompt } from '../core/ai-prompt.js';
+import { VERSION } from '../version.js';
 import { buildPastePanel } from './paste-text.js';
 import { copyText } from './event-text-view.js';
 
@@ -72,6 +73,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
     extensions: [...selectedExts],
     allowEmbed: embedCb.checked,
     agentTesting: agentTestingCb.checked,
+    version: VERSION,
     currentProject: currentMode === 'edit' ? project : null,
   });
 

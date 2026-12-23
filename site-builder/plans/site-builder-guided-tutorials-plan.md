@@ -8,6 +8,10 @@
 | Guiding for the other steps | **Next. Matthew says when** |
 | Link tests | Agreed, not started |
 
+## What lessons here are for
+**Building.** A lesson in Site Builder teaches making and changing pages. Planning a website is a different skill: a lesson can show a finished plan and use it, but learners plan
+their own on paper or in class, not in the tool (Matthew, 23 Dec 2026; rule T27 in `roadmap/rules.md`, waypoints-tutorials). So don't add forms to fill in to the lesson panel.
+
 ## The lesson panel
 - **A link opens the lesson:** `?lesson=code/<course>/<lesson>` for a published one, `?tutorial=<address of lesson.md>` for one that isn't. The starter is
   already open, so there's no pasting.

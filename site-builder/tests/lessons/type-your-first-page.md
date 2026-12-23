@@ -14,8 +14,8 @@ Every web page is written in HTML. You'll type a real one, from an empty page, a
 
 ```step
 stage: info
-insight: "Choosing first means the page is theirs from the first tag, and there's no example to copy."
-check: { type: reflect, text: "I've chosen something I like for my page." }
+insight: "Choosing first means the page is theirs from the first tag. Thinking of a reader gives them something to say in the sentence and the list."
+check: { type: reflect, text: "I've chosen my topic, and I know who might read about it." }
 ```
 
 What could you tell someone about? Choose one thing. Here are some ideas:
@@ -24,6 +24,8 @@ What could you tell someone about? Choose one thing. Here are some ideas:
 - a game, sport or team
 - a food you can make
 - a place, book or hobby
+
+Now think of someone who might read your page, such as a friend who's never tried it. What would they want to know?
 
 Keep private things off your page, such as your full name, address or phone number.
 
@@ -58,7 +60,7 @@ Type this, with your own topic in the middle:
 <h1>Your topic</h1>
 ```
 
-Look at the page as you type. Where do the tags go?
+Look at the page as you type. The tags don't show there, only your words.
 
 ## Add a sentence
 
@@ -83,7 +85,7 @@ check: { type: reflect, text: "My sentence shows under my heading." }
 
 A paragraph's tag is `p`. It works the same way as your heading.
 
-On a new line, write a sentence about your topic.
+On a new line, write a sentence that tells your reader what your topic is.
 
 ## Add a picture
 
@@ -121,6 +123,7 @@ Then make it fit your topic:
 ```step
 tool:
   name: site-builder
+  example: example.html#finished
   check:
     page: typed
     needs:
@@ -139,7 +142,7 @@ hint:
 check: { type: reflect, text: "My list has three things in it." }
 ```
 
-What are three things people should know about your topic? A list has its items **inside** it.
+What are three things your reader would want to know? A list has its items **inside** it.
 
 From here, Site Builder adds each end tag for you.
 
@@ -212,6 +215,6 @@ check: { type: reflect, text: "I looked at my page as a visitor, then saved it."
 
 You've made a web page. This is how someone else would see it.
 
-1. Press **Preview**. Would they know what it's about?
+1. Press **Preview**, and read your page as if you'd never seen it.
 2. Press **Back to editing**.
 3. Press **Save** and keep the file. You'll use this page in the next lesson.

@@ -10,7 +10,7 @@ hook: "Most people who make websites use a builder. Now that you've typed a page
 ---
 You typed your first page tag by tag. Now make it again without typing a single tag, and see what the tool does for you.
 
-Open <a href="https://tools.learningwaypoints.com/site-builder/?lesson=code/site-builder/same-page-two-ways" target="_blank" rel="noopener">this lesson in Site Builder</a> (it opens in a new tab) and follow the steps in its lesson panel. Your page from the last lesson should be there. If it isn't, press **Open** and choose the file you saved.
+Open <a href="https://tools.learningwaypoints.com/site-builder/?lesson=code/site-builder/same-page-two-ways" target="_blank" rel="noopener">this lesson in Site Builder</a> (it opens in a new tab) and follow the steps in its lesson panel. Your page from the last lesson should be there. If it isn't, press **File**, then **Open**, and choose the file you saved.
 
 ## Start a new page
 
@@ -20,6 +20,7 @@ tool:
   level: 1
   starter: page.html#example
   from: type-your-first-page
+  stand-in: Bush Club
   check:
     page: built
     needs:
@@ -177,20 +178,29 @@ tool:
     needs:
       - { part: 1, did: style, say: "Press Style, above your page." }
       - { part: 2, changed: look, say: "Choose a different style. If you can't see them, press Style again." }
+  ask: 3
   guide:
     - { part: 1, page: built, at: Style, label: "Press Style", until: done }
     - { part: 2, page: built, at: [Looks, Style], label: "Try Editorial", until: done }
 stage: modify
 insight: "One choice changes both pages, because the look isn't in either page's HTML. A later lesson explains why."
-check: { type: reflect, text: "I chose a different look for my site." }
+check:
+  type: question
+  q: "What happened to Home?"
+  options: ["It has the new look too", "It still looks plain", "It's empty now"]
+  answer: 0
+  shuffle: false
+  feedback: [null, "Click Home again, and look at the heading. Is it the same as before?", "Click Home, before Built, above the page."]
+  explain: "Your whole site shares one look, so both pages changed. A later lesson shows how."
 ```
 
 So far your pages look plain. That's quick to change.
 
 1. Press **Style**.
-2. Under **Style** on the right, choose **Editorial**. What happens to your heading?
+2. Under **Style** on the right, choose **Editorial**.
+3. Click **Home**, the page you typed. What happened to it?
 
-Now scroll down to **Colours** and try **Night**. Keep the ones you like, then click **Home**. Did it change as well?
+Want more colour? Scroll down to **Colours** and try **Night**. Keep the look you like.
 
 ## Make it yours
 
@@ -201,13 +211,14 @@ tool:
 stage: make
 insight: "The free choice comes once there's a page to change and adding things is quick, so nobody is stuck at a blank one."
 hint:
-  - "To move something, drag it on the page."
   - "Not sure what to add? Another heading with a sentence under it works for any topic."
+  - "To move something, drag it on the page."
 check: { type: reflect, text: "I'm happy with my page, and I've saved it." }
 ```
 
-The rest is up to you.
+What else would your reader like to know? Your page can have more than the four parts you typed.
 
-- Add anything else you want to **Built**, or move things around.
+- Add one more thing to **Built** for them.
+- Move anything that would be better somewhere else.
 - Press **Preview** to see it as a visitor.
 - Press **Save** when you're happy with it.

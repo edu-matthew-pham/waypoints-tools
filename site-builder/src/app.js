@@ -27,7 +27,7 @@ import { makeZip } from '../../shared/zip.js';
 import { VERSION } from './version.js';
 import yaml from 'js-yaml';
 import { lessonLink } from './lesson-link.js';
-import { readSteps, starterSite } from './lesson-steps.js';
+import { readExamples, readSteps, starterSite } from './lesson-steps.js';
 import { lessonFor, lessonTrouble, mountLesson, settingsWanted, showLesson } from './ui/lesson-card.js';
 
 let cachedPlayerJs = null;
@@ -207,17 +207,17 @@ loadMedia(state.project).then((missing) => {
 async function openLesson() {
   const { url } = lessonLink, get = async (u) => { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status === 404 ? 'It isn’t there: check the link.' : 'The lessons site didn’t answer.'); return r.text(); };
   const site = async (lesson) => {
-    const first = await starterSite(lesson, (file) => get(new URL(file, url).href)); lesson.example = first.pages[0].html;
-    const theirs = lesson.from && bringFrom(lesson.from); return theirs ? Object.assign(theirs, { name: first.name }) : first;
+    const first = await starterSite(lesson, (file) => get(new URL(file, url).href)); 
+    const theirs = lesson.from && bringFrom(lesson.from); lesson.brought = Boolean(theirs); return theirs ? Object.assign(theirs, { name: first.name }) : first;
   };
   try {
-    const lesson = readSteps(await get(url), yaml), first = await site(lesson);
+    const lesson = readSteps(await get(url), yaml), first = await site(lesson); await readExamples(lesson, (file) => get(new URL(file, url).href));
     applyLessonLevel(lesson.level);
     allowLessonTips(lesson.tips);
     allowTurnIntoParts(lesson.turnIntoParts);
     applyLessonWebPictures(lesson.webPictures);
-    if (!hasSaved()) beginLesson(first);
-    showLesson(lesson, first, async () => startAgain(await site(lesson)));
+    const fresh = !hasSaved(); if (fresh) beginLesson(first);
+    showLesson(lesson, first, async () => startAgain(await site(lesson)), fresh);
   } catch (e) {
     lessonTrouble(`This lesson couldn’t be opened. ${e instanceof TypeError ? 'Check the internet connection.' : e.message}${hasSaved() ? ' Your work on it is still here.' : ''}`, () => { lessonTrouble(''); openLesson(); });
   }

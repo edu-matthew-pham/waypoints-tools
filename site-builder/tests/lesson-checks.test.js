@@ -45,3 +45,8 @@ test('what a step uses names a step that’s there, and says which page it’s a
   assert.deepEqual(readSteps(lesson('{ has: p, step: One, say: Needs it. }'), yaml).steps[1].uses, [{ has: 'p', step: 'One', say: 'Needs it.' }]);
   assert.throws(() => readSteps(lesson('{ has: p, step: Won, say: x }'), yaml), /no step called/); assert.throws(() => readSteps(lesson('{ has: p, say: x }'), yaml), /says step/); assert.throws(() => readSteps(lesson('{ has: p, step: One, say: x }', ''), yaml), /needs a check/);
 });
+test('a plan has an answer in every row, and steps show rows that are there', () => {
+  const lesson = (rows, from = '[2]') => `---\ntitle: T\n---\n## One\n\n\`\`\`step\ntool: { name: site-builder, plan: ${rows} }\n\`\`\`\n\nWords.\n\n## Use\n\n\`\`\`step\ntool: { name: site-builder, from-plan: ${from} }\n\`\`\`\n\nWords.\n`, rows = '[{ ask: Who, answer: You, goes: Top }, { ask: What, answer: This, goes: Under }]';
+  const l = readSteps(lesson(rows), yaml); assert.deepEqual([l.plan.map((r) => r.answer), l.steps.map((s) => s.fromPlan)], [['You', 'This'], [[], [2]]]);
+  assert.throws(() => readSteps(lesson(rows, '[3]'), yaml), /isn’t in its plan/); assert.throws(() => readSteps(lesson('[{ ask: Who, goes: Top }]'), yaml), /ask, answer and goes/);
+});

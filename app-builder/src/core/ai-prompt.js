@@ -78,7 +78,9 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     '- Object property booleans use `yes` / `no` (`hidden: yes`, `scroll: yes`, `fill: yes`, `border: yes`); event/expression booleans use `true` / `false` (`Dark = true`, `Toggle.on == true`). Screen names in `Go to Home` are unquoted.',
     '- `Toggle.on` can only be set to literal `true` or `false` (not a variable — use `### var == true` / `### Else`). Tables, Lists, Cards, and Charts bound with `shows: TableName` update automatically whenever the data changes (never assign `Table.shows = ...`; to show different things, use one table and Filter, or show one list and change what is in it).',
     '- What people type is text, even digits. Turn it into a number before any maths or comparing: `float(PriceIn.text) * 2`, `int(AgeIn.text) >= 12`. `+` only adds numbers: put values into words with `{...}`, never `"Total: " + total`.',
-    '- Loops (`For each row in Tasks`, `For each item in Names`, `Repeat 3 times`) are headings (`### For each row in Tasks`), never `- ` lines. Inside one, use `row` or `item`, and `index`. What happens after the loop needs its own heading at the same level, such as `### Always`.',
+    '- Loops (`For each row in Tasks`, `For each item in Names`, `Repeat 3 times`) are headings (`### For each row in Tasks`), never `- ` lines. Inside one, use `row` or `item`, and `index`. What happens after the loop needs its own heading at the same level, such as `### Always`. There is no `If` action either: a condition is always a heading, such as `#### row.done == "yes"`.',
+    '- Filters on different columns work together, and each stays until its own column is cleared. Choosing All clears only that one: `Filter TaskCards: "priority" == ""`. A search needs no check for an empty box: `Filter TaskCards: "title" contains FindIn.text` shows everything when it is empty.',
+    '- If people choose something in a list or cards before pressing a button, write its `item clicked` event: remember its place in a variable there, and use that in the button\'s event. Every button must do what it says.',
     '- When an object shows a table, `TaskCards.clickedItem` is the whole row: use one column, `TaskCards.clickedItem.title`. When it shows a list, `clickedItem` is the item itself. To change, remove or remember the clicked row, use its place in the table: `indexOf(Tasks, TaskCards.clickedItem)`. `TaskCards.clickedIndex` counts only the rows showing, so it is wrong once the list is filtered (plain `index` is only for loops).',
     '- A choice inside an Else goes one step deeper, with one more #: `### Else`, then `#### Score > 10` and `#### Else` under it. A heading at the same level as the Else is not inside it, and runs every time. Never leave an Else empty.',
     ...(allow.ids.includes('synth') ? ['- Synth `Play note` takes a **MIDI note number** (e.g. `60` = Middle C, `72` = C5), NOT a note name string like `"C5"`.'] : []),
@@ -124,6 +126,7 @@ export function buildCreatePrompt({
   allowEmbed = false,
   currentProject = null,
   agentTesting = false,
+  version = '',
 } = {}) {
   const dev = DEVICES[device] || DEVICES.web;
   const th = THEMES[theme] ? theme : 'light';
@@ -136,6 +139,7 @@ export function buildCreatePrompt({
       ? 'You are helping update an existing App Builder app written in Event Text (events v2).'
       : 'You are helping prototype an app in App Builder using Event Text (events v2).',
     'Start your reply with a short **Logic overview** in 3–5 bullets of plain language. Explain what triggers the main actions, which values or tables change, and how key decisions affect what the app shows or which screen opens. Describe the app you actually return.',
+    ...(version ? [`End the overview with this line, which says which prompt it answers: Prompt: App Builder ${version}`] : []),
     'Put the overview above and outside the code block. Then return the complete Event Text inside one ```markdown code block so it can be pasted into App Builder.',
     ...(editing ? ['Keep existing screen, variable, table and object names unless the requested change asks to rename or remove them.'] : []),
   ];
@@ -197,6 +201,7 @@ export function buildCreatePrompt({
         '  | Tidy desk | Low | 10 |',
         '',
         '- list Today = []',
+        '- variable urgent = 0',
         '',
         '---',
         '',
@@ -271,7 +276,12 @@ export function buildCreatePrompt({
         '# Function ShowTotals()',
         '',
         '// Every change to the tasks ends here, so the total is always right.',
-        '- Summary.text = "{count(Tasks)} tasks, {sum(Tasks, "minutes")} minutes"',
+        '- urgent = 0',
+        '## For each row in Tasks',
+        '### row.priority == "High"',
+        '- urgent += 1',
+        '## Always',
+        '- Summary.text = "{count(Tasks)} tasks ({urgent} high), {sum(Tasks, "minutes")} minutes"',
         '```',
       ];
 

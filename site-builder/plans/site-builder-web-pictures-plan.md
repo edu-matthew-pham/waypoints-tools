@@ -1,8 +1,8 @@
 # Site Builder: pictures from the web — plan (23 Dec 2026)
 
 ## Where it's up to (23 Dec 2026)
-- **Built on branch `site-builder-web-pictures` as `0.39.0`.** Awaiting Matthew's go-ahead to merge to `main`.
-- Built against `main` at `0.38.0` (Share by link is already merged).
+- **Built and merged to `main` as `0.40.0`.**
+- Future attribution shortcuts (auto-fill site name from URL + smart citation paste) recorded below for a later pass.
 
 ---
 
@@ -160,6 +160,10 @@ Photo by Jane Doe, Openverse
 - UI & state: `src/state.js`, `src/media.js`, `src/ui/choose-picture.js`, `src/ui/props.js`, `src/ui/outline.js`, `src/ui/preview.js`, `src/ui/share.js`, `src/view-page.js`, `src/style.css`, `src/app.js`
 - Docs & build: `site-builder/index.html` (rebuilt), `site-builder/HANDOFF.md`, `site-builder/ROADMAP.md`, `site-builder/NOW.md`
 - Tests: new core unit tests + browser tests (including `#view=` opt-in, CSP enforcement, typed pages, and error states).
+
+## Future enhancements (agreed to keep for later, 23 Dec 2026)
+1. **Auto-fill "Where it's from" from the URL:** When a student pastes a direct image URL from a known host (e.g. `pics4learning.com` → `Pics4Learning`, `upload.wikimedia.org` → `Wikimedia Commons`, `*.staticflickr.com` → `Flickr`), pre-fill **Where it's from** automatically so they only need to type **Made by**.
+2. **Smart paste for copied citations (Pics4Learning & Openverse, plus uploads):** Both Pics4Learning (`Smith, Jane. "Bald Eagle." Pics4Learning…`) and Openverse (`"Bald Eagle" by Jane Doe is licensed under CC BY 2.0`) provide a ready-made citation line to copy. Parsing a pasted citation into **Made by** and **Where it's from** automatically (falling back cleanly to manual typing if the format doesn't match) reduces friction without needing a backend or external API calls.
 
 ## Not tested yet
 - Live-clicking **Pics4Learning** and **Openverse** in a real browser (their policies were checked via web search; Matthew confirmed Photos for Class returns 404 and Pics4Learning works).
