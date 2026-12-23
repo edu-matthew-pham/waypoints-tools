@@ -16,7 +16,11 @@ export const onChange = (fn) => listeners.push(fn);
 const tell = (what) => listeners.forEach((fn) => fn(what));
 
 export const state = { project: newProject(), picked: null, pageId: null, key: uid(), view: 'edit', notice: '', message: '', css: '', saved: true, settings: 'page',
-  set: address.locked ? homeSet(address) : (address.set ?? readSet(kept(SET_KEY)) ?? EVERYTHING), locked: address.locked }; // settings: with nothing picked, whose are on the right, this 'page' or the whole 'site'; key: which site this is, for this visit; css: what the last change did to style.css; set: which parts are offered (1-4)
+  set: address.locked ? homeSet(address) : (address.set ?? readSet(kept(SET_KEY)) ?? EVERYTHING), locked: address.locked,
+  turnIntoParts: KEY === OWN, convertReport: null }; // settings: with nothing picked, whose are on the right, this 'page' or the whole 'site'; key: which site this is, for this visit; css: what the last change did to style.css; set: which parts are offered (1-4)
+export function allowTurnIntoParts(on) { state.turnIntoParts = !!on; tell('set'); }
+export function setConvertReport(report) { state.convertReport = report; }
+export function clearConvertReport() { state.convertReport = null; }
 export function chooseSet(n) {
   if (state.locked) return;
   const next = readSet(n) ?? EVERYTHING;
@@ -109,6 +113,7 @@ function setRecent(list) {
   for (list = list.slice(0, KEEP); ; list.pop()) try { localStorage.setItem(RECENT, JSON.stringify(list)); return list.length > 0; } catch { if (!list.length) return false; } // full: drop the oldest
 }
 function swap(project, message, { key = uid(), without = null, after = '' } = {}) {
+  state.convertReport = null;
   const had = state.project, same = JSON.stringify(packed(had)), rest = recentSites().filter((r) => r.at !== without && r.key !== state.key && JSON.stringify(r.project) !== same);
   const inRecent = theirs(had) ? setRecent([{ name: had.name, at: Date.now(), key: state.key, project: packed(had) }, ...rest]) : (setRecent(rest), false);
   commit(() => { state.project = project; state.picked = null; state.pageId = null; state.key = key; }, { message: message + (inRecent ? ' The site you had is in Recent, in the File menu.' : '') + after });

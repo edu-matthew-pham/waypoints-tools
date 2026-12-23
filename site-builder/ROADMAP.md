@@ -122,6 +122,10 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
   reads `Image: hills: words`, gives a Navbar-specific error when words follow `- Navbar:`, notes a page that has its own footer as well as the shared one,
   and reminds the AI that Navbar takes no words and page names should match what is on them.
 - **0.36.2** Lesson steps in any order. A step that works on something they skipped says so, with a way back (`uses`), and nothing is locked. Done means correct: `closed` wants every end tag, and if something breaks later the panel says which line. Messages wait only while a question about them is showing. **Where could it go?** is beside the message, in place of **See in outline**. A tick is live while its step is open, and never comes while there's a mistake, half a line included. End tags are added as they type (`src/ui/end-tags.js`; off in **Options**, or with `end-tags: typed` in a step). Picture names nearly right get \"Did you mean\", an extra `<` or `>` is noticed, **Choose image…** is beside the code, and a double-click on **Next** goes on once.
+- **0.37.0** Turn into parts (`src/core/html-to-parts.js`, `src/ui/convert-note.js`): a **Turn into parts** button in a typed page's settings makes a new built page
+  (left out of the navbar's menu) and keeps the typed page untouched, with one-step Undo. HTML becomes a part only where Site Builder writes DOM-equivalent HTML back;
+  anything else (including mistakes, with the mistake named) stays in a Custom HTML block, listed in a dismissible summary note with clickable items and pictures needing
+  alt text. Hidden in lessons unless `turnIntoParts: true`. Also fixes a `structure.js` crash on `<meta content="...">`.
 
 ## Next (v1)
 - Read aloud

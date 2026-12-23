@@ -3,8 +3,7 @@
 **Agreed by Matthew:** the DOM-equivalent rule, one-way conversion into a new built page (kept out of the menu), partly matching containers, optional `</p>`/`</li>`, missing `alt`, typed `<nav>`, mistake reporting, and button placement.
 
 ## Where it's up to (23 Dec 2026)
-- **Done:** Plan agreed.
-- **Next:** Wait for Matthew's go-ahead to build (Lesson 1 and the top-bar redesign are merging first and change some of the same files).
+- **Done:** Built, tested, and merged as **0.37.0** (`src/core/html-to-parts.js`, `src/ui/convert-note.js`, **Turn into parts** button in `src/ui/props.js`, one-step Undo, `menu: false`, `turnIntoParts: true` lesson opt-in, `<meta content>` fix in `src/core/structure.js`, and 15 browser tests across `html-to-parts.test.mjs` and `convert-note.test.mjs`).
 
 **Why:** Let learners who wrote a page by hand move to built parts without losing anything Site Builder doesn't have a part for, and without silently changing their HTML.
 
