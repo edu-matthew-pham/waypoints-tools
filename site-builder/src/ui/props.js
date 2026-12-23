@@ -4,7 +4,7 @@ import { componentsUsing, isWritten, pagesUsingApp, pagesUsingUpload } from '../
 import { APP_DEVICES, appBySlug, appSlug } from '../core/apps.js';
 import { pickAppFile } from './app-upload.js';
 import { blockChecks } from '../core/contain.js';
-import { addPage, brokenLinks, canMovePage, copyPage, followLink, linkPlaces, movePage, removePage, renamePage } from '../core/pages.js';
+import { addPage, blockLinkProblem, brokenLinks, canMovePage, copyPage, followLink, linkPlaces, movePage, removePage, renamePage } from '../core/pages.js';
 import { htmlToParts } from '../core/html-to-parts.js';
 import { TYPES, describe, holds } from '../core/types.js';
 import { offers, shows } from '../core/levels.js';
@@ -247,7 +247,8 @@ export function renderProps(force = false) {
     if (f.kind === 'html') {
       const notes = h('div', { class: 'block-check', 'aria-live': 'polite' });
       const renderNotes = (src) => {
-        const found = blockChecks(src, state.project.uploads, state.project.sounds, state.webPictures);
+        const found = blockChecks(src, state.project.uploads, state.project.sounds, state.webPictures,
+          (href) => blockLinkProblem(state.project, page(), href));
         if (!found.length) {
           notes.replaceChildren(h('p', { class: 'hint html-ok' }, 'No mistakes spotted.'));
         } else {
