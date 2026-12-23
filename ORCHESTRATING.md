@@ -26,6 +26,9 @@ code, merge or publish unless he asks. He answers other chats' questions and app
 - **Reply quickly.** Leave long tests, waiting for a publish and checking the live site to other chats. Don't retest what a chat has already tested.
 
 ## Planning the work
+- **He uses Claude, Gemini and ChatGPT, and each has limits.** Ask how much is left before moving work. Moving a chat costs usage too, as the
+  new one reads everything again. The orchestrator is in Claude, as it can read Claude chats.
+- **Reviewing tires him out.** Bring him finished pieces that have been checked, and only the choices that are really his.
 - **Run chats side by side** where they don't touch the same files. Don't make one wait without a reason.
 - **When two change the same files,** agree an order. Whoever merges second brings in `main`, rebuilds and tests again.
 - **Start a new chat at a natural break,** with what it needs already in the repo.
