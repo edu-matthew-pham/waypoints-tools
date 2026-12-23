@@ -55,8 +55,8 @@ function place() {
 // (and beside a line in the code, at its right-hand end)
 function speak(label, spot) {
   if (says.textContent !== label) says.textContent = label;
-  says.hidden = false; const { width, height } = says.getBoundingClientRect(), over = spot.onPage && spot.top - height - 14 > 0;
-  Object.assign(says.style, { left: Math.max(6, Math.min(spot.onPage || spot.line ? spot.right - width : spot.left, innerWidth - width - 6)) + 'px', top: (over ? spot.top - height - 12 : spot.bottom + (spot.line ? 3 : 12)) + 'px' });
+  says.hidden = false; const { width, height } = says.getBoundingClientRect(), below = spot.bottom + (spot.line ? 3 : 12), over = (spot.onPage || below + height > innerHeight - 6) && spot.top - height - 12 >= 6;
+  Object.assign(says.style, { left: Math.max(6, Math.min(spot.onPage || spot.line ? spot.right - width : spot.left, innerWidth - width - 6)) + 'px', top: Math.max(6, Math.min(over ? spot.top - height - 12 : below, innerHeight - height - 6)) + 'px' });
 }
 // Where the place is on the screen, if at least half of it can be seen and nothing is over it
 function seen(name) {
