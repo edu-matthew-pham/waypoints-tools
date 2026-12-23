@@ -141,3 +141,22 @@ test('Unified Share & export: Link-only when locked, 3 tabs at Level 4, Spec dow
   assert.deepEqual(runner.errors, []);
   assert.deepEqual(p.errors, []);
 });
+
+test('an app that reads is tried before it says Ready: what broke is listed and copied, and it can still be made', async () => {
+  const p = await page({ view: [1400, 860] }), errors = []; p.on('pageerror', (e) => errors.push(String(e)));
+  await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openApp(p);
+  await p.click("[data-ab='ai-create']"); await p.click("[data-ab='ai-tab-paste']");
+  const app = (sum) => `# App Laps\n- variable total = 0\n# Screen Home\n- Laps: text input\n- Add: button "Add"\n## Add clicked\n- total = ${sum}\n`, out = () => p.textContent("[data-ab='paste-out']");
+  await p.fill("[data-ab='paste-text']", app('Laps.text * 2')); await p.click("[data-ab='paste-read']");
+  assert.match(await out(), /It reads, but something broke when I tried it/); assert.doesNotMatch(await out(), /Ready/);
+  assert.match(await out(), /Line 6[\s\S]*When I pressed Add: Maths needs numbers/);
+  assert.equal(await p.textContent("[data-ab='paste-make']"), 'Make it anyway'); assert.equal(await p.isEnabled("[data-ab='paste-make']"), true);
+  await p.click("[data-ab='paste-copy-errors']"); await p.waitForFunction(() => document.querySelector("[data-ab='paste-copy-errors']").textContent === 'Copied errors');
+  assert.match(await p.evaluate(() => navigator.clipboard.readText()), /Line 6: `## Add clicked` — when I pressed Add/);
+  await p.fill("[data-ab='paste-text']", app('float(Laps.text) * 2')); assert.equal(await p.textContent("[data-ab='paste-make']"), 'Make the app');
+  await p.click("[data-ab='paste-read']"); assert.match(await out(), /Ready: “Laps”/); assert.match(await p.textContent("[data-ab='paste-tried']"), /I pressed the button.*That doesn’t prove it does what you wanted/);
+  assert.equal(await p.isVisible("[data-ab='paste-copy-errors']"), false);
+  await p.fill("[data-ab='paste-text']", app('Laps.text * 2')); await p.click("[data-ab='paste-read']"); await p.click("[data-ab='paste-make']");
+  await p.waitForFunction(() => document.querySelector("[data-ab='project-name']")?.value === 'Laps'); assert.deepEqual(errors, []);
+});

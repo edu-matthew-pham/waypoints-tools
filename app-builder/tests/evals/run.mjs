@@ -5,7 +5,7 @@
 //
 // Loop: `prompts`, give each prompt to the model you want to test (a chat, or a subagent that can't see this repo),
 // save each reply as <id>.md in a folder, then `grade` it. A reply passes on its first try when readEventText() gives no
-// errors and the headless Runtime runs it for a second with no runtime errors. Syntax and comment notes are advisory.
+// errors, the headless Runtime runs it for a second with no runtime errors, and nothing breaks when it's used (core/try-app.js). Syntax and comment notes are advisory.
 // Saved replies from the runs in ROADMAP §17 are in tests/evals/replies/.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { buildCreatePrompt, extractEmbedBlocks, attachEmbedPages } from '../../src/core/ai-prompt.js';
 import { readEventText } from '../../src/core/event-text-read.js';
 import { Runtime } from '../../src/core/runtime.js';
+import { tryApp } from '../../src/core/try-app.js';
 import { allSheets } from '../../src/core/functions.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -32,6 +33,7 @@ export function gradeReply(reply) {
       rt.start();
       rt.advance(1000);
       for (const e of rt.errors || []) runtimeErrors.push(e.message || String(e));
+      for (const p of tryApp(read.project).problems) if (!runtimeErrors.includes(p.message)) runtimeErrors.push(`When ${p.did}: ${p.message}`);
     } catch (e) { runtimeErrors.push(e?.message || String(e)); }
   }
   const sheets = [

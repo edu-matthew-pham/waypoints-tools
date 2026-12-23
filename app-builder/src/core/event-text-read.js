@@ -648,6 +648,7 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
       if (depth > stack.length) { err(`This heading has too many #: a sub-event has one more # than the event above it`); cur = null; continue; }
       const words = h[2].trim();
       const ev = { id: uid('e'), else: false, conds: [], actions: [], children: [] };
+      (res.lines ||= {})[ev.id] = { line: l.n, text: l.text };
       let condText = words;
       if (/^else$/i.test(words)) { ev.else = true; condText = ''; }
       else if (/^else if\s+/i.test(words)) { ev.else = true; condText = words.replace(/^else if\s+/i, ''); }
@@ -681,6 +682,7 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
     if (!cur) {
       if (!listFirst) { err(`This action has no event above it: start an event with ##`); continue; }
       cur = { id: uid('e'), else: false, conds: [], actions: [], children: [] };
+      (res.lines ||= {})[cur.id] = { line: l.n, text: l.text };
       top.push(cur);
       stack[0] = cur;
     }
@@ -736,7 +738,7 @@ function readLine(kind, text, names, ctx) {
 // ---- the whole app ----
 
 export function readEventText(text) {
-  const res = { errors: [], notes: [], uploads: [] };
+  const res = { errors: [], notes: [], uploads: [], lines: {} }; // lines: event id -> where it's written, for a problem found by trying the app
   const lines = String(text ?? '').replace(/\r\n?/g, '\n').split('\n').map((t, i) => ({ n: i + 1, text: t }))
     .filter((l) => !/^\s*```/.test(l.text) && l.text.trim() !== '---');
   const project = { version: POSITIONS_FROM, name: 'My app', device: 'web', features: { level: 4 }, variables: [], screens: [], allScreens: { events: [] }, functions: [], assets: [], sounds: [] };

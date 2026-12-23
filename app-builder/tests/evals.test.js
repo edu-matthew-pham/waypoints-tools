@@ -92,14 +92,15 @@ test('fresh agent-testing trial replies parse and run without errors', () => {
 });
 
 // Two apps from ChatGPT's quick model (23 Dec 2026, a prompt that asked for a site and its app together). Reading them isn't
-// enough: the repaired tool finder passes here, though it added a whole row to a list of names.
+// enough: the repaired tool finder reads with no mistakes, but adds a whole row to a list of names.
 test('saved replies: ChatGPT, with the app picked out of a reply that also has a site, and the error saying what to do', () => {
   const first = byId(gradeFolder(path.join(REPLIES, 'run5-chatgpt')));
   assert.deepEqual(first['tool-finder'].errors.map((e) => e.line), [29, 36, 38, 40]);
   for (const e of first['tool-finder'].errors) assert.match(e.message, /can't change while the app runs.*use Filter ToolCards: "column" == value/);
   assert.deepEqual(first.sponsorship.errors.map((e) => e.line), [56]);
   assert.match(first.sponsorship.errors[0].message, /Write this as #### For each row in Sponsors, without the -/);
-  assert.equal(byId(gradeFolder(path.join(REPLIES, 'run5-chatgpt-repair')))['tool-finder'].ok, true);
+  const repair = byId(gradeFolder(path.join(REPLIES, 'run5-chatgpt-repair')))['tool-finder'];
+  assert.deepEqual(repair.errors, []); assert.equal(repair.ok, false); assert.match(repair.runtimeErrors[0], /BorrowItems shows a whole row, "Hammer, Home repairs"/);
 });
 
 test('agent prompt Node route: the bundled checker verifies points and reset', () => {
