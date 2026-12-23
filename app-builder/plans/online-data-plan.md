@@ -3,7 +3,7 @@
 **Read from commit** `b49563169a3ba12b9303fb7a1e970ecf6cb094f4` (24 Dec 2026, App Builder 2.10.0).
 
 ## Where it's up to
-Plan only. Nothing is built, and building needs Matthew's go-ahead. Next: the brief below.
+**Started 24 Dec 2026** on branch `app-builder-online-data`, with Matthew's go-ahead for the brief's three "do these first" items. Then it stops for him to look.
 
 **Agreed** means Matthew chose it. **Suggested** is advice. All names and rows here are made up.
 
