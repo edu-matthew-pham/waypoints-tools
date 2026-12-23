@@ -86,8 +86,8 @@ test('the Watch bubble offers Next once the value changes', async () => {
   await p.click("[data-ab='tutorial-step:3']");
   await loadProject(p, region(files, 'sol-step-3'));
   await p.click("[data-ab='tab:events']");
-  await p.waitForSelector('.tut-bubble:not([hidden])', { timeout: 4000 });
-  assert.match(await p.textContent('.tut-bubble'), /Watch Minutes here/);
+  // it says "Open Events" until the tab has opened, so wait for the words, not only for the bubble
+  await p.waitForFunction(() => /Watch Minutes here/.test(document.querySelector('.tut-bubble:not([hidden])')?.textContent), null, { timeout: 4000 });
   assert.equal(await p.locator("[data-ab='tutorial-bubble-next']").count(), 0); // nothing to move on from yet
   await p.fill(".view-events .preview-col [data-ab='widget:MinutesInput'] input", '10');
   await p.click(".view-events .preview-col [data-ab='widget:SaveButton']");
