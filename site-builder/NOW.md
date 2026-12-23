@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 23 Dec 2026, 12:32 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 23 Dec 2026, 4:12 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -17,7 +17,8 @@ this file to `main`. Pull first.
 | **Tips** (Gemini, was Safari) | **Accessibility tips** merged (0.36.0). Nothing in progress | | Foldable strip under Outline (focuses matching Settings box on click/Enter) + inline line in Settings, hidden in lessons unless `tips: true`, toggle in Options |
 | **Ticks for *What's inside a component?*** (paused) | Done, not merged | `site-builder-lessons-2-4-ticks` in waypoints-tutorials | Lessons are being redesigned. Read `roadmap/site-builder-lesson-review.md` there before writing or changing one |
 | **Share by link** (Gemini, was lessons) | **Share by link** merged (0.38.0). Nothing in progress | | **Export website is in the Share menu** (`fromShare` in `top-bar.mjs`). `#view=` opens a sandboxed view-only page; `#open=` opens an editable copy (moving prior work to Recent) |
-| **App Builder's top bar** (Gemini, new) | Matching Site Builder's bar | Its own | Changes `app-builder/` only: the bar, its styles, tests and guide. **⋯ More** goes; New, Open and Recent move into **File** |
+| **App Builder's top bar** (Gemini) | Merged (App Builder 2.9.2). Nothing in progress | `app-builder-top-bar-words` in waypoints-tutorials, not merged | New, Open and Recent are in **File**. **⋯ More** is gone. Lesson pages use an older copy of App Builder, so the lesson words change when that copy does |
+| **Pictures from the web** (Gemini, new) | Being built. Matthew has agreed to its plan | Its own | Adds **Find a picture online** to **Choose image**. The Lesson 1 chat also changes `write.js`, where **Choose image** sits beside the code |
 
 ## Merge order
 1. ~~Lesson 1's tool changes (0.33.0), then its lessons.~~ Merged 23 Dec.
@@ -25,8 +26,9 @@ this file to `main`. Pull first.
 3. ~~Create with text / AI (0.35.0).~~ Merged 23 Dec.
 4. ~~Lesson 1's fixes (0.36.2), then the lessons that go with them.~~ Merged 23 Dec. Then one publish of the tutorials, when Matthew says so.
 5. ~~Tips (0.36.0).~~ Merged 23 Dec.
-6. *Suggested, whichever is ready first:* sharing by link, HTML to parts. Each needs his yes.
-7. *Suggested:* the site and app AI plan. ~~Part 2 (0.36.1)~~ merged 23 Dec. Part 1 any time; Part 3 after HTML to parts, as both change Settings.
+6. ~~Turn into parts (0.37.0). Share by link (0.38.0).~~ Merged 23 Dec.
+7. *Suggested:* the later lessons' tool changes (`site-builder-lesson-3`), then pictures from the web. Whichever is ready first.
+8. *Suggested:* the site and app AI plan. ~~Part 2 (0.36.1)~~ merged 23 Dec, and so is part 1. Part 3 can start, as nothing else is changing Settings but pictures.
 
 Whoever merges next takes the next version number.
 
@@ -35,10 +37,9 @@ Whoever merges next takes the next version number.
 ## Files that more than one chat is changing
 | File | Who |
 |---|---|
-| `src/app.js` | Lesson 1, sharing by link |
-| `src/style.css`, `src/lesson-steps.js` | Lesson 1, HTML to parts. Sharing by link changes `style.css` too |
-| `src/ui/props.js` | HTML to parts now, the site and app AI plan (part 3) later |
-| `app-builder/index.html` (built) | App Builder's top bar, and the AI plan's part 1 |
+| `src/app.js`, `src/style.css` | The Lesson 1 chat, and perhaps pictures from the web |
+| `src/ui/write.js` | The Lesson 1 chat, and pictures from the web |
+| `src/ui/props.js` | Pictures from the web, and the site and app AI plan (part 3) |
 
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again.
 
