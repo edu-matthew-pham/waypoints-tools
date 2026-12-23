@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HtmlValidate } from 'html-validate';
-import { appFrameHtml, appPath, appSlug, extractAppProjectFromHtml, parseAppJson, replaceApp, withoutTyped } from '../src/core/apps.js';
+import { appEditPlan, appFrameHtml, appPath, appSlug, canEditAppByLink, encodeAppForLink, extractAppProjectFromHtml, parseAppJson, replaceApp, withoutTyped } from '../src/core/apps.js';
+import { canShareByLink as abCanShareByLink, decodeApp as abDecodeApp } from '../../app-builder/src/core/share-link.js';
 import { readAppUploadBytes } from '../src/ui/app-upload.js';
 import { makeZip } from '../../shared/zip.js';
 import { add, newProject, packed, readProject, uid } from '../src/core/tree.js';
@@ -148,4 +149,43 @@ test('replaceApp keeps folder slug, updates metadata everywhere, preserves custo
   assert.equal(project.components[0].template.children.find((c) => c.type === 'app').props.title, 'Score Keeper', 'saved component title updates');
   assert.match(htmlBlock.props.html, /title="My hand-typed title"/, 'Custom HTML iframe title stays untouched');
   assert.equal(replaceApp(project, 'missing', { name: 'X', device: 'web', data: 'media:33333333' }), null);
+});
+
+test('canEditAppByLink and encodeAppForLink match App Builder’s own share-link decoder', async () => {
+  const plain = { ...SAMPLE_APP, remembered: { Names: ['Zoe'] }, progress: { step: 2 } };
+  const withPic = { ...SAMPLE_APP, assets: [{ name: 'cat', data: 'data:image/png;base64,AA==' }] };
+  const withSound = { ...SAMPLE_APP, sounds: [{ name: 'ding', data: 'data:audio/mpeg;base64,AA==' }] };
+  const withPage = { ...SAMPLE_APP, pages: [{ name: 'sim', data: 'data:text/html;base64,PGgxPkhpPC9oMT4=' }] };
+  const withAllowedEmbed = {
+    ...SAMPLE_APP,
+    screens: [{ id: 's1', name: 'Home', objects: [{ name: 'E', kind: 'embed', instances: [{ id: 'i1', page: 'https://phet.colorado.edu/sims/html/x' }] }], events: [] }],
+  };
+  const withBlockedEmbed = {
+    ...SAMPLE_APP,
+    screens: [{ id: 's1', name: 'Home', objects: [{ name: 'E', kind: 'embed', instances: [{ id: 'i1', page: 'https://example.com/custom' }] }], events: [] }],
+  };
+
+  for (const app of [plain, withPic, withSound, withPage, withAllowedEmbed, withBlockedEmbed]) {
+    assert.equal(canEditAppByLink(app), abCanShareByLink(app), 'matches App Builder canShareByLink');
+  }
+  assert.equal(canEditAppByLink(plain), true);
+  assert.equal(canEditAppByLink(withPic), false);
+  assert.equal(canEditAppByLink(withSound), false);
+  assert.equal(canEditAppByLink(withPage), false);
+  assert.equal(canEditAppByLink(withAllowedEmbed), true);
+  assert.equal(canEditAppByLink(withBlockedEmbed), false);
+
+  const code = await encodeAppForLink(plain);
+  const decoded = await abDecodeApp(code);
+  assert.equal(decoded.name, 'Tap Counter');
+  assert.equal(decoded.remembered, undefined, 'typed data stripped before encoding');
+  assert.equal(decoded.progress, undefined);
+
+  const linkPlan = await appEditPlan(plain, 'https://tools.learningwaypoints.com/app-builder/');
+  assert.equal(linkPlan.mode, 'link');
+  assert.ok(linkPlan.url.startsWith('https://tools.learningwaypoints.com/app-builder/#open=z.'));
+
+  const dlPlan = await appEditPlan(withPic, 'https://tools.learningwaypoints.com/app-builder/');
+  assert.equal(dlPlan.mode, 'download');
+  assert.equal(JSON.parse(dlPlan.jsonText).assets[0].name, 'cat');
 });

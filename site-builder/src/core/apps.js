@@ -119,3 +119,58 @@ export function parseAppJson(text, fallbackName = 'My app') {
   const device = Object.hasOwn(APP_DEVICES, obj.device) ? obj.device : 'web';
   return { name, device, ...withoutTyped(obj) };
 }
+
+// ---- Edit in App Builder (opens a copy via #open= link, or downloads .app.json when too big / has media) ----
+const EMBED_ALLOWED_HOSTS = ['phet.colorado.edu', 'desmos.com', 'geogebra.org', 'commons.wikimedia.org'];
+export const APP_EDIT_MAX_LINK = 20000;
+
+function isBlockedEmbedLink(project, value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return false;
+  if ((project.pages || []).some((a) => a?.name === raw)) return false;
+  if (!/^https?:\/\//i.test(raw)) return false;
+  let u;
+  try { u = new URL(raw); } catch { return false; }
+  if (u.protocol !== 'https:') return false;
+  const host = u.hostname.toLowerCase();
+  return !EMBED_ALLOWED_HOSTS.some((h) => host === h || host.endsWith('.' + h));
+}
+
+// Matches App Builder's canShareByLink(): no uploaded pictures, sounds, web pages, or non-standard Embed URLs.
+export function canEditAppByLink(appProject) {
+  if (!appProject || typeof appProject !== 'object') return false;
+  if ((appProject.assets || []).length || (appProject.sounds || []).length || (appProject.pages || []).length) return false;
+  return !(appProject.screens || []).some((sc) => (sc?.objects || []).some(
+    (o) => o?.kind === 'embed' && (o.instances || []).some((i) => isBlockedEmbedLink(appProject, i?.page)),
+  ));
+}
+
+const b64url = (bytes) => {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+async function deflateRaw(bytes) {
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+}
+
+// Same format as app-builder/src/core/share-link.js: "z.<base64url deflate-raw JSON>" (or "j.<base64url JSON>").
+export async function encodeAppForLink(appProject) {
+  const clean = withoutTyped(appProject).project;
+  const json = new TextEncoder().encode(JSON.stringify(clean));
+  if (typeof CompressionStream === 'function') return 'z.' + b64url(await deflateRaw(json));
+  return 'j.' + b64url(json);
+}
+
+// Decide whether to open in App Builder via #open= link or fall back to downloading a .app.json file.
+export async function appEditPlan(appProject, appBuilderBaseUrl) {
+  const clean = withoutTyped(appProject).project;
+  if (canEditAppByLink(clean)) {
+    try {
+      const code = await encodeAppForLink(clean);
+      const url = `${appBuilderBaseUrl}#open=${code}`;
+      if (url.length <= APP_EDIT_MAX_LINK) return { mode: 'link', url };
+    } catch { /* fall back to download */ }
+  }
+  return { mode: 'download', jsonText: JSON.stringify(clean, null, 2) + '\n' };
+}

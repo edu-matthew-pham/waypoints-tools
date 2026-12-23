@@ -9,12 +9,12 @@ something that's about to move. The code and `HANDOFF.md` say what's there today
 this file to `main`. Pull first.
 
 ## Who's changing what
-On `main`: Site Builder 0.43.0, App Builder 2.10.0.
+On `main`: Site Builder 0.44.0, App Builder 2.10.0.
 
 
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
-| **Edit in App Builder** (Gemini, same chat as Replace) | Next: step 3 of `plans/edit-an-app-plan.md`. A mock-up and the open choices first | `site-builder-edit-app` | Changes `src/ui/app-field.js`. Replace is merged (0.42.0) |
+| **Edit in App Builder** (Gemini, same chat as Replace) | **Edit in App Builder** merged (0.44.0). Nothing in progress; all 3 steps of `plans/edit-an-app-plan.md` are merged | | **Edit in App Builder** (`#open=` link, new tab) and **Download to edit** (`.app.json` for apps with media/embeds/too large) in `src/ui/app-field.js` and `src/core/apps.js`; also fixes `readAppZip` `mediaFiles` paths in `src/ui/app-upload.js`. Full branch CI passed (run 51396444599) |
 | **Your own CSS** (planned by one ChatGPT chat, built by a new one) | The plan is finished (`plans/custom-css-plan.md` on its branch), with building next. *Suggested:* release it in three parts: whole-site CSS, then one page and one thing, then AI text | `site-builder-custom-css` | A big job. It changes the saved file format, `generate.js`, `preview.js`, `view-page.js`, `code.js`, `props.js` and `app.js`, so tell the orchestrator before starting anything else in those |
 | **Lesson audit** (ChatGPT) | Finished: 0.40.3 live, full branch and main CI passed (200 unit and 192 browser tests each). Tutorial corrections published and live lessons 2, 3 and 6 checked (16/16 ticks). | | Run 51327124532 on main; tutorials from c63103e via run 51329150094. Report a problem can proceed. |
 | **Using it as a person would** (ChatGPT) | Merged (0.40.1), with its report. Nothing in progress. Fault 1 (the exported form) has a suggestion for Matthew, and 5 to 8 are for later | | |
@@ -53,6 +53,7 @@ Report a problem is included in releases 0.43.0 and 2.10.0.
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again. Check for leftover conflict markers before pushing: one got onto `main` on 23 December, and into this page on the 24th.
 
 ## Merged lately
+- **0.44.0:** Edit in App Builder (`src/ui/app-field.js`, `src/core/apps.js`, `src/ui/app-upload.js`): **Edit in App Builder** (`#open=` link, new tab) beside **Replace…**, or **Download to edit** (`.app.json`) for apps with pictures, sounds, web pages, non-standard embeds or > 20k chars. Full branch CI passed (run 51396444599).
 - **0.43.0 / App Builder 2.10.0:** Options → Report a problem, with removable diagnostic details, optional work link and a shared Google Form.
 - **0.42.0:** Replace an embedded app in place (`src/ui/app-field.js`, `replaceApp` in `src/core/apps.js`): **Replace…** under the chosen app updates every page and My components while keeping `apps/<slug>/index.html`, refreshes Preview straight away, and supports one-step Undo. Full branch CI passed (run 51327539202).
 - **0.40.3:** Responsive lesson panel, 301 px at 1366 × 650; original workspace minimums retained. Full branch and main CI passed (runs 51325019766 and 51327124532).

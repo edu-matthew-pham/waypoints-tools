@@ -406,8 +406,9 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .app-tile input:checked + .app-tile-body { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .app-tile input:focus-visible + .app-tile-body { outline: 2px solid var(--ink); outline-offset: 1px; }
 .app-tile-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.app-tile-actions button { font: inherit; font-size: 0.84rem; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--ink); cursor: pointer; }
-.app-tile-actions button:hover { border-color: var(--accent); background: var(--accent-soft); }
+.app-tile-actions button, .app-tile-actions a.app-edit-link { display: inline-flex; align-items: center; font: inherit; font-size: 0.84rem; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--ink); text-decoration: none; cursor: pointer; }
+.app-tile-actions button:hover:not(:disabled), .app-tile-actions a.app-edit-link:hover { border-color: var(--accent); background: var(--accent-soft); }
+.app-edit-hint { margin: 4px 0 0; }
 .app-add { min-height: 40px; padding: 8px 10px; width: 100%; }
 .live-apps { position: absolute; inset: 0; pointer-events: none; }
 .live-apps:focus { outline: none; }

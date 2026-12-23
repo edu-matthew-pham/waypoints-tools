@@ -18,11 +18,24 @@ async function readAppZip(bytes) {
     if (name === 'project.json' || name.endsWith('/project.json')) continue;
     const ext = name.split('.').pop().toLowerCase();
     const mime = EXT_MIME[ext] || 'application/octet-stream';
-    swap.set(name, bytesToDataUrl(data, mime));
+    const dataUrl = bytesToDataUrl(data, mime);
+    swap.set(name, dataUrl);
     // Also map media:<8-hex> if the file is media/<hex>.<ext>
     const m = /^media\/([0-9a-f]{8})\./i.exec(name);
-    if (m) swap.set(`media:${m[1]}`, bytesToDataUrl(data, mime));
+    if (m) swap.set(`media:${m[1]}`, dataUrl);
   }
+  // App Builder's .app.zip also maps media:<8-hex> -> { file, type } in mediaFiles (used for pictures, sounds and web pages)
+  try {
+    const parsed = JSON.parse(text);
+    for (const [ref, info] of Object.entries(parsed?.mediaFiles || {})) {
+      const file = info?.file;
+      if (typeof file === 'string' && entries.has(file)) {
+        const ext = file.split('.').pop().toLowerCase();
+        const mime = info.type || EXT_MIME[ext] || 'application/octet-stream';
+        swap.set(ref, bytesToDataUrl(entries.get(file), mime));
+      }
+    }
+  } catch { /* parseAppJson reports invalid JSON below */ }
   if (swap.size) {
     for (const [from, to] of swap) text = text.split(`"${from}"`).join(`"${to}"`);
   }
