@@ -190,6 +190,12 @@ Use class tokens, not a failed selector match. A hovered element need not be hov
 | Save and reopen | Optional site text, page text, part class list and declaration text in project data. Keep drafts, comments and line breaks through Undo, autosave, JSON and ZIP. Validate on read. Old v11 projects default to empty and should produce unchanged output. Check the current format number before building and version new data so old readers cannot silently discard it. |
 | Create with text / AI | Add indented CSS under Site or Page and @ settings under a part. See step 6 for the single-block format. Scope follows the parent. Reject ambiguous, duplicate or misplaced fields with line numbers before replacing anything. Round-trip supported text exactly. Never flatten unsupported typed pages or component links silently. Teach the copied prompt to prefer Style, then shared rules, then exceptions. Include CSS only when requested. Keep the current lesson and lock restrictions on AI. |
 
+## How the two builders fit together
+
+**Agreed longer-term direction.** Site Builder gives learners fine-grained control over structure, presentation and responsive layout through HTML and CSS. App Builder specialises in interaction, logic and data through objects and events. A learner can write a rule, see its effect and later use visual tools to refine that same rule. Keeping the CSS visible makes it possible to inspect and change a design whether it began with typing, a visual control or an AI draft.
+
+For example, on a club registration page, Site Builder controls the spacing around the embedded app and where it sits on a narrow screen. App Builder controls the fields inside the app, checks entries and responds to the visitor. Site CSS stops at the frame.
+
 ## App Builder comparison
 
 **Today** App Builder has no general CSS editor for its own screens. Its closest equivalent for arbitrary styling is a whole HTML page inside Embed.
@@ -236,6 +242,18 @@ Use the existing right panel and the same Expand route. A part may match several
 2. **First visual release** edits existing simple rules. Use explicit longhands for the editable example above. For the original club fixture’s shorthand, show the three resolved values read-only with **Edit border in CSS**. A computed value is never copied back automatically. If the selected rule is overridden, show its value alongside the result on this part.
 3. **Write through to CSS.** Resolve the exact rule and declaration against the current text revision. Replace one unambiguous value, show the resulting CSS immediately and group the edit into one Undo. Removing a declaration reveals the next applicable value. Never insert a stronger selector, inline override or important flag to force a visible change. If the text changed meanwhile, reselect the rule. For duplicate declarations, shorthand conflicts, variables, functions or unsupported contexts, offer a source jump instead.
 4. **Later if needed** add explicit state and media rule selection. A future variable picker should preserve references. Keep event-driven classes distinct from browser states. Avoid adding a utility framework or exporting editor-specific styling metadata.
+
+### Advanced visual layout tools · future possibilities
+
+**Explore after the simple rule editor.** These ideas are outside the first release and are not scheduled. Each tool would show the selected rule, which elements it affects and the CSS that changes during an edit.
+
+| Tool | What the learner does | What changes in CSS |
+|---|---|---|
+| Draggable box model | Drag the inner edge for padding or the outer edge for margin. Select a side to type an exact value. | Update the chosen side, such as `padding-left`. Keep the other sides and the original unit intact. |
+| Flexbox alignment grid | Pick a position on a grid to align a group of items. Show the main and cross axes for the current direction. | Edit `justify-content` and `align-items` on the container. A column changes which axis each control represents. |
+| Interactive Grid editor | Drag a divider between two tracks or enter their sizes. Show the track labels as they change. | Edit the selected tracks in `grid-template-columns` or `grid-template-rows`. For example, two equal columns could become `2fr 1fr`. |
+
+Offer keyboard and numeric controls alongside dragging. Preview the change live and make one gesture one Undo step. If the editor cannot preserve a shorthand, a variable or a track expression such as `repeat()`, show the source instead of flattening the layout into pixel values. Use the same CSS text for Code, export and Create with text / AI. No extra visual layout format is needed.
 
 ### What App Builder should share
 
