@@ -13,7 +13,7 @@ Live now: Site Builder 0.39.1, App Builder 2.9.4.
 
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
-| **AI and text** (Claude) | App Builder's **AI** window: finding what's cut off (2.9.5), then a window where people only type an idea, with every extension in the prompt (2.9.6). Both pushed, not merged. Both have passed GitHub's tests and wait for Matthew to try them. The 2.9.6 branch includes 2.9.5, so merging it brings in both. **Next:** Replace, step 2 of `plans/edit-an-app-plan.md` | `app-builder-layout-check`, `app-builder-simple-ai-window` | Replace will move the App part's settings from `props.js` to `src/ui/app-field.js`. The App Builder prompt isn't being tuned any more (`plans/site-and-app-ai-plan.md`) |
+| **AI and text** (Claude) | App Builder 2.9.6 merged (it includes 2.9.5): **Read it** finds what's cut off, and people only type an idea and press **Copy prompt**. **Next:** Replace, step 2 of `plans/edit-an-app-plan.md` | | Replace will move the App part's settings from `props.js` to `src/ui/app-field.js`. The App Builder prompt isn't being tuned any more (`plans/site-and-app-ai-plan.md`) |
 | **Pictures from the web** (Gemini) | Built, not merged. Matthew agreed to its plan | `site-builder-web-pictures` | Adds **Find a picture online** to **Choose image**. It says 0.39.0, which is taken, so it needs `main` and the next number. It passed its tests on 0.38.0, but now clashes with `main` in `app.js`, `lesson-steps.js`, `version.js`, `HANDOFF.md`, `ROADMAP.md` and the built `index.html` |
 | **Lesson audit** (ChatGPT) | Under way (Matthew, 23 Dec, 5:10 pm). The plan is `plans/lesson-audit.md` on its branch: a script that checks every lesson can be done. Clips later, after Matthew sees a sample | `site-builder-lesson-audit` | New files only. It doesn't edit lessons. Its branch also adds a row to this page, which clashes: keep this row |
 | **Using it as a person would** (ChatGPT) | Testing the features together. Report only, no fixes: `plans/site-builder-test-report-4.md`. All seven journeys are run (0.39.1); it's writing up what it found | `site-builder-test-report-4` | The orchestrator shares out what it finds |
@@ -25,7 +25,7 @@ Live now: Site Builder 0.39.1, App Builder 2.9.4.
 
 ## What's next
 Suggested by the orchestrator unless it says agreed. Whoever merges next takes the next version number.
-1. **App Builder 2.9.5, then 2.9.6,** once Matthew has seen them.
+1. ~~App Builder 2.9.5, then 2.9.6.~~ Merged 23 Dec.
 2. **Pictures from the web,** then **Replace** and **Edit** for an app in a site, as they change the same settings.
 3. **Fix what the testing finds,** before any big new feature.
 4. **Bigger apps in a page** (agreed, `plans/app-size-plan.md`), after pictures and Replace.
