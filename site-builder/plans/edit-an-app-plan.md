@@ -6,8 +6,9 @@ point to it.
 **Suggested, not settled:** everything else here.
 
 ## Where it's up to (23 Dec 2026)
-- **Step 1** (leaving out what was typed) is being built on `site-builder-app-privacy`. Matthew sees it before it's merged.
-- **Steps 2 and 3:** not started.
+- **Step 1** (leaving out what was typed) is merged (0.38.1).
+- **Step 2** (Replace) is being built on `site-builder-replace-app`. Matthew sees it before it's merged.
+- **Step 3** (Edit in App Builder) isn't started.
 
 ## The problem
 - **Changing an app adds a second one.** Choose the changed file and there's `tool-finder` and `tool-finder-2`, and any other page still shows the old one.

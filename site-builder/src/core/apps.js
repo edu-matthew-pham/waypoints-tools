@@ -21,6 +21,18 @@ export function appSlug(name, existing = []) {
 export const appPath = (slug) => `apps/${slug}/index.html`;
 export const appBySlug = (project, slug) => (project?.apps || []).find((a) => a.slug === slug) || null;
 
+// What App Builder adds to a saved app that isn't the app: what was typed while running it (remembered), any photos and
+// drawings in that (listed in mediaFiles), and someone's place in a tutorial (progress). A website is for other people, so none
+// of it goes in one. The app's own file still has it. -> { project, left: was anything typed left out? }
+export function withoutTyped(saved) {
+  const { remembered, progress, mediaFiles, ...project } = saved;
+  return { project, left: Boolean(remembered && typeof remembered === 'object' && Object.keys(remembered).length) };
+}
+// The same for the app's text on its way into a page: a site made before 0.38.1 may still hold it
+function cleanText(jsonText) {
+  try { return JSON.stringify(withoutTyped(JSON.parse(jsonText)).project); } catch { return jsonText; }
+}
+
 // Safely serialise JSON inside an inline <script type="application/json"> tag
 export function safeInlineJson(jsonText) {
   return String(jsonText ?? '')
@@ -46,7 +58,7 @@ export function appFrameHtml(app, projectJsonText, { playerSrc = '../app-player.
   <style>html, body { margin: 0; height: 100%; background: transparent; } .app-player { width: 100%; height: 100%; }</style>
 </head>
 <body>
-  <script type="application/json" data-app-player>${safeInlineJson(projectJsonText)}</script>
+  <script type="application/json" data-app-player>${safeInlineJson(cleanText(projectJsonText))}</script>
   ${scriptTag}
 </body>
 </html>
@@ -77,5 +89,5 @@ export function parseAppJson(text, fallbackName = 'My app') {
   }
   const name = typeof obj.name === 'string' && obj.name.trim() ? obj.name.trim() : fallbackName;
   const device = Object.hasOwn(APP_DEVICES, obj.device) ? obj.device : 'web';
-  return { name, device, project: obj };
+  return { name, device, ...withoutTyped(obj) };
 }

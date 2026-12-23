@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HtmlValidate } from 'html-validate';
-import { appFrameHtml, appPath, appSlug, extractAppProjectFromHtml, parseAppJson } from '../src/core/apps.js';
+import { appFrameHtml, appPath, appSlug, extractAppProjectFromHtml, parseAppJson, withoutTyped } from '../src/core/apps.js';
+import { readAppUploadBytes } from '../src/ui/app-upload.js';
+import { makeZip } from '../../shared/zip.js';
 import { add, newProject, packed, readProject } from '../src/core/tree.js';
 import { cssInUse, linesToText, pageHtml, pagesUsingApp, siteCss, usedApps } from '../src/core/generate.js';
 import { savesAsZip } from '../src/core/file.js';
@@ -92,4 +94,16 @@ test('sites with embedded apps save as .site.zip and open back cleanly', async (
   assert.equal(opened.project.apps.length, 1);
   assert.equal(opened.project.apps[0].slug, 'tap-counter');
   assert.deepEqual(JSON.parse(new TextDecoder().decode(stored.get('media:abcdef12'))).name, 'Tap Counter');
+});
+
+test('what was typed while running an app never gets into a site: from a file, a zip with a photo, or a site made before', async () => {
+  const photo = 'media:0a1b2c3d', logo = 'media:11223344', rows = [{ title: 'Wonder', claimedBy: '' }];
+  const saved = { ...SAMPLE_APP, appBuilder: '2.9.4', variables: [{ name: 'Books', value: rows, remember: true }], assets: [{ name: 'Logo', data: logo }], progress: { lesson: 'q' }, remembered: { Books: [{ title: 'Wonder', claimedBy: 'Zoe' }], Pics: [photo] } };
+  const bytes = (t) => new TextEncoder().encode(t), plain = await readAppUploadBytes(bytes(JSON.stringify(saved)), 'swap.app.json');
+  assert.equal(plain.left, true); assert.doesNotMatch(plain.jsonText, /Zoe|remembered|progress/); assert.deepEqual(JSON.parse(plain.jsonText).variables[0].value, rows, 'the rows it starts with stay');
+  const zip = makeZip([{ name: 'project.json', bytes: bytes(JSON.stringify({ ...saved, mediaFiles: { [photo]: { file: 'media/0a1b2c3d.png', type: 'image/png' }, [logo]: { file: 'media/11223344.png', type: 'image/png' } } })) }, { name: 'media/0a1b2c3d.png', bytes: bytes('ZOES-PHOTO') }, { name: 'media/11223344.png', bytes: bytes('THE-LOGO') }]);
+  const zipped = await readAppUploadBytes(zip, 'swap.app.zip');
+  assert.equal(zipped.left, true); assert.ok(!zipped.jsonText.includes(btoa('ZOES-PHOTO')), 'a photo taken while running it'); assert.ok(zipped.jsonText.includes(btoa('THE-LOGO')), 'the app’s own picture stays');
+  assert.equal(withoutTyped(SAMPLE_APP).left, false); assert.deepEqual(withoutTyped(SAMPLE_APP).project, SAMPLE_APP);
+  assert.doesNotMatch(appFrameHtml({ name: 'Swap' }, JSON.stringify(saved)), /Zoe|0a1b2c3d/);
 });
