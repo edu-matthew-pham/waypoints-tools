@@ -9,7 +9,7 @@ A tool for making small websites from parts, where the HTML and CSS are always i
 Builder's sister tool: App Builder is for input, logic and data; Site Builder is for structure, pages and design. Beginners come
 first. Later it should also suit experienced developers who want a quick prototype.
 
-- **Live:** 0.32.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
+- **Live:** 0.34.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
 - **How it works:** `README.md`. **What each version added:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/site-builder/`. How to write one: `roadmap/site-builder-lessons.md` there.
 
@@ -17,6 +17,8 @@ first. Later it should also suit experienced developers who want a quick prototy
 |---|---|
 | `plans/site-builder-levels-plan.md` | Showing only the parts a lesson needs. Built (0.32.0); `level:` in lessons waits for lesson changes |
 | `plans/site-builder-guided-tutorials-plan.md` | The lesson panel, ticks, guiding, link tests |
+| `plans/site-builder-top-bar-plan.md` | The top bar's menus, and App Builder's bar to match later. Built (0.34.0) |
+| `plans/site-builder-design-text-plan.md` | Create with text / AI. Agreed, not started. Comes after the top bar |
 | `plans/site-builder-layout.md` | What goes where on the screen, and why. Built |
 | `plans/site-builder-test-report-3.md` | 18 problems found in 0.28.0, and what became of each |
 | `WEBKIT-REPORT.md` (beside this file) | 0.29.0 tried in WebKit, the engine Safari uses |
@@ -91,7 +93,6 @@ Matthew made or agreed these.
 
 - **Look at a branch on GitHub, and at who has the job, before carrying on.** Levels was passed to another assistant while the first still had the branch open.
 - **The branch `site-builder-lesson-1` also changes `src/ui/preview.js`,** so whoever merges that later needs to combine it with the levels changes in `preview.js`.
-- **Levels switch moving to the top bar:** Matthew missed the "Parts shown" switch beside Add, so it's moving to the top bar (like App Builder) as part of the top-bar redesign.
 
 **In the code**
 - **Dragging never makes a new row.** It can put something into a row that's there. Only *Put in a row* makes one. The first levels plan had this wrong.
@@ -100,6 +101,7 @@ Matthew made or agreed these.
 - **Clicks inside the preview don't reach the page,** as it's a frame. Listen for changes to the project instead.
 - **`state.key` is new on every visit.** To recognise a site after a refresh, compare with the key it was last saved under.
 - **Wait for a pause in typing** (0.7 seconds) before judging typed HTML. A half-deleted tag is normal.
+- **Don't call anything `right`, `left` or `step`.** The lesson panel finds its place with `.right`, so a menu with that class put the panel in the top bar.
 - **Hidden text still counts** for tests and may be read aloud. Add words only when they should be there.
 - **Long lines hide mistakes.** A comment added in the middle of one switched off the code after it.
 
@@ -126,7 +128,7 @@ npx playwright install chromium    # once
 npm run test:browser               # about 5 minutes; set CHROMIUM_PATH to use an installed Chrome
 node --test tests/browser/lesson-guide.test.mjs    # one file
 ```
-At 0.33.0: 170 core tests and 139 browser tests pass.
+At 0.34.0: 170 core tests and 143 browser tests pass.
 
 1. **One branch for each job.** Show Matthew a mock-up first of anything people will see.
 2. **While building:** the core tests, and the browser test for the part you're changing.
@@ -182,6 +184,6 @@ homepage once levels are in.
 - **Repeated parts made from a table,** as App Builder keeps its data.
 
 ## Out of date in the other docs
-- **`README.md`:** *Using it* still describes Edit, Code and Preview in the top bar, and Hide code. They went in 0.10.0. *Project format* says version 9 in its heading;
+- **`README.md`:** *Project format* says version 9 in its heading;
   it's 10. *Lessons beside the tool* says "card" for the lesson panel, and that part names are drawn as buttons; since 0.31.0 they have an icon only.
 - **`ROADMAP.md`:** *Next (v1)* and *Later* aren't in order. Use the list above.

@@ -23,8 +23,10 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .hint, .about { color: var(--muted); font-size: 0.929rem; line-height: 1.45; margin: 5px 0 0; }
 
 #app { display: grid; height: 100vh; grid-template: auto minmax(0, 1fr) / 35% minmax(0, 1fr) minmax(280px, 21%); } /* the same for every page. The page gets enough of a 1366px laptop that rows stay side by side */
-.top select { padding: 5px 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
-.top { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.top { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.top > * { flex: none; } .top .gap { flex: 1 0 0; } .top button, .top h1 { white-space: nowrap; }
+.top select { padding: 5px 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--ink); }
+.level-pick { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: .929rem; white-space: nowrap; }
 .tag { font-size: 0.929rem; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
 .version, .saved { font-size: 0.929rem; color: var(--muted); }
 .version { margin-right: 10px; }
@@ -66,10 +68,11 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .ways-out { display: flex; flex-wrap: wrap; flex: none; justify-content: space-between; gap: 2px 12px; margin-top: auto; padding: 12px 14px 8px; } .step :is(.quiet, .leave) { display: block; margin: 0; padding: 0; font-size: .929rem; text-align: left; } .leave { color: var(--accent); }
 .step footer { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px 10px; border-top: 1px solid var(--line); } .step footer span { color: var(--muted); }
 .step.folded { align-items: center; } .step.folded header { padding: 8px 0 4px; border: 0; } .step.folded header b { display: none; } .step.folded .dots { flex-flow: column; margin: 0 0 8px; } .step.folded > span { writing-mode: vertical-rl; min-height: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #9a4705; font-weight: 700; }
-.site-name { flex: 1 1 7em; min-width: 0; max-width: 12em; padding: 5px 9px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); font-weight: 600; }
+.top .site-name { flex: 0 1 12em; min-width: 5em; padding: 5px 9px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); font-weight: 600; }
 /* Pressing twice beside the page would select all of it */
 .middle { -webkit-user-select: none; user-select: none; } .middle :is(input, textarea) { -webkit-user-select: text; user-select: text; }
-.saved { flex: 1 1 80px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top .saved { flex: 0 1 11em; min-width: 3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* a width of its own, so Undo stays put when the words change */
+.top .saved.loud { flex-basis: auto; color: var(--bad); } /* nothing is being kept: say all of it, if there's room */
 
 /* Writing a page by hand */
 .typing-file, .writing { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
@@ -110,11 +113,11 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
   .top { gap: 5px; padding: 8px 10px; }
   .top .version { display: none; }
   .top button { padding: 6px 8px; }
-  .top select { width: 7.5em; }
   .top .tag { margin-right: 4px; }
-  .top .saved { flex-basis: 30px; }
 }
-@media (max-width: 1400px) { html.large .top .tag { display: none; } html.large .top .site-name { flex-basis: 5em; } }
+@media (max-width: 1400px) { html.large .top .tag { display: none; } }
+@media (max-width: 1130px) { .top { flex-wrap: wrap; } }
+@media (max-width: 1270px) { html.large .top { flex-wrap: wrap; } } /* a tablet: no room for one line, so nothing is cut off */
 
 .left { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-right: 1px solid var(--line); }
 .ai-slot:empty { display: none; }
@@ -124,8 +127,6 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .add summary::-webkit-details-marker { display: none; }
 .add summary::before { content: ''; flex: none; border: 5px solid transparent; border-left: 7px solid var(--muted); margin-left: 2px; }
 .add[open] summary::before { border-left-color: transparent; border-top: 7px solid var(--muted); margin: 4px 0 -2px; }
-.level-pick { position: absolute; top: 5px; right: 14px; z-index: 2; display: inline-flex; align-items: center; gap: 5px; background: var(--panel); font-weight: 400; font-size: 0.929rem; color: var(--muted); }
-.level-pick select { padding: 2px 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--ink); font-weight: 500; cursor: pointer; }
 .tiles { display: flex; flex-wrap: wrap; gap: 6px; }
 .tile, .tree li { -webkit-touch-callout: none; user-select: none; }
 .tile { cursor: grab; padding: 3px 8px; }
@@ -201,7 +202,6 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .views button:first-child { border-radius: var(--radius) 0 0 var(--radius); }
 .views button:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
 .views button[aria-pressed=true] { position: relative; background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
-.top select { width: 9.5em; }
 #app[data-view=preview], #app[data-view=code] { grid-template-columns: minmax(0, 1fr); }
 [data-view=preview] :is(.left, .right, [data-do=look]), [data-view=code] :is(.middle, .right, .add-wrap) { display: none; }
 [data-view=code] .left { border: 0; }
@@ -274,8 +274,14 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .dropmark.inside { background: #17804822; outline: 3px solid var(--land); outline-offset: -1px; border-radius: 12px; }
 .plus { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: #fff; font-size: 1.357rem; line-height: 24px; box-shadow: 0 1px 5px #0004; }
 .menu-at { position: relative; }
-.menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 5; display: grid; width: max-content; min-width: 200px; max-width: 320px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 6px 20px #0003; }
-.menu button { border: 0; text-align: left; border-radius: 5px; }
+.menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; display: grid; width: max-content; min-width: 230px; max-width: 340px; max-height: calc(100vh - 70px); padding: 4px; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 6px 20px #0003; }
+.menu.at-end { left: auto; right: 0; }
+.opens::after { content: ''; display: inline-block; margin-left: 6px; border: 4px solid transparent; border-top-color: currentColor; transform: translateY(2px); opacity: .7; }
+.opens[aria-expanded=true] { border-color: var(--accent); }
+.menu button { padding: 7px 10px; border: 0; text-align: left; border-radius: 5px; white-space: normal; }
+.menu [data-keys] { display: flex; justify-content: space-between; gap: 24px; } .menu [data-keys]::after { content: attr(data-keys); color: var(--muted); font-size: .867rem; white-space: nowrap; }
+.menu [role=menuitemradio]::before { content: ''; display: inline-block; width: 1.4em; } .menu [aria-checked=true]::before { content: '✓'; }
+.menu h2 { margin: 0; padding: 7px 10px 3px; color: var(--muted); font-size: .867rem; font-weight: 600; } .menu button + h2 { margin-top: 4px; border-top: 1px solid var(--line); }
 .menu button:hover, .menu button:focus { background: var(--accent-soft); }
 .menu small { display: block; color: var(--muted); font-size: 0.929rem; }
 .menu .hint { margin: 6px 8px; }

@@ -2,6 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { setReading } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -108,7 +109,7 @@ test('what’s typed is only ever shown as text, and Undo is followed', async ()
 test('it fits a school laptop and a projector, deep down too', async () => {
   for (const [w, h, big] of [[1366, 650], [1280, 720, true]]) {
     const p = await typing(TWO.replace('Room 12', '<ul><li>One<ul><li>Two<ul><li>A long line of words that goes on for a while</li></ul></li></ul></li></ul>'), [w, h]);
-    if (big) await p.selectOption('[data-do=reading]', 'large');
+    if (big) await setReading(p, 'large');
     await settled(p); await p.click('[data-do=see-outline]');
     const wide = await p.$eval('.typed-outline', (e) => [e.scrollWidth, e.clientWidth]); assert.ok(wide[0] <= wide[1] + 1, wide.join(' in '));
     const px = await p.$eval('.typed-outline .thing b', (e) => parseFloat(getComputedStyle(e).fontSize)); assert.ok(px >= (big ? 20 : 15.5), px + 'px');

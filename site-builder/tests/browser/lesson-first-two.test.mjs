@@ -3,6 +3,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { fromFile } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -49,7 +50,7 @@ test('Lesson 1: from an empty page, a line at a time, to a saved page', async ()
 
   // The same browser: Lesson 2 opens with it. Another one: the example, until they open their file
   const q = await open(SECOND, { ctx: p.context() }); assert.match(await q.inputValue('.typing'), /My dog Biscuit<\/h1>\n<p>He is lazy/); assert.equal(await q.locator('.bring').count(), 0); assert.equal(await q.inputValue('.site-name'), 'Same page, two ways');
-  const r = await open(SECOND); assert.match(await r.textContent('.bring'), /isn’t in this browser/); const [c] = await Promise.all([r.waitForEvent('filechooser'), r.click('[data-do=open]')]); await c.setFiles(await d.path().then((path) => ({ name: 'mine.site.json', mimeType: 'application/json', buffer: readFileSync(path) })));
+  const r = await open(SECOND); assert.match(await r.textContent('.bring'), /isn’t in this browser/); const [c] = await Promise.all([r.waitForEvent('filechooser'), fromFile(r, 'open')]); await c.setFiles(await d.path().then((path) => ({ name: 'mine.site.json', mimeType: 'application/json', buffer: readFileSync(path) })));
   await r.waitForFunction(() => /He is lazy/.test(document.querySelector('.typing').value)); assert.equal(await r.locator('.bring').count(), 0); assert.doesNotMatch(await r.textContent('.message'), /from a lesson/); assert.equal((await sees(r))[1], 'Press + Page'); assert.deepEqual([...p.errors, ...q.errors, ...r.errors], []);
 });
 

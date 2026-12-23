@@ -3,6 +3,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { setReading } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -12,7 +13,7 @@ after(() => browser.close());
 async function open(width = 1366, height = 650, reading = '') {
   const ctx = await browser.newContext({ viewport: { width, height } }); await ctx.route(URL_ + '**', (r) => r.fulfill({ contentType: 'text/html', body: HTML }));
   const p = await ctx.newPage(); p.errors = []; p.on('pageerror', (e) => p.errors.push(e.message)); await p.goto(URL_);
-  if (reading) await p.selectOption('[data-do=reading]', reading);
+  if (reading) await setReading(p, reading);
   await p.click('[data-do=example]'); return p;
 }
 const frame = (p) => p.frameLocator('iframe[title="Preview of your page"]');

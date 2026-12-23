@@ -69,6 +69,7 @@ function shown(el, all) {
   const cut = (x) => { box.left = Math.max(box.left, x.left); box.top = Math.max(box.top, x.top); box.right = Math.min(box.right, x.right); box.bottom = Math.min(box.bottom, x.bottom); };
   for (let p = el.parentElement; p; p = p.parentElement) if (getComputedStyle(p).overflowY !== 'visible') cut(p.getBoundingClientRect());
   cut({ left: 0, top: 0, right: innerWidth, bottom: innerHeight });
+  const heading = el.closest('.add')?.querySelector('summary'); if (heading) box.top = Math.max(box.top, heading.getBoundingClientRect().bottom); // Add's heading stays put over what's scrolled under it
   return box.right <= box.left || (box.bottom - box.top) * 2 < Math.min(all.bottom - all.top, innerHeight / 2) ? null : box;
 }
 // On the page: words that are still the ones it came with, or the box they're typing in. The page is a frame, so it has its own corner

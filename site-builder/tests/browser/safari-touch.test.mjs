@@ -2,6 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { fromFile } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -115,7 +116,7 @@ test('hidden file inputs are attached to document.body before opening and remove
     },
   });
   // 1. Open site
-  const [c1] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-do=open]')]);
+  const [c1] = await Promise.all([p.waitForEvent('filechooser'), fromFile(p, 'open')]);
   assert.equal(await p.locator('input[data-file-picker]').count(), 1);
   await c1.setFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('not json') });
   await p.waitForFunction(() => document.querySelectorAll('input[data-file-picker]').length === 0);

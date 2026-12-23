@@ -17,7 +17,7 @@ page it shows.
 - **`index.html` and `css/style.css` are tabs inside Code,** on both kinds of page.
 - **Full screen is a button on the Code tab.** The page itself has none, as designing uses Add, the outline, the page and the settings together.
 - **Preview is a button by the page tabs.** It becomes "Back to editing". Links work there, and it has tablet and phone widths.
-- **The top bar is for the whole site only:** its name, New, Templates, Open, Recent, Save, Undo, Redo, Easier reading, Export.
+- **The top bar is for the whole site only:** its name, File, Save, Undo, Redo, Parts, Options, Templates, Export (since 0.34.0; `site-builder-top-bar-plan.md`).
 - **The tabs don't change a page** from built to typed.
 - **This page and Whole site** are always at the top of the right side. Picking something shows only its own settings.
 
