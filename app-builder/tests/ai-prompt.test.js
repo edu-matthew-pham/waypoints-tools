@@ -32,6 +32,10 @@ test('built-in prompt example parses cleanly with 0 errors and 0 notes', () => {
   assert.deepEqual(read.notes, []);
 });
 
+test('the copied prompt asks for its version back, so a reply shows which prompt it answers', () => {
+  assert.match(buildCreatePrompt({ goal: 'x', version: '9.9.9' }), /Prompt: App Builder 9\.9\.9/); assert.doesNotMatch(buildCreatePrompt({ goal: 'x' }), /Prompt: App Builder/);
+});
+
 test('the prompt shows the right way for each slip ChatGPT made (23 Dec 2026), in its example and in its rules', () => {
   const prompt = buildCreatePrompt({ goal: 'Test' }), example = prompt.match(/```markdown\n([\s\S]*?)```/)[1];
   for (const line of ['minutes = float(MinsIn.text)', 'Summary.text = "{count(Tasks)} tasks', 'Filter TaskCards: "priority" == PrioView.value', 'Add TaskCards.clickedItem.title to Today', '\n### For each row in Tasks\n', 'Filter TaskCards: "title" contains FindIn.text', 'Tasks[indexOf(Tasks, TaskCards.clickedItem)]']) assert.ok(example.includes(line), line);

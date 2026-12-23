@@ -14,12 +14,13 @@ import { buildCreatePrompt, extractEmbedBlocks, attachEmbedPages } from '../../s
 import { readEventText } from '../../src/core/event-text-read.js';
 import { Runtime } from '../../src/core/runtime.js';
 import { tryApp } from '../../src/core/try-app.js';
+import { VERSION } from '../../src/version.js';
 import { allSheets } from '../../src/core/functions.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const CASES = JSON.parse(fs.readFileSync(path.join(HERE, 'cases.json'), 'utf8'));
 
-export const promptFor = (c, { agentTesting = false } = {}) => buildCreatePrompt({ agentTesting, goal: c.goal, device: c.device, theme: c.theme, extensions: c.extensions, allowEmbed: c.allowEmbed });
+export const promptFor = (c, { agentTesting = false } = {}) => buildCreatePrompt({ version: VERSION, agentTesting, goal: c.goal, device: c.device, theme: c.theme, extensions: c.extensions, allowEmbed: c.allowEmbed });
 
 export function gradeReply(reply) {
   const { text, embeds } = extractEmbedBlocks(reply);

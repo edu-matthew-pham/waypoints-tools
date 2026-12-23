@@ -93,3 +93,15 @@ test('clickedIndex on a filtered list is pointed at, since it picks the wrong ro
   assert.equal(rest.length, 0); assert.equal(read.lines[p.eventId].line, 16); assert.match(p.message, /use indexOf\(Books, Cards\.clickedItem\)/);
   assert.deepEqual(tried(...lines('indexOf(Books, Cards.clickedItem)')).problems, []); assert.deepEqual(tried(...lines('Cards.clickedIndex', '- Out.text = "x"')).problems, []);
 });
+
+test('searches and filters are used: All and an empty search bring everything back, and part of a word finds something', () => {
+  const lines = (find, all, extra = []) => ['- table Books: title, kind', '', '  | title | kind |', '  |---|---|', '  | Wonder | New |', '  | Matilda | Worn |', '', '# Screen Home', '- Find: text input', '- Kind: dropdown; options: "All, New, Worn"; value: "All"', '- Cards: cards; shows: Books', '## Find.text changes', ...find, '## Kind changed', '### Kind.value == "All"', all, '### Else', '- Filter Cards: "kind" == Kind.value', ...extra];
+  const good = ['- Filter Cards: "title" contains Find.text'], clear = '- Filter Cards: "kind" == ""';
+  assert.deepEqual(tried(...lines(good, clear)).problems, []);
+  const stuck = app(...lines(good, '- Filter Cards: "title" contains Find.text')), [p, ...rest] = tryApp(stuck.project).problems;
+  assert.equal(rest.length, 0); assert.equal(p.did, 'I chose All in Kind after another choice'); assert.match(p.message, /Cards still shows only 1 of 2/); assert.equal(stuck.lines[p.eventId].line, 16);
+  assert.match(said(tried(...lines(['### Find.text == ""', clear, '### Else', ...good], clear)))[0], /^I emptied Find after typing in it: Cards doesn't show everything again/);
+  assert.match(said(tried(...lines(['- Filter Cards: "title" == Find.text'], clear)))[0], /^I typed part of a word in Find: Nothing is found until it's typed in full/);
+  assert.deepEqual(tried(...lines(good, clear)).quiet, ['Cards']); assert.deepEqual(tried(...lines(good, clear, ['## Cards item clicked', '- Toast "Hi"'])).quiet, []);
+  assert.match(saysTried(tried(...lines(good, clear))), /Nothing happens when you choose something in Cards, in case it should\./);
+});
