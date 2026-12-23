@@ -293,6 +293,27 @@ export function matchLine(kind, line, names) {
   return { item: inOrder(best.t.entry, best.item), old: best.t.old, oldOp: best.oldOp, entry: best.t.entry };
 }
 
+// ---- slips worth a better answer ----
+
+// A line that can't be read, written the way AI chats and beginners often write it: say what to do instead, not only
+// that it's wrong. depth is how deep the event above the line is (1 for ##). → a message, or null
+const SHOWN = { shows: 'shows', source: 'shows', columns: 'columns', options: 'options', titleField: 'title field', bodyField: 'details field', pictureField: 'picture field', colourField: 'colour field' };
+function sayInstead(text, names, depth = 1) {
+  const because = 'It\'s a heading, not an action, and its actions go on the lines under it.';
+  if (/^#{2,}\s*\S/.test(text)) return `Take the - off this line. ${because}`;
+  if (/^else(\s+if\s.+)?$/i.test(text)) return `Write this as ${'#'.repeat(depth + 1)} ${text}, without the -. ${because}`;
+  const set = text.match(/^([A-Za-z_]\w*)\.(\w+)\s*=(?!=)/), object = set && names.objects.get(set[1]);
+  if (object && Object.hasOwn(SHOWN, set[2]) && !(object.vars || []).includes(set[2])) {
+    if (SHOWN[set[2]] !== 'shows') return `${set[1]}'s ${SHOWN[set[2]]} can't change while the app runs. Set it where ${set[1]} is made.`;
+    return `What ${set[1]} shows can't change while the app runs. To show only some rows of a table, use Filter ${set[1]}: "column" == value. Or let it show one list, and change what's in that list.`;
+  }
+  const filter = text.match(/^Filter\s+\w+\s*:\s*([A-Za-z_]\w*)\s*(?:==|!=|[<>]=?|contains\b)/i);
+  if (filter && Object.values(names.scope.tableFields).some((fields) => fields.includes(filter[1]))) return `Put the column's name in quotes: "${filter[1]}"`;
+  const sets = /[^=!<>]=[^=]/.test(text.replace(/"[^"]*"/g, '""')); // a = b sets something, however like a condition it reads
+  if (!sets && !matchLine('cond', text, names).error) return `Write this as ${'#'.repeat(depth + 2)} ${text}, without the -. ${because}`;
+  return null;
+}
+
 // ---- notes for old ways of writing values ----
 
 // item(L, n) → L[n], LoopIndex → index, ClickedItem → Results.clickedItem, LoopItem → item / row
@@ -665,7 +686,7 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
     }
     const body = t.replace(/^-\s*/, '');
     const r = readLine('act', body, names, loopContext(stack.slice(0, stack.indexOf(cur) + 1)));
-    if (r.error) { err(r.error); continue; }
+    if (r.error) { err(sayInstead(body, names, stack.indexOf(cur) + 1) || r.error); continue; }
     cur.actions.push(r.item);
     for (const n of r.notes) res.notes.push({ line: l.n, text: l.text, message: n, ...(r.fixed ? { fix: l.text.replace(body, r.fixed) } : {}) });
   }
