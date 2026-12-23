@@ -222,6 +222,7 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .pages [data-do=add-page] { color: var(--accent); font-weight: 600; }
 .pages :focus-visible { outline-offset: -2px; }
 .cover.using { cursor: default; }
+.cover.native { pointer-events: none; }
 .cover.using.over-link { cursor: pointer; }
 .page-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 .field + .file-line { margin: 0; } .file-line { margin: 0 0 12px; } .file-line button { margin-left: 4px; padding: 0 7px; color: var(--accent); }

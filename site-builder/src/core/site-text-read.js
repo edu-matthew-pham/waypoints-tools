@@ -123,6 +123,7 @@ export function readSiteText(text) {
     if (form.words) props[form.words] = words; else if (words) return wrong(type === 'navbar'
       ? 'A navbar makes its own menu from your pages, so leave out the words after it: write - Navbar or - Navbar, site name first.'
       : `A ${label.toLowerCase()} has no words of its own. Put them inside it, such as - Paragraph: ${words.slice(0, 40)}`);
+    if (type === 'details' && !words.trim()) return wrong('Give Show more a label after the colon.');
     if (type === 'heading') { if (!/^[123]$/.test(rest)) return wrong('Say which level: Heading 1, 2 or 3.'); props.level = rest; }
     else if (type === 'image') { const p = low(rest).replace(/\.svg$/, ''); if (!Object.hasOwn(PICTURES, p)) return wrong(`${rest ? `There’s no picture called ${rest.slice(0, 30)}.` : 'Say which picture.'}${rest && near(rest, Object.keys(PICTURES)) ? meant(rest, Object.keys(PICTURES)) : ' ' + oneOf(Object.keys(PICTURES))}`); props.picture = p; }
     else if (form.says === 'href') { if (!href) return wrong(`Say where it goes: - ${label} to about.html: ${words || 'About us'}`); props.href = href; links.push({ node, href, page }); }

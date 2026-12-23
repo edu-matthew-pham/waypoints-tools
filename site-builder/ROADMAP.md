@@ -141,6 +141,7 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.44.0** Edit in App Builder (`plans/edit-an-app-plan.md`, step 3): adds **Edit in App Builder** beside **Replace…** under the chosen app (`canEditAppByLink`, `encodeAppForLink`, `appEditPlan` in `src/core/apps.js`; `src/ui/app-field.js`). Opens a copy in App Builder in a new tab via `#open=` (pre-built so browsers don't block the tab), or shows **Download to edit** (`.app.json`) when the app has its own pictures, sounds, web pages, non-standard Embed URLs, or is too big for a link. Also fixes `readAppZip` in `src/ui/app-upload.js` so `mediaFiles` paths (such as `pages/…`) in `.app.zip` are inlined on upload/replace.
 
 - **0.45.0:** Your CSS in Layout. Whole-site rules, extra part classes, completion, colour picker, class uses/rule links, line advice and resource-loading checks in Preview/share/export. Saved format v12; no changes to existing HTML safety policy. Page/part CSS and Why purple? are release 2, Create with text / AI is release 3. See `plans/custom-css-plan.md`.
+- **0.46.0 candidate (not merged):** Show more in Basics: native details/summary, editable label and start state, simple children, Preview and shared links, conversion and site text. Saved format v13. No exported JavaScript or events. See `plans/show-more-part-plan.md`.
 
 ## Next (v1)
 - Read aloud

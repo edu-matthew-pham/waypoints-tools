@@ -23,11 +23,11 @@ let tree, tools, addMenu, addGroups, myHeading, myTiles, foldAll;
 const name = (n) => (n ? (n.props.component && componentById(state.project, n.props.component)?.name) || TYPES[n.type].label : 'Page');
 const tagOf = (n) => {
   const base = n.type === 'heading' ? 'h' + n.props.level : n.type === 'list' ? (n.props.kind === 'numbers' ? 'ol' : 'ul')
-    : { paragraph: 'p', image: 'img', item: 'li', link: 'a', button: 'a.button', html: 'div.custom-html', navbar: 'nav.navbar', hero: 'section.hero', section: 'section.text-section', row: 'div.row', column: 'div.column', cards: 'div.card-row', card: 'article.card', gallery: 'div.gallery', table: 'table.data-table', form: 'form.site-form', footer: 'footer.site-footer', app: 'iframe.app-frame' }[n.type];
+    : { paragraph: 'p', image: 'img', item: 'li', link: 'a', button: 'a.button', details: 'details', html: 'div.custom-html', navbar: 'nav.navbar', hero: 'section.hero', section: 'section.text-section', row: 'div.row', column: 'div.column', cards: 'div.card-row', card: 'article.card', gallery: 'div.gallery', table: 'table.data-table', form: 'form.site-form', footer: 'footer.site-footer', app: 'iframe.app-frame' }[n.type];
   const comp = n.props.component && componentById(state.project, n.props.component);
   return comp ? `${base}.${comp.className}` : base;
 };
-const snippet = (n) => (RICH.includes(n.type) ? plainWords(n.props.text) : n.props.text) ?? (n.type === 'image' && !n.props.decorative ? n.props.alt : '');
+const snippet = (n) => (RICH.includes(n.type) ? plainWords(n.props.text) : n.props.text) ?? (n.type === 'details' ? n.props.label : n.type === 'image' && !n.props.decorative ? n.props.alt : '');
 // The words after the name: the start of its text, a picture's alt text, a card's heading, how many in a list
 function words(n) {
   if (n.type === 'image') {

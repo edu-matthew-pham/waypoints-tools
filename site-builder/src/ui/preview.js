@@ -163,7 +163,11 @@ export function renderPreview() {
   if (!using()) styles[1].textContent += Object.entries({ 'h1:empty, h2:empty, h3': 'heading', p: 'paragraph', li: 'list item', a: 'link', '.custom-html': 'custom HTML' }).map(([sel, what]) => `${sel}:empty { min-height: 1.6em; } :is(${sel}:empty)::before { content: "Empty ${what}"; opacity: .5; }`).join(' ');
   doc.body.replaceChildren(...[...html.body.childNodes].map((n) => doc.importNode(n, true)));
   byElement = new Map(); byId = new Map();
-  const match = (els, nodes) => nodes.forEach((n, i) => { byElement.set(els[i], n.id); byId.set(n.id, els[i]); if (n.children) match(els[i].children, n.children); });
+  const match = (els, nodes) => nodes.forEach((n, i) => {
+    const el = els[i]; if (!el) return;
+    byElement.set(el, n.id); byId.set(n.id, el);
+    if (n.children) match(n.type === 'details' ? [...el.children].slice(1) : el.children, n.children);
+  });
   match(doc.body.children, page().children); drawWords(edit?.id, true);
   empty.hidden = page().children.some((n) => !isShared(n)) || isWritten(page()) || state.view === 'preview';
   for (const img of [...doc.images]) {
@@ -188,6 +192,19 @@ export function renderPreview() {
   example.hidden = state.project.pages.length > 1; // it's a whole site, so it would take the other pages' place
   const alone = state.view === 'preview', to = alone ? WIDTHS[width][1] : '';
   toggle.hidden = using() || !shows(state.set, 'outlines'); boxesToggle.hidden = using() || !shows(state.set, 'boxes'); widths.hidden = !alone; if (sheet.style.width !== to) sheet.style.width = to; cover.classList.toggle('using', using()); cover.classList.remove('over-link');
+  // Only pages containing disclosures need direct pointer and keyboard access to the sandbox.
+  // Their native summary handles activation; the builder only refits its own overlays.
+  const native = using() && !!doc.querySelector('details');
+  cover.classList.toggle('native', native);
+  frame.tabIndex = native ? 0 : -1;
+  doc.onclick = native ? (e) => {
+    const target = e.target;
+    const a = target.closest('a[href]');
+    if (a) { e.preventDefault(); if (using()) follow(a.getAttribute('href')); }
+    else if (native && labelAt(target)) e.preventDefault();
+  } : null;
+  doc.onkeydown = native ? passOn : null;
+  for (const details of doc.querySelectorAll('details')) details.addEventListener('toggle', () => { if (details.isConnected) fit(); });
   howTo.textContent = alone ? 'As a visitor sees it: links and forms work. Escape goes back.' : using() ? 'Click a link or fill in a form to try it.' : 'Double-click to type. Drag to move. Shift changes where it lands.';
   howTo.title = howTo.textContent;
   renderTabs();
@@ -337,12 +354,12 @@ function drawLiveSounds() {
 }
 
 // Outlines round the containers, each with its name, which is also a handle: click it to pick, drag it to move
-const GAP = { hero: 4, section: 4, cards: 8, card: 0, gallery: 4, footer: 4, list: 2, row: 14, column: 8 }, RIGHT = ['cards', 'row']; // (named on the right, clear of the first thing in it)
+const GAP = { details: 4, hero: 4, section: 4, cards: 8, card: 0, gallery: 4, footer: 4, list: 2, row: 14, column: 8 }, RIGHT = ['cards', 'row']; // (named on the right, clear of the first thing in it)
 function drawOutlines() {
   marks.replaceChildren();
   if (!outlinesOn() || using()) return;
   for (const { node } of walk(page())) {
-    if (!holds(node.type) || !byId.has(node.id)) continue; // (not drawn yet: the frame is still loading)
+    if (!holds(node.type) || !byId.get(node.id)?.getClientRects().length) continue; // (not drawn yet: the frame is still loading)
     const bare = !node.children.length;
     if (node.type === 'list' && !bare) continue; // a list with things in it already looks like one
     outline(node, bare);
@@ -372,6 +389,13 @@ export function showPicked(scroll = true) {
   box.hidden = !el || state.view === 'preview';
   drawBoxOverlay(); markParent();
   if (!el) return;
+  if (!using()) {
+    let changed = false;
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+      if (parent.localName === 'details' && !parent.open) { parent.open = true; changed = true; }
+    }
+    if (changed) fit();
+  }
   const r = el.getBoundingClientRect();
   box.style.cssText = place(r);
   box.classList.toggle('above', find(page(), state.picked)?.node.type === 'navbar'); box.firstChild.textContent = TYPES[find(page(), state.picked).node.type].label;

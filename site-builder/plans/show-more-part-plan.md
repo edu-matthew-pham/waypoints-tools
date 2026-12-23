@@ -2,11 +2,11 @@
 
 ## Where it's up to
 
-**Matthew’s choices before a build** · Offer this in Basics or wait for Components? Allow several parts inside or just a paragraph? I suggest Basics and several simple parts so a hint can include a picture or list.
+**Built, waiting for GitHub and Matthew** · Release candidate 0.46.0 on `site-builder-show-more`. No merge yet. Basics onwards; paragraphs, images, lists and links inside. Native disclosure, no page scripts or events. Saved format 13 prevents older tools silently dropping the new part. The text form and prompt use the existing reader/writer, with no changes to ai-window.js.
 
-**Agreed** · Plan a standalone Show more part using native HTML `<details>` and `<summary>`. No events or JavaScript required. No build approved.
+**Checked locally** · Targeted unit, conversion, levels, CSS and disclosure browser tests passed. Chromium mouse, emulated touch, Tab/Shift+Tab, Enter/Space in Preview and both link modes; selecting a child reveals it in editing; independent start states, undo/redo, reload, typed page, long disclosure refits Preview, offline HTML with scripts disabled. Find a class and a details/summary CSS rule work. All six 0.45.0 starter exports plus an old typed details page reopened with identical generated files. Real touch hardware, Safari and actual screen reader announcements still need trying. GitHub full run must pass on the final commit before approval.
 
-**Suggested** · Put **Show more** in **Add → Elements**, after Button, from **Basics** onwards. It works independently of Behaviour and custom CSS. Use it when the label sits directly above its content. Use [a page event](events-plan.md) when a separate control acts elsewhere.
+[Closed screenshot](show-more-screenshots/closed.png) · [Open screenshot](show-more-screenshots/open.png)
 
 ## A learner’s first hint
 
