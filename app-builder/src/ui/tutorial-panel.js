@@ -350,9 +350,10 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
     try {
       const { css, nth } = parseSel(sel); const all = pick(css).filter(visible); const el = (nth == null ? all[0] : all[nth]) || null;
       if (el) return el;
-      // in the top bar's ⋯ More menu (a narrow window): point at ⋯ first (ui/top-overflow.js)
-      const more = document.querySelector("[data-ab='more']");
-      return more && visible(more) && pick(css).some((x) => x.closest('.top-more')) ? more : null;
+      // inside a closed top-bar menu (File, Options, Create): point at its menu button first
+      const inMenu = pick(css).find((x) => x.closest('.top .menu'));
+      const opener = inMenu?.closest('.menu-at')?.querySelector(':scope > button.opens');
+      return opener && visible(opener) ? opener : null;
     } catch { return null; }
   };
   function target() {
@@ -757,7 +758,7 @@ export function startTutorial({ tutorial, id, lessonUrl, getSheet, getTab, getPr
   // All screens, functions, This screen/All screens, selecting an object, Run and Restart, Save and ⋯. Changing
   // anything is still only the highlighted control. Where the student was is kept (home); while they're elsewhere,
   // nothing else works and the card has ↩ Back to the step, so the guide never adds things to the wrong screen.
-  const NAV = "[data-ab^='tab:'], [data-ab^='screen:'], [data-ab='all-screens'], [data-ab^='function:'], [data-ab^='sheet:'], [data-ab^='object:'], [data-ab='restart'], [data-ab='save'], [data-ab='save-as'], [data-ab='save-status'], [data-ab='more']";
+  const NAV = "[data-ab^='tab:'], [data-ab^='screen:'], [data-ab='all-screens'], [data-ab^='function:'], [data-ab^='sheet:'], [data-ab^='object:'], [data-ab='restart'], [data-ab='save'], [data-ab='save-status']";
   const navOf = (n) => (n instanceof Element ? n.closest(NAV) : null);
   let home = null;
   const same = (a, b) => !!a && !!b && Object.keys(a).every((k) => a[k] === b[k]);

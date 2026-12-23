@@ -65,7 +65,7 @@ ${items.map((t) => `  <li><a href="./#template=${encodeURIComponent(t.id)}" targ
 <p class="lede">App Builder is a free tool for making small working apps in the browser. Students lay out a screen, then make it work with an event sheet: <em>when this happens, do that</em>. It is built for Years 7 and 8, with room to grow. There is nothing to install and no account to make.</p>
 
 <h2>Eight apps to start with</h2>
-<p>Each one is a working app. <strong>Open it</strong> gives you your own copy to try and change; anything you had open stays in Recent.</p>
+<p>Each one is a working app. <strong>Open it</strong> gives you your own copy to try and change; anything you had open stays in File › Recent.</p>
 <ul class="cards">
 ${cards}
 </ul>
@@ -78,13 +78,13 @@ ${cards}
   <li><strong>Copies &amp; lists:</strong> lists, copies of one object, drawing, photos and recordings, tabs.</li>
   <li><strong>Everything:</strong> tables, functions, extensions such as charts and MIDI, and the events as text.</li>
 </ol>
-<p>Students can learn it step by step in the free lessons on Learning Waypoints, <a href="${TUTORIALS}apps/">App Builder apps</a> and then <a href="${TUTORIALS}data-apps/">Data apps</a>, or in the guided tutorials inside App Builder (Tutorials in the top bar), which point to what to click. The <a href="guide/">Blocks guide</a> shows every block, with a small app to try for each.</p>
+<p>Students can learn it step by step in the free lessons on Learning Waypoints, <a href="${TUTORIALS}apps/">App Builder apps</a> and then <a href="${TUTORIALS}data-apps/">Data apps</a>, or in the guided tutorials inside App Builder (Create › Tutorials in the top bar), which point to what to click. The <a href="guide/">Blocks guide</a> shows every block, with a small app to try for each.</p>
 
 <h2>Privacy</h2>
 <p class="note">Apps and what they keep stay in the student's own browser unless they save a file or choose to save to their own OneDrive or Google Drive. The <a href="privacy.html">privacy page</a> has the details.</p>
 
 <h2>All the templates</h2>
-<p>There are ${TEMPLATES.filter((t) => t.tier !== 'lessons').length} templates, and each link opens a copy. In App Builder they are under <strong>Templates</strong> in the top bar (in ⋯ More on a smaller screen), with the lessons' starting apps too.</p>
+<p>There are ${TEMPLATES.filter((t) => t.tier !== 'lessons').length} templates, and each link opens a copy. In App Builder they are under <strong>Create › Templates</strong> in the top bar, with the lessons' starting apps too.</p>
 <details>
 <summary>Show the full list</summary>
 ${list}

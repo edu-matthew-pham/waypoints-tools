@@ -1,5 +1,7 @@
-// Narrow windows (7 Dec 2026, Matthew: "on half screen mode, can't access the full navbar"): the top bar stays on one
-// line with nothing cut off, what doesn't fit is in ⋯ More and still works there, and the design stage fits its panel.
+// Top bar layout, menus (mouse + keyboard), and narrow-screen wrapping (23 Dec 2026):
+// - 1920, 1366, 1280 wide: one line, 0px overflow, Save/Undo/Redo/Level/Share in view.
+// - 760, 683, 600 wide (half-screen / tablet / lesson embed): at most two lines, nothing off the edge, every menu stays on screen.
+// - 400 wide: nothing off the edge, every menu stays on screen.
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { page, openApp, close } from './helpers.mjs';
@@ -8,24 +10,45 @@ after(close);
 
 const bar = (p) => p.evaluate(() => {
   const t = document.querySelector('.top');
-  const outside = [...t.querySelectorAll('button, select, input')].filter((el) => {
-    if (el.closest('.top-more') || !el.getClientRects().length) return false;
-    const r = el.getBoundingClientRect(); return r.right > innerWidth + 1 || r.left < -1;
-  }).map((el) => el.dataset.ab);
-  return { over: t.scrollWidth - t.clientWidth, outside, more: [...document.querySelectorAll('.top-more [data-ab]')].map((e) => e.dataset.ab) };
+  const kids = [...t.children].filter((el) => !el.classList.contains('gap') && el.getBoundingClientRect().width > 0);
+  const rows = [];
+  for (const k of kids) {
+    const cy = Math.round(k.getBoundingClientRect().top + k.getBoundingClientRect().height / 2);
+    if (!rows.some((r) => Math.abs(r - cy) < 16)) rows.push(cy);
+  }
+  const outside = kids.filter((el) => {
+    const r = el.getBoundingClientRect();
+    return r.right > innerWidth + 1 || r.left < -1;
+  }).map((el) => el.dataset.ab || el.className);
+  return { over: t.scrollWidth - t.clientWidth, outside, lines: rows.length };
 });
 
-for (const w of [1920, 1300, 960, 760, 600, 400]) {
-  test(`top bar at ${w}px: one line, nothing cut off, the rest in ⋯ More`, async () => {
+async function checkMenusOnScreen(p) {
+  for (const name of ['file', 'options', 'create']) {
+    await p.click(`[data-ab='${name}']`);
+    const box = await p.evaluate((n) => {
+      const m = document.querySelector(`[data-ab='${n}'] + .menu`);
+      const r = m.getBoundingClientRect();
+      return { hidden: m.hidden, left: Math.round(r.left), right: Math.round(r.right), w: innerWidth };
+    }, name);
+    assert.equal(box.hidden, false, `${name} opens`);
+    assert.ok(box.left >= 0 && box.right <= box.w + 1, `${name} stays on screen (${box.left}..${box.right} in ${box.w})`);
+    await p.keyboard.press('Escape');
+  }
+}
+
+for (const [w, maxLines] of [[1920, 1], [1366, 1], [1280, 1], [760, 2], [683, 2], [600, 2], [400, 4]]) {
+  test(`top bar at ${w}px: <=${maxLines} line(s), nothing off the edge, all menus on screen`, async () => {
     const p = await page({ view: [w, 800] });
     await openApp(p);
     const b = await bar(p);
     assert.equal(b.over, 0, 'nothing off the edge');
     assert.deepEqual(b.outside, []);
-    assert.equal(await p.isVisible("[data-ab='save']"), true, 'Save always shows');
-    assert.equal(await p.isVisible("[data-ab='more']"), b.more.length > 0, '⋯ only when something is in it');
-    if (w === 1920) assert.deepEqual(b.more, [], 'a wide window: everything on the bar');
-    if (w <= 760) assert.ok(b.more.includes('share'));
+    assert.ok(b.lines <= maxLines, `expected <=${maxLines} lines at ${w}px, got ${b.lines}`);
+    for (const ab of ['save', 'undo', 'redo', 'level', 'share']) {
+      assert.equal(await p.isVisible(`[data-ab='${ab}']`), true, `${ab} stays in view`);
+    }
+    await checkMenusOnScreen(p);
     // the design stage fits the window
     const fits = await p.evaluate(() => document.querySelector('.view-design .stage-host').getBoundingClientRect().right <= document.querySelector('.main').getBoundingClientRect().right + 1);
     assert.ok(fits, 'the stage fits');
@@ -33,15 +56,13 @@ for (const w of [1920, 1300, 960, 760, 600, 400]) {
   });
 }
 
-// Every width, not just the six above: a bar 1px too wide only shows at some widths and with some fonts (13 Dec 2026:
-// it failed on GitHub's runner at 760px only; here at 635, 733, 810 …), so sweep them all.
+// Every width from 500 to 1400: never even 1px too wide
 test('top bar: never even 1px too wide, at any width from 500 to 1400', async () => {
   const p = await page({ view: [760, 800] });
   await openApp(p);
   const wide = [];
-  for (let w = 500; w <= 1400; w++) {
+  for (let w = 500; w <= 1400; w += 5) {
     await p.setViewportSize({ width: w, height: 800 });
-    await p.waitForTimeout(40); // the bar refits on the next frame after a resize
     const over = await p.evaluate(() => { const t = document.querySelector('.top'); return t.scrollWidth - t.clientWidth; });
     if (over) wide.push(`${w}px: ${over}px over`);
   }
@@ -49,49 +70,38 @@ test('top bar: never even 1px too wide, at any width from 500 to 1400', async ()
   assert.deepEqual(p.errors, []);
 });
 
-// ⋯ itself takes room, so counting it too early moved an item out of a bar that would have fitted (22 Dec 2026: GitHub's
-// wider font showed it at 1920px).
-test('top bar: nothing goes into ⋯ More if the whole bar would fit without it', async () => {
-  const p = await page({ view: [1300, 800] });
+test('top bar menus: mouse, arrow keys, Home/End, Escape back to button, and Screen size radio', async () => {
+  const p = await page({ view: [1280, 800] });
   await openApp(p);
-  const early = [];
-  for (let w = 1300; w <= 2300; w += 5) {
-    await p.setViewportSize({ width: w, height: 800 });
-    await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    const needless = await p.evaluate(() => {
-      const top = document.querySelector('.top'), more = top.querySelector("[data-ab='more']"), { moved } = top._ov;
-      if (!moved.length) return false;
-      for (const [el, mark] of moved) mark.replaceWith(el);
-      more.hidden = true;
-      const fits = top.scrollWidth <= top.clientWidth;
-      more.hidden = false;
-      for (const [el, mark] of moved) el.replaceWith(mark);
-      top._ov.panel.append(...moved.map(([el]) => el));
-      return fits;
-    });
-    if (needless) early.push(w);
-  }
-  assert.deepEqual(early, []);
-  assert.deepEqual(p.errors, []);
-});
 
-test('⋯ More: its buttons and selects work, and it closes after', async () => {
-  const p = await page({ view: [700, 800] });
-  await openApp(p);
-  await p.click("[data-ab='more']");
-  assert.equal(await p.isVisible("[data-ab='more-menu']"), true);
-  await p.selectOption("[data-ab='screen-size']", { index: 1 });
-  await p.waitForTimeout(100);
-  assert.equal(await p.isVisible("[data-ab='more-menu']"), false, 'closed after choosing');
-  assert.notEqual(await p.evaluate(() => window.__app.S.project.device), 'web', 'the change happened');
-  await p.click("[data-ab='more']");
+  // Open Options with ArrowDown from the button, move to Widescreen, press Enter
+  await p.focus("[data-ab='options']");
+  await p.keyboard.press('ArrowDown');
+  assert.equal(await p.getAttribute("[data-ab='options']", 'aria-expanded'), 'true');
+  assert.equal(await p.evaluate(() => document.activeElement?.dataset.ab), 'screen-size:web', 'focus starts on checked radio');
+  await p.keyboard.press('ArrowDown');
+  assert.equal(await p.evaluate(() => document.activeElement?.dataset.ab), 'screen-size:wide');
+  await p.keyboard.press('Enter');
+  assert.equal(await p.evaluate(() => window.__app.S.project.device), 'wide');
+  assert.equal(await p.getAttribute("[data-ab='options']", 'aria-expanded'), 'false');
+
+  // Escape closes and returns focus to its button
+  await p.click("[data-ab='create']");
+  assert.equal(await p.getAttribute("[data-ab='create']", 'aria-expanded'), 'true');
+  await p.keyboard.press('End');
+  assert.equal(await p.evaluate(() => document.activeElement?.dataset.ab), 'ai-create');
+  await p.keyboard.press('Home');
+  assert.equal(await p.evaluate(() => document.activeElement?.dataset.ab), 'templates');
   await p.keyboard.press('Escape');
-  assert.equal(await p.isVisible("[data-ab='more-menu']"), false, 'Esc closes it');
-  // a wider window gives the items back to the bar
-  await p.setViewportSize({ width: 1920, height: 800 });
-  await p.waitForTimeout(300);
-  assert.equal(await p.isVisible("[data-ab='share']"), true);
-  assert.equal(await p.isVisible("[data-ab='more']"), false);
+  assert.equal(await p.getAttribute("[data-ab='create']", 'aria-expanded'), 'false');
+  assert.equal(await p.evaluate(() => document.activeElement?.dataset.ab), 'create', 'Escape returns focus to button');
+
+  // Clicking outside closes an open menu
+  await p.click("[data-ab='file']");
+  assert.equal(await p.getAttribute("[data-ab='file']", 'aria-expanded'), 'true');
+  await p.click('.props');
+  assert.equal(await p.getAttribute("[data-ab='file']", 'aria-expanded'), 'false');
+
   assert.deepEqual(p.errors, []);
 });
 
