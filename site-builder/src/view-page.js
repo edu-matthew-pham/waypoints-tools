@@ -125,7 +125,7 @@ export async function startView(code, { root = document.getElementById('app'), b
         }
       }
     }
-    styles[0].textContent = linesToText(siteCss(project));
+    styles[0].textContent = linesToText(siteCss(project, { preview: true }));
     styles[1].textContent = FRAME_EXTRA_CSS;
     doc.body.replaceChildren(...[...parsed.body.childNodes].map((n) => doc.importNode(n, true)));
     for (const img of [...doc.images]) {

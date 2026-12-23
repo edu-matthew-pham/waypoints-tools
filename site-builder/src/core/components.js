@@ -19,9 +19,9 @@ export const COMPONENT_BORDERS = [
   ['no', 'None'],
 ];
 
-const RESERVED_CLASSES = new Set([
+export const RESERVED_CLASSES = new Set([
   'navbar', 'navbar-name', 'button', 'hero', 'hero-centred', 'text-section',
-  'row', 'row-middle', 'column', 'card-row', 'card', 'gallery', 'table-wrap', 'data-table', 'site-form', 'site-footer', 'app-frame', 'custom-html',
+  'row', 'row-middle', 'column', 'card-row', 'card', 'gallery', 'table-wrap', 'data-table', 'site-form', 'site-footer', 'app-frame', 'app-frame-empty', 'app-frame-wide', 'app-frame-phone', 'app-placeholder', 'web-img-placeholder', 'picture-credit', 'custom-html',
 ]);
 
 const slug = (s) => String(s ?? '').toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -85,7 +85,7 @@ export function componentCss(comp) {
   }
   if (look.align === 'centred') rules.push('  text-align: center;');
   if (!rules.length) return '';
-  let css = `/* My component: ${comp.name} */\n.${comp.className} {\n${rules.join('\n')}\n}`;
+  let css = `/* My component: ${comp.name.replace(/\*\//g, "* /").replace(/<(?=\/style)/gi, "< ")} */\n.${comp.className} {\n${rules.join('\n')}\n}`;
   if (look.align === 'centred') {
     css += `\n\n.${comp.className} img {\n  margin-left: auto;\n  margin-right: auto;\n}`;
   }
@@ -134,7 +134,7 @@ export function renameComponent(project, compId, newName) {
   const cleanName = String(newName ?? '').replace(/\s+/g, ' ').trim();
   if (!cleanName) return null;
   comp.name = cleanName;
-  comp.className = componentClassName(cleanName, project.components || [], compId);
+  if (!project.customCss?.trim()) comp.className = componentClassName(cleanName, project.components || [], compId);
   return comp;
 }
 
