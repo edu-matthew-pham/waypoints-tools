@@ -2,15 +2,20 @@
 // with no scripts, no forms sent, and no external fetches. A slim bar at the top always shows the site's name,
 // "Made with Site Builder", and a link to open an editable copy (#open=…). Never touches localStorage.
 import { h } from './ui/dom.js';
-import { linesToText, pageHtml, siteCss } from './core/generate.js';
+import { linesToText, pageHtml, siteCss, usedWebPictures } from './core/generate.js';
 import { followLink } from './core/pages.js';
 import { PICTURES, pictureNamed } from './core/pictures.js';
+import { parseWebImageUrl } from './core/web-pictures.js';
 import { canShareByLink, decodeSite, shareUrls } from './core/share-link.js';
 
 const STYLE_ID = 'sb-view-style';
 const VIEW_CSS = `
-.sb-view-root { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr; background: #fff; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #1b2430; z-index: 1; }
+.sb-view-root { position: fixed; inset: 0; display: grid; grid-template-rows: auto auto 1fr; background: #fff; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #1b2430; z-index: 1; }
 .sb-view-bar { display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: #f6f8fa; border-bottom: 1px solid #d0d7de; min-height: 44px; box-sizing: border-box; position: relative; z-index: 10; }
+.sb-view-web-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 14px; background: #fff8e6; border-bottom: 1px solid #e5c97b; font-size: 13px; color: #4a3700; }
+.sb-view-web-bar[hidden] { display: none; }
+.sb-view-web-btn { padding: 5px 11px; border-radius: 6px; border: 1px solid #b58a14; background: #fff; color: #4a3700; font: inherit; font-weight: 600; cursor: pointer; margin-left: auto; white-space: nowrap; }
+.sb-view-web-btn:hover { background: #fff3cf; }
 .sb-view-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb-view-credit { font-size: 13px; color: #57606a; white-space: nowrap; }
 .sb-view-spacer { flex: 1; }
@@ -24,7 +29,8 @@ const VIEW_CSS = `
 .sb-view-error .muted { color: #57606a; font-size: 13px; }
 `;
 
-const FRAME_SRCDOC = '<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob:; style-src \'unsafe-inline\'"><style></style></head><body></body></html>';
+const frameSrcdoc = (allowWeb) => `<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${allowWeb ? 'data: blob: https:' : 'data: blob:'}; style-src 'unsafe-inline'"><style></style><style></style></head><body></body></html>`;
+const FRAME_EXTRA_CSS = '.sb-web-placeholder { display: grid; place-items: center; min-height: 6rem; padding: 1rem; text-align: center; border: 1px dashed var(--line, #cbd5e1); border-radius: var(--radius, 8px); background: var(--soft, #f6f8fa); color: var(--text, #1b2430); opacity: .85; font-size: .9rem; box-sizing: border-box; }';
 
 function ensureStyles() {
   if (document.getElementById(STYLE_ID)) return;
@@ -60,11 +66,22 @@ export async function startView(code, { root = document.getElementById('app'), b
     h('span', { class: 'sb-view-credit' }, 'Made with Site Builder'),
     h('span', { class: 'sb-view-spacer' }),
     h('a', { class: 'sb-view-open', 'data-sb': 'view-open-copy', href: openUrl }, 'Open a copy in Site Builder'));
+  let allowWeb = false;
+  const hasWeb = usedWebPictures(project).length > 0;
+  const webBar = h('div', { class: 'sb-view-web-bar', 'data-sb': 'view-web-bar', hidden: !hasWeb },
+    h('span', {}, 'This site has pictures from other websites that haven’t been checked. Only show them if you know and trust who made this link.'),
+    h('button', { type: 'button', class: 'sb-view-web-btn', 'data-do': 'view-show-web', onclick: () => {
+      if (allowWeb) return;
+      allowWeb = true;
+      webBar.hidden = true;
+      frame.addEventListener('load', () => attachAndRender(currentPage), { once: true });
+      frame.srcdoc = frameSrcdoc(true);
+    } }, 'Show web pictures'));
   const note = h('div', { class: 'sb-view-note', role: 'status', 'data-sb': 'view-note', hidden: true });
   // allow-same-origin lets the viewer switch pages and intercept clicks; without allow-scripts, allow-forms,
   // allow-popups or allow-top-navigation, nothing in the shared page can run scripts, submit forms or navigate away.
-  const frame = h('iframe', { class: 'sb-view-frame', 'data-sb': 'view-frame', title: `${project.name || 'Shared site'} preview`, sandbox: 'allow-same-origin', srcdoc: FRAME_SRCDOC });
-  const wrap = h('div', { class: 'sb-view-root' }, bar, frame, note);
+  const frame = h('iframe', { class: 'sb-view-frame', 'data-sb': 'view-frame', title: `${project.name || 'Shared site'} preview`, sandbox: 'allow-same-origin', srcdoc: frameSrcdoc(false) });
+  const wrap = h('div', { class: 'sb-view-root' }, bar, webBar, frame, note);
   root.replaceChildren(wrap);
 
   let currentPage = project.pages[0], noteTimer = null;
@@ -77,56 +94,92 @@ export async function startView(code, { root = document.getElementById('app'), b
 
   const renderPage = (p, anchorId = '') => {
     currentPage = p;
-    const doc = frame.contentDocument, styleEl = doc?.head?.querySelector('style');
-    if (!styleEl) return;
+    const doc = frame.contentDocument, styles = doc?.head?.querySelectorAll('style');
+    if (!styles || styles.length < 2) return;
     const parsed = new DOMParser().parseFromString(linesToText(pageHtml(p, project).lines), 'text/html');
     // Remove anything that could try to run, frame, redirect, or change base URLs
     parsed.querySelectorAll('script, iframe, frame, object, embed, link, meta, base').forEach((el) => el.remove());
-    for (const img of parsed.images) {
+    for (const img of [...parsed.images]) {
       img.removeAttribute('srcset');
-      const src = builtinSrc(pictureNamed(img.getAttribute('src'), []));
-      if (src) img.setAttribute('src', src); else img.removeAttribute('src');
+      const raw = img.getAttribute('src') || '';
+      const src = builtinSrc(pictureNamed(raw, []));
+      if (src) {
+        img.setAttribute('src', src);
+      } else {
+        const web = parseWebImageUrl(raw);
+        if (web.ok) {
+          if (allowWeb) {
+            img.setAttribute('src', web.url);
+            img.setAttribute('referrerpolicy', 'no-referrer');
+            img.dataset.webImg = '1';
+          } else {
+            const ph = parsed.createElement('div');
+            ph.className = 'sb-web-placeholder';
+            ph.dataset.webHidden = '1';
+            const alt = (img.getAttribute('alt') || '').trim();
+            ph.textContent = alt ? `Picture from the web (hidden): ${alt}` : 'Picture from the web (hidden)';
+            img.replaceWith(ph);
+          }
+        } else {
+          img.removeAttribute('src');
+        }
+      }
     }
-    styleEl.textContent = linesToText(siteCss(project));
+    styles[0].textContent = linesToText(siteCss(project));
+    styles[1].textContent = FRAME_EXTRA_CSS;
     doc.body.replaceChildren(...[...parsed.body.childNodes].map((n) => doc.importNode(n, true)));
+    for (const img of [...doc.images]) {
+      if (img.dataset.webImg !== '1') continue;
+      const onBroken = () => {
+        if (!img.isConnected) return;
+        const ph = doc.createElement('div');
+        ph.className = 'sb-web-placeholder';
+        ph.dataset.webBroken = '1';
+        const alt = (img.getAttribute('alt') || '').trim();
+        ph.textContent = (alt ? `${alt} — ` : '') + 'This web picture couldn’t load — the link may be broken or offline.';
+        img.replaceWith(ph);
+      };
+      img.onerror = onBroken;
+      if (img.complete && img.naturalWidth === 0) onBroken();
+    }
     document.title = `${p.title || project.name || 'Site'} (made with Site Builder)`;
     if (anchorId) doc.getElementById(anchorId)?.scrollIntoView();
     else frame.contentWindow?.scrollTo(0, 0);
   };
 
-  await new Promise((resolve) => {
-    const onLoad = () => {
-      const doc = frame.contentDocument;
-      doc.addEventListener('click', (e) => {
-        const a = e.target?.closest?.('a[href], area[href]');
-        if (a) {
-          e.preventDefault();
-          e.stopPropagation();
-          const to = followLink(project, currentPage, a.getAttribute('href'));
-          if (to.why) return showNote(to.why);
-          if (to.web) return showNote(`This link goes to ${to.web.slice(0, 120)} (external links don’t open here).`);
-          if (!to.page) return showNote(`Opens ${to.file} in the exported site.`);
-          if (to.page !== currentPage) renderPage(to.page, to.id || '');
-          else if (to.id) doc.getElementById(to.id)?.scrollIntoView();
-          else frame.contentWindow?.scrollTo(0, 0);
-          return;
-        }
-        const sub = e.target?.closest?.('button:not([type="button"]):not([type="reset"]), input[type="submit"]');
-        if (sub && sub.closest('form')) {
-          e.preventDefault();
-          e.stopPropagation();
-          showNote('Forms don’t send anywhere in a shared preview.');
-        }
-      }, true);
-      doc.addEventListener('submit', (e) => {
+  const attachAndRender = (p) => {
+    const doc = frame.contentDocument;
+    doc.addEventListener('click', (e) => {
+      const a = e.target?.closest?.('a[href], area[href]');
+      if (a) {
+        e.preventDefault();
+        e.stopPropagation();
+        const to = followLink(project, currentPage, a.getAttribute('href'));
+        if (to.why) return showNote(to.why);
+        if (to.web) return showNote(`This link goes to ${to.web.slice(0, 120)} (external links don’t open here).`);
+        if (!to.page) return showNote(`Opens ${to.file} in the exported site.`);
+        if (to.page !== currentPage) renderPage(to.page, to.id || '');
+        else if (to.id) doc.getElementById(to.id)?.scrollIntoView();
+        else frame.contentWindow?.scrollTo(0, 0);
+        return;
+      }
+      const sub = e.target?.closest?.('button:not([type="button"]):not([type="reset"]), input[type="submit"]');
+      if (sub && sub.closest('form')) {
         e.preventDefault();
         e.stopPropagation();
         showNote('Forms don’t send anywhere in a shared preview.');
-      }, true);
-      renderPage(project.pages[0]);
-      resolve();
-    };
-    frame.addEventListener('load', onLoad, { once: true });
+      }
+    }, true);
+    doc.addEventListener('submit', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      showNote('Forms don’t send anywhere in a shared preview.');
+    }, true);
+    renderPage(p);
+  };
+
+  await new Promise((resolve) => {
+    frame.addEventListener('load', () => { attachAndRender(project.pages[0]); resolve(); }, { once: true });
   });
 
   return { project, frame, bar };

@@ -69,6 +69,9 @@ On locked lesson links and below Level 4, Share is the plain link dialog, with t
 
     node checker.mjs app.md --click AddBtn --type Name=Sam --advance 1000 --json
 
+It also looks at the layout and uses the app by itself, as the AI window's **Read it** does (`src/core/layout.js`, `src/core/try-app.js`):
+what it finds is in `problems`, and makes it a FAIL. The options add steps of your own.
+
 It prints PASS or FAIL, errors with line numbers, and afterwards the variables, object text and toasts; exit code 0 is a
 pass. Source: `tools/check-app.mjs`; tests: `tests/check-app.test.js`.
 
@@ -897,6 +900,20 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.10.0 (23 Dec 2026):** **Options → Report a problem** opens a review window shared with Site Builder. Describe what happened, remove any diagnostic detail, and optionally include a copy link or a Drive or OneDrive link. Opening the pre-filled Google Form shares reviewed details with Google; Submit there sends the report. Work links are off by default; Copy report is available if the form is blocked, too long or offline. Options remains keyboard accessible during locked lesson steps.
+
+**2.9.6 (23 Dec 2026):** in **Create with text / AI**, someone types their idea and presses Copy prompt; the choices are folded into **More
+options**. The prompt offers every extension, marks what belongs to each, and says to use one only when the idea needs it. App Builder turns
+on the ones a reply uses and says which (`useExtensions` in `src/core/extensions.js`). The testing instructions are on. The browser agent's
+`test()` also tries the app and looks at its layout, as `checker.mjs` does. Haiku's replies to five ideas (`run11-haiku`, with no
+way to run code) all worked first time, and only the one that asked for a chart used an extension.
+
+**2.9.5 (23 Dec 2026):** things that are cut off (`src/core/layout.js`). In event text, a Container or Tabs that holds things and has no
+height is as tall as they need, or the space there is, and scrolls; it was 44 pixels, which for Tabs is only the bar. ChatGPT's book
+swap (`run10-chatgpt-agent`) worked, but nothing in its Tabs could be seen. Tabs with no `value:` open on their first tab (five saved
+replies opened on no tab at all). **Read it** also finds a Container or Tabs too small for
+what's in it, with the size it needs, and anything past the edge of the screen. `checker.mjs` finds both, and tries the app too.
+
 **2.9.4 (23 Dec 2026):** the AI window uses searches and filters too (`narrowing` in `src/core/try-app.js`): after choosing All, or emptying a
 search, everything should be back, and part of a word should find something. ChatGPT's next two book swaps failed all three
 (`run8-chatgpt-again`, 2.9.1's prompt; `run9-chatgpt`, 2.9.3's). When nothing broke, it also says if choosing a card does nothing: one
@@ -1179,11 +1196,11 @@ in `src/drive/config.js`.
 
 ## Browser agent API
 
-In the AI dialog, tick **Include agent testing instructions** to add the agent-enabled URL, API reference,
+In the AI dialog, **Ask the AI to test the app** (More options) adds the agent-enabled URL, API reference,
 direct downloadable [checker.mjs](https://tools.learningwaypoints.com/app-builder/checker.mjs), example Node commands,
-and a chat-only fallback to the copied prompt. Off by default; the normal paste-ready reply format stays the same.
+and a chat-only fallback to the copied prompt. On by default; the normal paste-ready reply format stays the same.
 Agents can choose the available route and report actual test outcomes. No automatic model calls are made.
-Generate eval prompts with the same option using `npm run eval:prompts -- /tmp/app-prompts --agent-testing`.
+Eval prompts have it too, unless you add `--no-agent-testing`: `npm run eval:prompts -- /tmp/app-prompts --no-agent-testing`.
 
 
 For a coding agent that already has JavaScript access to a browser page (e.g. Playwright's `page.evaluate`).
@@ -1199,7 +1216,7 @@ Methods on `window.AppBuilder.agent` (version 1), returning plain JSON-compatibl
 |---|---|
 | `getProject()` | Current complete Event Text, name and revision number |
 | `validate(text)` | Parser errors and compatibility notes; no app changes |
-| `test({eventText, actions, screen})` | Isolated interpreter test, including variable values, table rows, object properties, errors and toasts. Omit eventText to test the current app. |
+| `test({eventText, actions, screen})` | The layout and every control tried (`problems`), then an isolated interpreter test, including variable values, table rows, object properties, errors and toasts. Omit eventText to test the current app. |
 | `apply(text, revision)` | Validates a complete replacement, stages it in a review dialog and returns proposalId. Never applies it automatically. |
 | `getProposalStatus(id)` | pending, applying, applied, rejected or failed (only latest proposal) |
 | `start(screenName)` | Opens the real Run tab on a named screen (optional) |

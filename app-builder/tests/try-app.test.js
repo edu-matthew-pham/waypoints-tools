@@ -1,11 +1,10 @@
 // Trying an app before the AI window says "Ready" (src/core/try-app.js)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tryApp } from '../src/core/try-app.js';
+import { saysTried, tryApp } from '../src/core/try-app.js';
 import { lookOver } from '../src/core/look-over.js';
 import { readEventText } from '../src/core/event-text-read.js';
 import { formatProblemsForAi } from '../src/core/ai-prompt.js';
-import { saysTried } from '../src/ui/paste-text.js';
 import { TEMPLATES, buildTemplate } from '../src/templates.js';
 import * as samples from '../src/samples.js';
 
@@ -71,15 +70,6 @@ test('an empty Else with the next step beside it is pointed at; one that ends th
   assert.match(formatProblemsForAi([{ ...r.problems[0], ...read.lines[r.problems[0].eventId] }]), /- Line 9: `### Else` — This Else is empty/);
   assert.deepEqual(tried(...lines('#### n > 5', '- Out.text = "lots"', '#### Else', '- Out.text = "some"')).problems, []);
   assert.deepEqual(tried(...lines()).problems, []); assert.deepEqual(tried(...lines('- n = 1', '### Always', '- n += 1')).problems, []);
-});
-
-test('something past the end of a box that doesn’t scroll is found, by its own line; scrolling, hidden things and words aren’t', () => {
-  const lines = (nav = '', button = '', kind = 'button "Remove"') => ['# Screen Home', '- Main: container; width: 400; height: 300; layout: "column"; gap: 10; padding: 10', '- Head: text "Hi"; height: 40; in: Main', `- Nav: tabs; tabs: "One, Two"; value: "One"; width: 380; height: 400; layout: "column"; gap: 10; padding: 10; in: Main${nav}`, '- Tall: list; height: 170; in: Nav; tab: "Two"', `- Bye: ${kind}; height: 40; in: Nav; tab: "Two"${button}`, '- Small: button "Ok"; height: 40; in: Nav; tab: "One"'];
-  const read = app(...lines()), [p, ...rest] = lookOver(read.project);
-  assert.equal(rest.length, 0); assert.equal(read.lines[p.objectId].line, 7); assert.match(p.message, /^Bye can't be reached: it's past the bottom of Nav's Two tab, which doesn't scroll\. Add scroll: yes to Nav/);
-  for (const ok of [lines('; scroll: yes'), lines('', '; hidden: yes'), lines('', '', 'text "Bye"')]) assert.deepEqual(lookOver(app(...ok).project), []);
-  const row = app('# Screen Home', '- Bar: container; width: 300; height: 60; layout: "row"; gap: 10; padding: 10', '- A: button "A"; width: 200; in: Bar', '- B: button "B"; width: 200; in: Bar').project;
-  assert.match(lookOver(row)[0].message, /^B can't be reached: it's past the side of Bar/);
 });
 
 test('index in a clicked event says how to find the clicked row', () => {

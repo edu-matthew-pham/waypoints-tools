@@ -8,7 +8,7 @@ advice, not decisions.
 An event-sheet app maker (*when this happens, do that*) for prototyping apps. Years 7–8 are the main audience, not the
 ceiling. It's meant for any school. It's free for education; commercial use is by permission.
 
-- **Live:** 2.9.4, https://tools.learningwaypoints.com/app-builder/
+- **Release:** 2.10.0, https://tools.learningwaypoints.com/app-builder/
 - **How it works, and every version:** `README.md`. **Plans and reasons:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/apps`, `data-apps` and `apps-features`. That site
   runs its own copy of App Builder, **2.8.7** (published 22 Dec).
@@ -38,7 +38,7 @@ and Wikimedia videos on Safari and iPad are also still to do.
 3. **Drive sign-in for schools:** see `ROADMAP.md` › Sign in to save to your drive. Lessons mustn't rely on it; saving files works without it.
 
 **Ready to do, with his go-ahead**
-1. **Bring the tutorials site up to 2.9.4.** What differs is the "null" text in Properties, some error messages, and how a list shows a whole row, so *suggested*: do it with the next
+1. **Bring the tutorials site up to 2.9.6.** What differs is the "null" text in Properties, some error messages, and how a list shows a whole row, so *suggested*: do it with the next
    whole-site publish. The steps are below.
 2. **Fresh audit videos.** They were recorded on 2.5.0. The audit runs every Monday morning (Australian time), or run "App Builder: tests"
    from the Actions tab with the audit box ticked.
@@ -123,5 +123,5 @@ That repo's `CLAUDE.md` still says it has App Builder 2.3.0. Its `playground-app
 - `README.md` › Not done yet: mostly built since. Check the code before starting anything on it.
 - `ROADMAP.md` › Suggested order: nearly all built.
 
-## Report a problem (branch only)
-The real form is configured in `shared/report/model.js` on the report-a-problem branch. Signed-out access and the local reporting tests pass; submission and school-network access are not yet tested. See `site-builder/plans/report-a-problem-plan.md` from the repo root. Run both builders’ tests after shared changes.
+## Report a problem
+Options → Report a problem uses the shared Google Form destination in `shared/report/model.js`. Signed-out access, local reporting tests and a synthetic submission passed; the private response sheet and school-network access still need Matthew to check. See `site-builder/plans/report-a-problem-plan.md` from the repo root. Run both builders’ tests after shared changes.

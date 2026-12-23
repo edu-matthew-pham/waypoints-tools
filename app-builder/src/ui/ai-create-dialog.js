@@ -16,7 +16,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
   let closeFn = null;
 
   const hasCurrent = !!(project && (project.screens?.some((s) => s.objects?.length || s.events?.length) || project.variables?.length));
-  const selectedExts = new Set(currentMode === 'edit' ? enabledExtensions(project) : []);
+  const selectedExts = new Set(EXTENSION_LIST.map((e) => e.id)); // all of them: the AI uses one only when the idea needs it
 
   // --- learning note banner ---
   const banner = h('div', { class: 'ai-note', role: 'note' },
@@ -58,10 +58,10 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
     h('span', {}, h('strong', {}, 'Allow custom HTML Embed if needed'),
       ' (Core & Extensions come first; Embed disables ', h('code', {}, '#play='), ' links — use standalone ', h('code', {}, '.html'), ' export instead).'));
 
-  const agentTestingCb = h('input', { type: 'checkbox', checked: false, 'data-ab': 'ai-agent-testing' });
+  const agentTestingCb = h('input', { type: 'checkbox', checked: true, 'data-ab': 'ai-agent-testing' });
   const agentTestingRow = h('label', { class: 'ai-check' }, agentTestingCb, ' ',
-    h('span', {}, h('strong', {}, 'Include agent testing instructions'),
-      ' (browser API or downloadable checker; ordinary chat still works).'));
+    h('span', {}, h('strong', {}, 'Ask the AI to test the app'),
+      ' if it can run code. One that can’t still writes the app.'));
 
   const previewText = h('textarea', { class: 'ai-preview', rows: 10, readonly: '', 'aria-label': 'Generated prompt preview', 'data-ab': 'ai-preview' });
   const previewDetails = h('details', { class: 'ai-preview-wrap' }, h('summary', {}, 'Preview prompt'), previewText);
@@ -110,10 +110,12 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
   const promptPanel = h('div', { class: 'ai-panel' },
     h('div', { class: 'ai-mode-row' }, modeNew, modeEdit),
     h('label', { class: 'ai-lbl' }, 'What should the app do?', goalBox),
+    h('details', { class: 'ai-preview-wrap ai-more', 'data-ab': 'ai-more' }, h('summary', {}, 'More options'),
     h('div', { class: 'ai-row' },
       h('label', { class: 'ai-lbl' }, 'Screen size', devSel),
       h('label', { class: 'ai-lbl' }, 'Theme', themeSel)),
-    h('fieldset', { class: 'ai-exts' }, h('legend', {}, 'Optional extensions'), h('div', { class: 'ai-ext-grid' }, ...extChecks)),
+    h('fieldset', { class: 'ai-exts' }, h('legend', {}, 'Extensions the AI can use'),
+      h('p', { class: 'muted small' }, 'It uses one only if your idea needs it. Untick any you don’t want.'), h('div', { class: 'ai-ext-grid' }, ...extChecks)),
     embedRow,
     agentTestingRow,
     previewDetails,
@@ -129,10 +131,10 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
       h('p', { class: 'muted small' }, 'Open App Builder with ', h('code', {}, 'agent=1'),
         ' in the URL (unlocked Level 4). The agent can inspect, validate, simulate and propose Event Text changes using ',
         h('code', {}, 'window.AppBuilder.agent'), '. You review edits before they are applied. ',
-        h('a', { href: 'https://github.com/edu-matthew-pham/waypoints-tools/blob/main/app-builder/README.md#browser-agent-api', target: '_blank', rel: 'noopener' }, 'API reference'))));
+        h('a', { href: 'https://github.com/edu-matthew-pham/waypoints-tools/blob/main/app-builder/README.md#browser-agent-api', target: '_blank', rel: 'noopener' }, 'API reference')))));
 
   // --- paste tab ---
-  const paste = buildPastePanel({ onMake, onDone: () => closeFn?.() });
+  const paste = buildPastePanel({ onMake, onDone: () => closeFn?.(), keepExtensions: enabledExtensions(project) });
   const pastePanel = h('div', { class: 'ai-panel', hidden: true },
     h('p', { class: 'muted small' }, 'Paste the whole reply from your AI chat. App Builder reads the Event Text and any named HTML Embed blocks. Press Read it to check, then Make the app. Your current app goes into Recent.'),
     paste.box, paste.out);

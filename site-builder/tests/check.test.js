@@ -50,7 +50,7 @@ test('the common mistakes, each with one message on the right line', () => {
   one('<p>x</p>\n<!-- oops', 2, /comment is never closed/);
   one('<body>\n<p>x</p>\n</body>', 1, /already on your page/); one('<!DOCTYPE html>', 1, /already at the top/);
   one('<img alt="x">', 1, /needs a src/); one('<img src="images/hills.svg">', 1, /Add alt=/); one('<img src="cat.png" alt="x">', 1, /no picture called cat\.png.*river.*written like images\/river\.svg/);
-  one('<img src="https://a.b/c.png" alt="x">', 1, /other websites/);
+  one('<img src="http://a.b/c.png" alt="x">', 1, /https:\/\//);
   one('<a>x</a>', 1, /needs an href/); one('<script>if (a < b) {}</script>', 1, /don’t run/);
 });
 
@@ -124,4 +124,12 @@ test('an extra < or >, a closing quote too early, and pictures nearly named', ()
   for (const src of ['images/rivr.svg', 'river.svg', 'image/river.svg', 'images/river']) one(`<img src="${src}" alt="Water">`, 1, /Did you mean images\/river\.svg\?/);
   one('<img src="images/river.svg" alt="A plant in a pot">', 1, /goes with another picture/); assert.equal(checkHtml('<img src="images/river.svg" alt="A plant in a pot">')[0].tip, true);
   for (const ok of ['<p>a <span>></span> b</p>', '<p>1 > 0</p>', '<p>x >> y</p>', '<img src="images/plant.svg" alt="A plant in a pot">', '<a href="#b"class="c">x</a><p id="b">y</p>']) assert.deepEqual(checkHtml(ok), [], ok);
+});
+
+test('a numeric closing tag is flagged at the typo, not as an optional paragraph end', () => {
+  const found = checkHtml('<p>Water\n</2>\n<p>Bring a bottle</p>');
+  assert.equal(found.length, 1);
+  assert.equal(found[0].line, 2);
+  assert.equal(found[0].tip, undefined);
+  assert.match(found[0].text, /<\/2>.*<\/p>/);
 });

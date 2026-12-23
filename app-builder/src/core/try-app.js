@@ -197,3 +197,16 @@ const DO = {
   key: (rt, i, k) => { rt.key(k, true); rt.tick(); rt.key(k, false); },
   wait: (rt) => { for (let n = 0; n < 3; n++) { rt.advance(1000); rt.tick(); } },
 };
+
+// The problems, each with its line in the event text it was read from, in order
+export const problemsIn = (tried, read) => tried.problems.map((p) => ({ ...p, ...(read.lines[p.eventId ?? p.objectId] || {}) })).sort((a, b) => (a.line || 0) - (b.line || 0));
+
+const listed = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
+const some = (names) => (names.length > 4 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : listed(names));
+
+// What the try did, and what it couldn't: never that the app is right
+export function saysTried({ buttons, screens, others, untried, early, quiet = [] }) {
+  const did = [buttons.pressed && (buttons.pressed === buttons.all ? (buttons.all === 1 ? 'pressed the button' : `pressed all ${buttons.all} buttons`) : `pressed ${buttons.pressed} of the ${buttons.all} buttons`), others && 'used the boxes, lists and other controls'].filter(Boolean);
+  const not = [buttons.missed.length && `didn’t find a way to press ${some(buttons.missed)}`, screens.missed.length && `didn’t find a way to get to ${some(screens.missed)}`, untried.length && `couldn’t try ${listed(untried)}`].filter(Boolean);
+  return `${did.length ? `I ${listed(did)}, and nothing broke.` : 'I opened it, and nothing broke.'}${not.length ? ` I ${listed(not)}.` : ''}${quiet.length ? ` Nothing happens when you choose something in ${some(quiet)}, in case it should.` : ''}${early ? ' It’s a big app, so I stopped early.' : ''} That doesn’t prove it does what you wanted, so try it yourself.`;
+}

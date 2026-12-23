@@ -4,6 +4,7 @@ import { eventText } from './core/event-text.js';
 import { readEventText } from './core/event-text-read.js';
 import { extractEmbedBlocks, attachEmbedPages } from './core/ai-prompt.js';
 import { Runtime } from './core/runtime.js';
+import { problemsIn, tryApp } from './core/try-app.js';
 
 const copy = (value) => structuredClone(value);
 const fail = (message) => ({ ok: false, message });
@@ -113,6 +114,8 @@ export function createAgentApi({ getProject, allowed, review, applyProject, star
       const parsed = raw === undefined ? { project: copy(project), errors: [], notes: [] } : parse(raw, project);
       const report = result(parsed);
       if (!report.ok) return report;
+      // the layout, and every control tried, as Read it does; its own actions come after
+      const problems = raw === undefined ? [] : problemsIn(tryApp(parsed.project), parsed).map((p) => ({ line: p.line ?? null, text: String(p.text || '').trim(), message: p.did ? `When ${p.did}: ${p.message}` : p.message }));
       const toasts = [];
       const rt = new Runtime(parsed.project, { hooks: {
         toast: (msg) => toasts.push(String(msg)), synth: () => {}, sendToEmbed: () => {},
@@ -127,7 +130,7 @@ export function createAgentApi({ getProject, allowed, review, applyProject, star
         catch (e) { inputErrors.push({ index: i, message: e.message }); break; }
       }
       const state = runtimeState(rt);
-      return { ...report, ok: !state.errors.length && !inputErrors.length, inputErrors, state, toasts };
+      return { ...report, ok: !state.errors.length && !inputErrors.length && !problems.length, problems, inputErrors, state, toasts };
     }),
     // Stage a replacement, never approve it from the API. Revision must come from getProject().
     apply: guarded((raw, expectedRevision) => {

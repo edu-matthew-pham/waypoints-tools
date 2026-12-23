@@ -57,15 +57,15 @@ test('Create with AI dialog: prompt preview, error copy loop, and building a Con
   assert.match(copied, /A simple score counter/);
   assert.match(copied, /Do NOT use `embed`/);
   assert.match(copied, /container:/i);
-  assert.doesNotMatch(copied, /checker\.mjs/);
-  await p.check('[data-ab=ai-agent-testing]');
+  // someone only types their idea: every extension and the testing instructions are in, and the choices are folded away
+  for (const id of ['charts', 'synth', 'midi', 'model', 'export']) assert.match(copied, new RegExp('`' + id + '`'));
+  assert.match(copied, /agent=1/);
+  assert.equal(await p.isVisible('[data-ab="ai-ext:charts"]'), false); assert.equal(await p.isVisible('[data-ab=ai-device]'), false);
+  await p.click('[data-ab=ai-more] > summary');
+  assert.match(copied, /https:\/\/tools\.learningwaypoints\.com\/app-builder\/checker\.mjs/);
+  await p.uncheck('[data-ab=ai-agent-testing]'); await p.uncheck('[data-ab="ai-ext:charts"]');
   await p.click('[data-ab=ai-copy-prompt]');
-  const withTesting = await p.evaluate(() => navigator.clipboard.readText());
-  assert.match(withTesting, /agent=1/);
-  assert.match(withTesting, /https:\/\/tools\.learningwaypoints\.com\/app-builder\/checker\.mjs/);
-  await p.uncheck('[data-ab=ai-agent-testing]');
-  await p.click('[data-ab=ai-copy-prompt]');
-  assert.doesNotMatch(await p.evaluate(() => navigator.clipboard.readText()), /checker\.mjs/);
+  assert.doesNotMatch(await p.evaluate(() => navigator.clipboard.readText()), /checker\.mjs|extension: charts|`charts`/);
 
 
   // Switch to Paste & build tab, test invalid text -> Copy errors for AI
@@ -160,4 +160,29 @@ test('an app that reads is tried before it says Ready: what broke is listed and 
   assert.equal(await p.isVisible("[data-ab='paste-copy-errors']"), false);
   await p.fill("[data-ab='paste-text']", app('Laps.text * 2')); await p.click("[data-ab='paste-read']"); await p.click("[data-ab='paste-make']");
   await p.waitForFunction(() => document.querySelector("[data-ab='project-name']")?.value === 'Laps'); assert.deepEqual(errors, []);
+});
+
+test('Tabs written with no height show what is in them, and a box too short is listed with the size it needs', async () => {
+  const p = await page(); await p.context().grantPermissions(['clipboard-read', 'clipboard-write']); await openApp(p);
+  const app = (height) => ['# App Cut', '# Screen Home', '- Main: container; x: 20; y: 20; width: 700; height: 500; layout: "column"; gap: 10; padding: 10', '- Head: text "Hi"; height: 40; in: Main',
+    `- Nav: tabs;${height} tabs: "One"; layout: "column"; gap: 10; padding: 10; in: Main`, '- A: button "A"; height: 100; in: Nav', '- Last: button "Last"; height: 100; in: Nav'].join('\n');
+  await clickTop(p, 'ai-create'); await p.click("[data-ab='ai-tab-paste']");
+  await p.fill("[data-ab='paste-text']", app(' height: 44;')); await p.click("[data-ab='paste-read']"); await p.click("[data-ab='paste-copy-errors']");
+  await p.waitForFunction(() => document.querySelector("[data-ab='paste-copy-errors']").textContent === 'Copied errors');
+  assert.match(await p.evaluate(() => navigator.clipboard.readText()), /Line 5[\s\S]*Nav is too short for what's in it, on its One tab: A and Last are cut off\. It's 44 and needs 272, so give it height: 272\./);
+  await p.fill("[data-ab='paste-text']", app('')); await p.click("[data-ab='paste-read']"); await p.click("[data-ab='paste-make']");
+  await p.waitForFunction(() => document.querySelector("[data-ab='project-name']")?.value === 'Cut'); await p.click("[data-ab='tab:run']");
+  await p.waitForFunction(() => [...document.querySelectorAll("[data-ab='widget:Last']")].some((e) => e.offsetParent));
+  const seen = await p.evaluate(() => { const box = (s) => [...document.querySelectorAll(s)].find((e) => e.offsetParent).getBoundingClientRect(); return [box("[data-ab='widget:Last']").bottom, box('.tabs-body').bottom]; });
+  assert.ok(seen[0] <= seen[1], `Last ends at ${seen[0]}, its box at ${seen[1]}`);
+  assert.deepEqual(p.errors, []); await p.context().close();
+});
+
+test('App Builder turns on the extensions an AI reply uses, says which, and leaves the rest off', async () => {
+  const p = await page(); await openApp(p); await clickTop(p, 'ai-create'); await p.click("[data-ab='ai-tab-paste']");
+  const app = ['# App Rain', '- extension midi', '- table Rain: day, mm (number)', '# Screen Home', '- Graph: chart; x: 20; y: 20; width: 400; height: 300; shows: Rain; chartType: "bar"; xField: "day"; yField: "mm"', '- Go: button "Go"; x: 20; y: 340; width: 100; height: 40', '## Go clicked', '- Add row to Rain: day = "Mon", mm = 4'].join('\n');
+  await p.fill("[data-ab='paste-text']", app); await p.click("[data-ab='paste-read']");
+  assert.equal(await p.textContent("[data-ab='paste-extensions']"), 'It uses Charts, so that extension is turned on.');
+  await p.click("[data-ab='paste-make']"); await p.waitForFunction(() => document.querySelector("[data-ab='project-name']")?.value === 'Rain');
+  await clickTop(p, 'extensions').catch(() => {}); assert.match(await p.textContent("[data-ab='extensions']"), /\(1\)/); assert.deepEqual(p.errors, []); await p.context().close();
 });
