@@ -1,7 +1,13 @@
 # Put your site online: plan for one page
 
 ## Where it's up to (24 Dec 2026)
-**Started** on the branch `site-builder-publish-guide`. The outline is agreed and the page is being written. Nobody has signed in to a host and tried the steps yet. The hosts' own websites were checked on 24 December 2026.
+**Waiting for Matthew:** try the Cloudflare steps, then say whether the page can go live. `site-builder/publish.html` is written, on the branch
+`site-builder-publish-guide`. It isn't on `main` and nothing links to it.
+
+- **Checked:** each host's steps again, on its own website, on 24 December 2026 (some as copies saved earlier in December). The page fits at computer and phone widths
+  in Chromium and loads only `teacher-pages.css`. A real export has `index.html` at the top of the zip.
+- **Not checked:** nobody has signed in to a host. Everything under "Not tried yet" below still stands, and has a label on the page. Delete a label once its steps work.
+- **Differs from the older draft:** no picture, and Vercel is one line, so it's one new file of about 850 words.
 
 ## Brief for whoever writes it
 Make `site-builder/publish.html`, for adults putting a personal, club, school or community site online for the first time, with no coding or Git.
