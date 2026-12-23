@@ -19,6 +19,14 @@ Tested on 23 December 2026 from main at 248f23d. No fixes.
 
 **Observed** Preview says “Sent! (pretend)” and shows what would be sent. The shared view says forms don't send anywhere. The exported page reloads silently at `join-us.html?your-name=Zed&email=zed%40example.org&message=Yes#`. Repeated twice. Anyone copying that address could pass on the answers. This was a local file test. I saw no evidence of delivery to a server.
 
+**Suggestion for a later change.** Version 0.27.0 deliberately exported the form unchanged.
+
+- Keep the HTML and warn during export. Lowest effort and preserves the lesson example. Visitors can still put answers in the URL if they press Send.
+- Export the built-in Form in demo mode by default, with an explicit option to keep native submission. This prevents accidental submission by default. It needs export and offline browser tests. Students wiring up a real form would have one more choice to make.
+- Support real submission through a configured endpoint. This needs a receiver, validation, and decisions about where responses go and who can see them. Keep this separate from the starter form.
+
+I’d use demo mode for the built-in Form and preserve hand-written HTML. The current export behaviour stays as it is for now.
+
 ### 2. A page rename leaves a dead link that passes two checks
 
 1. Make a page called Trail. On Home add a paragraph with `[route](trail.html)` and a Custom HTML block with `<a href="trail.html">Go</a>`.
