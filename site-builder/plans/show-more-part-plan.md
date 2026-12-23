@@ -2,9 +2,11 @@
 
 ## Where it's up to
 
-**Started (24 Dec 2026)** · Matthew approved Basics onwards in Add → Elements, several simple children (paragraphs, images, lists and links), native HTML only. Working on `site-builder-show-more`; no merge until approved. Keep text-reader and prompt changes small, and leave ai-window.js alone.
+**Built, waiting for GitHub and Matthew** · Release candidate 0.46.0 on `site-builder-show-more`. No merge yet. Basics onwards; paragraphs, images, lists and links inside. Native disclosure, no page scripts or events. Saved format 13 prevents older tools silently dropping the new part. The text form and prompt use the existing reader/writer, with no changes to ai-window.js.
 
-**First piece built** · Native part, Basics, settings, HTML, text forms and conversion implemented; targeted existing unit tests passed (44). Browser and regression checks next. Version candidate 0.46.0; saved format 13 prevents old tools silently discarding the new part.
+**Checked locally** · Targeted unit, conversion, levels, CSS and disclosure browser tests passed. Chromium mouse, emulated touch, Tab/Shift+Tab, Enter/Space in Preview and both link modes; selecting a child reveals it in editing; independent start states, undo/redo, reload, typed page, long disclosure refits Preview, offline HTML with scripts disabled. Find a class and a details/summary CSS rule work. All six 0.45.0 starter exports plus an old typed details page reopened with identical generated files. Real touch hardware, Safari and actual screen reader announcements still need trying. GitHub full run must pass on the final commit before approval.
+
+[Closed screenshot](show-more-screenshots/closed.png) · [Open screenshot](show-more-screenshots/open.png)
 
 ## A learner’s first hint
 

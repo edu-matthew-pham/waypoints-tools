@@ -396,7 +396,27 @@ test('In-between spectrum: mixed clean parts, inline styles, <code>, <h4>, targe
   const r4 = await convert(mixedRow);
   assert.deepEqual(r4.children.map((c) => c.type), ['row']);
   assert.deepEqual(r4.children[0].children.map((c) => c.type), ['column', 'column']);
-  assert.deepEqual(r4.children[0].children[0].children.map((c) => c.type), ['heading', 'html']);
+  assert.deepEqual(r4.children[0].children[0].children.map((c) => c.type), ['heading', 'details']);
   assert.deepEqual(r4.children[0].children[1].children.map((c) => c.type), ['image']);
-  assert.equal(r4.kept.length, 1);
+  assert.equal(r4.kept.length, 0);
+});
+
+test('Show more converts only supported complete disclosures', async () => {
+  const raw='<details open><summary>Need a hint?</summary><p>Try again.</p><ul><li>One</li></ul><a href="index.html">Home</a></details>';
+  const ok=await convert(raw);
+  assert.equal(ok.kept.length,0); assert.equal(ok.children[0].type,'details');
+  assert.deepEqual(ok.children[0].props,{label:'Need a hint?',open:'yes'});
+  assert.deepEqual(ok.children[0].children.map(n=>n.type),['paragraph','list','link']);
+  const styled=await convert(raw.replace('<details open>', '<details open class="hint-box">'));
+  assert.deepEqual(styled.children[0].props.classes,['hint-box']);
+  for(const unsupported of [
+    '<details name="faq"><summary>Hint</summary><p>One</p></details>',
+    '<details><summary><b>Hint</b></summary><p>One</p></details>',
+    '<details><summary>Hint</summary><p>One</p><details><summary>Two</summary><p>Two</p></details></details>',
+    '<details><summary> </summary><p>One</p></details>',
+  ]) {
+    const r=await convert(unsupported);
+    assert.equal(r.children.length,1); assert.equal(r.children[0].type,'html');
+    assert.equal(r.parts,0); assert.ok(r.kept[0].reason);
+  }
 });

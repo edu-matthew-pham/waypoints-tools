@@ -197,13 +197,13 @@ export function renderPreview() {
   const native = using() && !!doc.querySelector('details');
   cover.classList.toggle('native', native);
   frame.tabIndex = native ? 0 : -1;
-  doc.onclick = (e) => {
+  doc.onclick = native ? (e) => {
     const target = e.target;
     const a = target.closest('a[href]');
     if (a) { e.preventDefault(); if (using()) follow(a.getAttribute('href')); }
     else if (native && labelAt(target)) e.preventDefault();
-  };
-  doc.onkeydown = passOn;
+  } : null;
+  doc.onkeydown = native ? passOn : null;
   for (const details of doc.querySelectorAll('details')) details.addEventListener('toggle', () => { if (details.isConnected) fit(); });
   howTo.textContent = alone ? 'As a visitor sees it: links and forms work. Escape goes back.' : using() ? 'Click a link or fill in a form to try it.' : 'Double-click to type. Drag to move. Shift changes where it lands.';
   howTo.title = howTo.textContent;

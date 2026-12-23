@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 24 Dec 2026, 9:43 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 24 Dec 2026, 9:48 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -15,12 +15,12 @@ On `main`: Site Builder 0.45.0, App Builder 2.10.0.
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
 | **Edit in App Builder** (Gemini, same chat as Replace) | **Edit in App Builder** merged (0.44.0). Nothing in progress; all 3 steps of `plans/edit-an-app-plan.md` are merged | | **Edit in App Builder** (`#open=` link, new tab) and **Download to edit** (`.app.json` for apps with media/embeds/too large) in `src/ui/app-field.js` and `src/core/apps.js`; also fixes `readAppZip` `mediaFiles` paths in `src/ui/app-upload.js`. Full branch CI passed (run 51396444599) |
-| **Your own CSS** (ChatGPT) | Release 1 of 3, whole-site CSS in Layout, is merged and live (0.45.0). **Next:** release 2 (this page only, just this part, and which rule wins), after Show more merges (agreed) | | Release 1 changed the saved file format to version 12. Release 3, CSS in **Create with text / AI**, goes after the site and app prompt |
+| **Your own CSS** (ChatGPT, finished) | Release 1 of 3 merged and live (0.45.0, `f93bdea`); whole-site CSS in Layout. Full branch and main CI passed (214 unit and 202 browser tests each). | | Live rule, share link, export and opening a v11 save checked. Saved format v12. Release 2 (page/part CSS and Why purple?) is not started and follows Show more (agreed); release 3 (CSS in Create with text / AI) follows the site and app prompt. |
 | **Show more** (ChatGPT) | Being built from `plans/show-more-part-plan.md`: in Basics, holding several simple parts (agreed) | `site-builder-show-more` | A new part, so it changes the text reader, prompt and Turn into parts a little. It leaves `ai-window.js` alone |
 | **Page events, app messages** (ChatGPT, finished) | Plans only: `plans/events-plan.md`, `plans/app-messages-plan.md`. Nothing is approved to build | | *Suggested:* both wait for the trial |
 | **One prompt for a site with an app** (Gemini) | Part 3 of `plans/site-and-app-ai-plan.md`. The mock-up and choices are with Gemini to build | `site-builder-app-prompt` | Changes `ai-window.js` and adds `app-ai.js`, loaded only when needed. Goes before CSS release 3 |
-| **Online data for App Builder** (Claude, another account) | The plan is written: a table that reads a Google Sheet first, with Supabase later. **Waiting for Matthew:** testing a real sheet. Nothing is approved to build | `app-builder-online-data-plan` | `app-builder/plans/online-data-plan.md`. Building it would change the shared `event-core/runtime.js` |
-| **Put your site online** (Claude, another account) | Outline and host comparison are with Matthew. The page is next: `site-builder/publish.html`. That chat can't push, so it comes through the orchestrator | | One new file. The link from **Export** waits for CSS release 1 |
+| **Online data for App Builder** (not started; for a new Claude chat) | A table that reads a Google Sheet. The brief is at the top of `app-builder/plans/online-data-plan.md` | `app-builder-online-data` | Will change the shared `event-core/runtime.js` a little |
+| **Put your site online** (not started; for a new Claude chat) | One new page, `site-builder/publish.html`. The brief is in `plans/publish-guide-plan.md` | `site-builder-publish-guide` | One new file. Links to it come later |
 | **Lesson audit** (ChatGPT) | Finished: 0.40.3 live, full branch and main CI passed (200 unit and 192 browser tests each). Tutorial corrections published and live lessons 2, 3 and 6 checked (16/16 ticks). | | Run 51327124532 on main; tutorials from c63103e via run 51329150094. Report a problem can proceed. |
 | **Using it as a person would** (ChatGPT) | Merged (0.40.1), with its report. Nothing in progress. Fault 1 (the exported form) has a suggestion for Matthew, and 5 to 8 are for later | | |
 | **Report a problem** (ChatGPT) | Finished: Site Builder 0.43.0 and App Builder 2.10.0 live; full branch and main CI passed (52df9d4). | | Options → Report a problem opens the correctly prefilled Google Form in each tool; earlier test report received, no further report submitted. App Builder main run 51389145827, Site Builder main run 51389145813. School-network access still to be checked. |
@@ -58,6 +58,7 @@ Report a problem is included in releases 0.43.0 and 2.10.0.
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again. Check for leftover conflict markers before pushing: one got onto `main` on 23 December, and into this page on the 24th.
 
 ## Merged lately
+- **0.45.0:** Your CSS release 1 in Layout; whole-site rules, classes, safety and sharing/export. Main `f93bdea`, full tests run 51454730185, publish run 51454730223. See `plans/custom-css-plan.md`.
 - **0.44.0:** Edit in App Builder (`src/ui/app-field.js`, `src/core/apps.js`, `src/ui/app-upload.js`): **Edit in App Builder** (`#open=` link, new tab) beside **Replace…**, or **Download to edit** (`.app.json`) for apps with pictures, sounds, web pages, non-standard embeds or > 20k chars. Full branch CI passed (run 51396444599).
 - **0.43.0 / App Builder 2.10.0:** Options → Report a problem, with removable diagnostic details, optional work link and a shared Google Form.
 - **0.42.0:** Replace an embedded app in place (`src/ui/app-field.js`, `replaceApp` in `src/core/apps.js`): **Replace…** under the chosen app updates every page and My components while keeping `apps/<slug>/index.html`, refreshes Preview straight away, and supports one-step Undo. Full branch CI passed (run 51327539202).

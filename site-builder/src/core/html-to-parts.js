@@ -11,7 +11,7 @@ import { checkHtml } from './check.js';
 import { cleanHref, sentence } from './generate.js';
 import { pictureFile, pictureNamed } from './pictures.js';
 import { structureOf } from './structure.js';
-import { slug, uid } from './tree.js';
+import { readClasses, slug, uid } from './tree.js';
 import { holds, whyNot } from './types.js';
 
 const inPage = (html) => `<!DOCTYPE html>\n<html lang="en">\n<head>\n</head>\n<body>\n${html}\n</body>\n</html>\n`;
@@ -117,7 +117,7 @@ function whyKept(el, s, checks, project, parentType, nestedReason) {
     return { reason: 'HTML mistake on this line.', mistake: true };
   }
   const tag = el.localName;
-  if (tag === 'details') return { reason: 'Show more needs a plain summary first, supported children and only an optional open attribute.', mistake: false };
+  if (tag === 'details') return { reason: 'Show more needs a plain summary first, supported children and only supported attributes (open and simple classes).', mistake: false };
   if (tag === 'nav') return { reason: 'typed menu (a built Navbar fills itself in from your pages)', mistake: false };
   if (/^h[4-6]$/.test(tag)) return { reason: 'Site Builder headings are h1, h2 and h3', mistake: false };
   if (tag === 'img') {
@@ -290,11 +290,13 @@ export function htmlToParts(html, project = {}, parse) {
 
     // A native disclosure: all children must convert, or the whole block stays as HTML.
     if (tag === 'details') {
-      if (!canPlace('details') || !onlyAttrs(el, ['open']) || hasNonWsText(el)) return null;
+      if (!canPlace('details') || !onlyAttrs(el, ['open', 'class']) || hasNonWsText(el)) return null;
+      const classes = classList(el.getAttribute('class'));
+      if (el.hasAttribute('class') && (!classes.length || readClasses(classes).length !== classes.length)) return null;
       const [summary, ...children] = el.children;
       if (!summary || summary.localName !== 'summary' || summary.attributes.length || summary.children.length || !oneLine(summary.textContent)) return null;
       if (children.some(c => c.localName === 'summary')) return null;
-      const node = { id: uid(), type: 'details', props: { label: oneLine(summary.textContent), open: el.hasAttribute('open') ? 'yes' : '' }, children: [] };
+      const node = { id: uid(), type: 'details', props: { label: oneLine(summary.textContent), open: el.hasAttribute('open') ? 'yes' : '', ...(classes.length ? { classes } : {}) }, children: [] };
       const before = parts, altBefore = needsAlt.length;
       for (let i = 0; i < children.length; i++) {
         const child = tryElement(children[i], s.children[i + 1], [...ancestors, node], endLine);
