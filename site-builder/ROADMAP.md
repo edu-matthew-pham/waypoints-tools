@@ -109,6 +109,9 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.34.0** A calmer top bar: **File** (New, Open, Save as, Recent) and **Options** (easier reading) are menus (`src/ui/menu.js`), and the levels
   switch is in the bar as **Parts**, where App Builder has its own. Save, Undo, Redo, Templates and Export website stay as buttons, and nothing moves when
   the saved note changes. Guiding no longer rings the Add buttons when Add's own heading covers most of them.
+- **0.35.0** Create with text / AI: a **Create** menu with Templates and AI, only at Everything, never in a lesson or on a locked link. Copy a prompt into any
+  AI chat, paste the reply, fix or copy back the lines that can't be read, look at each page, then make the site. New sites only, from the parts the templates
+  use. The text is written and read by `src/core/site-text.js` and `site-text-read.js`; the prompt is `src/core/ai-prompt.js`.
 
 ## Next (v1)
 - Read aloud

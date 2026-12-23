@@ -7,7 +7,8 @@ import { h } from './dom.js';
 let shut = null; // closes the one that's open
 
 export function menuButton(name, label, title, fill, { atEnd = false } = {}) {
-  const menu = h('div', { class: 'menu' + (atEnd ? ' at-end' : ''), role: 'menu', 'aria-label': label, hidden: true, tabindex: '-1', onkeydown: keys, onclick: (e) => { if (e.target.closest('button')) hide(true); } });
+  const menu = h('div', { class: 'menu' + (atEnd ? ' at-end' : ''), role: 'menu', 'aria-label': label, hidden: true, tabindex: '-1', onkeydown: keys });
+  menu.addEventListener('click', (e) => { if (e.target.closest('button')) hide(true); }, true); // before the thing itself runs, so a window it opens gives the focus back to this button
   const button = h('button', { class: 'opens', 'data-do': name, 'aria-haspopup': 'menu', 'aria-expanded': 'false', title, onclick: () => (menu.hidden ? show() : hide(true)), onkeydown: (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); show(); } } }, label);
   const all = () => [...menu.querySelectorAll('button:not([hidden])')];
   function show() {

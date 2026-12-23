@@ -119,6 +119,7 @@ export function startNew() {
   swap(project, 'New site.', { after: lesson?.page ? ' To get the lesson’s page back, press Undo or choose Start the lesson again.' : '' });
 }
 export const openTemplate = (project, label) => { swap(project, `Opened the ${label} template.`); startsAs(project); };
+export const openMade = (project) => swap(project, `Made ${project.name}.`); // from text (ui/ai-window.js)
 export const openSite = (project) => swap(project, `Opened ${project.name}.`);
 export function openRecent(i) {
   const r = recentSites()[i];

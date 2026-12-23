@@ -4,9 +4,9 @@
 shows. Everything marked *suggested* is advice he hasn't settled.
 
 ## Where it's up to (23 Dec 2026)
-- **Done:** this plan, and two templates written out as text by hand to find what's hard to describe.
-- **Not started:** any code. Matthew sees a mock-up first.
-- **Waits for:** levels (branch `site-builder-levels`), which keeps the button's place.
+- **Built:** steps 1 to 3 below, as 0.35.0, on the branch `site-builder-ai` (on top of `site-builder-top-bar`). Matthew sees it before it's merged.
+- **Not done:** step 4, replies from real AI chats. The tests use replies written by hand, so nobody knows yet how often an AI gets the format right.
+- **Changed while building:** clicking a line's number goes to that line in the box; the learning note goes once a site is ready, to make room for the pages.
 
 ## What it is
 You describe a site, copy a prompt into any AI chat, and paste the reply back. Site Builder reads it and makes an ordinary site from ordinary
