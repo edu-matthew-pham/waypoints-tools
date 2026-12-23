@@ -13,14 +13,14 @@ const REPLIES = path.join(path.dirname(fileURLToPath(import.meta.url)), 'evals/r
 const byId = (rs) => Object.fromEntries(rs.map((r) => [r.id, r]));
 
 test('every eval case builds a prompt that carries its goal and the Event Text reference', () => {
-  assert.equal(CASES.length, 9);
+  assert.equal(CASES.length, 10);
   for (const c of CASES) {
-    const p = promptFor(c);
+    const p = promptFor(c, { agentTesting: false });
     assert.ok(p.includes(c.goal), c.id);
     assert.match(p, /App Builder Event Text syntax/);
     assert.match(p, /standalone `\/\/ comment`/);
     assert.doesNotMatch(p, /checker\.mjs/, c.id);
-    const agentPrompt = promptFor(c, { agentTesting: true });
+    const agentPrompt = promptFor(c);
     assert.match(agentPrompt, /checker\.mjs/);
     assert.match(agentPrompt, /agent=1/);
     assert.ok(agentPrompt.includes(c.goal), c.id);
@@ -142,4 +142,9 @@ test('agent prompt Node route: the bundled checker verifies points and reset', (
   assert.equal(reset.ok, true);
   assert.equal(reset.variables.points, 0);
   assert.equal(reset.texts.Display, '0 points');
+});
+
+test('saved replies: with every extension on offer, Haiku used one only for the idea that needed a chart', () => {
+  const rs = byId(gradeFolder(path.join(REPLIES, 'run11-haiku'))); assert.equal(Object.keys(rs).length, 5);
+  for (const [id, r] of Object.entries(rs)) { assert.ok(r.ok, id); const should = CASES.find((c) => c.id === id).extensions; assert.deepEqual([r.extensions, r.named], [should, should], id); }
 });

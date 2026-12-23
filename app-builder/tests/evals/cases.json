@@ -70,5 +70,13 @@
     "theme": "light",
     "extensions": [],
     "allowEmbed": false
+  },
+  {
+    "id": "rainfall",
+    "goal": "Our class measures rain at school every day. Let us type the day and how many millimetres fell, keep a list of what we have measured, and show it as a chart so we can see which days were wettest. Also show the total for the week.",
+    "device": "web",
+    "theme": "light",
+    "extensions": ["charts"],
+    "allowEmbed": false
   }
 ]

@@ -131,3 +131,15 @@ test('linear graph is optional, round-trips and can use the slider event and act
   rt.userChange(line.id, -2.5);
   assert.equal(rt.instancesOf('Msg')[0].props.text, 'Slope -2.5');
 });
+
+test('the extensions an app uses are the ones its template turns on; an AI app gets those and no others', async () => {
+  const { usedExtensions, useExtensions, enabledExtensions } = await import('../src/core/extensions.js');
+  const { TEMPLATES, buildTemplate } = await import('../src/templates.js');
+  for (const t of TEMPLATES) { const p = buildTemplate(t.id); assert.deepEqual(usedExtensions(p).sort(), enabledExtensions(p).sort(), t.id); }
+  const read = (...lines) => readEventText(['# App T', ...lines].join('\n')).project;
+  const p = read('- extension midi', '- extension export', '# Screen Home', '- A: button "A"', '- B: text ""', '// Model.x and MIDI.y in a note are only words', '## A clicked', '- Play note 60 for 1', '- B.text = "{MIDI.note}"');
+  assert.deepEqual(useExtensions(p), ['Synth & Drums', 'Web MIDI']); assert.deepEqual(p.extensions, ['synth', 'midi']);
+  const q = read('- extension charts', '- extension export', '# Screen Home', '- A: button "A"', '// Model.x is only words here', '## A clicked', '- Toast "Hi"');
+  assert.deepEqual(useExtensions(q, ['export']), []); assert.deepEqual(q.extensions, ['export'], 'one the open app has on stays');
+  assert.deepEqual(useExtensions(q), []); assert.equal('extensions' in q, false);
+});

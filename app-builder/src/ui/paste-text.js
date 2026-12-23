@@ -9,13 +9,16 @@ import { modal } from './sheet-dialogs.js';
 import { readEventText, applyFixes } from '../core/event-text-read.js';
 import { extractEmbedBlocks, formatErrorsForAi, formatProblemsForAi, attachEmbedPages } from '../core/ai-prompt.js';
 import { problemsIn, saysTried, tryApp } from '../core/try-app.js';
+import { useExtensions } from '../core/extensions.js';
 import { copyText } from './event-text-view.js';
 
+const listed = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 const count = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 function events(list) { let n = 0; for (const e of list || []) if (e.comment == null) n += 1 + events(e.children); return n; }
 
 // Shared paste-and-validate panel reused by both openPasteText and the Create with AI dialog.
-export function buildPastePanel({ onMake, onDone }) {
+// keepExtensions: from an AI, only the extensions its app uses are turned on, beside these (the open app's). null: also any the text names
+export function buildPastePanel({ onMake, onDone, keepExtensions = null }) {
   let read = null, problems = [];
   let extractedEmbeds = [];
   let parsedText = '';
@@ -54,6 +57,7 @@ export function buildPastePanel({ onMake, onDone }) {
       const evs = project.screens.reduce((n, s) => n + events(s.events), events(project.allScreens.events)) + project.functions.reduce((n, f) => n + events(f.events), 0);
       const embedNote = embeds.length ? ` and ${count(embeds.length, 'embedded HTML page')}` : '';
       attachEmbedPages(project, embeds);
+      const uses = useExtensions(project, keepExtensions || project.extensions || []);
       const tried = tryApp(project);
       problems = problemsIn(tried, read);
       const what = `“${project.name}”, with ${count(project.screens.length, 'screen')}, ${count(objects, 'object')}, ${count(evs, 'event')}${embedNote}.`;
@@ -61,6 +65,7 @@ export function buildPastePanel({ onMake, onDone }) {
         parts.push(h('p', { class: 'paste-bad' }, `It reads, but ${problems.length === 1 ? 'something isn’t' : `${problems.length} things aren’t`} right yet. Fix ${problems.length === 1 ? 'it' : 'them'} in the box (or copy the errors back to your AI chat) and press Read it again.`),
           h('ul', { class: 'paste-list' }, ...problems.map((p) => { const message = p.did ? `When ${p.did}: ${p.message}` : p.message; return p.line ? line('bad', { ...p, message }) : h('li', { class: 'bad' }, message); })));
       } else parts.push(h('p', { class: 'paste-ok' }, `Ready: ${what}`), h('p', { class: 'muted', 'data-ab': 'paste-tried' }, saysTried(tried)));
+      if (uses.length) parts.push(h('p', { class: 'muted', 'data-ab': 'paste-extensions' }, `It uses ${listed(uses)}, so ${uses.length === 1 ? 'that extension is' : 'those extensions are'} turned on.`));
     }
     if (notes.length) {
       parts.push(h('p', { class: 'muted' }, `${count(notes.length, 'line')} ${notes.length === 1 ? 'is' : 'are'} written an older way. ${notes.length === 1 ? 'It still works' : 'They still work'}; Fix these writes ${notes.length === 1 ? 'it' : 'them'} the new way.`),
