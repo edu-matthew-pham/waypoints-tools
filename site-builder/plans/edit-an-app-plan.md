@@ -6,7 +6,7 @@ point to it.
 **Suggested, not settled:** everything else here.
 
 ## Where it's up to (23 Dec 2026)
-- **Step 1** (leaving out what was typed) is merged (0.38.1).
+- **Step 1** (leaving out what was typed) is merged (0.39.1).
 - **Step 2** (Replace) is being built on `site-builder-replace-app`. Matthew sees it before it's merged.
 - **Step 3** (Edit in App Builder) isn't started.
 

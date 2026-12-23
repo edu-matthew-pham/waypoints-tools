@@ -28,7 +28,7 @@ export function withoutTyped(saved) {
   const { remembered, progress, mediaFiles, ...project } = saved;
   return { project, left: Boolean(remembered && typeof remembered === 'object' && Object.keys(remembered).length) };
 }
-// The same for the app's text on its way into a page: a site made before 0.38.1 may still hold it
+// The same for the app's text on its way into a page: a site made before 0.39.1 may still hold it
 function cleanText(jsonText) {
   try { return JSON.stringify(withoutTyped(JSON.parse(jsonText)).project); } catch { return jsonText; }
 }
