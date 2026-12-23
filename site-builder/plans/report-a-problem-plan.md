@@ -2,8 +2,9 @@
 
 ## Where it's up to
 - Done: shared reporter, both Options menus and fresh builds. 199 site and 449 app unit tests passed. Seven new browser checks passed at 1366 × 650 using an intercepted form.
-- Now: checking the pushed HTML files and both GitHub test runs. No merge or publish.
-- Waiting for Matthew: a pre-filled Google Form link with the sample words below. This only blocks activation. School network check later.
+- Verified: both GitHub test suites passed on `507da84`, and both pushed `index.html` files matched the local builds byte for byte.
+- Now: the branch is ready for form setup and remains unmerged.
+- Waiting for Matthew: a pre-filled Google Form link with the sample words below. Then verify sign-out and make a test submission. Check access on the school network.
 
 ## Decisions and evidence
 Use Options → Report a problem in both builders. A shared review window allows every detail to be removed. Open the pre-filled form in another tab for explicit submission. Opening already sends details to Google. Keep the window open for Copy report if blocked. Avoid direct submission because we cannot confirm delivery. In class, ask the teacher to send it.
