@@ -148,11 +148,11 @@ hint:
   - "In **Outline**, look for **Section**. The rows set in under it are inside it."
 check:
   type: question
-  q: "Open Outline. What's inside Section now?"
-  options: ["My heading and sentence", "Everything on my page", "Nothing, it's empty"]
+  q: "Open Outline. Where is your heading now?"
+  options: ["Inside Section", "Above Section", "It has gone"]
   answer: 0
   shuffle: false
-  feedback: [null, "Look at which rows are set in under Section. Is your list one of them?", "Look under Section. Which rows are set in?"]
+  feedback: [null, "Look at the row under Section. Is it set in?", "Look at the row just under Section."]
   fault: logic
   misconception: every-line-a-thing
   explain: "A section groups things together. Your page looks the same, because a box has no look of its own."
@@ -172,7 +172,7 @@ Now make one yourself. Start with only the box, on the page you typed.
    </section>
    ```
 
-3. Did your page change? Open **Outline**. What's inside **Section** now?
+3. Did your page change? Open **Outline**. Where is your heading now?
 
 ## Give it a class
 
