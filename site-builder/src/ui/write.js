@@ -86,8 +86,8 @@ export function renderWrite() {
   mark(); drawSpots(); lonely = []; markPairs();
   clearTimeout(wait); wait = setTimeout(check, another ? 0 : 700, !another); // not while they're half way through a tag
 }
-// The outline is read at the same time, so its mark, its notes and the messages here always agree. A mistake gets a way to the
-// outline only if it put something in the wrong place.
+// The outline is read at the same time, so its mark, its notes and the messages here always agree. A mistake that put something in the
+// wrong place gets help with where its end tag could go, right here where they'd type it. The outline has the same, and what got caught.
 let notes = new Map();
 export const checkNow = () => { clearTimeout(wait); check(); };
 // soon: leave out the line they're on, which may not be finished, and look again in a moment
@@ -125,10 +125,10 @@ function rangeOf({ from, to }) { // a tag over more than one line is marked on i
 // line put right, each a list of [words, changed?], when there's only one likely way to mend it
 let onMistake = () => {};
 export const whenMistake = (fn) => { onMistake = fn; };
-export function mistake() {
+export function mistake(tips) { // tips: a <p> or <li> left open counts too
   if (!area || area.hidden || !isWritten(page()) || box.value !== page().html) return null;
-  const f = found.find((x) => !x.tip); if (!f) return null;
-  return { line: whichLine(f, writtenAt(page())[0]), say: f.text, never: f.never, at: f.at, short: inShort(f, box.value), ...mended(f) };
+  const f = found.find((x) => !x.tip) || (tips && found.find((x) => x.leftOpen)); if (!f) return null;
+  return { line: whichLine({ ...f, tip: false }, writtenAt(page())[0]), say: f.text, never: f.never, at: f.at, short: inShort(f, box.value), ...mended(f) };
 }
 function mended({ fix, line }) {
   const text = box.value, start = text.split('\n').slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0), end = text.indexOf('\n', start) < 0 ? text.length : text.indexOf('\n', start);
@@ -150,7 +150,7 @@ function mark() { const bad = new Set(found.filter((f) => !f.tip).flatMap((f) =>
 function show() {
   const from = writtenAt(page())[0];
   const items = found.filter((f) => !help || f.unclosed !== help.at).slice(0, MOST).map((f) => h('li', { class: f.tip ? 'tip' : '' }, h('button', { type: 'button', onclick: () => goTo(f.line) }, h('strong', {}, whichLine(f, from)), ' ', f.text),
-    notes.has(f.unclosed) && h('button', { type: 'button', class: 'see', 'data-do': 'see-outline', onclick: () => notes.get(f.unclosed)?.() }, 'See in outline')));
+    notes.get(f.unclosed) && h('button', { type: 'button', class: 'see', 'data-do': 'where-here', onclick: () => notes.get(f.unclosed)?.() }, 'Where could it go?')));
   if (help) items.unshift(h('li', { class: 'spots' }, help.say.map((s) => h('button', { type: 'button', disabled: !s.spot, onclick: () => goToSpot(s.spot) }, s.ask && h('strong', {}, s.ask), s.ask && ' ', s.text)), help.say[0].spot && h('p', { class: 'hint' }, 'Only a suggestion. You know what you meant.')));
   if (found.length > MOST) items.push(h('li', { class: 'hint' }, `And ${found.length - MOST} more. Fixing the first often clears others.`));
   if (!box.value.trim() && !inLesson) items.push(h('li', {}, h('button', { type: 'button', 'data-do': 'build-instead', onclick: () => commit(() => { delete page().html; }, { message: 'Build the page from parts, or write it after all.' }) }, 'Build this page from parts instead')));

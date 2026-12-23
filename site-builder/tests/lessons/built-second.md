@@ -43,6 +43,8 @@ check: { type: reflect, text: "I have a new, empty page called Built." }
 ```step
 tool:
   name: site-builder
+  uses:
+    - { made: page, step: Start a new page, say: "This step needs your new page." }
   check:
     page: built
     needs:
@@ -76,6 +78,8 @@ Make the same page again. This time, don't type any tags.
 ```step
 tool:
   name: site-builder
+  uses:
+    - { made: page, step: Start a new page, say: "This step needs your new page." }
   check:
     page: built
     needs:
@@ -101,6 +105,8 @@ check: { type: reflect, text: "My list on Built has the same three things." }
 tool:
   name: site-builder
   ask: 2
+  uses:
+    - { has: [h1, h2, h3, p, ul], step: Add the first three parts, say: "This step needs something on your Built page." }
   check:
     page: built
     needs:
@@ -132,6 +138,8 @@ You didn't type any tags on **Built**. So what's underneath?
 tool:
   name: site-builder
   ask: 2
+  uses:
+    - { has: ul, step: Add the list, say: "This step needs the list on your Built page." }
   check:
     page: built
     needs:
@@ -162,6 +170,8 @@ The outline is your HTML drawn another way. When a row is set in, it's inside th
 ```step
 tool:
   name: site-builder
+  uses:
+    - { made: page, step: Start a new page, say: "This step needs your new page." }
   check:
     page: built
     needs:

@@ -70,7 +70,7 @@ tool:
       - { has: p, say: "Your page needs a paragraph. Its tag is p." }
       - { has: p, closed: true, say: "Your paragraph needs its end tag." }
   guide:
-    - { page: typed, at: Under the heading in the code, label: "Your sentence goes on a new line", until: done }
+    - { page: typed, at: [Under the heading in the code, Code box], label: "Your sentence goes on a new line", until: done }
 stage: run
 insight: "Only the tag's name is given. Using the heading's pattern again is the first thing they do without being shown."
 hint:
@@ -93,7 +93,7 @@ tool:
     needs:
       - { has: img, say: "Type the picture's line under your sentence." }
   guide:
-    - { page: typed, at: Under the sentence in the code, label: "Your picture goes on a new line", until: done }
+    - { page: typed, at: [Under the sentence in the code, Under the heading in the code, Code box], label: "Your picture goes on a new line", until: done }
 stage: run
 insight: "A picture is a new kind of tag, with nothing to close, so the whole line is given again."
 hint: "Check that each quote mark has a partner, and that the file name is one from the list."
@@ -123,9 +123,10 @@ tool:
     needs:
       - { part: 1, has: li, inside: ul, say: "Type the list under your picture." }
       - { part: 1, has: ul, closed: true, say: "Your list needs its end tag, </ul>." }
+      - { part: 2, has: li, closed: true, say: "Each thing in your list needs its end tag, </li>." }
       - { part: 2, has: li, inside: ul, count: 3, say: "{count} of 3 things in your list so far." }
   guide:
-    - { part: 1, page: typed, at: Under the picture in the code, label: "Your list goes on a new line", until: done }
+    - { part: 1, page: typed, at: [Under the picture in the code, Under the sentence in the code, Under the heading in the code, Code box], label: "Your list goes on a new line", until: done }
     - { part: 2, page: typed, at: End of the list in the code, label: "The next one goes here", until: done }
 stage: run
 insight: "Things inside things is the one new idea. They see one item inside the list, then write the rest."
@@ -153,11 +154,14 @@ What are three things people should know about your topic? A list has its items 
 tool:
   name: site-builder
   ask: 2
+  uses:
+    - { has: h1, step: Type a heading, say: "This step needs your heading." }
+    - { has: [p, img, ul], step: Add a sentence, say: "This step needs a sentence under your heading." }
   check:
     page: typed
     in-order:
-      - { part: 1, has: ul, inside: h1, say: "Delete the </h1> at the end of your heading." }
-      - { part: 3, has: ul, outside: h1, say: "Read the message under your code. What does it say is missing?" }
+      - { part: 1, open: h1, say: "Delete the </h1> at the end of your heading." }
+      - { part: 3, has: h1, closed: true, say: "Read the message under your code. What does it say is missing?" }
   guide:
     - { part: 1, page: typed, at: The heading's end tag in the code, label: "Delete this", until: done }
 stage: investigate
@@ -169,7 +173,7 @@ check:
   options: ["Everything went big and bold", "Only the heading changed", "The heading disappeared"]
   answer: 0
   shuffle: false
-  feedback: [null, "Look at your sentence and your list too. Are they the same as before?", "Look at the top of the page. Your heading is still there."]
+  feedback: [null, "Look under your heading too. Is it the same as before?", "Look at the top of the page. Your heading is still there."]
   fault: syntax
   misconception: line-ends-tag
   explain: "The heading was never closed, so everything after it is part of the heading. A tag ends at its closing tag, not at the end of the line."

@@ -14,17 +14,19 @@
 // before, after: above or below the first of that tag.   count: how many, in the same `inside` if there is one.
 // changed: the first of that tag has words, and not the ones the lesson started with.
 // own: true: only ones with the student's own words. Those a new thing comes with ("New heading") don't count, and what they wrote is never judged.
-// closed: true: only ones whose end tag is there, on a typed page.
+// closed: true: every one of them has its end tag, on a typed page. A browser forgives a missing </li>, but it isn't right.
+// open: the first of that tag has lost its end tag, on a typed page: for a step that takes one away to see what happens.
 // did: something done while the step is open, which the site can't show: preview, back (from Preview), save, code, outline or style.
 // made: page, named: page: there's a page of that kind; it has a name of its own, not Page 2.   changed: look: another look for the site.
 // part: which numbered part of the step it's for. That part gets a tick of its own once all its lines are so.
 // say: what the panel says is left when it isn't so. Say where to look, not the answer. {count}: how many there are so far.
 import { isWritten, pageHtml } from './generate.js';
 import { structureOf } from './structure.js';
+import { tagPairs } from './tag-pairs.js';
 import { STARTING_WORDS } from './types.js';
 
 const list = (v) => (v === undefined || v === null ? [] : [].concat(v).map(String));
-const WORDS = ['has', 'inside', 'outside', 'before', 'after', 'count', 'changed', 'own', 'closed', 'did', 'made', 'named', 'part', 'say'], KINDS = ['has', 'changed', 'did', 'made', 'named'], DID = ['preview', 'back', 'save', 'code', 'outline', 'style'];
+const WORDS = ['has', 'inside', 'outside', 'before', 'after', 'count', 'changed', 'own', 'closed', 'did', 'made', 'named', 'open', 'part', 'say'], KINDS = ['has', 'changed', 'did', 'made', 'named', 'open'], DID = ['preview', 'back', 'save', 'code', 'outline', 'style'];
 const THERE = new Set(['img', 'svg', 'iframe', 'audio', 'video', 'input', 'textarea', 'select', 'hr']); // there without words
 const PAGES = { typed: 'There isn’t a page typed as HTML here.', built: 'There isn’t a page made from parts yet.' };
 
@@ -55,7 +57,7 @@ export function readRules(rules, wrong, says = true) {
 function everything(page, project, parse) {
   const text = isWritten(page) ? page.html : bodyOf(pageHtml(page, project).lines), all = [];
   const look = (node, within) => node.children.forEach((c) => { if (c.tag === 'nav' || c.added) return c.added ? look(c, within) : undefined; all.push({ node: c, within }); look(c, [...within, c]); });
-  look(structureOf(text, parse), []); all.text = text; return all;
+  look(structureOf(text, parse), []); all.lost = new Set(tagPairs(text).filter((t) => t.alone && text[t.from + 1] !== '/').map((t) => t.name)); return all; // lost: the kinds of tag with one that's missing its end
 }
 const bodyOf = (lines) => { const t = lines.map((l) => l.text).join('\n'); return t.slice(t.indexOf('>', t.indexOf('<body')) + 1, t.lastIndexOf('</body>')); };
 const full = (node) => Boolean(node.words) || THERE.has(node.tag) || node.children.some(full);
@@ -65,14 +67,13 @@ const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'], NOT_IN_HEADING = new Set(
 const isOwn = (node) => Boolean(node.words) && !STARTING_WORDS.has(node.words.trim());
 export const hasName = (p) => Boolean(p.name.trim()) && !/^Page \d+$/.test(p.name.trim());
 const met = (rule, all, start, more) => stands(rule, all, start, more).ok;
-// Browsers forgive a <p> or <li> that's never closed, so the structure doesn't mind. Look for the end tag itself
-const ended = (tag, text = '') => new RegExp(`</${tag}\\s*>`, 'i').test(text);
 // Is a rule so, and how many of the thing are there?
-function stands(rule, all, start, { did, pages, looks }) {
+function stands(rule, all, start, { did, pages, looks, anywhere }) {
   if (rule.did) return { ok: did.has(rule.did), count: 0 };
   if (rule.made) return { ok: pages.length > 0, count: pages.length };
   if (rule.named) return { ok: pages.some(hasName), count: 0 };
   if (rule.changed === 'look') return { ok: looks[0] !== looks[1], count: 0 };
+  if (rule.open) return { ok: all.lost.has(rule.open), count: 0 };
   const first = (tags, from) => from.findIndex((x) => tags.includes(x.node.tag));
   if (rule.changed) {
     const tags = list(rule.changed), now = all[first(tags, all)]?.node.words, was = start[first(tags, start)]?.node.words;
@@ -80,8 +81,8 @@ function stands(rule, all, start, { did, pages, looks }) {
   }
   const inside = list(rule.inside), outside = list(rule.outside), above = list(rule.before), below = list(rule.after), at = first(above.length ? above : below, all);
   if ((above.length || below.length) && at < 0) return { ok: false, count: 0 };
-  const found = all.filter((x, i) => list(rule.has).includes(x.node.tag) && full(x.node) && (!rule.own || isOwn(x.node)) && (!rule.closed || (!x.node.unclosed && ended(x.node.tag, all.text)))
-    && (inside.length || !NOT_IN_HEADING.has(x.node.tag) || !x.within.some((w) => HEADINGS.includes(w.tag)))
+  const found = all.filter((x, i) => list(rule.has).includes(x.node.tag) && full(x.node) && (!rule.own || isOwn(x.node)) && (!rule.closed || (!x.node.unclosed && !all.lost.has(x.node.tag)))
+    && (anywhere || inside.length || !NOT_IN_HEADING.has(x.node.tag) || !x.within.some((w) => HEADINGS.includes(w.tag)))
     && (!inside.length || x.within.some((w) => inside.includes(w.tag))) && !x.within.some((w) => outside.includes(w.tag))
     && (!above.length || i < at) && (!below.length || i > at));
   const need = Number(rule.count) || 1;
@@ -91,12 +92,17 @@ function stands(rule, all, start, { did, pages, looks }) {
   const most = Math.max(0, ...each.values()); return { ok: most >= need, count: most };
 }
 
+// What a step works on that an earlier one made (lesson-steps.js), if it isn't there: { say, step }, or null. Wherever on the page it is
+export function lacks(uses, page, { project, start, parse }) {
+  return (uses || []).find((rule) => !lookAt({ page, needs: [rule] }, { project, start, parse, anywhere: true }).ok) || null;
+}
+
 // How a step stands. seen: how many of the in-order parts have happened so far.
 // did: a Set of what's been done while it's open.
 //   -> { ok, seen, say, next, parts }   say: the first thing that isn't so yet; next: its part; parts: the numbered parts that are done, as in [1, 3]
-export function lookAt(check, { project, start, parse, seen = 0, did = new Set() }) {
+export function lookAt(check, { project, start, parse, seen = 0, did = new Set(), anywhere = false }) {
   const mine = project.pages.filter((p) => isWritten(p) === (check.page === 'typed'));
-  const more = { did, pages: mine, looks: [project, start].map((p) => JSON.stringify(p?.look)) }, first = (check.needs || check.order)[0];
+  const more = { did, anywhere, pages: mine, looks: [project, start].map((p) => JSON.stringify(p?.look)) }, first = (check.needs || check.order)[0];
   if (!mine.length) return { ok: false, seen, say: first.made ? first.say : PAGES[check.page], next: first.part, parts: [] };
   const from = start?.pages.find((p) => isWritten(p) === (check.page === 'typed')), was = from ? everything(from, start, parse) : [];
   const pages = mine.map((p) => everything(p, project, parse));

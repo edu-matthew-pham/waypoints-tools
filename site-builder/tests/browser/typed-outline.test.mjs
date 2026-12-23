@@ -39,8 +39,8 @@ test('a missing </h2>: a mark, a way there from the message, the list in a box, 
   const p = await typing(LESSON.replace('</h2>', '')); await settled(p);
   assert.equal(await p.isVisible('.typing'), true, 'it never switches by itself'); assert.equal(await p.isVisible(MARK), true);
   await p.click('.found li button >> nth=0'); assert.equal(await chosen(p), '<h2>What it needs'); // the message still goes to the line
-  await p.click('[data-do=see-outline]'); assert.equal(await p.isVisible('.typing'), false);
-  assert.equal(await p.textContent('.caught > p'), 'This heading isn’t closed, so everything in this box is inside it.'); assert.equal(await p.evaluate(() => document.activeElement.textContent.startsWith('This heading')), true);
+  await p.click('#panel-outline'); assert.equal(await p.isVisible('.typing'), false);
+  assert.equal(await p.textContent('.caught > p'), 'This heading isn’t closed, so everything in this box is inside it.');
   assert.deepEqual(await caught(p), ['ul', 'li', 'li']); assert.equal(await p.textContent('.snippet'), '12<h2>What it needsno </h2>');
   await p.click('.snippet button'); assert.equal(await chosen(p), '<h2>What it needs');
   await p.fill('.typing', LESSON); await settled(p); assert.equal(await p.locator(MARK).count(), 0); assert.equal(await p.locator('.see').count(), 0);
@@ -51,30 +51,30 @@ test('a missing </h2>: a mark, a way there from the message, the list in a box, 
 test('a missing </section>: the page looks fine, so the outline says it, and names both', async () => {
   const p = await typing(TWO); await settled(p);
   assert.match(await p.textContent('.found li >> nth=0'), /^Lines 10 and 14 One of these <section>s is never closed\./); assert.equal(await p.locator('.shade .look').count(), 2);
-  await p.click('[data-do=see-outline]'); assert.match(await p.textContent('.caught > p'), /^One of these two sections isn’t closed, so the second one is inside the first\.$/);
+  await p.click('#panel-outline'); assert.match(await p.textContent('.caught > p'), /^One of these two sections isn’t closed, so the second one is inside the first\.$/);
   assert.deepEqual(await caught(p), ['section', 'h2', 'p', 'footer', 'p']); assert.deepEqual(await p.$$eval('.snippet em', (l) => l.map((x) => x.textContent)), ['opened', 'opened', 'only one is closed']);
   assert.deepEqual(p.errors, []);
 });
 
 test('where could it go? Only when asked; two choices when either could be meant; the student types it', async () => {
-  const p = await typing(TWO); await settled(p); assert.equal(await p.locator('.spot').count(), 0); await p.click('[data-do=see-outline]'); assert.equal(await p.locator('.spots').count(), 0);
+  const p = await typing(TWO); await settled(p); assert.equal(await p.locator('.spot').count(), 0); await p.click('#panel-outline'); assert.equal(await p.locator('.spots').count(), 0);
   await p.click('[data-do=where]'); assert.equal(await p.isVisible('.typing'), true); assert.equal(await p.inputValue('.typing'), TWO, 'nothing is typed for them');
   assert.deepEqual(await p.$$eval('.spots strong', (l) => l.map((x) => x.textContent)), ['Meant to be side by side?', 'Meant to be one inside the other?']); assert.equal(await p.locator('.spot').count(), 2); assert.match(await p.textContent('.spots'), /Only a suggestion/);
   await p.keyboard.type('</sec'); assert.equal(await p.locator('.spot').count(), 0, 'the lines may have moved'); await settled(p); assert.equal(await p.isVisible('.spots'), true, 'the words stay while they type');
   await p.keyboard.type('tion>'); await settled(p); assert.equal(await p.locator('.spots').count(), 0); assert.equal(await p.locator(MARK).count(), 0); assert.equal(await p.inputValue('.typing'), TWO.replace('</p>\n\n<section>', '</p>\n</section>\n<section>'));
   // the other choice
-  await p.click('[data-do=undo]'); await p.fill('.typing', TWO); await p.evaluate(() => document.activeElement.blur()); await settled(p); await p.click('[data-do=see-outline]'); await p.click('[data-do=where]'); await p.click('.spots button >> nth=1');
+  await p.click('[data-do=undo]'); await p.fill('.typing', TWO); await p.evaluate(() => document.activeElement.blur()); await settled(p); await p.click('#panel-outline'); await p.click('[data-do=where]'); await p.click('.spots button >> nth=1');
   await p.keyboard.press('Enter'); await p.keyboard.type('</section>'); await settled(p); assert.equal(await p.locator(MARK).count(), 0); assert.ok((await p.inputValue('.typing')).endsWith('</footer>\n</section>'));
   assert.deepEqual(p.errors, []);
 });
 
 test('where could it go? a heading, no clue, another page, and a closing tag that was only mistyped', async () => {
-  const p = await typing(LESSON.replace('</h2>', '')); await settled(p); await p.click('[data-do=see-outline]'); await p.click('[data-do=where]');
+  const p = await typing(LESSON.replace('</h2>', '')); await settled(p); await p.click('#panel-outline'); await p.click('[data-do=where]');
   await p.keyboard.type('</h2>'); await settled(p); assert.equal(await p.inputValue('.typing'), LESSON); assert.equal(await p.locator('.spots').count(), 0);
-  const flat = '<section>\n<h1>Club</h1>\n<p>a</p>\n<div>\n<p>b</p>\n</div>'; await p.fill('.typing', flat); await p.evaluate(() => document.activeElement.blur()); await settled(p); await p.click('[data-do=see-outline]'); await p.click('[data-do=where]');
+  const flat = '<section>\n<h1>Club</h1>\n<p>a</p>\n<div>\n<p>b</p>\n</div>'; await p.fill('.typing', flat); await p.evaluate(() => document.activeElement.blur()); await settled(p); await p.click('#panel-outline'); await p.click('[data-do=where]');
   assert.match(await p.textContent('.spots'), /no clear clue.*Indenting/); assert.equal(await p.locator('.spot').count(), 0);
   await p.click('[data-do=add-page]'); await p.click('.pages [data-page] >> nth=0'); await settled(p); assert.equal(await p.locator('.spots').count(), 0);
-  await p.click('[data-tab=code]'); await p.fill('.typing', '<article>\n<p>a</p>\n</aritcle>\n<p>b</p>'); await p.evaluate(() => document.activeElement.blur()); await settled(p); await p.click('[data-do=see-outline]'); assert.equal(await p.locator('[data-do=where]').count(), 0); // the message already says what to fix
+  await p.click('[data-tab=code]'); await p.fill('.typing', '<article>\n<p>a</p>\n</aritcle>\n<p>b</p>'); await p.evaluate(() => document.activeElement.blur()); await settled(p); await p.click('#panel-outline'); assert.equal(await p.locator('[data-do=where]').count(), 0); // the message already says what to fix
   assert.deepEqual(p.errors, []);
 });
 
@@ -109,7 +109,7 @@ test('it fits a school laptop and a projector, deep down too', async () => {
   for (const [w, h, big] of [[1366, 650], [1280, 720, true]]) {
     const p = await typing(TWO.replace('Room 12', '<ul><li>One<ul><li>Two<ul><li>A long line of words that goes on for a while</li></ul></li></ul></li></ul>'), [w, h]);
     if (big) await p.selectOption('[data-do=reading]', 'large');
-    await settled(p); await p.click('[data-do=see-outline]');
+    await settled(p); await p.click('#panel-outline');
     const wide = await p.$eval('.typed-outline', (e) => [e.scrollWidth, e.clientWidth]); assert.ok(wide[0] <= wide[1] + 1, wide.join(' in '));
     const px = await p.$eval('.typed-outline .thing b', (e) => parseFloat(getComputedStyle(e).fontSize)); assert.ok(px >= (big ? 20 : 15.5), px + 'px');
     assert.equal(await p.isVisible('.caught > p'), true); assert.deepEqual(p.errors, []);

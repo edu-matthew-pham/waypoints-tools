@@ -3,6 +3,7 @@
 //   checkHtml(text, link?, uploads?, sounds?) -> [{ line, text, tip? }] (lines count from 1): mistakes in line order, then tips
 //   tip: it works, but there's a better way. Said once a page, not once each time.
 //   unclosed: where the tag starts in the text, when a mistake left it open (structure.js uses it to say what ended up inside)
+//   leftOpen: the <p> or <li> a tip is about, which a browser closes itself
 //   lines: every line it could be about, when tags of the same kind are inside each other and any of them could be the one
 //   at: where in the text it is.   sure: it can't be something they're half way through typing, so it needn't wait
 //   fix: [[from, to, text]…], the changes that would put it right, when there's only one likely way (a hint shows them; nothing makes them)
@@ -113,11 +114,12 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = []) {
     if (others.length) f.lines = [...new Set([t, ...others].sort((a, b) => a.at - b.at).map((x) => lineOf(x.at)))];
     return f;
   }
+  function forgiven(t, f) { if (f) f.leftOpen = t.name; return f; }
   function leftOpen(f, at) { f.unclosed = at; return f; }
   function left(t) {
     if (t.unknown || t.unfinished) return null;
-    if (t.name === 'p') return tip(t.at, 'This works, but add </p> so it’s clear where each paragraph ends.', 'p');
-    if (t.name === 'li') return html.slice(t.end).match(/^\s*(<\/|$)/) ? null : tip(t.at, 'This works, but add </li> so it’s clear where each item ends.', 'li');
+    if (t.name === 'p') return forgiven(t, tip(t.at, 'This works, but add </p> so it’s clear where each paragraph ends.', 'p'));
+    if (t.name === 'li') return html.slice(t.end).match(/^\s*(<\/|$)/) ? null : forgiven(t, tip(t.at, 'This works, but add </li> so it’s clear where each item ends.', 'li'));
     if (CELLS.has(t.name)) return tip(t.at, 'This works, but close each cell and row: </th>, </td> and </tr>. It’s easier to read and fix.', 'cells');
     return OPTIONAL.has(t.name) ? null : unclosed(t);
   }
