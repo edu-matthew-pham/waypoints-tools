@@ -50,5 +50,8 @@ going quiet isn't.
 ## Keep the repo up to date
 Any AI should be able to take over at any point.
 - Push your branch after each working piece.
+- **When you start, and whenever you stop to ask Matthew something,** push your branch with "Where it's up to" saying so: "started", or
+  "waiting for Matthew: [the question]". Do this even if there's no code yet. The orchestrator can't read every chat, so this is how it knows.
+  Put it in your own plan or report, not `NOW.md`.
 - Keep "Where it's up to" at the top of the plan you're working from.
 - Record each decision with its reason and what was turned down.
