@@ -62,12 +62,12 @@ function keys(e) {
   typed();
 }
 // A picture they chose goes where the caret was, with the words they need to write selected
-export function addPicture(file) {
+export function addPicture(file, opts) {
   openCode('html');
-  const { html, from, to, kept } = putPicture(box.value, box.selectionEnd, file);
+  const { html, from, to, kept } = putPicture(box.value, box.selectionEnd, file, opts);
   burst++; box.setRangeText(html, 0, box.value.length, 'end'); typed(); burst++;
   selectWords(from, to); checkNow();
-  if (kept) say('New picture. Check the description still fits it.');
+  if (kept && !opts?.credit) say('New picture. Check the description still fits it.');
 }
 export function addSound(file) {
   openCode('html');
@@ -103,7 +103,7 @@ export const checkNow = () => { clearTimeout(wait); check(); };
 // soon: leave out the line they're on, which may not be finished, and look again in a moment
 function check(soon) {
   if (!isWritten(page())) return;
-  found = checkHtml(page().html, (href) => followLink(state.project, page(), href).why || '', state.project.uploads, state.project.sounds);
+  found = checkHtml(page().html, (href) => followLink(state.project, page(), href).why || '', state.project.uploads, state.project.sounds, state.webPictures);
   held = holding && found.length > 0; if (held) found = [];
   const line = soon && document.activeElement === box ? box.value.slice(0, box.selectionEnd).split('\n').length : 0, all = found;
   found = all.filter((f) => f.line !== line || f.sure); more = all.length - found.length;

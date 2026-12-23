@@ -17,6 +17,7 @@ import { hintList, lessonSource, readLesson, region } from '../../shared/lesson.
 import { readCheck, readRules } from './core/lesson-checks.js';
 import { readGuide } from './core/lesson-guide.js';
 import { readSet } from './core/levels.js';
+import { readWebMode } from './core/web-pictures.js';
 import { newProject, readProject } from './core/tree.js';
 
 const ours = (config) => { const t = config?.tool; return t === 'site-builder' ? {} : t?.name === 'site-builder' ? t : null; };
@@ -28,7 +29,9 @@ export function readSteps(text, yaml) {
   if (rawLevel !== undefined && rawLevel !== null && rawLevel !== '' && level === null) throw new Error(`This lesson asks for level “${rawLevel}”, which isn’t 1 to 4.`);
   const tips = all.some((s) => s.tool.tips === true);
   const turnIntoParts = all.some((s) => s.tool.turnIntoParts === true);
-  const lesson = { title: String(l.meta.title || 'Lesson'), files: { ...files, ...l.files }, starter: String(all.find((s) => s.tool.starter)?.tool.starter || ''), from: String(all.find((s) => s.tool.from)?.tool.from || ''), level, tips, turnIntoParts,
+  const rawWeb = all.find((s) => s.tool.webPictures !== undefined)?.tool.webPictures;
+  const webPictures = rawWeb === undefined || rawWeb === null || rawWeb === '' ? null : readWebMode(rawWeb);
+  const lesson = { title: String(l.meta.title || 'Lesson'), files: { ...files, ...l.files }, starter: String(all.find((s) => s.tool.starter)?.tool.starter || ''), from: String(all.find((s) => s.tool.from)?.tool.from || ''), level, tips, turnIntoParts, webPictures,
     steps: all.flatMap(({ n, title, body, config, tool }) => {
       const [lead, ...parts] = body.split(/^### /m);
       if (parts.length < 2) return [oneStep(String(n), title, body, config, tool)];

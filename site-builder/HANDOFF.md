@@ -23,6 +23,8 @@ first. Later it should also suit experienced developers who want a quick prototy
 | `plans/site-builder-test-report-3.md` | 18 problems found in 0.28.0, and what became of each |
 | `plans/site-builder-tips-plan.md` | Friendly accessibility tips under Outline and in Settings, hidden in lessons unless asked. Built in 0.36.0 |
 | `plans/site-builder-html-to-parts-plan.md` | Turning typed HTML into parts (one-way, DOM-equivalent, Custom HTML fallback + summary note). Built in 0.37.0 |
+| `plans/site-builder-share-link-plan.md` | Share by link (`#view=` and `#open=`). Built in 0.38.0 |
+| `plans/site-builder-web-pictures-plan.md` | Pictures from the web (Pics4Learning & Openverse finder, web link pasting with required credit, Outline badge, `?web-pictures=` teacher setting, `#view=` opt-in). Built in 0.39.0 |
 | `plans/site-builder-share-link-plan.md` | Share menu (`Share by link…` + `Export website`), `#view=` read-only page, `#open=` copy/starter links. Built in 0.38.0 |
 | `WEBKIT-REPORT.md` (beside this file) | 0.29.0 tried in WebKit, the engine Safari uses |
 
@@ -42,7 +44,7 @@ the project (JSON) ── src/core/tree.js, types.js
 - **Uploads live in IndexedDB** (`src/media.js` and `../shared/media-store.js`); the project holds only references.
 - **Shared with App Builder:** `../shared/` has the zip writer and the lesson reader. **Changing them changes App Builder too,** so run its tests
   and rebuild both. (App Builder still has its own media store.)
-- **Saved files are version 10.** Older files must still open. Older copies of the tool can't open newer files, so raise the number only when needed.
+- **Saved files are version 11.** Older files must still open. Older copies of the tool can't open newer files, so raise the number only when needed.
 
 **Lessons beside the tool:** `lesson-link.js` (which lesson) → `../shared/lesson.js` (reads the file) → `lesson-steps.js` (the steps done here) →
 `ui/lesson-card.js` (the panel). Ticks are in `core/lesson-checks.js`; guiding is in `core/lesson-guide.js` and `ui/guide.js`.
@@ -166,7 +168,6 @@ The copies in `tests/lessons/` mean the tests don't need the internet. `type-you
 
 **Agreed, not scheduled**
 - Saving to Google Drive, through App Builder's code.
-- Pictures from the web, always with their credit, and a setting for off, Wikimedia Commons only, or any link.
 - Export with or without the explaining comments.
 - A place for an AI button, only at the fullest level. The button itself isn't planned yet.
 

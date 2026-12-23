@@ -31,7 +31,9 @@ export const TYPES = {
   image: {
     label: 'Image', group: 'element', about: 'A picture, kept in the images folder beside your page.',
     fields: [{ name: 'picture', label: 'Picture', kind: 'picture' }, { name: 'alt', label: 'Description (alt text)', kind: 'text', hint: 'Read aloud to people who can’t see the picture. Say what matters in it.' },
-      { name: 'decorative', label: 'Just decoration (nothing to describe)', kind: 'tick' }],
+      { name: 'decorative', label: 'Just decoration (nothing to describe)', kind: 'tick' },
+      { name: 'creditBy', label: 'Made by', kind: 'text', hint: 'Who took or made the picture.' },
+      { name: 'creditFrom', label: 'Where it’s from', kind: 'text', hint: 'The website or collection, e.g. Openverse or Pics4Learning.' }],
     start: () => ({ props: picture('river') }),
   },
   list: {
@@ -148,7 +150,7 @@ export const TYPES = {
     start: () => ({ props: { app: '', title: '' } }),
   },
 };
-function picture(id) { return { picture: id, alt: PICTURES[id].alt, decorative: '' }; }
+function picture(id) { return { picture: id, alt: PICTURES[id].alt, decorative: '', creditBy: '', creditFrom: '' }; }
 function card(id, title) {
   return { type: 'card', props: {}, children: [
     { type: 'image', props: picture(id) },

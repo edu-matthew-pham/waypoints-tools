@@ -17,9 +17,9 @@ import { startView } from './view-page.js';
 import { canShareByLink, decodeSite } from './core/share-link.js';
 import { want, wants } from './ui/end-tags.js';
 import { item, menuButton } from './ui/menu.js';
-import { allowTurnIntoParts, applyLessonLevel, beginLesson, bringFrom, canRedo, canUndo, chooseSet, commit, hasSaved, inLesson, load, onChange, openShared, page, redo, say, setView, startAgain, startExample, state, undo, watchTabs } from './state.js';
+import { allowTurnIntoParts, applyLessonLevel, applyLessonWebPictures, beginLesson, bringFrom, canRedo, canUndo, chooseSet, commit, hasSaved, inLesson, load, onChange, openShared, page, redo, say, setView, startAgain, startExample, state, undo, watchTabs } from './state.js';
 import { setChoices, shows } from './core/levels.js';
-import { isWritten, siteFiles, usedApps, usedSounds, usedUploads, zipName, pagesWithFixes } from './core/generate.js';
+import { isWritten, siteFiles, usedApps, usedSounds, usedUploads, usedWebPictures, zipName, pagesWithFixes } from './core/generate.js';
 import { appFrameHtml, appPath } from './core/apps.js';
 import { brokenLinks } from './core/pages.js';
 import { loadMedia, readySound, setNotify, tidy, uploadBytes } from './media.js';
@@ -73,12 +73,14 @@ async function exportSite() {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   const bad = brokenLinks(state.project);
   const fixed = pagesWithFixes(state.project).map((p) => p.name);
+  const webCount = usedWebPictures(state.project).length;
   const miss = [
     fixed.length ? `A Custom HTML block on ${fixed.join(' and ')} has a mistake. Site Builder kept it from breaking the page, but check it.` : '',
     missing ? `${missing === 1 ? 'One uploaded picture was' : missing + ' uploaded pictures were'} missing from this browser.` : '',
     missingSounds ? `${missingSounds === 1 ? 'One sound' : missingSounds + ' sounds'} couldn’t be put in, so ${missingSounds === 1 ? 'it won’t' : 'they won’t'} play.` : '',
     missingApps ? `${missingApps === 1 ? 'One embedded app was' : missingApps + ' embedded apps were'} missing from this browser.` : '',
     playerFailed ? 'Could not fetch app-player.js, so embedded apps may not run.' : '',
+    webCount ? `This site links to ${webCount === 1 ? 'one picture' : webCount + ' pictures'} on the web, so ${webCount === 1 ? 'it needs' : 'they need'} the internet to show.` : '',
   ].filter(Boolean).join(' ');
   say('Downloaded the finished website. Unzip it, then open index.html. To keep editing here, use Save.' + (miss ? ' ' + miss : '') + (bad.length ? ` ${bad.length === 1 ? 'One link won’t' : bad.length + ' links won’t'} work: look on ${[...new Set(bad.map((l) => l.page.name))].slice(0, 3).join(', ')}.` : ''));
 }
@@ -213,6 +215,7 @@ async function openLesson() {
     applyLessonLevel(lesson.level);
     allowLessonTips(lesson.tips);
     allowTurnIntoParts(lesson.turnIntoParts);
+    applyLessonWebPictures(lesson.webPictures);
     if (!hasSaved()) beginLesson(first);
     showLesson(lesson, first, async () => startAgain(await site(lesson)));
   } catch (e) {

@@ -9,7 +9,7 @@ import { htmlToParts } from '../core/html-to-parts.js';
 import { TYPES, describe, holds } from '../core/types.js';
 import { offers, shows } from '../core/levels.js';
 import { COMPONENT_ALIGNS, COMPONENT_BORDERS, COMPONENT_SURFACES, canSaveComponent, componentById, componentUsage, createComponent, deleteComponent, renameComponent } from '../core/components.js';
-import { PICTURES, uploadFileName, uploadId } from '../core/pictures.js';
+import { PICTURES, isWebPicture, uploadFileName, uploadId, webPictureId, webPictureUrl } from '../core/pictures.js';
 import { COLOURS, CORNERS, HEADINGS, STYLES, changed, choose, lookVars, mainShows } from '../core/looks.js';
 import { find, putInRow, removeRow, rowPartners, setProp, uid } from '../core/tree.js';
 import { RICH, linksIn } from '../core/markdown.js';
@@ -21,6 +21,7 @@ import { addNode, focusPicked } from './outline.js';
 import { convertNote } from './convert-note.js';
 import { pickPicture } from './upload.js';
 import { choosePictureField } from './choose-picture.js';
+import { findOnlineFold, pasteWebPanel } from './web-picture-ui.js';
 import { boxMetrics, boxesOn, onBoxesChange } from './preview.js';
 import { syncPropTip } from './tips.js';
 
@@ -246,7 +247,7 @@ export function renderProps(force = false) {
     if (f.kind === 'html') {
       const notes = h('div', { class: 'block-check', 'aria-live': 'polite' });
       const renderNotes = (src) => {
-        const found = blockChecks(src, state.project.uploads, state.project.sounds);
+        const found = blockChecks(src, state.project.uploads, state.project.sounds, state.webPictures);
         if (!found.length) {
           notes.replaceChildren(h('p', { class: 'hint html-ok' }, 'No mistakes spotted.'));
         } else {
@@ -323,7 +324,22 @@ export function renderProps(force = false) {
         if (alt) { alt.value = find(page(), id)?.node.props.alt ?? ''; alt.focus(); }
       }, say);
       const uploads = state.project.uploads || [];
+      const webOn = state.webPictures !== 'off';
+      const linkedUrl = isWebPicture(value) ? webPictureUrl(value) : '';
+      const useWeb = ({ url, alt, decorative, creditBy, creditFrom }) => {
+        commit(() => {
+          const node = find(page(), id)?.node;
+          if (!node) return;
+          node.props.picture = webPictureId(url);
+          node.props.alt = alt;
+          node.props.decorative = decorative ? 'yes' : '';
+          node.props.creditBy = creditBy;
+          node.props.creditFrom = creditFrom;
+        }, { message: 'Added picture from the web.' });
+        renderProps(true);
+      };
       return h('fieldset', { class: 'field' }, h('legend', {}, f.label),
+        linkedUrl ? h('p', { class: 'hint web-current', 'data-sb': 'web-current' }, h('strong', {}, 'From the web: '), h('code', {}, linkedUrl)) : '',
         h('div', { class: 'pictures-sub' }, 'Your pictures'),
         h('div', { class: 'pictures uploads' },
           ...uploads.map((u) => {
@@ -336,10 +352,20 @@ export function renderProps(force = false) {
               h('button', { type: 'button', class: 'upload-remove', 'data-remove-upload': u.file, title: `Remove ${u.file}`, 'aria-label': `Remove ${u.file}`, onclick: removeUploaded(u) }, '×'));
           }),
           h('button', { type: 'button', class: 'upload-add', 'data-do': 'upload-picture', onclick: uploadNew }, '+ Upload')),
+        webOn ? findOnlineFold() : '',
         h('div', { class: 'pictures-sub' }, 'Built-in pictures'),
         h('div', { class: 'pictures' }, Object.entries(PICTURES).map(([k, p]) => h('label', {},
           h('input', { type: 'radio', name: 'picture', value: k, checked: k === value, onchange: pickBuiltIn(k, p) }),
-          h('img', { src: pictureSrc(state.project, k), alt: '' }), p.label))));
+          h('img', { src: pictureSrc(state.project, k), alt: '' }), p.label))),
+        webOn ? pasteWebPanel({
+          mode: state.webPictures,
+          onUse: useWeb,
+          initialUrl: linkedUrl,
+          initialAlt: n.props.alt || '',
+          initialDecorative: n.props.decorative === 'yes',
+          initialBy: n.props.creditBy || '',
+          initialFrom: n.props.creditFrom || '',
+        }) : '');
     }
     if (f.kind === 'table') {
       const headers = n.props.headers || ['Column 1'], rows = n.props.rows || [];
