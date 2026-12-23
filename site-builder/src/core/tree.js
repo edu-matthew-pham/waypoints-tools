@@ -14,7 +14,7 @@ import { newLook, readLook } from './looks.js';
 import { COMPONENT_TYPES, readComponentLook } from './components.js';
 import { APP_DEVICES, APP_SLUG_RE } from './apps.js';
 
-export const VERSION = 13; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes. Older files still open.
+export const VERSION = 14; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -310,7 +310,8 @@ export const CLASS_TOKEN = /^-?[A-Za-z_][A-Za-z0-9_-]*$/;
 export function readClasses(value) {
   return Array.isArray(value) ? [...new Set(value.filter(x => typeof x === 'string' && CLASS_TOKEN.test(x)))] : [];
 }
-function readExtraClasses(raw, props) {
+function readCustomStyle(raw, props) {
+  if (typeof raw?.inlineCss === 'string') props.inlineCss = raw.inlineCss.replace(/\r\n?/g, '\n');
   const classes = readClasses(raw?.classes);
   if (classes.length) props.classes = classes;
 }
@@ -381,7 +382,7 @@ export function readProject(data) {
       if (n.type === 'details' && f.name === 'label' && !v.trim()) continue;
       props[f.name] = f.kind === 'html' ? v.replace(/\r\n?/g, '\n').slice(0, 50000) : words(n, f, v);
     }
-    readExtraClasses(n.props, props);
+    readCustomStyle(n.props, props);
     if (n.type === 'footer') props.shared = '';
     return { type: n.type, props, ...(holds(n.type) ? { children: (Array.isArray(n.children) ? n.children : []).map((c) => cleanTemplate(c, n.type)).filter(Boolean) } : {}) };
   };
@@ -418,7 +419,7 @@ export function readProject(data) {
       if (n.type === 'details' && f.name === 'label' && !v.trim()) continue;
       props[f.name] = f.kind === 'html' ? v.replace(/\r\n?/g, '\n').slice(0, 50000) : words(n, f, v);
     }
-    readExtraClasses(n.props, props);
+    readCustomStyle(n.props, props);
     if (typeof n.props?.component === 'string' && compById.get(n.props.component)?.baseType === n.type) props.component = n.props.component;
     return { id: freshId(n.id), type: n.type, props, ...(holds(n.type) ? { children: nodes(n.children, n.type, anchors) } : {}) };
   });
@@ -428,5 +429,6 @@ export function readProject(data) {
   const own = (list) => nodes(list, 'page', new Set()).filter((n) => !isShared(n)), one = (n, type) => { const [x] = n?.type === type ? nodes([n], 'page', new Set()) : []; return x && isShared(x) ? x : null; };
   return linkShared({ tool: 'site-builder', version: VERSION, ...(typeof data.customCss === 'string' ? { customCss: data.customCss.replace(/\r\n?/g, '\n') } : {}), name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'), uploads, sounds, components, apps,
     pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: file(p, i), title: text(p?.title, 'My site'), ...(p?.menu === false ? { menu: false } : {}),
+      ...(typeof p?.customCss === 'string' ? { customCss: p.customCss.replace(/\r\n?/g, '\n') } : {}),
       ...(typeof p?.html === 'string' ? { html: p.html.replace(/\r\n?/g, '\n').slice(0, 200000), children: [] } : { children: own(p?.children) }) })) });
 }

@@ -134,7 +134,7 @@ export function renameComponent(project, compId, newName) {
   const cleanName = String(newName ?? '').replace(/\s+/g, ' ').trim();
   if (!cleanName) return null;
   comp.name = cleanName;
-  if (!project.customCss?.trim()) comp.className = componentClassName(cleanName, project.components || [], compId);
+  if (!project.customCss?.trim() && !project.pages?.some(p => p.customCss?.trim())) comp.className = componentClassName(cleanName, project.components || [], compId);
   return comp;
 }
 

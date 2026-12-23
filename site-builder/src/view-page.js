@@ -30,7 +30,7 @@ const VIEW_CSS = `
 .sb-view-error .muted { color: #57606a; font-size: 13px; }
 `;
 
-const frameSrcdoc = (allowWeb) => `<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${allowWeb ? 'data: blob: https:' : 'data: blob:'}; style-src 'unsafe-inline'"><style></style><style></style></head><body></body></html>`;
+const frameSrcdoc = (allowWeb) => `<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${allowWeb ? 'data: blob: https:' : 'data: blob:'}; style-src 'unsafe-inline'"><style></style><style></style><style></style></head><body></body></html>`;
 const FRAME_EXTRA_CSS = '.sb-web-placeholder { display: grid; place-items: center; min-height: 6rem; padding: 1rem; text-align: center; border: 1px dashed var(--line, #cbd5e1); border-radius: var(--radius, 8px); background: var(--soft, #f6f8fa); color: var(--text, #1b2430); opacity: .85; font-size: .9rem; box-sizing: border-box; }';
 
 function ensureStyles() {
@@ -97,8 +97,8 @@ export async function startView(code, { root = document.getElementById('app'), b
   const renderPage = (p, anchorId = '') => {
     currentPage = p;
     const doc = frame.contentDocument, styles = doc?.head?.querySelectorAll('style');
-    if (!styles || styles.length < 2) return;
-    const parsed = new DOMParser().parseFromString(linesToText(pageHtml(p, project).lines), 'text/html');
+    if (!styles || styles.length < 3) return;
+    const parsed = new DOMParser().parseFromString(linesToText(pageHtml(p, project, { preview: true }).lines), 'text/html');
     // Remove anything that could try to run, frame, redirect, or change base URLs
     parsed.querySelectorAll('script, iframe, frame, object, embed, link, meta, base').forEach((el) => el.remove());
     for (const img of [...parsed.images]) {
@@ -127,8 +127,9 @@ export async function startView(code, { root = document.getElementById('app'), b
         }
       }
     }
+    styles[1].textContent = parsed.head.querySelector('style')?.textContent || '';
     styles[0].textContent = linesToText(siteCss(project, { preview: true }));
-    styles[1].textContent = FRAME_EXTRA_CSS;
+    styles[2].textContent = FRAME_EXTRA_CSS;
     doc.body.replaceChildren(...[...parsed.body.childNodes].map((n) => doc.importNode(n, true)));
     for (const img of [...doc.images]) {
       if (img.dataset.webImg !== '1') continue;

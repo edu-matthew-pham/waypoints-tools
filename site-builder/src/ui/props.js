@@ -457,6 +457,7 @@ function turnPageIntoParts(p) {
     made = addPage(state.project, `${p.name || 'Page'} (parts)`);
     state.project.pages.splice(at + 1, 0, state.project.pages.pop());
     made.menu = false;
+    if (typeof p.customCss === 'string') made.customCss = p.customCss;
     made.children = res.children;
     state.pageId = made.id;
     state.picked = null;

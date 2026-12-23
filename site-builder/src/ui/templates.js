@@ -8,7 +8,7 @@ import { openTemplate, setView, state, theirs } from '../state.js';
 
 // One page of a site, drawn small. Call sizePictures once it's on the screen
 export function pagePicture(site, page) {
-  const srcdoc = linesToText(pageHtml(page, site).lines).replace(/<link rel="stylesheet"[^>]*>/, () => `<style>${cssInHtml(linesToText(siteCss(site, { preview: true })))}</style>`)
+  const srcdoc = linesToText(pageHtml(page, site, { preview: true }).lines).replace(/<link rel="stylesheet"[^>]*>/, () => `<style>${cssInHtml(linesToText(siteCss(site, { preview: true })))}</style>`)
     .replace(/src="images\/([\w-]+)\.svg"/g, (_, name) => `src="data:image/svg+xml,${encodeURIComponent(PICTURES[name].svg)}"`);
   return h('div', { class: 'thumb-page', 'aria-hidden': 'true' }, h('iframe', { srcdoc, sandbox: '', tabindex: '-1', title: '' }));
 }

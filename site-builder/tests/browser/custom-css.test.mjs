@@ -150,3 +150,31 @@ test('export and sharing select the offending line; incomplete CSS still exports
     assert.deepEqual(a.errors,[]);
   } finally { await a.context.close(); }
 });
+
+test('page and inline styles work across Preview and both links, with unsafe drafts omitted independently', async () => {
+  const site = exampleProject(), home = site.pages[0], hero = home.children[0];
+  home.customCss = 'h1 {color: green} .hero {border: 3px solid blue}';
+  hero.props.inlineCss = 'border-color: purple';
+  const link = await encodeSite(site);
+  for (const hash of ['', '#view='+link, '#open='+link]) {
+    const a = await open(site, hash);
+    try {
+      const frame = hash.startsWith('#view') ? viewFrame(a.p) : editFrame(a.p);
+      assert.equal(await colour(frame,'h1'),'rgb(0, 128, 0)');
+      assert.equal(await frame.locator('.hero').evaluate(e=>getComputedStyle(e).borderTopColor),'rgb(128, 0, 128)');
+      assert.deepEqual(a.errors,[]);
+    } finally { await a.context.close(); }
+  }
+  home.customCss = 'h1{background:url(https://example.test/css-page)}';
+  hero.props.inlineCss = 'background:image-set("https://example.test/css-part" 1x)';
+  for (const hash of ['', '#view='+rawLink(site)]) {
+    const a = await open(site, hash);
+    try {
+      const frame = hash ? viewFrame(a.p) : editFrame(a.p);
+      assert.equal(await frame.locator('.hero').getAttribute('style'),null);
+      assert.doesNotMatch(await frame.locator('head').innerText(), /css-page/);
+      assert.deepEqual(a.hits,[]);
+      assert.deepEqual(a.errors,[]);
+    } finally { await a.context.close(); }
+  }
+});

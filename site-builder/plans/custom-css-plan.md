@@ -2,6 +2,8 @@
 
 ## Where it's up to
 
+**Format v14 and rendering ready. 20 Node and 5 Chromium checks passed including both link modes, unsafe drafts and an unchanged v13 export. Next are editors and inspection.**
+
 **Core ranking ready. Three focused checks passed. A browser check is required before naming a winner, even for identical colours. Next are storage and rendering.**
 
 **Release 2 started** from 634f5f9 (Show more merged). First checkpoint is the reusable cascade explanation. Working on site-builder-css-release-2.
