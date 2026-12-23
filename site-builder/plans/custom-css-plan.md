@@ -2,7 +2,7 @@
 
 ## Where it's up to
 
-**Planning complete · waiting for Matthew to authorise implementation.** No feature code yet. Branch `site-builder-custom-css`. Only this plan has changed. Matthew will handle NOW.md.
+**Planning complete · waiting for Matthew to authorise implementation.** No feature code yet. Branch `site-builder-custom-css`. Only this plan has changed. The Webflow comparison, later visual controls, App Builder advice and revised AI text format are proposals. Matthew will handle NOW.md.
 
 **Next agent** — Read the repo guidance, current NOW.md and HANDOFF.md. After approval, bring current main into this branch. Start with [the implementation checklist](#implementation-checklist), then read only the sections for your current step. Keep this line up to date with the last completed step, exact tests run, outstanding issues and next step. Push after each working piece. A finished plan is not permission to build or merge.
 
@@ -188,7 +188,7 @@ Use class tokens, not a failed selector match. A hovered element need not be hov
 | Share by link | Validate before rendering both read-only `#view=` and editable `#open=`. Keep the web-picture trust choice separate. CSS text can travel in the existing payload. Keep the 20,000-character check and existing file fallback for media, apps or long links. |
 | Export | Generated look, used rules, My components, then authored site CSS in the existing file. Page style follows the stylesheet link. Merge classes and emit a single escaped style attribute. Omit empty additions. Keep safe authored formatting. No extra runtime. |
 | Save and reopen | Optional site text, page text, part class list and declaration text in project data. Keep drafts, comments and line breaks through Undo, autosave, JSON and ZIP. Validate on read. Old v11 projects default to empty and should produce unchanged output. Check the current format number before building and version new data so old readers cannot silently discard it. |
-| Create with text / AI | Add fenced CSS under Site or Page and indented class and inline settings under a part. Scope follows the parent. Reject ambiguous, duplicate or misplaced fields with line numbers before replacing anything. Round-trip supported text exactly. Never flatten unsupported typed pages or component links silently. Teach the copied prompt to prefer Style, then shared rules, then exceptions. Include CSS only when requested. Keep the current lesson and lock restrictions on AI. |
+| Create with text / AI | Add indented CSS under Site or Page and @ settings under a part. See step 6 for the single-block format. Scope follows the parent. Reject ambiguous, duplicate or misplaced fields with line numbers before replacing anything. Round-trip supported text exactly. Never flatten unsupported typed pages or component links silently. Teach the copied prompt to prefer Style, then shared rules, then exceptions. Include CSS only when requested. Keep the current lesson and lock restrictions on AI. |
 
 ## App Builder comparison
 
@@ -206,6 +206,44 @@ Use class tokens, not a failed selector match. A hovered element need not be hov
 | Share, Save and export | Uploaded Embed pages travel in ZIP and prevent ordinary link sharing. Standalone export includes a player. | Small CSS can travel by link or JSON. Export ordinary website files. |
 | Create with text / AI | Copied prompt, Event Text and optional custom HTML Embed | Same review before applying. CSS is native text and needs no Embed. |
 | Later events | Events can target objects and groups and set properties directly. | Prefer changing class membership and leave the look in CSS. |
+
+## Visual styling after the first release
+
+**Recommendation for discussion, 24 Dec.** Keep the raw-first decision. Borrow the way other editors identify the target and explain a style immediately. Defer writing through grouped controls until the same source can survive editing and text import. These references describe interactions. They do not imply that either editor can round-trip arbitrary CSS.
+
+| Reference | What to borrow | Limit for Site Builder |
+|---|---|---|
+| Webflow [custom properties](https://help.webflow.com/hc/en-us/articles/33961265610259-Custom-CSS-properties-and-values) and [style labels](https://help.webflow.com/hc/en-us/articles/33961332425875-Style-labels) | Identify the class or tag being edited. Show where a property came from and let people follow it. | Label sources in words. Keep raw CSS available when there is no control. |
+| Webflow [states](https://help.webflow.com/hc/en-us/articles/33961301727251-States) | Make the active state visible while previewing hover or focus. | Later. Changing preview width must never create a media query. Previewing a state must never change saved classes. |
+| GrapesJS [Style Manager](https://grapesjs.com/docs/modules/Style-manager.html) | Group related properties in collapsible sections. | Start with a small set learners already recognise. Leave advanced expressions in the text. |
+
+### Suggested later screen · select a shared rule
+
+Use the existing right panel and the same Expand route. A part may match several rules. Pick a specific source rule before enabling edits. Keep the target visible above the scrolling controls.
+
+| Settings · Hero | Example on Events |
+|---|---|
+| **Editing** | Whole site · `.club-banner` · line 8 |
+| **Applies to** | 3 banners on 2 pages · **Show** |
+| **CSS** / **Controls** | Same source, two views |
+| Type ▸ | Text colour · Font size |
+| Spacing ▸ | Padding · Margin |
+| Border ▾ | Width **3 px** · Style **Solid** · Colour **Blue** |
+| **On this banner** | Purple · This part · **Why?** |
+| **Edit CSS** | **Remove this declaration** |
+
+1. **First release** shows the target, use count, resolved value and source jump in the existing CSS workflow. Keep the planned swatch and completion. No new visual authoring tab yet.
+2. **First visual release** edits existing simple rules. Use explicit longhands for the editable example above. For the original club fixture’s shorthand, show the three resolved values read-only with **Edit border in CSS**. A computed value is never copied back automatically. If the selected rule is overridden, show its value alongside the result on this part.
+3. **Write through to CSS.** Resolve the exact rule and declaration against the current text revision. Replace one unambiguous value, show the resulting CSS immediately and group the edit into one Undo. Removing a declaration reveals the next applicable value. Never insert a stronger selector, inline override or important flag to force a visible change. If the text changed meanwhile, reselect the rule. For duplicate declarations, shorthand conflicts, variables, functions or unsupported contexts, offer a source jump instead.
+4. **Later if needed** add explicit state and media rule selection. A future variable picker should preserve references. Keep event-driven classes distinct from browser states. Avoid adding a utility framework or exporting editor-specific styling metadata.
+
+### What App Builder should share
+
+**Advice only. No App Builder work in this branch.** App Builder already offers visual editing of app themes, object-specific settings, colour pickers and resets for some objects. It has groups for actions and Event Text for project data. See `views/design.js`, `panels/side.js` and `core/event-text.js` under that tool’s source directory. Its objects have fixed stage geometry and runtime properties. A group action can change a colour, but group membership does not itself create a reusable CSS rule.
+
+- **Borrow now in principle** the wording and reset behaviour. In Design identify the theme default or the specific copy’s override. In Run, where trace data exists, show the current value and the last event that set it. Never imply a runtime change rewrote Design.
+- **Consider later** a named appearance such as Primary button if users repeatedly style several copies. Prototype one compatible object kind. Test theme fallback, a shared appearance, a copy override, a temporary event change and restart. Require the same result through Event Text, AI, save, player and export before adopting it. Keep existing projects unchanged.
+- **Leave out** a general CSS cascade, responsive page layout controls and arbitrary CSS for the app shell. These would require a new contract for positioned objects and the player. Keep site styling outside the embedded app. Reuse interaction patterns first. A shared code module needs a separate decision.
 
 ## Leave room for events
 
@@ -234,28 +272,61 @@ Keep class names stable, case-sensitive and available to a future picker. Distin
 - Both link and editing renderers manage their own style elements. Keep builder-only placeholder rules out of source attribution. `pagePicture` also creates documents for AI previews, lesson examples and template thumbnails. Apply the same safety policy there, including safe embedding of site CSS into HTML. A sandbox alone cannot enforce offline CSS.
 - Keep CSS options independently gated by set. Avoid a second AI entry point or changing the set when opening a saved project. In a lower set, allow editing existing sources without offering new scopes.
 
-### Proposed Create with text fixture
+### Create with text / AI · proposed contract for step 6
 
-The outer fence below is just for this document. Each inner CSS fence belongs to the preceding Site or Page heading. Indented part settings come immediately after their part, before child parts. Use a longer enclosing fence in prompts where necessary.
+**Today** the prompt explicitly excludes CSS. The reader expects headings and list items. The writer covers the parts in `FORMS` and a subset of look settings. It does not serialize arbitrary projects. The original nested-fence example failed a direct reader check. With the whole reply wrapped in a longer fence, the first inner fence ended the site early. The same two headings without CSS or extra settings imported as two pages.
 
-~~~~text
+**Decision proposed** — Keep one outer text block and use indented CSS inside it. A visual control that changes a declaration changes the same CSS string. The AI only needs the underlying site text. A colour picker, open panel, selected rule, cursor, computed value and paused preview never need text syntax.
+
+#### Example reply body
+
+```text
 # Site Chess club
-```css
-.featured { color: purple; }
-```
+- style: Clean
+- colours: Ocean
+- css:
+  .featured {
+    color: purple;
+    padding: 8px;
+  }
 # Page Home
 - Heading 1: Chess club
-  - classes: featured
+  @classes: featured
 # Page Events
-```css
-.featured { color: green; }
-```
+- css:
+  .featured { color: green; }
 - Heading 1: Friday tournament
-  - classes: featured
-  - inline-css: color: teal;
-~~~~
+  @classes: featured
+  @inline-css:
+    color: teal;
+```
 
-Expected colours are purple on Home and teal on Events. Removing the inline value reveals green. Reserve the two indented setting names. For multiline inline declarations use an indented fenced block after an empty `- inline-css:` line. Preserve blank lines and indentation relative to the fence. Test the reader and writer in both directions, including a missing fence and a CSS line resembling a Markdown heading. Existing templates need no new fields.
+**Reader and writer**
+
+- At most one top-level `- css:` under Site and one under each Page, after ordinary settings and before parts. Never under Every page. One `@classes:` line of space-separated tokens and one optional `@inline-css:` per part, indented two spaces immediately under its owner before children. Only declarations in inline CSS. Keep `- style:` for the named site look.
+- A block begins on the following line. Prefix each source line with two more spaces than its setting. Strip exactly that prefix on read. End at a nonblank dedent or the end of the reply. Preserve relative whitespace, comments and meaningful blank lines, including the last line. Use a prefixed blank line for an empty page block. Normalise line endings only. Require a body for each CSS setting and report a missing or misindented body at its original line.
+- Update `siteLines` before the ordinary list parser. Recognise outer fences by matching delimiter and length. Keep indented CSS together even when pasted without a fence at the end of a reply. Never treat a CSS id selector as a page, cut off a final brace as trailing chat, replace spaces inside strings or count a part setting as a child. Preserve original line mapping for errors. The @ prefix has no list dash. Preserve every dashed line under List as an item, including literal “classes: featured”. Recognise @ settings when locating the last site line.
+- Check duplicate scopes, misplaced settings, class names, syntax and offline policy before creating any thumbnail. Keep unsupported or unsafe input in the paste box with a source line and a repair message. Unused classes give notes. Never drop part of a requested design silently. Retain the original site until the user accepts the reviewed result.
+
+**Prompt and review**
+
+| Create with text / AI | Suggested screen |
+|---|---|
+| Style · Colours | Existing choices |
+| ☐ **Include custom CSS** | Off by default. Current AI availability rules still apply. |
+| Preview prompt | When enabled, show the supported syntax and a short example generated by the writer. |
+| Read it | **2 pages · 1 site rule · 1 page rule · 1 inline style** |
+| **Review CSS** ▾ | Whole site · Events · Events / Heading 1, with source lines and safe thumbnails |
+| **Copy errors for AI** | Include scope, original line and correction. Keep the same single-block format on retry. |
+
+The checkbox controls what the copied prompt requests. Manually pasted CSS always gets the same review and checks. When enabled, replace the prompt’s CSS prohibition while retaining the HTML and script restrictions. Prefer the named look, then shared classes, then local exceptions. Ask for no external resources. Generate examples and allowed settings from the same definitions as the reader. Keep prompts without CSS short.
+
+**Compatibility gates**
+
+1. Read the example with and without the outer fence. Expect purple on Home, teal on Events and green there after removing inline CSS. Validate identical results in thumbnails, editor, links and export. Confirm existing CSS-free templates still read and write as before.
+2. Change only `8px` to `12px` in raw CSS. Later repeat with the visual control. Write site text, read into a fresh project and compare source strings, target, computed padding and unrelated content. Undo restores the previous value. Round-trip comments, duplicate fallbacks and a final inline block with no following list item.
+3. Test invalid indentation, duplicate blocks, a cut-off reply, unsafe resources and a selector starting with `#`. Check the repair line, zero CSS requests and no project replacement on error. Never feed an unsafe preview into `pagePicture`.
+4. **Bound the promise.** This extends creation from supported parts. Full AI revision of existing sites would also need text representations for My components definitions and links, typed bodies, custom look overrides and unsupported parts or media. A class name alone cannot restore component identity. Until those are covered, identify unsupported content and decline lossy text export. Keep project files as the complete editable record. Do not expand this CSS release into a whole-site AI rewrite.
 
 ### Verification after implementation
 
@@ -264,5 +335,7 @@ From `site-builder/`, run `npm test`, then `npm run build` before browser checks
 ## Checks before any future release
 
 Try two pages and three banners from the mock-up. Remove the inline value, switch pages, change Style, rename and detach. Compare computed values in editing, Preview, both link modes and the offline export. Include specificity, importance, inherited colour, shorthand, identical values and a phone-only rule. Test typed conversion, shared parts, hidden parts, restrictive sets, keyboard navigation, narrow panels, undo, old saves, ZIP and text round trips. Intercept requests with web pictures off and enabled. Test escaped imports, image functions, pasted HTML styles and broken delimiters. Require zero CSS-initiated outside requests and unchanged builder controls.
+
+**Follow-up check.** Ran the earlier AI example through the existing reader with and without an outer fence and compared a CSS-free control. The revised syntax and visual editor are proposed only. No code or product changes.
 
 **Evidence for the original draft.** Fresh clone at `b42b7ad`. Checked the existing UI in Chromium at 1366 × 650. Read Site Builder’s levels, components, generation, HTML conversion, text reader, Code, Settings, Preview and link viewer, plus App Builder’s project, component UI, text, Embed and sharing documentation. The later Report a problem changes on main do not move these controls. Proposed behaviour has not been built or tested.
