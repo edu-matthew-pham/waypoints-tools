@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 23 Dec 2026, 10:00 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 23 Dec 2026, 10:19 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -15,8 +15,9 @@ On `main`: Site Builder 0.40.0, App Builder 2.9.6.
 |---|---|---|---|
 | **Replace an app** (Gemini, from Claude's AI and text chat) | Step 2 of `plans/edit-an-app-plan.md`. **Waiting for Matthew:** its mock-up and a few choices. No code yet | `site-builder-replace-app` | It will move the App part's settings from `props.js` to `src/ui/app-field.js`. The App Builder prompt isn't being tuned any more (`plans/site-and-app-ai-plan.md`) |
 | **Lesson audit** (ChatGPT) | Every lesson can be finished. **Waiting for Matthew:** seven findings, two of them serious (`plans/lesson-audit-report.md` on its branch). Clips come later, after a sample | `site-builder-lesson-audit` | New files only so far. Fixing the findings would change lessons and `lesson-checks.js` |
-| **Using it as a person would** (ChatGPT) | Faults 2, 3 and 4 from its report are fixed as 0.40.1, and being tested on GitHub. Not merged. Fault 1 (the exported form) has a suggestion for Matthew, and nothing is built for it | `site-builder-report-4-fixes`, `site-builder-test-report-4` | Changes `check.js`, `contain.js`, `pages.js`, `outline.js`, `preview.js` and `props.js` |
+| **Using it as a person would** (ChatGPT) | Faults 2, 3 and 4 from its report are fixed as 0.40.1 and pass all GitHub's tests. **Waiting for Matthew:** a yes to merge. Fault 1 (the exported form) has a suggestion for Matthew, and nothing is built for it | `site-builder-report-4-fixes`, `site-builder-test-report-4` | Changes `check.js`, `contain.js`, `pages.js`, `outline.js`, `preview.js` and `props.js` |
 | **Report a problem** (ChatGPT) | Built for both tools and tested, not merged. **Waiting for Matthew:** a Google Form link (`plans/report-a-problem-plan.md` on its branch) | `report-a-problem` | Adds a line to **Options** in both tools, and small changes to both `app.js` files. It needs `main` brought in |
+| **Pages for teachers and testers** (ChatGPT) | Both pages are drafted, for a trial. **Waiting for Matthew:** a look, and where feedback should go (`plans/teachers-page-plan.md` on its branch) | `site-builder-teachers-page` | New pages only. Nothing in Site Builder links to them yet |
 
 **Finished, nothing in progress:** the lesson review (Claude), and tips, sharing by link, pictures from the web, Turn into parts and App Builder's top bar (Gemini). How each works is in `HANDOFF.md`.
 
