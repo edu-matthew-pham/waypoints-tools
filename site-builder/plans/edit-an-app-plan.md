@@ -7,7 +7,7 @@ He also agreed (23 Dec): what was typed while running an app is always left out 
 ## Where it's up to (23 Dec 2026)
 - **Step 1** (leaving out what was typed) is merged (0.39.1).
 - **Step 2** (Replace) is merged (`0.42.0`).
-- **Step 3** (Edit in App Builder) — started on branch `site-builder-edit-app` from `main` (`0.43.0`).
+- **Step 3** (Edit in App Builder) — **waiting for Matthew:** built on `site-builder-edit-app` as `0.44.0` (`canEditAppByLink`, `encodeAppForLink`, `appEditPlan` in `src/core/apps.js`, **Edit in App Builder** / **Download to edit** in `src/ui/app-field.js`, plus a `readAppZip` `mediaFiles` fix in `src/ui/app-upload.js` caught by the media round-trip test). Waiting for GitHub's full test run and Matthew's go-ahead to merge.
 - **Who's next:** Gemini, now that Pictures from the web (0.40.0) is merged (Matthew, 23 Dec). Start each step on a new branch from `main`. Matthew sees each
   step before it's merged. *Notes for whoever builds this*, below, says what was found by reading the code.
 
@@ -68,7 +68,7 @@ their own browser.
 - Replace an app used on two pages and in a saved component: one app left, same folder, and one Undo.
 - A title someone wrote stays; a title that was only the name follows it.
 - **There and back:** edit, save, replace, export. The website runs the changed app.
-- The same with a picture, a sound and a web page inside the app. *Not checked yet:* that App Builder opens the downloaded file with those in place.
+- The same with a picture, a sound and a web page inside the app. Checked (0.44.0): App Builder opens the downloaded `.app.json` with all three intact and saves as `.app.zip`; also fixed `readAppZip` in `src/ui/app-upload.js` to resolve `mediaFiles` paths (such as `pages/…`) when replacing with that `.app.zip`.
 - Nothing typed reaches the saved site or the export.
 - By hand: a phone-sized window, and the keyboard.
 
