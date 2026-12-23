@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 23 Dec 2026, 10:19 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 23 Dec 2026, 10:35 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -9,14 +9,16 @@ something that's about to move. The code and `HANDOFF.md` say what's there today
 this file to `main`. Pull first.
 
 ## Who's changing what
-On `main`: Site Builder 0.40.0, App Builder 2.9.6.
+On `main`: Site Builder 0.40.1, App Builder 2.9.6.
+
+**Paused, 23 Dec, 10:33 pm:** the ChatGPT chats have reached their 5-hour limit again. They carry on in the same chats when it resets, so leave their branches alone.
 
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
-| **Replace an app** (Gemini, from Claude's AI and text chat) | Step 2 of `plans/edit-an-app-plan.md`. **Waiting for Matthew:** its mock-up and a few choices. No code yet | `site-builder-replace-app` | It will move the App part's settings from `props.js` to `src/ui/app-field.js`. The App Builder prompt isn't being tuned any more (`plans/site-and-app-ai-plan.md`) |
-| **Lesson audit** (ChatGPT) | Every lesson can be finished. **Waiting for Matthew:** seven findings, two of them serious (`plans/lesson-audit-report.md` on its branch). Clips come later, after a sample | `site-builder-lesson-audit` | New files only so far. Fixing the findings would change lessons and `lesson-checks.js` |
-| **Using it as a person would** (ChatGPT) | Faults 2, 3 and 4 from its report are fixed as 0.40.1 and pass all GitHub's tests. **Waiting for Matthew:** a yes to merge. Fault 1 (the exported form) has a suggestion for Matthew, and nothing is built for it | `site-builder-report-4-fixes`, `site-builder-test-report-4` | Changes `check.js`, `contain.js`, `pages.js`, `outline.js`, `preview.js` and `props.js` |
-| **Report a problem** (ChatGPT) | Built for both tools and tested, not merged. **Waiting for Matthew:** a Google Form link (`plans/report-a-problem-plan.md` on its branch) | `report-a-problem` | Adds a line to **Options** in both tools, and small changes to both `app.js` files. It needs `main` brought in |
+| **Replace an app** (Gemini, from Claude's AI and text chat) | Step 2 of `plans/edit-an-app-plan.md`. Its plan and mock-up are ready to build. No code pushed yet | `site-builder-replace-app` | It will move the App part's settings from `props.js` to `src/ui/app-field.js`. The App Builder prompt isn't being tuned any more (`plans/site-and-app-ai-plan.md`) |
+| **Lesson audit** (ChatGPT) | Matthew agreed to fixing its findings, and the fixes are built. GitHub's tests were running at 10:33 pm. **Waiting for Matthew:** a yes to merge | `site-builder-lesson-audit` | Changes `lesson-checks.js`, `lesson-guide.js`, `guide.js`, `lesson-card.js` and `style.css`. The lesson wording that goes with it is already on waypoints-tutorials' `main` (`c63103e`): **don't publish the tutorials until this branch is merged and live** |
+| **Using it as a person would** (ChatGPT) | Merged (0.40.1), with its report. Nothing in progress. Fault 1 (the exported form) has a suggestion for Matthew, and 5 to 8 are for later | | |
+| **Report a problem** (ChatGPT) | Built for both tools and connected to Matthew's Google Form. Not merged. Still to do: `main` brought in, version numbers, and a real test report | `report-a-problem` | Adds a line to **Options** in both tools, and small changes to both `app.js` files and `lesson-card.js`. Goes after the lesson audit, as both change `lesson-card.js` |
 | **Pages for teachers and testers** (ChatGPT) | Both pages are drafted, for a trial. **Waiting for Matthew:** a look, and where feedback should go (`plans/teachers-page-plan.md` on its branch) | `site-builder-teachers-page` | New pages only. Nothing in Site Builder links to them yet |
 
 **Finished, nothing in progress:** the lesson review (Claude), and tips, sharing by link, pictures from the web, Turn into parts and App Builder's top bar (Gemini). How each works is in `HANDOFF.md`.
@@ -44,7 +46,8 @@ Suggested by the orchestrator unless it says agreed. Whoever merges next takes t
 ## Files that more than one chat is changing
 | File | Who |
 |---|---|
-| `src/ui/props.js` | The report 4 fixes, then Replace |
+| `src/ui/props.js` | Replace |
+| `src/ui/lesson-card.js` | Lesson audit, then Report a problem |
 | `src/app.js` in both tools | Report a problem |
 | `app-builder/index.html` (built) | Report a problem |
 
