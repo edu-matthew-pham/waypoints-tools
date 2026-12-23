@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 24 Dec 2026, 8:53 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 24 Dec 2026, 9:18 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -17,6 +17,9 @@ On `main`: Site Builder 0.44.0, App Builder 2.10.0.
 | **Edit in App Builder** (Gemini, same chat as Replace) | **Edit in App Builder** merged (0.44.0). Nothing in progress; all 3 steps of `plans/edit-an-app-plan.md` are merged | | **Edit in App Builder** (`#open=` link, new tab) and **Download to edit** (`.app.json` for apps with media/embeds/too large) in `src/ui/app-field.js` and `src/core/apps.js`; also fixes `readAppZip` `mediaFiles` paths in `src/ui/app-upload.js`. Full branch CI passed (run 51396444599) |
 | **Your own CSS** (ChatGPT) | Release 1 of 3, whole-site CSS in Layout, is being built. Saved data, checks and output are done. The editor on screen is next. Its last GitHub run failed (`872aa34`) | `site-builder-custom-css` | A big job. It changes the saved file format, `generate.js`, `preview.js`, `view-page.js`, `code.js`, `props.js` and `app.js`, so tell the orchestrator before starting anything else in those. It needs `main` (0.44.0) brought in |
 | **Page events, Show more, app messages** (ChatGPT, finished) | Plans only: `plans/events-plan.md`, `plans/show-more-part-plan.md`, `plans/app-messages-plan.md`. Nothing is approved to build | | *Suggested:* Show more after CSS release 1. Events and app messages wait for the trial |
+| **One prompt for a site with an app** (Gemini) | Part 3 of `plans/site-and-app-ai-plan.md`: a mock-up and choices first, no code yet. Matthew is happy with App Builder's AI as it is, so the testing before Part 3 is skipped | `site-builder-app-prompt` | It will change the **Create with text / AI** window, so it goes before CSS release 3 |
+| **Online data for App Builder** (Claude, another account) | Planning only: a table that reads a Google Sheet first, with Supabase later. People use their own accounts, and we run no server. That chat can't push, so the plan comes through the orchestrator | | Will be saved as `app-builder/plans/online-data-plan.md` |
+| **Put your site online** (Claude, another account) | Writing a new page, `site-builder/publish.html`. That chat can't push either | | One new file. The link from **Export** waits for CSS release 1 |
 | **Lesson audit** (ChatGPT) | Finished: 0.40.3 live, full branch and main CI passed (200 unit and 192 browser tests each). Tutorial corrections published and live lessons 2, 3 and 6 checked (16/16 ticks). | | Run 51327124532 on main; tutorials from c63103e via run 51329150094. Report a problem can proceed. |
 | **Using it as a person would** (ChatGPT) | Merged (0.40.1), with its report. Nothing in progress. Fault 1 (the exported form) has a suggestion for Matthew, and 5 to 8 are for later | | |
 | **Report a problem** (ChatGPT) | Finished: Site Builder 0.43.0 and App Builder 2.10.0 live; full branch and main CI passed (52df9d4). | | Options → Report a problem opens the correctly prefilled Google Form in each tool; earlier test report received, no further report submitted. App Builder main run 51389145827, Site Builder main run 51389145813. School-network access still to be checked. |
@@ -36,7 +39,7 @@ Report a problem is included in releases 0.43.0 and 2.10.0.
 3. **Fix what the testing finds,** before any big new feature.
 4. **Bigger apps in a page** (agreed, `plans/app-size-plan.md`), after Replace.
 5. **Before a trial:** Report a problem, a one-page guide for testers, a page for teachers, and a try on a real iPad and in Safari. Matthew wants adults to try the AI workflow as well as learners trying the lessons.
-6. **Waiting for the trial to show it's needed:** one prompt for a site and app (part 3 of the AI plan), the Behaviour tab, folders, Google Drive.
+6. **Waiting for the trial to show it's needed:** the Behaviour tab, folders, Google Drive.
 
 **Later:** ChatGPT takes over lesson building from Claude. Its notes are up to date.
 
