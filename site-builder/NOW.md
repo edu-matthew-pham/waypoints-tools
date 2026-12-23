@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 23 Dec 2026, 11:00 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 23 Dec 2026, 11:23 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -27,7 +27,7 @@ On `main`: Site Builder 0.40.3, App Builder 2.9.6.
 ## What's next
 Suggested by the orchestrator unless it says agreed. Whoever merges next takes the next version number.
 
-**Merge order, 23 Dec, 10:50 pm:** ~~the lesson panel width fix~~ (0.40.3), then Report a problem, then Replace, after main CI passes. Each brings in `main` first, and waits for GitHub's full test run.
+**Merge order, 23 Dec, 10:50 pm:** ~~the lesson panel width fix~~ (0.40.3), then Report a problem, then Replace. 0.40.3 main CI passed. Each brings in `main` first, and waits for GitHub's full test run.
 
 1. ~~App Builder 2.9.5, then 2.9.6.~~ Merged 23 Dec.
 2. ~~Pictures from the web~~ (merged, 0.40.0), then **Replace** and **Edit** for an app in a site, as they change the same settings.
@@ -57,8 +57,8 @@ Suggested by the orchestrator unless it says agreed. Whoever merges next takes t
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again. Check for leftover conflict markers before pushing: one got onto `main` on 23 December.
 
 ## Merged lately
-- **0.40.3:** Responsive lesson panel, 301 px at 1366 × 650; original workspace minimums retained. Full branch CI passed (run 51325019766).
-- **0.40.2:** Lesson audit checks, feedback and lesson panel/guide fixes. See `plans/lesson-audit-report.md`.
+- **0.40.3:** Responsive lesson panel, 301 px at 1366 × 650; original workspace minimums retained. Full branch and main CI passed (runs 51325019766 and 51327124532).
+- **0.40.2:**| **Lesson audit** (ChatGPT) | Finished: 0.40.3 live, full branch and main CI passed (200 unit, 192 browser each). Tutorial corrections published and live lessons 2, 3 and 6 checked (16/16 ticks). | | Run 51327124532 on main; tutorials from `c63103e` via run 51329150094. Report a problem can proceed. |
 - **0.40.0:** Pictures from the web (`src/core/web-pictures.js`, `src/ui/web-picture-ui.js`): Pics4Learning & Openverse finder, web link pasting with required credit (`<figure class="picture-credit">`), Outline `"from the web"` badge, `?web-pictures=` teacher setting, `#view=` trust-warning opt-in. Saved format v11.
 - **0.39.1:** app privacy fix (`withoutTyped` in `src/core/apps.js`).
 - **0.39.0:** for the lessons: a plan to work from, example pictures, unfinished steps listed at the end, and saying whose site it is when a learner's own isn't there. **Home** and **End** go to the ends of the whole line in the code.
