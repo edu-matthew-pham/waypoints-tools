@@ -1,13 +1,14 @@
-// Save, Open and Recent. Where the browser allows it (Chrome, Edge), Save asks where once and then updates that same file;
+// Save, and the File menu: New, Open, Save as and Recent. Where the browser allows it (Chrome, Edge), Save asks where once and then updates that same file;
 // elsewhere it downloads a file each time. Each open site has a key, so Undo after opening another can't save over its file.
 import { h, pickFile } from './dom.js';
+import { item, menuButton } from './menu.js';
 import { MOST, saveName, saveText, savesAsZip, sizeNote } from '../core/file.js';
 import { walk } from '../core/tree.js';
 import { brief } from '../core/types.js';
 import { loadMedia } from '../media.js';
 import { buildSave, readSiteFile } from '../site-file.js';
 import { didSave, openedLesson, lessonPart } from './lesson-card.js';
-import { inLesson, openRecent, openSite, recentSites, say, state, tellSaved } from '../state.js';
+import { inLesson, openRecent, openSite, recentSites, say, startNew, state, tellSaved } from '../state.js';
 
 const files = new Map(); // state.key -> { handle?, name, text, zip }: where this site was last saved, and what was in it
 const JSON_TYPE = [{ description: 'Site Builder site', accept: { 'application/json': ['.json'] } }];
@@ -82,23 +83,19 @@ function firstHeading(project) {
   const [p] = project.pages, text = typeof p?.html === 'string' ? /<h1[^>]*>([^<]*)/i.exec(p.html)?.[1] : [...walk({ children: p?.children || [] })].find((f) => f.node.type === 'heading')?.node.props.text;
   return brief(text || '', 24);
 }
-// Recent: the last few sites this browser had open
-export function recentButton() {
-  const menu = h('div', { class: 'menu', role: 'menu', 'aria-label': 'Recent sites', hidden: true, tabindex: '-1', onkeydown: keys });
-  const button = h('button', { 'data-do': 'recent', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: 'Sites you had open before, in this browser', onclick: () => (menu.hidden ? show() : hide()) }, 'Recent');
-  const hide = (back) => { menu.hidden = true; button.setAttribute('aria-expanded', 'false'); if (back) button.focus(); };
+// The File menu: New, Open and Save as, then the last few sites this browser had open
+export function fileMenu() {
   const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-  function show() {
+  return menuButton('file', 'File', 'New, Open, and the sites you had open before', () => {
     const list = recentSites();
-    menu.replaceChildren(...(list.length ? list.map((r, i) => h('button', { role: 'menuitem', type: 'button', onclick: async () => { hide(true); await loadMedia(r.project); openRecent(i); } }, h('strong', {}, r.name), h('small', {}, [firstHeading(r.project), when(r.at)].filter(Boolean).join(' · '))))
-      : [h('p', { class: 'hint' }, 'Nothing yet. When you start or open another site, the one you had goes here.')]), inLesson ? h('p', { class: 'hint' }, 'Only this lesson’s sites are here. Your own are in Recent when you leave the lesson.') : '');
-    menu.hidden = false; button.setAttribute('aria-expanded', 'true'); (menu.querySelector('button') || menu).focus();
-  }
-  function keys(e) {
-    const all = [...menu.querySelectorAll('button')], at = all.indexOf(document.activeElement);
-    if (e.key === 'Escape') hide(true); else if (e.key === 'ArrowDown') all[(at + 1) % all.length]?.focus(); else if (e.key === 'ArrowUp') all.at(at - 1)?.focus(); else return;
-    e.preventDefault(); e.stopPropagation();
-  }
-  addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== button) hide(); });
-  return h('span', { class: 'menu-at' }, button, menu);
+    return [
+      item({ 'data-do': 'new', title: 'Start a new site', onclick: startNew }, 'New'),
+      item({ 'data-do': 'open', 'data-keys': 'Ctrl + O', title: 'Open a site you saved', onclick: open }, 'Open'),
+      item({ 'data-do': 'save-as', 'data-keys': 'Ctrl + Shift + S', title: 'Save as another file', hidden: !hasFile(), onclick: () => save({ as: true }) }, 'Save as…'),
+      h('h2', {}, 'Recent'),
+      ...(list.length ? list.map((r, i) => item({ 'data-recent': i, onclick: async () => { await loadMedia(r.project); openRecent(i); } }, h('strong', {}, r.name), h('small', {}, [firstHeading(r.project), when(r.at)].filter(Boolean).join(' · '))))
+        : [h('p', { class: 'hint' }, 'Nothing yet. When you start or open another site, the one you had goes here.')]),
+      inLesson ? h('p', { class: 'hint' }, 'Only this lesson’s sites are here. Your own are in Recent when you leave the lesson.') : '',
+    ];
+  });
 }

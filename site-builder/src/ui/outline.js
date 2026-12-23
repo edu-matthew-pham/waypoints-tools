@@ -9,14 +9,14 @@ import { addZone, dragFrom } from './drag.js';
 import { RICH, plainWords } from '../core/markdown.js';
 import { pictureSrc } from '../media.js';
 import { icon, kindOf } from './icons.js';
-import { offers, setChoices, shows } from '../core/levels.js';
-import { chooseSet, commit, hoverRow, justAdded, page, pick, pickedNode, say, state } from '../state.js';
+import { offers, shows } from '../core/levels.js';
+import { commit, hoverRow, justAdded, page, pick, pickedNode, say, state } from '../state.js';
 
 // Components and lists start folded, so a page reads as its big pieces first. `folds` holds what the student changed.
 const folds = new Map(), START_FOLDED = ['hero', 'section', 'cards', 'card', 'gallery', 'footer', 'list'];
 let allOpen = false;
 const isOpen = (n) => folds.get(n.id) ?? (allOpen || !START_FOLDED.includes(n.type));
-let tree, tools, addMenu, addGroups, levelWrap, levelSelect, myHeading, myTiles, foldAll;
+let tree, tools, addMenu, addGroups, myHeading, myTiles, foldAll;
 
 const name = (n) => (n ? (n.props.component && componentById(state.project, n.props.component)?.name) || TYPES[n.type].label : 'Page');
 const tagOf = (n) => {
@@ -89,10 +89,6 @@ export function mountOutline(top, area) {
     [h('h3', {}, 'Components'), h('div', { class: 'tiles' }, group('component'))],
     [h('h3', {}, 'Side by side'), h('div', { class: 'tiles' }, layouts)],
   ];
-  levelSelect = h('select', { 'data-do': 'set', 'aria-label': 'Parts shown', title: 'Which parts Add offers. Nothing on your page is ever removed.',
-    onchange: (e) => chooseSet(e.target.value) },
-    setChoices().map((c) => h('option', { value: String(c.set) }, c.name)));
-  levelWrap = h('label', { class: 'level-pick', hidden: state.locked }, 'Parts shown: ', levelSelect);
   myHeading = h('h3', { hidden: true }, 'My components');
   myTiles = h('div', { class: 'tiles', hidden: true });
   addMenu = h('details', { class: 'add', open: store('add') !== 'folded' },
@@ -100,7 +96,7 @@ export function mountOutline(top, area) {
     // in the order they're learnt: elements, components made of them, then arranging them
     ...addGroups.flat(),
     myHeading, myTiles);
-  const addWrap = h('div', { class: 'add-wrap' }, addMenu, levelWrap);
+  const addWrap = h('div', { class: 'add-wrap' }, addMenu);
   const tool = (id, text, label, fn) => h('button', { 'data-tool': id, 'aria-label': label, title: label, onclick: fn }, text);
   tools = h('div', { class: 'tools', role: 'group', 'aria-label': 'Move what’s picked' },
     tool('up', '↑', 'Move up (Shift + ↑)', () => moveNode('up')), tool('down', '↓', 'Move down (Shift + ↓)', () => moveNode('down')),
@@ -116,8 +112,6 @@ export function mountOutline(top, area) {
 
 const rows = () => [...tree.querySelectorAll('[role=treeitem]')];
 export function renderOutline() {
-  levelSelect.value = String(state.set);
-  levelWrap.hidden = state.locked;
   for (const [heading, box] of addGroups) {
     let any = false;
     for (const el of box.children) {

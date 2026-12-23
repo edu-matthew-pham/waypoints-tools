@@ -2,6 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { fromFile } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -56,11 +57,11 @@ test('a tick stays once it’s earned, and what a later step asks for isn’t no
 test('progress is in the saved file, so they can carry on from it on another computer', async () => {
   let p = await open(); await p.waitForSelector('.step h2'); await change(p, 'Looking after a pothos', 'Rex'); await change(p, '</ul>', '<li>Food</li>\n</ul>'); await ticked(p, '100000'); await p.locator('.dots button').nth(4).click(); await change(p, '</h2>', ''); await p.waitForTimeout(900);
   const [down] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=save]')]), saved = readFileSync(await down.path(), 'utf8'); assert.deepEqual(JSON.parse(saved).lesson, { id: 'code/site-builder/same-page-two-ways', step: '6', done: ['2'], seen: { 6: 1 } });
-  p = await open(); await p.waitForSelector('.step h2'); let chosen = file(p, saved); await p.click('[data-do=open]'); await chosen; await ticked(p, '100000'); assert.equal(await title(p), 'Lose a closing tag'); assert.match(await p.inputValue('.typing'), /Rex/); await change(p, '<h2>What it needs', '<h2>What it needs</h2>'); await ticked(p, '100010');
-  const own = await open(TOOL); chosen = file(own, saved); await own.click('[data-do=open]'); await chosen; await own.waitForFunction(() => /open the lesson’s link/.test(document.body.textContent)); assert.match(await own.inputValue('.typing'), /Rex/); assert.equal(await own.locator('.step').count(), 0); assert.equal(await own.getAttribute('[data-do=to-lesson]', 'href'), '?lesson=code/site-builder/same-page-two-ways');
+  p = await open(); await p.waitForSelector('.step h2'); let chosen = file(p, saved); await fromFile(p, 'open'); await chosen; await ticked(p, '100000'); assert.equal(await title(p), 'Lose a closing tag'); assert.match(await p.inputValue('.typing'), /Rex/); await change(p, '<h2>What it needs', '<h2>What it needs</h2>'); await ticked(p, '100010');
+  const own = await open(TOOL); chosen = file(own, saved); await fromFile(own, 'open'); await chosen; await own.waitForFunction(() => /open the lesson’s link/.test(document.body.textContent)); assert.match(await own.inputValue('.typing'), /Rex/); assert.equal(await own.locator('.step').count(), 0); assert.equal(await own.getAttribute('[data-do=to-lesson]', 'href'), '?lesson=code/site-builder/same-page-two-ways');
   const again = async (t) => { const [d] = await Promise.all([t.waitForEvent('download'), t.click('[data-do=save]')]); return JSON.parse(readFileSync(await d.path(), 'utf8')).lesson; };
-  assert.equal((await again(own)).step, '6', 'saving it again here keeps the step and ticks'); await own.reload(); await own.waitForSelector('.typing'); assert.equal((await again(own)).step, '6', 'after a refresh too'); await own.click('[data-do=new]'); await own.click('.tile[data-add=heading]'); await own.keyboard.press('Escape'); assert.equal(await again(own), undefined, 'a new site isn’t from a lesson'); assert.equal(await own.locator('[data-do=to-lesson]').isVisible(), false);
-  const { lesson, ...plain } = JSON.parse(saved); chosen = file(p, JSON.stringify(plain)); await p.click('[data-do=open]'); await chosen; await p.waitForTimeout(300); assert.equal(await done(p), '100010', 'a file with no progress leaves the ticks alone'); assert.deepEqual([...p.errors, ...own.errors], []);
+  assert.equal((await again(own)).step, '6', 'saving it again here keeps the step and ticks'); await own.reload(); await own.waitForSelector('.typing'); assert.equal((await again(own)).step, '6', 'after a refresh too'); await fromFile(own, 'new'); await own.click('.tile[data-add=heading]'); await own.keyboard.press('Escape'); assert.equal(await again(own), undefined, 'a new site isn’t from a lesson'); assert.equal(await own.locator('[data-do=to-lesson]').isVisible(), false);
+  const { lesson, ...plain } = JSON.parse(saved); chosen = file(p, JSON.stringify(plain)); await fromFile(p, 'open'); await chosen; await p.waitForTimeout(300); assert.equal(await done(p), '100010', 'a file with no progress leaves the ticks alone'); assert.deepEqual([...p.errors, ...own.errors], []);
 });
 
 test('Move the list says so when the main heading isn’t Level 1 yet', async () => {

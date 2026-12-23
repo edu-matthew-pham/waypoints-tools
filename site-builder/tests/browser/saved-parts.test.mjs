@@ -2,6 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { fromFile } from './top-bar.mjs';
 import { readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -22,10 +23,10 @@ test('six 4.6 MB pictures: saved, then opened in another browser; a picture in a
     await p.click('.tile[data-add=image]'); const noise = Buffer.alloc(4.6e6, i); await chooser(p, () => p.click('[data-do=upload-picture]'), { name: `big-${i}.gif`, mimeType: 'image/gif', buffer: Buffer.concat([gif, noise]) }); await p.locator(`[data-remove-upload="big-${i}.gif"]`).waitFor();
   }
   const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=save]')]), path = await d.path(); assert.ok(statSync(path).size > 27e6);
-  const q = await open(); await chooser(q, () => q.click('[data-do=open]'), { name: 'my-site.site.zip', mimeType: 'application/zip', buffer: readFileSync(path) }); await says(q, /Opened/);
+  const q = await open(); await chooser(q, () => fromFile(q, 'open'), { name: 'my-site.site.zip', mimeType: 'application/zip', buffer: readFileSync(path) }); await says(q, /Opened/);
   await q.waitForFunction(() => { const l = [...document.querySelector('.sheet iframe').contentDocument.images]; return l.length === 6 && l.every((i) => i.complete); }); assert.deepEqual(await shown(q), Array(6).fill(true)); assert.deepEqual([...p.errors, ...q.errors], []);
   // 3: in a saved component, then nowhere on the page
-  await q.click('[data-do=new]'); await q.click('.tile[data-add=section]'); await q.click('[data-do=fold-all]'); await q.click('[role=treeitem][data-tag=p]'); await q.click('.tile[data-add=image]'); await chooser(q, () => q.click('[data-do=upload-picture]'), { name: 'dog.gif', mimeType: 'image/gif', buffer: gif }); await q.locator('[data-remove-upload="dog.gif"]').waitFor();
+  await fromFile(q, 'new'); await q.click('.tile[data-add=section]'); await q.click('[data-do=fold-all]'); await q.click('[role=treeitem][data-tag=p]'); await q.click('.tile[data-add=image]'); await chooser(q, () => q.click('[data-do=upload-picture]'), { name: 'dog.gif', mimeType: 'image/gif', buffer: gif }); await q.locator('[data-remove-upload="dog.gif"]').waitFor();
   await q.click('[role=treeitem][data-tag="section.text-section"]'); await q.click('[data-do=save-component]'); await q.keyboard.type('Pets'); await q.click('[data-do=save-component-confirm]'); await says(q, /Saved “Pets”/);
   await q.locator('[role=treeitem][data-tag^="section.text-section"]').click(); await q.keyboard.press('Delete'); await q.click('.tile[data-add=image]');
   await q.click('[data-remove-upload="dog.gif"]'); await says(q, /dog\.gif is part of “Pets”, saved in My components/); assert.equal(await q.locator('[data-remove-upload="dog.gif"]').count(), 1); assert.deepEqual(q.errors, []);

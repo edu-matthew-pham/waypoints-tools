@@ -5,7 +5,7 @@
 ## Where it's up to (23 Dec 2026)
 - **Done:** Built, tested, and merged as **0.32.0** (`src/core/levels.js`, `src/state.js`, `src/app.js`, `src/lesson-steps.js`, `src/ui/outline.js`, `src/ui/preview.js`, `src/ui/props.js`, `[data-slot=ai]`, `tests/levels.test.js`, `tests/browser/levels.test.mjs`).
 - **Next:** Add one `level:` line to each of the four lessons in `waypoints-tutorials` once the lesson changes settle.
-- **Change queued for the top-bar redesign:** Matthew missed the "Parts shown" switch beside Add, so it's moving to the top bar (like App Builder) as part of the top-bar redesign.
+- **Moved in 0.34.0:** the switch is in the top bar, as **Parts** (`site-builder-top-bar-plan.md`). Matthew missed it beside Add.
 
 **Why (Matthew):** a lesson link shows only what that lesson needs, and people move up over time.
 
@@ -25,8 +25,7 @@ On screen they go by name, not number. Each set adds to the one before.
 - **Events on a page** aren't built. When they are, they can go in Everything or get their own set.
 
 ## The switch
-- **Where:** on the Add heading's row, "Parts shown: Basics". It takes no extra height and nothing from the top bar. It isn't on typed pages, as it
-  changes nothing there.
+- **Where:** in the top bar, after Undo and Redo: "Parts: Basics". It stays on typed pages, so the bar doesn't jump.
 - **The lesson sets it:** `level: 2` beside `name: site-builder` in the lesson's `tool`, or `?level=2` in the address. Learners can still change it.
   `&lock=1` hides the switch.
 - **The plain address shows everything,** and so does New there. New in a lesson goes back to the lesson's set.
@@ -35,7 +34,6 @@ On screen they go by name, not number. Each set adds to the one before.
 | | App Builder | Site Builder |
 |---|---|---|
 | **Same** | A lesson link sets it, there's a switch, the plain address shows everything, `?level=` and `&lock=1`, and nothing already made is hidden or removed | The same |
-| **Different: place** | Top toolbar | Add's heading, as the top bar is nearly full |
 | **Different: name** | "L2: Conditions" | "Components", as "Level 1" is a heading's setting |
 | **Different: kept** | In the app's file | In the browser. Opening a site never changes what's offered, and the saved file stays the same |
 | **Left out for now** | A lesson can list its own exact blocks (`allow`) | No lesson needs it yet |
@@ -66,7 +64,7 @@ Lesson 4 shows less than Lesson 3, as the link gives only what's needed.
 | Four sets | Events on a page aren't built, so a set for them would be empty | Five sets, with one for behaviour |
 | Basics has six parts to add | Lesson 1 builds a page from parts as well as typing one | Basics as typed HTML only |
 | Names on screen, not numbers | "Level 1" is already a heading's setting | "L2: Components", as App Builder does |
-| The switch is on Add's row (for now; moving to the top bar in the top-bar redesign) | Shipped on Add's row because the top bar was nearly full; Matthew missed it there, so the top-bar redesign will move it to the top bar like App Builder | Leaving it beside Add permanently |
+| The switch is in the top bar (0.34.0; it was on Add's row in 0.32.0) | Matches App Builder, it changes more than Add, and Matthew missed it beside Add | Leaving it beside Add |
 | The set is kept in the browser | Opening a site never changes what's offered, and saved files stay the same | Keeping it in the saved file, as App Builder does |
 | Dragging is the same in every set | Dragging never makes a new row (only Put in a row does), so there's nothing to hide | Dragging side by side only from Layout |
 | Only a place for the AI button, at Everything | Same as App Builder | Building the button in this job |

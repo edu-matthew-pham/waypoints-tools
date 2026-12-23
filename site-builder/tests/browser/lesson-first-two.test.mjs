@@ -3,6 +3,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { fromFile } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -49,7 +50,7 @@ test('Lesson 1: from an empty page, a line at a time, to a saved page', async ()
 
   // The same browser: Lesson 2 opens with it. Another one: the example, until they open their file
   const q = await open(SECOND, { ctx: p.context() }); assert.match(await q.inputValue('.typing'), /My dog Biscuit<\/h1>\n<p>He is lazy/); assert.equal(await q.locator('.bring').count(), 0); assert.equal(await q.inputValue('.site-name'), 'Same page, two ways');
-  const r = await open(SECOND); assert.match(await r.textContent('.bring'), /isn’t in this browser/); const [c] = await Promise.all([r.waitForEvent('filechooser'), r.click('[data-do=open]')]); await c.setFiles(await d.path().then((path) => ({ name: 'mine.site.json', mimeType: 'application/json', buffer: readFileSync(path) })));
+  const r = await open(SECOND); assert.match(await r.textContent('.bring'), /isn’t in this browser/); const [c] = await Promise.all([r.waitForEvent('filechooser'), fromFile(r, 'open')]); await c.setFiles(await d.path().then((path) => ({ name: 'mine.site.json', mimeType: 'application/json', buffer: readFileSync(path) })));
   await r.waitForFunction(() => /He is lazy/.test(document.querySelector('.typing').value)); assert.equal(await r.locator('.bring').count(), 0); assert.doesNotMatch(await r.textContent('.message'), /from a lesson/); assert.equal((await sees(r))[1], 'Press + Page'); assert.deepEqual([...p.errors, ...q.errors, ...r.errors], []);
 });
 
@@ -75,7 +76,7 @@ test('the box sits under the words when they’re short, and stays in view when 
 
 test('saving, Preview and Style count only while their step is open, and turning the guide off hides every mark', async () => {
   const p = await open(FIRST); await p.fill('.typing', PAGE); await p.click('[data-do=preview]'); await p.click('[data-do=preview]'); await Promise.all([p.waitForEvent('download'), p.click('[data-do=save]')]); await step(p, 5); assert.equal((await sees(p))[2], '000');
-  await step(p, 4); assert.equal((await sees(p))[0], 'ring'); await p.click('[data-do=guide]'); assert.equal((await sees(p))[0], ''); await p.fill('.typing', PAGE.split('\n')[0]); await step(p, 4); assert.equal((await sees(p))[0], ''); await p.click('[data-do=guide]'); assert.equal((await sees(p))[0], 'ring'); assert.deepEqual(p.errors, []);
+  await step(p, 4); assert.equal((await sees(p))[0], 'ring'); await p.click('[data-do=guide]'); assert.equal((await sees(p))[0], ''); await p.fill('.typing', PAGE.split('\n').slice(0, 2).join('\n')); await step(p, 4); assert.equal((await sees(p))[0], ''); await p.click('[data-do=guide]'); assert.equal((await sees(p))[0], 'ring'); assert.deepEqual(p.errors, []);
 });
 
 test('A slip in their code: the panel says which, the ring moves to it, and Hint can show the line put right', async () => {
