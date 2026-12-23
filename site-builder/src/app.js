@@ -15,6 +15,7 @@ import { fileMenu, open, save, savedNote } from './ui/files.js';
 import { openShare } from './ui/share.js';
 import { startView } from './view-page.js';
 import { canShareByLink, decodeSite } from './core/share-link.js';
+import { want, wants } from './ui/end-tags.js';
 import { item, menuButton } from './ui/menu.js';
 import { applyLessonLevel, beginLesson, bringFrom, canRedo, canUndo, chooseSet, commit, hasSaved, inLesson, load, onChange, openShared, page, redo, say, setView, startAgain, startExample, state, undo, watchTabs } from './state.js';
 import { setChoices, shows } from './core/levels.js';
@@ -110,7 +111,7 @@ const LOOK = 'site-builder.reading';
 const LOOKS = [['', 'Standard'], ['large', 'Easier reading'], ['large cream', 'Easier reading, on cream']];
 const look = (v) => { document.documentElement.className = LOOKS.some(([k]) => k === v) ? v : ''; };
 const options = menuButton('options', 'Options', 'How Site Builder looks. It never changes your page.', () => [h('h2', {}, 'Text in Site Builder'),
-  ...LOOKS.map(([v, t]) => item({ role: 'menuitemradio', 'data-reading': v, 'aria-checked': String(document.documentElement.className === v), onclick: () => { look(v); try { localStorage.setItem(LOOK, v); } catch { /* this visit only */ } } }, t)),
+  ...LOOKS.map(([v, t]) => item({ role: 'menuitemradio', 'data-reading': v, 'aria-checked': String(document.documentElement.className === v), onclick: () => { look(v); try { localStorage.setItem(LOOK, v); } catch { /* this visit only */ } } }, t)), h('hr'), h('h2', {}, 'Typing HTML'), item({ role: 'menuitemcheckbox', 'data-do': 'end-tags', 'aria-checked': String(wants()), onclick: () => want(!wants()) }, 'Add end tags for me'),
   ...(tipsOffered() ? [h('hr'), h('h2', {}, 'Tips'),
     item({ role: 'menuitemcheckbox', 'data-do': 'toggle-tips', 'aria-checked': String(tipsOn()), onclick: () => setTipsOn(!tipsOn(), { quiet: true }) }, 'Show accessibility tips')] : [])], { atEnd: true });
 // Which parts and tools are offered (core/levels.js). It stays for a typed page, so nothing in the bar jumps
@@ -127,8 +128,8 @@ const create = menuButton('create', 'Create', 'Ways to start a site', () => [
   item({ 'data-do': 'templates', onclick: openTemplates }, h('span', {}, 'Templates'), h('small', {}, 'Finished sites to explore or change')),
   item({ 'data-do': 'ai', onclick: openAi }, h('span', {}, 'Create with text / AI'), h('small', {}, 'Describe a site, then paste the reply'))], { atEnd: true });
 const share = menuButton('share', 'Share', 'Share a link or export the finished website', () => [
-  item({ 'data-do': 'share-link', onclick: () => openShare({ onExport: exportSite, onSave: () => save() }) }, h('span', {}, 'Share by link…'), h('small', {}, 'One link to view, or open a copy')),
-  item({ 'data-do': 'export', onclick: exportSite }, h('span', {}, 'Export website'), h('small', {}, 'HTML, CSS and pictures, as a zip'))], { atEnd: true });
+  item({ 'data-do': 'share-link', title: 'One link to view, or open a copy', onclick: () => openShare({ onExport: exportSite, onSave: () => save() }) }, 'Share by link…'),
+  item({ 'data-do': 'export', title: 'The finished website: HTML, CSS and pictures, as a zip. It can’t be opened here again; use Save for that.', onclick: exportSite }, 'Export website')], { atEnd: true });
 share.querySelector('button').classList.add('main-button');
 app.append(
   h('header', { class: 'top' }, h('h1', {}, 'Site Builder'), h('span', { class: 'tag' }, 'prototype'), h('span', { class: 'version' }, VERSION), siteName,

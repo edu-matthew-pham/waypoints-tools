@@ -5,7 +5,7 @@ import { icon } from './icons.js';
 import { LAYOUTS, TYPES } from '../core/types.js';
 
 const PARTS = Object.fromEntries([...Object.entries(TYPES).filter(([, t]) => t.group).map(([k, t]) => [t.label, () => icon(k)]), ...Object.entries(LAYOUTS).map(([k, l]) => [l.label, () => icon('row', k)])]);
-const PLAIN = new Set(['Outline', 'Code', 'Preview', 'Back to editing', 'Full screen', 'Outlines', 'Boxes', 'Style', 'This page', 'Whole site', 'File', 'New', 'Open', 'Options', 'Templates', 'Save', 'Undo', 'Redo', 'Export website',
+const PLAIN = new Set(['Outline', 'Code', 'Preview', 'Back to editing', 'Full screen', 'Outlines', 'Boxes', 'Style', 'This page', 'Whole site', 'File', 'New', 'Open', 'Options', 'Templates', 'Save', 'Undo', 'Redo', 'Share', 'Export website',
   'Copy', 'Delete', '↑', '↓', '←', '→', 'Choose image…', 'Choose sound…', 'Start with an example', 'Write the HTML']);
 export function buttonLook(words) {
   const part = Object.hasOwn(PARTS, words) && PARTS[words];

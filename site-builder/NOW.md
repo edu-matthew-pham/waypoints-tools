@@ -11,8 +11,8 @@ this file to `main`. Pull first.
 ## Who's changing what
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
-| **Lesson 1 review** (Claude) | New Lessons 1 and 2 are on the tutorials `main`, not published. Next: steps that work in any order, plus what Matthew found trying them (list in `roadmap/site-builder-lesson-review.md`, waypoints-tutorials) | `site-builder-any-order`, in both repos | "Done" will mean the code is right. New messages for HTML slips. It also changes "Press Open" to **File**, then **Open**, in the lesson panel and the *Your page* teacher notes |
-| **AI and text** (Claude) | **Create with text / AI** is merged (0.35.0). Planned, not started: one prompt for a site with an app inside it (`plans/site-and-app-ai-plan.md`). *Suggested:* part 1 next, in `app-builder/` only | | **Templates is in a Create menu** when Parts is at Everything, outside lessons. In a lesson it's a button. Browser tests reach the menus with `tests/browser/top-bar.mjs` |
+| **Lesson 1 review** (Claude) | 0.36.2 and its lessons are **merged, not published**. Next: the three later lessons, with Matthew | New branch for each job | "Done" means the code is right, and is live while the step is open. End tags are added as they type, with a switch in **Options**. **Where could it go?** replaces **See in outline**. **Choose image…** is beside the code |
+| **AI and text** (Claude) | The site and app AI plan (`plans/site-and-app-ai-plan.md`): part 1 is merged (App Builder 2.8.9 to 2.9.1). Nothing in progress. Next: try the 2.9.1 prompt in ChatGPT with a new idea, then part 3 | | **Templates is in a Create menu** when Parts is at Everything, outside lessons. In a lesson it's a button. Browser tests reach the menus with `tests/browser/top-bar.mjs` |
 | **HTML to parts** (Gemini, was levels) | The converter and the note are built. Next: the button, joined up on 0.36.0 | `site-builder-html-to-parts` | It adds **Turn into parts** to a typed page's settings (`props.js`), and a note after it's used |
 | **Tips** (Gemini, was Safari) | **Accessibility tips** merged (0.36.0). Nothing in progress | | Foldable strip under Outline (focuses matching Settings box on click/Enter) + inline line in Settings, hidden in lessons unless `tips: true`, toggle in Options |
 | **Ticks for *What's inside a component?*** (paused) | Done, not merged | `site-builder-lessons-2-4-ticks` in waypoints-tutorials | Lessons are being redesigned. Read `roadmap/site-builder-lesson-review.md` there before writing or changing one |
@@ -23,10 +23,10 @@ this file to `main`. Pull first.
 1. ~~Lesson 1's tool changes (0.33.0), then its lessons.~~ Merged 23 Dec.
 2. ~~The top bar (0.34.0), then the words "Press **New**" in the other three lessons.~~ Merged 23 Dec.
 3. ~~Create with text / AI (0.35.0).~~ Merged 23 Dec.
-4. **Lesson 1's fixes,** then the lessons that go with them. Then one publish of the tutorials, when Matthew says so.
+4. ~~Lesson 1's fixes (0.36.2), then the lessons that go with them.~~ Merged 23 Dec. Then one publish of the tutorials, when Matthew says so.
 5. ~~Tips (0.36.0).~~ Merged 23 Dec.
 6. *Suggested, whichever is ready first:* sharing by link, HTML to parts. Each needs his yes.
-7. *Suggested:* the site and app AI plan. Parts 1 and 2 any time. Part 3 after HTML to parts, as both change Settings.
+7. *Suggested:* the site and app AI plan. ~~Part 2 (0.36.1)~~ merged 23 Dec. Part 1 any time; Part 3 after HTML to parts, as both change Settings.
 
 Whoever merges next takes the next version number.
 
@@ -43,6 +43,8 @@ Whoever merges next takes the next version number.
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again.
 
 ## Merged lately
+- **0.36.2:** lesson steps in any order, Done only when the code is right, end tags added as they type, and clearer messages for HTML slips.
+- **0.36.1:** AI text reader and prompt improvements (part 2 of `plans/site-and-app-ai-plan.md`): `Image: hills: words`, Navbar error message, duplicate-footer note, and prompt rules.
 - **0.36.0:** Accessibility tips under Outline and in Settings, hidden in lessons unless `tips: true`, with a toggle in **Options**.
 - **0.35.0:** Create with text / AI.
 - **0.34.0:** the top bar. New, Open and Recent are in **File**, easier reading is in **Options**, and Parts is in the bar.

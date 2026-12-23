@@ -648,7 +648,7 @@ test('writing: the letters sit exactly under the caret, keys, undo in steps, and
   const fits = () => p.evaluate(() => { const t = document.querySelector('.typing'), s = document.querySelector('.shade'); return Math.abs(t.scrollHeight - s.offsetHeight); });
   assert.ok(await fits() <= 1); await setReading(p, 'large'); assert.ok(await fits() <= 1); await setReading(p, '');
   await typing(p).press('Control+End'); await typing(p).press('Enter'); await p.keyboard.type('<b>x');
-  assert.match(await typing(p).inputValue(), /\n {2}<p>end<\/p>\n {2}<b>x$/);
+  assert.match(await typing(p).inputValue(), /\n {2}<p>end<\/p>\n {2}<b>x<\/b>$/, 'the end tag is added'); for (let i = 0; i < 4; i++) await p.keyboard.press('Delete');
   await p.click('.found button'); assert.match(await p.textContent('.found'), /Line 14 <b> is never closed/);
   assert.equal(await p.evaluate(() => { const t = document.querySelector('.typing'); return t.value.slice(t.selectionStart, t.selectionEnd); }), '  <b>x');
   assert.equal(await p.textContent('.row-line.look .n'), '14');

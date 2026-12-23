@@ -2,6 +2,7 @@
 // changed. The coloured text is drawn under a see-through text box laid exactly over it, so typing is the browser's own.
 import { h } from './dom.js';
 import { DESCRIBE, checkHtml, inShort } from '../core/check.js';
+import { added, enter, on as addsEnds, spare } from './end-tags.js';
 import { tagPairs } from '../core/tag-pairs.js';
 import { putPicture, putSound } from '../core/put-picture.js';
 import { isWritten, pageHtml, writtenAt } from '../core/generate.js';
@@ -32,7 +33,13 @@ function typed(e) {
   const now = Date.now();
   if (now - last > 1200 || e?.inputType === 'insertLineBreak' || /Paste|Cut|Drop/.test(e?.inputType || '')) burst++;
   last = now;
+  if (e?.inputType === 'insertText' && e.data?.endsWith('>') && box.selectionStart === box.selectionEnd && addsEnds()) endTag();
   commit(() => { page().html = box.value; }, { key: 'html' + burst });
+}
+// They've just typed a >. After an opening tag its end goes in after the caret; after an end tag that was already there, the spare one goes
+function endTag() {
+  const at = box.selectionStart, end = added(box.value, at), extra = end ? 0 : spare(box.value, at);
+  if (end) box.setRangeText(end, at, at, 'start'); else if (extra) box.setRangeText('', at, at + extra, 'start');
 }
 let leaving = false;
 function keys(e) {
@@ -41,7 +48,10 @@ function keys(e) {
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
   const { selectionStart: a, selectionEnd: b, value } = box, line = value.lastIndexOf('\n', a - 1) + 1;
   if (e.key === 'Enter') { // keep the indent of the line above
-    e.preventDefault(); insert('\n' + /^[ \t]*/.exec(value.slice(line, a))[0], a, b); burst++; return;
+    e.preventDefault(); const by = a === b && addsEnds() && enter(value, a);
+    if (by?.insert) { insert(by.insert, a, b); box.setSelectionRange(by.caret, by.caret); burst++; return; }
+    if (by) return insert('\n' + /^[ \t]*/.exec(value.slice(line, a))[0], by.to, by.to), burst++;
+    insert('\n' + /^[ \t]*/.exec(value.slice(line, a))[0], a, b); burst++; return;
   }
   if (e.key !== 'Tab' || out) return;
   e.preventDefault(); burst++;
@@ -86,8 +96,8 @@ export function renderWrite() {
   mark(); drawSpots(); lonely = []; markPairs();
   clearTimeout(wait); wait = setTimeout(check, another ? 0 : 700, !another); // not while they're half way through a tag
 }
-// The outline is read at the same time, so its mark, its notes and the messages here always agree. A mistake gets a way to the
-// outline only if it put something in the wrong place.
+// The outline is read at the same time, so its mark, its notes and the messages here always agree. A mistake that put something in the
+// wrong place gets help with where its end tag could go, right here where they'd type it. The outline has the same, and what got caught.
 let notes = new Map();
 export const checkNow = () => { clearTimeout(wait); check(); };
 // soon: leave out the line they're on, which may not be finished, and look again in a moment
@@ -121,14 +131,16 @@ function rangeOf({ from, to }) { // a tag over more than one line is marked on i
   const n = lineOf(from) - 1, start = box.value.lastIndexOf('\n', from - 1) + 1, end = box.value.indexOf('\n', from);
   return rangeAt(shade.children[n]?.querySelector('.t'), from - start, Math.min(to, end < 0 ? to : end) - start);
 }
+// Is anything wrong right now, on the line they're typing too? A step isn't done while there is
+export const isWrong = () => isWritten(page()) && checkHtml(page().html, (href) => followLink(state.project, page(), href).why || '', state.project.uploads, state.project.sounds).some((f) => !f.tip);
 // ---- The first real mistake, for a lesson's panel: { line, say, never?, at, now?, fixed? }, or null. now, fixed: their line, and the
 // line put right, each a list of [words, changed?], when there's only one likely way to mend it
 let onMistake = () => {};
 export const whenMistake = (fn) => { onMistake = fn; };
-export function mistake() {
+export function mistake(tips) { // tips: a <p> or <li> left open counts too
   if (!area || area.hidden || !isWritten(page()) || box.value !== page().html) return null;
-  const f = found.find((x) => !x.tip); if (!f) return null;
-  return { line: whichLine(f, writtenAt(page())[0]), say: f.text, never: f.never, at: f.at, short: inShort(f, box.value), ...mended(f) };
+  const f = found.find((x) => !x.tip) || (tips && found.find((x) => x.leftOpen)); if (!f) return null;
+  return { line: whichLine({ ...f, tip: false }, writtenAt(page())[0]), say: f.text, never: f.never, at: f.at, short: inShort(f, box.value), ...mended(f) };
 }
 function mended({ fix, line }) {
   const text = box.value, start = text.split('\n').slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0), end = text.indexOf('\n', start) < 0 ? text.length : text.indexOf('\n', start);
@@ -150,7 +162,7 @@ function mark() { const bad = new Set(found.filter((f) => !f.tip).flatMap((f) =>
 function show() {
   const from = writtenAt(page())[0];
   const items = found.filter((f) => !help || f.unclosed !== help.at).slice(0, MOST).map((f) => h('li', { class: f.tip ? 'tip' : '' }, h('button', { type: 'button', onclick: () => goTo(f.line) }, h('strong', {}, whichLine(f, from)), ' ', f.text),
-    notes.has(f.unclosed) && h('button', { type: 'button', class: 'see', 'data-do': 'see-outline', onclick: () => notes.get(f.unclosed)?.() }, 'See in outline')));
+    notes.get(f.unclosed) && h('button', { type: 'button', class: 'see', 'data-do': 'where-here', onclick: () => notes.get(f.unclosed)?.() }, 'Where could it go?')));
   if (help) items.unshift(h('li', { class: 'spots' }, help.say.map((s) => h('button', { type: 'button', disabled: !s.spot, onclick: () => goToSpot(s.spot) }, s.ask && h('strong', {}, s.ask), s.ask && ' ', s.text)), help.say[0].spot && h('p', { class: 'hint' }, 'Only a suggestion. You know what you meant.')));
   if (found.length > MOST) items.push(h('li', { class: 'hint' }, `And ${found.length - MOST} more. Fixing the first often clears others.`));
   if (!box.value.trim() && !inLesson) items.push(h('li', {}, h('button', { type: 'button', 'data-do': 'build-instead', onclick: () => commit(() => { delete page().html; }, { message: 'Build the page from parts, or write it after all.' }) }, 'Build this page from parts instead')));
@@ -205,7 +217,7 @@ export function codeSpot({ code, tag }) {
     const m = new RegExp(tag === 'img' ? '<img\\b[^>]*>' : `<${tag}\\b[^>]*>[\\s\\S]*?</${tag}>`, 'i').exec(text); if (!m || text.slice(m.index + m[0].length).trim()) return null;
     n = lineOf(m.index + m[0].length);
   } else {
-    const end = text.search(new RegExp(`</${tag}>`, 'i')), above = text.slice(0, Math.max(0, end)).trimEnd(); if (end < 0 || !/<\/li>$/i.test(above)) return null;
+    const end = text.search(new RegExp(`</${tag}>`, 'i')), above = text.slice(0, Math.max(0, end)).trimEnd(); if (end < 0 || !/<\/li>$/i.test(above) || /<li>\s*<\/li>$/i.test(above)) return null; // (an empty one is where they are)
     n = lineOf(above.length);
   }
   const r = shade.children[n]?.getBoundingClientRect();

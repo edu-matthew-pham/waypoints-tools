@@ -40,3 +40,8 @@ test('a slip in a new kind of check, or a question with nothing to ask, is named
   assert.throws(() => readCheck({ page: 'typed', needs: [{ did: 'dance', say: 'x' }] }), /“dance”/); assert.throws(() => readCheck({ page: 'typed', needs: [{ did: 'save', has: 'p', say: 'x' }] }), /has or changed/);
   assert.throws(() => readSteps('---\ntitle: T\n---\n\n## A\n\n```step\ntool: { name: site-builder, ask: 1 }\ncheck: { type: reflect, text: x }\n```\n\nHi', yaml), /needs a question/);
 });
+test('what a step uses names a step that’s there, and says which page it’s about', () => {
+  const lesson = (uses, check = '\n  check: { page: typed, needs: [{ open: h1, say: x }] }') => `---\ntitle: T\n---\n## One\n\n\`\`\`step\ntool: site-builder\n\`\`\`\n\nWords.\n\n## Two\n\n\`\`\`step\ntool:\n  name: site-builder\n  uses: [${uses}]${check}\n\`\`\`\n\nWords.\n`;
+  assert.deepEqual(readSteps(lesson('{ has: p, step: One, say: Needs it. }'), yaml).steps[1].uses, [{ has: 'p', step: 'One', say: 'Needs it.' }]);
+  assert.throws(() => readSteps(lesson('{ has: p, step: Won, say: x }'), yaml), /no step called/); assert.throws(() => readSteps(lesson('{ has: p, say: x }'), yaml), /says step/); assert.throws(() => readSteps(lesson('{ has: p, step: One, say: x }', ''), yaml), /needs a check/);
+});

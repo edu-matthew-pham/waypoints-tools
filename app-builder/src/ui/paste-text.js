@@ -2,19 +2,31 @@
 // paste an app written as event text (from the Text view, a lesson or an AI chat), press Read it, and if every line
 // reads, Make the app. A line that can't be read stops it. Lines written an old way still read, with a note and Fix
 // these. The app you had goes into Recent, as with New.
+// An app that reads is then tried (2.9.0, core/try-app.js): it only says Ready if nothing broke. It can still be made.
 // Built with text nodes only (the pasted text is shown back).
 import { h } from './dom.js';
 import { modal } from './sheet-dialogs.js';
 import { readEventText, applyFixes } from '../core/event-text-read.js';
-import { extractEmbedBlocks, formatErrorsForAi, attachEmbedPages } from '../core/ai-prompt.js';
+import { extractEmbedBlocks, formatErrorsForAi, formatProblemsForAi, attachEmbedPages } from '../core/ai-prompt.js';
+import { tryApp } from '../core/try-app.js';
 import { copyText } from './event-text-view.js';
 
 const count = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 function events(list) { let n = 0; for (const e of list || []) if (e.comment == null) n += 1 + events(e.children); return n; }
 
+const listed = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
+const some = (names) => (names.length > 4 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : listed(names));
+
+// What the try did, and what it couldn't: never that the app is right
+export function saysTried({ buttons, screens, others, untried, early }) {
+  const did = [buttons.pressed && (buttons.pressed === buttons.all ? (buttons.all === 1 ? 'pressed the button' : `pressed all ${buttons.all} buttons`) : `pressed ${buttons.pressed} of the ${buttons.all} buttons`), others && 'used the boxes, lists and other controls'].filter(Boolean);
+  const not = [buttons.missed.length && `didn’t find a way to press ${some(buttons.missed)}`, screens.missed.length && `didn’t find a way to get to ${some(screens.missed)}`, untried.length && `couldn’t try ${listed(untried)}`].filter(Boolean);
+  return `${did.length ? `I ${listed(did)}, and nothing broke.` : 'I opened it, and nothing broke.'}${not.length ? ` I ${listed(not)}.` : ''}${early ? ' It’s a big app, so I stopped early.' : ''} That doesn’t prove it does what you wanted, so try it yourself.`;
+}
+
 // Shared paste-and-validate panel reused by both openPasteText and the Create with AI dialog.
 export function buildPastePanel({ onMake, onDone }) {
-  let read = null;
+  let read = null, problems = [];
   let extractedEmbeds = [];
   let parsedText = '';
   const box = h('textarea', { class: 'paste-text', 'data-ab': 'paste-text', rows: 13, spellcheck: 'false', 'aria-label': 'Event text',
@@ -28,13 +40,19 @@ export function buildPastePanel({ onMake, onDone }) {
   const line = (cls, item, extra) => h('li', { class: cls },
     h('span', { class: 'paste-where' }, `Line ${item.line}`), ' ', h('code', {}, item.text.trim()), h('br'), item.message, extra || '');
 
+  // with something broken, sending it back is the button to press; making it is still there
+  const offer = () => {
+    makeBtn.textContent = problems.length ? 'Make it anyway' : 'Make the app';
+    makeBtn.classList.toggle('primary', !problems.length); copyErrBtn.classList.toggle('primary', !!problems.length);
+  };
+
   const show = () => {
     const raw = box.value;
     if (!raw.trim()) { out.replaceChildren(h('p', { class: 'muted' }, 'Paste some event text first.')); return; }
     const { text, embeds } = extractEmbedBlocks(raw);
     extractedEmbeds = embeds;
     parsedText = text;
-    read = readEventText(text);
+    read = readEventText(text); problems = [];
     const { project, errors, notes, uploads } = read;
     const parts = [];
     if (errors.length) {
@@ -44,7 +62,14 @@ export function buildPastePanel({ onMake, onDone }) {
       const objects = project.screens.reduce((n, s) => n + s.objects.length, 0);
       const evs = project.screens.reduce((n, s) => n + events(s.events), events(project.allScreens.events)) + project.functions.reduce((n, f) => n + events(f.events), 0);
       const embedNote = embeds.length ? ` and ${count(embeds.length, 'embedded HTML page')}` : '';
-      parts.push(h('p', { class: 'paste-ok' }, `Ready: “${project.name}”, with ${count(project.screens.length, 'screen')}, ${count(objects, 'object')}, ${count(evs, 'event')}${embedNote}.`));
+      attachEmbedPages(project, embeds);
+      const tried = tryApp(project);
+      problems = tried.problems.map((p) => ({ ...p, ...(read.lines[p.eventId ?? p.objectId] || {}) })).sort((a, b) => (a.line || 0) - (b.line || 0));
+      const what = `“${project.name}”, with ${count(project.screens.length, 'screen')}, ${count(objects, 'object')}, ${count(evs, 'event')}${embedNote}.`;
+      if (problems.length) {
+        parts.push(h('p', { class: 'paste-bad' }, `It reads, but ${problems.length === 1 ? 'something isn’t' : `${problems.length} things aren’t`} right yet. Fix ${problems.length === 1 ? 'it' : 'them'} in the box (or copy the errors back to your AI chat) and press Read it again.`),
+          h('ul', { class: 'paste-list' }, ...problems.map((p) => { const message = p.did ? `When ${p.did}: ${p.message}` : p.message; return p.line ? line('bad', { ...p, message }) : h('li', { class: 'bad' }, message); })));
+      } else parts.push(h('p', { class: 'paste-ok' }, `Ready: ${what}`), h('p', { class: 'muted', 'data-ab': 'paste-tried' }, saysTried(tried)));
     }
     if (notes.length) {
       parts.push(h('p', { class: 'muted' }, `${count(notes.length, 'line')} ${notes.length === 1 ? 'is' : 'are'} written an older way. ${notes.length === 1 ? 'It still works' : 'They still work'}; Fix these writes ${notes.length === 1 ? 'it' : 'them'} the new way.`),
@@ -57,7 +82,8 @@ export function buildPastePanel({ onMake, onDone }) {
     }
     out.replaceChildren(...parts);
     fixBtn.hidden = !raw.includes(parsedText) || !notes.some((n) => n.fix != null);
-    copyErrBtn.hidden = !errors.length;
+    copyErrBtn.hidden = !errors.length && !problems.length;
+    offer();
     copyErrBtn.textContent = 'Copy errors for AI';
     makeBtn.disabled = errors.length > 0;
   };
@@ -68,11 +94,11 @@ export function buildPastePanel({ onMake, onDone }) {
     show();
   });
   copyErrBtn.addEventListener('click', async () => {
-    if (!read?.errors?.length) return;
-    const ok = await copyText(formatErrorsForAi(read.errors, read.notes));
+    if (!read?.errors?.length && !problems.length) return;
+    const ok = await copyText(problems.length ? formatProblemsForAi(problems) : formatErrorsForAi(read.errors, read.notes));
     copyErrBtn.textContent = ok ? 'Copied errors' : 'Couldn’t copy';
   });
-  box.addEventListener('input', () => { read = null; extractedEmbeds = []; makeBtn.disabled = true; fixBtn.hidden = true; copyErrBtn.hidden = true; });
+  box.addEventListener('input', () => { read = null; problems = []; extractedEmbeds = []; makeBtn.disabled = true; offer(); fixBtn.hidden = true; copyErrBtn.hidden = true; });
   makeBtn.addEventListener('click', () => {
     if (!read || read.errors.length) return;
     attachEmbedPages(read.project, extractedEmbeds);

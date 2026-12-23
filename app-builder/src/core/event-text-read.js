@@ -293,6 +293,27 @@ export function matchLine(kind, line, names) {
   return { item: inOrder(best.t.entry, best.item), old: best.t.old, oldOp: best.oldOp, entry: best.t.entry };
 }
 
+// ---- slips worth a better answer ----
+
+// A line that can't be read, written the way AI chats and beginners often write it: say what to do instead, not only
+// that it's wrong. depth is how deep the event above the line is (1 for ##). → a message, or null
+const SHOWN = { shows: 'shows', source: 'shows', columns: 'columns', options: 'options', titleField: 'title field', bodyField: 'details field', pictureField: 'picture field', colourField: 'colour field' };
+function sayInstead(text, names, depth = 1) {
+  const because = 'It\'s a heading, not an action, and its actions go on the lines under it.';
+  if (/^#{2,}\s*\S/.test(text)) return `Take the - off this line. ${because}`;
+  if (/^else(\s+if\s.+)?$/i.test(text)) return `Write this as ${'#'.repeat(depth + 1)} ${text}, without the -. ${because}`;
+  const set = text.match(/^([A-Za-z_]\w*)\.(\w+)\s*=(?!=)/), object = set && names.objects.get(set[1]);
+  if (object && Object.hasOwn(SHOWN, set[2]) && !(object.vars || []).includes(set[2])) {
+    if (SHOWN[set[2]] !== 'shows') return `${set[1]}'s ${SHOWN[set[2]]} can't change while the app runs. Set it where ${set[1]} is made.`;
+    return `What ${set[1]} shows can't change while the app runs. To show only some rows of a table, use Filter ${set[1]}: "column" == value. Or let it show one list, and change what's in that list.`;
+  }
+  const filter = text.match(/^Filter\s+\w+\s*:\s*([A-Za-z_]\w*)\s*(?:==|!=|[<>]=?|contains\b)/i);
+  if (filter && Object.values(names.scope.tableFields).some((fields) => fields.includes(filter[1]))) return `Put the column's name in quotes: "${filter[1]}"`;
+  const sets = /[^=!<>]=[^=]/.test(text.replace(/"[^"]*"/g, '""')); // a = b sets something, however like a condition it reads
+  if (!sets && !matchLine('cond', text, names).error) return `Write this as ${'#'.repeat(depth + 2)} ${text}, without the -. ${because}`;
+  return null;
+}
+
 // ---- notes for old ways of writing values ----
 
 // item(L, n) → L[n], LoopIndex → index, ClickedItem → Results.clickedItem, LoopItem → item / row
@@ -535,6 +556,7 @@ function readObjects(project, screen, lines, res) {
     o = { name: m[1], kind: kw[1], instanceVars: [], instances: [inst] };
     readProps(o, inst, parts, l, res);
     screen.objects.push(o);
+    if (res.lines) res.lines[`${screen.id}\0${o.name}`] = { line: l.n, text: l.text };
     if (!inst._in) placeNew(screen, kw[1], size, inst);
   }
   // resolve `in: ParentName` container references after all objects on the screen are read
@@ -627,6 +649,7 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
       if (depth > stack.length) { err(`This heading has too many #: a sub-event has one more # than the event above it`); cur = null; continue; }
       const words = h[2].trim();
       const ev = { id: uid('e'), else: false, conds: [], actions: [], children: [] };
+      (res.lines ||= {})[ev.id] = { line: l.n, text: l.text };
       let condText = words;
       if (/^else$/i.test(words)) { ev.else = true; condText = ''; }
       else if (/^else if\s+/i.test(words)) { ev.else = true; condText = words.replace(/^else if\s+/i, ''); }
@@ -660,12 +683,13 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
     if (!cur) {
       if (!listFirst) { err(`This action has no event above it: start an event with ##`); continue; }
       cur = { id: uid('e'), else: false, conds: [], actions: [], children: [] };
+      (res.lines ||= {})[cur.id] = { line: l.n, text: l.text };
       top.push(cur);
       stack[0] = cur;
     }
     const body = t.replace(/^-\s*/, '');
     const r = readLine('act', body, names, loopContext(stack.slice(0, stack.indexOf(cur) + 1)));
-    if (r.error) { err(r.error); continue; }
+    if (r.error) { err(sayInstead(body, names, stack.indexOf(cur) + 1) || r.error); continue; }
     cur.actions.push(r.item);
     for (const n of r.notes) res.notes.push({ line: l.n, text: l.text, message: n, ...(r.fixed ? { fix: l.text.replace(body, r.fixed) } : {}) });
   }
@@ -715,7 +739,7 @@ function readLine(kind, text, names, ctx) {
 // ---- the whole app ----
 
 export function readEventText(text) {
-  const res = { errors: [], notes: [], uploads: [] };
+  const res = { errors: [], notes: [], uploads: [], lines: {} }; // lines: event id -> where it's written, for a problem found by trying the app
   const lines = String(text ?? '').replace(/\r\n?/g, '\n').split('\n').map((t, i) => ({ n: i + 1, text: t }))
     .filter((l) => !/^\s*```/.test(l.text) && l.text.trim() !== '---');
   const project = { version: POSITIONS_FROM, name: 'My app', device: 'web', features: { level: 4 }, variables: [], screens: [], allScreens: { events: [] }, functions: [], assets: [], sounds: [] };

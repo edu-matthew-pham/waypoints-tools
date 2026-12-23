@@ -46,5 +46,21 @@
     "theme": "light",
     "extensions": ["charts"],
     "allowEmbed": true
+  },
+  {
+    "id": "tool-finder",
+    "goal": "Help people choose what to borrow from a tool library. They pick a kind of job, see the tools for it, and tap one to add it to a borrow list. Three tools at most.",
+    "device": "web",
+    "theme": "light",
+    "extensions": [],
+    "allowEmbed": false
+  },
+  {
+    "id": "sponsorship",
+    "goal": "Work out how much a student could raise on a charity walk. They type the number of laps, then add each sponsor’s name and either an amount per lap or a set amount. It lists the sponsors, shows the total, and lets them remove a sponsor.",
+    "device": "web",
+    "theme": "light",
+    "extensions": [],
+    "allowEmbed": false
   }
 ]
