@@ -24,7 +24,7 @@ first. Later it should also suit experienced developers who want a quick prototy
 | `plans/site-builder-test-report-4.md` | Four faults and screenshots from a walkthrough; faults 2–4 fixed in 0.40.1. Exported forms (fault 1) await a decision |
 | `plans/site-builder-tips-plan.md` | Friendly accessibility tips under Outline and in Settings, hidden in lessons unless asked. Built in 0.36.0 |
 | `plans/site-builder-html-to-parts-plan.md` | Turning typed HTML into parts (one-way, DOM-equivalent, Custom HTML fallback + summary note). Built in 0.37.0 |
-| `plans/edit-an-app-plan.md` | Changing an app that's in a site. Step 1, leaving out what was typed, is built (0.39.1); Replace and Edit aren't |
+| `plans/edit-an-app-plan.md` | Changing an app that's in a site. Step 1 (0.39.1) and Step 2, Replace (0.41.0, `src/ui/app-field.js`), are built; Step 3 (Edit in App Builder) isn't |
 | `plans/site-builder-web-pictures-plan.md` | Pictures from the web (Pics4Learning & Openverse finder, web link pasting with required credit, Outline badge, `?web-pictures=` teacher setting, `#view=` opt-in). Built in 0.40.0 |
 | `plans/site-builder-share-link-plan.md` | Share menu (`Share by link…` + `Export website`), `#view=` read-only page, `#open=` copy/starter links. Built in 0.38.0 |
 | `WEBKIT-REPORT.md` (beside this file) | 0.29.0 tried in WebKit, the engine Safari uses |

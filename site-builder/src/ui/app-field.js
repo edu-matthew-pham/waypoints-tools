@@ -1,7 +1,7 @@
 // Settings UI for the App part (choosing, adding and removing embedded App Builder apps).
 import { h } from './dom.js';
 import { componentsUsing, pagesUsingApp } from '../core/generate.js';
-import { APP_DEVICES, appBySlug, appSlug } from '../core/apps.js';
+import { APP_DEVICES, appBySlug, appSlug, replaceApp } from '../core/apps.js';
 import { find } from '../core/tree.js';
 import { keep } from '../media.js';
 import { commit, page, say, state } from '../state.js';
@@ -46,6 +46,26 @@ export function appField({ id, label, value, area, renderProps }) {
     }, { message: `Added ${name} (apps/${slug}/index.html). ${left ? 'What was typed while running it was left out. It’s still in your app’s file.' : 'Press Preview to try it.'}` });
     renderProps(true);
   }, say);
+  const replaceExisting = (slug) => pickAppFile(async ({ name, device, dataUrl, size, left }) => {
+    const kept = await keep(dataUrl);
+    const before = appBySlug(state.project, slug);
+    if (!before) return;
+    const oldName = before.name;
+    const usedPages = pagesUsingApp(state.project, slug);
+    const usedComps = componentsUsing(state.project, { app: slug });
+    const who = oldName === name ? name : `${oldName} with ${name}`;
+    const whereParts = [];
+    if (usedPages.length > 1) whereParts.push(`on ${usedPages.length} pages`);
+    else if (usedPages.length === 1) whereParts.push(usedPages[0] === page() ? 'on this page' : `on ${usedPages[0].name}`);
+    if (usedComps.length) whereParts.push('in My components');
+    const where = whereParts.length ? ' ' + whereParts.join(' and ') : '';
+    const message = `Replaced ${who}${where}. ${left ? 'What was typed while running it was left out. It’s still in your app’s file. ' : ''}Undo brings the old one back.`;
+    commit(() => {
+      if (!appBySlug(state.project, slug)) return;
+      replaceApp(state.project, slug, { name, device, data: kept.data, size });
+    }, { message });
+    renderProps(true);
+  }, say);
   return h('fieldset', { class: 'field' }, h('legend', {}, label),
     h('div', { class: 'pictures-sub' }, 'Your apps'),
     h('div', { class: 'app-list' },
@@ -55,6 +75,8 @@ export function appField({ id, label, value, area, renderProps }) {
           h('span', { class: 'app-tile-body' },
             h('strong', {}, a.name),
             h('small', {}, `${APP_DEVICES[a.device] || 'Web'} · apps/${a.slug}`))),
-        h('button', { type: 'button', class: 'upload-remove', 'data-remove-app': a.slug, title: `Remove ${a.name}`, 'aria-label': `Remove ${a.name}`, onclick: removeApp(a) }, '×'))),
+        h('button', { type: 'button', class: 'upload-remove', 'data-remove-app': a.slug, title: `Remove ${a.name}`, 'aria-label': `Remove ${a.name}`, onclick: removeApp(a) }, '×'),
+        a.slug === value ? h('div', { class: 'app-tile-actions' },
+          h('button', { type: 'button', 'data-do': 'replace-app', 'data-replace-app': a.slug, onclick: () => replaceExisting(a.slug) }, 'Replace…')) : '')),
       h('button', { type: 'button', class: 'upload-add app-add', 'data-do': 'upload-app', onclick: chooseNew }, '+ Choose app file (.app.json, .app.zip, .html)')));
 }
