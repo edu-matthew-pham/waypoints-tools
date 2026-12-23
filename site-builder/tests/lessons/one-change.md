@@ -41,13 +41,13 @@ tool:
     with: new page
     needs:
       - { part: 1, made: new page, say: "Press + Page, above the page." }
-      - { part: 1, named: new page, say: "Name your new page About." }
+      - { part: 1, named: new page, name: About, say: "Name your new page About." }
       - { part: 2, has: section, class: hero, say: "Press Hero, so the page has something on it." }
       - { part: 3, did: style, say: "Press Style, above the page." }
       - { part: 3, changed: look, say: "Under Colours, on the right, choose different ones." }
   guide:
     - { part: 1, page: built, at: + Page, label: "Press + Page", until: [{ made: new page }] }
-    - { part: 1, page: built, at: [Page name, This page], label: "Name it About", until: [{ named: new page }] }
+    - { part: 1, page: built, at: [Page name, This page], label: "Name it About", until: [{ named: new page, name: About }] }
     - { part: 2, page: built, at: Add Hero, label: "Press Hero", until: done }
     - { part: 3, page: built, at: [Colours, Style], label: "Choose different colours", until: done }
 stage: run

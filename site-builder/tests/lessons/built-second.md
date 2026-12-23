@@ -25,10 +25,10 @@ tool:
     page: built
     needs:
       - { part: 1, made: page, say: "Press + Page, above your page." }
-      - { part: 2, named: page, say: "Give your new page its name." }
+      - { part: 2, named: page, name: Built, say: "Name your new page Built." }
   guide:
     - { part: 1, page: built, at: + Page, label: "Press + Page", until: made }
-    - { part: 2, page: built, at: [Page name, This page], label: "Name it Built", until: named }
+    - { part: 2, page: built, at: [Page name, This page], label: "Name it Built", until: [{ named: page, name: Built }] }
 stage: run
 insight: "Their typed page stays beside the new one, so the two can be compared all the way through."
 check: { type: reflect, text: "I have a new, empty page called Built." }
@@ -53,13 +53,15 @@ tool:
       - { part: 1, has: [h1, h2, h3], own: true, say: "Type your own words in the heading." }
       - { part: 2, has: p, say: "Next, your sentence." }
       - { part: 2, has: p, own: true, say: "Type your own sentence." }
-      - { part: 3, has: img, say: "Next, your picture." }
+      - { part: 3, has: img, say: "Press Image." }
+      - { part: 3, did: picture, say: "Choose your picture on the right." }
   guide:
     - { part: 1, page: built, at: Add Heading, label: "Press Heading", until: [{ has: [h1, h2, h3] }] }
     - { part: 1, page: built, at: Heading on the page, label: "Type your heading", until: [{ has: [h1, h2, h3], own: true }] }
     - { part: 2, page: built, at: Add Paragraph, label: "Press Paragraph", until: [{ has: p }] }
     - { part: 2, page: built, at: Paragraph on the page, label: "Type your sentence", until: [{ has: p, own: true }] }
     - { part: 3, page: built, at: Add Image, label: "Press Image", until: [{ has: img }] }
+    - { part: 3, page: built, at: Picture choices, label: "Choose your picture", until: done }
 stage: run
 insight: "Each button does in one press what took a line of typing, so the saving is obvious because they've done the work."
 hint:

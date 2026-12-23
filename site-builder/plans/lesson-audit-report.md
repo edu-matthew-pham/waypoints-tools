@@ -2,7 +2,7 @@
 
 ## Where it's up to
 
-Both routes completed. Waiting for Matthew to review the findings and decide what to address. No lesson or product changes, clips, merge or publish.
+Original audit: both routes completed. Matthew approved the fixes; see the follow-up below. No clips, merge or publish.
 
 All six lessons reached All done, including all 31 in-tool steps. No named control on the tested routes was unreachable. The biggest risks are a file learners cannot find and an experiment they can pass without performing.
 
@@ -45,3 +45,15 @@ Two other guide warnings cleared when following the instructions. In Lesson 3, o
 - Skipped ahead and returned before each of the 25 non-final steps. Fresh starts checked 10 prerequisite links and 24 unfinished-step links. Each opened its intended step. All three lessons expecting previous work offered an example when none was present.
 - Of the eight steps outside Site Builder, the export exercise was checked by reading the ZIP, changing the CSS in memory and rendering both files. The other seven involve choosing a topic, three predictions, planning on paper and two independent checks. The audit inventories these without grading them. The visitor question uses a simulated answer. This was not a trial with students.
 - The audit uses a representative path and selected alternatives. It does not test every possible page, order or browser. Guide checks sample settled states. An initial absence is reported for review. The self-test detected a changed label, an invisible guide and a broken return control.
+
+## Fixes (23 December, Matthew approved)
+
+- 1 and 4: exact About and Built names in the lesson checks and guides; wrong names stay incomplete.
+- 2: require the actual `heroo` class on a closed section, not merely the absence of `hero`.
+- 3: refer to spacing around the words, including on Editorial; the CSS example is explicitly illustrative.
+- 5: adding Image is not enough. Selecting a picture (even the default) completes the picture action.
+- 6 and 7: widen the lesson panel on larger screens, scroll to the current instruction when needed, and keep the guide label within the viewport. Long instructions may still need scrolling; the panel retains its status and navigation.
+
+The three updated lesson files need the compatible builder before publishing. Copies are included here as browser test fixtures. No clips or publish in this batch.
+
+Verification on top of 0.40.1: 200 unit tests and 17 lesson browser tests passed. The two alternate-name probes reported no findings. Tutorial validation and build passed, and the three pages opened in Chromium. A stand-alone Lesson 3 run finished all six steps with no tick or feedback issues; its longest instruction overflow was 157px, so long steps still need scrolling.

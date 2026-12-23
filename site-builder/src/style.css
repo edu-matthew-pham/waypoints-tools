@@ -31,7 +31,7 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .version, .saved { font-size: 0.929rem; color: var(--muted); }
 .version { margin-right: 10px; }
 /* A lesson's steps, beside the tool: on the left, or the right once they move it (.step-right). The dots are App Builder's, so the card is recognised */
-.lesson { --card: 280px; } .step-folded { --card: 40px; }
+.lesson { --card: clamp(280px, 26vw, 360px); } .step-folded { --card: 40px; }
 #app.lesson { grid-template-columns: var(--card) minmax(0, 35fr) minmax(0, 44fr) minmax(0, 21fr); } #app.lesson.step-right { grid-template-columns: minmax(0, 35fr) minmax(0, 44fr) minmax(0, 21fr) var(--card); }
 #app.lesson.by-hand:not(.step-folded) { grid-template-columns: var(--card) 35% minmax(0, 1fr); } #app.lesson.by-hand.step-right:not(.step-folded) { grid-template-columns: 35% minmax(0, 1fr) var(--card); } #app.lesson.by-hand:not(.step-folded) .right { display: none; }
 #app.lesson[data-view]:is([data-view=preview], [data-view=code]) { grid-template-columns: var(--card) minmax(0, 1fr); } #app.lesson.step-right[data-view]:is([data-view=preview], [data-view=code]) { grid-template-columns: minmax(0, 1fr) var(--card); }
@@ -64,7 +64,7 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .step .like-part { white-space: nowrap; } .step .like-part .icon { display: inline-flex; width: 24px; margin-right: 4px; vertical-align: middle; } .step .copy-code { float: right; margin: 4px 4px 0 6px; padding: 2px 9px; font-size: .87rem; }
 .step main + * { position: relative; } .step main + *::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 22px; background: linear-gradient(transparent, rgba(22, 32, 52, .17)); opacity: 0; pointer-events: none; transition: opacity .15s; } .step main.more + *::before { opacity: 1; }
 .step-news, .step .unseen { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.step ol { padding: 0; list-style: none; counter-reset: part; } .step ol[start='2'] { counter-reset: part 1; } .step ol[start='3'] { counter-reset: part 2; } .step ol[start='4'] { counter-reset: part 3; } .step ol[start='5'] { counter-reset: part 4; } .step ol > li { position: relative; counter-increment: part; margin-bottom: 11px; padding-left: 31px; line-height: 1.6; }
+.step ol { padding: 0; list-style: none; counter-reset: part; } .step ol[start='2'] { counter-reset: part 1; } .step ol[start='3'] { counter-reset: part 2; } .step ol[start='4'] { counter-reset: part 3; } .step ol[start='5'] { counter-reset: part 4; } .step ol > li { position: relative; counter-increment: part; margin-bottom: 11px; padding-left: 31px; line-height: 1.5; }
 .step ol > li::before { content: counter(part); position: absolute; left: 0; top: 1px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); font-weight: 700; font-size: .87rem; line-height: 22px; text-align: center; }
 .like-button { display: inline-flex; align-items: center; gap: 5px; padding: 0 7px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); font-weight: 500; white-space: nowrap; } .like-button.new { color: var(--accent); font-weight: 700; } .like-button .icon { width: 24px; margin-left: -3px; }
 .step pre mark { padding: 2px 3px; border: 2px solid #f59e0b; border-radius: 5px; background: #fff3d6; color: inherit; } .step li pre { margin: 6px 0 0; }

@@ -92,7 +92,10 @@ async function open(slug, ctx) {
   p.errors = [];
   p.on('pageerror', (e) => p.errors.push(e.message));
   await p.goto(site + '?tutorial=' + repo + slug + '/lesson.md');
-  await p.waitForSelector('.step .dots');
+  try { await p.waitForSelector('.step .dots', { timeout: 15000 }); } catch (e) {
+    const detail = await p.locator('.step').innerText({ timeout: 1000 }).catch(() => 'No lesson panel');
+    await p.close(); throw Error(`${e.message}\n${detail}\n${p.errors.join('; ')}`);
+  }
   return p;
 }
 const active = '.step .dots [aria-current=step]';
@@ -209,12 +212,9 @@ function learner(p, row, issue, session) {
       }
     },
     async heroColour() {
-      const colour = await frame
-        .locator('section.hero')
-        .first()
-        .evaluate((e) => getComputedStyle(e).backgroundColor);
-      if (colour === 'rgba(0, 0, 0, 0)')
-        await issue('result', 'Feedback refers to a colour behind the words but the banner is transparent', colour);
+      await click('', '[data-do=ask-1]');
+      const feedback = await p.textContent('.answer');
+      if (!/space around/i.test(feedback)) await issue('result', 'Feedback does not direct learners to spacing', feedback);
     },
     async incomplete() {
       await pause();
@@ -481,6 +481,7 @@ async function alternateNames(lesson) {
       await a.style();
       await a.pick('.looks.colours [value=night]');
       await a.home();
+      if (!(await p.locator('[data-do=ask-0]').count())) return; // expected: wrong name blocks the question
       await a.answer(0);
       await delay(p);
       await a.click('Share', '[data-do=share]');
@@ -609,7 +610,9 @@ async function walk(lesson, ctx) {
   } catch (e) {
     await issue('blocked', e.message.slice(0, 350));
   }
-  return { ctx: p?.context(), saved: session.saved };
+  const nextContext = p?.context() || ctx;
+  await p?.close(); // keep the project in localStorage, but not a running tab for each completed lesson
+  return { ctx: nextContext, saved: session.saved };
 }
 try {
   const selected = lessons.filter((l) => !arg('--lesson') || l.slug.includes(arg('--lesson')));

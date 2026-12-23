@@ -82,3 +82,26 @@ test('A mistake in a block never takes the rest of the page with it: while typin
     await p.locator('#panel-outline').click(); await p.locator('.tree [role=treeitem][data-tag="h1"]').click(); assert.equal(await p.locator('.props h2').textContent(), 'Heading'); assert.deepEqual(p.errors, []);
   } finally { await p.context().close(); }
 });
+
+test('renaming a page warns about a Custom HTML link in Settings and on export', async () => {
+  const p = await open();
+  try {
+    await p.click('[data-do=add-page]');
+    await p.fill('[name=page-name]', 'Trail');
+    await p.locator('.pages [data-page]').first().click();
+    await p.click('.tile[data-add=html]');
+    const html = '<a href="trail.html">Go</a>';
+    await p.fill('.props textarea[name=html]', html);
+    assert.match(await p.textContent('.block-check'), /No mistakes spotted/);
+    await p.locator('.pages [data-page]').nth(1).click();
+    await p.fill('[name=page-name]', 'Hills');
+    await p.locator('.pages [data-page]').first().click();
+    await p.click('.tree [data-tag="div.custom-html"]');
+    assert.equal(await p.inputValue('.props textarea[name=html]'), html);
+    assert.match(await p.textContent('.block-check'), /no file called trail\.html/i);
+    await Promise.all([p.waitForEvent('download'), fromShare(p, 'export')]);
+    assert.match(await p.textContent('[role=status]'), /One link won’t work: look on Home/);
+  } finally {
+    await p.context().close();
+  }
+});

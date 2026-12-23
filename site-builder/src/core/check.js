@@ -34,7 +34,7 @@ export const endsItself = (name) => VOID.has(name), mayStayOpen = (name) => OPTI
 const andList = (names) => names.join(', ').replace(/, ([^,]*)$/, ' and $1');
 const tag = (n) => `<${n}>`;
 
-export function checkHtml(html, link = () => '', uploads = [], sounds = [], webMode = DEFAULT_FREE_WEB_MODE) {
+export function checkHtml(html, link, uploads = [], sounds = [], webMode = DEFAULT_FREE_WEB_MODE) {
   const found = [], open = [], slipped = [], closed = [], told = new Set(); // open: tags waiting to be closed; closed: ones that were; slipped: ones closed by something round them; told: tips given
   const starts = [0]; for (let i = 0; i < html.length; i++) if (html[i] === '\n') starts.push(i + 1);
   const lineOf = (at) => { let a = 0, b = starts.length; while (b - a > 1) { const m = (a + b) >> 1; if (starts[m] <= at) a = m; else b = m; } return a + 1; };
@@ -166,6 +166,16 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = [], webM
   // A < with no tag name straight after it. Returns where to carry on from
   function odd(at) {
     const near = html.slice(at, at + 200), back = /^<[\\.,|]\/?\s*([a-z][a-z0-9]*)\s*>/i.exec(near), gap = /^<\s*(\/?)\s*([a-z][a-z0-9]*)[^<>]*>/i.exec(near);
+    const numericEnd = /^<\/[0-9][a-z0-9-]*\s*>/i.exec(near);
+    if (numericEnd) {
+      const end = at + numericEnd[0].length, top = open.at(-1);
+      const message = numericEnd[0] + ' isn’t a closing tag. Tag names start with a letter.';
+      if (top && !top.unknown) {
+        leftOpen(say(at, message + ' Did you mean </' + top.name + '>?'), top.at);
+        close(top.name, at, end);
+      } else say(at, message);
+      return end;
+    }
     if (back && KNOWN.has(back[1].toLowerCase())) {
       const name = back[1].toLowerCase(), f = say(at, near[1] === '\\' ? `The slash leans the other way in a closing tag: </${name}>, not ${back[0]}.` : `A closing tag needs a slash: </${name}>, not ${back[0]}.`), was = open.findLast((t) => t.name === name);
       sure(f, [at, at + back[0].length, `</${name}>`]); if (was) leftOpen(f, was.at);
@@ -251,8 +261,8 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = [], webM
     if (/^www\./i.test(to)) return say(at, `Web addresses need https:// at the front: href="https://${to}".`);
     if (marks.has(to)) return say(at, `To jump to a place on this page, add a #: href="#${to}".`);
     if (to[0] === '#' && (marks.has(to.slice(1)) || to === '#top')) return;
-    if (to[0] === '#' && to.length > 1 && marks.size) return say(at, `Nothing on this page has id="${to.slice(1)}", so this link won’t go anywhere. Add it to the heading you want: <h2 id="${to.slice(1)}">.`);
-    const why = link(href); if (why) say(at, why);
+    if (to[0] === '#' && to.length > 1 && marks.size && (!link || link(href))) return say(at, `Nothing on this page has id="${to.slice(1)}", so this link won’t go anywhere. Add it to the heading you want: <h2 id="${to.slice(1)}">.`);
+    const why = link?.(href); if (why) say(at, why);
   }
   function sound(at, t, name) {
     if (t.problem || (name === 'source' && !open.some((x) => x.name === 'audio'))) return;

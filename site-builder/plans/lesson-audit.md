@@ -2,7 +2,7 @@
 
 ## Where it's up to
 
-23 December 2026. Both walkthroughs finished on 0.40.0. Waiting for Matthew to review the [seven findings](lesson-audit-report.md) and decide what to address. No fixes, lesson edits, clips, merge or publish.
+23 December 2026. Both walkthroughs finished on 0.40.0. Matthew approved fixing the seven findings. Checks, lesson wording and guide changes are built and tested on top of 0.40.1 (200 unit tests, 17 lesson browser tests passed). The tutorial edits are on tutorials main (`c63103e`), not published. Long steps still scroll; the full skip walkthrough is being checked. Waiting for merge approval after verification. Clips stay separate.
 
 ## Audit the current lessons
 
