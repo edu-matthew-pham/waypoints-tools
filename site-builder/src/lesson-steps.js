@@ -23,7 +23,8 @@ export function readSteps(text, yaml) {
   const rawLevel = all.find((s) => s.tool.level !== undefined)?.tool.level;
   const level = rawLevel === undefined || rawLevel === null || rawLevel === '' ? null : readSet(rawLevel);
   if (rawLevel !== undefined && rawLevel !== null && rawLevel !== '' && level === null) throw new Error(`This lesson asks for level “${rawLevel}”, which isn’t 1 to 4.`);
-  return { title: String(l.meta.title || 'Lesson'), files: { ...files, ...l.files }, starter: String(all.find((s) => s.tool.starter)?.tool.starter || ''), from: String(all.find((s) => s.tool.from)?.tool.from || ''), level,
+  const tips = all.some((s) => s.tool.tips === true);
+  return { title: String(l.meta.title || 'Lesson'), files: { ...files, ...l.files }, starter: String(all.find((s) => s.tool.starter)?.tool.starter || ''), from: String(all.find((s) => s.tool.from)?.tool.from || ''), level, tips,
     steps: all.flatMap(({ n, title, body, config, tool }) => {
       const [lead, ...parts] = body.split(/^### /m);
       if (parts.length < 2) return [oneStep(String(n), title, body, config, tool)];

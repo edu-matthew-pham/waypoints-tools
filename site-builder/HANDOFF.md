@@ -9,7 +9,7 @@ A tool for making small websites from parts, where the HTML and CSS are always i
 Builder's sister tool: App Builder is for input, logic and data; Site Builder is for structure, pages and design. Beginners come
 first. Later it should also suit experienced developers who want a quick prototype.
 
-- **Live:** 0.35.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
+- **Live:** 0.36.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
 - **How it works:** `README.md`. **What each version added:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/site-builder/`. How to write one: `roadmap/site-builder-lessons.md` there.
 
@@ -21,6 +21,7 @@ first. Later it should also suit experienced developers who want a quick prototy
 | `plans/site-builder-design-text-plan.md` | Create with text / AI, and the text format. Built (0.35.0); one real AI reply tried (ChatGPT, 23 Dec 2026) |
 | `plans/site-builder-layout.md` | What goes where on the screen, and why. Built |
 | `plans/site-builder-test-report-3.md` | 18 problems found in 0.28.0, and what became of each |
+| `plans/site-builder-tips-plan.md` | Friendly accessibility tips under Outline and in Settings, hidden in lessons unless asked. Built in 0.36.0 |
 | `WEBKIT-REPORT.md` (beside this file) | 0.29.0 tried in WebKit, the engine Safari uses |
 
 ## How it's put together
@@ -168,7 +169,7 @@ The copies in `tests/lessons/` mean the tests don't need the internet. `type-you
 - Export with or without the explaining comments.
 - A place for an AI button, only at the fullest level. The button itself isn't planned yet.
 
-*Suggested next:* sharing by link, then accessibility tips (links and form boxes with no words, skipped heading levels), then a link from the tools
+*Suggested next:* sharing by link, then a link from the tools
 homepage once levels are in.
 
 **Small:** tinted sections, a `<main>` element, page description and language (always English now), page names in other alphabets, read aloud.
