@@ -3,7 +3,7 @@
 ## Where it's up to
 
 - **Done:** Drafted and checked both pages in desktop Chromium. Added a screenshot for each tester activity and explained the purpose of each lesson in the teacher page. Added clickable screenshots from lessons 1, 3 and 6, and updated both pages for Site Builder 0.43.0.
-- **Now:** Final checks on the branch, then wait for the full GitHub test run. Matthew has approved merging after a pass if main has only changed in notes.
+- **Now:** Finished. Both pages merged at b756d49 and published. All live links checked.
 - **Questions:** None.
 
 ## Pages
@@ -21,3 +21,5 @@
 
 - Tried Report a problem on the published 0.43.0 tool in desktop Chromium. Confirmed no request to Google while filling the local dialog. Open Google Form made a GET request with the selected details; the form was prefilled and Submit was available. No report was submitted. The pages explain this distinction.
 - Rebuilt 0.43.0 (no generated change), passed 204 unit tests, opened all six templates with pixel-identical gallery pictures, checked the AI sample, Save/Open, Share and Export, and opened the current six lesson sources. Re-captured the component screenshot and checked desktop and narrow layouts.
+
+- GitHub full Site Builder (51390465083) and App Builder (51390465069) runs passed on ce3c103. Main had changed only in NOW.md, which was preserved. Publish site run 51392693264 passed. The live pages match the checked files, all seven distinct links and the images and stylesheet work, and the first step of the linked live lesson ticks.
