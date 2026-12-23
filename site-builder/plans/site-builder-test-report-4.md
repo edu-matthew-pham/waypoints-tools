@@ -2,8 +2,8 @@
 
 ## Where it's up to
 
-- Done. Ran all seven journeys on 0.39.1. The exported form puts answers in the URL, a Custom HTML link broke after a page rename without an export warning, and switching Preview widths cleared the running app.
-- Now. Reproduced the faults below. Finishing the beginner notes and checking coverage.
+- Done. All seven journeys, four reproducible faults, beginner notes and screenshots. No permanent loss of saved work reproduced.
+- Now. Testing complete. Ready for review on this branch. No fixes or merge.
 - Waiting for Matthew. Nothing.
 
 Tested on 23 December 2026 from main at 248f23d. No fixes.
@@ -51,3 +51,50 @@ Tested on 23 December 2026 from main at 248f23d. No fixes.
 **Expected** the checker to identify the malformed closing tag. **Observed** it says “This works” and suggests adding a closing tag. Following that literally leaves the typo behind. Replacing the 2 cleared the tip. The browser still displayed Water.
 
 ![The malformed closing tag and the tip](report-4/tag.jpg)
+
+## Confusing, separate from faults
+
+### 5. A student can share the site and leave their latest work out of reach
+
+1. Start by writing Home in HTML. Include a heading, paragraph and a Back to top link. Choose Turn into parts. Add a Navbar and a paragraph saying “Meet at noon” on Home (parts).
+2. With the edited page selected, use Share → Share by link → Try the link. Also export and open index.html.
+
+**Expected as a beginner** to show someone the page I just edited, or at least give them a way to reach it.
+
+**Observed** both start on the original typed Home. Its only link goes back to the top. Home (parts) starts outside the menu and adding a navbar there doesn't put one on the typed original. The conversion note explains that it made a second page, but it's easy to miss what that means when sharing later. The work is safe. I found “Meet at noon” in the editable copy and by opening home-parts.html directly. A link from the original Home is needed for this example.
+
+![Edited page in the copy](report-4/parts.jpg)
+![What a visitor sees, with no route to the edited page](report-4/view.jpg)
+
+### 6. The name at the top and the browser tab disagree
+
+Rename a blank site Pine Club, add a navbar, export and open index.html. I expected Pine Club on the tab too. The navbar and download name changed, but the tab still said My site. This page → Browser tab → Change is a separate setting. A copied Shop page also kept the old template title when I renamed it Spring.
+
+### 7. A picture can rule out link sharing late in the task
+
+Add a gallery, upload a photo and try Share by link. I expected to send a link just as I could with the built-in pictures. Only then did I see the explanation that uploads and apps require files. The two file choices were clear. The surprise is finding out after building a site for someone else.
+
+### 8. Getting back to Add takes effort without a mouse
+
+Use Tab to reach Heading, press Enter, type and press Enter again. I expected another part to be close by. Focus moved to the heading in Outline. Tab led through page controls and Settings before cycling back to Add. On a portrait tablet, tapping Image after Gallery left the selected fourth image in Outline with its picture choices below the screen. A beginner has to scroll past the page to find them.
+
+## What I checked
+
+I served the checked-in Site Builder and App Builder locally. The version is from the handoff and roadmap. The visible heading says “prototype”. I used headless Chromium (reported 158.0.8127.0) at 1366 × 650 with Playwright driving clicks, typing, keyboard shortcuts, file choices and taps. I checked what the browser displayed, without calling the builders' internal functions or editing their data.
+
+| Journey | Result |
+| --- | --- |
+| Empty site | Pine Club had Home, Dates and Join us, a navbar, gallery with River, Forest, Coast and an uploaded flower photo, edited table, form, Playful style and Forest colours. Reserve a spot still worked after renaming Join to Join us. Removing an in-use photo was blocked. Switching pictures, removing the upload and undoing twice restored the photo. |
+| Write and convert | Fixed a malformed end tag, missing alt and a link to a missing file. Converted the corrected page, checked its heading ID and fragment link, added a navbar and paragraph, then recovered both pages from the shared copy. A paragraph with a line break stayed as Custom HTML with an explanation. |
+| Template | Started with Small business. Changed the site name, hero, style and colours. Renamed Shop, copied it, renamed the copy, added a form, table, gallery and footer, then deleted Visit. Thirteen Undos returned to Pine Club. Thirteen Redos restored the edited template and the same visible text on Spring. |
+| App | Imported the downloaded Practice tracker. Increment and Summary worked in Preview. From disk I also tried Back. See 3 for the reset. |
+| Save and recovery | Reload kept the site. Rebuilt the three-page example in a browser using download saves, saved a .site.zip, reloaded, chose New and opened the file. The photo and app worked. Opening an older .site.json then pressing Undo restored a newer paragraph. Reload during a paragraph edit also kept it. |
+| Share | Tested the link limitation separately. On a site without uploads, the shared paragraph link and navbar worked. With Blue Boat open in another tab, opened a copy of Fern Walk, then recovered Blue Boat and its “Only draft” heading from File → Recent. |
+| Export | Unzipped the full Pine Club website. Opened all three pages from disk, checked all four images, the site-name links, every navbar destination including current pages, the extra link, table, app and form. Separate exports verified 2 and 5. |
+| Keyboard and tablet | Keyboard only for site name, heading, navbar and adding and naming Walks. Emulated touch at 768 × 1024 for navbar, heading, gallery, changing the fourth picture, second page and table. Added the form at 1024 × 768. |
+
+## Limits
+
+No real students, physical tablet, on-screen keyboard, screen reader, Firefox or Safari. No live hosting, external message delivery, real form receiver, large projects, storage exhaustion or browser crash. I used the local share links. I did not test the native operating-system Save dialog or overwriting an existing file. For the download route I disabled Chromium's local file picker feature in a separate browser session. I tested one exported App Builder HTML app, not every app format or device feature. I did not retest guided lessons or repeat the open lesson and sound issues in report 3.
+
+The 196 Site Builder core tests passed. A separate build reproduced the checked-in page. Site Builder has no validate script. I did not run the full automated browser suite. No tutorial files, workflows or product files changed. Nothing needs publishing.
