@@ -3,10 +3,9 @@
 **Agreed by Matthew (23 Dec):** match Site Builder's three-group top bar, keep App Builder's blue brand bar, keep Save, Undo, Redo, Level and Share in view (Save, Undo and Redo as plain buttons; Share as the primary white button on the right), retire `⋯ More` (`top-overflow.js`) and wrap onto at most two lines on narrow screens (600 px and wider), and keep the menu helper local to App Builder.
 
 ## Where it's up to (23 Dec 2026)
-- **Done:** mock-ups approved; built on branch `app-builder-top-bar`, merged `main` (2.9.1) in, bumped to **2.9.2**, simplified **File** menu (one `Open…` and one `Save to…` hidden until saved), fixed `:focus-visible` highlight, added immediate hover/focus tooltip on saved status, rebuilt all generated files (`index.html`, `app-player.js`, `player-shell*.html`, `checker.mjs`, `guide/index.html`, `teachers.html`).
+- **Built and merged (2.9.2):** `app-builder-top-bar` merged into `main` (`src/ui/top-menu.js`, `src/app.js`, `src/style.css`, `src/ui/tutorial-panel.js`, retired `src/ui/top-overflow.js`, simplified **File** menu, `:focus-visible` fix, immediate hover/focus tooltip on saved status, updated guide/teachers/messages, rebuilt generated files, updated browser tests).
 - **Verified widths (Level 4):** 1920, 1366, 1280 → **1 line** (52 px); 760, 683, 600 → **2 lines** (78–88 px); 400 → **3 lines** (113 px). 0 px overflow and all three menus stay on screen at every width.
-- **Done (`waypoints-tutorials`):** lesson and teacher-note wording updates on branch `app-builder-top-bar-words` (left on its branch for now; `playground-appbuilder/` not updated yet).
-- **Next:** Matthew tries the 2.9.2 copy, then merge when he says go.
+- **Pending (`waypoints-tutorials`):** lesson and teacher-note wording updates are ready on branch `app-builder-top-bar-words` (to merge together with updating `playground-appbuilder/`).
 
 **Why:** App Builder had 16 controls in the top bar (some folded into `⋯ More`), giving everyday actions the same weight as once-per-project actions. Matching Site Builder's three groups means knowing one tool means knowing the other, and half-screen windows stay usable without a hidden overflow menu.
 
