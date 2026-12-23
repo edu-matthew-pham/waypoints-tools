@@ -3,7 +3,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { fromFile, setReading, readingNow } from './top-bar.mjs';
+import { fromCreate, fromFile, setReading, readingNow } from './top-bar.mjs';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -849,14 +849,14 @@ test('the Navbar tile, dragged anywhere, lands at the top; a second one isn’t 
 
 test('Templates: a window of finished sites; opening one keeps the site you had, and it’s an ordinary site', async () => {
   const p = await open({ example: true }); await p.click('.tile[data-add=heading]'); await p.keyboard.press('Escape'); // changed, so it’s theirs to keep
-  await p.click('[data-do=templates]'); assert.equal(await p.locator('.template').count(), 6); assert.match(await p.textContent('.window'), /goes into Recent/);
+  await fromCreate(p, 'templates'); assert.equal(await p.locator('.template').count(), 6); assert.match(await p.textContent('.window'), /goes into Recent/);
   await p.frameLocator('.thumb-page iframe >> nth=1').locator('h1', { hasText: 'Night Sky Club' }).waitFor();
   assert.ok(await p.evaluate(() => { const w = document.querySelector('.window'); return w.scrollWidth <= w.clientWidth; })); assert.ok((await p.locator('.top').boundingBox()).height < 60);
   await p.keyboard.press('Escape'); assert.equal(await p.isVisible('.window'), false); assert.match(await h1(p), /Bush Club/);
-  await p.click('[data-do=templates]'); await p.click('[data-template=portfolio]'); await says(p, /Opened the Portfolio template\. The site you had is in Recent/); assert.deepEqual(await tabs(p), ['*Home', 'Trail map', 'Reading corner', 'Planet game', 'About']);
+  await fromCreate(p, 'templates'); await p.click('[data-template=portfolio]'); await says(p, /Opened the Portfolio template\. The site you had is in Recent/); assert.deepEqual(await tabs(p), ['*Home', 'Trail map', 'Reading corner', 'Planet game', 'About']);
   await p.click('[data-do=preview]'); await clickIn(p, 'nav a >> nth=2'); assert.match(await h1(p), /About me/); await p.keyboard.press('Escape');
   await p.click('[data-do=undo]'); assert.match(await h1(p), /Bush Club/);
-  await fromFile(p, 'new'); await p.click('[data-do=templates]'); assert.doesNotMatch(await p.textContent('.window'), /Recent/); // nothing to keep
+  await fromFile(p, 'new'); await fromCreate(p, 'templates'); assert.doesNotMatch(await p.textContent('.window'), /Recent/); // nothing to keep
   assert.deepEqual(p.errors, []);
 });
 

@@ -4,6 +4,7 @@ import { h } from './dom.js';
 import { isWritten } from '../core/generate.js';
 import { page, setView, state } from '../state.js';
 import { mountOutline } from './outline.js';
+import { mountTips, renderTips } from './tips.js';
 import { mountCode, renderCode, show, showPickedCode } from './code.js';
 import { mountTypedOutline } from './typed-outline.js';
 import { checkNow } from './write.js';
@@ -25,7 +26,7 @@ export function mountPanels(area) {
   outline = h('div', { class: 'outline', id: 'outline-panel', role: 'tabpanel', 'aria-labelledby': 'panel-outline' });
   typed = h('div', { class: 'typed-outline', id: 'typed-outline-panel', role: 'tabpanel', 'aria-labelledby': 'panel-outline' });
   code = h('div', { class: 'codebox', id: 'code-panel', role: 'tabpanel', 'aria-labelledby': 'panel-code' });
-  mountOutline(area, outline); mountTypedOutline(typed); mountCode(code);
+  mountOutline(area, outline); mountTips(outline); mountTypedOutline(typed); mountCode(code);
   area.append(h('div', { class: 'panel-bar' }, bar, full), outline, typed, code);
 }
 function openTab(id) {
@@ -54,4 +55,4 @@ function showTab() {
   full.hidden = on !== 'code'; full.setAttribute('aria-pressed', String(big)); full.textContent = big ? 'Leave full screen' : 'Full screen'; full.title = big ? 'Back to the page and its settings (Escape)' : 'Only the code, as wide as the screen';
   if (on === 'code') showPickedCode(); // it can't be scrolled to while it's hidden
 }
-export function renderPanels() { renderCode(); if (!isWritten(page())) markOutline(false); showTab(); }
+export function renderPanels() { renderCode(); renderTips(); if (!isWritten(page())) markOutline(false); showTab(); }

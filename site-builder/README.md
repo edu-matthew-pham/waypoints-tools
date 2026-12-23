@@ -57,7 +57,8 @@ HTML blocks.
 - **While dragging,** blue and dashed is what's moving, green is where it lands, in the outline and the preview at once.
 - **The top bar** is for the whole site. **File** has New, Open, Save as (in Chrome and Edge, once there's a file to save beside) and the recent
   sites. **Save, Undo and Redo** are buttons. **Parts** sets how much is shown (`src/core/levels.js`). **Options** has easier reading: larger builder
-  text with more space, on cream if they like; it never changes the student's page. App Builder's bar will follow the same plan
+  text with more space, on cream if they like; it never changes the student's page. **Create** has Templates and Create with text / AI; where AI isn't
+  offered it's a plain Templates button. App Builder's bar will follow the same plan
   (`plans/site-builder-top-bar-plan.md`).
 - **Preview**, by the page tabs, shows the page as a visitor uses it, at full, tablet or phone width. **Full screen**, on the Code tab, shows only the code.
 - In the preview, dashed **outlines** show the containers (the button above turns them off), and **Boxes** shows computed margin, padding, content size and Grid/Flex tracks alongside a read-only **Box model (px)** diagram in Settings. Drag a container by its name, or point
@@ -88,6 +89,8 @@ HTML blocks.
     src/core/structure.js  what a browser makes of some HTML: what's inside what, and what a missing closing tag did
     src/core/structure-words.js  what that's called, and what to say where something was left open
     src/core/closing-spots.js  where a missing closing tag could go, for a student who asks: a suggestion, with its reason
+    src/core/site-text.js  a site as text, how each part is written, and the reader (site-text-read.js)
+    src/core/ai-prompt.js  the prompt to copy, made from the tool's own lists
     src/core/file.js       the editable file: writing it, and reading one back
     src/core/pictures.js   the built-in pictures (the ten newer ones are in drawings.js)
     src/state.js           the open project, what's picked, undo, autosave
@@ -104,7 +107,8 @@ HTML blocks.
     src/core/shared.js     the navbar and footer that every built page has
     src/ui/write.js        writing a page's HTML by hand
     src/ui/files.js        Save, and the File menu: New, Open, Save as and Recent
-    src/ui/menu.js         a button that opens a menu: File and Options
+    src/ui/menu.js         a button that opens a menu: File, Options and Create
+    src/ui/ai-window.js    Create with text / AI: the prompt, the reply, and a look before making it
     src/ui/drag.js         the one drag that Add, the outline and the preview share
     src/app.js             the page: top bar, and keeping the parts in step
     ../shared/zip.js       the zip writer, shared with App Builder
