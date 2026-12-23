@@ -2,7 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { page, openApp, close } from './helpers.mjs';
+import { page, openApp, close, clickTop } from './helpers.mjs';
 
 after(close);
 
@@ -48,7 +48,7 @@ test('Create with AI dialog: prompt preview, error copy loop, and building a Con
   await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await openApp(p);
 
-  await p.click("[data-ab='ai-create']");
+  await clickTop(p, 'ai-create');
   assert.match(await p.textContent('.ai-note'), /guide you step by step/i);
 
   await p.fill("[data-ab='ai-goal']", 'A simple score counter');
@@ -100,7 +100,7 @@ test('Unified Share & export: Link-only when locked, 3 tabs at Level 4, Spec dow
 
   // Unlocked Level 4 -> Build Score Counter, then test Share & export
   await openApp(p);
-  await p.click("[data-ab='ai-create']");
+  await clickTop(p, 'ai-create');
   await p.click("[data-ab='ai-tab-paste']");
   await p.fill("[data-ab='paste-text']", VALID_AI_REPLY);
   await p.click("[data-ab='paste-read']");
