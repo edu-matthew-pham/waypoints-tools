@@ -64,13 +64,13 @@ test('Lesson 2: the same page from parts, then what’s underneath, and a look',
 
   await next(p); assert.equal((await sees(p))[1], 'Open Code'); await p.click('#panel-code'); assert.equal((await sees(p))[2], '10'); await p.click('[data-do=ask-0]'); assert.equal((await sees(p))[3], DONE);
   await next(p); assert.equal((await sees(p))[1], 'Open Outline'); await p.click('#panel-outline'); await p.click('[data-do=ask-0]'); assert.equal((await sees(p))[3], DONE);
-  await next(p); assert.equal((await sees(p))[1], 'Press Style'); await p.click('[data-do=look]'); assert.deepEqual((await sees(p)).slice(0, 3), ['ring', 'Try Editorial', '10']); await p.check('.looks.style [value=editorial]', { force: true }); assert.equal((await sees(p))[3], DONE);
+  await next(p); assert.equal((await sees(p))[1], 'Press Style'); await p.click('[data-do=look]'); assert.deepEqual((await sees(p)).slice(0, 3), ['ring', 'Try Editorial', '100']); await p.check('.looks.style [value=editorial]', { force: true }); assert.match((await sees(p))[3], /Choose an answer/); await p.locator('.pages [data-page]').first().click(); await p.click('[data-do=ask-0]'); assert.equal((await sees(p))[3], DONE);
   await next(p); assert.deepEqual((await sees(p)).slice(0, 2), ['', '']); assert.equal(await p.locator('[name=step-done]').count(), 1, 'the free choice is theirs to tick'); assert.deepEqual(p.errors, []);
 });
 
 test('the box sits under the words when they’re short, and stays in view when they’re long', async () => {
   const p = await open(SECOND), gap = () => p.evaluate(() => { const b = (s) => document.querySelector('.step ' + s).getBoundingClientRect(), box = document.querySelector('.step .to-go, .step .tick').getBoundingClientRect(); return [box.top - b('.words').bottom, b('footer').bottom - innerHeight, b('main').scrollHeight]; });
-  await step(p, 6); const [under, foot] = await gap(); assert.ok(under >= 0 && under < 30, `straight under: ${under}`); assert.ok(Math.abs(foot) < 2);
+  await p.setViewportSize({ width: 1366, height: 800 }); await step(p, 6); const [under, foot] = await gap(); assert.ok(under >= 0 && under < 30, `straight under: ${under}`); assert.ok(Math.abs(foot) < 2);
   await p.setViewportSize({ width: 1366, height: 420 }); await step(p, 5); const m = await p.evaluate(() => { const main = document.querySelector('.step main'); return [main.scrollHeight > main.clientHeight, ...['.to-go', 'footer'].map((s) => document.querySelector('.step ' + s).getBoundingClientRect().bottom <= innerHeight + 1)]; }); assert.deepEqual(m, [true, true, true]); assert.deepEqual(p.errors, []);
 });
 

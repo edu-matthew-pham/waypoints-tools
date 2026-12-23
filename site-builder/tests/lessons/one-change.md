@@ -1,5 +1,5 @@
 ---
-order: 5
+order: 6
 unit: structure
 moveId: which-file-changes
 recipes: [page-wrapper]
@@ -26,52 +26,83 @@ check:
 
 A site has two pages, `index.html` and `about.html`, and one `style.css`. You choose new colours. Which files change?
 
-Answer the question below first. Then open <a href="https://tools.learningwaypoints.com/site-builder/?lesson=code/site-builder/one-change-whole-site" target="_blank" rel="noopener">Site Builder</a> (it opens in a new tab).
+Answer the question below first. Then open <a href="https://tools.learningwaypoints.com/site-builder/?lesson=code/site-builder/one-change-whole-site" target="_blank" rel="noopener">this lesson in Site Builder</a> (it opens in a new tab). It has Bush Club's site ready for you. Your own site stays as you left it.
 
 ## Change the colours
 
 ```step
-tool: site-builder
+tool:
+  name: site-builder
+  level: 2
+  starter: bush-club
+  ask: 4
+  check:
+    page: built
+    with: new page
+    needs:
+      - { part: 1, made: new page, say: "Press + Page, above the page." }
+      - { part: 1, named: new page, say: "Name your new page About." }
+      - { part: 2, has: section, class: hero, say: "Press Hero, so the page has something on it." }
+      - { part: 3, did: style, say: "Press Style, above the page." }
+      - { part: 3, changed: look, say: "Under Colours, on the right, choose different ones." }
+  guide:
+    - { part: 1, page: built, at: + Page, label: "Press + Page", until: [{ made: new page }] }
+    - { part: 1, page: built, at: [Page name, This page], label: "Name it About", until: [{ named: new page }] }
+    - { part: 2, page: built, at: Add Hero, label: "Press Hero", until: done }
+    - { part: 3, page: built, at: [Colours, Style], label: "Choose different colours", until: done }
 stage: run
-insight: "Adding a second page and changing the palette once shows both pages updating together while the HTML stays untouched."
-hint: "After pressing **+ Page**, type `About` in **Page name** on the right, then add a **Hero** from the left."
-check: { type: reflect, text: "Both pages changed, and I know which file did it." }
+insight: "One choice changes both pages. They see it happen before finding out which file did it."
+hint: "Press **Style**, then scroll down on the right, past the styles, to **Colours**."
+check:
+  type: question
+  q: "What happened to Home?"
+  options: ["It has the new colours too", "It still has the old colours", "It's empty now"]
+  answer: 0
+  shuffle: false
+  feedback: [null, "Click Home again, and look at its banner and button.", "Click Home, the first tab above the page."]
+  fault: logic
+  misconception: each-page-own-look
+  explain: "You changed the colours once, and both pages changed. So the colours can't be kept in either page."
 ```
 
-Add a second page, change the site's colours once, and see what updates.
+This is Bush Club's site. Give it a second page, then change the colours once.
 
-1. Press **File**, then **New**, then **Start with an example**.
-2. Press **+ Page**. In **Page name** on the right, rename it to `About`, then add a **Hero**.
-3. Press **Style**, scroll down to **Colours**, and choose a different palette.
-4. Read the message at the bottom, then switch between **Home** and **About**.
+1. Press **+ Page**. Name it `About`.
+2. Press **Hero**, so there's something on it.
+3. Press **Style**. Scroll down to **Colours**, on the right, and choose different ones.
+4. Click **Home**. What happened to it?
 
-## Behind the look
+## Find where the colours are
 
 ```step
-tool: site-builder
+tool:
+  name: site-builder
+  ask: 2
+  check:
+    page: built
+    needs:
+      - { part: 1, did: style.css, say: "Open Code, then click css/style.css." }
+  guide:
+    - { part: 1, page: built, at: ["style.css tab", Code tab], label: "Open Code, then css/style.css", until: done }
 stage: investigate
-insight: "Watching --primary change live in css/style.css connects the Style panel to the real CSS file both pages share."
-hint: "Click **Code** on the left, then click the **css/style.css** tab. Keep **Code** open when you press **Style** on the right."
-check: { type: reflect, text: "I saw --primary: change in css/style.css when I picked new colours." }
+insight: "Watching one line of style.css change as they choose colours joins the Style panel to the real file."
+hint: "Can't see the colours to choose from? Press **Style**, then scroll down on the right."
+check:
+  type: question
+  q: "Which part of that line changes?"
+  options: ["The code after --primary:", "The word --primary", "Nothing in this file changes"]
+  answer: 0
+  shuffle: false
+  feedback: [null, "Choose another colour, and read the line from the start. Which part is different?", "Scroll to the top of css/style.css. Look for --primary: while you choose."]
+  fault: logic
+  misconception: each-page-own-look
+  explain: "That code is the main colour. It's kept once, in style.css, and every page uses it."
 ```
 
-Each file has its own job. Watch `css/style.css` update live when you change the colours.
+The colours aren't in either page. They're in a file of their own, called `style.css`.
 
 1. Open **Code**, then click **css/style.css**.
-2. Find `--primary:` near the top.
-3. Press **Style**, scroll down to **Colours**, and pick another palette. Watch `--primary:` change in **Code**.
-
-| File | Its job |
-|---|---|
-| `index.html`, `about.html` | What's on each page, and in what order |
-| `css/style.css` | How everything looks |
-| `images/` | The pictures |
-
-Both pages have this line, so they share one look:
-
-```html
-<link rel="stylesheet" href="css/style.css">
-```
+2. Near the top, find the line that starts with `--primary:`. That's the main colour. Watch it while you choose different **Colours** on the right. Which part changes?
 
 ## Add one more card
 
@@ -82,9 +113,10 @@ tool:
   check:
     page: built
     needs:
-      - { part: 1, has: article, class: card, inside: div, count: 4, say: "In Outline, click a card, then press Copy." }
+      - { part: 1, has: article, class: card, inside: div, count: 4, say: "On Home, click a card in Outline, then press Copy." }
   guide:
-    - { part: 1, page: built, at: [Copy a card, Card in the outline], label: "Click a card, then Copy", until: done }
+    - { part: 1, page: built, at: Home tab, label: "Click Home", until: home }
+    - { part: 1, page: built, at: [Copy a card, Card in the outline, Card row in the outline, Outline tab], label: "In Outline, click a card, then Copy", until: done }
 stage: modify
 insight: "Every card shares the class card, so another one adds nothing to style.css. That's the point of a class."
 hint: "Can't see any cards in **Outline**? Click the small arrow beside **Card row**. Then click a **Card**, press **Copy**, and read the message at the bottom of the screen."
@@ -93,16 +125,17 @@ check:
   q: "You added a fourth card. What changed in style.css?"
   options: ["It gets new rules for the card", "Nothing changes in style.css", "The card rules repeat again"]
   answer: 1
-  feedback: ["Look at the message when you press Copy: it says no new CSS was added.", null, "All four cards share the class card, so one set of rules styles them all."]
+  shuffle: false
+  feedback: ["Look at the message when you press Copy. Does it say anything was added?", null, "Look at the message when you press Copy. Does it say anything was added?"]
   fault: logic
   misconception: copy-adds-style
   explain: "Nothing changes in style.css. All four cards have class=\"card\", so they share the same rules."
 ```
 
-Every card in the **Card row** on **Home** looks the same. Does another card need more CSS?
+The cards on **Home** all look the same, because they share a class, `card`. Does one more card need anything new in `style.css`?
 
-1. On **Home**, open **Outline**. Click one **Card** and press **Copy**.
-2. Read the message at the bottom. What changed in `style.css`?
+1. On **Home**, open **Outline**. Click one **Card**, then press **Copy**.
+2. Read the message at the bottom of the screen. What changed in `style.css`?
 
 ## Which file?
 
@@ -122,7 +155,15 @@ check:
   explain: "Content and order belong in the page's HTML. Colours, corners and look belong in style.css."
 ```
 
-For each change below, decide whether it belongs in the page's HTML or in `style.css`.
+Each file in a website has its own job:
+
+| File | Its job |
+|---|---|
+| `index.html`, `about.html` | What's on each page, and in what order |
+| `css/style.css` | How everything looks |
+| `images/` | The pictures |
+
+For each change below, choose the file it belongs in.
 
 ## Change it by hand
 
@@ -135,13 +176,11 @@ check: { type: reflect, text: "I changed --primary: to purple in css/style.css a
 
 See the same colour change work outside Site Builder, in the real files.
 
-1. Press **Export website** and unzip the folder.
+1. In Site Builder, press **Share**, then **Export website**. Unzip the folder.
 2. Open `index.html` in your browser.
 3. Open `css/style.css` in a text editor.
 4. Find `--primary:` near the top, change its colour to `purple` (keeping the `;` at the end), and save.
-5. Go back to your browser and refresh `index.html`, then open `about.html`.
-
-Which things changed on both pages?
+5. Go back to your browser and refresh `index.html`, then open `about.html`. Both have purple buttons now.
 
 ## The page with no look
 
@@ -154,13 +193,13 @@ check:
   q: "Which file does Sam need to fix, and why?"
   options: ["about.html: the link to style.css is spelt wrong", "style.css: the colours for about.html are missing", "index.html: it needs to pass its look to about.html"]
   answer: 0
-  feedback: [null, "Sam's home page looks right, so style.css must be working. Look closely at the filename in about.html.", "Pages don't pass colours to each other — each page links to style.css itself."]
+  feedback: [null, "Sam's home page looks right, so style.css must be working. Look closely at the filename in about.html.", "Pages don't pass colours to each other. Each page links to style.css itself."]
   fault: syntax
   misconception: each-page-own-look
   explain: "The home page looks right, so style.css is fine. The link in about.html says styles.css with an extra s, so the browser can't find css/style.css."
 ```
 
-Sam's home page (`index.html`) looks right, with colours and styled cards. The About page (`about.html`) shows plain black words on a white page, with no style at all.
+Every page has a line that says where to find its look. Sam's home page (`index.html`) looks right, with colours and styled cards. The About page (`about.html`) shows plain black words on a white page, with no style at all.
 
 Here is the top of `about.html`:
 

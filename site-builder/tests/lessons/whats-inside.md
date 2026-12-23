@@ -93,7 +93,9 @@ check:
   explain: "Three parts you already know. A component is ordinary elements inside one box."
 ```
 
-1. Find **Hero** in **Outline**. What's inside it?
+Your banner looks like one thing. The outline shows what it's made of.
+
+1. On your new page, open **Outline** and find **Hero**. What's inside it?
 
 ## Find its class
 
@@ -126,7 +128,7 @@ check:
 
 The hero is held together by a `<section>`. That's a box that groups things, like `<ul>` groups the things in your list.
 
-1. In **Outline**, click **Hero**. Then open **Code**.
+1. On your new page, click **Hero** in **Outline**. Then open **Code**.
 2. Find the line that starts with `<section`. What else is in that tag?
 
 ## Put yours in a box
@@ -266,7 +268,7 @@ The look comes from `style.css`. This is a simpler version of what it says about
 
 You'll change that file yourself in a later lesson. For now, what if your class doesn't match the name?
 
-1. On **Home**, change `hero` to `heroo`.
+1. On **Home**, in **Code**, change `hero` to `heroo`.
 2. Look at your page. What changed?
 3. Change it back to `hero`.
 

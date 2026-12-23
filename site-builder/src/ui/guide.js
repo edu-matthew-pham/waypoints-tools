@@ -26,7 +26,7 @@ export function guide(list, el, done = [], on = 0, wrong = null) { slip = list &
 const isKind = (p, kind) => isWritten(p) === (kind === 'typed');
 function over(g) {
   if (g.until === 'done') return finished.includes(g.part); // a guide with no parts lasts as long as its step
-  if (g.until === 'home') return isWritten(page());
+  if (g.until === 'home' || g.until === 'last page') return page() === state.project.pages.at(g.until === 'home' ? 0 : -1);
   const pages = state.project.pages.filter((p) => isKind(p, g.page));
   if (g.until === 'made') return pages.length > 0;
   if (g.until !== 'named' && !g.until.needs?.[0].named) return isSo(g.until);
@@ -41,7 +41,7 @@ function place() {
   ring.hidden = line.hidden = says.hidden = true; if (!parts) return;
   if (stale && !(now >= 0 && typing())) { stale = false; now = parts.findIndex((g) => !over(g)); if (now >= 0 && next && parts[now].part > next) now = -1; light(); }
   // (an end tag that's simply what comes next isn't a mistake yet: point at where the lesson says it goes, if it does)
-  const g = parts[now], spot = (!slip || slip.next) && g && (['made', 'home'].includes(g.until) || g.until.needs?.[0].made || isKind(page(), g.page)) && g.at.map(seen).find(Boolean);
+  const g = parts[now], spot = (!slip || slip.next) && g && (['made', 'home', 'last page'].includes(g.until) || g.until.needs?.[0].made || isKind(page(), g.page)) && g.at.map(seen).find(Boolean);
   if (slip && !spot) { // until it's mended, that's the place to look
     const s = Date.now() - changed < 500 ? null : mistakeSpot(slip.at), box = s && shown(s.el, s); if (!box) return;
     Object.assign(ring.style, { left: box.left - 4 + 'px', top: box.top - 3 + 'px', width: box.right - box.left + 8 + 'px', height: box.bottom - box.top + 6 + 'px' }); ring.hidden = false;

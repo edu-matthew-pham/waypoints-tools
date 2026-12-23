@@ -6,7 +6,7 @@
 //     - { part: 2, page: built, at: Heading on the page, label: Type your own words, until: [{ has: h1, own: true }] }
 // The one they're on is the first whose `until` isn't so yet.   part: which numbered part of the step to light.
 // page: the kind of page it's about, typed or built.   until: made (there is one), named (it has a name of its own, not Page 2), or a check's words without `say`
-// (lesson-checks.js), done: once the step's own check says that part is, or home: once the page they typed is the one that's open.   at: a place, by name, or a few to try in order: the first one that's on the screen is ringed.
+// (lesson-checks.js), done: once the step's own check says that part is, or home, last page: once that's the page that's open.   at: a place, by name, or a few to try in order: the first one that's on the screen is ringed.
 // label: a few words beside the ring, saying what to do there.
 // Be explicit: one thing at a time. Where finding the place is the thinking, leave the guide out instead of ringing a lot of things.
 import { readRules } from './lesson-checks.js';
@@ -27,6 +27,10 @@ export const PLACES = {
   'Banner sentence on the page': { first: 'section p' }, 'Banner button on the page': { first: 'section a' }, // whatever it says
   'Card heading on the page': { first: 'article h2' }, 'Card sentence on the page': { first: 'article p' }, // the first card's
   'Home tab': '.pages [data-page]', // the first one
+  'Last page tab': '.pages [data-page]:not(:has(~ [data-page]))',
+  'Page in the outline': '.tree [data-tag=body][aria-selected=false]',
+  Colours: '.props .looks.colours', 'style.css tab': '#tab-css',
+  'The button\'s link': '.props .field:has([name=href])',
   'Hero in the outline': '.tree [data-tag="section.hero"][aria-selected=false]', // until it's picked
   'Card row in the outline': '.tree [data-tag^="div.card-row"][aria-selected=false]',
   'Card in the outline': '.tree [data-tag="article.card"]',
@@ -65,6 +69,6 @@ export function readGuide(raw) {
     if (!at.length) wrong('each line says at');
     if (none !== undefined) wrong(`there’s no place called “${none}”`);
     if (!g.until) wrong('each line says until');
-    return { part: g.part, page: g.page, at, label: String(g.label || ''), until: ['made', 'named', 'done', 'home'].includes(g.until) ? g.until : { page: g.page, needs: readRules(g.until, wrong, false) } };
+    return { part: g.part, page: g.page, at, label: String(g.label || ''), until: ['made', 'named', 'done', 'home', 'last page'].includes(g.until) ? g.until : { page: g.page, needs: readRules(g.until, wrong, false) } };
   });
 }

@@ -1,12 +1,12 @@
 // A pretend student in the lessons after the first two (copies of them). What's inside a component?: a hero on a new page, one typed by hand on Home,
-// and a class spelt wrong. Improve a page: Bush Club's page, and its plan. One change, whole site: another card.
+// and a class spelt wrong. Improve a page: Bush Club's page, and its plan.
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
 
 const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8'), HTML = read('../../index.html'), TOOL = 'http://127.0.0.1:8127/site-builder/', REPO = 'https://raw.githubusercontent.com/edu-matthew-pham/waypoints-tutorials/main/content/code/site-builder/';
-const FILES = { 'whats-inside-a-component/lesson.md': read('../lessons/whats-inside.md'), 'improve-a-page/lesson.md': read('../lessons/improve-a-page.md'), 'one-change-whole-site/lesson.md': read('../lessons/one-change.md') }, PAGE = read('../lessons/built-second.html'), DONE = 'Done. Press Next when you’re ready.';
+const FILES = { 'whats-inside-a-component/lesson.md': read('../lessons/whats-inside.md'), 'improve-a-page/lesson.md': read('../lessons/improve-a-page.md') }, PAGE = read('../lessons/built-second.html'), DONE = 'Done. Press Next when you’re ready.';
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined }); after(() => browser.close());
 async function open(lesson = 'whats-inside-a-component') {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 650 } }); await ctx.route(TOOL + '**', (r) => r.fulfill({ contentType: 'text/html', body: HTML })); await ctx.route(REPO + '**', (r) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, contentType: 'text/plain', ...(r.request().url().endsWith('page.html') ? { body: PAGE } : FILES[r.request().url().slice(REPO.length)] ? { body: FILES[r.request().url().slice(REPO.length)] } : { status: 404, body: '' }) }));
@@ -50,9 +50,6 @@ test('skipping ahead: once the last step is done, it says what isn’t, with a w
 test('no site of theirs to bring: every step says whose this is, until they open their own', async () => {
   const p = await open(); assert.match(await p.textContent('.bring'), /^This is Bush Club’s site\. Yours isn’t in this browser/); assert.match(await p.inputValue('.typing'), /Bush Club/); await at(p, 4); assert.match(await p.locator('.bring').first().textContent(), /^This is Bush Club’s site/); await p.reload(); await p.waitForSelector('.step .dots'); assert.match(await p.locator('.bring').first().textContent(), /Bush Club/, 'after a refresh too');
   await p.click('[data-do=file]'); await p.click('[data-do=new]'); assert.doesNotMatch((await p.locator('.bring').allTextContents()).join(), /Bush Club/); assert.deepEqual(p.errors, []);
-});
-test('One change, whole site: a fourth card on the example', async () => {
-  const p = await open('one-change-whole-site'); await p.click('[data-do=file]'); await p.click('[data-do=new]'); await p.locator('.middle button', { hasText: 'Start with an example' }).click(); await p.waitForTimeout(400); const i = await p.$$eval('.dots button', (l) => l.findIndex((b) => b.title === 'Add one more card')); await at(p, i); assert.match(await left(p), /press Copy/); await p.click('#panel-outline'); const row = p.locator('.tree [data-tag="article.card"]').first(); if (!await row.count()) await p.locator('.tree [data-tag^="div.card-row"] .twist').click(); await row.click(); await p.click('[data-tool=copy]'); assert.match(await left(p), /Choose an answer/); await p.click('[data-do=ask-1]'); assert.match(await left(p), /^Done/); assert.deepEqual(p.errors, []);
 });
 
 test('Home and End go to the ends of the whole line, even where it wraps', async () => {

@@ -204,20 +204,3 @@ You're the new student again. Does the page help you now?
 1. Press **Preview** to see it as a visitor.
 2. Look for **where** the club meets. Which part tells you?
 3. Press **Save** to keep it.
-
-## Plan your own first
-
-```step
-stage: info
-insight: "Planning is a job of its own, and doesn't need the tool. The same questions work on paper for any page."
-check: { type: reflect, text: "I know the questions to answer before I build a page." }
-```
-
-You looked at a page, found what was missing, and used a plan to improve it. You can do the same for your own page. Answer these **on paper** first:
-
-1. Who is it for?
-2. What do they need to know first?
-3. What should they do next?
-4. What else would they ask?
-
-Then keep your plan beside you while you build.

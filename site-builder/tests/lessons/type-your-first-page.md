@@ -60,7 +60,7 @@ Type this, with your own topic in the middle:
 <h1>Your topic</h1>
 ```
 
-Look at the page as you type. Where do the tags go?
+Look at the page as you type. The tags don't show there, only your words.
 
 ## Add a sentence
 
@@ -215,6 +215,6 @@ check: { type: reflect, text: "I looked at my page as a visitor, then saved it."
 
 You've made a web page. This is how someone else would see it.
 
-1. Press **Preview**. Would they know what it's about?
+1. Press **Preview**, and read your page as if you'd never seen it.
 2. Press **Back to editing**.
 3. Press **Save** and keep the file. You'll use this page in the next lesson.

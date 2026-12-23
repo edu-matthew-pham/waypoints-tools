@@ -3,7 +3,8 @@
 //     name: site-builder
 //     check:
 //       page: typed                   which kind of page, whatever it's called: typed (the HTML is written by hand) or built
-//       with: { has: section, class: hero }   only a page with this counts (a site can have several pages of a kind)
+//       with: { has: section, class: hero }   only a page with this counts (a site can have several pages of a kind). with: new page: only ones added since
+//                                     the lesson began. with: last page: the one at the end of the tabs
 //       needs:                        all of these, in any order
 //         - { changed: h1, say: "The main heading still has its first words." }
 //         - { has: li, inside: ul, count: 4, say: "Your list needs one more item." }
@@ -18,7 +19,9 @@
 // closed: true: every one of them has its end tag, on a typed page. A browser forgives a missing </li>, but it isn't right.
 // described: true: for img on a typed page, each has words in its alt. (A picture that isn't there, or no src, is a mistake, and no step is done with one of those.)
 // open: the first of that tag has lost its end tag, on a typed page: for a step that takes one away to see what happens.
-// did: something done while the step is open, which the site can't show: preview, back (from Preview), save, code, outline, style, or card row (picked one).
+// did: something done while the step is open, which the site can't show: preview, back (from Preview), save, code, outline, style, card row or page picked (in the outline),
+//   last page (the one at the end of the tabs is open), or style.css (its code is).
+// linked: true: with has: a, only one that goes somewhere other than where a new button does.   finished: page: nothing on it still has the words it came with.
 // class: hero, not-class: hero: with has, only ones that have that class, or don't.
 // made: new page: one more page of that kind than the lesson started with.   named: new page: and all of them have names.
 // made: page, named: page: there's a page of that kind; it has a name of its own, not Page 2.   changed: look: another look for the site.
@@ -31,7 +34,7 @@ import { tagPairs } from './tag-pairs.js';
 import { STARTING_WORDS } from './types.js';
 
 const list = (v) => (v === undefined || v === null ? [] : [].concat(v).map(String));
-const WORDS = ['has', 'inside', 'outside', 'before', 'after', 'count', 'changed', 'own', 'closed', 'did', 'made', 'named', 'open', 'described', 'class', 'not-class', 'part', 'say'], KINDS = ['has', 'changed', 'did', 'made', 'named', 'open'], DID = ['preview', 'back', 'save', 'code', 'outline', 'style', 'card row'];
+const WORDS = ['has', 'inside', 'outside', 'before', 'after', 'count', 'changed', 'own', 'closed', 'did', 'made', 'named', 'open', 'described', 'class', 'not-class', 'linked', 'finished', 'part', 'say'], KINDS = ['has', 'changed', 'did', 'made', 'named', 'open', 'finished'], DID = ['preview', 'back', 'save', 'code', 'outline', 'style', 'card row', 'page picked', 'last page', 'style.css'];
 const THERE = new Set(['img', 'svg', 'iframe', 'audio', 'video', 'input', 'textarea', 'select', 'hr']); // there without words
 const PAGES = { typed: 'There isn’t a page typed as HTML here.', built: 'There isn’t a page made from parts yet.' };
 
@@ -42,7 +45,7 @@ export function readCheck(raw) {
   const rules = raw.needs ?? raw['in-order'], wrong = (what) => { throw new Error(`This lesson has a check Site Builder can’t read: ${what}.`); };
   if (!Object.hasOwn(PAGES, raw.page)) wrong('page is typed or built');
   if (!Array.isArray(rules) || !rules.length || (raw.needs && raw['in-order'])) wrong('it has one list, needs or in-order');
-  if (raw.with) readRules(raw.with, wrong, false);
+  if (raw.with && !['new page', 'last page'].includes(raw.with)) readRules(raw.with, wrong, false);
   return { page: raw.page, ...(raw.with ? { with: raw.with } : {}), [raw.needs ? 'needs' : 'order']: readRules(rules, wrong) };
 }
 // The parts of a check. says: each has a `say` (a guide's don't)
@@ -80,6 +83,7 @@ function stands(rule, all, start, { did, pages, looks, anywhere, before }) {
   if (rule.made) return { ok: pages.length > (rule.made === 'new page' ? before : 0), count: pages.length };
   if (rule.named) return { ok: rule.named === 'new page' ? pages.length > before && pages.every(hasName) : pages.some(hasName), count: 0 };
   if (rule.changed === 'look') return { ok: looks[0] !== looks[1], count: 0 };
+  if (rule.finished) return { ok: all.length > 0 && !all.some((x) => STARTING_WORDS.has(String(x.node.words ?? '').trim())), count: 0 };
   if (rule.open) return { ok: all.lost.has(rule.open), count: 0 };
   const first = (tags, from) => from.findIndex((x) => tags.includes(x.node.tag));
   if (rule.changed) {
@@ -88,7 +92,7 @@ function stands(rule, all, start, { did, pages, looks, anywhere, before }) {
   }
   const inside = list(rule.inside), outside = list(rule.outside), above = list(rule.before), below = list(rule.after), at = first(above.length ? above : below, all);
   if ((above.length || below.length) && at < 0) return { ok: false, count: 0 };
-  const found = all.filter((x, i) => list(rule.has).includes(x.node.tag) && full(x.node) && classed(x.node, rule) && (!rule.own || isOwn(x.node)) && (!rule.closed || (!x.node.unclosed && !all.lost.has(x.node.tag)))
+  const found = all.filter((x, i) => list(rule.has).includes(x.node.tag) && full(x.node) && classed(x.node, rule) && (!rule.own || isOwn(x.node)) && (!rule.linked || !['', '#', 'https://example.com'].includes(String(x.node.attrs?.href ?? ''))) && (!rule.closed || (!x.node.unclosed && !all.lost.has(x.node.tag)))
     && (anywhere || inside.length || !NOT_IN_HEADING.has(x.node.tag) || !x.within.some((w) => HEADINGS.includes(w.tag)))
     && (!inside.length || x.within.some((w) => inside.includes(w.tag))) && !x.within.some((w) => outside.includes(w.tag))
     && (!above.length || i < at) && (!below.length || i > at));
@@ -111,9 +115,9 @@ export function lacks(uses, page, { project, start, parse }) {
 export function lookAt(check, { project, start, parse, seen = 0, did = new Set(), anywhere = false }) {
   const mine = project.pages.filter((p) => check.page === 'any' || isWritten(p) === (check.page === 'typed'));
   const more = { did, anywhere, before: (start?.pages || []).filter((p) => isWritten(p) === (check.page === 'typed')).length, pages: mine, looks: [project, start].map((p) => JSON.stringify(p?.look)) }, first = (check.needs || check.order)[0] || {};
-  if (!mine.length) return { ok: false, seen, say: first.made ? first.say : PAGES[check.page], next: first.part, parts: [] };
+  if (!mine.length) return { ok: false, seen, say: first.made || check.with ? first.say : PAGES[check.page], next: first.part, parts: [] };
   const from = start?.pages.find((p) => isWritten(p) === (check.page === 'typed')), was = from ? everything(from, start, parse) : [];
-  const made = mine.map((p) => everything(p, project, parse)), pages = check.with ? made.filter((all) => met(check.with, all, was, more)) : made;
+  const made = mine.map((p) => everything(p, project, parse)), pages = check.with === 'new page' ? made.slice(more.before) : check.with === 'last page' ? made.slice(-1) : check.with ? made.filter((all) => met(check.with, all, was, more)) : made;
   if (!pages.length) return { ok: false, seen, say: String(first.say || ''), next: first.part, parts: [] };
   if (check.order) {
     while (seen < check.order.length && pages.some((all) => met(check.order[seen], all, was, more))) seen++;
