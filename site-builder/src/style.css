@@ -518,4 +518,18 @@ pre { margin: 0; flex: 1; min-height: 0; overflow: auto; padding: 6px 0; border-
 .tips-list button:hover, .tips-list button:focus-visible, .tips-list button.on { background: var(--pick-bg); color: var(--text); }
 .tips-list button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .tips-list b { color: var(--text); font-weight: 600; }
+
+/* Summary note after turning a typed page into built parts */
+.convert-box { margin-top: 8px; }
+.convert-note { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--radius); background: var(--bg); font-size: .929rem; line-height: 1.45; }
+.convert-note p { margin: 0 0 6px; }
+.convert-note .convert-title { font-weight: 700; color: var(--ink); }
+.convert-note .convert-sub { color: var(--muted); }
+.convert-note .convert-head { margin: 8px 0 4px; font-weight: 600; color: var(--ink); }
+.convert-list { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 4px; }
+.convert-list button { width: 100%; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); text-align: left; font-size: .929rem; line-height: 1.4; }
+.convert-list .convert-mistake button { border-color: #d9a441; background: #fff9eb; }
+.convert-list .convert-where { font-weight: 600; color: var(--ink); }
+.convert-list .convert-mistake .convert-where { color: #8a4b00; }
+.convert-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .prop-tip { margin: 0 0 10px; padding: 7px 9px; border-radius: 7px; background: var(--soft); border: 1px solid var(--line); font-size: .88rem; line-height: 1.4; color: var(--muted); display: flex; gap: 6px; align-items: flex-start; }

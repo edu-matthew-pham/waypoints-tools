@@ -4,7 +4,8 @@ import { componentsUsing, isWritten, pagesUsingApp, pagesUsingUpload } from '../
 import { APP_DEVICES, appBySlug, appSlug } from '../core/apps.js';
 import { pickAppFile } from './app-upload.js';
 import { blockChecks } from '../core/contain.js';
-import { brokenLinks, canMovePage, copyPage, followLink, linkPlaces, movePage, removePage, renamePage } from '../core/pages.js';
+import { addPage, brokenLinks, canMovePage, copyPage, followLink, linkPlaces, movePage, removePage, renamePage } from '../core/pages.js';
+import { htmlToParts } from '../core/html-to-parts.js';
 import { TYPES, describe, holds } from '../core/types.js';
 import { offers, shows } from '../core/levels.js';
 import { COMPONENT_ALIGNS, COMPONENT_BORDERS, COMPONENT_SURFACES, canSaveComponent, componentById, componentUsage, createComponent, deleteComponent, renameComponent } from '../core/components.js';
@@ -15,8 +16,9 @@ import { RICH, linksIn } from '../core/markdown.js';
 import { markKey, markdownHelp } from './format.js';
 import { footersReplaced } from '../core/shared.js';
 import { keep, pictureSrc } from '../media.js';
-import { commit, openSettings, page, pickedNode, say, state } from '../state.js';
-import { addNode } from './outline.js';
+import { clearConvertReport, commit, goToPage, openSettings, page, pick, pickedNode, say, setConvertReport, state } from '../state.js';
+import { addNode, focusPicked } from './outline.js';
+import { convertNote } from './convert-note.js';
 import { pickPicture } from './upload.js';
 import { choosePictureField } from './choose-picture.js';
 import { boxMetrics, boxesOn, onBoxesChange } from './preview.js';
@@ -214,7 +216,17 @@ export function renderProps(force = false) {
   if (!n) {
     area.dataset.page = '';
     const p = page(), home = p === state.project.pages[0], file = h('code', { class: 'file' }, p.file);
-    return area.replaceChildren(isWritten(p) ? choosePictureField() : '', isWritten(p) ? h('p', { class: 'about' }, 'You’re writing this page’s HTML. To build one from components instead, add another page.') : '',
+    const report = !isWritten(p) && state.convertReport?.pageId === p.id ? state.convertReport : null;
+    const note = report ? convertNote(report, {
+      onPick: (id) => { pick(id); focusPicked(); },
+      onBack: () => { if (state.project.pages.some((x) => x.id === report.fromId)) goToPage(report.fromId); },
+      onDismiss: () => { clearConvertReport(); renderProps(true); },
+    }) : '';
+    const convertBox = isWritten(p) && p.html.trim() && state.turnIntoParts ? h('div', { class: 'field convert-box' },
+      h('button', { type: 'button', 'data-do': 'turn-into-parts', onclick: () => turnPageIntoParts(p) }, 'Turn into parts'),
+      h('p', { class: 'hint' }, 'Makes a new built page and keeps this one.')) : '';
+    return area.replaceChildren(note, isWritten(p) ? choosePictureField() : '', isWritten(p) ? h('p', { class: 'about' }, 'You’re writing this page’s HTML. To build one from components instead, add another page.') : '',
+      convertBox,
       pageName(p, file), h('p', { class: 'hint file-line' }, 'File: ', file, home ? ', always the one a browser opens first' : ''), ...tabWords(p),
       home && state.project.pages.length === 1 ? '' : pageButtons(p, home),
       state.project.navbar ? inMenu(p, 'Show in the navbar’s menu') : '',
@@ -455,4 +467,23 @@ export function renderProps(force = false) {
     n.type === 'row' ? h('button', { 'data-do': 'unrow', onclick: () => commit(() => { state.picked = removeRow(page(), id)?.id ?? null; }, { message: 'Row removed. What was in it is stacked again.' }) }, 'Remove the row, keep what’s in it') : '',
     only && offers(state.set, only) ? h('button', { 'data-add': only, onclick: () => addNode(only) }, `Add ${/^[aeiou]/i.test(TYPES[only].label) ? 'an' : 'a'} ${TYPES[only].label.toLowerCase()}`) : '');
   syncPropTip(area, id);
+}
+
+function turnPageIntoParts(p) {
+  const res = htmlToParts(p.html, state.project, (t) => new DOMParser().parseFromString(t, 'text/html'));
+  let made = null;
+  commit(() => {
+    const at = state.project.pages.findIndex((x) => x.id === p.id);
+    made = addPage(state.project, `${p.name || 'Page'} (parts)`);
+    state.project.pages.splice(at + 1, 0, state.project.pages.pop());
+    made.menu = false;
+    made.children = res.children;
+    state.pageId = made.id;
+    state.picked = null;
+    state.settings = 'page';
+  }, { message: `Turned ${p.name || 'this page'} into parts. Undo removes the new page.` });
+  if (made) {
+    setConvertReport({ pageId: made.id, fromId: p.id, fromName: p.name || 'the typed page', ...res });
+    renderProps(true);
+  }
 }
