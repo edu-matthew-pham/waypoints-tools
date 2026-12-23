@@ -1,9 +1,9 @@
 # Report a problem
 
 ## Where it's up to
-- Done: both Options menus and the shared window, hidden behind the placeholder. Both builds, 199 site and 449 app unit tests passed. Opened the window and generated a link in each tool with a test form at 1366 × 650.
-- Now: browser regression tests for privacy, lesson guidance, blocked forms and offline copying.
-- Waiting for Matthew: a pre-filled Google Form link with a different sample in each box. This only blocks activation. School network check later.
+- Done: shared reporter, both Options menus and fresh builds. 199 site and 449 app unit tests passed. Seven new browser checks passed at 1366 × 650 using an intercepted form.
+- Now: checking the pushed HTML files and both GitHub test runs. No merge or publish.
+- Waiting for Matthew: a pre-filled Google Form link with the sample words below. This only blocks activation. School network check later.
 
 ## Decisions and evidence
 Use Options → Report a problem in both builders. A shared review window allows every detail to be removed. Open the pre-filled form in another tab for explicit submission. Opening already sends details to Google. Keep the window open for Copy report if blocked. Avoid direct submission because we cannot confirm delivery. In class, ask the teacher to send it.
@@ -16,3 +16,9 @@ Work is off by default. Warn about names and photos before including an editable
 All optional. No email collection, sign-in, file uploads or public results. Keep the linked sheet private.
 - Short answer: Tool, Version, Browser, Window size, Lesson, Step, Error code.
 - Paragraph: What were you trying to do?, What happened instead?, Last few things pressed, Link to your work.
+
+Use these exact answers in the pre-filled link, in question order as grouped above:
+- Short answers: `tool`, `version`, `browser`, `size`, `lesson`, `step`, `error`.
+- Paragraphs: `goal`, `result`, `recent`, `work`.
+
+Replace only the placeholder in `shared/report/model.js`, rebuild both tools and repeat the tests. Check the real form signed out and on a school network. In a locked App Builder step, Options offers just the report so keyboard users can reach it without changing other settings. The report is discarded when closed. A blocked tab leaves it open. If clipboard access fails the report is selected for manual copying.

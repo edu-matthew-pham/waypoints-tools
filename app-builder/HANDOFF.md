@@ -122,3 +122,6 @@ That repo's `CLAUDE.md` still says it has App Builder 2.3.0. Its `playground-app
 ## Out of date in the other docs
 - `README.md` › Not done yet: mostly built since. Check the code before starting anything on it.
 - `ROADMAP.md` › Suggested order: nearly all built.
+
+## Report a problem (branch only)
+Hidden until a complete pre-filled form is configured in `shared/report/model.js`. See `site-builder/plans/report-a-problem-plan.md` from the repo root. Run both builders’ tests after shared changes.

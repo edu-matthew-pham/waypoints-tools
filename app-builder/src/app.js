@@ -208,6 +208,8 @@ function renderTop() {
     ];
   });
   const optionsMenu = menuButton('options', 'Options', 'Screen size, Extensions, and For teachers', () => {
+    const reportItems = reportProblem ? [menuItem({ 'data-ab': 'report-problem', onclick: () => queueMicrotask(reportProblem) }, 'Report a problem')] : [];
+    if (reportProblem && document.body.classList.contains('tut-locked')) return reportItems;
     const extCount = enabledExtensions(S.project).length;
     const showExt = !S.locked && S.rf?.level >= 4;
     return [
@@ -225,7 +227,7 @@ function renderTop() {
         'data-ab': 'teachers', href: TEACHERS_HREF, target: '_blank', rel: 'noopener',
         title: 'For teachers: what App Builder is, example apps to open, and how students learn it',
       }, h('span', {}, 'For teachers'), h('small', {}, 'Examples and how students learn it'))] : []),
-      ...(reportProblem ? [menuItem({ 'data-ab': 'report-problem', onclick: () => queueMicrotask(reportProblem) }, 'Report a problem')] : []),
+      ...reportItems,
     ];
   }, { atEnd: true });
   const createMenu = S.locked ? '' : menuButton('create', 'Create', 'Templates, Tutorials, and Create with text / AI', () => [

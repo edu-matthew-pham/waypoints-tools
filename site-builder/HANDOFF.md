@@ -191,3 +191,6 @@ homepage once levels are in.
 - **`README.md`:** *Project format* says version 9 in its heading;
   it's 10. *Lessons beside the tool* says "card" for the lesson panel, and that part names are drawn as buttons; since 0.31.0 they have an icon only.
 - **`ROADMAP.md`:** *Next (v1)* and *Later* aren't in order. Use the list above.
+
+## Report a problem (branch only)
+Hidden until a complete pre-filled form is configured in `shared/report/model.js`. See `site-builder/plans/report-a-problem-plan.md` from the repo root. Run both builders’ tests after shared changes.
