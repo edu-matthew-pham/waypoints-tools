@@ -1,28 +1,18 @@
-# Report a problem: starting plan (23 Dec 2026)
-
-For Site Builder and App Builder, before a trial with other teachers and learners. Matthew's idea: reports that are easy to collate, so problems
-can be reproduced and fixed. **Not started.** Only the lines marked *agreed* are settled; the rest is suggested, to talk through first.
+# Report a problem
 
 ## Where it's up to
-- *Agreed:* reports go to a **Google Form**, with the answers in a private spreadsheet.
-- **When (suggested):** after tips, sharing by link and App Builder's new top bar are merged, and before the trial.
-- **Next:** try the open questions below, then a mock-up.
+- Done: measured links, tried signed-out prefill, showed both mock-ups.
+- Now: building the shared report and privacy tests on `report-a-problem`.
+- Waiting for Matthew: a pre-filled Google Form link with a different sample in each box. This only blocks activation. School network check later.
 
-## How it would work
-1. **Report a problem** is in the **Options** menu, the same in both tools.
-2. The person says what they were trying to do and what happened instead.
-3. The tool adds what's needed to reproduce it: version, browser, screen size, lesson and step, the last few buttons pressed, and any hidden error.
-4. They see all of it before anything is sent, and can take parts out.
-5. The form opens with the details filled in. They press Send there. **Copy report** is the backup if the form is blocked.
-6. An assistant groups repeats and reproduces each one in that version. Matthew decides what's fixed. Each fix gets a test.
+## Decisions and evidence
+Use Options → Report a problem in both builders. A shared review window allows every detail to be removed. Open the pre-filled form in another tab for explicit submission. Opening already sends details to Google. Keep the window open for Copy report if blocked. Avoid direct submission because we cannot confirm delivery. In class, ask the teacher to send it.
 
-## Keeping it private
-- Don't ask for names or emails, or include anything typed in a site or app, unless the person chooses to add their work.
-- In a class, the teacher sends the report.
-- Reports stay in the spreadsheet. This repo is public, so only a cleaned-up description of a problem goes here.
+Signed-out GETs with synthetic text on a public test form returned complete prefill data at 8,192 URL characters and HTTP 400 at 8,500. The rendered field stayed disabled in the isolated replay. No submission tested. Cap the final encoded URL at 7,000 for margin. Never truncate. Keep copying available. On 248f23d, all six site starters and 30 shareable app templates fitted with sample reports and decoded locally. Eleven app templates could not be shared by link.
 
-## Open questions
-- **How long can a filled-in form link be?** Test it. Keep the details short enough to fit.
-- **How does a copy of their work get there?** A form's own file upload needs a Google sign-in. A share link pasted in could do it for work without uploads.
-- **Does it work signed out,** and where forms are blocked?
-- **What's in "the last few buttons"?** Names of buttons and parts only, never words people typed.
+Work is off by default. Warn about names and photos before including an editable copy link or a pasted Drive or OneDrive link. File upload would require Google sign-in. No raw error messages, keystrokes, project labels or arbitrary URLs in diagnostics. Use fixed commands only, last six in memory. Share code so both tools enforce the same rules.
+
+## Google Form
+All optional. No email collection, sign-in, file uploads or public results. Keep the linked sheet private.
+- Short answer: Tool, Version, Browser, Window size, Lesson, Step, Error code.
+- Paragraph: What were you trying to do?, What happened instead?, Last few things pressed, Link to your work.
