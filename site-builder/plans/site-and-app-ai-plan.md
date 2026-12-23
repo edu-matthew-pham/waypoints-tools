@@ -4,7 +4,7 @@
 **Suggested, not settled:** everything else here, including the order of work.
 
 ## Where it's up to (23 Dec 2026)
-- **Part 1, App Builder's AI window:** merged (2.8.9, 2.9.0, 2.9.1, 2.9.3 and 2.9.4).
+- **Part 1, App Builder's AI window:** merged (2.8.9, 2.9.0, 2.9.1, 2.9.3, 2.9.4, 2.9.5 and 2.9.6).
 - **Part 2, Site Builder's reader and prompt:** merged by another chat (0.36.1).
 - **Stopped here, on Matthew's say.** Nothing is in progress. Next, when he asks: test the new target below, then part 3.
 
@@ -25,13 +25,18 @@ ChatGPT's quick model, new chats, one reply each:
 | Book swap | 2.9.1's | Stopped before its last function; claimed the wrong book | Not tried |
 | Book swap | 2.9.1's again | 2 lines not read; wrong book; search and All didn't work | Not tried |
 | Book swap | 2.9.3's | 3 lines not read; no way to choose a book, so none could be claimed | Not tried |
+| Book swap | 2.9.4's, with the testing instructions | Worked, Matthew says, but everything in its tabs was cut off. 2.9.5 fixes that when it reads the reply | Not needed |
 
-- **None worked as it came, and neither of the two repairs worked.** Both repairs were made from older messages, before the window could say why.
-- **The new target hasn't been tested.** 2.9.4's messages point at the causes of most of these, but no AI has been sent them, and none has seen 2.9.4's prompt.
+- **None of the first six worked as it came, and neither of the two repairs worked.** Both repairs were made from older messages, before the window could say why.
+- **The new target hasn't been tested.** 2.9.4's messages point at the causes of most of these, but no AI has been sent them, so whether one repair is enough isn't known.
 - **Claude Haiku,** 2.9.1's prompt, four ideas, one reply each: all passed the check. Three were also used by hand, and worked. The four runs used about 500,000 tokens, so pasting into a chat by hand is far cheaper.
 - **What the window still can't tell:** a wrong sum, a message that makes no sense, or a feature that was never written. It does mention cards that do nothing when chosen.
 
-The replies are in `app-builder/tests/evals/replies/` (`run5` to `run9`).
+- **Since 2.9.6** the prompt offers every extension and asks the AI to test the app if it can run code. Haiku, with no way to run code, answered five ideas: all passed
+  the check, and only the one that asked for a chart used an extension. ChatGPT hasn't been tried with it.
+- **Not known:** whether the testing instructions make apps better. There's one good ChatGPT reply with them, and it isn't recorded whether it ran the checker.
+
+The replies are in `app-builder/tests/evals/replies/` (`run5` to `run11`).
 
 ## One idea for later: start from the closest template
 Not agreed or planned. Pick the template nearest to the idea, and ask the AI to change it, not write an app from nothing. The template already

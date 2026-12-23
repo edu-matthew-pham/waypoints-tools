@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 23 Dec 2026, 5:18 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 23 Dec 2026, 5:26 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -11,13 +11,15 @@ this file to `main`. Pull first.
 ## Who's changing what
 On `main`: Site Builder 0.40.0, App Builder 2.9.6.
 
+**Paused, 23 Dec, 5:25 pm:** the three ChatGPT chats have reached their 5-hour limit. They carry on in the same chats when it resets, so leave their branches alone.
+
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
-| **AI and text** (Claude) | App Builder 2.9.6 merged (it includes 2.9.5): **Read it** finds what's cut off, and people only type an idea and press **Copy prompt**. **Next:** Replace, step 2 of `plans/edit-an-app-plan.md` | | Replace will move the App part's settings from `props.js` to `src/ui/app-field.js`. The App Builder prompt isn't being tuned any more (`plans/site-and-app-ai-plan.md`) |
+| **AI and text** (Claude, finished; ChatGPT takes over) | App Builder 2.9.6 merged (it includes 2.9.5). **Next:** Replace, step 2 of `plans/edit-an-app-plan.md`, once Pictures from the web is merged. Not started, and there's no branch | | Replace will move the App part's settings from `props.js` to `src/ui/app-field.js`. The App Builder prompt isn't being tuned any more (`plans/site-and-app-ai-plan.md`) |
 | **Pictures from the web** (Gemini) | **Pictures from the web** merged (0.40.0). Nothing in progress | | **Find a picture online** (Pics4Learning & Openverse) + **Or paste a web address** in Choose image and Settings; `<figure class="picture-credit">` + `<figcaption>`; Outline `"from the web"` badge; `?web-pictures=off|approved|any`; `#view=` trust warning + opt-in. Saved format v11 |
 | **Lesson audit** (ChatGPT) | Under way (Matthew, 23 Dec, 5:10 pm). The plan is `plans/lesson-audit.md` on its branch: a script that checks every lesson can be done. Clips later, after Matthew sees a sample | `site-builder-lesson-audit` | New files only. It doesn't edit lessons. Its branch also adds a row to this page, which clashes: keep this row |
-| **Using it as a person would** (ChatGPT) | Testing the features together. Report only, no fixes: `plans/site-builder-test-report-4.md`. All seven journeys are run (0.39.1); it's writing up what it found | `site-builder-test-report-4` | The orchestrator shares out what it finds |
-| **Report a problem** (ChatGPT) | Both tools, sent to a Google Form. Link tests and mock-ups are done, and it's building the shared report (`plans/report-a-problem-plan.md` on its branch). Turning it on waits for Matthew's Google Form link | `report-a-problem` | Adds a line to **Options** in both tools, and small changes to both `app.js` files |
+| **Using it as a person would** (ChatGPT) | Testing the features together. Report only, no fixes: `plans/site-builder-test-report-4.md`. The report is finished: four faults, nothing lost, and four confusing things. Fixing faults 2, 3 and 4 has only just started. Fault 1 (the exported form) is Matthew's choice, so nothing is built for it | `site-builder-test-report-4`, `site-builder-report-4-fixes` | The fixes would touch `check.js`, `preview.js` and maybe `generate.js`, which Pictures from the web also changes |
+| **Report a problem** (ChatGPT) | Both tools, sent to a Google Form. Built, and being tested on GitHub (`plans/report-a-problem-plan.md` on its branch). Turning it on waits for Matthew's Google Form link | `report-a-problem` | Adds a line to **Options** in both tools, and small changes to both `app.js` files |
 
 **Finished, nothing in progress:** the lesson review (Claude), and tips, sharing by link, Turn into parts and App Builder's top bar (Gemini). How each works is in `HANDOFF.md`.
 
