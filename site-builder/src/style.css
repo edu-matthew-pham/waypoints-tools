@@ -406,8 +406,9 @@ button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--
 .app-tile input:checked + .app-tile-body { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .app-tile input:focus-visible + .app-tile-body { outline: 2px solid var(--ink); outline-offset: 1px; }
 .app-tile-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.app-tile-actions button { font: inherit; font-size: 0.84rem; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--ink); cursor: pointer; }
-.app-tile-actions button:hover { border-color: var(--accent); background: var(--accent-soft); }
+.app-tile-actions button, .app-tile-actions a.app-edit-link { display: inline-flex; align-items: center; font: inherit; font-size: 0.84rem; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--ink); text-decoration: none; cursor: pointer; }
+.app-tile-actions button:hover:not(:disabled), .app-tile-actions a.app-edit-link:hover { border-color: var(--accent); background: var(--accent-soft); }
+.app-edit-hint { margin: 4px 0 0; }
 .app-add { min-height: 40px; padding: 8px 10px; width: 100%; }
 .live-apps { position: absolute; inset: 0; pointer-events: none; }
 .live-apps:focus { outline: none; }
@@ -568,3 +569,37 @@ pre { margin: 0; flex: 1; min-height: 0; overflow: auto; padding: 6px 0; border-
 .web-actions { display: flex; justify-content: flex-end; }
 .web-current { margin: 0 0 0.5rem; word-break: break-all; }
 .tree .web-tag { display: inline-block; margin-left: 0.35rem; padding: 0.05rem 0.35rem; border-radius: 4px; background: var(--soft); border: 1px solid var(--line); font-size: 0.72rem; font-weight: 600; color: var(--muted); vertical-align: baseline; }
+
+/* Your CSS: keep the editor and checks outside the page's iframe. */
+.css-fold { margin-bottom: 12px; }
+.css-fold > summary { cursor: pointer; font-weight: 600; }
+.css-editor { min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.css-actions,.css-class-row,.css-suggestions,.css-swatch { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.css-actions button,.css-class-row button,.css-suggestions button,.css-line-link { padding: 4px 7px; font-size: .85rem; }
+.css-source { display: flex; min-height: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--panel); }
+.css-source:focus-within { outline: 2px solid var(--accent); }
+.css-source textarea,.css-gutter { font: .9rem/1.5 ui-monospace, Menlo, Consolas, monospace; padding: 8px; white-space: pre; margin: 0; }
+.css-source textarea { resize: vertical; flex: 1; min-width: 0; border: 0; outline: 0; background: var(--panel); color: var(--ink); min-height: 12rem; }
+.css-gutter { color: var(--muted); background: var(--bg); overflow: hidden; text-align: right; user-select: none; }
+.css-checks { display: grid; gap: 4px; }
+.css-line-link { text-align: left; color: var(--accent); overflow-wrap: anywhere; }
+.css-advice { color: var(--muted); margin: 0; font-size: .85rem; }
+.css-advice.danger { color: var(--bad); }
+.css-suggestions .selected { background: var(--accent-soft); border-color: var(--accent); }
+.css-class-row input { flex: 1; min-width: 80px; width: 100%; }
+.css-class-row code,.css-tag { overflow-wrap: anywhere; font-size: .85rem; }
+.css-class-row code { flex: 1; }
+.css-swatch input { height: 26px; width: 38px; padding: 0; }
+.css-find-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-height: 0; }
+.css-class-list,.css-use-list { overflow: auto; max-height: 45vh; display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.css-find input { width: 100%; }
+.css-find-grid button { text-align: left; }
+.css-expanded .left > :not(.css-wide),.css-expanded .right { display: none; }
+#app.css-expanded { grid-template-columns: 45% minmax(0, 1fr); }
+#app.lesson.css-expanded { grid-template-columns: var(--card) minmax(0, 45fr) minmax(0, 55fr); }
+#app.lesson.step-right.css-expanded { grid-template-columns: minmax(0, 45fr) minmax(0, 55fr) var(--card); }
+.css-expanded .css-wide { padding: 12px; overflow: auto; flex: 1; }
+.css-wide .css-source { min-height: 14rem; flex: 1; }
+.css-wide .css-source textarea { resize: none; }
+[data-custom-line] { border-left: 2px solid var(--accent); background: var(--accent-soft); }
+[data-do=write-css] { align-self: start; margin: 5px 8px; }

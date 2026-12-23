@@ -481,7 +481,7 @@ export function cssNews(before, after) {
 }
 
 // Lines of { text, types } (types: what in the outline that line styles; empty for the theme and whole-page rules).
-export function siteCss(project, { preview = false } = {}) {
+export function siteCss(project, { preview = false, paused = false } = {}) {
   const nodes = everything(project);
   const lines = [];
   const put = (css, types = []) => { if (lines.length) lines.push({ text: '', types: [] }); css.split('\n').forEach((text) => lines.push({ text, types })); };
@@ -495,7 +495,7 @@ export function siteCss(project, { preview = false } = {}) {
     const css = componentCss(c);
     if (css && nodes.some((n) => n.props?.component === c.id)) put(css, [c.baseType]);
   }
-  if (project.customCss?.trim() && (!preview || !blockedCss(project))) {
+  if (project.customCss?.trim() && (!preview || (!paused && !blockedCss(project)))) {
     lines.push({ text: '', types: [] });
     project.customCss.split('\n').forEach((text, i) => lines.push({ text, types: [], custom: i + 1 }));
   }

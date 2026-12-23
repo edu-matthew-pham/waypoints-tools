@@ -1,5 +1,6 @@
 // The Code tab: the site's files, exactly as the zip will hold them. Read-only, but for the HTML of a page typed by hand. Picking in the outline marks its lines; clicking a line
 // picks what it belongs to.
+import { cssOffered, expandCss } from './css-editor.js';
 import { isTag } from '../core/check.js';
 import { h } from './dom.js';
 import { isWritten, pageHtml, siteCss } from '../core/generate.js';
@@ -10,7 +11,7 @@ import { keysFromCode } from './outline.js';
 import { mountWrite } from './write.js';
 import { kindOf } from './icons.js';
 
-let tabs, pre, note, typing, shown = 'html', lines = [], ranges = {};
+let tabs, pre, note, typing, writeCss, shown = 'html', lines = [], ranges = {};
 const byHand = () => shown === 'html' && isWritten(page()); // the box to type in takes the place of the lines (write.js)
 
 export function mountCode(area) {
@@ -21,7 +22,8 @@ export function mountCode(area) {
   pre = h('pre', { id: 'code', role: 'tabpanel', tabindex: '0', onkeydown: (e) => { if (!isWritten(page())) keysFromCode(e); } });
   const box = h('div', { class: 'writing' });
   typing = h('div', { class: 'typing-file', role: 'tabpanel', 'aria-labelledby': 'tab-html' }, box); mountWrite(box);
-  area.append(tabs, note, pre, typing);
+  writeCss = h("button", {type:"button", "data-do":"write-css", onclick:()=>expandCss()}, "Write CSS");
+  area.append(tabs, writeCss, note, pre, typing);
 }
 export function show(id) { shown = id; renderCode(); pre.scrollTop = 0; showPickedCode(); }
 
@@ -42,7 +44,9 @@ function tagClass(tag, text, end) {
 const indent = (text) => /^ */.exec(text)[0].length;
 // In a sentence, the tags its Markdown became stand out when it's picked
 function sentenceTags(text) {
-  const [, open, inside, close] = /^(\s*<\w+>)(.*)(<\/\w+>)$/.exec(text);
+  const match = /^(\s*<\w+(?:\s+[^>]*)?>)(.*)(<\/\w+>)$/.exec(text);
+  if (!match) return colour(text);
+  const [, open, inside, close] = match;
   return [...colour(open), ...inside.split(/(<[^>]+>)/).map((t) => (t[0] === '<' ? h('span', { class: 'from-md' }, ...colour(t)) : t)), ...colour(close)];
 }
 export function renderCode() {
@@ -50,15 +54,17 @@ export function renderCode() {
   tabs.firstChild.textContent = page().file;
   for (const t of tabs.children) { const on = t.dataset.file === file; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }
   pre.setAttribute('aria-labelledby', 'tab-' + file);
+  writeCss.hidden = file !== 'css' || !cssOffered();
   pre.hidden = note.hidden = byHand(); typing.hidden = !byHand();
   if (byHand()) { lines = []; ranges = {}; return pre.replaceChildren(); }
   if (file === 'html') ({ lines, ranges } = pageHtml(page(), state.project)); else lines = siteCss(state.project);
-  pre.replaceChildren(...lines.map((l, i) => h('div', { class: 'line', style: `--in:${indent(l.text)}`, 'data-line': i, onclick: () => fromLine(l) }, h('span', { class: 'n', 'aria-hidden': 'true' }, String(i + 1)), h('span', { class: 't' }, ...(file === 'html' && RICH.includes(find(page(), l.node)?.node.type) ? sentenceTags(l.text) : colour(l.text))))));
+  pre.replaceChildren(...lines.map((l, i) => h('div', { class: 'line', style: `--in:${indent(l.text)}`, 'data-line': i, 'data-custom-line': l.custom || null, onclick: () => fromLine(l) }, h('span', { class: 'n', 'aria-hidden': 'true' }, String(i + 1)), h('span', { class: 't' }, ...(file === 'html' && RICH.includes(find(page(), l.node)?.node.type) ? sentenceTags(l.text) : colour(l.text))))));
 }
 function fromLine(l) {
   const file = shown;
   if (String(getSelection())) return; // selecting text to copy, not picking
   if (file === 'html') return pick(l.node);
+  if (l.custom) { const rows=(state.project.customCss||'').split('\n');const start=rows.slice(0,l.custom-1).reduce((n,r)=>n+r.length+1,0);return expandCss({start,end:start+rows[l.custom-1].length}); }
   if (!l.types.length || l.types.includes(pickedNode()?.type)) return;
   const first = [...walk(page())].find((f) => l.types.includes(f.node.type));
   if (first) pick(first.node.id);
@@ -77,6 +83,7 @@ export function showPickedCode() {
   note.textContent = !n ? (isWritten(page()) ? 'Written for you: the look of your page.' : 'Pick something to see its code. This is what you’ll download.')
     : first ? 'Shaded: what you’ve picked.' + (to > from ? ' Line at the side: what it’s in.' : '')
       : n.type === 'item' || n.type === 'list' || n.type === 'heading' || n.type === 'paragraph' || n.type === 'link' ? 'No CSS of its own: it uses the “whole page” rules' + (find(page(), n.id).parent ? ', and any for what it’s in.' : '.') : '';
+  if (file === 'css' && state.project.customCss?.trim()) note.textContent = 'Written for you first. Your CSS is at the end (click a marked line to edit).';
   const top = to > from && pre.children[from], near = first && top && first.offsetTop - top.offsetTop < pre.clientHeight / 2 ? top : first; // the opening tag of what it's in too, if there's room
   if (first) pre.scrollTop = near.offsetTop - pre.offsetTop - (near === first ? 30 : 4);
 }

@@ -9,7 +9,13 @@ Builder is for events and state, Site Builder is for structure and flow. Not on 
   every part can be picked and changed. The hero's centred layout is one more class.
 - **The code view is the download.** The code, the preview and the zip come from one place (`src/core/generate.js`), with
   nothing of the builder in them. It's read-only: Site Builder writes the code, and students carry on by hand after
-  exporting.
+  exporting. In Layout or Everything, **Style → Whole site → Your CSS** lets students write their own rules at the end of the stylesheet.
+
+## Your CSS (Layout)
+
+- Type a whole-site rule or select a part and add a class without a leading dot. **Write a rule** opens its selector; **Find a class** lists uses across pages and links to rules in Code or Your CSS.
+- **Expand** keeps the page beside the editor; **Pause my CSS** temporarily removes only these rules from Preview. The pause is not saved or exported.
+- Line advice for unfinished CSS or common spelling slips never stops saving, sharing or exporting. Rules that attempt to load resources are omitted from Preview and block sharing/export until fixed. Typed HTML and Custom HTML retain their existing behaviour.
 
 ## Two ways to make a page
 

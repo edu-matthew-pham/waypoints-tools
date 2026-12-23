@@ -5,9 +5,10 @@ import { chromium } from 'playwright';
 import { fromShare } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { readZip } from '../../../shared/zip.js';
+import { makeZip, readZip } from '../../../shared/zip.js';
 
 const HTML = readFileSync(fileURLToPath(new URL('../../index.html', import.meta.url)), 'utf8');
+const AB_HTML = readFileSync(fileURLToPath(new URL('../../../app-builder/index.html', import.meta.url)), 'utf8');
 const PLAYER_JS = readFileSync(fileURLToPath(new URL('../../../app-builder/app-player.js', import.meta.url)), 'utf8');
 const BASE = 'http://127.0.0.1:8128/';
 const URL_ = BASE + 'site-builder/';
@@ -16,7 +17,9 @@ after(() => browser.close());
 
 async function open(view = [1366, 650]) {
   const ctx = await browser.newContext({ viewport: { width: view[0], height: view[1] }, acceptDownloads: true });
+  await ctx.addInitScript(() => { window.showSaveFilePicker = undefined; window.showOpenFilePicker = undefined; });
   await ctx.route(BASE + 'site-builder/**', (r) => r.fulfill({ contentType: 'text/html', body: HTML }));
+  await ctx.route(BASE + 'app-builder/', (r) => r.fulfill({ contentType: 'text/html', body: AB_HTML }));
   await ctx.route(BASE + 'app-builder/app-player.js', (r) => r.fulfill({ contentType: 'application/javascript', body: PLAYER_JS }));
   const p = await ctx.newPage();
   p.errors = [];
@@ -34,8 +37,8 @@ const TINY_APP = {
   screens: [{
     id: 's1', name: 'Home',
     objects: [
-      { name: 'Label', kind: 'text', instances: [{ id: 'o1', x: 40, y: 40, w: 240, h: 48, text: 'Count: 0', visible: true }] },
-      { name: 'TapBtn', kind: 'button', instances: [{ id: 'o2', x: 40, y: 110, w: 160, h: 48, text: 'Tap me', visible: true }] },
+      { name: 'Label', kind: 'text', instanceVars: [], instances: [{ id: 'o1', x: 40, y: 40, w: 240, h: 48, text: 'Count: 0', visible: true, vars: {} }] },
+      { name: 'TapBtn', kind: 'button', instanceVars: [], instances: [{ id: 'o2', x: 40, y: 110, w: 160, h: 48, text: 'Tap me', visible: true, vars: {} }] },
     ],
     events: [{
       id: 'e1',
@@ -43,6 +46,7 @@ const TINY_APP = {
       actions: [
         { type: 'setText', target: 'Label', value: '"Count: 1"' },
       ],
+      children: [],
     }],
   }],
 };
@@ -228,6 +232,150 @@ test('Replace updates an app across two pages and My components, refreshes Previ
     await backFrame.locator('[data-ab="widget:Label"]').waitFor({ state: 'visible' });
     assert.equal(await backFrame.locator('[data-ab="widget:Label"]').textContent(), 'Count: 0');
 
+    assert.deepEqual(p.errors, []);
+  } finally {
+    await p.context().close();
+  }
+});
+
+async function saveFromAppBuilder(ab) {
+  const dlPromise = ab.waitForEvent('download');
+  await ab.click('[data-ab=save]');
+  const toComputer = ab.getByRole('menuitem', { name: /Save to this computer/ });
+  if (await toComputer.isVisible().catch(() => false)) await toComputer.click();
+  return dlPromise;
+}
+
+test('Edit in App Builder round-trip via #open= link: edit, save, Replace, Preview, export', async () => {
+  const p = await open([1366, 650]);
+  try {
+    await p.locator('.add .tile[data-add=app]').click();
+    let [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.locator('[data-do=upload-app]').click()]);
+    await chooser.setFiles({ name: 'tap-counter.app.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(TINY_APP)) });
+
+    // Edit in App Builder link is ready before it's pressed
+    const editLink = p.locator('[data-do=edit-app]');
+    await editLink.waitFor({ state: 'visible' });
+    const href = await editLink.getAttribute('href');
+    assert.ok(href.startsWith(BASE + 'app-builder/#open=z.'), 'builds #open= link to App Builder');
+    assert.equal(await editLink.getAttribute('target'), '_blank');
+    assert.match(await p.locator('.app-edit-hint').textContent(), /save it there, then press Replace/);
+
+    // Open that exact link in real App Builder
+    const [ab] = await Promise.all([p.context().waitForEvent('page'), editLink.click()]);
+    ab.errors = [];
+    ab.on('pageerror', (e) => ab.errors.push(e.message));
+    await ab.waitForSelector('[data-ab=project-name]');
+    await ab.waitForFunction(() => document.querySelector('[data-ab=project-name]')?.value === 'Tap Counter');
+
+    // Rename in App Builder and Save (.app.json)
+    await ab.fill('[data-ab=project-name]', 'Tap Counter v2');
+    await ab.locator('[data-ab=project-name]').dispatchEvent('change');
+    const saved = await saveFromAppBuilder(ab);
+    const savedBytes = readFileSync(await saved.path());
+    assert.deepEqual(ab.errors, []);
+    await ab.close();
+
+    // Replace in Site Builder with the file App Builder saved, then verify Preview and Export
+    [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.locator('[data-do=replace-app]').click()]);
+    await chooser.setFiles({ name: saved.suggestedFilename(), mimeType: 'application/json', buffer: savedBytes });
+    await p.waitForFunction(() => /Tap Counter v2/.test(document.querySelector('.app-tile')?.textContent || ''));
+
+    await p.locator('[data-do=preview]').click();
+    await p.frameLocator('iframe.live-app-frame[title="Tap Counter v2"]').locator('[data-ab="widget:TapBtn"]').waitFor({ state: 'visible' });
+    await p.keyboard.press('Escape');
+
+    const [dl] = await Promise.all([p.waitForEvent('download'), fromShare(p, 'export')]);
+    const entries = await readZip(new Uint8Array(readFileSync(await dl.path())));
+    assert.match(new TextDecoder().decode(entries.get('apps/tap-counter/index.html')), /Tap Counter v2/);
+    assert.deepEqual(p.errors, []);
+  } finally {
+    await p.context().close();
+  }
+});
+
+test('Download to edit round-trip for an app with a picture, sound and web page: download, open in App Builder, save, Replace, export', async () => {
+  const p = await open([1366, 650]);
+  try {
+    const pngBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8b8AAAAASUVORK5CYII=', 'base64');
+    const soundBytes = Buffer.from('ID3-TINY-MP3');
+    const pageHtmlBytes = Buffer.from('<!doctype html><html><body><h1>Mini Sim</h1></body></html>');
+    const mediaApp = {
+      version: 2,
+      name: 'Media Kit',
+      device: 'web',
+      variables: [],
+      assets: [{ name: 'badge', data: 'media:11223344', size: pngBytes.length }],
+      sounds: [{ name: 'beep', data: 'media:55667788', title: 'Beep', size: soundBytes.length }],
+      pages: [{ name: 'sim', data: 'media:99aabbcc', size: pageHtmlBytes.length }],
+      screens: [{
+        id: 's1', name: 'Home',
+        objects: [
+          { name: 'Pic', kind: 'image', instanceVars: [], instances: [{ id: 'o1', x: 10, y: 10, w: 60, h: 60, image: 'badge', visible: true, vars: {} }] },
+          { name: 'Frame', kind: 'embed', instanceVars: [], instances: [{ id: 'o2', x: 10, y: 80, w: 200, h: 120, page: 'sim', visible: true, vars: {} }] },
+        ],
+        events: [],
+      }],
+    };
+    const appZip = makeZip([
+      { name: 'project.json', bytes: new TextEncoder().encode(JSON.stringify(mediaApp)) },
+      { name: 'media/11223344.png', bytes: new Uint8Array(pngBytes) },
+      { name: 'media/55667788.mp3', bytes: new Uint8Array(soundBytes) },
+      { name: 'media/99aabbcc.html', bytes: new Uint8Array(pageHtmlBytes) },
+    ]);
+
+    await p.locator('.add .tile[data-add=app]').click();
+    let [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.locator('[data-do=upload-app]').click()]);
+    await chooser.setFiles({ name: 'media-kit.app.zip', mimeType: 'application/zip', buffer: Buffer.from(appZip) });
+
+    // Because it has a picture, sound and web page, it offers Download to edit instead of a link
+    const dlBtn = p.locator('[data-do=download-app]');
+    await dlBtn.waitFor({ state: 'visible' });
+    assert.equal(await p.locator('[data-do=edit-app]').count(), 0);
+    const [dlEdit] = await Promise.all([p.waitForEvent('download'), dlBtn.click()]);
+    const downloadedBytes = readFileSync(await dlEdit.path());
+
+    // Open the downloaded .app.json in real App Builder via File -> Open…
+    const ab = await p.context().newPage();
+    ab.errors = [];
+    ab.on('pageerror', (e) => ab.errors.push(e.message));
+    await ab.goto(BASE + 'app-builder/');
+    await ab.waitForSelector('[data-ab=file]');
+    await ab.click('[data-ab=file]');
+    const fcPromise = ab.waitForEvent('filechooser');
+    await ab.getByRole('menuitem', { name: /Open/ }).click();
+    const fromComputer = ab.getByRole('menuitem', { name: /Open from this computer/ });
+    if (await fromComputer.isVisible().catch(() => false)) await fromComputer.click();
+    const abOpenChooser = await fcPromise;
+    await abOpenChooser.setFiles({ name: dlEdit.suggestedFilename(), mimeType: 'application/json', buffer: downloadedBytes });
+    await ab.waitForFunction(() => document.querySelector('[data-ab=project-name]')?.value === 'Media Kit');
+
+    // Rename in App Builder and Save (App Builder saves media apps as .app.zip)
+    await ab.fill('[data-ab=project-name]', 'Media Kit v2');
+    await ab.locator('[data-ab=project-name]').dispatchEvent('change');
+    const abSaved = await saveFromAppBuilder(ab);
+    const abSavedBytes = readFileSync(await abSaved.path());
+    assert.ok(abSaved.suggestedFilename().endsWith('.app.zip'), 'App Builder preserved media and saved as .app.zip');
+    const abZipEntries = await readZip(new Uint8Array(abSavedBytes));
+    const abProj = JSON.parse(new TextDecoder().decode(abZipEntries.get('project.json')));
+    assert.equal(abProj.assets?.length, 1, 'picture preserved in App Builder');
+    assert.equal(abProj.sounds?.length, 1, 'sound preserved in App Builder');
+    assert.equal(abProj.pages?.length, 1, 'web page preserved in App Builder');
+    assert.deepEqual(ab.errors, []);
+    await ab.close();
+
+    // Replace in Site Builder with App Builder's saved file and verify export still has all three
+    [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.locator('[data-do=replace-app]').click()]);
+    await chooser.setFiles({ name: abSaved.suggestedFilename(), mimeType: 'application/zip', buffer: abSavedBytes });
+    await p.waitForFunction(() => /Media Kit v2/.test(document.querySelector('.app-tile')?.textContent || ''));
+
+    const [exported] = await Promise.all([p.waitForEvent('download'), fromShare(p, 'export')]);
+    const expEntries = await readZip(new Uint8Array(readFileSync(await exported.path())));
+    const expAppHtml = new TextDecoder().decode(expEntries.get('apps/media-kit/index.html'));
+    assert.match(expAppHtml, /Media Kit v2/);
+    assert.match(expAppHtml, /data:image\/png;base64,/);
+    assert.match(expAppHtml, /data:audio\/mpeg;base64,/);
+    assert.match(expAppHtml, /data:text\/html(?:;charset=utf-8)?;base64,/);
     assert.deepEqual(p.errors, []);
   } finally {
     await p.context().close();

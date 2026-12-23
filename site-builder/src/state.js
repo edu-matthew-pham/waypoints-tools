@@ -68,6 +68,9 @@ export function goToPage(id, message = '') {
   tell('page');
 }
 // Everything, only the code, or only the page as a visitor would use it
+// Pause belongs to this visit, not the saved project.
+export const cssPaused = () => state.pausedCssKey === state.key;
+export function pauseCss(on) { state.pausedCssKey = on ? state.key : null; tell('project'); }
 export function setView(view) { state.view = view; typing = null; tell('view'); }
 export function pick(id, message = '') {
   typing = null;
