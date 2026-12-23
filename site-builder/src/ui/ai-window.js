@@ -70,7 +70,7 @@ function build() {
     },
   }, '▸ App options');
   const appOpts = h('div', { class: 'ai-app-opts' }, appOptsBtn, appOptsBody);
-  const appStatus = h('p', { class: 'ai-bad', hidden: true });
+  const appStatus = h('p', { class: 'ai-app-err', hidden: true });
   const appBox = h('div', { class: 'ai-app-box', hidden: true },
     field('ai-app-what', 'What should the app do?', appWhat),
     appOpts,

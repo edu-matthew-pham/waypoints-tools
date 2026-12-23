@@ -310,8 +310,8 @@ test('single-file fallback: if app-ai.js is unavailable, site-only works and tic
   try {
     await fromCreate(p, 'ai');
     await p.check('[data-do=ai-include-app]');
-    await p.locator('.ai-app-box .ai-bad').waitFor({ state: 'visible' });
-    assert.match(await p.locator('.ai-app-box .ai-bad').textContent(), /app-ai\.js beside this file/);
+    await p.locator('.ai-app-box .ai-app-err').waitFor({ state: 'visible' });
+    assert.match(await p.locator('.ai-app-box .ai-app-err').textContent(), /app-ai\.js beside this file/);
     // Unticking still works for site-only
     await p.uncheck('[data-do=ai-include-app]');
     await p.click('[data-do=ai-copy]');
