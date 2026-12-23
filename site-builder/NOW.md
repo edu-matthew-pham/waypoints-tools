@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 24 Dec 2026, 3:48 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 24 Dec 2026, 4:30 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -9,16 +9,17 @@ something that's about to move. The code and `HANDOFF.md` say what's there today
 this file to `main`. Pull first.
 
 ## Who's changing what
-On `main`: Site Builder 0.42.0, App Builder 2.9.6.
+On `main`: Site Builder 0.43.0, App Builder 2.10.0.
 
 
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
-| **Replace an app** (Gemini, from Claude's AI and text chat) | **Replace** merged (0.42.0). Nothing in progress; Step 3 (**Edit in App Builder**) not started | | The App part's settings are in `src/ui/app-field.js`, not `props.js`. **Replace…** updates the app everywhere while keeping `apps/<slug>/index.html`, with one-step Undo |
+| **Edit in App Builder** (Gemini, same chat as Replace) | Next: step 3 of `plans/edit-an-app-plan.md`. A mock-up and the open choices first | `site-builder-edit-app` | Changes `src/ui/app-field.js`. Replace is merged (0.42.0) |
+| **Your own CSS** (planned by one ChatGPT chat, built by a new one) | The plan is finished (`plans/custom-css-plan.md` on its branch), with building next. *Suggested:* release it in three parts: whole-site CSS, then one page and one thing, then AI text | `site-builder-custom-css` | A big job. It changes the saved file format, `generate.js`, `preview.js`, `view-page.js`, `code.js`, `props.js` and `app.js`, so tell the orchestrator before starting anything else in those |
 | **Lesson audit** (ChatGPT) | Finished: 0.40.3 live, full branch and main CI passed (200 unit and 192 browser tests each). Tutorial corrections published and live lessons 2, 3 and 6 checked (16/16 ticks). | | Run 51327124532 on main; tutorials from c63103e via run 51329150094. Report a problem can proceed. |
 | **Using it as a person would** (ChatGPT) | Merged (0.40.1), with its report. Nothing in progress. Fault 1 (the exported form) has a suggestion for Matthew, and 5 to 8 are for later | | |
-| **Report a problem** (ChatGPT) | Built for both tools, and a test report reached Matthew's Google Form. Not merged. **Next:** bring in `main`, take the next Site Builder number (0.43.0) and keep App Builder 2.10.0, then the full test runs | `report-a-problem` | Adds a line to **Options** in both tools, and small changes to both `app.js` files and `lesson-card.js`. Access on a school network is still to be checked |
-| **Pages for teachers and testers** (ChatGPT) | Both pages are drafted, for a trial. **Waiting for Matthew:** a look, and where feedback should go (`plans/teachers-page-plan.md` on its branch) | `site-builder-teachers-page` | New pages only. Nothing in Site Builder links to them yet |
+| **Report a problem** (ChatGPT) | Finished: Site Builder 0.43.0 and App Builder 2.10.0 live; full branch and main CI passed (52df9d4). | | Options → Report a problem opens the correctly prefilled Google Form in each tool; earlier test report received, no further report submitted. App Builder main run 51389145827, Site Builder main run 51389145813. School-network access still to be checked. |
+| **Pages for teachers and testers** (ChatGPT) | Finished: both pages merged and live, every link checked. Full Site Builder and App Builder branch CI passed on ce3c103. | | [For teachers](https://tools.learningwaypoints.com/site-builder/teachers.html), [Tester guide](https://tools.learningwaypoints.com/site-builder/testers.html). Feedback via Options → Report a problem; no report submitted during verification. Safari and real iPads still to try. No menu links yet. |
 
 **Finished, nothing in progress:** the lesson review (Claude), and tips, sharing by link, pictures from the web, Turn into parts and App Builder's top bar (Gemini). How each works is in `HANDOFF.md`.
 
@@ -27,7 +28,7 @@ On `main`: Site Builder 0.42.0, App Builder 2.9.6.
 ## What's next
 Suggested by the orchestrator unless it says agreed. Whoever merges next takes the next version number.
 
-**Next to merge, 24 Dec, 3:48 am:** Report a problem (Site Builder 0.43.0, App Builder 2.10.0), once GitHub's full tests pass on `main` with 0.42.0 in it.
+Report a problem is included in releases 0.43.0 and 2.10.0.
 
 1. ~~App Builder 2.9.5, then 2.9.6.~~ Merged 23 Dec.
 2. ~~Pictures from the web~~ (merged, 0.40.0), ~~Replace~~ (merged, 0.42.0), then **Edit** for an app in a site.
@@ -48,13 +49,11 @@ Suggested by the orchestrator unless it says agreed. Whoever merges next takes t
 ## Files that more than one chat is changing
 | File | Who |
 |---|---|
-| `src/ui/lesson-card.js` | Report a problem |
-| `src/app.js` in both tools | Report a problem |
-| `app-builder/index.html` (built) | Report a problem |
 
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again. Check for leftover conflict markers before pushing: one got onto `main` on 23 December, and into this page on the 24th.
 
 ## Merged lately
+- **0.43.0 / App Builder 2.10.0:** Options → Report a problem, with removable diagnostic details, optional work link and a shared Google Form.
 - **0.42.0:** Replace an embedded app in place (`src/ui/app-field.js`, `replaceApp` in `src/core/apps.js`): **Replace…** under the chosen app updates every page and My components while keeping `apps/<slug>/index.html`, refreshes Preview straight away, and supports one-step Undo. Full branch CI passed (run 51327539202).
 - **0.40.3:** Responsive lesson panel, 301 px at 1366 × 650; original workspace minimums retained. Full branch and main CI passed (runs 51325019766 and 51327124532).
 - **0.40.2:** Lesson audit checks, feedback and lesson panel/guide fixes. See `plans/lesson-audit-report.md`.

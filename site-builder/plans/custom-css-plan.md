@@ -2,9 +2,14 @@
 
 ## Where it's up to
 
-**Planning complete · waiting for Matthew to authorise implementation.** No feature code yet. Branch `site-builder-custom-css`. Only this plan has changed. The Webflow comparison, later visual controls, App Builder advice and revised AI text format are proposals. Matthew will handle NOW.md.
+**Started · release 1 only.** Matthew approved three separate releases on 24 Dec. Merged current main into this branch. Next: saved data and safety before any UI.
 
-**Next agent** — Read the repo guidance, current NOW.md and HANDOFF.md. After approval, bring current main into this branch. Start with [the implementation checklist](#implementation-checklist), then read only the sections for your current step. Keep this line up to date with the last completed step, exact tests run, outstanding issues and next step. Push after each working piece. A finished plan is not permission to build or merge.
+- Release 1: whole-site CSS in Layout, saved rules and extra classes, safety checks, editor, class uses and rule mentions, Preview, links and export. No computed cascade explanation.
+- Release 2: This page only and Just this part in Everything, including the full Why purple? explanation.
+- Release 3: Create with text / AI.
+- Visual controls and advanced layout tools remain later, unscheduled. No merge until Matthew approves after full CI.
+
+Push after each working piece; run focused local tests and leave full tests to GitHub. If a step is substantially harder than planned, stop and report rather than work around it.
 
 ## Agreed direction after discussion
 
@@ -238,7 +243,7 @@ Use the existing right panel and the same Expand route. A part may match several
 | **On this banner** | Purple · This part · **Why?** |
 | **Edit CSS** | **Remove this declaration** |
 
-1. **First release** shows the target, use count, resolved value and source jump in the existing CSS workflow. Keep the planned swatch and completion. No new visual authoring tab yet.
+1. **First release** shows class uses and rules mentioning the class, with source jumps. Resolved value and the cascade explanation wait for release 2. Keep the planned swatch and completion. No new visual authoring tab yet.
 2. **First visual release** edits existing simple rules. Use explicit longhands for the editable example above. For the original club fixture’s shorthand, show the three resolved values read-only with **Edit border in CSS**. A computed value is never copied back automatically. If the selected rule is overridden, show its value alongside the result on this part.
 3. **Write through to CSS.** Resolve the exact rule and declaration against the current text revision. Replace one unambiguous value, show the resulting CSS immediately and group the edit into one Undo. Removing a declaration reveals the next applicable value. Never insert a stronger selector, inline override or important flag to force a visible change. If the text changed meanwhile, reselect the rule. For duplicate declarations, shorthand conflicts, variables, functions or unsupported contexts, offer a source jump instead.
 4. **Later if needed** add explicit state and media rule selection. A future variable picker should preserve references. Keep event-driven classes distinct from browser states. Avoid adding a utility framework or exporting editor-specific styling metadata.
@@ -269,7 +274,7 @@ Keep class names stable, case-sensitive and available to a future picker. Distin
 
 ## Implementation checklist
 
-**Suggested order after approval.** Paths below are relative to `site-builder/src/`. Start each step with a failing example. Each step is a checkpoint on the branch. Release only when all routes agree. No changes to App Builder, lessons, shared engine or workflows are needed for this plan.
+**Approved release order:** steps 1–4 and the share/export portions of step 6 for whole-site CSS and classes only; step 5 and page/inline data and UI in release 2; text/AI portions of step 6 in release 3. Step 7 applies independently to each release. **Suggested implementation order.** Paths below are relative to `site-builder/src/`. Start each step with a failing example. Each step is a checkpoint on the branch. Release only when all routes agree. No changes to App Builder, lessons, shared engine or workflows are needed for this plan.
 
 | Step | Read or change first | Done when |
 |---|---|---|

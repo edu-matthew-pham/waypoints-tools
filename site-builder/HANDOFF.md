@@ -9,7 +9,7 @@ A tool for making small websites from parts, where the HTML and CSS are always i
 Builder's sister tool: App Builder is for input, logic and data; Site Builder is for structure, pages and design. Beginners come
 first. Later it should also suit experienced developers who want a quick prototype.
 
-- **On main:** 0.42.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
+- **Release:** 0.43.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
 - **How it works:** `README.md`. **What each version added:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/site-builder/`. How to write one: `roadmap/site-builder-lessons.md` there.
 
@@ -193,3 +193,6 @@ homepage once levels are in.
 - **`README.md`:** *Project format* says version 9 in its heading;
   it's 10. *Lessons beside the tool* says "card" for the lesson panel, and that part names are drawn as buttons; since 0.31.0 they have an icon only.
 - **`ROADMAP.md`:** *Next (v1)* and *Later* aren't in order. Use the list above.
+
+## Report a problem
+Options → Report a problem uses the shared Google Form destination in `shared/report/model.js`. Signed-out access, local reporting tests and a synthetic submission passed; Matthew confirmed the report arrived; school-network access remains to be checked. See `site-builder/plans/report-a-problem-plan.md` from the repo root. Run both builders’ tests after shared changes.

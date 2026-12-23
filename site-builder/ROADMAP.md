@@ -137,6 +137,8 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.40.3** Lesson panel width is responsive (280–340 px, about 301 px at 1366 px). Keeps the original typed and built workspace minimums and updates exact-width browser checks. See `plans/lesson-width-fix.md`.
 - **0.42.0** Replace an app in a site (`plans/edit-an-app-plan.md`, step 2): moved the App part’s settings to `src/ui/app-field.js` and added **Replace…** under the chosen app (`replaceApp` in `src/core/apps.js`). Replaces the app everywhere it’s used (every page and My components) while keeping its folder (`apps/<slug>/index.html`), updates screen-reader titles that were blank or matched the old name, leaves custom titles and Custom HTML `<iframe>` titles untouched, strips typed/remembered data, refreshes Preview straight away, and supports one-step Undo.
 
+- **0.43.0** **Options → Report a problem** opens a review window shared with App Builder. Add what you were doing and what happened, remove diagnostic details or recent commands, and optionally include a copy link or a Drive or OneDrive link. Opening the pre-filled Google Form shares the reviewed details with Google; Submit there sends the report. Work links are off by default, and Copy report works if the form is blocked, too long or offline. See `plans/report-a-problem-plan.md`.
+
 ## Next (v1)
 - Read aloud
 - More layouts as they're asked for

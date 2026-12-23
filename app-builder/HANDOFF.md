@@ -8,7 +8,7 @@ advice, not decisions.
 An event-sheet app maker (*when this happens, do that*) for prototyping apps. Years 7–8 are the main audience, not the
 ceiling. It's meant for any school. It's free for education; commercial use is by permission.
 
-- **Live:** 2.9.6, https://tools.learningwaypoints.com/app-builder/
+- **Release:** 2.10.0, https://tools.learningwaypoints.com/app-builder/
 - **How it works, and every version:** `README.md`. **Plans and reasons:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/apps`, `data-apps` and `apps-features`. That site
   runs its own copy of App Builder, **2.8.7** (published 22 Dec).
@@ -122,3 +122,6 @@ That repo's `CLAUDE.md` still says it has App Builder 2.3.0. Its `playground-app
 ## Out of date in the other docs
 - `README.md` › Not done yet: mostly built since. Check the code before starting anything on it.
 - `ROADMAP.md` › Suggested order: nearly all built.
+
+## Report a problem
+Options → Report a problem uses the shared Google Form destination in `shared/report/model.js`. Signed-out access, local reporting tests and a synthetic submission passed; Matthew confirmed the report arrived; school-network access remains to be checked. See `site-builder/plans/report-a-problem-plan.md` from the repo root. Run both builders’ tests after shared changes.
