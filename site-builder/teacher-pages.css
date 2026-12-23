@@ -66,3 +66,28 @@ pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.guide-shot { margin: 1rem 0; }
+
+.guide-shot a {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.guide-shot img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  border-radius: .5rem;
+  outline: 1px solid #d5dfde;
+}
+
+.guide-dialog img { max-width: min(100%, 30rem); }
+
+.guide-shot figcaption {
+  margin-top: .4rem;
+  color: #51615f;
+  font-size: .95rem;
+}

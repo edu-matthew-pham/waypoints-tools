@@ -2,14 +2,14 @@
 
 ## Where it's up to
 
-- **Done:** Drafted and checked both pages in desktop Chromium.
+- **Done:** Drafted and checked both pages in desktop Chromium. Added a screenshot for each tester activity and explained the purpose of each lesson in the teacher page.
 - **Now:** Ready for review. The pages still need a deployment after approval to be available at their public addresses.
 - **Question:** Where should trial feedback go once Report a problem is ready? The tester guide has a labelled placeholder.
 
 ## Pages
 
 - [For teachers](../teachers.html) introduces the editor, shows all six templates, explains how the lessons build up, and covers saving, sharing, exporting and privacy. The gallery images come from the home pages shown in the current Templates window. Refresh them if those home pages change.
-- [Tester guide](../testers.html) gives adults about 20 minutes to try the first lesson, make a site with Create with text / AI and leave feedback. A sample reply lets them try the second activity without an outside AI chat.
+- [Tester guide](../testers.html) gives adults about 20 minutes to try the first lesson, make a site with Create with text / AI and leave feedback. Screenshots show where to type during the lesson and what Paste & build looks like after Read it. A sample reply lets people try the second activity without an outside AI chat.
 - Both pages are standalone and use a small shared stylesheet. The Site Builder menus and build are separate from these pages.
 
 ## Checks
