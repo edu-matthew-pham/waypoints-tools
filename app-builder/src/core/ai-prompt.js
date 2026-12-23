@@ -334,6 +334,17 @@ export function formatErrorsForAi(errors = [], notes = []) {
   return lines.join('\n');
 }
 
+// The same, for what broke when the app was tried (core/try-app.js); each has the line of the event that was running
+export function formatProblemsForAi(problems = []) {
+  return [
+    'App Builder could read this app, but something broke when it was used. Please fix it and return the full corrected Event Text:',
+    '',
+    ...problems.map((p) => `- ${p.line ? `Line ${p.line}: \`${String(p.text || '').trim()}\` — w` : 'W'}hen ${p.did}: ${p.message}`),
+    '',
+    'Check the rest of the app for the same mistakes.',
+  ].join('\n');
+}
+
 // Attaches extracted HTML Embed pages onto a parsed project's `pages` array (as data: URLs; prepareMedia moves them to IndexedDB).
 export function attachEmbedPages(project, embeds = []) {
   if (!embeds.length) return project;

@@ -117,10 +117,10 @@ check:
   explain: "The box is an ordinary <section>. Its class is a name, hero, and style.css has rules for that name. They give it the banner look."
 ```
 
-The hero is held together by a `<section>`. That's a box that groups things, like `<ul>` groups the things in your list. So what makes this box look like a banner?
+The hero is held together by a `<section>`. That's a box that groups things, like `<ul>` groups the things in your list.
 
 1. In **Outline**, click **Hero**. Then open **Code**.
-2. Find the line that starts with `<section`. What else does it say?
+2. Find the line that starts with `<section`. What makes this one look like a banner?
 
 ## Put yours in a box
 
@@ -195,7 +195,7 @@ hint: "The class goes inside the first tag, before the `>`: `<section class=\"he
 check: { type: reflect, text: "My Home page has a hero I typed myself." }
 ```
 
-Your box looks like nothing yet. Give it the hero's class.
+Your box has no look yet. Give it the hero's class.
 
 1. On **Home**, open **Code** and change `<section>` to:
 
