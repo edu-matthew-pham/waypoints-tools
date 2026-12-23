@@ -38,7 +38,7 @@ the project (JSON) ── src/core/tree.js, types.js
    └─ file.js, site-file.js ──> the saved file (.site.json, or .site.zip once there are uploads)
 ```
 - **The JSON is the only true record.** Code is made from it and never read back.
-- **`src/core/` has no DOM** and imports only itself, so it's tested in Node. `src/state.js` holds the open project, undo and autosave.
+- **`src/core/` has no DOM** and imports only itself (apart from the local css-tree parser in custom-css.js), so it's tested in Node. `src/state.js` holds the open project, undo and autosave.
   `src/ui/` draws. `src/app.js` joins them up.
 - **Change the project only through `commit()`** in `state.js`. It gives undo, autosave and redrawing. Views listen with `onChange`.
 - **A typed page is saved only as text.** To know what's inside what, use `structureOf` in `src/core/structure.js`. The typed outline and
