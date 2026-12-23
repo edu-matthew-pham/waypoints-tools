@@ -125,3 +125,11 @@ test('an extra < or >, a closing quote too early, and pictures nearly named', ()
   one('<img src="images/river.svg" alt="A plant in a pot">', 1, /goes with another picture/); assert.equal(checkHtml('<img src="images/river.svg" alt="A plant in a pot">')[0].tip, true);
   for (const ok of ['<p>a <span>></span> b</p>', '<p>1 > 0</p>', '<p>x >> y</p>', '<img src="images/plant.svg" alt="A plant in a pot">', '<a href="#b"class="c">x</a><p id="b">y</p>']) assert.deepEqual(checkHtml(ok), [], ok);
 });
+
+test('a numeric closing tag is flagged at the typo, not as an optional paragraph end', () => {
+  const found = checkHtml('<p>Water\n</2>\n<p>Bring a bottle</p>');
+  assert.equal(found.length, 1);
+  assert.equal(found[0].line, 2);
+  assert.equal(found[0].tip, undefined);
+  assert.match(found[0].text, /<\/2>.*<\/p>/);
+});

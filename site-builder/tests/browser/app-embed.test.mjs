@@ -81,6 +81,17 @@ test('embed an App Builder .app.json, see placeholder in Edit, run live in Previ
     await btn.click();
     assert.equal(await liveFrame.locator('[data-ab="widget:Label"]').textContent(), 'Count: 1');
 
+    const originalFrame = await p.locator('iframe.live-app-frame').elementHandle();
+    const originalWidth = Math.round((await originalFrame.boundingBox()).width);
+    for (const width of ['tablet', 'phone', 'full']) {
+      await p.click('[data-width=' + width + ']');
+      await p.waitForFunction(([iframe, width, originalWidth]) => !iframe.isConnected ||
+        (width === 'full' ? iframe.offsetWidth === originalWidth : iframe.offsetWidth < originalWidth),
+      [originalFrame, width, originalWidth]);
+      assert.equal(await originalFrame.evaluate((iframe) => iframe.isConnected), true, width);
+      assert.equal(await liveFrame.locator('[data-ab="widget:Label"]').textContent(), 'Count: 1', width);
+    }
+
     // Export website -> zip includes apps/app-player.js and apps/tap-counter/index.html
     const [dl] = await Promise.all([
       p.waitForEvent('download'),
