@@ -4,7 +4,7 @@
 **Suggested, not settled:** everything else here, including the order of work.
 
 ## Where it's up to (23 Dec 2026)
-- **Part 1, App Builder's AI window:** the prompt, error messages and `[object Object]` fix are merged (2.8.9). Trying the app before **Ready** is built (2.9.0, branch `app-builder-try-before-ready`); Matthew sees it before it's merged.
+- **Part 1, App Builder's AI window:** the prompt, error messages and `[object Object]` fix are merged (2.8.9). So is trying the app before **Ready** (2.9.0).
 - **Part 2, Site Builder's reader and prompt:** merged by another chat (0.36.1).
 - **Not tried yet:** the new prompt with a real AI chat.
 - **Next:** part 4's tests, then part 3. Part 3 can use the same check: `tryApp(project)` in `app-builder/src/core/try-app.js` has no screen code.
