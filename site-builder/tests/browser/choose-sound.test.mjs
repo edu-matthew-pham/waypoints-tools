@@ -2,6 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { fromShare } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readZip } from '../../../shared/zip.js';
@@ -20,7 +21,7 @@ const start = async ({ sounds = true } = {}) => {
   return p;
 };
 const shot = async (p, name) => { if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
-const files = async (p, button) => { const [d] = await Promise.all([p.waitForEvent('download'), p.click(button)]); return readZip(new Uint8Array(readFileSync(await d.path()))); };
+const files = async (p, button) => { const [d] = await Promise.all([p.waitForEvent('download'), button === '[data-do=export]' ? fromShare(p, 'export') : p.click(button)]); return readZip(new Uint8Array(readFileSync(await d.path()))); };
 const playing = (p, sel) => p.$eval(sel, (a) => !a.paused && a.currentTime > 0);
 
 test('listen, upload, use it, play it, save it and export it', async () => {

@@ -16,7 +16,7 @@ this file to `main`. Pull first.
 | **HTML to parts** (Gemini, was levels) | **Turn into parts** merged (0.37.0). Nothing in progress | | Button in typed page settings (`props.js`), summary note (`convert-note.js`), one-step Undo, hidden in lessons unless `turnIntoParts: true` |
 | **Tips** (Gemini, was Safari) | **Accessibility tips** merged (0.36.0). Nothing in progress | | Foldable strip under Outline (focuses matching Settings box on click/Enter) + inline line in Settings, hidden in lessons unless `tips: true`, toggle in Options |
 | **Ticks for *What's inside a component?*** (paused) | Done, not merged | `site-builder-lessons-2-4-ticks` in waypoints-tutorials | Lessons are being redesigned. Read `roadmap/site-builder-lesson-review.md` there before writing or changing one |
-| **Share by link** (Gemini, was lessons) | The link code and view-only page are built. Next: the **Share** menu and opening links, on 0.36.0 | `site-builder-share-link` | **Export website moves into a Share menu.** Changes `app.js`, `state.js` and `style.css` |
+| **Share by link** (Gemini, was lessons) | **Share by link** merged (0.38.0). Nothing in progress | | **Export website is in the Share menu** (`fromShare` in `top-bar.mjs`). `#view=` opens a sandboxed view-only page; `#open=` opens an editable copy (moving prior work to Recent) |
 | **App Builder's top bar** (Gemini, new) | Matching Site Builder's bar | Its own | Changes `app-builder/` only: the bar, its styles, tests and guide. **⋯ More** goes; New, Open and Recent move into **File** |
 
 ## Merge order
@@ -43,6 +43,7 @@ Whoever merges next takes the next version number.
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again.
 
 ## Merged lately
+- **0.38.0:** Share by link (`#view=` sandboxed viewer, `#open=` copy/classroom starter links, **Export website** moved into the **Share** menu).
 - **0.37.0:** Turn into parts (`src/core/html-to-parts.js`, `src/ui/convert-note.js`) on typed pages, with one-step Undo, menu exclusion, and `<meta content>` fix in `structure.js`.
 - **0.36.2:** lesson steps in any order, Done only when the code is right, end tags added as they type, and clearer messages for HTML slips.
 - **0.36.1:** AI text reader and prompt improvements (part 2 of `plans/site-and-app-ai-plan.md`): `Image: hills: words`, Navbar error message, duplicate-footer note, and prompt rules.

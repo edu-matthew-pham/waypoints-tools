@@ -12,9 +12,12 @@ import { openAi } from './ui/ai-window.js';
 import { allowLessonTips, setTipsOn, tipsOffered, tipsOn } from './ui/tips.js';
 import { dragging } from './ui/drag.js';
 import { fileMenu, open, save, savedNote } from './ui/files.js';
+import { openShare } from './ui/share.js';
+import { startView } from './view-page.js';
+import { canShareByLink, decodeSite } from './core/share-link.js';
 import { want, wants } from './ui/end-tags.js';
 import { item, menuButton } from './ui/menu.js';
-import { allowTurnIntoParts, applyLessonLevel, beginLesson, bringFrom, canRedo, canUndo, chooseSet, commit, hasSaved, inLesson, load, onChange, page, redo, say, setView, startAgain, startExample, state, undo, watchTabs } from './state.js';
+import { allowTurnIntoParts, applyLessonLevel, beginLesson, bringFrom, canRedo, canUndo, chooseSet, commit, hasSaved, inLesson, load, onChange, openShared, page, redo, say, setView, startAgain, startExample, state, undo, watchTabs } from './state.js';
 import { setChoices, shows } from './core/levels.js';
 import { isWritten, siteFiles, usedApps, usedSounds, usedUploads, zipName, pagesWithFixes } from './core/generate.js';
 import { appFrameHtml, appPath } from './core/apps.js';
@@ -80,6 +83,22 @@ async function exportSite() {
   say('Downloaded the finished website. Unzip it, then open index.html. To keep editing here, use Save.' + (miss ? ' ' + miss : '') + (bad.length ? ` ${bad.length === 1 ? 'One link won’t' : bad.length + ' links won’t'} work: look on ${[...new Set(bad.map((l) => l.page.name))].slice(0, 3).join(', ')}.` : ''));
 }
 
+// A shared link pasted into this same tab only changes the # part, which doesn't reload the page: start again
+addEventListener('hashchange', () => { if (/^#(view|open)=/.test(location.hash)) location.reload(); });
+
+const app = document.getElementById('app');
+const viewHash = location.hash.startsWith('#view=') ? location.hash.slice(6) : null;
+const openHash = location.hash.startsWith('#open=') ? location.hash.slice(6) : null;
+
+// #open= always opens in the viewer's own workspace, never inside a lesson's saved slot
+if (openHash && lessonLink) {
+  const u = new URL(location.href);
+  u.searchParams.delete('lesson'); u.searchParams.delete('tutorial');
+  location.replace(u.href);
+} else if (viewHash !== null) {
+  // #view=…: read-only finished site, no editor and no localStorage writes
+  startView(viewHash, { root: app });
+} else {
 const undoB = h('button', { 'data-do': 'undo', title: 'Undo (Ctrl + Z)', onclick: undo }, 'Undo');
 const redoB = h('button', { 'data-do': 'redo', title: 'Redo (Ctrl + Y)', onclick: redo }, 'Redo');
 const saveB = h('button', { 'data-do': 'save', title: 'Save an editable file, to carry on later or on another computer (Ctrl + S)', onclick: () => save() }, 'Save');
@@ -108,11 +127,13 @@ const templates = templatesButton(), aiSlot = h('span', { class: 'ai-slot', 'dat
 const create = menuButton('create', 'Create', 'Ways to start a site', () => [
   item({ 'data-do': 'templates', onclick: openTemplates }, h('span', {}, 'Templates'), h('small', {}, 'Finished sites to explore or change')),
   item({ 'data-do': 'ai', onclick: openAi }, h('span', {}, 'Create with text / AI'), h('small', {}, 'Describe a site, then paste the reply'))], { atEnd: true });
-const app = document.getElementById('app');
+const share = menuButton('share', 'Share', 'Share a link or export the finished website', () => [
+  item({ 'data-do': 'share-link', title: 'One link to view, or open a copy', onclick: () => openShare({ onExport: exportSite, onSave: () => save() }) }, 'Share by link…'),
+  item({ 'data-do': 'export', title: 'The finished website: HTML, CSS and pictures, as a zip. It can’t be opened here again; use Save for that.', onclick: exportSite }, 'Export website')], { atEnd: true });
+share.querySelector('button').classList.add('main-button');
 app.append(
   h('header', { class: 'top' }, h('h1', {}, 'Site Builder'), h('span', { class: 'tag' }, 'prototype'), h('span', { class: 'version' }, VERSION), siteName,
-    fileMenu(), saveB, saved, undoB, redoB, partsWrap, h('span', { class: 'gap' }), options, aiSlot, templates,
-    h('button', { class: 'main-button', 'data-do': 'export', title: 'The finished website: HTML, CSS and pictures, as a zip. It can’t be opened here again; use Save for that.', onclick: exportSite }, 'Export website')),
+    fileMenu(), saveB, saved, undoB, redoB, partsWrap, h('span', { class: 'gap' }), options, aiSlot, templates, share),
   left, middle, right, message);
 
 mountPanels(left); mountPreview(middle, { onExample: () => { startExample(); focusPicked(); } }); mountProps(props); mountPictureDrop();
@@ -168,7 +189,12 @@ addEventListener('keydown', (e) => {
 setNotify(say);
 load(); watchTabs();
 render('project');
-if (lessonLink?.error) say(lessonLink.error); else if (lessonLink) { mountLesson(app, lessonLink.id); openLesson(); }
+if (openHash !== null) {
+  history.replaceState(null, '', location.pathname + location.search);
+  decodeSite(openHash)
+    .then((p) => { if (!canShareByLink(p)) throw new Error('bad'); openShared(p); })
+    .catch(() => say('That link couldn’t be opened: it may have been cut short.'));
+} else if (lessonLink?.error) say(lessonLink.error); else if (lessonLink) { mountLesson(app, lessonLink.id); openLesson(); }
 loadMedia(state.project).then((missing) => {
   if (state.project.uploads?.length || state.project.sounds?.length) { renderPreview(); renderOutline(); renderProps(true); }
   if (missing) say(`${missing === 1 ? 'One uploaded file' : missing + ' uploaded files'} couldn’t be found in this browser.`);
@@ -192,4 +218,5 @@ async function openLesson() {
   } catch (e) {
     lessonTrouble(`This lesson couldn’t be opened. ${e instanceof TypeError ? 'Check the internet connection.' : e.message}${hasSaved() ? ' Your work on it is still here.' : ''}`, () => { lessonTrouble(''); openLesson(); });
   }
+}
 }

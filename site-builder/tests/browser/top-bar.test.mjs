@@ -49,7 +49,7 @@ test('the bar is on one line and nothing in it is cut off, at each laptop size, 
       await setReading(p, look);
       const bar = await p.$eval('.top', (t) => ({ over: t.scrollWidth - t.clientWidth, height: t.offsetHeight, name: t.querySelector('.site-name').offsetWidth, cut: [...t.querySelectorAll('button, h1')].filter((b) => !b.closest('.menu') && b.offsetWidth && b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent) }));
       const at = `${width} ${wide ? 'wide font' : ''} ${look} ${url === LESSON ? 'lesson' : ''}`; assert.ok(bar.over <= 0 && (bar.height < 72 || width < 1280) && bar.name > 70, at + JSON.stringify(bar)); assert.deepEqual(bar.cut, [], at);
-      for (const name of ['file', 'options']) { await p.click(`[data-do=${name}]`); const m = await p.locator('.menu:not([hidden])').boundingBox(); assert.ok(m.x >= 0 && m.x + m.width <= width && (m.y + m.height <= 650 || width < 1280), at + name); await p.keyboard.press('Escape'); }
+      for (const name of ['file', 'options', 'share']) { await p.click(`[data-do=${name}]`); const m = await p.locator('.menu:not([hidden])').boundingBox(); assert.ok(m.x >= 0 && m.x + m.width <= width && (m.y + m.height <= 650 || width < 1280), at + name); await p.keyboard.press('Escape'); }
     }
     await p.context().close();
   }

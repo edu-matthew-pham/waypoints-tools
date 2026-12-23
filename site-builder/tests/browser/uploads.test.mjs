@@ -2,6 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { fromShare } from './top-bar.mjs';
 import { fromFile } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -86,7 +87,7 @@ test('upload a picture, resize to 800px, prompt for alt text, persist across rel
   // Export website -> zip includes images/my-photo.png
   const [exportDl] = await Promise.all([
     p.waitForEvent('download'),
-    p.click('[data-do=export]'),
+    fromShare(p, 'export'),
   ]);
   const exportBytes = readFileSync(await exportDl.path());
   const exportEntries = await readZip(new Uint8Array(exportBytes));
