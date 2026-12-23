@@ -3,7 +3,7 @@
 **Agreed by Matthew (23 Dec 2026):** a **Share** menu in the top bar (matching App Builder), allowing typed HTML and Custom HTML blocks in links (sandboxed with no scripts), including the collapsed classroom starter fold (`#open=` with optional `?level=` and `&lock=1`), warning from 8,000 characters, hard cutoff at 20,000 characters, and stripping random node/page IDs before compressing.
 
 ## Where it's up to (23 Dec 2026)
-- **Built and merged as `0.37.0`.**
+- **Built and merged as `0.38.0`.**
 - **External links in `#view=`:** kept notice-only (shows the address, doesn't open it).
 
 ---

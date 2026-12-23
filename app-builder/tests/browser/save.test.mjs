@@ -2,7 +2,7 @@
 // saving, once drives were in it).
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { page, openApp, close } from './helpers.mjs';
+import { page, openApp, close, clickTop } from './helpers.mjs';
 
 after(close);
 
@@ -26,9 +26,9 @@ test('Ctrl+S saves too, and a saved file opens again', async () => {
   await p.keyboard.press('Control+s');
   if (await p.locator('.popmenu').count()) await p.click("[data-ab='menu:save-to-this-computer']");
   const path = await (await download).path();
-  await p.click("[data-ab='new']"); await p.click("[data-ab='new']"); // New asks twice
+  await clickTop(p, 'new');
   const chooser = p.waitForEvent('filechooser');
-  await p.click("[data-ab='open']");
+  await clickTop(p, 'open');
   if (await p.locator('.popmenu').count()) await p.click("[data-ab='menu:open-from-this-computer']");
   await (await chooser).setFiles(path);
   await p.waitForFunction(() => window.__app.S.project.name === 'Round trip');

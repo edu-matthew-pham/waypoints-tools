@@ -17,7 +17,7 @@ import { startView } from './view-page.js';
 import { canShareByLink, decodeSite } from './core/share-link.js';
 import { want, wants } from './ui/end-tags.js';
 import { item, menuButton } from './ui/menu.js';
-import { applyLessonLevel, beginLesson, bringFrom, canRedo, canUndo, chooseSet, commit, hasSaved, inLesson, load, onChange, openShared, page, redo, say, setView, startAgain, startExample, state, undo, watchTabs } from './state.js';
+import { allowTurnIntoParts, applyLessonLevel, beginLesson, bringFrom, canRedo, canUndo, chooseSet, commit, hasSaved, inLesson, load, onChange, openShared, page, redo, say, setView, startAgain, startExample, state, undo, watchTabs } from './state.js';
 import { setChoices, shows } from './core/levels.js';
 import { isWritten, siteFiles, usedApps, usedSounds, usedUploads, zipName, pagesWithFixes } from './core/generate.js';
 import { appFrameHtml, appPath } from './core/apps.js';
@@ -212,6 +212,7 @@ async function openLesson() {
     const lesson = readSteps(await get(url), yaml), first = await site(lesson);
     applyLessonLevel(lesson.level);
     allowLessonTips(lesson.tips);
+    allowTurnIntoParts(lesson.turnIntoParts);
     if (!hasSaved()) beginLesson(first);
     showLesson(lesson, first, async () => startAgain(await site(lesson)));
   } catch (e) {

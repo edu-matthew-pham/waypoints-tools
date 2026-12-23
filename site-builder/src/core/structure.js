@@ -56,7 +56,7 @@ function same(a, b) {
   if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName || a.nodeValue !== b.nodeValue) return false;
   const x = [...(a.attributes || [])], y = [...(b.attributes || [])].filter((t) => t.name !== MARK);
   if (x.length !== y.length || x.some((t, i) => t.name !== y[i].name || t.value !== y[i].value)) return false;
-  if (a.content && !same(a.content, b.content)) return false;
+  if (a.content?.nodeType === 11 && !same(a.content, b.content)) return false;
   return a.childNodes.length === b.childNodes.length && [...a.childNodes].every((n, i) => same(n, b.childNodes[i]));
 }
 

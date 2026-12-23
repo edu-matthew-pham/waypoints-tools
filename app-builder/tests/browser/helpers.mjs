@@ -141,7 +141,15 @@ export async function followRing(p, { maxMoves = 45, pause = 350, slip = null } 
   return result({ built: await stepBuilt(p), moves: maxMoves, stop: 'too many moves' });
 }
 
-// A top-bar control that may be in ⋯ More on this window size (ui/top-overflow.js): open More first if it is
+// A top-bar control inside a closed menu (File, Options, Create): open its menu first
 export async function showTop(p, ab) {
-  if (!(await p.isVisible(`[data-ab='${ab}']`)) && (await p.isVisible("[data-ab='more']"))) await p.click("[data-ab='more']");
+  const menu = await p.evaluate((name) => {
+    const el = document.querySelector(`[data-ab='${name}']`);
+    return el?.closest('.top .menu[hidden]')?.closest('.menu-at')?.querySelector(':scope > button.opens')?.dataset.ab || null;
+  }, ab);
+  if (menu) await p.click(`[data-ab='${menu}']`);
+}
+export async function clickTop(p, ab) {
+  await showTop(p, ab);
+  await p.click(`[data-ab='${ab}']`);
 }
