@@ -16,6 +16,7 @@ this file to `main`. Pull first.
 | **HTML to parts** (Gemini, was levels) | Plan only: a button that turns a typed page into parts | None yet | It will add a button to a typed page's settings, and a note after it's used. Not being built until the two above are merged |
 | **Tips** (Gemini, was Safari) | Accessibility tips. The core is done, and a mock-up is next | `site-builder-tips` | Bring in `main` before changing the screen. Don't put anything in the top bar |
 | **Lessons** (Gemini) | Paused. Automatic ticks for *What's inside a component?* are done, not merged | `site-builder-lessons-2-4-ticks` in waypoints-tutorials | Lessons are being redesigned. Read `roadmap/site-builder-lesson-review.md` there before writing or changing one |
+| **Share by link** (Gemini) | Plan pushed. Building new files only (`src/core/share-link.js`, `src/view-page.js` and tests); not touching `app.js`, `state.js`, `style.css` or top bar yet | `site-builder-share-link` | When wired up later, **Export website will move into a Share menu** (matching App Builder) |
 
 ## Merge order
 1. ~~Lesson 1's tool changes (0.33.0), then its lessons.~~ Merged 23 Dec.
