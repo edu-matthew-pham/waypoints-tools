@@ -7,10 +7,12 @@ export const savesAsZip = (project) => Boolean(project?.uploads?.length || proje
 export const saveName = (project, zip = savesAsZip(project)) => (slug(project.name) || 'my-site') + (zip ? ZIP_ENDING : ENDING);
 // lesson: how far they've got in a guided lesson, so they can carry on from the file on another computer. Not part of the site
 export const saveText = (project, lesson) => JSON.stringify({ ...packed(project), ...(lesson ? { lesson } : {}) }, null, 2) + '\n';
+// What they wrote in a lesson's plan, by step: words only
+const readPlans = (plan) => { const all = Object.entries(plan && typeof plan === 'object' && !Array.isArray(plan) ? plan : {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.slice(0, 20).map((x) => (typeof x === 'string' ? x.slice(0, 300) : ''))]); return all.length ? { plan: Object.fromEntries(all) } : {}; };
 export function readLessonPart(data) {
   const l = data?.lesson, text = (v) => typeof v === 'string' && v.length > 0 && v.length < 300;
   if (!text(l?.id)) return null;
-  return { id: l.id, step: text(l.step) ? l.step : '', done: (Array.isArray(l.done) ? l.done : []).filter(text), seen: Object.fromEntries(Object.entries(l.seen && typeof l.seen === 'object' ? l.seen : {}).filter(([, n]) => Number.isInteger(n) && n > 0)) };
+  return { id: l.id, step: text(l.step) ? l.step : '', done: (Array.isArray(l.done) ? l.done : []).filter(text), seen: Object.fromEntries(Object.entries(l.seen && typeof l.seen === 'object' ? l.seen : {}).filter(([, n]) => Number.isInteger(n) && n > 0)), ...readPlans(l.plan) };
 }
 
 // Open takes files up to MOST; Save says so well before a site gets there. (The limit only stops a huge wrong file freezing the tab)

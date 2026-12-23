@@ -38,27 +38,33 @@ tool:
   example: example.html#hero
   starter: page.html#example
   from: same-page-two-ways
+  stand-in: Bush Club
   check:
     page: built
     needs:
       - { part: 1, made: new page, say: "Press + Page, above your page." }
+      - { part: 1, named: new page, say: "Give your new page a name." }
       - { part: 2, has: section, class: hero, say: "Your new page needs its hero." }
       - { part: 3, has: [h1, h2, h3], inside: section, own: true, say: "Type your own words over the hero's heading." }
+      - { part: 4, has: p, inside: section, own: true, say: "Type your own sentence under the hero's heading." }
   guide:
     - { part: 1, page: built, at: + Page, label: "Press + Page", until: [{ made: new page }] }
+    - { part: 1, page: built, at: [Page name, This page], label: "Name your page", until: [{ named: new page }] }
     - { part: 2, page: built, at: Add Hero, label: "Press Hero", until: [{ has: section, class: hero }] }
     - { part: 3, page: built, at: Heading on the page, label: "Double-click, then type", until: done }
+    - { part: 4, page: built, at: Paragraph on the page, label: "Double-click, then type", until: done }
 stage: run
 insight: "One press makes a whole banner. Making it about their topic first means the part they open up is their own."
-hint: "Double-click the big words in the hero. Type yours, then press **Escape**."
-check: { type: reflect, text: "My new page has a hero about my topic." }
+hint: "Double-click the words in the hero. Type yours, then press **Escape**."
+check: { type: reflect, text: "My new page has a hero with my own words." }
 ```
 
-Most sites have more than one page. Give yours another, with a big banner at the top.
+Most sites have more than one page. Yours could have a page with more about **one** of the things in your list. Choose one your reader would like.
 
-1. Press **+ Page**. Name it anything you like.
-2. Press **Hero**.
-3. Change its heading to something about your topic.
+1. Press **+ Page**. Name it after the thing you chose.
+2. Press **Hero**, for a big banner at the top.
+3. Change its heading to say what this page is about.
+4. Change the sentence under it to something your reader would want to know. Leave the button for now.
 
 ## Open it up
 

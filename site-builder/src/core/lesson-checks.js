@@ -13,14 +13,14 @@
 //         - { has: ul, outside: h2, say: "…" }
 // has: a tag, or a list of tags where any will do. Empty ones don't count.   inside, outside: a tag it's in, or isn't.
 // before, after: above or below the first of that tag.   count: how many, in the same `inside` if there is one.
-// changed: the first of that tag has words, and not the ones the lesson started with.
+// changed: the first of that tag (in `inside`, if there is one) has words, and not the ones the lesson started with.
 // own: true: only ones with the student's own words. Those a new thing comes with ("New heading") don't count, and what they wrote is never judged.
 // closed: true: every one of them has its end tag, on a typed page. A browser forgives a missing </li>, but it isn't right.
 // described: true: for img on a typed page, each has words in its alt. (A picture that isn't there, or no src, is a mistake, and no step is done with one of those.)
 // open: the first of that tag has lost its end tag, on a typed page: for a step that takes one away to see what happens.
-// did: something done while the step is open, which the site can't show: preview, back (from Preview), save, code, outline or style.
+// did: something done while the step is open, which the site can't show: preview, back (from Preview), save, code, outline, style, or card row (picked one).
 // class: hero, not-class: hero: with has, only ones that have that class, or don't.
-// made: new page: one more page of that kind than the lesson started with.
+// made: new page: one more page of that kind than the lesson started with.   named: new page: and all of them have names.
 // made: page, named: page: there's a page of that kind; it has a name of its own, not Page 2.   changed: look: another look for the site.
 // part: which numbered part of the step it's for. That part gets a tick of its own once all its lines are so.
 // say: what the panel says is left when it isn't so. Say where to look, not the answer. {count}: how many there are so far.
@@ -31,7 +31,7 @@ import { tagPairs } from './tag-pairs.js';
 import { STARTING_WORDS } from './types.js';
 
 const list = (v) => (v === undefined || v === null ? [] : [].concat(v).map(String));
-const WORDS = ['has', 'inside', 'outside', 'before', 'after', 'count', 'changed', 'own', 'closed', 'did', 'made', 'named', 'open', 'described', 'class', 'not-class', 'part', 'say'], KINDS = ['has', 'changed', 'did', 'made', 'named', 'open'], DID = ['preview', 'back', 'save', 'code', 'outline', 'style'];
+const WORDS = ['has', 'inside', 'outside', 'before', 'after', 'count', 'changed', 'own', 'closed', 'did', 'made', 'named', 'open', 'described', 'class', 'not-class', 'part', 'say'], KINDS = ['has', 'changed', 'did', 'made', 'named', 'open'], DID = ['preview', 'back', 'save', 'code', 'outline', 'style', 'card row', 'plan'];
 const THERE = new Set(['img', 'svg', 'iframe', 'audio', 'video', 'input', 'textarea', 'select', 'hr']); // there without words
 const PAGES = { typed: 'There isn’t a page typed as HTML here.', built: 'There isn’t a page made from parts yet.' };
 
@@ -78,12 +78,12 @@ const met = (rule, all, start, more) => stands(rule, all, start, more).ok;
 function stands(rule, all, start, { did, pages, looks, anywhere, before }) {
   if (rule.did) return { ok: did.has(rule.did), count: 0 };
   if (rule.made) return { ok: pages.length > (rule.made === 'new page' ? before : 0), count: pages.length };
-  if (rule.named) return { ok: pages.some(hasName), count: 0 };
+  if (rule.named) return { ok: rule.named === 'new page' ? pages.length > before && pages.every(hasName) : pages.some(hasName), count: 0 };
   if (rule.changed === 'look') return { ok: looks[0] !== looks[1], count: 0 };
   if (rule.open) return { ok: all.lost.has(rule.open), count: 0 };
   const first = (tags, from) => from.findIndex((x) => tags.includes(x.node.tag));
   if (rule.changed) {
-    const tags = list(rule.changed), now = all[first(tags, all)]?.node.words, was = start[first(tags, start)]?.node.words;
+    const tags = list(rule.changed), box = list(rule.inside), of = (from) => from.find((x) => tags.includes(x.node.tag) && (!box.length || x.within.some((w) => box.includes(w.tag))))?.node.words, now = of(all), was = of(start);
     return { ok: Boolean(now) && now !== was, count: 0 };
   }
   const inside = list(rule.inside), outside = list(rule.outside), above = list(rule.before), below = list(rule.after), at = first(above.length ? above : below, all);

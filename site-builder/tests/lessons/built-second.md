@@ -10,7 +10,7 @@ hook: "Most people who make websites use a builder. Now that you've typed a page
 ---
 You typed your first page tag by tag. Now make it again without typing a single tag, and see what the tool does for you.
 
-Open <a href="https://tools.learningwaypoints.com/site-builder/?lesson=code/site-builder/same-page-two-ways" target="_blank" rel="noopener">this lesson in Site Builder</a> (it opens in a new tab) and follow the steps in its lesson panel. Your page from the last lesson should be there. If it isn't, press **Open** and choose the file you saved.
+Open <a href="https://tools.learningwaypoints.com/site-builder/?lesson=code/site-builder/same-page-two-ways" target="_blank" rel="noopener">this lesson in Site Builder</a> (it opens in a new tab) and follow the steps in its lesson panel. Your page from the last lesson should be there. If it isn't, press **File**, then **Open**, and choose the file you saved.
 
 ## Start a new page
 
@@ -20,6 +20,7 @@ tool:
   level: 1
   starter: page.html#example
   from: type-your-first-page
+  stand-in: Bush Club
   check:
     page: built
     needs:

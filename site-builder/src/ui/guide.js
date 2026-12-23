@@ -29,9 +29,9 @@ function over(g) {
   if (g.until === 'home') return isWritten(page());
   const pages = state.project.pages.filter((p) => isKind(p, g.page));
   if (g.until === 'made') return pages.length > 0;
-  if (g.until !== 'named') return isSo(g.until);
+  if (g.until !== 'named' && !g.until.needs?.[0].named) return isSo(g.until);
   if (document.activeElement?.name === 'page-name' && Date.now() - changed < PAUSE) { stale = true; return false; } // still typing it: look again
-  return pages.some(hasName);
+  return g.until === 'named' ? pages.some(hasName) : isSo(g.until);
 }
 
 // Half way through typing on the page: wait for a rest, and for there to be words, before going on
@@ -60,7 +60,7 @@ function speak(label, spot) {
 }
 // Where the place is on the screen, if at least half of it can be seen and nothing is over it
 function seen(name) {
-  if (PLACES[name].tags) return onPage(PLACES[name].tags);
+  if (PLACES[name].tags || PLACES[name].first) return onPage(PLACES[name].tags, PLACES[name].first);
   if (PLACES[name].code) { const s = Date.now() - changed < REST ? null : codeSpot(PLACES[name]), box = s && shown(s.el, s); return box && { ...box, line: s.line }; }
   const el = [...document.querySelectorAll(PLACES[name])].find((e) => e.checkVisibility()); if (!el) return null;
   const box = shown(el, el.getBoundingClientRect());
@@ -76,9 +76,9 @@ function shown(el, all) {
   return box.right <= box.left || (box.bottom - box.top) * 2 < Math.min(all.bottom - all.top, innerHeight / 2) ? null : box;
 }
 // On the page: words that are still the ones it came with, or the box they're typing in. The page is a frame, so it has its own corner
-function onPage(tags) {
+function onPage(tags, any) {
   const typed = document.querySelector('.editor'), frame = document.querySelector('.sheet iframe'), at = frame?.getBoundingClientRect(); if (!frame || state.view === 'preview') return null;
-  const still = [...(frame.contentDocument?.querySelectorAll(tags) || [])].find((e) => STARTING_WORDS.has(e.textContent.trim())), r = !typed && still?.getBoundingClientRect();
+  const still = any ? frame.contentDocument?.querySelector(any) : [...(frame.contentDocument?.querySelectorAll(tags) || [])].find((e) => STARTING_WORDS.has(e.textContent.trim())), r = !typed && still?.getBoundingClientRect();
   if (!typed && !still) return null;
   const box = shown(frame, typed ? typed.getBoundingClientRect() : { left: at.left + r.left, top: at.top + r.top, right: at.left + r.right, bottom: at.top + r.bottom });
   if (!box || !frame.closest('.sheet').contains(document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2))) return null;

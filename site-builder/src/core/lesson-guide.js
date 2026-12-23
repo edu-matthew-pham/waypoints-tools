@@ -13,7 +13,7 @@ import { readRules } from './lesson-checks.js';
 import { TYPES } from './types.js';
 
 // Only what a lesson has needed so far. Add a place when one needs it. { tags }: on the page itself, the first of them that still
-// has the words it came with, or the one being typed in
+// has the words it came with, or the one being typed in. { first }: the first of them, whatever it says
 export const PLACES = {
   '+ Page': '[data-do=add-page]',
   'Page name': '.props [name=page-name]',
@@ -24,8 +24,11 @@ export const PLACES = {
   ...Object.fromEntries(Object.entries(TYPES).filter(([, t]) => t.group).map(([k, t]) => [`Add ${t.label}`, `.tile[data-add=${k}]:not([data-layout], [data-component])`])),
   'Heading on the page': { tags: 'h1, h2, h3' },
   'Paragraph on the page': { tags: 'p' },
+  'Banner sentence on the page': { first: 'section p' }, 'Banner button on the page': { first: 'section a' }, // whatever it says
+  'Card heading on the page': { first: 'article h2' }, 'Card sentence on the page': { first: 'article p' }, // the first card's
   'Home tab': '.pages [data-page]', // the first one
   'Hero in the outline': '.tree [data-tag="section.hero"][aria-selected=false]', // until it's picked
+  'Card row in the outline': '.tree [data-tag^="div.card-row"][aria-selected=false]',
   'Card in the outline': '.tree [data-tag="article.card"]',
   'Copy a card': '.left:has(.tree [data-tag="article.card"][aria-selected=true]) [data-tool=copy]', // once a card's picked
   Preview: '[data-do=preview]', // it says Back to editing once they're there
