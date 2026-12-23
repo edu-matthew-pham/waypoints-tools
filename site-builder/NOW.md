@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 23 Dec 2026, 5:10 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 23 Dec 2026, 5:15 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -13,9 +13,9 @@ Live now: Site Builder 0.39.1, App Builder 2.9.4.
 
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
-| **AI and text** (Claude) | App Builder's **AI** window: finding what's cut off (2.9.5), then a window where people only type an idea, with every extension in the prompt (2.9.6). Both pushed, not merged. **Next:** Replace, step 2 of `plans/edit-an-app-plan.md` | `app-builder-layout-check`, `app-builder-simple-ai-window` | Replace will move the App part's settings from `props.js` to `src/ui/app-field.js`. The App Builder prompt isn't being tuned any more (`plans/site-and-app-ai-plan.md`) |
-| **Pictures from the web** (Gemini) | Built, not merged. Matthew agreed to its plan | `site-builder-web-pictures` | Adds **Find a picture online** to **Choose image**. It says 0.39.0, which is taken, so it needs `main` and the next number |
-| **Lesson audit** (ChatGPT) | Plan first, then a script that checks every lesson can be done. Clips later, after Matthew sees a sample | `site-builder-lesson-audit` | New files only. It doesn't edit lessons |
+| **AI and text** (Claude) | App Builder's **AI** window: finding what's cut off (2.9.5), then a window where people only type an idea, with every extension in the prompt (2.9.6). Both pushed, not merged. 2.9.5 has passed GitHub's tests; 2.9.6's were still running at 5:10 pm. The 2.9.6 branch includes 2.9.5, so merging it brings in both. **Next:** Replace, step 2 of `plans/edit-an-app-plan.md` | `app-builder-layout-check`, `app-builder-simple-ai-window` | Replace will move the App part's settings from `props.js` to `src/ui/app-field.js`. The App Builder prompt isn't being tuned any more (`plans/site-and-app-ai-plan.md`) |
+| **Pictures from the web** (Gemini) | Built, not merged. Matthew agreed to its plan | `site-builder-web-pictures` | Adds **Find a picture online** to **Choose image**. It says 0.39.0, which is taken, so it needs `main` and the next number. It passed its tests on 0.38.0, but now clashes with `main` in `app.js`, `lesson-steps.js`, `version.js`, `HANDOFF.md`, `ROADMAP.md` and the built `index.html` |
+| **Lesson audit** (ChatGPT) | The plan is written (`plans/lesson-audit.md` on its branch) and waits for Matthew's yes. Then a script that checks every lesson can be done. Clips later, after Matthew sees a sample | `site-builder-lesson-audit` | New files only. It doesn't edit lessons. Its branch also adds a row to this page, which clashes: keep this row |
 | **Using it as a person would** (ChatGPT) | Testing the features together. Report only, no fixes: `plans/site-builder-test-report-4.md` | Its own | The orchestrator shares out what it finds |
 | **Report a problem** (ChatGPT) | Both tools, sent to a Google Form. Tests and a mock-up first (`plans/report-a-problem-plan.md`) | Its own | Adds a line to **Options** in both tools, and small changes to both `app.js` files |
 
