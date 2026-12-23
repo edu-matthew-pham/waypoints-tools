@@ -1,0 +1,547 @@
+// Turns a typed page's HTML into built parts, where Site Builder would write DOM-equivalent HTML back.
+// Anything else stays as typed, in a Custom HTML block. One-way; no DOM globals here (pass `parse` as in structure.js).
+//
+//   htmlToParts(html, project, parse) -> { children, parts, kept, needsAlt }
+//     children  built tree nodes with ids, ready for a new built page (menu: false is set by the caller)
+//     parts     how many built (non-html) parts were created
+//     kept      [{ id, line, tag, reason, mistake }] for each Custom HTML block, for the summary note
+//     needsAlt  [{ id, line, picture }] for each converted Image that had no alt attribute
+import { appPath } from './apps.js';
+import { checkHtml } from './check.js';
+import { cleanHref, sentence } from './generate.js';
+import { pictureFile, pictureNamed } from './pictures.js';
+import { structureOf } from './structure.js';
+import { slug, uid } from './tree.js';
+import { holds, whyNot } from './types.js';
+
+const inPage = (html) => `<!DOCTYPE html>\n<html lang="en">\n<head>\n</head>\n<body>\n${html}\n</body>\n</html>\n`;
+const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+const classList = (v) => String(v ?? '').trim().split(/\s+/).filter(Boolean);
+const attrNames = (el) => [...el.attributes].map((a) => a.name);
+const onlyAttrs = (el, allowed) => attrNames(el).every((a) => allowed.includes(a));
+const nonEmptyId = (el) => (!el.hasAttribute('id') ? '' : el.getAttribute('id').trim() || null); // '' if absent, null if empty id=""
+
+// Check whether a parsed DOM element or its structure subtree has any structural mistake
+function firstMistake(s) {
+  if (s.unclosed || s.copyOf || s.added) return s;
+  for (const c of s.children || []) { const m = firstMistake(c); if (m) return m; }
+  return null;
+}
+
+// Convert inline children of <p> or <li> to Site Builder Markdown, or null if anything can't round-trip
+function domToMarkdown(el, parse) {
+  const esc = (t) => t.replace(/([*[\]\\])/g, '\\$1');
+  const walk = (node, inLink) => {
+    let out = '';
+    for (const c of node.childNodes) {
+      if (c.nodeType === 3) { out += esc(c.nodeValue); continue; }
+      if (c.nodeType === 8) continue; // ignore comments
+      if (c.nodeType !== 1) return null;
+      const tag = c.localName;
+      if (tag === 'strong' || tag === 'em') {
+        if (c.attributes.length) return null;
+        const inner = walk(c, inLink);
+        if (inner === null || !inner.trim()) return null;
+        const mark = tag === 'strong' ? '**' : '*';
+        out += mark + inner + mark;
+      } else if (tag === 'a') {
+        if (inLink || !onlyAttrs(c, ['href']) || !c.hasAttribute('href')) return null;
+        const href = c.getAttribute('href');
+        if (cleanHref(href) !== href || /[\s()]/.test(href)) return null;
+        const inner = walk(c, true);
+        if (inner === null || !inner.trim()) return null;
+        out += `[${inner}](${href})`;
+      } else {
+        return null;
+      }
+    }
+    return out;
+  };
+  const raw = walk(el, false);
+  if (raw === null) return null;
+  const md = oneLine(raw);
+  // Round-trip check: sentence(md) parsed back must match el's inline DOM
+  const check = parse(inPage(`<p>${sentence(md)}</p>`)).body.firstElementChild;
+  if (!sameInline(el, check)) return null;
+  return md;
+}
+
+function sameInline(a, b) {
+  const norm = (n) => {
+    const out = [];
+    for (const c of n.childNodes) {
+      if (c.nodeType === 8) continue;
+      if (c.nodeType === 3) {
+        const t = c.nodeValue.replace(/\s+/g, ' ');
+        if (out.at(-1)?.type === 't') out.at(-1).v += t; else out.push({ type: 't', v: t });
+      } else if (c.nodeType === 1) {
+        out.push({ type: 'e', tag: c.localName, href: c.getAttribute('href') ?? null, kids: norm(c) });
+      } else return null;
+    }
+    if (out[0]?.type === 't') { out[0].v = out[0].v.replace(/^ +/, ''); if (!out[0].v) out.shift(); }
+    if (out.at(-1)?.type === 't') { out.at(-1).v = out.at(-1).v.replace(/ +$/, ''); if (!out.at(-1).v) out.pop(); }
+    return out;
+  };
+  const eq = (x, y) => x && y && x.length === y.length && x.every((xi, i) => {
+    const yi = y[i];
+    if (xi.type !== yi.type) return false;
+    return xi.type === 't' ? xi.v === yi.v : xi.tag === yi.tag && xi.href === yi.href && eq(xi.kids, yi.kids);
+  });
+  return eq(norm(a), norm(b));
+}
+
+// Match saved component class (at most one) on a container that supports My components
+function matchClasses(el, required, optional, baseType, project) {
+  const list = classList(el.getAttribute('class'));
+  const seen = new Set();
+  for (const c of list) { if (seen.has(c)) return null; seen.add(c); }
+  for (const r of required) if (!seen.has(r)) return null;
+  const rest = list.filter((c) => !required.includes(c) && !optional.includes(c));
+  if (!rest.length) return { extras: list.filter((c) => optional.includes(c)), component: '' };
+  if (rest.length === 1 && baseType) {
+    const comp = (project.components || []).find((c) => c.baseType === baseType && c.className === rest[0]);
+    if (comp) return { extras: list.filter((c) => optional.includes(c)), component: comp.id };
+  }
+  return null;
+}
+
+// Plain reason why an element stayed as Custom HTML
+function whyKept(el, s, checks, project, parentType, nestedReason) {
+  if (nestedReason) return nestedReason;
+  const m = firstMistake(s);
+  if (m) {
+    const line = m.unclosed?.line ?? m.copyOf ?? m.line;
+    const hit = checks.find((c) => !c.tip && (c.line === line || c.lines?.includes(line)));
+    if (hit) return { reason: hit.text, mistake: true };
+    if (m.unclosed) return { reason: `Unclosed <${m.tag}> tag.`, mistake: true };
+    return { reason: 'HTML mistake on this line.', mistake: true };
+  }
+  const tag = el.localName;
+  if (tag === 'nav') return { reason: 'typed menu (a built Navbar fills itself in from your pages)', mistake: false };
+  if (/^h[4-6]$/.test(tag)) return { reason: 'Site Builder headings are h1, h2 and h3', mistake: false };
+  if (tag === 'img') {
+    if (!onlyAttrs(el, ['src', 'alt'])) return { reason: extraAttrReason(el, ['src', 'alt']), mistake: false };
+    const pic = pictureNamed(el.getAttribute('src'), project.uploads);
+    if (!pic || pictureFile(pic) !== el.getAttribute('src')) return { reason: 'picture isn’t in Site Builder’s built-in or uploaded pictures', mistake: false };
+  }
+  if (tag === 'p' || tag === 'li') {
+    if (el.attributes.length) return { reason: extraAttrReason(el, []), mistake: false };
+    const bad = [...el.querySelectorAll('*')].find((c) => !['strong', 'em', 'a'].includes(c.localName));
+    if (bad) return { reason: `uses <${bad.localName}> inside text`, mistake: false };
+    const badAttr = [...el.querySelectorAll('strong, em, a')].find((c) => (c.localName === 'a' ? !onlyAttrs(c, ['href']) : c.attributes.length));
+    if (badAttr) return { reason: extraAttrReason(badAttr, badAttr.localName === 'a' ? ['href'] : []), mistake: false };
+  }
+  if (tag === 'a') {
+    const allowed = classList(el.getAttribute('class')).length === 1 && classList(el.getAttribute('class'))[0] === 'button' ? ['href', 'class'] : ['href'];
+    if (!onlyAttrs(el, allowed)) return { reason: extraAttrReason(el, allowed), mistake: false };
+    if (el.children.length) return { reason: 'has tags inside the link', mistake: false };
+  }
+  if (/^h[1-3]$/.test(tag)) {
+    if (!onlyAttrs(el, ['id'])) return { reason: extraAttrReason(el, ['id']), mistake: false };
+    if (el.children.length) return { reason: 'has tags inside the heading', mistake: false };
+  }
+  if (el.hasAttribute('style')) return { reason: 'has an inline style', mistake: false };
+  const classes = classList(el.getAttribute('class'));
+  if (classes.length && ['section', 'div', 'article', 'footer', 'form'].includes(tag)) {
+    const known = new Set(['hero', 'hero-centred', 'text-section', 'card-row', 'card', 'gallery', 'row', 'row-middle', 'column', 'table-wrap', 'site-form', 'site-footer', 'custom-html']);
+    const unknown = classes.filter((c) => !known.has(c));
+    if (unknown.length) return { reason: unknown.length === 1 ? `has its own class (.${unknown[0]})` : `has its own classes (${unknown.map((c) => '.' + c).join(', ')})`, mistake: false };
+  }
+  if (parentType && !holds(parentType)?.includes(tag === 'article' ? 'card' : tag)) {
+    return { reason: 'no matching part here', mistake: false };
+  }
+  return { reason: 'no matching part', mistake: false };
+}
+
+function extraAttrReason(el, allowed) {
+  const extras = attrNames(el).filter((a) => !allowed.includes(a));
+  if (extras.includes('class')) {
+    const cls = classList(el.getAttribute('class'));
+    if (cls.length === 1) return `has its own class (.${cls[0]})`;
+    if (cls.length > 1) return `has its own classes (${cls.map((c) => '.' + c).join(', ')})`;
+  }
+  if (extras.includes('style')) return 'has an inline style';
+  if (extras.length === 1) return `has an extra attribute (${extras[0]})`;
+  if (extras.length > 1) return `has extra attributes (${extras.join(', ')})`;
+  return 'no matching part';
+}
+
+// Slice raw source lines for a broken or clean element so a student's exact typing is preserved
+function sliceLines(lines, fromLine, toLineExclusive) {
+  const from = Math.max(0, (fromLine || 1) - 1);
+  const to = toLineExclusive ? Math.max(from + 1, toLineExclusive - 1) : lines.length;
+  return lines.slice(from, to).join('\n').trim();
+}
+
+export function htmlToParts(html, project = {}, parse) {
+  const source = String(html ?? '').replace(/\r\n?/g, '\n');
+  const lines = source.split('\n');
+  const kept = [], needsAlt = [];
+  let parts = 0;
+
+  if (!source.trim()) return { children: [], parts: 0, kept: [], needsAlt: [] };
+
+  const struct = structureOf(source, parse);
+  const checks = checkHtml(source, undefined, project.uploads, project.sounds);
+
+  // If line tracing failed (half-typed tag broke DOM parsing), keep the whole page as one Custom HTML block
+  if (!struct.traced) {
+    const id = uid();
+    const hit = checks.find((c) => !c.tip);
+    kept.push({ id, line: hit?.line ?? 1, tag: struct.children[0]?.tag || 'html', reason: hit?.text || 'A tag isn’t finished.', mistake: true });
+    return { children: [{ id, type: 'html', props: { html: source.trim() } }], parts: 0, kept, needsAlt: [] };
+  }
+
+  const doc = parse(inPage(source));
+
+  const makeHtml = (raw, line, tag, info) => {
+    const id = uid();
+    kept.push({ id, line: line ?? null, tag, reason: info.reason, mistake: !!info.mistake });
+    return { id, type: 'html', props: { html: raw } };
+  };
+
+  // Convert a container's children, grouping adjacent unrecognised siblings into one Custom HTML block.
+  // If `allowHtml` is false, any single unrecognised child fails the whole container (returns null).
+  function convertList(domParent, structChildren, ancestors, allowHtml, endLine) {
+    const parentNode = ancestors.at(-1) || null;
+    const parentType = parentNode ? parentNode.type : 'page';
+    const out = [];
+    let pending = null; // { chunks: [string], line, tag, info }
+    const flush = () => {
+      if (!pending) return;
+      out.push(makeHtml(pending.chunks.join('\n'), pending.line, pending.tag, pending.info));
+      pending = null;
+    };
+
+    let elemIdx = 0;
+    const domChildren = [...domParent.childNodes];
+    for (let i = 0; i < domChildren.length; i++) {
+      const c = domChildren[i];
+      if (c.nodeType === 8) continue; // ignore comments
+      if (c.nodeType === 3) {
+        const text = c.nodeValue.trim();
+        if (!text) continue;
+        if (!allowHtml) return null;
+        if (pending) pending.chunks.push(text);
+        else pending = { chunks: [text], line: structChildren[elemIdx]?.line ?? null, tag: 'text', info: { reason: 'plain text outside a tag', mistake: false } };
+        continue;
+      }
+      if (c.nodeType !== 1) continue;
+
+      const s = structChildren[elemIdx++];
+      const nextS = structChildren[elemIdx];
+      const nextLine = nextS?.line && nextS.line > (s?.line || 0) ? nextS.line : endLine;
+
+      // Special case: an existing <div class="custom-html"> unwraps cleanly without double-wrapping
+      if (allowHtml && c.localName === 'div' && onlyAttrs(c, ['class']) && classList(c.getAttribute('class')).length === 1 && classList(c.getAttribute('class'))[0] === 'custom-html' && !firstMistake(s)) {
+        flush();
+        out.push(makeHtml(c.innerHTML.trim(), s.line, 'div', { reason: 'custom HTML block', mistake: false }));
+        continue;
+      }
+
+      const converted = tryElement(c, s, ancestors, nextLine);
+      if (converted) {
+        flush();
+        out.push(converted);
+        continue;
+      }
+
+      if (!allowHtml) return null;
+
+      // Keep raw source slice for mistakes (so browser repair never alters student typing), or outerHTML when clean and sharing a line
+      const hasErr = !!firstMistake(s);
+      const distinctLine = s?.line && (!nextS?.line || nextS.line > s.line) && (elemIdx === 1 || (structChildren[elemIdx - 2]?.line ?? 0) < s.line);
+      const raw = (hasErr || (distinctLine && !parentNode)) ? sliceLines(lines, s.line, nextS?.line || endLine) : c.outerHTML;
+      const info = whyKept(c, s, checks, project, parentType);
+      if (pending) {
+        pending.chunks.push(raw);
+        if (info.mistake && !pending.info.mistake) pending.info = info;
+      } else {
+        pending = { chunks: [raw], line: s?.line ?? null, tag: c.localName, info };
+      }
+    }
+    flush();
+    return out;
+  }
+
+  function tryElement(el, s, ancestors, endLine) {
+    if (!s || firstMistake(s)) return null;
+    const parentNode = ancestors.at(-1) || null;
+    const parentType = parentNode ? parentNode.type : 'page';
+    const tag = el.localName;
+    const canPlace = (type) => {
+      if (whyNot(parentType, type)) return false;
+      if (type === 'row' && parentType === 'column') {
+        if (ancestors.slice(0, -1).some((a) => a.type === 'column')) return false;
+        const outerRow = ancestors.at(-2);
+        if (outerRow && outerRow._childCount > 2) return false;
+      }
+      return true;
+    };
+
+    // Heading: h1, h2, h3
+    if (/^h[1-3]$/.test(tag)) {
+      if (!onlyAttrs(el, ['id']) || el.children.length) return null;
+      const anchor = nonEmptyId(el);
+      if (anchor === null || !canPlace('heading')) return null;
+      parts++;
+      return { id: uid(), type: 'heading', props: { text: oneLine(el.textContent), level: tag[1], anchor } };
+    }
+
+    // Paragraph: p
+    if (tag === 'p') {
+      if (el.attributes.length || !canPlace('paragraph')) return null;
+      const text = domToMarkdown(el, parse);
+      if (text === null) return null;
+      parts++;
+      return { id: uid(), type: 'paragraph', props: { text } };
+    }
+
+    // Image: img
+    if (tag === 'img') {
+      if (!onlyAttrs(el, ['src', 'alt']) || !el.hasAttribute('src') || !canPlace('image')) return null;
+      const src = el.getAttribute('src');
+      const picture = pictureNamed(src, project.uploads);
+      if (!picture || pictureFile(picture) !== src) return null;
+      const hasAlt = el.hasAttribute('alt');
+      const altVal = hasAlt ? oneLine(el.getAttribute('alt')) : '';
+      const decorative = hasAlt && altVal === '' ? 'yes' : '';
+      const id = uid();
+      parts++;
+      if (!hasAlt) needsAlt.push({ id, line: s.line ?? null, picture });
+      return { id, type: 'image', props: { picture, alt: altVal, decorative } };
+    }
+
+    // List: ul / ol (only <li> children)
+    if (tag === 'ul' || tag === 'ol') {
+      if (el.attributes.length || !canPlace('list')) return null;
+      const items = [];
+      let liIdx = 0;
+      for (const c of el.childNodes) {
+        if (c.nodeType === 8) continue;
+        if (c.nodeType === 3) { if (c.nodeValue.trim()) return null; continue; }
+        if (c.nodeType !== 1 || c.localName !== 'li' || c.attributes.length) return null;
+        const ls = s.children[liIdx++];
+        if (!ls || firstMistake(ls)) return null;
+        const text = domToMarkdown(c, parse);
+        if (text === null) return null;
+        items.push({ id: uid(), type: 'item', props: { text } });
+      }
+      parts += 1 + items.length;
+      return { id: uid(), type: 'list', props: { kind: tag === 'ol' ? 'numbers' : 'bullets' }, children: items };
+    }
+
+    // Link (<a>) or Button (<a class="button">)
+    if (tag === 'a') {
+      if (!el.hasAttribute('href') || el.children.length) return null;
+      const href = el.getAttribute('href');
+      if (cleanHref(href) !== href) return null;
+      if (onlyAttrs(el, ['href'])) {
+        if (!canPlace('link')) return null;
+        parts++;
+        return { id: uid(), type: 'link', props: { text: oneLine(el.textContent), href } };
+      }
+      if (onlyAttrs(el, ['href', 'class'])) {
+        const cls = classList(el.getAttribute('class'));
+        if (cls.length === 1 && cls[0] === 'button' && canPlace('button')) {
+          parts++;
+          return { id: uid(), type: 'button', props: { text: oneLine(el.textContent), href } };
+        }
+      }
+      return null;
+    }
+
+    // Hero: section.hero (.hero-centred)
+    if (tag === 'section' && onlyAttrs(el, ['class', 'id'])) {
+      const anchor = nonEmptyId(el);
+      if (anchor === null) return null;
+      const heroMatch = matchClasses(el, ['hero'], ['hero-centred'], 'hero', project);
+      if (heroMatch && canPlace('hero')) {
+        const node = { id: uid(), type: 'hero', props: { layout: heroMatch.extras.includes('hero-centred') ? 'centred' : 'left', anchor, ...(heroMatch.component ? { component: heroMatch.component } : {}) }, children: [] };
+        node.children = convertList(el, s.children, [...ancestors, node], true, endLine);
+        parts++;
+        return node;
+      }
+      const secMatch = matchClasses(el, ['text-section'], [], 'section', project);
+      if (secMatch && canPlace('section')) {
+        const node = { id: uid(), type: 'section', props: { anchor, ...(secMatch.component ? { component: secMatch.component } : {}) }, children: [] };
+        node.children = convertList(el, s.children, [...ancestors, node], true, endLine);
+        parts++;
+        return node;
+      }
+      return null;
+    }
+
+    // Card: article.card (inside card-row)
+    if (tag === 'article' && onlyAttrs(el, ['class'])) {
+      const cardMatch = matchClasses(el, ['card'], [], 'card', project);
+      if (!cardMatch || !canPlace('card')) return null;
+      const node = { id: uid(), type: 'card', props: { ...(cardMatch.component ? { component: cardMatch.component } : {}) }, children: [] };
+      node.children = convertList(el, s.children, [...ancestors, node], true, endLine);
+      parts++;
+      return node;
+    }
+
+    // Footer: footer.site-footer (never auto-shared)
+    if (tag === 'footer' && onlyAttrs(el, ['class', 'id'])) {
+      const anchor = nonEmptyId(el);
+      const footMatch = anchor !== null && matchClasses(el, ['site-footer'], [], 'footer', project);
+      if (!footMatch || !canPlace('footer')) return null;
+      const node = { id: uid(), type: 'footer', props: { anchor, shared: '', ...(footMatch.component ? { component: footMatch.component } : {}) }, children: [] };
+      node.children = convertList(el, s.children, [...ancestors, node], true, endLine);
+      parts++;
+      return node;
+    }
+
+    // Div containers: card-row, gallery, row, column, table-wrap
+    if (tag === 'div' && onlyAttrs(el, ['class', 'id'])) {
+      const anchor = nonEmptyId(el);
+      if (anchor === null) return null;
+
+      // Column (no id, only inside a row)
+      if (!el.hasAttribute('id')) {
+        const colMatch = matchClasses(el, ['column'], [], null, project);
+        if (colMatch && canPlace('column')) {
+          const node = { id: uid(), type: 'column', props: {}, children: [] };
+          node.children = convertList(el, s.children, [...ancestors, node], true, endLine);
+          parts++;
+          return node;
+        }
+      }
+
+      // Card row (strict: only cards inside)
+      const cardsMatch = matchClasses(el, ['card-row'], [], 'cards', project);
+      if (cardsMatch && canPlace('cards')) {
+        const snap = { parts, kept: kept.length, alt: needsAlt.length };
+        const node = { id: uid(), type: 'cards', props: { anchor, ...(cardsMatch.component ? { component: cardsMatch.component } : {}) }, children: [] };
+        const kids = convertList(el, s.children, [...ancestors, node], false, endLine);
+        if (kids === null) { parts = snap.parts; kept.length = snap.kept; needsAlt.length = snap.alt; return null; }
+        node.children = kids;
+        parts++;
+        return node;
+      }
+
+      // Gallery (strict: only images inside)
+      const galMatch = matchClasses(el, ['gallery'], [], 'gallery', project);
+      if (galMatch && canPlace('gallery')) {
+        const snap = { parts, kept: kept.length, alt: needsAlt.length };
+        const node = { id: uid(), type: 'gallery', props: { anchor, ...(galMatch.component ? { component: galMatch.component } : {}) }, children: [] };
+        const kids = convertList(el, s.children, [...ancestors, node], false, endLine);
+        if (kids === null) { parts = snap.parts; kept.length = snap.kept; needsAlt.length = snap.alt; return null; }
+        node.children = kids;
+        parts++;
+        return node;
+      }
+
+      // Row: div.row (.row-middle)
+      const rowMatch = matchClasses(el, ['row'], ['row-middle'], 'row', project);
+      if (rowMatch && canPlace('row')) {
+        const node = { id: uid(), type: 'row', props: { align: rowMatch.extras.includes('row-middle') ? 'middle' : 'top', anchor, ...(rowMatch.component ? { component: rowMatch.component } : {}) }, children: [] };
+        const ctx = Object.assign({ _childCount: el.children.length }, node);
+        node.children = convertList(el, s.children, [...ancestors, ctx], true, endLine);
+        parts++;
+        return node;
+      }
+
+      // Table: div.table-wrap > table.data-table
+      const tableMatch = matchClasses(el, ['table-wrap'], [], null, project);
+      if (tableMatch && canPlace('table')) {
+        const t = tryTable(el, anchor);
+        if (t) { parts++; return t; }
+      }
+      return null;
+    }
+
+    // Form: form.site-form
+    if (tag === 'form' && onlyAttrs(el, ['class', 'action', 'id'])) {
+      const anchor = nonEmptyId(el);
+      if (anchor === null || el.getAttribute('action') !== '#') return null;
+      const formMatch = matchClasses(el, ['site-form'], [], null, project);
+      if (formMatch && canPlace('form')) {
+        const f = tryForm(el, anchor);
+        if (f) { parts++; return f; }
+      }
+      return null;
+    }
+
+    // Embedded App: iframe.app-frame
+    if (tag === 'iframe' && onlyAttrs(el, ['class', 'src', 'title'])) {
+      if (!el.hasAttribute('src') || !el.hasAttribute('title') || el.childNodes.length || !canPlace('app')) return null;
+      const app = (project.apps || []).find((a) => appPath(a.slug) === el.getAttribute('src'));
+      if (!app) return null;
+      const wantClass = ['app-frame', ...(app.device === 'wide' ? ['app-frame-wide'] : app.device === 'phone' ? ['app-frame-phone'] : [])];
+      const got = classList(el.getAttribute('class'));
+      if (got.length !== wantClass.length || !wantClass.every((c) => got.includes(c))) return null;
+      parts++;
+      return { id: uid(), type: 'app', props: { app: app.slug, title: oneLine(el.getAttribute('title')) } };
+    }
+
+    return null;
+  }
+
+  function tryTable(wrap, anchor) {
+    if (wrap.children.length !== 1 || hasNonWsText(wrap)) return null;
+    const tbl = wrap.firstElementChild;
+    if (tbl.localName !== 'table' || !onlyAttrs(tbl, ['class']) || hasNonWsText(tbl)) return null;
+    const cls = classList(tbl.getAttribute('class'));
+    if (cls.length !== 1 || cls[0] !== 'data-table') return null;
+    if (tbl.children.length !== 2 || tbl.children[0].localName !== 'thead' || tbl.children[1].localName !== 'tbody') return null;
+    const [thead, tbody] = tbl.children;
+    if (thead.attributes.length || tbody.attributes.length || hasNonWsText(thead) || hasNonWsText(tbody)) return null;
+    if (thead.children.length !== 1 || thead.firstElementChild.localName !== 'tr' || thead.firstElementChild.attributes.length || hasNonWsText(thead.firstElementChild)) return null;
+    const headers = [];
+    for (const th of thead.firstElementChild.children) {
+      if (th.localName !== 'th' || th.attributes.length || th.children.length) return null;
+      headers.push(oneLine(th.textContent));
+    }
+    if (!headers.length) return null;
+    const rows = [];
+    for (const tr of tbody.children) {
+      if (tr.localName !== 'tr' || tr.attributes.length || hasNonWsText(tr) || tr.children.length !== headers.length) return null;
+      const row = [];
+      for (const td of tr.children) {
+        if (td.localName !== 'td' || td.attributes.length || td.children.length) return null;
+        row.push(oneLine(td.textContent));
+      }
+      rows.push(row);
+    }
+    return { id: uid(), type: 'table', props: { anchor, headers, rows } };
+  }
+
+  function tryForm(form, anchor) {
+    if (hasNonWsText(form) || form.children.length < 2) return null;
+    const kids = [...form.children], btn = kids.pop();
+    if (btn.localName !== 'button' || !onlyAttrs(btn, ['class', 'type']) || btn.getAttribute('type') !== 'submit' || btn.children.length) return null;
+    const bcls = classList(btn.getAttribute('class'));
+    if (bcls.length !== 1 || bcls[0] !== 'button') return null;
+    const fields = [], usedNames = new Set();
+    for (const labelEl of kids) {
+      if (labelEl.localName !== 'label' || labelEl.attributes.length || hasNonWsText(labelEl) || labelEl.children.length !== 2) return null;
+      const [span, ctrl] = labelEl.children;
+      if (span.localName !== 'span' || span.attributes.length || span.children.length) return null;
+      const label = oneLine(span.textContent);
+      const base = slug(label) || 'field';
+      let fname = base;
+      for (let k = 2; usedNames.has(fname); k++) fname = `${base}-${k}`;
+      usedNames.add(fname);
+      if (ctrl.localName === 'textarea') {
+        if (!onlyAttrs(ctrl, ['name', 'rows']) || ctrl.getAttribute('name') !== fname || ctrl.getAttribute('rows') !== '4' || ctrl.textContent) return null;
+        fields.push({ label, kind: 'long' });
+      } else if (ctrl.localName === 'input') {
+        const type = ctrl.getAttribute('type');
+        if (!onlyAttrs(ctrl, ['type', 'name']) || !['text', 'email'].includes(type) || ctrl.getAttribute('name') !== fname) return null;
+        fields.push({ label, kind: type });
+      } else return null;
+    }
+    return { id: uid(), type: 'form', props: { anchor, fields, submit: oneLine(btn.textContent) } };
+  }
+
+  const children = convertList(doc.body, struct.children, [], true, lines.length + 1);
+  if (!children.length && source.trim()) {
+    const hit = checks.find((c) => !c.tip);
+    children.push(makeHtml(source.trim(), hit?.line ?? 1, 'html', { reason: hit?.text || 'no matching part', mistake: !!hit }));
+  }
+  return { children, parts, kept, needsAlt };
+}
+
+const hasNonWsText = (el) => [...el.childNodes].some((c) => c.nodeType === 3 && c.nodeValue.trim());
