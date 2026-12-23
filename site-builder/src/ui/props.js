@@ -20,6 +20,7 @@ import { addNode } from './outline.js';
 import { pickPicture } from './upload.js';
 import { choosePictureField } from './choose-picture.js';
 import { boxMetrics, boxesOn, onBoxesChange } from './preview.js';
+import { syncPropTip } from './tips.js';
 
 const named = (list) => list.map((c) => `“${c.name}”`).join(' and ');
 let area, shown, which;
@@ -207,7 +208,7 @@ function boxModelSection(id) {
 export function renderProps(force = false) {
   const n = pickedNode(), site = !n && state.settings === 'site', key = n ? n.id : site ? 'site' : 'page ' + page().id;
   for (const b of which.children) { if (!n && b.dataset.settings === state.settings) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
-  if (!force && shown === key && area.contains(document.activeElement)) return;
+  if (!force && shown === key && area.contains(document.activeElement)) { syncPropTip(area, n?.id ?? null); return; }
   shown = key;
   if (site) return area.replaceChildren(h('p', { class: 'about' }, 'These change every page.'), ...lookFields());
   if (!n) {
@@ -453,4 +454,5 @@ export function renderProps(force = false) {
     n.type === 'navbar' ? menuPages() : '',
     n.type === 'row' ? h('button', { 'data-do': 'unrow', onclick: () => commit(() => { state.picked = removeRow(page(), id)?.id ?? null; }, { message: 'Row removed. What was in it is stacked again.' }) }, 'Remove the row, keep what’s in it') : '',
     only && offers(state.set, only) ? h('button', { 'data-add': only, onclick: () => addNode(only) }, `Add ${/^[aeiou]/i.test(TYPES[only].label) ? 'an' : 'a'} ${TYPES[only].label.toLowerCase()}`) : '');
+  syncPropTip(area, id);
 }
