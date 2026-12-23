@@ -15,7 +15,7 @@ On `main`: Site Builder 0.40.3, App Builder 2.9.6.
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
 | **Replace an app** (Gemini, from Claude's AI and text chat) | Built, not merged, and being tested on GitHub. It says 0.41.0, which **Report a problem** has also taken, so it takes the next number after that. **Waiting for Matthew:** a yes to merge | `site-builder-replace-app` | The App part's settings are in `src/ui/app-field.js`, not `props.js`. Goes third, below |
-| **Lesson audit** (ChatGPT) | 0.40.3 width fix merged after full branch CI passed. **Doing now:** verify deployment and full main CI, then publish and check lessons 2, 3 and 6 | | Tutorial corrections on `main` (`c63103e`); wait for 0.40.3 to be live and passing on main before publishing. |
+| **Lesson audit** (ChatGPT) | Finished: 0.40.3 live, full branch and main CI passed (200 unit and 192 browser tests each). Tutorial corrections published and live lessons 2, 3 and 6 checked (16/16 ticks). | | Run 51327124532 on main; tutorials from c63103e via run 51329150094. Report a problem can proceed. |
 | **Using it as a person would** (ChatGPT) | Merged (0.40.1), with its report. Nothing in progress. Fault 1 (the exported form) has a suggestion for Matthew, and 5 to 8 are for later | | |
 | **Report a problem** (ChatGPT) | Built for both tools and connected to Matthew's Google Form. Not merged. Still to do: `main` brought in, version numbers, and a real test report | `report-a-problem` | Adds a line to **Options** in both tools, and small changes to both `app.js` files and `lesson-card.js`. Bring in 0.40.2 before merging, as both change `lesson-card.js` |
 | **Pages for teachers and testers** (ChatGPT) | Both pages are drafted, for a trial. **Waiting for Matthew:** a look, and where feedback should go (`plans/teachers-page-plan.md` on its branch) | `site-builder-teachers-page` | New pages only. Nothing in Site Builder links to them yet |
@@ -41,7 +41,6 @@ Suggested by the orchestrator unless it says agreed. Whoever merges next takes t
 ## Loose ends
 - A status message can cover the guide label on a typed page. Not fixing it in the width release.
 - **App Builder 2.9.6's AI window:** merged on its tests. Matthew hasn't tried it himself yet, and will another time. Not urgent.
-- **Next publish of the tutorials:** the lesson audit corrections and the clearer line in *Improve a page*. Wait until Site Builder 0.40.3 is live and full main CI passes.
 - **App Builder lessons:** the words for its new top bar are on `app-builder-top-bar-words` in waypoints-tutorials. They go in with a newer copy of App Builder, which means recording its clips again.
 - **Old branches that can go,** once Matthew agrees: `chatgpt-check`, `site-builder-guide`, and `site-builder-lessons-2-4-ticks` in waypoints-tutorials (replaced by the rebuilt lessons).
 - **A setting for Matthew:** in this repo's Settings › Pages, set Source to **GitHub Actions**, then check the custom domain is still there.
@@ -58,7 +57,7 @@ Whoever merges second brings in `main`, rebuilds `index.html`, and tests again. 
 
 ## Merged lately
 - **0.40.3:** Responsive lesson panel, 301 px at 1366 × 650; original workspace minimums retained. Full branch and main CI passed (runs 51325019766 and 51327124532).
-- **0.40.2:**| **Lesson audit** (ChatGPT) | Finished: 0.40.3 live, full branch and main CI passed (200 unit, 192 browser each). Tutorial corrections published and live lessons 2, 3 and 6 checked (16/16 ticks). | | Run 51327124532 on main; tutorials from `c63103e` via run 51329150094. Report a problem can proceed. |
+- **0.40.2:** Lesson audit checks, feedback and lesson panel/guide fixes. See `plans/lesson-audit-report.md`.
 - **0.40.0:** Pictures from the web (`src/core/web-pictures.js`, `src/ui/web-picture-ui.js`): Pics4Learning & Openverse finder, web link pasting with required credit (`<figure class="picture-credit">`), Outline `"from the web"` badge, `?web-pictures=` teacher setting, `#view=` trust-warning opt-in. Saved format v11.
 - **0.39.1:** app privacy fix (`withoutTyped` in `src/core/apps.js`).
 - **0.39.0:** for the lessons: a plan to work from, example pictures, unfinished steps listed at the end, and saying whose site it is when a learner's own isn't there. **Home** and **End** go to the ends of the whole line in the code.
