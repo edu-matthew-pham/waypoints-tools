@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 24 Dec 2026, 3:48 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 24 Dec 2026, 4:30 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -14,7 +14,8 @@ On `main`: Site Builder 0.43.0, App Builder 2.10.0.
 
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
-| **Replace an app** (Gemini, from Claude's AI and text chat) | **Replace** merged (0.42.0). Nothing in progress; Step 3 (**Edit in App Builder**) not started | | The App part's settings are in `src/ui/app-field.js`, not `props.js`. **Replace…** updates the app everywhere while keeping `apps/<slug>/index.html`, with one-step Undo |
+| **Edit in App Builder** (Gemini, same chat as Replace) | Next: step 3 of `plans/edit-an-app-plan.md`. A mock-up and the open choices first | `site-builder-edit-app` | Changes `src/ui/app-field.js`. Replace is merged (0.42.0) |
+| **Your own CSS** (planned by one ChatGPT chat, built by a new one) | The plan is finished (`plans/custom-css-plan.md` on its branch), with building next. *Suggested:* release it in three parts: whole-site CSS, then one page and one thing, then AI text | `site-builder-custom-css` | A big job. It changes the saved file format, `generate.js`, `preview.js`, `view-page.js`, `code.js`, `props.js` and `app.js`, so tell the orchestrator before starting anything else in those |
 | **Lesson audit** (ChatGPT) | Finished: 0.40.3 live, full branch and main CI passed (200 unit and 192 browser tests each). Tutorial corrections published and live lessons 2, 3 and 6 checked (16/16 ticks). | | Run 51327124532 on main; tutorials from c63103e via run 51329150094. Report a problem can proceed. |
 | **Using it as a person would** (ChatGPT) | Merged (0.40.1), with its report. Nothing in progress. Fault 1 (the exported form) has a suggestion for Matthew, and 5 to 8 are for later | | |
 | **Report a problem** (ChatGPT) | Finished: Site Builder 0.43.0 and App Builder 2.10.0 live; full branch and main CI passed (52df9d4). | | Options → Report a problem opens the correctly prefilled Google Form in each tool; earlier test report received, no further report submitted. App Builder main run 51389145827, Site Builder main run 51389145813. School-network access still to be checked. |
