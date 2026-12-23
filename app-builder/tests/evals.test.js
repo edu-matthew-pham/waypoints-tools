@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CASES, promptFor, gradeFolder, gradeReply } from './evals/run.mjs';
@@ -114,6 +115,13 @@ test('saved replies: ChatGPT with the new prompt reads first time, and what stil
 test('saved replies: Haiku with the 2.9.1 prompt gets four ideas right first time', () => {
   const replies = gradeFolder(path.join(REPLIES, 'run7-haiku')); assert.equal(replies.length, 4);
   for (const r of replies) assert.equal(r.ok, true, `${r.id}: ${JSON.stringify([...r.errors, ...r.runtimeErrors])}`);
+});
+
+test('saved replies: ChatGPT’s book swap stops before its last function, and picks a row from a filtered list by the wrong position', () => {
+  const reply = readFileSync(path.join(REPLIES, 'run8-chatgpt/book-swap.md'), 'utf8'), r = gradeReply(reply);
+  assert.equal(r.errors.length, 4); for (const e of r.errors) assert.match(e.message, /no function called "UpdateStats"/);
+  const whole = gradeReply(reply.replace(/\n```\s*$/, '\n\n# Function UpdateStats()\n\n- FreeLabel.text = "{count(Books)}"\n```\n'));
+  assert.deepEqual(whole.errors, []); assert.equal(whole.runtimeErrors.length, 1); assert.match(whole.runtimeErrors[0], /BookCards is filtered.*indexOf\(Books, BookCards\.clickedItem\)/);
 });
 
 test('agent prompt Node route: the bundled checker verifies points and reset', () => {

@@ -897,6 +897,12 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.9.3 (23 Dec 2026):** the right row in a filtered list. ChatGPT's book swap (`run8-chatgpt`, 2.9.1's prompt) claimed The Hobbit when Wonder was
+clicked, because `clickedIndex` counts only the rows showing and the prompt had said to use it. The prompt now uses
+`indexOf(Tasks, TaskCards.clickedItem)`, and the AI window points at `clickedIndex` on a list that's filtered (`look-over.js`). The prompt
+also shows `contains` for a search, which 2.8.9 had left out. A function or screen that's used but not there gets a line saying the
+reply may have been cut short.
+
 **2.9.2 (23 Dec 2026):** top bar updated to match Site Builder's three groups (**Your file:** name, **File**, Save, saved status with hover/focus tooltip; **Working:** Undo, Redo, Level; **Make and finish:** **Options**, **Create**, Share). Local dropdown menu helper (`src/ui/top-menu.js`, based on Site Builder's `menu.js`) with arrow-key and Escape navigation; retired `⋯ More` (`top-overflow.js`) in favour of wrapping onto at most two lines down to 600 px wide; guided lessons point at the parent menu button when a target is inside a closed menu.
 
 **2.9.1 (23 Dec 2026):** two mistakes the AI window finds without running the app (`src/core/look-over.js`), after ChatGPT's first reply to
