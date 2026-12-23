@@ -32,6 +32,13 @@ test('built-in prompt example parses cleanly with 0 errors and 0 notes', () => {
   assert.deepEqual(read.notes, []);
 });
 
+test('the prompt shows the right way for each slip ChatGPT made (23 Dec 2026), in its example and in its rules', () => {
+  const prompt = buildCreatePrompt({ goal: 'Test' }), example = prompt.match(/```markdown\n([\s\S]*?)```/)[1];
+  for (const line of ['minutes = float(MinsIn.text)', 'Summary.text = "{count(Tasks)} tasks', 'Filter TaskCards: "priority" == PrioView.value', 'Add TaskCards.clickedItem.title to Today', '\n### For each row in Tasks\n']) assert.ok(example.includes(line), line);
+  const rules = buildSyntaxReference(); // an edit prompt has no example, so the rules say it too
+  for (const said of [/What people type is text/, /`\+` only adds numbers/, /is the whole row/, /are headings/, /use one table and Filter/, /Filter \{target\}: "column" == \{value\}/]) assert.match(rules, said);
+});
+
 test('buildCreatePrompt enforces Core -> Extensions -> Embed rule and supports New vs Edit modes', () => {
   const noEmbed = buildCreatePrompt({ goal: 'Track habits', device: 'phone', theme: 'dark', extensions: ['charts'], allowEmbed: false });
   assert.match(noEmbed, /Track habits/);
