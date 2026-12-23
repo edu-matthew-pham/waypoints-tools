@@ -36,6 +36,7 @@ tool:
   name: site-builder
   level: 1
   starter: typed
+  end-tags: typed
   check:
     page: typed
     needs:
@@ -64,6 +65,7 @@ Look at the page as you type. Where do the tags go?
 ```step
 tool:
   name: site-builder
+  end-tags: typed
   check:
     page: typed
     needs:
@@ -92,6 +94,7 @@ tool:
     page: typed
     needs:
       - { has: img, say: "Type the picture's line under your sentence." }
+      - { has: img, described: true, say: "Say what your picture shows, in the words after alt=." }
   guide:
     - { page: typed, at: [Under the sentence in the code, Under the heading in the code, Code box], label: "Your picture goes on a new line", until: done }
 stage: run
@@ -131,12 +134,14 @@ tool:
 stage: run
 insight: "Things inside things is the one new idea. They see one item inside the list, then write the rest."
 hint:
-  - "Put each new `<li>` on its own line, above `</ul>`."
+  - "Press **Enter** after each thing for a new line. Keep them all above `</ul>`."
   - "Copy your first `<li>` line, paste it underneath, then change its words."
 check: { type: reflect, text: "My list has three things in it." }
 ```
 
 What are three things people should know about your topic? A list has its items **inside** it.
+
+From here, Site Builder adds each end tag for you.
 
 1. Type this on a new line, with your own words:
 

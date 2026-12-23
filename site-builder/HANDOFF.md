@@ -128,7 +128,7 @@ npx playwright install chromium    # once
 npm run test:browser               # about 5 minutes; set CHROMIUM_PATH to use an installed Chrome
 node --test tests/browser/lesson-guide.test.mjs    # one file
 ```
-At 0.34.1: 171 core tests and 144 browser tests pass.
+At 0.34.1: 172 core tests and 147 browser tests pass. `tests/browser/typing-slips.test.mjs` makes every one-character slip in a lesson's typed steps; add a lesson to it when it has some.
 
 1. **One branch for each job.** Show Matthew a mock-up first of anything people will see.
 2. **While building:** the core tests, and the browser test for the part you're changing.

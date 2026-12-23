@@ -10,6 +10,7 @@
 // check: what ticks the step by itself (core/lesson-checks.js). Without it, students tick the step themselves.
 // uses: what the step works on that an earlier step made, for someone who skipped ahead. Nothing is locked: while it isn't there the panel
 //   says so, with a way back.   uses: [{ has: p, step: Add a sentence, say: "This step needs a sentence under your heading." }]
+// end-tags: typed: while this step is open they type their own end tags. Otherwise the tool adds them (ui/end-tags.js).
 // guide: where each numbered part is done, for the ring (core/lesson-guide.js).
 // A step with two or more tasks (### headings, with their settings in tasks:) is a step each, as on App Builder's card.
 import { hintList, lessonSource, readLesson, region } from '../../shared/lesson.js';
@@ -37,7 +38,7 @@ export function readSteps(text, yaml) {
   for (const s of lesson.steps) for (const u of s.uses) if (!lesson.steps.some((x) => x.title === u.step)) throw new Error(`This lesson says a step uses “${u.step}”, but there’s no step called that.`);
   return lesson;
 }
-const oneStep = (key, title, body, { hint, check }, tool) => ({ key, title, body: body.trim(), hints: hintList(hint), ticks: readCheck(tool.check), guide: readGuide(tool.guide), uses: readUses(tool), ask: tool.ask ? question(check, tool) : null, done: String(tool.done || (['reflect', 'code'].includes(check?.type) && check.text) || 'I’ve done this step.') });
+const oneStep = (key, title, body, { hint, check }, tool) => ({ key, title, body: body.trim(), hints: hintList(hint), ticks: readCheck(tool.check), guide: readGuide(tool.guide), uses: readUses(tool), byHand: tool['end-tags'] === 'typed', ask: tool.ask ? question(check, tool) : null, done: String(tool.done || (['reflect', 'code'].includes(check?.type) && check.text) || 'I’ve done this step.') });
 function readUses({ uses, check }) {
   if (!uses) return [];
   const wrong = (what) => { throw new Error(`This lesson has a uses Site Builder can’t read: ${what}.`); };

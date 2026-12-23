@@ -2,6 +2,7 @@
 // changed. The coloured text is drawn under a see-through text box laid exactly over it, so typing is the browser's own.
 import { h } from './dom.js';
 import { DESCRIBE, checkHtml, inShort } from '../core/check.js';
+import { added, enter, on as addsEnds, spare } from './end-tags.js';
 import { tagPairs } from '../core/tag-pairs.js';
 import { putPicture, putSound } from '../core/put-picture.js';
 import { isWritten, pageHtml, writtenAt } from '../core/generate.js';
@@ -32,7 +33,13 @@ function typed(e) {
   const now = Date.now();
   if (now - last > 1200 || e?.inputType === 'insertLineBreak' || /Paste|Cut|Drop/.test(e?.inputType || '')) burst++;
   last = now;
+  if (e?.inputType === 'insertText' && e.data?.endsWith('>') && box.selectionStart === box.selectionEnd && addsEnds()) endTag();
   commit(() => { page().html = box.value; }, { key: 'html' + burst });
+}
+// They've just typed a >. After an opening tag its end goes in after the caret; after an end tag that was already there, the spare one goes
+function endTag() {
+  const at = box.selectionStart, end = added(box.value, at), extra = end ? 0 : spare(box.value, at);
+  if (end) box.setRangeText(end, at, at, 'start'); else if (extra) box.setRangeText('', at, at + extra, 'start');
 }
 let leaving = false;
 function keys(e) {
@@ -41,7 +48,10 @@ function keys(e) {
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
   const { selectionStart: a, selectionEnd: b, value } = box, line = value.lastIndexOf('\n', a - 1) + 1;
   if (e.key === 'Enter') { // keep the indent of the line above
-    e.preventDefault(); insert('\n' + /^[ \t]*/.exec(value.slice(line, a))[0], a, b); burst++; return;
+    e.preventDefault(); const by = a === b && addsEnds() && enter(value, a);
+    if (by?.insert) { insert(by.insert, a, b); box.setSelectionRange(by.caret, by.caret); burst++; return; }
+    if (by) return insert('\n' + /^[ \t]*/.exec(value.slice(line, a))[0], by.to, by.to), burst++;
+    insert('\n' + /^[ \t]*/.exec(value.slice(line, a))[0], a, b); burst++; return;
   }
   if (e.key !== 'Tab' || out) return;
   e.preventDefault(); burst++;
@@ -121,6 +131,8 @@ function rangeOf({ from, to }) { // a tag over more than one line is marked on i
   const n = lineOf(from) - 1, start = box.value.lastIndexOf('\n', from - 1) + 1, end = box.value.indexOf('\n', from);
   return rangeAt(shade.children[n]?.querySelector('.t'), from - start, Math.min(to, end < 0 ? to : end) - start);
 }
+// Is anything wrong right now, on the line they're typing too? A step isn't done while there is
+export const isWrong = () => isWritten(page()) && checkHtml(page().html, (href) => followLink(state.project, page(), href).why || '', state.project.uploads, state.project.sounds).some((f) => !f.tip);
 // ---- The first real mistake, for a lesson's panel: { line, say, never?, at, now?, fixed? }, or null. now, fixed: their line, and the
 // line put right, each a list of [words, changed?], when there's only one likely way to mend it
 let onMistake = () => {};

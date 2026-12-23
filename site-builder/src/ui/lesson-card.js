@@ -2,23 +2,24 @@
 // it to the right. It's never over the page or the code. On a page typed by hand the settings make room for it; folding it brings them back.
 // Back and Next always work. A step the lesson can check ticks itself, part by part, at a pause in the work, and says what's left.
 // The rest have a box to tick by hand, so a box always means it's theirs to press.
-// Ticks stay once made: a later step may ask them to break what an earlier one asked for. If something in the code is wrong after that,
-// the panel says so as well. Steps can be done in any order: one that works on something they haven't made yet says so, with a way back.
+// A tick is live while its step is open: nothing is done while there's a mistake in the code, half a line included, and breaking it takes
+// the tick away. Once they go on it stays (gone), as a later step may ask them to break what an earlier one asked for. Steps can be done in any order: one that works on something they haven't made yet says so, with a way back.
 import { h } from './dom.js';
 import { markdown } from '../../../shared/lesson-text.js';
 import { buttonLook } from './lesson-buttons.js';
 import { isWritten } from '../core/generate.js';
 import { guide, mountGuide } from './guide.js';
-import { checkNow, holdMessages, mistake, whenMistake } from './write.js';
+import { typeByHand } from './end-tags.js';
+import { checkNow, holdMessages, isWrong, mistake, whenMistake } from './write.js';
 import { lacks, lookAt } from '../core/lesson-checks.js';
 import { lessonLink } from '../lesson-link.js';
 import { onChange, openSettings, page, state } from '../state.js';
 
-let app, card, key, lesson = null, trouble = '', at = 0, done = new Set(), folded = false, again, hints = new Map(), hinting = false;
+let app, card, key, lesson = null, trouble = '', at = 0, moved = 0, done = new Set(), gone = new Set(), folded = false, again, hints = new Map(), hinting = false;
 let start = null, seen = {}, parts = [], left = '', ask = false, picked = -1, wrong = '', news, timer, guiding = true, onRight = false; // start: the site the lesson began with; seen: how far each in-order check has got; parts: the numbered parts of this step that are done; left: what it still needs; ask: its question is showing; picked, wrong: the answer they chose, and what was said
 const SIDE = 'site-builder.lesson-side', GUIDE = 'site-builder.guide'; // off stays off, in every lesson, until they turn it on
 const parse = (text) => new DOMParser().parseFromString(text, 'text/html');
-const keep = () => { try { localStorage.setItem(key, JSON.stringify({ step: lesson.steps[at].key, done: [...done], seen, folded })); } catch { /* this visit only */ } };
+const keep = () => { try { localStorage.setItem(key, JSON.stringify({ step: lesson.steps[at].key, done: [...done], left: [...gone], seen, folded })); } catch { /* this visit only */ } };
 
 export function mountLesson(root, id) {
   app = root; key = `site-builder.lesson.${id}.card`; app.classList.add('lesson');
@@ -38,7 +39,7 @@ export function showLesson(l, first, restart) {
   lesson = l; start = structuredClone(first); /* theirs changes */ again = restart; trouble = '';
   try {
     const was = JSON.parse(localStorage.getItem(key) || '{}'); done = new Set((was.done || []).filter((k) => l.steps.some((s) => s.key === k)));
-    seen = { ...was.seen }; at = Math.max(0, l.steps.findIndex((s) => s.key === was.step)); folded = was.folded ?? folded;
+    gone = new Set(was.left || was.done || []); seen = { ...was.seen }; at = Math.max(0, l.steps.findIndex((s) => s.key === was.step)); folded = was.folded ?? folded;
   } catch { /* from the start */ }
   draw(); look();
 }
@@ -51,16 +52,21 @@ function pause() { if (typingBox()?.value.trim() === '') timer = setTimeout(paus
 // Has anything been done? What's done and then put back counts only while its own step is open
 function look() {
   const s = lesson.steps[at], had = JSON.stringify(seen), won = [], was = left + parts;
+  const live = s.ticks?.needs && done.has(s.key) && !gone.has(s.key), bad = isWrong(); let lost = false;
   for (const x of lesson.steps) {
-    if (!x.ticks || done.has(x.key) || (x.ticks.order && x !== s)) continue;
+    if (!x.ticks || (done.has(x.key) && !(x === s && live)) || (x.ticks.order && x !== s)) continue;
     const is = lookAt(x.ticks, { project: state.project, start, parse, seen: seen[x.key], did: didIn(x) }), right = Boolean(seen[x.key + '.ask']), asking = x.ask && !right && (is.ok || x.ask.part < is.next);
     if (is.seen) seen[x.key] = is.seen;
     if (x === s) { parts = right ? [...is.parts, x.ask.part] : is.parts; left = asking ? 'Choose an answer.' : is.say; ask = asking || right; }
-    if (is.ok && (right || !x.ask)) { done.add(x.key); won.push(x); }
+    const half = is.ok && bad && aboutCode(x), ok = is.ok && !half && (right || !x.ask);
+    if (x === s && half) left = 'Finish the line you’re on.';
+    if (ok && !done.has(x.key)) { done.add(x.key); won.push(x); } else if (!ok && x === s && live) { done.delete(x.key); lost = true; }
   }
-  if (won.length || JSON.stringify(seen) !== had) keep();
-  if (won.length) { redraw(); news.textContent = `Done: ${won.map((x) => x.title).join(', ')}.`; } else if (left + parts !== was) { redraw(); if (s.ticks && !done.has(s.key)) news.textContent = whatsLeft(s); }
+  if (won.length || lost || JSON.stringify(seen) !== had) keep();
+  if (won.length) { redraw(); news.textContent = `Done: ${won.map((x) => x.title).join(', ')}.`; } else if (lost || left + parts !== was) { redraw(); if (s.ticks && !done.has(s.key)) news.textContent = whatsLeft(s); }
 }
+// A step about what they type, and not one that's only about looking round or saving
+const aboutCode = (x) => x.ticks.page === 'typed' && Boolean(x.ticks.needs?.some((r) => r.has || r.changed));
 // What's been done while this step is open, which the site itself can't show. Kept with the lesson's progress as '6.preview': 1
 const didIn = (x) => new Set((x.ticks.needs || []).map((r) => r.did).filter((d) => d && seen[`${x.key}.${d}`]));
 function didNow(d) {
@@ -87,7 +93,7 @@ function question(s) {
 // A mistake in what they've typed that's stopping this step, in place of what's left: "close your heading" doesn't help someone who
 // thinks they have. An in-order step may ask them to break something, and one with a question is about finding the mistake: left to them
 let shownSlip = 'null', showFix = false;
-function slip() { const s = lesson?.steps[at]; return s && after(s) || (s?.ticks?.page === 'typed' && s.ticks.needs && !s.ask && !done.has(s.key) && !folded ? mistake() : null); }
+function slip() { const s = lesson?.steps[at]; return s && after(s) || (s?.ticks && aboutCode(s) && !s.ask && !done.has(s.key) && !folded ? mistake() : null); }
 // Done, and since broken: still done, but say which line. Not in a step about breaking it, until it's over
 const after = (s) => (s.ticks?.page === 'typed' && done.has(s.key) && !folded ? mistake(true) : null);
 const missing = (s) => (s.uses?.length && !done.has(s.key) && !parts.length ? lacks(s.uses, s.ticks.page, { project: state.project, start, parse }) : null);
@@ -118,11 +124,13 @@ export function openedLesson(part) {
   const mine = lesson && part.id === lessonLink?.id; kept = mine ? null : { key: state.key, part };
   try { if (kept) localStorage.setItem(KEPT, JSON.stringify(kept)); } catch { /* this visit only */ }
   if (!mine) return ' It’s from a lesson. To carry on with the steps, open the lesson’s link, then open this file there.';
-  done = new Set(part.done.filter((k) => lesson.steps.some((s) => s.key === k))); seen = part.seen; at = Math.max(0, lesson.steps.findIndex((s) => s.key === part.step));
+  done = new Set(part.done.filter((k) => lesson.steps.some((s) => s.key === k))); gone = new Set(done); seen = part.seen; at = Math.max(0, lesson.steps.findIndex((s) => s.key === part.step));
   hinting = false; parts = []; left = ''; hints.clear(); clearTimeout(timer); keep(); draw(); look(); return '';
 }
 
-function go(i) { at = i; hinting = false; parts = []; left = ''; ask = false; picked = -1; wrong = ''; news.textContent = ''; keep(); draw(); look(); noteDone(); card.querySelector('h2').focus({ preventScroll: true }); }
+// The next step's button is in the same place, so a second press of a double-click would skip one
+const press = (i) => (e) => { if (e.detail > 1 || Date.now() - moved < 400) return; go(i); };
+function go(i) { const from = lesson.steps[at].key; if (done.has(from)) gone.add(from); moved = Date.now(); at = i; hinting = false; parts = []; left = ''; ask = false; picked = -1; wrong = ''; news.textContent = ''; keep(); draw(); look(); noteDone(); card.querySelector('h2').focus({ preventScroll: true }); }
 function fold(on) { folded = on; if (!on && covering()) openSettings('page'); if (lesson) keep(); draw(); card.querySelector('[data-do=fold-step]').focus(); }
 const covering = () => isWritten(page()) && state.settings === 'site'; // they've asked for settings that the card is in place of
 export function settingsWanted() { if (card && !folded && covering() && state.view === 'edit') { folded = true; if (lesson) keep(); draw(); } }
@@ -143,13 +151,13 @@ function draw() {
   const was = card.querySelector('main')?.scrollTop, same = card.dataset.step === s.key; card.dataset.step = s.key;
   const main = h('main', {}, hinting && (wrong ? slipHint(wrong) : hintBox(s)), s.part && h('p', { class: 'part' }, s.part), h('h2', { tabindex: '-1' }, s.title), dots, lack && goBack(lack), h('div', { class: 'words' }, withCopy(markdown(s.body, { full: true, button: buttonLook })), needsPage() && h('p', { class: 'bring' }, 'Your page from the last lesson isn’t in this browser. Press ', buttonLook('File'), ', then ', buttonLook('Open'), ', and choose the file you saved, or use this example.')));
   card.replaceChildren(h('header', {}, h('b', {}, count), s.hints.length || wrong ? h('button', { type: 'button', 'data-do': 'hint', 'aria-expanded': String(hinting), onclick: () => { if (!hinting && s.ticks?.page === 'typed' && isWritten(page())) { clearTimeout(timer); look(); checkNow(); } hinting = hinting ? false : slip() ? 'slip' : 'hint'; draw(); card.querySelector('[data-do=hint]').focus(); card.querySelector('main').scrollTop = 0; } }, '💡 Hint') : null, h('button', { type: 'button', 'data-do': 'swap-side', title: 'Move this to the other side', 'aria-label': 'Move the lesson to the other side', onclick: swap }, '⇆'), folder), main,
-    s.ticks ? h('p', { class: 'to-go' + (wrong ? ' slip' : done.has(s.key) ? ' ok' : '') }, done.has(s.key) && wrong ? [h('b', {}, 'Done.'), ` ${wrong.line} needs fixing.`] : done.has(s.key) ? [h('b', {}, 'Done.'), at < steps.length - 1 ? ' Press Next when you’re ready.' : ''] : wrong ? slipWords(s, wrong) : whatsLeft(s))
+    s.ticks ? h('p', { class: 'to-go' + (wrong ? ' slip' : done.has(s.key) ? ' ok' : '') }, done.has(s.key) && wrong ? `You finished this step, but ${wrong.line.replace(/^L/, 'l')} needs fixing now.` : done.has(s.key) ? [h('b', {}, 'Done.'), at < steps.length - 1 ? ' Press Next when you’re ready.' : ''] : wrong ? slipWords(s, wrong) : whatsLeft(s))
       : h('label', { class: 'tick' }, tick, h('span', {}, s.done)), // straight under the words, and always in view: a long step's words scroll above it
     h('div', { class: 'ways-out' }, startAgain(), leave()),
-    h('footer', {}, h('button', { type: 'button', 'data-do': 'step-back', disabled: !at, onclick: () => go(at - 1) }, 'Back'), s.guide && h('button', { type: 'button', class: 'guide', 'data-do': 'guide', 'aria-pressed': String(guiding), title: guiding ? 'The ring shows where to go. Press to turn it off' : 'Show where to go, with a ring', onclick: () => { guiding = !guiding; try { localStorage.setItem(GUIDE, guiding ? 'on' : 'off'); } catch { /* this visit only */ } redraw(); } }, `Guide: ${guiding ? 'on' : 'off'}`), at < steps.length - 1 ? h('button', { type: 'button', class: done.has(s.key) ? 'main-button' : '', 'data-do': 'step-next', onclick: () => go(at + 1) }, 'Next') : h('span', {}, done.size === steps.length ? 'All done' : 'Last step')));
+    h('footer', {}, h('button', { type: 'button', 'data-do': 'step-back', disabled: !at, onclick: press(at - 1) }, 'Back'), s.guide && h('button', { type: 'button', class: 'guide', 'data-do': 'guide', 'aria-pressed': String(guiding), title: guiding ? 'The ring shows where to go. Press to turn it off' : 'Show where to go, with a ring', onclick: () => { guiding = !guiding; try { localStorage.setItem(GUIDE, guiding ? 'on' : 'off'); } catch { /* this visit only */ } redraw(); } }, `Guide: ${guiding ? 'on' : 'off'}`), at < steps.length - 1 ? h('button', { type: 'button', class: done.has(s.key) ? 'main-button' : '', 'data-do': 'step-next', onclick: press(at + 1) }, 'Next') : h('span', {}, done.size === steps.length ? 'All done' : 'Last step')));
   main.querySelectorAll('.words > ol > li').forEach((li, i) => { if (s.ticks && (done.has(s.key) || parts.includes(i + 1))) { li.classList.add('ok'); li.prepend(h('span', { class: 'unseen' }, 'Done: ')); } });
   if (s.ask && (ask || done.has(s.key))) main.querySelector(`.words > ol > li:nth-child(${s.ask.part})`)?.append(question(s));
-  holdMessages(Boolean(s.ask) && ask && s.ticks.page === 'typed' && !seen[s.key + '.ask'] && !done.has(s.key));
+  typeByHand(Boolean(s.byHand)); holdMessages(Boolean(s.ask) && ask && s.ticks.page === 'typed' && !seen[s.key + '.ask'] && !done.has(s.key));
   main.scrollTop = same ? was : 0;
   guide(guiding && !done.has(s.key) && !lack ? s.guide : null, card, parts, Array.from({ length: s.ticks ? howMany(s) : 0 }, (_, i) => i + 1).find((n) => !parts.includes(n)), wrong);
   const on = main.querySelector('li.now'), on1 = on?.getBoundingClientRect(), m = main.getBoundingClientRect(); // the part they're on, if it's out of sight in the panel
@@ -178,7 +186,7 @@ const needsPage = () => at === 0 && lesson.from && state.project.pages[0].html =
 function startAgain() {
   const b = h('button', { type: 'button', class: 'quiet', 'data-do': 'lesson-again', onclick: () => {
     if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Sure? Your work goes into Recent. Press again'; return; }
-    done.clear(); hints.clear(); seen = {}; parts = []; left = ''; ask = false; picked = -1; wrong = ''; at = 0; again(); keep(); draw(); card.querySelector('h2').focus({ preventScroll: true });
+    done.clear(); gone.clear(); hints.clear(); seen = {}; parts = []; left = ''; ask = false; picked = -1; wrong = ''; at = 0; again(); keep(); draw(); card.querySelector('h2').focus({ preventScroll: true });
   } }, 'Start the lesson again');
   return b;
 }

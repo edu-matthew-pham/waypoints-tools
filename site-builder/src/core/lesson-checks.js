@@ -15,6 +15,7 @@
 // changed: the first of that tag has words, and not the ones the lesson started with.
 // own: true: only ones with the student's own words. Those a new thing comes with ("New heading") don't count, and what they wrote is never judged.
 // closed: true: every one of them has its end tag, on a typed page. A browser forgives a missing </li>, but it isn't right.
+// described: true: for img on a typed page, each has words in its alt. (A picture that isn't there, or no src, is a mistake, and no step is done with one of those.)
 // open: the first of that tag has lost its end tag, on a typed page: for a step that takes one away to see what happens.
 // did: something done while the step is open, which the site can't show: preview, back (from Preview), save, code, outline or style.
 // made: page, named: page: there's a page of that kind; it has a name of its own, not Page 2.   changed: look: another look for the site.
@@ -22,11 +23,12 @@
 // say: what the panel says is left when it isn't so. Say where to look, not the answer. {count}: how many there are so far.
 import { isWritten, pageHtml } from './generate.js';
 import { structureOf } from './structure.js';
+import { allDescribed } from './check.js';
 import { tagPairs } from './tag-pairs.js';
 import { STARTING_WORDS } from './types.js';
 
 const list = (v) => (v === undefined || v === null ? [] : [].concat(v).map(String));
-const WORDS = ['has', 'inside', 'outside', 'before', 'after', 'count', 'changed', 'own', 'closed', 'did', 'made', 'named', 'open', 'part', 'say'], KINDS = ['has', 'changed', 'did', 'made', 'named', 'open'], DID = ['preview', 'back', 'save', 'code', 'outline', 'style'];
+const WORDS = ['has', 'inside', 'outside', 'before', 'after', 'count', 'changed', 'own', 'closed', 'did', 'made', 'named', 'open', 'described', 'part', 'say'], KINDS = ['has', 'changed', 'did', 'made', 'named', 'open'], DID = ['preview', 'back', 'save', 'code', 'outline', 'style'];
 const THERE = new Set(['img', 'svg', 'iframe', 'audio', 'video', 'input', 'textarea', 'select', 'hr']); // there without words
 const PAGES = { typed: 'There isn’t a page typed as HTML here.', built: 'There isn’t a page made from parts yet.' };
 
@@ -57,7 +59,7 @@ export function readRules(rules, wrong, says = true) {
 function everything(page, project, parse) {
   const text = isWritten(page) ? page.html : bodyOf(pageHtml(page, project).lines), all = [];
   const look = (node, within) => node.children.forEach((c) => { if (c.tag === 'nav' || c.added) return c.added ? look(c, within) : undefined; all.push({ node: c, within }); look(c, [...within, c]); });
-  look(structureOf(text, parse), []); all.lost = new Set(tagPairs(text).filter((t) => t.alone && text[t.from + 1] !== '/').map((t) => t.name)); return all; // lost: the kinds of tag with one that's missing its end
+  look(structureOf(text, parse), []); all.lost = new Set(tagPairs(text).filter((t) => t.alone && text[t.from + 1] !== '/').map((t) => t.name)); all.described = allDescribed(text); return all; // lost: the kinds of tag with one that's missing its end
 }
 const bodyOf = (lines) => { const t = lines.map((l) => l.text).join('\n'); return t.slice(t.indexOf('>', t.indexOf('<body')) + 1, t.lastIndexOf('</body>')); };
 const full = (node) => Boolean(node.words) || THERE.has(node.tag) || node.children.some(full);
@@ -85,6 +87,7 @@ function stands(rule, all, start, { did, pages, looks, anywhere }) {
     && (anywhere || inside.length || !NOT_IN_HEADING.has(x.node.tag) || !x.within.some((w) => HEADINGS.includes(w.tag)))
     && (!inside.length || x.within.some((w) => inside.includes(w.tag))) && !x.within.some((w) => outside.includes(w.tag))
     && (!above.length || i < at) && (!below.length || i > at));
+  if (rule.described && !all.described) return { ok: false, count: found.length };
   const need = Number(rule.count) || 1;
   if (need === 1 || !inside.length) return { ok: found.length >= need, count: found.length };
   const each = new Map(); // how many in each one: two lists of two aren't a list of four
