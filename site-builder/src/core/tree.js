@@ -129,7 +129,7 @@ export function placeFor(page, selectedId, type) {
 export function add(page, selectedId, type, layout, component) {
   const place = placeFor(page, selectedId, type);
   if (place.why) return null;
-  const n = newNode(type, layout, component);
+  const n = newNode(type, layout, component); asMain(page, n, place.parent);
   (place.parent || page).children.splice(place.index, 0, n);
   return n;
 }
@@ -193,8 +193,11 @@ export function drop(page, what, targetId, where) {
 export function addAt(page, type, parentId, index, layout, component) {
   const parent = parentId ? find(page, parentId)?.node : null;
   if ((parentId && !parent) || cantHold(page, parent, { type })) return null;
-  return insert(page, newNode(type, layout, component), { parent, index });
+  const n = newNode(type, layout, component); asMain(page, n, parent); return insert(page, n, { parent, index });
 }
+// The first heading on a page is its main one. After that they start a section, as before
+const anyHeading = (list) => list.some((n) => n.type === 'heading' || anyHeading(n.children || []));
+function asMain(page, n, parent) { if (n.type === 'heading' && !n.props.component && !parent && !anyHeading(page.children)) n.props.level = '1'; }
 const insert = (page, node, { parent, index }) => { (parent || page).children.splice(index, 0, node); return node; };
 function relocate(page, id, { parent, index }) {
   const f = find(page, id), to = (parent || page).children;

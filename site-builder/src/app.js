@@ -11,7 +11,7 @@ import { templatesButton } from './ui/templates.js';
 import { dragging } from './ui/drag.js';
 import { fileMenu, open, save, savedNote } from './ui/files.js';
 import { item, menuButton } from './ui/menu.js';
-import { applyLessonLevel, beginLesson, canRedo, canUndo, chooseSet, commit, hasSaved, inLesson, load, onChange, page, redo, say, setView, startAgain, startExample, state, undo, watchTabs } from './state.js';
+import { applyLessonLevel, beginLesson, bringFrom, canRedo, canUndo, chooseSet, commit, hasSaved, inLesson, load, onChange, page, redo, say, setView, startAgain, startExample, state, undo, watchTabs } from './state.js';
 import { setChoices, shows } from './core/levels.js';
 import { isWritten, siteFiles, usedApps, usedSounds, usedUploads, zipName, pagesWithFixes } from './core/generate.js';
 import { appFrameHtml, appPath } from './core/apps.js';
@@ -168,7 +168,10 @@ loadMedia(state.project).then((missing) => {
 // A lesson from the tutorials site: its steps go on the card, and its starter opens unless there's work on it here already
 async function openLesson() {
   const { url } = lessonLink, get = async (u) => { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status === 404 ? 'It isn’t there: check the link.' : 'The lessons site didn’t answer.'); return r.text(); };
-  const site = (lesson) => starterSite(lesson, (file) => get(new URL(file, url).href));
+  const site = async (lesson) => {
+    const first = await starterSite(lesson, (file) => get(new URL(file, url).href)); lesson.example = first.pages[0].html;
+    const theirs = lesson.from && bringFrom(lesson.from); return theirs ? Object.assign(theirs, { name: first.name }) : first;
+  };
   try {
     const lesson = readSteps(await get(url), yaml), first = await site(lesson);
     applyLessonLevel(lesson.level);

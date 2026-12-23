@@ -27,7 +27,9 @@
 4. **"Was, then is":** something done and then put back is noticed only while its own step is open (`in-order`).
 5. **They wait for a pause in typing.**
 6. **Next always works.** Nothing is scored or sent.
-7. **Check my work** says one thing at a time, only when asked: where to look, not the answer.
+7. **The line at the bottom says what's left,** one thing at a time: where to look, not the answer. It replaced **Check my work** (23 Dec 2026), as an unfinished step looked like a box to tick.
+   `did:` notices what the site can't show: Preview, coming back, Save, Style, Code and Outline, while that step is open. `ask: 2` asks the step's own question as part 2, and messages about the code wait for the answer.
+   `part: 2` on a check gives that numbered part its own ✓. `own: true` leaves out the words a new thing comes with. `{count}` in `say` is how many there are so far.
 8. **A step with nothing to check** has a box to tick by hand. That suits looking and comparing.
 
 The words a lesson can use are at the top of `src/core/lesson-checks.js`. Lesson 1 is the example. **Lessons 2 to 4 have no checks yet,** so every step in
@@ -42,7 +44,7 @@ stays off.
 **Matthew's rules,** from what went wrong in App Builder:
 - **One step first, shown to him before the others.** He has seen *Build your page* and is happy with it.
 - **The lesson says what to light up.** The tool doesn't work it out.
-- **Where to go, not the answer:** all the Add buttons, not the one that comes next.
+- **Explicit, or off** (23 Dec 2026): one thing at a time, with a `label` saying what to do. This replaced ringing all the Add buttons, which left him not knowing why they were lit. Where finding the answer is the point, leave the guide out.
 - **Only point.** Never change anyone's work, scroll the screen or lock anything.
 - **If there's nothing sensible to point at, show nothing.**
 - **Test it with a pretend learner who wanders off:** another page, Preview, Undo, a folded panel, Add scrolled out of view.

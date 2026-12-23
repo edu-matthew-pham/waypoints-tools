@@ -5,7 +5,8 @@ Builder first. Items marked *suggested* are advice he hasn't settled.
 
 ## Where it's up to (23 Dec 2026)
 - **Done:** mock-ups of both tools' bars, agreed. Levels is on `main` (0.32.0), so nothing is in the way.
-- **Built:** 0.34.0, on the branch `site-builder-top-bar`. Matthew sees it before it's merged. `site-builder-lesson-1` (0.33.0) also isn't on `main` yet.
+- **Built and merged:** 0.34.0, with 0.33.0's lesson panel on the left, which it was checked beside. The words "Press **New**" in Lessons 2 to 4 change on the
+  tutorials `main` with it.
 - **After it:** the AI button (`site-builder-design-text-plan.md`). App Builder's bar comes later.
 
 **Why:** every button had the same weight, so what's used all the time sat beside what's used once. Site Builder had 11 controls with AI added.

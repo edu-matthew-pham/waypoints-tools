@@ -56,7 +56,7 @@ test('Custom HTML block: add, render, pull CSS, flag mistakes, strip scripts, an
     assert.match(await p.locator('.props .html-ok').textContent(), /No mistakes spotted/);
 
     // Sibling heading below it is still pickable cleanly
-    await p.locator('.tree [role=treeitem][data-tag="h2"]').click();
+    await p.locator('.tree [role=treeitem][data-tag="h1"]').click();
     assert.equal(await p.locator('.props h2').textContent(), 'Heading');
 
     assert.deepEqual(p.errors, []);
@@ -71,13 +71,13 @@ test('A mistake in a block never takes the rest of the page with it: while typin
     await p.locator('.add .tile[data-add=html]').click(); const box = p.locator('.props textarea[name=html]'); await box.waitFor({ state: 'visible' });
     await p.locator('.add .tile[data-add=heading]').click(); await p.keyboard.press('Escape');
     await p.locator('.tree [role=treeitem][data-tag="div.custom-html"]').click();
-    const frame = p.frameLocator('iframe[title="Preview of your page"]'), heading = frame.locator('body h2'), typed = '<style>\n.x { color: red }\n</style>\n<div class="card"><b>Hi</b></div>\n<!-- note -->\n</div></section>';
+    const frame = p.frameLocator('iframe[title="Preview of your page"]'), heading = frame.locator('body h1'), typed = '<style>\n.x { color: red }\n</style>\n<div class="card"><b>Hi</b></div>\n<!-- note -->\n</div></section>';
     for (let i = 1; i <= typed.length; i++) { await box.fill(typed.slice(0, i)); assert.equal(await heading.count(), 1, typed.slice(0, i)); assert.ok(await heading.isVisible()); }
     await box.fill('<style>\n.x {'); assert.equal(await p.locator('.props .block-found li').count(), 1);
     assert.equal(await box.inputValue(), '<style>\n.x {'); await p.locator('#panel-code').click(); assert.match(await p.locator('#code').textContent(), /<\/style> <!-- added by Site Builder: this style wasn’t closed -->/);
     const [d] = await Promise.all([p.waitForEvent('download'), p.locator('[data-do=export]').click()]); assert.match(readFileSync(await d.path(), 'latin1'), /added by Site Builder/); // (text in the zip isn't squashed)
     assert.match(await p.locator('body').innerText(), /A Custom HTML block on Home has a mistake\. Site Builder kept it from breaking the page, but check it\./);
     if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
-    await p.locator('#panel-outline').click(); await p.locator('.tree [role=treeitem][data-tag="h2"]').click(); assert.equal(await p.locator('.props h2').textContent(), 'Heading'); assert.deepEqual(p.errors, []);
+    await p.locator('#panel-outline').click(); await p.locator('.tree [role=treeitem][data-tag="h1"]').click(); assert.equal(await p.locator('.props h2').textContent(), 'Heading'); assert.deepEqual(p.errors, []);
   } finally { await p.context().close(); }
 });

@@ -48,7 +48,7 @@ test('splitting a sentence keeps both halves whole', () => {
 test('on a site: only sentences have it, links are checked and follow a renamed page, the outline shows words', async () => {
   const p = newProject(), [home] = p.pages, about = addPage(p, 'About'); const para = add(home, null, 'paragraph'), head = add(home, null, 'heading');
   setProp(home, para.id, 'text', 'Read **[about us](about.html#team)** or [this](nope.html).'); setProp(home, head.id, 'text', '**Not** bold');
-  const html = () => linesToText(pageHtml(home, p).lines); assert.match(html(), /<p>Read <strong><a href="about.html#team">about us<\/a><\/strong> or <a href="nope.html">this<\/a>\.<\/p>/); assert.match(html(), /<h2>\*\*Not\*\* bold<\/h2>/);
+  const html = () => linesToText(pageHtml(home, p).lines); assert.match(html(), /<p>Read <strong><a href="about.html#team">about us<\/a><\/strong> or <a href="nope.html">this<\/a>\.<\/p>/); assert.match(html(), /<h1>\*\*Not\*\* bold<\/h1>/);
   assert.deepEqual(brokenLinks(p).map((l) => l.href), ['about.html#team', 'nope.html']); renamePage(p, about.id, 'Our team'); assert.match(para.props.text, /\(our-team\.html#team\)/);
   assert.match(describe(para), /Read about us/); assert.equal(plainWords(para.props.text), 'Read about us or this.');
   const r = await new HtmlValidate({ extends: ['html-validate:standard'], rules: { 'no-trailing-whitespace': 'off' } }).validateString(siteFiles(p).find((f) => f.name === 'index.html').text); assert.ok(r.valid, JSON.stringify(r.results[0]?.messages));

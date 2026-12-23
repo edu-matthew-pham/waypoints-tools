@@ -2,7 +2,10 @@
 // block says so:
 //   tool: site-builder          or, to say more,
 //   tool: { name: site-builder, starter: page.html#plant, done: "My page has four things in the list." }
-// starter (on the first one that has it): the HTML the lesson opens with, typed on Home, or a saved site (.site.json).
+// starter (on the first one that has it): the HTML the lesson opens with, typed on Home, or a saved site (.site.json). `starter: typed` is an empty page to type on.
+// from: the lesson before, in the same course. Their page from it is brought across, and the starter is only for when there isn't one.
+// ask: 2: the step's own question (check:) is asked here, as its part 2, once the parts before it are done. Messages about their
+// code wait until it's answered, so they look at the page first.
 // done: the words beside its tick. Without it, the words of its own check are used, or a plain line: a question is for the website.
 // check: what ticks the step by itself (core/lesson-checks.js). Without it, students tick the step themselves.
 // guide: where each numbered part is done, for the ring (core/lesson-guide.js).
@@ -20,7 +23,7 @@ export function readSteps(text, yaml) {
   const rawLevel = all.find((s) => s.tool.level !== undefined)?.tool.level;
   const level = rawLevel === undefined || rawLevel === null || rawLevel === '' ? null : readSet(rawLevel);
   if (rawLevel !== undefined && rawLevel !== null && rawLevel !== '' && level === null) throw new Error(`This lesson asks for level “${rawLevel}”, which isn’t 1 to 4.`);
-  return { title: String(l.meta.title || 'Lesson'), files: { ...files, ...l.files }, starter: String(all.find((s) => s.tool.starter)?.tool.starter || ''), level,
+  return { title: String(l.meta.title || 'Lesson'), files: { ...files, ...l.files }, starter: String(all.find((s) => s.tool.starter)?.tool.starter || ''), from: String(all.find((s) => s.tool.from)?.tool.from || ''), level,
     steps: all.flatMap(({ n, title, body, config, tool }) => {
       const [lead, ...parts] = body.split(/^### /m);
       if (parts.length < 2) return [oneStep(String(n), title, body, config, tool)];
@@ -30,11 +33,16 @@ export function readSteps(text, yaml) {
       });
     }) };
 }
-const oneStep = (key, title, body, { hint, check }, tool) => ({ key, title, body: body.trim(), hints: hintList(hint), ticks: readCheck(tool.check), guide: readGuide(tool.guide), done: String(tool.done || (['reflect', 'code'].includes(check?.type) && check.text) || 'I’ve done this step.') });
+const oneStep = (key, title, body, { hint, check }, tool) => ({ key, title, body: body.trim(), hints: hintList(hint), ticks: readCheck(tool.check), guide: readGuide(tool.guide), ask: tool.ask ? question(check, tool) : null, done: String(tool.done || (['reflect', 'code'].includes(check?.type) && check.text) || 'I’ve done this step.') });
+function question(check, { ask, check: ticks }) {
+  if (check?.type !== 'question' || !Array.isArray(check.options) || !Number.isInteger(check.answer) || !ticks) throw new Error('This lesson has an ask Site Builder can’t use: it needs a question and a check.');
+  return { part: Number(ask), q: String(check.q), options: check.options.map(String), answer: check.answer, feedback: [].concat(check.feedback || []).map((f) => String(f ?? '')), explain: String(check.explain || '') };
+}
 // The site a lesson starts from, with the lesson's name, so its file and its place in Recent aren't just another "My site". getFile(name) fetches a file kept beside the lesson
 export async function starterSite(lesson, getFile) {
   const project = newProject(); if (lesson.title) project.name = lesson.title;
   if (!lesson.starter) return project;
+  if (lesson.starter === 'typed') { project.pages[0].html = ''; return project; }
   const [file, name] = lesson.starter.split('#'), text = region(lesson.files[file] ?? await getFile(file), name);
   if (/\.json$/.test(file)) return readProject(JSON.parse(text));
   project.pages[0].html = text; return project;

@@ -9,7 +9,7 @@ A tool for making small websites from parts, where the HTML and CSS are always i
 Builder's sister tool: App Builder is for input, logic and data; Site Builder is for structure, pages and design. Beginners come
 first. Later it should also suit experienced developers who want a quick prototype.
 
-- **Live:** 0.32.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
+- **Live:** 0.34.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
 - **How it works:** `README.md`. **What each version added:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/site-builder/`. How to write one: `roadmap/site-builder-lessons.md` there.
 
@@ -81,7 +81,8 @@ Matthew made or agreed these.
 **Lessons**
 - **One source.** The panel shows the website lesson's own words, and only the steps done in the tool.
 - **Ticks are feedback, not a gate.** Next always works, and a tick stays once it's earned.
-- **Guiding only points.** The lesson names the place. It never changes work, locks anything or gives the answer. If the place isn't on the screen, there's no ring.
+- **Guiding is explicit, or it's off** (23 Dec 2026). The ring goes round one thing at a time, with a few words saying what to do. A step that needs less has no ring, not a vaguer one. The lesson names the place. It never changes work or locks anything. If the place isn't on the screen, there's no ring.
+- **A step that checks itself has no box to tick.** Each numbered part gets a ✓, and the line at the bottom says what's left. The words a new thing comes with ("New heading") never count as the learner's. A box always means it's theirs to press.
 - **Call it the "lesson panel".** "Card" confused him, as a card is also something you add to a page.
 
 ## What caught us out
@@ -127,7 +128,7 @@ npx playwright install chromium    # once
 npm run test:browser               # about 5 minutes; set CHROMIUM_PATH to use an installed Chrome
 node --test tests/browser/lesson-guide.test.mjs    # one file
 ```
-At 0.32.0: 163 core tests and 129 browser tests pass.
+At 0.34.0: 170 core tests and 143 browser tests pass.
 
 1. **One branch for each job.** Show Matthew a mock-up first of anything people will see.
 2. **While building:** the core tests, and the browser test for the part you're changing.
@@ -137,7 +138,7 @@ At 0.32.0: 163 core tests and 129 browser tests pass.
    works. That can go in once every test passes; tell him afterwards.
 6. **After merging,** check the version number in the live page's top bar. It only shows in a wide window.
 
-`tests/lessons/same-page-two-ways.json` is a copy of Lesson 1, so its tests don't need the internet. If Lesson 1's steps, checks or guide change, copy it in again.
+The copies in `tests/lessons/` mean the tests don't need the internet. `type-your-first-page.md` and `built-second.md` (*Same page, two ways*) are the first two lessons: if their steps, checks or guide change, copy them in again. `same-page-two-ways.json` is the first lesson as it was until 0.32.0, kept because many tests are written on it.
 
 **Keep the handoff true:** update this file and the plan you worked on in the same branch as the change.
 
@@ -149,11 +150,15 @@ At 0.32.0: 163 core tests and 129 browser tests pass.
 - **Not tested:** real beginners, a real iPad, tablet or trackpad, Safari itself, Firefox, a screen reader, and Chrome's own Save box.
 
 ## What's left
+**From the lesson review** (`roadmap/site-builder-lesson-review.md` in the tutorials repo has every decision and why)
+- **Merged 23 Dec 2026** as 0.33.0. The first two lessons are on the tutorials `main`, not published yet: Matthew publishes once, after the top bar (0.34.0).
+- **Merge the tool first.** The new lessons won't open in an older one.
+- **Next:** **Show me** on open steps, **Same as page name** for the browser tab, exact typing with **Put this in**, then the panel's consistency with App Builder's.
+
 **Agreed.** *The order is suggested*, so check it with Matthew
-1. **Guiding for Lesson 1's other steps.** Only *Build your page* has it. He wants to say so first.
-2. **Link tests:** a check that a visitor can really get from one page to another. Needed before the first lesson with links between pages. See the guided tutorials plan.
-3. **Folders for pictures and sounds** in the Choose windows, and the same windows on built pages, so sounds can be added there too (number 18 in the test report).
-4. **Add `level:` to the four lessons** in `waypoints-tutorials` once the lesson redesign settles.
+1. **Link tests:** a check that a visitor can really get from one page to another. Needed before the first lesson with links between pages. See the guided tutorials plan.
+2. **Folders for pictures and sounds** in the Choose windows, and the same windows on built pages, so sounds can be added there too (number 18 in the test report).
+3. **Add `level:` to the last three lessons** in `waypoints-tutorials` once the lesson redesign settles.
 
 **Agreed, not scheduled**
 - Share a site by link, as App Builder does. Sites with uploads are shared as a file.

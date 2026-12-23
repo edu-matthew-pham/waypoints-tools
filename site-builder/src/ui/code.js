@@ -1,5 +1,6 @@
 // The Code tab: the site's files, exactly as the zip will hold them. Read-only, but for the HTML of a page typed by hand. Picking in the outline marks its lines; clicking a line
 // picks what it belongs to.
+import { isTag } from '../core/check.js';
 import { h } from './dom.js';
 import { isWritten, pageHtml, siteCss } from '../core/generate.js';
 import { RICH } from '../core/markdown.js';
@@ -30,8 +31,13 @@ function colour(text, file = shown) {
   if (/^\s*(<!--|\/\*)/.test(text)) return [h('span', { class: 'c-note' }, text)];
   const parts = file === 'html' ? /(<\/?[a-zA-Z][a-zA-Z0-9]*|<!DOCTYPE html>|>)|("[^"]*")/g : /^(\s+[a-z-]+)(?=:)|(var\(--[a-z-]+\)|#[0-9a-f]{3,6}\b)/g;
   const out = []; let at = 0;
-  for (const m of text.matchAll(parts)) { out.push(text.slice(at, m.index), h('span', { class: m[1] ? 'c-tag' : 'c-value' }, m[0])); at = m.index + m[0].length; }
+  for (const m of text.matchAll(parts)) { out.push(text.slice(at, m.index), h('span', { class: m[1] ? tagClass(m[0], text, m.index + m[0].length) : 'c-value' }, m[0])); at = m.index + m[0].length; }
   return [...out, text.slice(at)];
+}
+// Only a real tag is blue. A finished one that isn't is red, and one still being typed has no colour yet
+function tagClass(tag, text, end) {
+  const name = /^<\/?([a-z][a-z0-9]*)$/i.exec(tag)?.[1];
+  return !name || isTag(name) || text[end] === '-' ? 'c-tag' : /[\s/>]/.test(text[end] ?? '') ? 'c-wrong' : null;
 }
 const indent = (text) => /^ */.exec(text)[0].length;
 // In a sentence, the tags its Markdown became stand out when it's picked
