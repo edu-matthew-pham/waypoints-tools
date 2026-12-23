@@ -31,7 +31,7 @@ h3 { font-size: 0.929rem; font-weight: 600; margin: 6px 0 4px; color: var(--mute
 .version, .saved { font-size: 0.929rem; color: var(--muted); }
 .version { margin-right: 10px; }
 /* A lesson's steps, beside the tool: on the left, or the right once they move it (.step-right). The dots are App Builder's, so the card is recognised */
-.lesson { --card: clamp(280px, 26vw, 360px); } .step-folded { --card: 40px; }
+.lesson { --card: clamp(280px, 22vw, 340px); } .step-folded { --card: 40px; }
 #app.lesson { grid-template-columns: var(--card) minmax(0, 35fr) minmax(0, 44fr) minmax(0, 21fr); } #app.lesson.step-right { grid-template-columns: minmax(0, 35fr) minmax(0, 44fr) minmax(0, 21fr) var(--card); }
 #app.lesson.by-hand:not(.step-folded) { grid-template-columns: var(--card) 35% minmax(0, 1fr); } #app.lesson.by-hand.step-right:not(.step-folded) { grid-template-columns: 35% minmax(0, 1fr) var(--card); } #app.lesson.by-hand:not(.step-folded) .right { display: none; }
 #app.lesson[data-view]:is([data-view=preview], [data-view=code]) { grid-template-columns: var(--card) minmax(0, 1fr); } #app.lesson.step-right[data-view]:is([data-view=preview], [data-view=code]) { grid-template-columns: minmax(0, 1fr) var(--card); }
