@@ -41,6 +41,7 @@ export const PLACES = {
   'Export website': '[data-do=export]',
   Style: '[data-do=look]',
   Looks: '.props .looks.style',
+  'Picture choices': '.props .pictures:has([name=picture])',
   'Code tab': '#panel-code',
   'Outline tab': '#panel-outline',
   // In the code of a typed page (ui/write.js finds them). under: a line below that thing, while there's nothing after it yet

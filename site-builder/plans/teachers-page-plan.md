@@ -2,9 +2,9 @@
 
 ## Where it's up to
 
-- **Done:** Drafted and checked both pages in desktop Chromium. Added a screenshot for each tester activity and explained the purpose of each lesson in the teacher page. Added clickable screenshots from lessons 1, 3 and 6.
-- **Now:** Ready for review. The pages still need a deployment after approval to be available at their public addresses.
-- **Question:** Where should trial feedback go once Report a problem is ready? The tester guide has a labelled placeholder.
+- **Done:** Drafted and checked both pages in desktop Chromium. Added a screenshot for each tester activity and explained the purpose of each lesson in the teacher page. Added clickable screenshots from lessons 1, 3 and 6, and updated both pages for Site Builder 0.43.0.
+- **Now:** Final checks on the branch, then wait for the full GitHub test run. Matthew has approved merging after a pass if main has only changed in notes.
+- **Questions:** None.
 
 ## Pages
 
@@ -18,3 +18,6 @@
 - Opened all six templates and the six lesson sources from the fresh clones. Ran the first lesson through Preview and Save.
 - Copied the editor's prompt, pasted a ChatGPT-written example reply in the tool, and made the site. Checked Code, Save and File › Open, reload, sharing and website export. Also checked the tester page's shorter sample. The prompt and reply were tested without opening a separate AI chat.
 - Checked the two pages at desktop and narrow widths. Verified that the published course and all six lesson pages respond. Safari, real iPads, native file pickers and first-time tester timings are still to check.
+
+- Tried Report a problem on the published 0.43.0 tool in desktop Chromium. Confirmed no request to Google while filling the local dialog. Open Google Form made a GET request with the selected details; the form was prefilled and Submit was available. No report was submitted. The pages explain this distinction.
+- Rebuilt 0.43.0 (no generated change), passed 204 unit tests, opened all six templates with pixel-identical gallery pictures, checked the AI sample, Save/Open, Share and Export, and opened the current six lesson sources. Re-captured the component screenshot and checked desktop and narrow layouts.

@@ -31,6 +31,10 @@ export function mountLesson(root, id) {
   onChange((what) => { if (what !== 'project' || !lesson) return; clearTimeout(timer); const wait = isWritten(page()) ? 700 : typingBox() || document.activeElement?.name === 'page-name' ? 1000 : 0; if (wait) timer = setTimeout(pause, wait); else look(); }); // typing gets a pause, as mistake messages do
   try { guiding = localStorage.getItem(GUIDE) !== 'off'; } catch { /* on */ }
   onChange(noteDone); for (const e of ['click', 'keyup']) document.addEventListener(e, () => setTimeout(noteDone)); // a tab or the settings opening isn't a change to the site
+  // Choosing the default picture counts too: adding an Image alone does not.
+  for (const e of ['click', 'change']) document.addEventListener(e, (event) => {
+    if (event.target.matches?.('.props input[type=radio][name=picture]') && pickedNode()?.type === 'image' && didNow('picture')) { keep(); look(); }
+  }, true);
   whenMistake(() => { if (!lesson) return; const now = JSON.stringify(slip()); if (now === shownSlip) return; if (now === 'null' && hinting === 'slip') hinting = false; redraw(); });
   mountGuide((check) => lookAt(check, { project: state.project, start, parse }).ok);
   folded = innerWidth <= 900; draw();
@@ -39,6 +43,7 @@ export function mountLesson(root, id) {
 function putSide() { app.classList.toggle('step-right', onRight); if (onRight) app.querySelector('.right').after(card); else app.querySelector('.left').before(card); }
 function swap() { onRight = !onRight; try { localStorage.setItem(SIDE, onRight ? 'right' : 'left'); } catch { /* this visit only */ } const was = card.querySelector('main')?.scrollTop; putSide(); draw(); if (was) card.querySelector('main').scrollTop = was; card.querySelector('[data-do=swap-side]').focus(); }
 // fresh: the site has just been put here. stoodIn: there wasn't one of theirs to bring, or that one was a stand-in too
+export const reportLesson = () => lesson && ({ title: lesson.title, step: at + 1 });
 let siteKey = null;
 export function showLesson(l, first, restart, fresh) {
   lesson = l; start = structuredClone(first); /* theirs changes */ again = restart; trouble = '';
@@ -171,7 +176,7 @@ function draw() {
   sizePictures(main); main.scrollTop = same ? was : 0;
   guide(guiding && !done.has(s.key) && !lack ? s.guide : null, card, parts, Array.from({ length: s.ticks ? howMany(s) : 0 }, (_, i) => i + 1).find((n) => !parts.includes(n)), wrong && { ...wrong, next: isNext(wrong) });
   const on = main.querySelector('li.now'), on1 = on?.getBoundingClientRect(), m = main.getBoundingClientRect(); // the part they're on, if it's out of sight in the panel
-  if (on && same && (on1.bottom > m.bottom || on1.top < m.top)) main.scrollTop += Math.min(on1.bottom - m.bottom + 14, on1.top - m.top - 8);
+  if (on && (on1.bottom > m.bottom || on1.top < m.top)) main.scrollTop += on1.height > m.height - 20 || on1.top < m.top ? on1.top - m.top - 8 : on1.bottom - m.bottom + 14;
   const more = () => main.classList.toggle('more', main.scrollTop + main.clientHeight < main.scrollHeight - 6); // a shadow while there's more to read
   main.addEventListener('scroll', more); new ResizeObserver(more).observe(main); more();
 }

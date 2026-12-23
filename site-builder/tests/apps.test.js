@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HtmlValidate } from 'html-validate';
-import { appFrameHtml, appPath, appSlug, extractAppProjectFromHtml, parseAppJson, withoutTyped } from '../src/core/apps.js';
+import { appFrameHtml, appPath, appSlug, extractAppProjectFromHtml, parseAppJson, replaceApp, withoutTyped } from '../src/core/apps.js';
 import { readAppUploadBytes } from '../src/ui/app-upload.js';
 import { makeZip } from '../../shared/zip.js';
-import { add, newProject, packed, readProject } from '../src/core/tree.js';
+import { add, newProject, packed, readProject, uid } from '../src/core/tree.js';
+import { addPage } from '../src/core/pages.js';
+import { createComponent } from '../src/core/components.js';
 import { cssInUse, linesToText, pageHtml, pagesUsingApp, siteCss, usedApps } from '../src/core/generate.js';
 import { savesAsZip } from '../src/core/file.js';
 import { buildSave, readSiteFile } from '../src/site-file.js';
@@ -106,4 +108,44 @@ test('what was typed while running an app never gets into a site: from a file, a
   assert.equal(zipped.left, true); assert.ok(!zipped.jsonText.includes(btoa('ZOES-PHOTO')), 'a photo taken while running it'); assert.ok(zipped.jsonText.includes(btoa('THE-LOGO')), 'the app’s own picture stays');
   assert.equal(withoutTyped(SAMPLE_APP).left, false); assert.deepEqual(withoutTyped(SAMPLE_APP).project, SAMPLE_APP);
   assert.doesNotMatch(appFrameHtml({ name: 'Swap' }, JSON.stringify(saved)), /Zoe|0a1b2c3d/);
+});
+
+test('replaceApp keeps folder slug, updates metadata everywhere, preserves custom titles, and leaves Custom HTML untouched', () => {
+  const project = newProject();
+  project.apps = [{ slug: 'tap-counter', name: 'Tap Counter', device: 'phone', data: 'media:11111111', size: 100 }];
+
+  // Page 1: App part with default title (matches old name) + Custom HTML iframe
+  const app1 = add(project.pages[0], null, 'app');
+  app1.props.app = 'tap-counter';
+  app1.props.title = 'Tap Counter';
+  const htmlBlock = add(project.pages[0], null, 'html');
+  htmlBlock.props.html = '<iframe class="app-frame" src="apps/tap-counter/index.html" title="My hand-typed title"></iframe>';
+
+  // Page 2: App part with custom title (must stay)
+  const page2 = addPage(project, 'Play');
+  const app2 = add(page2, null, 'app');
+  app2.props.app = 'tap-counter';
+  app2.props.title = 'Custom game title';
+
+  // Saved component containing an App part with default title
+  const sec = add(project.pages[0], null, 'section');
+  const secApp = add(project.pages[0], sec.id, 'app');
+  secApp.props.app = 'tap-counter';
+  secApp.props.title = 'Tap Counter';
+  createComponent(project, sec, 'App box', uid);
+
+  const res = replaceApp(project, 'tap-counter', { name: 'Score Keeper', device: 'wide', data: 'media:22222222', size: 250 });
+  assert.deepEqual(res, { slug: 'tap-counter', oldName: 'Tap Counter', name: 'Score Keeper' });
+  assert.equal(project.apps.length, 1);
+  assert.equal(project.apps[0].slug, 'tap-counter');
+  assert.equal(project.apps[0].name, 'Score Keeper');
+  assert.equal(project.apps[0].device, 'wide');
+  assert.equal(project.apps[0].data, 'media:22222222');
+  assert.equal(project.apps[0].size, 250);
+
+  assert.equal(app1.props.title, 'Score Keeper', 'default title follows new app name');
+  assert.equal(app2.props.title, 'Custom game title', 'custom title stays untouched');
+  assert.equal(project.components[0].template.children.find((c) => c.type === 'app').props.title, 'Score Keeper', 'saved component title updates');
+  assert.match(htmlBlock.props.html, /title="My hand-typed title"/, 'Custom HTML iframe title stays untouched');
+  assert.equal(replaceApp(project, 'missing', { name: 'X', device: 'web', data: 'media:33333333' }), null);
 });
