@@ -2,7 +2,7 @@
 
 ## Where it's up to
 
-23 December 2026. Started with approval. Testing the audit against the six current lessons. Report findings before making one sample. Wait for feedback on that sample before rolling out clips. No lesson edits, merge or publish authorised.
+23 December 2026. Audit built. Rechecking all six lessons on 0.40.0 after the picture changes. No decision needed until the report. No lesson edits, fixes, clips, merge or publish authorised.
 
 ## Audit the current lessons
 
@@ -27,3 +27,17 @@ Aim for 10 to 25 seconds on screen. At one clip per tool step, 31 clips would ta
 Run the audit on the six current sources and account for each step by name. Include both repository revisions in the report. Flag new or missing steps rather than silently skipping them. A broken button label, a hidden ring and a missing way back must each be detected in controlled tests. Keep test changes in memory so the original lessons stay untouched.
 
 After each push, fetch the branch and compare its files with the local work. Rebuild index.html and check for any difference. Check the Site Builder workflow on the exact commit before reporting a pass.
+
+## How to run it
+
+Use sibling checkouts of waypoints-tools and waypoints-tutorials. In site-builder run `npm ci` and `npm run build`. Use Playwright Chromium or set CHROMIUM_PATH. The export check uses unzip. Browser requests use the local build, lesson text and assets.
+
+- `node tools/lesson-audit.mjs` checks the six lessons, skipping ahead and coming back. Separate sessions test missing work, return links and different page names.
+- `node tools/lesson-audit.mjs --straight` does the same course in order without skipping. Compare the two before reporting.
+- `--lesson improve-a-page` isolates one walkthrough. This cannot verify carry-over from earlier lessons.
+- `--names-only` and `--recovery-only` isolate those checks. `--self-test` checks detection of a changed label, a hidden ring and a broken Back button in a disposable tab.
+- `--content /path/to/waypoints-tutorials/content` selects the source. `--out /path/to/results` selects the output folder. By default each run prints its own temporary folder.
+
+Read report.json alongside the screenshots. Findings including layout warnings return exit code 1. Check the next action before calling a missing guide a fault. For instance, a ring can appear after scrolling down to the target.
+
+Learner actions are in lesson-actions.mjs. A source change prompts review even if the old walkthrough still works. After reviewing a change, update its actions and the SHA-256 in lesson-sources.json. The audit cannot judge whether an explanation is clear or what a real visitor would do.

@@ -548,3 +548,20 @@ pre { margin: 0; flex: 1; min-height: 0; overflow: auto; padding: 6px 0; border-
 .convert-list .convert-mistake .convert-where { color: #8a4b00; }
 .convert-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .prop-tip { margin: 0 0 10px; padding: 7px 9px; border-radius: 7px; background: var(--soft); border: 1px solid var(--line); font-size: .88rem; line-height: 1.4; color: var(--muted); display: flex; gap: 6px; align-items: flex-start; }
+
+/* Pictures from the web: finder fold, paste panel, and Outline badge */
+.web-find, .web-paste { margin-top: 0.7rem; padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); }
+.web-find > summary, .web-paste > summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+.web-sites { margin: 0.45rem 0 0; padding-left: 1.15rem; font-size: 0.88rem; line-height: 1.5; }
+.web-sites li + li { margin-top: 0.2rem; }
+.web-paste-body { display: grid; gap: 0.55rem; margin-top: 0.6rem; }
+.web-field { display: grid; gap: 0.2rem; font-size: 0.85rem; font-weight: 600; }
+.web-field input { font: inherit; font-weight: 400; padding: 0.42rem 0.55rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); width: 100%; box-sizing: border-box; }
+.web-tick { display: flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; }
+.web-status { margin: 0; font-size: 0.84rem; min-height: 1.1em; }
+.web-status.ok { color: #1f6f43; }
+.web-status.problem { color: #b42318; }
+.web-thumb { max-width: 100%; max-height: 120px; border-radius: 6px; border: 1px solid var(--line); object-fit: contain; background: var(--panel); }
+.web-actions { display: flex; justify-content: flex-end; }
+.web-current { margin: 0 0 0.5rem; word-break: break-all; }
+.tree .web-tag { display: inline-block; margin-left: 0.35rem; padding: 0.05rem 0.35rem; border-radius: 4px; background: var(--soft); border: 1px solid var(--line); font-size: 0.72rem; font-weight: 600; color: var(--muted); vertical-align: baseline; }

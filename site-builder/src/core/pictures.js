@@ -28,10 +28,14 @@ export const PICTURES = {
   <path d="M232 183 A90 90 0 0 1 405 168 L402 190 Q320 218 233 214Z" fill="#ef8a5b"/>`) },
 };
 export const UPLOAD_PREFIX = 'upload:';
+export const WEB_PREFIX = 'url:';
 export const UPLOAD_FILE_RE = /^[a-z0-9]+(-[a-z0-9]+)*\.(png|jpg|gif|webp)$/;
 export const isUpload = (id) => typeof id === 'string' && id.startsWith(UPLOAD_PREFIX);
 export const uploadFile = (id) => (isUpload(id) ? id.slice(UPLOAD_PREFIX.length) : '');
 export const uploadId = (file) => UPLOAD_PREFIX + file;
+export const isWebPicture = (id) => typeof id === 'string' && id.startsWith(WEB_PREFIX);
+export const webPictureUrl = (id) => (isWebPicture(id) ? id.slice(WEB_PREFIX.length) : '');
+export const webPictureId = (url) => WEB_PREFIX + url;
 
 const UPLOAD_EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' };
 const slugPart = (s) => String(s ?? '').toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -48,7 +52,7 @@ export function uploadFileName(rawName, mimeType, existing = []) {
   return file;
 }
 
-export const pictureFile = (id) => (isUpload(id) ? `images/${uploadFile(id)}` : `images/${id}.svg`);
+export const pictureFile = (id) => (isWebPicture(id) ? webPictureUrl(id) : isUpload(id) ? `images/${uploadFile(id)}` : `images/${id}.svg`);
 // The picture an address in the code means, or undefined: images/hills.svg and ./images/hills.svg are the same file
 export function pictureNamed(src, uploads = []) {
   const file = String(src ?? '').trim().replace(/^(\.\/)+/, '');

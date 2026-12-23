@@ -8,6 +8,7 @@ import { add, dropAim, isShared, duplicate, find, move, movePlace, placeFor, rem
 import { addZone, dragFrom } from './drag.js';
 import { RICH, plainWords } from '../core/markdown.js';
 import { pictureSrc } from '../media.js';
+import { isWebPicture } from '../core/pictures.js';
 import { icon, kindOf } from './icons.js';
 import { offers, shows } from '../core/levels.js';
 import { commit, hoverRow, justAdded, page, pick, pickedNode, say, state } from '../state.js';
@@ -29,12 +30,13 @@ const snippet = (n) => (RICH.includes(n.type) ? plainWords(n.props.text) : n.pro
 // The words after the name: the start of its text, a picture's alt text, a card's heading, how many in a list
 function words(n) {
   if (n.type === 'image') {
-    if (n.props.decorative) return h('span', { class: 'snip' }, 'decoration');
-    return n.props.alt.trim() ? h('span', { class: 'snip alt' }, h('b', {}, 'alt'), brief(n.props.alt)) : h('span', { class: 'snip warn' }, 'No description');
+    const web = isWebPicture(n.props.picture) ? h('span', { class: 'web-tag' }, 'from the web') : '';
+    if (n.props.decorative) return h('span', { class: 'snip' }, 'decoration', web);
+    return n.props.alt.trim() ? h('span', { class: 'snip alt' }, h('b', {}, 'alt'), brief(n.props.alt), web) : h('span', { class: 'snip warn' }, 'No description', web);
   }
   if (n.type === 'html') {
     const first = String(n.props.html || '').split('\n').map((s) => s.trim()).find(Boolean) || '';
-    const bad = blockChecks(n.props.html, state.project.uploads, state.project.sounds).length;
+    const bad = blockChecks(n.props.html, state.project.uploads, state.project.sounds, state.webPictures).length;
     if (bad) return h('span', { class: 'snip warn' }, `${bad === 1 ? '1 check' : bad + ' checks'}`);
     return h('span', { class: 'snip' }, brief(first, 16) || 'empty');
   }
@@ -129,11 +131,11 @@ export function renderOutline() {
   const row = (n, depth) => {
     const id = n?.id ?? null, on = state.picked === id, kids = (n || page()).children, open = !n || isOpen(n), full = n ? snippet(n) : '';
     const out = [h('li', { role: 'treeitem', 'data-id': id ?? '', 'data-text': full, 'data-tag': n ? tagOf(n) : 'body',
-      'aria-label': [n?.type === 'card' ? `Card ${titleOf(n)}` : name(n), full, n?.type === 'image' && !n.props.decorative && !n.props.alt.trim() && 'no description', n ? tagOf(n) : 'body'].filter(Boolean).join(', '), 'aria-level': depth + 1, 'aria-selected': String(on), 'aria-expanded': kids?.length ? String(open) : null,
+      'aria-label': [n?.type === 'card' ? `Card ${titleOf(n)}` : name(n), full, n?.type === 'image' && isWebPicture(n.props.picture) && 'from the web', n?.type === 'image' && !n.props.decorative && !n.props.alt.trim() && 'no description', n ? tagOf(n) : 'body'].filter(Boolean).join(', '), 'aria-level': depth + 1, 'aria-selected': String(on), 'aria-expanded': kids?.length ? String(open) : null,
       tabindex: on ? '0' : '-1', class: n && ['comp', 'lay'].includes(kindOf(n.type)) ? 'big' : null, style: `--depth:${depth}`,
       onclick: () => { pick(id); focusPicked(); } },
     n && kids?.length ? h('span', { class: 'twist', 'aria-hidden': 'true', onclick: (e) => { e.stopPropagation(); toggle(id); } }, h('span', { class: open ? 'open' : '' })) : h('span', { class: 'twist' }),
-    n && (n.type === 'image' ? h('img', { class: 'thumb', alt: '', draggable: 'false', src: pictureSrc(state.project, n.props.picture) }) : icon(n.type)),
+    n && (n.type === 'image' ? (() => { const src = pictureSrc(state.project, n.props.picture, state.webPictures); return src ? h('img', { class: 'thumb', alt: '', draggable: 'false', referrerpolicy: 'no-referrer', src }) : icon('image'); })() : icon(n.type)),
     h('span', { class: 'what' }, name(n)), n ? words(n) : h('span', { class: 'snip' }), tag(n))];
     if (open) for (const k of kids || []) out.push(...row(k, depth + 1));
     return out;

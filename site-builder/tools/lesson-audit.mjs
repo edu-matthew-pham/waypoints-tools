@@ -415,6 +415,9 @@ async function recovery({ slug, steps }) {
       await a.add('Hero');
       await dots.last().click();
     }
+    // The deliberately skipped page does not exist in this export.
+    // Both exported pages are tested separately on the complete route.
+    if (slug === 'one-change-whole-site') a.exportSite = async () => {};
     await actions[slug][row.title](a);
     await delay(p);
     if (!(await done(p))) return await issue('blocked', 'Final step after skipping', await p.innerText('.step'));
@@ -425,6 +428,30 @@ async function recovery({ slug, steps }) {
       if ((await p.getAttribute(active, 'title')) !== title) await issue('blocked', 'Wrong unfinished link', title);
       run.unfinished.push(title);
       await dots.last().click();
+    }
+    // Also check optional controls in the hints without deleting the learner's work.
+    if (slug === 'same-page-two-ways' || slug === 'improve-your-own-site') {
+      const preview = p.locator('[data-do=preview]');
+      if ((await preview.innerText()) === 'Back to editing') await preview.click();
+    }
+    if (slug === 'same-page-two-ways') {
+      await p.locator('[data-do=look]').click();
+      await p.locator('.looks.colours').getByText('Night', { exact: true }).click({ trial: true });
+      run.night = true;
+    }
+    if (slug === 'improve-your-own-site') {
+      row = rows[1];
+      await dots.nth(1).click();
+      await p.locator('#panel-outline').click();
+      await p.locator('.tree [data-tag=body]').click();
+      for (const part of ['Card row', 'List', 'Heading', 'Paragraph']) {
+        await p.locator('.tile').filter({ hasText: new RegExp('^' + part + '$') }).first().click({ trial: true });
+      }
+      await p.locator('.tile[data-add=cards]').click();
+      await delay(p);
+      if (await done(p)) await issue('tick', 'Unchanged cards accepted');
+      await p.locator('[data-tool=delete]').click({ trial: true });
+      run.optionalParts = true;
     }
   } catch (e) {
     await issue('recovery', e.message.slice(0, 300), await p.innerText('.step'));

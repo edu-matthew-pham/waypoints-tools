@@ -7,8 +7,10 @@ point to it.
 
 ## Where it's up to (23 Dec 2026)
 - **Step 1** (leaving out what was typed) is merged (0.39.1).
-- **Step 2** (Replace) is being built on `site-builder-replace-app`. Matthew sees it before it's merged.
+- **Step 2** (Replace) isn't started. There's no code and no branch: an earlier version of this page named one, but it never existed on GitHub.
 - **Step 3** (Edit in App Builder) isn't started.
+- **Who's next:** ChatGPT, once Pictures from the web is merged (Matthew, 23 Dec). Start each step on a new branch from `main`. Matthew sees each
+  step before it's merged. *Notes for whoever builds this*, below, says what was found by reading the code.
 
 ## The problem
 - **Changing an app adds a second one.** Choose the changed file and there's `tool-finder` and `tool-finder-2`, and any other page still shows the old one.
@@ -76,5 +78,41 @@ their own browser.
 2. Replace.
 3. Edit in App Builder.
 
-**Clashes:** pictures from the web is being built and changes `props.js`. Its code isn't on GitHub yet, so check it before step 2. Step 1 only needs
-`core/apps.js` and `ui/app-upload.js`.
+**Clashes:** Pictures from the web (`site-builder-web-pictures`) changes `props.js`: the imports and the picture settings, not the App part's. Start step 2
+after it's merged.
+
+## Notes for whoever builds this
+From reading the code on 23 Dec (Site Builder 0.39.1, App Builder 2.9.6). None of it has been tried yet, so check it as you build.
+
+**Where things are**
+- The App part's settings are in `src/ui/props.js`, under `if (f.kind === 'app')`: choosing, removing and adding an app. That's the piece to move to
+  `src/ui/app-field.js`.
+- Reading a file, and leaving out what was typed, is `pickAppFile` in `src/ui/app-upload.js`. Replace can use it as it is. It gives the name, device,
+  size, data and `left` (whether anything typed was left out, for the message).
+- The site keeps `{ slug, name, device, data, size }` for each app in `project.apps`. Pages point to the `slug`, so changing the other four for one
+  entry changes the app everywhere, and the folder name stays.
+
+**Replace**
+- **Titles:** each App part has its own `props.title`. Look on every page, in the shared navbar and footer, and in each saved component's `template`.
+  Change only titles that match the app's **old** name, and read the old name before changing the entry.
+- **A page typed as code:** an app can also be an `<iframe>` in a Custom HTML block. The folder stays, so it still works. Its title is the person's own
+  code, so leave it (*suggested*).
+- **One Undo:** save the file with `keep()` first, then do everything in one `commit()`. The person may have removed the app, or opened another site, while
+  the file picker was open, so check that the app is still there inside the `commit()`, as adding one does for its part.
+- **The old app's file:** `tidy()` runs only when Site Builder loads (`src/app.js`), so Undo should still find the old app until then.
+
+**Edit in App Builder**
+- App Builder makes and reads its links in `app-builder/src/core/share-link.js` (`encodeApp`, `decodeApp`, `canShareByLink`). Site Builder's own
+  `src/core/share-link.js` compresses in the same way but adds other things, so it isn't a match.
+- Files in Site Builder's `src/core/` may import only from `src/core/` (`tests/layers.test.js` checks). So either move App Builder's encoder to `shared/`, which means
+  running both builders' tests, or import it from `src/ui/`, or write a small copy with a test that App Builder's `decodeApp` can read it.
+- An app is too much for a link if it has pictures, sounds or web pages of its own, or an Embed from a site that isn't on App Builder's list. `canShareByLink` checks all four.
+- `#open=` leaves the app that was open in **File › Recent**, and says so.
+- For **Download to edit**, the app in a site is one piece of JSON with its pictures and sounds already inside, so it can be saved as `.app.json`.
+- In App Builder, **Save** is on the top bar, and **Open** and **Recent** are in its **File** menu (since 2.9.2). The hint should use those words.
+
+**Testing**
+- `tests/apps.test.js` and `tests/browser/app-embed.test.mjs` have the app files, and the check that nothing typed gets into a site.
+- Browser tests that press **Save** need `window.showSaveFilePicker = undefined`, or they wait for a file window.
+- `index.html` is built. Never merge it by hand: bring in `main`, run `npm run build`, then test. After a merge, check that it worked (no `<<<<<<<` in any file)
+  **before** committing or pushing. A merge of step 1 was pushed with those marks in it and broke the live tool for a minute and a half.
