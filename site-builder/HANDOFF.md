@@ -9,7 +9,7 @@ A tool for making small websites from parts, where the HTML and CSS are always i
 Builder's sister tool: App Builder is for input, logic and data; Site Builder is for structure, pages and design. Beginners come
 first. Later it should also suit experienced developers who want a quick prototype.
 
-- **Live:** 0.36.0, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
+- **Live:** 0.36.2, https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
 - **How it works:** `README.md`. **What each version added:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/site-builder/`. How to write one: `roadmap/site-builder-lessons.md` there.
 
@@ -129,7 +129,7 @@ npx playwright install chromium    # once
 npm run test:browser               # about 5 minutes; set CHROMIUM_PATH to use an installed Chrome
 node --test tests/browser/lesson-guide.test.mjs    # one file
 ```
-At 0.36.1: 188 core tests and 155 browser tests pass. `tests/browser/typing-slips.test.mjs` makes every one-character slip in a lesson's typed steps; add a lesson to it when it has some.
+At 0.36.2: 189 core tests and 155 browser tests pass. `tests/browser/typing-slips.test.mjs` makes every one-character slip in a lesson's typed steps; add a lesson to it when it has some.
 
 1. **One branch for each job.** Show Matthew a mock-up first of anything people will see.
 2. **While building:** the core tests, and the browser test for the part you're changing.

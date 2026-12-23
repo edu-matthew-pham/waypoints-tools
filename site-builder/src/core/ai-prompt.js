@@ -24,8 +24,9 @@ Style: ${STYLES[style].label}. Colours: ${COLOURS[colours].label}.
 ## Design
 - Start each page with a Hero that has one Heading 1. Use Heading 2 for each section, and Heading 3 inside one.
 - Put what visitors came for near the top. Use as few pages as the site needs; one is often enough.
+- Name each page for what is actually on it, so links and the menu match.
 - Write real, specific words in Australian English unless asked for another language. Don't write "Lorem ipsum" or gaps to fill in.
-- With more than one page, add a Navbar and a Footer under # Every page. The menu makes itself from the pages.
+- With more than one page, add a Navbar and a Footer under # Every page. Write \`- Navbar\` (or \`- Navbar, site name first\`) with no words after it: the menu makes itself from the pages.
 - Don't write HTML, CSS or scripts.
 
 ## The format

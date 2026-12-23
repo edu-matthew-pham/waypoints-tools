@@ -72,3 +72,32 @@ test('the prompt has every part, style, colour and picture, and its own example 
   for (const { how } of Object.values(FORMS)) for (const one of (how || '').replace(/ \(.*\)$/, '').split(' or ').map((s) => s.replace(/,$/, ''))) if (one && !/^(Card|Column|Navbar)/.test(one)) assert.deepEqual(readSiteText(onPage('- ' + one)).errors, [], one);
   assert.match(errorsForAi(readSiteText(onPage('- Buton to a: x')).errors), /`- Buton to a: x`: There’s no part called Buton/);
 });
+
+test('part 2: Image: name: words, Navbar with words message, duplicate footer note, and prompt rules', () => {
+  // 1. Read Image: hills: words as it was meant (including settings and colons inside the description)
+  const img = readSiteText(onPage('- Image: hills: Green hills: at sunrise', '- Image: river, decoration:'));
+  assert.deepEqual(img.errors, []);
+  assert.deepEqual(img.notes, []);
+  assert.equal(img.project.pages[0].children[0].props.picture, 'hills');
+  assert.equal(img.project.pages[0].children[0].props.alt, 'Green hills: at sunrise');
+  assert.equal(img.project.pages[0].children[1].props.picture, 'river');
+  assert.equal(img.project.pages[0].children[1].props.decorative, 'yes');
+
+  // 2. Navbar with words gives a Navbar-specific message (never tells you to put a Paragraph inside it)
+  const navErr = first('# Site A\n# Every page\n- Navbar: Home | About\n# Page Home\n- Heading 1: Hi');
+  assert.match(navErr, /^3: A navbar makes its own menu from your pages/);
+  assert.doesNotMatch(navErr, /Paragraph/);
+
+  // 3. A page with its own footer as well as the shared one gets a note (not an error)
+  const dup = readSiteText('# Site A\n# Every page\n- Navbar\n- Footer\n  - Paragraph: Shared\n# Page Home\n- Heading 1: Hi\n- Footer\n  - Paragraph: Page own');
+  assert.deepEqual(dup.errors, []);
+  assert.ok(dup.project);
+  assert.equal(dup.notes.length, 1);
+  assert.equal(dup.notes[0].line, 8);
+  assert.match(dup.notes[0].message, /own footer as well as the shared footer/);
+
+  // 4. Prompt says Navbar has no words after it and a page's name matches what's on it
+  const prompt = buildPrompt({ what: 'Charity walk', who: 'Sponsors' });
+  assert.match(prompt, /Navbar.*no words after it/);
+  assert.match(prompt, /Name each page for what is actually on it/);
+});
