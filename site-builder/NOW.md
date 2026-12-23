@@ -11,14 +11,14 @@ this file to `main`. Pull first.
 ## Who's changing what
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
-| **Lesson 1 review** (Claude) | Lessons 1 and 2 are live (published and checked 23 Dec). The other four are built on the branch: *What's inside a component?*, *Improve a page*, *Improve your own site* (new) and *One change, whole site*, with tool changes as 0.39.0. Matthew tries them before they’re merged | `site-builder-lesson-3`, in both repos | Changes `lesson-checks.js`, `lesson-guide.js`, `guide.js`, `write.js` and `lesson-card.js`. The paused ticks for this lesson aren't needed any more |
-| **AI and text** (Claude) | The site and app AI plan (`plans/site-and-app-ai-plan.md`): part 1 is merged (up to App Builder 2.9.4). **Stopped, nothing in progress.** The App Builder prompt isn't being improved any more: the target is an app that works after one **Copy errors for AI**, which hasn't been tested yet. Part 3 waits for Matthew | | **Templates is in a Create menu** when Parts is at Everything, outside lessons. In a lesson it's a button. Browser tests reach the menus with `tests/browser/top-bar.mjs` |
+| **Lesson review** (Claude) | Merged (0.39.0), with all six lessons. Nothing in progress | | Checks, guide places and plans for lessons (`lesson-checks.js`, `lesson-guide.js`, `lesson-card.js`). After the last step the panel lists unfinished ones. **Home** and **End** use the whole line in the code. **Writing a lesson?** Check it with T28 in waypoints-tutorials' `roadmap/rules.md` |
+| **AI and text** (Claude) | The site and app AI plan (`plans/site-and-app-ai-plan.md`): part 1 is merged (up to App Builder 2.9.4). The App Builder prompt isn't being improved any more: the target is an app that works after one **Copy errors for AI**, which hasn't been tested yet. Part 3 waits for Matthew. **In progress:** changing an app that's in a site (`plans/edit-an-app-plan.md`), step 1, branch `site-builder-app-privacy` | | **Templates is in a Create menu** when Parts is at Everything, outside lessons. In a lesson it's a button. Browser tests reach the menus with `tests/browser/top-bar.mjs` |
 | **HTML to parts** (Gemini, was levels) | **Turn into parts** merged (0.37.0). Nothing in progress | | Button in typed page settings (`props.js`), summary note (`convert-note.js`), one-step Undo, hidden in lessons unless `turnIntoParts: true` |
 | **Tips** (Gemini, was Safari) | **Accessibility tips** merged (0.36.0). Nothing in progress | | Foldable strip under Outline (focuses matching Settings box on click/Enter) + inline line in Settings, hidden in lessons unless `tips: true`, toggle in Options |
 | **Ticks for *What's inside a component?*** (paused) | Done, not merged | `site-builder-lessons-2-4-ticks` in waypoints-tutorials | Lessons are being redesigned. Read `roadmap/site-builder-lesson-review.md` there before writing or changing one |
 | **Share by link** (Gemini, was lessons) | **Share by link** merged (0.38.0). Nothing in progress | | **Export website is in the Share menu** (`fromShare` in `top-bar.mjs`). `#view=` opens a sandboxed view-only page; `#open=` opens an editable copy (moving prior work to Recent) |
 | **App Builder's top bar** (Gemini) | Merged (App Builder 2.9.2). Nothing in progress | `app-builder-top-bar-words` in waypoints-tutorials, not merged | New, Open and Recent are in **File**. **⋯ More** is gone. Lesson pages use an older copy of App Builder, so the lesson words change when that copy does |
-| **Pictures from the web** (Gemini, new) | Being built. Matthew has agreed to its plan | Its own | Adds **Find a picture online** to **Choose image**. The Lesson 1 chat also changes `write.js`, where **Choose image** sits beside the code |
+| **Pictures from the web** (Gemini, new) | Being built. Matthew has agreed to its plan | Its own | Adds **Find a picture online** to **Choose image**. The lesson review has merged its changes to `write.js`, where **Choose image** sits beside the code |
 
 ## Merge order
 1. ~~Lesson 1's tool changes (0.33.0), then its lessons.~~ Merged 23 Dec.
@@ -32,6 +32,8 @@ this file to `main`. Pull first.
 
 Whoever merges next takes the next version number.
 
+**Agreed, not started:** bigger apps in a page (`plans/app-size-plan.md`), after pictures from the web.
+
 **Later:** Report a problem, in both tools, before a trial with other teachers (`plans/report-a-problem-plan.md`).
 
 ## Files that more than one chat is changing
@@ -44,6 +46,7 @@ Whoever merges next takes the next version number.
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again.
 
 ## Merged lately
+- **0.39.0:** for the lessons: a plan to work from, example pictures, unfinished steps listed at the end, and saying whose site it is when a learner's own isn't there. **Home** and **End** go to the ends of the whole line in the code.
 - **0.38.0:** Share by link (`#view=` sandboxed viewer, `#open=` copy/classroom starter links, **Export website** moved into the **Share** menu).
 - **0.37.0:** Turn into parts (`src/core/html-to-parts.js`, `src/ui/convert-note.js`) on typed pages, with one-step Undo, menu exclusion, and `<meta content>` fix in `structure.js`.
 - **0.36.2:** lesson steps in any order, Done only when the code is right, end tags added as they type, and clearer messages for HTML slips.
