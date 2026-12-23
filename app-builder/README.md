@@ -69,6 +69,9 @@ On locked lesson links and below Level 4, Share is the plain link dialog, with t
 
     node checker.mjs app.md --click AddBtn --type Name=Sam --advance 1000 --json
 
+It also looks at the layout and uses the app by itself, as the AI window's **Read it** does (`src/core/layout.js`, `src/core/try-app.js`):
+what it finds is in `problems`, and makes it a FAIL. The options add steps of your own.
+
 It prints PASS or FAIL, errors with line numbers, and afterwards the variables, object text and toasts; exit code 0 is a
 pass. Source: `tools/check-app.mjs`; tests: `tests/check-app.test.js`.
 
@@ -896,6 +899,12 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.9.5 (23 Dec 2026):** things that are cut off (`src/core/layout.js`). In event text, a Container or Tabs that holds things and has no
+height is as tall as they need, or the space there is, and scrolls; it was 44 pixels, which for Tabs is only the bar. ChatGPT's book
+swap (`run10-chatgpt-agent`) worked, but nothing in its Tabs could be seen. Tabs with no `value:` open on their first tab (five saved
+replies opened on no tab at all). **Read it** also finds a Container or Tabs too small for
+what's in it, with the size it needs, and anything past the edge of the screen. `checker.mjs` finds both, and tries the app too.
 
 **2.9.4 (23 Dec 2026):** the AI window uses searches and filters too (`narrowing` in `src/core/try-app.js`): after choosing All, or emptying a
 search, everything should be back, and part of a word should find something. ChatGPT's next two book swaps failed all three

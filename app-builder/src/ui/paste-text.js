@@ -8,21 +8,11 @@ import { h } from './dom.js';
 import { modal } from './sheet-dialogs.js';
 import { readEventText, applyFixes } from '../core/event-text-read.js';
 import { extractEmbedBlocks, formatErrorsForAi, formatProblemsForAi, attachEmbedPages } from '../core/ai-prompt.js';
-import { tryApp } from '../core/try-app.js';
+import { problemsIn, saysTried, tryApp } from '../core/try-app.js';
 import { copyText } from './event-text-view.js';
 
 const count = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 function events(list) { let n = 0; for (const e of list || []) if (e.comment == null) n += 1 + events(e.children); return n; }
-
-const listed = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
-const some = (names) => (names.length > 4 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : listed(names));
-
-// What the try did, and what it couldn't: never that the app is right
-export function saysTried({ buttons, screens, others, untried, early, quiet = [] }) {
-  const did = [buttons.pressed && (buttons.pressed === buttons.all ? (buttons.all === 1 ? 'pressed the button' : `pressed all ${buttons.all} buttons`) : `pressed ${buttons.pressed} of the ${buttons.all} buttons`), others && 'used the boxes, lists and other controls'].filter(Boolean);
-  const not = [buttons.missed.length && `didn’t find a way to press ${some(buttons.missed)}`, screens.missed.length && `didn’t find a way to get to ${some(screens.missed)}`, untried.length && `couldn’t try ${listed(untried)}`].filter(Boolean);
-  return `${did.length ? `I ${listed(did)}, and nothing broke.` : 'I opened it, and nothing broke.'}${not.length ? ` I ${listed(not)}.` : ''}${quiet.length ? ` Nothing happens when you choose something in ${some(quiet)}, in case it should.` : ''}${early ? ' It’s a big app, so I stopped early.' : ''} That doesn’t prove it does what you wanted, so try it yourself.`;
-}
 
 // Shared paste-and-validate panel reused by both openPasteText and the Create with AI dialog.
 export function buildPastePanel({ onMake, onDone }) {
@@ -65,7 +55,7 @@ export function buildPastePanel({ onMake, onDone }) {
       const embedNote = embeds.length ? ` and ${count(embeds.length, 'embedded HTML page')}` : '';
       attachEmbedPages(project, embeds);
       const tried = tryApp(project);
-      problems = tried.problems.map((p) => ({ ...p, ...(read.lines[p.eventId ?? p.objectId] || {}) })).sort((a, b) => (a.line || 0) - (b.line || 0));
+      problems = problemsIn(tried, read);
       const what = `“${project.name}”, with ${count(project.screens.length, 'screen')}, ${count(objects, 'object')}, ${count(evs, 'event')}${embedNote}.`;
       if (problems.length) {
         parts.push(h('p', { class: 'paste-bad' }, `It reads, but ${problems.length === 1 ? 'something isn’t' : `${problems.length} things aren’t`} right yet. Fix ${problems.length === 1 ? 'it' : 'them'} in the box (or copy the errors back to your AI chat) and press Read it again.`),

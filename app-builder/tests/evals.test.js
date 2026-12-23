@@ -108,7 +108,7 @@ test('saved replies: ChatGPT with the new prompt reads first time, and what stil
   for (const run of ['run6-chatgpt', 'run6-chatgpt-repair']) {
     const r = byId(gradeFolder(path.join(REPLIES, run))).sponsorship;
     assert.deepEqual(r.errors, [], run); assert.equal(r.ok, false, run);
-    assert.match(r.runtimeErrors[0], /^This Else is empty/); assert.ok(r.runtimeErrors.some((m) => /^RemoveSponsorBtn can't be reached/.test(m)), run);
+    assert.match(r.runtimeErrors[0], /^This Else is empty/); assert.ok(r.runtimeErrors.some((m) => /^Nav is too short for what's in it, on its Fundraising Summary tab: .*needs 596, so give it height: 432 .*and scroll: yes/.test(m)), run);
   }
 });
 
