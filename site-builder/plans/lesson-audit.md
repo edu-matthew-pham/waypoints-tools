@@ -2,7 +2,7 @@
 
 ## Where it's up to
 
-23 December 2026. Audit built. Rechecking all six lessons on 0.40.0 after the picture changes. No decision needed until the report. No lesson edits, fixes, clips, merge or publish authorised.
+23 December 2026. Both walkthroughs finished on 0.40.0. Waiting for Matthew to review the [seven findings](lesson-audit-report.md) and decide what to address. No fixes, lesson edits, clips, merge or publish.
 
 ## Audit the current lessons
 
