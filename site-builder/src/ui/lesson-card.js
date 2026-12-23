@@ -91,9 +91,9 @@ function question(s) {
   } }), o)), (right || wrong) && says);
 }
 // A mistake in what they've typed that's stopping this step, in place of what's left: "close your heading" doesn't help someone who
-// thinks they have. An in-order step may ask them to break something, and one with a question is about finding the mistake: left to them
+// thinks they have. An in-order step may ask them to break something, and nothing's said while a question is showing: left to them
 let shownSlip = 'null', showFix = false;
-function slip() { const s = lesson?.steps[at]; return s && after(s) || (s?.ticks && aboutCode(s) && !s.ask && !done.has(s.key) && !folded ? mistake() : null); }
+function slip() { const s = lesson?.steps[at]; return s && after(s) || (s?.ticks && aboutCode(s) && !(s.ask && ask) && !done.has(s.key) && !folded ? mistake() : null); }
 // Done, and since broken: still done, but say which line. Not in a step about breaking it, until it's over
 const after = (s) => (s.ticks?.page === 'typed' && done.has(s.key) && !folded ? mistake(true) : null);
 const missing = (s) => (s.uses?.length && !done.has(s.key) && !parts.length ? lacks(s.uses, s.ticks.page, { project: state.project, start, parse }) : null);

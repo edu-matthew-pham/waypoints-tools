@@ -2,8 +2,8 @@
 order: 3
 unit: structure
 moveId: component-is-elements
-introduces: [class]
-recipes: [semantic, link]
+introduces: [class, semantic]
+recipes: [link]
 title: "What's inside a component?"
 summary: Add a banner and cards to your own site, open them up, then make a banner by hand. Every component is ordinary HTML in a box with a class.
 language: html
@@ -107,59 +107,100 @@ insight: "The box is an ordinary element. The class is the only thing that makes
 hint: "Look at the first line of the hero's code, just under its grey comment."
 check:
   type: question
-  q: "Which line is the hero's box?"
-  options: ['<section class="hero">', "<h1>Your words</h1>", '<a class="button">']
+  q: "What makes this section look like a banner?"
+  options: ['Its class, "hero"', "Its big heading", "The word section"]
   answer: 0
   shuffle: false
-  feedback: [null, "That's the heading, inside the box. Which line comes before it?", "That's the button, inside the box. Which line starts the whole thing?"]
+  feedback: [null, "A heading is big on any page. Look at the line above it. What does it have that your own tags didn't?", "A section is a plain box. What else is written in the same tag?"]
   fault: logic
   misconception: component-is-special
-  explain: "The box is an ordinary <section>. Its class, hero, is a name. style.css has the rules for that name, and they give it the banner look."
+  explain: "The box is an ordinary <section>. Its class is a name, hero, and style.css has rules for that name. They give it the banner look."
 ```
 
-What makes it look like a banner?
+The hero is held together by a `<section>`. That's a box that groups things, like `<ul>` groups the things in your list. So what makes this box look like a banner?
 
 1. In **Outline**, click **Hero**. Then open **Code**.
-2. Find the line that starts the hero. Which one is it?
+2. Find the line that starts with `<section`. What else does it say?
 
-## Make one by hand
+## Put yours in a box
 
 ```step
 tool:
   name: site-builder
   end-tags: typed
+  ask: 3
   uses:
     - { has: h1, step: Add a hero, say: "Your Home page needs a heading first. Type one on Home, like <h1>My topic</h1>." }
   check:
     page: typed
     needs:
-      - { part: 1, has: section, class: hero, say: 'Click Home. Above your heading, type <section class="hero">.' }
-      - { part: 2, has: section, class: hero, closed: true, say: "Now end the box with </section>, on a new line under your sentence." }
+      - { part: 1, has: section, say: "Click Home. Above your heading, type <section>." }
+      - { part: 2, has: section, closed: true, say: "Now end the box with </section>, on a new line under your sentence." }
       - { part: 2, has: h1, inside: section, say: "Your heading needs to be inside the box." }
   guide:
     - { part: 1, page: typed, at: Home tab, label: "Click Home", until: home }
     - { part: 1, page: typed, at: Above the heading in the code, label: "The box starts here", until: done }
     - { part: 2, page: typed, at: After the sentence in the code, label: "The box ends here", until: done }
 stage: modify
-insight: "Two lines turn the page they typed in Lesson 1 into one with a banner. The class has to be exact, because the rules in style.css go by that name."
+insight: "A section on its own changes nothing you can see. Meeting it without a class keeps its job, grouping things, apart from the look."
 hint:
-  - "Put the first line on its own, just above `<h1>`."
-  - "Your code should look like this: `<section class=\"hero\">`, then your heading and your sentence, then `</section>`."
-check: { type: reflect, text: "My Home page has a hero I typed myself." }
+  - "Put `<section>` on its own line, just above `<h1>`."
+  - "In **Outline**, look for **Section**. The rows set in under it are inside it."
+check:
+  type: question
+  q: "Open Outline. What's inside Section now?"
+  options: ["My heading and sentence", "Everything on my page", "Nothing, it's empty"]
+  answer: 0
+  shuffle: false
+  feedback: [null, "Look at which rows are set in under Section. Is your list one of them?", "Look under Section. Which rows are set in?"]
+  fault: logic
+  misconception: every-line-a-thing
+  explain: "A section groups things together. Your page looks the same, because a box has no look of its own."
 ```
 
-If a hero is only a box with a class, you can make one. Go back to the page you typed.
+Now make one yourself. Start with only the box, on the page you typed.
 
 1. Click **Home**. On a new line **above** your heading, type:
 
    ```html
-   <section class="hero">
+   <section>
    ```
 
 2. On a new line **under** your sentence, end the box:
 
    ```html
    </section>
+   ```
+
+3. Did your page change? Open **Outline**. What's inside **Section** now?
+
+## Give it a class
+
+```step
+tool:
+  name: site-builder
+  end-tags: typed
+  uses:
+    - { has: section, step: Put yours in a box, say: "This step needs a section on your Home page." }
+  check:
+    page: typed
+    needs:
+      - { has: section, class: hero, closed: true, say: 'On Home, change <section> to <section class="hero">.' }
+  guide:
+    - { page: typed, at: Home tab, label: "Click Home", until: home }
+    - { page: typed, at: The section tag in the code, label: "Add the class here", until: done }
+stage: modify
+insight: "Only the class was added, so it must be what makes the banner. It has to be exact, because the rules in style.css go by that name."
+hint: "The class goes inside the first tag, before the `>`: `<section class=\"hero\">`. Check both quote marks."
+check: { type: reflect, text: "My Home page has a hero I typed myself." }
+```
+
+Your box looks like nothing yet. Give it the hero's class.
+
+1. On **Home**, open **Code** and change `<section>` to:
+
+   ```html
+   <section class="hero">
    ```
 
 What happens to your heading and sentence?
@@ -171,7 +212,7 @@ tool:
   name: site-builder
   ask: 2
   uses:
-    - { has: section, class: hero, step: Make one by hand, say: "This step needs the hero you typed on Home." }
+    - { has: section, class: hero, step: Give it a class, say: "This step needs the hero you typed on Home." }
   check:
     page: typed
     in-order:

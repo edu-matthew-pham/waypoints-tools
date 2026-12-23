@@ -203,14 +203,14 @@ function goToSpot({ at, line }) {
 // Where a lesson's guide points in the code: { left, top, right, bottom, line? }, or null when it isn't certain, or they've begun there
 //   above, after  a line above or below the first <tag>, unless they have done it
 //   under  a line below the first <tag>, while there's nothing after it    last  a line below a list's last item
-//   end    the first </tag> itself    empty  the whole box, until something's typed in it
+//   start, end  the first <tag> or </tag> itself    empty  the whole box, until something's typed in it
 export function codeSpot({ code, tag, unless }) {
   if (!area || area.hidden || !area.checkVisibility()) return null;
   const text = box.value, lineOf = (at) => text.slice(0, at).split('\n').length - 1;
   if (code === 'empty') { const r = !text.trim() && box.getBoundingClientRect(); return r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom, el: box } : null; }
-  if (code === 'end') {
-    const at = text.search(new RegExp(`</${tag}>`, 'i')); if (at < 0) return null;
-    const n = lineOf(at), from = at - (text.lastIndexOf('\n', at - 1) + 1), r = lettersAt(shade.children[n]?.querySelector('.t'), from, from + tag.length + 3);
+  if (code === 'end' || code === 'start') {
+    const m = new RegExp(code === 'end' ? `</${tag}>` : `<${tag}\\b[^<>\\n]*>`, 'i').exec(text); if (!m) return null; const at = m.index;
+    const n = lineOf(at), from = at - (text.lastIndexOf('\n', at - 1) + 1), r = lettersAt(shade.children[n]?.querySelector('.t'), from, from + m[0].length);
     return r && { left: r.left, top: r.top, right: r.right, bottom: r.bottom, el: shade };
   }
   let n, top = false;
