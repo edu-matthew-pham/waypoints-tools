@@ -281,3 +281,34 @@ test('visual check: .custom-html wrapper inside Hero, Row and Card keeps layout 
   assert.equal(metrics.colsSideBySide, true, 'Row columns stay side by side');
   assert.equal(metrics.badgeInsideCard, true, 'Custom HTML inside Card stays inside the card');
 });
+
+test('Real student page: finished Type your first page converts completely to parts', async () => {
+  // Done as a student following content/code/site-builder/type-your-first-page/lesson.md
+  const studentHtml = `<h1>Basketball</h1>
+<p>I play basketball every Saturday morning at the local courts.</p>
+<img src="images/court.svg" alt="A basketball court with a hoop">
+<ul>
+  <li>Games have four quarters</li>
+  <li>A shot from outside the arc is worth three points</li>
+  <li>Good passing beats dribbling every time</li>
+</ul>`;
+  const r = await convert(studentHtml);
+  assert.deepEqual(r.children.map((c) => c.type), ['heading', 'paragraph', 'image', 'list']);
+  assert.equal(r.children[0].props.level, '1');
+  assert.equal(r.children[0].props.text, 'Basketball');
+  assert.equal(r.children[1].props.text, 'I play basketball every Saturday morning at the local courts.');
+  assert.equal(r.children[2].props.picture, 'court');
+  assert.equal(r.children[2].props.alt, 'A basketball court with a hoop');
+  assert.equal(r.children[3].children.length, 3);
+  assert.deepEqual(r.kept, []);
+  assert.deepEqual(r.needsAlt, []);
+  assert.equal(await sameDom(studentHtml, bodyOf(r.children)), true);
+
+  // Every picture offered in the lesson converts cleanly
+  for (const name of ['plant', 'river', 'forest', 'city', 'desk', 'tools', 'court', 'bowl', 'book', 'planet']) {
+    const picRes = await convert(`<img src="images/${name}.svg" alt="A ${name}">`);
+    assert.equal(picRes.children[0]?.type, 'image', `${name}.svg should convert to an Image part`);
+    assert.equal(picRes.children[0]?.props.picture, name);
+    assert.deepEqual(picRes.kept, []);
+  }
+});

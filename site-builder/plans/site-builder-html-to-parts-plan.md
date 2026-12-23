@@ -3,8 +3,8 @@
 **Agreed by Matthew:** the DOM-equivalent rule, one-way conversion into a new built page (kept out of the menu), partly matching containers, optional `</p>`/`</li>`, missing `alt`, typed `<nav>`, mistake reporting, and button placement.
 
 ## Where it's up to (23 Dec 2026)
-- **Done:** Plan agreed; core converter (`src/core/html-to-parts.js`) and browser DOM tests (`tests/browser/html-to-parts.test.mjs`, covering all five plan pages, full round-trip, and `.custom-html` visual check inside Hero/Row/Card) built on branch `site-builder-html-to-parts`. No existing files in `src/` touched yet.
-- **Next:** Wait for Matthew's go-ahead to wire up the **Turn into parts** button in **This page** settings (`src/ui/props.js`), the summary note, and the lesson `turnIntoParts` flag.
+- **Done:** Plan agreed; core converter (`src/core/html-to-parts.js`), summary note (`src/ui/convert-note.js`), and browser tests (`tests/browser/html-to-parts.test.mjs` including a finished *Type your first page* student page, and `tests/browser/convert-note.test.mjs`) built on branch `site-builder-html-to-parts`. No existing files in `src/` touched yet.
+- **Next:** Wait for `site-builder-any-order` to merge and Matthew's go-ahead to wire up the **Turn into parts** button in **This page** settings (`src/ui/props.js`), the summary note, and the lesson `turnIntoParts` flag.
 
 **Why:** Let learners who wrote a page by hand move to built parts without losing anything Site Builder doesn't have a part for, and without silently changing their HTML.
 
