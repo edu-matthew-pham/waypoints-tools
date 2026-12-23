@@ -18,6 +18,8 @@
 // described: true: for img on a typed page, each has words in its alt. (A picture that isn't there, or no src, is a mistake, and no step is done with one of those.)
 // open: the first of that tag has lost its end tag, on a typed page: for a step that takes one away to see what happens.
 // did: something done while the step is open, which the site can't show: preview, back (from Preview), save, code, outline or style.
+// class: hero, not-class: hero: with has, only ones that have that class, or don't.
+// made: new page: one more page of that kind than the lesson started with.
 // made: page, named: page: there's a page of that kind; it has a name of its own, not Page 2.   changed: look: another look for the site.
 // part: which numbered part of the step it's for. That part gets a tick of its own once all its lines are so.
 // say: what the panel says is left when it isn't so. Say where to look, not the answer. {count}: how many there are so far.
@@ -28,7 +30,7 @@ import { tagPairs } from './tag-pairs.js';
 import { STARTING_WORDS } from './types.js';
 
 const list = (v) => (v === undefined || v === null ? [] : [].concat(v).map(String));
-const WORDS = ['has', 'inside', 'outside', 'before', 'after', 'count', 'changed', 'own', 'closed', 'did', 'made', 'named', 'open', 'described', 'part', 'say'], KINDS = ['has', 'changed', 'did', 'made', 'named', 'open'], DID = ['preview', 'back', 'save', 'code', 'outline', 'style'];
+const WORDS = ['has', 'inside', 'outside', 'before', 'after', 'count', 'changed', 'own', 'closed', 'did', 'made', 'named', 'open', 'described', 'class', 'not-class', 'part', 'say'], KINDS = ['has', 'changed', 'did', 'made', 'named', 'open'], DID = ['preview', 'back', 'save', 'code', 'outline', 'style'];
 const THERE = new Set(['img', 'svg', 'iframe', 'audio', 'video', 'input', 'textarea', 'select', 'hr']); // there without words
 const PAGES = { typed: 'There isn’t a page typed as HTML here.', built: 'There isn’t a page made from parts yet.' };
 
@@ -66,13 +68,14 @@ const full = (node) => Boolean(node.words) || THERE.has(node.tag) || node.childr
 
 // <h1>Title<p>words</p></h1>: the paragraph is there, but in the wrong place, and the checker says so. A rule that asks for it there still can
 const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'], NOT_IN_HEADING = new Set(['p', 'ul', 'ol', ...HEADINGS]);
+const classed = ({ attrs }, rule) => { const all = String(attrs?.class ?? '').split(/\s+/); return (!rule.class || all.includes(rule.class)) && (!rule['not-class'] || !all.includes(rule['not-class'])); };
 const isOwn = (node) => Boolean(node.words) && !STARTING_WORDS.has(node.words.trim());
 export const hasName = (p) => Boolean(p.name.trim()) && !/^Page \d+$/.test(p.name.trim());
 const met = (rule, all, start, more) => stands(rule, all, start, more).ok;
 // Is a rule so, and how many of the thing are there?
-function stands(rule, all, start, { did, pages, looks, anywhere }) {
+function stands(rule, all, start, { did, pages, looks, anywhere, before }) {
   if (rule.did) return { ok: did.has(rule.did), count: 0 };
-  if (rule.made) return { ok: pages.length > 0, count: pages.length };
+  if (rule.made) return { ok: pages.length > (rule.made === 'new page' ? before : 0), count: pages.length };
   if (rule.named) return { ok: pages.some(hasName), count: 0 };
   if (rule.changed === 'look') return { ok: looks[0] !== looks[1], count: 0 };
   if (rule.open) return { ok: all.lost.has(rule.open), count: 0 };
@@ -83,7 +86,7 @@ function stands(rule, all, start, { did, pages, looks, anywhere }) {
   }
   const inside = list(rule.inside), outside = list(rule.outside), above = list(rule.before), below = list(rule.after), at = first(above.length ? above : below, all);
   if ((above.length || below.length) && at < 0) return { ok: false, count: 0 };
-  const found = all.filter((x, i) => list(rule.has).includes(x.node.tag) && full(x.node) && (!rule.own || isOwn(x.node)) && (!rule.closed || (!x.node.unclosed && !all.lost.has(x.node.tag)))
+  const found = all.filter((x, i) => list(rule.has).includes(x.node.tag) && full(x.node) && classed(x.node, rule) && (!rule.own || isOwn(x.node)) && (!rule.closed || (!x.node.unclosed && !all.lost.has(x.node.tag)))
     && (anywhere || inside.length || !NOT_IN_HEADING.has(x.node.tag) || !x.within.some((w) => HEADINGS.includes(w.tag)))
     && (!inside.length || x.within.some((w) => inside.includes(w.tag))) && !x.within.some((w) => outside.includes(w.tag))
     && (!above.length || i < at) && (!below.length || i > at));
@@ -105,7 +108,7 @@ export function lacks(uses, page, { project, start, parse }) {
 //   -> { ok, seen, say, next, parts }   say: the first thing that isn't so yet; next: its part; parts: the numbered parts that are done, as in [1, 3]
 export function lookAt(check, { project, start, parse, seen = 0, did = new Set(), anywhere = false }) {
   const mine = project.pages.filter((p) => isWritten(p) === (check.page === 'typed'));
-  const more = { did, anywhere, pages: mine, looks: [project, start].map((p) => JSON.stringify(p?.look)) }, first = (check.needs || check.order)[0];
+  const more = { did, anywhere, before: (start?.pages || []).filter((p) => isWritten(p) === (check.page === 'typed')).length, pages: mine, looks: [project, start].map((p) => JSON.stringify(p?.look)) }, first = (check.needs || check.order)[0];
   if (!mine.length) return { ok: false, seen, say: first.made ? first.say : PAGES[check.page], next: first.part, parts: [] };
   const from = start?.pages.find((p) => isWritten(p) === (check.page === 'typed')), was = from ? everything(from, start, parse) : [];
   const pages = mine.map((p) => everything(p, project, parse));

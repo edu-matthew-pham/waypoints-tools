@@ -98,7 +98,8 @@ function slip() { const s = lesson?.steps[at]; return s && after(s) || (s?.ticks
 const after = (s) => (s.ticks?.page === 'typed' && done.has(s.key) && !folded ? mistake(true) : null);
 const missing = (s) => (s.uses?.length && !done.has(s.key) && !parts.length ? lacks(s.uses, s.ticks.page, { project: state.project, start, parse }) : null);
 const goBack = (u) => h('p', { class: 'bring' }, u.say, ' ', h('button', { type: 'button', 'data-do': 'uses-step', onclick: () => go(lesson.steps.findIndex((x) => x.title === u.step)) }, `Go to ${u.step}`));
-const slipWords = (s, x) => (x.never && left.includes(`</${x.never}>`) ? whatsLeft(s) : [h('b', {}, `${x.line}: `), x.say]);
+const isNext = (x) => Boolean(x?.never) && left.includes(`</${x.never}>`); // what's left to do says the same
+const slipWords = (s, x) => (isNext(x) ? whatsLeft(s) : [h('b', {}, `${x.line}: `), x.say]);
 const codeLine = (name, bits) => h('div', { class: 'fix-line' }, h('b', {}, name), h('code', {}, bits.map(([t, changed]) => (changed && t ? h('mark', {}, t) : t))));
 const slipHint = (x) => h('div', { class: 'hints', role: 'status' }, h('p', {}, h('b', {}, `${x.line}: `), x.say), x.fixed && (showFix ? [codeLine('Yours', x.now), codeLine('Fixed', x.fixed), h('p', {}, 'Change yours to match.')] : h('button', { type: 'button', 'data-do': 'show-me', onclick: () => { showFix = true; redraw(); } }, 'Show me')));
 const howMany = (s) => new Set([...(s.ticks.needs || s.ticks.order).map((r) => r.part), s.ask?.part].filter(Boolean)).size;
@@ -159,7 +160,7 @@ function draw() {
   if (s.ask && (ask || done.has(s.key))) main.querySelector(`.words > ol > li:nth-child(${s.ask.part})`)?.append(question(s));
   typeByHand(Boolean(s.byHand)); holdMessages(Boolean(s.ask) && ask && s.ticks.page === 'typed' && !seen[s.key + '.ask'] && !done.has(s.key));
   main.scrollTop = same ? was : 0;
-  guide(guiding && !done.has(s.key) && !lack ? s.guide : null, card, parts, Array.from({ length: s.ticks ? howMany(s) : 0 }, (_, i) => i + 1).find((n) => !parts.includes(n)), wrong);
+  guide(guiding && !done.has(s.key) && !lack ? s.guide : null, card, parts, Array.from({ length: s.ticks ? howMany(s) : 0 }, (_, i) => i + 1).find((n) => !parts.includes(n)), wrong && { ...wrong, next: isNext(wrong) });
   const on = main.querySelector('li.now'), on1 = on?.getBoundingClientRect(), m = main.getBoundingClientRect(); // the part they're on, if it's out of sight in the panel
   if (on && same && (on1.bottom > m.bottom || on1.top < m.top)) main.scrollTop += Math.min(on1.bottom - m.bottom + 14, on1.top - m.top - 8);
   const more = () => main.classList.toggle('more', main.scrollTop + main.clientHeight < main.scrollHeight - 6); // a shadow while there's more to read

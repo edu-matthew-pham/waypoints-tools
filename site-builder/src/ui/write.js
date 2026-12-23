@@ -201,9 +201,10 @@ function goToSpot({ at, line }) {
   box.focus({ preventScroll: true }); box.setSelectionRange(to, to); keepInView();
 }
 // Where a lesson's guide points in the code: { left, top, right, bottom, line? }, or null when it isn't certain, or they've begun there
+//   above, after  a line above or below the first <tag>, unless they have done it
 //   under  a line below the first <tag>, while there's nothing after it    last  a line below a list's last item
 //   end    the first </tag> itself    empty  the whole box, until something's typed in it
-export function codeSpot({ code, tag }) {
+export function codeSpot({ code, tag, unless }) {
   if (!area || area.hidden || !area.checkVisibility()) return null;
   const text = box.value, lineOf = (at) => text.slice(0, at).split('\n').length - 1;
   if (code === 'empty') { const r = !text.trim() && box.getBoundingClientRect(); return r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom, el: box } : null; }
@@ -212,8 +213,12 @@ export function codeSpot({ code, tag }) {
     const n = lineOf(at), from = at - (text.lastIndexOf('\n', at - 1) + 1), r = lettersAt(shade.children[n]?.querySelector('.t'), from, from + tag.length + 3);
     return r && { left: r.left, top: r.top, right: r.right, bottom: r.bottom, el: shade };
   }
-  let n;
-  if (code === 'under') {
+  let n, top = false;
+  if (unless && text.toLowerCase().includes(unless)) return null;
+  if (code === 'above' || code === 'after') {
+    const m = new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?</${tag}>`, 'i').exec(text); if (!m) return null;
+    top = code === 'above'; n = lineOf(m.index + (top ? 0 : m[0].length));
+  } else if (code === 'under') {
     const m = new RegExp(tag === 'img' ? '<img\\b[^>]*>' : `<${tag}\\b[^>]*>[\\s\\S]*?</${tag}>`, 'i').exec(text); if (!m || text.slice(m.index + m[0].length).trim()) return null;
     n = lineOf(m.index + m[0].length);
   } else {
@@ -221,7 +226,7 @@ export function codeSpot({ code, tag }) {
     n = lineOf(above.length);
   }
   const r = shade.children[n]?.getBoundingClientRect();
-  return r && { left: r.left + 48, top: r.bottom - 1, right: r.right - 12, bottom: r.bottom + 1, line: true, el: shade };
+  const y = r && (top ? r.top : r.bottom); return r && { left: r.left + 48, top: y - 1, right: r.right - 12, bottom: y + 1, line: true, el: shade };
 }
 const lettersAt = (el, from, to) => rangeAt(el, from, to)?.getBoundingClientRect() || null;
 function rangeAt(el, from, to) {

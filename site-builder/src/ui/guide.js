@@ -16,7 +16,7 @@ let slip = null, ring, line, says, next, finished = [], panel, isSo, parts = nul
 // met(check): is it so on the site?
 export function mountGuide(met) {
   isSo = met; ring = h('div', { class: 'guide-ring', 'aria-hidden': 'true', hidden: true }); line = h('div', { class: 'guide-line', 'aria-hidden': 'true', hidden: true }); says = h('div', { class: 'guide-says', 'aria-hidden': 'true', hidden: true }); document.body.append(ring, line, says); // (the lit part says the same to a screen reader)
-  onChange((what) => { if (what === 'project') { stale = true; changed = Date.now(); } });
+  onChange((what) => { if (what === 'project') { stale = true; changed = Date.now(); } else if (what === 'page') stale = true; });
   addEventListener('scroll', place, true); addEventListener('resize', place);
   setInterval(() => { if (parts) place(); }, 200); // the screen changes in more ways than there are events for
 }
@@ -26,6 +26,7 @@ export function guide(list, el, done = [], on = 0, wrong = null) { slip = list &
 const isKind = (p, kind) => isWritten(p) === (kind === 'typed');
 function over(g) {
   if (g.until === 'done') return finished.includes(g.part); // a guide with no parts lasts as long as its step
+  if (g.until === 'home') return isWritten(page());
   const pages = state.project.pages.filter((p) => isKind(p, g.page));
   if (g.until === 'made') return pages.length > 0;
   if (g.until !== 'named') return isSo(g.until);
@@ -38,12 +39,13 @@ const typing = () => { const on = document.activeElement; return on?.classList.c
 function place() {
   ring.hidden = line.hidden = says.hidden = true; if (!parts) return;
   if (stale && !(now >= 0 && typing())) { stale = false; now = parts.findIndex((g) => !over(g)); light(); }
-  if (slip) { // until it's mended, that's the place to look
+  // (an end tag that's simply what comes next isn't a mistake yet: point at where the lesson says it goes, if it does)
+  const g = parts[now], spot = (!slip || slip.next) && g && (['made', 'home'].includes(g.until) || g.until.needs?.[0].made || isKind(page(), g.page)) && g.at.map(seen).find(Boolean);
+  if (slip && !spot) { // until it's mended, that's the place to look
     const s = Date.now() - changed < 500 ? null : mistakeSpot(slip.at), box = s && shown(s.el, s); if (!box) return;
     Object.assign(ring.style, { left: box.left - 4 + 'px', top: box.top - 3 + 'px', width: box.right - box.left + 8 + 'px', height: box.bottom - box.top + 6 + 'px' }); ring.hidden = false;
     return speak(slip.short, box);
   }
-  const g = parts[now], spot = g && (g.until === 'made' || isKind(page(), g.page)) && g.at.map(seen).find(Boolean);
   if (!spot) return;
   if (spot.line) { Object.assign(line.style, { left: spot.left + 'px', top: spot.top + 'px', width: spot.right - spot.left + 'px' }); line.hidden = false; } else Object.assign(ring.style, { left: spot.left - 6 + 'px', top: spot.top - 6 + 'px', width: spot.right - spot.left + 12 + 'px', height: spot.bottom - spot.top + 12 + 'px' }); ring.hidden = Boolean(spot.line);
   if (g.label) speak(g.label, spot);

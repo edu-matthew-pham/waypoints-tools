@@ -6,7 +6,7 @@
 //     - { part: 2, page: built, at: Heading on the page, label: Type your own words, until: [{ has: h1, own: true }] }
 // The one they're on is the first whose `until` isn't so yet.   part: which numbered part of the step to light.
 // page: the kind of page it's about, typed or built.   until: made (there is one), named (it has a name of its own, not Page 2), or a check's words without `say`
-// (lesson-checks.js), or done: once the step's own check says that part is.   at: a place, by name, or a few to try in order: the first one that's on the screen is ringed.
+// (lesson-checks.js), done: once the step's own check says that part is, or home: once the page they typed is the one that's open.   at: a place, by name, or a few to try in order: the first one that's on the screen is ringed.
 // label: a few words beside the ring, saying what to do there.
 // Be explicit: one thing at a time. Where finding the place is the thinking, leave the guide out instead of ringing a lot of things.
 import { readRules } from './lesson-checks.js';
@@ -24,6 +24,10 @@ export const PLACES = {
   ...Object.fromEntries(Object.entries(TYPES).filter(([, t]) => t.group).map(([k, t]) => [`Add ${t.label}`, `.tile[data-add=${k}]:not([data-layout], [data-component])`])),
   'Heading on the page': { tags: 'h1, h2, h3' },
   'Paragraph on the page': { tags: 'p' },
+  'Home tab': '.pages [data-page]', // the first one
+  'Hero in the outline': '.tree [data-tag="section.hero"][aria-selected=false]', // until it's picked
+  'Card in the outline': '.tree [data-tag="article.card"]',
+  'Copy a card': '.left:has(.tree [data-tag="article.card"][aria-selected=true]) [data-tool=copy]', // once a card's picked
   Preview: '[data-do=preview]', // it says Back to editing once they're there
   Save: '[data-do=save]',
   Style: '[data-do=look]',
@@ -32,6 +36,9 @@ export const PLACES = {
   'Outline tab': '#panel-outline',
   // In the code of a typed page (ui/write.js finds them). under: a line below that thing, while there's nothing after it yet
   'Code box': { code: 'empty' }, // while there's nothing in it
+  // above, after: a line above it, or below it, whatever else is there. unless: words that mean they've done it
+  'Above the heading in the code': { code: 'above', tag: 'h1', unless: '<section' },
+  'After the sentence in the code': { code: 'after', tag: 'p', unless: '</section' },
   'Under the heading in the code': { code: 'under', tag: 'h1' },
   'Under the sentence in the code': { code: 'under', tag: 'p' },
   'Under the picture in the code': { code: 'under', tag: 'img' },
@@ -51,6 +58,6 @@ export function readGuide(raw) {
     if (!at.length) wrong('each line says at');
     if (none !== undefined) wrong(`there’s no place called “${none}”`);
     if (!g.until) wrong('each line says until');
-    return { part: g.part, page: g.page, at, label: String(g.label || ''), until: ['made', 'named', 'done'].includes(g.until) ? g.until : { page: g.page, needs: readRules(g.until, wrong, false) } };
+    return { part: g.part, page: g.page, at, label: String(g.label || ''), until: ['made', 'named', 'done', 'home'].includes(g.until) ? g.until : { page: g.page, needs: readRules(g.until, wrong, false) } };
   });
 }
