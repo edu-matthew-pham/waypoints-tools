@@ -38,7 +38,7 @@ test('Lesson 1 from start to finish: each step ticks itself once it’s done, an
   assert.match(await says(p), /isn't Level 1/); await p.locator('.tree [data-tag=h2]').first().click(); await p.selectOption('.props [name=level]', '1');
   assert.match(await says(p), /Count the items/); await item(p); await ticked(p, '110000');
 
-  await p.click('[data-do=step-next]'); assert.equal(await title(p), 'Compare the outlines'); await p.check('[name=step-done]'); await p.click('[data-do=step-next]'); await p.check('[name=step-done]'); assert.equal(await done(p), '111100');
+  await p.click('[data-do=step-next]'); assert.equal(await title(p), 'Compare the outlines'); await p.check('[name=step-done]'); await p.waitForTimeout(450); await p.click('[data-do=step-next]'); await p.check('[name=step-done]'); assert.equal(await done(p), '111100'); await p.waitForTimeout(450);
   await p.click('[data-do=step-next]'); assert.equal(await title(p), 'Lose a closing tag'); await p.locator('nav [data-page]').first().click(); 
   assert.match(await says(p), /still outside the heading/); await change(p, '</h2>', ''); await p.waitForTimeout(900); assert.equal(await done(p), '111100', 'breaking it is only half'); assert.match(await says(p), /still inside the heading/);
   await p.reload(); await p.waitForSelector('.step h2'); assert.match(await says(p), /still inside the heading/, 'a refresh keeps the first half');
@@ -48,10 +48,11 @@ test('Lesson 1 from start to finish: each step ticks itself once it’s done, an
   await p.click('[data-tool=up]'); assert.equal(await done(p), '111110'); await p.click('[data-do=undo]'); await ticked(p, '111111'); assert.match(await p.textContent('.step footer'), /All done/); assert.deepEqual(p.errors, []);
 });
 
-test('a tick stays once it’s earned, and what a later step asks for isn’t noticed early', async () => {
+test('a tick is live while its step is open and stays once they go on, and what a later step asks for isn’t noticed early', async () => {
   const p = await open(); await p.waitForSelector('.step h2'); await change(p, 'Looking after a pothos', 'Rex'); await change(p, '</ul>', '<li>Food</li>\n</ul>'); await ticked(p, '100000');
-  await change(p, '</h2>', ''); await p.waitForTimeout(900); await change(p, '<h2>What it needs', '<h2>What it needs</h2>'); await p.waitForTimeout(900); assert.equal(await done(p), '100000', 'Lose a closing tag wasn’t open');
-  await p.fill('.typing', '<p>Gone</p>'); await p.waitForTimeout(900); assert.equal(await done(p), '100000'); assert.deepEqual(p.errors, []);
+  await change(p, '</h2>', ''); await p.waitForTimeout(900); await change(p, '<h2>What it needs', '<h2>What it needs</h2>'); await ticked(p, '100000'); // Lose a closing tag wasn't open
+  const whole = await p.inputValue('.typing'); await p.fill('.typing', '<p>Gone</p>'); await p.waitForTimeout(900); assert.equal(await done(p), '000000'); await p.fill('.typing', whole); await ticked(p, '100000');
+  await p.click('[data-do=step-next]'); await p.fill('.typing', '<p>Gone</p>'); await p.waitForTimeout(900); assert.equal(await done(p), '100000'); assert.deepEqual(p.errors, []);
 });
 
 test('progress is in the saved file, so they can carry on from it on another computer', async () => {

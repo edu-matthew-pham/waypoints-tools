@@ -9,7 +9,7 @@ import { spotWords, spotsFor } from '../core/closing-spots.js';
 import { writtenAt } from '../core/generate.js';
 import { page } from '../state.js';
 import { goTo, suggest } from './write.js';
-import { openCode, openOutline } from './panels.js';
+import { openCode } from './panels.js';
 
 const ICONS = { p: 'paragraph', img: 'image', ul: 'list', ol: 'list', li: 'item', a: 'link', button: 'button', footer: 'footer', strong: 'paragraph', b: 'paragraph', em: 'paragraph', i: 'paragraph', span: 'paragraph' };
 const iconFor = (tag) => (/^h[1-6]$/.test(tag) ? icon('heading') : ICONS[tag] ? icon(ICONS[tag]) : icon('column'));
@@ -20,18 +20,13 @@ let area, shown = null, from = 0, source = [];
 export function mountTypedOutline(el) { area = el; }
 
 // Read the page again (write.js calls this at each pause in typing, with its messages). Returns where the tags are that have
-// a note here: Map(where the tag starts in the text -> how to show its note)
+// a note here: Map(where the tag starts in the text -> how to show where its end could go, or null when it's there but mistyped)
 export function readTyped() {
   const html = page().html, is = structureOf(html, parse), notes = new Map(), key = page().id + html;
-  const look = (n) => n.children.forEach((c) => { if (noteOf(c)) notes.set(c.unclosed.at, () => showNote(c.unclosed.at)); look(c); });
+  const look = (n) => n.children.forEach((c) => { if (noteOf(c)) notes.set(c.unclosed.at, c.unclosed.mistyped ? null : () => ask(c, n)); look(c); });
   look(is);
   if (key !== shown) { shown = key; from = writtenAt(page())[0]; source = html.split('\n'); draw(is); }
   return notes;
-}
-function showNote(at) {
-  openOutline();
-  const note = area.querySelector(`[data-at="${at}"]`);
-  note?.scrollIntoView({ block: 'center' }); note?.focus({ preventScroll: true });
 }
 const toLine = (line) => { openCode('html'); goTo(line); };
 

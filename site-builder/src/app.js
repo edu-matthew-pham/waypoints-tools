@@ -12,6 +12,7 @@ import { openAi } from './ui/ai-window.js';
 import { allowLessonTips, setTipsOn, tipsOffered, tipsOn } from './ui/tips.js';
 import { dragging } from './ui/drag.js';
 import { fileMenu, open, save, savedNote } from './ui/files.js';
+import { want, wants } from './ui/end-tags.js';
 import { item, menuButton } from './ui/menu.js';
 import { applyLessonLevel, beginLesson, bringFrom, canRedo, canUndo, chooseSet, commit, hasSaved, inLesson, load, onChange, page, redo, say, setView, startAgain, startExample, state, undo, watchTabs } from './state.js';
 import { setChoices, shows } from './core/levels.js';
@@ -91,7 +92,7 @@ const LOOK = 'site-builder.reading';
 const LOOKS = [['', 'Standard'], ['large', 'Easier reading'], ['large cream', 'Easier reading, on cream']];
 const look = (v) => { document.documentElement.className = LOOKS.some(([k]) => k === v) ? v : ''; };
 const options = menuButton('options', 'Options', 'How Site Builder looks. It never changes your page.', () => [h('h2', {}, 'Text in Site Builder'),
-  ...LOOKS.map(([v, t]) => item({ role: 'menuitemradio', 'data-reading': v, 'aria-checked': String(document.documentElement.className === v), onclick: () => { look(v); try { localStorage.setItem(LOOK, v); } catch { /* this visit only */ } } }, t)),
+  ...LOOKS.map(([v, t]) => item({ role: 'menuitemradio', 'data-reading': v, 'aria-checked': String(document.documentElement.className === v), onclick: () => { look(v); try { localStorage.setItem(LOOK, v); } catch { /* this visit only */ } } }, t)), h('hr'), h('h2', {}, 'Typing HTML'), item({ role: 'menuitemcheckbox', 'data-do': 'end-tags', 'aria-checked': String(wants()), onclick: () => want(!wants()) }, 'Add end tags for me'),
   ...(tipsOffered() ? [h('hr'), h('h2', {}, 'Tips'),
     item({ role: 'menuitemcheckbox', 'data-do': 'toggle-tips', 'aria-checked': String(tipsOn()), onclick: () => setTipsOn(!tipsOn(), { quiet: true }) }, 'Show accessibility tips')] : [])], { atEnd: true });
 // Which parts and tools are offered (core/levels.js). It stays for a typed page, so nothing in the bar jumps

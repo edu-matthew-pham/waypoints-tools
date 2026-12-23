@@ -3,6 +3,7 @@
 //   checkHtml(text, link?, uploads?, sounds?) -> [{ line, text, tip? }] (lines count from 1): mistakes in line order, then tips
 //   tip: it works, but there's a better way. Said once a page, not once each time.
 //   unclosed: where the tag starts in the text, when a mistake left it open (structure.js uses it to say what ended up inside)
+//   leftOpen: the <p> or <li> a tip is about, which a browser closes itself
 //   lines: every line it could be about, when tags of the same kind are inside each other and any of them could be the one
 //   at: where in the text it is.   sure: it can't be something they're half way through typing, so it needn't wait
 //   fix: [[from, to, text]…], the changes that would put it right, when there's only one likely way (a hint shows them; nothing makes them)
@@ -113,11 +114,12 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = []) {
     if (others.length) f.lines = [...new Set([t, ...others].sort((a, b) => a.at - b.at).map((x) => lineOf(x.at)))];
     return f;
   }
+  function forgiven(t, f) { if (f) f.leftOpen = t.name; return f; }
   function leftOpen(f, at) { f.unclosed = at; return f; }
   function left(t) {
     if (t.unknown || t.unfinished) return null;
-    if (t.name === 'p') return tip(t.at, 'This works, but add </p> so it’s clear where each paragraph ends.', 'p');
-    if (t.name === 'li') return html.slice(t.end).match(/^\s*(<\/|$)/) ? null : tip(t.at, 'This works, but add </li> so it’s clear where each item ends.', 'li');
+    if (t.name === 'p') return forgiven(t, tip(t.at, 'This works, but add </p> so it’s clear where each paragraph ends.', 'p'));
+    if (t.name === 'li') return html.slice(t.end).match(/^\s*(<\/|$)/) ? null : forgiven(t, tip(t.at, 'This works, but add </li> so it’s clear where each item ends.', 'li'));
     if (CELLS.has(t.name)) return tip(t.at, 'This works, but close each cell and row: </th>, </td> and </tr>. It’s easier to read and fix.', 'cells');
     return OPTIONAL.has(t.name) ? null : unclosed(t);
   }
@@ -144,6 +146,9 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = []) {
     spare = null;
     if (inCode()) return;
     const loose = after && /^\s*((?:id|class|href|src|alt|style)\s*=\s*(["'])[^"'\n]*\2)/i.exec(text);
+    if (from && html[from - 1] === '>' && /^>(?!>)/.test(text) && !/^>\s*$/.test(after ? text + (html[from + text.length] === '<' ? '' : '.') : '.')) { // <h1>>Title. A > alone in a tag of its own may be meant, as an arrow
+      const was = html.slice(html.lastIndexOf('<', from - 1), from); if (/^<\/?[a-z]/i.test(was)) { sure(say(from, `There’s an extra > after ${was.length > 30 ? `${tag(/^<\/?([a-z0-9]+)/i.exec(was)[1])}` : was}. Take it out.`), [from, from + 1, '']); onText(text.slice(1), from + 1); return; }
+    }
     if (loose) say(from + text.indexOf(loose[1]), `${loose[1].slice(0, 60)} is outside the tag, so it shows on the page. Move it inside: <${after} ${loose[1].slice(0, 60)}>.`);
     for (const f of text.matchAll(/^[ \t]*```\w*[ \t]*$/gm)) fences.push(from + f.index);
     const css = !told.has('css') && /^[ \t]*[.#*]?[a-z][^\n<>{}]*\{\s*[a-z-]+\s*:[^;{}<>]+;[^{}<>]*\}/im.exec(text);
@@ -159,13 +164,14 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = []) {
   }
   // A < with no tag name straight after it. Returns where to carry on from
   function odd(at) {
-    const near = html.slice(at, at + 200), back = /^<\\\/?\s*([a-z][a-z0-9]*)\s*>/i.exec(near), gap = /^<\s*(\/?)\s*([a-z][a-z0-9]*)[^<>]*>/i.exec(near);
+    const near = html.slice(at, at + 200), back = /^<[\\.,|]\/?\s*([a-z][a-z0-9]*)\s*>/i.exec(near), gap = /^<\s*(\/?)\s*([a-z][a-z0-9]*)[^<>]*>/i.exec(near);
     if (back && KNOWN.has(back[1].toLowerCase())) {
-      const name = back[1].toLowerCase(), f = say(at, `The slash leans the other way in a closing tag: </${name}>, not ${back[0]}.`), was = open.findLast((t) => t.name === name);
+      const name = back[1].toLowerCase(), f = say(at, near[1] === '\\' ? `The slash leans the other way in a closing tag: </${name}>, not ${back[0]}.` : `A closing tag needs a slash: </${name}>, not ${back[0]}.`), was = open.findLast((t) => t.name === name);
       sure(f, [at, at + back[0].length, `</${name}>`]); if (was) leftOpen(f, was.at);
       if (open.some((t) => t.name === name)) close(name, at, at + back[0].length);
       return at + back[0].length;
     }
+    if (/^<<\/?[a-z]/i.test(near)) { sure(say(at, 'There’s an extra < here. Take it out.'), [at, at + 1, '']); return at + 1; }
     if (gap && KNOWN.has(gap[2].toLowerCase())) {
       const name = gap[2].toLowerCase(), tight = gap[0].replace(/^<\s*(\/?)\s*/, '<$1'), t = readTag(html, at + gap[0].length - tight.length + 1 + gap[1].length + name.length);
       sure(say(at, `Take out the space: write <${gap[1]}${name}>.`), [at, at + gap[0].length, tight]);
@@ -264,7 +270,13 @@ export function checkHtml(html, link = () => '', uploads = [], sounds = []) {
     else if (src === undefined) { /* misspelt, and said so */ }
     else if (ON_COMPUTER.test(src)) say(at, 'This picture is on your own computer, so nobody else can see it. Use one from the images/ folder, like images/river.svg.');
     else if (/^(https?:)?\/\//i.test(src)) say(at, 'Pictures from other websites don’t show in the preview yet. They will in your exported site.');
-    else if (!pictureNamed(src, uploads)) say(at, `There’s no picture called ${src.slice(0, 40)}. ${otherPictures(src, uploads)}`);
+    else if (!pictureNamed(src, uploads)) {
+      const like = nearlyNamed(src, [...(uploads || []).map((u) => u.file), ...READY]), f = say(at, `There’s no picture called ${src.slice(0, 40)}. ${otherPictures(src, uploads)}`), k = html.slice(at, t.end).indexOf(src);
+      if (like && k > 0 && src) f.fix = [[at + k, at + k + src.length, `images/${like}`]];
+    } else {
+      const other = Object.entries(PICTURES).find(([, p]) => p.alt === t.attrs.alt?.trim());
+      if (other && !new RegExp(`(^|/)${other[0]}\\.svg$`, 'i').test(src)) tip(at, `“${other[1].alt}” goes with another picture. Change it to say what this one shows.`, 'other alt');
+    }
     if (!('alt' in t.attrs)) bare.push(at);
     else if (t.attrs.alt?.trim() === DESCRIBE) say(at, `Now write over “${DESCRIBE}” with what it shows. It’s read out to people who can’t see it.`).tip = true;
   }
@@ -319,11 +331,13 @@ export function inShort(f, html) {
   const [a, b] = f.fix || [], LONG = 24; if (!a || a[2].length > LONG) return 'Look here';
   if (f.words) return `Put this in <${a[2].slice(1, -1)}>`;
   if (a[0] === a[1]) return b ? `Put ${a[2]} before this` : `Add the missing ${a[2]}`;
+  if (!a[2]) return 'Take this out';
+  if (/^images\//.test(a[2])) return `Try ${a[2]}`;
   if (/^[a-z0-9]+$/.test(a[2])) return a[0] === f.at + 1 ? `Make this <${a[2]}>` : `Change ${html.slice(a[0], a[1])} to ${a[2]}`;
   return `Make this ${a[2]}`;
 }
 // What to use instead of a picture that isn't there: their own with nearly that name (My Dog.JPG was kept as my-dog.jpg), or a list
-const MOST_NAMES = 5;
+const MOST_NAMES = 5, READY = Object.keys(PICTURES).map((name) => `${name}.svg`);
 function nearlyNamed(src, own) {
   const bare = (s) => s.replace(/^.*\//, '').replace(/\.[a-z0-9]+$/i, '').toLowerCase().replace(/%20|[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, ''), want = bare(src);
   const like = own.find((f) => bare(f) === want) || (want.length > 2 && want.length < 40 && own.find((f) => apart(bare(f), want) === 1));
@@ -331,12 +345,14 @@ function nearlyNamed(src, own) {
 }
 const otherPictures = (src, uploads) => others(src, uploads, 'images', Object.keys(PICTURES), 'river.svg'), otherSounds = (src, sounds) => others(src, sounds, 'sounds', Object.keys(SOUNDS), 'calm.mp3');
 function others(src, mine, folder, ready, example) {
-  const own = (mine || []).map((u) => u.file), like = nearlyNamed(src, [...own, ...(folder === 'sounds' ? ready.map((r) => `${r}.mp3`) : [])]);
+  const own = (mine || []).map((u) => u.file), like = nearlyNamed(src, [...own, ...ready.map((r) => r + (folder === 'sounds' ? '.mp3' : '.svg'))]);
   if (like) return `Did you mean ${folder}/${like}?`;
   const some = own.slice(-MOST_NAMES).map((f) => `${folder}/${f}`), left = own.length - some.length, names = `use ${andList(ready)}, written like ${folder}/${example}.`;
   return own.length ? `Yours: ${left ? `${some.join(', ')} and ${left} more` : andList(some)}. You can also ${names}` : `You can ${names}`;
 }
 
+// Does every picture say what it shows, in words of their own?
+export const allDescribed = (html) => [...tagsIn(html)].filter((t) => t.name === 'img').every((t) => t.attrs.alt?.trim() && t.attrs.alt.trim() !== DESCRIBE);
 // How many letters apart two words are: swapped neighbours count as one
 function apart(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
@@ -385,6 +401,8 @@ export function readTag(html, i) {
       const end = html.indexOf(q, i + 1), value = html.slice(i + 1, end < 0 ? html.length : end);
       // a value may run over two lines, if what comes after its end quote looks like the end of a value
       if (end < 0 || value.includes('<') || /\s[a-z-]+=$/i.test(value) || (value.includes('\n') && !/[\s/>]/.test(html[end + 1] ?? ''))) return bad(() => `${name} is missing its closing ${q} after the value.`, nextEnd(i), at);
+      const stuck = /^[^\s/>="'<]+(?=[\s/>])/.exec(html.slice(end + 1, end + 60))?.[0]; // alt="A rive"r
+      if (stuck) return bad(() => `The closing ${q} for ${name} is too early. Put it after ${stuck}.`, nextEnd(end), at);
       attrs[name.toLowerCase()] ??= value; i = end + 1; continue;
     }
     const value = /^[^\s>]*/.exec(html.slice(i, i + 5000))[0];

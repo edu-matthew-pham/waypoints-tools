@@ -37,12 +37,12 @@ test('Lesson 1: from an empty page, a line at a time, to a saved page', async ()
   await next(p); assert.deepEqual((await sees(p)).slice(0, 2), ['line', 'Your sentence goes on a new line']); await add(p, '\n<p>He is lazy.'); assert.deepEqual(await sees(p), ['', '', '', 'Your paragraph needs its end tag.'], 'they’ve found the place, and a browser would forgive this one'); await p.keyboard.type('</p>'); assert.equal((await sees(p))[3], DONE);
   await next(p); assert.equal((await sees(p))[0], 'line'); await add(p, '\n<img src="images/plant.svg" alt="A plant">'); assert.equal((await sees(p))[3], DONE);
   await next(p); await add(p, '\n<ul>\n  <li>Sleeps</li>\n</ul>'); assert.deepEqual(await sees(p), ['line', 'The next one goes here', '10', '1 of 2 done. 1 of 3 things in your list so far.']);
-  await p.keyboard.press('ArrowUp'); await p.keyboard.press('End'); await p.keyboard.type('\n<li>Cheese'); assert.equal((await sees(p))[0], '', 'half a line: nothing certain to point at'); await p.keyboard.type('</li>\n<li>Runs</li>'); assert.deepEqual(await sees(p), ['', '', '11', DONE]);
+  await p.keyboard.press('ArrowUp'); await p.keyboard.press('End'); await p.keyboard.type('\n<li>Cheese'); assert.equal((await sees(p))[3], '1 of 2 done. 2 of 3 things in your list so far.', 'its end tag was added'); await p.keyboard.type('</li>\n<li>Runs</li>'); assert.deepEqual(await sees(p), ['', '', '11', DONE]);
 
   // Lose a closing tag: they say what changed before the message says why
   await next(p); assert.deepEqual(await sees(p), ['ring', 'Delete this', '000', 'Delete the </h1> at the end of your heading.']); assert.equal(await p.locator('.ask').count(), 0, 'no question yet');
   await p.fill('.typing', (await p.inputValue('.typing')).replace('</h1>', '')); assert.deepEqual(await sees(p), ['', '', '100', '1 of 3 done. Choose an answer.']); assert.doesNotMatch(await messages(p), /h1/, 'the message waits'); assert.equal(await p.locator('.inside-mark').count(), 0);
-  await p.click('[data-do=ask-1]'); assert.match(await p.textContent('.answer'), /sentence and your list/); assert.equal((await sees(p))[2], '100'); await p.reload(); await p.waitForSelector('.ask'); await p.click('[data-do=ask-0]'); assert.deepEqual((await sees(p)).slice(2), ['110', '2 of 3 done. Read the message under your code. What does it say is missing?']); assert.match(await messages(p), /<h1> is never closed/);
+  await p.click('[data-do=ask-1]'); assert.match(await p.textContent('.answer'), /Look under your heading/); assert.equal((await sees(p))[2], '100'); await p.reload(); await p.waitForSelector('.ask'); await p.click('[data-do=ask-0]'); assert.deepEqual((await sees(p)).slice(2), ['110', '2 of 3 done. Read the message under your code. What does it say is missing?']); assert.match(await messages(p), /<h1> is never closed/);
   await p.reload(); await p.waitForSelector('.ask'); assert.equal((await sees(p))[2], '110', 'a refresh keeps the answer'); await p.fill('.typing', (await p.inputValue('.typing')).replace('Biscuit', 'Biscuit</h1>')); assert.deepEqual((await sees(p)).slice(2), ['111', DONE]);
 
   await next(p); assert.equal((await sees(p))[1], 'Press Preview'); await p.click('[data-do=preview]'); assert.deepEqual((await sees(p)).slice(0, 3), ['ring', 'Press Back to editing', '100']); await p.keyboard.press('Escape'); assert.deepEqual((await sees(p)).slice(0, 3), ['ring', 'Press Save', '110'], 'Escape comes back too');
@@ -76,7 +76,7 @@ test('the box sits under the words when they’re short, and stays in view when 
 
 test('saving, Preview and Style count only while their step is open, and turning the guide off hides every mark', async () => {
   const p = await open(FIRST); await p.fill('.typing', PAGE); await p.click('[data-do=preview]'); await p.click('[data-do=preview]'); await Promise.all([p.waitForEvent('download'), p.click('[data-do=save]')]); await step(p, 5); assert.equal((await sees(p))[2], '000');
-  await step(p, 4); assert.equal((await sees(p))[0], 'ring'); await p.click('[data-do=guide]'); assert.equal((await sees(p))[0], ''); await p.fill('.typing', PAGE.split('\n')[0]); await step(p, 4); assert.equal((await sees(p))[0], ''); await p.click('[data-do=guide]'); assert.equal((await sees(p))[0], 'ring'); assert.deepEqual(p.errors, []);
+  await step(p, 4); assert.equal((await sees(p))[0], 'ring'); await p.click('[data-do=guide]'); assert.equal((await sees(p))[0], ''); await p.fill('.typing', PAGE.split('\n').slice(0, 2).join('\n')); await step(p, 4); assert.equal((await sees(p))[0], ''); await p.click('[data-do=guide]'); assert.equal((await sees(p))[0], 'ring'); assert.deepEqual(p.errors, []);
 });
 
 test('A slip in their code: the panel says which, the ring moves to it, and Hint can show the line put right', async () => {
@@ -87,4 +87,35 @@ test('A slip in their code: the panel says which, the ring moves to it, and Hint
   await next(p); await type('<h1>Biscuit<p>He is lazy.</p></h1>'); await p.waitForTimeout(1300); assert.match(await slip(), /can’t go inside a heading/, 'a sentence in the heading isn’t done');
   await type('<h1>Biscuit</h1>\nHe is lazy.'); await p.waitForTimeout(1300); assert.doesNotMatch(await slip(), /inside a tag/, 'they may not have finished'); await p.waitForTimeout(2700); assert.match(await slip(), /write <p>He is lazy\.<\/p>/);
   await p.fill('.typing', '<hl>x</hl>'); assert.deepEqual(await p.locator('.yours .c-wrong').allTextContents(), ['<hl', '</hl']); assert.deepEqual(p.errors, []); await p.context().close();
+});
+
+test('Steps in any order: a skipped list doesn’t stop the next one, and a step that needs earlier work says so, with a way back', async () => {
+  const p = await open(FIRST), at = (i) => p.locator('.dots button').nth(i).click(), dots = () => p.$$eval('.dots button', (l) => l.map((b) => +b.classList.contains('ok')).join('')), left = () => p.textContent('.to-go'), type = (t) => p.fill('.typing', t);
+  await type('<h1>Biscuit</h1>'); await sees(p); await at(4); assert.match(await p.textContent('.bring'), /needs a sentence under your heading/); assert.equal((await sees(p))[0], '', 'nothing pointed at until it’s there'); assert.equal(await p.isDisabled('[data-do=step-next]'), false);
+  await p.click('[data-do=uses-step]'); assert.equal(await p.textContent('.step h2'), 'Add a sentence'); await add(p, '\n<p>He is lazy.</p>'); assert.equal((await sees(p))[3], DONE);
+  await at(4); assert.equal(await p.locator('.bring').count(), 0); await type('<h1>Biscuit\n<p>He is lazy.</p>'); await sees(p); assert.match(await messages(p), /answer the question/); await p.click('[data-do=ask-0]'); assert.match(await messages(p), /<h1> is never closed/);
+  await p.click('[data-do=where-here]'); assert.equal(await p.isVisible('.typing'), true, 'without leaving the code'); assert.match(await messages(p), /suggestion/); assert.ok(await p.locator('.spot').count() > 0);
+  await type('<h1>Biscuit</h1>\n<p>He is lazy.</p>'); assert.equal((await sees(p))[3], DONE); assert.equal(await dots(), '110010', 'the two that were skipped aren’t ticked');
+  // The tag already gone when they get there, and a list that isn't right yet
+  const q = await open(FIRST); await q.fill('.typing', '<h1>Biscuit\n<p>He is lazy.</p>'); await q.waitForTimeout(900); assert.match(await messages(q), /never closed/, 'nothing is held back in other steps'); await q.locator('.dots button').nth(4).click(); assert.equal((await sees(q))[2], '100'); assert.equal(await q.locator('.ask').count(), 1);
+  await q.locator('.dots button').nth(3).click(); await q.fill('.typing', PAGE.replace('Runs</li>', 'Runs')); assert.match((await sees(q))[3], /needs its end tag, <\/li>/); await q.fill('.typing', PAGE); assert.equal((await sees(q))[3], DONE);
+  await q.fill('.typing', PAGE.replace('Runs</li>', 'Runs')); await q.evaluate(() => document.activeElement.blur()); await sees(q, 4000); assert.match(await q.textContent('.to-go'), /needs its end tag/, 'not done any more, as it’s still open'); await q.fill('.typing', PAGE); await sees(q); await next(q); await q.locator('.dots button').nth(3).click(); await q.fill('.typing', PAGE.replace('Runs</li>', 'Runs')); await sees(q, 4500); assert.equal(await q.textContent('.to-go'), 'You finished this step, but line 16 needs fixing now.'); await q.click('[data-do=hint]'); assert.match(await q.textContent('.hints'), /add <\/li>/);
+  assert.deepEqual([...p.errors, ...q.errors], []); await p.context().close(); await q.context().close();
+});
+
+test('Done is live while the step is open, half a line never counts, and a double-click on Next goes on once', async () => {
+  const p = await open(FIRST), left = () => p.textContent('.to-go'), title = () => p.textContent('.step h2'), T = '<h1>A</h1>\n<p>b</p>';
+  await p.locator('[data-do=step-next]').dblclick(); assert.equal(await title(), 'Add a sentence'); await p.waitForTimeout(450); await p.fill('.typing', T); assert.equal((await sees(p))[3], DONE); await next(p); assert.equal(await title(), 'Add a picture');
+  await p.focus('.typing'); await p.keyboard.press('Control+End'); await p.keyboard.type('\n<img src="ima'); await p.waitForTimeout(1200); assert.doesNotMatch(await left(), /Done|finished/); await p.keyboard.type('ges/rivr.svg" alt="Water">'); await p.waitForTimeout(1200); assert.doesNotMatch(await left(), /Done/, 'a picture that isn’t there');
+  await p.waitForTimeout(2600); assert.match(await left(), /Did you mean images\/river\.svg/); await p.fill('.typing', T + '\n<img src="images/river.svg" alt="">'); assert.match((await sees(p))[3], /what your picture shows/); await p.fill('.typing', T + '\n<img src="images/river.svg" alt="Water">'); assert.equal((await sees(p))[3], DONE);
+  await p.fill('.typing', T + '\n<img src="images/rive.svg" alt="Water">'); await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(1500); assert.match(await left(), /^Line 12: /, 'broken while it’s open: not done'); await p.fill('.typing', T + '\n<img src="images/river.svg" alt="Water">'); assert.equal((await sees(p))[3], DONE);
+  await next(p); await p.fill('.typing', T); await p.waitForTimeout(900); assert.equal(await p.locator('.dots .ok').count(), 3, 'kept once they’ve gone on'); assert.deepEqual(p.errors, []); await p.context().close();
+});
+test('End tags: typed by hand for the first two, then added, and never twice or put back', async () => {
+  const p = await open(FIRST), html = () => p.inputValue('.typing'), key = (k) => p.keyboard.press(k), type = (t) => p.keyboard.type(t); await p.focus('.typing');
+  await type('<h1>A'); assert.equal(await html(), '<h1>A', 'theirs to type'); await type('</h1>'); await p.locator('.dots button').nth(3).click(); await p.focus('.typing'); await key('Control+End');
+  await type('\n<ul>'); assert.equal(await html(), '<h1>A</h1>\n<ul></ul>'); await key('Enter'); await type('<li>One'); await key('Enter'); await type('<li>Two</li>'); await key('Enter'); await type('<li>Three'); assert.equal(await html(), '<h1>A</h1>\n<ul>\n  <li>One</li>\n  <li>Two</li>\n  <li>Three</li>\n</ul>'); assert.equal((await sees(p))[3], DONE);
+  await key('ArrowDown'); await key('End'); await type('\n<p>x</p>'); assert.match(await html(), /\n<p>x<\/p>$/, 'typed as well: only one'); await key('Backspace'); await key('Backspace'); await key('Backspace'); await key('Backspace'); await type('y'); assert.match(await html(), /<p>xy$/, 'one they delete stays away');
+  await key('Enter'); await type('<img src="images/river.svg" alt="x"><br>'); assert.match(await html(), /<br>$/); await p.click('[data-do=undo]'); await p.click('[data-do=options]'); await p.click('[data-do=end-tags]'); await p.focus('.typing'); await key('Control+End'); await type('<p>'); assert.match(await html(), /<p>$/, 'off in Options');
+  assert.equal(await p.isVisible('[data-do=choose-image-full]'), true); assert.deepEqual(p.errors, []); await p.context().close();
 });

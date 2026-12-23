@@ -43,6 +43,8 @@ check: { type: reflect, text: "I have a new, empty page called Built." }
 ```step
 tool:
   name: site-builder
+  uses:
+    - { made: page, step: Start a new page, say: "This step needs your new page." }
   check:
     page: built
     needs:
@@ -76,11 +78,13 @@ Make the same page again. This time, don't type any tags.
 ```step
 tool:
   name: site-builder
+  uses:
+    - { made: page, step: Start a new page, say: "This step needs your new page." }
   check:
     page: built
     needs:
       - { part: 1, has: ul, say: "Your Built page needs its list." }
-      - { part: 1, has: li, inside: ul, own: true, say: "Type your first thing over First item." }
+      - { part: 1, has: li, inside: ul, own: true, say: "Type your own first thing in the list." }
       - { part: 2, has: li, inside: ul, own: true, count: 3, say: "{count} of 3 things in your list so far." }
   guide:
     - { part: 1, page: built, at: Add List, label: "Press List", until: [{ has: ul }] }
@@ -101,6 +105,8 @@ check: { type: reflect, text: "My list on Built has the same three things." }
 tool:
   name: site-builder
   ask: 2
+  uses:
+    - { has: [h1, h2, h3, p, ul], step: Add the first three parts, say: "This step needs something on your Built page." }
   check:
     page: built
     needs:
@@ -132,6 +138,8 @@ You didn't type any tags on **Built**. So what's underneath?
 tool:
   name: site-builder
   ask: 2
+  uses:
+    - { has: ul, step: Add the list, say: "This step needs the list on your Built page." }
   check:
     page: built
     needs:
@@ -162,14 +170,16 @@ The outline is your HTML drawn another way. When a row is set in, it's inside th
 ```step
 tool:
   name: site-builder
+  uses:
+    - { made: page, step: Start a new page, say: "This step needs your new page." }
   check:
     page: built
     needs:
       - { part: 1, did: style, say: "Press Style, above your page." }
-      - { part: 2, changed: look, say: "Choose a different style, on the right." }
+      - { part: 2, changed: look, say: "Choose a different style. If you can't see them, press Style again." }
   guide:
     - { part: 1, page: built, at: Style, label: "Press Style", until: done }
-    - { part: 2, page: built, at: Looks, label: "Try Editorial", until: done }
+    - { part: 2, page: built, at: [Looks, Style], label: "Try Editorial", until: done }
 stage: modify
 insight: "One choice changes both pages, because the look isn't in either page's HTML. A later lesson explains why."
 check: { type: reflect, text: "I chose a different look for my site." }

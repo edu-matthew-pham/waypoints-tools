@@ -897,6 +897,30 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.9.2 (23 Dec 2026):** top bar updated to match Site Builder's three groups (**Your file:** name, **File**, Save, saved status with hover/focus tooltip; **Working:** Undo, Redo, Level; **Make and finish:** **Options**, **Create**, Share). Local dropdown menu helper (`src/ui/top-menu.js`, based on Site Builder's `menu.js`) with arrow-key and Escape navigation; retired `⋯ More` (`top-overflow.js`) in favour of wrapping onto at most two lines down to 600 px wide; guided lessons point at the parent menu button when a target is inside a closed menu.
+
+**2.9.1 (23 Dec 2026):** two mistakes the AI window finds without running the app (`src/core/look-over.js`), after ChatGPT's first reply to
+the new prompt read with no errors but couldn't remove a sponsor. **An empty Else** with the next step beside it, not inside it: that step runs
+every time. And **something past the bottom of a Container or Tabs that doesn't scroll**, so nobody can press it. `index` used in a clicked event
+now says to use `SponsorTable.clickedIndex`. The prompt's example shows a choice inside an Else, `clickedIndex` and `scroll: yes`. The
+replies are in `tests/evals/replies/run6-chatgpt*`: its repair, made from 2.9.0's messages, kept the empty Else and removed the wrong row. Claude Haiku, given
+the new prompt for four of the ideas, got all four right first time (`run7-haiku`; one reply each, and used by hand as well).
+
+**2.9.0 (23 Dec 2026):** the AI window tries an app before it says **Ready** (`src/core/try-app.js`, tests `try-app` and
+`create-share-export`). It runs a hidden copy with nothing plugged in, and uses each screen with the text boxes empty, then with `3`, then
+with `Sam`: buttons, lists, dropdowns, switches, sliders, tabs, dialogs, keys and three seconds of timers. It reaches a screen by pressing
+what goes there. What broke is listed with its event's line and goes into **Copy errors for AI**, and the app can still be made (**Make it
+anyway**). A camera, microphone or web page isn't there, so it says it couldn't try those. It can't tell a wrong answer from a right one, or
+see the layout. All the templates and samples pass (no false alarms), and each takes well under a tenth of a second. The prompt tests
+(`tests/evals/run.mjs`) use it too, so ChatGPT's repaired tool finder now fails there, as it should.
+
+**2.8.9 (23 Dec 2026):** better first replies from AI chats, after ChatGPT's two apps read well and didn't work
+(`site-builder/plans/site-and-app-ai-plan.md`, part 1). The prompt's example shows typed text turned into a number, words joined with
+`{ }`, a filter, a clicked row's column, a loop and a function. Lines that can't be read say what to do instead: `X.shows = …`, a
+heading written with a `-`, and a filter's column with no quotes. A list shows a whole row as its words, not `[object Object]`, and
+numbers in tables and cards lose tails like 4.800000000000001. "Maths needs numbers" (in `event-core/`) names `float(...)` as
+well as `int(...)`, and for words joined with `+` it says to use `{ }`. ChatGPT's replies are in `tests/evals/replies/run5-chatgpt*`.
+
 **2.8.8 (23 Dec 2026):** the word "null" no longer shows in Properties. A part the panel left out (**Inside**, when there's
 nothing to put the object in; a second one on Tabs) was written out as text, since 16 Dec. Test: `tests/browser/props-panel.test.mjs`.
 

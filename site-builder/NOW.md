@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 23 Dec 2026, 11:57 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 23 Dec 2026, 12:32 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -11,19 +11,22 @@ this file to `main`. Pull first.
 ## Who's changing what
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
-| **Lesson 1 review** (Claude) | New Lessons 1 and 2 are on the tutorials `main`, not published. Next: steps that work in any order, plus what Matthew found trying them (list in `roadmap/site-builder-lesson-review.md`, waypoints-tutorials) | `site-builder-any-order`, in both repos | "Done" will mean the code is right. New messages for HTML slips. It also changes "Press Open" to **File**, then **Open**, in the lesson panel and the *Your page* teacher notes |
-| **AI and text** (Claude) | **Create with text / AI** is merged (0.35.0). Nothing in progress | | **Templates is in a Create menu** when Parts is at Everything, outside lessons. In a lesson it's a button. Browser tests reach the menus with `tests/browser/top-bar.mjs` |
-| **HTML to parts** (Gemini, was levels) | The converter is built. The note is next, in its own file. The button waits for Lesson 1's fixes | `site-builder-html-to-parts` | It will add **Turn into parts** to a typed page's settings, and a note after it's used |
+| **Lesson 1 review** (Claude) | 0.36.2 and its lessons are **merged, not published**. Next: the three later lessons, with Matthew | New branch for each job | "Done" means the code is right, and is live while the step is open. End tags are added as they type, with a switch in **Options**. **Where could it go?** replaces **See in outline**. **Choose image…** is beside the code |
+| **AI and text** (Claude) | The site and app AI plan (`plans/site-and-app-ai-plan.md`): part 1 is merged (App Builder 2.8.9 to 2.9.1). Nothing in progress. Next: try the 2.9.1 prompt in ChatGPT with a new idea, then part 3 | | **Templates is in a Create menu** when Parts is at Everything, outside lessons. In a lesson it's a button. Browser tests reach the menus with `tests/browser/top-bar.mjs` |
+| **HTML to parts** (Gemini, was levels) | The converter and the note are built. Next: the button, joined up on 0.36.0 | `site-builder-html-to-parts` | It adds **Turn into parts** to a typed page's settings (`props.js`), and a note after it's used |
 | **Tips** (Gemini, was Safari) | **Accessibility tips** merged (0.36.0). Nothing in progress | | Foldable strip under Outline (focuses matching Settings box on click/Enter) + inline line in Settings, hidden in lessons unless `tips: true`, toggle in Options |
-| **Lessons** (Gemini) | Paused. Automatic ticks for *What's inside a component?* are done, not merged | `site-builder-lessons-2-4-ticks` in waypoints-tutorials | Lessons are being redesigned. Read `roadmap/site-builder-lesson-review.md` there before writing or changing one |
-| **Share by link** (Gemini) | Plan pushed. Building new files only (`src/core/share-link.js`, `src/view-page.js` and tests); not touching `app.js`, `state.js`, `style.css` or top bar yet | `site-builder-share-link` | When wired up later, **Export website will move into a Share menu** (matching App Builder) |
+| **Ticks for *What's inside a component?*** (paused) | Done, not merged | `site-builder-lessons-2-4-ticks` in waypoints-tutorials | Lessons are being redesigned. Read `roadmap/site-builder-lesson-review.md` there before writing or changing one |
+| **Share by link** (Gemini, was lessons) | The link code and view-only page are built. Next: the **Share** menu and opening links, on 0.36.0 | `site-builder-share-link` | **Export website moves into a Share menu.** Changes `app.js`, `state.js` and `style.css` |
+| **App Builder's top bar** (Gemini, new) | Matching Site Builder's bar | Its own | Changes `app-builder/` only: the bar, its styles, tests and guide. **⋯ More** goes; New, Open and Recent move into **File** |
 
 ## Merge order
 1. ~~Lesson 1's tool changes (0.33.0), then its lessons.~~ Merged 23 Dec.
 2. ~~The top bar (0.34.0), then the words "Press **New**" in the other three lessons.~~ Merged 23 Dec.
 3. ~~Create with text / AI (0.35.0).~~ Merged 23 Dec.
-4. **Lesson 1's fixes,** then the lessons that go with them. Then one publish of the tutorials, when Matthew says so.
-5. *Suggested, whichever is ready first:* tips, sharing by link, HTML to parts. Each needs his yes.
+4. ~~Lesson 1's fixes (0.36.2), then the lessons that go with them.~~ Merged 23 Dec. Then one publish of the tutorials, when Matthew says so.
+5. ~~Tips (0.36.0).~~ Merged 23 Dec.
+6. *Suggested, whichever is ready first:* sharing by link, HTML to parts. Each needs his yes.
+7. *Suggested:* the site and app AI plan. ~~Part 2 (0.36.1)~~ merged 23 Dec. Part 1 any time; Part 3 after HTML to parts, as both change Settings.
 
 Whoever merges next takes the next version number.
 
@@ -32,12 +35,16 @@ Whoever merges next takes the next version number.
 ## Files that more than one chat is changing
 | File | Who |
 |---|---|
-| `src/app.js` | Tips now, sharing by link later |
-| `src/ui/preview.js`, `src/ui/write.js`, `src/ui/props.js` | Check Lesson 1's branch before changing these |
+| `src/app.js` | Lesson 1, sharing by link |
+| `src/style.css`, `src/lesson-steps.js` | Lesson 1, HTML to parts. Sharing by link changes `style.css` too |
+| `src/ui/props.js` | HTML to parts now, the site and app AI plan (part 3) later |
+| `app-builder/index.html` (built) | App Builder's top bar, and the AI plan's part 1 |
 
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again.
 
 ## Merged lately
+- **0.36.2:** lesson steps in any order, Done only when the code is right, end tags added as they type, and clearer messages for HTML slips.
+- **0.36.1:** AI text reader and prompt improvements (part 2 of `plans/site-and-app-ai-plan.md`): `Image: hills: words`, Navbar error message, duplicate-footer note, and prompt rules.
 - **0.36.0:** Accessibility tips under Outline and in Settings, hidden in lessons unless `tips: true`, with a toggle in **Options**.
 - **0.35.0:** Create with text / AI.
 - **0.34.0:** the top bar. New, Open and Recent are in **File**, easier reading is in **Options**, and Parts is in the bar.

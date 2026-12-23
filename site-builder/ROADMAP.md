@@ -118,6 +118,10 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.36.0** Accessibility tips (`src/core/tips.js`, `src/ui/tips.js`): calm, friendly tips on built pages for links or buttons with no words, form boxes with
   no label, skipped heading levels and pictures with no description. Shown in a foldable strip under Outline (clicking or pressing Enter unfolds the part and puts
   the cursor in the matching Settings box) and inline in Settings. Hidden during lessons unless a lesson sets `tips: true`, with **Hide** on the strip and a toggle in **Options**.
+- **0.36.1** AI text reader and prompt improvements (`src/core/site-text-read.js`, `src/core/ai-prompt.js`, part 2 of `plans/site-and-app-ai-plan.md`):
+  reads `Image: hills: words`, gives a Navbar-specific error when words follow `- Navbar:`, notes a page that has its own footer as well as the shared one,
+  and reminds the AI that Navbar takes no words and page names should match what is on them.
+- **0.36.2** Lesson steps in any order. A step that works on something they skipped says so, with a way back (`uses`), and nothing is locked. Done means correct: `closed` wants every end tag, and if something breaks later the panel says which line. Messages wait only while a question about them is showing. **Where could it go?** is beside the message, in place of **See in outline**. A tick is live while its step is open, and never comes while there's a mistake, half a line included. End tags are added as they type (`src/ui/end-tags.js`; off in **Options**, or with `end-tags: typed` in a step). Picture names nearly right get \"Did you mean\", an extra `<` or `>` is noticed, **Choose image…** is beside the code, and a double-click on **Next** goes on once.
 
 ## Next (v1)
 - Read aloud
