@@ -118,6 +118,10 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.36.0** Accessibility tips (`src/core/tips.js`, `src/ui/tips.js`): calm, friendly tips on built pages for links or buttons with no words, form boxes with
   no label, skipped heading levels and pictures with no description. Shown in a foldable strip under Outline (clicking or pressing Enter unfolds the part and puts
   the cursor in the matching Settings box) and inline in Settings. Hidden during lessons unless a lesson sets `tips: true`, with **Hide** on the strip and a toggle in **Options**.
+- **0.37.0** Turn into parts (`src/core/html-to-parts.js`, `src/ui/convert-note.js`): a **Turn into parts** button in a typed page's settings makes a new built page
+  (left out of the navbar's menu) and keeps the typed page untouched, with one-step Undo. HTML becomes a part only where Site Builder writes DOM-equivalent HTML back;
+  anything else (including mistakes, with the mistake named) stays in a Custom HTML block, listed in a dismissible summary note with clickable items and pictures needing
+  alt text. Hidden in lessons unless `turnIntoParts: true`. Also fixes a `structure.js` crash on `<meta content="...">`.
 
 ## Next (v1)
 - Read aloud
