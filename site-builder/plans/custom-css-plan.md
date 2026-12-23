@@ -2,7 +2,18 @@
 
 ## Where it's up to
 
-**Waiting for Matthew** — Should new CSS start in Everything only, or should whole-site rules and classes start in Layout? I suggest Everything first. Plan and mock-up only. No build agreed.
+**Planning complete · waiting for Matthew to authorise implementation.** No feature code yet. Branch `site-builder-custom-css`. Only this plan has changed. Matthew will handle NOW.md.
+
+**Next agent** — Read the repo guidance, current NOW.md and HANDOFF.md. After approval, bring current main into this branch. Start with [the implementation checklist](#implementation-checklist), then read only the sections for your current step. Keep this line up to date with the last completed step, exact tests run, outstanding issues and next step. Push after each working piece. A finished plan is not permission to build or merge.
+
+## Agreed direction after discussion
+
+1. Follow the HTML teaching sequence. Write a small piece of real CSS, see its effect, then learn to reuse it. Existing Style and My components controls stay available throughout their current sets.
+2. **Layout** introduces whole-site rules, selectors and user classes. **Everything** adds the page block and inline box. This replaces the initial suggestion to hold all CSS until Everything.
+3. Help with property and value completion, colour swatches and a picker, checks and live feedback. The learner can always type the entire rule. No Tailwind, new styling language or compulsory property form.
+4. Defer a visual property editor. It could speed up familiar work later. Starting with a two-way visual editor would require handling arbitrary CSS before a learner could try their first rule. Preserve the text now so the option stays open.
+
+**Suggested details** below include exact placement, shortcuts, supported syntax, error handling and implementation order. The three destinations in the brief are settled.
 
 ## Agreed in the brief
 
@@ -12,6 +23,60 @@
 - Show what the author wrote, explain conflicts and common slips, protect the editor and allow no external fetches from CSS. Leave room for events to add or remove classes later. Custom JavaScript is out of scope.
 
 Everything below is a suggestion unless marked **Today**. The examples show what a learner would see.
+
+## First lesson in Layout · suggested screen
+
+Start with a page containing a heading. Open **Style → Whole site → Your CSS**. Type a rule for `h1` before introducing a class. Picking a class, saving a component and opening Code are all optional.
+
+**Desktop at 1366 × 650, without the lesson panel.** Existing top bar stays across the window with Parts set to Layout. Read each column from top to bottom. The widths follow the existing grid and are approximate.
+
+| Left · 478 px | Middle · 601 px | Right · 287 px |
+|---|---|---|
+| Add ▸ | **Home** · + Page · Preview | This page · **Whole site** |
+| **Outline** · Code · Full screen when in Code | Outlines · Boxes · **Style** | **Your CSS** ▾ · Expand |
+| Page · body | **🟣 Chess club** | Applies to every page. |
+| ↳ Heading 1 | Fridays at lunch | **Find a class** |
+| ↳ Paragraph | | 1  `h1 {` |
+| | | 2 　`color: purple;` |
+| | | 3  `}` |
+| | | 🟣 **Change colour** · **See in Code** |
+| | | Style · Colours · Make it yours ↓ |
+
+The purple dot here represents the heading colour. No dot is added to the page. Maintain the current 35/44/21 proportions, settings minimum in normal editing and existing lesson grid. Use the builder’s fonts, field borders and focus rings. Keep labels outside the text. Start with eight visible lines in the full-width Settings field. Wrap controls onto new lines before shrinking the text. Long lines scroll within the editor. The right panel scrolls independently.
+
+**Empty state** — A blank field with “Try changing the colour of a heading.” Show `h1 { color: purple; }` as a selectable example below. Never insert it on focus or count it as work. If the page has no heading, suggest an element actually present or invite the learner to add one. Closing the disclosure keeps the text.
+
+**Next task** — Add a second heading. Both turn purple. Pick one, add the class `featured` and choose **Write a rule**. Show the new selector with the cursor inside its braces only after that explicit action. Change its colour to teal. Ask which heading changes and why. This is the handover test for Layout. The club example below tests Everything.
+
+### Expanded editor and typed lessons
+
+| Lesson panel · about 301 px | Code · roughly 478 px on a typed lesson | Page · remaining width |
+|---|---|---|
+| **Keep the existing step visible** | index.html · **css/style.css** | Home · Preview |
+| Change the heading colour. | **Your CSS · Whole site** · Done | **Chess club** |
+| | 1  `h1 {` | The heading changes as you type. |
+| | 2 　`col`▏ | |
+| | **Suggestions** · color · column-gap | |
+| | **Find a class** · **Pause my CSS** | |
+
+- **Expand** moves the active field to the left workspace temporarily. Keep the page beside it. Hide Add and the normal file contents there until **Done**. Label the scope and destination file. Keep the source in one editable field. Show a return link in Settings if visible. Done returns to the previous tab, focus, selection and scroll. It does not commit a second edit.
+- **Today** an open typed lesson can hide the entire Settings panel. Give the CSS file a **Write CSS** action even when no rules exist. Open the expanded field directly. For page CSS offer **This page only** in the HTML file header when allowed. Keep the same route in Full screen. Leave lesson placement, guide and ticks alone.
+- Reuse the read-only head already drawn above the typed body. Mark page CSS there. Keep body-relative check locations stable as generated lines change. Refresh file line numbers, outline links and selection offsets even when body text is unchanged.
+- At narrow widths or with Easier reading, stack the actions, keep Done reachable and keep the suggestions inside the editor area. Never overlay the lesson, cover the current line or depend on hover. Test the lesson on both sides and folded.
+
+### Typing behaviour
+
+| Cursor or action | Response |
+|---|---|
+| `col` at the start of a declaration | Offer local property names. Accepting **color** adds a colon and space only if absent. |
+| `display: fl` | Suggest **flex**. Replace only the current token. Leave existing punctuation intact. |
+| Cursor on `purple` or `#663399` | Show an accessible swatch beside the field with the literal value. Open the picker on request. Preview inside the picker. Confirm changes one token in one Undo step. Cancel preserves spelling. |
+| `var(--accent)`, a gradient or an ambiguous value | Preserve the expression. Offer no destructive colour conversion. |
+| Missing brace or unresolved class | Show the first issue below the field and offer the remaining count. A line link focuses the exact range. Keep the page visible. |
+
+Use a small bundled vocabulary for common colours, spacing, borders, typography, display, flex and grid. Suggestions are examples, never the validity list. No completion inside comments or strings. Arrow keys move through an open list, Enter accepts an explicitly highlighted item, Escape closes the list before closing the expanded editor. Tab moves focus. Allow touch selection, announce the focused option and avoid interrupting text composition. Plain typing must still work with suggestions dismissed.
+
+**Later visual editor, excluded from the first build** — A selected simple rule could show grouped Spacing, Type and Border controls beside **Edit CSS**. A change would replace only the selected declaration’s value in the source. Preserve comments, order, duplicate fallbacks, units and unsupported rules. When the target is ambiguous, jump to the source. Never maintain a second style model or regenerate a sheet from a form. App Builder already uses property controls and Event Text. Its object properties do not have to round-trip arbitrary CSS.
 
 ## Mock-up · a club site
 
@@ -64,10 +129,10 @@ Put **Classes** and **Just this part** before Box model. Show the opening tag an
 |---|---|
 | Basics | Keep existing controls. |
 | Components | Keep My components and its class label and count. Offer Copy class. |
-| Layout | Keep Box model and the same class information. |
-| Everything | Offer new site rules, page blocks, extra classes and inline CSS together, alongside Custom HTML. |
+| Layout | Add **Your CSS** for whole-site rules, **Find a class**, extra classes and **Write a rule**. Keep Box model. |
+| Everything | Add **This page only** and **Just this part** alongside Custom HTML. Keep all Layout features. |
 
-As today, sets filter new work. Existing CSS stays visible, editable, removable and exportable at every set. A locked lesson keeps its set. Typed HTML remains available. CSS does not inherit the AI restriction on lessons. Bringing classes and site rules forward to Layout would let a box-model lesson teach a real rule sooner, at the cost of another control before Custom HTML. Waiting lets us see if that lesson needs it.
+As today, sets filter new work. Existing CSS stays visible, editable, removable and exportable at every set. A locked lesson keeps its set. Typed HTML remains available. CSS does not inherit the AI restriction on lessons.
 
 ## Find the right class
 
@@ -102,7 +167,7 @@ Wait for a short pause like typed HTML. Give a line, highlight the relevant text
 | Unused class | “Nothing on Events uses .featured yet. It’s on Home.” For site rules check all pages. Offer Find or Add to selected part. |
 | Full rule in the part box | “Keep just the declarations here, or open Whole site to write a rule.” |
 
-Use class tokens, not a failed selector match. A hovered element need not be hovered now. Never delete unused rules. Keep incomplete edits as drafts. Show “Showing the last working version” during editing. After reopening, leave an invalid source off with a visible message if there is no working copy. Require repair or an explicit choice to omit a blocked draft before distribution. Never silently ship an older preview.
+Use class tokens, not a failed selector match. A hovered element need not be hovered now. Never delete unused rules. Keep incomplete edits as drafts. Show “Showing the last working version” during editing. After reopening, leave an invalid source off with a visible message if there is no working copy. Require repair or removal of a blocked draft before distribution. Never silently ship an older preview.
 
 ## Boundaries and recovery
 
@@ -117,7 +182,7 @@ Use class tokens, not a failed selector match. A hovered element need not be hov
 
 | Route | Suggested behaviour |
 |---|---|
-| Typed pages | Keep the editable HTML body exactly as typed. Whole site works as usual. This page offers the same CSS block without Add. Show the generated head in a separate read-only disclosure in Code, keeping body line numbers intact. Type classes and inline styles in HTML. Jump back to the relevant attribute. Existing body styles stay in source order and get the same checks. |
+| Typed pages | Keep the editable HTML body exactly as typed. Whole site works as usual. This page offers the same CSS block without Add. Use the existing generated head in Code. Keep check locations relative to the typed body. Type classes and inline styles in HTML. Jump back to the relevant attribute. Existing body styles stay in source order and get the same checks. |
 | Turn into parts | Copy page CSS to the new page. Preserve classes and inline declarations only where the emitted element is equivalent. Otherwise keep Custom HTML and explain. Leave the original untouched. |
 | Editing and Preview | Use the same ordered output at all widths. Both frame renderers currently install site CSS separately. Explicitly install page CSS after it, once, and preserve outer attributes when replacing an App with a placeholder. Refresh rules when changing pages, including back to one with no block. |
 | Share by link | Validate before rendering both read-only `#view=` and editable `#open=`. Keep the web-picture trust choice separate. CSS text can travel in the existing payload. Keep the 20,000-character check and existing file fallback for media, apps or long links. |
@@ -135,7 +200,7 @@ Use class tokens, not a failed selector match. A hovered element need not be hov
 | Page | Screens and their objects, no screen stylesheet | A page owns a head block. |
 | Part | Properties such as colour and visibility | Keep ordinary settings and add inline declarations. |
 | Classes and reuse | Named objects, instances and groups for shared actions | Use real HTML classes, including the existing My components class. |
-| Levels and Code | Custom HTML Embed at Level 4. Event Text describes the project. | Similar advanced entry point. Code shows actual exported source and attribution. |
+| Levels and Code | Custom HTML Embed at Level 4. Event Text describes the project. | Whole-site CSS starts one set earlier. Page and part CSS arrive in Everything. Code shows exported source and attribution. |
 | Feedback and conflicts | Text reader reports mistakes. Events change object properties. No general browser cascade inspector. | Similar line feedback plus CSS checks and an explanation per property. |
 | Typed content and Preview | A pasted HTML page runs inside a separate scripts-only sandbox. Run uses the app engine. | Typed bodies are site content. Keep page scripts off and reject CSS fetches independently. |
 | Share, Save and export | Uploaded Embed pages travel in ZIP and prevent ordinary link sharing. Standalone export includes a player. | Small CSS can travel by link or JSON. Export ordinary website files. |
@@ -146,8 +211,58 @@ Use class tokens, not a failed selector match. A hovered element need not be hov
 
 Keep class names stable, case-sensitive and available to a future picker. Distinguish a target such as `.club-banner` from a state such as `.is-open`. Allow a rule for a class with no initial uses. Later count event references separately and keep temporary classes out of the saved starting state. No Behaviour tab or script work here.
 
+## Implementation checklist
+
+**Suggested order after approval.** Paths below are relative to `site-builder/src/`. Start each step with a failing example. Each step is a checkpoint on the branch. Release only when all routes agree. No changes to App Builder, lessons, shared engine or workflows are needed for this plan.
+
+| Step | Read or change first | Done when |
+|---|---|---|
+| 1. Project data | `core/tree.js`, `core/pages.js`, `core/components.js`, `core/file.js`, `site-file.js`, `state.js` | Old projects open. All four fields below survive save, undo, duplication, templates and shared parts. Existing generated output stays identical without custom CSS. |
+| 2. Safety before rendering | New DOM-free CSS analysis in `core/`, existing `core/check.js` and `core/contain.js` for context. Read **Boundaries and recovery**. | Parser returns diagnostics and source ranges. Unsupported inputs stay inert at every entry point. Prove no outside requests before connecting editors. |
+| 3. Generate and display | `core/generate.js`, `ui/preview.js`, `view-page.js`, `ui/templates.js`, `ui/code.js` | Use fixture projects for all three scopes. Match actual files, source attribution and computed results. Exercise the thumbnail path before showing imported text. |
+| 4. Layout | `core/levels.js`, `ui/props.js`, `ui/panels.js`, `ui/code.js`, `style.css`, `app.js` | Complete both heading tasks above with keyboard and pointer. Include suggestions, swatches, checks, class lookup, expansion and recovery. |
+| 5. Everything | `ui/outline.js`, Add menu, `ui/props.js`, `ui/write.js`, `ui/typed-outline.js`, `core/html-to-parts.js` | One page block, inline editing and typed routes work. Complete the club example including “Why purple?” and the honest fallback. |
+| 6. Portable projects | `core/share-link.js`, `ui/share.js`, `ui/files.js`, `core/site-text.js`, `core/site-text-read.js`, `core/ai-prompt.js`, `ui/ai-window.js` | Test both links, offline download and the text fixture below. Invalid imports leave current work untouched. Review all generated previews. |
+| 7. Handover | Tests, README, HANDOFF, ROADMAP and this plan | Run release checks below. Record evidence, screenshots, remaining gaps and exact branch commit. Wait for authorisation before merging. |
+
+### Data and rendering decisions for the implementer
+
+- Suggested optional fields are `project.customCss` (rules), `page.customCss` (rules), `node.props.classes` (ordered array of extra tokens) and `node.props.inlineCss` (declarations). Absent page field means no block. An empty string keeps a newly added block selectable until removed. Emit no empty style tags. Generated and component classes remain derived. Never store a leading dot in the class list.
+- `readProject` rebuilds props for both normal nodes and saved component templates. Cover both paths, typed pages, shared roots and `packed`. Keep raw CSS as plain text, separate from look variables. `state.css` already holds status text. Use `commit()` keyed by project, scope and target for a typing burst. Separate targets and explicit actions must undo separately.
+- Derive safe output, issue ranges and class uses from the same snapshot. Map authored spans back to scope, page or node and source offsets. Keep these maps, the last valid preview and Pause out of saves. Never reuse last-good text across projects, pages, targets or undo branches. Check immediately before sharing or exporting. For the first release prefer blocking distribution of unsafe drafts with **Go to line**. Save remains available.
+- Keep the page block outside the body tree. Represent it as a selectable Outline row with no move, indent, copy-part or drop actions. When a block exists, change Add to Open page CSS. Escape each attribute value when building the part’s actual opening tag. Test plain images, credited figures, shared navigation, App placeholders and real frames separately.
+- Both link and editing renderers manage their own style elements. Keep builder-only placeholder rules out of source attribution. `pagePicture` also creates documents for AI previews, lesson examples and template thumbnails. Apply the same safety policy there, including safe embedding of site CSS into HTML. A sandbox alone cannot enforce offline CSS.
+- Keep CSS options independently gated by set. Avoid a second AI entry point or changing the set when opening a saved project. In a lower set, allow editing existing sources without offering new scopes.
+
+### Proposed Create with text fixture
+
+The outer fence below is just for this document. Each inner CSS fence belongs to the preceding Site or Page heading. Indented part settings come immediately after their part, before child parts. Use a longer enclosing fence in prompts where necessary.
+
+~~~~text
+# Site Chess club
+```css
+.featured { color: purple; }
+```
+# Page Home
+- Heading 1: Chess club
+  - classes: featured
+# Page Events
+```css
+.featured { color: green; }
+```
+- Heading 1: Friday tournament
+  - classes: featured
+  - inline-css: color: teal;
+~~~~
+
+Expected colours are purple on Home and teal on Events. Removing the inline value reveals green. Reserve the two indented setting names. For multiline inline declarations use an indented fenced block after an empty `- inline-css:` line. Preserve blank lines and indentation relative to the fence. Test the reader and writer in both directions, including a missing fence and a CSS line resembling a Markdown heading. Existing templates need no new fields.
+
+### Verification after implementation
+
+From `site-builder/`, run `npm test`, then `npm run build` before browser checks. Run focused tests alongside the existing levels, components, panels, typing, HTML conversion, web pictures, embed and sharing tests. Finish with `npm run test:browser`. Use the repo’s current browser setup. Rebuild the generated index from source only. Check the diff and conflict markers, push the branch and verify full GitHub results on that exact commit. Never use these future instructions as authority to publish.
+
 ## Checks before any future release
 
 Try two pages and three banners from the mock-up. Remove the inline value, switch pages, change Style, rename and detach. Compare computed values in editing, Preview, both link modes and the offline export. Include specificity, importance, inherited colour, shorthand, identical values and a phone-only rule. Test typed conversion, shared parts, hidden parts, restrictive sets, keyboard navigation, narrow panels, undo, old saves, ZIP and text round trips. Intercept requests with web pictures off and enabled. Test escaped imports, image functions, pasted HTML styles and broken delimiters. Require zero CSS-initiated outside requests and unchanged builder controls.
 
-**Evidence for this draft.** Fresh clone at `b42b7ad`. Checked the existing UI in Chromium at 1366 × 650. Read Site Builder’s levels, components, generation, HTML conversion, text reader, Code, Settings, Preview and link viewer, plus App Builder’s project, component UI, text, Embed and sharing documentation. The later Report a problem changes on main do not move these controls. Proposed behaviour has not been built or tested.
+**Evidence for the original draft.** Fresh clone at `b42b7ad`. Checked the existing UI in Chromium at 1366 × 650. Read Site Builder’s levels, components, generation, HTML conversion, text reader, Code, Settings, Preview and link viewer, plus App Builder’s project, component UI, text, Embed and sharing documentation. The later Report a problem changes on main do not move these controls. Proposed behaviour has not been built or tested.
