@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 24 Dec 2026, 9:48 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 24 Dec 2026, 10:27 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -16,9 +16,9 @@ On `main`: Site Builder 0.45.0, App Builder 2.10.0.
 |---|---|---|---|
 | **Edit in App Builder** (Gemini, same chat as Replace) | **Edit in App Builder** merged (0.44.0). Nothing in progress; all 3 steps of `plans/edit-an-app-plan.md` are merged | | **Edit in App Builder** (`#open=` link, new tab) and **Download to edit** (`.app.json` for apps with media/embeds/too large) in `src/ui/app-field.js` and `src/core/apps.js`; also fixes `readAppZip` `mediaFiles` paths in `src/ui/app-upload.js`. Full branch CI passed (run 51396444599) |
 | **Your own CSS** (ChatGPT, finished) | Release 1 of 3 merged and live (0.45.0, `f93bdea`); whole-site CSS in Layout. Full branch and main CI passed (214 unit and 202 browser tests each). | | Live rule, share link, export and opening a v11 save checked. Saved format v12. Release 2 (page/part CSS and Why purple?) is not started and follows Show more (agreed); release 3 (CSS in Create with text / AI) follows the site and app prompt. |
-| **Show more** (ChatGPT) | Being built from `plans/show-more-part-plan.md`: in Basics, holding several simple parts (agreed) | `site-builder-show-more` | A new part, so it changes the text reader, prompt and Turn into parts a little. It leaves `ai-window.js` alone |
+| **Show more** (ChatGPT) | Built as 0.46.0, and passes all GitHub's tests (`d5c94aa`). **Waiting for Matthew:** a yes to merge. Goes first | `site-builder-show-more` | A new part. Changes the saved file format to version 13, and the text reader and prompt a little |
 | **Page events, app messages** (ChatGPT, finished) | Plans only: `plans/events-plan.md`, `plans/app-messages-plan.md`. Nothing is approved to build | | *Suggested:* both wait for the trial |
-| **One prompt for a site with an app** (Gemini) | Part 3 of `plans/site-and-app-ai-plan.md`. The mock-up and choices are with Gemini to build | `site-builder-app-prompt` | Changes `ai-window.js` and adds `app-ai.js`, loaded only when needed. Goes before CSS release 3 |
+| **One prompt for a site with an app** (Gemini) | Built. One browser test failed, and a fix is being tested on GitHub (`cf0b30c`). It also says 0.46.0, so it takes the next number after Show more | `site-builder-app-prompt` | Changes `ai-window.js` and adds `app-ai.js`, loaded only when needed. Clashes a little with Show more in `ai-prompt.js`. Goes second, before CSS release 3 |
 | **Online data for App Builder** (not started; for a new Claude chat) | A table that reads a Google Sheet. The brief is at the top of `app-builder/plans/online-data-plan.md` | `app-builder-online-data` | Will change the shared `event-core/runtime.js` a little |
 | **Put your site online** (not started; for a new Claude chat) | One new page, `site-builder/publish.html`. The brief is in `plans/publish-guide-plan.md` | `site-builder-publish-guide` | One new file. Links to it come later |
 | **Lesson audit** (ChatGPT) | Finished: 0.40.3 live, full branch and main CI passed (200 unit and 192 browser tests each). Tutorial corrections published and live lessons 2, 3 and 6 checked (16/16 ticks). | | Run 51327124532 on main; tutorials from c63103e via run 51329150094. Report a problem can proceed. |
@@ -45,6 +45,7 @@ Report a problem is included in releases 0.43.0 and 2.10.0.
 **Later:** ChatGPT takes over lesson building from Claude. Its notes are up to date.
 
 ## Loose ends
+- **Show more:** two in a row sit close together, which matters for FAQs. A small gap would help. Not urgent.
 - A status message can cover the guide label on a typed page. Not fixing it in the width release.
 - **App Builder 2.9.6's AI window:** merged on its tests. Matthew hasn't tried it himself yet, and will another time. Not urgent.
 - **App Builder lessons:** the words for its new top bar are on `app-builder-top-bar-words` in waypoints-tutorials. They go in with a newer copy of App Builder, which means recording its clips again.

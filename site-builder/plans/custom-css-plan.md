@@ -14,6 +14,22 @@
 
 Push after each working piece; run focused local tests and leave full tests to GitHub. If a step is substantially harder than planned, stop and report rather than work around it.
 
+## Brief for release 2 (orchestrator, 24 Dec 2026)
+Matthew has agreed that release 2 comes after **Show more** merges. Check that it's on `main` before you start.
+
+**Build release 2 only:** **This page only**, **Just this part**, and the **Why purple?** explanation, all in Everything. Release 3 (AI text) and the visual controls stay out.
+
+- Work on a new branch, `site-builder-css-release-2`, from `main`. Push when you start, after each piece, and when you stop to ask something.
+- **Settle "which rule wins" early.** The visual controls will need to ask the same question later, so keep it in `src/core/`, apart from the screen. When it can't
+  tell which rule won, it says so and never guesses.
+- **The same rules as release 1:** what loads from outside is blocked, and anything unfinished or misspelt gets advice and never blocks. Typed pages and Custom HTML
+  keep working exactly as they do now.
+- **Leave `ai-window.js` and the AI prompt alone.** Another chat is changing them on `site-builder-app-prompt`.
+- Sites that don't use the new places must export exactly as they do now, and older saved sites must still open.
+- Run only the tests you need yourself, and let GitHub run the full set. Take the next free version number.
+
+**When GitHub's full run passes,** send Matthew two screenshots and three things to try. Don't merge until he says so.
+
 ## Agreed direction after discussion
 
 1. Follow the HTML teaching sequence. Write a small piece of real CSS, see its effect, then learn to reuse it. Existing Style and My components controls stay available throughout their current sets.
