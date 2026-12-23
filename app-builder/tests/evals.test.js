@@ -103,6 +103,14 @@ test('saved replies: ChatGPT, with the app picked out of a reply that also has a
   assert.deepEqual(repair.errors, []); assert.equal(repair.ok, false); assert.match(repair.runtimeErrors[0], /BorrowItems shows a whole row, "Hammer, Home repairs"/);
 });
 
+test('saved replies: ChatGPT with the new prompt reads first time, and what still stops it being usable is found', () => {
+  for (const run of ['run6-chatgpt', 'run6-chatgpt-repair']) {
+    const r = byId(gradeFolder(path.join(REPLIES, run))).sponsorship;
+    assert.deepEqual(r.errors, [], run); assert.equal(r.ok, false, run);
+    assert.match(r.runtimeErrors[0], /^This Else is empty/); assert.ok(r.runtimeErrors.some((m) => /^RemoveSponsorBtn can't be reached/.test(m)), run);
+  }
+});
+
 test('agent prompt Node route: the bundled checker verifies points and reset', () => {
   const checker = fileURLToPath(new URL('../checker.mjs', import.meta.url));
   const reply = path.join(REPLIES, 'run4-codex-agent', 'score-functions.md');

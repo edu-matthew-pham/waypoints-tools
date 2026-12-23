@@ -78,7 +78,8 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     '- `Toggle.on` can only be set to literal `true` or `false` (not a variable — use `### var == true` / `### Else`). Tables, Lists, Cards, and Charts bound with `shows: TableName` update automatically whenever the data changes (never assign `Table.shows = ...`; to show different things, use one table and Filter, or show one list and change what is in it).',
     '- What people type is text, even digits. Turn it into a number before any maths or comparing: `float(PriceIn.text) * 2`, `int(AgeIn.text) >= 12`. `+` only adds numbers: put values into words with `{...}`, never `"Total: " + total`.',
     '- Loops (`For each row in Tasks`, `For each item in Names`, `Repeat 3 times`) are headings (`### For each row in Tasks`), never `- ` lines. Inside one, use `row` or `item`, and `index`. What happens after the loop needs its own heading at the same level, such as `### Always`.',
-    '- When an object shows a table, `TaskCards.clickedItem` is the whole row: use one column, `TaskCards.clickedItem.title`. When it shows a list, `clickedItem` is the item itself.',
+    '- When an object shows a table, `TaskCards.clickedItem` is the whole row: use one column, `TaskCards.clickedItem.title`. When it shows a list, `clickedItem` is the item itself. Its position is `TaskCards.clickedIndex` (plain `index` is only for loops).',
+    '- A choice inside an Else goes one step deeper, with one more #: `### Else`, then `#### Score > 10` and `#### Else` under it. A heading at the same level as the Else is not inside it, and runs every time. Never leave an Else empty.',
     ...(allow.ids.includes('synth') ? ['- Synth `Play note` takes a **MIDI note number** (e.g. `60` = Middle C, `72` = C5), NOT a note name string like `"C5"`.'] : []),
     ...(allowEmbed ? ['- Embed bridge: in App Builder events, read the latest received value as `EmbedName.<messageName>` (e.g. `Sim.period`, never `Sim.value`). Inside the Embed HTML, send values with `parent.postMessage({ name: "period", value: 2.01 }, "*")` and listen with `window.addEventListener("message", e => { if (e.data?.name === "gravity") ... })`.'] : []),
     '- Expressions use `{...}` inside quoted strings (e.g. `"Total: {count(Tasks)}"`), 0-based indexing (`Tasks[0].title`), `if(cond, a, b)`, `count(...)`, `sum(table, "field")`, `indexOf(list, val)`, `round(...)`, `random(a, b)`, `today()`, `time()`.',
@@ -158,7 +159,7 @@ export function buildCreatePrompt({
     '- Use `container` (row/column) and `tabs` to lay out screens cleanly without overlapping elements.',
     '- Write a short purpose comment as a standalone `// comment` line before the first event in each screen and function that has events, and before each group of related top-level events. In a screen, declare its objects first. Explain why the events are there. Keep comments above whole events, outside sub-events.',
     '- Every variable, list, table, object, and screen referenced in events MUST be declared in the `# App` or `# Screen` section.',
-    '- Label every text box. Only show messages about things the app can do (no "remove one first" without a way to remove one). In a column, the heights, gaps and padding must fit inside the container, so nothing is cut off.',
+    '- Label every text box. Only show messages about things the app can do (no "remove one first" without a way to remove one). Give every column Container and Tabs `scroll: yes`, so nothing is cut off when its contents are taller than it is.',
     '- Declare only the variables, lists and tables the events use.',
     '- Use ONLY the exact condition and action forms listed below — do not invent new block names or JavaScript syntax.',
   ];
@@ -182,7 +183,7 @@ export function buildCreatePrompt({
     ? []
     : [
         '',
-        '## Short example (its lines are patterns to copy: typed text into a number, words with {...}, Filter, a clicked row\'s column, a loop, a function, Else)',
+        '## Short example (its lines are patterns to copy: typed text into a number, words with {...}, Filter, a clicked row\'s column and position, a loop, a function, and a choice inside an Else)',
         '```markdown',
         '# App Study Plan',
         '',
@@ -200,7 +201,7 @@ export function buildCreatePrompt({
         '',
         '# Screen Home',
         '',
-        '- Nav: tabs; x: 16; y: 16; width: 358; height: 660; tabs: "Tasks, Add"; value: "Tasks"; layout: "column"; gap: 10; padding: 12',
+        '- Nav: tabs; x: 16; y: 16; width: 358; height: 660; tabs: "Tasks, Add"; value: "Tasks"; layout: "column"; gap: 10; padding: 12; scroll: yes',
         '- Summary: text ""; width: 330; height: 28; in: Nav; tab: "Tasks"',
         '- PrioView: dropdown; width: 330; height: 42; options: "All, High, Low"; value: "All"; in: Nav; tab: "Tasks"',
         '- TaskCards: cards; width: 330; height: 230; shows: Tasks; titleField: "title"; bodyField: "minutes"; layout: "stack"; in: Nav; tab: "Tasks"',
@@ -226,12 +227,19 @@ export function buildCreatePrompt({
         '### Else',
         '- Filter TaskCards: "priority" == PrioView.value',
         '',
-        '// Keep today\'s list to task names, with no doubles.',
+        '// Keep today\'s list short: task names, with no doubles.',
         '## TaskCards item clicked',
         '### Today contains TaskCards.clickedItem.title',
         '- Toast "That is already on today\'s list"',
         '### Else',
+        '#### count(Today) >= 3',
+        '- Toast "Three tasks are plenty for one day"',
+        '#### Else',
         '- Add TaskCards.clickedItem.title to Today',
+        '',
+        '// Tapping a task in today\'s list takes it off again.',
+        '## TodayList item clicked',
+        '- Remove Today[TodayList.clickedIndex]',
         '',
         '// Things take longer than we think.',
         '## LongerBtn clicked',
@@ -334,12 +342,14 @@ export function formatErrorsForAi(errors = [], notes = []) {
   return lines.join('\n');
 }
 
+const short = (text) => { const t = String(text || '').trim(); return t.length > 80 ? t.slice(0, 77) + '…' : t; };
+
 // The same, for what broke when the app was tried (core/try-app.js); each has the line of the event that was running
 export function formatProblemsForAi(problems = []) {
   return [
     'App Builder could read this app, but something broke when it was used. Please fix it and return the full corrected Event Text:',
     '',
-    ...problems.map((p) => `- ${p.line ? `Line ${p.line}: \`${String(p.text || '').trim()}\` — w` : 'W'}hen ${p.did}: ${p.message}`),
+    ...problems.map((p) => `- ${p.line ? `Line ${p.line}: \`${short(p.text)}\` — ` : ''}${p.did ? `${p.line ? 'when' : 'When'} ${p.did}: ` : ''}${p.message}`),
     '',
     'Check the rest of the app for the same mistakes.',
   ].join('\n');
