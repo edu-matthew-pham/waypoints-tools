@@ -26,7 +26,7 @@ this file to `main`. Pull first.
 4. **Lesson 1's fixes,** then the lessons that go with them. Then one publish of the tutorials, when Matthew says so.
 5. ~~Tips (0.36.0).~~ Merged 23 Dec.
 6. *Suggested, whichever is ready first:* sharing by link, HTML to parts. Each needs his yes.
-7. *Suggested:* the site and app AI plan. Parts 1 and 2 any time. Part 3 after HTML to parts, as both change Settings.
+7. *Suggested:* the site and app AI plan. ~~Part 2 (0.36.1)~~ merged 23 Dec. Part 1 any time; Part 3 after HTML to parts, as both change Settings.
 
 Whoever merges next takes the next version number.
 
@@ -43,6 +43,7 @@ Whoever merges next takes the next version number.
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again.
 
 ## Merged lately
+- **0.36.1:** AI text reader and prompt improvements (part 2 of `plans/site-and-app-ai-plan.md`): `Image: hills: words`, Navbar error message, duplicate-footer note, and prompt rules.
 - **0.36.0:** Accessibility tips under Outline and in Settings, hidden in lessons unless `tips: true`, with a toggle in **Options**.
 - **0.35.0:** Create with text / AI.
 - **0.34.0:** the top bar. New, Open and Recent are in **File**, easier reading is in **Options**, and Parts is in the bar.

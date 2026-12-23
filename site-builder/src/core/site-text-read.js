@@ -101,20 +101,28 @@ export function readSiteText(text) {
   // One part: its type and settings, or nothing if it has a mistake
   function part(what, parent, wrong, node) {
     if (parent?.type === 'list') return { type: 'item', props: { text: what } };
-    const cut = /:(\s|$)/.exec(what), words = cut ? what.slice(cut.index + 1).trim() : '';
+    const cut = /:(\s|$)/.exec(what);
+    let words = cut ? what.slice(cut.index + 1).trim() : '';
     let head = (cut ? what.slice(0, cut.index) : what).trim(), href = '';
     const go = /^(link|button)\s+to\s+(.+)$/i.exec(head); if (go) [, head, href] = go;
     const [first, ...settings] = head.split(/\s*,\s*/).filter(Boolean), lower = low(first || ''), name = Object.keys(NAMES).filter((n) => lower === n || lower.startsWith(n + ' ')).sort((a, b) => b.length - a.length)[0], type = NAMES[name];
     const labels = Object.keys(FORMS).filter((t) => t !== 'item').map((t) => TYPES[t].label);
     if (!type) return wrong(`There’s no part called ${(first || 'that').split(/ to /i)[0].slice(0, 30)}.${meant(first?.split(' ')[0] || '', labels) || meant(first || '', labels) || ' If these are words, start with - Paragraph: or - Heading 2:'}`);
-    const { label, fields } = TYPES[type], form = FORMS[type], rest = first.slice(name.length).trim();
+    const { label, fields } = TYPES[type], form = FORMS[type];
+    let rest = first.slice(name.length).trim();
+    if (type === 'image' && !rest && words) {
+      const m = /^([^:,]+)((?:\s*,\s*[^:]+)*):(?:\s*(.*))?$/.exec(words);
+      if (m) { rest = m[1].trim(); settings.push(...m[2].split(/\s*,\s*/).filter(Boolean)); words = (m[3] || '').trim(); }
+    }
     if (!form) return wrong(`${label} can’t be made from text yet. Leave it out, and add it afterwards.`);
     if (type === 'item') return wrong('A list item is only its words, under a List line.');
     if (type === 'navbar' && place !== 'every page') return wrong('The navbar is on every page, so it goes under # Every page.');
     if (place === 'every page' && !parent && !['navbar', 'footer'].includes(type)) return wrong('Only a Navbar and a Footer go under # Every page.');
     const why = type !== 'navbar' && whyNot(parent ? parent.type : 'page', type); if (why) return wrong(why);
     const props = structuredClone(TYPES[type].start().props); for (const f of fields) if (f.kind === 'anchor' || f.kind === 'tick') props[f.name] = '';
-    if (form.words) props[form.words] = words; else if (words) return wrong(`A ${label.toLowerCase()} has no words of its own. Put them inside it, such as - Paragraph: ${words.slice(0, 40)}`);
+    if (form.words) props[form.words] = words; else if (words) return wrong(type === 'navbar'
+      ? 'A navbar makes its own menu from your pages, so leave out the words after it: write - Navbar or - Navbar, site name first.'
+      : `A ${label.toLowerCase()} has no words of its own. Put them inside it, such as - Paragraph: ${words.slice(0, 40)}`);
     if (type === 'heading') { if (!/^[123]$/.test(rest)) return wrong('Say which level: Heading 1, 2 or 3.'); props.level = rest; }
     else if (type === 'image') { const p = low(rest).replace(/\.svg$/, ''); if (!Object.hasOwn(PICTURES, p)) return wrong(`${rest ? `There’s no picture called ${rest.slice(0, 30)}.` : 'Say which picture.'}${rest && near(rest, Object.keys(PICTURES)) ? meant(rest, Object.keys(PICTURES)) : ' ' + oneOf(Object.keys(PICTURES))}`); props.picture = p; }
     else if (form.says === 'href') { if (!href) return wrong(`Say where it goes: - ${label} to about.html: ${words || 'About us'}`); props.href = href; links.push({ node, href, page }); }
@@ -145,6 +153,13 @@ export function readSiteText(text) {
   for (const { node, href, page: p } of links) {
     const why = lineOf.has(node.id) && followLink(project, project.pages[raw.pages.indexOf(p)] || project.pages[0], href).why;
     if (why) notes.push({ ...lineOf.get(node.id), message: `This link won’t work yet. ${why}` });
+  }
+  if (raw.footer) {
+    for (const p of raw.pages) {
+      for (const own of p.children.filter((n) => n.type === 'footer' && lineOf.has(n.id))) {
+        notes.push({ ...lineOf.get(own.id), message: 'This page has its own footer as well as the shared footer under # Every page. Remove one so the page doesn’t end with two footers.' });
+      }
+    }
   }
   return { project, errors, notes: notes.sort((a, b) => a.line - b.line) };
 }
