@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 23 Dec 2026, 4:12 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 23 Dec 2026, 5:10 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -9,41 +9,45 @@ something that's about to move. The code and `HANDOFF.md` say what's there today
 this file to `main`. Pull first.
 
 ## Who's changing what
+Live now: Site Builder 0.39.1, App Builder 2.9.4.
+
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
-| **Lesson review** (Claude) | Merged (0.39.0), with all six lessons. Nothing in progress | | Checks, guide places and plans for lessons (`lesson-checks.js`, `lesson-guide.js`, `lesson-card.js`). After the last step the panel lists unfinished ones. **Home** and **End** use the whole line in the code. **Writing a lesson?** Check it with T28 in waypoints-tutorials' `roadmap/rules.md` |
-| **AI and text** (Claude) | The site and app AI plan (`plans/site-and-app-ai-plan.md`): part 1 is merged (up to App Builder 2.9.4). The App Builder prompt isn't being improved any more: the target is an app that works after one **Copy errors for AI**, which hasn't been tested yet. Part 3 waits for Matthew. **In progress:** App Builder's **Read it** finds what's cut off (App Builder 2.9.5, branch `app-builder-layout-check`, no Site Builder files), not merged. **Next:** changing an app that's in a site (`plans/edit-an-app-plan.md`), step 2 (Replace), not started. It will move the App part's settings from `props.js` to `src/ui/app-field.js` | | **Templates is in a Create menu** when Parts is at Everything, outside lessons. In a lesson it's a button. Browser tests reach the menus with `tests/browser/top-bar.mjs` |
-| **HTML to parts** (Gemini, was levels) | **Turn into parts** merged (0.37.0). Nothing in progress | | Button in typed page settings (`props.js`), summary note (`convert-note.js`), one-step Undo, hidden in lessons unless `turnIntoParts: true` |
-| **Tips** (Gemini, was Safari) | **Accessibility tips** merged (0.36.0). Nothing in progress | | Foldable strip under Outline (focuses matching Settings box on click/Enter) + inline line in Settings, hidden in lessons unless `tips: true`, toggle in Options |
-| **Ticks for *What's inside a component?*** (paused) | Done, not merged | `site-builder-lessons-2-4-ticks` in waypoints-tutorials | Lessons are being redesigned. Read `roadmap/site-builder-lesson-review.md` there before writing or changing one |
-| **Share by link** (Gemini, was lessons) | **Share by link** merged (0.38.0). Nothing in progress | | **Export website is in the Share menu** (`fromShare` in `top-bar.mjs`). `#view=` opens a sandboxed view-only page; `#open=` opens an editable copy (moving prior work to Recent) |
-| **App Builder's top bar** (Gemini) | Merged (App Builder 2.9.2). Nothing in progress | `app-builder-top-bar-words` in waypoints-tutorials, not merged | New, Open and Recent are in **File**. **⋯ More** is gone. Lesson pages use an older copy of App Builder, so the lesson words change when that copy does |
-| **Pictures from the web** (Gemini, new) | Being built. Matthew has agreed to its plan | Its own | Adds **Find a picture online** to **Choose image**. The lesson review has merged its changes to `write.js`, where **Choose image** sits beside the code |
+| **AI and text** (Claude) | App Builder's **AI** window: finding what's cut off (2.9.5), then a window where people only type an idea, with every extension in the prompt (2.9.6). Both pushed, not merged. **Next:** Replace, step 2 of `plans/edit-an-app-plan.md` | `app-builder-layout-check`, `app-builder-simple-ai-window` | Replace will move the App part's settings from `props.js` to `src/ui/app-field.js`. The App Builder prompt isn't being tuned any more (`plans/site-and-app-ai-plan.md`) |
+| **Pictures from the web** (Gemini) | Built, not merged. Matthew agreed to its plan | `site-builder-web-pictures` | Adds **Find a picture online** to **Choose image**. It says 0.39.0, which is taken, so it needs `main` and the next number |
+| **Lesson audit** (ChatGPT) | Plan first, then a script that checks every lesson can be done. Clips later, after Matthew sees a sample | `site-builder-lesson-audit` | New files only. It doesn't edit lessons |
+| **Using it as a person would** (ChatGPT) | Testing the features together. Report only, no fixes: `plans/site-builder-test-report-4.md` | Its own | The orchestrator shares out what it finds |
+| **Report a problem** (ChatGPT) | Both tools, sent to a Google Form. Tests and a mock-up first (`plans/report-a-problem-plan.md`) | Its own | Adds a line to **Options** in both tools, and small changes to both `app.js` files |
 
-## Merge order
-1. ~~Lesson 1's tool changes (0.33.0), then its lessons.~~ Merged 23 Dec.
-2. ~~The top bar (0.34.0), then the words "Press **New**" in the other three lessons.~~ Merged 23 Dec.
-3. ~~Create with text / AI (0.35.0).~~ Merged 23 Dec.
-4. ~~Lesson 1's fixes (0.36.2), then the lessons that go with them.~~ Merged 23 Dec. The tutorials were published and checked the same day.
-5. ~~Tips (0.36.0).~~ Merged 23 Dec.
-6. ~~Turn into parts (0.37.0). Share by link (0.38.0).~~ Merged 23 Dec.
-7. *Suggested:* the later lessons' tool changes (`site-builder-lesson-3`), then pictures from the web. Whichever is ready first.
-8. *Suggested:* the site and app AI plan. ~~Part 2 (0.36.1)~~ merged 23 Dec, and so is part 1. Part 3 waits for Matthew, and for a test of the new target. When it starts, only pictures is also changing Settings.
+**Finished, nothing in progress:** the lesson review (Claude), and tips, sharing by link, Turn into parts and App Builder's top bar (Gemini). How each works is in `HANDOFF.md`.
 
-Whoever merges next takes the next version number.
+**Writing a lesson?** Start with *Guide for lessons* and *Before Matthew sees a lesson* in waypoints-tutorials' `roadmap/site-builder-lesson-review.md`, and T28 in `roadmap/rules.md`.
 
-**Agreed, not started:** bigger apps in a page (`plans/app-size-plan.md`), after pictures from the web.
+## What's next
+Suggested by the orchestrator unless it says agreed. Whoever merges next takes the next version number.
+1. **App Builder 2.9.5, then 2.9.6,** once Matthew has seen them.
+2. **Pictures from the web,** then **Replace** and **Edit** for an app in a site, as they change the same settings.
+3. **Fix what the testing finds,** before any big new feature.
+4. **Bigger apps in a page** (agreed, `plans/app-size-plan.md`), after pictures and Replace.
+5. **Before a trial:** Report a problem, a one-page guide for testers, a page for teachers, and a try on a real iPad and in Safari. Matthew wants adults to try the AI workflow as well as learners trying the lessons.
+6. **Waiting for the trial to show it's needed:** one prompt for a site and app (part 3 of the AI plan), the Behaviour tab, folders, Google Drive.
 
-**Later:** Report a problem, in both tools, before a trial with other teachers (`plans/report-a-problem-plan.md`).
+**Later:** ChatGPT takes over lesson building and the AI workflow from Claude, each at a natural break, with its notes brought up to date first.
+
+## Loose ends
+- **Next publish of the tutorials:** one clearer line in *Improve a page*. Not urgent.
+- **App Builder lessons:** the words for its new top bar are on `app-builder-top-bar-words` in waypoints-tutorials. They go in with a newer copy of App Builder, which means recording its clips again.
+- **Old branches that can go,** once Matthew agrees: `chatgpt-check`, `site-builder-guide`, and `site-builder-lessons-2-4-ticks` in waypoints-tutorials (replaced by the rebuilt lessons).
+- **A setting for Matthew:** in this repo's Settings › Pages, set Source to **GitHub Actions**, then check the custom domain is still there.
 
 ## Files that more than one chat is changing
 | File | Who |
 |---|---|
-| `src/app.js`, `src/style.css` | The Lesson 1 chat, and perhaps pictures from the web |
-| `src/ui/write.js` | The Lesson 1 chat, and pictures from the web |
-| `src/ui/props.js` | Pictures from the web, and the site and app AI plan (part 3) |
+| `src/ui/props.js` | Pictures from the web, then Replace |
+| `src/app.js` in both tools | Report a problem |
+| `app-builder/index.html` (built) | The two AI window branches, then Report a problem |
 
-Whoever merges second brings in `main`, rebuilds `index.html`, and tests again.
+Whoever merges second brings in `main`, rebuilds `index.html`, and tests again. Check for leftover conflict markers before pushing: one got onto `main` on 23 December.
 
 ## Merged lately
 - **0.39.0:** for the lessons: a plan to work from, example pictures, unfinished steps listed at the end, and saying whose site it is when a learner's own isn't there. **Home** and **End** go to the ends of the whole line in the code.
