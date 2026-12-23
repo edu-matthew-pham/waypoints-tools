@@ -2,6 +2,7 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { fromShare } from './top-bar.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readZip } from '../../../shared/zip.js';
@@ -83,7 +84,7 @@ test('embed an App Builder .app.json, see placeholder in Edit, run live in Previ
     // Export website -> zip includes apps/app-player.js and apps/tap-counter/index.html
     const [dl] = await Promise.all([
       p.waitForEvent('download'),
-      p.locator('[data-do=export]').click(),
+      fromShare(p, 'export'),
     ]);
     const zipBytes = readFileSync(await dl.path());
     const entries = await readZip(new Uint8Array(zipBytes));

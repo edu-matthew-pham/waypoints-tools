@@ -33,6 +33,8 @@ export const PLACES = {
   'Copy a card': '.left:has(.tree [data-tag="article.card"][aria-selected=true]) [data-tool=copy]', // once a card's picked
   Preview: '[data-do=preview]', // it says Back to editing once they're there
   Save: '[data-do=save]',
+  Share: '[data-do=share]',
+  'Export website': '[data-do=export]',
   Style: '[data-do=look]',
   Looks: '.props .looks.style',
   'Code tab': '#panel-code',

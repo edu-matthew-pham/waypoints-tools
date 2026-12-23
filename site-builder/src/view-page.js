@@ -1,0 +1,133 @@
+// The read-only view for a shared link (index.html#view=…): shows the finished site full size in a sandboxed iframe
+// with no scripts, no forms sent, and no external fetches. A slim bar at the top always shows the site's name,
+// "Made with Site Builder", and a link to open an editable copy (#open=…). Never touches localStorage.
+import { h } from './ui/dom.js';
+import { linesToText, pageHtml, siteCss } from './core/generate.js';
+import { followLink } from './core/pages.js';
+import { PICTURES, pictureNamed } from './core/pictures.js';
+import { canShareByLink, decodeSite, shareUrls } from './core/share-link.js';
+
+const STYLE_ID = 'sb-view-style';
+const VIEW_CSS = `
+.sb-view-root { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr; background: #fff; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #1b2430; z-index: 1; }
+.sb-view-bar { display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: #f6f8fa; border-bottom: 1px solid #d0d7de; min-height: 44px; box-sizing: border-box; position: relative; z-index: 10; }
+.sb-view-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-view-credit { font-size: 13px; color: #57606a; white-space: nowrap; }
+.sb-view-spacer { flex: 1; }
+.sb-view-open { display: inline-block; padding: 6px 12px; border-radius: 6px; background: #1f6feb; color: #fff; text-decoration: none; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.sb-view-open:hover { background: #1a5cc8; }
+.sb-view-frame { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+.sb-view-note { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: min(92vw, 680px); padding: 10px 14px; border-radius: 8px; background: #1b2430; color: #fff; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.22); z-index: 20; }
+.sb-view-error { max-width: 480px; margin: 12vh auto 0; padding: 24px; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #1b2430; }
+.sb-view-error h1 { font-size: 22px; margin: 0 0 10px; }
+.sb-view-error p { margin: 0 0 14px; line-height: 1.5; }
+.sb-view-error .muted { color: #57606a; font-size: 13px; }
+`;
+
+const FRAME_SRCDOC = '<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob:; style-src \'unsafe-inline\'"><style></style></head><body></body></html>';
+
+function ensureStyles() {
+  if (document.getElementById(STYLE_ID)) return;
+  const s = document.createElement('style');
+  s.id = STYLE_ID;
+  s.textContent = VIEW_CSS;
+  document.head.append(s);
+}
+
+const builtinSrc = (id) => (id && PICTURES[id]?.svg ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PICTURES[id].svg) : '');
+
+export async function startView(code, { root = document.getElementById('app'), baseUrl = location.href } = {}) {
+  ensureStyles();
+  const cleanBase = new URL(baseUrl).origin + new URL(baseUrl).pathname;
+  let project;
+  try {
+    project = await decodeSite(code);
+    if (!canShareByLink(project)) throw new Error('This site has uploaded files that can’t open from a link.');
+  } catch (e) {
+    document.title = 'Site Builder: shared site';
+    root.replaceChildren(h('div', { class: 'sb-view-error', 'data-view-error': '1' },
+      h('h1', {}, 'This link doesn’t open a site'),
+      h('p', {}, 'It may have been cut short when it was copied. Ask for the link again.'),
+      h('p', { class: 'muted' }, String(e?.message || e)),
+      h('a', { class: 'sb-view-open', href: cleanBase }, 'Open Site Builder')));
+    return null;
+  }
+
+  const { open: openUrl } = shareUrls(baseUrl, code);
+  const nameEl = h('strong', { class: 'sb-view-name' }, project.name || 'Shared site');
+  const bar = h('header', { class: 'sb-view-bar', 'data-sb': 'view-bar' },
+    nameEl,
+    h('span', { class: 'sb-view-credit' }, 'Made with Site Builder'),
+    h('span', { class: 'sb-view-spacer' }),
+    h('a', { class: 'sb-view-open', 'data-sb': 'view-open-copy', href: openUrl }, 'Open a copy in Site Builder'));
+  const note = h('div', { class: 'sb-view-note', role: 'status', 'data-sb': 'view-note', hidden: true });
+  // allow-same-origin lets the viewer switch pages and intercept clicks; without allow-scripts, allow-forms,
+  // allow-popups or allow-top-navigation, nothing in the shared page can run scripts, submit forms or navigate away.
+  const frame = h('iframe', { class: 'sb-view-frame', 'data-sb': 'view-frame', title: `${project.name || 'Shared site'} preview`, sandbox: 'allow-same-origin', srcdoc: FRAME_SRCDOC });
+  const wrap = h('div', { class: 'sb-view-root' }, bar, frame, note);
+  root.replaceChildren(wrap);
+
+  let currentPage = project.pages[0], noteTimer = null;
+  const showNote = (text) => {
+    clearTimeout(noteTimer);
+    note.textContent = text;
+    note.hidden = !text;
+    if (text) noteTimer = setTimeout(() => { note.hidden = true; }, 6000);
+  };
+
+  const renderPage = (p, anchorId = '') => {
+    currentPage = p;
+    const doc = frame.contentDocument, styleEl = doc?.head?.querySelector('style');
+    if (!styleEl) return;
+    const parsed = new DOMParser().parseFromString(linesToText(pageHtml(p, project).lines), 'text/html');
+    // Remove anything that could try to run, frame, redirect, or change base URLs
+    parsed.querySelectorAll('script, iframe, frame, object, embed, link, meta, base').forEach((el) => el.remove());
+    for (const img of parsed.images) {
+      img.removeAttribute('srcset');
+      const src = builtinSrc(pictureNamed(img.getAttribute('src'), []));
+      if (src) img.setAttribute('src', src); else img.removeAttribute('src');
+    }
+    styleEl.textContent = linesToText(siteCss(project));
+    doc.body.replaceChildren(...[...parsed.body.childNodes].map((n) => doc.importNode(n, true)));
+    document.title = `${p.title || project.name || 'Site'} (made with Site Builder)`;
+    if (anchorId) doc.getElementById(anchorId)?.scrollIntoView();
+    else frame.contentWindow?.scrollTo(0, 0);
+  };
+
+  await new Promise((resolve) => {
+    const onLoad = () => {
+      const doc = frame.contentDocument;
+      doc.addEventListener('click', (e) => {
+        const a = e.target?.closest?.('a[href], area[href]');
+        if (a) {
+          e.preventDefault();
+          e.stopPropagation();
+          const to = followLink(project, currentPage, a.getAttribute('href'));
+          if (to.why) return showNote(to.why);
+          if (to.web) return showNote(`This link goes to ${to.web.slice(0, 120)} (external links don’t open here).`);
+          if (!to.page) return showNote(`Opens ${to.file} in the exported site.`);
+          if (to.page !== currentPage) renderPage(to.page, to.id || '');
+          else if (to.id) doc.getElementById(to.id)?.scrollIntoView();
+          else frame.contentWindow?.scrollTo(0, 0);
+          return;
+        }
+        const sub = e.target?.closest?.('button:not([type="button"]):not([type="reset"]), input[type="submit"]');
+        if (sub && sub.closest('form')) {
+          e.preventDefault();
+          e.stopPropagation();
+          showNote('Forms don’t send anywhere in a shared preview.');
+        }
+      }, true);
+      doc.addEventListener('submit', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        showNote('Forms don’t send anywhere in a shared preview.');
+      }, true);
+      renderPage(project.pages[0]);
+      resolve();
+    };
+    frame.addEventListener('load', onLoad, { once: true });
+  });
+
+  return { project, frame, bar };
+}

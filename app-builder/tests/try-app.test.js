@@ -82,7 +82,14 @@ test('something past the end of a box that doesn’t scroll is found, by its own
   assert.match(lookOver(row)[0].message, /^B can't be reached: it's past the side of Bar/);
 });
 
-test('index in a clicked event says which clickedIndex to use', () => {
+test('index in a clicked event says how to find the clicked row', () => {
   const r = tried('- variable pick = 0', '- list Names = ["Ana"]', '# Screen Home', '- NameList: list; shows: Names', '## NameList item clicked', '### Always', '- pick = index');
-  assert.match(said(r)[0], /For the row that was clicked, use NameList\.clickedIndex\./);
+  assert.match(said(r)[0], /For the row that was clicked, use indexOf\(Names, NameList\.clickedItem\)\./);
+});
+
+test('clickedIndex on a filtered list is pointed at, since it picks the wrong row; on a list that isn’t filtered it’s fine', () => {
+  const lines = (pick, filter = '- Filter Cards: "kind" == "B"') => ['- table Books: title, kind', '', '  | title | kind |', '  |---|---|', '  | One | A |', '  | Two | B |', '', '- variable chosen = -1', '# Screen Home', '- Only: button "Only B"', '- Cards: cards; shows: Books', '- Out: text ""', '## Only clicked', filter, '## Cards item clicked', `- chosen = ${pick}`, '- Out.text = "{Books[chosen].title}"'];
+  const read = app(...lines('Cards.clickedIndex')), [p, ...rest] = tryApp(read.project).problems;
+  assert.equal(rest.length, 0); assert.equal(read.lines[p.eventId].line, 16); assert.match(p.message, /use indexOf\(Books, Cards\.clickedItem\)/);
+  assert.deepEqual(tried(...lines('indexOf(Books, Cards.clickedItem)')).problems, []); assert.deepEqual(tried(...lines('Cards.clickedIndex', '- Out.text = "x"')).problems, []);
 });

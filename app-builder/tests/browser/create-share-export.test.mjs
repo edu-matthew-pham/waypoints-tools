@@ -154,6 +154,7 @@ test('an app that reads is tried before it says Ready: what broke is listed and 
   assert.equal(await p.textContent("[data-ab='paste-make']"), 'Make it anyway'); assert.equal(await p.isEnabled("[data-ab='paste-make']"), true);
   await p.click("[data-ab='paste-copy-errors']"); await p.waitForFunction(() => document.querySelector("[data-ab='paste-copy-errors']").textContent === 'Copied errors');
   assert.match(await p.evaluate(() => navigator.clipboard.readText()), /Line 6: `## Add clicked` — when I pressed Add/);
+  await p.fill("[data-ab='paste-text']", app('Laps.text * 2') + '- UpdateStats()\n'); await p.click("[data-ab='paste-read']"); assert.match(await p.textContent("[data-ab='paste-cut']"), /copied before it finished/);
   await p.fill("[data-ab='paste-text']", app('float(Laps.text) * 2')); assert.equal(await p.textContent("[data-ab='paste-make']"), 'Make the app');
   await p.click("[data-ab='paste-read']"); assert.match(await out(), /Ready: “Laps”/); assert.match(await p.textContent("[data-ab='paste-tried']"), /I pressed the button.*That doesn’t prove it does what you wanted/);
   assert.equal(await p.isVisible("[data-ab='paste-copy-errors']"), false);
