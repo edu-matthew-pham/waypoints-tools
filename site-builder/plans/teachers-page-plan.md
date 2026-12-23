@@ -2,8 +2,8 @@
 
 ## Where it's up to
 
-- **Done:** Read the Site Builder handoff and App Builder's teacher page. Outlined both pages.
-- **Now:** Check the six lessons and try the activities in Site Builder before drafting.
+- **Done:** Drafted and checked the teacher page, including screenshots from all six templates.
+- **Now:** Finish the tester page and record the browser checks.
 - **Questions:** Where should trial feedback go once Report a problem is ready? The tester page will mark that spot.
 
 ## Outline
