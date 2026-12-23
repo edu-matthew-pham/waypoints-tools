@@ -1,18 +1,38 @@
 // Create with text / AI: a prompt to copy into any AI chat, and a place to paste the reply. There's no AI in here. It's laid out
 // like App Builder's (app-builder/src/ui/ai-create-dialog.js), so knowing one is knowing the other. What's different: it asks who
 // the site is for, and draws each page small before the site is made, as text can read well and still be the wrong design.
+// Ticking "Include an app" lazy-loads app-ai.js?v=<VERSION> so unticked usage and single-file index.html stay fast and unchanged.
 import { h } from './dom.js';
 import { pagePicture, sizePictures } from './templates.js';
 import { COLOURS, STYLES } from '../core/looks.js';
 import { buildPrompt, errorsForAi } from '../core/ai-prompt.js';
 import { readSiteText } from '../core/site-text-read.js';
+import { appFrameHtml, withoutTyped } from '../core/apps.js';
+import { buildCombinedPrompt, combinedErrorsForAi, hasAppBlock, readCombinedReply } from '../core/site-app-ai.js';
+import { bytesToDataUrl } from '../../../shared/media.js';
+import { keep } from '../media.js';
 import { openMade, setView, state, theirs } from '../state.js';
+import { loadAppAi, loadAppPlayer } from './app-ai-loader.js';
+
+const APP_DEVICES = [
+  ['web', 'Web (800×600)'],
+  ['wide', 'Widescreen (1280×720)'],
+  ['phone', 'Phone (390×700)'],
+];
+const count = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const listed = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 
 let win, show;
 export function openAi() { win ||= build(); show(); }
 
 function build() {
   let site = null;
+  let combined = null;
+  let keptSite = null;
+  let keptApp = null;
+  let appAiRef = null;
+  let readToken = 0;
+
   const box = h('dialog', { class: 'window ai', 'aria-labelledby': 'ai-title', onclick: (e) => { if (e.target === box) box.close(); } });
   const copy = async (text, button, done) => {
     const was = button.dataset.words ||= button.textContent; let ok = true;
@@ -26,45 +46,338 @@ function build() {
 
   // 1. Copy prompt
   const field = (name, label, control) => h('label', { class: 'ai-field' }, label, Object.assign(control, { name }));
-  const what = h('textarea', { rows: 2, placeholder: 'e.g. A site for our street’s tool library. You can borrow tools for free.' }), who = h('textarea', { rows: 2, placeholder: 'e.g. Neighbours. They should see what we lend, when we’re open and how to join.' });
-  const choose = (list) => h('select', {}, Object.entries(list).map(([id, l]) => h('option', { value: id }, l.label))), style = choose(STYLES), colours = choose(COLOURS);
-  const prompt = () => buildPrompt({ what: what.value, who: who.value, style: style.value, colours: colours.value });
-  const whole = h('textarea', { rows: 9, readonly: true, 'aria-label': 'The whole prompt' }), preview = h('details', { ontoggle: () => { whole.value = prompt(); } }, h('summary', {}, 'Preview prompt'), whole);
-  const copyB = h('button', { type: 'button', class: 'main-button', 'data-do': 'ai-copy', onclick: () => copy(prompt(), copyB, 'Copied') }, 'Copy prompt');
-  const first = h('div', { role: 'tabpanel', 'aria-label': 'Copy prompt', oninput: () => { if (preview.open) whole.value = prompt(); } }, field('ai-what', 'What’s the site for?', what), field('ai-who', 'Who’s it for, and what should they find or do?', who),
-    h('div', { class: 'ai-two' }, field('ai-style', 'Style', style), field('ai-colours', 'Colours', colours)), preview,
+  const what = h('textarea', { rows: 2, placeholder: 'e.g. A site for our street’s tool library. You can borrow tools for free.' });
+  const who = h('textarea', { rows: 2, placeholder: 'e.g. Neighbours. They should see what we lend, when we’re open and how to join.' });
+  const choose = (list) => h('select', {}, Object.entries(list).map(([id, l]) => h('option', { value: id }, l.label)));
+  const style = choose(STYLES), colours = choose(COLOURS);
+
+  const includeApp = h('input', { type: 'checkbox', name: 'ai-include-app', 'data-do': 'ai-include-app' });
+  const appWhat = h('textarea', { rows: 2, placeholder: 'e.g. Search tools by name or category, and let people log a loan.' });
+  const appDevice = h('select', {}, APP_DEVICES.map(([id, label]) => h('option', { value: id }, label)));
+  const appOptsBody = h('div', { class: 'ai-app-opts-body', hidden: true },
+    field('ai-app-device', 'Screen size', appDevice),
+    h('p', { class: 'hint' }, 'The app’s theme matches your site’s colours automatically.'));
+  const appOptsBtn = h('button', {
+    type: 'button',
+    class: 'quiet ai-opts-btn',
+    'data-do': 'ai-app-options',
+    'aria-expanded': 'false',
+    onclick: () => {
+      const open = appOptsBody.hidden;
+      appOptsBody.hidden = !open;
+      appOptsBtn.setAttribute('aria-expanded', String(open));
+      appOptsBtn.textContent = (open ? '▾ ' : '▸ ') + 'App options';
+    },
+  }, '▸ App options');
+  const appOpts = h('div', { class: 'ai-app-opts' }, appOptsBtn, appOptsBody);
+  const appStatus = h('p', { class: 'ai-bad', hidden: true });
+  const appBox = h('div', { class: 'ai-app-box', hidden: true },
+    field('ai-app-what', 'What should the app do?', appWhat),
+    appOpts,
+    appStatus);
+
+  const sitePrompt = () => buildPrompt({ what: what.value, who: who.value, style: style.value, colours: colours.value });
+  async function getPrompt() {
+    if (!includeApp.checked) return sitePrompt();
+    const ai = await ensureAppAi();
+    return buildCombinedPrompt({ what: what.value, who: who.value, style: style.value, colours: colours.value, appWhat: appWhat.value, device: appDevice.value }, ai);
+  }
+  async function ensureAppAi() {
+    if (appAiRef) return appAiRef;
+    appStatus.hidden = true;
+    try {
+      appAiRef = await loadAppAi();
+      return appAiRef;
+    } catch (e) {
+      appStatus.textContent = e?.message || 'Couldn’t load the app reader.';
+      appStatus.hidden = false;
+      throw e;
+    }
+  }
+  function syncAppToggle() {
+    appBox.hidden = !includeApp.checked;
+    appStatus.hidden = true;
+    if (includeApp.checked) ensureAppAi().then(() => { if (preview.open) updatePreview(); }).catch(() => {});
+    else if (preview.open) whole.value = sitePrompt();
+  }
+  includeApp.addEventListener('change', syncAppToggle);
+
+  const whole = h('textarea', { rows: 9, readonly: true, 'aria-label': 'The whole prompt' });
+  async function updatePreview() {
+    if (!preview.open) return;
+    if (!includeApp.checked) { whole.value = sitePrompt(); return; }
+    whole.value = 'Loading app prompt…';
+    try { whole.value = await getPrompt(); } catch (e) { whole.value = e?.message || 'Couldn’t load the app prompt.'; }
+  }
+  const preview = h('details', { ontoggle: updatePreview }, h('summary', {}, 'Preview prompt'), whole);
+  const copyB = h('button', { type: 'button', class: 'main-button', 'data-do': 'ai-copy', onclick: async () => {
+    if (!includeApp.checked) return copy(sitePrompt(), copyB, 'Copied');
+    try { await copy(await getPrompt(), copyB, 'Copied'); } catch { /* error shown in appStatus */ }
+  } }, 'Copy prompt');
+  const first = h('div', { role: 'tabpanel', 'aria-label': 'Copy prompt', oninput: () => { if (preview.open) updatePreview(); } },
+    field('ai-what', 'What’s the site for?', what),
+    field('ai-who', 'Who’s it for, and what should they find or do?', who),
+    h('div', { class: 'ai-two' }, field('ai-style', 'Style', style), field('ai-colours', 'Colours', colours)),
+    h('label', { class: 'ai-check' }, includeApp, ' ', h('span', {}, h('strong', {}, 'Include an app'), ' (one interactive App Builder app inside the site)')),
+    appBox,
+    preview,
     h('div', { class: 'ai-foot' }, h('span', { class: 'gap' }), h('button', { type: 'button', 'data-do': 'ai-next', onclick: () => tab(1) }, 'Next: Paste reply →'), copyB));
 
   // 2. Paste & build
   const reply = h('textarea', { rows: 10, spellcheck: 'false', name: 'ai-reply', 'aria-label': 'The reply from your AI chat', placeholder: '# Site My site\n\n# Page Home\n- Hero\n  - Heading 1: Hello', oninput: clear });
   const found = h('div', { class: 'ai-found', role: 'status' });
   const readB = h('button', { type: 'button', 'data-do': 'ai-read', onclick: read }, 'Read it');
-  const errorsB = h('button', { type: 'button', 'data-do': 'ai-errors', hidden: true, title: 'To paste back into your AI chat', onclick: () => copy(errorsForAi(readSiteText(reply.value).errors), errorsB, 'Copied') }, 'Copy errors for AI');
-  const makeB = h('button', { type: 'button', class: 'main-button', 'data-do': 'ai-make', disabled: true, onclick: () => { const made = site; if (!made) return; box.close(); if (state.view !== 'edit') setView('edit'); openMade(made); reply.value = ''; clear(); } }, 'Make the site');
+  const errorsB = h('button', { type: 'button', 'data-do': 'ai-errors', hidden: true, title: 'To paste back into your AI chat', onclick: () => {
+    const text = combined && appAiRef ? combinedErrorsForAi(combined, appAiRef) : errorsForAi(readSiteText(reply.value).errors);
+    if (text) copy(text, errorsB, 'Copied');
+  } }, 'Copy errors for AI');
+  const makeB = h('button', { type: 'button', class: 'main-button', 'data-do': 'ai-make', disabled: true, onclick: make }, 'Make the site');
   const recent = h('p', { class: 'hint' });
   const second = h('div', { role: 'tabpanel', 'aria-label': 'Paste and build' }, recent, reply, found, h('div', { class: 'ai-foot' }, readB, errorsB, h('span', { class: 'gap' }), makeB));
-  function clear() { site = null; found.replaceChildren(); makeB.disabled = true; errorsB.hidden = true; note.hidden = false; }
-  const line = (kind, { line: n, text, message }) => h('li', { class: kind }, h('button', { type: 'button', class: 'quiet', title: 'Go to this line', onclick: () => goTo(n) }, `Line ${n}`), ' ', h('code', {}, text), h('br'), message);
-  function goTo(n) { const all = reply.value.split('\n'), from = all.slice(0, n - 1).join('\n').length + (n > 1 ? 1 : 0); reply.focus(); reply.setSelectionRange(from, from + all[n - 1].length); reply.scrollTop = Math.max(0, (n - 4) * parseFloat(getComputedStyle(reply).lineHeight)); }
-  function read() {
+
+  function resetButtons() {
+    makeB.textContent = 'Make the site';
+    makeB.classList.add('main-button');
+    makeB.disabled = true;
+    errorsB.classList.remove('main-button');
+    errorsB.hidden = true;
+  }
+  function clear() {
+    site = null;
+    combined = null;
+    found.replaceChildren();
+    resetButtons();
+    note.hidden = false;
+  }
+  function resetAll() {
+    keptSite = null;
+    keptApp = null;
+    reply.value = '';
+    clear();
+  }
+  const line = (kind, { line: n, pasteLine, text, message }) => h('li', { class: kind },
+    n ? [h('button', { type: 'button', class: 'quiet', title: 'Go to this line', onclick: () => goTo(pasteLine || n) }, `Line ${n}`), text ? [' ', h('code', {}, text)] : '', h('br')] : '',
+    message);
+  function goTo(n) {
+    const all = reply.value.split('\n');
+    const clamped = Math.max(1, Math.min(n, all.length));
+    const from = all.slice(0, clamped - 1).join('\n').length + (clamped > 1 ? 1 : 0);
+    reply.focus();
+    reply.setSelectionRange(from, from + all[clamped - 1].length);
+    reply.scrollTop = Math.max(0, (clamped - 4) * parseFloat(getComputedStyle(reply).lineHeight));
+  }
+
+  function renderTryApp(appProject, slug) {
+    const cleanApp = withoutTyped(appProject).project;
+    const dev = cleanApp.device === 'wide' ? 'wide' : cleanApp.device === 'phone' ? 'phone' : 'web';
+    const holder = h('div', { class: `ai-try-box ai-try-${dev}` }, h('p', { class: 'hint' }, 'Loading live app preview…'));
+    const wrap = h('div', { class: 'ai-try-app' },
+      h('p', { class: 'ai-try-label' }, 'Try the app here before making the site'),
+      holder);
+    const token = readToken;
+    loadAppPlayer().then((playerJs) => {
+      if (token !== readToken || !holder.isConnected) return;
+      if (!playerJs) {
+        holder.replaceChildren(h('p', { class: 'hint' }, 'Live preview needs the web version of Site Builder. Make the site, then export to try the app.'));
+        return;
+      }
+      const jsonText = JSON.stringify(cleanApp);
+      const frame = h('iframe', {
+        class: 'ai-app-frame',
+        title: `Try ${cleanApp.name || 'app'}`,
+        sandbox: 'allow-scripts',
+        srcdoc: appFrameHtml({ slug, name: cleanApp.name || 'App' }, jsonText, { inlinePlayerJs: playerJs }),
+      });
+      holder.replaceChildren(frame);
+    });
+    return wrap;
+  }
+
+  async function read() {
+    const token = ++readToken;
     clear();
     if (!reply.value.trim()) return found.replaceChildren(h('p', { class: 'hint' }, 'Paste the reply from your AI chat first.'));
-    const { project, errors, notes } = readSiteText(reply.value), many = errors.length > 1;
-    if (errors.length) found.replaceChildren(h('p', { class: 'ai-bad' }, `${errors.length} ${many ? 'lines' : 'line'} can’t be read yet. Fix ${many ? 'them' : 'it'} in the box, or copy the errors back to your AI chat, and press Read it again.`), h('ul', {}, errors.map((e) => line('bad', e))));
-    else {
-      const pages = project.pages.length; note.hidden = true;
-      found.replaceChildren(h('p', { class: 'ai-ok' }, `Ready: “${project.name}”, with ${pages === 1 ? '1 page' : pages + ' pages'}. Check it looks right before you make it.`),
-        h('div', { class: 'ai-pages' }, project.pages.map((p) => h('figure', {}, pagePicture(project, p), h('figcaption', {}, p.name)))), notes.length ? h('ul', {}, notes.map((n) => line('note', n))) : '');
-      sizePictures(found);
+
+    // Notice an # App block and tick the box automatically
+    if (!includeApp.checked && hasAppBlock(reply.value)) {
+      includeApp.checked = true;
+      appBox.hidden = false;
     }
-    site = project; makeB.disabled = !project; errorsB.hidden = !errors.length;
+
+    // Unticked and no # App block: 100% identical to site-only mode
+    if (!includeApp.checked) {
+      const { project, errors, notes } = readSiteText(reply.value), many = errors.length > 1;
+      if (errors.length) found.replaceChildren(h('p', { class: 'ai-bad' }, `${errors.length} ${many ? 'lines' : 'line'} can’t be read yet. Fix ${many ? 'them' : 'it'} in the box, or copy the errors back to your AI chat, and press Read it again.`), h('ul', {}, errors.map((e) => line('bad', e))));
+      else {
+        const pages = project.pages.length; note.hidden = true;
+        found.replaceChildren(h('p', { class: 'ai-ok' }, `Ready: “${project.name}”, with ${pages === 1 ? '1 page' : pages + ' pages'}. Check it looks right before you make it.`),
+          h('div', { class: 'ai-pages' }, project.pages.map((p) => h('figure', {}, pagePicture(project, p), h('figcaption', {}, p.name)))), notes.length ? h('ul', {}, notes.map((n) => line('note', n))) : '');
+        sizePictures(found);
+      }
+      site = project; makeB.disabled = !project; errorsB.hidden = !errors.length;
+      found.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+
+    // Combined site + app mode
+    found.replaceChildren(h('p', { class: 'hint' }, 'Loading app reader…'));
+    let ai;
+    try { ai = await ensureAppAi(); } catch (e) {
+      if (token !== readToken) return;
+      found.replaceChildren(h('p', { class: 'ai-bad' }, e?.message || 'Couldn’t load the app reader.'));
+      return;
+    }
+    if (token !== readToken) return;
+
+    const res = readCombinedReply(reply.value, { keptSite, keptApp }, ai);
+    combined = res;
+
+    // Remember whichever half read cleanly so a single-half repair keeps the other
+    if (res.site.project && !res.site.errors.length && !res.site.kept) {
+      keptSite = { project: res.site.project, notes: res.site.notes, appRefs: res.site.appRefs };
+    }
+    if (res.app.project && !res.app.errors.length && !res.app.kept) {
+      keptApp = res.app;
+    }
+
+    // Build "The site" section
+    const siteItems = [];
+    if (res.site.kept) {
+      siteItems.push(h('p', { class: 'hint ai-kept' },
+        `Kept your site “${res.site.project.name}” from before. `,
+        h('button', { type: 'button', class: 'quiet', 'data-do': 'ai-clear-site', onclick: () => { keptSite = null; read(); } }, 'Clear')));
+    }
+    if (res.site.errors.length) {
+      const many = res.site.errors.length > 1;
+      siteItems.push(
+        h('p', { class: 'ai-bad' }, `${res.site.errors.length} ${many ? 'lines' : 'line'} can’t be read yet. Fix ${many ? 'them' : 'it'} in the box, or copy the errors back to your AI chat, and press Read it again.`),
+        h('ul', {}, res.site.errors.map((e) => line('bad', e))),
+      );
+    } else if (res.site.project) {
+      const previewProject = res.linkedProject || res.site.project;
+      const pages = previewProject.pages.length;
+      siteItems.push(
+        h('p', { class: 'ai-ok' }, `Ready: “${previewProject.name}”, with ${pages === 1 ? '1 page' : pages + ' pages'}.`),
+        h('div', { class: 'ai-pages' }, previewProject.pages.map((p) => h('figure', {}, pagePicture(previewProject, p), h('figcaption', {}, p.name)))),
+      );
+      const allSiteNotes = [...res.site.notes, ...res.linkNotes];
+      if (allSiteNotes.length) siteItems.push(h('ul', {}, allSiteNotes.map((n) => line('note', n))));
+    }
+
+    // Build "The app" section
+    const appItems = [];
+    if (res.app.kept) {
+      appItems.push(h('p', { class: 'hint ai-kept' },
+        `Kept your app “${res.app.project.name}” from before. `,
+        h('button', { type: 'button', class: 'quiet', 'data-do': 'ai-clear-app', onclick: () => { keptApp = null; read(); } }, 'Clear')));
+    }
+    if (res.app.errors.length) {
+      const many = res.app.errors.length > 1;
+      appItems.push(
+        h('p', { class: 'ai-bad' }, `${res.app.errors.length} ${many ? 'lines' : 'line'} can’t be read yet. Fix ${many ? 'them' : 'it'} in the box, or copy the errors back to your AI chat, and press Read it again.`),
+        res.app.errors.some((e) => /^There's no (function|screen) called/.test(e.message))
+          ? h('p', { class: 'hint' }, 'Part of the app is missing. If the reply stopped early, or was copied before it finished, copy it again first.')
+          : '',
+        h('ul', {}, res.app.errors.map((e) => line('bad', e))),
+      );
+    } else if (res.app.project) {
+      const c = res.app.counts;
+      const whatApp = `“${res.app.project.name}”, with ${count(c.screens, 'screen')}, ${count(c.objects, 'object')}, ${count(c.events, 'event')}.`;
+      if (res.app.problems.length) {
+        const many = res.app.problems.length > 1;
+        appItems.push(
+          h('p', { class: 'ai-bad' }, `It reads, but ${many ? `${res.app.problems.length} things aren’t` : 'something isn’t'} right yet. Fix ${many ? 'them' : 'it'} in the box, or copy the errors back to your AI chat, and press Read it again.`),
+          h('ul', {}, res.app.problems.map((p) => line('bad', { ...p, message: p.did ? `When ${p.did}: ${p.message}` : p.message }))),
+        );
+      } else {
+        appItems.push(
+          h('p', { class: 'ai-ok' }, `Ready: ${whatApp}`),
+          res.app.saysTried ? h('p', { class: 'hint' }, res.app.saysTried) : '',
+        );
+      }
+      if (res.app.uses.length) {
+        appItems.push(h('p', { class: 'hint' }, `It uses ${listed(res.app.uses)}, so ${res.app.uses.length === 1 ? 'that extension is' : 'those extensions are'} turned on.`));
+      }
+      if (res.app.missingUploads.length) {
+        appItems.push(h('p', { class: 'hint' }, `The app names uploads that aren’t in the reply: ${res.app.missingUploads.map((u) => `${u.kind} ${u.name}`).join(', ')}.`));
+      }
+      appItems.push(renderTryApp(res.app.project, res.appSlug || 'my-app'));
+    }
+
+    note.hidden = res.makeMode === 'both';
+    found.replaceChildren(
+      h('section', { class: 'ai-part', 'data-part': 'site' }, h('h3', {}, 'The site'), ...siteItems),
+      h('section', { class: 'ai-part', 'data-part': 'app' }, h('h3', {}, 'The app'), ...appItems),
+    );
+    sizePictures(found);
+
+    errorsB.hidden = !res.hasErrors;
+    if (res.makeMode === 'both') {
+      makeB.textContent = 'Make the site';
+      makeB.disabled = false;
+      makeB.classList.add('main-button');
+      errorsB.classList.remove('main-button');
+    } else if (res.makeMode === 'anyway') {
+      makeB.textContent = 'Make it anyway';
+      makeB.disabled = false;
+      makeB.classList.remove('main-button');
+      errorsB.classList.add('main-button');
+    } else if (res.makeMode === 'site-only') {
+      makeB.textContent = 'Make the site without the app';
+      makeB.disabled = false;
+      makeB.classList.remove('main-button');
+      errorsB.classList.add('main-button');
+    } else {
+      makeB.textContent = 'Make the site';
+      makeB.disabled = true;
+      makeB.classList.add('main-button');
+      errorsB.classList.remove('main-button');
+    }
     found.scrollIntoView({ block: 'nearest' });
+  }
+
+  async function make() {
+    if (combined) {
+      if (combined.makeMode === 'none') return;
+      let made;
+      if (combined.makeMode === 'site-only') {
+        made = combined.siteWithoutApp;
+      } else {
+        made = structuredClone(combined.linkedProject);
+        const cleanApp = withoutTyped(combined.app.project).project;
+        const jsonText = JSON.stringify(cleanApp);
+        const bytes = new TextEncoder().encode(jsonText);
+        const dataUrl = bytesToDataUrl(bytes, 'application/json');
+        const stored = await keep(dataUrl);
+        made.apps = [{
+          slug: combined.appSlug,
+          name: cleanApp.name || 'My app',
+          device: cleanApp.device || 'web',
+          data: stored.data,
+          size: bytes.byteLength,
+        }];
+      }
+      box.close();
+      if (state.view !== 'edit') setView('edit');
+      openMade(made);
+      resetAll();
+      return;
+    }
+    const made = site;
+    if (!made) return;
+    box.close();
+    if (state.view !== 'edit') setView('edit');
+    openMade(made);
+    reply.value = '';
+    clear();
   }
 
   const tabs = ['1. Copy prompt', '2. Paste & build'].map((words, i) => h('button', { type: 'button', role: 'tab', 'data-do': `ai-tab-${i + 1}`, onclick: () => tab(i), onkeydown: (e) => { if (/^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); tab(1 - i); tabs[1 - i].focus(); } } }, words));
   function tab(at) {
     [first, second].forEach((panel, i) => { panel.hidden = i !== at; tabs[i].setAttribute('aria-selected', String(i === at)); tabs[i].tabIndex = i === at ? 0 : -1; });
-    note.hidden = at === 1 && Boolean(site); if (at === 1) sizePictures(found); (at ? reply : what).focus();
+    note.hidden = at === 1 && Boolean(site || combined?.makeMode === 'both');
+    if (at === 1) sizePictures(found);
+    (at ? reply : what).focus();
   }
   box.append(h('div', { class: 'window-in' }, h('header', {}, h('h2', { id: 'ai-title' }, 'Create with text / AI'), h('button', { type: 'button', 'data-do': 'ai-close', onclick: () => box.close() }, 'Close')), note, h('div', { class: 'ai-tabs', role: 'tablist' }, tabs), first, second));
   document.body.append(box);

@@ -7,7 +7,16 @@
 - **Part 1, App Builder's AI window:** merged (2.8.9–2.9.6). Matthew tested it and is happy with it for now; skipping the pre-Part-3 evals and leaving App Builder's prompt unchanged.
 - **Part 2, Site Builder's reader and prompt:** merged (0.36.1).
 - **Edit in App Builder and Replace:** merged (0.44.0).
-- **Part 3, the combined window (`site-builder-app-prompt`):** started; **waiting for Matthew:** sign-off on the mock-up and 5 design choices (bundle size/lazy-load, app options in Tab 1, mismatched app names, pasting an `# App` block when the box is unticked, and `tryApp` warnings button state). No code written yet.
+- **Part 3, the combined window (`site-builder-app-prompt`):** merged `main` (0.45.0), built the core combined prompt/reader (`src/core/site-app-ai.js`), lazy-loaded `app-ai.js?v=<VERSION>`, and combined AI window UI (`src/ui/ai-window.js`). Writing unit and browser tests next.
+
+### Part 3 decisions (Matthew, 24 Dec 2026)
+- **Lazy-loaded `app-ai.js?v=<VERSION>`** instead of inlining +180 KB into `index.html`: keeps `index.html` single-file for sites and avoids stale cached copies after an update.
+- **Only Screen size folded away** in Tab 1; theme matches site colours (`night` → `dark`, `solarized`/`forest` → `warm`, others → `light`), App Builder defaults for the rest.
+- **Mismatched app names** connect automatically with an amber note instead of blocking with an error.
+- **Missing `- App` line** places the app at the end of the first page (before a trailing footer) with a note instead of an error.
+- **Pasting `# App` while unticked** ticks **Include an app** automatically and loads `app-ai.js`.
+- **When `tryApp()` finds problems:** highlight **Copy errors for AI**, keep **Make it anyway** enabled (matching App Builder).
+- **When the site reads but the app can't be read (or is missing):** button says **Make the site without the app** and strips any `- App` lines; when both are ready, it says **Make the site**.
 
 ## The target (Matthew, 23 Dec 2026)
 **An app works after one Copy errors for AI.** Getting it right in one go isn't the target any more.

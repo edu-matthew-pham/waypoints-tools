@@ -31,22 +31,30 @@ const meant = (word, list) => { const n = near(word, list); return n ? ` Did you
 const oneOf = (list) => `Use one of these: ${list.join(', ')}.`;
 
 // The part of a reply that's the site, with each line's own number in what was pasted: its code block if it has one
-function siteLines(text) {
+function siteLines(text, { allowApp = false } = {}) {
   const all = String(text ?? '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').split('\n').map((words, i) => ({ words, line: i + 1 })), isStart = (l) => /^\s*#+\s*(site|every page|page)\b/i.test(l.words);
   const blocks = []; let block = null;
   for (const l of all) if (/^\s*(```|~~~)/.test(l.words)) { if (block) blocks.push(block); block = block ? null : []; } else block?.push(l);
   if (block) blocks.push(block); // a reply that was cut off
   const inBlock = blocks.find((b) => b.some(isStart)), from = inBlock || all, at = from.findIndex(isStart);
   if (at < 0) return { from: [], after: [] };
+  if (allowApp && !inBlock) {
+    const appAt = from.findIndex((l, i) => i > at && /^\s*#\s+App\b/i.test(l.words));
+    if (appAt > at) {
+      const beforeApp = from.slice(0, appAt);
+      const last = beforeApp.findLastIndex((l) => /^\s*(#|[-*•+]\s|\d+[.)]\s)/.test(l.words)), end = /^\s*#/.test(beforeApp[last].words) ? beforeApp.length : last + 1;
+      return { from: beforeApp.slice(at, end), after: beforeApp.slice(end).filter((l) => l.words.trim()) };
+    }
+  }
   // Copied off the screen there's no code block, so what the AI says after the site comes too
   const last = from.findLastIndex((l) => /^\s*(#|[-*•+]\s|\d+[.)]\s)/.test(l.words)), end = inBlock || /^\s*#/.test(from[last].words) ? from.length : last + 1;
   return { from: from.slice(at, end), after: from.slice(end).filter((l) => l.words.trim()) };
 }
 
-export function readSiteText(text) {
-  const errors = [], notes = [], { from, after } = siteLines(text), links = [], lineOf = new Map();
+export function readSiteText(text, { allowApp = false } = {}) {
+  const errors = [], notes = [], appRefs = [], { from, after } = siteLines(text, { allowApp }), links = [], lineOf = new Map();
   const raw = { tool: 'site-builder', version: VERSION, name: 'My site', look: { style: 'clean', colours: 'ocean', own: {} }, navbar: null, footer: null, pages: [] };
-  if (!from.length) return { project: null, notes, errors: [{ line: 1, text: '', message: 'There’s no site here. It starts with a line like # Site My site, then # Page Home.' }] };
+  if (!from.length) return { project: null, notes, errors: [{ line: 1, text: '', message: 'There’s no site here. It starts with a line like # Site My site, then # Page Home.' }], ...(allowApp ? { appRefs } : {}) };
   if (after.length) notes.push({ line: after[0].line, text: after[0].words.trim(), message: 'The words from here on come after the site, so they’re left out. If they belong to its last line, put them on the end of that line.' });
   let place = null, stack = [], page = null;
   for (const { words: full, line } of from) {
@@ -114,6 +122,19 @@ export function readSiteText(text) {
       const m = /^([^:,]+)((?:\s*,\s*[^:]+)*):(?:\s*(.*))?$/.exec(words);
       if (m) { rest = m[1].trim(); settings.push(...m[2].split(/\s*,\s*/).filter(Boolean)); words = (m[3] || '').trim(); }
     }
+    if (type === 'app' && allowApp) {
+      if (place === 'every page' && !parent) return wrong('Only a Navbar and a Footer go under # Every page.');
+      const why = whyNot(parent ? parent.type : 'page', type); if (why) return wrong(why);
+      let wanted = rest;
+      let title = words;
+      if (!wanted && title) {
+        const m = /^([^:,]+):(?:\s*(.*))?$/.exec(title);
+        if (m) { wanted = m[1].trim(); title = (m[2] || '').trim(); }
+      }
+      if (settings.length) return wrong(`App has no setting called ${settings[0].slice(0, 30)}.`);
+      appRefs.push({ id: node.id, slug: slug(wanted), raw: wanted, title, line: node.line, text: what });
+      return { type: 'app', props: { app: '', title } };
+    }
     if (!form) return wrong(`${label} can’t be made from text yet. Leave it out, and add it afterwards.`);
     if (type === 'item') return wrong('A list item is only its words, under a List line.');
     if (type === 'navbar' && place !== 'every page') return wrong('The navbar is on every page, so it goes under # Every page.');
@@ -145,7 +166,7 @@ export function readSiteText(text) {
   if (!raw.pages.length) errors.push({ line: from[0].line, text: from[0].words.trim(), message: 'There are no pages. Start one with a line like # Page Home.' });
   // Rows inside columns: only as deep as the tool itself allows
   for (const p of raw.pages) for (const { node, parent } of walk(p)) if (node.type === 'row' && parent) { const why = cantHold(p, parent, { type: 'row', node }); if (why) errors.push({ ...lineOf.get(node.id), message: why }); }
-  if (errors.length) return { project: null, notes, errors: errors.sort((a, b) => a.line - b.line) };
+  if (errors.length) return { project: null, notes, errors: errors.sort((a, b) => a.line - b.line), ...(allowApp ? { appRefs } : {}) };
 
   raw.pages.forEach((p, i) => { p.file = i ? p.file || fileFor(raw.pages.slice(0, i), p.name) : 'index.html'; p.title ||= i ? p.name : raw.name; });
   const project = readProject(raw), count = (pages) => pages.flatMap((p) => [...walk(p)]).filter((f) => !isShared(f.node) && !(f.parent && isShared(f.parent))).length;
@@ -161,5 +182,5 @@ export function readSiteText(text) {
       }
     }
   }
-  return { project, errors, notes: notes.sort((a, b) => a.line - b.line) };
+  return { project, errors, notes: notes.sort((a, b) => a.line - b.line), ...(allowApp ? { appRefs } : {}) };
 }

@@ -8,7 +8,9 @@ import { FORMS, siteText } from './site-text.js';
 
 const names = (list) => Object.values(list).map((x) => x.label).join(', ');
 
-export function buildPrompt({ what = '', who = '', style = 'clean', colours = 'ocean' } = {}) {
+export function buildPrompt({ what = '', who = '', style = 'clean', colours = 'ocean', includeApp = false } = {}) {
+  const parts = Object.values(FORMS).filter((f) => f.how).map((f) => `- ${f.how}`);
+  if (includeApp) parts.push('- App tool-finder: Find a tool to borrow (matches # App Tool finder; the words are its title for screen readers)');
   return `You are helping someone make a small website in Site Builder. Site Builder reads a short text format and makes the site from ready-made parts.
 
 ## The site
@@ -38,10 +40,10 @@ Style: ${STYLES[style].label}. Colours: ${COLOURS[colours].label}.
 - In paragraphs and list items, **bold**, *italic* and [links](about.html) work. Not in headings or buttons.
 
 Parts:
-${Object.values(FORMS).filter((f) => f.how).map((f) => `- ${f.how}`).join('\n')}
+${parts.join('\n')}
 
 What goes where:
-- Straight on a page: Hero, Card row, Row, Footer, and any Heading, Paragraph, Image, List, Link or Button.
+- Straight on a page: Hero, Card row, Row, Footer,${includeApp ? ' App,' : ''} and any Heading, Paragraph, Image, List, Link or Button.
 - Card row holds only Cards. A Card holds headings, paragraphs, images, lists, links and buttons.
 - Row holds Columns or single parts, side by side. Use two or three. A Column or Hero holds any parts, and can hold a Row.
 - Under List, each line is only the words of one item.
