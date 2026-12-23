@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 23 Dec 2026, 11:23 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 24 Dec 2026, 3:45 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -14,10 +14,10 @@ On `main`: Site Builder 0.40.3, App Builder 2.9.6.
 
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
-| **Replace an app** (Gemini, from Claude's AI and text chat) | Built, not merged, and being tested on GitHub. It says 0.41.0, which **Report a problem** has also taken, so it takes the next number after that. **Waiting for Matthew:** a yes to merge | `site-builder-replace-app` | The App part's settings are in `src/ui/app-field.js`, not `props.js`. Goes third, below |
+| **Replace an app** (Gemini, from Claude's AI and text chat) | Built as 0.42.0 on top of 0.40.3, and passed GitHub's full test run (`9b88389`). Approved by Matthew. **Next:** merge | `site-builder-replace-app` | The App part's settings are in `src/ui/app-field.js`, not `props.js`. Goes first, below |
 | **Lesson audit** (ChatGPT) | Finished: 0.40.3 live, full branch and main CI passed (200 unit and 192 browser tests each). Tutorial corrections published and live lessons 2, 3 and 6 checked (16/16 ticks). | | Run 51327124532 on main; tutorials from c63103e via run 51329150094. Report a problem can proceed. |
 | **Using it as a person would** (ChatGPT) | Merged (0.40.1), with its report. Nothing in progress. Fault 1 (the exported form) has a suggestion for Matthew, and 5 to 8 are for later | | |
-| **Report a problem** (ChatGPT) | Built for both tools and connected to Matthew's Google Form. Not merged. Still to do: `main` brought in, version numbers, and a real test report | `report-a-problem` | Adds a line to **Options** in both tools, and small changes to both `app.js` files and `lesson-card.js`. Bring in 0.40.2 before merging, as both change `lesson-card.js` |
+| **Report a problem** (ChatGPT) | Built for both tools, and a test report reached Matthew's Google Form. Not merged. **Next, once Replace is on `main`:** bring in `main`, take the next Site Builder number (0.43.0) and keep App Builder 2.10.0, then the full test runs | `report-a-problem` | Adds a line to **Options** in both tools, and small changes to both `app.js` files and `lesson-card.js`. Access on a school network is still to be checked |
 | **Pages for teachers and testers** (ChatGPT) | Both pages are drafted, for a trial. **Waiting for Matthew:** a look, and where feedback should go (`plans/teachers-page-plan.md` on its branch) | `site-builder-teachers-page` | New pages only. Nothing in Site Builder links to them yet |
 
 **Finished, nothing in progress:** the lesson review (Claude), and tips, sharing by link, pictures from the web, Turn into parts and App Builder's top bar (Gemini). How each works is in `HANDOFF.md`.
@@ -27,7 +27,7 @@ On `main`: Site Builder 0.40.3, App Builder 2.9.6.
 ## What's next
 Suggested by the orchestrator unless it says agreed. Whoever merges next takes the next version number.
 
-**Merge order, 23 Dec, 10:50 pm:** ~~the lesson panel width fix~~ (0.40.3), then Report a problem, then Replace. 0.40.3 main CI passed. Each brings in `main` first, and waits for GitHub's full test run.
+**Merge order, 24 Dec, 3:45 am:** Replace (0.42.0), then Report a problem (0.43.0). Replace goes first now, as it already has 0.40.3 and has passed, and Report a problem has to bring in `main` anyway. Each waits for GitHub's full test run.
 
 1. ~~App Builder 2.9.5, then 2.9.6.~~ Merged 23 Dec.
 2. ~~Pictures from the web~~ (merged, 0.40.0), then **Replace** and **Edit** for an app in a site, as they change the same settings.
@@ -49,7 +49,7 @@ Suggested by the orchestrator unless it says agreed. Whoever merges next takes t
 | File | Who |
 |---|---|
 | `src/ui/props.js` | Replace |
-| `src/ui/lesson-card.js` | Report a problem (bring in 0.40.2) |
+| `src/ui/lesson-card.js` | Report a problem |
 | `src/app.js` in both tools | Report a problem |
 | `app-builder/index.html` (built) | Report a problem |
 
