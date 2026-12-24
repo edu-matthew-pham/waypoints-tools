@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 24 Dec 2026, 12:17 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 24 Dec 2026, 3:18 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -9,13 +9,13 @@ something that's about to move. The code and `HANDOFF.md` say what's there today
 this file to `main`. Pull first.
 
 ## Who's changing what
-On `main`: Site Builder 0.48.1, App Builder 2.11.0.
+On `main`: Site Builder 0.49.0, App Builder 2.11.0.
 
 
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
 | **Edit in App Builder** (Gemini, same chat as Replace) | **Edit in App Builder** merged (0.44.0). Nothing in progress; all 3 steps of `plans/edit-an-app-plan.md` are merged | | **Edit in App Builder** (`#open=` link, new tab) and **Download to edit** (`.app.json` for apps with media/embeds/too large) in `src/ui/app-field.js` and `src/core/apps.js`; also fixes `readAppZip` `mediaFiles` paths in `src/ui/app-upload.js`. Full branch CI passed (run 51396444599) |
-| **Your own CSS, release 2** (ChatGPT) | This page only, Just this part, and which rule wins. **Paused, 10:45 am:** it reached its 5-hour limit, and carries on in the same chat. Storage and editors are done, and the **Why purple?** panel is next. Two browser tests failed on `f674aa0` (`Easier reading…` and `their own picture shows…`) | `site-builder-css-release-2` | Changes the saved file format to version 14. Release 1 is live (0.45.0). Release 3, CSS in **Create with text / AI**, goes after the site and app prompt |
+| **Your own CSS, release 2** (ChatGPT) | Merged as 0.49.0. Everything adds This page only, Just this part and Why purple? Both earlier browser regressions fixed. | | Saved format v14. Branch `5d84411` passed all tests. AI text stays for release 3. |
 | **Show more** (ChatGPT, finished) | Merged and live as 0.46.0 (`634f5f9`). Full branch and main CI passed (216 unit, 208 browser tests each). | | Native Show more in Basics; saved format v13, text reader and prompt changes. Live Add → Show more → Preview opened and closed without errors. Site Builder main run 51463253515, publish run 51463253674. |
 | **Page events, app messages** (ChatGPT, finished) | Plans only: `plans/events-plan.md`, `plans/app-messages-plan.md`. Nothing is approved to build | | *Suggested:* both wait for the trial |
 | **One prompt for a site with an app** (Gemini, finished) | Merged and live as 0.47.0 (`99f4aae`). Full branch (`51469154258`), main (`51471131381`) and publish (`51471131555`) passed; live `0.47.0` and `app-ai.js?v=0.47.0` verified. **Next:** Matthew tries it with a real AI chat | | `ai-window.js` loads `app-ai.js?v=0.47.0` only when it's needed |

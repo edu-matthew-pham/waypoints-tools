@@ -38,7 +38,7 @@ let widths, sheet, showingPage = null;
 const using = () => state.view === 'preview' || isWritten(page());
 const outlinesOn = () => outlines && shows(state.set, 'outlines');
 
-const previewSrcdoc = (mode) => `<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webImgCsp(mode)}; style-src 'unsafe-inline'"><style></style><style></style></head><body></body></html>`;
+const previewSrcdoc = (mode) => `<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webImgCsp(mode)}; style-src 'unsafe-inline'"><style></style><style></style><style></style></head><body></body></html>`;
 let frameWebMode = null;
 
 export function mountPreview(area, { onExample }) {
@@ -114,14 +114,15 @@ export function renderPreview() {
     return;
   }
   const doc = frame.contentDocument, styles = doc?.head?.querySelectorAll('style');
-  if (styles?.length !== 2) return;
-  const html = new DOMParser().parseFromString(linesToText(pageHtml(page(), state.project).lines), 'text/html');
+  if (styles?.length !== 3) return;
+  const html = new DOMParser().parseFromString(linesToText(pageHtml(page(), state.project, { preview: true, paused: state.pausedCssKey === state.key }).lines), 'text/html');
   // Replace Site Builder's own <iframe class="app-frame"> with a clean placeholder before stripping any hand-typed iframes
   for (const el of [...html.querySelectorAll('iframe.app-frame[src^="apps/"]')]) {
     const slug = el.getAttribute('src').replace(/^apps\/|\/index\.html$/g, '');
     const app = appBySlug(state.project, slug);
     const ph = html.createElement('div');
     ph.className = el.className + ' app-placeholder';
+    if (el.hasAttribute('style')) ph.setAttribute('style', el.getAttribute('style'));
     ph.dataset.appSlug = slug;
     ph.textContent = app ? `${app.name} — App Builder app (press Preview to try it)` : 'App Builder app';
     el.replaceWith(ph);
@@ -141,7 +142,8 @@ export function renderPreview() {
         img.dataset.webImg = '1';
       } else {
         const ph = html.createElement('div');
-        ph.className = 'web-img-placeholder';
+        if (img.hasAttribute('style')) ph.setAttribute('style', img.getAttribute('style'));
+        ph.className = img.className + ' web-img-placeholder';
         ph.dataset.webBlocked = '1';
         const alt = (img.getAttribute('alt') || '').trim();
         ph.textContent = alt ? `${alt} — ${res.problem}` : res.problem;
@@ -155,12 +157,13 @@ export function renderPreview() {
     a.dataset.sound = soundNamed(a.getAttribute('src') ?? a.querySelector('source')?.getAttribute('src'), state.project.sounds) || '';
     a.removeAttribute('src'); a.removeAttribute('autoplay'); a.querySelectorAll('source').forEach((s) => s.remove());
   }
+  styles[1].textContent = html.head.querySelector('style')?.textContent || '';
   styles[0].textContent = linesToText(siteCss(state.project, { preview: true, paused: state.pausedCssKey === state.key }));
   // an empty container has no height to point at, so while outlines show it gets some (here only, never in the code)
-  styles[1].textContent = '.app-placeholder, .app-frame-empty { display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--text); opacity: .75; box-sizing: border-box; } .web-img-placeholder { display: grid; place-items: center; min-height: 6rem; padding: 1rem; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius); background: var(--soft); color: var(--text); opacity: .85; font-size: .9rem; box-sizing: border-box; }';
-  if (outlinesOn() && !using()) styles[1].textContent += '.hero:empty, .text-section:empty, .card-row:empty, .card:empty, .gallery:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }';
+  styles[2].textContent = '.app-placeholder, .app-frame-empty { display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--text); opacity: .75; box-sizing: border-box; } .web-img-placeholder { display: grid; place-items: center; min-height: 6rem; padding: 1rem; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius); background: var(--soft); color: var(--text); opacity: .85; font-size: .9rem; box-sizing: border-box; }';
+  if (outlinesOn() && !using()) styles[2].textContent += '.hero:empty, .text-section:empty, .card-row:empty, .card:empty, .gallery:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }';
   // something with no words would vanish, so it says what it is (here only, too)
-  if (!using()) styles[1].textContent += Object.entries({ 'h1:empty, h2:empty, h3': 'heading', p: 'paragraph', li: 'list item', a: 'link', '.custom-html': 'custom HTML' }).map(([sel, what]) => `${sel}:empty { min-height: 1.6em; } :is(${sel}:empty)::before { content: "Empty ${what}"; opacity: .5; }`).join(' ');
+  if (!using()) styles[2].textContent += Object.entries({ 'h1:empty, h2:empty, h3': 'heading', p: 'paragraph', li: 'list item', a: 'link', '.custom-html': 'custom HTML' }).map(([sel, what]) => `${sel}:empty { min-height: 1.6em; } :is(${sel}:empty)::before { content: "Empty ${what}"; opacity: .5; }`).join(' ');
   doc.body.replaceChildren(...[...html.body.childNodes].map((n) => doc.importNode(n, true)));
   byElement = new Map(); byId = new Map();
   const match = (els, nodes) => nodes.forEach((n, i) => {
@@ -236,6 +239,8 @@ function fit() {
 
 // Computed CSS box-model & Grid/Flex layout measurements for one node (read-only teaching lens)
 const px = (v) => Math.round(parseFloat(v) || 0);
+export const previewElement = id => byId.get(id);
+export const previewId = el => byElement.get(el);
 export function boxMetrics(id) {
   const el = id && byId.get(id), win = frame?.contentWindow;
   if (!el || !win) return null;

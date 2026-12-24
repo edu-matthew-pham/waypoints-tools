@@ -10,7 +10,7 @@ import { contain } from './contain.js';
 import { isShared, walk, slug, readClasses } from './tree.js';
 import { lookVars } from './looks.js';
 import { componentById, componentCss } from './components.js';
-import { blockedCss } from './custom-css.js';
+import { analyzeCss, blockedCss, cssInHtml } from './custom-css.js';
 import { appBySlug, appPath } from './apps.js';
 
 const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
@@ -71,7 +71,17 @@ export function withClasses(tag, values) {
   if (/ class="[^"]*"/.test(tag)) return tag.replace(/ class="([^"]*)"/, (_, existing) => ' class="' + [...new Set([...existing.split(/\s+/), ...classes])].join(' ') + '"');
   return tag.replace(/^<[^\s>]+/, '$& class="' + classes.join(' ') + '"');
 }
-export function partTag(node, project) { return withClasses(TAGS[node.type](node, project)[0], node.props.classes); }
+function includeCss(text, options, inline = false) {
+  return text?.trim() && (!options.preview || (!options.paused && analyzeCss(text, inline).ok));
+}
+function styledTag(tag, props, options) {
+  const opening = withClasses(tag, props.classes);
+  if (!includeCss(props.inlineCss, options, true)) return opening;
+  // Keep whitespace and line breaks without adding extra generated HTML lines.
+  const value = escape(props.inlineCss).replace(/"/g, '&quot;').replace(/\n/g, '&#10;');
+  return opening.slice(0, -1) + ' style="' + value + '">';
+}
+export function partTag(node, project) { return styledTag(TAGS[node.type](node, project)[0], node.props, {}); }
 
 // ---- Pages written by hand ----
 export const isWritten = (page) => typeof page.html === 'string';
@@ -117,14 +127,14 @@ function menuLines(project, page, n) {
   return [...(n.props.brand ? [link(project.pages[0], ' class="navbar-name"', project.name)] : []), ...project.pages.filter((p) => p.menu !== false).map((p) => link(p))];
 }
 // Lines of { text, node } plus where each node's code starts and ends (line numbers from 0, both included).
-export function pageHtml(page, project = { name: '', pages: [page] }) {
+export function pageHtml(page, project = { name: '', pages: [page] }, options = {}) {
   const lines = [], ranges = {};
   const put = (depth, text, node = null) => lines.push({ text: text && '  '.repeat(depth) + text, node });
   const nodes = (list, depth) => list.forEach((n) => {
     const from = lines.length, t = TYPES[n.type], comp = n.props.component && componentById(project, n.props.component);
     const name = comp ? `My component: ${comp.name}` : t.component ? `Component: ${t.component}${isShared(n) && project.pages.length > 1 ? ' (the same on every page)' : ''}` : t.comment;
     const [tag, text, close] = TAGS[n.type](n, project);
-    const open = withClasses(tag, n.props.classes);
+    const open = styledTag(tag, n.props, options);
     if (name) { put(0, ''); put(depth, `<!-- ${name.replace(/--/g, "- -").replace(/</g, "&lt;")} -->`, n.id); }
     if (n.type === 'navbar') { put(depth, open, n.id); menuLines(project, page, n).forEach((l) => put(depth + 1, l, n.id)); put(depth, close, n.id); }
     else if (n.type === 'image' && imageCredit(n)) {
@@ -176,6 +186,7 @@ export function pageHtml(page, project = { name: '', pages: [page] }) {
     }
     else if (text !== null || !n.children.length) put(depth, open + (text ?? '') + close, n.id);
     else { put(depth, open, n.id); nodes(n.children, depth + 1); put(depth, close, n.id); }
+    if (open.includes(' style="')) lines[name ? from + 2 : from].inlineCss = n.id;
     ranges[n.id] = [name ? from + 1 : from, lines.length - 1];
   });
   put(0, '<!DOCTYPE html>'); put(0, '<html lang="en">'); put(0, '<head>');
@@ -183,6 +194,11 @@ export function pageHtml(page, project = { name: '', pages: [page] }) {
   put(1, '<meta name="viewport" content="width=device-width, initial-scale=1">');
   put(1, `<title>${escapeText(page.title) || 'My site'}</title>`);
   put(1, '<link rel="stylesheet" href="css/style.css">');
+  if (includeCss(page.customCss, options)) {
+    put(1, '<style>');
+    cssInHtml(page.customCss).split('\n').forEach((text, i) => lines.push({ text, node: null, pageCss: i + 1 }));
+    put(1, '</style>');
+  }
   put(0, '</head>'); put(0, '<body>');
   if (isWritten(page)) for (const text of page.html.split('\n')) put(0, text); // exactly as typed
   else { nodes(page.children, 1); if (lines.at(-1).text !== '<body>') put(0, ''); }
@@ -502,7 +518,7 @@ export function siteCss(project, { preview = false, paused = false } = {}) {
     const css = componentCss(c);
     if (css && nodes.some((n) => n.props?.component === c.id)) put(css, [c.baseType]);
   }
-  if (project.customCss?.trim() && (!preview || (!paused && !blockedCss(project)))) {
+  if (includeCss(project.customCss, {preview, paused})) {
     lines.push({ text: '', types: [] });
     project.customCss.split('\n').forEach((text, i) => lines.push({ text, types: [], custom: i + 1 }));
   }

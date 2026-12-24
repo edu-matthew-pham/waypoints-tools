@@ -1,10 +1,10 @@
-// Whole-site CSS in Layout. The raw source is the only editable record.
+// Whole-site CSS in Layout, page and part CSS in Everything. The raw source is the only editable record.
 import { h } from './dom.js';
 import { analyzeCss } from '../core/custom-css.js';
 import { RESERVED_CLASSES } from '../core/components.js';
 import { pageHtml, partTag, isWritten, writtenAt, siteCss } from '../core/generate.js';
 import { tagsIn } from '../core/check.js';
-import { CLASS_TOKEN, find, readClasses } from '../core/tree.js';
+import { CLASS_TOKEN, find, isShared, readClasses } from '../core/tree.js';
 import { shows } from '../core/levels.js';
 import { commit, cssPaused, goToPage, onChange, page, pauseCss, pick, setView, state } from '../state.js';
 import { openCode } from './panels.js';
@@ -12,9 +12,39 @@ import { renderProps } from './props.js';
 import { selectWords } from './write.js';
 
 export const cssOffered = () => shows(state.set, 'custom-css') || typeof state.project.customCss === 'string';
-const source = () => state.project.customCss || '';
+export const pageCssOffered = () => shows(state.set, 'local-css') || page().customCss !== undefined;
+const pageTarget = () => ({ pageId: page().id });
+const partTarget = nodeId => ({ ...pageTarget(), nodeId });
+const owner = t => t.nodeId ? find(page(), t.nodeId)?.node.props : t.pageId ? page() : state.project;
+const field = t => t.nodeId ? 'inlineCss' : 'customCss';
+const source = (t = {}) => owner(t)?.[field(t)] || '';
+const label = t => t.nodeId ? 'Just this part' : t.pageId ? 'This page only' : 'Your CSS';
+const codeSelector = t => t.nodeId ? '[data-inline-css="' + CSS.escape(t.nodeId) + '"]' : t.pageId ? '[data-page-css]' : '[data-custom-line]';
 let expanded, previous, openFold = null, activeClass = '';
-const save = (value, key = null) => commit(() => { state.project.customCss = value; }, { key });
+const save = (value, key = null, t = {}) => commit(() => { owner(t)[field(t)] = value; }, { key });
+export function openPageCss(range = { start: 0 }) {
+  if (!pageCssOffered()) return;
+  if (page().customCss === undefined) save('', null, pageTarget());
+  expandCss(range, pageTarget());
+}
+export function pageCssSettings() {
+  if (!pageCssOffered()) return '';
+  return button('CSS · This page only', () => openPageCss());
+}
+export function inlineSettings(node) {
+  if (!shows(state.set,'local-css') && node.props.inlineCss === undefined) return '';
+  const target = partTarget(node.id);
+  const details = h('details', { class: 'field css-inline' }, h('summary', {}, label(target)),
+    h('code', { class: 'css-tag' }, partTag(node,state.project)),
+    isShared(node) && h('p', { class: 'hint' }, 'This part appears on several pages. ',
+      pageCssOffered() && button('Style this page only', () => openPageCss())),
+    node.type === 'app' && h('p', { class: 'hint' }, 'This styles the frame. The app inside has its own styles.'));
+  // Keep the folded editor out of the form until someone wants to use it.
+  details.addEventListener('toggle', () => {
+    if (details.open && !expanded && !details.querySelector('textarea')) details.append(editor(false, target));
+  });
+  return details;
+}
 const button = (label, fn, attrs={}) => h('button',{type:'button',onclick:fn,...attrs},label);
 const classList = tag => / class="([^"]*)"/.exec(tag)?.[1].split(/\s+/).filter(Boolean) || [];
 // Decode attribute entities in an inert text-only element. No page markup is inserted.
@@ -25,6 +55,7 @@ function classUses() {
   for (const c of state.project.components || []) add(c.className);
   for (const rule of analyzeCss(source()).rules) for (const c of rule.classes) add(c);
   for (const p of state.project.pages) {
+    for (const rule of analyzeCss(p.customCss).rules) for (const c of rule.classes) add(c);
     const { lines } = pageHtml(p,state.project), text = lines.map(l=>l.text).join('\n');
     for (const t of tagsIn(text)) {
       if (!t.attrs.class) continue;
@@ -54,12 +85,17 @@ function findClass() {
     activeClass=name;
     const uses=all.get(name)||[], here=uses.filter(u=>u.p.id===page().id).length;
     const rules=analyzeCss(source()).rules.filter(r=>r.classes.includes(name));
+    const local = state.project.pages.flatMap(p => analyzeCss(p.customCss).rules
+      .filter(r => r.classes.includes(name)).map(r => button(p.name+' · line '+r.line, () => {
+        dlg.close(); expandCss(r, { pageId: p.id });
+      })));
     const built=generated.filter(r=>r.classes.includes(name));
     result.replaceChildren(h('h3',{},'.'+name),h('p',{class:'hint'},here+' on this page · '+uses.length+' across the site'),
       ...uses.map(u=>button(u.p.name+' · '+u.tag+' · line '+u.line,()=>{dlg.close();jumpUse(u);})),
       h('h3',{},'Rules mentioning this class'),
       ...built.map(r=>button('Generated CSS · line '+r.line,()=>{dlg.close();if(expanded)finish();openCode('css');document.querySelector('[data-line=\"'+(r.line-1)+'\"]')?.scrollIntoView({block:'center'});})),
-      ...(rules.length?rules.map(r=>button('Your CSS · line '+r.line,()=>{dlg.close();expandCss(r);})): [h('p',{class:'hint'},'No rules in Your CSS yet.')]),
+      ...local,
+      ...(rules.length?rules.map(r=>button('Your CSS · line '+r.line,()=>{dlg.close();expandCss(r);})) : local.length ? [] : [h('p',{class:'hint'},'No rules in Your CSS yet.')]),
       button(rules.length?'Open rule':'Write a rule',()=>{dlg.close();writeRule(name);}));
   };
   function draw(){
@@ -107,29 +143,41 @@ export function classSettings(node, redraw) {
 const props=['color','background','background-color','font-size','font-family','font-weight','padding','margin','border','border-radius','display','gap','width','max-width','height','text-align','justify-content','align-items','grid-template-columns','flex-direction','transition','opacity','box-shadow'];
 const values={color:['purple','teal','blue','red','black','white'], 'background-color':['purple','teal','white','transparent'],display:['block','flex','grid','none','inline-block'],'text-align':['left','center','right'],'justify-content':['center','space-between','flex-start','flex-end'],'align-items':['center','start','end','stretch'],'flex-direction':['row','column']};
 const colourNames={purple:'#800080',teal:'#008080',blue:'#0000ff',red:'#ff0000',black:'#000000',white:'#ffffff',green:'#008000',orange:'#ffa500'};
-function editor(big=false) {
+function editor(big=false, target={}) {
+  const inline = !!target.nodeId, local = !!target.pageId;
+  const current = () => source(target);
+  const remove = button(inline ? 'Remove inline CSS' : 'Remove page CSS', () => {
+    if (expanded) finish();
+    commit(() => { delete owner(target)[field(target)]; });
+    renderProps(true);
+  }, {'data-do':'remove-css'});
   let burst=0,last=0,selected=-1,options=[],dismissed=false;
-  const box=h('textarea',{rows:8,name:'custom-css','aria-label':'Your CSS',spellcheck:'false',autocapitalize:'off',autocomplete:'off',wrap:'off',value:source()});
+  const box=h('textarea',{rows:8,name:inline?'inline-css':local?'page-css':'custom-css','aria-label':label(target),spellcheck:'false',autocapitalize:'off',autocomplete:'off',wrap:'off',value:current()});
   const gutter=h('div',{class:'css-gutter','aria-hidden':'true'});
   const advice=h('div',{class:'css-checks','aria-live':'polite'});
   const suggestions=h('div',{class:'css-suggestions',hidden:true,'aria-label':'CSS suggestions'});
   const swatch=h('div',{class:'css-swatch',hidden:true});
   const pause=button(cssPaused()?'Resume my CSS':'Pause my CSS',()=>{pauseCss(!cssPaused());refresh();},{'data-do':'pause-css'});
-  const panel=h('div',{class:'css-editor'+(big?' css-wide':'')},big?h('h2',{},'Your CSS · Whole site'):null,h('div',{class:'css-actions'},button('Find a class',findClass),pause,
-    button(big?'Done':'Expand',()=>big?finish():expandCss({start:box.selectionStart,end:box.selectionEnd})),button('See in Code',()=>{if(expanded)finish();openCode('css');document.querySelector('[data-custom-line]')?.scrollIntoView({block:'center'});})),
-    h('p',{class:'hint'},'Applies to every page. Written last in css/style.css.'),
+  const panel=h('div',{class:'css-editor'+(big?' css-wide':'')},big?h('h2',{},local ? label(target)+' · '+page().name : 'Your CSS · Whole site'):null,h('div',{class:'css-actions'},!inline && cssOffered() && button('Find a class',findClass),pause,
+    button(big?'Done':'Expand',()=>big?finish():expandCss({start:box.selectionStart,end:box.selectionEnd},target)),button('See in Code',()=>{
+      if(expanded)finish();
+      openCode(local?'html':'css');
+      document.querySelector(codeSelector(target))?.scrollIntoView({block:'center'});
+    }), local && remove),
+    h('p',{class:'hint'},inline ? 'Type a property and a value. Leave out the selector and braces.' :
+      local ? 'These rules go in the head of this page, after the site stylesheet.' : 'Applies to every page. Written last in css/style.css.'),
     h('div',{class:'css-source'},gutter,box),suggestions,swatch,advice);
   const focusRange=r=>{box.focus();box.setSelectionRange(r.start,r.end??r.start);const line=box.value.slice(0,r.start).split('\n').length;box.scrollTop=Math.max(0,(line-3)*parseFloat(getComputedStyle(box).lineHeight));};
   function change(e,explicit=false){
     const now=Date.now();if(explicit||now-last>1200||e?.inputType==='insertLineBreak')burst++;last=now;
-    save(box.value,explicit?null:'css '+state.key+' '+burst); if(explicit)burst++;dismissed=false;refresh();
+    save(box.value,explicit?null:['css',state.key,target.pageId,target.nodeId,burst].join(' '),target); if(explicit)burst++;dismissed=false;refresh();
   }
   function choose(o){box.setRangeText(o.value,o.start,o.end,'end');change(null,true);box.focus();suggestions.hidden=true;}
   function hint(){
     if(dismissed||document.activeElement!==box||box.selectionStart!==box.selectionEnd){suggestions.hidden=true;return;}
     const a=box.selectionStart,before=box.value.slice(0,a),tail=before.slice(Math.max(before.lastIndexOf('{'),before.lastIndexOf(';'))+1);
     // Don't offer completions in comments or quoted strings.
-    if(before.lastIndexOf('/*')>before.lastIndexOf('*/')||/["']/.test(tail)||before.lastIndexOf('{')<=before.lastIndexOf('}')){suggestions.hidden=true;return;}
+    if(before.lastIndexOf('/*')>before.lastIndexOf('*/')||/["']/.test(tail)||(!inline && before.lastIndexOf('{')<=before.lastIndexOf('}'))){suggestions.hidden=true;return;}
     const m=/([a-z-]+)$/i.exec(tail); if(!m){suggestions.hidden=true;return;}
     const token=m[1],colon=tail.indexOf(':'),property=tail.slice(0,colon).trim();
     const matches=(colon<0?props:values[property]||[]).filter(x=>x.startsWith(token)&&x!==token).slice(0,6);
@@ -140,7 +188,7 @@ function editor(big=false) {
     const a=box.selectionStart, before=box.value.slice(0,a);
     const start=Math.max(before.lastIndexOf('{'),before.lastIndexOf(';'))+1;
     const tail=before.slice(start);
-    if(before.lastIndexOf('/*')>before.lastIndexOf('*/')||before.lastIndexOf('{')<=before.lastIndexOf('}')||!tail.includes(':')) {swatch.hidden=true;return;}
+    if(before.lastIndexOf('/*')>before.lastIndexOf('*/')||(!inline && before.lastIndexOf('{')<=before.lastIndexOf('}'))||!tail.includes(':')) {swatch.hidden=true;return;}
     const colon=start+tail.indexOf(':')+1, rest=box.value.slice(colon).split(/[;}]/,1)[0];
     const m=/^\s*(#[0-9a-f]{3}(?:[0-9a-f]{3})?|[a-z]+)\s*(?:!important)?\s*$/i.exec(rest);
     const token=m?.[1], at=token?colon+rest.indexOf(token):0;
@@ -152,15 +200,20 @@ function editor(big=false) {
     swatch.replaceChildren(h('span',{},token),input);
   }
   function refresh(){
-    if(box.value!==source())box.value=source();
+    if(box.value!==current())box.value=current();
     gutter.textContent=box.value.split('\n').map((_,i)=>i+1).join('\n');
-    const r=analyzeCss(source()), blocked=r.issues.find(i=>i.unsafe);
+    if (inline && !big && panel.isConnected) {
+      const tag = partTag(find(page(),target.nodeId).node, state.project);
+      for (const el of document.querySelectorAll('.props .css-tag')) el.textContent = tag;
+    }
+    remove.hidden = inline && owner(target)?.inlineCss === undefined;
+    const r=analyzeCss(current(),inline), blocked=r.issues.find(i=>i.unsafe);
     pause.textContent=cssPaused()?'Resume my CSS':'Pause my CSS';
     advice.replaceChildren(...[blocked?h('p',{class:'css-advice danger'},'Your CSS is left out of Preview. Fix the resource-loading rule before sharing or exporting.'):cssPaused()?h('p',{class:'hint'},'Your CSS is paused in Preview.'):null,
       ...r.issues.slice(0,5).map(i=>button('Line '+i.line+': '+i.message,()=>focusRange(i),{class:'css-line-link'})),
       r.issues.length>5?h('p',{class:'hint'},(r.issues.length-5)+' more checks'):null,
-      !r.issues.length&&source().trim()?h('p',{class:'hint'},'No CSS issues spotted.'):null,
-      !source().trim()?h('p',{class:'hint'},'Try changing a heading’s colour: ',h('code',{},'h1 { color: purple; }')):null].filter(Boolean));
+      !r.issues.length&&current().trim()?h('p',{class:'hint'},'No CSS issues spotted.'):null,
+      !current().trim()?h('p',{class:'hint'},inline?'Try ':'Try changing a heading’s colour: ',h('code',{},inline?'color: purple;':'h1 { color: purple; }')):null].filter(Boolean));
     hint();colorHint();
   }
   box.addEventListener('input',e=>change(e));box.addEventListener('scroll',()=>gutter.scrollTop=box.scrollTop);
@@ -172,7 +225,7 @@ function editor(big=false) {
     if(!suggestions.hidden&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();selected=selected<0?(e.key==='ArrowDown'?0:options.length-1):(selected+(e.key==='ArrowDown'?1:options.length-1))%options.length;[...suggestions.children].forEach((b,i)=>b.classList.toggle('selected',i===selected));return;}
     if(e.key==='Enter'&&selected>=0&&!suggestions.hidden){e.preventDefault();choose(options[selected]);}
   });
-  panel.refresh=refresh;panel.focusRange=focusRange;refresh();return panel;
+  panel.target=target;panel.refresh=refresh;panel.focusRange=focusRange;refresh();return panel;
 }
 
 export function cssSettings() {
@@ -183,26 +236,40 @@ export function cssSettings() {
   else details.append(editor());
   return details;
 }
-export function expandCss(range={start:0,end:0}) {
-  if(expanded){expanded.focusRange(range);return;}
+export function expandCss(range={start:0,end:0}, target=range) {
+  if(expanded) finish();
+  if(target.pageId && target.pageId !== page().id) goToPage(target.pageId);
+  if(target.nodeId) pick(target.nodeId);
   previous={view:state.view,focus:document.activeElement,scroll:document.querySelector('.css-fold textarea')?.scrollTop||0};
   if(state.view!=='edit')setView('edit');
-  expanded=editor(true);
+  expanded=editor(true,target);
   document.querySelector('.left').append(expanded);document.getElementById('app').classList.add('css-expanded');
   renderProps(true);
   expanded.focusRange(range);
 }
 function finish(){
   if(!expanded)return;
-  const box=expanded.querySelector('textarea'), range=[box.selectionStart,box.selectionEnd];
+  const target=expanded.target, box=expanded.querySelector('textarea'), range=[box.selectionStart,box.selectionEnd];
   expanded.remove();expanded=null;document.getElementById('app').classList.remove('css-expanded');
   if(previous.view!==state.view)setView(previous.view);
   renderProps(true);
-  const rightBox=document.querySelector('.css-fold textarea');
-  if(rightBox&&previous.view==='edit'){rightBox.focus();rightBox.setSelectionRange(...range);rightBox.scrollTop=previous.scroll;}
+  if (target.nodeId && target.nodeId === state.picked) {
+    const details = document.querySelector('.css-inline');
+    if (details) {
+      details.append(editor(false, target));
+      details.open = true;
+    }
+  }
+  const rightBox=target.nodeId ? document.querySelector('.css-inline textarea') :
+    target.pageId ? null : document.querySelector('.css-fold textarea');
+  if(rightBox&&previous.view==='edit'&&(!target.nodeId||target.nodeId===state.picked)){rightBox.focus();rightBox.setSelectionRange(...range);rightBox.scrollTop=previous.scroll;}
   else if(previous.focus?.isConnected)previous.focus.focus();
 }
 onChange(what=>{
+  const t=expanded?.target;
+  if(t?.pageId && (page().id !== t.pageId || !owner(t) || (!t.nodeId && page().customCss === undefined))) {
+    finish(); return;
+  }
   if(expanded&&what==='view'&&state.view!=='edit'){expanded.remove();expanded=null;document.getElementById('app').classList.remove('css-expanded');}
   if(expanded&&['project','page','set'].includes(what))expanded.refresh();
 });
