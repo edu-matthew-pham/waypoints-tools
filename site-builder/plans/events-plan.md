@@ -4,7 +4,7 @@
 
 ## Where it's up to
 
-**Implementation brief started** · Turning the preferred workspace and release 1 decisions into a handover. Planning only.
+**Implementation brief ready** · [Release 1 handover](#implementation-brief-for-behaviour-release-1). Waiting for build approval and the WebKit merge. No implementation started.
 
 **Preferred design (Matthew, 24 Dec 2026)** · Use the second mock-up. Switch between Design and Behaviour, with the guided event sheet beside a live page preview in Behaviour. This follows App Builder and gives the rows room at both widths. Keep the original panel mock-up for comparison only. No feature build or merge approved. Wait for the WebKit change before any build.
 
@@ -24,7 +24,53 @@ The top strip switches examples. The surrounding editor is a static copy of 0.50
 
 [Messages between a page and its apps](app-messages-plan.md) have a separate plan.
 
-## Brief for the mock-up (orchestrator, 24 Dec 2026)
+## Implementation brief for Behaviour release 1
+
+**For one implementation chat, after Matthew authorises the build.** This brief and the second mock-up supersede the original mock-up task below. Use the two worked examples, accessibility rules and integration notes in this plan as acceptance criteria. The HTML is a visual reference with scripted examples. Build the interactions against real projects.
+
+### Start from the right revision
+
+1. Pull the latest `main`. Read `AGENTS.md`, `site-builder/NOW.md`, `HANDOFF.md`, `README.md`, `ROADMAP.md` and `event-core/README.md`. Check that the WebKit Preview Escape fix and its tests have reached main, including the focused app frame path in `src/ui/preview.js`. If still pending, report that dependency before starting the build. Do not merge another chat’s work.
+2. Start `site-builder-behaviour` from that main. If this brief is still only on `site-builder-events-mockup`, bring across just `site-builder/plans/events-plan.md` and `site-builder/plans/events-mockup/` from that branch. Compare any newer main notes first. Keep the WebKit changes. Open [workspace.html](events-mockup/workspace.html) and compare App Builder’s `src/views/events.js`, `src/ui/event-sheet.js` and guided CSS.
+3. Follow the repo’s branch rules. Push a start note in **Where it’s up to**. Pull before each push. Complete the four stages below on that branch, with a tested commit, progress note and push after each. Continue between stages without waiting for approval. Ask before expanding scope or changing the agreed interaction.
+
+### Release boundary
+
+Built pages only. One trigger, **Action button pressed**. One row per button, with one or more actions in order. Support **Show or hide a section** and **Change a class** (Add, Remove, Toggle). Leave native Show more and the existing Button link alone. No conditions, variables, calculations, custom scripts, app messages, event text, AI-generated events, lesson changes or new workflows. The tracker example belongs in the [separate messages plan](app-messages-plan.md). Keep app communication out of this release.
+
+### 1. Save real events and check their targets
+
+- Write tests around a Clubs page with a Text section containing two links, three cards and the CSS below. Add the two sample events as test data. Also test a renamed button, a different page and a third matching card so the implementation cannot depend on sample names or counts.
+- Use the next free save version, optional ordered `page.events`, engine rows and a small Site catalogue. Keep the button label on the part. Store references independently of labels. Use stable part keys for the trigger and single targets, one exact author class token for groups, and separate state class and operation fields. Resolve HTML ids for output. Never save preview state, DOM nodes or executable text.
+- **Links strip ids.** `src/core/share-link.js` removes node ids before compression and `readProject` can issue fresh ones. Preserve the referenced keys on event pages or remap both ends consistently. Keep the compact path for other pages. `copyPage` in `src/core/pages.js` spreads page fields and copies nodes with new ids. Deep-copy rows, issue fresh row ids and remap references within the copy. Verify editing one page leaves the other unchanged.
+- Reject malformed or unsupported rows safely before execution. A well-formed row whose target vanished stays editable. Never silently bind a replacement that happens to reuse a label or HTML id. Check the full page for collisions, including raw markup. Exclude shared parts, app interiors and typed content from the picker. Recheck after copy, delete, rename, detach and undo.
+- **Pass when** older projects open, both rows survive autosave, Recent, JSON, editable ZIP and both link round trips, and invalid references cannot run. Verify sharing limits and file eligibility stay intact. A copied card joins its group once. Copying an individual button never duplicates its wiring.
+
+### 2. Make the same page work in every output
+
+- Use the engine adapter described below for the editor and shared viewer. Resolve each row before binding. One native click fires it once. Use one validated description of targets and operations for both the adapter and readable export. Keep scripts out of the page sandbox. Confirm the viewer still intercepts navigation and blocks submissions.
+- Generate deferred local JavaScript only for pages with events. Show exactly those bytes in Code and include them via `siteFiles`. Keep other page output unchanged. Use safe literals and valid file names independent of learner labels. Test opening the unzipped site directly. A missing script must leave content and links accessible.
+- **Pass when** the same two presses show then hide the links and highlight 2 then 0 cards in Behaviour’s running page, full Preview, `#view=`, a reopened `#open=` copy and offline export. Test Add and Remove separately with repeated presses, action order, an initially open section, changed match counts, missing CSS and conflicting targets. Confirm actual computed styles, focus and ARIA values. Before the UI exists, drive the adapter from fixtures. Repeat through the UI in stage 4.
+
+### 3. Build the preferred workspace
+
+- Follow the level decision above. With Behaviour off, keep the current editor intact. When enabled, switch between Design and Behaviour below the top bar. Retain the selected page and Design’s Outline or Code selection. Keep the wide numbered sheet on the left and the live page on the right at both reference widths. Omit the mock-up tour strip, example shortcuts and example data.
+- Match App Builder’s guided phrases, row selection, **⋯**, **+ Action** on each row and **+ Add event** at the bottom. Support adding, editing, reordering and removing actions. Removing the final action must offer to remove the row or cancel. Keep unused Action buttons available to rebind in Design and out of the visitor’s way. Show the effect of deleting a button before committing.
+- Use the Menu and club journeys below. Picking temporarily closes the dialog. Cancel picking restores the draft. Cancel editing leaves the page and history untouched. Save creates one Undo step including any new part and id. Restore focus appropriately. Restart on saved edits, preserve runtime state on resize, and keep the last result legible after the flash.
+- **Pass when** a keyboard or touch user can create, try, edit and repair both examples. Check a no-match group, an absent trigger and a deleted section. Let unaffected rows run. Link each blocking issue to its repair. Keep project save available. Test lower sets, locked lessons and the Create with text / AI safeguards below.
+
+### 4. Verify and hand back
+
+1. Add focused unit and Chromium regression tests plus a short journey in the existing WebKit suite. Cover the two presses, focus return and Escape with a real embedded app in Preview. Verify the app keeps its state while the surrounding page changes. Use an editable ZIP for the app case. Sites with apps remain ineligible for share links.
+2. Inspect 1366 × 768 and 1180 × 820 with touch, a narrow preview, keyboard-only navigation and reduced motion. Check the accessible names and announcements. Report real Safari, iPad and screen reader checks separately if unavailable. Capture the working sheet, picker and repair state for review.
+3. In `site-builder/`, use `npm ci`, `npm test`, `npm run build`, `npm run test:browser` and `node --test tests/webkit/*.test.mjs` with the matching Playwright browsers installed. Check the built file is reproducible and report the size change. Aim to leave the shared engine untouched. If it needs changes, discuss scope first and run both builders’ tests. Update version, handover and roadmap notes. Rebuild generated files from source. Check the whole tree for conflict markers.
+4. Pull again, reconcile current main, push and wait for the full GitHub run on the exact final commit. Report the branch, SHA, run link, results, screenshots, limits and anything still untested. **Stop for Matthew’s review. Do not merge or publish.**
+
+## Original mock-up brief · completed
+
+<details>
+<summary>Original request, retained for context</summary>
+
 **For** ChatGPT on Astra. **Make** a mock-up Matthew can look at and judge, and bring this plan up to date. Don't change `src/`, `event-core/` or App Builder.
 
 **What the mock-up has to answer:** can someone who has made a page, but never an event, see how to make one, try it, and tell what it did?
@@ -56,6 +102,8 @@ A clickable mock-up is ideal for 2 and 4, and pictures are enough for the rest. 
 - Astra uses up its limit quickly, so skip the full test suite: nothing in the tool changes.
 
 **When it's ready,** give Matthew the mock-up, the list of differences from App Builder, and only the choices that are really his, one at a time, each with your suggestion. Then stop. The build gets its own brief and a cheaper model.
+
+</details>
 
 ## Where the rule helps
 
@@ -126,7 +174,7 @@ Arrow keys should cycle through the available tabs. Offer the same choices by ke
 - **Escape.** In `src/ui/preview.js` extend the native access path currently used for details. Handle Escape in the focused document before forwarding it through `passOn`. Ignore composition. A picker cancels first. Inside open navigation or on its controller, close it and focus Menu, consuming that key. The next Escape returns from Behaviour or Preview to Design. On `site-builder-webkit-check`, the focused embedded app sends `site-builder:preview-escape`. Preserve the Preview-only checks for the exact message, null origin and focused mounted frame. It exits Preview and restores focus to Preview. Do not reinterpret that request as a page press or add a message channel to exports. Test both paths on one page.
 - **Create with text / AI.** It creates a new site. Keep the current CSS, Show more and combined app workflows. If the current site has rows, explain before Make the site that the new site starts without those events. Offer Save project and Cancel, and retain the complete old project in Recent. If keeping it fails, leave it open. Never transplant rows by matching names. Extend the unsupported-content guard in `src/core/site-text.js` to refuse converting rows or Action buttons to lossy text. Reject page event syntax with a line number in the reader. Keep embedded App Builder event text working. Test cancel, restore from Recent and both plain and combined replies.
 
-## Suggested build order and checks
+## Additional checks by area
 
 1. **Save and validate first.** Store optional ordered `page.events` using engine rows, stable ids, one trigger and typed actions. Map each page to an engine screen. Use a small Site catalogue, `validateSheet` and strict parameter checks. Keep the action list extensible and runtime state separate from the DOM. A later variable can use the engine’s existing model without rewriting rows. Keep temporary state out of saves. Version new data. Test Undo, autosave, JSON, ZIP, old files and byte-identical exports without events.
 2. **Resolve targets.** Keep internal keys distinct from HTML ids. Use case-sensitive CSS tokens. Count event references separately. A state with no initial uses is valid. Show changed counts and affected rows before a rename. Update confirmed references together. Flag missing or duplicate targets with Retarget and Undo. Preserve broken rows for repair before distribution. Never rewrite typed HTML or CSS silently.
