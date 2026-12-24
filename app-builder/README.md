@@ -907,6 +907,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.11.0 (24 Dec 2026):** **Online data**, an extension that is off by default: a table can read a Google Sheet that anyone can open (*Online data*, above). **Made-up rows** on every table fills it with safe examples. Apps without online data work, save and export as before.
+
 **2.10.0 (23 Dec 2026):** **Options → Report a problem** opens a review window shared with Site Builder. Describe what happened, remove any diagnostic detail, and optionally include a copy link or a Drive or OneDrive link. Opening the pre-filled Google Form shares reviewed details with Google; Submit there sends the report. Work links are off by default; Copy report is available if the form is blocked, too long or offline. Options remains keyboard accessible during locked lesson steps.
 
 **2.9.6 (23 Dec 2026):** in **Create with text / AI**, someone types their idea and presses Copy prompt; the choices are folded into **More
