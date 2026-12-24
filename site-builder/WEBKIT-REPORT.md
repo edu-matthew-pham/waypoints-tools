@@ -2,7 +2,16 @@
 
 ## Where it's up to
 
-Started 24 Dec 2026: recheck on 0.50.0, desktop and touch, then add a small WebKit CI suite. Original Windows report preserved below.
+24 Dec 2026: rechecked the first four faults on 0.50.0 (main 3c68349), Playwright WebKit 27.2/2413 on Debian 13. New journeys in progress.
+
+## Follow-up: original faults
+
+1. Backspace: passed. In the outline and read-only Code, the event is prevented and a real key press keeps the page and its words.
+2. Double-tap: passed at 1180 × 820 with touch, both heading and page-tab editing.
+3. OGG: passed with unsupported OGG simulated: absent from the file picker and rejected with a helpful message. This does not establish real iPad audio playback.
+4. Large reading toolbar: at 1366 × 768, 59 px high, one line and no overflow. At 1180 × 820, 105 px and two lines, no horizontal overflow. The current stylesheet intentionally wraps at widths up to 1270 px with large reading, so this is not the old one-line height fault. Checking reachability of controls next.
+
+## Original Windows report (historical)
 
 Tested `site-builder/index.html` on `main` (`e0f3169`) in Playwright WebKit 27.2 (`webkit-2413`) on Windows at:
 - **1366 × 768** (desktop)
