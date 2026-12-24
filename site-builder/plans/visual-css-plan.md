@@ -6,7 +6,7 @@
 **25 Dec 2026** · **The mock-up and plan are finished,** and Matthew is happy with the table. **Next:** a build brief from the orchestrator, once Behaviour merges and Matthew approves a build.
 Mock-up and planning only. **No build is approved.**
 
-**Decided (Matthew, 25 Dec)** · **A rule shows as one table,** with a row for each line of CSS and the same CSS as text underneath. *Why:* editing the table is editing the CSS, and any property fits. *Turned down:* three groups, Space, Border, and Colour and text, which only had room for some properties.
+**Decided (Matthew, 25 Dec)** · **A rule shows as one table,** with a row for each line of CSS and the same CSS as text underneath. Any CSS property can go in it, with a control where one suits and a text box for the rest. *Why:* editing the table is editing the CSS, and any property fits. *Turned down:* three groups, Space, Border, and Colour and text, which only had room for some properties.
 **Decided (Matthew, 25 Dec)** · **Any property** is only in **Everything.** Layout has buttons for the common ones. *Why:* it may be a lot for beginners. *Turned down:* showing it in both.
 **Decided (Matthew, 25 Dec)** · **Just this card** gives the card a name (a class) and writes a rule for it. *Why:* the name can be reused, and all the CSS stays in one place. *Turned down:* a style on the card itself, which can't be reused and only fits Everything.
 **Decided (Matthew, 25 Dec)** · The controls show in **Layout** and **Everything**. *Why:* that's where Your CSS starts, so people can see and edit what a control writes. *Turned down:* Everything only, and Components and up.
@@ -63,7 +63,9 @@ While the text is half-typed the table waits. **See all of it** opens the whole 
 
 In Layout, a property typed or pasted into the CSS text still gets its row. Only the box for adding one is missing.
 
-### Which control a row gets · suggested
+### Which control a row gets
+A control where one suits and a text box for the rest is decided. How it's worked out is suggested.
+
 Nobody has to choose a control for each property. CSS has a published grammar that says what each property takes, and Site Builder already includes a copy in `css-tree`, the code that reads Your CSS. So the table asks it:
 
 | It takes | The row shows | Such as |
