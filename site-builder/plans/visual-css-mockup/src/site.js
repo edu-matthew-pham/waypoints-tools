@@ -8,7 +8,7 @@ const CSS = `/* Club banners: our blue, all the way round */
   padding: calc(1.5rem + 1vw);
 }
 `;
-export function clubSite() {
+export function clubSite({ plain = false } = {}) {
   const p = newProject();
   p.name = 'Chess club';
   const banner = (title, words, comp) => {
@@ -33,6 +33,6 @@ export function clubSite() {
   second.children[0].props.level = '2';
   p.pages.push({ id: uid(), name: 'Events', file: 'events.html', title: 'Events', customCss: '.club-banner {\n  border-color: green;\n}',
     children: [banner('Friday tournament', 'Four rounds, ten minutes each.', comp.id), second, cards([['Sign up', 'Add your name by Wednesday.'], ['Watch', 'Families can come too.'], ['Help', 'Set up the boards with us.']])] });
-  p.customCss = CSS;
+  if (plain) delete p.pages[1].customCss; else p.customCss = CSS;
   return readProject(JSON.parse(JSON.stringify(packed(p))));
 }

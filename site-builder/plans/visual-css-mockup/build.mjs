@@ -5,14 +5,22 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const here = (p) => new URL(p, import.meta.url), path = (p) => fileURLToPath(here(p));
-// The only joins to the real tool, made in the bundle's copy: a real build would write these three lines in src/
+// The only joins to the real tool, made in the bundle's copy: a real build would write these in src/
+const PILLS = `    pills('Surface', 'surface', COMPONENT_SURFACES),
+    pills('Align', 'align', COMPONENT_ALIGNS),
+    pills('Border', 'border', COMPONENT_BORDERS),
+    h('p', { class: 'hint' }, count > 1 ? \`Changing this updates all \${count} copies in style.css.\` : 'Changing this writes .' + comp.className + ' in style.css.'),
+`;
 const JOINS = {
-  'props.js': [["import { whyCss } from './css-why.js';", `import { whyCss } from './css-why.js';\nimport { controls } from ${JSON.stringify(path('src/controls.js'))};`],
+  'props.js': [["import { whyCss } from './css-why.js';", `import { whyCss } from './css-why.js';\nimport { controls, mark } from ${JSON.stringify(path('src/controls.js'))};\nimport { looks } from ${JSON.stringify(path('src/looks.js'))};`],
+    [PILLS, "    looks(comp, count, (c, key, id) => { mark('.' + c.className, { surface: 'background', border: 'border', align: 'text-align' }[key]); renderProps(true); area.querySelector(`[data-comp-look=\"${id}\"]`)?.focus(); }),\n"],
     ['    componentSection(n),\n    classSettings', '    controls(n, area), componentSection(n),\n    classSettings']],
+  // Your CSS shows in Components only once it holds something the buttons didn't write
+  'css-editor.js': [["import { h } from './dom.js';", `import { h } from './dom.js';\nimport { handWritten } from ${JSON.stringify(path('src/looks.js'))};`], ["typeof state.project.customCss === 'string';", 'handWritten();']],
   'css-why.js': [['function snapshot(', 'export function snapshot(']],
 };
 const joins = { name: 'joins', setup(b) {
-  b.onLoad({ filter: /src[\\/]ui[\\/](props|css-why)\.js$/ }, ({ path: file }) => {
+  b.onLoad({ filter: /src[\\/]ui[\\/](props|css-why|css-editor)\.js$/ }, ({ path: file }) => {
     let contents = readFileSync(file, 'utf8');
     for (const [from, to] of JOINS[file.split(/[\\/]/).at(-1)]) { if (contents.split(from).length !== 2) throw new Error(`${file} has moved on: can't find ${from}`); contents = contents.replace(from, () => to); }
     return { contents, loader: 'js' };

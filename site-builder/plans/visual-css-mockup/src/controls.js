@@ -12,6 +12,7 @@ import { previewElement } from '../../../src/ui/preview.js';
 import { sizePictures } from '../../../src/ui/templates.js';
 import { renderProps } from '../../../src/ui/props.js';
 import { snapshot } from '../../../src/ui/css-why.js'; // not exported on main: build.mjs adds the word "export" to its copy
+import { placeForComponent } from './looks.js';
 import { addDecl, addRule, lineAt, put, removeDecl, rulesFor, slots } from './css-edit.js';
 
 const css = () => state.project.customCss || '';
@@ -19,6 +20,8 @@ const chosen = new Map(); // part id -> selector picked for it
 const names = new Map(); // part id -> the name typed for "just this one"
 const sides = new Map(); // which side Space inside and Space outside are on
 let openGroups = new Set(['Border']), last = null; // last: { selector, name, was } the change just made, to mark its line
+// A button in My components changed this line
+export function mark(selector, name) { last = { selector, name, was: null }; }
 export function reset({ open = ['Border'] } = {}) { chosen.clear(); names.clear(); sides.clear(); last = null; openGroups = new Set(open); }
 
 // ---- Which things a rule changes ----
@@ -86,7 +89,7 @@ function write(node, t, name, make, message = '') {
 }
 const setNew = (name, value, first) => (text, selector) => {
   const rule = rulesFor(text, selector).at(-1);
-  return rule ? addDecl(text, rule, name, value) : addRule(text, selector, name, value, first);
+  return rule ? addDecl(text, rule, name, value) : addRule(text, selector, name, value, first, (state.project.components || []).some((c) => '.' + c.className === selector) ? { at: placeForComponent(text) } : {});
 };
 
 // ---- What a control shows ----
@@ -149,7 +152,7 @@ export function controls(node, area) {
     const from = lineAt(text, r.start), changed = last?.selector === sel ? r.decls.findLast((d) => d.name === last.name) : null;
     code.replaceChildren(h('div', { class: 'vc-code-head' }, h('strong', {}, 'Your CSS'), h('span', {}, `line ${changed ? changed.line : from}`), h('button', { type: 'button', class: 'vc-link', 'data-vc': 'edit', onclick: () => expandCss({ start: changed?.start ?? r.start, end: changed?.end ?? r.start }) }, 'Edit CSS')),
       h('pre', {}, ...text.slice(r.start, r.end).split('\n').map((line, i) => h('span', { class: 'vc-line', 'data-changed': changed?.line === from + i }, h('i', { 'aria-hidden': 'true' }, String(from + i)), h('span', {}, line)))),
-      changed && h('p', { class: 'hint', 'aria-live': 'polite' }, last.was ? ['Changed. It was ', h('code', {}, last.was), '.'] : 'New line.', hits.length > 1 && ` Changes ${spread(hits)}.`) || '');
+      changed && last.was !== null && h('p', { class: 'hint', 'aria-live': 'polite' }, last.was ? ['Changed. It was ', h('code', {}, last.was), '.'] : 'New line.', hits.length > 1 && ` Changes ${spread(hits)}.`) || '');
     code.querySelector('[data-changed]')?.scrollIntoView({ block: 'nearest' });
   };
 
@@ -162,7 +165,7 @@ export function controls(node, area) {
     const change = (value) => {
       const { x, d } = own(), slot = d && slots(d)?.find((s) => s.kind === kind);
       write(now(), x, d?.name || name, slot ? (text) => put(text, slot, value) : setNew(start?.name || name, start ? start.make(value) : value, x.selector === kindOf(node)));
-      drawCode(); live.forEach((f) => f(key));
+      drawCode(); live.forEach((f) => f(key)); area.querySelector('.vc-looks')?.refresh();
     };
     const settled = () => requestAnimationFrame(() => { if (box.isConnected) again(); });
     const found = decl ? slots(decl)?.filter((s) => s.kind === kind) : null;
@@ -174,9 +177,9 @@ export function controls(node, area) {
 
     // Something a control shouldn't touch: say what it is, what it comes to, and where it is
     if (decl && (!found || found.length !== 1 || same.length > 1)) {
-      const safe = slots(decl), why = same.length > 1 ? 'This is set twice here.' : !safe ? (/var\(/.test(decl.value) ? 'This comes from a variable.' : /\(/.test(decl.value) ? 'The browser works this out.' : 'A control can’t change this safely.') : found.length > 1 ? 'This has a value for each side.' : 'This has no value for that.';
+      const safe = slots(decl), why = same.length > 1 ? 'This is set twice here.' : safe?.some((s) => s.kind === 'variable') ? 'This is one of the site’s own colours or sizes.' : !safe ? (/var\(/.test(decl.value) ? 'This comes from a variable.' : /\(/.test(decl.value) ? 'The browser works this out.' : 'A control can’t change this safely.') : found.length > 1 ? 'This has a value for each side.' : 'This has no value for that.';
       const sum = kind === 'number' ? `${Math.round(parseFloat(computed(longhand[name] || name)))}px now` : '';
-      row.append(h('div', { class: 'vc-locked' }, h('code', {}, decl.value), h('span', {}, why, sum && ` It’s ${sum}.`),
+      row.append(h('div', { class: 'vc-locked' }, h('code', {}, part && safe?.filter((s) => s.kind === 'variable').length === 1 ? decl.value.slice(...['start', 'end'].map((k) => safe.find((s) => s.kind === 'variable')[k] - decl.node.loc.start.offset)) : decl.value), h('span', {}, why, sum && ` It’s ${sum}.`),
         h('button', { type: 'button', class: 'vc-link', 'data-vc': key + ' line', onclick: () => expandCss({ start: decl.start, end: decl.end }) }, `Change it on line ${decl.line}`)));
       return row;
     }

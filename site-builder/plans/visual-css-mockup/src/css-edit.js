@@ -28,6 +28,7 @@ export function slots(decl) {
     else if (n.type === 'Percentage') out.push({ ...at, kind: 'number', value: n.value, unit: '%' });
     else if (n.type === 'Number') out.push({ ...at, kind: 'number', value: n.value, unit: '' });
     else if (n.type === 'Hash') out.push({ ...at, kind: 'colour', value: '#' + n.value });
+    else if (n.type === 'Function' && n.name === 'var') out.push({ ...at, kind: 'variable', value: '' });
     else if (n.type === 'Identifier' && !WORDS.includes(n.name.toLowerCase())) out.push({ ...at, kind: STYLES.includes(n.name) ? 'style' : 'colour', value: n.name });
     else return null;
   }
@@ -53,9 +54,10 @@ export function removeDecl(text, decl) {
   return text.slice(0, start) + text.slice(end);
 }
 // A new rule. One for a whole kind of thing goes above the rest, and one for a name goes last, so the name's rule wins a tie
-export function addRule(text, selector, name, value, first) {
-  const rule = `${selector} {\n  ${name}: ${value};\n}`;
+export function addRule(text, selector, name, value, first, { at = null, note = '' } = {}) {
+  const rule = `${note}${selector} {\n  ${name}: ${value};\n}`;
   if (!text.trim()) return rule + '\n';
+  if (at !== null) return (at ? text.slice(0, at) + '\n\n' : '') + rule + '\n\n' + text.slice(at).replace(/^\s+/, '');
   return first ? rule + '\n\n' + text.replace(/^\n+/, '') : text.trimEnd() + '\n\n' + rule + '\n';
 }
 export { lineAt };

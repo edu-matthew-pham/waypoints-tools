@@ -11,6 +11,8 @@ Mock-up and planning only. **No build is approved.**
 **Decided (Matthew, 25 Dec)** · **One way of writing CSS at every level, with the CSS itself introduced later.** My components' Surface, Align and Border buttons will write ordinary rules into Your CSS, like the controls. *Why:* otherwise learners
 almost learn a fake way that CSS works. *This replaces* "keep both for now", chosen earlier the same day. How is in *One way of writing CSS*, below, and is suggested.
 
+**Suggested by Matthew, 25 Dec** · A guided tutorial makes the connection between the buttons and the CSS, so the panel doesn't explain it. What that needs is in *What a guided lesson would need*, below.
+
 **Agreed already** · Someone can write a rule, see what it does, and later use a visual tool to change that same rule ("How the two builders fit together" in `custom-css-plan.md`).
 Writing, scopes and **Why purple?** are live, as 0.45.0, 0.49.0 and 0.50.0.
 
@@ -25,9 +27,11 @@ each moment and starts it afresh. It keeps nothing and can't touch real saved si
 | 3. What else changes | [3 banners on 2 pages](visual-css-mockup/3-what-else-changes.png) |
 | 4. A change that doesn't show | [Another rule wins](visual-css-mockup/4-does-not-show.png) |
 | 5. CSS a control can't edit safely | [A calc()](visual-css-mockup/5-not-for-a-control.png) |
+| 6. Buttons first, CSS later | [Border: Show in Components](visual-css-mockup/6-components.png) · [The same rule in Layout](visual-css-mockup/6-layout.png) |
+| 7. After a hand edit | [Your own border](visual-css-mockup/7-hand-edit.png) |
 | Tablet, 1180 × 820 | [Moment 1](visual-css-mockup/tablet-1180.png) |
 
-Its code is in `visual-css-mockup/src/`, and `build.mjs` joins it to a copy of the real `src/`. Treat it as a sketch: it has no tests in the repo. It was made before the one-way decision, so its Surface, Align and Border buttons still work the old way.
+Its code is in `visual-css-mockup/src/`, and `build.mjs` joins it to a copy of the real `src/`. Treat it as a sketch: it has no tests in the repo. It doesn't move older sites across: that's described below, not built.
 
 ## How it works · suggested
 **1. Say what's changing.** The top line reads "Changing every “Club banner” `.club-banner` · 3 on 2 pages". **Show** draws both pages small with the banners marked, before anything changes.
@@ -49,10 +53,12 @@ Pick a card and the section asks **What should change?** Pointing at a choice ma
 - **Nothing is written until a control moves.** Then the class, rule and line arrive together, as one Undo.
 - **Why top and end:** both rules are equally strong, so the later one wins. This way one card's own rule still wins if every card is changed afterwards.
 - **Why a class:** the name can be reused. Give a second card the same name and it changes too, which is the idea worth learning. It also works in Layout, where a style on the part itself isn't offered.
+- **Saved components go in between:** every card, then a saved component, then just this card. So the more particular one wins.
 - **It only skips the question** when the part already has a named rule in Your CSS.
 
 ### What a control will and won't change
 - It swaps one number, word or colour in the text. `border: 3px solid blue; /* was 2px */` stays one line, with its comment. *This goes further than `custom-css-plan.md`, which had shorthands read-only.*
+- In `1px solid var(--line)` it can change the width and the line, and leaves the variable alone.
 - It leaves alone `calc()`, variables, a value for each side, a property set twice, colours such as `rgb()`, and rules inside `@media`. It shows the value and a link to the line.
 - It never adds `!important`, a stronger selector or an inline style. If another rule wins, it says which and links to it, using the same check as **Why purple?** If that check can't tell, it says so.
 - If Your CSS has a missing bracket, the controls wait and link to the editor.
@@ -95,6 +101,13 @@ Say the rule now has `border: 3px solid blue`.
 - **Pressing a button replaces only the lines it's about,** here the `border` line. The message says what was replaced, and Undo brings it back. Everything else in the rule stays, comments too.
 - **Turning a look off** takes out only lines that are still exactly what the button wrote. A padding someone changed stays.
 - **If it can't be changed safely,** such as unfinished CSS or a border set twice, the buttons wait and say why. In Components they say to choose Layout to fix it.
+
+### What a guided lesson would need
+The panel stays plain: the buttons and the rule are there, with no added words about how they're connected. A lesson can ask someone to press **Border: Show** in Components, then open Layout and find the line they made.
+Lessons can't point at that yet. *Suggested, when a lesson is planned:*
+- **New places to ring** (`PLACES` in `core/lesson-guide.js`): the Border buttons, the **Parts** menu, the rule at the bottom of the panel, and **Your CSS**.
+- **New checks** (`core/lesson-checks.js`): a rule has a certain line, such as `.club-banner` has `border`, and **Parts** has been changed to Layout. Today's checks look at the page, not at Your CSS.
+- **A way to change set partway.** A lesson has one `level:` for the whole lesson. Either the learner changes **Parts** as a step, which works if the lesson isn't locked, or a second lesson starts in Layout with their site from the first (`from:` does this now).
 
 ### Moving saved components across
 When an older site opens, each component's rule is copied, exactly as Site Builder writes it now, to the top of Your CSS, in the same order. Then the saved choice is dropped.

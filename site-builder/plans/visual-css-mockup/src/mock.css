@@ -1,10 +1,10 @@
 /* Mock-up only: the strip */
 body { display: flex; flex-direction: column; }
 #app { flex: 1; min-height: 0; height: auto !important; width: 100%; }
-.vc-strip { flex: none; display: flex; align-items: center; gap: 6px; padding: 4px 14px; background: #1c2333; color: #fff; font-size: .867rem; white-space: nowrap; overflow: hidden; }
+.vc-strip { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; padding: 4px 14px; background: #1c2333; color: #fff; font-size: .867rem; white-space: nowrap; overflow: hidden; }
 .vc-strip button { flex: none; padding: 2px 8px; background: transparent; color: #fff; border-color: #5d6579; }
 .vc-strip button[aria-pressed=true] { background: #fff; color: #1c2333; }
-.vc-tip { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #cfd6e6; margin-left: 4px; }
+.vc-tip { flex-basis: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #cfd6e6; margin-left: 4px; }
 
 /* The new section */
 .vc { padding-top: 10px; border-top: 1px solid var(--line); scroll-margin-top: 0; }
@@ -59,3 +59,5 @@ body { display: flex; flex-direction: column; }
 .vc-head .vc-title { white-space: nowrap; } .vc-head > :last-child { margin-left: auto; }
 .vc-target code { white-space: nowrap; }
 .vc-style { padding-bottom: 10px; } .vc-style .vc-link { font-size: inherit; }
+.vc-look { flex-wrap: wrap; } .vc-own { flex-basis: 100%; margin: 0; text-align: right; font-size: .867rem; }
+.comp-box { scroll-margin-top: 4px; }
