@@ -4,7 +4,7 @@
 
 ## Where it's up to
 **25 Dec 2026** · **It works with a real form, and the answers reach its private sheet** (**Results so far**). The mock-up is ready (**The mock-up**). **No build is approved.**
-**Waiting for Matthew:** what he thinks of the mock-up.
+**Waiting for Matthew:** a copy of the test form, to see if it keeps its question numbers, and what he thinks of version 2 of the mock-up.
 **Not tested yet:** collected emails, Limit to 1 response, a school account's form, a school network, Safari and iPads.
 
 **Direction (Matthew, 25 Dec)** · Google Forms and Sheets come first. Only the person who made the site can see the sheet. He has something working with Vercel too,
@@ -124,27 +124,47 @@ picked, such as `Thursday`, so those need matching by option or by order. The Em
 In `google-form-mockup/`: the real Site Builder, with the new settings put in as it's built. Nothing in `src/` changed. Everything here is suggested, except picture 7, which is agreed.
 `node plans/google-form-mockup/build.mjs <page.html>` makes it, and `shots.mjs` clicks through it, checks it and takes the pictures.
 
+**Version 2, after Matthew's feedback:** the first setup window showed everything at once. It made sense to him as a developer, but "many students and adults might find that page daunting". Now there's one small
+step at a time, and the old window is only for people who ask for it.
+
 | Picture | What it shows |
 |---|---|
 | [1](google-form-mockup/1-nowhere.jpg) | **Where answers go**, starting at **Nowhere (pretend)** |
-| [2](google-form-mockup/2-wrong-link.jpg) | The setup window, with the wrong link pasted. It says what to press next. Short links, editing links and links with no answers have their own messages |
-| [3](google-form-mockup/3-one-does-not-match.jpg) | Matching by name, with one that doesn't. Pick the question from the list, or leave it out |
-| [4](google-form-mockup/4-connected.jpg) | Connected |
-| [5](google-form-mockup/5-added-later.jpg) | A field added later: it says the answers won't be sent, and what to do |
+| [2](google-form-mockup/2-choose.jpg) | Two choices: **Help me make one**, or **I already have a Google Form** |
+| [3](google-form-mockup/small-steps.jpg) | **Help me make one,** in 4 steps: copy our ready-made form, publish it, paste its ordinary link, try it. Each has a sketch of where to press. A wrong link says what to do |
+| [4](google-form-mockup/4-connected.jpg) | Connected, with a field added later. It goes in a spare question, so there's nothing more to set up |
+| [5](google-form-mockup/5-my-own-form.jpg) | **I already have a Google Form:** paste any link to it, and the form on the page [becomes a button](google-form-mockup/5-my-own-form-button.jpg) that opens it |
 | [6](google-form-mockup/6-preview.jpg) | Preview pretends, and says what Google would get and what the visitor would see |
 | [7](google-form-mockup/7-not-connected.jpg) | A finished website with nothing connected (agreed) |
 | [8](google-form-mockup/8-shared-link.jpg) | A shared link pretends too, and says the finished website uses a Google Form |
+| [9](google-form-mockup/9-match-your-own.jpg) | The first window, now behind a small link in 5: keep your own boxes and match them by the pre-filled link |
+
+### The ready-made form
+**The idea:** we make one Google Form with `Your name`, `Email`, `Message` and seven spare questions, `Extra 1` to `Extra 7`, none required and with the right settings. People copy it. If every copy keeps the same question
+numbers, Site Builder already knows them, so it only needs the copy's ordinary link. Visitors never see the spare questions. The maker can rename `Extra 1` to `Phone` in Google.
+
+| Question | Answer so far |
+|---|---|
+| Does a copy keep its question numbers? | **Not known. Everything here depends on it.** Matthew has been asked to copy the test form. No page read says |
+| Can people copy a form without being able to change ours? | Yes, says a [guide in Google's help community](https://support.google.com/docs/community-guide/386997430/how-to-share-a-google-form-so-that-others-can-make-a-copy-of-it?hl=en): keep the form in a Drive folder shared as **Viewer**, and end its address with `/template/preview`, which shows **Use template**. Not tried |
+| Do the settings and published state come across? | A copy has to be [published again](https://formnx.com/google-forms/copy-a-form), and doesn't bring a linked sheet. Settings not tried |
+| Can a school account copy a form from outside the school? | Not known |
+| Does renaming a question keep its number? | Yes, says [one guide](https://zunoform.com/google-forms/prefilled-link). Not tried |
+
+**If copies don't keep their numbers,** the easy way becomes the button (picture 5), and keeping your own boxes needs the pre-filled link, one step at a time.
 
 **Why it's like this**
-- **A field is tied to its question by Google's id,** so renaming it on the page doesn't break anything.
-- **A field with no question has no `name` in the code,** so the browser leaves it out, and a comment in the code says why.
-- **A question the page doesn't have** is mentioned, because if it's Required, Google saves nothing at all.
-- **Send a test answer** (a pretend button for now) would open Google in a new tab. Site Builder can't see a form's settings or read its reply, so this is how a maker finds a sign-in or Required problem.
-- **An Email field also matches an answer that's an email address,** in case Google won't take the word `Email` there.
-- **Only three kinds of field exist** (short, email, long), so dropdowns and tick boxes don't need matching yet.
+- **No sheet in the setup.** Answers are already in the form under **Responses**. Making a sheet is one press there, for anyone who wants it.
+- **The last step is a real check.** Site Builder can't see a form's settings or read its reply, so the maker sends a made-up answer and looks. **It isn't there** covers the likely reasons.
+- **The short `forms.gle` link can't be used to send to,** and a web page can't look up where it goes. The button can use it.
+- **The teacher's part is said in step 1,** where it matters, not in a list of warnings.
+- **A field is tied to its question by Google's number,** so renaming it on the page doesn't break anything. A field with no question has no `name` in the code, so the browser leaves it out.
 - **Nothing connected:** `method="dialog"` makes Send do nothing, so no answers go in the address even with scripts off. One short `onsubmit` shows the message. Tried in Chromium only.
 
 **For whoever builds it**
+- The sketches are drawn from Google's help and guides, not from the real screens. Check each against Google, and think about real screenshots.
+- If a field is deleted and another added, the new one can take the same spare question, which mixes two kinds of answer in one column. *To design.*
+- With the button, the outline still says `form.site-form`, and the fields' settings still show. *To design.*
 - Opening a file or a shared link drops any setting it doesn't know, so `cleanFormProps` in `src/core/tree.js` must let these through. Accept only a form id and `entry.` numbers, never a whole address,
   so a file can't send answers somewhere else. That needs a new saved format version.
 - **A copy of a connected site still sends to the first maker's form.** That's right for a teacher's starter, but a surprise for anyone else, so say it when a copy is opened. *To design.*

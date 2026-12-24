@@ -10,9 +10,10 @@ const PRETEND = 'This form isn’t connected yet, so nothing was sent.';
 const CHANGES = {
   'core/types.js': [["{ name: 'submit', label: 'Button text', kind: 'text' },", "{ name: 'submit', label: 'Button text', kind: 'text' },\n      { name: 'google', label: 'Where answers go', kind: 'google' },"],
     ['In Preview, Send only pretends: a real form needs a server to receive the answers.', 'In Preview, Send only pretends.']],
-  'ui/props.js': [["if (f.kind === 'form') {", "if (f.kind === 'google') return googlePart({ id, renderProps });\n    if (f.kind === 'form') {"], ["import { syncPropTip } from './tips.js';", `import { syncPropTip } from './tips.js';\nimport { googlePart } from ${MOCK};`]],
+  'ui/props.js': [["if (f.kind === 'form') {", "if (f.kind === 'google') return googlePart({ id, renderProps });\n    if (f.kind === 'form') {"], ["fields.push({ label: 'New field', kind: 'text' });", "fields.push({ label: 'New field', kind: 'text', ...nextEntry(find(page(), id).node.props) });"], ["import { syncPropTip } from './tips.js';", `import { syncPropTip } from './tips.js';\nimport { googlePart } from ${MOCK};\nimport { nextEntry } from ${LINK};`]],
   'core/generate.js': [
     ['form: (n) => [`<form class="site-form" action="#"${idAttr(n)}>`', `form: (n) => [n.props.google ? \`<form class="site-form" method="post" action="\${sendAddress(n.props.google.form)}"\${idAttr(n)}>\` : \`<form class="site-form" method="dialog" onsubmit="this.lastElementChild.hidden = false"\${idAttr(n)}>\``],
+    ["else if (n.type === 'form') {", "else if (n.type === 'form' && n.props.google?.page) put(depth, `<a class=\"button\" href=\"${escapeAttr(n.props.google.page)}\"${idAttr(n)}>Fill in the form</a>`, n.id);\n    else if (n.type === 'form') {"],
     ['usedNames.add(fname);', "usedNames.add(fname);\n        const nameAttr = n.props.google ? (f.entry ? ` name=\"${f.entry}\"` : '') : ` name=\"${escapeAttr(fname)}\"`;\n        if (n.props.google && !f.entry) put(depth + 1, '<!-- No question for this one in the Google Form, so it isn’t sent -->', n.id);"],
     ['`<textarea name="${escapeAttr(fname)}" rows="4"></textarea>`', '`<textarea${nameAttr} rows="4"></textarea>`'],
     ['name="${escapeAttr(fname)}">`, n.id);', '${nameAttr}>`.replace(/  +name/, " name"), n.id);'],

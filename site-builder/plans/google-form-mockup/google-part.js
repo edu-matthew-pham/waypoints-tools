@@ -3,6 +3,7 @@ import { h } from '../../src/ui/dom.js';
 import { commit, page, say } from '../../src/state.js';
 import { find } from '../../src/core/tree.js';
 import { matchFields, readPrefilled } from './google-link.js';
+import { setupWindow } from './google-setup.js';
 
 const KINDS = { text: 'Short answer', email: 'Short answer', long: 'Paragraph' };
 const node = (id) => find(page(), id).node;
@@ -20,20 +21,22 @@ function draw({ id, renderProps }) {
   const setOn = (e) => { commit(() => { const p = node(id).props; if (e.target.value) p.google = p.google ?? null; else delete p.google; }, { message: e.target.value ? 'Now connect your form.' : 'Send only pretends now.' }); renderProps(true); };
   const pick = h('select', { id: 'answers-go', 'data-sb': 'answers-go', onchange: setOn }, h('option', { value: '', selected: !on }, 'Nowhere (pretend)'), h('option', { value: 'google', selected: on }, 'A Google Form'));
   const box = (...kids) => h('div', { class: 'field google-part' }, h('label', { for: 'answers-go' }, 'Where answers go'), pick, ...kids);
-  const open = (text, main) => h('button', { type: 'button', class: main ? 'g-main' : '', 'data-do': 'connect-google', onclick: () => connectWindow(id, renderProps) }, text);
+  const open = (text, main) => h('button', { type: 'button', class: main ? 'g-main' : '', 'data-do': 'connect-google', onclick: () => setupWindow(id, renderProps, () => connectWindow(id, renderProps)) }, text);
   if (!on) return box(h('p', { class: 'hint' }, 'Send only pretends, here and on your finished website. Nobody gets the answers.'));
-  if (!google) return box(h('p', { class: 'g-note warn' }, 'Not connected yet, so Send still only pretends.'), open('Connect a Google Form…', true));
-  const missing = fields.filter((f) => !f.entry), spare = google.questions.filter((q) => !fields.some((f) => f.entry === q.entry));
+  if (!google) return box(h('p', { class: 'g-note warn' }, 'Not connected yet, so Send still only pretends.'), open('Set it up…', true));
+  if (google.page) return box(h('p', { class: 'g-note good', role: 'status' }, h('strong', {}, 'Your form is a button now. '), 'It opens your Google Form. The boxes above aren’t shown on the page.'), h('div', { class: 'comp-actions' }, open('Change…')));
+  const asks = (f) => google.questions.find((q) => q.entry === f.entry)?.typed;
+  const missing = fields.filter((f) => !f.entry), spare = google.ready ? [] : google.questions.filter((q) => !fields.some((f) => f.entry === q.entry));
   return box(
-    missing.length ? h('p', { class: 'g-note warn', role: 'status' }, h('strong', {}, `${missing.map((f) => `“${f.label}”`).join(', ')} won’t be sent. `), `The Google Form has no question for ${missing.length === 1 ? 'it' : 'them'}. Add one there, then paste a new link.`)
-      : h('p', { class: 'g-note good', role: 'status' }, h('strong', {}, 'Connected. '), `${fields.length === 1 ? 'The field has its' : `All ${fields.length} fields have their`} question.`),
-    h('ul', { class: 'g-list' }, ...fields.map((f) => h('li', { class: f.entry ? '' : 'none' }, h('span', { 'aria-hidden': 'true' }, f.entry ? '✓' : '!'), f.label, h('small', {}, f.entry ? '' : 'not sent')))),
+    missing.length ? h('p', { class: 'g-note warn', role: 'status' }, h('strong', {}, `${missing.map((f) => `“${f.label}”`).join(', ')} won’t be sent. `), google.ready ? 'The ready-made form is full.' : `The Google Form has no question for ${missing.length === 1 ? 'it' : 'them'}. Add one there, then paste a new link.`)
+      : h('p', { class: 'g-note good', role: 'status' }, h('strong', {}, 'Connected. '), google.ready ? 'All the answers go to your Google Form.' : `${fields.length === 1 ? 'The field has its' : `All ${fields.length} fields have their`} question.`),
+    h('ul', { class: 'g-list' }, ...fields.map((f) => h('li', { class: f.entry ? '' : 'none' }, h('span', { 'aria-hidden': 'true' }, f.entry ? '✓' : '!'), f.label, h('small', {}, !f.entry ? 'not sent' : google.ready && asks(f) !== f.label ? `goes in “${asks(f)}”` : '')))),
     spare.length ? h('p', { class: 'g-note' }, `The Google Form also asks ${spare.map((q) => `“${q.typed}”`).join(', ')}, which isn’t here. If it’s Required there, Google won’t save anything.`) : '',
-    h('div', { class: 'comp-actions' }, h('button', { type: 'button', 'data-do': 'test-google', onclick: () => say('In the real thing, this opens Google in a new tab with a made-up answer sent. Then you look in your sheet.') }, 'Send a test answer'), open(missing.length ? 'Paste a new link…' : 'Change…')),
-    h('p', { class: 'hint' }, 'Answers go to your Google Form. Only people you share the form or its sheet with can see them.'));
+    h('div', { class: 'comp-actions' }, h('button', { type: 'button', 'data-do': 'test-google', onclick: () => say('In the real thing, this opens Google in a new tab with a made-up answer sent. Then you look in your sheet.') }, 'Send a test answer'), open('Change…')),
+    h('p', { class: 'hint' }, 'To read the answers, open your Google Form and choose Responses. Only you can see them, unless you share the form.'));
 }
 
-// ---------- the window ----------
+// ---------- for people used to setting things up: match your own form's questions ----------
 function connectWindow(id, renderProps) {
   const fields = structuredClone(node(id).props.fields); let got = null, entries = [];
   const win = h('dialog', { class: 'window google-win', 'aria-labelledby': 'google-title', onclose: () => win.remove() });
@@ -62,7 +65,7 @@ function connectWindow(id, renderProps) {
   }
   const step = (title, ...kids) => h('li', {}, h('strong', {}, title), ...kids);
   const copy = h('button', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(fields.map((f) => f.label).join('\n')); copy.textContent = 'Copied'; } catch { copy.textContent = 'Select and copy them instead'; } } }, 'Copy the names');
-  win.append(h('div', { class: 'window-in' }, h('header', {}, h('h2', { id: 'google-title' }, 'Connect a Google Form'), h('button', { type: 'button', 'data-do': 'google-close', onclick: () => win.close() }, 'Close')),
+  win.append(h('div', { class: 'window-in' }, h('header', {}, h('h2', { id: 'google-title' }, 'Match your own Google Form'), h('button', { type: 'button', 'data-do': 'google-close', onclick: () => win.close() }, 'Close')),
     h('p', { class: 'hint g-top' }, 'Visitors fill in the form on your page. Their answers go to your Google Form and its private sheet.'),
     h('div', { class: 'g-cols' },
       h('ol', { class: 'g-steps' },
