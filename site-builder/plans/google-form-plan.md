@@ -3,7 +3,7 @@
 > People fill in the form on the website. The answers arrive in the maker's own Google Sheet, which visitors can't see.
 
 ## Where it's up to
-**25 Dec 2026** · Brief written, not started. Planning, a small test and a mock-up only. **No build is approved.**
+**25 Dec 2026** · Started. Building the test page and reading Google's help pages. Planning, a small test and a mock-up only. **No build is approved.**
 
 **Direction (Matthew, 25 Dec)** · Google Forms and Sheets come first. Only the person who made the site can see the sheet. He has something working with Vercel too,
 which may be a later option.
