@@ -4,6 +4,7 @@
 
 ## Where it's up to
 **25 Dec 2026** · **It works with a real form, and the answers reach its private sheet** (**Results so far**). The mock-up is ready (**The mock-up**). **No build is approved.**
+Matthew said yes to putting this plan, the mock-up and the test page on `main` (25 Dec 2026). They're notes and test files, so Site Builder itself doesn't change.
 A copied form keeps its question numbers, so the ready-made form can work. Matthew finds version 2 of the mock-up more user friendly. **Waiting for Matthew:** the real ready-made form, and a copy made from a school account (**Next test**).
 **Not tested yet:** collected emails, Limit to 1 response, a school account's form, a school network, Safari and iPads.
 
