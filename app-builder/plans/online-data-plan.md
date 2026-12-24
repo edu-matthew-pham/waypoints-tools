@@ -21,6 +21,13 @@ look at the setup window and try a real sheet (**What to test with a real sheet*
 - Any failure shows the last copy, even when the sheet was deleted or stopped being shared.
 - Site Builder doesn't use `event-core/` today. It gets the engine through App Builder's player.
 
+## Tested with a real sheet (24 Dec 2026, made-up rows, Chromium)
+- **Made-up rows** pasted cleanly. Google turned the dates and times into real ones, and they read back as `2026-12-31` and `9:30`. 6 rows took about a third of a second.
+- Search, Refresh and the last copy all worked. An edit came through within a minute or so (not timed closely).
+- One "TBC" in a column of times came back blank, and step 2 warned about it.
+- **Restricted:** refused with a 401, which a page sees only as "couldn't open". An app already open kept its rows, marked as possibly out of date, so setup now says that.
+- **Not tested yet:** Restricted in a browser signed in to the owner's Google account, whether Plain text brings "TBC" back, a school network, Safari and an iPad.
+
 ## What to test with a real sheet
 Use `try-a-google-sheet.html` (given to Matthew, or `node tools/online-preview.mjs <file.html>`) and made-up rows. It must come from a web address: put it in a
 folder, run `npx serve` there and open the address it gives. Double-clicking it only shows that it can't.

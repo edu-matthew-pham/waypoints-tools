@@ -36,6 +36,7 @@ test('setup: tick, check, match, no form; then the app shows the rows, and a sea
   await p.click('#setup');
   assert.ok(await p.isDisabled(at('check')));
   assert.match(await p.textContent(at('fit')), /Everyone sees the same rows, and your app can’t change them/);
+  assert.match(await p.textContent('.online-dlg'), /may still have a copy of its rows/);
   await p.fill(at('link'), LINK); await p.check(at('sure'));
   assert.ok(await p.isEnabled(at('check')));
   await shot(p, '1-share');
