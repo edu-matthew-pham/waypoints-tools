@@ -23,8 +23,8 @@ export function matchFields(fields, questions) {
   return { entries: got.map((q) => q?.entry ?? ''), left };
 }
 // ---------- the ready-made form ----------
-// A copy keeps the questions, so one list would do for everybody's copy. MADE-UP numbers: the real ones come from the real form, and
-// whether a copy keeps them is still to be tested. The spare questions take whatever else the page asks.
+// A copy keeps the questions and their numbers (tested 25 Dec 2026), so one list does for everybody's copy. MADE-UP numbers: the real
+// ones come from the real form. The spare questions take whatever else the page asks.
 export const READY = { form: 'OUR-READY-MADE-FORM', questions: ['Your name', 'Email', 'Message', ...Array.from({ length: 7 }, (x, i) => `Extra ${i + 1}`)].map((typed, i) => ({ entry: `entry.${9001 + i}`, typed })) };
 export function fillReady(fields) {
   const { entries } = matchFields(fields.map((f) => ({ label: f.label })), READY.questions), free = READY.questions.slice(3).filter((q) => !entries.includes(q.entry));

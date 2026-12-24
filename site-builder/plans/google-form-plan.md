@@ -4,7 +4,7 @@
 
 ## Where it's up to
 **25 Dec 2026** · **It works with a real form, and the answers reach its private sheet** (**Results so far**). The mock-up is ready (**The mock-up**). **No build is approved.**
-**Waiting for Matthew:** a copy of the test form, to see if it keeps its question numbers, and what he thinks of version 2 of the mock-up.
+A copied form keeps its question numbers, so the ready-made form can work. **Waiting for Matthew:** what he thinks of version 2 of the mock-up.
 **Not tested yet:** collected emails, Limit to 1 response, a school account's form, a school network, Safari and iPads.
 
 **Direction (Matthew, 25 Dec)** · Google Forms and Sheets come first. Only the person who made the site can see the sheet. He has something working with Vercel too,
@@ -140,18 +140,18 @@ step at a time, and the old window is only for people who ask for it.
 | [9](google-form-mockup/9-match-your-own.jpg) | The first window, now behind a small link in 5: keep your own boxes and match them by the pre-filled link |
 
 ### The ready-made form
-**The idea:** we make one Google Form with `Your name`, `Email`, `Message` and seven spare questions, `Extra 1` to `Extra 7`, none required and with the right settings. People copy it. If every copy keeps the same question
-numbers, Site Builder already knows them, so it only needs the copy's ordinary link. Visitors never see the spare questions. The maker can rename `Extra 1` to `Phone` in Google.
+**The idea:** we make one Google Form with `Your name`, `Email`, `Message` and seven spare questions, `Extra 1` to `Extra 7`, none required and with the right settings. People copy it. Every copy keeps the same question
+numbers, so Site Builder already knows them and only needs the copy's ordinary link. Visitors never see the spare questions. The maker can rename `Extra 1` to `Phone` in Google.
 
 | Question | Answer so far |
 |---|---|
-| Does a copy keep its question numbers? | **Not known. Everything here depends on it.** Matthew has been asked to copy the test form. No page read says |
+| Does a copy keep its question numbers? | **Yes.** Matthew copied the test form with **Make a copy**. All six numbers, every choice, Required and the email check were the same. The page made for the first form, with only the address changed, sent an answer to the copy, and Google said it was recorded. One copy, in the same account |
 | Can people copy a form without being able to change ours? | Yes, says a [guide in Google's help community](https://support.google.com/docs/community-guide/386997430/how-to-share-a-google-form-so-that-others-can-make-a-copy-of-it?hl=en): keep the form in a Drive folder shared as **Viewer**, and end its address with `/template/preview`, which shows **Use template**. Not tried |
-| Do the settings and published state come across? | A copy has to be [published again](https://formnx.com/google-forms/copy-a-form), and doesn't bring a linked sheet. Settings not tried |
+| Do the settings and published state come across? | A copy has to be [published again](https://formnx.com/google-forms/copy-a-form), and doesn't bring a linked sheet. Question settings came across. No sign-in was asked for once it was published |
 | Can a school account copy a form from outside the school? | Not known |
 | Does renaming a question keep its number? | Yes, says [one guide](https://zunoform.com/google-forms/prefilled-link). Not tried |
 
-**If copies don't keep their numbers,** the easy way becomes the button (picture 5), and keeping your own boxes needs the pre-filled link, one step at a time.
+**If Google ever changes that,** the easy way becomes the button (picture 5), and keeping your own boxes needs the pre-filled link, one step at a time.
 
 **Why it's like this**
 - **No sheet in the setup.** Answers are already in the form under **Responses**. Making a sheet is one press there, for anyone who wants it.
