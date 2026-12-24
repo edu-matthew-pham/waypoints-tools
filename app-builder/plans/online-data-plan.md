@@ -3,8 +3,10 @@
 **Read from commit** `b49563169a3ba12b9303fb7a1e970ecf6cb094f4` (24 Dec 2026, App Builder 2.10.0).
 
 ## Where it's up to
-**Waiting for Matthew (24 Dec 2026):** stage 1 is joined to App Builder on branch `app-builder-online-data`, as he asked. He tries it, then says whether to
-merge. **Don't merge until he does.** Whoever merges takes the next App Builder version number.
+**Merged and live (24 Dec 2026):** stage 1 is App Builder 2.11.0 (`1918e9b`). Site Builder went to 0.48.0, only because its `app-ai.js` was rebuilt.
+On the live site, a made-up sheet was set up in App Builder and its rows loaded through a play link, in Chromium.
+
+**Next:** Matthew tries it. Still to test: a school network, Safari and iPads. Stage 3 is replaced by `shared-prototype-plan.md`, which isn't approved to build.
 
 **What works**
 - The extension **Online data**, and **Rows come from** on each table. Setup is one step for Undo, and adds the form's button if there is one.
