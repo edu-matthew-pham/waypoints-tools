@@ -3,7 +3,7 @@
 > A **Learn Twinkle** page made in Site Builder, with a piano chord finder made in App Builder inside it. It tries both tools on something real, and it's the test case for messages between them.
 
 ## Where it's up to
-**25 Dec 2026** · App made in App Builder 2.11.0 and tested in Run with mouse and keyboard. Saved project and screenshot are in the example folder. Site and report are next. **It makes an example. It doesn't change either tool.**
+**25 Dec 2026** · Example made in the live tools; app, site, screenshots and findings in [learn-a-song/](learn-a-song/README.md). Mouse/keyboard and page Behaviour checked; export data and instrument commands tested in the headless runtime. The interactive export, physical sound, and exact screen sizes still need checking (browser environment limits). **Waiting for Matthew:** review chords, listen to Piano and try the local export. Nothing in either tool changed.
 
 ## Why this one
 It comes from Matthew's own `ai-music-coach`. That repo is a big Python app and stays as it is: this borrows an idea from it, not its code. Both directions of a message have a real use here:
