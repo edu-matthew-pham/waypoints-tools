@@ -4,6 +4,8 @@
 
 ## Where it's up to
 
+**Started · second mock-up** · Matthew asked to try a separate Behaviour workspace with the guided sheet beside the running page. Keeping the first design below for comparison.
+
 **24 Dec 2026 · Waiting for Matthew** · Should Behaviour first be available in Layout? I suggest yes. It already offers whole-site CSS and classes. Everything would put a simple Menu behind tools for typed code. Keep it off until someone chooses **Options → Show Behaviour**. Mock-up only. No build or merge approved. Wait for the WebKit change before any build.
 
 [Interactive mock-up](events-mockup/index.html) · [Laptop, 1366 × 768](events-mockup/menu-1366.png) · [Tablet, 1180 × 820](events-mockup/menu-1180.png)
