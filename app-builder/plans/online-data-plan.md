@@ -12,7 +12,7 @@ look at the setup window and try a real sheet (**What to test with a real sheet*
 - `src/ui/online-setup.js`: the setup window.
 - `tools/online-preview.mjs`: makes one page to try it all with Club fixtures. Tests: `tests/online-data.test.js` and `tests/browser/online-data.test.mjs`.
 
-**Not joined up yet:** nothing in App Builder opens the window or uses the loader, so there's no extension, block, button or *Rows come from* setting.
+**Not joined up yet:** apart from **Made-up rows**, nothing in App Builder uses this, so there's no extension, block, button or *Rows come from* setting.
 
 **For the next step**
 - Renaming or deleting a field must change `source.columns` too, and Undo must cover setup.
@@ -80,7 +80,7 @@ Matthew's idea, 24 Dec 2026: buttons that fill in dummy data, and a prompt for a
 - `src/core/made-up-rows.js` and `src/ui/made-up-dialog.js`. Rows suit each field's name and type; emails and phone numbers can't reach anyone.
 - **The AI prompt has the fields' names and types only,** plus what the person types. Never the rows or the sheet's address.
 - The rows go into the table, or are copied to paste into a new sheet. Setup's step 1 has a copy button too.
-- *Suggested:* a **Made-up rows** button beside **Paste rows** on every table, whether or not Online data is on. Not added yet, because students would see it.
+- **Agreed (24 Dec 2026):** a **Made-up rows** button beside **Paste rows** on every table, whether or not Online data is on. Turned down: only with Online data on.
 
 ## The idea
 A table gets a setting, **Rows come from**: this app (as now), a Google Sheet, or later Supabase. The data stays in the maker's own account.

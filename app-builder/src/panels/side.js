@@ -5,6 +5,7 @@ import { OBJECT_KINDS } from '../core/catalog.js';
 import { isContainerKind, tabNames } from '../core/components.js';
 import { addObject, newScreen, duplicateInstance, deleteInstance, findInstance, childrenOf, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, isList, isTable, newTable, fieldValue, FIELD_TYPES, pasteRows, linkKeys, linksTo, renameKey, unlinkTable, nestedView } from '../core/project.js';
 import { confirmDeleteObject } from '../views/design.js';
+import { openMadeUp } from '../ui/made-up-dialog.js';
 import { openMenu } from '../ui/menu.js';
 import { openObjectPicker } from '../ui/object-picker.js';
 import { renameInput } from '../ui/rename-input.js';
@@ -545,6 +546,11 @@ function tableSection() {
     } }, '+ Row');
     const pasteBtn = h('button', { class: 'btn small', type: 'button', 'data-ab': `paste-rows:${v.name}`, title: 'Paste rows copied from a spreadsheet',
       onclick: () => pasteDialog(v) }, 'Paste rows');
+    const madeUpBtn = h('button', { class: 'btn small', type: 'button', 'data-ab': `made-up:${v.name}`, title: 'Fill the table with made-up rows, to try your app without real details',
+      onclick: () => openMadeUp({ table: v, project: S.project, onRows: (rows, replace) => {
+        v.value = replace ? rows : [...v.value, ...rows]; hooks.commit();
+        hooks.notify(`${replace ? 'Replaced with' : 'Added'} ${rows.length} made-up row${rows.length === 1 ? '' : 's'}.`);
+      } }) }, 'Made-up rows');
     const jsonBtn = h('button', { class: 'btn small', type: 'button', 'aria-pressed': String(jsonOpen.has(v.name)), 'data-ab': `json:${v.name}`, title: 'See the table as JSON: a list of records, the shape JavaScript and Python use',
       onclick: () => { if (jsonOpen.has(v.name)) jsonOpen.delete(v.name); else jsonOpen.add(v.name); hooks.refresh(); } }, '{ } JSON');
     return h('div', { class: 'table-var' },
@@ -565,7 +571,7 @@ function tableSection() {
         } }, '×')),
       h('div', { class: 'start-head' }, 'Starting rows (edit)'),
       grid,
-      h('div', { class: 'tbl-tools' }, addRowBtn, pasteBtn, jsonBtn),
+      h('div', { class: 'tbl-tools' }, addRowBtn, pasteBtn, madeUpBtn, jsonBtn),
       jsonOpen.has(v.name) ? jsonView(v) : null,
       h('div', { class: 'tbl-live', 'data-now-table': v.name }, liveTable(v.name)));
   });

@@ -3,7 +3,7 @@
 // SHOTS=<folder> also saves a picture of each step and message.
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { page, close, BASE } from './helpers.mjs';
+import { page, openApp, close, BASE } from './helpers.mjs';
 import { previewPage } from '../../tools/online-preview.mjs';
 import { LINK, ROWS, HEADINGS, fixtures } from '../online-google.js';
 
@@ -170,6 +170,20 @@ test('made-up rows: straight away, from an AI’s answer, or copied for a sheet'
   await p.waitForFunction((s) => /^Copied/.test(document.querySelector(s).textContent), at('made-up-rows'));
   assert.equal((await clip()).trim().split('\n').length, 7);
   await shot(p, 'made-3');
+  assert.deepEqual(p.errors, []);
+  await p.close();
+});
+
+test('in App Builder: Made-up rows on a table, which Undo takes back', async () => {
+  const p = await page();
+  await openApp(p);
+  await p.fill('[data-ab="new-table-name"]', 'Loans'); await p.click('[data-ab="new-table-add"]');
+  const cells = p.locator('[data-ab^="cell:Loans:"]');
+  await p.click('[data-ab="made-up:Loans"]'); await p.click('[data-ab="made-make"]'); await p.click('[data-ab="made-add"]');
+  assert.equal(await cells.count(), 6);
+  await p.locator('.tbl-tools').scrollIntoViewIfNeeded(); await shot(p, 'made-panel');
+  await p.click('[data-ab="undo"]');
+  assert.equal(await cells.count(), 0);
   assert.deepEqual(p.errors, []);
   await p.close();
 });
