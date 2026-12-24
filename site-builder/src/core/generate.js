@@ -10,6 +10,7 @@ import { contain } from './contain.js';
 import { isShared, walk, slug, readClasses } from './tree.js';
 import { lookVars } from './looks.js';
 import { componentById, componentCss } from './components.js';
+import { behaviourPath, behaviourScript } from './behaviour-script.js';
 import { blockedBehaviour } from './behaviour.js';
 import { analyzeCss, blockedCss, cssInHtml } from './custom-css.js';
 import { appBySlug, appPath } from './apps.js';
@@ -201,6 +202,7 @@ export function pageHtml(page, project = { name: '', pages: [page] }, options = 
     cssInHtml(page.customCss).split('\n').forEach((text, i) => lines.push({ text, node: null, pageCss: i + 1 }));
     put(1, '</style>');
   }
+  if (page.events?.length && !options.preview) put(1, `<script src="${behaviourPath(page)}" defer></script>`);
   put(0, '</head>'); put(0, '<body>');
   if (isWritten(page)) for (const text of page.html.split('\n')) put(0, text); // exactly as typed
   else { nodes(page.children, 1); if (lines.at(-1).text !== '<body>') put(0, ''); }
@@ -543,6 +545,7 @@ export function siteFiles(project) {
   return [
     ...project.pages.map((p) => ({ name: p.file, text: linesToText(pageHtml(p, project).lines) })),
     { name: 'css/style.css', text: linesToText(siteCss(project)) },
+    ...project.pages.filter(p => p.events?.length).map(p => ({ name: behaviourPath(p), text: behaviourScript(project,p) })),
     ...[...pictures].map((id) => ({ name: pictureFile(id), text: PICTURES[id].svg })),
   ];
 }

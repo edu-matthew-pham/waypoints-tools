@@ -1,0 +1,20 @@
+// The exporter uses the original readable function, not the minified bundle.
+// Node tests use the same function source; the build supplies it verbatim.
+import { bindPageBehaviour } from '../behaviour-dom.js';
+import { resolvePageEvents } from './behaviour.js';
+export const behaviourPath = page => 'js/' + page.file.replace(/\.html$/, '') + '.js';
+export function behaviourDescription(project, page) {
+  return resolvePageEvents(project, page).filter(r => !r.errors.length).map(r => ({
+    id: r.row.id,
+    buttonId: r.buttonId,
+    actions: r.actions.map(a => a.type === 'disclosure'
+      ? { type: a.type, htmlId: a.htmlId, count: 1, startOpen: a.startOpen, label: a.name || a.htmlId }
+      : { type: a.type, htmlId: a.htmlId, className: a.target.kind === 'class' ? a.target.value : '', count: a.keys.length, stateClass: a.stateClass, operation: a.operation, starting: a.starting }),
+  }));
+}
+export function behaviourScript(project, page) {
+  const rows = behaviourDescription(project, page);
+  const source = typeof __PAGE_BEHAVIOUR_SOURCE__ === 'string' ? __PAGE_BEHAVIOUR_SOURCE__ : bindPageBehaviour.toString();
+  return '// Page Behaviour. Each button runs its actions in order.\n' + source + '\n\n' +
+    'const events = ' + JSON.stringify(rows, null, 2) + ';\n\nbindPageBehaviour(document, events);\n';
+}

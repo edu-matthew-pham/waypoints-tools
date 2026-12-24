@@ -1,4 +1,5 @@
 // Site Builder's page: the top bar, and the outline, preview, properties and code kept in step.
+import { blockedBehaviour } from './core/behaviour.js';
 import { blockedCss } from './core/custom-css.js';
 import { expandCss } from './ui/css-editor.js';
 import { h } from './ui/dom.js';
@@ -43,6 +44,8 @@ async function fetchAppPlayerJs() {
 }
 
 function allowCssDistribution() {
+  const eventIssue = blockedBehaviour(state.project);
+  if (eventIssue) { say(eventIssue.page.name + ': ' + eventIssue.message + ' Fix Behaviour before sharing or exporting.'); return false; }
   const issue = blockedCss(state.project);
   if (!issue) return true;
   say('Your CSS, line ' + issue.line + ': ' + issue.message + ' Fix it before sharing or exporting.');
@@ -124,7 +127,7 @@ const LOOK = 'site-builder.reading';
 const LOOKS = [['', 'Standard'], ['large', 'Easier reading'], ['large cream', 'Easier reading, on cream']];
 const look = (v) => { document.documentElement.className = LOOKS.some(([k]) => k === v) ? v : ''; };
 const reportProblem = reporter({ tool: 'Site Builder', version: VERSION, attribute: 'data-do', lesson: reportLesson,
-  share: async () => !blockedCss(state.project) && canShareByLink(state.project) && 'https://tools.learningwaypoints.com/site-builder/#open=' + await encodeSite(state.project) });
+  share: async () => !blockedCss(state.project) && !blockedBehaviour(state.project) && canShareByLink(state.project) && 'https://tools.learningwaypoints.com/site-builder/#open=' + await encodeSite(state.project) });
 const options = menuButton('options', 'Options', 'How Site Builder looks. It never changes your page.', () => [h('h2', {}, 'Text in Site Builder'),
   ...LOOKS.map(([v, t]) => item({ role: 'menuitemradio', 'data-reading': v, 'aria-checked': String(document.documentElement.className === v), onclick: () => { look(v); try { localStorage.setItem(LOOK, v); } catch { /* this visit only */ } } }, t)), h('hr'), h('h2', {}, 'Typing HTML'), item({ role: 'menuitemcheckbox', 'data-do': 'end-tags', 'aria-checked': String(wants()), onclick: () => want(!wants()) }, 'Add end tags for me'),
   ...(tipsOffered() ? [h('hr'), h('h2', {}, 'Tips'),

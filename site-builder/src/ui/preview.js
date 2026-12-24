@@ -1,6 +1,7 @@
 // The page as it will look. The frame shows the generated HTML and CSS and runs no scripts; everything else (outlines, the
 // picked box, + slots, drop lines) is drawn on a cover above it, so none of it can end up in the student's code. The page's
 // elements and the outline are the same tree, so walking both together says which is which without ids in the code.
+import { runPageBehaviour } from '../behaviour-runtime.js';
 import { h, onDoubleTap } from './dom.js';
 import { isWritten, linesToText, pageHtml, sentence, siteCss } from '../core/generate.js';
 import { pictureNamed } from '../core/pictures.js';
@@ -39,7 +40,10 @@ const using = () => state.view === 'preview' || isWritten(page());
 const outlinesOn = () => outlines && shows(state.set, 'outlines');
 
 const previewSrcdoc = (mode) => `<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webImgCsp(mode)}; style-src 'unsafe-inline'"><style></style><style></style><style></style></head><body></body></html>`;
-let frameWebMode = null;
+let frameWebMode = null, behaviourRun = null;
+let behaviourListener = () => {};
+export const onBehaviourResult = fn => { behaviourListener = fn; };
+export const focusActionButton = id => byId.get(id)?.focus();
 
 export function mountPreview(area, { onExample }) {
   // allow-same-origin lets the builder read the page; with no allow-scripts, nothing in the page can run
@@ -172,6 +176,7 @@ export function renderPreview() {
   if (outlinesOn() && !using()) styles[2].textContent += '.hero:empty, .text-section:empty, .card-row:empty, .card:empty, .gallery:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }';
   // something with no words would vanish, so it says what it is (here only, too)
   if (!using()) styles[2].textContent += Object.entries({ 'h1:empty, h2:empty, h3': 'heading', p: 'paragraph', li: 'list item', a: 'link', '.custom-html': 'custom HTML' }).map(([sel, what]) => `${sel}:empty { min-height: 1.6em; } :is(${sel}:empty)::before { content: "Empty ${what}"; opacity: .5; }`).join(' ');
+  behaviourRun?.dispose(); behaviourRun = null;
   doc.body.replaceChildren(...[...html.body.childNodes].map((n) => doc.importNode(n, true)));
   byElement = new Map(); byId = new Map();
   const match = (els, nodes) => nodes.forEach((n, i) => {
@@ -179,7 +184,15 @@ export function renderPreview() {
     byElement.set(el, n.id); byId.set(n.id, el);
     if (n.children) match(n.type === 'details' ? [...el.children].slice(1) : el.children, n.children);
   });
-  match(doc.body.children, page().children); drawWords(edit?.id, true);
+  match(doc.body.children, page().children);
+  if (!using()) {
+    for (const { node } of walk(page())) if (node.type === 'actionButton') {
+      const el = byId.get(node.id); if (el) el.hidden = false;
+    }
+  } else if (page().events?.length) {
+    behaviourRun = runPageBehaviour(doc, state.project, page(), result => { fit(); behaviourListener(result); });
+  }
+  drawWords(edit?.id, true);
   empty.hidden = page().children.some((n) => !isShared(n)) || isWritten(page()) || state.view === 'preview';
   for (const img of [...doc.images]) {
     if (!img.complete) img.onload = () => { fit(); showPicked(false); };
@@ -205,7 +218,7 @@ export function renderPreview() {
   toggle.hidden = using() || !shows(state.set, 'outlines'); boxesToggle.hidden = using() || !shows(state.set, 'boxes'); widths.hidden = !alone; if (sheet.style.width !== to) sheet.style.width = to; cover.classList.toggle('using', using()); cover.classList.remove('over-link');
   // Only pages containing disclosures need direct pointer and keyboard access to the sandbox.
   // Their native summary handles activation; the builder only refits its own overlays.
-  const native = using() && !!doc.querySelector('details');
+  const native = using() && (!!doc.querySelector('details') || !!page().events?.length);
   cover.classList.toggle('native', native);
   frame.tabIndex = native ? 0 : -1;
   doc.onclick = native ? (e) => {
@@ -214,7 +227,7 @@ export function renderPreview() {
     if (a) { e.preventDefault(); if (using()) follow(a.getAttribute('href')); }
     else if (native && labelAt(target)) e.preventDefault();
   } : null;
-  doc.onkeydown = native ? passOn : null;
+  doc.onkeydown = native ? e => { if (!e.defaultPrevented && !e.isComposing) passOn(e); } : null;
   for (const details of doc.querySelectorAll('details')) details.addEventListener('toggle', () => { if (details.isConnected) fit(); });
   howTo.textContent = alone ? 'As a visitor sees it: links and forms work. Escape goes back.' : using() ? 'Click a link or fill in a form to try it.' : 'Double-click to type. Drag to move. Shift changes where it lands.';
   howTo.title = howTo.textContent;
@@ -318,7 +331,7 @@ function drawLiveApps() {
   if (!holders.length) { mountedApps = []; liveApps.replaceChildren(); return; }
   // Resizing lays out the same placeholders again. Replacing their iframes would restart the apps.
   if (holders.length === mountedApps.length && holders.every((el, i) => el === mountedApps[i].el)) {
-    for (const { el, player } of mountedApps) if (player) player.style.cssText = place(el.getBoundingClientRect());
+    for (const { el, player } of mountedApps) if (player) { player.style.cssText = place(el.getBoundingClientRect()); player.hidden = !el.getClientRects().length; }
     return;
   }
   loadPreviewPlayer().then((playerJs) => {
@@ -333,7 +346,7 @@ function drawLiveApps() {
         class: 'live-app-frame',
         title: app.name,
         sandbox: 'allow-scripts',
-        style: place(r),
+        style: place(r), hidden: !el.getClientRects().length,
         srcdoc: appFrameHtml(app, jsonText, { inlinePlayerJs: playerJs, previewEscape: true }),
       });
     })).then((frames) => {

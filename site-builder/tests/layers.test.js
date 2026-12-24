@@ -11,6 +11,8 @@ test('core/ imports only core/ (and css-tree in the CSS analyser) and touches no
       // The CSS parser is local, bundled and DOM-free. Only the analyser may import it.
       if (name === 'custom-css.js' && from === 'css-tree') continue;
       // Behaviour uses the shared DOM-free event sheet validator.
+      // The generator serialises a self-contained DOM adapter; it never calls it.
+      if (name === 'behaviour-script.js' && from === '../behaviour-dom.js') continue;
       if (name === 'behaviour.js' && from === '../../../event-core/events.js') continue;
       assert.match(from, /^\.\/[a-z-]+\.js$/, `${name} imports ${from}`);
     }

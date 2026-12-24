@@ -1,6 +1,7 @@
 // The read-only view for a shared link (index.html#view=…): shows the finished site full size in a sandboxed iframe
 // with no scripts, no forms sent, and no external fetches. A slim bar at the top always shows the site's name,
 // "Made with Site Builder", and a link to open an editable copy (#open=…). Never touches localStorage.
+import { runPageBehaviour } from './behaviour-runtime.js';
 import { blockedCss } from './core/custom-css.js';
 import { h } from './ui/dom.js';
 import { linesToText, pageHtml, siteCss, usedWebPictures } from './core/generate.js';
@@ -86,7 +87,7 @@ export async function startView(code, { root = document.getElementById('app'), b
   const wrap = h('div', { class: 'sb-view-root' }, bar, webBar, cssIssue && h('p', {class:'sb-view-web-bar'}, 'Your CSS is not shown: it tries to load a resource on line ' + cssIssue.line + '.'), frame, note);
   root.replaceChildren(wrap);
 
-  let currentPage = project.pages[0], noteTimer = null;
+  let currentPage = project.pages[0], noteTimer = null, behaviourRun = null;
   const showNote = (text) => {
     clearTimeout(noteTimer);
     note.textContent = text;
@@ -130,6 +131,7 @@ export async function startView(code, { root = document.getElementById('app'), b
     styles[1].textContent = parsed.head.querySelector('style')?.textContent || '';
     styles[0].textContent = linesToText(siteCss(project, { preview: true }));
     styles[2].textContent = FRAME_EXTRA_CSS;
+    behaviourRun?.dispose(); behaviourRun = null;
     doc.body.replaceChildren(...[...parsed.body.childNodes].map((n) => doc.importNode(n, true)));
     for (const img of [...doc.images]) {
       if (img.dataset.webImg !== '1') continue;
@@ -145,6 +147,7 @@ export async function startView(code, { root = document.getElementById('app'), b
       img.onerror = onBroken;
       if (img.complete && img.naturalWidth === 0) onBroken();
     }
+    if (p.events?.length) behaviourRun = runPageBehaviour(doc, project, p);
     document.title = `${p.title || project.name || 'Site'} (made with Site Builder)`;
     if (anchorId) doc.getElementById(anchorId)?.scrollIntoView();
     else frame.contentWindow?.scrollTo(0, 0);
