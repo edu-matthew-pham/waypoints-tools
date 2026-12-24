@@ -117,3 +117,19 @@ test('site with uploaded picture shows the file-sharing fallback in Share by lin
   assert.deepEqual(p.errors, []);
   await p.context().close();
 });
+
+test('Share → Put your site online opens the guide in a new tab and leaves the site alone; it isn’t in a lesson', async () => {
+  const p = await open(), guide = 'https://tools.learningwaypoints.com/site-builder/publish.html';
+  await p.context().route(guide, (r) => r.fulfill({ contentType: 'text/html', body: '<title>Guide</title>' }));
+  await p.click('[data-do=example]');
+  const [tab] = await Promise.all([p.context().waitForEvent('page'), fromShare(p, 'put-online')]);
+  await tab.waitForURL(guide);
+  assert.equal(p.url(), TOOL);
+  assert.ok(await p.isHidden('.menu [data-do=put-online]'), 'the menu closes');
+  assert.deepEqual(p.errors, []);
+
+  const l = await open(TOOL + '?lesson=code/site-builder/demo');
+  await l.click('[data-do=share]');
+  await l.waitForSelector('.menu [data-do=export]', { state: 'visible' });
+  assert.equal(await l.locator('[data-do=put-online]').count(), 0);
+});
