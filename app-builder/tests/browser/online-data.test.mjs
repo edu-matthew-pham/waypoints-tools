@@ -91,7 +91,7 @@ test('each problem says what to do, and setup stays put', async () => {
     assert.ok(await p.isEnabled(at('check')), name);
     await shot(p, 'problem-' + name);
   }
-  await p.click(at('cancel')); assert.equal(await p.locator('.online-dlg').count(), 0);
+  await p.click(at('cancel')); await p.waitForSelector('.online-dlg', { state: 'detached' }); // removed just after it closes
   assert.equal(await rows(p), 1, 'the example row is still there');
   assert.deepEqual(p.errors, []);
   await p.close();
