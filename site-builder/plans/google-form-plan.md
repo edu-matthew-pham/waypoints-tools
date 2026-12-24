@@ -4,11 +4,15 @@
 
 ## Where it's up to
 **25 Dec 2026** · **It works with a real form, and the answers reach its private sheet** (**Results so far**). The mock-up is ready (**The mock-up**). **No build is approved.**
-**Waiting for Matthew:** what a finished website's form does when nothing is connected, then what he thinks of the mock-up.
+**Waiting for Matthew:** what he thinks of the mock-up.
 **Not tested yet:** collected emails, Limit to 1 response, a school account's form, a school network, Safari and iPads.
 
 **Direction (Matthew, 25 Dec)** · Google Forms and Sheets come first. Only the person who made the site can see the sheet. He has something working with Vercel too,
 which may be a later option.
+
+## Decided
+- **25 Dec 2026 · A finished website's form with nothing connected pretends, and says so:** "This form isn't connected yet, so nothing was sent." *Why:* no answers end up in the page's address, and it's honest
+  with visitors. *Turned down:* leaving it as it is now, and adding a "your own address" choice now.
 
 ## Why
 Site Builder's **Form** part looks real but doesn't send anywhere. On an exported site, Send reloads the page with the answers in its address, such as `?your-name=Zed&email=…`
@@ -40,7 +44,7 @@ It already reads a pre-filled link and sends to a form, so reuse what fits.
 - **Where answers go**, in the Form part's settings. *Suggested:* **Nowhere (pretend)** and **A Google Form**.
 - Pasting the link and matching the questions, including one that doesn't match and a field added later.
 - What Preview and a shared link do. *Suggested:* they stay pretend, and say where the real form will send answers.
-- What an exported form does when nothing is connected. *Suggested:* pretend, with nothing in the address. **Matthew hasn't decided this yet.**
+- What an exported form does when nothing is connected. Pretend, with nothing in the address (see **Decided**).
 
 **3. Say how App Builder could use the same thing,** such as an action that sends answers to a Google Form. Suggest which parts belong in `shared/`. Don't design it in full.
 
@@ -117,7 +121,7 @@ picked, such as `Thursday`, so those need matching by option or by order. The Em
 - **Matching needs the pre-filled link.** Test tools can read a form's questions from its public page, but a website isn't allowed to.
 
 ## The mock-up (25 Dec 2026)
-In `google-form-mockup/`: the real Site Builder, with the new settings put in as it's built. Nothing in `src/` changed. Everything here is suggested, not agreed.
+In `google-form-mockup/`: the real Site Builder, with the new settings put in as it's built. Nothing in `src/` changed. Everything here is suggested, except picture 7, which is agreed.
 `node plans/google-form-mockup/build.mjs <page.html>` makes it, and `shots.mjs` clicks through it, checks it and takes the pictures.
 
 | Picture | What it shows |
@@ -128,7 +132,7 @@ In `google-form-mockup/`: the real Site Builder, with the new settings put in as
 | [4](google-form-mockup/4-connected.jpg) | Connected |
 | [5](google-form-mockup/5-added-later.jpg) | A field added later: it says the answers won't be sent, and what to do |
 | [6](google-form-mockup/6-preview.jpg) | Preview pretends, and says what Google would get and what the visitor would see |
-| [7](google-form-mockup/7-not-connected.jpg) | A finished website with nothing connected (suggested) |
+| [7](google-form-mockup/7-not-connected.jpg) | A finished website with nothing connected (agreed) |
 | [8](google-form-mockup/8-shared-link.jpg) | A shared link pretends too, and says the finished website uses a Google Form |
 
 **Why it's like this**
