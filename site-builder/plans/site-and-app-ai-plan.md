@@ -3,10 +3,20 @@
 **Agreed by Matthew:** one prompt that makes both, starting in Site Builder; no messages between the site and the app for now.
 **Suggested, not settled:** everything else here, including the order of work.
 
-## Where it's up to (23 Dec 2026)
-- **Part 1, App Builder's AI window:** merged (2.8.9, 2.9.0, 2.9.1, 2.9.3, 2.9.4, 2.9.5 and 2.9.6).
-- **Part 2, Site Builder's reader and prompt:** merged by another chat (0.36.1).
-- **Stopped here, on Matthew's say.** Nothing is in progress. Next, when he asks: test the new target below, then part 3.
+## Where it's up to (24 Dec 2026)
+- **Part 1, App Builder's AI window:** merged (2.8.9–2.9.6). Matthew tested it and is happy with it for now; skipping the pre-Part-3 evals and leaving App Builder's prompt unchanged.
+- **Part 2, Site Builder's reader and prompt:** merged (0.36.1).
+- **Edit in App Builder and Replace:** merged (0.44.0).
+- **Part 3, the combined window (`site-builder-app-prompt`, 0.47.0):** merged `main` (0.46.0 Show more), rebuilt and tested. Waiting for final branch CI before merging to `main`.
+
+### Part 3 decisions (Matthew, 24 Dec 2026)
+- **Lazy-loaded `app-ai.js?v=<VERSION>`** instead of inlining +180 KB into `index.html`: keeps `index.html` single-file for sites and avoids stale cached copies after an update.
+- **Only Screen size folded away** in Tab 1; theme matches site colours (`night` → `dark`, `solarized`/`forest` → `warm`, others → `light`), App Builder defaults for the rest.
+- **Mismatched app names** connect automatically with an amber note instead of blocking with an error.
+- **Missing `- App` line** places the app at the end of the first page (before a trailing footer) with a note instead of an error.
+- **Pasting `# App` while unticked** ticks **Include an app** automatically and loads `app-ai.js`.
+- **When `tryApp()` finds problems:** highlight **Copy errors for AI**, keep **Make it anyway** enabled (matching App Builder).
+- **When the site reads but the app can't be read (or is missing):** button says **Make the site without the app** and strips any `- App` lines; when both are ready, it says **Make the site**.
 
 ## The target (Matthew, 23 Dec 2026)
 **An app works after one Copy errors for AI.** Getting it right in one go isn't the target any more.
