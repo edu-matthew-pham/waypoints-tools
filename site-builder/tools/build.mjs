@@ -1,4 +1,4 @@
-// Builds index.html: one self-contained page (style.css inlined, src/ bundled and minified by esbuild).
+// Builds index.html (one self-contained page) and app-ai.js (loaded on demand when "Include an app" is used).
 //   cd site-builder && npm install && npm run build
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -27,4 +27,7 @@ ${js}
 </body>
 </html>
 `);
-console.log('index.html written');
+
+const appAiOut = await build({ entryPoints: [fileURLToPath(new URL('src/app-ai-bundle.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none' });
+writeFileSync(new URL('app-ai.js', here), appAiOut.outputFiles[0].text);
+console.log('index.html and app-ai.js written');
