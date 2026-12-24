@@ -3,7 +3,7 @@
 > A control changes the same CSS people can see and edit. It never keeps a separate copy, and never changes something without showing it.
 
 ## Where it's up to
-**25 Dec 2026** · Matthew asked for a mock-up. Brief written, not started. **Mock-up and planning only. No build is approved.**
+**25 Dec 2026** · Started by Claude on `site-builder-visual-css-mockup`. Matthew asked for a mock-up. **Mock-up and planning only. No build is approved.**
 
 **Agreed already** · Someone can write a rule, see what it does, and later use a visual tool to change that same rule ("How the two builders fit together" in `custom-css-plan.md`).
 Writing, scopes and **Why purple?** are live, as 0.45.0, 0.49.0 and 0.50.0.
