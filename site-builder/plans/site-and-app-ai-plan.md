@@ -7,7 +7,7 @@
 - **Part 1, App Builder's AI window:** merged (2.8.9–2.9.6). Matthew tested it and is happy with it for now; skipping the pre-Part-3 evals and leaving App Builder's prompt unchanged.
 - **Part 2, Site Builder's reader and prompt:** merged (0.36.1).
 - **Edit in App Builder and Replace:** merged (0.44.0).
-- **Part 3, the combined window (`site-builder-app-prompt`, 0.47.0):** merged `main` (0.46.0 Show more), rebuilt and tested. Waiting for final branch CI before merging to `main`.
+- **Part 3, the combined window (0.47.0):** merged to `main` (`99f4aae`) and live. Full branch CI (`51469154258`), main CI (`51471131381`), and Publish site (`51471131555`) all passed; live `0.47.0` and `app-ai.js?v=0.47.0` verified. Next: try with real AI chats.
 
 ### Part 3 decisions (Matthew, 24 Dec 2026)
 - **Lazy-loaded `app-ai.js?v=<VERSION>`** instead of inlining +180 KB into `index.html`: keeps `index.html` single-file for sites and avoids stale cached copies after an update.
