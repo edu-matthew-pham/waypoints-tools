@@ -7,10 +7,13 @@
 import { COLOURS, STYLES } from './looks.js';
 import { TYPES, whyNot } from './types.js';
 import { PICTURES } from './pictures.js';
-import { VERSION, cantHold, fileFor, isShared, readProject, slug, uid, walk } from './tree.js';
+import { VERSION, CLASS_TOKEN, cantHold, fileFor, isShared, readProject, slug, uid, walk } from './tree.js';
 import { followLink } from './pages.js';
 import { RICH, linksIn } from './markdown.js';
 import { FORMS, hasId } from './site-text.js';
+import { pageHtml } from './generate.js';
+import { tagsIn } from './check.js';
+import { analyzeCss } from './custom-css.js';
 
 const low = (s) => s.trim().toLowerCase();
 const NAMES = Object.fromEntries(Object.entries(TYPES).map(([type, t]) => [low(t.label), type]));
@@ -31,38 +34,107 @@ const meant = (word, list) => { const n = near(word, list); return n ? ` Did you
 const oneOf = (list) => `Use one of these: ${list.join(', ')}.`;
 
 // The part of a reply that's the site, with each line's own number in what was pasted: its code block if it has one
-function siteLines(text, { allowApp = false } = {}) {
-  const all = String(text ?? '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').split('\n').map((words, i) => ({ words, line: i + 1 })), isStart = (l) => /^\s*#+\s*(site|every page|page)\b/i.test(l.words);
-  const blocks = []; let block = null;
-  for (const l of all) if (/^\s*(```|~~~)/.test(l.words)) { if (block) blocks.push(block); block = block ? null : []; } else block?.push(l);
-  if (block) blocks.push(block); // a reply that was cut off
-  const inBlock = blocks.find((b) => b.some(isStart)), from = inBlock || all, at = from.findIndex(isStart);
-  if (at < 0) return { from: [], after: [] };
-  if (allowApp && !inBlock) {
-    const appAt = from.findIndex((l, i) => i > at && /^\s*#\s+App\b/i.test(l.words));
-    if (appAt > at) {
-      const beforeApp = from.slice(0, appAt);
-      const last = beforeApp.findLastIndex((l) => /^\s*(#|[-*•+]\s|\d+[.)]\s)/.test(l.words)), end = /^\s*#/.test(beforeApp[last].words) ? beforeApp.length : last + 1;
-      return { from: beforeApp.slice(at, end), after: beforeApp.slice(end).filter((l) => l.words.trim()) };
-    }
+// CSS bodies keep the exact extra indentation, including prefixed empty lines.
+const cssHead = /^( *)(?:- css:|@inline-css:)\s*$/i;
+function cssBody(lines, at, indent) {
+  const prefix = ' '.repeat(indent + 2), body = [];
+  let i = at + 1;
+  for (; i < lines.length; i++) {
+    const words = lines[i].words;
+    if (words.startsWith(prefix)) body.push({ ...lines[i], words: words.slice(prefix.length) });
+    else if (!words.trim() && lines.slice(i + 1).find(l => l.words.trim())?.words.startsWith(prefix)) body.push({ ...lines[i], words: '' });
+    else break;
   }
-  // Copied off the screen there's no code block, so what the AI says after the site comes too
-  const last = from.findLastIndex((l) => /^\s*(#|[-*•+]\s|\d+[.)]\s)/.test(l.words)), end = inBlock || /^\s*#/.test(from[last].words) ? from.length : last + 1;
-  return { from: from.slice(at, end), after: from.slice(end).filter((l) => l.words.trim()) };
+  return { body, end: i };
+}
+
+function siteLines(text, { allowApp = false } = {}) {
+  const all = String(text ?? '').replace(/\r\n?/g, '\n').split('\n').map((words, i) => ({ words, line: i + 1 }));
+  const isStart = l => /^\s*#+\s*(site|every page|page)\b/i.test(l.words);
+  const blocks = []; let block = null, fence = '';
+  for (const l of all) {
+    const marker = /^( {0,3})(`{3,}|~{3,})(.*)$/.exec(l.words);
+    if (block) {
+      if (marker && marker[2][0] === fence[0] && marker[2].length >= fence.length && !marker[3].trim()) {
+        blocks.push(block); block = null;
+      } else block.push(l);
+    } else if (marker) { block = []; fence = marker[2]; }
+  }
+  if (block) blocks.push(block);
+  const inBlock = blocks.find(b => b.some(isStart)), from = inBlock || all, at = from.findIndex(isStart);
+  if (at < 0) return { from: [], after: [] };
+  let end = from.length;
+  if (allowApp && !inBlock) {
+    const appAt = from.findIndex((l, i) => i > at && /^#\s+App\b/i.test(l.words));
+    if (appAt > at) end = appAt;
+  }
+  const sectionEnd = end;
+  if (!inBlock) {
+    let last = at;
+    for (let i = at; i < end; i++) {
+      const words = from[i].words, css = cssHead.exec(words);
+      if (css) { const next = cssBody(from.slice(0, end), i, css[1].length).end; last = next - 1; i = last; }
+      else if (/^\s*(#|[-*•+]\s|\d+[.)]\s|@(?:classes|inline-css):)/.test(words)) last = i;
+    }
+    if (!/^\s*#/.test(from[last].words)) end = last + 1;
+  }
+  return { from: from.slice(at, end), after: inBlock ? [] : from.slice(end, sectionEnd).filter(l => l.words.trim()) };
 }
 
 export function readSiteText(text, { allowApp = false } = {}) {
-  const errors = [], notes = [], appRefs = [], { from, after } = siteLines(text, { allowApp }), links = [], lineOf = new Map();
+  const errors = [], notes = [], appRefs = [], cssReview = [], { from, after } = siteLines(text, { allowApp }), links = [], lineOf = new Map();
   const raw = { tool: 'site-builder', version: VERSION, name: 'My site', look: { style: 'clean', colours: 'ocean', own: {} }, navbar: null, footer: null, pages: [] };
   if (!from.length) return { project: null, notes, errors: [{ line: 1, text: '', message: 'There’s no site here. It starts with a line like # Site My site, then # Page Home.' }], ...(allowApp ? { appRefs } : {}) };
   if (after.length) notes.push({ line: after[0].line, text: after[0].words.trim(), message: 'The words from here on come after the site, so they’re left out. If they belong to its last line, put them on the end of that line.' });
   let place = null, stack = [], page = null;
-  for (const { words: full, line } of from) {
+  let lastOwner = null;
+  function review(source, body, scope, inline, pageId) {
+    const check = analyzeCss(source, inline);
+    cssReview.push({ scope, source, line: body[0].line, rules: check.rules.length, inline, pageId });
+    for (const issue of check.issues) {
+      const item = body[issue.line - 1] || body.at(-1);
+      (issue.unsafe ? errors : notes).push({ line: item.line, text: item.words, message: scope + ': ' + issue.message });
+    }
+  }
+  for (let i = 0; i < from.length; i++) {
+    const { words: original, line } = from[i];
+    const full = original.replace(/\u00a0/g, ' ');
     const wrong = (message) => { errors.push({ line, text: full.trim(), message }); return null; };
     if (!full.trim() || /^\s*(-{3,}|\*{3,})\s*$/.test(full)) continue;
+    const css = cssHead.exec(full);
+    const meta = /^( *)@(classes|inline-css):\s*(.*)$/i.exec(full);
+    const listItem = css && stack.findLast(n => n.indent < css[1].length)?.type === 'list';
+    if (css && !listItem || meta) {
+      const inline = Boolean(meta), indent = (css || meta)[1].length;
+      const isClasses = meta && low(meta[2]) === 'classes';
+      const target = inline ? lastOwner : place === 'site' ? raw : place === 'page' ? page : null;
+      const label = inline ? (page?.name || 'Every page') + ' / ' + (target && TYPES[target.type]?.label || 'Part') : place === 'site' ? 'Whole site' : page?.name || 'Every page';
+      const key = isClasses ? 'classes' : inline ? 'inlineCss' : 'customCss';
+      let body = [];
+      if (!isClasses) {
+        const block = cssBody(from, i, indent); body = block.body; i = block.end - 1;
+      }
+      if (!target || inline && (indent !== target.indent + 2 || target.bad || !target.props) || !inline && (indent !== 0 || place === 'page' && page.children.length)) {
+        wrong(inline ? 'Put @classes or @inline-css two spaces inside its part, before children.' : 'Put - css: under # Site or # Page, after settings and before parts.'); continue;
+      }
+      const props = inline ? target.props : target;
+      if (Object.hasOwn(props, key)) { wrong('There is already ' + key + ' for this ' + label + '.'); continue; }
+      if (isClasses) {
+        const tokens = meta[3].trim().split(/\s+/).filter(Boolean);
+        if (!tokens.length || tokens.some(t => !CLASS_TOKEN.test(t))) { wrong('Write class names separated by spaces, without a leading dot.'); continue; }
+        props.classes = [...new Set(tokens)];
+        continue;
+      }
+      if (meta?.[3].trim() || !body.length) { wrong('Put the CSS on the following lines, two more spaces in (a prefixed blank line for empty CSS).'); continue; }
+      const source = body.map(l => l.words).join('\n');
+      props[key] = source;
+      review(source, body, label, inline, page?.id);
+      if (!inline) { stack = []; lastOwner = null; }
+      continue;
+    }
     if (/^\s*#/.test(full)) {
       const head = full.replace(/^\s*#+\s*/, '').trim(), [, kind, , name] = /^(site|every page|page)\b(\s*:)?\s*(.*)$/i.exec(head) || [];
-      stack = []; page = null; place = kind && low(kind);
+      stack = []; lastOwner = null; page = null; place = kind && low(kind);
       if (!kind) { place = 'lost'; wrong(`A line that starts with # begins the site, every page or a page.${meant(head.split(' ')[0], ['Site', 'Page'])} For a heading on the page, write - Heading 2: ${head}`); } else if (place === 'site') { if (name) raw.name = name; } else if (place === 'page') {
         page = { id: uid(), name: name || `Page ${raw.pages.length + 1}`, line, text: full.trim(), children: [] };
         const same = raw.pages.find((p) => slug(p.name) === slug(page.name)); if (same) wrong(`There’s already a page called ${same.name}. Each page needs its own name.`);
@@ -70,6 +142,7 @@ export function readSiteText(text, { allowApp = false } = {}) {
       }
       continue;
     }
+    lastOwner = null;
     const [, space, said] = /^(\s*)(?:[-*•+]|\d+[.)])(?:\s+(.*))?$/.exec(full) || [];
     if (space === undefined) { wrong('Each line starts with - and what it is. If this belongs to the line above, put it on the end of that line.'); continue; }
     if (place === 'lost') continue; // its # line has been pointed out
@@ -83,7 +156,7 @@ export function readSiteText(text, { allowApp = false } = {}) {
     if (parent?.type === 'setting') { node.bad = true; wrong('Nothing goes inside a setting.'); continue; }
     if (place === 'site') { node.bad = true; wrong('Under # Site there’s only style and colours. Parts go under a # Page line.'); continue; }
     const made = part(what, parent, wrong, node); if (!made) { node.bad = true; continue; }
-    Object.assign(node, made); lineOf.set(node.id, { line, text: full.trim() });
+    Object.assign(node, made); lastOwner = node; lineOf.set(node.id, { line, text: full.trim() });
     if (TYPES[node.type].holds) node.children = [];
     if (parent) parent.children.push(node);
     else if (place === 'page') page.children.push(node);
@@ -95,11 +168,13 @@ export function readSiteText(text, { allowApp = false } = {}) {
   function setting(what, wrong) {
     const [, key, , value = ''] = /^([a-z ]+?)(\s*:\s*(.*))?$/i.exec(what) || [], name = key && low(key).replace(/^colou?rs?$/, 'colours');
     if (place === 'site' && (name === 'style' || name === 'colours')) {
+      if (Object.hasOwn(raw, 'customCss')) { wrong('Put style and colours before CSS.'); return 'bad'; }
       const list = Object.entries(name === 'style' ? STYLES : COLOURS), found = list.find(([id, l]) => [id, low(l.label)].includes(low(value)));
       if (!found) { wrong(`There’s no ${name === 'style' ? 'style' : 'set of colours'} called ${value || 'that'}.${meant(value, list.map(([, l]) => l.label)) || ' ' + oneOf(list.map(([, l]) => l.label))}`); return 'bad'; }
       raw.look[name] = found[0]; return true;
     }
     if (place !== 'page') return null;
+    if (['title','not in the menu','file'].includes(name) && Object.hasOwn(page, 'customCss')) { wrong('Put page settings before CSS.'); return 'bad'; }
     if (name === 'title') { page.title = value; return true; }
     if (name === 'not in the menu') { page.menu = false; return true; }
     if (name === 'file') { if (raw.pages.length > 1 && /^[a-z0-9]+(-[a-z0-9]+)*\.html$/.test(value)) page.file = value; else { wrong('A page’s file is like about-us.html, and the first page is always index.html.'); return 'bad'; } return true; }
@@ -167,11 +242,23 @@ export function readSiteText(text, { allowApp = false } = {}) {
   if (!raw.pages.length) errors.push({ line: from[0].line, text: from[0].words.trim(), message: 'There are no pages. Start one with a line like # Page Home.' });
   // Rows inside columns: only as deep as the tool itself allows
   for (const p of raw.pages) for (const { node, parent } of walk(p)) if (node.type === 'row' && parent) { const why = cantHold(p, parent, { type: 'row', node }); if (why) errors.push({ ...lineOf.get(node.id), message: why }); }
-  if (errors.length) return { project: null, notes, errors: errors.sort((a, b) => a.line - b.line), ...(allowApp ? { appRefs } : {}) };
+  if (errors.length) return { project: null, notes, ...(cssReview.length ? { cssReview } : {}), errors: errors.sort((a, b) => a.line - b.line), ...(allowApp ? { appRefs } : {}) };
 
   raw.pages.forEach((p, i) => { p.file = i ? p.file || fileFor(raw.pages.slice(0, i), p.name) : 'index.html'; p.title ||= i ? p.name : raw.name; });
   const project = readProject(raw), count = (pages) => pages.flatMap((p) => [...walk(p)]).filter((f) => !isShared(f.node) && !(f.parent && isShared(f.parent))).length;
   if (count(raw.pages) !== count(project.pages) || Boolean(raw.navbar) !== Boolean(project.navbar) || Boolean(raw.footer) !== Boolean(project.footer)) throw new Error('Part of the site was left out.'); // a mistake in here, never in the text
+  if (cssReview.length) {
+    const classes = new Map(project.pages.map(p => [p.id, new Set([...tagsIn(pageHtml(p, project, { preview: true }).lines.map(l => l.text).join('\n'))].flatMap(t => (t.attrs.class || '').split(/\s+/)))]));
+    for (const item of cssReview.filter(i => !i.inline)) {
+      const used = item.pageId ? classes.get(item.pageId) : new Set([...classes.values()].flatMap(set => [...set]));
+      for (const rule of analyzeCss(item.source).rules) {
+        for (const c of rule.classes) if (!used?.has(c)) notes.push({
+          line: item.line + rule.line - 1, text: '.' + c,
+          message: item.scope + ': No starting part uses class ' + c + '. Check whether this is intended.',
+        });
+      }
+    }
+  }
   for (const { node, href, page: p } of links) {
     const why = lineOf.has(node.id) && followLink(project, project.pages[raw.pages.indexOf(p)] || project.pages[0], href).why;
     if (why) notes.push({ ...lineOf.get(node.id), message: `This link won’t work yet. ${why}` });
@@ -183,5 +270,5 @@ export function readSiteText(text, { allowApp = false } = {}) {
       }
     }
   }
-  return { project, errors, notes: notes.sort((a, b) => a.line - b.line), ...(allowApp ? { appRefs } : {}) };
+  return { project, errors, ...(cssReview.length ? { cssReview } : {}), notes: notes.sort((a, b) => a.line - b.line), ...(allowApp ? { appRefs } : {}) };
 }

@@ -8,9 +8,17 @@ import { FORMS, siteText } from './site-text.js';
 
 const names = (list) => Object.values(list).map((x) => x.label).join(', ');
 
-export function buildPrompt({ what = '', who = '', style = 'clean', colours = 'ocean', includeApp = false } = {}) {
+export function buildPrompt({ what = '', who = '', style = 'clean', colours = 'ocean', includeApp = false, includeCss = false } = {}) {
   const parts = Object.values(FORMS).filter((f) => f.how).map((f) => `- ${f.how}`);
   if (includeApp) parts.push('- App tool-finder: Find a tool to borrow (matches # App Tool finder; the words are its title for screen readers)');
+  const example = fromStarter('club');
+  if (includeCss) {
+    example.customCss = '.featured { color: purple; padding: 8px; }';
+    example.pages[0].customCss = '.featured { color: green; }';
+    const heading = example.pages[0].children[0].children[0];
+    heading.props.classes = ['featured'];
+    heading.props.inlineCss = 'color: teal;';
+  }
   return `You are helping someone make a small website in Site Builder. Site Builder reads a short text format and makes the site from ready-made parts.
 
 ## The site
@@ -29,7 +37,7 @@ Style: ${STYLES[style].label}. Colours: ${COLOURS[colours].label}.
 - Name each page for what is actually on it, so links and the menu match.
 - Write real, specific words in Australian English unless asked for another language. Don't write "Lorem ipsum" or gaps to fill in.
 - With more than one page, add a Navbar and a Footer under # Every page. Write \`- Navbar\` (or \`- Navbar, site name first\`) with no words after it: the menu makes itself from the pages.
-- Don't write HTML, CSS or scripts.
+- ${includeCss ? "Don't write HTML or scripts. Use the named look first, then shared CSS classes and local exceptions. CSS must not load anything from outside (no imports, URLs or external fonts)." : "Don't write HTML, CSS or scripts."}
 
 ## The format
 - \`# Site <name>\` comes first, with \`- style:\` and \`- colours:\` under it. Styles: ${names(STYLES)}. Colours: ${names(COLOURS)}.
@@ -39,7 +47,13 @@ Style: ${STYLES[style].label}. Colours: ${COLOURS[colours].label}.
 - Settings come before the colon, words after it. Keep each part on one line, however long.
 - In paragraphs and list items, **bold**, *italic* and [links](about.html) work. Not in headings or buttons.
 
-Parts:
+${includeCss ? `Custom CSS:
+- One \`- css:\` under # Site and one under each # Page, after the ordinary settings and before parts. Never under # Every page.
+- Attach classes with \`@classes:\` followed by space-separated class names, without dots. Add \`@inline-css:\` for declarations only. Both go two spaces inside their part, before children, without a list dash.
+- CSS begins on the next line, two more spaces in than its setting. Keep relative indentation and use no inner code fences. Put the entire site in the one text block.
+- Prefer reusable classes. Ensure the selectors match parts in the site.
+
+` : ''}Parts:
 ${parts.join('\n')}
 
 What goes where:
@@ -55,11 +69,11 @@ Links: a page's file is its name in small letters with dashes, so "About us" is 
 
 ## An example, for the format only
 \`\`\`text
-${siteText(fromStarter('club'))}\`\`\`
+${siteText(example)}\`\`\`
 `;
 }
 
 export const errorsForAi = (errors) => `Site Builder couldn't read these lines. Please fix them, and give me the whole site again in one \`\`\`text code block:
 
-${errors.map((e) => `- ${e.text ? `\`${e.text}\`: ` : ''}${e.message}`).join('\n')}
+${errors.map((e) => `- ${e.text ? `\`${e.text}\`: ` : ''}${e.message + (/CSS|class names|@classes|customCss|inlineCss/i.test(e.message) ? ' (line ' + e.line + ')' : '')}`).join('\n')}
 `;

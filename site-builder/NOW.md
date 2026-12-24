@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 24 Dec 2026, 3:49 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 24 Dec 2026, 6:10 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -9,13 +9,13 @@ something that's about to move. The code and `HANDOFF.md` say what's there today
 this file to `main`. Pull first.
 
 ## Who's changing what
-On `main`: Site Builder 0.49.0, App Builder 2.11.0.
+On `main`: Site Builder 0.50.0, App Builder 2.11.0.
 
 
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
 | **Edit in App Builder** (Gemini, same chat as Replace) | **Edit in App Builder** merged (0.44.0). Nothing in progress; all 3 steps of `plans/edit-an-app-plan.md` are merged | | **Edit in App Builder** (`#open=` link, new tab) and **Download to edit** (`.app.json` for apps with media/embeds/too large) in `src/ui/app-field.js` and `src/core/apps.js`; also fixes `readAppZip` `mediaFiles` paths in `src/ui/app-upload.js`. Full branch CI passed (run 51396444599) |
-| **Your own CSS, release 3** (a new chat; Gemini suggested) | CSS in **Create with text / AI**. The brief is in `plans/custom-css-plan.md`. A mock-up first, then building | `site-builder-css-release-3` | Changes `site-text.js`, `site-text-read.js`, `ai-prompt.js` and `ai-window.js`. Release 2 is live (0.49.0), with saved format v14 |
+| **Your own CSS, release 3** (ChatGPT) | Approved and merged as 0.50.0. Full branch CI passed on `1e20619` (241 unit, 221 browser tests), run 51522805291. Main CI and publish check pending. | | CSS in **Create with text / AI**; all three scopes, optional prompt and safe review; saved format v14. Three fresh AI replies read first time. See `plans/custom-css-plan.md`. |
 | **Show more** (ChatGPT, finished) | Merged and live as 0.46.0 (`634f5f9`). Full branch and main CI passed (216 unit, 208 browser tests each). | | Native Show more in Basics; saved format v13, text reader and prompt changes. Live Add → Show more → Preview opened and closed without errors. Site Builder main run 51463253515, publish run 51463253674. |
 | **Page events, app messages** (ChatGPT, finished) | Plans only: `plans/events-plan.md`, `plans/app-messages-plan.md`. Nothing is approved to build | | *Suggested:* both wait for the trial |
 | **One prompt for a site with an app** (Gemini, finished) | Merged and live as 0.47.0 (`99f4aae`). Full branch (`51469154258`), main (`51471131381`) and publish (`51471131555`) passed; live `0.47.0` and `app-ai.js?v=0.47.0` verified. **Next:** Matthew tries it with a real AI chat | | `ai-window.js` loads `app-ai.js?v=0.47.0` only when it's needed |
@@ -60,6 +60,7 @@ Report a problem is included in releases 0.43.0 and 2.10.0.
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again. Check for leftover conflict markers before pushing: one got onto `main` on 23 December, and into this page on the 24th.
 
 ## Merged lately
+- **0.50.0:** CSS in Create with text / AI, including the combined site/app prompt. Branch `1e20619`, run 51522805291 passed. Main and publish checks pending.
 - **0.46.0:** Native Show more part, Basics onwards, saved format v13. Main `634f5f9`, full tests run 51463253515, publish run 51463253674; live open and close checked. See `plans/show-more-part-plan.md`.
 - **0.45.0:** Your CSS release 1 in Layout; whole-site rules, classes, safety and sharing/export. Main `f93bdea`, full tests run 51454730185, publish run 51454730223. See `plans/custom-css-plan.md`.
 - **0.44.0:** Edit in App Builder (`src/ui/app-field.js`, `src/core/apps.js`, `src/ui/app-upload.js`): **Edit in App Builder** (`#open=` link, new tab) beside **Replace…**, or **Download to edit** (`.app.json`) for apps with pictures, sounds, web pages, non-standard embeds or > 20k chars. Full branch CI passed (run 51396444599).

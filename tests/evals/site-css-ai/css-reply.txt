@@ -1,0 +1,62 @@
+- Visitors first see a purple welcome heading and a button to find tournament dates, making the most important information easy to find.
+- Home introduces the chess club and welcomes students of all skill levels.
+- Events lists tournament dates, with green headings, a teal tournament heading and a hidden chess hint.
+- The club name, tournament dates, times and school library location are made up and should be checked. No prices or contact details have been assumed.
+
+```text
+# Site School Chess Club
+- style: Clean
+- colours: Ocean
+- css:
+  .club-heading {
+    color: purple;
+  }
+
+# Every page
+- Navbar, site name first
+- Footer
+  - Paragraph: School Chess Club — everyone is welcome, from beginners to experienced players.
+
+# Page Home
+- title: School Chess Club
+- Hero
+  - Heading 1: Welcome to Chess Club
+    @classes: club-heading
+  - Paragraph: Play a friendly game, learn new moves and put your skills to the test in a school chess tournament.
+  - Button to events.html#tournaments: See tournament dates
+- Heading 2: Everyone can play
+- Paragraph: Whether you are learning how the pieces move or practising for your next tournament, there is a place for you at Chess Club.
+
+# Page Events
+- title: Chess Club Events
+- css:
+  .club-heading {
+    color: green;
+  }
+- Hero
+  - Heading 1: Chess Club Events
+    @classes: club-heading
+  - Paragraph: Find out when our next chess tournaments are on.
+- Heading 2, id tournaments: Tournament dates
+  @classes: club-heading
+  @inline-css:
+    color: teal;
+- Card row
+  - Card
+    - Heading 3: June tournament
+      @classes: club-heading
+    - Paragraph: **Saturday 13 June 2026**, 10 am to noon
+    - Paragraph: School library
+  - Card
+    - Heading 3: August tournament
+      @classes: club-heading
+    - Paragraph: **Saturday 15 August 2026**, 10 am to noon
+    - Paragraph: School library
+- Heading 2: Get ready to play
+  @classes: club-heading
+- Paragraph: Practise a game with a friend before tournament day.
+- Show more: Need a chess hint?
+  - Paragraph: Before moving a piece, check whether your opponent could capture it on the new square.
+```
+
+A real photo of students playing chess or a close-up of a chessboard during a tournament would make the Home page more inviting.

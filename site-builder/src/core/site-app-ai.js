@@ -13,37 +13,38 @@ export function appThemeForSite(colours = 'ocean') {
 }
 
 export function hasSiteBlock(text) {
-  return /^\s*#+\s*(site|every page|page)\b/im.test(String(text ?? ''));
+  return /^#+\s*(site|every page|page)\b/im.test(String(text ?? ''));
 }
 
 export function hasAppBlock(text) {
   const src = String(text ?? '').replace(/\r\n?/g, '\n');
   const lines = src.split('\n');
-  let inFence = false;
+  let fence = '';
   let fenceHasSite = false;
   let fenceHasApp = false;
   for (const line of lines) {
-    if (/^\s*(```|~~~)/.test(line)) {
-      if (inFence) {
+    const marker = /^( {0,3})(`{3,}|~{3,})(.*)$/.exec(line);
+    if (marker && (!fence || (marker[2][0] === fence[0] && marker[2].length >= fence.length && !marker[3].trim()))) {
+      if (fence) {
         if (fenceHasApp && !fenceHasSite) return true;
-        inFence = false; fenceHasSite = false; fenceHasApp = false;
+        fence = ''; fenceHasSite = false; fenceHasApp = false;
       } else {
-        inFence = true; fenceHasSite = false; fenceHasApp = false;
+        fence = marker[2]; fenceHasSite = false; fenceHasApp = false;
       }
       continue;
     }
-    if (inFence) {
-      if (/^\s*#+\s*(site|every page|page)\b/i.test(line)) fenceHasSite = true;
-      if (/^\s*#\s+App\b/i.test(line)) fenceHasApp = true;
-    } else if (/^\s*#\s+App\b/i.test(line)) {
+    if (fence) {
+      if (/^#+\s*(site|every page|page)\b/i.test(line)) fenceHasSite = true;
+      if (/^#\s+App\b/i.test(line)) fenceHasApp = true;
+    } else if (/^#\s+App\b/i.test(line)) {
       return true;
     }
   }
-  return inFence && fenceHasApp && !fenceHasSite;
+  return Boolean(fence) && fenceHasApp && !fenceHasSite;
 }
 
-export function buildCombinedPrompt({ what = '', who = '', style = 'clean', colours = 'ocean', appWhat = '', device = 'web' } = {}, appAi) {
-  const sitePart = buildPrompt({ what, who, style, colours, includeApp: true }).trimEnd();
+export function buildCombinedPrompt({ what = '', who = '', style = 'clean', colours = 'ocean', appWhat = '', device = 'web', includeCss = false } = {}, appAi) {
+  const sitePart = buildPrompt({ what, who, style, colours, includeApp: true, includeCss }).trimEnd();
   const appPart = appAi.buildCreatePrompt({
     goal: appWhat,
     device,
@@ -161,7 +162,7 @@ export function readCombinedReply(rawText, { keptSite = null, keptApp = null } =
     const res = readSiteText(rawText, { allowApp: true });
     site = { ...res, kept: false, missing: false };
   } else if (keptSite?.project) {
-    site = { project: keptSite.project, errors: [], notes: [...(keptSite.notes || [])], appRefs: [...(keptSite.appRefs || [])], kept: true, missing: false };
+    site = { project: keptSite.project, errors: [], notes: [...(keptSite.notes || [])], cssReview: [...(keptSite.cssReview || [])], appRefs: [...(keptSite.appRefs || [])], kept: true, missing: false };
   } else {
     site = {
       project: null,

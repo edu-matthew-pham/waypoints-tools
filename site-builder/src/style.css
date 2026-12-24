@@ -628,3 +628,8 @@ pre { margin: 0; flex: 1; min-height: 0; overflow: auto; padding: 6px 0; border-
 .css-origin[data-winner] { background: var(--accent-soft); border-color: var(--accent); }
 .css-origin button { text-align: left; padding: 0; color: var(--accent); border: 0; background: transparent; font-weight: 600; }
 .css-origin span { color: var(--muted); }
+
+.ai-css-review { margin: 8px 0; }
+.ai-css-source { border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin-top: 6px; }
+.ai-css-source p { margin: 0 0 6px; }
+.ai-css-source pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow: auto; }

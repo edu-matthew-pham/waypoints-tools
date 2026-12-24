@@ -146,6 +146,7 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.48.0:** rebuilt `app-ai.js` with App Builder 2.11.0 (Online data). No change to what Site Builder does, and the combined prompt differs only in the App Builder version it names. In Preview, an app that reads a Google Sheet shows its example rows; the exported site loads the sheet.
 - **0.48.1** **Share → Put your site online** opens the publishing guide (`publish.html`) in a new tab. It isn't in lessons, as web hosts have age limits. The teachers' page links to it too. See `plans/publish-guide-plan.md`.
 - **0.49.0** adds This page only, Just this part and Why purple? in Everything. Saved format v14. See `plans/custom-css-plan.md`.
+- **0.50.0** Create with text / AI accepts whole-site, page and inline CSS and extra classes, with an opt-in copied prompt and Review CSS before creating the site. Works alongside Include an app; saved format unchanged. Unsafe loads block creation, syntax advice does not. New sites only.
 
 ## Next (v1)
 - Read aloud

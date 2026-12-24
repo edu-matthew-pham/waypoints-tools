@@ -51,6 +51,7 @@ function build() {
   const choose = (list) => h('select', {}, Object.entries(list).map(([id, l]) => h('option', { value: id }, l.label)));
   const style = choose(STYLES), colours = choose(COLOURS);
 
+  const includeCss = h('input', { type: 'checkbox', name: 'ai-include-css', 'data-do': 'ai-include-css' });
   const includeApp = h('input', { type: 'checkbox', name: 'ai-include-app', 'data-do': 'ai-include-app' });
   const appWhat = h('textarea', { rows: 2, placeholder: 'e.g. Search tools by name or category, and let people log a loan.' });
   const appDevice = h('select', {}, APP_DEVICES.map(([id, label]) => h('option', { value: id }, label)));
@@ -76,11 +77,11 @@ function build() {
     appOpts,
     appStatus);
 
-  const sitePrompt = () => buildPrompt({ what: what.value, who: who.value, style: style.value, colours: colours.value });
+  const sitePrompt = () => buildPrompt({ what: what.value, who: who.value, style: style.value, colours: colours.value, includeCss: includeCss.checked });
   async function getPrompt() {
     if (!includeApp.checked) return sitePrompt();
     const ai = await ensureAppAi();
-    return buildCombinedPrompt({ what: what.value, who: who.value, style: style.value, colours: colours.value, appWhat: appWhat.value, device: appDevice.value }, ai);
+    return buildCombinedPrompt({ what: what.value, who: who.value, style: style.value, colours: colours.value, appWhat: appWhat.value, device: appDevice.value, includeCss: includeCss.checked }, ai);
   }
   async function ensureAppAi() {
     if (appAiRef) return appAiRef;
@@ -118,6 +119,7 @@ function build() {
     field('ai-what', 'What’s the site for?', what),
     field('ai-who', 'Who’s it for, and what should they find or do?', who),
     h('div', { class: 'ai-two' }, field('ai-style', 'Style', style), field('ai-colours', 'Colours', colours)),
+    h('label', { class: 'ai-check' }, includeCss, ' ', h('span', {}, h('strong', {}, 'Include custom CSS'), ' (rules and styles for your parts)')),
     h('label', { class: 'ai-check' }, includeApp, ' ', h('span', {}, h('strong', {}, 'Include an app'), ' (one interactive App Builder app inside the site)')),
     appBox,
     preview,
@@ -167,6 +169,18 @@ function build() {
     reply.scrollTop = Math.max(0, (clamped - 4) * parseFloat(getComputedStyle(reply).lineHeight));
   }
 
+  function reviewCss(items = [], kept = false) {
+    if (!items.length) return '';
+    const rules = items.filter(i => !i.inline).reduce((n,i) => n + i.rules, 0);
+    const inline = items.filter(i => i.inline).length;
+    const sites = items.filter(i => !i.inline && i.scope === 'Whole site').reduce((n,i) => n + i.rules, 0);
+    return h('details', { class: 'ai-css-review' },
+      h('summary', {}, 'Review CSS · ' + [count(sites, 'site rule'), count(rules - sites, 'page rule'), count(inline, 'inline style')].join(' · ')),
+      ...items.map(({scope, source, line: n}) => h('div', { class: 'ai-css-source' },
+        h('p', {}, h('strong', {}, scope), ' · ', kept ? 'Line ' + n + ' (previous reply)' : h('button', { type: 'button', class: 'quiet', onclick: () => goTo(n) }, 'Line ' + n)),
+        h('pre', {}, source || '(empty)'))));
+  }
+
   function renderTryApp(appProject, slug) {
     const cleanApp = withoutTyped(appProject).project;
     const dev = cleanApp.device === 'wide' ? 'wide' : cleanApp.device === 'phone' ? 'phone' : 'web';
@@ -206,12 +220,12 @@ function build() {
 
     // Unticked and no # App block: 100% identical to site-only mode
     if (!includeApp.checked) {
-      const { project, errors, notes } = readSiteText(reply.value), many = errors.length > 1;
+      const { project, errors, notes, cssReview } = readSiteText(reply.value), many = errors.length > 1;
       if (errors.length) found.replaceChildren(h('p', { class: 'ai-bad' }, `${errors.length} ${many ? 'lines' : 'line'} can’t be read yet. Fix ${many ? 'them' : 'it'} in the box, or copy the errors back to your AI chat, and press Read it again.`), h('ul', {}, errors.map((e) => line('bad', e))));
       else {
         const pages = project.pages.length; note.hidden = true;
         found.replaceChildren(h('p', { class: 'ai-ok' }, `Ready: “${project.name}”, with ${pages === 1 ? '1 page' : pages + ' pages'}. Check it looks right before you make it.`),
-          h('div', { class: 'ai-pages' }, project.pages.map((p) => h('figure', {}, pagePicture(project, p), h('figcaption', {}, p.name)))), notes.length ? h('ul', {}, notes.map((n) => line('note', n))) : '');
+          h('div', { class: 'ai-pages' }, project.pages.map((p) => h('figure', {}, pagePicture(project, p), h('figcaption', {}, p.name)))), reviewCss(cssReview), notes.length ? h('ul', {}, notes.map((n) => line('note', n))) : '');
         sizePictures(found);
       }
       site = project; makeB.disabled = !project; errorsB.hidden = !errors.length;
@@ -236,7 +250,7 @@ function build() {
 
     // Remember whichever half read cleanly so a single-half repair keeps the other
     if (res.site.project && !res.site.errors.length && !res.site.kept) {
-      keptSite = { project: res.site.project, notes: res.site.notes, appRefs: res.site.appRefs };
+      keptSite = { project: res.site.project, notes: res.site.notes, cssReview: res.site.cssReview, appRefs: res.site.appRefs };
     }
     if (res.app.project && !res.app.errors.length && !res.app.kept) {
       keptApp = res.app;
@@ -262,6 +276,7 @@ function build() {
         h('p', { class: 'ai-ok' }, `Ready: “${previewProject.name}”, with ${pages === 1 ? '1 page' : pages + ' pages'}.`),
         h('div', { class: 'ai-pages' }, previewProject.pages.map((p) => h('figure', {}, pagePicture(previewProject, p), h('figcaption', {}, p.name)))),
       );
+      siteItems.push(reviewCss(res.site.cssReview, res.site.kept));
       const allSiteNotes = [...res.site.notes, ...res.linkNotes];
       if (allSiteNotes.length) siteItems.push(h('ul', {}, allSiteNotes.map((n) => line('note', n))));
     }
