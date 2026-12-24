@@ -4,9 +4,13 @@
 
 ## Where it's up to
 
-**Started** · Checking 0.50.0 and the WebKit branch for the Behaviour mock-up.
+**24 Dec 2026 · Waiting for Matthew** · Should Behaviour first be available in Layout? I suggest yes. It already offers whole-site CSS and classes. Everything would put a simple Menu behind tools for typed code. Keep it off until someone chooses **Options → Show Behaviour**. Mock-up only. No build or merge approved. Wait for the WebKit change before any build.
 
-**24 Dec 2026** · Matthew asked for a mock-up of the Behaviour tab, planned by ChatGPT on Astra. See the brief below. **Mock-up and planning only. No build is approved.**
+[Interactive mock-up](events-mockup/index.html) · [Laptop, 1366 × 768](events-mockup/menu-1366.png) · [Tablet, 1180 × 820](events-mockup/menu-1180.png)
+
+Download the HTML and open it locally. The dark strip switches examples. Start with Options. Try making Menu, then press it twice. Can you tell which event ran and what changed? Try the same steps with Highlight clubs. Finally try either repair in Missing section.
+
+The surrounding controls are a static copy of the 0.50.0 editor with Add folded. Only the example steps work. The sample names, CSS and class choices are supplied. Nothing saves to a project. Checked in Playwright WebKit at both sizes, including picking, saving, pressing, Escape from a link, matching two cards and choosing a replacement section. No learner trial, real tablet, screen reader, product build or full suite.
 
 **Decided (Matthew, 24 Dec)** · Events are a real building feature that people make on their own pages, not only something for lessons. **Show more** is one ready-made part, so it doesn't replace them. The mock-up covers both release 1 actions and doesn't wait for the trial.
 
@@ -69,18 +73,13 @@ Use the shared `event-core/` engine and an optional **Behaviour** tab, off by de
 
 **One trigger** · Press an Action button. Keep the current Button link unchanged. Give each new non-submitting button a visible label and unique HTML id. One row per button, actions in order. No arbitrary selectors, form triggers or loops.
 
-### First event · reveal a hint
+### First event · Menu
 
-1. Add a Text section with a hint and give it the id `hint`. Choose **Behaviour → + Add event → New action button**. Name it “Hint” and place it beside the question, before the section.
-2. Choose **Show or hide a section**, pick the section on the page or from the named list, then **Save event**. Offer to create a missing id. Cancel leaves nothing behind. One Undo reverses the edit.
-3. Try the button twice. The hint appears, then closes. Restart restores the starting view.
-
-| Outline / Code / **Behaviour** | Try page | Edit action |
-|---|---|---|
-| **When** Hint is pressed | How many teams play in round one? | **Show or hide a section** |
-| **Then** Show or hide #hint | **Hint** · expanded | Section · #hint |
-| + Action · Edit · Delete | Double the number of matches. | Start closed · Yes |
-| Ran once · Hint shown | Restart · Pick from page | Cancel · Save event |
+1. Start with a Text section called Club links containing two links. Switch on Behaviour. Open its empty tab immediately, next to Outline and Code. Show an example in one sentence and **+ Add event**.
+2. Choose an existing unused Action button or name a new one **Menu**. If none exist, go straight to the name. Choose **+ Action → Show or hide a section**. Show the eligible sections on the page and by name in the panel. A click on a link while picking selects its section without navigating. Escape cancels the pick.
+3. Confirm **Club links**, its proposed id `club-links` and **Start closed**. **Save event** inserts Menu just before the section, adds the missing id and saves the row in one Undo step. Keep an existing button where it is. Show the insertion point before saving and reject illegal placement. Cancel discards the draft.
+4. **Try page** puts focus on Menu. Press once to see both links and “Ran 1 time · Club links shown”. Press again to hide them. Restart resets the page and counts. Stop trying returns to editing with the section visible.
+5. If Club links is deleted, keep its name in the row. Offer **Undo deletion** only while that is the next undo, or **Pick another section**. Name the replacement in both the row and the result. Keep saving available. Skip broken rows in Try and block sharing and export until repaired or removed.
 
 **Make this one accessible action.** Bind one button to one unique section outside the button. Keep the button outside the section too. Set `aria-controls` to the target id. Keep `aria-expanded` and the section’s `hidden` state in sync. Keep the accessible name stable. A second controller for the same section needs a different design.
 
@@ -88,17 +87,42 @@ Use the shared `event-core/` engine and an optional **Behaviour** tab, off by de
 - Move focus back before hiding a section containing focus. Escape inside open navigation closes it and returns focus before Preview handles Escape. Use ordinary links in labelled navigation. Follow the [W3C disclosure example](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/).
 - With scripting unavailable, all sections and navigation links remain visible. Start action buttons hidden. Only collapse a section and reveal its button after successful binding. Leave content available if setup fails.
 
-### Second event · highlight cards
+### Second event · Highlight beginner clubs
 
-Give Hall and Studio the class `.step-free` and visible entrance labels. Style `.step-free.is-highlighted` with an outline. Leave Stage unmarked.
+1. Choose Chess, then Sketching. In **Classes** on each card, enter `beginner` without the dot and press **Add class**. Both cards say “Beginners welcome”. Jazz band stays unmarked.
+2. In **Style → Whole site → Your CSS** write the rule below. Use **Find a class** to check which cards have `.beginner` and which rule mentions `.highlight`. No card needs the highlight class before the first press.
 
-| When | Then | Picker |
-|---|---|---|
-| Highlight step-free venues is pressed | Toggle .is-highlighted | All 2 with .step-free |
+   ```css
+   .beginner.highlight {
+     outline: 3px solid #087568;
+   }
+   ```
+
+3. Name the button **Highlight beginner clubs**. Choose **+ Action → Change a class → Toggle**, enter `highlight`, and choose **All 2 cards with .beginner**. Show the two names and a link to the CSS line before saving. Place the new button before the card row. Try twice and check 2 then 0. The visible words still work without colour.
 
 Offer **Add**, **Remove** or **Toggle** one state class on a unique id or all matches of one author class. Toggle the group together. Expose `aria-pressed` for a paired toggle. Prevent conflicting writers and mixed initial toggle states. Show counts, the matching CSS rule or a note if no rule mentions the state. Use the ready-made section action for hiding content.
 
-**Like App Builder** · Sentence rows, + Add event, + Action, editable phrases, picker, Restart and a flash on the row that ran. Here the picker shows real page elements and counts. No + Condition yet. Arrow keys reach all three editor tabs. Offer a keyboard list, Escape to cancel picking, visible feedback and polite announcements. Stack the action editor on small screens.
+### Differences from App Builder
+
+Keep the guided sheet’s editable phrases, amber trigger, blue action, **+ Add event**, **+ Action**, ◎ picker and 450 ms green flash. Compare `app-builder/src/ui/event-sheet.js` and its guided styles. The dark review strip and example shortcuts belong only to the mock-up.
+
+| Change | Reason |
+|---|---|
+| Optional Behaviour tab beside Outline and Code. Say “page” and “pressed”. | Page authors can finish a static site without events. Press covers keyboard, mouse and touch. |
+| Stack When and Then in the left pane. Edit a draft there with Save event and Cancel. | The page stays visible while picking. A new button, id and event must commit together. |
+| One button trigger. Omit + Condition, nesting, expressions and the advanced sheet. | These examples need only a press and ordered actions. Keep + Action on editable rows in the eventual editor. The mock-up walks through one action per example. |
+| Pick a section or a set of parts on this page. Show names, count, id and CSS source where relevant. | One class can affect several parts. A valid class change can have no visible effect. |
+| Try page leaves the sheet open. Keep a plain result after the flash and show repair beside a broken row. | A learner can connect a change to its cause even after the flash fades or a section disappears. |
+
+Arrow keys should cycle through the available tabs. Offer the same choices by keyboard, keep focus visible and announce results politely. Preserve the text result with reduced motion. Keep the action editor in one column at tablet width.
+
+### What connecting 0.50.0 involves
+
+- **Save format.** `src/core/tree.js` currently writes v14. Use the next free version (v15 if still free). Teach the reader, packing, project checks and copy paths about Action buttons and optional page rows together. Load older pages with no rows. Keep the option in editor preferences. In `src/ui/panels.js` extend the two-tab keyboard logic and stored tab checks. Fall back to Outline if unavailable.
+- **Classes.** Extract the lookup behind `classUses()` in `src/ui/css-editor.js` so Find a class and Behaviour share the same case-sensitive names, locations and rule links. Reuse Classes and Add class. Filter site-wide results to eligible built parts on the current page, deduplicate nodes and report ambiguous raw matches. Keep rule mentions separate from element counts. Use whole-site CSS in Layout. Include page rules where present. Inline declarations have no selector and may override a highlight. Link to Why purple? when available.
+- **Engine.** The editor has no page event runtime. The separate app player and AI bundle do not supply one. Follow `event-core/tests/tiny-catalog.js`. Import the shared events and runtime modules into the Site bundle, including the viewer. Check the bundle size change. Supply a Site catalogue, one screen per page and one engine object per Action button. Map native button click to the engine’s clicked trigger once, including Enter and Space through native activation. Use `hooks.onEventRan` for row identity, then report the actual result after the actions finish. Map validated ids and class tokens to page nodes in a small adapter. No tick loop, expression input or App Builder UI imports. Its sheet imports its own catalogue and project types. Keep shared engine changes out unless a test proves one necessary.
+- **Escape.** In `src/ui/preview.js` extend the native access path currently used for details. Handle Escape in the focused document before forwarding it through `passOn`. Ignore composition. A picker cancels first. Inside open navigation or on its controller, close it and focus Menu, consuming that key. The next Escape leaves Try or Preview. On `site-builder-webkit-check`, the focused embedded app sends `site-builder:preview-escape`. Preserve the Preview-only checks for the exact message, null origin and focused mounted frame. It exits Preview and restores focus to Preview. Do not reinterpret that request as a page press or add a message channel to exports. Test both paths on one page.
+- **Create with text / AI.** It creates a new site. Keep the current CSS, Show more and combined app workflows. If the current site has rows, explain before Make the site that the new site starts without those events. Offer Save project and Cancel, and retain the complete old project in Recent. If keeping it fails, leave it open. Never transplant rows by matching names. Extend the unsupported-content guard in `src/core/site-text.js` to refuse converting rows or Action buttons to lossy text. Reject page event syntax with a line number in the reader. Keep embedded App Builder event text working. Test cancel, restore from Recent and both plain and combined replies.
 
 ## Suggested build order and checks
 
