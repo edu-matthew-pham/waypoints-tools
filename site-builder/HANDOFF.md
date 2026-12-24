@@ -9,7 +9,7 @@ A tool for making small websites from parts, where the HTML and CSS are always i
 Builder's sister tool: App Builder is for input, logic and data; Site Builder is for structure, pages and design. Beginners come
 first. Later it should also suit experienced developers who want a quick prototype.
 
-- **Release:** 0.49.0 (Your CSS release 2), https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
+- **Release:** 0.50.0 (Your CSS release 3; branch, awaiting approval), https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
 - **How it works:** `README.md`. **What each version added:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/site-builder/`. How to write one: `roadmap/site-builder-lessons.md` there.
 
@@ -29,7 +29,7 @@ first. Later it should also suit experienced developers who want a quick prototy
 | `plans/site-builder-web-pictures-plan.md` | Pictures from the web (Pics4Learning & Openverse finder, web link pasting with required credit, Outline badge, `?web-pictures=` teacher setting, `#view=` opt-in). Built in 0.40.0 |
 | `plans/site-builder-share-link-plan.md` | Share menu (`Share by link…` + `Export website`), `#view=` read-only page, `#open=` copy/starter links. Built in 0.38.0 |
 | `plans/show-more-part-plan.md` | Native Show more in Basics, with simple children; merged and live in 0.46.0. |
-| `plans/custom-css-plan.md` | Your CSS in Layout. Everything adds page and inline styles and Why purple? in 0.49.0. See core/css-cascade.js and ui/css-why.js. AI is later. |
+| `plans/custom-css-plan.md` | Your CSS in Layout. Everything adds page and inline styles and Why purple? in 0.49.0. See core/css-cascade.js and ui/css-why.js. Release 3 adds the optional CSS prompt and safe CSS review in Create with text / AI. |
 | `WEBKIT-REPORT.md` (beside this file) | 0.29.0 tried in WebKit, the engine Safari uses |
 
 ## How it's put together
@@ -152,6 +152,7 @@ The copies in `tests/lessons/` mean the tests don't need the internet. `type-you
 **Keep the handoff true:** update this file and the plan you worked on in the same branch as the change.
 
 ## Where it's up to
+- **Custom CSS in Create with text / AI (0.50.0 branch):** `core/site-text-read.js` extracts indented CSS before parts; `core/site-text.js` writes it without changing the saved format (v14). `core/ai-prompt.js` and `core/site-app-ai.js` keep the off-prompt identical; `ui/ai-window.js` reviews the safe sources before making a site. Three fresh standalone replies are kept under `tests/evals/site-css-ai/` at the repo root. See the custom CSS plan for the checks and remaining limits.
 - **Tutorials `main`:** Lessons 1 to 4. All four open in 0.31.0 with their steps showing. **Published:** only Lesson 1, in an earlier version without its guide.
 - **Next is a full publish** of the tutorials site, with these lessons and App Builder 2.8.8. **Ask Matthew before any full publish.**
 - **Tried in WebKit,** Safari's engine, on Windows (0.29.0, fixed on 0.31.0). Lesson 1 worked from start to finish; Backspace in the outline, touch double-tap, OGG filtering and attached file inputs are fixed.

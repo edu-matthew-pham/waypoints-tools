@@ -291,3 +291,41 @@ test('Why purple follows variables and an active media query, and handles import
     assert.deepEqual(a.errors,[]);
   } finally { await a.context.close(); }
 });
+
+test('fresh CSS AI reply keeps computed colours in both links and actual exported files', async () => {
+  const {readSiteText} = await import('../../src/core/site-text-read.js');
+  const {readZip} = await import('../../../shared/zip.js');
+  const raw = readFileSync(new URL('../../../tests/evals/site-css-ai/css-reply.txt',import.meta.url),'utf8');
+  const {project,errors}=readSiteText(raw);
+  assert.deepEqual(errors,[]);
+  const link = await encodeSite(project);
+  const assertEvents = async frame => {
+    assert.equal(await colour(frame,'h1'),'rgb(0, 128, 0)');
+    assert.equal(await colour(frame,'#tournaments'),'rgb(0, 128, 128)');
+  };
+  for (const mode of ['view','open']) {
+    const a=await open(project,'#'+mode+'='+link,undefined,4);
+    try {
+      const f=mode==='view'?viewFrame(a.p):editFrame(a.p);
+      assert.equal(await colour(f,'h1'),'rgb(128, 0, 128)');
+      if (mode==='view') await f.locator('nav').getByRole('link',{name:'Events'}).click();
+      else await a.p.locator('.pages [data-page]').nth(1).click();
+      await assertEvents(f);
+      assert.deepEqual(a.errors,[]);
+    } finally { await a.context.close(); }
+  }
+  const a=await open(project,'',undefined,4);
+  try {
+    const [dl]=await Promise.all([a.p.waitForEvent('download'),fromShare(a.p,'export')]);
+    const files=await readZip(new Uint8Array(readFileSync(await dl.path())));
+    const decoder=new TextDecoder();
+    const offline=await a.context.newPage(), base='http://offline.test/';
+    await offline.route(base+'**', r=>{
+      const path = r.request().url().slice(base.length), body=files.get(path);
+      return body ? r.fulfill({contentType:path.endsWith('.css')?'text/css':'text/html',body:decoder.decode(body)}) : r.abort();
+    });
+    await offline.goto(base+'index.html'); assert.equal(await colour(offline,'h1'),'rgb(128, 0, 128)');
+    await offline.locator('nav').getByRole('link',{name:'Events'}).click(); await assertEvents(offline);
+    await offline.close();
+  } finally { await a.context.close(); }
+});

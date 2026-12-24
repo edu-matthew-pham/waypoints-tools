@@ -283,3 +283,18 @@ test('combined reply can use Show more in the site half alongside an App', () =>
   assert.equal(detailsNode.props.label, 'Borrowing rules');
   assert.equal(detailsNode.children[0].props.text, 'Bring tools back clean within a week.');
 });
+
+test('CSS and Show more with a combined app; unsafe site repaired alone, app kept', () => {
+  const good = GOOD_SITE.replace('- title: Street Tool Library', '- title: Street Tool Library\n- css:\n  .featured { color: purple; }').replace('  - Heading 1: Borrow tools on our street','  - Heading 1: Borrow tools on our street\n    @classes: featured').replace('- App tool-finder: Find a tool to borrow','- App tool-finder: Find a tool to borrow\n  @inline-css:\n    border: 2px solid teal;\n- Show more: Hint\n  - Paragraph: Try a hammer.');
+  const bad = good.replace('color: purple;', 'background: url(https://example.test/a);');
+  const first = readCombinedReply(wrapReply(bad, GOOD_APP), {}, appAi);
+  assert.equal(first.makeMode,'none');
+  assert.ok(first.site.errors.length); assert.deepEqual(first.app.errors,[]);
+  assert.doesNotMatch(combinedErrorsForAi(first,appAi),/## The app|give me.*app again/i);
+  const fixed = readCombinedReply(wrapReply(good,null), {keptApp:first.app}, appAi);
+  assert.equal(fixed.makeMode,'both');
+  assert.ok(fixed.app.kept); assert.equal(fixed.linkedProject.pages[0].customCss,'.featured { color: purple; }');
+  assert.ok([...walk(fixed.linkedProject.pages[0])].some(({node})=>node.type==='details'));
+  const prompt = buildCombinedPrompt({includeCss:true},appAi);
+  assert.match(prompt,/@inline-css:/); assert.match(prompt,/# Part 2: The app/);
+});

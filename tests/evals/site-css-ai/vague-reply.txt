@@ -1,0 +1,54 @@
+- Visitors first see a friendly invitation to grow something, with a button that takes them straight to an easy first gardening project.
+- One page is enough: visitors can choose a plant, learn how to care for it and try a fun growing challenge.
+- I’ve assumed the visitors are beginner gardeners, including people with limited outdoor space, and chosen a clean Ocean colour scheme as requested.
+- I made up the site name, **Little Green Patch**, and the seven-day growing challenge. There are no invented dates, prices, locations or contact details.
+
+```text
+# Site Little Green Patch
+- style: Clean
+- colours: Ocean
+
+# Page Home
+- title: Little Green Patch | Grow something good
+- Hero
+  - Row, middles
+    - Column
+      - Heading 1: Grow a little happiness
+      - Paragraph: Turn a sunny balcony, courtyard or garden into your own little green patch. Start with one pot, get your hands dirty and enjoy watching something grow.
+      - Button to #start-growing: Pick your first plant
+    - Image plant: A green plant growing in a pot
+- Heading 2, id start-growing: Three plants to try first
+- Paragraph: You don't need a big backyard or fancy equipment to get growing.
+- Card row
+  - Card
+    - Heading 3: Mint
+    - Paragraph: Pick fresh leaves for a cool drink. Grow mint in its own pot so it doesn't take over the garden.
+  - Card
+    - Heading 3: Cherry tomatoes
+    - Paragraph: Grow a tomato in a large pot in a sunny spot. Give it a stake for support as it grows.
+  - Card
+    - Heading 3: Radishes
+    - Paragraph: Sow seeds directly into a pot of soil and watch for the first little leaves. Keep the soil moist as the seeds germinate.
+- Heading 2: Your first pot
+- List, numbers
+  - Choose a pot with holes in the bottom for drainage.
+  - Fill it with a good-quality potting mix.
+  - Plant your seed or seedling using the directions on its label.
+  - Water gently and place the pot where your plant gets suitable sunlight.
+  - Check the soil regularly and adjust watering to the weather and your plant's needs.
+- Heading 2: The seven-day growing challenge
+- Paragraph: Choose a plant and spend a few minutes each day looking after it. How many changes can you spot in a week?
+- List
+  - **Day 1:** Draw or photograph your plant.
+  - **Days 2 to 6:** Check the soil and look for new shoots, leaves or visiting insects.
+  - **Day 7:** Draw or photograph it again and compare the results.
+- Heading 2: Gardener's corner
+- Show more: How do I know when to water?
+  - Paragraph: Feel the potting mix with your finger. If the surface is dry, check a little deeper before watering. Different plants need different amounts of moisture.
+- Show more: What if I don't have a sunny garden?
+  - Paragraph: Try a pot of mint or parsley in a spot with some gentle morning sunlight. Check the plant label for suitable light conditions.
+- Footer
+  - Paragraph: Little Green Patch — one pot, one plant, one small adventure at a time.
+```
+
+Real photos would make this site even more inviting. Add a bright photo of a little balcony garden, close-ups of mint, cherry tomatoes and radishes, and a pair of before-and-after plant photos for the growing challenge.
