@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Behaviour · Site Builder design review</title>
+<!-- Static shell captured from Site Builder 0.50.0. The three scenes below only change this illustration. -->
+<style>
+:root { --bg: #f4f5f8; --panel: #fff; --line: #dfe3ea; --ink: #1c2333; --muted: #5d6579; --accent: #3563e9; --accent-soft: #e8eefd; --land: #178048; --bad: #c0392b; --radius: 8px; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--ink); }
+html { font-size: 15px; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0px; background: var(--bg); overscroll-behavior: none; }
+button, input, select, textarea { font-style: inherit; font-variant-caps: inherit; font-weight: inherit; font-width: inherit; font-size: inherit; line-height: inherit; font-family: inherit; font-size-adjust: inherit; font-kerning: inherit; font-variant-alternates: inherit; font-variant-ligatures: inherit; font-variant-numeric: inherit; font-variant-east-asian: inherit; font-variant-position: inherit; font-variant-emoji: inherit; font-feature-settings: inherit; font-optical-sizing: inherit; font-variation-settings: inherit; color: inherit; }
+button { cursor: pointer; padding: 6px 11px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled, button[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+.main-button { background: var(--accent); border-color: var(--accent); color: rgb(255, 255, 255); font-weight: 600; }
+h1 { font-size: 1.143rem; margin: 0px; }
+h2 { font-size: 1rem; margin: 0px 0px 8px; }
+#app { display: grid; height: 100vh; grid-template: auto minmax(0px, 1fr) / 35% minmax(0px, 1fr) minmax(280px, 21%); }
+.top { grid-column-start: 1; grid-column-end: -1; display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.top > * { flex: 0 0 auto; }
+.top .gap { flex: 1 0 0px; }
+.top button, .top h1 { white-space: nowrap; }
+.top select { padding: 5px 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--ink); }
+.level-pick { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 0.929rem; white-space: nowrap; }
+.tag { font-size: 0.929rem; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+.version, .saved { font-size: 0.929rem; color: var(--muted); }
+.version { margin-right: 10px; }
+.top .site-name { flex: 0 1 12em; min-width: 5em; padding: 5px 9px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); font-weight: 600; }
+.middle { -webkit-user-select: none; user-select: none; }
+.top .saved { flex: 0 1 11em; min-width: 3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.left { display: flex; flex-direction: column; min-height: 0px; background: var(--panel); border-right: 1px solid var(--line); }
+.add-wrap { position: relative; flex: 0 0 auto; max-height: 45%; display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
+.panel-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: 0 0 auto; padding: 6px 14px 0px 6px; border-bottom: 1px solid var(--line); }
+.panel-bar .tabs { padding: 0px; border: 0px; }
+.panel-bar .tabs button { padding: 6px 12px; font-weight: 600; }
+.middle { display: flex; flex-direction: column; gap: 8px; min-width: 0px; min-height: 0px; padding: 10px 14px 14px; }
+.page-bar { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; border-bottom: 1px solid var(--line); }
+.page-bar > button { flex: 0 0 auto; padding: 4px 12px; }
+.pages { display: flex; gap: 4px; overflow-x: auto; flex: 1 1 0%; min-width: 0px; align-self: end; position: relative; }
+.pages button { flex: 0 0 auto; max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-color: transparent; border-radius: var(--radius) var(--radius) 0 0; background: none; }
+.pages button[aria-current="page"] { background: var(--panel); border-top-color: ; border-right-color: ; border-left-color: ; border-bottom-color: var(--panel); font-weight: 700; }
+.pages [data-do="add-page"] { color: var(--accent); font-weight: 600; }
+.pages :focus-visible { outline-offset: -2px; }
+.viewbar { display: flex; align-items: center; gap: 10px; }
+.viewbar button { flex: 0 0 auto; }
+.viewbar button { padding: 4px 10px; }
+button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: rgb(35, 72, 176); font-weight: 600; }
+.menu-at { position: relative; }
+.menu { position: absolute; top: calc(100% + 4px); left: 0px; z-index: 20; display: grid; width: max-content; min-width: 230px; max-width: 340px; max-height: calc(-70px + 100vh); padding: 4px; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: rgba(0, 0, 0, 0.2) 0px 6px 20px; }
+.menu.at-end { left: auto; right: 0px; }
+.opens::after { content: ""; display: inline-block; margin-left: 6px; border-width: 4px; border-style: solid; border-color: currentcolor transparent transparent; border-image: none; transform: translateY(2px); opacity: 0.7; }
+.opens[aria-expanded="true"] { border-color: var(--accent); }
+.menu button { padding: 7px 10px; border: 0px; text-align: left; border-radius: 5px; white-space: normal; }
+.menu :is([role="menuitemradio"], [role="menuitemcheckbox"])::before { content: ""; display: inline-block; width: 1.4em; }
+.menu [aria-checked="true"]::before { content: "✓"; }
+.menu h2 { margin: 0px; padding: 7px 10px 3px; color: var(--muted); font-size: 0.867rem; font-weight: 600; }
+.menu button:hover, .menu button:focus { background: var(--accent-soft); }
+.right { display: flex; flex-direction: column; min-height: 0px; background: var(--panel); border-left: 1px solid var(--line); }
+.tabs { display: flex; gap: 4px; padding: 0px 14px; border-bottom: 1px solid var(--line); }
+.tabs button { border-width: 0px 0px 3px; border-style: none none solid; border-color: currentcolor currentcolor transparent; border-image: none; border-radius: 0px; background: none; padding: 5px 8px; color: var(--muted); }
+.tabs button:is([aria-selected="true"], [aria-current]) { border-color: var(--accent); color: var(--ink); font-weight: 600; }#app{height:calc(100vh - 44px);min-width:1020px}
+#tour{display:flex;align-items:center;gap:10px;background:#18243c;color:white;padding:5px 14px;height:44px;font-size:14px;min-width:1020px}
+#tour button{background:#2c3c58;border-color:#536079;color:white;padding:4px 10px}
+#tour span{margin-left:auto;color:#d7e5ff}
+.add-wrap, .right,#sheet{padding:14px}
+.add-wrap{font-weight:600;border-bottom:1px solid var(--line)}
+#sheet,.right,#page{overflow:auto;line-height:1.45}
+#page{background:white;border:1px solid var(--line);border-radius:8px;flex:1;padding:24px;color:#153c3b}
+#page h1{letter-spacing:-1px;font-size:32px;margin:0 0 6px}
+#page button{background:#11665c;color:white;border:none;padding:9px 16px;font-weight:600}
+#page nav{background:#e9f6f1;border-radius:8px;padding:14px;margin:12px 0}
+#page a{color:#165852;font-weight:600;margin-right:16px}
+#page article{margin:14px 0;display:flex;align-items:center;gap:14px;border:1px solid #d2e0dd;border-radius:10px;padding:12px}
+article svg{width:54px;height:54px;padding:10px;background:#f4eddb;color:#935e20;border-radius:9px}
+article:nth-of-type(2) svg{background:#eaeafa;color:#5650a3}
+article:last-child svg{background:#dff3ee;color:#126850}
+article strong{display:block;font-size:18px}
+article small{margin-left:auto;font-weight:600}
+.beginner.highlight{outline:3px solid #087568}
+#page .pick{cursor:pointer;outline:2px dashed #3563e9;position:relative}
+#page .pick:hover,#page .pick:focus{background:#e3ebff;outline-style:solid}
+h2,h3,p{margin:0 0 12px}
+h2{font-size:18px}h3{font-size:16px}
+#sheet p,.right p{color:var(--muted)}
+.row,.note,.warn{padding:14px;border:1px solid var(--line);border-radius:10px;margin:12px 0}
+.note{background:#f4f7fd}.warn{background:#fff5e9;border-color:#f4ca96}
+.row.ran{background:#eaf8ef;border-color:#8fd1a8}
+.row button,.right button,#sheet button{margin:3px 3px 4px 0;min-height:34px}
+button.phrase{display:block;text-align:left;width:100%;border:0;border-left:3px solid #f0a500;background:#fff4d6;padding:10px}
+button.phrase.do{background:#eaf1ff;border-color:#1f5fd6}
+button:not(:disabled):hover{filter:brightness(.95)}
+#sheet input,#sheet select,.right select{font:inherit;border:1px solid #bcc7da;border-radius:6px;padding:7px;width:100%;margin:5px 0 10px}
+#sheet label,.right label{display:block;font-weight:600}
+#sheet input[type=checkbox]{width:auto}
+#result{color:#126441;display:block;font-weight:600;margin-top:8px}
+pre{white-space:pre-wrap;font-size:14px;line-height:1.55}
+#enable{color:#1f50b5;font-weight:bold}
+:focus-visible{outline:3px solid #3563e9;outline-offset:2px}
+#tour button:hover{background:#465a80}
+@media(max-width:1220px){#page{padding:16px}#page article{gap:8px;padding:10px}article svg{width:40px;height:40px;padding:5px}article small{max-width:85px}.version{display:none}}
+#sheet .phrase{margin-right:0;overflow-wrap:anywhere}
+.menu hr{width:100%;border:0;border-top:1px solid var(--line)}
+.add-wrap summary{list-style:none}.add-wrap summary:before{content:'▸ ';color:var(--muted)}
+#page button{overflow-wrap:anywhere;max-width:100%}
+
+</style>
+<body>
+<nav id="tour"><b>MOCK-UP</b><button onclick="scene('off')">1 · Start</button><button onclick="scene('clubs')">2 · Highlight clubs</button><button onclick="scene('broken')">3 · Missing section</button><span id="guide"></span></nav>
+<div id="app" data-view="edit"><header class="top"><h1>Site Builder</h1><span class="tag">prototype</span><span class="version">0.50.0</span><input type="text" class="site-name" name="site-name" aria-label="Site name" title="Your site’s name. It names your files, and shows in the navbar." autocomplete="off" spellcheck="false" value="Lunchtime clubs"><span class="menu-at"><button class="opens" data-do="file" aria-haspopup="menu" aria-expanded="false" title="New, Open, and the sites you had open before">File</button></span><button data-do="save" title="Save an editable file, to carry on later or on another computer (Ctrl + S)">Save</button><span class="saved" title=""></span><button data-do="undo" title="Undo (Ctrl + Z)" disabled="">Undo</button><button data-do="redo" title="Redo (Ctrl + Y)" disabled="">Redo</button><label class="level-pick">Parts: <select data-do="set" aria-label="Parts shown" title="How many parts and tools to show. Nothing on your page is ever removed."><option value="1">Basics</option><option value="2">Components</option><option value="3" selected="">Layout</option><option value="4">Everything</option></select></label><span class="gap"></span><span class="menu-at"><button class="opens" data-do="options" aria-haspopup="menu" aria-expanded="false" title="How Site Builder looks. It never changes your page.">Options</button><div class="menu at-end" role="menu" aria-label="Options" tabindex="-1" style="translate: 0px;" hidden=""><h2>Text in Site Builder</h2><button role="menuitemradio" type="button" tabindex="-1" data-reading="" aria-checked="true">Standard</button><button role="menuitemradio" type="button" tabindex="-1" data-reading="large" aria-checked="false">Easier reading</button><button role="menuitemradio" type="button" tabindex="-1" data-reading="large cream" aria-checked="false">Easier reading, on cream</button><hr><h2>Typing HTML</h2><button role="menuitemcheckbox" type="button" tabindex="-1" data-do="end-tags" aria-checked="true">Add end tags for me</button><hr><h2>Tips</h2><button role="menuitemcheckbox" type="button" tabindex="-1" data-do="toggle-tips" aria-checked="true">Show accessibility tips</button><hr><button role="menuitem" type="button" tabindex="-1" data-do="report-problem">Report a problem</button><hr><button role="menuitemcheckbox" aria-checked="false" id="enable">Show Behaviour</button></div></span><button data-do="templates" title="Finished sites to explore or change">Templates</button><span class="menu-at"><button class="opens main-button" data-do="share" aria-haspopup="menu" aria-expanded="false" title="Share a link or export the finished website">Share</button></span></header><section class="left" aria-label="Outline and code"><div class="add-wrap"><details><summary>Add</summary></details></div><div class="panel-bar"><div class="tabs" role="tablist" aria-label="Outline or code"><button role="tab" id="panel-outline" data-tab="outline" aria-controls="outline-panel" aria-selected="true" tabindex="0">Outline</button><button role="tab" id="panel-code" data-tab="code" aria-controls="code-panel" aria-selected="false" tabindex="-1">Code</button></div></div></section><section class="middle" aria-label="The page"><div class="page-bar"><nav class="pages" aria-label="Pages"><button data-page="njdw4bpqj" title="index.html. Double-click to rename." aria-current="page">Home</button><button data-do="add-page" title="Add a page">+ Page</button></nav><button data-do="preview" title="Only the page, as a visitor would use it" aria-pressed="false">Preview</button></div><div class="viewbar"><button data-do="outlines" aria-pressed="true" title="Show where each container is. Never part of your page.">Outlines</button><button data-do="boxes" aria-pressed="false" title="Show margin, padding, and Grid/Flex layout space. Never part of your page.">Boxes</button><button data-do="look" title="Style and colours for the whole site">Style</button></div></section><section class="right" aria-label="Settings"></section></div>
+<script>
+const q=s=>document.querySelector(s), options=q('[data-do=options]'), menu=q('.menu');
+const box=(parent,id)=>{const d=document.createElement('div');d.id=id;q(parent).append(d);return d};
+const sheet=box('.left','sheet'),page=box('.middle','page'),side=q('.right');
+q('.tabs').insertAdjacentHTML('beforeend','<button role="tab" id="behaviour">Behaviour</button>');
+q('.tabs').ariaLabel='Editor';
+q('.tag').textContent='mock-up';
+q('[data-page]').textContent='Clubs';
+for(const e of document.querySelectorAll('#app button,#app input,#app select,#app summary')) e.tabIndex=-1;
+options.tabIndex=q('#enable').tabIndex=0;
+function toggle(on){menu.hidden=!on;options.ariaExpanded=String(on);if(on)q('#enable').focus()}
+options.onclick=()=>toggle(menu.hidden);
+q('#enable').onclick=()=>{toggle(false);go(stage==='off'?(saved?'saved':'empty'):'off')};
+q('#behaviour').onclick=()=>sheet.querySelector('button')?.focus();
+const btn=(s,fn,primary=false)=>`<button class="${primary?'main-button':''}" onclick="${fn}">${s}</button>`;
+const action=()=>clubs?'Change a class':'Show or hide a section';
+const label=()=>clubs?'Highlight beginner clubs':'Menu';
+let stage,clubs,saved,open,count,closed,name,repair,other,previous;
+function scene(s){
+ toggle(false);clubs=s==='clubs';saved=s==='broken'||s==='saved';other=false;closed=true;name=label();previous={name,closed,clubs};repair=false;go(clubs?'setup':s)
+}
+function go(s){
+ stage=s;open=false;count=0;
+ const off=s==='off',broken=s==='broken',editing=['new','choose','pick','review'].includes(s),trying=s==='try';
+ if(trying)open=!clubs&&!closed;
+ const tab=q('#behaviour');tab.hidden=off;tab.tabIndex=0;tab.ariaSelected=String(!off);
+ q('#panel-outline').ariaSelected=String(off);
+ q('#enable').ariaChecked=String(!off);
+ q('#guide').textContent=({off:'Open Options, then choose Show Behaviour.',pick:'Choose the blue outline on the page.',try:'Press the button on the page twice.',broken:'Try Undo or choose another section.',setup:'The cards and CSS are ready. Add an event.'})[s]||'Only the Behaviour steps are interactive.';
+ const links=repair||other?'Other links':'Club links';
+ const then=clubs?'Toggle .highlight on 2 cards with .beginner':'Show or hide '+links;
+ const add=btn('+ Add event',"go('new')",true);
+ const cancel=btn('Cancel',"cancelDraft()");
+ const pick=btn('◎ Pick on page',"go('pick')");
+ const edit=btn('Edit',"go('new')");
+ const save=btn('Save event',"saveDraft()",true);
+ const row=`<div class="row"><button class="phrase" onclick="go('new')"><b>When</b> <span class="name"></span> is pressed</button>
+ <button class="phrase do" onclick="go('${broken?'broken':'review'}')"><b>Then</b> ${then}</button>
+ ${trying?'<output id="result" aria-live="polite">Ready to try</output>':broken?'':edit+btn('Delete',"scene(clubs?'clubs':'empty')")}</div>`;
+ const css=`<h2>Where the highlight comes from</h2><p>Choose Chess and Sketching in turn. In <b>Classes</b>, enter <code>beginner</code> and press <b>Add class</b> for each.</p>
+ <h3>Style → Whole site → Your CSS</h3><pre>.beginner.highlight {
+  outline: 3px solid #087568;
+}</pre><p><b>Find a class</b> lists both cards under <code>.beginner</code>. The button adds <code>.highlight</code> to both, then removes it on the next press.</p>`;
+ sheet.innerHTML=off?'<h2>Page</h2>　Heading · Lunchtime clubs<br>　Text section · Club links<br>　Card row':`<h2>Behaviour · Clubs</h2>`+({
+ empty:'<p>No events on this page yet. An event says what happens when someone presses a button.</p>'+add,
+ setup:'<p>Make one button highlight all the beginner clubs.</p>'+add,
+ new:`<h3>When</h3><label>New action button<input id="name" maxlength="32"></label><p>Place it before ${clubs?'the card row':'the section you choose'}.</p><h3>Then</h3>`+btn('+ Action',"go('choose')",true)+cancel,
+ choose:`<h3>What should the button do?</h3>`+btn('Show or hide a section',"choose(false)",!clubs)+btn('Change a class',"choose(true)",clubs)+cancel,
+ pick:`<h3>Pick a section on the page</h3><p>Click the section with the links or choose it here.</p>`+btn(links,"go('review')")+cancel,
+ review:`<button class="phrase" onclick="go('new')"><b>When</b> <span class="name"></span> is pressed</button><h3 style="margin-top:14px">${action()}</h3>`+(clubs?
+ '<label>Change<select><option>Toggle</option></select></label><label>Class to change<input value="highlight" readonly></label><label>Apply to<select><option>All 2 cards with .beginner</option></select></label><p>Chess and Sketching · Your CSS, line 1</p>':
+ `<p>${links} · ${repair||other?'#other-links':'#club-links'}</p>`+pick+'<label><input type="checkbox" id="closed"> Start closed</label><p>Save adds the button and gives this section its id.</p>')+save+cancel,
+ saved:row+btn('Try page',"go('try')",true),
+ try:row+btn('Restart',"go('try')")+btn('Stop trying',"go('saved')"),
+ broken:row+'<div class="warn"><h3>Club links was deleted</h3><p>Menu has nothing to open. Undo the deletion or pick another section before sharing.</p>'+btn('Undo deletion',"scene('saved')",true)+btn('Pick another section',"repair=true;go('pick')")+'</div>'
+ })[s];
+ side.innerHTML=off?'<h2>This page</h2><p>Page name</p>Clubs':clubs?css:broken?'<h2>Missing section</h2><p>Menu won’t run until you choose a section.</p>':trying?'<h2>Trying your page</h2><p>Press the button to open or close the links. Watch the event on the left.</p><p>Try Tab, then Escape while a link has focus.</p>':editing?'<h2>Show or hide a section</h2><p>Choose a Text section. Its links stay together when the section opens and closes.</p><p>Press Escape to cancel picking.</p>':'<h2>On this page</h2><p>Use a separate button to show or hide the club links.</p><p>For a heading that opens its own extra text, add <b>Show more</b> instead.</p>';
+ const paths=['M10 28h20M13 24h14L24 14l3-4-5-4-8 5-4 7 8-2-5 8Z','M6 26l19-19 5 5-19 19-7 2zM21 11l5 5','M8 25V10l20-4v16M8 15l20-4M8 25a4 3 0 1 1-8 0 4 3 0 1 1 8 0M28 22a4 3 0 1 1-8 0 4 3 0 1 1 8 0'];
+ page.innerHTML=`<h1>Lunchtime clubs</h1><p>Find a club for next term.</p>
+ ${(saved||editing&&s!=='pick')&&!broken?'<button class="name" id="trigger"></button>':''}
+ ${clubs?'':`<nav id="links" aria-label="${broken||repair||other?'Other':'Club'} links"><b>${broken||repair||other?'Other':'Club'} links</b><br><a href="#clubs">Browse clubs</a><a href="#join">How to join</a></nav>`}
+ ${['Chess','Sketching','Jazz band'].map((t,i)=>`<article class="${i<2?'beginner':''}"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="${paths[i]}"/></svg><div><strong>${t}</strong>${['Monday · Library','Tuesday · Art room','Friday · Studio'][i]}</div><small>${i<2?'Beginners welcome':'By audition'}</small></article>`).join('')}`;
+ const fill=()=>document.querySelectorAll('.name').forEach(x=>x.textContent=name);
+ fill();
+ if(q('#name')){const n=q('#name');n.value=name;n.oninput=()=>{name=n.value.trim()||label();fill()};n.select()}
+ if(q('#closed')){q('#closed').checked=closed;q('#closed').onchange=e=>closed=e.target.checked}
+ if(s==='pick'){const l=q('#links');l.className='pick';l.tabIndex=0;l.onclick=e=>{e.preventDefault();go('review')};l.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('review')}};l.focus()}
+ if(trying){const t=q('#trigger');t.onclick=()=>{open=!open;count++;paint()};paint();t.focus()}
+ else if(!off&&s!=='pick'&&s!=='new')sheet.querySelector('button')?.focus();
+}
+function choose(isClass){
+ const auto=name===label();clubs=isClass;if(auto)name=label();go(clubs?'review':'pick')
+}
+function saveDraft(){
+ saved=true;other=other||repair;repair=false;previous={name,closed,clubs};go('saved')
+}
+function cancelDraft(){
+ ({name,closed,clubs}=previous);const broken=repair;repair=false;
+ go(broken?'broken':saved?'saved':clubs?'setup':'empty')
+}
+function paint(){
+ const t=q('#trigger');
+ if(clubs){t.ariaPressed=String(open);document.querySelectorAll('.beginner').forEach(e=>e.classList.toggle('highlight',open))}
+ else{t.setAttribute('aria-controls','links');t.ariaExpanded=String(open);q('#links').hidden=!open}
+ if(count){const r=q('.row');r.classList.add('ran');setTimeout(()=>r.classList.remove('ran'),450);
+ q('#result').textContent='Ran '+count+(count===1?' time':' times')+' · '+(clubs?(open?'2':'0')+' cards highlighted':(other?'Other':'Club')+' links '+(open?'shown':'hidden'))}
+}
+document.onkeydown=e=>{
+ if(e.key!=='Escape')return;
+ if(!menu.hidden){toggle(false);options.focus()}
+ else if(stage==='pick')repair?cancelDraft():go('choose');
+ else if(stage==='try'&&!clubs&&open&&e.target.closest('#links,#trigger')){q('#trigger').focus();open=false;paint();q('#result').textContent='Links closed with Escape'}
+ else if(stage==='try')go('saved')
+};
+scene('off');
+</script></body></html>
