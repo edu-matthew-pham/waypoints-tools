@@ -1640,4 +1640,11 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .online-match .ctl { width: 100%; min-width: 110px; box-sizing: border-box; }
 .online-match .ctl[aria-invalid="true"] { border-color: var(--bad); }
 .online-first { color: var(--muted); }
+.made-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.made-row .ctl { width: 80px; }
+.made-ai { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.made-ai summary { cursor: pointer; font-weight: 600; }
+.made-ai[open] summary { margin-bottom: 10px; }
+.online-field textarea.ctl { font-size: 13px; }
+.online-field .btn { margin-top: 6px; }
 `;function bc(){if(document.getElementById("app-player-style"))return;let e=document.createElement("style");e.id="app-player-style",e.textContent=gc,document.head.append(e)}function Ir(e,t,r){return bc(),dn(e,t,r)}function un(e,t){e.textContent=t,e.className="play-error"}async function fn(){for(let e of document.querySelectorAll("[data-app-player]"))if(e.tagName==="SCRIPT"){let t=document.createElement("div");t.className="app-player",e.after(t);try{Ir(t,JSON.parse(e.textContent))}catch(r){un(t,"This app could not be played: "+r.message)}}else if(e.dataset.src)try{let t=await fetch(e.dataset.src);if(!t.ok)throw new Error(t.status+" "+t.statusText);Ir(e,await t.json())}catch(t){un(e,"This app could not be loaded ("+e.dataset.src+"): "+t.message)}}window.AppPlayer={play:Ir};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",fn):fn();})();

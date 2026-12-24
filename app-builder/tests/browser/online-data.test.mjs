@@ -149,3 +149,27 @@ test('a form’s answers: only as a prototype, ticked for that link, and the war
   assert.deepEqual(p.errors, []);
   await p.close();
 });
+
+test('made-up rows: straight away, from an AI’s answer, or copied for a sheet', async () => {
+  const { p } = await open(), m = (n) => `[data-ab="made-${n}"]`;
+  await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const clip = () => p.evaluate(() => navigator.clipboard.readText());
+  await p.click('#made');
+  assert.ok(await p.isDisabled(m('add')));
+  await p.click(m('make')); await shot(p, 'made-1');
+  await p.click(m('copy')); await p.waitForFunction((s) => /^Copied/.test(document.querySelector(s).textContent), m('status'));
+  assert.match(await clip(), /^Date\tTeam\tAgainst\tPlace\tStart\r?\n/);
+  await p.click(m('add')); assert.equal(await rows(p), 7);
+  await p.click('#made'); await p.click(m('ai') + ' summary');
+  await p.fill(m('about'), 'a chess club'); assert.match(await p.inputValue(m('prompt')), /a chess club/);
+  await p.fill(m('back'), 'I can’t do that'); assert.match(await p.textContent(m('problem')), /needs 5 values/); assert.ok(await p.isDisabled(m('replace')));
+  await p.fill(m('back'), 'Sure!\n```csv\ndate,team,against,place,start\n2027-03-01,Blue,Stonebridge,Library,9:30\n2027-03-08,Gold,Lakeside,Hall,10:00\n```');
+  await shot(p, 'made-2');
+  await p.click(m('replace')); assert.equal(await rows(p), 2);
+  await p.click('#setup'); await p.click(at('made-up-rows'));
+  await p.waitForFunction((s) => /^Copied/.test(document.querySelector(s).textContent), at('made-up-rows'));
+  assert.equal((await clip()).trim().split('\n').length, 7);
+  await shot(p, 'made-3');
+  assert.deepEqual(p.errors, []);
+  await p.close();
+});

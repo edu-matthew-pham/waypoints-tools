@@ -75,6 +75,13 @@ Matthew, 24 Dec 2026: good for a quick prototype, with a clear warning that it's
 - *Suggested, for the next step:* the app shows the warning before it opens the form, because the maker may forget to paste it.
 - Answers appear when the app opens or someone presses Refresh, not at once. The app still can't write to the sheet.
 
+### Made-up rows
+Matthew's idea, 24 Dec 2026: buttons that fill in dummy data, and a prompt for an AI outside App Builder with a box to paste its answer.
+- `src/core/made-up-rows.js` and `src/ui/made-up-dialog.js`. Rows suit each field's name and type; emails and phone numbers can't reach anyone.
+- **The AI prompt has the fields' names and types only,** plus what the person types. Never the rows or the sheet's address.
+- The rows go into the table, or are copied to paste into a new sheet. Setup's step 1 has a copy button too.
+- *Suggested:* a **Made-up rows** button beside **Paste rows** on every table, whether or not Online data is on. Not added yet, because students would see it.
+
 ## The idea
 A table gets a setting, **Rows come from**: this app (as now), a Google Sheet, or later Supabase. The data stays in the maker's own account.
 

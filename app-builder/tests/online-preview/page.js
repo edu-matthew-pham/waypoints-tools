@@ -4,6 +4,7 @@ import { h } from '../../src/ui/dom.js';
 import { Player, localStore } from '../../src/player.js';
 import { OnlineData, stateText } from '../../src/online-loader.js';
 import { useSource, isOnline, PROTOTYPE_NOTE } from '../../src/core/online-source.js';
+import { openMadeUp } from '../../src/ui/made-up-dialog.js';
 import { openOnlineSetup } from '../../src/ui/online-setup.js';
 
 const KEEP = 'appbuilder.online-preview';
@@ -39,6 +40,9 @@ document.getElementById('app').replaceChildren(h('main', { class: 'preview' },
   h('p', {}, h('button', { class: 'btn primary', id: 'setup', onclick: () => openOnlineSetup({ table: table(), onDone: (r) => {
     useSource(table(), r); localStorage.setItem(KEEP, JSON.stringify(project.variables)); start();
   } }) }, 'Set up a Google Sheet…'), ' ',
+  h('button', { class: 'btn', id: 'made', onclick: () => openMadeUp({ table: table(), project, onRows: (rows, replace) => {
+    const v = table(); v.value = replace ? rows : [...v.value, ...rows]; localStorage.setItem(KEEP, JSON.stringify(project.variables)); start();
+  } }) }, 'Made-up rows…'), ' ',
   h('button', { class: 'btn', id: 'again', onclick: () => { online.stop(); Object.keys(localStorage).filter((k) => k.startsWith(KEEP)).forEach((k) => localStorage.removeItem(k)); project = example(); start(); } }, 'Start again')),
   h('p', {}, status, ' ', refresh), why, note, host));
 start();

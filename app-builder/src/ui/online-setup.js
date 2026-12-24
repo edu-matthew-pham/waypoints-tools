@@ -7,6 +7,8 @@ import { h } from './dom.js';
 import { modal } from './sheet-dialogs.js';
 import { nameProblem } from '../core/rename.js';
 import { readSheetLink, readFormLink, checkSheet, suggestFields, unfilledFields, OnlineProblem, MAX_ROWS, PROTOTYPE_NOTE } from '../core/online-source.js';
+import { copyText } from './event-text-view.js';
+import { madeUpRows, rowsToPaste } from '../core/made-up-rows.js';
 import { askSheet, canAsk } from '../online-loader.js';
 
 const listed = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
@@ -69,6 +71,10 @@ export function openOnlineSetup({ table, ask = askHere, onDone }) {
     madeUp.onchange = () => { prototype = madeUp.checked; };
     link.oninput = () => { sure.checked = madeUp.checked = prototype = false; offer.hidden = true; say.textContent = ''; ready(); }; // another sheet needs its own look
     link.onkeydown = (e) => { if (e.key === 'Enter' && sure.checked && !go.disabled) check(go); };
+    const copyRows = btn('Copy made-up rows to paste in', 'made-up-rows', async () => {
+      copyRows.textContent = (await copyText(rowsToPaste(table, madeUpRows(table)))) ? 'Copied: paste into cell A1' : 'Couldn’t copy';
+    });
+    copyRows.classList.add('small');
     show(1, 'Use a Google Sheet', [
       h('div', { class: 'online-fit', 'data-ab': 'online-fit' },
         h('p', {}, h('strong', {}, 'Good for:'), ' a list you look after and everyone reads, like fixtures or a menu.'),
@@ -78,7 +84,7 @@ export function openOnlineSetup({ table, ask = askHere, onDone }) {
         h('p', {}, 'Never use the one your Google Form fills in. It holds every answer people gave.')),
       h('ol', { class: 'online-steps' },
         h('li', {}, 'In Google Sheets, make a new, separate spreadsheet.'),
-        h('li', {}, 'Put headings in row 1, and only what everyone may see below.'),
+        h('li', {}, 'Put headings in row 1, and only what everyone may see below. ', copyRows),
         h('li', {}, 'Choose ', h('strong', {}, 'Share'), ', then ', h('strong', {}, 'Anyone with the link'), ' and ', h('strong', {}, 'Viewer'), '.'),
         h('li', {}, h('label', { for: 'online-link' }, 'Copy the link and paste it here.'), link)),
       h('label', { class: 'online-sure' }, sure, h('span', {}, 'I’ve looked at every tab. Nothing in this spreadsheet is private.')),
