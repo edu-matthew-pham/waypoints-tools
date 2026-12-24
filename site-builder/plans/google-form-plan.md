@@ -4,7 +4,7 @@
 
 ## Where it's up to
 **25 Dec 2026** · **It works with a real form, and the answers reach its private sheet** (**Results so far**). The mock-up is ready (**The mock-up**). **No build is approved.**
-A copied form keeps its question numbers, so the ready-made form can work. **Waiting for Matthew:** what he thinks of version 2 of the mock-up.
+A copied form keeps its question numbers, so the ready-made form can work. Matthew finds version 2 of the mock-up more user friendly. **Waiting for Matthew:** the real ready-made form, and a copy made from a school account (**Next test**).
 **Not tested yet:** collected emails, Limit to 1 response, a school account's form, a school network, Safari and iPads.
 
 **Direction (Matthew, 25 Dec)** · Google Forms and Sheets come first. Only the person who made the site can see the sheet. He has something working with Vercel too,
@@ -138,6 +138,36 @@ step at a time, and the old window is only for people who ask for it.
 | [7](google-form-mockup/7-not-connected.jpg) | A finished website with nothing connected (agreed) |
 | [8](google-form-mockup/8-shared-link.jpg) | A shared link pretends too, and says the finished website uses a Google Form |
 | [9](google-form-mockup/9-match-your-own.jpg) | The first window, now behind a small link in 5: keep your own boxes and match them by the pre-filled link |
+
+### Next test: make the real ready-made form
+Not tried yet. The sharing steps come from the [guide in Google's help community](https://support.google.com/docs/community-guide/386997430/how-to-share-a-google-form-so-that-others-can-make-a-copy-of-it?hl=en).
+
+**Which account:** Matthew chooses. *Suggested:* a personal one he'll keep, not a school one, as a school may block sharing outside. People who copy the form may see the owner's name.
+
+**1. Share a folder.** In Google Drive, make a folder, such as `Site Builder forms`. Right-click → **Share** → General access → **Anyone with the link**, as **Viewer**.
+
+**2. Make the form inside that folder** (New → Google Forms → **Create and share**). Call it `Contact form`, with these ten questions in this order:
+
+| Question | Kind |
+|---|---|
+| `Your name` | Short answer |
+| `Email` | Short answer |
+| `Message` | Paragraph |
+| `Extra 1` to `Extra 7` | Paragraph, seven of them |
+
+- **Required** off for all ten, and no response validation. An unused spare question that's Required would stop every answer from saving.
+- In **Settings**: Collect email addresses **Do not collect**, Limit to 1 response **off**, View results summary **off**.
+- Don't add a sheet, and don't publish it. The copies get published, not this one.
+
+**3. Get the copy link.** In the form's address, change everything after the long id, from `/edit` on, to `/template/preview`.
+
+**4. Copy it from a school account.** In a private window, sign in to the school account and open that link. Press **Use template**, then **Publish** the copy, letting **Anyone with the link** answer. Copy its link.
+
+**What to write down:** did the link open? Was there a **Use template** button? Could **Anyone with the link** be chosen? Did anything offer to change the original?
+
+**Then the assistant checks:** the original can't be opened for editing signed out, the copy has the same question numbers, and answers reach it without a sign-in.
+
+**Once this form is used, don't delete and remake its questions.** New ones get new numbers, and connected sites would lose those answers.
 
 ### The ready-made form
 **The idea:** we make one Google Form with `Your name`, `Email`, `Message` and seven spare questions, `Extra 1` to `Extra 7`, none required and with the right settings. People copy it. Every copy keeps the same question
