@@ -77,6 +77,8 @@ export function moveNode(dir) {
 }
 export function removeNode() {
   const n = pickedNode();
+  if(n && page().events?.some(r=>[...walk({children:[n]})].some(({node})=>node.id===r.conds[0].target)) &&
+    !window.confirm('Deleting this part will break a Behaviour event. You can repair it or undo the deletion. Delete anyway?'))return;
   if (n) commit(() => { state.picked = remove(page(), n.id)?.id ?? null; }, { message: `Deleted: ${name(n)}${isShared(n) && state.project.pages.length > 1 ? ', from every page' : ''}. Undo brings it back.` });
 }
 const duplicateNode = () => pickedNode() && commit(() => { state.picked = duplicate(page(), state.picked).id; }, { message: 'Copied.' });

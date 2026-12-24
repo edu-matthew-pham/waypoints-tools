@@ -18,7 +18,7 @@ const tell = (what) => listeners.forEach((fn) => fn(what));
 
 export const state = { project: newProject(), picked: null, pageId: null, key: uid(), view: 'edit', notice: '', message: '', css: '', saved: true, settings: 'page',
   set: address.locked ? homeSet(address) : (address.set ?? readSet(kept(SET_KEY)) ?? EVERYTHING), locked: address.locked,
-  turnIntoParts: KEY === OWN, convertReport: null,
+  turnIntoParts: KEY === OWN, convertReport: null, behaviourShown: kept(KEY + '.behaviour') === 'on',
   webPictures: addressWebMode ?? (KEY === OWN ? DEFAULT_FREE_WEB_MODE : DEFAULT_LESSON_WEB_MODE) }; // settings: with nothing picked, whose are on the right, this 'page' or the whole 'site'; key: which site this is, for this visit; css: what the last change did to style.css; set: which parts are offered (1-4)
 export function allowTurnIntoParts(on) { state.turnIntoParts = !!on; tell('set'); }
 export function applyLessonWebPictures(mode) {
@@ -71,6 +71,7 @@ export function goToPage(id, message = '') {
 // Pause belongs to this visit, not the saved project.
 export const cssPaused = () => state.pausedCssKey === state.key;
 export function pauseCss(on) { state.pausedCssKey = on ? state.key : null; tell('project'); }
+export function showBehaviour(on) { state.behaviourShown = on; keepText(KEY + '.behaviour', on ? 'on' : 'off'); setView(on ? 'behaviour' : 'edit'); }
 export function setView(view) { state.view = view; typing = null; tell('view'); }
 export function pick(id, message = '') {
   typing = null;
@@ -95,6 +96,11 @@ export function say(message) { state.message = message; state.css = ''; tell('me
 
 export const canUndo = () => past.length > 0;
 export const canRedo = () => future.length > 0;
+export function undoRestoresPart(id) {
+  if(!past.length || find(page(),id))return false;
+  const prior=JSON.parse(past.at(-1)).project.pages.find(p=>p.id===page().id);
+  return !!prior && !!find(prior,id);
+}
 function step(from, to, message) {
   if (!from.length) return;
   const rules = cssInUse(state.project);
@@ -120,6 +126,12 @@ export function recentSites() {
 }
 function setRecent(list) {
   for (list = list.slice(0, KEEP); ; list.pop()) try { localStorage.setItem(RECENT, JSON.stringify(list)); return list.length > 0; } catch { if (!list.length) return false; } // full: drop the oldest
+}
+// Behaviour's AI replacement has to keep the whole current project, or stop.
+export function keepCurrentInRecent() {
+  const packedSite=packed(state.project), same=JSON.stringify(packedSite);
+  const rest=recentSites().filter(r=>r.key!==state.key && JSON.stringify(r.project)!==same);
+  return setRecent([{name:state.project.name,at:Date.now(),key:state.key,project:packedSite},...rest]) && recentSites().some(r=>r.key===state.key && JSON.stringify(r.project)===same);
 }
 function swap(project, message, { key = uid(), without = null, after = '' } = {}) {
   state.convertReport = null;

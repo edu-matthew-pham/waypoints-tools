@@ -36,7 +36,9 @@ try { boxes = localStorage.getItem(BOX_KEY) === 'on'; } catch { /* storage block
 // it's changed in the code
 const WIDTHS = { full: ['Full width', ''], tablet: ['Tablet', '768px'], phone: ['Phone', '375px'] };
 let widths, sheet, showingPage = null;
-const using = () => state.view === 'preview' || isWritten(page());
+const using = () => ['preview','behaviour'].includes(state.view) && !targetPicker || isWritten(page());
+let targetPicker = null;
+export function pickBehaviourTarget(fn) { targetPicker = fn; renderPreview(); }
 const outlinesOn = () => outlines && shows(state.set, 'outlines');
 
 const previewSrcdoc = (mode) => `<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webImgCsp(mode)}; style-src 'unsafe-inline'"><style></style><style></style><style></style></head><body></body></html>`;
@@ -60,8 +62,9 @@ export function mountPreview(area, { onExample }) {
   dropMark = h('div', { class: 'dropmark', hidden: true });
   plus = h('button', { class: 'plus', type: 'button', tabindex: '-1', 'aria-label': 'Add something here', hidden: true, onclick: (e) => { e.stopPropagation(); openMenu(); } }, '+');
   menu = h('div', { class: 'slotmenu', role: 'menu', 'aria-label': 'Add here', hidden: true, onkeydown: menuKeys });
-  const openEdit = (e) => { if (!using() && !e.target.closest('.plus, ' + OURS)) startEdit(hit(e.clientX, e.clientY)); };
+  const openEdit = (e) => { if (!targetPicker && !using() && !e.target.closest('.plus, ' + OURS)) startEdit(hit(e.clientX, e.clientY)); };
   cover = h('div', { class: 'cover', onpointermove: hover, onpointerleave: () => hideSlot(), onclick: (e) => {
+    if (targetPicker) { targetPicker(hit(e.clientX,e.clientY)); return; }
     if (e.target.closest(OURS)) return;
     if (using()) return labelAt(frame.contentDocument.elementFromPoint(...local(e.clientX, e.clientY))) || follow(linkAt(e.clientX, e.clientY));
     if (!menu.hidden) return closeMenu();
@@ -89,7 +92,7 @@ export function mountPreview(area, { onExample }) {
   howTo = h('span', { class: 'hint' });
   area.append(pageTabs(), h('div', { class: 'viewbar' }, toggle, boxesToggle, look, widths, howTo), scroller);
   dragFrom(cover, (e) => {
-    if (using() || e.target.closest('.plus, ' + OURS)) return null;
+    if (targetPicker || using() || e.target.closest('.plus, ' + OURS)) return null;
     closeMenu();
     const id = e.target.closest('[data-handle]')?.dataset.handle || hit(e.clientX, e.clientY);
     return id && { id };
@@ -104,7 +107,7 @@ export function mountPreview(area, { onExample }) {
   // Accept only the one Escape request from the currently focused, mounted sandbox.
   // No other key, data or command crosses the iframe boundary.
   addEventListener('message', e => {
-    if (state.view !== 'preview' || e.origin !== 'null' || e.data !== APP_PREVIEW_ESCAPE) return;
+    if (!['preview','behaviour'].includes(state.view) || e.origin !== 'null' || e.data !== APP_PREVIEW_ESCAPE) return;
     if (!mountedApps.some(({ player }) => player?.isConnected && player === document.activeElement && player.contentWindow === e.source)) return;
     setView('edit');
     focusPreview();
@@ -117,7 +120,7 @@ let width = 'full';
 function setWidth(id) {
   width = id;
   for (const b of widths.children) b.setAttribute('aria-pressed', String(b.dataset.width === id));
-  sheet.style.width = state.view === 'preview' ? WIDTHS[id][1] : ''; fit();
+  sheet.style.width = ['preview','behaviour'].includes(state.view) ? WIDTHS[id][1] : ''; fit();
 }
 export function renderPreview() {
   if (frame && frameWebMode !== state.webPictures) {
@@ -193,7 +196,7 @@ export function renderPreview() {
     behaviourRun = runPageBehaviour(doc, state.project, page(), result => { fit(); behaviourListener(result); });
   }
   drawWords(edit?.id, true);
-  empty.hidden = page().children.some((n) => !isShared(n)) || isWritten(page()) || state.view === 'preview';
+  empty.hidden = page().children.some((n) => !isShared(n)) || isWritten(page()) || state.view !== 'edit';
   for (const img of [...doc.images]) {
     if (!img.complete) img.onload = () => { fit(); showPicked(false); };
     if (img.dataset.webImg === '1') {
@@ -214,11 +217,11 @@ export function renderPreview() {
     }
   }
   example.hidden = state.project.pages.length > 1; // it's a whole site, so it would take the other pages' place
-  const alone = state.view === 'preview', to = alone ? WIDTHS[width][1] : '';
-  toggle.hidden = using() || !shows(state.set, 'outlines'); boxesToggle.hidden = using() || !shows(state.set, 'boxes'); widths.hidden = !alone; if (sheet.style.width !== to) sheet.style.width = to; cover.classList.toggle('using', using()); cover.classList.remove('over-link');
+  const alone = state.view === 'preview', running = alone || state.view === 'behaviour', to = running ? WIDTHS[width][1] : '';
+  toggle.hidden = !!targetPicker || using() || !shows(state.set, 'outlines'); boxesToggle.hidden = !!targetPicker || using() || !shows(state.set, 'boxes'); widths.hidden = !running; if (sheet.style.width !== to) sheet.style.width = to; cover.classList.toggle('using', using()); cover.classList.remove('over-link');
   // Only pages containing disclosures need direct pointer and keyboard access to the sandbox.
   // Their native summary handles activation; the builder only refits its own overlays.
-  const native = using() && (!!doc.querySelector('details') || !!page().events?.length);
+  const native = using() && (!!doc.querySelector('details') || !!page().events?.length || state.view==='behaviour');
   cover.classList.toggle('native', native);
   frame.tabIndex = native ? 0 : -1;
   doc.onclick = native ? (e) => {
@@ -229,7 +232,7 @@ export function renderPreview() {
   } : null;
   doc.onkeydown = native ? e => { if (!e.defaultPrevented && !e.isComposing) passOn(e); } : null;
   for (const details of doc.querySelectorAll('details')) details.addEventListener('toggle', () => { if (details.isConnected) fit(); });
-  howTo.textContent = alone ? 'As a visitor sees it: links and forms work. Escape goes back.' : using() ? 'Click a link or fill in a form to try it.' : 'Double-click to type. Drag to move. Shift changes where it lands.';
+  howTo.textContent = targetPicker ? 'Pick a part on the page, or use the list.' : state.view === 'behaviour' ? 'Press an Action button to try it.' : alone ? 'As a visitor sees it: links and forms work. Escape goes back.' : using() ? 'Click a link or fill in a form to try it.' : 'Double-click to type. Drag to move. Shift changes where it lands.';
   howTo.title = howTo.textContent;
   renderTabs();
   if (showingPage !== page().id) { showingPage = page().id; endEdit(false); scroller.scrollTop = 0; }
@@ -326,7 +329,7 @@ async function loadPreviewPlayer() {
 }
 function drawLiveApps() {
   const token = ++liveAppToken;
-  const holders = state.view === 'preview'
+  const holders = using() && ['preview','behaviour'].includes(state.view)
     ? [...frame.contentDocument.querySelectorAll('.app-placeholder[data-app-slug]')] : [];
   if (!holders.length) { mountedApps = []; liveApps.replaceChildren(); return; }
   // Resizing lays out the same placeholders again. Replacing their iframes would restart the apps.
@@ -412,7 +415,7 @@ const place = (r) => `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:
 
 export function showPicked(scroll = true) {
   const el = byId.get(state.picked);
-  box.hidden = !el || state.view === 'preview';
+  box.hidden = !el || state.view !== 'edit' || !!targetPicker;
   drawBoxOverlay(); markParent();
   if (!el) return;
   if (!using()) {
@@ -601,6 +604,7 @@ const zone = {
 // ---- + slots: point at a gap to add something exactly there ----
 let slot = null, leaving = 0;
 function hover(e) {
+  if (targetPicker) return;
   if (using()) return cover.classList.toggle('over-link', linkAt(e.clientX, e.clientY) != null);
   if (dragging() || edit || !menu.hidden || e.pointerType === 'touch') return;
   if (e.target === plus) return clearTimeout(leaving);

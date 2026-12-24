@@ -1,4 +1,5 @@
 // Site Builder's page: the top bar, and the outline, preview, properties and code kept in step.
+import { mountBehaviour, renderBehaviour, clearBehaviourResult, behaviourAvailable, behaviourHere, cancelBehaviourPick } from './ui/behaviour.js';
 import { blockedBehaviour } from './core/behaviour.js';
 import { blockedCss } from './core/custom-css.js';
 import { expandCss } from './ui/css-editor.js';
@@ -21,7 +22,7 @@ import { reporter } from '../../shared/report/window.js';
 import { canShareByLink, encodeSite, decodeSite } from './core/share-link.js';
 import { want, wants } from './ui/end-tags.js';
 import { item, menuButton } from './ui/menu.js';
-import { allowTurnIntoParts, applyLessonLevel, applyLessonWebPictures, beginLesson, bringFrom, canRedo, canUndo, chooseSet, commit, hasSaved, inLesson, load, onChange, openShared, page, redo, say, setView, startAgain, startExample, state, undo, watchTabs } from './state.js';
+import { allowTurnIntoParts, applyLessonLevel, applyLessonWebPictures, beginLesson, bringFrom, canRedo, canUndo, chooseSet, commit, goToPage, hasSaved, inLesson, load, onChange, openShared, page, redo, say, setView, showBehaviour, startAgain, startExample, state, undo, watchTabs } from './state.js';
 import { setChoices, shows } from './core/levels.js';
 import { isWritten, siteFiles, usedApps, usedSounds, usedUploads, usedWebPictures, zipName, pagesWithFixes } from './core/generate.js';
 import { appFrameHtml, appPath } from './core/apps.js';
@@ -45,7 +46,7 @@ async function fetchAppPlayerJs() {
 
 function allowCssDistribution() {
   const eventIssue = blockedBehaviour(state.project);
-  if (eventIssue) { say(eventIssue.page.name + ': ' + eventIssue.message + ' Fix Behaviour before sharing or exporting.'); return false; }
+  if (eventIssue) { if(page().id!==eventIssue.page.id)goToPage(eventIssue.page.id); showBehaviour(true); say(eventIssue.page.name + ': ' + eventIssue.message + ' Fix Behaviour before sharing or exporting.'); document.querySelector('.behaviour-row[data-row="'+CSS.escape(eventIssue.row.id)+'"] .behaviour-error button')?.focus(); return false; }
   const issue = blockedCss(state.project);
   if (!issue) return true;
   say('Your CSS, line ' + issue.line + ': ' + issue.message + ' Fix it before sharing or exporting.');
@@ -132,6 +133,7 @@ const options = menuButton('options', 'Options', 'How Site Builder looks. It nev
   ...LOOKS.map(([v, t]) => item({ role: 'menuitemradio', 'data-reading': v, 'aria-checked': String(document.documentElement.className === v), onclick: () => { look(v); try { localStorage.setItem(LOOK, v); } catch { /* this visit only */ } } }, t)), h('hr'), h('h2', {}, 'Typing HTML'), item({ role: 'menuitemcheckbox', 'data-do': 'end-tags', 'aria-checked': String(wants()), onclick: () => want(!wants()) }, 'Add end tags for me'),
   ...(tipsOffered() ? [h('hr'), h('h2', {}, 'Tips'),
     item({ role: 'menuitemcheckbox', 'data-do': 'toggle-tips', 'aria-checked': String(tipsOn()), onclick: () => setTipsOn(!tipsOn(), { quiet: true }) }, 'Show accessibility tips')] : []),
+  ...(behaviourAvailable() ? [h('hr'), item({role:'menuitemcheckbox','data-do':'toggle-behaviour','aria-checked':String(state.behaviourShown),onclick:()=>showBehaviour(!state.behaviourShown && behaviourHere())},'Show Behaviour')] : []),
   ...(reportProblem ? [h('hr'), item({ 'data-do': 'report-problem', onclick: reportProblem }, 'Report a problem')] : [])], { atEnd: true });
 // Which parts and tools are offered (core/levels.js). It stays for a typed page, so nothing in the bar jumps
 const parts = h('select', { 'data-do': 'set', 'aria-label': 'Parts shown', title: 'How many parts and tools to show. Nothing on your page is ever removed.', onchange: (e) => chooseSet(e.target.value) }, setChoices().map((c) => h('option', { value: String(c.set) }, c.name)));
@@ -140,6 +142,11 @@ try { look(localStorage.getItem(LOOK) || ''); } catch { /* standard */ }
 const words = h('span', { role: 'status' }), see = h('button', { type: 'button', 'data-do': 'see-css', onclick: () => { if (state.view === 'preview') setView('edit'); openCode('css'); clear(); } }, 'See them');
 const toLesson = h('a', { 'data-do': 'to-lesson', hidden: true }), message = h('div', { class: 'message', hidden: true }, words, see, toLesson);
 const left = h('section', { class: 'left', 'aria-label': 'Outline and code' }), middle = h('section', { class: 'middle', 'aria-label': 'The page' });
+const behaviourPanel=h('section',{class:'behaviour-panel','aria-label':'Behaviour event sheet',hidden:true});
+const workspaceTabs=h('div',{class:'workspace-tabs',role:'tablist','aria-label':'Workspace',hidden:true,onkeydown:e=>{
+  if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  e.preventDefault();const b=workspaceTabs.querySelector('[aria-selected=false]:not(:disabled)');b?.click();b?.focus();
+}},h('button',{role:'tab','data-workspace':'design',onclick:()=>setView('edit')},'Design'),h('button',{role:'tab','data-workspace':'behaviour',onclick:()=>setView('behaviour')},'Behaviour'));
 const props = h('div', { class: 'props' }), right = h('section', { class: 'right', 'aria-label': 'Settings' }, props);
 // Create has Templates and AI. Where AI isn't offered (core/levels.js: not in a lesson or on a locked link) it's only a Templates button
 const templates = templatesButton(), aiSlot = h('span', { class: 'ai-slot', 'data-slot': 'ai', hidden: true });
@@ -156,7 +163,8 @@ share.querySelector('button').classList.add('main-button');
 app.append(
   h('header', { class: 'top' }, h('h1', {}, 'Site Builder'), h('span', { class: 'tag' }, 'prototype'), h('span', { class: 'version' }, VERSION), siteName,
     fileMenu(), saveB, saved, undoB, redoB, partsWrap, h('span', { class: 'gap' }), options, aiSlot, templates, share),
-  left, middle, right, message);
+  workspaceTabs, left, behaviourPanel, middle, right, message);
+mountBehaviour(behaviourPanel);
 
 mountPanels(left); mountPreview(middle, { onExample: () => { startExample(); focusPicked(); } }); mountProps(props); mountPictureDrop();
 
@@ -177,6 +185,13 @@ function render(what) {
   const ai = shows(state.set, 'ai', { locked: state.locked, lesson: inLesson });
   if (aiSlot.hidden === ai || !aiSlot.isConnected) { aiSlot.hidden = !ai; aiSlot.replaceChildren(...(ai ? [create] : [])); if (ai) templates.remove(); else aiSlot.after(templates); }
   if (what === 'message' || what === 'saved') return;
+  if(state.view==='behaviour' && (!state.behaviourShown || !behaviourHere())) state.view='edit';
+  app.dataset.view=state.view;
+  workspaceTabs.hidden=!state.behaviourShown || !behaviourAvailable() || ['preview','code'].includes(state.view);
+  app.classList.toggle('with-workspace',!workspaceTabs.hidden);
+  behaviourPanel.hidden=state.view!=='behaviour';
+  for(const b of workspaceTabs.children){const active=b.dataset.workspace===(state.view==='behaviour'?'behaviour':'design');b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;if(b.dataset.workspace==='behaviour')b.disabled=!behaviourHere();}
+  if(['project','page','view','set'].includes(what)){clearBehaviourResult();renderBehaviour();}
   if (what === 'set') { renderOutline(); renderPreview(); renderProps(true); renderPanels(); return; }
   app.dataset.view = state.view; // everything, only the code, or only the page
   if (what === 'view') { renderPreview(); renderPanels(); showPicked(); return; }
@@ -190,6 +205,7 @@ onChange(render);
 // Escape goes back from Preview and from full screen. In the typing box the first one only leaves the box, as that's what
 // Escape means there; the next leaves full screen. (Caught on the way down, so the box doesn't also wait for a Tab.)
 addEventListener('keydown', (e) => {
+  if(e.key==='Escape' && !e.isComposing && cancelBehaviourPick()){e.preventDefault();e.stopPropagation();return;}
   if (e.key !== 'Escape' || e.isComposing || state.view === 'edit' || e.target.closest?.('.step') || document.querySelector('.menu:not([hidden]), dialog[open]')) return;
   e.stopPropagation();
   if (e.target.matches?.('.typing')) return focusFull();
