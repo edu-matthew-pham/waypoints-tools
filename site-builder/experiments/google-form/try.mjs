@@ -1,11 +1,11 @@
 // Sends made-up answers to a real form from the made-up site, and says what a visitor gets back each time.
-// node try.mjs <public link> [name of this form, for the pictures]. Run make.mjs with the same link first.
+// node try.mjs <public link> [name of this form, for the pictures] [only these tries, such as 4,5]. Run make.mjs with the same link first.
 // "website" is out/ served at a made-up https address, so Google sees a page from another site. "file" is the same page opened from the disk.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { readQuestions, sendAddress } from './questions.js';
 
-const [link, name = 'form'] = process.argv.slice(2), action = sendAddress(link);
+const [link, name = 'form', only = ''] = process.argv.slice(2), action = sendAddress(link);
 const questions = readQuestions(await (await fetch(link)).text());
 const out = new URL('out/', import.meta.url), pictures = new URL('pictures/', out), SITE = 'https://pine-club.example/';
 mkdirSync(pictures, { recursive: true });
@@ -54,7 +54,8 @@ async function run([title, c = {}], i) {
   await context.close();
   return `\n${n}. ${title}\n   Google answered: ${r?.status() ?? 'nothing'}   now at: ${at.host}${at.pathname.replace(/\/e\/[\w-]+/, '/e/…')}\n   The visitor sees: ${words}`;
 }
-for (let i = 0; i < CASES.length; i += 3) for (const said of await Promise.all(CASES.slice(i, i + 3).map((c, k) => run(c, i + k)))) console.log(said); // three at a time
+const wanted = CASES.map((c, i) => i).filter((i) => !only || only.split(',').includes(String(i + 1)));
+for (let i = 0; i < wanted.length; i += 3) for (const said of await Promise.all(wanted.slice(i, i + 3).map((k) => run(CASES[k], k)))) console.log(said); // three at a time
 await browser.close();
 // The answers summary, asked for by someone who isn't signed in
 const summary = await fetch(action.replace('formResponse', 'viewanalytics'), { redirect: 'manual' });

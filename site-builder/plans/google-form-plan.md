@@ -3,8 +3,8 @@
 > People fill in the form on the website. The answers arrive in the maker's own Google Sheet, which visitors can't see.
 
 ## Where it's up to
-**25 Dec 2026** · **Waiting for Matthew: the test forms** (steps in **Setting up the test**, below). The test page is ready in `experiments/google-form/`, and has only met
-a stand-in so far. The mock-up comes after the real test, as the brief says. Planning, a small test and a mock-up only. **No build is approved.**
+**25 Dec 2026** · **It works with a real form,** by Google's own replies (see **Results so far**). **Waiting for Matthew:** does his sheet show the 6 answers, the `Required` and email check settings on
+the main form, its pre-filled link, and the three copies (steps in **Setting up the test**). The mock-up comes after the real test. **No build is approved.**
 
 **Direction (Matthew, 25 Dec)** · Google Forms and Sheets come first. Only the person who made the site can see the sheet. He has something working with Vercel too,
 which may be a later option.
@@ -80,6 +80,19 @@ Matthew makes these, and no address goes in the repo. Menus can move, so the nam
 **Why the shared books form can't be used here:** its sheet has to be open to anyone, and this test checks that the sheet stays private.
 
 **Running it:** `node make.mjs <public link>` writes the page into `out/`, which git ignores. `node try.mjs <public link>` then sends made-up answers and says what a visitor sees.
+
+## Results so far (25 Dec 2026)
+One real form, open to anyone, with nothing required yet. The visitor wasn't signed in. "Accepted" means Google said "Your response has been recorded"; the sheet is still to be checked.
+
+| Sent | What happened |
+|---|---|
+| Everything filled in, from a website address (a made-up one, `pine-club.example`) | Accepted |
+| The same, from a file opened on the computer | Accepted |
+| Nothing filled in, as nothing was required | Accepted, as an empty answer |
+| `not an email` in Email, with no check set on the question | Accepted. The form only checks an email if the maker sets that up |
+| A dropdown or tick box choice the form doesn't have | **Not saved** (error 400). The visitor lands on Google's own form, which says "The question has changed. Please review your response." |
+| An extra question the form doesn't have | Accepted. The visitor isn't told anything was extra |
+| The answers summary, asked for signed out | Refused |
 
 ## What's known before the test (24 Dec 2026)
 - **Not official.** Google's help covers sharing the form's link, emailing it and embedding it ([Publish & share your form](https://support.google.com/docs/answer/2839588?hl=en)). In the pages
