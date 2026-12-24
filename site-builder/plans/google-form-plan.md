@@ -3,8 +3,7 @@
 > People fill in the form on the website. The answers arrive in the maker's own Google Sheet, which visitors can't see.
 
 ## Where it's up to
-**25 Dec 2026** · **It works with a real form,** by Google's own replies (see **Results so far**). **Waiting for Matthew:** does his sheet show the 6 answers, the `Required` and email check settings on
-the main form, the sheet's address, and the three copies (steps in **Setting up the test**). The mock-up comes after the real test. **No build is approved.**
+**25 Dec 2026** · **It works with a real form, and the answers reach its sheet** (see **Results so far**). **Waiting for Matthew:** the sheet's address, and the three copies (steps in **Setting up the test**). The mock-up comes after the real test. **No build is approved.**
 
 **Direction (Matthew, 25 Dec)** · Google Forms and Sheets come first. Only the person who made the site can see the sheet. He has something working with Vercel too,
 which may be a later option.
@@ -82,7 +81,9 @@ Matthew makes these, and no address goes in the repo. Menus can move, so the nam
 **Running it:** `node make.mjs <public link>` writes the page into `out/`, which git ignores. `node try.mjs <public link>` then sends made-up answers and says what a visitor sees.
 
 ## Results so far (25 Dec 2026)
-One real form, open to anyone, with nothing required yet. The visitor wasn't signed in. "Accepted" means Google said "Your response has been recorded"; the sheet is still to be checked.
+One real form, open to anyone, with nothing required yet. The visitor wasn't signed in. "Accepted" means Google said "Your response has been recorded".
+**Matthew's sheet had all six accepted answers,** each in the right column and within the same few seconds. Line breaks and curly quotes arrived whole, and two ticks share a cell as `Seeds, Gloves`. The two
+refused ones left no row.
 
 | Sent | What happened |
 |---|---|
@@ -90,10 +91,14 @@ One real form, open to anyone, with nothing required yet. The visitor wasn't sig
 | The same, from a file opened on the computer | Accepted |
 | Nothing filled in, as nothing was required | Accepted, as an empty answer |
 | `not an email` in Email, with no check set on the question | Accepted. The form only checks an email if the maker sets that up |
+| A required name left out | **Not saved** (error 400). Google's own form shows "This is a required question" |
+| `not an email`, once the email check is on | **Not saved** (error 400). Google's own form shows "Must be a valid email" |
 | A dropdown or tick box choice the form doesn't have | **Not saved** (error 400). The visitor lands on Google's own form, which says "The question has changed. Please review your response." |
 | An extra question the form doesn't have | Accepted. The visitor isn't told anything was extra |
 | The answers summary, asked for signed out | Refused |
 | The form's editing address, opened signed out | Sent to the public form instead |
+
+**After a mistake,** Google's page carries the visitor's answers with it, so its boxes should be filled in. Not seen yet: Google's styles and scripts were blocked where this ran.
 
 **The pre-filled link gives everything matching needs.** All six ids were right. Typing each question's name works for typed questions. Dropdowns, tick boxes and choices only give back the option
 picked, such as `Thursday`, so those need matching by option or by order. The Email question had no check on it, so whether `Email` is accepted there is still open.
