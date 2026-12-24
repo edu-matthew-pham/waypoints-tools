@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 24 Dec 2026, 10:47 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 24 Dec 2026, 11:36 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -9,7 +9,7 @@ something that's about to move. The code and `HANDOFF.md` say what's there today
 this file to `main`. Pull first.
 
 ## Who's changing what
-On `main`: Site Builder 0.46.0, App Builder 2.10.0.
+On `main`: Site Builder 0.47.0, App Builder 2.10.0.
 
 
 | Chat | Doing | Branch | What others need to know |
@@ -18,9 +18,9 @@ On `main`: Site Builder 0.46.0, App Builder 2.10.0.
 | **Your own CSS, release 2** (ChatGPT) | This page only, Just this part, and which rule wins. **Paused, 10:45 am:** it reached its 5-hour limit, and carries on in the same chat. Storage and editors are done, and the **Why purple?** panel is next. Two browser tests failed on `f674aa0` (`Easier reading…` and `their own picture shows…`) | `site-builder-css-release-2` | Changes the saved file format to version 14. Release 1 is live (0.45.0). Release 3, CSS in **Create with text / AI**, goes after the site and app prompt |
 | **Show more** (ChatGPT, finished) | Merged and live as 0.46.0 (`634f5f9`). Full branch and main CI passed (216 unit, 208 browser tests each). | | Native Show more in Basics; saved format v13, text reader and prompt changes. Live Add → Show more → Preview opened and closed without errors. Site Builder main run 51463253515, publish run 51463253674. |
 | **Page events, app messages** (ChatGPT, finished) | Plans only: `plans/events-plan.md`, `plans/app-messages-plan.md`. Nothing is approved to build | | *Suggested:* both wait for the trial |
-| **One prompt for a site with an app** (Gemini) | Built, and passes all GitHub's tests (`cf0b30c`). It needs `main` (0.46.0) brought in, and takes 0.47.0. Next to merge | `site-builder-app-prompt` | Changes `ai-window.js` and adds `app-ai.js`, loaded only when needed. Clashes in `ai-prompt.js`, `ROADMAP.md` and the built `index.html` |
-| **Online data for App Builder** (not started; for a new Claude chat) | A table that reads a Google Sheet. The brief is at the top of `app-builder/plans/online-data-plan.md` | `app-builder-online-data` | Will change the shared `event-core/runtime.js` a little |
-| **Put your site online** (not started; for a new Claude chat) | One new page, `site-builder/publish.html`. The brief is in `plans/publish-guide-plan.md` | `site-builder-publish-guide` | One new file. Links to it come later |
+| **One prompt for a site with an app** (Gemini) | Merged and live as 0.47.0. **Next:** Matthew tries it with a real AI chat | | `ai-window.js` loads `app-ai.js` only when it's needed |
+| **Online data for App Builder** (Claude) | The Google Sheet loader and setup window are built, and worked with a real sheet. Matthew has agreed to joining them to App Builder. Not merged | `app-builder-online-data` | Adds `loadRows` to the shared `event-core/runtime.js`, and a **Made-up rows** button on every table |
+| **Put your site online** (Claude) | Being written: `site-builder/publish.html` (`plans/publish-guide-plan.md`) | `site-builder-publish-guide` | One new file. Links to it come later |
 | **Lesson audit** (ChatGPT) | Finished: 0.40.3 live, full branch and main CI passed (200 unit and 192 browser tests each). Tutorial corrections published and live lessons 2, 3 and 6 checked (16/16 ticks). | | Run 51327124532 on main; tutorials from c63103e via run 51329150094. Report a problem can proceed. |
 | **Using it as a person would** (ChatGPT) | Merged (0.40.1), with its report. Nothing in progress. Fault 1 (the exported form) has a suggestion for Matthew, and 5 to 8 are for later | | |
 | **Report a problem** (ChatGPT) | Finished: Site Builder 0.43.0 and App Builder 2.10.0 live; full branch and main CI passed (52df9d4). | | Options → Report a problem opens the correctly prefilled Google Form in each tool; earlier test report received, no further report submitted. App Builder main run 51389145827, Site Builder main run 51389145813. School-network access still to be checked. |
