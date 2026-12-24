@@ -62,6 +62,9 @@ export function openOnlineSetup({ table, ask = askHere, onDone }) {
     link.oninput = () => { sure.checked = false; say.textContent = ''; ready(); }; // another sheet needs its own look
     link.onkeydown = (e) => { if (e.key === 'Enter' && sure.checked && !go.disabled) check(go); };
     show(1, 'Use a Google Sheet', [
+      h('div', { class: 'online-fit', 'data-ab': 'online-fit' },
+        h('p', {}, h('strong', {}, 'Good for:'), ' a list you look after and everyone reads, like fixtures or a menu.'),
+        h('p', {}, h('strong', {}, 'Not for:'), ' anything personal, or anything people save in your app, like scores or sign-ups. Everyone sees the same rows, and your app can’t change them.')),
       h('div', { class: 'online-warn' },
         h('p', {}, h('strong', {}, 'Anyone who uses your app can open this whole spreadsheet.'), ' That includes hidden columns and every other tab.'),
         h('p', {}, 'Never use the one your Google Form fills in. It holds every answer people gave.')),

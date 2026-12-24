@@ -53,6 +53,20 @@ folder, run `npx serve` there and open the address it gives. Double-clicking it 
 - Apps without online data must work, save and export exactly as they do now.
 - Use only made-up data. Don't push or merge to `main` until Matthew says so.
 
+## Where Google Sheets stops
+Matthew asked for this to be clear (24 Dec 2026). A sheet is for **a list one person or group looks after and everyone reads**. The setup window says so first.
+
+| Rows come from | Who sees them | Can the app change them? |
+|---|---|---|
+| **This app**, with Remember | That person, in that browser | Yes, but they don't follow the person to another device |
+| **A Google Sheet** | Everyone, the same rows | No. People who can edit the sheet do it in Google Sheets |
+| **Supabase with sign-in** (later) | Each person can have their own | Yes, on any device |
+
+- One app can use more than one: fixtures from a sheet, and "my favourite teams" in the app.
+- *Suggested* words beside **Rows come from**. This app: "Each person has their own rows, kept in their browser if you turn on Remember."
+  A Google Sheet: "Everyone sees the same rows. Your app can read them but not change them."
+- *Suggested* for Supabase: start with sign-in and your own rows, not with anyone adding rows. This would change the agreed order in stage 3, and isn't decided.
+
 ## The idea
 A table gets a setting, **Rows come from**: this app (as now), a Google Sheet, or later Supabase. The data stays in the maker's own account.
 
