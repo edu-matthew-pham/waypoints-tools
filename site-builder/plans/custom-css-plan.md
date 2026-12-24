@@ -2,6 +2,8 @@
 
 ## Where it's up to
 
+**Release 3 · started on 24 Dec 2026.** Branch `site-builder-css-release-3` from main 0.49.0. Waiting for Matthew: approve the first-window mock-up and example prompt text before implementation, as required by the release 3 brief. No code changes yet.
+
 **Release 2 · merged as 0.49.0 on 24 Dec 2026.** Matthew approved `5d84411` after full GitHub runs 51504493396 (234 unit and 219 browser tests) and 51504493546 (App Builder) passed. The chess club example was checked in both link modes and offline, including switching pages. A saved ZIP reopened with all three scopes. Based on Show more and updated through main `e5241a7`. [Page editor](custom-css-evidence/page-css.png) and [Why purple?](custom-css-evidence/why-purple.png) at 1366 × 650.
 
 - Everything adds one page block, inline declarations and the property explanation. Older saves open. Format v14 keeps drafts, including an empty page block. No AI or visual controls in this release.
