@@ -4,6 +4,8 @@
 
 ## Where it's up to
 
+**Started** · Checking 0.50.0 and the WebKit branch for the Behaviour mock-up.
+
 **24 Dec 2026** · Matthew asked for a mock-up of the Behaviour tab, planned by ChatGPT on Astra. See the brief below. **Mock-up and planning only. No build is approved.**
 
 **Decided (Matthew, 24 Dec)** · Events are a real building feature that people make on their own pages, not only something for lessons. **Show more** is one ready-made part, so it doesn't replace them. The mock-up covers both release 1 actions and doesn't wait for the trial.
