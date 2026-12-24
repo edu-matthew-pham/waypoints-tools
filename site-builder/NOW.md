@@ -9,7 +9,7 @@ something that's about to move. The code and `HANDOFF.md` say what's there today
 this file to `main`. Pull first.
 
 ## Who's changing what
-On `main`: Site Builder 0.50.1, App Builder 2.11.0.
+On `main`: Site Builder 0.51.0, App Builder 2.11.0.
 
 
 | Chat | Doing | Branch | What others need to know |
@@ -18,7 +18,7 @@ On `main`: Site Builder 0.50.1, App Builder 2.11.0.
 | **WebKit check** (ChatGPT, finished) | Merged and live as 0.50.1 (`fb8289d`). Full release branch run 51580290581 passed (241 unit, 221 Chromium, 7 WebKit); publish 51581987138 passed. Main repeat run 51581987157 started | | Escape leaves Preview after using an embedded app, without changing sandbox permissions. Seven WebKit tests run alongside Chromium. Deployed files match the release, and live-file WebKit Escape/Replace and combined AI checks passed. See `WEBKIT-REPORT.md`. Real Safari and iPads still to try |
 | **Your own CSS, release 3** (ChatGPT) | Merged and live as 0.50.0 (`a8f05da`). Full branch 51522805291 and main 51533296644 passed (241 unit, 221 browser tests each); publish 51533296620 passed. | | CSS in **Create with text / AI**; all three scopes, optional prompt and safe review; saved format v14. Three fresh AI replies read first time. See `plans/custom-css-plan.md`. |
 | **Show more** (ChatGPT, finished) | Merged and live as 0.46.0 (`634f5f9`). Full branch and main CI passed (216 unit, 208 browser tests each). | | Native Show more in Basics; saved format v13, text reader and prompt changes. Live Add → Show more → Preview opened and closed without errors. Site Builder main run 51463253515, publish run 51463253674. |
-| **Page events (Behaviour)** (building in a ChatGPT chat; mock-up finished) | Approved and being built in four stages. Stage 1 (saving and checking events) is pushed, and its full run 51581880075 passed. Stage 2 (Preview, sharing and export) passed full run 51609197094 on c0993fe. Stage 3 workspace reviewed and approved by Matthew. Stage 4 local checks passed. Stage 3 Chromium run 51654671708 exposed a duplicate status region (20 tests reading the wrong message); fixed and regression-tested. Matthew approved 0.51.0 for merge; full branch run 51657496749 passed on 13f14e0; reconciled Google Form planning files and the existing faster-tests workflow from main; retesting | `site-builder-behaviour` | Saved format v15 on the branch. Behaviour workspace and draft editor are now in the branch. Changes `app.js`, `preview.js`, `view-page.js`, `generate.js`, `pages.js`, `share-link.js`, `css-editor.js` and `site-text.js`. Tell the orchestrator before starting anything else in those. Design and brief: `plans/events-plan.md` on the branch |
+| **Page events (Behaviour)** (ChatGPT, finished) | Merged and live as 0.51.0 (`5300ddc`). Full final branch run 51660753026 and main repeat 51661506799 passed (251 unit, 227 Chromium, 12 WebKit). Publish 51661506889 passed. | | Saved format v15; Options → Show Behaviour in Layout or Everything. Class actions and accessible disclosure; shared engine unchanged. Live HTML matched the release, and the downloaded-live WebKit smoke test created and tried both actions. Actual Safari, iPad and screen reader still to try. See `plans/events-plan.md`. |
 | **Forms that send to a Google Form** (Claude, a new chat) | Brief written, not started yet. A test with real Google, then a mock-up. **No build is approved** | `site-builder-google-form` | Only adds `plans/google-form-plan.md` and `experiments/google-form/`. A build would change the Form part, `generate.js` and the saved format, so it waits for Behaviour to merge |
 | **Visual controls for CSS** (Claude, finished) | Mock-up and plan merged. Nothing in the tool changed. **No build is approved.** **Next:** a build brief, after Behaviour merges and Matthew says yes | | `plans/visual-css-plan.md` and `plans/visual-css-mockup/`. A build would change `css-editor.js`, the settings panel, My components' buttons and the saved format, so it waits for Behaviour |
 | **App messages** (ChatGPT, finished) | A plan only: `plans/app-messages-plan.md`. Not approved to build | | Separate from page events |
@@ -53,8 +53,7 @@ Report a problem is included in releases 0.43.0 and 2.10.0.
 - **New jobs** get a brief in the repo, then one line for Matthew to paste.
 - **Which AI (agreed 24 Dec):** plans and mock-ups go to Claude, or Gemini on Neon. Building from an agreed plan goes to ChatGPT on Sol, or Gemini on Helium. Keep Astra for
   hard problems, as it uses up the limit quickly. Name the AI and model with each job.
-- **Newer than the table above (25 Dec, 6:56 am):** all four stages of Behaviour are pushed on its branch, and Matthew has approved the merge once its full run passes. The Google
-  Form chat has finished its test (answers reach the private sheet) and is waiting for Matthew to look at version 2 of its mock-up.
+- **Google Form status (25 Dec, 6:56 am):** the chat has finished its test (answers reach the private sheet) and is waiting for Matthew to look at version 2 of its mock-up.
 - **Waiting on Matthew, none urgent:** the shared rows test needs a real Google Form, its sheet and two devices; Google Forms and Sheets on the school network; a few minutes
   on a real iPad; sending the testers' page to testers.
 - **Direction agreed, no build started:** visual controls for CSS (mock-up and plan finished, `plans/visual-css-plan.md`), and bigger apps in a page (`plans/app-size-plan.md`), which needs a mock-up.
@@ -76,6 +75,7 @@ Report a problem is included in releases 0.43.0 and 2.10.0.
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again. Check for leftover conflict markers before pushing: one got onto `main` on 23 December, and into this page on the 24th.
 
 ## Merged lately
+- **0.51.0:** Behaviour release 1, saved format v15. Main `5300ddc`; final branch 51660753026, main tests 51661506799 and publish 51661506889 passed. Live bytes matched and both actions passed the smoke test.
 - **0.50.0:** CSS in Create with text / AI, including the combined site/app prompt. Main `a8f05da`, full tests 51533296644, publish 51533296620 passed. Live CSS and combined app checked using the downloaded deployed files.
 - **0.46.0:** Native Show more part, Basics onwards, saved format v13. Main `634f5f9`, full tests run 51463253515, publish run 51463253674; live open and close checked. See `plans/show-more-part-plan.md`.
 - **0.45.0:** Your CSS release 1 in Layout; whole-site rules, classes, safety and sharing/export. Main `f93bdea`, full tests run 51454730185, publish run 51454730223. See `plans/custom-css-plan.md`.
