@@ -3,7 +3,8 @@
 > People fill in the form on the website. The answers arrive in the maker's own Google Sheet, which visitors can't see.
 
 ## Where it's up to
-**25 Dec 2026** · Started. Building the test page and reading Google's help pages. Planning, a small test and a mock-up only. **No build is approved.**
+**25 Dec 2026** · **Waiting for Matthew: the test forms** (steps in **Setting up the test**, below). The test page is ready in `experiments/google-form/`, and has only met
+a stand-in so far. The mock-up comes after the real test, as the brief says. Planning, a small test and a mock-up only. **No build is approved.**
 
 **Direction (Matthew, 25 Dec)** · Google Forms and Sheets come first. Only the person who made the site can see the sheet. He has something working with Vercel too,
 which may be a later option.
@@ -51,6 +52,42 @@ It already reads a pre-filled link and sends to a form, so reuse what fits.
 
 **How to work.** Branch `site-builder-google-form`, from `main`. Push when you start, after each piece, and when you stop to ask something. Keep "Where it's up to" current.
 Stop when Matthew has the test results, the mock-up and only the choices that are really his, one at a time, each with your suggestion.
+
+## Setting up the test
+Matthew makes these, and no address goes in the repo. Menus can move, so the names may differ a little.
+
+**1. The main form,** in a personal Google account
+1. Make a blank form with six questions:
+   - `Your name`: Short answer, **Required** on
+   - `Email`: Short answer, then its three dots → **Response validation** → **Text** → **Email**
+   - `Message`: Paragraph
+   - `Which day`: Dropdown, with Thursday and Friday
+   - `What will you bring`: Checkboxes, with Seeds, Gloves and Snacks
+   - `How did you hear`: Multiple choice, with Poster and Friend
+2. **Settings:** don't collect email addresses, and leave **Limit to 1 response** and **View results summary** off.
+3. **Publish,** with **Anyone with the link** able to respond.
+4. **Responses → Link to Sheets,** a new spreadsheet. Don't share the spreadsheet.
+5. Three dots → **Pre-fill form.** Type each question's own name as its answer, pick anything in the last three, then **Get link** and **Copy link.** If Google won't take `Email` as an
+   email, type `email@example.com` and say so: it decides how matching can work.
+
+**2. Three copies of it** (three dots → **Make a copy**). Change one setting in each, then publish it to anyone with the link
+- **Signed-in emails:** Collect email addresses → **Verified**
+- **Typed emails:** Collect email addresses → **Responder input**, and turn on **View results summary**
+- **One each:** **Limit to 1 response** on
+
+**3. If it's allowed, a form from a school account,** with one Short answer question. Leave its settings as they come, as those are what's being tested.
+
+**Why the shared books form can't be used here:** its sheet has to be open to anyone, and this test checks that the sheet stays private.
+
+**Running it:** `node make.mjs <public link>` writes the page into `out/`, which git ignores. `node try.mjs <public link>` then sends made-up answers and says what a visitor sees.
+
+## What's known before the test (24 Dec 2026)
+- **Not official.** Google's help covers sharing the form's link, emailing it and embedding it ([Publish & share your form](https://support.google.com/docs/answer/2839588?hl=en)). In the pages
+  read, nothing mentions sending answers from a form of your own, so Google could change it without notice.
+- **The sheet has its own sharing.** The form's collaborators get access when it's made, and later changes to the form's sharing don't carry over
+  ([Choose where to save form responses](https://support.google.com/docs/answer/2917686?hl=en)).
+- **View results summary** lets anyone who can respond see the answers, so it has to be off. On one of our own forms, someone signed out who asked for the summary was refused.
+- **Matching needs the pre-filled link.** Test tools can read a form's questions from its public page, but a website isn't allowed to.
 
 ## Later, not now
 - **Another place to send answers,** such as a small Vercel function that sends an email. It needs a server and a secret kept there, so the maker has to look after it.
