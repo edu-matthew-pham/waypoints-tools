@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 24 Dec 2026, 10:58 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 25 Dec 2026, 12:23 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -18,7 +18,7 @@ On `main`: Site Builder 0.50.1, App Builder 2.11.0.
 | **WebKit check** (ChatGPT, finished) | Merged and live as 0.50.1 (`fb8289d`). Full release branch run 51580290581 passed (241 unit, 221 Chromium, 7 WebKit); publish 51581987138 passed. Main repeat run 51581987157 started | | Escape leaves Preview after using an embedded app, without changing sandbox permissions. Seven WebKit tests run alongside Chromium. Deployed files match the release, and live-file WebKit Escape/Replace and combined AI checks passed. See `WEBKIT-REPORT.md`. Real Safari and iPads still to try |
 | **Your own CSS, release 3** (ChatGPT) | Merged and live as 0.50.0 (`a8f05da`). Full branch 51522805291 and main 51533296644 passed (241 unit, 221 browser tests each); publish 51533296620 passed. | | CSS in **Create with text / AI**; all three scopes, optional prompt and safe review; saved format v14. Three fresh AI replies read first time. See `plans/custom-css-plan.md`. |
 | **Show more** (ChatGPT, finished) | Merged and live as 0.46.0 (`634f5f9`). Full branch and main CI passed (216 unit, 208 browser tests each). | | Native Show more in Basics; saved format v13, text reader and prompt changes. Live Add → Show more → Preview opened and closed without errors. Site Builder main run 51463253515, publish run 51463253674. |
-| **Page events (Behaviour)** (mock-up by ChatGPT on Astra, finished; build suggested for a new ChatGPT chat on Sol) | Design agreed: a separate Behaviour workspace beside Design, from Layout up, off by default. The build brief is ready in `plans/events-plan.md` on `site-builder-events-mockup`. The build starts when Matthew gives the go-ahead | Mock-up: `site-builder-events-mockup`. Build: `site-builder-behaviour` | The build changes the saved file format (v15 if free), `app.js`, `preview.js`, `view-page.js`, `generate.js`, `pages.js`, `share-link.js`, `css-editor.js` and `site-text.js`. Tell the orchestrator before starting anything else in those. Its first stage can start now; the WebKit check has to be on `main` before stage 2 |
+| **Page events (Behaviour)** (building in a ChatGPT chat; mock-up finished) | Approved and being built in four stages. Stage 1 (saving and checking events) is pushed, and its full run 51581880075 passed. Stage 2 (Preview, sharing and export) can start: the WebKit check is on `main`. Not to merge until Matthew has tried it | `site-builder-behaviour` | Saved format v15 on the branch. Changes `app.js`, `preview.js`, `view-page.js`, `generate.js`, `pages.js`, `share-link.js`, `css-editor.js` and `site-text.js`. Tell the orchestrator before starting anything else in those. Design and brief: `plans/events-plan.md` on the branch |
 | **App messages** (ChatGPT, finished) | A plan only: `plans/app-messages-plan.md`. Not approved to build | | Separate from page events |
 | **One prompt for a site with an app** (Gemini, finished) | Merged and live as 0.47.0 (`99f4aae`). Full branch (`51469154258`), main (`51471131381`) and publish (`51471131555`) passed; live `0.47.0` and `app-ai.js?v=0.47.0` verified. **Next:** Matthew tries it with a real AI chat | | `ai-window.js` loads `app-ai.js?v=0.47.0` only when it's needed |
 | **Online data for App Builder** (Claude) | Merged and live as App Builder 2.11.0 (`1918e9b`). Site Builder is 0.48.0, only because its `app-ai.js` was rebuilt. Full branch runs passed on `512655a`, and publish run 51478996947 passed. A made-up sheet loaded through a play link on the live site. Main runs 51478996954 (Site Builder) and 51478996960 (App Builder) passed. | | An extension, off by default. Also adds a **Made-up rows** button on every table and `loadRows` in the shared `event-core/runtime.js`. Not tried yet: a school network, Safari and iPads |
@@ -43,7 +43,7 @@ Report a problem is included in releases 0.43.0 and 2.10.0.
 3. **Fix what the testing finds,** before any big new feature.
 4. **Bigger apps in a page** (agreed, `plans/app-size-plan.md`), after Replace.
 5. **Before a trial:** Report a problem, a one-page guide for testers, a page for teachers, and a try on a real iPad and in Safari. Matthew wants adults to try the AI workflow as well as learners trying the lessons.
-6. **Waiting for the trial to show it's needed:** the Behaviour tab, folders, Google Drive.
+6. **Waiting for the trial to show it's needed:** folders, Google Drive.
 
 **Later:** ChatGPT takes over lesson building from Claude. Its notes are up to date.
 
