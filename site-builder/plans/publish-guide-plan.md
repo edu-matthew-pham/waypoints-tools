@@ -1,17 +1,18 @@
 # Put your site online: plan for one page
 
 ## Where it's up to (24 Dec 2026)
-**Waiting for Matthew:** try changing the site and deleting it on Cloudflare, then say whether the page can go live. `site-builder/publish.html` is written, on the
+**Waiting for Matthew:** find the delete option on Cloudflare, then say whether the page can go live. `site-builder/publish.html` is written, on the
 branch `site-builder-publish-guide`. It isn't on `main` and nothing links to it.
 
 - **Tried by Matthew, 24 December 2026:** the first upload to Cloudflare works. He dragged in the export zip as it was, and the site opened.
+  Changing it works too: he used **New deployment**, at the top right of the project, and the change showed at the same address.
 - **Cloudflare's menu has changed.** **Create application** offers **Upload your static files**, which makes a Workers site ending in `.workers.dev`, not a Pages one
   ending in `.pages.dev`. The page now follows that. The Cloudflare Pages notes further down are from before this.
 - **What that changes:** the account's own name shows in the address, and a web address of your own has to be managed by Cloudflare, so starting it with `www` no
   longer makes it easier.
 - **Upload, not Git:** the guide is for people with no Git. A short section for people who already use GitHub could come later.
-- **Not tried:** changing or deleting the site, changing the account's part of the address, and everything else under "Not tried yet" except the first Cloudflare
-  upload. Changing a site with **New deployment** comes from other people's guides. The name of the delete option isn't known. Each has a label on the page.
+- **Not tried:** deleting the site, changing the account's part of the address, and everything else under "Not tried yet" except uploading
+  and changing a site on Cloudflare. The name of the delete option isn't known. Each has a label on the page.
 - **Checked:** the hosts' own websites on 24 December 2026 (some as copies saved earlier in December). The page fits at computer and phone widths in Chromium and
   loads only `teacher-pages.css`.
 - **Differs from the older draft:** no picture, and Vercel is one line, so it's one new file.
