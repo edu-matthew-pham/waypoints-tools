@@ -14,7 +14,7 @@ The top strip switches examples. The surrounding editor is a static copy of 0.50
 
 **Decided (Matthew, 24 Dec)** · Events are a real building feature that people make on their own pages, not only something for lessons. **Show more** is one ready-made part, so it doesn't replace them. The mock-up covers both release 1 actions and doesn't wait for the trial.
 
-**Waiting for Matthew** · Which set offers it first? Layout is suggested, as Your CSS starts there too.
+**Agreed · levels and scope (Matthew, 24 Dec)** · Basics and Components keep native Show more. New events start in Layout, where learners can already use classes and Your CSS. Choose **Options → Show Behaviour** to turn the workspace on. Layout and Everything offer the same button press trigger and both actions from day one. Everything adds no extra behaviours in release 1. Switching down keeps existing events working and editable. Remembering, counting and calculations stay in App Builder for now.
 
 **Agreed** · The rule is a starting point. Release 1 has two kinds of action, class changes and **Show or hide a section**, with keyboard, focus and screen reader support from the start. No “every tick”. Export readable JavaScript. Custom JavaScript is a separate job. Planning only.
 
@@ -69,7 +69,7 @@ A clickable mock-up is ideal for 2 and 4, and pictures are enough for the rest. 
 
 ## Release 1 · suggested design
 
-Use the shared `event-core/` engine and an optional **Behaviour** tab, off by default. In Layout and Everything choose **Options → Show Behaviour**. Respect lesson limits. Keep existing rows reviewable and repairable at smaller sets. Hiding the editor never disables a page.
+Use the shared `event-core/` engine and an optional **Behaviour** tab, off by default. In Layout and Everything choose **Options → Show Behaviour**. Respect lesson limits. Keep existing rows editable at smaller sets. Hiding the editor never disables a page.
 
 **One trigger** · Press an Action button. Keep the current Button link unchanged. Give each new non-submitting button a visible label and unique HTML id. One row per button, actions in order. No arbitrary selectors, form triggers or loops.
 
