@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HtmlValidate } from 'html-validate';
-import { appEditPlan, appFrameHtml, appPath, appSlug, canEditAppByLink, encodeAppForLink, extractAppProjectFromHtml, parseAppJson, replaceApp, withoutTyped } from '../src/core/apps.js';
+import { APP_PREVIEW_ESCAPE, appEditPlan, appFrameHtml, appPath, appSlug, canEditAppByLink, encodeAppForLink, extractAppProjectFromHtml, parseAppJson, replaceApp, withoutTyped } from '../src/core/apps.js';
 import { canShareByLink as abCanShareByLink, decodeApp as abDecodeApp } from '../../app-builder/src/core/share-link.js';
 import { readAppUploadBytes } from '../src/ui/app-upload.js';
 import { makeZip } from '../../shared/zip.js';
@@ -41,6 +41,11 @@ test('appFrameHtml escapes script tags and produces valid standalone app HTML', 
   assert.match(html, /data-app-player/);
   assert.match(html, /src="\.\.\/app-player\.js"/);
   assert.doesNotMatch(html, /<\/script><script>alert/);
+  assert.ok(!html.includes(APP_PREVIEW_ESCAPE));
+  assert.ok(!appFrameHtml({ name: 'AI preview' }, tricky, { inlinePlayerJs: 'void 0;' }).includes(APP_PREVIEW_ESCAPE));
+  const preview = appFrameHtml({ name: 'Safe App' }, tricky, { inlinePlayerJs: 'void 0;', previewEscape: true });
+  assert.ok(preview.includes(APP_PREVIEW_ESCAPE));
+  assert.match(preview, /parent\.postMessage/);
   const report = await validator.validateString(html);
   assert.equal(report.valid, true, JSON.stringify(report.results));
 });

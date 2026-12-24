@@ -31,3 +31,16 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Browser tests
         run: npm run test:browser
+  # Safari's engine: a short, separate job rather than running the entire Chromium suite twice.
+  webkit:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: site-builder } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: site-builder/package-lock.json }
+      - run: npm ci
+      - name: WebKit browser
+        run: npx playwright install --with-deps webkit
+      - name: WebKit main journeys
+        run: node --test tests/webkit/*.test.mjs
