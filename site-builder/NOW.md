@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 25 Dec 2026, 12:39 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 25 Dec 2026, 12:41 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -20,6 +20,7 @@ On `main`: Site Builder 0.50.1, App Builder 2.11.0.
 | **Show more** (ChatGPT, finished) | Merged and live as 0.46.0 (`634f5f9`). Full branch and main CI passed (216 unit, 208 browser tests each). | | Native Show more in Basics; saved format v13, text reader and prompt changes. Live Add → Show more → Preview opened and closed without errors. Site Builder main run 51463253515, publish run 51463253674. |
 | **Page events (Behaviour)** (building in a ChatGPT chat; mock-up finished) | Approved and being built in four stages. Stage 1 (saving and checking events) is pushed, and its full run 51581880075 passed. Stage 2 (Preview, sharing and export) is under way, with 0.50.1 brought in. Not to merge until Matthew has tried it | `site-builder-behaviour` | Saved format v15 on the branch. Changes `app.js`, `preview.js`, `view-page.js`, `generate.js`, `pages.js`, `share-link.js`, `css-editor.js` and `site-text.js`. Tell the orchestrator before starting anything else in those. Design and brief: `plans/events-plan.md` on the branch |
 | **Forms that send to a Google Form** (Claude, a new chat) | Brief written, not started yet. A test with real Google, then a mock-up. **No build is approved** | `site-builder-google-form` | Only adds `plans/google-form-plan.md` and `experiments/google-form/`. A build would change the Form part, `generate.js` and the saved format, so it waits for Behaviour to merge |
+| **Visual controls for CSS** (Gemini on Neon suggested, a new chat) | Brief written, not started yet. A mock-up and a short plan. **No build is approved** | `site-builder-visual-css-mockup` | Only adds `plans/visual-css-plan.md` and `plans/visual-css-mockup/`. A build would change `css-editor.js` and the settings panel, so it waits for Behaviour to merge |
 | **App messages** (ChatGPT, finished) | A plan only: `plans/app-messages-plan.md`. Not approved to build | | Separate from page events |
 | **One prompt for a site with an app** (Gemini, finished) | Merged and live as 0.47.0 (`99f4aae`). Full branch (`51469154258`), main (`51471131381`) and publish (`51471131555`) passed; live `0.47.0` and `app-ai.js?v=0.47.0` verified. **Next:** Matthew tries it with a real AI chat | | `ai-window.js` loads `app-ai.js?v=0.47.0` only when it's needed |
 | **Online data for App Builder** (Claude) | Merged and live as App Builder 2.11.0 (`1918e9b`). Site Builder is 0.48.0, only because its `app-ai.js` was rebuilt. Full branch runs passed on `512655a`, and publish run 51478996947 passed. A made-up sheet loaded through a play link on the live site. Main runs 51478996954 (Site Builder) and 51478996960 (App Builder) passed. | | An extension, off by default. Also adds a **Made-up rows** button on every table and `loadRows` in the shared `event-core/runtime.js`. Not tried yet: a school network, Safari and iPads |
@@ -54,8 +55,7 @@ Report a problem is included in releases 0.43.0 and 2.10.0.
   hard problems, as it uses up the limit quickly. Name the AI and model with each job.
 - **Waiting on Matthew, none urgent:** the shared rows test needs a real Google Form, its sheet and two devices; Google Forms and Sheets on the school network; a few minutes
   on a real iPad; sending the testers' page to testers.
-- **Direction agreed, no build started:** visual controls for CSS (they edit the same CSS people can see; "How the two builders fit together" in `plans/custom-css-plan.md`), and
-  bigger apps in a page (`plans/app-size-plan.md`). Each needs a mock-up first.
+- **Direction agreed, no build started:** visual controls for CSS (mock-up asked for, `plans/visual-css-plan.md`), and bigger apps in a page (`plans/app-size-plan.md`), which needs a mock-up.
 - **Planned, waiting for Matthew:** messages between a page and its apps (`plans/app-messages-plan.md`). It builds on Behaviour, so it comes after that merges.
 - **Waiting for a test or the trial:** building in shared rows, and a guide for when a project outgrows App Builder.
 
