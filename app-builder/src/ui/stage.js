@@ -13,6 +13,22 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 const spoken = (name) => String(name).replace(/_/g, ' ').replace(/([a-z\d])([A-Z])/g, '$1 $2');
 
+// Under an object showing a Google Sheet's rows: how fresh they are, and a button to ask again (player.js, online-loader.js).
+// The button stays the same element, so it keeps the keyboard focus through a refresh.
+function drawOnline(n, online) {
+  if (!online) { if (n.bar) { n.bar.remove(); n.bar = null; n.wrap.classList.remove('has-online'); } return; }
+  if (!n.bar) {
+    n.bar = h('div', { class: 'online-bar' }, h('span', { role: 'status' }), h('button', { type: 'button', 'data-ab': 'online-refresh' }));
+    n.wrap.append(n.bar); n.wrap.classList.add('has-online');
+  }
+  const [words, button] = n.bar.children, text = online.note ? `${online.text.replace(/\.$/, '')}. ${online.note}` : online.text;
+  if (words.textContent !== text) words.textContent = text;
+  n.bar.classList.toggle('warn', online.warn);
+  button.hidden = !online.button; button.dataset.table = online.table;
+  if (!online.busy && button.textContent !== online.button) button.textContent = online.button;
+  button.setAttribute('aria-disabled', String(online.busy));
+}
+
 export class Stage {
   constructor(host, { design = false, on = {} } = {}) {
     this.design = design;
@@ -110,6 +126,8 @@ export class Stage {
       this.el.tabIndex = 0; // the app can be focused, so key events reach it
       this.el.addEventListener('click', (e) => {
         const w = e.target.closest('.w');
+        const again = !this.pick && e.target.closest('.online-bar button');
+        if (again) { this.on.refresh?.(again.dataset.table); return; }
         if (this.pick) { e.preventDefault(); e.stopPropagation(); if (w) this.pick(w.dataset.id); return; }
         if (w) this.on.click?.(w.dataset.id);
         const row = e.target.closest('.lst-row');
@@ -222,6 +240,7 @@ export class Stage {
       n.wrap.classList.toggle('nobox', it.kind === 'embed' && p.showBox === false); // headless Embed: runs in background, takes no space
       const writeProps = it.kind === 'tabs' ? { ...p, _hasChildren: hasChild.has(it.id) } : p;
       (RENDER[it.kind] || RENDER.text).write(n.inner, writeProps);
+      drawOnline(n, p.online);
       // a box, slider or dropdown has no words of its own: a screen reader says its name (MinutesInput: "Minutes Input")
       const field = it.name && (n.inner.matches?.('input, select, textarea') ? n.inner : n.inner.querySelector?.(':scope > input:only-of-type, :scope > select'));
       if (field && !field.closest('label')) field.setAttribute('aria-label', spoken(it.name));

@@ -3,23 +3,28 @@
 **Read from commit** `b49563169a3ba12b9303fb7a1e970ecf6cb094f4` (24 Dec 2026, App Builder 2.10.0).
 
 ## Where it's up to
-**Waiting for Matthew (24 Dec 2026):** the brief's three "do these first" items are done, on branch `app-builder-online-data`. He needs to
-look at the setup window and try a real sheet (**What to test with a real sheet**, below). Then it's a yes or no to joining it to App Builder.
+**Waiting for Matthew (24 Dec 2026):** stage 1 is joined to App Builder on branch `app-builder-online-data`, as he asked. He tries it, then says whether to
+merge. **Don't merge until he does.** Whoever merges takes the next App Builder version number.
 
-**Built**
-- `event-core/runtime.js`: `loadRows(table, rows)`, which replaces a table's rows and fires `tableLoaded`. The same rows again keep the sort and the clicked row.
-- `src/core/online-source.js`: the link, Google's answer, matching by heading, and the messages. `src/online-loader.js`: asking, the 10-second limit, the last copy.
-- `src/ui/online-setup.js`: the setup window.
-- `tools/online-preview.mjs`: makes one page to try it all with Club fixtures. Tests: `tests/online-data.test.js` and `tests/browser/online-data.test.mjs`.
+**What works**
+- The extension **Online data**, and **Rows come from** on each table. Setup is one step for Undo, and adds the form's button if there is one.
+- *Fixtures has loaded*, *Refresh Fixtures* and *Open the form for Fixtures*. The blocks that change rows aren't offered for this table.
+- Under a Table, Cards or Chart: when the rows were updated, and **Refresh** or **Try again**. The maker sees the exact reason under Problems.
+- Renaming or deleting a field keeps the rest matched. A sort is done again when new rows arrive.
+- A prototype's form opens only after the app says "Made-up answers only. They're public."
+- Share, export, AI text, the spec, backups, problem reports and `privacy.html`, as in **What each way of sharing does**.
 
-**Not joined up yet:** apart from **Made-up rows**, nothing in App Builder uses this, so there's no extension, block, button or *Rows come from* setting.
+**Checked:** for all 170 projects in the lesson fixtures, event text, sheet text, saved JSON and spec are the same, letter for letter, as on `main`.
+So are App Builder's prompts for a new app, and Site Builder's combined prompt.
 
-**For the next step**
-- Renaming or deleting a field must change `source.columns` too, and Undo must cover setup.
-- A sort isn't applied again when new rows arrive.
+**Choices made while joining it (easy to change)**
+- A new app's AI prompt never offers Online data, because an AI can't share a sheet. **Edit this app** explains it when the app already uses it.
+- An event can ask Google at most once every 5 seconds, so *Every tick: Refresh* can't flood it. A person pressing **Refresh** always asks.
+- *Refresh Fixtures* under *Fixtures has loaded* is refused, because it would never stop.
 - An export keeps its example rows, as the brief says. A play link leaves them out.
 - Any failure shows the last copy, even when the sheet was deleted or stopped being shared.
-- Site Builder doesn't use `event-core/` today. It gets the engine through App Builder's player.
+
+**Not done:** the play page's line about who keeps the sheet, and Forget saved data on the play page. Both were only suggested.
 
 ## Tested with a real sheet (24 Dec 2026, made-up rows, Chromium)
 - **Made-up rows** pasted cleanly. Google turned the dates and times into real ones, and they read back as `2026-12-31` and `9:30`. 6 rows took about a third of a second.
@@ -29,8 +34,7 @@ look at the setup window and try a real sheet (**What to test with a real sheet*
 - **Not tested yet:** Restricted in a browser signed in to the owner's Google account, whether Plain text brings "TBC" back, a school network, Safari and an iPad.
 
 ## What to test with a real sheet
-Use `try-a-google-sheet.html` (given to Matthew, or `node tools/online-preview.mjs <file.html>`) and made-up rows. It must come from a web address: put it in a
-folder, run `npx serve` there and open the address it gives. Double-clicking it only shows that it can't.
+Use made-up rows, and App Builder from a web address.
 
 1. **Your own sheet, shared:** a fixtures list with the five headings from the example. Do the rows and names look right in step 2?
 2. **The same sheet, set back to Restricted,** in the browser where you're signed in to Google. It should say it couldn't open it. If it opens, stop and say so.
@@ -42,7 +46,7 @@ folder, run `npx serve` there and open the address it gives. Double-clicking it 
 **Agreed** means Matthew chose it. **Suggested** is advice. All names and rows here are made up.
 
 ## Brief for whoever builds stage 1 (orchestrator, 24 Dec 2026)
-**Matthew starts this job by pointing a chat at this file.** Until he does, nothing here is approved to build.
+Done, 24 Dec 2026. Kept for its rules.
 
 **Build stage 1, but smaller than the plan below.** Where they differ, this brief wins:
 - Read sheets with an ordinary request (`fetch`) only. Leave out the script method and its sealed frame.
@@ -79,7 +83,7 @@ Matthew, 24 Dec 2026: good for a quick prototype, with a clear warning that it's
 - Setup still stops at a form's answers. It then offers a tick: "This is a prototype. Every answer is made up, and always will be." Another link needs its own tick.
 - A form that collects **email addresses** is refused even then, because those are real.
 - Saved as `source.prototype`. The same warning goes in the form's description (the maker pastes it in) and beside the rows in the app.
-- *Suggested, for the next step:* the app shows the warning before it opens the form, because the maker may forget to paste it.
+- **Agreed (24 Dec 2026):** the app shows the warning before it opens the form, because the maker may forget to paste it.
 - Answers appear when the app opens or someone presses Refresh, not at once. The app still can't write to the sheet.
 
 ### Made-up rows

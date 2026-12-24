@@ -5,6 +5,19 @@ import assert from 'node:assert/strict';
 import { readSheetLink, readFormLink, sheetAddress, readAnswer, rowsFor, checkSheet, suggestFields, unfilledFields, useSource, isOnline } from '../src/core/online-source.js';
 import { OnlineData, askSheet, canAsk, stateText, clockText, forgetCopies } from '../src/online-loader.js';
 import { Runtime } from '../src/core/runtime.js';
+import { keepSources, withoutExamples, withoutAddresses } from '../src/core/online-source.js';
+import { encodePlay, decodeApp } from '../src/core/share-link.js';
+import { eventText } from '../src/core/event-text.js';
+import { readEventText } from '../src/core/event-text-read.js';
+import { buildCreatePrompt } from '../src/core/ai-prompt.js';
+import { buildAppSpec, buildHandoffPrompt } from '../src/core/spec-export.js';
+import { sheetText } from '../src/core/sheet-text.js';
+import { usedExtensions, EXTENSION_LIST } from '../src/core/extensions.js';
+import { renameField, renameVariable } from '../src/core/rename.js';
+import { makeBackup, parseBackup } from '../src/core/export.js';
+import { tryApp } from '../src/core/try-app.js';
+import { checkProject, scopeFor } from '../src/core/project.js';
+import { ACTIONS, CONDITIONS, defaultParams, tablesFor } from '../src/core/catalog.js';
 import { SHEET, LINK, HEADINGS, ROWS, fixtures, answer, problemAnswer } from './online-google.js';
 
 const code = (want) => (e) => e.code === want;
@@ -12,8 +25,8 @@ const fields = ['date', 'team', 'against', 'place', 'start'].map((name) => ({ na
 const source = { kind: 'google-sheet', id: SHEET, gid: '7', columns: { date: 'Date', team: 'Team', against: 'Playing against', place: 'Place', start: 'Start' } };
 const table = (extra = {}) => ({ name: 'Fixtures', table: { fields: structuredClone(fields) }, value: [{ date: '2027-01-01', team: 'Example', against: 'Example', place: '', start: '' }], source: structuredClone(source), ...extra });
 const app = (v = table()) => ({ name: 'Club fixtures', variables: [v], screens: [{ id: 's1', name: 'Home', objects: [
-  { name: 'Search', kind: 'input', instances: [{ id: 'search', x: 0, y: 0 }] },
-  { name: 'FixtureList', kind: 'table', instances: [{ id: 'list', x: 0, y: 60, source: 'Fixtures' }] },
+  { name: 'Search', kind: 'input', instances: [{ id: 'search', x: 0, y: 0, w: 200, h: 40 }] },
+  { name: 'FixtureList', kind: 'table', instances: [{ id: 'list', x: 0, y: 60, w: 300, h: 200, source: 'Fixtures' }] },
 ], events: [{ id: 'e1', else: false, conds: [{ type: 'onChanged', target: 'Search' }], actions: [{ type: 'filterView', target: 'FixtureList', field: '"any"', op: 'contains', value: 'Search.text' }], children: [] }] }] });
 
 // Google's stand-in: each answer in turn (the last one repeats). A string is a good answer, a number an error page.
@@ -214,4 +227,138 @@ test('the time in words: today, or the day as well', () => {
   const now = new Date(2026, 11, 24, 15, 40).getTime();
   assert.match(clockText(now, now), /^3:40\spm$/i);
   assert.match(clockText(new Date(2026, 11, 22, 9, 5).getTime(), now), /22 Dec.*9:05/);
+});
+
+// ---------- joined up to App Builder ----------
+const FORM = 'https://docs.google.com/forms/d/e/madeup/viewform';
+const act = (type, extra = {}) => ({ type, table: 'Fixtures', ...extra });
+const when = (cond, ...actions) => ({ id: 'e' + when.n++, else: false, conds: structuredClone([cond]), actions, children: [] });
+when.n = 10;
+const loaded = { type: 'onTableLoaded', table: 'Fixtures' }, pressed = { type: 'onClicked', target: 'Go' };
+// the made-up app with a Go button and these events as well
+function joined(events, v = table()) {
+  const p = app(v); p.variables.push({ name: 'Times', value: 0 }); p.extensions = ['online'];
+  p.screens[0].objects.push({ name: 'Go', kind: 'button', instances: [{ id: 'go', x: 0, y: 400, w: 100, h: 40 }] });
+  p.screens[0].events.push(...events);
+  return checkProject(p);
+}
+const count = { type: 'addTo', var: 'Times', value: '1' };
+// run with the hook the player gives, so Refresh asks the loader
+async function live(events, g, v) {
+  const project = joined(events, v), forms = [];
+  const online = new OnlineData({ store: memory(), fetch: g.fetch, ask: () => true, now: () => live.now });
+  const rt = new Runtime(online.prepare(project), { hooks: { refreshTable: (n) => online.refresh(n, { byEvent: true }), openForm: (f) => forms.push(f) } });
+  rt.start(); online.begin(rt, project); await online.refresh('Fixtures');
+  const settle = async () => { await online.run.asking.get('Fixtures'); };
+  return { rt, online, forms, settle, dates: () => rt.globals.get('Fixtures').map((r) => r.date) };
+}
+live.now = 1000;
+const LATER = [['2027-03-06', 'Blue', 'Riverbend', 'Away', [10, 0, 0]], ...ROWS, ['2027-01-30', 'Gold', 'Hilltop', 'Away', [10, 0, 0]]];
+
+test('“has loaded” runs when the rows arrive, and Refresh gets them again', async () => {
+  live.now = 1000;
+  const r = await live([when(loaded, count), when(pressed, act('refreshTable'))], google(fixtures(), fixtures({ rows: LATER })));
+  assert.equal(r.rt.globals.get('Times'), 1);
+  live.now += 10000; r.rt.click('go'); await r.settle();
+  assert.equal(r.rt.globals.get('Times'), 2); assert.equal(r.dates().length, 5); assert.deepEqual(r.rt.errors, []);
+});
+
+test('an event can’t ask Google over and over', async () => {
+  live.now = 1000;
+  const g = google(fixtures()), r = await live([when({ type: 'everyTick' }, act('refreshTable')), when(loaded, act('refreshTable'))], g);
+  for (let i = 0; i < 20; i++) { r.rt.tick(); await r.settle(); }
+  assert.equal(g.asked.length, 1);
+  assert.match(r.rt.errors.map((e) => e.message).join(), /it would never stop/);
+  await r.online.refresh('Fixtures'); assert.equal(g.asked.length, 2, 'a person pressing Refresh always asks');
+});
+
+test('a sort is done again when new rows arrive, the latest sort first', async () => {
+  live.now = 1000;
+  const sort = (field, dir = 'up') => act('tableSort', { field, dir });
+  const r = await live([when({ type: 'onStart' }, sort('team'), sort('date', 'down')), when(pressed, act('refreshTable'))], google(fixtures(), fixtures({ rows: LATER })));
+  assert.deepEqual(r.dates(), ['2027-02-27', '2027-02-13', '2027-02-13'], 'sorted before any rows had arrived');
+  live.now += 10000; r.rt.click('go'); await r.settle();
+  assert.deepEqual(r.dates(), ['2027-03-06', '2027-02-27', '2027-02-13', '2027-02-13', '2027-01-30']);
+  assert.deepEqual(r.rt.globals.get('Fixtures').slice(2, 4).map((x) => x.team), ['Blue', 'Gold'], 'equal dates keep the sort before');
+});
+
+test('the app can’t change a sheet’s rows, and the blocks that do aren’t offered', async () => {
+  const r = await live([when(pressed, act('tableClear'))], google(fixtures()));
+  r.rt.click('go');
+  assert.equal(r.dates().length, 3); assert.match(r.rt.errors[0].message, /Change them in the sheet/);
+  const p = joined([]); p.variables.push({ name: 'Teams', table: { fields: [{ name: 'team', type: 'text' }] }, value: [] });
+  const scope = scopeFor(p, p.screens[0]);
+  assert.equal(defaultParams(ACTIONS.tableAdd, scope).table, 'Teams'); assert.equal(defaultParams(ACTIONS.refreshTable, scope).table, 'Fixtures');
+  assert.deepEqual(tablesFor(ACTIONS.tableSort, ACTIONS.tableSort.params[0], scope), ['Fixtures', 'Teams']);
+  assert.deepEqual(tablesFor(CONDITIONS.onTableLoaded, CONDITIONS.onTableLoaded.params[0], scope), ['Fixtures']);
+});
+
+test('opening the form: only a real form’s link, and whether it’s a prototype', async () => {
+  const open = async (form, prototype) => {
+    const v = table(); if (form) v.source.form = { url: form, label: 'Suggest a fixture' }; if (prototype) v.source.prototype = true;
+    const r = await live([when(pressed, act('openForm'))], google(fixtures()), v); r.rt.click('go'); return r;
+  };
+  assert.deepEqual((await open(FORM)).forms, [{ url: FORM, prototype: false }]);
+  assert.deepEqual((await open(FORM, true)).forms, [{ url: FORM, prototype: true }]);
+  for (const bad of [null, 'javascript:alert(1)', 'https://example.com/form']) { const r = await open(bad); assert.deepEqual(r.forms, []); assert.match(r.rt.errors[0].message, /has no form/); }
+});
+
+test('tests and trying an app use the example rows, and “has loaded” still runs', () => {
+  const rt = new Runtime(joined([when(loaded, count), when(pressed, act('refreshTable'))])); rt.start();
+  assert.equal(rt.globals.get('Times'), 1); assert.equal(rt.globals.get('Fixtures')[0].team, 'Example');
+  rt.click('go'); assert.equal(rt.globals.get('Times'), 2);
+  assert.deepEqual(tryApp(joined([when(loaded, count)])).problems, []);
+});
+
+test('renaming a field or the table keeps it matched to the sheet', () => {
+  const p = joined([when(loaded, count)]);
+  renameField(p, 'Fixtures', 'against', 'opponent'); renameVariable(p, 'Fixtures', 'Games');
+  const v = p.variables[0];
+  assert.deepEqual(v.source.columns, { date: 'Date', team: 'Team', opponent: 'Playing against', place: 'Place', start: 'Start' });
+  assert.equal(p.screens[0].events.at(-1).conds[0].table, 'Games');
+  assert.equal(rowsFor(readAnswer(fixtures()), v.source, v.table.fields)[0].opponent, 'Riverbend');
+});
+
+test('AI prompts, the spec and event text say it’s a sheet, but never which one', () => {
+  const v = table(); v.source.form = { url: FORM, label: 'Suggest a fixture' };
+  const p = joined([when(pressed, act('openForm'))], v);
+  const prompt = buildCreatePrompt({ goal: 'x', extensions: [], currentProject: p });
+  assert.match(prompt, /- table Fixtures: date, team, against, place, start \(from a Google Sheet\)/); assert.match(prompt, /never add, change or remove its rows/); assert.match(prompt, /has loaded/);
+  for (const text of [prompt, eventText(p), sheetText(p), buildAppSpec(p), buildHandoffPrompt(p)]) {
+    assert.match(text, /Google Sheet/); assert.ok(!text.includes(SHEET) && !text.includes('madeup') && !text.includes('Playing against'));
+  }
+  const all = EXTENSION_LIST.map((e) => e.id);
+  assert.ok(!/online|Google Sheet|has loaded/.test(buildCreatePrompt({ goal: 'x', extensions: all })), 'a new app’s prompt never offers it');
+});
+
+test('an AI’s reply keeps the sheet of the table with the same name', () => {
+  const p = joined([when(loaded, count)]), back = readEventText(eventText(p));
+  assert.deepEqual(back.errors, []);
+  assert.deepEqual(back.project.variables[0].source, { kind: 'google-sheet' }); assert.deepEqual(usedExtensions(back.project), ['online']);
+  const alone = structuredClone(back.project);
+  assert.deepEqual(keepSources(alone, null), { kept: [], missing: ['Fixtures'] });
+  back.project.variables[0].table.fields.pop();
+  assert.deepEqual(keepSources(back.project, p), { kept: ['Fixtures'], missing: [] });
+  assert.equal(back.project.variables[0].source.id, SHEET); assert.equal('start' in back.project.variables[0].source.columns, false);
+  const other = readEventText(eventText(app(table({ source: undefined }))).replace('# App Club fixtures', '# App Another')).project;
+  assert.deepEqual(keepSources(other, p), { kept: [], missing: [] }, 'another app’s own table stays its own');
+});
+
+test('a table whose sheet isn’t connected yet shows its example rows and never asks', async () => {
+  const g = google(fixtures()), r = await run(g, { project: app(table({ source: { kind: 'google-sheet' } })) });
+  assert.equal(g.asked.length, 0); assert.equal(r.rows()[0].team, 'Example');
+  assert.equal(r.online.state('Fixtures').why, 'unset'); assert.match(r.online.problems()[0], /No Google Sheet is connected yet/);
+});
+
+test('a play link leaves the example rows out; a report leaves the address out; the app itself is unchanged', async () => {
+  const p = joined([]), was = JSON.stringify(p), sent = await decodeApp(await encodePlay(p));
+  assert.deepEqual(sent.variables[0].value, []); assert.equal(sent.variables[0].source.id, SHEET);
+  assert.ok(!JSON.stringify(withoutAddresses(p)).includes(SHEET)); assert.equal(JSON.stringify(p), was);
+  const plain = app(table({ source: undefined })); assert.equal(withoutExamples(plain), plain); assert.equal(withoutAddresses(plain), plain);
+});
+
+test('a backup leaves a sheet’s rows out, and never puts any in', () => {
+  const p = joined([]), globals = new Map([['Fixtures', [{ team: 'x' }]], ['Times', 4]]);
+  assert.deepEqual(JSON.parse(makeBackup(p, globals)).data, { Times: 4 });
+  assert.deepEqual(parseBackup(JSON.stringify({ format: 'appbuilder-backup', version: 1, data: { Fixtures: [{ team: 'x' }], Times: 4 } }), p).data, { Times: 4 });
 });

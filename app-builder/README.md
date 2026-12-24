@@ -42,6 +42,13 @@ reasons: ROADMAP § 17.
    hand: the blocks are the same ones a lesson uses.
 5. **Share** (see below), or **Save** to keep an editable file.
 
+**Online data (24 Dec 2026, an extension, off by default).** A table can read a Google Sheet that anyone can open: turn on
+**Options › Extensions › Online data**, then choose **Rows come from: A Google Sheet** on the table. Rows load when the app opens
+and on **Refresh**; if Google can't be reached, the last copy shows with its time. The app can't change a sheet's rows. The sheet's
+address stays out of AI prompts, event text, the spec and problem reports, but is inside play links, saved files and exports. A new app's
+prompt never offers it. Everything about it: `plans/online-data-plan.md`. Code: `src/core/online-source.js` (links, answers, rows),
+`src/online-loader.js` (asking Google), `src/ui/online-setup.js` (setup), `rowsFrom` in `src/panels/side.js` (the setting).
+
 If you are learning to build apps, ask the AI to guide you step by step rather than build the whole app: the dialog says
 the same. For the same reason, **Tutorials** stay AI-free.
 

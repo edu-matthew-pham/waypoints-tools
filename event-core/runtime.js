@@ -276,10 +276,12 @@ export class EventRuntime {
   loadRows(name, rows) {
     this.tableOf(name);
     const key = JSON.stringify(rows), fresh = this.loaded.get(name) !== key;
-    if (fresh) { this.loaded.set(name, key); this.globals.set(name, structuredClone(rows)); this.changed(name); }
+    if (fresh) { this.loaded.set(name, key); this.globals.set(name, this.arranged(name, structuredClone(rows))); this.changed(name); }
     this.fire('tableLoaded', { table: name });
     return fresh;
   }
+  // rows that arrived, in the order a tool wants them (App Builder sorts them as the app last did)
+  arranged(name, rows) { return rows; }
   tableChange(name, fn) { fn(this.tableOf(name)); this.hooks.onWrite?.(name); this.changed(name); }
   // positions count from 0: the first row is row 0, the last is row count - 1
   checkRow(t, i, name) { checkPosition(t, i, name, 'row'); }

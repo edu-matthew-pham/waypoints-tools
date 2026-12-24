@@ -46,7 +46,7 @@ test('core/ imports nothing outside core/, event-core/ and the top-level shared/
 
 test('the player needs only core/, event-core/, shared components and the stage (ui/), not the editor or levels', () => {
   const used = [...reach(join(SRC, 'player.js'))].map(rel).filter((f) => f !== 'player.js');
-  for (const f of used) assert.ok(/^(core|event-core|tools-shared|ui|shared)\//.test(f), `player.js reaches ${f}`);
+  for (const f of used) assert.ok(f === 'online-loader.js' || /^(core|event-core|tools-shared|ui|shared)\//.test(f), `player.js reaches ${f}`);
   assert.ok(used.includes('ui/stage.js') && used.includes('core/runtime.js') && used.includes('event-core/runtime.js'));
   assert.ok(!used.includes('ui/event-sheet.js'), 'the player should not pull in the event sheet editor');
 });

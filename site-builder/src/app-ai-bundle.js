@@ -3,7 +3,7 @@
 import { buildCreatePrompt, extractEmbedBlocks, formatErrorsForAi, formatProblemsForAi, attachEmbedPages } from '../../app-builder/src/core/ai-prompt.js';
 import { readEventText } from '../../app-builder/src/core/event-text-read.js';
 import { tryApp, problemsIn, saysTried } from '../../app-builder/src/core/try-app.js';
-import { EXTENSION_LIST, useExtensions } from '../../app-builder/src/core/extensions.js';
+import { AI_EXTENSIONS, useExtensions } from '../../app-builder/src/core/extensions.js';
 import { DEVICES } from '../../app-builder/src/core/project.js';
 import { VERSION } from '../../app-builder/src/version.js';
 
@@ -119,7 +119,7 @@ export function readApp(rawText) {
 export const appAi = {
   version: VERSION,
   devices: DEVICES,
-  allExtensions: EXTENSION_LIST.map((e) => e.id),
+  allExtensions: AI_EXTENSIONS.map((e) => e.id),
   buildCreatePrompt,
   formatErrorsForAi,
   formatProblemsForAi,

@@ -20,7 +20,12 @@ import { S, screen, hooks, showAllScreens, showFunctions } from '../state.js';
 import { allScreensEvents } from '../core/shared.js';
 import { hasExtension } from '../core/extensions.js';
 import { validateHead } from '../core/pattern-model.js';
-import { nowText, liveTable } from '../run-engine.js';
+import { nowText, liveTable, rememberStore } from '../run-engine.js';
+import { openOnlineSetup } from '../ui/online-setup.js';
+import { useSource, isOnline, isConnected } from '../core/online-source.js';
+import { forgetCopies } from '../online-loader.js';
+import { newEvent } from '../core/project.js';
+import { allEvents } from '../../../event-core/events.js';
 
 function addRow(placeholder, onAdd, withValue) {
   const key = placeholder.toLowerCase().replace(/[^a-z]+/g, '-');
@@ -446,6 +451,47 @@ function listSection() {
 let renamingField = null; // `${table}.${field}` being renamed
 const jsonOpen = new Set();  // tables whose JSON view is open
 
+// "Rows come from": the app, or a Google Sheet (the Online data extension, core/online-source.js)
+function rowsFrom(v) {
+  const online = isOnline(v), ready = isConnected(v), name = v.name;
+  const setUp = () => openOnlineSetup({ table: v, onDone: (chosen) => {
+    const t = S.project.variables.find((x) => x.name === name);
+    if (!t) return;
+    useSource(t, chosen);
+    const added = chosen.form ? formButton(name, chosen.form.label) : '';
+    hooks.commit(); // the sheet, its fields and the button: one step for Undo
+    hooks.notify(`${name} now reads its rows from the sheet.${added ? ` Added a “${added}” button to this screen.` : ''}`);
+  } });
+  const pick = h('select', { class: 'ctl', 'data-ab': `rows-from:${name}`, onchange: () => {
+    if (pick.value === 'sheet') { pick.value = 'app'; setUp(); return; } // nothing changes until setup is finished
+    forgetCopies({ variables: [v] }, rememberStore());
+    delete v.source; hooks.commit();
+    hooks.notify(`${name} keeps its own rows again. Undo goes back to the sheet.`);
+  } }, h('option', { value: 'app', selected: !online }, 'This app'), h('option', { value: 'sheet', selected: online }, 'A Google Sheet'));
+  return h('div', { class: 'rows-from' },
+    h('label', {}, 'Rows come from ', pick),
+    online ? h('div', { class: 'rows-from-btns' },
+      h('button', { class: 'btn small' + (ready ? '' : ' primary'), type: 'button', 'data-ab': `online-setup:${name}`, onclick: setUp }, 'Set up…'),
+      ready ? h('a', { class: 'btn small', href: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(v.source.id)}/edit${v.source.gid ? '#gid=' + encodeURIComponent(v.source.gid) : ''}`, target: '_blank', rel: 'noopener noreferrer' }, 'Open the sheet') : null) : null,
+    h('p', { class: 'muted small' }, online ? 'Everyone sees the same rows. Your app can read them but not change them.' : 'Each person has their own rows, kept in their browser if you turn on Remember.'),
+    online && !ready ? h('p', { class: 'online-warn small' }, 'No sheet is connected yet, so the app shows the example rows.') : null,
+    ready ? h('p', { class: 'online-warn small' }, 'Anyone who uses your app can open the whole spreadsheet, every tab and column.') : null);
+}
+// The button step 3 of setup offers: made once, on the screen being edited. Later setups change its words. -> its words, if it was made
+function formButton(table, label) {
+  for (const s of S.project.screens) for (const ev of allEvents(s.events)) {
+    if (!(ev.actions || []).some((a) => a.type === 'openForm' && a.table === table)) continue;
+    const made = s.objects.find((o) => o.kind === 'button' && o.name === (ev.conds || []).find((c) => c.type === 'onClicked')?.target);
+    if (made) made.instances[0].text = label;
+    return '';
+  }
+  const s = screen(), { obj, inst } = addObject(s, 'button', sizeOf(S.project, s));
+  inst.text = label;
+  inst.w = Math.max(inst.w, Math.min(320, 40 + label.length * 9)); inst.x = Math.round((sizeOf(S.project, s).w - inst.w) / 2);
+  s.events.push(newEvent({ conds: [{ type: 'onClicked', target: obj.name }], actions: [{ type: 'openForm', table }] }));
+  return label;
+}
+
 function tableSection() {
   const used = usedNames;
   const blocks = S.project.variables.filter(isTable).map((v) => {
@@ -471,7 +517,7 @@ function tableSection() {
               hooks.notify(`${f.name} now names a row of ${t.name} (by its ${t.table.fields[0]?.name ?? 'first field'}).`);
             } })) : []),
           fi > 0 ? { label: 'Move left', fn: () => { fields.splice(fi - 1, 0, fields.splice(fi, 1)[0]); hooks.commit(); } } : null,
-          fields.length > 1 ? { label: 'Delete field', danger: true, fn: () => { fields.splice(fi, 1); for (const r of v.value) delete r[f.name]; hooks.commit(); } } : null,
+          fields.length > 1 ? { label: 'Delete field', danger: true, fn: () => { fields.splice(fi, 1); for (const r of v.value) delete r[f.name]; if (v.source?.columns) delete v.source.columns[f.name]; hooks.commit(); } } : null,
         ] }); } }, f.name, h('small', { class: 'ftype' }, f.type === 'number' ? ' 123' : f.type === 'list' ? ' [ ]' : f.type === 'link' ? ` → ${f.to}` : f.type === 'picture' ? ' 🖼' : f.type === 'sound' ? ' 🔊' : ' abc')));
     };
     const cellInput = (r, ri, f) => (f.type === 'link' ? linkCell(r, ri, f) : f.type === 'picture' ? pictureCell(r, ri, f) : f.type === 'sound' ? soundCell(r, ri, f) : textCell(r, ri, f));
@@ -558,18 +604,20 @@ function tableSection() {
         renamingVar === v.name
           ? renameInput({ value: v.name, label: 'Table name', notify: hooks.notify, taken: used(),
             onDone: () => { renamingVar = null; hooks.refresh(); },
-            onSave: (nv) => { renameVariable(S.project, v.name, nv); renamingVar = null; hooks.commit(); } })
+            onSave: (nv) => { forgetCopies({ variables: [v] }, rememberStore()); renameVariable(S.project, v.name, nv); renamingVar = null; hooks.commit(); } })
           : h('button', { class: 'vname link-name', type: 'button', title: 'Click to rename (events are updated too)', onclick: () => { renamingVar = v.name; hooks.refresh(); } }, v.name),
-        h('span', { class: 'muted start-count' }, `${v.value.length} row${v.value.length === 1 ? '' : 's'} at start`),
+        h('span', { class: 'muted start-count' }, isOnline(v) ? `${v.value.length} example row${v.value.length === 1 ? '' : 's'}` : `${v.value.length} row${v.value.length === 1 ? '' : 's'} at start`),
         h('span', { class: 'now', 'data-now': v.name }, nowText(v.name)),
-        rememberBtn(v),
+        isOnline(v) ? null : rememberBtn(v), // the last copy does that job
         h('button', { class: 'icon danger', title: 'Delete table', onclick: () => {
+          forgetCopies({ variables: [v] }, rememberStore());
           const links = linksTo(S.project, v.name).filter((l) => l.table !== v);
           unlinkTable(S.project, v.name);
           S.project.variables = S.project.variables.filter((x) => x !== v); hooks.commit();
           if (links.length) hooks.notify(`${links.map((l) => `${l.table.name}.${l.field.name}`).join(', ')} no longer link${links.length === 1 ? 's' : ''} anywhere (now plain text).`);
         } }, '×')),
-      h('div', { class: 'start-head' }, 'Starting rows (edit)'),
+      hasExtension(S.project, 'online') || isOnline(v) ? rowsFrom(v) : null,
+      h('div', { class: 'start-head' }, isOnline(v) ? 'Example rows (edit), for designing and tests' : 'Starting rows (edit)'),
       grid,
       h('div', { class: 'tbl-tools' }, addRowBtn, pasteBtn, madeUpBtn, jsonBtn),
       jsonOpen.has(v.name) ? jsonView(v) : null,

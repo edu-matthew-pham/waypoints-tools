@@ -12,6 +12,8 @@ import { nameProblem } from './rename.js';
 
 export const MAX_ROWS = 1000;
 export const isOnline = (v) => !!v?.table && !!v.source?.kind;
+// Which sheet is known too. An app written by an AI only says "from a Google Sheet" (event-text.js): the maker connects it.
+export const isConnected = (v) => isOnline(v) && !!v.source.id;
 
 // Something that stopped the rows arriving. code: link, missing, unreachable, folder, busy, notdata, empty, answers, emails, twice,
 // heading. message: what the maker reads.
@@ -183,3 +185,24 @@ export function useSource(table, { sheet, chosen, form = null, prototype = false
   table.source = { kind: 'google-sheet', ...sheet, columns: Object.fromEntries(chosen.map((c) => [c.name, c.heading])), ...(form ? { form } : {}), ...(prototype ? { prototype: true } : {}) };
   delete table.remember;
 }
+
+// ---------- an app on its way in or out ----------
+// An app read from text says which tables come from a sheet, but not which sheet: the address stays out of AI chats. The
+// open app's table of the same name gives it back. -> { kept, missing }: the names of each
+export function keepSources(project, open) {
+  const kept = [], missing = [], same = !!open && project.name === open.name; // an AI's changed copy of this app, even if it left the words out
+  for (const v of project.variables) {
+    if (!v.table || isConnected(v) || !(isOnline(v) || same)) continue;
+    const from = open?.variables.find((x) => x.name === v.name && isConnected(x));
+    if (!from) { if (isOnline(v)) missing.push(v.name); continue; }
+    v.source = structuredClone(from.source);
+    for (const f of Object.keys(v.source.columns)) if (!v.table.fields.some((x) => x.name === f)) delete v.source.columns[f];
+    delete v.remember; kept.push(v.name);
+  }
+  return { kept, missing };
+}
+const changeOnline = (project, change) => (project.variables.some(isConnected) ? { ...project, variables: project.variables.map((v) => (isConnected(v) ? change(v) : v)) } : project);
+// For a play link: no example rows, so an older copy of App Builder can't show them as real
+export const withoutExamples = (project) => changeOnline(project, (v) => ({ ...v, value: [] }));
+// For a problem report: no sheet or form address
+export const withoutAddresses = (project) => changeOnline(project, (v) => ({ ...v, source: { kind: v.source.kind } }));

@@ -4,7 +4,7 @@
 import { h } from './dom.js';
 import { modal } from './sheet-dialogs.js';
 import { DEVICES, THEMES } from '../core/project.js';
-import { EXTENSION_LIST, enabledExtensions } from '../core/extensions.js';
+import { AI_EXTENSIONS, enabledExtensions } from '../core/extensions.js';
 import { buildCreatePrompt } from '../core/ai-prompt.js';
 import { VERSION } from '../version.js';
 import { buildPastePanel } from './paste-text.js';
@@ -16,7 +16,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
   let closeFn = null;
 
   const hasCurrent = !!(project && (project.screens?.some((s) => s.objects?.length || s.events?.length) || project.variables?.length));
-  const selectedExts = new Set(EXTENSION_LIST.map((e) => e.id)); // all of them: the AI uses one only when the idea needs it
+  const selectedExts = new Set(AI_EXTENSIONS.map((e) => e.id)); // all of them: the AI uses one only when the idea needs it
 
   // --- learning note banner ---
   const banner = h('div', { class: 'ai-note', role: 'note' },
@@ -47,7 +47,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
   const themeSel = h('select', { class: 'ctl', 'data-ab': 'ai-theme', 'aria-label': 'Theme' },
     Object.entries(THEMES).map(([k, v]) => h('option', { value: k, selected: (project?.theme || 'light') === k }, v.label)));
 
-  const extChecks = EXTENSION_LIST.map((ext) => {
+  const extChecks = AI_EXTENSIONS.map((ext) => {
     const cb = h('input', { type: 'checkbox', checked: selectedExts.has(ext.id), 'data-ab': `ai-ext:${ext.id}` });
     cb.addEventListener('change', () => { if (cb.checked) selectedExts.add(ext.id); else selectedExts.delete(ext.id); updatePreview(); });
     return h('label', { class: 'ai-check', title: ext.summary }, cb, ' ', ext.name);
@@ -134,7 +134,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
         h('a', { href: 'https://github.com/edu-matthew-pham/waypoints-tools/blob/main/app-builder/README.md#browser-agent-api', target: '_blank', rel: 'noopener' }, 'API reference')))));
 
   // --- paste tab ---
-  const paste = buildPastePanel({ onMake, onDone: () => closeFn?.(), keepExtensions: enabledExtensions(project) });
+  const paste = buildPastePanel({ onMake, onDone: () => closeFn?.(), keepExtensions: enabledExtensions(project), open: project });
   const pastePanel = h('div', { class: 'ai-panel', hidden: true },
     h('p', { class: 'muted small' }, 'Paste the whole reply from your AI chat. App Builder reads the Event Text and any named HTML Embed blocks. Press Read it to check, then Make the app. Your current app goes into Recent.'),
     paste.box, paste.out);

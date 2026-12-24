@@ -10,10 +10,11 @@
 //   loaded    these are the sheet's rows, read at `at`. more: the sheet has more than MAX_ROWS
 //   old       couldn't get them: these are the last copy, read at `at`
 //   none      couldn't get them, and there's no copy
-//   example   this page can't ask (a folder, a sealed frame): the example rows
-import { isOnline, sheetAddress, readAnswer, rowsFor, OnlineProblem, MAX_ROWS } from './core/online-source.js';
+//   example   the example rows. why: 'page' (a folder or a sealed frame can't ask), 'unset' (no sheet connected yet) or 'tests'
+import { isOnline, isConnected, sheetAddress, readAnswer, rowsFor, OnlineProblem, MAX_ROWS } from './core/online-source.js';
 
 export const WAIT = 10000;
+export const GAP = 5000; // an event can't ask Google more often than this ("Every tick: Refresh Fixtures"); a person's own press always asks
 
 // Google Sheets answers a page on a website, not one opened from a file or in a sealed frame (their origin is "null").
 export const canAsk = (where = globalThis) => /^https?:$/.test(where.location?.protocol ?? '') && where.origin !== 'null';
@@ -45,31 +46,38 @@ const copyKey = (v) => JSON.stringify([v.source.kind, v.source.id, v.source.gid 
 
 export class OnlineData {
   // store: { load, save } (player.js localStore), or a function giving one. ask: is this a page that can? (canAsk)
-  constructor({ store = null, onState, fetch, wait = WAIT, ask = canAsk, now = () => Date.now() } = {}) {
+  // examples: always the example rows (the Tests tab)
+  constructor({ store = null, onState, fetch, wait = WAIT, ask = canAsk, now = () => Date.now(), examples = false } = {}) {
     this.getStore = typeof store === 'function' ? store : () => store;
-    Object.assign(this, { onState, fetch, wait, ask, now });
+    Object.assign(this, { onState, fetch, wait, ask: examples ? () => false : ask, now, examples });
     this.run = null;
   }
   // The project to run: online tables start empty, so example rows never look real. Where the page can't ask, it's as it was.
   prepare(project) {
-    if (!project.variables.some(isOnline) || !this.ask()) return project;
-    return { ...project, variables: project.variables.map((v) => (isOnline(v) ? { ...v, value: [] } : v)) };
+    if (!project.variables.some(isConnected) || !this.ask()) return project;
+    return { ...project, variables: project.variables.map((v) => (isConnected(v) ? { ...v, value: [] } : v)) };
   }
   // Call once the app has started
   begin(rt, project) {
     this.stop();
     const tables = new Map(project.variables.filter(isOnline).map((v) => [v.name, v]));
     if (!tables.size) return;
-    this.run = { rt, tables, states: new Map(), asking: new Map(), store: this.getStore(), stop: new AbortController() };
-    for (const name of tables.keys()) if (this.ask()) this.refresh(name); else this.#say(this.run, name, { phase: 'example' });
+    this.run = { rt, tables, states: new Map(), asking: new Map(), asked: new Map(), store: this.getStore(), stop: new AbortController() };
+    for (const [name, v] of tables) {
+      if (isConnected(v) && this.ask()) { this.refresh(name); continue; }
+      this.#say(this.run, name, { phase: 'example', why: this.examples ? 'tests' : isConnected(v) ? 'page' : 'unset', empty: !v.value.length });
+      rt.loadRows(name, v.value); // so "has loaded" runs here too
+    }
   }
   stop() { this.run?.stop.abort(); this.run = null; }
   state(name) { return this.run?.states.get(name) ?? null; }
 
-  // Ask again. Pressed twice, it asks once. Resolves when it's settled.
-  refresh(name) {
+  // Ask again. Pressed twice, it asks once. byEvent: an action did it, not a person pressing Refresh. Resolves when it's settled.
+  refresh(name, { byEvent = false } = {}) {
     const run = this.run, v = run?.tables.get(name);
-    if (!v || !this.ask()) return Promise.resolve();
+    if (!v || !isConnected(v) || !this.ask()) return Promise.resolve();
+    if (byEvent && this.now() - (run.asked.get(name) ?? -Infinity) < GAP) return run.asking.get(name) ?? Promise.resolve();
+    run.asked.set(name, this.now());
     if (!run.asking.has(name)) run.asking.set(name, this.#get(run, v).finally(() => run.asking.delete(name)));
     return run.asking.get(name);
   }
@@ -94,6 +102,18 @@ export class OnlineData {
       if (copy) run.rt.loadRows(v.name, copy.rows);
     }
   }
+  // What the app shows with a table's rows (ui/stage.js draws it): the state in words, and a button to ask again
+  view(name) {
+    const s = this.state(name), v = this.run?.tables.get(name);
+    if (!s) return null;
+    return { table: name, text: stateText(name, s), note: v.source.prototype ? 'This is a test with made-up rows.' : '', warn: s.phase === 'old' || s.phase === 'none', busy: s.phase === 'loading',
+      button: s.phase === 'example' ? '' : s.phase === 'old' || s.phase === 'none' ? 'Try again' : 'Refresh', settled: s.phase === 'loaded' || s.phase === 'example' };
+  }
+  // What went wrong, for the person making the app (the people using it get stateText)
+  problems() {
+    return [...(this.run?.states || [])].filter(([, s]) => s.problem || s.why === 'unset')
+      .map(([name, s]) => `${name}: ${s.problem?.message ?? 'No Google Sheet is connected yet. Choose Set up beside the table.'}`);
+  }
   #copy(run, v) {
     let c;
     try { c = run.store?.load(copyName(v.name)); } catch { return null; }
@@ -114,7 +134,8 @@ export function stateText(table, s, time = (at) => clockText(at)) {
   if (s.phase === 'loaded') return `Updated ${time(s.at)}` + (s.more ? `. Only the first ${MAX_ROWS.toLocaleString('en')} rows are used.` : '');
   if (s.phase === 'old') return `These may be out of date. They’re from ${time(s.at)}.`;
   if (s.phase === 'none') return `Couldn’t get the ${what}. You may be offline, or this network may block Google Sheets.`;
-  return 'These are example rows. The real ones load when the app is on a website.';
+  if (s.why === 'page') return s.empty ? `The ${what} load when the app is on a website.` : 'These are example rows. The real ones load when the app is on a website.';
+  return 'These are example rows.';
 }
 // "3:40 pm" today, "Tue 22 Dec, 3:40 pm" another day
 export function clockText(at, now = Date.now()) {

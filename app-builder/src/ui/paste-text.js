@@ -10,6 +10,7 @@ import { readEventText, applyFixes } from '../core/event-text-read.js';
 import { extractEmbedBlocks, formatErrorsForAi, formatProblemsForAi, attachEmbedPages } from '../core/ai-prompt.js';
 import { problemsIn, saysTried, tryApp } from '../core/try-app.js';
 import { useExtensions } from '../core/extensions.js';
+import { keepSources } from '../core/online-source.js';
 import { copyText } from './event-text-view.js';
 
 const listed = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
@@ -18,7 +19,8 @@ function events(list) { let n = 0; for (const e of list || []) if (e.comment == 
 
 // Shared paste-and-validate panel reused by both openPasteText and the Create with AI dialog.
 // keepExtensions: from an AI, only the extensions its app uses are turned on, beside these (the open app's). null: also any the text names
-export function buildPastePanel({ onMake, onDone, keepExtensions = null }) {
+// open: the open app. A table "(from a Google Sheet)" with the same name as one of its tables keeps that sheet
+export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = null }) {
   let read = null, problems = [];
   let extractedEmbeds = [];
   let parsedText = '';
@@ -57,6 +59,7 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null }) {
       const evs = project.screens.reduce((n, s) => n + events(s.events), events(project.allScreens.events)) + project.functions.reduce((n, f) => n + events(f.events), 0);
       const embedNote = embeds.length ? ` and ${count(embeds.length, 'embedded HTML page')}` : '';
       attachEmbedPages(project, embeds);
+      const sheets = keepSources(project, open);
       const uses = useExtensions(project, keepExtensions || project.extensions || []);
       const tried = tryApp(project);
       problems = problemsIn(tried, read);
@@ -65,6 +68,8 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null }) {
         parts.push(h('p', { class: 'paste-bad' }, `It reads, but ${problems.length === 1 ? 'something isn’t' : `${problems.length} things aren’t`} right yet. Fix ${problems.length === 1 ? 'it' : 'them'} in the box (or copy the errors back to your AI chat) and press Read it again.`),
           h('ul', { class: 'paste-list' }, ...problems.map((p) => { const message = p.did ? `When ${p.did}: ${p.message}` : p.message; return p.line ? line('bad', { ...p, message }) : h('li', { class: 'bad' }, message); })));
       } else parts.push(h('p', { class: 'paste-ok' }, `Ready: ${what}`), h('p', { class: 'muted', 'data-ab': 'paste-tried' }, saysTried(tried)));
+      if (sheets.kept.length) parts.push(h('p', { class: 'muted', 'data-ab': 'paste-sheets' }, `${listed(sheets.kept)} still read${sheets.kept.length === 1 ? 's' : ''} the Google Sheet you connected.`));
+      if (sheets.missing.length) parts.push(h('p', { class: 'muted', 'data-ab': 'paste-sheets' }, `${listed(sheets.missing)} read${sheets.missing.length === 1 ? 's' : ''} a Google Sheet, but none is connected yet. Make the app, then choose Set up beside the table.`));
       if (uses.length) parts.push(h('p', { class: 'muted', 'data-ab': 'paste-extensions' }, `It uses ${listed(uses)}, so ${uses.length === 1 ? 'that extension is' : 'those extensions are'} turned on.`));
     }
     if (notes.length) {
@@ -109,9 +114,9 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null }) {
   };
 }
 
-export function openPasteText({ onMake }) {
+export function openPasteText({ onMake, open = null }) {
   let closeFn = null;
-  const panel = buildPastePanel({ onMake, onDone: () => closeFn?.() });
+  const panel = buildPastePanel({ onMake, open, onDone: () => closeFn?.() });
   const { close } = modal('New app from event text', [
     h('p', { class: 'muted' }, 'Paste an app written as event text: from the Text view, a lesson or an AI chat. It becomes a new app, and the one you have now goes into Recent.'),
     panel.box, panel.out,
