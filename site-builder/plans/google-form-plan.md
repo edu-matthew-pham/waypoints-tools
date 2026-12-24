@@ -3,7 +3,9 @@
 > People fill in the form on the website. The answers arrive in the maker's own Google Sheet, which visitors can't see.
 
 ## Where it's up to
-**25 Dec 2026** · **It works with a real form, and the answers reach its sheet** (see **Results so far**). **Waiting for Matthew:** the sheet's address, and the three copies (steps in **Setting up the test**). The mock-up comes after the real test. **No build is approved.**
+**25 Dec 2026** · **It works with a real form, and the answers reach its private sheet** (**Results so far**). The mock-up is ready (**The mock-up**). **No build is approved.**
+**Waiting for Matthew:** what a finished website's form does when nothing is connected, then what he thinks of the mock-up.
+**Not tested yet:** collected emails, Limit to 1 response, a school account's form, a school network, Safari and iPads.
 
 **Direction (Matthew, 25 Dec)** · Google Forms and Sheets come first. Only the person who made the site can see the sheet. He has something working with Vercel too,
 which may be a later option.
@@ -96,6 +98,7 @@ refused ones left no row.
 | A dropdown or tick box choice the form doesn't have | **Not saved** (error 400). The visitor lands on Google's own form, which says "The question has changed. Please review your response." |
 | An extra question the form doesn't have | Accepted. The visitor isn't told anything was extra |
 | The answers summary, asked for signed out | Refused |
+| The sheet, opened signed out by its normal address and four ways to read or download it | Refused every time (error 401) |
 | The form's editing address, opened signed out | Sent to the public form instead |
 
 **After a mistake,** Google's page carries the visitor's answers with it, so its boxes should be filled in. Not seen yet: Google's styles and scripts were blocked where this ran.
@@ -112,6 +115,43 @@ picked, such as `Thursday`, so those need matching by option or by order. The Em
   ([Choose where to save form responses](https://support.google.com/docs/answer/2917686?hl=en)).
 - **View results summary** lets anyone who can respond see the answers, so it has to be off. On one of our own forms, someone signed out who asked for the summary was refused.
 - **Matching needs the pre-filled link.** Test tools can read a form's questions from its public page, but a website isn't allowed to.
+
+## The mock-up (25 Dec 2026)
+In `google-form-mockup/`: the real Site Builder, with the new settings put in as it's built. Nothing in `src/` changed. Everything here is suggested, not agreed.
+`node plans/google-form-mockup/build.mjs <page.html>` makes it, and `shots.mjs` clicks through it, checks it and takes the pictures.
+
+| Picture | What it shows |
+|---|---|
+| [1](google-form-mockup/1-nowhere.jpg) | **Where answers go**, starting at **Nowhere (pretend)** |
+| [2](google-form-mockup/2-wrong-link.jpg) | The setup window, with the wrong link pasted. It says what to press next. Short links, editing links and links with no answers have their own messages |
+| [3](google-form-mockup/3-one-does-not-match.jpg) | Matching by name, with one that doesn't. Pick the question from the list, or leave it out |
+| [4](google-form-mockup/4-connected.jpg) | Connected |
+| [5](google-form-mockup/5-added-later.jpg) | A field added later: it says the answers won't be sent, and what to do |
+| [6](google-form-mockup/6-preview.jpg) | Preview pretends, and says what Google would get and what the visitor would see |
+| [7](google-form-mockup/7-not-connected.jpg) | A finished website with nothing connected (suggested) |
+| [8](google-form-mockup/8-shared-link.jpg) | A shared link pretends too, and says the finished website uses a Google Form |
+
+**Why it's like this**
+- **A field is tied to its question by Google's id,** so renaming it on the page doesn't break anything.
+- **A field with no question has no `name` in the code,** so the browser leaves it out, and a comment in the code says why.
+- **A question the page doesn't have** is mentioned, because if it's Required, Google saves nothing at all.
+- **Send a test answer** (a pretend button for now) would open Google in a new tab. Site Builder can't see a form's settings or read its reply, so this is how a maker finds a sign-in or Required problem.
+- **An Email field also matches an answer that's an email address,** in case Google won't take the word `Email` there.
+- **Only three kinds of field exist** (short, email, long), so dropdowns and tick boxes don't need matching yet.
+- **Nothing connected:** `method="dialog"` makes Send do nothing, so no answers go in the address even with scripts off. One short `onsubmit` shows the message. Tried in Chromium only.
+
+**For whoever builds it**
+- Opening a file or a shared link drops any setting it doesn't know, so `cleanFormProps` in `src/core/tree.js` must let these through. Accept only a form id and `entry.` numbers, never a whole address,
+  so a file can't send answers somewhere else. That needs a new saved format version.
+- **A copy of a connected site still sends to the first maker's form.** That's right for a teacher's starter, but a surprise for anyone else, so say it when a copy is opened. *To design.*
+- The settings' **Classes** line shows the whole `<form …>` tag, which gets long.
+
+## How App Builder could use it (suggested, not designed)
+- **An action:** *Send answers to a Google Form*, with a field chosen for each question. Off by default and for adults, like Online data.
+- **The difference:** an app stays on its own screen, so it sends in the background and can't read Google's reply. It can say "Sent", never "Saved". The shared rows test has the same limit. A site's form
+  leaves the page, so the visitor sees Google's real answer.
+- **For `shared/`:** reading the pre-filled link with its messages, matching names to questions, the check on ids, and the address to send to. That's `google-link.js` here, and `rows.js` in the shared rows test has a
+  similar reader. The windows stay separate, as each tool has its own.
 
 ## Later, not now
 - **Another place to send answers,** such as a small Vercel function that sends an email. It needs a server and a secret kept there, so the maker has to look after it.
