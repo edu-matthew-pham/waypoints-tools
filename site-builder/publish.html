@@ -34,19 +34,19 @@
   </section>
 
   <section aria-labelledby="cloudflare">
-    <h2 id="cloudflare">Put it online with Cloudflare Pages</h2>
-    <p>We suggest Cloudflare Pages because it takes the export as it is. Cloudflare says visits to ordinary pages and pictures are free and unlimited.</p>
-    <p class="muted"><strong>Not tried yet.</strong> These steps come from Cloudflare’s instructions, so a button may look different.</p>
+    <h2 id="cloudflare">Put it online with Cloudflare</h2>
+    <p>We suggest Cloudflare because it takes the export as it is. Cloudflare says visits to ordinary pages and pictures are free and unlimited.</p>
     <ol>
       <li><a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">Make a Cloudflare account</a> and sign in.</li>
-      <li>Open <strong>Workers &amp; Pages</strong> and choose <strong>Create application</strong>.</li>
-      <li>Look near the bottom for a link to <strong>Pages</strong>. It may say <strong>Get started</strong> or <strong>Continue to Pages</strong>. Then choose <strong>Drag and drop your files</strong>.</li>
-      <li>Type a project name. If it’s free, <code>night-sky-club</code> gives you <code>night-sky-club.pages.dev</code>. Choose carefully: to change this address, you’d have to start a new project.</li>
-      <li>Drag in the file ending in <code>-website.zip</code>.</li>
-      <li>Choose <strong>Deploy site</strong>, and <strong>Save and Deploy</strong> if you see it. “Deploy” means put it online.</li>
+      <li>Open <strong>Workers &amp; Pages</strong>. If you can’t see it in the menu, type <code>workers</code> in the search box.</li>
+      <li>Choose <strong>Create application › Upload your static files</strong>.</li>
+      <li>Drag in the file ending in <code>-website.zip</code>. You’ll see a list of what’s inside, with <code>index.html</code> near the top.</li>
+      <li>Under <strong>Worker name</strong>, type a name for your site. It starts your web address, such as <code>night-sky-club.your-account.workers.dev</code>. The middle part comes from your account and everyone can see it. If it’s your own name and you’d rather it wasn’t, look for <strong>Change</strong> beside <strong>Your subdomain</strong> on the <strong>Workers &amp; Pages</strong> page.</li>
+      <li>Choose <strong>Deploy</strong>, which means put it online.</li>
       <li>Open your new address on a phone and try every link.</li>
     </ol>
     <p><strong>Is it for a business?</strong> Cloudflare’s terms aren’t clear about using the free plan for one. Read <a href="https://www.cloudflare.com/terms/" target="_blank" rel="noopener">the terms</a> or ask Cloudflare first.</p>
+    <p class="muted"><strong>Not tried yet:</strong> changing the middle part of the address.</p>
   </section>
 
   <section aria-labelledby="netlify">
@@ -70,7 +70,7 @@
       <li>Make your changes, <strong>Save</strong>, then <strong>Export website</strong> again.</li>
       <li>Upload the new export to the <em>same</em> project, so the address stays the same.
         <ul>
-          <li><strong>Cloudflare Pages:</strong> open the project and choose <strong>Create a new deployment</strong>, then <strong>Production</strong>.</li>
+          <li><strong>Cloudflare:</strong> open the project, choose <strong>New deployment</strong> and drag in the whole zip.</li>
           <li><strong>Netlify:</strong> unzip it, then drag the folder onto the project’s <strong>Deploys</strong> page.</li>
         </ul>
       </li>
@@ -91,14 +91,14 @@
   <section aria-labelledby="address">
     <h2 id="address">Your own web address <span class="muted time">(optional)</span></h2>
     <p>The free address works well. One of your own, such as <code>www.nightskyclub.example</code>, often costs tens of dollars a year. It varies with the ending and the seller, so check the renewal price too.</p>
-    <p>On Cloudflare Pages, open the project and choose <strong>Custom domains › Set up a custom domain</strong>. An address starting with <code>www</code> is easier to set up. If the name already runs a website or email, get help first.</p>
+    <p>On Cloudflare, open the project and choose <strong>Settings › Domains &amp; Routes › Add › Custom Domain</strong>. Cloudflare has to manage the name, so it’s simplest to buy it there. If you already have a name that runs a website or email, get help before moving it.</p>
     <p class="muted"><strong>Not tried yet.</strong></p>
   </section>
 
   <section aria-labelledby="down">
     <h2 id="down">Take your site down</h2>
     <ul>
-      <li><strong>Cloudflare Pages:</strong> open the project and choose <strong>Settings › General › Delete project</strong>. If it has its own web address, delete that address’s CNAME record first.</li>
+      <li><strong>Cloudflare:</strong> open the project, go to <strong>Settings</strong> and look for the option to delete it.</li>
       <li><strong>Netlify:</strong> open <strong>Project configuration</strong>, find <strong>Danger zone</strong> and choose <strong>Disable project</strong>.</li>
     </ul>
     <p>Check in a private window that it’s gone. Other people may still have copies.</p>
