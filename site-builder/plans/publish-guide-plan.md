@@ -1,8 +1,8 @@
 # Put your site online: plan for one page
 
 ## Where it's up to (24 Dec 2026)
-**Waiting for Matthew:** can the page go live on `main`? `site-builder/publish.html` is written, on the
-branch `site-builder-publish-guide`. It isn't on `main` and nothing links to it.
+**Written, and Matthew agreed on 24 December 2026 to put it live.** The page is `site-builder/publish.html`. Nothing links to it yet: the links from the teachers'
+page and from **Export** are the next step.
 
 - **Tried by Matthew, 24 December 2026:** the first upload to Cloudflare works. He dragged in the export zip as it was, and the site opened.
   Changing it works too: he used **New deployment**, at the top right of the project, and the change showed at the same address.
@@ -13,6 +13,8 @@ branch `site-builder-publish-guide`. It isn't on `main` and nothing links to it.
 - **Upload, not Git:** the guide is for people with no Git. A short section for people who already use GitHub could come later.
 - **Not tried:** deleting the site, changing the account's part of the address, and everything else under "Not tried yet" except uploading
   and changing a site on Cloudflare. Matthew found **Settings › Danger zone › Delete Worker** but hasn't pressed it. Each has a label on the page.
+- **Embedded App Builder apps:** a small test app, exported in a site, ran and answered a tap in Cloudflare's own local test server (Wrangler). It hasn't been tried on the
+  real site.
 - **Checked:** the hosts' own websites on 24 December 2026 (some as copies saved earlier in December). The page fits at computer and phone widths in Chromium and
   loads only `teacher-pages.css`.
 - **Differs from the older draft:** no picture, and Vercel is one line, so it's one new file.
