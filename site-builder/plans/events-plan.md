@@ -4,13 +4,50 @@
 
 ## Where it's up to
 
-**Matthew’s choices before a build** · Does the trial justify a sheet alongside [Show more](show-more-part-plan.md)? Should Layout be the first set to offer it? I suggest Layout if learners need to connect separate parts or learn how events and CSS work together. For simple hints alone, ship Show more first.
+**24 Dec 2026** · Matthew asked for a mock-up of the Behaviour tab, planned by ChatGPT on Astra. See the brief below. **Mock-up and planning only. No build is approved.**
+
+**Decided (Matthew, 24 Dec)** · Events are a real building feature that people make on their own pages, not only something for lessons. **Show more** is one ready-made part, so it doesn't replace them. The mock-up covers both release 1 actions and doesn't wait for the trial.
+
+**Still open** · Which set offers it first. Layout is suggested, as Your CSS starts there too.
 
 **Agreed** · The rule is a starting point. Release 1 has two kinds of action, class changes and **Show or hide a section**, with keyboard, focus and screen reader support from the start. No “every tick”. Export readable JavaScript. Custom JavaScript is a separate job. Planning only.
 
 **Only if the trial shows a need** · The first extension to consider is **one simple page variable**, such as a counter. Also defer “has class” checks, changing text and tabs until there is evidence for each. Keep the engine’s variable support available. No counter or conditions in release 1.
 
 [Messages between a page and its apps](app-messages-plan.md) have a separate plan.
+
+## Brief for the mock-up (orchestrator, 24 Dec 2026)
+**For** ChatGPT on Astra. **Make** a mock-up Matthew can look at and judge, and bring this plan up to date. Don't change `src/`, `event-core/` or App Builder.
+
+**What the mock-up has to answer:** can someone who has made a page, but never an event, see how to make one, try it, and tell what it did?
+
+**Show these moments,** at 1366 × 768, with the real Site Builder around them:
+1. **Turning it on.** Options → Show Behaviour, and the empty tab beside Outline and Code.
+2. **Making the first event.** A Menu button that shows or hides a section of links, from **+ Add event** to **Save event**, including picking the section on the page.
+3. **The second action.** A button that highlights every beginner-friendly club card on a club page, including where the class and its CSS come from.
+4. **Trying it.** Pressing the button, and how the tab shows which event ran.
+5. **When something's missing.** The section an event uses has been deleted.
+
+A clickable mock-up is ideal for 2 and 4, and pictures are enough for the rest. Add one view at tablet width, 1180 × 820.
+
+**Look at App Builder first.** Its Events tab (`app-builder/src/ui/event-sheet.js`) is the reference for wording, colours, + Add event, picking and editing. Match it unless a web page needs something different, and list each difference with its reason.
+
+**Bring the plan up to date.** It was written before 0.50.0. Check it against the code on `main`, especially:
+- Saved projects are now format v14.
+- The CSS tools already show classes and what uses them, so reuse what fits.
+- **Create with text / AI** now covers CSS, apps and Show more. Say what it should do with a site that has events.
+- **Show more** is live, so the first example is now the Menu button, not a hint.
+- Site Builder's editor doesn't use `event-core/` yet. Say what connecting it involves.
+- The WebKit check (`site-builder-webkit-check`) changes how Escape works in Preview. Read it, as this plan uses Escape too.
+
+**Keep it small.** Release 1 is two actions and one trigger, as below. Put other ideas under later work.
+
+**How to work**
+- Work on a new branch, `site-builder-events-mockup`, from `main`. Push when you start, after each piece, and when you stop to ask something. Keep "Where it's up to" current.
+- Put the mock-up in `site-builder/plans/events-mockup/`.
+- Astra uses up its limit quickly, so skip the full test suite: nothing in the tool changes.
+
+**When it's ready,** give Matthew the mock-up, the list of differences from App Builder, and only the choices that are really his, one at a time, each with your suggestion. Then stop. The build gets its own brief and a cheaper model.
 
 ## Where the rule helps
 

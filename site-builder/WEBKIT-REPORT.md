@@ -2,7 +2,7 @@
 
 ## Where it's up to
 
-24 Dec 2026: rechecked the first four faults on 0.50.0 (main 3c68349), Playwright WebKit 27.2/2413 on Debian 13. All requested journeys checked. Seven focused WebKit tests pass locally in 22 seconds; 241 unit tests pass and the build is unchanged. Full branch CI passed (run 51558796733, 241 unit + 221 Chromium + 7 WebKit). Matthew approved fixing Escape in the embedded app. Fixed Escape without changing sandbox permissions; the regression test failed before the fix and passes after it in both desktop and touch WebKit. Local 241 unit and 7 WebKit tests pass; waiting for full branch CI again and Matthew’s merge approval. No merge.
+24 Dec 2026: rechecked the first four faults on 0.50.0 (main 3c68349), Playwright WebKit 27.2/2413 on Debian 13. All requested journeys checked. Seven focused WebKit tests pass locally in 22 seconds; 241 unit tests pass and the build is unchanged. Full branch CI passed (run 51558796733, 241 unit + 221 Chromium + 7 WebKit). Matthew approved fixing Escape in the embedded app. Fixed Escape without changing sandbox permissions; the regression test failed before the fix and passes after it in both desktop and touch WebKit. Local 241 unit and 7 WebKit tests pass; full branch CI passed (run 51570166343; 241 unit, 221 Chromium, 7 WebKit). Matthew approved merging. Main planning notes brought in, version 0.50.1 assigned; rebuilding and retesting the final release commit before merge.
 
 ## Follow-up: original faults
 
