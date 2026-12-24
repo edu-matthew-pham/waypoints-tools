@@ -3,8 +3,10 @@
 > A control changes the same CSS people can see and edit. It never keeps a separate copy, and never changes something without showing it.
 
 ## Where it's up to
-**25 Dec 2026** · Mock-up ready. **Waiting for Matthew: when someone changes just one card, should it get a name (a class) or a style on the card itself?** Two smaller choices follow, below.
+**25 Dec 2026** · Mock-up ready. **Waiting for Matthew: which sets of parts should show the controls?** One smaller choice follows, below.
 Mock-up and planning only. **No build is approved.**
+
+**Decided (Matthew, 25 Dec)** · **Just this card** gives the card a name (a class) and writes a rule for it. *Why:* the name can be reused, and all the CSS stays in one place. *Turned down:* a style on the card itself, which can't be reused and only fits Everything.
 
 **Agreed already** · Someone can write a rule, see what it does, and later use a visual tool to change that same rule ("How the two builders fit together" in `custom-css-plan.md`).
 Writing, scopes and **Why purple?** are live, as 0.45.0, 0.49.0 and 0.50.0.
@@ -63,8 +65,8 @@ Style changes the variables at the top of `style.css`. A control writes a rule a
 **Colour and text** has a link to Style.
 
 ## Choices for Matthew
-One at a time. The first is being asked now.
-1. **Just this card: a name, or a style on the card?** *Suggested: a name.* It costs one more idea to learn. A style on the card is quicker, but can't be reused and only fits Everything.
+One at a time. The second is being asked now.
+1. ~~Just this card: a name, or a style on the card?~~ A name. See *Where it's up to*.
 2. **Which sets show it?** *Suggested: Layout and Everything,* where Your CSS already is. The mock-up does this.
 3. **My components has its own Border buttons.** *Suggested: keep both for now.* The control wins if they disagree, which could puzzle someone, so watch for it in the trial.
 
