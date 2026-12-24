@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 25 Dec 2026, 12:36 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 25 Dec 2026, 12:39 am.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -54,7 +54,10 @@ Report a problem is included in releases 0.43.0 and 2.10.0.
   hard problems, as it uses up the limit quickly. Name the AI and model with each job.
 - **Waiting on Matthew, none urgent:** the shared rows test needs a real Google Form, its sheet and two devices; Google Forms and Sheets on the school network; a few minutes
   on a real iPad; sending the testers' page to testers.
-- **Suggested, not approved:** visual controls for CSS, building in shared rows, app messages, bigger apps in a page, and a guide for when a project outgrows App Builder.
+- **Direction agreed, no build started:** visual controls for CSS (they edit the same CSS people can see; "How the two builders fit together" in `plans/custom-css-plan.md`), and
+  bigger apps in a page (`plans/app-size-plan.md`). Each needs a mock-up first.
+- **Planned, waiting for Matthew:** messages between a page and its apps (`plans/app-messages-plan.md`). It builds on Behaviour, so it comes after that merges.
+- **Waiting for a test or the trial:** building in shared rows, and a guide for when a project outgrows App Builder.
 
 ## Loose ends
 - **Show more:** two in a row sit close together, which matters for FAQs. A small gap would help. Not urgent.
