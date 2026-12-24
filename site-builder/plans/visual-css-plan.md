@@ -3,12 +3,13 @@
 > A control changes the same CSS people can see and edit. It never keeps a separate copy, and never changes something without showing it.
 
 ## Where it's up to
-**25 Dec 2026** · Mock-up finished and all three choices made. **Next:** a build brief from the orchestrator, once Behaviour merges and Matthew approves a build.
+**25 Dec 2026** · Mock-up finished, and the plan now has one way of writing CSS. **Next:** a build brief from the orchestrator, once Behaviour merges and Matthew approves a build.
 Mock-up and planning only. **No build is approved.**
 
 **Decided (Matthew, 25 Dec)** · **Just this card** gives the card a name (a class) and writes a rule for it. *Why:* the name can be reused, and all the CSS stays in one place. *Turned down:* a style on the card itself, which can't be reused and only fits Everything.
 **Decided (Matthew, 25 Dec)** · The controls show in **Layout** and **Everything**. *Why:* that's where Your CSS starts, so people can see and edit what a control writes. *Turned down:* Everything only, and Components and up.
-**Decided (Matthew, 25 Dec)** · **My components keeps its own Surface, Align and Border buttons** for now, beside the controls. *Why:* nothing people use changes, and the trial can show if having both puzzles anyone. *Turned down:* hiding them once a part has its own rule.
+**Decided (Matthew, 25 Dec)** · **One way of writing CSS at every level, with the CSS itself introduced later.** My components' Surface, Align and Border buttons will write ordinary rules into Your CSS, like the controls. *Why:* otherwise learners
+almost learn a fake way that CSS works. *This replaces* "keep both for now", chosen earlier the same day. How is in *One way of writing CSS*, below, and is suggested.
 
 **Agreed already** · Someone can write a rule, see what it does, and later use a visual tool to change that same rule ("How the two builders fit together" in `custom-css-plan.md`).
 Writing, scopes and **Why purple?** are live, as 0.45.0, 0.49.0 and 0.50.0.
@@ -26,7 +27,7 @@ each moment and starts it afresh. It keeps nothing and can't touch real saved si
 | 5. CSS a control can't edit safely | [A calc()](visual-css-mockup/5-not-for-a-control.png) |
 | Tablet, 1180 × 820 | [Moment 1](visual-css-mockup/tablet-1180.png) |
 
-Its code is in `visual-css-mockup/src/`, and `build.mjs` joins it to a copy of the real `src/`. Treat it as a sketch: it has no tests in the repo.
+Its code is in `visual-css-mockup/src/`, and `build.mjs` joins it to a copy of the real `src/`. Treat it as a sketch: it has no tests in the repo. It was made before the one-way decision, so its Surface, Align and Border buttons still work the old way.
 
 ## How it works · suggested
 **1. Say what's changing.** The top line reads "Changing every “Club banner” `.club-banner` · 3 on 2 pages". **Show** draws both pages small with the banners marked, before anything changes.
@@ -60,13 +61,58 @@ Pick a card and the section asks **What should change?** Pointing at a choice ma
 | Use | For |
 |---|---|
 | **Style** | The whole site's look: its colours, corners and headings |
-| **My components** (Surface, Align, Border) | A quick ready-made look for saved parts |
+| **My components** (Surface, Align, Border) | A quick ready-made look for saved parts. From Components up, and written in the same rule as a control |
 | **Change its CSS** | An exact change to one kind of thing, or to one thing |
 
 Style changes the variables at the top of `style.css`. A control writes a rule after them, so it wins, and that part stops following Style for that one property. **Usual** makes it follow again.
 **Colour and text** has a link to Style.
 
+## One way of writing CSS · suggested
+**Today** there are two. The buttons save a choice, such as `border: 'yes'`, and Site Builder writes the CSS from it each time (`componentCss` in `core/components.js`). Your CSS is text the person owns.
+So a button and a control could disagree about one border.
+
+**Instead,** both change the same rule in Your CSS, and the saved choice goes away. **Border: Show** writes this, and moving the border control changes that line:
+
+```css
+/* My component: Club banner */
+.club-banner {
+  border: 1px solid var(--line);
+  padding: 1.5rem;
+  border-radius: var(--radius);
+}
+```
+
+| Set | What people see |
+|---|---|
+| **Components** | The buttons, as now. The rule can be read in **Code**, as now, but there's no editor or controls yet |
+| **Layout and Everything** | The same buttons, now beside the controls and Your CSS. The rule they've been making is already there to open |
+
+**Which button is on** is read from the rule, never saved separately. **Border: Show** is on when the rule has exactly that line.
+
+### When someone has edited the rule by hand
+Say the rule now has `border: 3px solid blue`.
+- **No Border button is on.** In its place it says "Your own: `3px solid blue`". Surface and Align still work as usual.
+- **Pressing a button replaces only the lines it's about,** here the `border` line. The message says what was replaced, and Undo brings it back. Everything else in the rule stays, comments too.
+- **Turning a look off** takes out only lines that are still exactly what the button wrote. A padding someone changed stays.
+- **If it can't be changed safely,** such as unfinished CSS or a border set twice, the buttons wait and say why. In Components they say to choose Layout to fix it.
+
+### Moving saved components across
+When an older site opens, each component's rule is copied, exactly as Site Builder writes it now, to the top of Your CSS, in the same order. Then the saved choice is dropped.
+- **It should look the same,** because `style.css` comes out the same. I compared the file before and after for every kind of component and every mix of buttons, with and without CSS of the person's own: 378 cases, all identical.
+- **One difference:** a saved component that nothing uses leaves its rule out of `style.css` today. Afterwards the rule is there, but matches nothing.
+- The saved format goes up by one, so an older copy of Site Builder can't open the new file. The file on the person's computer doesn't change until they save.
+
+### What else has to change with it
+- **Your CSS would appear in Components,** because it shows whenever a site has any. There, show it only if it holds something the buttons didn't write.
+- **One unsafe line hides all of Your CSS in Preview** today, such as a `url()`. That would now take the buttons' looks with it. Leave out only the unsafe rule instead.
+- **Pause my CSS** would pause these looks too. That's honest, as they're now the person's CSS, but the button should say so.
+- **Renaming a component** changes its class only while the site has no CSS. Sites with a look will now have some, so the class keeps its first name. The panel already shows that name.
+- **Deleting a component** takes its rule out only if it's still just what the buttons wrote. Otherwise the rule stays.
+- **Style stays as it is.** It changes the variables at the top of `style.css`, which is a real way CSS works, and the rules above use them.
+
 ## First release · suggested
+**Two steps, each merged on its own.** First the buttons write into Your CSS and older sites move across, with nothing new on screen. Then the controls. It makes the job bigger, but doing it the other way round would mean two ways at once.
+
 Text colour, background, text size, padding, margin, border and corners, for built pages and whole-site rules only.
 
 **Later, on the same screen:** the box model diagram could become draggable inside **Space**. A row or card row could gain a **Layout** group with an alignment grid or column sizes. Each would still show the rule and its line.
@@ -75,7 +121,7 @@ Also later: page-only rules, hover, phone-only rules, and picking one of the sit
 ## For whoever builds it
 - **Wait for Behaviour to merge.** It plans to move the class lookup (`classUses()`) out of `css-editor.js` so both can use it. Use that for counts and names; the mock-up has its own copy. It also adds a Design and Behaviour switch: this
   belongs in Design. At `6038bb2` it hadn't changed `css-editor.js` yet, so check again.
-- **Joins:** one call in `renderProps` (`ui/props.js`) and an export of `snapshot` in `ui/css-why.js`. The text edits belong in `src/core/`, with tests. No new saved format, as only Your CSS and `classes` change.
+- **Joins:** one call in `renderProps` (`ui/props.js`) and an export of `snapshot` in `ui/css-why.js`. The text edits belong in `src/core/`, with tests. The controls need no new saved format, as only Your CSS and `classes` change. Moving My components across does.
 - **Settings redraws** when something changes. The mock-up puts the focus, the cursor and the scroll position back afterwards. A build should update the section in place.
 - **Settle in the build:** the panel is long, as Classes and the folds sit below. In Everything, **Just this card** (a class) and the fold **Just this part** (inline) sound alike, so one needs a new name.
   Typed pages are counted, but have no controls yet.
