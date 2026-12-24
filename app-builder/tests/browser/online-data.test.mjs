@@ -124,3 +124,28 @@ test('in a sealed frame: the example rows with a note, and Google isn’t asked'
   assert.equal(google.asked, asked);
   await p.close();
 });
+
+test('a form’s answers: only as a prototype, ticked for that link, and the warning follows it into the app', async () => {
+  const headings = ['Timestamp', ...HEADINGS.slice(1)], { p, google } = await open(fixtures({ headings }));
+  const stopped = () => p.waitForFunction(() => !document.querySelector('[data-ab="online-prototype"]')?.hidden);
+  await check(p); await stopped();
+  await p.check(at('made-up'));
+  await shot(p, 'prototype-1');
+  await p.fill(at('link'), LINK.replace('0001', '0002')); // another sheet: asked again
+  assert.ok(await p.locator(at('prototype')).isHidden());
+  await p.check(at('sure')); await p.click(at('check')); await stopped();
+  assert.equal(await p.isChecked(at('made-up')), false);
+  await p.check(at('made-up'));
+  google.now = fixtures({ headings: ['Timestamp', 'Email Address', 'Team', 'Place', 'Start'] });
+  await p.click(at('check'));
+  await p.waitForFunction((s) => /collects email addresses/.test(document.querySelector(s).textContent), at('problem'));
+  google.now = fixtures({ headings });
+  await p.click(at('check')); await p.click(at('use'));
+  assert.match(await p.textContent(at('form-note')), /Anyone can see what you send/);
+  await shot(p, 'prototype-3');
+  await p.click(at('no-form'));
+  await p.waitForFunction(() => /^Updated/.test(document.querySelector('#state').textContent));
+  assert.ok(await p.locator('#note').isVisible());
+  assert.deepEqual(p.errors, []);
+  await p.close();
+});

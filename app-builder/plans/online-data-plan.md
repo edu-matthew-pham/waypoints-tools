@@ -67,6 +67,14 @@ Matthew asked for this to be clear (24 Dec 2026). A sheet is for **a list one pe
   A Google Sheet: "Everyone sees the same rows. Your app can read them but not change them."
 - *Suggested* for Supabase: start with sign-in and your own rows, not with anyone adding rows. This would change the agreed order in stage 3, and isn't decided.
 
+### A quick prototype from a form's own answers
+Matthew, 24 Dec 2026: good for a quick prototype, with a clear warning that it's public. It sits beside the checked route and doesn't replace it.
+- Setup still stops at a form's answers. It then offers a tick: "This is a prototype. Every answer is made up, and always will be." Another link needs its own tick.
+- A form that collects **email addresses** is refused even then, because those are real.
+- Saved as `source.prototype`. The same warning goes in the form's description (the maker pastes it in) and beside the rows in the app.
+- *Suggested, for the next step:* the app shows the warning before it opens the form, because the maker may forget to paste it.
+- Answers appear when the app opens or someone presses Refresh, not at once. The app still can't write to the sheet.
+
 ## The idea
 A table gets a setting, **Rows come from**: this app (as now), a Google Sheet, or later Supabase. The data stays in the maker's own account.
 
@@ -253,6 +261,6 @@ Only what use shows is needed: a refresh timer, pictures from web addresses, mor
 
 ## Turned down
 - **Google Apps Script:** Matthew's decision.
-- **Showing form answers straight away,** or through a sheet that fills itself: nobody would have checked them.
+- **Showing form answers straight away for real use** (a made-up prototype is allowed, above), or through a sheet that fills itself: nobody would have checked them.
 - **Hiding columns or using another tab** as protection: it doesn't protect anything.
 - **A blank list when Google can't be reached:** the last copy is more useful.

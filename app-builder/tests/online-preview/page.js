@@ -3,7 +3,7 @@
 import { h } from '../../src/ui/dom.js';
 import { Player, localStore } from '../../src/player.js';
 import { OnlineData, stateText } from '../../src/online-loader.js';
-import { useSource, isOnline } from '../../src/core/online-source.js';
+import { useSource, isOnline, PROTOTYPE_NOTE } from '../../src/core/online-source.js';
 import { openOnlineSetup } from '../../src/ui/online-setup.js';
 
 const KEEP = 'appbuilder.online-preview';
@@ -21,6 +21,7 @@ try { project.variables = JSON.parse(localStorage.getItem(KEEP)) || project.vari
 const table = () => project.variables[0];
 
 const host = h('div', { class: 'stage-host' }), status = h('span', { role: 'status', id: 'state' }), why = h('p', { class: 'muted', id: 'why' });
+const note = h('p', { class: 'online-warn', id: 'note' }, PROTOTYPE_NOTE);
 const refresh = h('button', { class: 'btn', id: 'refresh', onclick: () => online.refresh('Fixtures') }, 'Refresh');
 const player = new Player(host, { store: localStore(KEEP) });
 const online = new OnlineData({ store: localStore(KEEP), onState: (name, s) => {
@@ -28,6 +29,7 @@ const online = new OnlineData({ store: localStore(KEEP), onState: (name, s) => {
   refresh.textContent = s.phase === 'old' || s.phase === 'none' ? 'Try again' : 'Refresh'; refresh.disabled = s.phase === 'loading' || s.phase === 'example';
 } });
 const start = () => {
+  note.hidden = !table().source?.prototype;
   refresh.hidden = !isOnline(table()); status.textContent = isOnline(table()) ? '' : 'These rows are made up. Set up a sheet to see its rows here.'; why.textContent = '';
   player.start(online.prepare(project)); online.begin(player.rt, project);
 };
@@ -38,5 +40,5 @@ document.getElementById('app').replaceChildren(h('main', { class: 'preview' },
     useSource(table(), r); localStorage.setItem(KEEP, JSON.stringify(project.variables)); start();
   } }) }, 'Set up a Google Sheet…'), ' ',
   h('button', { class: 'btn', id: 'again', onclick: () => { online.stop(); Object.keys(localStorage).filter((k) => k.startsWith(KEEP)).forEach((k) => localStorage.removeItem(k)); project = example(); start(); } }, 'Start again')),
-  h('p', {}, status, ' ', refresh), why, host));
+  h('p', {}, status, ' ', refresh), why, note, host));
 start();

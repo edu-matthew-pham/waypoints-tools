@@ -2,9 +2,10 @@
 // shared as "anyone with the link", read only. This file knows a link, Google's answer and the rows; it never uses the
 // network (../online-loader.js does) and has no DOM in it.
 //
-//   variable.source = { kind: 'google-sheet', id, gid?, columns: { against: 'Playing against' }, form?: { url, label } }
+//   variable.source = { kind: 'google-sheet', id, gid?, columns: { against: 'Playing against' }, form?: { url, label }, prototype?: true }
 //     gid       the tab, from the link. None: the first tab
 //     columns   the table's field -> the heading it's read from. Columns are matched by heading, never by position
+//     prototype the sheet is a form's own answers, shown with nobody checking them: made-up data only
 //   No source means the rows are the app's own, as they always were.
 import { fieldValue } from '../../../event-core/values.js';
 import { nameProblem } from './rename.js';
@@ -12,7 +13,7 @@ import { nameProblem } from './rename.js';
 export const MAX_ROWS = 1000;
 export const isOnline = (v) => !!v?.table && !!v.source?.kind;
 
-// Something that stopped the rows arriving. code: link, missing, unreachable, folder, busy, notdata, empty, answers, twice,
+// Something that stopped the rows arriving. code: link, missing, unreachable, folder, busy, notdata, empty, answers, emails, twice,
 // heading. message: what the maker reads.
 const SAYS = {
   link: () => 'That isn’t a link to a Google Sheet. Open the sheet, choose Share, Copy link, and paste that.',
@@ -23,6 +24,7 @@ const SAYS = {
   notdata: () => 'Something answered, but it wasn’t the sheet. This network may block Google Sheets.',
   empty: () => 'That sheet has no headings. Put a heading at the top of each column, in row 1.',
   answers: () => 'This looks like a form’s answers. Make a separate spreadsheet with only the columns everyone may see.',
+  emails: () => 'This form collects email addresses, so it can’t be used, even for a prototype. Turn that off in the form’s settings, or make a new form.',
   twice: (h) => `Two columns are called “${h}”. Give each column its own heading.`,
   heading: (h) => `Can’t find the heading “${h}”. It may have been renamed, or its tab deleted.`,
 };
@@ -124,13 +126,19 @@ export function rowsFor(answer, source, fields) {
 }
 
 // ---------- setting one up ----------
-const FORM_HEADINGS = /^(timestamp|email address)$/i;
+const STAMP = /^timestamp$/i, EMAILS = /^email address$/i;
+
+// What everyone who meets a prototype reads: in the form itself, and beside the app's rows.
+export const PROTOTYPE_NOTE = 'This is a test. Anyone can see what you send, so don’t use real names or details.';
 
 // Before a sheet is offered: does it look safe and readable? Throws an OnlineProblem if not. The form check is a safety
-// net, not a guarantee: headings can be renamed, or be in another language.
-export function checkSheet(answer) {
+// net, not a guarantee: headings can be renamed, or be in another language. prototype: the maker has said it's a form's
+// answers and all made up. Collected email addresses are never made up, so those still stop it.
+export function checkSheet(answer, { prototype = false } = {}) {
   if (!answer.columns.length) throw new OnlineProblem('empty');
-  if (answer.columns.some((c) => FORM_HEADINGS.test(c.heading))) throw new OnlineProblem('answers');
+  const has = (re) => answer.columns.some((c) => re.test(c.heading));
+  if (has(EMAILS)) throw new OnlineProblem(prototype || has(STAMP) ? 'emails' : 'answers');
+  if (has(STAMP) && !prototype) throw new OnlineProblem('answers');
   answer.columns.forEach((c, i) => { if (answer.columns.findIndex((x) => same(x.heading, c.heading)) !== i) throw new OnlineProblem('twice', c.heading); });
 }
 
@@ -164,7 +172,7 @@ export const unfilledFields = (table, chosen) => (table.value.length ? table.tab
 
 // Make the table read the sheet. The rows typed in App Builder stay as its example rows. "Remember between visits" goes:
 // the last copy (online-loader.js) does that job.
-export function useSource(table, { sheet, chosen, form = null }) {
+export function useSource(table, { sheet, chosen, form = null, prototype = false }) {
   const extra = unfilledFields(table, chosen);
   const before = new Map(table.table.fields.map((f) => [f.name, f]));
   table.table.fields = [...chosen.map((c) => {
@@ -172,6 +180,6 @@ export function useSource(table, { sheet, chosen, form = null }) {
     return f && c.type === 'text' && !['number', 'list'].includes(f.type) ? f : { name: c.name, type: c.type }; // a picture, sound or link field stays one
   }), ...extra];
   for (const r of table.value) for (const f of table.table.fields) r[f.name] = fieldValue(f.type, r[f.name]).value ?? 0;
-  table.source = { kind: 'google-sheet', ...sheet, columns: Object.fromEntries(chosen.map((c) => [c.name, c.heading])), ...(form ? { form } : {}) };
+  table.source = { kind: 'google-sheet', ...sheet, columns: Object.fromEntries(chosen.map((c) => [c.name, c.heading])), ...(form ? { form } : {}), ...(prototype ? { prototype: true } : {}) };
   delete table.remember;
 }

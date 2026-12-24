@@ -99,6 +99,10 @@ test('setup stops for a form’s answers, no headings, or a heading twice', () =
   assert.doesNotThrow(check(HEADINGS, ROWS));
   assert.throws(check(['Timestamp', 'Team']), code('answers'));
   assert.throws(check(['Team', 'Email Address']), code('answers'));
+  const proto = (headings) => () => checkSheet(readAnswer(fixtures({ headings, rows: [] })), { prototype: true });
+  assert.doesNotThrow(proto(['Timestamp', 'Team']), 'a prototype can use a form’s answers');
+  assert.throws(proto(['Timestamp', 'Email Address', 'Team']), code('emails'), 'but never collected email addresses');
+  assert.throws(proto(['Timestamp', 'Team', 'Team']), code('twice'));
   assert.throws(check([]), code('empty'));
   assert.throws(check(['Team', 'team ']), code('twice'));
 });
@@ -118,6 +122,7 @@ test('using a sheet keeps the example rows and unmatched fields, and stops Remem
   assert.deepEqual(unfilledFields(v, chosen).map((f) => f.name), ['notes']);
   useSource(v, { sheet: { id: SHEET, gid: '7' }, chosen });
   assert.deepEqual(v.source, source); assert.ok(isOnline(v)); assert.equal('remember' in v, false);
+  const w = table(); useSource(w, { sheet: { id: SHEET }, chosen, prototype: true }); assert.equal(w.source.prototype, true);
   assert.equal(v.value[0].team, 'Example'); assert.equal(v.table.fields.at(-1).name, 'notes');
 });
 

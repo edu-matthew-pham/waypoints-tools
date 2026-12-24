@@ -1,12 +1,12 @@
 // "Use a Google Sheet": the window that connects a table to a sheet, in three steps (plans/online-data-plan.md).
 //   1. share a separate spreadsheet, paste its link and check it   2. match its headings to fields   3. a form (optional)
-// Nothing in the app changes until the last step: onDone gets { sheet, chosen, form }, ready for useSource
+// Nothing in the app changes until the last step: onDone gets { sheet, chosen, form, prototype }, ready for useSource
 // (core/online-source.js). Checking uses an ordinary request only, without the maker's Google sign-in, so a private sheet
 // can't look shared.
 import { h } from './dom.js';
 import { modal } from './sheet-dialogs.js';
 import { nameProblem } from '../core/rename.js';
-import { readSheetLink, readFormLink, checkSheet, suggestFields, unfilledFields, OnlineProblem, MAX_ROWS } from '../core/online-source.js';
+import { readSheetLink, readFormLink, checkSheet, suggestFields, unfilledFields, OnlineProblem, MAX_ROWS, PROTOTYPE_NOTE } from '../core/online-source.js';
 import { askSheet, canAsk } from '../online-loader.js';
 
 const listed = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
@@ -20,7 +20,12 @@ export function openOnlineSetup({ table, ask = askHere, onDone }) {
   const sure = h('input', { type: 'checkbox', 'data-ab': 'online-sure' });
   const say = h('p', { class: 'online-problem', id: 'online-problem', role: 'alert', 'data-ab': 'online-problem' });
   const head = h('div', { class: 'online-step' }), body = h('div', { class: 'online-body' }), foot = h('div', { class: 'online-foot' });
-  let sheet = null, answer = null, chosen = [], closed = false;
+  let sheet = null, answer = null, chosen = [], closed = false, prototype = false;
+  // Offered only when a sheet turns out to be a form's own answers
+  const madeUp = h('input', { type: 'checkbox', 'data-ab': 'online-made-up' });
+  const offer = h('div', { class: 'online-warn', hidden: true, 'data-ab': 'online-prototype' },
+    h('p', {}, h('strong', {}, 'Just trying an idea?'), ' You can use a form’s answers for a quick prototype. Each answer goes straight into your app, and anyone can see it. Nobody checks it first.'),
+    h('label', { class: 'online-sure' }, madeUp, h('span', {}, 'This is a prototype. Every answer is made up, and always will be.')));
 
   const btn = (label, name, fn, primary) => h('button', { class: 'btn' + (primary ? ' primary' : ''), type: 'button', 'data-ab': 'online-' + name, onclick: fn }, label);
   const show = (n, title, parts, buttons) => {
@@ -40,14 +45,16 @@ export function openOnlineSetup({ table, ask = askHere, onDone }) {
       button.textContent = 'Checking…'; controls.forEach((c) => { c.disabled = true; });
       const got = await ask(next);
       if (closed) return;
-      checkSheet(got);
+      checkSheet(got, { prototype });
       const named = new Map(chosen.map((c) => [c.heading, c]));
       sheet = next; answer = got;
       chosen = suggestFields(got, table).map((c) => (again && named.has(c.heading) ? { ...c, name: named.get(c.heading).name, type: c.type === 'number' ? named.get(c.heading).type : 'text' } : c));
       match();
     } catch (e) {
       if (!(e instanceof OnlineProblem)) throw e;
-      if (!closed) say.textContent = e.message;
+      if (closed) return;
+      say.textContent = e.message;
+      if (!again) offer.hidden = e.code !== 'answers';
     } finally {
       button.textContent = word; controls.forEach((c, i) => { c.disabled = were[i]; });
       if (say.textContent && button.isConnected) button.focus();
@@ -59,7 +66,8 @@ export function openOnlineSetup({ table, ask = askHere, onDone }) {
     const go = btn('Check the sheet', 'check', () => check(go), true);
     const ready = () => { go.disabled = !sure.checked; };
     sure.onchange = ready;
-    link.oninput = () => { sure.checked = false; say.textContent = ''; ready(); }; // another sheet needs its own look
+    madeUp.onchange = () => { prototype = madeUp.checked; };
+    link.oninput = () => { sure.checked = madeUp.checked = prototype = false; offer.hidden = true; say.textContent = ''; ready(); }; // another sheet needs its own look
     link.onkeydown = (e) => { if (e.key === 'Enter' && sure.checked && !go.disabled) check(go); };
     show(1, 'Use a Google Sheet', [
       h('div', { class: 'online-fit', 'data-ab': 'online-fit' },
@@ -74,7 +82,7 @@ export function openOnlineSetup({ table, ask = askHere, onDone }) {
         h('li', {}, 'Choose ', h('strong', {}, 'Share'), ', then ', h('strong', {}, 'Anyone with the link'), ' and ', h('strong', {}, 'Viewer'), '.'),
         h('li', {}, h('label', { for: 'online-link' }, 'Copy the link and paste it here.'), link)),
       h('label', { class: 'online-sure' }, sure, h('span', {}, 'I’ve looked at every tab. Nothing in this spreadsheet is private.')),
-      say,
+      say, offer,
     ], [btn('Cancel', 'cancel', () => close()), go]);
     ready();
   };
@@ -123,11 +131,15 @@ export function openOnlineSetup({ table, ask = askHere, onDone }) {
   const form = () => {
     const url = h('input', { class: 'ctl', type: 'url', id: 'online-form', value: formLink, autocomplete: 'off', 'data-ab': 'online-form', oninput: (e) => { formLink = e.target.value; say.textContent = ''; } });
     const label = h('input', { class: 'ctl', id: 'online-form-label', value: formLabel, 'data-ab': 'online-form-label', oninput: (e) => { formLabel = e.target.value; } });
-    const finish = (f) => { onDone({ sheet, chosen, form: f }); close(); };
+    const finish = (f) => { onDone({ sheet, chosen, form: f, prototype }); close(); };
     show(3, `Let people send in new ${table.name.toLowerCase()}? (optional)`, [
       h('div', { class: 'online-field' }, h('label', { for: 'online-form' }, 'Link to the Google Form'), url),
       h('div', { class: 'online-field' }, h('label', { for: 'online-form-label' }, 'Words on the button'), label),
-      h('p', {}, 'Answers land in the form’s own private spreadsheet. Read them, then copy the good ones into the sheet you shared.'),
+      prototype ? h('div', { class: 'online-warn', 'data-ab': 'online-form-note' },
+        h('p', {}, h('strong', {}, 'Tell the people filling it in.'), ' Put this in your form’s description, before you share it:'),
+        h('p', { class: 'online-quote' }, PROTOTYPE_NOTE),
+        h('p', {}, 'Before you use anything real, make a separate spreadsheet and check the answers yourself.'))
+        : h('p', {}, 'Answers land in the form’s own private spreadsheet. Read them, then copy the good ones into the sheet you shared.'),
       h('p', { class: 'muted' }, 'Try the form’s link in a private window first, to check it doesn’t ask people to sign in.'),
       say,
     ], [btn('Back', 'back', match), btn('No form', 'no-form', () => finish(null)), btn('Add the button', 'add-form', () => {
