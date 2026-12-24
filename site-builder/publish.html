@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Put your site online · Site Builder</title>
+  <link rel="stylesheet" href="teacher-pages.css">
+</head>
+<body>
+<main class="tester-guide">
+  <p class="breadcrumb"><a href="./">Site Builder</a> › Put your site online</p>
+  <h1>Put your site online</h1>
+  <p class="lede">You’ve made a site. Here’s how to give it a web address so other people can visit. There’s no code to write: you make an account with a web host, then upload one file.</p>
+
+  <section aria-labelledby="before">
+    <h2 id="before">Before you start</h2>
+    <p>Anyone will be able to see your site, so read each page as a stranger would. Check:</p>
+    <ul>
+      <li><strong>Names and photos.</strong> Ask people first. For a child, ask a parent or carer.</li>
+      <li><strong>Private details.</strong> Take out home addresses and personal phone numbers.</li>
+      <li><strong>Pictures.</strong> Use ones you’re allowed to use, with a credit where it’s needed.</li>
+    </ul>
+    <p class="note"><strong>For schools:</strong> web hosts have age limits, so a teacher or another adult should do the publishing.</p>
+  </section>
+
+  <section aria-labelledby="files">
+    <h2 id="files">Save, then export</h2>
+    <p>You need two files. For a site called Night Sky Club, they look like this:</p>
+    <ol>
+      <li>Press <strong>Save</strong>. <strong>Keep this file</strong> for making changes later: <code>night-sky-club.site.json</code>, or <code>.site.zip</code> if you’ve added your own pictures, sounds or apps.</li>
+      <li>Choose <strong>Share › Export website</strong>. <strong>Upload this file:</strong> <code>night-sky-club-website.zip</code>.</li>
+    </ol>
+    <p class="note">Site Builder can’t open the export again, so don’t lose the saved file.</p>
+  </section>
+
+  <section aria-labelledby="cloudflare">
+    <h2 id="cloudflare">Put it online with Cloudflare</h2>
+    <p>We suggest Cloudflare because it takes the export as it is. Cloudflare says visits to ordinary pages and pictures are free and unlimited.</p>
+    <ol>
+      <li><a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">Make a Cloudflare account</a> and sign in.</li>
+      <li>Open <strong>Workers &amp; Pages</strong>. If you can’t see it in the menu, type <code>workers</code> in the search box.</li>
+      <li>Choose <strong>Create application › Upload your static files</strong>.</li>
+      <li>Drag in the file ending in <code>-website.zip</code>. You’ll see a list of what’s inside, with <code>index.html</code> near the top.</li>
+      <li>Under <strong>Worker name</strong>, type a name for your site. It starts your web address, such as <code>night-sky-club.your-account.workers.dev</code>. The middle part comes from your account and everyone can see it. If it’s your own name and you’d rather it wasn’t, look for <strong>Change</strong> beside <strong>Your subdomain</strong> on the <strong>Workers &amp; Pages</strong> page.</li>
+      <li>Choose <strong>Deploy</strong>, which means put it online.</li>
+      <li>Open your new address on a phone and try every link.</li>
+    </ol>
+    <p><strong>Is it for a business?</strong> Cloudflare’s terms aren’t clear about using the free plan for one. Read <a href="https://www.cloudflare.com/terms/" target="_blank" rel="noopener">the terms</a> or ask Cloudflare first.</p>
+    <p class="muted"><strong>Not tried yet:</strong> changing the middle part of the address.</p>
+  </section>
+
+  <section aria-labelledby="netlify">
+    <h2 id="netlify">Or use Netlify</h2>
+    <p class="muted"><strong>Not tried yet.</strong> These steps come from Netlify’s instructions.</p>
+    <ol>
+      <li>Unzip the export, so you have an ordinary folder.</li>
+      <li><a href="https://app.netlify.com/signup" target="_blank" rel="noopener">Make a Netlify account</a> and sign in.</li>
+      <li>Open <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">Netlify Drop</a> and drag in the folder.</li>
+      <li>If your project is private, choose <strong>Make public</strong>. New accounts start this way.</li>
+      <li>Open the address, ending in <code>netlify.app</code>, in a private window.</li>
+    </ol>
+    <p>The free plan has 300 credits a month. Each upload uses 15, and visits use some too. If they run out, all your Netlify sites pause until the next month.</p>
+    <p><a href="https://vercel.com/docs/drop" target="_blank" rel="noopener">Vercel</a> is another choice, but its free plan is only for personal, non-commercial sites.</p>
+  </section>
+
+  <section aria-labelledby="change">
+    <h2 id="change">Change your site later</h2>
+    <ol>
+      <li>Choose <strong>File › Open</strong> and pick your saved file, not the export.</li>
+      <li>Make your changes, <strong>Save</strong>, then <strong>Export website</strong> again.</li>
+      <li>Upload the new export to the <em>same</em> project, so the address stays the same.
+        <ul>
+          <li><strong>Cloudflare:</strong> open the project, choose <strong>New deployment</strong> near the top right, and drag in the whole zip.</li>
+          <li><strong>Netlify:</strong> unzip it, then drag the folder onto the project’s <strong>Deploys</strong> page.</li>
+        </ul>
+      </li>
+    </ol>
+    <p class="muted"><strong>Not tried yet:</strong> step 3 on Netlify.</p>
+  </section>
+
+  <section aria-labelledby="contact">
+    <h2 id="contact">Let people get in touch</h2>
+    <p>Forms made in Site Builder don’t send anywhere. Add a <strong>Button</strong> instead, and fill in <strong>Goes to</strong> with one of these:</p>
+    <ul>
+      <li><strong>A Google Form.</strong> Publish the form so anyone with the link can answer, then paste in its responder link.</li>
+      <li><strong>An email address.</strong> Type <code>mailto:</code> in front, such as <code>mailto:hello@example.org</code>. Everyone can see it, so a shared address is better than your own.</li>
+    </ul>
+    <p class="muted"><strong>Not tried yet:</strong> these buttons on a live site.</p>
+  </section>
+
+  <section aria-labelledby="address">
+    <h2 id="address">Your own web address <span class="muted time">(optional)</span></h2>
+    <p>The free address works well. One of your own, such as <code>www.nightskyclub.example</code>, often costs tens of dollars a year. It varies with the ending and the seller, so check the renewal price too.</p>
+    <p>On Cloudflare, open the project and choose <strong>Settings › Domains &amp; Routes › Add › Custom Domain</strong>. Cloudflare has to manage the name, so it’s simplest to buy it there. If you already have a name that runs a website or email, get help before moving it.</p>
+    <p class="muted"><strong>Not tried yet.</strong></p>
+  </section>
+
+  <section aria-labelledby="down">
+    <h2 id="down">Take your site down</h2>
+    <ul>
+      <li><strong>Cloudflare:</strong> open the project and choose <strong>Settings</strong>. Under <strong>Danger zone</strong>, beside <strong>Delete Worker</strong>, choose <strong>Delete</strong>.</li>
+      <li><strong>Netlify:</strong> open <strong>Project configuration</strong>, find <strong>Danger zone</strong> and choose <strong>Disable project</strong>.</li>
+    </ul>
+    <p>Check in a private window that it’s gone. Other people may still have copies.</p>
+    <p class="muted"><strong>Not tried yet.</strong></p>
+  </section>
+
+  <section aria-labelledby="problems">
+    <h2 id="problems">If something’s wrong</h2>
+    <ul>
+      <li><strong>Page not found, or no colours.</strong> Upload the export, not the saved file. If you’re uploading a folder, <code>index.html</code> should be directly inside it.</li>
+      <li><strong>The old version is showing.</strong> Try a private window. Then check you uploaded the newest export to the same project.</li>
+      <li><strong>The export unzipped itself.</strong> Some browsers do this. Upload the folder instead.</li>
+      <li><strong>A picture is missing.</strong> If it was linked from another website, it may have gone. Add your own copy, then export again.</li>
+      <li><strong>Only you can see it.</strong> On Netlify, choose <strong>Make public</strong>.</li>
+    </ul>
+  </section>
+
+  <p class="muted">We checked the hosts’ websites on 24 December 2026. Plans and rules change, so check again before you sign up.</p>
+</main>
+</body>
+</html>

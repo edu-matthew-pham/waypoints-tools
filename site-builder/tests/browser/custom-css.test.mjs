@@ -230,3 +230,64 @@ test('typed page keeps its source and copies page rules and equivalent inline st
     assert.deepEqual(a.errors,[]);
   } finally { await a.context.close(); }
 });
+
+test('Why purple verifies shorthand, source order, inheritance and unsupported layers in the frame', async () => {
+  const site = exampleProject(), home = site.pages[0], hero = home.children[0];
+  site.customCss = '.hero { border: 4px solid blue; }\n.hero { color: purple; }';
+  home.customCss = '.hero {\n  border-color: green;\n  color: purple;\n}';
+  hero.props.inlineCss = 'border-color: purple;';
+  const a = await open(site,'',undefined,4), {p} = a;
+  p.setDefaultTimeout(3500);
+  try {
+    await p.click('[data-tag="section.hero"]');
+    await p.click('.css-why summary');
+    const panel = p.locator('.css-why');
+    await panel.locator('select').selectOption('border-top-color');
+    assert.match(await panel.innerText(),/4px solid blue/);
+    assert.match(await panel.innerText(),/green/);
+    assert.match(await panel.locator('[data-winner]').innerText(),/Just this part/);
+    assert.equal(await editFrame(p).locator('.hero').getAttribute('style'),hero.props.inlineCss);
+    await panel.locator('select').selectOption('color');
+    assert.match(await panel.locator('[data-winner]').innerText(),/Home · line 3/);
+    await panel.locator('[data-winner] button').click();
+    assert.equal(await p.locator('.css-wide textarea').evaluate(e=>e.value.slice(e.selectionStart,e.selectionEnd)),'color: purple');
+    await p.keyboard.press('Escape');
+    await p.click('[data-do=fold-all]');
+    await p.click('[data-tag=h1]');
+    await p.click('.css-why summary');
+    assert.match(await panel.locator('[data-winner]').innerText(),/Inherited/);
+    assert.deepEqual(a.errors,[]);
+  } finally { await a.context.close(); }
+  home.customCss = '@layer example { .hero { color: green; } }';
+  const b = await open(site,'',undefined,4);
+  try {
+    await b.p.click('[data-tag="section.hero"]');
+    await b.p.click('.css-why summary',{timeout:3000});
+    await b.p.locator('.css-computed').waitFor({timeout:3000});
+    assert.match(await b.p.locator('.css-why').innerText(),/We can’t tell which rule set this/);
+    assert.equal(await b.p.locator('[data-winner]').count(),0);
+  } finally { await b.context.close(); }
+});
+
+test('Why purple follows variables and an active media query, and handles importance and transitions', async () => {
+  const site = exampleProject(), home = site.pages[0], hero = home.children[0];
+  hero.props.inlineCss = 'color: purple';
+  site.customCss = ':root { --club: teal; }\n@media (min-width: 200px) { .hero { color: var(--club) !important } }';
+  home.customCss = '@media (max-width: 100px) { .hero { color: red !important } }';
+  const a = await open(site,'',undefined,4), {p} = a;
+  p.setDefaultTimeout(4000);
+  try {
+    await p.click('[data-tag="section.hero"]');
+    await p.click('.css-why summary');
+    await p.locator('.css-computed').waitFor();
+    const winners = await p.locator('[data-winner]').allInnerTexts();
+    assert.equal(winners.length,2);
+    assert.match(winners[0],/Whole site · line 2/);
+    assert.match(winners[1],/--club: .*teal/);
+    assert.equal(await colour(editFrame(p),'.hero'),'rgb(0, 128, 128)');
+    await p.click('.css-inline summary');
+    await p.fill('[name=inline-css]','color: purple; transition: color 1s;');
+    await p.getByText(/We can’t tell which rule set this/).first().waitFor();
+    assert.deepEqual(a.errors,[]);
+  } finally { await a.context.close(); }
+});

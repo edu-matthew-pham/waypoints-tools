@@ -69,13 +69,20 @@ export function traceProperty({ property, computed, sources, matches, active, ex
     const i = difference(a,b);
     return i < 0 ? 0 : rank(b)[i] - rank(a)[i];
   });
-  const unique = candidates.filter((c,i) => !candidates.slice(0,i).some(d => d.source === c.source && d.start === c.start));
+  const seen = new Map();
+  const unique = candidates.filter(c => {
+    if (!seen.has(c.source)) seen.set(c.source, new Set());
+    const offsets = seen.get(c.source);
+    if (offsets.has(c.start)) return false;
+    offsets.add(c.start);
+    return true;
+  });
   const [first] = unique;
   const winner = first && !incomplete && verify(first) ? first : null;
   if (winner) for (const c of unique.slice(1)) {
     const i = difference(first,c);
-    c.reason = i === 0 ? 'Closer to the selected part.' : i === 1 ? 'Marked !important.' :
-      i === 2 ? 'Written directly on the part.' : i < 6 ? 'More specific selector.' : 'Written later.';
+    c.reason = i === 0 ? 'A closer rule takes priority over inheritance.' : i === 1 ? 'The other declaration uses !important.' :
+      i === 2 ? 'The inline style takes priority.' : i < 6 ? 'The other selector is more specific.' : 'Same priority. The later rule wins.';
   }
   return { property, computed, candidates: unique, winner };
 }

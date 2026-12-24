@@ -4,6 +4,7 @@ import { Runner } from '../run-engine.js';
 import { scopeFor, exprScopeFor } from '../core/project.js';
 import { sharedEventsFor } from '../core/shared.js';
 import { S } from '../state.js';
+import { isOnline } from '../core/online-source.js';
 
 export function initRun(root) {
   const stageHost = h('div', { class: 'stage-host' });
@@ -50,7 +51,7 @@ export function initRun(root) {
   forgetBtn.addEventListener('click', () => { runner.stop(); runner.forget(S.project); start(); });
   return {
     getRunner: () => runner,
-    activate: () => { document.documentElement.classList.add('ab-runtab'); forgetBtn.hidden = !S.project.variables.some((v) => v.remember); start(); },
+    activate: () => { document.documentElement.classList.add('ab-runtab'); forgetBtn.hidden = !S.project.variables.some((v) => v.remember || isOnline(v)); start(); },
     deactivate: () => { if (full) setFull(false); document.documentElement.classList.remove('ab-runtab'); runner.stop(); },
   };
 }

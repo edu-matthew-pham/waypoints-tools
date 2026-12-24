@@ -6,7 +6,7 @@
 //   3. Spec (.md): App Spec (.md) + Dev/AI handoff prompt (Vanilla / React / Python / Brief)
 import { h } from './dom.js';
 import { modal } from './sheet-dialogs.js';
-import { encodeApp, canShareByLink, embedLink, embedCode } from '../core/share-link.js';
+import { encodeApp, encodePlay, canShareByLink, embedLink, embedCode } from '../core/share-link.js';
 import { sizeOf } from '../core/project.js';
 import { LEVELS } from '../edu/features.js';
 import { buildAppSpec, buildHandoffPrompt, HANDOFF_STACKS } from '../core/spec-export.js';
@@ -15,6 +15,7 @@ import { inlineProjectMedia, resolveEmbedHtmlMap, buildStandaloneHtml } from '..
 import { copyText } from './event-text-view.js';
 import { getFile } from '../media-store.js';
 import { hasExtension } from '../core/extensions.js';
+import { isConnected } from '../core/online-source.js';
 
 const fileSlug = (name, ext) => (String(name || 'app').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '') || 'app') + ext;
 
@@ -78,7 +79,11 @@ function embedOptions(project, playUrl) {
     h('p', { class: 'muted small' }, 'The app keeps its design and scales to fit. Fullscreen and opening new tabs depend on the host website. Remembered values may be separate in each website or blocked by browser privacy settings.'));
 }
 
+// Sharing an app that reads a Google Sheet shares the sheet too
+const sheetNote = (what) => h('p', { class: 'online-warn', 'data-ab': 'share-sheet' }, `${what} also shares your Google Sheet’s address. Anyone with the app can open the whole spreadsheet.`);
+
 export async function openShareDialog({ project, locked, level, onSaveFile, notify }) {
+  const online = project.variables.some(isConnected);
   const full = !locked && (level ?? 4) >= 4;
 
   // --- Simple student Link-only dialog (locked or Levels 1–3) ---
@@ -91,7 +96,7 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
       return;
     }
     let url;
-    try { url = location.origin + location.pathname + '#play=' + await encodeApp(project); }
+    try { url = location.origin + location.pathname + '#play=' + await encodePlay(project); }
     catch (e) { notify('Could not make a link: ' + (e?.message || 'unknown problem')); return; }
     const box = h('input', { class: 'ctl share-link', readonly: '', value: url, 'aria-label': 'Link to your app', 'data-ab': 'share-link', onfocus: (e) => e.target.select() });
     const copy = h('button', { class: 'btn primary', type: 'button', 'data-ab': 'share-copy', onclick: async () => {
@@ -100,9 +105,9 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
     const { close } = modal('Share by link',
       h('div', {},
         h('p', {}, 'Anyone with this link can use your app, and open their own copy to look inside. Your app stays as it is; if you change it later, share a new link.'),
-        box,
+        box, online ? sheetNote('This link') : null,
         url.length > 8000 ? h('p', { class: 'muted small' }, `A long link (${Math.round(url.length / 1000)}k characters). Email or a class page is safest; some chat apps cut long links short.`) : null,
-        h('p', { class: 'muted small' }, 'Nothing is uploaded: the app is inside the link itself. What the app remembers stays in each person’s own browser.'),
+        h('p', { class: 'muted small' }, `Nothing is uploaded: the app is inside the link itself${online ? ', and its rows come from your Google Sheet' : ''}. What the app remembers stays in each person’s own browser.`),
         embedOptions(project, url)),
       [h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'),
         h('a', { class: 'btn', href: url, target: '_blank', rel: 'noopener', 'data-ab': 'share-open' }, 'Try the link'), copy]);
@@ -111,10 +116,10 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
 
   // --- Full unlocked Level 4 "Share & export" dialog ---
   let closeFn = null;
-  let encoded = null;
+  let encoded = null, encodedPlay = null;
   const canLink = canShareByLink(project);
   if (canLink) {
-    try { encoded = await encodeApp(project); } catch { encoded = null; }
+    try { encoded = await encodeApp(project); encodedPlay = online ? await encodePlay(project) : encoded; } catch { encoded = null; }
   }
   const baseUrl = location.origin + location.pathname;
 
@@ -134,7 +139,7 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
         h('button', { class: 'btn primary', type: 'button', 'data-ab': 'share-goto-html', onclick: () => setTab('html') }, 'Export Web app (.html) →'),
         h('button', { class: 'btn', type: 'button', onclick: () => { closeFn?.(); onSaveFile(); } }, 'Save project file')));
   } else {
-    const playUrl = baseUrl + '#play=' + encoded;
+    const playUrl = baseUrl + '#play=' + encodedPlay;
     const playBox = h('input', { class: 'ctl share-link', readonly: '', value: playUrl, 'aria-label': 'Play link', 'data-ab': 'share-link', onfocus: (e) => e.target.select() });
     const copyPlayBtn = h('button', { class: 'btn primary', type: 'button', 'data-ab': 'share-copy', onclick: async () => {
       copyPlayBtn.textContent = (await copyText(playUrl)) ? 'Copied play link' : 'Press Ctrl+C';
@@ -163,7 +168,8 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
     } }, 'Copy editable link');
 
     linkPanel = h('div', { class: 'share-panel' },
-      h('p', {}, 'Anyone with this link can run your app right away (and optionally open their own copy). Nothing is uploaded: everything lives inside the link.'),
+      h('p', {}, 'Anyone with this link can run your app right away (and optionally open their own copy). Nothing is uploaded: ' + (online ? 'the app lives inside the link, and its rows come from your Google Sheet.' : 'everything lives inside the link.')),
+      online ? sheetNote('This link') : null,
       playBox,
       h('div', { class: 'share-actions-row' },
         copyPlayBtn,
@@ -207,8 +213,10 @@ export async function openShareDialog({ project, locked, level, onSaveFile, noti
       h('li', {}, 'Includes your screens, events, themes, uploaded pictures/sounds, and sandboxed Embed pages.'),
       h('li', {}, usesModel
         ? 'Built-in sounds and Pattern Trainer AI models load from tools.learningwaypoints.com (needs internet).'
-        : 'Runs completely offline except for built-in sounds, which load from tools.learningwaypoints.com.'),
+        : online ? 'Built-in sounds load from tools.learningwaypoints.com.' : 'Runs completely offline except for built-in sounds, which load from tools.learningwaypoints.com.'),
+      online ? h('li', {}, 'The Google Sheet’s rows need the internet, and only load once the file is on a website. Double-clicked from a folder, the app shows the example rows.') : null,
       h('li', {}, 'Need to edit later? Keep your ', h('code', {}, '.app.json'), ' / ', h('code', {}, '.app.zip'), ' (or use File › Open… on the exported ', h('code', {}, '.html'), ' as a backup).')),
+    online ? sheetNote('This file') : null,
     h('div', { class: 'share-actions-row' }, dlHtmlBtn),
     htmlStatus);
 

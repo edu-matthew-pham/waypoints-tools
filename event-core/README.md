@@ -23,7 +23,7 @@ Plain JavaScript modules, no DOM, no dependencies: it runs in Node (tests, proje
 1. **A catalog**: `{ conditions: { type: entry }, actions: { type: entry } }`. Each entry has `params` (`[{ name, type }]`),
    a `label` and an event-text `text` template (`'{target}.text = {value}'`), and one function: a condition's
    `test(rt, ctx, item)` or an action's `run(rt, ctx, item)`. The engine reads a few flags (`trigger`, `object`,
-   `keyed`, `timer`, `tag`, `message`, `loop`, `gives`, `once`); `events.js` lists them. If the tool offers
+   `keyed`, `timer`, `table`, `tag`, `message`, `loop`, `gives`, `once`); `events.js` lists them. If the tool offers
    functions, its call and return blocks are named `callFunction` and `setReturn` (`CALL`, `RETURN`).
 2. **A runtime class** that extends `EventRuntime` and passes the catalog in. It adds what its objects do (the
    methods its catalog's functions call) and can change a few places, each with a plain default here:
@@ -36,6 +36,10 @@ Plain JavaScript modules, no DOM, no dependencies: it runs in Node (tests, proje
 The smallest example is the made-up "lamp" tool in `tests/tiny-catalog.js`. App Builder's is `app-builder/src/core/`
 (`catalog.js` with `CATALOG`, `runtime.js` with `Runtime extends EventRuntime`, and small files that bind its catalog:
 `shared.js`, `functions.js`).
+
+**Rows from outside the app** (App Builder's online tables): the tool fetches them and calls `rt.loadRows(table, rows)`.
+It replaces the table's rows and fires `tableLoaded`, for a trigger with `trigger: 'tableLoaded', table: 'table'`. The
+engine itself never uses the network.
 
 ## Project data the engine reads
 

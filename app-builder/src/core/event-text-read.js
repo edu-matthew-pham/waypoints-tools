@@ -380,7 +380,8 @@ function readAppLine(project, l, res) {
     return;
   }
   const rem = /\s*\(remembered\)\s*$/i.test(t);
-  const body = t.replace(/\s*\(remembered\)\s*$/i, '');
+  const line = t.replace(/\s*\(remembered\)\s*$/i, '');
+  const body = line.replace(/^(table\b.*?)\s*\(from a Google Sheet\)\s*$/i, '$1'), online = body !== line;
   if ((m = body.match(/^(variable|list)\s+([A-Za-z_]\w*)\s*=\s*(.*)$/i))) {
     const v = jsonValue(m[3]);
     if (v.error) return err(v.error);
@@ -397,7 +398,7 @@ function readAppLine(project, l, res) {
       if (fm[2]) fields.push({ name: fm[1], type: 'link', to: fm[2] });
       else fields.push({ name: fm[1], type: (fm[3] || 'text').toLowerCase() });
     }
-    const v = { name: m[1], table: { fields }, value: [], ...(rem ? { remember: true } : {}) };
+    const v = { name: m[1], table: { fields }, value: [], ...(online ? { source: { kind: 'google-sheet' } } : rem ? { remember: true } : {}) };
     project.variables.push(v);
     return v;
   }

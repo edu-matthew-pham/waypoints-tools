@@ -13,6 +13,7 @@ import { isRef, isDataUrl, withRange } from './media.js';
 import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
 import { CATALOG, OBJECT_KINDS } from './catalog.js';
 import { storedProp, tabNames } from './components.js';
+import { isOnline, isConnected, readFormLink } from './online-source.js';
 
 export const triggerOf = (ev) => triggerIn(CATALOG, ev);
 
@@ -25,6 +26,57 @@ export class Runtime extends EventRuntime {
     this.dialog = { tag: '', value: '' };
     this.lastToast = '';
     this.pendingDialog = null;
+    this.sorts = new Map(); // online table -> the sorts to do again when new rows arrive: [[field, dir]]
+  }
+
+  // ---------- tables that read a Google Sheet (online-source.js) ----------
+  // The page fetches the rows (online-loader.js) and says so with hooks.refreshTable. Without that (tests, trying an AI's
+  // app), the example rows count as the ones that arrived, so "has loaded" still runs.
+  start(screenId) {
+    this.sorts.clear();
+    super.start(screenId);
+    if (!this.hooks.refreshTable) for (const v of this.project.variables) if (isOnline(v)) this.loadRows(v.name, v.value);
+  }
+  #online(name) {
+    this.tableOf(name);
+    const v = this.project.variables.find((x) => x.name === name);
+    return isOnline(v) ? v : null;
+  }
+  refreshTable(name) {
+    const v = this.#online(name);
+    if (!v) throw new ExprError(`${name} doesn't read a Google Sheet, so there's nothing to refresh`);
+    if (this.current?.name === 'tableLoaded' && this.current.table === name) throw new ExprError(`Refresh ${name} can't go under "${name} has loaded": it would never stop`);
+    if (this.hooks.refreshTable) this.hooks.refreshTable(name); else this.loadRows(name, v.value);
+  }
+  openForm(name) {
+    const v = this.#online(name);
+    if (!v) throw new ExprError(`${name} doesn't read a Google Sheet, so it has no form`);
+    if (!isConnected(v)) { this.toast(`${name} isn't connected to a Google Sheet yet`); return; }
+    const url = readFormLink(v.source.form?.url);
+    if (!url) throw new ExprError(`${name} has no form. Choose Set up beside the table to add one.`);
+    this.hooks.openForm?.({ url, prototype: !!v.source.prototype });
+  }
+  tableChange(name, fn) {
+    if (this.#online(name)) throw new ExprError(`${name} reads a Google Sheet, so the app can't change its rows. Change them in the sheet.`);
+    super.tableChange(name, fn);
+  }
+  sortTable(name, field, dir) {
+    const order = this.#order(name, field, dir);
+    if (this.#online(name)) {
+      // remembered, the newest last: equal rows keep the order of the sort before
+      this.sorts.set(name, [...(this.sorts.get(name) || []).filter(([f]) => f !== field), [field, dir]]);
+    }
+    super.tableChange(name, (t) => { const sorted = [...t].sort(order); t.splice(0, t.length, ...sorted); }); // stable: equal rows keep their order
+  }
+  #order(name, field, dir) {
+    const sign = dir === 'down' ? -1 : 1;
+    return this.fieldType(name, field) === 'number'
+      ? (a, b) => sign * ((Number(a[field]) || 0) - (Number(b[field]) || 0))
+      : (a, b) => sign * String(a[field]).localeCompare(String(b[field]), undefined, { sensitivity: 'base', numeric: true });
+  }
+  arranged(name, rows) {
+    for (const [field, dir] of this.sorts.get(name) || []) rows.sort(this.#order(name, field, dir));
+    return rows;
   }
 
   // ---------- the engine's places for App Builder's objects ----------

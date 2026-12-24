@@ -17,6 +17,7 @@ export const CONDITIONS = {
   isOn: { label: '{target} is on', text: '{target}.on', params: [obj], test: (rt, ctx, p) => pick(rt, ctx, p.target, (i) => i.props.on) },
   forEach: { label: 'For each item in {list}', text: 'For each item in {list}', loop: 'each', params: [{ name: 'list', type: 'list' }] },
   repeat: { label: 'Repeat {count} times', text: 'Repeat {count} times', loop: 'repeat', params: [value('count')] },
+  arrived: { label: '{table} arrives', text: '{table} arrives', trigger: 'tableLoaded', table: 'table', params: [{ name: 'table', type: 'table' }] },
   once: { label: 'Once while true', text: 'Once while true', once: true, params: [] },
 };
 

@@ -2,13 +2,12 @@
 
 ## Where it's up to
 
-**Editors ready. 23 Chromium CSS and conversion checks and 5 level checks passed. Existing class-only HTML keeps its conversion behaviour. Equivalent styled parts carry safe inline text and classes across in Everything. Next is the Why purple? panel.**
+**Release 2 · 0.49.0 candidate on `site-builder-css-release-2`.** Waiting for GitHub's full run, then for Matthew to approve merging. Based on Show more and updated through main `e5241a7`. [Page editor](custom-css-evidence/page-css.png) and [Why purple?](custom-css-evidence/why-purple.png) at 1366 × 650.
 
-**Format v14 and rendering ready. 20 Node and 5 Chromium checks passed including both link modes, unsafe drafts and an unchanged v13 export. Next are editors and inspection.**
-
-**Core ranking ready. Three focused checks passed. A browser check is required before naming a winner, even for identical colours. Next are storage and rendering.**
-
-**Release 2 started** from 634f5f9 (Show more merged). First checkpoint is the reusable cascade explanation. Working on site-builder-css-release-2.
+- Everything adds one page block, inline declarations and the property explanation. Older saves open. Format v14 keeps drafts, including an empty page block. No AI or visual controls in this release.
+- `src/core/css-cascade.js` ranks sources using browser facts supplied by `src/ui/css-why.js`. The browser checks a temporary declaration at the same position and priority in the frame and restores it before paint. Equal colours alone cannot identify a winner. Layers, transitions and unverifiable cases show the computed result and possible sources. The panel covers 12 common properties and follows one variable reference. It makes no prediction about removing a rule.
+- Safe inline styles and their classes transfer to equivalent parts in Everything. Unsupported markup or resource-loading styles stay in Custom HTML. Existing class-only conversion is unchanged. No change to the checks on typed HTML or Custom HTML.
+- Focused checks passed for the core, both link modes, Preview, conversion, levels and editor controls. GitHub found two regressions on `f674aa0`. The CSS buttons now meet the minimum text size and the inline textarea is created when opened so the folded field does not interfere with Custom HTML. Both original tests passed unchanged with the fixes. Safari and physical iPads remain untested.
 
 **Release 1 · finished and live as 0.45.0 (24 Dec 2026).** Matthew approved `ccca8a8`, full branch run 51448074602 (214 unit, 202 browser tests), and it merged into main as `f93bdea` with only concurrent NOW.md notes brought in. Main full run 51454730185 passed (214 unit, 202 browser tests); publish run 51454730223 succeeded. The live HTML matched the merged build byte-for-byte. Chromium: opened a genuine version-11 Bush Club save downloaded using 0.44.0; added `h1 { color: purple; }`, checked editor and Preview, opened the generated shared link and checked its heading, downloaded the ZIP and opened it offline (rule last in css/style.css). No errors. Safari and real iPads not tested.
 

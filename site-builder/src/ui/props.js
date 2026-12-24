@@ -1,3 +1,4 @@
+import { whyCss } from './css-why.js';
 // The properties panel for what's picked, or for the page when nothing is.
 import { cssSettings, classSettings, pageCssSettings, inlineSettings } from './css-editor.js';
 import { h } from './dom.js';
@@ -441,6 +442,7 @@ export function renderProps(force = false) {
   area.replaceChildren(h('h2', {}, t.label), h('p', { class: 'about' }, t.about), h('p', { class: 'flow' }, flow), ...t.fields.map(make),
     componentSection(n),
     classSettings(n, () => renderProps(true)), inlineSettings(n),
+    shows(state.set, 'local-css') ? whyCss(id) : '',
     shows(state.set, 'box-model') ? boxModelSection(id) : '',
     side.length ? h('div', { class: 'field side' }, h('div', { class: 'legend' }, 'Put in a row'), ...side) : '',
     n.type === 'navbar' ? menuPages() : '',

@@ -63,7 +63,7 @@ export function sheetText(project) {
   for (const v of project.variables || []) {
     const line = v.table ? `table ${v.name} = [${(v.table.fields || []).map((f) => (f.type === 'link' ? `${f.name} (links to ${f.to})` : f.name)).join(', ')}] ${v.value.length} row${v.value.length === 1 ? '' : 's'}`
       : Array.isArray(v.value) ? `list ${v.name} = ${val(v.value)}` : `variable ${v.name} = ${val(v.value)}`;
-    out.push(line + (v.remember ? ' (remembered)' : ''));
+    out.push(line + (v.table && v.source?.kind ? ' (from a Google Sheet)' : '') + (v.remember ? ' (remembered)' : ''));
   }
   const walk = (events, path) => {
     for (const ev of events || []) {

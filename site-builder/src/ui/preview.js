@@ -142,7 +142,8 @@ export function renderPreview() {
         img.dataset.webImg = '1';
       } else {
         const ph = html.createElement('div');
-        ph.className = 'web-img-placeholder';
+        if (img.hasAttribute('style')) ph.setAttribute('style', img.getAttribute('style'));
+        ph.className = img.className + ' web-img-placeholder';
         ph.dataset.webBlocked = '1';
         const alt = (img.getAttribute('alt') || '').trim();
         ph.textContent = alt ? `${alt} — ${res.problem}` : res.problem;
@@ -238,6 +239,8 @@ function fit() {
 
 // Computed CSS box-model & Grid/Flex layout measurements for one node (read-only teaching lens)
 const px = (v) => Math.round(parseFloat(v) || 0);
+export const previewElement = id => byId.get(id);
+export const previewId = el => byElement.get(el);
 export function boxMetrics(id) {
   const el = id && byId.get(id), win = frame?.contentWindow;
   if (!el || !win) return null;

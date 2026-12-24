@@ -11,7 +11,12 @@ Builder is for events and state, Site Builder is for structure and flow. Not on 
   nothing of the builder in them. It's read-only: Site Builder writes the code, and students carry on by hand after
   exporting. In Layout or Everything, **Style → Whole site → Your CSS** lets students write their own rules at the end of the stylesheet.
 
-## Your CSS (Layout)
+## Your CSS (Layout and Everything)
+
+In Everything, choose **Add → CSS · This page only** or **This page only** above the HTML file. The rules go in the page head after the shared stylesheet. Choose a part and open **Just this part** to type declarations such as `color: purple;` in its style attribute. Shared parts change on every page where they appear.
+
+Open **Why purple?** on a part and choose a property. The panel shows the value in Preview, links to source lines and explains which rule wins when it can verify the result. Try a blue border across the site, a green border on one page and purple on one part. Choose **Border colour (top)** to compare all three. Existing styles remain editable in lower sets.
+
 
 - Type a whole-site rule or select a part and add a class without a leading dot. **Write a rule** opens its selector; **Find a class** lists uses across pages and links to rules in Code or Your CSS.
 - **Expand** keeps the page beside the editor; **Pause my CSS** temporarily removes only these rules from Preview. The pause is not saved or exported.

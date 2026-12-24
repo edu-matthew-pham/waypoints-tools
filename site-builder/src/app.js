@@ -143,9 +143,12 @@ const templates = templatesButton(), aiSlot = h('span', { class: 'ai-slot', 'dat
 const create = menuButton('create', 'Create', 'Ways to start a site', () => [
   item({ 'data-do': 'templates', onclick: openTemplates }, h('span', {}, 'Templates'), h('small', {}, 'Finished sites to explore or change')),
   item({ 'data-do': 'ai', onclick: openAi }, h('span', {}, 'Create with text / AI'), h('small', {}, 'Describe a site, then paste the reply'))], { atEnd: true });
+const PUBLISH_GUIDE = 'https://tools.learningwaypoints.com/site-builder/publish.html';
 const share = menuButton('share', 'Share', 'Share a link or export the finished website', () => [
   item({ 'data-do': 'share-link', title: 'One link to view, or open a copy', onclick: () => { if (allowCssDistribution()) openShare({ onExport: exportSite, onSave: () => save() }); } }, 'Share by link…'),
-  item({ 'data-do': 'export', title: 'The finished website: HTML, CSS and pictures, as a zip. It can’t be opened here again; use Save for that.', onclick: exportSite }, 'Export website')], { atEnd: true });
+  item({ 'data-do': 'export', title: 'The finished website: HTML, CSS and pictures, as a zip. It can’t be opened here again; use Save for that.', onclick: exportSite }, 'Export website'),
+  // The guide is for adults, as web hosts have age limits, so it isn't in lessons
+  ...(inLesson ? [] : [item({ 'data-do': 'put-online', title: 'How to give your exported website a web address. Opens in a new tab.', onclick: () => window.open(PUBLISH_GUIDE, '_blank', 'noopener') }, 'Put your site online ↗')])], { atEnd: true });
 share.querySelector('button').classList.add('main-button');
 app.append(
   h('header', { class: 'top' }, h('h1', {}, 'Site Builder'), h('span', { class: 'tag' }, 'prototype'), h('span', { class: 'version' }, VERSION), siteName,

@@ -85,7 +85,7 @@ export function tablesToXlsx(sheets, date = new Date()) {
 
 // JSON backup of remembered variables/lists/tables (or all tables + variables if none are marked remember)
 export function makeBackup(project, globals, now = new Date()) {
-  const vars = project?.variables || [];
+  const vars = (project?.variables || []).filter((v) => !v.source?.kind); // a table that reads a Google Sheet isn't the app's to save
   const picked = vars.some((v) => v.remember) ? vars.filter((v) => v.remember) : vars;
   const data = {};
   for (const v of picked) if (globals.has(v.name)) data[v.name] = structuredClone(globals.get(v.name));
@@ -109,7 +109,7 @@ export function parseBackup(text, project) {
   let count = 0;
   for (const [k, val] of Object.entries(raw.data)) {
     const def = byName.get(k);
-    if (!def) continue;
+    if (!def || def.source?.kind) continue;
     const expectArray = Array.isArray(def.value);
     if (Array.isArray(val) !== expectArray) continue;
     data[k] = structuredClone(val);

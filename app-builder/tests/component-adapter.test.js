@@ -31,5 +31,5 @@ test('template catalogue demonstrates each enabled extension family', async () =
   const { EXTENSION_LIST } = await import('../src/core/extensions.js');
   const { TEMPLATES, buildTemplate } = await import('../src/templates.js');
   const covered = new Set(TEMPLATES.flatMap(t => buildTemplate(t.id).extensions || []));
-  assert.deepEqual(EXTENSION_LIST.filter(ext => !covered.has(ext.id)), []);
+  assert.deepEqual(EXTENSION_LIST.filter(ext => !covered.has(ext.id)).map(ext => ext.id), ['online']); // online data needs a Google Sheet of the maker's own
 });

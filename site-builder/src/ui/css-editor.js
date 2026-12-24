@@ -34,12 +34,16 @@ export function pageCssSettings() {
 export function inlineSettings(node) {
   if (!shows(state.set,'local-css') && node.props.inlineCss === undefined) return '';
   const target = partTarget(node.id);
-  return h('details', { class: 'field css-inline' }, h('summary', {}, label(target)),
+  const details = h('details', { class: 'field css-inline' }, h('summary', {}, label(target)),
     h('code', { class: 'css-tag' }, partTag(node,state.project)),
     isShared(node) && h('p', { class: 'hint' }, 'This part appears on several pages. ',
       pageCssOffered() && button('Style this page only', () => openPageCss())),
-    node.type === 'app' && h('p', { class: 'hint' }, 'This styles the frame. The app inside has its own styles.'),
-    expanded ? null : editor(false, target));
+    node.type === 'app' && h('p', { class: 'hint' }, 'This styles the frame. The app inside has its own styles.'));
+  // Keep the folded editor out of the form until someone wants to use it.
+  details.addEventListener('toggle', () => {
+    if (details.open && !expanded && !details.querySelector('textarea')) details.append(editor(false, target));
+  });
+  return details;
 }
 const button = (label, fn, attrs={}) => h('button',{type:'button',onclick:fn,...attrs},label);
 const classList = tag => / class="([^"]*)"/.exec(tag)?.[1].split(/\s+/).filter(Boolean) || [];
@@ -198,6 +202,10 @@ function editor(big=false, target={}) {
   function refresh(){
     if(box.value!==current())box.value=current();
     gutter.textContent=box.value.split('\n').map((_,i)=>i+1).join('\n');
+    if (inline && !big && panel.isConnected) {
+      const tag = partTag(find(page(),target.nodeId).node, state.project);
+      for (const el of document.querySelectorAll('.props .css-tag')) el.textContent = tag;
+    }
     remove.hidden = inline && owner(target)?.inlineCss === undefined;
     const r=analyzeCss(current(),inline), blocked=r.issues.find(i=>i.unsafe);
     pause.textContent=cssPaused()?'Resume my CSS':'Pause my CSS';
@@ -245,10 +253,16 @@ function finish(){
   expanded.remove();expanded=null;document.getElementById('app').classList.remove('css-expanded');
   if(previous.view!==state.view)setView(previous.view);
   renderProps(true);
+  if (target.nodeId && target.nodeId === state.picked) {
+    const details = document.querySelector('.css-inline');
+    if (details) {
+      details.append(editor(false, target));
+      details.open = true;
+    }
+  }
   const rightBox=target.nodeId ? document.querySelector('.css-inline textarea') :
     target.pageId ? null : document.querySelector('.css-fold textarea');
-  if (target.nodeId && rightBox) rightBox.closest('details').open = true;
-  if(rightBox&&previous.view==='edit'){rightBox.focus();rightBox.setSelectionRange(...range);rightBox.scrollTop=previous.scroll;}
+  if(rightBox&&previous.view==='edit'&&(!target.nodeId||target.nodeId===state.picked)){rightBox.focus();rightBox.setSelectionRange(...range);rightBox.scrollTop=previous.scroll;}
   else if(previous.focus?.isConnected)previous.focus.focus();
 }
 onChange(what=>{

@@ -133,8 +133,9 @@ export function buildCreatePrompt({
 } = {}) {
   const dev = DEVICES[device] || DEVICES.web;
   const th = THEMES[theme] ? theme : 'light';
-  const extIds = (extensions || []).filter((id) => id in EXTENSIONS);
-  const editing = !!currentProject;
+  const editing = !!currentProject, online = editing && !!EXTENSIONS.online.uses(currentProject);
+  const extIds = (extensions || []).filter((id) => id in EXTENSIONS && EXTENSIONS[id].ai !== false);
+  if (online) extIds.push('online');
   const cleanGoal = String(goal || '').trim();
 
   const header = [
@@ -169,6 +170,7 @@ export function buildCreatePrompt({
     '- Every variable, list, table, object, and screen referenced in events MUST be declared in the `# App` or `# Screen` section.',
     '- Label every text box. Only show messages about things the app can do (no "remove one first" without a way to remove one). Give every column Container and Tabs `scroll: yes`, so nothing is cut off when its contents are taller than it is.',
     '- Declare only the variables, lists and tables the events use.',
+    ...(online ? ['- A table marked `(from a Google Sheet)` gets its rows from a sheet its maker looks after. Keep its name, that mark and its field names. Its rows here are made-up examples. The app can sort, search and filter it, but never add, change or remove its rows. Anything that needs the real rows goes under `<Table> has loaded`, not `Screen starts`.'] : []),
     '- Use ONLY the exact condition and action forms listed below — do not invent new block names or JavaScript syntax.',
   ];
 

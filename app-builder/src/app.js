@@ -39,6 +39,7 @@ import { modal } from './ui/sheet-dialogs.js';
 import { openMenu } from './ui/menu.js';
 import { menuButton, item as menuItem, linkItem as menuLink } from './ui/top-menu.js';
 import { encodeApp, decodeApp, canShareByLink } from './core/share-link.js';
+import { withoutAddresses } from './core/online-source.js';
 import { startPlay } from './play-page.js';
 import { openAiCreateDialog } from './ui/ai-create-dialog.js';
 import { openShareDialog } from './ui/share-dialog.js';
@@ -65,7 +66,7 @@ const storeId = QS.get('store') || QS.get('id'); // ?id= is a Waypoints lesson s
 const tutorialLink = tutorialUrl(QS, location.href);
 const STORE_KEY = storeKeyFor(location.search, location.href); // ?store=, then a tutorial, then ?sample=, else the playground
 const reportProblem = reporter({ tool: 'App Builder', version: VERSION, attribute: 'data-ab', lesson: () => tutorial?.reportLesson(),
-  share: async () => canShareByLink(S.project) && 'https://tools.learningwaypoints.com/app-builder/#open=' + await encodeApp(S.project) });
+  share: async () => canShareByLink(S.project) && 'https://tools.learningwaypoints.com/app-builder/#open=' + await encodeApp(withoutAddresses(S.project)) }); // never a Google Sheet's address
 let tutorial = null; // the step card, once loaded
 const store = (fn) => { try { return fn(localStorage); } catch { return null; } };
 S.storeKey = STORE_KEY;
