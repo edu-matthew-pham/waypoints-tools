@@ -4,6 +4,8 @@
 
 ## Where it's up to
 
+**Implementation brief started** · Turning the preferred workspace and release 1 decisions into a handover. Planning only.
+
 **Preferred design (Matthew, 24 Dec 2026)** · Use the second mock-up. Switch between Design and Behaviour, with the guided event sheet beside a live page preview in Behaviour. This follows App Builder and gives the rows room at both widths. Keep the original panel mock-up for comparison only. No feature build or merge approved. Wait for the WebKit change before any build.
 
 [Second mock-up](events-mockup/workspace.html) · [Laptop, 1366 × 768](events-mockup/workspace1366.png) · [Tablet, 1180 × 820](events-mockup/workspace1180.png) · [First design for comparison](events-mockup/index.html)
