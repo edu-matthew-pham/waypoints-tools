@@ -14,7 +14,7 @@
 import { PICTURES } from './pictures.js';
 import { RICH, plainWords } from './markdown.js';
 
-const BASIC = ['heading', 'paragraph', 'image', 'list', 'link', 'button', 'details', 'html'];
+const BASIC = ['heading', 'paragraph', 'image', 'list', 'link', 'button', 'actionButton', 'details', 'html'];
 const WITH_ROWS = [...BASIC, 'row', 'app'];
 
 export const TYPES = {
@@ -55,6 +55,11 @@ export const TYPES = {
     label: 'Button', group: 'element', flow: 'inline', about: 'A link that looks like a button. In HTML, something that takes you somewhere is a link (<a>), even when it looks like a button.',
     fields: [{ name: 'text', label: 'Text', kind: 'text' }, { name: 'href', label: 'Goes to', kind: 'link' }],
     start: () => ({ props: { text: 'Click me', href: 'https://example.com' } }),
+  },
+  actionButton: {
+    label: 'Action button', group: 'element', flow: 'inline', about: 'A button that runs an event on this page.',
+    fields: [{ name: 'text', label: 'Text', kind: 'text' }, { name: 'anchor', label: 'Name (id)', kind: 'anchor' }],
+    start: () => ({ props: { text: 'Action', anchor: '' } }),
   },
   details: {
     label: 'Show more', group: 'element', about: 'A label visitors can open to see more, such as a hint or answer.',

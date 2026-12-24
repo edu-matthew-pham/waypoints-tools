@@ -5,6 +5,7 @@
 //   navbar, footer: nodes that are the same on every built page (see shared.js). A page with menu: false isn't in the navbar.
 //   A page the student writes by hand has its HTML too: { …, html: '<h1>…' }, and no children.
 //   node: { id, type, props, children? }     (children only on types that hold something)
+import { readPageEvents, eventReferences } from './behaviour.js';
 import { RICH, asTyped } from './markdown.js';
 import { LAYOUTS, TYPES, holds, whyNot } from './types.js';
 import { PICTURES, UPLOAD_FILE_RE, isUpload, isWebPicture, uploadFile, webPictureUrl } from './pictures.js';
@@ -14,7 +15,7 @@ import { newLook, readLook } from './looks.js';
 import { COMPONENT_TYPES, readComponentLook } from './components.js';
 import { APP_DEVICES, APP_SLUG_RE } from './apps.js';
 
-export const VERSION = 14; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS. Older files still open.
+export const VERSION = 15; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page Behaviour. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -252,7 +253,8 @@ export function duplicate(page, id) {
   const f = find(page, id);
   if (!f || isShared(f.node)) return null;
   const copy = withIds(f.node);
-  if (copy.props.anchor) copy.props.anchor = ''; // an id can only be used once on a page
+  // A copied subtree must not duplicate any local HTML id or its page wiring.
+  for (const { node } of walk({ children: [copy] })) if (node.props.anchor) node.props.anchor = '';
   f.siblings.splice(f.index + 1, 0, copy);
   return copy;
 }
@@ -363,6 +365,18 @@ export function readProject(data) {
     const device = Object.hasOwn(APP_DEVICES, a.device) ? a.device : 'web';
     apps.push({ slug: a.slug, name, device, data: a.data, ...(typeof a.size === 'number' && a.size >= 0 ? { size: Math.round(a.size) } : {}) });
   }
+  // Duplicate saved keys must not silently bind a row to a different part.
+  const counts = new Map();
+  const count = n => { if (!n || typeof n !== 'object') return; if (typeof n.id === 'string') counts.set(n.id, (counts.get(n.id) || 0) + 1); if (Array.isArray(n.children)) n.children.forEach(count); };
+  count(data.navbar); count(data.footer);
+  for (const p of data.pages) count(p);
+  for (const p of data.pages) {
+    const rows = readPageEvents(p?.events);
+    if (rows?.length && typeof p.html === 'string') throw new Error('Behaviour is only supported on built pages.');
+    for (const row of rows || []) for (const id of eventReferences(row)) {
+      if (counts.get(id) > 1) throw new Error('A Behaviour reference has a duplicate part key.');
+    }
+  }
   const ids = new Set();
   const freshId = (id) => { const k = typeof id === 'string' && id && !ids.has(id) ? id : uid(); ids.add(k); return k; };
   const COMP_CLASS_RE = /^[a-z][a-z0-9-]*$/;
@@ -429,6 +443,7 @@ export function readProject(data) {
   const own = (list) => nodes(list, 'page', new Set()).filter((n) => !isShared(n)), one = (n, type) => { const [x] = n?.type === type ? nodes([n], 'page', new Set()) : []; return x && isShared(x) ? x : null; };
   return linkShared({ tool: 'site-builder', version: VERSION, ...(typeof data.customCss === 'string' ? { customCss: data.customCss.replace(/\r\n?/g, '\n') } : {}), name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'), uploads, sounds, components, apps,
     pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: file(p, i), title: text(p?.title, 'My site'), ...(p?.menu === false ? { menu: false } : {}),
+      ...(p?.events !== undefined ? { events: readPageEvents(p.events) } : {}),
       ...(typeof p?.customCss === 'string' ? { customCss: p.customCss.replace(/\r\n?/g, '\n') } : {}),
       ...(typeof p?.html === 'string' ? { html: p.html.replace(/\r\n?/g, '\n').slice(0, 200000), children: [] } : { children: own(p?.children) }) })) });
 }

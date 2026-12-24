@@ -13,7 +13,7 @@ import { LAYOUTS, TYPES } from './types.js';
 export const SETS = {
   1: { name: 'Basics', parts: ['heading', 'paragraph', 'image', 'list', 'link', 'button', 'details'], tools: [] },
   2: { name: 'Components', parts: ['navbar', 'hero', 'cards', 'section', 'gallery', 'footer', 'app'], tools: ['my-components', 'outlines'] },
-  3: { name: 'Layout', parts: ['table', 'form', 'row', 'columns2', 'columns3', 'pictureText'], tools: ['boxes', 'box-model', 'put-in-row', 'custom-css'] },
+  3: { name: 'Layout', parts: ['actionButton', 'table', 'form', 'row', 'columns2', 'columns3', 'pictureText'], tools: ['boxes', 'box-model', 'put-in-row', 'custom-css', 'behaviour'] },
   4: { name: 'Everything', parts: ['html'], tools: ['ai', 'local-css'] },
 };
 export const EVERYTHING = 4;

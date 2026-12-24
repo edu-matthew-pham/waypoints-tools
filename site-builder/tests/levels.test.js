@@ -17,7 +17,7 @@ test('the sets are the ones agreed with Matthew (claude/site-builder-levels-plan
   assert.deepEqual(setChoices().map((c) => c.name), ['Basics', 'Components', 'Layout', 'Everything']);
   assert.deepEqual(added(1), ['Button', 'Heading', 'Image', 'Link', 'List', 'Paragraph', 'Show more']);
   assert.deepEqual(added(2), ['App', 'Card row', 'Footer', 'Gallery', 'Hero', 'Navbar', 'Text section']);
-  assert.deepEqual(added(3), ['2 columns', '3 columns', 'Form', 'Picture + text', 'Table']);
+  assert.deepEqual(added(3), ['2 columns', '3 columns', 'Action button', 'Form', 'Picture + text', 'Table']);
   assert.deepEqual(added(4), ['Custom HTML']);
 });
 

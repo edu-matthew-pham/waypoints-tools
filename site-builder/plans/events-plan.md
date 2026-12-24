@@ -4,7 +4,7 @@
 
 ## Where it's up to
 
-**Started** · Stage 1 approved and underway on site-builder-behaviour. WebKit merge pending; stage 2 waits for it.
+**Stage 1 foundation implemented; waiting for WebKit merge.** Saved format v15, page-local engine rows and an Action button part, strict structural reader, stable target keys, page-copy remapping, link packing, broken-reference and conflicting-writer checks. Unit suite: 248 passed (seven new Behaviour tests, including editable ZIP with app); build passed. Real Playwright WebKit persistence test passed (Undo, reload, Recent). Chromium unavailable locally (system executable absent, installer HTTP 403); full CI and runtime/UI checks remain. Stage 2 must wait for WebKit Preview Escape fix on main. This branch is not ready to merge: no runtime or Behaviour workspace yet. The editor-side rename/delete/repair affordances and shared CSS lookup remain for the workspace integration.
 
 **Preferred design (Matthew, 24 Dec 2026)** · Use the second mock-up. Switch between Design and Behaviour, with the guided event sheet beside a live page preview in Behaviour. This follows App Builder and gives the rows room at both widths. Keep the original panel mock-up for comparison only. No feature build or merge approved. Wait for the WebKit change before any build.
 

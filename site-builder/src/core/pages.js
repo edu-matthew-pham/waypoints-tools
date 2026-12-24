@@ -1,6 +1,7 @@
 // The site's pages and the links between them. No DOM. The first page is always index.html, the one a browser opens first;
 // the others are named after their page. A link only counts as working if it would work once the site is exported and opened
 // from a folder: about.html does, about and /about don't.
+import { copyPageEvents } from './behaviour.js';
 import { copyNodes, fileFor, isShared, uid, walk } from './tree.js';
 import { cleanHref, isWritten } from './generate.js';
 import { soundNamed } from './sounds.js';
@@ -19,6 +20,12 @@ export function addPage(project, name = '') {
 export function copyPage(project, id) {
   const at = project.pages.findIndex((p) => p.id === id), from = project.pages[at], name = `${from.name} copy`;
   const p = { ...from, id: uid(), name, file: fileFor(project.pages, name), title: from.title === from.name ? name : from.title, children: copyNodes(from.children.filter((n) => !isShared(n))) };
+  if (from.events) {
+    const before = [...walk({ children: from.children.filter(n => !isShared(n)) })];
+    const after = [...walk(p)];
+    const keys = new Map(before.map(({ node }, i) => [node.id, after[i].node.id]));
+    p.events = copyPageEvents(from.events, keys, uid);
+  }
   project.pages.splice(at + 1, 0, p);
   return p;
 }

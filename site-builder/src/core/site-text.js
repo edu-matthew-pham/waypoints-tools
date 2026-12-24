@@ -58,6 +58,7 @@ function lines(node, depth) {
   return [dash + head + (form.words ? `: ${oneLine(props[form.words])}`.trimEnd() : ''), ...meta, ...(node.children || []).flatMap((c) => lines(c, depth + 1))];
 }
 export function siteText(project) {
+  if (project.pages.some(p => p.events?.length)) throw new Error('Behaviour events have no text form yet. Save the project instead.');
   if (project.components?.length || project.apps?.length || project.uploads?.length || project.sounds?.length || Object.keys(project.look.own || {}).length || project.pages.some(p => typeof p.html === 'string')) {
     throw new Error('This site has content or look settings the text format cannot represent. Save the project instead.');
   }

@@ -10,6 +10,7 @@ import { contain } from './contain.js';
 import { isShared, walk, slug, readClasses } from './tree.js';
 import { lookVars } from './looks.js';
 import { componentById, componentCss } from './components.js';
+import { blockedBehaviour } from './behaviour.js';
 import { analyzeCss, blockedCss, cssInHtml } from './custom-css.js';
 import { appBySlug, appPath } from './apps.js';
 
@@ -43,6 +44,7 @@ const TAGS = {
   item: (n) => ['<li>', sentence(n.props.text), '</li>'],
   link: (n) => [`<a href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
   button: (n) => [`<a class="button" href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
+  actionButton: (n) => [`<button class="button" type="button"${idAttr(n)} hidden>`, escapeText(n.props.text), '</button>'],
   details: (n) => [`<details${n.props.open === 'yes' ? ' open' : ''}>`, null, '</details>'],
   html: () => ['<div class="custom-html">', null, '</div>'],
   navbar: () => ['<nav class="navbar">', null, '</nav>'],
@@ -288,7 +290,7 @@ img {
   font-size: 0.85rem;
   opacity: 0.75;
 }` } },
-  { name: 'button', types: ['button', 'form'], css: `/* Button: a link that looks like a button */
+  { name: 'button', types: ['button', 'actionButton', 'form'], css: `/* Button: a link that looks like a button */
 .button {
   display: inline-block;
   padding: 0.7rem 1.3rem;
@@ -306,6 +308,10 @@ img {
 /* Some space when a link or button comes straight after */
 .button:has(+ a) {
   margin-right: 0.75rem;
+}` },
+  { name: 'action button', types: ['actionButton'], css: `/* Action buttons stay hidden until their event is ready. */
+button.button[hidden] {
+  display: none !important;
 }` },
   { name: 'hero', types: ['hero'], css: `/* Component: Hero */
 .hero {
@@ -529,6 +535,8 @@ export const linesToText = (lines) => lines.map((l) => l.text).join('\n') + '\n'
 
 // Everything in the exported website that's text: [{ name, text }]
 export function siteFiles(project) {
+  const behaviour = blockedBehaviour(project);
+  if (behaviour) throw new Error(behaviour.page.name + ': ' + behaviour.message);
   const issue = blockedCss(project);
   if (issue) throw new Error('Your CSS, line ' + issue.line + ': ' + issue.message);
   const pictures = [...allPictures(project)].filter((id) => Object.hasOwn(PICTURES, id));
