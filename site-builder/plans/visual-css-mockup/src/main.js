@@ -12,7 +12,7 @@ const MOMENTS = [
   ['2', 'No CSS yet', 'This card has no CSS of yours. Choose what should change, then press + padding and move the slider.', { page: 0, part: 'card' }],
   ['3', 'What else changes', 'See every banner this rule changes before you touch anything.', { page: 0, part: 0, show: '.club-banner' }],
   ['4', 'It doesn’t show', 'On Events, a rule for that page wins. Look under border.', { page: 1, part: 0 }],
-  ['5', 'Any other CSS', 'A calc() gets a text box. Then try Any property: letter-spacing, 0.05em, Enter.', { page: 0, part: 0 }],
+  ['5', 'Any other CSS', 'This padding mixes two units, so it’s an expression. Press expression and pick rem. Then add box-shadow in Any property.', { page: 0, part: 0 }],
   ['6', 'Buttons, then CSS', 'Parts is on Components. Press Border: Show, then change Parts to Layout: the rule you made is there to open.', { page: 0, part: 0, set: 2, plain: true, at: '.comp-box' }],
   ['7', 'After a hand edit', 'This rule was typed by hand, so no Border button is on. Press one, then Undo.', { page: 0, part: 0, set: 3, at: '.comp-box' }],
 ];

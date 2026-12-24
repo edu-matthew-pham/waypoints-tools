@@ -1,5 +1,7 @@
 // Mock-up. "Change its CSS": controls for the part that's picked. A control edits the text of Your CSS and nothing else.
 import { h } from '../../../src/ui/dom.js';
+import { definitionSyntax, lexer } from 'css-tree';
+import { item, menuButton } from '../../../src/ui/menu.js';
 import { commit, goToPage, openSettings, page, pick, state } from '../../../src/state.js';
 import { find, isShared, readClasses, walk, slug, CLASS_TOKEN } from '../../../src/core/tree.js';
 import { TYPES } from '../../../src/core/types.js';
@@ -95,14 +97,48 @@ const setNew = (name, value, first) => (text, selector) => {
 const hexOf = (v) => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#010203'; c.fillStyle = v; const s = c.fillStyle; return /^#/.test(s) && !(s === '#010203') ? s : null; };
 const tidy = (n) => String(Math.round(n * 1000) / 1000);
 const remPx = 16;
-const RANGE = { rem: [0, 6, 0.25], em: [0, 6, 0.25], px: [0, 80, 1], '%': [0, 100, 1], '': [0, 10, 1] };
+// Sizes: a number and a unit. Only the units that make sense for that property, and a slider's least, most and step for each
+const SPACE = { rem: [0, 6, 0.25], px: [0, 96, 1], vw: [0, 20, 0.5] }, WIDE = { rem: [0, 64, 1], px: [0, 1024, 8], '%': [0, 100, 1], vw: [0, 100, 1] };
+const SIZES = { 'font-size': { rem: [0.5, 5, 0.1], px: [8, 80, 1], em: [0.5, 5, 0.1], vw: [0.5, 10, 0.1] }, 'border-radius': { px: [0, 48, 1], rem: [0, 3, 0.125] }, border: { px: [0, 20, 1], rem: [0, 1.25, 0.0625] }, 'border-width': { px: [0, 20, 1], rem: [0, 1.25, 0.0625] },
+  'letter-spacing': { em: [0, 0.5, 0.01], px: [0, 10, 0.5] }, width: WIDE, 'max-width': WIDE, gap: SPACE };
+const ACROSS = /^((min-|max-)?width|padding|margin|text-indent|left$|right$)/; // where a % is a share of the width of the space it's in
+const unitsFor = (name) => SIZES[name] || (/^(padding|margin)/.test(name) ? SPACE : { rem: [], px: [], ...(ACROSS.test(name) && { '%': [] }) });
+const UNIT = { rem: 'Grows if the reader picks bigger text', px: 'Always the same size', em: 'Grows with the text around it', vw: 'A share of the screen’s width', '%': 'A share of the space it’s in' };
 const longhand = { padding: 'padding-top', margin: 'margin-top', 'border-radius': 'border-top-left-radius', background: 'background-color', border: 'border-top-width' };
 // Plain words for the common ones, and which ones get more than a text box
 const PLAIN = { padding: 'space inside', margin: 'space outside', border: 'edge', 'border-radius': 'corners', color: 'text colour', background: 'behind it', 'background-color': 'behind it', 'font-size': 'text size' };
 const COMMON = ['padding', 'margin', 'border', 'border-radius', 'color', 'background', 'font-size'];
-const SLIDES = /^(padding|margin)(-(top|right|bottom|left))?$|^border-(radius|width)$|^font-size$|^gap$/, COLOURS = /^(color|background|background-color|border-color)$/;
-const CHOICES = { 'text-align': ['left', 'center', 'right', 'justify'], 'font-style': ['normal', 'italic'], 'text-transform': ['none', 'uppercase', 'lowercase', 'capitalize'], display: ['block', 'inline-block', 'flex', 'grid', 'none'] };
+const COLOURS = /color$|^(background|fill|stroke)$/;
+// Which control a property gets. CSS's own grammar says what a property takes, and css-tree has that grammar, so nobody keeps a list of every property.
+// Written by hand: a slider's least and most (SIZES), shorter lists where the full one is long (CHOICES), and border, which is three things on one line.
+const CHOICES = { 'font-style': ['normal', 'italic'], 'text-align': ['left', 'center', 'right', 'justify'], 'text-transform': ['none', 'uppercase', 'lowercase', 'capitalize'], display: ['block', 'inline-block', 'flex', 'grid', 'none'] };
+const kinds = new Map();
+function kindOfValue(name) {
+  if (kinds.has(name)) return kinds.get(name);
+  const takes = (v) => !lexer.matchProperty(name, v).error;
+  let kind = 'text';
+  if (name.startsWith('--') || !lexer.getProperty(name)) kind = 'text';
+  else if (name === 'background' || (takes('#123456') && !takes('1px'))) kind = 'colour';
+  else if (takes('1px') && !takes('#123456')) kind = 'size';
+  else if (takes('2') && !takes('#123456')) kind = 'number';
+  else if (words(name)) kind = 'list';
+  kinds.set(name, kind); return kind;
+}
+// Every word a property takes, or null if it takes anything else too, such as a size or a picture
+function words(name) {
+  const out = new Set(), seen = new Set(); let only = true;
+  const look = (found) => { if (!found?.syntax) { only = false; return; }
+    definitionSyntax.walk(found.syntax, (n) => {
+      if (n.type === 'Keyword') out.add(n.name);
+      else if (n.type === 'Function') only = false;
+      else if (n.type === 'Type' || n.type === 'Property') { const id = n.type + n.name; if (seen.has(id)) return; seen.add(id); look(n.type === 'Type' ? lexer.getType(n.name) : lexer.getProperty(n.name)); }
+    }); };
+  look(lexer.getProperty(name));
+  return only ? [...out].filter((w) => CSS.supports(name, w) && !w.startsWith('-')) : null;
+}
+const listFor = (name) => CHOICES[name] || (kindOfValue(name) === 'list' && words(name)) || [];
 const EXAMPLES = { 'letter-spacing': ['0.05em', '1px'], 'font-weight': ['400', '700'], 'line-height': ['1.4', '1.8'], 'max-width': ['30rem', '100%'], opacity: ['0.8'], 'box-shadow': ['0 4px 12px gray'], 'text-shadow': ['1px 1px 2px gray'], transform: ['rotate(2deg)'] };
+const EVERYTHING = () => shows(state.set, 'local-css'); // Any property is only in Everything
 let names_;
 const NAMES = () => (names_ ||= [...getComputedStyle(document.body)].filter((n) => !n.startsWith('-') && !/block|inline/.test(n)).concat(COMMON, 'gap', 'font', 'outline', 'text-decoration', 'overflow').filter((n, k, all) => all.indexOf(n) === k).sort());
 const SOURCE = { generated: 'Site Builder’s own CSS', site: 'Your CSS', page: 'this page’s CSS', inline: 'the CSS on the part itself' };
@@ -206,16 +242,42 @@ export function controls(node, area) {
     const parts = slots(d), one = (kind) => { const f = parts?.filter((s) => s.kind === kind); return f?.length === 1 ? f[0] : null; };
     const note = h('div', { 'aria-live': 'polite' }), oops = h('p', { class: 'hint vc-oops', 'aria-live': 'polite' }), tell = (message) => { oops.textContent = message; };
     const cell = h('td', {}), about = PLAIN[d.name];
+    // How many pixels one of a unit is, just here, so a size looks the same when its unit changes
+    const pixels = (unit) => {
+      const e = el(), win = e?.ownerDocument.defaultView, of = (x, p) => parseFloat(win.getComputedStyle(x)[p]) || 0;
+      if (!e) return 0;
+      if (unit === 'em') return of(d.name === 'font-size' ? e.parentElement : e, 'fontSize');
+      if (unit === '%') { const up = e.parentElement; return (up.clientWidth - of(up, 'paddingLeft') - of(up, 'paddingRight')) / 100; }
+      return { px: 1, rem: of(e.ownerDocument.documentElement, 'fontSize'), vw: win.innerWidth / 100 }[unit] || 0;
+    };
+    // now: the unit it has, or 'expression'. slot: the number in the line to swap, or none for the whole value
+    const unitMenu = (now, slot, tag) => {
+      const list = Object.keys(unitsFor(d.name)); if (now !== 'expression' && !list.includes(now)) list.unshift(now);
+      const pickUnit = (unit) => {
+        if (unit === now) return;
+        const is = computed(longhand[d.name] || d.name), size = /^-?[\d.e-]+px$/.test(is) ? parseFloat(is) : /^-?[\d.]+%$/.test(is) && ACROSS.test(d.name) ? parseFloat(is) * pixels('%') : NaN, each = pixels(unit), key = tag + ' unit';
+        burst++;
+        if (unit === 'expression') tell(change(k, d.name, `calc(${slot.value}${slot.unit || now})`, 'number')); // the same size, ready to add to
+        else if (!Number.isFinite(size) || !each) return tell('That can’t be worked out here. Type a new value instead.');
+        else tell(change(k, d.name, String(Math.round(size / each * (unit === 'px' ? 10 : 1000)) / (unit === 'px' ? 10 : 1000)) + unit, slot && 'number'));
+        again(unit === 'expression' ? tag + ' type' : key);
+        if (unit === 'expression') { const next = area.querySelector(`[data-vc="${CSS.escape(tag + ' type')}"]`); next?.setSelectionRange(next.value.length - 1, next.value.length - 1); }
+      };
+      const menu = menuButton('unit', now, 'Change the unit', () => [
+        ...list.map((u) => item({ role: 'menuitemradio', 'aria-checked': String(u === now), 'data-unit': u, onclick: () => pickUnit(u) }, u, h('small', {}, UNIT[u] || ''))),
+        ...(d.name === 'border' ? [] : [h('hr'), item({ role: 'menuitemradio', 'aria-checked': String(now === 'expression'), 'data-unit': 'expression', onclick: () => pickUnit('expression') }, 'expression', h('small', {}, 'Mix units, such as calc(1rem + 2vw)'))])], { atEnd: true });
+      const button = menu.querySelector('.opens'); button.type = 'button'; button.dataset.vc = tag + ' unit'; button.setAttribute('aria-label', `Unit: ${now}`);
+      return menu;
+    };
     const number = (slot, kind, label, tag) => {
-      const unit = slot.unit, v = Number(slot.value), [lo, hi, step] = d.name === 'font-size' && unit === 'rem' ? [0.5, 5, 0.1] : RANGE[unit] || [0, Math.max(100, v * 2), 1];
-      const top = d.name === 'border-radius' && unit === 'px' ? 48 : /^border/.test(d.name) && unit === 'px' ? 20 : hi;
-      const slide = h('input', { type: 'range', min: Math.min(lo, v), max: Math.max(top, v), step, value: v, 'data-vc': tag + ' slide', 'aria-label': label, 'aria-valuetext': `${v} ${unit}` });
-      const type = h('input', { type: 'number', step, value: v, 'data-vc': tag + ' type', 'aria-label': `${label}, in ${unit || 'no unit'}` });
+      const units = unitsFor(d.name), unit = slot.unit || (Number(slot.value) === 0 ? Object.keys(units)[0] : ''), v = Number(slot.value), range = kindOfValue(d.name) === 'number' ? (d.name === 'opacity' ? [0, 1, 0.05] : []) : units[unit] || [], [lo, hi, step] = range;
+      const slide = h('input', { type: 'range', min: Math.min(lo ?? 0, v), max: Math.max(hi ?? 0, v), step: step || 'any', value: v, 'data-vc': tag + ' slide', 'aria-label': label, 'aria-valuetext': `${v} ${unit}` });
+      const type = h('input', { type: 'number', step: step || (Number.isInteger(v) ? 1 : 0.1), value: v, 'data-vc': tag + ' type', 'aria-label': `${label}, in ${unit || 'no unit'}` });
       slide.addEventListener('pointerdown', () => slide.focus());
       slide.addEventListener('input', () => { type.value = tidy(slide.value); slide.setAttribute('aria-valuetext', `${type.value} ${unit}`); tell(change(k, d.name, tidy(slide.value) + unit, kind)); });
       type.addEventListener('input', () => { if (type.value === '' || !Number.isFinite(type.valueAsNumber)) return; if (type.valueAsNumber > slide.max) slide.max = type.value; slide.value = type.value; tell(change(k, d.name, tidy(type.value) + unit, kind)); });
       for (const i of [slide, type]) i.addEventListener('change', settled);
-      return h('div', { class: 'vc-number' }, slide, type, h('span', {}, unit));
+      return h('div', { class: 'vc-number' }, type, unit ? unitMenu(unit, slot, tag) : '', range.length ? slide : ''); // a slider only where there's a sensible least and most
     };
     const colour = (slot, kind, label, tag, raw) => {
       const well = h('input', { type: 'color', value: hexOf(slot.value && !/var\(/.test(slot.value) ? slot.value : computed(d.name.startsWith('border') ? 'border-top-color' : longhand[d.name] || d.name)) || '#ffffff', 'data-vc': tag + ' pick', 'aria-label': label });
@@ -229,17 +291,17 @@ export function controls(node, area) {
       const c = one('colour') || one('variable'), text = css().slice(c.start, c.end);
       const s = h('select', { 'data-vc': key + ' style', 'aria-label': 'Border line', onchange: () => { tell(change(k, d.name, s.value, 'style')); settled(); } }, ...[...new Set(['solid', 'dashed', 'dotted', 'double', 'none', one('style').value])].map((x) => h('option', { value: x, selected: x === one('style').value }, x)));
       cell.append(number(one('number'), 'number', 'Border width', key + ' width'), s, colour({ value: c.kind === 'colour' ? c.value : text }, c.kind, 'Border colour', key + ' color', text));
-    } else if (SLIDES.test(d.name) && parts?.length === 1 && one('number')) cell.append(number(one('number'), 'number', about || d.name, key));
-    else if (COLOURS.test(d.name) && parts?.length === 1 && one('colour')) cell.append(colour(one('colour'), 'colour', about || d.name, key, one('colour').value));
-    else if (CHOICES[d.name]?.includes(d.value)) {
-      const s = h('select', { 'data-vc': key + ' type', 'aria-label': d.name, onchange: () => { tell(change(k, d.name, s.value)); settled(); } }, ...CHOICES[d.name].map((x) => h('option', { value: x, selected: x === d.value }, x)));
+    } else if (['size', 'number'].includes(kindOfValue(d.name)) && parts?.length === 1 && one('number')) cell.append(number(one('number'), 'number', about || d.name, key));
+    else if (kindOfValue(d.name) === 'colour' && parts?.length === 1 && one('colour')) cell.append(colour(one('colour'), 'colour', about || d.name, key, one('colour').value));
+    else if (listFor(d.name).includes(d.value)) {
+      const s = h('select', { 'data-vc': key + ' type', 'aria-label': d.name, onchange: () => { tell(change(k, d.name, s.value)); settled(); } }, ...listFor(d.name).map((x) => h('option', { value: x, selected: x === d.value }, x)));
       cell.append(s);
     } else {
       const type = h('input', { type: 'text', class: 'vc-any', value: d.value, 'data-vc': key + ' type', 'aria-label': `Value of ${d.name}`, spellcheck: 'false', autocomplete: 'off' });
       const sum = h('p', { class: 'hint' }), work = () => { const v = /\(/.test(type.value) && computed(longhand[d.name] || d.name); sum.textContent = v && v.length < 24 ? `${/px$/.test(v) ? Math.round(parseFloat(v)) + 'px' : v} now` : ''; };
       type.addEventListener('input', () => { tell(change(k, d.name, type.value)); work(); }); type.addEventListener('change', settled);
-      type.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); type.blur(); addBox.querySelector('input').focus(); } });
-      work(); cell.append(type, sum);
+      type.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); type.blur(); addBox.querySelector('input')?.focus(); } });
+      work(); cell.append(type, ...(kindOfValue(d.name) === 'size' && /\(/.test(d.value) && !/\)\s+\S/.test(d.value) ? [unitMenu('expression', null, key)] : []), sum);
     }
     cell.append(oops);
     const out = h('button', { type: 'button', class: 'vc-out', 'data-vc': key + ' usual', title: `Take out line ${d.line}`, 'aria-label': `Take out ${d.name}`, onclick: () => { const { x, r } = fresh(); write(now(), x, d.name, (text) => removeDecl(text, r.decls[k])); last = null; again('add'); } }, '×');
@@ -282,7 +344,7 @@ export function controls(node, area) {
     const values = h('datalist', { id: 'vc-values' }), say = h('p', { class: 'hint', 'aria-live': 'polite' });
     const clean = () => name.value.trim().toLowerCase().replace(/:$/, '');
     const known = () => clean().startsWith('--') || CSS.supports(clean(), 'initial');
-    const see = () => { const n = clean(); values.replaceChildren(...(CHOICES[n] || EXAMPLES[n] || []).map((v) => h('option', { value: v }))); say.textContent = !n || known() ? (n && !n.startsWith('--') && computed(n) && computed(n).length < 30 ? `It’s ${computed(n)} now.` : '') : /colour/.test(n) ? `CSS spells it ${n.replace('colour', 'color')}.` : ''; };
+    const see = () => { const n = clean(); values.replaceChildren(...(EXAMPLES[n] || listFor(n)).map((v) => h('option', { value: v }))); say.textContent = !n || known() ? (n && !n.startsWith('--') && computed(n) && computed(n).length < 30 ? `It’s ${computed(n)} now.` : '') : /colour/.test(n) ? `CSS spells it ${n.replace('colour', 'color')}.` : ''; };
     const done = () => {
       const n = clean(), v = value.value.trim().replace(/;$/, '');
       if (!n) return name.focus();
@@ -303,8 +365,8 @@ export function controls(node, area) {
       if (!lines.length || analyzeCss(`.x {${text}\n}`).issues.some((i) => i.unsafe)) { say.textContent = 'That couldn’t be read as CSS lines.'; return; }
       const { x } = fresh(); write(now(), x, lines[0].name, (t0, sel) => lines.reduce((t1, d) => setNew(d.name, d.value, x.selector === kindOf(node))(t1, sel), t0)); again('add'); });
     addBox.replaceChildren(h('div', { class: 'vc-common' }, ...COMMON.filter((n) => !has(n)).map((n) => h('button', { type: 'button', 'data-vc': 'add ' + n, title: PLAIN[n], onclick: () => { addLine(n, usual(n)); again(n === 'border' ? 'border width slide' : COLOURS.test(n) ? n + ' type' : n + ' slide'); } }, '+ ' + n))),
-      h('div', { class: 'vc-any-row' }, name, value, h('button', { type: 'button', 'data-vc': 'add it', onclick: done }, 'Add')), say, values,
-      h('datalist', { id: 'vc-names' }, ...NAMES().map((n) => h('option', { value: n }))));
+      ...(!EVERYTHING() ? [] : [h('div', { class: 'vc-any-row' }, name, value, h('button', { type: 'button', 'data-vc': 'add it', onclick: done }, 'Add')), say, values,
+      h('datalist', { id: 'vc-names' }, ...NAMES().map((n) => h('option', { value: n })))]));
   };
 
   box.append(h('div', { class: 'legend' }, 'Change its CSS'));

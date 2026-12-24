@@ -3,9 +3,11 @@
 > A control changes the same CSS people can see and edit. It never keeps a separate copy, and never changes something without showing it.
 
 ## Where it's up to
-**25 Dec 2026** · **Waiting for Matthew: does showing a rule as one table feel right?** It's in the mock-up to try. **After that:** a build brief from the orchestrator, once Behaviour merges and Matthew approves a build.
+**25 Dec 2026** · **The mock-up and plan are finished,** and Matthew is happy with the table. **Next:** a build brief from the orchestrator, once Behaviour merges and Matthew approves a build.
 Mock-up and planning only. **No build is approved.**
 
+**Decided (Matthew, 25 Dec)** · **A rule shows as one table,** with a row for each line of CSS and the same CSS as text underneath. *Why:* editing the table is editing the CSS, and any property fits. *Turned down:* three groups, Space, Border, and Colour and text, which only had room for some properties.
+**Decided (Matthew, 25 Dec)** · **Any property** is only in **Everything.** Layout has buttons for the common ones. *Why:* it may be a lot for beginners. *Turned down:* showing it in both.
 **Decided (Matthew, 25 Dec)** · **Just this card** gives the card a name (a class) and writes a rule for it. *Why:* the name can be reused, and all the CSS stays in one place. *Turned down:* a style on the card itself, which can't be reused and only fits Everything.
 **Decided (Matthew, 25 Dec)** · The controls show in **Layout** and **Everything**. *Why:* that's where Your CSS starts, so people can see and edit what a control writes. *Turned down:* Everything only, and Components and up.
 **Decided (Matthew, 25 Dec)** · **One way of writing CSS at every level, with the CSS itself introduced later.** My components' Surface, Align and Border buttons will write ordinary rules into Your CSS, like the controls. *Why:* otherwise learners
@@ -26,7 +28,7 @@ each moment and starts it afresh. It keeps nothing and can't touch real saved si
 | 2. Starting with no CSS | [Which ones?](visual-css-mockup/2-which-ones.png) · [The new rule](visual-css-mockup/2-new-rule.png) |
 | 3. What else changes | [3 banners on 2 pages](visual-css-mockup/3-what-else-changes.png) |
 | 4. A change that doesn't show | [Another rule wins](visual-css-mockup/4-does-not-show.png) |
-| 5. Any other CSS | [A calc() and letter-spacing](visual-css-mockup/5-any-other-css.png) |
+| 5. Any other CSS | [A calc() and letter-spacing](visual-css-mockup/5-any-other-css.png) · [The unit menu](visual-css-mockup/5-units.png) |
 | 6. Buttons first, CSS later | [Border: Show in Components](visual-css-mockup/6-components.png) · [The same rule in Layout](visual-css-mockup/6-layout.png) |
 | 7. After a hand edit | [Your own border](visual-css-mockup/7-hand-edit.png) |
 | Tablet, 1180 × 820 | [Moment 1](visual-css-mockup/tablet-1180.png) |
@@ -36,15 +38,16 @@ Its code is in `visual-css-mockup/src/`, and `build.mjs` joins it to a copy of t
 ## How it works · suggested
 **1. Say what's changing.** The top line reads "Changing every “Club banner” `.club-banner` · 3 on 2 pages". **Show** draws both pages small with the banners marked, before anything changes.
 
-**2. Change the table.** The rule is shown as a table with one row for each line. *Matthew is leaning towards this and it isn't decided yet. It takes the place of the three groups, Space, Border, and Colour and text.*
+**2. Change the table.** The rule is shown as a table with one row for each line. How each row gets its control is in *Which control a row gets*, below.
 
 | Property | Value |
 |---|---|
-| `border` | A slider and number, a choice of line, and a colour |
-| `padding` | A slider and number, or a text box when it's something like `calc(1.5rem + 1vw)` |
-| `letter-spacing` | A text box, as for any other property |
+| `border` | A number, its unit and a slider, then a choice of line, and a colour |
+| `padding` | A number, its unit and a slider, or a text box when it's something like `calc(1.5rem + 1vw)` |
+| `text-align` | A list to choose from |
+| `box-shadow` | A text box |
 
-- **Under the table** are buttons for the common properties that aren't in it yet, then **Any property**, with suggestions. **Enter** or **Tab** after the value adds the row and gets ready for the next one.
+- **Under the table** are buttons for the common properties that aren't in it yet, then, in Everything, **Any property**, with suggestions. **Enter** or **Tab** after the value adds the row and gets ready for the next one.
 - **Adding a common property changes nothing at first.** It starts at the size or colour the part has now, and the slider changes it from there. *Two exceptions:* a part with no border gets a thin black one, and a see-through part gets a white background.
 - **× takes a row out,** and the part goes back to how it was.
 - **Lines copied from somewhere else** can be pasted into **Any property**, several at once.
@@ -58,7 +61,41 @@ While the text is half-typed the table waits. **See all of it** opens the whole 
 **What it borrows.** Webflow has controls for common styles and a separate place for any other property. Here they're one table, so the same thing can't be set in two places. This is from its
 [help page](https://help.webflow.com/hc/en-us/articles/33961265610259-Custom-CSS-properties-and-values), not from using it.
 
-**What to watch:** whether **Any property** is too much for beginners. It could start in Everything, with only the common buttons in Layout.
+In Layout, a property typed or pasted into the CSS text still gets its row. Only the box for adding one is missing.
+
+### Which control a row gets · suggested
+Nobody has to choose a control for each property. CSS has a published grammar that says what each property takes, and Site Builder already includes a copy in `css-tree`, the code that reads Your CSS. So the table asks it:
+
+| It takes | The row shows | Such as |
+|---|---|---|
+| A size | A number and a unit | `padding`, `height`, `letter-spacing` |
+| A colour | A swatch and its name or code | `color`, `outline-color` |
+| Only certain words | A list | `text-align`, `position` |
+| A plain number | A number | `font-weight`, `line-height` |
+| Anything else, or a mixture | A text box | `box-shadow`, `transform` |
+
+- **Then it looks at the value.** If the value there doesn't fit the control, such as `padding: 1rem 2rem`, the row is a text box. So nothing is lost, and every property works.
+- **A slider is an extra,** only where there's a sensible least and most: spacing, borders, corners, text size, letter spacing, widths and `opacity`. That short list is written by hand.
+- **Also by hand:** the plain words under common names, shorter lists where the full one is long (`display`), and `border`, which is three things on one line.
+- **How far it goes:** of the 521 properties in that grammar, about four in five get more than a text box. A property too new to be in it gets a text box.
+
+### Sizes: a number and a unit · suggested
+*Matthew's idea, 25 Dec:* choose `rem`, `vw` and so on from a menu, with an expression as the special case.
+
+| Unit | Its words in the menu |
+|---|---|
+| `rem` | Grows if the reader picks bigger text |
+| `px` | Always the same size |
+| `em` | Grows with the text around it |
+| `vw` | A share of the screen's width |
+| `%` | A share of the space it's in |
+| **expression** | Mix units, such as `calc(1rem + 2vw)` |
+
+- **Each row lists only the units that suit it.** Padding has `rem`, `px` and `vw`; a border has `px` and `rem`. A unit the person already typed is always kept in the list.
+- **Changing the unit keeps the size the same** at that moment, so nothing jumps. It's one Undo. With `vw`, that means at the width of the page on screen now.
+- **Expression** turns the row into a text box, starting from the size that was there, such as `calc(2rem)`, ready to add to. `calc()` written by hand opens this way, and isn't touched until it's changed.
+- **Going back** from an expression to a unit works out its size now. If it can't, as with a `%` mixed in, it says so and changes nothing.
+- **A border** has no expression in its menu, as it shares its line with two other values. It can still be typed in the text.
 
 ### The way in, with no CSS yet
 Pick a card and the section asks **What should change?** Pointing at a choice marks those cards on the page.
@@ -75,8 +112,8 @@ Pick a card and the section asks **What should change?** Pointing at a choice ma
 - **It only skips the question** when the part already has a named rule in Your CSS.
 
 ### What the table will and won't change
-- A slider swaps one number, word or colour in the text. `border: 3px solid blue; /* was 2px */` stays one line, with its comment. *This goes further than `custom-css-plan.md`, which had shorthands read-only.*
-- Anything a slider can't change safely gets a text box with the whole value: `calc()`, variables, a value for each side, or colours such as `rgb()`. A property set twice shows as two rows.
+- A control swaps one number, word or colour in the text. `border: 3px solid blue; /* was 2px */` stays one line, with its comment. *This goes further than `custom-css-plan.md`, which had shorthands read-only.*
+- Anything a control can't change safely gets a text box with the whole value: `calc()`, variables, a value for each side, or colours such as `rgb()`. A property set twice shows as two rows.
 - A value that isn't finished, such as `calc(2rem`, isn't written until it is. A value the browser doesn't know gets a message. Nothing that loads a file or web address can go in the table.
 - Rules inside `@media` aren't shown. They're in the text.
 - It never adds `!important`, a stronger selector or an inline style. If another rule wins, it says which and links to it, using the same check as **Why purple?**
@@ -145,20 +182,22 @@ When an older site opens, each component's rule is copied, exactly as Site Build
 ## First release · suggested
 **Two steps, each merged on its own.** First the buttons write into Your CSS and older sites move across, with nothing new on screen. Then the controls. It makes the job bigger, but doing it the other way round would mean two ways at once.
 
-The table, with controls for text colour, background, text size, padding, margin, border and corners, and a text box for everything else. For built pages and whole-site rules only.
+The table, with buttons for text colour, background, text size, padding, margin, border and corners, and **Any property** in Everything. For built pages and whole-site rules only.
 
-**Later,** a bigger tool can be a better control for its own row: dragging the box model for `padding` and `margin`, an alignment grid for `justify-content` and `align-items`, and column sizes for `grid-template-columns`.
-*That order is only a suggestion.* Also later: page-only rules, hover, phone-only rules, and picking one of the site's colours.
+**Much later,** a bigger tool can be a better control for its own row. Matthew's idea is a box model viewer, where margin and padding are dragged. Others could be an alignment grid for `justify-content` and `align-items`, and column sizes for `grid-template-columns`.
+There's no order for these yet. Also later: page-only rules, hover, phone-only rules, and picking one of the site's colours.
 
 ## For whoever builds it
 - **Wait for Behaviour to merge.** It plans to move the class lookup (`classUses()`) out of `css-editor.js` so both can use it. Use that for counts and names; the mock-up has its own copy. It also adds a Design and Behaviour switch: this
   belongs in Design. At `6038bb2` it hadn't changed `css-editor.js` yet, so check again.
 - **Joins:** one call in `renderProps` (`ui/props.js`) and an export of `snapshot` in `ui/css-why.js`. The text edits belong in `src/core/`, with tests. The controls need no new saved format, as only Your CSS and `classes` change. Moving My components across does.
+- **Which control:** `kindOfValue()` and `words()` in the mock-up's `controls.js` ask `css-tree`'s `lexer`. Move them to `src/core/`, with tests. It adds almost nothing to `index.html`, as the grammar is already in it.
+- **Changing to or from `%`** is worked out from the parent's width. In a grid it's the width of the cell instead, which the mock-up doesn't handle.
 - **Settings redraws** when something changes. The mock-up puts the focus, the cursor and the scroll position back afterwards. A build should update the section in place.
 - **Settle in the build:** the panel is long, as Classes and the folds sit below. In Everything, **Just this card** (a class) and the fold **Just this part** (inline) sound alike, so one needs a new name.
   Typed pages are counted, but have no controls yet.
 
-**Checked** in Chromium at both sizes: dragging, typing, arrow keys, Undo, taking rows out, adding and pasting properties, typing in the CSS, half-typed values, both choices for a card, a winning page rule, and the My components buttons.
+**Checked** in Chromium at both sizes: dragging, typing, arrow keys, Undo, taking rows out, adding and pasting properties, typing in the CSS, half-typed values, both choices for a card, a winning page rule, the My components buttons, changing units there and back, and which control 23 different properties get.
 **Not tested:** learners, Safari, a real tablet, a screen reader, very long style sheets, and the full suite, as nothing in the tool changed.
 
 ## Brief for the mock-up · done
