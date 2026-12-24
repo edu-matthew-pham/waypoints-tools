@@ -1,5 +1,9 @@
 # Site Builder WebKit Test Report
 
+## Where it's up to
+
+Started 24 Dec 2026: recheck on 0.50.0, desktop and touch, then add a small WebKit CI suite. Original Windows report preserved below.
+
 Tested `site-builder/index.html` on `main` (`e0f3169`) in Playwright WebKit 27.2 (`webkit-2413`) on Windows at:
 - **1366 × 768** (desktop)
 - **1180 × 820** (touch iPad held sideways, `hasTouch: true`)
