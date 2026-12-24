@@ -3,12 +3,50 @@
 **Read from commit** `b49563169a3ba12b9303fb7a1e970ecf6cb094f4` (24 Dec 2026, App Builder 2.10.0).
 
 ## Where it's up to
-Plan only. Nothing is built, and building needs Matthew's go-ahead. Next: the brief below.
+**Waiting for Matthew (24 Dec 2026):** stage 1 is joined to App Builder on branch `app-builder-online-data`, as he asked. He tries it, then says whether to
+merge. **Don't merge until he does.** Whoever merges takes the next App Builder version number.
+
+**What works**
+- The extension **Online data**, and **Rows come from** on each table. Setup is one step for Undo, and adds the form's button if there is one.
+- *Fixtures has loaded*, *Refresh Fixtures* and *Open the form for Fixtures*. The blocks that change rows aren't offered for this table.
+- Under a Table, Cards or Chart: when the rows were updated, and **Refresh** or **Try again**. The maker sees the exact reason under Problems.
+- Renaming or deleting a field keeps the rest matched. A sort is done again when new rows arrive.
+- A prototype's form opens only after the app says "Made-up answers only. They're public."
+- Share, export, AI text, the spec, backups, problem reports and `privacy.html`, as in **What each way of sharing does**.
+
+**Checked:** for all 170 projects in the lesson fixtures, event text, sheet text, saved JSON and spec are the same, letter for letter, as on `main`.
+So are App Builder's prompts for a new app, and Site Builder's combined prompt.
+
+**Choices made while joining it (easy to change)**
+- A new app's AI prompt never offers Online data, because an AI can't share a sheet. **Edit this app** explains it when the app already uses it.
+- An event can ask Google at most once every 5 seconds, so *Every tick: Refresh* can't flood it. A person pressing **Refresh** always asks.
+- *Refresh Fixtures* under *Fixtures has loaded* is refused, because it would never stop.
+- An export keeps its example rows, as the brief says. A play link leaves them out.
+- Any failure shows the last copy, even when the sheet was deleted or stopped being shared.
+
+**Not done:** the play page's line about who keeps the sheet, and Forget saved data on the play page. Both were only suggested.
+
+## Tested with a real sheet (24 Dec 2026, made-up rows, Chromium)
+- **Made-up rows** pasted cleanly. Google turned the dates and times into real ones, and they read back as `2026-12-31` and `9:30`. 6 rows took about a third of a second.
+- Search, Refresh and the last copy all worked. An edit came through within a minute or so (not timed closely).
+- One "TBC" in a column of times came back blank, and step 2 warned about it.
+- **Restricted:** refused with a 401, which a page sees only as "couldn't open". An app already open kept its rows, marked as possibly out of date, so setup now says that.
+- **Not tested yet:** Restricted in a browser signed in to the owner's Google account, whether Plain text brings "TBC" back, a school network, Safari and an iPad.
+
+## What to test with a real sheet
+Use made-up rows, and App Builder from a web address.
+
+1. **Your own sheet, shared:** a fixtures list with the five headings from the example. Do the rows and names look right in step 2?
+2. **The same sheet, set back to Restricted,** in the browser where you're signed in to Google. It should say it couldn't open it. If it opens, stop and say so.
+3. **Mixed types:** make Start mostly times, with one `TBC`. Does step 2 say it's blank? Does Plain text, then **Check again**, fix it?
+4. **A change:** edit a cell, then press **Refresh**. Roughly how long until it shows?
+5. **A renamed heading, then a deleted tab:** the last copy should stay, with a message naming the heading.
+6. **A school network and a school account,** then **Safari** and an **iPad** (use the network address `npx serve` gives). If school blocks Google Sheets, stop and talk.
 
 **Agreed** means Matthew chose it. **Suggested** is advice. All names and rows here are made up.
 
 ## Brief for whoever builds stage 1 (orchestrator, 24 Dec 2026)
-**Matthew starts this job by pointing a chat at this file.** Until he does, nothing here is approved to build.
+Done, 24 Dec 2026. Kept for its rules.
 
 **Build stage 1, but smaller than the plan below.** Where they differ, this brief wins:
 - Read sheets with an ordinary request (`fetch`) only. Leave out the script method and its sealed frame.
@@ -25,6 +63,35 @@ Plan only. Nothing is built, and building needs Matthew's go-ahead. Next: the br
 - `event-core/` is shared with Site Builder. Keep that change small, and run both tools' tests.
 - Apps without online data must work, save and export exactly as they do now.
 - Use only made-up data. Don't push or merge to `main` until Matthew says so.
+
+## Where Google Sheets stops
+Matthew asked for this to be clear (24 Dec 2026). A sheet is for **a list one person or group looks after and everyone reads**. The setup window says so first.
+
+| Rows come from | Who sees them | Can the app change them? |
+|---|---|---|
+| **This app**, with Remember | That person, in that browser | Yes, but they don't follow the person to another device |
+| **A Google Sheet** | Everyone, the same rows | No. People who can edit the sheet do it in Google Sheets |
+| **Supabase with sign-in** (later) | Each person can have their own | Yes, on any device |
+
+- One app can use more than one: fixtures from a sheet, and "my favourite teams" in the app.
+- *Suggested* words beside **Rows come from**. This app: "Each person has their own rows, kept in their browser if you turn on Remember."
+  A Google Sheet: "Everyone sees the same rows. Your app can read them but not change them."
+- *Suggested* for Supabase: start with sign-in and your own rows, not with anyone adding rows. This would change the agreed order in stage 3, and isn't decided.
+
+### A quick prototype from a form's own answers
+Matthew, 24 Dec 2026: good for a quick prototype, with a clear warning that it's public. It sits beside the checked route and doesn't replace it.
+- Setup still stops at a form's answers. It then offers a tick: "This is a prototype. Every answer is made up, and always will be." Another link needs its own tick.
+- A form that collects **email addresses** is refused even then, because those are real.
+- Saved as `source.prototype`. The same warning goes in the form's description (the maker pastes it in) and beside the rows in the app.
+- **Agreed (24 Dec 2026):** the app shows the warning before it opens the form, because the maker may forget to paste it.
+- Answers appear when the app opens or someone presses Refresh, not at once. The app still can't write to the sheet.
+
+### Made-up rows
+Matthew's idea, 24 Dec 2026: buttons that fill in dummy data, and a prompt for an AI outside App Builder with a box to paste its answer.
+- `src/core/made-up-rows.js` and `src/ui/made-up-dialog.js`. Rows suit each field's name and type; emails and phone numbers can't reach anyone.
+- **The AI prompt has the fields' names and types only,** plus what the person types. Never the rows or the sheet's address.
+- The rows go into the table, or are copied to paste into a new sheet. Setup's step 1 has a copy button too.
+- **Agreed (24 Dec 2026):** a **Made-up rows** button beside **Paste rows** on every table, whether or not Online data is on. Turned down: only with Online data on.
 
 ## The idea
 A table gets a setting, **Rows come from**: this app (as now), a Google Sheet, or later Supabase. The data stays in the maker's own account.
@@ -212,6 +279,6 @@ Only what use shows is needed: a refresh timer, pictures from web addresses, mor
 
 ## Turned down
 - **Google Apps Script:** Matthew's decision.
-- **Showing form answers straight away,** or through a sheet that fills itself: nobody would have checked them.
+- **Showing form answers straight away for real use** (a made-up prototype is allowed, above), or through a sheet that fills itself: nobody would have checked them.
 - **Hiding columns or using another tab** as protection: it doesn't protect anything.
 - **A blank list when Google can't be reached:** the last copy is more useful.

@@ -175,6 +175,11 @@ export const CONDITIONS = {
     params: [{ name: 'table', type: 'table' }],
     help: 'Runs the event once for every row. Inside it, row is the row (row.title is one field) and index is its position (the first is 0).',
   },
+  onTableLoaded: {
+    category: 'Tables', label: '{table} has loaded', text: '{table} has loaded', trigger: 'tableLoaded', table: 'table',
+    params: [{ name: 'table', type: 'table', online: true }],
+    help: 'Runs each time the rows arrive from the Google Sheet. "Screen starts" runs before they do, so put anything that needs them here.',
+  },
   forEach: {
     category: 'Lists', label: 'For each item in list {list}', text: 'For each item in {list}', loop: 'each',
     params: [{ name: 'list', type: 'list' }],
@@ -627,15 +632,19 @@ export const ACTIONS = {
   tableSort: {
     category: 'Tables', label: 'Sort table {table} by {field} {dir}', text: 'Sort {table} by {field}{dir}',
     params: [{ name: 'table', type: 'table' }, { name: 'field', type: 'field' }, { name: 'dir', type: 'sortdir' }],
-    run: (rt, ctx, p) => {
-      const type = rt.fieldType(p.table, p.field);
-      const sign = p.dir === 'down' ? -1 : 1;
-      const key = (r) => r[p.field];
-      const cmp = type === 'number'
-        ? (a, b) => (Number(key(a)) || 0) - (Number(key(b)) || 0)
-        : (a, b) => String(key(a)).localeCompare(String(key(b)), undefined, { sensitivity: 'base', numeric: true });
-      rt.tableChange(p.table, (t) => { const sorted = [...t].sort((a, b) => sign * cmp(a, b)); t.splice(0, t.length, ...sorted); }); // stable: equal rows keep their order
-    },
+    run: (rt, ctx, p) => rt.sortTable(p.table, p.field, p.dir),
+  },
+  refreshTable: {
+    category: 'Tables', label: 'Refresh {table}', text: 'Refresh {table}',
+    params: [{ name: 'table', type: 'table', online: true }],
+    help: 'Gets the rows from the Google Sheet again. When they arrive, "has loaded" runs. A search and a sort stay on.',
+    run: (rt, ctx, p) => rt.refreshTable(p.table),
+  },
+  openForm: {
+    category: 'Tables', label: 'Open the form for {table}', text: 'Open the form for {table}',
+    params: [{ name: 'table', type: 'table', online: true }],
+    help: 'Opens the Google Form people send new rows in with, in a new browser tab.',
+    run: (rt, ctx, p) => rt.openForm(p.table),
   },
   callFunction: {
     category: 'Functions', label: 'Call {fn} {args}', text: '{fn}({args})',
@@ -717,6 +726,14 @@ function num(v) {
 export const CATALOG = { conditions: CONDITIONS, actions: ACTIONS };
 export const entryFor = (kind, type) => entryIn(CATALOG, kind, type);
 
+// The tables a block can use. The online blocks need one that reads a sheet; adding or changing rows needs one that doesn't.
+const CHANGES_ROWS = new Set(['tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableClear'].map((id) => ACTIONS[id]));
+export function tablesFor(entry, prm, scope) {
+  const online = scope.onlineTables || [];
+  if (prm.online) return online;
+  return (scope.tables || []).filter((t) => !CHANGES_ROWS.has(entry) || !online.includes(t));
+}
+
 // scope = { objects: [{name, kind, vars:[names]}], variables:[names], screens:[{id,name}] }
 export function defaultParams(entry, scope) {
   const out = {};
@@ -729,7 +746,7 @@ export function defaultParams(entry, scope) {
       }
       case 'variable': out[prm.name] = scope.variables[0] ?? ''; break;
       case 'list': out[prm.name] = scope.lists?.[0] ?? ''; break;
-      case 'table': out[prm.name] = scope.tables?.[0] ?? ''; break;
+      case 'table': out[prm.name] = tablesFor(entry, prm, scope)[0] ?? ''; break;
       case 'field': out[prm.name] = ''; break; // filled in below, once the table is known
       case 'fields': case 'args': out[prm.name] = {}; break;
       case 'function': out[prm.name] = scope.functions?.[0]?.name ?? ''; break;

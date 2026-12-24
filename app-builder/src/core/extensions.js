@@ -62,9 +62,23 @@ export const EXTENSIONS = {
     act: ['exportCsv', 'exportXlsx', 'exportBackup', 'importBackup', 'printTable'],
     globals: [],
   },
+  // A table's rows from a Google Sheet (core/online-source.js). Not offered to an AI (ai: false): only a person can share a
+  // sheet and connect it. An app that already has one says so in its prompt.
+  online: {
+    id: 'online',
+    name: 'Online data',
+    summary: 'Show a table’s rows from a Google Sheet that anyone can open. For adults and older students.',
+    kinds: [],
+    cond: ['onTableLoaded'],
+    act: ['refreshTable', 'openForm'],
+    globals: [],
+    ai: false,
+    uses: (project) => (project.variables || []).some((v) => v.table && v.source?.kind),
+  },
 };
 
 export const EXTENSION_LIST = Object.values(EXTENSIONS);
+export const AI_EXTENSIONS = EXTENSION_LIST.filter((e) => e.ai !== false); // the ones to offer when asking an AI for an app
 export const EXTENSION_KINDS = new Set(EXTENSION_LIST.flatMap((e) => e.kinds));
 export const EXTENSION_CONDS = new Set(EXTENSION_LIST.flatMap((e) => e.cond));
 export const EXTENSION_ACTS = new Set(EXTENSION_LIST.flatMap((e) => e.act));
@@ -97,7 +111,7 @@ export function usedExtensions(project) {
   };
   const sheets = [...(project.screens || []), project.allScreens, ...(project.functions || [])].filter(Boolean);
   for (const s of sheets) { for (const o of s.objects || []) kinds.add(o.kind); walk((s.events || []).map(function bare({ comment, children, ...ev }) { return { ...ev, children: (children || []).map(bare) }; })); }
-  return EXTENSION_LIST.filter((e) => e.kinds.some((k) => kinds.has(k)) || [...e.cond, ...e.act].some((t) => types.has(t)) || e.globals.some((g) => new RegExp(`\\b${g}\\.[a-z]`).test(words))).map((e) => e.id);
+  return EXTENSION_LIST.filter((e) => e.kinds.some((k) => kinds.has(k)) || [...e.cond, ...e.act].some((t) => types.has(t)) || e.uses?.(project) || e.globals.some((g) => new RegExp(`\\b${g}\\.[a-z]`).test(words))).map((e) => e.id);
 }
 
 // Turns on what an app from an AI uses, whether or not it said so, and turns off what it named and doesn't use. keep: ones the open app has on

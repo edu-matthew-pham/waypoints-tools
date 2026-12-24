@@ -5,7 +5,7 @@
 //
 //   # App Practice tracker               the app: settings, uploads and variables as "- " lines
 //   - size: phone                        only what isn't the default (web page size, level 4, camera/mic off)
-//   - variable minutes = 0               a variable, list or table ("(remembered)": kept between visits)
+//   - variable minutes = 0               a variable, list or table ("(remembered)": kept between visits; a table can be "(from a Google Sheet)")
 //   - table Songs: title, length (number)   a table's fields, then its rows as a Markdown table, indented
 //   ---                                  printed between sections; optional when reading (the next # also ends one)
 //   # All screens                        a sheet (only when it has events)
@@ -37,6 +37,7 @@ import { entryFor } from './catalog.js';
 import { allScreensEvents } from './shared.js';
 import { functionsOf, showsAsList } from './functions.js';
 import { COMPONENTS } from './components.js';
+import { isOnline } from './online-source.js';
 import { fillTemplate, eventLines as coreEventLines } from '../../../event-core/event-text.js';
 
 export const EVENT_TEXT_VERSION = 'events v2'; // v1 (2.0.0): each line was the block's English label
@@ -95,12 +96,13 @@ const KNOWN_TOP = new Set(['version', 'name', 'features', 'variables', 'screens'
 
 function cell(v) { return (Array.isArray(v) ? JSON.stringify(v) : String(v ?? '')).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, '\\n'); }
 
+const FROM_SHEET = ' (from a Google Sheet)';
 function variableLines(v) {
   const rem = v.remember ? ' (remembered)' : '';
   if (!v.table) return [`- ${Array.isArray(v.value) ? 'list' : 'variable'} ${v.name} = ${json(v.value)}${rem}`];
   const fields = v.table.fields || [];
   const head = fields.map((f) => (f.type === 'link' ? `${f.name} (links to ${f.to})` : f.type && f.type !== 'text' ? `${f.name} (${f.type})` : f.name));
-  const out = [`- table ${v.name}: ${head.join(', ')}${rem}`];
+  const out = [`- table ${v.name}: ${head.join(', ')}${isOnline(v) ? FROM_SHEET : ''}${rem}`]; // which sheet stays out: this text goes to AI chats
   if (fields.length && (v.value || []).length) {
     out.push('', `  | ${fields.map((f) => cell(f.name)).join(' | ')} |`, `  |${fields.map(() => '---|').join('')}`);
     for (const row of v.value) out.push(`  | ${fields.map((f) => cell(row[f.name])).join(' | ')} |`);

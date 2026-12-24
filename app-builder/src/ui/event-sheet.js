@@ -17,7 +17,7 @@
 //
 // It only knows the catalog and plain JSON. Nothing here depends on the stage or runtime,
 // so the same element can sit in a lesson page or in the editor.
-import { OPERATORS, defaultParams, validateSheet, entryFor, CONDITIONS, KEYS, SORT_DIRS, FILTER_OPS } from '../core/catalog.js';
+import { OPERATORS, defaultParams, tablesFor, validateSheet, entryFor, CONDITIONS, KEYS, SORT_DIRS, FILTER_OPS } from '../core/catalog.js';
 import { check } from '../../../event-core/expr.js';
 import { newEvent, objectMatchesKinds } from '../core/project.js';
 import { positionChecks, clearPositionChecks } from '../core/count-from-0.js';
@@ -412,7 +412,7 @@ export class EventSheet extends HTMLElement {
       case 'onoff': return [['on', 'on'], ['off', 'off']];
       case 'key': return KEYS;
       case 'list': return (sc.lists || []).map((n) => [n, n]);
-      case 'table': return (sc.tables || []).map((n) => [n, n]);
+      case 'table': return tablesFor(entry, prm, sc).map((n) => [n, n]);
       case 'field': {
         const t = entry.params.find((p) => p.type === 'table');
         return (sc.tableFields?.[item[t?.name]] || []).map((f) => [f, f]);
@@ -534,7 +534,10 @@ export class EventSheet extends HTMLElement {
       if (prm.type === 'object' && !sc.objects.some((o) => !prm.kinds || prm.kinds.includes(o.kind))) return prm.kinds ? `Add a ${(COMPONENTS[prm.kinds[0]]?.label || 'matching object').toLowerCase()} first` : 'Add an object first';
       if (prm.type === 'variable' && !sc.variables.length) return 'Add a variable first';
       if (prm.type === 'list' && !(sc.lists || []).length) return 'Add a list first (left side, under Lists)';
-      if (prm.type === 'table' && !(sc.tables || []).length) return 'Add a table first (left side, under Tables)';
+      if (prm.type === 'table' && !tablesFor(entry, prm, sc).length) {
+        if (prm.online) return 'Make a table read a Google Sheet first (left side, under Tables)';
+        return (sc.tables || []).length ? 'Not for a table that reads a Google Sheet: change its rows in the sheet' : 'Add a table first (left side, under Tables)';
+      }
       if (prm.type === 'instVar' && !sc.objects.some((o) => o.vars.length)) return 'Needs an object with a variable of its own';
       if (prm.type === 'function' && !(sc.functions || []).length) return 'Make a function first (left side, under Functions)';
       if (prm.type === 'message' && !sc.objects.some((o) => o[prm.list]?.length)) return prm.list === 'sends' ? 'List what an Embed sends first (its Properties)' : 'List what an Embed listens for first (its Properties)';

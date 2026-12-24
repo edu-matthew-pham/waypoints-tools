@@ -4,6 +4,7 @@ import { eventText } from './core/event-text.js';
 import { readEventText } from './core/event-text-read.js';
 import { extractEmbedBlocks, attachEmbedPages } from './core/ai-prompt.js';
 import { Runtime } from './core/runtime.js';
+import { keepSources, isConnected } from './core/online-source.js';
 import { problemsIn, tryApp } from './core/try-app.js';
 
 const copy = (value) => structuredClone(value);
@@ -21,6 +22,7 @@ function readCandidate(raw, current) {
   const { project, errors, uploads } = parsed;
   if (errors.length) return parsed;
   attachEmbedPages(project, embeds);
+  keepSources(project, current);
   for (const { kind, name } of uploads) {
     if (kind === 'model') {
       if (current.model?.name === name) project.model = copy(current.model);
@@ -36,9 +38,11 @@ function readCandidate(raw, current) {
   return parsed;
 }
 
+// Rows from a Google Sheet aren't an agent's to read: it gets how many there are.
 function runtimeState(rt) {
+  const now = rt.watch(), sheets = rt.project.variables.filter(isConnected).map((v) => [v.name, `${rt.globals.get(v.name).length} rows from a Google Sheet`]);
   return copy({
-    ...rt.watch(),
+    ...now, ...(sheets.length ? { vars: { ...now.vars, ...Object.fromEntries(sheets) } } : {}),
     time: rt.time,
     errors: rt.errors,
     objects: rt.allInstances.map((i) => ({

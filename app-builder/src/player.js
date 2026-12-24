@@ -11,6 +11,8 @@ import { imageData, soundInfo, videoSource, embedSource } from './core/assets.js
 import { Stage } from './ui/stage.js';
 import { pictures, media as mediaLookups } from './ui/component-ui.js';
 import { h } from './ui/dom.js';
+import { OnlineData } from './online-loader.js';
+import { PROTOTYPE_NOTE } from './core/online-source.js';
 import { hasExtension } from './core/extensions.js';
 import { createSynthEngine } from './ui/synth-engine.js';
 import { connectMidi } from './ui/midi-bridge.js';
@@ -52,13 +54,14 @@ export class Player {
   // out to keep the lookups already set), keepMedia(dataUrl) -> what a made picture is kept as (default: the data: URL
   // itself; the editor keeps files in the media store and gives a reference), and hooks: onDraw(rt), onEventRan(id),
   // onCondFalse(id, index) and onUnheard(occ) (why something didn't happen: runtime.js),
-  // onScreen(screen, project), onStop(), openLink(link)
-  constructor(host, { store = null, media = null, trainerBase = null, keepMedia = (d) => (d instanceof Blob ? URL.createObjectURL(d) : d), onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop, openLink } = {}) {
+  // onScreen(screen, project), onStop(), openLink(link). examples: tables that read a Google Sheet show their example rows
+  constructor(host, { store = null, media = null, trainerBase = null, keepMedia = (d) => (d instanceof Blob ? URL.createObjectURL(d) : d), onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop, openLink, examples = false } = {}) {
     if (media) useMedia(media);
     this.keepMedia = keepMedia;
     this.stage = new Stage(host, {
       on: {
         click: (id) => this.rt?.click(id),
+        refresh: (table) => this.online.refresh(table),
         itemClick: (id, index) => this.rt?.itemClick(id, index),
         gridClick: (id, row, col) => this.rt?.gridClick(id, row, col),
         // a finished recording arrives as a file: keep it, and pass on its reference
@@ -83,6 +86,7 @@ export class Player {
     this.store = store;
     this.on = { onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop };
     this.openLink = openLink || ((link) => { try { window.open(link, '_blank', 'noopener'); } catch { /* blocked */ } });
+    this.online = new OnlineData({ store, examples, onState: () => { this.dirty = true; } }); // rows from a Google Sheet
     this.rt = null;
     this.dirty = false;
     this.raf = 0;
@@ -101,7 +105,7 @@ export class Player {
     this.stage.clear();
     this.stage.setSize(sizeOf(project, project.screens.find((s) => s.id === screenId) || project.screens[0]));
     this.stage.setTheme(project.theme);
-    const rt = new Runtime(structuredClone(project), {
+    const rt = new Runtime(structuredClone(this.online.prepare(project)), {
       store: typeof this.store === 'function' ? this.store() : this.store,
       hooks: {
         onChange: () => { this.dirty = true; },
@@ -111,6 +115,8 @@ export class Player {
         onUnheard: (occ) => this.on.onUnheard?.(occ),
         onScreen: (scr) => { this.stage.setSize(sizeOf(rt.project, scr)); this.on.onScreen?.(scr, rt.project); },
         openLink: (link) => this.openLink(link),
+        refreshTable: (table) => this.online.refresh(table, { byEvent: true }),
+        openForm: (form) => this.#openForm(form),
         snapshot: (id) => { const d = this.stage.snapshot(id); return d ? this.keepMedia(d) : null; },
         keepPicture: (dataUrl) => this.keepMedia(dataUrl), // Choose a photo
         sendToEmbed: (id, name, value) => this.stage.sendToEmbed(id, name, value),
@@ -127,6 +133,7 @@ export class Player {
     if (hasExtension(project, 'midi')) this.midi = connectMidi((ev) => this.rt?.midiEvent(ev));
     this.#credits(project);
     rt.start(screenId);
+    this.online.begin(rt, project);
     this.draw();
     let last = performance.now();
     const loop = (now = performance.now()) => {
@@ -159,6 +166,7 @@ export class Player {
   focus() { this.stage.el.focus({ preventScroll: true }); }
 
   stop() {
+    this.online.stop();
     for (const m of this.stage.el.querySelectorAll('audio, video')) m.pause();
     this.synth?.stopAll();
     this.midi?.stop(); this.midi = null;
@@ -182,10 +190,29 @@ export class Player {
         : i.kind === 'grid' ? { ...i.props, items: rt.gridRows(i), hasLiveRows: i.gridRows !== undefined, selected: i.selected ?? null }
         : i.kind === 'dropdown' && i.props.source ? { ...i.props, items: rt.globals.get(i.props.source), fields: tableColumns(rt.project, i.props) }
         : i.kind === 'table' || i.kind === 'repeater' || i.kind === 'chart' ? { ...i.props, items: rt.viewItems(i), fields: tableColumns(rt.project, i.props), selected: i.selected ?? null,
+          ...this.#online(i.props.source),
           pictureFields: (rt.tables.get(i.props.source) || []).filter((f) => f.type === 'picture').map((f) => f.name) }
           : i.props })));
     this.stage.el.style.background = rt.background || ''; // Set screen background (as designed until an event sets it)
     this.on.onDraw?.(rt);
+  }
+
+  // Under a Table, Cards or Chart that shows a Google Sheet's rows: how fresh they are, and Refresh or Try again
+  #online(source) { const online = this.online.view(source); return online ? { online } : null; }
+
+  // "Open the form for Fixtures". A prototype's answers go straight into the app, unchecked: say so first, every time.
+  #openForm({ url, prototype }) {
+    if (!prototype) { this.openLink(url); return; }
+    const close = () => { this.dlgEl.hidden = true; this.dlgEl.replaceChildren(); };
+    const form = h('form', { class: 'ab-dlg', role: 'alertdialog', 'aria-label': 'Before you open the form', onsubmit: (e) => { e.preventDefault(); close(); this.openLink(url); } },
+      h('p', { class: 'ab-dlg-msg' }, h('strong', {}, 'Made-up answers only. They’re public.')),
+      h('p', { class: 'ab-dlg-msg' }, PROTOTYPE_NOTE),
+      h('div', { class: 'ab-dlg-btns' },
+        h('button', { type: 'button', class: 'btn', 'data-ab': 'form-cancel', onclick: close }, 'Cancel'),
+        h('button', { type: 'submit', class: 'btn primary', 'data-ab': 'form-open' }, 'Open the form')));
+    this.dlgEl.replaceChildren(form);
+    this.dlgEl.hidden = false;
+    form.querySelector('.primary').focus();
   }
 
   #showToast(msg) {

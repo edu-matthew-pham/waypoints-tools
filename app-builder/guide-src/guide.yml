@@ -41,7 +41,7 @@ features:
       text: 'Put several objects into one group in the sidebar (for example, all your category buttons) so a single event handles clicks on any of them. Switch an event to an OR block when you want it to run if any one of its conditions is true.'
       template: loan-tracker
     - title: Extensions (Level 4)
-      text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Synth & Drums (musical notes and drums), Web MIDI (keyboards and Pico instruments), Pattern Trainer (your own AI image or pose model), and Export & Backup (CSV, Excel .xlsx, JSON backups, and printing).'
+      text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Synth & Drums (musical notes and drums), Web MIDI (keyboards and Pico instruments), Pattern Trainer (your own AI image or pose model), Online data (a table that reads a Google Sheet), and Export & Backup (CSV, Excel .xlsx, JSON backups, and printing).'
       template: data-logger
     - title: Editable Event Text, sharing and export
       text: 'At Level 4, switch the Events tab to Text to edit your events directly, with autocomplete, error underlines, and a side list of blocks you can click to insert. Share lets you send a working play link, download a standalone .html web app, or export a Markdown spec (.md).'
@@ -243,6 +243,14 @@ sections:
         what: Removes every row.
       - type: tableSort
         what: Puts the rows in order by one field, smallest first or biggest first.
+      - type: onTableLoaded
+        what: Runs each time a table's rows arrive from its Google Sheet (Online data extension).
+        watch: '"Screen starts" runs before the rows arrive, so put anything that needs them here.'
+      - type: refreshTable
+        what: Gets a table's rows from its Google Sheet again (Online data extension).
+      - type: openForm
+        what: Opens the Google Form people send new rows in with (Online data extension).
+        watch: Answers don't appear in the app until someone copies them into the shared sheet.
       - type: filterView
         what: Filters which rows a Table, Cards, List or Chart shows without changing the stored table.
         watch: Filters on different fields combine with AND; pass a list of values to match any (OR), use "any" to search all fields, or "" to clear.

@@ -104,7 +104,7 @@ export function initTests(root) {
     showSteps();
     // its own player with nothing remembered: as a test runs, never touching the app's saved data
     if (!player) {
-      player = new Player(stageHost, { store: () => ({ load: () => undefined, save: () => {} }) });
+      player = new Player(stageHost, { store: () => ({ load: () => undefined, save: () => {} }), examples: true });
       player.stage.fitTo(recorder, () => Math.max(260, Math.min(innerHeight - 300, 520)), () => 1);
     }
     player.start(S.project, S.project.screens[0]?.id);
