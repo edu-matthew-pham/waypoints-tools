@@ -142,7 +142,7 @@ At 0.39.0: 195 core tests and 187 browser tests pass. `tests/browser/typing-slip
 1. **One branch for each job.** Show Matthew a mock-up first of anything people will see.
 2. **While building:** the core tests, and the browser test for the part you're changing.
 3. **Before merging:** bring in the latest `main`, set the version, add a line to `ROADMAP.md`, rebuild, and run every test once on the final version.
-4. **Push and wait for GitHub to pass.**
+4. **Push and wait for GitHub to pass.** It takes 5 to 6 minutes, with the browser tests shared between 4 machines. All four have to pass.
 5. **Ask Matthew before merging: `main` is live.** The exception is a small fix that puts right something broken without changing how the tool
    works. That can go in once every test passes; tell him afterwards.
 6. **After merging,** check the version number in the live page's top bar. It only shows in a wide window.

@@ -1,14 +1,15 @@
 # Site Builder's checks, on every push and pull request that touches site-builder/ or shared/ (so a branch shows ✓ or ✗
-# before it is merged to main, which is live):
+# before it is merged to main, which is live). Notes and plans alone don't run them, but the lesson copies in tests/ do:
 #   1. unit tests (npm test: the outline and its moves, the generated files, and that the HTML is valid; no browser)
 #   2. index.html is built from src/ (a src/ change without a fresh build fails here)
-#   3. browser tests (npm run test:browser: picking, keyboard, dragging, and the download opened from a folder)
+#   3. browser tests (npm run test:browser: picking, keyboard, dragging, and the download opened from a folder),
+#      shared between 4 machines, as they run one at a time and take about 11 minutes on one
 name: "Site Builder: tests"
 on:
   push:
-    paths: ["site-builder/**", "shared/**", ".github/workflows/site-builder-tests.yml"]
+    paths: ["site-builder/**", "!site-builder/**/*.md", "!site-builder/plans/**", "site-builder/tests/**", "shared/**", "!shared/**/*.md", ".github/workflows/site-builder-tests.yml"]
   pull_request:
-    paths: ["site-builder/**", "shared/**", ".github/workflows/site-builder-tests.yml"]
+    paths: ["site-builder/**", "!site-builder/**/*.md", "!site-builder/plans/**", "site-builder/tests/**", "shared/**", "!shared/**/*.md", ".github/workflows/site-builder-tests.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,10 +28,22 @@ jobs:
         run: |
           npm run build
           git diff --exit-code -- index.html || { echo "::error::index.html is out of date: run npm run build and commit it"; exit 1; }
+  browser:
+    name: browser tests (${{ matrix.part }} of 4)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # so one run shows every failure
+      matrix: { part: [1, 2, 3, 4] }
+    defaults: { run: { working-directory: site-builder } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: site-builder/package-lock.json }
+      - run: npm ci
       - name: Browser
         run: npx playwright install --with-deps chromium
       - name: Browser tests
-        run: npm run test:browser
+        run: node --test --test-concurrency=1 --test-shard=${{ matrix.part }}/4 tests/browser/*.test.mjs
   # Safari's engine: a short, separate job rather than running the entire Chromium suite twice.
   webkit:
     runs-on: ubuntu-latest
