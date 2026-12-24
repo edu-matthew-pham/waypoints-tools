@@ -210,7 +210,7 @@ const tiny = name => ({
       {name:'TapBtn',kind:'button',instanceVars:[],instances:[{id:'o2',x:40,y:110,w:160,h:48,text:'Tap me',visible:true,vars:{}}]}
     ],events:[{id:'e1',conds:[{type:'onClicked',target:'TapBtn'}],actions:[{type:'setText',target:'Label',value:'"Tapped"'}],children:[]}]}]
 });
-test('upload, run, and Replace an embedded App Builder app', async () => {
+test('upload, run, Escape, and Replace an embedded App Builder app', async () => {
   for (const size of sizes) {
     const p=await open(size), touch=size.hasTouch;
     const press=sel=>act(p,sel,touch);
@@ -228,7 +228,25 @@ test('upload, run, and Replace an embedded App Builder app', async () => {
         const b=f.locator('[data-ab="widget:TapBtn"]'), label=f.locator('[data-ab="widget:Label"]');
         await b.waitFor(); assert.equal(await label.textContent(),name);
         await (touch?b.tap():b.click()); await f.getByText('Tapped',{exact:true}).waitFor(); assert.equal(await label.textContent(),'Tapped');
-        await press('[data-do=preview]');
+        const player=p.locator('iframe.live-app-frame');
+        assert.equal(await player.getAttribute('sandbox'),'allow-scripts');
+        // A message from the parent or an unrelated frame must not exit Preview.
+        await p.evaluate(() => new Promise(resolve => {
+          const other=document.createElement('iframe');
+          other.hidden=true; other.sandbox='allow-scripts';
+          other.srcdoc='<script>parent.postMessage("site-builder:preview-escape","*")</script>';
+          const heard=e=>{
+            if(e.source!==other.contentWindow) return;
+            window.removeEventListener('message',heard); other.remove(); resolve();
+          };
+          window.addEventListener('message',heard);
+          window.postMessage('site-builder:preview-escape','*');
+          document.body.append(other);
+        }));
+        assert.equal(await player.count(),1);
+        await p.keyboard.press('Escape');
+        await player.waitFor({state:'detached'});
+        assert.equal(await p.locator('[data-do=preview]').evaluate(e=>document.activeElement===e),true);
       }
       await run('First');
       await p.locator('[role=treeitem][data-tag="iframe.app-frame"]').click();
@@ -239,7 +257,9 @@ test('upload, run, and Replace an embedded App Builder app', async () => {
       const [dl]=await Promise.all([p.waitForEvent('download'),press('.menu [data-do=export]')]);
       const files=await readZip(new Uint8Array(readFileSync(await dl.path())));
       assert.ok(files.has('apps/app-player.js'));
-      assert.match(new TextDecoder().decode(files.get('apps/first/index.html')), /Second/);
+      const exported=new TextDecoder().decode(files.get('apps/first/index.html'));
+      assert.match(exported,/Second/);
+      assert.doesNotMatch(exported,/site-builder:preview-escape/);
       assert.deepEqual(p.errors,[]);
     } finally {await p.context().close();}
   }

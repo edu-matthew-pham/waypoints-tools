@@ -72,11 +72,22 @@ export function safeInlineJson(jsonText) {
 
 // The tiny page written to apps/<slug>/index.html in an exported website.
 // Uses <script type="application/json" data-app-player> + ../app-player.js so it works from file:// without fetch().
-export function appFrameHtml(app, projectJsonText, { playerSrc = '../app-player.js', inlinePlayerJs = '' } = {}) {
+export const APP_PREVIEW_ESCAPE = 'site-builder:preview-escape';
+// The editor's live preview uses an opaque-origin sandbox. Only that preview needs this
+// one-way request; an exported or AI-window app must keep its own keyboard behaviour.
+export function appFrameHtml(app, projectJsonText, { playerSrc = '../app-player.js', inlinePlayerJs = '', previewEscape = false } = {}) {
   const title = escHtml(app?.name || 'App');
   const scriptTag = inlinePlayerJs
     ? `<script>\n${inlinePlayerJs.replace(/<\/script/gi, '<\\/script')}\n</script>`
     : `<script src="${escHtml(playerSrc)}"></script>`;
+  const escapeTag = previewEscape ? `<script>
+    addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || e.isComposing || !e.isTrusted) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      parent.postMessage(${JSON.stringify(APP_PREVIEW_ESCAPE)}, '*');
+    }, true);
+  </script>` : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -87,7 +98,7 @@ export function appFrameHtml(app, projectJsonText, { playerSrc = '../app-player.
 </head>
 <body>
   <script type="application/json" data-app-player>${safeInlineJson(cleanText(projectJsonText))}</script>
-  ${scriptTag}
+  ${scriptTag}${escapeTag ? '\n  '+escapeTag : ''}
 </body>
 </html>
 `;

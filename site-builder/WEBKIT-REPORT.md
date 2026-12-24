@@ -2,7 +2,7 @@
 
 ## Where it's up to
 
-24 Dec 2026: rechecked the first four faults on 0.50.0 (main 3c68349), Playwright WebKit 27.2/2413 on Debian 13. All requested journeys checked. Seven focused WebKit tests pass locally in 22 seconds; 241 unit tests pass and the build is unchanged. Full branch CI passed (run 51558796733, 241 unit + 221 Chromium + 7 WebKit). Matthew approved fixing Escape in the embedded app. Started the fix; the sandbox permissions must stay unchanged. No merge.
+24 Dec 2026: rechecked the first four faults on 0.50.0 (main 3c68349), Playwright WebKit 27.2/2413 on Debian 13. All requested journeys checked. Seven focused WebKit tests pass locally in 22 seconds; 241 unit tests pass and the build is unchanged. Full branch CI passed (run 51558796733, 241 unit + 221 Chromium + 7 WebKit). Matthew approved fixing Escape in the embedded app. Fixed Escape without changing sandbox permissions; the regression test failed before the fix and passes after it in both desktop and touch WebKit. Local 241 unit and 7 WebKit tests pass; waiting for full branch CI again and Matthew’s merge approval. No merge.
 
 ## Follow-up: original faults
 
@@ -13,10 +13,10 @@
 
 ## New findings (worst first)
 
-1. **Low–medium: Escape does not leave Preview after using an embedded app.** On both sizes, after a mouse click or touch tap on an app button, the main document's active element is the sandboxed live-app iframe. Escape stays in that frame and Preview remains open. The Preview button exits normally, including by touch. Repeated for the original and replaced app. This matters to people using a keyboard and is not an app failure or lost work. No change yet: forwarding keys across the sandbox needs a narrow, deliberate design (do not add allow-same-origin). Ask Matthew before changing it.
+1. **Low–medium: Escape does not leave Preview after using an embedded app.** On both sizes, after a mouse click or touch tap on an app button, the main document's active element is the sandboxed live-app iframe. Escape stays in that frame and Preview remains open. The Preview button exits normally, including by touch. Repeated for the original and replaced app. This matters to people using a keyboard and is not an app failure or lost work. **Fixed with Matthew’s approval.** The focused, mounted sandbox can send exactly one Escape request to Site Builder; no other key or command is forwarded, and unrelated frames cannot exit Preview. Focus returns to Preview. The app retains allow-scripts only, and exported and AI-window apps do not get the bridge. The WebKit test verifies this before and after Replace at both sizes and rejects messages from the parent and an unrelated sandbox.
 2. **Low: large reading wraps the toolbar on 1180 × 820.** Intentional responsive behaviour, not a clipped button or the old 63 px threshold fault; no change needed.
 
-No other faults reproduced on the journeys below. No production code changes.
+No other faults reproduced on the journeys below. The only production change is the Escape bridge in the editor preview; no app player or export changes.
 
 ## New features checked
 
@@ -33,7 +33,7 @@ Both 1366 × 768 with mouse and 1180 × 820 with real Playwright touchscreen tap
 
 ## Small WebKit CI suite
 
-The new tests/webkit/journeys.test.mjs has seven tests, including the four old faults and the main new journeys above. The dedicated WebKit job runs in parallel with the existing full Chromium job. It installs the matching WebKit engine and dependencies via Playwright; the Chromium job and its coverage are unchanged. Local run: 7/7, 22 seconds excluding install. No workflow that publishes is changed.
+The new tests/webkit/journeys.test.mjs has seven tests, including the four old faults and the main new journeys above. The dedicated WebKit job runs in parallel with the existing full Chromium job. It installs the matching WebKit engine and dependencies via Playwright; the Chromium job and its coverage are unchanged. Initial run: 7/7, 22 seconds excluding install. After the Escape fix, 7/7 in 23 seconds. Local Chromium launch/install was unavailable in this environment; the full GitHub Chromium run is the check for that engine. No workflow that publishes is changed.
 
 Still to check on real hardware: Safari/iPadOS, actual audio decoding, real file picker and HEIC, iPad virtual keyboard/selection/drag, clipboard paste into an external chat, storage and downloads on device. This is Linux WebKit emulation, not Safari certification. Historical Windows observations below are retained for comparison.
 

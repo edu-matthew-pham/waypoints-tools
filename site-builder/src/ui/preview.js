@@ -7,7 +7,7 @@ import { pictureNamed } from '../core/pictures.js';
 import { webImageAllowed, webImgCsp } from '../core/web-pictures.js';
 import { soundNamed } from '../core/sounds.js';
 import { pictureSrc, soundSrc, uploadBytes } from '../media.js';
-import { appBySlug, appFrameHtml } from '../core/apps.js';
+import { APP_PREVIEW_ESCAPE, appBySlug, appFrameHtml } from '../core/apps.js';
 import { RICH, marksIn, splitSentence } from '../core/markdown.js';
 import { formatBar } from './format.js';
 import { LAYOUTS, STARTING_WORDS, TYPES, holds, whyNot } from '../core/types.js';
@@ -19,9 +19,9 @@ import { focusPicked } from './outline.js';
 import { kindOf } from './icons.js';
 import { startWriting } from './write.js';
 import { drawForms, formLayer, labelAt } from './try-form.js';
-import { pageTabs, renderTabs } from './pages.js';
+import { focusPreview, pageTabs, renderTabs } from './pages.js';
 export { focusPreview } from './pages.js';
-import { commit, goToPage, justAdded, onAdded, onHoverRow, openSettings, page, pick, say, state, undo } from '../state.js';
+import { commit, goToPage, justAdded, onAdded, onHoverRow, openSettings, page, pick, say, setView, state, undo } from '../state.js';
 
 let howTo, example, frame, cover, box, marks, boxOverlay, liveApps, liveSounds, hint, dropMark, plus, menu, scroller, empty, toggle, boxesToggle, byElement = new Map(), byId = new Map();
 const KEY = 'site-builder.outlines', BOX_KEY = 'site-builder.boxes', OURS = '.slotmenu, .editor, .fbar, .linkbox'; // on the cover, but not the page
@@ -96,6 +96,14 @@ export function mountPreview(area, { onExample }) {
     const n = find(page(), id)?.node; // a list opens at its first item
     if (n?.type === 'list') pick(id = n.children[0].id, state.message); else state.picked = id;
     showPicked(); startEdit(id); if (!edit) focusPicked();
+  });
+  // Accept only the one Escape request from the currently focused, mounted sandbox.
+  // No other key, data or command crosses the iframe boundary.
+  addEventListener('message', e => {
+    if (state.view !== 'preview' || e.origin !== 'null' || e.data !== APP_PREVIEW_ESCAPE) return;
+    if (!mountedApps.some(({ player }) => player?.isConnected && player === document.activeElement && player.contentWindow === e.source)) return;
+    setView('edit');
+    focusPreview();
   });
   frame.addEventListener('load', () => { renderPreview(); showPicked(); });
   new ResizeObserver(() => { fit(); showPicked(false); }).observe(scroller);
@@ -326,7 +334,7 @@ function drawLiveApps() {
         title: app.name,
         sandbox: 'allow-scripts',
         style: place(r),
-        srcdoc: appFrameHtml(app, jsonText, { inlinePlayerJs: playerJs }),
+        srcdoc: appFrameHtml(app, jsonText, { inlinePlayerJs: playerJs, previewEscape: true }),
       });
     })).then((frames) => {
       if (token !== liveAppToken) return;
