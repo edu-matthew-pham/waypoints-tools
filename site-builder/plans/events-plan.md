@@ -4,7 +4,7 @@
 
 ## Where it's up to
 
-**24 Dec 2026 · Waiting for Matthew** · Keep Behaviour as a separate workspace beside Design? I suggest yes. The full guided row fits at both widths and the page is ready to try straight away. This supersedes the original placement in the brief for review only. No feature build or merge approved. Wait for the WebKit change before any build.
+**Preferred design (Matthew, 24 Dec 2026)** · Use the second mock-up. Switch between Design and Behaviour, with the guided event sheet beside a live page preview in Behaviour. This follows App Builder and gives the rows room at both widths. Keep the original panel mock-up for comparison only. No feature build or merge approved. Wait for the WebKit change before any build.
 
 [Second mock-up](events-mockup/workspace.html) · [Laptop, 1366 × 768](events-mockup/workspace1366.png) · [Tablet, 1180 × 820](events-mockup/workspace1180.png) · [First design for comparison](events-mockup/index.html)
 
@@ -14,7 +14,7 @@ The top strip switches examples. The surrounding editor is a static copy of 0.50
 
 **Decided (Matthew, 24 Dec)** · Events are a real building feature that people make on their own pages, not only something for lessons. **Show more** is one ready-made part, so it doesn't replace them. The mock-up covers both release 1 actions and doesn't wait for the trial.
 
-**Still open** · Which set offers it first. Layout is suggested, as Your CSS starts there too.
+**Waiting for Matthew** · Which set offers it first? Layout is suggested, as Your CSS starts there too.
 
 **Agreed** · The rule is a starting point. Release 1 has two kinds of action, class changes and **Show or hide a section**, with keyboard, focus and screen reader support from the start. No “every tick”. Export readable JavaScript. Custom JavaScript is a separate job. Planning only.
 
