@@ -8,13 +8,13 @@ import { clubSite } from './site.js';
 import { reset, seeNote, showAll } from './controls.js';
 
 const MOMENTS = [
-  ['1', 'Change a rule', 'Drag Width, or type a colour. Watch the banner, and the marked line in Your CSS.', { page: 0, part: 0, open: ['Border'] }],
-  ['2', 'No CSS yet', 'This card has no CSS of yours. Choose what should change, then give it more space inside.', { page: 0, part: 'card', open: ['Space'] }],
-  ['3', 'What else changes', 'See every banner this rule changes before you touch anything.', { page: 0, part: 0, open: ['Border'], show: '.club-banner' }],
-  ['4', 'It doesn’t show', 'On Events, a rule for that page wins. Look under Colour.', { page: 1, part: 0, open: ['Border'] }],
-  ['5', 'Not for a control', 'The space inside is a calc(). It’s shown, not changed.', { page: 0, part: 0, open: ['Space'] }],
-  ['6', 'Buttons, then CSS', 'Parts is on Components. Press Border: Show, then change Parts to Layout: the rule you made is there to open.', { page: 0, part: 0, open: ['Border'], set: 2, plain: true, at: '.comp-box' }],
-  ['7', 'After a hand edit', 'This rule was typed by hand, so no Border button is on. Press one, then Undo.', { page: 0, part: 0, open: ['Border'], set: 3, at: '.comp-box' }],
+  ['1', 'Change a rule', 'Drag the border’s slider, or type a colour. Then type in the CSS at the bottom, and watch the table.', { page: 0, part: 0 }],
+  ['2', 'No CSS yet', 'This card has no CSS of yours. Choose what should change, then press + padding and move the slider.', { page: 0, part: 'card' }],
+  ['3', 'What else changes', 'See every banner this rule changes before you touch anything.', { page: 0, part: 0, show: '.club-banner' }],
+  ['4', 'It doesn’t show', 'On Events, a rule for that page wins. Look under border.', { page: 1, part: 0 }],
+  ['5', 'Any other CSS', 'A calc() gets a text box. Then try Any property: letter-spacing, 0.05em, Enter.', { page: 0, part: 0 }],
+  ['6', 'Buttons, then CSS', 'Parts is on Components. Press Border: Show, then change Parts to Layout: the rule you made is there to open.', { page: 0, part: 0, set: 2, plain: true, at: '.comp-box' }],
+  ['7', 'After a hand edit', 'This rule was typed by hand, so no Border button is on. Press one, then Undo.', { page: 0, part: 0, set: 3, at: '.comp-box' }],
 ];
 const tip = h('span', { class: 'vc-tip' });
 const buttons = MOMENTS.map((m) => h('button', { type: 'button', 'data-moment': m[0], onclick: () => go(m) }, `${m[0]} · ${m[1]}`));
@@ -23,7 +23,7 @@ document.body.prepend(h('div', { class: 'vc-strip', role: 'group', 'aria-label':
 function go([id, , words, m]) {
   document.querySelector('.vc-all')?.close();
   if (state.view !== 'edit') setView('edit');
-  openMade(clubSite(m)); reset(m); chooseSet(m.set || 4);
+  openMade(clubSite(m)); reset(); chooseSet(m.set || 4);
   if (m.page) goToPage(state.project.pages[m.page].id);
   const top = page().children, part = m.part === 'card' ? top.find((n) => n.type === 'cards').children[0] : top[m.part];
   pick(part.id); state.message = state.css = '';

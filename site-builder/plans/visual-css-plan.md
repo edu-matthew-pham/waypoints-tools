@@ -3,7 +3,7 @@
 > A control changes the same CSS people can see and edit. It never keeps a separate copy, and never changes something without showing it.
 
 ## Where it's up to
-**25 Dec 2026** · Mock-up finished, and the plan now has one way of writing CSS. **Next:** a build brief from the orchestrator, once Behaviour merges and Matthew approves a build.
+**25 Dec 2026** · **Waiting for Matthew: does showing a rule as one table feel right?** It's in the mock-up to try. **After that:** a build brief from the orchestrator, once Behaviour merges and Matthew approves a build.
 Mock-up and planning only. **No build is approved.**
 
 **Decided (Matthew, 25 Dec)** · **Just this card** gives the card a name (a class) and writes a rule for it. *Why:* the name can be reused, and all the CSS stays in one place. *Turned down:* a style on the card itself, which can't be reused and only fits Everything.
@@ -26,7 +26,7 @@ each moment and starts it afresh. It keeps nothing and can't touch real saved si
 | 2. Starting with no CSS | [Which ones?](visual-css-mockup/2-which-ones.png) · [The new rule](visual-css-mockup/2-new-rule.png) |
 | 3. What else changes | [3 banners on 2 pages](visual-css-mockup/3-what-else-changes.png) |
 | 4. A change that doesn't show | [Another rule wins](visual-css-mockup/4-does-not-show.png) |
-| 5. CSS a control can't edit safely | [A calc()](visual-css-mockup/5-not-for-a-control.png) |
+| 5. Any other CSS | [A calc() and letter-spacing](visual-css-mockup/5-any-other-css.png) |
 | 6. Buttons first, CSS later | [Border: Show in Components](visual-css-mockup/6-components.png) · [The same rule in Layout](visual-css-mockup/6-layout.png) |
 | 7. After a hand edit | [Your own border](visual-css-mockup/7-hand-edit.png) |
 | Tablet, 1180 × 820 | [Moment 1](visual-css-mockup/tablet-1180.png) |
@@ -36,11 +36,29 @@ Its code is in `visual-css-mockup/src/`, and `build.mjs` joins it to a copy of t
 ## How it works · suggested
 **1. Say what's changing.** The top line reads "Changing every “Club banner” `.club-banner` · 3 on 2 pages". **Show** draws both pages small with the banners marked, before anything changes.
 
-**2. Change it.** Three groups: **Space**, **Border**, and **Colour and text**. Each control has a plain name with the CSS name beside it. Type a number, press the arrow keys, or drag.
+**2. Change the table.** The rule is shown as a table with one row for each line. *Matthew is leaning towards this and it isn't decided yet. It takes the place of the three groups, Space, Border, and Colour and text.*
 
-**3. See the CSS.** The rule stays at the bottom of the panel. The changed line is marked, with what it was before. **Edit CSS** opens that line in the editor that's there now.
+| Property | Value |
+|---|---|
+| `border` | A slider and number, a choice of line, and a colour |
+| `padding` | A slider and number, or a text box when it's something like `calc(1.5rem + 1vw)` |
+| `letter-spacing` | A text box, as for any other property |
 
-**4. Go back.** As in App Builder, a setting nobody has changed says "the usual", and **Usual** takes the line out again. One drag, or one run of arrow keys, is one Undo.
+- **Under the table** are buttons for the common properties that aren't in it yet, then **Any property**, with suggestions. **Enter** or **Tab** after the value adds the row and gets ready for the next one.
+- **Adding a common property changes nothing at first.** It starts at the size or colour the part has now, and the slider changes it from there. *Two exceptions:* a part with no border gets a thin black one, and a see-through part gets a white background.
+- **× takes a row out,** and the part goes back to how it was.
+- **Lines copied from somewhere else** can be pasted into **Any property**, several at once.
+- **Each property's name** opens its page on MDN, the web's usual reference.
+
+**3. Or type the CSS.** The same rule is at the bottom as text. Type there and the table follows; change the table and the text follows. The last line changed is marked, with what it was before.
+While the text is half-typed the table waits. **See all of it** opens the whole of Your CSS.
+
+**4. Go back.** One drag, or one run of arrow keys, is one Undo.
+
+**What it borrows.** Webflow has controls for common styles and a separate place for any other property. Here they're one table, so the same thing can't be set in two places. This is from its
+[help page](https://help.webflow.com/hc/en-us/articles/33961265610259-Custom-CSS-properties-and-values), not from using it.
+
+**What to watch:** whether **Any property** is too much for beginners. It could start in Everything, with only the common buttons in Layout.
 
 ### The way in, with no CSS yet
 Pick a card and the section asks **What should change?** Pointing at a choice marks those cards on the page.
@@ -50,18 +68,19 @@ Pick a card and the section asks **What should change?** Pointing at a choice ma
 | **Every card** · 6 on 2 pages | `.card { padding: 2rem; }` | Top of Your CSS |
 | **Just this card** | Adds a class, such as `learn-card`, and writes `.learn-card { padding: 3rem; }` | End of Your CSS |
 
-- **Nothing is written until a control moves.** Then the class, rule and line arrive together, as one Undo.
+- **Nothing is written until a property is added.** Then the class, rule and line arrive together, as one Undo.
 - **Why top and end:** both rules are equally strong, so the later one wins. This way one card's own rule still wins if every card is changed afterwards.
 - **Why a class:** the name can be reused. Give a second card the same name and it changes too, which is the idea worth learning. It also works in Layout, where a style on the part itself isn't offered.
 - **Saved components go in between:** every card, then a saved component, then just this card. So the more particular one wins.
 - **It only skips the question** when the part already has a named rule in Your CSS.
 
-### What a control will and won't change
-- It swaps one number, word or colour in the text. `border: 3px solid blue; /* was 2px */` stays one line, with its comment. *This goes further than `custom-css-plan.md`, which had shorthands read-only.*
-- In `1px solid var(--line)` it can change the width and the line, and leaves the variable alone.
-- It leaves alone `calc()`, variables, a value for each side, a property set twice, colours such as `rgb()`, and rules inside `@media`. It shows the value and a link to the line.
-- It never adds `!important`, a stronger selector or an inline style. If another rule wins, it says which and links to it, using the same check as **Why purple?** If that check can't tell, it says so.
-- If Your CSS has a missing bracket, the controls wait and link to the editor.
+### What the table will and won't change
+- A slider swaps one number, word or colour in the text. `border: 3px solid blue; /* was 2px */` stays one line, with its comment. *This goes further than `custom-css-plan.md`, which had shorthands read-only.*
+- Anything a slider can't change safely gets a text box with the whole value: `calc()`, variables, a value for each side, or colours such as `rgb()`. A property set twice shows as two rows.
+- A value that isn't finished, such as `calc(2rem`, isn't written until it is. A value the browser doesn't know gets a message. Nothing that loads a file or web address can go in the table.
+- Rules inside `@media` aren't shown. They're in the text.
+- It never adds `!important`, a stronger selector or an inline style. If another rule wins, it says which and links to it, using the same check as **Why purple?**
+- If Your CSS has a missing bracket, the table waits and links to the editor.
 
 ### Style, My components or a control?
 | Use | For |
@@ -70,8 +89,8 @@ Pick a card and the section asks **What should change?** Pointing at a choice ma
 | **My components** (Surface, Align, Border) | A quick ready-made look for saved parts. From Components up, and written in the same rule as a control |
 | **Change its CSS** | An exact change to one kind of thing, or to one thing |
 
-Style changes the variables at the top of `style.css`. A control writes a rule after them, so it wins, and that part stops following Style for that one property. **Usual** makes it follow again.
-**Colour and text** has a link to Style.
+Style changes the variables at the top of `style.css`. A control writes a rule after them, so it wins, and that part stops following Style for that one property. Taking the row out makes it follow again.
+There's a link to Style under the table.
 
 ## One way of writing CSS · suggested
 **Today** there are two. The buttons save a choice, such as `border: 'yes'`, and Site Builder writes the CSS from it each time (`componentCss` in `core/components.js`). Your CSS is text the person owns.
@@ -126,10 +145,10 @@ When an older site opens, each component's rule is copied, exactly as Site Build
 ## First release · suggested
 **Two steps, each merged on its own.** First the buttons write into Your CSS and older sites move across, with nothing new on screen. Then the controls. It makes the job bigger, but doing it the other way round would mean two ways at once.
 
-Text colour, background, text size, padding, margin, border and corners, for built pages and whole-site rules only.
+The table, with controls for text colour, background, text size, padding, margin, border and corners, and a text box for everything else. For built pages and whole-site rules only.
 
-**Later, on the same screen:** the box model diagram could become draggable inside **Space**. A row or card row could gain a **Layout** group with an alignment grid or column sizes. Each would still show the rule and its line.
-Also later: page-only rules, hover, phone-only rules, and picking one of the site's colours as a variable.
+**Later,** a bigger tool can be a better control for its own row: dragging the box model for `padding` and `margin`, an alignment grid for `justify-content` and `align-items`, and column sizes for `grid-template-columns`.
+*That order is only a suggestion.* Also later: page-only rules, hover, phone-only rules, and picking one of the site's colours.
 
 ## For whoever builds it
 - **Wait for Behaviour to merge.** It plans to move the class lookup (`classUses()`) out of `css-editor.js` so both can use it. Use that for counts and names; the mock-up has its own copy. It also adds a Design and Behaviour switch: this
@@ -139,7 +158,7 @@ Also later: page-only rules, hover, phone-only rules, and picking one of the sit
 - **Settle in the build:** the panel is long, as Classes and the folds sit below. In Everything, **Just this card** (a class) and the fold **Just this part** (inline) sound alike, so one needs a new name.
   Typed pages are counted, but have no controls yet.
 
-**Checked** in Chromium at both sizes: dragging, typing, arrow keys, Tab, Undo, Usual, both choices for a card, a winning page rule, and unfinished CSS.
+**Checked** in Chromium at both sizes: dragging, typing, arrow keys, Undo, taking rows out, adding and pasting properties, typing in the CSS, half-typed values, both choices for a card, a winning page rule, and the My components buttons.
 **Not tested:** learners, Safari, a real tablet, a screen reader, very long style sheets, and the full suite, as nothing in the tool changed.
 
 ## Brief for the mock-up · done

@@ -5,7 +5,7 @@ import { find, isShared, readClasses, walk, slug, CLASS_TOKEN } from '../../../s
 import { TYPES } from '../../../src/core/types.js';
 import { RESERVED_CLASSES, componentById } from '../../../src/core/components.js';
 import { isWritten, pageHtml, linesToText, partTag, siteCss } from '../../../src/core/generate.js';
-import { cssInHtml } from '../../../src/core/custom-css.js';
+import { analyzeCss, cssInHtml } from '../../../src/core/custom-css.js';
 import { shows } from '../../../src/core/levels.js';
 import { expandCss } from '../../../src/ui/css-editor.js';
 import { previewElement } from '../../../src/ui/preview.js';
@@ -18,11 +18,10 @@ import { addDecl, addRule, lineAt, put, removeDecl, rulesFor, slots } from './cs
 const css = () => state.project.customCss || '';
 const chosen = new Map(); // part id -> selector picked for it
 const names = new Map(); // part id -> the name typed for "just this one"
-const sides = new Map(); // which side Space inside and Space outside are on
-let openGroups = new Set(['Border']), last = null; // last: { selector, name, was } the change just made, to mark its line
+let last = null; // last: { selector, name, was } the change just made, to mark its line
 // A button in My components changed this line
 export function mark(selector, name) { last = { selector, name, was: null }; }
-export function reset({ open = ['Border'] } = {}) { chosen.clear(); names.clear(); sides.clear(); last = null; openGroups = new Set(open); }
+export function reset() { chosen.clear(); names.clear(); last = null; }
 
 // ---- Which things a rule changes ----
 const tagOf = (node) => { const t = partTag(node, state.project); return { name: /^<([\w-]+)/.exec(t)[1], classes: / class="([^"]*)"/.exec(t)?.[1].split(/\s+/) || [] }; };
@@ -98,6 +97,14 @@ const tidy = (n) => String(Math.round(n * 1000) / 1000);
 const remPx = 16;
 const RANGE = { rem: [0, 6, 0.25], em: [0, 6, 0.25], px: [0, 80, 1], '%': [0, 100, 1], '': [0, 10, 1] };
 const longhand = { padding: 'padding-top', margin: 'margin-top', 'border-radius': 'border-top-left-radius', background: 'background-color', border: 'border-top-width' };
+// Plain words for the common ones, and which ones get more than a text box
+const PLAIN = { padding: 'space inside', margin: 'space outside', border: 'edge', 'border-radius': 'corners', color: 'text colour', background: 'behind it', 'background-color': 'behind it', 'font-size': 'text size' };
+const COMMON = ['padding', 'margin', 'border', 'border-radius', 'color', 'background', 'font-size'];
+const SLIDES = /^(padding|margin)(-(top|right|bottom|left))?$|^border-(radius|width)$|^font-size$|^gap$/, COLOURS = /^(color|background|background-color|border-color)$/;
+const CHOICES = { 'text-align': ['left', 'center', 'right', 'justify'], 'font-style': ['normal', 'italic'], 'text-transform': ['none', 'uppercase', 'lowercase', 'capitalize'], display: ['block', 'inline-block', 'flex', 'grid', 'none'] };
+const EXAMPLES = { 'letter-spacing': ['0.05em', '1px'], 'font-weight': ['400', '700'], 'line-height': ['1.4', '1.8'], 'max-width': ['30rem', '100%'], opacity: ['0.8'], 'box-shadow': ['0 4px 12px gray'], 'text-shadow': ['1px 1px 2px gray'], transform: ['rotate(2deg)'] };
+let names_;
+const NAMES = () => (names_ ||= [...getComputedStyle(document.body)].filter((n) => !n.startsWith('-') && !/block|inline/.test(n)).concat(COMMON, 'gap', 'font', 'outline', 'text-decoration', 'overflow').filter((n, k, all) => all.indexOf(n) === k).sort());
 const SOURCE = { generated: 'Site Builder’s own CSS', site: 'Your CSS', page: 'this page’s CSS', inline: 'the CSS on the part itself' };
 
 export function controls(node, area) {
@@ -107,9 +114,8 @@ export function controls(node, area) {
   const again = (focus) => { const scroll = area.scrollTop, key = focus || document.activeElement?.dataset?.vc, was = document.activeElement, sel = was?.type === 'text' && [was.selectionStart, was.selectionEnd]; renderProps(true); area.scrollTop = scroll;
     const next = key && area.querySelector(`[data-vc="${CSS.escape(key)}"]`); next?.focus({ preventScroll: true }); if (sel && next?.type === 'text') next.setSelectionRange(...sel); seeNote(area); };
   const el = () => previewElement(node.id), computed = (p) => { const e = el(); return e ? e.ownerDocument.defaultView.getComputedStyle(e).getPropertyValue(p) : ''; };
-  const t = target(node), selector = t && selectorOf(node, t), rules = t ? rulesFor(css(), selector) : [], rule = rules?.at(-1);
+  const t = target(node), selector = t && selectorOf(node, t), rules = t ? rulesFor(css(), selector) : [];
   const hits = t && t.selector !== 'new' ? uses(selector) : [];
-  const live = []; // things to bring up to date while a slider is still moving
 
   // Which ones?
   const which = () => {
@@ -140,130 +146,174 @@ export function controls(node, area) {
       : h('span', { class: 'hint' }, 'Only this one'),
       h('button', { type: 'button', class: 'vc-link', 'data-vc': 'which', onclick: () => { chosen.set(node.id, 'ask'); again('choice ' + t.selector); } }, 'Choose again…')));
 
-  // The rule itself, always in sight
+  const fresh = () => { const x = target(now()) || t, sel = selectorOf(now(), x), all = rulesFor(css(), sel); return { x, sel, all, r: all?.at(-1) }; };
+
+  // ---- The CSS, to read or type in. The table and this are the same text ----
   const code = h('div', { class: 'vc-code', role: 'group', 'aria-label': 'The CSS' });
+  const head = h('div', { class: 'vc-code-head' }), after = h('p', { class: 'hint', 'aria-live': 'polite' }), back = h('div', { class: 'vc-back', 'aria-hidden': 'true' });
+  const typed = h('textarea', { 'data-vc': 'code', 'aria-label': 'This rule in Your CSS', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', wrap: 'off' });
+  let from = 0, length = 0; // where the rule is in the whole text, so it can be half-typed for a while
+  const drawBack = (line = 0, first = 1) => back.replaceChildren(...typed.value.split('\n').map((_, k) => h('i', { 'data-changed': line === first + k }, String(first + k))));
   const drawCode = () => {
-    if (!t) { code.hidden = true; return; }
-    const text = css(), sel = selectorOf(now(), target(now()) || t), r = rulesFor(text, sel)?.at(-1);
+    const { sel, r } = fresh();
     if (!r) {
-      code.replaceChildren(h('div', { class: 'vc-code-head' }, h('strong', {}, 'Your CSS'), h('span', {}, 'nothing for this yet')), h('pre', {}, h('span', { class: 'vc-ghost' }, sel + ' {\n  \n}')), h('p', { class: 'hint' }, 'Move a control and the rule is written here.'));
-      return;
-    }
-    const from = lineAt(text, r.start), changed = last?.selector === sel ? r.decls.findLast((d) => d.name === last.name) : null;
-    code.replaceChildren(h('div', { class: 'vc-code-head' }, h('strong', {}, 'Your CSS'), h('span', {}, `line ${changed ? changed.line : from}`), h('button', { type: 'button', class: 'vc-link', 'data-vc': 'edit', onclick: () => expandCss({ start: changed?.start ?? r.start, end: changed?.end ?? r.start }) }, 'Edit CSS')),
-      h('pre', {}, ...text.slice(r.start, r.end).split('\n').map((line, i) => h('span', { class: 'vc-line', 'data-changed': changed?.line === from + i }, h('i', { 'aria-hidden': 'true' }, String(from + i)), h('span', {}, line)))),
-      changed && last.was !== null && h('p', { class: 'hint', 'aria-live': 'polite' }, last.was ? ['Changed. It was ', h('code', {}, last.was), '.'] : 'New line.', hits.length > 1 && ` Changes ${spread(hits)}.`) || '');
-    code.querySelector('[data-changed]')?.scrollIntoView({ block: 'nearest' });
-  };
-
-  // One property. `usual`: what it shows when this rule doesn't say
-  function property(title, name, kind, { part, start } = {}) {
-    const same = rule?.decls.filter((d) => d.name === name || (name === 'background' && d.name === 'background-color')) || [];
-    const decl = same.at(-1), key = part ? name + ' ' + part : name;
-    const row = h('div', { class: 'vc-prop', 'data-prop': key });
-    const own = () => { const x = target(now()) || t; return { x, d: rulesFor(css(), selectorOf(now(), x))?.at(-1)?.decls.findLast((d) => d.name === (decl?.name || name)) }; };
-    const change = (value) => {
-      const { x, d } = own(), slot = d && slots(d)?.find((s) => s.kind === kind);
-      write(now(), x, d?.name || name, slot ? (text) => put(text, slot, value) : setNew(start?.name || name, start ? start.make(value) : value, x.selector === kindOf(node)));
-      drawCode(); live.forEach((f) => f(key)); area.querySelector('.vc-looks')?.refresh();
-    };
-    const settled = () => requestAnimationFrame(() => { if (box.isConnected) again(); });
-    const found = decl ? slots(decl)?.filter((s) => s.kind === kind) : null;
-    const reset = decl && h('button', { type: 'button', class: 'vc-usual', 'data-vc': key + ' usual', title: `Take out line ${decl.line}, and go back to the usual`, onclick: () => {
-      write(now(), t, decl.name, (text) => removeDecl(text, rulesFor(text, selector).at(-1).decls.findLast((d) => d.name === decl.name))); last = null; again();
-    } }, 'Usual');
-    row.append(h('div', { class: 'vc-head' }, h('span', { class: 'vc-title' }, title), h('code', {}, decl?.name || (part ? `${name}-${part}` : name)),
-      part && part !== 'width' ? '' : reset || h('span', { class: 'hint' }, 'the usual')));
-
-    // Something a control shouldn't touch: say what it is, what it comes to, and where it is
-    if (decl && (!found || found.length !== 1 || same.length > 1)) {
-      const safe = slots(decl), why = same.length > 1 ? 'This is set twice here.' : safe?.some((s) => s.kind === 'variable') ? 'This is one of the site’s own colours or sizes.' : !safe ? (/var\(/.test(decl.value) ? 'This comes from a variable.' : /\(/.test(decl.value) ? 'The browser works this out.' : 'A control can’t change this safely.') : found.length > 1 ? 'This has a value for each side.' : 'This has no value for that.';
-      const sum = kind === 'number' ? `${Math.round(parseFloat(computed(longhand[name] || name)))}px now` : '';
-      row.append(h('div', { class: 'vc-locked' }, h('code', {}, part && safe?.filter((s) => s.kind === 'variable').length === 1 ? decl.value.slice(...['start', 'end'].map((k) => safe.find((s) => s.kind === 'variable')[k] - decl.node.loc.start.offset)) : decl.value), h('span', {}, why, sum && ` It’s ${sum}.`),
-        h('button', { type: 'button', class: 'vc-link', 'data-vc': key + ' line', onclick: () => expandCss({ start: decl.start, end: decl.end }) }, `Change it on line ${decl.line}`)));
-      return row;
-    }
-    const slot = found?.[0], id = 'vc-' + key.replace(/\W/g, '-');
-    if (kind === 'style') row.classList.add('vc-inline');
-    if (kind === 'number') {
-      const shown = computed(part ? `border-top-${part}` : longhand[name] || name), rem = !/^border/.test(name), unit = slot ? slot.unit : rem ? 'rem' : 'px';
-      const v = slot ? Number(slot.value) : Number(tidy((parseFloat(shown) || 0) / (rem ? remPx : 1)));
-      const [lo, hi, step] = name === 'font-size' && rem ? [0.5, 5, 0.1] : RANGE[unit] || [0, Math.max(100, v * 2), 1];
-      const top = name.startsWith('border') && unit === 'px' ? (name === 'border-radius' ? 48 : 20) : hi;
-      const slide = h('input', { type: 'range', min: Math.min(lo, v), max: Math.max(top, v), step, value: v, 'data-vc': key + ' slide', 'aria-label': title, 'aria-valuetext': `${v} ${unit}` });
-      const type = h('input', { type: 'number', step, value: v, id, 'data-vc': key + ' type', 'aria-label': `${title}, in ${unit || 'no unit'}` });
-      slide.addEventListener('pointerdown', () => slide.focus());
-      slide.addEventListener('input', () => { type.value = tidy(slide.value); slide.setAttribute('aria-valuetext', `${type.value} ${unit}`); change(tidy(slide.value) + unit); });
-      type.addEventListener('input', () => { if (type.value === '' || !Number.isFinite(type.valueAsNumber)) return; if (type.valueAsNumber > slide.max) slide.max = type.value; slide.value = type.value; change(tidy(type.value) + unit); });
-      for (const i of [slide, type]) i.addEventListener('change', settled);
-      row.append(h('div', { class: 'vc-number' }, slide, type, h('span', {}, unit)));
-    } else if (kind === 'style') {
-      const v = slot?.value || computed('border-top-style');
-      const s = h('select', { 'data-vc': key, 'aria-label': title, onchange: () => { change(s.value); settled(); } }, ...[...new Set(['solid', 'dashed', 'dotted', 'double', 'none', v])].map((x) => h('option', { value: x, selected: x === v }, x)));
-      row.append(s);
+      typed.value = `${sel} {\n\n}`; typed.disabled = true; from = -1; drawBack();
+      head.replaceChildren(h('strong', {}, 'Your CSS'), h('span', {}, 'nothing for this yet')); after.textContent = 'Add a property and its rule starts here.';
     } else {
-      const raw = slot?.value || computed(part ? 'border-top-color' : longhand[name] || name), clear = /rgba\(0, 0, 0, 0\)/.test(raw), hex = hexOf(raw);
-      const well = h('input', { type: 'color', value: hex || '#ffffff', 'data-vc': key + ' pick', 'aria-label': title });
-      const type = h('input', { type: 'text', value: slot ? slot.value : clear ? '' : hex || raw, placeholder: 'see-through', 'data-vc': key + ' type', 'aria-label': `${title}, as a name or code`, spellcheck: 'false', autocomplete: 'off' });
-      well.addEventListener('input', () => { type.value = well.value; change(well.value); });
-      type.addEventListener('input', () => { const v = type.value.trim(), as = CSS.supports('color', v) && /^(#[0-9a-f]+|[a-z]+)$/i.test(v) && hexOf(v); if (as) { well.value = as; change(v); } });
-      for (const i of [well, type]) i.addEventListener('change', settled);
-      row.append(h('div', { class: 'vc-colour' }, well, type));
+      const text = css(), first = lineAt(text, r.start), changed = last?.selector === sel ? r.decls.findLast((d) => d.name === last.name) : null;
+      typed.disabled = false; from = r.start; length = r.end - r.start; if (typed.value !== text.slice(r.start, r.end)) typed.value = text.slice(r.start, r.end);
+      drawBack(changed?.line, first);
+      head.replaceChildren(h('strong', {}, 'Your CSS'), h('span', {}, `line ${changed ? changed.line : first}`), h('button', { type: 'button', class: 'vc-link', 'data-vc': 'edit', onclick: () => expandCss({ start: changed?.start ?? r.start, end: changed?.end ?? r.start }) }, 'See all of it'));
+      after.replaceChildren(...(changed && last.was !== null ? [last.was ? 'It was ' : 'New line.', last.was ? h('code', {}, last.was) : '', last.was ? '.' : '', hits.length > 1 ? ` Changes ${spread(hits)}.` : ''] : []));
     }
+    typed.rows = Math.min(9, Math.max(3, typed.value.split('\n').length));
+  };
+  typed.addEventListener('scroll', () => { back.scrollTop = typed.scrollTop; });
+  typed.addEventListener('input', () => {
+    const text = css(), whole = text.slice(0, from) + typed.value + text.slice(from + length);
+    length = typed.value.length; last = null;
+    commit(() => { state.project.customCss = whole; }, { key: undoKey(node.id + ' typed') });
+    drawBack(0, lineAt(whole, from)); typed.rows = Math.min(9, Math.max(3, typed.value.split('\n').length));
+    after.textContent = ''; drawTable(); area.querySelector('.vc-looks')?.refresh();
+  });
+  typed.addEventListener('change', () => requestAnimationFrame(() => { if (box.isConnected) again(); }));
+
+  // ---- The table: one row for each line in the rule ----
+  const table = h('table', { class: 'vc-table' }), addBox = h('div', { class: 'vc-add' });
+  let live = []; // notes to bring up to date while a slider is still moving
+  const settled = () => requestAnimationFrame(() => { if (box.isConnected) again(); });
+  const drawTable = () => {
+    const { all, r } = fresh(); live = [];
+    if (!all) return table.replaceChildren(h('tbody', {}, h('tr', {}, h('td', {}, h('p', { class: 'hint' }, 'The CSS below isn’t finished yet. The table comes back when it is.')))));
+    const seen = {};
+    table.replaceChildren(h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Property'), h('th', { scope: 'col' }, 'Value'), h('td', { class: 'vc-end' }))),
+      ...(r?.decls || []).map((d, k) => { seen[d.name] = (seen[d.name] || 0) + 1; return line(d, k, d.name + (seen[d.name] > 1 ? '#' + seen[d.name] : '')); }),
+      ...(r?.decls.length ? [] : [h('tbody', {}, h('tr', {}, h('td', { colspan: '3' }, h('p', { class: 'hint' }, 'Nothing here yet.'))))]));
+  };
+  // Change line k. A value that would break the rule waits until it's finished
+  const change = (k, name, value, kind) => {
+    const text = css(), { x, sel, r } = fresh(), d = r?.decls[k];
+    if (!d || d.name !== name) return 'This line has moved.';
+    const slot = kind && slots(d)?.find((s) => s.kind === kind), at = slot || { start: d.node.loc.start.offset, end: d.node.loc.start.offset + d.value.length };
+    const next = put(text, at, value), then = rulesFor(next, sel)?.at(-1)?.decls;
+    if (!value.trim() || !then || then.length !== r.decls.length || (!slot && then[k].value !== value.trim())) return 'Not finished yet.';
+    if (analyzeCss(next).issues.some((i) => i.unsafe) && !analyzeCss(text).issues.some((i) => i.unsafe)) return 'CSS can’t load files or web addresses here.';
+    write(now(), x, name, () => next);
+    drawCode(); live.forEach((f) => f(k)); area.querySelector('.vc-looks')?.refresh();
+    return name.startsWith('--') || CSS.supports(name, then[k].value) || /var\(/.test(then[k].value) ? '' : 'Browsers don’t know this value for ' + name + '.';
+  };
+  function line(d, k, key) {
+    const parts = slots(d), one = (kind) => { const f = parts?.filter((s) => s.kind === kind); return f?.length === 1 ? f[0] : null; };
+    const note = h('div', { 'aria-live': 'polite' }), oops = h('p', { class: 'hint vc-oops', 'aria-live': 'polite' }), tell = (message) => { oops.textContent = message; };
+    const cell = h('td', {}), about = PLAIN[d.name];
+    const number = (slot, kind, label, tag) => {
+      const unit = slot.unit, v = Number(slot.value), [lo, hi, step] = d.name === 'font-size' && unit === 'rem' ? [0.5, 5, 0.1] : RANGE[unit] || [0, Math.max(100, v * 2), 1];
+      const top = d.name === 'border-radius' && unit === 'px' ? 48 : /^border/.test(d.name) && unit === 'px' ? 20 : hi;
+      const slide = h('input', { type: 'range', min: Math.min(lo, v), max: Math.max(top, v), step, value: v, 'data-vc': tag + ' slide', 'aria-label': label, 'aria-valuetext': `${v} ${unit}` });
+      const type = h('input', { type: 'number', step, value: v, 'data-vc': tag + ' type', 'aria-label': `${label}, in ${unit || 'no unit'}` });
+      slide.addEventListener('pointerdown', () => slide.focus());
+      slide.addEventListener('input', () => { type.value = tidy(slide.value); slide.setAttribute('aria-valuetext', `${type.value} ${unit}`); tell(change(k, d.name, tidy(slide.value) + unit, kind)); });
+      type.addEventListener('input', () => { if (type.value === '' || !Number.isFinite(type.valueAsNumber)) return; if (type.valueAsNumber > slide.max) slide.max = type.value; slide.value = type.value; tell(change(k, d.name, tidy(type.value) + unit, kind)); });
+      for (const i of [slide, type]) i.addEventListener('change', settled);
+      return h('div', { class: 'vc-number' }, slide, type, h('span', {}, unit));
+    };
+    const colour = (slot, kind, label, tag, raw) => {
+      const well = h('input', { type: 'color', value: hexOf(slot.value && !/var\(/.test(slot.value) ? slot.value : computed(d.name.startsWith('border') ? 'border-top-color' : longhand[d.name] || d.name)) || '#ffffff', 'data-vc': tag + ' pick', 'aria-label': label });
+      const type = h('input', { type: 'text', value: raw, 'data-vc': tag + ' type', 'aria-label': `${label}, as a name or code`, spellcheck: 'false', autocomplete: 'off' });
+      well.addEventListener('input', () => { type.value = well.value; tell(change(k, d.name, well.value, kind)); });
+      type.addEventListener('input', () => { const v = type.value.trim(), as = /^(#[0-9a-f]+|[a-z]+)$/i.test(v) && CSS.supports('color', v) && hexOf(v); if (!as) return tell('Not a colour yet.'); well.value = as; tell(change(k, d.name, v, kind)); });
+      for (const i of [well, type]) i.addEventListener('change', settled);
+      return h('div', { class: 'vc-colour' }, well, type);
+    };
+    if (d.name === 'border' && parts && one('number') && one('style') && (one('colour') || one('variable'))) {
+      const c = one('colour') || one('variable'), text = css().slice(c.start, c.end);
+      const s = h('select', { 'data-vc': key + ' style', 'aria-label': 'Border line', onchange: () => { tell(change(k, d.name, s.value, 'style')); settled(); } }, ...[...new Set(['solid', 'dashed', 'dotted', 'double', 'none', one('style').value])].map((x) => h('option', { value: x, selected: x === one('style').value }, x)));
+      cell.append(number(one('number'), 'number', 'Border width', key + ' width'), s, colour({ value: c.kind === 'colour' ? c.value : text }, c.kind, 'Border colour', key + ' color', text));
+    } else if (SLIDES.test(d.name) && parts?.length === 1 && one('number')) cell.append(number(one('number'), 'number', about || d.name, key));
+    else if (COLOURS.test(d.name) && parts?.length === 1 && one('colour')) cell.append(colour(one('colour'), 'colour', about || d.name, key, one('colour').value));
+    else if (CHOICES[d.name]?.includes(d.value)) {
+      const s = h('select', { 'data-vc': key + ' type', 'aria-label': d.name, onchange: () => { tell(change(k, d.name, s.value)); settled(); } }, ...CHOICES[d.name].map((x) => h('option', { value: x, selected: x === d.value }, x)));
+      cell.append(s);
+    } else {
+      const type = h('input', { type: 'text', class: 'vc-any', value: d.value, 'data-vc': key + ' type', 'aria-label': `Value of ${d.name}`, spellcheck: 'false', autocomplete: 'off' });
+      const sum = h('p', { class: 'hint' }), work = () => { const v = /\(/.test(type.value) && computed(longhand[d.name] || d.name); sum.textContent = v && v.length < 24 ? `${/px$/.test(v) ? Math.round(parseFloat(v)) + 'px' : v} now` : ''; };
+      type.addEventListener('input', () => { tell(change(k, d.name, type.value)); work(); }); type.addEventListener('change', settled);
+      type.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); type.blur(); addBox.querySelector('input').focus(); } });
+      work(); cell.append(type, sum);
+    }
+    cell.append(oops);
+    const out = h('button', { type: 'button', class: 'vc-out', 'data-vc': key + ' usual', title: `Take out line ${d.line}`, 'aria-label': `Take out ${d.name}`, onclick: () => { const { x, r } = fresh(); write(now(), x, d.name, (text) => removeDecl(text, r.decls[k])); last = null; again('add'); } }, '×');
+    const name = d.name.startsWith('--') ? h('code', {}, d.name) : h('a', { href: 'https://developer.mozilla.org/en-US/docs/Web/CSS/' + d.name, target: '_blank', rel: 'noopener', title: `Read about ${d.name} on MDN` }, h('code', {}, d.name));
+
     // It's in this rule, but does it show on this one?
-    const note = h('div', { 'aria-live': 'polite' });
     const check = () => {
-      const { d } = own(), e = el();
-      if (!d || !e) return note.replaceChildren();
-      const p = part ? `border-top-${part}` : longhand[name] || name, trace = snapshot(e, p), w = trace.winner;
-      const mine = w && w.scope === 'site' && w.selector === selector && w.start === d.start;
-      if (mine || (!w && !trace.candidates.length)) return note.replaceChildren();
-      if (!w) return note.replaceChildren(h('p', { class: 'hint' }, 'We can’t tell which rule sets this one. Check it on the page.'));
-      const others = hits.length - 1;
-      const reason = { page: `a rule for ${page().name} only comes after yours`, inline: 'the CSS on the part itself comes first', site: w.line > d.line ? 'a rule further down has the last word' : 'a rule with a more exact selector comes first', generated: 'Site Builder’s own rule has a more exact selector' }[w.scope];
-      note.replaceChildren(h('div', { class: 'vc-loses' }, h('p', {}, h('strong', {}, `This ${node.props.component ? componentById(state.project, node.props.component)?.name || label(node) : label(node)} doesn’t show it.`), ` Your CSS ${last?.selector === selector && last.name === d.name ? 'changed' : 'says ' + (slots(d)?.find((s) => s.kind === kind)?.value ?? d.value)}, but ${reason}:`),
+      const { sel, r } = fresh(), mineNow = r?.decls[k], e = el();
+      if (!mineNow || !e || mineNow.name.startsWith('--')) return note.replaceChildren();
+      const p = longhand[d.name] === 'border-top-width' ? 'border-top-color' : longhand[d.name] || d.name, trace = snapshot(e, p), w = trace.winner;
+      if (!w || (w.scope === 'site' && w.selector === sel && w.start === mineNow.start)) return note.replaceChildren();
+      const others = hits.length - 1, who = node.props.component ? componentById(state.project, node.props.component)?.name || label(node) : label(node);
+      const reason = { page: `A rule for ${page().name} only comes after yours.`, inline: 'The CSS on the part itself comes first.', site: w.line > mineNow.line ? 'A line further down has the last word.' : 'A rule with a more exact selector comes first.', generated: 'Site Builder’s own rule has a more exact selector.' }[w.scope];
+      note.replaceChildren(h('div', { class: 'vc-loses' }, h('p', {}, h('strong', {}, `This ${who} doesn’t show ${/color$/.test(p) && p.startsWith('border') ? 'this colour' : 'it'}.`), ' ' + reason),
         h('p', {}, h('code', {}, `${w.name}: ${w.value}`), ` · ${w.scope === 'page' ? page().name + ' CSS' : SOURCE[w.scope]}, line ${w.line}`),
-        others > 0 && w.scope !== 'generated' && h('p', {}, w.scope === 'page' ? 'The ones on other pages do change.' : 'It can still change the others.'),
+        others > 0 && w.scope === 'page' && h('p', {}, 'The ones on other pages do change.'),
         h('div', { class: 'vc-row' }, w.scope !== 'generated' && h('button', { type: 'button', class: 'vc-link', 'data-vc': key + ' winner', onclick: () => expandCss(w, w.source) }, 'Go to that line'),
-          h('button', { type: 'button', class: 'vc-link', 'data-vc': key + ' why', onclick: () => { const d = area.querySelector('.css-why'); if (!d) return; d.querySelector('select').value = p; d.open = true; d.refresh(); d.scrollIntoView({ block: 'center' }); d.querySelector('summary').focus({ preventScroll: true }); } }, 'Why?'))));
+          h('button', { type: 'button', class: 'vc-link', 'data-vc': key + ' why', onclick: () => { const why = area.querySelector('.css-why'); if (!why) return; const s = why.querySelector('select'); if ([...s.options].some((o) => o.value === p)) s.value = p; why.open = true; why.refresh(); why.scrollIntoView({ block: 'center' }); why.querySelector('summary').focus({ preventScroll: true }); } }, 'Why?'))));
     };
-    queueMicrotask(check); live.push((k) => { if (k === key) check(); });
-    row.append(note);
-    return row;
+    queueMicrotask(check); live.push((j) => { if (j === k) check(); });
+    return h('tbody', { 'data-prop': key }, h('tr', {}, h('th', { scope: 'row' }, name, about && h('small', {}, about)), cell, h('td', { class: 'vc-end' }, out)), h('tr', { class: 'vc-under' }, h('td', { colspan: '3' }, note)));
   }
-  const spacing = (title, name) => {
-    const e = el(), all = ['top', 'right', 'bottom', 'left'], set = rule?.decls.filter((d) => d.name.startsWith(name + '-')).at(-1);
-    const values = e ? all.map((s) => computed(`${name}-${s}`)) : [], even = new Set(values).size < 2;
-    const side = sides.get(node.id + name) ?? (set ? set.name.slice(name.length + 1) : rule?.decls.some((d) => d.name === name) || even ? '' : 'bottom');
-    const row = property(title, side ? `${name}-${side}` : name, 'number');
-    const s = h('select', { class: 'vc-side', 'data-vc': name + ' side', 'aria-label': `${title}: which side`, onchange: () => { sides.set(node.id + name, s.value); again(); } }, h('option', { value: '' }, 'All sides'), ...all.map((x) => h('option', { value: x, selected: x === side }, x[0].toUpperCase() + x.slice(1))));
-    const code = row.querySelector('.vc-head code'); row.querySelector('.vc-head').after(h('div', { class: 'vc-sides' }, s, code));
-    return row;
+
+  // ---- + Add a property ----
+  const usual = (name) => { // what it looks like now, so adding the line changes nothing until its control moves
+    const px = (p) => parseFloat(computed(p)) || 0;
+    if (name === 'border') return px('border-top-width') && computed('border-top-style') !== 'none' ? `${tidy(px('border-top-width'))}px ${computed('border-top-style')} ${hexOf(computed('border-top-color')) || 'black'}` : '1px solid black';
+    if (name === 'color') return hexOf(computed('color')) || 'black';
+    if (name === 'background') return /rgba\(0, 0, 0, 0\)/.test(computed('background-color')) ? 'white' : hexOf(computed('background-color')) || 'white';
+    if (name === 'border-radius') return tidy(px('border-top-left-radius')) + 'px';
+    if (name === 'margin') { const v = ['top', 'right', 'bottom', 'left'].map((s) => tidy(px('margin-' + s) / remPx)), f = (n) => (n === '0' ? '0' : n + 'rem'); return new Set(v).size === 1 ? v[0] + 'rem' : v.map(f).join(' '); }
+    return tidy(px(longhand[name] || name) / remPx) + 'rem';
   };
-  const border = () => {
-    const decls = rule?.decls || [], whole = decls.findLast((d) => d.name === 'border'), none = computed('border-top-style') === 'none' || !el();
-    const one = (title, part, kind) => {
-      const long = decls.some((d) => d.name === `border-${part}`);
-      if (whole && !long) return property(title, 'border', kind, { part });
-      // With no border there yet, a width alone would show nothing, so the first change writes the whole line
-      if (none && !long) return property(title, 'border-' + part, kind, { start: { name: 'border', make: (v) => ({ width: `${v} solid black`, style: `1px ${v} black`, color: `1px solid ${v}` })[part] } });
-      return property(title, 'border-' + part, kind);
+  const addLine = (name, value) => { const { x } = fresh(); write(now(), x, name, setNew(name, value, x.selector === kindOf(node))); };
+  const drawAdd = () => {
+    const { all, r } = fresh(); if (!all) return addBox.replaceChildren();
+    const has = (n) => r?.decls.some((d) => d.name === n || (n === 'background' && d.name === 'background-color'));
+    const name = h('input', { type: 'text', 'data-vc': 'add', list: 'vc-names', placeholder: 'Any property', 'aria-label': 'Add a property', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off' });
+    const value = h('input', { type: 'text', 'data-vc': 'add value', placeholder: 'Value', 'aria-label': 'Its value', list: 'vc-values', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off' });
+    const values = h('datalist', { id: 'vc-values' }), say = h('p', { class: 'hint', 'aria-live': 'polite' });
+    const clean = () => name.value.trim().toLowerCase().replace(/:$/, '');
+    const known = () => clean().startsWith('--') || CSS.supports(clean(), 'initial');
+    const see = () => { const n = clean(); values.replaceChildren(...(CHOICES[n] || EXAMPLES[n] || []).map((v) => h('option', { value: v }))); say.textContent = !n || known() ? (n && !n.startsWith('--') && computed(n) && computed(n).length < 30 ? `It’s ${computed(n)} now.` : '') : /colour/.test(n) ? `CSS spells it ${n.replace('colour', 'color')}.` : ''; };
+    const done = () => {
+      const n = clean(), v = value.value.trim().replace(/;$/, '');
+      if (!n) return name.focus();
+      if (!known()) { say.textContent = /colour/.test(n) ? `CSS spells it ${n.replace('colour', 'color')}.` : `Browsers don’t know “${n}”.`; return name.focus(); }
+      if (!v) return value.focus();
+      const test = `.x { ${n}: ${v}; }`, d = rulesFor(test, '.x')?.[0]?.decls;
+      if (d?.length !== 1 || d[0].value !== v) { say.textContent = 'That value isn’t finished.'; return value.focus(); }
+      if (analyzeCss(test).issues.some((i) => i.unsafe)) { say.textContent = 'CSS can’t load files or web addresses here.'; return value.focus(); }
+      if (!n.startsWith('--') && !CSS.supports(n, v)) { say.textContent = `Browsers don’t know “${v}” for ${n}.`; return value.focus(); }
+      addLine(n, v); again('add');
     };
-    return [one('Width', 'width', 'number'), one('Line', 'style', 'style'), one('Colour', 'color', 'colour'), property('Corners', 'border-radius', 'number')];
+    name.addEventListener('input', see);
+    name.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ':') { e.preventDefault(); if (known()) value.focus(); else done(); } });
+    value.addEventListener('keydown', (e) => { if (e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey && value.value.trim())) { e.preventDefault(); done(); } });
+    // Several lines copied from somewhere else, all at once
+    name.addEventListener('paste', (e) => { const text = e.clipboardData.getData('text'); if (!text.includes(':')) return; e.preventDefault();
+      const lines = rulesFor(`.x {${text}\n}`, '.x')?.[0]?.decls.filter((d) => d.name.startsWith('--') || CSS.supports(d.name, d.value)) || [];
+      if (!lines.length || analyzeCss(`.x {${text}\n}`).issues.some((i) => i.unsafe)) { say.textContent = 'That couldn’t be read as CSS lines.'; return; }
+      const { x } = fresh(); write(now(), x, lines[0].name, (t0, sel) => lines.reduce((t1, d) => setNew(d.name, d.value, x.selector === kindOf(node))(t1, sel), t0)); again('add'); });
+    addBox.replaceChildren(h('div', { class: 'vc-common' }, ...COMMON.filter((n) => !has(n)).map((n) => h('button', { type: 'button', 'data-vc': 'add ' + n, title: PLAIN[n], onclick: () => { addLine(n, usual(n)); again(n === 'border' ? 'border width slide' : COLOURS.test(n) ? n + ' type' : n + ' slide'); } }, '+ ' + n))),
+      h('div', { class: 'vc-any-row' }, name, value, h('button', { type: 'button', 'data-vc': 'add it', onclick: done }, 'Add')), say, values,
+      h('datalist', { id: 'vc-names' }, ...NAMES().map((n) => h('option', { value: n }))));
   };
-  const group = (name, make) => {
-    const d = h('details', { class: 'vc-group', open: openGroups.has(name) }, h('summary', { 'data-vc': 'group ' + name }, name));
-    const fill = () => { if (d.open && d.children.length === 1) d.append(...[make()].flat()); };
-    d.addEventListener('toggle', () => { if (d.open) openGroups.add(name); else openGroups.delete(name); fill(); });
-    fill(); return d;
-  };
+
   box.append(h('div', { class: 'legend' }, 'Change its CSS'));
   if (!t) box.append(which());
-  else if (!rules) box.append(chosenLine(), h('p', { class: 'hint' }, 'Your CSS has something unfinished in it. Fix that line and the controls come back.'), h('button', { type: 'button', onclick: () => expandCss() }, 'Open Your CSS'));
   else {
-    drawCode();
-    box.append(chosenLine(), group('Space', () => [spacing('Space inside', 'padding'), spacing('Space outside', 'margin')]), group('Border', border),
-      group('Colour and text', () => [property('Text colour', 'color', 'colour'), property('Background', 'background', 'colour'), property('Text size', 'font-size', 'number'), h('p', { class: 'hint vc-style' }, 'For the whole site’s colours, use ', h('button', { type: 'button', class: 'vc-link', onclick: () => openSettings('site') }, 'Style'), '.')]), code);
+    code.append(head, h('div', { class: 'vc-type' }, back, typed), after);
+    drawCode(); drawTable(); drawAdd();
+    box.append(chosenLine(), table, addBox, h('p', { class: 'hint vc-style' }, 'For the whole site’s colours, use ', h('button', { type: 'button', class: 'vc-link', onclick: () => openSettings('site') }, 'Style'), '.'), code);
+    if (!rules) { typed.disabled = true; head.replaceChildren(h('strong', {}, 'Your CSS')); after.replaceChildren(h('button', { type: 'button', class: 'vc-link', onclick: () => expandCss() }, 'Something in it isn’t finished. Open it')); }
   }
   return box;
 }
