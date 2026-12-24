@@ -87,6 +87,7 @@ export class EventRuntime {
   start(screenId) {
     this.globals = new Map(this.project.variables.map((v) => [v.name, structuredClone(v.value)])); // lists are copied, so a run never changes the project
     this.tables = new Map(this.project.variables.filter((v) => v.table).map((v) => [v.name, v.table.fields || []]));
+    this.loaded = new Map(); // table -> the rows loadRows last put in it, as text
     this.remembered = new Set(this.project.variables.filter((v) => v.remember).map((v) => v.name));
     for (const name of this.remembered) {
       let saved;
@@ -268,6 +269,16 @@ export class EventRuntime {
     const n = t === '' ? 0 : Number(t);
     if (!Number.isFinite(n)) throw new ExprError(`${field} is a number field, but this is text: "${v}". Use int(...) to turn text into a number.`);
     return n;
+  }
+  // A table's rows arrived from outside the app (the tool fetched them; the engine never uses the network): put them in
+  // and fire 'tableLoaded'. Rows the same as last time change nothing, so a sort and the clicked row stay.
+  // Returns whether they were different.
+  loadRows(name, rows) {
+    this.tableOf(name);
+    const key = JSON.stringify(rows), fresh = this.loaded.get(name) !== key;
+    if (fresh) { this.loaded.set(name, key); this.globals.set(name, structuredClone(rows)); this.changed(name); }
+    this.fire('tableLoaded', { table: name });
+    return fresh;
   }
   tableChange(name, fn) { fn(this.tableOf(name)); this.hooks.onWrite?.(name); this.changed(name); }
   // positions count from 0: the first row is row 0, the last is row count - 1
@@ -596,6 +607,7 @@ export class EventRuntime {
     if (entry.keyed && trig.key !== 'any' && trig.key !== occ.key) return false;
     if (entry.timer && occ.eventId !== ev.id) return false;
     if (entry.message && trig[entry.message] !== occ.message) return false;
+    if (entry.table && trig[entry.table] !== occ.table) return false;
     if (entry.tag && fmt(this.evalExpr(trig[entry.tag], ctx)) !== occ.tag) return false;
     if (entry.object) {
       const target = trig[entry.object];

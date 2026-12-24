@@ -3,7 +3,34 @@
 **Read from commit** `b49563169a3ba12b9303fb7a1e970ecf6cb094f4` (24 Dec 2026, App Builder 2.10.0).
 
 ## Where it's up to
-**Started 24 Dec 2026** on branch `app-builder-online-data`, with Matthew's go-ahead for the brief's three "do these first" items. Then it stops for him to look.
+**Waiting for Matthew (24 Dec 2026):** the brief's three "do these first" items are done, on branch `app-builder-online-data`. He needs to
+look at the setup window and try a real sheet (**What to test with a real sheet**, below). Then it's a yes or no to joining it to App Builder.
+
+**Built**
+- `event-core/runtime.js`: `loadRows(table, rows)`, which replaces a table's rows and fires `tableLoaded`. The same rows again keep the sort and the clicked row.
+- `src/core/online-source.js`: the link, Google's answer, matching by heading, and the messages. `src/online-loader.js`: asking, the 10-second limit, the last copy.
+- `src/ui/online-setup.js`: the setup window.
+- `tools/online-preview.mjs`: makes one page to try it all with Club fixtures. Tests: `tests/online-data.test.js` and `tests/browser/online-data.test.mjs`.
+
+**Not joined up yet:** nothing in App Builder opens the window or uses the loader, so there's no extension, block, button or *Rows come from* setting.
+
+**For the next step**
+- Renaming or deleting a field must change `source.columns` too, and Undo must cover setup.
+- A sort isn't applied again when new rows arrive.
+- An export keeps its example rows, as the brief says. A play link leaves them out.
+- Any failure shows the last copy, even when the sheet was deleted or stopped being shared.
+- Site Builder doesn't use `event-core/` today. It gets the engine through App Builder's player.
+
+## What to test with a real sheet
+Use `try-a-google-sheet.html` (given to Matthew, or `node tools/online-preview.mjs <file.html>`) and made-up rows. It must come from a web address: put it in a
+folder, run `npx serve` there and open the address it gives. Double-clicking it only shows that it can't.
+
+1. **Your own sheet, shared:** a fixtures list with the five headings from the example. Do the rows and names look right in step 2?
+2. **The same sheet, set back to Restricted,** in the browser where you're signed in to Google. It should say it couldn't open it. If it opens, stop and say so.
+3. **Mixed types:** make Start mostly times, with one `TBC`. Does step 2 say it's blank? Does Plain text, then **Check again**, fix it?
+4. **A change:** edit a cell, then press **Refresh**. Roughly how long until it shows?
+5. **A renamed heading, then a deleted tab:** the last copy should stay, with a message naming the heading.
+6. **A school network and a school account,** then **Safari** and an **iPad** (use the network address `npx serve` gives). If school blocks Google Sheets, stop and talk.
 
 **Agreed** means Matthew chose it. **Suggested** is advice. All names and rows here are made up.
 
