@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 24 Dec 2026, 6:20 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 24 Dec 2026, 8:45 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -15,9 +15,10 @@ On `main`: Site Builder 0.50.0, App Builder 2.11.0.
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
 | **Edit in App Builder** (Gemini, same chat as Replace) | **Edit in App Builder** merged (0.44.0). Nothing in progress; all 3 steps of `plans/edit-an-app-plan.md` are merged | | **Edit in App Builder** (`#open=` link, new tab) and **Download to edit** (`.app.json` for apps with media/embeds/too large) in `src/ui/app-field.js` and `src/core/apps.js`; also fixes `readAppZip` `mediaFiles` paths in `src/ui/app-upload.js`. Full branch CI passed (run 51396444599) |
+| **WebKit check** (a new chat) | Trying the current version in Safari's engine, rechecking `WEBKIT-REPORT.md`, and adding a small WebKit test to GitHub. Fixes small faults; asks before larger ones. Not to merge until Matthew says so | `site-builder-webkit-check` | May touch any part of `src/`, and changes the test workflow |
 | **Your own CSS, release 3** (ChatGPT) | Merged and live as 0.50.0 (`a8f05da`). Full branch 51522805291 and main 51533296644 passed (241 unit, 221 browser tests each); publish 51533296620 passed. | | CSS in **Create with text / AI**; all three scopes, optional prompt and safe review; saved format v14. Three fresh AI replies read first time. See `plans/custom-css-plan.md`. |
 | **Show more** (ChatGPT, finished) | Merged and live as 0.46.0 (`634f5f9`). Full branch and main CI passed (216 unit, 208 browser tests each). | | Native Show more in Basics; saved format v13, text reader and prompt changes. Live Add → Show more → Preview opened and closed without errors. Site Builder main run 51463253515, publish run 51463253674. |
-| **Page events, app messages** (ChatGPT, finished) | Plans only: `plans/events-plan.md`, `plans/app-messages-plan.md`. Nothing is approved to build | | *Suggested:* both wait for the trial |
+| **Page events, app messages** (ChatGPT, finished) | Plans only: `plans/events-plan.md`, `plans/app-messages-plan.md`. Nothing is approved to build | | What events need is on `main`: the `event-core/` engine, and classes and CSS (0.45.0 to 0.50.0). Still needed: Matthew's yes, which set gets it first (Layout suggested), and a brief. The plan was written before 0.50.0, and saved projects are now format v14. *Suggested:* after the WebKit check, and ideally the trial |
 | **One prompt for a site with an app** (Gemini, finished) | Merged and live as 0.47.0 (`99f4aae`). Full branch (`51469154258`), main (`51471131381`) and publish (`51471131555`) passed; live `0.47.0` and `app-ai.js?v=0.47.0` verified. **Next:** Matthew tries it with a real AI chat | | `ai-window.js` loads `app-ai.js?v=0.47.0` only when it's needed |
 | **Online data for App Builder** (Claude) | Merged and live as App Builder 2.11.0 (`1918e9b`). Site Builder is 0.48.0, only because its `app-ai.js` was rebuilt. Full branch runs passed on `512655a`, and publish run 51478996947 passed. A made-up sheet loaded through a play link on the live site. Main runs 51478996954 (Site Builder) and 51478996960 (App Builder) passed. | | An extension, off by default. Also adds a **Made-up rows** button on every table and `loadRows` in the shared `event-core/runtime.js`. Not tried yet: a school network, Safari and iPads |
 | **Shared rows for a prototype** (Claude, same chat as Online data) | A small test only, as Matthew asked: one bare page that adds, changes and deletes made-up books with a Google Form and its sheet. Nothing is added to App Builder. Direction: `app-builder/plans/shared-prototype-plan.md` | `app-builder-shared-rows-test` | **Don't merge.** The test says whether it's good enough to build in |
@@ -44,6 +45,14 @@ Report a problem is included in releases 0.43.0 and 2.10.0.
 6. **Waiting for the trial to show it's needed:** the Behaviour tab, folders, Google Drive.
 
 **Later:** ChatGPT takes over lesson building from Claude. Its notes are up to date.
+
+## For the orchestrator
+- **New jobs** get a brief in the repo, then one line for Matthew to paste.
+- **Which AI (agreed 24 Dec):** plans and mock-ups go to Claude, or Gemini on Neon. Building from an agreed plan goes to ChatGPT on Sol, or Gemini on Helium. Keep Astra for
+  hard problems, as it uses up the limit quickly. Name the AI and model with each job.
+- **Waiting on Matthew, none urgent:** the shared rows test needs a real Google Form, its sheet and two devices; Google Forms and Sheets on the school network; a few minutes
+  on a real iPad; sending the testers' page to testers.
+- **Suggested, not approved:** page events, visual controls for CSS, building in shared rows, app messages, bigger apps in a page, and a guide for when a project outgrows App Builder.
 
 ## Loose ends
 - **Show more:** two in a row sit close together, which matters for FAQs. A small gap would help. Not urgent.

@@ -2,14 +2,40 @@
 
 ## Where it's up to
 
-24 Dec 2026: rechecked the first four faults on 0.50.0 (main 3c68349), Playwright WebKit 27.2/2413 on Debian 13. New journeys in progress.
+24 Dec 2026: rechecked the first four faults on 0.50.0 (main 3c68349), Playwright WebKit 27.2/2413 on Debian 13. All requested journeys checked. Seven focused WebKit tests pass locally in 22 seconds; 241 unit tests pass and the build is unchanged. Waiting for the full branch CI and Matthew’s decision on the keyboard finding; no merge.
 
 ## Follow-up: original faults
 
 1. Backspace: passed. In the outline and read-only Code, the event is prevented and a real key press keeps the page and its words.
 2. Double-tap: passed at 1180 × 820 with touch, both heading and page-tab editing.
 3. OGG: passed with unsupported OGG simulated: absent from the file picker and rejected with a helpful message. This does not establish real iPad audio playback.
-4. Large reading toolbar: at 1366 × 768, 59 px high, one line and no overflow. At 1180 × 820, 105 px and two lines, no horizontal overflow. The current stylesheet intentionally wraps at widths up to 1270 px with large reading, so this is not the old one-line height fault. Checking reachability of controls next.
+4. Large reading toolbar: at 1366 × 768, 59 px high, one line and no overflow. At 1180 × 820, 105 px and two lines, no horizontal overflow. The current stylesheet intentionally wraps at widths up to 1270 px with large reading, so this is not the old one-line height fault. File, Options and Share remained on screen; at 1280 × 600 the height was 59 px, one line and no overflow. Linux WebKit reports OGG, MP3 and WAV as “maybe”; the unsupported-OGG check therefore deliberately simulates a browser lacking OGG.
+
+## New findings (worst first)
+
+1. **Low–medium: Escape does not leave Preview after using an embedded app.** On both sizes, after a mouse click or touch tap on an app button, the main document's active element is the sandboxed live-app iframe. Escape stays in that frame and Preview remains open. The Preview button exits normally, including by touch. Repeated for the original and replaced app. This matters to people using a keyboard and is not an app failure or lost work. No change yet: forwarding keys across the sandbox needs a narrow, deliberate design (do not add allow-same-origin). Ask Matthew before changing it.
+2. **Low: large reading wraps the toolbar on 1180 × 820.** Intentional responsive behaviour, not a clipped button or the old 63 px threshold fault; no change needed.
+
+No other faults reproduced on the journeys below. No production code changes.
+
+## New features checked
+
+Both 1366 × 768 with mouse and 1180 × 820 with real Playwright touchscreen taps (not a real iPad), except combined AI tested on touch only.
+
+| Journey | Result |
+|---|---|
+| Create with text / AI | Filled prompt, Copy reported success, pasted a known valid reply, read and made a three-page site. No external AI service was contacted. |
+| Your own CSS | Edited whole-site, page and one part via their respective controls; the heading changed purple → green → blue. Shared view and starter copy preserved the computed blue. |
+| Show more | Added a part and opened/closed it natively in Preview; opened it again in the shared view. |
+| Share by link | Created #view= and #open= links in the real dialog. Shared view kept existing localStorage unchanged; starter opened a copy with CSS intact. |
+| Embedded app and Replace | Uploaded a small .app.json, ran it in Preview, clicked/tapped its button and observed the changed label; replaced it with a differently named app, ran it again, and verified the exported ZIP included the original app path with updated content and its player. |
+| Combined AI/CSS/app (touch) | Unsafe CSS reply blocked; pasted the saved combined reply, saw its CSS review and ran the counter inside the AI window and again in the finished site's Preview. |
+
+## Small WebKit CI suite
+
+The new tests/webkit/journeys.test.mjs has seven tests, including the four old faults and the main new journeys above. The dedicated WebKit job runs in parallel with the existing full Chromium job. It installs the matching WebKit engine and dependencies via Playwright; the Chromium job and its coverage are unchanged. Local run: 7/7, 22 seconds excluding install. No workflow that publishes is changed.
+
+Still to check on real hardware: Safari/iPadOS, actual audio decoding, real file picker and HEIC, iPad virtual keyboard/selection/drag, clipboard paste into an external chat, storage and downloads on device. This is Linux WebKit emulation, not Safari certification. Historical Windows observations below are retained for comparison.
 
 ## Original Windows report (historical)
 
