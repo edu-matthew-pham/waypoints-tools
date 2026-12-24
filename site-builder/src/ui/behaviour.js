@@ -23,7 +23,7 @@ const restart = () => { result = null; renderPreview(); renderBehaviour(); };
 export function mountBehaviour(panel) {
   area=panel;
   rowsArea=h('div',{class:'behaviour-rows'});
-  sheetStatus=h('p',{role:'status',class:'behaviour-status'},'Ready to try');
+  sheetStatus=h('p',{'aria-live':'polite','aria-atomic':'true',class:'behaviour-status'},'Ready to try');
   area.append(h('header',{class:'behaviour-head'},h('h2',{},'Page events'),button('Restart',restart,{'data-do':'behaviour-restart'})),rowsArea,sheetStatus);
   onBehaviourResult(r=>{
     if(state.view!=='behaviour') return;
@@ -67,7 +67,7 @@ function openEditor(row,index=-1) {
   let active=index>=0?index:0;
   focusBack=document.activeElement;
   const dlg=editor=h('dialog',{class:'window behaviour-dialog','aria-label':row?'Edit event':'Add event'});
-  const body=h('div',{class:'window-in'}), form=h('div',{class:'behaviour-form'}), cssHints=h('div',{class:'hint'}), problem=h('p',{class:'behaviour-error',role:'status'}), note=h('p',{class:'hint'});
+  const body=h('div',{class:'window-in'}), form=h('div',{class:'behaviour-form'}), cssHints=h('div',{class:'hint'}), problem=h('p',{class:'behaviour-error','aria-live':'polite','aria-atomic':'true'}), note=h('p',{class:'hint'});
   const cancel=()=>finish(false);
   const save=button('Save event',()=>{
     try {

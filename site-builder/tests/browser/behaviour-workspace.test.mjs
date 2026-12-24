@@ -22,6 +22,7 @@ test('Behaviour workspace creates, tries, cancels and repairs the two events',as
     await ctx.addInitScript(p=>{if(!localStorage.getItem('site-builder.project'))localStorage.setItem('site-builder.project',JSON.stringify(p));},project);
     const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
     await p.goto(URL_);
+    assert.equal(await p.locator('[role=status]').count(),1,'The hidden Behaviour panel must not replace Design status messages');
     await p.getByRole('button',{name:'Options',exact:true}).click();
     await p.getByText('Show Behaviour',{exact:true}).click();
     await p.locator('#app[data-view=behaviour]').waitFor();
@@ -68,6 +69,7 @@ test('Behaviour workspace creates, tries, cancels and repairs the two events',as
     await p.getByRole('tab',{name:'Design'}).click();
     await p.locator('[role=treeitem]').filter({has:p.locator('.what',{hasText:'Text section'})}).click();
     await p.keyboard.press('Delete');
+    assert.match(await p.locator('[role=status]').textContent(),/Deleted: Text section/);
     await p.getByRole('tab',{name:'Behaviour'}).click();
     await p.getByRole('button',{name:'Repair event'}).waitFor();
     await capture(p,'repair-1180');
