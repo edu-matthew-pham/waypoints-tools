@@ -1,7 +1,11 @@
 # Shared rows for a prototype: direction (24 Dec 2026)
 
 ## Where it's up to
-Direction agreed by Matthew. Nothing is approved to build. This replaces stage 3 (Supabase) in `online-data-plan.md`, which comes on to `main` with the online data work.
+**A small test is built (24 Dec 2026), on branch `app-builder-shared-rows-test`. Don't merge.** It's a bare page in `experiments/shared-rows/`, with nothing
+added to App Builder. It works with a stand-in for Google. **It hasn't met a real form yet,** so the questions about Google's own behaviour are still open.
+See **The test**, near the end.
+
+Direction agreed by Matthew. Nothing is approved to build into App Builder. This replaces stage 3 (Supabase) in `online-data-plan.md`, which comes on to `main` with the online data work.
 
 ## The idea, in one line
 **Think of a Google Sheet that anyone with the link can edit.** Everyone sees the same rows, and anyone can add, change or delete them. A Google Form and its sheet do the work. It's for made-up data,
@@ -52,3 +56,73 @@ People already know what that kind of sheet is and isn't for, so use the compari
 ## The guide: when your app outgrows App Builder
 After the trial. It covers the signs (real names, sign-in, private rows), what someone takes on by looking after other people's data, and how to give App Builder's
 **spec** export to an AI coding tool or a developer. *To test first:* whether an Embed, with someone's own page inside it, could talk to a service such as Supabase.
+
+## The test (24 Dec 2026)
+`experiments/shared-rows/`: `index.html` and `page.js` are the page, and `rows.js` decides which line wins. The form's and sheet's addresses are pasted into
+the page and kept in its address after the `#`, never in these files. Made-up books only.
+
+**How it works:** the form has four Short answer questions: `Title`, `Author`, `Claimed by` and `App note`. The app fills in **App note**: the book's id, this
+line's id, the line it was changing, and add, change or delete. The newest **Timestamp** wins, wherever the line sits in the sheet.
+
+### What to find out first: answers so far
+*Stand-in* means our own copy of how Google is known to behave. *Real* means Matthew's form.
+
+| Question | Answer | How sure |
+|---|---|---|
+| Could Google stop it? | Yes. People widely send to a form this way, but Google doesn't document it. If it stops, nothing new saves, and the rows already there can still be read | Can't be tested |
+| How does the app know a row was saved? | It can't read the form's reply. Each line has its own id, so the app reads the sheet again until it finds that id. After a minute without it, it says "probably wasn't saved" and offers **Try again**. Trying again can't make a second book | Stand-in |
+| How long until someone else sees it? | The page times this and lists it under **What happened**. Checking every 5 seconds adds up to 5 seconds to Google's own delay | **Needs the real form** |
+| Two people change one book at once? | Google's later line wins, on every device. In the same second, a fixed rule picks one, so devices still agree. The other person is told theirs was replaced. The whole line wins, so if one changed the title and the other claimed it, only one of those survives | Stand-in |
+| The sheet only grows | The test reads the newest 5,000 lines, about 1 MB each time. **A book nobody has touched for 5,000 lines would disappear,** so a real version must warn well before then, or start a new sheet | Size worked out, not measured with Google |
+| Sign-in and collected emails | If the form needs a sign-in or an email, sends fail and the page can't tell why: it only sees that the line never came. The setup below turns both off. App Builder should send one test line during setup | **Needs the real form,** and a school account |
+| Matching questions to fields | Works from one pre-filled link, where each answer is its question's own name. A missing or misspelt one is named | Tested with a made-up link |
+
+**Also found**
+- **A title that's only a number,** such as `1984`, may come back blank. Google gives each column one kind, and leaves out cells of another kind. The page notices and says so. **Needs the real form.** Making the columns **Plain text** may prevent it.
+- **Put the made-up books back** sends one line for each book, not one for the lot, so it takes a few seconds and could half finish.
+
+### Setting up the form
+1. In Google Forms, make a blank form. Add four **Short answer** questions, named exactly `Title`, `Author`, `Claimed by` and `App note`. Leave **Required** off.
+2. In **Settings**, turn off collecting email addresses and **Limit to 1 response**.
+3. **Publish** it, and under **Manage** let **anyone with the link** respond.
+4. In **Responses**, choose **Link to Sheets** and make a new spreadsheet. In that sheet, **Share** it with **Anyone with the link**, as **Viewer**.
+5. Back in the form, open the three dots, then **Pre-fill form**. Type each question's own name as its answer: `Title` in Title, and so on. Choose **Get link**, then **Copy link**.
+6. Open the test page from a web address. Paste the pre-filled link and the sheet's link, then **Connect**. (Google refuses a page opened from a folder.)
+
+### What to try with two devices
+Open the test page's whole address on both. Call one **Sam** and the other **Alex**.
+1. **Put the made-up books back.** Do all four show on both? Read the times under **What happened**.
+2. Sam claims a book. How long until Alex sees it?
+3. Turn off **Check every 5 seconds** on both. Both claim the same book, then both press **Refresh**. They should agree, and one should be told.
+4. Turn off Wi-Fi and claim a book. It should say it couldn't send, and **Try again** should work once you're back.
+5. Add a book called `1984`. Does its title come back?
+6. In the form, stop accepting responses, then add a book. After a minute it should say it probably wasn't saved.
+
+### Changing the sheet by hand
+*Checked with the stand-in. What Google does with its next answer after a sort or a delete still needs the real sheet.*
+
+| You do this | What happens in the app |
+|---|---|
+| **Sort** the lines | Nothing. The time decides, not the order. Sort whole lines, never one column on its own |
+| **Edit** a book's newest line | The edit shows |
+| **Edit** one of its older lines | Nothing, because the newest line wins |
+| **Delete** its newest line | That change is undone, and the line before it shows |
+| **Delete** a line that says `delete` | The book comes back |
+| **Delete** every line of a book | The book is gone for good |
+| **Type in** a new line | It's left out, and the page says so. Add books in the app |
+| Change **App note** or **Timestamp** | Don't. A changed note hides the line, and a cleared time makes it the oldest |
+| Rename a **heading** | The app stops reading and names the missing heading |
+
+**For the maker, in short**
+- Change things in the app when you can. It's the same as anyone else changing them.
+- To fix a word in the sheet, first find the book's **newest** line. Sorting by Timestamp, Z to A, puts newest lines at the top.
+- To remove something for good, delete **every** line that has it. Right-click and choose **Delete row**: [clearing the cells instead leaves blank lines](https://it.stonybrook.edu/help/kb/google-form-responses-spreadsheet-has-blank-rows-or-no-data).
+  The form keeps its own copy of every answer, so delete it in the form's **Responses** too.
+- Leave **App note**, **Timestamp** and the headings alone.
+
+### Is it good enough to build in?
+**Not decided until it meets a real form.** The part we control works: ids, the newest line, telling the person who lost, and trying again. *Suggested:* build it in if a
+change shows on the other device within about 10 seconds, nothing sent goes missing in 50 tries, and `1984` can be made to work. Otherwise stop at stage A.
+
+**What using it would be like:** you press **Claim**, and the book says "Sending your change…" until the sheet has it. The other person sees it at their next
+check. It suits taking turns, such as a book swap, a sign-up list or a shared list. It doesn't suit a game, a chat, or anything where two people grab the same thing at once.

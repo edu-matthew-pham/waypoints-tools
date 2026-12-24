@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Shared books test</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; color: #1b2333; background: #f4f6fb; }
+  .warn { position: sticky; top: 0; z-index: 1; background: #8a1c1c; color: #fff; padding: 10px 16px; font-weight: 600; }
+  main { max-width: 820px; margin: 0 auto; padding: 16px; }
+  section { background: #fff; border: 1px solid #d5dbe8; border-radius: 10px; padding: 14px 16px; margin: 0 0 14px; }
+  h1 { font-size: 24px; margin: 8px 0 14px; } h2 { font-size: 18px; margin: 0 0 8px; }
+  input { font: inherit; padding: 8px; border: 1px solid #76809a; border-radius: 6px; min-width: 0; box-sizing: border-box; }
+  label { display: block; margin: 0 0 10px; } label input { display: block; width: 100%; }
+  button { font: inherit; min-height: 40px; padding: 6px 12px; border: 1px solid #34466e; border-radius: 6px; background: #fff; color: #1b2333; cursor: pointer; }
+  button.main { background: #1f56c4; border-color: #1f56c4; color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .book { padding: 10px 0; border-top: 1px solid #e3e7f0; } .book:first-child { border: 0; }
+  .book .words { flex: 1 1 220px; overflow-wrap: anywhere; } .book input { flex: 1 1 130px; }
+  .state { color: #7a4b00; } .bad { color: #a01818; } .quiet { color: #55607a; }
+  #log { font: 13px/1.6 ui-monospace, monospace; margin: 0; padding: 0; list-style: none; max-height: 260px; overflow: auto; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<p class="warn" style="margin:0">Prototype. Anyone can see, change or delete this. Don’t use real names.</p>
+<main>
+  <h1>Shared books test</h1>
+  <section id="setup">
+    <h2>Connect the form</h2>
+    <label>The form’s pre-filled link <input id="prefilled" autocomplete="off"></label>
+    <label>The answers sheet’s link <input id="sheet" autocomplete="off"></label>
+    <button class="main" id="connect">Connect</button> <span id="setup-says" class="bad" role="alert"></span>
+  </section>
+  <div id="app" hidden>
+    <section>
+      <div class="row"><label style="flex:1 1 200px;margin:0">I am (a made-up name) <input id="me" value="Person 1" autocomplete="off"></label>
+        <button id="refresh">Refresh</button> <label class="row" style="margin:0"><input id="auto" type="checkbox" checked style="width:auto">Check every 5 seconds</label></div>
+      <p id="status" class="quiet" role="status" style="margin:8px 0 0"></p>
+      <p id="problem" class="bad" role="alert" style="margin:4px 0 0"></p>
+    </section>
+    <section><h2>Books</h2><div id="books"></div></section>
+    <section><h2>Add a book</h2>
+      <form id="add" class="row"><input name="Title" placeholder="Title" aria-label="Title" required><input name="Author" placeholder="Author" aria-label="Author"><button class="main">Add</button></form>
+      <p style="margin:12px 0 0"><button id="reset">Put the made-up books back</button> <span class="quiet">Deletes every book, then adds the first four again.</span></p>
+    </section>
+    <section><h2>Other device</h2><p style="margin:0 0 8px">Open this page’s address there, all of it. It carries the form and the sheet.</p><button id="copy">Copy this page’s address</button> <button id="forget">Connect a different form</button></section>
+    <section><h2>What happened</h2><ul id="log"></ul></section>
+  </div>
+</main>
+<script type="module" src="page.js"></script>
+</body>
+</html>
