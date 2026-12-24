@@ -7,7 +7,7 @@
 - **Part 1, App Builder's AI window:** merged (2.8.9–2.9.6). Matthew tested it and is happy with it for now; skipping the pre-Part-3 evals and leaving App Builder's prompt unchanged.
 - **Part 2, Site Builder's reader and prompt:** merged (0.36.1).
 - **Edit in App Builder and Replace:** merged (0.44.0).
-- **Part 3, the combined window (`site-builder-app-prompt`, 0.46.0):** built and tested (unit + browser E2E, including live try-in-window, repair-one-half, missing halves, mismatched names, Make the site without the app, Edit/Replace, and export + run). Waiting for GitHub CI and Matthew's go-ahead to merge.
+- **Part 3, the combined window (`site-builder-app-prompt`, 0.47.0):** merged `main` (0.46.0 Show more), rebuilt and tested. Waiting for final branch CI before merging to `main`.
 
 ### Part 3 decisions (Matthew, 24 Dec 2026)
 - **Lazy-loaded `app-ai.js?v=<VERSION>`** instead of inlining +180 KB into `index.html`: keeps `index.html` single-file for sites and avoids stale cached copies after an update.

@@ -19,6 +19,7 @@ export const FORMS = {
   item: {},
   link: { words: 'text', says: 'href', how: 'Link to about.html: Who we are' },
   button: { words: 'text', says: 'href', how: 'Button to #prices: See our prices' },
+  details: { words: 'label', extra: { open: ['open', 'yes'] }, how: 'Show more: Need a hint? (or Show more, open: Need a hint?)' },
   hero: { extra: { centred: ['layout', 'centred'] }, how: 'Hero, or Hero, centred' },
   cards: { how: 'Card row' },
   card: { how: 'Card' },

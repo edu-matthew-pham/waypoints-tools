@@ -43,8 +43,9 @@ Parts:
 ${parts.join('\n')}
 
 What goes where:
-- Straight on a page: Hero, Card row, Row, Footer,${includeApp ? ' App,' : ''} and any Heading, Paragraph, Image, List, Link or Button.
-- Card row holds only Cards. A Card holds headings, paragraphs, images, lists, links and buttons.
+- Straight on a page: Hero, Card row, Row, Footer,${includeApp ? ' App,' : ''} and any Heading, Paragraph, Image, List, Link, Button or Show more.
+- Card row holds only Cards. A Card holds headings, paragraphs, images, lists, links, buttons and Show more.
+- Show more is useful for hints and FAQs. It holds paragraphs, images, lists and links only; its label is plain text and required.
 - Row holds Columns or single parts, side by side. Use two or three. A Column or Hero holds any parts, and can hold a Row.
 - Under List, each line is only the words of one item.
 

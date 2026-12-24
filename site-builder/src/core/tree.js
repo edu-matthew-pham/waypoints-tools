@@ -14,7 +14,7 @@ import { newLook, readLook } from './looks.js';
 import { COMPONENT_TYPES, readComponentLook } from './components.js';
 import { APP_DEVICES, APP_SLUG_RE } from './apps.js';
 
-export const VERSION = 12; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes. Older files still open.
+export const VERSION = 13; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -294,6 +294,7 @@ export function splitText(page, id, texts) {
 export function setProp(page, id, name, value) {
   const node = find(page, id)?.node;
   if (!node) return '';
+  if (node.type === 'details' && name === 'label' && !String(value).trim()) return 'Give Show more a label.';
   if (name === 'anchor') {
     value = slug(value);
     if (/^\d/.test(value)) value = 'section-' + value;
@@ -377,6 +378,7 @@ export function readProject(data) {
       if (f.kind === 'picture' && !Object.hasOwn(PICTURES, v) && !(isUpload(v) && seenFiles.has(uploadFile(v))) && !(isWebPicture(v) && parseWebImageUrl(webPictureUrl(v)).ok)) continue;
       if (f.kind === 'app' && v && !seenApps.has(v)) continue;
       if (f.kind === 'anchor') continue;
+      if (n.type === 'details' && f.name === 'label' && !v.trim()) continue;
       props[f.name] = f.kind === 'html' ? v.replace(/\r\n?/g, '\n').slice(0, 50000) : words(n, f, v);
     }
     readExtraClasses(n.props, props);
@@ -413,6 +415,7 @@ export function readProject(data) {
       if (f.kind === 'app' && v && !seenApps.has(v)) continue;
       if (f.kind === 'anchor' && (v !== slug(v) || /^\d/.test(v) || anchors.has(v))) continue;
       if (f.kind === 'anchor' && v) anchors.add(v);
+      if (n.type === 'details' && f.name === 'label' && !v.trim()) continue;
       props[f.name] = f.kind === 'html' ? v.replace(/\r\n?/g, '\n').slice(0, 50000) : words(n, f, v);
     }
     readExtraClasses(n.props, props);

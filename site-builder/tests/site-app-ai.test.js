@@ -269,3 +269,17 @@ test('stripAppNodes removes nested App nodes too', () => {
   const apps = [...walk(stripped.pages[0])].filter((f) => f.node.type === 'app');
   assert.equal(apps.length, 0);
 });
+
+test('combined reply can use Show more in the site half alongside an App', () => {
+  const siteWithShowMore = GOOD_SITE + '\n- Show more: Borrowing rules\n  - Paragraph: Bring tools back clean within a week.';
+  const prompt = buildCombinedPrompt({ what: 'Tool library', who: 'Neighbours', appWhat: 'Find tools' }, appAi);
+  assert.match(prompt, /Show more/);
+
+  const res = readCombinedReply(wrapReply(siteWithShowMore, GOOD_APP), {}, appAi);
+  assert.equal(res.makeMode, 'both');
+  assert.equal(res.hasErrors, false);
+  const detailsNode = res.linkedProject.pages[1].children.find((n) => n.type === 'details');
+  assert.ok(detailsNode, 'Show more node should be present on page');
+  assert.equal(detailsNode.props.label, 'Borrowing rules');
+  assert.equal(detailsNode.children[0].props.text, 'Bring tools back clean within a week.');
+});

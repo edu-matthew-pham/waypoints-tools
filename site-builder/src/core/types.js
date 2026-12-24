@@ -14,7 +14,7 @@
 import { PICTURES } from './pictures.js';
 import { RICH, plainWords } from './markdown.js';
 
-const BASIC = ['heading', 'paragraph', 'image', 'list', 'link', 'button', 'html'];
+const BASIC = ['heading', 'paragraph', 'image', 'list', 'link', 'button', 'details', 'html'];
 const WITH_ROWS = [...BASIC, 'row', 'app'];
 
 export const TYPES = {
@@ -55,6 +55,12 @@ export const TYPES = {
     label: 'Button', group: 'element', flow: 'inline', about: 'A link that looks like a button. In HTML, something that takes you somewhere is a link (<a>), even when it looks like a button.',
     fields: [{ name: 'text', label: 'Text', kind: 'text' }, { name: 'href', label: 'Goes to', kind: 'link' }],
     start: () => ({ props: { text: 'Click me', href: 'https://example.com' } }),
+  },
+  details: {
+    label: 'Show more', group: 'element', about: 'A label visitors can open to see more, such as a hint or answer.',
+    holds: ['paragraph', 'image', 'list', 'link'],
+    fields: [{ name: 'label', label: 'Label', kind: 'text' }, { name: 'open', label: 'Start open', kind: 'tick' }],
+    start: () => ({ props: { label: 'Need a hint?', open: '' }, children: [{ type: 'paragraph', props: { text: 'Write your hint here.' } }] }),
   },
   html: {
     label: 'Custom HTML', group: 'element', comment: 'Custom HTML', about: 'Type your own HTML for this spot. Scripts don’t run in the preview.',
@@ -201,6 +207,7 @@ export function whyNot(parent, child) {
   if (TYPES[child].group === 'component') return `A ${c} is a whole section, so it goes straight on the page.`;
   if (parent === 'cards') return `A card row only holds cards. Put the ${c} inside a card.`;
   if (parent === 'gallery') return 'A gallery only holds images.';
+  if (parent === 'details') return 'Show more only holds paragraphs, images, lists and links.';
   if (parent === 'list') return 'A list only holds list items.';
   return `A ${TYPES[parent].label.toLowerCase()} can’t have anything inside it.`;
 }

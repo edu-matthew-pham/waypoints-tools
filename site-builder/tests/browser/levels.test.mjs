@@ -59,7 +59,7 @@ test('plain address shows Everything, and switching sets updates Add, preview to
   await p.selectOption('[data-do=set]', '1');
   assert.equal(await p.evaluate(() => document.querySelector('.add').open), true, 'Add stays open');
   assert.deepEqual(await visibleGroups(p), ['Elements']);
-  assert.deepEqual(await visibleTiles(p), ['heading', 'paragraph', 'image', 'list', 'link', 'button']);
+  assert.deepEqual(await visibleTiles(p), ['heading', 'paragraph', 'image', 'list', 'link', 'button', 'details']);
   assert.equal(await p.isVisible('[data-do=outlines]'), false);
   assert.equal(await p.isVisible('[data-do=boxes]'), false);
   assert.equal(await p.locator('[data-do=save-component]').count(), 0);
@@ -147,7 +147,7 @@ test('on Basics, existing Card row, List and Row still let students add a card, 
   await p.waitForSelector('.plus:not([hidden])');
   await p.click('.plus');
   const slotChoices = await p.$$eval('.slotmenu [data-slot-add]', (l) => l.map((b) => b.dataset.slotAdd));
-  assert.deepEqual(slotChoices, ['heading', 'paragraph', 'image', 'list', 'link', 'button']);
+  assert.deepEqual(slotChoices, ['heading', 'paragraph', 'image', 'list', 'link', 'button', 'details']);
   assert.deepEqual(p.errors, []);
 });
 
