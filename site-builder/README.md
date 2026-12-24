@@ -129,16 +129,16 @@ HTML blocks.
 
 `src/core/` has no DOM and imports only itself, so it runs in Node. `index.html` is built from `src/` and committed.
 
-## Project format (version 9)
+## Project format (version 15)
 
-    { tool: 'site-builder', version: 10, name, look, navbar?, footer?, uploads?, sounds?, components?, apps?,
-      pages: [{ id, name, file, title, menu?, children: [{ id, type, props, children? }] }] }
+    { tool: 'site-builder', version: 15, name, look, navbar?, footer?, uploads?, sounds?, components?, apps?,
+      pages: [{ id, name, file, title, menu?, events?, children: [{ id, type, props, children? }] }] }
 
 The first page is home. A link is stored as the code will say it (`about-us.html#team`). A page written by
 hand has `html`, exactly as typed, and no children. A page with `menu: false` is left out
 of the navbar's menu. Uploaded pictures, sounds and embedded App Builder apps (`apps`) live in IndexedDB (`media:<id>` refs, exported to `images/` and `apps/<slug>/index.html` beside `apps/app-player.js`); sites with uploads or apps save as `.site.zip`, and sites without save as `.site.json`. Saved components (`components`) store a starter tree and a shared CSS class (`className` + theme-safe `look` options); copies share that class while their HTML stays independent. Custom HTML blocks (`type: 'html'`) hold raw HTML emitted inside `<div class="custom-html">`. Versions 1–8 still open: stars and brackets typed
 in a sentence before version 9, which brought Markdown, are kept as they were. The JSON is the
-true record: the code is made from it and never read back.
+true record: the code is made from it and never read back. Page-local Behaviour rows are optional; they store stable part keys and checked classes, not executable code or runtime state.
 
 ## Choices worth knowing
 

@@ -9,7 +9,7 @@ A tool for making small websites from parts, where the HTML and CSS are always i
 Builder's sister tool: App Builder is for input, logic and data; Site Builder is for structure, pages and design. Beginners come
 first. Later it should also suit experienced developers who want a quick prototype.
 
-- **Release:** 0.50.1 (WebKit compatibility check), https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
+- **Release:** 0.51.0 (Behaviour), https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
 - **How it works:** `README.md`. **What each version added:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/site-builder/`. How to write one: `roadmap/site-builder-lessons.md` there.
 
@@ -30,6 +30,7 @@ first. Later it should also suit experienced developers who want a quick prototy
 | `plans/site-builder-share-link-plan.md` | Share menu (`Share by link…` + `Export website`), `#view=` read-only page, `#open=` copy/starter links. Built in 0.38.0 |
 | `plans/show-more-part-plan.md` | Native Show more in Basics, with simple children; merged and live in 0.46.0. |
 | `plans/custom-css-plan.md` | Your CSS in Layout. Everything adds page and inline styles and Why purple? in 0.49.0. See core/css-cascade.js and ui/css-why.js. Release 3 adds the optional CSS prompt and safe CSS review in Create with text / AI. |
+| `plans/events-plan.md` | Behaviour release 1: guided event editor, shared runtime, accessible disclosure, class changes and readable JS export. |
 | `WEBKIT-REPORT.md` (beside this file) | 0.29.0 and 0.50.0 tried in WebKit, the engine Safari uses; Escape fix in 0.50.1 |
 
 ## How it's put together
@@ -48,7 +49,7 @@ the project (JSON) ── src/core/tree.js, types.js
 - **Uploads live in IndexedDB** (`src/media.js` and `../shared/media-store.js`); the project holds only references.
 - **Shared with App Builder:** `../shared/` has the zip writer and the lesson reader. **Changing them changes App Builder too,** so run its tests
   and rebuild both. (App Builder still has its own media store.)
-- **Saved files are version 14.** Older files must still open. Older copies of the tool can't open newer files, so raise the number only when needed.
+- **Saved files are version 15.** Older files must still open. Older copies of the tool can't open newer files, so raise the number only when needed.
 
 **Lessons beside the tool:** `lesson-link.js` (which lesson) → `../shared/lesson.js` (reads the file) → `lesson-steps.js` (the steps done here) →
 `ui/lesson-card.js` (the panel). Ticks are in `core/lesson-checks.js`; guiding is in `core/lesson-guide.js` and `ui/guide.js`.
@@ -152,6 +153,7 @@ The copies in `tests/lessons/` mean the tests don't need the internet. `type-you
 **Keep the handoff true:** update this file and the plan you worked on in the same branch as the change.
 
 ## Where it's up to
+- **Behaviour (0.51.0):** Options → Show Behaviour in Layout and Everything. `core/behaviour.js` validates stable page-local keys and checked ids/classes; `core/behaviour-draft.js` prepares atomic changes; `ui/behaviour.js` edits rows; `behaviour-runtime.js` dispatches through the shared engine and `behaviour-dom.js` is the identical export binding. Existing events remain editable at lower sets. Broken rows keep their names for repair; save remains available, sharing/export is blocked. Typed HTML, shared parts, apps and arbitrary selectors aren't targets. No page script execution in Preview. `plans/events-plan.md` has the tests and remaining limits.
 - **Custom CSS in Create with text / AI (0.50.0):** `core/site-text-read.js` extracts indented CSS before parts; `core/site-text.js` writes it without changing the saved format (v14). `core/ai-prompt.js` and `core/site-app-ai.js` keep the off-prompt identical; `ui/ai-window.js` reviews the safe sources before making a site. Three fresh standalone replies are kept under `tests/evals/site-css-ai/` at the repo root. See the custom CSS plan for the checks and remaining limits.
 - **Tutorials `main`:** Lessons 1 to 4. All four open in 0.31.0 with their steps showing. **Published:** only Lesson 1, in an earlier version without its guide.
 - **Next is a full publish** of the tutorials site, with these lessons and App Builder 2.8.8. **Ask Matthew before any full publish.**
@@ -182,8 +184,7 @@ homepage once levels are in.
 **Small:** tinted sections, a `<main>` element, page description and language (always English now), page names in other alphabets, read aloud.
 
 **Large, later.** The thinking so far, so it isn't lost:
-- **Behaviour tab:** events on a page, on the engine in `../event-core/`. Things are picked by id or class, and actions mostly add or remove a class:
-  JavaScript changes the class, CSS does the look. No "every tick", as the web waits for events. The export would be readable JavaScript.
+- **Further Behaviour actions:** the first things to consider after a trial are a single page variable, has-class checks, changing text and tabs. No custom scripts or app messages in release 1.
 - **Your own scripts** need a separate Run view with `allow-scripts` only. See Safety.
 - **Extensions** (lightbox, tabs): one plain JS file and one CSS file each, added only if used. The page must work without them. Plain scripts, not modules,
   as browsers block modules when a site is opened from a folder.

@@ -149,6 +149,8 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.50.0** Create with text / AI accepts whole-site, page and inline CSS and extra classes, with an opt-in copied prompt and Review CSS before creating the site. Works alongside Include an app; saved format unchanged. Unsafe loads block creation, syntax advice does not. New sites only.
 - **0.50.1** WebKit compatibility check: Escape leaves Preview after interacting with a sandboxed App Builder app, without changing the sandbox or exported app. Seven focused WebKit tests run alongside Chromium in CI; see `WEBKIT-REPORT.md`.
 
+- **0.51.0** Behaviour: optional Design/Behaviour workspace in Layout and Everything, page-local Action button events, ordered class changes and accessible Show or hide a section. Saved format v15; readable page JavaScript in Code and offline exports, no scripts run in the page preview. Repair missing references before sharing/export; old files still open. See `plans/events-plan.md`.
+
 ## Next (v1)
 - Read aloud
 - More layouts as they're asked for
@@ -167,7 +169,7 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - Detailed theme settings in their own window: text, tint, line and link colours, text size, spacing, fonts
 - A light and dark switch for the finished site's visitors, as an advanced step (it needs a second set of colours and some JS)
 - Form fields (*suggested*): dropdowns with choices, default values and optional grey hint text inside a box (note: grey hint text inside a box isn't a replacement for a label)
-- Behaviour tab on `../event-core/`, extensions, typed-page accessibility tips, custom HTML, CSS and JS, design text
+- Further Behaviour actions only if the trial shows a need; extensions, typed-page accessibility tips, custom HTML, CSS and JS, design text
 
 ## To decide
 - `<main>`: pages have no `<main>` element yet. Add it when navbar and pages arrive, as something shown in the outline?

@@ -49,9 +49,9 @@ export function renderBehaviour() {
       errors.length?h('div',{class:'behaviour-error'},errors.join(' '),' ',button('Repair event',()=>edit()),eventReferences(row).some(undoRestoresPart)?button('Undo deletion',undo):null):null,
       result?.id===row.id?h('div',{class:'behaviour-result'},'Ran '+result.times+' '+(result.times===1?'time':'times')+' · '+result.results.join(' · ')):null);
   });
-  rowsArea.replaceChildren(...entries,
+  rowsArea.replaceChildren(...[...entries,
     !rows.length?h('p',{class:'hint'},'When an Action button is pressed, do something on this page.'):null,
-    canCreateBehaviour()?button('+ Add event',()=>openEditor(null),{class:'main-button','data-do':'add-event'}):null);
+    canCreateBehaviour()?button('+ Add event',()=>openEditor(null),{class:'main-button','data-do':'add-event'}):null].filter(Boolean));
   sheetStatus.textContent=result?'Ran '+result.times+' '+(result.times===1?'time':'times')+' · '+result.results.join(' · '):'Ready to try';
 }
 function removeRow(row) {
@@ -150,7 +150,7 @@ function openEditor(row,index=-1) {
     if(a?.target?.kind==='class'&&a.target.value&&!groups.has(a.target.value))groupOptions.push([a.target.value,'.'+a.target.value+' (no matches)']);
     const matches=a?.target?.kind==='class'&&groups.get(a.target.value)||[];
     const reorder=dir=>{const to=active+dir;[draft.actions[active],draft.actions[to]]=[draft.actions[to],draft.actions[active]];active=to;draw();};
-    form.replaceChildren(
+    form.replaceChildren(...[
       buttons.length ? chooseField('When Action button',draft.button,[['new','Make a new Action button'],...buttons],v=>{draft.button=v;draw();}) : h('p',{class:'hint'},'When a new Action button is pressed:'),
       draft.button==='new'?inputField('Button label',draft.label,v=>draft.label=v):null,
       h('h3',{},'Actions in order'),
@@ -167,7 +167,7 @@ function openEditor(row,index=-1) {
           button('Remove action',()=>{if(draft.actions.length===1){if(row&&window.confirm('Remove the whole event?')){finish(true);commit(()=>page().events=page().events.filter(r=>r.id!==row.id));rowsArea.querySelector('[data-do=add-event],button')?.focus();}else if(!row&&window.confirm('Discard this new event?'))finish(false);return;}draft.actions.splice(active,1);active=Math.max(0,active-1);draw();})))
       :null,
       button('+ Action',()=>{draft.actions.push(initialAction('disclosure'));active=draft.actions.length-1;draw();})
-    );
+    ].filter(Boolean));
     refreshNote();
   }
   draw();dlg.showModal();form.querySelector('select')?.focus();
