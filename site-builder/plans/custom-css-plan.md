@@ -21,6 +21,29 @@
 
 Push after each working piece; run focused local tests and leave full tests to GitHub. If a step is substantially harder than planned, stop and report rather than work around it.
 
+## Brief for release 3 (orchestrator, 24 Dec 2026)
+Matthew has asked for release 3: custom CSS in **Create with text / AI**. Releases 1 and 2 are live (0.49.0).
+
+**Build "Create with text / AI · proposed contract for step 6", below.** It has the text format, a full example, the window and the tests. Start with a quick mock-up of the
+window with the box ticked, and the example prompt text. Show Matthew, then build once he says yes. This brief wins where they differ:
+
+- **The plan is older than the combined prompt.** **Include an app** is now in the same window (0.47.0), and **Show more** is a part (0.46.0). Check that CSS, an app and
+  Show more all work in one reply, and that **Copy errors for AI** still asks for only the broken half.
+- **The same rules as Your CSS on screen:** CSS that loads something from outside must be fixed before the site is made. Unfinished or misspelt CSS gets advice and
+  never blocks. Text in the wrong place, such as CSS under **Every page**, is an error with its line number.
+- **Include custom CSS is off by default.** With it off, the prompt must be exactly as it is now, letter for letter.
+- **Creating new sites only.** Rewriting an existing site from text stays out, and so do the visual controls.
+- Leave App Builder's prompt and `event-core/` alone.
+
+**Check it with real replies before calling it ready.** Give the exact copied prompt to a fresh AI that sees nothing else, for three ideas: one with CSS only, one with CSS
+and an app, and one short, vague request. Allow one **Copy errors for AI** each. Report what read first time, what read after one repair, and whether the CSS did what was
+asked. Save the replies as tests, with nothing personal in them, beside the ones on `site-builder-app-prompt-evals`.
+
+- Work on a new branch, `site-builder-css-release-3`, from `main`. Push when you start, after each piece, and when you stop to ask something.
+- Run only the tests you need yourself, and let GitHub run the full set. Take the next free version number.
+
+**When GitHub's full run passes,** send Matthew two screenshots, the table of replies and three things to try. Don't merge until he says so.
+
 ## Brief for release 2 (orchestrator, 24 Dec 2026)
 Matthew has agreed that release 2 comes after **Show more** merges. Check that it's on `main` before you start.
 
