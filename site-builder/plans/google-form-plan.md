@@ -4,7 +4,7 @@
 
 ## Where it's up to
 **25 Dec 2026** · **It works with a real form,** by Google's own replies (see **Results so far**). **Waiting for Matthew:** does his sheet show the 6 answers, the `Required` and email check settings on
-the main form, its pre-filled link, and the three copies (steps in **Setting up the test**). The mock-up comes after the real test. **No build is approved.**
+the main form, the sheet's address, and the three copies (steps in **Setting up the test**). The mock-up comes after the real test. **No build is approved.**
 
 **Direction (Matthew, 25 Dec)** · Google Forms and Sheets come first. Only the person who made the site can see the sheet. He has something working with Vercel too,
 which may be a later option.
@@ -93,6 +93,12 @@ One real form, open to anyone, with nothing required yet. The visitor wasn't sig
 | A dropdown or tick box choice the form doesn't have | **Not saved** (error 400). The visitor lands on Google's own form, which says "The question has changed. Please review your response." |
 | An extra question the form doesn't have | Accepted. The visitor isn't told anything was extra |
 | The answers summary, asked for signed out | Refused |
+| The form's editing address, opened signed out | Sent to the public form instead |
+
+**The pre-filled link gives everything matching needs.** All six ids were right. Typing each question's name works for typed questions. Dropdowns, tick boxes and choices only give back the option
+picked, such as `Thursday`, so those need matching by option or by order. The Email question had no check on it, so whether `Email` is accepted there is still open.
+
+**A mistake people will make:** the first link Matthew pasted was the pre-fill page's own address, ending in `/prefill`. The setup should recognise it and say to press **Get link**, then **Copy link**.
 
 ## What's known before the test (24 Dec 2026)
 - **Not official.** Google's help covers sharing the form's link, emailing it and embedding it ([Publish & share your form](https://support.google.com/docs/answer/2839588?hl=en)). In the pages
