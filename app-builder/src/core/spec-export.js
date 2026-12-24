@@ -49,7 +49,8 @@ function dataModelLines(project) {
         return `\`${f.name}\` (${f.type || 'text'})`;
       }).join(', ');
       const rows = (v.value || []).length;
-      out.push(`- **Table \`${v.name}\`**: ${fields || '(no fields)'} — ${rows} initial row${rows === 1 ? '' : 's'}${rem}`);
+      const online = !!v.source?.kind;
+      out.push(`- **Table \`${v.name}\`**: ${fields || '(no fields)'} — ${online ? 'rows from a public Google Sheet, read only; ' : ''}${rows} ${online ? 'example' : 'initial'} row${rows === 1 ? '' : 's'}${rem}`);
     } else if (Array.isArray(v.value)) {
       out.push(`- **List \`${v.name}\`**: ${v.value.length} initial item${v.value.length === 1 ? '' : 's'} (\`${JSON.stringify(v.value)}\`)${rem}`);
     } else {

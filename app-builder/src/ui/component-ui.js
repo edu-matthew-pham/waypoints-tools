@@ -89,6 +89,9 @@ function embedFrame(src, title) {
   return f;
 }
 
+// "No rows yet" is only true once a Google Sheet has answered
+const emptyWords = (p, words) => (p.online && !p.online.settled ? '' : words);
+
 // make(design) builds the inner element once; write(inner, props) brings it up to date.
 // white or dark words on an element's (computed) background, whichever is easier to read
 function readableOn(el) {
@@ -230,7 +233,7 @@ export const RENDER = {
     write: (inner, p) => {
       const rows = Array.isArray(p.items) ? p.items : [];
       const fields = Array.isArray(p.fields) ? p.fields : [];
-      const key = JSON.stringify([fields, rows, p.selected, p.colourField]);
+      const key = JSON.stringify([fields, rows, p.selected, p.colourField, p.online?.settled]);
       if (inner._key === key) return;
       inner._key = key;
       const cell = (tag, text, cls) => h(tag, { class: cls, role: tag === 'th' ? 'columnheader' : 'cell' }, text);
@@ -247,7 +250,7 @@ export const RENDER = {
             if (col) { tr.style.boxShadow = `inset 4px 0 0 ${col}`; tr.style.background = `color-mix(in srgb, ${col} 18%, transparent)`; }
             return tr;
           })
-          : [h('tr', {}, h('td', { class: 'lst-empty', colspan: String(Math.max(1, fields.length)) }, 'No rows yet'))]))));
+          : [h('tr', {}, h('td', { class: 'lst-empty', colspan: String(Math.max(1, fields.length)) }, emptyWords(p, 'No rows yet')))]))));
     },
   },
   // A space to draw on. The lines (colour, size, points) are kept here, on the page; the runtime keeps how many there
@@ -477,13 +480,13 @@ export const RENDER = {
     write: (inner, p) => {
       const rows = Array.isArray(p.items) ? p.items : [];
       const fields = Array.isArray(p.fields) ? p.fields : [];
-      const key = JSON.stringify([rows, fields, p.selected, p.titleField, p.bodyField, p.pictureField, p.colourField, p.layout, p.cols, p.pictureFields]);
+      const key = JSON.stringify([rows, fields, p.selected, p.titleField, p.bodyField, p.pictureField, p.colourField, p.layout, p.cols, p.pictureFields, p.online?.settled]);
       if (inner._key === key) return;
       inner._key = key;
       inner.classList.toggle('stack', p.layout === 'stack');
       inner.style.setProperty('--cols', String(Math.max(1, Math.min(4, Number(p.cols) || 2))));
       if (!p.source) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'Choose a table or list in Properties')); return; }
-      if (!rows.length) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'No cards yet')); return; }
+      if (!rows.length) { inner.replaceChildren(h('div', { class: 'lst-empty' }, emptyWords(p, 'No cards yet'))); return; }
       const picField = p.pictureField || p.pictureFields?.[0] || '';
       const nonPic = fields.filter((f) => f !== picField && f !== p.colourField);
       const tField = p.titleField || nonPic[0] || '';
@@ -544,11 +547,11 @@ export const RENDER = {
     write: (inner, p) => {
       const rows = Array.isArray(p.items) ? p.items : [];
       const fields = Array.isArray(p.fields) ? p.fields : [];
-      const key = JSON.stringify([rows, fields, p.chartType, p.xField, p.yField]);
+      const key = JSON.stringify([rows, fields, p.chartType, p.xField, p.yField, p.online?.settled]);
       if (inner._key === key) return;
       inner._key = key;
       if (!p.source) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'Choose a table in Properties')); return; }
-      if (!rows.length) { inner.replaceChildren(h('div', { class: 'lst-empty' }, 'No rows to chart yet')); return; }
+      if (!rows.length) { inner.replaceChildren(h('div', { class: 'lst-empty' }, emptyWords(p, 'No rows to chart yet'))); return; }
       const xF = p.xField || fields[0] || '';
       const yF = p.yField || fields.find((f) => f !== xF && typeof rows[0]?.[f] === 'number') || fields[1] || fields[0] || '';
       const pts = rows.map((r, i) => ({ label: String(r?.[xF] ?? (i + 1)), val: Math.max(0, Number(r?.[yF]) || 0) }));

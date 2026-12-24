@@ -42,6 +42,13 @@ reasons: ROADMAP § 17.
    hand: the blocks are the same ones a lesson uses.
 5. **Share** (see below), or **Save** to keep an editable file.
 
+**Online data (24 Dec 2026, an extension, off by default).** A table can read a Google Sheet that anyone can open: turn on
+**Options › Extensions › Online data**, then choose **Rows come from: A Google Sheet** on the table. Rows load when the app opens
+and on **Refresh**; if Google can't be reached, the last copy shows with its time. The app can't change a sheet's rows. The sheet's
+address stays out of AI prompts, event text, the spec and problem reports, but is inside play links, saved files and exports. A new app's
+prompt never offers it. Everything about it: `plans/online-data-plan.md`. Code: `src/core/online-source.js` (links, answers, rows),
+`src/online-loader.js` (asking Google), `src/ui/online-setup.js` (setup), `rowsFrom` in `src/panels/side.js` (the setting).
+
 If you are learning to build apps, ask the AI to guide you step by step rather than build the whole app: the dialog says
 the same. For the same reason, **Tutorials** stay AI-free.
 
@@ -899,6 +906,8 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.11.0 (24 Dec 2026):** **Online data**, an extension that is off by default: a table can read a Google Sheet that anyone can open (*Online data*, above). **Made-up rows** on every table fills it with safe examples. Apps without online data work, save and export as before.
 
 **2.10.0 (23 Dec 2026):** **Options → Report a problem** opens a review window shared with Site Builder. Describe what happened, remove any diagnostic detail, and optionally include a copy link or a Drive or OneDrive link. Opening the pre-filled Google Form shares reviewed details with Google; Submit there sends the report. Work links are off by default; Copy report is available if the form is blocked, too long or offline. Options remains keyboard accessible during locked lesson steps.
 

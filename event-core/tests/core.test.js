@@ -148,3 +148,27 @@ test('event text: a line from its template, read back by the same template, and 
   const lines = eventLines([ev([{ type: 'flipped', target: 'Lamp' }], [item], { children: [ev([{ type: 'isOn', target: 'Lamp' }]), ev([], [], { else: true })] })], text);
   assert.deepEqual(lines, ['## Lamp flipped', '- Lamp.label = "hi"', '### Lamp.on', '### Else']);
 });
+
+test('rows from outside: loadRows replaces a table, fires for that table only, and leaves the same rows alone', () => {
+  const table = (name) => ({ name, table: { fields: [{ name: 'n', type: 'number' }] }, value: [{ n: 0 }] });
+  const p = project({ variables: [table('Tides'), table('Other'), { name: 'Times', value: 0 }],
+    events: [ev([{ type: 'arrived', table: 'Tides' }], [{ type: 'set', var: 'Times', value: 'Times + 1' }])] });
+  const rt = new LampRuntime(p); rt.start();
+  const rows = [{ n: 2 }, { n: 1 }];
+  assert.equal(rt.loadRows('Tides', rows), true);
+  assert.deepEqual(rt.globals.get('Tides'), rows);
+  assert.equal(rt.globals.get('Times'), 1);
+  rt.tableChange('Tides', (t) => t.reverse()); // a sort
+  assert.deepEqual(rows, [{ n: 2 }, { n: 1 }], 'the rows given are copied');
+  const version = rt.version;
+  assert.equal(rt.loadRows('Tides', rows), false);
+  assert.deepEqual(rt.globals.get('Tides'), [{ n: 1 }, { n: 2 }], 'the same rows again: still sorted');
+  assert.equal(rt.globals.get('Times'), 2, 'but it did load');
+  assert.equal(rt.version, version + 1, 'only the event changed anything');
+  rt.loadRows('Other', [{ n: 5 }]);
+  assert.equal(rt.globals.get('Times'), 2);
+  assert.throws(() => rt.loadRows('Times', []), /no table called/);
+  assert.deepEqual(p.variables[0].value, [{ n: 0 }], 'the project is untouched');
+  rt.start();
+  assert.equal(rt.loadRows('Tides', rows), true, 'a restart begins again');
+});

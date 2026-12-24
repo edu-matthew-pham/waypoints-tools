@@ -8,7 +8,7 @@
 // Entries are data plus one function each (a condition's test(rt, ctx, item), an action's run(rt, ctx, item)).
 // The engine reads only these flags from them:
 //   trigger: 'name'   runs the moment that happens (rt.fire(name, occ)); the trigger is the first condition
-//   object, keyed, timer ('every' | 'after'), message, tag   how a trigger matches what happened
+//   object, keyed, timer ('every' | 'after'), table, message, tag   how a trigger matches what happened
 //   loop: 'each' | 'repeat'   a For each / Repeat (each: item.list ?? item.table; repeat: item.count); gives: 'row'
 //                             when its loop word is row (a table) rather than item
 //   once: true        Trigger once while true

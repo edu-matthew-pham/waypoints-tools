@@ -9,7 +9,7 @@ something that's about to move. The code and `HANDOFF.md` say what's there today
 this file to `main`. Pull first.
 
 ## Who's changing what
-On `main`: Site Builder 0.47.0, App Builder 2.10.0.
+On `main`: Site Builder 0.48.1, App Builder 2.10.0.
 
 
 | Chat | Doing | Branch | What others need to know |
@@ -20,7 +20,8 @@ On `main`: Site Builder 0.47.0, App Builder 2.10.0.
 | **Page events, app messages** (ChatGPT, finished) | Plans only: `plans/events-plan.md`, `plans/app-messages-plan.md`. Nothing is approved to build | | *Suggested:* both wait for the trial |
 | **One prompt for a site with an app** (Gemini, finished) | Merged and live as 0.47.0 (`99f4aae`). Full branch (`51469154258`), main (`51471131381`) and publish (`51471131555`) passed; live `0.47.0` and `app-ai.js?v=0.47.0` verified. **Next:** Matthew tries it with a real AI chat | | `ai-window.js` loads `app-ai.js?v=0.47.0` only when it's needed |
 | **Online data for App Builder** (Claude) | Stage 1, reading a Google Sheet, is built and joined to App Builder. GitHub is testing `8f27531`. **Waiting for Matthew:** a yes to merge | `app-builder-online-data` | An extension, off by default. Also adds a **Made-up rows** button on every table, `loadRows` in the shared `event-core/runtime.js`, and a rebuilt `site-builder/app-ai.js` |
-| **Put your site online** (Claude) | Merged and published: `site-builder/publish.html` | | Nothing links to it yet. *Suggested:* links from the teachers' page and **Export**, after CSS release 2 |
+| **Shared rows for a prototype** (no chat yet) | Direction only: `app-builder/plans/shared-prototype-plan.md`. Like a Google Sheet anyone can edit, with made-up data. A Google Form takes the changes and its sheet shows them. It replaces Supabase as the next stage of online data. Nothing is approved to build | | Starts after online data merges |
+| **Put your site online** (Claude, finished) | Merged and published: `site-builder/publish.html`, with links to it in 0.48.1. Nothing in progress | | **Share → Put your site online** (`src/app.js`, not in lessons) and a link on the teachers' page |
 | **Lesson audit** (ChatGPT) | Finished: 0.40.3 live, full branch and main CI passed (200 unit and 192 browser tests each). Tutorial corrections published and live lessons 2, 3 and 6 checked (16/16 ticks). | | Run 51327124532 on main; tutorials from c63103e via run 51329150094. Report a problem can proceed. |
 | **Using it as a person would** (ChatGPT) | Merged (0.40.1), with its report. Nothing in progress. Fault 1 (the exported form) has a suggestion for Matthew, and 5 to 8 are for later | | |
 | **Report a problem** (ChatGPT) | Finished: Site Builder 0.43.0 and App Builder 2.10.0 live; full branch and main CI passed (52df9d4). | | Options → Report a problem opens the correctly prefilled Google Form in each tool; earlier test report received, no further report submitted. App Builder main run 51389145827, Site Builder main run 51389145813. School-network access still to be checked. |

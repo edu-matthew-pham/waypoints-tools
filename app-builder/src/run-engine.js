@@ -8,6 +8,7 @@ import { S } from './state.js';
 import { keepNow, forget as forgetMedia } from './media-store.js';
 import { collectRefs } from './core/media.js';
 import { itemText } from './core/sheet-text.js';
+import { forgetCopies } from './online-loader.js';
 
 // "Remember between visits": values kept in this browser, one entry per variable, under this App Builder's own key
 // (so each lesson step keeps its own).
@@ -46,14 +47,17 @@ export class Runner extends Player {
   forget(project) {
     const st = rememberStore(), refs = new Set();
     for (const v of project.variables) if (v.remember) { collectRefs(st.load(v.name), refs); st.save(v.name, undefined); }
+    forgetCopies(project, st);
     forgetMedia(refs, project).catch(() => {});
   }
 
   #show(rt) {
     showNow(rt.watch());
     if (this.problemsEl) {
-      this.problemsEl.replaceChildren(...(rt.errors.length ? [
+      const online = this.online.problems(); // a sheet that can't be read, in the maker's words
+      this.problemsEl.replaceChildren(...(rt.errors.length || online.length ? [
         h('h3', {}, 'Problems'),
+        ...online.map((m) => h('div', { class: 'problem', 'data-ab': 'online-problem' }, '⚠ ' + m)),
         ...rt.errors.map((e) => h('div', { class: 'problem' }, '⚠ ' + e.message, e.count > 1 ? h('small', {}, ` (×${e.count})`) : null)),
       ] : []));
     }
