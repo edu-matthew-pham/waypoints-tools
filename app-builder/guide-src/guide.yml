@@ -358,9 +358,9 @@ sections:
       - type: openLink
         what: Opens a web page in a new tab.
       - type: sendToEmbed
-        what: Sends a message with a value to an Embed object, such as a simulation's setting.
+        what: Sends a message with a value to an Embed object, such as a simulation's setting. Also sends to WebPage, the web page the app is in, once messages are turned on in Properties.
       - type: onEmbedSends
-        what: Runs when an Embed object sends a message, such as a reading from a simulation.
+        what: Runs when an Embed object sends a message, such as a reading from a simulation, or when WebPage, the web page the app is in, sends one.
       - type: showToast
         what: Shows a brief status message at the bottom of the app.
       - type: askConfirm

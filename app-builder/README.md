@@ -907,6 +907,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.12.0 (25 Dec 2026):** **messages between an app and the web page it's in** (*Web page messages*, below). Off by default. Apps without it play, save and export as before.
+
 **2.11.0 (24 Dec 2026):** **Online data**, an extension that is off by default: a table can read a Google Sheet that anyone can open (*Online data*, above). **Made-up rows** on every table fills it with safe examples. Apps without online data work, save and export as before.
 
 **2.10.0 (23 Dec 2026):** **Options → Report a problem** opens a review window shared with Site Builder. Describe what happened, remove any diagnostic detail, and optionally include a copy link or a Drive or OneDrive link. Opening the pre-filled Google Form shares reviewed details with Google; Submit there sends the report. Work links are off by default; Copy report is available if the form is blocked, too long or offline. Options remains keyboard accessible during locked lesson steps.
@@ -1266,5 +1268,5 @@ code-only agents. Nothing is sent to an AI by App Builder.
 
 The reusable linear graph and Reading Analysis widget are maintained in [waypoints-components](https://github.com/edu-matthew-pham/waypoints-components). `shared-components.json` pins the source commit, version and SHA-256 of each vendored asset. The normal build verifies the local copies; it does not fetch code or rebuild HAX. To upgrade, check out the new shared release, run its `npm ci` and `npm run build`, copy the two assets to the manifest's paths, update the pin and run the App Builder unit and browser checks. Do not edit the vendored files here.
 
-### Web page messages (2.12.0, branch)
+### Web page messages (2.12.0)
 In Design, with no object selected at Everything level, tick **Send messages to the web page it’s in**. Each param has optional allowed values. In Events use WebPage as the page object; in Run the **The web page** panel lets you try its messages. An existing object or group named WebPage must be renamed before enabling this setting.

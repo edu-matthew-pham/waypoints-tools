@@ -3,16 +3,15 @@
 > An app takes the room it needs on the page, and the page and the app can tell each other things.
 
 ## Where it's up to
-**Stage 1, messages (25 Dec 2026):** built on `app-size-stage-1-messages` (App Builder 2.12.0, Site Builder 0.52.0, saved format 16). Started by ChatGPT, then checked and finished by Claude. **Waiting for Matthew:** try it, then say yes or no to merging. Don't merge or start stage 2 before that.
+**Stage 1, messages (25 Dec 2026):** built on `app-size-stage-1-messages` (App Builder 2.12.0, Site Builder 0.52.0, saved format 16). Started by ChatGPT, then checked and finished by Claude. Matthew said yes to merging (25 Dec). **Next:** stage 2, class looks, on a new branch from `main`.
 - **Fixed after the first GitHub run:** App Builder's Properties stopped with an error when nothing was picked, so projects didn't open. A test now covers it.
 - **Matched to this plan:** an app's message can be sent on to another app, but not back round to the first, straight away or through others. The first build refused every app. A typed page keeps only the iframe ids Behaviour makes, so an id someone typed stays in their HTML.
 - **Also covered by tests:** a slow or silent app, too many messages, making both events from the lists, a site saved by 0.51.0 in Behaviour, Preview and the export, an app with its own WebPage object, and `WebPage sends …` as a step in App Builder's Tests tab.
 - **GitHub's full tests passed** on `a88d382`: Site Builder run 51756560916 (with WebKit) and App Builder run 51756560920. Only this note changed after that.
-- **Not tested:** real Safari, a real iPad (sound above all), a screen reader. After trying it, Matthew watches one or two students use it.
+- **Not tested:** real Safari, a real iPad (open: does pressing a letter on the page first start the sound?), a screen reader. After trying it, Matthew watches one or two students use it.
 - The example is in `plans/app-size-stage-1/`.
 **25 Dec 2026** · Matthew asked for app size and messages in one plan, so this covers both, and replaces `app-messages-plan.md`. He was happy with both mock-ups. Then he asked for Behaviour's events to be clearer, and worked out how classes should behave. He said to put all of that in the plan, and it's in the mock-up and the brief too, apart from the two advanced features. He's happy with the new mock-up, including the helpers.
-- The [build brief](#build-brief-25-dec-2026) is ready, in five stages. **Next:** stage 1, messages, in a new chat, when Matthew pastes the prompt for it there. Nothing is built yet.
-- This plan and the mock-up are on the branch `app-size-mockup`.
+- The [build brief](#build-brief-25-dec-2026) is ready, in five stages. **Next:** stage 1, messages, in a new chat, when Matthew pastes the prompt for it there. Stage 1 is now built, as above.
 
 **Agreed (Matthew)**
 - **New apps start with the fit off. Apps made with a page in Site Builder's Create with text / AI start with it on** (25 Dec). *Why:* an app that runs by itself wants the whole screen, and lessons use today's sizes. *Turned down:* off for every new app, and on for every new app.
