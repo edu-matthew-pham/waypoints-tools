@@ -129,9 +129,9 @@ HTML blocks.
 
 `src/core/` has no DOM and imports only itself, so it runs in Node. `index.html` is built from `src/` and committed.
 
-## Project format (version 15)
+## Project format (version 16)
 
-    { tool: 'site-builder', version: 15, name, look, navbar?, footer?, uploads?, sounds?, components?, apps?,
+    { tool: 'site-builder', version: 16, name, look, navbar?, footer?, uploads?, sounds?, components?, apps?,
       pages: [{ id, name, file, title, menu?, events?, children: [{ id, type, props, children? }] }] }
 
 The first page is home. A link is stored as the code will say it (`about-us.html#team`). A page written by
@@ -221,3 +221,6 @@ anyone can use them for anything, with no credit needed.
 Two palettes in `src/core/looks.js` come from open-source projects, both under the MIT licence:
 - **Solarized**, copyright (c) 2011 Ethan Schoonover
 - **Nord**, copyright (c) 2016-present Sven Greb, with its roles as set in daisyUI, copyright (c) 2020 Pouya Saadeghi
+
+### Messages with an embedded app
+In App Builder, tick **Send messages to the web page it’s in** and list the params and their possible values. In Site Builder, add or Replace the app, then use Options → Show Behaviour. Choose an app's sent param or a class of Action buttons to start an event. Use **Send to an app** or **Match class**. Match keeps unrelated classes and removes the state class from the other targets. Use Your CSS to set its look. The app and page exchange only named, plain values; no page script runs inside the editor preview.

@@ -49,6 +49,8 @@ export function useMedia(m) {
   if (m.mic) mediaLookups.mic = m.mic;
 }
 
+import { messageFacts, pageId, readPageMessage } from "./core/web-page.js";
+
 export class Player {
   // options: store (an object, or a function giving one at each start), media ({ picture, sound, video, camera }; leave
   // out to keep the lookups already set), keepMedia(dataUrl) -> what a made picture is kept as (default: the data: URL
@@ -102,6 +104,8 @@ export class Player {
 
   start(project, screenId) {
     this.stop();
+    this.webPageMessages = messageFacts(project).messages;
+    this.webPageId = this.webPageMessages ? pageId(project) : null;
     this.stage.clear();
     this.stage.setSize(sizeOf(project, project.screens.find((s) => s.id === screenId) || project.screens[0]));
     this.stage.setTheme(project.theme);
@@ -119,7 +123,7 @@ export class Player {
         openForm: (form) => this.#openForm(form),
         snapshot: (id) => { const d = this.stage.snapshot(id); return d ? this.keepMedia(d) : null; },
         keepPicture: (dataUrl) => this.keepMedia(dataUrl), // Choose a photo
-        sendToEmbed: (id, name, value) => this.stage.sendToEmbed(id, name, value),
+        sendToEmbed: (id, name, value) => this.webPageId && id === this.webPageId ? this.toPage?.(name, value) : this.stage.sendToEmbed(id, name, value),
         synth: (cmd, data) => this.synth.handle(cmd, data),
         classify: (model, picture) => this.modelEngine.classify(model, picture),
         toast: (msg) => this.#showToast(msg),
@@ -163,6 +167,11 @@ export class Player {
     this.credits.hidden = !lines.length;
   }
 
+  fromPage(name,value) {
+    const m = this.webPageMessages;
+    const ok = m && readPageMessage({name,value},m.listens,m.choices);
+    if (ok) this.rt?.embedMessage(this.webPageId,ok.name,ok.value);
+  }
   focus() { this.stage.el.focus({ preventScroll: true }); }
 
   stop() {
@@ -185,7 +194,7 @@ export class Player {
     const rt = this.rt;
     if (!rt) return;
     this.hint.hidden = !usesKeys(rt.events);
-    this.stage.sync(rt.allInstances.map((i) => ({ id: i.id, name: i.object, kind: i.kind,
+    this.stage.sync(rt.allInstances.filter(i => i.id !== this.webPageId).map((i) => ({ id: i.id, name: i.object, kind: i.kind,
       props: i.kind === 'list' ? { ...i.props, items: rt.viewItems(i), selected: i.selected ?? null }
         : i.kind === 'grid' ? { ...i.props, items: rt.gridRows(i), hasLiveRows: i.gridRows !== undefined, selected: i.selected ?? null }
         : i.kind === 'dropdown' && i.props.source ? { ...i.props, items: rt.globals.get(i.props.source), fields: tableColumns(rt.project, i.props) }

@@ -7,6 +7,7 @@
 import { h } from './ui/dom.js';
 import { Player, localStore, projectMedia } from './player.js';
 import { checkProject } from './core/project.js';
+import { connectToPage } from './core/web-page.js';
 
 export const SOUND_BASE = 'https://tools.learningwaypoints.com/app-builder/sounds/';
 export const TRAINER_BASE = 'https://tools.learningwaypoints.com/trainer';
@@ -48,5 +49,6 @@ export function playApp(area, raw, { store, maxHeight, soundBase = SOUND_BASE, t
   player.stage.fitTo(area, maxHeight || (() => area.clientHeight || innerHeight));
   const restart = () => { player.start(project); player.focus(); };
   restart();
+  connectToPage(player, project);
   return { player, project, restart };
 }

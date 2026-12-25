@@ -1,6 +1,7 @@
 // Dialogs for the guided event editor: a chooser ("what kind of condition/action?") and a
 // fill-in-the-blanks form for one condition or action. Native <dialog>: focus trap, Esc, backdrop.
 import { h } from './dom.js';
+import { blockLabel } from './web-page-settings.js';
 import { CONDITIONS, ACTIONS } from '../core/catalog.js';
 import { check, OPERATORS, highlight, FUNCTION_HELP, OPERATOR_HELP, NOT_OFFERED, parse, evaluate, fmt, ExprError, fieldOf } from '../../../event-core/expr.js';
 import { objectMatchesKinds } from '../core/project.js';
@@ -94,10 +95,10 @@ export function openChooser(sheet, kind, ev, depth, onPick) {
     const objs = sheet._scope.objects
       .map((o) => [o, usable.filter(([, e]) => fitsObject(e, o))])
       .filter(([, list]) => list.length)
-      .map(([o, list]) => tile(o.name, iconOf(o, ICONS[o.kind] || FALLBACK_ICON), o.kind === 'group' ? `Group (${o.members.length})` : kindLabel(o, COMPONENTS[o.kind]?.label), list,
+      .map(([o, list]) => tile(o.name, iconOf(o, ICONS[o.kind] || FALLBACK_ICON), o.name === 'WebPage' && o.virtualPage ? 'The page it’s in' : o.kind === 'group' ? `Group (${o.members.length})` : kindLabel(o, COMPONENTS[o.kind]?.label), list,
         (shown) => listFor(o.name, shown.map((x) => {
           const p = objParam(x[1]);
-          return entryBtn(x, whyFor(x[1], o), plain(x[1].label.replace(`{${p.name}}`, o.name)), { [p.name]: o.name });
+          return entryBtn(x, whyFor(x[1], o), plain(blockLabel(x[1], { type:x[0], target:o.name }).replace(`{${p.name}}`, o.name)), { [p.name]: o.name });
         })), 'group:object:' + o.name));
     body.replaceChildren(
       h('div', { class: 'op-grid small' }, general),
@@ -229,7 +230,7 @@ export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDel
     exprs.length = 0;
     dlgBody?.querySelectorAll('.es-preview').forEach((x) => x.remove());
     sentence.replaceChildren();
-    for (const part of entry.label.split(/(\{\w+\})/)) {
+    for (const part of blockLabel(entry, draft).split(/(\{\w+\})/)) {
       const mt = part.match(/^\{(\w+)\}$/);
       if (!mt) { if (part) sentence.append(h('span', { class: 'lbl' }, part)); continue; }
       const prm = entry.params.find((p) => p.name === mt[1]);

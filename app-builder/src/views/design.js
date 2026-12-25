@@ -12,6 +12,7 @@ import { pickPicture, pickSound, pickPage, pageCap } from '../ui/upload.js';
 import { modal } from '../ui/sheet-dialogs.js';
 import { openObjectPicker } from '../ui/object-picker.js';
 import { badNames, embedPrompt, embedStarterHtml } from '../core/embed-bridge.js';
+import { webPageSettings } from '../ui/web-page-settings.js';
 import { createEmbedCodeEditor } from '../ui/embed-code-editor.js';
 import { imageNames, imageData, assetName, soundNames, soundInfo, soundAssetName, videoSource, BUILTIN_SOUNDS, pageNames, pageAssetName, embedSource } from '../core/assets.js';
 import { renameInstVar } from '../core/rename.js';
@@ -135,6 +136,7 @@ export function initDesign(root) {
         h('label', { class: 'f wide' }, h('span', {}, 'Theme'), themeSel),
         h('label', { class: 'f wide' }, h('span', {}, 'Screen size'), devSel),
         h('label', { class: 'f wide' }, h('span', {}, 'Page height (scrolls if taller)'), pageH),
+        allowed.includes('embed') ? webPageSettings() : null,
       );
       return;
     }

@@ -1265,3 +1265,6 @@ code-only agents. Nothing is sent to an AI by App Builder.
 ### Shared components
 
 The reusable linear graph and Reading Analysis widget are maintained in [waypoints-components](https://github.com/edu-matthew-pham/waypoints-components). `shared-components.json` pins the source commit, version and SHA-256 of each vendored asset. The normal build verifies the local copies; it does not fetch code or rebuild HAX. To upgrade, check out the new shared release, run its `npm ci` and `npm run build`, copy the two assets to the manifest's paths, update the pin and run the App Builder unit and browser checks. Do not edit the vendored files here.
+
+### Web page messages (2.12.0, branch)
+In Design, with no object selected at Everything level, tick **Send messages to the web page it’s in**. Each param has optional allowed values. In Events use WebPage as the page object; in Run the **The web page** panel lets you try its messages. An existing object or group named WebPage must be renamed before enabling this setting.

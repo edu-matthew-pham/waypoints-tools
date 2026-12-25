@@ -17,9 +17,11 @@ import { isOnline, isConnected, readFormLink } from './online-source.js';
 
 export const triggerOf = (ev) => triggerIn(CATALOG, ev);
 
+import { projectWithWebPage } from "./web-page.js";
+
 export class Runtime extends EventRuntime {
   constructor(project, opts = {}) {
-    super(project, { ...opts, catalog: CATALOG });
+    super(projectWithWebPage(project), { ...opts, catalog: CATALOG });
     this.gridHighlights = new Map(); // instance id -> expiry on the app clock
     this.midi = { note: 0, velocity: 0, channel: 1, cc: 0, value: 0, device: '', input: '' };
     this.model = { label: '', confidence: 0, scores: {}, classes: [], probs: [] };

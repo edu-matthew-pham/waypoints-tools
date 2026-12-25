@@ -149,6 +149,7 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.50.0** Create with text / AI accepts whole-site, page and inline CSS and extra classes, with an opt-in copied prompt and Review CSS before creating the site. Works alongside Include an app; saved format unchanged. Unsafe loads block creation, syntax advice does not. New sites only.
 - **0.50.1** WebKit compatibility check: Escape leaves Preview after interacting with a sandboxed App Builder app, without changing the sandbox or exported app. Seven focused WebKit tests run alongside Chromium in CI; see `WEBKIT-REPORT.md`.
 
+- **0.52.0 (branch, not live)** App messages, Match class and class-based Action button triggers. Saved format v16. See `plans/app-size-plan.md`.
 - **0.51.0** Behaviour: optional Design/Behaviour workspace in Layout and Everything, page-local Action button events, ordered class changes and accessible Show or hide a section. Saved format v15; readable page JavaScript in Code and offline exports, no scripts run in the page preview. Repair missing references before sharing/export; old files still open. See `plans/events-plan.md`.
 
 ## Next (v1)

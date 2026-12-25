@@ -9,28 +9,12 @@
 // Messages are data, never code: a name (a short identifier the Embed lists) and one plain value (text, a number,
 // true or false). Anything else is dropped. Which window a message came from is the renderer's check (ui/stage.js).
 
-export const MAX_TEXT = 1000;
-const NAME = /^[A-Za-z][A-Za-z0-9_]{0,31}$/;
-// an Embed's own property names, which a message can't use
-export const RESERVED = new Set(['text', 'x', 'y', 'w', 'h', 'visible', 'page', 'sends', 'listens']); // PROP_NAMES (project.js) and the Embed's own
+import { NAME, RESERVED, messageNames, plainValue } from '../../../shared/app-messages.js';
+export { MAX_TEXT, RESERVED, messageNames, plainValue } from '../../../shared/app-messages.js';
 
-// "period, angle" -> ['period', 'angle']: names only, no repeats, none of the Embed's own property names
-export function messageNames(s) {
-  const out = [];
-  for (const n of String(s ?? '').split(/[\s,;]+/)) if (NAME.test(n) && !RESERVED.has(n) && !out.includes(n)) out.push(n);
-  return out;
-}
 // the words in a names box that can't be used, to say so in Properties
 export function badNames(s) {
   return String(s ?? '').split(/[\s,;]+/).filter((n) => n && (!NAME.test(n) || RESERVED.has(n)));
-}
-
-// one plain value, or undefined if it isn't one
-export function plainValue(v) {
-  if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
-  if (typeof v === 'boolean') return v;
-  if (typeof v === 'string') return v.length <= MAX_TEXT ? v : undefined;
-  return undefined;
 }
 
 // A message from a page, checked: { name, value } or null. Only names the Embed lists in Sends are let through.

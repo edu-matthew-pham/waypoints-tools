@@ -520,7 +520,7 @@ export function htmlToParts(html, project = {}, parse, localCss = false) {
     }
 
     // Embedded App: iframe.app-frame
-    if (tag === 'iframe' && onlyAttrs(el, ['class', 'src', 'title'])) {
+    if (tag === 'iframe' && onlyAttrs(el, ['class', 'src', 'title','id'])) {
       if (!el.hasAttribute('src') || !el.hasAttribute('title') || el.childNodes.length || !canPlace('app')) return null;
       const app = (project.apps || []).find((a) => appPath(a.slug) === el.getAttribute('src'));
       if (!app) return null;

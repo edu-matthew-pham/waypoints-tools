@@ -3,6 +3,9 @@
 // (in IndexedDB) or a data:application/json;base64,... fallback. Exported sites write apps/app-player.js once
 // and apps/<slug>/index.html per app so exported sites work straight from a local unzipped folder (file://).
 
+import { cleanMessages, messageFacts } from "../../../shared/app-messages.js";
+export { messageFacts };
+
 export const APP_SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const APP_DEVICES = { web: 'Web', wide: 'Widescreen', phone: 'Phone' };
 
@@ -32,6 +35,9 @@ export function replaceApp(project, slug, next) {
   entry.name = newName;
   entry.device = Object.hasOwn(APP_DEVICES, next.device) ? next.device : 'web';
   entry.data = next.data;
+  delete entry.messages;
+  const messages = cleanMessages(next.messages);
+  if (messages) entry.messages = messages;
   if (typeof next.size === 'number' && next.size >= 0) entry.size = Math.round(next.size);
   else delete entry.size;
 

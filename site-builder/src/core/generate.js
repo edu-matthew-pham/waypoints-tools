@@ -11,6 +11,7 @@ import { isShared, walk, slug, readClasses } from './tree.js';
 import { lookVars } from './looks.js';
 import { componentById, componentCss } from './components.js';
 import { behaviourPath, behaviourScript } from './behaviour-script.js';
+import { appHtmlId, usesApp, keepsWords } from './behaviour-messages.js';
 import { blockedBehaviour } from './behaviour.js';
 import { analyzeCss, blockedCss, cssInHtml } from './custom-css.js';
 import { appBySlug, appPath } from './apps.js';
@@ -136,7 +137,9 @@ export function pageHtml(page, project = { name: '', pages: [page] }, options = 
   const nodes = (list, depth) => list.forEach((n) => {
     const from = lines.length, t = TYPES[n.type], comp = n.props.component && componentById(project, n.props.component);
     const name = comp ? `My component: ${comp.name}` : t.component ? `Component: ${t.component}${isShared(n) && project.pages.length > 1 ? ' (the same on every page)' : ''}` : t.comment;
-    const [tag, text, close] = TAGS[n.type](n, project);
+    let [tag, text, close] = TAGS[n.type](n, project);
+    if(keepsWords(page,n))tag=tag.replace(" hidden>"," disabled>");
+    if(n.type==="app" && usesApp(page,n))tag=tag.replace("<iframe",`<iframe id="${escapeAttr(appHtmlId(page,n))}"`);
     const open = styledTag(tag, n.props, options);
     if (name) { put(0, ''); put(depth, `<!-- ${name.replace(/--/g, "- -").replace(/</g, "&lt;")} -->`, n.id); }
     if (n.type === 'navbar') { put(depth, open, n.id); menuLines(project, page, n).forEach((l) => put(depth + 1, l, n.id)); put(depth, close, n.id); }

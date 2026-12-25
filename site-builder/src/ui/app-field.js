@@ -92,20 +92,20 @@ export function appField({ id, label, value, area, renderProps }) {
     commit(() => { state.project.apps = (state.project.apps || []).filter((x) => x.slug !== a.slug); }, { message: `Removed ${a.name}. Undo brings it back.` });
     renderProps(true);
   };
-  const chooseNew = () => pickAppFile(async ({ name, device, dataUrl, size, left }) => {
+  const chooseNew = () => pickAppFile(async ({ name, device, dataUrl, size, left, messages }) => {
     const kept = await keep(dataUrl);
     const slug = appSlug(name, state.project.apps);
     commit(() => {
       const node = find(page(), id)?.node;
       if (!node) return;
-      state.project.apps = [...(state.project.apps || []), { slug, name, device, data: kept.data, size }];
+      state.project.apps = [...(state.project.apps || []), { slug, name, device, data: kept.data, size, ...(messages ? {messages} : {}) }];
       const prev = appBySlug(state.project, node.props.app);
       if (!node.props.title || node.props.title === prev?.name) node.props.title = name;
       node.props.app = slug;
     }, { message: `Added ${name} (apps/${slug}/index.html). ${left ? 'What was typed while running it was left out. It’s still in your app’s file.' : 'Press Preview to try it.'}` });
     renderProps(true);
   }, say);
-  const replaceExisting = (slug) => pickAppFile(async ({ name, device, dataUrl, size, left }) => {
+  const replaceExisting = (slug) => pickAppFile(async ({ name, device, dataUrl, size, left, messages }) => {
     const kept = await keep(dataUrl);
     const before = appBySlug(state.project, slug);
     if (!before) return;
@@ -121,7 +121,7 @@ export function appField({ id, label, value, area, renderProps }) {
     const message = `Replaced ${who}${where}. ${left ? 'What was typed while running it was left out. It’s still in your app’s file. ' : ''}Undo brings the old one back.`;
     commit(() => {
       if (!appBySlug(state.project, slug)) return;
-      replaceApp(state.project, slug, { name, device, data: kept.data, size });
+      replaceApp(state.project, slug, { name, device, data: kept.data, size, messages });
     }, { message });
     renderProps(true);
   }, say);

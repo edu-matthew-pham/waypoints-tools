@@ -1,6 +1,6 @@
 // The same standalone function runs in the trusted host and the exported site.
 // The caller supplies checked rows. Check actual DOM matches again before binding.
-export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}) {
+export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}, { host = doc.defaultView, windowOf = el => el.contentWindow, frameOf = el => el } = {}) {
   const bound = new Map(), listeners = [];
   const uniqueId = id => {
     const found = Array.from(doc.querySelectorAll('[id]')).filter(el => el.id === id);
@@ -9,6 +9,53 @@ export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}) {
   function listen(el, type, handler) {
     el.addEventListener(type, handler);
     listeners.push(() => el.removeEventListener(type, handler));
+  }
+  // ---- Apps in the page. Each one gets a private channel when it says it's ready, and only named, plain values go down it.
+  const apps = new Map();
+  function appWith(id) {
+    if (!apps.has(id)) apps.set(id, { el: uniqueId(id), port: null, ready: false, incoming: [], outgoing: [], frame: null });
+    return apps.get(id);
+  }
+  function connect(app) {
+    const there = app.el && windowOf(app.el);
+    if (!there) return;
+    const frame=frameOf(app.el);
+    if(frame && frame!==app.frame){
+      app.frame=frame;
+      listen(frame,'load',()=>{ if(app.frame===frame) connect(app); });
+    }
+    if (app.port) app.port.close();
+    const channel = new MessageChannel();
+    app.port = channel.port1;
+    app.ready = false;
+    const port=app.port;
+    port.onmessage = e => {if(app.port===port) heard(app,e.data);};
+    there.postMessage({ type: 'app-player:connect', version: 1 }, '*', [channel.port2]);
+  }
+  function allowed(data, name, choices) {
+    const v=data?.value;
+    return data?.name===name && (typeof v==='number' ? Number.isFinite(v) : typeof v==='boolean' || typeof v==='string'&&v.length<=1000) && (!choices.length||choices.includes(String(v)));
+  }
+  function rate(times) {
+    const now=Date.now();
+    while(times.length&&times[0]<=now-1000)times.shift();
+    if(times.length>=20)return false;
+    times.push(now);return true;
+  }
+  function heard(app,data) {
+    if(data?.type==='ready'){app.ready=data.version===1;return;}
+    if(!app.ready)return;
+    if(data?.type==='rate-limit'){
+      for(const row of rows)if(row.app&&appWith(row.app)===app&&bound.has(row.id))onChange({id:row.id,times:bound.get(row.id).times,results:['Too many messages from this app. Some were dropped.']});
+      return;
+    }
+    const listening=rows.filter(row=>row.app&&appWith(row.app)===app&&bound.has(row.id)&&allowed(data,row.message,row.choices||[]));
+    if(!listening.length)return;
+    if(!rate(app.incoming)){
+      for(const row of listening)onChange({id:row.id,times:bound.get(row.id).times,results:['Too many messages from this app. Some were dropped.']});
+      return;
+    }
+    for(const row of listening)run(row.id,String(data.value));
   }
   function changeSection(button, action, open) {
     const section = action.nodes[0];
@@ -23,7 +70,7 @@ export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}) {
     button.setAttribute('aria-expanded', String(open));
   }
   function updatePressed(binding) {
-    if (binding.actions.length === 1 && binding.actions[0].operation === 'toggle') {
+    if (binding.buttons.length === 1 && binding.actions.length === 1 && binding.actions[0].operation === 'toggle') {
       const action = binding.actions[0];
       const count = action.nodes.filter(el => el.classList.contains(action.stateClass)).length;
       binding.button.setAttribute('aria-pressed', count === 0 ? 'false' : count === action.nodes.length ? 'true' : 'mixed');
@@ -32,7 +79,21 @@ export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}) {
   function apply(id, index) {
     const binding = bound.get(id), action = binding?.actions[index];
     if (!action) return;
-    if (action.type === 'disclosure') {
+    if (action.type === 'send') {
+      const app = appWith(action.app), value = action.value === undefined ? binding.value : action.value;
+      const data={name:action.message,value};
+      if(!app.ready)binding.results.push(action.appName+' isn’t ready yet. Try again in a moment');
+      else if(!allowed(data,action.message,action.allowed||[]))binding.results.push('Not sent: param '+action.message+' cannot have value '+value);
+      else if(!rate(app.outgoing))binding.results.push('Too many messages to this app. Some were dropped.');
+      else {app.port.postMessage(data);binding.results.push('Sent to '+action.appName+': param '+action.message+', value '+value);}
+    } else if (action.type === 'match') {
+      const chosen = action.choices.find(c => c.value === binding.value);
+      // Any other value matches nothing, so nothing stays marked
+      for (const c of action.choices) if (c !== chosen) for (const el of c.nodes) el.classList.remove(action.stateClass);
+      if (!chosen) { binding.results.push('Nothing matches ' + binding.value + ': class ' + action.stateClass + ' is off'); return; }
+      for (const el of chosen.nodes) el.classList.add(action.stateClass);
+      binding.results.push('Added class ' + action.stateClass + ' for ' + chosen.value + ': ' + chosen.nodes.length + (chosen.nodes.length === 1 ? ' part' : ' parts'));
+    } else if (action.type === 'disclosure') {
       const open = action.nodes[0].hidden;
       changeSection(binding.button, action, open);
       binding.results.push((action.label || action.htmlId) + (open ? ' shown' : ' hidden'));
@@ -40,19 +101,22 @@ export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}) {
       const add = action.operation === 'add' || (action.operation === 'toggle' && !action.nodes.every(el => el.classList.contains(action.stateClass)));
       for (const el of action.nodes) el.classList.toggle(action.stateClass, add);
       const count = action.nodes.filter(el => el.classList.contains(action.stateClass)).length;
-      binding.results.push(count + ' of ' + action.nodes.length + ' with .' + action.stateClass);
+      binding.results.push(count + ' of ' + action.nodes.length + ' with class ' + action.stateClass);
     }
   }
+  const nodesOf = t => t.htmlId ? [uniqueId(t.htmlId)] : Array.from(doc.getElementsByClassName(t.className));
+  const whole = t => t.nodes.length === t.count && t.nodes.every(el => el);
   for (const row of rows) {
-    const button = uniqueId(row.buttonId);
-    if (!button || button.tagName !== 'BUTTON' || button.type !== 'button' || !button.hidden) continue;
-    const actions = row.actions.map(a => ({
-      ...a, nodes: a.htmlId ? [uniqueId(a.htmlId)] : Array.from(doc.getElementsByClassName(a.className)),
-    }));
-    if (actions.some(a => a.nodes.length !== a.count || a.nodes.some(el => !el))) continue;
-    if (actions.some(a => a.type === 'disclosure' && (a.nodes[0].tagName !== 'SECTION' || a.nodes[0].contains(button)))) continue;
+    const buttons = row.app ? [] : row.buttonClass ? Array.from(doc.getElementsByClassName(row.buttonClass)) : [uniqueId(row.buttonId)];
+    if (row.buttonClass && buttons.length !== row.count) continue;
+    if (buttons.some(b => !b || b.tagName !== 'BUTTON' || b.type !== 'button' || !(b.hidden || b.disabled))) continue;
+    const button = buttons[0];
+    const actions = row.actions.map(a => a.type === 'send' ? a : a.type === 'match'
+      ? { ...a, choices: a.choices.map(c => ({ ...c, nodes: nodesOf(c) })) } : { ...a, nodes: nodesOf(a) });
+    if (actions.some(a => a.type === 'match' ? !a.choices.every(whole) : a.type !== 'send' && !whole(a))) continue;
+    if (actions.some(a => a.type === 'disclosure' && (buttons.length !== 1 || a.nodes[0].tagName !== 'SECTION' || a.nodes[0].contains(button)))) continue;
     if (actions.some(a => a.operation === 'toggle' && a.nodes.some(el => el.classList.contains(a.stateClass) !== a.starting[0]))) continue;
-    const binding = { button, actions, results: [], times: 0 };
+    const binding = { button, buttons, actions, value: '', results: [], times: 0 };
     bound.set(row.id, binding);
     for (const action of actions) if (action.type === 'disclosure') {
       const section = action.nodes[0];
@@ -62,18 +126,32 @@ export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}) {
       changeSection(button, action, action.startOpen);
     }
     updatePressed(binding);
-    function pressed() {
-      binding.results = [];
-      if (dispatch) dispatch(row.id);
-      else actions.forEach((_, index) => apply(row.id, index));
-      updatePressed(binding);
-      if (binding.results.length) {
-        binding.times++;
-        onChange({ id: row.id, times: binding.times, results: binding.results.slice() });
-      }
+    for (const b of buttons) {
+      listen(b, 'click', () => run(row.id, b.textContent.trim()));
+      b.hidden = false;
+      b.disabled = false;
     }
-    listen(button, 'click', pressed);
-    button.hidden = false;
+    if (row.app) appWith(row.app);
+    for (const a of actions) if (a.type === 'send') appWith(a.app);
+  }
+  // value: the button's words, or what the app sent
+  function run(id, value) {
+    const binding = bound.get(id);
+    binding.value = value;
+    binding.results = [];
+    if (dispatch) dispatch(id);
+    else binding.actions.forEach((_, index) => apply(id, index));
+    updatePressed(binding);
+    if (binding.results.length) {
+      binding.times++;
+      onChange({ id, times: binding.times, results: binding.results.slice() });
+    }
+  }
+  if (apps.size) {
+    listen(host, 'message', e => {
+      if (e.data === 'app-player:ready') for (const app of apps.values()) if (app.el && windowOf(app.el) === e.source) connect(app);
+    });
+    for (const app of apps.values()) connect(app); // one that was ready before this ran
   }
   function escape(event) {
     if (event.key !== 'Escape' || event.isComposing) return false;
@@ -94,5 +172,5 @@ export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}) {
     return true;
   }
   listen(doc, 'keydown', escape);
-  return { apply, escape, bound, dispose: () => listeners.forEach(remove => remove()) };
+  return { apply, escape, bound, dispose: () => { listeners.forEach(remove => remove()); for (const app of apps.values()) if (app.port) app.port.close(); } };
 }

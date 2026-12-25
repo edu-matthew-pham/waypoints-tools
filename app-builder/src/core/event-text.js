@@ -84,6 +84,8 @@ export const eventLines = (events, screens, depth = 0, out = []) =>
 
 // ---- the app section ----
 
+import { messageNames } from "./embed-bridge.js";
+
 const SETTINGS = [ // project key, text key, how it's written (null: the default, so left out)
   ['device', 'size', (v) => (v && v !== 'web' ? word(v) : null)],
   ['theme', 'theme', (v) => (v && v !== 'light' ? word(v) : null)],
@@ -92,7 +94,7 @@ const SETTINGS = [ // project key, text key, how it's written (null: the default
   ['allowYoutube', 'YouTube', (v) => (v ? 'on' : null)],
   ['allowAnyEmbed', 'any embed', (v) => (v ? 'on' : null)],
 ];
-const KNOWN_TOP = new Set(['version', 'name', 'features', 'variables', 'screens', 'allScreens', 'functions', 'groups', 'assets', 'sounds', 'pages', 'extensions', 'model', ...SETTINGS.map((s) => s[0])]);
+const KNOWN_TOP = new Set(['webPage','version', 'name', 'features', 'variables', 'screens', 'allScreens', 'functions', 'groups', 'assets', 'sounds', 'pages', 'extensions', 'model', ...SETTINGS.map((s) => s[0])]);
 
 function cell(v) { return (Array.isArray(v) ? JSON.stringify(v) : String(v ?? '')).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, '\\n'); }
 
@@ -118,6 +120,14 @@ function appLines(project) {
   if (featuresOther) out.push(`- features: ${json(project.features)}`);
   else if (lvl != null && lvl !== 4) out.push(`- level: ${lvl}`);
   for (const [key, name, write] of SETTINGS) { const w = write(project[key]); if (w != null) out.push(`- ${name}: ${w}`); }
+  if (project.webPage) {
+    const w=project.webPage;
+    out.push("- web page: on");
+    for (const [key, label] of [["sends","sends to the page"],["listens","gets from the page"]]) for (const n of messageNames(w[key])) {
+      const choices=w.choices?.[n];
+      out.push(`- ${label}: param ${n}${choices?.length ? " ("+choices.map(v => /[(),\"\\]/.test(v) ? JSON.stringify(v) : v).join(", ")+")" : ""}`);
+    }
+  }
   for (const ext of project.extensions || []) out.push(`- extension ${word(ext)}`);
   for (const k of Object.keys(project)) if (!KNOWN_TOP.has(k)) out.push(`- ${k}: ${json(project[k])}`); // anything newer, kept as it is
   for (const a of project.assets || []) out.push(`- uploaded picture ${word(a.name)}`);

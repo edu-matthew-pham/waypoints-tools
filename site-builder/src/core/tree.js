@@ -15,7 +15,8 @@ import { newLook, readLook } from './looks.js';
 import { COMPONENT_TYPES, readComponentLook } from './components.js';
 import { APP_DEVICES, APP_SLUG_RE } from './apps.js';
 
-export const VERSION = 15; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page Behaviour. Older files still open.
+import { cleanMessages } from "../../../shared/app-messages.js";
+export const VERSION = 16; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page Behaviour. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -363,7 +364,8 @@ export function readProject(data) {
     seenApps.add(a.slug);
     const name = typeof a.name === 'string' && a.name.trim() ? a.name.trim() : a.slug;
     const device = Object.hasOwn(APP_DEVICES, a.device) ? a.device : 'web';
-    apps.push({ slug: a.slug, name, device, data: a.data, ...(typeof a.size === 'number' && a.size >= 0 ? { size: Math.round(a.size) } : {}) });
+    const messages = cleanMessages(a.messages);
+    apps.push({ slug: a.slug, name, device, data: a.data, ...(messages ? {messages} : {}), ...(typeof a.size === 'number' && a.size >= 0 ? { size: Math.round(a.size) } : {}) });
   }
   // Duplicate saved keys must not silently bind a row to a different part.
   const counts = new Map();
