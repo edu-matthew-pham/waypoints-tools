@@ -4,7 +4,7 @@
 
 ## Where it's up to
 **25 Dec 2026** · Matthew tried the mock-up: "Looks fine flexible". The [build brief](#build-brief-25-dec-2026) is written, in three stages, and stage 1 can go live by itself. **No build is approved.**
-**Waiting for Matthew:** can these notes and the mock-up go on `main`, and should stage 1 be built? This replaces the "Bigger apps in a page" plan of 23 Dec, and keeps what was agreed there.
+These notes and the mock-up are on `main`, and neither tool has changed. **Next:** stage 1, in a new chat, when Matthew asks for it. This replaces the "Bigger apps in a page" plan of 23 Dec, and keeps what was agreed there.
 
 **Agreed (Matthew)**
 - **New apps start with the fit off. Apps made with a page in Site Builder's Create with text / AI start with it on** (25 Dec). *Why:* an app that runs by itself wants the whole screen, and lessons use today's sizes. *Turned down:* off for every new app, and on for every new app.
