@@ -132,8 +132,59 @@ The lines in the dictionary can also be plain JSON with named slots: `event` or 
 
 **Reserved doesn't mean planned.** It only means that nobody uses the form for something else. Remembering, counting and working things out still belong in an app.
 
+## Where each part comes from
+**Everything an event language has to cover, and whose form we use.** Matthew asked for this on 26 Dec 2026, so nobody has to guess why a line looks the way it does. It compares today's forms with each source. It doesn't say a form was copied from there.
+
+- **Adopted:** the same form as the source, give or take capitals and marks.
+- **Aligned:** the same idea or word order, but not the same form.
+- **Our own:** none of the sources has it this way.
+
+| What it has to cover | Our form | | Closest source, and why we differ |
+|---|---|---|---|
+| **Sections and lists** | `#`, `##`, `- ` | Adopted | Markdown's headings and lists, so the text also reads well as a document |
+| **Notes** | `// note` | Adopted | JavaScript, Quorum and OCR |
+| **Something happens** | `## save clicked` | Aligned | Scratch's `when this sprite clicked` and _hyperscript's `on click`. The name goes first here, and `##` stands in for "when" |
+| **A message arrives** | `## piano sends param chordChosen` | Our own | Scratch has `when I receive`, and _hyperscript `on doIt(answer)`. Ours also says who sent it |
+| **Compare** | `score == 40`, `!=`, `<`, `>=` | Adopted | JavaScript, Python and OCR. Scratch and Quorum use one `=`, which we keep for setting |
+| **Contains** | `Scores contains 3` | Adopted | Scratch's list block, without its question mark |
+| **Else, sub-events, once while true, every tick** | `### Else`, `## Once while true` | Adopted | Construct's event sheets, where the third is `Trigger once while true`. Sub-events carry on with the copies their parent picked, as in Construct |
+| **Repeat and for each** | `Repeat 3 times`, `For each row in Songs` | Adopted | Quorum and _hyperscript's `repeat 3 times`, and Scratch's `for each … in …` |
+| **Timers** | `Every 2 seconds`, `After 2 seconds` | Aligned | Construct has `Every X seconds`. `After` is our own: most of the others pause with `wait` |
+| **Set and change a value** | `score = 5`, `score += 1` | Adopted | JavaScript and Python. Scratch says `set … to` and `change … by` |
+| **A thing's property** | `Star.x`, `Songs[0].title` | Adopted | JavaScript's dots and brackets |
+| **Values inside text** | `"Score: {score}"` | Aligned | Python's f-strings, without the `f` |
+| **A command's settings** | `: note = 36, velocity = 100` | Aligned | Python's keyword arguments, `f(note=36)`. We use a colon in place of brackets, which mean a function here |
+| **How a thing starts** | `SaveButton: button "Save"; x: 24` | Aligned | CSS's `property: value;` |
+| **Send a message** | `Send to piano: param showChord = "G"` | Aligned | _hyperscript's `send doIt(answer:42) to #div1`. We put the thing first, as with every command, and use the same colon and `=` as other settings |
+| **Add, remove and toggle a class** | `Toggle class big on tip` | Adopted | _hyperscript's `add .a to .b`, `remove .a from .b` and `toggle .a on .b`, with `class big` in place of `.big` |
+| **Name a class** | `class letter` | Aligned | CSS writes `.letter`. A dot already reads a property here, so a word says it instead |
+| **One result for each value** | `Match class chosen to button.text: "C" = tipC` | Our own | Python's `match` picks code to run, and _hyperscript's `take` moves a class to one thing. Ours does both in a line |
+| **Functions** | `ChooseChord(name = "C")` | Adopted | Python's keyword arguments |
+| **Types** | `length (number)` | Aligned | Quorum's names `number` and `text`. Quorum puts the type first, and says `boolean` where we say `true/false` |
+| **Go, Show, Hide, Play, Create, Destroy** | `Show menu` | Aligned | Verb first, as in Scratch and _hyperscript. The words are ours where theirs differ, such as Scratch's `create clone of` |
+| **Tables, files and photos** | `Sort Songs by length: order = "down"` | Our own | App Builder's own blocks, some with no match in any source, so they follow the five command types |
+
+### What they cover and we don't
+None of these is planned. It's a list to check before someone asks "can it …?"
+
+| Missing here | Who has it | What to do for now |
+|---|---|---|
+| **Wait partway through** | Scratch's `wait … seconds`, _hyperscript's `wait 2s` | `### After 2 seconds`. `Wait` is reserved |
+| **Wait until something happens or finishes** | Scratch's `wait until` and `broadcast and wait`, _hyperscript's `wait for` | A separate event |
+| **Repeat while, or until** | Scratch, _hyperscript, Quorum, OCR, Construct | `Repeat 3 times`, or a check that runs every tick |
+| **Stop a loop early** | _hyperscript's `break`, Construct's `Stop Loop`, JavaScript, Python | Nothing |
+| **Not** | Scratch, Python and OCR. Construct can invert a check | `!=` for one comparison. `not` is reserved |
+| **Else if** | Quorum's `elseif`, Python's `elif` | A sub-event under `Else` |
+| **Two things touching** | Scratch's `touching` | Work it out from `x` and `y` |
+| **Turn a group of events on or off** | Construct's `Is group active` | A variable, checked in each event |
+| **Limit how often an event runs** | _hyperscript's `debounced` and `throttled` | Nothing |
+| **Find things by where they are** | _hyperscript's `closest` and `next`, CSS selectors | A name or a class |
+| **Say what to do if something fails** | Python and JavaScript's `try`, Construct's `On load failed` | The tool reports the problem |
+
+**Checked on 26 Dec 2026 against:** [CommonMark](https://spec.commonmark.org/0.30/) · MDN on [property accessors](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Property_accessors) and [CSS selectors](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics/Basic_selectors) · Python on [functions and match](https://docs.python.org/3/tutorial/controlflow.html), [f-strings](https://docs.python.org/3/tutorial/inputoutput.html) and [`+=`](https://docs.python.org/3/reference/simple_stmts.html) · _hyperscript's [reference](https://hyperscript.org/reference/), [send](https://hyperscript.org/commands/send/), [toggle](https://hyperscript.org/commands/toggle/), [take](https://hyperscript.org/commands/take/), [wait](https://hyperscript.org/commands/wait/) and [on](https://hyperscript.org/features/on/) · Construct 3 on [system conditions](https://www.construct.net/en/make-games/manuals/construct-3/system-reference/system-conditions), [conditions](https://www.construct.net/en/make-games/manuals/construct-3/project-primitives/events/conditions) and [sub-events](https://www.construct.net/en/make-games/manuals/construct-3/project-primitives/events/sub-events) · Quorum on [loops](https://quorumlanguage.com/tutorials/language/repeat.html), [if](https://quorumlanguage.com/tutorials/language/if.html), [types](https://quorumlanguage.com/tutorials/language/types.html) and [comments](https://quorumlanguage.com/tutorials/language/comments.html) · Scratch's own block text, in the `scratch-blocks` 1.3.0 package · OCR's [GCSE pseudocode guide](https://sahumphreys.github.io/mkdocs-gcse/files/ocr_pseudocode.pdf) of February 2015, from a school's copy. **Not checked:** Construct's pages on how events work and on system actions wouldn't open, and OCR's newer guide wasn't found on its own site.
+
 ## Adding something
 1. Look here and in the dictionary. If the form exists, use it.
-2. If not, pick one of the six shapes. For a command, pick one of the five types, and use a verb from the list if one fits. Then write the new line here, with an example. Say which tools get it. A new shape or exception is a last resort. Matthew agrees the wording.
+2. If not, look at how the sources above write it, and say in the table whether the new line is adopted, aligned or our own, and why. Then pick one of the six shapes. For a command, pick one of the five types, and use a verb from the list if one fits. Then write the new line here, with an example. Say which tools get it. A new shape or exception is a last resort. Matthew agrees the wording.
 3. If both tools will have it, add it to `dictionary.js`, and take it from there with `wordsFor`. If only one will, add it to that tool's catalog. A new verb or noun goes in the lists in `dictionary.js`. The tests check the rest.
 4. **Changing** a form: put the old line in the entry's `was`, so it still reads and **Fix these** rewrites it. If old text would now mean something else, it's a new version: raise `EVENT_TEXT_NUMBER` in App Builder's `core/event-text.js`.
