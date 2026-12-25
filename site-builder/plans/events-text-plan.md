@@ -3,8 +3,8 @@
 > An AI can make a page, and an app that sends messages. This lets it join the two, in the same event language as App Builder.
 
 ## Where it's up to
-**26 Dec 2026: release 1, the same words, is built** on Matthew's go-ahead (App Builder 2.16.0, Site Builder 0.57.0), on the branch `claude/project-thread-4cmqjp`. **Not merged.** The rules are now in [event-core/LANGUAGE.md](../../event-core/LANGUAGE.md).
-**Waiting for Matthew:** a look at release 1, and a yes to merge. Releases 2 and 3 aren't approved.
+**26 Dec 2026: release 1, the same words, is built** on Matthew's go-ahead (App Builder 2.16.0, Site Builder 0.57.0), in [PR 11](https://github.com/edu-matthew-pham/waypoints-tools/pull/11). **Matthew said to merge it, then start [`After`](events-text/after.md),** as long as everything discussed is in this plan (26 Dec). The rules are now in [event-core/LANGUAGE.md](../../event-core/LANGUAGE.md).
+**Everything discussed, and where it stands,** is in [the list below](#the-whole-list). Releases 2 and 3 aren't approved.
 **Left out of release 1:** types for params and variables. They change both tools' saved formats, so they're suggested as a release of their own. A param written as `(number)` still reads, with a note that the type isn't kept.
 
 **Decided (Matthew)**
@@ -18,6 +18,26 @@
 - **Fix the structure of a line too,** as part of the standard (26 Dec): pieces in a set order, with spaces between them, and one word each. *Suggested:* [six shapes](../../event-core/LANGUAGE.md#the-shape-of-a-line), [five types of command](../../event-core/LANGUAGE.md#the-five-types-of-command) with a closed list of verbs, and [every line in both tools checked against them](events-text/structure-check.md).
 
 Everything else below is *suggested*.
+
+## The whole list
+**Everything from the talks about one event language, in one place.** *Agreed* means Matthew said yes to it. *Suggested* means he hasn't. Nothing is built without its own yes.
+
+| | Where it stands | Where to read it |
+|---|---|---|
+| **Release 1: the same words in both tools,** with `Once while` in front and `where` for loops | **Agreed.** Built, and Matthew said to merge it | [LANGUAGE.md](../../event-core/LANGUAGE.md) |
+| **`### After 2 seconds` under an event** | **Agreed** to build next. Merging needs his yes. The limits are *suggested* | [after.md](events-text/after.md) |
+| **`After` is the one word for waiting,** and only the lines under it wait | **Agreed** as the direction. It replaces the idea of `- Wait 2` | [after.md](events-text/after.md#the-form) |
+| **`### After Songs loaded` and `### After Songs failed`** | The form is kept for later. Building it is *suggested*, once a load knows which event asked for it and a failed load tells the events | [after.md](events-text/after.md#left-for-later) |
+| **Long chains of waits** | Open. Each step nests deeper, and functions can't wait | [nordcraft.md](events-text/nordcraft.md#still-open) |
+| **Waiting for several things at once** | Open. No form yet | The same |
+| **Whether a trigger belongs to the action that started it** | Open | The same |
+| **Gaps found from Construct:** Shuffle, turning a control on or off, `not`, Reset variables | *Suggested,* in that order | [construct-checklist.md](events-text/construct-checklist.md) |
+| **Ideas from Nordcraft:** a value that keeps itself up to date, and warnings about variables and events nothing uses | *Suggested.* The first needs a plan of its own | [nordcraft.md](events-text/nordcraft.md) |
+| **`Play note 60 for 1` becomes `Play note 60 for 1 seconds`** | *Suggested,* for a later release. The old line would still read | Here |
+| **Types for params and variables:** number, text, true/false, list | The four words are **agreed**. Building it is *suggested* as its own release, as it changes both saved formats | [LANGUAGE.md](../../event-core/LANGUAGE.md#how-its-written) |
+| **Release 2: Site Builder's events as text** | Matching text in both tools is an **agreed** goal. The release isn't approved | [Building it](#building-it) |
+| **Release 3: the AI writes page events** | *Suggested.* Not approved | [Building it](#building-it) |
+| **A dictionary of allowed words, added to when a real case isn't covered** | **Agreed.** Built in release 1 | [LANGUAGE.md](../../event-core/LANGUAGE.md#adding-something) |
 
 ## How Learn Twinkle reads
 These are its two events, complete. They go at the end of the page, after its parts:

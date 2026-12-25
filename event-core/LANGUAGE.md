@@ -169,7 +169,8 @@ The lines in the dictionary can also be plain JSON with named slots: `event` or 
 | **Variables, sums, loops, timers** | `score += 1`, `### For each item in Items`, `## After 2 seconds` | App Builder | The same |
 | **Notes** | `// Show the chord` | App Builder | The same |
 | **Not** | `### not score > 3` | Neither | Both |
-| **Wait** | `- Wait 2` | Neither | Both. `After` can't do this job: it counts from when the screen starts, and can't go in a sub-event |
+| **Wait for a time** | `### After 2 seconds`, under a trigger or `Once while` | Neither. App Builder has `After` as an event of its own, and [gets this next](../site-builder/plans/events-text/after.md) | The same. `After` is the one word that says "wait", so there's no `Wait` command |
+| **Wait for something to finish** | `### After Songs loaded`, `### After Songs failed` | Neither | The same. It has to know which event asked for the load first |
 
 **Reserved doesn't mean planned.** It only means that nobody uses the form for something else. Remembering, counting and working things out still belong in an app.
 
@@ -210,8 +211,8 @@ None of these is planned. It's a list to check before someone asks "can it …?"
 
 | Missing here | Who has it | What to do for now |
 |---|---|---|
-| **Wait partway through** | Scratch's `wait … seconds`, _hyperscript's `wait 2s` | A variable that an `Every 1 seconds` event counts down. `After 2 seconds` counts from when the screen starts, so it can't follow a click. `Wait` is reserved |
-| **Wait until something happens or finishes** | Scratch's `wait until` and `broadcast and wait`, _hyperscript's `wait for` | A separate event |
+| **Wait partway through** | Scratch's `wait … seconds`, _hyperscript's `wait 2s` | A variable that an `Every 1 seconds` event counts down. `After 2 seconds` counts from when the screen starts, so it can't follow a click yet. `After` under an event is reserved for this |
+| **Wait until something happens or finishes** | Scratch's `wait until` and `broadcast and wait`, _hyperscript's `wait for` | A separate event. `### After Songs loaded` is reserved |
 | **Repeat while, or until** | Scratch, _hyperscript, Quorum, OCR, Construct | `Repeat 3 times`, or a check that runs every tick |
 | **Stop a loop early** | _hyperscript's `break`, Construct's `Stop Loop`, JavaScript, Python | Nothing |
 | **Not** | Scratch, Python and OCR. Construct can invert a check | `!=` for one comparison. `not` is reserved |

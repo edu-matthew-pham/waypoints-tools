@@ -20,6 +20,8 @@ Suggestions, in order.
 | **4. Not** | `### not Used contains Question` | **Word game:** only accept a word that hasn't been used | `Else`, or a sum such as `indexOf(Used, Word) == -1` |
 | **5. Start the variables again** | `- Reset variables` | **Score keeper:** a New game button | Set each one again by hand |
 
+**Update, 26 Dec: Wait has an answer,** `### After 2 seconds` under an event. See [after.md](after.md). The questions below are settled there.
+
 **Wait is the biggest job.** The roadmap turned down functions that wait, so it needs its own talk: what happens to the wait if the screen changes, and which copies the later actions act on. It's also the one that students would miss most.
 
 ## System conditions
