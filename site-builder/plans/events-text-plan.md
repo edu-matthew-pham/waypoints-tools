@@ -4,7 +4,7 @@
 
 ## Where it's up to
 **26 Dec 2026:** compared the whole event language in both tools, as Matthew didn't expect them to drift. The text below now follows App Builder's rules, and has been tried both ways through the shared engine's own text code. Nothing in either tool has changed, and **no build is approved**.
-**Waiting for Matthew:** whether to start building [release 1](#building-it). He can also still swap [the word class for a dot](#one-choice-the-word-class-or-a-dot). All five stages of `app-size-plan.md` are merged, so nothing is in the way.
+**Waiting for Matthew:** whether to start building [release 1](#building-it). They can also still choose [where the param goes](#one-choice-where-the-param-goes), and swap [the word class for a dot](#one-choice-the-word-class-or-a-dot). All five stages of `app-size-plan.md` are merged, so nothing is in the way.
 
 **Decided (Matthew)**
 - **Consistent event text in both tools is a goal of this plan** (26 Dec: "I thought bring consistent event sheet text was part of the plan").
@@ -146,6 +146,22 @@ The orchestrator suggested the list and the test. The list alone isn't enough: B
 - **Forgiving when read,** as App Builder is: `pressed` for `clicked`, no `param`, and any capitals.
 
 **Readable or writable?** The short lines are easy to type. A `Match` with many values gets long, and people will mostly make those in Behaviour's window. A translator into plain sentences, which Matthew mentioned, already half exists: Behaviour's screen shows the same event in full words. So the text can stay short.
+
+### One choice: where the param goes
+Matthew asked (26 Dec) if the colon has been used well, as `param` doesn't use it. `Send` is now the only command with a pair in the middle. **Not chosen yet.** The samples still use the first form, which Matthew accepted before the colon rule was written.
+
+| | In the middle (now) | After a colon (*suggested*) |
+|---|---|---|
+| **Send** | `- Send param showChord = button.text to piano` | `- Send to piano: param showChord = button.text` |
+| **Follows the colon rule** | No, it needs its own | Yes, like `Add row to Songs: title = "x"` |
+| **A long sum or text** | The app comes after it, so it's easy to miss | The app comes first |
+| **Reads aloud** | A little more naturally | Clearly enough |
+| **Says it's a param** | Yes | Yes |
+
+- `piano sends param showChord` doesn't change. It has no value, so it needs no colon.
+- **Still one param for each Send,** in both tools. The colon leaves room for more later, but that would be a new feature.
+- **It costs nothing extra now.** Neither tool writes `Send param … to` yet. App Builder's `Send pos = 5 to Roll` still reads either way.
+- **Tested both ways:** all three sites went to text and back with nothing lost, even with `to`, `=` and `:` inside the text sent. App Builder's real reader read it too, in a scratch copy, with all 117 of its guide's examples.
 
 ### One choice: the word class, or a dot
 Matthew asked (26 Dec) if `class` could go in front of a name, as `param` does, and if App Builder could use the same form one day. **Not chosen yet.** The plan now uses the word throughout, and it's easy to switch back.

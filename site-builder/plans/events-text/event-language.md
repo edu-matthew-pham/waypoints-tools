@@ -67,6 +67,19 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 
 [Every line in both tools, checked against this](structure-check.md).
 
+### What a colon means
+**In an event, a colon means "with these named settings".** What the line does goes before it, and `name = value` pairs go after it, with commas between them. A line has one colon at most, not counting any inside quotes.
+
+| Where | Example | What the colon says |
+|---|---|---|
+| **An action** | `- Add row to Songs: title = "x", length = 3` | Do this, with these settings |
+| **Match** | `- Match class chosen to button.text: "C" = tipC` | The same, but each pair is a value and its result |
+| **An object or part,** outside events | `- SaveButton: button "Save"; x: 24` | This is what it's like when the app starts |
+
+**So `:` describes and `=` sets.** `x: 24` is where an object starts, and `Star.x = 24` moves it while the app runs. A colon never sets anything in an event.
+
+**`Send` breaks this rule today,** as its pair is in the middle: `Send param pos = 5 to Roll`. *Suggested, waiting for Matthew:* `Send to Roll: param pos = 5`. [The two compared](../events-text-plan.md#one-choice-where-the-param-goes).
+
 ## What it means
 1. Events run from top to bottom, and so do their actions.
 2. An event has at most one trigger, and it comes first.
