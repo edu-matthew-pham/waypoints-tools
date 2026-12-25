@@ -14,6 +14,7 @@
 - **One event language in both tools** (26 Dec, card): the same words, the [five changes to the form](#is-the-form-robust) and one shared dictionary, in App Builder and Site Builder. Old App Builder text and saved files still open. *Turned down:* changing Site Builder only.
 
 - **Keep a standard** that both tools follow (26 Dec). The draft's wording is *suggested*.
+- **Fix the structure of a line too,** as part of the standard (26 Dec): pieces in a set order, with spaces between them, and one word each. *Suggested:* [six shapes](events-text/event-language.md#the-shape-of-a-line), and [every line in both tools checked against them](events-text/structure-check.md).
 
 Everything else below is *suggested*.
 
@@ -23,12 +24,12 @@ These are its two events, complete. They go at the end of the page, after its pa
 ```text
 ## piano-chord-finder sends param chordChosen
 - Match class chosen to app.chordChosen: "C" = class chord-c-use, "F" = class chord-f-use, "G" = class chord-g-use
-- Match class chosen background to app.chordChosen: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"
+- Match class chosen.background to app.chordChosen: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"
 
 ## class verse-chord clicked
 - Send param showChord = button.text to piano-chord-finder
 - Match class chosen to button.text: "C" = class chord-c-use, "F" = class chord-f-use, "G" = class chord-g-use
-- Match class chosen background to button.text: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"
+- Match class chosen.background to button.text: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"
 ```
 
 The whole page as text is in [learn-twinkle.txt](events-text/learn-twinkle.txt). The piano's own half, in App Builder's text, would be:
@@ -77,7 +78,7 @@ And the page's text starts with `# Site Learn Twinkle`, then `- event text: 3`. 
 | **2. A message, in text** | `Send pos = 5 to Roll`, `Roll sends pos` | None yet | **`Send param pos = 5 to Roll`, `Roll sends param pos`** | App Builder's text, guide and AI prompt. Old lines still read |
 | **3. A message, on screen** | The page: "Send to WebPage param pos value 5". An Embed: "Send pos = 5 to Roll" | "Send", target, param, value | **Param and value everywhere** | App Builder's two Embed blocks |
 | **4. To, from, on** | "Add … to", "Remove … from" | Often "Add class … on", "Remove class … on" and "Clear classes on" | **Add to, Remove from, Clear from, Toggle on** | Site Builder's screen reader text and its list of actions |
-| **5. Changing a value** | `Star.colour = "gold"` | None yet. An earlier version here had `Set .chosen background to gold` | **`class chosen background = "gold"`** | Only this plan |
+| **5. Changing a value** | `Star.colour = "gold"` | None yet. An earlier version here had `Set .chosen background to gold` | **`class chosen.background = "gold"`** | Only this plan |
 | **6. A list of pairs** | `Add row to Songs: title = "x", length = 3` | None yet. An earlier version here had `{ "C": gold }` | **`: "C" = "gold", "F" = "lightgreen"`** | Only this plan |
 | **7. Notes to yourself** | `// Purpose of these events` | Not possible, and a saved one is refused | **Allow `//` in both** | See below |
 | **8. Behaviour's own word list** | Used everywhere | Written but not used | **Use it, as App Builder does** | Site Builder's code |
@@ -92,10 +93,10 @@ And the page's text starts with `# Site Learn Twinkle`, then `- event text: 3`. 
 | **Naming a thing** | `SaveBtn` | `save`, or `class letter` | A part's id works like an object's name. Several parts share a class, and the word `class` says so |
 | **"Object" and "part"** | Object | Part | Site Builder's word everywhere |
 | **What was clicked** | `ChordButtons.text`, the group's name | `button.text` | It's clear that it's the one that was clicked. App Builder uses the group's name for that |
-| **A look** | `Card.colour`, one object | `class chosen background`, a class and a CSS property | It changes everything with the class, and the property's name is CSS's own |
+| **A look** | `Card.colour`, one object | `class chosen.background`, a class and a CSS property | It changes everything with the class, and the property's name is CSS's own |
 | **Conditions, Else, sub-events, "always"** | `### minutes >= goal`, `### Else` | None: one trigger and its actions | Agreed 24 Dec: remembering, counting and working things out go in an app. **If Behaviour ever gets them, use App Builder's form** |
 | **Match** | None | One line does "if C, if F, if G", and takes the class off the rest | Without conditions, a page needs it |
-| **Show or hide** | `Show Pic`, `Hide Pic` | One action that switches | A screen reader is told if the section is open |
+| **Show or hide** | `Show Pic`, `Hide Pic` | One action that switches, `Toggle menu` | A screen reader is told if the section is open |
 | **Timers, keys, variables, tables, functions** | Yes | None | They belong in an app |
 | **On screen: rows or a sentence** | One sentence with boxes | Named rows: action, target, value | Matthew, 25 Dec: one match can have several targets |
 | **"Events" and "Behaviour"** | The Events tab | The Behaviour view, headed Page events | Chosen 24 Dec. Both say event, + Add event and + Action |
@@ -125,14 +126,14 @@ The orchestrator suggested the list and the test. The list alone isn't enough: B
 
 | Action | Text |
 |---|---|
-| Show or hide a section | `- Show or hide menu`, or `- Show or hide menu, open` if it starts open |
+| Show or hide a section | `- Toggle menu`, or `- Toggle menu from open` if it starts open |
 | Add class | `- Add class highlight to class beginner` |
 | Remove class | `- Remove class highlight from judo` |
 | Toggle class | `- Toggle class highlight on class beginner` |
 | Clear classes | `- Clear classes from class beginner` |
 | Match class | `- Match class chosen to button.text: "C" = class chord-c-use, "F" = class chord-f-use` |
-| Set class style | `- class chosen background = "gold"`, or `= button.text` |
-| Set class style, one for each value | `- Match class chosen background to button.text: "C" = "gold", "F" = "lightgreen"` |
+| Set class style | `- class chosen.background = "gold"`, or `= button.text` |
+| Set class style, one for each value | `- Match class chosen.background to button.text: "C" = "gold", "F" = "lightgreen"` |
 | Send to an app | `- Send param showChord = button.text to piano-chord-finder`, or `= "G"` |
 
 - **`class name` is every part with that class. A name by itself is one part,** by its id. The CSS keeps its dot.
@@ -153,11 +154,11 @@ Matthew asked (26 Dec) if `class` could go in front of a name, as `param` does, 
 |---|---|---|
 | Any button with a class | `## class verse-chord clicked` | `## .verse-chord clicked` |
 | One button | `## menu-button clicked` | `## #menu-button clicked` |
-| Show or hide | `- Show or hide menu` | `- Show or hide #menu` |
+| Show or hide | `- Toggle menu` | `- Toggle #menu` |
 | Add, Remove, Toggle | `- Add class highlight to class beginner` | `- Add .highlight to .beginner` |
 | One part | `- Toggle class highlight on judo` | `- Toggle .highlight on #judo` |
 | Match | `- Match class chosen to button.text: "C" = class chord-c-use, "F" = class chord-f-use` | `- Match .chosen to button.text: "C" = .chord-c-use, "F" = .chord-f-use` |
-| Set class style | `- class chosen background = "gold"` | `- .chosen background = "gold"` |
+| Set class style | `- class chosen.background = "gold"` | `- .chosen.background = "gold"` |
 
 **Why words**
 - They match Behaviour's screen ("class chosen", with no dot), `param`, and the page's own lines, which already say `@classes: beginner` and `id menu`.
@@ -286,15 +287,15 @@ The version line and `app.chordChosen` were in that test. Types and quoted allow
 Page events:
 - After all of a page's parts, add its events. Each starts with ## and what starts it, then its actions as - lines:
   ## menu-button clicked
-  - Show or hide menu
+  - Toggle menu
   ## beginners clicked
   - Toggle class highlight on class beginner
 - "class name" means every part with that class. A name by itself is the part with that id. Only the CSS uses dots.
-- Actions, where T is "class name" or an id: Show or hide id · Add class a to T · Remove class a from T · Toggle class a on T ·
-  Clear classes from T · Match class a to button.text: "Mars" = T, "Venus" = T · class a background = "gold"
+- Actions, where T is "class name" or an id: Toggle id (shows or hides it) · Add class a to T · Remove class a from T · Toggle class a on T ·
+  Clear classes from T · Match class a to button.text: "Mars" = T, "Venus" = T · class a.background = "gold"
 - A button that runs an event is "- Action button, id menu-button: Show the menu". A plain Button only goes to a link.
 - One event for each button, with all its actions under it. Keep each action on one line.
-- Show or hide needs a Text section or Hero with an id, and its button must be outside it.
+- Toggle on its own needs a Text section or Hero with an id, and its button must be outside it.
 - Give each class an event adds a rule in the CSS under # Site, such as .highlight. Use an outline or bold as well as a
   colour, as some people can't see a colour change. Don't use that class to find parts: give them another one.
 - To run one event from many buttons, give them all a class: ## class letter clicked
@@ -369,7 +370,8 @@ Three releases, each on its own branch. Merging each needs Matthew's yes.
 - The five changes in "Is the form robust?" go here too, as release 2 writes text that has to last. The samples already show them. Types are the biggest part: saving them changes both tools' saved formats, so they could be a release of their own.
 - It changes `event-core/`, so run both tools' tests, and publish them together.
 - Move [event-language.md](events-text/event-language.md) to `event-core/LANGUAGE.md`, and point to it from `AGENTS.md`, `event-core/README.md` and both tools' handoffs: read it before adding or changing an event's words.
-- **Test the standard:** both catalogs match the dictionary, no tool uses a reserved form for something else, and every example on the page reads in the tool that has it.
+- Reword the App Builder lines in [structure-check.md](events-text/structure-check.md) that don't fit a shape. Old lines still read.
+- **Test the standard:** both catalogs match the dictionary, every line is one of the six shapes or a named exception, no tool uses a reserved form for something else, and every example on the page reads in the tool that has it.
 - **Test:** a site saved by 0.51.0 opens, runs and exports the same. App Builder's old message lines still read, and come back in the new form.
 
 **2. The text form** (Site Builder)

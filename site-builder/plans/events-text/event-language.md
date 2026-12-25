@@ -8,7 +8,7 @@
 |---|---|
 | **This page** | Says how events are written and what they mean, for people and AIs |
 | **`event-core/dictionary.js`** | The same words in code: official names, labels, text and typed inputs. Both tools read it |
-| **The test** | Fails if a tool's words differ from the dictionary, if a tool uses a reserved word for something else, or if an example on this page doesn't read |
+| **The test** | Fails if a tool's words differ from the dictionary, if a tool uses a reserved word for something else, if a line isn't one of the six shapes or a named exception, or if an example on this page doesn't read |
 
 ## How it's written
 1. `#` starts a section, such as `# App`, `# Screen`, `# Site` or `# Page`. The line under `# App` or `# Site` is `- event text: 3`.
@@ -17,14 +17,44 @@
 4. **`=` gives a value,** `==` compares, and `thing.property` reads one.
 5. **A name has no spaces, and means one thing.** A name by itself is one object or part. If it's something else, a word in front says so: `class chosen`, `param score`.
 6. **Pairs** are `name = value`, with commas between them, after a colon.
-7. **Add … to, Remove … from, Toggle … on.** Other commands start with a plain verb, such as `Show` or `Send`.
-8. **Types are said once,** where a thing is declared: `number`, `text`, `true/false`, `list`, or the allowed values in quotes.
-9. `//` starts a note.
+7. **Types are said once,** where a thing is declared: `number`, `text`, `true/false`, `list`, or the allowed values in quotes.
+8. `//` starts a note.
+
+## The shape of a line
+**Pieces go in a fixed order, with one space between them. Each name is one word.** A colon starts a list of pairs. There are six shapes, and every line is one of them. `[ ]` means only when it's needed.
+
+| | Order of the pieces | Examples |
+|---|---|---|
+| **1. Something happens** | `## [kind] name trigger [param name]` | `## save clicked` · `## class letter clicked` · `## Key Space pressed` · `## piano sends param chordChosen` |
+| **2. A check** | `## value operator value` | `## score > 3` · `## Star.x == 40` · `## Songs contains "x"` |
+| **3. Timing and loops** | One of a fixed list | `## Every 2 seconds` · `## After 2 seconds` · `## For each item in Songs` · `## Repeat 3 times` · `## Every tick` · `## Once while true` |
+| **4. Change a value** | `- [kind] name[.property] = value` (or `+=`, `-=`) | `- score += 1` · `- Star.colour = "gold"` · `- class chosen.background = "gold"` |
+| **5. A command** | `- Verb [kind] [what] [= value] [joining word, then the target or a setting] [: pairs]` | `- Show menu` · `- Send param pos = 5 to Roll` · `- Add class highlight to class beginner` · `- Match class chosen to button.text: "C" = tipC` · `- Add row to Songs: title = "x"` |
+| **6. Run a function** | `- Name(name = value)` | `- ChooseChord(name = "C")` |
+
+**Events**
+- A thing **does** something (shape 1), or a value **is compared** (shape 2). A comparison needs no trigger word, as the operator says it's a check. Checks can be joined, all with `and` or all with `or`.
+- A part of a thing goes after a dot, so the name stays one word: `Tabs.tab changed`.
+
+**Actions**
+- If there's a value to set, use shape 4: say what changes, then `=`. If it does a job, use shape 5: **the verb goes first**.
+- The joining words are `to`, `from`, `on`, `in`, `with`, `for`, `at` and `by`. The dictionary fixes which one each verb takes.
+- Use the same verbs in both tools: `Show`, `Hide`, `Toggle`, `Add`, `Remove`, `Clear`, `Send`, `Match`, `Play`, `Stop`.
+
+**Every piece**
+- **Kinds** go in front of a name when it isn't an object or part: `class`, `param`, `Key`, `Dialog`. A new kind is added here first.
+- **A value can have spaces** only inside quotes or brackets, or around an operator: `"two words"`, `score + 1`.
+- **More than two settings go in pairs** in any new command: `- Verb name: size = 3, speed = 2`.
+
+**Named exceptions.** These App Builder lines stay as they are, and nothing new copies them:
+`Key Space held` · `Play instrument "Piano" note 60 for 1` · `Hit MIDI drum 36 with kit "Acoustic" at velocity 100` · `Create Card with contents at 10, 20` · `Sort Songs by title down`
+
+[Every line in both tools, checked against this](structure-check.md).
 
 ## What it means
 1. Events run from top to bottom, and so do their actions.
 2. An event has at most one trigger, and it comes first.
-3. A condition picks the copies that match. The event's actions use only those.
+3. A check picks the copies that match. The event's actions use only those.
 4. `and` and `or` don't mix in one event. Use a sub-event.
 5. `Match` acts on the listed value, and turns the rest off. A value that isn't listed turns them all off.
 6. A message is one named value: text, a number, or true or false.
@@ -42,7 +72,7 @@
 | | Form | Has it now | If the other tool adds it |
 |---|---|---|---|
 | **A class** | `## class important clicked`, `- Add class important to SaveBtn` | Site Builder | App Builder uses this form. It means a label on things, and never an object and its copies |
-| **A class's look** | `- class important background = "gold"` | Site Builder | The same. App Builder's own property names stay, such as `colour` |
+| **A class's look** | `- class important.background = "gold"` | Site Builder | The same. App Builder's own property names stay, such as `colour` |
 | **One result for each value** | `- Match class chosen to button.text: "C" = tipC, "F" = tipF` | Site Builder | The same |
 | **Conditions, Else, sub-events** | `### score > 3`, `### Else` | App Builder | Site Builder uses this form |
 | **Variables, sums, loops, timers** | `score += 1`, `### For each item in Items`, `### After 2 seconds` | App Builder | The same |
@@ -54,6 +84,6 @@
 
 ## Adding something
 1. Look here and in the dictionary. If the form exists, use it.
-2. If not, write the new form here, with an example, and say which tools get it. Matthew agrees the wording.
+2. If not, pick one of the six shapes and write the new line here, with an example. Say which tools get it. A new shape or exception is a last resort. Matthew agrees the wording.
 3. Add it to the dictionary, then the tool. The test checks the rest.
 4. **Changing** a form is a new version. The old one still reads, and **Fix these** rewrites it.

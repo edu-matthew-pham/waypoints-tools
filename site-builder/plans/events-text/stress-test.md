@@ -43,7 +43,7 @@ Letter: On clicked
 | `## class verse-chord clicked` | One object with copies, "On clicked" |
 | `Match class chosen to …` | Two steps: turn it off for all, then a sub-event that picks the matches |
 | `Add class`, `Remove class`, `Toggle class` | A yes/no variable on the object |
-| `class chosen background = "gold"` | **No direct match.** A look belongs to each object, so it's set on each one |
+| `class chosen.background = "gold"` | **No direct match.** A look belongs to each object, so it's set on each one |
 | `Send param … to …` | **No direct match** for an app inside a page |
 | `Else`, `or`, sub-events, picking copies, `Repeat`, `For each` | The same ideas |
 
