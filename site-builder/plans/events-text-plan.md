@@ -4,7 +4,7 @@
 
 ## Where it's up to
 **26 Dec 2026:** compared the whole event language in both tools, as Matthew didn't expect them to drift. The text below now follows App Builder's rules, and has been tried both ways through the shared engine's own text code. Nothing in either tool has changed, and **no build is approved**.
-**Waiting for Matthew:** whether to [bring the two tools into line](#one-event-language-in-both-tools), including three small changes in App Builder. Also whether to keep [the word class, or use a dot](#one-choice-the-word-class-or-a-dot). Then whether to build. All five stages of `app-size-plan.md` are merged, so nothing is in the way.
+**Waiting for Matthew:** whether to make [five changes to the form first](#is-the-form-robust), as he asked if it's future proof. Also whether to [bring the two tools into line](#one-event-language-in-both-tools), including three small changes in App Builder. Also whether to keep [the word class, or use a dot](#one-choice-the-word-class-or-a-dot). Then whether to build. All five stages of `app-size-plan.md` are merged, so nothing is in the way.
 
 **Decided (Matthew)**
 - **Consistent event text in both tools is a goal of this plan** (26 Dec: "I thought bring consistent event sheet text was part of the plan").
@@ -162,6 +162,42 @@ Matthew asked (26 Dec) if `class` could go in front of a name, as `param` does, 
 - **If App Builder gets classes like a page's,** the same lines would work: `## class important clicked`, `- Add class important to SaveBtn`. App Builder's reader refuses both lines today, so they don't mean anything else yet. Its reader would have to tell the second one from `Add "x" to Journal`, which adds to a list.
 - **Watch out for the word.** In CSS a class is a label you put on things. In programming it's a kind of thing that you make copies from, which App Builder already has as an object and its copies. Using `class` for both would confuse students, so keep it for the label.
 
+### Is the form robust?
+Matthew asked (26 Dec) if this text was only convenient, and if it's future proof. I tried harder events on it, and wrote Learn Twinkle by hand for Construct and React. The details are in [stress-test.md](events-text/stress-test.md). **All of this is suggested.**
+
+**In short: keep the form, and fix five things first.** Its shape holds up: `and`, `or`, `Else`, loops, copies, and names that match a keyword all read correctly. What's missing is what makes a format last: a version, types, and firm rules for names. These are cheap now, and hard to change once lessons and saved text depend on them.
+
+**Change before building**
+
+| | Now | Suggested | Why now |
+|---|---|---|---|
+| **1. A version** | None is written | `- event text: 3` under `# Site` and `# App`. None means the older form | Later readers need to know which rules a text follows |
+| **2. Allowed values in quotes** | `param chordChosen (C, F, G)` | `param chordChosen ("C", "F", "G")` | `(number)` now means a value called "number", so it can't be a type. The old way still reads where there's no version |
+| **3. Types, said once** | None for params and variables. Table columns have them: `length (number)` | `param score (number)`, `variable lives (number) = 3` | The reader can then catch `lives = "three"`, or a list in a message, before the app runs |
+| **4. The value an app sent** | `piano-chord-finder.chordChosen` | `app.chordChosen`, to go with `button.text` | A formula would read the dashes as minus signs. It's shorter too |
+| **5. One name, one thing** | A list and an object can share a name in text, and one is picked quietly | An error that says which two things clash. Names have no spaces | It's the one real ambiguity found |
+
+**Types**
+- **Four are enough:** `number`, `text`, `true/false` and `list`, or a list of allowed values. Tables already use the first two and `list`.
+- **No `int`.** TypeScript doesn't have one either, and Construct has only number, string and boolean. Formulas already have `int(…)` to make a whole number.
+- **They go where a param or variable is declared,** never on an action line. They're optional: with none, it's worked out from the starting value.
+- **A wrong type is a warning first,** so older apps keep working.
+- Behaviour has to keep a number as a number. It turns everything an app sends into text today.
+
+**Colours for the words**
+- App Builder's Text view already colours conditions amber, actions blue, and text in quotes. *Suggested:* make the command word bold too (`Send`, `Match`, `Add`), and give `param` and `class` one quieter colour. Site Builder uses the same colours.
+- Colour is only for display. It's never saved or copied, and bold means it doesn't rely on colour alone.
+
+**When something can't move to another tool**
+- **Convert from the saved JSON, not the text.** It's exact, and the text is one view of it.
+- **Never drop a line quietly.** List what didn't transfer, and leave a note in its place, such as `// Not transferred: Send param showChord to piano-chord-finder`.
+- React is a better fit than Construct for a page. Construct's file format isn't published and can change at any time, so an export to it could break.
+- **Neither export is part of this plan.**
+
+**Leave room for, but don't build:** `not` in front of a condition, and `Wait`. `### After 2 seconds` already does what Wait does, and converts more easily.
+
+**Write the rules down.** A short page next to the shared engine should say what the text means: events run from top to bottom, a condition picks the copies that match, `and` and `or` don't mix, and any value not listed in `Match` takes the class off. Today that's only in the code.
+
 ### New parts and settings it needs
 | Text | Why |
 |---|---|
@@ -278,6 +314,7 @@ Three releases, each on its own branch. Merging each needs Matthew's yes.
 
 **1. The same words** (Site Builder, and App Builder if Matthew agrees)
 - Everything under "Accidents" and "Stopping it happening again". No new features, and nothing saved changes.
+- If Matthew agrees, the five changes in "Is the form robust?" go here too, as release 2 writes text that has to last. The samples in this plan don't show them yet. Types are the biggest part: saving them changes both tools' saved formats, so they could be a release of their own.
 - It changes `event-core/`, so run both tools' tests, and publish them together.
 - **Test:** a site saved by 0.51.0 opens, runs and exports the same. App Builder's old message lines still read, and come back in the new form.
 
