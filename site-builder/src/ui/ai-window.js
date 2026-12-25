@@ -208,7 +208,7 @@ function build() {
     });
     // A fitted app is tried at the shape it will have on the page
     const { fit } = sizeFacts(cleanApp);
-    if (fit) { holder.style.aspectRatio = `${fit[0]} / ${fit[1]}`; holder.style.maxHeight = 'none'; }
+    if (fit) holder.style.aspectRatio = `${fit[0]} / ${fit[1]}`; // (the box's own height limit still holds)
     return wrap;
   }
 
