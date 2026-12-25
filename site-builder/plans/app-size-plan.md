@@ -3,7 +3,7 @@
 > An app takes the room it needs on the page, and the page and the app can tell each other things.
 
 ## Where it's up to
-**Stage 5, full screen (25 Dec 2026):** built on `claude/project-thread-n51wio` (App Builder 2.15.0, Site Builder 0.56.0, saved format 20). GitHub’s full tests passed on `bdb4c3c`: Site Builder run 51783725930 (with WebKit) and App Builder run 51783725890. Only notes changed after it. **Not merged:** waiting for Matthew to try it and say yes.
+**Stage 5, full screen (25 Dec 2026):** built on `claude/project-thread-n51wio` (App Builder 2.15.0, Site Builder 0.56.0, saved format 20). GitHub’s full tests passed on `bdb4c3c`: Site Builder run 51783725930 (with WebKit) and App Builder run 51783725890. Only notes changed after it. Matthew said to merge (25 Dec). All five stages are done.
 - The example is in `plans/app-size-stage-5/`. Tests are in `tests/full-screen.test.js` and `tests/browser/full-screen.test.mjs`, which WebKit runs too.
 - **Different from the mock-up in small ways:** a section too long to fit now scrolls down (in the mock-up it would have gone sideways). What's behind is hidden, not only covered, and a part's own CSS or a parent's `transform` or `filter` can't leave some of the page showing. The app tells the page if it's a wide shape, so the "turn your phone" hint also works for a Whole page app.
 - **An app inside a section** can have its own button. If the section goes full screen, the app in it takes at most 60% of the height, and isn't enlarged with the words.
