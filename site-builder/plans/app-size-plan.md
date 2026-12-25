@@ -3,9 +3,10 @@
 > An app takes the room it needs on the page, and any section worth concentrating on can fill the screen.
 
 ## Where it's up to
-**25 Dec 2026** · Direction agreed. The mock-up is ready, on the branch `app-size-mockup`. **Waiting for Matthew:** try the mock-up, and choose how new apps should start. **No build is approved,** and the build brief comes after he's happy. This replaces the "Bigger apps in a page" plan of 23 Dec, and keeps what was agreed there.
+**25 Dec 2026** · Direction agreed. The mock-up is ready, on the branch `app-size-mockup`. **Waiting for Matthew:** try the mock-up, and say what to change or that he's happy with it. **No build is approved,** and the build brief comes after he's happy. This replaces the "Bigger apps in a page" plan of 23 Dec, and keeps what was agreed there.
 
 **Agreed (Matthew)**
+- **New apps start with the fit off. Apps made with a page in Site Builder's Create with text / AI start with it on** (25 Dec). *Why:* an app that runs by itself wants the whole screen, and lessons use today's sizes. *Turned down:* off for every new app, and on for every new app.
 - Keep a clean split: Site Builder makes pages, App Builder makes things that work, and an embedded app joins them.
 - App space should be more flexible. App Builder was designed for apps that run by themselves, so its fixed screens waste space inside a page.
 - Different sections can go full screen, as in `ai-music-coach`, where the chords, the melody and the mixer each have their own button.
@@ -73,7 +74,7 @@ All of this is *suggested*, not agreed.
 - **Replace** reads the new app's height. The size and the full screen tick belong to the page, so they stay.
 - **Older sites** have none of these settings. With nothing turned on, the HTML and CSS for Learn Twinkle came out exactly the same as the real tool's.
 - **Behaviour** could later have an action, "Open full screen", that presses the same button.
-- **New apps: Matthew's choice.** *Suggested:* off, as an app that runs by itself wants the whole screen and lessons use today's sizes. On for apps made with a page in Site Builder's **Create with text / AI**.
+- **New apps:** decided, at the top of this plan.
 
 **Not tried:** Safari, a real iPad or phone, a screen reader, and sound. A message or question box inside a very short app on a phone may not fit, so the build has to handle that.
 
