@@ -3,7 +3,7 @@
 > An app takes the room it needs on the page, and the page and the app can tell each other things.
 
 ## Where it's up to
-**25 Dec 2026** · Matthew asked for app size and messages in one plan, so this covers both, and replaces `app-messages-plan.md`. He was happy with both mock-ups. Then he asked for Behaviour's events to be clearer, and worked out how classes should behave. He said to put all of that in the plan, and it's in the mock-up and the brief too, apart from the two advanced features. **Waiting for Matthew:** a look at the new mock-up, and whether class looks come second, straight after messages.
+**25 Dec 2026** · Matthew asked for app size and messages in one plan, so this covers both, and replaces `app-messages-plan.md`. He was happy with both mock-ups. Then he asked for Behaviour's events to be clearer, and worked out how classes should behave. He said to put all of that in the plan, and it's in the mock-up and the brief too, apart from the two advanced features. He's happy with the new mock-up, including the helpers.
 - The [build brief](#build-brief-25-dec-2026) is ready, in five stages. **Next:** stage 1, messages, in a new chat, when Matthew pastes the prompt for it there. Nothing is built yet.
 - This plan and the mock-up are on the branch `app-size-mockup`.
 
@@ -18,6 +18,7 @@
 - **Each class action is named by what it does:** Add class, Remove class, Toggle class, Match class and Set class style (25 Dec). *Turned down:* Change a class, which sounds like changing its look, and Switch class, as a part can have several classes and adding one doesn't replace the others.
 - **An event can change a class's look as well** (25 Dec). *Turned down:* only a fixed rule in Your CSS.
 - **Adding several classes at once, and clearing them, are advanced features** (25 Dec).
+- **The class events, and the helpers that show what a class touches, work as the mock-up shows** (25 Dec, after the mock-up). The helpers are built with class looks, in stage 2, after messages. *Turned down:* leaving the helpers for later.
 - Different sections can go full screen, as in `ai-music-coach`, where the chords, the melody and the mixer each have their own button.
 
 ## Why now
@@ -57,7 +58,7 @@ Matthew was happy with this in the mock-up on 25 Dec, so it's what the build fol
 - **Everything is picked from lists,** as the site reads the names and choices from the app when it's added or replaced. If a name goes missing, the event stays and asks to be repaired.
 - **Letters that are part of the words stay visible** if the script doesn't load. Other Action buttons stay hidden until it does, as now.
 
-**Cases for Match class** (how each works is *suggested;* the mock-up does the first four)
+**Cases for Match class** (the mock-up does the first four)
 
 | Case | What happens |
 |---|---|
@@ -85,7 +86,7 @@ Teach the first one first. It covers most cases, and the looks stay in the CSS. 
 - The window for a class action has a small table: **1. Set how class chosen looks at the start**, then **2. Set the class on its target**. The table is the class's own rule in Your CSS (`.chosen { … }`). It's written once, when the event is saved, as one Undo, and nothing else keeps a copy.
 - The event's own row says which properties the look sets, or "no CSS yet".
 
-**Set class style: how it works** (*suggested*)
+**Set class style: how it works**
 - **It uses a CSS variable,** and only one line of the student's rule changes, where they can see it:
   ```css
   .chosen { background: var(--chosen-background, gold); }
@@ -104,7 +105,7 @@ Teach the first one first. It covers most cases, and the looks stay in the CSS. 
 - An event made in Everything still shows and runs at the other levels.
 
 ### Seeing what a class touches
-Matthew asked for visual helpers that unpack which CSS and which parts a class connects to, and likes the idea (25 Dec). **The details aren't agreed.** The mock-up has the first two, to react to.
+Matthew asked for visual helpers that unpack which CSS and which parts a class connects to, and likes the idea (25 Dec). He's happy with the first two, as the mock-up shows them. The other two are only ideas.
 
 1. **The class view.** Above the events is a row with every class they use. Press one to see its CSS and the line it's on, how many parts have it now, how many more could get it, and what each event does with it.
 2. **Outlines on the page.** Pressing a class also outlines its parts: a solid line has it now, a dashed one could get it. They follow each run. Pointing at an action, or tabbing to it, outlines its targets. On a tablet, pressing the class does the same job.
@@ -113,7 +114,7 @@ Matthew asked for visual helpers that unpack which CSS and which parts a class c
 
 **Where the ideas come from:** pressing a class to outline everything with it is in [Webflow](https://help.webflow.com/hc/en-us/articles/33961362040723), and ticking a class on and off is in [Chrome's DevTools](https://developer.chrome.com/docs/devtools/css/reference). They're two references among several, not something to match (Matthew, 25 Dec). *Suggested aim:* match real CSS and JavaScript, and be clear to a student.
 
-**Suggested stage:** 1 and 2 in stage 2, with class looks, as they explain the same thing. 3 and 4 later, after watching students use it. **Find a class** already finds every use across the site and links to the rules, so share its lookup (`classUses` in `ui/css-editor.js`) and link to it. The class view is only about this page and its events.
+**Stage:** 1 and 2 are in stage 2, with class looks, as they explain the same thing (Matthew, 25 Dec). 3 and 4 wait until later, after watching students use it. **Find a class** already finds every use across the site and links to the rules, so share its lookup (`classUses` in `ui/css-editor.js`) and link to it. The class view is only about this page and its events.
 
 **Found in Behaviour now:** Add in one event and Remove in another can't be used on the same class and part, so a Highlight button and a Clear button can't be made that way. Toggle, Match or Clear classes does the job. Leave the rule as it is.
 
@@ -134,7 +135,7 @@ Matthew asked for visual helpers that unpack which CSS and which parts a class c
 
 ## Build order
 1. **Messages,** one app and its page. It matters most, and Learn Twinkle can use it straight away.
-2. **Class looks:** the starting look in the event's window, and Set class style. *Suggested, waiting for Matthew:* straight after messages, by itself. Learn Twinkle works without it, so messages can go live sooner.
+2. **Class looks:** the starting look in the event's window, and Set class style. Straight after messages, by itself (Matthew, 25 Dec), with the helpers. Learn Twinkle works without it, so messages can go live sooner.
 3. **Fit an app to what's in it.** It's small once stage 1 is in, as both read facts from the app and change `app-player.js`, `apps.js`, `tree.js` and App Builder's Properties.
 4. **Size on the page,** with Keep in view.
 5. **Full screen.**
@@ -263,7 +264,7 @@ Site Builder's `VERSION` goes up by one in each stage that saves something new: 
 - `core/behaviour.js`, `core/behaviour-script.js`, `core/behaviour-draft.js`, `behaviour-dom.js`: the action `classStyle`. The checks run again in the exported page, as an app can send anything. If someone takes the variable out of the rule, or the class out of Your CSS, the event asks to be repaired.
 - Turning a line into `var(…)` happens on Save, in the same Undo. Taking the action away leaves the line as it is, as it still works.
 - `core/css-cascade.js`, which **Why purple?** uses: check it reads `var(--x, gold)` sensibly.
-- **If Matthew agrees to the helpers:** the class view and the outlines, from the mock-up's `class-view.js`. The outlines are drawn over the preview, never in it. Redraw them when the page changes size, a picture loads or a run ends. A screen reader gets the counts in words, as the outlines are hidden from it.
+- **The helpers** (agreed): the class view and the outlines, from the mock-up's `class-view.js`. The outlines are drawn over the preview, never in it. Redraw them when the page changes size, a picture loads or a run ends. A screen reader gets the counts in words, as the outlines are hidden from it.
 - **The advanced part, last:** several classes, and **Clear classes**, in Everything. Build it as described under "Two patterns for classes".
 - Saved events can hold something new, so `VERSION` goes up.
 
