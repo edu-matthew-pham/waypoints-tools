@@ -14,13 +14,22 @@ export const appById = (project, page, id) => talkingApps(project, page).find((a
 const text = (v, max = 200) => typeof v === 'string' && v.length > 0 && v.length <= max;
 const only = (v, fields) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).every((k) => fields.includes(k));
 const targetOK = (t) => only(t, ['kind', 'value']) && ['part', 'class'].includes(t.kind) && text(t.value);
+// Set class style: the properties an event can change, and the plain CSS property that says whether a value is right for it.
+// A background is checked as a colour, so a message can never make the page load a picture from somewhere
+export const STYLES = { background: 'color', color: 'color', 'border-color': 'color', 'font-size': 'width', 'border-radius': 'width', opacity: 'opacity' };
+export const plainCss = (v) => text(v, 100) && !/[;{}\\]|(var|env|attr|url|src|image|image-set)\s*\(/i.test(v);
+export const styleVar = (name, property) => `--${name}-${property}`;
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export const changesStyle = (css, name, property) => new RegExp(`\\.${escapeRe(name)}\\s*\\{[^}]*${property}\\s*:\\s*var\\(\\s*${escapeRe(styleVar(name, property))}\\s*,`).test(css || '');
 export const condOK = (c) => (c?.type === 'pressed' ? only(c, ['type', 'target', 'name']) && text(c.target) && (c.name === undefined || text(c.name))
   : c?.type === 'pressedAny' ? only(c, ['type', 'target']) && text(c.target)
     : c?.type === 'appSends' && only(c, ['type', 'target', 'message', 'name']) && text(c.target) && text(c.message));
 export const newActionOK = (a) => (a?.type === 'send' ? only(a, ['type', 'target', 'message', 'value', 'name']) && text(a.target) && text(a.message) && (a.value === undefined || text(a.value, 1000))
   : a?.type === 'match' ? only(a, ['type', 'stateClass', 'choices']) && text(a.stateClass) && Array.isArray(a.choices) && a.choices.length > 0 && a.choices.every((c) => Array.isArray(c) && c.length === 2 && text(c[0], 1000) && targetOK(c[1]))
-    : null);
-export const actionParts = (a) => (a.type === 'send' ? [a.target] : a.type === 'match' ? a.choices.filter(([, t]) => t.kind === 'part').map(([, t]) => t.value) : null);
+    : a?.type === 'classStyle' ? only(a, ['type', 'target', 'property', 'value', 'choices']) && targetOK(a.target) && a.target.kind === 'class' && Object.hasOwn(STYLES, a.property) &&
+      (a.value === undefined || plainCss(a.value)) && (a.choices === undefined || (a.value === undefined && Array.isArray(a.choices) && a.choices.length > 0 && a.choices.every((c) => Array.isArray(c) && c.length === 2 && text(c[0], 1000) && plainCss(c[1]))))
+      : null);
+export const actionParts = (a) => (a.type === 'classStyle' ? [] : a.type === 'send' ? [a.target] : a.type === 'match' ? a.choices.filter(([, t]) => t.kind === 'part').map(([, t]) => t.value) : null);
 
 // Which parts start an event, and what's wrong if it can't
 export function readTrigger(project, page, c, eligible, fail) {
@@ -41,6 +50,10 @@ export function readNewAction(project, page, a, c, targetsFor, reserved, fail) {
     const allowed = to?.messages.choices[a.message];
     if (a.value !== undefined && allowed && !allowed.includes(a.value)) fail(`${a.message} is one of ${allowed.join(', ')}.`);
     return { ...a, app: to ? appHtmlId(page, to.node) : '', appName: to?.name || '', keys: [] };
+  }
+  if (a.type === 'classStyle') {
+    if (!changesStyle(project.customCss, a.target.value, a.property)) fail(`Give class ${a.target.value} a ${a.property} to start with.`);
+    return { ...a, variable: styleVar(a.target.value, a.property), check: STYLES[a.property], keys: [] };
   }
   const choices = a.choices.map(([value, t]) => { const found = targetsFor(t); if (!found.length) fail(`Pick the part to mark for ${value}.`); return { value, target: t, keys: found.map((p) => p.node.id) }; });
   if (reserved(a.stateClass) || page.events.some((r) => r.actions.some((x) => (x.type === 'match' ? x.choices.map(([, t]) => t) : x.type === 'changeClass' ? [x.target] : []).some((t) => t.kind === 'class' && t.value === a.stateClass)))) fail('A state class must not be a target or built-in class.');

@@ -20,3 +20,15 @@
 .act-choices > .act-else { grid-column: 1 / -1; }
 .act-card code { font: 700 .95em ui-monospace, Menlo, Consolas, monospace; }
 .match-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 10px; }
+.behaviour-form h4 { margin: 14px 0 6px; font-size: 1rem; }
+.look { padding: 0 12px 10px; margin: 8px 0; border-left: 3px solid #5284c6; }
+.look-table { display: grid; gap: 4px; }
+.look-row { display: grid; grid-template-columns: 9rem minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.look-value { display: flex; gap: 6px; align-items: center; }
+.look-value input { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: .9rem ui-monospace, Menlo, Consolas, monospace; }
+.look-value input[aria-invalid=true] { border-color: var(--bad); }
+.look-swatch { flex: none; width: 22px; height: 22px; border: 1px solid var(--line); border-radius: 4px; }
+.look-add { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.look .hint { margin: 8px 0 0; }
+.look-note { flex: none; color: var(--muted); font-size: .85rem; }
+.behaviour-field input[aria-invalid=true] { border-color: var(--bad); }

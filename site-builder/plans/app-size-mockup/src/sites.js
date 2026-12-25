@@ -33,12 +33,13 @@ export function makeSites(saved, piano, quizText, readEventText) {
       if (joined) verse(all).props.fill = 'yes';
     }, talking);
     const app = s.pages[0].children.find((n) => n.type === 'app').id, mark = { type: 'match', stateClass: 'chosen', choices: ['C', 'F', 'G'].map((c) => [c, { kind: 'class', value: `chord-${c.toLowerCase()}-use` }]) };
+    const glow = { type: 'classStyle', target: { kind: 'class', value: 'chosen' }, property: 'background', choices: [['C', 'gold'], ['F', 'lightgreen'], ['G', 'lightblue']] };
     s.pages[0].events = [
-      { id: 'eappsends', else: false, conds: [{ type: 'appSends', target: app, message: 'chordChosen', name: 'Piano chord finder' }], actions: [mark], children: [] },
-      { id: 'eletters1', else: false, conds: [{ type: 'pressedAny', target: 'verse-chord' }], actions: [{ type: 'send', target: app, message: 'showChord', name: 'Piano chord finder' }, copy(mark)], children: [] },
+      { id: 'eappsends', else: false, conds: [{ type: 'appSends', target: app, message: 'chordChosen', name: 'Piano chord finder' }], actions: [glow, mark], children: [] },
+      { id: 'eletters1', else: false, conds: [{ type: 'pressedAny', target: 'verse-chord' }], actions: [{ type: 'send', target: app, message: 'showChord', name: 'Piano chord finder' }, copy(glow), copy(mark)], children: [] },
     ];
     s.customCss = s.customCss.replace(/\.highlight-g[^\n]*/, `.verse-chord { min-width: 2.75rem; padding: .35rem .7rem; border: 0; font: inherit; font-weight: 700; cursor: pointer; }
-.chosen { background: #ffedb0; outline: 2px solid #b17a11; border-radius: 6px; }
+.chosen { background: var(--chosen-background, gold); outline: 2px solid #b17a11; border-radius: 6px; }
 .song-word { padding: .2rem .35rem; }
 @media (min-height: 500px) { .app-part:not(.fills-screen) { position: sticky; top: 0; z-index: 1; padding-bottom: .5rem; background: var(--background); } }`);
     return s;

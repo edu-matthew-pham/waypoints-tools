@@ -1,7 +1,7 @@
 // The same standalone function runs in the trusted host and the exported site.
 // The caller supplies checked rows. Check actual DOM matches again before binding.
 export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}, { host = doc.defaultView, windowOf = el => el.contentWindow } = {}) {
-  const bound = new Map(), listeners = [];
+  const bound = new Map(), listeners = [], styled = new Set();
   const uniqueId = id => {
     const found = Array.from(doc.querySelectorAll('[id]')).filter(el => el.id === id);
     return found.length === 1 ? found[0] : null;
@@ -58,6 +58,14 @@ export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}, { ho
       const app = appWith(action.app), value = action.value === undefined ? binding.value : action.value;
       if (app.ready) app.port.postMessage({ name: action.message, value });
       binding.results.push(app.ready ? 'Sent to ' + action.appName + ': param ' + action.message + ', value ' + value : action.appName + ' isn’t ready yet. Try again in a moment');
+    } else if (action.type === 'classStyle') {
+      const css = action.choices ? action.choices[binding.value] : action.value === undefined ? binding.value : action.value;
+      // Only one plain colour, size or number, never anything that loads a file
+      const plain = css !== undefined && css.length <= 100 && !/[;{}\\]|(var|env|attr|url|src|image|image-set)\s*\(/i.test(css) && doc.defaultView.CSS.supports(action.check, css);
+      if (!plain) { binding.results.push((css === undefined ? 'No ' + action.property + ' for ' + binding.value : css + ' isn’t right for ' + action.property) + ', so nothing changed'); return; }
+      doc.documentElement.style.setProperty(action.variable, css);
+      styled.add(action.variable);
+      binding.results.push('Set class ' + action.className + ' ' + action.property + ' to ' + css);
     } else if (action.type === 'match') {
       const chosen = action.choices.find(c => c.value === binding.value);
       // Any other value matches nothing, so nothing stays marked
@@ -83,9 +91,9 @@ export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}, { ho
     if (row.buttonClass && buttons.length !== row.count) continue;
     if (buttons.some(b => !b || b.tagName !== 'BUTTON' || b.type !== 'button' || !(b.hidden || b.disabled))) continue;
     const button = buttons[0];
-    const actions = row.actions.map(a => a.type === 'send' ? a : a.type === 'match'
+    const actions = row.actions.map(a => a.type === 'send' || a.type === 'classStyle' ? a : a.type === 'match'
       ? { ...a, choices: a.choices.map(c => ({ ...c, nodes: nodesOf(c) })) } : { ...a, nodes: nodesOf(a) });
-    if (actions.some(a => a.type === 'match' ? !a.choices.every(whole) : a.type !== 'send' && !whole(a))) continue;
+    if (actions.some(a => a.type === 'match' ? !a.choices.every(whole) : a.type !== 'send' && a.type !== 'classStyle' && !whole(a))) continue;
     if (actions.some(a => a.type === 'disclosure' && (buttons.length !== 1 || a.nodes[0].tagName !== 'SECTION' || a.nodes[0].contains(button)))) continue;
     if (actions.some(a => a.operation === 'toggle' && a.nodes.some(el => el.classList.contains(a.stateClass) !== a.starting[0]))) continue;
     const binding = { button, buttons, actions, value: '', results: [], times: 0 };
@@ -144,5 +152,5 @@ export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}, { ho
     return true;
   }
   listen(doc, 'keydown', escape);
-  return { apply, escape, bound, dispose: () => { listeners.forEach(remove => remove()); for (const app of apps.values()) if (app.port) app.port.close(); } };
+  return { apply, escape, bound, dispose: () => { listeners.forEach(remove => remove()); for (const v of styled) doc.documentElement.style.removeProperty(v); for (const app of apps.values()) if (app.port) app.port.close(); } };
 }

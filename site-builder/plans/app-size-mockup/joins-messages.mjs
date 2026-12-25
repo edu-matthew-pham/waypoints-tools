@@ -52,7 +52,8 @@ export const SITE_CATALOG = {
     appSends: { label: 'An app sends something', text: '{target} sends {message}', trigger: 'clicked', object: 'target', params: [{ name: 'target', type: 'object' }, { name: 'message', type: 'message' }] },`],
     ['  actions: {\n    disclosure:', `  actions: {
     send: { label: 'Send to an app', text: 'Send {message} = {value} to {target}', params: [], run: (rt, ctx, item) => rt.applyAction(item) },
-    match: { label: 'Change a class to match the value', text: 'Change a class to match the value', params: [], run: (rt, ctx, item) => rt.applyAction(item) },
+    classStyle: { label: 'Set class style', text: 'Set class style', params: [], run: (rt, ctx, item) => rt.applyAction(item) },
+    match: { label: 'Match class', text: 'Match class', params: [], run: (rt, ctx, item) => rt.applyAction(item) },
     disclosure:`],
     ["const actionOK = a => a?.type === 'disclosure'", "const actionOK = a => newActionOK(a) ?? (a?.type === 'disclosure'"],
     ["token(a.stateClass) && (a.name === undefined || key(a.name));", "token(a.stateClass) && (a.name === undefined || key(a.name)));"],
@@ -67,27 +68,35 @@ export const SITE_CATALOG = {
     ['!button.node.props.text.trim()) fail(', '!button.node.props.text.trim())) fail('],
     ["    const actions = row.actions.map(a => {\n", `    const reserved = name => RESERVED_CLASSES.has(name) || project.components?.some(x => x.className === name);
     const actions = row.actions.map(a => {
-      if (a.type === 'send' || a.type === 'match') return readNewAction(project, page, a, c, targetsFor, reserved, fail);
+      if (['send', 'match', 'classStyle'].includes(a.type)) return readNewAction(project, page, a, c, targetsFor, reserved, fail);
       if (a.type === 'disclosure' && start) fail('Show or hide needs one Action button to start it.');\n`],
     ['    return { row, buttonId, actions, errors };', '    return { row, buttonId, start, actions, errors };'],
     ['    add(buttons,r.row.conds[0].target);', '    for (const k of r.start?.keys || [r.row.conds[0].target]) add(buttons, k);'],
-    ["for (const group of map.values()) if (group.size > 1)", "for (const group of map.values()) if (group.size > 1 && !(map === writers && new Set([...group].map(r => JSON.stringify(r.actions.filter(a => a.type === 'match').map(a => [a.stateClass, a.choices])))).size === 1 && [...group].every(r => r.actions.every(a => ['match', 'send'].includes(a.type)))))"],
+    ["for (const group of map.values()) if (group.size > 1)", "for (const group of map.values()) if (group.size > 1 && !(map === writers && new Set([...group].map(r => JSON.stringify(r.actions.filter(a => a.type === 'match').map(a => [a.stateClass, a.choices])))).size === 1 && [...group].every(r => r.actions.every(a => ['match', 'send', 'classStyle'].includes(a.type)))))"],
   ],
   'site-builder/src/core/behaviour-script.js': [
     ['    buttonId: r.buttonId,\n', `    ...(!r.start ? { buttonId: r.buttonId } : r.start.app ? { app: r.start.app, message: r.start.message } : { buttonClass: r.start.buttonClass, count: r.start.count }),\n`],
     ["r.actions.map(a => a.type === 'disclosure'", `r.actions.map(a => a.type === 'send' ? { type: a.type, app: a.app, appName: a.appName, message: a.message, ...(a.value === undefined ? {} : { value: a.value }) }
+      : a.type === 'classStyle' ? { type: a.type, className: a.target.value, property: a.property, variable: a.variable, check: a.check, ...(a.choices ? { choices: Object.fromEntries(a.choices) } : a.value === undefined ? {} : { value: a.value }) }
       : a.type === 'match' ? { type: a.type, stateClass: a.stateClass, choices: a.choices.map(x => ({ value: x.value, ...(x.target.kind === 'class' ? { className: x.target.value } : { htmlId: project.pages.flatMap(p => eligibleParts(p)).find(p => p.node.id === x.target.value)?.node.props.anchor }), count: x.keys.length })) }
       : a.type === 'disclosure'`],
     ["import { resolvePageEvents }", 'import { eligibleParts, resolvePageEvents }'],
     ['Each button runs its actions in order.', 'Each event runs its actions in order.'],
   ],
   'site-builder/src/core/behaviour-draft.js': [
+    ["import { TYPES, titleOf } from './types.js';", `import { TYPES, titleOf } from './types.js';\nimport { STYLES, plainCss } from ${mine('behaviour-part.js')};`],
     ['  let button = node(draft.button);', "  const byButton = !draft.when || draft.when === 'button';\n  let button = byButton ? node(draft.button) : null;"],
     ["  if (draft.button === 'new') {", "  if (byButton && draft.button === 'new') {"],
-    ["target = first.type === 'disclosure' ? node(first.target) :", "target = ['send', 'match'].includes(first.type) ? page.children.find(n => n.id === first.target) : first.type === 'disclosure' ? node(first.target) :"],
+    ["target = first.type === 'disclosure' ? node(first.target) :", "target = ['send', 'match', 'classStyle'].includes(first.type) ? page.children.find(n => n.id === first.target) : first.type === 'disclosure' ? node(first.target) :"],
     ["  if (!button || button.type !== 'actionButton') throw new Error('Pick an Action button.');\n  anchor(button);", "  if (byButton && button?.type !== 'actionButton') throw new Error('Pick an Action button.');\n  if (button) anchor(button);\n  if (draft.when === 'any' && !draft.any) throw new Error('Pick the class your buttons have.');"],
     ["  const actions = draft.actions.map(a => {\n", `  const actions = draft.actions.map(a => {
       if (a.type === 'send') { if (!a.target || !a.message) throw new Error('Pick the app and the param to send.'); return a; }
+      if (a.type === 'classStyle') {
+        if (!a.target.value) throw new Error('Type the class to change.');
+        const choices = a.choices?.filter(([, css]) => css);
+        for (const css of choices ? choices.map((c) => c[1]) : a.value === undefined ? [] : [a.value]) if (!plainCss(css) || !CSS.supports(STYLES[a.property], css)) throw new Error((css || 'An empty value') + ' isn’t right for ' + a.property + '.');
+        return { ...a, ...(choices ? { choices } : {}) };
+      }
       if (a.type === 'match') {
         if (!a.stateClass) throw new Error('Give the class to add to the one that matches.');
         const choices = a.choices.filter(([v, t]) => v && t.value);
@@ -99,11 +108,19 @@ export const SITE_CATALOG = {
     ['button:button.id,insertion', 'button:button?.id,insertion'],
   ],
   'site-builder/src/ui/behaviour.js': [
-    ["import { shows } from '../core/levels.js';", `import { shows } from '../core/levels.js';\nimport { OPERATIONS, actionFull, actionSays, matchFields, sendFields, showAction, showTrigger, startAction, triggerSays, valuesFor, whenOptions } from ${mine('behaviour-editor-part.js')};`],
+    ["import { shows } from '../core/levels.js';", `import { shows } from '../core/levels.js';\nimport { OPERATIONS, actionFull, actionSays, matchFields, sendFields, showAction, showTrigger, startAction, styleFields, triggerSays, valuesFor, whenOptions } from ${mine('behaviour-editor-part.js')};\nimport { checkLook, drawLook, lookChanged, savedCss, withCss } from ${mine('look-table.js')};`],
     ["const actionWords = a => a.type === 'disclosure'", "const actionWords = a => actionSays(a, name) || (a.type === 'disclosure'"],
-    ["chooseField('Action',a.type,", "chooseField('Action',a.type==='match'?'changeClass':a.type,"],
-    ["chooseField('Operation',a.operation,[['add','Add'],['remove','Remove'],['toggle','Toggle']],v=>{a.operation=v;refreshNote();})", "chooseField('Operation',a.operation,OPERATIONS,operate)"],
-    ["    const changeType=", "    const operate=v=>{const now=draft.actions[active];if(v==='match'&&now.type!=='match')draft.actions[active]={...initialAction('match'),...(now.stateClass?{stateClass:now.stateClass}:{})};else if(v!=='match'){if(now.type==='match')draft.actions[active]={...initialAction('changeClass'),stateClass:now.stateClass};draft.actions[active].operation=v;}draw();};\n    const changeType="],
+    ["cssHints=h('div',{class:'hint'})", "cssHints=h('div',{class:'hint'}), look=h('div',{class:'look'})"],
+    ["    const related=a.stateClass?[", "    drawLook(look,draft,a.stateClass);\n    const related=a.stateClass?["],
+    ["inputField('State class',a.stateClass,v=>a.stateClass=v),", "inputField('State class',a.stateClass,v=>a.stateClass=v),look,h('h4',{},'2. Set the class on its target'),"],
+    ["finish(true); selected=prepared.row.id;", "checkLook(draft); const css=savedCss(draft); finish(true); selected=prepared.row.id;"],
+    ["page().events=prepared.page.events;}", "page().events=prepared.page.events;if(lookChanged(draft))state.project.customCss=css;}"],
+    ["const prepared=prepareEvent(state.project,origin,draft);\n      checkLook", "const prepared=prepareEvent(withCss(state.project,draft),origin,draft);\n      checkLook"],
+    ["const prepared=prepareEvent(state.project,origin,draft);\n      note", "const prepared=prepareEvent(withCss(state.project,draft),origin,draft);\n      note"],
+    ["chooseField('Action',a.type,", "chooseField('Action',a.type==='changeClass'?a.operation:a.type,"],
+    ["...options.map(([v,t])=>h('option',{value:v},t)));\n    select", "...options.map(([v,t])=>Array.isArray(t)?h('optgroup',{label:v},...t.map(([v,t])=>h('option',{value:v},t))):h('option',{value:v},t)));\n    select"],
+    ["chooseField('Operation',a.operation,[['add','Add'],['remove','Remove'],['toggle','Toggle']],v=>{a.operation=v;refreshNote();})", "null"],
+    ["const changeType=type=>{draft.actions[active]=initialAction(type); draw();};", "const changeType=v=>{const now=draft.actions[active],keep=now.stateClass?{stateClass:now.stateClass}:{};if(!OPERATIONS.some(([o])=>o===v))draft.actions[active]=initialAction(v);else if(v==='match')draft.actions[active]={...initialAction(v),...keep};else draft.actions[active]={...(now.type==='changeClass'?now:{...initialAction('changeClass'),...keep}),operation:v};draw();};"],
     // Today's own events say .name, so they change with the new ones
     ["' .'+a.stateClass+' on '+(a.target.kind==='class' ? '.'+a.target.value", "' class '+a.stateClass+' on '+(a.target.kind==='class' ? 'class '+a.target.value"],
     ["[c,'.'+c+' ('+ns.length+' parts)']", "[c,c+' ('+ns.length+' parts)']"],
@@ -124,11 +141,11 @@ export const SITE_CATALOG = {
       draft.when!=='button' ? null : buttons.length ?`],
     ["chooseField('When Action button',", "chooseField('Which Action button',"],
     ["      draft.button==='new'?inputField", "      draft.when==='button'&&draft.button==='new'?inputField"],
-    ["[['disclosure','Show or hide a section'],['changeClass','Change a class']]", "[...(draft.when==='button'?[['disclosure','Show or hide a section']]:[]),['changeClass','Change a class'],...(whenOptions().sendable?[['send','Send to an app']]:[])]"],
-    ["        a.type==='disclosure'?h('div',{},targetField()", "        a.type==='send'?sendFields(a,draft,chooseField,inputField,draw):a.type==='match'?matchFields(a,valuesFor(draft,groupsHere),groupsHere,targetChoices('changeClass'),chooseField,inputField,draw,cssHints,operate):a.type==='disclosure'?h('div',{},targetField()"],
+    ["[['disclosure','Show or hide a section'],['changeClass','Change a class']]", "[...(draft.when==='button'?[['disclosure','Show or hide a section']]:[]),['Classes',[...OPERATIONS,['classStyle','Set class style']]],...(whenOptions().sendable?[['send','Send to an app']]:[])]"],
+    ["        a.type==='disclosure'?h('div',{},targetField()", "        a.type==='classStyle'?styleFields(a,draft,valuesFor(draft,groupsHere),chooseField,inputField,draw,look):a.type==='send'?sendFields(a,draft,chooseField,inputField,draw):a.type==='match'?matchFields(a,valuesFor(draft,groupsHere),groupsHere,targetChoices('changeClass'),chooseField,inputField,draw,look):a.type==='disclosure'?h('div',{},targetField()"],
     ["button(actionWords(a),()=>edit(j)", "button(showAction(a),()=>edit(j)"],
     ["': '+actionWords(a)}", "': '+(actionFull(a)||actionWords(a))}"],
-    ["if(a?.type!=='changeClass')return;", "if(!['changeClass','match'].includes(a?.type))return;"],
+    ["if(a?.type!=='changeClass')return;", "if(a?.type==='classStyle')drawLook(look,draft,a.target.value);\n    if(!['changeClass','match'].includes(a?.type))return;"],
     ["button('+ Action',()=>{draft.actions.push(initialAction('disclosure'))", "button('+ Action',()=>{draft.actions.push(initialAction(draft.when==='button'?'disclosure':'match'))"],
   ],
   'site-builder/src/ui/preview.js': [
