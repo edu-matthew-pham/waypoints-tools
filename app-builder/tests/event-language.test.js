@@ -2,10 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CONDITIONS, ACTIONS } from '../src/core/catalog.js';
+import { ACTIONS, CATALOG, CONDITIONS } from '../src/core/catalog.js';
 import { EXAMPLES, EXAMPLE_SCREENS } from '../src/core/block-examples.js';
 import { eventText, lineText } from '../src/core/event-text.js';
 import { applyFixes, matchLine, nameKinds, readEventText } from '../src/core/event-text-read.js';
+import { Runtime } from '../src/core/runtime.js';
+import { sheetText } from '../src/core/sheet-text.js';
+import { validateSheet } from '../../event-core/events.js';
 import { checkProject } from '../src/core/project.js';
 import { DICTIONARY, VERBS, wordsFor } from '../../event-core/dictionary.js';
 import { checkSlots, formulaOf, valueOf } from '../../event-core/slots.js';
@@ -145,8 +148,108 @@ test('App Builder’s examples in LANGUAGE.md read, and come back the same', () 
   assert.deepEqual(app.errors, []);
   const names = nameKinds(app.project, { screen: app.project.screens[0] });
   for (const [kind, line] of lines) {
+    if (/^Once while | where /.test(line)) { // words around whole checks: a heading's, not one block's
+      const doc = readEventText(`# App A\n- variable score = 0\n- variable lives = 3\n- table Songs: title, length (number), artist\n# Screen Home\n## ${line}\n`);
+      assert.deepEqual([doc.errors, doc.notes], [[], []], line);
+      assert.ok(eventText(doc.project).includes(`## ${line}\n`), line);
+      continue;
+    }
     const r = matchLine(kind, line, names);
     assert.ok(!r.error && !r.old, `${line}: ${r.error ?? 'an older form'}`);
     assert.equal(lineText(kind, r.item, app.project.screens), line);
   }
+});
+
+test('Once while goes in front of the checks, and the older line still reads', () => {
+  const app = (head) => `# App A\n- event text: 3\n- variable score = 0\n- variable lives = 3\n\n# Screen Home\n- Msg: text "Hi"\n\n${head}\n- Msg.text = "Yes"\n`;
+  const conds = (head) => { const r = readEventText(app(head)); assert.deepEqual(r.errors, [], head); return { r, types: r.project.screens[0].events.at(-1).conds.map((c) => c.type) }; };
+  for (const [head, types] of [
+    ['## Once while score >= 10', ['compareVar', 'triggerOnce']],
+    ['## Once while score >= 10 and lives > 0', ['compareVar', 'compareVar', 'triggerOnce']],
+    ['## Once while true', ['triggerOnce']],
+    ['## score == 1\n### Once while lives > 0', ['compareVar']],
+  ]) {
+    const got = conds(head);
+    assert.deepEqual(got.types, types, head);
+    assert.deepEqual(got.r.notes, [], head);
+    assert.ok(eventText(got.r.project).includes(head), head);
+  }
+  const sub = conds('## score == 1\n- score = 2\n### Else if Once while lives > 0'.replace('### Else if', '### lives == 9\n### Else if'));
+  assert.match(eventText(sub.r.project), /### Else if Once while lives > 0/);
+
+  // the line before 26 Dec 2026: read, with one fix that puts the other old forms right too
+  const old = '## score ≥ 10 and lives > 0 and Once while true', was = conds(old);
+  assert.deepEqual(was.types, ['compareVar', 'compareVar', 'triggerOnce']);
+  const fixed = applyFixes(app(old), was.r.notes);
+  assert.ok(fixed.includes('## Once while score >= 10 and lives > 0\n'), fixed);
+  assert.deepEqual(readEventText(fixed).notes, []);
+
+  // with "or" it's refused, and as an action it says to make it a heading
+  assert.match(readEventText(app('## Once while score >= 10 or lives > 0')).errors[0].message, /doesn't work with "or"/);
+  assert.match(readEventText(app('## score == 1\n- Once while lives > 0')).errors[0].message, /### Once while lives > 0/);
+});
+
+const LOOPS = (head) => `# App A
+- event text: 3
+- variable hits = ""
+- variable go = 1
+- table Songs: title, length (number)
+
+  | title | length |
+  |---|---|
+  | A | 1 |
+  | B | 5 |
+  | C | 9 |
+
+# Screen Home
+- Msg: text "Hi"
+- Save: button "Save"
+
+## Save clicked
+- hits = ""
+${head}
+- hits = "{hits}{row.title}"
+`;
+test('A loop’s checks go after where, with and or or, and only the rows that pass run', () => {
+  const run = (head) => {
+    const r = readEventText(LOOPS(head));
+    assert.deepEqual(r.errors, [], head);
+    const rt = new Runtime(r.project);
+    rt.start(); rt.click(rt.instancesOf('Save')[0].id);
+    assert.deepEqual(rt.errors, [], head);
+    return { r, hits: rt.globals.get('hits') };
+  };
+  for (const [head, hits] of [
+    ['### For each row in Songs', 'ABC'],
+    ['### For each row in Songs where row.length > 3', 'BC'],
+    ['### For each row in Songs where row.length > 3 and row.length < 9', 'B'],
+    ['### For each row in Songs where row.length < 3 or row.title == "C"', 'AC'],
+    ['### For each row in Songs where row.title == "a where b" or row.title == "B"', 'B'],
+    ['### go == 1 and For each row in Songs where row.length > 3', 'BC'],
+    ['### go == 2\n- go = 3\n### Else if For each row in Songs where row.length > 3', 'BC'],
+  ]) {
+    const got = run(head);
+    assert.equal(got.hits, hits, head);
+    assert.deepEqual(got.r.notes, [], head);
+    assert.ok(eventText(got.r.project).includes(head), eventText(got.r.project));
+    assert.deepEqual(validateSheet(CATALOG, got.r.project.screens[0].events), [], head);
+  }
+  // the older line, alone and with the other older forms
+  for (const [old, now] of [
+    ['### For each row in Songs and row.length > 3', '### For each row in Songs where row.length > 3'],
+    ['### For each row in Songs and row.length ≥ 5 and row.length < 9', '### For each row in Songs where row.length >= 5 and row.length < 9'],
+  ]) {
+    const { r } = run(old), fixed = applyFixes(LOOPS(old), r.notes);
+    assert.ok(fixed.includes(now + '\n'), fixed);
+    assert.deepEqual(readEventText(fixed).notes, []);
+  }
+  // what can't be written, with what to do instead
+  for (const [head, says] of [
+    ['### For each row in Songs or row.length > 3', /after where/],
+    ['### go == 1 where go < 3', /where goes after a loop/],
+    ['### For each row in Songs where go == 1 where go < 3', /where once/],
+    ['### go == 1 and For each row in Songs where go == 1 or go == 2', /loop goes first/],
+  ]) assert.match(readEventText(LOOPS(head)).errors[0]?.message ?? '', says, head);
+  // the English line the lesson checks read
+  assert.match(sheetText(run('### For each row in Songs where row.length < 3 or row.title == "C"').r.project), /when For each row in table Songs where when Compare row\.length < 3 or when /);
 });

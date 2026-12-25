@@ -22,7 +22,7 @@
 //         · The screen is Details · The background is dark|light · Star has 3 copies
 // The prototype's standalone form (# Test name / ## Steps / ## Expect) is read too.
 import { Runtime } from '../core/runtime.js';
-import { itemText, sheetText } from '../core/sheet-text.js';
+import { itemText, joinWhens, sheetText } from '../core/sheet-text.js';
 import { functionsOf } from '../core/functions.js';
 import { allScreensEvents } from '../core/shared.js';
 import { matchLine, nameKinds } from '../core/event-text-read.js';
@@ -147,7 +147,7 @@ export function eventLabels(project, roots = new Map()) {
     let prev = null;
     for (const ev of evs || []) {
       if (ev.comment != null) continue;
-      const conds = (ev.conds || []).map((c) => 'when ' + itemText('cond', c, screens)).join(ev.or ? ' or ' : ' and ');
+      const conds = joinWhens(ev, (ev.conds || []).map((c) => 'when ' + itemText('cond', c, screens)));
       const otherwise = prev ? `else (not ${prev})` : 'else'; // an Else says what it's the else of
       const here = [...(ev.else ? [otherwise] : []), ...(conds ? [conds] : [])].join(' and ') || 'always';
       if (!ev.else) prev = conds || 'always';

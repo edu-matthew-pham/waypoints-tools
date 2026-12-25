@@ -119,10 +119,10 @@ test('whole-event OR blocks: runtime, picking union, Event Text round-trip, and 
   // validateSheet bans triggers/loops/triggerOnce in OR events
   const warns = validateSheet([
     { id: 'e1', or: true, conds: [{ type: 'onStart' }, { type: 'compareVar', var: 'a', op: '=', value: '1' }], actions: [], children: [] },
-    { id: 'e2', or: true, conds: [{ type: 'repeat', count: '3' }, { type: 'compareVar', var: 'a', op: '=', value: '1' }], actions: [], children: [] },
+    { id: 'e2', or: true, conds: [{ type: 'compareVar', var: 'a', op: '=', value: '1' }, { type: 'repeat', count: '3' }], actions: [], children: [] },
   ]);
   assert.ok(warns.some((w) => /OR event can't contain a trigger/.test(w.message)));
-  assert.ok(warns.some((w) => /OR event can't contain a loop/.test(w.message)));
+  assert.ok(warns.some((w) => /In an OR event a loop .* has to come first/.test(w.message)));
 });
 
 test('mixed and/or with parentheses inside if() expressions (precedence, grouping, short-circuit)', () => {

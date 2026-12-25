@@ -33,7 +33,7 @@ import { allObjectsScreen } from './shared.js';
 import { EVENT_TEXT_NUMBER, lineText } from './event-text.js';
 import { giveHeights } from './layout.js';
 import { POSITIONS_FROM } from './count-from-0.js';
-import { compile, fits } from '../../../event-core/event-text.js';
+import { compile, fits, headWords, isLoopLine, ONCE, ONCE_ALONE, takeOnce } from '../../../event-core/event-text.js';
 
 const NAME = /^[A-Za-z_]\w*$/;
 const QUOTE_CHARS = new Set(['"', '“', '”']);
@@ -325,7 +325,7 @@ function sayInstead(text, names, depth = 1) {
   const filter = text.match(/^Filter\s+\w+\s*(?::|\sby\s)\s*([A-Za-z_]\w*)\s*(?:==|!=|[<>]=?|contains\b)/i);
   if (filter && Object.values(names.scope.tableFields).some((fields) => fields.includes(filter[1]))) return `Put the column's name in quotes: "${filter[1]}"`;
   const sets = /[^=!<>]=[^=]/.test(text.replace(/"[^"]*"/g, '""')); // a = b sets something, however like a condition it reads
-  if (!sets && !matchLine('cond', text, names).error) return `Write this as ${'#'.repeat(depth + 2)} ${text}, without the -. ${because}`;
+  if (!sets && !matchLine('cond', splitTop(takeOnce(text).rest, ' where ')[0], names).error) return `Write this as ${'#'.repeat(depth + 2)} ${text}, without the -. ${because}`;
   return null;
 }
 
@@ -709,23 +709,44 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
       else if (/^else if\s+/i.test(words)) { ev.else = true; condText = words.replace(/^else if\s+/i, ''); }
       else if (/^always$/i.test(words)) condText = '';
       else if (words === '') { err(`Write the event's conditions after the #, or Always`); }
+      const { once, rest } = takeOnce(condText); // Once while score >= 10
+      condText = rest;
       const siblings = depth === 0 ? top : stack[depth - 1].children;
       if (ev.else && !siblings.some((row) => row.comment == null)) err(`Else needs an event above it at the same level`);
       const ctx = loopContext(stack.slice(0, depth));
-      const orParts = condText ? splitTop(condText, ' or ') : [];
-      const andParts = condText ? splitTop(condText, ' and ') : [];
+      const wheres = condText ? splitTop(condText, ' where ') : []; // For each row in Songs where row.length > 3
+      const before = wheres.length > 1 ? splitTop(wheres[0], ' and ').map((x) => x.trim()) : [];
+      if (wheres.length > 2) err('Use where once in an event heading, and join the checks after it with and, or with or.');
+      else if (before.length && !isLoopLine(before.at(-1))) err('where goes after a loop, like For each row in Songs where row.length > 3. For a check on its own, leave where out.');
+      const checks = wheres.length > 1 ? wheres.slice(1).join(' and ') : condText;
+      const orParts = checks ? splitTop(checks, ' or ') : [];
+      const andParts = checks ? splitTop(checks, ' and ') : [];
       if (orParts.length > 1 && andParts.length > 1) {
         err('Don\u2019t mix "and" and "or" in one event heading — use a sub-event instead.');
       }
       const isOr = orParts.length > 1 && andParts.length <= 1;
       if (isOr) ev.or = true;
-      const condParts = (isOr ? orParts : andParts).map((x) => x.trim()).filter(Boolean);
+      if (isOr && once) err(`${ONCE} doesn't work with "or". Write an event for each check.`);
+      if (isOr && before.length > 1) err('With "or" after where, the loop goes first on the line. Put what comes before it in the event above.');
+      if (isOr && !before.length && orParts.some((x) => isLoopLine(x.trim()))) err('A loop isn\u2019t a check, so it can\u2019t be joined with "or". Write its checks after where, like For each row in Songs where row.length > 3 or row.length < 1.');
+      const condParts = [...before, ...(isOr ? orParts : andParts)].map((x) => x.trim()).filter(Boolean);
+      const lineNotes = [], now = [];
       for (const c of condParts) {
         const r = readLine('cond', c, names, ctx);
         if (r.error) { res.errors.push({ line: l.n, text: l.text, message: (condParts.length > 1 ? `${c}: ${r.error}` : r.error) + (depth === 0 && /^I can't read this as a condition/.test(r.error) ? ' If it\'s a note, start it with // in place of ##.' : '') }); continue; }
         ev.conds.push(r.item);
-        for (const n of r.notes) res.notes.push({ line: l.n, text: l.text, message: n, ...(r.fixed ? { fix: l.text.replace(c, r.fixed) } : {}) });
+        now.push(r.fixed ?? c);
+        for (const n of r.notes) lineNotes.push({ line: l.n, text: l.text, message: n, ...(r.fixed ? { fix: l.text.replace(c, r.fixed) } : {}) });
       }
+      if (once) ev.conds.push({ type: 'triggerOnce' });
+      // the older lines: "score >= 10 and Once while true", "For each row in Songs and row.length > 3"
+      const allRead = now.length === condParts.length, oldOnce = !isOr && !once && now.length > 1 && now.at(-1) === ONCE_ALONE;
+      const oldLoop = !isOr && !before.length && now.slice(0, oldOnce ? -2 : -1).some(isLoopLine);
+      if (allRead && (oldOnce || oldLoop)) {
+        const lead = l.text.slice(0, l.text.lastIndexOf(condText));
+        lineNotes.unshift({ line: l.n, text: l.text, message: oldLoop ? 'A loop\u2019s checks now go after where.' : `${ONCE} now goes in front of the check.`, fix: `${lead}${headWords(now)}` }); // first, with the other fixes in it
+      }
+      res.notes.push(...lineNotes);
       siblings.push(ev);
       stack.length = depth;
       stack[depth] = ev;

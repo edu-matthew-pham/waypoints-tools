@@ -10,7 +10,7 @@
 // are planned again once it exists, so every selector can name a real event by its id (a new event is the selected
 // one while it's being made).
 import { entryFor } from '../core/catalog.js';
-import { itemText } from '../core/sheet-text.js';
+import { itemText, joinWhens } from '../core/sheet-text.js';
 import { functionsOf } from '../core/functions.js';
 import { allScreensEvents } from '../core/shared.js';
 
@@ -23,7 +23,7 @@ const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 function* walkAll(project) {
   const screens = project.screens || [];
   const here = (ev) => {
-    const conds = (ev.conds || []).map((c) => 'when ' + itemText('cond', c, screens)).join(ev.or ? ' or ' : ' and ');
+    const conds = joinWhens(ev, (ev.conds || []).map((c) => 'when ' + itemText('cond', c, screens)));
     return [...(ev.else ? ['else'] : []), ...(conds ? [conds] : [])].join(' and ') || 'always';
   };
   function* walk(list, parents, path, home) {

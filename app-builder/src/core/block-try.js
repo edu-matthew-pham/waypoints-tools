@@ -245,6 +245,7 @@ export function tryApp(kind, example) {
 // Else and Else if aren't blocks (an event's Else button adds them), so they aren't in the catalog; the guide shows
 // them as entries of their own in Make decisions, with these Try it apps: press +10 and watch which event runs.
 // type 'else': two ways (Goal reached / Keep going); 'elseIf': three (Goal reached / Nearly there / Keep going).
+export const ONCE_CHECK = { type: 'compareVar', var: 'Minutes', op: '≥', value: 'Goal' }; // the check Trigger once's example goes with
 export const ELSE_CHECK = { type: 'compareVar', var: 'Minutes', op: '≥', value: '20' }; // the Else if example's own check
 export function tryElse(type) {
   const goal = { type: 'compareVar', var: 'Minutes', op: '≥', value: '30' };

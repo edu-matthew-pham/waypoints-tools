@@ -30,7 +30,7 @@ Suggestions, in order.
 | Evaluate expression, Test regex, Is value type, Is NaN | `contains(…)` and other functions for the common cases | Another way |
 | Every tick, Every X seconds | `Every tick`, `Every 2 seconds` | Covered |
 | Compare time | `After 2 seconds`, or `minutesBetween` | Another way |
-| Else, Trigger once while true | `Else`, `Else if`, `Once while true` | Covered |
+| Else, Trigger once while true | `Else`, `Else if`, `Once while score >= 10` | Covered |
 | For each, Repeat | `For each row in Songs`, `Repeat 3 times` | Covered |
 | For each (ordered) | `Sort` first | Another way |
 | While | A check that runs every tick | Another way |

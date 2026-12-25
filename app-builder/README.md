@@ -358,7 +358,7 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 | Enter is pressed in Name / A photo is taken with Cam / Mic finishes a recording | `Name submitted` / `Cam.photo taken` / `Mic.recording finished` |
 | Sim sends period / Cheer finishes playing / An item in Results is clicked | `Sim sends param period` / `Cheer finished` / `Results.item clicked` |
 | Key Space is pressed, released, held down | `Key Space pressed`, `released`, `held` |
-| Every 2 seconds / After 2 seconds / Every tick / Trigger once while true | `Every 2 seconds` / `After 2 seconds` / `Every tick` / `Once while true` |
+| Every 2 seconds / After 2 seconds / Every tick / Trigger once while true | `Every 2 seconds` / `After 2 seconds` / `Every tick` / `Once while score >= 10` (the condition goes in front of the checks it changes) |
 | For each row in table Songs / item in list Journal / Repeat 3 times | `For each row in Songs` / `For each item in Journal` / `Repeat 3 times` |
 | List Journal contains "x" / Compare 5 > Total | `Journal contains "x"` / `5 > Total` |
 | Variable Minutes ≥ Goal / Msg text = "" / Chore: done = 1 | `Minutes >= Goal` / `Msg.text == ""` / `Chore.done == 1` |
@@ -911,7 +911,7 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
-**2.16.0 (26 Dec 2026):** one event language for App Builder and Site Builder, written down in `../event-core/LANGUAGE.md`. 24 lines of event text are reworded so every line has the same few shapes: `Results.item clicked`, `Name submitted`, `Send to Sim: param period = 2`, `Filter Results by "artist" == "Bach"`, `Sort Songs by length: order = "down"`. **The older lines still read,** with a note, and **Fix these** updates them. Text starts with `- event text: 3`. A web page param's values are in quotes. A line that could mean two things with the same name is now an error. The two Embed blocks show a param and a value. Saved apps, play links, and the words lesson checks read don't change.
+**2.16.0 (26 Dec 2026):** one event language for App Builder and Site Builder, written down in `../event-core/LANGUAGE.md`. 24 lines of event text are reworded so every line has the same few shapes: `Results.item clicked`, `Name submitted`, `Send to Sim: param period = 2`, `Filter Results by "artist" == "Bach"`, `Sort Songs by length: order = "down"`. **Trigger once while true** is written in front of its check, `## Once while score >= 10`, so `and` only joins real checks. A loop's checks go after `where`, `### For each row in Songs where row.length > 3`, and can now be joined with `or`. **The older lines still read,** with a note, and **Fix these** updates them. Text starts with `- event text: 3`. A web page param's values are in quotes. A line that could mean two things with the same name is now an error. The two Embed blocks show a param and a value. Saved apps, play links, and the words lesson checks read don't change.
 
 **2.15.0 (25 Dec 2026):** when the page round an app makes it full screen (Site Builder's **Let visitors open it full screen**), the app grows to fit and passes Escape back to the page. It uses a private channel, as messages do (`followScreen` in `src/core/web-page.js`), and works for an app with no messages. Nothing changes in an app by itself.
 

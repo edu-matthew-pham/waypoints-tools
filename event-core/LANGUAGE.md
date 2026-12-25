@@ -32,13 +32,15 @@
 |---|---|---|
 | **1. Something happens** | `## [kind] name trigger [param name]` | `## save clicked` · `## class letter clicked` · `## Key Space pressed` · `## piano sends param chordChosen` |
 | **2. A check** | `## value operator value` | `## score > 3` · `## Star.x == 40` · `## Scores contains 3` |
-| **3. Timing and loops** | One of a fixed list | `## Every 2 seconds` · `## After 2 seconds` · `## For each row in Songs` · `## Repeat 3 times` · `## Every tick` · `## Once while true` |
+| **3. Timing and loops** | One of a fixed list | `## Every 2 seconds` · `## After 2 seconds` · `## For each row in Songs` · `## Repeat 3 times` · `## Every tick` · `## Once while score >= 10` |
 | **4. Change a value** | `- [kind] name[.property] = value` (or `+=`, `-=`) | `- score += 1` · `- Star.colour = "gold"` · `- class chosen.background = "gold"` |
 | **5. A command** | `- Verb …`, in one of [five types](#the-five-types-of-command) | `- Show menu` · `- Add class highlight to class beginner` · `- Send to Roll: param pos = 5` |
 | **6. Run a function** | `- Name(name = value)` | `- ChooseChord(name = "C")` |
 
 **Events**
 - A thing **does** something (shape 1), or a value **is compared** (shape 2). A comparison needs no trigger word, as the operator says it's a check. Checks can be joined, all with `and` or all with `or`.
+- **`and` and `or` only join checks.** Words that change how the checks run go in front of them: `## Once while score >= 10 and lives > 0`. `Once while` covers every check on the line, and doesn't go with `or`.
+- **A loop's own checks go after `where`,** as in SQL: `### For each row in Songs where row.length > 3 or row.artist == "Bach"`. It means only the rows that pass, and either `and` or `or` can join them. A loop reads best on a line of its own, under the event that starts it.
 - A part of a thing goes after a dot, so the name stays one word: `Tabs.tab changed`.
 
 **Actions**
@@ -83,7 +85,8 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | | `Every tick` | Each time the app checks its events |
 | | `For each` | One turn for each row or item |
 | | `Repeat` | This many turns |
-| **A check with fixed words** | `Once while true` | True only at the moment the checks before it become true, so the event runs once. It can run again after they stop being true. It goes last, and a trigger never needs it |
+| | `where` | Only the turns that pass the checks after it |
+| **How the checks run** | `Once while` | One time for each stretch that the checks after it are true. It can run again once they've stopped being true. A trigger never needs it |
 | **Choosing** | `Else` `Else if` | When the event before it didn't run |
 | | `Always` | An event with no check of its own |
 | | `and` `or` | All the checks, or any one of them |
@@ -185,8 +188,8 @@ The lines in the dictionary can also be plain JSON with named slots: `event` or 
 | **A message arrives** | `## piano sends param chordChosen` | Our own | Scratch has `when I receive`, and _hyperscript `on doIt(answer)`. Ours also says who sent it |
 | **Compare** | `score == 40`, `!=`, `<`, `>=` | Adopted | JavaScript, Python and OCR. Scratch and Quorum use one `=`, which we keep for setting |
 | **Contains** | `Scores contains 3` | Adopted | Scratch's list block, without its question mark |
-| **Else, sub-events, once while true, every tick** | `### Else`, `### Else if score > 1`, `## Once while true` | Adopted | Construct's event sheets, where the third is `Trigger once while true`. Sub-events carry on with the copies their parent picked, as in Construct |
-| **Repeat and for each** | `Repeat 3 times`, `For each row in Songs` | Adopted | Quorum and _hyperscript's `repeat 3 times`, and Scratch's `for each … in …` |
+| **Else, sub-events, once while, every tick** | `### Else`, `### Else if score > 1`, `## Once while score >= 10` | Adopted | Construct's event sheets, where the third is a condition of its own, `Trigger once while true`. Ours puts the check in place of `true`. Sub-events carry on with the copies their parent picked, as in Construct |
+| **Repeat and for each** | `Repeat 3 times`, `For each row in Songs` | Adopted | Quorum and _hyperscript's `repeat 3 times`, and Scratch's `for each … in …`. Its checks go after `where`, as SQL and _hyperscript filter rows |
 | **Timers** | `Every 2 seconds`, `After 2 seconds` | Aligned | Construct has `Every X seconds`. `After` is our own: most of the others pause with `wait` |
 | **Set and change a value** | `score = 5`, `score += 1` | Adopted | JavaScript and Python. Scratch says `set … to` and `change … by` |
 | **A thing's property** | `Star.x`, `Songs[0].title` | Adopted | JavaScript's dots and brackets |

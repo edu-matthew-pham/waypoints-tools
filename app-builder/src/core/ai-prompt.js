@@ -6,8 +6,10 @@ import { CONDITIONS, ACTIONS } from './catalog.js';
 import { EXTENSIONS, EXTENSION_KINDS, EXTENSION_CONDS, EXTENSION_ACTS } from './extensions.js';
 import { EVENT_TEXT_NUMBER, EVENT_TEXT_VERSION, eventText } from './event-text.js';
 import { DEVICES, THEMES } from './project.js';
+import { ONCE } from '../../../event-core/event-text.js';
 
 function sampleTemplate(entry) {
+  if (entry.once) return `${ONCE} {check} (in front of a check, such as \`## ${ONCE} score >= 10\`: runs once each time it becomes true)`;
   return (entry.text ?? entry.label)
     .replace(/\{op\}/g, '==')
     .replace(/\{show\}/g, 'Show')
@@ -83,7 +85,7 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     '- Object property booleans use `yes` / `no` (`hidden: yes`, `scroll: yes`, `fill: yes`, `border: yes`); event/expression booleans use `true` / `false` (`Dark = true`, `Toggle.on == true`). Screen names in `Go to Home` are unquoted.',
     '- `Toggle.on` can only be set to literal `true` or `false` (not a variable — use `### var == true` / `### Else`). Tables, Lists, Cards, and Charts bound with `shows: TableName` update automatically whenever the data changes (never assign `Table.shows = ...`; to show different things, use one table and Filter, or show one list and change what is in it).',
     '- What people type is text, even digits. Turn it into a number before any maths or comparing: `float(PriceIn.text) * 2`, `int(AgeIn.text) >= 12`. `+` only adds numbers: put values into words with `{...}`, never `"Total: " + total`.',
-    '- Loops (`For each row in Tasks`, `For each item in Names`, `Repeat 3 times`) are headings (`### For each row in Tasks`), never `- ` lines. Inside one, use `row` or `item`, and `index`. What happens after the loop needs its own heading at the same level, such as `### Always`. There is no `If` action either: a condition is always a heading, such as `#### row.done == "yes"`.',
+    '- Loops (`For each row in Tasks`, `For each item in Names`, `Repeat 3 times`) are headings (`### For each row in Tasks`), never `- ` lines. A loop\'s own checks go after `where`, joined with `and` or `or`: `### For each row in Tasks where row.done == "no"`. Inside one, use `row` or `item`, and `index`. What happens after the loop needs its own heading at the same level, such as `### Always`. There is no `If` action either: a condition is always a heading, such as `#### row.done == "yes"`.',
     '- Filters on different columns work together, and each stays until its own column is cleared. Choosing All clears only that one: `Filter TaskCards by "priority" == ""`. A search needs no check for an empty box: `Filter TaskCards by "title" contains FindIn.text` shows everything when it is empty.',
     '- If people choose something in a list or cards before pressing a button, write its `.item clicked` event: remember its place in a variable there, and use that in the button\'s event. Every button must do what it says.',
     '- When an object shows a table, `TaskCards.clickedItem` is the whole row: use one column, `TaskCards.clickedItem.title`. When it shows a list, `clickedItem` is the item itself. To change, remove or remember the clicked row, use its place in the table: `indexOf(Tasks, TaskCards.clickedItem)`. `TaskCards.clickedIndex` counts only the rows showing, so it is wrong once the list is filtered (plain `index` is only for loops).',

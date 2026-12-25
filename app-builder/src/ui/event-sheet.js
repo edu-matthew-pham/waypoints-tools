@@ -243,7 +243,7 @@ export class EventSheet extends HTMLElement {
     const conds = h('div', { class: 'ev-conds' });
     if (ev.else) conds.append(h('div', { class: 'badge' }, 'Else'));
     ev.conds.forEach((c, ci) => {
-      if (ev.or && ci > 0) conds.append(h('div', { class: 'es-or' }, 'or'));
+      if (ev.or && ci > 0) conds.append(h('div', { class: 'es-or' }, ci === 1 && CONDITIONS[ev.conds[0].type]?.loop ? 'where' : 'or'));
       conds.append(this._item('cond', ev, ev.conds, c, ci));
     });
     if (showAdd) conds.append(this._addBtn('cond', ev, depth));
@@ -299,7 +299,7 @@ export class EventSheet extends HTMLElement {
   // guided "..." menu, opened from the button
   _eventMenu(btn, list, i, ev, at) {
     const r = btn?.getBoundingClientRect();
-    const canOr = ev.or || ((ev.conds || []).length >= 2 && !(ev.conds || []).some((c) => CONDITIONS[c.type]?.trigger || CONDITIONS[c.type]?.loop || CONDITIONS[c.type]?.once));
+    const canOr = ev.or || ((ev.conds || []).length >= (CONDITIONS[ev.conds?.[0]?.type]?.loop ? 3 : 2) && !(ev.conds || []).some((c, ci) => CONDITIONS[c.type]?.trigger || (ci > 0 && CONDITIONS[c.type]?.loop) || CONDITIONS[c.type]?.once));
     openMenu({
       x: at ? at.x : r.right - 200, y: at ? at.y : r.bottom + 4, returnFocus: btn,
       items: [

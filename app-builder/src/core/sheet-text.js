@@ -54,6 +54,13 @@ function paramWords(prm, v, screens) {
   return String(v);
 }
 
+// An event's conditions, each "when …", as one line. After "or", a loop's checks start with where: the loop isn't one of them.
+export function joinWhens(ev, whens) {
+  if (!ev.or) return whens.join(' and ');
+  if (entryFor('cond', ev.conds[0]?.type)?.loop && whens.length > 1) return `${whens[0]} where ${whens.slice(1).join(' or ')}`;
+  return whens.join(' or ');
+}
+
 export function sheetText(project) {
   const out = [];
   const val = (v) => JSON.stringify(v);
@@ -69,7 +76,7 @@ export function sheetText(project) {
     for (const ev of events || []) {
       if (ev.comment != null) continue;
       const conds = (ev.conds || []).map((c) => 'when ' + itemText('cond', c, project.screens));
-      const condPart = conds.join(ev.or ? ' or ' : ' and ');
+      const condPart = joinWhens(ev, conds);
       const here = [...(ev.else ? ['else'] : []), ...(condPart ? [condPart] : [])].join(' and ') || 'always';
       const full = [...path, here];
       const acts = (ev.actions || []).map((a) => itemText('act', a, project.screens)).join('; ');
