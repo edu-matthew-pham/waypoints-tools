@@ -93,4 +93,4 @@ function LearnTwinkle() {
 
 I found no common standard for event sheets in a quick search. Construct's own format isn't published. SCXML is the closest.
 
-**The honest answer:** the text alone isn't enough to be a standard, and it doesn't need to be. **The saved JSON is the exact form,** and the text is one way to see and write it. Anything that converts to Construct or React should start from the JSON, never from the text. Then the text can change without breaking them.
+**The honest answer:** the text alone isn't enough to be a standard, and it doesn't need to be. **The saved JSON is the exact form,** and the text is one way to see and write it. Anything that converts to Construct or React should start from the JSON, never from the text. The two tools' JSON has the same shape but different names and values, so it needs [one dictionary](../events-text-plan.md#is-the-form-robust) to read both. Then the text can change without breaking them.

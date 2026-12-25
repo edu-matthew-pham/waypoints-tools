@@ -87,7 +87,7 @@ The word `param` is all that's new there.
 | **"Events" and "Behaviour"** | The Events tab | The Behaviour view, headed Page events | Chosen 24 Dec. Both say event, + Add event and + Action |
 
 ### Stopping it happening again
-1. **One list of shared words,** `event-core/words.js` (new): the label and the text for what both tools have, which is clicked, sends param, Send param, and Add to / Remove from. Both catalogs take them from there.
+1. **One dictionary,** `event-core/dictionary.js` (new): the official name, the words and the typed inputs for what both tools have, which is clicked, sends param and Send param. It also keeps the pattern for Add to and Remove from. Both catalogs take them from there. [More on it](#is-the-form-robust), with the saved names.
 2. **Behaviour shows its catalog's words,** so there's one place to change them.
 3. **Both write and read text with `event-core/event-text.js`.** I tried it: every page event went through it, and it didn't need changing.
 4. **A test** that both catalogs use the shared words, and that each shared line reads the same in both tools. It runs when either tool or `event-core` changes.
@@ -188,8 +188,40 @@ Matthew asked (26 Dec) if this text was only convenient, and if it's future proo
 - App Builder's Text view already colours conditions amber, actions blue, and text in quotes. *Suggested:* make the command word bold too (`Send`, `Match`, `Add`), and give `param` and `class` one quieter colour. Site Builder uses the same colours.
 - Colour is only for display. It's never saved or copied, and bold means it doesn't rely on colour alone.
 
+**The saved data: the same sentence shape, but different words**
+
+Matthew asked (26 Dec) if the saved events are already a shared language. **Only half.** Both tools save an event as a trigger, conditions, actions and sub-events, and share the code that checks that shape. What goes inside it is different:
+
+| | App Builder saves | Site Builder saves |
+|---|---|---|
+| A button is clicked | `onClicked` | `pressed` or `pressedAny` |
+| An app or embed sends | `onEmbedSends` | `appSends` |
+| Send a value | `sendToEmbed` | `send` |
+| **What a value is** | A formula: `"\"G\""` is the text G, and `Btn.text` is a button's words | The plain text `"G"`. Nothing at all means "the button's words" |
+| **What a target is** | An object's name | A part's hidden key, or a class |
+| Input types in its catalog | Yes, for all 108 blocks | For three of its seven blocks, and `Match` isn't fully covered |
+
+- **No saved name is the same in both.** The shared check also passes a Site Builder "send" with no app, param or value. Site Builder catches that with a separate check of its own.
+- **The value matters more than the names.** A converter can swap `pressed` for `onClicked`. It can't tell a formula from plain text unless something says which it is.
+
+**One dictionary is worth doing, and it's the same thing as the shared words file.** The orchestrator suggested it. Each entry in `event-core/dictionary.js` would hold:
+
+```js
+clicked: { label: '{target} is clicked', text: '{target} clicked', inputs: { target: 'thing' },
+           saved: { app: ['onClicked'], site: ['pressed', 'pressedAny'] } },
+send:    { label: 'Send to {target} param {message} value {value}', text: 'Send param {message} = {value} to {target}',
+           inputs: { message: 'param', value: 'value', target: 'app' },
+           saved: { app: ['sendToEmbed'], site: ['send'] } },
+```
+
+- **An official name, its words, and typed inputs,** in one place. Each tool keeps its own extras, such as `Match` or `Play note`, in its own catalog, in the same form.
+- **Don't rename what's saved.** The dictionary lists each tool's saved names, so old files are understood and nothing has to be converted. Renaming would make new files unreadable to older copies of the tools, and users would see no difference. A new block that both tools get should use its official name from the start.
+- **Each tool says how it saves a value:** App Builder as a formula, Site Builder as plain text. If Behaviour ever gets formulas, it should save them as App Builder does.
+- **Cost:** small for the four or so entries both tools have, as the words file was planned anyway. Filling in Site Builder's missing input types is the main extra work. Moving App Builder's other blocks into it isn't worth it until another tool needs them.
+- **Test:** both catalogs match the dictionary, and every saved name in it still opens.
+
 **When something can't move to another tool**
-- **Convert from the saved JSON, not the text.** It's exact, and the text is one view of it.
+- **Convert from the saved JSON, not the text,** and read it through the dictionary. Each tool's JSON is exact, but the two don't mean the same thing by themselves.
 - **Never drop a line quietly.** List what didn't transfer, and leave a note in its place, such as `// Not transferred: Send param showChord to piano-chord-finder`.
 - React is a better fit than Construct for a page. Construct's file format isn't published and can change at any time, so an export to it could break.
 - **Neither export is part of this plan.**
