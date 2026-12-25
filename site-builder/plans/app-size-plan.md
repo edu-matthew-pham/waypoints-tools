@@ -3,6 +3,7 @@
 > An app takes the room it needs on the page, and the page and the app can tell each other things.
 
 ## Where it's up to
+**Stage 1 started (25 Dec 2026):** Matthew approved the five stages one at a time. Building messages only on `app-size-stage-1-messages`; no merge or next stage without approval.
 **25 Dec 2026** · Matthew asked for app size and messages in one plan, so this covers both, and replaces `app-messages-plan.md`. He was happy with both mock-ups. Then he asked for Behaviour's events to be clearer, and worked out how classes should behave. He said to put all of that in the plan, and it's in the mock-up and the brief too, apart from the two advanced features. He's happy with the new mock-up, including the helpers.
 - The [build brief](#build-brief-25-dec-2026) is ready, in five stages. **Next:** stage 1, messages, in a new chat, when Matthew pastes the prompt for it there. Nothing is built yet.
 - This plan and the mock-up are on the branch `app-size-mockup`.
