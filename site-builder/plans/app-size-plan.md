@@ -208,7 +208,7 @@ to the real files for size, `joins-messages.mjs` has the ones for messages, and 
 
 ### Must not change
 - With nothing turned on, an app plays at today's size, and a site's exported HTML and CSS are the same to the letter. No migration turns anything on.
-- Page events made before this behave the same. Their exported script may change, as its shared part grows.
+- **Page events saved in 0.51.0 open, run and save the same.** The new names only change words on screen: `changeClass` with `add`, `remove` or `toggle` is saved as it is today, and nobody has to edit an old event. Keep a site saved by 0.51.0, with each of today's actions, as a test file, and check it in Behaviour, Preview and the export. Their exported script may change, as its shared part grows.
 - The blocks, names and messages of Embeds.
 - Design's canvas keeps its full size. Object positions are never rewritten.
 - A screen with its own Page height scrolls, as now.
@@ -316,6 +316,8 @@ Use made-up apps and pages. Turn the mock-up's checks in `shots.mjs` into real t
 
 - **Every stage:** a site and an app with nothing turned on give exactly the same output as before. Save that output before you start.
 - `tests/webkit` for stages 1 and 5. It isn't a real iPad, so ask Matthew to try one. In stage 1 the thing to try is sound: open the finished page, press a letter first, and listen.
+- **Watch one or two students use it** (Matthew agreed, 25 Dec). Matthew does this, after he tries stage 1 and again after stage 2, so remind him when each is ready. Can they tell a param from its value? After stage 2, can they tell Add class from Set class style? Note where they stop, without helping. Keep anything about the students out of this public repo.
+- **A mark never relies on colour alone** (Matthew agreed, 25 Dec). In Learn Twinkle, `chosen` has an outline as well as a background, so keep both. When the class table makes a new look, start it with a background and an outline. If a look sets only colours, the window says "Some people can't see this colour change. Add an outline or bold too." It doesn't stop them. Check the example in greyscale.
 - Learn Twinkle is the example to show him. The mock-up's `sites.js` makes the version with messages.
 - `shared/` belongs to both tools: run both sets of unit tests, and rebuild both. While fixing, run only what failed. Let the branch's checks do the full browser runs.
 
