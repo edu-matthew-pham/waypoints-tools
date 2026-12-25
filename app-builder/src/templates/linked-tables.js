@@ -5,6 +5,8 @@ export default {
   blurb: 'Two linked tables (Playlists and Tracks) with live filtering, Sound playback, and Nested JSON view in the sidebar.',
   tags: ['Linked tables', 'Container', 'Filter', 'Sound', 'Dark'],
   text: `# App Playlist Manager
+
+- event text: 3
 - size: wide
 - theme: dark
 - variable currentList = "All"
@@ -52,17 +54,17 @@ export default {
 - Player: sound; width: 420; height: 56; sound: Sounds.calm; in: TrCol
 - TipText: text "Tip: Open the left sidebar's { } JSON view on Playlists to see Tracks nested inside each playlist."; x: 24; y: 584; width: 1152; height: 44; colour: "#94a3b8"
 
-## PlTable item clicked
+## PlTable.item clicked
 - currentList = PlTable.clickedItem.name
 - TrHead.text = "Tracks in {currentList} ({PlTable.clickedItem.mood})"
-- Filter TrTable: "playlist" == currentList
+- Filter TrTable by "playlist" == currentList
 
 ## ShowAllBtn clicked
 - currentList = "All"
 - TrHead.text = "Tracks (All)"
-- Filter TrTable: "playlist" == ""
+- Filter TrTable by "playlist" == ""
 
-## TrTable item clicked
+## TrTable.item clicked
 - Player.sound = TrTable.clickedItem.sound
 - Play Player
 - NowPlaying.text = "Playing: {TrTable.clickedItem.title} — {TrTable.clickedItem.artist} ({TrTable.clickedItem.playlist})"

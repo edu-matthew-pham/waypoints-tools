@@ -3,18 +3,19 @@
 > An AI can make a page, and an app that sends messages. This lets it join the two, in the same event language as App Builder.
 
 ## Where it's up to
-**26 Dec 2026:** compared the whole event language in both tools, as Matthew didn't expect them to drift. The text below now follows App Builder's rules, and has been tried both ways through the shared engine's own text code. Nothing in either tool has changed, and **no build is approved**.
-**Waiting for Matthew:** whether to start building [release 1](#building-it). They can also still choose [where the param goes](#one-choice-where-the-param-goes), and swap [the word class for a dot](#one-choice-the-word-class-or-a-dot). All five stages of `app-size-plan.md` are merged, so nothing is in the way.
+**26 Dec 2026: release 1, the same words, is built** on Matthew's go-ahead (App Builder 2.16.0, Site Builder 0.57.0), on the branch `claude/project-thread-4cmqjp`. **Not merged.** The rules are now in [event-core/LANGUAGE.md](../../event-core/LANGUAGE.md).
+**Waiting for Matthew:** a look at release 1, and a yes to merge. Releases 2 and 3 aren't approved.
+**Left out of release 1:** types for params and variables. They change both tools' saved formats, so they're suggested as a release of their own. A param written as `(number)` still reads, with a note that the type isn't kept.
 
 **Decided (Matthew)**
 - **Consistent event text in both tools is a goal of this plan** (26 Dec: "I thought bring consistent event sheet text was part of the plan").
 - **Less filler, more like programming** (25 and 26 Dec: "less filler is better standard"), **but still readable, and somewhat writable, by people** (26 Dec). *Turned down:* the first version, in Behaviour's full sentences, such as "Any button with class verse-chord pressed".
-- **A message has to show that it's a param** (25 Dec). *Turned down:* `Send showChord = "G" to …`, which doesn't say so. `=` itself is fine, and `Send param showChord = …` passes (26 Dec).
+- **A message has to show that it's a param** (25 Dec). *Turned down:* `Send showChord = "G" to …`, which doesn't say so. `=` itself is fine, and `Send param showChord = …` passed at first. It's now `Send to piano: param showChord = …` (26 Dec, [why](#where-the-param-goes-after-a-colon)).
 
 - **One event language in both tools** (26 Dec, card): the same words, the [five changes to the form](#is-the-form-robust) and one shared dictionary, in App Builder and Site Builder. Old App Builder text and saved files still open. *Turned down:* changing Site Builder only.
 
 - **Keep a standard** that both tools follow (26 Dec). The draft's wording is *suggested*.
-- **Fix the structure of a line too,** as part of the standard (26 Dec): pieces in a set order, with spaces between them, and one word each. *Suggested:* [six shapes](events-text/event-language.md#the-shape-of-a-line), [five types of command](events-text/event-language.md#the-five-types-of-command) with a closed list of verbs, and [every line in both tools checked against them](events-text/structure-check.md).
+- **Fix the structure of a line too,** as part of the standard (26 Dec): pieces in a set order, with spaces between them, and one word each. *Suggested:* [six shapes](../../event-core/LANGUAGE.md#the-shape-of-a-line), [five types of command](../../event-core/LANGUAGE.md#the-five-types-of-command) with a closed list of verbs, and [every line in both tools checked against them](events-text/structure-check.md).
 
 Everything else below is *suggested*.
 
@@ -27,7 +28,7 @@ These are its two events, complete. They go at the end of the page, after its pa
 - Match class chosen.background to app.chordChosen: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"
 
 ## class verse-chord clicked
-- Send param showChord = button.text to piano-chord-finder
+- Send to piano-chord-finder: param showChord = button.text
 - Match class chosen to button.text: "C" = class chord-c-use, "F" = class chord-f-use, "G" = class chord-g-use
 - Match class chosen.background to button.text: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"
 ```
@@ -37,7 +38,7 @@ The whole page as text is in [learn-twinkle.txt](events-text/learn-twinkle.txt).
 ```text
 ## ChordButtons clicked
 - ChooseChord(name = ChordButtons.text)
-- Send param chordChosen = ChordButtons.text to WebPage
+- Send to WebPage: param chordChosen = ChordButtons.text
 
 ## WebPage sends param showChord
 - ChooseChord(name = WebPage.showChord)
@@ -75,7 +76,7 @@ And the page's text starts with `# Site Learn Twinkle`, then `- event text: 3`. 
 | | App Builder now | Site Builder now | Use in both | What it changes |
 |---|---|---|---|---|
 | **1. A button** | "is clicked", `clicked` | "pressed" | **clicked** | Site Builder's screen, guides and tests |
-| **2. A message, in text** | `Send pos = 5 to Roll`, `Roll sends pos` | None yet | **`Send param pos = 5 to Roll`, `Roll sends param pos`** | App Builder's text, guide and AI prompt. Old lines still read |
+| **2. A message, in text** | `Send pos = 5 to Roll`, `Roll sends pos` | None yet | **`Send to Roll: param pos = 5`, `Roll sends param pos`** | App Builder's text, guide and AI prompt. Old lines still read |
 | **3. A message, on screen** | The page: "Send to WebPage param pos value 5". An Embed: "Send pos = 5 to Roll" | "Send", target, param, value | **Param and value everywhere** | App Builder's two Embed blocks |
 | **4. To, from, on** | "Add … to", "Remove … from" | Often "Add class … on", "Remove class … on" and "Clear classes on" | **Add to, Remove from, Clear from, Toggle on** | Site Builder's screen reader text and its list of actions |
 | **5. Changing a value** | `Star.colour = "gold"` | None yet. An earlier version here had `Set .chosen background to gold` | **`class chosen.background = "gold"`** | Only this plan |
@@ -134,7 +135,7 @@ The orchestrator suggested the list and the test. The list alone isn't enough: B
 | Match class | `- Match class chosen to button.text: "C" = class chord-c-use, "F" = class chord-f-use` |
 | Set class style | `- class chosen.background = "gold"`, or `= button.text` |
 | Set class style, one for each value | `- Match class chosen.background to button.text: "C" = "gold", "F" = "lightgreen"` |
-| Send to an app | `- Send param showChord = button.text to piano-chord-finder`, or `= "G"` |
+| Send to an app | `- Send to piano-chord-finder: param showChord = button.text`, or `= "G"` |
 
 - **`class name` is every part with that class. A name by itself is one part,** by its id. The CSS keeps its dot.
 - **`button.text`** is the words on the button that was clicked. When an app starts the event, the value is `app.chordChosen`: the app that sent it, then the param. App Builder reads a message in a similar way (`WebPage.showChord`).
@@ -147,21 +148,10 @@ The orchestrator suggested the list and the test. The list alone isn't enough: B
 
 **Readable or writable?** The short lines are easy to type. A `Match` with many values gets long, and people will mostly make those in Behaviour's window. A translator into plain sentences, which Matthew mentioned, already half exists: Behaviour's screen shows the same event in full words. So the text can stay short.
 
-### One choice: where the param goes
-Matthew asked (26 Dec) if the colon has been used well, as `param` doesn't use it. `Send` is now the only command with a pair in the middle. **Not chosen yet.** The samples still use the first form, which Matthew accepted before the colon rule was written.
-
-| | In the middle (now) | After a colon (*suggested*) |
-|---|---|---|
-| **Send** | `- Send param showChord = button.text to piano` | `- Send to piano: param showChord = button.text` |
-| **Follows the colon rule** | No, it needs its own | Yes, like `Add row to Songs: title = "x"` |
-| **A long sum or text** | The app comes after it, so it's easy to miss | The app comes first |
-| **Reads aloud** | A little more naturally | Clearly enough |
-| **Says it's a param** | Yes | Yes |
-
-- `piano sends param showChord` doesn't change. It has no value, so it needs no colon.
-- **Still one param for each Send,** in both tools. The colon leaves room for more later, but that would be a new feature.
-- **It costs nothing extra now.** Neither tool writes `Send param … to` yet. App Builder's `Send pos = 5 to Roll` still reads either way.
-- **Tested both ways:** all three sites went to text and back with nothing lost, even with `to`, `=` and `:` inside the text sent. App Builder's real reader read it too, in a scratch copy, with all 117 of its guide's examples.
+### Where the param goes: after a colon
+**Matthew chose it on a card (26 Dec):** `- Send to piano: param showChord = "G"`. *Turned down:* `Send param showChord = "G" to piano`, the only command with a pair in the middle. After a colon, one rule covers every named setting, and the app's name isn't lost behind a long value.
+- `piano sends param showChord` has no value, so it needs no colon.
+- It's still one param for each Send, in both tools.
 
 ### One choice: the word class, or a dot
 Matthew asked (26 Dec) if `class` could go in front of a name, as `param` does, and if App Builder could use the same form one day. **Not chosen yet.** The plan now uses the word throughout, and it's easy to switch back.
@@ -241,7 +231,7 @@ Matthew asked (26 Dec) if the saved events are already a shared language. **Only
 ```js
 clicked: { label: '{target} is clicked', text: '{target} clicked', slots: { target: 'thing' },
            saved: { app: ['onClicked'], site: ['pressed', 'pressedAny'] } },
-send:    { label: 'Send to {target} param {param} value {value}', text: 'Send param {param} = {value} to {target}',
+send:    { label: 'Send to {target} param {param} value {value}', text: 'Send to {target}: param {param} = {value}',
            slots: { target: 'thing', param: 'name', value: 'value' },
            saved: { app: ['sendToEmbed'], site: ['send'] } },
 ```
@@ -249,7 +239,7 @@ send:    { label: 'Send to {target} param {param} value {value}', text: 'Send pa
 - **An official name, its words, and typed inputs,** in one place. Each tool keeps its own extras, such as `Match` or `Play note`, in its own catalog, in the same form.
 - **Don't rename what's saved.** The dictionary lists each tool's saved names, so old files are understood and nothing has to be converted. Renaming would make new files unreadable to older copies of the tools, and users would see no difference. A new block that both tools get should use its official name from the start.
 - **Each tool says how it saves a value:** App Builder as a formula, Site Builder as plain text. If Behaviour ever gets formulas, it should save them as App Builder does.
-- **The slots can also check a line.** Matthew asked (26 Dec) if JSON with named slots could enforce the rules. It can, and it needs no extra layer: the [neutral JSON](events-text/event-language.md#the-same-line-as-json) is a saved event with the dictionary's slot names. *Suggested:* release 1 has the slots, the function that converts to them, and the check, only for the lines both tools share and for Behaviour's seven blocks. The rest of App Builder's blocks can use the typed inputs they already have. A converter for exports, or an AI that writes JSON, comes later if it's wanted.
+- **The slots can also check a line.** Matthew asked (26 Dec) if JSON with named slots could enforce the rules. It can, and it needs no extra layer: the [neutral JSON](../../event-core/LANGUAGE.md#the-same-line-as-json) is a saved event with the dictionary's slot names. *Suggested:* release 1 has the slots, the function that converts to them, and the check, only for the lines both tools share and for Behaviour's seven blocks. The rest of App Builder's blocks can use the typed inputs they already have. A converter for exports, or an AI that writes JSON, comes later if it's wanted.
 - **Cost:** small for the four or so entries both tools have, as the words file was planned anyway. Filling in Site Builder's missing input types is the main extra work. Moving App Builder's other blocks into it isn't worth it until another tool needs them.
 - **Test:** both catalogs match the dictionary, and every saved name in it still opens.
 
@@ -261,7 +251,7 @@ send:    { label: 'Send to {target} param {param} value {value}', text: 'Send pa
 
 **Leave room for, but don't build:** `not` in front of a condition, and `Wait`. `### After 2 seconds` already does what Wait does, and converts more easily.
 
-**A standard both tools follow.** Matthew wants a ruleset to maintain (26 Dec), so that something added to one tool later, such as classes in App Builder, already has a form to adopt. The draft is [event-language.md](events-text/event-language.md). It has three parts: a short page of rules, the dictionary that puts them in code, and a test that checks both tools. It keeps forms reserved for things a tool doesn't have yet, starting with `class`, and **new wording goes into the standard first**.
+**A standard both tools follow.** Matthew wants a ruleset to maintain (26 Dec), so that something added to one tool later, such as classes in App Builder, already has a form to adopt. The draft is [LANGUAGE.md](../../event-core/LANGUAGE.md). It has three parts: a short page of rules, the dictionary that puts them in code, and a test that checks both tools. It keeps forms reserved for things a tool doesn't have yet, starting with `class`, and **new wording goes into the standard first**.
 
 ### New parts and settings it needs
 | Text | Why |
@@ -327,13 +317,13 @@ Messages between the page and the app:
 - Decide the messages first, and use exactly the same names and values in both halves. Each has a param (its name) and a value.
 - In the app: "- web page: on", "- sends to the page: param planetPicked ("Mars", "Venus")" and
   "- gets from the page: param showPlanet ("Mars", "Venus")", with events that use both:
-  "## WebPage sends param showPlanet" and "Send param planetPicked = PlanetButtons.text to WebPage".
+  "## WebPage sends param showPlanet" and "Send to WebPage: param planetPicked = PlanetButtons.text".
 - Put allowed values in quotes. If any value will do, give its type instead: (number), (text) or (true/false). No lists.
 - On the page, app.planetPicked is the value the app sent:
   ## planet-picker sends param planetPicked
   - Match class chosen to app.planetPicked: "Mars" = class about-mars, "Venus" = class about-venus
   ## class planet clicked
-  - Send param showPlanet = button.text to planet-picker
+  - Send to planet-picker: param showPlanet = button.text
   - Match class chosen to button.text: "Mars" = class about-mars, "Venus" = class about-venus
 - When two events match the same class, give both the same list. Never send an app something because of its own message.
 - The app must not send planetPicked when the page chose the planet, only when someone picks it in the app.
@@ -380,17 +370,14 @@ Behaviour's own checks run after that, on the page and the app together. **Make 
 - Keep the replies as test files, as was done for CSS (`tests/evals/site-css-ai/`). A saved reply checks the reader. A changed prompt needs new replies.
 
 ## Building it
-Three releases, each on its own branch. Merging each needs Matthew's yes.
+Three releases. Merging each needs Matthew's yes.
 
-**1. The same words** (both tools)
-- Everything under "Accidents" and "Stopping it happening again". No new features, and nothing saved changes.
-- The five changes in "Is the form robust?" go here too, as release 2 writes text that has to last. The samples already show them. Types are the biggest part: saving them changes both tools' saved formats, so they could be a release of their own.
-- It changes `event-core/`, so run both tools' tests, and publish them together.
-- Move [event-language.md](events-text/event-language.md) to `event-core/LANGUAGE.md`, and point to it from `AGENTS.md`, `event-core/README.md` and both tools' handoffs: read it before adding or changing an event's words.
-- Reword the App Builder lines in [structure-check.md](events-text/structure-check.md) that don't fit a shape. Old lines still read.
-- Add the [slots, the converter and the check](events-text/event-language.md#the-same-line-as-json) to `event-core`. The check replaces the gap where the shared one passes a Site Builder Send with no app, param or value.
-- **Test the standard:** each example goes from text to JSON and back; both catalogs match the dictionary, every line is one of the six shapes or the named exception, every command is one of the five types and uses a listed verb, no tool uses a reserved form for something else, and every example on the page reads in the tool that has it.
-- **Test:** a site saved by 0.51.0 opens, runs and exports the same. App Builder's old message lines still read, and come back in the new form.
+**1. The same words** (both tools): **built, not merged**
+- `event-core/LANGUAGE.md` (the standard), `dictionary.js` (the shared words, verbs and nouns), `slots.js` (a line as JSON, and the check).
+- **App Builder:** the 24 lines in [structure-check.md](events-text/structure-check.md) are reworded, and each keeps its old line in `was`. `- event text: 3` comes first. A param's values are in quotes. A line that could mean two things with one name is an error. Embed blocks show a param and a value. The templates and the AI prompt use the new lines.
+- **Site Builder:** Behaviour takes its words from the dictionary: **clicked**, **Add to**, **Remove from**, **Clear from**, **Toggle on**. The shared check now refuses an action with something missing.
+- **Saved files don't change.** The lesson checks read the blocks' labels, and those are the same too.
+- **Not in it:** types (above), and `//` notes on a page, which come with the text form.
 
 **2. The text form** (Site Builder)
 - `src/core/events-text.js` (new) says how each target, value and app is written and checked. The lines come from the catalog, through `event-core/event-text.js`. The prompt uses the same catalog, so they can't drift apart.

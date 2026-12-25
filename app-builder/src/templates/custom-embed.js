@@ -61,6 +61,8 @@ addEventListener('message', (e) => {
 <\/script></body></html>`;
 
 const TEXT = `# App Custom Widget & Headless Embed
+
+- event text: 3
 - size: wide
 - variable currentVal = 50
 
@@ -68,10 +70,10 @@ const TEXT = `# App Custom Widget & Headless Embed
 - currentVal = val
 - ValSlider.value = val
 - ValLbl.text = "Value: {val}"
-- Send value = val to Gauge
+- Send to Gauge: param value = val
 
 # Function RunFactor()
-- Send number = int(NumInput.text) to MathHelper
+- Send to MathHelper: param number = int(NumInput.text)
 
 # Screen Showcase
 - Title: text "Custom Widget & Headless Embed (Year 10 Pattern)"; x: 24; y: 16; width: 900; height: 36
@@ -98,13 +100,13 @@ const TEXT = `# App Custom Widget & Headless Embed
 - MathHelper: embed; x: 620; y: 550; width: 200; height: 80; page: "factors"; sends: "factors, isPrime"; listens: "number"; show box: no
 
 ## Screen starts
-- Send max = 100 to Gauge
-- Send value = 50 to Gauge
+- Send to Gauge: param max = 100
+- Send to Gauge: param value = 50
 
 ## ValSlider moved
 - currentVal = ValSlider.value
 - ValLbl.text = "Value: {currentVal}"
-- Send value = currentVal to Gauge
+- Send to Gauge: param value = currentVal
 
 ## LowBtn clicked
 - SetGauge(val = 20)
@@ -118,13 +120,13 @@ const TEXT = `# App Custom Widget & Headless Embed
 ## FactorBtn clicked
 - RunFactor()
 
-## Enter in NumInput
+## NumInput submitted
 - RunFactor()
 
-## MathHelper sends factors
+## MathHelper sends param factors
 - FactorsText.text = "{NumInput.text} = {MathHelper.factors}"
 
-## MathHelper sends isPrime
+## MathHelper sends param isPrime
 - PrimeText.text = if(MathHelper.isPrime == "yes", "Prime number!", "Composite number")
 `;
 

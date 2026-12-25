@@ -4,7 +4,7 @@
 import { COMPONENTS, readableProps } from './components.js';
 import { CONDITIONS, ACTIONS } from './catalog.js';
 import { EXTENSIONS, EXTENSION_KINDS, EXTENSION_CONDS, EXTENSION_ACTS } from './extensions.js';
-import { eventText } from './event-text.js';
+import { EVENT_TEXT_NUMBER, EVENT_TEXT_VERSION, eventText } from './event-text.js';
 import { DEVICES, THEMES } from './project.js';
 
 function sampleTemplate(entry) {
@@ -20,7 +20,7 @@ function sampleTemplate(entry) {
     .replace(/\{fields\}/g, 'field = value')
     .replace(/\{args\}/g, 'arg = value')
     .replace(/\{note\}/g, '60')
-    .replace(/^(Filter \{target\}: )\{field\}/, '$1"column"')
+    .replace(/^(Filter \{target\} by )\{field\}/, '$1"column"')
     .replace(/^(Filter .*)$/, '$1 (or `contains` in place of `==`, for a search)')
     .trim();
 }
@@ -71,20 +71,21 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
   }
 
   const lines = [
-    '## App Builder Event Text syntax (events v2)',
+    `## App Builder Event Text syntax (${EVENT_TEXT_VERSION})`,
     '',
     'Structure:',
-    '- `# App <Name>` followed by app lines: `- size: web | wide | phone`, `- theme: light | dark | warm | high-contrast`, `- fit: 16` (only for an app that sits inside a web page: it is then only as tall as its lowest object, plus 16), `- extension <id>`, `- variable name = 0`, `- list Items = ["a", "b"]`, `- table Songs: title, length (number)` (with an indented Markdown table of initial rows), `- group Nav = [Btn1, Btn2]`. Add `(remembered)` to keep data in localStorage.',
+    `- \`# App <Name>\`, then \`- event text: ${EVENT_TEXT_NUMBER}\` as its first line.`,
+    '- After those, the app lines: `- size: web | wide | phone`, `- theme: light | dark | warm | high-contrast`, `- fit: 16` (only for an app that sits inside a web page: it is then only as tall as its lowest object, plus 16), `- extension <id>`, `- variable name = 0`, `- list Items = ["a", "b"]`, `- table Songs: title, length (number)` (with an indented Markdown table of initial rows), `- group Nav = [Btn1, Btn2]`. Add `(remembered)` to keep data in localStorage.',
     '- Optional `# All screens` and `# Function Name(param1, param2)` sections.',
     '- One `# Screen <Name>` section per screen: objects as `- Name: kind "text"; prop: value; ...`, then events.',
-    '- Events are headings (`## <conditions>`), actions are `- <action>` lines, sub-events add `#` (`###`, `####`, never indent sub-events), and `### Else` / `### Else if <cond>` handles branches. Join multiple conditions with `and` (or `or`, never mixed in one heading). Use `## Always` for every-tick events.',
-    '- Web page messages (optional): declare `- sends to the page: param picked (C, G)` and `- gets from the page: param choose (C, G)` in App settings. Use `WebPage sends choose`, `WebPage.choose` and `Send picked = \"G\" to WebPage` in Event Text. WebPage is virtual, not a Design object. The page maker must join the messages in Site Builder Behaviour.',
+    '- Events are headings (`## <conditions>`), actions are `- <action>` lines, sub-events add `#` (`###`, `####`, never indent sub-events), and `### Else` / `### Else if <cond>` handles branches. One name means one thing, with no spaces. Named settings go after a colon: `Send to Sim: param gravity = 5`. Join multiple conditions with `and` (or `or`, never mixed in one heading). Use `## Always` for every-tick events.',
+    '- Web page messages (optional): declare `- sends to the page: param picked ("C", "G")` and `- gets from the page: param choose ("C", "G")` in App settings. Use `WebPage sends param choose`, `WebPage.choose` and `Send to WebPage: param picked = "G"` in Event Text. WebPage is virtual, not a Design object. The page maker must join the messages in Site Builder Behaviour.',
     '- Object property booleans use `yes` / `no` (`hidden: yes`, `scroll: yes`, `fill: yes`, `border: yes`); event/expression booleans use `true` / `false` (`Dark = true`, `Toggle.on == true`). Screen names in `Go to Home` are unquoted.',
     '- `Toggle.on` can only be set to literal `true` or `false` (not a variable — use `### var == true` / `### Else`). Tables, Lists, Cards, and Charts bound with `shows: TableName` update automatically whenever the data changes (never assign `Table.shows = ...`; to show different things, use one table and Filter, or show one list and change what is in it).',
     '- What people type is text, even digits. Turn it into a number before any maths or comparing: `float(PriceIn.text) * 2`, `int(AgeIn.text) >= 12`. `+` only adds numbers: put values into words with `{...}`, never `"Total: " + total`.',
     '- Loops (`For each row in Tasks`, `For each item in Names`, `Repeat 3 times`) are headings (`### For each row in Tasks`), never `- ` lines. Inside one, use `row` or `item`, and `index`. What happens after the loop needs its own heading at the same level, such as `### Always`. There is no `If` action either: a condition is always a heading, such as `#### row.done == "yes"`.',
-    '- Filters on different columns work together, and each stays until its own column is cleared. Choosing All clears only that one: `Filter TaskCards: "priority" == ""`. A search needs no check for an empty box: `Filter TaskCards: "title" contains FindIn.text` shows everything when it is empty.',
-    '- If people choose something in a list or cards before pressing a button, write its `item clicked` event: remember its place in a variable there, and use that in the button\'s event. Every button must do what it says.',
+    '- Filters on different columns work together, and each stays until its own column is cleared. Choosing All clears only that one: `Filter TaskCards by "priority" == ""`. A search needs no check for an empty box: `Filter TaskCards by "title" contains FindIn.text` shows everything when it is empty.',
+    '- If people choose something in a list or cards before pressing a button, write its `.item clicked` event: remember its place in a variable there, and use that in the button\'s event. Every button must do what it says.',
     '- When an object shows a table, `TaskCards.clickedItem` is the whole row: use one column, `TaskCards.clickedItem.title`. When it shows a list, `clickedItem` is the item itself. To change, remove or remember the clicked row, use its place in the table: `indexOf(Tasks, TaskCards.clickedItem)`. `TaskCards.clickedIndex` counts only the rows showing, so it is wrong once the list is filtered (plain `index` is only for loops).',
     '- A choice inside an Else goes one step deeper, with one more #: `### Else`, then `#### Score > 10` and `#### Else` under it. A heading at the same level as the Else is not inside it, and runs every time. Never leave an Else empty.',
     ...(allow.ids.includes('synth') ? ['- Synth `Play note` takes a **MIDI note number** (e.g. `60` = Middle C, `72` = C5), NOT a note name string like `"C5"`.'] : []),
@@ -141,8 +142,8 @@ export function buildCreatePrompt({
 
   const header = [
     editing
-      ? 'You are helping update an existing App Builder app written in Event Text (events v2).'
-      : 'You are helping prototype an app in App Builder using Event Text (events v2).',
+      ? `You are helping update an existing App Builder app written in Event Text (${EVENT_TEXT_VERSION}).`
+      : `You are helping prototype an app in App Builder using Event Text (${EVENT_TEXT_VERSION}).`,
     'Start your reply with a short **Logic overview** in 3–5 bullets of plain language. Explain what triggers the main actions, which values or tables change, and how key decisions affect what the app shows or which screen opens. Describe the app you actually return.',
     ...(version ? [`End the overview with this line, which says which prompt it answers: Prompt: App Builder ${version}`] : []),
     'Put the overview above and outside the code block. Then return the complete Event Text inside one ```markdown code block so it can be pasted into App Builder.',
@@ -171,7 +172,7 @@ export function buildCreatePrompt({
     '- Every variable, list, table, object, and screen referenced in events MUST be declared in the `# App` or `# Screen` section.',
     '- Label every text box. Only show messages about things the app can do (no "remove one first" without a way to remove one). Give every column Container and Tabs `scroll: yes`, so nothing is cut off when its contents are taller than it is.',
     '- Declare only the variables, lists and tables the events use.',
-    ...(online ? ['- A table marked `(from a Google Sheet)` gets its rows from a sheet its maker looks after. Keep its name, that mark and its field names. Its rows here are made-up examples. The app can sort, search and filter it, but never add, change or remove its rows. Anything that needs the real rows goes under `<Table> has loaded`, not `Screen starts`.'] : []),
+    ...(online ? ['- A table marked `(from a Google Sheet)` gets its rows from a sheet its maker looks after. Keep its name, that mark and its field names. Its rows here are made-up examples. The app can sort, search and filter it, but never add, change or remove its rows. Anything that needs the real rows goes under `<Table> loaded`, not `Screen starts`.'] : []),
     '- Use ONLY the exact condition and action forms listed below — do not invent new block names or JavaScript syntax.',
   ];
 
@@ -198,6 +199,7 @@ export function buildCreatePrompt({
         '```markdown',
         '# App Study Plan',
         '',
+        `- event text: ${EVENT_TEXT_NUMBER}`,
         '- size: phone',
         '- table Tasks: title, priority, minutes (number) (remembered)',
         '',
@@ -236,18 +238,18 @@ export function buildCreatePrompt({
         '- ShowTotals()',
         '',
         '// Search as they type. This works together with the priority filter, and an empty box shows everything.',
-        '## FindIn.text changes',
-        '- Filter TaskCards: "title" contains FindIn.text',
+        '## FindIn.text changed',
+        '- Filter TaskCards by "title" contains FindIn.text',
         '',
         '// Show one priority at a time, or every task again.',
         '## PrioView changed',
         '### PrioView.value == "All"',
-        '- Filter TaskCards: "priority" == ""',
+        '- Filter TaskCards by "priority" == ""',
         '### Else',
-        '- Filter TaskCards: "priority" == PrioView.value',
+        '- Filter TaskCards by "priority" == PrioView.value',
         '',
         '// Keep today\'s list short: task names, with no doubles.',
-        '## TaskCards item clicked',
+        '## TaskCards.item clicked',
         '### Today contains TaskCards.clickedItem.title',
         '- Toast "That is already on today\'s list"',
         '### Else',
@@ -258,7 +260,7 @@ export function buildCreatePrompt({
         '- Tasks[indexOf(Tasks, TaskCards.clickedItem)].priority = "High"',
         '',
         '// Tapping a task in today\'s list takes it off again.',
-        '## TodayList item clicked',
+        '## TodayList.item clicked',
         '- Remove Today[TodayList.clickedIndex]',
         '',
         '// Things take longer than we think.',

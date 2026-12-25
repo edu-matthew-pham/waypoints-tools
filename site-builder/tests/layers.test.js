@@ -14,7 +14,8 @@ test('core/ imports only core/ (and css-tree in the CSS analyser) and touches no
       // The generator serialises a self-contained DOM adapter; it never calls it.
       if (name === 'behaviour-script.js' && from === '../behaviour-dom.js') continue;
       if (name === 'full-screen-script.js' && from === '../full-screen.js') continue; // the same, for full screen
-      if (name === 'behaviour.js' && from === '../../../event-core/events.js') continue;
+      if (name === 'behaviour.js' && ['../../../event-core/events.js', '../../../event-core/dictionary.js'].includes(from)) continue;
+      if (name === 'behaviour-slots.js' && from === '../../../event-core/slots.js') continue;
       if (from === "../../../shared/app-messages.js") continue;
       if (from === "../../../shared/app-size.js") continue; // how tall an app is: both tools ask the same code
       assert.match(from, /^\.\/[a-z-]+\.js$/, `${name} imports ${from}`);

@@ -5,6 +5,8 @@ export default {
   blurb: 'Fast 20-second target game with dynamic speed scaling, random x/y jumps, sound effects, and a remembered high score.',
   tags: ['Timers', 'Motion', 'Sound', 'Dark', 'Remember'],
   text: `# App Reflex Target Arcade
+
+- event text: 3
 - theme: dark
 - variable score = 0
 - variable highScore = 0 (remembered)

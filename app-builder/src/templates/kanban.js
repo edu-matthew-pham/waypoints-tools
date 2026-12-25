@@ -5,6 +5,8 @@ export default {
   blurb: 'Three filtered Cards columns (To do, Doing, Done) in equal Container columns bound to one remembered Tasks table.',
   tags: ['Cards', 'Container', 'Filter', 'Tables', 'Remember'],
   text: `# App Kanban Task Board
+
+- event text: 3
 - size: wide
 - variable selectedIdx = -1
 - table Tasks: title, status, priority, updated (remembered)
@@ -57,24 +59,24 @@ export default {
 - StatusMsg: text "Click a To do card to start it, a Doing card to finish it, or a Done card to move it back."; x: 24; y: 664; width: 1152; height: 36
 
 ## Screen starts
-- Filter TodoCards: "status" == "To do"
-- Filter DoingCards: "status" == "Doing"
-- Filter DoneCards: "status" == "Done"
+- Filter TodoCards by "status" == "To do"
+- Filter DoingCards by "status" == "Doing"
+- Filter DoneCards by "status" == "Done"
 - RefreshCounts()
 
 ## AddBtn clicked
 - AddTask()
 
-## Enter in TaskInput
+## TaskInput submitted
 - AddTask()
 
-## TodoCards item clicked
+## TodoCards.item clicked
 - MoveTask(rowIdx = indexOf(Tasks, TodoCards.clickedItem), nextStatus = "Doing")
 
-## DoingCards item clicked
+## DoingCards.item clicked
 - MoveTask(rowIdx = indexOf(Tasks, DoingCards.clickedItem), nextStatus = "Done")
 
-## DoneCards item clicked
+## DoneCards.item clicked
 - MoveTask(rowIdx = indexOf(Tasks, DoneCards.clickedItem), nextStatus = "To do")
 
 ## DeleteBtn clicked

@@ -323,7 +323,7 @@ export class EventSheet extends HTMLElement {
       el.append(h('span', {}, `Unknown ${kind === 'cond' ? 'condition' : 'action'}: ${item.type}`));
     } else {
       if (entry.trigger) el.append(h('span', { class: 'bolt', title: 'Trigger: runs the moment this happens' }, '⚡'));
-      for (const part of blockLabel(entry, item).split(/(\{\w+\})/)) {
+      for (const part of blockLabel(entry).split(/(\{\w+\})/)) {
         const m = part.match(/^\{(\w+)\}$/);
         if (!m) { if (part) el.append(h('span', { class: 'lbl' }, part)); continue; }
         const prm = entry.params.find((p) => p.name === m[1]);

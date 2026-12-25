@@ -5,6 +5,8 @@ export default {
   blurb: 'Record repeated science trials, auto-calculate averages with a Return function, sort rows, and plot a live Line Chart.',
   tags: ['Charts', 'Tables', 'Container', 'Functions', 'Remember'],
   text: `# App Experiment Data Logger
+
+- event text: 3
 - size: wide
 - extension charts
 - variable meanAll = 0
@@ -77,7 +79,7 @@ export default {
 ## SortAvgBtn clicked
 - Sort Trials by avg
 
-## TrialsTable item clicked
+## TrialsTable.item clicked
 - Remove Trials[TrialsTable.clickedIndex]
 - HintText.text = "Removed row."
 - RefreshStats()

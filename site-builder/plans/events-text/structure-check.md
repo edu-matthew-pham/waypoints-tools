@@ -1,6 +1,6 @@
 # Every event line, checked against the six shapes
 
-The shapes are in [event-language.md](event-language.md#the-shape-of-a-line). A script put all 108 of App Builder's blocks through them (26 Dec 2026). Site Builder's 7 blocks were checked by hand. All of this is *suggested*, and nothing has changed in either tool.
+The shapes are in [LANGUAGE.md](../../../event-core/LANGUAGE.md#the-shape-of-a-line). A script put all 108 of App Builder's blocks through them (26 Dec 2026). Site Builder's 7 blocks were checked by hand. All of this is *suggested*, and nothing has changed in either tool.
 
 | App Builder's 108 blocks | Now | With the fixes below |
 |---|---|---|
@@ -22,7 +22,7 @@ Match is only in Site Builder. **24 lines would be reworded:** 23 that don't fit
 | Now | Use | Why |
 |---|---|---|
 | `Roll sends pos` | `Roll sends param pos` | Already agreed (26 Dec) |
-| `Send pos = 5 to Roll` | `Send param pos = 5 to Roll` | Already agreed |
+| `Send pos = 5 to Roll` | `Send to Roll: param pos = 5` | Already agreed |
 | `Tabs tab changed` | `Tabs.tab changed` | A part of a thing goes after a dot |
 | `Nav item clicked` | `Nav.item clicked` | The same. This is the one lessons are most likely to use: 33 times in the test files |
 | `Camera photo taken` | `Camera.photo taken` | The same |
@@ -68,7 +68,7 @@ Its text isn't built, so these two fixes cost nothing now.
 |---|---|---|
 | `## menu-button clicked`, `## class verse-chord clicked` | 1 | Fits |
 | `## piano-chord-finder sends param chordChosen` | 1 | Fits |
-| `- Send param showChord = button.text to piano-chord-finder` | 5, Send | Fits |
+| `- Send to piano-chord-finder: param showChord = button.text` | 5, Send | Fits |
 | `- Add class highlight to class beginner`, and Remove, Toggle and Clear | 5, Put in, take out | Fits |
 | `- Match class chosen to button.text: "C" = class chord-c-use` | 5, Match | Fits |
 | `- class chosen background = "gold"` | None | **Fix:** `- class chosen.background = "gold"`, the same as `Star.colour = "gold"` |

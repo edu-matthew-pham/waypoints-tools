@@ -8,7 +8,7 @@ advice, not decisions.
 An event-sheet app maker (*when this happens, do that*) for prototyping apps. Years 7–8 are the main audience, not the
 ceiling. It's meant for any school. It's free for education; commercial use is by permission.
 
-- **Release:** 2.15.0 (full screen in a page), https://tools.learningwaypoints.com/app-builder/
+- **Release:** 2.16.0 (the shared event language), https://tools.learningwaypoints.com/app-builder/
 - **How it works, and every version:** `README.md`. **Plans and reasons:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/apps`, `data-apps` and `apps-features`. That site
   runs its own copy of App Builder, **2.8.7** (published 22 Dec).
@@ -61,6 +61,7 @@ and Wikimedia videos on Safari and iPad are also still to do.
 - **No App Builder accounts.** Work stays in the browser, in files, in a link or in the student's own drive.
 - **No built-in table filter.** Students build one with For each, because that's the algorithm.
 - **One taught way for each thing,** even where others work: `{}` to put values in text, counting from 0, `Songs[0]`, `Results.clickedItem`.
+- **An event's words follow `../event-core/LANGUAGE.md`,** the standard Site Builder follows too. New wording goes there first. A block's `label` stays as it is, as the lesson checks read it; `says` is for other words on screen, and `was` is an older line that still reads.
 - **Event text** uses headings for nesting. It lists its errors and makes no app if a line can't be read.
 - **One-way bindings only,** and no "show as React/Vue/Svelte" view.
 - **Lessons belong in the tutorials repo.** Guided tutorials read the same lesson file as the web page: one source.

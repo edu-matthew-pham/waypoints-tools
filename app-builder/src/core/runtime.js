@@ -158,7 +158,7 @@ export class Runtime extends EventRuntime {
     if ((kind === 'list' || kind === 'table' || kind === 'repeater' || kind === 'grid') && (p === 'clickedItem' || p === 'clickedIndex' || p === 'clickedRow' || p === 'clickedCol')) {
       // the item or cell clicked: Results.clickedItem, Results.clickedIndex, Grid.clickedRow, Grid.clickedCol
       const clickedMatch = ctx.clicked?.object === o || this.groups.get(o)?.has(ctx.clicked?.object);
-      if (!clickedMatch) throw new ExprError(`${o}.${p} only works in a "${o} item clicked" event`);
+      if (!clickedMatch) throw new ExprError(`${o}.${p} only works in a "${o}.item clicked" event`);
       if (p === 'clickedRow') return ctx.clicked.row ?? ctx.clicked.index;
       if (p === 'clickedCol') return ctx.clicked.col ?? 0;
       return p === 'clickedIndex' ? ctx.clicked.index : ctx.clicked.item;

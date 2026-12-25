@@ -1,9 +1,10 @@
-// Event text ("events v2", 13 Dec 2026): a whole app written as Markdown, for reading and (later) writing it.
+// Event text ("events v3"; the short lines are from 13 Dec 2026): a whole app written as Markdown, for reading and (later) writing it.
 // Spec: README › Event text. Agreed syntax (all 71 forms): Project doc claude/event-text-concise-syntax.md.
 // This file is the printer (app → text); the parser (text → app) is core/event-text-read.js, and every app must round-trip
 // through both unchanged (ids aside: they are made again when text is read).
 //
 //   # App Practice tracker               the app: settings, uploads and variables as "- " lines
+//   - event text: 3                     which version of these rules the text follows (none: the older ones, still read)
 //   - size: phone                        only what isn't the default (web page size, level 4, camera/mic off)
 //   - variable minutes = 0               a variable, list or table ("(remembered)": kept between visits; a table can be "(from a Google Sheet)")
 //   - table Songs: title, length (number)   a table's fields, then its rows as a Markdown table, indented
@@ -40,7 +41,10 @@ import { COMPONENTS } from './components.js';
 import { isOnline } from './online-source.js';
 import { fillTemplate, eventLines as coreEventLines } from '../../../event-core/event-text.js';
 
-export const EVENT_TEXT_VERSION = 'events v2'; // v1 (2.0.0): each line was the block's English label
+// v1 (2.0.0): each line was the block's English label. v2 (2.1.0): the short, code-shaped lines. v3 (2.16.0): the standard
+// both builders follow (event-core/LANGUAGE.md), and "- event text: 3" at the top of the app so a later reader can tell
+export const EVENT_TEXT_NUMBER = 3;
+export const EVENT_TEXT_VERSION = `events v${EVENT_TEXT_NUMBER}`;
 
 const q = (v) => JSON.stringify(String(v ?? ''));
 const word = (v) => (/^[\w-]+$/.test(String(v)) ? String(v) : q(v));
@@ -67,7 +71,7 @@ export function lineText(kind, item, screens = []) {
       case 'onoff': return v === 'off' ? 'false' : 'true';
       case 'showhide': return v === 'hide' ? 'Hide' : 'Show';
       case 'posSize': return SIZE_WORD[v] ?? v;
-      case 'sortdir': return v === 'down' ? ', biggest first' : '';
+      case 'sortdir': return v === 'down' ? ': order = "down"' : '';
       case 'picture': return named('Pictures', v);
       case 'sound': return named('Sounds', v);
       case 'fields': case 'args': return pairs(v);
@@ -116,7 +120,7 @@ function variableLines(v) {
 }
 
 function appLines(project) {
-  const out = [];
+  const out = [`- event text: ${EVENT_TEXT_NUMBER}`];
   const lvl = project.features?.level;
   const featuresOther = Object.keys(project.features || {}).some((k) => k !== 'level');
   if (featuresOther) out.push(`- features: ${json(project.features)}`);
@@ -127,7 +131,7 @@ function appLines(project) {
     out.push("- web page: on");
     for (const [key, label] of [["sends","sends to the page"],["listens","gets from the page"]]) for (const n of messageNames(w[key])) {
       const choices=choicesOf(w,n);
-      out.push(`- ${label}: param ${n}${choices.length ? " ("+choices.map(v => /[(),\"\\]/.test(v) ? JSON.stringify(v) : v).join(", ")+")" : ""}`);
+      out.push(`- ${label}: param ${n}${choices.length ? " ("+choices.map((v) => JSON.stringify(v)).join(", ")+")" : ""}`);
     }
   }
   for (const ext of project.extensions || []) out.push(`- extension ${word(ext)}`);

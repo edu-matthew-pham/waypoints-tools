@@ -19,7 +19,7 @@
 //   uploads [{ kind, name, title? }]           pictures, sounds and pages the text names: the files aren't in the text, so
 //                                              they aren't in the project either (Paste asks for them again)
 //
-// Old forms (the 2.0.0 English lines, = to compare, ≥, item(), ClickedItem, LoopItem) are read, with a note.
+// Old forms (the 2.0.0 English lines, each block's `was` lines, = to compare, ≥, item(), ClickedItem, LoopItem) are read, with a note.
 // The parts that know which names fit where (nameKinds, matchLine) are exported, so the editable Text view can use
 // them for autocomplete later. No DOM in here.
 import { CONDITIONS, ACTIONS, KEYS } from './catalog.js';
@@ -30,7 +30,7 @@ import { scopeFor, exprScopeFor, sizeOf, DEVICES, THEMES, uid, newEvent, checkPr
 import { fitOf } from '../../../shared/app-size.js';
 import { EXTENSIONS } from './extensions.js';
 import { allObjectsScreen } from './shared.js';
-import { lineText } from './event-text.js';
+import { EVENT_TEXT_NUMBER, lineText } from './event-text.js';
 import { giveHeights } from './layout.js';
 import { POSITIONS_FROM } from './count-from-0.js';
 import { compile, fits } from '../../../event-core/event-text.js';
@@ -100,7 +100,7 @@ const OPS = { '==': '=', '!=': '≠', '<=': '≤', '>=': '≥', '<': '<', '>': '
 const OLD_OPS = new Set(['=', '≠', '≤', '≥']);
 const KEY_IDS = new Map(KEYS.map(([id, label]) => [id.toLowerCase(), id]));
 const KEY_LABELS = new Map(KEYS.map(([id, label]) => [label.toLowerCase(), id]));
-function shape(type, s, old) {
+function shape(type, s, old, was) {
   switch (type) {
     case 'object': case 'variable': case 'list': case 'table': case 'instVar': case 'field': case 'function': case 'message':
       return NAME.test(s);
@@ -111,7 +111,7 @@ function shape(type, s, old) {
     case 'onoff': return old ? /^(on|off)$/i.test(s) : /^(true|false)$/i.test(s);
     case 'showhide': return /^(show|hide)$/i.test(s);
     case 'posSize': return old ? /^(width|height|x position|y position)$/i.test(s) : /^(width|height|x|y)$/i.test(s);
-    case 'sortdir': return old ? /^(A to Z, smallest first|Z to A, biggest first)$/i.test(s) : s === '' || /^,\s*biggest first$/i.test(s);
+    case 'sortdir': return old ? /^(A to Z, smallest first|Z to A, biggest first)$/i.test(s) : was ? /^,\s*biggest first$/i.test(s) : s === '' || /^:\s*order\s*=\s*"?(up|down)"?$/i.test(s);
     case 'picture': return collectionName('Pictures', s) != null || (old && /^[\w -]+$/.test(s));
     case 'sound': return collectionName('Sounds', s) != null || (old && /^[\w -]+$/.test(s));
     case 'fields': case 'args': return balanced(s);
@@ -133,6 +133,10 @@ function templatesOf(kind) {
     // "Add row to Songs" when no field is given (the printer leaves off ": …")
     const bare = t.replace(/:\s*\{(\w+)\}$/, (m, name) => (entry.params.find((p) => p.name === name)?.type === 'fields' ? '' : m));
     if (bare !== t) out.push({ type, entry, parts: compile(bare), size, order: order++, old: false });
+  }
+  for (const [type, entry] of Object.entries(book)) for (const t of entry.was || []) { // the lines before version 3: only the words differ
+    const parts = compile(t);
+    out.push({ type, entry, parts, size: parts.reduce((n, p) => n + (p.size || 0), 0), order: order++, old: true, was: true });
   }
   for (const [type, entry] of Object.entries(book)) { // the 2.0.0 English lines, read for now with a note
     if (!entry.text || entry.text === entry.label) continue;
@@ -225,7 +229,7 @@ function readPiece(prm, piece, item, names, { old } = {}) {
     case 'onoff': return { value: /^(true|on)$/i.test(piece) ? 'on' : 'off' };
     case 'showhide': return { value: piece.toLowerCase() };
     case 'posSize': return { value: { width: 'w', height: 'h', x: 'x', y: 'y', 'x position': 'x', 'y position': 'y' }[piece.toLowerCase()] };
-    case 'sortdir': return { value: /biggest/i.test(piece) ? 'down' : 'up' };
+    case 'sortdir': return { value: /biggest|down/i.test(piece) ? 'down' : 'up' };
     case 'picture': return { value: collectionName('Pictures', piece) ?? piece }; // the 2.0.0 English: "to heart"
     case 'sound': return { value: collectionName('Sounds', piece) ?? piece };
     case 'fields': case 'args': {
@@ -265,6 +269,10 @@ const FIRST = new Set(['object', 'table', 'function']);
 const byNeed = (params) => [...params.filter((p) => FIRST.has(p.type)), ...params.filter((p) => !FIRST.has(p.type))];
 const inOrder = (entry, item) => Object.fromEntries([['type', item.type], ...entry.params.filter((p) => p.name in item).map((p) => [p.name, item[p.name]])]);
 
+const firstName = (x) => x.t.entry.params.find((p) => ['object', 'list', 'table'].includes(p.type));
+const thingIn = (x) => { const p = firstName(x); return p.type === 'object' ? (p.kinds?.length === 1 ? `the ${KIND_NAME[p.kinds[0]].toLowerCase()}` : 'the object') : `the ${p.type}`; };
+const clashes = (a, b) => { const p = firstName(a), q = firstName(b); return !!p && !!q && p.type !== q.type && a.item[p.name] === b.item[q.name]; };
+
 // One line as a condition or action. → { item, old, notes } or { error }
 // The best fit wins: a fit whose names are all right; then the new way of writing over the 2.0.0 English; then the
 // template with more fixed words (the more specific block); then the catalog's order.
@@ -272,7 +280,7 @@ export function matchLine(kind, line, names) {
   const text = line.trim();
   const tried = [];
   for (const t of templates(kind)) {
-    for (const pieces of fits(t.parts, text, (type, piece) => shape(t.entry.params.find((p) => p.name === type)?.type, piece, t.old))) {
+    for (const pieces of fits(t.parts, text, (type, piece) => shape(t.entry.params.find((p) => p.name === type)?.type, piece, t.old && !t.was, t.was))) {
       const item = { type: t.type };
       let problem = null, nameProblems = 0, oldOp = false;
       for (const prm of byNeed(t.entry.params)) {
@@ -292,6 +300,9 @@ export function matchLine(kind, line, names) {
   tried.sort((a, b) => (a.nameProblems - b.nameProblems) || (a.t.old - b.t.old) || (b.t.size - a.t.size) || (a.t.order - b.t.order));
   const best = tried[0];
   if (best.problem) return { error: best.problem };
+  // One name for two things ("Clear Journal": a list, and a drawing): say so, never pick one quietly
+  const other = tried.find((x) => !x.problem && x.t.old === best.t.old && clashes(x, best));
+  if (other) return { error: `This could mean ${thingIn(best)} or ${thingIn(other)} called ${best.item[firstName(best)?.name]}. Give one of them another name.` };
   return { item: inOrder(best.t.entry, best.item), old: best.t.old, oldOp: best.oldOp, entry: best.t.entry };
 }
 
@@ -309,9 +320,9 @@ function sayInstead(text, names, depth = 1) {
   const set = text.match(/^([A-Za-z_]\w*)\.(\w+)\s*=(?!=)/), object = set && names.objects.get(set[1]);
   if (object && Object.hasOwn(SHOWN, set[2]) && !(object.vars || []).includes(set[2])) {
     if (SHOWN[set[2]] !== 'shows') return `${set[1]}'s ${SHOWN[set[2]]} can't change while the app runs. Set it where ${set[1]} is made.`;
-    return `What ${set[1]} shows can't change while the app runs. To show only some rows of a table, use Filter ${set[1]}: "column" == value. Or let it show one list, and change what's in that list.`;
+    return `What ${set[1]} shows can't change while the app runs. To show only some rows of a table, use Filter ${set[1]} by "column" == value. Or let it show one list, and change what's in that list.`;
   }
-  const filter = text.match(/^Filter\s+\w+\s*:\s*([A-Za-z_]\w*)\s*(?:==|!=|[<>]=?|contains\b)/i);
+  const filter = text.match(/^Filter\s+\w+\s*(?::|\sby\s)\s*([A-Za-z_]\w*)\s*(?:==|!=|[<>]=?|contains\b)/i);
   if (filter && Object.values(names.scope.tableFields).some((fields) => fields.includes(filter[1]))) return `Put the column's name in quotes: "${filter[1]}"`;
   const sets = /[^=!<>]=[^=]/.test(text.replace(/"[^"]*"/g, '""')); // a = b sets something, however like a condition it reads
   if (!sets && !matchLine('cond', text, names).error) return `Write this as ${'#'.repeat(depth + 2)} ${text}, without the -. ${because}`;
@@ -364,13 +375,24 @@ function readAppLine(project, l, res) {
   const t = l.text.trim().replace(/^-\s*/, '');
   const err = (message) => res.errors.push({ line: l.n, text: l.text, message });
   let m;
+  if ((m = t.match(/^event text:\s*v?(\d+)$/i))) { // which version of the rules the text follows (event-core/LANGUAGE.md)
+    if (Number(m[1]) > EVENT_TEXT_NUMBER) err(`This text is from a newer App Builder (event text ${m[1]}; this one reads up to ${EVENT_TEXT_NUMBER}). Reload the page to get the newest one.`);
+    return;
+  }
   if (/^web page:\s*on$/i.test(t)) { project.webPage ||= {sends:"",listens:"",choices:{}}; return; }
   if ((m = t.match(/^(sends to the page|gets from the page):\s*param\s+([A-Za-z][\w]{0,31})(?:\s*\((.*)\))?$/i))) {
     const w=project.webPage ||= {sends:"",listens:"",choices:{}};
     const key=m[1].toLowerCase().startsWith("sends")?"sends":"listens";
     if (!messageNames(m[2]).length) return err("Choose a valid param name.");
     w[key]=[w[key],m[2]].filter(Boolean).join(", ");
-    if (m[3]) w.choices[m[2]]=splitTop(m[3],",").map(x=>unquote(x.trim()));
+    if (!m[3]) return;
+    if (/^(number|text|true\/false|list)$/i.test(m[3].trim())) { // a type, not a value called "number": types aren't kept yet
+      res.notes.push({ line: l.n, text: l.text, message: `App Builder doesn't keep a param's type yet, so ${m[2]} can be anything.`, fix: l.text.replace(/\s*\([^()]*\)\s*$/, '') });
+      return;
+    }
+    const given = splitTop(m[3], ',').map((x) => x.trim()).filter(Boolean);
+    w.choices[m[2]] = given.map(unquote);
+    if (given.some((x) => !/^".*"$/.test(x))) res.notes.push({ line: l.n, text: l.text, message: 'Put each value a param can have in quotes.', fix: l.text.replace(m[3], () => given.map((x) => JSON.stringify(unquote(x))).join(', ')) });
     return;
   }
   if ((m = t.match(/^extension\s+([A-Za-z_][\w-]*)$/i))) {

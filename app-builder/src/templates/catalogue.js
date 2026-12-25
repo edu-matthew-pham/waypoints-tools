@@ -5,6 +5,8 @@ export default {
   blurb: 'Browseable Cards grid with live search, category filter, full detail panel, and an Add new tab that keeps your place.',
   tags: ['Cards', 'Tabs', 'Container', 'Filter', 'Remember'],
   text: `# App Recipe Box & Catalogue
+
+- event text: 3
 - size: wide
 - theme: warm
 - table Recipes: title, category, time (number), summary, steps, pic (picture) (remembered)
@@ -53,16 +55,16 @@ export default {
 - DetailSteps.text = Recipes[0].steps
 - DetailPic.picture = Recipes[0].pic
 
-## SearchInput.text changes
-- Filter Grid: "any" contains SearchInput.text
+## SearchInput.text changed
+- Filter Grid by "any" contains SearchInput.text
 
 ## CatFilter changed
 ### CatFilter.value == "All"
-- Filter Grid: "category" == ""
+- Filter Grid by "category" == ""
 ### Else
-- Filter Grid: "category" == CatFilter.value
+- Filter Grid by "category" == CatFilter.value
 
-## Grid item clicked
+## Grid.item clicked
 - DetailTitle.text = Grid.clickedItem.title
 - DetailMeta.text = "{Grid.clickedItem.category}  ·  {Grid.clickedItem.time} min"
 - DetailSteps.text = Grid.clickedItem.steps

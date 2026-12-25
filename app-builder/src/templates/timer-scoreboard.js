@@ -5,6 +5,8 @@ export default {
   blurb: 'Countdown timer with focus/game presets, live MM:SS display, finish chime, and a two-team scoreboard.',
   tags: ['Timers', 'Container', 'Groups', 'Sound', 'Dark'],
   text: `# App Timer & Scoreboard
+
+- event text: 3
 - theme: dark
 - group TeamABtns = [APlus1, APlus5, AMinus1]
 - group TeamBBtns = [BPlus1, BPlus5, BMinus1]

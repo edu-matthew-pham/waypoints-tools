@@ -5,6 +5,8 @@ export default {
   blurb: '8x8 Grid pixel editor with a colour palette Grid, eraser toggle, and one-click preset patterns.',
   tags: ['Grid', '2D Lists', 'Container', 'Dark'],
   text: `# App 2D Grid Studio
+
+- event text: 3
 - theme: dark
 - variable brush = "#f43f5e"
 - list Palette = [["#f43f5e", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7", "#f8fafc"]]
@@ -25,13 +27,13 @@ export default {
 - ClearBtn: button "Clear grid"; width: 264; height: 42; colour: "#475569"; in: ControlsCol
 - TipText: text "Grid is bound directly to a 2D list (Pixels[row][col]) — great for pixel art, seating charts, or board games."; width: 264; height: 120; colour: "#94a3b8"; in: ControlsCol; fill: yes
 
-## CanvasGrid item clicked
+## CanvasGrid.item clicked
 ### brush == "0"
 - Pixels[CanvasGrid.clickedRow][CanvasGrid.clickedCol] = 0
 ### Else
 - Pixels[CanvasGrid.clickedRow][CanvasGrid.clickedCol] = if(CanvasGrid.clickedItem == brush, 0, brush)
 
-## PaletteGrid item clicked
+## PaletteGrid.item clicked
 - brush = PaletteGrid.clickedItem
 - EraserBtn.text = "Eraser mode: OFF"
 - EraserBtn.colour = "#334155"

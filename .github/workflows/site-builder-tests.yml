@@ -1,4 +1,4 @@
-# Site Builder's checks, on every push and pull request that touches site-builder/ or shared/ (so a branch shows ✓ or ✗
+# Site Builder's checks, on every push and pull request that touches site-builder/, event-core/ or shared/ (so a branch shows ✓ or ✗
 # before it is merged to main, which is live). Notes and plans alone don't run them, but the lesson copies in tests/ do:
 #   1. unit tests (npm test: the outline and its moves, the generated files, and that the HTML is valid; no browser)
 #   2. index.html is built from src/ (a src/ change without a fresh build fails here)
@@ -7,9 +7,9 @@
 name: "Site Builder: tests"
 on:
   push:
-    paths: ["site-builder/**", "!site-builder/**/*.md", "!site-builder/plans/**", "site-builder/tests/**", "shared/**", "!shared/**/*.md", ".github/workflows/site-builder-tests.yml"]
+    paths: ["site-builder/**", "!site-builder/**/*.md", "!site-builder/plans/**", "site-builder/tests/**", "shared/**", "!shared/**/*.md", "event-core/**", "!event-core/**/*.md", ".github/workflows/site-builder-tests.yml"]
   pull_request:
-    paths: ["site-builder/**", "!site-builder/**/*.md", "!site-builder/plans/**", "site-builder/tests/**", "shared/**", "!shared/**/*.md", ".github/workflows/site-builder-tests.yml"]
+    paths: ["site-builder/**", "!site-builder/**/*.md", "!site-builder/plans/**", "site-builder/tests/**", "shared/**", "!shared/**/*.md", "event-core/**", "!event-core/**/*.md", ".github/workflows/site-builder-tests.yml"]
   workflow_dispatch:
 permissions:
   contents: read

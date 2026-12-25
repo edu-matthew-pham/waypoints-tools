@@ -5,6 +5,8 @@ export default {
   blurb: 'Tap habits to tick them off with today() stamps, watch your daily progress bar fill, and keep your list between visits.',
   tags: ['Tables', 'Container', 'today()', 'Remember'],
   text: `# App Checklist & Habit Tracker
+
+- event text: 3
 - size: phone
 - variable doneCount = 0
 - table Habits: status, task, lastDone (remembered)
@@ -49,10 +51,10 @@ export default {
 ## AddBtn clicked
 - AddHabit()
 
-## Enter in NewInput
+## NewInput submitted
 - AddHabit()
 
-## HabitTable item clicked
+## HabitTable.item clicked
 ### Habits[HabitTable.clickedIndex].status == "☐"
 - Habits[HabitTable.clickedIndex].status = "☑"
 - Habits[HabitTable.clickedIndex].lastDone = today()

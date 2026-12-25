@@ -5,6 +5,8 @@ export default {
   blurb: 'Log expenses, filter by category, watch your remaining budget bar, and see a live spending chart saved between visits.',
   tags: ['Charts', 'Tables', 'Container', 'Filter', 'Remember'],
   text: `# App Budget & Expense Tracker
+
+- event text: 3
 - theme: warm
 - extension charts
 - variable Budget = 100 (remembered)
@@ -77,11 +79,11 @@ export default {
 
 ## FilterPick changed
 ### FilterPick.value == "All"
-- Filter ExpensesView: "category" == ""
+- Filter ExpensesView by "category" == ""
 ### Else
-- Filter ExpensesView: "category" == FilterPick.value
+- Filter ExpensesView by "category" == FilterPick.value
 
-## ExpensesView item clicked
+## ExpensesView.item clicked
 - Remove Expenses[indexOf(Expenses, ExpensesView.clickedItem)]
 - StatusMsg.text = "Removed entry."
 - RefreshTotals()

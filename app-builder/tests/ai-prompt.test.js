@@ -38,9 +38,9 @@ test('the copied prompt asks for its version back, so a reply shows which prompt
 
 test('the prompt shows the right way for each slip ChatGPT made (23 Dec 2026), in its example and in its rules', () => {
   const prompt = buildCreatePrompt({ goal: 'Test' }), example = prompt.match(/```markdown\n([\s\S]*?)```/)[1];
-  for (const line of ['minutes = float(MinsIn.text)', 'Summary.text = "{count(Tasks)} tasks', 'Filter TaskCards: "priority" == PrioView.value', 'Add TaskCards.clickedItem.title to Today', '\n### For each row in Tasks\n', 'Filter TaskCards: "title" contains FindIn.text', 'Tasks[indexOf(Tasks, TaskCards.clickedItem)]']) assert.ok(example.includes(line), line);
+  for (const line of ['minutes = float(MinsIn.text)', 'Summary.text = "{count(Tasks)} tasks', 'Filter TaskCards by "priority" == PrioView.value', 'Add TaskCards.clickedItem.title to Today', '\n### For each row in Tasks\n', 'Filter TaskCards by "title" contains FindIn.text', 'Tasks[indexOf(Tasks, TaskCards.clickedItem)]']) assert.ok(example.includes(line), line);
   const rules = buildSyntaxReference(); // an edit prompt has no example, so the rules say it too
-  for (const said of [/What people type is text/, /`\+` only adds numbers/, /is the whole row/, /are headings/, /use one table and Filter/, /Filter \{target\}: "column" == \{value\}/]) assert.match(rules, said);
+  for (const said of [/What people type is text/, /`\+` only adds numbers/, /is the whole row/, /are headings/, /use one table and Filter/, /Filter \{target\} by "column" == \{value\}/]) assert.match(rules, said);
 });
 
 test('buildCreatePrompt enforces Core -> Extensions -> Embed rule and supports New vs Edit modes', () => {

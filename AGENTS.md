@@ -9,7 +9,8 @@ and an experienced developer. Each tool has its own folder and README; the root 
 |---|---|
 | App Builder | `app-builder/HANDOFF.md` first, then its `README.md` (how it works, every version) and `ROADMAP.md` (plans and why) |
 | Site Builder | `site-builder/HANDOFF.md` first, then its `README.md` (how it works), `ROADMAP.md` (every version) and `plans/` (levels, guided tutorials, layout, the third test report). `WEBKIT-REPORT.md` has problems found in Safari's engine |
-| Shared engine | `event-core/README.md`. Both builders depend on it: run App Builder's tests after any change |
+| Shared engine | `event-core/README.md`. Both builders depend on it: run both tools' tests after any change |
+| The words of an event, in either builder | `event-core/LANGUAGE.md`, the standard both follow. **New wording goes there first,** then in the tool |
 | Jam Pad | `jam-pad/HANDOFF.md` |
 
 The lessons are in another repo, `edu-matthew-pham/waypoints-tutorials`. Read its `AGENTS.md` before changing anything there.

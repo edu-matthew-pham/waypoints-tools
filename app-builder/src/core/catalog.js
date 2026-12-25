@@ -6,6 +6,9 @@ import { COMPONENTS } from './components.js';
 // Label templates use {param} placeholders; the editor turns them into controls.
 // Each entry also has a `text` template: the same block in event text's short, code-shaped form ("{var} += {value}"
 // beside "Add {value} to variable {var}"), filled by lineText in core/event-text.js. The blocks keep the label.
+// `was` is how that line used to be written: still read, with a note that fixes it. `says` is what the block shows where
+// that isn't the label (the lesson checks read the label, so it stays). The rules for a line, and how to add or change
+// one, are in event-core/LANGUAGE.md: read it first. Words both tools share come from event-core/dictionary.js.
 // Param types: object, variable, instVar (belongs to the event's `target`),
 //              expr, operator, screen, showhide, function (one of the app's functions),
 //              args (one value box per parameter of the chosen function: { param: expression }),
@@ -15,6 +18,7 @@ import { ExprError, fmt, OPERATORS, compare } from '../../../event-core/expr.js'
 import { instrumentVoice } from './instruments.js';
 import { colourValue } from './colour.js';
 import { plainValue } from './embed-bridge.js';
+import { wordsFor } from '../../../event-core/dictionary.js';
 import { validateSheet as coreValidateSheet, entryIn } from '../../../event-core/events.js';
 
 export const OBJECT_KINDS = COMPONENTS; // kept under the old name for the interpreter and project helpers
@@ -39,11 +43,11 @@ export const CONDITIONS = {
     category: 'Screen', label: 'On start of screen', text: 'Screen starts', trigger: 'start', params: [],
   },
   onClicked: {
-    category: 'Object', label: '{target} is clicked', text: '{target} clicked', trigger: 'clicked', object: 'target',
+    category: 'Object', ...wordsFor('clicked'), label: '{target} is clicked', trigger: 'clicked', object: 'target',
     params: [obj()],
   },
   onChanged: {
-    category: 'Object', label: '{target} text changes', text: '{target}.text changes', trigger: 'changed', object: 'target',
+    category: 'Object', label: '{target} text changes', text: '{target}.text changed', was: ['{target}.text changes'], trigger: 'changed', object: 'target',
     params: [obj({ kinds: ['input'] })],
   },
   onPressed: {
@@ -65,43 +69,43 @@ export const CONDITIONS = {
     params: [obj({ kinds: ['dropdown'] })],
   },
   onTabChanged: {
-    category: 'Object', label: '{target} tab changes', text: '{target} tab changed', trigger: 'changed', object: 'target',
+    category: 'Object', label: '{target} tab changes', text: '{target}.tab changed', was: ['{target} tab changed'], trigger: 'changed', object: 'target',
     params: [obj({ kinds: ['tabs'] })],
   },
   onSubmitted: {
-    category: 'Object', label: 'Enter is pressed in {target}', text: 'Enter in {target}', trigger: 'submitted', object: 'target',
+    category: 'Object', label: 'Enter is pressed in {target}', text: '{target} submitted', was: ['Enter in {target}'], trigger: 'submitted', object: 'target',
     params: [obj({ kinds: ['input'] })],
   },
   onDrawn: {
-    category: 'Object', label: '{target} is drawn on', text: '{target} drawn on', trigger: 'changed', object: 'target',
+    category: 'Object', label: '{target} is drawn on', text: '{target} drawn', was: ['{target} drawn on'], trigger: 'changed', object: 'target',
     params: [obj({ kinds: ['drawing'] })],
     help: 'Runs each time the user finishes a line. Drawing.lines is how many lines there are.',
   },
   onPhotoTaken: {
-    category: 'Object', label: 'A photo is taken with {target}', text: '{target} photo taken', trigger: 'changed', object: 'target',
+    category: 'Object', label: 'A photo is taken with {target}', text: '{target}.photo taken', was: ['{target} photo taken'], trigger: 'changed', object: 'target',
     params: [obj({ kinds: ['photo'] })],
     help: 'Runs when the user taps the Photo\'s own take-photo button. Photo.picture is the photo. (A photo taken by the "Take a photo with" action doesn\'t run this: put what comes next in that same event.)',
   },
   onRecorded: {
-    category: 'Object', label: '{target} finishes a recording', text: '{target} recording finished', trigger: 'changed', object: 'target',
+    category: 'Object', label: '{target} finishes a recording', text: '{target}.recording finished', was: ['{target} recording finished'], trigger: 'changed', object: 'target',
     params: [obj({ kinds: ['recorder'] })],
     help: 'Runs when the user stops recording (or it reaches 20 seconds). Recorder.sound is the recording, ready for a Sound or a table; Recorder.length is how long it is, in seconds.',
   },
   onEmbedSends: {
-    category: 'Object', label: '{target} sends {message}', text: '{target} sends {message}', trigger: 'embedSent', object: 'target', message: 'message',
+    category: 'Object', ...wordsFor('sends', { param: 'message' }), says: '{target} sends param {message}', label: '{target} sends {message}', trigger: 'embedSent', object: 'target', message: 'message',
     params: [obj({ kinds: ['embed'] }), { name: 'message', type: 'message', list: 'sends' }],
     help: 'Runs when the Embed\'s page sends this value (list the names it sends in its Properties). Sim.period is the latest value it sent.',
   },
   onMidiNote: {
-    category: 'MIDI', label: 'MIDI note is pressed', text: 'MIDI note pressed', trigger: 'midiNoteOn', params: [],
+    category: 'MIDI', label: 'MIDI note is pressed', text: 'MIDI.note pressed', was: ['MIDI note pressed'], trigger: 'midiNoteOn', params: [],
     help: 'Runs when a key or pad on a connected MIDI instrument or Pico is pressed. Read MIDI.note, MIDI.velocity and MIDI.channel.',
   },
   onMidiNoteOff: {
-    category: 'MIDI', label: 'MIDI note is released', text: 'MIDI note released', trigger: 'midiNoteOff', params: [],
+    category: 'MIDI', label: 'MIDI note is released', text: 'MIDI.note released', was: ['MIDI note released'], trigger: 'midiNoteOff', params: [],
     help: 'Runs when a key or pad on a connected MIDI instrument or Pico is let go. Read MIDI.note and MIDI.channel.',
   },
   onMidiCC: {
-    category: 'MIDI', label: 'MIDI control changes', text: 'MIDI control changed', trigger: 'midiCC', params: [],
+    category: 'MIDI', label: 'MIDI control changes', text: 'MIDI.control changed', was: ['MIDI control changed'], trigger: 'midiCC', params: [],
     help: 'Runs when a knob, slider, pedal or joystick sends a MIDI control change. Read MIDI.cc and MIDI.value.',
   },
   onKey: {
@@ -166,7 +170,7 @@ export const CONDITIONS = {
     // the runtime handles this one itself (it needs to remember the event between ticks)
   },
   onItemClicked: {
-    category: 'Object', label: 'An item in {target} is clicked', text: '{target} item clicked', trigger: 'itemClicked', object: 'target',
+    category: 'Object', label: 'An item in {target} is clicked', text: '{target}.item clicked', was: ['{target} item clicked'], trigger: 'itemClicked', object: 'target',
     params: [obj({ kinds: ['list', 'table', 'repeater', 'grid'] })],
     help: 'Inside it, Results.clickedItem is the item (or row/cell) that was clicked, and Results.clickedIndex is its position (for Grid: clickedRow and clickedCol). For a table or Cards, View.clickedItem.title is one field of that row.',
   },
@@ -176,7 +180,7 @@ export const CONDITIONS = {
     help: 'Runs the event once for every row. Inside it, row is the row (row.title is one field) and index is its position (the first is 0).',
   },
   onTableLoaded: {
-    category: 'Tables', label: '{table} has loaded', text: '{table} has loaded', trigger: 'tableLoaded', table: 'table',
+    category: 'Tables', label: '{table} has loaded', text: '{table} loaded', was: ['{table} has loaded'], trigger: 'tableLoaded', table: 'table',
     params: [{ name: 'table', type: 'table', online: true }],
     help: 'Runs each time the rows arrive from the Google Sheet. "Screen starts" runs before they do, so put anything that needs them here.',
   },
@@ -226,7 +230,7 @@ export const CONDITIONS = {
     help: 'Runs when the Pattern Trainer model finishes classifying a picture. Read Model.label, Model.confidence and Model.scores.',
   },
   onConfirmed: {
-    category: 'System', label: 'Dialog {tag} is confirmed', text: 'Confirmed {tag}',
+    category: 'System', label: 'Dialog {tag} is confirmed', text: 'Dialog {tag} confirmed', was: ['Confirmed {tag}'],
     trigger: 'confirmed', tag: 'tag', params: [expr('tag', '"ok"')],
     help: 'Runs when the user clicks OK on a Confirm or Prompt dialog with this tag. For Prompt, Dialog.value holds what they typed.',
   },
@@ -328,7 +332,7 @@ export const ACTIONS = {
   },
   playInstrument: {
     category: 'Synth', label: 'Play {instrument} note {note} for {seconds} seconds',
-    text: 'Play instrument {instrument} note {note} for {seconds}',
+    text: 'Play note {note} for {seconds}: instrument = {instrument}', was: ['Play instrument {instrument} note {note} for {seconds}'],
     params: [expr('instrument', '"Piano"'), expr('note', '60'), expr('seconds', '0.4')],
     help: 'Plays a MIDI note with its own sound. Use "Pluck", "Soft bells", an instrument name like "Piano", or a General MIDI program number (0–127).',
     run: (rt, ctx, p) => {
@@ -344,7 +348,7 @@ export const ACTIONS = {
   },
   playMidiDrum: {
     category: 'Synth', label: 'Hit MIDI drum {note} with kit {kit} at velocity {velocity}',
-    text: 'Hit MIDI drum {note} with kit {kit} at velocity {velocity}',
+    text: 'Hit MIDI.drum: note = {note}, kit = {kit}, velocity = {velocity}', was: ['Hit MIDI drum {note} with kit {kit} at velocity {velocity}'],
     params: [expr('note', '36'), expr('kit', '"Acoustic"'), expr('velocity', '100')],
     help: 'Play a percussion note such as 36 (kick) or 42 (closed hi-hat). Choose "Acoustic" or "Electronic".',
     run: (rt, ctx, p) => {
@@ -397,7 +401,7 @@ export const ACTIONS = {
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => { rt.media(inst, 'stop'); rt.setProp(inst, 'link', fmt(rt.evalExpr(p.link, c)).trim()); }),
   },
   sendToEmbed: {
-    category: 'Object', label: 'Send {message} = {value} to {target}', text: 'Send {message} = {value} to {target}',
+    category: 'Object', ...wordsFor('send', { param: 'message' }), says: 'Send to {target} param {message} value {value}', label: 'Send {message} = {value} to {target}',
     params: [obj({ kinds: ['embed'] }), { name: 'message', type: 'message', list: 'listens' }, expr('value', '1')],
     help: 'Sends one value (a number, text, true or false) to the Embed\'s page (list the names it listens for in its Properties). The page decides what to do with it.',
     run: (rt, ctx, p) => {
@@ -445,14 +449,14 @@ export const ACTIONS = {
   },
   highlightGridCell: {
     category: 'Object', label: 'Highlight {target} cell {row}, {col} for {seconds} seconds',
-    text: 'Highlight {target} cell {row}, {col} for {seconds} seconds',
+    text: 'Highlight {target}[{row}][{col}] for {seconds}', was: ['Highlight {target} cell {row}, {col} for {seconds} seconds'],
     params: [obj({ kinds: ['grid'] }), expr('row', '0'), expr('col', '0'), expr('seconds', '0.25')],
     help: 'Highlights a Grid cell for a short time. Row and column positions start at 0.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.highlightGridCell(inst,
       rt.evalExpr(p.row, c), rt.evalExpr(p.col, c), rt.evalExpr(p.seconds, c))),
   },
   setGridRows: {
-    category: 'Object', label: 'Show {rows} in Grid {target}', text: 'Show rows {rows} in Grid {target}',
+    category: 'Object', label: 'Show {rows} in Grid {target}', text: '{target}.rows = {rows}', was: ['Show rows {rows} in Grid {target}'],
     params: [expr('rows', '[[1, 2], [3, 4]]'), obj({ kinds: ['grid'] })],
     help: 'Gives this Grid its own rows while the app runs. Each row is a list of cells.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setGridRows(inst, rt.evalExpr(p.rows, c))),
@@ -485,7 +489,7 @@ export const ACTIONS = {
     run: (rt, ctx, p) => rt.createCopy(ctx, p.target, num(rt.evalExpr(p.x, ctx)), num(rt.evalExpr(p.y, ctx))),
   },
   createCopyWithContents: {
-    category: 'Object', label: 'Copy {target} with contents at {x}, {y}', text: 'Create {target} with contents at {x}, {y}',
+    category: 'Object', label: 'Copy {target} with contents at {x}, {y}', text: 'Create {target} at {x}, {y}: contents = true', was: ['Create {target} with contents at {x}, {y}'],
     params: [obj({ kinds: ['container', 'tabs'] }), expr('x', '0'), expr('y', '0')],
     help: 'Copies a Container or Tabs and its designed contents. Subsequent actions can configure the new copies.',
     run: (rt, ctx, p) => rt.createCopy(ctx, p.target, num(rt.evalExpr(p.x, ctx)), num(rt.evalExpr(p.y, ctx)), true),
@@ -497,7 +501,7 @@ export const ACTIONS = {
     run: (rt, ctx, p) => rt.destroy(ctx, p.target),
   },
   filterView: {
-    category: 'Object', label: 'Filter {target} where {field} {op} {value}', text: 'Filter {target}: {field} {op} {value}',
+    category: 'Object', label: 'Filter {target} where {field} {op} {value}', text: 'Filter {target} by {field} {op} {value}', was: ['Filter {target}: {field} {op} {value}'],
     params: [
       obj({ kinds: ['table', 'repeater', 'list', 'chart'] }),
       expr('field', '"any"'),
@@ -630,7 +634,7 @@ export const ACTIONS = {
     run: (rt, ctx, p) => rt.tableChange(p.table, (t) => { t.length = 0; }),
   },
   tableSort: {
-    category: 'Tables', label: 'Sort table {table} by {field} {dir}', text: 'Sort {table} by {field}{dir}',
+    category: 'Tables', label: 'Sort table {table} by {field} {dir}', text: 'Sort {table} by {field}{dir}', was: ['Sort {table} by {field}{dir}'],
     params: [{ name: 'table', type: 'table' }, { name: 'field', type: 'field' }, { name: 'dir', type: 'sortdir' }],
     run: (rt, ctx, p) => rt.sortTable(p.table, p.field, p.dir),
   },
@@ -641,7 +645,7 @@ export const ACTIONS = {
     run: (rt, ctx, p) => rt.refreshTable(p.table),
   },
   openForm: {
-    category: 'Tables', label: 'Open the form for {table}', text: 'Open the form for {table}',
+    category: 'Tables', label: 'Open the form for {table}', text: 'Open form for {table}', was: ['Open the form for {table}'],
     params: [{ name: 'table', type: 'table', online: true }],
     help: 'Opens the Google Form people send new rows in with, in a new browser tab.',
     run: (rt, ctx, p) => rt.openForm(p.table),
@@ -670,13 +674,13 @@ export const ACTIONS = {
     run: (rt, ctx, p) => rt.toast(fmt(rt.evalExpr(p.message, ctx))),
   },
   askConfirm: {
-    category: 'System', label: 'Ask confirm {message} as {tag}', text: 'Confirm {tag}: {message}',
+    category: 'System', label: 'Ask confirm {message} as {tag}', text: 'Confirm {tag}: message = {message}', was: ['Confirm {tag}: {message}'],
     params: [expr('tag', '"ok"'), expr('message', '"Are you sure?"')],
     help: 'Shows an OK / Cancel dialog. If the user clicks OK, "Dialog ... is confirmed" runs.',
     run: (rt, ctx, p) => rt.askConfirm(fmt(rt.evalExpr(p.tag, ctx)), fmt(rt.evalExpr(p.message, ctx))),
   },
   askInput: {
-    category: 'System', label: 'Ask input {message} as {tag}', text: 'Prompt {tag}: {message}',
+    category: 'System', label: 'Ask input {message} as {tag}', text: 'Prompt {tag}: message = {message}', was: ['Prompt {tag}: {message}'],
     params: [expr('tag', '"note"'), expr('message', '"Enter details:"')],
     help: 'Shows a dialog with a text box. If the user clicks OK, "Dialog ... is confirmed" runs and Dialog.value holds what they typed.',
     run: (rt, ctx, p) => rt.askInput(fmt(rt.evalExpr(p.tag, ctx)), fmt(rt.evalExpr(p.message, ctx))),
