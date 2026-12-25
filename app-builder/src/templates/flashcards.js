@@ -5,6 +5,8 @@ export default {
   blurb: 'Flip cards, track your score and streak, and retry only the ones you missed. Edit the Deck table in the sidebar for any subject.',
   tags: ['Tables', 'Container', 'Functions', 'Sound'],
   text: `# App Flashcards & Quiz Trainer
+
+- event text: 3
 - variable index = 0
 - variable flipped = 0
 - variable score = 0

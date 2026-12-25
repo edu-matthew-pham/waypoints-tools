@@ -271,13 +271,16 @@ Expressions: `&` joins text, `+ - * /` for numbers, `Name.property`, helpers lik
 `if(test, value if true, value if false)` with `= ≠ < ≤ > ≥`. At Level 3+ a **Choose between two values** button in the
 guided dialog writes the `if()` from fill-in blanks.
 
-## Event text ("events v2", 13 Dec 2026; read back from 2.4.0)
+## Event text ("events v3", 26 Dec 2026; read back from 2.4.0)
+
+**The rules for a line are in [`event-core/LANGUAGE.md`](../event-core/LANGUAGE.md)**, the standard this and Site Builder follow. Read it before you add or
+change a line: new wording goes there first.
 
 A whole app as Markdown: for reading, copying into an AI chat, lessons and GitHub diffs, and for writing an app as
 text (read back from 2.4.0: Reading event text, below). It is the middle of three views of one app, each a step closer to code: **Blocks**
 (full English: "Set variable Dark to true"), **event text** (short and code-shaped: `Dark = true`) and, later, a
 read-only **Show as JavaScript**. `core/event-text.js`; tests `tests/event-text.test.js` (every block's short form, and
-the v1 app's text frozen in `tests/fixtures/v1-project.events.md`). ROADMAP § 14 has the plan; the agreed syntax (all 71
+the v1 app's text frozen in `tests/fixtures/v1-project.events.md`, with the older v2 text beside it to show it still reads). ROADMAP § 14 has the plan; the agreed syntax (all 71
 forms) is the Project doc `claude/event-text-concise-syntax.md`. The wording is a promise once lessons use it, so change
 it only with Matthew.
 
@@ -289,6 +292,7 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 ```
 # App Practice tracker
 
+- event text: 3
 - level: 2
 - variable minutes = 0
 
@@ -311,7 +315,7 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 
 - **Sections** (`#`): `App <name>`, then `All screens` (if it has events), each `Function Name(params)`, each `Screen Name`.
   `---` is printed between sections; reading doesn't need it (the next `#` ends a section).
-- **App lines** (`- `): settings that aren't the default (`size: phone` / `size: wide`, `level: 2`, `camera: on`, `mic: on`,
+- **App lines** (`- `): `event text: 3` first (the version of the rules; text with none is read by the same reader, with notes for old lines), then settings that aren't the default (`size: phone` / `size: wide`, `level: 2`, `camera: on`, `mic: on`,
   `YouTube: on`, `any embed: on`), uploads by name (`uploaded picture dog`; the file stays in the app's zip), then
   `variable`, `list` and `table` lines (`(remembered)` at the end if kept between visits). A table's rows follow as an
   indented Markdown table.
@@ -349,12 +353,12 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 
 | Blocks / English | Event text |
 |---|---|
-| On start of screen / SaveButton is clicked / Name text changes | `Screen starts` / `SaveButton clicked` / `Name.text changes` |
-| Pad is pressed, released, drawn on / BedJob is switched / Volume is moved | `Pad pressed`, `released`, `drawn on` / `BedJob switched` / `Volume moved` |
-| Enter is pressed in Name / A photo is taken with Cam / Mic finishes a recording | `Enter in Name` / `Cam photo taken` / `Mic recording finished` |
-| Sim sends period / Cheer finishes playing / An item in Results is clicked | `Sim sends period` / `Cheer finished` / `Results item clicked` |
+| On start of screen / SaveButton is clicked / Name text changes | `Screen starts` / `SaveButton clicked` / `Name.text changed` |
+| Pad is pressed, released, drawn on / BedJob is switched / Volume is moved | `Pad pressed`, `released`, `drawn` / `BedJob switched` / `Volume moved` |
+| Enter is pressed in Name / A photo is taken with Cam / Mic finishes a recording | `Name submitted` / `Cam.photo taken` / `Mic.recording finished` |
+| Sim sends period / Cheer finishes playing / An item in Results is clicked | `Sim sends param period` / `Cheer finished` / `Results.item clicked` |
 | Key Space is pressed, released, held down | `Key Space pressed`, `released`, `held` |
-| Every 2 seconds / After 2 seconds / Every tick / Trigger once while true | `Every 2 seconds` / `After 2 seconds` / `Every tick` / `Once while true` |
+| Every 2 seconds / After 2 seconds / Every tick / Trigger once while true | `Every 2 seconds` / `After 2 seconds` / `Every tick` / `Once while score >= 10` (the condition goes in front of the checks it changes) |
 | For each row in table Songs / item in list Journal / Repeat 3 times | `For each row in Songs` / `For each item in Journal` / `Repeat 3 times` |
 | List Journal contains "x" / Compare 5 > Total | `Journal contains "x"` / `5 > Total` |
 | Variable Minutes ≥ Goal / Msg text = "" / Chore: done = 1 | `Minutes >= Goal` / `Msg.text == ""` / `Chore.done == 1` |
@@ -366,14 +370,14 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 | Set Cheer sound to win / to the one named Choice / Set Clip video | `Cheer.sound = Sounds.win` / `Cheer.sound = Sounds[Choice]` / `Clip.link = "https://…"` |
 | Set Pad pen colour, pen size, background | `Pad.penColour = "red"`, `Pad.penSize = 6`, `Pad.background = Cam.picture` |
 | Show / Hide Pic, Play / Stop Cheer, Clear / Undo the last line on Pad, Take a photo with Cam | `Show Pic`, `Hide Pic`, `Play Cheer`, `Stop Cheer`, `Clear Pad`, `Undo Pad`, `Take photo with Cam` |
-| Send period = 2 to Sim / Open link … in a new tab / Go to screen Home | `Send period = 2 to Sim` / `Open "https://…"` / `Go to Home` |
+| Send period = 2 to Sim / Open link … in a new tab / Go to screen Home | `Send to Sim: param period = 2` / `Open "https://…"` / `Go to Home` |
 | Add "x" to the end of list Journal / Remove item 2, Remove "x" / Set item 2 / Clear list | `Add "x" to Journal` / `Remove Journal[2]`, `Remove "x" from Journal` / `Journal[2] = "x"` / `Clear Journal` |
-| Add a row to table Songs: … / Set title of row 2 / Remove row 2 / Clear / Sort | `Add row to Songs: title = "x", length = 3` / `Songs[2].title = "x"` / `Remove Songs[2]` / `Clear Songs` / `Sort Songs by length` (`, biggest first`) |
+| Add a row to table Songs: … / Set title of row 2 / Remove row 2 / Clear / Sort | `Add row to Songs: title = "x", length = 3` / `Songs[2].title = "x"` / `Remove Songs[2]` / `Clear Songs` / `Sort Songs by length` (`: order = "down"`) |
 | Call SaveEntry with text = Name.text / Set return value to Total * 2 | `SaveEntry(text = Name.text)` / `Return Total * 2` |
 
 For the parser (built in 2.4.0, below): `Pic.picture = Pictures.heart` (a plain `Pictures.<name>`) reads as the picture block, and any
 other value as "the one in"; the same for sounds. `Clear`, `Remove … [n]` and `Add … to` are told apart by the name
-(drawing, list or table). Old forms (the English lines of 2.0.0, `=` to compare, `item()`, `ClickedItem`, `LoopItem`)
+(drawing, list or table). Old forms (the English lines of 2.0.0, the lines before version 3 in each entry's `was`, `=` to compare, `item()`, `ClickedItem`, `LoopItem`)
 are read for one transition period with an amber note and a one-click fix.
 
 ### Reading event text (2.4.0, 14 Dec 2026)
@@ -906,6 +910,8 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.16.0 (26 Dec 2026):** one event language for App Builder and Site Builder, written down in `../event-core/LANGUAGE.md`. 24 lines of event text are reworded so every line has the same few shapes: `Results.item clicked`, `Name submitted`, `Send to Sim: param period = 2`, `Filter Results by "artist" == "Bach"`, `Sort Songs by length: order = "down"`. **Trigger once while true** is written in front of its check, `## Once while score >= 10`, so `and` only joins real checks. A loop's checks go after `where`, `### For each row in Songs where row.length > 3`, and can now be joined with `or`. **The older lines still read,** with a note, and **Fix these** updates them. Text starts with `- event text: 3`. A web page param's values are in quotes. A line that could mean two things with the same name is now an error. The two Embed blocks show a param and a value. Saved apps, play links, and the words lesson checks read don't change.
 
 **2.15.0 (25 Dec 2026):** when the page round an app makes it full screen (Site Builder's **Let visitors open it full screen**), the app grows to fit and passes Escape back to the page. It uses a private channel, as messages do (`followScreen` in `src/core/web-page.js`), and works for an app with no messages. Nothing changes in an app by itself.
 

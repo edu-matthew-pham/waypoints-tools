@@ -60,7 +60,7 @@ test('Behaviour workspace creates, tries, cancels and repairs the two events',as
     await p.locator('[data-width=phone]').click();assert.equal(await f.locator('.beginner.highlight').count(),2);
     await p.locator('[data-width=full]').click();
     await hilite.tap();assert.equal(await f.locator('.beginner.highlight').count(),0);
-    await p.getByRole('button',{name:'Menu pressed',exact:true}).click();
+    await p.getByRole('button',{name:'Menu clicked',exact:true}).click();
     assert.doesNotMatch(await p.locator('.behaviour-rows').innerText(),/\bnull\b/);
     assert.doesNotMatch(await p.locator('.behaviour-form').innerText(),/\bnull\b/);
     await p.getByLabel('Starting state').selectOption('true');
@@ -78,7 +78,7 @@ test('Behaviour workspace creates, tries, cancels and repairs the two events',as
     assert.equal(await p.getByRole('button',{name:'Repair event'}).count(),0);
     await p.locator('[data-do=set]').selectOption('1');
     assert.equal(await p.locator('[data-do=add-event]').count(),0);
-    await p.getByRole('button',{name:'Menu pressed',exact:true}).click();
+    await p.getByRole('button',{name:'Menu clicked',exact:true}).click();
     await p.getByRole('button',{name:'Cancel',exact:true}).click();
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}

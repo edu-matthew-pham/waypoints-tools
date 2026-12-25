@@ -5,6 +5,8 @@ export default {
   blurb: 'Wordle-style 6x5 puzzle using Create copy, split(), colour feedback, and an editable Words list for any topic.',
   tags: ['Create copy', 'Lists', 'Picking', 'Dark'],
   text: `# App 5-Letter Word Guess
+
+- event text: 3
 - size: phone
 - theme: dark
 - variable Secret = "APPLE"
@@ -90,7 +92,7 @@ export default {
 ## GuessBtn clicked
 - SubmitGuess()
 
-## Enter in GuessInput
+## GuessInput submitted
 - SubmitGuess()
 `,
 };

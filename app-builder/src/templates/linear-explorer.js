@@ -5,6 +5,8 @@ export default {
   blurb: 'Explore how the slope changes a line, and use graph events to update a prediction.',
   tags: ['Interactive Graphs', 'Maths', 'Events'],
   text: `# App Linear Graph Explorer
+
+- event text: 3
 - size: wide
 - extension graphs
 

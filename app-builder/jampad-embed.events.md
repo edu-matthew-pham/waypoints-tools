@@ -1,4 +1,6 @@
 # App Jam Pad (+ Piano-Roll Embed)
+
+- event text: 3
 - size: wide
 - theme: dark
 - extension synth
@@ -67,7 +69,7 @@
 - BlackKeys.colour = "#2b2433"
 ### learnMode == 1
 - targetSemi = ActiveSong[songPos]
-- Send pos = songPos to Roll
+- Send to Roll: param pos = songPos
 - nextSemi = ActiveSong[(songPos + 1) % count(ActiveSong)]
 #### lightsOn == 1
 ##### AllKeys.semi == targetSemi
@@ -273,7 +275,7 @@
 - HearBtn.text = "▶ Hear it"
 - Judge.text = ""
 - learnMode = if(count(ActiveSong) > 0, 1, 0)
-- Send song = join(ActiveSong, ",") to Roll
+- Send to Roll: param song = join(ActiveSong, ",")
 - HighlightGuide()
 ### learnMode == 0
 - GuideMsg.text = "Pick a song to light up keys, or play A–K / Q–I / MIDI"
@@ -308,10 +310,10 @@
 - pretendCount = 0
 - activePlayer = ""
 
-## PicoPad item clicked
+## PicoPad.item clicked
 - HitPad(idx = PicoPad.clickedRow * 4 + PicoPad.clickedCol)
 
-## SeqGrid item clicked
+## SeqGrid.item clicked
 - Grid[SeqGrid.clickedRow][SeqGrid.clickedCol] = if(SeqGrid.clickedItem == 0, if(SeqGrid.clickedRow < 5, "#8b6cff", "#ff9f43"), 0)
 
 ## PlayBtn clicked
@@ -367,7 +369,7 @@
 ##### indexOf(BlackKeyChars, Key.last) >= 0
 - HitSemi(semi = BlackSemis[indexOf(BlackKeyChars, Key.last)], who = "Keys")
 
-## MIDI note pressed
+## MIDI.note pressed
 - Play note MIDI.note for 0.4
 - RecordPlayer(pname = "{MIDI.device} (Ch {MIDI.channel})", src = "midi", noteNum = MIDI.note)
 - Status.text = "{MIDI.device} Ch {MIDI.channel}: MIDI {MIDI.note}"

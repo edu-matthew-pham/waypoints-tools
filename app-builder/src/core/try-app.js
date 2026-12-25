@@ -132,14 +132,14 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
         for (const o of all) if (o !== every) { rt.userChange(inst.id, o); rt.tick(); }
         rt.userChange(inst.id, every); rt.tick();
         const lost = fewer(rt, before), left = lost && new Map(showing(rt)).get(lost[0]);
-        if (lost) problems.push({ eventId: run.lastFilter(), did: `I chose ${every} in ${object} after another choice`, message: `${lost[0]} still shows only ${left} of ${lost[1]}. Each filter stays until its own column is cleared: Filter ${lost[0]}: "column" == "".` });
+        if (lost) problems.push({ eventId: run.lastFilter(), did: `I chose ${every} in ${object} after another choice`, message: `${lost[0]} still shows only ${left} of ${lost[1]}. Each filter stays until its own column is cleared: Filter ${lost[0]} by "column" == "".` });
         continue;
       }
       const type = (v) => { rt.typeInto(inst.id, v); rt.tick(); };
       type('zzzz'); const hid = fewer(rt, before); type('');
       if (!hid) continue; // not a search
       const lost = fewer(rt, before);
-      if (lost) { problems.push({ eventId: run.lastFilter(), did: `I emptied ${object} after typing in it`, message: `${lost[0]} doesn't show everything again. An empty search needs Filter ${lost[0]}: "column" contains ${object}.text, with no check for an empty box.` }); continue; }
+      if (lost) { problems.push({ eventId: run.lastFilter(), did: `I emptied ${object} after typing in it`, message: `${lost[0]} doesn't show everything again. An empty search needs Filter ${lost[0]} by "column" contains ${object}.text, with no check for an empty box.` }); continue; }
       const rows = rt.viewItems(rt.instancesOf(hid[0])[0]), words = (isRecord(rows[0]) ? Object.values(rows[0]) : [rows[0]]).filter((w) => typeof w === 'string' && w.length > 4);
       const finds = (v) => { type(v); const n = rt.viewItems(rt.instancesOf(hid[0])[0]).length; type(''); return n; };
       const whole = words.find((w) => finds(w));

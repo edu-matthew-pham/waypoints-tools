@@ -2,7 +2,7 @@
 import { h } from './dom.js';
 import { S, hooks } from '../state.js';
 import { badNames, messageNames } from '../core/embed-bridge.js';
-import { WEB_PAGE, hasWebPageConflict, cleanChoices, choicesOf, messageFacts, readPageMessage } from '../core/web-page.js';
+import { hasWebPageConflict, cleanChoices, choicesOf, messageFacts, readPageMessage } from '../core/web-page.js';
 
 export function webPageSettings() {
   const p = S.project, w = p.webPage, again = (key) => { hooks.commit(); document.querySelector(`[data-ab="${key}"]`)?.focus(); };
@@ -22,7 +22,7 @@ export function webPageSettings() {
     h('label', { class: 'wp-tick' }, tick, h('span', {}, 'Send messages to the web page it’s in')),
     h('p', { class: 'muted small' }, w ? 'Each message is a param and a value, such as chordChosen and G. The param is only the value’s name. It isn’t a variable.' : 'So a button on the page can control the app, and the page can react to it.'),
     w ? rows('sends', 'Sends to the page', 'chordChosen', 'In Events, use Send to WebPage.') : '',
-    w ? rows('listens', 'Gets from the page', 'showChord', `In Events, use WebPage sends. The value is then WebPage.${messageNames(w.listens)[0] || 'showChord'}.`) : '');
+    w ? rows('listens', 'Gets from the page', 'showChord', `In Events, use WebPage sends param. The value is then WebPage.${messageNames(w.listens)[0] || 'showChord'}.`) : '');
 }
 
 // Under the app in Run there's no page, so this stands in for it
@@ -43,9 +43,6 @@ export function pageTester(col, runner) {
   col.append(bar);
 }
 
-// How the two Embed blocks read when they're about the page: a param and a value, not something that looks like a variable.
-// Only what's shown changes. Embeds keep their words, and so does the event text.
-export const blockLabel = (entry, item) => (item?.target !== WEB_PAGE || !messageFacts(S.project || {}).messages ? entry.label
-  : item.type === 'sendToEmbed' ? 'Send to {target} param {message} value {value}'
-    : item.type === 'onEmbedSends' ? '{target} sends param {message}' : entry.label);
-
+// What a block says on screen: its label, unless it has other words for here. The two message blocks do: a param and a value,
+// not something that looks like a variable. The label stays for the lesson checks, which read it (core/sheet-text.js).
+export const blockLabel = (entry) => entry.says ?? entry.label;

@@ -1,5 +1,7 @@
 // What the mock-up adds to the Add event window in Behaviour.
 import { h } from './dom.js';
+import { say } from '../../../event-core/dictionary.js';
+import { SITE_CATALOG } from '../core/behaviour.js';
 import { page, state } from '../state.js';
 import { walk } from '../core/tree.js';
 import { partName } from '../core/behaviour-draft.js';
@@ -11,10 +13,10 @@ const here = () => talkingApps(state.project, page());
 const appName = (id, saved) => appById(state.project, page(), id)?.name || saved || 'Missing app';
 const list = (items) => items.map(([value, t]) => `${value} is ${t.kind === 'class' ? 'class ' + t.value : 'one part'}`).join(', ');
 
-export const triggerSays = (row) => { const c = row.conds[0]; return c.type === 'pressedAny' ? `Any button with class ${c.target} pressed` : c.type === 'appSends' ? `${appName(c.target, c.name)} sends param ${c.message}` : ''; };
+export const triggerSays = (row) => { const c = row.conds[0]; return c.type === 'pressedAny' ? say('clicked', { target: `Any button with class ${c.target}` }) : c.type === 'appSends' ? say('sends', { target: appName(c.target, c.name), param: c.message }) : ''; };
 // In the window, each action is a few words. A screen reader hears the details as well, in the list of events
-export const actionSays = (a) => (a.type === 'send' ? (a.target ? `Send to ${appName(a.target, a.name)}` : 'Send to an app') : isMatch(a) ? `Match class ${a.stateClass || '…'} to the value`
-  : a.type === 'classStyle' ? `Set class ${a.target.value || '…'} ${a.property}` : '');
+export const actionSays = (a) => (a.type === 'send' ? (a.target ? `Send to ${appName(a.target, a.name)}` : 'Send to an app') : isMatch(a) ? say('match', { target: `class ${a.stateClass || '…'}` })
+  : a.type === 'classStyle' ? say('setStyle', { target: `class ${a.target.value || '…'} ${a.property}` }) : '');
 const styleSays = (a, row) => (a.choices ? a.choices.map(([v, css]) => `${v} is ${css}`).join(', ') : a.value ?? ownValue(row));
 const ownValue = (row) => (row?.conds[0].type === 'appSends' ? 'what the app sent' : 'the button’s words');
 export const actionFull = (a, row) => (a.type === 'send' ? `${actionSays(a)}, param ${a.message}, value ${a.value ?? ownValue(row)}` : isMatch(a) ? `${actionSays(a)}: ${list(a.choices)}, any other value is nothing` : a.type === 'classStyle' ? `${actionSays(a)}, ${styleSays(a, row)}` : '');
@@ -35,7 +37,7 @@ export const startAction = (type) => {
 // The apps an event can send to. An app's own message can't go back to it
 export const sendTo = (draft) => here().filter((x) => x.messages.listens.length && !(draft.when === 'app' && x.node.id === draft.app));
 export function whenOptions() {
-  const apps = here(), out = [['button', 'An Action button is pressed'], ['any', 'Any button with a class is pressed'], ...apps.flatMap((a) => a.messages.sends.map((m) => [`app ${a.node.id} ${m}`, `${a.name} sends param ${m}`]))];
+  const apps = here(), out = [['button', SITE_CATALOG.conditions.pressed.label], ['any', SITE_CATALOG.conditions.pressedAny.label], ...apps.flatMap((a) => a.messages.sends.map((m) => [`app ${a.node.id} ${m}`, say('sends', { target: a.name, param: m })]))];
   return out;
 }
 // The values an event can have, so nobody has to type them: the app's own choices, or the words on the buttons
@@ -98,7 +100,7 @@ const code = (t) => h('code', {}, t);
 const card = (rows) => h('span', { class: 'act-card' }, ...rows.flatMap(([k, ...v]) => [h('span', { class: 'act-key' }, k), h('span', { class: ['action', 'target', 'when'].includes(k) ? 'act-main' : '' }, ...v)]));
 const partWords = (id, saved) => { const n = [...walk(page())].find((f) => f.node.id === id)?.node; return n ? partName(n) : saved || 'missing part'; };
 const targetWords = (t, saved) => (t.kind === 'class' ? ['class ', code(t.value)] : [partWords(t.value, saved)]);
-export const showTrigger = (row) => { const c = row.conds[0]; return c.type === 'appSends' ? card([['when', `${appName(c.target, c.name)} sends`], ['param', code(c.message)]]) : c.type === 'pressedAny' ? card([['when', 'Any button is pressed'], ['class', code(c.target)]]) : ''; };
+export const showTrigger = (row) => { const c = row.conds[0]; return c.type === 'appSends' ? card([['when', `${appName(c.target, c.name)} sends`], ['param', code(c.message)]]) : c.type === 'pressedAny' ? card([['when', 'Any button is clicked'], ['class', code(c.target)]]) : ''; };
 export const showAction = (a, row) => {
   if (a.type === 'send') return card([['action', 'Send'], ['target', appName(a.target, a.name)], ['param', code(a.message)], ['value', a.value === undefined ? ownValue(row) : code(a.value)]]);
   if (isMatch(a)) return card([['action', 'Match class ', code(a.stateClass)], ['', 'to the value'], ['look', lookOf(a.stateClass)], ['target', h('span', { class: 'act-choices' }, ...a.choices.flatMap(([v, t]) => [h('span', {}, 'if ', h('b', {}, v)), h('span', {}, ...targetWords(t))]), h('span', { class: 'act-else' }, 'any other value: nothing'))]]);

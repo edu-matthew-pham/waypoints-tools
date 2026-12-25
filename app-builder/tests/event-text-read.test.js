@@ -199,7 +199,7 @@ test('old ways of writing values: noted, with the fix; Fix these rewrites the te
   const text = APP + '\n## Results item clicked\n- Msg.text = ClickedItem\n- Msg.text = item(Journal, 0)\n## Minutes = Goal\n- show Msg\n';
   const r = readEventText(text);
   assert.deepEqual(r.errors, []);
-  assert.deepEqual(r.notes.map((n) => n.fix), ['- Msg.text = Results.clickedItem', '- Msg.text = Journal[0]', '## Minutes == Goal', '- Show Msg']);
+  assert.deepEqual(r.notes.map((n) => n.fix), ['## Results.item clicked', '- Msg.text = Results.clickedItem', '- Msg.text = Journal[0]', '## Minutes == Goal', '- Show Msg']);
   const fixed = readEventText(applyFixes(text, r.notes));
   assert.deepEqual([fixed.errors, fixed.notes], [[], []]);
 });

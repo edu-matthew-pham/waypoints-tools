@@ -5,6 +5,8 @@ export default {
   blurb: '8-pad Grid soundboard triggered by click, keys 1–8, or USB MIDI pads — plus a Recorder to sample your own clips onto any pad.',
   tags: ['Grid', 'Recorder', 'Sound', 'Web MIDI', 'Dark'],
   text: `# App Soundboard & Sampler
+
+- event text: 3
 - theme: dark
 - mic: on
 - extension midi
@@ -34,14 +36,14 @@ export default {
 - StopBtn: button "■ Stop sound"; width: 180; height: 44; colour: "#e5484d"; in: FooterRow
 - DeckSound: sound; width: 552; height: 52; sound: Sounds.chime; in: FooterRow; fill: yes
 
-## PadGrid item clicked
+## PadGrid.item clicked
 - TriggerPad(idx = PadGrid.clickedRow * 4 + PadGrid.clickedCol)
 
 ## Key Any pressed
 ### indexOf(PadKeys, Key.last) >= 0
 - TriggerPad(idx = indexOf(PadKeys, Key.last))
 
-## MIDI note pressed
+## MIDI.note pressed
 - TriggerPad(idx = MIDI.note % 8)
 
 ## StopBtn clicked

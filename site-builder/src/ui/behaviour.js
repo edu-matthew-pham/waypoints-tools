@@ -1,4 +1,5 @@
 import { h } from './dom.js';
+import { say } from '../../../event-core/dictionary.js';
 import { eligibleParts, resolvePageEvents, eventReferences } from '../core/behaviour.js';
 import { classGroups, partName, prepareEvent } from '../core/behaviour-draft.js';
 import { find, isShared } from '../core/tree.js';
@@ -21,9 +22,8 @@ export const behaviourHere = () => typeof page().html !== 'string' && (canCreate
 let area, selected, result, flash, timer, editor, picking, focusBack, sheetStatus, rowsArea;
 const name = id => find(page(),id)?.node && partName(find(page(),id).node);
 const onWords = a => a.target.kind==='class' ? 'class '+a.target.value : name(a.target.value)||a.name||'missing part';
-const actionWords = a => actionSays(a) || (a.type === 'disclosure' ? 'Show or hide '+(name(a.target)||a.name||'missing section') :
-  a.operation==='clear' ? 'Clear classes on '+onWords(a) :
-  a.operation[0].toUpperCase()+a.operation.slice(1)+(stateClasses(a).length>1?' classes ':' class ')+a.stateClass+' on '+onWords(a));
+const actionWords = a => actionSays(a) || (a.type === 'disclosure' ? say('toggle',{target:name(a.target)||a.name||'missing section'}) :
+  say({add:'addClass',remove:'removeClass',toggle:'toggleClass',clear:'clearClasses'}[a.operation],{classes:a.stateClass||'…',target:onWords(a)}).replace(/^(\w+) class /,stateClasses(a).length>1?'$1 classes ':'$1 class '));
 const rowName = r => name(r.conds[0].target)||r.conds[0].name||'Missing Action button';
 const restart = () => { result = null; renderPreview(); renderBehaviour(); };
 export function mountBehaviour(panel) {
@@ -51,13 +51,13 @@ export function renderBehaviour() {
     menu.append(button('Edit event',()=>edit()),button('Remove event',()=>removeRow(row)));
     const acts=row.actions.map((a,j)=>button(showAction(a,row),()=>edit(j),{...pointing(a),class:'behaviour-action','aria-label':'Edit action '+(j+1)+': '+(actionFull(a,row)||actionWords(a))}));
     return h('article',{class:'behaviour-row'+(selected===row.id?' behaviour-selected':'')+(flash===row.id?' behaviour-flash':''),'data-row':row.id,onfocusin:choose},
-      h('span',{class:'behaviour-number'},String(i+1)),h('div',{class:'behaviour-trigger-cell'},button(showTrigger(row)||rowName(row)+' pressed',()=>edit(),{class:'behaviour-trigger','aria-label':triggerSays(row)||rowName(row)+' pressed'}),more,menu),
+      h('span',{class:'behaviour-number'},String(i+1)),h('div',{class:'behaviour-trigger-cell'},button(showTrigger(row)||say('clicked',{target:rowName(row)}),()=>edit(),{class:'behaviour-trigger','aria-label':triggerSays(row)||say('clicked',{target:rowName(row)})}),more,menu),
       h('div',{class:'behaviour-actions'},acts,button('+ Action',()=>openEditor(row,row.actions.length),{class:'behaviour-add-action'})),
       errors.length?h('div',{class:'behaviour-error'},errors.join(' '),' ',button('Repair event',()=>edit()),eventReferences(row).some(undoRestoresPart)?button('Undo deletion',undo):null):null,
       result?.id===row.id?h('div',{class:'behaviour-result'},'Ran '+result.times+' '+(result.times===1?'time':'times')+' · '+result.results.join(' · ')):null);
   });
   rowsArea.replaceChildren(...[...entries,
-    !rows.length?h('p',{class:'hint'},'When an Action button is pressed, or an app sends something, do something on this page.'):null,
+    !rows.length?h('p',{class:'hint'},'When an Action button is clicked, or an app sends something, do something on this page.'):null,
     canCreateBehaviour()?button('+ Add event',()=>openEditor(null),{class:'main-button','data-do':'add-event'}):null].filter(Boolean));
   drawClasses(rowsArea);
   sheetStatus.textContent=result?'Ran '+result.times+' '+(result.times===1?'time':'times')+' · '+result.results.join(' · '):'Ready to try';
@@ -191,12 +191,12 @@ function openEditor(row,index=-1) {
     form.replaceChildren(...[
       chooseField('When',current,starts,v=>{const [when,app,message]=v.split(' ');draft.when=when;draft.app=app;draft.message=message;if(when!=='button'&&draft.actions.length===1&&draft.actions[0].type==='disclosure')draft.actions[0]=initialAction('match');draw();}),
       draft.when==='any'?chooseField('Buttons with the class',draft.any||'',[['','Choose a class'],...groupsHere.filter(([,ns])=>ns.every(n=>n.type==='actionButton')).map(([c,ns])=>[c,c+' ('+ns.length+' buttons)'])],v=>{draft.any=v;draw();}):null,
-      draft.when!=='button'?null:buttons.length ? chooseField('Which Action button',draft.button,[['new','Make a new Action button'],...buttons],v=>{draft.button=v;draw();}) : h('p',{class:'hint'},'When a new Action button is pressed:'),
+      draft.when!=='button'?null:buttons.length ? chooseField('Which Action button',draft.button,[['new','Make a new Action button'],...buttons],v=>{draft.button=v;draw();}) : h('p',{class:'hint'},'When a new Action button is clicked:'),
       draft.when==='button'&&draft.button==='new'?inputField('Button label',draft.label,v=>draft.label=v):null,
       h('h3',{},'Actions in order'),
       h('div',{class:'behaviour-order'},...draft.actions.map((act,i)=>button((i+1)+'. '+actionWords(act),()=>{active=i;draw();},{'aria-pressed':String(i===active)}))),
       a?h('div',{class:'behaviour-edit-action'},
-        chooseField('Action',a.type==='changeClass'?a.operation:a.type,[...(draft.when==='button'?[['disclosure','Show or hide a section']]:[]),['Classes',[...OPERATIONS,['classStyle','Set class style'],...(state.set>=EVERYTHING||a.operation==='clear'?[['clear','Clear classes']]:[])]],...(sendTo(draft).length||a.type==='send'?[['send','Send to an app']]:[])],changeType),
+        chooseField('Action',a.type==='changeClass'?a.operation:a.type,[...(draft.when==='button'?[['disclosure',say('toggle',{target:'a section'})]]:[]),['Classes',[...OPERATIONS,['classStyle','Set class style'],...(state.set>=EVERYTHING||a.operation==='clear'?[['clear','Clear classes']]:[])]],...(sendTo(draft).length||a.type==='send'?[['send','Send to an app']]:[])],changeType),
         a.type==='send'?sendFields(a,draft,chooseField,inputField,draw):isMatch(a)?matchFields(a,valuesFor(draft,groupsHere),groupsHere,targetChoices('changeClass'),chooseField,inputField,draw,cssHints,look):
         a.type==='classStyle'?styleFields(a,draft,valuesFor(draft,groupsHere),chooseField,inputField,draw,look,cssHints):
         a.operation==='clear'?clearFields(a,h('div',{},

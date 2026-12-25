@@ -5,6 +5,8 @@ export default {
   blurb: 'Multi-screen interactive adventure with an Inventory list and All screens restart — open the Map tab to see the full story graph.',
   tags: ['Multi-screen', 'Map tab', 'All screens', 'Lists', 'Dark'],
   text: `# App Trailhead Adventure
+
+- event text: 3
 - theme: dark
 - variable ending = ""
 - list Inventory = []

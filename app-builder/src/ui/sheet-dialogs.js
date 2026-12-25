@@ -98,7 +98,7 @@ export function openChooser(sheet, kind, ev, depth, onPick) {
       .map(([o, list]) => tile(o.name, iconOf(o, ICONS[o.kind] || FALLBACK_ICON), o.name === 'WebPage' && o.virtualPage ? 'The page it’s in' : o.kind === 'group' ? `Group (${o.members.length})` : kindLabel(o, COMPONENTS[o.kind]?.label), list,
         (shown) => listFor(o.name, shown.map((x) => {
           const p = objParam(x[1]);
-          return entryBtn(x, whyFor(x[1], o), plain(blockLabel(x[1], { type:x[0], target:o.name }).replace(`{${p.name}}`, o.name)), { [p.name]: o.name });
+          return entryBtn(x, whyFor(x[1], o), plain(blockLabel(x[1]).replace(`{${p.name}}`, o.name)), { [p.name]: o.name });
         })), 'group:object:' + o.name));
     body.replaceChildren(
       h('div', { class: 'op-grid small' }, general),
@@ -230,7 +230,7 @@ export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDel
     exprs.length = 0;
     dlgBody?.querySelectorAll('.es-preview').forEach((x) => x.remove());
     sentence.replaceChildren();
-    for (const part of blockLabel(entry, draft).split(/(\{\w+\})/)) {
+    for (const part of blockLabel(entry).split(/(\{\w+\})/)) {
       const mt = part.match(/^\{(\w+)\}$/);
       if (!mt) { if (part) sentence.append(h('span', { class: 'lbl' }, part)); continue; }
       const prm = entry.params.find((p) => p.name === mt[1]);

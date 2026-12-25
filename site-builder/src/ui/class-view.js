@@ -17,7 +17,7 @@ const names = () => [...new Set(rows().flatMap((r) => [...(r.conds[0].type === '
 const WORDS = { match: 'matches it to the value', add: 'adds it', remove: 'removes it', toggle: 'toggles it' };
 // What one event does with the class, in the words its actions have
 function does(row, name) {
-  const out = row.conds[0].type === 'pressedAny' && row.conds[0].target === name ? ['starts when a part with it is pressed'] : [];
+  const out = row.conds[0].type === 'pressedAny' && row.conds[0].target === name ? ['starts when a part with it is clicked'] : [];
   for (const a of row.actions) {
     if (a.type === 'classStyle' && a.target.value === name) out.push(`sets its ${a.property}`);
     else if (stateClasses(a).includes(name)) out.push(WORDS[a.operation]);

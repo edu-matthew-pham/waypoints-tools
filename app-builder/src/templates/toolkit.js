@@ -5,6 +5,8 @@ export default {
   blurb: 'Three live-updating mini-tools inside state-preserving Tabs panels: Bill Splitter, Unit Converter, and Grade Calculator using Return functions.',
   tags: ['Tabs', 'Slider', 'Functions'],
   text: `# App Pocket Toolkit
+
+- event text: 3
 - size: phone
 
 # Function PerPerson(total, tipPct, people)
@@ -75,7 +77,7 @@ export default {
 - UpdateUnit()
 - UpdateGrade()
 
-## BillInput.text changes
+## BillInput.text changed
 - UpdateBill()
 
 ## TipSlider moved
@@ -84,16 +86,16 @@ export default {
 ## PeopleSlider moved
 - UpdateBill()
 
-## UnitInput.text changes
+## UnitInput.text changed
 - UpdateUnit()
 
 ## ModePick changed
 - UpdateUnit()
 
-## ScoreInput.text changes
+## ScoreInput.text changed
 - UpdateGrade()
 
-## OutOfInput.text changes
+## OutOfInput.text changed
 - UpdateGrade()
 `,
 };

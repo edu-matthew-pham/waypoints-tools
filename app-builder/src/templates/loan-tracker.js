@@ -5,6 +5,8 @@ export default {
   blurb: 'Check lab or club gear in and out with colour-coded overdue cards, date-range filters, fault log, multi-sheet Excel (.xlsx) export, and JSON backup/restore.',
   tags: ['Export', 'Tabs', 'Container', 'Cards', 'Dialogs'],
   text: `# App Gear Loan Tracker
+
+- event text: 3
 - size: wide
 - extension export
 - variable sessionLabel = "STEM Lab" (remembered)
@@ -131,14 +133,14 @@ export default {
 
 ## Screen starts
 - SessionInput.text = sessionLabel
-- Filter OutCards: "status" == "Out"
-- Filter HistoryTable: "date" >= today()
+- Filter OutCards by "status" == "Out"
+- Filter HistoryTable by "date" >= today()
 - RefreshAll()
 
 ## Every 30 seconds
 - RefreshAll()
 
-## SessionInput.text changes
+## SessionInput.text changed
 - sessionLabel = SessionInput.text
 
 ## GearBtns clicked
@@ -148,15 +150,15 @@ export default {
 ### BorrowerInput.text == ""
 - Toast "Enter a bench or borrower tag first (e.g. B4)."
 ### Else
-- Prompt "other": "Which item is being loaned out?"
+- Prompt "other": message = "Which item is being loaned out?"
 
-## Confirmed "other"
+## Dialog "other" confirmed
 ### Dialog.value == ""
 - LogLoan(category = "Other", detail = "Other")
 ### Else
 - LogLoan(category = "Other", detail = "Other: {Dialog.value}")
 
-## OutCards item clicked
+## OutCards.item clicked
 - idx = indexOf(Loans, OutCards.clickedItem)
 ### idx >= 0
 - Loans[idx].backTime = time()
@@ -168,11 +170,11 @@ export default {
 
 ## ReturnAllBtn clicked
 ### outCount > 0
-- Confirm "returnAll": "Mark all {outCount} loaned items as returned now?"
+- Confirm "returnAll": message = "Mark all {outCount} loaned items as returned now?"
 ### Else
 - Toast "No items are currently loaned out."
 
-## Confirmed "returnAll"
+## Dialog "returnAll" confirmed
 ### For each row in Loans
 #### row.status == "Out"
 - Loans[index].backTime = time()
@@ -193,25 +195,25 @@ export default {
 - RefreshAll()
 
 ## RangeToday clicked
-- Filter HistoryTable: "date" >= today()
+- Filter HistoryTable by "date" >= today()
 - Toast "Showing today."
 
 ## RangeWeek clicked
-- Filter HistoryTable: "date" >= daysAgo(weekday(today()) - 1)
+- Filter HistoryTable by "date" >= daysAgo(weekday(today()) - 1)
 - Toast "Showing this week."
 
 ## RangeAll clicked
-- Filter HistoryTable: "date" >= ""
+- Filter HistoryTable by "date" >= ""
 - Toast "Showing all dates."
 
-## FilterBorrower.text changes
-- Filter HistoryTable: "borrower" contains FilterBorrower.text
+## FilterBorrower.text changed
+- Filter HistoryTable by "borrower" contains FilterBorrower.text
 
 ## FilterItem changed
 ### FilterItem.value == "All items"
-- Filter HistoryTable: "item" contains ""
+- Filter HistoryTable by "item" contains ""
 ### Else
-- Filter HistoryTable: "item" contains FilterItem.value
+- Filter HistoryTable by "item" contains FilterItem.value
 
 ## BtnXlsx clicked
 - Export Excel "Loans, Faults"
@@ -236,9 +238,9 @@ export default {
 - Toast "Backup restored."
 
 ## BtnClear clicked
-- Confirm "clearAll": "Clear all loan and fault records? Download a JSON backup first."
+- Confirm "clearAll": message = "Clear all loan and fault records? Download a JSON backup first."
 
-## Confirmed "clearAll"
+## Dialog "clearAll" confirmed
 - Clear Loans
 - Clear Faults
 - RefreshAll()

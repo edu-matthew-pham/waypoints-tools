@@ -5,6 +5,8 @@ export default {
   blurb: 'Snap a photo, draw labels over it, record a short voice note, and save entries into a remembered mobile gallery.',
   tags: ['Photo', 'Drawing', 'Recorder', 'Tabs', 'Remember'],
   text: `# App Field Guide
+
+- event text: 3
 - size: phone
 - theme: warm
 - camera: on
@@ -43,7 +45,7 @@ export default {
 - SelPic.picture = Finds[0].photo
 - SelSound.sound = Finds[0].note
 
-## FindCards item clicked
+## FindCards.item clicked
 - SelTitle.text = "{FindCards.clickedItem.name} — {FindCards.clickedItem.spot}"
 - SelPic.picture = FindCards.clickedItem.photo
 - SelSound.sound = FindCards.clickedItem.note

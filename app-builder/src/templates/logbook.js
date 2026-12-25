@@ -5,6 +5,8 @@ export default {
   blurb: 'Auto-stamped logbook with today() and time(), category tags, live search filter, and remembered browser storage.',
   tags: ['Tables', 'Container', 'Filter', 'today()', 'Remember'],
   text: `# App Personal Logbook
+
+- event text: 3
 - theme: warm
 - variable selectedIdx = -1
 - table Entries: date, time, tag, note (remembered)
@@ -44,19 +46,19 @@ export default {
 ## SaveBtn clicked
 - AddEntry()
 
-## Enter in NoteInput
+## NoteInput submitted
 - AddEntry()
 
-## SearchInput.text changes
-- Filter LogView: "any" contains SearchInput.text
+## SearchInput.text changed
+- Filter LogView by "any" contains SearchInput.text
 
 ## FilterTag changed
 ### FilterTag.value == "All"
-- Filter LogView: "tag" == ""
+- Filter LogView by "tag" == ""
 ### Else
-- Filter LogView: "tag" == FilterTag.value
+- Filter LogView by "tag" == FilterTag.value
 
-## LogView item clicked
+## LogView.item clicked
 - selectedIdx = indexOf(Entries, LogView.clickedItem)
 - PreviewText.text = "[{LogView.clickedItem.tag}] {LogView.clickedItem.date} {LogView.clickedItem.time} — {LogView.clickedItem.note}"
 

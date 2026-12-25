@@ -5,6 +5,8 @@ export default {
   blurb: '4x8 Grid step sequencer, playable keyboard (A–K), drum pads, scales, learn-a-song guide, and USB MIDI / Pico input.',
   tags: ['Synth', 'Web MIDI', 'Grid', 'Groups', 'Dark'],
   text: `# App Jam Pad
+
+- event text: 3
 - size: wide
 - theme: dark
 - extension synth
@@ -130,7 +132,7 @@ export default {
 ### learnMode == 0
 - GuideMsg.text = "Pick a song above to light up keys, or jam with A–K / MIDI"
 
-## SeqGrid item clicked
+## SeqGrid.item clicked
 - Grid[SeqGrid.clickedRow][SeqGrid.clickedCol] = if(SeqGrid.clickedItem == 0, if(SeqGrid.clickedRow < 2, "#8b6cff", "#ff9f43"), 0)
 
 ## PianoBtns clicked
@@ -144,7 +146,7 @@ export default {
 ### indexOf(PianoKeys, Key.last) >= 0
 - HitNote(idx = indexOf(PianoKeys, Key.last))
 
-## MIDI note pressed
+## MIDI.note pressed
 - Play note MIDI.note for 0.4
 - Status.text = "MIDI note {MIDI.note}"
 

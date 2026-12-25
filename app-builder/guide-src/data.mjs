@@ -12,7 +12,8 @@ import { labelParts } from '../src/core/sheet-text.js';
 import { lineText, EVENT_TEXT_VERSION } from '../src/core/event-text.js';
 import { EXAMPLES, EXAMPLE_SCREENS } from '../src/core/block-examples.js';
 import { VERSION } from '../src/version.js';
-import { tryApp, tryElse, ELSE_CHECK, tryNest, SUB_CHECK } from '../src/core/block-try.js';
+import { tryApp, tryElse, ELSE_CHECK, ONCE_CHECK, tryNest, SUB_CHECK } from '../src/core/block-try.js';
+import { ONCE } from '../../event-core/event-text.js';
 import { encodeApp } from '../src/core/share-link.js';
 import { GUIDE_APPS, guideAppText } from '../src/core/guide-apps.js';
 
@@ -39,13 +40,13 @@ export async function guideData() {
         const app = tryApp(kind, item); // a small working app (src/core/block-try.js), opened by App Builder's #open= link
         examples.push({
           english: labelParts(kind, item, EXAMPLE_SCREENS).filter((p) => p.text !== ''),
-          text: lineText(kind, item, EXAMPLE_SCREENS),
+          text: e.once ? `${ONCE} ${lineText(kind, ONCE_CHECK, EXAMPLE_SCREENS)}` : lineText(kind, item, EXAMPLE_SCREENS),
           ...(app ? { open: await encodeApp(app) } : {}),
         });
       }
       if (!examples.length) throw new Error(`${type}: no example in src/core/block-examples.js`);
       const g = groupOf(e);
-      blocks.push({ kind, type, group: g.id, groupTitle: g.title, trigger: !!e.trigger, level: levelOf(kind, type), help: e.help || '', label: e.label, template: e.text, examples });
+      blocks.push({ kind, type, group: g.id, groupTitle: g.title, trigger: !!e.trigger, level: levelOf(kind, type), help: e.help || '', label: e.label, template: e.once ? `${ONCE} {condition}` : e.text, examples });
     }
   }
   // object groups in the order of the Add object menu (by their first kind)

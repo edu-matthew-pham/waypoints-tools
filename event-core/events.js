@@ -45,6 +45,10 @@ export function validateSheet(catalog, events, depth = 0, out = [], underTrigger
     (ev.actions || []).forEach((a) => {
       if (!ACTIONS[a.type]) out.push({ id: ev.id, message: `Unknown action "${a.type}"` });
     });
+    // A catalog whose items are never half-made (Site Builder saves an event only when it's finished) says so with `strict`
+    if (catalog.strict) for (const [book, list] of [[CONDITIONS, ev.conds], [ACTIONS, ev.actions]]) for (const it of list || []) for (const p of book[it.type]?.params || []) {
+      if (!p.optional && (it[p.name] === undefined || it[p.name] === '')) out.push({ id: ev.id, message: `"${it.type}" needs ${p.name}.` });
+    }
     if (trigs.length > 1) out.push({ id: ev.id, message: 'An event can have only one trigger.' });
     if (trigs.length && (ev.conds[0] !== trigs[0])) out.push({ id: ev.id, message: 'The trigger must be the first condition.' });
     if (trigs.length && inFunction) out.push({ id: ev.id, message: "Triggers can't go in a function: calling it is what starts it." });
@@ -57,7 +61,7 @@ export function validateSheet(catalog, events, depth = 0, out = [], underTrigger
     if (onceAt >= 0 && (trigs.length || underTrigger)) out.push({ id: ev.id, message: 'Trigger once is only needed in events checked every tick. ⚡ events already run once.' });
     if (ev.or) {
       if (trigs.length) out.push({ id: ev.id, message: "An OR event can't contain a trigger (use a separate event calling a function)." });
-      if ((ev.conds || []).some((c) => CONDITIONS[c.type]?.loop)) out.push({ id: ev.id, message: "An OR event can't contain a loop (For each / Repeat)." });
+      if ((ev.conds || []).slice(1).some((c) => CONDITIONS[c.type]?.loop)) out.push({ id: ev.id, message: "In an OR event a loop (For each / Repeat) has to come first: its checks are the ones joined with or." });
       if (onceAt >= 0) out.push({ id: ev.id, message: "An OR event can't contain Trigger once." });
     }
     prevOk = ev.else ? prevOk : trigs.length === 0;

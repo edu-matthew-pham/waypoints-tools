@@ -1,8 +1,8 @@
 // The Embed bridge (ROADMAP §13, phase 2): an Embed's page and the app's events pass named values to each other.
 //
 //   page -> app:  parent.postMessage({ name: 'period', value: 1.42 }, '*')
-//                 runs "Sim sends period"; Sim.period is the latest value
-//   app -> page:  "Send gravity = 5 to Sim" posts { name: 'gravity', value: 5 } to the page's window
+//                 runs "Sim sends param period"; Sim.period is the latest value
+//   app -> page:  "Send to Sim: param gravity = 5" posts { name: 'gravity', value: 5 } to the page's window
 //
 // An Embed lists the names it sends and the names it listens for (Properties), so the event sheet can offer them,
 // expressions can check Sim.period, and the copyable prompt can tell an AI chat what to make.

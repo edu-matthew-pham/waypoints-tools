@@ -5,6 +5,8 @@ export default {
   blurb: 'Procedural 4x4 card grid built with Create copy, picking, instance variables, timer flip-back, and remembered best score.',
   tags: ['Create copy', 'Picking', 'Timers', 'Dark', 'Remember'],
   text: `# App Memory Match
+
+- event text: 3
 - theme: dark
 - variable moves = 0
 - variable pairs = 0

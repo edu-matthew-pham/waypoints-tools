@@ -1,4 +1,6 @@
 # App Jam Pad
+
+- event text: 3
 - theme: dark
 - extension synth
 - extension midi
@@ -153,7 +155,7 @@
 ### indexOf(PianoKeys, Key.last) >= 0
 - HitNote(idx = indexOf(PianoKeys, Key.last))
 
-## MIDI note pressed
+## MIDI.note pressed
 - Play note MIDI.note for 0.4
 - Status.text = "MIDI note {MIDI.note}"
 

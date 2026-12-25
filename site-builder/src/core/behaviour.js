@@ -1,6 +1,7 @@
 // Page-local event rows. Only stable part keys and literal class tokens are saved.
 // The runtime and export consume the same checked description; nothing here runs learner code.
 import { newEvent, validateSheet } from '../../../event-core/events.js';
+import { wordsFor } from '../../../event-core/dictionary.js';
 import { CLASS_TOKEN, isShared, readClasses, walk } from './tree.js';
 import { pageHtml, partTag } from './generate.js';
 import { tagsIn } from './check.js';
@@ -8,17 +9,27 @@ import { RESERVED_CLASSES } from './components.js';
 
 import { isMatch, condOK, messageActionOK, readTrigger, readSend, readMatch, readStyle, stateClasses, addedClasses } from './behaviour-messages.js';
 
+// The words come from the dictionary both builders share; the rules for them are in event-core/LANGUAGE.md. Behaviour shows these,
+// so there's one place to change them. The saved names (pressed, disclosure …) stay as they are, so older sites still open.
+// `strict`: an item without something it needs is an error, not a draft (event-core/events.js)
+const run = (rt, ctx, item) => rt.applyAction(item);
+const optional = true;
 export const SITE_CATALOG = {
+  strict: true,
   conditions: {
-    pressedAny: {label:'Any button with a class is pressed', trigger:'clicked', params:[]},
-    appSends: {label:'An app sends something', trigger:'clicked', params:[]},
-    pressed: { label: 'Action button pressed', text: '{target} pressed', trigger: 'clicked', object: 'target', params: [{ name: 'target', type: 'object' }] },
+    pressed: { ...wordsFor('clicked'), label: 'An Action button is clicked', trigger: 'clicked', object: 'target', params: [{ name: 'target', type: 'object' }] },
+    pressedAny: { ...wordsFor('clicked'), label: 'Any button with a class is clicked', trigger: 'clicked', params: [{ name: 'target', type: 'class' }] },
+    appSends: { ...wordsFor('sends', { param: 'message' }), trigger: 'clicked', params: [{ name: 'target', type: 'app' }, { name: 'message', type: 'message' }] },
   },
   actions: {
-    classStyle: {label:'Set class style', params:[], run:(rt,ctx,item)=>rt.applyAction(item)},
-    send: {label:'Send to an app', params:[], run:(rt,ctx,item)=>rt.applyAction(item)},
-    disclosure: { label: 'Show or hide a section', text: 'Show or hide {target}', params: [{ name: 'target', type: 'part' }, { name: 'startOpen', type: 'boolean' }], run: (rt, ctx, item) => rt.applyAction(item) },
-    changeClass: { label: 'Change a class', text: '{operation} {stateClass} on {target}', params: [{ name: 'operation', type: 'operation' }, { name: 'stateClass', type: 'class' }, { name: 'target', type: 'partOrClass' }], run: (rt, ctx, item) => rt.applyAction(item) },
+    disclosure: { ...wordsFor('toggle'), params: [{ name: 'target', type: 'part' }, { name: 'startOpen', type: 'yes/no' }], run },
+    // One saved type for five commands: `words` has each one's
+    changeClass: {
+      label: 'Change a class', words: { add: wordsFor('addClass'), remove: wordsFor('removeClass'), toggle: wordsFor('toggleClass'), clear: wordsFor('clearClasses'), match: wordsFor('match') },
+      params: [{ name: 'operation', type: 'operation' }, { name: 'stateClass', type: 'class', optional }, { name: 'target', type: 'partOrClass', optional }, { name: 'choices', type: 'choices', optional }], run,
+    },
+    classStyle: { ...wordsFor('setStyle'), params: [{ name: 'target', type: 'class' }, { name: 'property', type: 'style' }, { name: 'value', type: 'value', optional }, { name: 'choices', type: 'choices', optional }], run },
+    send: { ...wordsFor('send', { param: 'message' }), params: [{ name: 'target', type: 'app' }, { name: 'message', type: 'message' }, { name: 'value', type: 'value', optional }], run },
   },
 };
 

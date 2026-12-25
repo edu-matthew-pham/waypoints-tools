@@ -5,6 +5,8 @@ export default {
   blurb: 'Draw with a Grid colour palette and brush-size slider, save sketches into a remembered Cards gallery, and click any card to reopen it.',
   tags: ['Drawing', 'Grid', 'Container', 'Cards', 'Remember'],
   text: `# App Sketchbook
+
+- event text: 3
 - size: wide
 - list Palette = [["#1e293b", "#e5484d", "#2f6fdd", "#2fa36b", "#f59e0b", "#7c3aed"]]
 - table Sketches: title, savedAt, pic (picture) (remembered)
@@ -34,7 +36,7 @@ export default {
 - GalHead: text "Saved gallery (click a card to paint over it)"; width: 588; height: 28; in: RightCol
 - Gallery: cards; width: 588; height: 500; shows: Sketches; titleField: "title"; bodyField: "savedAt"; pictureField: "pic"; layout: "grid"; cols: 2; in: RightCol; fill: yes
 
-## PaletteGrid item clicked
+## PaletteGrid.item clicked
 - Pad.penColour = PaletteGrid.clickedItem
 - StatusText.text = "Pen colour changed."
 
@@ -58,7 +60,7 @@ export default {
 ### Else
 - StatusText.text = "Draw something on the canvas first."
 
-## Gallery item clicked
+## Gallery.item clicked
 - Clear Pad
 - Pad.background = Gallery.clickedItem.pic
 - StatusText.text = "Loaded '{Gallery.clickedItem.title}' as background — draw on top to remix it!"

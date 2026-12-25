@@ -681,11 +681,15 @@ export class EventRuntime {
       const basePicked = new Map(ctx.picked);
       const union = new Map();
       let anyPassed = false;
-      for (const [ci, c] of (ev.conds || []).entries()) {
+      // a loop first: its round is under way, and "or" joins the checks after it (For each row in Songs where … or …)
+      const looped = !!CONDITIONS[ev.conds[0].type]?.loop;
+      if (looped && ev.conds.length === 1) return true;
+      for (const [ci, c] of ev.conds.entries()) {
+        if (looped && ci === 0) continue;
         const entry = CONDITIONS[c.type];
         if (!entry) { this.reportError(ev.id, `Unknown condition "${c.type}"`); continue; }
         if (entry.trigger) { this.reportError(ev.id, "An OR event can't contain a trigger."); return false; }
-        if (entry.loop) { this.reportError(ev.id, "An OR event can't contain a loop."); return false; }
+        if (entry.loop) { this.reportError(ev.id, "In an OR event a loop has to come first."); return false; }
         if (entry.once) { this.reportError(ev.id, "An OR event can't contain Trigger once."); return false; }
         if (ctx.fn && this.#absent(c, entry)) continue;
         const bctx = { ...ctx, picked: new Map(basePicked) };
@@ -705,7 +709,7 @@ export class EventRuntime {
         }
       }
       if (!anyPassed) {
-        if (this.current) this.hooks.onCondFalse?.(ev.id, 0, ev.conds[0], this.current);
+        if (this.current) this.hooks.onCondFalse?.(ev.id, looped ? 1 : 0, ev.conds[looped ? 1 : 0], this.current);
         return false;
       }
       for (const [k, bucket] of union) ctx.picked.set(k, [...bucket.values()]);

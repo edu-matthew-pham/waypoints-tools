@@ -7,6 +7,8 @@ export default {
   modelUrl: 'templates/shapes-model.json',
   modelName: 'shapes-model',
   text: `# App AI Shape Classifier
+
+- event text: 3
 - extension charts
 - extension model
 - table ScoreRows: label, score (number)
