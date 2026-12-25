@@ -7,6 +7,7 @@
 - **Fixed after the first GitHub run:** App Builder's Properties stopped with an error when nothing was picked, so projects didn't open. A test now covers it.
 - **Matched to this plan:** an app's message can be sent on to another app, but not back round to the first, straight away or through others. The first build refused every app. A typed page keeps only the iframe ids Behaviour makes, so an id someone typed stays in their HTML.
 - **Also covered by tests:** a slow or silent app, too many messages, making both events from the lists, a site saved by 0.51.0 in Behaviour, Preview and the export, an app with its own WebPage object, and `WebPage sends …` as a step in App Builder's Tests tab.
+- **GitHub's full tests passed** on `a88d382`: Site Builder run 51756560916 (with WebKit) and App Builder run 51756560920. Only this note changed after that.
 - **Not tested:** real Safari, a real iPad (sound above all), a screen reader. After trying it, Matthew watches one or two students use it.
 - The example is in `plans/app-size-stage-1/`.
 **25 Dec 2026** · Matthew asked for app size and messages in one plan, so this covers both, and replaces `app-messages-plan.md`. He was happy with both mock-ups. Then he asked for Behaviour's events to be clearer, and worked out how classes should behave. He said to put all of that in the plan, and it's in the mock-up and the brief too, apart from the two advanced features. He's happy with the new mock-up, including the helpers.
