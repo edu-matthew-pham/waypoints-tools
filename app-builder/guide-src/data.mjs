@@ -12,7 +12,7 @@ import { labelParts } from '../src/core/sheet-text.js';
 import { lineText, EVENT_TEXT_VERSION } from '../src/core/event-text.js';
 import { EXAMPLES, EXAMPLE_SCREENS } from '../src/core/block-examples.js';
 import { VERSION } from '../src/version.js';
-import { tryApp, tryElse, ELSE_CHECK, ONCE_CHECK, tryNest, SUB_CHECK } from '../src/core/block-try.js';
+import { tryApp, tryElse, ELSE_CHECK, ONCE_CHECK, tryNest, SUB_CHECK, AFTER_CHECK } from '../src/core/block-try.js';
 import { ONCE } from '../../event-core/event-text.js';
 import { encodeApp } from '../src/core/share-link.js';
 import { GUIDE_APPS, guideAppText } from '../src/core/guide-apps.js';
@@ -63,6 +63,9 @@ export async function guideData() {
     // a sub-event (↳) and an event with no conditions: `nest: 'sub'` draws ↳ before the condition, 'always' "(always)"
     { kind: 'cond', type: 'subEvent', group: 'System', groupTitle: 'System', trigger: false, level: levelOf('cond', 'compareVar'), help: '', label: 'Sub-event', template: '### {condition}',
       examples: [{ nest: 'sub', english: labelParts('cond', SUB_CHECK, EXAMPLE_SCREENS), text: `### ${lineText('cond', SUB_CHECK, EXAMPLE_SCREENS)}`, open: await encodeApp(tryNest('sub')) }] },
+    // After in a sub-event: the same block, but it counts from the event it's under
+    { kind: 'cond', type: 'afterEvent', group: 'System', groupTitle: 'System', trigger: false, level: levelOf('cond', 'compareVar'), help: 'Counts from the ⚡ event it\u2019s under, such as a click. Only what\u2019s under it waits, and changing screen stops the wait.', label: 'After, in a sub-event', template: '### After {seconds} seconds',
+      examples: [{ nest: 'sub', english: labelParts('cond', AFTER_CHECK, EXAMPLE_SCREENS), text: `### ${lineText('cond', AFTER_CHECK, EXAMPLE_SCREENS)}`, open: await encodeApp(tryNest('after')) }] },
     { kind: 'cond', type: 'always', group: 'System', groupTitle: 'System', trigger: false, level: 1, help: '', label: '(always)', template: '## Always',
       examples: [{ nest: 'always', english: [], text: '## Always', open: await encodeApp(tryNest('always')) }] },
   );

@@ -264,9 +264,19 @@ export function tryElse(type) {
 // Sub-events and Always aren't blocks either (↳ adds a sub-event; an event with no conditions is "(always)"), so the
 // guide gives each an entry in Make decisions with these Try it apps.
 // 'sub': a sub-event only runs when the event it's inside runs (so it cheers once per press, not every tick);
-// 'always': an event with no conditions runs every tick (so the line stays up to date).
+// 'always': an event with no conditions runs every tick (so the line stays up to date);
+// 'after': After in a sub-event counts from the click, and only what's under it waits.
 export const SUB_CHECK = { type: 'compareVar', var: 'Minutes', op: '≥', value: '30' };
+export const AFTER_CHECK = { type: 'onAfter', seconds: '2' };
 export function tryNest(type) {
+  if (type === 'after') {
+    const objects = [O('Title', 'text', I('o_title', 24, 20, 342, 44, '### After 2 seconds')),
+      O('Hint', 'text', I('o_hint', 24, 72, 342, 72, 'Run it and press Turn over. The card shows its other side, then turns back 2 seconds after you pressed.')),
+      O('Card', 'text', I('o_card', 24, 160, 342, 40, '?')), WORLD.TryIt()];
+    objects.at(-1).instances[0].text = 'Turn over';
+    const events = [E('a1', [click('TryIt')], [text('Card', '"Paris"')], [E('a2', [AFTER_CHECK], [text('Card', '"?"')])])];
+    return { version: 2, name: 'Try it: ### After 2 seconds', device: 'phone', features: { level: 4 }, variables: [], screens: [{ id: 's1', name: 'Home', objects, events }] };
+  }
   const line = type === 'sub' ? '### Minutes >= 30' : '## Always';
   const hint = type === 'sub'
     ? 'Run it and press +10 again and again. After 30 the sub-event cheers once each press: it only runs when the button event runs.'

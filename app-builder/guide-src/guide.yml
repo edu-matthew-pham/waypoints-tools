@@ -271,7 +271,10 @@ sections:
       - type: onEvery
         what: Runs every so many seconds, like a timer that keeps going.
       - type: onAfter
-        what: Runs once, after a number of seconds.
+        what: Runs once, a number of seconds after the screen starts.
+      - type: afterEvent
+        what: 'After, inside another event (add one with ↳). It counts from that event, so "2 seconds after Turn over is clicked" turns a card back. Only what is under it waits.'
+        watch: 'It has to sit under something that happens once, like a click. Leaving the screen stops the wait.'
 
   - id: media
     title: Pictures, sounds, drawing and camera

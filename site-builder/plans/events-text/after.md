@@ -1,6 +1,6 @@
 # Plan: `After` under another event
 
-**Where it's up to:** Matthew said to start building this once release 1 is merged (26 Dec 2026). **Merging it needs his yes.** The idea and the word `After` are agreed. The details below are *suggested*, for him to try.
+**Where it's up to:** built on 26 Dec 2026, on Matthew's go-ahead, as App Builder 2.17.0. **Waiting for Matthew:** a try, and a yes to merge. The idea and the word `After` are agreed. The details below are *suggested*, and are how it works on the branch.
 
 **What it's for:** doing something a set time after a click, such as turning a card back over. Today that takes a variable that counts down.
 
@@ -36,7 +36,8 @@
 4. **Values are read when the time is up.** So are any checks: `### After 2 seconds and score > 3` looks at the score then.
 5. **Changing screen cancels it,** and so does stopping the app.
 6. **Two under one event both count from that event.** One under another counts from when the first one finishes.
-7. **It can only go under something that happens once:** a trigger, or `Once while`, at any level above it.
+7. **The number can be 0 underneath,** and can use a loop's `index`, so `### After index seconds` does one more each second.
+8. **It can only go under something that happens once:** a trigger, or `Once while`, at any level above it.
 
 ### What it refuses, and what it says
 | Written | Message |
@@ -50,13 +51,15 @@
 ## What changes
 - **`event-core/events.js`:** allow a timer underneath, with the limits above.
 - **`event-core/runtime.js`:** a list of waits, each with its event, its picks and when it's due. App time only moves while there's a timer, so waits have to count as one. Changing screen clears them.
-- **App Builder's editor:** offer **After … seconds** when adding a sub-event, only where it's allowed. The reader already reads the line, and the check is what refuses it.
+- **App Builder's editor:** **After … seconds** can be added to a sub-event, only where it's allowed. The reader already read the line. It was the check that refused it.
 - **`event-core/LANGUAGE.md`:** the rule, the two reserved forms, and `After`'s purpose: "One time, this long after the event it's under, or after the screen starts". `- Wait 2` stops being reserved.
 - **The guide and the AI instructions:** one example, the card.
 - **Version:** App Builder 2.17.0. Text stays at `- event text: 3`, as older text means the same.
 - **Site Builder:** no change to Behaviour, which has no timers. It's rebuilt, because it carries the shared code.
 
 ## Testing
+**Passed on 26 Dec, in unit tests and Chromium:** everything below except the last line. A phone hasn't been tried.
+
 - Two cards clicked a second apart each turn back in their own time.
 - The card is destroyed, or the screen changes, before the time is up.
 - Two side by side, and one inside another.

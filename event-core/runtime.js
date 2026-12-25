@@ -9,6 +9,9 @@
 //  - A sub-event runs only if its parent's conditions passed (and sees the parent's picks).
 //  - Else runs if the event above it (and any Else above) didn't run.
 //  - Actions run before sub-events.
+//  - After under an event (### After 2 seconds) starts a wait when that event runs, and nothing above it pauses. When the
+//    time is up its actions run, with the copies, row and item the event had. Each run starts its own wait; changing
+//    screen drops them all. Only under an event that runs once (events.js, runsOnce).
 //  - "Go to screen" happens after the current event finishes. Globals survive, copies reset.
 //  - The All screens sheet (shared.js) runs first, as its own chain: an Else at the top of a screen's sheet
 //    never follows a shared event. If a shared event goes to another screen, that screen's own events don't run for it.
@@ -27,13 +30,14 @@
 //   changed(name), clockMoved(), leavingScreen(), dropped(instanceId)   call super where it has one
 
 import { evaluate, parse, ExprError, fieldOf, isRecord, fmt } from './expr.js';
-import { uid, triggerIn } from './events.js';
+import { uid, triggerIn, runsOnce, isAfter, NOT_ONCE, EVERY_INSIDE, WAIT_IN_FUNCTION } from './events.js';
 import { sharedEventsFor, objectNames, itemObjects } from './shared.js';
 import { findFunction, functionsOf } from './functions.js';
 import { fieldValue } from './values.js';
 import { meant } from './names.js';
 
 const MAX_DEPTH = 50; // calls inside calls
+const MAX_WAITS = 1000; // waits under way at once
 
 // readSystem's answer for a name it doesn't handle
 export const NOT_SYSTEM = Symbol('not a system name');
@@ -75,7 +79,8 @@ export class EventRuntime {
     this.keysDown = new Set();
     this.lastKey = '';
     this.time = 0;      // milliseconds of app time; the renderer feeds it with advance()
-    this.timers = [];
+    this.timers = [];   // { ev, kind: 'every' | 'after' | 'wait', due, done }; a wait also has the ctx its event had
+    this.at = null;     // while a timer runs: the time it was due, so a wait it starts counts from then
     this.once = new Map(); // event id -> tick its 'Trigger once' last passed
     this.depth = 0;        // how many function calls deep we are
     this.mentions = new WeakMap(); // condition/action -> object names it mentions (functions skip absent ones)
@@ -113,26 +118,32 @@ export class EventRuntime {
     if (!this.screen || this.busy || !this.hasTimers) return;
     this.time += ms;
     this.clockMoved();
-    const list = this.timers;
-    for (const t of [...list]) {
-      let n = 0;
-      while (!t.done && t.due <= this.time && n++ < 20) {
-        this.fire('timer', { eventId: t.ev.id });
+    const list = this.timers, runs = new Map();
+    try {
+      for (;;) { // the one due first runs first, and may start a wait that's due too
+        let t = null;
+        for (const x of list) if (!x.done && x.due <= this.time && !(runs.get(x) >= 20) && (!t || x.due < t.due)) t = x;
+        if (!t) break;
+        runs.set(t, (runs.get(t) || 0) + 1);
+        this.at = t.due;
+        if (t.kind !== 'every') t.done = true;
+        this.fire('timer', t.kind === 'wait' ? { wait: t } : { eventId: t.ev.id });
         if (this.timers !== list) return;            // the event changed screen: these timers are gone
-        if (t.kind === 'after') { t.done = true; break; }
+        if (t.done) continue;
         const gap = this.#timerGap(t.ev);
-        if (gap === null) { t.done = true; break; }
-        t.due += gap;
+        if (gap === null) t.done = true; else t.due += gap;
       }
-      if (!t.done && t.due <= this.time) t.due = this.time + (this.#timerGap(t.ev) ?? 1000); // fell far behind (tab was hidden): skip ahead
-    }
+      for (const t of list) if (!t.done && t.due <= this.time) t.due = this.time + (this.#timerGap(t.ev) ?? 1000); // fell far behind (tab was hidden): skip ahead
+      this.timers = list.filter((t) => !(t.kind === 'wait' && t.done));
+    } finally { this.at = null; }
   }
   // the app clock moved on (before timers run): a tool's own timed things
   clockMoved() {}
-  #timerGap(ev) {
+  #timerGap(ev, ctx = null) {
     const trig = this.triggerOf(ev);
     try {
-      const secs = this.evalExpr(trig.seconds, this.#ctx());
+      const secs = this.evalExpr(trig.seconds, ctx || this.#ctx());
+      if (ctx && secs === 0) return 0; // a wait can be none, such as After index seconds for the first one
       if (typeof secs !== 'number' || !(secs >= 0.1)) throw new ExprError('A timer needs a number of seconds of at least 0.1');
       return secs * 1000;
     } catch (e) {
@@ -140,8 +151,37 @@ export class EventRuntime {
       throw e;
     }
   }
+  // the events an After can start a wait in: under one that runs once, on this screen
+  #findWaits(events, once = false) {
+    for (const ev of events || []) {
+      if (once && isAfter(this.catalog, this.triggerOf(ev))) this.canWait.add(ev);
+      this.#findWaits(ev.children, once || runsOnce(this.catalog, ev));
+    }
+  }
+  // the event above an After has run: start its wait, keeping what that event had picked
+  #startWait(ev, ctx) {
+    if (!this.canWait.has(ev)) {
+      const { timer } = this.catalog.conditions[this.triggerOf(ev).type];
+      this.reportError(ev.id, this.#where(ctx, timer === 'every' ? EVERY_INSIDE : timer !== 'after' ? "Triggers can't go in sub-events. Only After can." : ctx.fn ? WAIT_IN_FUNCTION : NOT_ONCE));
+      return;
+    }
+    const gap = this.#timerGap(ev, ctx);
+    if (gap === null) return;
+    if (this.timers.filter((t) => t.kind === 'wait' && !t.done).length >= MAX_WAITS) {
+      this.reportError(ev.id, `More than ${MAX_WAITS} waits are under way, so no more were started. Does something start them over and over?`);
+      return;
+    }
+    this.timers.push({ ev, ctx: { ...ctx, picked: new Map(ctx.picked) }, kind: 'wait', due: (this.at ?? this.time) + gap, done: false });
+  }
+  // the time is up: run it with the copies that are still there
+  #runWait({ ev, ctx }) {
+    for (const [name, list] of ctx.picked) ctx.picked.set(name, list.filter((i) => this.byId.has(i.id)));
+    this.#runEvent(ev, ctx, this.triggerOf(ev));
+  }
   #setUpTimers() {
     this.timers = [];
+    this.canWait = new Set();
+    this.#findWaits(this.events);
     for (const ev of this.events) {
       const entry = this.catalog.conditions[this.triggerOf(ev)?.type];
       if (!entry?.timer) continue;
@@ -597,6 +637,7 @@ export class EventRuntime {
   // tick: they'd report all the time.
   #runBoth(occ) {
     this.current = occ; this.heard = false;
+    if (occ?.wait) { this.#runWait(occ.wait); this.current = null; return; }
     if (this.shared.length) this.#runChain(this.shared, this.#ctx(), true, occ);
     if (this.pendingScreen === null) this.#runChain(this.screen.events || [], this.#ctx(), true, occ);
     if (occ && !this.heard && this.reportsUnheard(occ)) this.hooks.onUnheard?.(occ);
@@ -623,7 +664,6 @@ export class EventRuntime {
   }
 
   #runChain(events, parentCtx, top, occ) {
-    const CONDITIONS = this.catalog.conditions;
     let chainRan = true; // an Else with nothing normal above it never runs
     for (const ev of events) {
       if (ev.comment != null) continue;
@@ -634,24 +674,31 @@ export class EventRuntime {
         // trigger pass runs only matching trigger events; tick pass runs only non-trigger events
         if (occ ? (!trig || !this.#matches(trig, occ, ctx, ev)) : !!trig) { chainRan = true; continue; }
         if (occ) this.heard = true;
-      }
+      } else if (trig) { this.#startWait(ev, ctx); chainRan = true; continue; }
       if (ev.else && chainRan) continue;
-      const loopC = (ev.conds || []).find((c) => CONDITIONS[c.type]?.loop);
-      const rounds = loopC ? this.#loopRounds(ev, loopC, ctx) : [null];
-      let ran = false;
-      for (const round of rounds) {
-        if (ctx.fn?.returned) break;
-        const rctx = round ? { picked: new Map(ctx.picked), loop: [...ctx.loop, round], clicked: ctx.clicked, fn: ctx.fn } : ctx;
-        this.hooks.onEventCheck?.(ev.id);
-        if (!this.#testConds(ev, rctx, trig)) continue;
-        ran = true;
-        this.hooks.onEventRan?.(ev.id);
-        this.#runActions(ev, rctx);
-        if (rctx.fn?.returned) break;
-        this.#runChain(ev.children || [], rctx, false, null);
-      }
+      const ran = this.#runEvent(ev, ctx, trig);
       if (ev.else) { if (ran) chainRan = true; } else chainRan = ran;
     }
+  }
+
+  // Test one event's conditions and, if they pass, run its actions and then its sub-events (once for each round of a loop).
+  // Returns whether it ran.
+  #runEvent(ev, ctx, trig) {
+    const loopC = (ev.conds || []).find((c) => this.catalog.conditions[c.type]?.loop);
+    const rounds = loopC ? this.#loopRounds(ev, loopC, ctx) : [null];
+    let ran = false;
+    for (const round of rounds) {
+      if (ctx.fn?.returned) break;
+      const rctx = round ? { picked: new Map(ctx.picked), loop: [...ctx.loop, round], clicked: ctx.clicked, fn: ctx.fn } : ctx;
+      this.hooks.onEventCheck?.(ev.id);
+      if (!this.#testConds(ev, rctx, trig)) continue;
+      ran = true;
+      this.hooks.onEventRan?.(ev.id);
+      this.#runActions(ev, rctx);
+      if (rctx.fn?.returned) break;
+      this.#runChain(ev.children || [], rctx, false, null);
+    }
+    return ran;
   }
 
   // the rounds of a For each / Repeat event: [{ index, item }]. The list is copied first, so adding to it

@@ -135,7 +135,57 @@ test('sheet checks: triggers, Else, Or and Return in the right places', () => {
   ]).map((m) => m.message);
   assert.ok(msgs.includes('Else needs a normal (non-trigger) event right above it.'));
   assert.ok(msgs.includes('Set return value only works inside a function.'));
-  assert.ok(msgs.includes("Triggers can't go in sub-events."));
+  assert.ok(msgs.includes("Triggers can't go in sub-events. Only After can."));
+});
+
+test('After under an event waits from there, with the copies it had', () => {
+  const after = (secs, actions, extra) => ev([{ type: 'after', seconds: String(secs) }], actions, extra);
+  const set = (v, value) => ({ type: 'set', var: v, value }), more = set('N', 'N + 1');
+  const run = (events, extra = {}) => { const rt = new LampRuntime(project({ objects: [lamp('Lamp', 3)], variables: [{ name: 'N', value: 0 }, { name: 'M', value: 0 }, { name: 'L', value: [] }], events, ...extra })); rt.start(); return rt; };
+  const flip = (children, acts = []) => ev([{ type: 'flipped', target: 'Lamp' }], acts, { children });
+  const on = (rt) => rt.instancesOf('Lamp').map((i) => i.props.on);
+
+  // each click has its own wait, for its own copy, and nothing above it pauses
+  let rt = run([flip([after(2, [{ type: 'light', target: 'Lamp' }]), ev([], [more])])]);
+  rt.advance(5000); rt.click('Lamp1'); assert.equal(rt.getVar('N'), 1, 'what comes after it runs straight away');
+  rt.advance(1000); rt.click('Lamp2');
+  rt.advance(900); assert.deepEqual(on(rt), [false, false, false]);
+  rt.advance(100); assert.deepEqual(on(rt), [false, true, false]);
+  rt.advance(1000); assert.deepEqual(on(rt), [false, true, true]);
+  assert.equal(rt.hasTimers, false, 'finished waits are dropped');
+
+  // values and checks are read when the time is up; Else never follows a wait
+  rt = run([flip([ev([{ type: 'after', seconds: '1' }, { type: 'compare', left: 'M', op: '=', right: '5' }], [more]), ev([], [set('M', '99')], { else: true })])]);
+  rt.click('Lamp0'); rt.setVar('M', 5); rt.advance(1000); assert.deepEqual([rt.getVar('N'), rt.getVar('M')], [1, 5]);
+
+  // side by side they both count from the click; one inside another counts from it, even in one big step
+  const log = (x) => ({ type: 'add', list: 'L', value: x });
+  rt = run([flip([after(2, [log('"b"')], { children: [after(1, [log('"d"')])] }), after(1, [log('"a"')]), after(2.5, [log('"c"')])])]);
+  rt.click('Lamp0'); rt.advance(10000); assert.deepEqual(rt.getVar('L'), ['a', 'b', 'c', 'd']);
+
+  // a loop's rounds keep their item, and the first can wait 0 seconds
+  rt = run([ev([{ type: 'starts' }], [], { children: [ev([{ type: 'repeat', count: '3' }], [], { children: [after('index', [log('index')])] })] })]);
+  rt.advance(1000); assert.deepEqual(rt.getVar('L'), [0, 1]); rt.advance(1000); assert.deepEqual(rt.getVar('L'), [0, 1, 2]);
+
+  // a copy that has gone is skipped, and changing screen drops the waits
+  rt = run([flip([after(1, [{ type: 'light', target: 'Lamp' }, more])])]);
+  rt.click('Lamp0'); rt.destroy({ picked: new Map([['Lamp', [rt.byId.get('Lamp0')]]]) }, 'Lamp'); rt.advance(1000);
+  assert.deepEqual([on(rt), rt.getVar('N'), rt.errors], [[false, false], 1, []]);
+  rt.click('Lamp1'); rt.goTo('s1'); rt.key('x', true); rt.advance(5000); assert.equal(rt.getVar('N'), 1);
+
+  // once for each stretch under Once while; refused under a check that's looked at every tick
+  const check = [{ type: 'compare', left: 'M', op: '=', right: '1' }];
+  rt = run([ev([...check, { type: 'once' }], [], { children: [after(1, [more])] })]);
+  rt.setVar('M', 1); for (let i = 0; i < 9; i++) { rt.advance(500); rt.tick(); } assert.equal(rt.getVar('N'), 1);
+  const bad = [ev(check, [], { children: [after(1, [more])] })];
+  rt = run(bad); rt.setVar('M', 1); rt.tick(); rt.tick(); rt.advance(5000);
+  assert.equal(rt.getVar('N'), 0); assert.match(rt.errors[0].message, /new wait many times a second/);
+  const says = (events, ...more) => validateSheet(CATALOG, events, ...more).map((x) => x.message).join();
+  assert.match(says(bad), /new wait many times a second/);
+  assert.equal(says([flip([after(1, [], { children: [after(1, [])] })]), ev([...check, { type: 'once' }], [], { children: [ev([], [], { children: [after(1, [])] })] })]), '');
+  assert.match(says([flip([ev([{ type: 'every', seconds: '1' }])])]), /Every can't go in a sub-event/);
+  assert.match(says([after(1, [])], 0, [], false, true), /A function can't wait/);
+  assert.match(says([flip([after(1, []), ev([], [], { else: true })])]), /Else needs/);
 });
 
 test('event text: a line from its template, read back by the same template, and sheets as headings', () => {

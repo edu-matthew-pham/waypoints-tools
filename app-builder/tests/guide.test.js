@@ -15,7 +15,7 @@ const html = guidePage(data, words);
 
 test('every block is in exactly one section, and every section has an app', () => {
   assert.deepEqual(guideProblems(data, words), []);
-  for (const type of [...Object.keys(CONDITIONS), ...Object.keys(ACTIONS), 'else', 'elseIf', 'subEvent', 'always'])
+  for (const type of [...Object.keys(CONDITIONS), ...Object.keys(ACTIONS), 'else', 'elseIf', 'subEvent', 'afterEvent', 'always'])
     assert.match(html, new RegExp(`id="${type}"`), `${type} has an entry`);
 });
 

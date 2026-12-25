@@ -60,5 +60,5 @@ test('the guide\'s section apps check, and their event text is printed from them
 
 test('Else and Else if have Try it apps that check', async () => {
   for (const t of ['else', 'elseIf']) await checkApp(tryElse(t), t);
-  for (const t of ['sub', 'always']) await checkApp(tryNest(t), t);
+  for (const t of ['sub', 'after', 'always']) await checkApp(tryNest(t), t);
 });

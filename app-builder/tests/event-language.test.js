@@ -253,3 +253,20 @@ test('A loop’s checks go after where, with and or or, and only the rows that p
   // the English line the lesson checks read
   assert.match(sheetText(run('### For each row in Songs where row.length < 3 or row.title == "C"').r.project), /when For each row in table Songs where when Compare row\.length < 3 or when /);
 });
+
+test('After under an event reads, runs from there, and says what it can\u2019t do yet', () => {
+  const app = (events) => `# App A\n- event text: 3\n- table Songs: title\n- variable score = 0\n\n# Screen Home\n- Turn: button "Turn over"\n- Card: text "?"\n\n${events}`;
+  const text = app('## Turn clicked\n- Card.text = "Paris"\n### After 2 seconds\n- Card.text = "?"\n');
+  const r = readEventText(text);
+  assert.deepEqual([r.errors, r.notes], [[], []]);
+  assert.ok(eventText(r.project).includes('## Turn clicked\n- Card.text = "Paris"\n### After 2 seconds\n- Card.text = "?"\n'), 'comes back the same');
+  assert.deepEqual(validateSheet(CATALOG, r.project.screens[0].events), []);
+  const rt = new Runtime(r.project); rt.start();
+  const card = rt.instancesOf('Card')[0];
+  rt.click(rt.instancesOf('Turn')[0].id); rt.advance(1900); assert.equal(card.props.text, 'Paris');
+  rt.advance(100); assert.equal(card.props.text, '?');
+  for (const line of ['### After Songs loaded', '### After Turn clicked']) {
+    const e = readEventText(app(`## Turn clicked\n${line}\n- score = 1\n`)).errors;
+    assert.match(e[0].message, /After can only wait for a time so far.*## (Songs loaded|Turn clicked)$/, line);
+  }
+});

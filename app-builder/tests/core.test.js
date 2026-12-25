@@ -161,6 +161,7 @@ test('validation: trigger placement and Else rules', () => {
   assert.equal(validateSheet([e('a', [{ type: 'everyTick' }]), e('b', [], { else: true })]).length, 0);
   assert.match(validateSheet([e('a', [{ type: 'everyTick' }, { type: 'onStart' }])])[0].message, /first condition/);
   assert.match(validateSheet([e('a', [], { children: [e('c', [{ type: 'onStart' }])] })])[0].message, /sub-events/);
+  assert.deepEqual(validateSheet([e('a', [{ type: 'onClicked', target: 'B' }], { children: [e('c', [{ type: 'onAfter', seconds: '2' }])] })]), [], 'After can wait under a click');
   assert.equal(validateSheet(musicTracker().screens[0].events).length, 0);
 });
 

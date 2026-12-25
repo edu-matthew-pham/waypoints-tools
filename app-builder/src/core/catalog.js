@@ -163,6 +163,7 @@ export const CONDITIONS = {
   onAfter: {
     category: 'System', label: 'After {seconds} seconds', text: 'After {seconds} seconds', trigger: 'timer', timer: 'after',
     params: [expr('seconds', '3')],
+    help: 'On its own, it counts from when the screen starts. In a sub-event (↳) of a ⚡ event, such as a click, it counts from that event, and only what\u2019s under it waits.',
   },
   triggerOnce: {
     category: 'System', label: 'Trigger once while true', text: 'Once while true', params: [], once: true,
