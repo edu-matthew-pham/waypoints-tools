@@ -7,7 +7,7 @@
 import { h } from './ui/dom.js';
 import { Player, localStore, projectMedia } from './player.js';
 import { checkProject } from './core/project.js';
-import { connectToPage } from './core/web-page.js';
+import { connectToPage, followScreen } from './core/web-page.js';
 import { fittedSize } from '../../shared/app-size.js';
 
 export const SOUND_BASE = 'https://tools.learningwaypoints.com/app-builder/sounds/';
@@ -35,8 +35,9 @@ export function preparePages(project) {
 // Play an app in `area` (an element; it gets the class play-stage). raw: the project JSON (an object).
 //   store       where "Remember between visits" keeps values (default: this browser, under the app's name)
 //   maxHeight   () => the most height the app may use (default: the area's own height, or the window's)
+//   grow        the page gives it a big space (Site Builder's Wide or Whole page), so it may be bigger than its own size
 // → { player, project, restart() }. Throws if raw isn't an app project.
-export function playApp(area, raw, { store, maxHeight, soundBase = SOUND_BASE, trainerBase = TRAINER_BASE } = {}) {
+export function playApp(area, raw, { store, maxHeight, soundBase = SOUND_BASE, trainerBase = TRAINER_BASE, grow = false } = {}) {
   const project = checkProject(raw);
   preparePages(project);
   area.classList.add('play-stage');
@@ -50,9 +51,12 @@ export function playApp(area, raw, { store, maxHeight, soundBase = SOUND_BASE, t
   // Fitted: the app is one part of a page, only as tall as what's in it. It fills the width, up to 4 times its own size
   const fit = project.fit != null, size = fit ? fittedSize(project) : null;
   area.classList.toggle('play-fit', fit);
+  let full = false;
   const room = maxHeight || (() => area.clientHeight || innerHeight);
   if (fit) player.afterDraw = () => { area.style.background = getComputedStyle(player.stage.el).backgroundColor; host.style.setProperty('--scale', player.stage.scale); };
-  player.stage.fitTo(area, fit ? () => room() * size.h / (size.h + size.foot) : room, () => (fit ? 4 : 1));
+  player.stage.fitTo(area, fit ? () => room() * size.h / (size.h + size.foot) : room, () => (fit || grow || full ? 4 : 1));
+  // Full screen on the page: it says so, and the app grows to fit, keeping its layout
+  followScreen((on) => { full = on; dispatchEvent(new Event('resize')); }, () => player.stage.size);
   if (fit) new ResizeObserver(() => player.afterDraw()).observe(host);
   const restart = () => { player.start(project); player.focus(); };
   // A fitted app doesn't take the keyboard as the page opens

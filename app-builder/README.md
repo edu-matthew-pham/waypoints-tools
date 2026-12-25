@@ -907,6 +907,10 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.15.0 (25 Dec 2026):** when the page round an app makes it full screen (Site Builder's **Let visitors open it full screen**), the app grows to fit and passes Escape back to the page. It uses a private channel, as messages do (`followScreen` in `src/core/web-page.js`), and works for an app with no messages. Nothing changes in an app by itself.
+
+**2.14.0 (25 Dec 2026):** the app on its own (`app-player.js`) can be drawn bigger than its own size when the page gives it a big space (Site Builder's **Wide** and **Whole page**). Nothing else changes.
+
 **2.13.0 (25 Dec 2026):** **Fit to what's in it** (*Fit to what's in it*, below): an app can be only as tall as its lowest object, for use inside a web page. Off by default. Apps without it play, save and export as before.
 
 **2.12.0 (25 Dec 2026):** **messages between an app and the web page it's in** (*Web page messages*, below). Off by default. Apps without it play, save and export as before.

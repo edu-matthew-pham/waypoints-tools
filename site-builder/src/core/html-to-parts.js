@@ -6,9 +6,10 @@
 //     parts     how many built (non-html) parts were created
 //     kept      [{ id, line, tag, reason, mistake }] for each Custom HTML block, for the summary note
 //     needsAlt  [{ id, line, picture }] for each converted Image that had no alt attribute
+import { FULL_BUTTON } from './full-screen-script.js';
 import { analyzeCss } from './custom-css.js';
 import { RESERVED_CLASSES } from './components.js';
-import { appPath } from './apps.js';
+import { APP_SIZES, GROW, appPath } from './apps.js';
 import { checkHtml } from './check.js';
 import { cleanHref, sentence } from './generate.js';
 import { pictureFile, pictureNamed } from './pictures.js';
@@ -177,6 +178,8 @@ function sliceLines(lines, fromLine, toLineExclusive) {
 }
 
 export const generatedAppId = (id, slug) => id.startsWith('app-' + slug) && /^(-\d+)?$/.test(id.slice(4 + slug.length));
+
+const FULL_HTML = FULL_BUTTON.replace(' hidden>', ' hidden="">'); // as a browser writes it back
 
 export function htmlToParts(html, project = {}, parse, localCss = false) {
   const source = String(html ?? '').replace(/\r\n?/g, '\n');
@@ -419,10 +422,14 @@ export function htmlToParts(html, project = {}, parse, localCss = false) {
         parts++;
         return node;
       }
-      const secMatch = matchClasses(el, ['text-section'], [], 'section', project);
+      const secMatch = matchClasses(el, ['text-section'], ['can-fill'], 'section', project);
       if (secMatch && canPlace('section')) {
-        const node = { id: uid(), type: 'section', props: { anchor, ...(secMatch.component ? { component: secMatch.component } : {}) }, children: [] };
-        node.children = convertList(el, s.children, [...ancestors, node], true, endLine);
+        const button = secMatch.extras.includes('can-fill') ? fullButton(el) : null;
+        if (secMatch.extras.includes('can-fill') && !button) return null;
+        const node = { id: uid(), type: 'section', props: { anchor, ...(button ? { fill: 'yes' } : {}), ...(secMatch.component ? { component: secMatch.component } : {}) }, children: [] };
+        button?.remove(); // the tick makes it again
+        try { node.children = convertList(el, button ? s.children.slice(1) : s.children, [...ancestors, node], true, endLine); }
+        finally { if (button) el.prepend(button); }
         parts++;
         return node;
       }
@@ -454,6 +461,10 @@ export function htmlToParts(html, project = {}, parse, localCss = false) {
     if (tag === 'div' && onlyAttrs(el, ['class', 'id'])) {
       const anchor = nonEmptyId(el);
       if (anchor === null) return null;
+
+      // The box round an app with a size on the page, or one kept in view: read back as one App part
+      const boxClasses = classList(el.getAttribute('class'));
+      if (boxClasses.includes('app-part')) return canPlace('app') ? tryAppBox(el, boxClasses, !ancestors.length) : null;
 
       // Column (no id, only inside a row)
       if (!el.hasAttribute('id')) {
@@ -522,9 +533,34 @@ export function htmlToParts(html, project = {}, parse, localCss = false) {
     }
 
     // Embedded App: iframe.app-frame
-    if (tag === 'iframe' && onlyAttrs(el, ['class', 'src', 'title','id'])) {
-      if (!el.hasAttribute('src') || !el.hasAttribute('title') || el.childNodes.length || !canPlace('app')) return null;
-      const app = (project.apps || []).find((a) => appPath(a.slug) === el.getAttribute('src'));
+    if (tag === 'iframe') return canPlace('app') ? tryApp(el, '') : null;
+
+    return null;
+  }
+
+  // The button Site Builder puts first in a part that can go full screen
+  function fullButton(el) {
+    const first = el.firstElementChild;
+    return first?.outerHTML === FULL_HTML ? first : null;
+  }
+  // One box, one app in it. A size or Keep in view is only for one straight on the page
+  function tryAppBox(el, classes, top) {
+    const sizes = APP_SIZES.filter((s) => classes.includes(`app-part-${s}`)), keep = classes.includes('app-part-keep'), full = classes.includes('can-fill');
+    const known = 1 + sizes.length + (keep ? 1 : 0) + (full ? 1 : 0);
+    if (el.hasAttribute('id') || sizes.length > 1 || classes.length !== known || known === 1 || (keep && sizes[0] === 'whole') || (!top && (keep || sizes.length))) return null;
+    if (hasNonWsText(el) || (full && !fullButton(el)) || el.children.length !== (full ? 2 : 1) || el.lastElementChild.localName !== 'iframe') return null;
+    const node = tryApp(el.lastElementChild, sizes[0] ? GROW : '');
+    if (!node) return null;
+    if (sizes[0]) node.props.size = sizes[0];
+    if (keep) node.props.keep = 'yes';
+    if (full) node.props.fill = 'yes';
+    return node;
+  }
+
+  function tryApp(el, grow) {
+    if (onlyAttrs(el, ['class', 'src', 'title','id'])) {
+      if (!el.hasAttribute('src') || !el.hasAttribute('title') || el.childNodes.length) return null;
+      const app = (project.apps || []).find((a) => appPath(a.slug) + grow === el.getAttribute('src'));
       if (!app) return null;
       // Behaviour gives an app this id, and makes it again when it's needed. One somebody typed has to stay in the HTML
       if (el.hasAttribute('id') && !generatedAppId(el.getAttribute('id'), app.slug)) return null;

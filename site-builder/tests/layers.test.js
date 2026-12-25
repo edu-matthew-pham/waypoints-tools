@@ -13,6 +13,7 @@ test('core/ imports only core/ (and css-tree in the CSS analyser) and touches no
       // Behaviour uses the shared DOM-free event sheet validator.
       // The generator serialises a self-contained DOM adapter; it never calls it.
       if (name === 'behaviour-script.js' && from === '../behaviour-dom.js') continue;
+      if (name === 'full-screen-script.js' && from === '../full-screen.js') continue; // the same, for full screen
       if (name === 'behaviour.js' && from === '../../../event-core/events.js') continue;
       if (from === "../../../shared/app-messages.js") continue;
       if (from === "../../../shared/app-size.js") continue; // how tall an app is: both tools ask the same code

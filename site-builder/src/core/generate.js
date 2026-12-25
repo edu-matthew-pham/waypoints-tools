@@ -14,7 +14,8 @@ import { behaviourPath, behaviourScript } from './behaviour-script.js';
 import { appHtmlId, usesApp, keepsWords } from './behaviour-messages.js';
 import { blockedBehaviour } from './behaviour.js';
 import { analyzeCss, blockedCss, cssInHtml } from './custom-css.js';
-import { appBySlug, appPath, fitClass } from './apps.js';
+import { FULL_BUTTON, fullScreenPath, fullScreenScript, opensFull, usesFullScreen } from './full-screen-script.js';
+import { GROW, appBySlug, appPath, appSizeOf, boxClasses, fitClass, hasBox, keepsInView } from './apps.js';
 
 const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -51,7 +52,7 @@ const TAGS = {
   html: () => ['<div class="custom-html">', null, '</div>'],
   navbar: () => ['<nav class="navbar">', null, '</nav>'],
   hero: (n, p) => [`<section class="hero${n.props.layout === 'centred' ? ' hero-centred' : ''}${extraClass(n, p)}"${idAttr(n)}>`, null, '</section>'],
-  section: (n, p) => [`<section class="text-section${extraClass(n, p)}"${idAttr(n)}>`, null, '</section>'],
+  section: (n, p) => [`<section class="text-section${opensFull(n, p) ? ' can-fill' : ''}${extraClass(n, p)}"${idAttr(n)}>`, null, '</section>'],
   row: (n, p) => [`<div class="row${n.props.align === 'middle' ? ' row-middle' : ''}${extraClass(n, p)}"${idAttr(n)}>`, null, '</div>'],
   column: () => ['<div class="column">', null, '</div>'],
   cards: (n, p) => [`<div class="card-row${extraClass(n, p)}"${idAttr(n)}>`, null, '</div>'],
@@ -140,9 +141,18 @@ export function pageHtml(page, project = { name: '', pages: [page] }, options = 
     let [tag, text, close] = TAGS[n.type](n, project);
     if(keepsWords(page,n))tag=tag.replace(" hidden>"," disabled>");
     if(n.type==="app" && usesApp(page,n))tag=tag.replace("<iframe",`<iframe id="${escapeAttr(appHtmlId(page,n))}"`);
+    const placed = depth === 1 && hasBox(n, project), full = opensFull(n, project); // placed: an app straight on the page with a size, or kept in view
+    const boxed = placed || (full && n.type === 'app');
+    if (placed && appSizeOf(n)) tag = tag.replace('/index.html"', `/index.html${GROW}"`);
     const open = styledTag(tag, n.props, options);
     if (name) { put(0, ''); put(depth, `<!-- ${name.replace(/--/g, "- -").replace(/</g, "&lt;")} -->`, n.id); }
     if (n.type === 'navbar') { put(depth, open, n.id); menuLines(project, page, n).forEach((l) => put(depth + 1, l, n.id)); put(depth, close, n.id); }
+    else if (boxed) {
+      put(depth, `<div class="${boxClasses(n, full, placed).join(' ')}">`, n.id);
+      if (full) put(depth + 1, FULL_BUTTON, n.id);
+      put(depth + 1, open + close, n.id);
+      put(depth, '</div>', n.id);
+    }
     else if (n.type === 'image' && imageCredit(n)) {
       put(depth, open, n.id);
       put(depth + 1, imageTag(n), n.id);
@@ -190,9 +200,9 @@ export function pageHtml(page, project = { name: '', pages: [page] }, options = 
       put(depth + 1, `<button class="button" type="submit">${escapeText(n.props.submit) || 'Send'}</button>`, n.id);
       put(depth, close, n.id);
     }
-    else if (text !== null || !n.children.length) put(depth, open + (text ?? '') + close, n.id);
-    else { put(depth, open, n.id); nodes(n.children, depth + 1); put(depth, close, n.id); }
-    if (open.includes(' style="')) lines[name ? from + 2 : from].inlineCss = n.id;
+    else if (text !== null || (!n.children.length && !full)) put(depth, open + (text ?? '') + close, n.id);
+    else { put(depth, open, n.id); if (full) put(depth + 1, FULL_BUTTON, n.id); nodes(n.children, depth + 1); put(depth, close, n.id); }
+    if (open.includes(' style="')) lines[(name ? from + 2 : from) + (boxed ? (full ? 2 : 1) : 0)].inlineCss = n.id;
     ranges[n.id] = [name ? from + 1 : from, lines.length - 1];
   });
   put(0, '<!DOCTYPE html>'); put(0, '<html lang="en">'); put(0, '<head>');
@@ -206,6 +216,7 @@ export function pageHtml(page, project = { name: '', pages: [page] }, options = 
     put(1, '</style>');
   }
   if (page.events?.length && !options.preview) put(1, `<script src="${behaviourPath(page)}" defer></script>`);
+  if (!options.preview && usesFullScreen(page, project)) put(1, `<script src="${fullScreenPath(project)}" defer></script>`);
   put(0, '</head>'); put(0, '<body>');
   if (isWritten(page)) for (const text of page.html.split('\n')) put(0, text); // exactly as typed
   else { nodes(page.children, 1); if (lines.at(-1).text !== '<body>') put(0, ''); }
@@ -481,6 +492,52 @@ button.button[hidden] {
 .app-frame-wide {
   aspect-ratio: 5 / 3;
 }` } },
+  // Only when an app straight on the page asks for it, so other sites' CSS is as it was
+  { name: 'app box', types: ['app'], when: (n, p) => boxed(p).has(n) || opensFull(n, p), css: `/* App with a size of its own on the page */
+.app-part {
+  margin: 1.5rem 0;
+}
+
+.app-part .app-frame {
+  box-sizing: border-box;
+  margin-top: 0;
+  margin-bottom: 0;
+}` },
+  { name: 'wide on the page', types: ['app'], when: (n, p) => boxed(p).has(n) && appSizeOf(n) === 'wide', css: `/* App, wide: past the text, as far as 90rem */
+.app-part-wide {
+  margin-left: calc(50% - min(50vw - 1.5rem, 45rem));
+  margin-right: calc(50% - min(50vw - 1.5rem, 45rem));
+}
+
+.app-part-wide .app-frame {
+  max-width: none;
+  max-height: calc(100svh - 6rem);
+}` },
+  { name: 'whole page app', types: ['app'], when: (n, p) => boxed(p).has(n) && appSizeOf(n) === 'whole', css: `/* App, whole page: edge to edge, and as tall as the window under the navbar */
+.app-part-whole {
+  margin-left: calc(50% - 50vw + 0.75rem);
+  margin-right: calc(50% - 50vw + 0.75rem);
+}
+
+.app-part-whole .app-frame {
+  max-width: none;
+  height: calc(100svh - 7rem);
+  aspect-ratio: auto;
+}` },
+  { name: 'kept in view', types: ['app'], when: (n, p) => boxed(p).has(n) && keepsInView(n), css: `/* App kept at the top while the page scrolls under it (not on a short screen, where it would hide the page) */
+@media (min-height: 500px) {
+  .app-part-keep {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-bottom: 0.5rem;
+    background: var(--background);
+  }
+
+  .app-part-keep .app-frame {
+    max-height: 60svh;
+  }
+}` },
   { name: 'phone app', types: ['app'], when: (n, p) => appBySlug(p, n.props.app)?.device === 'phone', css: `/* App, phone */
 .app-frame-phone {
   max-width: 25rem;
@@ -488,7 +545,139 @@ button.button[hidden] {
   margin-left: auto;
   margin-right: auto;
 }` },
+  // !important where your own CSS could otherwise leave part of the page showing
+  { name: 'full screen', types: ['app', 'section'], when: (n, p) => opensFull(n, p), css: `/* Full screen: a button that makes a part fill the window (js/full-screen.js) */
+.full-screen-button {
+  display: block;
+  margin: 0 0 0.5rem auto;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.full-screen-button[hidden],
+.fills-screen .can-fill > .full-screen-button {
+  display: none;
+}
+
+.text-section > .full-screen-button {
+  float: right;
+  margin: 0 0 0.5rem 1rem;
+}
+
+/* The part that fills the window */
+.fills-screen {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 10 !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  max-width: none !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 3.5rem 2rem 1rem !important;
+  overflow: auto !important;
+  overscroll-behavior: contain;
+  transform: none !important;
+  columns: var(--columns, auto);
+  column-gap: 3rem;
+  background: var(--background);
+}
+
+.fills-screen > * {
+  break-inside: avoid;
+}
+
+.fills-screen > :not(.full-screen-button, .app-part, .app-frame) {
+  zoom: var(--words, 1);
+}
+
+/* An app inside it leaves room for the words */
+.fills-screen .app-frame {
+  max-height: 60svh;
+}
+
+.fills-screen > .full-screen-button {
+  position: absolute;
+  top: 0.5rem;
+  right: 1rem;
+  margin: 0;
+}
+
+.fills-screen > .full-screen-button + * {
+  margin-top: 0;
+}
+
+/* The page behind it, and anything the part is inside */
+.has-full-screen {
+  overflow: hidden;
+}
+
+.has-full-screen [inert] {
+  visibility: hidden;
+}
+
+.holds-full-screen {
+  transform: none !important;
+  translate: none !important;
+  rotate: none !important;
+  scale: none !important;
+  perspective: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  opacity: 1 !important;
+  contain: none !important;
+  container-type: normal !important;
+  will-change: auto !important;
+  animation: none !important;
+  transition: none !important;
+}
+
+/* An app gets all the room, and grows to fit it */
+.app-part.fills-screen {
+  display: flex !important;
+  flex-direction: column;
+  padding: 3.5rem 0 0 !important;
+}
+
+.app-part.fills-screen .app-frame {
+  flex: 1;
+  width: 100% !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  border: 0;
+  border-radius: 0;
+}
+
+.turn-hint {
+  display: none;
+}
+
+@media (max-width: 40rem) and (orientation: portrait) {
+  .fills-screen > .turn-hint {
+    display: block;
+    position: absolute;
+    top: 0.75rem;
+    left: 1rem;
+    max-width: 50%;
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.3;
+  }
+}` },
 ];
+
+// The app parts that get a box round them: straight on a built page, with a size or kept in view
+const boxed = (project) => new Set((project?.pages || []).flatMap((p) => (isWritten(p) ? [] : p.children.filter((n) => hasBox(n, project)))));
 
 // Which sections a project uses, and how many things use each: Map(name -> count)
 export function cssInUse(project) {
@@ -558,6 +747,7 @@ export function siteFiles(project) {
     ...project.pages.map((p) => ({ name: p.file, text: linesToText(pageHtml(p, project).lines) })),
     { name: 'css/style.css', text: linesToText(siteCss(project)) },
     ...project.pages.filter(p => p.events?.length).map(p => ({ name: behaviourPath(p), text: behaviourScript(project,p) })),
+    ...(project.pages.some((p) => usesFullScreen(p, project)) ? [{ name: fullScreenPath(project), text: fullScreenScript() }] : []),
     ...[...pictures].map((id) => ({ name: pictureFile(id), text: PICTURES[id].svg })),
   ];
 }

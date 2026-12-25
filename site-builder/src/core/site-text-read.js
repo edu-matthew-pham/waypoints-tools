@@ -206,9 +206,15 @@ export function readSiteText(text, { allowApp = false } = {}) {
         const m = /^([^:,]+):(?:\s*(.*))?$/.exec(title);
         if (m) { wanted = m[1].trim(); title = (m[2] || '').trim(); }
       }
-      if (settings.length) return wrong(`App has no setting called ${settings[0].slice(0, 30)}.`);
+      const sized = {};
+      for (const s of settings) {
+        const is = low(s);
+        if (is === 'wide') sized.size = 'wide'; else if (is === 'whole page') sized.size = 'whole'; else if (is === 'keep in view') sized.keep = 'yes'; else if (is === 'full screen') sized.fill = 'yes';
+        else return wrong(`App has no setting called ${s.slice(0, 30)}. It can have: wide, whole page, keep in view, full screen.`);
+        if (parent && is !== 'full screen') return wrong('Only an app straight on the page can have a size or be kept in view.');
+      }
       appRefs.push({ id: node.id, slug: slug(wanted), raw: wanted, title, line: node.line, text: what });
-      return { type: 'app', props: { app: '', title } };
+      return { type: 'app', props: { app: '', title, ...sized } };
     }
     if (!form) return wrong(`${label} can’t be made from text yet. Leave it out, and add it afterwards.`);
     if (type === 'item') return wrong('A list item is only its words, under a List line.');

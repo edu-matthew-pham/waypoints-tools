@@ -2,6 +2,7 @@
 // picked box, + slots, drop lines) is drawn on a cover above it, so none of it can end up in the student's code. The page's
 // elements and the outline are the same tree, so walking both together says which is which without ids in the code.
 import { runPageBehaviour } from '../behaviour-runtime.js';
+import { bindFullScreen } from '../full-screen.js';
 import { h, onDoubleTap } from './dom.js';
 import { isWritten, linesToText, pageHtml, sentence, siteCss } from '../core/generate.js';
 import { pictureNamed } from '../core/pictures.js';
@@ -42,7 +43,12 @@ export function pickBehaviourTarget(fn) { targetPicker = fn; renderPreview(); }
 const outlinesOn = () => outlines && shows(state.set, 'outlines');
 
 const previewSrcdoc = (mode) => `<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webImgCsp(mode)}; style-src 'unsafe-inline'"><style></style><style></style><style></style></head><body></body></html>`;
-let frameWebMode = null, behaviourRun = null;
+let frameWebMode = null, behaviourRun = null, fullScreen = null;
+// Escape closes what's full screen first, and only then leaves Preview (app.js)
+export const closeFullScreen = () => Boolean(fullScreen?.close());
+// While something is full screen, only what's in it shows
+const covered = (el) => Boolean(fullScreen?.isOpen() && !el.closest('.fills-screen'));
+const appHost = { windowOf: (el) => mountedApps.find((m) => m.el === el)?.player?.contentWindow, frameOf: (el) => mountedApps.find((m) => m.el === el)?.player };
 let behaviourListener = () => {};
 export const onBehaviourResult = fn => { behaviourListener = fn; };
 export const focusActionButton = id => byId.get(id)?.focus();
@@ -112,6 +118,7 @@ export function mountPreview(area, { onExample }) {
   addEventListener('message', e => {
     if (!['preview','behaviour'].includes(state.view) || e.origin !== 'null' || e.data !== APP_PREVIEW_ESCAPE) return;
     if (!mountedApps.some(({ player }) => player?.isConnected && player === document.activeElement && player.contentWindow === e.source)) return;
+    if (closeFullScreen()) return;
     setView('edit');
     focusPreview();
   });
@@ -136,12 +143,12 @@ export function renderPreview() {
   const html = new DOMParser().parseFromString(linesToText(pageHtml(page(), state.project, { preview: true, paused: state.pausedCssKey === state.key }).lines), 'text/html');
   // Replace Site Builder's own <iframe class="app-frame"> with a clean placeholder before stripping any hand-typed iframes
   for (const el of [...html.querySelectorAll('iframe.app-frame[src^="apps/"]')]) {
-    const slug = el.getAttribute('src').replace(/^apps\/|\/index\.html$/g, '');
+    const slug = el.getAttribute('src').replace(/^apps\/|\/index\.html(#.*)?$/g, '');
     const app = appBySlug(state.project, slug);
     const ph = html.createElement('div');
     ph.className = el.className + ' app-placeholder';
     if (el.hasAttribute('style')) ph.setAttribute('style', el.getAttribute('style'));
-    ph.dataset.appSlug = slug; if(el.id) ph.id=el.id;
+    ph.dataset.appSlug = slug; ph.title = el.title; if(el.id) ph.id=el.id;
     ph.textContent = app ? `${app.name} — App Builder app (press Preview to try it)` : 'App Builder app';
     el.replaceWith(ph);
   }
@@ -179,16 +186,22 @@ export function renderPreview() {
   styles[0].textContent = linesToText(siteCss(state.project, { preview: true, paused: state.pausedCssKey === state.key }));
   // an empty container has no height to point at, so while outlines show it gets some (here only, never in the code)
   styles[2].textContent = '.app-placeholder, .app-frame-empty { display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--text); opacity: .75; box-sizing: border-box; } .app-placeholder[class*="app-fit-"] { min-height: 0; overflow: hidden; padding: .25rem; } .web-img-placeholder { display: grid; place-items: center; min-height: 6rem; padding: 1rem; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius); background: var(--soft); color: var(--text); opacity: .85; font-size: .9rem; box-sizing: border-box; }';
-  if (outlinesOn() && !using()) styles[2].textContent += '.hero:empty, .text-section:empty, .card-row:empty, .card:empty, .gallery:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }';
+  styles[2].textContent += ' .app-part-wide .app-frame { max-height: calc(var(--window) - 6rem); } .app-part-whole .app-frame { height: calc(var(--window) - 7rem); } .app-part-keep .app-frame { max-height: calc(var(--window) * .6); }';
+  // The frame is as tall as the page and the builder scrolls it, so “the window” is the part of it that shows
+  styles[2].textContent += ' .fills-screen { inset: var(--scrolled, 0px) 0 auto !important; height: var(--window) !important; } .fills-screen .app-frame { max-height: calc(var(--window) * .6); }';
+  if (outlinesOn() && !using()) styles[2].textContent += '.text-section:has(> .full-screen-button:only-child), .hero:empty, .text-section:empty, .card-row:empty, .card:empty, .gallery:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }';
   // something with no words would vanish, so it says what it is (here only, too)
   if (!using()) styles[2].textContent += Object.entries({ 'h1:empty, h2:empty, h3': 'heading', p: 'paragraph', li: 'list item', a: 'link', '.custom-html': 'custom HTML' }).map(([sel, what]) => `${sel}:empty { min-height: 1.6em; } :is(${sel}:empty)::before { content: "Empty ${what}"; opacity: .5; }`).join(' ');
+  fullScreen?.dispose(); fullScreen = null;
   behaviourRun?.dispose(); behaviourRun = null;
   doc.body.replaceChildren(...[...html.body.childNodes].map((n) => doc.importNode(n, true)));
   byElement = new Map(); byId = new Map();
   const match = (els, nodes) => nodes.forEach((n, i) => {
-    const el = els[i]; if (!el) return;
+    let el = els[i]; if (!el) return;
+    // The box round an app with a size is the same part: clicks on it pick the app, and the app itself is what's measured
+    if (n.type === 'app' && el.classList.contains('app-part')) { byElement.set(el, n.id); el = el.querySelector(':scope > .app-frame') || el; }
     byElement.set(el, n.id); byId.set(n.id, el);
-    if (n.children) match(n.type === 'details' ? [...el.children].slice(1) : el.children, n.children);
+    if (n.children) match(n.type === 'details' || el.firstElementChild?.matches('.can-fill > .full-screen-button') ? [...el.children].slice(1) : el.children, n.children);
   });
   match(doc.body.children, page().children);
   if (!using()) {
@@ -196,8 +209,11 @@ export function renderPreview() {
       const el = byId.get(node.id); if (el) {el.hidden = false;el.disabled=false;}
     }
   } else if (page().events?.length) {
-    behaviourRun = runPageBehaviour(doc, state.project, page(), result => { fit(); behaviourListener(result); }, { host:window, windowOf:el=>mountedApps.find(m=>m.el===el)?.player?.contentWindow, frameOf:el=>mountedApps.find(m=>m.el===el)?.player });
+    behaviourRun = runPageBehaviour(doc, state.project, page(), result => { fit(); behaviourListener(result); }, { host:window, ...appHost });
   }
+  const fullButtons = isWritten(page()) ? [] : [...doc.querySelectorAll('.can-fill > .full-screen-button')];
+  if (!using()) for (const b of fullButtons) b.hidden = false;
+  else if (fullButtons.length) fullScreen = bindFullScreen(doc, { ...appHost, changed: (open) => { scroller.style.overflow = open ? 'hidden' : ''; fit(); } });
   drawWords(edit?.id, true);
   empty.hidden = page().children.some((n) => !isShared(n)) || isWritten(page()) || state.view !== 'edit';
   for (const img of [...doc.images]) {
@@ -224,7 +240,7 @@ export function renderPreview() {
   toggle.hidden = !!targetPicker || using() || !shows(state.set, 'outlines'); boxesToggle.hidden = !!targetPicker || using() || !shows(state.set, 'boxes'); widths.hidden = !running; if (sheet.style.width !== to) sheet.style.width = to; cover.classList.toggle('using', using()); cover.classList.remove('over-link');
   // Only pages containing disclosures need direct pointer and keyboard access to the sandbox.
   // Their native summary handles activation; the builder only refits its own overlays.
-  const native = using() && (!!doc.querySelector('details') || !!page().events?.length || state.view==='behaviour');
+  const native = using() && (!!doc.querySelector('details') || fullButtons.length > 0 || !!page().events?.length || state.view==='behaviour');
   cover.classList.toggle('native', native);
   frame.tabIndex = native ? 0 : -1;
   doc.onclick = native ? (e) => {
@@ -257,7 +273,11 @@ function follow(href) {
 function fit() {
   const body = frame.contentDocument?.body;
   if (!body) return;
-  frame.style.height = Math.max(body.offsetHeight, scroller.clientHeight - 2) + 'px';
+  const root = frame.contentDocument.documentElement, full = fullScreen?.isOpen();
+  root.style.setProperty('--window', scroller.clientHeight + 'px');
+  if (full) root.style.setProperty('--scrolled', scroller.scrollTop + 'px'); else root.style.removeProperty('--scrolled');
+  frame.style.height = Math.max(full ? Math.max(frame.offsetHeight, scroller.scrollTop + scroller.clientHeight) : body.offsetHeight, scroller.clientHeight - 2) + 'px';
+  fullScreen?.refit();
   drawOutlines();
   drawBoxOverlay();
   drawLiveApps(); drawLiveSounds(); drawForms(frame.contentDocument, using(), page().id);
@@ -338,7 +358,7 @@ function drawLiveApps() {
   if (!holders.length) { mountedApps = []; liveApps.replaceChildren(); return; }
   // Resizing lays out the same placeholders again. Replacing their iframes would restart the apps.
   if (holders.length === mountedApps.length && holders.every((el, i) => el === mountedApps[i].el)) {
-    for (const { el, player } of mountedApps) if (player) { player.style.cssText = place(el.getBoundingClientRect()); player.hidden = !el.getClientRects().length; }
+    for (const { el, player } of mountedApps) if (player) { player.style.cssText = place(el.getBoundingClientRect()); player.hidden = covered(el) || !el.getClientRects().length; }
     return;
   }
   loadPreviewPlayer().then((playerJs) => {
@@ -353,13 +373,14 @@ function drawLiveApps() {
         class: 'live-app-frame',
         title: app.name,
         sandbox: 'allow-scripts',
-        style: place(r), hidden: !el.getClientRects().length,
-        srcdoc: appFrameHtml(app, jsonText, { inlinePlayerJs: playerJs, previewEscape: true }),
+        style: place(r), hidden: covered(el) || !el.getClientRects().length,
+        srcdoc: appFrameHtml(app, jsonText, { inlinePlayerJs: playerJs, previewEscape: true, grow: Boolean(el.closest('.app-part-wide, .app-part-whole')) }),
       });
     })).then((frames) => {
       if (token !== liveAppToken) return;
       mountedApps = holders.map((el, i) => ({ el, player: frames[i] }));
       liveApps.replaceChildren(...frames.filter(Boolean));
+      if (fullScreen?.isOpen()) fit();
     });
   }).catch(() => {});
 }
@@ -378,7 +399,7 @@ function passOn(e) {
 function drawLiveSounds() {
   const wanted = using() ? [...frame.contentDocument.querySelectorAll('audio[controls]')] : [], had = [...liveSounds.children], now = [];
   for (const a of wanted) {
-    const file = a.dataset.sound, r = a.getBoundingClientRect(), src = file && soundSrc(state.project, file); if (!src || !r.width) continue;
+    const file = a.dataset.sound, r = a.getBoundingClientRect(), src = file && soundSrc(state.project, file); if (!src || !r.width || covered(a)) continue;
     const at = had.findIndex((x) => x.dataset.sound === file), el = at < 0 ? h('audio', { controls: true, class: 'live-sound', 'data-sound': file, src, preload: 'metadata', onkeydown: passOn, onfocusin: letGo }) : had.splice(at, 1)[0];
     el.style.cssText = place(r); now.push(el);
   }

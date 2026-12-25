@@ -714,3 +714,14 @@ pre { margin: 0; flex: 1; min-height: 0; overflow: auto; padding: 6px 0; border-
 .class-outlines i { position:absolute; border:2px dashed #6d28d9; border-radius:6px; box-sizing:border-box; }
 .class-outlines .has { border:3px solid #6d28d9; box-shadow:0 0 0 2px #fff; }
 .match-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 10px; }
+
+/* An app's size on the page */
+.as-sizes .as-sketch { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 44px; height: 32px; padding: 3px 0; border: 1px solid var(--line); border-radius: 4px; background: #fff; overflow: hidden; box-sizing: border-box; }
+.as-sketch i { width: 22px; height: 3px; background: #c4cad6; border-radius: 1px; }
+.as-sketch b { width: 22px; height: 10px; background: var(--accent); border-radius: 1px; }
+.as-wide b { width: 38px; }
+.as-whole { padding: 0; }
+.as-whole i:first-child { width: 100%; }
+.as-whole b { width: 100%; flex: 1; border-radius: 0; }
+.as-whole i:last-child { display: none; }
+.as-sizes label > span { display: flex; gap: 10px; align-items: center; padding: 6px 8px; }
