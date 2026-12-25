@@ -6,11 +6,12 @@ import { appById, talkingApps } from './behaviour-part.js';
 
 const here = () => talkingApps(state.project, page());
 const appName = (id, saved) => appById(state.project, page(), id)?.name || saved || 'Missing app';
-const list = (items) => items.map(([value, t]) => `${value} = ${t.kind === 'class' ? '.' + t.value : 'one part'}`).join(', ');
+const list = (items) => items.map(([value, t]) => `${value} is ${t.kind === 'class' ? '.' + t.value : 'one part'}`).join(', ');
 
 export const triggerSays = (row) => { const c = row.conds[0]; return c.type === 'pressedAny' ? `Any .${c.target} button pressed` : c.type === 'appSends' ? `${appName(c.target, c.name)} sends param ${c.message}` : ''; };
-export const actionSays = (a) => (a.type === 'send' ? (a.target ? `Send to ${appName(a.target, a.name)}: param ${a.message}, value ${a.value ?? 'the button’s words'}` : 'Send something to an app')
-  : a.type === 'match' ? `Add .${a.stateClass || '…'} to the one that matches the value${a.choices.length ? ': ' + list(a.choices) : ''}` : '');
+// In the window, each action is a few words. A screen reader hears the details as well, in the list of events
+export const actionSays = (a) => (a.type === 'send' ? (a.target ? `Send to ${appName(a.target, a.name)}` : 'Send to an app') : a.type === 'match' ? 'Mark the match' : '');
+export const actionFull = (a) => (a.type === 'send' ? `${actionSays(a)}, param ${a.message}, value ${a.value ?? 'the button’s words'}` : a.type === 'match' ? `Mark the match with .${a.stateClass}, ${list(a.choices)}` : '');
 export const startAction = (type) => {
   if (type === 'send') return { type, target: '', message: '' };
   if (type !== 'match') return null;
@@ -47,7 +48,13 @@ export function matchFields(a, values, groups, parts, choose, type, draw) {
       : h('p', { class: 'hint' }, 'Choose what starts the event first. The values it can have show here.'));
 }
 
-// In the list of events, the param and the value stand out from the words round them
-const tag = (t) => h('code', { class: 'msg-tag' }, t), word = (t) => h('span', { class: 'msg-word' }, t);
-export const showTrigger = (row) => { const c = row.conds[0]; return c.type === 'appSends' ? h('span', {}, `${appName(c.target, c.name)} sends `, word('param '), tag(c.message)) : triggerSays(row); };
-export const showAction = (a) => (a.type === 'send' && a.target ? h('span', {}, `Send to ${appName(a.target, a.name)}: `, word('param '), tag(a.message), word(' value '), a.value === undefined ? 'the button’s words' : tag(a.value)) : null);
+// In the list of events: what it does first, then its details in small rows, so nobody has to read a sentence with code in it
+const code = (t) => h('code', {}, t);
+const card = (title, rows) => h('span', { class: 'act-card' }, h('span', { class: 'act-title' }, title), h('span', { class: 'act-rows' }, ...rows.flatMap(([k, v]) => [h('span', {}, k), typeof v === 'string' ? h('span', {}, v) : v])));
+export const showTrigger = (row) => { const c = row.conds[0]; return c.type === 'appSends' ? card(`${appName(c.target, c.name)} sends`, [['param', code(c.message)]]) : c.type === 'pressedAny' ? card('Any button pressed', [['class', code('.' + c.target)]]) : ''; };
+export const showAction = (a) => {
+  if (a.type === 'send' && a.target) return card(actionSays(a), [['param', code(a.message)], ['value', a.value === undefined ? 'the button’s words' : code(a.value)]]);
+  if (a.type !== 'match') return null;
+  const words = (t) => (t.kind === 'class' ? code('.' + t.value) : h('span', {}, [...walk(page())].find((f) => f.node.id === t.value)?.node.props.text || 'one part'));
+  return card(h('span', {}, 'Mark the match ', h('span', { class: 'act-with' }, 'with ', code('.' + a.stateClass))), a.choices.map(([v, t]) => [h('span', {}, 'if ', h('b', {}, v)), words(t)]));
+};

@@ -30,19 +30,19 @@ await Promise.all([
   }),
   on(7, 1366, 768, async (page, shot) => {
     const f = app(page); await f.locator('[data-ab="web-page:listens:1"]').scrollIntoViewIfNeeded(); await shot('7-setting', true);
-    await f.getByRole('tab', { name: /Events/ }).click(); await shot('7-events', true); await f.locator('.view-events [data-ab="item:sendToEmbed"]').first().click(); await shot('7-send', true); await page.keyboard.press('Escape'); await f.getByRole('tab', { name: /Run/ }).click(); await page.waitForTimeout(400);
+    await f.getByRole('tab', { name: /Events/ }).click(); await shot('7-events', true); await f.locator('.view-events [data-ab="item:sendToEmbed"]').first().click(); await shot('7-send', true); await f.locator('[data-ab=names-more]').click(); check('every name is still there', await f.locator('[data-ab^="name:"]:visible').count() === 28); await page.keyboard.press('Escape'); await f.getByRole('tab', { name: /Run/ }).click(); await page.waitForTimeout(400);
     await f.locator('.view-run [data-ab="widget:FBtn"] button').click(); await page.waitForTimeout(200); check('Run shows what the app sent', /The app sent param chordChosen, value F/.test(await f.locator('.wp-log').innerText()));
     await f.locator('[data-ab="page-send:showChord:G"]').click(); await shot('7-run', true); check('Run can send as the page', /G major/.test(await words(f)));
   }),
   ...[[1366, 768, ''], [1180, 820, '-tablet']].map(([w, h, end]) => on(8, w, h, async (page, shot) => {
     const f = builder(page), status = () => f.locator('.behaviour-status').innerText(); await page.waitForTimeout(2500);
-    await f.frameLocator('.live-app-frame').getByRole('button', { name: 'C', exact: true }).click(); await page.waitForTimeout(300); check('Behaviour hears the app', /Value C: added .chosen to 13/.test(await status())); await shot('8-events' + end, true);
+    await f.frameLocator('.live-app-frame').getByRole('button', { name: 'C', exact: true }).click(); await page.waitForTimeout(300); check('Behaviour hears the app', /Marked the match for C: 13 parts/.test(await status())); await shot('8-events' + end, true);
     await f.locator('.behaviour-trigger').first().click(); await shot('8-app-sends' + end, true); await f.locator('[data-do=save-event]').click(); check('it saves', await f.locator('.behaviour-dialog').count() === 0);
     await f.locator('.behaviour-trigger').nth(1).click(); await shot('8-buttons' + end, true); await f.locator('[data-do=save-event]').click();
     // Make the same event again from nothing
     await f.locator('.behaviour-row').first().getByRole('button', { name: /options/ }).click(); page.once('dialog', (d) => d.accept()); await f.getByRole('button', { name: 'Remove event' }).first().click();
     await f.locator('[data-do=add-event]').click(); await f.locator('select[aria-label="When"]').selectOption({ label: 'Piano chord finder sends param chordChosen' }); await f.locator('[data-do=save-event]').click(); await page.waitForTimeout(2500);
-    await f.frameLocator('.live-app-frame').getByRole('button', { name: 'F', exact: true }).click(); await page.waitForTimeout(300); check('an event made here works', /Value F: added .chosen to 7/.test(await status()));
+    await f.frameLocator('.live-app-frame').getByRole('button', { name: 'F', exact: true }).click(); await page.waitForTimeout(300); check('an event made here works', /Marked the match for F: 7 parts/.test(await status()));
   })),
   on(1, 1400, 768, async (page, shot) => { await shot('1-now'); await size(page, 'fitted'); await page.waitForTimeout(1000); await shot('1-fitted'); await size(page, 'phone'); await shot('1-fitted-phone'); }),
   on(4, 1400, 820, async (page, shot) => {

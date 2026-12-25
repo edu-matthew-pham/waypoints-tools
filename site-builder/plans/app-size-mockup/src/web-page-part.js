@@ -47,3 +47,17 @@ export function pageTester(col, runner) {
 export const blockLabel = (entry, item) => (item?.target !== WEB_PAGE ? entry.label
   : item.type === 'sendToEmbed' ? 'Send to {target} param {message} value {value}'
     : item.type === 'onEmbedSends' ? '{target} sends param {message}' : entry.label);
+
+// Not part of messages: the Names in an action's window. An object in a group folds away behind the group's own name,
+// if the group has that variable too. The names are all still there, one press away.
+export function nameChips(sc, first, chip) {
+  const own = (o) => [...(o.kind === 'input' ? ['text'] : []), ...o.vars], groups = sc.objects.filter((o) => o.kind === 'group');
+  const folds = (o, v) => o.kind !== 'group' && groups.some((g) => g.members.includes(o.name) && own(g).includes(v));
+  const all = sc.objects.flatMap((o) => own(o).map((v) => [`${o.name}.${v}`, folds(o, v), o.kind === 'group' ? `${o.name}.${v}: the one that was clicked or picked` : undefined]));
+  const shown = [...first.map((n) => chip(n)), ...all.filter(([, f]) => !f).map(([n, , why]) => chip(n, why))], folded = all.filter(([, f]) => f);
+  if (folded.length < 3) return [...shown, ...folded.map(([n]) => chip(n))];
+  const more = h('span', { class: 'chips-more', hidden: true }, ...folded.map(([n]) => chip(n)));
+  const open = h('button', { class: 'chip', type: 'button', 'data-ab': 'names-more', 'aria-expanded': 'false', onclick: () => { more.hidden = !more.hidden; open.setAttribute('aria-expanded', String(!more.hidden)); open.textContent = more.hidden ? words : 'Show fewer'; } });
+  const words = open.textContent = `+ ${folded.length} in these groups`;
+  return [...shown, open, more];
+}

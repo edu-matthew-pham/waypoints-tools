@@ -12,6 +12,9 @@
 .as-sizes label > span { display: flex; gap: 10px; align-items: center; padding: 6px 8px; }
 
 /* Mock-up: messages */
-.msg-tag { display: inline-block; padding: 0 6px; border: 1px solid currentColor; border-radius: 5px; font: 600 .88em ui-monospace, Menlo, Consolas, monospace; }
-.msg-word { font-weight: 400; }
+.act-card { display: grid; gap: 5px; }
+.act-title { font-weight: 700; }
+.act-with, .act-rows { font-weight: 400; }
+.act-rows { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; font-size: .92em; }
+.act-card code { font: 600 .95em ui-monospace, Menlo, Consolas, monospace; }
 .match-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 10px; }

@@ -3,7 +3,7 @@
 > An app takes the room it needs on the page, and the page and the app can tell each other things.
 
 ## Where it's up to
-**25 Dec 2026** · Matthew asked for app size and messages in one plan, so this covers both, and replaces `app-messages-plan.md`. He's happy with both mock-ups, and then asked for the messages to show more clearly that `chordChosen` is a param with a value, not a variable. The mock-up and the brief now do that.
+**25 Dec 2026** · Matthew asked for app size and messages in one plan, so this covers both, and replaces `app-messages-plan.md`. He's happy with both mock-ups, and then asked for the messages to show more clearly that `chordChosen` is a param with a value, not a variable. The mock-up and the brief now do that. He also found Behaviour's actions wordy and unclear, and the action window's list of names too long. **Waiting for Matthew:** the mock-up has a clearer version of both to look at.
 - The [build brief](#build-brief-25-dec-2026) is ready, in four stages. **Next:** stage 1, messages, in a new chat, when Matthew pastes the prompt for it there. Nothing is built yet.
 - This plan and the mock-up are on the branch `app-size-mockup`.
 
@@ -46,8 +46,9 @@ Matthew was happy with this in the mock-up on 25 Dec, so it's what the build fol
 
 **In Site Builder's Behaviour**
 - **Two new ways to start an event:** an app sends something, or **any button with a class** is pressed. So one event covers all 22 letters over the words.
-- **Send something to an app,** with a box for **Param** and a box for **Value**. The value is the button's own words, or one you choose. In the list of events, the param has a box round it.
-- **Mark the one that matches.** You pick a part, or a class, for each value. It adds a class to the one that matches and takes it off the others. This is the first gap Learn Twinkle found: how the page picks the right tip. *Turned down:* choosing a part by a name the app sends, as an app could then reach any part of the page.
+- **Send something to an app,** with a box for **Param** and a box for **Value**. The value is the button's own words, or one you choose. 
+- **Mark the match.** You pick a part, or a class, for each value. It adds a class to the one that matches and takes it off the others. This is the first gap Learn Twinkle found: how the page picks the right tip. *Turned down:* choosing a part by a name the app sends, as an app could then reach any part of the page.
+- **Events are short to read.** Each says what it does in a few bold words ("Send to Piano chord finder", "Mark the match"), with its details in small rows below: param, value, and what each value marks. *Turned down:* one sentence with the classes in it, which Matthew found wordy and not clearly an action (25 Dec). *Suggested, waiting for him.*
 - **Everything is picked from lists,** as the site reads the names and choices from the app when it's added or replaced. If a name goes missing, the event stays and asks to be repaired.
 - **Letters that are part of the words stay visible** if the script doesn't load. Other Action buttons stay hidden until it does, as now.
 
@@ -181,7 +182,7 @@ Site Builder's `VERSION` goes up by one in each stage that saves something new: 
   - `core/apps.js`, `ui/app-upload.js`, `ui/app-field.js`, `ui/ai-window.js`: save `messages` when an app is added, replaced or made with AI. **Replace** also removes old ones. `core/tree.js`: keep them, checked, and the new `VERSION`.
 - **Site Builder, Behaviour**
   - `src/behaviour-dom.js`: becomes the mock-up's `page-behaviour.js`. It runs in Preview and is copied into the export, so it can't import anything.
-  - `src/behaviour-runtime.js`, `core/behaviour.js`, `core/behaviour-draft.js`, `core/behaviour-script.js`, `ui/behaviour.js`: the new triggers and actions. `joins-messages.mjs` has every change. Tidy them into the files, as some are squeezed onto one line there.
+  - `src/behaviour-runtime.js`, `core/behaviour.js`, `core/behaviour-draft.js`, `core/behaviour-script.js`, `ui/behaviour.js`: the new triggers and actions. `joins-messages.mjs` has every change. Tidy them into the files, as some are squeezed onto one line there. The list of events shows cards (`showTrigger`, `showAction`), and a screen reader hears the whole action (`actionFull`). Today's two actions keep their words.
   - `core/generate.js`: an id on an app's iframe when an event uses it, and `disabled` in place of `hidden` on buttons picked by class. The id can't clash with one someone typed.
   - `ui/preview.js`: the running app sits in the builder's own page, not in the preview's frame, so pass `host` and `windowOf`. **Don't change either frame's sandbox.**
   - `core/html-to-parts.js`: accept the iframe's id, or a typed page loses its app. `ui/outline.js`: warn before deleting an app that an event uses, as it does for a button now. Copying a page keeps its events joined to the copy's own apps.
@@ -248,6 +249,21 @@ Use made-up apps and pages. Turn the mock-up's checks in `shots.mjs` into real t
 - Update the guides and What's new when a stage goes live.
 - **Which model:** stages 2 and 3 suit a cheaper one. Stages 1 and 4 have the riskiest parts (the channel and Preview, then focus and Escape), so use a stronger one, or have one check the work.
 - **Not part of this:** in an exported page, the Behaviour button (`button.button`) shows the browser's own border and font. It's a small fix by itself.
+
+## A small job of its own: a shorter list of names
+**App Builder only, and not part of the four stages.** It has nothing to do with messages, so it shouldn't hold them up or go in the same release. *Suggested, waiting for Matthew.*
+
+**The problem:** the action window offers a name for every object with a variable. The piano's 25 keys give `W0.semi` to `W14.semi` and `B0.semi` to `B9.semi`. Matthew asked if they should be an array.
+
+**What App Builder does now**
+- A group's name works in a formula: `AllKeys.semi` is the one that was clicked or picked, or the first if none was. There's no `AllKeys[1].semi`. Square brackets are for lists and tables.
+- App Builder's own way to have many of the same thing is **one object with copies**. I tried the piano as two objects, WhiteKey and BlackKey, with their copies. Its events worked with no changes, and the list would have one name for each.
+
+**Build this**
+- In `app-builder/src/ui/sheet-dialogs.js` (`names`): fold an object's name away when a group it's in offers the same variable. A button, **+ 25 in these groups**, shows them. With fewer than three to fold, show them as now. The mock-up's `nameChips` does this.
+- Hovering over a group's name says it's the one that was clicked or picked. Nothing about how formulas work changes.
+- **Test:** an object in two groups, a group whose objects don't all have the variable, Quick edit, and lessons that point at a name (`data-ab="name:…"`) that would now be folded.
+- **Another idea, for later:** tell an AI making an app to use copies in place of W0, W1, W2, and offer to turn objects like that into copies.
 
 ## Brief for the mock-up (orchestrator, 25 Dec 2026)
 **For** Claude, in a new chat. **Make** a clickable mock-up Matthew can judge, using Learn Twinkle as the example. The files are on the branch `learn-a-song`. Don't change `src/`.

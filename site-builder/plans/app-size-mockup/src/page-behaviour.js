@@ -63,7 +63,7 @@ export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}, { ho
       if (!chosen) { binding.results.push('Nothing matches the value ' + binding.value); return; }
       for (const c of action.choices) if (c !== chosen) for (const el of c.nodes) el.classList.remove(action.stateClass);
       for (const el of chosen.nodes) el.classList.add(action.stateClass);
-      binding.results.push('Value ' + chosen.value + ': added .' + action.stateClass + ' to ' + chosen.nodes.length);
+      binding.results.push('Marked the match for ' + chosen.value + ': ' + chosen.nodes.length + (chosen.nodes.length === 1 ? ' part' : ' parts'));
     } else if (action.type === 'disclosure') {
       const open = action.nodes[0].hidden;
       changeSection(binding.button, action, open);
