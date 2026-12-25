@@ -4,7 +4,7 @@
 
 ## Where it's up to
 **26 Dec 2026:** compared the whole event language in both tools, as Matthew didn't expect them to drift. The text below now follows App Builder's rules, and has been tried both ways through the shared engine's own text code. Nothing in either tool has changed, and **no build is approved**.
-**Waiting for Matthew:** whether to [bring the two tools into line](#one-event-language-in-both-tools), including three small changes in App Builder. Also whether to write [the word class, or a dot](#one-choice-the-word-class-or-a-dot). Then whether to build. All five stages of `app-size-plan.md` are merged, so nothing is in the way.
+**Waiting for Matthew:** whether to [bring the two tools into line](#one-event-language-in-both-tools), including three small changes in App Builder. Also whether to keep [the word class, or use a dot](#one-choice-the-word-class-or-a-dot). Then whether to build. All five stages of `app-size-plan.md` are merged, so nothing is in the way.
 
 **Decided (Matthew)**
 - **Consistent event text in both tools is a goal of this plan** (26 Dec: "I thought bring consistent event sheet text was part of the plan").
@@ -18,13 +18,13 @@ These are its two events, complete. They go at the end of the page, after its pa
 
 ```text
 ## piano-chord-finder sends param chordChosen
-- Match .chosen to piano-chord-finder.chordChosen: "C" = .chord-c-use, "F" = .chord-f-use, "G" = .chord-g-use
-- Match .chosen background to piano-chord-finder.chordChosen: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"
+- Match class chosen to piano-chord-finder.chordChosen: "C" = class chord-c-use, "F" = class chord-f-use, "G" = class chord-g-use
+- Match class chosen background to piano-chord-finder.chordChosen: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"
 
-## .verse-chord clicked
+## class verse-chord clicked
 - Send param showChord = button.text to piano-chord-finder
-- Match .chosen to button.text: "C" = .chord-c-use, "F" = .chord-f-use, "G" = .chord-g-use
-- Match .chosen background to button.text: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"
+- Match class chosen to button.text: "C" = class chord-c-use, "F" = class chord-f-use, "G" = class chord-g-use
+- Match class chosen background to button.text: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"
 ```
 
 The whole page as text is in [learn-twinkle.txt](events-text/learn-twinkle.txt). The piano's own half, in App Builder's text, would be:
@@ -63,8 +63,8 @@ The word `param` is all that's new there.
 | **2. A message, in text** | `Send pos = 5 to Roll`, `Roll sends pos` | None yet | **`Send param pos = 5 to Roll`, `Roll sends param pos`** | App Builder's text, guide and AI prompt. Old lines still read |
 | **3. A message, on screen** | The page: "Send to WebPage param pos value 5". An Embed: "Send pos = 5 to Roll" | "Send", target, param, value | **Param and value everywhere** | App Builder's two Embed blocks |
 | **4. To, from, on** | "Add … to", "Remove … from" | Often "Add class … on", "Remove class … on" and "Clear classes on" | **Add to, Remove from, Clear from, Toggle on** | Site Builder's screen reader text and its list of actions |
-| **5. Changing a value** | `Star.colour = "gold"` | None yet. The last version here had `Set .chosen background to gold` | **`.chosen background = "gold"`** | Only this plan |
-| **6. A list of pairs** | `Add row to Songs: title = "x", length = 3` | None yet. The last version here had `{ "C": gold }` | **`: "C" = "gold", "F" = "lightgreen"`** | Only this plan |
+| **5. Changing a value** | `Star.colour = "gold"` | None yet. An earlier version here had `Set .chosen background to gold` | **`class chosen background = "gold"`** | Only this plan |
+| **6. A list of pairs** | `Add row to Songs: title = "x", length = 3` | None yet. An earlier version here had `{ "C": gold }` | **`: "C" = "gold", "F" = "lightgreen"`** | Only this plan |
 | **7. Notes to yourself** | `// Purpose of these events` | Not possible, and a saved one is refused | **Allow `//` in both** | See below |
 | **8. Behaviour's own word list** | Used everywhere | Written but not used | **Use it, as App Builder does** | Site Builder's code |
 
@@ -75,10 +75,10 @@ The word `param` is all that's new there.
 ### Differences with a good reason: keep them
 | | App Builder | Site Builder | Why |
 |---|---|---|---|
-| **Naming a thing** | `SaveBtn` | `#save` or `.letter` in text, "class letter" on screen | A page's parts have ids and classes, as in CSS. Objects have names. Matthew chose no dot on screen |
+| **Naming a thing** | `SaveBtn` | `save`, or `class letter` | A part's id works like an object's name. Several parts share a class, and the word `class` says so |
 | **"Object" and "part"** | Object | Part | Site Builder's word everywhere |
-| **What was clicked** | `ChordButtons.text`, the group's name | `button.text` | `.verse-chord.text` would look like two CSS classes |
-| **A look** | `Card.colour`, one object | `.chosen background`, a class and a CSS property | It changes everything with the class, and the name is CSS's own. No dot between them, as `.chosen.background` means two classes in CSS |
+| **What was clicked** | `ChordButtons.text`, the group's name | `button.text` | It's clear that it's the one that was clicked. App Builder uses the group's name for that |
+| **A look** | `Card.colour`, one object | `class chosen background`, a class and a CSS property | It changes everything with the class, and the property's name is CSS's own |
 | **Conditions, Else, sub-events, "always"** | `### minutes >= goal`, `### Else` | None: one trigger and its actions | Agreed 24 Dec: remembering, counting and working things out go in an app. **If Behaviour ever gets them, use App Builder's form** |
 | **Match** | None | One line does "if C, if F, if G", and takes the class off the rest | Without conditions, a page needs it |
 | **Show or hide** | `Show Pic`, `Hide Pic` | One action that switches | A screen reader is told if the section is open |
@@ -105,23 +105,23 @@ The orchestrator suggested the list and the test. The list alone isn't enough: B
 
 | What starts it | Text |
 |---|---|
-| An Action button | `## #menu-button clicked` |
-| Any button with a class | `## .verse-chord clicked` |
+| An Action button | `## menu-button clicked` |
+| Any button with a class | `## class verse-chord clicked` |
 | An app sends something | `## piano-chord-finder sends param chordChosen` |
 
 | Action | Text |
 |---|---|
-| Show or hide a section | `- Show or hide #menu`, or `- Show or hide #menu, open` if it starts open |
-| Add class | `- Add .highlight to .beginner` |
-| Remove class | `- Remove .highlight from #judo` |
-| Toggle class | `- Toggle .highlight on .beginner` |
-| Clear classes | `- Clear classes from .beginner` |
-| Match class | `- Match .chosen to button.text: "C" = .chord-c-use, "F" = .chord-f-use` |
-| Set class style | `- .chosen background = "gold"`, or `= button.text` |
-| Set class style, one for each value | `- Match .chosen background to button.text: "C" = "gold", "F" = "lightgreen"` |
+| Show or hide a section | `- Show or hide menu`, or `- Show or hide menu, open` if it starts open |
+| Add class | `- Add class highlight to class beginner` |
+| Remove class | `- Remove class highlight from judo` |
+| Toggle class | `- Toggle class highlight on class beginner` |
+| Clear classes | `- Clear classes from class beginner` |
+| Match class | `- Match class chosen to button.text: "C" = class chord-c-use, "F" = class chord-f-use` |
+| Set class style | `- class chosen background = "gold"`, or `= button.text` |
+| Set class style, one for each value | `- Match class chosen background to button.text: "C" = "gold", "F" = "lightgreen"` |
 | Send to an app | `- Send param showChord = button.text to piano-chord-finder`, or `= "G"` |
 
-- **`.name` is a class and `#name` is an id,** as in CSS. Only the text has the dot.
+- **`class name` is every part with that class. A name by itself is one part,** by its id. The CSS keeps its dot.
 - **`button.text`** is the words on the button that was clicked. When an app starts the event, the value is `piano-chord-finder.chordChosen`: the app, then the param. App Builder reads a message the same way (`WebPage.showChord`).
 - **Text is in quotes and numbers aren't,** as in App Builder.
 - **Any other value** matches nothing.
@@ -132,7 +132,7 @@ The orchestrator suggested the list and the test. The list alone isn't enough: B
 **Readable or writable?** The short lines are easy to type. A `Match` with many values gets long, and people will mostly make those in Behaviour's window. A translator into plain sentences, which Matthew mentioned, already half exists: Behaviour's screen shows the same event in full words. So the text can stay short.
 
 ### One choice: the word class, or a dot
-Matthew asked (26 Dec) if `class` could go in front of a name, as `param` does, and if App Builder could use the same form one day. **Not chosen yet.** The samples in this plan use the dot until it is.
+Matthew asked (26 Dec) if `class` could go in front of a name, as `param` does, and if App Builder could use the same form one day. **Not chosen yet.** The plan now uses the word throughout, and it's easy to switch back.
 
 | | Words (*suggested*) | Signs |
 |---|---|---|
@@ -200,21 +200,21 @@ The script read only correct text. It didn't try mistakes, a browser, or an AI.
 ```text
 Page events:
 - After all of a page's parts, add its events. Each starts with ## and what starts it, then its actions as - lines:
-  ## #menu-button clicked
-  - Show or hide #menu
-  ## #beginners clicked
-  - Toggle .highlight on .beginner
-- .name is a class and #name is an id, as in CSS.
-- Actions, where T is .class or #id: Show or hide #id · Add .a to T · Remove .a from T · Toggle .a on T ·
-  Clear classes from T · Match .a to button.text: "Mars" = T, "Venus" = T · .a background = "gold"
+  ## menu-button clicked
+  - Show or hide menu
+  ## beginners clicked
+  - Toggle class highlight on class beginner
+- "class name" means every part with that class. A name by itself is the part with that id. Only the CSS uses dots.
+- Actions, where T is "class name" or an id: Show or hide id · Add class a to T · Remove class a from T · Toggle class a on T ·
+  Clear classes from T · Match class a to button.text: "Mars" = T, "Venus" = T · class a background = "gold"
 - A button that runs an event is "- Action button, id menu-button: Show the menu". A plain Button only goes to a link.
 - One event for each button, with all its actions under it. Keep each action on one line.
 - Show or hide needs a Text section or Hero with an id, and its button must be outside it.
 - Give each class an event adds a rule in the CSS under # Site, such as .highlight. Use an outline or bold as well as a
   colour, as some people can't see a colour change. Don't use that class to find parts: give them another one.
-- To run one event from many buttons, give them all a class: ## .letter clicked
+- To run one event from many buttons, give them all a class: ## class letter clicked
 - Match puts a class on the target for the value, and takes it off the others. button.text is the clicked button's words:
-  - Match .chosen to button.text: "Mars" = .about-mars, "Venus" = .about-venus
+  - Match class chosen to button.text: "Mars" = class about-mars, "Venus" = class about-venus
 - Page events have no conditions, Else, variables or // notes. Anything to remember, count or work out goes in an app.
 ```
 
@@ -227,10 +227,10 @@ Messages between the page and the app:
   "## WebPage sends param showPlanet" and "Send param planetPicked = PlanetButtons.text to WebPage".
 - On the page:
   ## planet-picker sends param planetPicked
-  - Match .chosen to planet-picker.planetPicked: "Mars" = .about-mars, "Venus" = .about-venus
-  ## .planet clicked
+  - Match class chosen to planet-picker.planetPicked: "Mars" = class about-mars, "Venus" = class about-venus
+  ## class planet clicked
   - Send param showPlanet = button.text to planet-picker
-  - Match .chosen to button.text: "Mars" = .about-mars, "Venus" = .about-venus
+  - Match class chosen to button.text: "Mars" = class about-mars, "Venus" = class about-venus
 - When two events match the same class, give both the same list. Never send an app something because of its own message.
 - The app must not send planetPicked when the page chose the planet, only when someone picks it in the app.
 
@@ -249,13 +249,13 @@ Every message gives the line and what to write, so **Copy errors for AI** can fi
 | Mistake | Message |
 |---|---|
 | A plain Button starts an event | Only an Action button can start an event. Write `- Action button, id menu-button: Menu`. |
-| A name that isn't there | No part has the id `#mneu`. Did you mean `#menu`? |
+| A name that isn't there | No part has the id `mneu`. Did you mean `menu`? |
 | The two halves don't match | The app doesn't send param `chordPicked`. It sends `chordChosen`. |
 | A value the app can't have | Param `showChord` can have the values C, F, G. |
 | Two events for one button | This button already has an event, on line 40. Put these actions under it. |
 | The wrong value for the event | An app starts this event, so use `piano-chord-finder.chordChosen`, not `button.text`. |
 | A condition or Else | Page events can't have conditions. Put this part in the app. |
-| A class with no look | A note, not an error: `.chosen` has no CSS yet, so nothing will look different. |
+| A class with no look | A note, not an error: `class chosen` has no CSS yet, so nothing will look different. |
 
 Behaviour's own checks run after that, on the page and the app together. **Make the site without the app** also takes out the events that need the app, and says so.
 

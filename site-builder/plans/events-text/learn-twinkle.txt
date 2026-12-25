@@ -157,10 +157,10 @@
   - Paragraph: Words: Jane Taylor, “The Star” (1806). Traditional French tune, “Ah! vous dirai-je, maman” (18th century). Simple practice chords, for review.
 
 ## piano-chord-finder sends param chordChosen
-- Match .chosen to piano-chord-finder.chordChosen: "C" = .chord-c-use, "F" = .chord-f-use, "G" = .chord-g-use
-- Match .chosen background to piano-chord-finder.chordChosen: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"
+- Match class chosen to piano-chord-finder.chordChosen: "C" = class chord-c-use, "F" = class chord-f-use, "G" = class chord-g-use
+- Match class chosen background to piano-chord-finder.chordChosen: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"
 
-## .verse-chord clicked
+## class verse-chord clicked
 - Send param showChord = button.text to piano-chord-finder
-- Match .chosen to button.text: "C" = .chord-c-use, "F" = .chord-f-use, "G" = .chord-g-use
-- Match .chosen background to button.text: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"
+- Match class chosen to button.text: "C" = class chord-c-use, "F" = class chord-f-use, "G" = class chord-g-use
+- Match class chosen background to button.text: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"
