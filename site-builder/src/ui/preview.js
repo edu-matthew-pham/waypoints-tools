@@ -136,7 +136,7 @@ export function renderPreview() {
   const html = new DOMParser().parseFromString(linesToText(pageHtml(page(), state.project, { preview: true, paused: state.pausedCssKey === state.key }).lines), 'text/html');
   // Replace Site Builder's own <iframe class="app-frame"> with a clean placeholder before stripping any hand-typed iframes
   for (const el of [...html.querySelectorAll('iframe.app-frame[src^="apps/"]')]) {
-    const slug = el.getAttribute('src').replace(/^apps\/|\/index\.html$/g, '');
+    const slug = el.getAttribute('src').replace(/^apps\/|\/index\.html(#.*)?$/g, '');
     const app = appBySlug(state.project, slug);
     const ph = html.createElement('div');
     ph.className = el.className + ' app-placeholder';
@@ -179,6 +179,7 @@ export function renderPreview() {
   styles[0].textContent = linesToText(siteCss(state.project, { preview: true, paused: state.pausedCssKey === state.key }));
   // an empty container has no height to point at, so while outlines show it gets some (here only, never in the code)
   styles[2].textContent = '.app-placeholder, .app-frame-empty { display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--text); opacity: .75; box-sizing: border-box; } .app-placeholder[class*="app-fit-"] { min-height: 0; overflow: hidden; padding: .25rem; } .web-img-placeholder { display: grid; place-items: center; min-height: 6rem; padding: 1rem; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius); background: var(--soft); color: var(--text); opacity: .85; font-size: .9rem; box-sizing: border-box; }';
+  styles[2].textContent += ' .app-part-wide .app-frame { max-height: calc(var(--window) - 6rem); } .app-part-whole .app-frame { height: calc(var(--window) - 7rem); } .app-part-keep .app-frame { max-height: calc(var(--window) * .6); }';
   if (outlinesOn() && !using()) styles[2].textContent += '.hero:empty, .text-section:empty, .card-row:empty, .card:empty, .gallery:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }';
   // something with no words would vanish, so it says what it is (here only, too)
   if (!using()) styles[2].textContent += Object.entries({ 'h1:empty, h2:empty, h3': 'heading', p: 'paragraph', li: 'list item', a: 'link', '.custom-html': 'custom HTML' }).map(([sel, what]) => `${sel}:empty { min-height: 1.6em; } :is(${sel}:empty)::before { content: "Empty ${what}"; opacity: .5; }`).join(' ');
@@ -186,7 +187,9 @@ export function renderPreview() {
   doc.body.replaceChildren(...[...html.body.childNodes].map((n) => doc.importNode(n, true)));
   byElement = new Map(); byId = new Map();
   const match = (els, nodes) => nodes.forEach((n, i) => {
-    const el = els[i]; if (!el) return;
+    let el = els[i]; if (!el) return;
+    // The box round an app with a size is the same part: clicks on it pick the app, and the app itself is what's measured
+    if (n.type === 'app' && el.classList.contains('app-part')) { byElement.set(el, n.id); el = el.firstElementChild; }
     byElement.set(el, n.id); byId.set(n.id, el);
     if (n.children) match(n.type === 'details' ? [...el.children].slice(1) : el.children, n.children);
   });
@@ -257,6 +260,7 @@ function follow(href) {
 function fit() {
   const body = frame.contentDocument?.body;
   if (!body) return;
+  frame.contentDocument.documentElement.style.setProperty('--window', scroller.clientHeight + 'px');
   frame.style.height = Math.max(body.offsetHeight, scroller.clientHeight - 2) + 'px';
   drawOutlines();
   drawBoxOverlay();
@@ -354,7 +358,7 @@ function drawLiveApps() {
         title: app.name,
         sandbox: 'allow-scripts',
         style: place(r), hidden: !el.getClientRects().length,
-        srcdoc: appFrameHtml(app, jsonText, { inlinePlayerJs: playerJs, previewEscape: true }),
+        srcdoc: appFrameHtml(app, jsonText, { inlinePlayerJs: playerJs, previewEscape: true, grow: Boolean(el.closest('.app-part-wide, .app-part-whole')) }),
       });
     })).then((frames) => {
       if (token !== liveAppToken) return;

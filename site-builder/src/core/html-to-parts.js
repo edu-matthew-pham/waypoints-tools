@@ -8,7 +8,7 @@
 //     needsAlt  [{ id, line, picture }] for each converted Image that had no alt attribute
 import { analyzeCss } from './custom-css.js';
 import { RESERVED_CLASSES } from './components.js';
-import { appPath } from './apps.js';
+import { APP_SIZES, GROW, appPath } from './apps.js';
 import { checkHtml } from './check.js';
 import { cleanHref, sentence } from './generate.js';
 import { pictureFile, pictureNamed } from './pictures.js';
@@ -455,6 +455,10 @@ export function htmlToParts(html, project = {}, parse, localCss = false) {
       const anchor = nonEmptyId(el);
       if (anchor === null) return null;
 
+      // The box round an app with a size on the page, or one kept in view: read back as one App part
+      const boxClasses = classList(el.getAttribute('class'));
+      if (boxClasses.includes('app-part')) return ancestors.length || !canPlace('app') ? null : tryAppBox(el, boxClasses);
+
       // Column (no id, only inside a row)
       if (!el.hasAttribute('id')) {
         const colMatch = matchClasses(el, ['column'], [], null, project);
@@ -522,9 +526,28 @@ export function htmlToParts(html, project = {}, parse, localCss = false) {
     }
 
     // Embedded App: iframe.app-frame
-    if (tag === 'iframe' && onlyAttrs(el, ['class', 'src', 'title','id'])) {
-      if (!el.hasAttribute('src') || !el.hasAttribute('title') || el.childNodes.length || !canPlace('app')) return null;
-      const app = (project.apps || []).find((a) => appPath(a.slug) === el.getAttribute('src'));
+    if (tag === 'iframe') return canPlace('app') ? tryApp(el, '') : null;
+
+    return null;
+  }
+
+  // One box, one app in it, straight on the page
+  function tryAppBox(el, classes) {
+    const sizes = APP_SIZES.filter((s) => classes.includes(`app-part-${s}`)), keep = classes.includes('app-part-keep');
+    const known = 1 + sizes.length + (keep ? 1 : 0);
+    if (el.hasAttribute('id') || sizes.length > 1 || classes.length !== known || known === 1 || (keep && sizes[0] === 'whole')) return null;
+    if (hasNonWsText(el) || el.children.length !== 1 || el.firstElementChild.localName !== 'iframe') return null;
+    const node = tryApp(el.firstElementChild, sizes[0] ? GROW : '');
+    if (!node) return null;
+    if (sizes[0]) node.props.size = sizes[0];
+    if (keep) node.props.keep = 'yes';
+    return node;
+  }
+
+  function tryApp(el, grow) {
+    if (onlyAttrs(el, ['class', 'src', 'title','id'])) {
+      if (!el.hasAttribute('src') || !el.hasAttribute('title') || el.childNodes.length) return null;
+      const app = (project.apps || []).find((a) => appPath(a.slug) + grow === el.getAttribute('src'));
       if (!app) return null;
       // Behaviour gives an app this id, and makes it again when it's needed. One somebody typed has to stay in the HTML
       if (el.hasAttribute('id') && !generatedAppId(el.getAttribute('id'), app.slug)) return null;

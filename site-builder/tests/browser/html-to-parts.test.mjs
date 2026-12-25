@@ -433,3 +433,21 @@ test('a fitted app’s iframe becomes an App part, with or without its shape’s
   const off = await convert(html, { apps: [{ ...project.apps[0], fit: undefined }] });
   assert.deepEqual(off.children.map((c) => c.type), ['app']);
 });
+
+test('an app’s box is read back as one App part, with its size; a changed box stays as typed', async () => {
+  const apps = [{ slug: 'strip', name: 'Strip', device: 'wide', data: 'd' }];
+  for (const [size, keep] of [['wide', ''], ['whole', ''], ['', 'yes'], ['wide', 'yes']]) {
+    const project = { ...newProject(), apps };
+    const node = { id: 'a', type: 'app', props: { app: 'strip', title: 'Strip', ...(size ? { size } : {}), ...(keep ? { keep } : {}) } };
+    const r = await convert(bodyOf([node], project), project);
+    assert.deepEqual(r.children.map((c) => [c.type, c.props.size || '', c.props.keep || '']), [['app', size, keep]]);
+    assert.deepEqual(r.kept, []);
+  }
+  const frame = (src) => `<iframe class="app-frame app-frame-wide" src="${src}" title="Strip"></iframe>`;
+  for (const html of [
+    `<div class="app-part app-part-wide featured">${frame('apps/strip/index.html#grow')}</div>`,
+    `<div class="app-part app-part-wide">${frame('apps/strip/index.html#grow')}<p>Hello</p></div>`,
+    `<div class="app-part">${frame('apps/strip/index.html')}</div>`,
+    frame('apps/strip/index.html#grow'),
+  ]) assert.equal((await convert(html, { ...newProject(), apps })).children.some((c) => c.type === 'app'), false, html);
+});

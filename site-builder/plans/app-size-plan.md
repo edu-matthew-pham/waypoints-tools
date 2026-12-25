@@ -3,7 +3,11 @@
 > An app takes the room it needs on the page, and the page and the app can tell each other things.
 
 ## Where it's up to
-**Stage 4, size on the page (25 Dec 2026):** started on `claude/project-thread-v1m7vu`, on top of stage 3's branch. **Waiting for Matthew:** should it have a **Keep in view while scrolling** tick? The rest is being built meanwhile.
+**Stage 4, size on the page (25 Dec 2026):** built on `claude/project-thread-v1m7vu`, on top of stage 3's branch (App Builder 2.14.0, Site Builder 0.55.0, saved format 19). **Not merged**, and stage 3 has to be merged first.
+- **Keep in view while scrolling** is built. Matthew said yes (25 Dec). *Why:* otherwise a letter pressed in the verse lights a piano that has scrolled away. *Turned down:* leaving it to a rule in Your CSS.
+- **Built differently in small ways:** no Keep in view for a Whole page app, as it would cover the rest. A kept app is at most 60% of the window's height, and doesn't stick on a window under 500 pixels tall. Text for a site can say `wide`, `whole page` and `keep in view` after an app's name; the AI prompt doesn't mention them yet.
+- The example is in `plans/app-size-stage-4/`.
+- **Not tested:** real Safari, a real iPad or phone, a screen reader. With an app kept in view, tabbing back up the page could leave the focused button behind it.
 
 **Stage 3, fit an app (25 Dec 2026):** built on `claude/project-thread-vq9sbb` (App Builder 2.13.0, Site Builder 0.54.0, saved format 18). GitHub's full tests passed: App Builder run 51771242370 on `5c54014` (nothing in App Builder changed after it) and Site Builder run 51772968747 on `1bd9a32`, with WebKit. **Waiting for Matthew** to try it. Nothing is merged.
 - The example is in `plans/app-size-stage-3/`.
