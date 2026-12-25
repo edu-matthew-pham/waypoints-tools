@@ -4,7 +4,7 @@
 
 ## Where it's up to
 **26 Dec 2026:** compared the whole event language in both tools, as Matthew didn't expect them to drift. The text below now follows App Builder's rules, and has been tried both ways through the shared engine's own text code. Nothing in either tool has changed, and **no build is approved**.
-**Waiting for Matthew:** whether to [bring the two tools into line](#one-event-language-in-both-tools), including three small changes in App Builder. Then whether to build. All five stages of `app-size-plan.md` are merged, so nothing is in the way.
+**Waiting for Matthew:** whether to [bring the two tools into line](#one-event-language-in-both-tools), including three small changes in App Builder. Also whether to write [the word class, or a dot](#one-choice-the-word-class-or-a-dot). Then whether to build. All five stages of `app-size-plan.md` are merged, so nothing is in the way.
 
 **Decided (Matthew)**
 - **Consistent event text in both tools is a goal of this plan** (26 Dec: "I thought bring consistent event sheet text was part of the plan").
@@ -130,6 +130,37 @@ The orchestrator suggested the list and the test. The list alone isn't enough: B
 - **Forgiving when read,** as App Builder is: `pressed` for `clicked`, no `param`, and any capitals.
 
 **Readable or writable?** The short lines are easy to type. A `Match` with many values gets long, and people will mostly make those in Behaviour's window. A translator into plain sentences, which Matthew mentioned, already half exists: Behaviour's screen shows the same event in full words. So the text can stay short.
+
+### One choice: the word class, or a dot
+Matthew asked (26 Dec) if `class` could go in front of a name, as `param` does, and if App Builder could use the same form one day. **Not chosen yet.** The samples in this plan use the dot until it is.
+
+| | Words (*suggested*) | Signs |
+|---|---|---|
+| Any button with a class | `## class verse-chord clicked` | `## .verse-chord clicked` |
+| One button | `## menu-button clicked` | `## #menu-button clicked` |
+| Show or hide | `- Show or hide menu` | `- Show or hide #menu` |
+| Add, Remove, Toggle | `- Add class highlight to class beginner` | `- Add .highlight to .beginner` |
+| One part | `- Toggle class highlight on judo` | `- Toggle .highlight on #judo` |
+| Match | `- Match class chosen to button.text: "C" = class chord-c-use, "F" = class chord-f-use` | `- Match .chosen to button.text: "C" = .chord-c-use, "F" = .chord-f-use` |
+| Set class style | `- class chosen background = "gold"` | `- .chosen background = "gold"` |
+
+**Why words**
+- They match Behaviour's screen ("class chosen", with no dot), `param`, and the page's own lines, which already say `@classes: beginner` and `id menu`.
+- One part is only its name, as an object is in App Builder.
+- **Against:** the lines are a little longer, and signs are what a student types in CSS. The CSS keeps its dot either way.
+
+**It passes the same test.** All three sites went to text and back with nothing lost, even with classes and ids called `to`, `on` and `class`. A name never needs `id` in front, because a class always says `class`, and an app only comes after `to` or before `sends`. The reader could still take `id menu`, `#menu` and `.beginner`, and write them back in the chosen form.
+
+**How it fits App Builder**
+
+| In App Builder | Nearest thing on a page | The same? |
+|---|---|---|
+| **An object's name,** `SaveBtn` | An id, `save` | Nearly. Both are unique, but an object can have copies, and an id is only ever one part |
+| **A group,** `ChordButtons` | A class, `verse-chord` | Nearly. Both name many things, and a thing can be in several. A group's members are fixed while the app runs, and a class can be added or removed |
+| **An object and its copies** | None | No. This is what programming calls a class and its instances |
+
+- **If App Builder gets classes like a page's,** the same lines would work: `## class important clicked`, `- Add class important to SaveBtn`. App Builder's reader refuses both lines today, so they don't mean anything else yet. Its reader would have to tell the second one from `Add "x" to Journal`, which adds to a list.
+- **Watch out for the word.** In CSS a class is a label you put on things. In programming it's a kind of thing that you make copies from, which App Builder already has as an object and its copies. Using `class` for both would confuse students, so keep it for the label.
 
 ### New parts and settings it needs
 | Text | Why |
