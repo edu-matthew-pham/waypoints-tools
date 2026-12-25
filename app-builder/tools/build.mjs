@@ -103,7 +103,7 @@ async function boot() {
   for (const el of document.querySelectorAll('[data-app-player]')) {
     if (el.tagName === 'SCRIPT') {
       const box = document.createElement('div'); box.className = 'app-player'; el.after(box);
-      try { play(box, JSON.parse(el.textContent)); } catch (e) { problem(box, 'This app could not be played: ' + e.message); }
+      try { play(box, JSON.parse(el.textContent), { grow: el.hasAttribute('data-grow') || location.hash === '#grow' }); } catch (e) { problem(box, 'This app could not be played: ' + e.message); }
     } else if (el.dataset.src) {
       try {
         const res = await fetch(el.dataset.src);

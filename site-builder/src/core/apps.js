@@ -16,6 +16,14 @@ export function appSize({ fit, spare } = {}) {
 // A fitted app's own class, which gives it its shape in style.css
 export const fitClass = (app) => (app?.fit ? `app-fit-${app.slug}` : '');
 
+// Size on the page, and staying at the top while the page scrolls: only for an app that sits straight on the page
+export const APP_SIZES = ['wide', 'whole'];
+export const appSizeOf = (node) => (APP_SIZES.includes(node?.props?.size) ? node.props.size : '');
+export const keepsInView = (node) => node?.props?.keep === 'yes' && appSizeOf(node) !== 'whole'; // a whole-page app kept there would hide the rest
+export const hasBox = (node, project) => node?.type === 'app' && Boolean(appBySlug(project, node.props.app)) && Boolean(appSizeOf(node) || keepsInView(node));
+export const boxClasses = (node) => ['app-part', ...(appSizeOf(node) ? [`app-part-${appSizeOf(node)}`] : []), ...(keepsInView(node) ? ['app-part-keep'] : [])];
+export const GROW = '#grow'; // on the iframe's address: this copy of the app may be drawn bigger than its own size
+
 export const APP_SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const APP_DEVICES = { web: 'Web', wide: 'Widescreen', phone: 'Phone' };
 
@@ -89,11 +97,11 @@ export function safeInlineJson(jsonText) {
 }
 
 // The tiny page written to apps/<slug>/index.html in an exported website.
-// Uses <script type="application/json" data-app-player> + ../app-player.js so it works from file:// without fetch().
+// Uses <script type="application/json" data-app-player${grow ? ' data-grow' : ''}> + ../app-player.js so it works from file:// without fetch().
 export const APP_PREVIEW_ESCAPE = 'site-builder:preview-escape';
 // The editor's live preview uses an opaque-origin sandbox. Only that preview needs this
 // one-way request; an exported or AI-window app must keep its own keyboard behaviour.
-export function appFrameHtml(app, projectJsonText, { playerSrc = '../app-player.js', inlinePlayerJs = '', previewEscape = false } = {}) {
+export function appFrameHtml(app, projectJsonText, { playerSrc = '../app-player.js', inlinePlayerJs = '', previewEscape = false, grow = false } = {}) {
   const title = escHtml(app?.name || 'App');
   const scriptTag = inlinePlayerJs
     ? `<script>\n${inlinePlayerJs.replace(/<\/script/gi, '<\\/script')}\n</script>`

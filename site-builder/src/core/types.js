@@ -157,6 +157,9 @@ export const TYPES = {
     fields: [
       { name: 'app', label: 'App', kind: 'app' },
       { name: 'title', label: 'Title (for screen readers)', kind: 'text', hint: 'Says what this app is for visitors who can’t see it.' },
+      // Both only for an app straight on the page, and both missing until someone picks them
+      { name: 'size', label: 'Size on the page', kind: 'choice', options: [['', 'Normal'], ['wide', 'Wide'], ['whole', 'Whole page']] },
+      { name: 'keep', label: 'Keep in view while scrolling', kind: 'tick' },
     ],
     start: () => ({ props: { app: '', title: '' } }),
   },

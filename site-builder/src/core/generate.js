@@ -14,7 +14,7 @@ import { behaviourPath, behaviourScript } from './behaviour-script.js';
 import { appHtmlId, usesApp, keepsWords } from './behaviour-messages.js';
 import { blockedBehaviour } from './behaviour.js';
 import { analyzeCss, blockedCss, cssInHtml } from './custom-css.js';
-import { appBySlug, appPath, fitClass } from './apps.js';
+import { GROW, appBySlug, appPath, appSizeOf, boxClasses, fitClass, hasBox, keepsInView } from './apps.js';
 
 const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -140,9 +140,16 @@ export function pageHtml(page, project = { name: '', pages: [page] }, options = 
     let [tag, text, close] = TAGS[n.type](n, project);
     if(keepsWords(page,n))tag=tag.replace(" hidden>"," disabled>");
     if(n.type==="app" && usesApp(page,n))tag=tag.replace("<iframe",`<iframe id="${escapeAttr(appHtmlId(page,n))}"`);
+    const boxed = depth === 1 && hasBox(n, project); // an app straight on the page with a size, or kept in view
+    if (boxed && appSizeOf(n)) tag = tag.replace('/index.html"', `/index.html${GROW}"`);
     const open = styledTag(tag, n.props, options);
     if (name) { put(0, ''); put(depth, `<!-- ${name.replace(/--/g, "- -").replace(/</g, "&lt;")} -->`, n.id); }
     if (n.type === 'navbar') { put(depth, open, n.id); menuLines(project, page, n).forEach((l) => put(depth + 1, l, n.id)); put(depth, close, n.id); }
+    else if (boxed) {
+      put(depth, `<div class="${boxClasses(n).join(' ')}">`, n.id);
+      put(depth + 1, open + close, n.id);
+      put(depth, '</div>', n.id);
+    }
     else if (n.type === 'image' && imageCredit(n)) {
       put(depth, open, n.id);
       put(depth + 1, imageTag(n), n.id);
@@ -192,7 +199,7 @@ export function pageHtml(page, project = { name: '', pages: [page] }, options = 
     }
     else if (text !== null || !n.children.length) put(depth, open + (text ?? '') + close, n.id);
     else { put(depth, open, n.id); nodes(n.children, depth + 1); put(depth, close, n.id); }
-    if (open.includes(' style="')) lines[name ? from + 2 : from].inlineCss = n.id;
+    if (open.includes(' style="')) lines[(name ? from + 2 : from) + (boxed ? 1 : 0)].inlineCss = n.id;
     ranges[n.id] = [name ? from + 1 : from, lines.length - 1];
   });
   put(0, '<!DOCTYPE html>'); put(0, '<html lang="en">'); put(0, '<head>');
@@ -481,6 +488,52 @@ button.button[hidden] {
 .app-frame-wide {
   aspect-ratio: 5 / 3;
 }` } },
+  // Only when an app straight on the page asks for it, so other sites' CSS is as it was
+  { name: 'app box', types: ['app'], when: (n, p) => boxed(p).has(n), css: `/* App with a size of its own on the page */
+.app-part {
+  margin: 1.5rem 0;
+}
+
+.app-part .app-frame {
+  box-sizing: border-box;
+  margin-top: 0;
+  margin-bottom: 0;
+}` },
+  { name: 'wide on the page', types: ['app'], when: (n, p) => boxed(p).has(n) && appSizeOf(n) === 'wide', css: `/* App, wide: past the text, as far as 90rem */
+.app-part-wide {
+  margin-left: calc(50% - min(50vw - 1.5rem, 45rem));
+  margin-right: calc(50% - min(50vw - 1.5rem, 45rem));
+}
+
+.app-part-wide .app-frame {
+  max-width: none;
+  max-height: calc(100svh - 6rem);
+}` },
+  { name: 'whole page app', types: ['app'], when: (n, p) => boxed(p).has(n) && appSizeOf(n) === 'whole', css: `/* App, whole page: edge to edge, and as tall as the window under the navbar */
+.app-part-whole {
+  margin-left: calc(50% - 50vw + 0.75rem);
+  margin-right: calc(50% - 50vw + 0.75rem);
+}
+
+.app-part-whole .app-frame {
+  max-width: none;
+  height: calc(100svh - 7rem);
+  aspect-ratio: auto;
+}` },
+  { name: 'kept in view', types: ['app'], when: (n, p) => boxed(p).has(n) && keepsInView(n), css: `/* App kept at the top while the page scrolls under it (not on a short screen, where it would hide the page) */
+@media (min-height: 500px) {
+  .app-part-keep {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-bottom: 0.5rem;
+    background: var(--background);
+  }
+
+  .app-part-keep .app-frame {
+    max-height: 60svh;
+  }
+}` },
   { name: 'phone app', types: ['app'], when: (n, p) => appBySlug(p, n.props.app)?.device === 'phone', css: `/* App, phone */
 .app-frame-phone {
   max-width: 25rem;
@@ -489,6 +542,9 @@ button.button[hidden] {
   margin-right: auto;
 }` },
 ];
+
+// The app parts that get a box round them: straight on a built page, with a size or kept in view
+const boxed = (project) => new Set((project?.pages || []).flatMap((p) => (isWritten(p) ? [] : p.children.filter((n) => hasBox(n, project)))));
 
 // Which sections a project uses, and how many things use each: Map(name -> count)
 export function cssInUse(project) {
