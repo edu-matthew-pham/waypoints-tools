@@ -79,7 +79,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | **Trigger** | `clicked` `pressed` `released` `switched` `moved` `changed` `submitted` `drawn` `taken` `finished` `loaded` `sends` `starts` `confirmed` `restored` `predicts` | What just happened |
 | | `held` | It's happening now. The one named exception |
 | **Timing and loops** | `Every` | Again and again, with this long between |
-| | `After` | One time, after this long |
+| | `After` | One time, this long after the screen starts |
 | | `Every tick` | Each time the app checks its events |
 | | `Once while true` | One time when the checks become true. `while true` says it can run again after they stop being true |
 | | `For each` | One turn for each row or item |
@@ -163,10 +163,10 @@ The lines in the dictionary can also be plain JSON with named slots: `event` or 
 | **A class's look** | `- class important.background = "gold"` | Site Builder | The same. App Builder's own property names stay, such as `colour` |
 | **One result for each value** | `- Match class chosen to button.text: "C" = tipC, "F" = tipF` | Site Builder | The same |
 | **Conditions, Else, sub-events** | `### score > 3`, `### Else` | App Builder | Site Builder uses this form |
-| **Variables, sums, loops, timers** | `score += 1`, `### For each item in Items`, `### After 2 seconds` | App Builder | The same |
+| **Variables, sums, loops, timers** | `score += 1`, `### For each item in Items`, `## After 2 seconds` | App Builder | The same |
 | **Notes** | `// Show the chord` | App Builder | The same |
 | **Not** | `### not score > 3` | Neither | Both |
-| **Wait** | `- Wait 2` | Neither | Both. Try `### After 2 seconds` first |
+| **Wait** | `- Wait 2` | Neither | Both. `After` can't do this job: it counts from when the screen starts, and can't go in a sub-event |
 
 **Reserved doesn't mean planned.** It only means that nobody uses the form for something else. Remembering, counting and working things out still belong in an app.
 
@@ -207,7 +207,7 @@ None of these is planned. It's a list to check before someone asks "can it …?"
 
 | Missing here | Who has it | What to do for now |
 |---|---|---|
-| **Wait partway through** | Scratch's `wait … seconds`, _hyperscript's `wait 2s` | `### After 2 seconds`. `Wait` is reserved |
+| **Wait partway through** | Scratch's `wait … seconds`, _hyperscript's `wait 2s` | A variable that an `Every 1 seconds` event counts down. `After 2 seconds` counts from when the screen starts, so it can't follow a click. `Wait` is reserved |
 | **Wait until something happens or finishes** | Scratch's `wait until` and `broadcast and wait`, _hyperscript's `wait for` | A separate event |
 | **Repeat while, or until** | Scratch, _hyperscript, Quorum, OCR, Construct | `Repeat 3 times`, or a check that runs every tick |
 | **Stop a loop early** | _hyperscript's `break`, Construct's `Stop Loop`, JavaScript, Python | Nothing |

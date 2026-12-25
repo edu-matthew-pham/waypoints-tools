@@ -13,7 +13,7 @@
 | `### Else if score > 1`, then `### Else` | Reads | Fine |
 | Text with " and ", " or " or " to " inside quotes | Reads | Fine. Quotes protect it |
 | `not Card.done == 1` | Refuses | Can't be said. `!=` or `Else` does most of it. Construct can invert most conditions |
-| `- Wait 2` | Refuses | Can't be said. `### After 2 seconds` does the job, and is easier to export |
+| `- Wait 2` | Refuses | Can't be said. **Corrected 26 Dec:** App Builder's `After 2 seconds` doesn't do the job, as it counts from when the screen starts and can't go in a sub-event |
 | `### Repeat 3 times`, `### For each item in Items` | Reads | Fine |
 | `### Card.done == 1`, then `- Hide Card` | Reads, and hides only the copies that match | It works, but **the text doesn't show that copies are being picked**. It needs writing down as a rule |
 | Things called `Else`, `param`, `class`, `to` or `and` | Reads all of them | Not ambiguous, but `Add to to Items` is hard to read |
@@ -77,7 +77,7 @@ function LearnTwinkle() {
 | `Add` in one event and `Remove` in another | Works, but the converter has to gather every event that touches the class |
 | `score += 1`, `If`, `Else` | Ordinary code |
 | `### Card.done == 1`, then `- Hide Card` | Going through a list. The picking has to be spelled out |
-| `### After 2 seconds` | A timer, with code to stop it |
+| `## After 2 seconds` | A timer, with code to stop it |
 | `Every tick` conditions | **A poor fit.** Each one has to become a rule about when values change |
 
 **So `Match` is worth keeping.** It says the result, not the steps, which is why it moves well.

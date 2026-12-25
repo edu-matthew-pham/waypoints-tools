@@ -249,7 +249,7 @@ send:    { label: 'Send to {target} param {param} value {value}', text: 'Send to
 - React is a better fit than Construct for a page. Construct's file format isn't published and can change at any time, so an export to it could break.
 - **Neither export is part of this plan.**
 
-**Leave room for, but don't build:** `not` in front of a condition, and `Wait`. `### After 2 seconds` already does what Wait does, and converts more easily.
+**Leave room for, but don't build:** `not` in front of a condition, and `Wait`. **Corrected 26 Dec:** this said `### After 2 seconds` already does what Wait does. It doesn't. In App Builder, `After` counts from when the screen starts and can't go in a sub-event, so nothing pauses after a click yet.
 
 **A standard both tools follow.** Matthew wants a ruleset to maintain (26 Dec), so that something added to one tool later, such as classes in App Builder, already has a form to adopt. The draft is [LANGUAGE.md](../../event-core/LANGUAGE.md). It has three parts: a short page of rules, the dictionary that puts them in code, and a test that checks both tools. It keeps forms reserved for things a tool doesn't have yet, starting with `class`, and **new wording goes into the standard first**.
 
