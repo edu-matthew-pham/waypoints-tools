@@ -2,7 +2,7 @@
 
 **The standard App Builder and Site Builder both follow for events.** Built with Matthew's go-ahead, 26 Dec 2026. Read it before you add or change an event's words in either tool.
 
-**What we're aiming for: every line reads like plain English, and means exactly one thing.** It's a guide for choosing between two wordings, not a test that every line has to pass.
+**What we're aiming for: every line is easy to read, has no spare words, and means exactly one thing.** It's a guide for choosing between two wordings, not a test that every line has to pass.
 
 **The rule that keeps it working: new wording goes in here first,** then in the dictionary, then in a tool. If a tool needs something the other already has, it uses the form here.
 
@@ -46,6 +46,7 @@
 
 **Every piece**
 - **What a line acts on is one name or value, with at most one kind word in front:** `class chosen`, `Key Space`, `note 60`. If it would need two words, join them with a dot: `MIDI.drum`, never `MIDI drum`. Not a dash, which reads as minus in a sum.
+- **A small word stays only if it marks a slot,** such as `to`, `from` or `on` before a target, or `at`, `by` or `for` before a setting. If a line means the same without the word, leave it out: no "the", "is" or "then".
 - **A value is never part of a name:** `note = 38`, never `drum-38`. Then it can be worked out, such as `note = Drums[index]`.
 - **Kinds** go in front of a name when it isn't an object or part: `class`, `param`, `Key`, `Dialog`. A new kind is added here first.
 - **A value can have spaces** only inside quotes or brackets, or around an operator: `"two words"`, `score + 1`.
