@@ -3,7 +3,7 @@
 > An app takes the room it needs on the page, and any section worth concentrating on can fill the screen.
 
 ## Where it's up to
-**25 Dec 2026** · Direction agreed and the mock-up brief written. Not started. **No build is approved.** This replaces the "Bigger apps in a page" plan of 23 Dec, and keeps what was agreed there.
+**25 Dec 2026** · Direction agreed. The mock-up is **started**, on the branch `app-size-mockup`. **No build is approved.** This replaces the "Bigger apps in a page" plan of 23 Dec, and keeps what was agreed there.
 
 **Agreed (Matthew)**
 - Keep a clean split: Site Builder makes pages, App Builder makes things that work, and an embedded app joins them.
