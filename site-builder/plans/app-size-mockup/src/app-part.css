@@ -14,3 +14,10 @@
 .play-fit .app-credits, .play-fit .kb-hint { height: calc(26px * var(--scale, 1)); margin: 0; font-size: max(7px, calc(13px * var(--scale, 1))); line-height: calc(26px * var(--scale, 1)); white-space: nowrap; color: #7f8aa0; text-align: center; }
 .play-fit .stage-host { flex: none; height: auto !important; }
 .play-fit .ab-dlg-wrap { overflow: auto; }
+
+/* Mock-up: messages with the web page */
+.wp-names { margin-top: 8px; }
+.wp-choices { padding-left: 12px; border-left: 3px solid var(--line); }
+.wp-tester { margin-top: 40px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel, #fff); }
+.wp-try { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.wp-log { margin: 8px 0 0; font-weight: 600; }

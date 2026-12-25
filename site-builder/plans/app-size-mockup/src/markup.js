@@ -1,5 +1,6 @@
 // The HTML and CSS these settings write. No page needed, so core/generate.js can use it.
 import { fittedSize, lowest, baseOf } from './app-size.js';
+import { messageFacts } from './web-page.js';
 
 export const CAN_FILL = ['app', 'section']; // card rows, galleries, rows and tables would need a box round them, like an app's
 export const opensFull = (n) => n.props?.fill === 'yes' && CAN_FILL.includes(n.type);
@@ -12,9 +13,9 @@ export const fitClass = (app) => (app?.fit ? ` app-fit-${app.slug}` : '');
 // What Site Builder keeps about an app's size, read from the app's own file when it's added or replaced
 export function sizeFacts(app) {
   const f = fittedSize(app);
-  if (app.fit != null) return { fit: [f.w, f.h + f.foot] };
+  if (app.fit != null) return { fit: [f.w, f.h + f.foot], ...messageFacts(app) };
   const spare = baseOf(app)[1] - Math.max(...app.screens.map(lowest));
-  return spare > 100 ? { spare: Math.round(spare) } : {};
+  return { ...(spare > 100 ? { spare: Math.round(spare) } : {}), ...messageFacts(app) };
 }
 
 export function sizeCss(nodes, project) {

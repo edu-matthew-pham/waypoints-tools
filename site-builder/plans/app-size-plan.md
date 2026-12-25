@@ -1,22 +1,25 @@
-# Apps and sections that use the space they need
+# Apps in a page: their size, and messages between them
 
-> An app takes the room it needs on the page, and any section worth concentrating on can fill the screen.
+> An app takes the room it needs on the page, and the page and the app can tell each other things.
 
 ## Where it's up to
-**25 Dec 2026** · Matthew tried the mock-up: "Looks fine flexible". The [build brief](#build-brief-25-dec-2026) is written, in three stages, and stage 1 can go live by itself. **No build is approved.**
-These notes and the mock-up are on `main`, and neither tool has changed. **Next:** stage 1, in a new chat, when Matthew asks for it. This replaces the "Bigger apps in a page" plan of 23 Dec, and keeps what was agreed there.
+**25 Dec 2026** · Matthew asked for app size and messages in one plan, so this now covers both. It replaces `app-messages-plan.md`.
+- **Messages:** the mock-up now has them. **Waiting for Matthew:** try moments A, B and C, and say what to change or that you're happy with it.
+- **Size:** he was happy with that mock-up ("Looks fine flexible"), and its [build brief](#build-brief-25-dec-2026) is written.
+- **Next, once he's happy with the messages:** one build brief for both, and a short prompt he can paste into another chat. **No build is approved.**
 
 **Agreed (Matthew)**
 - **New apps start with the fit off. Apps made with a page in Site Builder's Create with text / AI start with it on** (25 Dec). *Why:* an app that runs by itself wants the whole screen, and lessons use today's sizes. *Turned down:* off for every new app, and on for every new app.
 - Keep a clean split: Site Builder makes pages, App Builder makes things that work, and an embedded app joins them.
 - App space should be more flexible. App Builder was designed for apps that run by themselves, so its fixed screens waste space inside a page.
+- **Messages matter more than size** (25 Dec: "The more important thing is that they also communicate"), and both go in one plan.
 - Different sections can go full screen, as in `ai-music-coach`, where the chords, the melody and the mixer each have their own button.
 
 ## Why now
 [Learn Twinkle](https://github.com/edu-matthew-pham/waypoints-tools/tree/learn-a-song/site-builder/plans/learn-a-song) put a small piano in a page. The keyboard fills the top third of the app. Below it is a large
 empty area, with a second scrollbar beside it. A wide app can't be shorter than 720 pixels (`DEVICES` and `sizeOf` in `app-builder/src/core/project.js`).
 
-## The three parts
+## The size parts
 
 | Part | What it does | Tool |
 |---|---|---|
@@ -26,20 +29,68 @@ empty area, with a second scrollbar beside it. A wide app can't be shorter than 
 
 Part 1 comes first, as it's what makes the page look wrong now.
 
+## Messages
+An app says what it **sends** and what it **listens for**. The page's Behaviour does the rest. In Learn Twinkle:
+
+| Who starts it | Message | What happens |
+|---|---|---|
+| Someone presses C, F or G on the piano | `chordChosen` = G | The page lights up the G tip, and every word played with G |
+| Someone presses a letter over the words | `showChord` = G | The piano lights G's three keys and plays them |
+
+All of this is *suggested*, not agreed. It's what the mock-up does.
+
+**In App Builder**
+- **One tick, "Send messages to the web page it's in",** off by default. It has **Sends** and **Listens for**, like an Embed's. Each name can have a short list of choices, such as C, F, G.
+- **The page is one more object, WebPage,** and uses the blocks an Embed already has: "WebPage sends showChord", `WebPage.showChord`, and "Send chordChosen = … to WebPage". So there are no new blocks to learn, and it's a small change. *Turned down:* new blocks of its own.
+- **In Run,** "The web page" sits under the app. It shows what the app sent, and has a button for each choice the page could send.
+
+**In Site Builder's Behaviour**
+- **Two new ways to start an event:** an app sends something, or **any button with a class** is pressed. So one event covers all 22 letters over the words.
+- **Send something to an app.** The value is the button's own words, or one you choose.
+- **Mark the one that matches.** You pick a part, or a class, for each choice. It adds a class to the one that matches and takes it off the others. This is the first gap Learn Twinkle found: how the page picks the right tip. *Turned down:* choosing a part by a name the app sends, as an app could then reach any part of the page.
+- **Everything is picked from lists,** as the site reads the names and choices from the app when it's added or replaced. If a name goes missing, the event stays and asks to be repaired.
+- **Letters that are part of the words stay visible** if the script doesn't load. Other Action buttons stay hidden until it does, as now.
+
+**Keeping it safe**
+- The app says "ready" and nothing else. The page answers with a private channel to that one app, and everything goes through it. A second copy of the same app gets its own channel.
+- A message is a name and one plain value: text (up to 1,000 characters), a number, or true or false. Both sides check the name, and the app checks the choices. Nothing in a message is run as code or used to find a part.
+- **No going round in circles:** an app's message can't send something back to the same app. The piano doesn't send `chordChosen` when the page chose the chord.
+- If the app isn't ready, the page's own part of the event still runs, and nothing is saved up to send later. The build should also limit how fast messages can come.
+
+**What I checked** (Chromium only)
+- The finished page works opened from a folder and from a web server, and still works after the app reloads.
+- **Sound:** pressing a letter on the page, without touching the piano first, starts the app's sound in both. That was the biggest doubt. Safari and iPads are stricter, so one needs a real try.
+- With nothing turned on, Learn Twinkle's HTML and CSS are the same as now. Its Behaviour script isn't, as the shared part of it has grown.
+
+**Found on the way**
+- **The piano has to stay in view.** The verse is further down the page, so pressing a letter would light a piano nobody can see. The mock-up keeps it at the top with a rule in Your CSS. *Suggested:* a tick, **Keep in view while scrolling**, with the size settings. Preview can't show this yet, because its frame is as tall as the page.
+- A verse in full screen covers the piano. It still plays, but you can't see the keys. Full screen on a section that holds both is for later.
+
+## Suggested build order
+1. **Messages,** one app and its page. It matters most, and Learn Twinkle can use it straight away.
+2. **Fit an app to what's in it.** It's small once stage 1 is in, as both read facts from the app and change `app-player.js`, `apps.js`, `tree.js` and App Builder's Properties.
+3. **Size on the page,** with Keep in view.
+4. **Full screen.**
+
+Each stage can go live by itself. Doing them one after another, in one chat, avoids two chats changing the same files.
+
 ## The mock-up
-Download [index.html](app-size-mockup/index.html) and open it. It's the real App Builder 2.11.0 and Site Builder 0.51.0 with these settings put in, plus finished pages made by the same code. It keeps nothing.
+Download [index.html](app-size-mockup/index.html) and open it. It's the real App Builder 2.11.0 and Site Builder 0.51.0 with these settings put in, plus finished pages made by the same code. It keeps nothing. It opens on the messages, and the size moments are beside them.
 
 | Moment | Pictures |
 |---|---|
+| A. Page and piano | [From the page](app-size-mockup/6-from-the-page.jpg) · [From the piano](app-size-mockup/6-from-the-piano.jpg) · [On a phone](app-size-mockup/6-from-the-page-phone.jpg) |
+| B. The app's side | [The setting](app-size-mockup/7-setting.jpg) · [Events](app-size-mockup/7-events.jpg) · [Run](app-size-mockup/7-run.jpg) |
+| C. The page's side | [Behaviour](app-size-mockup/8-events.jpg) · [An app sends something](app-size-mockup/8-app-sends.jpg) · [A button sends to an app](app-size-mockup/8-buttons.jpg). Tablet: [Behaviour](app-size-mockup/8-events-tablet.jpg) · [app](app-size-mockup/8-app-sends-tablet.jpg) · [button](app-size-mockup/8-buttons-tablet.jpg) |
 | 1. Before and after | [Now](app-size-mockup/1-now.jpg) · [Fitted](app-size-mockup/1-fitted.jpg) · [On a phone](app-size-mockup/1-fitted-phone.jpg) |
 | 2. Turn on the fit | [Piano](app-size-mockup/2-fit.jpg) · [Three screens](app-size-mockup/2-three-screens.jpg) · [Something moved past the bottom](app-size-mockup/2-past-the-bottom.jpg) · [Tablet](app-size-mockup/2-fit-tablet.jpg) |
 | 3. Choose a size | [The setting](app-size-mockup/3-setting.jpg) · [Wide](app-size-mockup/3-wide.jpg) · [Whole page's setting](app-size-mockup/3-whole-page-setting.jpg) · [Whole page](app-size-mockup/3-whole-page.jpg) |
 | 4. Full screen | Piano: [computer](app-size-mockup/4-piano.jpg) · [tablet](app-size-mockup/4-piano-tablet.jpg) · [phone](app-size-mockup/4-piano-phone.jpg) · [phone sideways](app-size-mockup/4-piano-phone-sideways.jpg). Verse: [computer](app-size-mockup/4-verse.jpg) · [tablet](app-size-mockup/4-verse-tablet.jpg) |
 | 5. Turn on full screen | [The setting](app-size-mockup/5-setting.jpg) · [Preview](app-size-mockup/5-preview.jpg) · Tablet: [setting](app-size-mockup/5-setting-tablet.jpg) · [Preview](app-size-mockup/5-preview-tablet.jpg) |
 
-Its code is in `app-size-mockup/src/`, joined to copies of the real tools by `build.mjs`. `shots.mjs` takes the pictures and checks Escape, focus, coming back to the same place, and that nothing in the verse is cut off.
+Its code is in `app-size-mockup/src/`, joined to copies of the real tools by `build.mjs` (the messages' changes are listed in `joins-messages.mjs`). `shots.mjs` takes the pictures and checks Escape, focus, coming back to the same place, and that nothing in the verse is cut off.
 
-## What the mock-up suggests
+## What the size mock-up suggests
 Matthew was happy with the mock-up on 25 Dec, so this is what the build brief follows.
 
 **Fitting an app (App Builder)**
@@ -80,12 +131,14 @@ Matthew was happy with the mock-up on 25 Dec, so this is what the build brief fo
 **Not tried:** Safari, a real iPad or phone, a screen reader, and sound. A message or question box inside a very short app on a phone may not fit, so the build has to handle that.
 
 ## Build brief (25 Dec 2026)
+**Size only for now.** The messages go in once Matthew is happy with them, and the stages are numbered again then.
+
 **For** a new chat, once Matthew says yes to building. **No build is approved.** Follow the mock-up: it's the behaviour he saw, and its code works. `app-size-mockup/build.mjs` has a list, `JOINS`, with every change it made
 to the real files, and `app-size-mockup/src/` has the new code. Move that code into `src/` properly. Don't copy the mock-up's page, samples or `shell.js`.
 
 ### Decided
 - New apps start with the fit off. Apps made with a page in Create with text / AI start with it on, with 16 of space.
-- The suggestions in "What the mock-up suggests" are the behaviour to build. Matthew saw the mock-up and said "Looks fine flexible" (25 Dec). If the build has to differ from one of them, ask first.
+- The suggestions in "What the size mock-up suggests" are the behaviour to build. Matthew saw the mock-up and said "Looks fine flexible" (25 Dec). If the build has to differ from one of them, ask first.
 
 ### Must not change
 - With nothing turned on, an app plays at today's size, and a site's exported HTML and CSS are the same to the letter. No migration turns anything on.
@@ -200,4 +253,5 @@ decisions, the files to change, the stages, what to test, and what must not chan
 
 ## Later, not now
 - Apps that rearrange themselves for the space.
-- Messages between a page and its app (`app-messages-plan.md`).
+- **Messages between two or more apps on one page,** passed on by the page. From the earlier messages plan: only offer apps that can take the value, one missing app doesn't stop the others, and no loops between apps. One app and its page comes first.
+- Lists or tables in a message, shared data, and messages between pages.

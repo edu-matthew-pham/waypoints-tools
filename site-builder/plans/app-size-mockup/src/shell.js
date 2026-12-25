@@ -1,4 +1,4 @@
-// The mock-up's own page: five moments, each shown in the real Site Builder, the real App Builder or a finished page.
+// The mock-up's own page: eight moments, each shown in the real Site Builder, the real App Builder or a finished page.
 const parts = JSON.parse(document.getElementById('parts').textContent);
 window.mockPlayer = parts.player; // Site Builder's Preview takes the app player from here
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v === true) e.setAttribute(k, ''); else if (v !== false && v != null) e.setAttribute(k, v); } e.append(...kids); return e; };
@@ -10,12 +10,15 @@ const MOMENTS = [
   { name: 'Choose a size', words: 'Site Builder. Choose a size on the right, then press Preview. Try Whole page, and read what it says about the parts above.', tool: 'builder', site: 'fitted', pick: 'app', choices: [['fitted', 'Fitted piano'], ['unfit', 'Piano not fitted yet']] },
   { name: 'Full screen', words: 'As a visitor. Press Full screen on the piano, play it, then Escape. Scroll down and do the same with the verse. You come back to the same place.', page: 'full', choices: [] },
   { name: 'Turn on full screen', words: 'Site Builder. The verse is a Text section now. Tick “Let visitors open it full screen” on the right, then press Preview and try it. Escape closes the full screen first, then Preview.', tool: 'builder', site: 'section', pick: 'section', choices: [] },
+  { name: 'Page and piano', words: 'As a visitor. Scroll to the verse: the piano stays in view. Press C, F or G over the words, and the piano shows and plays it. Then press C, F or G on the piano: its tip and its words light up on the page.', page: 'talk', choices: [] },
+  { name: 'The app’s side', words: 'App Builder. At the bottom of Properties the app says what it sends and listens for. See Events for how it’s used, then Run: “The web page”, under the app, stands in for the page.', tool: 'app', app: 'talking', choices: [] },
+  { name: 'The page’s side', words: 'Site Builder’s Behaviour. Press a letter or a piano button on the page and watch the events run. Press an event to change it, or + Add event to make one.', tool: 'builder', site: 'connect', view: 'behaviour', choices: [] },
 ];
-let moment = MOMENTS[0], choice = 'before', size = 'computer';
+let moment = MOMENTS[5], choice = '', size = 'computer';
 const tip = el('p', { class: 'tip' }), choices = el('div', { class: 'group' }), windows = el('div', { class: 'group' }), bar = el('div', { class: 'bar' }, choices, windows);
 const page = el('iframe', { title: 'The finished page' }), win = el('div', { class: 'window' }, page), host = el('div', { class: 'host' }, win), tools = {}, ready = {};
-const tabs = MOMENTS.map((m, i) => el('button', { type: 'button', onclick: () => go(m) }, `${i + 1} · ${m.name}`));
-document.getElementById('mock').append(el('div', { class: 'strip', role: 'group', 'aria-label': 'Mock-up: jump to a moment' }, el('strong', {}, 'Mock-up'), ...tabs, tip), bar, host);
+const tabs = MOMENTS.map((m, i) => el('button', { type: 'button', onclick: () => go(m) }, `${i < 5 ? i + 1 : 'ABC'[i - 5]} · ${m.name}`));
+document.getElementById('mock').append(el('div', { class: 'strip', role: 'group', 'aria-label': 'Mock-up: jump to a moment' }, el('strong', {}, 'Messages'), ...tabs.slice(5), el('strong', { class: 'next' }, 'Size'), ...tabs.slice(0, 5), tip), bar, host);
 
 function go(m, pick = m.choices[0]?.[0]) {
   moment = m; choice = pick; draw();
@@ -61,7 +64,7 @@ function openTool() {
   if (!tools[name]) { host.append(tools[name] = el('iframe', { title: name === 'app' ? 'App Builder' : 'Site Builder', srcdoc: parts[name] })); return; }
   if (!ready[name]) return;
   const w = tools[name].contentWindow;
-  if (name === 'app') w.mockOpen(parts.apps[choice], 'design', choice === 'quiz' ? 'Quiz' : '');
-  else w.mockOpen(parts.sites[moment.choices.length ? choice : moment.site], moment.pick);
+  if (name === 'app') w.mockOpen(parts.apps[moment.app || choice], 'design', choice === 'quiz' ? 'Quiz' : '');
+  else w.mockOpen(parts.sites[moment.choices.length ? choice : moment.site], moment.pick, moment.view);
 }
-go(MOMENTS[Number(location.hash.slice(1)) - 1] || MOMENTS[0]);
+go(MOMENTS[Number(location.hash.slice(1)) - 1] || MOMENTS[5]);
