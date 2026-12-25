@@ -38,6 +38,13 @@ await Promise.all([
     const f = builder(page), status = () => f.locator('.behaviour-status').innerText(); await page.waitForTimeout(2500);
     await f.frameLocator('.live-app-frame').getByRole('button', { name: 'C', exact: true }).click(); await page.waitForTimeout(300); check('Behaviour hears the app', /Added class chosen for C: 13 parts/.test(await status())); await shot('8-events' + end, true);
     await f.locator('.behaviour-trigger').first().click(); await shot('8-app-sends' + end, true); await f.locator('[data-do=save-event]').click(); check('it saves', await f.locator('.behaviour-dialog').count() === 0);
+    // What a class touches
+    await page.waitForTimeout(2500); await f.frameLocator('.live-app-frame').getByRole('button', { name: 'C', exact: true }).click();
+    await f.locator('[data-class=chosen]').click(); await page.waitForTimeout(600); const boxes = (k) => f.locator('.class-outlines .' + k).count();
+    check('the class view outlines the parts with it', await boxes('has') === 13 && await boxes('could') > 0); check('and lists its events', /Event 1 sets its background, and matches it/.test(await f.locator('.class-card').innerText())); await shot('8-class' + end, true);
+    await f.frameLocator('.live-app-frame').getByRole('button', { name: 'F', exact: true }).click(); await page.waitForTimeout(700); check('the outlines follow a run', await boxes('has') === 7);
+    await f.locator('[data-class=chosen]').click(); check('pressing it again closes it', await f.locator('.class-card').count() === 0); await page.waitForTimeout(500);
+    await f.locator('.behaviour-action').nth(1).focus(); check('an action outlines its targets', await boxes('has') === 7 && await boxes('could') > 0);
     // The class's look, from the same window: change the rule that's there, and save it with the event
     await f.locator('.behaviour-trigger').first().click(); const gold = f.locator('input[aria-label="background of class chosen"]'); await gold.fill('khaki'); await f.getByRole('button', { name: '+ font-weight' }).click(); await f.locator('[data-do=save-event]').click(); await page.waitForTimeout(2500);
     await f.frameLocator('.live-app-frame').getByRole('button', { name: 'C', exact: true }).click(); await page.waitForTimeout(300);

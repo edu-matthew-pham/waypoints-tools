@@ -59,3 +59,4 @@ export function savedCss(draft) {
 export const withCss = (project, draft) => (savedCss(draft) === (project.customCss || '') ? project : { ...project, customCss: savedCss(draft) });
 // What an event can change: the lines in the table that hold one plain value
 export const changeable = (draft, name) => (ruleOf(draft.css ?? now(), name)?.decls || []).filter((d) => STYLES[d.name] && CSS.supports(STYLES[d.name], startOf(d)?.[2] || d.value)).map((d) => d.name);
+export const ruleLines = (name) => (ruleOf(now(), name)?.decls || []).map((d) => `${d.name}: ${d.value}`);

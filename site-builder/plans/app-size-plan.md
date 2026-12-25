@@ -103,6 +103,18 @@ Teach the first one first. It covers most cases, and the looks stay in the CSS. 
 - Clear classes can be used beside other events that change the same class, as clearing up after them is its job.
 - An event made in Everything still shows and runs at the other levels.
 
+### Seeing what a class touches
+Matthew asked for visual helpers that unpack which CSS and which parts a class connects to, and likes the idea (25 Dec). **The details aren't agreed.** The mock-up has the first two, to react to.
+
+1. **The class view.** Above the events is a row with every class they use. Press one to see its CSS and the line it's on, how many parts have it now, how many more could get it, and what each event does with it.
+2. **Outlines on the page.** Pressing a class also outlines its parts: a solid line has it now, a dashed one could get it. They follow each run. Pointing at an action, or tabbing to it, outlines its targets. On a tablet, pressing the class does the same job.
+3. **A run, step by step** (not in the mock-up): value C, matches `chord-c-use`, 13 parts get `chosen`, background gold. Behaviour's last line already says most of this, so it would mean laying it out.
+4. **Try it** (not in the mock-up): a tick that puts a class on its targets for a moment, without running an event.
+
+**Where the ideas come from:** pressing a class to outline everything with it is in [Webflow](https://help.webflow.com/hc/en-us/articles/33961362040723), and ticking a class on and off is in [Chrome's DevTools](https://developer.chrome.com/docs/devtools/css/reference). They're two references among several, not something to match (Matthew, 25 Dec). *Suggested aim:* match real CSS and JavaScript, and be clear to a student.
+
+**Suggested stage:** 1 and 2 in stage 2, with class looks, as they explain the same thing. 3 and 4 later, after watching students use it. **Find a class** already finds every use across the site and links to the rules, so share its lookup (`classUses` in `ui/css-editor.js`) and link to it. The class view is only about this page and its events.
+
 **Found in Behaviour now:** Add in one event and Remove in another can't be used on the same class and part, so a Highlight button and a Clear button can't be made that way. Toggle, Match or Clear classes does the job. Leave the rule as it is.
 
 **Keeping it safe**
@@ -136,7 +148,7 @@ Download [index.html](app-size-mockup/index.html) and open it. It's the real App
 |---|---|
 | A. Page and piano | [From the page](app-size-mockup/6-from-the-page.jpg) · [From the piano](app-size-mockup/6-from-the-piano.jpg) · [On a phone](app-size-mockup/6-from-the-page-phone.jpg) |
 | B. The app's side | [The setting](app-size-mockup/7-setting.jpg) · [Events](app-size-mockup/7-events.jpg) · [Send to the page](app-size-mockup/7-send.jpg) · [Run](app-size-mockup/7-run.jpg) |
-| C. The page's side | [Behaviour](app-size-mockup/8-events.jpg) · [An app sends something](app-size-mockup/8-app-sends.jpg) · [A button sends to an app](app-size-mockup/8-buttons.jpg) · [Match class](app-size-mockup/8-match.jpg) · [The starting look](app-size-mockup/8-look.jpg) · [Set class style](app-size-mockup/8-style.jpg). Tablet: [Behaviour](app-size-mockup/8-events-tablet.jpg) · [app](app-size-mockup/8-app-sends-tablet.jpg) · [button](app-size-mockup/8-buttons-tablet.jpg) |
+| C. The page's side | [Behaviour](app-size-mockup/8-events.jpg) · [An app sends something](app-size-mockup/8-app-sends.jpg) · [A button sends to an app](app-size-mockup/8-buttons.jpg) · [Match class](app-size-mockup/8-match.jpg) · [The starting look](app-size-mockup/8-look.jpg) · [Set class style](app-size-mockup/8-style.jpg) · [What a class touches](app-size-mockup/8-class.jpg). Tablet: [Behaviour](app-size-mockup/8-events-tablet.jpg) · [app](app-size-mockup/8-app-sends-tablet.jpg) · [button](app-size-mockup/8-buttons-tablet.jpg) |
 | 1. Before and after | [Now](app-size-mockup/1-now.jpg) · [Fitted](app-size-mockup/1-fitted.jpg) · [On a phone](app-size-mockup/1-fitted-phone.jpg) |
 | 2. Turn on the fit | [Piano](app-size-mockup/2-fit.jpg) · [Three screens](app-size-mockup/2-three-screens.jpg) · [Something moved past the bottom](app-size-mockup/2-past-the-bottom.jpg) · [Tablet](app-size-mockup/2-fit-tablet.jpg) |
 | 3. Choose a size | [The setting](app-size-mockup/3-setting.jpg) · [Wide](app-size-mockup/3-wide.jpg) · [Whole page's setting](app-size-mockup/3-whole-page-setting.jpg) · [Whole page](app-size-mockup/3-whole-page.jpg) |
@@ -251,6 +263,7 @@ Site Builder's `VERSION` goes up by one in each stage that saves something new: 
 - `core/behaviour.js`, `core/behaviour-script.js`, `core/behaviour-draft.js`, `behaviour-dom.js`: the action `classStyle`. The checks run again in the exported page, as an app can send anything. If someone takes the variable out of the rule, or the class out of Your CSS, the event asks to be repaired.
 - Turning a line into `var(…)` happens on Save, in the same Undo. Taking the action away leaves the line as it is, as it still works.
 - `core/css-cascade.js`, which **Why purple?** uses: check it reads `var(--x, gold)` sensibly.
+- **If Matthew agrees to the helpers:** the class view and the outlines, from the mock-up's `class-view.js`. The outlines are drawn over the preview, never in it. Redraw them when the page changes size, a picture loads or a run ends. A screen reader gets the counts in words, as the outlines are hidden from it.
 - **The advanced part, last:** several classes, and **Clear classes**, in Everything. Build it as described under "Two patterns for classes".
 - Saved events can hold something new, so `VERSION` goes up.
 

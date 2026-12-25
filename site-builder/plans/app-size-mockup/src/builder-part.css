@@ -32,3 +32,19 @@
 .look .hint { margin: 8px 0 0; }
 .look-note { flex: none; color: var(--muted); font-size: .85rem; }
 .behaviour-field input[aria-invalid=true] { border-color: var(--bad); }
+.class-view { flex: none; max-height: 45%; overflow: auto; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+.class-view:empty { display: none; }
+.class-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.class-chips span { color: var(--muted); }
+.class-chips button { padding: 6px 10px; font: 600 .85rem ui-monospace, Menlo, Consolas, monospace; }
+.class-chips button[aria-pressed=true] { background: #6d28d9; border-color: #6d28d9; color: #fff; }
+.class-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; margin: 10px 0 4px; }
+.class-card dt { color: var(--muted); }
+.class-card dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.class-card code { white-space: pre-wrap; font: .85rem ui-monospace, Menlo, Consolas, monospace; flex-basis: 100%; }
+.class-card dd button { padding: 5px 10px; font-size: .9rem; text-align: left; }
+.class-card .key { width: 16px; height: 12px; border: 2px solid #6d28d9; border-radius: 3px; }
+.class-card .key.could { border-style: dashed; margin-left: 8px; }
+.class-outlines { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.class-outlines i { position: absolute; border: 2px dashed #6d28d9; border-radius: 6px; box-sizing: border-box; }
+.class-outlines .has { border: 3px solid #6d28d9; box-shadow: 0 0 0 2px #fff; }

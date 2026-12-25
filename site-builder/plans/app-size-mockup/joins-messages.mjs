@@ -108,7 +108,7 @@ export const SITE_CATALOG = {
     ['button:button.id,insertion', 'button:button?.id,insertion'],
   ],
   'site-builder/src/ui/behaviour.js': [
-    ["import { shows } from '../core/levels.js';", `import { shows } from '../core/levels.js';\nimport { OPERATIONS, actionFull, actionSays, matchFields, sendFields, showAction, showTrigger, startAction, styleFields, triggerSays, valuesFor, whenOptions } from ${mine('behaviour-editor-part.js')};\nimport { checkLook, drawLook, lookChanged, savedCss, withCss } from ${mine('look-table.js')};`],
+    ["import { shows } from '../core/levels.js';", `import { shows } from '../core/levels.js';\nimport { OPERATIONS, actionFull, actionSays, matchFields, sendFields, showAction, showTrigger, startAction, styleFields, triggerSays, valuesFor, whenOptions } from ${mine('behaviour-editor-part.js')};\nimport { classArea, clearOutlines, drawClasses, pointing } from ${mine('class-view.js')};\nimport { checkLook, drawLook, lookChanged, savedCss, withCss } from ${mine('look-table.js')};`],
     ["const actionWords = a => a.type === 'disclosure'", "const actionWords = a => actionSays(a, name) || (a.type === 'disclosure'"],
     ["cssHints=h('div',{class:'hint'})", "cssHints=h('div',{class:'hint'}), look=h('div',{class:'look'})"],
     ["    const related=a.stateClass?[", "    drawLook(look,draft,a.stateClass);\n    const related=a.stateClass?["],
@@ -121,6 +121,10 @@ export const SITE_CATALOG = {
     ["...options.map(([v,t])=>h('option',{value:v},t)));\n    select", "...options.map(([v,t])=>Array.isArray(t)?h('optgroup',{label:v},...t.map(([v,t])=>h('option',{value:v},t))):h('option',{value:v},t)));\n    select"],
     ["chooseField('Operation',a.operation,[['add','Add'],['remove','Remove'],['toggle','Toggle']],v=>{a.operation=v;refreshNote();})", "null"],
     ["const changeType=type=>{draft.actions[active]=initialAction(type); draw();};", "const changeType=v=>{const now=draft.actions[active],keep=now.stateClass?{stateClass:now.stateClass}:{};if(!OPERATIONS.some(([o])=>o===v))draft.actions[active]=initialAction(v);else if(v==='match')draft.actions[active]={...initialAction(v),...keep};else draft.actions[active]={...(now.type==='changeClass'?now:{...initialAction('changeClass'),...keep}),operation:v};draw();};"],
+    [",rowsArea,sheetStatus);", ",classArea(),rowsArea,sheetStatus);"],
+    ["if(!area || state.view!=='behaviour')return;\n  const rows", "if(!area || state.view!=='behaviour'){clearOutlines();return;}\n  const rows"],
+    ["  sheetStatus.textContent=result?", "  drawClasses(rowsArea);\n  sheetStatus.textContent=result?"],
+    ["{class:'behaviour-action',", "{class:'behaviour-action',...pointing(a),"],
     // Today's own events say .name, so they change with the new ones
     ["' .'+a.stateClass+' on '+(a.target.kind==='class' ? '.'+a.target.value", "' class '+a.stateClass+' on '+(a.target.kind==='class' ? 'class '+a.target.value"],
     ["[c,'.'+c+' ('+ns.length+' parts)']", "[c,c+' ('+ns.length+' parts)']"],
@@ -149,6 +153,7 @@ export const SITE_CATALOG = {
     ["button('+ Action',()=>{draft.actions.push(initialAction('disclosure'))", "button('+ Action',()=>{draft.actions.push(initialAction(draft.when==='button'?'disclosure':'match'))"],
   ],
   'site-builder/src/ui/preview.js': [
+    ["export const focusActionButton", "export const previewFrame = () => frame;\nexport const focusActionButton"],
     ['page(), result => { fit(); behaviourListener(result); });', 'page(), result => { fit(); behaviourListener(result); }, { host: window, windowOf: (el) => mountedApps.find((m) => m.el === el)?.player?.contentWindow });'],
     ['ph.dataset.appSlug = slug;', 'ph.dataset.appSlug = slug; if (el.id) ph.id = el.id;'],
     ['if (el) el.hidden = false;', 'if (el) { el.hidden = false; el.disabled = false; }'],
