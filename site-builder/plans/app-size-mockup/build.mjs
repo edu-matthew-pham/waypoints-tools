@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { bindFullScreen } from './src/full-screen.js';
-import { bindPageBehaviour } from '../../src/behaviour-dom.js';
+import { bindPageBehaviour } from './src/page-behaviour.js';
+import { messageJoins } from './joins-messages.mjs';
 
 const path = (p) => fileURLToPath(new URL(p, import.meta.url)), mine = (p) => JSON.stringify(path('src/' + p)), text = (p) => readFileSync(path(p), 'utf8');
 const ALL = true; // put it in every place the line appears
@@ -98,12 +99,14 @@ export const PAGE_HOLDS =`],
     ["  const r = await fetch(new URL('../app-builder/app-player.js', location.href), { cache: 'no-cache' });\n  if (!r.ok) return '';\n  cachedPreviewPlayer = await r.text();", '  cachedPreviewPlayer = window.parent.mockPlayer;'],
   ],
 };
+const WHOLE = { 'site-builder/src/behaviour-dom.js': 'src/page-behaviour.js' };
+for (const [file, changes] of Object.entries(messageJoins(mine))) JOINS[file] = [...(JOINS[file] || []), ...(changes || [])];
 const joined = new Set();
 const joins = { name: 'joins', setup(b) {
   b.onLoad({ filter: /[\\/](app-builder|site-builder)[\\/]src[\\/].*\.js$/ }, ({ path: file }) => {
     const key = file.replace(/\\/g, '/').replace(/^.*\/((app|site)-builder\/src\/)/, '$1');
     if (!JOINS[key]) return undefined;
-    let contents = readFileSync(file, 'utf8');
+    let contents = WHOLE[key] ? text(WHOLE[key]) : readFileSync(file, 'utf8');
     for (const [from, to, all] of JOINS[key]) {
       if (all ? !contents.includes(from) : contents.split(from).length !== 2) throw new Error(`${key} has moved on: can't find ${from}`);
       contents = contents.split(from).join(to);
@@ -153,7 +156,7 @@ writeFileSync(out, `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Mock-up: app size and full screen</title>
+<title>Mock-up: apps in a page, their size and messages</title>
 <style>
 ${text('src/shell.css')}</style>
 </head>

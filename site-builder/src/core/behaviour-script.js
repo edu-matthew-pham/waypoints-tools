@@ -1,13 +1,16 @@
 // The exporter uses the original readable function, not the minified bundle.
 // Node tests use the same function source; the build supplies it verbatim.
 import { bindPageBehaviour } from '../behaviour-dom.js';
+import { isMatch } from './behaviour-messages.js';
 import { resolvePageEvents } from './behaviour.js';
 export const behaviourPath = page => 'js/' + page.file.replace(/\.html$/, '') + '.js';
 export function behaviourDescription(project, page) {
   return resolvePageEvents(project, page).filter(r => !r.errors.length).map(r => ({
     id: r.row.id,
-    buttonId: r.buttonId,
-    actions: r.actions.map(a => a.type === 'disclosure'
+    ...(r.start ? r.start.app ? {app:r.start.app,message:r.start.message,choices:r.start.choices} : {buttonClass:r.start.buttonClass,count:r.start.count} : {buttonId:r.buttonId}),
+    actions: r.actions.map(a => a.type==='send' ? {type:'send',app:a.app,appName:a.appName,message:a.message,allowed:a.allowed,...(a.value===undefined?{}:{value:a.value})}
+      : isMatch(a) ? {type:'match',stateClass:a.stateClass,choices:a.choices.map(c=>({value:c.value,htmlId:c.htmlId,className:c.target.kind==='class'?c.target.value:'',count:c.keys.length}))}
+      : a.type === 'disclosure'
       ? { type: a.type, htmlId: a.htmlId, count: 1, startOpen: a.startOpen, label: a.name || a.htmlId }
       : { type: a.type, htmlId: a.htmlId, className: a.target.kind === 'class' ? a.target.value : '', count: a.keys.length, stateClass: a.stateClass, operation: a.operation, starting: a.starting }),
   }));

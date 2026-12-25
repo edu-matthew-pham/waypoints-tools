@@ -351,8 +351,12 @@ function groupInfo(project, screen, g) {
   return { present, memberKinds, vars };
 }
 
+import { withWebPage } from "./web-page.js";
+import { cleanMessages } from "../../../shared/app-messages.js";
+
 export function scopeFor(project, screen) {
-  const objs = (screen?.objects || []).map((o) => ({ name: o.name, kind: o.kind, vars: o.instanceVars.map((v) => v.name),
+  screen = withWebPage(project, screen);
+  const objs = (screen?.objects || []).map((o) => ({ name: o.name, kind: o.kind, ...(o.virtualPage ? {virtualPage:true} : {}), vars: o.instanceVars.map((v) => v.name),
     ...(o.kind === 'embed' ? { sends: messageNames(o.instances[0]?.sends), listens: messageNames(o.instances[0]?.listens) } : {}) }));
   const groups = groupsOf(project).map((g) => {
     const { memberKinds, vars } = groupInfo(project, screen, g);
@@ -377,6 +381,7 @@ export function scopeFor(project, screen) {
 // start = starting values, used to preview what a value box will give before the app runs.
 // fn (optional): the function being edited; its parameters are plain names in its value boxes.
 export function exprScopeFor(project, screen, fn) {
+  screen = withWebPage(project, screen);
   const objStarts = Object.fromEntries((screen?.objects || []).map((o) => {
     const i = o.instances[0] || {};
     const k = OBJECT_KINDS[o.kind] || {};
@@ -429,6 +434,11 @@ export { parseValue } from '../../../event-core/values.js';
 
 export function checkProject(p) {
   if (!p || typeof p !== 'object' || !Array.isArray(p.screens) || !p.screens.length) throw new Error('This file is not an app project.');
+  if (p.webPage !== undefined) {
+    const m = cleanMessages(p.webPage);
+    if (m) p.webPage = { sends: m.sends.join(", "), listens: m.listens.join(", "), choices: m.choices };
+    else delete p.webPage;
+  }
   p.variables ||= [];
   for (const v of p.variables) if (v.table) { v.table.fields ||= []; if (!Array.isArray(v.value)) v.value = []; }
   for (const v of p.variables) for (const f of v.table?.fields || []) if (f.type === 'link' && !p.variables.some((t) => t.table && t.name === f.to && t !== v)) { f.type = 'text'; delete f.to; }

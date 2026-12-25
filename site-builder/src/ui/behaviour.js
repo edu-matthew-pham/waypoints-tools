@@ -2,6 +2,8 @@ import { h } from './dom.js';
 import { eligibleParts, resolvePageEvents, eventReferences } from '../core/behaviour.js';
 import { classGroups, partName, prepareEvent } from '../core/behaviour-draft.js';
 import { find, isShared } from '../core/tree.js';
+import { OPERATIONS, actionFull, actionSays, matchFields, sendFields, sendTo, showAction, showTrigger, startAction, triggerSays, valuesFor, whenOptions } from './behaviour-messages.js';
+import { isMatch } from '../core/behaviour-messages.js';
 import { shows } from '../core/levels.js';
 import { TYPES } from '../core/types.js';
 import { analyzeCss } from '../core/custom-css.js';
@@ -16,8 +18,8 @@ export const behaviourAvailable = () => canCreateBehaviour() || hasRows();
 export const behaviourHere = () => typeof page().html !== 'string' && (canCreateBehaviour() || !!page().events?.length);
 let area, selected, result, flash, timer, editor, picking, focusBack, sheetStatus, rowsArea;
 const name = id => find(page(),id)?.node && partName(find(page(),id).node);
-const actionWords = a => a.type === 'disclosure' ? 'Show or hide '+(name(a.target)||a.name||'missing section') :
-  a.operation[0].toUpperCase()+a.operation.slice(1)+' .'+a.stateClass+' on '+(a.target.kind==='class' ? '.'+a.target.value : name(a.target.value)||a.name||'missing part');
+const actionWords = a => actionSays(a) || (a.type === 'disclosure' ? 'Show or hide '+(name(a.target)||a.name||'missing section') :
+  a.operation[0].toUpperCase()+a.operation.slice(1)+' class '+a.stateClass+' on '+(a.target.kind==='class' ? 'class '+a.target.value : name(a.target.value)||a.name||'missing part'));
 const rowName = r => name(r.conds[0].target)||r.conds[0].name||'Missing Action button';
 const restart = () => { result = null; renderPreview(); renderBehaviour(); };
 export function mountBehaviour(panel) {
@@ -42,15 +44,15 @@ export function renderBehaviour() {
     const edit=(index=-1)=>{choose(); openEditor(row,index);};
     const more=button('⋯',()=>{choose();menu.hidden=!menu.hidden; more.setAttribute('aria-expanded',String(!menu.hidden)); if(!menu.hidden)menu.querySelector('button')?.focus();},{'aria-label':'Event '+(i+1)+' options','aria-expanded':'false'});
     menu.append(button('Edit event',()=>edit()),button('Remove event',()=>removeRow(row)));
-    const acts=row.actions.map((a,j)=>button(actionWords(a),()=>edit(j),{class:'behaviour-action','aria-label':'Edit action '+(j+1)+': '+actionWords(a)}));
+    const acts=row.actions.map((a,j)=>button(showAction(a,row),()=>edit(j),{class:'behaviour-action','aria-label':'Edit action '+(j+1)+': '+(actionFull(a,row)||actionWords(a))}));
     return h('article',{class:'behaviour-row'+(selected===row.id?' behaviour-selected':'')+(flash===row.id?' behaviour-flash':''),'data-row':row.id,onfocusin:choose},
-      h('span',{class:'behaviour-number'},String(i+1)),h('div',{class:'behaviour-trigger-cell'},button(rowName(row)+' pressed',()=>edit(),{class:'behaviour-trigger'}),more,menu),
+      h('span',{class:'behaviour-number'},String(i+1)),h('div',{class:'behaviour-trigger-cell'},button(showTrigger(row)||rowName(row)+' pressed',()=>edit(),{class:'behaviour-trigger','aria-label':triggerSays(row)||rowName(row)+' pressed'}),more,menu),
       h('div',{class:'behaviour-actions'},acts,button('+ Action',()=>openEditor(row,row.actions.length),{class:'behaviour-add-action'})),
       errors.length?h('div',{class:'behaviour-error'},errors.join(' '),' ',button('Repair event',()=>edit()),eventReferences(row).some(undoRestoresPart)?button('Undo deletion',undo):null):null,
       result?.id===row.id?h('div',{class:'behaviour-result'},'Ran '+result.times+' '+(result.times===1?'time':'times')+' · '+result.results.join(' · ')):null);
   });
   rowsArea.replaceChildren(...[...entries,
-    !rows.length?h('p',{class:'hint'},'When an Action button is pressed, do something on this page.'):null,
+    !rows.length?h('p',{class:'hint'},'When an Action button is pressed, or an app sends something, do something on this page.'):null,
     canCreateBehaviour()?button('+ Add event',()=>openEditor(null),{class:'main-button','data-do':'add-event'}):null].filter(Boolean));
   sheetStatus.textContent=result?'Ran '+result.times+' '+(result.times===1?'time':'times')+' · '+result.results.join(' · '):'Ready to try';
 }
@@ -59,11 +61,11 @@ function removeRow(row) {
   commit(()=>{page().events=page().events.filter(r=>r.id!==row.id);});
   rowsArea.querySelector('[data-do=add-event], button')?.focus();
 }
-const initialAction = type => type==='disclosure'?{type,target:'',startOpen:false}:{type:'changeClass',target:{kind:'class',value:''},operation:'toggle',stateClass:''};
+const initialAction = type => startAction(type) || (type==='disclosure'?{type,target:'',startOpen:false}:{type:'changeClass',target:{kind:'class',value:''},operation:'toggle',stateClass:''});
 function openEditor(row,index=-1) {
   if(editor)return;
-  const origin=page().id, before=state.key, draft={id:row?.id,button:row?.conds[0].target||'new',label:'',actions:structuredClone(row?.actions||[])};
-  if(index===draft.actions.length || !draft.actions.length)draft.actions.push(initialAction('disclosure'));
+  const origin=page().id, before=state.key, draft={id:row?.id,button:row?.conds[0].target||'new',label:'',actions:structuredClone(row?.actions||[]), ...(row?.conds[0].type==='pressedAny' ? {when:'any',any:row.conds[0].target,button:'new'} : row?.conds[0].type==='appSends' ? {when:'app',app:row.conds[0].target,message:row.conds[0].message,appName:row.conds[0].name,button:'new'} : {when:'button'})};
+  if(index===draft.actions.length || !draft.actions.length)draft.actions.push(initialAction(draft.when==='button'?'disclosure':'match'));
   let active=index>=0?index:0;
   focusBack=document.activeElement;
   const dlg=editor=h('dialog',{class:'window behaviour-dialog','aria-label':row?'Edit event':'Add event'});
@@ -75,7 +77,7 @@ function openEditor(row,index=-1) {
       const prepared=prepareEvent(state.project,origin,draft);
       finish(true); selected=prepared.row.id;
       commit(()=>{const original=page().children;page().children=prepared.page.children.map(n=>isShared(n)?original.find(x=>x.id===n.id)||n:n);page().events=prepared.page.events;},{message:'Saved event.'});
-      focusActionButton(prepared.button);
+      if(prepared.button)focusActionButton(prepared.button);
     }catch(e){problem.textContent=e.message;}
   },{class:'main-button','data-do':'save-event'});
   body.append(h('header',{},h('h2',{},row?'Edit event':'Add event'),button('Close',cancel)),form,note,problem,h('footer',{class:'behaviour-dialog-footer'},button('Cancel',cancel),save));
@@ -104,7 +106,7 @@ function openEditor(row,index=-1) {
     }catch(e){note.textContent='';problem.textContent=e.message;}
   }
   function chooseField(label,value,options,change) {
-    const select=h('select',{'aria-label':label,onchange:e=>{change(e.target.value);form.querySelector('select[aria-label="'+CSS.escape(label)+'"]')?.focus();}},...options.map(([v,t])=>h('option',{value:v},t)));
+    const select=h('select',{'aria-label':label,onchange:e=>{change(e.target.value);form.querySelector('select[aria-label="'+CSS.escape(label)+'"]')?.focus();}},...options.map(([v,t])=>Array.isArray(t)?h('optgroup',{label:v},...t.map(([v,t])=>h('option',{value:v},t))):h('option',{value:v},t)));
     select.value=value;
     return h('label',{class:'behaviour-field'},label,select);
   }
@@ -144,21 +146,32 @@ function openEditor(row,index=-1) {
     const opts=targetChoices(a?.type), target=a?.type==='disclosure'?a.target:a?.target?.value;
     if(target && (a.type==='disclosure'||a.target.kind==='part')&&!opts.some(([v])=>v===target))opts.push([target,a.name||'Missing part']);
     const targetField=()=>h('div',{class:'behaviour-target'},chooseField(a.type==='disclosure'?'Section':'Part',target,[['','Choose a part'],...opts],setTarget),button('◎ Pick on page',()=>beginPick(a.type,setTarget),{'data-do':'pick-target'}));
-    const changeType=type=>{draft.actions[active]=initialAction(type); draw();};
+    const changeType=v=>{
+      const now=draft.actions[active],keep=now.stateClass?{stateClass:now.stateClass}:{};
+      if(!OPERATIONS.some(([o])=>o===v))draft.actions[active]=initialAction(v);
+      else if(v==='match')draft.actions[active]={...initialAction(v),...keep};
+      else draft.actions[active]={...(now.type==='changeClass'&&!isMatch(now)?now:{...initialAction('changeClass'),...keep}),operation:v};
+      draw();
+    };
     const groups=classGroups(page());
-    const groupOptions=[['','Choose a class'],...[...groups].map(([c,ns])=>[c,'.'+c+' ('+ns.length+' parts)'])];
-    if(a?.target?.kind==='class'&&a.target.value&&!groups.has(a.target.value))groupOptions.push([a.target.value,'.'+a.target.value+' (no matches)']);
+    const groupOptions=[['','Choose a class'],...[...groups].map(([c,ns])=>[c,c+' ('+ns.length+' parts)'])];
+    if(a?.target?.kind==='class'&&a.target.value&&!groups.has(a.target.value))groupOptions.push([a.target.value,a.target.value+' (no matches)']);
     const matches=a?.target?.kind==='class'&&groups.get(a.target.value)||[];
     const reorder=dir=>{const to=active+dir;[draft.actions[active],draft.actions[to]]=[draft.actions[to],draft.actions[active]];active=to;draw();};
+    const groupsHere=[...groups], starts=whenOptions();
+    const current=draft.when==='app'?'app '+draft.app+' '+draft.message:draft.when;
+    if(!starts.some(([v])=>v===current))starts.push([current,'Missing app or param']);
     form.replaceChildren(...[
-      buttons.length ? chooseField('When Action button',draft.button,[['new','Make a new Action button'],...buttons],v=>{draft.button=v;draw();}) : h('p',{class:'hint'},'When a new Action button is pressed:'),
-      draft.button==='new'?inputField('Button label',draft.label,v=>draft.label=v):null,
+      chooseField('When',current,starts,v=>{const [when,app,message]=v.split(' ');draft.when=when;draft.app=app;draft.message=message;if(when!=='button'&&draft.actions.length===1&&draft.actions[0].type==='disclosure')draft.actions[0]=initialAction('match');draw();}),
+      draft.when==='any'?chooseField('Buttons with the class',draft.any||'',[['','Choose a class'],...groupsHere.filter(([,ns])=>ns.every(n=>n.type==='actionButton')).map(([c,ns])=>[c,c+' ('+ns.length+' buttons)'])],v=>{draft.any=v;draw();}):null,
+      draft.when!=='button'?null:buttons.length ? chooseField('Which Action button',draft.button,[['new','Make a new Action button'],...buttons],v=>{draft.button=v;draw();}) : h('p',{class:'hint'},'When a new Action button is pressed:'),
+      draft.when==='button'&&draft.button==='new'?inputField('Button label',draft.label,v=>draft.label=v):null,
       h('h3',{},'Actions in order'),
       h('div',{class:'behaviour-order'},...draft.actions.map((act,i)=>button((i+1)+'. '+actionWords(act),()=>{active=i;draw();},{'aria-pressed':String(i===active)}))),
       a?h('div',{class:'behaviour-edit-action'},
-        chooseField('Action',a.type,[['disclosure','Show or hide a section'],['changeClass','Change a class']],changeType),
-        a.type==='disclosure'?h('div',{},targetField(),chooseField('Starting state',String(a.startOpen),[['false','Start closed'],['true','Start open']],v=>{a.startOpen=v==='true';refreshNote();})):
-          h('div',{},chooseField('Operation',a.operation,[['add','Add'],['remove','Remove'],['toggle','Toggle']],v=>{a.operation=v;refreshNote();}),
+        chooseField('Action',a.type==='changeClass'?a.operation:a.type,[...(draft.when==='button'?[['disclosure','Show or hide a section']]:[]),['Classes',OPERATIONS],...(sendTo(draft).length||a.type==='send'?[['send','Send to an app']]:[])],changeType),
+        a.type==='send'?sendFields(a,draft,chooseField,inputField,draw):isMatch(a)?matchFields(a,valuesFor(draft,groupsHere),groupsHere,targetChoices('changeClass'),chooseField,inputField,draw,cssHints):a.type==='disclosure'?h('div',{},targetField(),chooseField('Starting state',String(a.startOpen),[['false','Start closed'],['true','Start open']],v=>{a.startOpen=v==='true';refreshNote();})):
+          h('div',{},
             inputField('State class',a.stateClass,v=>a.stateClass=v),
             chooseField('Target kind',a.target.kind,[['class','All parts with a class'],['part','One part']],v=>{a.target={kind:v,value:''};draw();}),
             a.target.kind==='class'?h('div',{},chooseField('Target class',a.target.value,groupOptions,v=>{a.target.value=v;draw();}),matches.length?h('p',{class:'hint'},matches.map(partName).join(', ')):null):targetField(),
@@ -166,7 +179,7 @@ function openEditor(row,index=-1) {
         h('div',{class:'behaviour-edit-tools'},button('Move up',()=>reorder(-1),{disabled:active===0}),button('Move down',()=>reorder(1),{disabled:active===draft.actions.length-1}),
           button('Remove action',()=>{if(draft.actions.length===1){if(row&&window.confirm('Remove the whole event?')){finish(true);commit(()=>page().events=page().events.filter(r=>r.id!==row.id));rowsArea.querySelector('[data-do=add-event],button')?.focus();}else if(!row&&window.confirm('Discard this new event?'))finish(false);return;}draft.actions.splice(active,1);active=Math.max(0,active-1);draw();})))
       :null,
-      button('+ Action',()=>{draft.actions.push(initialAction('disclosure'));active=draft.actions.length-1;draw();})
+      button('+ Action',()=>{draft.actions.push(initialAction(draft.when==='button'?'disclosure':'match'));active=draft.actions.length-1;draw();})
     ].filter(Boolean));
     refreshNote();
   }

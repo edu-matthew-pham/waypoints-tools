@@ -3,6 +3,7 @@ import { eligibleParts, newPageEvent, resolvePageEvents, readPageEvents } from '
 import { addAt, find, slug, cantHold, readClasses } from './tree.js';
 import { pageHtml } from './generate.js';
 import { tagsIn } from './check.js';
+import { isMatch } from './behaviour-messages.js';
 import { TYPES, titleOf } from './types.js';
 
 export const partName = n => n?.props.text || (n?.children && titleOf(n)) || n?.props.anchor || TYPES[n?.type]?.label || 'Missing part';
@@ -31,12 +32,13 @@ export function prepareEvent(project, pageId, draft) {
     while (used.has(id)) id = base + '-' + i++;
     used.add(id); n.props.anchor = id; names.push(id); return id;
   };
-  let button = node(draft.button);
+  const byButton=!draft.when||draft.when==="button";
+  let button=byButton?node(draft.button):null;
   let insertion = '';
-  if (draft.button === 'new') {
+  if (byButton && draft.button === 'new') {
     const label = draft.label.trim();
     if (!label || label.length > 200) throw new Error('Give the Action button a label (up to 200 characters).');
-    const first = draft.actions[0], target = first.type === 'disclosure' ? node(first.target) :
+    const first = draft.actions[0], target = first.type==='send'||isMatch(first)?null:first.type === 'disclosure' ? node(first.target) :
       first.target.kind === 'part' ? node(first.target.value) : classGroups(page).get(first.target.value)?.[0];
     const top = target && page.children.find(n => n.id === target.id || parts.find(p=>p.node.id===target.id)?.ancestors.includes(n.id));
     let index = top ? page.children.indexOf(top) : page.children.length;
@@ -46,9 +48,21 @@ export function prepareEvent(project, pageId, draft) {
     button.props.text = label;
     insertion = top ? 'Before ' + partName(top) : 'At the end of the page';
   }
-  if (!button || button.type !== 'actionButton') throw new Error('Pick an Action button.');
-  anchor(button);
+  if(byButton && button?.type!=='actionButton')throw new Error('Pick an Action button.');
+  if(button)anchor(button);
+  if(draft.when==='any'&&!draft.any)throw new Error('Pick the class your buttons have.');
   const actions = draft.actions.map(a => {
+    if(a.type==='send'){
+      if(!a.target||!a.message)throw new Error('Pick the app and the param to send.');
+      return a;
+    }
+    if(isMatch(a)){
+      if(!a.stateClass)throw new Error('Give the class to add to the one that matches.');
+      const choices=a.choices.filter(([v,t])=>v&&t.value);
+      if(!choices.length)throw new Error('Pick the part to mark for at least one value.');
+      for(const [,t] of choices)if(t.kind==='part')anchor(node(t.value));
+      return {...a,choices};
+    }
     if (a.type === 'disclosure') {
       const n = node(a.target); anchor(n); return {...a, name: partName(n).slice(0,200)};
     }
@@ -56,12 +70,14 @@ export function prepareEvent(project, pageId, draft) {
     const group = classGroups(page).get(a.target.value) || [];
     return {...a,name:('.'+a.target.value).slice(0,200)};
   });
-  const row = newPageEvent(button.id,actions,partName(button).slice(0,200));
+  const row=newPageEvent(button?.id||'x',actions,partName(button).slice(0,200));
+  if(draft.when==='any')row.conds=[{type:'pressedAny',target:draft.any}];
+  if(draft.when==='app')row.conds=[{type:'appSends',target:draft.app,message:draft.message,...(draft.appName?{name:draft.appName}:{})}];
   if (draft.id) row.id = draft.id;
   const rows = page.events ||= [], at = rows.findIndex(r => r.id === row.id);
   if (at < 0) rows.push(row); else rows[at] = row;
   readPageEvents(rows);
   const checked = resolvePageEvents(next,page).find(r => r.row.id === row.id);
   if (checked.errors.length) throw new Error(checked.errors.join(' '));
-  return {page,row,button:button.id,insertion,names};
+  return {page,row,button:button?.id,insertion,names};
 }

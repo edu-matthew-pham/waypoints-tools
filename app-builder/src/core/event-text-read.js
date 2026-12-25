@@ -343,6 +343,8 @@ function oldValueForms(src, ctx) {
 // ---- pass 1: the app, its screens, objects and functions ----
 
 const KIND_WORDS = Object.values(COMPONENTS).map((c) => [c.label.toLowerCase(), c.id]).sort((a, b) => b[0].length - a[0].length);
+import { messageNames } from "./embed-bridge.js";
+
 const SETTINGS = { size: 'device', theme: 'theme', camera: 'allowCamera', mic: 'allowMic', youtube: 'allowYoutube', 'any embed': 'allowAnyEmbed' };
 const yes = (v) => /^(yes|on|true)$/i.test(v.trim());
 
@@ -361,6 +363,15 @@ function readAppLine(project, l, res) {
   const t = l.text.trim().replace(/^-\s*/, '');
   const err = (message) => res.errors.push({ line: l.n, text: l.text, message });
   let m;
+  if (/^web page:\s*on$/i.test(t)) { project.webPage ||= {sends:"",listens:"",choices:{}}; return; }
+  if ((m = t.match(/^(sends to the page|gets from the page):\s*param\s+([A-Za-z][\w]{0,31})(?:\s*\((.*)\))?$/i))) {
+    const w=project.webPage ||= {sends:"",listens:"",choices:{}};
+    const key=m[1].toLowerCase().startsWith("sends")?"sends":"listens";
+    if (!messageNames(m[2]).length) return err("Choose a valid param name.");
+    w[key]=[w[key],m[2]].filter(Boolean).join(", ");
+    if (m[3]) w.choices[m[2]]=splitTop(m[3],",").map(x=>unquote(x.trim()));
+    return;
+  }
   if ((m = t.match(/^extension\s+([A-Za-z_][\w-]*)$/i))) {
     const id = m[1].toLowerCase();
     if (!(id in EXTENSIONS)) return err(`Unknown extension "${m[1]}". Available: ${Object.keys(EXTENSIONS).join(', ')}`);

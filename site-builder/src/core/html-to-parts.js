@@ -176,6 +176,8 @@ function sliceLines(lines, fromLine, toLineExclusive) {
   return lines.slice(from, to).join('\n').trim();
 }
 
+export const generatedAppId = (id, slug) => id.startsWith('app-' + slug) && /^(-\d+)?$/.test(id.slice(4 + slug.length));
+
 export function htmlToParts(html, project = {}, parse, localCss = false) {
   const source = String(html ?? '').replace(/\r\n?/g, '\n');
   const lines = source.split('\n');
@@ -520,10 +522,12 @@ export function htmlToParts(html, project = {}, parse, localCss = false) {
     }
 
     // Embedded App: iframe.app-frame
-    if (tag === 'iframe' && onlyAttrs(el, ['class', 'src', 'title'])) {
+    if (tag === 'iframe' && onlyAttrs(el, ['class', 'src', 'title','id'])) {
       if (!el.hasAttribute('src') || !el.hasAttribute('title') || el.childNodes.length || !canPlace('app')) return null;
       const app = (project.apps || []).find((a) => appPath(a.slug) === el.getAttribute('src'));
       if (!app) return null;
+      // Behaviour gives an app this id, and makes it again when it's needed. One somebody typed has to stay in the HTML
+      if (el.hasAttribute('id') && !generatedAppId(el.getAttribute('id'), app.slug)) return null;
       const wantClass = ['app-frame', ...(app.device === 'wide' ? ['app-frame-wide'] : app.device === 'phone' ? ['app-frame-phone'] : [])];
       const got = classList(el.getAttribute('class'));
       if (got.length !== wantClass.length || !wantClass.every((c) => got.includes(c))) return null;

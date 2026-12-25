@@ -5,10 +5,10 @@ import { fileURLToPath } from 'node:url';
 
 const path = (p) => fileURLToPath(new URL(p, import.meta.url));
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
-const BARS = { 2: 108, 3: 108, 5: 63 }; // the mock-up's own bars, so the tool under them is the size it says
+const BARS = { 2: 108, 3: 108, 5: 63, 7: 63, 8: 63 }; // the mock-up's own bars, so the tool under them is the size it says
 const problems = [], check = (what, ok) => { if (!ok) problems.push(what); };
 async function on(moment, width, height, fn) {
-  const page = await browser.newPage({ viewport: { width, height: height + (BARS[moment] || 140) }, deviceScaleFactor: moment === 3 ? 1 : 2 }); // at 2, a headless browser draws Preview's sandboxed app at half size
+  const page = await browser.newPage({ viewport: { width, height: height + (BARS[moment] || 140) }, deviceScaleFactor: [3, 8].includes(moment) ? 1 : 2 }); // at 2, a headless browser draws Preview's sandboxed app at half size
   page.on('pageerror', (e) => problems.push(`${moment}: ${e.message}`));
   await page.goto(new URL('index.html#' + moment, import.meta.url).href);
   await page.waitForTimeout(2500);
@@ -20,7 +20,60 @@ const site = (page) => page.frameLocator('iframe[title="The finished page"]'), b
 const open = (f, name) => f.getByRole('button', { name: 'Full screen: ' + name, exact: true }).click();
 const size = (page, id) => page.click(`[data-choice=${id}]`);
 
+const words = (page) => page.locator('body').innerText();
 await Promise.all([
+  on(6, 1400, 768, async (page, shot) => {
+    const f = site(page), piano = f.frameLocator('iframe'), letter = (c) => f.getByRole('button', { name: c, exact: true }).first(), marked = () => f.locator('.chosen').count();
+    await piano.getByRole('button', { name: 'F', exact: true }).click(); await page.waitForTimeout(300); check('the piano lights its tip and words', await marked() === 7); await shot('6-from-the-piano');
+    await letter('G').click(); await page.waitForTimeout(300); check('a letter reaches the piano', await piano.getByText('G major', { exact: false }).count() === 1); check('and marks the page', await marked() === 5);
+    await shot('6-from-the-page'); await size(page, 'phone'); await letter('G').click(); await shot('6-from-the-page-phone');
+  }),
+  on(7, 1366, 768, async (page, shot) => {
+    const f = app(page); await f.locator('[data-ab="web-page:listens:1"]').scrollIntoViewIfNeeded(); await shot('7-setting', true);
+    await f.getByRole('tab', { name: /Events/ }).click(); await shot('7-events', true); await f.locator('.view-events [data-ab="item:sendToEmbed"]').first().click(); await shot('7-send', true); await f.locator('[data-ab=names-more]').click(); check('every name is still there', await f.locator('[data-ab^="name:"]:visible').count() === 28); await page.keyboard.press('Escape'); await f.getByRole('tab', { name: /Run/ }).click(); await page.waitForTimeout(400);
+    await f.locator('.view-run [data-ab="widget:FBtn"] button').click(); await page.waitForTimeout(200); check('Run shows what the app sent', /The app sent param chordChosen, value F/.test(await f.locator('.wp-log').innerText()));
+    await f.locator('[data-ab="page-send:showChord:G"]').click(); await shot('7-run', true); check('Run can send as the page', /G major/.test(await words(f)));
+  }),
+  ...[[1366, 768, ''], [1180, 820, '-tablet']].map(([w, h, end]) => on(8, w, h, async (page, shot) => {
+    const f = builder(page), status = () => f.locator('.behaviour-status').innerText(); await page.waitForTimeout(2500);
+    await f.frameLocator('.live-app-frame').getByRole('button', { name: 'C', exact: true }).click(); await page.waitForTimeout(300); check('Behaviour hears the app', /Added class chosen for C: 13 parts/.test(await status())); await shot('8-events' + end, true);
+    await f.locator('.behaviour-trigger').first().click(); await shot('8-app-sends' + end, true); await f.locator('[data-do=save-event]').click(); check('it saves', await f.locator('.behaviour-dialog').count() === 0);
+    // What a class touches
+    await page.waitForTimeout(2500); await f.frameLocator('.live-app-frame').getByRole('button', { name: 'C', exact: true }).click();
+    await f.locator('[data-class=chosen]').click(); await page.waitForTimeout(600); const boxes = (k) => f.locator('.class-outlines .' + k).count();
+    check('the class view outlines the parts with it', await boxes('has') === 13 && await boxes('could') > 0); check('and lists its events', /Event 1 sets its background, and matches it/.test(await f.locator('.class-card').innerText())); await shot('8-class' + end, true);
+    await f.frameLocator('.live-app-frame').getByRole('button', { name: 'F', exact: true }).click(); await page.waitForTimeout(700); check('the outlines follow a run', await boxes('has') === 7);
+    await f.locator('[data-class=chosen]').click(); check('pressing it again closes it', await f.locator('.class-card').count() === 0); await page.waitForTimeout(500);
+    await f.locator('.behaviour-action').nth(1).focus(); check('an action outlines its targets', await boxes('has') === 7 && await boxes('could') > 0);
+    // The class's look, from the same window: change the rule that's there, and save it with the event
+    await f.locator('.behaviour-trigger').first().click(); const gold = f.locator('input[aria-label="background of class chosen"]'); await gold.fill('khaki'); await f.getByRole('button', { name: '+ font-weight' }).click(); await f.locator('[data-do=save-event]').click(); await page.waitForTimeout(2500);
+    await f.frameLocator('.live-app-frame').getByRole('button', { name: 'C', exact: true }).click(); await page.waitForTimeout(300);
+    const looks = (await Promise.all(page.frames().map((x) => x.locator('.chosen').evaluateAll((all) => all.map((e) => getComputedStyle(e).backgroundColor + ' ' + getComputedStyle(e).borderRadius))))).flat();
+    check('the table changes how the class looks, and keeps the rest', looks.length === 13 && looks.every((x) => x === 'rgb(255, 215, 0) 6px')); await shot('8-look' + end, true);
+    check('the list says what the look sets', /background, outline, border-radius, font-weight/.test(await f.locator('.behaviour-action').nth(1).innerText()));
+    await f.locator('.behaviour-trigger').nth(1).click(); await shot('8-buttons' + end, true); await f.locator('[data-do=save-event]').click();
+    // Set class style: a colour for each chord, then a value that isn't a colour, then back to the start
+    const press = async (c) => { await f.frameLocator('.live-app-frame').getByRole('button', { name: c, exact: true }).click(); await page.waitForTimeout(300); }, colours = async () => [...new Set((await Promise.all(page.frames().map((x) => x.locator('.chosen').evaluateAll((all) => all.map((e) => getComputedStyle(e).backgroundColor))))).flat())].join();
+    await page.waitForTimeout(2500); for (const [c, rgb] of [['F', 'rgb(144, 238, 144)'], ['G', 'rgb(173, 216, 230)'], ['C', 'rgb(255, 215, 0)']]) { await press(c); check('the event sets the colour for ' + c, await colours() === rgb); }
+    await f.locator('.behaviour-action').first().click(); await f.locator('.behaviour-edit-action h4').last().evaluate((e) => e.scrollIntoView({ block: 'center' })); await shot('8-style' + end, true); await f.locator('select[aria-label="Value"]').selectOption({ label: 'What the app sent' }); await f.locator('[data-do=save-event]').click(); await page.waitForTimeout(2500);
+    await press('F'); check('a value that isn’t a colour changes nothing', /F isn’t right for background, so nothing changed/.test(await status()) && await colours() === 'rgb(240, 230, 140)');
+    // Make the same event again from nothing
+    await f.locator('.behaviour-row').first().getByRole('button', { name: /options/ }).click(); page.once('dialog', (d) => d.accept()); await f.getByRole('button', { name: 'Remove event' }).first().click();
+    await f.locator('[data-do=add-event]').click(); await f.locator('select[aria-label="When"]').selectOption({ label: 'Piano chord finder sends param chordChosen' }); await f.locator('[data-do=save-event]').click(); await page.waitForTimeout(2500);
+    await f.frameLocator('.live-app-frame').getByRole('button', { name: 'F', exact: true }).click(); await page.waitForTimeout(300); check('an event made here works', /Added class chosen for F: 7 parts/.test(await status()));
+    // A Clear button: its word matches nothing, so nothing stays marked. Then a second event that wants the same class
+    const pick = (label, option) => f.locator(`.behaviour-dialog select[aria-label="${label}"]`).selectOption({ label: option }), add = async (word) => { await f.locator('[data-do=add-event]').click(); await f.locator('input[aria-label="Button label"]').fill(word); await pick('Action', 'Add class'); };
+    await add('Clear'); await pick('Action', 'Match class'); await shot('8-match' + end, true); await f.locator('[data-do=save-event]').click(); check('a Clear event saves', await f.locator('.behaviour-dialog').count() === 0); await page.waitForTimeout(2500);
+    await f.frameLocator('.live-app-frame').getByRole('button', { name: 'F', exact: true }).click(); await page.waitForTimeout(300);
+    const clear = page.frames().map((x) => x.getByRole('button', { name: 'Clear', exact: true })); for (const c of clear) if (await c.count()) { await c.first().click(); break; }
+    await page.waitForTimeout(300); check('any other value clears the mark', /Nothing matches Clear: class chosen is off/.test(await status()));
+    const marked = await Promise.all(page.frames().map((x) => x.locator('.chosen').count())); check('nothing is still marked', marked.every((n) => n === 0));
+    // Two buttons can each set the same look. The last one pressed wins
+    for (const [word, css] of [['Blue', 'skyblue'], ['Pink', 'pink']]) { await add(word); await pick('Action', 'Set class style'); await f.locator('input[aria-label="Change it to"]').fill(css); await f.locator('[data-do=save-event]').click(); check(word + ' saves', await f.locator('.behaviour-dialog').count() === 0); }
+    await page.waitForTimeout(2500); for (const [word, css] of [['Blue', 'skyblue'], ['Pink', 'pink'], ['Blue', 'skyblue']]) { for (const x of page.frames()) { const b = x.getByRole('button', { name: word, exact: true }); if (await b.count()) { await b.first().click(); break; } } await page.waitForTimeout(200); check(word + ' sets the look', new RegExp('Set class chosen background to ' + css).test(await status())); }
+    await add('Flip'); await f.locator('input[aria-label="State class"]').fill('chosen'); await pick('Action', 'Toggle class'); await f.locator('select[aria-label="Target class"]').selectOption('chord-c-use'); await f.locator('[data-do=save-event]').click();
+    check('two events can’t fight over a class', /Another event controls the same button or state/.test(await f.locator('.behaviour-dialog').innerText())); await f.locator('.behaviour-dialog').getByRole('button', { name: 'Cancel' }).click();
+  })),
   on(1, 1400, 768, async (page, shot) => { await shot('1-now'); await size(page, 'fitted'); await page.waitForTimeout(1000); await shot('1-fitted'); await size(page, 'phone'); await shot('1-fitted-phone'); }),
   on(4, 1400, 820, async (page, shot) => {
     const f = site(page), full = () => f.locator('.fills-screen').count(), G = f.frameLocator('iframe').getByText('G', { exact: true }).first(), top = () => f.locator('html').evaluate((e) => e.scrollTop);

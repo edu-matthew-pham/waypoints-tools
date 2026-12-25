@@ -19,7 +19,7 @@ const unb64url = (s) => {
   const clean = String(s ?? '').replace(/-/g, '+').replace(/_/g, '/');
   if (!clean || /[^A-Za-z0-9+/=]/.test(clean)) throw new Error('This link isn’t a shared site.');
   const pad = clean.length % 4 ? '='.repeat(4 - (clean.length % 4)) : '';
-  return Uint8Array.from(atob(clean + pad), (c) => c.charCodeAt(0));
+  try { return Uint8Array.from(atob(clean + pad), (c) => c.charCodeAt(0)); } catch { throw new Error("This link couldn’t be read. It may have been cut short."); }
 };
 async function pipe(bytes, stream) {
   return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
@@ -64,7 +64,8 @@ export async function decodeSite(text) {
   const raw = String(text ?? '');
   const kind = raw.slice(0, 2), data = raw.slice(2);
   if (kind !== 'z.' && kind !== 'j.') throw new Error('This link isn’t a shared site.');
-  let bytes = unb64url(data);
+  let bytes;
+  bytes = unb64url(data);
   if (kind === 'z.') {
     if (typeof DecompressionStream !== 'function') throw new Error('This browser can’t open shared sites.');
     try { bytes = await pipe(bytes, new DecompressionStream('deflate-raw')); }

@@ -50,7 +50,7 @@ test('Behaviour workspace creates, tries, cancels and repairs the two events',as
     assert.equal(await f.locator('#club-links').isVisible(),false);
     await p.locator('[data-do=add-event]').click();
     await p.getByLabel('Button label',{exact:true}).fill('Highlight beginner clubs');
-    await p.getByLabel('Action',{exact:true}).selectOption('changeClass');
+    await p.getByLabel('Action',{exact:true}).selectOption('toggle');
     await p.getByLabel('State class',{exact:true}).fill('highlight');
     await p.getByLabel('Target class',{exact:true}).selectOption('beginner');
     await p.locator('[data-do=save-event]').click();

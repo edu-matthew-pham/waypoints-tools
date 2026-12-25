@@ -9,7 +9,7 @@ A tool for making small websites from parts, where the HTML and CSS are always i
 Builder's sister tool: App Builder is for input, logic and data; Site Builder is for structure, pages and design. Beginners come
 first. Later it should also suit experienced developers who want a quick prototype.
 
-- **Release:** 0.51.0 (Behaviour), https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
+- **Release:** 0.52.0 (messages between an app and its page), https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
 - **How it works:** `README.md`. **What each version added:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/site-builder/`. How to write one: `roadmap/site-builder-lessons.md` there.
 
@@ -49,7 +49,7 @@ the project (JSON) ── src/core/tree.js, types.js
 - **Uploads live in IndexedDB** (`src/media.js` and `../shared/media-store.js`); the project holds only references.
 - **Shared with App Builder:** `../shared/` has the zip writer and the lesson reader. **Changing them changes App Builder too,** so run its tests
   and rebuild both. (App Builder still has its own media store.)
-- **Saved files are version 15.** Older files must still open. Older copies of the tool can't open newer files, so raise the number only when needed.
+- **Saved files are version 16.** Older files must still open. Older copies of the tool can't open newer files, so raise the number only when needed.
 
 **Lessons beside the tool:** `lesson-link.js` (which lesson) → `../shared/lesson.js` (reads the file) → `lesson-steps.js` (the steps done here) →
 `ui/lesson-card.js` (the panel). Ticks are in `core/lesson-checks.js`; guiding is in `core/lesson-guide.js` and `ui/guide.js`.
@@ -153,7 +153,7 @@ The copies in `tests/lessons/` mean the tests don't need the internet. `type-you
 **Keep the handoff true:** update this file and the plan you worked on in the same branch as the change.
 
 ## Where it's up to
-- **Behaviour (0.51.0):** Options → Show Behaviour in Layout and Everything. `core/behaviour.js` validates stable page-local keys and checked ids/classes; `core/behaviour-draft.js` prepares atomic changes; `ui/behaviour.js` edits rows; `behaviour-runtime.js` dispatches through the shared engine and `behaviour-dom.js` is the identical export binding. Existing events remain editable at lower sets. Broken rows keep their names for repair; save remains available, sharing/export is blocked. Typed HTML, shared parts, apps and arbitrary selectors aren't targets. No page script execution in Preview. `plans/events-plan.md` has the tests and remaining limits.
+- **Behaviour (0.51.0):** Options → Show Behaviour in Layout and Everything. `core/behaviour.js` validates stable page-local keys and checked ids/classes; `core/behaviour-draft.js` prepares atomic changes; `ui/behaviour.js` edits rows; `behaviour-runtime.js` dispatches through the shared engine and `behaviour-dom.js` is the identical export binding. Existing events remain editable at lower sets. Broken rows keep their names for repair; save remains available, sharing/export is blocked. Typed HTML, shared parts and arbitrary selectors aren't targets. No page script execution in Preview. `plans/events-plan.md` has the tests and remaining limits.
 - **Custom CSS in Create with text / AI (0.50.0):** `core/site-text-read.js` extracts indented CSS before parts; `core/site-text.js` writes it without changing the saved format (v14). `core/ai-prompt.js` and `core/site-app-ai.js` keep the off-prompt identical; `ui/ai-window.js` reviews the safe sources before making a site. Three fresh standalone replies are kept under `tests/evals/site-css-ai/` at the repo root. See the custom CSS plan for the checks and remaining limits.
 - **Tutorials `main`:** Lessons 1 to 4. All four open in 0.31.0 with their steps showing. **Published:** only Lesson 1, in an earlier version without its guide.
 - **Next is a full publish** of the tutorials site, with these lessons and App Builder 2.8.8. **Ask Matthew before any full publish.**

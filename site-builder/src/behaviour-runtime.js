@@ -5,7 +5,7 @@ import { SITE_CATALOG } from './core/behaviour.js';
 import { behaviourDescription } from './core/behaviour-script.js';
 import { bindPageBehaviour } from './behaviour-dom.js';
 
-export function runPageBehaviour(doc, project, page, onChange) {
+export function runPageBehaviour(doc, project, page, onChange, options) {
   const rows = behaviourDescription(project, page);
   let binding, active = null;
   const catalog = { conditions: SITE_CATALOG.conditions, actions: Object.fromEntries(
@@ -13,10 +13,10 @@ export function runPageBehaviour(doc, project, page, onChange) {
   ) };
   const objects = rows.map(row => ({ name: row.id, kind: 'button', instances: [{ id: row.id }] }));
   const events = rows.map(row => ({ id: row.id, else: false, children: [], conds: [{ type: 'pressed', target: row.id }],
-    actions: row.actions.map((a, index) => ({ type: a.type, index })) }));
+    actions: row.actions.map((a, index) => ({ type: a.type === "match" ? "changeClass" : a.type, index })) }));
   const runtime = new EventRuntime({ variables: [], screens: [{ id: page.id, name: page.name, objects, events }] },
     { catalog, hooks: { onEventRan: id => { active = id; } } });
   runtime.start(page.id);
-  binding = bindPageBehaviour(doc, rows, id => { active = null; runtime.click(id); }, onChange);
+  binding = bindPageBehaviour(doc, rows, id => { active = null; runtime.click(id); }, onChange, options);
   return binding;
 }

@@ -138,7 +138,7 @@ export function renderPreview() {
     const ph = html.createElement('div');
     ph.className = el.className + ' app-placeholder';
     if (el.hasAttribute('style')) ph.setAttribute('style', el.getAttribute('style'));
-    ph.dataset.appSlug = slug;
+    ph.dataset.appSlug = slug; if(el.id) ph.id=el.id;
     ph.textContent = app ? `${app.name} — App Builder app (press Preview to try it)` : 'App Builder app';
     el.replaceWith(ph);
   }
@@ -190,10 +190,10 @@ export function renderPreview() {
   match(doc.body.children, page().children);
   if (!using()) {
     for (const { node } of walk(page())) if (node.type === 'actionButton') {
-      const el = byId.get(node.id); if (el) el.hidden = false;
+      const el = byId.get(node.id); if (el) {el.hidden = false;el.disabled=false;}
     }
   } else if (page().events?.length) {
-    behaviourRun = runPageBehaviour(doc, state.project, page(), result => { fit(); behaviourListener(result); });
+    behaviourRun = runPageBehaviour(doc, state.project, page(), result => { fit(); behaviourListener(result); }, { host:window, windowOf:el=>mountedApps.find(m=>m.el===el)?.player?.contentWindow, frameOf:el=>mountedApps.find(m=>m.el===el)?.player });
   }
   drawWords(edit?.id, true);
   empty.hidden = page().children.some((n) => !isShared(n)) || isWritten(page()) || state.view !== 'edit';
@@ -232,7 +232,7 @@ export function renderPreview() {
   } : null;
   doc.onkeydown = native ? e => { if (!e.defaultPrevented && !e.isComposing) passOn(e); } : null;
   for (const details of doc.querySelectorAll('details')) details.addEventListener('toggle', () => { if (details.isConnected) fit(); });
-  howTo.textContent = targetPicker ? 'Pick a part on the page, or use the list.' : state.view === 'behaviour' ? 'Press an Action button to try it.' : alone ? 'As a visitor sees it: links and forms work. Escape goes back.' : using() ? 'Click a link or fill in a form to try it.' : 'Double-click to type. Drag to move. Shift changes where it lands.';
+  howTo.textContent = targetPicker ? 'Pick a part on the page, or use the list.' : state.view === 'behaviour' ? 'Press an Action button, or use an app, to try it.' : alone ? 'As a visitor sees it: links and forms work. Escape goes back.' : using() ? 'Click a link or fill in a form to try it.' : 'Double-click to type. Drag to move. Shift changes where it lands.';
   howTo.title = howTo.textContent;
   renderTabs();
   if (showingPage !== page().id) { showingPage = page().id; endEdit(false); scroller.scrollTop = 0; }

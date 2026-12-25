@@ -24,6 +24,7 @@ import { positionChecks, clearPositionChecks } from '../core/count-from-0.js';
 import { COMPONENTS } from '../core/components.js';
 import { canUse } from '../edu/features.js';
 import { h } from './dom.js';
+import { blockLabel } from './web-page-settings.js';
 import { modal, openChooser, openItemDialog } from './sheet-dialogs.js';
 import { openMenu } from './menu.js';
 import { alwaysHint, nestHint } from '../core/sheet-hints.js';
@@ -322,7 +323,7 @@ export class EventSheet extends HTMLElement {
       el.append(h('span', {}, `Unknown ${kind === 'cond' ? 'condition' : 'action'}: ${item.type}`));
     } else {
       if (entry.trigger) el.append(h('span', { class: 'bolt', title: 'Trigger: runs the moment this happens' }, '⚡'));
-      for (const part of entry.label.split(/(\{\w+\})/)) {
+      for (const part of blockLabel(entry, item).split(/(\{\w+\})/)) {
         const m = part.match(/^\{(\w+)\}$/);
         if (!m) { if (part) el.append(h('span', { class: 'lbl' }, part)); continue; }
         const prm = entry.params.find((p) => p.name === m[1]);
