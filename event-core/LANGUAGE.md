@@ -2,6 +2,8 @@
 
 **The standard App Builder and Site Builder both follow for events.** Built with Matthew's go-ahead, 26 Dec 2026. Read it before you add or change an event's words in either tool.
 
+**What we're aiming for: every line reads like plain English, and means exactly one thing.** It's a guide for choosing between two wordings, not a test that every line has to pass.
+
 **The rule that keeps it working: new wording goes in here first,** then in the dictionary, then in a tool. If a tool needs something the other already has, it uses the form here.
 
 | Part | What it does |
