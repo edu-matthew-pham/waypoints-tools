@@ -1,0 +1,868 @@
+{
+  "tool": "site-builder",
+  "version": 15,
+  "customCss": ".song-line { display: flex; flex-wrap: wrap; gap: .7rem; margin: .5rem 0; }\n.song-word { flex: 0 0 auto; min-width: 3rem; }\n.song-word p { margin: 0; }\n.song-word p:first-child { color: #6864a0; font-weight: 700; }\n.chord-card { border: 1px solid #ccd5e4; border-radius: 14px; }\n.highlight-g { background: #ffedb0; outline: 2px solid #b17a11; border-radius: 6px; }",
+  "name": "Learn Twinkle",
+  "look": {
+    "style": "clean",
+    "colours": "nord",
+    "own": {}
+  },
+  "pages": [
+    {
+      "id": "nss7gv3ut",
+      "name": "Home",
+      "file": "index.html",
+      "title": "Learn Twinkle in C",
+      "events": [
+        {
+          "id": "eyvz7a9",
+          "else": false,
+          "conds": [
+            {
+              "type": "pressed",
+              "target": "n1vtahcvf",
+              "name": "Highlight G in the verse"
+            }
+          ],
+          "actions": [
+            {
+              "type": "changeClass",
+              "target": {
+                "kind": "class",
+                "value": "chord-g-use"
+              },
+              "operation": "toggle",
+              "stateClass": "highlight-g",
+              "name": ".chord-g-use"
+            }
+          ],
+          "children": []
+        }
+      ],
+      "children": [
+        {
+          "id": "nxdr7z02u",
+          "type": "heading",
+          "props": {
+            "text": "Learn Twinkle, in C",
+            "level": "1",
+            "anchor": ""
+          }
+        },
+        {
+          "id": "nn08m9vgy",
+          "type": "paragraph",
+          "props": {
+            "text": "Practise three piano chords, then sing the verse. Select a chord in the piano to see and hear its three notes."
+          }
+        },
+        {
+          "id": "nqqhh5q6q",
+          "type": "app",
+          "props": {
+            "app": "piano-chord-finder",
+            "title": "Piano chord finder",
+            "inlineCss": "height: 480px;\naspect-ratio: auto;"
+          }
+        },
+        {
+          "id": "n1wziu96s",
+          "type": "cards",
+          "props": {
+            "anchor": ""
+          },
+          "children": [
+            {
+              "id": "nmncs4x1z",
+              "type": "card",
+              "props": {
+                "classes": [
+                  "chord-card"
+                ]
+              },
+              "children": [
+                {
+                  "id": "nkx7j22zm",
+                  "type": "heading",
+                  "props": {
+                    "text": "C major",
+                    "level": "2",
+                    "anchor": "chord-c"
+                  }
+                },
+                {
+                  "id": "n91cg2g01",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**C4 · E4 · G4**. Start on middle C and skip every other white key."
+                  }
+                }
+              ]
+            },
+            {
+              "id": "nt90oquy3",
+              "type": "card",
+              "props": {
+                "classes": [
+                  "chord-card"
+                ]
+              },
+              "children": [
+                {
+                  "id": "n22dxiy5b",
+                  "type": "heading",
+                  "props": {
+                    "text": "F major",
+                    "level": "2",
+                    "anchor": "chord-f"
+                  }
+                },
+                {
+                  "id": "nrujghpek",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**F4 · A4 · C5**. Move the same hand shape up to F."
+                  }
+                }
+              ]
+            },
+            {
+              "id": "notwjscbc",
+              "type": "card",
+              "props": {
+                "classes": [
+                  "chord-card"
+                ]
+              },
+              "children": [
+                {
+                  "id": "n5ypztifc",
+                  "type": "heading",
+                  "props": {
+                    "text": "G major",
+                    "level": "2",
+                    "anchor": "chord-g"
+                  }
+                },
+                {
+                  "id": "noq61bs88",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**G4 · B4 · D5**. Start one white key higher than F."
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "nvi5o79if",
+          "type": "heading",
+          "props": {
+            "text": "Sing and play",
+            "level": "2",
+            "anchor": ""
+          }
+        },
+        {
+          "id": "nyv7zrved",
+          "type": "paragraph",
+          "props": {
+            "text": "Change chords when you reach the letter above the words. Start slowly; use the piano above to check the shape."
+          }
+        },
+        {
+          "id": "n1vtahcvf",
+          "type": "actionButton",
+          "props": {
+            "text": "Highlight G in the verse",
+            "anchor": "highlight-g-in-the-verse"
+          }
+        },
+        {
+          "id": "n68vblnqa",
+          "type": "row",
+          "props": {
+            "align": "top",
+            "anchor": "",
+            "classes": [
+              "song-line"
+            ]
+          },
+          "children": [
+            {
+              "id": "n67k82mqy",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-c-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "nbus03zta",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**C**"
+                  }
+                },
+                {
+                  "id": "nkiqt3e4f",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "Twinkle, twinkle,"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "nmczhzt7v",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-f-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "nat50sbvj",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**F**"
+                  }
+                },
+                {
+                  "id": "n1nbt1j2d",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "little"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "nv4ofo6zq",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-c-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "nf9vsak0v",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**C**"
+                  }
+                },
+                {
+                  "id": "nrukplqd3",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "star,"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "nx6olyt7e",
+          "type": "row",
+          "props": {
+            "align": "top",
+            "anchor": "",
+            "classes": [
+              "song-line"
+            ]
+          },
+          "children": [
+            {
+              "id": "nmhyrx61q",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-f-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "nvsgxg70w",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**F**"
+                  }
+                },
+                {
+                  "id": "n61rtela3",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "How I"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "nzv9qwuym",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-c-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "nf9zvyk05",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**C**"
+                  }
+                },
+                {
+                  "id": "nat94d8n5",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "wonder"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "nxqny7itk",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-g-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "nlcz1b1z1",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**G**"
+                  }
+                },
+                {
+                  "id": "n3lxbmhei",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "what you"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ne5xehlm4",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-c-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "nt9m7fjr6",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**C**"
+                  }
+                },
+                {
+                  "id": "nz8y9b1lw",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "are!"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "nu5xij633",
+          "type": "row",
+          "props": {
+            "align": "top",
+            "anchor": "",
+            "classes": [
+              "song-line"
+            ]
+          },
+          "children": [
+            {
+              "id": "n4toks57j",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-c-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "nb8d7kqnh",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**C**"
+                  }
+                },
+                {
+                  "id": "nnj725k5b",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "Up a-"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "nukkha4ti",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-f-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "nh2s0bd4u",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**F**"
+                  }
+                },
+                {
+                  "id": "ntkslkhwc",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "bove the"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "nqozioxyt",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-c-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "nr9miiohn",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**C**"
+                  }
+                },
+                {
+                  "id": "n0zum9flm",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "world so"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "n16bkq9u2",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-g-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "nrxtjfefq",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**G**"
+                  }
+                },
+                {
+                  "id": "n1qxlc58l",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "high,"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ngyx7o4j0",
+          "type": "row",
+          "props": {
+            "align": "top",
+            "anchor": "",
+            "classes": [
+              "song-line"
+            ]
+          },
+          "children": [
+            {
+              "id": "n4elx0ndq",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-c-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "nkatw40l0",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**C**"
+                  }
+                },
+                {
+                  "id": "ntcjc3z33",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "Like a"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "nc67t0xyb",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-f-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "n36s1yht9",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**F**"
+                  }
+                },
+                {
+                  "id": "nm0hn8x7q",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "diamond"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "nkxvyn1f5",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-c-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "np2dvs7xt",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**C**"
+                  }
+                },
+                {
+                  "id": "ng6q3oxzs",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "in the"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "nx7k41wcq",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-g-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "nyw531cxb",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**G**"
+                  }
+                },
+                {
+                  "id": "nr7mph0h0",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "sky."
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "n9tfkdytp",
+          "type": "row",
+          "props": {
+            "align": "top",
+            "anchor": "",
+            "classes": [
+              "song-line"
+            ]
+          },
+          "children": [
+            {
+              "id": "nd3vnjzuu",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-c-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "n0fo8c30k",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**C**"
+                  }
+                },
+                {
+                  "id": "nmmh70xoq",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "Twinkle, twinkle,"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "npq5dgcec",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-f-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "n8iyff37z",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**F**"
+                  }
+                },
+                {
+                  "id": "nncc44gsw",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "little"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "n28o06quh",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-c-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "nigcil1wd",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**C**"
+                  }
+                },
+                {
+                  "id": "n2qy1zkbw",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "star,"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "n0wrtw20k",
+          "type": "row",
+          "props": {
+            "align": "top",
+            "anchor": "",
+            "classes": [
+              "song-line"
+            ]
+          },
+          "children": [
+            {
+              "id": "n5o0zy1jz",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-f-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "n2xvfx8b8",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**F**"
+                  }
+                },
+                {
+                  "id": "nm0ve6o0w",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "How I"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ny5k4l6xw",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-c-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "ng46e24vh",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**C**"
+                  }
+                },
+                {
+                  "id": "n2fc6j87s",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "wonder"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "nmi36ppxn",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-g-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "nyrng0gzm",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**G**"
+                  }
+                },
+                {
+                  "id": "nh9vgi8vc",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "what you"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ncjixwz7s",
+              "type": "column",
+              "props": {
+                "classes": [
+                  "song-word",
+                  "chord-c-use"
+                ]
+              },
+              "children": [
+                {
+                  "id": "nbgjc1y63",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "**C**"
+                  }
+                },
+                {
+                  "id": "n2i8jjwfq",
+                  "type": "paragraph",
+                  "props": {
+                    "text": "are!"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "nyjh4s0e6",
+          "type": "footer",
+          "props": {
+            "shared": "",
+            "anchor": ""
+          },
+          "children": [
+            {
+              "id": "nn0483vvh",
+              "type": "paragraph",
+              "props": {
+                "text": "Words: Jane Taylor, “The Star” (1806). Traditional French tune, “Ah! vous dirai-je, maman” (18th century). Simple practice chords, for review."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "apps": [
+    {
+      "slug": "piano-chord-finder",
+      "name": "Piano chord finder",
+      "device": "wide",
+      "data": "media:06865e19",
+      "size": 9286
+    }
+  ],
+  "mediaFiles": {
+    "media:06865e19": {
+      "file": "media/06865e19.json",
+      "type": "application/json"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1c2333; background: #cfd5e0; }
+#mock { height: 100%; display: flex; flex-direction: column; }
+#mock button { font: inherit; cursor: pointer; }
+.strip { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 6px 14px; background: #1c2333; color: #fff; font-size: 14px; }
+.strip strong { margin-right: 4px; }
+.strip button { padding: 3px 10px; border: 1px solid #5d6579; border-radius: 6px; background: transparent; color: #fff; }
+.strip button[aria-pressed=true] { background: #fff; color: #1c2333; }
+.tip { flex-basis: 100%; margin: 0; color: #dfe4ef; }
+.bar { flex: none; display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 8px 14px; background: #eef1f6; border-bottom: 1px solid #b9c1d0; font-size: 14px; }
+.bar[hidden] { display: none; }
+.group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.group span { margin-right: 4px; color: #4b5468; }
+.group button { padding: 3px 10px; border: 1px solid #aeb7c7; border-radius: 6px; background: #fff; color: #1c2333; }
+.group button[aria-pressed=true] { background: #2f5fd0; border-color: #2f5fd0; color: #fff; }
+button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 1px; }
+.host { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.host > iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+.host > iframe[hidden], .window[hidden] { display: none; }
+.window { position: absolute; top: 14px; left: 50%; transform-origin: top left; border-radius: 8px; box-shadow: 0 6px 30px rgba(20, 30, 60, .3); overflow: hidden; background: #fff; }
+.window iframe { display: block; width: 100%; height: 100%; border: 0; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: #4b5468; }

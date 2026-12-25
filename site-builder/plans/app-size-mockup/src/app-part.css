@@ -1,0 +1,16 @@
+
+/* Mock-up: Fit to what's in it */
+.fit-box { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.fit-box .small { margin: 4px 0 8px; font-size: 12.5px; line-height: 1.4; }
+.fit-tick { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.fit-line { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; pointer-events: none; border-top: 2px dashed #f59e0b; background: repeating-linear-gradient(135deg, rgba(120,130,150,.22) 0 8px, rgba(120,130,150,.1) 8px 16px); border-radius: 0 0 10px 10px; }
+.fit-line[hidden] { display: none; }
+.fit-line span { position: absolute; top: 6px; right: 10px; padding: 2px 8px; border-radius: 6px; background: #1c2333; color: #fff; font-size: 12.5px; }
+.fit-past { margin: 8px 0 0; padding: 7px 10px; border-radius: 8px; background: #fff7e6; color: #6b4300; border: 1px solid #f0c36d; font-size: 13px; }
+/* On a page: no gaps or frame round it, and the line under it shrinks with it */
+.play-stage.play-fit { box-sizing: border-box; padding: 0; overflow: hidden; }
+.play-fit .stage, .play-fit .stage.kb-focus { border: 0; border-radius: 0; box-shadow: none; outline: none; }
+.play-fit .stage:focus-visible { outline: 2px solid #8fb1ff; outline-offset: -2px; }
+.play-fit .app-credits, .play-fit .kb-hint { height: calc(26px * var(--scale, 1)); margin: 0; font-size: max(7px, calc(13px * var(--scale, 1))); line-height: calc(26px * var(--scale, 1)); white-space: nowrap; color: #7f8aa0; text-align: center; }
+.play-fit .stage-host { flex: none; height: auto !important; }
+.play-fit .ab-dlg-wrap { overflow: auto; }

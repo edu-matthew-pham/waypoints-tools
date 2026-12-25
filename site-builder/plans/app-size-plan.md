@@ -3,7 +3,7 @@
 > An app takes the room it needs on the page, and any section worth concentrating on can fill the screen.
 
 ## Where it's up to
-**25 Dec 2026** · Direction agreed. The mock-up is **started**, on the branch `app-size-mockup`. **No build is approved.** This replaces the "Bigger apps in a page" plan of 23 Dec, and keeps what was agreed there.
+**25 Dec 2026** · Direction agreed. The mock-up is ready, on the branch `app-size-mockup`. **Waiting for Matthew:** try the mock-up, and choose how new apps should start. **No build is approved,** and the build brief comes after he's happy. This replaces the "Bigger apps in a page" plan of 23 Dec, and keeps what was agreed there.
 
 **Agreed (Matthew)**
 - Keep a clean split: Site Builder makes pages, App Builder makes things that work, and an embedded app joins them.
@@ -23,6 +23,59 @@ empty area, with a second scrollbar beside it. A wide app can't be shorter than 
 | **3. Full screen on a section** | A button on an app, or on any section where the maker turns it on, such as a song's words | Site Builder |
 
 Part 1 comes first, as it's what makes the page look wrong now.
+
+## The mock-up
+Download [index.html](app-size-mockup/index.html) and open it. It's the real App Builder 2.11.0 and Site Builder 0.51.0 with these settings put in, plus finished pages made by the same code. It keeps nothing.
+
+| Moment | Pictures |
+|---|---|
+| 1. Before and after | [Now](app-size-mockup/1-now.jpg) · [Fitted](app-size-mockup/1-fitted.jpg) · [On a phone](app-size-mockup/1-fitted-phone.jpg) |
+| 2. Turn on the fit | [Piano](app-size-mockup/2-fit.jpg) · [Three screens](app-size-mockup/2-three-screens.jpg) · [Something moved past the bottom](app-size-mockup/2-past-the-bottom.jpg) · [Tablet](app-size-mockup/2-fit-tablet.jpg) |
+| 3. Choose a size | [The setting](app-size-mockup/3-setting.jpg) · [Wide](app-size-mockup/3-wide.jpg) · [Whole page's setting](app-size-mockup/3-whole-page-setting.jpg) · [Whole page](app-size-mockup/3-whole-page.jpg) |
+| 4. Full screen | Piano: [computer](app-size-mockup/4-piano.jpg) · [tablet](app-size-mockup/4-piano-tablet.jpg) · [phone](app-size-mockup/4-piano-phone.jpg) · [phone sideways](app-size-mockup/4-piano-phone-sideways.jpg). Verse: [computer](app-size-mockup/4-verse.jpg) · [tablet](app-size-mockup/4-verse-tablet.jpg) |
+| 5. Turn on full screen | [The setting](app-size-mockup/5-setting.jpg) · [Preview](app-size-mockup/5-preview.jpg) · Tablet: [setting](app-size-mockup/5-setting-tablet.jpg) · [Preview](app-size-mockup/5-preview-tablet.jpg) |
+
+Its code is in `app-size-mockup/src/`, joined to copies of the real tools by `build.mjs`. `shots.mjs` takes the pictures and checks Escape, focus, coming back to the same place, and that nothing in the verse is cut off.
+
+## What the mock-up suggests
+All of this is *suggested*, not agreed.
+
+**Fitting an app (App Builder)**
+- **One tick, "Fit to what's in it",** under Page height. The height is where the lowest object ends, plus some space (16 to start). On Design a line shows where the app ends, and people can still drag below it: the line follows.
+- **Hidden objects count,** as an event may show them later.
+- **Something an event moves below the bottom is cut off,** as it is now. Run says so, and **Space at the bottom** gives it room. *Turned down:* growing while it runs, as the page underneath would jump.
+- **Several screens share one height,** the tallest one's, for the same reason. A screen with its own Page height still scrolls, as now.
+- **It's the smallest change:** Design keeps its full size, and only the player uses the fitted one. Nothing saved in an app changes unless the tick is on.
+- **The sound credits need a line too.** They're counted in the height and shrink with the app.
+
+**Size on the page (Site Builder)**
+- The page gets the app's shape as an ordinary rule in `style.css`, so sizes need no script.
+- **Wide** goes past the text, up to 90rem. It's the one that suits Learn Twinkle.
+- **Whole page** fills the window under the navbar, edge to edge. It hides and moves nothing: parts above are scrolled past, and Settings offers **Move it to the top**. For a short, wide app like the piano it's hardly bigger than Wide. It should suit squarer apps, which I haven't tried.
+- An app inside a column or a section has no choice of size: it takes the width it's given.
+- An app that isn't fitted yet gets a note saying how much empty space it has, and how to take it out.
+
+**Full screen**
+- **An app grows until its width or height fits,** and keeps its layout.
+- **A section's words grow, up to three times, in one column or two,** whichever makes them bigger. Learn Twinkle's verse is 2.4 times bigger at 1366 × 768, in two columns. Lyric lines don't break to get there. If it doesn't fit even at its own size, it stays that size and scrolls.
+- **Turning pages can wait.** Learn Twinkle fits on every size tried, including a phone sideways.
+- **Escape** closes full screen first, then leaves Preview. It works from inside the app too.
+- **The button** says **Full screen**, then **Exit full screen**, as in App Builder and the coach. It's above an app, so it never covers a key, and beside a section's heading.
+- **Focus** stays on the button, and returns to it from inside the app. The page behind can't be tabbed to. A screen reader is told it's a dialog, with the app's title or the section's heading as its name.
+- **It needs a small script,** `js/full-screen.js`, added only when it's used. The button is hidden in the HTML until the script loads, so without it there's no dead button and the page still works.
+- **It fills the window with CSS,** as the coach does, so it needs no permission and works on an iPhone. The app isn't moved in the page, so it carries on where it was.
+- **On a phone held upright** the piano can't get much bigger, so it says "Turn your phone sideways to make it bigger."
+- The mock-up has it on apps and Text sections. Card rows, galleries, tables and rows would need a box round them, as an app has.
+
+**The rest**
+- **Open the app by itself:** not needed. Full screen does the same job on a phone. The app's own page is still in the export for anyone who wants to link to it.
+- **Shared links:** a site with an app can't be shared by link today, and that stays. Full screen on a section would work in one.
+- **Replace** reads the new app's height. The size and the full screen tick belong to the page, so they stay.
+- **Older sites** have none of these settings. With nothing turned on, the HTML and CSS for Learn Twinkle came out exactly the same as the real tool's.
+- **Behaviour** could later have an action, "Open full screen", that presses the same button.
+- **New apps: Matthew's choice.** *Suggested:* off, as an app that runs by itself wants the whole screen and lessons use today's sizes. On for apps made with a page in Site Builder's **Create with text / AI**.
+
+**Not tried:** Safari, a real iPad or phone, a screen reader, and sound. A message or question box inside a very short app on a phone may not fit, so the build has to handle that.
 
 ## Brief for the mock-up (orchestrator, 25 Dec 2026)
 **For** Claude, in a new chat. **Make** a clickable mock-up Matthew can judge, using Learn Twinkle as the example. The files are on the branch `learn-a-song`. Don't change `src/`.

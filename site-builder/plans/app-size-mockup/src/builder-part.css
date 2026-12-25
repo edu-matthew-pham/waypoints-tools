@@ -1,0 +1,12 @@
+
+/* Mock-up: size on the page */
+.as-sizes .as-sketch { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 44px; height: 32px; padding: 3px 0; border: 1px solid var(--line); border-radius: 4px; background: #fff; overflow: hidden; box-sizing: border-box; }
+.as-sketch i { width: 22px; height: 3px; background: #c4cad6; border-radius: 1px; }
+.as-sketch b { width: 22px; height: 10px; background: var(--accent); border-radius: 1px; }
+.as-wide b { width: 38px; }
+.as-whole { padding: 0; }
+.as-whole i:first-child { width: 100%; background: #c4cad6; }
+.as-whole b { width: 100%; flex: 1; border-radius: 0; }
+.as-whole i:last-child { display: none; }
+.as-spare { padding: 8px 10px; border: 1px solid #f0c36d; border-radius: 8px; background: #fff7e6; color: #6b4300; }
+.as-sizes label > span { display: flex; gap: 10px; align-items: center; padding: 6px 8px; }
