@@ -27,7 +27,7 @@ empty area, with a second scrollbar beside it. A wide app can't be shorter than 
 | **2. Size on the page** | **Normal**, **Wide** (past the text column) or **Whole page** (the main thing on the page, with the navbar still above it) | Site Builder |
 | **3. Full screen on a section** | A button on an app, or on any section where the maker turns it on, such as a song's words | Site Builder |
 
-Part 1 comes first, as it's what makes the page look wrong now.
+Of these, part 1 comes first, as it's what makes the page look wrong now. Messages come before all three (see Build order).
 
 ## Messages
 An app says what it **sends** and what it **listens for**. The page's Behaviour does the rest. In Learn Twinkle:
