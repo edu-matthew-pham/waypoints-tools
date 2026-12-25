@@ -3,6 +3,15 @@
 > An app takes the room it needs on the page, and the page and the app can tell each other things.
 
 ## Where it's up to
+**Stage 5, full screen (25 Dec 2026):** built on `claude/project-thread-n51wio` (App Builder 2.15.0, Site Builder 0.56.0, saved format 20). GitHub’s full tests are running. **Not merged:** waiting for Matthew to try it and say yes.
+- The example is in `plans/app-size-stage-5/`. Tests are in `tests/full-screen.test.js` and `tests/browser/full-screen.test.mjs`, which WebKit runs too.
+- **Different from the mock-up in small ways:** a section too long to fit now scrolls down (in the mock-up it would have gone sideways). What's behind is hidden, not only covered, and a part's own CSS or a parent's `transform` or `filter` can't leave some of the page showing. The app tells the page if it's a wide shape, so the "turn your phone" hint also works for a Whole page app.
+- **An app inside a section** can have its own button. If the section goes full screen, the app in it takes at most 60% of the height, and isn't enlarged with the words.
+- **The channel:** the page opens a private one each time (`app-player:screen`), separate from an app's messages, so neither can close the other.
+- **Text for a site** can say `full screen` after an app's name. The AI prompt doesn't mention it, and a Text section has no text form yet.
+- **Good to know:** a wide app that is already **Wide** on the page, like the piano, hardly grows on a computer. It helps most on a Normal app, and on a phone held sideways.
+- **Not tested:** real Safari, a real iPad or phone, a screen reader.
+
 **Stage 4, size on the page (25 Dec 2026):** built on `claude/project-thread-v1m7vu`, on top of stage 3's branch (App Builder 2.14.0, Site Builder 0.55.0, saved format 19). GitHub's full tests passed: Site Builder run 51774207383 and App Builder run 51774207437 on `d66229b` (only notes changed after it). Matthew said to merge (25 Dec). **Next:** stage 5, full screen.
 - **An app that scales as one piece is fine for now** (Matthew, 25 Dec). A second layout for phones is only a possible later idea.
 - **Keep in view while scrolling** is built. Matthew said yes (25 Dec). *Why:* otherwise a letter pressed in the verse lights a piano that has scrolled away. *Turned down:* leaving it to a rule in Your CSS.

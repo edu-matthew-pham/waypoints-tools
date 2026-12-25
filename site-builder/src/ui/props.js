@@ -242,6 +242,7 @@ export function renderProps(force = false) {
     const value = n.props[f.name];
     if (n.type === 'app' && f.name === 'size') return appSizeField(id, renderProps, area);
     if (n.type === 'app' && f.name === 'keep') return ''; // in the same box as the size
+    if (n.type === 'app' && f.name === 'fill' && !value && !n.props.app) return ''; // nothing to open yet
     if (f.name === 'text' && RICH.includes(n.type)) { // a sentence: Markdown, as it is while typing on the page
       const note = h('p', { class: 'hint', 'data-note': 'links' }), check = () => { note.textContent = linksIn(find(page(), id).node.props.text).map((href) => followLink(state.project, page(), href).why).find(Boolean) || ''; };
       const box = h('textarea', { name: 'text', rows: f.kind === 'long' ? '4' : '3', value, oninput: () => { set('text')(box.value.replace(/\s*\n\s*/g, ' ')); check(); }, onkeydown: (e) => markKey(e, box, (r) => { box.value = r.text; set('text')(r.text); box.setSelectionRange(r.from, r.to); check(); }) });

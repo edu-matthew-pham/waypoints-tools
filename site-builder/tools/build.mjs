@@ -3,11 +3,14 @@
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { bindPageBehaviour } from '../src/behaviour-dom.js';
+import { bindFullScreen } from '../src/full-screen.js';
+
+const SOURCES = { __PAGE_BEHAVIOUR_SOURCE__: JSON.stringify(bindPageBehaviour.toString()), __FULL_SCREEN_SOURCE__: JSON.stringify(bindFullScreen.toString()) }; // copied into exported sites as they're written
 import { fileURLToPath } from 'node:url';
 
 const here = new URL('..', import.meta.url);
 const css = readFileSync(new URL('src/style.css', here), 'utf8');
-const out = await build({ entryPoints: [fileURLToPath(new URL('src/app.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none', define: { __PAGE_BEHAVIOUR_SOURCE__: JSON.stringify(bindPageBehaviour.toString()) } });
+const out = await build({ entryPoints: [fileURLToPath(new URL('src/app.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none', define: SOURCES });
 // "<script" and "<!--" inside the bundle's own strings would confuse the page's real <script> element
 const js = out.outputFiles[0].text.trimEnd().replace(/<script/gi, '<\\x73cript').replace(/<!--/g, '<\\x21--');
 writeFileSync(new URL('index.html', here), `<!doctype html>

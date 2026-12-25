@@ -7,7 +7,7 @@
 import { h } from './ui/dom.js';
 import { Player, localStore, projectMedia } from './player.js';
 import { checkProject } from './core/project.js';
-import { connectToPage } from './core/web-page.js';
+import { connectToPage, followScreen } from './core/web-page.js';
 import { fittedSize } from '../../shared/app-size.js';
 
 export const SOUND_BASE = 'https://tools.learningwaypoints.com/app-builder/sounds/';
@@ -51,9 +51,12 @@ export function playApp(area, raw, { store, maxHeight, soundBase = SOUND_BASE, t
   // Fitted: the app is one part of a page, only as tall as what's in it. It fills the width, up to 4 times its own size
   const fit = project.fit != null, size = fit ? fittedSize(project) : null;
   area.classList.toggle('play-fit', fit);
+  let full = false;
   const room = maxHeight || (() => area.clientHeight || innerHeight);
   if (fit) player.afterDraw = () => { area.style.background = getComputedStyle(player.stage.el).backgroundColor; host.style.setProperty('--scale', player.stage.scale); };
-  player.stage.fitTo(area, fit ? () => room() * size.h / (size.h + size.foot) : room, () => (fit || grow ? 4 : 1));
+  player.stage.fitTo(area, fit ? () => room() * size.h / (size.h + size.foot) : room, () => (fit || grow || full ? 4 : 1));
+  // Full screen on the page: it says so, and the app grows to fit, keeping its layout
+  followScreen((on) => { full = on; dispatchEvent(new Event('resize')); }, () => player.stage.size);
   if (fit) new ResizeObserver(() => player.afterDraw()).observe(host);
   const restart = () => { player.start(project); player.focus(); };
   // A fitted app doesn't take the keyboard as the page opens

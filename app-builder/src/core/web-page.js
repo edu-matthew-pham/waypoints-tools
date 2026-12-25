@@ -44,3 +44,19 @@ export function connectToPage(player,project) {
   addEventListener('pagehide',()=>port?.close(),{once:true});
   parent.postMessage('app-player:ready','*');
 }
+// Full screen, when the page this app is in makes it fill the window. The page opens a private channel each time, as it does for
+// messages, so an app with no messages can use it too. It hears `full`, and the page hears its shape and Escape
+export function followScreen(onFull, sizeNow) {
+  if (parent === window) return;
+  let port = null;
+  addEventListener('message', e => {
+    if (e.source !== parent || e.data?.type !== 'app-player:screen' || e.data.version !== 1 || !e.ports[0]) return;
+    const mine = port = e.ports[0];
+    mine.onmessage = ({data}) => { if (data?.type === 'page' && port === mine) { port = null; onFull(false); } };
+    onFull(e.data.fills === true);
+    const {w,h} = sizeNow();
+    mine.postMessage({type:'shape',wide:w > h * 1.4});
+  });
+  // Something in the app that uses Escape itself, and says so, keeps it
+  addEventListener('keydown', e => { if (port && e.key === 'Escape' && !e.isComposing && !e.defaultPrevented) port.postMessage({type:'escape'}); });
+}

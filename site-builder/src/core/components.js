@@ -21,7 +21,7 @@ export const COMPONENT_BORDERS = [
 
 export const RESERVED_CLASSES = new Set([
   'navbar', 'navbar-name', 'button', 'hero', 'hero-centred', 'text-section',
-  'row', 'row-middle', 'column', 'card-row', 'card', 'gallery', 'table-wrap', 'data-table', 'site-form', 'site-footer', 'app-frame', 'app-frame-empty', 'app-frame-wide', 'app-frame-phone', 'app-placeholder', 'app-part', 'app-part-wide', 'app-part-whole', 'app-part-keep', 'web-img-placeholder', 'picture-credit', 'custom-html',
+  'row', 'row-middle', 'column', 'card-row', 'card', 'gallery', 'table-wrap', 'data-table', 'site-form', 'site-footer', 'app-frame', 'app-frame-empty', 'app-frame-wide', 'app-frame-phone', 'app-placeholder', 'app-part', 'app-part-wide', 'app-part-whole', 'app-part-keep', 'can-fill', 'full-screen-button', 'fills-screen', 'has-full-screen', 'holds-full-screen', 'turn-hint', 'web-img-placeholder', 'picture-credit', 'custom-html',
 ]);
 
 const slug = (s) => String(s ?? '').toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
