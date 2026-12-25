@@ -3,7 +3,8 @@
 > An app takes the room it needs on the page, and the page and the app can tell each other things.
 
 ## Where it's up to
-**Stage 4, size on the page (25 Dec 2026):** built on `claude/project-thread-v1m7vu`, on top of stage 3's branch (App Builder 2.14.0, Site Builder 0.55.0, saved format 19). **Not merged**.
+**Stage 4, size on the page (25 Dec 2026):** built on `claude/project-thread-v1m7vu`, on top of stage 3's branch (App Builder 2.14.0, Site Builder 0.55.0, saved format 19). GitHub's full tests passed: Site Builder run 51774207383 and App Builder run 51774207437 on `d66229b` (only notes changed after it). Matthew said to merge (25 Dec). **Next:** stage 5, full screen.
+- **An app that scales as one piece is fine for now** (Matthew, 25 Dec). A second layout for phones is only a possible later idea.
 - **Keep in view while scrolling** is built. Matthew said yes (25 Dec). *Why:* otherwise a letter pressed in the verse lights a piano that has scrolled away. *Turned down:* leaving it to a rule in Your CSS.
 - **Built differently in small ways:** no Keep in view for a Whole page app, as it would cover the rest. A kept app is at most 60% of the window's height, and doesn't stick on a window under 500 pixels tall. Text for a site can say `wide`, `whole page` and `keep in view` after an app's name; the AI prompt doesn't mention them yet.
 - The example is in `plans/app-size-stage-4/`.
