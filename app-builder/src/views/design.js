@@ -136,7 +136,7 @@ export function initDesign(root) {
         h('label', { class: 'f wide' }, h('span', {}, 'Theme'), themeSel),
         h('label', { class: 'f wide' }, h('span', {}, 'Screen size'), devSel),
         h('label', { class: 'f wide' }, h('span', {}, 'Page height (scrolls if taller)'), pageH),
-        allowed.includes('embed') ? webPageSettings() : null,
+        ...(!S.rf || S.rf.kinds.includes('embed') ? [webPageSettings()] : []), // at the levels that have Embed
       );
       return;
     }

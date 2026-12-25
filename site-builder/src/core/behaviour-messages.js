@@ -45,10 +45,22 @@ export function readTrigger(project,page,c,eligible,targetsFor,fail) {
   if(!a||!a.messages.sends.includes(c.message)) {fail((a?.name||c.name||'That app')+' no longer sends param '+c.message+'. Pick another.');return {keys:[]};}
   return {app:appHtmlId(page,a.node),appName:a.name,message:c.message,choices:Object.hasOwn(a.messages.choices,c.message)?a.messages.choices[c.message]:[],keys:[c.target+' '+c.message]};
 }
+// Would a message to this app, because of one from that app, come back to where it started? Straight away or through other apps
+function sendsBack(page,from,to) {
+  const seen=new Set(), next=[to];
+  while(next.length) {
+    const at=next.pop();
+    if(at===from)return true;
+    if(seen.has(at))continue;
+    seen.add(at);
+    for(const r of page.events)if(r.conds[0].type==='appSends'&&r.conds[0].target===at)for(const x of r.actions)if(x.type==='send')next.push(x.target);
+  }
+  return false;
+}
 export function readSend(project,page,a,c,fail) {
   const to=appById(project,page,a.target);
   if(!to||!to.messages.listens.includes(a.message))fail((to?.name||a.name||'That app')+' no longer gets param '+a.message+'. Pick another.');
-  if(c.type==='appSends')fail('An app message cannot send another app message in this stage.');
+  if(c.type==='appSends'&&sendsBack(page,c.target,a.target))fail('An app can’t be sent something because of its own message: it could go round for ever.');
   const allowed=to && Object.hasOwn(to.messages.choices,a.message)?to.messages.choices[a.message]:[];
   if(a.value!==undefined&&allowed.length&&!allowed.includes(String(a.value)))fail('Param '+a.message+' can have the values '+allowed.join(', ')+'.');
   return {...a,app:to?appHtmlId(page,to.node):'',appName:to?.name||'',allowed,keys:[]};

@@ -85,6 +85,7 @@ export const eventLines = (events, screens, depth = 0, out = []) =>
 // ---- the app section ----
 
 import { messageNames } from "./embed-bridge.js";
+import { choicesOf } from "./web-page.js";
 
 const SETTINGS = [ // project key, text key, how it's written (null: the default, so left out)
   ['device', 'size', (v) => (v && v !== 'web' ? word(v) : null)],
@@ -124,8 +125,8 @@ function appLines(project) {
     const w=project.webPage;
     out.push("- web page: on");
     for (const [key, label] of [["sends","sends to the page"],["listens","gets from the page"]]) for (const n of messageNames(w[key])) {
-      const choices=w.choices?.[n];
-      out.push(`- ${label}: param ${n}${choices?.length ? " ("+choices.map(v => /[(),\"\\]/.test(v) ? JSON.stringify(v) : v).join(", ")+")" : ""}`);
+      const choices=choicesOf(w,n);
+      out.push(`- ${label}: param ${n}${choices.length ? " ("+choices.map(v => /[(),\"\\]/.test(v) ? JSON.stringify(v) : v).join(", ")+")" : ""}`);
     }
   }
   for (const ext of project.extensions || []) out.push(`- extension ${word(ext)}`);

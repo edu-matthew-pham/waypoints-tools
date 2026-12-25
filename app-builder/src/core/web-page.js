@@ -11,13 +11,15 @@ export function withWebPage(project,screen) {
   const {messages:m} = messageFacts(project);
   if (!m || !screen || hasWebPageConflict(project)) return screen;
   const object = { name: WEB_PAGE, virtualPage:true, kind:'embed', instanceVars:[], instances:[{
-    id:pageId(project), text:'', page:'', x:0,y:0,w:0,h:0,visible:false,vars:{}, sends:m.listens.join(', '), listens:m.sends.join(', ')
+    id:pageId(project), text:'', page:'', x:0,y:0,w:0,h:0,visible:true,vars:{}, sends:m.listens.join(', '), listens:m.sends.join(', ')
   }] };
   return {...screen,objects:[...(screen.objects || []),object]};
 }
 export function projectWithWebPage(project) {
   return messageFacts(project).messages ? {...project,screens:project.screens.map(s => withWebPage(project,s))} : project;
 }
+// The values listed for a param. A name such as "constructor" isn't one the object already has
+export const choicesOf = (w,name) => { const list = w?.choices && Object.hasOwn(w.choices,name) ? w.choices[name] : null; return Array.isArray(list) ? list : []; };
 export const cleanChoices = text => [...new Set(String(text ?? '').split(',').map(t=>t.trim()).filter(t=>t && t.length<=1000))].slice(0,30);
 export function connectToPage(player,project) {
   const {messages:m} = messageFacts(project);

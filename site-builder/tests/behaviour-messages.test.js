@@ -55,3 +55,35 @@ test('a real v15 project retains its HTML, CSS and four saved actions',async()=>
  assert.deepEqual(project.pages[0].events,old.pages[0].events);
  for(const f of siteFiles(project).filter(f=>f.name==='index.html'||f.name.endsWith('.css')))assert.equal(f.text,load(f.name.endsWith('.css')?'style.css':f.name));
 });
+
+test('an app message can go to another app, but never back round to the first',()=>{
+ const {project,page,app,other}=fixture();
+ const relay=page.events[1];
+ relay.actions.push({type:'send',target:other.id,message:'choose'});
+ assert.deepEqual(resolvePageEvents(project,page).map(r=>r.errors),[[],[]]);
+ relay.actions[1].target=app.id;
+ assert.match(resolvePageEvents(project,page)[1].errors.join(),/round for ever/);
+ relay.actions[1].target=other.id;
+ const back=newPageEvent('x',[{type:'send',target:app.id,message:'choose'}]);back.conds=[{type:'appSends',target:other.id,message:'picked'}];
+ page.events.push(back);
+ const rows=resolvePageEvents(project,page);
+ assert.match(rows[1].errors.join(),/round for ever/);assert.match(rows[2].errors.join(),/round for ever/);
+});
+
+test('a typed page keeps an app with the id Behaviour gives it, and leaves other ids alone',async()=>{
+ const {generatedAppId}=await import('../src/core/html-to-parts.js');
+ for(const id of ['app-piano','app-piano-2'])assert.equal(generatedAppId(id,'piano'),true,id);
+ for(const id of ['','piano','app-pianos','app-piano-x','app-piano-2-3','my-app'])assert.equal(generatedAppId(id,'piano'),false,id);
+});
+
+test('clashing ids, capitals and a value with no target',()=>{
+ const {project,page,t}=fixture();
+ t.props.anchor='app-piano';
+ const html=pageHtml(page,project).lines.map(l=>l.text).join('\n');
+ assert.match(html,/<iframe id="app-piano-2"/);
+ assert.equal(html.match(/id="app-piano"/g).length,1);
+ page.events[0].actions[0].choices.push(['c',{kind:'class',value:'g'}]);
+ readPageEvents(page.events); // c isn't C, so both can be there
+ page.events[0].actions[0].choices.push(['C',{kind:'class',value:'g'}]);
+ assert.throws(()=>readPageEvents(page.events),/malformed/);
+});

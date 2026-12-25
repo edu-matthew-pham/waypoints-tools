@@ -12,7 +12,8 @@ const list = (items) => items.map(([value, t]) => `${value} is ${t.kind === 'cla
 export const triggerSays = (row) => { const c = row.conds[0]; return c.type === 'pressedAny' ? `Any button with class ${c.target} pressed` : c.type === 'appSends' ? `${appName(c.target, c.name)} sends param ${c.message}` : ''; };
 // In the window, each action is a few words. A screen reader hears the details as well, in the list of events
 export const actionSays = (a) => (a.type === 'send' ? (a.target ? `Send to ${appName(a.target, a.name)}` : 'Send to an app') : isMatch(a) ? `Match class ${a.stateClass || '…'} to the value` : '');
-export const actionFull = (a) => (a.type === 'send' ? `${actionSays(a)}, param ${a.message}, value ${a.value ?? 'the button’s words'}` : isMatch(a) ? `${actionSays(a)}: ${list(a.choices)}, any other value is nothing` : '');
+const ownValue = (row) => (row?.conds[0].type === 'appSends' ? 'what the app sent' : 'the button’s words');
+export const actionFull = (a, row) => (a.type === 'send' ? `${actionSays(a)}, param ${a.message}, value ${a.value ?? ownValue(row)}` : isMatch(a) ? `${actionSays(a)}: ${list(a.choices)}, any other value is nothing` : '');
 // Each is named by what it does. A part can have several classes, and these change only the one they name
 export const OPERATIONS = [['add', 'Add class'], ['remove', 'Remove class'], ['toggle', 'Toggle class'], ['match', 'Match class']];
 export const startAction = (type) => {
@@ -22,9 +23,10 @@ export const startAction = (type) => {
   const last = (page().events || []).flatMap((r) => r.actions).find(isMatch);
   return last ? structuredClone(last) : { type:'changeClass',operation:'match', stateClass: 'chosen', choices: [] };
 };
+// The apps an event can send to. An app's own message can't go back to it
+export const sendTo = (draft) => here().filter((x) => x.messages.listens.length && !(draft.when === 'app' && x.node.id === draft.app));
 export function whenOptions() {
   const apps = here(), out = [['button', 'An Action button is pressed'], ['any', 'Any button with a class is pressed'], ...apps.flatMap((a) => a.messages.sends.map((m) => [`app ${a.node.id} ${m}`, `${a.name} sends param ${m}`]))];
-  out.sendable = apps.some((a) => a.messages.listens.length);
   return out;
 }
 // The values an event can have, so nobody has to type them: the app's own choices, or the words on the buttons
@@ -35,7 +37,7 @@ export function valuesFor(draft, groups) {
   return one ? [one] : [];
 }
 export function sendFields(a, draft, choose, type, draw) {
-  const apps = here().filter((x) => x.messages.listens.length && draft.when !== 'app');
+  const apps = sendTo(draft);
   const aim = (id) => { a.target = id; a.message = ''; delete a.value; delete a.name; if (id) a.name = appName(id); };
   if (!a.target && apps.length === 1) aim(apps[0].node.id);
   const to = appById(state.project, page(), a.target)?.messages, allowed = to && Object.hasOwn(to.choices,a.message) ? to.choices[a.message] : [], typed = a.value !== undefined && !allowed.includes(a.value);
@@ -62,8 +64,8 @@ const card = (rows) => h('span', { class: 'act-card' }, ...rows.flatMap(([k, ...
 const partWords = (id, saved) => { const n = [...walk(page())].find((f) => f.node.id === id)?.node; return n ? partName(n) : saved || 'missing part'; };
 const targetWords = (t, saved) => (t.kind === 'class' ? ['class ', code(t.value)] : [partWords(t.value, saved)]);
 export const showTrigger = (row) => { const c = row.conds[0]; return c.type === 'appSends' ? card([['when', `${appName(c.target, c.name)} sends`], ['param', code(c.message)]]) : c.type === 'pressedAny' ? card([['when', 'Any button is pressed'], ['class', code(c.target)]]) : ''; };
-export const showAction = (a) => {
-  if (a.type === 'send') return card([['action', 'Send'], ['target', appName(a.target, a.name)], ['param', code(a.message)], ['value', a.value === undefined ? 'the button’s words' : code(a.value)]]);
+export const showAction = (a, row) => {
+  if (a.type === 'send') return card([['action', 'Send'], ['target', appName(a.target, a.name)], ['param', code(a.message)], ['value', a.value === undefined ? ownValue(row) : code(a.value)]]);
   if (isMatch(a)) return card([['action', 'Match class ', code(a.stateClass)], ['', 'to the value'], ['target', h('span', { class: 'act-choices' }, ...a.choices.flatMap(([v, t]) => [h('span', {}, 'if ', h('b', {}, v)), h('span', {}, ...targetWords(t))]), h('span', { class: 'act-else' }, 'any other value: nothing'))]]);
   if (a.type === 'disclosure') return card([['action', 'Show or hide'], ['target', partWords(a.target, a.name)]]);
   return card([['action', `${a.operation[0].toUpperCase()}${a.operation.slice(1)} class `, code(a.stateClass)], ['target', ...targetWords(a.target, a.name)]]);

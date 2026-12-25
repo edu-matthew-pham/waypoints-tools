@@ -2,7 +2,7 @@
 import { h } from './dom.js';
 import { S, hooks } from '../state.js';
 import { badNames, messageNames } from '../core/embed-bridge.js';
-import { WEB_PAGE, hasWebPageConflict, cleanChoices, messageFacts, readPageMessage } from '../core/web-page.js';
+import { WEB_PAGE, hasWebPageConflict, cleanChoices, choicesOf, messageFacts, readPageMessage } from '../core/web-page.js';
 
 export function webPageSettings() {
   const p = S.project, w = p.webPage, again = (key) => { hooks.commit(); document.querySelector(`[data-ab="${key}"]`)?.focus(); };
@@ -11,12 +11,12 @@ export function webPageSettings() {
   // One row for each message: its param, and the values it can have. There's always an empty row to add another
   const rows = (key, label, eg, help) => {
     const names = messageNames(w[key]), bad = badNames(w[key]);
-    const rename = (i, to) => { const next = to.trim(); if (next && (badNames(next).length || messageNames(next).length !== 1 || names.includes(next) && names[i] !== next)) { hooks.commit(); return; } if (next && names[i]) { (w.choices ||= {})[next] = w.choices[names[i]] || []; if (next !== names[i]) delete w.choices[names[i]]; } names[i] = next; w[key] = names.filter(Boolean).join(', '); hooks.commit(); };
+    const rename = (i, to) => { const next = to.trim(); if (next && (badNames(next).length || messageNames(next).length !== 1 || names.includes(next) && names[i] !== next)) { hooks.commit(); return; } if (next && names[i]) { (w.choices ||= {})[next] = choicesOf(w, names[i]); if (next !== names[i]) delete w.choices[names[i]]; } names[i] = next; w[key] = names.filter(Boolean).join(', '); hooks.commit(); };
     return h('div', { class: 'wp-names' }, h('strong', {}, label), h('p', { class: 'muted small' }, bad.length ? `Can’t use: ${bad.join(', ')}` : help),
       h('div', { class: 'wp-row wp-head', 'aria-hidden': 'true' }, h('span', {}, 'Param'), h('span', {}, 'Values it can have')),
       ...[...names, ''].map((n, i) => h('div', { class: 'wp-row' },
         h('input', { class: 'ctl wp-param', value: n, placeholder: n || i ? '+ param' : eg, 'aria-label': n ? `${label}: param ${n}` : `${label}: add a param`, 'data-ab': `web-page:${key}:${i}`, onchange: (e) => rename(i, e.target.value) }),
-        n ? h('input', { class: 'ctl', value: (w.choices?.[n] || []).join(', '), placeholder: 'anything', 'aria-label': `Values ${n} can have, with commas between`, 'data-ab': 'web-page:choices:' + n, onchange: (e) => { (w.choices ||= {})[n] = cleanChoices(e.target.value); hooks.commit(); } }) : h('span', {}))));
+        n ? h('input', { class: 'ctl', value: choicesOf(w, n).join(', '), placeholder: 'anything', 'aria-label': `Values ${n} can have, with commas between`, 'data-ab': 'web-page:choices:' + n, onchange: (e) => { (w.choices ||= {})[n] = cleanChoices(e.target.value); hooks.commit(); } }) : h('span', {}))));
   };
   return h('div', { class: 'wp-box' },
     h('label', { class: 'wp-tick' }, tick, h('span', {}, 'Send messages to the web page it’s in')),

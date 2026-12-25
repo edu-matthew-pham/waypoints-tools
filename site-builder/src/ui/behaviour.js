@@ -2,7 +2,7 @@ import { h } from './dom.js';
 import { eligibleParts, resolvePageEvents, eventReferences } from '../core/behaviour.js';
 import { classGroups, partName, prepareEvent } from '../core/behaviour-draft.js';
 import { find, isShared } from '../core/tree.js';
-import { OPERATIONS, actionFull, actionSays, matchFields, sendFields, showAction, showTrigger, startAction, triggerSays, valuesFor, whenOptions } from './behaviour-messages.js';
+import { OPERATIONS, actionFull, actionSays, matchFields, sendFields, sendTo, showAction, showTrigger, startAction, triggerSays, valuesFor, whenOptions } from './behaviour-messages.js';
 import { isMatch } from '../core/behaviour-messages.js';
 import { shows } from '../core/levels.js';
 import { TYPES } from '../core/types.js';
@@ -44,7 +44,7 @@ export function renderBehaviour() {
     const edit=(index=-1)=>{choose(); openEditor(row,index);};
     const more=button('⋯',()=>{choose();menu.hidden=!menu.hidden; more.setAttribute('aria-expanded',String(!menu.hidden)); if(!menu.hidden)menu.querySelector('button')?.focus();},{'aria-label':'Event '+(i+1)+' options','aria-expanded':'false'});
     menu.append(button('Edit event',()=>edit()),button('Remove event',()=>removeRow(row)));
-    const acts=row.actions.map((a,j)=>button(showAction(a),()=>edit(j),{class:'behaviour-action','aria-label':'Edit action '+(j+1)+': '+(actionFull(a)||actionWords(a))}));
+    const acts=row.actions.map((a,j)=>button(showAction(a,row),()=>edit(j),{class:'behaviour-action','aria-label':'Edit action '+(j+1)+': '+(actionFull(a,row)||actionWords(a))}));
     return h('article',{class:'behaviour-row'+(selected===row.id?' behaviour-selected':'')+(flash===row.id?' behaviour-flash':''),'data-row':row.id,onfocusin:choose},
       h('span',{class:'behaviour-number'},String(i+1)),h('div',{class:'behaviour-trigger-cell'},button(showTrigger(row)||rowName(row)+' pressed',()=>edit(),{class:'behaviour-trigger','aria-label':triggerSays(row)||rowName(row)+' pressed'}),more,menu),
       h('div',{class:'behaviour-actions'},acts,button('+ Action',()=>openEditor(row,row.actions.length),{class:'behaviour-add-action'})),
@@ -169,7 +169,7 @@ function openEditor(row,index=-1) {
       h('h3',{},'Actions in order'),
       h('div',{class:'behaviour-order'},...draft.actions.map((act,i)=>button((i+1)+'. '+actionWords(act),()=>{active=i;draw();},{'aria-pressed':String(i===active)}))),
       a?h('div',{class:'behaviour-edit-action'},
-        chooseField('Action',a.type==='changeClass'?a.operation:a.type,[...(draft.when==='button'?[['disclosure','Show or hide a section']]:[]),['Classes',OPERATIONS],...(starts.sendable&&draft.when!=='app'?[['send','Send to an app']]:[])],changeType),
+        chooseField('Action',a.type==='changeClass'?a.operation:a.type,[...(draft.when==='button'?[['disclosure','Show or hide a section']]:[]),['Classes',OPERATIONS],...(sendTo(draft).length||a.type==='send'?[['send','Send to an app']]:[])],changeType),
         a.type==='send'?sendFields(a,draft,chooseField,inputField,draw):isMatch(a)?matchFields(a,valuesFor(draft,groupsHere),groupsHere,targetChoices('changeClass'),chooseField,inputField,draw,cssHints):a.type==='disclosure'?h('div',{},targetField(),chooseField('Starting state',String(a.startOpen),[['false','Start closed'],['true','Start open']],v=>{a.startOpen=v==='true';refreshNote();})):
           h('div',{},
             inputField('State class',a.stateClass,v=>a.stateClass=v),

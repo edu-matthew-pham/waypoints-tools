@@ -37,3 +37,18 @@ test('validation and sliding rate limit',()=>{
  for(let i=0;i<20;i++)assert.equal(allow(),true);
  assert.equal(allow(),false);now=1000;assert.equal(allow(),true);
 });
+
+test('the Tests tab can send a value as the page would',async()=>{
+ const {runTests,parseTests}=await import('../src/edu/behaviour-tests.js');
+ const {project}=readEventText(text);
+ const {tests,errors}=parseTests('Test: The page picks G\n- WebPage sends choose G\nExpect:\n- Label.text == "G"');
+ assert.deepEqual(errors,[]);
+ const [r]=runTests(project,tests);
+ assert.equal(r.pass,true,JSON.stringify(r));
+});
+
+test('a param named like something every object has is only a name',()=>{
+ const {project,errors}=readEventText('# App X\n- sends to the page: param constructor\n# Screen Home\n- Label: text\n');
+ assert.deepEqual(errors,[]);
+ assert.match(eventText(project),/param constructor\n/);
+});
