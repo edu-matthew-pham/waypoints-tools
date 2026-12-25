@@ -209,9 +209,9 @@ export function readSiteText(text, { allowApp = false } = {}) {
       const sized = {};
       for (const s of settings) {
         const is = low(s);
-        if (is === 'wide') sized.size = 'wide'; else if (is === 'whole page') sized.size = 'whole'; else if (is === 'keep in view') sized.keep = 'yes';
-        else return wrong(`App has no setting called ${s.slice(0, 30)}. It can have: wide, whole page, keep in view.`);
-        if (parent) return wrong('Only an app straight on the page can have a size or be kept in view.');
+        if (is === 'wide') sized.size = 'wide'; else if (is === 'whole page') sized.size = 'whole'; else if (is === 'keep in view') sized.keep = 'yes'; else if (is === 'full screen') sized.fill = 'yes';
+        else return wrong(`App has no setting called ${s.slice(0, 30)}. It can have: wide, whole page, keep in view, full screen.`);
+        if (parent && is !== 'full screen') return wrong('Only an app straight on the page can have a size or be kept in view.');
       }
       appRefs.push({ id: node.id, slug: slug(wanted), raw: wanted, title, line: node.line, text: what });
       return { type: 'app', props: { app: '', title, ...sized } };

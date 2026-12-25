@@ -21,7 +21,8 @@ export const APP_SIZES = ['wide', 'whole'];
 export const appSizeOf = (node) => (APP_SIZES.includes(node?.props?.size) ? node.props.size : '');
 export const keepsInView = (node) => node?.props?.keep === 'yes' && appSizeOf(node) !== 'whole'; // a whole-page app kept there would hide the rest
 export const hasBox = (node, project) => node?.type === 'app' && Boolean(appBySlug(project, node.props.app)) && Boolean(appSizeOf(node) || keepsInView(node));
-export const boxClasses = (node) => ['app-part', ...(appSizeOf(node) ? [`app-part-${appSizeOf(node)}`] : []), ...(keepsInView(node) ? ['app-part-keep'] : [])];
+// `full`: it has a full screen button, which an app can have wherever it is
+export const boxClasses = (node, full, placed) => ['app-part', ...(full ? ['can-fill'] : []), ...(placed && appSizeOf(node) ? [`app-part-${appSizeOf(node)}`] : []), ...(placed && keepsInView(node) ? ['app-part-keep'] : [])];
 export const GROW = '#grow'; // on the iframe's address: this copy of the app may be drawn bigger than its own size
 
 export const APP_SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;

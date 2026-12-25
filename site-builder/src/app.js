@@ -6,7 +6,7 @@ import { expandCss } from './ui/css-editor.js';
 import { h } from './ui/dom.js';
 import { focusPicked, renderOutline } from './ui/outline.js';
 import { mountPictureDrop } from './ui/drop-picture.js';
-import { focusPreview, mountPreview, renderPreview, showPicked } from './ui/preview.js';
+import { closeFullScreen, focusPreview, mountPreview, renderPreview, showPicked } from './ui/preview.js';
 import { showPickedCode } from './ui/code.js';
 import { focusFull, mountPanels, openCode, renderPanels } from './ui/panels.js';
 import { renderWrite } from './ui/write.js';
@@ -208,6 +208,7 @@ addEventListener('keydown', (e) => {
   if(e.key==='Escape' && !e.isComposing && cancelBehaviourPick()){e.preventDefault();e.stopPropagation();return;}
   if (e.key !== 'Escape' || e.isComposing || state.view === 'edit' || e.target.closest?.('.step') || document.querySelector('.menu:not([hidden]), dialog[open]')) return;
   e.stopPropagation();
+  if (closeFullScreen()) return e.preventDefault();
   if (e.target.matches?.('.typing')) return focusFull();
   const from = state.view;
   setView('edit');

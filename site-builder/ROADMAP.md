@@ -149,6 +149,7 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.50.0** Create with text / AI accepts whole-site, page and inline CSS and extra classes, with an opt-in copied prompt and Review CSS before creating the site. Works alongside Include an app; saved format unchanged. Unsafe loads block creation, syntax advice does not. New sites only.
 - **0.50.1** WebKit compatibility check: Escape leaves Preview after interacting with a sandboxed App Builder app, without changing the sandbox or exported app. Seven focused WebKit tests run alongside Chromium in CI; see `WEBKIT-REPORT.md`.
 
+- **0.56.0** **Let visitors open it full screen**, on an App or a Text section: a button on the page makes it fill the window. Saved format v20. See `plans/app-size-plan.md`.
 - **0.55.0** An app straight on the page has a **Size on the page** (Normal, Wide or Whole page) and **Keep in view while scrolling**. Saved format v19. See `plans/app-size-plan.md`.
 - **0.54.0** A fitted App Builder app takes its own shape on the page, and an unfitted one says how much empty space it has. Also keeps an app's messages when a site is saved. Saved format v18. See `plans/app-size-plan.md`.
 - **0.53.0** Class looks: a starting-look table for class actions, Set class style, a class view with outlines on the page, several classes and Clear classes in Everything. Saved format v17. See `plans/app-size-plan.md`.

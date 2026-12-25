@@ -17,6 +17,9 @@ import { RICH, plainWords } from './markdown.js';
 const BASIC = ['heading', 'paragraph', 'image', 'list', 'link', 'button', 'actionButton', 'details', 'html'];
 const WITH_ROWS = [...BASIC, 'row', 'app'];
 
+// A button that makes it fill the window (full-screen.js). Missing until someone ticks it
+const FILL = { name: 'fill', label: 'Let visitors open it full screen', kind: 'tick' };
+
 export const TYPES = {
   heading: {
     label: 'Heading', group: 'element', about: 'A title. Level 1 is the page’s main heading; level 2 starts a section, and level 3 is inside a section.',
@@ -103,7 +106,7 @@ export const TYPES = {
   },
   section: {
     label: 'Text section', group: 'component', component: 'Text section', about: 'A comfortable width for reading a heading and paragraphs.', holds: WITH_ROWS,
-    fields: [{ name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }],
+    fields: [{ name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }, FILL],
     start: () => ({ props: { anchor: '' }, children: [
       { type: 'heading', props: { text: 'Section heading', level: '2' } },
       { type: 'paragraph', props: { text: 'Write a short paragraph here. Keep lines a comfortable width to read.' } }] }),
@@ -160,6 +163,7 @@ export const TYPES = {
       // Both only for an app straight on the page, and both missing until someone picks them
       { name: 'size', label: 'Size on the page', kind: 'choice', options: [['', 'Normal'], ['wide', 'Wide'], ['whole', 'Whole page']] },
       { name: 'keep', label: 'Keep in view while scrolling', kind: 'tick' },
+      FILL,
     ],
     start: () => ({ props: { app: '', title: '' } }),
   },

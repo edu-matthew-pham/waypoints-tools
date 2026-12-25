@@ -2,9 +2,11 @@
 // with no scripts, no forms sent, and no external fetches. A slim bar at the top always shows the site's name,
 // "Made with Site Builder", and a link to open an editable copy (#open=…). Never touches localStorage.
 import { runPageBehaviour } from './behaviour-runtime.js';
+import { bindFullScreen } from './full-screen.js';
 import { blockedCss } from './core/custom-css.js';
 import { h } from './ui/dom.js';
 import { linesToText, pageHtml, siteCss, usedWebPictures } from './core/generate.js';
+import { usesFullScreen } from './core/full-screen-script.js';
 import { followLink } from './core/pages.js';
 import { PICTURES, pictureNamed } from './core/pictures.js';
 import { parseWebImageUrl } from './core/web-pictures.js';
@@ -87,7 +89,7 @@ export async function startView(code, { root = document.getElementById('app'), b
   const wrap = h('div', { class: 'sb-view-root' }, bar, webBar, cssIssue && h('p', {class:'sb-view-web-bar'}, 'Your CSS is not shown: it tries to load a resource on line ' + cssIssue.line + '.'), frame, note);
   root.replaceChildren(wrap);
 
-  let currentPage = project.pages[0], noteTimer = null, behaviourRun = null;
+  let currentPage = project.pages[0], noteTimer = null, behaviourRun = null, fullScreen = null;
   const showNote = (text) => {
     clearTimeout(noteTimer);
     note.textContent = text;
@@ -131,6 +133,7 @@ export async function startView(code, { root = document.getElementById('app'), b
     styles[1].textContent = parsed.head.querySelector('style')?.textContent || '';
     styles[0].textContent = linesToText(siteCss(project, { preview: true }));
     styles[2].textContent = FRAME_EXTRA_CSS;
+    fullScreen?.dispose(); fullScreen = null;
     behaviourRun?.dispose(); behaviourRun = null;
     doc.body.replaceChildren(...[...parsed.body.childNodes].map((n) => doc.importNode(n, true)));
     for (const img of [...doc.images]) {
@@ -148,6 +151,7 @@ export async function startView(code, { root = document.getElementById('app'), b
       if (img.complete && img.naturalWidth === 0) onBroken();
     }
     if (p.events?.length) behaviourRun = runPageBehaviour(doc, project, p);
+    if (usesFullScreen(p, project)) fullScreen = bindFullScreen(doc);
     document.title = `${p.title || project.name || 'Site'} (made with Site Builder)`;
     if (anchorId) doc.getElementById(anchorId)?.scrollIntoView();
     else frame.contentWindow?.scrollTo(0, 0);
@@ -183,6 +187,8 @@ export async function startView(code, { root = document.getElementById('app'), b
     }, true);
     renderPage(p);
   };
+
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing && fullScreen?.close()) e.preventDefault(); }); // pressed on the bar
 
   await new Promise((resolve) => {
     frame.addEventListener('load', () => { attachAndRender(project.pages[0]); resolve(); }, { once: true });

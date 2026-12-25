@@ -451,3 +451,17 @@ test('an app’s box is read back as one App part, with its size; a changed box 
     frame('apps/strip/index.html#grow'),
   ]) assert.equal((await convert(html, { ...newProject(), apps })).children.some((c) => c.type === 'app'), false, html);
 });
+
+test('a full screen button is read back as the tick, on an app and on a Text section', async () => {
+  const apps = [{ slug: 'strip', name: 'Strip', device: 'wide', data: 'd' }], project = { ...newProject(), apps };
+  const app = (props) => ({ id: 'a', type: 'app', props: { app: 'strip', title: 'Strip', fill: 'yes', ...props } });
+  const section = { id: 's', type: 'section', props: { anchor: 'verse', fill: 'yes' }, children: [{ id: 'h', type: 'heading', props: { text: 'Verse', level: '2', anchor: '' } }, { id: 'p', type: 'paragraph', props: { text: 'One' } }, app({})] };
+  const r = await convert(bodyOf([app({ size: 'wide' }), section], project), project);
+  assert.deepEqual(r.kept, []);
+  assert.deepEqual(r.children.map((c) => [c.type, c.props.fill]), [['app', 'yes'], ['section', 'yes']]);
+  assert.deepEqual(r.children[1].children.map((c) => [c.type, c.props.fill]), [['heading', undefined], ['paragraph', undefined], ['app', 'yes']]);
+  // A changed button, or none, stays as typed
+  for (const html of ['<section class="text-section can-fill"><h2>Verse</h2></section>', '<section class="text-section can-fill"><button class="full-screen-button" type="button" hidden>Go big</button><h2>Verse</h2></section>']) {
+    assert.deepEqual((await convert(html, project)).children.map((c) => c.type), ['html'], html);
+  }
+});

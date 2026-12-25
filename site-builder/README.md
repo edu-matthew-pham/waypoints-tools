@@ -228,4 +228,6 @@ A class action has a small table for the class's **starting look**, which is its
 
 An app that sits straight on the page has a **Size on the page**: **Normal** (as wide as the text), **Wide** (past the text, up to 90rem) or **Whole page** (edge to edge, as tall as the window). **Keep in view while scrolling** holds a Normal or Wide app at the top of the window, except on a short screen. Each is plain CSS round the app, with no script. Preview can't show an app staying in view, as its frame is as tall as the page.
 
+**Let visitors open it full screen**, on an App or a Text section, puts a **Full screen** button on it. An app grows until its width or height fits, and carries on where it was. A section's words grow up to three times, in one column or two. **Exit full screen** or Escape goes back to the same place. `src/full-screen.js` does it in Preview and shared links, and is copied into the export as `js/full-screen.js`, only when a page uses it. The button stays hidden until that script runs. Built pages only: a typed page has no script. In Preview, Escape closes full screen first, then leaves Preview.
+
 The app and page exchange only named, plain values; no page script runs inside the editor preview.
