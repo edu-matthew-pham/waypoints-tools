@@ -4,12 +4,14 @@
 
 ## Where it's up to
 **26 Dec 2026:** compared the whole event language in both tools, as Matthew didn't expect them to drift. The text below now follows App Builder's rules, and has been tried both ways through the shared engine's own text code. Nothing in either tool has changed, and **no build is approved**.
-**Waiting for Matthew:** whether to make [five changes to the form first](#is-the-form-robust), as he asked if it's future proof. Also whether to [bring the two tools into line](#one-event-language-in-both-tools), including three small changes in App Builder. Also whether to keep [the word class, or use a dot](#one-choice-the-word-class-or-a-dot). Then whether to build. All five stages of `app-size-plan.md` are merged, so nothing is in the way.
+**Waiting for Matthew:** whether to start building [release 1](#building-it). He can also still swap [the word class for a dot](#one-choice-the-word-class-or-a-dot). All five stages of `app-size-plan.md` are merged, so nothing is in the way.
 
 **Decided (Matthew)**
 - **Consistent event text in both tools is a goal of this plan** (26 Dec: "I thought bring consistent event sheet text was part of the plan").
 - **Less filler, more like programming** (25 and 26 Dec: "less filler is better standard"), **but still readable, and somewhat writable, by people** (26 Dec). *Turned down:* the first version, in Behaviour's full sentences, such as "Any button with class verse-chord pressed".
 - **A message has to show that it's a param** (25 Dec). *Turned down:* `Send showChord = "G" to …`, which doesn't say so. `=` itself is fine, and `Send param showChord = …` passes (26 Dec).
+
+- **One event language in both tools** (26 Dec, card): the same words, the [five changes to the form](#is-the-form-robust) and one shared dictionary, in App Builder and Site Builder. Old App Builder text and saved files still open. *Turned down:* changing Site Builder only.
 
 Everything else below is *suggested*.
 
@@ -174,11 +176,11 @@ Matthew asked (26 Dec) if `class` could go in front of a name, as `param` does, 
 - **Watch out for the word.** In CSS a class is a label you put on things. In programming it's a kind of thing that you make copies from, which App Builder already has as an object and its copies. Using `class` for both would confuse students, so keep it for the label.
 
 ### Is the form robust?
-Matthew asked (26 Dec) if this text was only convenient, and if it's future proof. I tried harder events on it, and wrote Learn Twinkle by hand for Construct and React. The details are in [stress-test.md](events-text/stress-test.md). **All of this is suggested.**
+Matthew asked (26 Dec) if this text was only convenient, and if it's future proof. I tried harder events on it, and wrote Learn Twinkle by hand for Construct and React. The details are in [stress-test.md](events-text/stress-test.md). **Matthew agreed to the five changes and the dictionary, in both tools** (26 Dec). The rest is suggested.
 
 **In short: keep the form, and fix five things first.** Its shape holds up: `and`, `or`, `Else`, loops, copies, and names that match a keyword all read correctly. What's missing is what makes a format last: a version, types, and firm rules for names. These are cheap now, and hard to change once lessons and saved text depend on them.
 
-**Change before building.** The samples in this plan now show these, on the orchestrator's go-ahead. They're still for Matthew to decide.
+**Change before building.** Agreed, and shown in this plan's samples.
 
 | | Now | Suggested | Why now |
 |---|---|---|---|
@@ -323,7 +325,7 @@ The app's place on the page:
 - Sizes and keep in view are only for an app straight on the page, not inside a Row, Card or section. Don't use keep in view with whole page.
 ```
 
-The combined prompt now says "no messages between the site and the app". That line goes when events are ticked. App Builder's own prompt already explains its half. Only its message lines gain the word param, if Matthew agrees.
+The combined prompt now says "no messages between the site and the app". That line goes when events are ticked. App Builder's own prompt already explains its half. Only its message lines change: the word param, quotes and types.
 
 ### When the reply has mistakes
 Every message gives the line and what to write, so **Copy errors for AI** can fix it in one go:
@@ -360,9 +362,9 @@ Behaviour's own checks run after that, on the page and the app together. **Make 
 ## Building it
 Three releases, each on its own branch. Merging each needs Matthew's yes.
 
-**1. The same words** (Site Builder, and App Builder if Matthew agrees)
+**1. The same words** (both tools)
 - Everything under "Accidents" and "Stopping it happening again". No new features, and nothing saved changes.
-- If Matthew agrees, the five changes in "Is the form robust?" go here too, as release 2 writes text that has to last. The samples already show them. Types are the biggest part: saving them changes both tools' saved formats, so they could be a release of their own.
+- The five changes in "Is the form robust?" go here too, as release 2 writes text that has to last. The samples already show them. Types are the biggest part: saving them changes both tools' saved formats, so they could be a release of their own.
 - It changes `event-core/`, so run both tools' tests, and publish them together.
 - **Test:** a site saved by 0.51.0 opens, runs and exports the same. App Builder's old message lines still read, and come back in the new form.
 
