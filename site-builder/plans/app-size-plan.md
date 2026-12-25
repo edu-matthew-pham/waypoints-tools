@@ -3,7 +3,8 @@
 > An app takes the room it needs on the page, and any section worth concentrating on can fill the screen.
 
 ## Where it's up to
-**25 Dec 2026** · Direction agreed. The mock-up is ready, on the branch `app-size-mockup`. **Waiting for Matthew:** try the mock-up, and say what to change or that he's happy with it. **No build is approved,** and the build brief comes after he's happy. This replaces the "Bigger apps in a page" plan of 23 Dec, and keeps what was agreed there.
+**25 Dec 2026** · Matthew tried the mock-up: "Looks fine flexible". The [build brief](#build-brief-25-dec-2026) is written, in three stages, and stage 1 can go live by itself. **No build is approved.**
+**Waiting for Matthew:** can these notes and the mock-up go on `main`, and should stage 1 be built? This replaces the "Bigger apps in a page" plan of 23 Dec, and keeps what was agreed there.
 
 **Agreed (Matthew)**
 - **New apps start with the fit off. Apps made with a page in Site Builder's Create with text / AI start with it on** (25 Dec). *Why:* an app that runs by itself wants the whole screen, and lessons use today's sizes. *Turned down:* off for every new app, and on for every new app.
@@ -39,7 +40,7 @@ Download [index.html](app-size-mockup/index.html) and open it. It's the real App
 Its code is in `app-size-mockup/src/`, joined to copies of the real tools by `build.mjs`. `shots.mjs` takes the pictures and checks Escape, focus, coming back to the same place, and that nothing in the verse is cut off.
 
 ## What the mock-up suggests
-All of this is *suggested*, not agreed.
+Matthew was happy with the mock-up on 25 Dec, so this is what the build brief follows.
 
 **Fitting an app (App Builder)**
 - **One tick, "Fit to what's in it",** under Page height. The height is where the lowest object ends, plus some space (16 to start). On Design a line shows where the app ends, and people can still drag below it: the line follows.
@@ -77,6 +78,90 @@ All of this is *suggested*, not agreed.
 - **New apps:** decided, at the top of this plan.
 
 **Not tried:** Safari, a real iPad or phone, a screen reader, and sound. A message or question box inside a very short app on a phone may not fit, so the build has to handle that.
+
+## Build brief (25 Dec 2026)
+**For** a new chat, once Matthew says yes to building. **No build is approved.** Follow the mock-up: it's the behaviour he saw, and its code works. `app-size-mockup/build.mjs` has a list, `JOINS`, with every change it made
+to the real files, and `app-size-mockup/src/` has the new code. Move that code into `src/` properly. Don't copy the mock-up's page, samples or `shell.js`.
+
+### Decided
+- New apps start with the fit off. Apps made with a page in Create with text / AI start with it on, with 16 of space.
+- The suggestions in "What the mock-up suggests" are the behaviour to build. Matthew saw the mock-up and said "Looks fine flexible" (25 Dec). If the build has to differ from one of them, ask first.
+
+### Must not change
+- With nothing turned on, an app plays at today's size, and a site's exported HTML and CSS are the same to the letter. No migration turns anything on.
+- Design's canvas keeps its full size. Object positions are never rewritten.
+- A screen with its own Page height scrolls, as now.
+- Existing play links, embeds and lessons, App Builder's three screen sizes, and the rule that a site with an app can't be shared by link.
+- An app in a page keeps running when full screen opens or closes. Never move or reload its iframe.
+
+### What's saved
+
+| Where | Field | Values |
+|---|---|---|
+| App project | `fit` | Missing: off. A whole number from 0: the space under the lowest object |
+| Site's list of apps | `fit: [width, height]` | The fitted shape, with the credits line. Missing: not fitted |
+| Site's list of apps | `spare` | How much empty space an unfitted app has, for the note in its settings. It changes nothing in the export |
+| App on a page | `size` | Missing: Normal. `wide` or `whole` |
+| App on a page, Text section | `fill` | `yes`: it has the full screen button |
+
+Site Builder's `VERSION` goes from 15 to 16. Drop a bad value when a file is opened, and don't refuse the file. Check that `VERSION` is still 15 first, as another build may have taken 16.
+
+### Stage 1: fit an app, in both tools
+**This can go live by itself,** and is worth doing alone: it's what makes Learn Twinkle's page look wrong. It has to include the Site Builder half. App Builder's half is harmless without it, but the page would still keep the old space.
+
+- **`shared/app-size.js`** (new), from the mock-up. It's the only place that works out a height. Import `DEVICES` sizes from one place if the layer rules allow it, or add a test that the two lists match.
+- **App Builder**
+  - `src/player.js`: both `setSize` calls use `playSize`.
+  - `src/app-player.js`: when fitted, no gaps or frame round the app, it can grow to 4 times, and it doesn't take the focus on loading.
+  - `src/views/design.js`, `src/views/run.js`, `src/style.css`: the tick, **Space at the bottom**, the line on Design, and Run's note about something past the bottom.
+  - `src/core/event-text.js` (`SETTINGS`) and `event-text-read.js` (`SETTINGS`, `readAppLine`): a line such as `- fit: 16`. Check it goes there and back. Any list of app settings in the AI prompt needs it too.
+  - Message and Ask boxes in a short frame: they must fit or scroll, with their buttons reachable, at 390 pixels wide. The mock-up didn't solve this.
+- **Site Builder**
+  - `src/core/apps.js`, `ui/app-upload.js`, `ui/app-field.js`: work out `fit` or `spare` when an app is added or replaced. **Replace** must also remove an old `fit`.
+  - `src/core/tree.js`: keep both fields, and the new `VERSION`.
+  - `src/core/generate.js`: a class and an `aspect-ratio` rule for each fitted app. Preview must give the same height.
+  - `src/core/html-to-parts.js` (about line 522): it compares the iframe's classes exactly, so teach it the new one, or a typed page loses its app. Add new classes to `RESERVED_CLASSES` in `components.js`, in every stage.
+  - `src/app-ai-bundle.js` (`readApp`): set `fit` to 16 when the app's text doesn't say. `ui/ai-window.js` (about line 380) builds the site's app entry by hand, so give it the shape as well, and **Try the app** the same height.
+- **An app already in a site** isn't fitted until someone turns the fit on in App Builder and uses **Replace**. The note in Settings says so.
+
+### Stage 2: size on the page
+- `src/core/types.js`, `ui/props.js`, `ui/app-field.js`: **Size on the page**, only for an app that sits straight on the page. In a column or a section, hide it and ignore a saved value.
+- `src/core/generate.js`: the box round the app and its rules, from `markup.js`. No box for Normal without full screen, so today's HTML stays the same.
+- An app that isn't fitted never grows past its own size in `app-player.js`. In a Wide or Whole page box it must grow. Pass that in the iframe's address (such as `#grow`), as one app file can be used in two places.
+- `ui/preview.js`: use the window's height, not `svh`, as the preview frame is as tall as the page.
+- `core/site-text.js`, `site-text-read.js`: the size and full screen as settings after the app's name. `site-text-read.js` refuses every App setting now (about line 209). Text without them reads as it does today.
+- `core/html-to-parts.js`: read the box back as one App part, with its size.
+
+### Stage 3: full screen
+- **`src/full-screen.js`** (new), from the mock-up. The export and Preview use the same code, as `behaviour-dom.js` does. `tools/build.mjs` needs its source as text, the way it does `__PAGE_BEHAVIOUR_SOURCE__`.
+- `core/types.js`, `ui/props.js`: the tick on App and Text section. Not on rows, cards, galleries or tables yet.
+- `core/generate.js`, `src/app.js`: the button (hidden until the script runs) and `js/full-screen.js`, only on pages that use it.
+- `ui/preview.js`: Escape closes full screen first and leaves Preview second, also from inside an app. Hide the page's other apps while one is full screen.
+- `core/apps.js`, App Builder's `src/app-player.js`: the messages between the page and the app. Only listen to the frame it opened.
+- `src/view-page.js`: the button works for a section in a shared link.
+- `ui/code.js` and `ui/outline.js`: the JS tab and the tags show what's really exported. `html-to-parts.js` and `site-text*.js` keep the tick.
+- **Watch for** a parent with `transform` or `filter`, which breaks `position: fixed`. A page's own CSS can do that, so test one.
+
+### Test
+Use made-up apps and pages. Turn the mock-up's checks in `shots.mjs` into real tests, and add to the files already there.
+
+| Stage | Unit | Browser |
+|---|---|---|
+| 1 | Heights: hidden objects, several screens, a scrolling screen, sounds without a player, an empty app. Event Text and the site file there and back. Files from before | Fitted and unfitted apps in Run, Preview and the export. A Message and an Ask box on a phone. Replace, both ways. Create with text gives a fitted app |
+| 2 | Each size's HTML and CSS, valid. Site text and typed HTML there and back | Wide and Whole page at 1366 × 768, 1180 × 820 and 390 wide, with no sideways scrolling. An unfitted app grows |
+| 3 | The script is there only when used. The file opens in both directions | Escape, focus, Tab, the same place on the page, and the app carrying on. The export opened from a folder. The page with JavaScript off. The verse at each size, with nothing cut off |
+
+- **Every stage:** a site and an app with nothing turned on give exactly the same output as before. Save that output before you start.
+- `tests/webkit` for stage 3. It isn't a real iPad, so ask Matthew to try one, with sound.
+- `shared/` belongs to both tools: run both sets of unit tests, and rebuild both. While fixing, run only what failed. Let the branch's checks do the full browser runs.
+
+### How to work
+- One branch and one release for each stage, in order. Stop after each for Matthew to try it. Merging needs his yes.
+- Both tools go up a version in stages 1 and 3. Site Builder takes `app-player.js` from the live App Builder, so publish them together. Rebuild `app-ai.js`.
+- Before starting, check `NOW.md` for other work in `generate.js`, `tree.js`, `preview.js` or `types.js`. The Google Form build would change some of them too.
+- Update the guides and What's new when a stage goes live.
+- **Cheaper model:** stages 1 and 2 suit one. Stage 3 has the riskiest parts (focus, Escape, Preview), so have a stronger model check it.
+- **Not part of this:** in an exported page, the Behaviour button (`button.button`) shows the browser's own border and font. It's a small fix by itself.
 
 ## Brief for the mock-up (orchestrator, 25 Dec 2026)
 **For** Claude, in a new chat. **Make** a clickable mock-up Matthew can judge, using Learn Twinkle as the example. The files are on the branch `learn-a-song`. Don't change `src/`.
