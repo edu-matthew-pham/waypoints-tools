@@ -71,6 +71,41 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 - **A verb can have more than one command** only if the piece after it tells them apart: `Toggle menu` and `Toggle class big on tip`, or `Open form for Songs` and `Open "https://…"`.
 - **The test refuses** a verb, noun, joining word or type that isn't in the dictionary.
 
+### Every word has a purpose
+**A word with no job to write down here doesn't go in a line.** These are all the fixed words. Everything else on a line is a name, a property such as `text` or `colour`, a setting after a colon, or a value.
+
+| Job | Words | Purpose |
+|---|---|---|
+| **Trigger** | `clicked` `pressed` `released` `switched` `moved` `changed` `submitted` `drawn` `taken` `finished` `loaded` `sends` `starts` `confirmed` `restored` `predicts` | What just happened |
+| | `held` | It's happening now. The one named exception |
+| **Timing and loops** | `Every` | Again and again, with this long between |
+| | `After` | One time, after this long |
+| | `Every tick` | Each time the app checks its events |
+| | `Once while true` | One time when the checks become true. `while true` says it can run again after they stop being true |
+| | `For each` | One turn for each row or item |
+| | `Repeat` | This many turns |
+| **Choosing** | `Else` `Else if` | When the event before it didn't run |
+| | `Always` | An event with no check of its own |
+| | `and` `or` | All the checks, or any one of them |
+| **Command** | [The 29 verbs](#the-five-types-of-command) | What to do |
+| **What the command works on** | `note` `drum` `photo` `form` `CSV` `Excel` `backup` | Tells two commands with one verb apart, or says what's made |
+| | `row` | One line of a table, not an item in a list |
+| | `item` | One thing in a list |
+| | `classes` | All the classes on a thing, not the thing itself |
+| **Kind** | `class` `param` `Key` `Dialog` | What sort of name comes next, when it isn't an object or part |
+| **Built-in thing** | `Screen` `MIDI` `Synth` `Model` `Backup` | A part of the tool, not something you made |
+| **Joiner** | `to` | Where it goes, or what it's matched with |
+| | `from` | Where it's taken out of |
+| | `on` | What's toggled |
+| | `in` | The list or table to go through |
+| | `at` | The place |
+| | `by` | The field to sort or filter with |
+| | `for` | How long, or which table a form is for |
+| | `with` | The camera that takes the photo |
+| **Comparison** | `contains` | The list has this in it. The rest are signs: `==` `!=` `<` `<=` `>` `>=` |
+| **Unit** | `seconds` | The number is a time |
+| | `times` | The number is a count |
+
 ### What a colon means
 **In an event, a colon means "with these named settings".** What the line does goes before it, and `name = value` pairs go after it, with commas between them. A line has one colon at most, not counting any inside quotes.
 
@@ -150,7 +185,7 @@ The lines in the dictionary can also be plain JSON with named slots: `event` or 
 | **A message arrives** | `## piano sends param chordChosen` | Our own | Scratch has `when I receive`, and _hyperscript `on doIt(answer)`. Ours also says who sent it |
 | **Compare** | `score == 40`, `!=`, `<`, `>=` | Adopted | JavaScript, Python and OCR. Scratch and Quorum use one `=`, which we keep for setting |
 | **Contains** | `Scores contains 3` | Adopted | Scratch's list block, without its question mark |
-| **Else, sub-events, once while true, every tick** | `### Else`, `## Once while true` | Adopted | Construct's event sheets, where the third is `Trigger once while true`. Sub-events carry on with the copies their parent picked, as in Construct |
+| **Else, sub-events, once while true, every tick** | `### Else`, `### Else if score > 1`, `## Once while true` | Adopted | Construct's event sheets, where the third is `Trigger once while true`. Sub-events carry on with the copies their parent picked, as in Construct |
 | **Repeat and for each** | `Repeat 3 times`, `For each row in Songs` | Adopted | Quorum and _hyperscript's `repeat 3 times`, and Scratch's `for each … in …` |
 | **Timers** | `Every 2 seconds`, `After 2 seconds` | Aligned | Construct has `Every X seconds`. `After` is our own: most of the others pause with `wait` |
 | **Set and change a value** | `score = 5`, `score += 1` | Adopted | JavaScript and Python. Scratch says `set … to` and `change … by` |
@@ -177,7 +212,6 @@ None of these is planned. It's a list to check before someone asks "can it …?"
 | **Repeat while, or until** | Scratch, _hyperscript, Quorum, OCR, Construct | `Repeat 3 times`, or a check that runs every tick |
 | **Stop a loop early** | _hyperscript's `break`, Construct's `Stop Loop`, JavaScript, Python | Nothing |
 | **Not** | Scratch, Python and OCR. Construct can invert a check | `!=` for one comparison. `not` is reserved |
-| **Else if** | Quorum's `elseif`, Python's `elif` | A sub-event under `Else` |
 | **Two things touching** | Scratch's `touching` | Work it out from `x` and `y` |
 | **Turn a group of events on or off** | Construct's `Is group active` | A variable, checked in each event |
 | **Limit how often an event runs** | _hyperscript's `debounced` and `throttled` | Nothing |
