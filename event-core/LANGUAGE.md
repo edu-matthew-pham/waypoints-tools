@@ -81,9 +81,9 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | **Timing and loops** | `Every` | Again and again, with this long between |
 | | `After` | One time, this long after the screen starts |
 | | `Every tick` | Each time the app checks its events |
-| | `Once while true` | One time when the checks become true. `while true` says it can run again after they stop being true |
 | | `For each` | One turn for each row or item |
 | | `Repeat` | This many turns |
+| **A check with fixed words** | `Once while true` | True only at the moment the checks before it become true, so the event runs once. It can run again after they stop being true. It goes last, and a trigger never needs it |
 | **Choosing** | `Else` `Else if` | When the event before it didn't run |
 | | `Always` | An event with no check of its own |
 | | `and` `or` | All the checks, or any one of them |
