@@ -3,6 +3,8 @@
 > An app takes the room it needs on the page, and the page and the app can tell each other things.
 
 ## Where it's up to
+**Stage 2, class looks (25 Dec 2026):** started by Claude on `claude/project-thread-je2brm`, from `main` at 0.52.0. Not for merging until Matthew says so.
+
 **Stage 1, messages (25 Dec 2026):** built on `app-size-stage-1-messages` (App Builder 2.12.0, Site Builder 0.52.0, saved format 16). Started by ChatGPT, then checked and finished by Claude. Matthew said yes to merging (25 Dec). **Next:** stage 2, class looks, on a new branch from `main`.
 - **Fixed after the first GitHub run:** App Builder's Properties stopped with an error when nothing was picked, so projects didn't open. A test now covers it.
 - **Matched to this plan:** an app's message can be sent on to another app, but not back round to the first, straight away or through others. The first build refused every app. A typed page keeps only the iframe ids Behaviour makes, so an id someone typed stays in their HTML.
