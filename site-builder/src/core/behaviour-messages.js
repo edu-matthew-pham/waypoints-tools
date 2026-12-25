@@ -1,8 +1,13 @@
 import { CLASS_TOKEN, readClasses, walk } from './tree.js';
 import { tagsIn } from './check.js';
 import { plainValue } from '../../../shared/app-messages.js';
+import { STYLES, changesStyle, plainCss, readable, styleVar } from './class-style.js';
 
 export const isMatch = a => a?.type === 'changeClass' && a.operation === 'match';
+// The classes one action names. Add and Remove can take several, separated by spaces; Clear names none
+export const stateClasses = a => a?.type === 'changeClass' && typeof a.stateClass === 'string' ? a.stateClass.split(' ').filter(Boolean) : [];
+// Every class this page's events can add: what Clear classes takes off
+export const addedClasses = page => [...new Set((page.events || []).flatMap(r => r.actions).filter(a => ['add','toggle','match'].includes(a.operation)).flatMap(stateClasses))];
 const appNodes = page => typeof page.html === 'string' ? [] : [...walk(page)].map(f=>f.node).filter(n=>n.type==='app' && n.props.app);
 export const talkingApps = (project,page) => appNodes(page).map(node=>{
   const app=(project.apps || []).find(a=>a.slug===node.props.app);
@@ -34,7 +39,16 @@ export const condOK=c=>c?.type==='pressed' ? only(c,['type','target','name']) &&
   : c?.type==='pressedAny' ? only(c,['type','target'])&&token(c.target)
   : c?.type==='appSends'&&only(c,['type','target','message','name'])&&text(c.target)&&text(c.message)&&(c.name===undefined||text(c.name));
 export const messageActionOK=a=>a?.type==='send' ? only(a,['type','target','message','value','name'])&&text(a.target)&&text(a.message)&&(a.value===undefined||plainValue(a.value)!==undefined)&&(a.name===undefined||text(a.name))
-  : isMatch(a) ? only(a,['type','operation','stateClass','choices'])&&token(a.stateClass)&&Array.isArray(a.choices)&&a.choices.length>0&&a.choices.every(c=>Array.isArray(c)&&c.length===2&&text(c[0],1000)&&targetOK(c[1]))&&new Set(a.choices.map(c=>c[0])).size===a.choices.length : null;
+  : isMatch(a) ? only(a,['type','operation','stateClass','choices'])&&token(a.stateClass)&&Array.isArray(a.choices)&&a.choices.length>0&&a.choices.every(c=>Array.isArray(c)&&c.length===2&&text(c[0],1000)&&targetOK(c[1]))&&new Set(a.choices.map(c=>c[0])).size===a.choices.length
+  : a?.type==='classStyle' ? styleOK(a) : null;
+const styleOK=a=>only(a,['type','target','property','value','choices'])&&targetOK(a.target)&&a.target.kind==='class'&&Object.hasOwn(STYLES,a.property)
+  &&(a.value===undefined||plainCss(a.value))&&(a.choices===undefined||a.value===undefined&&Array.isArray(a.choices)&&a.choices.length>0&&a.choices.every(c=>Array.isArray(c)&&c.length===2&&text(c[0],1000)&&plainCss(c[1]))&&new Set(a.choices.map(c=>c[0])).size===a.choices.length);
+export function readStyle(project,a,fail) {
+  const name=a.target.value;
+  if(!readable(project.customCss))fail('Your CSS has something to fix before an event can change a look.');
+  else if(!changesStyle(project.customCss,name,a.property))fail('Class '+name+' needs a '+a.property+' line in Your CSS that this event can change.');
+  return {...a,variable:styleVar(name,a.property),keys:[]};
+}
 export function readTrigger(project,page,c,eligible,targetsFor,fail) {
   if(c.type==='pressedAny') {
     const found=targetsFor({kind:'class',value:c.target});

@@ -46,6 +46,9 @@ let frameWebMode = null, behaviourRun = null;
 let behaviourListener = () => {};
 export const onBehaviourResult = fn => { behaviourListener = fn; };
 export const focusActionButton = id => byId.get(id)?.focus();
+export const previewFrame = () => frame;
+const fitListeners = [];
+export const onFit = fn => fitListeners.push(fn);
 
 export function mountPreview(area, { onExample }) {
   // allow-same-origin lets the builder read the page; with no allow-scripts, nothing in the page can run
@@ -259,6 +262,7 @@ function fit() {
   drawBoxOverlay();
   drawLiveApps(); drawLiveSounds(); drawForms(frame.contentDocument, using(), page().id);
   placeEditor();
+  fitListeners.forEach((fn) => fn());
 }
 
 // Computed CSS box-model & Grid/Flex layout measurements for one node (read-only teaching lens)

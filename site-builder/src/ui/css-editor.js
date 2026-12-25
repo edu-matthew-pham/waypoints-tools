@@ -76,7 +76,8 @@ function jumpUse(u) {
     selectWords(start,start+(rows[line]?.length||0));
   }
 }
-function findClass() {
+export function findClass(name) {
+  if(typeof name==='string')activeClass=name;
   const dlg=h('dialog',{class:'window css-find','aria-label':'Find a class'});
   const generated=analyzeCss(siteCss({...state.project,customCss:''}).map(l=>l.text).join('\n')).rules;
   const all=classUses(), result=h('div',{class:'css-use-list'}), search=h('input',{type:'search','aria-label':'Filter classes',placeholder:'Filter classes'});
