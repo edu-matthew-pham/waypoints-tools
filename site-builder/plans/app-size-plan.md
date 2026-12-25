@@ -38,6 +38,9 @@ window with CSS instead of asking the browser for real full screen, and explains
 5. **Turning full screen on** for an ordinary section, and what a visitor sees.
 
 **Work out, and give a suggestion for each**
+- **Fitting things in full screen.** Someone playing an instrument can't scroll, so aim for everything needed on one screen. The coach hides the intro, keeps the controls in place, uses more columns when there's
+  room, and turns pages instead of scrolling (`FLOW_JS` in `melody_lanes.py`). For an app, that means scaling the whole app until its width or height fits, with nothing cut off. For an ordinary section such as
+  the verse, compare larger text with two columns, and say what happens when it still doesn't fit. Turning pages is probably for later: say if Learn Twinkle needs it.
 - **Escape.** It leaves Preview now, even from inside an app. When a section is full screen, it should close that first.
 - The button's words and place, keyboard focus going in and coming back, and what a screen reader is told.
 - Whether full screen needs JavaScript in the export, and what happens if that doesn't load.
