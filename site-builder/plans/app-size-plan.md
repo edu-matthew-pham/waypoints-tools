@@ -3,7 +3,7 @@
 > An app takes the room it needs on the page, and the page and the app can tell each other things.
 
 ## Where it's up to
-**Stage 2, class looks (25 Dec 2026):** built on `claude/project-thread-je2brm` (Site Builder 0.53.0, saved format 17). **Waiting for Matthew** to try it and say whether to merge.
+**Stage 2, class looks (25 Dec 2026):** built on `claude/project-thread-je2brm` (Site Builder 0.53.0, saved format 17). GitHub's full tests passed on `24dd851` (run 51766326351, with WebKit). **Waiting for Matthew** to try it and say whether to merge.
 - The example is in `plans/app-size-stage-2/`. Tests are in `tests/class-looks.test.js` and `tests/browser/class-looks.test.mjs`.
 - **Built differently in small ways:** a new look gets an outline only when its first property is a colour. The class view's counts and outlines are redrawn from Preview's own layout step, so they follow size changes, pictures and runs.
 - **Not tested:** real Safari, a real iPad, a screen reader. After trying it, Matthew watches one or two students use it: can they tell Add class from Set class style?
