@@ -239,16 +239,17 @@ Matthew asked (26 Dec) if the saved events are already a shared language. **Only
 **One dictionary is worth doing, and it's the same thing as the shared words file.** The orchestrator suggested it. Each entry in `event-core/dictionary.js` would hold:
 
 ```js
-clicked: { label: '{target} is clicked', text: '{target} clicked', inputs: { target: 'thing' },
+clicked: { label: '{target} is clicked', text: '{target} clicked', slots: { target: 'thing' },
            saved: { app: ['onClicked'], site: ['pressed', 'pressedAny'] } },
-send:    { label: 'Send to {target} param {message} value {value}', text: 'Send param {message} = {value} to {target}',
-           inputs: { message: 'param', value: 'value', target: 'app' },
+send:    { label: 'Send to {target} param {param} value {value}', text: 'Send param {param} = {value} to {target}',
+           slots: { target: 'thing', param: 'name', value: 'value' },
            saved: { app: ['sendToEmbed'], site: ['send'] } },
 ```
 
 - **An official name, its words, and typed inputs,** in one place. Each tool keeps its own extras, such as `Match` or `Play note`, in its own catalog, in the same form.
 - **Don't rename what's saved.** The dictionary lists each tool's saved names, so old files are understood and nothing has to be converted. Renaming would make new files unreadable to older copies of the tools, and users would see no difference. A new block that both tools get should use its official name from the start.
 - **Each tool says how it saves a value:** App Builder as a formula, Site Builder as plain text. If Behaviour ever gets formulas, it should save them as App Builder does.
+- **The slots can also check a line.** Matthew asked (26 Dec) if JSON with named slots could enforce the rules. It can, and it needs no extra layer: the [neutral JSON](events-text/event-language.md#the-same-line-as-json) is a saved event with the dictionary's slot names. *Suggested:* release 1 has the slots, the function that converts to them, and the check, only for the lines both tools share and for Behaviour's seven blocks. The rest of App Builder's blocks can use the typed inputs they already have. A converter for exports, or an AI that writes JSON, comes later if it's wanted.
 - **Cost:** small for the four or so entries both tools have, as the words file was planned anyway. Filling in Site Builder's missing input types is the main extra work. Moving App Builder's other blocks into it isn't worth it until another tool needs them.
 - **Test:** both catalogs match the dictionary, and every saved name in it still opens.
 
@@ -387,7 +388,8 @@ Three releases, each on its own branch. Merging each needs Matthew's yes.
 - It changes `event-core/`, so run both tools' tests, and publish them together.
 - Move [event-language.md](events-text/event-language.md) to `event-core/LANGUAGE.md`, and point to it from `AGENTS.md`, `event-core/README.md` and both tools' handoffs: read it before adding or changing an event's words.
 - Reword the App Builder lines in [structure-check.md](events-text/structure-check.md) that don't fit a shape. Old lines still read.
-- **Test the standard:** both catalogs match the dictionary, every line is one of the six shapes or the named exception, every command is one of the five types and uses a listed verb, no tool uses a reserved form for something else, and every example on the page reads in the tool that has it.
+- Add the [slots, the converter and the check](events-text/event-language.md#the-same-line-as-json) to `event-core`. The check replaces the gap where the shared one passes a Site Builder Send with no app, param or value.
+- **Test the standard:** each example goes from text to JSON and back; both catalogs match the dictionary, every line is one of the six shapes or the named exception, every command is one of the five types and uses a listed verb, no tool uses a reserved form for something else, and every example on the page reads in the tool that has it.
 - **Test:** a site saved by 0.51.0 opens, runs and exports the same. App Builder's old message lines still read, and come back in the new form.
 
 **2. The text form** (Site Builder)

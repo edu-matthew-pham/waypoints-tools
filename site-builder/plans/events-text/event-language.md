@@ -80,6 +80,51 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 
 **`Send` breaks this rule today,** as its pair is in the middle: `Send param pos = 5 to Roll`. *Suggested, waiting for Matthew:* `Send to Roll: param pos = 5`. [The two compared](../events-text-plan.md#one-choice-where-the-param-goes).
 
+## The same line as JSON
+Matthew asked (26 Dec) if turning each line into JSON with named slots could enforce the rules. **Yes, for which pieces a line needs.** The names are the same for every line: `event` or `action`, `target`, `param`, `value`, then that command's own settings.
+
+| Shape | Text | JSON |
+|---|---|---|
+| 1. Something happens | `## save clicked` | `{ "event": "clicked", "target": "save" }` |
+|  | `## class letter clicked` | `{ "event": "clicked", "target": { "class": "letter" } }` |
+|  | `## piano sends param chordChosen` | `{ "event": "sends", "target": "piano", "param": "chordChosen" }` |
+| 2. A check | `## score > 3` | `{ "check": ">", "left": { "formula": "score" }, "right": 3 }` |
+| 3. Timing and loops | `## Every 2 seconds` | `{ "event": "every", "seconds": 2 }` |
+|  | `### For each item in Songs` | `{ "loop": "each", "target": "Songs" }` |
+| 4. Change a value | `- Star.colour = "gold"` | `{ "action": "set", "target": { "name": "Star", "property": "colour" }, "value": "gold" }` |
+|  | `- class chosen.background = "gold"` | `{ "action": "set", "target": { "class": "chosen", "property": "background" }, "value": "gold" }` |
+| 5. Do | `- Play note 60 for 0.4` | `{ "action": "play note", "note": 60, "seconds": 0.4 }` |
+| 5. Put in, take out | `- Add class big to class tip` | `{ "action": "add class", "class": "big", "target": { "class": "tip" } }` |
+|  | `- Add row to Songs: title = "x"` | `{ "action": "add row", "target": "Songs", "values": { "title": "x" } }` |
+| 5. Send | `- Send param showChord = "G" to piano` | `{ "action": "send", "target": "piano", "param": "showChord", "value": "G" }` |
+| 5. Go | `- Go to Quiz` | `{ "action": "go", "target": "Quiz" }` |
+| 5. Match | `- Match class chosen to button.text: "C" = tipC` | `{ "action": "match", "target": { "class": "chosen" }, "value": { "formula": "button.text" }, "choices": [["C", "tipC"]] }` |
+| 6. Run a function | `- ChooseChord(name = score + 1)` | `{ "action": "run", "target": "ChooseChord", "values": { "name": { "formula": "score + 1" } } }` |
+
+**Plain text and formulas**
+- Text is `"G"`, a number is `5`, and yes or no is `true`.
+- Anything to work out is `{ "formula": "score + 1" }`. That includes one name, such as `button.text`, and text with a value in it, such as `"Hi {Name}"`.
+- A target is a name, or `{ "class": "chosen" }`.
+
+**The dictionary lists the slots, and says what each one takes:**
+```js
+send: { type: 'send', text: 'Send param {param} = {value} to {target}',
+        slots: { target: 'thing', param: 'name', value: 'value' },
+        saved: { app: 'sendToEmbed', site: 'send' } }
+```
+
+| What goes wrong | What catches it |
+|---|---|
+| A missing slot, an extra one, or a formula where a name should be | **The slots** |
+| An action or event that doesn't exist | **The slots** |
+| Words in the wrong order, or a wrong joining word | The text pattern in the dictionary. JSON has no word order |
+| A name that isn't on this page or in this app | Each tool, as now |
+| Two triggers, or `Else` with nothing above it | The shared check, as now |
+
+**It isn't another saved file.** Both tools already save nearly this, as `{ type, target, message, value }`, but with their own names and their own way of writing a value. A small function in `event-core` turns either one into this form and back. Saved files, Preview and exports don't change.
+
+**Tried in a scratch copy:** all 2,078 conditions and actions in App Builder's 117 guide examples and 170 lesson test apps went to this form and back unchanged, and so did 18 page actions. App Builder's and Site Builder's saved Send came out as **exactly the same JSON**. The scratch copy kept each block's saved name, except for Send.
+
 ## What it means
 1. Events run from top to bottom, and so do their actions.
 2. An event has at most one trigger, and it comes first.
