@@ -1,14 +1,15 @@
 # Page events as text, and an AI that can write them
 
-> An AI can make a page, and an app that sends messages. This lets it join the two.
+> An AI can make a page, and an app that sends messages. This lets it join the two, in the same event language as App Builder.
 
 ## Where it's up to
-**26 Dec 2026:** the text is now shorter and closer to code, as Matthew asked. It has been tried both ways again, on stage 5's code. Nothing in either tool has changed, and **no build is approved**.
-**Waiting for Matthew:** which [send line](#one-choice-the-send-line) to use, then whether to build it. All five stages of `app-size-plan.md` are now merged, so nothing is in the way.
+**26 Dec 2026:** compared the whole event language in both tools, as Matthew didn't expect them to drift. The text below now follows App Builder's rules, and has been tried both ways through the shared engine's own text code. Nothing in either tool has changed, and **no build is approved**.
+**Waiting for Matthew:** whether to [bring the two tools into line](#one-event-language-in-both-tools), including three small changes in App Builder. Then whether to build. All five stages of `app-size-plan.md` are merged, so nothing is in the way.
 
 **Decided (Matthew)**
-- **Less filler, more like programming** (25 and 26 Dec: "less filler is better standard"). *Turned down:* the first version, which used Behaviour's full sentences, such as "Any button with class verse-chord pressed".
-- **A message has to show that it's a param** (25 Dec). *Turned down:* `Send showChord = "G" to …`, which doesn't say so. `=` itself is fine (26 Dec).
+- **Consistent event text in both tools is a goal of this plan** (26 Dec: "I thought bring consistent event sheet text was part of the plan").
+- **Less filler, more like programming** (25 and 26 Dec: "less filler is better standard"), **but still readable, and somewhat writable, by people** (26 Dec). *Turned down:* the first version, in Behaviour's full sentences, such as "Any button with class verse-chord pressed".
+- **A message has to show that it's a param** (25 Dec). *Turned down:* `Send showChord = "G" to …`, which doesn't say so. `=` itself is fine, and `Send param showChord = …` passes (26 Dec).
 
 Everything else below is *suggested*.
 
@@ -17,32 +18,95 @@ These are its two events, complete. They go at the end of the page, after its pa
 
 ```text
 ## piano-chord-finder sends param chordChosen
-- Match .chosen to piano-chord-finder.chordChosen: { "C": .chord-c-use, "F": .chord-f-use, "G": .chord-g-use }
-- Set .chosen background to piano-chord-finder.chordChosen: { "C": gold, "F": lightgreen, "G": lightblue }
+- Match .chosen to piano-chord-finder.chordChosen: "C" = .chord-c-use, "F" = .chord-f-use, "G" = .chord-g-use
+- Match .chosen background to piano-chord-finder.chordChosen: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"
 
-## .verse-chord pressed
+## .verse-chord clicked
 - Send param showChord = button.text to piano-chord-finder
-- Match .chosen to button.text: { "C": .chord-c-use, "F": .chord-f-use, "G": .chord-g-use }
-- Set .chosen background to button.text: { "C": gold, "F": lightgreen, "G": lightblue }
+- Match .chosen to button.text: "C" = .chord-c-use, "F" = .chord-f-use, "G" = .chord-g-use
+- Match .chosen background to button.text: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"
 ```
 
-The whole page as text is in [learn-twinkle.txt](events-text/learn-twinkle.txt). The piano's own half already works today, in App Builder's text:
+The whole page as text is in [learn-twinkle.txt](events-text/learn-twinkle.txt). The piano's own half, in App Builder's text, would be:
 
 ```text
 ## ChordButtons clicked
 - ChooseChord(name = ChordButtons.text)
-- Send chordChosen = ChordButtons.text to WebPage
+- Send param chordChosen = ChordButtons.text to WebPage
 
-## WebPage sends showChord
+## WebPage sends param showChord
 - ChooseChord(name = WebPage.showChord)
 ```
+
+The word `param` is all that's new there.
+
+## One event language in both tools
+**In short:** the two tools do share an engine, but not their words. Each wrote its own. Most differences have a reason, as a page isn't an app. **Eight are accidents or have no good reason left,** and are worth fixing now, while Behaviour is a day old.
+
+### How much they really share
+| Shared code | App Builder | Site Builder's Behaviour |
+|---|---|---|
+| `event-core/events.js`, the shape of an event | Yes | Yes. Events are saved in the same shape |
+| `event-core/runtime.js`, running events | Everything | Preview only, and only to say "this event ran". What each action does is in `behaviour-dom.js`. The exported page doesn't use the engine at all |
+| `event-core/event-text.js`, writing and reading lines | Yes | No |
+| `event-core/expr.js`, formulas | Yes | No |
+| The words | From `catalog.js`: a `label` for the screen and a `text` for event text | Typed again in `ui/behaviour.js` and `ui/behaviour-messages.js`. Its own catalog has `label` and `text` too, but nothing shows them, and one still says "Change a class", which Matthew turned down |
+
+- `event-core/README.md` says the shared engine is there "so the two event sheets can't drift apart". That's true of how events are saved, and **nothing checks the words**.
+- **Sharing event text was the intention.** The same README says App Builder's text code would move there, as far as it's shared, when Site Builder's own text was designed. That step wasn't picked up when Behaviour was built.
+- **Not using the engine in an exported page is a good choice.** The script stays short and readable, and Preview runs the same `behaviour-dom.js`, so they match.
+
+### Accidents, and what to use in both
+| | App Builder now | Site Builder now | Use in both | What it changes |
+|---|---|---|---|---|
+| **1. A button** | "is clicked", `clicked` | "pressed" | **clicked** | Site Builder's screen, guides and tests |
+| **2. A message, in text** | `Send pos = 5 to Roll`, `Roll sends pos` | None yet | **`Send param pos = 5 to Roll`, `Roll sends param pos`** | App Builder's text, guide and AI prompt. Old lines still read |
+| **3. A message, on screen** | The page: "Send to WebPage param pos value 5". An Embed: "Send pos = 5 to Roll" | "Send", target, param, value | **Param and value everywhere** | App Builder's two Embed blocks |
+| **4. To, from, on** | "Add … to", "Remove … from" | Often "Add class … on", "Remove class … on" and "Clear classes on" | **Add to, Remove from, Clear from, Toggle on** | Site Builder's screen reader text and its list of actions |
+| **5. Changing a value** | `Star.colour = "gold"` | None yet. The last version here had `Set .chosen background to gold` | **`.chosen background = "gold"`** | Only this plan |
+| **6. A list of pairs** | `Add row to Songs: title = "x", length = 3` | None yet. The last version here had `{ "C": gold }` | **`: "C" = "gold", "F" = "lightgreen"`** | Only this plan |
+| **7. Notes to yourself** | `// Purpose of these events` | Not possible, and a saved one is refused | **Allow `//` in both** | See below |
+| **8. Behaviour's own word list** | Used everywhere | Written but not used | **Use it, as App Builder does** | Site Builder's code |
+
+- **Clicked** (1): in App Builder, "pressed" is a different trigger: the moment the button goes down, paired with "released". Behaviour's "pressed" runs on a full click. It was chosen on 24 Dec because it covers keyboard, mouse and touch, but a web page's own `click` does too. App Builder's lesson test files have 400 clicked events and no pressed ones. **Saved sites don't change:** the word saved in the file stays, and only what's shown is new. "Action button pressed" becomes "Action button clicked".
+- **Param for Embeds too** (2 and 3): this goes further than `app-size-plan.md`, which kept Embeds' words. One rule for every message is easier than two. If Matthew would rather leave Embeds, change WebPage only.
+- **Notes** (7): App Builder's AI prompt asks for `//` notes, so an AI is likely to write them in the page's events too. *Suggested:* read them and leave them out, with a message saying so. Keeping them in Behaviour is a separate small job, as it changes the saved format.
+
+### Differences with a good reason: keep them
+| | App Builder | Site Builder | Why |
+|---|---|---|---|
+| **Naming a thing** | `SaveBtn` | `#save` or `.letter` in text, "class letter" on screen | A page's parts have ids and classes, as in CSS. Objects have names. Matthew chose no dot on screen |
+| **"Object" and "part"** | Object | Part | Site Builder's word everywhere |
+| **What was clicked** | `ChordButtons.text`, the group's name | `button.text` | `.verse-chord.text` would look like two CSS classes |
+| **A look** | `Card.colour`, one object | `.chosen background`, a class and a CSS property | It changes everything with the class, and the name is CSS's own. No dot between them, as `.chosen.background` means two classes in CSS |
+| **Conditions, Else, sub-events, "always"** | `### minutes >= goal`, `### Else` | None: one trigger and its actions | Agreed 24 Dec: remembering, counting and working things out go in an app. **If Behaviour ever gets them, use App Builder's form** |
+| **Match** | None | One line does "if C, if F, if G", and takes the class off the rest | Without conditions, a page needs it |
+| **Show or hide** | `Show Pic`, `Hide Pic` | One action that switches | A screen reader is told if the section is open |
+| **Timers, keys, variables, tables, functions** | Yes | None | They belong in an app |
+| **On screen: rows or a sentence** | One sentence with boxes | Named rows: action, target, value | Matthew, 25 Dec: one match can have several targets |
+| **"Events" and "Behaviour"** | The Events tab | The Behaviour view, headed Page events | Chosen 24 Dec. Both say event, + Add event and + Action |
+
+### Stopping it happening again
+1. **One list of shared words,** `event-core/words.js` (new): the label and the text for what both tools have, which is clicked, sends param, Send param, and Add to / Remove from. Both catalogs take them from there.
+2. **Behaviour shows its catalog's words,** so there's one place to change them.
+3. **Both write and read text with `event-core/event-text.js`.** I tried it: every page event went through it, and it didn't need changing.
+4. **A test** that both catalogs use the shared words, and that each shared line reads the same in both tools. It runs when either tool or `event-core` changes.
+5. Correct `event-core/README.md`, which still says Site Builder "will use it".
+
+The orchestrator suggested the list and the test. The list alone isn't enough: Behaviour already had a word list and didn't use it, so 2 matters as much.
+
+### What changing App Builder would affect
+- **Old text has to keep working.** App Builder's README calls the wording a promise once lessons use it. `Send pos = 5 to Roll` and `Roll sends pos` still read, with the amber note and **Fix these** that older forms get now.
+- **Saved apps, play links and exports don't change.** They hold blocks, not text.
+- **What to update:** the two entries in `catalog.js`, `blockLabel` in `web-page-settings.js`, the AI prompt, the Blocks and event text guide, and tests with these lines. One lesson project in the repo's tests uses an Embed's messages.
+- **I can't see the lessons,** as they're in the waypoints-tutorials repo. Search it for `Send `, `sends ` and "pressed" first.
 
 ## The text form
 
 | What starts it | Text |
 |---|---|
-| An Action button | `## #menu-button pressed` |
-| Any button with a class | `## .verse-chord pressed` |
+| An Action button | `## #menu-button clicked` |
+| Any button with a class | `## .verse-chord clicked` |
 | An app sends something | `## piano-chord-finder sends param chordChosen` |
 
 | Action | Text |
@@ -51,41 +115,21 @@ The whole page as text is in [learn-twinkle.txt](events-text/learn-twinkle.txt).
 | Add class | `- Add .highlight to .beginner` |
 | Remove class | `- Remove .highlight from #judo` |
 | Toggle class | `- Toggle .highlight on .beginner` |
-| Match class | `- Match .chosen to button.text: { "C": .chord-c-use, "F": .chord-f-use }` |
-| Set class style | `- Set .chosen background to gold`, or `to button.text`, or `to button.text: { "C": gold, "F": lightgreen }` |
 | Clear classes | `- Clear classes from .beginner` |
-| Send to an app | `- Send param showChord = button.text to piano-chord-finder`, or `= "G"` (*not settled*) |
+| Match class | `- Match .chosen to button.text: "C" = .chord-c-use, "F" = .chord-f-use` |
+| Set class style | `- .chosen background = "gold"`, or `= button.text` |
+| Set class style, one for each value | `- Match .chosen background to button.text: "C" = "gold", "F" = "lightgreen"` |
+| Send to an app | `- Send param showChord = button.text to piano-chord-finder`, or `= "G"` |
 
-- **`.name` is a class and `#name` is an id,** as in CSS. Behaviour's screen keeps "class chosen", with no dot (Matthew, 25 Dec). Only the text has the dot.
-- **`button.text`** is the words on the button that was pressed. When an app starts the event, the value is `piano-chord-finder.chordChosen`: the app, then the param.
-- **`{ "C": .chord-c-use }`** says what to use for each value. Any other value matches nothing.
-- **Values are in quotes.** `"5"` is text and `5` is a number.
+- **`.name` is a class and `#name` is an id,** as in CSS. Only the text has the dot.
+- **`button.text`** is the words on the button that was clicked. When an app starts the event, the value is `piano-chord-finder.chordChosen`: the app, then the param. App Builder reads a message the same way (`WebPage.showChord`).
+- **Text is in quotes and numbers aren't,** as in App Builder.
+- **Any other value** matches nothing.
 - **An app is named as on its own line** (`- App piano-chord-finder: …`). If a page has the same app twice, the second is `piano-chord-finder[1]`, as App Builder counts from 0.
 - **One event for each button,** as Behaviour has now. All its actions go under it.
+- **Forgiving when read,** as App Builder is: `pressed` for `clicked`, no `param`, and any capitals.
 
-### The same as App Builder's text, and different
-| | App Builder | Site Builder | Why |
-|---|---|---|---|
-| An event and its actions | `##`, then `- ` lines | The same | |
-| An app or embed sends | `## WebPage sends showChord` | `## piano-chord-finder sends param chordChosen` | Site Builder says it's a param |
-| Reading a value | `ChordButtons.text`, `WebPage.showChord` | `button.text`, `piano-chord-finder.chordChosen` | The same |
-| Short commands | `Show Star`, `Play Song` | `Add .highlight to .beginner` | The same idea |
-| **Naming a thing** | `SaveBtn` | `#save` or `.letter` | A page's parts have ids and classes, and App Builder's objects have names |
-| **A button** | `clicked` | `pressed` | Behaviour's screen says pressed. In App Builder, `pressed` means the moment the mouse goes down. The reader takes `clicked` too |
-| **Sending** | `Send pos = songPos to Roll` | `Send param pos = 5 to piano` | Only the word param is added. *Not settled* |
-| **Changing a look** | `Star.colour = "gold"` | `Set .chosen background to gold` | It changes a class's look, not one object. The value is CSS, so it has no quotes |
-
-**An AI that has just written the app may use App Builder's send line,** so the reader takes that too, and writes it back with param.
-
-**How standard is it?** The pieces are: `.class` and `#id` are CSS, and `button.text`, `=` and `{ "C": … }` look like many programming languages. The whole isn't a language used anywhere else, and `Match` is our own.
-
-### One choice: the send line
-| | Text | For | Against |
-|---|---|---|---|
-| **Suggested** | `- Send param showChord = button.text to piano-chord-finder` | App Builder's line with one word added, and the shorter one | It doesn't have the word value |
-| The other | `- piano-chord-finder.send(param: "showChord", value: button.text)` | It says both param and value, and looks like a function call | A second style beside App Builder's |
-
-Both were tried both ways. The samples here use the first.
+**Readable or writable?** The short lines are easy to type. A `Match` with many values gets long, and people will mostly make those in Behaviour's window. A translator into plain sentences, which Matthew mentioned, already half exists: Behaviour's screen shows the same event in full words. So the text can stay short.
 
 ### New parts and settings it needs
 | Text | Why |
@@ -98,13 +142,13 @@ Both were tried both ways. The samples here use the first.
 ## There and back without losing anything
 **Today no site can be turned into text by a user.** The code that does it is only used by the tests and the AI prompt's example. It stops at events, and also at Action buttons and apps. Learn Twinkle has all three.
 
-**I tried this form with a throwaway script** on Site Builder's real code at stage 5 (0.56.0), going to text and back:
+**I tried this form with a throwaway script** on Site Builder's real code at stage 5 (0.56.0), using `event-core/event-text.js` to write and read each line:
 
 | Site | Result |
 |---|---|
 | Learn Twinkle, stage 5 | Its HTML and CSS came back identical. Its script differed only in the events' hidden ids |
 | The site saved by 0.51.0 that the tests use, with Show or hide, Add, Remove and Toggle | The same |
-| A made-up page with all three ways to start, every action, two copies of one app, and values with quotes, commas and brackets in them | The same |
+| A made-up page with all three ways to start, every action, two copies of one app, and values with quotes, commas, `=` and brackets in them | The same |
 
 The script read only correct text. It didn't try mistakes, a browser, or an AI.
 
@@ -125,22 +169,22 @@ The script read only correct text. It didn't try mistakes, a browser, or an AI.
 ```text
 Page events:
 - After all of a page's parts, add its events. Each starts with ## and what starts it, then its actions as - lines:
-  ## #menu-button pressed
+  ## #menu-button clicked
   - Show or hide #menu
-  ## #beginners pressed
+  ## #beginners clicked
   - Toggle .highlight on .beginner
 - .name is a class and #name is an id, as in CSS.
 - Actions, where T is .class or #id: Show or hide #id · Add .a to T · Remove .a from T · Toggle .a on T ·
-  Clear classes from T · Match .a to button.text: { "Mars": T, "Venus": T } · Set .a background to gold
+  Clear classes from T · Match .a to button.text: "Mars" = T, "Venus" = T · .a background = "gold"
 - A button that runs an event is "- Action button, id menu-button: Show the menu". A plain Button only goes to a link.
 - One event for each button, with all its actions under it. Keep each action on one line.
 - Show or hide needs a Text section or Hero with an id, and its button must be outside it.
 - Give each class an event adds a rule in the CSS under # Site, such as .highlight. Use an outline or bold as well as a
   colour, as some people can't see a colour change. Don't use that class to find parts: give them another one.
-- To run one event from many buttons, give them all a class: ## .letter pressed
-- Match puts a class on the target for the value, and takes it off the others. button.text is the pressed button's words:
-  - Match .chosen to button.text: { "Mars": .about-mars, "Venus": .about-venus }
-- If something has to be remembered, counted or worked out, it belongs in an app, not in page events.
+- To run one event from many buttons, give them all a class: ## .letter clicked
+- Match puts a class on the target for the value, and takes it off the others. button.text is the clicked button's words:
+  - Match .chosen to button.text: "Mars" = .about-mars, "Venus" = .about-venus
+- Page events have no conditions, Else, variables or // notes. Anything to remember, count or work out goes in an app.
 ```
 
 ### Draft: with an app as well
@@ -148,13 +192,14 @@ Page events:
 Messages between the page and the app:
 - Decide the messages first, and use exactly the same names and values in both halves. Each has a param (its name) and a value.
 - In the app: "- web page: on", "- sends to the page: param planetPicked (Mars, Venus)" and
-  "- gets from the page: param showPlanet (Mars, Venus)", with events that use both.
+  "- gets from the page: param showPlanet (Mars, Venus)", with events that use both:
+  "## WebPage sends param showPlanet" and "Send param planetPicked = PlanetButtons.text to WebPage".
 - On the page:
   ## planet-picker sends param planetPicked
-  - Match .chosen to planet-picker.planetPicked: { "Mars": .about-mars, "Venus": .about-venus }
-  ## .planet pressed
+  - Match .chosen to planet-picker.planetPicked: "Mars" = .about-mars, "Venus" = .about-venus
+  ## .planet clicked
   - Send param showPlanet = button.text to planet-picker
-  - Match .chosen to button.text: { "Mars": .about-mars, "Venus": .about-venus }
+  - Match .chosen to button.text: "Mars" = .about-mars, "Venus" = .about-venus
 - When two events match the same class, give both the same list. Never send an app something because of its own message.
 - The app must not send planetPicked when the page chose the planet, only when someone picks it in the app.
 
@@ -165,7 +210,7 @@ The app's place on the page:
 - Sizes and keep in view are only for an app straight on the page, not inside a Row, Card or section. Don't use keep in view with whole page.
 ```
 
-The combined prompt now says "no messages between the site and the app". That line goes when events are ticked. App Builder's own prompt already explains its half, so it stays as it is.
+The combined prompt now says "no messages between the site and the app". That line goes when events are ticked. App Builder's own prompt already explains its half. Only its message lines gain the word param, if Matthew agrees.
 
 ### When the reply has mistakes
 Every message gives the line and what to write, so **Copy errors for AI** can fix it in one go:
@@ -178,6 +223,7 @@ Every message gives the line and what to write, so **Copy errors for AI** can fi
 | A value the app can't have | Param `showChord` can have the values C, F, G. |
 | Two events for one button | This button already has an event, on line 40. Put these actions under it. |
 | The wrong value for the event | An app starts this event, so use `piano-chord-finder.chordChosen`, not `button.text`. |
+| A condition or Else | Page events can't have conditions. Put this part in the app. |
 | A class with no look | A note, not an error: `.chosen` has no CSS yet, so nothing will look different. |
 
 Behaviour's own checks run after that, on the page and the app together. **Make the site without the app** also takes out the events that need the app, and says so.
@@ -197,20 +243,25 @@ Behaviour's own checks run after that, on the page and the app together. **Make 
 - Keep the replies as test files, as was done for CSS (`tests/evals/site-css-ai/`). A saved reply checks the reader. A changed prompt needs new replies.
 
 ## Building it
-Two releases, each on its own branch. Merging each needs Matthew's yes. Only Site Builder changes.
+Three releases, each on its own branch. Merging each needs Matthew's yes.
 
-**1. The text form**
-- `src/core/events-text.js` (new) writes and reads events, with one table of forms that the prompt uses too, as `FORMS` does for parts. That way the three can't drift apart. Use `fits` and `compile` from `event-core/event-text.js` if they suit. Don't change that folder, as App Builder uses it.
+**1. The same words** (Site Builder, and App Builder if Matthew agrees)
+- Everything under "Accidents" and "Stopping it happening again". No new features, and nothing saved changes.
+- It changes `event-core/`, so run both tools' tests, and publish them together.
+- **Test:** a site saved by 0.51.0 opens, runs and exports the same. App Builder's old message lines still read, and come back in the new form.
+
+**2. The text form** (Site Builder)
+- `src/core/events-text.js` (new) says how each target, value and app is written and checked. The lines come from the catalog, through `event-core/event-text.js`. The prompt uses the same catalog, so they can't drift apart.
 - `src/core/site-text.js`: add Action button, Text section and App to `FORMS`. Write events after a page's parts.
-- `src/core/site-text-read.js`: a `##` line that starts an event ends the page's parts. It accepts `## Page Home` as a page today, and would read `## page-turner sends x` as one too. So check for an event first: a line ending in `pressed` or `clicked`, or `name sends param chordChosen`.
+- `src/core/site-text-read.js`: a `##` line that starts an event ends the page's parts. It accepts `## Page Home` as a page today, and would read `## page-turner sends param x` as one too. So check for an event first: a line ending in `clicked` or `pressed`, or `name sends param x`.
 - Turn names into parts only after the app is attached (`attachAppToSite` in `site-app-ai.js`), as that can correct the app's name. The names in the events have to follow it. Then use `linkedCss`, `readPageEvents` and `resolvePageEvents`, as Behaviour does when it saves. Nothing gets a second set of rules.
 - The saved format doesn't change.
 - **Test:** every trigger and action there and back; the examples in `app-size-stage-1` to `-5` and the 0.51.0 file; each mistake above; text with no events reads as it does today, to the letter.
 
-**2. The AI's instructions**
+**3. The AI's instructions** (Site Builder)
 - `src/core/ai-prompt.js`, `src/core/site-app-ai.js`, `src/ui/ai-window.js`: the tick, the text above, and **Make the site without the app**. The window's summary says how many events each page has.
 - Generate the prompt's example with the real writer, as now.
 - Then the test above. Show Matthew the finished pages, not only the results.
 - With no new tick, the prompt is the same as today's, apart from the app's size settings.
 
-**Which model:** a cheaper one can build release 1 from this. For release 2, use a stronger one to judge the replies.
+**Which model:** a cheaper one can build releases 1 and 2 from this. For release 3, use a stronger one to judge the replies.
