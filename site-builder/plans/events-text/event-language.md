@@ -40,6 +40,8 @@
 - If there's a value to set, use shape 4: say what changes, then `=`. If it does a job, use shape 5: **the verb goes first**.
 
 **Every piece**
+- **What a line acts on is one name or value, with at most one kind word in front:** `class chosen`, `Key Space`, `note 60`. If it would need two words, join them with a dot: `MIDI.drum`, never `MIDI drum`. Not a dash, which reads as minus in a sum.
+- **A value is never part of a name:** `note = 38`, never `drum-38`. Then it can be worked out, such as `note = Drums[index]`.
 - **Kinds** go in front of a name when it isn't an object or part: `class`, `param`, `Key`, `Dialog`. A new kind is added here first.
 - **A value can have spaces** only inside quotes or brackets, or around an operator: `"two words"`, `score + 1`.
 
@@ -56,10 +58,10 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | **Go** | `Go to screen` | `- Go to Quiz` |
 | **Match** | `Match x to value: pairs` | `- Match class chosen to button.text: "C" = tipC` |
 
-- **One joining word and one setting at most.** Anything more goes after a colon, as named pairs: `- Hit MIDI drum 36: kit = "Acoustic", velocity = 100`. The names say what each number is, and a new setting can be added later without a new sentence. A place, `at 10, 20`, counts as one setting.
+- **One joining word and one setting at most.** Anything more goes after a colon, as named pairs: `- Hit MIDI.drum: note = 36, kit = "Acoustic", velocity = 100`. The names say what each number is, and a new setting can be added later without a new sentence. A place, `at 10, 20`, counts as one setting.
 - **The dictionary holds the full list of commands,** and each has one form: its verb, its noun if it has one, its joining word, and its settings with their types.
 - **The verbs are a closed list of 29:** Add, Classify, Clear, Confirm, Create, Destroy, Export, Filter, Go, Hide, Highlight, Hit, Import, Match, Open, Play, Print, Prompt, Refresh, Remove, Return, Send, Show, Sort, Stop, Take, Toast, Toggle, Undo.
-- **The nouns are a closed list too:** note, drum, MIDI drum, photo, form, CSV, Excel, backup.
+- **The nouns are a closed list too:** note, drum, photo, form, CSV, Excel, backup.
 - **A verb can have more than one command** only if the piece after it tells them apart: `Toggle menu` and `Toggle class big on tip`, or `Open form for Songs` and `Open "https://…"`.
 - **The test refuses** a verb, noun, joining word or type that isn't in the dictionary.
 

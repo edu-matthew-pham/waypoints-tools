@@ -41,13 +41,18 @@ Match is only in Site Builder. **24 lines would be reworded:** 23 that don't fit
 | Now | Use |
 |---|---|
 | `Play instrument "Piano" note 60 for 1` | `Play note 60 for 1: instrument = "Piano"` |
-| `Hit MIDI drum 36 with kit "Acoustic" at velocity 100` | `Hit MIDI drum 36: kit = "Acoustic", velocity = 100` |
+| `Hit MIDI drum 36 with kit "Acoustic" at velocity 100` | `Hit MIDI.drum: note = 36, kit = "Acoustic", velocity = 100` |
 | `Create Card with contents at 10, 20` | `Create Card at 10, 20: contents = true` |
 | `Sort Songs by length, biggest first` | `Sort Songs by length: order = "down"` |
 | `Filter Results: "artist" == "Bach"` | `Filter Results by "artist" == "Bach"`, as what follows a colon is always pairs |
 | `Confirm "clear": "Clear all?"` | `Confirm "clear": message = "Clear all?"` |
 | `Prompt "note": "Enter details:"` | `Prompt "note": message = "Enter details:"` |
 | `Show rows [[1, 2]] in Grid Notes` | `Notes.rows = [[1, 2]]`, as it sets a value |
+
+### Names longer than one word
+Matthew spotted (26 Dec) that `MIDI drum 36` is three words. I looked through every line for a name with more than one word in front. `MIDI drum` was the only one left after the other fixes, and it's now `MIDI.drum`. The count stays at 24.
+
+**`MIDI.note` can start an event and be a value.** They don't clash, as the word after it says which: `## MIDI.note pressed` or `## MIDI.note == 60`. App Builder's reader read both correctly.
 
 **Old lines still read,** with the amber note and **Fix these**. Saved apps hold blocks, so they don't change. The guides, the AI prompt and the tests do.
 
@@ -73,4 +78,4 @@ Its text isn't built, so these two fixes cost nothing now.
 
 Behaviour's screen can still say "Show or hide", which is clearer in a list of actions.
 
-**Checked:** with both fixes, Learn Twinkle, the 0.51.0 site and a made-up page with every trigger and action went to text and back with nothing lost. App Builder's new lines were only checked for their shape. Its reader hasn't been changed or tried with them.
+**Checked:** with both fixes, Learn Twinkle, the 0.51.0 site and a made-up page with every trigger and action went to text and back with nothing lost. App Builder's new lines were put into its real reader in a scratch copy: all 117 examples from its guide went to text and back to the same kind of block. The new Sort line wasn't tried, as `order` needs a small change to the reader. The old MIDI drum line still read, as an older form.
