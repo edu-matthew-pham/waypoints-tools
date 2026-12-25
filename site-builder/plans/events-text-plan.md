@@ -4,10 +4,10 @@
 
 ## Where it's up to
 **25 Dec 2026:** plan written, for Matthew to read. Nothing in either tool has changed, and **no build is approved**.
-**Waiting for Matthew:** how a message should read in the text (see [One choice](#one-choice-how-a-message-reads)).
+**Waiting for Matthew:** whether the rest of the plan reads right, and when to build it.
 *Suggested:* build it after stage 5 (full screen) of `app-size-plan.md`, so the AI's instructions are only rewritten once.
 
-**Agreed (Matthew, 25 Dec):** plan this. The words come from `app-size-plan.md`: param and value, action and target, and the names of the class actions. Everything below is *suggested*.
+**Agreed (Matthew, 25 Dec):** plan this. The words come from `app-size-plan.md`: param and value, action and target, and the names of the class actions. A message in the text [says param and value](#how-a-message-reads). Everything else below is *suggested*.
 
 ## How Learn Twinkle reads
 These are its two events, complete. They go at the end of the page, after its parts:
@@ -80,13 +80,15 @@ The whole page as text is in [learn-twinkle.txt](events-text/learn-twinkle.txt).
 | `- App piano-chord-finder, wide, keep in view: Piano` | Stage 4's reader takes this. Writing it out is new |
 | `, full screen` on an App or a Text section | From stage 5. Use whatever name its tick has |
 
-## One choice: how a message reads
+## How a message reads
+**Decided (Matthew, 25 Dec):** say param and value. *Turned down:* the same line as App Builder.
+
 | | Text | For | Against |
 |---|---|---|---|
-| **Suggested** | `- Send param showChord with value "G" to piano-chord-finder` | It says param and value, as Behaviour does. Matthew's reason on 25 Dec was that `=` looks like setting a variable | One line differs from App Builder's text |
+| **Chosen** | `- Send param showChord with value "G" to piano-chord-finder` | It says param and value, as Behaviour does. Matthew's reason on 25 Dec was that `=` looks like setting a variable | One line differs from App Builder's text |
 | App Builder's line | `- Send showChord = "G" to piano-chord-finder` | One way to write it in both tools | It looks like setting a variable |
 
-**Both can be read either way.** An AI that has just written the app may use App Builder's line, so the reader takes it and writes it back in the chosen form.
+**Both can be read either way.** An AI that has just written the app may use App Builder's line, so the reader takes it and writes it back with param and value.
 
 ## There and back without losing anything
 **Today no site can be turned into text by a user.** The code that does it is only used by the tests and the AI prompt's example. It stops at events, and also at Action buttons and apps. Learn Twinkle has all three.
