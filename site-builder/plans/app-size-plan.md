@@ -3,7 +3,7 @@
 > An app takes the room it needs on the page, and the page and the app can tell each other things.
 
 ## Where it's up to
-**Stage 3, fit an app (25 Dec 2026):** built on `claude/project-thread-vq9sbb` (App Builder 2.13.0, Site Builder 0.54.0, saved format 18). GitHub's full tests passed: App Builder run 51771242370 on `5c54014` (nothing in App Builder changed after it) and Site Builder run 51772968747 on `1bd9a32`, with WebKit. **Waiting for Matthew** to try it. Nothing is merged.
+**Stage 3, fit an app (25 Dec 2026):** built on `claude/project-thread-vq9sbb` (App Builder 2.13.0, Site Builder 0.54.0, saved format 18). GitHub's full tests passed: App Builder run 51771242370 on `5c54014` (nothing in App Builder changed after it) and Site Builder run 51772968747 on `1bd9a32`, with WebKit. Matthew said to merge (25 Dec). **Next:** stage 4, size on the page.
 - The example is in `plans/app-size-stage-3/`.
 - **Fixed on the way:** saving a site dropped what had been read from an app about its messages (live since 0.52.0), and Undo and the browser's own copy did too. `packed` in `core/tree.js` now keeps it.
 - **Built differently in small ways:** a fitted app's keyboard hint has its own line under the app, like the sound credits, so it isn't cut off.
