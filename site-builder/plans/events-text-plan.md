@@ -13,6 +13,8 @@
 
 - **One event language in both tools** (26 Dec, card): the same words, the [five changes to the form](#is-the-form-robust) and one shared dictionary, in App Builder and Site Builder. Old App Builder text and saved files still open. *Turned down:* changing Site Builder only.
 
+- **Keep a standard** that both tools follow (26 Dec). The draft's wording is *suggested*.
+
 Everything else below is *suggested*.
 
 ## How Learn Twinkle reads
@@ -241,7 +243,7 @@ send:    { label: 'Send to {target} param {message} value {value}', text: 'Send 
 
 **Leave room for, but don't build:** `not` in front of a condition, and `Wait`. `### After 2 seconds` already does what Wait does, and converts more easily.
 
-**Write the rules down.** A short page next to the shared engine should say what the text means: events run from top to bottom, a condition picks the copies that match, `and` and `or` don't mix, and any value not listed in `Match` takes the class off. Today that's only in the code.
+**A standard both tools follow.** Matthew wants a ruleset to maintain (26 Dec), so that something added to one tool later, such as classes in App Builder, already has a form to adopt. The draft is [event-language.md](events-text/event-language.md). It has three parts: a short page of rules, the dictionary that puts them in code, and a test that checks both tools. It keeps forms reserved for things a tool doesn't have yet, starting with `class`, and **new wording goes into the standard first**.
 
 ### New parts and settings it needs
 | Text | Why |
@@ -366,6 +368,8 @@ Three releases, each on its own branch. Merging each needs Matthew's yes.
 - Everything under "Accidents" and "Stopping it happening again". No new features, and nothing saved changes.
 - The five changes in "Is the form robust?" go here too, as release 2 writes text that has to last. The samples already show them. Types are the biggest part: saving them changes both tools' saved formats, so they could be a release of their own.
 - It changes `event-core/`, so run both tools' tests, and publish them together.
+- Move [event-language.md](events-text/event-language.md) to `event-core/LANGUAGE.md`, and point to it from `AGENTS.md`, `event-core/README.md` and both tools' handoffs: read it before adding or changing an event's words.
+- **Test the standard:** both catalogs match the dictionary, no tool uses a reserved form for something else, and every example on the page reads in the tool that has it.
 - **Test:** a site saved by 0.51.0 opens, runs and exports the same. App Builder's old message lines still read, and come back in the new form.
 
 **2. The text form** (Site Builder)
