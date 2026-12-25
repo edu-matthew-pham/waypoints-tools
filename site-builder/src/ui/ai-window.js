@@ -1,4 +1,4 @@
-import { messageFacts } from "../core/apps.js";
+import { messageFacts, sizeFacts } from "../core/apps.js";
 // Create with text / AI: a prompt to copy into any AI chat, and a place to paste the reply. There's no AI in here. It's laid out
 // like App Builder's (app-builder/src/ui/ai-create-dialog.js), so knowing one is knowing the other. What's different: it asks who
 // the site is for, and draws each page small before the site is made, as text can read well and still be the wrong design.
@@ -206,6 +206,9 @@ function build() {
       });
       holder.replaceChildren(frame);
     });
+    // A fitted app is tried at the shape it will have on the page
+    const { fit } = sizeFacts(cleanApp);
+    if (fit) { holder.style.aspectRatio = `${fit[0]} / ${fit[1]}`; holder.style.maxHeight = 'none'; }
     return wrap;
   }
 
@@ -390,6 +393,7 @@ function build() {
           data: stored.data,
           size: bytes.byteLength,
           ...messageFacts(cleanApp),
+          ...sizeFacts(cleanApp),
         }];
       }
       box.close();

@@ -529,7 +529,8 @@ export function htmlToParts(html, project = {}, parse, localCss = false) {
       // Behaviour gives an app this id, and makes it again when it's needed. One somebody typed has to stay in the HTML
       if (el.hasAttribute('id') && !generatedAppId(el.getAttribute('id'), app.slug)) return null;
       const wantClass = ['app-frame', ...(app.device === 'wide' ? ['app-frame-wide'] : app.device === 'phone' ? ['app-frame-phone'] : [])];
-      const got = classList(el.getAttribute('class'));
+      // The fitted shape's class comes and goes with the app's own setting, so it isn't one somebody typed
+      const got = classList(el.getAttribute('class')).filter((c) => c !== `app-fit-${app.slug}`);
       if (got.length !== wantClass.length || !wantClass.every((c) => got.includes(c))) return null;
       parts++;
       return { id: uid(), type: 'app', props: { app: app.slug, title: oneLine(el.getAttribute('title')) } };

@@ -15,6 +15,7 @@ test('core/ imports only core/ (and css-tree in the CSS analyser) and touches no
       if (name === 'behaviour-script.js' && from === '../behaviour-dom.js') continue;
       if (name === 'behaviour.js' && from === '../../../event-core/events.js') continue;
       if (from === "../../../shared/app-messages.js") continue;
+      if (from === "../../../shared/app-size.js") continue; // how tall an app is: both tools ask the same code
       assert.match(from, /^\.\/[a-z-]+\.js$/, `${name} imports ${from}`);
     }
     assert.doesNotMatch(code, /\b(document|window|localStorage)\./, name);

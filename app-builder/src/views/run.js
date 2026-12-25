@@ -2,6 +2,7 @@
 import { h } from '../ui/dom.js';
 import { Runner } from '../run-engine.js';
 import { pageTester } from '../ui/web-page-settings.js';
+import { notePast } from '../ui/fit-settings.js';
 import { scopeFor, exprScopeFor } from '../core/project.js';
 import { sharedEventsFor } from '../core/shared.js';
 import { S } from '../state.js';
@@ -35,6 +36,7 @@ export function initRun(root) {
       shared.setData({ events: evs, scope, exprScope, mode: 'readonly' });
     },
   });
+  runner.afterDraw = (rt) => notePast(stageHost, rt, S.project);
   let full = false;
   const setFull = (on) => {
     full = !!on;

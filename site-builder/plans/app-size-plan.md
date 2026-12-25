@@ -3,6 +3,11 @@
 > An app takes the room it needs on the page, and the page and the app can tell each other things.
 
 ## Where it's up to
+**Stage 3, fit an app (25 Dec 2026):** built on `claude/project-thread-vq9sbb` (App Builder 2.13.0, Site Builder 0.54.0, saved format 18). Started; GitHub's full tests are next. Nothing is merged.
+- **Fixed on the way:** saving a site dropped what had been read from an app about its messages (live since 0.52.0), and Undo and the browser's own copy did too. `packed` in `core/tree.js` now keeps it.
+- **Built differently in small ways:** a fitted app's keyboard hint has its own line under the app, like the sound credits, so it isn't cut off.
+- **Not tested:** real Safari, a real iPad or phone, a screen reader, sound.
+
 **Stage 2, class looks (25 Dec 2026):** built on `claude/project-thread-je2brm` (Site Builder 0.53.0, saved format 17). GitHub's full tests passed on `24dd851` (run 51766326351, with WebKit). Matthew said to merge (25 Dec). **Next:** stage 3, fit an app, on a new branch from `main`.
 - The example is in `plans/app-size-stage-2/`. Tests are in `tests/class-looks.test.js` and `tests/browser/class-looks.test.mjs`.
 - **Built differently in small ways:** a new look gets an outline only when its first property is a colour. The class view's counts and outlines are redrawn from Preview's own layout step, so they follow size changes, pictures and runs.

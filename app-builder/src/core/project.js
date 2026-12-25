@@ -12,6 +12,7 @@
 // A standalone comment is an empty event row with a single-line comment string. It never runs.
 
 import { givesValue } from './functions.js';
+import { SIZES, fitOf } from '../../../shared/app-size.js';
 import { OBJECT_KINDS } from './catalog.js';
 import { readableProps, storedProp, isContainerKind, tabNames } from './components.js';
 import { countFromZero, POSITIONS_FROM } from './count-from-0.js';
@@ -26,9 +27,9 @@ export { uid, newEvent } from '../../../event-core/events.js'; // ids and new ev
 
 // Screen size of the app being built. Web page is the default; Phone is a per-project option.
 export const DEVICES = {
-  web:   { w: 800, h: 600, label: 'Web page' },
-  wide:  { w: 1200, h: 720, label: 'Widescreen' },
-  phone: { w: 390, h: 700, label: 'Phone' },
+  web:   { ...SIZES.web, label: 'Web page' },
+  wide:  { ...SIZES.wide, label: 'Widescreen' },
+  phone: { ...SIZES.phone, label: 'Phone' },
 };
 // App visual themes (16 Dec 2026): applied to the stage so apps look polished out of the box.
 export const THEMES = {
@@ -438,6 +439,10 @@ export function checkProject(p) {
     const m = cleanMessages(p.webPage);
     if (m) p.webPage = { sends: m.sends.join(", "), listens: m.listens.join(", "), choices: m.choices };
     else delete p.webPage;
+  }
+  if (p.fit !== undefined) { // a bad setting is dropped, not a reason to refuse the file
+    const fit = fitOf(p.fit);
+    if (fit === undefined) delete p.fit; else p.fit = fit;
   }
   p.variables ||= [];
   for (const v of p.variables) if (v.table) { v.table.fields ||= []; if (!Array.isArray(v.value)) v.value = []; }

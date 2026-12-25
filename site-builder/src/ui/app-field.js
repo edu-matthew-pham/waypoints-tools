@@ -1,7 +1,7 @@
 // Settings UI for the App part (choosing, adding, editing, replacing and removing embedded App Builder apps).
 import { h } from './dom.js';
 import { componentsUsing, pagesUsingApp } from '../core/generate.js';
-import { APP_DEVICES, appBySlug, appEditPlan, appSlug, replaceApp } from '../core/apps.js';
+import { APP_DEVICES, appBySlug, appEditPlan, appSize, appSlug, replaceApp } from '../core/apps.js';
 import { find } from '../core/tree.js';
 import { keep, uploadBytes } from '../media.js';
 import { commit, page, say, state } from '../state.js';
@@ -25,7 +25,9 @@ function appEditControls(app, onReplace) {
   const actions = h('div', { class: 'app-tile-actions' },
     editSlot,
     h('button', { type: 'button', 'data-do': 'replace-app', 'data-replace-app': app.slug, onclick: onReplace }, 'Replace…'));
-  const wrap = h('div', { class: 'app-tile-controls' }, actions, hint);
+  // An app that isn't fitted keeps its whole screen on the page, empty space and all
+  const spare = !app.fit && app.spare ? h('p', { class: 'hint app-spare', role: 'note' }, `This app has about ${app.spare} pixels of empty space under it. To take it out, open it in App Builder, tick Fit to what’s in it, save it, then press Replace.`) : null;
+  const wrap = h('div', { class: 'app-tile-controls' }, actions, hint, spare);
 
   // Build the #open= link (or Download button) ahead of time so clicking opens a new tab without being blocked.
   const baseUrl = new URL('../app-builder/', location.href).href;
@@ -92,20 +94,20 @@ export function appField({ id, label, value, area, renderProps }) {
     commit(() => { state.project.apps = (state.project.apps || []).filter((x) => x.slug !== a.slug); }, { message: `Removed ${a.name}. Undo brings it back.` });
     renderProps(true);
   };
-  const chooseNew = () => pickAppFile(async ({ name, device, dataUrl, size, left, messages }) => {
+  const chooseNew = () => pickAppFile(async ({ name, device, dataUrl, size, left, messages, fit, spare }) => {
     const kept = await keep(dataUrl);
     const slug = appSlug(name, state.project.apps);
     commit(() => {
       const node = find(page(), id)?.node;
       if (!node) return;
-      state.project.apps = [...(state.project.apps || []), { slug, name, device, data: kept.data, size, ...(messages ? {messages} : {}) }];
+      state.project.apps = [...(state.project.apps || []), { slug, name, device, data: kept.data, size, ...(messages ? {messages} : {}), ...appSize({ fit, spare }) }];
       const prev = appBySlug(state.project, node.props.app);
       if (!node.props.title || node.props.title === prev?.name) node.props.title = name;
       node.props.app = slug;
     }, { message: `Added ${name} (apps/${slug}/index.html). ${left ? 'What was typed while running it was left out. It’s still in your app’s file.' : 'Press Preview to try it.'}` });
     renderProps(true);
   }, say);
-  const replaceExisting = (slug) => pickAppFile(async ({ name, device, dataUrl, size, left, messages }) => {
+  const replaceExisting = (slug) => pickAppFile(async ({ name, device, dataUrl, size, left, messages, fit, spare }) => {
     const kept = await keep(dataUrl);
     const before = appBySlug(state.project, slug);
     if (!before) return;
@@ -121,7 +123,7 @@ export function appField({ id, label, value, area, renderProps }) {
     const message = `Replaced ${who}${where}. ${left ? 'What was typed while running it was left out. It’s still in your app’s file. ' : ''}Undo brings the old one back.`;
     commit(() => {
       if (!appBySlug(state.project, slug)) return;
-      replaceApp(state.project, slug, { name, device, data: kept.data, size, messages });
+      replaceApp(state.project, slug, { name, device, data: kept.data, size, messages, fit, spare });
     }, { message });
     renderProps(true);
   }, say);

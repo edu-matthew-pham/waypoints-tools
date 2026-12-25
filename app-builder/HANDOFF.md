@@ -8,7 +8,7 @@ advice, not decisions.
 An event-sheet app maker (*when this happens, do that*) for prototyping apps. Years 7–8 are the main audience, not the
 ceiling. It's meant for any school. It's free for education; commercial use is by permission.
 
-- **Release:** 2.12.0, https://tools.learningwaypoints.com/app-builder/
+- **Release:** 2.12.0 live; 2.13.0 (fit an app) is on a branch, https://tools.learningwaypoints.com/app-builder/
 - **How it works, and every version:** `README.md`. **Plans and reasons:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/apps`, `data-apps` and `apps-features`. That site
   runs its own copy of App Builder, **2.8.7** (published 22 Dec).

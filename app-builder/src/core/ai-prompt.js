@@ -74,7 +74,7 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     '## App Builder Event Text syntax (events v2)',
     '',
     'Structure:',
-    '- `# App <Name>` followed by app lines: `- size: web | wide | phone`, `- theme: light | dark | warm | high-contrast`, `- extension <id>`, `- variable name = 0`, `- list Items = ["a", "b"]`, `- table Songs: title, length (number)` (with an indented Markdown table of initial rows), `- group Nav = [Btn1, Btn2]`. Add `(remembered)` to keep data in localStorage.',
+    '- `# App <Name>` followed by app lines: `- size: web | wide | phone`, `- theme: light | dark | warm | high-contrast`, `- fit: 16` (only for an app that sits inside a web page: it is then only as tall as its lowest object, plus 16), `- extension <id>`, `- variable name = 0`, `- list Items = ["a", "b"]`, `- table Songs: title, length (number)` (with an indented Markdown table of initial rows), `- group Nav = [Btn1, Btn2]`. Add `(remembered)` to keep data in localStorage.',
     '- Optional `# All screens` and `# Function Name(param1, param2)` sections.',
     '- One `# Screen <Name>` section per screen: objects as `- Name: kind "text"; prop: value; ...`, then events.',
     '- Events are headings (`## <conditions>`), actions are `- <action>` lines, sub-events add `#` (`###`, `####`, never indent sub-events), and `### Else` / `### Else if <cond>` handles branches. Join multiple conditions with `and` (or `or`, never mixed in one heading). Use `## Always` for every-tick events.',

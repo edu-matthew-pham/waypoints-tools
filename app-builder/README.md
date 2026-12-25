@@ -907,6 +907,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.13.0 (25 Dec 2026):** **Fit to what's in it** (*Fit to what's in it*, below): an app can be only as tall as its lowest object, for use inside a web page. Off by default. Apps without it play, save and export as before.
+
 **2.12.0 (25 Dec 2026):** **messages between an app and the web page it's in** (*Web page messages*, below). Off by default. Apps without it play, save and export as before.
 
 **2.11.0 (24 Dec 2026):** **Online data**, an extension that is off by default: a table can read a Google Sheet that anyone can open (*Online data*, above). **Made-up rows** on every table fills it with safe examples. Apps without online data work, save and export as before.
@@ -1267,6 +1269,9 @@ code-only agents. Nothing is sent to an AI by App Builder.
 ### Shared components
 
 The reusable linear graph and Reading Analysis widget are maintained in [waypoints-components](https://github.com/edu-matthew-pham/waypoints-components). `shared-components.json` pins the source commit, version and SHA-256 of each vendored asset. The normal build verifies the local copies; it does not fetch code or rebuild HAX. To upgrade, check out the new shared release, run its `npm ci` and `npm run build`, copy the two assets to the manifest's paths, update the pin and run the App Builder unit and browser checks. Do not edit the vendored files here.
+
+### Fit to what's in it (2.13.0)
+In Design, with no object selected, tick **Fit to what's in it** and set **Space at the bottom** (16 to start). The app is then as tall as its lowest object plus that space, never taller than its screen size. Hidden objects count, and several screens share the tallest one's height. A dashed line on Design shows where it ends; Run says when something has moved past it. Design keeps its full size and nothing is moved. In Event Text it's `- fit: 16` under `# App`. The height is worked out in `../shared/app-size.js`, which Site Builder uses too.
 
 ### Web page messages (2.12.0)
 In Design, with no object selected at Everything level, tick **Send messages to the web page it’s in**. Each param has optional allowed values. In Events use WebPage as the page object; in Run the **The web page** panel lets you try its messages. An existing object or group named WebPage must be renamed before enabling this setting.
