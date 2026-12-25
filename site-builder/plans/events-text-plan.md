@@ -18,8 +18,8 @@ These are its two events, complete. They go at the end of the page, after its pa
 
 ```text
 ## piano-chord-finder sends param chordChosen
-- Match class chosen to piano-chord-finder.chordChosen: "C" = class chord-c-use, "F" = class chord-f-use, "G" = class chord-g-use
-- Match class chosen background to piano-chord-finder.chordChosen: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"
+- Match class chosen to app.chordChosen: "C" = class chord-c-use, "F" = class chord-f-use, "G" = class chord-g-use
+- Match class chosen background to app.chordChosen: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"
 
 ## class verse-chord clicked
 - Send param showChord = button.text to piano-chord-finder
@@ -38,7 +38,17 @@ The whole page as text is in [learn-twinkle.txt](events-text/learn-twinkle.txt).
 - ChooseChord(name = WebPage.showChord)
 ```
 
-The word `param` is all that's new there.
+The word `param` is all that's new in those events. Its messages would be declared at the top, with quotes:
+
+```text
+# App Piano chord finder
+- event text: 3
+- web page: on
+- sends to the page: param chordChosen ("C", "F", "G")
+- gets from the page: param showChord ("C", "F", "G")
+```
+
+And the page's text starts with `# Site Learn Twinkle`, then `- event text: 3`. A param that isn't a list of values gives its type, such as `param score (number)`.
 
 ## One event language in both tools
 **In short:** the two tools do share an engine, but not their words. Each wrote its own. Most differences have a reason, as a page isn't an app. **Eight are accidents or have no good reason left,** and are worth fixing now, while Behaviour is a day old.
@@ -122,8 +132,9 @@ The orchestrator suggested the list and the test. The list alone isn't enough: B
 | Send to an app | `- Send param showChord = button.text to piano-chord-finder`, or `= "G"` |
 
 - **`class name` is every part with that class. A name by itself is one part,** by its id. The CSS keeps its dot.
-- **`button.text`** is the words on the button that was clicked. When an app starts the event, the value is `piano-chord-finder.chordChosen`: the app, then the param. App Builder reads a message the same way (`WebPage.showChord`).
+- **`button.text`** is the words on the button that was clicked. When an app starts the event, the value is `app.chordChosen`: the app that sent it, then the param. App Builder reads a message in a similar way (`WebPage.showChord`).
 - **Text is in quotes and numbers aren't,** as in App Builder.
+- **`- event text: 3`** goes first under `# Site` and `# App`. With no version, the text is read by the older rules.
 - **Any other value** matches nothing.
 - **An app is named as on its own line** (`- App piano-chord-finder: …`). If a page has the same app twice, the second is `piano-chord-finder[1]`, as App Builder counts from 0.
 - **One event for each button,** as Behaviour has now. All its actions go under it.
@@ -167,14 +178,14 @@ Matthew asked (26 Dec) if this text was only convenient, and if it's future proo
 
 **In short: keep the form, and fix five things first.** Its shape holds up: `and`, `or`, `Else`, loops, copies, and names that match a keyword all read correctly. What's missing is what makes a format last: a version, types, and firm rules for names. These are cheap now, and hard to change once lessons and saved text depend on them.
 
-**Change before building**
+**Change before building.** The samples in this plan now show these, on the orchestrator's go-ahead. They're still for Matthew to decide.
 
 | | Now | Suggested | Why now |
 |---|---|---|---|
 | **1. A version** | None is written | `- event text: 3` under `# Site` and `# App`. None means the older form | Later readers need to know which rules a text follows |
 | **2. Allowed values in quotes** | `param chordChosen (C, F, G)` | `param chordChosen ("C", "F", "G")` | `(number)` now means a value called "number", so it can't be a type. The old way still reads where there's no version |
 | **3. Types, said once** | None for params and variables. Table columns have them: `length (number)` | `param score (number)`, `variable lives (number) = 3` | The reader can then catch `lives = "three"`, or a list in a message, before the app runs |
-| **4. The value an app sent** | `piano-chord-finder.chordChosen` | `app.chordChosen`, to go with `button.text` | A formula would read the dashes as minus signs. It's shorter too |
+| **4. The value an app sent** | Earlier here: `piano-chord-finder.chordChosen` | `app.chordChosen`, to go with `button.text` | A formula would read the dashes as minus signs. It's shorter too |
 | **5. One name, one thing** | A list and an object can share a name in text, and one is picked quietly | An error that says which two things clash. Names have no spaces | It's the one real ambiguity found |
 
 **Types**
@@ -249,7 +260,7 @@ send:    { label: 'Send to {target} param {message} value {value}', text: 'Send 
 | The site saved by 0.51.0 that the tests use, with Show or hide, Add, Remove and Toggle | The same |
 | A made-up page with all three ways to start, every action, two copies of one app, and values with quotes, commas, `=` and brackets in them | The same |
 
-The script read only correct text. It didn't try mistakes, a browser, or an AI.
+The version line and `app.chordChosen` were in that test. Types and quoted allowed values weren't, as they're App Builder's lines. App Builder already reads the quotes. The script read only correct text. It didn't try mistakes, a browser, or an AI.
 
 **What the build has to keep to**
 - Events' hidden ids, and the saved names Behaviour shows for a missing part, are made again. Nothing a person sees uses the old ones.
@@ -266,6 +277,8 @@ The script read only correct text. It didn't try mistakes, a browser, or an AI.
 
 ### Draft: page events
 ```text
+- Put "- event text: 3" on the first line under # Site.
+
 Page events:
 - After all of a page's parts, add its events. Each starts with ## and what starts it, then its actions as - lines:
   ## menu-button clicked
@@ -290,12 +303,13 @@ Page events:
 ```text
 Messages between the page and the app:
 - Decide the messages first, and use exactly the same names and values in both halves. Each has a param (its name) and a value.
-- In the app: "- web page: on", "- sends to the page: param planetPicked (Mars, Venus)" and
-  "- gets from the page: param showPlanet (Mars, Venus)", with events that use both:
+- In the app: "- web page: on", "- sends to the page: param planetPicked ("Mars", "Venus")" and
+  "- gets from the page: param showPlanet ("Mars", "Venus")", with events that use both:
   "## WebPage sends param showPlanet" and "Send param planetPicked = PlanetButtons.text to WebPage".
-- On the page:
+- Put allowed values in quotes. If any value will do, give its type instead: (number), (text) or (true/false). No lists.
+- On the page, app.planetPicked is the value the app sent:
   ## planet-picker sends param planetPicked
-  - Match class chosen to planet-picker.planetPicked: "Mars" = class about-mars, "Venus" = class about-venus
+  - Match class chosen to app.planetPicked: "Mars" = class about-mars, "Venus" = class about-venus
   ## class planet clicked
   - Send param showPlanet = button.text to planet-picker
   - Match class chosen to button.text: "Mars" = class about-mars, "Venus" = class about-venus
@@ -321,7 +335,9 @@ Every message gives the line and what to write, so **Copy errors for AI** can fi
 | The two halves don't match | The app doesn't send param `chordPicked`. It sends `chordChosen`. |
 | A value the app can't have | Param `showChord` can have the values C, F, G. |
 | Two events for one button | This button already has an event, on line 40. Put these actions under it. |
-| The wrong value for the event | An app starts this event, so use `piano-chord-finder.chordChosen`, not `button.text`. |
+| The wrong value for the event | An app starts this event, so use `app.chordChosen`, not `button.text`. |
+| The wrong type | Param `score` is a number, so `"high"` won't work. |
+| Two things with one name | There are two parts with the id `menu`. Each needs its own. |
 | A condition or Else | Page events can't have conditions. Put this part in the app. |
 | A class with no look | A note, not an error: `class chosen` has no CSS yet, so nothing will look different. |
 
@@ -346,7 +362,7 @@ Three releases, each on its own branch. Merging each needs Matthew's yes.
 
 **1. The same words** (Site Builder, and App Builder if Matthew agrees)
 - Everything under "Accidents" and "Stopping it happening again". No new features, and nothing saved changes.
-- If Matthew agrees, the five changes in "Is the form robust?" go here too, as release 2 writes text that has to last. The samples in this plan don't show them yet. Types are the biggest part: saving them changes both tools' saved formats, so they could be a release of their own.
+- If Matthew agrees, the five changes in "Is the form robust?" go here too, as release 2 writes text that has to last. The samples already show them. Types are the biggest part: saving them changes both tools' saved formats, so they could be a release of their own.
 - It changes `event-core/`, so run both tools' tests, and publish them together.
 - **Test:** a site saved by 0.51.0 opens, runs and exports the same. App Builder's old message lines still read, and come back in the new form.
 
