@@ -1338,6 +1338,22 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .ab-dlg-input { width: 100%; }
 .ab-dlg-btns { display: flex; justify-content: flex-end; gap: 8px; }
 
+/* A fitted app (core: shared/app-size.js): no gaps or frame round it, and the lines under it shrink with it */
+.play-stage.play-fit { box-sizing: border-box; padding: 0; overflow: hidden; }
+.play-fit .stage, .play-fit .stage.kb-focus { border: 0; border-radius: 0; box-shadow: none; }
+.play-fit .stage:focus-visible { outline: 2px solid #8fb1ff; outline-offset: -2px; }
+.play-fit .app-credits, .play-fit .kb-hint { height: calc(26px * var(--scale, 1)); margin: 0; overflow: hidden; font-size: max(7px, calc(13px * var(--scale, 1))); line-height: calc(26px * var(--scale, 1)); white-space: nowrap; color: #7f8aa0; text-align: center; }
+.play-fit .app-credits[hidden], .play-fit .kb-hint[hidden], .play-fit .stage.kb-focus ~ .kb-hint { display: none; }
+.play-fit .stage-host { flex: none; height: auto !important; }
+/* A short frame, such as a fitted app on a phone: a message or a question scrolls, with its buttons reachable */
+.play-fit .ab-dlg-wrap { overflow: auto; place-items: safe center; padding: 8px; }
+@media (max-height: 260px) {
+  .play-fit .ab-dlg { padding: 8px 10px; gap: 6px; border-radius: 10px; }
+  .play-fit .ab-dlg-msg { font-size: 13px; line-height: 1.3; }
+  .play-fit .ab-dlg-input { min-height: 0; padding-top: 3px; padding-bottom: 3px; }
+  .play-fit .ab-dlg-btns .btn { padding-top: 3px; padding-bottom: 3px; }
+}
+
 /* Create with text / AI & unified Share / Export dialogs (§17) */
 .dlg-tabs { display: flex; gap: 6px; margin: 0 0 12px; border-bottom: 1px solid var(--line); padding-bottom: 8px; flex-wrap: wrap; }
 .dlg-tab { border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 99px; padding: 5px 14px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
@@ -1447,3 +1463,12 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .wp-tester { margin-top: 40px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel, #fff); }
 .wp-try { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .wp-log { margin: 8px 0 0; font-weight: 600; }
+
+/* Fit to what's in it: the setting, the line on Design and Run's note */
+.fit-box { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.fit-box .small { margin: 4px 0 8px; font-size: 12.5px; line-height: 1.4; }
+.fit-tick { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.fit-line { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; pointer-events: none; border-top: 2px dashed #b45309; background: repeating-linear-gradient(135deg, rgba(120,130,150,.22) 0 8px, rgba(120,130,150,.1) 8px 16px); border-radius: 0 0 10px 10px; }
+.fit-line[hidden] { display: none; }
+.fit-line span { position: absolute; top: 6px; right: 10px; padding: 2px 8px; border-radius: 6px; background: #1c2333; color: #fff; font-size: 12.5px; }
+.fit-past { margin: 8px 0 0; padding: 7px 10px; border-radius: 8px; background: #fff7e6; color: #6b4300; border: 1px solid #f0c36d; font-size: 13px; }

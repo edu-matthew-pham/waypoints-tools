@@ -4,6 +4,7 @@ import { h } from '../ui/dom.js';
 import { Stage } from '../ui/stage.js';
 import { OBJECT_KINDS } from '../core/catalog.js';
 import { dropdownOptions, isContainerKind, tabNames } from '../core/components.js';
+import { drawFitLine, fitSettings } from '../ui/fit-settings.js';
 import { addObject, duplicateInstance, deleteInstance, findInstance, childrenOf, descendantsOf, canReparent, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES, DEVICES } from '../core/project.js';
 import { S, screen, hooks } from '../state.js';
 import { renameInput } from '../ui/rename-input.js';
@@ -102,7 +103,8 @@ export function initDesign(root) {
 
   stage.fitTo(stageCol, () => innerHeight - 170);
   const items = () => screenItems(S.project, screen());
-  function sync() { stage.setTheme(S.project.theme); stage.sync(items()); stage.setSelected(S.selId); }
+  function sync() { stage.setTheme(S.project.theme); stage.sync(items()); stage.setSelected(S.selId); drawFitLine(stage); }
+  addEventListener('resize', () => S.project && drawFitLine(stage));
 
   function numField(label, key, inst, min = 0) {
     const input = h('input', { class: 'ctl small', type: 'number', value: inst[key], min, 'aria-label': label, 'data-k': key, 'data-ab': 'prop:' + key,
@@ -136,6 +138,7 @@ export function initDesign(root) {
         h('label', { class: 'f wide' }, h('span', {}, 'Theme'), themeSel),
         h('label', { class: 'f wide' }, h('span', {}, 'Screen size'), devSel),
         h('label', { class: 'f wide' }, h('span', {}, 'Page height (scrolls if taller)'), pageH),
+        fitSettings(),
         ...(!S.rf || S.rf.kinds.includes('embed') ? [webPageSettings()] : []), // at the levels that have Embed
       );
       return;

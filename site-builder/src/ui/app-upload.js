@@ -2,7 +2,7 @@
 import { pickFile } from './dom.js';
 import { readZip, isZip } from '../../../shared/zip.js';
 import { bytesToDataUrl, IMAGE_TYPE } from '../../../shared/media.js';
-import { extractAppProjectFromHtml, parseAppJson, messageFacts } from '../core/apps.js';
+import { extractAppProjectFromHtml, parseAppJson, messageFacts, sizeFacts } from '../core/apps.js';
 
 const MAX_BYTES = 15 * 1024 * 1024; // 15 MB cap for an app zip/json
 const EXT_MIME = { ...IMAGE_TYPE, mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4', webm: 'audio/webm', html: 'text/html', json: 'application/json' };
@@ -60,7 +60,7 @@ export async function readAppUploadBytes(bytes, fileName = 'my-app') {
   const { name, device, project, left } = parseAppJson(jsonText, fallbackName);
   const cleanJson = JSON.stringify(project);
   const bytesOut = new TextEncoder().encode(cleanJson);
-  return { name, device, left, ...messageFacts(project), jsonText: cleanJson, dataUrl: bytesToDataUrl(bytesOut, 'application/json'), size: bytesOut.byteLength };
+  return { name, device, left, ...messageFacts(project), ...sizeFacts(project), jsonText: cleanJson, dataUrl: bytesToDataUrl(bytesOut, 'application/json'), size: bytesOut.byteLength };
 }
 
 export function pickAppFile(onDone, onError) {

@@ -14,7 +14,7 @@ import { behaviourPath, behaviourScript } from './behaviour-script.js';
 import { appHtmlId, usesApp, keepsWords } from './behaviour-messages.js';
 import { blockedBehaviour } from './behaviour.js';
 import { analyzeCss, blockedCss, cssInHtml } from './custom-css.js';
-import { appBySlug, appPath } from './apps.js';
+import { appBySlug, appPath, fitClass } from './apps.js';
 
 const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -63,7 +63,7 @@ const TAGS = {
   app: (n, p) => {
     const a = n.props.app && appBySlug(p, n.props.app);
     if (!a) return ['<div class="app-frame app-frame-empty">', 'Choose an App Builder file in Settings.', '</div>'];
-    const size = a.device === 'wide' ? ' app-frame-wide' : a.device === 'phone' ? ' app-frame-phone' : '';
+    const size = (a.device === 'wide' ? ' app-frame-wide' : a.device === 'phone' ? ' app-frame-phone' : '') + (a.fit ? ' ' + fitClass(a) : '');
     return [`<iframe class="app-frame${size}" src="${escapeAttr(appPath(a.slug))}" title="${escapeAttr(n.props.title || a.name)}">`, '', '</iframe>'];
   },
 };
@@ -515,6 +515,11 @@ export function cssNews(before, after) {
 }
 
 // Lines of { text, types } (types: what in the outline that line styles; empty for the theme and whole-page rules).
+const fitCss = (a) => `/* App, only as tall as it needs: ${String(a.name).replace(/\*\//g, '').replace(/\s+/g, ' ')} */
+.${fitClass(a)} {
+  aspect-ratio: ${a.fit[0]} / ${a.fit[1]};
+}`;
+
 export function siteCss(project, { preview = false, paused = false } = {}) {
   const nodes = everything(project);
   const lines = [];
@@ -524,6 +529,10 @@ export function siteCss(project, { preview = false, paused = false } = {}) {
     const used = nodes.filter((n) => s.types.includes(n.type) && (!s.when || s.when(n, project)));
     if (used.length) put(s.css, s.types);
     if (s.variant && used.some((n) => s.variant.when(n, project))) put(s.variant.css, s.types);
+  }
+  // Each fitted app on the site has its own shape, after the App rules it takes over from
+  for (const a of project.apps || []) {
+    if (a.fit && nodes.some((n) => n.type === 'app' && n.props.app === a.slug)) put(fitCss(a), ['app']);
   }
   for (const c of project?.components || []) {
     const css = componentCss(c);

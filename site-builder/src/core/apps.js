@@ -4,7 +4,17 @@
 // and apps/<slug>/index.html per app so exported sites work straight from a local unzipped folder (file://).
 
 import { cleanMessages, messageFacts } from "../../../shared/app-messages.js";
-export { messageFacts };
+import { sizeFacts } from "../../../shared/app-size.js";
+export { messageFacts, sizeFacts };
+
+// The two things kept about an app's size (shared/app-size.js works them out), each only when it's sensible
+export function appSize({ fit, spare } = {}) {
+  const side = (n) => Number.isInteger(n) && n > 0 && n <= 5000;
+  if (Array.isArray(fit) && fit.length === 2 && fit.every(side)) return { fit: [fit[0], fit[1]] };
+  return side(spare) ? { spare } : {};
+}
+// A fitted app's own class, which gives it its shape in style.css
+export const fitClass = (app) => (app?.fit ? `app-fit-${app.slug}` : '');
 
 export const APP_SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const APP_DEVICES = { web: 'Web', wide: 'Widescreen', phone: 'Phone' };
@@ -40,6 +50,8 @@ export function replaceApp(project, slug, next) {
   if (messages) entry.messages = messages;
   if (typeof next.size === 'number' && next.size >= 0) entry.size = Math.round(next.size);
   else delete entry.size;
+  delete entry.fit; delete entry.spare;
+  Object.assign(entry, appSize(next));
 
   const updateTitles = (node) => {
     if (!node || typeof node !== 'object') return;

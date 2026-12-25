@@ -27,6 +27,7 @@ import { COMPONENTS, isContainerKind, tabNames } from './components.js';
 import { check } from '../../../event-core/expr.js';
 import { meant } from '../../../event-core/names.js';
 import { scopeFor, exprScopeFor, sizeOf, DEVICES, THEMES, uid, newEvent, checkProject, objectMatchesKinds, fieldValue } from './project.js';
+import { fitOf } from '../../../shared/app-size.js';
 import { EXTENSIONS } from './extensions.js';
 import { allObjectsScreen } from './shared.js';
 import { lineText } from './event-text.js';
@@ -345,7 +346,7 @@ function oldValueForms(src, ctx) {
 const KIND_WORDS = Object.values(COMPONENTS).map((c) => [c.label.toLowerCase(), c.id]).sort((a, b) => b[0].length - a[0].length);
 import { messageNames } from "./embed-bridge.js";
 
-const SETTINGS = { size: 'device', theme: 'theme', camera: 'allowCamera', mic: 'allowMic', youtube: 'allowYoutube', 'any embed': 'allowAnyEmbed' };
+const SETTINGS = { size: 'device', theme: 'theme', camera: 'allowCamera', mic: 'allowMic', youtube: 'allowYoutube', 'any embed': 'allowAnyEmbed', fit: 'fit' };
 const yes = (v) => /^(yes|on|true)$/i.test(v.trim());
 
 function splitSections(lines) {
@@ -420,6 +421,11 @@ function readAppLine(project, l, res) {
     const setting = SETTINGS[key.toLowerCase()];
     if (setting === 'device') { const d = unquote(val); if (!DEVICES[d]) return err(`The size is ${Object.keys(DEVICES).join(' or ')}`); project.device = d; return; }
     if (setting === 'theme') { const th = unquote(val); if (!THEMES[th]) return err(`The theme is ${Object.keys(THEMES).join(', ')}`); project.theme = th; return; }
+    if (setting === 'fit') {
+      const space = fitOf(Number(unquote(val)));
+      if (space === undefined || !/^\d+$/.test(unquote(val))) return err('Fit is the space under the lowest object, a whole number such as 16');
+      project.fit = space; return;
+    }
     if (setting) { if (yes(val)) project[setting] = true; return; }
     const v = jsonValue(val); // anything newer, kept as it is
     if (v.error || !NAME.test(key)) return err(`I can't read this app line.`);

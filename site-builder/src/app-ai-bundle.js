@@ -1,5 +1,6 @@
 // Lazy-loaded App Builder AI bundle (built by site-builder/tools/build.mjs into site-builder/app-ai.js).
 // Uses App Builder's own prompt builder, Event Text reader and tryApp checker directly so they can never drift apart.
+import { SPACE } from '../../shared/app-size.js';
 import { buildCreatePrompt, extractEmbedBlocks, formatErrorsForAi, formatProblemsForAi, attachEmbedPages } from '../../app-builder/src/core/ai-prompt.js';
 import { readEventText } from '../../app-builder/src/core/event-text-read.js';
 import { tryApp, problemsIn, saysTried } from '../../app-builder/src/core/try-app.js';
@@ -92,6 +93,7 @@ export function readApp(rawText) {
   }
 
   const project = read.project;
+  project.fit ??= SPACE; // an app made with a page is only as tall as it needs, unless its text says how much space
   attachEmbedPages(project, embeds);
   const uses = useExtensions(project, project.extensions || []);
   const tried = tryApp(project);

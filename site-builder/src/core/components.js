@@ -42,7 +42,7 @@ export function readComponentLook(v) {
 // Clean, unique CSS class name (kebab-case; also a valid custom-element base name for later).
 export function componentClassName(name, existing = [], excludeId = null) {
   let base = slug(name) || 'my-component';
-  if (/^\d/.test(base) || RESERVED_CLASSES.has(base)) base = 'my-' + base;
+  if (/^\d/.test(base) || RESERVED_CLASSES.has(base) || base.startsWith('app-fit-')) base = 'my-' + base;
   const used = new Set(existing.filter((c) => c.id !== excludeId).map((c) => c.className));
   let out = base;
   for (let n = 2; used.has(out) || RESERVED_CLASSES.has(out); n++) out = `${base}-${n}`;

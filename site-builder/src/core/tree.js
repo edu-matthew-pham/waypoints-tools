@@ -13,10 +13,10 @@ import { parseWebImageUrl } from './web-pictures.js';
 import { SOUND_DATA_RE, SOUND_FILE_RE, SOUND_TYPES, soundEnding } from './sounds.js';
 import { newLook, readLook } from './looks.js';
 import { COMPONENT_TYPES, readComponentLook } from './components.js';
-import { APP_DEVICES, APP_SLUG_RE } from './apps.js';
+import { APP_DEVICES, APP_SLUG_RE, appSize } from './apps.js';
 
 import { cleanMessages } from "../../../shared/app-messages.js";
-export const VERSION = 17; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page Behaviour; 16: messages with an app; 17: class looks. Older files still open.
+export const VERSION = 18; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page Behaviour; 16: messages with an app; 17: class looks; 18: an app's fitted shape. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -38,7 +38,7 @@ export const packed = (project) => {
     ...(uploads?.length ? { uploads: uploads.map(({ file, data, type, size }) => ({ file, data, ...(type ? { type } : {}), ...(typeof size === 'number' ? { size } : {}) })) } : {}),
     ...(sounds?.length ? { sounds: sounds.map(({ file, data, type, size }) => ({ file, data, type, ...(typeof size === 'number' ? { size } : {}) })) } : {}),
     ...(components?.length ? { components } : {}),
-    ...(apps?.length ? { apps: apps.map(({ slug: s, name, device, data, size }) => ({ slug: s, name, device, data, ...(typeof size === 'number' ? { size } : {}) })) } : {}),
+    ...(apps?.length ? { apps: apps.map(({ slug: s, name, device, data, size, messages, fit, spare }) => ({ slug: s, name, device, data, ...(typeof size === 'number' ? { size } : {}), ...(messages ? { messages } : {}), ...appSize({ fit, spare }) })) } : {}),
     pages: project.pages.map(({ menu, html, children, ...p }) => ({ ...p, ...(menu === false ? { menu } : {}), ...(html === undefined ? {} : { html }), children: children.filter((n) => !isShared(n)) })),
   };
 };
@@ -365,7 +365,7 @@ export function readProject(data) {
     const name = typeof a.name === 'string' && a.name.trim() ? a.name.trim() : a.slug;
     const device = Object.hasOwn(APP_DEVICES, a.device) ? a.device : 'web';
     const messages = cleanMessages(a.messages);
-    apps.push({ slug: a.slug, name, device, data: a.data, ...(messages ? {messages} : {}), ...(typeof a.size === 'number' && a.size >= 0 ? { size: Math.round(a.size) } : {}) });
+    apps.push({ slug: a.slug, name, device, data: a.data, ...(messages ? {messages} : {}), ...(typeof a.size === 'number' && a.size >= 0 ? { size: Math.round(a.size) } : {}), ...appSize(a) });
   }
   // Duplicate saved keys must not silently bind a row to a different part.
   const counts = new Map();

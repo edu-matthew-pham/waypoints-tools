@@ -1,0 +1,1120 @@
+{
+  "appBuilder": "2.11.0",
+  "version": 2,
+  "name": "Piano chord finder",
+  "device": "wide",
+  "features": {
+    "level": 4
+  },
+  "variables": [
+    {
+      "name": "ActiveNotes",
+      "value": []
+    },
+    {
+      "name": "Chords",
+      "table": {
+        "fields": [
+          {
+            "name": "name",
+            "type": "text"
+          },
+          {
+            "name": "notes",
+            "type": "list"
+          },
+          {
+            "name": "label",
+            "type": "text"
+          }
+        ]
+      },
+      "value": [
+        {
+          "name": "C",
+          "notes": [
+            60,
+            64,
+            67
+          ],
+          "label": "C4 · E4 · G4"
+        },
+        {
+          "name": "F",
+          "notes": [
+            65,
+            69,
+            72
+          ],
+          "label": "F4 · A4 · C5"
+        },
+        {
+          "name": "G",
+          "notes": [
+            67,
+            71,
+            74
+          ],
+          "label": "G4 · B4 · D5"
+        }
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "id": "sbij4yf",
+      "name": "Piano",
+      "objects": [
+        {
+          "name": "Heading",
+          "kind": "text",
+          "instanceVars": [],
+          "instances": [
+            {
+              "id": "iye9u3e",
+              "text": "Choose a chord",
+              "visible": true,
+              "vars": {},
+              "color": "#f2eefa",
+              "x": 36,
+              "y": 16,
+              "w": 300,
+              "h": 30
+            }
+          ]
+        },
+        {
+          "name": "CBtn",
+          "kind": "button",
+          "instanceVars": [],
+          "instances": [
+            {
+              "id": "ii6okdq",
+              "text": "C",
+              "visible": true,
+              "vars": {},
+              "color": "#7658d5",
+              "x": 36,
+              "y": 52,
+              "w": 100,
+              "h": 44
+            }
+          ]
+        },
+        {
+          "name": "FBtn",
+          "kind": "button",
+          "instanceVars": [],
+          "instances": [
+            {
+              "id": "i69hekh",
+              "text": "F",
+              "visible": true,
+              "vars": {},
+              "color": "#7658d5",
+              "x": 148,
+              "y": 52,
+              "w": 100,
+              "h": 44
+            }
+          ]
+        },
+        {
+          "name": "GBtn",
+          "kind": "button",
+          "instanceVars": [],
+          "instances": [
+            {
+              "id": "i868iic",
+              "text": "G",
+              "visible": true,
+              "vars": {},
+              "color": "#7658d5",
+              "x": 260,
+              "y": 52,
+              "w": 100,
+              "h": 44
+            }
+          ]
+        },
+        {
+          "name": "Chosen",
+          "kind": "text",
+          "instanceVars": [],
+          "instances": [
+            {
+              "id": "i66epux",
+              "text": "Pick C, F or G to hear it",
+              "visible": true,
+              "vars": {},
+              "color": "#ffd43b",
+              "x": 382,
+              "y": 52,
+              "w": 760,
+              "h": 44
+            }
+          ]
+        },
+        {
+          "name": "W0",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 0
+            }
+          ],
+          "instances": [
+            {
+              "id": "i0tvd2k",
+              "text": "C4",
+              "visible": true,
+              "vars": {
+                "semi": 0
+              },
+              "color": "#69788a",
+              "x": 36,
+              "y": 112,
+              "w": 72,
+              "h": 174,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "W1",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 2
+            }
+          ],
+          "instances": [
+            {
+              "id": "i2rxx0m",
+              "text": "D4",
+              "visible": true,
+              "vars": {
+                "semi": 2
+              },
+              "color": "#69788a",
+              "x": 111,
+              "y": 112,
+              "w": 72,
+              "h": 174,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "W2",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 4
+            }
+          ],
+          "instances": [
+            {
+              "id": "i1nufkf",
+              "text": "E4",
+              "visible": true,
+              "vars": {
+                "semi": 4
+              },
+              "color": "#69788a",
+              "x": 186,
+              "y": 112,
+              "w": 72,
+              "h": 174,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "W3",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 5
+            }
+          ],
+          "instances": [
+            {
+              "id": "idt0914",
+              "text": "F4",
+              "visible": true,
+              "vars": {
+                "semi": 5
+              },
+              "color": "#69788a",
+              "x": 261,
+              "y": 112,
+              "w": 72,
+              "h": 174,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "W4",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 7
+            }
+          ],
+          "instances": [
+            {
+              "id": "ivq8jkr",
+              "text": "G4",
+              "visible": true,
+              "vars": {
+                "semi": 7
+              },
+              "color": "#69788a",
+              "x": 336,
+              "y": 112,
+              "w": 72,
+              "h": 174,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "W5",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 9
+            }
+          ],
+          "instances": [
+            {
+              "id": "isv6dq0",
+              "text": "A4",
+              "visible": true,
+              "vars": {
+                "semi": 9
+              },
+              "color": "#69788a",
+              "x": 411,
+              "y": 112,
+              "w": 72,
+              "h": 174,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "W6",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 11
+            }
+          ],
+          "instances": [
+            {
+              "id": "ilkol5k",
+              "text": "B4",
+              "visible": true,
+              "vars": {
+                "semi": 11
+              },
+              "color": "#69788a",
+              "x": 486,
+              "y": 112,
+              "w": 72,
+              "h": 174,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "W7",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 12
+            }
+          ],
+          "instances": [
+            {
+              "id": "i3dlcdl",
+              "text": "C5",
+              "visible": true,
+              "vars": {
+                "semi": 12
+              },
+              "color": "#69788a",
+              "x": 561,
+              "y": 112,
+              "w": 72,
+              "h": 174,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "W8",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 14
+            }
+          ],
+          "instances": [
+            {
+              "id": "ieoawon",
+              "text": "D5",
+              "visible": true,
+              "vars": {
+                "semi": 14
+              },
+              "color": "#69788a",
+              "x": 636,
+              "y": 112,
+              "w": 72,
+              "h": 174,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "W9",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 16
+            }
+          ],
+          "instances": [
+            {
+              "id": "ijgicof",
+              "text": "E5",
+              "visible": true,
+              "vars": {
+                "semi": 16
+              },
+              "color": "#69788a",
+              "x": 711,
+              "y": 112,
+              "w": 72,
+              "h": 174,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "W10",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 17
+            }
+          ],
+          "instances": [
+            {
+              "id": "ivxdt2s",
+              "text": "F5",
+              "visible": true,
+              "vars": {
+                "semi": 17
+              },
+              "color": "#69788a",
+              "x": 786,
+              "y": 112,
+              "w": 72,
+              "h": 174,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "W11",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 19
+            }
+          ],
+          "instances": [
+            {
+              "id": "izrur4q",
+              "text": "G5",
+              "visible": true,
+              "vars": {
+                "semi": 19
+              },
+              "color": "#69788a",
+              "x": 861,
+              "y": 112,
+              "w": 72,
+              "h": 174,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "W12",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 21
+            }
+          ],
+          "instances": [
+            {
+              "id": "i6ptjdc",
+              "text": "A5",
+              "visible": true,
+              "vars": {
+                "semi": 21
+              },
+              "color": "#69788a",
+              "x": 936,
+              "y": 112,
+              "w": 72,
+              "h": 174,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "W13",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 23
+            }
+          ],
+          "instances": [
+            {
+              "id": "ivhua7b",
+              "text": "B5",
+              "visible": true,
+              "vars": {
+                "semi": 23
+              },
+              "color": "#69788a",
+              "x": 1011,
+              "y": 112,
+              "w": 72,
+              "h": 174,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "W14",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 24
+            }
+          ],
+          "instances": [
+            {
+              "id": "i7rkgbd",
+              "text": "C6",
+              "visible": true,
+              "vars": {
+                "semi": 24
+              },
+              "color": "#69788a",
+              "x": 1086,
+              "y": 112,
+              "w": 72,
+              "h": 174,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "B0",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 1
+            }
+          ],
+          "instances": [
+            {
+              "id": "in92bmz",
+              "text": "C#4",
+              "visible": true,
+              "vars": {
+                "semi": 1
+              },
+              "color": "#2b2433",
+              "x": 88,
+              "y": 112,
+              "w": 44,
+              "h": 98,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "B1",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 3
+            }
+          ],
+          "instances": [
+            {
+              "id": "iqwbk8g",
+              "text": "D#4",
+              "visible": true,
+              "vars": {
+                "semi": 3
+              },
+              "color": "#2b2433",
+              "x": 163,
+              "y": 112,
+              "w": 44,
+              "h": 98,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "B2",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 6
+            }
+          ],
+          "instances": [
+            {
+              "id": "i8n0krj",
+              "text": "F#4",
+              "visible": true,
+              "vars": {
+                "semi": 6
+              },
+              "color": "#2b2433",
+              "x": 313,
+              "y": 112,
+              "w": 44,
+              "h": 98,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "B3",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 8
+            }
+          ],
+          "instances": [
+            {
+              "id": "ijbvjlu",
+              "text": "G#4",
+              "visible": true,
+              "vars": {
+                "semi": 8
+              },
+              "color": "#2b2433",
+              "x": 388,
+              "y": 112,
+              "w": 44,
+              "h": 98,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "B4",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 10
+            }
+          ],
+          "instances": [
+            {
+              "id": "in7tcvp",
+              "text": "A#4",
+              "visible": true,
+              "vars": {
+                "semi": 10
+              },
+              "color": "#2b2433",
+              "x": 463,
+              "y": 112,
+              "w": 44,
+              "h": 98,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "B5",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 13
+            }
+          ],
+          "instances": [
+            {
+              "id": "iqdb57g",
+              "text": "C#5",
+              "visible": true,
+              "vars": {
+                "semi": 13
+              },
+              "color": "#2b2433",
+              "x": 613,
+              "y": 112,
+              "w": 44,
+              "h": 98,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "B6",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 15
+            }
+          ],
+          "instances": [
+            {
+              "id": "iuzp6ze",
+              "text": "D#5",
+              "visible": true,
+              "vars": {
+                "semi": 15
+              },
+              "color": "#2b2433",
+              "x": 688,
+              "y": 112,
+              "w": 44,
+              "h": 98,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "B7",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 18
+            }
+          ],
+          "instances": [
+            {
+              "id": "ii1fhmb",
+              "text": "F#5",
+              "visible": true,
+              "vars": {
+                "semi": 18
+              },
+              "color": "#2b2433",
+              "x": 838,
+              "y": 112,
+              "w": 44,
+              "h": 98,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "B8",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 20
+            }
+          ],
+          "instances": [
+            {
+              "id": "ixjube5",
+              "text": "G#5",
+              "visible": true,
+              "vars": {
+                "semi": 20
+              },
+              "color": "#2b2433",
+              "x": 913,
+              "y": 112,
+              "w": 44,
+              "h": 98,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "B9",
+          "kind": "button",
+          "instanceVars": [
+            {
+              "name": "semi",
+              "value": 22
+            }
+          ],
+          "instances": [
+            {
+              "id": "i5jy10b",
+              "text": "A#5",
+              "visible": true,
+              "vars": {
+                "semi": 22
+              },
+              "color": "#2b2433",
+              "x": 988,
+              "y": 112,
+              "w": 44,
+              "h": 98,
+              "valign": "bottom"
+            }
+          ]
+        },
+        {
+          "name": "Hint",
+          "kind": "text",
+          "instanceVars": [],
+          "instances": [
+            {
+              "id": "i4j7fmj",
+              "text": "Play any key, or select a chord to light its three notes.",
+              "visible": true,
+              "vars": {},
+              "color": "#f2eefa",
+              "x": 36,
+              "y": 292,
+              "w": 1120,
+              "h": 24
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "id": "ejwx7al",
+          "else": false,
+          "conds": [
+            {
+              "type": "onClicked",
+              "target": "ChordButtons"
+            }
+          ],
+          "actions": [
+            {
+              "type": "callFunction",
+              "fn": "ChooseChord",
+              "args": {
+                "name": "ChordButtons.text"
+              }
+            },
+            {
+              "type": "sendToEmbed",
+              "target": "WebPage",
+              "message": "chordChosen",
+              "value": "ChordButtons.text"
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "e04vow6",
+          "else": false,
+          "conds": [
+            {
+              "type": "onClicked",
+              "target": "AllKeys"
+            }
+          ],
+          "actions": [
+            {
+              "type": "playInstrument",
+              "instrument": "\"Piano\"",
+              "note": "AllKeys.semi + 60",
+              "seconds": "0.4"
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "efrompage",
+          "else": false,
+          "conds": [
+            {
+              "type": "onEmbedSends",
+              "target": "WebPage",
+              "message": "showChord"
+            }
+          ],
+          "actions": [
+            {
+              "type": "callFunction",
+              "fn": "ChooseChord",
+              "args": {
+                "name": "WebPage.showChord"
+              }
+            }
+          ],
+          "children": []
+        }
+      ],
+      "height": 720
+    }
+  ],
+  "allScreens": {
+    "events": []
+  },
+  "functions": [
+    {
+      "id": "fnc6jri",
+      "name": "ChooseChord",
+      "params": [
+        "name"
+      ],
+      "events": [
+        {
+          "id": "e92yola",
+          "else": false,
+          "conds": [],
+          "actions": [
+            {
+              "type": "listSetAll",
+              "list": "ActiveNotes",
+              "value": "find(Chords, \"name\", name).notes"
+            },
+            {
+              "type": "setText",
+              "target": "Chosen",
+              "value": "\"{name} major: {find(Chords, \"name\", name).label}\""
+            },
+            {
+              "type": "setColour",
+              "target": "WhiteKeys",
+              "value": "\"#69788a\""
+            },
+            {
+              "type": "setColour",
+              "target": "BlackKeys",
+              "value": "\"#2b2433\""
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "eb8iygr",
+          "else": false,
+          "conds": [
+            {
+              "type": "compareInst",
+              "target": "AllKeys",
+              "var": "semi",
+              "op": "=",
+              "value": "ActiveNotes[0] - 60"
+            }
+          ],
+          "actions": [
+            {
+              "type": "setColour",
+              "target": "AllKeys",
+              "value": "\"#ad7900\""
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "erdowcq",
+          "else": false,
+          "conds": [
+            {
+              "type": "compareInst",
+              "target": "AllKeys",
+              "var": "semi",
+              "op": "=",
+              "value": "ActiveNotes[1] - 60"
+            }
+          ],
+          "actions": [
+            {
+              "type": "setColour",
+              "target": "AllKeys",
+              "value": "\"#ad7900\""
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "eqcavg1",
+          "else": false,
+          "conds": [
+            {
+              "type": "compareInst",
+              "target": "AllKeys",
+              "var": "semi",
+              "op": "=",
+              "value": "ActiveNotes[2] - 60"
+            }
+          ],
+          "actions": [
+            {
+              "type": "setColour",
+              "target": "AllKeys",
+              "value": "\"#ad7900\""
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "e8qgm72",
+          "else": false,
+          "conds": [
+            {
+              "type": "repeat",
+              "count": "count(ActiveNotes)"
+            }
+          ],
+          "actions": [
+            {
+              "type": "playInstrument",
+              "instrument": "\"Piano\"",
+              "note": "ActiveNotes[index]",
+              "seconds": "0.8"
+            }
+          ],
+          "children": []
+        }
+      ]
+    }
+  ],
+  "assets": [],
+  "sounds": [],
+  "theme": "dark",
+  "extensions": [
+    "instruments"
+  ],
+  "groups": [
+    {
+      "name": "WhiteKeys",
+      "members": [
+        "W0",
+        "W1",
+        "W2",
+        "W3",
+        "W4",
+        "W5",
+        "W6",
+        "W7",
+        "W8",
+        "W9",
+        "W10",
+        "W11",
+        "W12",
+        "W13",
+        "W14"
+      ]
+    },
+    {
+      "name": "BlackKeys",
+      "members": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7",
+        "B8",
+        "B9"
+      ]
+    },
+    {
+      "name": "AllKeys",
+      "members": [
+        "W0",
+        "W1",
+        "W2",
+        "W3",
+        "W4",
+        "W5",
+        "W6",
+        "W7",
+        "W8",
+        "W9",
+        "W10",
+        "W11",
+        "W12",
+        "W13",
+        "W14",
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6",
+        "B7",
+        "B8",
+        "B9"
+      ]
+    },
+    {
+      "name": "ChordButtons",
+      "members": [
+        "CBtn",
+        "FBtn",
+        "GBtn"
+      ]
+    }
+  ],
+  "webPage": {
+    "sends": "chordChosen",
+    "listens": "showChord",
+    "choices": {
+      "chordChosen": [
+        "C",
+        "F",
+        "G"
+      ],
+      "showChord": [
+        "C",
+        "F",
+        "G"
+      ]
+    }
+  },
+  "fit": 16
+}

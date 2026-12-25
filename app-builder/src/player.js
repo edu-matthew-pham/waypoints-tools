@@ -7,6 +7,7 @@
 import { Runtime } from './core/runtime.js';
 import { usesKeys } from './core/catalog.js';
 import { sizeOf, tableColumns } from './core/project.js';
+import { playSize } from '../../shared/app-size.js';
 import { imageData, soundInfo, videoSource, embedSource } from './core/assets.js';
 import { Stage } from './ui/stage.js';
 import { pictures, media as mediaLookups } from './ui/component-ui.js';
@@ -107,7 +108,8 @@ export class Player {
     this.webPageMessages = messageFacts(project).messages;
     this.webPageId = this.webPageMessages ? pageId(project) : null;
     this.stage.clear();
-    this.stage.setSize(sizeOf(project, project.screens.find((s) => s.id === screenId) || project.screens[0]));
+    const first = project.screens.find((s) => s.id === screenId) || project.screens[0];
+    this.stage.setSize(playSize(project, first, sizeOf(project, first)));
     this.stage.setTheme(project.theme);
     const rt = new Runtime(structuredClone(this.online.prepare(project)), {
       store: typeof this.store === 'function' ? this.store() : this.store,
@@ -117,7 +119,7 @@ export class Player {
         onEventRan: (id) => this.on.onEventRan?.(id),
         onCondFalse: (id, i, c, occ) => this.on.onCondFalse?.(id, i, c, occ),
         onUnheard: (occ) => this.on.onUnheard?.(occ),
-        onScreen: (scr) => { this.stage.setSize(sizeOf(rt.project, scr)); this.on.onScreen?.(scr, rt.project); },
+        onScreen: (scr) => { this.stage.setSize(playSize(rt.project, scr, sizeOf(rt.project, scr))); this.on.onScreen?.(scr, rt.project); },
         openLink: (link) => this.openLink(link),
         refreshTable: (table) => this.online.refresh(table, { byEvent: true }),
         openForm: (form) => this.#openForm(form),
@@ -204,6 +206,7 @@ export class Player {
           : i.props })));
     this.stage.el.style.background = rt.background || ''; // Set screen background (as designed until an event sets it)
     this.on.onDraw?.(rt);
+    this.afterDraw?.(rt);
   }
 
   // Under a Table, Cards or Chart that shows a Google Sheet's rows: how fresh they are, and Refresh or Try again

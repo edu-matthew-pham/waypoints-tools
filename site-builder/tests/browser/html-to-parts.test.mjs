@@ -420,3 +420,16 @@ test('Show more converts only supported complete disclosures', async () => {
     assert.equal(r.parts,0); assert.ok(r.kept[0].reason);
   }
 });
+
+test('a fitted app’s iframe becomes an App part, with or without its shape’s class', async () => {
+  const project = { apps: [{ slug: 'strip', name: 'Strip', device: 'wide', data: 'media:1', fit: [1200, 166] }] };
+  const html = bodyOf([{ id: 'a', type: 'app', props: { app: 'strip', title: 'Strip' } }], { ...newProject(), ...project });
+  assert.match(html, /class="app-frame app-frame-wide app-fit-strip"/);
+  for (const typed of [html, html.replace(' app-fit-strip', '')]) {
+    const r = await convert(typed, project);
+    assert.deepEqual(r.children.map((c) => [c.type, c.props.app]), [['app', 'strip']], typed);
+  }
+  // the fit has since been turned off: the old class doesn't stop it
+  const off = await convert(html, { apps: [{ ...project.apps[0], fit: undefined }] });
+  assert.deepEqual(off.children.map((c) => c.type), ['app']);
+});
