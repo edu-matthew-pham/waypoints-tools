@@ -63,22 +63,26 @@ test('Backspace in the outline or read-only Code tab is prevented and never navi
   await p.context().close();
 });
 
+// A finger doesn't wait for the page to finish with the first tap, so neither does this: on a slow machine, waiting put
+// the second tap past the 400 ms a double-tap has.
+async function doubleTap(p, box) {
+  const x = box.x + box.width / 2, y = box.y + box.height / 2, first = p.touchscreen.tap(x, y);
+  await new Promise((r) => setTimeout(r, 80));
+  await Promise.all([first, p.touchscreen.tap(x, y)]);
+}
+
 test('double-tapping on a touch screen edits words on the page and renames a page tab', async () => {
   const p = await open({ width: 1180, height: 820, hasTouch: true });
   await p.locator('[data-do=example]').tap();
   const h1 = await p.frameLocator('.sheet iframe').locator('h1').boundingBox();
-  await p.touchscreen.tap(h1.x + h1.width / 2, h1.y + h1.height / 2);
-  await p.waitForTimeout(80);
-  await p.touchscreen.tap(h1.x + h1.width / 2, h1.y + h1.height / 2);
+  await doubleTap(p, h1);
   await p.waitForSelector('textarea.editor');
   await p.locator('textarea.editor').fill('Tapped on iPad');
   await p.keyboard.press('Escape');
   assert.equal(await p.frameLocator('.sheet iframe').locator('h1').textContent(), 'Tapped on iPad');
 
   const tab = await p.locator('.pages [data-page]').first().boundingBox();
-  await p.touchscreen.tap(tab.x + tab.width / 2, tab.y + tab.height / 2);
-  await p.waitForTimeout(80);
-  await p.touchscreen.tap(tab.x + tab.width / 2, tab.y + tab.height / 2);
+  await doubleTap(p, tab);
   await p.waitForSelector('.pages input.tab-name');
   await p.locator('.pages input.tab-name').fill('Start');
   await p.keyboard.press('Enter');

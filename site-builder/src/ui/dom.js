@@ -12,11 +12,12 @@ export function h(tag, attrs = {}, ...kids) {
 }
 
 // Double-tapping on a touch screen: WebKit doesn't fire dblclick from touch taps, so watch two close touch clicks.
+// Timed by when each tap happened (timeStamp), not when the page got to it: on a slow device the first tap's work can hold up the second.
 export function onDoubleTap(el, fn) {
   let touchAt = 0, last = null;
-  el.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch' && e.isPrimary) touchAt = Date.now(); });
+  el.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch' && e.isPrimary) touchAt = e.timeStamp; });
   el.addEventListener('click', (e) => {
-    const now = Date.now();
+    const now = e.timeStamp;
     if (now - touchAt > 150) { last = null; return; }
     if (last && now - last.t < 400 && Math.hypot(e.clientX - last.x, e.clientY - last.y) <= 30) {
       last = null; fn(e);
