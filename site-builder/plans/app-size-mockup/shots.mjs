@@ -36,13 +36,22 @@ await Promise.all([
   }),
   ...[[1366, 768, ''], [1180, 820, '-tablet']].map(([w, h, end]) => on(8, w, h, async (page, shot) => {
     const f = builder(page), status = () => f.locator('.behaviour-status').innerText(); await page.waitForTimeout(2500);
-    await f.frameLocator('.live-app-frame').getByRole('button', { name: 'C', exact: true }).click(); await page.waitForTimeout(300); check('Behaviour hears the app', /Marked the match for C: 13 parts/.test(await status())); await shot('8-events' + end, true);
+    await f.frameLocator('.live-app-frame').getByRole('button', { name: 'C', exact: true }).click(); await page.waitForTimeout(300); check('Behaviour hears the app', /Added class chosen for C: 13 parts/.test(await status())); await shot('8-events' + end, true);
     await f.locator('.behaviour-trigger').first().click(); await shot('8-app-sends' + end, true); await f.locator('[data-do=save-event]').click(); check('it saves', await f.locator('.behaviour-dialog').count() === 0);
     await f.locator('.behaviour-trigger').nth(1).click(); await shot('8-buttons' + end, true); await f.locator('[data-do=save-event]').click();
     // Make the same event again from nothing
     await f.locator('.behaviour-row').first().getByRole('button', { name: /options/ }).click(); page.once('dialog', (d) => d.accept()); await f.getByRole('button', { name: 'Remove event' }).first().click();
     await f.locator('[data-do=add-event]').click(); await f.locator('select[aria-label="When"]').selectOption({ label: 'Piano chord finder sends param chordChosen' }); await f.locator('[data-do=save-event]').click(); await page.waitForTimeout(2500);
-    await f.frameLocator('.live-app-frame').getByRole('button', { name: 'F', exact: true }).click(); await page.waitForTimeout(300); check('an event made here works', /Marked the match for F: 7 parts/.test(await status()));
+    await f.frameLocator('.live-app-frame').getByRole('button', { name: 'F', exact: true }).click(); await page.waitForTimeout(300); check('an event made here works', /Added class chosen for F: 7 parts/.test(await status()));
+    // A Clear button: its word matches nothing, so nothing stays marked. Then a second event that wants the same class
+    const pick = (label, option) => f.locator(`.behaviour-dialog select[aria-label="${label}"]`).selectOption({ label: option }), add = async (word) => { await f.locator('[data-do=add-event]').click(); await f.locator('input[aria-label="Button label"]').fill(word); await pick('Action', 'Change a class'); };
+    await add('Clear'); await pick('Operation', 'Match the value'); await shot('8-match' + end, true); await f.locator('[data-do=save-event]').click(); check('a Clear event saves', await f.locator('.behaviour-dialog').count() === 0); await page.waitForTimeout(2500);
+    await f.frameLocator('.live-app-frame').getByRole('button', { name: 'F', exact: true }).click(); await page.waitForTimeout(300);
+    const clear = page.frames().map((x) => x.getByRole('button', { name: 'Clear', exact: true })); for (const c of clear) if (await c.count()) { await c.first().click(); break; }
+    await page.waitForTimeout(300); check('any other value clears the mark', /Nothing matches Clear: class chosen is off/.test(await status()));
+    const marked = await Promise.all(page.frames().map((x) => x.locator('.chosen').count())); check('nothing is still marked', marked.every((n) => n === 0));
+    await add('Flip'); await f.locator('input[aria-label="State class"]').fill('chosen'); await pick('Operation', 'Toggle'); await f.locator('select[aria-label="Target class"]').selectOption('chord-c-use'); await f.locator('[data-do=save-event]').click();
+    check('two events can’t fight over a class', /Another event controls the same button or state/.test(await f.locator('.behaviour-dialog').innerText())); await f.locator('.behaviour-dialog').getByRole('button', { name: 'Cancel' }).click();
   })),
   on(1, 1400, 768, async (page, shot) => { await shot('1-now'); await size(page, 'fitted'); await page.waitForTimeout(1000); await shot('1-fitted'); await size(page, 'phone'); await shot('1-fitted-phone'); }),
   on(4, 1400, 820, async (page, shot) => {

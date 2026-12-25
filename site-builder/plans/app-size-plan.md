@@ -3,7 +3,7 @@
 > An app takes the room it needs on the page, and the page and the app can tell each other things.
 
 ## Where it's up to
-**25 Dec 2026** · Matthew asked for app size and messages in one plan, so this covers both, and replaces `app-messages-plan.md`. He's happy with both mock-ups, and then asked for the messages to show more clearly that `chordChosen` is a param with a value, not a variable. The mock-up and the brief now do that. He also found Behaviour's actions wordy and unclear, and the action window's list of names too long. **Waiting for Matthew:** the mock-up has a clearer version of both to look at.
+**25 Dec 2026** · Matthew asked for app size and messages in one plan, so this covers both, and replaces `app-messages-plan.md`. He's happy with both mock-ups, and then asked for the messages to show more clearly that `chordChosen` is a param with a value, not a variable. The mock-up and the brief now do that. He then asked for target and action to be as clear as in Construct and App Builder, whether it's add class or change class, and for a shorter list of names in the action window. **Waiting for Matthew:** is he happy with the clearer version of these in the mock-up?
 - The [build brief](#build-brief-25-dec-2026) is ready, in four stages. **Next:** stage 1, messages, in a new chat, when Matthew pastes the prompt for it there. Nothing is built yet.
 - This plan and the mock-up are on the branch `app-size-mockup`.
 
@@ -47,10 +47,25 @@ Matthew was happy with this in the mock-up on 25 Dec, so it's what the build fol
 **In Site Builder's Behaviour**
 - **Two new ways to start an event:** an app sends something, or **any button with a class** is pressed. So one event covers all 22 letters over the words.
 - **Send something to an app,** with a box for **Param** and a box for **Value**. The value is the button's own words, or one you choose. 
-- **Mark the match.** You pick a part, or a class, for each value. It adds a class to the one that matches and takes it off the others. This is the first gap Learn Twinkle found: how the page picks the right tip. *Turned down:* choosing a part by a name the app sends, as an app could then reach any part of the page.
-- **Events are short to read.** Each says what it does in a few bold words ("Send to Piano chord finder", "Mark the match"), with its details in small rows below: param, value, and what each value marks. *Turned down:* one sentence with the classes in it, which Matthew found wordy and not clearly an action (25 Dec). *Suggested, waiting for him.*
+- **Change a class gets a fourth operation, Match the value,** beside Add, Remove and Toggle. You pick a target, a part or a class, for each value. The class goes on the target that matches and comes off the others. This is the first gap Learn Twinkle found: how the page picks the right tip. *Turned down:* choosing a part by a name the app sends, as an app could then reach any part of the page. *Suggested, waiting for him:* making it part of Change a class, not an action of its own.
+- **Each event shows its action and its target in separate, named rows** (Matthew asked for this to be clear, 25 Dec; the layout is *suggested*). The order is App Builder's: what happens, then what it happens to. Construct puts the target first. App Builder writes both in one sentence, such as "Set Chosen text to …". Behaviour uses rows, because one match can have several targets. A param, a value and a class each have their word beside them, with no dot before a class. *Turned down:* one sentence with the classes in it.
+- **How a mark looks comes from the CSS for its class.** The event only adds and removes the class. The window says so, with a link to the CSS line, as Change a class does now.
 - **Everything is picked from lists,** as the site reads the names and choices from the app when it's added or replaced. If a name goes missing, the event stays and asks to be repaired.
 - **Letters that are part of the words stay visible** if the script doesn't load. Other Action buttons stay hidden until it does, as now.
+
+**Cases for Match the value** (*suggested;* the mock-up does the first four)
+
+| Case | What happens |
+|---|---|
+| A value with no target, such as "none" | The class comes off every target, so nothing stays marked. The event says "any other value: nothing" |
+| A **Clear** button | An event with the same matches, on a button called Clear. Its word matches nothing, so it clears |
+| Two events mark the same parts, such as the piano and the letters | Allowed only when both have the same matches for that class, and do nothing else but send. Otherwise both stop, and say "Another event controls the same button or state" |
+| Toggle in one event and Match in another, for the same class and part | Both stop, with the same message. Behaviour already does this for any two events that change the same class on the same part |
+| Two values share a target | It's marked for both |
+| Capitals | "c" isn't "C" |
+| A part that starts with the class | It's marked from the start, until a value comes |
+
+**Found in Behaviour now:** Add in one event and Remove in another can't be used on the same class and part, so a Highlight button and a Clear button can't be made that way. Toggle, or Match, does the job. Leave the rule as it is in stage 1.
 
 **Keeping it safe**
 - The app says "ready" and nothing else. The page answers with a private channel to that one app, and everything goes through it. A second copy of the same app gets its own channel.
@@ -82,7 +97,7 @@ Download [index.html](app-size-mockup/index.html) and open it. It's the real App
 |---|---|
 | A. Page and piano | [From the page](app-size-mockup/6-from-the-page.jpg) · [From the piano](app-size-mockup/6-from-the-piano.jpg) · [On a phone](app-size-mockup/6-from-the-page-phone.jpg) |
 | B. The app's side | [The setting](app-size-mockup/7-setting.jpg) · [Events](app-size-mockup/7-events.jpg) · [Send to the page](app-size-mockup/7-send.jpg) · [Run](app-size-mockup/7-run.jpg) |
-| C. The page's side | [Behaviour](app-size-mockup/8-events.jpg) · [An app sends something](app-size-mockup/8-app-sends.jpg) · [A button sends to an app](app-size-mockup/8-buttons.jpg). Tablet: [Behaviour](app-size-mockup/8-events-tablet.jpg) · [app](app-size-mockup/8-app-sends-tablet.jpg) · [button](app-size-mockup/8-buttons-tablet.jpg) |
+| C. The page's side | [Behaviour](app-size-mockup/8-events.jpg) · [An app sends something](app-size-mockup/8-app-sends.jpg) · [A button sends to an app](app-size-mockup/8-buttons.jpg) · [Match the value](app-size-mockup/8-match.jpg). Tablet: [Behaviour](app-size-mockup/8-events-tablet.jpg) · [app](app-size-mockup/8-app-sends-tablet.jpg) · [button](app-size-mockup/8-buttons-tablet.jpg) |
 | 1. Before and after | [Now](app-size-mockup/1-now.jpg) · [Fitted](app-size-mockup/1-fitted.jpg) · [On a phone](app-size-mockup/1-fitted-phone.jpg) |
 | 2. Turn on the fit | [Piano](app-size-mockup/2-fit.jpg) · [Three screens](app-size-mockup/2-three-screens.jpg) · [Something moved past the bottom](app-size-mockup/2-past-the-bottom.jpg) · [Tablet](app-size-mockup/2-fit-tablet.jpg) |
 | 3. Choose a size | [The setting](app-size-mockup/3-setting.jpg) · [Wide](app-size-mockup/3-wide.jpg) · [Whole page's setting](app-size-mockup/3-whole-page-setting.jpg) · [Whole page](app-size-mockup/3-whole-page.jpg) |
@@ -155,7 +170,7 @@ to the real files for size, `joins-messages.mjs` has the ones for messages, and 
 |---|---|---|
 | App project | `webPage` | Missing: no messages. `{ sends, listens, choices }`, as in the mock-up |
 | Site's list of apps | `messages` | `{ sends, listens, choices }`, read from the app |
-| A page's events | New triggers `pressedAny` and `appSends`, new actions `send` and `match` | As `behaviour-part.js` checks them |
+| A page's events | New triggers `pressedAny` and `appSends`, a new action `send`, and `match` as a fourth `operation` of `changeClass` | As `behaviour-part.js` checks them. The mock-up saves the match as an action of its own; the build saves `{ type: 'changeClass', operation: 'match', stateClass, choices }` |
 | App project | `fit` | Missing: off. A whole number from 0: the space under the lowest object |
 | Site's list of apps | `fit: [width, height]` | The fitted shape, with the credits line. Missing: not fitted |
 | Site's list of apps | `spare` | How much empty space an unfitted app has, for the note in its settings. It changes nothing in the export |
@@ -182,7 +197,7 @@ Site Builder's `VERSION` goes up by one in each stage that saves something new: 
   - `core/apps.js`, `ui/app-upload.js`, `ui/app-field.js`, `ui/ai-window.js`: save `messages` when an app is added, replaced or made with AI. **Replace** also removes old ones. `core/tree.js`: keep them, checked, and the new `VERSION`.
 - **Site Builder, Behaviour**
   - `src/behaviour-dom.js`: becomes the mock-up's `page-behaviour.js`. It runs in Preview and is copied into the export, so it can't import anything.
-  - `src/behaviour-runtime.js`, `core/behaviour.js`, `core/behaviour-draft.js`, `core/behaviour-script.js`, `ui/behaviour.js`: the new triggers and actions. `joins-messages.mjs` has every change. Tidy them into the files, as some are squeezed onto one line there. The list of events shows cards (`showTrigger`, `showAction`), and a screen reader hears the whole action (`actionFull`). Today's two actions keep their words.
+  - `src/behaviour-runtime.js`, `core/behaviour.js`, `core/behaviour-draft.js`, `core/behaviour-script.js`, `ui/behaviour.js`: the new triggers and actions. `joins-messages.mjs` has every change. Tidy them into the files, as some are squeezed onto one line there. The list of events shows named rows (`showTrigger`, `showAction`), and a screen reader hears the whole action (`actionFull`). Show or hide, and Add, Remove and Toggle, get the same rows, and their classes lose the dot (`.highlight` becomes `class highlight`), also in results. That changes how events look today, not what they do. Build every case in the table under "Messages".
   - `core/generate.js`: an id on an app's iframe when an event uses it, and `disabled` in place of `hidden` on buttons picked by class. The id can't clash with one someone typed.
   - `ui/preview.js`: the running app sits in the builder's own page, not in the preview's frame, so pass `host` and `windowOf`. **Don't change either frame's sandbox.**
   - `core/html-to-parts.js`: accept the iframe's id, or a typed page loses its app. `ui/outline.js`: warn before deleting an app that an event uses, as it does for a button now. Copying a page keeps its events joined to the copy's own apps.
@@ -231,7 +246,7 @@ Use made-up apps and pages. Turn the mock-up's checks in `shots.mjs` into real t
 
 | Stage | Unit | Browser |
 |---|---|---|
-| 1 | The checks: wrong name, wrong choice, too long, not a plain value. Triggers and actions saved, copied, repaired and refused. Event Text there and back. An app that already has an object called WebPage | Both ways, in Behaviour, Preview and the export, opened from a folder and from a server. Two copies of one app: only the right one answers. A message from another window is ignored. The app loads slowly, reloads, or never says ready. Too many messages. Mouse, keyboard and touch. JavaScript off |
+| 1 | Every case in the match table. The checks: wrong name, wrong choice, too long, not a plain value. Triggers and actions saved, copied, repaired and refused. Event Text there and back. An app that already has an object called WebPage | Both ways, in Behaviour, Preview and the export, opened from a folder and from a server. Two copies of one app: only the right one answers. A message from another window is ignored. The app loads slowly, reloads, or never says ready. Too many messages. Mouse, keyboard and touch. JavaScript off |
 | 2 | Heights: hidden objects, several screens, a scrolling screen, sounds without a player, an empty app. Event Text and the site file there and back. Files from before | Fitted and unfitted apps in Run, Preview and the export. A Message and an Ask box on a phone. Replace, both ways. Create with text gives a fitted app |
 | 3 | Each size's HTML and CSS, valid. Site text and typed HTML there and back | Wide and Whole page at 1366 × 768, 1180 × 820 and 390 wide, with no sideways scrolling. An unfitted app grows |
 | 4 | The script is there only when used. The file opens in both directions | Escape, focus, Tab, the same place on the page, and the app carrying on. The export opened from a folder. The page with JavaScript off. The verse at each size, with nothing cut off |

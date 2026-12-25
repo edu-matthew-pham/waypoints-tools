@@ -60,10 +60,11 @@ export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}, { ho
       binding.results.push(app.ready ? 'Sent to ' + action.appName + ': param ' + action.message + ', value ' + value : action.appName + ' isn’t ready yet. Try again in a moment');
     } else if (action.type === 'match') {
       const chosen = action.choices.find(c => c.value === binding.value);
-      if (!chosen) { binding.results.push('Nothing matches the value ' + binding.value); return; }
+      // Any other value matches nothing, so nothing stays marked
       for (const c of action.choices) if (c !== chosen) for (const el of c.nodes) el.classList.remove(action.stateClass);
+      if (!chosen) { binding.results.push('Nothing matches ' + binding.value + ': class ' + action.stateClass + ' is off'); return; }
       for (const el of chosen.nodes) el.classList.add(action.stateClass);
-      binding.results.push('Marked the match for ' + chosen.value + ': ' + chosen.nodes.length + (chosen.nodes.length === 1 ? ' part' : ' parts'));
+      binding.results.push('Added class ' + action.stateClass + ' for ' + chosen.value + ': ' + chosen.nodes.length + (chosen.nodes.length === 1 ? ' part' : ' parts'));
     } else if (action.type === 'disclosure') {
       const open = action.nodes[0].hidden;
       changeSection(binding.button, action, open);
@@ -72,7 +73,7 @@ export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}, { ho
       const add = action.operation === 'add' || (action.operation === 'toggle' && !action.nodes.every(el => el.classList.contains(action.stateClass)));
       for (const el of action.nodes) el.classList.toggle(action.stateClass, add);
       const count = action.nodes.filter(el => el.classList.contains(action.stateClass)).length;
-      binding.results.push(count + ' of ' + action.nodes.length + ' with .' + action.stateClass);
+      binding.results.push(count + ' of ' + action.nodes.length + ' with class ' + action.stateClass);
     }
   }
   const nodesOf = t => t.htmlId ? [uniqueId(t.htmlId)] : Array.from(doc.getElementsByClassName(t.className));

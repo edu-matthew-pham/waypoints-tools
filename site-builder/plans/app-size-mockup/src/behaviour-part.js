@@ -26,7 +26,7 @@ export const actionParts = (a) => (a.type === 'send' ? [a.target] : a.type === '
 export function readTrigger(project, page, c, eligible, fail) {
   if (c.type === 'pressedAny') {
     const found = eligible.filter((p) => readClasses(p.node.props.classes).includes(c.target));
-    if (!found.length || found.some((p) => p.node.type !== 'actionButton')) fail(`Every part with .${c.target} must be an Action button.`);
+    if (!found.length || found.some((p) => p.node.type !== 'actionButton')) fail(`Every part with class ${c.target} must be an Action button.`);
     return { buttonClass: c.target, count: found.length, keys: found.map((p) => p.node.id) };
   }
   const a = appById(project, page, c.target);
@@ -43,7 +43,7 @@ export function readNewAction(project, page, a, c, targetsFor, reserved, fail) {
     return { ...a, app: to ? appHtmlId(page, to.node) : '', appName: to?.name || '', keys: [] };
   }
   const choices = a.choices.map(([value, t]) => { const found = targetsFor(t); if (!found.length) fail(`Pick the part to mark for ${value}.`); return { value, target: t, keys: found.map((p) => p.node.id) }; });
-  if (reserved(a.stateClass)) fail('A state class must not be a built-in class.');
+  if (reserved(a.stateClass) || page.events.some((r) => r.actions.some((x) => (x.type === 'match' ? x.choices.map(([, t]) => t) : x.type === 'changeClass' ? [x.target] : []).some((t) => t.kind === 'class' && t.value === a.stateClass)))) fail('A state class must not be a target or built-in class.');
   return { ...a, choices, keys: [...new Set(choices.flatMap((x) => x.keys))] };
 }
 // Buttons that any event picks by class keep their words on the page while the script loads: “C” above a lyric is part of the song
