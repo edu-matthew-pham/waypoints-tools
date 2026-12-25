@@ -101,7 +101,8 @@ export function whyCss(id) {
       !trace.winner && h('p',{},'We can’t tell which rule set this.',trace.candidates.length?' Possible sources are below.':''),
       ...rows(trace),
       dependency && h('h3',{},variable[1]+' = '+(dependency.computed || 'unset')),
-      dependency && !dependency.winner && h('p',{},'We can’t tell which rule set this variable.'),
+      dependency && !dependency.winner && h('p',{},el.ownerDocument.documentElement.style.getPropertyValue(variable[1]) ? 'A Behaviour event set it.' :
+        !dependency.computed && /var\([^,]+,/.test(trace.winner.value) ? 'Nothing has set it, so the start value after the comma is used.' : 'We can’t tell which rule set this variable.'),
       ...(dependency ? rows(dependency) : [])
     ].filter(Boolean));
   }

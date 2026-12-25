@@ -3,7 +3,9 @@ import { h } from './dom.js';
 import { page, state } from '../state.js';
 import { walk } from '../core/tree.js';
 import { partName } from '../core/behaviour-draft.js';
-import { isMatch, appById, talkingApps } from '../core/behaviour-messages.js';
+import { isMatch, appById, talkingApps, stateClasses, addedClasses } from '../core/behaviour-messages.js';
+import { changeable, fitsStyle, startValue } from '../core/class-style.js';
+import { cssNow, lookOf } from './look-table.js';
 
 const here = () => talkingApps(state.project, page());
 const appName = (id, saved) => appById(state.project, page(), id)?.name || saved || 'Missing app';
@@ -11,13 +13,20 @@ const list = (items) => items.map(([value, t]) => `${value} is ${t.kind === 'cla
 
 export const triggerSays = (row) => { const c = row.conds[0]; return c.type === 'pressedAny' ? `Any button with class ${c.target} pressed` : c.type === 'appSends' ? `${appName(c.target, c.name)} sends param ${c.message}` : ''; };
 // In the window, each action is a few words. A screen reader hears the details as well, in the list of events
-export const actionSays = (a) => (a.type === 'send' ? (a.target ? `Send to ${appName(a.target, a.name)}` : 'Send to an app') : isMatch(a) ? `Match class ${a.stateClass || '…'} to the value` : '');
+export const actionSays = (a) => (a.type === 'send' ? (a.target ? `Send to ${appName(a.target, a.name)}` : 'Send to an app') : isMatch(a) ? `Match class ${a.stateClass || '…'} to the value`
+  : a.type === 'classStyle' ? `Set class ${a.target.value || '…'} ${a.property}` : '');
+const styleSays = (a, row) => (a.choices ? a.choices.map(([v, css]) => `${v} is ${css}`).join(', ') : a.value ?? ownValue(row));
 const ownValue = (row) => (row?.conds[0].type === 'appSends' ? 'what the app sent' : 'the button’s words');
-export const actionFull = (a, row) => (a.type === 'send' ? `${actionSays(a)}, param ${a.message}, value ${a.value ?? ownValue(row)}` : isMatch(a) ? `${actionSays(a)}: ${list(a.choices)}, any other value is nothing` : '');
+export const actionFull = (a, row) => (a.type === 'send' ? `${actionSays(a)}, param ${a.message}, value ${a.value ?? ownValue(row)}` : isMatch(a) ? `${actionSays(a)}: ${list(a.choices)}, any other value is nothing` : a.type === 'classStyle' ? `${actionSays(a)}, ${styleSays(a, row)}` : '');
 // Each is named by what it does. A part can have several classes, and these change only the one they name
 export const OPERATIONS = [['add', 'Add class'], ['remove', 'Remove class'], ['toggle', 'Toggle class'], ['match', 'Match class']];
 export const startAction = (type) => {
   if (type === 'send') return { type, target: '', message: '' };
+  if (type === 'classStyle') {
+    const name = (page().events || []).flatMap((r) => r.actions).flatMap(stateClasses)[0] || '';
+    return { type, target: { kind: 'class', value: name }, property: 'background', value: startValue(state.project.customCss, name, 'background') || 'gold' };
+  }
+  if (type === 'clear') return { type: 'changeClass', operation: 'clear', target: { kind: 'class', value: '' } };
   if (type !== 'match') return null;
   // The same marks are often wanted twice, once from the app and once from the page's own buttons
   const last = (page().events || []).flatMap((r) => r.actions).find(isMatch);
@@ -47,10 +56,36 @@ export function sendFields(a, draft, choose, type, draw) {
     typed ? type('Words to send', a.value, (v) => { a.value = v; }) : null,
     allowed.length ? h('p', { class: 'hint' }, `${a.message} can have the values ${allowed.join(', ')}.`) : null);
 }
-export function matchFields(a, values, groups, parts, choose, type, draw, hints) {
+// The other pattern: not which parts have the class, but what the class looks like, for everything that has it
+export function styleFields(a, draft, values, choose, type, draw, look, hints) {
+  const css = cssNow(draft), name = a.target.value.trim(), can = changeable(css, name), kind = a.choices ? 'each' : a.value === undefined ? 'sent' : 'same';
+  const start = (p) => startValue(css, name, p) || 'gold';
+  if (a.choices) for (const v of values) if (!a.choices.some(([x]) => x === v)) a.choices.push([v, start(a.property)]);
+  const value = (label, now, put) => {
+    const f = type(label, now, (v) => { put(v.trim()); f.querySelector('input').setAttribute('aria-invalid', String(!fitsStyle(a.property, v.trim()))); });
+    return f;
+  };
+  const property = (p) => { a.property = p; if (a.value !== undefined) a.value = start(p); if (a.choices) a.choices = []; draw(); };
+  return h('div', {}, type('Class', a.target.value, (v) => { a.target.value = v.trim(); }), look, hints,
+    h('h4', {}, '2. Change it when the event runs'),
+    choose('Property', a.property, [...can, ...(can.includes(a.property) ? [] : [a.property])].map((p) => [p, p]), property),
+    can.includes(a.property) ? null : h('p', { class: 'hint' }, can.length ? `Choose ${can.join(' or ')}, or add ${a.property} to the table.` : 'Add a property to the table first. An event can change a colour, a size, rounded corners or opacity.'),
+    choose('Value', kind, [['same', 'The same every time'], ...(values.length > 1 || a.choices ? [['each', 'One for each value']] : []), ['sent', draft.when === 'app' ? 'What the app sent' : 'The button’s words']], (v) => {
+      delete a.value; delete a.choices; if (v === 'same') a.value = start(a.property); if (v === 'each') a.choices = []; draw();
+    }),
+    kind === 'same' ? value('Change it to', a.value, (v) => { a.value = v; }) : kind === 'each' ? h('div', { class: 'match-list' }, ...a.choices.map((c) => value(`If the value is ${c[0]}`, c[1], (v) => { c[1] = v; }))) : null,
+    h('p', { class: 'hint' }, 'Everything with this class changes. It goes back to the start when the page is loaded again.'));
+}
+export function clearFields(a, target) {
+  const off = addedClasses(page());
+  return h('div', {}, target,
+    h('p', { class: 'hint' }, off.length ? `Takes off the classes this page’s events add: ${off.join(', ')}. Classes from Design stay.` : 'No event on this page adds a class yet, so there’s nothing to clear.'));
+}
+export function matchFields(a, values, groups, parts, choose, type, draw, hints, look) {
   for (const v of values) if (!a.choices.some(([x]) => x === v)) a.choices.push([v, { kind: 'class', value: '' }]);
   const options = [['', 'Nothing'], ...groups.map(([c, ns]) => [`class ${c}`, `class ${c} (${ns.length} parts)`]), ...parts.map(([id, words]) => [`part ${id}`, words])];
-  return h('div', {}, type('State class', a.stateClass, (v) => { a.stateClass = v.trim(); }), hints,
+  return h('div', {}, type('State class', a.stateClass, (v) => { a.stateClass = v.trim(); }), look, hints,
+    h('h4', {}, '2. Set the class on its target'),
     h('p', { class: 'hint' }, 'It goes on the target that matches the value, and comes off the others. Any other value takes it off them all. Their other classes stay.'),
     a.choices.length ? h('div', { class: 'match-list' }, ...a.choices.map((c) => choose(`Target if the value is ${c[0]}`, c[1].value ? `${c[1].kind} ${c[1].value}` : '', options, (v) => { const [kind, value] = v.split(' '); c[1] = { kind: kind || 'class', value: value || '' }; draw(); })))
       : h('p', { class: 'hint' }, 'Choose what starts the event first. The values it can have show here.'),
@@ -66,7 +101,10 @@ const targetWords = (t, saved) => (t.kind === 'class' ? ['class ', code(t.value)
 export const showTrigger = (row) => { const c = row.conds[0]; return c.type === 'appSends' ? card([['when', `${appName(c.target, c.name)} sends`], ['param', code(c.message)]]) : c.type === 'pressedAny' ? card([['when', 'Any button is pressed'], ['class', code(c.target)]]) : ''; };
 export const showAction = (a, row) => {
   if (a.type === 'send') return card([['action', 'Send'], ['target', appName(a.target, a.name)], ['param', code(a.message)], ['value', a.value === undefined ? ownValue(row) : code(a.value)]]);
-  if (isMatch(a)) return card([['action', 'Match class ', code(a.stateClass)], ['', 'to the value'], ['target', h('span', { class: 'act-choices' }, ...a.choices.flatMap(([v, t]) => [h('span', {}, 'if ', h('b', {}, v)), h('span', {}, ...targetWords(t))]), h('span', { class: 'act-else' }, 'any other value: nothing'))]]);
+  if (isMatch(a)) return card([['action', 'Match class ', code(a.stateClass)], ['', 'to the value'], ['look', lookOf(a.stateClass)], ['target', h('span', { class: 'act-choices' }, ...a.choices.flatMap(([v, t]) => [h('span', {}, 'if ', h('b', {}, v)), h('span', {}, ...targetWords(t))]), h('span', { class: 'act-else' }, 'any other value: nothing'))]]);
   if (a.type === 'disclosure') return card([['action', 'Show or hide'], ['target', partWords(a.target, a.name)]]);
-  return card([['action', `${a.operation[0].toUpperCase()}${a.operation.slice(1)} class `, code(a.stateClass)], ['target', ...targetWords(a.target, a.name)]]);
+  if (a.type === 'classStyle') return card([['action', 'Set ', code(a.property)], ['target', ...targetWords(a.target)], ['value', a.choices ? h('span', { class: 'act-choices' }, ...a.choices.flatMap(([v, css]) => [h('span', {}, 'if ', h('b', {}, v)), code(css)])) : a.value === undefined ? ownValue(row) : code(a.value)]]);
+  if (a.operation === 'clear') return card([['action', 'Clear classes'], ['target', ...targetWords(a.target, a.name)], ['takes off', addedClasses(page()).join(', ') || 'nothing yet']]);
+  const classes = stateClasses(a);
+  return card([['action', `${a.operation[0].toUpperCase()}${a.operation.slice(1)} ${classes.length > 1 ? 'classes' : 'class'} `, code(a.stateClass)], ['look', classes.map((c) => (classes.length > 1 ? `${c}: ${lookOf(c)}` : lookOf(c))).join('; ')], ['target', ...targetWords(a.target, a.name)]]);
 };

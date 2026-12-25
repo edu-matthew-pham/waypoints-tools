@@ -3,7 +3,28 @@ import { eligibleParts, newPageEvent, resolvePageEvents, readPageEvents } from '
 import { addAt, find, slug, cantHold, readClasses } from './tree.js';
 import { pageHtml } from './generate.js';
 import { tagsIn } from './check.js';
-import { isMatch } from './behaviour-messages.js';
+import { isMatch, stateClasses } from './behaviour-messages.js';
+import { fitsStyle, linkedCss } from './class-style.js';
+import { CLASS_TOKEN } from './tree.js';
+
+// Typed class names, tidied. Toggle and Match take one; Add and Remove can take several
+const spaced = v => String(v || '').trim().split(/\s+/).join(' ');
+function tidy(a) {
+  if (a.type === 'classStyle') return { ...a, target: { kind: 'class', value: a.target.value.trim() } };
+  if (a.type !== 'changeClass' || a.operation === 'clear') return a;
+  const next = { ...a, stateClass: spaced(a.stateClass) };
+  if (stateClasses(next).some(c => !CLASS_TOKEN.test(c))) throw new Error('A class starts with a letter, and uses letters, numbers, - and _.');
+  if (stateClasses(next).length > 1 && !['add','remove'].includes(a.operation)) throw new Error('Type one class. Only Add class and Remove class can take several.');
+  return next;
+}
+function checkStyle(a) {
+  if (!a.target.value) throw new Error('Type the class to change.');
+  if (!CLASS_TOKEN.test(a.target.value)) throw new Error('Type one class: it starts with a letter, and uses letters, numbers, - and _.');
+  const choices = a.choices?.filter(([v, css]) => v && css.trim()).map(([v, css]) => [v, css.trim()]);
+  if (choices && !choices.length) throw new Error('Give the look for at least one value.');
+  for (const css of choices ? choices.map(c => c[1]) : a.value === undefined ? [] : [a.value]) if (!fitsStyle(a.property, css)) throw new Error((css || 'An empty value') + ' isn’t right for ' + a.property + '.');
+  return { ...a, ...(choices ? { choices } : {}) };
+}
 import { TYPES, titleOf } from './types.js';
 
 export const partName = n => n?.props.text || (n?.children && titleOf(n)) || n?.props.anchor || TYPES[n?.type]?.label || 'Missing part';
@@ -17,6 +38,10 @@ export function classGroups(page) {
 }
 export function prepareEvent(project, pageId, draft) {
   const next = structuredClone(project), page = next.pages.find(p => p.id === pageId);
+  draft = { ...draft, actions: draft.actions.map(tidy) };
+  // A line an event changes gets its variable as the event is saved, in the same Undo
+  const css = linkedCss(next.customCss, draft.actions);
+  if (css !== (next.customCss || '')) next.customCss = css;
   if (!page || typeof page.html === 'string') throw new Error('Choose a built page.');
   if (!draft.actions.length) throw new Error('Add at least one action.');
   const parts = eligibleParts(page), node = id => parts.find(p => p.node.id === id)?.node;
@@ -38,7 +63,7 @@ export function prepareEvent(project, pageId, draft) {
   if (byButton && draft.button === 'new') {
     const label = draft.label.trim();
     if (!label || label.length > 200) throw new Error('Give the Action button a label (up to 200 characters).');
-    const first = draft.actions[0], target = first.type==='send'||isMatch(first)?null:first.type === 'disclosure' ? node(first.target) :
+    const first = draft.actions[0], target = first.type==='send'||isMatch(first)?null:first.type === 'classStyle' ? classGroups(page).get(first.target.value)?.[0] :first.type === 'disclosure' ? node(first.target) :
       first.target.kind === 'part' ? node(first.target.value) : classGroups(page).get(first.target.value)?.[0];
     const top = target && page.children.find(n => n.id === target.id || parts.find(p=>p.node.id===target.id)?.ancestors.includes(n.id));
     let index = top ? page.children.indexOf(top) : page.children.length;
@@ -52,6 +77,7 @@ export function prepareEvent(project, pageId, draft) {
   if(button)anchor(button);
   if(draft.when==='any'&&!draft.any)throw new Error('Pick the class your buttons have.');
   const actions = draft.actions.map(a => {
+    if(a.type==='classStyle')return checkStyle(a);
     if(a.type==='send'){
       if(!a.target||!a.message)throw new Error('Pick the app and the param to send.');
       return a;
@@ -79,5 +105,5 @@ export function prepareEvent(project, pageId, draft) {
   readPageEvents(rows);
   const checked = resolvePageEvents(next,page).find(r => r.row.id === row.id);
   if (checked.errors.length) throw new Error(checked.errors.join(' '));
-  return {page,row,button:button?.id,insertion,names};
+  return {page,row,button:button?.id,insertion,names,customCss:next.customCss};
 }

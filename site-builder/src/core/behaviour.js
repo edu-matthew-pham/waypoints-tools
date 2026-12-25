@@ -6,7 +6,7 @@ import { pageHtml, partTag } from './generate.js';
 import { tagsIn } from './check.js';
 import { RESERVED_CLASSES } from './components.js';
 
-import { isMatch, condOK, messageActionOK, readTrigger, readSend, readMatch } from './behaviour-messages.js';
+import { isMatch, condOK, messageActionOK, readTrigger, readSend, readMatch, readStyle, stateClasses, addedClasses } from './behaviour-messages.js';
 
 export const SITE_CATALOG = {
   conditions: {
@@ -15,6 +15,7 @@ export const SITE_CATALOG = {
     pressed: { label: 'Action button pressed', text: '{target} pressed', trigger: 'clicked', object: 'target', params: [{ name: 'target', type: 'object' }] },
   },
   actions: {
+    classStyle: {label:'Set class style', params:[], run:(rt,ctx,item)=>rt.applyAction(item)},
     send: {label:'Send to an app', params:[], run:(rt,ctx,item)=>rt.applyAction(item)},
     disclosure: { label: 'Show or hide a section', text: 'Show or hide {target}', params: [{ name: 'target', type: 'part' }, { name: 'startOpen', type: 'boolean' }], run: (rt, ctx, item) => rt.applyAction(item) },
     changeClass: { label: 'Change a class', text: '{operation} {stateClass} on {target}', params: [{ name: 'operation', type: 'operation' }, { name: 'stateClass', type: 'class' }, { name: 'target', type: 'partOrClass' }], run: (rt, ctx, item) => rt.applyAction(item) },
@@ -25,10 +26,12 @@ const key = v => typeof v === 'string' && v.length > 0 && v.length <= 200;
 const token = v => key(v) && CLASS_TOKEN.test(v);
 const only = (v, fields) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).every(k => fields.includes(k));
 const targetOK = t => only(t, ['kind','value']) && (t.kind === 'part' ? key(t.value) : t.kind === 'class' && token(t.value));
+const severalOK = v => key(v) && v.split(' ').every(token) && new Set(v.split(' ')).size === v.split(' ').length;
 const actionOK = a => messageActionOK(a) ?? (a?.type === 'disclosure'
   ? only(a, ['type','target','startOpen','name']) && key(a.target) && typeof a.startOpen === 'boolean' && (a.name === undefined || key(a.name))
   : a?.type === 'changeClass' && only(a, ['type','target','operation','stateClass','name']) && targetOK(a.target) &&
-    ['add','remove','toggle'].includes(a.operation) && token(a.stateClass) && (a.name === undefined || key(a.name)));
+    (a.operation === 'clear' ? a.stateClass === undefined : ['add','remove'].includes(a.operation) ? severalOK(a.stateClass) : a.operation === 'toggle' && token(a.stateClass)) &&
+    (a.name === undefined || key(a.name)));
 
 export function newPageEvent(button, actions, name) {
   return newEvent({ conds: [{ type: 'pressed', target: button, ...(name ? { name } : {}) }], actions: structuredClone(actions) });
@@ -123,6 +126,7 @@ export function resolvePageEvents(project, page) {
     const actions = row.actions.map(a => {
       if(a.type==='send')return readSend(project,page,a,c,fail);
       if(isMatch(a))return readMatch(a,targetsFor,idFor,reserved,fail);
+      if(a.type==='classStyle')return readStyle(project,a,fail);
       if(a.type==='disclosure'&&start)fail('Show or hide needs one Action button to start it.');
       if (a.type === 'disclosure') {
         const p = byKey.get(a.target), id = p && idFor(p.node);
@@ -132,10 +136,12 @@ export function resolvePageEvents(project, page) {
       }
       const matches = targetsFor(a.target);
       if (!matches.length) fail('Pick another part or class: no unambiguous matches on this page.');
-      if (reserved(a.stateClass)) fail('A state class must not be a target or built-in class.');
+      if (stateClasses(a).some(reserved)) fail('A state class must not be a target or built-in class.');
+      const htmlId = a.target.kind === 'part' && matches.length ? idFor(matches[0].node) : '';
+      if (a.operation === 'clear') return { ...a, htmlId, keys: matches.map(p => p.node.id), classes: addedClasses(page) };
       const starting = matches.map(p => attrTokens(tagFor(p.node)).includes(a.stateClass));
       if (a.operation === 'toggle' && starting.some(v => v !== starting[0])) fail('All toggle targets must start with the same state.');
-      return { ...a, htmlId: a.target.kind === 'part' && matches.length ? idFor(matches[0].node) : '', keys: matches.map(p => p.node.id), starting };
+      return { ...a, htmlId, keys: matches.map(p => p.node.id), starting };
     });
     if (actions.filter(a => a.type === 'disclosure').length > 1) fail('One button can control only one section.');
     return { row, buttonId, start, actions, errors };
@@ -145,9 +151,10 @@ export function resolvePageEvents(project, page) {
   for (const r of result) {
     const add = (map,k) => { if (!map.has(k)) map.set(k,new Set()); map.get(k).add(r); };
     for(const k of r.start?.keys||[r.row.conds[0].target])add(buttons,k);
-    for (const a of r.actions) for (const k of a.keys) add(writers, JSON.stringify([k,a.type === 'disclosure' ? 'hidden' : a.stateClass]));
+    // Clear classes can sit beside other events, as clearing up after them is its job
+    for (const a of r.actions) if (a.operation !== 'clear') for (const k of a.keys) for (const c of a.type === 'disclosure' ? ['hidden'] : stateClasses(a)) add(writers, JSON.stringify([k,c]));
   }
-  for (const map of [buttons,writers]) for (const group of map.values()) if (group.size > 1 && !(map===writers && [...group].every(r=>r.actions.every(a=>a.type==='send'||isMatch(a))) &&
+  for (const map of [buttons,writers]) for (const group of map.values()) if (group.size > 1 && !(map===writers && [...group].every(r=>r.actions.every(a=>a.type==='send'||a.type==='classStyle'||isMatch(a))) &&
     new Set([...group].map(r=>JSON.stringify(r.actions.filter(isMatch).map(a=>[a.stateClass,a.choices.map(c=>[c.value,c.target]).sort((x,y)=>x[0].localeCompare(y[0]))])))).size===1)) for (const r of group) r.errors.push('Another event controls the same button or state.');
   return result;
 }

@@ -1,7 +1,7 @@
 // The same standalone function runs in the trusted host and the exported site.
 // The caller supplies checked rows. Check actual DOM matches again before binding.
 export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}, { host = doc.defaultView, windowOf = el => el.contentWindow, frameOf = el => el } = {}) {
-  const bound = new Map(), listeners = [];
+  const bound = new Map(), listeners = [], styled = new Set();
   const uniqueId = id => {
     const found = Array.from(doc.querySelectorAll('[id]')).filter(el => el.id === id);
     return found.length === 1 ? found[0] : null;
@@ -79,7 +79,26 @@ export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}, { ho
   function apply(id, index) {
     const binding = bound.get(id), action = binding?.actions[index];
     if (!action) return;
-    if (action.type === 'send') {
+    if (action.type === 'classStyle') {
+      const each = action.choices?.find(c => c[0] === binding.value);
+      const css = action.choices ? each?.[1] : action.value === undefined ? binding.value : action.value;
+      // One plain colour, size or number, never anything that loads a file. A sent value is checked here, as it can be anything
+      const size = action.property === 'font-size' || action.property === 'border-radius';
+      const check = size || action.property === 'opacity' ? action.property : 'color';
+      const plain = typeof css === 'string' && css.length <= 100 && !/[;{}\\!]|\/\*|(var|env|attr|url|src|image|image-set)\s*\(/i.test(css) &&
+        !(size && /\s/.test(css.trim())) && doc.defaultView.CSS.supports(check, css);
+      if (!plain) { binding.results.push((css === undefined ? 'No ' + action.property + ' for ' + binding.value : css + ' isn’t right for ' + action.property) + ', so nothing changed'); return; }
+      doc.documentElement.style.setProperty(action.variable, css);
+      styled.add(action.variable);
+      binding.results.push('Set class ' + action.className + ' ' + action.property + ' to ' + css);
+    } else if (action.operation === 'clear') {
+      let count = 0;
+      for (const el of action.nodes) {
+        const off = action.classes.filter(c => el.classList.contains(c) && !given.get(el).has(c));
+        if (off.length) { el.classList.remove(...off); count++; }
+      }
+      binding.results.push('Cleared classes on ' + count + (count === 1 ? ' part' : ' parts'));
+    } else if (action.type === 'send') {
       const app = appWith(action.app), value = action.value === undefined ? binding.value : action.value;
       const data={name:action.message,value};
       if(!app.ready)binding.results.push(action.appName+' isn’t ready yet. Try again in a moment');
@@ -99,25 +118,31 @@ export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}, { ho
       binding.results.push((action.label || action.htmlId) + (open ? ' shown' : ' hidden'));
     } else {
       const add = action.operation === 'add' || (action.operation === 'toggle' && !action.nodes.every(el => el.classList.contains(action.stateClass)));
-      for (const el of action.nodes) el.classList.toggle(action.stateClass, add);
-      const count = action.nodes.filter(el => el.classList.contains(action.stateClass)).length;
-      binding.results.push(count + ' of ' + action.nodes.length + ' with class ' + action.stateClass);
+      for (const name of action.stateClass.split(' ')) {
+        for (const el of action.nodes) el.classList.toggle(name, add);
+        const count = action.nodes.filter(el => el.classList.contains(name)).length;
+        binding.results.push(count + ' of ' + action.nodes.length + ' with class ' + name);
+      }
     }
   }
   const nodesOf = t => t.htmlId ? [uniqueId(t.htmlId)] : Array.from(doc.getElementsByClassName(t.className));
   const whole = t => t.nodes.length === t.count && t.nodes.every(el => el);
+  // The classes each part came with, before any event ran. Clear classes leaves these
+  const given = new Map(Array.from(doc.querySelectorAll('[class]'), el => [el, new Set(el.classList)]));
+  const bare = a => a.type === 'send' || a.type === 'classStyle';
   for (const row of rows) {
     const buttons = row.app ? [] : row.buttonClass ? Array.from(doc.getElementsByClassName(row.buttonClass)) : [uniqueId(row.buttonId)];
     if (row.buttonClass && buttons.length !== row.count) continue;
     if (buttons.some(b => !b || b.tagName !== 'BUTTON' || b.type !== 'button' || !(b.hidden || b.disabled))) continue;
     const button = buttons[0];
-    const actions = row.actions.map(a => a.type === 'send' ? a : a.type === 'match'
+    const actions = row.actions.map(a => bare(a) ? a : a.type === 'match'
       ? { ...a, choices: a.choices.map(c => ({ ...c, nodes: nodesOf(c) })) } : { ...a, nodes: nodesOf(a) });
-    if (actions.some(a => a.type === 'match' ? !a.choices.every(whole) : a.type !== 'send' && !whole(a))) continue;
+    if (actions.some(a => a.type === 'match' ? !a.choices.every(whole) : !bare(a) && !whole(a))) continue;
     if (actions.some(a => a.type === 'disclosure' && (buttons.length !== 1 || a.nodes[0].tagName !== 'SECTION' || a.nodes[0].contains(button)))) continue;
     if (actions.some(a => a.operation === 'toggle' && a.nodes.some(el => el.classList.contains(a.stateClass) !== a.starting[0]))) continue;
     const binding = { button, buttons, actions, value: '', results: [], times: 0 };
     bound.set(row.id, binding);
+    for (const action of actions) if (action.operation === 'clear') for (const el of action.nodes) if (!given.has(el)) given.set(el, new Set());
     for (const action of actions) if (action.type === 'disclosure') {
       const section = action.nodes[0];
       action.display = section.style.getPropertyValue('display');
@@ -141,7 +166,7 @@ export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}, { ho
     binding.results = [];
     if (dispatch) dispatch(id);
     else binding.actions.forEach((_, index) => apply(id, index));
-    updatePressed(binding);
+    for (const other of bound.values()) updatePressed(other); // Clear classes can change what another button shows
     if (binding.results.length) {
       binding.times++;
       onChange({ id, times: binding.times, results: binding.results.slice() });
@@ -172,5 +197,5 @@ export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}, { ho
     return true;
   }
   listen(doc, 'keydown', escape);
-  return { apply, escape, bound, dispose: () => { listeners.forEach(remove => remove()); for (const app of apps.values()) if (app.port) app.port.close(); } };
+  return { apply, escape, bound, dispose: () => { listeners.forEach(remove => remove()); for (const name of styled) doc.documentElement.style.removeProperty(name); for (const app of apps.values()) if (app.port) app.port.close(); } };
 }
