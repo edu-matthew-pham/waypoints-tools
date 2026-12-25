@@ -7,16 +7,22 @@ The shapes are in [event-language.md](event-language.md#the-shape-of-a-line). A 
 | 1. Something happens | 13 | 25 |
 | 2. A check | 7 | 7 |
 | 3. Timing and loops | 7 | 7 |
-| 4. Change a value | 27 | 27 |
-| 5. A command | 34 | 36 |
+| 4. Change a value | 27 | 28 |
+| 5. A command: Do | 23 | 32 |
+| 5. A command: Put in, take out | 5 | 5 |
+| 5. A command: Send | 0 | 1 |
+| 5. A command: Go | 1 | 1 |
 | 6. Run a function | 1 | 1 |
-| **Don't fit** | **19** | **5, the named exceptions** |
+| **Don't fit** | **24** | **1, the named exception** |
+
+Match is only in Site Builder. **24 lines would be reworded:** 23 that don't fit, and `Name.text changes`, which does.
 
 ## App Builder: fix
+### Events, and three actions
 | Now | Use | Why |
 |---|---|---|
 | `Roll sends pos` | `Roll sends param pos` | Already agreed (26 Dec) |
-| `Send pos = 5 to Roll` | `Send param pos = 5 to Roll` | Already agreed. It fits, but doesn't say what `pos` is |
+| `Send pos = 5 to Roll` | `Send param pos = 5 to Roll` | Already agreed |
 | `Tabs tab changed` | `Tabs.tab changed` | A part of a thing goes after a dot |
 | `Nav item clicked` | `Nav.item clicked` | The same. This is the one lessons are most likely to use: 33 times in the test files |
 | `Camera photo taken` | `Camera.photo taken` | The same |
@@ -31,16 +37,22 @@ The shapes are in [event-language.md](event-language.md#the-shape-of-a-line). A 
 | `Open the form for Songs` | `Open form for Songs` | Filler |
 | `Highlight Grid cell 2, 3 for 1 seconds` | `Highlight Grid[2][3] for 1` | Lists already use `[row][column]`, and both count from 0 |
 
+### Commands with too many settings
+| Now | Use |
+|---|---|
+| `Play instrument "Piano" note 60 for 1` | `Play note 60 for 1: instrument = "Piano"` |
+| `Hit MIDI drum 36 with kit "Acoustic" at velocity 100` | `Hit MIDI drum 36: kit = "Acoustic", velocity = 100` |
+| `Create Card with contents at 10, 20` | `Create Card at 10, 20: contents = true` |
+| `Sort Songs by length, biggest first` | `Sort Songs by length: order = "down"` |
+| `Filter Results: "artist" == "Bach"` | `Filter Results by "artist" == "Bach"`, as what follows a colon is always pairs |
+| `Confirm "clear": "Clear all?"` | `Confirm "clear": message = "Clear all?"` |
+| `Prompt "note": "Enter details:"` | `Prompt "note": message = "Enter details:"` |
+| `Show rows [[1, 2]] in Grid Notes` | `Notes.rows = [[1, 2]]`, as it sets a value |
+
 **Old lines still read,** with the amber note and **Fix these**. Saved apps hold blocks, so they don't change. The guides, the AI prompt and the tests do.
 
-## App Builder: named exceptions
-| Line | Why it stays |
-|---|---|
-| `Key Space held` | A check with no operator. It pairs with `pressed` and `released` |
-| `Play instrument "Piano" note 60 for 1` | Reads well, and a pairs form would be longer |
-| `Hit MIDI drum 36 with kit "Acoustic" at velocity 100` | The same |
-| `Create Card with contents at 10, 20` | One rare extra |
-| `Sort Songs by title down` | `down` is a bare word at the end |
+## App Builder: one named exception
+`Key Space held` is a check with no operator. It pairs with `pressed` and `released`.
 
 `Every 2 seconds`, `Repeat 3 times` and the other timing lines aren't exceptions. They're shape 3, which is a fixed list.
 
@@ -51,13 +63,13 @@ Its text isn't built, so these two fixes cost nothing now.
 |---|---|---|
 | `## menu-button clicked`, `## class verse-chord clicked` | 1 | Fits |
 | `## piano-chord-finder sends param chordChosen` | 1 | Fits |
-| `- Send param showChord = button.text to piano-chord-finder` | 5 | Fits |
-| `- Add class highlight to class beginner`, and Remove, Toggle and Clear | 5 | Fits |
-| `- Match class chosen to button.text: "C" = class chord-c-use` | 5 | Fits |
+| `- Send param showChord = button.text to piano-chord-finder` | 5, Send | Fits |
+| `- Add class highlight to class beginner`, and Remove, Toggle and Clear | 5, Put in, take out | Fits |
+| `- Match class chosen to button.text: "C" = class chord-c-use` | 5, Match | Fits |
 | `- class chosen background = "gold"` | None | **Fix:** `- class chosen.background = "gold"`, the same as `Star.colour = "gold"` |
 | `- Match class chosen background to …` | None | **Fix:** `- Match class chosen.background to …` |
 | `- Show or hide menu` | None: "or" isn't a verb | **Fix:** `- Toggle menu`, beside App Builder's `Show` and `Hide` |
-| `- Show or hide menu, open` | None | **Fix:** `- Toggle menu from open` |
+| `- Show or hide menu, open` | None | **Fix:** `- Toggle menu: open = true`, as a setting |
 
 Behaviour's screen can still say "Show or hide", which is clearer in a list of actions.
 

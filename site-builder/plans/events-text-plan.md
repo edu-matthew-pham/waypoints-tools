@@ -14,7 +14,7 @@
 - **One event language in both tools** (26 Dec, card): the same words, the [five changes to the form](#is-the-form-robust) and one shared dictionary, in App Builder and Site Builder. Old App Builder text and saved files still open. *Turned down:* changing Site Builder only.
 
 - **Keep a standard** that both tools follow (26 Dec). The draft's wording is *suggested*.
-- **Fix the structure of a line too,** as part of the standard (26 Dec): pieces in a set order, with spaces between them, and one word each. *Suggested:* [six shapes](events-text/event-language.md#the-shape-of-a-line), and [every line in both tools checked against them](events-text/structure-check.md).
+- **Fix the structure of a line too,** as part of the standard (26 Dec): pieces in a set order, with spaces between them, and one word each. *Suggested:* [six shapes](events-text/event-language.md#the-shape-of-a-line), [five types of command](events-text/event-language.md#the-five-types-of-command) with a closed list of verbs, and [every line in both tools checked against them](events-text/structure-check.md).
 
 Everything else below is *suggested*.
 
@@ -126,7 +126,7 @@ The orchestrator suggested the list and the test. The list alone isn't enough: B
 
 | Action | Text |
 |---|---|
-| Show or hide a section | `- Toggle menu`, or `- Toggle menu from open` if it starts open |
+| Show or hide a section | `- Toggle menu`, or `- Toggle menu: open = true` if it starts open |
 | Add class | `- Add class highlight to class beginner` |
 | Remove class | `- Remove class highlight from judo` |
 | Toggle class | `- Toggle class highlight on class beginner` |
@@ -371,7 +371,7 @@ Three releases, each on its own branch. Merging each needs Matthew's yes.
 - It changes `event-core/`, so run both tools' tests, and publish them together.
 - Move [event-language.md](events-text/event-language.md) to `event-core/LANGUAGE.md`, and point to it from `AGENTS.md`, `event-core/README.md` and both tools' handoffs: read it before adding or changing an event's words.
 - Reword the App Builder lines in [structure-check.md](events-text/structure-check.md) that don't fit a shape. Old lines still read.
-- **Test the standard:** both catalogs match the dictionary, every line is one of the six shapes or a named exception, no tool uses a reserved form for something else, and every example on the page reads in the tool that has it.
+- **Test the standard:** both catalogs match the dictionary, every line is one of the six shapes or the named exception, every command is one of the five types and uses a listed verb, no tool uses a reserved form for something else, and every example on the page reads in the tool that has it.
 - **Test:** a site saved by 0.51.0 opens, runs and exports the same. App Builder's old message lines still read, and come back in the new form.
 
 **2. The text form** (Site Builder)

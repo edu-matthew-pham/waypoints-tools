@@ -8,7 +8,7 @@
 |---|---|
 | **This page** | Says how events are written and what they mean, for people and AIs |
 | **`event-core/dictionary.js`** | The same words in code: official names, labels, text and typed inputs. Both tools read it |
-| **The test** | Fails if a tool's words differ from the dictionary, if a tool uses a reserved word for something else, if a line isn't one of the six shapes or a named exception, or if an example on this page doesn't read |
+| **The test** | Fails if a tool's words differ from the dictionary, if a tool uses a reserved word for something else, if a line isn't one of the six shapes or the named exception, or if an example on this page doesn't read |
 
 ## How it's written
 1. `#` starts a section, such as `# App`, `# Screen`, `# Site` or `# Page`. The line under `# App` or `# Site` is `- event text: 3`.
@@ -29,7 +29,7 @@
 | **2. A check** | `## value operator value` | `## score > 3` · `## Star.x == 40` · `## Songs contains "x"` |
 | **3. Timing and loops** | One of a fixed list | `## Every 2 seconds` · `## After 2 seconds` · `## For each item in Songs` · `## Repeat 3 times` · `## Every tick` · `## Once while true` |
 | **4. Change a value** | `- [kind] name[.property] = value` (or `+=`, `-=`) | `- score += 1` · `- Star.colour = "gold"` · `- class chosen.background = "gold"` |
-| **5. A command** | `- Verb [kind] [what] [= value] [joining word, then the target or a setting] [: pairs]` | `- Show menu` · `- Send param pos = 5 to Roll` · `- Add class highlight to class beginner` · `- Match class chosen to button.text: "C" = tipC` · `- Add row to Songs: title = "x"` |
+| **5. A command** | `- Verb …`, in one of [five types](#the-five-types-of-command) | `- Show menu` · `- Add class highlight to class beginner` · `- Send param pos = 5 to Roll` |
 | **6. Run a function** | `- Name(name = value)` | `- ChooseChord(name = "C")` |
 
 **Events**
@@ -38,16 +38,30 @@
 
 **Actions**
 - If there's a value to set, use shape 4: say what changes, then `=`. If it does a job, use shape 5: **the verb goes first**.
-- The joining words are `to`, `from`, `on`, `in`, `with`, `for`, `at` and `by`. The dictionary fixes which one each verb takes.
-- Use the same verbs in both tools: `Show`, `Hide`, `Toggle`, `Add`, `Remove`, `Clear`, `Send`, `Match`, `Play`, `Stop`.
 
 **Every piece**
 - **Kinds** go in front of a name when it isn't an object or part: `class`, `param`, `Key`, `Dialog`. A new kind is added here first.
 - **A value can have spaces** only inside quotes or brackets, or around an operator: `"two words"`, `score + 1`.
-- **More than two settings go in pairs** in any new command: `- Verb name: size = 3, speed = 2`.
 
-**Named exceptions.** These App Builder lines stay as they are, and nothing new copies them:
-`Key Space held` · `Play instrument "Piano" note 60 for 1` · `Hit MIDI drum 36 with kit "Acoustic" at velocity 100` · `Create Card with contents at 10, 20` · `Sort Songs by title down`
+**One named exception:** `Key Space held`, a check with no operator. It pairs with `pressed` and `released`. Nothing new copies it.
+
+### The five types of command
+Commands are the loosest shape, so they're the likeliest to drift. **Every command is one of these types, and there are no others.**
+
+| Type | Order of the pieces | Examples |
+|---|---|---|
+| **Do** | `Verb [noun] [thing] [joining word and one setting] [: pairs]` | `- Show menu` · `- Play note 60 for 1` · `- Create Card at 10, 20` |
+| **Put in, take out** | `Add x to y` · `Remove x from y` · `Toggle x on y` · `Clear x from y` | `- Add 3 to Scores` · `- Toggle class big on tip` · `- Add row to Songs: title = "x"` |
+| **Send** | `Send param name = value to thing` | `- Send param pos = 5 to Roll` |
+| **Go** | `Go to screen` | `- Go to Quiz` |
+| **Match** | `Match x to value: pairs` | `- Match class chosen to button.text: "C" = tipC` |
+
+- **One joining word and one setting at most.** Anything more goes after a colon, as named pairs: `- Hit MIDI drum 36: kit = "Acoustic", velocity = 100`. The names say what each number is, and a new setting can be added later without a new sentence. A place, `at 10, 20`, counts as one setting.
+- **The dictionary holds the full list of commands,** and each has one form: its verb, its noun if it has one, its joining word, and its settings with their types.
+- **The verbs are a closed list of 29:** Add, Classify, Clear, Confirm, Create, Destroy, Export, Filter, Go, Hide, Highlight, Hit, Import, Match, Open, Play, Print, Prompt, Refresh, Remove, Return, Send, Show, Sort, Stop, Take, Toast, Toggle, Undo.
+- **The nouns are a closed list too:** note, drum, MIDI drum, photo, form, CSV, Excel, backup.
+- **A verb can have more than one command** only if the piece after it tells them apart: `Toggle menu` and `Toggle class big on tip`, or `Open form for Songs` and `Open "https://…"`.
+- **The test refuses** a verb, noun, joining word or type that isn't in the dictionary.
 
 [Every line in both tools, checked against this](structure-check.md).
 
@@ -84,6 +98,6 @@
 
 ## Adding something
 1. Look here and in the dictionary. If the form exists, use it.
-2. If not, pick one of the six shapes and write the new line here, with an example. Say which tools get it. A new shape or exception is a last resort. Matthew agrees the wording.
+2. If not, pick one of the six shapes. For a command, pick one of the five types, and use a verb from the list if one fits. Then write the new line here, with an example. Say which tools get it. A new shape or exception is a last resort. Matthew agrees the wording.
 3. Add it to the dictionary, then the tool. The test checks the rest.
 4. **Changing** a form is a new version. The old one still reads, and **Fix these** rewrites it.
