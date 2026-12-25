@@ -17,7 +17,12 @@
 
 /* Mock-up: messages with the web page */
 .wp-names { margin-top: 8px; }
-.wp-choices { padding-left: 12px; border-left: 3px solid var(--line); }
+.wp-names > strong { font-size: 14px; }
+.wp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+.wp-row .ctl { min-width: 0; width: 100%; box-sizing: border-box; }
+.wp-head { font-size: 12.5px; color: var(--muted, #5d6579); }
+.wp-param, .wp-tag { font-family: ui-monospace, Menlo, Consolas, monospace; }
+.wp-tag { padding: 1px 6px; border-radius: 5px; background: #eef1f6; }
 .wp-tester { margin-top: 40px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel, #fff); }
 .wp-try { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .wp-log { margin: 8px 0 0; font-weight: 600; }

@@ -3,7 +3,7 @@
 > An app takes the room it needs on the page, and the page and the app can tell each other things.
 
 ## Where it's up to
-**25 Dec 2026** · Matthew asked for app size and messages in one plan, so this covers both, and replaces `app-messages-plan.md`. He's happy with both mock-ups.
+**25 Dec 2026** · Matthew asked for app size and messages in one plan, so this covers both, and replaces `app-messages-plan.md`. He's happy with both mock-ups, and then asked for the messages to show more clearly that `chordChosen` is a param with a value, not a variable. The mock-up and the brief now do that.
 - The [build brief](#build-brief-25-dec-2026) is ready, in four stages. **Next:** stage 1, messages, in a new chat, when Matthew pastes the prompt for it there. Nothing is built yet.
 - This plan and the mock-up are on the branch `app-size-mockup`.
 
@@ -30,24 +30,24 @@ empty area, with a second scrollbar beside it. A wide app can't be shorter than 
 Of these, part 1 comes first, as it's what makes the page look wrong now. Messages come before all three (see Build order).
 
 ## Messages
-An app says what it **sends** and what it **listens for**. The page's Behaviour does the rest. In Learn Twinkle:
+An app says what it **sends** and what it **gets**. Each message is a **param** (its name) and a **value**, like micro:bit's "radio send value". The param only names the value: it isn't a variable and stores nothing. The page's Behaviour does the rest. In Learn Twinkle:
 
 | Who starts it | Message | What happens |
 |---|---|---|
-| Someone presses C, F or G on the piano | `chordChosen` = G | The page lights up the G tip, and every word played with G |
-| Someone presses a letter over the words | `showChord` = G | The piano lights G's three keys and plays them |
+| Someone presses G on the piano | param `chordChosen`, value G | The page lights up the G tip, and every word played with G |
+| Someone presses G over the words | param `showChord`, value G | The piano lights G's three keys and plays them |
 
 Matthew was happy with this in the mock-up on 25 Dec, so it's what the build follows.
 
 **In App Builder**
-- **One tick, "Send messages to the web page it's in",** off by default. It has **Sends** and **Listens for**, like an Embed's. Each name can have a short list of choices, such as C, F, G.
-- **The page is one more object, WebPage,** and uses the blocks an Embed already has: "WebPage sends showChord", `WebPage.showChord`, and "Send chordChosen = … to WebPage". So there are no new blocks to learn, and it's a small change. *Turned down:* new blocks of its own.
-- **In Run,** "The web page" sits under the app. It shows what the app sent, and has a button for each choice the page could send.
+- **One tick, "Send messages to the web page it's in",** off by default. It has two short tables, **Sends to the page** and **Gets from the page**, with the columns **Param** and **Values it can have** (such as C, F, G).
+- **The page is one more object, WebPage,** and uses the blocks an Embed already has: "WebPage sends param showChord", `WebPage.showChord` for its value, and "Send to WebPage param chordChosen value …". Only the words shown differ from an Embed's, because "chordChosen = …" looked like setting a variable (Matthew, 25 Dec). So it's a small change. *Turned down:* new blocks of its own.
+- **In Run,** "The web page" sits under the app. It shows what the app sent ("param chordChosen, value F"), and has a button for each value the page could send.
 
 **In Site Builder's Behaviour**
 - **Two new ways to start an event:** an app sends something, or **any button with a class** is pressed. So one event covers all 22 letters over the words.
-- **Send something to an app.** The value is the button's own words, or one you choose.
-- **Mark the one that matches.** You pick a part, or a class, for each choice. It adds a class to the one that matches and takes it off the others. This is the first gap Learn Twinkle found: how the page picks the right tip. *Turned down:* choosing a part by a name the app sends, as an app could then reach any part of the page.
+- **Send something to an app,** with a box for **Param** and a box for **Value**. The value is the button's own words, or one you choose. In the list of events, the param has a box round it.
+- **Mark the one that matches.** You pick a part, or a class, for each value. It adds a class to the one that matches and takes it off the others. This is the first gap Learn Twinkle found: how the page picks the right tip. *Turned down:* choosing a part by a name the app sends, as an app could then reach any part of the page.
 - **Everything is picked from lists,** as the site reads the names and choices from the app when it's added or replaced. If a name goes missing, the event stays and asks to be repaired.
 - **Letters that are part of the words stay visible** if the script doesn't load. Other Action buttons stay hidden until it does, as now.
 
@@ -80,7 +80,7 @@ Download [index.html](app-size-mockup/index.html) and open it. It's the real App
 | Moment | Pictures |
 |---|---|
 | A. Page and piano | [From the page](app-size-mockup/6-from-the-page.jpg) · [From the piano](app-size-mockup/6-from-the-piano.jpg) · [On a phone](app-size-mockup/6-from-the-page-phone.jpg) |
-| B. The app's side | [The setting](app-size-mockup/7-setting.jpg) · [Events](app-size-mockup/7-events.jpg) · [Run](app-size-mockup/7-run.jpg) |
+| B. The app's side | [The setting](app-size-mockup/7-setting.jpg) · [Events](app-size-mockup/7-events.jpg) · [Send to the page](app-size-mockup/7-send.jpg) · [Run](app-size-mockup/7-run.jpg) |
 | C. The page's side | [Behaviour](app-size-mockup/8-events.jpg) · [An app sends something](app-size-mockup/8-app-sends.jpg) · [A button sends to an app](app-size-mockup/8-buttons.jpg). Tablet: [Behaviour](app-size-mockup/8-events-tablet.jpg) · [app](app-size-mockup/8-app-sends-tablet.jpg) · [button](app-size-mockup/8-buttons-tablet.jpg) |
 | 1. Before and after | [Now](app-size-mockup/1-now.jpg) · [Fitted](app-size-mockup/1-fitted.jpg) · [On a phone](app-size-mockup/1-fitted-phone.jpg) |
 | 2. Turn on the fit | [Piano](app-size-mockup/2-fit.jpg) · [Three screens](app-size-mockup/2-three-screens.jpg) · [Something moved past the bottom](app-size-mockup/2-past-the-bottom.jpg) · [Tablet](app-size-mockup/2-fit-tablet.jpg) |
@@ -137,6 +137,7 @@ to the real files for size, `joins-messages.mjs` has the ones for messages, and 
 ### Decided
 - New apps start with the fit off. Apps made with a page in Create with text / AI start with it on, with 16 of space.
 - The behaviour to build is what's under "Messages" and "What the size mock-up suggests". Matthew was happy with both mock-ups (25 Dec). **Keep in view while scrolling** is only a suggestion: ask him in stage 3. If the build has to differ from one of them, ask first.
+- **Every screen says "param" and "value"** for a message, never `name = value` (Matthew, 25 Dec). That covers settings, blocks, Behaviour, results, problems and guides. Embeds keep their own words.
 
 ### Must not change
 - With nothing turned on, an app plays at today's size, and a site's exported HTML and CSS are the same to the letter. No migration turns anything on.
@@ -172,9 +173,9 @@ Site Builder's `VERSION` goes up by one in each stage that saves something new: 
   - **The name WebPage:** an app that already has an object or group with that name must keep working. Don't add the page's WebPage there. The setting says to rename the object first.
   - `src/player.js`: `toPage`, `fromPage`, and never draw WebPage on the stage. Check the live values, Map and Tests tabs show it sensibly, or not at all.
   - `src/app-player.js`: `connectToPage`. It does nothing when the app isn't in a frame.
-  - `src/views/design.js`: the tick, **Sends**, **Listens for** and the choices. Show it at the levels where Embed shows, not in the lessons for beginners.
-  - `src/views/run.js`: "The web page" under the app. `src/ui/sheet-dialogs.js`: the tile says "The page it's in".
-  - `src/core/event-text.js` and `event-text-read.js`: lines such as `- sends to the page: chordChosen (C, F, G)` and `- listens to the page: showChord (C, F, G)`. Read them before the events, as the events use the names. Check they go there and back.
+  - `src/views/design.js`: the tick, and the two tables with **Param** and **Values it can have**. Show it at the levels where Embed shows, not in the lessons for beginners.
+  - `src/views/run.js`: "The web page" under the app. `src/ui/sheet-dialogs.js`: the tile says "The page it's in". There and in `src/ui/event-sheet.js`, `blockLabel` changes the words for WebPage only.
+  - `src/core/event-text.js` and `event-text-read.js`: lines such as `- sends to the page: param chordChosen (C, F, G)` and `- gets from the page: param showChord (C, F, G)`. The event lines keep an Embed's form, `Send chordChosen = "G" to WebPage`, so there's one way to write and read them. Read them before the events, as the events use the names. Check they go there and back.
   - Changing a name in Properties doesn't change the events that use it, the same as an Embed's names now. Problems has to say which event is wrong.
 - **Site Builder, reading the app**
   - `core/apps.js`, `ui/app-upload.js`, `ui/app-field.js`, `ui/ai-window.js`: save `messages` when an app is added, replaced or made with AI. **Replace** also removes old ones. `core/tree.js`: keep them, checked, and the new `VERSION`.

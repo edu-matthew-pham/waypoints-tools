@@ -12,4 +12,6 @@
 .as-sizes label > span { display: flex; gap: 10px; align-items: center; padding: 6px 8px; }
 
 /* Mock-up: messages */
+.msg-tag { display: inline-block; padding: 0 6px; border: 1px solid currentColor; border-radius: 5px; font: 600 .88em ui-monospace, Menlo, Consolas, monospace; }
+.msg-word { font-weight: 400; }
 .match-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 10px; }

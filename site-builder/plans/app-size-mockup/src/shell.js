@@ -11,7 +11,7 @@ const MOMENTS = [
   { name: 'Full screen', words: 'As a visitor. Press Full screen on the piano, play it, then Escape. Scroll down and do the same with the verse. You come back to the same place.', page: 'full', choices: [] },
   { name: 'Turn on full screen', words: 'Site Builder. The verse is a Text section now. Tick “Let visitors open it full screen” on the right, then press Preview and try it. Escape closes the full screen first, then Preview.', tool: 'builder', site: 'section', pick: 'section', choices: [] },
   { name: 'Page and piano', words: 'As a visitor. Scroll to the verse: the piano stays in view. Press C, F or G over the words, and the piano shows and plays it. Then press C, F or G on the piano: its tip and its words light up on the page.', page: 'talk', choices: [] },
-  { name: 'The app’s side', words: 'App Builder. At the bottom of Properties the app says what it sends and listens for. See Events for how it’s used, then Run: “The web page”, under the app, stands in for the page.', tool: 'app', app: 'talking', choices: [] },
+  { name: 'The app’s side', words: 'App Builder. At the bottom of Properties each message has a param and the values it can have. See Events for how it’s used, then Run: “The web page”, under the app, stands in for the page.', tool: 'app', app: 'talking', choices: [] },
   { name: 'The page’s side', words: 'Site Builder’s Behaviour. Press a letter or a piano button on the page and watch the events run. Press an event to change it, or + Add event to make one.', tool: 'builder', site: 'connect', view: 'behaviour', choices: [] },
 ];
 let moment = MOMENTS[5], choice = '', size = 'computer';

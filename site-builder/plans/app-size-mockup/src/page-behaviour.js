@@ -57,13 +57,13 @@ export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}, { ho
     if (action.type === 'send') {
       const app = appWith(action.app), value = action.value === undefined ? binding.value : action.value;
       if (app.ready) app.port.postMessage({ name: action.message, value });
-      binding.results.push(app.ready ? 'Sent ' + action.message + ' = ' + value + ' to ' + action.appName : action.appName + ' isn’t ready yet. Try again in a moment');
+      binding.results.push(app.ready ? 'Sent to ' + action.appName + ': param ' + action.message + ', value ' + value : action.appName + ' isn’t ready yet. Try again in a moment');
     } else if (action.type === 'match') {
       const chosen = action.choices.find(c => c.value === binding.value);
-      if (!chosen) { binding.results.push('Nothing to mark for ' + binding.value); return; }
+      if (!chosen) { binding.results.push('Nothing matches the value ' + binding.value); return; }
       for (const c of action.choices) if (c !== chosen) for (const el of c.nodes) el.classList.remove(action.stateClass);
       for (const el of chosen.nodes) el.classList.add(action.stateClass);
-      binding.results.push('Marked ' + chosen.nodes.length + ' for ' + chosen.value + ' with .' + action.stateClass);
+      binding.results.push('Value ' + chosen.value + ': added .' + action.stateClass + ' to ' + chosen.nodes.length);
     } else if (action.type === 'disclosure') {
       const open = action.nodes[0].hidden;
       changeSection(binding.button, action, open);
