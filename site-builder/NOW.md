@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 25 Dec 2026, 12:14 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 25 Dec 2026, 12:18 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -21,6 +21,7 @@ On `main`: Site Builder 0.51.0, App Builder 2.11.0.
 | **Page events (Behaviour)** (ChatGPT, finished) | Merged and live as 0.51.0 (`5300ddc`). Full final branch run 51660753026 and main repeat 51661506799 passed (251 unit, 227 Chromium, 12 WebKit). Publish 51661506889 passed. | | Saved format v15; Options → Show Behaviour in Layout or Everything. Class actions and accessible disclosure; shared engine unchanged. Live HTML matched the release, and the downloaded-live WebKit smoke test created and tried both actions. Actual Safari, iPad and screen reader still to try. See `plans/events-plan.md`. |
 | **Forms that send to a Google Form** (Claude) | It works with a real form, and the answers reach its private sheet. The plan, mock-up and test files are on `main`. **No build is approved.** **Waiting for Matthew:** the real ready-made form, and a copy made from a school account. *Suggested:* build this next | | `plans/google-form-plan.md`. A build would change the Form part, `generate.js` and the saved format. Behaviour has merged, so nothing blocks it |
 | **Learn a song** (Gemini on Helium suggested) | Made and pushed: the chord finder, the page and a list of findings. **Waiting for Matthew** to listen, check the chords and try the export, which nobody has opened in a browser yet | `learn-a-song` | Only adds `plans/learn-a-song/`. Its `README.md` has 8 findings about the tools and what the messages plan is missing |
+| **App size and full screen** (Claude suggested, a new chat) | Brief written, not started yet. A mock-up, then the implementation brief. **No build is approved** | `app-size-mockup` | Only adds `plans/app-size-plan.md` and `plans/app-size-mockup/`. A build would change App Builder's screen sizes and player, and Site Builder's app settings, Preview (Escape), export and saved format |
 | **Visual controls for CSS** (Claude, finished) | Mock-up and plan merged. Nothing in the tool changed. **No build is approved.** **Next:** a build brief, after Behaviour merges and Matthew says yes | | `plans/visual-css-plan.md` and `plans/visual-css-mockup/`. A build would change `css-editor.js`, the settings panel, My components' buttons and the saved format, so it waits for Behaviour |
 | **App messages** (ChatGPT, finished) | A plan only: `plans/app-messages-plan.md`. Not approved to build | | Separate from page events |
 | **One prompt for a site with an app** (Gemini, finished) | Merged and live as 0.47.0 (`99f4aae`). Full branch (`51469154258`), main (`51471131381`) and publish (`51471131555`) passed; live `0.47.0` and `app-ai.js?v=0.47.0` verified. **Next:** Matthew tries it with a real AI chat | | `ai-window.js` loads `app-ai.js?v=0.47.0` only when it's needed |
@@ -57,7 +58,7 @@ Report a problem is included in releases 0.43.0 and 2.10.0.
 - **Google Form status (25 Dec, 6:56 am):** the chat has finished its test (answers reach the private sheet) and is waiting for Matthew to look at version 2 of its mock-up.
 - **Waiting on Matthew, none urgent:** the shared rows test needs a real Google Form, its sheet and two devices; Google Forms and Sheets on the school network; a few minutes
   on a real iPad; sending the testers' page to testers.
-- **Direction agreed, no build started:** visual controls for CSS (mock-up and plan finished, `plans/visual-css-plan.md`), and bigger apps in a page (`plans/app-size-plan.md`), which needs a mock-up.
+- **Direction agreed, no build started:** visual controls for CSS (mock-up and plan finished, `plans/visual-css-plan.md`), and app size and full screen (`plans/app-size-plan.md`, brief written).
 - **Planned, waiting for Matthew:** messages between a page and its apps (`plans/app-messages-plan.md`). Behaviour is live, so it can be built once he says yes. The test case is `plans/learn-a-song-plan.md`.
 - **Waiting for a test or the trial:** building in shared rows, and a guide for when a project outgrows App Builder.
 
