@@ -363,10 +363,12 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
   }
   if (cssReview.length) {
     const classes = new Map(project.pages.map(p => [p.id, new Set([...tagsIn(pageHtml(p, project, { preview: true }).lines.map(l => l.text).join('\n'))].flatMap(t => (t.attrs.class || '').split(/\s+/)))]));
+    // A class the page's events add isn't on any part yet, so its rule is no mistake
+    const later = new Set(eventRows.flatMap(({ rows }) => rows.flatMap(r => [...r.text.matchAll(/\bclass\s+([A-Za-z_][\w-]*)/g)].map(m => m[1]))));
     for (const item of cssReview.filter(i => !i.inline)) {
       const used = item.pageId ? classes.get(item.pageId) : new Set([...classes.values()].flatMap(set => [...set]));
       for (const rule of analyzeCss(item.source).rules) {
-        for (const c of rule.classes) if (!used?.has(c)) notes.push({
+        for (const c of rule.classes) if (!used?.has(c) && !later.has(c)) notes.push({
           line: item.line + rule.line - 1, text: '.' + c,
           message: item.scope + ': No starting part uses class ' + c + '. Check whether this is intended.',
         });

@@ -134,6 +134,12 @@ ${[...send, ...match].join('\n')}
   assert.equal(res.linkedProject.pages[0].events.length, 3);
 });
 
+test('a rule for a class only the events add is not pointed out', () => {
+  const read = readSiteText('# Site A\n- css:\n  .lit { outline: 2px solid; }\n  .stray { color: red; }\n# Page Home\n- Action button, id go: Go\n- Paragraph: Hi\n  @classes: tip\n\n## go clicked\n- Toggle class lit on class tip\n');
+  assert.deepEqual(read.errors, []);
+  assert.deepEqual(read.notes.map((n) => n.text), ['.stray']);
+});
+
 test('the example reads, with its event', () => {
   for (const options of [{}, { includeCss: true }, { includeApp: true }]) {
     const read = readSiteText(buildPrompt(options).split('## An example, for the format only')[1]);

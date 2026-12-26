@@ -194,7 +194,7 @@ export function buildCreatePrompt({
       : '- No extensions enabled (Core components and blocks only).',
     ...embedRule,
     '- Use `container` (row/column) and `tabs` to lay out screens cleanly without overlapping elements.',
-    '- Write a short purpose comment as a standalone `// comment` line before the first event in each screen and function that has events, and before each group of related top-level events. In a screen, declare its objects first. Explain why the events are there. Keep comments above whole events, outside sub-events.',
+    '- Write a short purpose comment as a standalone `// comment` line before the first event in each screen and function that has events, and before each group of related top-level events. In a screen, declare all its objects first, with no `//` line above or among them: every `- ` line after a `//` line is read as an action. Explain why the events are there. Keep comments above whole events, outside sub-events.',
     '- Every variable, list, table, object, and screen referenced in events MUST be declared in the `# App` or `# Screen` section.',
     '- Label every text box. Only show messages about things the app can do (no "remove one first" without a way to remove one). Give every column Container and Tabs `scroll: yes`, so nothing is cut off when its contents are taller than it is.',
     '- Declare only the variables, lists and tables the events use.',
