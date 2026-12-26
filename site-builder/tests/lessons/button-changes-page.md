@@ -160,15 +160,15 @@ tool:
     page: built
     needs:
       - { part: 1, event: add, class: highlight, to: heading, count: 2, say: "Press + Add event. Fill in parts 1 to 3, then press Add." }
-      - { part: 2, event: add, class: highlight, to: heading, count: 2, say: "Choose Add class, and type highlight." }
-      - { part: 3, event: add, class: highlight, to: heading, count: 2, say: "Beside Add it to, choose Where to meet (heading). Then press Add." }
+      - { part: 2, event: add, class: highlight, to: heading, count: 2, say: "Under What to change, choose Where to meet (heading)." }
+      - { part: 3, event: add, class: highlight, to: heading, count: 2, say: "Choose Add class, type highlight, then press Add." }
       - { part: 4, did: event run, say: "Press your new button on the page." }
   guide:
     - { part: 1, page: built, at: [+ Add event, Events tab], label: "Add an event", until: done }
 stage: modify
 insight: "Same class, new target. Reusing highlight shows that a second button needs a new event but no new CSS."
 hint:
-  - "Can't find the heading? Open the list under **Add it to**. The headings are under **One part**."
+  - "Can't find the heading? Open the list under **What to change**. The headings are under **One part**."
   - "The class has to be spelt the same way as in the CSS: `highlight`, with no dot."
 check:
   type: question
@@ -185,8 +185,8 @@ check:
 New walkers also ask where to go. Make a button that shows them.
 
 1. In **Events**, press **+ Add event**. Under **Words on the button**, type `Where do I go?`
-2. Under **Action**, choose **Add class**. Under **Class**, type `highlight`.
-3. Under **Add it to**, choose **Where to meet (heading)**. Press **Add**.
+2. Under **What to change**, choose **Where to meet (heading)**.
+3. Under **Action**, choose **Add class**. Under **Class**, type `highlight`. Press **Add**.
 4. Press your new button on the page.
 5. Both headings can light up now. Did your button need any new CSS?
 
@@ -199,7 +199,7 @@ tool:
 stage: make
 insight: "A new class starts with no look at all, so students have to do both jobs: name it in the event and describe it in CSS."
 hint:
-  - "It's the same as your last button: **+ Add event**, the words on the button, **Add class**, then the part to add it to."
+  - "It's the same as your last button: **+ Add event**, the words on the button, what to change, then **Add class**."
   - "Once you've typed a new class, the window shows how it looks. Press **+ background** to start, then change the value."
 check: { type: reflect, text: "My third button adds my own class, and I chose its look." }
 ```

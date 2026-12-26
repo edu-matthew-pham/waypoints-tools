@@ -28,9 +28,9 @@ const press = (p, words) => p.frameLocator('iframe[title="Preview of your page"]
 async function addEvent(p, label, name, part) {
   await p.click('[data-do=add-event]');
   await p.getByLabel('Words on the button').fill(label);
+  await p.getByLabel('What to change').selectOption({ label: part });
   await p.getByLabel('Action', { exact: true }).selectOption({ label: 'Add class' });
   await p.getByLabel('Class', { exact: true }).fill(name);
-  await p.getByLabel('Add it to').selectOption({ label: part });
   await p.click('[data-do=save-event]');
 }
 

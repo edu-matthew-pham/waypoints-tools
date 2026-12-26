@@ -122,7 +122,8 @@ test('both events are made from the lists, and the rows read as param and value'
  const {ctx,p,root,live}=await builder(project);
  await p.locator('[data-do=add-event]').click();
  await p.getByLabel('When this happens',{exact:true}).selectOption('app '+a.id+' picked');
- assert.equal(await p.getByLabel('Action',{exact:true}).locator('option[value=send]').count(),0,'its only app can’t be sent something back');
+ assert.equal(await p.getByLabel('What to change',{exact:true}).locator('option[value^="app "]').count(),0,'its only app can’t be sent something back');
+ await p.getByLabel('What to change',{exact:true}).selectOption('match');
  await p.getByLabel('Class',{exact:true}).fill('chosen');
  await p.getByLabel('If the value is C, add it to',{exact:true}).selectOption('class c-tip');
  await p.getByLabel('If the value is G, add it to',{exact:true}).selectOption('class g-tip');
@@ -132,7 +133,7 @@ test('both events are made from the lists, and the rows read as param and value'
  await p.locator('[data-do=add-event]').click();
  await p.getByLabel('When this happens',{exact:true}).selectOption('any');
  await p.getByLabel('Buttons with the class',{exact:true}).selectOption('letters');
- await p.getByLabel('Action',{exact:true}).selectOption('send');
+ await p.getByLabel('What to change',{exact:true}).selectOption({label:'Messenger'});
  await p.getByLabel('Param',{exact:true}).selectOption('choose');
  await p.locator('[data-do=save-event]').click();
  await root.getByRole('button',{name:'C',exact:true}).waitFor();

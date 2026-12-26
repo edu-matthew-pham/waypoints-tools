@@ -53,12 +53,8 @@ export function valuesFor(draft, groups) {
   return one ? [one] : [];
 }
 export function sendFields(a, draft, choose, type, draw) {
-  const apps = sendTo(draft);
-  const aim = (id) => { a.target = id; a.message = ''; delete a.value; delete a.name; if (id) a.name = appName(id); };
-  if (!a.target && apps.length === 1) aim(apps[0].node.id);
   const to = appById(state.project, page(), a.target)?.messages, allowed = to && Object.hasOwn(to.choices,a.message) ? to.choices[a.message] : [], typed = a.value !== undefined && !allowed.includes(a.value);
-  return h('div', {}, choose('App', a.target, [['', 'Choose an app'], ...apps.map((x) => [x.node.id, x.name])], (v) => { aim(v); draw(); }),
-    choose('Param', a.message, [['', 'Choose a param'], ...(to?.listens || []).map((m) => [m, m])], (v) => { a.message = v; draw(); }),
+  return h('div', {}, choose('Param', a.message, [['', 'Choose a param'], ...(to?.listens || []).map((m) => [m, m])], (v) => { a.message = v; draw(); }),
     choose('Value', a.value === undefined ? '' : typed ? '#typed' : a.value, [['', draft.when === 'app' ? 'What the app sent' : 'The button’s words'], ...allowed.map((v) => [v, v]), ...(allowed.length ? [] : [['#typed', 'Something else']])], (v) => { if (v === '') delete a.value; else a.value = v === '#typed' ? 'hello' : v; draw(); }),
     typed ? type('Words to send', a.value, (v) => { a.value = v; }) : null,
     allowed.length ? h('p', { class: 'hint' }, `${a.message} can have the values ${allowed.join(', ')}.`) : null);
@@ -83,9 +79,9 @@ export function styleFields(a, draft, values, choose, type, draw, look, hints) {
     kind === 'same' ? value('Change it to', a.value, (v) => { a.value = v; }) : kind === 'each' ? h('div', { class: 'match-list' }, ...a.choices.map((c) => value(`If the value is ${c[0]}`, c[1], (v) => { c[1] = v; }))) : null,
     h('p', { class: 'hint' }, 'Everything with this class changes. It goes back to the start when the page is loaded again.'));
 }
-export function clearFields(a, target) {
+export function clearFields() {
   const off = addedClasses(page());
-  return h('div', {}, target,
+  return h('div', {},
     h('p', { class: 'hint' }, off.length ? `Takes off the classes this page’s events add: ${off.join(', ')}. Classes from Design stay.` : 'No event on this page adds a class yet, so there’s nothing to clear.'));
 }
 export function matchFields(a, values, groups, parts, choose, type, draw, hints, look) {

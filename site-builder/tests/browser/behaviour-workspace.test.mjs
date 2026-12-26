@@ -36,8 +36,10 @@ test('Behaviour workspace creates, tries, cancels and repairs the two events',as
     await capture(p,'picker-1366');
     const rect=await f.locator('section').boundingBox();
     await p.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2);
-    await p.getByLabel('Section',{exact:true}).waitFor();
-    assert.equal(await p.getByLabel('Section',{exact:true}).inputValue(),section.id);
+    await p.getByLabel('Action',{exact:true}).waitFor();
+    assert.equal(await p.getByLabel('What to change',{exact:true}).inputValue(),'part '+section.id);
+    assert.equal(await p.locator('.behaviour-dialog .behaviour-error').innerText(),'Choose an action.');
+    await p.getByLabel('Action',{exact:true}).selectOption({label:'Show or hide'});
     await p.locator('[data-do=save-event]').click();
     await f.locator('#menu').waitFor();
     assert.equal(await f.locator('#club-links').isVisible(),false);
@@ -50,9 +52,10 @@ test('Behaviour workspace creates, tries, cancels and repairs the two events',as
     assert.equal(await f.locator('#club-links').isVisible(),false);
     await p.locator('[data-do=add-event]').click();
     await p.getByLabel('Words on the button',{exact:true}).fill('Highlight beginner clubs');
+    assert.equal(await p.getByLabel('Action',{exact:true}).count(),0,'what to change comes first, as in App Builder');
+    await p.getByLabel('What to change',{exact:true}).selectOption('class beginner');
     await p.getByLabel('Action',{exact:true}).selectOption('toggle');
     await p.getByLabel('Class',{exact:true}).fill('highlight');
-    await p.getByLabel('Toggle it on',{exact:true}).selectOption('class beginner');
     await p.locator('[data-do=save-event]').click();
     const hilite=f.getByRole('button',{name:'Highlight beginner clubs'});
     await hilite.tap();assert.equal(await f.locator('.beginner.highlight').count(),2);
