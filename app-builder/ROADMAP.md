@@ -5,6 +5,12 @@ beginners don't see it until needed; and anything that can run without a screen 
 Years 7–8 are the main audience, not the ceiling: advanced options can be added at higher levels (hidden from beginners)
 so the tool can grow with older students and bigger projects (25 Nov 2026).
 
+## Behaviours (started 2.20.0, 27 Dec 2026)
+**Where it's up to:** Draggable is built: see `README.md` › Behaviours. Nothing else is agreed.
+
+- **Agreed:** they're called behaviours. When one adds something new an object can do, it gets basic blocks too. In anything students read, clear comes before short: a shortcut comes after the thing it's short for, and can be opened up.
+- **To settle with the second one** (*suggested*): what happens when two behaviours want to control the same thing, such as where a card is; and Construct's longer form, `Card.Draggable.x`, if two ever need the same word. Settings are already kept under each behaviour's own name, so neither would break an app.
+
 ## 1. Components (the "Add an object" picker)
 
 The picker groups tiles by category and only shows what the current level / lesson allows. Contract (see `core/components.js`):

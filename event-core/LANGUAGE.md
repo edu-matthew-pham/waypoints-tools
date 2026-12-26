@@ -30,7 +30,7 @@
 
 | | Order of the pieces | Examples |
 |---|---|---|
-| **1. Something happens** | `## [kind] name trigger [param name]` | `## save clicked` · `## class letter clicked` · `## Key Space pressed` · `## piano sends param chordChosen` |
+| **1. Something happens** | `## [kind] name trigger [param name]`, or `[on name]` when it meets another thing | `## save clicked` · `## class letter clicked` · `## Key Space pressed` · `## piano sends param chordChosen` · `## Card dropped on Bin` |
 | **2. A check** | `## value operator value` | `## score > 3` · `## Star.x == 40` · `## Scores contains 3` |
 | **3. Timing and loops** | One of a fixed list | `## Every 2 seconds` · `## After 2 seconds` · `## For each row in Songs` · `## Repeat 3 times` · `## Every tick` · `## Once while score >= 10` |
 | **4. Change a value** | `- [kind] name[.property] = value` (or `+=`, `-=`) | `- score += 1` · `- Star.colour = "gold"` · `- class chosen.background = "gold"` |
@@ -44,9 +44,11 @@
 - **A loop's own checks go after `where`,** as in SQL: `### For each row in Songs where row.length > 3 or row.artist == "Bach"`. It means only the rows that pass, and either `and` or `or` can join them. A loop reads best on a line of its own, under the event that starts it.
 - **`After` is the word for waiting.** Under an event, `### After 2 seconds` counts from that event, and only the lines under it wait. It goes only under something that happens once: a trigger, or `Once while`. A plain check runs on every tick, so it would start a new wait each time.
 - A part of a thing goes after a dot, so the name stays one word: `Tabs.tab changed`.
+- **`dropped` is when someone lets go of a thing they dragged,** wherever it lands. `Card dropped on Bin` is only when it lands on that one, and it picks the two that met: `### Card.group == Bin.group` compares that card with that bin. `dragged` runs again and again while it's held.
 
 **Actions**
 - **`enabled` is whether someone can use a control:** `- save.enabled = false` turns it off, and `true` turns it back on. It stays on the screen, faded. Events can still change it, and it can be read, as in `save.enabled == true`.
+- **`draggable` is whether someone can drag a thing** that has the Draggable behaviour: `- Card.draggable = false` stops them.
 - **`Sort Scores` puts a list in order,** numbers by size and text A to Z. `Sort Songs by length` does the same for a table's rows. The order is optional: `: order = "down"` is biggest first, or Z to A.
 - **`Shuffle Scores` puts a list or a table's rows in a new random order.** Nothing is added, lost or repeated.
 - **`Reset variables` puts every variable and list back to how it started.** Tables stay, as they hold records people added. So does anything remembered between visits, such as a best score, and each copy's own variables.
@@ -84,7 +86,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 
 | Job | Words | Purpose |
 |---|---|---|
-| **Trigger** | `clicked` `pressed` `released` `switched` `moved` `changed` `submitted` `drawn` `taken` `finished` `loaded` `sends` `starts` `confirmed` `restored` `predicts` | What just happened |
+| **Trigger** | `clicked` `pressed` `released` `switched` `moved` `changed` `submitted` `drawn` `dragged` `dropped` `taken` `finished` `loaded` `sends` `starts` `confirmed` `restored` `predicts` | What just happened |
 | | `held` | It's happening now. The one named exception |
 | **Timing and loops** | `Every` | Again and again, with this long between |
 | | `After` | One time, this long after the event it's under, or after the screen starts |
@@ -104,10 +106,10 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | | `item` | One thing in a list |
 | | `classes` | All the classes on a thing, not the thing itself |
 | **Kind** | `class` `param` `Key` `Dialog` | What sort of name comes next, when it isn't an object or part |
-| **Built-in thing** | `Screen` `MIDI` `Synth` `Model` `Backup` `Site` | A part of the tool, not something you made. `Site` holds the values every page shares |
+| **Built-in thing** | `Screen` `Pointer` `MIDI` `Synth` `Model` `Backup` `Site` | A part of the tool, not something you made. `Site` holds the values every page shares. `Pointer.x` and `Pointer.y` are where the finger or mouse is |
 | **Joiner** | `to` | Where it goes, or what it's matched with |
 | | `from` | Where it's taken out of |
-| | `on` | What's toggled |
+| | `on` | What's toggled, or what something is dropped on |
 | | `in` | The list or table to go through |
 | | `at` | The place |
 | | `by` | The field to sort or filter with |
@@ -127,6 +129,19 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | **An object or part,** outside events | `- SaveButton: button "Save"; x: 24` | This is what it's like when the app starts |
 
 **So `:` describes and `=` sets.** `x: 24` is where an object starts, and `Star.x = 24` moves it while the app runs. A colon never sets anything in an event.
+
+## Behaviours on an object (App Builder, from 2.20.0)
+A behaviour is a ready-made ability. It's one line under the object, written the way an object's own line is: the word `behaviour`, its name, then its settings with colons. Every copy has it.
+
+```text
+- Card: button "Frog"; x: 24; y: 112
+  - behaviour Draggable; dropOn: Bin; missed: "back"; lineUp: yes
+```
+
+- **It describes, so it uses `:`.** Events use `=` to turn it off and on for one copy: `Card.draggable = false`.
+- **All its settings are written,** so nobody has to know what's usual to read it. One that has no use is left out: with `dropOn: anywhere`, nothing can miss.
+- **Only the behaviours App Builder has** can be written. A name, setting or object that doesn't exist is an error that says what there is.
+- What each one does, its settings and its blocks are in one place, `app-builder/src/core/behaviours.js`.
 
 ## The same line as JSON
 The lines in the dictionary can also be plain JSON with named slots: `event` or `action`, `target`, `param`, `value`, then that command's own settings.
@@ -216,6 +231,8 @@ A site's own list of named values, shared by every page. Declared under `# Site`
 | **Repeat and for each** | `Repeat 3 times`, `For each row in Songs` | Adopted | Quorum and _hyperscript's `repeat 3 times`, and Scratch's `for each … in …`. Its checks go after `where`, as SQL and _hyperscript filter rows |
 | **Timers** | `Every 2 seconds`, `After 2 seconds` | Aligned | Construct has `Every X seconds`. `After` is our own: most of the others pause with `wait`. JavaScript's `setTimeout` is the closest: it runs its steps later, and pauses nothing |
 | **Set and change a value** | `score = 5`, `score += 1` | Adopted | JavaScript and Python. Scratch says `set … to` and `change … by` |
+| **Drag and drop** | `Card dropped on Bin` | Aligned | HTML's `dragstart`, `drag` and `drop` events. Construct's Drag & Drop behaviour has `On drop`, and leaves you to work out what it landed on. Ours says it |
+| **An ability you attach** | `behaviour Draggable; dropOn: Bin` | Aligned | Construct's behaviours, which are added in its editor and not written as text |
 | **Turn a control off** | `save.enabled = false` | Aligned | Construct's Button has `Set enabled`. HTML and JavaScript say it the other way round, `disabled = true`. Ours is a property, like `Toggle.on` |
 | **Shuffle** | `Shuffle Scores` | Aligned | Python's `random.shuffle(scores)`, which also changes the list itself. Verb first here, as with every command |
 | **Start the variables again** | `Reset variables` | Aligned | Construct's `Reset global variables`. Ours leaves tables and remembered values alone, so a New game button can't wipe someone's records |

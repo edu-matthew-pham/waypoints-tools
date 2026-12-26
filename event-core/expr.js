@@ -471,6 +471,10 @@ export function check(src, scope) {
             if (n.prop !== 'last') throw new ExprError('Key has one property a formula can read: Key.last');
             break;
           }
+          if (n.obj === 'Pointer' && !owns('Pointer')) {
+            if (n.prop !== 'x' && n.prop !== 'y') throw new ExprError('Pointer has: Pointer.x and Pointer.y');
+            break;
+          }
           if (n.obj === 'Dialog' && !owns('Dialog')) {
             if (n.prop !== 'value' && n.prop !== 'tag') throw new ExprError('Dialog has: Dialog.value and Dialog.tag');
             break;

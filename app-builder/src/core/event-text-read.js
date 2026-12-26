@@ -22,8 +22,9 @@
 // Old forms (the 2.0.0 English lines, each block's `was` lines, = to compare, ≥, item(), ClickedItem, LoopItem) are read, with a note.
 // The parts that know which names fit where (nameKinds, matchLine) are exported, so the editable Text view can use
 // them for autocomplete later. No DOM in here.
-import { CONDITIONS, ACTIONS, KEYS } from './catalog.js';
+import { CONDITIONS, ACTIONS, KEYS, objectFits } from './catalog.js';
 import { COMPONENTS, isContainerKind, tabNames } from './components.js';
+import { BEHAVIOURS, readBehaviour } from './behaviours.js';
 import { canBeNot } from '../../../event-core/events.js';
 import { check } from '../../../event-core/expr.js';
 import { meant } from '../../../event-core/names.js';
@@ -201,6 +202,7 @@ function readPiece(prm, piece, item, names, { old } = {}) {
         if (o.kind === 'group') return { error: `${piece} is a group whose objects don't all match: this needs ${kindList(prm.kinds)}.`, name: true };
         return { error: `${piece} is ${kindList([o.kind])}: this needs ${kindList(prm.kinds)}.`, name: true };
       }
+      if (!objectFits(o, prm)) return { error: `${piece} doesn't have the behaviour ${BEHAVIOURS[prm.behaviour].name}. Under it, write: - behaviour ${BEHAVIOURS[prm.behaviour].name}`, name: true };
       return { value: piece };
     }
     case 'variable':
@@ -317,7 +319,8 @@ function matchPlain(kind, line, names) {
     for (const pieces of fits(t.parts, text, (type, piece) => shape(t.entry.params.find((p) => p.name === type)?.type, piece, t.old && !t.was, t.was))) {
       const item = { type: t.type };
       let problem = null, nameProblems = 0, oldOp = false;
-      if (t.type === 'setEnabled' && names.objects.get(pieces.target)?.vars?.includes('enabled')) continue; // an older app's own variable called enabled
+      const own = { setEnabled: 'enabled', setDraggable: 'draggable' }[t.type];
+      if (own && names.objects.get(pieces.target)?.vars?.includes(own)) continue; // an app's own variable with that name
       for (const prm of byNeed(t.entry.params)) {
         const r = readPiece(prm, pieces[prm.name] ?? '', item, names, { old: t.old });
         if (r.error) { problem ||= r.error; if (r.name) nameProblems++; else nameProblems += 10; continue; }
@@ -591,6 +594,7 @@ function placeNew(screen, kind, size, inst) {
 
 function readObjects(project, screen, lines, res) {
   const size = DEVICES[project.device] || DEVICES.web;
+  const aimed = []; // the objects behaviours name (Draggable's dropOn), checked once they've all been read
   const noHeight = new Set(), placed = []; // boxes written with no height, and what was put on the screen for want of a y
   let o = null;
   for (const l of lines) {
@@ -603,6 +607,13 @@ function readObjects(project, screen, lines, res) {
       if ((m = t.match(/^variable\s+([A-Za-z_]\w*)\s*=\s*(.*)$/i))) {
         const v = jsonValue(m[2]);
         if (v.error) err(v.error); else o.instanceVars.push({ name: m[1], value: v.value });
+        continue;
+      }
+      if ((m = t.match(/^behaviou?r\s+(.*)$/i))) {
+        const r = readBehaviour(splitQuoted(m[1], ';'), o, (k) => KIND_NAME[k] ?? k);
+        if (r.error) { err(r.error); continue; }
+        (o.behaviours ||= []).push(r.behaviour);
+        for (const name of r.targets) aimed.push({ name, l });
         continue;
       }
       if ((m = t.match(/^copy\b\s*(.*)$/i))) {
@@ -618,7 +629,7 @@ function readObjects(project, screen, lines, res) {
         o.instances.push(inst);
         continue;
       }
-      err(`Under an object, write "variable name = value" or "copy"`);
+      err(`Under an object, write "variable name = value", "copy" or "behaviour Draggable"`);
       continue;
     }
     const hm = t.match(/^height\s*:\s*(\d+)$/i);
@@ -639,6 +650,8 @@ function readObjects(project, screen, lines, res) {
     if (inst.h == null && isContainerKind(kw[1])) noHeight.add(inst);
     if (!inst._in) { if (inst.y == null) placed.push(inst); placeNew(screen, kw[1], size, inst); }
   }
+  const places = [...screen.objects.map((x) => x.name), ...(project.groups || []).map((g) => g.name)];
+  for (const { name, l } of aimed) if (!places.includes(name)) res.errors.push({ line: l.n, text: l.text, message: `There's no object called "${name}" on this screen to drop it on.${meant(name, places)}` });
   // resolve `in: ParentName` container references after all objects on the screen are read
   const byName = new Map(screen.objects.map((ob) => [ob.name, ob]));
   for (const ob of screen.objects) {

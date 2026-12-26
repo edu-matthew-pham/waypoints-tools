@@ -1,4 +1,5 @@
 import { COMPONENTS } from './components.js';
+import { DRAG_KINDS } from './behaviours.js';
 // The catalog: every condition and action the editor offers.
 // Entries are mostly data (label template, params) plus one small function each.
 // Adding a feature = adding an entry here. No editor code changes.
@@ -9,7 +10,8 @@ import { COMPONENTS } from './components.js';
 // `was` is how that line used to be written: still read, with a note that fixes it. `says` is what the block shows where
 // that isn't the label (the lesson checks read the label, so it stays). The rules for a line, and how to add or change
 // one, are in event-core/LANGUAGE.md: read it first. Words both tools share come from event-core/dictionary.js.
-// Param types: object, variable, instVar (belongs to the event's `target`),
+// Param types: object (kinds: only these kinds; behaviour: only objects that have it; not: not the one this param names),
+//              variable, instVar (belongs to the event's `target`),
 //              expr, operator, screen, showhide, function (one of the app's functions),
 //              args (one value box per parameter of the chosen function: { param: expression }),
 //              message (one of the names an Embed lists in Properties: prm.list is 'sends' or 'listens')
@@ -23,6 +25,13 @@ import { validateSheet as coreValidateSheet, canBeNot, entryIn } from '../../../
 
 export const OBJECT_KINDS = COMPONENTS; // kept under the old name for the interpreter and project helpers
 export { OPERATORS, canBeNot, compare };
+
+// Does this object (or group) suit an object param? kinds: only these; behaviour: it needs this one attached
+export function objectFits(o, prm) {
+  const kindOk = (k) => !prm.kinds || prm.kinds.includes(k);
+  if (o.kind === 'group') return (!prm.kinds || ((o.memberKinds?.length || 0) > 0 && o.memberKinds.every(kindOk))) && (!prm.behaviour || !!o.behaviours?.includes(prm.behaviour));
+  return kindOk(o.kind) && (!prm.behaviour || !!o.behaviours?.includes(prm.behaviour));
+}
 
 // Keys students can pick. e.key is normalised so "a" and "A" are the same key.
 export const KEYS = [
@@ -57,6 +66,21 @@ export const CONDITIONS = {
   },
   onReleased: {
     category: 'Object', label: '{target} is released', text: '{target} released', trigger: 'released', object: 'target', params: [obj()],
+  },
+  onDragged: {
+    category: 'Object', label: '{target} is dragged', text: '{target} dragged', trigger: 'dragged', object: 'target',
+    params: [obj({ kinds: DRAG_KINDS })],
+    help: 'Runs again and again while someone drags it. Pointer.x and Pointer.y are where the finger or mouse is. The Draggable behaviour moves it for you; without one, move it here.',
+  },
+  onDropped: {
+    category: 'Object', label: '{target} is dropped', text: '{target} dropped', trigger: 'dropped', object: 'target',
+    params: [obj({ kinds: DRAG_KINDS })],
+    help: 'Runs when someone lets go after dragging it, wherever it lands, even if it goes back.',
+  },
+  onDroppedOn: {
+    category: 'Object', label: '{target} is dropped on {onto}', text: '{target} dropped on {onto}', trigger: 'dropped', object: 'target', onto: 'onto',
+    params: [obj({ kinds: DRAG_KINDS }), { name: 'onto', type: 'object', not: 'target' }],
+    help: 'Runs when it is dropped on the other object. Only the two that met are picked, so Card.group == Bin.group compares that card with that bin.',
   },
   onToggled: {
     category: 'Object', label: '{target} is switched', text: '{target} switched', trigger: 'changed', object: 'target',
@@ -492,6 +516,12 @@ export const ACTIONS = {
     help: 'Disable stops people using it: it stays on the screen, faded. Enable lets them again. Events can still change it. In an event where one of a group or its copies was clicked, this is only that one: to change them all, do it in a function.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.setProp(inst, 'disabled', p.enabled === 'disable')),
   },
+  setDraggable: {
+    category: 'Object', label: '{enabled} dragging {target}', text: '{target}.draggable = {enabled}',
+    params: [{ name: 'enabled', type: 'enable' }, obj({ kinds: DRAG_KINDS, behaviour: 'draggable' })],
+    help: 'Disable stops people dragging it. It stays where it is and looks the same. Enable lets them again.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.setDraggable(inst, p.enabled !== 'disable')),
+  },
   createCopy: {
     category: 'Object', label: 'Create copy of {target} at {x}, {y}', text: 'Create {target} at {x}, {y}',
     params: [obj(), expr('x', '0'), expr('y', '0')],
@@ -772,13 +802,18 @@ export function tablesFor(entry, prm, scope) {
 }
 
 // scope = { objects: [{name, kind, vars:[names]}], variables:[names], screens:[{id,name}] }
-export function defaultParams(entry, scope) {
-  const out = {};
+// preset: params already chosen
+export function defaultParams(entry, scope, preset = {}) {
+  const out = { ...preset };
   for (const prm of entry.params) {
+    if (prm.name in preset) continue;
     switch (prm.type) {
       case 'object': {
-        const list = scope.objects.filter((o) => !prm.kinds || prm.kinds.includes(o.kind));
-        out[prm.name] = list[0]?.name ?? '';
+        const fit = scope.objects.filter((o) => objectFits(o, prm));
+        // the second object of two: where the first one is dropped, if that's been said, or else any other object
+        const first = prm.not && scope.objects.find((o) => o.name === out[prm.not]);
+        const best = first && (fit.find((o) => o.name === first.dropOn) || fit.find((o) => o !== first));
+        out[prm.name] = (best || fit[0])?.name ?? '';
         break;
       }
       case 'variable': out[prm.name] = scope.variables[0] ?? ''; break;

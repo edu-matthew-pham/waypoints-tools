@@ -34,6 +34,7 @@
 // Add object places it (core/project.js).
 //
 // No DOM in here.
+import { behaviourText } from './behaviours.js';
 import { entryFor } from './catalog.js';
 import { allScreensEvents } from './shared.js';
 import { functionsOf, showsAsList } from './functions.js';
@@ -220,6 +221,7 @@ function instanceWords(o, inst, lead, screen) {
 function objectLines(o, screen) {
   const [first, ...copies] = o.instances || [];
   const out = [`- ${instanceWords(o, first || { x: 0, y: 0, w: 0, h: 0 }, `${o.name}: ${KIND_WORD[o.kind] ?? word(o.kind)}`, screen)}`];
+  for (const b of o.behaviours || []) out.push(`  - ${behaviourText(b)}`);
   for (const iv of o.instanceVars || []) out.push(`  - variable ${iv.name} = ${json(iv.value)}`);
   for (const inst of copies) out.push(`  - ${instanceWords(o, inst, 'copy', screen)}`);
   return out;

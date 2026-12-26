@@ -2,6 +2,7 @@
 // Pure core module (no DOM): builds the syntax reference directly from components.js, catalog.js and extensions.js
 // so the prompt never drifts from App Builder.
 import { COMPONENTS, readableProps } from './components.js';
+import { BEHAVIOUR_LIST, behaviourText, newBehaviour } from './behaviours.js';
 import { CONDITIONS, ACTIONS, KEYS } from './catalog.js';
 import { BUILTIN_IMAGES, BUILTIN_SOUNDS } from './assets.js';
 import { INSTRUMENT_PRESETS, INSTRUMENT_PROGRAMS } from './instruments.js';
@@ -16,7 +17,7 @@ function sampleTemplate(entry) {
   return (entry.text ?? entry.label)
     .replace(/^\{visible\} \{target\}$/, 'Show {target} (or `Hide {target}`)')
     .replace(/^(Sort .*)\{dir\}$/, '$1 (add `: order = "down"` for Z to A, biggest first)')
-    .replace(/^(\{target\}\.enabled = )\{enabled\}$/, '$1false (`true` turns it back on)')
+    .replace(/^(\{target\}\.(?:enabled|draggable) = )\{enabled\}$/, '$1false (`true` turns it back on)')
     .replace(/\{op\}/g, '==')
     .replace(/\{state\}/g, 'true')
     .replace(/\{prop\}/g, 'width')
@@ -129,6 +130,9 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     '',
     'Components:',
     ...compLines,
+    '',
+    'Behaviours (ready-made abilities, on an indented line under an object; use only these):',
+    ...BEHAVIOUR_LIST.map((b) => `- ${b.name}: ${b.hint} For: ${b.suits.map((k) => COMPONENTS[k].label.toLowerCase()).join(', ')}. Write \`  - ${behaviourText({ ...newBehaviour(b.id), ...Object.fromEntries(b.settings.filter((s) => s.type === 'target').map((s) => [s.name, 'Bin'])) })}\`. Settings: ${b.settings.map((s) => `${s.name} (${s.type === 'target' ? 'an object or group on this screen, or anywhere' : s.type === 'yesno' ? 'yes or no' : s.options.map(([v, w]) => `"${v}": ${w.toLowerCase()}`).join('; ')})`).join(', ')}. Reads: \`Card.${b.property}\`, ${b.reads.map((r) => `\`${r}\``).join(', ')}. It moves the object itself, by mouse, touch and keyboard, so events only say what a drop means. A container takes what is dropped on it inside, and lines it up.`),
     '',
     'Conditions (triggers & checks):',
     ...condLines,

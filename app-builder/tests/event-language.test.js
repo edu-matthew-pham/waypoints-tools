@@ -139,6 +139,10 @@ test('App Builder’s examples in LANGUAGE.md read, and come back the same', () 
 - menu: text "Menu"
 - Star: button "Star"
 - Card: text ""
+  - behaviour Draggable; dropOn: Bin
+  - variable group = 1
+- Bin: container
+  - variable group = 1
 - Tabs: tabs; tabs: "One, Two"
 - piano: embed; sends: "chordChosen"
 - Roll: embed; listens: "pos"

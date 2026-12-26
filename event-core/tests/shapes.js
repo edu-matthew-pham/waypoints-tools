@@ -10,7 +10,7 @@ const KIND = '(?:class|Key|Dialog)', NAME = '[A-Za-z]\\w*(?:\\[V\\])*(?:\\.\\w+)
 const one = (...parts) => new RegExp(`^${parts.join('')}$`);
 const EVENTS = [
   ['timing', /^(?:Every V seconds|After V seconds|Every tick|Once while true|For each (?:item|row) in N|Repeat V times)$/],
-  ['happened', one(`(?:${KIND} )?(?:${NAME}|V) (?:sends param N|[a-z]+)`)],
+  ['happened', one(`(?:${KIND} )?(?:${NAME}|V) (?:sends param N|dropped on N|[a-z]+)`)],
   ['check', one(`(?:${NAME}|V) (?:==|contains) (?:V|true)`)],
 ];
 const THING = `(?:(?:class )?${NAME}|V)`;

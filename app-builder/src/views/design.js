@@ -16,6 +16,8 @@ import { badNames, embedPrompt, embedStarterHtml } from '../core/embed-bridge.js
 import { webPageSettings } from '../ui/web-page-settings.js';
 import { createEmbedCodeEditor } from '../ui/embed-code-editor.js';
 import { imageNames, imageData, assetName, soundNames, soundInfo, soundAssetName, videoSource, BUILTIN_SOUNDS, pageNames, pageAssetName, embedSource } from '../core/assets.js';
+import { BEHAVIOURS } from '../core/behaviours.js';
+import { behaviourProps } from '../ui/behaviour-props.js';
 import { renameInstVar } from '../core/rename.js';
 import { screenItems } from '../ui/screen-items.js';
 
@@ -155,7 +157,7 @@ export function initDesign(root) {
       const cur = v.name in inst.vars ? inst.vars[v.name] : v.value;
       return h('div', { class: 'var' },
         renamingIvar === obj.name + '.' + v.name
-          ? renameInput({ value: v.name, label: 'Variable name', notify: hooks.notify, taken: [...obj.instanceVars.map((x) => x.name), 'text', 'x', 'y', 'w', 'h', 'visible', ...(OBJECT_KINDS[obj.kind]?.exposes || [])],
+          ? renameInput({ value: v.name, label: 'Variable name', notify: hooks.notify, taken: [...obj.instanceVars.map((x) => x.name), 'text', 'x', 'y', 'w', 'h', 'visible', ...(OBJECT_KINDS[obj.kind]?.exposes || []), ...(obj.behaviours || []).map((b) => BEHAVIOURS[b.id].property)],
             onDone: () => { renamingIvar = null; renderProps(); },
             onSave: (nv) => { renameInstVar(screen(), obj.name, v.name, nv, S.project); renamingIvar = null; hooks.commit(); } })
           : h('button', { class: 'vname link-name', type: 'button', title: 'Click to rename (events are updated too)', onclick: () => { renamingIvar = obj.name + '.' + v.name; renderProps(); } }, v.name),
@@ -577,6 +579,11 @@ export function initDesign(root) {
       ...flowControls,
       ...extra,
       h('label', { class: 'f check' }, h('input', { type: 'checkbox', checked: inst.visible !== false, onchange: (e) => { inst.visible = e.target.checked; hooks.commit(); } }), h('span', {}, 'Visible at start')),
+      ...behaviourProps(obj, {
+        places: [...sc.objects.filter((o) => o !== obj).map((o) => [o.name, o.name]), ...(S.project.groups || []).map((g) => [g.name, `${g.name} (group)`])],
+        can: !S.rf || S.rf.behaviours,
+        changed: () => hooks.commit(),
+      }),
       ...(showCopies || ivars.length ? [
         h('h4', {}, 'Each copy remembers…'),
         ...(ivars.length ? ivars : [h('p', { class: 'muted' }, 'No variables of its own. Add one so each copy can have its own value (like done, or hearts).')]),

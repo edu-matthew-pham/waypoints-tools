@@ -12,7 +12,8 @@ import { soundNames, imageNames } from './assets.js';
 import { isRef, isDataUrl, withRange } from './media.js';
 import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
 import { CATALOG, OBJECT_KINDS } from './catalog.js';
-import { storedProp, tabNames } from './components.js';
+import { isContainerKind, storedProp, tabNames } from './components.js';
+import { behaviourOf, behaviourProps } from './behaviours.js';
 import { isOnline, isConnected, readFormLink } from './online-source.js';
 
 export const triggerOf = (ev) => triggerIn(CATALOG, ev);
@@ -106,15 +107,15 @@ export class Runtime extends EventRuntime {
       if (inst?.selected != null) { inst.selected = null; this.changed(); }
     }
   }
-  leavingScreen() { this.gridHighlights.clear(); }
-  dropped(instanceId) { this.gridHighlights.delete(instanceId); }
+  leavingScreen() { this.gridHighlights.clear(); this.dragging = null; this.dragHeard = null; }
+  dropped(instanceId) { this.gridHighlights.delete(instanceId); if (this.dragging?.id === instanceId) this.dragging = null; }
   // a list, table or grid showing a variable that changed: its clicked row can't stay picked
   changed(name) {
     if (name) for (const inst of this.allInstances) if (inst.selected != null && !inst.gridRows && inst.props.source === name) inst.selected = null;
     super.changed(name);
   }
-  // only a button clicked with no event listening is worth a note ("Nothing happens when …")
-  reportsUnheard(occ) { return occ.name === 'clicked' && occ.instance?.kind === 'button'; }
+  // only a button clicked with no event listening is worth a note ("Nothing happens when …"). One that's dragged was picked up by the tap
+  reportsUnheard(occ) { return occ.name === 'clicked' && occ.instance?.kind === 'button' && !this.dragMode(occ.instance); }
   // inside Tabs, only the open tab's objects are shown
   shownIn(p, cur) {
     if (p.kind !== 'tabs') return true;
@@ -179,6 +180,7 @@ export class Runtime extends EventRuntime {
       return p === 'clickedIndex' ? ctx.clicked.index : ctx.clicked.item;
     }
     if (!inst) throw new ExprError(`There's no ${o} to read "${p}" from`);
+    if (!(p in inst.vars) && behaviourProps(this.objects.get(inst.object)?.def).includes(p)) return inst.props[p] !== false;
     if (p === 'enabled' && !(p in inst.vars) && OBJECT_KINDS[inst.kind]?.exposes?.includes(p)) return !inst.props.disabled;
     p = storedProp(kind, p); // Card.width is kept as w, Title.colour as color
     if (p in inst.vars) return inst.vars[p];
@@ -190,6 +192,129 @@ export class Runtime extends EventRuntime {
       throw new ExprError(`${o} hasn't sent ${p} yet`);
     }
     throw new ExprError(`${o} has no property "${p}".${meant(p, [...Object.keys(inst.props), ...Object.keys(inst.vars)])}`);
+  }
+
+  // ---------- dragging (the Draggable behaviour, core/behaviours.js, and the blocks that go with it) ----------
+  // The stage finds what's under the pointer, as only it knows where things are drawn; what a drag does is all here.
+  // A drag: pickUp, dragTo as it moves, then letGo, or cancelDrag to put it back. A tap or the keyboard does the same
+  // steps. A dragged copy comes out of its container until it lands. Places are in the app's own pixels.
+  //
+  // What dragging this copy does: 'move' (it has the behaviour), 'tell' (only events hear of it), or null (nothing)
+  dragMode(inst) {
+    if (inst.props.disabled) return null;
+    if (this.dragRule(inst)) return 'move';
+    if (behaviourOf(this.objects.get(inst.object)?.def, 'draggable')) return null; // an event turned it off
+    this.dragHeard ||= this.#hearsDrag();
+    return this.dragHeard.has(inst.object) ? 'tell' : null;
+  }
+  dragRule(inst) { return inst.props.draggable === false ? null : behaviourOf(this.objects.get(inst.object)?.def, 'draggable'); }
+  setDraggable(inst, on) {
+    if (!behaviourOf(this.objects.get(inst.object)?.def, 'draggable')) throw new ExprError(`${inst.object} doesn't have the Draggable behaviour. Add it in the Design tab.`);
+    this.setProp(inst, 'draggable', on);
+  }
+  // the objects with a "dragged" or "dropped" event; a group stands for its members
+  #hearsDrag() {
+    const out = new Set();
+    for (const ev of this.events) {
+      const t = triggerOf(ev);
+      if (t?.type === 'onDragged' || t?.type === 'onDropped' || t?.type === 'onDroppedOn') for (const n of this.groups.get(t.target) || [t.target]) out.add(n);
+    }
+    return out;
+  }
+  // The copies this one can be dropped on: what the behaviour says, or (for anywhere) what the events ask about
+  dropTargets(instanceId) {
+    const inst = this.byId.get(instanceId);
+    if (!inst) return [];
+    const rule = this.dragRule(inst), names = new Set();
+    if (rule?.dropOn) names.add(rule.dropOn);
+    else for (const ev of this.events) {
+      const t = triggerOf(ev);
+      if (t?.type === 'onDroppedOn' && (t.target === inst.object || this.groups.get(t.target)?.has(inst.object))) names.add(t.onto);
+    }
+    const inside = (i) => { for (let at = i, n = 0; at && n < 50; at = this.byId.get(at.props.parent), n++) if (at === inst) return true; return false; };
+    return [...new Set([...names].flatMap((n) => (this.objects.has(n) || this.groups.has(n) ? this.instancesOf(n) : [])))]
+      .filter((i) => !inside(i) && this.isEffectivelyVisible(i));
+  }
+  // Can it be left where there's nothing to drop it on?
+  dropsAnywhere(instanceId) {
+    const inst = this.byId.get(instanceId), rule = inst && this.dragRule(inst);
+    return !!rule && (!rule.dropOn || rule.missed === 'stay');
+  }
+  pickUp(instanceId, at) {
+    const inst = this.byId.get(instanceId), mode = inst && this.dragMode(inst);
+    if (!mode) return false;
+    const { x, y, parent, tab } = inst.props;
+    this.dragging = { id: instanceId, mode, home: { x, y, parent, tab } };
+    if (mode === 'move') { inst.props.parent = undefined; inst.props.tab = undefined; this.#place(inst, at || this.placeOf(inst, this.dragging.home)); }
+    return true;
+  }
+  dragTo(instanceId, at) {
+    const inst = this.byId.get(instanceId), d = this.dragging;
+    if (!inst || d?.id !== instanceId) return;
+    if (d.mode === 'move') this.#place(inst, at);
+    this.fire('dragged', { object: inst.object, instance: inst });
+  }
+  // onto: the id of the copy it landed on, or null. rect: where that copy is, and inner: where its inside starts.
+  letGo(instanceId, { onto = null, rect = null, inner = null } = {}) {
+    const inst = this.byId.get(instanceId), d = this.dragging;
+    if (!inst || d?.id !== instanceId) return;
+    this.dragging = null;
+    const met = this.dropTargets(instanceId).find((i) => i.id === onto) || null;
+    const rule = d.mode === 'move' ? this.dragRule(inst) : null;
+    if (d.mode === 'move') {
+      if (!rule || (!met && rule.dropOn && rule.missed === 'back')) this.#goHome(inst, d.home);
+      else {
+        inst.dropped = this.drops = (this.drops || 0) + 1; // the newest is drawn last: on top, or at the end of a stack
+        const was = inst.on;
+        inst.on = null;
+        if (met) this.#land(inst, met, rule, rect || { ...this.placeOf(met), w: met.props.w, h: met.props.h }, inner, was);
+      }
+      this.changed();
+    }
+    this.fire('dropped', { object: inst.object, instance: inst, onto: met });
+  }
+  cancelDrag(instanceId) {
+    const inst = this.byId.get(instanceId), d = this.dragging;
+    if (!inst || d?.id !== instanceId) return;
+    this.dragging = null;
+    if (d.mode === 'move') this.#goHome(inst, d.home);
+  }
+  // One whole drag, for a tap, the keyboard, a test or a check: onto a copy, or to a place
+  dropOnto(instanceId, ontoId, seen = {}) {
+    if (!this.pickUp(instanceId, seen.from)) return false;
+    const inst = this.byId.get(instanceId), t = this.byId.get(ontoId);
+    const rect = seen.rect || (t && { ...this.placeOf(t), w: t.props.w, h: t.props.h });
+    if (rect) this.dragTo(instanceId, { x: rect.x + (rect.w - inst.props.w) / 2, y: rect.y + (rect.h - inst.props.h) / 2 });
+    this.letGo(instanceId, { onto: ontoId, rect, inner: seen.inner });
+    return true;
+  }
+  // where a copy is on the screen when only its numbers are known (one in a row or column has no place of its own)
+  placeOf(inst, at = inst.props) {
+    let { x = 0, y = 0 } = at;
+    for (let p = this.byId.get(at.parent), n = 0; p && n < 50; p = this.byId.get(p.props.parent), n++) { x += p.props.x; y += p.props.y; }
+    return { x, y };
+  }
+  #place(inst, { x, y }) { this.setProp(inst, 'x', Math.round(x)); this.setProp(inst, 'y', Math.round(y)); }
+  #goHome(inst, home) { Object.assign(inst.props, home); this.changed(); }
+  // It landed. A Container or Tabs takes it inside, and a row or column lines it up. On anything else it sits on top.
+  #land(inst, met, rule, rect, inner, was) {
+    if (isContainerKind(met.kind)) {
+      inst.props.parent = met.id;
+      if (met.kind === 'tabs') inst.props.tab = met.props.value || tabNames(met.props.tabs)[0] || '';
+      if ((met.props.layout || (met.kind === 'tabs' ? 'free' : 'column')) !== 'free') return;
+      rect = { x: 0, y: 0, w: rect.w, h: rect.h, from: inner || rect };
+      this.#place(inst, { x: inst.props.x - rect.from.x, y: inst.props.y - rect.from.y });
+    }
+    if (!rule.lineUp) return;
+    // rows of places the size of this copy, filled from the first free one
+    const GAP = 8, { w, h } = inst.props, taken = new Set(this.allInstances.filter((i) => i !== inst && i.on?.id === met.id).map((i) => i.on.slot));
+    let slot = was?.id === met.id ? was.slot : 0;
+    while (taken.has(slot)) slot++;
+    inst.on = { id: met.id, slot };
+    const across = Math.max(1, Math.floor((rect.w - GAP) / (w + GAP))), down = Math.max(1, Math.floor((rect.h - GAP) / (h + GAP)));
+    const left = (rect.w - across * (w + GAP) + GAP) / 2, top = down === 1 ? (rect.h - h) / 2 : GAP;
+    const over = Math.floor(slot / (across * down)), at = slot % (across * down); // more than fit: on top, a little along
+    this.#place(inst, { x: rect.x + left + (at % across) * (w + GAP) + over * 6, y: rect.y + top + Math.floor(at / across) * (h + GAP) + over * 6 });
   }
 
   // ---------- input from the stage ----------
