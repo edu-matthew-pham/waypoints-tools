@@ -26,6 +26,7 @@ import { choosePictureField } from './choose-picture.js';
 import { findOnlineFold, pasteWebPanel } from './web-picture-ui.js';
 import { boxMetrics, boxesOn, onBoxesChange } from './preview.js';
 import { syncPropTip } from './tips.js';
+import { putValueIn, showWhenField, valuesSection } from './site-values.js';
 
 const named = (list) => list.map((c) => `“${c.name}”`).join(' and ');
 let area, shown, which;
@@ -215,7 +216,7 @@ export function renderProps(force = false) {
   for (const b of which.children) { if (!n && b.dataset.settings === state.settings) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
   if (!force && shown === key && area.contains(document.activeElement)) { syncPropTip(area, n?.id ?? null); return; }
   shown = key;
-  if (site) return area.replaceChildren(h('p', { class: 'about' }, 'These change every page.'), cssSettings(), ...lookFields());
+  if (site) return area.replaceChildren(h('p', { class: 'about' }, 'These change every page.'), valuesSection(() => renderProps(true)), cssSettings(), ...lookFields());
   if (!n) {
     area.dataset.page = '';
     const p = page(), home = p === state.project.pages[0], file = h('code', { class: 'file' }, p.file);
@@ -246,7 +247,7 @@ export function renderProps(force = false) {
     if (f.name === 'text' && RICH.includes(n.type)) { // a sentence: Markdown, as it is while typing on the page
       const note = h('p', { class: 'hint', 'data-note': 'links' }), check = () => { note.textContent = linksIn(find(page(), id).node.props.text).map((href) => followLink(state.project, page(), href).why).find(Boolean) || ''; };
       const box = h('textarea', { name: 'text', rows: f.kind === 'long' ? '4' : '3', value, oninput: () => { set('text')(box.value.replace(/\s*\n\s*/g, ' ')); check(); }, onkeydown: (e) => markKey(e, box, (r) => { box.value = r.text; set('text')(r.text); box.setSelectionRange(r.from, r.to); check(); }) });
-      check(); return h('div', {}, field(f.label, box), note, markdownHelp());
+      check(); return h('div', {}, field(f.label, box), putValueIn(box, () => { set('text')(box.value); check(); }), note, markdownHelp());
     }
     if (f.kind === 'long') return field(f.label, h('textarea', { name: f.name, rows: '4', value, oninput: (e) => set(f.name)(e.target.value) }));
     if (f.kind === 'html') {
@@ -444,7 +445,7 @@ export function renderProps(force = false) {
     : n.type === 'image' ? 'Block: on its own line. (Images start out inline; the CSS changes that.)' : 'Block: starts on its own line.';
   const side = shows(state.set, 'put-in-row') ? rowPartners(page(), id).map(({ where, node }) => h('button', { 'data-row-with': where, onclick: () => commit(() => { state.picked = putInRow(page(), id, node.id).id; }, { message: 'Side by side, in a new row.' }) }, `Beside the one ${where}: ${describe(node)}`)) : [];
   area.replaceChildren(h('h2', {}, t.label), h('p', { class: 'about' }, t.about), h('p', { class: 'flow' }, flow), ...t.fields.map(make),
-    componentSection(n),
+    showWhenField(find(page(), id).node, () => renderProps(true)), componentSection(n),
     classSettings(n, () => renderProps(true)), inlineSettings(n),
     shows(state.set, 'local-css') ? whyCss(id) : '',
     shows(state.set, 'box-model') ? boxModelSection(id) : '',

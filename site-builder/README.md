@@ -32,6 +32,17 @@ Open **Why purple?** on a part and choose a property. The panel shows the value 
 
 In Everything, **Create → Create with text / AI → Include custom CSS** adds CSS instructions to the copied prompt. It's off by default and can be used with **Include an app**. Paste the reply, press **Read it**, and open **Review CSS** to see the source and its lines before making the site. The prompt always describes Action buttons and page events, and the AI uses them only where they help; with an app ticked, the page and app can send each other messages. CSS that tries to load a file blocks creation; a spelling or syntax slip gives advice only. Pasted CSS is checked even with the box unticked. The text format makes new sites only; use Save for an editable copy of your existing site.
 
+## Site values (Layout and Everything)
+A site can have a short list of values that every page shares, such as `expert = false` or `found = 0`. They work without an app.
+- **Make them** in Style → Whole site → **Site values**: a name, a kind (true/false, number or text), what it starts as, and **Remember between visits**. Without that tick, a value lasts until the visitor closes the tab.
+- **Show when** in a part's settings hides it until a check is true, such as `Site.expert == true`. The Outline shows the check.
+- **{Site.found}** in a part's words shows the value.
+- **In Behaviour,** *Change a site value* sets, adds or subtracts, and *Reset Site* puts them all back.
+- **Preview** shows what they are now, with *Close tab, come back* and *Start again*.
+- Hidden isn't secret: the part is still in the page's code. With scripts off, every part shows.
+- An exported site has `js/site-values.js`, only on pages that use them. It runs in the head, so nothing hidden flashes up. Values are stored under the site's own key (`valuesKey`), so two sites at one address don't mix. A shared link keeps them only while it's open.
+- Apps can't read them yet. An app can send a message, and the page event it starts can change one. See `plans/site-values-plan.md`.
+
 ## Two ways to make a page
 
 - **Build it** from elements and components, in the outline and the preview.
@@ -141,7 +152,7 @@ HTML blocks.
 
 `src/core/` has no DOM and imports only itself, so it runs in Node. `index.html` is built from `src/` and committed.
 
-## Project format (version 16)
+## Project format (version 21)
 
     { tool: 'site-builder', version: 16, name, look, navbar?, footer?, uploads?, sounds?, components?, apps?,
       pages: [{ id, name, file, title, menu?, events?, children: [{ id, type, props, children? }] }] }

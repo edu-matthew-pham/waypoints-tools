@@ -13,6 +13,7 @@ import { partName } from './behaviour-draft.js';
 import { STYLES, linkedCss } from './class-style.js';
 import { CLASS_TOKEN, uid, walk } from './tree.js';
 import { meant, oneOf } from './near.js';
+import { isSiteAction, siteActionFromText, siteActionText, valueNamed } from './site-values.js';
 
 export const EVENT_TEXT_NUMBER = 3; // the version of LANGUAGE.md's rules, as in App Builder
 const { conditions, actions } = SITE_CATALOG, words = actions.changeClass.words;
@@ -39,6 +40,7 @@ function writer(page) {
   const target = (t) => (t.kind === 'class' ? 'class ' + t.value : part(t.value));
   const pairs = (choices, say) => choices.map(([value, to]) => `${quoted(value)} = ${say(to)}`).join(', ');
   const action = (a, own) => {
+    if (isSiteAction(a)) return siteActionText(a);
     if (a.type === 'send') return fill(actions.send.text, { target: app(a.target), message: a.message, value: a.value === undefined ? own : quoted(a.value) });
     if (a.type === 'disclosure') return fill(actions.disclosure.text, { target: part(a.target) }) + (a.startOpen ? ': open = true' : '');
     if (a.type === 'classStyle') {
@@ -101,7 +103,7 @@ const ACTIONS = [
   { id: 'show', parts: forms(actions.disclosure), shape: (hole, s) => NAME.test(s) },
 ];
 const LIKE = { add: 'Add class highlight to class beginner', remove: 'Remove class highlight from judo', clear: 'Clear classes from class beginner', match: 'Match class chosen to button.text: "C" = class chord-c, "F" = class chord-f',
-  send: 'Send to my-app: param level = "hard"', toggle: 'Toggle menu, or Toggle class highlight on judo', class: 'class chosen.background = "gold"' };
+  send: 'Send to my-app: param level = "hard"', toggle: 'Toggle menu, or Toggle class highlight on judo', class: 'class chosen.background = "gold"', site: 'Site.found += 1', reset: 'Reset Site' };
 
 export function readEvents(project, page, rows) {
   const errors = [], notes = [], events = [], lines = [];
@@ -157,12 +159,15 @@ export function readEvents(project, page, rows) {
     return v.own ? undefined : v.value;
   }
   function action(text, c) {
+    const site = siteActionFromText(text);
+    if (site?.name && !valueNamed(project, site.name)) oops(`There’s no site value called ${site.name}.${meant(site.name, (project.values || []).map((v) => v.name))} Add it under # Site: - value ${site.name} = false`);
+    if (site) return site;
     const own = c.type === 'appSends' ? 'app.' + c.message : 'button.text';
     const open = /^(toggle\s.*?)\s*:\s*open\s*=\s*(true|false|yes|no)$/i.exec(text), said = open ? open[1] : text;
     const hit = ACTIONS.map((x) => ({ id: x.id, got: x.parts.flatMap((p) => fits(p, said, x.shape || shaped))[0] })).find((x) => x.got && (!open || x.id === 'show'));
     if (!hit) {
       const first = /^\w*/.exec(text)[0].toLowerCase(), like = Object.hasOwn(LIKE, first) && LIKE[first];
-      oops(like ? `I can’t read this. It’s written like: - ${like}` : `There’s no action called ${text.split(' ')[0].slice(0, 30)}.${meant(first, Object.keys(LIKE)) || ` They start with Add class, Remove class, Toggle, Clear classes, Match, Send to, or class name.look =`}`);
+      oops(like ? `I can’t read this. It’s written like: - ${like}` : `There’s no action called ${text.split(' ')[0].slice(0, 30)}.${meant(first, Object.keys(LIKE)) || ` They start with Add class, Remove class, Toggle, Clear classes, Match, Send to, class name.look =, Site.name = or Reset Site`}`);
     }
     const { id, got } = hit;
     if (id === 'show') { const n = part(got.target); if (!['section', 'hero'].includes(n.type)) oops(`Toggle shows and hides a Text section or a Hero, and ${got.target} is neither. To change its look: Toggle class highlight on ${got.target}`); return { type: 'disclosure', target: n.id, startOpen: /true|yes/i.test(open?.[2] || ''), ...named({ kind: 'part', value: n.id }) }; }

@@ -16,6 +16,8 @@ import { blockedBehaviour } from './behaviour.js';
 import { analyzeCss, blockedCss, cssInHtml } from './custom-css.js';
 import { FULL_BUTTON, fullScreenPath, fullScreenScript, opensFull, usesFullScreen } from './full-screen-script.js';
 import { GROW, appBySlug, appPath, appSizeOf, boxClasses, fitClass, hasBox, keepsInView } from './apps.js';
+import { usesValues, valueWords, whenTag } from './site-values.js';
+import { valuesPath, valuesScript } from './site-values-script.js';
 
 const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -139,16 +141,17 @@ export function pageHtml(page, project = { name: '', pages: [page] }, options = 
     const from = lines.length, t = TYPES[n.type], comp = n.props.component && componentById(project, n.props.component);
     const name = comp ? `My component: ${comp.name}` : t.component ? `Component: ${t.component}${isShared(n) && project.pages.length > 1 ? ' (the same on every page)' : ''}` : t.comment;
     let [tag, text, close] = TAGS[n.type](n, project);
+    text = valueWords(text, project);
     if(keepsWords(page,n))tag=tag.replace(" hidden>"," disabled>");
     if(n.type==="app" && usesApp(page,n))tag=tag.replace("<iframe",`<iframe id="${escapeAttr(appHtmlId(page,n))}"`);
     const placed = depth === 1 && hasBox(n, project), full = opensFull(n, project); // placed: an app straight on the page with a size, or kept in view
     const boxed = placed || (full && n.type === 'app');
     if (placed && appSizeOf(n)) tag = tag.replace('/index.html"', `/index.html${GROW}"`);
-    const open = styledTag(tag, n.props, options);
+    const styled = styledTag(tag, n.props, options), open = boxed ? styled : whenTag(styled, n, project); // an app's box hides with it
     if (name) { put(0, ''); put(depth, `<!-- ${name.replace(/--/g, "- -").replace(/</g, "&lt;")} -->`, n.id); }
     if (n.type === 'navbar') { put(depth, open, n.id); menuLines(project, page, n).forEach((l) => put(depth + 1, l, n.id)); put(depth, close, n.id); }
     else if (boxed) {
-      put(depth, `<div class="${boxClasses(n, full, placed).join(' ')}">`, n.id);
+      put(depth, whenTag(`<div class="${boxClasses(n, full, placed).join(' ')}">`, n, project), n.id);
       if (full) put(depth + 1, FULL_BUTTON, n.id);
       put(depth + 1, open + close, n.id);
       put(depth, '</div>', n.id);
@@ -215,6 +218,7 @@ export function pageHtml(page, project = { name: '', pages: [page] }, options = 
     cssInHtml(page.customCss).split('\n').forEach((text, i) => lines.push({ text, node: null, pageCss: i + 1 }));
     put(1, '</style>');
   }
+  if (!options.preview && usesValues(page, project)) put(1, `<script src="${valuesPath(project)}"></script>`); // in the head and not deferred, so nothing hidden flashes up
   if (page.events?.length && !options.preview) put(1, `<script src="${behaviourPath(page)}" defer></script>`);
   if (!options.preview && usesFullScreen(page, project)) put(1, `<script src="${fullScreenPath(project)}" defer></script>`);
   put(0, '</head>'); put(0, '<body>');
@@ -747,6 +751,7 @@ export function siteFiles(project) {
     ...project.pages.map((p) => ({ name: p.file, text: linesToText(pageHtml(p, project).lines) })),
     { name: 'css/style.css', text: linesToText(siteCss(project)) },
     ...project.pages.filter(p => p.events?.length).map(p => ({ name: behaviourPath(p), text: behaviourScript(project,p) })),
+    ...(project.pages.some((p) => usesValues(p, project)) ? [{ name: valuesPath(project), text: valuesScript(project) }] : []),
     ...(project.pages.some((p) => usesFullScreen(p, project)) ? [{ name: fullScreenPath(project), text: fullScreenScript() }] : []),
     ...[...pictures].map((id) => ({ name: pictureFile(id), text: PICTURES[id].svg })),
   ];
