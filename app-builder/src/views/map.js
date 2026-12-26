@@ -162,7 +162,7 @@ export function initMap(root) {
     for (const l of map.links) {
       const a = box(l.from), b = box(l.to);
       if (!a || !b) continue;
-      // one label as it reads, or "6 ways" over "4 clicks, 1 timer, 1 check"; every event is listed on the card
+      // one label as it reads, or "6 ways" over "4 clicks, 1 timer, 1 condition"; every event is listed on the card
       const summary = linkSummary(l);
       const [head, tail] = l.labels.length > 1 ? summary.split(': ') : [summary];
       const g = (d) => svg('g', { class: 'map-link', 'data-from': l.from, 'data-to': l.to },

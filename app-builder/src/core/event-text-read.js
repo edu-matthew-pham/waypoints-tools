@@ -296,18 +296,18 @@ const clashes = (a, b) => { const p = firstName(a), q = firstName(b); return !!p
 // One line as a condition or action. → { item, old, notes } or { error }
 // The best fit wins: a fit whose names are all right; then the new way of writing over the 2.0.0 English; then the
 // template with more fixed words (the more specific block); then the catalog's order.
-// "not Used contains Word": the check after not, with not: true on it. A name called not still reads as that name.
+// "not Used contains Word": the condition after not, with not: true on it. A name called not still reads as that name.
 export function matchLine(kind, line, names) {
   const plain = matchPlain(kind, line, names);
   if (kind !== 'cond' || !plain.error) return plain;
   const text = line.trim(), late = text.match(/^(\S+)\s+not\s+(contains\s.+)$/i);
-  if (late) return { error: `Put not in front of the check: not ${late[1]} ${late[2]}` };
+  if (late) return { error: `Put not in front of the condition: not ${late[1]} ${late[2]}` };
   const m = text.match(/^not(?:\s+|(?=\())(.+)$/i);
   if (!m) return plain;
-  if (/^\(.*\)$/.test(m[1])) return { error: 'Leave the brackets out: not goes in front of one check, like not score > 3. For more than one, put not in front of each.' };
+  if (/^\(.*\)$/.test(m[1])) return { error: 'Leave the brackets out: not goes in front of one condition, like not score > 3. For more than one, put not in front of each.' };
   const r = matchPlain(kind, m[1], names);
   if (r.error) return r;
-  if (!canBeNot(r.entry)) return { error: `not goes in front of a check, and ${m[1]} isn't one: it says when or how often the event runs.` };
+  if (!canBeNot(r.entry)) return { error: `not goes in front of a plain condition, and ${m[1]} isn't one: it says when or how often the event runs.` };
   return { ...r, item: { ...r.item, not: true } };
 }
 function matchPlain(kind, line, names) {
@@ -751,8 +751,8 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
       const ctx = loopContext(stack.slice(0, depth));
       const wheres = condText ? splitTop(condText, ' where ') : []; // For each row in Songs where row.length > 3
       const before = wheres.length > 1 ? splitTop(wheres[0], ' and ').map((x) => x.trim()) : [];
-      if (wheres.length > 2) err('Use where once in an event heading, and join the checks after it with and, or with or.');
-      else if (before.length && !isLoopLine(before.at(-1))) err('where goes after a loop, like For each row in Songs where row.length > 3. For a check on its own, leave where out.');
+      if (wheres.length > 2) err('Use where once in an event heading, and join the conditions after it with and, or with or.');
+      else if (before.length && !isLoopLine(before.at(-1))) err('where goes after a loop, like For each row in Songs where row.length > 3. For a condition on its own, leave where out.');
       const checks = wheres.length > 1 ? wheres.slice(1).join(' and ') : condText;
       const orParts = checks ? splitTop(checks, ' or ') : [];
       const andParts = checks ? splitTop(checks, ' and ') : [];
@@ -761,9 +761,9 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
       }
       const isOr = orParts.length > 1 && andParts.length <= 1;
       if (isOr) ev.or = true;
-      if (isOr && once) err(`${ONCE} doesn't work with "or". Write an event for each check.`);
+      if (isOr && once) err(`${ONCE} doesn't work with "or". Write an event for each condition.`);
       if (isOr && before.length > 1) err('With "or" after where, the loop goes first on the line. Put what comes before it in the event above.');
-      if (isOr && !before.length && orParts.some((x) => isLoopLine(x.trim()))) err('A loop isn\u2019t a check, so it can\u2019t be joined with "or". Write its checks after where, like For each row in Songs where row.length > 3 or row.length < 1.');
+      if (isOr && !before.length && orParts.some((x) => isLoopLine(x.trim()))) err('A loop can\u2019t be joined with "or". Write its conditions after where, like For each row in Songs where row.length > 3 or row.length < 1.');
       const condParts = [...before, ...(isOr ? orParts : andParts)].map((x) => x.trim()).filter(Boolean);
       const lineNotes = [], now = [];
       for (const c of condParts) {
@@ -783,7 +783,7 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
       const oldLoop = !isOr && !before.length && now.slice(0, oldOnce ? -2 : -1).some(isLoopLine);
       if (allRead && (oldOnce || oldLoop)) {
         const lead = l.text.slice(0, l.text.lastIndexOf(condText));
-        lineNotes.unshift({ line: l.n, text: l.text, message: oldLoop ? 'A loop\u2019s checks now go after where.' : `${ONCE} now goes in front of the check.`, fix: `${lead}${headWords(now)}` }); // first, with the other fixes in it
+        lineNotes.unshift({ line: l.n, text: l.text, message: oldLoop ? 'A loop\u2019s conditions now go after where.' : `${ONCE} now goes in front of the condition.`, fix: `${lead}${headWords(now)}` }); // first, with the other fixes in it
       }
       res.notes.push(...lineNotes);
       siblings.push(ev);

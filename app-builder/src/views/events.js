@@ -47,7 +47,7 @@ export function initEvents(root) {
       fn ? btn('fn:' + fn.id, `Function: ${fn.name}`, 'The actions this function does when an event calls it', 'sheet:function') : null].filter(Boolean));
   };
   // A function's name line: its parameters (click one to rename it) and + Parameter. Below, small quiet buttons open
-  // up the extra parts when a student needs them: + Check, Give back a value, Only the picked ones.
+  // up the extra parts when a student needs them: + Condition, Give back a value, Only the picked ones.
   const fnBar = h('div', { class: 'fn-bar', hidden: true });
   let renamingParam = null, addingParam = false;
   const drawFnBar = (fn) => {
@@ -84,7 +84,7 @@ export function initEvents(root) {
     fnBar.replaceChildren(
       h('div', { class: 'fn-sig' }, h('strong', { class: 'fn-name' }, fn.name), h('span', { class: 'lbl' }, '('), ...fn.params.map(chip), adder, h('span', { class: 'lbl' }, ')')),
       h('div', { class: 'fn-extras' }, ...[
-        list ? extra('fn-add-check', '+ Check', 'Only do some actions if something is true. The function becomes a small event sheet (with sub-events and Otherwise).',
+        list ? extra('fn-add-check', '+ Condition', 'Only do some actions if something is true. The function becomes a small event sheet (with sub-events and Otherwise).',
           () => { fn.asSheet = true; hooks.commit(); }) : null,
         !givesValue(fn) ? extra('fn-give-value', '+ Give back a value', `Lets ${fn.name}(…) be used in a value box, like Total(price, qty). Adds a "Set return value" action to fill in.`,
           () => { const event = fn.events.findLast((row) => row.comment == null) || newEvent();
@@ -260,7 +260,7 @@ export function initEvents(root) {
         return;
       }
       const shared = all || fn ? [] : sharedEventsFor(S.project, screen());
-      // a function shows as a plain list of actions until its "+ Check" button (or it already has conditions)
+      // a function shows as a plain list of actions until its "+ Condition" button (or it already has conditions)
       const sequence = !!fn && showsAsList(fn);
       hint.textContent = fn
         ? (sequence

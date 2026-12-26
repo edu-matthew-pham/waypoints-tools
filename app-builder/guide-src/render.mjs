@@ -32,7 +32,7 @@ function blockRow(b, w = {}) {
     : x.else ? `<div class="wpt-et-elsepair wpt-et-elsebar"><div class="wpt-blk wpt-blk-else">Else</div>${x.english.length ? blockHtml(b.kind, false, x.english) : ''}</div>` : blockHtml(b.kind, b.trigger, x.english));
   const rows = b.examples.map((x) => `<div class="wpt-et-pair"><div class="wpt-et-b">${draw(x)}</div><div class="wpt-et-t"><code>${esc(x.text)}</code></div>` +
     (x.open ? `<a class="wpt-et-try" href="${TRY_BASE}#open=${esc(x.open)}" target="_blank" rel="noopener" aria-label="Try it: ${esc(x.text)}">Try it ›</a>` : '<span></span>') + `</div>`).join('');
-  const kindWord = b.examples[0]?.nest ? 'Event' : b.examples[0]?.else ? 'Else' : b.trigger ? '⚡ Trigger' : b.kind === 'cond' ? (['repeat', 'forEach', 'forEachRow'].includes(b.type) ? 'Loop' : 'Check') : 'Action';
+  const kindWord = b.examples[0]?.nest ? 'Event' : b.examples[0]?.else ? 'Else' : b.trigger ? '⚡ Trigger' : b.kind === 'cond' ? (['repeat', 'forEach', 'forEachRow'].includes(b.type) ? 'Loop' : 'Condition') : 'Action';
   const meta = [kindWord, `From Level ${b.level}`].join(' · ');
   return `<article class="ref-item wpt-et-item" id="${esc(b.type)}" data-text="${esc(textOf(b, w))}">` +
     (w.what ? `<p class="wpt-et-what">${esc(w.what)}</p>` : '') + rows +
@@ -57,13 +57,13 @@ const EXAMPLE_TEXT = `## AddBtn clicked
 - Msg.text = "{goal - minutes} minutes to go"`;
 
 const RULES = [
-  ['A heading is an event', '<code>## SaveButton clicked</code>. A sub-event has one more <code>#</code>: <code>### minutes &gt;= goal</code>. <code>### Else</code> runs when the event above didn\'t; <code>### Else if Minutes &gt;= 20</code> is an Else with its own check.'],
+  ['A heading is an event', '<code>## SaveButton clicked</code>. A sub-event has one more <code>#</code>: <code>### minutes &gt;= goal</code>. <code>### Else</code> runs when the event above didn\'t; <code>### Else if Minutes &gt;= 20</code> is an Else with its own condition.'],
   ['A line starting <code>- </code> is an action', 'Actions run top to bottom, like the blocks on the right of an event.'],
   ['<code>=</code> changes a value', '<code>Dark = true</code>. <code>+=</code> adds and <code>-=</code> takes away: <code>minutes += 10</code>.'],
   ['<code>==</code> checks a value', '<code>Msg.text == ""</code>. Also <code>!=</code> (not equal), <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>. One <code>=</code> changes; two check.'],
   ['A dot reads or sets a property', '<code>Msg.text</code>, <code>Card.width</code>, <code>Chore.done</code>, <code>Screen.background</code>.'],
   ['Positions in brackets start at 0', '<code>Journal[0]</code> is the first item, <code>Songs[2].title</code> the third song\'s title. The last is <code>Journal[count(Journal) - 1]</code>.'],
-  ['Triggers say what happened', '⚡ <code>SaveButton clicked</code>, <code>Cheer finished</code>, <code>Key Space pressed</code>: no comparison. Every other condition is a check with one, so it reads like a question: <code>BedJob.on == true</code>.'],
+  ['Triggers say what happened', '⚡ <code>SaveButton clicked</code>, <code>Cheer finished</code>, <code>Key Space pressed</code>: no comparison. Most other conditions have one, so it reads like a question: <code>BedJob.on == true</code>.'],
   ['Words go in quotes, values in curly brackets', '<code>"{minutes} minutes"</code> shows the number inside the words. <code>true</code> and <code>false</code> are written in small letters.'],
   ['Pictures and sounds by name', '<code>Pictures.heart</code>, <code>Sounds.win</code>; a name with a space or from a variable goes in brackets: <code>Sounds[Choice]</code>.'],
 ];

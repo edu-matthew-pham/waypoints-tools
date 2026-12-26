@@ -12,7 +12,7 @@ import { DEVICES, THEMES, FIELD_TYPES } from './project.js';
 import { ONCE } from '../../../event-core/event-text.js';
 
 function sampleTemplate(entry) {
-  if (entry.once) return `${ONCE} {check} (in front of a check, such as \`## ${ONCE} score >= 10\`: runs once each time it becomes true)`;
+  if (entry.once) return `${ONCE} {condition} (in front of a condition, such as \`## ${ONCE} score >= 10\`: runs once each time it becomes true)`;
   return (entry.text ?? entry.label)
     .replace(/^\{visible\} \{target\}$/, 'Show {target} (or `Hide {target}`)')
     .replace(/^(Sort .*)\{dir\}$/, '$1 (add `: order = "down"` for Z to A, biggest first)')
@@ -103,15 +103,15 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     '- An object can have more copies, and variables each copy holds, on indented lines under it: `  - variable hp = 3` and `  - copy "Text"; x: 80; y: 24`. `## Enemy.hp <= 0` then picks the copies that pass.',
     '- Optional `# All screens` and `# Function Name(param1, param2)` sections.',
     '- One `# Screen <Name>` section per screen: objects as `- Name: kind "text"; prop: value; ...`, then events.',
-    '- Events are headings (`## <conditions>`), actions are `- <action>` lines, sub-events add `#` (`###`, `####`, never indent sub-events), and `### Else` / `### Else if <cond>` handles branches. One name means one thing, with no spaces. Named settings go after a colon: `Send to Sim: param gravity = 5`. Join multiple conditions with `and` (or `or`, never mixed in one heading). Use `## Always` for every-tick events. To do something a set time after a click or other trigger, put `### After 2 seconds` under it: only the lines under that heading wait. Never put it under a plain check or in a function. There is no `Wait` action.',
-    '- `not` in front of a check turns that one round: `### not Used contains WordIn.text`. Each check needs its own, with no brackets. For one comparison use the opposite sign: `score <= 3`, `Done == false`.',
+    '- Events are headings (`## <conditions>`), actions are `- <action>` lines, sub-events add `#` (`###`, `####`, never indent sub-events), and `### Else` / `### Else if <cond>` handles branches. One name means one thing, with no spaces. Named settings go after a colon: `Send to Sim: param gravity = 5`. Join multiple conditions with `and` (or `or`, never mixed in one heading). Use `## Always` for every-tick events. To do something a set time after a click or other trigger, put `### After 2 seconds` under it: only the lines under that heading wait. Never put it under a plain condition or in a function. There is no `Wait` action.',
+    '- `not` in front of a condition turns that one round: `### not Used contains WordIn.text`. Each condition needs its own, with no brackets. For one comparison use the opposite sign: `score <= 3`, `Done == false`.',
     '- For a quiz or cards in a random order, `Shuffle Questions` once at the start, then count up through `Questions[Place]` so none repeats. To allow one answer each, turn the buttons off until the next question: `A.enabled = false`, for each button. Under `## Answers clicked`, a group or an object with copies means only the one clicked, so to turn them all off, call a function that has `Answers.enabled = false`. `Reset variables` puts variables and lists back to how they started, for a New game button. It leaves tables and `(remembered)` values alone, so shuffle a table again after it.',
     '- Web page messages (optional): declare `- sends to the page: param picked ("C", "G")` and `- gets from the page: param choose ("C", "G")` in App settings. Use `WebPage sends param choose`, `WebPage.choose` and `Send to WebPage: param picked = "G"` in Event Text. WebPage is virtual, not a Design object. The page maker must join the messages in Site Builder’s Events tab.',
     '- Object property booleans use `yes` / `no` (`hidden: yes`, `scroll: yes`, `fill: yes`, `border: yes`); event/expression booleans use `true` / `false` (`Dark = true`, `Toggle.on == true`). Screen names in `Go to Home` are unquoted.',
     '- `Toggle.on` can only be set to literal `true` or `false` (not a variable — use `### var == true` / `### Else`). Tables, Lists, Cards, and Charts bound with `shows: TableName` update automatically whenever the data changes (never assign `Table.shows = ...`; to show different things, use one table and Filter, or show one list and change what is in it).',
     '- What people type is text, even digits. Turn it into a number before any maths or comparing: `float(PriceIn.text) * 2`, `int(AgeIn.text) >= 12`. `+` only adds numbers: put values into words with `{...}`, never `"Total: " + total`.',
-    '- Loops (`For each row in Tasks`, `For each item in Names`, `Repeat 3 times`) are headings (`### For each row in Tasks`), never `- ` lines. A loop\'s own checks go after `where`, joined with `and` or `or`: `### For each row in Tasks where row.done == "no"`. Inside one, use `row` or `item`, and `index`. What happens after the loop needs its own heading at the same level, such as `### Always`. There is no `If` action either: a condition is always a heading, such as `#### row.done == "yes"`.',
-    '- Filters on different columns work together, and each stays until its own column is cleared. Choosing All clears only that one: `Filter TaskCards by "priority" == ""`. A search needs no check for an empty box: `Filter TaskCards by "title" contains FindIn.text` shows everything when it is empty.',
+    '- Loops (`For each row in Tasks`, `For each item in Names`, `Repeat 3 times`) are headings (`### For each row in Tasks`), never `- ` lines. A loop\'s own conditions go after `where`, joined with `and` or `or`: `### For each row in Tasks where row.done == "no"`. Inside one, use `row` or `item`, and `index`. What happens after the loop needs its own heading at the same level, such as `### Always`. There is no `If` action either: a condition is always a heading, such as `#### row.done == "yes"`.',
+    '- Filters on different columns work together, and each stays until its own column is cleared. Choosing All clears only that one: `Filter TaskCards by "priority" == ""`. A search needs no condition for an empty box: `Filter TaskCards by "title" contains FindIn.text` shows everything when it is empty.',
     '- If people choose something in a list or cards before pressing a button, write its `.item clicked` event: remember its place in a variable there, and use that in the button\'s event. Every button must do what it says.',
     '- When an object shows a table, `TaskCards.clickedItem` is the whole row: use one column, `TaskCards.clickedItem.title`. When it shows a list, `clickedItem` is the item itself. To change, remove or remember the clicked row, use its place in the table: `indexOf(Tasks, TaskCards.clickedItem)`. `TaskCards.clickedIndex` counts only the rows showing, so it is wrong once the list is filtered (plain `index` is only for loops).',
     '- A choice inside an Else goes one step deeper, with one more #: `### Else`, then `#### Score > 10` and `#### Else` under it. A heading at the same level as the Else is not inside it, and runs every time. Never leave an Else empty.',
@@ -130,7 +130,7 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     'Components:',
     ...compLines,
     '',
-    'Conditions (triggers & checks):',
+    'Conditions (triggers, plain conditions & loops):',
     ...condLines,
     '',
     'Actions:',
