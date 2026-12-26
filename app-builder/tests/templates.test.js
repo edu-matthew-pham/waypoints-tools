@@ -154,14 +154,14 @@ test('field-guide runtime: gallery selection, tab switch, and save without camer
   const rt = new Runtime(buildTemplate('field-guide'));
   rt.start();
   rt.itemClick(rt.instancesOf('FindCards')[0].id, 1);
-  assert.match(rt.instancesOf('SelTitle')[0].props.text, /Evening stars/);
+  assert.match(rt.instancesOf('SelTitle')[0].props.text, /Dragonfly/);
 
   rt.userChange(rt.instancesOf('ModeTabs')[0].id, 'New find');
   assert.equal(rt.isEffectivelyVisible(rt.instancesOf('FindName')[0]), true);
   rt.typeInto(rt.instancesOf('FindName')[0].id, 'Moss rock');
   rt.typeInto(rt.instancesOf('FindSpot')[0].id, 'Creek');
   rt.click(rt.instancesOf('SaveFindBtn')[0].id);
-  assert.equal(rt.globals.get('Finds').length, 4);
+  assert.equal(rt.globals.get('Finds').length, 7);
   assert.equal(rt.isEffectivelyVisible(rt.instancesOf('FindCards')[0]), true);
   assert.deepEqual(rt.errors, []);
 });
@@ -543,6 +543,24 @@ test('linear explorer: tells its page which way the line goes, once each time th
   page(0); page(-2); page(-9);
   assert.equal(graph(), -5, 'kept to what the graph can show');
   assert.deepEqual(sent.map(([, v]) => v), ['up', 'flat', 'down']);
+});
+test('field guide: a page can show one place or all of them, and hears which place the find it shows lives at', () => {
+  const sent = [], rt = new Runtime(buildTemplate('field-guide'), { hooks: { sendToEmbed: (_, name, value) => sent.push([name, value]) } });
+  const page = (value) => { rt.embedMessage('web-page', 'place', value); rt.tick(); };
+  const cards = () => rt.instancesOf('FindCards')[0], shown = () => rt.viewItems(cards()).map((r) => r.name), title = () => rt.instancesOf('SelTitle')[0].props.text;
+  rt.start(); rt.tick();
+  page('Fern gully'); assert.deepEqual(shown(), ['Tree fern', 'Orange fungi']); assert.equal(title(), 'Tree fern, Fern gully');
+  rt.itemClick(cards().id, 1); page('Fern gully'); assert.equal(title(), 'Orange fungi, Fern gully', 'the same place keeps the find you picked');
+  page('all'); assert.equal(shown().length, 6); assert.equal(title(), 'Orange fungi, Fern gully');
+  rt.itemClick(cards().id, 0); assert.equal(title(), 'Banjo frog, Creek');
+  assert.deepEqual(sent, [['spot', 'Fern gully'], ['spot', 'Fern gully'], ['spot', 'Creek']]);
+  assert.deepEqual(rt.errors, []);
+});
+test('a template’s pictures are all there, and each is one its text names', () => {
+  for (const t of TEMPLATES.filter((x) => x.pictures)) {
+    assert.deepEqual([...t.text.matchAll(/^- uploaded picture (\S+)$/gm)].map((m) => m[1]), Object.keys(t.pictures), t.id);
+    for (const a of buildTemplate(t.id).assets) assert.match(a.data, /^data:image\/svg\+xml,/, a.name);
+  }
 });
 test('the apps inside Site Builder’s templates are these ones: if this fails, run npm run build in site-builder', async () => {
   const { starterApps } = await import('../../site-builder/tools/starter-apps.mjs');

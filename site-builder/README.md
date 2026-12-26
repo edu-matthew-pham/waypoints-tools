@@ -160,7 +160,7 @@ true record: the code is made from it and never read back. Page-local Behaviour 
   lists come only from Add, so there's one way to make each. What doesn't make sense is left as typed, never a broken page.
 - **A template is an ordinary, finished site** (`src/core/starters.js`), to explore first and change if they like. No checklist of words
   to replace: that would leave students the tedious part and make the interesting decisions for them.
-- **A template with an app in it** is written as site text (`src/core/starter-slope-lesson.js`). Its app is one of App Builder's templates: `tools/starter-apps.mjs`
+- **A template with an app in it** is written as site text (`src/core/starter-slope-lesson.js`, `src/core/starter-field-guide.js`). Its app is one of App Builder's templates: `tools/starter-apps.mjs`
   lists which, and the build copies them to `src/core/starter-apps.js`. A site with an app is shared as a file, not by link.
 - **One layout for every page**, built or typed: Add, Outline and Code on the left, the page in the middle, settings on the right. In a lesson, the lesson panel is beside the code; **⇆** moves it to the other side.
   The tabs never switch by themselves when something is picked, and the last one used is remembered for each kind of page.

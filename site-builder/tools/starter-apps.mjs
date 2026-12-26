@@ -2,7 +2,7 @@
 // so a template changed in App Builder reaches the site too. App Builder's tests fail if it's out of date (tests/templates.test.js).
 import { buildTemplate } from '../../app-builder/src/templates.js';
 
-export const APPS_IN_SITES = ['linear-explorer'];
+export const APPS_IN_SITES = ['linear-explorer', 'field-guide'];
 // Reading a template gives everything a new random id. Numbered ones instead, so building twice writes the same file
 function numbered(app) {
   const ids = new Map(); let n = 0;
