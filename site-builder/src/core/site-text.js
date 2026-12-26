@@ -3,14 +3,16 @@
 // plans/site-builder-design-text-plan.md. Reading it back is site-text-read.js; every template goes there and back unchanged.
 //
 // FORMS says how each part is written, for the writer, the reader and the prompt, so the three can't drift apart:
+// A part whose form has no `how` isn't offered to an AI: it can still be written and read.
 //   words   the setting that comes after the colon (none: a container, with things inside it)
 //   says    the setting written straight after the name: Heading 2, Image river, Button to about.html
 //   extra   { what's written: [setting, value] }. The usual value of each isn't written
 //   how     one line for the prompt
-import { COLOURS, STYLES } from './looks.js';
+import { COLOURS, CORNERS, HEADINGS, STYLES } from './looks.js';
 import { TYPES } from './types.js';
-import { PICTURES } from './pictures.js';
+import { PICTURES, isUpload, isWebPicture, uploadFile, webPictureUrl } from './pictures.js';
 import { fileFor, isShared } from './tree.js';
+import { EVENT_TEXT_NUMBER, eventsText } from './events-text.js';
 
 export const FORMS = {
   heading: { words: 'text', says: 'level', how: 'Heading 2, id prices: Our prices' },
@@ -28,49 +30,75 @@ export const FORMS = {
   column: { how: 'Column' },
   footer: { how: 'Footer' },
   navbar: { extra: { 'site name first': ['brand', 'yes'] }, how: 'Navbar, site name first' },
+  actionButton: { words: 'text' },
+  section: { extra: { 'full screen': ['fill', 'yes'] } },
+  gallery: {},
+  app: { words: 'title', says: 'app', extra: { wide: ['size', 'wide'], 'whole page': ['size', 'whole'], 'keep in view': ['keep', 'yes'], 'full screen': ['fill', 'yes'] } },
+  table: {},              // its rows are the lines under it: | Day | Activity |
+  form: { words: 'submit' }, // and so are its boxes: - Email: Your email
+  html: {},               // and its HTML
 };
+export const FORM_BOXES = { text: 'Short text', email: 'Email', long: 'Long text' };
+// Changes on top of the look: what's written, and what it's called in project.look.own
+export const OWN_LOOK = { background: 'background', 'main colour': 'primary', 'accent colour': 'accent', corners: 'corners', headings: 'headings' };
+export const OWN_NAMES = { corners: CORNERS, headings: HEADINGS };
 export const hasId = (type) => TYPES[type].fields.some((f) => f.name === 'anchor');
-const oneLine = (words) => String(words ?? '').replace(/\s*\n\s*/g, ' ').trim();
+export const oneLine = (words) => String(words ?? '').replace(/\s*\n\s*/g, ' ').trim();
 
 export function cssLines(key, source, depth = 0) {
   const prefix = '  '.repeat(depth);
   return [prefix + key + ':', ...source.replace(/\r\n?/g, '\n').split('\n').map(line => prefix + '  ' + line)];
 }
-function lines(node, depth) {
-  const form = FORMS[node.type], { props } = node, dash = '  '.repeat(depth) + '- ';
+const cell = (v) => String(v ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, '\\n').trim();
+const tableRow = (cells) => `| ${cells.map(cell).join(' | ')} |`;
+const pictureSays = (id) => (isUpload(id) ? uploadFile(id) : isWebPicture(id) ? webPictureUrl(id) : id);
+const KEPT = ['anchor', 'classes', 'inlineCss', 'component', 'creditBy', 'creditFrom', 'shared', 'text', 'headers', 'rows', 'fields', 'html'];
+
+// One part without what's inside it: its own line, then the lines that belong to it. `inside`: it's in another part
+export function partLines(node, project, depth = 0, inside = depth > 0) {
+  const form = FORMS[node.type], { props } = node, dash = '  '.repeat(depth) + '- ', under = '  '.repeat(depth + 1);
   if (!form) throw new Error(`${TYPES[node.type].label} has no text form yet.`);
-  // This format creates new sites, not arbitrary existing projects. Reject anything it cannot represent.
-  const allowed = new Set([form.words, form.says, ...Object.values(form.extra || {}).map(([key]) => key), 'anchor', 'classes', 'inlineCss']);
+  // Anything this can't write has to stop it, so a new setting can't be lost without a word
+  const allowed = new Set([form.words, form.says, ...Object.values(form.extra || {}).map(([key]) => key), ...KEPT]);
   const defaults = TYPES[node.type].start().props;
-  if (node.type === 'footer') allowed.add('shared');
-  if (node.type === 'item') allowed.add('text');
-  for (const [key, value] of Object.entries(props)) {
-    if (!allowed.has(key) && value !== defaults[key]) throw new Error(TYPES[node.type].label + ' has an unsupported setting: ' + key + '. Save the project instead.');
-  }
-  if (node.type === 'image' && !Object.hasOwn(PICTURES, props.picture)) throw new Error('This picture has no text form. Save the project instead.');
+  for (const [key, value] of Object.entries(props)) if (!allowed.has(key) && value !== defaults[key]) throw new Error(TYPES[node.type].label + ' has an unsupported setting: ' + key + '. Save the project instead.');
+  if (node.type === 'image' && !Object.hasOwn(PICTURES, props.picture) && !isUpload(props.picture) && !isWebPicture(props.picture)) throw new Error('This picture has no text form. Save the project instead.');
+  const made = props.component && project?.components?.find((c) => c.id === props.component);
   const meta = [
-    ...(props.classes?.length ? ['  '.repeat(depth + 1) + '@classes: ' + props.classes.join(' ')] : []),
+    ...(props.classes?.length ? [under + '@classes: ' + props.classes.join(' ')] : []),
+    ...(props.creditBy ? [`${under}@made-by: ${oneLine(props.creditBy)}`] : []),
+    ...(props.creditFrom ? [`${under}@from: ${oneLine(props.creditFrom)}`] : []),
     ...(typeof props.inlineCss === 'string' ? cssLines('@inline-css', props.inlineCss, depth + 1) : []),
+    ...(node.type === 'table' ? [props.headers, ...props.rows].map((r) => under + tableRow(r)) : []),
+    ...(node.type === 'form' ? props.fields.map((f) => `${under}- ${FORM_BOXES[f.kind]}: ${oneLine(f.label)}`.trimEnd()) : []),
   ];
   if (node.type === 'item') return [(dash + oneLine(props.text)).trimEnd(), ...meta];
-  const to = ['link', 'button'].includes(node.type) ? 'to ' : '';
-  const head = [TYPES[node.type].label + (form.says ? ` ${to}${props[form.says]}` : ''), ...Object.entries(form.extra || {}).filter(([, [name, value]]) => props[name] === value).map(([said]) => said), ...(props.anchor ? [`id ${props.anchor}`] : [])].join(', ');
-  return [dash + head + (form.words ? `: ${oneLine(props[form.words])}`.trimEnd() : ''), ...meta, ...(node.children || []).flatMap((c) => lines(c, depth + 1))];
+  if (node.type === 'html') return cssLines('- ' + TYPES.html.label, props.html, depth); // it makes no element of its own, so it has no classes
+  const says = node.type === 'image' ? pictureSays(props.picture) : form.says && String(props[form.says] ?? '').trim(), to = form.says === 'href' ? 'to ' : '';
+  // How big an app is only counts straight on the page
+  const extras = Object.entries(form.extra || {}).filter(([, [name, value]]) => props[name] === value && !(inside && ['size', 'keep'].includes(name))).map(([said]) => said);
+  const head = [TYPES[node.type].label + (says ? ` ${to}${says}` : to ? ` ${to}""` : ''), ...extras, ...(made ? [`component ${made.className}`] : []), ...(props.anchor ? [`id ${props.anchor}`] : [])].join(', ');
+  return [dash + head + (form.words && !(node.type === 'app' && !oneLine(props.title)) ? `: ${oneLine(props[form.words])}`.trimEnd() : ''), ...meta];
 }
-export function siteText(project) {
-  if (project.pages.some(p => p.events?.length)) throw new Error('Behaviour events have no text form yet. Save the project instead.');
-  if (project.components?.length || project.apps?.length || project.uploads?.length || project.sounds?.length || Object.keys(project.look.own || {}).length || project.pages.some(p => typeof p.html === 'string')) {
-    throw new Error('This site has content or look settings the text format cannot represent. Save the project instead.');
-  }
-  const out = [`# Site ${project.name}`, `- style: ${STYLES[project.look.style].label}`, `- colours: ${COLOURS[project.look.colours].label}`], shared = [project.navbar, project.footer].filter(Boolean);
-  if (typeof project.customCss === 'string') out.push(...cssLines('- css', project.customCss));
-  if (shared.length) out.push('', '# Every page', ...shared.flatMap((n) => lines(n, 0)));
+// Every line, with the part and page it belongs to
+export function siteTextLines(project) {
+  const out = [], put = (texts, page = null, node = null) => texts.forEach((text) => out.push({ text, page, node }));
+  const parts = (n, page, depth) => { put(partLines(n, project, depth), page, n.id); (n.children || []).forEach((c) => parts(c, page, depth + 1)); };
+  const events = project.pages.map((p) => (p.events?.length ? eventsText(project, p) : [])), own = project.look.own || {};
+  put([`# Site ${project.name}`, ...(events.some((e) => e.length) ? [`- event text: ${EVENT_TEXT_NUMBER}`] : []), `- style: ${STYLES[project.look.style].label}`, `- colours: ${COLOURS[project.look.colours].label}`]);
+  for (const [said, name] of Object.entries(OWN_LOOK)) if (own[name]) put([`- ${said}: ${OWN_NAMES[name]?.[own[name]][0] ?? own[name]}`]);
+  if (typeof project.customCss === 'string') put(cssLines('- css', project.customCss));
+  const shared = [project.navbar, project.footer].filter(Boolean);
+  if (shared.length) { put(['', '# Every page']); shared.forEach((n) => parts(n, null, 0)); }
   project.pages.forEach((p, i) => {
-    out.push('', `# Page ${p.name}`, `- title: ${p.title}`);
-    if (i && p.file !== fileFor(project.pages.slice(0, i), p.name)) out.push(`- file: ${p.file}`);
-    if (p.menu === false) out.push('- not in the menu');
-    if (typeof p.customCss === 'string') out.push(...cssLines('- css', p.customCss));
-    out.push(...p.children.filter((n) => !isShared(n)).flatMap((n) => lines(n, 0)));
+    put([''], project.pages[i - 1]?.id); put([`# Page ${p.name}`, `- title: ${p.title}`], p.id);
+    if (i && p.file !== fileFor(project.pages.slice(0, i), p.name)) put([`- file: ${p.file}`], p.id);
+    if (p.menu === false) put(['- not in the menu'], p.id);
+    if (typeof p.customCss === 'string') put(cssLines('- css', p.customCss), p.id);
+    if (typeof p.html === 'string') return put(cssLines('- html', p.html), p.id);
+    p.children.filter((n) => !isShared(n)).forEach((n) => parts(n, p.id, 0));
+    put(events[i], p.id);
   });
-  return out.join('\n') + '\n';
+  return out;
 }
+export const siteText = (project) => siteTextLines(project).map((l) => l.text).join('\n') + '\n';

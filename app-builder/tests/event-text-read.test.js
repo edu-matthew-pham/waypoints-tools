@@ -195,6 +195,24 @@ test('slips: the line, what is wrong, and did you mean', () => {
   assert.match(e.errors[0].message, /Else needs an event above it/);
 });
 
+test('quote marks in an object’s words don’t swallow or split the rest of its line', () => {
+  for (const words of ['6" ruler', '"', 'Say "a; b"', '“a; b” and "', 'back\\', '\\"; x: 9', 'it’s [half', '“']) {
+    const p = readEventText('# App A\n# Screen Home\n- Panel: container; x: 5; y: 5\n- Go: button "x"; in: Panel; colour: red\n  - copy "x"; x: 7; y: 8\n').project, [, go] = p.screens[0].objects; go.instances.forEach((i) => { i.text = words; });
+    const { errors, project } = readEventText(eventText(p)); assert.deepEqual(errors, [], words);
+    const parts = (x) => x.screens[0].objects[1].instances.map(({ id, parent, ...i }) => ({ ...i, inPanel: parent === x.screens[0].objects[0].instances[0].id }));
+    assert.deepEqual(parts(project), parts(p), words);
+  }
+  const typed = readEventText('# App A\n# Screen Home\n- Go: button "Go”; x: 5; colour: "red”\n'); assert.deepEqual(typed.errors, []); assert.deepEqual([typed.project.screens[0].objects[0].instances[0].text, typed.project.screens[0].objects[0].instances[0].x], ['Go', 5], 'a tablet’s quotes');
+});
+test('a copy of an object in a container has a size and a place, written or not', () => {
+  const { errors, project } = readEventText('# App A\n# Screen Home\n- Panel: container\n- Go: button "x"; in: Panel\n  - copy "y"\n'); assert.deepEqual(errors, []);
+  for (const i of project.screens[0].objects[1].instances) for (const k of ['x', 'y', 'w', 'h']) assert.ok(Number.isFinite(i[k]), k);
+});
+test('rows under a table line that can’t be read, and an empty in:', () => {
+  assert.deepEqual(readEventText('# App A\n- tabel Songs: title\n  | Kites |\n  | Rain |\n# Screen Home\n').errors.map((e) => e.line), [2]);
+  assert.deepEqual(readEventText('# App A\n# Screen Home\n- Go: button "x"; in:\n').errors.map((e) => e.message), ['Say which container it goes in, such as in: Panel']);
+});
+
 test('old ways of writing values: noted, with the fix; Fix these rewrites the text', () => {
   const text = APP + '\n## Results item clicked\n- Msg.text = ClickedItem\n- Msg.text = item(Journal, 0)\n## Minutes = Goal\n- show Msg\n';
   const r = readEventText(text);

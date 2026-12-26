@@ -41,15 +41,9 @@ test('CSS prompt is optional and example reads', () => {
   const r=readSiteText(prompt.slice(prompt.indexOf('## An example'))); assert.deepEqual(r.errors,[]); assert.ok(r.project.customCss);
 });
 
-test('unused selectors are advice; writer declines unsupported look, media and typed content', () => {
+test('unused selectors are advice', () => {
   const r = readSiteText('# Site Test\n- css:\n  .not-used { color: red; }\n# Page Home\n- Heading 1: Hello');
   assert.ok(r.project); assert.match(r.notes[0].message,/No starting part uses class not-used/);
-  const p = structuredClone(r.project);
-  p.pages[0].html = '<h1>Typed</h1>';
-  assert.throws(()=>siteText(p), /cannot represent/);
-  delete p.pages[0].html;
-  p.look.own.accent = '#ff0000';
-  assert.throws(()=>siteText(p), /cannot represent/);
 });
 test('empty CSS blocks and nested parts roundtrip; literal dashed list items stay words', () => {
   const r = readSiteText('# Site A\n# Page Home\n- css:\n  \n- Show more: Hint\n  @classes: reveal\n  - List\n    - one\n    - css:\n    - classes: featured\n      @inline-css:\n        color: teal;');

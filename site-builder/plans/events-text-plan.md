@@ -4,8 +4,9 @@
 
 ## Where it's up to
 **26 Dec 2026: release 1, the same words, is merged and live** (App Builder 2.16.0, Site Builder 0.57.0, [PR 11](https://github.com/edu-matthew-pham/waypoints-tools/pull/11)). The rules are in [event-core/LANGUAGE.md](../../event-core/LANGUAGE.md).
-**Waiting for Matthew:** a try of [`After` under an event](events-text/after.md) (App Builder 2.17.0), and a yes to merge it.
-**Everything discussed, and where it stands,** is in [the list below](#the-whole-list). Releases 2 and 3 aren't approved.
+[`After` under an event](events-text/after.md) is merged and live too (App Builder 2.17.0, [PR 12](https://github.com/edu-matthew-pham/waypoints-tools/pull/12)).
+**Release 2, the text form, is merged and live** too, and it holds a whole site: [the Text tab](#the-text-tab) (Site Builder 0.58.0, App Builder 2.17.1, [PR 13](https://github.com/edu-matthew-pham/waypoints-tools/pull/13)). **Still to try:** a real iPad or phone, a very large site, and a real AI reply.
+**Everything discussed, and where it stands,** is in [the list below](#the-whole-list). Release 3 isn't approved.
 **Left out of release 1:** types for params and variables. They change both tools' saved formats, so they're suggested as a release of their own. A param written as `(number)` still reads, with a note that the type isn't kept.
 
 **Decided (Matthew)**
@@ -26,7 +27,7 @@ Everything else below is *suggested*.
 | | Where it stands | Where to read it |
 |---|---|---|
 | **Release 1: the same words in both tools,** with `Once while` in front and `where` for loops | **Agreed.** Merged and live | [LANGUAGE.md](../../event-core/LANGUAGE.md) |
-| **`### After 2 seconds` under an event** | **Agreed** and built as App Builder 2.17.0. Merging needs his yes. The limits are *suggested* | [after.md](events-text/after.md) |
+| **`### After 2 seconds` under an event** | **Agreed.** Merged and live, App Builder 2.17.0 | [after.md](events-text/after.md) |
 | **`After` is the one word for waiting,** and only the lines under it wait | **Agreed** as the direction. It replaces the idea of `- Wait 2` | [after.md](events-text/after.md#the-form) |
 | **`### After Songs loaded` and `### After Songs failed`** | The form is kept for later. Building it is *suggested*, once a load knows which event asked for it and a failed load tells the events | [after.md](events-text/after.md#left-for-later) |
 | **Long chains of waits** | Open. Each step nests deeper, and functions can't wait | [nordcraft.md](events-text/nordcraft.md#still-open) |
@@ -36,7 +37,11 @@ Everything else below is *suggested*.
 | **Ideas from Nordcraft:** a value that keeps itself up to date, and warnings about variables and events nothing uses | *Suggested.* The first needs a plan of its own | [nordcraft.md](events-text/nordcraft.md) |
 | **`Play note 60 for 1` becomes `Play note 60 for 1 seconds`** | *Suggested,* for a later release. The old line would still read | Here |
 | **Types for params and variables:** number, text, true/false, list | The four words are **agreed**. Building it is *suggested* as its own release, as it changes both saved formats | [LANGUAGE.md](../../event-core/LANGUAGE.md#how-its-written) |
-| **Release 2: Site Builder's events as text** | Matching text in both tools is an **agreed** goal. The release isn't approved | [Building it](#building-it) |
+| **Release 2: Site Builder's events as text** | **Agreed.** Merged and live, Site Builder 0.58.0 | [The Text tab](#the-text-tab) |
+| **The design of a site as text too,** to see, copy and edit | **Agreed** and built with release 2 | The same |
+| **A site's apps in its text,** in App Builder's own text | **Agreed** and built with release 2 | The same |
+| **Pictures:** download them with the text, and list the ones a text needs, by name or description | Matthew's idea, 26 Dec. Built with release 2 | The same |
+| **A picture that's still to come shows as an empty box on the page** | *Suggested.* It changes the saved format | [The Text tab](#the-text-tab) |
 | **Release 3: the AI writes page events** | *Suggested.* Not approved | [Building it](#building-it) |
 | **A dictionary of allowed words, added to when a real case isn't covered** | **Agreed.** Built in release 1 | [LANGUAGE.md](../../event-core/LANGUAGE.md#adding-something) |
 
@@ -390,6 +395,32 @@ Behaviour's own checks run after that, on the page and the app together. **Make 
 - **By hand, in Preview and the export:** press every value from both sides. Does the right part light up, and only that part? Does it make a sound? Does the piano stay in view? Does Escape leave full screen?
 - Keep the replies as test files, as was done for CSS (`tests/evals/site-css-ai/`). A saved reply checks the reader. A changed prompt needs new replies.
 
+## The Text tab
+**Built on 26 Dec 2026** as Site Builder 0.58.0. Beside Outline and Code, at **Everything**, and never in a lesson or on a locked link.
+
+- **It holds the whole site:** the look, every page, every kind of part, the CSS and the events. *Tested:* made-up sites, the templates, the saved sites in this repo and every App Builder template as a site's app come back the same.
+- **Tested with luck, every time** (`tests/text-luck.test.js`, with `tests/made-up.js`): 300 made-up sites with events, about 2,400 texts with slips in them, and about 500 app texts with slips. Each slip has to end in a clear message, or a site that comes back whole. A failure gives a number, which makes the same one again.
+- **Change the text and the page follows,** at a pause in typing. If a line can't be read, it's listed with its number, and the page stays as it was. Undo takes a change back.
+- **Parts keep their hidden ids,** so events, Undo and what's picked still work. It matches the new text with the open site (`core/site-text-keep.js`).
+- **With its apps** adds each app after the site, as a `# App` part in App Builder's own text. It can be changed there too, and a `# App` the site doesn't have joins it.
+- **Files are only named:** pictures, sounds, trained models, and which Google Sheet a table uses. They come from the open site. **Download** gives the text with the site's pictures and sounds beside it. Files inside an app aren't in the download.
+- **A picture that isn't in the site is listed,** with its description. `- Image: A dog on a beach` works too, with no name. Add them one at a time, several at once by name, or use a drawing for now.
+- **An event that lost its part stops the text** and says which page, with a button to Behaviour.
+- **If a site ever has something this can't hold,** the text is only to read and copy, so nothing is lost.
+
+**How the new parts are written** (*suggested*)
+
+| Part | Text |
+|---|---|
+| Table | `- Table, id times`, then rows under it: `\| Day \| Activity \|` |
+| Form | `- Form: Send`, then its boxes: `- Short text: Your name`, `- Email: …`, `- Long text: …` |
+| Custom HTML, or a page of typed HTML | `- Custom HTML:` or `- html:`, then the HTML under it, two spaces in |
+| A part made from My components | `- Card, component feature-card: …` |
+| Who made a picture | `@made-by: Sam` and `@from: Openverse`, under the Image |
+| Your own look | `- main colour: #1f4e5f`, `- background: …`, `- accent colour: …`, `- corners: Round`, `- headings: Serif` |
+
+**Left for later:** a picture that's still to come showing as an empty box, opening a downloaded text with its pictures in one go, `//` notes that stay, and **Edit this site** with an AI. **Create with text / AI** has the same prompt as before.
+
 ## Building it
 Three releases. Merging each needs Matthew's yes.
 
@@ -407,6 +438,8 @@ Three releases. Merging each needs Matthew's yes.
 - Turn names into parts only after the app is attached (`attachAppToSite` in `site-app-ai.js`), as that can correct the app's name. The names in the events have to follow it. Then use `linkedCss`, `readPageEvents` and `resolvePageEvents`, as Behaviour does when it saves. Nothing gets a second set of rules.
 - The saved format doesn't change.
 - **Test:** every trigger and action there and back; the examples in `app-size-stage-1` to `-5` and the 0.51.0 file; each mistake above; text with no events reads as it does today, to the letter.
+
+**Built, 26 Dec 2026.** What it became is in [The Text tab](#the-text-tab).
 
 **3. The AI's instructions** (Site Builder)
 - `src/core/ai-prompt.js`, `src/core/site-app-ai.js`, `src/ui/ai-window.js`: the tick, the text above, and **Make the site without the app**. The window's summary says how many events each page has.

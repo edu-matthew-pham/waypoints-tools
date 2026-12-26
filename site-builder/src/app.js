@@ -8,6 +8,7 @@ import { focusPicked, renderOutline } from './ui/outline.js';
 import { mountPictureDrop } from './ui/drop-picture.js';
 import { closeFullScreen, focusPreview, mountPreview, renderPreview, showPicked } from './ui/preview.js';
 import { showPickedCode } from './ui/code.js';
+import { markPicked } from './ui/text-view.js';
 import { focusFull, mountPanels, openCode, renderPanels } from './ui/panels.js';
 import { renderWrite } from './ui/write.js';
 import { mountProps, renderProps } from './ui/props.js';
@@ -197,7 +198,7 @@ function render(what) {
   if (what === 'view') { renderPreview(); renderPanels(); showPicked(); return; }
   if (what === 'project' || what === 'page') { app.classList.toggle('by-hand', isWritten(page())); renderWrite(); renderPreview(); renderPanels(); }
   if (what === 'picked') settingsWanted();
-  renderOutline(); renderProps(); showPicked(!dragging()); showPickedCode(); // (the preview mustn't scroll away from what's just been lifted)
+  renderOutline(); renderProps(); showPicked(!dragging()); showPickedCode(); markPicked(); // (the preview mustn't scroll away from what's just been lifted)
   undoB.disabled = !canUndo(); redoB.disabled = !canRedo();
 }
 onChange(render);
@@ -209,7 +210,7 @@ addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.isComposing || state.view === 'edit' || e.target.closest?.('.step') || document.querySelector('.menu:not([hidden]), dialog[open]')) return;
   e.stopPropagation();
   if (closeFullScreen()) return e.preventDefault();
-  if (e.target.matches?.('.typing')) return focusFull();
+  if (e.target.matches?.('.typing, .text-typing')) return focusFull();
   const from = state.view;
   setView('edit');
   if (from === 'code') focusFull(); else focusPreview();

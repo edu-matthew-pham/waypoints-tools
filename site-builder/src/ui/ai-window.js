@@ -255,7 +255,7 @@ function build() {
 
     // Remember whichever half read cleanly so a single-half repair keeps the other
     if (res.site.project && !res.site.errors.length && !res.site.kept) {
-      keptSite = { project: res.site.project, notes: res.site.notes, cssReview: res.site.cssReview, appRefs: res.site.appRefs };
+      keptSite = { project: res.site.project, notes: res.site.notes, cssReview: res.site.cssReview, appRefs: res.site.appRefs, eventText: res.site.eventText };
     }
     if (res.app.project && !res.app.errors.length && !res.app.kept) {
       keptApp = res.app;

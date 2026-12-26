@@ -2,8 +2,8 @@
 // Pure core module (no DOM, imports only ./). App Builder's prompt/reader/tryApp helper (`appAi`) is passed in
 // so this stays testable in Node while the browser lazy-loads site-builder/app-ai.js only when needed.
 import { buildPrompt, errorsForAi } from './ai-prompt.js';
-import { readSiteText } from './site-text-read.js';
-import { appSlug } from './apps.js';
+import { addEvents, readSiteText } from './site-text-read.js';
+import { appSlug, messageFacts } from './apps.js';
 import { uid, walk } from './tree.js';
 
 export function appThemeForSite(colours = 'ocean') {
@@ -102,7 +102,8 @@ function uniqueAppSlugs(appRefs = []) {
 // - If the site names two different apps -> error.
 // - If the site has no App line -> places the app at the end of the first page (before a trailing footer) with a note.
 // - If the site's App name doesn't match the app's slug -> connects them automatically with a note.
-export function attachAppToSite(siteProject, appRefs = [], appProject) {
+// - Events in the site's text name the app too, so they're read once it's in place, under whichever name they used.
+export function attachAppToSite(siteProject, appRefs = [], appProject, eventText = []) {
   const linked = structuredClone(siteProject);
   const actualSlug = appSlug(appProject?.name || 'My app', []);
   const appName = (appProject?.name || 'My app').trim() || 'My app';
@@ -150,7 +151,11 @@ export function attachAppToSite(siteProject, appRefs = [], appProject) {
       }
     }
   }
-  return { project: linked, slug: actualSlug, errors: [], notes };
+  const wanted = seen[0] && seen[0] !== actualSlug && new RegExp(`(^\\s*##\\s*|\\bto\\s+)${seen[0]}(?=[\\s:[])`, 'i');
+  const rows = eventText.map(({ page, rows: r }) => ({ page, rows: r.map((l) => (wanted ? { ...l, text: l.text.replace(wanted, `$1${actualSlug}`) } : l)) }));
+  const apps = linked.apps || [], errors = addEvents(Object.assign(linked, { apps: [...apps, { slug: actualSlug, name: appName, ...messageFacts(appProject || {}) }] }), rows, notes);
+  linked.apps = apps;
+  return { project: errors.length ? null : linked, slug: actualSlug, errors, notes };
 }
 
 export function readCombinedReply(rawText, { keptSite = null, keptApp = null } = {}, appAi) {
@@ -162,7 +167,7 @@ export function readCombinedReply(rawText, { keptSite = null, keptApp = null } =
     const res = readSiteText(rawText, { allowApp: true });
     site = { ...res, kept: false, missing: false };
   } else if (keptSite?.project) {
-    site = { project: keptSite.project, errors: [], notes: [...(keptSite.notes || [])], cssReview: [...(keptSite.cssReview || [])], appRefs: [...(keptSite.appRefs || [])], kept: true, missing: false };
+    site = { project: keptSite.project, errors: [], notes: [...(keptSite.notes || [])], cssReview: [...(keptSite.cssReview || [])], appRefs: [...(keptSite.appRefs || [])], eventText: keptSite.eventText, kept: true, missing: false };
   } else {
     site = {
       project: null,
@@ -211,7 +216,7 @@ export function readCombinedReply(rawText, { keptSite = null, keptApp = null } =
   let slug = '';
   let linkNotes = [];
   if (site.project && app.project && !site.errors.length && !app.errors.length) {
-    const attached = attachAppToSite(site.project, site.appRefs, app.project);
+    const attached = attachAppToSite(site.project, site.appRefs, app.project, site.eventText);
     if (attached.errors.length) {
       site.errors = [...site.errors, ...attached.errors];
       site.project = null;
@@ -232,6 +237,7 @@ export function readCombinedReply(rawText, { keptSite = null, keptApp = null } =
       makeMode = hasAppProblems ? 'anyway' : 'both';
     } else {
       makeMode = 'site-only';
+      if (site.eventText?.length) site.notes = [...site.notes, { ...site.eventText[0].rows[0], message: 'The page’s events are left out until the app can be read.' }];
     }
   }
 

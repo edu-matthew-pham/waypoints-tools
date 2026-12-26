@@ -26,11 +26,11 @@ export function onDoubleTap(el, fn) {
 }
 
 // Put the hidden file box in the page before opening it (iPadOS Safari can drop change on a detached one), then tidy it away.
-export function pickFile(accept, onFile) {
+export function pickFile(accept, onFile, { multiple = false } = {}) { // multiple: onFile gets a list
   document.querySelector('input[data-file-picker]')?.remove();
-  const input = h('input', { type: 'file', accept, 'data-file-picker': '', hidden: true, style: 'display:none', tabindex: '-1', 'aria-hidden': 'true' });
+  const input = h('input', { type: 'file', accept, multiple, 'data-file-picker': '', hidden: true, style: 'display:none', tabindex: '-1', 'aria-hidden': 'true' });
   const clean = () => input.remove();
-  input.addEventListener('change', () => { const [file] = input.files; clean(); if (file) onFile(file); }, { once: true });
+  input.addEventListener('change', () => { const all = [...input.files]; clean(); if (all.length) onFile(multiple ? all : all[0]); }, { once: true });
   input.addEventListener('cancel', clean, { once: true });
   document.body.append(input);
   input.click();

@@ -5,7 +5,8 @@ import { buildCreatePrompt, extractEmbedBlocks, formatErrorsForAi, formatProblem
 import { readEventText } from '../../app-builder/src/core/event-text-read.js';
 import { tryApp, problemsIn, saysTried } from '../../app-builder/src/core/try-app.js';
 import { AI_EXTENSIONS, useExtensions } from '../../app-builder/src/core/extensions.js';
-import { DEVICES } from '../../app-builder/src/core/project.js';
+import { DEVICES, checkProject } from '../../app-builder/src/core/project.js';
+import { eventText } from '../../app-builder/src/core/event-text.js';
 import { VERSION } from '../../app-builder/src/version.js';
 
 function countEvents(list) {
@@ -118,6 +119,28 @@ export function readApp(rawText) {
   };
 }
 
+// One of the site's apps as text, and its changed text read back. Files are only named in the text, and so is which Google Sheet a table
+// comes from: they come back from the app as it was.
+export const writeApp = (project) => eventText(checkProject(structuredClone(project)));
+export function readAppText(text, old = null) {
+  const { project, errors, notes, uploads } = readEventText(text);
+  if (errors.length) return { project: null, errors, notes };
+  const from = { picture: 'assets', sound: 'sounds', page: 'pages' }, line = (u) => text.split('\n').findIndex((l) => new RegExp(`^\\s*-\\s*uploaded ${u.kind}\\b`, 'i').test(l) && l.includes(u.name)) + 1;
+  for (const u of uploads) {
+    const kept = u.kind === 'model' ? (old?.model?.name === u.name ? old.model : null) : (old?.[from[u.kind]] || []).find((x) => x.name === u.name);
+    if (!kept) notes.push({ line: line(u) || 1, text: `uploaded ${u.kind} ${u.name}`, message: `The file for this ${u.kind} isn’t in the site. Open the app in App Builder and upload it with the same name.` });
+    else if (u.kind === 'model') project.model = structuredClone(kept);
+    else (project[from[u.kind]] ||= []).push({ ...structuredClone(kept), ...(u.title ? { title: u.title } : {}) });
+  }
+  for (const v of project.variables) {
+    const source = v.source && old?.variables?.find((o) => o.name === v.name)?.source;
+    if (source) v.source = structuredClone(source);
+  }
+  if (!old) project.fit ??= SPACE;
+  useExtensions(project, project.extensions || []);
+  return { project, errors, notes };
+}
+
 export const appAi = {
   version: VERSION,
   devices: DEVICES,
@@ -126,6 +149,8 @@ export const appAi = {
   formatErrorsForAi,
   formatProblemsForAi,
   readApp,
+  writeApp,
+  readAppText,
 };
 
 if (typeof globalThis !== 'undefined') globalThis.__siteBuilderAppAi = appAi;

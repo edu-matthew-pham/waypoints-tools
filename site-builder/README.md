@@ -11,6 +11,14 @@ Builder is for events and state, Site Builder is for structure and flow. Not on 
   nothing of the builder in them. It's read-only: Site Builder writes the code, and students carry on by hand after
   exporting. In Layout or Everything, **Style → Whole site → Your CSS** lets students write their own rules at the end of the stylesheet.
 
+## The site as text (Everything)
+
+The **Text** tab, beside Outline and Code, holds the whole site: its look, pages, parts, CSS and page events. Change the text and the page follows at a pause in typing. If a line can't be read it's listed, and the page stays as it was until it's fixed. A click on a line picks its part.
+
+- **With its apps** adds each app under the site, in App Builder's own text. **Copy** copies it all, and **Download** puts the site's pictures and sounds beside the text.
+- Files are only named in the text, so they come from the open site. A picture that isn't there is listed with its description, to add or to stand in a drawing for.
+- It isn't in lessons or on locked links. The forms are in `src/core/site-text.js`, and the events follow `../event-core/LANGUAGE.md`.
+
 ## Your CSS (Layout and Everything)
 
 In Everything, choose **Add → CSS · This page only** or **This page only** above the HTML file. The rules go in the page head after the shared stylesheet. Choose a part and open **Just this part** to type declarations such as `color: purple;` in its style attribute. Shared parts change on every page where they appear.
@@ -104,6 +112,10 @@ HTML blocks.
     src/core/structure-words.js  what that's called, and what to say where something was left open
     src/core/closing-spots.js  where a missing closing tag could go, for a student who asks: a suggestion, with its reason
     src/core/site-text.js  a site as text, how each part is written, and the reader (site-text-read.js)
+    src/core/events-text.js      a page's events as text, there and back, from Behaviour's own words
+    src/core/site-text-keep.js   the open site's text read back: parts that are still there keep their ids
+    src/core/apps-text.js        the site's apps under it, in App Builder's own text
+    src/ui/text-view.js    the Text tab: the whole site as text, to read, copy, change and download
     src/core/ai-prompt.js  the prompt to copy, made from the tool's own lists
     src/core/file.js       the editable file: writing it, and reading one back
     src/core/pictures.js   the built-in pictures (the ten newer ones are in drawings.js)
@@ -115,7 +127,7 @@ HTML blocks.
     src/ui/drop-picture.js a photo dropped from outside the browser
     src/ui/format.js       the bar for them, and the help beside the text
     src/ui/templates.js    the Templates window
-    src/ui/panels.js       the left panel: Add, the Outline and Code tabs, full screen
+    src/ui/panels.js       the left panel: Add, the Outline, Code and Text tabs, full screen
     src/ui/typed-outline.js  the Outline tab of a page typed by hand: only for looking, with a box round what a mistake caught
     src/ui/pages.js        the page tabs
     src/core/shared.js     the navbar and footer that every built page has
