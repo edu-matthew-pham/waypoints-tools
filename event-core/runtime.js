@@ -28,7 +28,7 @@
 //   exprEnv(ctx)                            what formulas see (add to super's)
 //   shownIn(parent, child)                  is a child shown inside its parent (a tab that isn't open: no)
 //   reportsUnheard(occ)                     report a click no event listens for (hooks.onUnheard)
-//   changed(name), clockMoved(), leavingScreen(), dropped(instanceId)   call super where it has one
+//   changed(name), clockMoved(ms), leavingScreen(), dropped(instanceId)   call super where it has one
 
 import { evaluate, parse, ExprError, fieldOf, isRecord, fmt } from './expr.js';
 import { uid, canBeNot, NOT_A_CHECK, triggerIn, runsOnce, isAfter, NOT_ONCE, EVERY_INSIDE, WAIT_IN_FUNCTION } from './events.js';
@@ -120,7 +120,7 @@ export class EventRuntime {
   advance(ms) {
     if (!this.screen || this.busy || !this.hasTimers) return;
     this.time += ms;
-    this.clockMoved();
+    this.clockMoved(ms);
     const list = this.timers, runs = new Map();
     try {
       for (;;) { // the one due first runs first, and may start a wait that's due too
@@ -140,8 +140,8 @@ export class EventRuntime {
       this.timers = list.filter((t) => !(t.kind === 'wait' && t.done));
     } finally { this.at = null; }
   }
-  // the app clock moved on (before timers run): a tool's own timed things
-  clockMoved() {}
+  // the app clock moved on by ms (before timers run): a tool's own timed things
+  clockMoved(ms) {}
   #timerGap(ev, ctx = null) {
     const trig = this.triggerOf(ev);
     try {

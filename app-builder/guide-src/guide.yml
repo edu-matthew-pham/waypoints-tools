@@ -101,6 +101,9 @@ sections:
         what: Runs every time the text in a text box changes, letter by letter.
       - type: onSubmitted
         what: Runs when someone presses Enter in a text box.
+      - type: onCountedDown
+        what: Runs once when an object with the CountsDown behaviour gets to 0.
+        watch: It runs again if you set its seconds remaining and it counts down again.
       - type: onToggled
         what: Runs when a toggle is switched, on or off.
       - type: onSlid
@@ -153,6 +156,18 @@ sections:
         watch: 'If one of a group was clicked, this changes only that one. To turn off every answer, name each button, or do it in a function.'
       - type: setDraggable
         what: Stops people dragging an object that has the Draggable behaviour (false), or lets them again (true).
+      - type: setSecondsRemaining
+        what: Changes how many seconds an object with the CountsDown behaviour has left. At 0 it finishes.
+      - type: setCountsDown
+        what: Stops the time on an object that has the CountsDown behaviour (false), or lets it go on (true).
+      - type: setChosen
+        what: Chooses one for the user (true), or clears what they chose (false), such as before the next question.
+      - type: setOneChosen
+        what: Stops people changing what they chose (false), or lets them again (true). What’s chosen stays chosen.
+      - type: setMovesWithKeys
+        what: Stops the keys moving an object that has the MovesWithKeys behaviour (false), or lets them again (true).
+      - type: setStaysInside
+        what: Lets an object that has the StaysInside behaviour go past the edges (false), or keeps it in again (true).
       - type: setSlider
         what: Moves a slider to a value, or sets a linear graph’s slope (−5 to 5).
       - type: highlightGridCell
@@ -201,6 +216,8 @@ sections:
         what: Checks a value that belongs to one object, like whether Chore.done is 1.
       - type: isOn
         what: Checks whether a toggle is switched on.
+      - type: isChosen
+        what: Checks which one is chosen, on an object with the OneChosen behaviour. The actions under it use only that one.
       - type: notCheck
         what: 'not in front of a condition turns it round, so the event runs when the condition isn''t true. In blocks, tick Not on the condition.'
         watch: 'It turns round only the condition it''s in front of. For a comparison, the opposite sign is shorter: Minutes < 30.'

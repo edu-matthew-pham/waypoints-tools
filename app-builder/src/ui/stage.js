@@ -8,6 +8,7 @@ import { DEVICES } from '../core/project.js';
 import { tabNames } from '../core/components.js';
 import { RENDER } from './component-ui.js';
 import { wireDrag } from './stage-drag.js';
+import { wireBehaviours } from './stage-behaviours.js';
 import { readMessage } from '../core/embed-bridge.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -125,6 +126,7 @@ export class Stage {
       this.el.addEventListener('pointercancel', end);
     } else {
       this.drags = wireDrag(this, spoken); // first, so a tap that drops something isn't also a click
+      this.extras = wireBehaviours(this, spoken);
       this.el.tabIndex = 0; // the app can be focused, so key events reach it
       this.el.addEventListener('click', (e) => {
         const w = e.target.closest('.w');
@@ -298,6 +300,7 @@ export class Stage {
       }
     }
     this.drags?.drawn();
+    this.extras?.drawn();
     this.#applySelection();
   }
 
@@ -363,6 +366,9 @@ export class Stage {
     this.host.style.overflowX = scrollable ? 'hidden' : '';
   }
 
+  // the arrows to press for Moves with keys (ui/stage-behaviours.js), or null
+  setArrows(want) { this.extras?.arrows(want); }
+
   // Pick mode: the next click on an item calls cb(id) instead of acting like a user click.
   setPick(cb) { this.pick = cb || null; this.el.classList.toggle('picking', !!cb); }
 
@@ -381,5 +387,5 @@ export class Stage {
   // an object's picture now (Drawing, Photo): a data: URL, or null
   snapshot(id) { const n = this.nodes.get(id); return (n && RENDER[n.kind]?.snapshot?.(n.inner)) || null; }
 
-  clear() { this.drags?.clear(); this.nodes.forEach((n) => { RENDER[n.kind]?.destroy?.(n.inner); n.wrap.remove(); }); this.nodes.clear(); this.items.clear(); }
+  clear() { this.drags?.clear(); this.extras?.clear(); this.nodes.forEach((n) => { RENDER[n.kind]?.destroy?.(n.inner); n.wrap.remove(); }); this.nodes.clear(); this.items.clear(); }
 }

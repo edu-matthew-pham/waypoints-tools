@@ -28,6 +28,9 @@ const WORLD = {
   Name: () => O('Name', 'input', I('o_name', 24, 210, 342, 44, 'Sam')),
   Pic: () => O('Pic', 'image', I('o_pic', 145, 270, 100, 100, '', { image: 'star' })),
   Card: () => O('Card', 'shape', I('o_card', 145, 270, 100, 100, '', { color: '#2f6fdd' })),
+  Timer: () => O('Timer', 'text', I('o_timer', 24, 170, 342, 60, '')),
+  Answer: () => { const o = O('Answer', 'button', I('o_answer', 24, 160, 342, 48, 'Paris')); o.instances.push(I('o_answer2', 24, 220, 342, 48, 'Rome'), I('o_answer3', 24, 280, 342, 48, 'Lima')); return o; },
+  Player: () => O('Player', 'shape', I('o_player', 165, 300, 60, 60, '', { color: '#2f6fdd' })),
   Bin: () => O('Bin', 'container', I('o_bin', 95, 390, 200, 124, '', { layout: 'free' })),
   BedJob: () => O('BedJob', 'toggle', I('o_bed', 24, 160, 342, 44, 'Make my bed', { on: false, look: 'switch' })),
   Volume: () => O('Volume', 'slider', I('o_vol', 24, 170, 342, 40, '', { min: 0, max: 100, value: 10 })),
@@ -71,6 +74,8 @@ const RECIPES = {
     events: [E('t1', [CHECK], [{ type: 'setSize', target: 'Card', prop: 'x', value: 'Pointer.x - 50' }, { type: 'setSize', target: 'Card', prop: 'y', value: 'Pointer.y - 50' }, text('Show', '"The pointer is at {Pointer.x}, {Pointer.y}"')])] },
   onDropped: { objs: ['Card'], hint: 'Run it, drag the box and let go.', draggable: '' },
   onDroppedOn: { objs: ['Card', 'Bin'], hint: 'Run it and drag the box into the dashed one.', draggable: 'Bin', place: { Card: [145, 180, 100, 100] } },
+  onCountedDown: { objs: ['Timer'], hint: 'Run it and wait 5 seconds.', has: { Timer: [['countsDown', { from: 5 }]] } },
+  isChosen: { objs: ['Answer'], hint: 'Run it, choose an answer, then press Try it.', has: { Answer: [['oneChosen']] }, events: [E('t1', [click('TryIt')], [text('Show', '"Nothing yet"')], [E('t2', [CHECK], [text('Show', '"It picked {Answer.text}"')])])] },
   onToggled: { objs: ['BedJob'], hint: 'Run it and switch it.' },
   onSlid: { objs: ['Volume'], hint: 'Run it and move the slider.', events: [E('t1', [CHECK], [text('Show', '"Volume: {Volume.value}"')])] },
   onChosen: { objs: ['Mood'], hint: 'Run it and pick an option.', events: [E('t1', [CHECK], [text('Show', '"Mood: {Mood.value}"')])] },
@@ -142,6 +147,12 @@ const RECIPES = {
   setOn: { objs: ['BedJob'], hint: 'Run it, switch it on, then press Try it.' },
   setEnabled: { objs: ['SaveButton'], hint: 'Run it, press Try it, then try to click Save.', watch: '"Save is on: {SaveButton.enabled}"' },
   setDraggable: { objs: ['Card'], hint: 'Run it and drag the box. Press Try it, then try to drag it again.', draggable: '', watch: '"Can be dragged: {Card.Draggable.enabled}"' },
+  setSecondsRemaining: { objs: ['Timer'], hint: 'Run it and press Try it: the time changes, and goes on counting.', has: { Timer: [['countsDown', { from: 60 }]] } },
+  setCountsDown: { objs: ['Timer'], hint: 'Run it and press Try it: the time stops.', has: { Timer: [['countsDown', { from: 60 }]] } },
+  setChosen: { objs: ['Answer'], hint: 'Run it, choose an answer, then press Try it.', has: { Answer: [['oneChosen']] } },
+  setOneChosen: { objs: ['Answer'], hint: 'Run it and choose an answer. Press Try it, then try to change it.', has: { Answer: [['oneChosen']] } },
+  setMovesWithKeys: { objs: ['Player'], hint: 'Run it and move the box with the arrow keys. Press Try it, then try again.', has: { Player: [['movesWithKeys'], ['staysInside']] } },
+  setStaysInside: { objs: ['Player'], hint: 'Run it and move the box to the edge. Press Try it, and it can go past.', has: { Player: [['movesWithKeys'], ['staysInside']] } },
   setSlider: { objs: ['Volume'], use: (i) => ({ ...i, value: '90' }), watch: '"Volume: {Volume.value}"' },
   highlightGridCell: { objs: ['NoteGrid'], vars: ['Notes'], hint: 'Run it and press Try it. Watch the D cell.' },
   setGridRows: { objs: ['NoteGrid'], vars: ['Notes'], hint: 'Run it and press Try it to change the Grid’s labels.' },
@@ -221,6 +232,7 @@ export function tryApp(kind, example) {
       if (n === 'Pic' && item.type === 'setVisible') o.instances[0].visible = item.visible !== 'show';
       if (n === 'BedJob' && item.type === 'setOn') o.instances[0].on = item.state !== 'on';
       if (n === 'Card' && r.draggable !== undefined) o.behaviours = [{ ...newBehaviour('draggable'), dropOn: r.draggable }];
+      if (r.has?.[n]) o.behaviours = r.has[n].map(([id, set]) => ({ ...newBehaviour(id), ...set }));
       if (r.place?.[n]) Object.assign(o.instances[0], Object.fromEntries(['x', 'y', 'w', 'h'].map((k, j) => [k, r.place[n][j]])));
       return o;
     }),

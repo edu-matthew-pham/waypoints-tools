@@ -6,10 +6,11 @@ Years 7–8 are the main audience, not the ceiling: advanced options can be adde
 so the tool can grow with older students and bigger projects (25 Nov 2026).
 
 ## Behaviours (started 2.20.0, 27 Dec 2026)
-**Where it's up to:** Draggable is built: see `README.md` › Behaviours. Nothing else is agreed.
+**Where it's up to:** Draggable (2.20.0), and Counts down, One chosen, Moves with keys and Stays inside (2.21.0) are built: see `README.md` › Behaviours. Nothing else is agreed.
 
 - **Agreed:** they're called behaviours. When one adds something new an object can do, it gets basic blocks too. In anything students read, clear comes before short: a shortcut comes after the thing it's short for, and can be opened up.
-- **To settle with the second one** (*suggested*): what happens when two behaviours want to control the same thing, such as where a card is. Their words can't clash, as each one's values are under its own name (`Card.Draggable.enabled`), and an event can switch one off while the other works.
+- **Later, no date:** making your own behaviours. It starts from a ready-made one: swap it for its events (Show the events has them), change them, then save them as your own. How they're saved and written is still open.
+- **Two behaviours that control the same thing** (2.21.0): Draggable wins while something is held, and the keys move it again after. Stays inside has the last word on both. Their words can't clash, as each one's values are under its own name (`Card.Draggable.enabled`), and an event can switch one off while the other works.
 
 ## 1. Components (the "Add an object" picker)
 

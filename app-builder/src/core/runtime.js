@@ -13,7 +13,9 @@ import { isRef, isDataUrl, withRange } from './media.js';
 import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
 import { CATALOG, OBJECT_KINDS } from './catalog.js';
 import { isContainerKind, storedProp, tabNames } from './components.js';
-import { behaviourOf, behaviourNames } from './behaviours.js';
+import { BEHAVIOURS, behaviourOf, startValues } from './behaviours.js';
+import { playSize } from '../../../shared/app-size.js';
+import { sizeOf } from './project.js';
 import { isOnline, isConnected, readFormLink } from './online-source.js';
 
 export const triggerOf = (ev) => triggerIn(CATALOG, ev);
@@ -98,8 +100,10 @@ export class Runtime extends EventRuntime {
   }
 
   // ---------- the engine's places for App Builder's objects ----------
-  get hasTimers() { return super.hasTimers || this.gridHighlights.size > 0; }
-  clockMoved() {
+  get hasTimers() { return super.hasTimers || this.gridHighlights.size > 0 || this.keysDown.size > 0 || this.having('countsDown').some((i) => this.#counts(i)); }
+  clockMoved(ms) {
+    this.#moveWithKeys(ms);
+    this.#countDown(ms);
     for (const [id, due] of this.gridHighlights) {
       if (due > this.time) continue;
       this.gridHighlights.delete(id);
@@ -115,7 +119,7 @@ export class Runtime extends EventRuntime {
     super.changed(name);
   }
   // only a button clicked with no event listening is worth a note ("Nothing happens when …"). One that's dragged was picked up by the tap
-  reportsUnheard(occ) { return occ.name === 'clicked' && occ.instance?.kind === 'button' && !this.dragMode(occ.instance); }
+  reportsUnheard(occ) { return occ.name === 'clicked' && occ.instance?.kind === 'button' && !this.dragMode(occ.instance) && !this.ruleOf(occ.instance, 'oneChosen'); }
   // inside Tabs, only the open tab's objects are shown
   shownIn(p, cur) {
     if (p.kind !== 'tabs') return true;
@@ -137,6 +141,7 @@ export class Runtime extends EventRuntime {
     if (od.kind === 'drawing') { props.lines = 0; props.picture = ''; }
     if (od.kind === 'recorder') Object.assign(props, { file: '', length: 0, start: 0, end: 0, recording: false });
     if (od.kind === 'photo') { props.ready = false; props.picture = ''; }
+    for (const b of od.behaviours || []) this.#begin(props, b, od, d);
     return props;
   }
   exprEnv(ctx) {
@@ -180,7 +185,8 @@ export class Runtime extends EventRuntime {
       return p === 'clickedIndex' ? ctx.clicked.index : ctx.clicked.item;
     }
     if (!inst) throw new ExprError(`There's no ${o} to read "${p}" from`);
-    if (!(p in inst.vars) && behaviourNames(this.objects.get(inst.object)?.def).includes(p)) return { enabled: inst.props[`${p}.enabled`] !== false };
+    const b = !(p in inst.vars) && (this.objects.get(inst.object)?.def.behaviours || []).find((x) => BEHAVIOURS[x.id]?.name === p);
+    if (b) return Object.fromEntries(BEHAVIOURS[b.id].gives.map((v) => [v, this.behaviourValue(inst, b.id, v)]));
     if (p === 'enabled' && !(p in inst.vars) && OBJECT_KINDS[inst.kind]?.exposes?.includes(p)) return !inst.props.disabled;
     p = storedProp(kind, p); // Card.width is kept as w, Title.colour as color
     if (p in inst.vars) return inst.vars[p];
@@ -194,6 +200,127 @@ export class Runtime extends EventRuntime {
     throw new ExprError(`${o} has no property "${p}".${meant(p, [...Object.keys(inst.props), ...Object.keys(inst.vars)])}`);
   }
 
+  // ---------- behaviours (core/behaviours.js) ----------
+  // A copy keeps a behaviour's values with its other properties, under the behaviour's name ('CountsDown.secondsRemaining').
+  // One that hasn't been changed yet has the value it starts with.
+  ruleOf(inst, id) { return behaviourOf(this.objects.get(inst.object)?.def, id); }
+  behaviourValue(inst, id, value) { return inst.props[`${BEHAVIOURS[id].name}.${value}`] ?? startValues(this.ruleOf(inst, id) || { id })[value]; }
+  // its settings, if it has the behaviour and it's switched on
+  working(inst, id) { const b = this.ruleOf(inst, id); return b && this.behaviourValue(inst, id, 'enabled') ? b : null; }
+  // every copy on the screen that has it
+  having(id) { return [...this.objects.values()].filter((o) => behaviourOf(o.def, id)).flatMap((o) => o.instances); }
+  switchBehaviour(inst, id, on) {
+    if (!this.ruleOf(inst, id)) throw new ExprError(`${inst.object} doesn't have the ${BEHAVIOURS[id].name} behaviour. Add it in the Design tab.`);
+    this.setProp(inst, `${BEHAVIOURS[id].name}.enabled`, on);
+    if (id === 'staysInside') this.#keepInside(inst);
+  }
+  // a copy as its screen opens
+  #begin(props, b, od, d) {
+    if (b.id === 'countsDown' && b.show) props.text = String(b.from);
+    if (b.id === 'oneChosen' && b.firstChosen && od.instances[0] === d) {
+      const objects = this.screen.objects, mates = objects.filter((o) => behaviourOf(o, 'oneChosen')?.among === b.among);
+      if (!b.among || mates[0] === od) props['OneChosen.chosen'] = true;
+    }
+  }
+  // a copy an event made begins the same way, but isn't the chosen one
+  createCopy(ctx, objName, ...rest) {
+    super.createCopy(ctx, objName, ...rest);
+    for (const inst of ctx.picked.get(objName) || []) {
+      const count = this.ruleOf(inst, 'countsDown');
+      if (count?.show) inst.props.text = String(count.from);
+      this.#keepInside(inst);
+    }
+  }
+  setProp(inst, name, value) {
+    super.setProp(inst, name, value);
+    if (name !== 'x' && name !== 'y' && name !== 'w' && name !== 'h') return;
+    this.#keepInside(inst);
+    for (const i of this.having('staysInside')) if (i !== inst && this.ruleOf(i, 'staysInside').within === inst.object) this.#keepInside(i);
+  }
+
+  // Counts down: a second at a time, in the app's own time, as Every 1 seconds would
+  #counts(inst) { return this.behaviourValue(inst, 'countsDown', 'secondsRemaining') > 0 && !!this.working(inst, 'countsDown'); }
+  #countDown(ms) {
+    while (ms > 0) {
+      const going = this.having('countsDown').filter((i) => this.#counts(i));
+      if (!going.length) return;
+      const step = Math.min(ms, ...going.map((i) => i.untilNext ?? 1000)), screen = this.screen; // the next second any of them reaches
+      ms -= step;
+      for (const inst of going) inst.untilNext = (inst.untilNext ?? 1000) - step;
+      this.at = this.time - ms; // so a wait that starts now counts from now
+      try {
+        for (const inst of going) {
+          // 60 frames of 1/60 second don't quite add up to 1
+          if (inst.untilNext > 1e-6 || !this.byId.has(inst.id) || !this.#counts(inst)) continue;
+          inst.untilNext = 1000;
+          this.setSecondsRemaining(inst, this.behaviourValue(inst, 'countsDown', 'secondsRemaining') - 1);
+          if (this.screen !== screen) return; // time's up went to another screen
+        }
+      } finally { this.at = null; }
+    }
+  }
+  // Reaching 0 is finishing, whether the time ran out or an event took the last of it away
+  setSecondsRemaining(inst, seconds) {
+    const rule = this.ruleOf(inst, 'countsDown');
+    if (!rule) throw new ExprError(`${inst.object} doesn't have the CountsDown behaviour. Add it in the Design tab.`);
+    const was = this.behaviourValue(inst, 'countsDown', 'secondsRemaining'), now = Math.max(0, Math.ceil(seconds));
+    if (!was) inst.untilNext = 1000; // starting again: a whole second to the next number
+    this.setProp(inst, 'CountsDown.secondsRemaining', now);
+    if (rule.show) this.setProp(inst, 'text', String(now));
+    if (was > 0 && now === 0) this.fire('countedDown', { object: inst.object, instance: inst });
+  }
+
+  // One chosen: from its own copies, or from every object that names the same group
+  choose(inst, on = true) {
+    const rule = this.ruleOf(inst, 'oneChosen');
+    if (!rule) throw new ExprError(`${inst.object} doesn't have the OneChosen behaviour. Add it in the Design tab.`);
+    const others = this.having('oneChosen').filter((i) => i !== inst && (rule.among ? this.ruleOf(i, 'oneChosen').among === rule.among : i.object === inst.object));
+    if (on) for (const i of others) if (this.behaviourValue(i, 'oneChosen', 'chosen')) this.setProp(i, 'OneChosen.chosen', false);
+    this.setProp(inst, 'OneChosen.chosen', on);
+  }
+
+  // Moves with keys: as far as its speed takes it in this time. Two keys at once go diagonally, at the same speed
+  movers() { return this.having('movesWithKeys').filter((i) => this.working(i, 'movesWithKeys') && this.isEffectivelyVisible(i)); }
+  // the arrows a phone or tablet shows for them: { across, upDown, keys }, or null for none
+  touchArrows() {
+    const rules = this.movers().map((i) => this.ruleOf(i, 'movesWithKeys')).filter((b) => b.touchArrows);
+    if (!rules.length) return null;
+    return { across: rules.some((b) => b.directions !== 'upDown'), upDown: rules.some((b) => b.directions !== 'across'), keys: rules.every((b) => b.keys === 'wasd') ? 'wasd' : 'arrows' };
+  }
+  #moveWithKeys(ms) {
+    if (!this.keysDown.size) return;
+    for (const inst of this.movers()) {
+      if (this.dragging?.id === inst.id) continue;
+      const { keys, directions, speed } = this.working(inst, 'movesWithKeys');
+      const held = (arrow, letter) => Number((keys !== 'wasd' && this.keysDown.has(arrow)) || (keys !== 'arrows' && this.keysDown.has(letter)));
+      const dx = directions === 'upDown' ? 0 : held('ArrowRight', 'D') - held('ArrowLeft', 'A');
+      const dy = directions === 'across' ? 0 : held('ArrowDown', 'S') - held('ArrowUp', 'W');
+      if (!dx && !dy) continue;
+      const far = (speed * ms) / 1000 / Math.hypot(dx, dy), { x, y } = inst.props;
+      // whole pixels are what's kept, so what's left over goes into the next step, unless something else moved it
+      const from = (at, now) => (inst.exact && Math.round(inst.exact[at]) === now ? inst.exact[at] : now);
+      inst.exact = { x: from('x', x) + dx * far, y: from('y', y) + dy * far };
+      this.setProp(inst, 'x', Math.round(inst.exact.x));
+      this.setProp(inst, 'y', Math.round(inst.exact.y));
+    }
+  }
+
+  // Stays inside: the edges of the screen or of the first copy of the object it names. One that's too big keeps its top left corner in.
+  #keepInside(inst) {
+    const rule = this.working(inst, 'staysInside');
+    if (!rule) return;
+    const parent = this.byId.get(inst.props.parent), box = rule.within && this.instancesOf(rule.within).find((i) => i !== inst);
+    if (parent && (parent.props.layout || (parent.kind === 'tabs' ? 'free' : 'column')) !== 'free') return; // its row or column places it
+    const room = box ? { ...(box === parent ? { x: 0, y: 0 } : this.placeOf(box)), w: box.props.w, h: box.props.h } : { x: 0, y: 0, ...this.size };
+    const from = parent && box !== parent ? this.placeOf(parent) : { x: 0, y: 0 };
+    for (const [at, length] of [['x', 'w'], ['y', 'h']]) {
+      const least = room[at] - from[at], most = Math.max(least, least + room[length] - inst.props[length]);
+      super.setProp(inst, at, Math.max(least, Math.min(most, inst.props[at])));
+    }
+  }
+  // the screen as it's played, in the app's own pixels
+  get size() { const { w, h } = playSize(this.project, this.screen, sizeOf(this.project, this.screen)); return { w, h }; }
+
   // ---------- dragging (the Draggable behaviour, core/behaviours.js, and the blocks that go with it) ----------
   // The stage finds what's under the pointer, as only it knows where things are drawn; what a drag does is all here.
   // A drag: pickUp, dragTo as it moves, then letGo, or cancelDrag to put it back. A tap or the keyboard does the same
@@ -203,15 +330,11 @@ export class Runtime extends EventRuntime {
   dragMode(inst) {
     if (inst.props.disabled) return null;
     if (this.dragRule(inst)) return 'move';
-    if (behaviourOf(this.objects.get(inst.object)?.def, 'draggable')) return null; // an event turned it off
+    if (this.ruleOf(inst, 'draggable')) return null; // an event turned it off
     this.dragHeard ||= this.#hearsDrag();
     return this.dragHeard.has(inst.object) ? 'tell' : null;
   }
-  dragRule(inst) { return inst.props['Draggable.enabled'] === false ? null : behaviourOf(this.objects.get(inst.object)?.def, 'draggable'); }
-  setDraggable(inst, on) {
-    if (!behaviourOf(this.objects.get(inst.object)?.def, 'draggable')) throw new ExprError(`${inst.object} doesn't have the Draggable behaviour. Add it in the Design tab.`);
-    this.setProp(inst, 'Draggable.enabled', on);
-  }
+  dragRule(inst) { return this.working(inst, 'draggable'); }
   // the objects with a "dragged" or "dropped" event; a group stands for its members
   #hearsDrag() {
     const out = new Set();
@@ -320,7 +443,12 @@ export class Runtime extends EventRuntime {
   // ---------- input from the stage ----------
   // A control an event turned off ignores the user. Letting go still counts, so a note or a move that began can end.
   isOff(instanceId) { return !!this.byId.get(instanceId)?.props.disabled; }
-  click(id) { if (!this.isOff(id)) super.click(id); }
+  click(id) {
+    if (this.isOff(id)) return;
+    const inst = this.byId.get(id);
+    if (inst && this.working(inst, 'oneChosen')) this.choose(inst); // first, so its clicked event sees the new choice
+    super.click(id);
+  }
   press(id) { if (!this.isOff(id)) super.press(id); }
   submit(id) { if (!this.isOff(id)) super.submit(id); }
   typeInto(id, text) { if (!this.isOff(id)) super.typeInto(id, text); }

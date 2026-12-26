@@ -272,7 +272,7 @@ Expressions: `&` joins text, `+ - * /` for numbers, `Name.property`, helpers lik
 guided dialog writes the `if()` from fill-in blanks.
 
 ## Behaviours (2.20.0, 27 Dec 2026)
-A behaviour is a ready-made ability you attach to an object, as in Construct 3. Every copy has it. They're in Properties, from Level 3, and there's one so far.
+A behaviour is a ready-made ability you attach to an object, as in Construct 3. Every copy has it. They're in Properties, from Level 3.
 
 **Draggable** goes on a Box, Image, Text, Button or Container.
 
@@ -288,7 +288,24 @@ A behaviour is a ready-made ability you attach to an object, as in Construct 3. 
 - **Without dragging:** tap it, then tap where it goes. Or press Tab to reach it, Enter to pick it up, Tab to choose a place, Enter to drop and Escape to put it back. Arrow keys move it when it can go anywhere. A screen reader hears each step.
 - **Without the behaviour,** `Card dragged` runs while it's held, so `- Card.x = Pointer.x` moves it yourself. That way has no tapping or keyboard.
 
-**In the code:** `src/core/behaviours.js` describes each one, once. Properties, event text, the AI's instructions and the levels all read that. `src/core/runtime.js` (dragging) says what a drag does, with no screen needed. `src/ui/stage-drag.js` is the pointer, taps and keys. To add a behaviour, start in `behaviours.js`; `tests/behaviours.test.js` checks that it's complete.
+### The shortcuts (2.21.0)
+Events can already do these four, so they save writing them. **Show the events** opens each one up.
+
+| Behaviour | Goes on | Settings | Its values and blocks |
+|---|---|---|---|
+| **Counts down** (`CountsDown`) | Text, Box, Button | `from` (seconds), `autoStart`, `show` (the number, as its text) | `Timer.CountsDown.secondsRemaining`, to read or set, and `## Timer.CountsDown finished` |
+| **One chosen** (`OneChosen`) | Button, Box, Text, Image | `among` (its own copies, or a group), `firstChosen` | `Answer.OneChosen.chosen`, to check or set |
+| **Moves with keys** (`MovesWithKeys`) | Box, Image, Text, Button, Container | `keys`, `directions`, `speed` (pixels a second), `touchArrows` | |
+| **Stays inside** (`StaysInside`) | Box, Image, Text, Button, Container | `within` (the screen, or an object) | |
+
+- **Each has `enabled`,** as Draggable does. For Counts down, `false` stops the time and `true` lets it go on.
+- **Counts down finishes once,** whether the time runs out or an event takes the last of it. Set its seconds to count again.
+- **One chosen** marks the choice with an outline and a tick, not only a colour. It's chosen before its `clicked` event runs. `### Answer.OneChosen.chosen == true` picks the chosen one, so `Answer.text` is its words.
+- **Moves with keys** shows arrows to press on a phone or tablet, over the bottom of the app. They press the real keys, so your own key events hear them too.
+- **Stays inside** works however the object moves: keys, dragging or events. A row or column places its own things, so neither of these moves them.
+- **Show the events** shows events that do the same job, to read or copy. The behaviour stays. Draggable has no such button, as tapping and the keyboard can't be done with events.
+
+**In the code:** `src/core/behaviour-events.js` writes each shortcut's events, and `src/ui/stage-behaviours.js` draws the mark and the arrows. `src/core/behaviours.js` describes each one, once. Properties, event text, the AI's instructions and the levels all read that. `src/core/runtime.js` (dragging) says what a drag does, with no screen needed. `src/ui/stage-drag.js` is the pointer, taps and keys. To add a behaviour, start in `behaviours.js`; `tests/behaviours.test.js` checks that it's complete.
 
 ## Event text ("events v3", 26 Dec 2026; read back from 2.4.0)
 
@@ -933,6 +950,8 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.21.0 (27 Dec 2026):** four more behaviours, from Level 3: **Counts down**, **One chosen**, **Moves with keys** and **Stays inside**, and **Show the events**, which opens each one up. See *Behaviours* above. New blocks: `Timer.CountsDown finished`, `Timer.CountsDown.secondsRemaining = 10`, `Answer.OneChosen.chosen == true`, `Answer.OneChosen.chosen = false`, and `enabled` for each. Apps made before this don't change.
 
 **2.20.0 (27 Dec 2026):** **Behaviours**, ready-made abilities you attach to an object, starting with **Draggable** (from Level 3): see *Behaviours* above. It adds four blocks, `Card dragged`, `Card dropped`, `Card dropped on Bin` and `Card.Draggable.enabled = false`, and `Pointer.x` and `Pointer.y`. The blocks also work without the behaviour, so you can build your own dragging. In event text it's a line under the object: `- behaviour Draggable; dropOn: Bin; missed: "back"; lineUp: yes`. A test can say `Drag Card to Bin`.
 

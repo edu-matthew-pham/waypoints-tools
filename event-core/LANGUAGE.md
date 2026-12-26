@@ -27,7 +27,7 @@
 | **Loop** | A condition that runs the event once for each turn, such as `For each row in Songs` |
 | **Action** | One thing an event does, such as `Show menu` |
 | **Sub-event** | An event under another event. It's looked at only when the event above it runs, after that event's actions |
-| **Behaviour** | A ready-made ability you attach to an object, a class or a part. It can bring its own triggers for your events to use. Each tool has one so far: Draggable in App Builder, and Only one open in Site Builder |
+| **Behaviour** | A ready-made ability you attach to an object, a class or a part. It can bring its own triggers for your events to use. Examples are Draggable in App Builder, and Only one open in Site Builder |
 
 ```text
 ## save clicked          an event, and its trigger
@@ -169,6 +169,8 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **Its values sit under its name,** so two behaviours can use the same word: thing, behaviour, value.
 - **All its settings are written,** so nobody has to know what's usual to read it. One that has no use is left out: with `dropOn: anywhere`, nothing can miss.
 - **Only the behaviours App Builder has** can be written. A name, setting or object that doesn't exist is an error that says what there is.
+- **Its own trigger comes after its name too:** `## Timer.CountsDown finished`.
+- **A name for a value says what it counts:** `secondsRemaining`, not `left`, which could be a direction.
 - What each one does, its settings and its blocks are in one place, `app-builder/src/core/behaviours.js`.
 
 ## Behaviours on a class (Site Builder, from 0.65.0)
