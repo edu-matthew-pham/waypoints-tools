@@ -13,8 +13,10 @@ export default {
 - variable secs = 120
 - variable startSecs = 120
 - variable running = 0
-- variable scoreA = 0
-- variable scoreB = 0
+- variable scoreA = 0 (remembered)
+- variable scoreB = 0 (remembered)
+- variable nameA = "Team A" (remembered)
+- variable nameB = "Team B" (remembered)
 
 # Function ShowClock()
 - ClockText.text = "{floor(secs / 60)}:{if(secs % 60 < 10, "0{secs % 60}", "{secs % 60}")}"
@@ -82,6 +84,17 @@ export default {
 
 ## Screen starts
 - ShowClock()
+- TeamAName.text = nameA
+- TeamBName.text = nameB
+- ShowScores()
+
+## TeamAName.text != nameA
+- nameA = TeamAName.text
+- ShowScores()
+
+## TeamBName.text != nameB
+- nameB = TeamBName.text
+- ShowScores()
 
 ## StartBtn clicked
 ### running == 1
