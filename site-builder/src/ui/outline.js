@@ -14,6 +14,7 @@ import { isWebPicture } from '../core/pictures.js';
 import { icon, kindOf } from './icons.js';
 import { offers, shows } from '../core/levels.js';
 import { commit, hoverRow, justAdded, page, pick, pickedNode, say, state } from '../state.js';
+import { whenBadge } from './site-values.js';
 
 // Components and lists start folded, so a page reads as its big pieces first. `folds` holds what the student changed.
 const folds = new Map(), START_FOLDED = ['hero', 'section', 'cards', 'card', 'gallery', 'footer', 'list'];
@@ -145,7 +146,7 @@ export function renderOutline() {
       onclick: () => { pick(id); focusPicked(); } },
     n && kids?.length ? h('span', { class: 'twist', 'aria-hidden': 'true', onclick: (e) => { e.stopPropagation(); toggle(id); } }, h('span', { class: open ? 'open' : '' })) : h('span', { class: 'twist' }),
     n && (n.type === 'image' ? (() => { const src = pictureSrc(state.project, n.props.picture, state.webPictures); return src ? h('img', { class: 'thumb', alt: '', draggable: 'false', referrerpolicy: 'no-referrer', src }) : icon('image'); })() : icon(n.type)),
-    h('span', { class: 'what' }, name(n)), n ? words(n) : h('span', { class: 'snip' }), tag(n))];
+    h('span', { class: 'what' }, name(n)), n ? words(n) : h('span', { class: 'snip' }), whenBadge(n), tag(n))];
     if (open) for (const k of kids || []) out.push(...row(k, depth + 1));
     return out;
   };

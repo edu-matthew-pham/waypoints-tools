@@ -79,6 +79,8 @@ test('every example event line can be read, on a page with its app', () => {
 - event text: 3
 - style: Clean
 - colours: Ocean
+- value expert = false
+- value found = 0
 - css:
   .highlight { outline: 3px solid; }
   .about-mars { font-weight: bold; }

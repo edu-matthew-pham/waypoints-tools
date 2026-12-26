@@ -21,6 +21,7 @@ import { parseWebImageUrl } from './web-pictures.js';
 import { pageHtml } from './generate.js';
 import { tagsIn } from './check.js';
 import { analyzeCss } from './custom-css.js';
+import { NAME, parseWhen, readPlain, valueNamed } from './site-values.js';
 
 export { near };
 const low = (s) => s.trim().toLowerCase();
@@ -74,7 +75,7 @@ function siteLines(text, { allowApp = false } = {}) {
     for (let i = at; i < end; i++) {
       const words = from[i].words, css = cssHead.exec(words) || htmlHead.exec(words);
       if (css) { const next = cssBody(from.slice(0, end), i, css[1].length).end; last = next - 1; i = last; }
-      else if (/^\s*(#|[-*•+]\s|\d+[.)]\s|@(?:classes|inline-css|made-by|from):|\|)/.test(words)) last = i;
+      else if (/^\s*(#|[-*•+]\s|\d+[.)]\s|@(?:classes|inline-css|made-by|from|show when):|\|)/.test(words)) last = i;
     }
     if (!/^\s*#/.test(from[last].words)) end = last + 1;
   }
@@ -127,6 +128,16 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
     if (!full.trim() || /^\s*(-{3,}|\*{3,})\s*$/.test(full)) continue;
     const css = cssHead.exec(full);
     const meta = /^( *)@(classes|inline-css|made-by|from):\s*(.*)$/i.exec(full);
+    const when = /^( *)@show when:\s*(.*)$/i.exec(full);
+    if (when) {
+      const check = parseWhen(when[2]);
+      if (!lastOwner?.props || lastOwner.bad || when[1].length !== lastOwner.indent + 2) wrong('Put @show when two spaces inside its part, straight under it.');
+      else if (!check) wrong('Write what to check, such as @show when: Site.found >= 6');
+      else if (!valueNamed(raw, check.name)) wrong('There’s no site value called ' + check.name + '.' + meant(check.name, (raw.values || []).map((v) => v.name)) + ' Add it under # Site: - value ' + check.name + ' = false');
+      else if (typeof check.value !== typeof valueNamed(raw, check.name).start) wrong(check.name + ' starts as ' + JSON.stringify(valueNamed(raw, check.name).start) + ', so it can’t be compared with ' + JSON.stringify(check.value) + '.');
+      else lastOwner.props.showWhen = check;
+      continue;
+    }
     const typed = htmlHead.exec(full), row = /^( *)\|/.exec(full);
     const listItem = (css || typed) && stack.findLast(n => n.indent < (css || typed)[1].length)?.type === 'list';
     if (typed && /- html:/i.test(full) && !listItem && !typed[1]) { // a page typed by hand
@@ -223,6 +234,15 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
       const list = Object.entries(name === 'style' ? STYLES : COLOURS), found = list.find(([id, l]) => [id, low(l.label)].includes(low(value)));
       if (!found) { wrong(`There’s no ${name === 'style' ? 'style' : 'set of colours'} called ${value || 'that'}.${meant(value, list.map(([, l]) => l.label)) || ' ' + oneOf(list.map(([, l]) => l.label))}`); return 'bad'; }
       raw.look[name] = found[0]; return true;
+    }
+    const own = place === 'site' && /^value\s+(\S+)\s*=\s*(.+?)(\s*\(remembered\))?$/i.exec(what);
+    if (own) {
+      const start = readPlain(own[2]);
+      if (!NAME.test(own[1])) { wrong('A value’s name is one word: letters and numbers, starting with a letter.'); return 'bad'; }
+      if (start === undefined) { wrong('A value starts as true, false, a number or words in quotes: - value ' + own[1] + ' = "red"'); return 'bad'; }
+      if (valueNamed(raw, own[1])) { wrong('There’s already a value called ' + own[1] + '.'); return 'bad'; }
+      raw.values = [...(raw.values || []), { name: own[1], start, ...(own[3] ? { keep: true } : {}) }]; raw.valuesKey = base?.valuesKey;
+      return true;
     }
     if (place === 'site' && name === 'event text') {
       if (!/^v?\d+$/i.test(value)) { wrong(`This is the version of the rules for events: - event text: ${EVENT_TEXT_NUMBER}`); return 'bad'; }
