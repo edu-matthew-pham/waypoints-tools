@@ -3,7 +3,7 @@
 > A site remembers what its pages share. An app remembers what only it needs.
 
 ## Where it's up to
-**Step 1 is merged and live in 0.63.0.** Tested in Chromium. Still to try: real Safari, an iPad and a screen reader.
+**Step 1 is built in 0.63.0 and waiting for Matthew's go-ahead to merge.** Tested in Chromium. Still to try: real Safari, an iPad and a screen reader.
 
 **Decided (Matthew, 26 Dec 2026)**
 - The two builders can overlap here. The boundary was the cautious path until something justified it.
