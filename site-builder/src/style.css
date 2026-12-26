@@ -737,3 +737,33 @@ pre { margin: 0; flex: 1; min-height: 0; overflow: auto; padding: 6px 0; border-
 .as-whole b { width: 100%; flex: 1; border-radius: 0; }
 .as-whole i:last-child { display: none; }
 .as-sizes label > span { display: flex; gap: 10px; align-items: center; padding: 6px 8px; }
+
+/* ---- Site values ---- */
+.sv > summary { cursor: pointer; font-weight: 600; }
+.sv-row { padding: 8px 0; border-bottom: 1px solid var(--line, #d9dee6); }
+.sv-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0; }
+.sv-name { flex: 1; min-width: 6rem; width: auto !important; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.sv select, .sv-when .sv-line select, .sv-when .sv-line input { width: auto; flex: 1; min-width: 5rem; }
+.sv-start input, .sv-put select { padding: 5px 8px; border: 1px solid #c3cad6; border-radius: 6px; background: #fff; font: inherit; }
+.sv-start { display: inline-flex; align-items: center; gap: 6px; }
+.sv-start input, .sv-start select { width: 4.9rem !important; padding-left: 7px !important; padding-right: 2px !important; flex: none !important; min-width: 0 !important; }
+.sv-keep { display: inline-flex; align-items: center; gap: 5px; }
+.sv-x { padding: 2px 9px; }
+.sv-uses { padding: 0; border: 0; background: none; color: #1f5fd0; text-decoration: underline; cursor: pointer; font-size: .92em; }
+.sv-none { margin: 2px 0; }
+.sv-list { margin: 4px 0 0; padding-left: 1.1rem; font-size: .92em; }
+.sv-list button { padding: 0; border: 0; background: none; color: #1f5fd0; text-align: left; cursor: pointer; }
+.sv > [data-do=add-value] { margin-top: 10px; }
+.sv-when legend { font-weight: 600; }
+.sv-says { font-size: 1em; }
+.sv-put { margin: 6px 0; }
+.sv-badge { flex: none; max-width: 9.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 7px; border-radius: 9px; background: #fff1cc; color: #5c4300; font: 12px ui-monospace, Menlo, Consolas, monospace; }
+.sv-now { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; margin: 0 0 8px; padding: 6px 10px; border: 1px solid #d5c48c; border-radius: 8px; background: #fffaf0; color: #3b2f0b; font-size: 14px; }
+.sv-now { max-height: 5.6rem; overflow: auto; }
+.sv-now[hidden] { display: none; }
+.sv-chip { padding: 1px 8px; border: 1px solid #d9d2bd; border-radius: 9px; background: #fff; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
+.sv-chip.changed { border-color: #1b6b3a; background: #e8f6ec; }
+.sv-chip i { color: #6a5c30; font-style: italic; }
+.sv-gap { flex: 1; }
+.sv-now button { padding: 3px 9px; }
+.sv-row .sv-line select { padding-left: 6px; padding-right: 0; }

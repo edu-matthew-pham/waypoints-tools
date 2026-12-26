@@ -14,6 +14,7 @@ import { TYPES } from './types.js';
 import { PICTURES, isUpload, isWebPicture, uploadFile, webPictureUrl } from './pictures.js';
 import { fileFor, isShared } from './tree.js';
 import { EVENT_TEXT_NUMBER, eventsText } from './events-text.js';
+import { whenText, written } from './site-values.js';
 
 export const FORMS = {
   heading: { words: 'text', says: 'level', how: 'Heading 2, id prices: Our prices' },
@@ -53,7 +54,7 @@ export function cssLines(key, source, depth = 0) {
 const cell = (v) => String(v ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, '\\n').trim();
 const tableRow = (cells) => `| ${cells.map(cell).join(' | ')} |`;
 const pictureSays = (id) => (isUpload(id) ? uploadFile(id) : isWebPicture(id) ? webPictureUrl(id) : id);
-const KEPT = ['anchor', 'classes', 'inlineCss', 'component', 'creditBy', 'creditFrom', 'shared', 'text', 'headers', 'rows', 'fields', 'html'];
+const KEPT = ['anchor', 'classes', 'inlineCss', 'component', 'creditBy', 'creditFrom', 'shared', 'text', 'headers', 'rows', 'fields', 'html', 'showWhen'];
 
 // One part without what's inside it: its own line, then the lines that belong to it. `inside`: it's in another part
 export function partLines(node, project, depth = 0, inside = depth > 0) {
@@ -67,6 +68,7 @@ export function partLines(node, project, depth = 0, inside = depth > 0) {
   const made = props.component && project?.components?.find((c) => c.id === props.component);
   const meta = [
     ...(props.classes?.length ? [under + '@classes: ' + props.classes.join(' ')] : []),
+    ...(props.showWhen ? [`${under}@show when: ${whenText(props.showWhen)}`] : []),
     ...(props.creditBy ? [`${under}@made-by: ${oneLine(props.creditBy)}`] : []),
     ...(props.creditFrom ? [`${under}@from: ${oneLine(props.creditFrom)}`] : []),
     ...(typeof props.inlineCss === 'string' ? cssLines('@inline-css', props.inlineCss, depth + 1) : []),
@@ -88,6 +90,7 @@ export function siteTextLines(project) {
   const events = project.pages.map((p) => (p.events?.length ? eventsText(project, p) : [])), own = project.look.own || {};
   put([`# Site ${project.name}`, ...(events.some((e) => e.length) ? [`- event text: ${EVENT_TEXT_NUMBER}`] : []), `- style: ${STYLES[project.look.style].label}`, `- colours: ${COLOURS[project.look.colours].label}`]);
   for (const [said, name] of Object.entries(OWN_LOOK)) if (own[name]) put([`- ${said}: ${OWN_NAMES[name]?.[own[name]][0] ?? own[name]}`]);
+  for (const v of project.values || []) put([`- value ${v.name} = ${written(v.start)}${v.keep ? ' (remembered)' : ''}`]);
   if (typeof project.customCss === 'string') put(cssLines('- css', project.customCss));
   const shared = [project.navbar, project.footer].filter(Boolean);
   if (shared.length) { put(['', '# Every page']); shared.forEach((n) => parts(n, null, 0)); }

@@ -13,6 +13,8 @@ import { analyzeCss } from '../core/custom-css.js';
 import { commit, page, state, setView, inLesson, undo, undoRestoresPart } from '../state.js';
 import { renderPreview, onBehaviourResult, focusActionButton, pickBehaviourTarget } from './preview.js';
 import { expandCss } from './css-editor.js';
+import { isSiteAction } from '../core/site-values.js';
+import { siteActionChoices, siteActionFields } from './site-values.js';
 
 const button = (text, onclick, attrs={}) => h('button',{type:'button',onclick,...attrs},text);
 const hasRows = () => state.project.pages.some(p=>p.events?.length);
@@ -196,8 +198,8 @@ function openEditor(row,index=-1) {
       h('h3',{},'Actions in order'),
       h('div',{class:'behaviour-order'},...draft.actions.map((act,i)=>button((i+1)+'. '+actionWords(act),()=>{active=i;draw();},{'aria-pressed':String(i===active)}))),
       a?h('div',{class:'behaviour-edit-action'},
-        chooseField('Action',a.type==='changeClass'?a.operation:a.type,[...(draft.when==='button'?[['disclosure',say('toggle',{target:'a section'})]]:[]),['Classes',[...OPERATIONS,['classStyle','Set class style'],...(state.set>=EVERYTHING||a.operation==='clear'?[['clear','Clear classes']]:[])]],...(sendTo(draft).length||a.type==='send'?[['send','Send to an app']]:[])],changeType),
-        a.type==='send'?sendFields(a,draft,chooseField,inputField,draw):isMatch(a)?matchFields(a,valuesFor(draft,groupsHere),groupsHere,targetChoices('changeClass'),chooseField,inputField,draw,cssHints,look):
+        chooseField('Action',a.type==='changeClass'?a.operation:a.type,[...(draft.when==='button'?[['disclosure',say('toggle',{target:'a section'})]]:[]),['Classes',[...OPERATIONS,['classStyle','Set class style'],...(state.set>=EVERYTHING||a.operation==='clear'?[['clear','Clear classes']]:[])]],...siteActionChoices(),...(sendTo(draft).length||a.type==='send'?[['send','Send to an app']]:[])],changeType),
+        isSiteAction(a)?siteActionFields(a,chooseField,draw,refreshNote):a.type==='send'?sendFields(a,draft,chooseField,inputField,draw):isMatch(a)?matchFields(a,valuesFor(draft,groupsHere),groupsHere,targetChoices('changeClass'),chooseField,inputField,draw,cssHints,look):
         a.type==='classStyle'?styleFields(a,draft,valuesFor(draft,groupsHere),chooseField,inputField,draw,look,cssHints):
         a.operation==='clear'?clearFields(a,h('div',{},
           chooseField('Target kind',a.target.kind,[['class','All parts with a class'],['part','One part']],v=>{a.target={kind:v,value:''};draw();}),

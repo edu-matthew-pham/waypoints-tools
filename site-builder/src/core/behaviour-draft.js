@@ -6,6 +6,7 @@ import { tagsIn } from './check.js';
 import { isMatch, stateClasses } from './behaviour-messages.js';
 import { fitsStyle, linkedCss } from './class-style.js';
 import { CLASS_TOKEN } from './tree.js';
+import { isSiteAction } from './site-values.js';
 
 // Typed class names, tidied. Toggle and Match take one; Add and Remove can take several
 const spaced = v => String(v || '').trim().split(/\s+/).join(' ');
@@ -63,7 +64,7 @@ export function prepareEvent(project, pageId, draft) {
   if (byButton && draft.button === 'new') {
     const label = draft.label.trim();
     if (!label || label.length > 200) throw new Error('Give the Action button a label (up to 200 characters).');
-    const first = draft.actions[0], target = first.type==='send'||isMatch(first)?null:first.type === 'classStyle' ? classGroups(page).get(first.target.value)?.[0] :first.type === 'disclosure' ? node(first.target) :
+    const first = draft.actions[0], target = isSiteAction(first)||first.type==='send'||isMatch(first)?null:first.type === 'classStyle' ? classGroups(page).get(first.target.value)?.[0] :first.type === 'disclosure' ? node(first.target) :
       first.target.kind === 'part' ? node(first.target.value) : classGroups(page).get(first.target.value)?.[0];
     const top = target && page.children.find(n => n.id === target.id || parts.find(p=>p.node.id===target.id)?.ancestors.includes(n.id));
     let index = top ? page.children.indexOf(top) : page.children.length;
@@ -77,6 +78,7 @@ export function prepareEvent(project, pageId, draft) {
   if(button)anchor(button);
   if(draft.when==='any'&&!draft.any)throw new Error('Pick the class your buttons have.');
   const actions = draft.actions.map(a => {
+    if(isSiteAction(a))return a;
     if(a.type==='classStyle')return checkStyle(a);
     if(a.type==='send'){
       if(!a.target||!a.message)throw new Error('Pick the app and the param to send.');

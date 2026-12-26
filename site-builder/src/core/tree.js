@@ -4,6 +4,7 @@
 //   { tool: 'site-builder', version: 4, name, look, navbar?, footer?, pages: [{ id, name, file, title, children: [node] }] }
 //   navbar, footer: nodes that are the same on every built page (see shared.js). A page with menu: false isn't in the navbar.
 //   A page the student writes by hand has its HTML too: { …, html: '<h1>…' }, and no children.
+//   values, valuesKey: what every page shares (site-values.js).
 //   node: { id, type, props, children? }     (children only on types that hold something)
 import { readPageEvents, eventReferences } from './behaviour.js';
 import { RICH, asTyped } from './markdown.js';
@@ -16,7 +17,8 @@ import { COMPONENT_TYPES, readComponentLook } from './components.js';
 import { APP_DEVICES, APP_SLUG_RE, appSize } from './apps.js';
 
 import { cleanMessages } from "../../../shared/app-messages.js";
-export const VERSION = 20; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page Behaviour; 16: messages with an app; 17: class looks; 18: an app's fitted shape; 19: an app's size on the page; 20: full screen. Older files still open.
+import { readKey, readShowWhen, readValues } from './site-values.js';
+export const VERSION = 21; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page Behaviour; 16: messages with an app; 17: class looks; 18: an app's fitted shape; 19: an app's size on the page; 20: full screen; 21: site values and Show when. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -317,6 +319,7 @@ function readCustomStyle(raw, props) {
   if (typeof raw?.inlineCss === 'string') props.inlineCss = raw.inlineCss.replace(/\r\n?/g, '\n');
   const classes = readClasses(raw?.classes);
   if (classes.length) props.classes = classes;
+  const when = readShowWhen(raw?.showWhen); if (when) props.showWhen = when;
 }
 const FORM_KINDS = new Set(['text', 'email', 'long']);
 function cleanTableProps(raw, props) {
@@ -443,7 +446,7 @@ export function readProject(data) {
   const file = (p, i) => { const f = !i ? 'index.html' : /^[a-z0-9]+(-[a-z0-9]+)*\.html$/.test(p?.file) && p.file !== 'index.html' && !files.some((x) => x.file === p.file) ? p.file : fileFor(files, text(p?.name, '')); files.push({ file: f }); return f; };
   const text = (v, or) => (typeof v === 'string' ? v : or);
   const own = (list) => nodes(list, 'page', new Set()).filter((n) => !isShared(n)), one = (n, type) => { const [x] = n?.type === type ? nodes([n], 'page', new Set()) : []; return x && isShared(x) ? x : null; };
-  return linkShared({ tool: 'site-builder', version: VERSION, ...(typeof data.customCss === 'string' ? { customCss: data.customCss.replace(/\r\n?/g, '\n') } : {}), name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'), uploads, sounds, components, apps,
+  return linkShared({ tool: 'site-builder', version: VERSION, ...(typeof data.customCss === 'string' ? { customCss: data.customCss.replace(/\r\n?/g, '\n') } : {}), name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'), uploads, sounds, components, apps, ...(data.values?.length ? { values: readValues(data.values), valuesKey: readKey(data.valuesKey) || uid() } : {}),
     pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: file(p, i), title: text(p?.title, 'My site'), ...(p?.menu === false ? { menu: false } : {}),
       ...(p?.events !== undefined ? { events: readPageEvents(p.events) } : {}),
       ...(typeof p?.customCss === 'string' ? { customCss: p.customCss.replace(/\r\n?/g, '\n') } : {}),

@@ -8,6 +8,8 @@ import { partName } from '../core/behaviour-draft.js';
 import { isMatch, appById, talkingApps, stateClasses, addedClasses } from '../core/behaviour-messages.js';
 import { changeable, fitsStyle, startValue } from '../core/class-style.js';
 import { cssNow, lookOf } from './look-table.js';
+import { isSiteAction, siteActionText } from '../core/site-values.js';
+import { siteActionCard, startSiteAction } from './site-values.js';
 
 const here = () => talkingApps(state.project, page());
 const appName = (id, saved) => appById(state.project, page(), id)?.name || saved || 'Missing app';
@@ -15,14 +17,15 @@ const list = (items) => items.map(([value, t]) => `${value} is ${t.kind === 'cla
 
 export const triggerSays = (row) => { const c = row.conds[0]; return c.type === 'pressedAny' ? say('clicked', { target: `Any button with class ${c.target}` }) : c.type === 'appSends' ? say('sends', { target: appName(c.target, c.name), param: c.message }) : ''; };
 // In the window, each action is a few words. A screen reader hears the details as well, in the list of events
-export const actionSays = (a) => (a.type === 'send' ? (a.target ? `Send to ${appName(a.target, a.name)}` : 'Send to an app') : isMatch(a) ? say('match', { target: `class ${a.stateClass || '…'}` })
+export const actionSays = (a) => (isSiteAction(a) ? siteActionText(a) : a.type === 'send' ? (a.target ? `Send to ${appName(a.target, a.name)}` : 'Send to an app') : isMatch(a) ? say('match', { target: `class ${a.stateClass || '…'}` })
   : a.type === 'classStyle' ? say('setStyle', { target: `class ${a.target.value || '…'} ${a.property}` }) : '');
 const styleSays = (a, row) => (a.choices ? a.choices.map(([v, css]) => `${v} is ${css}`).join(', ') : a.value ?? ownValue(row));
 const ownValue = (row) => (row?.conds[0].type === 'appSends' ? 'what the app sent' : 'the button’s words');
-export const actionFull = (a, row) => (a.type === 'send' ? `${actionSays(a)}, param ${a.message}, value ${a.value ?? ownValue(row)}` : isMatch(a) ? `${actionSays(a)}: ${list(a.choices)}, any other value is nothing` : a.type === 'classStyle' ? `${actionSays(a)}, ${styleSays(a, row)}` : '');
+export const actionFull = (a, row) => (isSiteAction(a) ? siteActionText(a) : a.type === 'send' ? `${actionSays(a)}, param ${a.message}, value ${a.value ?? ownValue(row)}` : isMatch(a) ? `${actionSays(a)}: ${list(a.choices)}, any other value is nothing` : a.type === 'classStyle' ? `${actionSays(a)}, ${styleSays(a, row)}` : '');
 // Each is named by what it does. A part can have several classes, and these change only the one they name
 export const OPERATIONS = [['add', 'Add class'], ['remove', 'Remove class'], ['toggle', 'Toggle class'], ['match', 'Match class']];
 export const startAction = (type) => {
+  if (type === 'siteValue' || type === 'resetSite') return startSiteAction(type);
   if (type === 'send') return { type, target: '', message: '' };
   if (type === 'classStyle') {
     const name = (page().events || []).flatMap((r) => r.actions).flatMap(stateClasses)[0] || '';
@@ -102,6 +105,7 @@ const partWords = (id, saved) => { const n = [...walk(page())].find((f) => f.nod
 const targetWords = (t, saved) => (t.kind === 'class' ? ['class ', code(t.value)] : [partWords(t.value, saved)]);
 export const showTrigger = (row) => { const c = row.conds[0]; return c.type === 'appSends' ? card([['when', `${appName(c.target, c.name)} sends`], ['param', code(c.message)]]) : c.type === 'pressedAny' ? card([['when', 'Any button is clicked'], ['class', code(c.target)]]) : ''; };
 export const showAction = (a, row) => {
+  if (isSiteAction(a)) return card(siteActionCard(a));
   if (a.type === 'send') return card([['action', 'Send'], ['target', appName(a.target, a.name)], ['param', code(a.message)], ['value', a.value === undefined ? ownValue(row) : code(a.value)]]);
   if (isMatch(a)) return card([['action', 'Match class ', code(a.stateClass)], ['', 'to the value'], ['look', lookOf(a.stateClass)], ['target', h('span', { class: 'act-choices' }, ...a.choices.flatMap(([v, t]) => [h('span', {}, 'if ', h('b', {}, v)), h('span', {}, ...targetWords(t))]), h('span', { class: 'act-else' }, 'any other value: nothing'))]]);
   if (a.type === 'disclosure') return card([['action', 'Show or hide'], ['target', partWords(a.target, a.name)]]);

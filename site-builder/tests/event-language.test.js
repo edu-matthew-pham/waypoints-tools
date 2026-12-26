@@ -33,7 +33,7 @@ test('Behaviour’s words are the dictionary’s, and every line is one of the s
   for (const e of Object.values(conditions)) assert.ok(shapeOf('cond', e), e.text);
   const p = (name, type = 'object') => ({ name, type });
   const params = [p('target'), p('classes'), p('message', 'message'), p('value', 'value'), p('choices', 'choices')];
-  for (const e of [...Object.values(actions).filter((a) => a.text), ...Object.values(actions.changeClass.words)]) assert.ok(shapeOf('act', { text: e.text, params }), e.text);
+  for (const e of [...Object.values(actions).filter((a) => a.text), ...Object.values(actions.changeClass.words), ...Object.values(actions.siteValue.words)]) assert.ok(shapeOf('act', { text: e.text, params }), e.text);
 });
 
 test('the same Send from either tool has the same slots', () => {

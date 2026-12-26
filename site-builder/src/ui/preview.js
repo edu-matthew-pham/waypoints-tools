@@ -5,6 +5,7 @@ import { runPageBehaviour } from '../behaviour-runtime.js';
 import { bindFullScreen } from '../full-screen.js';
 import { h, onDoubleTap } from './dom.js';
 import { isWritten, linesToText, pageHtml, sentence, siteCss } from '../core/generate.js';
+import { valueWords } from '../core/site-values.js';
 import { pictureNamed } from '../core/pictures.js';
 import { webImageAllowed, webImgCsp } from '../core/web-pictures.js';
 import { soundNamed } from '../core/sounds.js';
@@ -22,6 +23,7 @@ import { kindOf } from './icons.js';
 import { startWriting } from './write.js';
 import { drawForms, formLayer, labelAt } from './try-form.js';
 import { focusPreview, pageTabs, renderTabs } from './pages.js';
+import { mountValues, runValues } from './site-values.js';
 export { focusPreview } from './pages.js';
 import { commit, goToPage, justAdded, onAdded, onHoverRow, openSettings, page, pick, say, setView, state, undo } from '../state.js';
 
@@ -99,7 +101,7 @@ export function mountPreview(area, { onExample }) {
   widths = h('div', { class: 'views widths', role: 'group', 'aria-label': 'Width' }, Object.entries(WIDTHS).map(([id, [text]]) => h('button', { 'data-width': id, 'aria-pressed': String(id === 'full'), onclick: () => setWidth(id) }, text)));
   const look = h('button', { 'data-do': 'look', title: 'Style and colours for the whole site', onclick: () => { openSettings('site'); const now = document.querySelector('.props .css-fold summary') || document.querySelector('.props [name=style]:checked'); now?.focus({ preventScroll: true }); now?.closest('fieldset,details')?.scrollIntoView({block:'start'}); } }, 'Style');
   howTo = h('span', { class: 'hint' });
-  area.append(pageTabs(), h('div', { class: 'viewbar' }, toggle, boxesToggle, look, widths, howTo), scroller);
+  area.append(pageTabs(), h('div', { class: 'viewbar' }, toggle, boxesToggle, look, widths, howTo), mountValues(), scroller);
   dragFrom(cover, (e) => {
     if (targetPicker || using() || e.target.closest('.plus, ' + OURS)) return null;
     closeMenu();
@@ -189,6 +191,7 @@ export function renderPreview() {
   styles[2].textContent += ' .app-part-wide .app-frame { max-height: calc(var(--window) - 6rem); } .app-part-whole .app-frame { height: calc(var(--window) - 7rem); } .app-part-keep .app-frame { max-height: calc(var(--window) * .6); }';
   // The frame is as tall as the page and the builder scrolls it, so “the window” is the part of it that shows
   styles[2].textContent += ' .fills-screen { inset: var(--scrolled, 0px) 0 auto !important; height: var(--window) !important; } .fills-screen .app-frame { max-height: calc(var(--window) * .6); }';
+  styles[2].textContent += ' [data-off] { display: none !important; }';
   if (outlinesOn() && !using()) styles[2].textContent += '.text-section:has(> .full-screen-button:only-child), .hero:empty, .text-section:empty, .card-row:empty, .card:empty, .gallery:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }';
   // something with no words would vanish, so it says what it is (here only, too)
   if (!using()) styles[2].textContent += Object.entries({ 'h1:empty, h2:empty, h3': 'heading', p: 'paragraph', li: 'list item', a: 'link', '.custom-html': 'custom HTML' }).map(([sel, what]) => `${sel}:empty { min-height: 1.6em; } :is(${sel}:empty)::before { content: "Empty ${what}"; opacity: .5; }`).join(' ');
@@ -204,6 +207,7 @@ export function renderPreview() {
     if (n.children) match(n.type === 'details' || el.firstElementChild?.matches('.can-fill > .full-screen-button') ? [...el.children].slice(1) : el.children, n.children);
   });
   match(doc.body.children, page().children);
+  runValues(doc, ['preview', 'behaviour'].includes(state.view) && !targetPicker, fit); // before the events, which change them
   if (!using()) {
     for (const { node } of walk(page())) if (node.type === 'actionButton') {
       const el = byId.get(node.id); if (el) {el.hidden = false;el.disabled=false;}
@@ -545,7 +549,7 @@ function endEdit(cancel, goingOn = false) {
 // The sentence being typed shows its symbols; everything else on the page shows how it will look
 function drawWords(id, symbols) {
   const el = byId.get(id), n = el && find(page(), id)?.node;
-  if (n && RICH.includes(n.type)) if (symbols) el.textContent = n.props.text; else el.innerHTML = sentence(n.props.text);
+  if (n && RICH.includes(n.type)) if (symbols) el.textContent = n.props.text; else el.innerHTML = valueWords(sentence(n.props.text), state.project);
 }
 function placeEditor() {
   if (!edit) return;
