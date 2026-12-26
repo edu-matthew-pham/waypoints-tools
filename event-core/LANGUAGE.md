@@ -36,7 +36,7 @@
 - Show menu              its action
 ```
 
-- **Say "condition", not "check".** "Plain condition" is only for a rule that leaves out triggers and loops, such as where `not` can go. App Builder's messages follow this from 2.19.6.
+- **Say "condition", not "check".** "Plain condition" is only for a rule that leaves out triggers and loops, such as where `not` can go. App Builder's messages follow this from 2.19.8.
 - **`Every 2 seconds` and `After 2 seconds` are triggers here,** as the time coming round is what happens. So neither can share an event with `save clicked`. `After` is the only trigger that can go in a sub-event.
 - **`Every tick` is a plain condition that's always true.** `Once while` isn't a condition in the text: it goes in front, and changes how the conditions run. App Builder's screen calls it `Trigger once while true`, which is Construct's name, but it isn't a trigger.
 - **App Builder's events** can have all of these except behaviours.

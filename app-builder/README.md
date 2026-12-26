@@ -494,7 +494,7 @@ that uses an object a calling screen doesn't have.
 
 It starts as a plain list of actions. Small buttons on the function's name line open up more when a student needs it:
 
-- **+ Condition** (called + Check until 2.19.6): conditions, sub-events and Otherwise inside the function (it becomes a small event sheet, and stays one).
+- **+ Condition** (called + Check until 2.19.8): conditions, sub-events and Otherwise inside the function (it becomes a small event sheet, and stays one).
 - **+ Give back a value**: adds **Set return value**, so the function can be used as a value: `Total(price, qty)`.
   Return ends the function there, as `return` does in code (2.2.0, 14 Dec 2026): nothing after it runs, not the rest
   of its event, its sub-events, the events below or the rest of a loop. Put it last when everything should run first;
@@ -915,7 +915,9 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
-**2.19.6 (27 Dec 2026):** words only. App Builder says *condition* where it said *check*, as Construct does: in messages about event text, the Map's counts, the AI instructions, the guide, and a function's **+ Condition** button (it was **+ Check**). The terms are at the top of `event-core/LANGUAGE.md`.
+**2.19.8 (27 Dec 2026):** words only. App Builder says *condition* where it said *check*, as Construct does: in messages about event text, the Map's counts, the AI instructions, the guide, and a function's **+ Condition** button (it was **+ Check**). The terms are at the top of `event-core/LANGUAGE.md`.
+
+**2.19.7 (27 Dec 2026):** fixed: on a lesson page (`?lock=1`), **Options → Extensions** was missing, so students couldn't do the steps in four App features lessons that turn one on. It now shows at Level 4. Online data isn't offered there. Guided tutorials beside App Builder already had it.
 
 **2.19.5 (27 Dec 2026):** words only. Site Builder's Behaviour tab is now called Events, so the AI instructions for web page messages say *Site Builder’s Events tab*, and the app spec's heading is *Screens, Components & Events (Event Text)*.
 
