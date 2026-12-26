@@ -5,7 +5,7 @@
 ## Where it's up to
 **26 Dec 2026: release 1, the same words, is merged and live** (App Builder 2.16.0, Site Builder 0.57.0, [PR 11](https://github.com/edu-matthew-pham/waypoints-tools/pull/11)). The rules are in [event-core/LANGUAGE.md](../../event-core/LANGUAGE.md).
 [`After` under an event](events-text/after.md) is merged and live too (App Builder 2.17.0, [PR 12](https://github.com/edu-matthew-pham/waypoints-tools/pull/12)).
-**Release 2, the text form, is built** as Site Builder 0.58.0, on Matthew's go-ahead, and it holds a whole site: [the Text tab](#the-text-tab). **Waiting for Matthew:** a try, and a yes to merge it.
+**Release 2, the text form, is merged and live** too, and it holds a whole site: [the Text tab](#the-text-tab) (Site Builder 0.58.0, App Builder 2.17.1, [PR 13](https://github.com/edu-matthew-pham/waypoints-tools/pull/13)). **Still to try:** a real iPad or phone, a very large site, and a real AI reply.
 **Everything discussed, and where it stands,** is in [the list below](#the-whole-list). Release 3 isn't approved.
 **Left out of release 1:** types for params and variables. They change both tools' saved formats, so they're suggested as a release of their own. A param written as `(number)` still reads, with a note that the type isn't kept.
 
@@ -37,7 +37,7 @@ Everything else below is *suggested*.
 | **Ideas from Nordcraft:** a value that keeps itself up to date, and warnings about variables and events nothing uses | *Suggested.* The first needs a plan of its own | [nordcraft.md](events-text/nordcraft.md) |
 | **`Play note 60 for 1` becomes `Play note 60 for 1 seconds`** | *Suggested,* for a later release. The old line would still read | Here |
 | **Types for params and variables:** number, text, true/false, list | The four words are **agreed**. Building it is *suggested* as its own release, as it changes both saved formats | [LANGUAGE.md](../../event-core/LANGUAGE.md#how-its-written) |
-| **Release 2: Site Builder's events as text** | **Agreed** and built as Site Builder 0.58.0. Merging needs his yes | [The Text tab](#the-text-tab) |
+| **Release 2: Site Builder's events as text** | **Agreed.** Merged and live, Site Builder 0.58.0 | [The Text tab](#the-text-tab) |
 | **The design of a site as text too,** to see, copy and edit | **Agreed** and built with release 2 | The same |
 | **A site's apps in its text,** in App Builder's own text | **Agreed** and built with release 2 | The same |
 | **Pictures:** download them with the text, and list the ones a text needs, by name or description | Matthew's idea, 26 Dec. Built with release 2 | The same |
@@ -398,7 +398,8 @@ Behaviour's own checks run after that, on the page and the app together. **Make 
 ## The Text tab
 **Built on 26 Dec 2026** as Site Builder 0.58.0. Beside Outline and Code, at **Everything**, and never in a lesson or on a locked link.
 
-- **It holds the whole site:** the look, every page, every kind of part, the CSS and the events. *Tested:* 12,000 made-up sites, the templates and the saved sites in this repo came back exactly the same.
+- **It holds the whole site:** the look, every page, every kind of part, the CSS and the events. *Tested:* made-up sites, the templates, the saved sites in this repo and every App Builder template as a site's app come back the same.
+- **Tested with luck, every time** (`tests/text-luck.test.js`, with `tests/made-up.js`): 300 made-up sites with events, about 2,400 texts with slips in them, and about 500 app texts with slips. Each slip has to end in a clear message, or a site that comes back whole. A failure gives a number, which makes the same one again.
 - **Change the text and the page follows,** at a pause in typing. If a line can't be read, it's listed with its number, and the page stays as it was. Undo takes a change back.
 - **Parts keep their hidden ids,** so events, Undo and what's picked still work. It matches the new text with the open site (`core/site-text-keep.js`).
 - **With its apps** adds each app after the site, as a `# App` part in App Builder's own text. It can be changed there too, and a `# App` the site doesn't have joins it.

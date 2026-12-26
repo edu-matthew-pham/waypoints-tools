@@ -18,7 +18,10 @@ export const EVENT_TEXT_NUMBER = 3; // the version of LANGUAGE.md's rules, as in
 const { conditions, actions } = SITE_CATALOG, words = actions.changeClass.words;
 
 // Is this heading an event, and not a page or something else? So "page-turner sends param x" is never read as a page
-export const isEventHead = (head) => /^\S.*\s(clicked|pressed)$/i.test(head.trim()) || /^\S+\s+sends\s+(param\s+)?\S+$/i.test(head.trim());
+const isEventHead = (head) => /^\S.*\s(clicked|pressed)$/i.test(head.trim()) || /^\S+\s+sends\s+(param\s+)?\S+$/i.test(head.trim());
+
+// "# Page Get clicked" is a page called Get clicked: one #, and a name. An event has two
+export const isEventLine = (line) => /^\s*#/.test(line) && !/^\s*#\s*(site|every page|page)[\s:]/i.test(line) && isEventHead(line.replace(/^\s*#+\s*/, ''));
 
 // ---- Writing ----
 const fill = (template, slots) => template.replace(/\{(\w+)\}/g, (m, name) => slots[name]);
@@ -129,6 +132,7 @@ export function readEvents(project, page, rows) {
     return found || oops(`${a.node.props.app} doesn’t ${what} param ${name}.${meant(name, list) || (list.length ? ` It ${what}s: ${list.join(', ')}.` : '')}`);
   };
   const target = (s) => { const c = CLASS.exec(s); return c ? { kind: 'class', value: group(c[1]) } : { kind: 'part', value: part(s).id }; };
+  const plain = (name) => (CLASS_TOKEN.test(name) ? name : oops(`${name} isn’t a class name. Use letters, numbers and dashes, such as chosen.`));
   const named = (t) => ({ name: (t.kind === 'class' ? '.' + t.value : partName(parts.find((n) => n.id === t.value))).slice(0, 200) });
 
   function start(head) {
@@ -137,7 +141,8 @@ export function readEvents(project, page, rows) {
       const a = app(from.target), message = param(a, 'sends', from.message);
       return { type: 'appSends', target: a.node.id, message, name: a.name.slice(0, 200) };
     }
-    const [, who] = /^(.+?)\s+(?:is\s+)?(?:clicked|pressed)$/i.exec(head), any = CLASS.exec(who);
+    const [, who] = /^(.+?)\s+(?:is\s+)?(?:clicked|pressed)$/i.exec(head) || [], any = CLASS.exec(who || '');
+    if (!who) oops('I can’t read this. It’s written like: ## my-app sends param level');
     if (any) return { type: 'pressedAny', target: group(any[1]) };
     if (!NAME.test(who)) oops(`I can’t read “${who}”. Use one button’s id, such as ## menu-button clicked, or ## class name clicked for every button with a class.`);
     const n = part(who);
@@ -156,7 +161,7 @@ export function readEvents(project, page, rows) {
     const open = /^(toggle\s.*?)\s*:\s*open\s*=\s*(true|false|yes|no)$/i.exec(text), said = open ? open[1] : text;
     const hit = ACTIONS.map((x) => ({ id: x.id, got: x.parts.flatMap((p) => fits(p, said, x.shape || shaped))[0] })).find((x) => x.got && (!open || x.id === 'show'));
     if (!hit) {
-      const first = /^\w*/.exec(text)[0].toLowerCase(), like = LIKE[first];
+      const first = /^\w*/.exec(text)[0].toLowerCase(), like = Object.hasOwn(LIKE, first) && LIKE[first];
       oops(like ? `I can’t read this. It’s written like: - ${like}` : `There’s no action called ${text.split(' ')[0].slice(0, 30)}.${meant(first, Object.keys(LIKE)) || ` They start with Add class, Remove class, Toggle, Clear classes, Match, Send to, or class name.look =`}`);
     }
     const { id, got } = hit;
@@ -166,7 +171,7 @@ export function readEvents(project, page, rows) {
       return { type: 'send', target: a.node.id, message, ...(value === undefined ? {} : { value }), name: a.name.slice(0, 200) };
     }
     if (id === 'style' || (id === 'match' && LOOK.test(got.target))) {
-      const [, name, property] = LOOK.exec(got.target), look = { type: 'classStyle', target: { kind: 'class', value: name }, property: property.toLowerCase() };
+      const [, name, property] = LOOK.exec(got.target), look = { type: 'classStyle', target: { kind: 'class', value: name }, property: property.toLowerCase() }; plain(name);
       if (!Object.hasOwn(STYLES, look.property)) oops(`An event can’t change ${property}.${meant(property, Object.keys(STYLES)) || ' ' + oneOf(Object.keys(STYLES))}`);
       if (id === 'match') { valueOf(got.value, c, own); return { ...look, choices: pairs(got.choices, '"C" = "gold", "F" = "lightgreen"', (to) => { const v = readValue(to); return v && !v.own ? String(v.value) : oops(`I can’t read ${to}. A value goes in quotes: "${to}".`); }) }; }
       const value = valueOf(got.value, c, own);
@@ -174,7 +179,7 @@ export function readEvents(project, page, rows) {
     }
     if (id === 'match') {
       if (valueOf(got.value, c, own) !== undefined) oops(`Match follows the event’s own value: Match ${got.target} to ${own}: …`);
-      return { type: 'changeClass', operation: 'match', stateClass: CLASS.exec(got.target)[1], choices: pairs(got.choices, '"C" = class chord-c, "F" = class chord-f', target) };
+      return { type: 'changeClass', operation: 'match', stateClass: plain(CLASS.exec(got.target)[1]), choices: pairs(got.choices, '"C" = class chord-c, "F" = class chord-f', target) };
     }
     const to = target(got.target), classes = got.classes?.split(/\s+/);
     if (id === 'toggle' && classes.length > 1) oops('Toggle changes one class at a time. Use a line for each.');
@@ -210,7 +215,9 @@ export function readEvents(project, page, rows) {
     } catch (e) { wrong(e.message); }
   }
   events.forEach((r, i) => { if (!r.actions.length && !errors.some((e) => e.line > lines[i].line && e.line < (lines[i + 1]?.line ?? Infinity))) errors.push({ ...lines[i], message: 'This event has no actions. Put what it does on the lines below it.' }); });
-  if (errors.length || !events.length) return { events: [], errors, notes };
+  // Anything a saved event can't hold, such as a value that's too long. Said on its line, never a crash
+  events.forEach((r, i) => { if (r.actions.length) try { readPageEvents([r]); } catch { errors.push({ ...lines[i], message: 'Something in this event can’t be kept. Check its values: they can’t be empty or very long, or hold ; { } or a web address.' }); } });
+  if (errors.length || !events.length) return { events: [], errors: errors.sort((a, b) => a.line - b.line), notes };
 
   // The same checks a saved event has, on a copy with its CSS made ready for Set class style
   const css = linkedCss(project.customCss, events.flatMap((r) => r.actions));

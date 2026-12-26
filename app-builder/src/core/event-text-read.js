@@ -69,6 +69,23 @@ function splitTop(s, sep) {
   return out;
 }
 
+// The same for an object's line, where text is written as JSON: "6\" ruler; red" is one piece, and so is "say “a; b”".
+// Text opened with a straight quote ends at the next straight one with no \ before it. A quote that never ends that way
+// (a tablet's "Go”) is split as above.
+function splitQuoted(s, sep) {
+  const out = [];
+  let depth = 0, quote = '', start = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (quote) { if (quote === '"' && c === '\\') i++; else if (quote === '"' ? c === '"' : QUOTE_CHARS.has(c)) quote = ''; continue; }
+    if (QUOTE_CHARS.has(c)) { quote = c; continue; }
+    if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) depth--;
+    else if (depth === 0 && c === sep) { out.push(s.slice(start, i)); start = i + 1; }
+  }
+  return quote ? splitTop(s, sep) : [...out, s.slice(start)];
+}
+
 // "text" written by the printer (JSON); a word on its own is the word
 function unquote(s) {
   const t = s.trim();
@@ -390,7 +407,7 @@ function readAppLine(project, l, res) {
       res.notes.push({ line: l.n, text: l.text, message: `App Builder doesn't keep a param's type yet, so ${m[2]} can be anything.`, fix: l.text.replace(/\s*\([^()]*\)\s*$/, '') });
       return;
     }
-    const given = splitTop(m[3], ',').map((x) => x.trim()).filter(Boolean);
+    const given = splitQuoted(m[3], ',').map((x) => x.trim()).filter(Boolean);
     w.choices[m[2]] = given.map(unquote);
     if (given.some((x) => !/^".*"$/.test(x))) res.notes.push({ line: l.n, text: l.text, message: 'Put each value a param can have in quotes.', fix: l.text.replace(m[3], () => given.map((x) => JSON.stringify(unquote(x))).join(', ')) });
     return;
@@ -527,7 +544,7 @@ function readProps(o, inst, parts, l, res) {
       case 'align': case 'justify': inst[key] = unquote(val); break;
       case 'wrap': case 'scroll': case 'border': case 'fill': inst[key] = yes(val); break;
       case 'gap': case 'padding': { const n = num(); if (n != null) inst[key] = n; break; }
-      case 'in': inst._in = unquote(val); inst._inLine = l; break;
+      case 'in': if (!unquote(val)) { err('Say which container it goes in, such as in: Panel'); break; } inst._in = unquote(val); inst._inLine = l; break;
       case 'tab': inst.tab = unquote(val); break;
       case 'pen size': { const n = num(); if (n != null) inst.pen = n; break; }
       case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'tabs': case 'titlefield': case 'bodyfield': case 'picturefield': case 'colourfield': case 'layout': case 'charttype': case 'xfield': case 'yfield': case 'field': inst[m[1]] = unquote(val); break;
@@ -571,15 +588,15 @@ function readObjects(project, screen, lines, res) {
         continue;
       }
       if ((m = t.match(/^copy\b\s*(.*)$/i))) {
-        const parts = splitTop(m[1], ';');
+        const parts = splitQuoted(m[1], ';');
         const first = parts.shift().trim();
         const inst = { id: uid('i'), text: first ? unquote(first) : '', visible: true, vars: {}, ...structuredClone(COMPONENTS[o.kind].extra || {}) };
         readProps(o, inst, parts, l, res);
-        const prev = o.instances[o.instances.length - 1];
-        if (inst.w == null) inst.w = prev.w;
-        if (inst.h == null) inst.h = prev.h;
-        if (inst.x == null) inst.x = Math.min(prev.x + 16, size.w - inst.w);
-        if (inst.y == null) inst.y = Math.min(prev.y + prev.h + 12, size.h - inst.h);
+        const prev = o.instances[o.instances.length - 1], usual = COMPONENTS[o.kind].props; // (one in a container may not have its own yet)
+        if (inst.w == null) inst.w = prev.w ?? usual.w;
+        if (inst.h == null) inst.h = prev.h ?? usual.h;
+        if (inst.x == null) inst.x = Math.min((prev.x ?? 0) + 16, size.w - inst.w);
+        if (inst.y == null) inst.y = Math.min((prev.y ?? 0) + (prev.h ?? usual.h) + 12, size.h - inst.h);
         o.instances.push(inst);
         continue;
       }
@@ -590,7 +607,7 @@ function readObjects(project, screen, lines, res) {
     if (hm) { screen.height = Math.max(size.h, Math.min(3000, Number(hm[1]))); o = null; continue; }
     const m = t.match(/^([A-Za-z_]\w*)\s*:\s*(.*)$/);
     if (!m) { o = null; err(`I can't read this object. Write it as Name: kind "text"; x: 24; y: 100`); continue; }
-    const parts = splitTop(m[2], ';');
+    const parts = splitQuoted(m[2], ';');
     const lead = parts.shift().trim();
     const kw = KIND_WORDS.find(([w]) => lead.toLowerCase() === w || lead.toLowerCase().startsWith(w + ' ') || lead.toLowerCase().startsWith(w + '"'));
     if (!kw) { o = null; err(`"${lead.split(/\s/)[0]}" isn't a kind of object.${meant(lead.split(/\s/)[0], KIND_WORDS.map(([w]) => w))}`); continue; }
@@ -841,7 +858,8 @@ export function readEventText(text) {
         }
         if (/^#{2,}/.test(l.text.trim())) { err(l, 'Events go under a screen (# Screen Home) or # All screens'); continue; }
         if (!/^\s*-/.test(l.text)) { err(l, `I can't read this line. App lines start with "- "`); continue; }
-        table = readAppLine(project, l, res) || null;
+        const read = readAppLine(project, l, res); // the table, nothing, or a number when the line couldn't be read
+        table = typeof read === 'number' ? {} : read || null; // (then its rows aren't pointed out as well)
       }
       for (const v of project.variables) if (v._rows) { readTableRows(v, v._rows, res); delete v._rows; }
     } else if (/^all screens$/i.test(s.title)) {

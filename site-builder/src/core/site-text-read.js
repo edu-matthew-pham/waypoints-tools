@@ -14,7 +14,7 @@ import { VERSION, CLASS_TOKEN, cantHold, fileFor, isShared, readProject, slug, u
 import { followLink } from './pages.js';
 import { RICH, linksIn } from './markdown.js';
 import { FORMS, FORM_BOXES, OWN_LOOK, OWN_NAMES, hasId } from './site-text.js';
-import { EVENT_TEXT_NUMBER, isEventHead, readEvents } from './events-text.js';
+import { EVENT_TEXT_NUMBER, isEventLine, readEvents } from './events-text.js';
 import { keepEvents, keepFrom } from './site-text-keep.js';
 import { meant, near, oneOf } from './near.js';
 import { parseWebImageUrl } from './web-pictures.js';
@@ -32,7 +32,7 @@ const SAME = { centered: 'centred', center: 'centred', centre: 'centred', number
 // CSS bodies keep the exact extra indentation, including prefixed empty lines.
 const cssHead = /^( *)(?:- css:|@inline-css:)\s*$/i;
 const htmlHead = /^( *)- (?:custom )?html:\s*$/i; // HTML is kept exactly too
-const isSection = (words) => /^\s*#+\s*(site|every page|page)\b/i.test(words) && !isEventHead(words.replace(/^\s*#+\s*/, ''));
+const isSection = (words) => /^\s*#+\s*(site|every page|page)\b/i.test(words) && !isEventLine(words);
 // One row of a table: | a | b |, with \| for a bar and \n for a new line inside a cell
 const cells = (row) => row.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\([\\|n])/g, (m, k) => (k === 'n' ? '\n' : k)));
 function cssBody(lines, at, indent) {
@@ -61,7 +61,8 @@ function siteLines(text, { allowApp = false } = {}) {
   }
   if (block) blocks.push(block);
   const inBlock = blocks.find(b => b.some(isStart)), from = inBlock || all, at = from.findIndex(isStart);
-  if (at < 0) return { from: [], after: [] };
+  if (at < 0) return { from: [], after: [], before: [] };
+  const taken = new Set(from.slice(at)), before = all.filter((l) => !taken.has(l) && l.words.trim() && !/^\s*(`{3,}|~{3,}|-{3,}|\*{3,}|\/\/)/.test(l.words));
   let end = from.length;
   if (allowApp && !inBlock) {
     const appAt = from.findIndex((l, i) => i > at && /^#\s+App\b/i.test(l.words));
@@ -77,7 +78,7 @@ function siteLines(text, { allowApp = false } = {}) {
     }
     if (!/^\s*#/.test(from[last].words)) end = last + 1;
   }
-  return { from: from.slice(at, end), after: inBlock ? [] : from.slice(end, sectionEnd).filter(l => l.words.trim()) };
+  return { from: from.slice(at, end), before, after: inBlock ? [] : from.slice(end, sectionEnd).filter(l => l.words.trim()) };
 }
 
 // Each page's event lines, read onto the project. -> what's wrong with them
@@ -94,10 +95,12 @@ export function addEvents(project, eventText, notes = []) {
 }
 
 export function readSiteText(text, { allowApp = false, base = null } = {}) {
-  const errors = [], notes = [], appRefs = [], cssReview = [], { from, after } = siteLines(text, { allowApp }), links = [], lineOf = new Map();
+  const errors = [], notes = [], appRefs = [], cssReview = [], { from, after, before } = siteLines(text, { allowApp }), links = [], lineOf = new Map();
   const raw = { tool: 'site-builder', version: VERSION, name: 'My site', look: { style: 'clean', colours: 'ocean', own: {} }, navbar: null, footer: null, pages: [],
     ...(base ? { uploads: base.uploads, sounds: base.sounds, components: base.components, apps: base.apps } : {}) };
   if (!from.length) return { project: null, notes, errors: [{ line: 1, text: '', message: 'There’s no site here. It starts with a line like # Site My site, then # Page Home.' }], ...(allowApp ? { appRefs } : {}) };
+  // The open site's own text: a slip in # Site must not leave out its look and CSS without a word. (A chat's reply has words around it)
+  if (base && before.length) errors.push({ line: before[0].line, text: before[0].words.trim(), message: 'This isn’t in the site yet. The text starts with a line like # Site My site, and everything goes under it.' });
   if (after.length) notes.push({ line: after[0].line, text: after[0].words.trim(), message: 'The words from here on come after the site, so they’re left out. If they belong to its last line, put them on the end of that line.' });
   let place = null, stack = [], page = null;
   let lastOwner = null, inEvents = null; // inEvents: the page's lines from its first event on
@@ -115,7 +118,7 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
     const full = base ? original.replace(/^\s+/, (lead) => lead.replace(/\u00a0/g, ' ')) : original.replace(/\u00a0/g, ' '); // a chat's odd spaces, but their own are kept
     const wrong = (message, more) => { errors.push({ line, text: full.trim(), message, ...more }); return null; };
     const heading = /^\s*#/.test(full) && full.replace(/^\s*#+\s*/, '').trim();
-    if (heading && place === 'page' && page && isEventHead(heading)) {
+    if (heading && place === 'page' && page && isEventLine(full)) {
       if (typeof page.html === 'string') { wrong('Events only work on pages made from parts, not on a page of typed HTML.'); continue; }
       if (!inEvents) { inEvents = { page, rows: [] }; eventRows.push(inEvents); }
     } else if (heading && inEvents && (isSection(full) || /^\s*#\s/.test(full))) inEvents = null;
