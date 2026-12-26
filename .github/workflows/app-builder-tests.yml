@@ -41,6 +41,12 @@ jobs:
         run: |
           npm run build
           git diff --exit-code -- index.html guide/index.html app-player.js || { echo "::error::index.html, guide/index.html or app-player.js is out of date: run npm run build and commit them"; exit 1; }
+      # app-ai.js is App Builder's AI instructions and reader, bundled for Site Builder, so a change here has to rebuild it too
+      - name: Site Builder's app-ai.js is built from the newest App Builder
+        run: |
+          npm ci --prefix ../site-builder
+          npm run build --prefix ../site-builder
+          git diff --exit-code -- ../site-builder/app-ai.js || { echo "::error::site-builder/app-ai.js is out of date: run npm run build in site-builder and commit it"; exit 1; }
       - name: Browser
         run: npx playwright install --with-deps chromium
       - name: Browser tests

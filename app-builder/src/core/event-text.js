@@ -91,7 +91,7 @@ export const eventLines = (events, screens, depth = 0, out = []) =>
 import { messageNames } from "./embed-bridge.js";
 import { choicesOf } from "./web-page.js";
 
-const SETTINGS = [ // project key, text key, how it's written (null: the default, so left out)
+export const SETTINGS = [ // project key, text key, how it's written (null: the default, so left out)
   ['device', 'size', (v) => (v && v !== 'web' ? word(v) : null)],
   ['theme', 'theme', (v) => (v && v !== 'light' ? word(v) : null)],
   ['allowCamera', 'camera', (v) => (v ? 'on' : null)],

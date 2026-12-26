@@ -3,7 +3,8 @@
 // plans/site-builder-design-text-plan.md. Reading it back is site-text-read.js; every template goes there and back unchanged.
 //
 // FORMS says how each part is written, for the writer, the reader and the prompt, so the three can't drift apart:
-// A part whose form has no `how` isn't offered to an AI: it can still be written and read.
+// A part whose form has no `how` isn't offered to an AI: it can still be written and read. tests/ai-coverage.test.js asks for
+// one for every part, or a reason why not.
 //   words   the setting that comes after the colon (none: a container, with things inside it)
 //   says    the setting written straight after the name: Heading 2, Image river, Button to about.html
 //   extra   { what's written: [setting, value] }. The usual value of each isn't written
@@ -17,7 +18,7 @@ import { EVENT_TEXT_NUMBER, eventsText } from './events-text.js';
 export const FORMS = {
   heading: { words: 'text', says: 'level', how: 'Heading 2, id prices: Our prices' },
   paragraph: { words: 'text', how: 'Paragraph: We open every Saturday at nine.' },
-  image: { words: 'alt', says: 'picture', extra: { decoration: ['decorative', 'yes'] }, how: 'Image river: What the picture shows' },
+  image: { words: 'alt', says: 'picture', extra: { decoration: ['decorative', 'yes'] }, how: 'Image river: What the picture shows (Image river, decorative if there’s nothing to describe)' },
   list: { extra: { numbers: ['kind', 'numbers'] }, how: 'List, or List, numbers' },
   item: {},
   link: { words: 'text', says: 'href', how: 'Link to about.html: Who we are' },
@@ -30,12 +31,12 @@ export const FORMS = {
   column: { how: 'Column' },
   footer: { how: 'Footer' },
   navbar: { extra: { 'site name first': ['brand', 'yes'] }, how: 'Navbar, site name first' },
-  actionButton: { words: 'text' },
-  section: { extra: { 'full screen': ['fill', 'yes'] } },
-  gallery: {},
+  actionButton: { words: 'text', how: 'Action button, id menu-button: Show the menu (runs an event; a plain Button only goes to a link)' },
+  section: { extra: { 'full screen': ['fill', 'yes'] }, how: 'Text section, or Text section, full screen (a comfortable width for reading, with things inside it; it can have an id, such as Text section, id menu; full screen adds a button that makes it fill the window)' },
+  gallery: { how: 'Gallery (a grid of pictures: its Image lines go inside it)' },
   app: { words: 'title', says: 'app', extra: { wide: ['size', 'wide'], 'whole page': ['size', 'whole'], 'keep in view': ['keep', 'yes'], 'full screen': ['fill', 'yes'] } },
-  table: {},              // its rows are the lines under it: | Day | Activity |
-  form: { words: 'submit' }, // and so are its boxes: - Email: Your email
+  table: { how: 'Table (then its rows on the lines below, two spaces in, the headings first: | Day | Activity |)' }, // up to 12 columns, 50 rows
+  form: { words: 'submit', how: 'Form: Send (the words are its button; then its boxes on the lines below, two spaces in, each like - Short text: Your name)' },
   html: {},               // and its HTML
 };
 export const FORM_BOXES = { text: 'Short text', email: 'Email', long: 'Long text' };

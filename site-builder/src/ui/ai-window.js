@@ -23,6 +23,7 @@ const APP_DEVICES = [
 ];
 const count = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const listed = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
+const eventsOn = (pages) => { const n = pages.reduce((sum, p) => sum + (p.events?.length || 0), 0); return n ? ` and ${count(n, 'event')}` : ''; };
 
 let win, show;
 export function openAi() { win ||= build(); show(); }
@@ -229,7 +230,7 @@ function build() {
       if (errors.length) found.replaceChildren(h('p', { class: 'ai-bad' }, `${errors.length} ${many ? 'lines' : 'line'} can’t be read yet. Fix ${many ? 'them' : 'it'} in the box, or copy the errors back to your AI chat, and press Read it again.`), h('ul', {}, errors.map((e) => line('bad', e))));
       else {
         const pages = project.pages.length; note.hidden = true;
-        found.replaceChildren(h('p', { class: 'ai-ok' }, `Ready: “${project.name}”, with ${pages === 1 ? '1 page' : pages + ' pages'}. Check it looks right before you make it.`),
+        found.replaceChildren(h('p', { class: 'ai-ok' }, `Ready: “${project.name}”, with ${pages === 1 ? '1 page' : pages + ' pages'}${eventsOn(project.pages)}. Check it looks right before you make it.`),
           h('div', { class: 'ai-pages' }, project.pages.map((p) => h('figure', {}, pagePicture(project, p), h('figcaption', {}, p.name)))), reviewCss(cssReview), notes.length ? h('ul', {}, notes.map((n) => line('note', n))) : '');
         sizePictures(found);
       }
@@ -278,7 +279,7 @@ function build() {
       const previewProject = res.linkedProject || res.site.project;
       const pages = previewProject.pages.length;
       siteItems.push(
-        h('p', { class: 'ai-ok' }, `Ready: “${previewProject.name}”, with ${pages === 1 ? '1 page' : pages + ' pages'}.`),
+        h('p', { class: 'ai-ok' }, `Ready: “${previewProject.name}”, with ${pages === 1 ? '1 page' : pages + ' pages'}${eventsOn(previewProject.pages)}.`),
         h('div', { class: 'ai-pages' }, previewProject.pages.map((p) => h('figure', {}, pagePicture(previewProject, p), h('figcaption', {}, p.name)))),
       );
       siteItems.push(reviewCss(res.site.cssReview, res.site.kept));

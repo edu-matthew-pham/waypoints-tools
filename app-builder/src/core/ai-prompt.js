@@ -2,19 +2,22 @@
 // Pure core module (no DOM): builds the syntax reference directly from components.js, catalog.js and extensions.js
 // so the prompt never drifts from App Builder.
 import { COMPONENTS, readableProps } from './components.js';
-import { CONDITIONS, ACTIONS } from './catalog.js';
+import { CONDITIONS, ACTIONS, KEYS } from './catalog.js';
+import { BUILTIN_IMAGES, BUILTIN_SOUNDS } from './assets.js';
+import { INSTRUMENT_PRESETS, INSTRUMENT_PROGRAMS } from './instruments.js';
+import { FUNCTION_HELP, FUNCTION_NAMES } from '../../../event-core/expr.js';
 import { EXTENSIONS, EXTENSION_KINDS, EXTENSION_CONDS, EXTENSION_ACTS } from './extensions.js';
 import { EVENT_TEXT_NUMBER, EVENT_TEXT_VERSION, eventText } from './event-text.js';
-import { DEVICES, THEMES } from './project.js';
+import { DEVICES, THEMES, FIELD_TYPES } from './project.js';
 import { ONCE } from '../../../event-core/event-text.js';
 
 function sampleTemplate(entry) {
   if (entry.once) return `${ONCE} {check} (in front of a check, such as \`## ${ONCE} score >= 10\`: runs once each time it becomes true)`;
   return (entry.text ?? entry.label)
+    .replace(/^\{visible\} \{target\}$/, 'Show {target} (or `Hide {target}`)')
+    .replace(/^(Sort .*)\{dir\}$/, '$1 (add `: order = "down"` for Z to A, biggest first)')
     .replace(/\{op\}/g, '==')
-    .replace(/\{show\}/g, 'Show')
     .replace(/\{state\}/g, 'true')
-    .replace(/\{dir\}/g, '')
     .replace(/\{prop\}/g, 'width')
     .replace(/\{key\}/g, 'Space')
     .replace(/\{picture\}/g, 'Pictures.star')
@@ -23,12 +26,26 @@ function sampleTemplate(entry) {
     .replace(/\{args\}/g, 'arg = value')
     .replace(/\{note\}/g, '60')
     .replace(/^(Filter \{target\} by )\{field\}/, '$1"column"')
-    .replace(/^(Filter .*)$/, '$1 (or `contains` in place of `==`, for a search)')
+    .replace(/^(Filter .*)$/, '$1 (or `contains` in place of `==`, for a search, or `contains all`)')
     .trim();
 }
 
 // " (extension: charts)" after what belongs to an extension, so the AI knows it's using one
 const markOf = (list, id) => { const e = Object.values(EXTENSIONS).find((x) => x[list].includes(id)); return e ? ` (extension: ${e.id})` : ''; };
+// An extension's blocks say what they do, from the catalog's own help, so a new one explains itself
+const blockLine = (list, id, entry) => `- ${sampleTemplate(entry)}${markOf(list, id)}${markOf(list, id) && entry.help ? ` — ${entry.help}` : ''}`;
+
+// Names a value can be, and what a formula can call. All from the tool's own lists, so a new one is offered without editing this
+const OLD_FUNCTIONS = new Set(['item', 'uppercase', 'lowercase']); // still read; an AI only needs the newer way
+function valueLines(extensions) {
+  return [
+    `- Formulas can use ${FUNCTION_NAMES().filter((n) => !OLD_FUNCTIONS.has(n)).map((n) => `\`${FUNCTION_HELP[n]?.[0] ?? n + '()'}\``).join(', ')}.`,
+    `- Built-in pictures: ${Object.keys(BUILTIN_IMAGES).map((n) => 'Pictures.' + n).join(', ')}.`,
+    `- Built-in sounds: ${Object.entries(BUILTIN_SOUNDS).map(([n, b]) => `Sounds.${n} (${b.title})`).join(', ')}.`,
+    `- Keys, for \`Key … pressed\`: ${KEYS.map(([k]) => k).filter((k) => k.length > 1).map((k) => (k === 'any' ? 'Any' : k)).join(', ')}, A to Z and 0 to 9.`,
+    ...(extensions.includes('instruments') ? [`- Instruments: ${[...Object.keys(INSTRUMENT_PRESETS), ...Object.keys(INSTRUMENT_PROGRAMS)].map((n) => `"${n}"`).join(', ')}, or a General MIDI number from 0 to 127.`] : []),
+  ];
+}
 
 function allowedSet(extensions) {
   const on = (extensions || []).filter((id) => id in EXTENSIONS).map((id) => EXTENSIONS[id]);
@@ -52,7 +69,8 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
   for (const c of Object.values(COMPONENTS)) {
     if (c.id === 'embed' && !allowEmbed) continue;
     if (EXTENSION_KINDS.has(c.id) && !allow.kinds.has(c.id)) continue;
-    const extra = c.exposes?.length ? ` (reads: ${c.exposes.join(', ')})` : '';
+    const reads = [...new Set([...readableProps(c.id).filter((n) => n !== 'width' && n !== 'height'), ...(c.exposes || [])])];
+    const extra = reads.length ? ` (reads: ${reads.join(', ')})` : '';
     const extraKeys = Object.keys(c.extra || {}).map((k) => (c.id === 'drawing' && k === 'color' ? 'pen colour' : (PROP_TEXT_NAME[k] || k)));
     const hints = extraKeys.length ? ` — props: ${extraKeys.join(', ')}` : '';
     compLines.push(`- ${c.label.toLowerCase()}: ${c.hint}${extra}${hints}${markOf('kinds', c.id)}`);
@@ -62,14 +80,14 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
   for (const [id, entry] of Object.entries(CONDITIONS)) {
     if (!allowEmbed && id === 'onEmbedSends') continue;
     if (EXTENSION_CONDS.has(id) && !allow.cond.has(id)) continue;
-    condLines.push(`- ${sampleTemplate(entry)}${markOf('cond', id)}`);
+    condLines.push(blockLine('cond', id, entry));
   }
 
   const actLines = [];
   for (const [id, entry] of Object.entries(ACTIONS)) {
     if (!allowEmbed && id === 'sendToEmbed') continue;
     if (EXTENSION_ACTS.has(id) && !allow.act.has(id)) continue;
-    actLines.push(`- ${sampleTemplate(entry)}${markOf('act', id)}`);
+    actLines.push(blockLine('act', id, entry));
   }
 
   const lines = [
@@ -78,6 +96,10 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     'Structure:',
     `- \`# App <Name>\`, then \`- event text: ${EVENT_TEXT_NUMBER}\` as its first line.`,
     '- After those, the app lines: `- size: web | wide | phone`, `- theme: light | dark | warm | high-contrast`, `- fit: 16` (only for an app that sits inside a web page: it is then only as tall as its lowest object, plus 16), `- extension <id>`, `- variable name = 0`, `- list Items = ["a", "b"]`, `- table Songs: title, length (number)` (with an indented Markdown table of initial rows), `- group Nav = [Btn1, Btn2]`. Add `(remembered)` to keep data in localStorage.',
+    `- A table's fields are text unless marked: ${FIELD_TYPES.filter(([t]) => t !== 'text').map(([t]) => `\`(${t})\``).join(', ')}, or \`(links to Playlists)\` for a row of another table.`,
+    '- The camera, the microphone, YouTube and embedding any website are off until the person turns them on, so don\'t write settings for them. If the app needs one, say so in the overview.',
+    '- A screen taller than the app size scrolls: put `- height: 1200` first under `# Screen <Name>`.',
+    '- An object can have more copies, and variables each copy holds, on indented lines under it: `  - variable hp = 3` and `  - copy "Text"; x: 80; y: 24`. `## Enemy.hp <= 0` then picks the copies that pass.',
     '- Optional `# All screens` and `# Function Name(param1, param2)` sections.',
     '- One `# Screen <Name>` section per screen: objects as `- Name: kind "text"; prop: value; ...`, then events.',
     '- Events are headings (`## <conditions>`), actions are `- <action>` lines, sub-events add `#` (`###`, `####`, never indent sub-events), and `### Else` / `### Else if <cond>` handles branches. One name means one thing, with no spaces. Named settings go after a colon: `Send to Sim: param gravity = 5`. Join multiple conditions with `and` (or `or`, never mixed in one heading). Use `## Always` for every-tick events. To do something a set time after a click or other trigger, put `### After 2 seconds` under it: only the lines under that heading wait. Never put it under a plain check or in a function. There is no `Wait` action.',
@@ -92,7 +114,9 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     '- A choice inside an Else goes one step deeper, with one more #: `### Else`, then `#### Score > 10` and `#### Else` under it. A heading at the same level as the Else is not inside it, and runs every time. Never leave an Else empty.',
     ...(allow.ids.includes('synth') ? ['- Synth `Play note` takes a **MIDI note number** (e.g. `60` = Middle C, `72` = C5), NOT a note name string like `"C5"`.'] : []),
     ...(allowEmbed ? ['- Embed bridge: in App Builder events, read the latest received value as `EmbedName.<messageName>` (e.g. `Sim.period`, never `Sim.value`). Inside the Embed HTML, send values with `parent.postMessage({ name: "period", value: 2.01 }, "*")` and listen with `window.addEventListener("message", e => { if (e.data?.name === "gravity") ... })`.'] : []),
-    '- Expressions use `{...}` inside quoted strings (e.g. `"Total: {count(Tasks)}"`), 0-based indexing (`Tasks[0].title`), `if(cond, a, b)`, `count(...)`, `sum(table, "field")`, `indexOf(list, val)`, `round(...)`, `random(a, b)`, `today()`, `time()`.',
+    '- Expressions use `{...}` inside quoted strings (e.g. `"Total: {count(Tasks)}"`) and 0-based indexing (`Tasks[0].title`). Compare with `==`, `!=`, `<`, `<=`, `>`, `>=`.',
+    '- After a `Prompt` dialog is confirmed, `Dialog.value` holds what was typed.',
+    ...valueLines(allow.ids),
     '',
     'Layout (prefer Container and Tabs over manual pixel math):',
     '- Use `container` (`layout: "column"` or `"row"`; `gap: 10`; `padding: 12`; `align: stretch`; `scroll: yes`) to stack controls cleanly without overlapping.',
@@ -170,7 +194,7 @@ export function buildCreatePrompt({
       : '- No extensions enabled (Core components and blocks only).',
     ...embedRule,
     '- Use `container` (row/column) and `tabs` to lay out screens cleanly without overlapping elements.',
-    '- Write a short purpose comment as a standalone `// comment` line before the first event in each screen and function that has events, and before each group of related top-level events. In a screen, declare its objects first. Explain why the events are there. Keep comments above whole events, outside sub-events.',
+    '- Write a short purpose comment as a standalone `// comment` line before the first event in each screen and function that has events, and before each group of related top-level events. In a screen, declare all its objects first, with no `//` line above or among them: every `- ` line after a `//` line is read as an action. Explain why the events are there. Keep comments above whole events, outside sub-events.',
     '- Every variable, list, table, object, and screen referenced in events MUST be declared in the `# App` or `# Screen` section.',
     '- Label every text box. Only show messages about things the app can do (no "remove one first" without a way to remove one). Give every column Container and Tabs `scroll: yes`, so nothing is cut off when its contents are taller than it is.',
     '- Declare only the variables, lists and tables the events use.',

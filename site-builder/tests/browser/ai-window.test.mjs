@@ -43,6 +43,15 @@ test('copy the prompt, paste a reply with mistakes, copy the errors, fix it, loo
   await p.click('[data-do=undo]'); assert.match(await h1(p), /Bush Club/); assert.deepEqual(p.errors, []);
 });
 
+test('the prompt always has page events, and a reply with them makes a working page', async () => {
+  const p = await start(); await fromCreate(p, 'ai');
+  await p.click('[data-do=ai-copy]');
+  const prompt = await clip(p); assert.match(prompt, /Page events \(/); assert.match(prompt, /only for the classes your page events change/);
+  await p.click('[data-do=ai-next]'); await p.fill(reply, `${F}text\n# Site Hi\n- event text: 3\n# Page Home\n- Action button, id more-button: More\n- Text section, id more\n  - Paragraph: Here it is.\n\n## more-button clicked\n- Toggle more\n${F}`);
+  await p.click('[data-do=ai-read]'); assert.match(await p.textContent('.ai-ok'), /with 1 page and 1 event\./);
+  await p.click('[data-do=ai-make]'); assert.equal(await p.isVisible('.window.ai'), false); assert.deepEqual(p.errors, []);
+});
+
 test('nothing pasted can run or get out of its place', async () => {
   const p = await start(); await fromCreate(p, 'ai'); await p.click('[data-do=ai-tab-2]');
   await p.fill(reply, '# Site <img src=x onerror="window.bad=1">\n# Page <b>Home</b>\n- Heading 1: <script>window.bad=1</script>\n- Link to javascript:window.bad=1: Go'); await p.click('[data-do=ai-read]'); assert.match(await p.textContent('.ai-ok'), /<img src=x/); await p.click('[data-do=ai-make]');
