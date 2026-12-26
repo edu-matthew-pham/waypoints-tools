@@ -10,11 +10,12 @@ import { siteText } from '../src/core/site-text.js';
 import { walk } from '../src/core/tree.js';
 import { STARTER_APPS } from '../src/core/starter-apps.js';
 import slopeLesson from '../src/core/starter-slope-lesson.js';
+import fieldGuide from '../src/core/starter-field-guide.js';
 
 
 test('every template is a whole, valid site: no broken links, and it saves and opens the same', async () => {
   const check = new HtmlValidate({ extends: ['html-validate:standard'], rules: { 'no-trailing-whitespace': 'off', 'long-title': 'off' } });
-  assert.deepEqual(STARTERS.map((s) => [s.id, s.pages]), [['app-launch', 1], ['club', 1], ['school-event', 1], ['portfolio', 5], ['topic-explainer', 1], ['small-business', 3], ['slope-lesson', 1]]);
+  assert.deepEqual(STARTERS.map((s) => [s.id, s.pages]), [['app-launch', 1], ['club', 1], ['school-event', 1], ['portfolio', 5], ['topic-explainer', 1], ['small-business', 3], ['slope-lesson', 1], ['nature-trail', 3]]);
   for (const { id } of STARTERS) {
     const p = fromStarter(id), text = saveText(p);
     assert.deepEqual(brokenLinks(p), [], id); assert.equal(saveText(readSaved(new TextEncoder().encode(text))), text);
@@ -30,4 +31,15 @@ test('the lesson with an app: its text reads back the same, each side names mess
   assert.deepEqual(actions.find((a) => a.type === 'changeClass').choices.map(([v]) => v), app.messages.choices.direction);
   assert.equal(STARTER_APPS[app.slug].screens[0].objects.find((o) => o.name === 'Graph').instances[0].value, 1);
   assert.deepEqual([...walk(page)].filter((f) => f.node.props.classes?.includes('chosen')).map((f) => f.node.props.classes), [['direction', 'going-up', 'chosen']]);
+});
+
+test('the nature trail: its text reads back the same, and its places are the ones the field guide has finds for', () => {
+  const site = fromStarter('nature-trail'), [app] = site.apps, page = site.pages.find((p) => p.name === 'Explore'), actions = page.events.flatMap((e) => e.actions);
+  const finds = STARTER_APPS[app.slug].variables.find((v) => v.name === 'Finds').value, places = [...new Set(finds.map((r) => r.spot))];
+  assert.equal(siteText(site), fieldGuide.text);
+  assert.deepEqual(app.messages, { sends: ['spot'], listens: ['place'], choices: { spot: places } });
+  assert.deepEqual(actions.filter((a) => a.type === 'send').map((a) => [a.message, a.value]), [...places, 'all'].map((v) => ['place', v]));
+  assert.deepEqual(actions.find((a) => a.type === 'changeClass').choices.map(([v]) => v), places);
+  assert.deepEqual([...walk(page)].filter((f) => f.node.props.classes?.includes('chosen')).map((f) => f.node.props.classes), [['place', 'creek', 'chosen']]);
+  assert.equal(finds[0].spot, 'Creek', 'the find it opens on lives at the place that starts lit');
 });
