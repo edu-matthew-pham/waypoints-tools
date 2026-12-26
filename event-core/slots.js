@@ -1,4 +1,4 @@
-// A condition or action as plain JSON with the same slot names in every tool, and a check that it has what it needs:
+// A trigger or action as plain JSON with the same slot names in every tool, and a check that it has what it needs:
 //   { action: 'send', target: 'piano', param: 'showChord', value: 'G' }
 // It isn't saved anywhere: a tool turns its own saved item into this and back (LANGUAGE.md, The same line as JSON).
 // Something to work out is { formula: 'score + 1' }, so it can't be mistaken for the text "score + 1".
@@ -29,13 +29,13 @@ const KINDS = {
 
 // What's wrong with one, as sentences ([] when it's right)
 export function checkSlots(line) {
-  const id = line?.event ?? line?.action, entry = Object.hasOwn(DICTIONARY, id) ? DICTIONARY[id] : null;
-  if (!entry || !!entry.event !== ('event' in line)) return [`There's no ${line && 'event' in line ? 'event' : 'action'} called "${id}".`];
+  const id = line?.trigger ?? line?.action, entry = Object.hasOwn(DICTIONARY, id) ? DICTIONARY[id] : null;
+  if (!entry || !!entry.trigger !== ('trigger' in line)) return [`There's no ${line && 'trigger' in line ? 'trigger' : 'action'} called "${id}".`];
   const out = [];
   for (const [slot, kind] of Object.entries(entry.slots)) {
     const [ok, words] = KINDS[kind.replace('?', '')];
     if (!(slot in line)) { if (!kind.endsWith('?')) out.push(`${id} needs ${slot}.`); } else if (!ok(line[slot])) out.push(`${id}: ${slot} has to be ${words}.`);
   }
-  for (const k of Object.keys(line)) if (k !== 'event' && k !== 'action' && !(k in entry.slots)) out.push(`${id} doesn't take ${k}.`);
+  for (const k of Object.keys(line)) if (k !== 'trigger' && k !== 'action' && !(k in entry.slots)) out.push(`${id} doesn't take ${k}.`);
   return out;
 }

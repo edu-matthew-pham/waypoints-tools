@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DICTIONARY, NOUNS, VERBS, say, wordsFor } from '../dictionary.js';
+import { DICTIONARY, NOUNS, TERMS, VERBS, say, wordsFor } from '../dictionary.js';
 import { checkSlots } from '../slots.js';
 import { compile } from '../event-text.js';
 
@@ -31,7 +31,15 @@ test('the check names what’s missing, wrong or extra', () => {
   assert.match(checkSlots({ action: 'transmit' })[0], /no action called "transmit"/);
   assert.match(checkSlots({ action: 'clicked', target: 'x' })[0], /no action/);
   assert.match(checkSlots({ action: 'constructor' })[0], /no action/);
-  assert.deepEqual(checkSlots({ event: 'clicked', target: { class: 'letter' } }), []);
+  assert.match(checkSlots({ trigger: 'send' })[0], /no trigger called "send"/);
+  assert.deepEqual(checkSlots({ trigger: 'clicked', target: { class: 'letter' } }), []);
+});
+
+test('the terms are the same here and in LANGUAGE.md', () => {
+  const doc = readFileSync(new URL('../LANGUAGE.md', import.meta.url), 'utf8');
+  const table = doc.slice(doc.indexOf('## What the parts are called'), doc.indexOf("## How it's written"));
+  const rows = [...table.matchAll(/^\| \*\*(.+?)\*\* \| (.+) \|$/gm)].map(([, term, words]) => [term.toLowerCase(), words]);
+  assert.deepEqual(Object.fromEntries(rows), TERMS);
 });
 
 test('the JSON in LANGUAGE.md passes the check', () => {
