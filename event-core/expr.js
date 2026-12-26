@@ -471,6 +471,10 @@ export function check(src, scope) {
             if (n.prop !== 'last') throw new ExprError('Key has one property a formula can read: Key.last');
             break;
           }
+          if (n.obj === 'Pointer' && !owns('Pointer')) {
+            if (n.prop !== 'x' && n.prop !== 'y') throw new ExprError('Pointer has: Pointer.x and Pointer.y');
+            break;
+          }
           if (n.obj === 'Dialog' && !owns('Dialog')) {
             if (n.prop !== 'value' && n.prop !== 'tag') throw new ExprError('Dialog has: Dialog.value and Dialog.tag');
             break;
@@ -480,8 +484,9 @@ export function check(src, scope) {
           if (!props) throw new ExprError(`There's no object called "${n.obj}" on this screen.${meant(n.obj, [...scope.objects.keys(), ...scope.vars])}`);
           if (!props.has(n.prop)) {
             const lower = [...props].find((p) => p.toLowerCase() === n.prop.toLowerCase());
-            throw new ExprError(lower ? `Use ${n.obj}.${lower} (small letters), not ${n.obj}.${n.prop}` : `${n.obj} has no property "${n.prop}".${meant(n.prop, props)}`);
+            throw new ExprError(lower ? `Use ${n.obj}.${lower}${/^[a-z]/.test(lower) ? ' (small letters)' : ''}, not ${n.obj}.${n.prop}` : `${n.obj} has no property "${n.prop}".${meant(n.prop, props)}`);
           }
+          if (scope.inside?.[n.prop]) throw new ExprError(`${n.obj}.${n.prop} is a behaviour: use one of its values, like ${n.obj}.${n.prop}.${scope.inside[n.prop][0]}`);
           break;
         }
         case 'neg': walk(n.e); break;
@@ -494,7 +499,13 @@ export function check(src, scope) {
           break;
         }
         case 'bin': walk(n.l); walk(n.r); break;
-        case 'field': walk(n.e); if (!(n.e.k === 'prop' && n.e.obj === 'Model' && n.e.prop === 'scores')) checkField(n.name); break;
+        case 'field':
+          if (n.e.k === 'prop' && scope.inside?.[n.e.prop] && scope.objects.get(n.e.obj)?.has(n.e.prop)) { // Card.Draggable.enabled
+            const has = scope.inside[n.e.prop];
+            if (!has.includes(n.name)) throw new ExprError(`${n.e.obj}.${n.e.prop} has no "${n.name}". It has: ${has.join(', ')}`);
+            break;
+          }
+          walk(n.e); if (!(n.e.k === 'prop' && n.e.obj === 'Model' && n.e.prop === 'scores')) checkField(n.name); break;
         case 'call': {
           const own = scope.functions?.get(n.name);
           if (own && n.args.length !== own.length) throw new ExprError(`${n.name}() needs ${own.length} value${own.length === 1 ? '' : 's'}${own.length ? ` (${own.join(', ')})` : ''}`);

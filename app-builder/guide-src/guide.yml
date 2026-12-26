@@ -90,6 +90,13 @@ sections:
         what: Runs the moment a finger or mouse button goes down on the object.
       - type: onReleased
         what: Runs when the finger or mouse button lets go of the object.
+      - type: onDragged
+        what: Runs again and again while someone drags the object. Pointer.x and Pointer.y are where the finger or mouse is.
+        watch: This doesn't move anything by itself. Add the Draggable behaviour to do that, or move it here.
+      - type: onDropped
+        what: Runs when someone lets go of an object they dragged, wherever it lands.
+      - type: onDroppedOn
+        what: Runs when an object is dropped on another one, such as a card on a bin.
       - type: onChanged
         what: Runs every time the text in a text box changes, letter by letter.
       - type: onSubmitted
@@ -144,6 +151,8 @@ sections:
       - type: setEnabled
         what: Stops people using a button, box, toggle, slider or dropdown (false), or lets them again (true). It stays on the screen, faded.
         watch: 'If one of a group was clicked, this changes only that one. To turn off every answer, name each button, or do it in a function.'
+      - type: setDraggable
+        what: Stops people dragging an object that has the Draggable behaviour (false), or lets them again (true).
       - type: setSlider
         what: Moves a slider to a value, or sets a linear graph’s slope (−5 to 5).
       - type: highlightGridCell

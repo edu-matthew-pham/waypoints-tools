@@ -13,6 +13,7 @@
 //   event: when SaveButton is clicked | do: Add 15 to variable Minutes; Set TotalText text to "You've " & Minutes
 //   event: when SaveButton is clicked > when TotalText text = "x" | do: ...      (a sub-event repeats its parents)
 //   event: else | do: ...
+import { behaviourText } from './behaviours.js';
 import { messageNames } from './embed-bridge.js';
 import { entryFor, KEYS, SORT_DIRS } from './catalog.js';
 import { COMPONENTS } from './components.js';
@@ -93,6 +94,7 @@ export function sheetText(project) {
       const parentObj = i.parent ? (s.objects || []).find((x) => x.instances.some((inst) => inst.id === i.parent)) : null;
       const inNote = parentObj ? ` in ${parentObj.name}${i.tab ? ` tab ${val(i.tab)}` : ''}` : '';
       out.push(`object ${o.name} (${COMPONENTS[o.kind]?.label.toLowerCase() ?? o.kind}) text ${val(i.text ?? '')}${(o.kind === 'list' || o.kind === 'table' || o.kind === 'dropdown' || o.kind === 'repeater' || o.kind === 'grid' || o.kind === 'chart') && i.source ? ` shows ${i.source}` : ''}${o.kind === 'container' && i.layout ? ` layout ${i.layout}` : ''}${o.kind === 'tabs' && i.tabs ? ` tabs ${val(i.tabs)}` : ''}${o.kind === 'chart' && i.chartType ? ` chart ${i.chartType}` : ''}${o.kind === 'sound' ? ` sound ${i.sound ?? ''}${i.player === false ? ' (no player)' : ''}` : ''}${o.kind === 'toggle' && i.look === 'tick' ? ' (tick box)' : ''}${o.kind === 'video' && i.link ? ` link ${val(i.link)}` : ''}${o.kind === 'embed' && i.page ? ` page ${val(i.page)}` : ''}${o.kind === 'embed' && i.showBox === false ? ' (no box)' : ''}${o.kind === 'embed' && messageNames(i.sends).length ? ` sends ${messageNames(i.sends).join(', ')}` : ''}${o.kind === 'embed' && messageNames(i.listens).length ? ` listens ${messageNames(i.listens).join(', ')}` : ''}${inNote}${o.instances.length > 1 ? ` copies ${o.instances.length}` : ''}`);
+      for (const b of o.behaviours || []) out.push(`object ${o.name} ${behaviourText(b)}`);
       for (const iv of o.instanceVars || []) out.push(`object variable ${o.name}.${iv.name} = ${val(iv.value)}`);
     }
     walk(s.events, []);

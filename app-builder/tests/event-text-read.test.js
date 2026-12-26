@@ -3,6 +3,7 @@
 // back unchanged, ids aside. Then the messages a person sees, and the old ways of writing that still read.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { newBehaviour } from '../src/core/behaviours.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { eventText } from '../src/core/event-text.js';
 import { readEventText, matchLine, nameKinds, applyFixes } from '../src/core/event-text-read.js';
@@ -33,7 +34,7 @@ export function everyBlockApp() {
   for (const kind of ['cond', 'act']) for (const [it] of EXAMPLES[kind]) {
     for (const p of (kind === 'cond' ? CONDITIONS : ACTIONS)[it.type].params) {
       const v = it[p.name];
-      if (p.type === 'object') obj(v).kinds.push(...(p.kinds || []));
+      if (p.type === 'object') { obj(v).kinds.push(...(p.kinds || [])); if (p.behaviour) obj(v).behaviour = p.behaviour; }
       if (p.type === 'variable') vars.add(v);
       if (p.type === 'list') lists.add(v);
       if (p.type === 'table' && !tables.has(v)) tables.set(v, new Set());
@@ -52,6 +53,7 @@ export function everyBlockApp() {
     functions: [...fns].map(([name, params]) => ({ id: `f${name}`, name, params, events: [] })),
     screens: [{ id: 's1', name: 'Home', objects: [...objs].map(([name, o], i) => ({ name, kind: o.kinds[0] || (name === 'SaveButton' ? 'button' : 'text'),
       instanceVars: [...o.vars].map((v) => ({ name: v, value: 0 })),
+      ...(o.behaviour ? { behaviours: [newBehaviour(o.behaviour)] } : {}),
       instances: [{ id: `i${i}`, x: 10, y: 10 + i * 40, w: 100, h: 30, text: '', visible: true, vars: {},
         ...(o.sends.size ? { sends: [...o.sends].join(', ') } : {}), ...(o.listens.size ? { listens: [...o.listens].join(', ') } : {}) }] })),
     events: [...EXAMPLES.cond.map(([c], i) => ({ id: `c${i}`, else: false, conds: [c], actions: [], children: [] })),
@@ -87,7 +89,7 @@ function same(p0) {
     uploads: [...p.assets.map((a) => `picture ${a.name}`), ...p.sounds.map((a) => `sound ${a.name} ${a.title ?? ''}`), ...(p.pages || []).map((a) => `page ${a.name}`)],
     allScreens: evs(p.allScreens.events),
     functions: p.functions.map((f) => ({ name: f.name, params: f.params, copyPicked: !!f.copyPicked, asSheet: !!f.asSheet && isSequence(f), events: evs(f.events) })),
-    screens: p.screens.map((s) => ({ name: s.name, events: evs(s.events), objects: s.objects.map((o) => ({ name: o.name, kind: o.kind, instanceVars: o.instanceVars,
+    screens: p.screens.map((s) => ({ name: s.name, events: evs(s.events), objects: s.objects.map((o) => ({ name: o.name, kind: o.kind, instanceVars: o.instanceVars, behaviours: o.behaviours || [],
       instances: o.instances.map(({ id, ...i }) => ({ ...structuredClone(COMPONENTS[o.kind]?.extra || {}), ...i,
         vars: { ...Object.fromEntries(o.instanceVars.map((v) => [v.name, v.value])), ...(i.vars || {}) } })) })) })),
   };

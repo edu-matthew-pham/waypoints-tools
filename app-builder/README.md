@@ -271,6 +271,25 @@ Expressions: `&` joins text, `+ - * /` for numbers, `Name.property`, helpers lik
 `if(test, value if true, value if false)` with `= ≠ < ≤ > ≥`. At Level 3+ a **Choose between two values** button in the
 guided dialog writes the `if()` from fill-in blanks.
 
+## Behaviours (2.20.0, 27 Dec 2026)
+A behaviour is a ready-made ability you attach to an object, as in Construct 3. Every copy has it. They're in Properties, from Level 3, and there's one so far.
+
+**Draggable** goes on a Box, Image, Text, Button or Container.
+
+| Setting | What it does |
+|---|---|
+| **Drop on** (`dropOn`) | An object, a group, or anywhere |
+| **If it misses** (`missed`) | `"back"`: it goes back. `"stay"`: it stays where it's dropped |
+| **Line up neatly** (`lineUp`) | Fills free places in turn, so things don't pile up |
+
+- **The behaviour moves things. Your events say what a drop means:** `## Card dropped on Bin`, then `### Card.group == Bin.group`. Only the two that met are picked.
+- **What it lands on.** A Container or Tabs takes it inside, and a row or column lines it up. On anything else it sits on top. Nothing goes inside itself, and the middle of the thing decides where it lands.
+- **Switch it off and on** for one copy: `Card.Draggable.enabled = false`. The behaviour and its settings stay attached. Each behaviour's values are under its own name, as in Construct, so two can't clash.
+- **Without dragging:** tap it, then tap where it goes. Or press Tab to reach it, Enter to pick it up, Tab to choose a place, Enter to drop and Escape to put it back. Arrow keys move it when it can go anywhere. A screen reader hears each step.
+- **Without the behaviour,** `Card dragged` runs while it's held, so `- Card.x = Pointer.x` moves it yourself. That way has no tapping or keyboard.
+
+**In the code:** `src/core/behaviours.js` describes each one, once. Properties, event text, the AI's instructions and the levels all read that. `src/core/runtime.js` (dragging) says what a drag does, with no screen needed. `src/ui/stage-drag.js` is the pointer, taps and keys. To add a behaviour, start in `behaviours.js`; `tests/behaviours.test.js` checks that it's complete.
+
 ## Event text ("events v3", 26 Dec 2026; read back from 2.4.0)
 
 **The rules for a line are in [`event-core/LANGUAGE.md`](../event-core/LANGUAGE.md)**, the standard this and Site Builder follow. Read it before you add or
@@ -915,6 +934,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.20.0 (27 Dec 2026):** **Behaviours**, ready-made abilities you attach to an object, starting with **Draggable** (from Level 3): see *Behaviours* above. It adds four blocks, `Card dragged`, `Card dropped`, `Card dropped on Bin` and `Card.Draggable.enabled = false`, and `Pointer.x` and `Pointer.y`. The blocks also work without the behaviour, so you can build your own dragging. In event text it's a line under the object: `- behaviour Draggable; dropOn: Bin; missed: "back"; lineUp: yes`. A test can say `Drag Card to Bin`.
+
 **2.19.8 (27 Dec 2026):** words only. App Builder says *condition* where it said *check*, as Construct does: in messages about event text, the Map's counts, the AI instructions, the guide, and a function's **+ Condition** button (it was **+ Check**). The terms are at the top of `event-core/LANGUAGE.md`.
 
 **2.19.7 (27 Dec 2026):** fixed: on a lesson page (`?lock=1`), **Options → Extensions** was missing, so students couldn't do the steps in four App features lessons that turn one on. It now shows at Level 4. Online data isn't offered there. Guided tutorials beside App Builder already had it.
@@ -1294,7 +1315,7 @@ const proposal = await page.evaluate(({text, revision}) =>
 
 For `test` and `interact`, actions are `{op:'click', target:'AddBtn'}`, `{op:'type', target:'Name', value:'Sam'}`,
 `{op:'change', target:'Toggle1', value:true}`, `{op:'submit',target:'Name'}`,
-`{op:'itemClick',target:'List1',index:0}`, `{op:'gridClick',target:'Grid1',row:0,col:0}`,
+`{op:'drag',target:'Card',onto:'Bin'}`, `{op:'itemClick',target:'List1',index:0}`, `{op:'gridClick',target:'Grid1',row:0,col:0}`,
 or `{op:'key',key:'ArrowUp',down:true}`. Targets name a single visible, enabled instance; use an instance ID
 from the runtime state when there are copies. For isolated tests only, `{op:'advance',ms:1000}` advances app time.
 The isolated test has no real browser media, embed execution, external device connections or remembered data.

@@ -7,6 +7,7 @@
 // Checked by tests/block-try.test.js (every app is valid, and its line is in it) and tests/browser/block-try.test.mjs.
 import { lineText } from './event-text.js';
 import { EXAMPLE_SCREENS } from './block-examples.js';
+import { newBehaviour } from './behaviours.js';
 import { entryFor } from './catalog.js';
 import { BUILTIN_IMAGES } from './assets.js';
 
@@ -27,6 +28,7 @@ const WORLD = {
   Name: () => O('Name', 'input', I('o_name', 24, 210, 342, 44, 'Sam')),
   Pic: () => O('Pic', 'image', I('o_pic', 145, 270, 100, 100, '', { image: 'star' })),
   Card: () => O('Card', 'shape', I('o_card', 145, 270, 100, 100, '', { color: '#2f6fdd' })),
+  Bin: () => O('Bin', 'container', I('o_bin', 95, 390, 200, 124, '', { layout: 'free' })),
   BedJob: () => O('BedJob', 'toggle', I('o_bed', 24, 160, 342, 44, 'Make my bed', { on: false, look: 'switch' })),
   Volume: () => O('Volume', 'slider', I('o_vol', 24, 170, 342, 40, '', { min: 0, max: 100, value: 10 })),
   NoteGrid: () => O('NoteGrid', 'grid', I('o_notes', 24, 170, 342, 120, '', { source: 'Notes' })),
@@ -65,6 +67,10 @@ const RECIPES = {
   onChanged: { objs: ['Name'], hint: 'Run it and type in the box.', events: [E('t1', [CHECK], [text('Show', '"You typed: {Name.text}"')])] },
   onPressed: { objs: ['Pad'], hint: 'Run it and press on the drawing space.' },
   onReleased: { objs: ['Pad'], hint: 'Run it, press on the drawing space and let go.' },
+  onDragged: { objs: ['Card'], hint: 'Run it and drag the box. It has no behaviour, so these events move it.',
+    events: [E('t1', [CHECK], [{ type: 'setSize', target: 'Card', prop: 'x', value: 'Pointer.x - 50' }, { type: 'setSize', target: 'Card', prop: 'y', value: 'Pointer.y - 50' }, text('Show', '"The pointer is at {Pointer.x}, {Pointer.y}"')])] },
+  onDropped: { objs: ['Card'], hint: 'Run it, drag the box and let go.', draggable: '' },
+  onDroppedOn: { objs: ['Card', 'Bin'], hint: 'Run it and drag the box into the dashed one.', draggable: 'Bin', place: { Card: [145, 180, 100, 100] } },
   onToggled: { objs: ['BedJob'], hint: 'Run it and switch it.' },
   onSlid: { objs: ['Volume'], hint: 'Run it and move the slider.', events: [E('t1', [CHECK], [text('Show', '"Volume: {Volume.value}"')])] },
   onChosen: { objs: ['Mood'], hint: 'Run it and pick an option.', events: [E('t1', [CHECK], [text('Show', '"Mood: {Mood.value}"')])] },
@@ -135,6 +141,7 @@ const RECIPES = {
   setSize: { objs: ['Card'] },
   setOn: { objs: ['BedJob'], hint: 'Run it, switch it on, then press Try it.' },
   setEnabled: { objs: ['SaveButton'], hint: 'Run it, press Try it, then try to click Save.', watch: '"Save is on: {SaveButton.enabled}"' },
+  setDraggable: { objs: ['Card'], hint: 'Run it and drag the box. Press Try it, then try to drag it again.', draggable: '', watch: '"Can be dragged: {Card.Draggable.enabled}"' },
   setSlider: { objs: ['Volume'], use: (i) => ({ ...i, value: '90' }), watch: '"Volume: {Volume.value}"' },
   highlightGridCell: { objs: ['NoteGrid'], vars: ['Notes'], hint: 'Run it and press Try it. Watch the D cell.' },
   setGridRows: { objs: ['NoteGrid'], vars: ['Notes'], hint: 'Run it and press Try it to change the Grid’s labels.' },
@@ -213,6 +220,7 @@ export function tryApp(kind, example) {
       if (n === 'Cheer' && r.sound) o.instances[0].sound = r.sound;
       if (n === 'Pic' && item.type === 'setVisible') o.instances[0].visible = item.visible !== 'show';
       if (n === 'BedJob' && item.type === 'setOn') o.instances[0].on = item.state !== 'on';
+      if (n === 'Card' && r.draggable !== undefined) o.behaviours = [{ ...newBehaviour('draggable'), dropOn: r.draggable }];
       if (r.place?.[n]) Object.assign(o.instances[0], Object.fromEntries(['x', 'y', 'w', 'h'].map((k, j) => [k, r.place[n][j]])));
       return o;
     }),

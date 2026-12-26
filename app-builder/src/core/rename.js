@@ -1,6 +1,7 @@
 // Renaming that keeps the app working: every event and expression that mentions the old name is updated.
 // Expressions are rewritten token by token (text in "quotes" is never touched).
 import { CONDITIONS, ACTIONS } from './catalog.js';
+import { BEHAVIOURS } from './behaviours.js';
 import { highlight, FUNCTION_NAMES, LOOP_NAMES, LOOP_WORDS } from '../../../event-core/expr.js';
 import { isIdentifier } from './project.js';
 import { allScreensEvents, objectNames } from './shared.js';
@@ -64,12 +65,18 @@ export function renameVariable(project, from, to) {
   }
 }
 
+// what a behaviour names (Draggable's dropOn)
+function renameTarget(screens, from, to) {
+  for (const s of screens) for (const o of s.objects) for (const b of o.behaviours || []) for (const set of BEHAVIOURS[b.id]?.settings || []) if (set.type === 'target' && b[set.name] === from) b[set.name] = to;
+}
+
 // project (optional): the All screens sheet and functions follow too, but only if no other screen still has an object
 // called from (objects there are matched by name, so the others would lose their shared events).
 export function renameObject(screen, from, to, project) {
   const o = screen.objects.find((x) => x.name === from);
   if (!o) return;
   o.name = to;
+  renameTarget([screen], from, to);
   const fix = (events) => eachItem(events, (item, entry) => {
     for (const p of entry?.params || []) if (p.type === 'object' && item[p.name] === from) item[p.name] = to;
     eachExpr(item, entry, (src) => rewrite(src, (t) => (t.startsWith(from + '.') ? to + t.slice(from.length) : t)));
@@ -85,6 +92,7 @@ export function renameGroup(project, from, to) {
   const g = (project.groups || []).find((x) => x.name === from);
   if (!g) return;
   g.name = to;
+  renameTarget(project.screens || [], from, to);
   const fix = (events) => eachItem(events, (item, entry) => {
     for (const p of entry?.params || []) if (p.type === 'object' && item[p.name] === from) item[p.name] = to;
     eachExpr(item, entry, (src) => rewrite(src, (t) => (t.startsWith(from + '.') ? to + t.slice(from.length) : t)));

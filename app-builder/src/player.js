@@ -72,6 +72,15 @@ export class Player {
         press: (id) => this.rt?.press(id),
         release: (id) => this.rt?.release(id),
         submit: (id) => this.rt?.submit(id),
+        pointer: (x, y) => this.rt?.pointAt(x, y),
+        // dragging (ui/stage-drag.js says when, runtime.js says what it does)
+        pickUp: (id, at) => !!this.rt?.pickUp(id, at),
+        dragTo: (id, at) => this.rt?.dragTo(id, at),
+        letGo: (id, landing) => this.rt?.letGo(id, landing),
+        cancelDrag: (id) => this.rt?.cancelDrag(id),
+        dropOnto: (id, onto, seen) => this.rt?.dropOnto(id, onto, seen),
+        dropTargets: (id) => (this.rt?.dropTargets(id) || []).map((i) => i.id),
+        dropsAnywhere: (id) => !!this.rt?.dropsAnywhere(id),
         key: (name, down) => this.rt?.key(name, down),
         keysReset: () => this.rt?.releaseKeys(),
         embed: (id, name, value) => this.rt?.embedMessage(id, name, value),
@@ -196,7 +205,9 @@ export class Player {
     const rt = this.rt;
     if (!rt) return;
     this.hint.hidden = !usesKeys(rt.events);
-    this.stage.sync(rt.allInstances.filter(i => i.id !== this.webPageId).map((i) => ({ id: i.id, name: i.object, kind: i.kind,
+    const shown = rt.allInstances.filter((i) => i.id !== this.webPageId);
+    if (rt.drops) shown.sort((a, b) => (a.dropped || 0) - (b.dropped || 0)); // what was dropped last goes last
+    this.stage.sync(shown.map((i) => ({ id: i.id, name: i.object, kind: i.kind, drag: rt.dragMode(i),
       props: i.kind === 'list' ? { ...i.props, items: rt.viewItems(i), selected: i.selected ?? null }
         : i.kind === 'grid' ? { ...i.props, items: rt.gridRows(i), hasLiveRows: i.gridRows !== undefined, selected: i.selected ?? null }
         : i.kind === 'dropdown' && i.props.source ? { ...i.props, items: rt.globals.get(i.props.source), fields: tableColumns(rt.project, i.props) }

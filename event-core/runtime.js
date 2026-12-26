@@ -79,6 +79,7 @@ export class EventRuntime {
     this.ticks = 0;
     this.keysDown = new Set();
     this.lastKey = '';
+    this.pointer = { x: 0, y: 0 };
     this.time = 0;      // milliseconds of app time; the renderer feeds it with advance()
     this.timers = [];   // { ev, kind: 'every' | 'after' | 'wait', due, done }; a wait also has the ctx its event had
     this.at = null;     // while a timer runs: the time it was due, so a wait it starts counts from then
@@ -106,6 +107,7 @@ export class EventRuntime {
     this.depth = 0;
     this.keysDown = new Set();
     this.lastKey = '';
+    this.pointer = { x: 0, y: 0 };
     this.time = 0;
     this.queue = [{ name: 'start' }];
     this.pendingScreen = null;
@@ -233,6 +235,8 @@ export class EventRuntime {
     }
   }
   releaseKeys() { this.keysDown.clear(); }
+  // Where the finger or mouse is, in the app's own pixels: a renderer says so as it moves. Not an event.
+  pointAt(x, y) { this.pointer = { x: Math.round(x), y: Math.round(y) }; }
   fire(name, occ = {}) {
     this.queue.push({ name, ...occ });
     if (!this.busy) this.#pump();
@@ -486,11 +490,15 @@ export class EventRuntime {
     this.hooks.onRead?.(o, p);
     return this.readObject(o, p, inst, kind, ctx);
   }
-  // a name that isn't an object here (the engine's: Key.last)
+  // a name that isn't an object here (the engine's: Key.last, Pointer.x)
   readSystem(o, p) {
     if (o === 'Key') {
       if (p !== 'last') throw new ExprError('Key has one property a formula can read: Key.last');
       return this.lastKey;
+    }
+    if (o === 'Pointer') {
+      if (p !== 'x' && p !== 'y') throw new ExprError('Pointer has: Pointer.x and Pointer.y');
+      return this.pointer[p];
     }
     return NOT_SYSTEM;
   }
@@ -664,6 +672,7 @@ export class EventRuntime {
 
   #matches(trig, occ, ctx, ev) {
     const entry = this.catalog.conditions[trig.type];
+    let target;
     if (!entry || entry.trigger !== occ.name) return false;
     if (entry.keyed && trig.key !== 'any' && trig.key !== occ.key) return false;
     if (entry.timer && occ.eventId !== ev.id) return false;
@@ -671,12 +680,17 @@ export class EventRuntime {
     if (entry.table && trig[entry.table] !== occ.table) return false;
     if (entry.tag && fmt(this.evalExpr(trig[entry.tag], ctx)) !== occ.tag) return false;
     if (entry.object) {
-      const target = trig[entry.object];
+      target = trig[entry.object];
       const match = target === occ.object || (this.groups.get(target)?.has(occ.object) ?? false);
       if (!match) return false;
       if (occ.clicked) ctx.clicked = occ.clicked;
       ctx.picked.set(target, [occ.instance]);
       if (target !== occ.object) ctx.picked.set(occ.object, [occ.instance]);
+    }
+    if (entry.onto) { // the other object in it (Card dropped on Bin): the one it met is picked too
+      const other = trig[entry.onto], met = occ.onto;
+      if (!met || !(other === met.object || this.groups.get(other)?.has(met.object))) return false;
+      for (const name of [other, met.object]) if (name !== target && name !== occ.object) ctx.picked.set(name, [met]);
     }
     return true;
   }

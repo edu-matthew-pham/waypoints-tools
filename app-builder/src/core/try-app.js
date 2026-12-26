@@ -164,7 +164,17 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
       else if (kind === 'slider' || kind === 'lineargraph') for (const n of [props.max ?? 5, props.min ?? -5]) put('change', n, `I moved ${object} to ${n}`);
       else if (kind === 'drawing') put('change', 1, `I drew on ${object}`);
       else if (kind === 'tabs') for (const t of tabNames(props.tabs)) put('change', t, `I opened the ${t} tab`, 3);
-      else if (listened.has(object) && !DEVICES[kind]) put('click', '', `I clicked ${object}`);
+      else if (listened.has(object) && !DEVICES[kind] && !rt.dragMode(inst)) put('click', '', `I clicked ${object}`);
+    }
+    // drag each thing that can be dragged onto each place that takes it
+    for (const inst of rt.allInstances) {
+      if (!rt.isEffectivelyVisible(inst) || !rt.dragMode(inst)) continue;
+      const nth = rt.instancesOf(inst.object).indexOf(inst); if (nth > 5) continue;
+      const to = rt.dropTargets(inst.id).slice(0, 6);
+      for (const t of to.length ? to : [null]) {
+        const at = t && { object: t.object, nth: rt.instancesOf(t.object).indexOf(t) };
+        things.push({ op: 'drag', value: at, object: inst.object, nth, kind: inst.kind, typed, order: 1, did: at ? `I dragged ${inst.object} onto ${at.object}` : `I dragged ${inst.object}`, key: ['drag', inst.object, nth, at?.object, at?.nth].join('\0') });
+      }
     }
     for (const key of keys) things.push({ op: 'key', value: key, typed, order: 2, did: `I pressed the ${key} key`, key: `key\0${key}` });
     things.push({ op: 'wait', value: 0, typed, order: 2, did: 'I waited three seconds', key: 'wait' });
@@ -191,6 +201,7 @@ const DO = {
   type: (rt, i, v) => rt.typeInto(i.id, v),
   submit: (rt, i) => rt.submit(i.id),
   click: (rt, i) => { rt.press(i.id); rt.release(i.id); if (rt.byId.has(i.id)) rt.click(i.id); },
+  drag: (rt, i, to) => { const t = to && rt.instancesOf(to.object)[to.nth]; if (!to || t) rt.dropOnto(i.id, t?.id ?? null); },
   choose: (rt, i, n) => rt.itemClick(i.id, n),
   cell: (rt, i, n) => rt.gridClick(i.id, n, n),
   change: (rt, i, v) => rt.userChange(i.id, v),

@@ -2,9 +2,9 @@
 // fill-in-the-blanks form for one condition or action. Native <dialog>: focus trap, Esc, backdrop.
 import { h } from './dom.js';
 import { blockLabel } from './web-page-settings.js';
-import { CONDITIONS, ACTIONS } from '../core/catalog.js';
+import { CONDITIONS, ACTIONS, objectFits } from '../core/catalog.js';
 import { check, OPERATORS, highlight, FUNCTION_HELP, OPERATOR_HELP, NOT_OFFERED, parse, evaluate, fmt, ExprError, fieldOf } from '../../../event-core/expr.js';
-import { objectMatchesKinds } from '../core/project.js';
+import { BEHAVIOURS } from '../core/behaviours.js';
 import { COMPONENTS } from '../core/components.js';
 import { ICONS, FALLBACK_ICON, kindLabel, iconOf } from './component-ui.js';
 import { PURPOSES, BLOCK_PURPOSE } from '../core/block-purposes.js';
@@ -41,7 +41,7 @@ const GROUPS = [
   { id: 'Functions', label: 'Functions', icon: 'function' },
 ];
 const objParam = (e) => e.params.find((p) => p.type === 'object');
-const fitsObject = (e, o) => { const p = objParam(e); return !!p && objectMatchesKinds(o, p.kinds); };
+const fitsObject = (e, o) => { const p = objParam(e); return !!p && objectFits(o, p); };
 
 // Purpose chips (issue log 19, 20 Dec 2026): beginners think by purpose ("show my journal"), while the grid groups by
 // object, as Construct does and as the dot form reads (Journal.show). So the grid stays as it is and a row of chips
@@ -393,6 +393,7 @@ export function openExpressionBrowser(sheet, insert) {
     ['Inside loops', [{ code: 'item', desc: 'the item this time round (For each item in a list)' }, { code: 'row', desc: 'the row this time round (For each row in a table): row.title' }, { code: 'index', desc: 'its position, or which time round in Repeat (0, 1, 2 ...)' }]],
     ...sc.objects.map((o) => [o.name + ' (' + kindLabel(o, COMPONENTS[o.kind]?.label || o.kind) + ')', [
       ...['text', ...(COMPONENTS[o.kind]?.exposes || [])].filter((p, i, a) => a.indexOf(p) === i).map((p) => ({ code: `${o.name}.${p}`, desc: PROP_HELP[p] })),
+      ...(o.behaviours || []).flatMap((id) => BEHAVIOURS[id].gives.map((g) => ({ code: `${o.name}.${BEHAVIOURS[id].name}.${g}`, desc: g === 'enabled' ? 'false if an event switched the behaviour off' : 'from its behaviour' }))),
       ...(o.kind === 'list' || o.kind === 'table' ? [
         { code: `${o.name}.clickedItem`, desc: `the ${o.kind === 'table' ? 'row' : 'item'} clicked (in "An item in ${o.name} is clicked")` },
         { code: `${o.name}.clickedIndex`, desc: 'its position (the first is 0)' },

@@ -11,7 +11,7 @@ export const TERMS = {
   loop: 'A condition that runs the event once for each turn, such as `For each row in Songs`',
   action: 'One thing an event does, such as `Show menu`',
   'sub-event': "An event under another event. It's looked at only when the event above it runs, after that event's actions",
-  behaviour: 'A ready-made ability you attach to an object, a class or a part. It can bring its own triggers for your events to use. The name is agreed, but neither tool has any yet',
+  behaviour: 'A ready-made ability you attach to an object, a class or a part. It can bring its own triggers for your events to use. App Builder has one, Draggable. Site Builder has none yet',
 };
 
 // The lines both tools share, and Site Builder's own.

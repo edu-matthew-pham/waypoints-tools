@@ -14,7 +14,7 @@
 //   - Glasses == 0
 //   - The screen shows "0 of 8"
 //
-// Steps:  Click X · Click X 3 times · Click X row 2 (from 0) · Click X copy 1 (from 0) · Type "text" in X · Switch X on|off · Choose "a" in X ·
+// Steps:  Click X · Click X 3 times · Click X row 2 (from 0) · Click X copy 1 (from 0) · Drag X to Y · Drag X copy 1 to Y copy 0 · Type "text" in X · Switch X on|off · Choose "a" in X ·
 //         Sim sends period 2.01 (an Embed's page sending a value) · Wait 2 seconds · Press Space (a key: Space, Enter, ArrowUp, A …) · Close and reopen the app · Do: <any App Builder action, as the Text view writes it>, to change
 //         the data first so a typed-in answer can't pass (Do: Add row to Songs: title = "Zed", artist = "Ola", length = 9)
 // Expect: an App Builder expression that should be true (Glasses == 0, Songs[0].title == "Blue Sky", Glasses <= Goal)
@@ -37,6 +37,7 @@ const STEP_FORMS = [
   [/^click (\w+) row (\d+)$/i, (m) => ({ op: 'row', target: m[1], index: +m[2] })],
   [/^click (\w+) copy (\d+)$/i, (m) => ({ op: 'click', target: m[1], times: 1, copy: +m[2] })],
   [/^click (\w+) (\d+) times?$/i, (m) => ({ op: 'click', target: m[1], times: +m[2] })],
+  [/^drag (\w+)(?: copy (\d+))? to (\w+)(?: copy (\d+))?$/i, (m) => ({ op: 'drag', target: m[1], copy: +(m[2] || 0), to: m[3], toCopy: +(m[4] || 0) })],
   [/^click (\w+)$/i, (m) => ({ op: 'click', target: m[1], times: 1 })],
   [/^type "(.*)" in(?:to)? (\w+)$/i, (m) => ({ op: 'type', target: m[2], value: m[1] })],
   [/^switch (\w+) (on|off)$/i, (m) => ({ op: 'switch', target: m[1], value: m[2].toLowerCase() === 'on' })],
@@ -282,6 +283,13 @@ export function runTest(project, test, { budgetMs = 2000, seed = 1, inspect = nu
       };
       try {
         if (s.op === 'click') for (let n = 0; n < s.times; n++) act(() => rt.click(one().id));
+        else if (s.op === 'drag') {
+          const inst = one(), to = rt.instancesOf(s.to)[s.toCopy];
+          if (!rt.dragMode(inst)) throw new Error(`${s.target} can't be dragged: give it the Draggable behaviour`);
+          if (!to) throw new Error(`There's no ${s.to}${s.toCopy ? ` copy ${s.toCopy}` : ''} on the ${rt.screen?.name} screen`);
+          if (!rt.dropTargets(inst.id).includes(to)) throw new Error(`${s.target} can't be dropped on ${s.to}`);
+          act(() => rt.dropOnto(inst.id, to.id));
+        }
         else if (s.op === 'row') act(() => rt.itemClick(one().id, s.index));
         else if (s.op === 'type') act(() => rt.typeInto(one().id, s.value));
         else if (s.op === 'switch' || s.op === 'choose') act(() => rt.userChange(one().id, s.value));

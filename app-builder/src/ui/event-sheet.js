@@ -17,9 +17,10 @@
 //
 // It only knows the catalog and plain JSON. Nothing here depends on the stage or runtime,
 // so the same element can sit in a lesson page or in the editor.
-import { OPERATORS, canBeNot, defaultParams, tablesFor, validateSheet, entryFor, CATALOG, CONDITIONS, KEYS, SORT_DIRS, FILTER_OPS } from '../core/catalog.js';
+import { objectFits, OPERATORS, canBeNot, defaultParams, tablesFor, validateSheet, entryFor, CATALOG, CONDITIONS, KEYS, SORT_DIRS, FILTER_OPS } from '../core/catalog.js';
 import { check } from '../../../event-core/expr.js';
-import { newEvent, objectMatchesKinds } from '../core/project.js';
+import { newEvent } from '../core/project.js';
+import { BEHAVIOURS } from '../core/behaviours.js';
 import { underOnce } from '../../../event-core/events.js';
 import { positionChecks, clearPositionChecks } from '../core/count-from-0.js';
 import { COMPONENTS } from '../core/components.js';
@@ -353,7 +354,7 @@ export class EventSheet extends HTMLElement {
       // delete and add again): the chooser again, then this item becomes the new one, keeping values that still fit
       onChangeEntry: (old) => openChooser(this, kind, ev, this._depthOf(ev), (type, preset = {}) => {
         const next = entryFor(kind, type);
-        const d = { type, ...defaultParams(next, this._scope) };
+        const d = { type, ...defaultParams(next, this._scope, preset) };
         for (const prm of next.params) {
           const was = entryFor(kind, old.type)?.params.find((p) => p.name === prm.name && p.type === prm.type);
           if (was && old[prm.name] !== undefined) d[prm.name] = structuredClone(old[prm.name]);
@@ -384,7 +385,7 @@ export class EventSheet extends HTMLElement {
     if (this.guided && this._sel !== ev.id) this._select(ev.id);
     openChooser(this, kind, ev, depth, (type, preset = {}) => {
       const entry = entryFor(kind, type);
-      const draft = { type, ...defaultParams(entry, this._scope), ...preset };
+      const draft = { type, ...defaultParams(entry, this._scope, preset) };
       // the object was chosen first: point any "its variable" blank at one of that object's variables
       for (const prm of entry.params.filter((p) => p.type === 'instVar')) {
         const o = this._scope.objects.find((x) => x.name === draft[entry.params.find((p) => p.type === 'object')?.name]);
@@ -408,7 +409,7 @@ export class EventSheet extends HTMLElement {
   _options(prm, item, entry) {
     const sc = this._scope;
     switch (prm.type) {
-      case 'object': return sc.objects.filter((o) => objectMatchesKinds(o, prm.kinds)).map((o) => [o.name, o.kind === 'group' ? `${o.name} (group)` : o.name]);
+      case 'object': return sc.objects.filter((o) => objectFits(o, prm)).map((o) => [o.name, o.kind === 'group' ? `${o.name} (group)` : o.name]);
       case 'variable': return sc.variables.map((v) => [v, v]);
       case 'instVar': {
         const t = entry.params.find((p) => p.type === 'object');
@@ -541,7 +542,7 @@ export class EventSheet extends HTMLElement {
   _missing(entry) {
     const sc = this._scope;
     for (const prm of entry.params) {
-      if (prm.type === 'object' && !sc.objects.some((o) => !prm.kinds || prm.kinds.includes(o.kind))) return prm.kinds ? `Add a ${(COMPONENTS[prm.kinds[0]]?.label || 'matching object').toLowerCase()} first` : 'Add an object first';
+      if (prm.type === 'object' && !sc.objects.some((o) => objectFits(o, prm))) return prm.behaviour ? `Give an object the ${BEHAVIOURS[prm.behaviour].name} behaviour first (Design tab)` : prm.kinds ? `Add a ${(COMPONENTS[prm.kinds[0]]?.label || 'matching object').toLowerCase()} first` : 'Add an object first';
       if (prm.type === 'variable' && !sc.variables.length) return 'Add a variable first';
       if (prm.type === 'list' && !(sc.lists || []).length) return 'Add a list first (left side, under Lists)';
       if (prm.type === 'table' && !tablesFor(entry, prm, sc).length) {
