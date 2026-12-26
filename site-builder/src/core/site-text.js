@@ -13,6 +13,7 @@ import { COLOURS, CORNERS, HEADINGS, STYLES } from './looks.js';
 import { TYPES } from './types.js';
 import { PICTURES, isUpload, isWebPicture, uploadFile, webPictureUrl } from './pictures.js';
 import { fileFor, isShared } from './tree.js';
+import { behaviourLine } from './behaviours.js';
 import { EVENT_TEXT_NUMBER, eventsText } from './events-text.js';
 import { whenText, written } from './site-values.js';
 
@@ -98,6 +99,7 @@ export function siteTextLines(project) {
     put([''], project.pages[i - 1]?.id); put([`# Page ${p.name}`, `- title: ${p.title}`], p.id);
     if (i && p.file !== fileFor(project.pages.slice(0, i), p.name)) put([`- file: ${p.file}`], p.id);
     if (p.menu === false) put(['- not in the menu'], p.id);
+    put((p.behaviours || []).map(behaviourLine), p.id);
     if (typeof p.customCss === 'string') put(cssLines('- css', p.customCss), p.id);
     if (typeof p.html === 'string') return put(cssLines('- html', p.html), p.id);
     p.children.filter((n) => !isShared(n)).forEach((n) => parts(n, p.id, 0));

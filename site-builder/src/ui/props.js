@@ -26,6 +26,7 @@ import { choosePictureField } from './choose-picture.js';
 import { findOnlineFold, pasteWebPanel } from './web-picture-ui.js';
 import { boxMetrics, boxesOn, onBoxesChange } from './preview.js';
 import { syncPropTip } from './tips.js';
+import { behaviourSection } from './behaviours.js';
 import { putValueIn, showWhenField, valuesSection } from './site-values.js';
 
 const named = (list) => list.map((c) => `“${c.name}”`).join(' and ');
@@ -445,7 +446,7 @@ export function renderProps(force = false) {
     : n.type === 'image' ? 'Block: on its own line. (Images start out inline; the CSS changes that.)' : 'Block: starts on its own line.';
   const side = shows(state.set, 'put-in-row') ? rowPartners(page(), id).map(({ where, node }) => h('button', { 'data-row-with': where, onclick: () => commit(() => { state.picked = putInRow(page(), id, node.id).id; }, { message: 'Side by side, in a new row.' }) }, `Beside the one ${where}: ${describe(node)}`)) : [];
   area.replaceChildren(h('h2', {}, t.label), h('p', { class: 'about' }, t.about), h('p', { class: 'flow' }, flow), ...t.fields.map(make),
-    showWhenField(find(page(), id).node, () => renderProps(true)), componentSection(n),
+    behaviourSection(n, () => renderProps(true)), showWhenField(find(page(), id).node, () => renderProps(true)), componentSection(n),
     classSettings(n, () => renderProps(true)), inlineSettings(n),
     shows(state.set, 'local-css') ? whyCss(id) : '',
     shows(state.set, 'box-model') ? boxModelSection(id) : '',
@@ -466,6 +467,7 @@ function turnPageIntoParts(p) {
     made.menu = false;
     if (typeof p.customCss === 'string') made.customCss = p.customCss;
     made.children = res.children;
+    if (res.behaviours) made.behaviours = res.behaviours;
     state.pageId = made.id;
     state.picked = null;
     state.settings = 'page';

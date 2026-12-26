@@ -13,6 +13,7 @@ import { componentById, componentCss } from './components.js';
 import { behaviourPath, behaviourScript } from './behaviour-script.js';
 import { appHtmlId, usesApp, keepsWords } from './behaviour-messages.js';
 import { blockedBehaviour } from './behaviour.js';
+import { onlyOneOpen } from './behaviours.js';
 import { analyzeCss, blockedCss, cssInHtml } from './custom-css.js';
 import { FULL_BUTTON, fullScreenPath, fullScreenScript, opensFull, usesFullScreen } from './full-screen-script.js';
 import { GROW, appBySlug, appPath, appSizeOf, boxClasses, fitClass, hasBox, keepsInView } from './apps.js';
@@ -50,7 +51,7 @@ const TAGS = {
   link: (n) => [`<a href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
   button: (n) => [`<a class="button" href="${escapeAttr(cleanHref(n.props.href))}">`, escapeText(n.props.text), '</a>'],
   actionButton: (n) => [`<button class="button" type="button"${idAttr(n)} hidden>`, escapeText(n.props.text), '</button>'],
-  details: (n) => [`<details${n.props.open === 'yes' ? ' open' : ''}>`, null, '</details>'],
+  details: (n, p, page) => { const set = onlyOneOpen(page, n); return [`<details${set ? ` name="${escapeAttr(set.name)}"` : ''}${n.props.open === 'yes' && !set?.startsShut ? ' open' : ''}>`, null, '</details>']; },
   html: () => ['<div class="custom-html">', null, '</div>'],
   navbar: () => ['<nav class="navbar">', null, '</nav>'],
   hero: (n, p) => [`<section class="hero${n.props.layout === 'centred' ? ' hero-centred' : ''}${extraClass(n, p)}"${idAttr(n)}>`, null, '</section>'],
@@ -88,7 +89,7 @@ function styledTag(tag, props, options) {
   const value = escape(props.inlineCss).replace(/"/g, '&quot;').replace(/\n/g, '&#10;');
   return opening.slice(0, -1) + ' style="' + value + '">';
 }
-export function partTag(node, project) { return styledTag(TAGS[node.type](node, project)[0], node.props, {}); }
+export function partTag(node, project, page) { return styledTag(TAGS[node.type](node, project, page)[0], node.props, {}); }
 
 // ---- Pages written by hand ----
 export const isWritten = (page) => typeof page.html === 'string';
@@ -140,7 +141,7 @@ export function pageHtml(page, project = { name: '', pages: [page] }, options = 
   const nodes = (list, depth) => list.forEach((n) => {
     const from = lines.length, t = TYPES[n.type], comp = n.props.component && componentById(project, n.props.component);
     const name = comp ? `My component: ${comp.name}` : t.component ? `Component: ${t.component}${isShared(n) && project.pages.length > 1 ? ' (the same on every page)' : ''}` : t.comment;
-    let [tag, text, close] = TAGS[n.type](n, project);
+    let [tag, text, close] = TAGS[n.type](n, project, page);
     text = valueWords(text, project);
     if(keepsWords(page,n))tag=tag.replace(" hidden>"," disabled>");
     if(n.type==="app" && usesApp(page,n))tag=tag.replace("<iframe",`<iframe id="${escapeAttr(appHtmlId(page,n))}"`);

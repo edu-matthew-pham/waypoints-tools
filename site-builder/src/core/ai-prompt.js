@@ -176,6 +176,7 @@ What goes where:
 - Straight on a page: ${listed([...onPage, ...(includeApp ? ['App'] : [])])}.
 - Card row holds only Cards. A Card holds only: ${inside('card').join(', ')}.
 - Show more is useful for hints and FAQs. It holds only: ${inside('details').join(', ')}. Its label is plain text and required.
+- For a long FAQ where opening one answer should close the others, put \`- class questions: behaviour OnlyOneOpen\` under # Page, after its title, and \`@classes: questions\` under each Show more. It's the only behaviour there is. Only one of them can start open.
 - Row holds Columns or single parts, side by side. Use two or three. A Column, Hero, Text section or Footer holds: ${inside('column').filter((l) => l !== 'App').join(', ')}.
 - A Gallery holds only Images.
 - Under List, each line is only the words of one item.

@@ -8,6 +8,7 @@
 // Opening a saved site leaves out what it doesn't know. Here that would lose part of what was asked for without a word, so
 // everything is checked first, and what was read is counted against what was made.
 import { COLOURS, STYLES } from './looks.js';
+import { BEHAVIOURS, BEHAVIOUR_LIST, behaviourNamed, membersOf } from './behaviours.js';
 import { TYPES, whyNot } from './types.js';
 import { PICTURES, uploadId, webPictureId } from './pictures.js';
 import { VERSION, CLASS_TOKEN, cantHold, fileFor, isShared, readProject, slug, uid, walk } from './tree.js';
@@ -105,7 +106,7 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
   if (after.length) notes.push({ line: after[0].line, text: after[0].words.trim(), message: 'The words from here on come after the site, so they’re left out. If they belong to its last line, put them on the end of that line.' });
   let place = null, stack = [], page = null;
   let lastOwner = null, inEvents = null; // inEvents: the page's lines from its first event on
-  const eventRows = [];
+  const eventRows = [], behaviourLines = [];
   function review(source, body, scope, inline, pageId) {
     const check = analyzeCss(source, inline);
     cssReview.push({ scope, source, line: body[0].line, rules: check.rules.length, inline, pageId });
@@ -210,7 +211,7 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
     if (deeper && !beside) { stack.push(node); node.bad = true; wrong('The spaces at the start of this line don’t match any line above it. Use two for each step in.'); continue; }
     const parent = stack.at(-1) || null; stack.push(node);
     if (parent?.bad) { node.bad = true; continue; } // one message is enough
-    if (!parent && place !== 'every page') { const done = setting(what, wrong); if (done) { node.bad = done === 'bad'; node.type = 'setting'; continue; } }
+    if (!parent && place !== 'every page') { const done = setting(what, wrong, line, full); if (done) { node.bad = done === 'bad'; node.type = 'setting'; continue; } }
     if (parent?.type === 'field') { node.bad = true; wrong('Nothing goes inside a form’s box.'); continue; }
     if (parent?.type === 'setting') { node.bad = true; wrong('Nothing goes inside a setting.'); continue; }
     if (place === 'site') { node.bad = true; wrong('Under # Site there’s only style and colours. Parts go under a # Page line.'); continue; }
@@ -227,7 +228,7 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
   }
 
   // "- style: Clean": true if it's a setting, 'bad' if it's one with a mistake, or nothing if it's a part
-  function setting(what, wrong) {
+  function setting(what, wrong, line, full) {
     const [, key, , value = ''] = /^([a-z ]+?)(\s*:\s*(.*))?$/i.exec(what) || [], name = key && low(key).replace(/^colou?rs?$/, 'colours');
     if (place === 'site' && (name === 'style' || name === 'colours')) {
       if (Object.hasOwn(raw, 'customCss')) { wrong('Put style and colours before CSS.'); return 'bad'; }
@@ -255,6 +256,17 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
       const names = OWN_NAMES[look], found = names ? Object.keys(names).find((id) => [id, low(names[id][0])].includes(low(value))) : /^#[0-9a-f]{6}$/i.test(value) && value;
       if (!found) { wrong(names ? `There are no ${look} called ${value || 'that'}. ${oneOf(Object.values(names).map(([l]) => l))}` : `Write the ${look} as # and six numbers or letters, such as - ${look}: #1f4e5f`); return 'bad'; }
       raw.look.own[OWN_LOOK[look]] = found; return true;
+    }
+    const onClass = /^class\s+(.+?)\s*:\s*behaviours?\s+(.+)$/i.exec(what);
+    if (onClass) {
+      const list = BEHAVIOUR_LIST.map((b) => b.name), found = behaviourNamed(onClass[2]), cls = onClass[1].replace(/^\./, '');
+      if (place !== 'page') { wrong('Put a class’s behaviour under # Page, before its parts.'); return 'bad'; }
+      if (page.children.length || Object.hasOwn(page, 'customCss')) { wrong('Put a class’s behaviour after the page’s title, before its CSS and its parts.'); return 'bad'; }
+      if (!CLASS_TOKEN.test(cls)) { wrong('Write one class name, without a dot or spaces, such as - class questions: behaviour OnlyOneOpen'); return 'bad'; }
+      if (!found) { wrong(`There’s no behaviour called ${onClass[2]}.${meant(onClass[2], list) || ` ${list.length > 1 ? oneOf(list) : `Site Builder has ${list[0]}.`}`}`); return 'bad'; }
+      if ((page.behaviours || []).some((b) => b.id === found.id && b.class === cls)) { wrong(`Class ${cls} already has ${found.name}.`); return 'bad'; }
+      (page.behaviours ||= []).push({ id: found.id, class: cls }); behaviourLines.push({ page, line, text: full.trim(), b: page.behaviours.at(-1) });
+      return true;
     }
     if (place !== 'page') return null;
     if (['title','not in the menu','file'].includes(name) && Object.hasOwn(page, 'customCss')) { wrong('Put page settings before CSS.'); return 'bad'; }
@@ -380,6 +392,11 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
     const wrong = addEvents(project, eventText, notes);
     if (wrong.length) return { project: null, notes, errors: wrong, ...(cssReview.length ? { cssReview } : {}), ...(allowApp ? { appRefs } : {}) };
     if (base) keepEvents(base, project);
+  }
+  for (const { page: p, b, line, text: said } of behaviourLines) {
+    const in_ = membersOf(project.pages[raw.pages.indexOf(p)], b), { label } = BEHAVIOURS[b.id], kind = TYPES[BEHAVIOURS[b.id].suits[0]].label;
+    if (in_.length < 2) notes.push({ line, text: said, message: `${label} needs at least two ${kind} parts with @classes: ${b.class}, and this page has ${in_.length || 'none'}.` });
+    else if (in_.filter((n) => n.props.open === 'yes').length > 1) notes.push({ line, text: said, message: `Only one ${kind} in class ${b.class} can start open, so it’s the first one.` });
   }
   if (cssReview.length) {
     const classes = new Map(project.pages.map(p => [p.id, new Set([...tagsIn(pageHtml(p, project, { preview: true }).lines.map(l => l.text).join('\n'))].flatMap(t => (t.attrs.class || '').split(/\s+/)))]));

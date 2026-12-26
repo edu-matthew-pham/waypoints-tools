@@ -27,7 +27,7 @@
 | **Loop** | A condition that runs the event once for each turn, such as `For each row in Songs` |
 | **Action** | One thing an event does, such as `Show menu` |
 | **Sub-event** | An event under another event. It's looked at only when the event above it runs, after that event's actions |
-| **Behaviour** | A ready-made ability you attach to an object, a class or a part. It can bring its own triggers for your events to use. App Builder has one, Draggable. Site Builder has none yet |
+| **Behaviour** | A ready-made ability you attach to an object, a class or a part. It can bring its own triggers for your events to use. Each tool has one so far: Draggable in App Builder, and Only one open in Site Builder |
 
 ```text
 ## save clicked          an event, and its trigger
@@ -170,6 +170,22 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **All its settings are written,** so nobody has to know what's usual to read it. One that has no use is left out: with `dropOn: anywhere`, nothing can miss.
 - **Only the behaviours App Builder has** can be written. A name, setting or object that doesn't exist is an error that says what there is.
 - What each one does, its settings and its blocks are in one place, `app-builder/src/core/behaviours.js`.
+
+## Behaviours on a class (Site Builder, from 0.65.0)
+In Site Builder a behaviour goes on a class, so it's one line under `# Page`, after its title and before its CSS and parts. Every part of the right kind with that class has it.
+
+```text
+# Page Help
+- title: Help
+- class questions: behaviour OnlyOneOpen
+- Show more: When do you open?
+  @classes: questions
+  - Paragraph: At nine.
+```
+
+- `class` in front says it's a class, as in an event's line. The name is one word: `OnlyOneOpen`, shown on screen as *Only one open*.
+- It becomes ordinary HTML where HTML can do the job. `OnlyOneOpen` gives every `<details>` in the class the same `name`, with no JavaScript.
+- They're in one place, `site-builder/src/core/behaviours.js`.
 
 ## The same line as JSON
 The lines in the dictionary can also be plain JSON with named slots: `trigger` or `action`, `target`, `param`, `value`, then that command's own settings.

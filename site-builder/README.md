@@ -19,6 +19,15 @@ The **Text** tab, beside Outline and Code, holds the whole site: its look, pages
 - Files are only named in the text, so they come from the open site. A picture that isn't there is listed with its description, to add or to stand in a drawing for.
 - It isn't in lessons or on locked links. The forms are in `src/core/site-text.js`, and the events follow `../event-core/LANGUAGE.md`.
 
+## Behaviours (Layout and Everything)
+
+A behaviour is a ready-made ability you attach. The first is **Only one open**: opening one Show more closes the others.
+
+- Pick a Show more, then **Settings → Behaviours → + Only one open**. The ticks choose which Show mores share it.
+- It goes on a class, so anything you give that class later joins in. The browser does the work: each `<details>` gets the same `name`, and no JavaScript is added. Older browsers (Chrome before 120, Safari before 17.2 and Firefox before 130) can leave several open.
+- Only one in a set can start open. If more are set to, the first one does.
+- As text: `- class questions: behaviour OnlyOneOpen`, under `# Page`. To add another behaviour, start in `src/core/behaviours.js`.
+
 ## Your CSS (Layout and Everything)
 
 In Everything, choose **Add → CSS · This page only** or **This page only** above the HTML file. The rules go in the page head after the shared stylesheet. Choose a part and open **Just this part** to type declarations such as `color: purple;` in its style attribute. Shared parts change on every page where they appear.

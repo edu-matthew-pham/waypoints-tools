@@ -1,14 +1,16 @@
 // Turns a typed page's HTML into built parts, where Site Builder would write DOM-equivalent HTML back.
 // Anything else stays as typed, in a Custom HTML block. One-way; no DOM globals here (pass `parse` as in structure.js).
 //
-//   htmlToParts(html, project, parse) -> { children, parts, kept, needsAlt }
+//   htmlToParts(html, project, parse) -> { children, parts, kept, needsAlt, behaviours? }
 //     children  built tree nodes with ids, ready for a new built page (menu: false is set by the caller)
+//     behaviours  what goes on the new page's classes (behaviours.js)
 //     parts     how many built (non-html) parts were created
 //     kept      [{ id, line, tag, reason, mistake }] for each Custom HTML block, for the summary note
 //     needsAlt  [{ id, line, picture }] for each converted Image that had no alt attribute
 import { FULL_BUTTON } from './full-screen-script.js';
 import { analyzeCss } from './custom-css.js';
 import { RESERVED_CLASSES } from './components.js';
+import { membersOf } from './behaviours.js';
 import { APP_SIZES, GROW, appPath } from './apps.js';
 import { checkHtml } from './check.js';
 import { cleanHref, sentence } from './generate.js';
@@ -120,7 +122,7 @@ function whyKept(el, s, checks, project, parentType, nestedReason) {
     return { reason: 'HTML mistake on this line.', mistake: true };
   }
   const tag = el.localName;
-  if (tag === 'details') return { reason: 'Show more needs a plain summary first, supported children and only supported attributes (open and simple classes).', mistake: false };
+  if (tag === 'details') return { reason: 'Show more needs a plain summary first, supported children and only supported attributes (open, simple classes, and a name that’s also a class).', mistake: false };
   if (tag === 'nav') return { reason: 'typed menu (a built Navbar fills itself in from your pages)', mistake: false };
   if (/^h[4-6]$/.test(tag)) return { reason: 'Site Builder headings are h1, h2 and h3', mistake: false };
   if (tag === 'img') {
@@ -210,6 +212,8 @@ export function htmlToParts(html, project = {}, parse, localCss = false) {
     return { children: [{ id, type: 'html', props: { html: source.trim() } }], parts: 0, kept, needsAlt: [] };
   }
 
+  const behaviours = [];
+  const oneSet = (c) => [...doc.querySelectorAll('details')].every((d) => (d.getAttribute('name') === c) === classList(d.getAttribute('class')).includes(c));
   const makeHtml = (raw, line, tag, info) => {
     const id = uid();
     kept.push({ id, line: line ?? null, tag, reason: info.reason, mistake: !!info.mistake });
@@ -322,9 +326,12 @@ export function htmlToParts(html, project = {}, parse, localCss = false) {
 
     // A native disclosure: all children must convert, or the whole block stays as HTML.
     if (tag === 'details') {
-      if (!canPlace('details') || !onlyAttrs(el, ['open', 'class']) || hasNonWsText(el)) return null;
+      if (!canPlace('details') || !onlyAttrs(el, ['open', 'class', 'name']) || hasNonWsText(el)) return null;
       const classes = classList(el.getAttribute('class'));
       if (el.hasAttribute('class') && (!classes.length || readClasses(classes).length !== classes.length)) return null;
+      // A name is Only one open's when it's also a class, on every <details> with either. Any other name stays as HTML.
+      const set = el.getAttribute('name');
+      if (set !== null && !classes.includes(set) || classes.some((c) => [...doc.querySelectorAll('details')].some((d) => d.getAttribute('name') === c) && !oneSet(c))) return null;
       const [summary, ...children] = el.children;
       if (!summary || summary.localName !== 'summary' || summary.attributes.length || summary.children.length || !oneLine(summary.textContent)) return null;
       if (children.some(c => c.localName === 'summary')) return null;
@@ -335,6 +342,7 @@ export function htmlToParts(html, project = {}, parse, localCss = false) {
         if (!child) { parts = before; needsAlt.length = altBefore; return null; }
         node.children.push(child);
       }
+      if (set !== null && !behaviours.some((b) => b.class === set)) behaviours.push({ id: 'onlyOneOpen', class: set });
       parts++;
       return node;
     }
@@ -637,7 +645,8 @@ export function htmlToParts(html, project = {}, parse, localCss = false) {
     const hit = checks.find((c) => !c.tip);
     children.push(makeHtml(source.trim(), hit?.line ?? 1, 'html', { reason: hit?.text || 'no matching part', mistake: !!hit }));
   }
-  return { children, parts, kept, needsAlt };
+  const used = behaviours.filter((b) => membersOf({ children, behaviours }, b).length);
+  return { children, parts, kept, needsAlt, ...(used.length ? { behaviours: used } : {}) };
 }
 
 const hasNonWsText = (el) => [...el.childNodes].some((c) => c.nodeType === 3 && c.nodeValue.trim());
