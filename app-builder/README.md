@@ -911,6 +911,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.18.1 (26 Dec 2026):** the Linear Graph Explorer template talks to a page it's put in: it sends `direction` (up, flat or down) when that changes, and gets `slope`. Its slider now stops at tenths, so it can land on exactly 0. Site Builder's **Lesson with an app** template has this app inside it. After changing the template, run `npm run build` in `site-builder/` too: a test here fails until you do.
+
 **2.18.0 (26 Dec 2026):** the AI's instructions cover everything App Builder does. They now also say what each extension's blocks do, the values a line can use (formula functions, built-in pictures and sounds, keys, instruments), what every object can be read for, table field kinds, copies and object variables, taller screens, and Hide, `contains all` and biggest-first sorting. They're built from the tool's own lists, and `tests/ai-coverage.test.js` fails when something new is missing. Saved apps don't change.
 
 **2.17.1 (26 Dec 2026):** four mistakes in reading event text, found by testing Site Builder's Text tab with broken text. Quote marks in an object's words (`6" ruler`, or `Say "a; b"`) no longer swallow or split the rest of its line, so those apps come back from text as they were. Rows under a table line that can't be read no longer stop the reader. An empty `in:` says what to write. A `copy` of an object in a container always has a size and a place.
