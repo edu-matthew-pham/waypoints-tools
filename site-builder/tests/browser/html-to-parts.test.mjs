@@ -421,6 +421,21 @@ test('Show more converts only supported complete disclosures', async () => {
   }
 });
 
+test('Show mores that share a name and a class become Only one open, and any other name stays as HTML', async () => {
+  const ask = (n, attrs) => `<details ${attrs}><summary>Question ${n}</summary><p>Answer</p></details>`;
+  const html = ask(1, 'class="faq" name="faq"') + '\n' + ask(2, 'class="big faq" name="faq"');
+  const r = await convert(html);
+  assert.equal(r.kept.length, 0);
+  assert.deepEqual(r.behaviours, [{ id: 'onlyOneOpen', class: 'faq' }]);
+  const p = newProject(); p.pages[0].children = r.children; p.pages[0].behaviours = r.behaviours;
+  const made = linesToText(pageHtml(p.pages[0], p).lines);
+  assert.ok(await sameDom(made.slice(made.indexOf('<body>') + 6, made.indexOf('</body>')), html));
+  for (const [one, two] of [['name="faq"', 'name="faq"'], ['class="faq" name="faq"', 'class="faq"'], ['class="faq" name="faq"', 'name="faq"'], ['class="a b" name="a"', 'class="b" name="b"']]) {
+    const kept = await convert(ask(1, one) + '\n' + ask(2, two));
+    assert.ok(kept.kept.length > 0, one + ' and ' + two); assert.ok(!kept.behaviours, one + ' and ' + two);
+  }
+});
+
 test('a fitted app’s iframe becomes an App part, with or without its shape’s class', async () => {
   const project = { apps: [{ slug: 'strip', name: 'Strip', device: 'wide', data: 'media:1', fit: [1200, 166] }] };
   const html = bodyOf([{ id: 'a', type: 'app', props: { app: 'strip', title: 'Strip' } }], { ...newProject(), ...project });

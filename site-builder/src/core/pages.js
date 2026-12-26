@@ -20,6 +20,7 @@ export function addPage(project, name = '') {
 export function copyPage(project, id) {
   const at = project.pages.findIndex((p) => p.id === id), from = project.pages[at], name = `${from.name} copy`;
   const p = { ...from, id: uid(), name, file: fileFor(project.pages, name), title: from.title === from.name ? name : from.title, children: copyNodes(from.children.filter((n) => !isShared(n))) };
+  if (from.behaviours) p.behaviours = structuredClone(from.behaviours);
   if (from.events) {
     const before = [...walk({ children: from.children.filter(n => !isShared(n)) })];
     const after = [...walk(p)];

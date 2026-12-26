@@ -7,6 +7,7 @@
 //   values, valuesKey: what every page shares (site-values.js).
 //   node: { id, type, props, children? }     (children only on types that hold something)
 import { readPageEvents, eventReferences } from './behaviour.js';
+import { readBehaviours } from './behaviours.js';
 import { RICH, asTyped } from './markdown.js';
 import { LAYOUTS, TYPES, holds, whyNot } from './types.js';
 import { PICTURES, UPLOAD_FILE_RE, isUpload, isWebPicture, uploadFile, webPictureUrl } from './pictures.js';
@@ -18,7 +19,7 @@ import { APP_DEVICES, APP_SLUG_RE, appSize } from './apps.js';
 
 import { cleanMessages } from "../../../shared/app-messages.js";
 import { readKey, readShowWhen, readValues } from './site-values.js';
-export const VERSION = 21; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page events; 16: messages with an app; 17: class looks; 18: an app's fitted shape; 19: an app's size on the page; 20: full screen; 21: site values and Show when. Older files still open.
+export const VERSION = 22; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page events; 16: messages with an app; 17: class looks; 18: an app's fitted shape; 19: an app's size on the page; 20: full screen; 21: site values and Show when; 22: behaviours on a class. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -449,6 +450,7 @@ export function readProject(data) {
   return linkShared({ tool: 'site-builder', version: VERSION, ...(typeof data.customCss === 'string' ? { customCss: data.customCss.replace(/\r\n?/g, '\n') } : {}), name: text(data.name, 'My site'), look: readLook(data.look), navbar: one(data.navbar, 'navbar'), footer: one(data.footer, 'footer'), uploads, sounds, components, apps, ...(data.values?.length ? { values: readValues(data.values), valuesKey: readKey(data.valuesKey) || uid() } : {}),
     pages: data.pages.map((p, i) => ({ id: freshId(p?.id), name: text(p?.name, 'Page'), file: file(p, i), title: text(p?.title, 'My site'), ...(p?.menu === false ? { menu: false } : {}),
       ...(p?.events !== undefined ? { events: readPageEvents(p.events) } : {}),
+      ...(typeof p?.html !== 'string' && readBehaviours(p?.behaviours).length ? { behaviours: readBehaviours(p.behaviours) } : {}),
       ...(typeof p?.customCss === 'string' ? { customCss: p.customCss.replace(/\r\n?/g, '\n') } : {}),
       ...(typeof p?.html === 'string' ? { html: p.html.replace(/\r\n?/g, '\n').slice(0, 200000), children: [] } : { children: own(p?.children) }) })) });
 }

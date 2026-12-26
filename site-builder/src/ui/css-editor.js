@@ -124,7 +124,7 @@ function writeRule(name) {
 export function classSettings(node, redraw) {
   const extra=readClasses(node.props.classes);
   if (!shows(state.set,'custom-css') && !extra.length) return '';
-  const opening=partTag(node,state.project);
+  const opening=partTag(node,state.project,page());
   const used=classList(opening), input=h('input',{type:'text',placeholder:'featured','aria-label':'Class name',name:'css-class',list:'css-class-options'});
   const suggestions=h('datalist',{id:'css-class-options'},...[...classUses().keys()].filter(c=>CLASS_TOKEN.test(c)&&!used.includes(c)&&!RESERVED_CLASSES.has(c)&&!(state.project.components||[]).some(x=>x.className===c)).map(c=>h('option',{value:c})));
   const error=h('p',{class:'hint css-advice'});
