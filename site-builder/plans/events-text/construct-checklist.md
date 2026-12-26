@@ -1,6 +1,6 @@
 # What Construct's events cover, and what ours do
 
-**Where it's up to:** a checklist only, 26 Dec 2026. Matthew asked if Construct's events could be the base for which words version 1 needs. The answer so far: yes, for **ideas to cover**. The words stay the ones in [`event-core/LANGUAGE.md`](../../../event-core/LANGUAGE.md). **Built 26 Dec 2026, in App Builder only (2.19.0), not merged:** Shuffle, turning a control on or off, `not`, and Reset variables. Matthew agreed to building those four. The rest isn't approved to build.
+**Where it's up to:** a checklist only, 26 Dec 2026. Matthew asked if Construct's events could be the base for which words version 1 needs. The answer so far: yes, for **ideas to cover**. The words stay the ones in [`event-core/LANGUAGE.md`](../../../event-core/LANGUAGE.md). **Built 26 Dec 2026, in App Builder only (2.19.0), merged and live with [PR 15](https://github.com/edu-matthew-pham/waypoints-tools/pull/15):** Shuffle, turning a control on or off, `not`, and Reset variables. Matthew agreed to building those four. The rest isn't approved to build.
 
 **How to read it:** "ours" means App Builder, unless it says Site Builder.
 
