@@ -16,12 +16,11 @@ const TOOL = read('../../index.html'), PLAYER = read('../../../app-builder/app-p
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 after(() => browser.close());
 
-// Preview can't keep an app in view, and a browser rests one that's scrolled away. `see` brings it back, as someone would
-async function bothWays(root, app, see = async () => {}) {
+async function bothWays(root, app) {
   const slope = app.getByRole('slider', { name: 'Slope' }), lit = (name) => root.locator('.direction.chosen').filter({ hasText: name }).waitFor();
   await slope.waitFor(); await lit('Going up');
   for (const [button, value, card] of [['Show the slide', '-2', 'Going down'], ['Show the road', '0', 'Flat'], ['Show the ramp', '0.5', 'Going up'], ['Show the hill', '3', 'Going up']]) {
-    await root.getByRole('button', { name: button }).click(); await see();
+    await root.getByRole('button', { name: button }).click();
     await app.getByText(`Slope: ${value}`, { exact: true }).waitFor(); assert.equal(await slope.inputValue(), value); await lit(card);
   }
   await app.getByText('Set slope to -2', { exact: true }).click(); await lit('Going down');
@@ -36,7 +35,12 @@ test('opened from Templates, the page and its graph change each other in Preview
   await p.goto('http://127.0.0.1:8147/site-builder/');
   await p.getByRole('button', { name: 'Create', exact: true }).click(); await p.locator('[data-do=templates]').click(); await p.click('[data-template=slope-lesson]');
   await p.click('[data-do=preview]');
-  await bothWays(p.frameLocator('iframe[title="Preview of your page"]'), p.frameLocator('.live-app-frame'), () => p.locator('.live-app-frame').scrollIntoViewIfNeeded());
+  await bothWays(p.frameLocator('iframe[title="Preview of your page"]'), p.frameLocator('.live-app-frame'));
+  const at = async (q) => Math.round((await p.locator(q).boundingBox()).y), scroll = (y) => p.locator('.scroller').evaluate((el, y) => { el.scrollTop = y; }, y);
+  await scroll(0); const start = await at('.live-app-frame'); await scroll(700);
+  await p.waitForFunction((y) => document.querySelector('.live-app-frame').getBoundingClientRect().top < y, start);
+  assert.ok(await at('.live-app-frame') >= await at('.scroller'), 'the graph stays in view'); await p.screenshot({ path: process.env.SHOTS ? join(process.env.SHOTS, 'preview-kept.png') : undefined });
+  await scroll(0); await p.waitForFunction((y) => Math.round(document.querySelector('.live-app-frame').getBoundingClientRect().top) === y, start);
   assert.deepEqual(errors, []); await context.close();
 });
 
