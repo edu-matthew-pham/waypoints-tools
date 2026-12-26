@@ -62,13 +62,14 @@ const pairs = (v) => Object.entries(v || {}).filter(([, x]) => String(x).trim() 
 export function lineText(kind, item, screens = []) {
   const entry = entryFor(kind, item.type);
   if (!entry) return `(unknown ${item.type})`;
-  return fillTemplate(entry, item, (prm, v) => {
+  return (kind === 'cond' && item.not ? 'not ' : '') + fillTemplate(entry, item, (prm, v) => {
     switch (prm.type) {
       case 'screen': return screens.find((s) => s.id === v)?.name ?? v;
       case 'key': return v === 'any' ? 'Any' : String(v); // the key's own name, as JavaScript calls it: Space, ArrowUp, A
       case 'operator': return OPS[v] ?? v;
       case 'filterOp': return v === 'containsAll' ? 'contains all' : v === 'contains' ? 'contains' : (OPS[v] ?? '==');
       case 'onoff': return v === 'off' ? 'false' : 'true';
+      case 'enable': return v === 'disable' ? 'false' : 'true';
       case 'showhide': return v === 'hide' ? 'Hide' : 'Show';
       case 'posSize': return SIZE_WORD[v] ?? v;
       case 'sortdir': return v === 'down' ? ': order = "down"' : '';

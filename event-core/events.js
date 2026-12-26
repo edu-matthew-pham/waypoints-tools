@@ -2,6 +2,7 @@
 //
 //   event = { id, else, or?, comment?, conds: [item], actions: [item], children: [event] }
 //   item  = { type, ...its params }            type names an entry in the tool's catalog
+//           a condition can also have not: true   it passes when the check doesn't (canBeNot)
 //
 // A catalog is what a tool passes in (README › What a tool provides):
 //   { conditions: { type: entry }, actions: { type: entry } }
@@ -12,6 +13,7 @@
 //   loop: 'each' | 'repeat'   a For each / Repeat (each: item.list ?? item.table; repeat: item.count); gives: 'row'
 //                             when its loop word is row (a table) rather than item
 //   once: true        Trigger once while true
+//   always: true      a check that always passes (Every tick)
 // and params ([{ name, type }]) to find the objects and values an item mentions.
 //
 // Two block names belong to the engine, because functions do: CALL ('callFunction', params fn and args) and
@@ -33,6 +35,11 @@ export const isAfter = (catalog, c) => catalog.conditions[c?.type]?.timer === 'a
 export const NOT_ONCE = 'This would start a new wait many times a second. Put After under a ⚡ event, or under one with Trigger once while true.';
 export const EVERY_INSIDE = "Every can't go in a sub-event: each time the event above ran, it would add another that never stops. Use After, or give Every an event of its own.";
 export const WAIT_IN_FUNCTION = "A function can't wait. Put After under the event that calls it.";
+
+// Can `not` go in front of this condition? Only a check has an opposite: a trigger, a loop and Once while don't, and
+// "not Every tick" would never run.
+export const canBeNot = (entry) => !!entry && !entry.trigger && !entry.loop && !entry.once && !entry.always;
+export const NOT_A_CHECK = "not can only go in front of a check. This isn't one: it says when or how often the event runs.";
 
 // Is this event, somewhere in events, under one that runs once?
 export function underOnce(catalog, events, target, once = false) {
@@ -60,6 +67,7 @@ export function validateSheet(catalog, events, depth = 0, out = [], underTrigger
     const trigs = (ev.conds || []).filter((c) => CONDITIONS[c.type]?.trigger);
     (ev.conds || []).forEach((c) => {
       if (!CONDITIONS[c.type]) out.push({ id: ev.id, message: `Unknown condition "${c.type}"` });
+      else if (c.not && !canBeNot(CONDITIONS[c.type])) out.push({ id: ev.id, message: NOT_A_CHECK });
     });
     (ev.actions || []).forEach((a) => {
       if (!ACTIONS[a.type]) out.push({ id: ev.id, message: `Unknown action "${a.type}"` });

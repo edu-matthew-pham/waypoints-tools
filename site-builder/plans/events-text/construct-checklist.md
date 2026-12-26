@@ -1,6 +1,6 @@
 # What Construct's events cover, and what ours do
 
-**Where it's up to:** a checklist only, 26 Dec 2026. Matthew asked if Construct's events could be the base for which words version 1 needs. The answer so far: yes, for **ideas to cover**. The words stay the ones in [`event-core/LANGUAGE.md`](../../../event-core/LANGUAGE.md). Nothing here is approved to build.
+**Where it's up to:** a checklist only, 26 Dec 2026. Matthew asked if Construct's events could be the base for which words version 1 needs. The answer so far: yes, for **ideas to cover**. The words stay the ones in [`event-core/LANGUAGE.md`](../../../event-core/LANGUAGE.md). **Built 26 Dec 2026, in App Builder only (2.19.0), not merged:** Shuffle, turning a control on or off, `not`, and Reset variables. Matthew agreed to building those four. The rest isn't approved to build.
 
 **How to read it:** "ours" means App Builder, unless it says Site Builder.
 
@@ -36,7 +36,7 @@ Suggestions, in order.
 | For each, Repeat | `For each row in Songs`, `Repeat 3 times` | Covered |
 | For each (ordered) | `Sort` first | Another way |
 | While | A check that runs every tick | Another way |
-| Any condition inverted | Nothing | **Worth adding** (`not`) |
+| Any condition inverted | Nothing | **Built** in App Builder 2.19.0 (`not`) |
 | Is group active | A variable, checked in each event | Another way |
 | Pick by comparison | A check on the object, which picks its copies | Covered |
 | Pick random, last created, Nth | Variables on the copies | Another way |
@@ -51,7 +51,7 @@ Suggestions, in order.
 |---|---|---|
 | Set value, Add to, Subtract from | `score = 5`, `score += 1`, `score -= 1` | Covered |
 | Set and toggle boolean | `Done = true`, `Done = if(Done == true, false, true)` | Covered, though toggling is wordy |
-| Reset one variable, or all | Set each by hand | **Worth adding** |
+| Reset one variable, or all | All: `Reset variables`. One: set it by hand | **Built** in App Builder 2.19.0 |
 | Create object | `Create Card at 10, 20` | Covered |
 | Create or go somewhere by name | An event for each name | Another way |
 | Go to layout | `Go to Quiz` | Covered |
@@ -70,7 +70,7 @@ Suggestions, in order.
 | Toggle checked | An `if` on `Agree.on` | Another way |
 | Set text | `Save.text = "Saved"` | Covered |
 | Set tooltip | Nothing | Not needed. Touch screens don't show one |
-| Set enabled *(from general knowledge)* | Hide it | **Worth adding** |
+| Set enabled *(from general knowledge)* | `X.enabled = false` | **Built** in App Builder 2.19.0 |
 
 ## Text and text input
 | Construct | Ours | |
@@ -104,8 +104,8 @@ Construct calls these Array and Dictionary. **Its pages for them wouldn't open, 
 | Add, insert, remove, clear | `Add 3 to Scores`, `Remove Scores[0]`, `Clear Scores` | Covered, except inserting in the middle |
 | Set a value at a position | `Scores[0] = 5` | Covered |
 | Contains value, For each | `Scores contains 3`, `For each item in Scores` | Covered |
-| Sort | `Sort Songs by length` | Covered for tables |
-| Shuffle | Nothing | **Worth adding** |
+| Sort | `Sort Songs by length`, `Sort Scores` | Covered. Plain lists from App Builder 2.19.0 |
+| Shuffle | `Shuffle X` | **Built** in App Builder 2.19.0 |
 | Dictionary: add, set, has key, for each key | A table and `find(Songs, "title", "Ode")` | Another way, and easier to see |
 | Load and download as JSON | `Export backup`, `Import backup`, `Export CSV Songs` | Covered |
 

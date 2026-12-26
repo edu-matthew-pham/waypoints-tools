@@ -19,10 +19,10 @@ import { instrumentVoice } from './instruments.js';
 import { colourValue } from './colour.js';
 import { plainValue } from './embed-bridge.js';
 import { wordsFor } from '../../../event-core/dictionary.js';
-import { validateSheet as coreValidateSheet, entryIn } from '../../../event-core/events.js';
+import { validateSheet as coreValidateSheet, canBeNot, entryIn } from '../../../event-core/events.js';
 
 export const OBJECT_KINDS = COMPONENTS; // kept under the old name for the interpreter and project helpers
-export { OPERATORS, compare };
+export { OPERATORS, canBeNot, compare };
 
 // Keys students can pick. e.key is normalised so "a" and "A" are the same key.
 export const KEYS = [
@@ -32,6 +32,8 @@ export const KEYS = [
 ];
 export { normaliseKey } from '../../../event-core/runtime.js'; // keys as the engine names them
 
+// The kinds a person uses directly, so an event can turn them off (setEnabled)
+const CONTROLS = Object.values(COMPONENTS).filter((c) => c.exposes?.includes('enabled')).map((c) => c.id);
 const obj = (extra = {}) => ({ name: 'target', type: 'object', ...extra });
 const expr = (name = 'value', def = '') => ({ name, type: 'expr', default: def });
 // a default that names the clicked item of the screen's first List or Table (Results.clickedItem.picture), or else
@@ -201,7 +203,7 @@ export const CONDITIONS = {
     test: (rt, ctx, p) => rt.listOf(p.list).some((x) => compare(x, '=', rt.evalExpr(p.value, ctx))),
   },
   everyTick: {
-    category: 'System', label: 'Every tick', text: 'Every tick', params: [],
+    category: 'System', label: 'Every tick', text: 'Every tick', params: [], always: true,
     test: () => true,
   },
   compareVar: {
@@ -483,6 +485,13 @@ export const ACTIONS = {
     params: [{ name: 'visible', type: 'showhide' }, obj()],
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.setProp(inst, 'visible', p.visible !== 'hide')),
   },
+  // For quizzes and forms: no second answer until the next question
+  setEnabled: {
+    category: 'Object', label: '{enabled} {target}', text: '{target}.enabled = {enabled}',
+    params: [{ name: 'enabled', type: 'enable' }, obj({ kinds: CONTROLS })],
+    help: 'Disable stops people using it: it stays on the screen, faded. Enable lets them again. Events can still change it. In an event where one of a group or its copies was clicked, this is only that one: to change them all, do it in a function.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.setProp(inst, 'disabled', p.enabled === 'disable')),
+  },
   createCopy: {
     category: 'Object', label: 'Create copy of {target} at {x}, {y}', text: 'Create {target} at {x}, {y}',
     params: [obj(), expr('x', '0'), expr('y', '0')],
@@ -539,6 +548,11 @@ export const ACTIONS = {
     params: [expr(), { name: 'var', type: 'variable' }],
     run: (rt, ctx, p) => rt.setVar(p.var, num(rt.getVar(p.var)) - num(rt.evalExpr(p.value, ctx))),
   },
+  resetVars: {
+    category: 'Variables', label: 'Reset variables', text: 'Reset variables', params: [],
+    help: 'Puts every variable and list back to how it started, such as for a New game button. Tables stay as they are, and so does anything remembered between visits.',
+    run: (rt) => rt.resetVariables(),
+  },
   listAdd: {
     category: 'Lists', label: 'Add {value} to the end of list {list}', text: 'Add {value} to {list}',
     params: [expr(), { name: 'list', type: 'list' }],
@@ -579,6 +593,18 @@ export const ACTIONS = {
     category: 'Lists', label: 'Clear list {list}', text: 'Clear {list}',
     params: [{ name: 'list', type: 'list' }],
     run: (rt, ctx, p) => rt.listChange(p.list, (l) => { l.length = 0; }),
+  },
+  listSort: {
+    category: 'Lists', label: 'Sort list {list} {dir}', text: 'Sort {list}{dir}',
+    params: [{ name: 'list', type: 'list' }, { name: 'dir', type: 'sortdir' }],
+    help: 'Puts the items in order: numbers by size, text A to Z (capitals make no difference).',
+    run: (rt, ctx, p) => rt.sortList(p.list, p.dir),
+  },
+  listShuffle: {
+    category: 'Lists', label: 'Shuffle list {list}', text: 'Shuffle {list}',
+    params: [{ name: 'list', type: 'list' }],
+    help: 'Puts the items in a new random order. Nothing is added, lost or repeated.',
+    run: (rt, ctx, p) => rt.listChange(p.list, (l) => rt.shuffle(l)),
   },
   listSetAll: {
     category: 'Lists', label: 'Set list {list} to {value}', text: '{list} = {value}',
@@ -638,6 +664,12 @@ export const ACTIONS = {
     category: 'Tables', label: 'Sort table {table} by {field} {dir}', text: 'Sort {table} by {field}{dir}', was: ['Sort {table} by {field}{dir}'],
     params: [{ name: 'table', type: 'table' }, { name: 'field', type: 'field' }, { name: 'dir', type: 'sortdir' }],
     run: (rt, ctx, p) => rt.sortTable(p.table, p.field, p.dir),
+  },
+  tableShuffle: {
+    category: 'Tables', label: 'Shuffle table {table}', text: 'Shuffle {table}',
+    params: [{ name: 'table', type: 'table' }],
+    help: 'Puts the rows in a new random order. Nothing is added, lost or repeated.',
+    run: (rt, ctx, p) => rt.shuffleTable(p.table),
   },
   refreshTable: {
     category: 'Tables', label: 'Refresh {table}', text: 'Refresh {table}',
@@ -765,6 +797,7 @@ export function defaultParams(entry, scope) {
       case 'operator': out[prm.name] = '='; break;
       case 'screen': out[prm.name] = scope.screens[0]?.id ?? ''; break;
       case 'showhide': out[prm.name] = 'show'; break;
+      case 'enable': out[prm.name] = 'disable'; break;
       case 'onoff': out[prm.name] = 'on'; break;
       case 'key': out[prm.name] = 'Enter'; break;
       case 'message': { // the first name the first Embed lists

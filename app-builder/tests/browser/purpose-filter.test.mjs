@@ -30,7 +30,7 @@ test('purpose chips filter the Add action menu without moving anything', async (
   assert.ok(after.some(([ab, off]) => ab.startsWith('group:object:') && off), 'objects with nothing to remember are dimmed');
   await dlg.locator("[data-ab='group:Variables']").click();
   const entries = await dlg.locator('.es-entry').evaluateAll((els) => els.map((e) => e.dataset.ab));
-  assert.ok(entries.length && entries.every((ab) => /entry:(setVar|addTo|subtractFrom|toggleVar)/.test(ab)), entries.join());
+  assert.ok(entries.length && entries.every((ab) => /entry:(setVar|addTo|subtractFrom|toggleVar|resetVars)/.test(ab)), entries.join());
 
   // search keeps to the chosen purpose, and offers a way out
   await dlg.locator("[data-ab='purpose:screen']").click();
