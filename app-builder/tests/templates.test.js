@@ -90,12 +90,30 @@ test('flashcards runtime: flip, score, miss, retry missed, restart', () => {
   rt.click(rt.instancesOf('MissedBtn')[0].id);
   assert.equal(rt.globals.get('Missed').length, 1);
 
-  for (let i = 0; i < 6; i++) rt.click(rt.instancesOf('GotItBtn')[0].id);
+  for (let i = 0; i < 10; i++) rt.click(rt.instancesOf('GotItBtn')[0].id);
   assert.equal(rt.globals.get('done'), 1);
   assert.equal(rt.instancesOf('RetryBtn')[0].props.visible, true);
 
   rt.click(rt.instancesOf('RetryBtn')[0].id);
   assert.match(card(), /largest planet/);
+  rt.click(rt.instancesOf('MissedBtn')[0].id); assert.match(card(), /largest planet/, 'missed again, so it comes back');
+  rt.click(rt.instancesOf('GotItBtn')[0].id);
+  assert.match(card(), /Every card mastered/, 'the round ends once every missed card is right');
+  assert.equal(rt.instancesOf('RetryBtn')[0].props.visible, false);
+  rt.click(rt.instancesOf('RestartBtn')[0].id); assert.match(card(), /photosynthesis/);
+  assert.deepEqual(rt.errors, []);
+});
+test('flashcards: a page can choose the topic, and hears which one the card is from and when a topic is finished', () => {
+  const sent = [], rt = new Runtime(buildTemplate('flashcards'), { hooks: { sendToEmbed: (_, name, value) => sent.push([name, value]) } });
+  const press = (name) => rt.click(rt.instancesOf(name)[0].id), text = (name) => rt.instancesOf(name)[0].props.text;
+  rt.start(); rt.tick(); press('GotItBtn');
+  assert.deepEqual(sent.splice(0), [['topic', 'Living things'], ['topic', 'Space']]);
+  rt.embedMessage('web-page', 'chooseTopic', 'Geography'); rt.tick();
+  assert.match(text('TopicText'), /Geography .* Card 1 of 4/); assert.match(text('StatsText'), /Score: 0/);
+  press('MissedBtn'); for (let i = 0; i < 3; i++) press('GotItBtn');
+  assert.deepEqual(sent.splice(0), [['topic', 'Geography']], 'a missed card is still to do');
+  press('RetryBtn'); press('GotItBtn');
+  assert.deepEqual(sent.splice(0), [['geographyDone', 'yes']]);
   assert.deepEqual(rt.errors, []);
 });
 

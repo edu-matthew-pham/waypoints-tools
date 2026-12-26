@@ -55,6 +55,12 @@ test('the exported folder does the same, on a computer and a phone', async () =>
       await bothWays(p, p.frameLocator('iframe.app-frame'));
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing sticks out');
       if (process.env.SHOTS) { await p.screenshot({ path: join(process.env.SHOTS, `end-${viewport.width}.png`) }); await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: join(process.env.SHOTS, `top-${viewport.width}.png`), fullPage: true }); }
+      await p.getByRole('navigation').getByRole('link', { name: 'Slopes around you' }).click(); await p.getByRole('heading', { level: 1, name: 'Slopes around you' }).waitFor();
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing sticks out of Slopes around you');
+      await p.getByRole('link', { name: 'Try some questions' }).click();
+      await p.frameLocator('iframe.app-frame').getByText('Slope: 1', { exact: true }).waitFor(); await p.getByRole('button', { name: 'Show the waterslide' }).click();
+      await p.frameLocator('iframe.app-frame').getByText('Slope: -1.5', { exact: true }).waitFor();
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing sticks out of Practise');
       assert.deepEqual(errors, []); await context.close();
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }

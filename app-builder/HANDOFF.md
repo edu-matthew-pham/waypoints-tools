@@ -8,7 +8,7 @@ advice, not decisions.
 An event-sheet app maker (*when this happens, do that*) for prototyping apps. Years 7–8 are the main audience, not the
 ceiling. It's meant for any school. It's free for education; commercial use is by permission.
 
-- **Release:** 2.19.2 (Field Guide talks to the page it's in, and a template can bring its own pictures; before it, 2.19.1, Linear Graph Explorer talks to the page it's in; before it, 2.19.0, Shuffle, sorting a list, `not`, Enable and Disable, Reset variables; before it, 2.18.0, the AI's instructions cover every feature, 2.17.1, fixes in reading event text, and 2.17.0, `After` under an event, on the shared event language), https://tools.learningwaypoints.com/app-builder/
+- **Release:** 2.19.3 (Flashcards by topic, and it talks to the page it's in; before it, 2.19.2, Field Guide talks to the page it's in, and a template can bring its own pictures; before it, 2.19.1, Linear Graph Explorer talks to the page it's in; before it, 2.19.0, Shuffle, sorting a list, `not`, Enable and Disable, Reset variables; before it, 2.18.0, the AI's instructions cover every feature, 2.17.1, fixes in reading event text, and 2.17.0, `After` under an event, on the shared event language), https://tools.learningwaypoints.com/app-builder/
 - **How it works, and every version:** `README.md`. **Plans and reasons:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/apps`, `data-apps` and `apps-features`. That site
   runs its own copy of App Builder, **2.8.7** (published 22 Dec).

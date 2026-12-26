@@ -1,4 +1,4 @@
-// The templates: eight finished sites to explore, and to change if they like. Each is an ordinary site, with nothing to fill in: a
+// The templates: nine finished sites to explore, and to change if they like. Each is an ordinary site, with nothing to fill in: a
 // checklist of sample words was tried and taken out, as it left students the retyping and made the interesting decisions for
 // them. Content and reasons: the Project doc claude/site-builder-starter-sites.md.
 import { bytesToDataUrl } from '../../../shared/media.js';
@@ -7,6 +7,7 @@ import { readSiteText } from './site-text-read.js';
 import { STARTER_APPS } from './starter-apps.js';
 import slopeLesson from './starter-slope-lesson.js';
 import fieldGuide from './starter-field-guide.js';
+import flashcards from './starter-flashcards.js';
 import { newProject, readProject } from './tree.js';
 
 // Short ways to write each part
@@ -74,7 +75,7 @@ const SITES = {
     button('See the shop', 'shop.html')])], shared('Hill Road Honey is a made-up business, for practice.')),
 };
 
-// A site written as text, with an App Builder template in it (starter-slope-lesson.js, starter-field-guide.js). The app goes in as its own file, as if it had been uploaded
+// A site written as text, with an App Builder template in it (starter-slope-lesson.js, starter-field-guide.js, starter-flashcards.js). The app goes in as its own file, as if it had been uploaded
 function withApp({ app: slug, text }) {
   const app = STARTER_APPS[slug], bytes = new TextEncoder().encode(JSON.stringify(app));
   const entry = { slug, name: app.name, device: app.device, data: bytesToDataUrl(bytes, 'application/json'), size: bytes.length, ...messageFacts(app), ...sizeFacts(app) };
@@ -82,7 +83,7 @@ function withApp({ app: slug, text }) {
   if (errors.length) throw new Error(`Template with ${slug}, line ${errors[0].line}: ${errors[0].message}`);
   return project;
 }
-const MADE = { 'slope-lesson': () => withApp(slopeLesson), 'nature-trail': () => withApp(fieldGuide) };
+const MADE = { 'slope-lesson': () => withApp(slopeLesson), 'nature-trail': () => withApp(fieldGuide), revision: () => withApp(flashcards) };
 
 export const STARTERS = [
   { id: 'app-launch', label: 'App page', about: 'Show off an app you made' },
@@ -91,7 +92,8 @@ export const STARTERS = [
   { id: 'portfolio', label: 'Portfolio', about: 'Your projects, a page for each' },
   { id: 'topic-explainer', label: 'Explain a topic', about: 'One idea, step by step' },
   { id: 'small-business', label: 'Small business', about: 'What you sell and how to get it' },
-  { id: 'slope-lesson', label: 'Lesson with an app', about: 'A page and a graph that change each other', pages: 1 },
+  { id: 'slope-lesson', label: 'Lesson with an app', about: 'Three pages, and a graph that changes with them', pages: 3 },
   { id: 'nature-trail', label: 'Nature trail', about: 'A small website with an app on one page', pages: 3 },
+  { id: 'revision', label: 'Revision site', about: 'Flashcards by topic, and tips on using them', pages: 3 },
 ].map((s) => ({ ...s, pages: s.pages || SITES[s.id].pages.length }));
 export const fromStarter = (id) => readProject(MADE[id] ? MADE[id]() : SITES[id]);
