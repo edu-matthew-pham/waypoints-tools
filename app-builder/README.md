@@ -915,6 +915,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.19.7 (27 Dec 2026):** fixed: on a lesson page (`?lock=1`), **Options → Extensions** was missing, so students couldn't do the steps in four App features lessons that turn one on. It now shows at Level 4. Online data isn't offered there. Guided tutorials beside App Builder already had it.
+
 **2.19.5 (27 Dec 2026):** words only. Site Builder's Behaviour tab is now called Events, so the AI instructions for web page messages say *Site Builder’s Events tab*, and the app spec's heading is *Screens, Components & Events (Event Text)*.
 
 **2.19.4 (26 Dec 2026):** fixed: in an exported app, or one inside a Site Builder site, a recorded sound in a remembered table stopped playing once the page was left, because only its temporary address was kept. It now goes in the browser's media store, as it does in App Builder, and is read before the app starts. Sounds recorded before this can't be brought back. Three more templates remember: Grid Studio's picture, Jam Pad's beat, and the Timer & Scoreboard's scores and team names. `tests/templates.test.js` lists what each template keeps.
