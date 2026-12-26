@@ -3,6 +3,8 @@
 > An AI can make a page, and an app that sends messages. This lets it join the two, in the same event language as App Builder.
 
 ## Where it's up to
+**26 Dec 2026: release 3, the AI's instructions, is built** (Site Builder 0.59.0, App Builder 2.18.0) on `claude/project-thread-8ljcgd`, not merged. It follows [the draft below](#the-ais-instructions), with the lines taken from the tools' own catalogs. It also covers the parts and settings the old prompt left out. Matthew asked for that: everything both tools do, picked up later by itself. **Left out on purpose:** Custom HTML (the parts and CSS are what students learn), pictures from the web and uploads (an AI can't know them), Online data (only a person can connect a sheet), and turning on camera, microphone, YouTube or any website. **Still to do:** try real AI replies. Merging needs Matthew's yes.
+
 **26 Dec 2026: release 1, the same words, is merged and live** (App Builder 2.16.0, Site Builder 0.57.0, [PR 11](https://github.com/edu-matthew-pham/waypoints-tools/pull/11)). The rules are in [event-core/LANGUAGE.md](../../event-core/LANGUAGE.md).
 [`After` under an event](events-text/after.md) is merged and live too (App Builder 2.17.0, [PR 12](https://github.com/edu-matthew-pham/waypoints-tools/pull/12)).
 **Release 2, the text form, is merged and live** too, and it holds a whole site: [the Text tab](#the-text-tab) (Site Builder 0.58.0, App Builder 2.17.1, [PR 13](https://github.com/edu-matthew-pham/waypoints-tools/pull/13)). **Still to try:** a real iPad or phone, a very large site, and a real AI reply.

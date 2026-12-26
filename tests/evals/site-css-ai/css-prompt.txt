@@ -20,6 +20,7 @@ Style: Clean. Colours: Ocean.
 
 ## The format
 - `# Site <name>` comes first, with `- style:` and `- colours:` under it. Styles: Clean, Editorial, Playful. Colours: Ocean, Forest, Berry, Solarized, Nord, Night.
+- Only if asked for a particular colour or shape, add it under `- colours:`: `- background: #1f4e5f`, `- main colour: #1f4e5f`, `- accent colour: #1f4e5f`, `- corners: Square or Soft or Round`, `- headings: Plain or Serif`.
 - `# Every page` holds only a Navbar and a Footer. Leave it out for a one-page site, and end the page with its own Footer.
 - `# Page <name>` starts each page, with `- title:` (the words on the browser tab) under it. `- not in the menu` leaves a page out of the Navbar.
 - Everything else is a list. Each line starts with `- `. Something inside another thing goes on the lines below it, two more spaces in. To put something after a Row or Card row, go back out to its spaces.
@@ -35,7 +36,7 @@ Custom CSS:
 Parts:
 - Heading 2, id prices: Our prices
 - Paragraph: We open every Saturday at nine.
-- Image river: What the picture shows
+- Image river: What the picture shows (Image river, decorative if there’s nothing to describe)
 - List, or List, numbers
 - Link to about.html: Who we are
 - Button to #prices: See our prices
@@ -47,13 +48,19 @@ Parts:
 - Column
 - Footer
 - Navbar, site name first
+- Text section, or Text section, full screen (a comfortable width for reading, with things inside it; it can have an id, such as Text section, id menu; full screen adds a button that makes it fill the window)
+- Gallery (a grid of pictures: its Image lines go inside it)
+- Table (then its rows on the lines below, two spaces in, the headings first: | Day | Activity |)
+- Form: Send (the words are its button; then its boxes on the lines below, two spaces in, each like - Short text: Your name)
 
 What goes where:
-- Straight on a page: Hero, Card row, Row, Footer, and any Heading, Paragraph, Image, List, Link, Button or Show more.
-- Card row holds only Cards. A Card holds headings, paragraphs, images, lists, links, buttons and Show more.
-- Show more is useful for hints and FAQs. It holds paragraphs, images, lists and links only; its label is plain text and required.
-- Row holds Columns or single parts, side by side. Use two or three. A Column or Hero holds any parts, and can hold a Row.
+- Straight on a page: Heading, Paragraph, Image, List, Link, Button, Show more, Hero, Text section, Card row, Gallery, Table, Form, Footer and Row.
+- Card row holds only Cards. A Card holds only: Heading, Paragraph, Image, List, Link, Button, Show more.
+- Show more is useful for hints and FAQs. It holds only: Paragraph, Image, List, Link. Its label is plain text and required.
+- Row holds Columns or single parts, side by side. Use two or three. A Column, Hero, Text section or Footer holds: Heading, Paragraph, Image, List, Link, Button, Show more, Row.
+- A Gallery holds only Images.
 - Under List, each line is only the words of one item.
+- A form's boxes are Short text, Email and Long text. It only pretends to send until someone connects it, so use one only if asked, and say so.
 
 Pictures: use only these names, and describe what the picture shows: river (a river winding through green hills, with mountains behind); forest (fir trees in the mist); coast (waves meeting a sandy beach, seen from above); city (city buildings with a few lit windows, and a low sun); desk (an open notebook, a pencil and a mug on a wooden desk); tools (a hammer, a screwdriver and a spanner on a board, above a ruler); court (a basketball on an indoor court, seen from above); bowl (a bowl of rice, vegetables and egg, with chopsticks beside it); paper (wavy layers of cut paper in cream, green and blue); shapes (a pattern of circles, triangles and squares); hills (green hills under a morning sun); plant (a plant in a pot); book (an open book); planet (a planet with a ring). They're simple drawings, so only use one if it suits the site.
 

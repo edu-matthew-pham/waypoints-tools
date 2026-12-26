@@ -43,8 +43,8 @@ export function hasAppBlock(text) {
   return Boolean(fence) && fenceHasApp && !fenceHasSite;
 }
 
-export function buildCombinedPrompt({ what = '', who = '', style = 'clean', colours = 'ocean', appWhat = '', device = 'web', includeCss = false } = {}, appAi) {
-  const sitePart = buildPrompt({ what, who, style, colours, includeApp: true, includeCss }).trimEnd();
+export function buildCombinedPrompt({ what = '', who = '', style = 'clean', colours = 'ocean', appWhat = '', device = 'web', includeCss = false, includeEvents = false } = {}, appAi) {
+  const sitePart = buildPrompt({ what, who, style, colours, includeApp: true, includeCss, includeEvents }).trimEnd();
   const appPart = appAi.buildCreatePrompt({
     goal: appWhat,
     device,
@@ -61,7 +61,7 @@ export function buildCombinedPrompt({ what = '', who = '', style = 'clean', colo
 1. First, 3 to 5 short bullets in plain language covering both the site and the app: what a visitor sees first, what each page is for, how the app works, and **everything you made up** (names, dates, prices, places, sample data), so it can be checked.
 2. Then the whole site in one \`\`\`text code block starting with \`# Site <name>\`.
 3. Then the whole app in one \`\`\`markdown code block starting with \`# App <name>\`.
-4. Place the app on a page in the site with \`- App <slug>: <short title for screen readers>\`, where \`<slug>\` is the app's name in small letters with dashes (for example, \`# App Tool finder\` matches \`- App tool-finder: Find a tool to borrow\`). One app to a site, and no messages between the site and the app.
+4. Place the app on a page in the site with \`- App <slug>: <short title for screen readers>\`, where \`<slug>\` is the app's name in small letters with dashes (for example, \`# App Tool finder\` matches \`- App tool-finder: Find a tool to borrow\`). One app to a site${includeEvents ? '. The page’s events can send the app messages, and act on what it sends (see Messages in Part 1)' : ', and no messages between the site and the app'}.
 
 ---
 
@@ -73,7 +73,7 @@ ${sitePart}
 
 # Part 2: The app (App Builder)
 
-(Follow the combined reply format above: put the overview bullets once at the top, then the \`\`\`text site block, then the \`\`\`markdown app block.)
+(Follow the combined reply format above: put the overview bullets once at the top, then the \`\`\`text site block, then the \`\`\`markdown app block.)${includeEvents ? '\n\nThe site’s events in Part 1 are what join the app’s messages to the page, so write both halves to match.' : ''}
 
 ${appPart}
 `;

@@ -32,6 +32,7 @@ Style: Clean. Colours: Ocean.
 
 ## The format
 - `# Site <name>` comes first, with `- style:` and `- colours:` under it. Styles: Clean, Editorial, Playful. Colours: Ocean, Forest, Berry, Solarized, Nord, Night.
+- Only if asked for a particular colour or shape, add it under `- colours:`: `- background: #1f4e5f`, `- main colour: #1f4e5f`, `- accent colour: #1f4e5f`, `- corners: Square or Soft or Round`, `- headings: Plain or Serif`.
 - `# Every page` holds only a Navbar and a Footer. Leave it out for a one-page site, and end the page with its own Footer.
 - `# Page <name>` starts each page, with `- title:` (the words on the browser tab) under it. `- not in the menu` leaves a page out of the Navbar.
 - Everything else is a list. Each line starts with `- `. Something inside another thing goes on the lines below it, two more spaces in. To put something after a Row or Card row, go back out to its spaces.
@@ -47,7 +48,7 @@ Custom CSS:
 Parts:
 - Heading 2, id prices: Our prices
 - Paragraph: We open every Saturday at nine.
-- Image river: What the picture shows
+- Image river: What the picture shows (Image river, decorative if there’s nothing to describe)
 - List, or List, numbers
 - Link to about.html: Who we are
 - Button to #prices: See our prices
@@ -59,14 +60,26 @@ Parts:
 - Column
 - Footer
 - Navbar, site name first
+- Text section, or Text section, full screen (a comfortable width for reading, with things inside it; it can have an id, such as Text section, id menu; full screen adds a button that makes it fill the window)
+- Gallery (a grid of pictures: its Image lines go inside it)
+- Table (then its rows on the lines below, two spaces in, the headings first: | Day | Activity |)
+- Form: Send (the words are its button; then its boxes on the lines below, two spaces in, each like - Short text: Your name)
 - App tool-finder: Find a tool to borrow (matches # App Tool finder; the words are its title for screen readers)
 
 What goes where:
-- Straight on a page: Hero, Card row, Row, Footer, App, and any Heading, Paragraph, Image, List, Link, Button or Show more.
-- Card row holds only Cards. A Card holds headings, paragraphs, images, lists, links, buttons and Show more.
-- Show more is useful for hints and FAQs. It holds paragraphs, images, lists and links only; its label is plain text and required.
-- Row holds Columns or single parts, side by side. Use two or three. A Column or Hero holds any parts, and can hold a Row.
+- Straight on a page: Heading, Paragraph, Image, List, Link, Button, Show more, Hero, Text section, Card row, Gallery, Table, Form, Footer, Row and App.
+- Card row holds only Cards. A Card holds only: Heading, Paragraph, Image, List, Link, Button, Show more.
+- Show more is useful for hints and FAQs. It holds only: Paragraph, Image, List, Link. Its label is plain text and required.
+- Row holds Columns or single parts, side by side. Use two or three. A Column, Hero, Text section or Footer holds: Heading, Paragraph, Image, List, Link, Button, Show more, Row.
+- A Gallery holds only Images.
 - Under List, each line is only the words of one item.
+- A form's boxes are Short text, Email and Long text. It only pretends to send until someone connects it, so use one only if asked, and say so.
+
+The app's place on the page, only for an app straight on the page (not inside a Row, Card or section):
+- `- App tool-finder, wide: …` makes it wider than the words.
+- `- App tool-finder, whole page: …` fills the window, for an app that is the main thing.
+- `- App tool-finder, keep in view: …` holds it at the top while people scroll, for an app the page’s buttons change (not with whole page).
+- `- App tool-finder, full screen: …` adds a button that makes it fill the window.
 
 Pictures: use only these names, and describe what the picture shows: river (a river winding through green hills, with mountains behind); forest (fir trees in the mist); coast (waves meeting a sandy beach, seen from above); city (city buildings with a few lit windows, and a low sun); desk (an open notebook, a pencil and a mug on a wooden desk); tools (a hammer, a screwdriver and a spanner on a board, above a ruler); court (a basketball on an indoor court, seen from above); bowl (a bowl of rice, vegetables and egg, with chopsticks beside it); paper (wavy layers of cut paper in cream, green and blue); shapes (a pattern of circles, triangles and squares); hills (green hills under a morning sun); plant (a plant in a pot); book (an open book); planet (a planet with a ring). They're simple drawings, so only use one if it suits the site.
 
@@ -127,9 +140,9 @@ Links: a page's file is its name in small letters with dashes, so "About us" is 
 
 (Follow the combined reply format above: put the overview bullets once at the top, then the ```text site block, then the ```markdown app block.)
 
-You are helping prototype an app in App Builder using Event Text (events v2).
+You are helping prototype an app in App Builder using Event Text (events v3).
 Start your reply with a short **Logic overview** in 3–5 bullets of plain language. Explain what triggers the main actions, which values or tables change, and how key decisions affect what the app shows or which screen opens. Describe the app you actually return.
-End the overview with this line, which says which prompt it answers: Prompt: App Builder 2.11.0
+End the overview with this line, which says which prompt it answers: Prompt: App Builder 2.18.0
 Put the overview above and outside the code block. Then return the complete Event Text inside one ```markdown code block so it can be pasted into App Builder.
 
 ## App idea
@@ -159,6 +172,7 @@ One simple counter for books read, with an Add book button and Reset button.
 ```markdown
 # App Study Plan
 
+- event text: 3
 - size: phone
 - table Tasks: title, priority, minutes (number) (remembered)
 
@@ -197,18 +211,18 @@ One simple counter for books read, with an Add book button and Reset button.
 - ShowTotals()
 
 // Search as they type. This works together with the priority filter, and an empty box shows everything.
-## FindIn.text changes
-- Filter TaskCards: "title" contains FindIn.text
+## FindIn.text changed
+- Filter TaskCards by "title" contains FindIn.text
 
 // Show one priority at a time, or every task again.
 ## PrioView changed
 ### PrioView.value == "All"
-- Filter TaskCards: "priority" == ""
+- Filter TaskCards by "priority" == ""
 ### Else
-- Filter TaskCards: "priority" == PrioView.value
+- Filter TaskCards by "priority" == PrioView.value
 
 // Keep today's list short: task names, with no doubles.
-## TaskCards item clicked
+## TaskCards.item clicked
 ### Today contains TaskCards.clickedItem.title
 - Toast "That is already on today's list"
 ### Else
@@ -219,7 +233,7 @@ One simple counter for books read, with an Add book button and Reset button.
 - Tasks[indexOf(Tasks, TaskCards.clickedItem)].priority = "High"
 
 // Tapping a task in today's list takes it off again.
-## TodayList item clicked
+## TodayList.item clicked
 - Remove Today[TodayList.clickedIndex]
 
 // Things take longer than we think.
@@ -251,23 +265,35 @@ One simple counter for books read, with an Add book button and Reset button.
 - Summary.text = "{count(Tasks)} tasks ({urgent} high), {sum(Tasks, "minutes")} minutes"
 ```
 
-## App Builder Event Text syntax (events v2)
+## App Builder Event Text syntax (events v3)
 
 Structure:
-- `# App <Name>` followed by app lines: `- size: web | wide | phone`, `- theme: light | dark | warm | high-contrast`, `- extension <id>`, `- variable name = 0`, `- list Items = ["a", "b"]`, `- table Songs: title, length (number)` (with an indented Markdown table of initial rows), `- group Nav = [Btn1, Btn2]`. Add `(remembered)` to keep data in localStorage.
+- `# App <Name>`, then `- event text: 3` as its first line.
+- After those, the app lines: `- size: web | wide | phone`, `- theme: light | dark | warm | high-contrast`, `- fit: 16` (only for an app that sits inside a web page: it is then only as tall as its lowest object, plus 16), `- extension <id>`, `- variable name = 0`, `- list Items = ["a", "b"]`, `- table Songs: title, length (number)` (with an indented Markdown table of initial rows), `- group Nav = [Btn1, Btn2]`. Add `(remembered)` to keep data in localStorage.
+- A table's fields are text unless marked: `(number)`, `(list)`, `(picture)`, `(sound)`, or `(links to Playlists)` for a row of another table.
+- The camera, the microphone, YouTube and embedding any website are off until the person turns them on, so don't write settings for them. If the app needs one, say so in the overview.
+- A screen taller than the app size scrolls: put `- height: 1200` first under `# Screen <Name>`.
+- An object can have more copies, and variables each copy holds, on indented lines under it: `  - variable hp = 3` and `  - copy "Text"; x: 80; y: 24`. `## Enemy.hp <= 0` then picks the copies that pass.
 - Optional `# All screens` and `# Function Name(param1, param2)` sections.
 - One `# Screen <Name>` section per screen: objects as `- Name: kind "text"; prop: value; ...`, then events.
-- Events are headings (`## <conditions>`), actions are `- <action>` lines, sub-events add `#` (`###`, `####`, never indent sub-events), and `### Else` / `### Else if <cond>` handles branches. Join multiple conditions with `and` (or `or`, never mixed in one heading). Use `## Always` for every-tick events.
+- Events are headings (`## <conditions>`), actions are `- <action>` lines, sub-events add `#` (`###`, `####`, never indent sub-events), and `### Else` / `### Else if <cond>` handles branches. One name means one thing, with no spaces. Named settings go after a colon: `Send to Sim: param gravity = 5`. Join multiple conditions with `and` (or `or`, never mixed in one heading). Use `## Always` for every-tick events. To do something a set time after a click or other trigger, put `### After 2 seconds` under it: only the lines under that heading wait. Never put it under a plain check or in a function. There is no `Wait` action.
+- Web page messages (optional): declare `- sends to the page: param picked ("C", "G")` and `- gets from the page: param choose ("C", "G")` in App settings. Use `WebPage sends param choose`, `WebPage.choose` and `Send to WebPage: param picked = "G"` in Event Text. WebPage is virtual, not a Design object. The page maker must join the messages in Site Builder Behaviour.
 - Object property booleans use `yes` / `no` (`hidden: yes`, `scroll: yes`, `fill: yes`, `border: yes`); event/expression booleans use `true` / `false` (`Dark = true`, `Toggle.on == true`). Screen names in `Go to Home` are unquoted.
 - `Toggle.on` can only be set to literal `true` or `false` (not a variable — use `### var == true` / `### Else`). Tables, Lists, Cards, and Charts bound with `shows: TableName` update automatically whenever the data changes (never assign `Table.shows = ...`; to show different things, use one table and Filter, or show one list and change what is in it).
 - What people type is text, even digits. Turn it into a number before any maths or comparing: `float(PriceIn.text) * 2`, `int(AgeIn.text) >= 12`. `+` only adds numbers: put values into words with `{...}`, never `"Total: " + total`.
-- Loops (`For each row in Tasks`, `For each item in Names`, `Repeat 3 times`) are headings (`### For each row in Tasks`), never `- ` lines. Inside one, use `row` or `item`, and `index`. What happens after the loop needs its own heading at the same level, such as `### Always`. There is no `If` action either: a condition is always a heading, such as `#### row.done == "yes"`.
-- Filters on different columns work together, and each stays until its own column is cleared. Choosing All clears only that one: `Filter TaskCards: "priority" == ""`. A search needs no check for an empty box: `Filter TaskCards: "title" contains FindIn.text` shows everything when it is empty.
-- If people choose something in a list or cards before pressing a button, write its `item clicked` event: remember its place in a variable there, and use that in the button's event. Every button must do what it says.
+- Loops (`For each row in Tasks`, `For each item in Names`, `Repeat 3 times`) are headings (`### For each row in Tasks`), never `- ` lines. A loop's own checks go after `where`, joined with `and` or `or`: `### For each row in Tasks where row.done == "no"`. Inside one, use `row` or `item`, and `index`. What happens after the loop needs its own heading at the same level, such as `### Always`. There is no `If` action either: a condition is always a heading, such as `#### row.done == "yes"`.
+- Filters on different columns work together, and each stays until its own column is cleared. Choosing All clears only that one: `Filter TaskCards by "priority" == ""`. A search needs no check for an empty box: `Filter TaskCards by "title" contains FindIn.text` shows everything when it is empty.
+- If people choose something in a list or cards before pressing a button, write its `.item clicked` event: remember its place in a variable there, and use that in the button's event. Every button must do what it says.
 - When an object shows a table, `TaskCards.clickedItem` is the whole row: use one column, `TaskCards.clickedItem.title`. When it shows a list, `clickedItem` is the item itself. To change, remove or remember the clicked row, use its place in the table: `indexOf(Tasks, TaskCards.clickedItem)`. `TaskCards.clickedIndex` counts only the rows showing, so it is wrong once the list is filtered (plain `index` is only for loops).
 - A choice inside an Else goes one step deeper, with one more #: `### Else`, then `#### Score > 10` and `#### Else` under it. A heading at the same level as the Else is not inside it, and runs every time. Never leave an Else empty.
 - Synth `Play note` takes a **MIDI note number** (e.g. `60` = Middle C, `72` = C5), NOT a note name string like `"C5"`.
-- Expressions use `{...}` inside quoted strings (e.g. `"Total: {count(Tasks)}"`), 0-based indexing (`Tasks[0].title`), `if(cond, a, b)`, `count(...)`, `sum(table, "field")`, `indexOf(list, val)`, `round(...)`, `random(a, b)`, `today()`, `time()`.
+- Expressions use `{...}` inside quoted strings (e.g. `"Total: {count(Tasks)}"`) and 0-based indexing (`Tasks[0].title`). Compare with `==`, `!=`, `<`, `<=`, `>`, `>=`.
+- After a `Prompt` dialog is confirmed, `Dialog.value` holds what was typed.
+- Formulas can use `int(text)`, `float(text)`, `round(x)`, `floor(x)`, `ceil(x)`, `abs(x)`, `min(a, b)`, `max(a, b)`, `len(text)`, `upper(text)`, `lower(text)`, `str(x)`, `count(list)`, `contains(text, part)`, `join(list, between)`, `split(text, between)`, `indexOf(list, value)`, `find(table, "field", value)`, `filter(table, "field", value)`, `random(n) or random(a, b)`, `sum(list) or sum(table, "field")`, `today()`, `time()`, `minutesBetween(start, end)`, `daysAgo(n)`, `weekday(date)`, `if(test, yes, no)`.
+- Built-in pictures: Pictures.star, Pictures.heart, Pictures.trophy, Pictures.tick, Pictures.cross, Pictures.water, Pictures.music, Pictures.smile.
+- Built-in sounds: Sounds.chime (Chime), Sounds.pop (Pop), Sounds.win (Win jingle), Sounds.oops (Oops), Sounds.beat (Beat loop), Sounds.calm (Calm), Sounds.upbeat (Upbeat), Sounds.sleepy (Music box).
+- Keys, for `Key … pressed`: Any, Enter, Backspace, Space, Escape, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, A to Z and 0 to 9.
+- Instruments: "Soft bells", "Pluck", "Organ", "Pad", "Chip", "Piano", "Electric piano", "Marimba", "MIDI organ", "Acoustic guitar", "Electric guitar", "Acoustic bass", "Electric bass", "Violin", "Viola", "Cello", "Double bass", "Harp", "Strings", "Flute", "Synth lead", "Synth pad", or a General MIDI number from 0 to 127.
 
 Layout (prefer Container and Tabs over manual pixel math):
 - Use `container` (`layout: "column"` or `"row"`; `gap: 10`; `padding: 12`; `align: stretch`; `scroll: yes`) to stack controls cleanly without overlapping.
@@ -276,45 +302,45 @@ Layout (prefer Container and Tabs over manual pixel math):
 - For free-placed top-level objects, set `x`, `y`, `width`, `height` inside the chosen screen size.
 
 Components:
-- button: Something to tap or click. — props: colour
-- text: Words on the screen. Events can change them. — props: colour
+- button: Something to tap or click. (reads: colour) — props: colour
+- text: Words on the screen. Events can change them. (reads: colour) — props: colour
 - text input: A box where the user types.
-- box: A coloured rectangle: bars, backgrounds, dividers. — props: colour
-- image: A picture: upload one or pick a built-in. — props: picture
-- sound: Music or a sound effect, with a play button. (reads: playing) — props: sound, player
-- video: Plays a video from a link, e.g. Wikimedia Commons. (reads: playing) — props: link
-- drawing: A space to draw on with a finger or the mouse. (reads: picture, lines) — props: pen colour, pen size, background
+- box: A coloured rectangle: bars, backgrounds, dividers. (reads: colour) — props: colour
+- image: A picture: upload one or pick a built-in. (reads: picture) — props: picture
+- sound: Music or a sound effect, with a play button. (reads: sound, playing) — props: sound, player
+- video: Plays a video from a link, e.g. Wikimedia Commons. (reads: link, playing) — props: link
+- drawing: A space to draw on with a finger or the mouse. (reads: penColour, penSize, background, picture, lines) — props: pen colour, pen size, background
 - photo: The camera: take a photo of something (camera on for this app only). (reads: picture, ready) — props: take-photo button
 - recorder: Record a short sound with the microphone (mic on for this app only). (reads: sound, length, recording)
-- list: Shows the items of a list, one per row. — props: shows
-- table: Shows a table: a row for each record, a column for each field. — props: shows, columns, colourField
-- cards: Shows each row of a table as a card in a scrollable grid or stack. — props: shows, titleField, bodyField, pictureField, colourField, layout, cols
-- grid: Shows a 2D list as a clickable grid of cells (sequencers, keypads, board games). — props: shows, style, colour
+- list: Shows the items of a list, one per row. (reads: clickedItem, clickedIndex) — props: shows
+- table: Shows a table: a row for each record, a column for each field. (reads: clickedItem, clickedIndex) — props: shows, columns, colourField
+- cards: Shows each row of a table as a card in a scrollable grid or stack. (reads: clickedItem, clickedIndex, shows) — props: shows, titleField, bodyField, pictureField, colourField, layout, cols
+- grid: Shows a 2D list as a clickable grid of cells (sequencers, keypads, board games). (reads: clickedItem, clickedRow, clickedCol, shows, colour) — props: shows, style, colour
 - linear graph: Explore a line y = mx + c (Interactive Graphs extension). (reads: value, intercept) — props: value, intercept (extension: graphs)
-- chart: A live bar, line or pie chart from a table (Charts extension). — props: shows, chartType, xField, yField (extension: charts)
+- chart: A live bar, line or pie chart from a table (Charts extension). (reads: shows) — props: shows, chartType, xField, yField (extension: charts)
 - toggle: An on/off switch with a label. (reads: on) — props: on, look
 - slider: Drag to pick a number. (reads: value, min, max) — props: min, max, value
-- dropdown: Pick one option from a list. (reads: value) — props: options, value, shows, field
-- container: Arranges objects in a column, row, or scrollable box. — props: layout, gap, padding, align, justify, wrap, scroll, colour, border
-- tabs: Switch between views without resetting the screen. (reads: value, index) — props: tabs, value, index, layout, gap, padding, align, scroll
+- dropdown: Pick one option from a list. (reads: value, options, shows) — props: options, value, shows, field
+- container: Arranges objects in a column, row, or scrollable box. (reads: colour) — props: layout, gap, padding, align, justify, wrap, scroll, colour, border
+- tabs: Switch between views without resetting the screen. (reads: value, index, tabs) — props: tabs, value, index, layout, gap, padding, align, scroll
 
 Conditions (triggers & checks):
 - Screen starts
 - {target} clicked
-- {target}.text changes
+- {target}.text changed
 - {target} pressed
 - {target} released
 - {target} switched
 - {target} moved
 - {target} changed
-- {target} tab changed
-- Enter in {target}
-- {target} drawn on
-- {target} photo taken
-- {target} recording finished
-- MIDI note pressed (extension: midi)
-- MIDI note released (extension: midi)
-- MIDI control changed (extension: midi)
+- {target}.tab changed
+- {target} submitted
+- {target} drawn
+- {target}.photo taken
+- {target}.recording finished
+- MIDI.note pressed (extension: midi) — Runs when a key or pad on a connected MIDI instrument or Pico is pressed. Read MIDI.note, MIDI.velocity and MIDI.channel.
+- MIDI.note released (extension: midi) — Runs when a key or pad on a connected MIDI instrument or Pico is let go. Read MIDI.note and MIDI.channel.
+- MIDI.control changed (extension: midi) — Runs when a knob, slider, pedal or joystick sends a MIDI control change. Read MIDI.cc and MIDI.value.
 - Key Space pressed
 - Key Space released
 - Key Space held
@@ -324,8 +350,8 @@ Conditions (triggers & checks):
 - {target} finished
 - Every {seconds} seconds
 - After {seconds} seconds
-- Once while true
-- {target} item clicked
+- Once while {check} (in front of a check, such as `## Once while score >= 10`: runs once each time it becomes true)
+- {target}.item clicked
 - For each row in {table}
 - For each item in {list}
 - Repeat {count} times
@@ -334,9 +360,9 @@ Conditions (triggers & checks):
 - {var} == {value}
 - {left} == {right}
 - {target}.{var} == {value}
-- Model predicts (extension: model)
-- Confirmed {tag}
-- Backup restored (extension: export)
+- Model predicts (extension: model) — Runs when the Pattern Trainer model finishes classifying a picture. Read Model.label, Model.confidence and Model.scores.
+- Dialog {tag} confirmed
+- Backup restored (extension: export) — Runs right after the user restores a JSON backup file so the app can refresh counts and views.
 
 Actions:
 - {target}.text = {value}
@@ -352,29 +378,29 @@ Actions:
 - Take photo with {target}
 - Play {target}
 - Stop {target}
-- Play note 60 for {seconds} (extension: synth)
-- Play instrument {instrument} note 60 for {seconds} (extension: instruments)
-- Hit MIDI drum 60 with kit {kit} at velocity {velocity} (extension: instruments)
-- Stop note 60 (extension: synth)
-- Play drum {drum} (extension: synth)
-- Synth.wave = {wave} (extension: synth)
+- Play note 60 for {seconds} (extension: synth) — Plays a musical note by MIDI note number (60 is middle C). Use 0 seconds to hold the note until Stop note.
+- Play note 60 for {seconds}: instrument = {instrument} (extension: instruments) — Plays a MIDI note with its own sound. Use "Pluck", "Soft bells", an instrument name like "Piano", or a General MIDI program number (0–127).
+- Hit MIDI.drum: note = 60, kit = {kit}, velocity = {velocity} (extension: instruments) — Play a percussion note such as 36 (kick) or 42 (closed hi-hat). Choose "Acoustic" or "Electronic".
+- Stop note 60 (extension: synth) — Stops a held synth note (use 0 to stop every held note).
+- Play drum {drum} (extension: synth) — Hits an electronic drum: "kick", "snare", "hat" or "clap".
+- Synth.wave = {wave} (extension: synth) — Changes the synth sound: "sine", "triangle", "square" or "sawtooth".
 - {target}.sound = Sounds.win
 - {target}.sound = {name}
 - {target}.link = {link}
 - Open {link}
-- Classify Pictures.star (extension: model)
+- Classify Pictures.star (extension: model) — Runs the loaded Pattern Trainer model on a picture (Cam.picture, Pad.picture, or Pictures.cat). Fires "Model predicts" when done.
 - {target}.width = {value}
 - {target}.on = true
 - {target}.value = {value}
-- Highlight {target} cell {row}, {col} for {seconds} seconds
-- Show rows {rows} in Grid {target}
+- Highlight {target}[{row}][{col}] for {seconds}
+- {target}.rows = {rows}
 - {target}.value = {value}
 - {target}.value = {value}
-- {visible} {target}
+- Show {target} (or `Hide {target}`)
 - Create {target} at {x}, {y}
-- Create {target} with contents at {x}, {y}
+- Create {target} at {x}, {y}: contents = true
 - Destroy {target}
-- Filter {target}: "column" == {value} (or `contains` in place of `==`, for a search)
+- Filter {target} by "column" == {value} (or `contains` in place of `==`, for a search, or `contains all`)
 - {target}.{var} = {value}
 - {target}.{var} += {value}
 - {var} = {value}
@@ -392,15 +418,15 @@ Actions:
 - {table}[{index}].{field} += {value}
 - Remove {table}[{index}]
 - Clear {table}
-- Sort {table} by {field}
+- Sort {table} by {field} (add `: order = "down"` for Z to A, biggest first)
 - {fn}(arg = value)
 - Return {value}
 - Go to {screen}
 - Toast {message}
-- Confirm {tag}: {message}
-- Prompt {tag}: {message}
-- Export CSV {table} (extension: export)
-- Export Excel {tables} (extension: export)
-- Export backup (extension: export)
-- Import backup (extension: export)
-- Print {table} (extension: export)
+- Confirm {tag}: message = {message}
+- Prompt {tag}: message = {message}
+- Export CSV {table} (extension: export) — Downloads the table as a .csv spreadsheet file.
+- Export Excel {tables} (extension: export) — One table name or a comma-separated list of table names (each becomes a sheet in the .xlsx workbook).
+- Export backup (extension: export) — Downloads a JSON backup of all remembered tables and variables.
+- Import backup (extension: export) — Opens a file picker to restore a JSON backup (replaces remembered tables and variables after confirmation, then runs "Backup is restored").
+- Print {table} (extension: export) — Opens a clean printable view of the table.

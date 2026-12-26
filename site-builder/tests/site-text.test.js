@@ -67,9 +67,9 @@ test('what isn’t written has a sensible value, and other spellings are read', 
 });
 test('the prompt has every part, style, colour and picture, and its own example reads back', () => {
   const p = buildPrompt({ what: 'A tool library', who: 'Neighbours', style: 'playful', colours: 'forest' }); assert.match(p, /A tool library/); assert.match(p, /Neighbours/); assert.match(p, /Style: Playful\. Colours: Forest/);
-  for (const t of Object.keys(FORMS)) if (FORMS[t].how) assert.ok(p.includes('- ' + TYPES[t].label), t); for (const l of [...Object.values(STYLES), ...Object.values(COLOURS)]) assert.ok(p.includes(l.label)); for (const id of Object.keys(PICTURES)) assert.ok(p.includes(id + ' ('));
+  for (const t of Object.keys(FORMS)) if (FORMS[t].how && !FORMS[t].events) assert.ok(p.includes('- ' + TYPES[t].label), t); for (const l of [...Object.values(STYLES), ...Object.values(COLOURS)]) assert.ok(p.includes(l.label)); for (const id of Object.keys(PICTURES)) assert.ok(p.includes(id + ' ('));
   assert.deepEqual(plain(readSiteText(p.slice(p.indexOf('## An example'))).project), plain(fromStarter('club')));
-  for (const { how } of Object.values(FORMS)) for (const one of (how || '').replace(/ \(.*\)$/, '').split(' or ').map((s) => s.replace(/,$/, ''))) if (one && !/^(Card|Column|Navbar)/.test(one)) assert.deepEqual(readSiteText(onPage('- ' + one)).errors, [], one);
+  for (const { how } of Object.values(FORMS)) for (const one of (how || '').replace(/ \(.*\)$/, '').split(' or ').map((s) => s.replace(/,$/, ''))) if (one && !/^(Card|Column|Navbar|Table|Form)/.test(one)) assert.deepEqual(readSiteText(onPage('- ' + one)).errors, [], one);
   assert.match(errorsForAi(readSiteText(onPage('- Buton to a: x')).errors), /`- Buton to a: x`: There’s no part called Buton/);
 });
 

@@ -23,6 +23,7 @@ const APP_DEVICES = [
 ];
 const count = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const listed = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
+const eventsOn = (pages) => { const n = pages.reduce((sum, p) => sum + (p.events?.length || 0), 0); return n ? ` and ${count(n, 'event')}` : ''; };
 
 let win, show;
 export function openAi() { win ||= build(); show(); }
@@ -54,6 +55,12 @@ function build() {
   const style = choose(STYLES), colours = choose(COLOURS);
 
   const includeCss = h('input', { type: 'checkbox', name: 'ai-include-css', 'data-do': 'ai-include-css' });
+  const includeEvents = h('input', { type: 'checkbox', name: 'ai-include-events', 'data-do': 'ai-include-events' });
+  // Events change classes, so they need the CSS: ticked with them, and held there
+  includeEvents.addEventListener('change', () => {
+    if (includeEvents.checked) { includeCss.dataset.was = includeCss.checked ? 'yes' : ''; includeCss.checked = true; } else includeCss.checked = includeCss.dataset.was === 'yes';
+    includeCss.disabled = includeEvents.checked;
+  });
   const includeApp = h('input', { type: 'checkbox', name: 'ai-include-app', 'data-do': 'ai-include-app' });
   const appWhat = h('textarea', { rows: 2, placeholder: 'e.g. Search tools by name or category, and let people log a loan.' });
   const appDevice = h('select', {}, APP_DEVICES.map(([id, label]) => h('option', { value: id }, label)));
@@ -79,11 +86,11 @@ function build() {
     appOpts,
     appStatus);
 
-  const sitePrompt = () => buildPrompt({ what: what.value, who: who.value, style: style.value, colours: colours.value, includeCss: includeCss.checked });
+  const sitePrompt = () => buildPrompt({ what: what.value, who: who.value, style: style.value, colours: colours.value, includeCss: includeCss.checked, includeEvents: includeEvents.checked });
   async function getPrompt() {
     if (!includeApp.checked) return sitePrompt();
     const ai = await ensureAppAi();
-    return buildCombinedPrompt({ what: what.value, who: who.value, style: style.value, colours: colours.value, appWhat: appWhat.value, device: appDevice.value, includeCss: includeCss.checked }, ai);
+    return buildCombinedPrompt({ what: what.value, who: who.value, style: style.value, colours: colours.value, appWhat: appWhat.value, device: appDevice.value, includeCss: includeCss.checked, includeEvents: includeEvents.checked }, ai);
   }
   async function ensureAppAi() {
     if (appAiRef) return appAiRef;
@@ -122,6 +129,7 @@ function build() {
     field('ai-who', 'Who’s it for, and what should they find or do?', who),
     h('div', { class: 'ai-two' }, field('ai-style', 'Style', style), field('ai-colours', 'Colours', colours)),
     h('label', { class: 'ai-check' }, includeCss, ' ', h('span', {}, h('strong', {}, 'Include custom CSS'), ' (rules and styles for your parts)')),
+    h('label', { class: 'ai-check' }, includeEvents, ' ', h('span', {}, h('strong', {}, 'Include page events'), ' (buttons that show, hide or highlight things)')),
     h('label', { class: 'ai-check' }, includeApp, ' ', h('span', {}, h('strong', {}, 'Include an app'), ' (one interactive App Builder app inside the site)')),
     appBox,
     preview,
@@ -229,7 +237,7 @@ function build() {
       if (errors.length) found.replaceChildren(h('p', { class: 'ai-bad' }, `${errors.length} ${many ? 'lines' : 'line'} can’t be read yet. Fix ${many ? 'them' : 'it'} in the box, or copy the errors back to your AI chat, and press Read it again.`), h('ul', {}, errors.map((e) => line('bad', e))));
       else {
         const pages = project.pages.length; note.hidden = true;
-        found.replaceChildren(h('p', { class: 'ai-ok' }, `Ready: “${project.name}”, with ${pages === 1 ? '1 page' : pages + ' pages'}. Check it looks right before you make it.`),
+        found.replaceChildren(h('p', { class: 'ai-ok' }, `Ready: “${project.name}”, with ${pages === 1 ? '1 page' : pages + ' pages'}${eventsOn(project.pages)}. Check it looks right before you make it.`),
           h('div', { class: 'ai-pages' }, project.pages.map((p) => h('figure', {}, pagePicture(project, p), h('figcaption', {}, p.name)))), reviewCss(cssReview), notes.length ? h('ul', {}, notes.map((n) => line('note', n))) : '');
         sizePictures(found);
       }
@@ -278,7 +286,7 @@ function build() {
       const previewProject = res.linkedProject || res.site.project;
       const pages = previewProject.pages.length;
       siteItems.push(
-        h('p', { class: 'ai-ok' }, `Ready: “${previewProject.name}”, with ${pages === 1 ? '1 page' : pages + ' pages'}.`),
+        h('p', { class: 'ai-ok' }, `Ready: “${previewProject.name}”, with ${pages === 1 ? '1 page' : pages + ' pages'}${eventsOn(previewProject.pages)}.`),
         h('div', { class: 'ai-pages' }, previewProject.pages.map((p) => h('figure', {}, pagePicture(previewProject, p), h('figcaption', {}, p.name)))),
       );
       siteItems.push(reviewCss(res.site.cssReview, res.site.kept));
