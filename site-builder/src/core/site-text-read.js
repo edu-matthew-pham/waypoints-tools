@@ -1,41 +1,40 @@
 // A site's text read back (site-text.js writes it), from a whole reply pasted from an AI chat.
-//   readSiteText(text) -> { project, errors, notes }
+//   readSiteText(text, { base }) -> { project, errors, notes, places }
+//     base     the site that's open, when its own text is being changed: what a text can only name (uploads, sounds, My components, app
+//              files) comes from it, and every part that's still there keeps its id (site-text-keep.js)
+//     places   [{ line, node, page }]   which part each line made
 //     errors   [{ line, text, message }]   a line that can't be read: no site is made
 //     notes    [{ line, text, message }]   it reads, but look at it: a link that goes nowhere, a picture with no description
 // Opening a saved site leaves out what it doesn't know. Here that would lose part of what was asked for without a word, so
 // everything is checked first, and what was read is counted against what was made.
 import { COLOURS, STYLES } from './looks.js';
 import { TYPES, whyNot } from './types.js';
-import { PICTURES } from './pictures.js';
+import { PICTURES, uploadId, webPictureId } from './pictures.js';
 import { VERSION, CLASS_TOKEN, cantHold, fileFor, isShared, readProject, slug, uid, walk } from './tree.js';
 import { followLink } from './pages.js';
 import { RICH, linksIn } from './markdown.js';
-import { FORMS, hasId } from './site-text.js';
+import { FORMS, FORM_BOXES, OWN_LOOK, OWN_NAMES, hasId } from './site-text.js';
+import { EVENT_TEXT_NUMBER, isEventHead, readEvents } from './events-text.js';
+import { keepEvents, keepFrom } from './site-text-keep.js';
+import { meant, near, oneOf } from './near.js';
+import { parseWebImageUrl } from './web-pictures.js';
 import { pageHtml } from './generate.js';
 import { tagsIn } from './check.js';
 import { analyzeCss } from './custom-css.js';
 
+export { near };
 const low = (s) => s.trim().toLowerCase();
 const NAMES = Object.fromEntries(Object.entries(TYPES).map(([type, t]) => [low(t.label), type]));
 const USUAL = ['left', 'tops', 'top', 'bullets', 'bullet points']; // the usual ones, if they're written anyway
 const SAME = { centered: 'centred', center: 'centred', centre: 'centred', numbered: 'numbers', middle: 'middles', decorative: 'decoration' };
 
-// How many letters apart two words are, to say "Did you mean…?"
-function apart(a, b) {
-  let row = [...b].map((_, i) => i + 1);
-  [...a].forEach((x, i) => { let left = i + 1, up = i; row = row.map((above, j) => { const now = Math.min(above + 1, left + 1, up + (x === b[j] ? 0 : 1)); up = above; left = now; return now; }); });
-  return row.at(-1) ?? a.length;
-}
-export function near(word, list) {
-  const [best] = list.map((name) => [apart(low(word), low(name)), name]).sort((a, b) => a[0] - b[0]);
-  return best && best[0] <= Math.max(1, Math.floor(best[1].length / 3)) ? best[1] : '';
-}
-const meant = (word, list) => { const n = near(word, list); return n ? ` Did you mean ${n}?` : ''; };
-const oneOf = (list) => `Use one of these: ${list.join(', ')}.`;
-
 // The part of a reply that's the site, with each line's own number in what was pasted: its code block if it has one
 // CSS bodies keep the exact extra indentation, including prefixed empty lines.
 const cssHead = /^( *)(?:- css:|@inline-css:)\s*$/i;
+const htmlHead = /^( *)- (?:custom )?html:\s*$/i; // HTML is kept exactly too
+const isSection = (words) => /^\s*#+\s*(site|every page|page)\b/i.test(words) && !isEventHead(words.replace(/^\s*#+\s*/, ''));
+// One row of a table: | a | b |, with \| for a bar and \n for a new line inside a cell
+const cells = (row) => row.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\([\\|n])/g, (m, k) => (k === 'n' ? '\n' : k)));
 function cssBody(lines, at, indent) {
   const prefix = ' '.repeat(indent + 2), body = [];
   let i = at + 1;
@@ -50,7 +49,7 @@ function cssBody(lines, at, indent) {
 
 function siteLines(text, { allowApp = false } = {}) {
   const all = String(text ?? '').replace(/\r\n?/g, '\n').split('\n').map((words, i) => ({ words, line: i + 1 }));
-  const isStart = l => /^\s*#+\s*(site|every page|page)\b/i.test(l.words);
+  const isStart = l => isSection(l.words);
   const blocks = []; let block = null, fence = '';
   for (const l of all) {
     const marker = /^( {0,3})(`{3,}|~{3,})(.*)$/.exec(l.words);
@@ -72,22 +71,37 @@ function siteLines(text, { allowApp = false } = {}) {
   if (!inBlock) {
     let last = at;
     for (let i = at; i < end; i++) {
-      const words = from[i].words, css = cssHead.exec(words);
+      const words = from[i].words, css = cssHead.exec(words) || htmlHead.exec(words);
       if (css) { const next = cssBody(from.slice(0, end), i, css[1].length).end; last = next - 1; i = last; }
-      else if (/^\s*(#|[-*•+]\s|\d+[.)]\s|@(?:classes|inline-css):)/.test(words)) last = i;
+      else if (/^\s*(#|[-*•+]\s|\d+[.)]\s|@(?:classes|inline-css|made-by|from):|\|)/.test(words)) last = i;
     }
     if (!/^\s*#/.test(from[last].words)) end = last + 1;
   }
   return { from: from.slice(at, end), after: inBlock ? [] : from.slice(end, sectionEnd).filter(l => l.words.trim()) };
 }
 
-export function readSiteText(text, { allowApp = false } = {}) {
+// Each page's event lines, read onto the project. -> what's wrong with them
+export function addEvents(project, eventText, notes = []) {
+  const errors = [];
+  for (const { page: id, rows } of eventText) {
+    const page = project.pages.find((p) => p.id === id), read = readEvents(project, page, rows);
+    errors.push(...read.errors); notes.push(...read.notes);
+    if (read.errors.length) continue;
+    if (read.customCss !== undefined) project.customCss = read.customCss;
+    if (read.events.length) page.events = read.events;
+  }
+  return errors.sort((a, b) => a.line - b.line);
+}
+
+export function readSiteText(text, { allowApp = false, base = null } = {}) {
   const errors = [], notes = [], appRefs = [], cssReview = [], { from, after } = siteLines(text, { allowApp }), links = [], lineOf = new Map();
-  const raw = { tool: 'site-builder', version: VERSION, name: 'My site', look: { style: 'clean', colours: 'ocean', own: {} }, navbar: null, footer: null, pages: [] };
+  const raw = { tool: 'site-builder', version: VERSION, name: 'My site', look: { style: 'clean', colours: 'ocean', own: {} }, navbar: null, footer: null, pages: [],
+    ...(base ? { uploads: base.uploads, sounds: base.sounds, components: base.components, apps: base.apps } : {}) };
   if (!from.length) return { project: null, notes, errors: [{ line: 1, text: '', message: 'There’s no site here. It starts with a line like # Site My site, then # Page Home.' }], ...(allowApp ? { appRefs } : {}) };
   if (after.length) notes.push({ line: after[0].line, text: after[0].words.trim(), message: 'The words from here on come after the site, so they’re left out. If they belong to its last line, put them on the end of that line.' });
   let place = null, stack = [], page = null;
-  let lastOwner = null;
+  let lastOwner = null, inEvents = null; // inEvents: the page's lines from its first event on
+  const eventRows = [];
   function review(source, body, scope, inline, pageId) {
     const check = analyzeCss(source, inline);
     cssReview.push({ scope, source, line: body[0].line, rules: check.rules.length, inline, pageId });
@@ -98,15 +112,45 @@ export function readSiteText(text, { allowApp = false } = {}) {
   }
   for (let i = 0; i < from.length; i++) {
     const { words: original, line } = from[i];
-    const full = original.replace(/\u00a0/g, ' ');
-    const wrong = (message) => { errors.push({ line, text: full.trim(), message }); return null; };
+    const full = base ? original.replace(/^\s+/, (lead) => lead.replace(/\u00a0/g, ' ')) : original.replace(/\u00a0/g, ' '); // a chat's odd spaces, but their own are kept
+    const wrong = (message, more) => { errors.push({ line, text: full.trim(), message, ...more }); return null; };
+    const heading = /^\s*#/.test(full) && full.replace(/^\s*#+\s*/, '').trim();
+    if (heading && place === 'page' && page && isEventHead(heading)) {
+      if (typeof page.html === 'string') { wrong('Events only work on pages made from parts, not on a page of typed HTML.'); continue; }
+      if (!inEvents) { inEvents = { page, rows: [] }; eventRows.push(inEvents); }
+    } else if (heading && inEvents && (isSection(full) || /^\s*#\s/.test(full))) inEvents = null;
+    if (inEvents) { inEvents.rows.push({ line, text: full }); continue; }
+    if (/^\s*\/\//.test(full)) { notes.push({ line, text: full.trim(), message: 'Notes aren’t kept in a site’s text, so this one is left out.' }); continue; }
     if (!full.trim() || /^\s*(-{3,}|\*{3,})\s*$/.test(full)) continue;
     const css = cssHead.exec(full);
-    const meta = /^( *)@(classes|inline-css):\s*(.*)$/i.exec(full);
-    const listItem = css && stack.findLast(n => n.indent < css[1].length)?.type === 'list';
+    const meta = /^( *)@(classes|inline-css|made-by|from):\s*(.*)$/i.exec(full);
+    const typed = htmlHead.exec(full), row = /^( *)\|/.exec(full);
+    const listItem = (css || typed) && stack.findLast(n => n.indent < (css || typed)[1].length)?.type === 'list';
+    if (typed && /- html:/i.test(full) && !listItem && !typed[1]) { // a page typed by hand
+      const block = cssBody(from, i, 0); i = block.end - 1;
+      if (!base) wrong('A page of typed HTML can’t be made from text yet.');
+      else if (place !== 'page' || page.children.length || Object.hasOwn(page, 'html')) wrong('Put - html: under # Page, after its settings, on a page with no parts.');
+      else page.html = block.body.map((l) => l.words).join('\n');
+      continue;
+    }
+    if (row) {
+      if (lastOwner?.type !== 'table' || lastOwner.bad) { wrong('Rows like | a | b | go under a - Table line, two spaces in.'); continue; }
+      const list = cells(full), { props } = lastOwner;
+      if (list.every((c) => /^:?-{2,}:?$/.test(c))) continue; // |---|---|, as some write under the first row
+      if (!props.headers.length) { if (list.length > 12) wrong('A table can have up to 12 columns.'); else props.headers = list; }
+      else if (list.length > props.headers.length) wrong(`This row has ${list.length} columns, and the first row has ${props.headers.length}.`);
+      else if (props.rows.length === 50) wrong('A table can have up to 50 rows, and its first row.');
+      else props.rows.push(list);
+      continue;
+    }
     if (css && !listItem || meta) {
       const inline = Boolean(meta), indent = (css || meta)[1].length;
-      const isClasses = meta && low(meta[2]) === 'classes';
+      const isClasses = meta && low(meta[2]) === 'classes', credit = { 'made-by': 'creditBy', from: 'creditFrom' }[meta && low(meta[2])];
+      if (credit) {
+        if (lastOwner?.type !== 'image' || indent !== lastOwner.indent + 2) wrong('@made-by and @from go two spaces inside an Image, straight under it.');
+        else lastOwner.props[credit] = meta[3].trim();
+        continue;
+      }
       const target = inline ? lastOwner : place === 'site' ? raw : place === 'page' ? page : null;
       const label = inline ? (page?.name || 'Every page') + ' / ' + (target && TYPES[target.type]?.label || 'Part') : place === 'site' ? 'Whole site' : page?.name || 'Every page';
       const key = isClasses ? 'classes' : inline ? 'inlineCss' : 'customCss';
@@ -137,7 +181,7 @@ export function readSiteText(text, { allowApp = false } = {}) {
       stack = []; lastOwner = null; page = null; place = kind && low(kind);
       if (!kind) { place = 'lost'; wrong(`A line that starts with # begins the site, every page or a page.${meant(head.split(' ')[0], ['Site', 'Page'])} For a heading on the page, write - Heading 2: ${head}`); } else if (place === 'site') { if (name) raw.name = name; } else if (place === 'page') {
         page = { id: uid(), name: name || `Page ${raw.pages.length + 1}`, line, text: full.trim(), children: [] };
-        const same = raw.pages.find((p) => slug(p.name) === slug(page.name)); if (same) wrong(`There’s already a page called ${same.name}. Each page needs its own name.`);
+        const same = !base && raw.pages.find((p) => slug(p.name) === slug(page.name)); if (same) wrong(`There’s already a page called ${same.name}. Each page needs its own name.`);
         raw.pages.push(page);
       }
       continue;
@@ -153,10 +197,14 @@ export function readSiteText(text, { allowApp = false } = {}) {
     const parent = stack.at(-1) || null; stack.push(node);
     if (parent?.bad) { node.bad = true; continue; } // one message is enough
     if (!parent && place !== 'every page') { const done = setting(what, wrong); if (done) { node.bad = done === 'bad'; node.type = 'setting'; continue; } }
+    if (parent?.type === 'field') { node.bad = true; wrong('Nothing goes inside a form’s box.'); continue; }
     if (parent?.type === 'setting') { node.bad = true; wrong('Nothing goes inside a setting.'); continue; }
     if (place === 'site') { node.bad = true; wrong('Under # Site there’s only style and colours. Parts go under a # Page line.'); continue; }
-    const made = part(what, parent, wrong, node); if (!made) { node.bad = true; continue; }
-    Object.assign(node, made); lastOwner = node; lineOf.set(node.id, { line, text: full.trim() });
+    if (page && typeof page.html === 'string') { node.bad = true; wrong('This page is typed HTML, so it has no parts. Put this in its HTML.'); continue; }
+    if (typed && !listItem) node.body = cssBody(from, i, typed[1].length);
+    const made = part(what, parent, wrong, node); if (node.body) { i = node.body.end - 1; delete node.body; } if (!made) { node.bad = true; continue; }
+    Object.assign(node, made); if (node.type === 'field') continue;
+    lastOwner = node; lineOf.set(node.id, { line, text: full.trim() });
     if (TYPES[node.type].holds) node.children = [];
     if (parent) parent.children.push(node);
     else if (place === 'page') page.children.push(node);
@@ -173,6 +221,18 @@ export function readSiteText(text, { allowApp = false } = {}) {
       if (!found) { wrong(`There’s no ${name === 'style' ? 'style' : 'set of colours'} called ${value || 'that'}.${meant(value, list.map(([, l]) => l.label)) || ' ' + oneOf(list.map(([, l]) => l.label))}`); return 'bad'; }
       raw.look[name] = found[0]; return true;
     }
+    if (place === 'site' && name === 'event text') {
+      if (!/^v?\d+$/i.test(value)) { wrong(`This is the version of the rules for events: - event text: ${EVENT_TEXT_NUMBER}`); return 'bad'; }
+      if (Number(value.replace(/^v/i, '')) > EVENT_TEXT_NUMBER) { wrong(`This text is from a newer Site Builder (event text ${value}; this one reads up to ${EVENT_TEXT_NUMBER}). Reload the page to get the newest one.`); return 'bad'; }
+      return true;
+    }
+    const look = place === 'site' && Object.keys(OWN_LOOK).find((k) => k === low(key || '').replace('color', 'colour'));
+    if (look) {
+      if (Object.hasOwn(raw, 'customCss')) { wrong('Put the look before CSS.'); return 'bad'; }
+      const names = OWN_NAMES[look], found = names ? Object.keys(names).find((id) => [id, low(names[id][0])].includes(low(value))) : /^#[0-9a-f]{6}$/i.test(value) && value;
+      if (!found) { wrong(names ? `There are no ${look} called ${value || 'that'}. ${oneOf(Object.values(names).map(([l]) => l))}` : `Write the ${look} as # and six numbers or letters, such as - ${look}: #1f4e5f`); return 'bad'; }
+      raw.look.own[OWN_LOOK[look]] = found; return true;
+    }
     if (place !== 'page') return null;
     if (['title','not in the menu','file'].includes(name) && Object.hasOwn(page, 'customCss')) { wrong('Put page settings before CSS.'); return 'bad'; }
     if (name === 'title') { page.title = value; return true; }
@@ -184,10 +244,17 @@ export function readSiteText(text, { allowApp = false } = {}) {
   // One part: its type and settings, or nothing if it has a mistake
   function part(what, parent, wrong, node) {
     if (parent?.type === 'list') return { type: 'item', props: { text: what } };
+    if (parent?.type === 'form') {
+      const [, box, label = ''] = /^([^:]+?)\s*(?::\s*(.*))?$/.exec(what) || [], names = Object.values(FORM_BOXES), kind = Object.keys(FORM_BOXES).find((k) => low(FORM_BOXES[k]) === low(box || ''));
+      if (!kind) return wrong(`There’s no box called ${(box || 'that').slice(0, 30)}.${meant(box || '', names) || ` ${oneOf(names)} Then a colon and its label, such as - Email: Your email`}`);
+      if (parent.props.fields.length === 20) return wrong('A form can have up to 20 boxes.');
+      parent.props.fields.push({ label, kind }); return { type: 'field' };
+    }
     const cut = /:(\s|$)/.exec(what);
     let words = cut ? what.slice(cut.index + 1).trim() : '';
-    let head = (cut ? what.slice(0, cut.index) : what).trim(), href = '';
-    const go = /^(link|button)\s+to\s+(.+)$/i.exec(head); if (go) [, head, href] = go;
+    let head = (cut ? what.slice(0, cut.index) : what).trim(), href = null, web = '';
+    if (base) head = head.replace(/^(image)\s+(https?:\/\/\S+?)(?=,\s|$)/i, (m, name, url) => { web = url; return name + ' web'; }); // an address can have commas in it
+    const go = /^(link|button)\s+to\s+(.+)$/i.exec(head); if (go) { [, head, href] = go; if (href === '""') href = ''; }
     const [first, ...settings] = head.split(/\s*,\s*/).filter(Boolean), lower = low(first || ''), name = Object.keys(NAMES).filter((n) => lower === n || lower.startsWith(n + ' ')).sort((a, b) => b.length - a.length)[0], type = NAMES[name];
     const labels = Object.keys(FORMS).filter((t) => t !== 'item').map((t) => TYPES[t].label);
     if (!type) return wrong(`There’s no part called ${(first || 'that').split(/ to /i)[0].slice(0, 30)}.${meant(first?.split(' ')[0] || '', labels) || meant(first || '', labels) || ' If these are words, start with - Paragraph: or - Heading 2:'}`);
@@ -197,12 +264,12 @@ export function readSiteText(text, { allowApp = false } = {}) {
       const m = /^([^:,]+)((?:\s*,\s*[^:]+)*):(?:\s*(.*))?$/.exec(words);
       if (m) { rest = m[1].trim(); settings.push(...m[2].split(/\s*,\s*/).filter(Boolean)); words = (m[3] || '').trim(); }
     }
-    if (type === 'app' && allowApp) {
+    if (type === 'app' && (allowApp || base)) {
       if (place === 'every page' && !parent) return wrong('Only a Navbar and a Footer go under # Every page.');
       const why = whyNot(parent ? parent.type : 'page', type); if (why) return wrong(why);
       let wanted = rest;
       let title = words;
-      if (!wanted && title) {
+      if (!wanted && title && !base) {
         const m = /^([^:,]+):(?:\s*(.*))?$/.exec(title);
         if (m) { wanted = m[1].trim(); title = (m[2] || '').trim(); }
       }
@@ -211,26 +278,45 @@ export function readSiteText(text, { allowApp = false } = {}) {
         const is = low(s);
         if (is === 'wide') sized.size = 'wide'; else if (is === 'whole page') sized.size = 'whole'; else if (is === 'keep in view') sized.keep = 'yes'; else if (is === 'full screen') sized.fill = 'yes';
         else return wrong(`App has no setting called ${s.slice(0, 30)}. It can have: wide, whole page, keep in view, full screen.`);
+        const idless = /^id\s/i.test(s); if (idless) return wrong('An app doesn’t need an id: events use its name.');
         if (parent && is !== 'full screen') return wrong('Only an app straight on the page can have a size or be kept in view.');
       }
+      const there = base && wanted && (base.apps || []).find((a) => a.slug === slug(wanted));
+      if (base && wanted && !there) return wrong(`There’s no app called ${wanted} in this site.${meant(wanted, (base.apps || []).map((a) => a.slug)) || ((base.apps || []).length ? ' ' + oneOf(base.apps.map((a) => a.slug)) : ' Add an App part first, and choose its file.')}`);
+      if (base) return { type: 'app', props: { app: there?.slug || '', title, ...sized } };
       appRefs.push({ id: node.id, slug: slug(wanted), raw: wanted, title, line: node.line, text: what });
       return { type: 'app', props: { app: '', title, ...sized } };
     }
-    if (!form) return wrong(`${label} can’t be made from text yet. Leave it out, and add it afterwards.`);
+    if (!form || (type === 'html' && !base) || type === 'app') return wrong(`${label} can’t be made from text yet. Leave it out, and add it afterwards.`);
     if (type === 'item') return wrong('A list item is only its words, under a List line.');
     if (type === 'navbar' && place !== 'every page') return wrong('The navbar is on every page, so it goes under # Every page.');
     if (place === 'every page' && !parent && !['navbar', 'footer'].includes(type)) return wrong('Only a Navbar and a Footer go under # Every page.');
     const why = type !== 'navbar' && whyNot(parent ? parent.type : 'page', type); if (why) return wrong(why);
     const props = structuredClone(TYPES[type].start().props); for (const f of fields) if (f.kind === 'anchor' || f.kind === 'tick') props[f.name] = '';
-    if (form.words) props[form.words] = words; else if (words) return wrong(type === 'navbar'
+    if (form.words) props[form.words] = words || (type === 'form' && !base ? 'Send' : ''); else if (words && type === 'html') return wrong('Put the HTML on the lines below, two more spaces in.'); else if (words) return wrong(type === 'navbar'
       ? 'A navbar makes its own menu from your pages, so leave out the words after it: write - Navbar or - Navbar, site name first.'
       : `A ${label.toLowerCase()} has no words of its own. Put them inside it, such as - Paragraph: ${words.slice(0, 40)}`);
     if (type === 'details' && !words.trim()) return wrong('Give Show more a label after the colon.');
     if (type === 'heading') { if (!/^[123]$/.test(rest)) return wrong('Say which level: Heading 1, 2 or 3.'); props.level = rest; }
+    else if (type === 'html') { if (!node.body) return wrong('Write - Custom HTML: and put the HTML on the lines below, two more spaces in.'); props.html = node.body.body.map((l) => l.words).join('\n'); }
+    else if (type === 'table') { props.headers = []; props.rows = []; }
+    else if (type === 'form') props.fields = [];
+    else if (web) { if (!parseWebImageUrl(web).ok) return wrong('That address isn’t one for a picture: it starts with https:// and goes straight to the picture.'); props.picture = webPictureId(web); }
+    else if (type === 'image' && base?.uploads?.some((u) => u.file === low(rest))) props.picture = uploadId(low(rest));
+    else if (type === 'image' && (/\.(png|jpe?g|gif|webp)$/i.test(rest) || (base && !rest && words))) { // a picture still to add: the Text tab lists these, each with its description
+      const like = rest && meant(rest, (base?.uploads || []).map((u) => u.file));
+      return wrong(rest ? `There’s no picture called ${rest.slice(0, 60)} in this site.${like || ' Upload it first, or use one of these: ' + Object.keys(PICTURES).join(', ') + '.'}` : `This needs a picture: ${words}`, base && !like ? { picture: rest, alt: words } : {});
+    }
     else if (type === 'image') { const p = low(rest).replace(/\.svg$/, ''); if (!Object.hasOwn(PICTURES, p)) return wrong(`${rest ? `There’s no picture called ${rest.slice(0, 30)}.` : 'Say which picture.'}${rest && near(rest, Object.keys(PICTURES)) ? meant(rest, Object.keys(PICTURES)) : ' ' + oneOf(Object.keys(PICTURES))}`); props.picture = p; }
-    else if (form.says === 'href') { if (!href) return wrong(`Say where it goes: - ${label} to about.html: ${words || 'About us'}`); props.href = href; links.push({ node, href, page }); }
+    else if (form.says === 'href') { if (href === null || (!href && !base)) return wrong(`Say where it goes: - ${label} to about.html: ${words || 'About us'}`); props.href = href; if (href) links.push({ node, href, page }); }
     else if (rest) return wrong(`I can’t read “${rest.slice(0, 30)}” after ${label}.${parent || !form.words ? '' : ' Put a colon before the words.'}`);
     for (const s of settings) {
+      const mine = /^component\s+(\S+)$/i.exec(s)?.[1];
+      if (mine) {
+        const c = (base?.components || []).find((x) => x.className === mine && x.baseType === type);
+        if (!c) return wrong(`There’s no My component called ${mine} for a ${label.toLowerCase()} in this site.${meant(mine, (base?.components || []).filter((x) => x.baseType === type).map((x) => x.className))}`);
+        props.component = c.id; continue;
+      }
       const id = /^id\s+(.+)$/i.exec(s)?.[1], is = SAME[low(s)] || low(s), extra = Object.entries(form.extra || {}).find(([k]) => k === is);
       if (id && hasId(type)) {
         if (id !== slug(id) || /^\d/.test(id)) return wrong(`An id is small letters, numbers and dashes, and starts with a letter: id ${slug(id).replace(/^(?=\d)/, 'section-') || 'prices'}`);
@@ -246,13 +332,32 @@ export function readSiteText(text, { allowApp = false } = {}) {
   }
 
   if (!raw.pages.length) errors.push({ line: from[0].line, text: from[0].words.trim(), message: 'There are no pages. Start one with a line like # Page Home.' });
+  for (const { node } of [...raw.pages, { children: [raw.footer].filter(Boolean) }].flatMap((p) => [...walk(p)])) {
+    if (node.type === 'table' && !node.props.headers.length) errors.push({ ...lineOf.get(node.id), message: 'A table needs its rows on the lines below, two spaces in: | Day | Activity |' });
+    if (node.type === 'form' && !node.props.fields.length) errors.push({ ...lineOf.get(node.id), message: 'A form needs its boxes on the lines below, two spaces in: - Short text: Your name' });
+  }
   // Rows inside columns: only as deep as the tool itself allows
   for (const p of raw.pages) for (const { node, parent } of walk(p)) if (node.type === 'row' && parent) { const why = cantHold(p, parent, { type: 'row', node }); if (why) errors.push({ ...lineOf.get(node.id), message: why }); }
   if (errors.length) return { project: null, notes, ...(cssReview.length ? { cssReview } : {}), errors: errors.sort((a, b) => a.line - b.line), ...(allowApp ? { appRefs } : {}) };
 
-  raw.pages.forEach((p, i) => { p.file = i ? p.file || fileFor(raw.pages.slice(0, i), p.name) : 'index.html'; p.title ||= i ? p.name : raw.name; });
+  raw.pages.forEach((p, i) => { p.file = i ? p.file || fileFor(raw.pages.slice(0, i), p.name) : 'index.html'; if (!base || p.title === undefined) p.title ||= i ? p.name : raw.name; });
   const project = readProject(raw), count = (pages) => pages.flatMap((p) => [...walk(p)]).filter((f) => !isShared(f.node) && !(f.parent && isShared(f.parent))).length;
   if (count(raw.pages) !== count(project.pages) || Boolean(raw.navbar) !== Boolean(project.navbar) || Boolean(raw.footer) !== Boolean(project.footer)) throw new Error('Part of the site was left out.'); // a mistake in here, never in the text
+  // Which part each line made, now that the parts have their own ids for good
+  const own = (p) => [...walk(p)].filter((f) => !isShared(f.node) && !(f.parent && isShared(f.parent))).map((f) => f.node), all = (n) => (n ? [n, ...[...walk(n)].map((f) => f.node)] : []);
+  const parts = [[raw.navbar, project.navbar], [raw.footer, project.footer]].flatMap(([a, b]) => all(a).map((n, i) => [n, all(b)[i], null]))
+    .concat(raw.pages.flatMap((p, i) => own(p).map((n, j) => [n, own(project.pages[i])[j], project.pages[i]])));
+  if (base) keepFrom(base, project);
+  const places = parts.map(([n, made, p]) => ({ line: n.line, node: made.id, page: p?.id ?? null }));
+  raw.pages.forEach((p, i) => places.push({ line: p.line, node: null, page: project.pages[i].id }));
+  places.sort((a, b) => a.line - b.line);
+  // Events come last, as they name the parts. With an app still to come in the same reply, they wait for it (site-app-ai.js)
+  const eventText = eventRows.map(({ page: p, rows }) => ({ page: project.pages[raw.pages.indexOf(p)].id, rows }));
+  if (base || !allowApp) {
+    const wrong = addEvents(project, eventText, notes);
+    if (wrong.length) return { project: null, notes, errors: wrong, ...(cssReview.length ? { cssReview } : {}), ...(allowApp ? { appRefs } : {}) };
+    if (base) keepEvents(base, project);
+  }
   if (cssReview.length) {
     const classes = new Map(project.pages.map(p => [p.id, new Set([...tagsIn(pageHtml(p, project, { preview: true }).lines.map(l => l.text).join('\n'))].flatMap(t => (t.attrs.class || '').split(/\s+/)))]));
     for (const item of cssReview.filter(i => !i.inline)) {
@@ -276,5 +381,5 @@ export function readSiteText(text, { allowApp = false } = {}) {
       }
     }
   }
-  return { project, errors, ...(cssReview.length ? { cssReview } : {}), notes: notes.sort((a, b) => a.line - b.line), ...(allowApp ? { appRefs } : {}) };
+  return { project, errors, places, ...(cssReview.length ? { cssReview } : {}), ...(allowApp && !base && eventText.length ? { eventText } : {}), notes: notes.sort((a, b) => a.line - b.line), ...(allowApp ? { appRefs } : {}) };
 }

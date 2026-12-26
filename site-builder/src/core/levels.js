@@ -14,7 +14,7 @@ export const SETS = {
   1: { name: 'Basics', parts: ['heading', 'paragraph', 'image', 'list', 'link', 'button', 'details'], tools: [] },
   2: { name: 'Components', parts: ['navbar', 'hero', 'cards', 'section', 'gallery', 'footer', 'app'], tools: ['my-components', 'outlines'] },
   3: { name: 'Layout', parts: ['actionButton', 'table', 'form', 'row', 'columns2', 'columns3', 'pictureText'], tools: ['boxes', 'box-model', 'put-in-row', 'custom-css', 'behaviour'] },
-  4: { name: 'Everything', parts: ['html'], tools: ['ai', 'local-css'] },
+  4: { name: 'Everything', parts: ['html'], tools: ['ai', 'local-css', 'text'] },
 };
 export const EVERYTHING = 4;
 // These only go inside one kind of thing, so they're offered wherever that thing already is: another card is a change to a card row
@@ -33,10 +33,11 @@ export function setOf(type, layout) {
 export const offers = (set, type, layout) => setOf(type, layout) <= at(set);
 
 // Is this tool shown? A saved My component also needs its own part offered: check offers(set, its baseType) too.
+// text: the site as text (ui/text-view.js), at Everything, and never in a lesson or on a locked link either.
 // ai: a place kept for the AI button, which isn't built. As in App Builder: only at Everything, and never in a lesson or on a
 // locked link.
 export function shows(set, tool, { locked = false, lesson = false } = {}) {
-  if (tool === 'ai' && (locked || lesson)) return false;
+  if (['ai', 'text'].includes(tool) && (locked || lesson)) return false;
   const from = Object.keys(SETS).find((n) => SETS[n].tools.includes(tool));
   if (!from) throw new Error(`No set has the tool “${tool}”.`); // a spelling mistake here would hide it without a word
   return Number(from) <= at(set);

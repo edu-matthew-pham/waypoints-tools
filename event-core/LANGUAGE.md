@@ -13,7 +13,7 @@
 | **`slots.js`** | A line as JSON with named slots, and a check that nothing is missing or extra |
 | **The tests** | Fail if a tool's shared words differ from the dictionary, if a line isn't one of the six shapes or the named exception, or if an App Builder example on this page doesn't read |
 
-**Where it's used:** App Builder's event text and blocks (from 2.16.0), and the words in Site Builder's Behaviour (from 0.57.0). **Site Builder can't read or write its events as text yet.** Its lines here are the agreed forms for when it does: see `site-builder/plans/events-text-plan.md`.
+**Where it's used:** App Builder's event text and blocks (from 2.16.0), the words in Site Builder's Behaviour (from 0.57.0), and Site Builder's Text tab, which writes and reads a page's events (from 0.58.0): see `site-builder/plans/events-text-plan.md`.
 
 ## How it's written
 1. `#` starts a section, such as `# App`, `# Screen`, `# Site` or `# Page`. The first line under `# App` or `# Site` is `- event text: 3`, the version of these rules. Text without it follows older rules, and still reads.

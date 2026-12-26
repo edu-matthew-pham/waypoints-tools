@@ -1,6 +1,6 @@
 # Plan: `After` under another event
 
-**Where it's up to:** built on 26 Dec 2026, on Matthew's go-ahead, as App Builder 2.17.0. **Waiting for Matthew:** a try, and a yes to merge. The idea and the word `After` are agreed. The details below are *suggested*, and are how it works on the branch.
+**Where it's up to:** built on 26 Dec 2026, on Matthew's go-ahead, as App Builder 2.17.0. **Merged and live the same day,** on his yes ([PR 12](https://github.com/edu-matthew-pham/waypoints-tools/pull/12)).
 
 **What it's for:** doing something a set time after a click, such as turning a card back over. Today that takes a variable that counts down.
 

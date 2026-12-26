@@ -62,7 +62,7 @@ test('events round-trip through editable JSON and compact links; old pages have 
   assert.equal(stripped.pages[1].children[0].id,undefined);
   const shared = await decodeSite(await encodeSite(project));
   assert.deepEqual(shared.pages[0].events,page.events); clean(shared);
-  assert.throws(() => siteText(project),/Behaviour/);
+  assert.match(siteText(project),/\n## \S+ clicked\n- /);
   project.apps.push({slug:'app'}); assert.equal(canShareByLink(project),false);
 });
 

@@ -142,6 +142,20 @@ async function act(p, sel, touch) {
   const el=p.locator(sel); await (touch ? el.tap() : el.click());
 }
 
+test('The Text tab: a change goes onto the page, Tab indents, and a mistake is listed', async () => {
+  for (const size of sizes) {
+    const p=await open(size), touch=size.hasTouch, box='#text-panel .text-typing';
+    await act(p,'[data-do=example]',touch); await act(p,'#panel-text',touch);
+    await p.waitForFunction(b=>document.querySelector(b).value.startsWith('# Site Bush Club'),box);
+    await p.fill(box,'# Site Kites\n# Page Home\n- List'); await p.focus(box);
+    await p.evaluate(b=>{const e=document.querySelector(b);e.setSelectionRange(e.value.length,e.value.length);},box);
+    await p.keyboard.press('Enter'); await p.keyboard.press('Tab'); await p.keyboard.type('Red one');
+    await frame(p).locator('li:text-is("Red one")').waitFor({state:'attached'});
+    await p.keyboard.press('Enter'); await p.keyboard.press('Shift+Tab'); await p.keyboard.type('Kite');
+    await p.locator('#text-panel .found li').waitFor({state:'attached'});
+    assert.deepEqual(p.errors,[]); await p.context().close();
+  }
+});
 test('Create with text / AI, CSS at all scopes, link sharing and Show more', async () => {
   for (const size of sizes) {
     const p=await open(size), touch=size.hasTouch;
