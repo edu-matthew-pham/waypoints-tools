@@ -104,7 +104,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | | `item` | One thing in a list |
 | | `classes` | All the classes on a thing, not the thing itself |
 | **Kind** | `class` `param` `Key` `Dialog` | What sort of name comes next, when it isn't an object or part |
-| **Built-in thing** | `Screen` `MIDI` `Synth` `Model` `Backup` | A part of the tool, not something you made |
+| **Built-in thing** | `Screen` `MIDI` `Synth` `Model` `Backup` `Site` | A part of the tool, not something you made. `Site` holds the values every page shares |
 | **Joiner** | `to` | Where it goes, or what it's matched with |
 | | `from` | Where it's taken out of |
 | | `on` | What's toggled |
@@ -174,7 +174,7 @@ The lines in the dictionary can also be plain JSON with named slots: `event` or 
 | **A class's look** | `- class important.background = "gold"` | Site Builder | The same. App Builder's own property names stay, such as `colour` |
 | **One result for each value** | `- Match class chosen to button.text: "C" = tipC, "F" = tipF` | Site Builder | The same |
 | **Conditions, Else, sub-events** | `### score > 3`, `### Else` | App Builder | Site Builder uses this form |
-| **Variables, sums, loops, timers** | `score += 1`, `### For each item in Items`, `## After 2 seconds` | App Builder | The same |
+| **Variables, sums, loops, timers** | `score += 1`, `### For each item in Items`, `## After 2 seconds` | App Builder | The same. Site values are Site Builder's own [below](#site-values-site-builder-from-0630) |
 | **Notes** | `// Show the chord` | App Builder | The same |
 | **Not** | `### not Scores contains 3` | App Builder, from 2.19.0 | The same |
 | **Turn a control off** | `- save.enabled = false` | App Builder, from 2.19.0 | The same |
@@ -182,7 +182,19 @@ The lines in the dictionary can also be plain JSON with named slots: `event` or 
 | **Wait for a time** | `### After 2 seconds`, under a trigger or `Once while` | App Builder, from 2.17.0 | The same. `After` is the one word that says "wait", so there's no `Wait` command |
 | **Wait for something to finish** | `### After Songs loaded`, `### After Songs failed` | Neither | The same. It has to know which event asked for the load first |
 
-**Reserved doesn't mean planned.** It only means that nobody uses the form for something else. Remembering, counting and working things out still belong in an app.
+**Reserved doesn't mean planned.** It only means that nobody uses the form for something else. Working things out still belongs in an app. Remembering and counting what a site's pages share is a site value's job.
+
+### Site values (Site Builder, from 0.63.0)
+A site's own list of named values, shared by every page. Declared under `# Site`: `- value expert = false`, or `- value found = 0 (remembered)` to keep it between visits. A name has no spaces, and starts as `true`, `false`, a number or `"text"`, which it stays.
+
+| Line | Shape | Meaning |
+|---|---|---|
+| `- Site.expert = true` · `- Site.found += 1` · `- Site.found -= 1` | 4 | Change one, with a plain value |
+| `- Reset Site` | 5, Do | Put every site value back to its start, remembered ones too |
+| `@show when: Site.found >= 6` | A setting under a part, not an event | The part shows only while the check is true |
+| `{Site.found}` | Values inside text | Show it in a part's words |
+
+`Site` is a built-in thing and the value is its property, as in `MIDI.drum`. When App Builder can use them, it uses these forms.
 
 ## Where each part comes from
 **Everything an event language has to cover, and whose form we use.** Matthew asked for this on 26 Dec 2026, so nobody has to guess why a line looks the way it does. It compares today's forms with each source. It doesn't say a form was copied from there.

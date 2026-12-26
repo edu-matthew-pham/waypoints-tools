@@ -1,11 +1,14 @@
 // A small revision website with App Builder's Flashcards on its Practise page. Choosing a topic deals that topic's cards, each card
-// lights up the topic it's from, and finishing a topic marks it as done. It's written as the Text tab shows it, like the other two.
+// lights up the topic it's from, and finishing a topic ticks it, on Home too, with a site value. It's written as the Text tab shows it, like the other two.
 export default {
   app: 'flashcards',
   text: `# Site Quick revision
 - event text: 3
 - style: Clean
 - colours: Ocean
+- value livingDone = false (remembered)
+- value spaceDone = false (remembered)
+- value geographyDone = false (remembered)
 - css:
   .topic { padding: 0.5rem 1rem 1rem; border: 2px solid var(--line); }
   .topic h2 { margin: 0 0 0.5rem; font-size: 1.15rem; }
@@ -13,7 +16,7 @@ export default {
   .topic::before { content: "On the card now"; font-size: 0.9rem; font-weight: 700; visibility: hidden; }
   .chosen { border-color: #1c5d99; background: #e8f1fa; }
   .chosen::before { visibility: visible; }
-  .done h2::after { content: " ✓ Done"; color: #1b6b3a; }
+  .tick { margin: 0.5rem 0 0; color: #1b6b3a; font-weight: 700; }
   /* No bigger than it needs to be, so the topics and the card's question are on the screen together */
   .app-part { max-width: 48rem; margin-left: auto; margin-right: auto; }
   /* On a phone the topics sit in one line above the cards */
@@ -45,32 +48,51 @@ export default {
   - Card
     - Heading 3: Living things
     - Paragraph: Plants, animals and cells.
+    - Paragraph: ✓ Done
+      @classes: tick
+      @show when: Site.livingDone == true
   - Card
     - Heading 3: Space
     - Paragraph: The planets, the Moon and what holds them in place.
+    - Paragraph: ✓ Done
+      @classes: tick
+      @show when: Site.spaceDone == true
   - Card
     - Heading 3: Geography
     - Paragraph: Oceans, continents and capital cities.
+    - Paragraph: ✓ Done
+      @classes: tick
+      @show when: Site.geographyDone == true
 
 # Page Practise
 - title: Practise: Quick revision
 - Heading 1: Practise
-- Paragraph: Choose a topic, or go through all the cards. A topic is done when you’ve got every card in it.
+- Paragraph: Choose a topic, or go through all the cards. A topic is done when you’ve got every card in it, and its tick is still here next time.
 - Card row
   - Card
     @classes: topic living chosen
     - Heading 2: Living things
+    - Paragraph: ✓ Done
+      @classes: tick
+      @show when: Site.livingDone == true
     - Action button, id choose-living: Practise living things
   - Card
     @classes: topic space
     - Heading 2: Space
+    - Paragraph: ✓ Done
+      @classes: tick
+      @show when: Site.spaceDone == true
     - Action button, id choose-space: Practise space
   - Card
     @classes: topic geography
     - Heading 2: Geography
+    - Paragraph: ✓ Done
+      @classes: tick
+      @show when: Site.geographyDone == true
     - Action button, id choose-geography: Practise geography
 - App flashcards, full screen: Flashcards
 - Action button, id choose-all: Use all the cards
+- Action button, id clear-ticks: Clear my ticks
 - Link to study-tips.html: How to get more out of the cards
 
 ## choose-living clicked
@@ -85,17 +107,20 @@ export default {
 ## choose-all clicked
 - Send to flashcards: param chooseTopic = "all"
 
+## clear-ticks clicked
+- Reset Site
+
 ## flashcards sends param topic
 - Match class chosen to app.topic: "Living things" = class living, "Space" = class space, "Geography" = class geography
 
 ## flashcards sends param livingDone
-- Add class done to class living
+- Site.livingDone = true
 
 ## flashcards sends param spaceDone
-- Add class done to class space
+- Site.spaceDone = true
 
 ## flashcards sends param geographyDone
-- Add class done to class geography
+- Site.geographyDone = true
 
 # Page Study tips
 - title: Study tips: Quick revision

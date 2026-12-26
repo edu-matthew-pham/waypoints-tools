@@ -9,6 +9,7 @@ import { FORMS, FORM_BOXES, OWN_LOOK, OWN_NAMES, siteText } from './site-text.js
 import { EVENT_TEXT_NUMBER } from './events-text.js';
 import { SITE_CATALOG } from './behaviour.js';
 import { STYLES as EVENT_STYLES } from './class-style.js';
+import { SIGNS } from './site-values.js';
 import { PAGE_HOLDS, TYPES } from './types.js';
 import { uid } from './tree.js';
 
@@ -47,6 +48,12 @@ const EVENT_ACTIONS = {
     `${line(actions.classStyle, { target: 'class chosen.background', value: '"gold"' })} (changes how a class looks. It can change ${listed(Object.keys(EVENT_STYLES))})`,
     line(actions.changeClass.words.match, { target: 'class chosen.background', value: 'button.text', choices: '"C" = "gold", "F" = "lightgreen"' }),
   ],
+  siteValue: () => [
+    line(actions.siteValue.words.set, { name: 'expert', value: 'true' }),
+    `${line(actions.siteValue.words.add, { name: 'found', value: '1' })} (adds to a number)`,
+    line(actions.siteValue.words.subtract, { name: 'found', value: '1' }),
+  ],
+  resetSite: () => [`${line(actions.resetSite, {})} (puts every site value back to its start)`],
   send: () => [`${line(actions.send, { target: 'planet-picker', message: 'showPlanet', value: 'button.text' })} (only with an app)`],
 };
 // Always there, like App Builder's extensions: the AI decides whether a page needs them
@@ -69,7 +76,17 @@ ${acts.join('\n')}
 - Give each class an event adds a rule in the CSS under # Site, such as .highlight, or nothing will look different. Use an outline or bold as well as a colour, as some people can't see a colour change. Don't use that class to find parts: give them another one.
 - Only Action buttons are clicked. To run one event from many buttons, give them all a class.
 - Two events can't change the same class on the same part, or toggle the same section. The exception is Match: several events may match the same class if they all give exactly the same list, and have only Match, Send and look (class name.background =) lines.
-- There are no conditions, Else, variables, timers or // notes. Anything to remember, count or work out goes in an app${includeApp ? '' : ', which this site hasn’t got'}.
+- There are no conditions, Else, sums, timers or // notes. Site values can remember and count (below). Anything more to work out goes in an app${includeApp ? '' : ', which this site hasn’t got'}.
+
+Site values (what every page shares, such as an expert mode, or ticks that stay when a visitor changes page):
+- Add them only if the site needs them. Each is a line under # Site, before the CSS: \`- value expert = false\` or \`- value found = 0 (remembered)\`. It starts as true, false, a number or "text", and stays that kind.
+- They last until the visitor closes the tab. (remembered) keeps one for their next visit.
+- \`@show when: Site.expert == true\` on the line under a part, two spaces in, shows it only while that's true. One check for each part, with ${listed(SIGNS.map(([s]) => s))}. Everything inside the part hides with it.
+- \`{Site.found}\` in a part's words shows the value.
+- For a switch, use two Action buttons: one shows when the value is false and sets it to true, and the other does the opposite.
+- To count something once, give it a value of its own, and show its button only while that's false: its event has \`- Site.frog = true\` and \`- Site.found += 1\`.
+- A hidden part is still in the page's code, so never use this for answers or anything private.
+- Apps can't read or change site values yet${includeApp ? '. An app can send a message, and the page event it starts can change one' : ''}.
 `;
 }
 const MESSAGE_RULES = `Messages between the page and the app:

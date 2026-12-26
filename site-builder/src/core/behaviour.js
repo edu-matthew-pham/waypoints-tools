@@ -8,6 +8,7 @@ import { tagsIn } from './check.js';
 import { RESERVED_CLASSES } from './components.js';
 
 import { isMatch, condOK, messageActionOK, readTrigger, readSend, readMatch, readStyle, stateClasses, addedClasses } from './behaviour-messages.js';
+import { SITE_WORDS, isSiteAction, readSiteAction, siteActionOK } from './site-values.js';
 
 // The words come from the dictionary both builders share; the rules for them are in event-core/LANGUAGE.md. Behaviour shows these,
 // so there's one place to change them. The saved names (pressed, disclosure …) stay as they are, so older sites still open.
@@ -29,6 +30,9 @@ export const SITE_CATALOG = {
       params: [{ name: 'operation', type: 'operation' }, { name: 'stateClass', type: 'class', optional }, { name: 'target', type: 'partOrClass', optional }, { name: 'choices', type: 'choices', optional }], run,
     },
     classStyle: { ...wordsFor('setStyle'), params: [{ name: 'target', type: 'class' }, { name: 'property', type: 'style' }, { name: 'value', type: 'value', optional }, { name: 'choices', type: 'choices', optional }], run },
+    // Site Builder's own, until apps share site values too (plans/site-values-plan.md, step 2)
+    siteValue: { label: 'Change a site value', words: { set: SITE_WORDS['='], add: SITE_WORDS['+='], subtract: SITE_WORDS['-='] }, params: [{ name: 'name', type: 'text' }, { name: 'op', type: 'text' }, { name: 'value', type: 'value', optional }], run },
+    resetSite: { ...SITE_WORDS.reset, params: [], run },
     send: { ...wordsFor('send', { param: 'message' }), params: [{ name: 'target', type: 'app' }, { name: 'message', type: 'message' }, { name: 'value', type: 'value', optional }], run },
   },
 };
@@ -38,7 +42,7 @@ const token = v => key(v) && CLASS_TOKEN.test(v);
 const only = (v, fields) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).every(k => fields.includes(k));
 const targetOK = t => only(t, ['kind','value']) && (t.kind === 'part' ? key(t.value) : t.kind === 'class' && token(t.value));
 const severalOK = v => key(v) && v.split(' ').every(token) && new Set(v.split(' ')).size === v.split(' ').length;
-const actionOK = a => messageActionOK(a) ?? (a?.type === 'disclosure'
+const actionOK = a => siteActionOK(a) ?? messageActionOK(a) ?? (a?.type === 'disclosure'
   ? only(a, ['type','target','startOpen','name']) && key(a.target) && typeof a.startOpen === 'boolean' && (a.name === undefined || key(a.name))
   : a?.type === 'changeClass' && only(a, ['type','target','operation','stateClass','name']) && targetOK(a.target) &&
     (a.operation === 'clear' ? a.stateClass === undefined : ['add','remove'].includes(a.operation) ? severalOK(a.stateClass) : a.operation === 'toggle' && token(a.stateClass)) &&
@@ -69,7 +73,7 @@ export function readPageEvents(value) {
 }
 
 export function eventReferences(row) {
-  return [...(row.conds[0].type==='pressedAny'?[]:[row.conds[0].target]), ...row.actions.flatMap(a => isMatch(a)?a.choices.filter(([,t])=>t.kind==='part').map(([,t])=>t.value):['disclosure','send'].includes(a.type)?[a.target]:a.target.kind==='part'?[a.target.value]:[])];
+  return [...(row.conds[0].type==='pressedAny'?[]:[row.conds[0].target]), ...row.actions.flatMap(a => isSiteAction(a)?[]:isMatch(a)?a.choices.filter(([,t])=>t.kind==='part').map(([,t])=>t.value):['disclosure','send'].includes(a.type)?[a.target]:a.target.kind==='part'?[a.target.value]:[])];
 }
 export function copyPageEvents(rows, keys, fresh) {
   return rows.map(row => {
@@ -79,6 +83,7 @@ export function copyPageEvents(rows, keys, fresh) {
     next.id = fresh();
     if(next.conds[0].type!=='pressedAny') next.conds[0].target = remap(next.conds[0].target);
     for (const a of next.actions) {
+      if(isSiteAction(a))continue;
       if(isMatch(a)){for(const [,t] of a.choices)if(t.kind==='part')t.value=remap(t.value);continue;}
       if (['disclosure','send'].includes(a.type)) a.target = remap(a.target);
       else if (a.target.kind === 'part') a.target.value = remap(a.target.value);
@@ -135,6 +140,7 @@ export function resolvePageEvents(project, page) {
     const reserved=name=>RESERVED_CLASSES.has(name)||project.components?.some(c=>c.className===name)||
       rows.some(r=>r.conds[0].type==='pressedAny'&&r.conds[0].target===name||r.actions.some(x=>(isMatch(x)?x.choices.map(([,t])=>t):x.type==='changeClass'?[x.target]:[]).some(t=>t.kind==='class'&&t.value===name)));
     const actions = row.actions.map(a => {
+      if(isSiteAction(a))return readSiteAction(project,a,fail);
       if(a.type==='send')return readSend(project,page,a,c,fail);
       if(isMatch(a))return readMatch(a,targetsFor,idFor,reserved,fail);
       if(a.type==='classStyle')return readStyle(project,a,fail);

@@ -79,7 +79,13 @@ export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}, { ho
   function apply(id, index) {
     const binding = bound.get(id), action = binding?.actions[index];
     if (!action) return;
-    if (action.type === 'classStyle') {
+    if (action.type === 'siteValue') {
+      doc.siteValues.change(action.name, action.op, action.value);
+      binding.results.push('Site.' + action.name + ' is now ' + doc.siteValues.now.get(action.name));
+    } else if (action.type === 'resetSite') {
+      doc.siteValues.reset();
+      binding.results.push('Every site value is back to its start');
+    } else if (action.type === 'classStyle') {
       const each = action.choices?.find(c => c[0] === binding.value);
       const css = action.choices ? each?.[1] : action.value === undefined ? binding.value : action.value;
       // One plain colour, size or number, never anything that loads a file. A sent value is checked here, as it can be anything
@@ -129,7 +135,7 @@ export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}, { ho
   const whole = t => t.nodes.length === t.count && t.nodes.every(el => el);
   // The classes each part came with, before any event ran. Clear classes leaves these
   const given = new Map(Array.from(doc.querySelectorAll('[class]'), el => [el, new Set(el.classList)]));
-  const bare = a => a.type === 'send' || a.type === 'classStyle';
+  const bare = a => a.type === 'siteValue' || a.type === 'resetSite' || a.type === 'send' || a.type === 'classStyle';
   for (const row of rows) {
     const buttons = row.app ? [] : row.buttonClass ? Array.from(doc.getElementsByClassName(row.buttonClass)) : [uniqueId(row.buttonId)];
     if (row.buttonClass && buttons.length !== row.count) continue;

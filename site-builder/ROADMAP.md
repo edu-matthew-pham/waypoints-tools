@@ -164,6 +164,8 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.52.0** App messages, Match class and class-based Action button triggers. Saved format v16. See `plans/app-size-plan.md`.
 - **0.51.0** Behaviour: optional Design/Behaviour workspace in Layout and Everything, page-local Action button events, ordered class changes and accessible Show or hide a section. Saved format v15; readable page JavaScript in Code and offline exports, no scripts run in the page preview. Repair missing references before sharing/export; old files still open. See `plans/events-plan.md`.
 
+- **0.63.0** **Site values**: named values every page shares, with no app needed. **Show when** on a part, `{Site.found}` in words, and *Change a site value* and *Reset Site* in Behaviour, in the Text tab and in the AI's instructions. The Revision site's ticks now stay as you move between pages, and on the next visit. Saved format v21. See `plans/site-values-plan.md`.
+
 ## Next (v1)
 - Read aloud
 - More layouts as they're asked for
