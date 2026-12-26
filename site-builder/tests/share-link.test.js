@@ -29,6 +29,7 @@ test('canShareByLink allows plain sites and rejects uploads, sounds and apps', (
 test('all built-in templates and Bush Club round-trip with identical HTML/CSS and fit well under WARN_LENGTH', async () => {
   const cases = [['Bush Club', exampleProject()], ...STARTERS.map((s) => [s.id, fromStarter(s.id)])];
   for (const [label, original] of cases) {
+    if (original.apps.length) { await assert.rejects(encodeSite(original), /apps can’t go in a link/, label); continue; } // shared as a file, as any site with an app is
     const encoded = await encodeSite(original);
     assert.ok(encoded.startsWith('z.'), `${label} uses deflate-raw`);
     const { view, warn, tooLong } = shareUrls(BASE, encoded);

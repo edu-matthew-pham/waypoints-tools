@@ -25,7 +25,7 @@ import { focusPreview, pageTabs, renderTabs } from './pages.js';
 export { focusPreview } from './pages.js';
 import { commit, goToPage, justAdded, onAdded, onHoverRow, openSettings, page, pick, say, setView, state, undo } from '../state.js';
 
-let howTo, example, frame, cover, box, marks, boxOverlay, liveApps, liveSounds, hint, dropMark, plus, menu, scroller, empty, toggle, boxesToggle, byElement = new Map(), byId = new Map();
+let forms, howTo, example, frame, cover, box, marks, boxOverlay, liveApps, liveSounds, hint, dropMark, plus, menu, scroller, empty, toggle, boxesToggle, byElement = new Map(), byId = new Map();
 const KEY = 'site-builder.outlines', BOX_KEY = 'site-builder.boxes', OURS = '.slotmenu, .editor, .fbar, .linkbox'; // on the cover, but not the page
 let outlines = true, boxes = false, hoveredId = null;
 const boxListeners = [];
@@ -84,7 +84,7 @@ export function mountPreview(area, { onExample }) {
   empty = h('div', { class: 'empty' }, h('p', {}, h('strong', {}, 'Your page is empty.')), h('p', {}, 'Add a heading to start, or something else from the left.'),
     example = h('button', { class: 'main-button', 'data-do': 'example', onclick: onExample }, 'Start with an example'),
     h('p', { class: 'or' }, 'Or type the code yourself, with this page beside it.'), h('button', { class: 'quiet', 'data-do': 'write', onclick: startWriting }, 'Write the HTML'));
-  sheet = h('div', { class: 'sheet' }, frame, cover, formLayer(), empty); scroller = h('div', { class: 'scroller' }, sheet);
+  sheet = h('div', { class: 'sheet' }, frame, cover, forms = formLayer(), empty); scroller = h('div', { class: 'scroller', onscroll: () => { if (using()) { keepInView(); placeLiveApps(); } } }, sheet);
   toggle = h('button', { 'data-do': 'outlines', 'aria-pressed': String(outlines), title: 'Show where each container is. Never part of your page.', onclick: () => {
     outlines = !outlines; toggle.setAttribute('aria-pressed', String(outlines));
     try { localStorage.setItem(KEY, outlines ? 'on' : 'off'); } catch { /* this visit only */ }
@@ -280,9 +280,22 @@ function fit() {
   fullScreen?.refit();
   drawOutlines();
   drawBoxOverlay();
-  drawLiveApps(); drawLiveSounds(); drawForms(frame.contentDocument, using(), page().id);
+  keepInView(); drawLiveApps(); drawLiveSounds(); drawForms(frame.contentDocument, using(), page().id);
   placeEditor();
   fitListeners.forEach((fn) => fn());
+}
+
+// Keep in view: the exported page uses position: sticky, but here the builder scrolls and the page's own frame never does. So the app is
+// moved down by as much as has scrolled past it, stopping at the end of the page as sticky would
+function keepInView() {
+  let under = 0; // where the lowest kept app ends: a real form box or sound under it mustn't show through
+  for (const el of frame.contentDocument?.querySelectorAll('.app-part-keep') || []) {
+    const r = el.getBoundingClientRect(), top = r.top - (parseFloat(el.style.top) || 0), on = using() && !fullScreen?.isOpen() && scroller.clientHeight >= 500;
+    const by = on ? Math.max(0, Math.min(scroller.scrollTop - top, el.parentElement.getBoundingClientRect().bottom - r.height - top)) : 0;
+    if (by) { el.style.position = 'relative'; el.style.top = by + 'px'; under = Math.max(under, top + by + r.height); }
+    else { el.style.removeProperty('position'); el.style.removeProperty('top'); if (!el.getAttribute('style')) el.removeAttribute('style'); }
+  }
+  for (const layer of [liveSounds, forms]) layer.style.clipPath = under ? `inset(${under}px 0 0)` : '';
 }
 
 // Computed CSS box-model & Grid/Flex layout measurements for one node (read-only teaching lens)
@@ -351,6 +364,9 @@ async function loadPreviewPlayer() {
   cachedPreviewPlayer = await r.text();
   return cachedPreviewPlayer;
 }
+function placeLiveApps() {
+  for (const { el, player } of mountedApps) if (player) { player.style.cssText = place(el.getBoundingClientRect()); player.hidden = covered(el) || !el.getClientRects().length; }
+}
 function drawLiveApps() {
   const token = ++liveAppToken;
   const holders = using() && ['preview','behaviour'].includes(state.view)
@@ -358,7 +374,7 @@ function drawLiveApps() {
   if (!holders.length) { mountedApps = []; liveApps.replaceChildren(); return; }
   // Resizing lays out the same placeholders again. Replacing their iframes would restart the apps.
   if (holders.length === mountedApps.length && holders.every((el, i) => el === mountedApps[i].el)) {
-    for (const { el, player } of mountedApps) if (player) { player.style.cssText = place(el.getBoundingClientRect()); player.hidden = covered(el) || !el.getClientRects().length; }
+    placeLiveApps();
     return;
   }
   loadPreviewPlayer().then((playerJs) => {
@@ -380,7 +396,7 @@ function drawLiveApps() {
       if (token !== liveAppToken) return;
       mountedApps = holders.map((el, i) => ({ el, player: frames[i] }));
       liveApps.replaceChildren(...frames.filter(Boolean));
-      if (fullScreen?.isOpen()) fit();
+      if (fullScreen?.isOpen()) fit(); else placeLiveApps(); // the page may have scrolled while they loaded
     });
   }).catch(() => {});
 }

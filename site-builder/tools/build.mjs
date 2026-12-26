@@ -4,11 +4,13 @@ import { build } from 'esbuild';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { bindPageBehaviour } from '../src/behaviour-dom.js';
 import { bindFullScreen } from '../src/full-screen.js';
+import { starterApps } from './starter-apps.mjs';
 
 const SOURCES = { __PAGE_BEHAVIOUR_SOURCE__: JSON.stringify(bindPageBehaviour.toString()), __FULL_SCREEN_SOURCE__: JSON.stringify(bindFullScreen.toString()) }; // copied into exported sites as they're written
 import { fileURLToPath } from 'node:url';
 
 const here = new URL('..', import.meta.url);
+writeFileSync(new URL('src/core/starter-apps.js', here), starterApps()); // before bundling, as the templates use it
 const css = readFileSync(new URL('src/style.css', here), 'utf8');
 const out = await build({ entryPoints: [fileURLToPath(new URL('src/app.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none', define: SOURCES });
 // "<script" and "<!--" inside the bundle's own strings would confuse the page's real <script> element

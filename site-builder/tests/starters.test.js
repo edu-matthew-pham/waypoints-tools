@@ -6,14 +6,28 @@ import { STARTERS, fromStarter } from '../src/core/starters.js';
 import { brokenLinks } from '../src/core/pages.js';
 import { readSaved, saveText } from '../src/core/file.js';
 import { siteFiles } from '../src/core/generate.js';
+import { siteText } from '../src/core/site-text.js';
+import { walk } from '../src/core/tree.js';
+import { STARTER_APPS } from '../src/core/starter-apps.js';
+import slopeLesson from '../src/core/starter-slope-lesson.js';
 
 
 test('every template is a whole, valid site: no broken links, and it saves and opens the same', async () => {
   const check = new HtmlValidate({ extends: ['html-validate:standard'], rules: { 'no-trailing-whitespace': 'off', 'long-title': 'off' } });
-  assert.deepEqual(STARTERS.map((s) => [s.id, s.pages]), [['app-launch', 1], ['club', 1], ['school-event', 1], ['portfolio', 5], ['topic-explainer', 1], ['small-business', 3]]);
+  assert.deepEqual(STARTERS.map((s) => [s.id, s.pages]), [['app-launch', 1], ['club', 1], ['school-event', 1], ['portfolio', 5], ['topic-explainer', 1], ['small-business', 3], ['slope-lesson', 1]]);
   for (const { id } of STARTERS) {
     const p = fromStarter(id), text = saveText(p);
     assert.deepEqual(brokenLinks(p), [], id); assert.equal(saveText(readSaved(new TextEncoder().encode(text))), text);
     for (const f of siteFiles(p).filter((x) => x.name.endsWith('.html'))) { const r = await check.validateString(f.text); assert.ok(r.valid, id + ' ' + f.name + ' ' + JSON.stringify(r.results[0]?.messages.map((m) => m.message))); }
   }
+});
+
+test('the lesson with an app: its text reads back the same, each side names messages the other has, and the graph starts where its card does', () => {
+  const site = fromStarter('slope-lesson'), [app] = site.apps, [page] = site.pages, actions = page.events.flatMap((e) => e.actions);
+  assert.equal(siteText(site), slopeLesson.text);
+  assert.deepEqual(app.messages, { sends: ['direction'], listens: ['slope'], choices: { direction: ['up', 'flat', 'down'] } });
+  assert.deepEqual(actions.filter((a) => a.type === 'send').map((a) => [a.message, a.value]), [['slope', 0.5], ['slope', 3], ['slope', 0], ['slope', -2]]);
+  assert.deepEqual(actions.find((a) => a.type === 'changeClass').choices.map(([v]) => v), app.messages.choices.direction);
+  assert.equal(STARTER_APPS[app.slug].screens[0].objects.find((o) => o.name === 'Graph').instances[0].value, 1);
+  assert.deepEqual([...walk(page)].filter((f) => f.node.props.classes?.includes('chosen')).map((f) => f.node.props.classes), [['direction', 'going-up', 'chosen']]);
 });

@@ -16,7 +16,8 @@ const onPage = (...lines) => ['# Site Test', '# Page Home', ...lines].join('\n')
 const shape = (text) => { const { project, errors } = readSiteText(text); assert.deepEqual(errors, []); return project.pages.map((p) => [...walk(p)].map((f) => f.node.type)); };
 
 test('every template goes to text and back unchanged', () => {
-  for (const { id } of STARTERS) { const site = fromStarter(id), { project, errors, notes } = readSiteText(siteText(site)); assert.deepEqual(errors, [], id); assert.deepEqual(notes, [], id); assert.deepEqual(plain(project), plain(site), id); }
+  for (const { id } of STARTERS) { const site = fromStarter(id), { project, errors, notes } = readSiteText(siteText(site), site.apps.length ? { base: site } : {}); // an app is only named in the site's text
+    assert.deepEqual(errors, [], id); assert.deepEqual(notes, [], id); assert.deepEqual(plain(project), plain(site), id); }
 });
 test('words are kept exactly: colons, commas, dollars, addresses, bold, and numbers at the start', () => {
   const site = fromStarter('club'), hero = site.pages[0].children[0].children; hero[0].props.text = 'Next: trail map, and $5 off'; hero[1].props.text = '**Bold**, *not* and [a link](https://example.com/a:b)'; hero[2].props = { text: 'Email: us', href: 'mailto:a@b.example' };

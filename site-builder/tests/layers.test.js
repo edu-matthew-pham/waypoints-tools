@@ -16,7 +16,7 @@ test('core/ imports only core/ (and css-tree in the CSS analyser) and touches no
       if (name === 'full-screen-script.js' && from === '../full-screen.js') continue; // the same, for full screen
       if (name === 'behaviour.js' && ['../../../event-core/events.js', '../../../event-core/dictionary.js'].includes(from)) continue;
       if (name === 'events-text.js' && from === '../../../event-core/event-text.js') continue; // both tools' event text goes through it
-      if (name === 'apps-text.js' && from === '../../../shared/media.js') continue; // turns bytes into a data: address
+      if (['apps-text.js', 'starters.js'].includes(name) && from === '../../../shared/media.js') continue; // turns bytes into a data: address
       if (name === 'behaviour-slots.js' && from === '../../../event-core/slots.js') continue;
       if (from === "../../../shared/app-messages.js") continue;
       if (from === "../../../shared/app-size.js") continue; // how tall an app is: both tools ask the same code

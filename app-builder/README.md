@@ -915,6 +915,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.19.1 (26 Dec 2026):** the Linear Graph Explorer template talks to a page it's put in: it sends `direction` (up, flat or down) when that changes, and gets `slope`. Its slider now stops at tenths, so it can land on exactly 0. Site Builder's **Lesson with an app** template has this app inside it. After changing the template, run `npm run build` in `site-builder/` too: a test here fails until you do.
+
 **2.19.0 (26 Dec 2026):** five things events couldn't do, chosen for quizzes and word games.
 - **Shuffle** a list or table, `Shuffle Questions`: a new order with nothing repeated.
 - **Sort** a plain list, `Sort Scores`: numbers by size, or text A to Z. `Sort Scores: order = "down"` is biggest first, as it already was for a table.

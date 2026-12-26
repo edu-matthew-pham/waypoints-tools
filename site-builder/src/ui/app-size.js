@@ -31,7 +31,7 @@ export function appSizeField(id, renderProps, area) {
   // A whole-page app kept at the top would cover everything under it, so there's no tick for it
   const keep = now === 'whole' ? '' : h('div', {},
     h('label', { class: 'field tick' }, h('input', { type: 'checkbox', name: 'keep', checked: node.props.keep === 'yes', onchange: (e) => set('keep', e.target.checked ? 'yes' : '') }), 'Keep in view while scrolling'),
-    h('p', { class: 'hint' }, 'The app stays at the top while the page scrolls under it. Preview can’t show this, so try it in your exported site.'));
+    h('p', { class: 'hint' }, 'The app stays at the top while the page scrolls under it.'));
   return h('div', {}, h('fieldset', { class: 'field looks as-sizes' }, h('legend', {}, 'Size on the page'),
     ...SIZES.map(([v, name, words]) => h('label', {}, h('input', { type: 'radio', name: 'app-size', value: v, checked: v === now, onchange: () => choose(v) }), h('span', {}, sketch(v), h('span', {}, h('strong', {}, name), h('small', {}, words))))), ...notes), keep);
 }

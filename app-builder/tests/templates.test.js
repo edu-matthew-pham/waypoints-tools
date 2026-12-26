@@ -532,3 +532,19 @@ test('loan-tracker runtime: check out gear, overdue amber/red tint, return click
   assert.equal(rt.tableOf('Faults').length, 0);
   assert.deepEqual(rt.errors, []);
 });
+
+test('linear explorer: tells its page which way the line goes, once each time that changes, and gets a slope from it', () => {
+  const sent = [], rt = new Runtime(buildTemplate('linear-explorer'), { hooks: { sendToEmbed: (_, name, value) => sent.push([name, value]) } });
+  const graph = () => rt.instancesOf('Graph')[0].props.value;
+  const page = (value) => { rt.embedMessage('web-page', 'slope', value); rt.tick(); };
+  rt.start(); rt.tick(); rt.tick();
+  assert.deepEqual(sent, [['direction', 'up']]);
+  page(3); assert.equal(graph(), 3); assert.equal(rt.instancesOf('Result')[0].props.text, 'Slope: 3');
+  page(0); page(-2); page(-9);
+  assert.equal(graph(), -5, 'kept to what the graph can show');
+  assert.deepEqual(sent.map(([, v]) => v), ['up', 'flat', 'down']);
+});
+test('the apps inside Site Builder’s templates are these ones: if this fails, run npm run build in site-builder', async () => {
+  const { starterApps } = await import('../../site-builder/tools/starter-apps.mjs');
+  assert.equal(readFileSync(join(ROOT, '../site-builder/src/core/starter-apps.js'), 'utf8'), starterApps());
+});
