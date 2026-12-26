@@ -22,7 +22,7 @@ const h1 = (p) => p.frameLocator('iframe[title="Preview of your page"]').locator
 
 test('AI is in Create at Everything only; elsewhere, in a lesson and on a locked link, there’s only Templates', async () => {
   const p = await start(), has = async (q) => [await q.isVisible('[data-do=create]'), await q.locator('.top > [data-do=templates]').count()];
-  assert.deepEqual(await has(p), [true, 0]); await p.selectOption('[data-do=set]', '3'); assert.deepEqual(await has(p), [false, 1]); await p.click('[data-do=templates]'); assert.equal(await p.locator('.template').count(), 8); await p.keyboard.press('Escape'); await p.selectOption('[data-do=set]', '4'); assert.deepEqual(await has(p), [true, 0]);
+  assert.deepEqual(await has(p), [true, 0]); await p.selectOption('[data-do=set]', '3'); assert.deepEqual(await has(p), [false, 1]); await p.click('[data-do=templates]'); assert.equal(await p.locator('.template').count(), 9); await p.keyboard.press('Escape'); await p.selectOption('[data-do=set]', '4'); assert.deepEqual(await has(p), [true, 0]);
   assert.deepEqual(await has(await start(TOOL + '?level=4&lock=1')), [false, 1]); const l = await start(TOOL + '?lesson=code/site-builder/demo'); await l.waitForSelector('.step .dots'); assert.deepEqual(await has(l), [false, 1]); assert.deepEqual([...p.errors, ...l.errors], []);
 });
 

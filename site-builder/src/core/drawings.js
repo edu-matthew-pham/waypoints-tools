@@ -1,4 +1,4 @@
-// Ten calm pictures, drawn for Site Builder (CC0: see README, Credits). Listed first in the picture chooser.
+// Thirteen calm pictures, drawn for Site Builder (CC0: see README, Credits). Listed first in the picture chooser.
 export const DRAWINGS = {
   river: { label: 'River', alt: 'A river winding through green hills, with mountains behind', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
 <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c3d3d8"/><stop offset="1" stop-color="#f1e8db"/></linearGradient><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#dfe3dc"/><stop offset="1" stop-color="#7f9ea6"/></linearGradient></defs>
@@ -245,6 +245,39 @@ export const DRAWINGS = {
 <rect x="480" y="320" width="80.5" height="80.5" fill="#c98468"/>
 <path d="M480 320h80a40 40 0 0 1 -80 0Z" fill="#2f4d5a" transform="rotate(90 520 360)"/>
 <rect x="560" y="320" width="80.5" height="80.5" fill="#f1eadc"/>
+</svg>
+` },
+  ramp: { label: 'Ramp', alt: 'A long, gentle ramp with a handrail, leading up to a door', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+<rect width="640" height="400" fill="#e9e6da"/>
+<rect x="430" y="60" width="210" height="280" fill="#c9b79c"/>
+<path d="M430 60 H640 V84 H430Z" fill="#a8947a"/>
+<rect x="506" y="128" width="78" height="142" rx="4" fill="#476a78"/>
+<rect x="518" y="142" width="54" height="52" rx="3" fill="#a9c6cf"/>
+<circle cx="572" cy="214" r="5" fill="#f0e2bd"/>
+<rect y="330" width="640" height="70" fill="#9aa896"/>
+<path d="M40 330 L440 270 H640 V330Z" fill="#8d8f8c"/>
+<path d="M40 330 L440 270 H640" fill="none" stroke="#f3efe4" stroke-width="6" stroke-linejoin="round"/>
+<g fill="none" stroke="#3f5c66" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M80 262 L440 208 H494"/><path d="M80 262 V322 M200 244 V304 M320 226 V286 M440 208 V268"/></g>
+</svg>
+` },
+  stairs: { label: 'Stairs', alt: 'Five wide steps going up, with a handrail', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+<rect width="640" height="400" fill="#dfe6ea"/>
+<rect y="340" width="640" height="60" fill="#93a19a"/>
+<path d="M90 340 V292 H190 V244 H290 V196 H390 V148 H490 V100 H640 V340Z" fill="#b08f74"/>
+<path d="M90 292 H190 M190 244 H290 M290 196 H390 M390 148 H490 M490 100 H640" stroke="#efe0c9" stroke-width="12"/>
+<path d="M190 298 V244 M290 250 V196 M390 202 V148 M490 154 V100" stroke="#8c6d55" stroke-width="5"/>
+<g fill="none" stroke="#3f5c66" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M110 196 L510 4"/><path d="M140 182 V286 M340 86 V190"/></g>
+</svg>
+` },
+  slide: { label: 'Slide', alt: 'A yellow playground slide with a ladder', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+<rect width="640" height="400" fill="#d3e4ea"/>
+<path d="M0 262 Q160 222 330 252 T640 240 V400 H0Z" fill="#a9c2a4"/>
+<rect y="336" width="640" height="64" fill="#7f9d7c"/>
+<g stroke="#4c5f68" stroke-width="9" stroke-linecap="round"><path d="M140 346 L176 96 M208 346 V96"/><path d="M168 150 H208 M161 198 H208 M154 246 H208 M147 294 H208"/></g>
+<path d="M176 128 H262 L262 142 H176Z" fill="#c0573f"/>
+<path d="M176 96 V60 H250 V128" fill="none" stroke="#c0573f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M250 128 L470 320 Q482 330 500 330 H548" fill="none" stroke="#d9a21f" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M254 122 L474 312 Q486 322 502 322 H548" fill="none" stroke="#f6cf5a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 ` },
 };

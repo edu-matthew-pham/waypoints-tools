@@ -1259,5 +1259,1312 @@ export const STARTER_APPS = {
     ]
    }
   }
+ },
+ "flashcards": {
+  "version": 2,
+  "name": "Flashcards & Quiz Trainer",
+  "device": "web",
+  "features": {
+   "level": 4
+  },
+  "variables": [
+   {
+    "name": "index",
+    "value": 0
+   },
+   {
+    "name": "flipped",
+    "value": 0
+   },
+   {
+    "name": "score",
+    "value": 0
+   },
+   {
+    "name": "streak",
+    "value": 0
+   },
+   {
+    "name": "bestStreak",
+    "value": 0,
+    "remember": true
+   },
+   {
+    "name": "retryMode",
+    "value": 0
+   },
+   {
+    "name": "done",
+    "value": 0
+   },
+   {
+    "name": "topic",
+    "value": "all"
+   },
+   {
+    "name": "shownTopic",
+    "value": ""
+   },
+   {
+    "name": "Deck",
+    "table": {
+     "fields": [
+      {
+       "name": "front",
+       "type": "text"
+      },
+      {
+       "name": "back",
+       "type": "text"
+      },
+      {
+       "name": "topic",
+       "type": "text"
+      }
+     ]
+    },
+    "value": [
+     {
+      "front": "What gas do plants take in for photosynthesis?",
+      "back": "Carbon dioxide (CO2)",
+      "topic": "Living things"
+     },
+     {
+      "front": "What is the largest planet in our solar system?",
+      "back": "Jupiter",
+      "topic": "Space"
+     },
+     {
+      "front": "Which continent is the Sahara Desert on?",
+      "back": "Africa",
+      "topic": "Geography"
+     },
+     {
+      "front": "Which part of a cell contains its DNA?",
+      "back": "The nucleus",
+      "topic": "Living things"
+     },
+     {
+      "front": "What force keeps planets in orbit around the Sun?",
+      "back": "Gravity",
+      "topic": "Space"
+     },
+     {
+      "front": "What is the capital city of Australia?",
+      "back": "Canberra",
+      "topic": "Geography"
+     },
+     {
+      "front": "What do we call an animal that eats only plants?",
+      "back": "A herbivore",
+      "topic": "Living things"
+     },
+     {
+      "front": "Which planet is closest to the Sun?",
+      "back": "Mercury",
+      "topic": "Space"
+     },
+     {
+      "front": "What is the largest ocean on Earth?",
+      "back": "The Pacific Ocean",
+      "topic": "Geography"
+     },
+     {
+      "front": "What part of a plant takes in water from the soil?",
+      "back": "The roots",
+      "topic": "Living things"
+     },
+     {
+      "front": "What does the Moon travel around?",
+      "back": "Earth",
+      "topic": "Space"
+     },
+     {
+      "front": "What do we call the line around the middle of the Earth?",
+      "back": "The equator",
+      "topic": "Geography"
+     }
+    ]
+   },
+   {
+    "name": "Cards",
+    "table": {
+     "fields": [
+      {
+       "name": "front",
+       "type": "text"
+      },
+      {
+       "name": "back",
+       "type": "text"
+      },
+      {
+       "name": "topic",
+       "type": "text"
+      }
+     ]
+    },
+    "value": []
+   },
+   {
+    "name": "Missed",
+    "table": {
+     "fields": [
+      {
+       "name": "front",
+       "type": "text"
+      },
+      {
+       "name": "back",
+       "type": "text"
+      },
+      {
+       "name": "topic",
+       "type": "text"
+      }
+     ]
+    },
+    "value": []
+   }
+  ],
+  "screens": [
+   {
+    "id": "s1",
+    "name": "Study",
+    "objects": [
+     {
+      "name": "HeaderRow",
+      "kind": "container",
+      "instanceVars": [],
+      "instances": [
+       {
+        "id": "i2",
+        "text": "",
+        "visible": true,
+        "vars": {},
+        "layout": "row",
+        "gap": 16,
+        "padding": 0,
+        "align": "center",
+        "justify": "start",
+        "wrap": false,
+        "scroll": false,
+        "color": "",
+        "border": false,
+        "x": 24,
+        "y": 18,
+        "w": 752,
+        "h": 38
+       }
+      ]
+     },
+     {
+      "name": "Title",
+      "kind": "text",
+      "instanceVars": [],
+      "instances": [
+       {
+        "id": "i3",
+        "text": "Flashcards",
+        "visible": true,
+        "vars": {},
+        "color": "",
+        "w": 320,
+        "h": 36,
+        "parent": "i2",
+        "x": 0,
+        "y": 0
+       }
+      ]
+     },
+     {
+      "name": "StatsText",
+      "kind": "text",
+      "instanceVars": [],
+      "instances": [
+       {
+        "id": "i4",
+        "text": "Score: 0  ·  Streak: 0  ·  Best: 0",
+        "visible": true,
+        "vars": {},
+        "color": "",
+        "w": 416,
+        "h": 28,
+        "fill": true,
+        "parent": "i2",
+        "x": 0,
+        "y": 0
+       }
+      ]
+     },
+     {
+      "name": "CardPanel",
+      "kind": "container",
+      "instanceVars": [],
+      "instances": [
+       {
+        "id": "i5",
+        "text": "",
+        "visible": true,
+        "vars": {},
+        "layout": "column",
+        "gap": 16,
+        "padding": 22,
+        "align": "stretch",
+        "justify": "start",
+        "wrap": false,
+        "scroll": false,
+        "color": "#eef4ff",
+        "border": true,
+        "x": 24,
+        "y": 74,
+        "w": 752,
+        "h": 300
+       }
+      ]
+     },
+     {
+      "name": "TopicText",
+      "kind": "text",
+      "instanceVars": [],
+      "instances": [
+       {
+        "id": "i6",
+        "text": "",
+        "visible": true,
+        "vars": {},
+        "color": "#2f6fdd",
+        "w": 704,
+        "h": 28,
+        "parent": "i5",
+        "x": 0,
+        "y": 0
+       }
+      ]
+     },
+     {
+      "name": "CardText",
+      "kind": "text",
+      "instanceVars": [],
+      "instances": [
+       {
+        "id": "i7",
+        "text": "",
+        "visible": true,
+        "vars": {},
+        "color": "",
+        "w": 704,
+        "h": 190,
+        "fill": true,
+        "parent": "i5",
+        "x": 0,
+        "y": 0
+       }
+      ]
+     },
+     {
+      "name": "ActionRow",
+      "kind": "container",
+      "instanceVars": [],
+      "instances": [
+       {
+        "id": "i8",
+        "text": "",
+        "visible": true,
+        "vars": {},
+        "layout": "row",
+        "gap": 16,
+        "padding": 0,
+        "align": "stretch",
+        "justify": "start",
+        "wrap": false,
+        "scroll": false,
+        "color": "",
+        "border": false,
+        "x": 24,
+        "y": 396,
+        "w": 752,
+        "h": 48
+       }
+      ]
+     },
+     {
+      "name": "FlipBtn",
+      "kind": "button",
+      "instanceVars": [],
+      "instances": [
+       {
+        "id": "i9",
+        "text": "Flip card",
+        "visible": true,
+        "vars": {},
+        "color": "#2f6fdd",
+        "w": 220,
+        "h": 48,
+        "fill": true,
+        "parent": "i8",
+        "x": 0,
+        "y": 0
+       }
+      ]
+     },
+     {
+      "name": "GotItBtn",
+      "kind": "button",
+      "instanceVars": [],
+      "instances": [
+       {
+        "id": "i10",
+        "text": "Got it ✓",
+        "visible": true,
+        "vars": {},
+        "color": "#2fa36b",
+        "w": 240,
+        "h": 48,
+        "fill": true,
+        "parent": "i8",
+        "x": 0,
+        "y": 0
+       }
+      ]
+     },
+     {
+      "name": "MissedBtn",
+      "kind": "button",
+      "instanceVars": [],
+      "instances": [
+       {
+        "id": "i11",
+        "text": "Review again",
+        "visible": true,
+        "vars": {},
+        "color": "#d97706",
+        "w": 240,
+        "h": 48,
+        "fill": true,
+        "parent": "i8",
+        "x": 0,
+        "y": 0
+       }
+      ]
+     },
+     {
+      "name": "RetryBtn",
+      "kind": "button",
+      "instanceVars": [],
+      "instances": [
+       {
+        "id": "i12",
+        "text": "Retry missed",
+        "visible": false,
+        "vars": {},
+        "color": "#7c3aed",
+        "x": 24,
+        "y": 396,
+        "w": 360,
+        "h": 48
+       }
+      ]
+     },
+     {
+      "name": "FooterRow",
+      "kind": "container",
+      "instanceVars": [],
+      "instances": [
+       {
+        "id": "i13",
+        "text": "",
+        "visible": true,
+        "vars": {},
+        "layout": "row",
+        "gap": 16,
+        "padding": 0,
+        "align": "center",
+        "justify": "start",
+        "wrap": false,
+        "scroll": false,
+        "color": "",
+        "border": false,
+        "x": 24,
+        "y": 462,
+        "w": 752,
+        "h": 44
+       }
+      ]
+     },
+     {
+      "name": "RestartBtn",
+      "kind": "button",
+      "instanceVars": [],
+      "instances": [
+       {
+        "id": "i14",
+        "text": "Restart deck",
+        "visible": true,
+        "vars": {},
+        "color": "",
+        "w": 220,
+        "h": 42,
+        "parent": "i13",
+        "x": 0,
+        "y": 0
+       }
+      ]
+     },
+     {
+      "name": "TipText",
+      "kind": "text",
+      "instanceVars": [],
+      "instances": [
+       {
+        "id": "i15",
+        "text": "Say your answer before you flip.",
+        "visible": true,
+        "vars": {},
+        "color": "",
+        "w": 512,
+        "h": 36,
+        "fill": true,
+        "parent": "i13",
+        "x": 0,
+        "y": 0
+       }
+      ]
+     },
+     {
+      "name": "Sfx",
+      "kind": "sound",
+      "instanceVars": [],
+      "instances": [
+       {
+        "id": "i16",
+        "text": "",
+        "visible": false,
+        "vars": {},
+        "sound": "chime",
+        "player": false,
+        "x": 24,
+        "y": 520,
+        "w": 260,
+        "h": 52
+       }
+      ]
+     }
+    ],
+    "events": [
+     {
+      "id": "e17",
+      "else": false,
+      "conds": [
+       {
+        "type": "onStart"
+       }
+      ],
+      "actions": [
+       {
+        "type": "callFunction",
+        "fn": "DealCards",
+        "args": {}
+       }
+      ],
+      "children": []
+     },
+     {
+      "id": "e18",
+      "else": false,
+      "conds": [
+       {
+        "type": "onEmbedSends",
+        "target": "WebPage",
+        "message": "chooseTopic"
+       }
+      ],
+      "actions": [
+       {
+        "type": "setVar",
+        "var": "topic",
+        "value": "WebPage.chooseTopic"
+       },
+       {
+        "type": "callFunction",
+        "fn": "DealCards",
+        "args": {}
+       }
+      ],
+      "children": []
+     },
+     {
+      "id": "e19",
+      "else": false,
+      "conds": [
+       {
+        "type": "onClicked",
+        "target": "FlipBtn"
+       }
+      ],
+      "actions": [
+       {
+        "type": "setVar",
+        "var": "flipped",
+        "value": "if(flipped == 1, 0, 1)"
+       },
+       {
+        "type": "callFunction",
+        "fn": "ShowCard",
+        "args": {}
+       }
+      ],
+      "children": []
+     },
+     {
+      "id": "e20",
+      "else": false,
+      "conds": [],
+      "actions": [],
+      "children": [],
+      "comment": "When retrying, a card you get leaves the Missed pile, and one you don't goes to the back of it"
+     },
+     {
+      "id": "e21",
+      "else": false,
+      "conds": [
+       {
+        "type": "onClicked",
+        "target": "GotItBtn"
+       }
+      ],
+      "actions": [
+       {
+        "type": "addTo",
+        "value": "1",
+        "var": "score"
+       },
+       {
+        "type": "addTo",
+        "value": "1",
+        "var": "streak"
+       },
+       {
+        "type": "setSound",
+        "target": "Sfx",
+        "sound": "chime"
+       },
+       {
+        "type": "playSound",
+        "target": "Sfx"
+       }
+      ],
+      "children": [
+       {
+        "id": "e22",
+        "else": false,
+        "conds": [
+         {
+          "type": "compareVar",
+          "var": "streak",
+          "op": ">",
+          "value": "bestStreak"
+         }
+        ],
+        "actions": [
+         {
+          "type": "setVar",
+          "var": "bestStreak",
+          "value": "streak"
+         }
+        ],
+        "children": []
+       },
+       {
+        "id": "e23",
+        "else": false,
+        "conds": [],
+        "actions": [
+         {
+          "type": "setText",
+          "target": "StatsText",
+          "value": "\"Score: {score}  ·  Streak: {streak}  ·  Best: {bestStreak}\""
+         },
+         {
+          "type": "setVar",
+          "var": "flipped",
+          "value": "0"
+         }
+        ],
+        "children": []
+       },
+       {
+        "id": "e24",
+        "else": false,
+        "conds": [
+         {
+          "type": "compareVar",
+          "var": "retryMode",
+          "op": "=",
+          "value": "0"
+         }
+        ],
+        "actions": [
+         {
+          "type": "addTo",
+          "value": "1",
+          "var": "index"
+         }
+        ],
+        "children": []
+       },
+       {
+        "id": "e25",
+        "else": true,
+        "conds": [],
+        "actions": [
+         {
+          "type": "tableRemove",
+          "index": "index",
+          "table": "Missed"
+         }
+        ],
+        "children": []
+       },
+       {
+        "id": "e26",
+        "else": false,
+        "conds": [],
+        "actions": [
+         {
+          "type": "callFunction",
+          "fn": "ShowCard",
+          "args": {}
+         }
+        ],
+        "children": []
+       }
+      ]
+     },
+     {
+      "id": "e27",
+      "else": false,
+      "conds": [
+       {
+        "type": "onClicked",
+        "target": "MissedBtn"
+       }
+      ],
+      "actions": [
+       {
+        "type": "setVar",
+        "var": "streak",
+        "value": "0"
+       },
+       {
+        "type": "setSound",
+        "target": "Sfx",
+        "sound": "oops"
+       },
+       {
+        "type": "playSound",
+        "target": "Sfx"
+       }
+      ],
+      "children": [
+       {
+        "id": "e28",
+        "else": false,
+        "conds": [
+         {
+          "type": "compareVar",
+          "var": "retryMode",
+          "op": "=",
+          "value": "0"
+         }
+        ],
+        "actions": [
+         {
+          "type": "tableAdd",
+          "table": "Missed",
+          "values": {
+           "front": "Cards[index].front",
+           "back": "Cards[index].back",
+           "topic": "Cards[index].topic"
+          }
+         }
+        ],
+        "children": []
+       },
+       {
+        "id": "e29",
+        "else": true,
+        "conds": [],
+        "actions": [
+         {
+          "type": "tableAdd",
+          "table": "Missed",
+          "values": {
+           "front": "Missed[index].front",
+           "back": "Missed[index].back",
+           "topic": "Missed[index].topic"
+          }
+         },
+         {
+          "type": "tableRemove",
+          "index": "index",
+          "table": "Missed"
+         }
+        ],
+        "children": []
+       },
+       {
+        "id": "e30",
+        "else": false,
+        "conds": [],
+        "actions": [
+         {
+          "type": "setText",
+          "target": "StatsText",
+          "value": "\"Score: {score}  ·  Streak: {streak}  ·  Best: {bestStreak}\""
+         },
+         {
+          "type": "addTo",
+          "value": "if(retryMode == 0, 1, 0)",
+          "var": "index"
+         },
+         {
+          "type": "setVar",
+          "var": "flipped",
+          "value": "0"
+         },
+         {
+          "type": "callFunction",
+          "fn": "ShowCard",
+          "args": {}
+         }
+        ],
+        "children": []
+       }
+      ]
+     },
+     {
+      "id": "e31",
+      "else": false,
+      "conds": [
+       {
+        "type": "onClicked",
+        "target": "RetryBtn"
+       }
+      ],
+      "actions": [
+       {
+        "type": "setVar",
+        "var": "retryMode",
+        "value": "1"
+       },
+       {
+        "type": "setVar",
+        "var": "index",
+        "value": "0"
+       },
+       {
+        "type": "setVar",
+        "var": "flipped",
+        "value": "0"
+       },
+       {
+        "type": "callFunction",
+        "fn": "ShowCard",
+        "args": {}
+       }
+      ],
+      "children": []
+     },
+     {
+      "id": "e32",
+      "else": false,
+      "conds": [
+       {
+        "type": "onClicked",
+        "target": "RestartBtn"
+       }
+      ],
+      "actions": [
+       {
+        "type": "callFunction",
+        "fn": "DealCards",
+        "args": {}
+       }
+      ],
+      "children": []
+     }
+    ]
+   }
+  ],
+  "allScreens": {
+   "events": []
+  },
+  "functions": [
+   {
+    "id": "f33",
+    "name": "DealCards",
+    "params": [],
+    "events": [
+     {
+      "id": "e34",
+      "else": false,
+      "conds": [],
+      "actions": [],
+      "children": [],
+      "comment": "Puts one topic's cards in play, or all of them when topic is \"all\""
+     },
+     {
+      "id": "e35",
+      "else": false,
+      "conds": [],
+      "actions": [
+       {
+        "type": "tableClear",
+        "table": "Cards"
+       },
+       {
+        "type": "tableClear",
+        "table": "Missed"
+       },
+       {
+        "type": "setVar",
+        "var": "index",
+        "value": "0"
+       },
+       {
+        "type": "setVar",
+        "var": "flipped",
+        "value": "0"
+       },
+       {
+        "type": "setVar",
+        "var": "score",
+        "value": "0"
+       },
+       {
+        "type": "setVar",
+        "var": "streak",
+        "value": "0"
+       },
+       {
+        "type": "setVar",
+        "var": "retryMode",
+        "value": "0"
+       }
+      ],
+      "children": []
+     },
+     {
+      "id": "e36",
+      "else": false,
+      "conds": [
+       {
+        "type": "forEachRow",
+        "table": "Deck"
+       },
+       {
+        "type": "compareVar",
+        "var": "topic",
+        "op": "=",
+        "value": "\"all\""
+       },
+       {
+        "type": "compareValues",
+        "left": "row.topic",
+        "op": "=",
+        "right": "topic"
+       }
+      ],
+      "actions": [
+       {
+        "type": "tableAdd",
+        "table": "Cards",
+        "values": {
+         "front": "row.front",
+         "back": "row.back",
+         "topic": "row.topic"
+        }
+       }
+      ],
+      "children": [],
+      "or": true
+     },
+     {
+      "id": "e37",
+      "else": false,
+      "conds": [],
+      "actions": [
+       {
+        "type": "setText",
+        "target": "StatsText",
+        "value": "\"Score: {score}  ·  Streak: {streak}  ·  Best: {bestStreak}\""
+       },
+       {
+        "type": "callFunction",
+        "fn": "ShowCard",
+        "args": {}
+       }
+      ],
+      "children": []
+     }
+    ]
+   },
+   {
+    "id": "f38",
+    "name": "ShowCard",
+    "params": [],
+    "events": [
+     {
+      "id": "e39",
+      "else": false,
+      "conds": [
+       {
+        "type": "compareVar",
+        "var": "retryMode",
+        "op": "=",
+        "value": "0"
+       },
+       {
+        "type": "compareVar",
+        "var": "index",
+        "op": "<",
+        "value": "count(Cards)"
+       }
+      ],
+      "actions": [
+       {
+        "type": "setVar",
+        "var": "done",
+        "value": "0"
+       },
+       {
+        "type": "callFunction",
+        "fn": "ShowTopic",
+        "args": {
+         "name": "Cards[index].topic"
+        }
+       },
+       {
+        "type": "setText",
+        "target": "TopicText",
+        "value": "\"{Cards[index].topic}  ·  Card {index + 1} of {count(Cards)}\""
+       },
+       {
+        "type": "setText",
+        "target": "CardText",
+        "value": "if(flipped == 1, Cards[index].back, Cards[index].front)"
+       },
+       {
+        "type": "setText",
+        "target": "FlipBtn",
+        "value": "if(flipped == 1, \"Show question\", \"Flip card\")"
+       },
+       {
+        "type": "setVisible",
+        "visible": "show",
+        "target": "ActionRow"
+       },
+       {
+        "type": "setVisible",
+        "visible": "hide",
+        "target": "RetryBtn"
+       }
+      ],
+      "children": []
+     },
+     {
+      "id": "e40",
+      "else": true,
+      "conds": [
+       {
+        "type": "compareVar",
+        "var": "retryMode",
+        "op": "=",
+        "value": "1"
+       },
+       {
+        "type": "compareVar",
+        "var": "index",
+        "op": "<",
+        "value": "count(Missed)"
+       }
+      ],
+      "actions": [
+       {
+        "type": "setVar",
+        "var": "done",
+        "value": "0"
+       },
+       {
+        "type": "callFunction",
+        "fn": "ShowTopic",
+        "args": {
+         "name": "Missed[index].topic"
+        }
+       },
+       {
+        "type": "setText",
+        "target": "TopicText",
+        "value": "\"Retry missed  ·  {Missed[index].topic}  ·  {count(Missed)} to go\""
+       },
+       {
+        "type": "setText",
+        "target": "CardText",
+        "value": "if(flipped == 1, Missed[index].back, Missed[index].front)"
+       },
+       {
+        "type": "setText",
+        "target": "FlipBtn",
+        "value": "if(flipped == 1, \"Show question\", \"Flip card\")"
+       },
+       {
+        "type": "setVisible",
+        "visible": "show",
+        "target": "ActionRow"
+       },
+       {
+        "type": "setVisible",
+        "visible": "hide",
+        "target": "RetryBtn"
+       }
+      ],
+      "children": []
+     },
+     {
+      "id": "e41",
+      "else": true,
+      "conds": [],
+      "actions": [
+       {
+        "type": "setVar",
+        "var": "done",
+        "value": "1"
+       },
+       {
+        "type": "setText",
+        "target": "TopicText",
+        "value": "\"Session complete\""
+       },
+       {
+        "type": "setText",
+        "target": "CardText",
+        "value": "if(count(Missed) > 0, \"Round finished! Score: {score}. Choose Retry missed to practise the {count(Missed)} card(s) you marked.\", \"Every card mastered! Final score: {score}.\")"
+       },
+       {
+        "type": "setVisible",
+        "visible": "hide",
+        "target": "ActionRow"
+       }
+      ],
+      "children": [
+       {
+        "id": "e42",
+        "else": false,
+        "conds": [
+         {
+          "type": "compareValues",
+          "left": "count(Missed)",
+          "op": ">",
+          "right": "0"
+         }
+        ],
+        "actions": [
+         {
+          "type": "setVisible",
+          "visible": "show",
+          "target": "RetryBtn"
+         }
+        ],
+        "children": []
+       },
+       {
+        "id": "e43",
+        "else": true,
+        "conds": [],
+        "actions": [
+         {
+          "type": "setVisible",
+          "visible": "hide",
+          "target": "RetryBtn"
+         },
+         {
+          "type": "setSound",
+          "target": "Sfx",
+          "sound": "win"
+         },
+         {
+          "type": "playSound",
+          "target": "Sfx"
+         },
+         {
+          "type": "callFunction",
+          "fn": "SendDone",
+          "args": {}
+         }
+        ],
+        "children": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "f44",
+    "name": "ShowTopic",
+    "params": [
+     "name"
+    ],
+    "events": [
+     {
+      "id": "e45",
+      "else": false,
+      "conds": [],
+      "actions": [],
+      "children": [],
+      "comment": "This and SendDone are for a web page the app is in. Site Builder's Revision site template has one"
+     },
+     {
+      "id": "e46",
+      "else": false,
+      "conds": [
+       {
+        "type": "compareVar",
+        "var": "shownTopic",
+        "op": "≠",
+        "value": "name"
+       }
+      ],
+      "actions": [
+       {
+        "type": "setVar",
+        "var": "shownTopic",
+        "value": "name"
+       },
+       {
+        "type": "sendToEmbed",
+        "target": "WebPage",
+        "message": "topic",
+        "value": "name"
+       }
+      ],
+      "children": []
+     }
+    ]
+   },
+   {
+    "id": "f47",
+    "name": "SendDone",
+    "params": [],
+    "events": [
+     {
+      "id": "e48",
+      "else": false,
+      "conds": [
+       {
+        "type": "compareVar",
+        "var": "topic",
+        "op": "=",
+        "value": "\"Living things\""
+       },
+       {
+        "type": "compareVar",
+        "var": "topic",
+        "op": "=",
+        "value": "\"all\""
+       }
+      ],
+      "actions": [
+       {
+        "type": "sendToEmbed",
+        "target": "WebPage",
+        "message": "livingDone",
+        "value": "\"yes\""
+       }
+      ],
+      "children": [],
+      "or": true
+     },
+     {
+      "id": "e49",
+      "else": false,
+      "conds": [
+       {
+        "type": "compareVar",
+        "var": "topic",
+        "op": "=",
+        "value": "\"Space\""
+       },
+       {
+        "type": "compareVar",
+        "var": "topic",
+        "op": "=",
+        "value": "\"all\""
+       }
+      ],
+      "actions": [
+       {
+        "type": "sendToEmbed",
+        "target": "WebPage",
+        "message": "spaceDone",
+        "value": "\"yes\""
+       }
+      ],
+      "children": [],
+      "or": true
+     },
+     {
+      "id": "e50",
+      "else": false,
+      "conds": [
+       {
+        "type": "compareVar",
+        "var": "topic",
+        "op": "=",
+        "value": "\"Geography\""
+       },
+       {
+        "type": "compareVar",
+        "var": "topic",
+        "op": "=",
+        "value": "\"all\""
+       }
+      ],
+      "actions": [
+       {
+        "type": "sendToEmbed",
+        "target": "WebPage",
+        "message": "geographyDone",
+        "value": "\"yes\""
+       }
+      ],
+      "children": [],
+      "or": true
+     }
+    ]
+   }
+  ],
+  "assets": [],
+  "sounds": [],
+  "webPage": {
+   "sends": "topic, livingDone, spaceDone, geographyDone",
+   "listens": "chooseTopic",
+   "choices": {
+    "topic": [
+     "Living things",
+     "Space",
+     "Geography"
+    ],
+    "livingDone": [
+     "yes"
+    ],
+    "spaceDone": [
+     "yes"
+    ],
+    "geographyDone": [
+     "yes"
+    ]
+   }
+  }
  }
 };

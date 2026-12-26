@@ -915,6 +915,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.19.3 (26 Dec 2026):** the Flashcards template has 12 cards in three topics, and talks to a page it's put in: it sends the `topic` of the card on show and when each topic is finished (`livingDone`, `spaceDone`, `geographyDone`), and gets `chooseTopic` to deal one topic (`all` deals them all). Fixed: after **Retry missed**, a card you then got stayed in the missed pile, so a round with a miss in it could never be finished. Site Builder's **Revision site** template has this app inside it.
+
 **2.19.2 (26 Dec 2026):** the Field Guide template opens with six drawn finds at three places, in place of the star, smile and water icons, and it talks to a page it's put in: it sends `spot` when a find is picked, and gets `place` to show only that place's finds (`all` shows them all). A template can now bring its own pictures: name each with an `uploaded picture` line and put the files in the template's `pictures` (`src/templates/field-guide.js`). Site Builder's **Nature trail** template has this app on one of its pages.
 
 **2.19.1 (26 Dec 2026):** the Linear Graph Explorer template talks to a page it's put in: it sends `direction` (up, flat or down) when that changes, and gets `slope`. Its slider now stops at tenths, so it can land on exactly 0. Site Builder's **Lesson with an app** template has this app inside it. After changing the template, run `npm run build` in `site-builder/` too: a test here fails until you do.
