@@ -10,7 +10,7 @@ export default {
 - theme: dark
 - variable brush = "#f43f5e"
 - list Palette = [["#f43f5e", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7", "#f8fafc"]]
-- list Pixels = [[0, 0, 0, 0, 0, 0, 0, 0], [0, "#f43f5e", "#f43f5e", 0, 0, "#f43f5e", "#f43f5e", 0], ["#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e"], ["#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e"], [0, "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", 0], [0, 0, "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", 0, 0], [0, 0, 0, "#f43f5e", "#f43f5e", 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0]]
+- list Pixels = [[0, 0, 0, 0, 0, 0, 0, 0], [0, "#f43f5e", "#f43f5e", 0, 0, "#f43f5e", "#f43f5e", 0], ["#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e"], ["#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e"], [0, "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", 0], [0, 0, "#f43f5e", "#f43f5e", "#f43f5e", "#f43f5e", 0, 0], [0, 0, 0, "#f43f5e", "#f43f5e", 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0]] (remembered)
 
 # Screen Studio
 - Title: text "2D Grid Studio"; x: 24; y: 16; width: 260; height: 34; colour: "#f8fafc"

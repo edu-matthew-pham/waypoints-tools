@@ -1,5 +1,5 @@
 // The Nature trail template, from the built files: three pages joined by a navbar, and an app on one of them. The places on Explore
-// change the field guide, and the field guide changes the places. In Preview, then as an exported folder.
+// change the field guide, and the field guide changes the places. In Preview, then as an exported folder. What you add is there next time.
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -13,7 +13,7 @@ import { appFrameHtml, appPath } from '../../src/core/apps.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const TOOL = read('../../index.html'), PLAYER = read('../../../app-builder/app-player.js');
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 after(() => browser.close());
 
 async function bothWays(root, app) {
@@ -61,4 +61,28 @@ test('the exported folder does the same, and the navbar joins its pages, on a co
       assert.deepEqual(errors, []); await context.close();
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a find with a recorded sound is still there, and still plays, after you leave and come back', async () => {
+  const site = fromStarter('nature-trail'), [app] = site.apps, dir = mkdtempSync(join(tmpdir(), 'trail-kept-'));
+  const files = [...siteFiles(site), { name: 'apps/app-player.js', text: PLAYER }, { name: appPath(app.slug), text: appFrameHtml(app, Buffer.from(app.data.split(',')[1], 'base64').toString()) }];
+  for (const f of files) { mkdirSync(dirname(join(dir, f.name)), { recursive: true }); writeFileSync(join(dir, f.name), f.text); }
+  const context = await browser.newContext({ viewport: { width: 1366, height: 768 } }), p = await context.newPage(), errors = []; p.setDefaultTimeout(8000); p.on('pageerror', (e) => errors.push(e.message));
+  try {
+    const url = pathToFileURL(join(dir, 'explore.html')).href, guide = p.frameLocator('iframe.app-frame'), part = (name) => guide.locator(`[data-ab='widget:${name}']`);
+    await p.goto(url); await guide.getByText('New find', { exact: true }).click();
+    await part('Mic').getByRole('button').first().click(); await p.waitForTimeout(1200); await part('Mic').getByRole('button').first().click();
+    await part('Mic').locator('audio').evaluate(async (a) => { while (!a.src) await new Promise((ok) => setTimeout(ok, 50)); });
+    await part('FindName').locator('xpath=descendant-or-self::input').fill('Kookaburra'); await part('FindSpot').locator('xpath=descendant-or-self::input').fill('Lookout'); await part('SaveFindBtn').click();
+    await guide.locator('.w-repeater').getByText('Kookaburra').waitFor();
+    await p.goto('about:blank'); await p.goto(url);
+    await guide.locator('.w-repeater').getByText('Kookaburra').click(); await guide.getByText('Kookaburra, Lookout', { exact: true }).waitFor();
+    const plays = await part('SelSound').locator('audio').evaluate(async (a) => { // the built-in sound was there first: wait for the recording's own address
+      for (let n = 0; n < 60 && !(a.src.startsWith('blob:') && (a.error || a.duration > 0)); n++) await new Promise((ok) => setTimeout(ok, 50));
+      return a.src.startsWith('blob:') && !a.error && a.duration > 0;
+    });
+    assert.ok(plays, 'the recording still plays');
+    await p.locator('.place.lookout.chosen').waitFor(); // the page and the app are still connected when it had to read the recording first
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); rmSync(dir, { recursive: true, force: true }); }
 });

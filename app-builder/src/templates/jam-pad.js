@@ -24,7 +24,7 @@ export default {
 - list NoteNames = ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"]
 - list ScaleNotes = [60, 62, 64, 65, 67, 69, 71, 72]
 - list ActiveSong = []
-- list Grid = [["#8b6cff", 0, 0, 0, "#8b6cff", 0, "#8b6cff", 0], [0, 0, "#8b6cff", 0, 0, 0, 0, "#8b6cff"], ["#ff9f43", 0, 0, 0, "#ff9f43", 0, 0, 0], [0, 0, "#ff9f43", 0, 0, 0, "#ff9f43", 0]]
+- list Grid = [["#8b6cff", 0, 0, 0, "#8b6cff", 0, "#8b6cff", 0], [0, 0, "#8b6cff", 0, 0, 0, 0, "#8b6cff"], ["#ff9f43", 0, 0, 0, "#ff9f43", 0, 0, 0], [0, 0, "#ff9f43", 0, 0, 0, "#ff9f43", 0]] (remembered)
 - table Scales: name, notes (list)
 
   | name | notes |

@@ -584,3 +584,22 @@ test('the apps inside Site Builder’s templates are these ones: if this fails, 
   const { starterApps } = await import('../../site-builder/tools/starter-apps.mjs');
   assert.equal(readFileSync(join(ROOT, '../site-builder/src/core/starter-apps.js'), 'utf8'), starterApps());
 });
+
+test('what each template keeps between visits: comes back after a reload, and everything else starts again', () => {
+  const kept = Object.fromEntries(TEMPLATES.map((t) => [t.id, buildTemplate(t.id).variables.filter((v) => v.remember).map((v) => v.name)]).filter(([, names]) => names.length));
+  assert.deepEqual(kept, {
+    'timer-scoreboard': ['scoreA', 'scoreB', 'nameA', 'nameB'], flashcards: ['bestStreak'], budget: ['Budget', 'Expenses'], logbook: ['Entries'], checklist: ['Habits'],
+    catalogue: ['Recipes'], kanban: ['Tasks'], 'data-logger': ['Trials'], sketchbook: ['Sketches'], 'field-guide': ['Finds'], 'memory-match': ['bestMoves'], 'word-guess': ['wins'],
+    'grid-studio': ['Pixels'], 'reflex-arcade': ['highScore'], 'jam-pad': ['Grid'], 'loan-tracker': ['sessionLabel', 'amberMins', 'redMins', 'Loans', 'Faults'],
+  });
+  const disk = new Map(), store = { load: (k) => (disk.has(k) ? JSON.parse(disk.get(k)) : undefined), save: (k, v) => disk.set(k, JSON.stringify(v)) };
+  const visit = (id) => { const rt = new Runtime(buildTemplate(id), { store }); rt.start(); rt.tick(); return rt; }, one = (rt, name) => rt.instancesOf(name)[0];
+  let rt = visit('grid-studio'); rt.gridClick(one(rt, 'CanvasGrid').id, 7, 7); rt.gridClick(one(rt, 'CanvasGrid').id, 1, 1);
+  rt = visit('grid-studio'); assert.deepEqual([rt.globals.get('Pixels')[7][7], rt.globals.get('Pixels')[1][1]], ['#f43f5e', 0]);
+  rt = visit('jam-pad'); rt.gridClick(one(rt, 'SeqGrid').id, 3, 0);
+  rt = visit('jam-pad'); assert.equal(rt.globals.get('Grid')[3][0], '#ff9f43'); assert.equal(rt.globals.get('playing'), 0, 'it doesn’t start playing by itself');
+  rt = visit('timer-scoreboard'); rt.click(one(rt, 'BPlus5').id); rt.typeInto(one(rt, 'TeamBName').id, 'Blue'); rt.tick();
+  rt = visit('timer-scoreboard'); assert.equal(one(rt, 'ScoreBText').props.text, '5'); assert.equal(one(rt, 'TeamBName').props.text, 'Blue'); assert.equal(one(rt, 'LeadText').props.text, 'Blue leads!');
+  rt.click(one(rt, 'ResetScoreBtn').id); rt = visit('timer-scoreboard'); assert.equal(one(rt, 'ScoreBText').props.text, '0');
+  assert.deepEqual(rt.errors, []);
+});
