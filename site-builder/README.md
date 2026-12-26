@@ -37,7 +37,7 @@ A site can have a short list of values that every page shares, such as `expert =
 - **Make them** in Style → Whole site → **Site values**: a name, a kind (true/false, number or text), what it starts as, and **Remember between visits**. Without that tick, a value lasts until the visitor closes the tab.
 - **Show when** in a part's settings hides it until a check is true, such as `Site.expert == true`. The Outline shows the check.
 - **{Site.found}** in a part's words shows the value.
-- **In Behaviour,** *Change a site value* sets, adds or subtracts, and *Reset Site* puts them all back.
+- **In Events,** *Change a site value* sets, adds or subtracts, and *Reset Site* puts them all back.
 - **Preview** shows what they are now, with *Close tab, come back* and *Start again*.
 - Hidden isn't secret: the part is still in the page's code. With scripts off, every part shows.
 - An exported site has `js/site-values.js`, only on pages that use them. It runs in the head, so nothing hidden flashes up. Values are stored under the site's own key (`valuesKey`), so two sites at one address don't mix. A shared link keeps them only while it's open.
@@ -123,7 +123,7 @@ HTML blocks.
     src/core/structure-words.js  what that's called, and what to say where something was left open
     src/core/closing-spots.js  where a missing closing tag could go, for a student who asks: a suggestion, with its reason
     src/core/site-text.js  a site as text, how each part is written, and the reader (site-text-read.js)
-    src/core/events-text.js      a page's events as text, there and back, from Behaviour's own words
+    src/core/events-text.js      a page's events as text, there and back, from the Events tab's own words
     src/core/site-text-keep.js   the open site's text read back: parts that are still there keep their ids
     src/core/apps-text.js        the site's apps under it, in App Builder's own text
     src/ui/text-view.js    the Text tab: the whole site as text, to read, copy, change and download
@@ -161,7 +161,7 @@ The first page is home. A link is stored as the code will say it (`about-us.html
 hand has `html`, exactly as typed, and no children. A page with `menu: false` is left out
 of the navbar's menu. Uploaded pictures, sounds and embedded App Builder apps (`apps`) live in IndexedDB (`media:<id>` refs, exported to `images/` and `apps/<slug>/index.html` beside `apps/app-player.js`); an app with **Fit to what's in it** on keeps its shape as `fit` and gets its own `app-fit-<slug>` rule in `style.css`, and one without keeps `spare` for a note in its settings; sites with uploads or apps save as `.site.zip`, and sites without save as `.site.json`. Saved components (`components`) store a starter tree and a shared CSS class (`className` + theme-safe `look` options); copies share that class while their HTML stays independent. Custom HTML blocks (`type: 'html'`) hold raw HTML emitted inside `<div class="custom-html">`. Versions 1–8 still open: stars and brackets typed
 in a sentence before version 9, which brought Markdown, are kept as they were. The JSON is the
-true record: the code is made from it and never read back. Page-local Behaviour rows are optional; they store stable part keys and checked classes, not executable code or runtime state.
+true record: the code is made from it and never read back. Page-local event rows are optional; they store stable part keys and checked classes, not executable code or runtime state.
 
 ## Choices worth knowing
 
@@ -248,7 +248,7 @@ Two palettes in `src/core/looks.js` come from open-source projects, both under t
 - **Nord**, copyright (c) 2016-present Sven Greb, with its roles as set in daisyUI, copyright (c) 2020 Pouya Saadeghi
 
 ### Messages with an embedded app
-In App Builder, tick **Send messages to the web page it’s in** and list the params and their possible values. In Site Builder, add or Replace the app, then use Options → Show Behaviour. Choose an app's sent param or a class of Action buttons to start an event. Use **Send to an app** or **Match class**. Match keeps unrelated classes and removes the state class from the other targets. 
+In App Builder, tick **Send messages to the web page it’s in** and list the params and their possible values. In Site Builder, add or Replace the app, then use Options → Show Events. Choose an app's sent param or a class of Action buttons to start an event. Use **Send to an app** or **Match class**. Match keeps unrelated classes and removes the state class from the other targets. 
 A class action has a small table for the class's **starting look**, which is its own rule in Your CSS, written once when the event is saved. **Set class style** then changes one line of that rule while the page runs, through a CSS variable (`background: var(--chosen-background, gold)`), so everything with the class follows. A sent value must be one plain colour, size or number, or nothing changes. Above the events, press a class to see its CSS, the parts that have it or could get it (solid and dashed outlines) and what each event does with it. In Everything, Add class and Remove class can take several classes, and **Clear classes** takes off what the page's events add, leaving the classes given in Design.
 
 An app that sits straight on the page has a **Size on the page**: **Normal** (as wide as the text), **Wide** (past the text, up to 90rem) or **Whole page** (edge to edge, as tall as the window). **Keep in view while scrolling** holds a Normal or Wide app at the top of the window, except on a short screen. Each is plain CSS round the app, with no script. Preview's frame is as tall as the page and never scrolls, so `keepInView` in `src/ui/preview.js` moves the app instead.

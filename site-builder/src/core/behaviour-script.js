@@ -1,6 +1,6 @@
 // The exporter uses the original readable function, not the minified bundle.
 // Node tests use the same function source; the build supplies it verbatim.
-import { bindPageBehaviour } from '../behaviour-dom.js';
+import { bindPageEvents } from '../behaviour-dom.js';
 import { isMatch } from './behaviour-messages.js';
 import { resolvePageEvents } from './behaviour.js';
 export const behaviourPath = page => 'js/' + page.file.replace(/\.html$/, '') + '.js';
@@ -19,7 +19,7 @@ export function behaviourDescription(project, page) {
 }
 export function behaviourScript(project, page) {
   const rows = behaviourDescription(project, page);
-  const source = typeof __PAGE_BEHAVIOUR_SOURCE__ === 'string' ? __PAGE_BEHAVIOUR_SOURCE__ : bindPageBehaviour.toString();
-  return '// Page Behaviour. Each button runs its actions in order.\n' + source + '\n\n' +
-    'const events = ' + JSON.stringify(rows, null, 2) + ';\n\nbindPageBehaviour(document, events);\n';
+  const source = typeof __PAGE_BEHAVIOUR_SOURCE__ === 'string' ? __PAGE_BEHAVIOUR_SOURCE__ : bindPageEvents.toString();
+  return '// Page events. Each button runs its actions in order.\n' + source + '\n\n' +
+    'const events = ' + JSON.stringify(rows, null, 2) + ';\n\nbindPageEvents(document, events);\n';
 }

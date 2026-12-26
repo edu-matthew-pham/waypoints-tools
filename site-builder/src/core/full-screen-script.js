@@ -1,5 +1,5 @@
 // Full screen on an app or a Text section: which parts have it, and the script an exported site gets for it.
-// The exporter uses the original readable function, not the minified bundle, as Behaviour's does.
+// The exporter uses the original readable function, not the minified bundle, as page events' does.
 import { bindFullScreen } from '../full-screen.js';
 import { appBySlug } from './apps.js';
 import { walk } from './tree.js';

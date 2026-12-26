@@ -106,7 +106,7 @@ test('events are forgiving to read, and notes are left out with a word', () => {
 });
 test('an event that lost its part stops the text and says which page', () => {
   const p = everything(); p.pages[0].children = p.pages[0].children.filter((n) => n.props.anchor !== 'pick');
-  assert.throws(() => siteText(p), /An event on Home needs fixing in Behaviour first: a part it uses is missing/);
+  assert.throws(() => siteText(p), /An event on Home needs fixing in Events first: a part it uses is missing/);
 });
 test('a page name that looks like an event, and an event that looks like a page', () => {
   const p = newProject(), [home] = p.pages; home.children = [node('actionButton', { text: 'Turn', anchor: 'page-turner' }), node('paragraph', { classes: ['tip'], text: 'x' })];

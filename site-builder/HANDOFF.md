@@ -9,7 +9,7 @@ A tool for making small websites from parts, where the HTML and CSS are always i
 Builder's sister tool: App Builder is for input, logic and data; Site Builder is for structure, pages and design. Beginners come
 first. Later it should also suit experienced developers who want a quick prototype.
 
-- **Release:** 0.63.1 (rebuilt with App Builder 2.19.4, which keeps recorded sounds in an exported site; before it, 0.63.0, site values, which every page shares, and Show when; before it, 0.62.0, the Revision site template, and Lesson with an app as three pages; before it, 0.61.0, the Nature trail template, a three-page site with an app on one page; before it, 0.60.0, a template with an App Builder app in it; before it, 0.59.1, rebuilt with App Builder 2.19.0; 0.59.0: the AI can write page events and messages; its instructions cover every part), https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
+- **Release:** 0.64.0 (the Behaviour tab is now called Events; before it, 0.63.1, rebuilt with App Builder 2.19.4, which keeps recorded sounds in an exported site; before it, 0.63.0, site values, which every page shares, and Show when; before it, 0.62.0, the Revision site template, and Lesson with an app as three pages; before it, 0.61.0, the Nature trail template, a three-page site with an app on one page; before it, 0.60.0, a template with an App Builder app in it; before it, 0.59.1, rebuilt with App Builder 2.19.0; 0.59.0: the AI can write page events and messages; its instructions cover every part), https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
 - **How it works:** `README.md`. **What each version added:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/site-builder/`. How to write one: `roadmap/site-builder-lessons.md` there.
 
@@ -32,7 +32,7 @@ first. Later it should also suit experienced developers who want a quick prototy
 | `plans/custom-css-plan.md` | Your CSS in Layout. Everything adds page and inline styles and Why purple? in 0.49.0. See core/css-cascade.js and ui/css-why.js. Release 3 adds the optional CSS prompt and safe CSS review in Create with text / AI. |
 | `plans/events-text-plan.md` | Page events as text, and an AI that can write them. Release 1, the shared words, and release 2, the Text tab (0.58.0), are built; the words follow `../event-core/LANGUAGE.md`. Release 3 isn't approved |
 | `plans/site-values-plan.md` | Values every page shares, and Show when. Step 1 (pages) is built in 0.63.0; step 2 (apps) isn't approved |
-| `plans/events-plan.md` | Behaviour release 1: guided event editor, shared runtime, accessible disclosure, class changes and readable JS export. |
+| `plans/events-plan.md` | Page events release 1 (the tab was called Behaviour then): guided event editor, shared runtime, accessible disclosure, class changes and readable JS export. |
 | `WEBKIT-REPORT.md` (beside this file) | 0.29.0 and 0.50.0 tried in WebKit, the engine Safari uses; Escape fix in 0.50.1 |
 
 ## How it's put together
@@ -155,7 +155,7 @@ The copies in `tests/lessons/` mean the tests don't need the internet. `type-you
 **Keep the handoff true:** update this file and the plan you worked on in the same branch as the change.
 
 ## Where it's up to
-- **Behaviour (0.51.0):** Options → Show Behaviour in Layout and Everything. `core/behaviour.js` validates stable page-local keys and checked ids/classes; `core/behaviour-draft.js` prepares atomic changes; `ui/behaviour.js` edits rows; `behaviour-runtime.js` dispatches through the shared engine and `behaviour-dom.js` is the identical export binding. Existing events remain editable at lower sets. Broken rows keep their names for repair; save remains available, sharing/export is blocked. Typed HTML, shared parts and arbitrary selectors aren't targets. No page script execution in Preview. `plans/events-plan.md` has the tests and remaining limits.
+- **Events (0.51.0, called Behaviour until 0.64.0):** Options → Show Events in Layout and Everything. Files, functions, CSS classes, `data-do` names and the saved `.behaviour` setting keep the old word, so nothing people have saved changes. *Behaviours* is kept for pieces you attach to one thing, if they're built. `core/behaviour.js` validates stable page-local keys and checked ids/classes; `core/behaviour-draft.js` prepares atomic changes; `ui/behaviour.js` edits rows; `behaviour-runtime.js` dispatches through the shared engine and `behaviour-dom.js` is the identical export binding. Existing events remain editable at lower sets. Broken rows keep their names for repair; save remains available, sharing/export is blocked. Typed HTML, shared parts and arbitrary selectors aren't targets. No page script execution in Preview. `plans/events-plan.md` has the tests and remaining limits.
 - **Custom CSS in Create with text / AI (0.50.0):** `core/site-text-read.js` extracts indented CSS before parts; `core/site-text.js` writes it without changing the saved format (v14). `core/ai-prompt.js` and `core/site-app-ai.js` keep the off-prompt identical; `ui/ai-window.js` reviews the safe sources before making a site. Three fresh standalone replies are kept under `tests/evals/site-css-ai/` at the repo root. See the custom CSS plan for the checks and remaining limits.
 - **Tutorials `main`:** Lessons 1 to 4. All four open in 0.31.0 with their steps showing. **Published:** only Lesson 1, in an earlier version without its guide.
 - **Next is a full publish** of the tutorials site, with these lessons and App Builder 2.8.8. **Ask Matthew before any full publish.**
@@ -186,7 +186,7 @@ homepage once levels are in.
 **Small:** tinted sections, a `<main>` element, page description and language (always English now), page names in other alphabets, read aloud.
 
 **Large, later.** The thinking so far, so it isn't lost:
-- **Further Behaviour actions:** the first things to consider after a trial are a single page variable, has-class checks, changing text and tabs. No custom scripts or app messages in release 1.
+- **Further event actions:** the first things to consider after a trial are a single page variable, has-class checks, changing text and tabs. No custom scripts or app messages in release 1.
 - **Your own scripts** need a separate Run view with `allow-scripts` only. See Safety.
 - **Extensions** (lightbox, tabs): one plain JS file and one CSS file each, added only if used. The page must work without them. Plain scripts, not modules,
   as browsers block modules when a site is opened from a folder.

@@ -88,11 +88,11 @@ test('class looks run in the export opened from a folder, and a reload goes back
   } finally { await browser.close(); rmSync(out, { recursive: true, force: true }); }
 });
 
-test('in Behaviour: looks run, Restart goes back, and the class view outlines its parts', async () => {
+test('in Events: looks run, Restart goes back, and the class view outlines its parts', async () => {
   const browser = await launch();
   try {
     const { page, errors } = await builder(browser, fixture());
-    await page.getByRole('tab', { name: 'Behaviour' }).click();
+    await page.getByRole('tab', { name: 'Events' }).click();
     const frame = page.frameLocator('iframe[title="Preview of your page"]');
     await exercise(frame);
     await page.locator('[data-do=behaviour-restart]').click();
@@ -126,7 +126,7 @@ test('the table writes the starting look, a new one starts with more than colour
     project.pages[0].events = [];
     project.customCss = '/* mine */\np {\n  color: black;\n}\n';
     const { page, errors } = await builder(browser, project);
-    await page.getByRole('tab', { name: 'Behaviour' }).click();
+    await page.getByRole('tab', { name: 'Events' }).click();
     await page.locator('[data-do=add-event]').click();
     const box = page.locator('.behaviour-dialog');
     await box.getByLabel('Which Action button').selectOption({ label: 'Blue' });

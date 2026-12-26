@@ -1,4 +1,4 @@
-// js/site-values.js in an exported site. The exporter uses the original readable functions, not the minified bundle, as Behaviour's does.
+// js/site-values.js in an exported site. The exporter uses the original readable functions, not the minified bundle, as page events' does.
 import { bindSiteValues, startSiteValues } from '../site-values.js';
 
 // A page called Site values may already have js/site-values.js for its events

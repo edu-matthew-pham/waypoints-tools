@@ -149,6 +149,7 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - **0.50.0** Create with text / AI accepts whole-site, page and inline CSS and extra classes, with an opt-in copied prompt and Review CSS before creating the site. Works alongside Include an app; saved format unchanged. Unsafe loads block creation, syntax advice does not. New sites only.
 - **0.50.1** WebKit compatibility check: Escape leaves Preview after interacting with a sandboxed App Builder app, without changing the sandbox or exported app. Seven focused WebKit tests run alongside Chromium in CI; see `WEBKIT-REPORT.md`.
 
+- **0.64.0** The **Behaviour** tab is now called **Events**, as in App Builder: **Options → Show Events**, then **Design** and **Events**. Its messages, and the script in an exported site, say events too. Only words change: the saved format is the same, and old sites, shared links and event text open as before. *Behaviours* is kept for pieces you attach to one thing, an idea that isn't built. Rebuilt with App Builder 2.19.5.
 - **0.63.1** Rebuilt with App Builder 2.19.4: in an exported site, a sound recorded in an app (such as the Nature trail's field guide) still plays after you leave and come back. Preview still forgets what an app keeps, as its apps run apart from the browser's storage.
 - **0.62.0** A ninth template, **Revision site**: a home page, study tips, and App Builder's Flashcards on Practise. Choose a topic and its cards are dealt, each card lights up the topic it's from, and a finished topic is marked as done. **Lesson with an app** is now three pages with a navbar: Learn, Slopes around you (new pictures of a ramp, stairs and a slide, which are in the picture chooser too) and Practise, with a graph of its own. The page forgets what's done when it's reloaded or left: remembering it waits for the shared store. Rebuilt with App Builder 2.19.3.
 - **0.61.0** An eighth template, **Nature trail**: a website of three pages, with a navbar, pictures and App Builder's Field Guide on one of them. Choose a place on Explore and the guide shows what lives there; pick a find and its place lights up. It shows what a site adds around an app, where **Lesson with an app** shows only the messages. An app talks only to the page it's on. Rebuilt with App Builder 2.19.2.
@@ -185,7 +186,7 @@ The full design is the Project doc `claude/site-builder-proposal.md`. These are 
 - Detailed theme settings in their own window: text, tint, line and link colours, text size, spacing, fonts
 - A light and dark switch for the finished site's visitors, as an advanced step (it needs a second set of colours and some JS)
 - Form fields (*suggested*): dropdowns with choices, default values and optional grey hint text inside a box (note: grey hint text inside a box isn't a replacement for a label)
-- Further Behaviour actions only if the trial shows a need; extensions, typed-page accessibility tips, custom HTML, CSS and JS, design text
+- Further event actions only if the trial shows a need; extensions, typed-page accessibility tips, custom HTML, CSS and JS, design text
 
 ## To decide
 - `<main>`: pages have no `<main>` element yet. Add it when navbar and pages arrive, as something shown in the outline?
