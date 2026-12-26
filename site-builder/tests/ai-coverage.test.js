@@ -17,7 +17,7 @@ const LEFT_OUT = {
   html: 'the prompt says not to write HTML: the parts and CSS are what students learn',
   item: 'a list’s lines are only their words',
 };
-const full = buildPrompt({ includeApp: true, includeEvents: true });
+const full = buildPrompt({ includeApp: true });
 const has = (words, what) => assert.ok(full.includes(words), `${what} isn't in the AI's instructions (site-builder/src/core/ai-prompt.js): looked for ${JSON.stringify(words)}`);
 
 test('every kind of part is offered to an AI, or has a reason not to be', () => {
@@ -56,18 +56,18 @@ test('every trigger and action an event can have is in the instructions', () => 
   }
 });
 
-test('without the tick there are no events or messages, and with no app no talk of sending', () => {
-  assert.doesNotMatch(buildPrompt({ includeApp: true }), /Page events|Messages between|Action button, id/);
-  const alone = buildPrompt({ includeEvents: true });
+test('events are always offered; CSS is only for them unless it was ticked, and with no app there’s no talk of sending', () => {
+  const alone = buildPrompt();
   assert.match(alone, /Page events/);
-  assert.match(alone, /@classes:/); // events change classes, so the CSS comes with them
-  assert.doesNotMatch(alone, /Send to |sends param|Messages between|app\./);
+  assert.match(alone, /only for the classes your page events change/);
+  assert.match(alone, /@classes:/);
+  assert.doesNotMatch(alone, /@inline-css:|Send to |sends param|Messages between|app\./);
+  assert.doesNotMatch(buildPrompt({ includeCss: true }), /only for the classes/);
 });
 
 test('every example event line can be read, on a page with its app', () => {
-  const prompt = buildCombinedPrompt({ includeEvents: true }, appAi);
+  const prompt = buildCombinedPrompt({}, appAi);
   assert.doesNotMatch(prompt, /no messages between the site and the app/);
-  assert.match(buildCombinedPrompt({}, appAi), /no messages between the site and the app/);
   const rules = prompt.split('Page events (')[1].split('## An example')[0];
   const starts = [...rules.matchAll(/^ {2}- `(## [^`]+)`/gm)].map((m) => m[1]);
   const said = rules.split('- The actions:\n')[1].split('\n- "class name"')[0].split('\n').map((l) => l.replace(/^ {2}- /, '- ').replace(/ \([^()]*(\([^()]*\))?[^()]*\)$/, ''));
@@ -134,8 +134,8 @@ ${[...send, ...match].join('\n')}
   assert.equal(res.linkedProject.pages[0].events.length, 3);
 });
 
-test('the example with events reads', () => {
-  for (const options of [{ includeEvents: true }, { includeEvents: true, includeApp: true }]) {
+test('the example reads, with its event', () => {
+  for (const options of [{}, { includeCss: true }, { includeApp: true }]) {
     const read = readSiteText(buildPrompt(options).split('## An example, for the format only')[1]);
     assert.deepEqual(read.errors, []);
     assert.equal(read.project.pages[0].events.length, 1);

@@ -35,8 +35,8 @@ test('CSS errors block only unsafe or misplaced input; advice keeps draft', () =
 test('CSS prompt is optional and example reads', () => {
   assert.equal(buildPrompt(), buildPrompt({includeCss:false}));
   // Digests from 0.59.0, so a change to what people copy is always a choice: update them when the prompt is meant to change.
-  assert.equal(createHash('sha256').update(buildPrompt()).digest('hex'),'45eeba8a649cea3deda8bcb2d851193913e5b12ef723b9805262d22055ff14d6');
-  assert.equal(createHash('sha256').update(buildPrompt({includeApp:true})).digest('hex'),'06ef64496f2c76d42ed15d229f6da590983574cd8f78189c43a633840fb37063');
+  assert.equal(createHash('sha256').update(buildPrompt()).digest('hex'),'2cb8e347e7dc1be533f3c3ecf28d93123e0a76f6ba6c9983da2a1307e66c80a2');
+  assert.equal(createHash('sha256').update(buildPrompt({includeApp:true})).digest('hex'),'ae4e681d7095d6aff59f34db6f68461e1f7e2e2590643bfeb7ef505487dd60dd');
   const prompt=buildPrompt({includeCss:true}); assert.match(prompt, /@inline-css:/); assert.match(prompt, /@classes:/); assert.doesNotMatch(prompt,/Don’t write HTML, CSS or scripts|Don't write HTML, CSS or scripts/);
   const r=readSiteText(prompt.slice(prompt.indexOf('## An example'))); assert.deepEqual(r.errors,[]); assert.ok(r.project.customCss);
 });

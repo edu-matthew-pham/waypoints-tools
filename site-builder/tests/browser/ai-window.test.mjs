@@ -43,13 +43,10 @@ test('copy the prompt, paste a reply with mistakes, copy the errors, fix it, loo
   await p.click('[data-do=undo]'); assert.match(await h1(p), /Bush Club/); assert.deepEqual(p.errors, []);
 });
 
-test('Include page events: the CSS comes with it, the prompt has events, and a reply with them makes a working page', async () => {
+test('the prompt always has page events, and a reply with them makes a working page', async () => {
   const p = await start(); await fromCreate(p, 'ai');
-  const css = '[name=ai-include-css]', events = '[name=ai-include-events]';
-  await p.check(events); assert.deepEqual([await p.isChecked(css), await p.isDisabled(css)], [true, true]);
-  await p.uncheck(events); assert.deepEqual([await p.isChecked(css), await p.isDisabled(css)], [false, false]);
-  await p.check(events); await p.click('[data-do=ai-copy]');
-  const prompt = await clip(p); assert.match(prompt, /Page events \(/); assert.match(prompt, /@classes:/);
+  await p.click('[data-do=ai-copy]');
+  const prompt = await clip(p); assert.match(prompt, /Page events \(/); assert.match(prompt, /only for the classes your page events change/);
   await p.click('[data-do=ai-next]'); await p.fill(reply, `${F}text\n# Site Hi\n- event text: 3\n# Page Home\n- Action button, id more-button: More\n- Text section, id more\n  - Paragraph: Here it is.\n\n## more-button clicked\n- Toggle more\n${F}`);
   await p.click('[data-do=ai-read]'); assert.match(await p.textContent('.ai-ok'), /with 1 page and 1 event\./);
   await p.click('[data-do=ai-make]'); assert.equal(await p.isVisible('.window.ai'), false); assert.deepEqual(p.errors, []);

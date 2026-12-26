@@ -49,6 +49,7 @@ const EVENT_ACTIONS = {
   ],
   send: () => [`${line(actions.send, { target: 'planet-picker', message: 'showPlanet', value: 'button.text' })} (only with an app)`],
 };
+// Always there, like App Builder's extensions: the AI decides whether a page needs them
 function eventRules(includeApp) {
   const starts = Object.entries(conditions).filter(([id]) => includeApp || id !== 'appSends').map(([id, entry]) => {
     const [when, slots] = EVENT_STARTS[id];
@@ -56,7 +57,8 @@ function eventRules(includeApp) {
   });
   const acts = Object.entries(actions).filter(([id]) => includeApp || id !== 'send').flatMap(([id]) => EVENT_ACTIONS[id]()).map((a) => '  - ' + a);
   return `Page events (what happens on a page when something is clicked):
-- Put "- event text: ${EVENT_TEXT_NUMBER}" on the first line under # Site.
+- Add them only where they help a visitor. Plenty of sites need none.
+- With events, put "- event text: ${EVENT_TEXT_NUMBER}" on the first line under # Site.
 - After all of a page's parts, add that page's events. Each is a line starting with ## that says what starts it, then its actions as - lines:
 ${starts.join('\n')}
 - The actions:
@@ -88,23 +90,22 @@ const MESSAGE_RULES = `Messages between the page and the app:
 function addExampleEvents(example) {
   const [page] = example.pages, hero = page.children.find((n) => n.type === 'hero');
   const part = (type, props, children) => ({ id: uid(), type, props: { ...structuredClone(TYPES[type].start().props), ...props }, ...(children ? { children } : {}) });
-  const button = part('actionButton', { text: 'When we meet', anchor: 'times-button' });
+  const button = part('actionButton', { text: 'Show meeting times', anchor: 'times-button' });
   hero.children.push(button);
   const times = part('section', { anchor: 'times' }, [part('paragraph', { text: 'Thursdays at lunch, in Room 4.' })]);
   page.children.splice(page.children.indexOf(hero) + 1, 0, times);
   page.events = [{ id: uid(), else: false, conds: [{ type: 'pressed', target: button.id }], actions: [{ type: 'disclosure', target: times.id, startOpen: false }], children: [] }];
 }
 
-export function buildPrompt({ what = '', who = '', style = 'clean', colours = 'ocean', includeApp = false, includeCss = false, includeEvents = false } = {}) {
-  includeCss ||= includeEvents; // a class with no look changes nothing
-  const offered = (type) => type !== 'html' && type !== 'app' && type !== 'item' && (includeEvents || !FORMS[type].events);
+export function buildPrompt({ what = '', who = '', style = 'clean', colours = 'ocean', includeApp = false, includeCss = false } = {}) {
+  const offered = (type) => type !== 'html' && type !== 'app' && type !== 'item';
   const parts = Object.entries(FORMS).filter(([type, f]) => f.how && offered(type)).map(([, f]) => `- ${f.how}`);
   if (includeApp) parts.push('- App tool-finder: Find a tool to borrow (matches # App Tool finder; the words are its title for screen readers)');
   const inside = (type) => TYPES[type].holds.filter((t) => offered(t)).map((t) => TYPES[t].label);
   const onPage = PAGE_HOLDS.filter((t) => t !== 'navbar' && offered(t)).map((t) => TYPES[t].label);
   const look = Object.entries(OWN_LOOK).map(([said, key]) => `\`- ${said}: ${OWN_NAMES[key] ? Object.values(OWN_NAMES[key]).map(([l]) => l).join(' or ') : '#1f4e5f'}\``);
   const example = fromStarter('club');
-  if (includeEvents) addExampleEvents(example);
+  addExampleEvents(example);
   if (includeCss) {
     example.customCss = '.featured { color: purple; padding: 8px; }';
     example.pages[0].customCss = '.featured { color: green; }';
@@ -130,7 +131,7 @@ Style: ${STYLES[style].label}. Colours: ${COLOURS[colours].label}.
 - Name each page for what is actually on it, so links and the menu match.
 - Write real, specific words in Australian English unless asked for another language. Don't write "Lorem ipsum" or gaps to fill in.
 - With more than one page, add a Navbar and a Footer under # Every page. Write \`- Navbar\` (or \`- Navbar, site name first\`) with no words after it: the menu makes itself from the pages.
-- ${includeCss ? "Don't write HTML or scripts. Use the named look first, then shared CSS classes and local exceptions. CSS must not load anything from outside (no imports, URLs or external fonts)." : "Don't write HTML, CSS or scripts."}
+- ${includeCss ? "Don't write HTML or scripts. Use the named look first, then shared CSS classes and local exceptions. CSS must not load anything from outside (no imports, URLs or external fonts)." : "Don't write HTML or scripts. The named look does the styling: write CSS only for the classes your page events change."}
 
 ## The format
 - \`# Site <name>\` comes first, with \`- style:\` and \`- colours:\` under it. Styles: ${names(STYLES)}. Colours: ${names(COLOURS)}.
@@ -147,7 +148,11 @@ ${includeCss ? `Custom CSS:
 - CSS begins on the next line, two more spaces in than its setting. Keep relative indentation and use no inner code fences. Put the entire site in the one text block.
 - Prefer reusable classes. Ensure the selectors match parts in the site.
 
-` : ''}Parts:
+` : `CSS, only for the classes your page events change:
+- One \`- css:\` under # Site, after the other settings, with its rules on the lines below, two more spaces in.
+- Give a part a class with \`@classes:\` on the line under it, two spaces in, without dots or a list dash.
+
+`}Parts:
 ${parts.join('\n')}
 
 What goes where:
@@ -166,7 +171,8 @@ Pictures: use only these names, and describe what the picture shows: ${Object.en
 
 Links: a page's file is its name in small letters with dashes, so "About us" is about-us.html. The first page is always index.html. \`#prices\` goes to the part with \`id prices\` on the same page, and \`shop.html#prices\` to one on another page. Web addresses start with https:// and email with mailto:. Every link has to go to a page or id that's in the site.
 
-${includeEvents ? eventRules(includeApp) + '\n' + (includeApp ? MESSAGE_RULES : '') : ''}## An example, for the format only
+${eventRules(includeApp)}
+${includeApp ? MESSAGE_RULES : ''}## An example, for the format only
 \`\`\`text
 ${siteText(example)}\`\`\`
 `;

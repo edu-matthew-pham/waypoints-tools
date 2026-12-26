@@ -9,7 +9,6 @@
 //   says    the setting written straight after the name: Heading 2, Image river, Button to about.html
 //   extra   { what's written: [setting, value] }. The usual value of each isn't written
 //   how     one line for the prompt
-//   events  only offered when the AI is writing page events
 import { COLOURS, CORNERS, HEADINGS, STYLES } from './looks.js';
 import { TYPES } from './types.js';
 import { PICTURES, isUpload, isWebPicture, uploadFile, webPictureUrl } from './pictures.js';
@@ -32,7 +31,7 @@ export const FORMS = {
   column: { how: 'Column' },
   footer: { how: 'Footer' },
   navbar: { extra: { 'site name first': ['brand', 'yes'] }, how: 'Navbar, site name first' },
-  actionButton: { words: 'text', events: true, how: 'Action button, id menu-button: Show the menu (runs an event; a plain Button only goes to a link)' },
+  actionButton: { words: 'text', how: 'Action button, id menu-button: Show the menu (runs an event; a plain Button only goes to a link)' },
   section: { extra: { 'full screen': ['fill', 'yes'] }, how: 'Text section, or Text section, full screen (a comfortable width for reading, with things inside it; it can have an id, such as Text section, id menu; full screen adds a button that makes it fill the window)' },
   gallery: { how: 'Gallery (a grid of pictures: its Image lines go inside it)' },
   app: { words: 'title', says: 'app', extra: { wide: ['size', 'wide'], 'whole page': ['size', 'whole'], 'keep in view': ['keep', 'yes'], 'full screen': ['fill', 'yes'] } },

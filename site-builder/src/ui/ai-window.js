@@ -55,12 +55,6 @@ function build() {
   const style = choose(STYLES), colours = choose(COLOURS);
 
   const includeCss = h('input', { type: 'checkbox', name: 'ai-include-css', 'data-do': 'ai-include-css' });
-  const includeEvents = h('input', { type: 'checkbox', name: 'ai-include-events', 'data-do': 'ai-include-events' });
-  // Events change classes, so they need the CSS: ticked with them, and held there
-  includeEvents.addEventListener('change', () => {
-    if (includeEvents.checked) { includeCss.dataset.was = includeCss.checked ? 'yes' : ''; includeCss.checked = true; } else includeCss.checked = includeCss.dataset.was === 'yes';
-    includeCss.disabled = includeEvents.checked;
-  });
   const includeApp = h('input', { type: 'checkbox', name: 'ai-include-app', 'data-do': 'ai-include-app' });
   const appWhat = h('textarea', { rows: 2, placeholder: 'e.g. Search tools by name or category, and let people log a loan.' });
   const appDevice = h('select', {}, APP_DEVICES.map(([id, label]) => h('option', { value: id }, label)));
@@ -86,11 +80,11 @@ function build() {
     appOpts,
     appStatus);
 
-  const sitePrompt = () => buildPrompt({ what: what.value, who: who.value, style: style.value, colours: colours.value, includeCss: includeCss.checked, includeEvents: includeEvents.checked });
+  const sitePrompt = () => buildPrompt({ what: what.value, who: who.value, style: style.value, colours: colours.value, includeCss: includeCss.checked });
   async function getPrompt() {
     if (!includeApp.checked) return sitePrompt();
     const ai = await ensureAppAi();
-    return buildCombinedPrompt({ what: what.value, who: who.value, style: style.value, colours: colours.value, appWhat: appWhat.value, device: appDevice.value, includeCss: includeCss.checked, includeEvents: includeEvents.checked }, ai);
+    return buildCombinedPrompt({ what: what.value, who: who.value, style: style.value, colours: colours.value, appWhat: appWhat.value, device: appDevice.value, includeCss: includeCss.checked }, ai);
   }
   async function ensureAppAi() {
     if (appAiRef) return appAiRef;
@@ -129,7 +123,6 @@ function build() {
     field('ai-who', 'Who’s it for, and what should they find or do?', who),
     h('div', { class: 'ai-two' }, field('ai-style', 'Style', style), field('ai-colours', 'Colours', colours)),
     h('label', { class: 'ai-check' }, includeCss, ' ', h('span', {}, h('strong', {}, 'Include custom CSS'), ' (rules and styles for your parts)')),
-    h('label', { class: 'ai-check' }, includeEvents, ' ', h('span', {}, h('strong', {}, 'Include page events'), ' (buttons that show, hide or highlight things)')),
     h('label', { class: 'ai-check' }, includeApp, ' ', h('span', {}, h('strong', {}, 'Include an app'), ' (one interactive App Builder app inside the site)')),
     appBox,
     preview,

@@ -48,16 +48,17 @@ Parts:
 - Column
 - Footer
 - Navbar, site name first
+- Action button, id menu-button: Show the menu (runs an event; a plain Button only goes to a link)
 - Text section, or Text section, full screen (a comfortable width for reading, with things inside it; it can have an id, such as Text section, id menu; full screen adds a button that makes it fill the window)
 - Gallery (a grid of pictures: its Image lines go inside it)
 - Table (then its rows on the lines below, two spaces in, the headings first: | Day | Activity |)
 - Form: Send (the words are its button; then its boxes on the lines below, two spaces in, each like - Short text: Your name)
 
 What goes where:
-- Straight on a page: Heading, Paragraph, Image, List, Link, Button, Show more, Hero, Text section, Card row, Gallery, Table, Form, Footer and Row.
-- Card row holds only Cards. A Card holds only: Heading, Paragraph, Image, List, Link, Button, Show more.
+- Straight on a page: Heading, Paragraph, Image, List, Link, Button, Action button, Show more, Hero, Text section, Card row, Gallery, Table, Form, Footer and Row.
+- Card row holds only Cards. A Card holds only: Heading, Paragraph, Image, List, Link, Button, Action button, Show more.
 - Show more is useful for hints and FAQs. It holds only: Paragraph, Image, List, Link. Its label is plain text and required.
-- Row holds Columns or single parts, side by side. Use two or three. A Column, Hero, Text section or Footer holds: Heading, Paragraph, Image, List, Link, Button, Show more, Row.
+- Row holds Columns or single parts, side by side. Use two or three. A Column, Hero, Text section or Footer holds: Heading, Paragraph, Image, List, Link, Button, Action button, Show more, Row.
 - A Gallery holds only Images.
 - Under List, each line is only the words of one item.
 - A form's boxes are Short text, Email and Long text. It only pretends to send until someone connects it, so use one only if asked, and say so.
@@ -66,9 +67,33 @@ Pictures: use only these names, and describe what the picture shows: river (a ri
 
 Links: a page's file is its name in small letters with dashes, so "About us" is about-us.html. The first page is always index.html. `#prices` goes to the part with `id prices` on the same page, and `shop.html#prices` to one on another page. Web addresses start with https:// and email with mailto:. Every link has to go to a page or id that's in the site.
 
+Page events (what happens on a page when something is clicked):
+- Add them only where they help a visitor. Plenty of sites need none.
+- With events, put "- event text: 3" on the first line under # Site.
+- After all of a page's parts, add that page's events. Each is a line starting with ## that says what starts it, then its actions as - lines:
+  - `## menu-button clicked`: an Action button with that id
+  - `## class planet clicked`: any Action button with that class
+- The actions:
+  - Toggle menu (shows or hides the Text section or Hero with that id; add `: open = true` if it starts open. Its button must be outside it)
+  - Add class highlight to class beginner
+  - Remove class highlight from judo
+  - Toggle class highlight on class beginner
+  - Clear classes from class beginner
+  - Match class chosen to button.text: "Mars" = class about-mars, "Venus" = class about-venus (puts the class on what that value names, and takes it off the others)
+  - class chosen.background = "gold" (changes how a class looks. It can change background, background-color, color, border-color, font-size, border-radius and opacity)
+  - Match class chosen.background to button.text: "C" = "gold", "F" = "lightgreen"
+- "class name" means every part with that class. A name by itself is the part with that id. Only the CSS uses dots.
+- Text is in quotes and numbers aren't. button.text is the words on the button that was clicked.
+- One event for each button, with all its actions under it. Keep each action on one line. Actions run in order, so clear before you add.
+- Give each class an event adds a rule in the CSS under # Site, such as .highlight, or nothing will look different. Use an outline or bold as well as a colour, as some people can't see a colour change. Don't use that class to find parts: give them another one.
+- Only Action buttons are clicked. To run one event from many buttons, give them all a class.
+- Two events can't change the same class on the same part, or toggle the same section. The exception is Match: several events may match the same class if they all give exactly the same list, and have only Match, Send and look (class name.background =) lines.
+- There are no conditions, Else, variables, timers or // notes. Anything to remember, count or work out goes in an app, which this site hasn’t got.
+
 ## An example, for the format only
 ```text
 # Site Night Sky Club
+- event text: 3
 - style: Playful
 - colours: Night
 - css:
@@ -85,6 +110,9 @@ Links: a page's file is its name in small letters with dashes, so "About us" is 
       color: teal;
   - Paragraph: We learn the stars, watch the planets and share a lot of hot chocolate. No telescope needed.
   - Button to #when-and-where: When we meet
+  - Action button, id times-button: Show meeting times
+- Text section, id times
+  - Paragraph: Thursdays at lunch, in Room 4.
 - Card row
   - Card
     - Image planet: A planet with a ring
@@ -113,4 +141,7 @@ Links: a page's file is its name in small letters with dashes, so "About us" is 
       - A friend, if you like
 - Footer
   - Paragraph: New members are welcome at any meeting. Ask at the library desk if you have a question.
+
+## times-button clicked
+- Toggle times
 ```
