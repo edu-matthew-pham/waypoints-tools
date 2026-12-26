@@ -1,6 +1,6 @@
 # Page events in Site Builder
 
-> Site Builder shows or changes what's already on the page. **Since 0.63.0:** a site remembers what its pages share (`site-values-plan.md`). An app remembers what only it needs, and works things out.
+> Site Builder shows or changes what's already on the page. **Since 0.63.0:** a site remembers what its pages share (`site-values-plan.md`). An app is something you do, built from ready-made pieces and events; it remembers what only it needs, and works things out.
 
 ## Where it's up to
 

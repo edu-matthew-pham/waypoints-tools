@@ -1,14 +1,17 @@
 # Site values
 
+> **A site is something you read and move around. An app is something you do.** You build an app by plugging in ready-made pieces, such as tables, charts, sound and instruments, and writing events that bring them to life.
+>
 > A site remembers what its pages share. An app remembers what only it needs.
 
 ## Where it's up to
-**Step 1 is built in 0.63.0 and waiting for Matthew's go-ahead to merge.** Tested in Chromium. Still to try: real Safari, an iPad and a screen reader.
+**Step 1 is live in 0.63.0 (merged 27 Dec 2026).** Tested in Chromium. Still to try: real Safari, an iPad and a screen reader.
 
 **Decided (Matthew, 26 Dec 2026)**
 - The two builders can overlap here. The boundary was the cautious path until something justified it.
 - Site Builder works by itself, without App Builder.
 - It's called `Site`, as in `Site.expert`: it relates to the entire site, like Construct 3, and not to one page or screen. *Turned down:* `Store`, a Svelte word.
+- What a site and an app are, as at the top of this page (27 Dec 2026).
 - Build step 1, as in [the mock-up](site-values-mockup/index.html).
 
 Everything else is *suggested*.
