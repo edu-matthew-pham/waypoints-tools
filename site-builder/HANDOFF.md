@@ -9,7 +9,7 @@ A tool for making small websites from parts, where the HTML and CSS are always i
 Builder's sister tool: App Builder is for input, logic and data; Site Builder is for structure, pages and design. Beginners come
 first. Later it should also suit experienced developers who want a quick prototype.
 
-- **Release:** 0.59.0 (the AI can write page events and messages; its instructions cover every part), https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
+- **Release:** 0.59.1 (rebuilt with App Builder 2.19.0; 0.59.0: the AI can write page events and messages; its instructions cover every part), https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
 - **How it works:** `README.md`. **What each version added:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/site-builder/`. How to write one: `roadmap/site-builder-lessons.md` there.
 

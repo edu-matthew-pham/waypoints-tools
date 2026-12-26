@@ -365,6 +365,9 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 | BedJob is on / Cheer is playing | `BedJob.on == true` / `Cheer.playing == true` |
 | Set variable Dark to true / Add 10 to, Subtract 1 from variable Minutes | `Dark = true` / `Minutes += 10`, `Minutes -= 1` |
 | Set Msg text / Chore done / Card width, height, x, y position / Card colour / Volume value | `Msg.text = "Hi"` / `Chore.done = 1` (`+= 1`) / `Card.width = 50` / `Card.colour = "red"` / `Volume.value = 50` |
+| A check turned round (its **not** tick) | `not Used contains Word`, `not Score == 0` (one check each; no brackets) |
+| Enable / Disable SubmitBtn | `SubmitBtn.enabled = true`, `false` |
+| Reset variables / Shuffle list or table Questions | `Reset variables` / `Shuffle Questions` |
 | Set screen background / Turn BedJob on, off | `Screen.background = "white"` / `BedJob.on = true`, `false` |
 | Set Pic picture to heart / to the one in Pad.picture | `Pic.picture = Pictures.heart` / `Pic.picture = Pad.picture` |
 | Set Cheer sound to win / to the one named Choice / Set Clip video | `Cheer.sound = Sounds.win` / `Cheer.sound = Sounds[Choice]` / `Clip.link = "https://…"` |
@@ -910,6 +913,14 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.19.0 (26 Dec 2026):** four things events couldn't do, chosen for quizzes and word games.
+- **Shuffle** a list or table, `Shuffle Questions`: a new order with nothing repeated.
+- **Disable** and **Enable** a Button, Text input, Toggle, Slider or Dropdown, or a group of them, `SubmitBtn.enabled = false`. It stays on screen at half strength, and the mouse, touch and keys can't use it. Events can still change it. As with every action, under `## Answers clicked` a group means the one clicked: to turn them all off, call a function that has `Answers.enabled = false`. An object with a variable of its own called `enabled` keeps its meaning.
+- **not** turns one check round, `### not Used contains Word`: a tick in the condition's dialog. It can't go on a trigger, a loop, **Every tick** or **Trigger once while true**.
+- **Reset variables** puts every variable and list back to its starting value. Tables, remembered values, and objects' own variables stay, so a New game button doesn't wipe a high score.
+
+The words are in `../event-core/LANGUAGE.md`. Saved apps don't change, and apps that don't use these play as before. The example is `tests/fixtures/quiz.events.md`.
 
 **2.18.0 (26 Dec 2026):** the AI's instructions cover everything App Builder does. They now also say what each extension's blocks do, the values a line can use (formula functions, built-in pictures and sounds, keys, instruments), what every object can be read for, table field kinds, copies and object variables, taller screens, and Hide, `contains all` and biggest-first sorting. They're built from the tool's own lists, and `tests/ai-coverage.test.js` fails when something new is missing. Saved apps don't change.
 
