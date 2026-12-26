@@ -13,7 +13,7 @@ start:
   - title: An app is a list of events
     text: Each event says "when this happens, do that". The left side holds its conditions, the right side its actions.
   - title: Conditions decide when
-    text: A ⚡ trigger runs the moment something happens, like a click. Any other condition is a check, like "Minutes ≥ 30", and is looked at many times a second.
+    text: A ⚡ trigger runs the moment something happens, like a click. Any other condition asks if something is true right now, like "Minutes ≥ 30", and is looked at many times a second.
   - title: Actions are what happens
     text: They run top to bottom, like a recipe. A sub-event, tucked under another event, only runs when the one above it does.
 
@@ -117,7 +117,7 @@ sections:
       - type: onKeyUp
         what: Runs when a key is let go.
       - type: keyHeld
-        what: 'A check, not a trigger: true the whole time the key is held down. Good for moving something smoothly.'
+        what: 'A plain condition, not a trigger: true the whole time the key is held down. Good for moving something smoothly.'
 
   - id: screen
     title: Change what's on screen
@@ -188,7 +188,7 @@ sections:
   - id: decide
     title: Make decisions
     short: Decide
-    intro: A check is a question with a yes or no answer. An event with a check runs its actions only while the answer is yes. Put "Else" under it for when the answer is no.
+    intro: These conditions are questions with a yes or no answer. An event with one runs its actions only while the answer is yes. Put "Else" under it for when the answer is no.
     blocks:
       - type: compareVar
         what: Compares a variable with a value, such as "is Minutes at least 30?".
@@ -202,11 +202,11 @@ sections:
       - type: isOn
         what: Checks whether a toggle is switched on.
       - type: notCheck
-        what: 'not in front of a check turns it round, so the event runs when the check isn''t true. In blocks, tick Not on the condition.'
-        watch: 'It turns round only the check it''s in front of. For a comparison, the opposite sign is shorter: Minutes < 30.'
+        what: 'not in front of a condition turns it round, so the event runs when the condition isn''t true. In blocks, tick Not on the condition.'
+        watch: 'It turns round only the condition it''s in front of. For a comparison, the opposite sign is shorter: Minutes < 30.'
       - type: subEvent
-        what: 'An event inside another event (add one with ↳). It only runs when the event it sits in runs, so "when Save is clicked" plus "if Minutes ≥ 30" checks once per click.'
-        watch: 'A check on its own runs many times a second. Tuck it under a trigger when it should only happen on a click.'
+        what: 'An event inside another event (add one with ↳). It only runs when the event it sits in runs, so "when Save is clicked" plus "if Minutes ≥ 30" is looked at once per click.'
+        watch: 'A condition like this on its own is looked at many times a second. Tuck it under a trigger when it should only happen on a click.'
       - type: always
         what: 'An event with no conditions. At the top of the sheet it runs every tick; as a sub-event, every time the event above it runs.'
         watch: 'Made one by accident? Add a condition, or delete the event.'
@@ -214,11 +214,11 @@ sections:
         what: 'Runs only when the event just above it didn''t. Add it with an event''s Else button.'
         watch: 'It must sit straight under that event, at the same level, and it can''t start with a trigger.'
       - type: elseIf
-        what: 'An Else with its own check: tried only when the events above it in the chain didn''t run. Good for three or more outcomes, like Goal reached, Nearly there, Keep going.'
-        watch: 'They''re tried top to bottom and only the first that fits runs, so put the hardest check first.'
+        what: 'An Else with its own condition: tried only when the events above it in the chain didn''t run. Good for three or more outcomes, like Goal reached, Nearly there, Keep going.'
+        watch: 'They''re tried top to bottom and only the first that fits runs, so put the hardest condition first.'
       - type: triggerOnce
-        what: Add it to an event with a check so the actions happen once when the check becomes true, not over and over.
-        watch: A check alone runs many times a second. Use this for a cheer or a message that should happen once.
+        what: Add it to an event with a condition so the actions happen once when the condition becomes true, not over and over.
+        watch: A condition alone is looked at many times a second. Use this for a cheer or a message that should happen once.
 
   - id: lists
     title: Lists
@@ -245,7 +245,7 @@ sections:
       - type: listSetAll
         what: Replaces every item in the list at once, e.g. [0, 0, 4, 4] or split("a, b", ",").
       - type: listHas
-        what: A check that is true when the list has that value in it somewhere.
+        what: A condition that is true when the list has that value in it somewhere.
 
   - id: tables
     title: Tables
@@ -315,7 +315,7 @@ sections:
       - type: setSoundNamed
         what: Changes the sound to one named by a value, such as a recording or a sound picked from a list.
       - type: isPlaying
-        what: A check that is true while the sound is playing.
+        what: A condition that is true while the sound is playing.
       - type: onEnded
         what: Runs when a sound finishes playing.
       - type: setVideo

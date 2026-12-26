@@ -11,7 +11,7 @@ const one = (...parts) => new RegExp(`^${parts.join('')}$`);
 const EVENTS = [
   ['timing', /^(?:Every V seconds|After V seconds|Every tick|Once while true|For each (?:item|row) in N|Repeat V times)$/],
   ['happened', one(`(?:${KIND} )?(?:${NAME}|V) (?:sends param N|dropped on N|[a-z]+)`)],
-  ['check', one(`(?:${NAME}|V) (?:==|contains) (?:V|true)`)],
+  ['true now', one(`(?:${NAME}|V) (?:==|contains) (?:V|true)`)],
 ];
 const THING = `(?:(?:class )?${NAME}|V)`;
 const ACTIONS = [
@@ -23,7 +23,7 @@ const ACTIONS = [
   ['put', one(`(?:Add (?:row|${THING}) to|Remove ${THING} from|Toggle class N on|Clear classes from) ${THING}${PAIRS}|Remove N\\[V\\]`)],
   ['do', one(`(?:${VERBS.join('|')})(?: (?:${NOUNS.join('|')}))?(?: ${THING})?(?: (?:for|with|by|at) (?:N == V|V == V|V, V|${THING}))?${PAIRS}`)],
 ];
-// The one line allowed to be different: a check with no operator
+// The one line allowed to be different: a plain condition with no operator
 export const EXCEPTIONS = ['Key {key} held'];
 
 export function shapeOf(kind, entry) {

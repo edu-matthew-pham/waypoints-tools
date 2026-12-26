@@ -10,8 +10,8 @@ const thing = (t) => (t.kind === 'class' ? { class: t.value } : t.value);
 const target = (t) => (typeof t === 'string' ? { kind: 'part', value: t } : { kind: 'class', value: t.class });
 const given = (c) => ({ formula: c.type === 'appSends' ? `app.${c.message}` : 'button.text' });
 
-export const triggerSlots = (c) => (c.type === 'appSends' ? { event: 'sends', target: c.target, param: c.message }
-  : { event: 'clicked', target: c.type === 'pressedAny' ? { class: c.target } : c.target });
+export const triggerSlots = (c) => (c.type === 'appSends' ? { trigger: 'sends', target: c.target, param: c.message }
+  : { trigger: 'clicked', target: c.type === 'pressedAny' ? { class: c.target } : c.target });
 
 export function actionSlots(a, trigger) {
   const value = a.value === undefined ? given(trigger) : a.value;

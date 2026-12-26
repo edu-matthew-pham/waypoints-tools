@@ -139,7 +139,7 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
       type('zzzz'); const hid = fewer(rt, before); type('');
       if (!hid) continue; // not a search
       const lost = fewer(rt, before);
-      if (lost) { problems.push({ eventId: run.lastFilter(), did: `I emptied ${object} after typing in it`, message: `${lost[0]} doesn't show everything again. An empty search needs Filter ${lost[0]} by "column" contains ${object}.text, with no check for an empty box.` }); continue; }
+      if (lost) { problems.push({ eventId: run.lastFilter(), did: `I emptied ${object} after typing in it`, message: `${lost[0]} doesn't show everything again. An empty search needs Filter ${lost[0]} by "column" contains ${object}.text, with no condition for an empty box.` }); continue; }
       const rows = rt.viewItems(rt.instancesOf(hid[0])[0]), words = (isRecord(rows[0]) ? Object.values(rows[0]) : [rows[0]]).filter((w) => typeof w === 'string' && w.length > 4);
       const finds = (v) => { type(v); const n = rt.viewItems(rt.instancesOf(hid[0])[0]).length; type(''); return n; };
       const whole = words.find((w) => finds(w));

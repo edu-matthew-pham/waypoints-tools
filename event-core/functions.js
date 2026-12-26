@@ -2,7 +2,7 @@
 //
 //   project.functions = [{ id, name, params: [name], copyPicked?: true, events: [event] }]
 //
-// A function starts as a list of actions: one event with no conditions ("when called, do ..."). Its "+ Check"
+// A function starts as a list of actions: one event with no conditions ("when called, do ..."). Its "+ Condition"
 // button (asSheet: true) turns it into a small event sheet (conditions, sub-events, Else), and it stays one.
 //   project.functions[i].asSheet?: true   shown as an event sheet even while it has no conditions yet
 // It is called by the action "Call SaveEntry with text = ..." or, once it sets a return value, as a value:
@@ -102,7 +102,7 @@ export const screensCalling = (catalog, project, name) =>
   (project.screens || []).filter((s) => reachable(project, [...sharedEventsFor(catalog, project, s), ...(s.events || [])]).has(name));
 
 // Warnings for a function's events: a part that mentions an object some calling screen doesn't have.
-// There (as in Construct) a check on it is false and an action on it does nothing. Returns [{ id, message }].
+// There (as in Construct) a condition on it is false and an action on it does nothing. Returns [{ id, message }].
 export function missingObjectNotes(catalog, project, fn) {
   const { conditions: CONDITIONS, actions: ACTIONS } = catalog;
   const callers = screensCalling(catalog, project, fn.name);
@@ -114,7 +114,7 @@ export function missingObjectNotes(catalog, project, fn) {
     for (const a of ev.actions || []) itemObjects(a, ACTIONS[a.type], known, names);
     for (const n of names) {
       const lacking = callers.filter((s) => !s.objects.some((o) => o.name === n)).map((s) => s.name);
-      if (lacking.length) out.push({ id: ev.id, message: `${lacking.join(', ')} ${lacking.length === 1 ? 'has' : 'have'} no ${n} but ${lacking.length === 1 ? 'calls' : 'call'} ${fn.name}: there, a check on ${n} counts as false and an action on it does nothing.` });
+      if (lacking.length) out.push({ id: ev.id, message: `${lacking.join(', ')} ${lacking.length === 1 ? 'has' : 'have'} no ${n} but ${lacking.length === 1 ? 'calls' : 'call'} ${fn.name}: there, a condition on ${n} counts as false and an action on it does nothing.` });
     }
   }
   return out;

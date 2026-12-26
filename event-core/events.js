@@ -2,7 +2,7 @@
 //
 //   event = { id, else, or?, comment?, conds: [item], actions: [item], children: [event] }
 //   item  = { type, ...its params }            type names an entry in the tool's catalog
-//           a condition can also have not: true   it passes when the check doesn't (canBeNot)
+//           a condition can also have not: true   it passes when the condition doesn't (canBeNot)
 //
 // A catalog is what a tool passes in (README › What a tool provides):
 //   { conditions: { type: entry }, actions: { type: entry } }
@@ -13,7 +13,7 @@
 //   loop: 'each' | 'repeat'   a For each / Repeat (each: item.list ?? item.table; repeat: item.count); gives: 'row'
 //                             when its loop word is row (a table) rather than item
 //   once: true        Trigger once while true
-//   always: true      a check that always passes (Every tick)
+//   always: true      a condition that always passes (Every tick)
 // and params ([{ name, type }]) to find the objects and values an item mentions.
 //
 // Two block names belong to the engine, because functions do: CALL ('callFunction', params fn and args) and
@@ -29,17 +29,17 @@ export const entryIn = (catalog, kind, type) => (kind === 'cond' ? catalog.condi
 export const triggerIn = (catalog, ev) => (ev.conds || []).find((c) => catalog.conditions[c.type]?.trigger);
 
 // Does this event run at a moment (a trigger) or once for each stretch (Once while), and not on every tick? Only then can
-// an After go anywhere under it: under a check that's looked at every tick, a new wait would start every tick.
+// an After go anywhere under it: under a condition that's looked at every tick, a new wait would start every tick.
 export const runsOnce = (catalog, ev) => (ev.conds || []).some((c) => catalog.conditions[c.type]?.trigger || catalog.conditions[c.type]?.once);
 export const isAfter = (catalog, c) => catalog.conditions[c?.type]?.timer === 'after';
 export const NOT_ONCE = 'This would start a new wait many times a second. Put After under a ⚡ event, or under one with Trigger once while true.';
 export const EVERY_INSIDE = "Every can't go in a sub-event: each time the event above ran, it would add another that never stops. Use After, or give Every an event of its own.";
 export const WAIT_IN_FUNCTION = "A function can't wait. Put After under the event that calls it.";
 
-// Can `not` go in front of this condition? Only a check has an opposite: a trigger, a loop and Once while don't, and
+// Can `not` go in front of this condition? Only a plain condition has an opposite: a trigger, a loop and Once while don't, and
 // "not Every tick" would never run.
 export const canBeNot = (entry) => !!entry && !entry.trigger && !entry.loop && !entry.once && !entry.always;
-export const NOT_A_CHECK = "not can only go in front of a check. This isn't one: it says when or how often the event runs.";
+export const NOT_A_CHECK = "not can only go in front of a plain condition. This isn't one: it says when or how often the event runs.";
 
 // Is this event, somewhere in events, under one that runs once?
 export function underOnce(catalog, events, target, once = false) {
@@ -93,7 +93,7 @@ export function validateSheet(catalog, events, depth = 0, out = [], underTrigger
     if (onceAt >= 0 && (trigs.length || underTrigger)) out.push({ id: ev.id, message: 'Trigger once is only needed in events checked every tick. ⚡ events already run once.' });
     if (ev.or) {
       if (trigs.length) out.push({ id: ev.id, message: "An OR event can't contain a trigger (use a separate event calling a function)." });
-      if ((ev.conds || []).slice(1).some((c) => CONDITIONS[c.type]?.loop)) out.push({ id: ev.id, message: "In an OR event a loop (For each / Repeat) has to come first: its checks are the ones joined with or." });
+      if ((ev.conds || []).slice(1).some((c) => CONDITIONS[c.type]?.loop)) out.push({ id: ev.id, message: "In an OR event a loop (For each / Repeat) has to come first: its conditions are the ones joined with or." });
       if (onceAt >= 0) out.push({ id: ev.id, message: "An OR event can't contain Trigger once." });
     }
     prevOk = ev.else ? prevOk : trigs.length === 0;

@@ -33,7 +33,7 @@ test('every object, condition and action is in the reference', () => {
       assert.match(full.split('\n').find((l) => l.startsWith(`- ${c.label.toLowerCase()}: `)), new RegExp(`reads: [^)]*\\b${name}\\b`), `${c.id}.${name}`);
     }
   }
-  assert.equal(lineCount('Conditions (triggers & checks)'), Object.keys(CONDITIONS).filter(ai('cond')).length);
+  assert.equal(lineCount('Conditions (triggers, plain conditions & loops)'), Object.keys(CONDITIONS).filter(ai('cond')).length);
   assert.equal(lineCount('Actions'), Object.keys(ACTIONS).filter(ai('act')).length);
   assert.doesNotMatch(full, /\{(show|visible|op|state|dir)\}/);
 });

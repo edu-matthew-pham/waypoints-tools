@@ -153,7 +153,7 @@ test('App Builder’s examples in LANGUAGE.md read, and come back the same', () 
   const names = nameKinds(app.project, { screen: app.project.screens[0] });
   for (const [kind, line] of lines) {
     if (/^Once while | where | and /.test(line)) { // words around whole checks: a heading's, not one block's
-      const doc = readEventText(`# App A\n- variable score = 0\n- variable lives = 3\n- table Songs: title, length (number), artist\n- list Scores = []\n# Screen Home\n## ${line}\n`);
+      const doc = readEventText(`# App A\n- variable score = 0\n- variable lives = 3\n- table Songs: title, length (number), artist\n- list Scores = []\n# Screen Home\n- save: button "Save"\n\n## ${line}\n`);
       assert.deepEqual([doc.errors, doc.notes], [[], []], line);
       assert.ok(eventText(doc.project).includes(`## ${line}\n`), line);
       continue;

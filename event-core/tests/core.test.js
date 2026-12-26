@@ -245,5 +245,5 @@ test('not: a formula that fails is still an error, and a trigger can\'t have it'
   const p = project({ variables: [{ name: 'n', value: 1 }], events: [ev([{ type: 'compare', left: 'gone', op: '=', right: '1', not: true }], [{ type: 'set', var: 'n', value: '2' }])] });
   const rt = new LampRuntime(p); rt.start(); rt.tick();
   assert.deepEqual([rt.getVar('n'), rt.errors.length], [1, 1]);
-  assert.match(validateSheet(CATALOG, [ev([{ type: 'starts', not: true }])])[0].message, /not can only go in front of a check/);
+  assert.match(validateSheet(CATALOG, [ev([{ type: 'starts', not: true }])])[0].message, /not can only go in front of a plain condition/);
 });

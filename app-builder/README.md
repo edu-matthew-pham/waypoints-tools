@@ -249,7 +249,7 @@ of its own inside an `<iframe>`. The web app export (`player-shell.html`) uses t
 The **Map** tab shows every screen as a small picture, with an arrow for each **Go to screen** action, labelled with the
 conditions it sits under. Arrows can't be drawn by hand: they come only from events, so the map always matches the app.
 When several events go between the same two screens, one arrow sums them up by what starts each event, for example
-"6 ways: 4 clicks, 1 timer, 1 check" (kinds: clicks, keys, timers, on start, changes, media ends, and checks for events with
+"6 ways: 4 clicks, 1 timer, 1 condition" (kinds: clicks, keys, timers, on start, changes, media ends, and conditions for events with
 no trigger, tested every tick; a sub-event counts as its parent's trigger). The screen's card lists every event in full.
 Screens are laid out by how many steps they are from the first screen (where the app starts); screens nothing leads to sit
 in a last column. It notes screens that can't be reached, screens with no way out, and links to a deleted screen, as things
@@ -513,7 +513,7 @@ that uses an object a calling screen doesn't have.
 
 It starts as a plain list of actions. Small buttons on the function's name line open up more when a student needs it:
 
-- **+ Check**: conditions, sub-events and Otherwise inside the function (it becomes a small event sheet, and stays one).
+- **+ Condition** (called + Check until 2.19.8): conditions, sub-events and Otherwise inside the function (it becomes a small event sheet, and stays one).
 - **+ Give back a value**: adds **Set return value**, so the function can be used as a value: `Total(price, qty)`.
   Return ends the function there, as `return` does in code (2.2.0, 14 Dec 2026): nothing after it runs, not the rest
   of its event, its sub-events, the events below or the rest of a loop. Put it last when everything should run first;
@@ -935,6 +935,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
 **2.20.0 (27 Dec 2026):** **Behaviours**, ready-made abilities you attach to an object, starting with **Draggable** (from Level 3): see *Behaviours* above. It adds four blocks, `Card dragged`, `Card dropped`, `Card dropped on Bin` and `Card.Draggable.enabled = false`, and `Pointer.x` and `Pointer.y`. The blocks also work without the behaviour, so you can build your own dragging. In event text it's a line under the object: `- behaviour Draggable; dropOn: Bin; missed: "back"; lineUp: yes`. A test can say `Drag Card to Bin`.
+
+**2.19.8 (27 Dec 2026):** words only. App Builder says *condition* where it said *check*, as Construct does: in messages about event text, the Map's counts, the AI instructions, the guide, and a function's **+ Condition** button (it was **+ Check**). The terms are at the top of `event-core/LANGUAGE.md`.
 
 **2.19.7 (27 Dec 2026):** fixed: on a lesson page (`?lock=1`), **Options → Extensions** was missing, so students couldn't do the steps in four App features lessons that turn one on. It now shows at Level 4. Online data isn't offered there. Guided tutorials beside App Builder already had it.
 

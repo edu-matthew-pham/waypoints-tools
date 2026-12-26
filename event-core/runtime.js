@@ -754,7 +754,7 @@ export class EventRuntime {
     }
   }
 
-  // Does this check pass? With not, it passes when the check doesn't. A check that picks copies keeps the others instead,
+  // Does this condition pass? With not, it passes when the condition doesn't. A condition that picks copies keeps the others instead,
   // so "not Star.x == 40" is every star that isn't at 40, and it's false when all of them are (or there are none).
   passes(entry, ctx, c) {
     if (!c.not) return entry.test(this, ctx, c);
