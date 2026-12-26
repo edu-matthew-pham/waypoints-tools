@@ -19,7 +19,7 @@ Plain JavaScript modules, no DOM, no dependencies: it runs in Node (tests, proje
 | `functions.js` | functions: where one is called, whether it gives a value back, notes for objects a caller lacks |
 | `shared.js` | the All screens sheet: which shared events apply on a screen (objects matched by name) |
 | `LANGUAGE.md` | the standard: how a line is written, what it means, and forms kept for later |
-| `dictionary.js` | the shared words (`wordsFor` puts them in a tool's catalog), what each line needs, and the lists of verbs and nouns |
+| `dictionary.js` | what the parts of an event are called (`TERMS`), the shared words (`wordsFor` puts them in a tool's catalog), what each line needs, and the lists of verbs and nouns |
 | `slots.js` | a line as JSON with named slots, a check of it, and App Builder's formulas as plain values |
 | `tests/shapes.js` | which of the standard's line shapes a catalog entry is: each tool's tests run every entry through it |
 | `event-text.js` | event text's shared parts: a block as a line from its template, a line read back against the same template, an event sheet as Markdown headings |

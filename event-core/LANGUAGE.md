@@ -9,11 +9,38 @@
 | Part | What it does |
 |---|---|
 | **This page** | Says how events are written and what they mean, for people and AIs |
-| **`dictionary.js`** | The words both tools share, in code, and what each line needs. Also the lists of verbs and nouns |
+| **`dictionary.js`** | The words both tools share, in code, and what each line needs. Also the terms below, and the lists of verbs and nouns |
 | **`slots.js`** | A line as JSON with named slots, and a check that nothing is missing or extra |
-| **The tests** | Fail if a tool's shared words differ from the dictionary, if a line isn't one of the six shapes or the named exception, or if an App Builder example on this page doesn't read |
+| **The tests** | Fail if the terms here and in the dictionary differ, if a tool's shared words differ from the dictionary, if a line isn't one of the six shapes or the named exception, or if an App Builder example on this page doesn't read |
 
 **Where it's used:** App Builder's event text and blocks (from 2.16.0), the words in Site Builder's Events tab (from 0.57.0; the tab was called Behaviour until 0.64.0), and Site Builder's Text tab, which writes and reads a page's events (from 0.58.0): see `site-builder/plans/events-text-plan.md`.
+
+## What the parts are called
+**Use these words for the parts of an event,** on screen, in notes and in instructions for an AI. They follow Construct 3, and `TERMS` in `dictionary.js` has the same list.
+
+| Term | What it is |
+|---|---|
+| **Event** | Its conditions, and the actions that run when they pass. At most one condition is a trigger. An event with no conditions is written `Always` |
+| **Condition** | What has to happen, or be true, for an event to run. There are three kinds: triggers, plain conditions and loops |
+| **Trigger** | A condition for something that just happened, such as `save clicked`. It comes first, and the event runs at that moment |
+| **Plain condition** | A condition that asks if something is true right now, such as `score > 3`. With no trigger above it or in front of it, it's looked at on every tick |
+| **Loop** | A condition that runs the event once for each turn, such as `For each row in Songs` |
+| **Action** | One thing an event does, such as `Show menu` |
+| **Sub-event** | An event under another event. It's looked at only when the event above it runs, after that event's actions |
+| **Behaviour** | A ready-made ability you attach to an object, a class or a part. It can bring its own triggers for your events to use. The name is agreed, but neither tool has any yet |
+
+```text
+## save clicked          an event, and its trigger
+- count += 1             an action
+### score > 3            a sub-event, and its plain condition
+- Show menu              its action
+```
+
+- **Say "condition", not "check".** "Plain condition" is only for a rule that leaves out triggers and loops, such as where `not` can go. App Builder's messages follow this from 2.19.8.
+- **`Every 2 seconds` and `After 2 seconds` are triggers here,** as the time coming round is what happens. So neither can share an event with `save clicked`. `After` is the only trigger that can go in a sub-event.
+- **`Every tick` is a plain condition that's always true.** `Once while` isn't a condition in the text: it goes in front, and changes how the conditions run. App Builder's screen calls it `Trigger once while true`, which is Construct's name, but it isn't a trigger.
+- **App Builder's events** can have all of these except behaviours.
+- **Site Builder's events** have one trigger and one or more actions. They have no plain conditions, loops or sub-events yet. `@show when` is a condition on a part of the page, not on an event.
 
 ## How it's written
 1. `#` starts a section, such as `# App`, `# Screen`, `# Site` or `# Page`. The first line under `# App` or `# Site` is `- event text: 3`, the version of these rules. Text without it follows older rules, and still reads.
@@ -31,18 +58,18 @@
 | | Order of the pieces | Examples |
 |---|---|---|
 | **1. Something happens** | `## [kind] name trigger [param name]` | `## save clicked` · `## class letter clicked` · `## Key Space pressed` · `## piano sends param chordChosen` |
-| **2. A check** | `## value operator value` | `## score > 3` · `## Star.x == 40` · `## Scores contains 3` |
+| **2. Something is true** | `## value operator value` | `## score > 3` · `## Star.x == 40` · `## Scores contains 3` |
 | **3. Timing and loops** | One of a fixed list | `## Every 2 seconds` · `## After 2 seconds` · `## For each row in Songs` · `## Repeat 3 times` · `## Every tick` · `## Once while score >= 10` |
 | **4. Change a value** | `- [kind] name[.property] = value` (or `+=`, `-=`) | `- score += 1` · `- Star.colour = "gold"` · `- class chosen.background = "gold"` |
 | **5. A command** | `- Verb …`, in one of [five types](#the-five-types-of-command) | `- Show menu` · `- Add class highlight to class beginner` · `- Send to Roll: param pos = 5` |
 | **6. Run a function** | `- Name(name = value)` | `- ChooseChord(name = "C")` |
 
 **Events**
-- A thing **does** something (shape 1), or a value **is compared** (shape 2). A comparison needs no trigger word, as the operator says it's a check. Checks can be joined, all with `and` or all with `or`.
-- **`and` and `or` only join checks.** Words that change how the checks run go in front of them: `## Once while score >= 10 and lives > 0`. `Once while` covers every check on the line, and doesn't go with `or`.
-- **`not` goes in front of one check, and is true when that check isn't:** `## not Scores contains 3`. With `and` or `or`, each check has its own: `## not Scores contains 3 and lives > 0` turns only the first one round. It keeps the copies that don't match, so `## not Star.x == 40` picks every other star. A trigger, a loop, `Every tick` and `Once while` can't take it. For one comparison, the opposite sign is shorter: `score <= 3`, not `not score > 3`.
-- **A loop's own checks go after `where`,** as in SQL: `### For each row in Songs where row.length > 3 or row.artist == "Bach"`. It means only the rows that pass, and either `and` or `or` can join them. A loop reads best on a line of its own, under the event that starts it.
-- **`After` is the word for waiting.** Under an event, `### After 2 seconds` counts from that event, and only the lines under it wait. It goes only under something that happens once: a trigger, or `Once while`. A plain check runs on every tick, so it would start a new wait each time.
+- A thing **does** something (shape 1), or a value **is compared** (shape 2). A comparison needs no trigger word, as the operator says it's a plain condition. Plain conditions can be joined, all with `and` or all with `or`.
+- **`and` and `or` only join conditions.** A trigger can start a line joined with `and`, as in `## save clicked and score > 3`, but never one joined with `or`. Words that change how the conditions run go in front of them: `## Once while score >= 10 and lives > 0`. `Once while` covers every condition on the line, and doesn't go with `or`.
+- **`not` goes in front of one plain condition, and is true when that condition isn't:** `## not Scores contains 3`. With `and` or `or`, each condition has its own: `## not Scores contains 3 and lives > 0` turns only the first one round. It keeps the copies that don't match, so `## not Star.x == 40` picks every other star. A trigger, a loop, `Every tick` and `Once while` can't take it. For one comparison, the opposite sign is shorter: `score <= 3`, not `not score > 3`.
+- **A loop's own conditions go after `where`,** as in SQL: `### For each row in Songs where row.length > 3 or row.artist == "Bach"`. It means only the rows that pass, and either `and` or `or` can join them. A loop reads best on a line of its own, under the event that starts it.
+- **`After` is the word for waiting.** Under an event, `### After 2 seconds` counts from that event, and only the lines under it wait. It goes only under something that happens once: a trigger, or `Once while`. A plain condition is looked at on every tick, so it would start a new wait each time.
 - A part of a thing goes after a dot, so the name stays one word: `Tabs.tab changed`.
 
 **Actions**
@@ -59,7 +86,7 @@
 - **Kinds** go in front of a name when it isn't an object or part: `class`, `param`, `Key`, `Dialog`. A new kind is added here first.
 - **A value can have spaces** only inside quotes or brackets, or around an operator: `"two words"`, `score + 1`.
 
-**One named exception:** `Key Space held`, a check with no operator. It pairs with `pressed` and `released`. Nothing new copies it.
+**One named exception:** `Key Space held`, a plain condition with no operator. It pairs with `pressed` and `released`. Nothing new copies it.
 
 ### The five types of command
 Commands are the loosest shape, so they're the likeliest to drift. **Every command is one of these types, and there are no others.**
@@ -88,15 +115,15 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | | `held` | It's happening now. The one named exception |
 | **Timing and loops** | `Every` | Again and again, with this long between |
 | | `After` | One time, this long after the event it's under, or after the screen starts |
-| | `Every tick` | Each time the app checks its events |
+| | `Every tick` | Each time the app looks at its events, many times a second |
 | | `For each` | One turn for each row or item |
 | | `Repeat` | This many turns |
-| | `where` | Only the turns that pass the checks after it |
-| **How the checks run** | `Once while` | One time for each stretch that the checks after it are true. It can run again once they've stopped being true. A trigger never needs it |
-| | `not` | The one check after it, turned round: it passes when that check doesn't |
+| | `where` | Only the turns that pass the conditions after it |
+| **How the conditions run** | `Once while` | One time for each stretch that the conditions after it are true. It can run again once they've stopped being true. A trigger never needs it |
+| | `not` | The one condition after it, turned round: it passes when that condition doesn't |
 | **Choosing** | `Else` `Else if` | When the event before it didn't run |
-| | `Always` | An event with no check of its own |
-| | `and` `or` | All the checks, or any one of them |
+| | `Always` | An event with no condition of its own |
+| | `and` `or` | All the conditions, or any one of them |
 | **Command** | [The 31 verbs](#the-five-types-of-command) | What to do |
 | **What the command works on** | `note` `drum` `photo` `form` `CSV` `Excel` `backup` | Tells two commands with one verb apart, or says what's made |
 | | `variables` | All the app's variables and lists, not one of them |
@@ -129,13 +156,13 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 **So `:` describes and `=` sets.** `x: 24` is where an object starts, and `Star.x = 24` moves it while the app runs. A colon never sets anything in an event.
 
 ## The same line as JSON
-The lines in the dictionary can also be plain JSON with named slots: `event` or `action`, `target`, `param`, `value`, then that command's own settings.
+The lines in the dictionary can also be plain JSON with named slots: `trigger` or `action`, `target`, `param`, `value`, then that command's own settings.
 
 | Text | JSON |
 |---|---|
-| `## save clicked` | `{"event": "clicked", "target": "save"}` |
-| `## class letter clicked` | `{"event": "clicked", "target": {"class": "letter"}}` |
-| `## piano sends param chordChosen` | `{"event": "sends", "target": "piano", "param": "chordChosen"}` |
+| `## save clicked` | `{"trigger": "clicked", "target": "save"}` |
+| `## class letter clicked` | `{"trigger": "clicked", "target": {"class": "letter"}}` |
+| `## piano sends param chordChosen` | `{"trigger": "sends", "target": "piano", "param": "chordChosen"}` |
 | `- Send to piano: param showChord = "G"` | `{"action": "send", "target": "piano", "param": "showChord", "value": "G"}` |
 | `- Send to piano: param level = score + 1` | `{"action": "send", "target": "piano", "param": "level", "value": {"formula": "score + 1"}}` |
 | `- Add class big to class tip` | `{"action": "addClass", "classes": "big", "target": {"class": "tip"}}` |
@@ -146,14 +173,14 @@ The lines in the dictionary can also be plain JSON with named slots: `event` or 
 
 - Text is `"G"`, a number is `5`, and yes or no is `true`. Anything to work out is `{ "formula": "score + 1" }`, so it can't be mistaken for text. That includes one name, such as `button.text`.
 - A target is a name, or `{ "class": "chosen" }`.
-- `checkSlots` in `slots.js` finds a missing slot, an extra one, the wrong kind of thing, or an action that doesn't exist. **It can't check word order,** as JSON has none: the text patterns do that.
+- `checkSlots` in `slots.js` finds a missing slot, an extra one, the wrong kind of thing, or a trigger or action that doesn't exist. **It can't check word order,** as JSON has none: the text patterns do that.
 - **It isn't saved.** Each tool keeps its own saved form, so old files still open. App Builder saves a value as a formula (`"\"G\""`), and Site Builder as plain text (`G`). `valueOf` and `formulaOf` change one to the other.
 - The dictionary has only the lines both tools share, and Site Builder's own. App Builder's other blocks have typed inputs in its catalog.
 
 ## What it means
 1. Events run from top to bottom, and so do their actions.
-2. An event has at most one trigger, and it comes first.
-3. A check picks the copies that match. The event's actions use only those.
+2. An event has at most one trigger, and it comes first. For either of two triggers, write two events.
+3. A condition picks the copies that match. The event's actions use only those.
 4. `and` and `or` don't mix in one event. Use a sub-event.
 5. `Match` acts on the listed value, and turns the rest off. A value that isn't listed turns them all off.
 6. A message is one named value: text, a number, or true or false.
@@ -191,7 +218,7 @@ A site's own list of named values, shared by every page. Declared under `# Site`
 |---|---|---|
 | `- Site.expert = true` · `- Site.found += 1` · `- Site.found -= 1` | 4 | Change one, with a plain value |
 | `- Reset Site` | 5, Do | Put every site value back to its start, remembered ones too |
-| `@show when: Site.found >= 6` | A setting under a part, not an event | The part shows only while the check is true |
+| `@show when: Site.found >= 6` | A setting under a part, not an event | The part shows only while the condition is true |
 | `{Site.found}` | Values inside text | Show it in a part's words |
 
 `Site` is a built-in thing and the value is its property, as in `MIDI.drum`. When App Builder can use them, it uses these forms.
@@ -205,15 +232,16 @@ A site's own list of named values, shared by every page. Declared under `# Site`
 
 | What it has to cover | Our form | | Closest source, and why we differ |
 |---|---|---|---|
+| **Names for the parts** | event, condition, trigger, action, sub-event, behaviour | Adopted | Construct. It says "normal condition" where we say "plain condition". Two rules differ: its `Or` blocks can hold several triggers, and its `Every X seconds` isn't a trigger |
 | **Sections and lists** | `#`, `##`, `- ` | Adopted | Markdown's headings and lists, so the text also reads well as a document |
 | **Notes** | `// note` | Adopted | JavaScript, Quorum and OCR |
 | **Something happens** | `## save clicked` | Aligned | Scratch's `when this sprite clicked` and _hyperscript's `on click`. The name goes first here, and `##` stands in for "when" |
 | **A message arrives** | `## piano sends param chordChosen` | Our own | Scratch has `when I receive`, and _hyperscript `on doIt(answer)`. Ours also says who sent it |
 | **Compare** | `score == 40`, `!=`, `<`, `>=` | Adopted | JavaScript, Python and OCR. Scratch and Quorum use one `=`, which we keep for setting |
 | **Contains** | `Scores contains 3` | Adopted | Scratch's list block, without its question mark |
-| **Not** | `not Scores contains 3` | Adopted | Python's `not`, in front of the check. Construct inverts a condition, and keeps the copies that don't match, as ours does |
-| **Else, sub-events, once while, every tick** | `### Else`, `### Else if score > 1`, `## Once while score >= 10` | Adopted | Construct's event sheets, where the third is a condition of its own, `Trigger once while true`. Ours puts the check in place of `true`. Sub-events carry on with the copies their parent picked, as in Construct |
-| **Repeat and for each** | `Repeat 3 times`, `For each row in Songs` | Adopted | Quorum and _hyperscript's `repeat 3 times`, and Scratch's `for each … in …`. Its checks go after `where`, as SQL and _hyperscript filter rows |
+| **Not** | `not Scores contains 3` | Adopted | Python's `not`, in front of the condition. Construct inverts a condition, and keeps the copies that don't match, as ours does |
+| **Else, sub-events, once while, every tick** | `### Else`, `### Else if score > 1`, `## Once while score >= 10` | Adopted | Construct's event sheets, where the third is a condition of its own, `Trigger once while true`. Ours puts the condition in place of `true`. Sub-events carry on with the copies their parent picked, as in Construct |
+| **Repeat and for each** | `Repeat 3 times`, `For each row in Songs` | Adopted | Quorum and _hyperscript's `repeat 3 times`, and Scratch's `for each … in …`. Its conditions go after `where`, as SQL and _hyperscript filter rows |
 | **Timers** | `Every 2 seconds`, `After 2 seconds` | Aligned | Construct has `Every X seconds`. `After` is our own: most of the others pause with `wait`. JavaScript's `setTimeout` is the closest: it runs its steps later, and pauses nothing |
 | **Set and change a value** | `score = 5`, `score += 1` | Adopted | JavaScript and Python. Scratch says `set … to` and `change … by` |
 | **Turn a control off** | `save.enabled = false` | Aligned | Construct's Button has `Set enabled`. HTML and JavaScript say it the other way round, `disabled = true`. Ours is a property, like `Toggle.on` |
@@ -240,18 +268,18 @@ None of these is planned. It's a list to check before someone asks "can it …?"
 |---|---|---|
 | **Pause a list of actions** | Scratch's `wait … seconds`, _hyperscript's `wait 2s` | `### After 2 seconds` under the event. Only what's under it waits, and nothing pauses |
 | **Wait until something happens or finishes** | Scratch's `wait until` and `broadcast and wait`, _hyperscript's `wait for` | A separate event. `### After Songs loaded` is reserved |
-| **Repeat while, or until** | Scratch, _hyperscript, Quorum, OCR, Construct | `Repeat 3 times`, or a check that runs every tick |
+| **Repeat while, or until** | Scratch, _hyperscript, Quorum, OCR, Construct | `Repeat 3 times`, or a condition that's looked at every tick |
 | **Stop a loop early** | _hyperscript's `break`, Construct's `Stop Loop`, JavaScript, Python | Nothing |
 | **Two things touching** | Scratch's `touching` | Work it out from `x` and `y` |
-| **Turn a group of events on or off** | Construct's `Is group active` | A variable, checked in each event |
+| **Turn a group of events on or off** | Construct's `Is group active` | A variable, and a condition in each event |
 | **Limit how often an event runs** | _hyperscript's `debounced` and `throttled` | Nothing |
 | **Find things by where they are** | _hyperscript's `closest` and `next`, CSS selectors | A name or a class |
 | **Say what to do if something fails** | Python and JavaScript's `try`, Construct's `On load failed` | The tool reports the problem |
 
-**Checked on 26 Dec 2026 against:** [CommonMark](https://spec.commonmark.org/0.30/) · MDN on [property accessors](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Property_accessors) and [CSS selectors](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics/Basic_selectors) · Python on [functions and match](https://docs.python.org/3/tutorial/controlflow.html), [f-strings](https://docs.python.org/3/tutorial/inputoutput.html) and [`+=`](https://docs.python.org/3/reference/simple_stmts.html) · _hyperscript's [reference](https://hyperscript.org/reference/), [send](https://hyperscript.org/commands/send/), [toggle](https://hyperscript.org/commands/toggle/), [take](https://hyperscript.org/commands/take/), [wait](https://hyperscript.org/commands/wait/) and [on](https://hyperscript.org/features/on/) · Construct 3 on [system conditions](https://www.construct.net/en/make-games/manuals/construct-3/system-reference/system-conditions), [conditions](https://www.construct.net/en/make-games/manuals/construct-3/project-primitives/events/conditions) and [sub-events](https://www.construct.net/en/make-games/manuals/construct-3/project-primitives/events/sub-events) · Quorum on [loops](https://quorumlanguage.com/tutorials/language/repeat.html), [if](https://quorumlanguage.com/tutorials/language/if.html), [types](https://quorumlanguage.com/tutorials/language/types.html) and [comments](https://quorumlanguage.com/tutorials/language/comments.html) · Scratch's own block text, in the `scratch-blocks` 1.3.0 package · OCR's [GCSE pseudocode guide](https://sahumphreys.github.io/mkdocs-gcse/files/ocr_pseudocode.pdf) of February 2015, from a school's copy. **Not checked:** Construct's pages on how events work and on system actions wouldn't open, and OCR's newer guide wasn't found on its own site.
+**Checked on 26 Dec 2026 against:** [CommonMark](https://spec.commonmark.org/0.30/) · MDN on [property accessors](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Property_accessors) and [CSS selectors](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics/Basic_selectors) · Python on [functions and match](https://docs.python.org/3/tutorial/controlflow.html), [f-strings](https://docs.python.org/3/tutorial/inputoutput.html) and [`+=`](https://docs.python.org/3/reference/simple_stmts.html) · _hyperscript's [reference](https://hyperscript.org/reference/), [send](https://hyperscript.org/commands/send/), [toggle](https://hyperscript.org/commands/toggle/), [take](https://hyperscript.org/commands/take/), [wait](https://hyperscript.org/commands/wait/) and [on](https://hyperscript.org/features/on/) · Construct 3 on [system conditions](https://www.construct.net/en/make-games/manuals/construct-3/system-reference/system-conditions), [conditions](https://www.construct.net/en/make-games/manuals/construct-3/project-primitives/events/conditions) and [sub-events](https://www.construct.net/en/make-games/manuals/construct-3/project-primitives/events/sub-events) · Quorum on [loops](https://quorumlanguage.com/tutorials/language/repeat.html), [if](https://quorumlanguage.com/tutorials/language/if.html), [types](https://quorumlanguage.com/tutorials/language/types.html) and [comments](https://quorumlanguage.com/tutorials/language/comments.html) · Scratch's own block text, in the `scratch-blocks` 1.3.0 package · OCR's [GCSE pseudocode guide](https://sahumphreys.github.io/mkdocs-gcse/files/ocr_pseudocode.pdf) of February 2015, from a school's copy. **Checked on 27 Dec 2026, for the names of the parts:** Construct 3 on [conditions](https://www.construct.net/en/make-games/manuals/construct-3/project-primitives/events/conditions), [system conditions](https://www.construct.net/en/make-games/manuals/construct-3/system-reference/system-conditions) and [behaviours](https://www.construct.net/en/make-games/manuals/construct-3/project-primitives/objects/behaviors), and Construct 2 on [how events work](https://www.construct.net/en/construct-2/manuals/construct-2/project-primitives/events/events-work), for one trigger to an event and several in an `Or` block. **Not checked:** Construct 3's own pages on how events work and on system actions wouldn't open, and OCR's newer guide wasn't found on its own site.
 
 ## Adding something
 1. Look here and in the dictionary. If the form exists, use it.
 2. If not, look at how the sources above write it, and say in the table whether the new line is adopted, aligned or our own, and why. Then pick one of the six shapes. For a command, pick one of the five types, and use a verb from the list if one fits. Then write the new line here, with an example. Say which tools get it. A new shape or exception is a last resort. Matthew agrees the wording.
-3. If both tools will have it, add it to `dictionary.js`, and take it from there with `wordsFor`. If only one will, add it to that tool's catalog. A new verb or noun goes in the lists in `dictionary.js`. The tests check the rest.
+3. If both tools will have it, add it to `dictionary.js`, and take it from there with `wordsFor`. If only one will, add it to that tool's catalog. A new verb or noun goes in the lists in `dictionary.js`. A new name for a part goes in its `TERMS`, and in the table at the top. The tests check the rest.
 4. **Changing** a form: put the old line in the entry's `was`, so it still reads and **Fix these** rewrites it. If old text would now mean something else, it's a new version: raise `EVENT_TEXT_NUMBER` in App Builder's `core/event-text.js`.

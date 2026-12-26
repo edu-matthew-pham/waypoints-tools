@@ -1,7 +1,21 @@
 // The event language's words, for both tools. The rules, and what each form means, are in LANGUAGE.md beside this file:
 // new wording goes there first, then here, then into a tool. A tool's catalog takes the words it shares from here with
 // wordsFor(), so the two event sheets can't drift apart; tests/shapes.js checks everything else a catalog says.
-//
+
+// What the parts of an event are called, in both tools: the same table as LANGUAGE.md, What the parts are called
+export const TERMS = {
+  event: 'Its conditions, and the actions that run when they pass. At most one condition is a trigger. An event with no conditions is written `Always`',
+  condition: 'What has to happen, or be true, for an event to run. There are three kinds: triggers, plain conditions and loops',
+  trigger: 'A condition for something that just happened, such as `save clicked`. It comes first, and the event runs at that moment',
+  'plain condition': "A condition that asks if something is true right now, such as `score > 3`. With no trigger above it or in front of it, it's looked at on every tick",
+  loop: 'A condition that runs the event once for each turn, such as `For each row in Songs`',
+  action: 'One thing an event does, such as `Show menu`',
+  'sub-event': "An event under another event. It's looked at only when the event above it runs, after that event's actions",
+  behaviour: 'A ready-made ability you attach to an object, a class or a part. It can bring its own triggers for your events to use. The name is agreed, but neither tool has any yet',
+};
+
+// The lines both tools share, and Site Builder's own.
+//   trigger  true for a trigger. The rest are actions
 //   text   the line in event text
 //   label  the words on screen
 //   was    how the line used to be written: still read, with a note
@@ -9,8 +23,8 @@
 //          class), value (text, a number, true or false, or something to work out), classes, choices or yes/no.
 //          A ? at the end: it can be left out
 export const DICTIONARY = {
-  clicked: { event: true, slots: { target: 'target' }, text: '{target} clicked', label: '{target} clicked' },
-  sends: { event: true, slots: { target: 'name', param: 'name' }, text: '{target} sends param {param}', label: '{target} sends param {param}', was: ['{target} sends {param}'] },
+  clicked: { trigger: true, slots: { target: 'target' }, text: '{target} clicked', label: '{target} clicked' },
+  sends: { trigger: true, slots: { target: 'name', param: 'name' }, text: '{target} sends param {param}', label: '{target} sends param {param}', was: ['{target} sends {param}'] },
   send: { slots: { target: 'name', param: 'name', value: 'value' }, text: 'Send to {target}: param {param} = {value}', label: 'Send to {target} param {param} value {value}', was: ['Send {param} = {value} to {target}'] },
   // Only Site Builder has these today. App Builder uses the same words if it ever gets classes
   addClass: { slots: { classes: 'classes', target: 'target' }, text: 'Add class {classes} to {target}', label: 'Add class {classes} to {target}' },

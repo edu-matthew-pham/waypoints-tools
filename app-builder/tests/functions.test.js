@@ -252,7 +252,7 @@ test('functions are Level 4 (or a lesson that lists them); a new project offers 
   assert.equal(newProject().features.level, 4);
 });
 
-test('a function shows as a list until "+ Check"; it gives a value back once it has Set return value', () => {
+test('a function shows as a list until "+ Condition"; it gives a value back once it has Set return value', () => {
   const f = fn('F', [], [{ type: 'setText', target: 'Note', value: '"x"' }]);
   assert.equal(showsAsList(f), true);
   f.asSheet = true;
@@ -293,7 +293,7 @@ test('a function warns where it uses an object that a screen calling it lacks', 
   const notes = missingObjectNotes(p, saved);
   assert.equal(notes.length, 1);
   assert.equal(notes[0].id, saved.events[0].id);
-  assert.match(notes[0].message, /^Other has no Note but calls Saved: there, a check on Note counts as false/);
+  assert.match(notes[0].message, /^Other has no Note but calls Saved: there, a condition on Note counts as false/);
 });
 
 // Return ends the function, as return does in code (14 Dec 2026): nothing after it runs, not the rest of its event,

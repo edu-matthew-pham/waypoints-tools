@@ -80,6 +80,6 @@ test('several ways between two screens are summed up by what starts them', () =>
   );
   const link = screenMap(p).links.find((l) => l.from === home.id);
   assert.deepEqual(link.kinds, ['click', 'click', 'click', 'click', 'timer', 'check', 'key']);
-  assert.equal(linkSummary(link), '7 ways: 4 clicks, 1 key, 1 timer, 1 check');
+  assert.equal(linkSummary(link), '7 ways: 4 clicks, 1 key, 1 timer, 1 condition');
   assert.equal(linkSummary(screenMap(p).links.find((l) => l.from === add.id)), 'SaveButton is clicked');
 });
