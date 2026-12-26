@@ -9,7 +9,7 @@ so the tool can grow with older students and bigger projects (25 Nov 2026).
 **Where it's up to:** Draggable is built: see `README.md` › Behaviours. Nothing else is agreed.
 
 - **Agreed:** they're called behaviours. When one adds something new an object can do, it gets basic blocks too. In anything students read, clear comes before short: a shortcut comes after the thing it's short for, and can be opened up.
-- **To settle with the second one** (*suggested*): what happens when two behaviours want to control the same thing, such as where a card is; and Construct's longer form, `Card.Draggable.x`, if two ever need the same word. Settings are already kept under each behaviour's own name, so neither would break an app.
+- **To settle with the second one** (*suggested*): what happens when two behaviours want to control the same thing, such as where a card is. Their words can't clash, as each one's values are under its own name (`Card.Draggable.enabled`), and an event can switch one off while the other works.
 
 ## 1. Components (the "Add an object" picker)
 

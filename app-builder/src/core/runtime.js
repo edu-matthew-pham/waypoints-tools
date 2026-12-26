@@ -13,7 +13,7 @@ import { isRef, isDataUrl, withRange } from './media.js';
 import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
 import { CATALOG, OBJECT_KINDS } from './catalog.js';
 import { isContainerKind, storedProp, tabNames } from './components.js';
-import { behaviourOf, behaviourProps } from './behaviours.js';
+import { behaviourOf, behaviourNames } from './behaviours.js';
 import { isOnline, isConnected, readFormLink } from './online-source.js';
 
 export const triggerOf = (ev) => triggerIn(CATALOG, ev);
@@ -180,7 +180,7 @@ export class Runtime extends EventRuntime {
       return p === 'clickedIndex' ? ctx.clicked.index : ctx.clicked.item;
     }
     if (!inst) throw new ExprError(`There's no ${o} to read "${p}" from`);
-    if (!(p in inst.vars) && behaviourProps(this.objects.get(inst.object)?.def).includes(p)) return inst.props[p] !== false;
+    if (!(p in inst.vars) && behaviourNames(this.objects.get(inst.object)?.def).includes(p)) return { enabled: inst.props[`${p}.enabled`] !== false };
     if (p === 'enabled' && !(p in inst.vars) && OBJECT_KINDS[inst.kind]?.exposes?.includes(p)) return !inst.props.disabled;
     p = storedProp(kind, p); // Card.width is kept as w, Title.colour as color
     if (p in inst.vars) return inst.vars[p];
@@ -207,10 +207,10 @@ export class Runtime extends EventRuntime {
     this.dragHeard ||= this.#hearsDrag();
     return this.dragHeard.has(inst.object) ? 'tell' : null;
   }
-  dragRule(inst) { return inst.props.draggable === false ? null : behaviourOf(this.objects.get(inst.object)?.def, 'draggable'); }
+  dragRule(inst) { return inst.props['Draggable.enabled'] === false ? null : behaviourOf(this.objects.get(inst.object)?.def, 'draggable'); }
   setDraggable(inst, on) {
     if (!behaviourOf(this.objects.get(inst.object)?.def, 'draggable')) throw new ExprError(`${inst.object} doesn't have the Draggable behaviour. Add it in the Design tab.`);
-    this.setProp(inst, 'draggable', on);
+    this.setProp(inst, 'Draggable.enabled', on);
   }
   // the objects with a "dragged" or "dropped" event; a group stands for its members
   #hearsDrag() {

@@ -284,6 +284,7 @@ A behaviour is a ready-made ability you attach to an object, as in Construct 3. 
 
 - **The behaviour moves things. Your events say what a drop means:** `## Card dropped on Bin`, then `### Card.group == Bin.group`. Only the two that met are picked.
 - **What it lands on.** A Container or Tabs takes it inside, and a row or column lines it up. On anything else it sits on top. Nothing goes inside itself, and the middle of the thing decides where it lands.
+- **Switch it off and on** for one copy: `Card.Draggable.enabled = false`. The behaviour and its settings stay attached. Each behaviour's values are under its own name, as in Construct, so two can't clash.
 - **Without dragging:** tap it, then tap where it goes. Or press Tab to reach it, Enter to pick it up, Tab to choose a place, Enter to drop and Escape to put it back. Arrow keys move it when it can go anywhere. A screen reader hears each step.
 - **Without the behaviour,** `Card dragged` runs while it's held, so `- Card.x = Pointer.x` moves it yourself. That way has no tapping or keyboard.
 
@@ -933,7 +934,7 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
-**2.20.0 (27 Dec 2026):** **Behaviours**, ready-made abilities you attach to an object, starting with **Draggable** (from Level 3): see *Behaviours* above. It adds four blocks, `Card dragged`, `Card dropped`, `Card dropped on Bin` and `Card.draggable = false`, and `Pointer.x` and `Pointer.y`. The blocks also work without the behaviour, so you can build your own dragging. In event text it's a line under the object: `- behaviour Draggable; dropOn: Bin; missed: "back"; lineUp: yes`. A test can say `Drag Card to Bin`.
+**2.20.0 (27 Dec 2026):** **Behaviours**, ready-made abilities you attach to an object, starting with **Draggable** (from Level 3): see *Behaviours* above. It adds four blocks, `Card dragged`, `Card dropped`, `Card dropped on Bin` and `Card.Draggable.enabled = false`, and `Pointer.x` and `Pointer.y`. The blocks also work without the behaviour, so you can build your own dragging. In event text it's a line under the object: `- behaviour Draggable; dropOn: Bin; missed: "back"; lineUp: yes`. A test can say `Drag Card to Bin`.
 
 **2.19.5 (27 Dec 2026):** words only. Site Builder's Behaviour tab is now called Events, so the AI instructions for web page messages say *Site Builder’s Events tab*, and the app spec's heading is *Screens, Components & Events (Event Text)*.
 

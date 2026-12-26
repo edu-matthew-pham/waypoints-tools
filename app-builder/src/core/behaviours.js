@@ -9,7 +9,8 @@
 //                type 'choice': one of options [[value, words]]
 //                type 'yesno':  true or false
 //              when(b): is this setting any use, with the others as they are?
-//   property   the property that turns it off and on for one copy, for formulas and events (Card.draggable)
+//   gives      its values, for formulas and events, under its own name so no two behaviours can clash (Card.Draggable.enabled).
+//              Every behaviour has enabled: false turns it off for one copy, and leaves it attached
 //   blocks     the conditions and actions it adds (catalog.js); reads: the names formulas can read with it
 //   help       what the person using the app does, with and without a mouse
 //
@@ -29,7 +30,7 @@ export const BEHAVIOURS = {
         options: [['back', 'Goes back to where it was'], ['stay', 'Stays where it’s dropped']], when: (b) => !!b.dropOn },
       { name: 'lineUp', label: 'Line up neatly where it lands', type: 'yesno', default: true, when: (b) => !!b.dropOn },
     ],
-    property: 'draggable',
+    gives: ['enabled'],
     blocks: { cond: ['onDragged', 'onDropped', 'onDroppedOn'], act: ['setDraggable'] },
     reads: ['Pointer.x', 'Pointer.y'],
     help: 'People can drag it, or tap it and then tap where it goes. With a keyboard: Tab to it, Enter to pick it up, Tab to a place, Enter to drop, Escape to put it back.',
@@ -39,8 +40,9 @@ export const BEHAVIOUR_LIST = Object.values(BEHAVIOURS);
 
 export const behaviourOf = (obj, id) => (obj?.behaviours || []).find((b) => b.id === id) || null;
 export const behavioursFor = (kind) => BEHAVIOUR_LIST.filter((b) => b.suits.includes(kind));
-// the properties an object's behaviours give it (Card.draggable)
-export const behaviourProps = (obj) => (obj?.behaviours || []).map((b) => BEHAVIOURS[b.id]?.property).filter(Boolean);
+// the names an object's behaviours put after its own (Card.Draggable), and what each has after that: { Draggable: ['enabled'] }
+export const behaviourNames = (obj) => (obj?.behaviours || []).map((b) => BEHAVIOURS[b.id]?.name).filter(Boolean);
+export const BEHAVIOUR_VALUES = Object.fromEntries(BEHAVIOUR_LIST.map((b) => [b.name, b.gives]));
 
 export const newBehaviour = (id) => ({ id, ...Object.fromEntries(BEHAVIOURS[id].settings.map((s) => [s.name, s.default])) });
 

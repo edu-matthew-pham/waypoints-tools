@@ -28,7 +28,7 @@
 
 ### Card.group == Bin.group
 - Card.text = "✓ {Card.text}"
-- Card.draggable = false
+- Card.Draggable.enabled = false
 - score += 1
 - Message.text = "Yes! {score} of 6 sorted."
 

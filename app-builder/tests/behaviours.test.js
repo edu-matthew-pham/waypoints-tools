@@ -24,7 +24,7 @@ const at = (i) => [i.props.x, i.props.y];
 test('every behaviour is complete, and the AI hears of all of it', () => {
   const ai = buildSyntaxReference({});
   for (const b of BEHAVIOUR_LIST) {
-    for (const k of ['name', 'hint', 'help', 'property']) assert.ok(b[k], `${b.id}.${k}`);
+    for (const k of ['name', 'hint', 'help']) assert.ok(b[k], `${b.id}.${k}`);
     for (const kind of b.suits) assert.ok(COMPONENTS[kind], kind);
     for (const id of b.blocks.cond) assert.ok(CONDITIONS[id], id);
     for (const id of b.blocks.act) assert.ok(ACTIONS[id], id);
@@ -118,13 +118,18 @@ test('the basic blocks work without the behaviour: the events do the moving', ()
   assert.equal(rt.dragMode(rt.instancesOf('Bin')[0]), null);
 });
 
-test('Card.draggable reads and turns off one copy; an app with its own variable of that name is left alone', () => {
-  const rt = run(app('- Card: box; x: 0; y: 0\n  - behaviour Draggable\n  - copy\n- Go: button "Go"', '## Card clicked\n- Card.draggable = false\n- log = "{Card.draggable}"'));
+test('Card.Draggable.enabled switches one copy off and on, reads, and leaves the behaviour attached', () => {
+  const rt = run(app('- Card: box; x: 0; y: 0\n  - behaviour Draggable\n  - copy\n- Go: button "Go"', '## Card clicked\n- Card.Draggable.enabled = false\n- log = "{Card.Draggable.enabled}"'));
   const [a, b] = rt.instancesOf('Card');
   rt.click(b.id);
   assert.deepEqual([rt.dragMode(a), rt.dragMode(b), rt.globals.get('log')], ['move', null, 'false']);
-  const own = app('- Card: box; x: 0; y: 0\n  - variable draggable = 1', '## Card clicked\n- Card.draggable = false');
-  assert.equal(own.screens[0].events[0].actions[0].type, 'setInst');
+  rt.setDraggable(b, true);
+  assert.equal(rt.dragMode(b), 'move');
+  const slip = (v) => readEventText(`# App A\n# Screen Home\n- Card: box\n  - behaviour Draggable\n- T: text "x"\n\n## Card clicked\n- T.text = ${v}\n`).errors.map((e) => e.message)[0];
+  assert.equal(slip('Card.Draggable.enabled'), undefined);
+  assert.match(slip('Card.Draggable.speed'), /Card\.Draggable has no "speed"\. It has: enabled/);
+  assert.match(slip('Card.Draggable'), /is a behaviour: use one of its values, like Card\.Draggable\.enabled/);
+  assert.match(slip('Card.draggable'), /Use Card\.Draggable, not Card\.draggable/);
 });
 
 test('a screen change or a destroyed card in the middle of a drag breaks nothing', () => {
@@ -146,7 +151,7 @@ test('text: written and read back the same, and slips say what to write', () => 
   assert.match(card('Draggable; dropOn: Bin; missed: "away"')[0], /missed is "back" or "stay"/);
   assert.match(card('Draggable; lineUp: maybe')[0], /yes or no/);
   assert.match(slip('- S: slider\n  - behaviour Draggable')[0], /Slider can't have Draggable/);
-  assert.match(slip('- Card: box\n\n## Card clicked\n- Card.draggable = false')[0], /Card doesn't have the behaviour Draggable\. Under it, write: - behaviour Draggable/);
+  assert.match(slip('- Card: box\n\n## Card clicked\n- Card.Draggable.enabled = false')[0], /Card doesn't have the behaviour Draggable\. Under it, write: - behaviour Draggable/);
 });
 
 test('a project from a file: unknown behaviours and settings are dropped', () => {
@@ -185,11 +190,9 @@ test('checking an app drags its cards, and a test can say Drag', () => {
   assert.equal(r.pass, true, JSON.stringify(r));
 });
 
-// The short form (Card.draggable) only works while no two behaviours, and no object, share a word. If two must, this is
-// where to add Construct's longer form (Card.Draggable.speed).
-test('each behaviour has its own id and property, and no object already uses the word', () => {
-  for (const [id, b] of Object.entries(BEHAVIOURS)) assert.equal(b.id, id);
-  const words = BEHAVIOUR_LIST.map((b) => b.property);
+test('each behaviour has its own id and name, can be switched off, and no object already uses its name', () => {
+  for (const [id, b] of Object.entries(BEHAVIOURS)) { assert.equal(b.id, id); assert.ok(b.gives.includes('enabled')); }
+  const words = BEHAVIOUR_LIST.map((b) => b.name);
   assert.equal(new Set(words).size, words.length);
   for (const c of Object.values(COMPONENTS)) for (const w of words) assert.ok(!(w in { ...c.props, ...c.extra, ...READABLE_PROPS[c.id] }) && !c.exposes?.includes(w), `${c.id}.${w}`);
 });

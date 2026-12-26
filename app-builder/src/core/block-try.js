@@ -141,7 +141,7 @@ const RECIPES = {
   setSize: { objs: ['Card'] },
   setOn: { objs: ['BedJob'], hint: 'Run it, switch it on, then press Try it.' },
   setEnabled: { objs: ['SaveButton'], hint: 'Run it, press Try it, then try to click Save.', watch: '"Save is on: {SaveButton.enabled}"' },
-  setDraggable: { objs: ['Card'], hint: 'Run it and drag the box. Press Try it, then try to drag it again.', draggable: '', watch: '"Can be dragged: {Card.draggable}"' },
+  setDraggable: { objs: ['Card'], hint: 'Run it and drag the box. Press Try it, then try to drag it again.', draggable: '', watch: '"Can be dragged: {Card.Draggable.enabled}"' },
   setSlider: { objs: ['Volume'], use: (i) => ({ ...i, value: '90' }), watch: '"Volume: {Volume.value}"' },
   highlightGridCell: { objs: ['NoteGrid'], vars: ['Notes'], hint: 'Run it and press Try it. Watch the D cell.' },
   setGridRows: { objs: ['NoteGrid'], vars: ['Notes'], hint: 'Run it and press Try it to change the Grid’s labels.' },

@@ -6,7 +6,7 @@ import { NOUNS, VERBS } from '../dictionary.js';
 const HOLE = { expr: 'V', picture: 'V', sound: 'V', value: 'V', key: 'N', operator: '==', filterOp: '==', onoff: 'true', enable: 'true', posSize: 'width', showhide: 'Show', sortdir: ': order = V', fields: 'a = V', args: 'a = V', choices: 'V = N' };
 const filled = (entry) => entry.text.replace(/\{(\w+)\}/g, (m, name) => { const p = entry.params.find((x) => x.name === name); return (p && HOLE[p.type]) || 'N'; });
 
-const KIND = '(?:class|Key|Dialog)', NAME = '[A-Za-z]\\w*(?:\\[V\\])*(?:\\.\\w+)?', PAIRS = '(?:: \\w+ = (?:V|true)(?:, \\w+ = (?:V|true))*)?';
+const KIND = '(?:class|Key|Dialog)', NAME = '[A-Za-z]\\w*(?:\\[V\\])*(?:\\.\\w+){0,2}', PAIRS = '(?:: \\w+ = (?:V|true)(?:, \\w+ = (?:V|true))*)?';
 const one = (...parts) => new RegExp(`^${parts.join('')}$`);
 const EVENTS = [
   ['timing', /^(?:Every V seconds|After V seconds|Every tick|Once while true|For each (?:item|row) in N|Repeat V times)$/],

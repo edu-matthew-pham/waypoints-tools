@@ -319,8 +319,7 @@ function matchPlain(kind, line, names) {
     for (const pieces of fits(t.parts, text, (type, piece) => shape(t.entry.params.find((p) => p.name === type)?.type, piece, t.old && !t.was, t.was))) {
       const item = { type: t.type };
       let problem = null, nameProblems = 0, oldOp = false;
-      const own = { setEnabled: 'enabled', setDraggable: 'draggable' }[t.type];
-      if (own && names.objects.get(pieces.target)?.vars?.includes(own)) continue; // an app's own variable with that name
+      if (t.type === 'setEnabled' && names.objects.get(pieces.target)?.vars?.includes('enabled')) continue; // an older app's own variable called enabled
       for (const prm of byNeed(t.entry.params)) {
         const r = readPiece(prm, pieces[prm.name] ?? '', item, names, { old: t.old });
         if (r.error) { problem ||= r.error; if (r.name) nameProblems++; else nameProblems += 10; continue; }

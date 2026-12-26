@@ -517,9 +517,9 @@ export const ACTIONS = {
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.setProp(inst, 'disabled', p.enabled === 'disable')),
   },
   setDraggable: {
-    category: 'Object', label: '{enabled} dragging {target}', text: '{target}.draggable = {enabled}',
+    category: 'Object', label: '{enabled} dragging {target}', text: '{target}.Draggable.enabled = {enabled}',
     params: [{ name: 'enabled', type: 'enable' }, obj({ kinds: DRAG_KINDS, behaviour: 'draggable' })],
-    help: 'Disable stops people dragging it. It stays where it is and looks the same. Enable lets them again.',
+    help: 'Disable switches its Draggable behaviour off: it stays where it is, looks the same, and can’t be dragged. Enable switches it on again.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.setDraggable(inst, p.enabled !== 'disable')),
   },
   createCopy: {

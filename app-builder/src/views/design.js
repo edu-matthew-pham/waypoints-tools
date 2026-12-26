@@ -157,7 +157,7 @@ export function initDesign(root) {
       const cur = v.name in inst.vars ? inst.vars[v.name] : v.value;
       return h('div', { class: 'var' },
         renamingIvar === obj.name + '.' + v.name
-          ? renameInput({ value: v.name, label: 'Variable name', notify: hooks.notify, taken: [...obj.instanceVars.map((x) => x.name), 'text', 'x', 'y', 'w', 'h', 'visible', ...(OBJECT_KINDS[obj.kind]?.exposes || []), ...(obj.behaviours || []).map((b) => BEHAVIOURS[b.id].property)],
+          ? renameInput({ value: v.name, label: 'Variable name', notify: hooks.notify, taken: [...obj.instanceVars.map((x) => x.name), 'text', 'x', 'y', 'w', 'h', 'visible', ...(OBJECT_KINDS[obj.kind]?.exposes || []), ...(obj.behaviours || []).map((b) => BEHAVIOURS[b.id].name)],
             onDone: () => { renamingIvar = null; renderProps(); },
             onSave: (nv) => { renameInstVar(screen(), obj.name, v.name, nv, S.project); renamingIvar = null; hooks.commit(); } })
           : h('button', { class: 'vname link-name', type: 'button', title: 'Click to rename (events are updated too)', onclick: () => { renamingIvar = obj.name + '.' + v.name; renderProps(); } }, v.name),

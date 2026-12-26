@@ -378,7 +378,7 @@ function colourBox(input) {
 // "Find expressions": everything you can use in a value, with a plain description and an example. Click to insert.
 export function openExpressionBrowser(sheet, insert) {
   const sc = sheet._scope;
-  const PROP_HELP = { text: 'its text', value: 'its number', on: 'true if switched on', min: 'its smallest value', max: 'its largest value', visible: 'true if showing', enabled: 'false if an event turned it off', draggable: 'true if people can drag it', x: 'distance from the left', y: 'distance from the top', width: 'its width', height: 'its height' };
+  const PROP_HELP = { text: 'its text', value: 'its number', on: 'true if switched on', min: 'its smallest value', max: 'its largest value', visible: 'true if showing', enabled: 'false if an event turned it off', x: 'distance from the left', y: 'distance from the top', width: 'its width', height: 'its height' };
   const params = [...(sheet._exprScope.params || [])];
   // the app's own functions that give a value back (Set return value)
   const ownFns = (sc.functions || []).filter((f) => f.gives);
@@ -392,7 +392,8 @@ export function openExpressionBrowser(sheet, insert) {
     ])],
     ['Inside loops', [{ code: 'item', desc: 'the item this time round (For each item in a list)' }, { code: 'row', desc: 'the row this time round (For each row in a table): row.title' }, { code: 'index', desc: 'its position, or which time round in Repeat (0, 1, 2 ...)' }]],
     ...sc.objects.map((o) => [o.name + ' (' + kindLabel(o, COMPONENTS[o.kind]?.label || o.kind) + ')', [
-      ...['text', ...(COMPONENTS[o.kind]?.exposes || []), ...(o.behaviours || []).map((id) => BEHAVIOURS[id].property)].filter((p, i, a) => a.indexOf(p) === i).map((p) => ({ code: `${o.name}.${p}`, desc: PROP_HELP[p] })),
+      ...['text', ...(COMPONENTS[o.kind]?.exposes || [])].filter((p, i, a) => a.indexOf(p) === i).map((p) => ({ code: `${o.name}.${p}`, desc: PROP_HELP[p] })),
+      ...(o.behaviours || []).flatMap((id) => BEHAVIOURS[id].gives.map((g) => ({ code: `${o.name}.${BEHAVIOURS[id].name}.${g}`, desc: g === 'enabled' ? 'false if an event switched the behaviour off' : 'from its behaviour' }))),
       ...(o.kind === 'list' || o.kind === 'table' ? [
         { code: `${o.name}.clickedItem`, desc: `the ${o.kind === 'table' ? 'row' : 'item'} clicked (in "An item in ${o.name} is clicked")` },
         { code: `${o.name}.clickedIndex`, desc: 'its position (the first is 0)' },

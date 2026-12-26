@@ -14,7 +14,7 @@
 import { givesValue } from './functions.js';
 import { SIZES, fitOf } from '../../../shared/app-size.js';
 import { OBJECT_KINDS } from './catalog.js';
-import { behaviourOf, behaviourProps, cleanBehaviours } from './behaviours.js';
+import { BEHAVIOUR_VALUES, behaviourOf, behaviourNames, cleanBehaviours } from './behaviours.js';
 import { readableProps, storedProp, isContainerKind, tabNames } from './components.js';
 import { countFromZero, POSITIONS_FROM } from './count-from-0.js';
 import { imageNames, soundNames } from './assets.js';
@@ -394,7 +394,7 @@ export function exprScopeFor(project, screen, fn) {
     for (const name of readableProps(o.kind)) if (!(name in vals) && storedProp(o.kind, name) in vals) vals[name] = vals[storedProp(o.kind, name)]; // Card.width, Title.colour
     if (k.exposes?.includes('playing')) vals.playing = false;
     if (k.exposes?.includes('enabled')) vals.enabled = true;
-    for (const p of behaviourProps(o)) vals[p] = true;
+    for (const n of behaviourNames(o)) vals[n] = { enabled: true };
     for (const iv of o.instanceVars) vals[iv.name] = i.vars && iv.name in i.vars ? i.vars[iv.name] : iv.value;
     return [o.name, vals];
   }));
@@ -403,7 +403,7 @@ export function exprScopeFor(project, screen, fn) {
     if (present.length && objStarts[present[0].name]) objStarts[g.name] = { ...objStarts[present[0].name] };
     const props = new Set([...PROP_NAMES, ...vars]);
     if (present.length) {
-      for (const p of behaviourProps(present[0])) if (present.every((o) => behaviourProps(o).includes(p))) props.add(p);
+      for (const p of behaviourNames(present[0])) if (present.every((o) => behaviourNames(o).includes(p))) props.add(p);
       const firstReadable = [...readableProps(present[0].kind), ...(OBJECT_KINDS[present[0].kind]?.exposes || [])];
       for (const p of firstReadable) {
         if (present.every((o) => readableProps(o.kind).includes(p) || (OBJECT_KINDS[o.kind]?.exposes || []).includes(p))) props.add(p);
@@ -423,9 +423,10 @@ export function exprScopeFor(project, screen, fn) {
     pictures: imageNames(project),
     sounds: soundNames(project),
     functions: new Map((project.functions || []).map((f) => [f.name, f.params])),
+    inside: BEHAVIOUR_VALUES, // what comes after a behaviour's name: Card.Draggable.enabled
     // an Embed's values are the names it sends (Sim.period)
     objects: new Map([
-      ...(screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...readableProps(o.kind), ...(OBJECT_KINDS[o.kind]?.exposes || []), ...behaviourProps(o), ...o.instanceVars.map((v) => v.name),
+      ...(screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...readableProps(o.kind), ...(OBJECT_KINDS[o.kind]?.exposes || []), ...behaviourNames(o), ...o.instanceVars.map((v) => v.name),
         ...(o.kind === 'embed' ? messageNames(o.instances[0]?.sends) : [])])]),
       ...groupEntries,
       ...(hasExtension(project, 'midi') ? [['MIDI', new Set(['note', 'velocity', 'channel', 'cc', 'value', 'device', 'input'])]] : []),

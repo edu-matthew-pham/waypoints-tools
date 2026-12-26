@@ -48,7 +48,7 @@
 
 **Actions**
 - **`enabled` is whether someone can use a control:** `- save.enabled = false` turns it off, and `true` turns it back on. It stays on the screen, faded. Events can still change it, and it can be read, as in `save.enabled == true`.
-- **`draggable` is whether someone can drag a thing** that has the Draggable behaviour: `- Card.draggable = false` stops them.
+- **A behaviour's values go under its own name:** `- Card.Draggable.enabled = false` switches Draggable off for that copy. It stays attached, and `true` switches it back on. Every behaviour has `enabled`.
 - **`Sort Scores` puts a list in order,** numbers by size and text A to Z. `Sort Songs by length` does the same for a table's rows. The order is optional: `: order = "down"` is biggest first, or Z to A.
 - **`Shuffle Scores` puts a list or a table's rows in a new random order.** Nothing is added, lost or repeated.
 - **`Reset variables` puts every variable and list back to how it started.** Tables stay, as they hold records people added. So does anything remembered between visits, such as a best score, and each copy's own variables.
@@ -138,7 +138,8 @@ A behaviour is a ready-made ability. It's one line under the object, written the
   - behaviour Draggable; dropOn: Bin; missed: "back"; lineUp: yes
 ```
 
-- **It describes, so it uses `:`.** Events use `=` to turn it off and on for one copy: `Card.draggable = false`.
+- **It describes, so it uses `:`.** Events use `=` to switch it off and on for one copy: `Card.Draggable.enabled = false`.
+- **Its values sit under its name,** so two behaviours can use the same word: thing, behaviour, value.
 - **All its settings are written,** so nobody has to know what's usual to read it. One that has no use is left out: with `dropOn: anywhere`, nothing can miss.
 - **Only the behaviours App Builder has** can be written. A name, setting or object that doesn't exist is an error that says what there is.
 - What each one does, its settings and its blocks are in one place, `app-builder/src/core/behaviours.js`.
@@ -232,7 +233,7 @@ A site's own list of named values, shared by every page. Declared under `# Site`
 | **Timers** | `Every 2 seconds`, `After 2 seconds` | Aligned | Construct has `Every X seconds`. `After` is our own: most of the others pause with `wait`. JavaScript's `setTimeout` is the closest: it runs its steps later, and pauses nothing |
 | **Set and change a value** | `score = 5`, `score += 1` | Adopted | JavaScript and Python. Scratch says `set … to` and `change … by` |
 | **Drag and drop** | `Card dropped on Bin` | Aligned | HTML's `dragstart`, `drag` and `drop` events. Construct's Drag & Drop behaviour has `On drop`, and leaves you to work out what it landed on. Ours says it |
-| **An ability you attach** | `behaviour Draggable; dropOn: Bin` | Aligned | Construct's behaviours, which are added in its editor and not written as text |
+| **An ability you attach** | `behaviour Draggable; dropOn: Bin` | Aligned | Construct's behaviours, which are added in its editor and not written as text. `Card.Draggable.enabled` puts the behaviour's name in the middle, as Construct's `Sprite.Bullet.Speed` does |
 | **Turn a control off** | `save.enabled = false` | Aligned | Construct's Button has `Set enabled`. HTML and JavaScript say it the other way round, `disabled = true`. Ours is a property, like `Toggle.on` |
 | **Shuffle** | `Shuffle Scores` | Aligned | Python's `random.shuffle(scores)`, which also changes the list itself. Verb first here, as with every command |
 | **Start the variables again** | `Reset variables` | Aligned | Construct's `Reset global variables`. Ours leaves tables and remembered values alone, so a New game button can't wipe someone's records |
