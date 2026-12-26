@@ -100,14 +100,35 @@ h4 { font-size: 13px; margin: 18px 0 6px; }
 .w.choice { cursor: pointer; }
 .w.chosen { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
 .w.chosen::after { content: '✓'; position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font: 700 13px/20px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff; pointer-events: none; }
+/* a Button that's one of a set to choose from: an outline, so it doesn't look like a Button that does something */
+.stage { --opt: #fff; --opt-ink: #1d2433; --opt-line: #c3cbdb; --opt-on: #e8eefd; --opt-mark: #2450c8; }
+.stage[data-theme="dark"] { --opt: #222636; --opt-ink: #f1f5f9; --opt-line: #56607f; --opt-on: #2f3365; --opt-mark: #a5b4fc; }
+.stage[data-theme="warm"] { --opt: #fffcf7; --opt-ink: #2b2118; --opt-line: #cdb596; --opt-on: #fbe7d9; --opt-mark: #a84a1c; }
+.stage[data-theme="contrast"] { --opt: #000; --opt-ink: #fff; --opt-line: #fff; --opt-on: #333000; --opt-mark: #ffeb3b; }
+.stage .w.w-button.option > button { background: var(--opt); color: var(--opt-ink); border: 2px solid var(--opt-line); box-shadow: none; }
+.stage .w.w-button.option.chosen > button { background: var(--opt-on); border-color: var(--opt-mark); }
+.w.w-button.option.chosen { outline: none; }
+.w.option.chosen::after { background: var(--opt-mark); color: var(--opt); box-shadow: none; }
+.w.option.chosen.wide::after { top: 50%; right: 14px; margin-top: -10px; }
 .touch-arrows { display: none; position: sticky; bottom: 0; height: 0; z-index: 30; }
 @media (pointer: coarse) { .touch-arrows:not([hidden]) { display: block; } .touch-arrows:not([hidden]) ~ .kb-hint { display: none; } }
-.touch-arrows button { position: absolute; bottom: 12px; width: 56px; height: 56px; border: 2px solid #fff; border-radius: 50%; background: rgba(28, 35, 51, .72); color: #fff; font: 20px/1 system-ui, sans-serif; font-variant-emoji: text; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.touch-arrows { --size: 52px; --edge: 14px; filter: drop-shadow(0 2px 5px rgba(20, 30, 60, .3)); }
+.touch-arrows button { position: absolute; bottom: var(--edge); left: var(--edge); width: var(--size); height: var(--size); padding: 0; border: 0; border-radius: 0; background: #2b3448; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.touch-arrows button::before { content: ''; position: absolute; inset: 18px 17px; background: #fff; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .touch-arrows button.on { background: var(--accent); }
-.touch-arrows .arrow-left { left: 12px; }
-.touch-arrows .arrow-right { left: 76px; }
-.touch-arrows .arrow-up { right: 12px; bottom: 76px; }
-.touch-arrows .arrow-down { right: 12px; }
+.touch-arrows .arrow-left { border-radius: 14px 0 0 14px; }
+.touch-arrows .arrow-left::before { transform: rotate(-90deg); }
+.touch-arrows .arrow-right { left: calc(var(--edge) + var(--size)); border-radius: 0 14px 14px 0; }
+.touch-arrows .arrow-right::before { transform: rotate(90deg); }
+.touch-arrows .arrow-up { bottom: calc(var(--edge) + var(--size)); border-radius: 14px 14px 0 0; }
+.touch-arrows .arrow-down { border-radius: 0 0 14px 14px; }
+.touch-arrows .arrow-down::before { transform: rotate(180deg); }
+/* every way: a cross, as on a game controller */
+.touch-arrows.cross::before { content: ''; position: absolute; left: calc(var(--edge) + var(--size)); bottom: calc(var(--edge) + var(--size)); width: var(--size); height: var(--size); background: #2b3448; }
+.touch-arrows.cross .arrow-left { bottom: calc(var(--edge) + var(--size)); }
+.touch-arrows.cross .arrow-right { left: calc(var(--edge) + 2 * var(--size)); bottom: calc(var(--edge) + var(--size)); }
+.touch-arrows.cross .arrow-up { left: calc(var(--edge) + var(--size)); bottom: calc(var(--edge) + 2 * var(--size)); }
+.touch-arrows.cross .arrow-down { left: calc(var(--edge) + var(--size)); }
 .w.off { opacity: .5; cursor: not-allowed; }
 .w.off button, .w.off input, .w.off select { opacity: 1; cursor: not-allowed; }
 .w.off label { cursor: not-allowed; }

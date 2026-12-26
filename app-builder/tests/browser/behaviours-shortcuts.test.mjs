@@ -9,6 +9,7 @@ import { readEventText } from '../../src/core/event-text-read.js';
 test.after(close);
 const made = (text) => { const r = readEventText(text); assert.deepEqual(r.errors, []); return r.project; };
 const QUIZ = made(readFileSync(new URL('../fixtures/behaviours-quiz.md', import.meta.url), 'utf8'));
+const ROOM = made(readFileSync(new URL('../fixtures/behaviours-room.md', import.meta.url), 'utf8'));
 const small = (objects, events = '') => made(`# App A\n- size: phone\n# Screen Home\n${objects}\n\n${events}\n`);
 
 async function running(project, opts) {
@@ -18,7 +19,7 @@ async function running(project, opts) {
   await p.click("[data-ab='tab:run']");
   await p.waitForSelector('.view-run .stage .w');
   const stage = p.locator('.view-run .stage'), thing = (name, n = 0) => stage.locator(`[data-ab='widget:${name}']`).nth(n);
-  const at = (name) => thing(name).evaluate((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]);
+  const at = (name, n = 0) => thing(name, n).evaluate((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]);
   return { p, stage, thing, at, says: async (n) => { await p.waitForTimeout(80); return thing(n).textContent(); }, // the next frame draws it
     done: async () => { assert.deepEqual(p.errors, []); await p.context().close(); } };
 }
@@ -37,6 +38,14 @@ test('the quiz: choose, change your mind, check, and the next question starts cl
   await r.done();
 });
 
+test('buttons to choose from look different from a button that does something, in Design and in Run', async () => {
+  const r = await running(QUIZ), colour = (view, name, n = 0) => r.p.locator(`${view} [data-ab='widget:${name}'] button`).nth(n).evaluate((b) => getComputedStyle(b).backgroundColor);
+  const seen = async (view) => { const [one, two, check] = [await colour(view, 'Answer'), await colour(view, 'Answer', 1), await colour(view, 'Check')]; assert.equal(one, two); assert.notEqual(one, check); };
+  await seen('.view-run');
+  await r.p.click("[data-ab='tab:design']"); await seen('.view-design');
+  await r.done();
+});
+
 test('keyboard: a box or picture that can be chosen is a stop for Tab, and Enter or Space chooses it once', async () => {
   const r = await running(small('- Pic: image; x: 40; y: 40; width: 80; height: 80; picture: Pictures.star\n  - behaviour OneChosen\n  - copy; x: 160; y: 40\n- Count: text "0"; x: 40; y: 200', '## Pic clicked\n- Count.text = "{Count.text}1"'));
   await r.stage.focus(); await r.p.keyboard.press('Tab');
@@ -47,35 +56,48 @@ test('keyboard: a box or picture that can be chosen is a stop for Tab, and Enter
   await r.done();
 });
 
-test('the arrow keys move it, it stays in its box, and there are no arrows to press with a mouse', async () => {
-  const r = await running(QUIZ);
-  await r.thing('Play').click(); await r.thing('Player').waitFor();
+test('the arrow keys move the chosen one, it stays in its box, and there are no arrows to press with a mouse', async () => {
+  const r = await running(ROOM);
+  await r.thing('Desk').waitFor();
   assert.equal(await r.p.locator('.view-run .touch-arrows').isVisible(), false);
   assert.equal(await r.p.locator('.view-run .kb-hint').evaluate((e) => e.hidden), false);
-  await r.stage.focus();
-  const [x] = await r.at('Player');
-  await r.p.keyboard.down('ArrowRight'); await r.p.waitForTimeout(300); await r.p.keyboard.up('ArrowRight');
-  const [now] = await r.at('Player'); assert.ok(now > x + 30 && now < x + 140, `${x} ${now}`);
-  await r.p.waitForTimeout(150); assert.equal((await r.at('Player'))[0], now);
-  await r.p.keyboard.down('a'); await r.p.keyboard.down('ArrowDown'); await r.p.waitForTimeout(3200); await r.p.keyboard.up('a'); await r.p.keyboard.up('ArrowDown');
-  assert.deepEqual(await r.at('Player'), [24, 452]);
+  await r.thing('Desk', 1).click();
+  const first = await r.at('Desk'), [x] = await r.at('Desk', 1);
+  await r.p.keyboard.down('ArrowLeft'); await r.p.waitForTimeout(400); await r.p.keyboard.up('ArrowLeft');
+  const [now] = await r.at('Desk', 1); assert.ok(now < x - 20 && now > x - 110, `${x} ${now}`);
+  await r.p.waitForTimeout(150); assert.equal((await r.at('Desk', 1))[0], now);
+  await r.p.keyboard.down('d'); await r.p.keyboard.down('ArrowDown'); await r.p.waitForTimeout(4600); await r.p.keyboard.up('d'); await r.p.keyboard.up('ArrowDown');
+  assert.deepEqual(await r.at('Desk', 1), [256, 408]);
+  assert.deepEqual(await r.at('Desk'), first);
+  await r.thing('Reset').click(); await r.p.waitForTimeout(80); assert.deepEqual(await r.at('Desk', 1), [236, 130]);
   await r.done();
 });
 
-test('a finger: hold an arrow to move, two at once, and it stops when the finger lifts', async () => {
-  const r = await running(QUIZ, { view: [390, 780], touch: true });
-  await r.thing('Play').tap();
-  const pad = r.p.locator('.view-run .touch-arrows'), mid = async (w) => { const b = await pad.locator(`[data-ab='arrow:${w}']`).boundingBox(); assert.ok(b.width >= 44 && b.height >= 44); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+test('a finger: hold an arrow to move, slide to the next, two at once, and it stops when the finger lifts', async () => {
+  const r = await running(ROOM, { view: [390, 780], touch: true });
+  await r.thing('Desk', 2).tap();
+  const at = () => r.at('Desk', 2);
+  const pad = r.p.locator('.view-run .touch-arrows'), box = (w) => pad.locator(`[data-ab='arrow:${w}']`).boundingBox();
+  const mid = async (w) => { const b = await box(w); assert.ok(b.width >= 44 && b.height >= 44); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
   await pad.locator('button').first().scrollIntoViewIfNeeded();
   assert.equal(await pad.locator('button').count(), 4);
   assert.equal(await r.p.locator('.view-run .kb-hint').isVisible(), false);
+  const right = { ...await mid('right'), id: 1 }, up = { ...await mid('up'), id: 2 }, left = await mid('left'), down = await mid('down');
+  assert.ok(up.x === down.x && left.y === right.y && left.x < up.x && up.x < right.x && up.y < left.y && left.y < down.y); // a cross
   const cdp = await r.p.context().newCDPSession(r.p), touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
-  const [x, y] = await r.at('Player'), right = { ...await mid('right'), id: 1 }, up = { ...await mid('up'), id: 2 };
-  await touch('touchStart', [right]); await touch('touchStart', [right, up]); await r.p.waitForTimeout(300); await touch('touchEnd', []);
-  const [x2, y2] = await r.at('Player'); assert.ok(x2 > x + 20 && y2 < y - 20, `${[x, y]} ${[x2, y2]}`);
-  await r.p.waitForTimeout(200); assert.deepEqual(await r.at('Player'), [x2, y2]);
+  const [x, y] = await at();
+  await touch('touchStart', [right]); await touch('touchStart', [right, up]); await r.p.waitForTimeout(400); await touch('touchEnd', []);
+  const [x2, y2] = await at(); assert.ok(x2 > x + 15 && y2 < y - 15, `${[x, y]} ${[x2, y2]}`);
+  await r.p.waitForTimeout(200); assert.deepEqual(await at(), [x2, y2]);
+  const lit = async () => { await r.p.waitForTimeout(60); return pad.locator('button.on').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label'))); };
+  await touch('touchStart', [right]); assert.deepEqual(await lit(), ['Right']);
+  await touch('touchMove', [{ x: right.x, y: up.y, id: 1 }]); assert.deepEqual((await lit()).sort(), ['Right', 'Up']);
+  await touch('touchMove', [{ x: up.x, y: up.y, id: 1 }]); assert.deepEqual(await lit(), ['Up']);
+  await touch('touchMove', [{ x: up.x, y: right.y, id: 1 }]); assert.deepEqual(await lit(), []);
+  await touch('touchEnd', []);
+  const [x3] = await at();
   await pad.locator("[data-ab='arrow:left']").evaluate((b) => b.click()); await r.p.waitForTimeout(300); // a switch or a screen reader
-  assert.ok((await r.at('Player'))[0] < x2);
+  assert.ok((await at())[0] < x3);
   await r.done();
 });
 

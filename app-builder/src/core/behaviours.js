@@ -69,11 +69,11 @@ export const BEHAVIOURS = {
     starts: () => ({ chosen: false }),
     blocks: { cond: ['isChosen'], act: ['setChosen', 'setOneChosen'] },
     reads: [],
-    help: 'The chosen one gets an outline and a tick. With a keyboard: Tab to one, then Enter.',
-    forAi: 'It marks the chosen one itself. For quiz answers use one object with a copy for each answer. To check it: `### Card.OneChosen.chosen == true`, which picks the chosen one, then `#### Card.text == Answer`. Before the next question: `Card.OneChosen.chosen = false`. Separate objects need a group, with among naming it on every one.',
+    help: 'The chosen one gets an outline and a tick. Buttons are drawn as choices, so they look different from a button that does something. With a keyboard: Tab to one, then Enter.',
+    forAi: 'It marks the chosen one itself, and draws a Button as a choice. For quiz answers use one object with a copy for each answer. To check it: `### Card.OneChosen.chosen == true`, which picks the chosen one, then `#### Card.text == Answer`. Before the next question: `Card.OneChosen.chosen = false`. Separate objects need a group, with among naming it on every one.',
   },
   movesWithKeys: {
-    id: 'movesWithKeys', name: 'MovesWithKeys', title: 'Moves with keys', hint: 'The arrow keys move it, like the player in a game.',
+    id: 'movesWithKeys', name: 'MovesWithKeys', title: 'Moves with keys', hint: 'The arrow keys move it, such as a table on a room plan.',
     suits: DRAG_KINDS,
     settings: [
       { name: 'keys', label: 'Keys', type: 'choice', default: 'both', options: [['both', 'Arrows, or W A S D'], ['arrows', 'Arrows'], ['wasd', 'W A S D']] },
@@ -85,8 +85,8 @@ export const BEHAVIOURS = {
     uses: () => true,
     blocks: { cond: [], act: ['setMovesWithKeys'] },
     reads: [],
-    help: 'Hold a key down to move it. It can leave the screen unless you add Stays inside. On a phone, the arrows cover the bottom corners.',
-    forAi: 'It moves the object itself, and shows arrows on a touch screen, so don’t also write Key held events. Not for an object in a row or column container. Add StaysInside as well to keep it on the screen.',
+    help: 'Hold a key down to move it. It can leave the screen unless you add Stays inside. On a phone, the arrows cover the bottom left corner.',
+    forAi: 'It moves the object itself, and shows arrows on a touch screen, so don’t also write Key held events. Not for an object in a row or column container. On a phone, leave the bottom left 190 by 190 pixels free for the arrows. When there are several to move, use OneChosen too: switch it off for every copy in a function, then on for the chosen one. Add StaysInside as well to keep it on the screen.',
   },
   staysInside: {
     id: 'staysInside', name: 'StaysInside', title: 'Stays inside', hint: 'It can’t go past the edges of the screen, or of a box you choose.',

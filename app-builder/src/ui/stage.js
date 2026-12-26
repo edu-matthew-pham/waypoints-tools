@@ -183,7 +183,7 @@ export class Stage {
         const w = e.target.closest?.('.w');
         if (typing(e.target)) { if (e.key === 'Enter' && w) this.on.submit?.(w.dataset.id); return; }
         this.on.key?.(e.key, true);
-        if (e.target === this.el && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault(); // don't scroll the page
+        if ((e.target === this.el || e.target.classList.contains('choice')) && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault(); // don't scroll the page
       });
       this.el.addEventListener('keyup', (e) => { if (!typing(e.target)) this.on.key?.(e.key, false); });
       this.el.addEventListener('focusin', () => this.el.classList.add('kb-focus'));
@@ -240,6 +240,7 @@ export class Stage {
       if (it.name) n.wrap.dataset.ab = 'widget:' + it.name;
       const p = it.props;
       n.wrap.classList.toggle('hidden', p.visible === false);
+      n.wrap.classList.toggle('option', !!it.option); // it has One chosen
       n.wrap.classList.toggle('noplayer', it.kind === 'sound' && p.player === false); // plays from events, takes no space
       n.wrap.classList.toggle('nobox', it.kind === 'embed' && p.showBox === false); // headless Embed: runs in background, takes no space
       const writeProps = it.kind === 'tabs' ? { ...p, _hasChildren: hasChild.has(it.id) } : p;

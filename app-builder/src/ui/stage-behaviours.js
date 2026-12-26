@@ -4,7 +4,7 @@
 //   arrows        { across, upDown, keys: 'arrows' | 'wasd' }: the ones to show, or null
 import { h } from './dom.js';
 
-const PAD = [['across', 'left', '◀', 'Left', 'ArrowLeft', 'a'], ['across', 'right', '▶', 'Right', 'ArrowRight', 'd'], ['upDown', 'up', '▲', 'Up', 'ArrowUp', 'w'], ['upDown', 'down', '▼', 'Down', 'ArrowDown', 's']];
+const PAD = [['across', 'left', 'Left', 'ArrowLeft', 'a'], ['across', 'right', 'Right', 'ArrowRight', 'd'], ['upDown', 'up', 'Up', 'ArrowUp', 'w'], ['upDown', 'down', 'Down', 'ArrowDown', 's']];
 const NUDGE = 150; // milliseconds a press with no finger (a switch or a screen reader) counts as held
 
 export function wireBehaviours(stage, spoken) {
@@ -13,24 +13,48 @@ export function wireBehaviours(stage, spoken) {
   const pad = h('div', { class: 'touch-arrows', role: 'group', 'aria-label': 'Move', hidden: true });
   stage.inner.after(pad);
 
-  // A real key press, so events that listen for that key hear it too
-  function arrow([, place, sign, label, key, letter]) {
-    const name = shown.keys === 'wasd' ? letter : key;
-    let down = false;
-    const set = (now) => { if (now === down) return; down = now; b.classList.toggle('on', now); on.key?.(name, now); };
-    const b = h('button', { type: 'button', class: 'arrow-' + place, 'aria-label': label, 'data-ab': 'arrow:' + place }, sign);
-    b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); set(true); });
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, () => set(false));
+  // One pad, as on a game controller: a thumb can slide from one arrow to the next, and between two for a diagonal.
+  // Each arrow is a real key press, so events that listen for that key hear it too.
+  const CENTRE = 12, SLANT = 0.42; // how near the middle counts as no arrow, and how far off straight is a diagonal
+  const fingers = new Map(); // pointer id -> the arrows under it
+  let buttons = {}, down = new Set();
+  function press() {
+    const now = new Set([...fingers.values()].flat());
+    for (const [, place, , key, letter] of PAD) {
+      if (now.has(place) === down.has(place)) continue;
+      buttons[place]?.classList.toggle('on', now.has(place));
+      on.key?.(shown.keys === 'wasd' ? letter : key, now.has(place));
+    }
+    down = now;
+  }
+  function under(e) {
+    const mids = Object.values(buttons).map((b) => b.getBoundingClientRect()).map((r) => [r.left + r.width / 2, r.top + r.height / 2]);
+    const [x, y] = [0, 1].map((i) => (i ? e.clientY : e.clientX) - mids.reduce((sum, m) => sum + m[i], 0) / mids.length);
+    const dx = shown.across ? x : 0, dy = shown.upDown ? y : 0;
+    if (Math.hypot(dx, dy) < CENTRE) return [];
+    return [Math.abs(dx) > Math.abs(dy) * SLANT && (dx < 0 ? 'left' : 'right'), Math.abs(dy) > Math.abs(dx) * SLANT && (dy < 0 ? 'up' : 'down')].filter(Boolean);
+  }
+  const put = (id, places) => { if (places) fingers.set(id, places); else fingers.delete(id); press(); };
+  function arrow([, place, label]) {
+    const b = h('button', { type: 'button', class: 'arrow-' + place, 'aria-label': label, 'data-ab': 'arrow:' + place });
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); put(e.pointerId, [place]); });
+    b.addEventListener('pointermove', (e) => { if (fingers.has(e.pointerId)) put(e.pointerId, under(e)); });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, (e) => { if (fingers.has(e.pointerId)) put(e.pointerId, null); });
     b.addEventListener('contextmenu', (e) => e.preventDefault()); // a long press isn't a menu
-    b.addEventListener('click', (e) => { if (e.detail === 0) { set(true); setTimeout(() => set(false), NUDGE); } });
+    b.addEventListener('click', (e) => { if (e.detail === 0) { put(place, [place]); setTimeout(() => { if (fingers.has(place)) put(place, null); }, NUDGE); } });
     return b;
   }
   function arrows(want) {
     if (JSON.stringify(want) === JSON.stringify(shown)) return;
     if (shown) on.keysReset?.(); // one that's under a finger goes away
+    fingers.clear(); down = new Set();
     shown = want;
     pad.hidden = !want;
-    pad.replaceChildren(...(want ? PAD.filter(([way]) => want[way]).map(arrow) : []));
+    const ways = PAD.filter(([way]) => want?.[way]);
+    pad.classList.toggle('cross', ways.length === 4);
+    pad.classList.toggle('tall', !!want && !want.across);
+    buttons = Object.fromEntries(ways.map((way) => [way[1], arrow(way)]));
+    pad.replaceChildren(...Object.values(buttons));
   }
 
   // A Box, Text or Image that can be chosen is a button to the keyboard and a screen reader. A real Button is one already
@@ -42,10 +66,11 @@ export function wireBehaviours(stage, spoken) {
   });
   function drawn() {
     for (const [id, n] of stage.nodes) {
-      const { chosen, drag, name } = stage.items.get(id) || {}, can = chosen !== undefined, w = n.wrap;
+      const { chosen, drag, name, props } = stage.items.get(id) || {}, can = chosen !== undefined, w = n.wrap;
       if (!can && !n.choice) continue;
       n.choice = can;
       w.classList.toggle('chosen', !!chosen);
+      w.classList.toggle('wide', can && props.w >= 160); // room for the tick beside the words
       if (drag === 'move') continue; // dragging has its own way to pick it up with a key
       const button = n.inner.matches('button') ? n.inner : w;
       w.classList.toggle('choice', can && button === w);
