@@ -8,15 +8,19 @@ export default {
 - style: Clean
 - colours: Forest
 - css:
+  /* The places go down the left, with the field guide beside all of them */
+  .trail { grid-auto-flow: row; grid-template-columns: 1fr 1fr; align-items: start; }
+  .trail > button { justify-self: start; }
+  .guide { grid-column: 2; grid-row: 1 / span 4; }
   .place { padding: 0.75rem 1.25rem 1.25rem; border: 2px solid var(--line); border-radius: var(--radius); }
   .place::before { content: "✓ This find lives here"; font-weight: 700; visibility: hidden; }
   .chosen { border-color: #1b6b3a; background: #e8f6ec; }
   .chosen::before { visibility: visible; }
   /* On a phone the places sit in one line, so the field guide is in view when you choose one */
   @media (max-width: 34rem) {
-    .places { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
-    .places > * { margin: 0; }
-    .places > button { grid-column: 1 / -1; }
+    .trail { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+    .trail > button { grid-column: 1 / -1; justify-self: stretch; margin: 0; }
+    .guide { grid-column: 1 / -1; grid-row: auto; }
     .place { padding: 0.5rem; }
     .place::before { content: "✓ Here"; }
     .place h2 { margin: 0 0 0.5rem; font-size: 1rem; }
@@ -62,28 +66,25 @@ export default {
 - Heading 1: Explore the trail
 - Paragraph: Choose a place to see what lives there. Or tap a find in the field guide, and its place lights up.
 - Row
+  @classes: trail
   - Column
-    @classes: places
-    - Row
-      - Column
-        @classes: place creek chosen
-        - Heading 2: Creek
-        - Paragraph: Slow, shallow water with reeds along the edge.
-        - Action button, id show-creek: Show the creek
-    - Row
-      - Column
-        @classes: place gully
-        - Heading 2: Fern gully
-        - Paragraph: Deep shade and damp ground. Look down as well as up.
-        - Action button, id show-gully: Show the gully
-    - Row
-      - Column
-        @classes: place lookout
-        - Heading 2: Lookout
-        - Paragraph: Open and windy, with thin soil and plenty of sun.
-        - Action button, id show-lookout: Show the lookout
-    - Action button, id show-all: Show every find
+    @classes: place creek chosen
+    - Heading 2: Creek
+    - Paragraph: Slow, shallow water with reeds along the edge.
+    - Action button, id show-creek: Show the creek
   - Column
+    @classes: place gully
+    - Heading 2: Fern gully
+    - Paragraph: Deep shade and damp ground. Look down as well as up.
+    - Action button, id show-gully: Show the gully
+  - Column
+    @classes: place lookout
+    - Heading 2: Lookout
+    - Paragraph: Open and windy, with thin soil and plenty of sun.
+    - Action button, id show-lookout: Show the lookout
+  - Action button, id show-all: Show every find
+  - Column
+    @classes: guide
     - App field-guide: Field guide
 
 ## show-creek clicked
