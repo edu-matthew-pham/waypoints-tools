@@ -212,7 +212,8 @@ function renderTop() {
     const reportItems = reportProblem ? [menuItem({ 'data-ab': 'report-problem', onclick: () => queueMicrotask(reportProblem) }, 'Report a problem')] : [];
     if (reportProblem && document.body.classList.contains('tut-locked')) return reportItems;
     const extCount = enabledExtensions(S.project).length;
-    const showExt = !S.locked && S.rf?.level >= 4;
+    // in a lesson page (locked) too: some lessons have a step that turns one on
+    const showExt = S.rf?.level >= 4;
     return [
       h('h2', {}, 'Screen size'),
       ...Object.entries(DEVICES).map(([k, v]) => menuItem({
@@ -258,9 +259,11 @@ function renderTop() {
 }
 function openExtensions() {
   const enabled = new Set(enabledExtensions(S.project));
+  // Online data is never offered in a lesson; an app that already has it still shows it
+  const offered = EXTENSION_LIST.filter((ext) => !S.locked || ext.id !== 'online' || enabled.has(ext.id));
   const list = h('div', { class: 'ext-list' });
   const draw = () => {
-    list.replaceChildren(...EXTENSION_LIST.map((ext) => {
+    list.replaceChildren(...offered.map((ext) => {
       const on = enabled.has(ext.id);
       return h('label', { class: 'ext-card' + (on ? ' on' : ''), 'data-ab': 'ext:' + ext.id },
         h('input', { type: 'checkbox', checked: on, onchange: (e) => {

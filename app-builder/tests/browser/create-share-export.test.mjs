@@ -43,6 +43,26 @@ test('Create with AI button is shown at unlocked Level 4 and hidden on locked li
   assert.deepEqual(p.errors, []);
 });
 
+test('Extensions can be turned on in a locked Level 4 lesson, without Online data', async () => {
+  const p = await page({ view: [1400, 860] });
+  await openApp(p, '?level=4&lock=1');
+  await clickTop(p, 'extensions');
+  assert.equal(await p.locator("[data-ab='ext:charts']").count(), 1);
+  assert.equal(await p.locator("[data-ab='ext:online']").count(), 0);
+  await p.click("[data-ab='ext:charts'] input");
+  await p.click("[data-ab='ext-done']");
+  assert.deepEqual(await p.evaluate(() => window.__app.S.project.extensions), ['charts']);
+
+  await openApp(p);
+  await clickTop(p, 'extensions');
+  assert.equal(await p.locator("[data-ab='ext:online']").count(), 1);
+
+  await openApp(p, '?level=2&lock=1');
+  await p.click("[data-ab='options']");
+  assert.equal(await p.locator("[data-ab='extensions']").count(), 0);
+  assert.deepEqual(p.errors, []);
+});
+
 test('Create with AI dialog: prompt preview, error copy loop, and building a Container app from pasted text', async () => {
   const p = await page({ view: [1400, 860] });
   await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);

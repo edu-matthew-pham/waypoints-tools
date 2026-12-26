@@ -936,6 +936,8 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 
 **2.20.0 (27 Dec 2026):** **Behaviours**, ready-made abilities you attach to an object, starting with **Draggable** (from Level 3): see *Behaviours* above. It adds four blocks, `Card dragged`, `Card dropped`, `Card dropped on Bin` and `Card.Draggable.enabled = false`, and `Pointer.x` and `Pointer.y`. The blocks also work without the behaviour, so you can build your own dragging. In event text it's a line under the object: `- behaviour Draggable; dropOn: Bin; missed: "back"; lineUp: yes`. A test can say `Drag Card to Bin`.
 
+**2.19.7 (27 Dec 2026):** fixed: on a lesson page (`?lock=1`), **Options → Extensions** was missing, so students couldn't do the steps in four App features lessons that turn one on. It now shows at Level 4. Online data isn't offered there. Guided tutorials beside App Builder already had it.
+
 **2.19.5 (27 Dec 2026):** words only. Site Builder's Behaviour tab is now called Events, so the AI instructions for web page messages say *Site Builder’s Events tab*, and the app spec's heading is *Screens, Components & Events (Event Text)*.
 
 **2.19.4 (26 Dec 2026):** fixed: in an exported app, or one inside a Site Builder site, a recorded sound in a remembered table stopped playing once the page was left, because only its temporary address was kept. It now goes in the browser's media store, as it does in App Builder, and is read before the app starts. Sounds recorded before this can't be brought back. Three more templates remember: Grid Studio's picture, Jam Pad's beat, and the Timer & Scoreboard's scores and team names. `tests/templates.test.js` lists what each template keeps.
