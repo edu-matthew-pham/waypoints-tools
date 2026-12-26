@@ -70,6 +70,10 @@ export class Runtime extends EventRuntime {
     }
     super.tableChange(name, (t) => { const sorted = [...t].sort(order); t.splice(0, t.length, ...sorted); }); // stable: equal rows keep their order
   }
+  shuffleTable(name) {
+    this.sorts.delete(name); // different rows from the sheet come in the sheet's own order
+    super.tableChange(name, (t) => this.shuffle(t)); // a Google Sheet's too, as with Sort: only the order here changes
+  }
   #order(name, field, dir) {
     const sign = dir === 'down' ? -1 : 1;
     return this.fieldType(name, field) === 'number'
@@ -164,6 +168,7 @@ export class Runtime extends EventRuntime {
       return p === 'clickedIndex' ? ctx.clicked.index : ctx.clicked.item;
     }
     if (!inst) throw new ExprError(`There's no ${o} to read "${p}" from`);
+    if (p === 'enabled' && !(p in inst.vars) && OBJECT_KINDS[inst.kind]?.exposes?.includes(p)) return !inst.props.disabled;
     p = storedProp(kind, p); // Card.width is kept as w, Title.colour as color
     if (p in inst.vars) return inst.vars[p];
     if (p === 'picture' && (inst.kind === 'drawing' || inst.kind === 'photo')) return this.pictureOf(inst);
@@ -177,10 +182,16 @@ export class Runtime extends EventRuntime {
   }
 
   // ---------- input from the stage ----------
+  // A control an event turned off ignores the user. Letting go still counts, so a note or a move that began can end.
+  isOff(instanceId) { return !!this.byId.get(instanceId)?.props.disabled; }
+  click(id) { if (!this.isOff(id)) super.click(id); }
+  press(id) { if (!this.isOff(id)) super.press(id); }
+  submit(id) { if (!this.isOff(id)) super.submit(id); }
+  typeInto(id, text) { if (!this.isOff(id)) super.typeInto(id, text); }
   // The user changed a value: text typed, toggle switched, slider moved.
   userChange(instanceId, value) {
     const inst = this.byId.get(instanceId);
-    if (!inst) return;
+    if (!inst || inst.props.disabled) return;
     if (inst.kind === 'input') inst.props.text = String(value);
     else if (inst.kind === 'toggle') inst.props.on = !!value;
     else if (inst.kind === 'slider' || inst.kind === 'lineargraph') {

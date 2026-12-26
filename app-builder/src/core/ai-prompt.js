@@ -16,6 +16,7 @@ function sampleTemplate(entry) {
   return (entry.text ?? entry.label)
     .replace(/^\{visible\} \{target\}$/, 'Show {target} (or `Hide {target}`)')
     .replace(/^(Sort .*)\{dir\}$/, '$1 (add `: order = "down"` for Z to A, biggest first)')
+    .replace(/^(\{target\}\.enabled = )\{enabled\}$/, '$1false (`true` turns it back on)')
     .replace(/\{op\}/g, '==')
     .replace(/\{state\}/g, 'true')
     .replace(/\{prop\}/g, 'width')
@@ -103,6 +104,8 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     '- Optional `# All screens` and `# Function Name(param1, param2)` sections.',
     '- One `# Screen <Name>` section per screen: objects as `- Name: kind "text"; prop: value; ...`, then events.',
     '- Events are headings (`## <conditions>`), actions are `- <action>` lines, sub-events add `#` (`###`, `####`, never indent sub-events), and `### Else` / `### Else if <cond>` handles branches. One name means one thing, with no spaces. Named settings go after a colon: `Send to Sim: param gravity = 5`. Join multiple conditions with `and` (or `or`, never mixed in one heading). Use `## Always` for every-tick events. To do something a set time after a click or other trigger, put `### After 2 seconds` under it: only the lines under that heading wait. Never put it under a plain check or in a function. There is no `Wait` action.',
+    '- `not` in front of a check turns that one round: `### not Used contains WordIn.text`. Each check needs its own, with no brackets. For one comparison use the opposite sign: `score <= 3`, `Done == false`.',
+    '- For a quiz or cards in a random order, `Shuffle Questions` once at the start, then count up through `Questions[Place]` so none repeats. To allow one answer each, turn the buttons off until the next question: `A.enabled = false`, for each button. Under `## Answers clicked`, a group or an object with copies means only the one clicked, so to turn them all off, call a function that has `Answers.enabled = false`. `Reset variables` puts variables and lists back to how they started, for a New game button. It leaves tables and `(remembered)` values alone, so shuffle a table again after it.',
     '- Web page messages (optional): declare `- sends to the page: param picked ("C", "G")` and `- gets from the page: param choose ("C", "G")` in App settings. Use `WebPage sends param choose`, `WebPage.choose` and `Send to WebPage: param picked = "G"` in Event Text. WebPage is virtual, not a Design object. The page maker must join the messages in Site Builder Behaviour.',
     '- Object property booleans use `yes` / `no` (`hidden: yes`, `scroll: yes`, `fill: yes`, `border: yes`); event/expression booleans use `true` / `false` (`Dark = true`, `Toggle.on == true`). Screen names in `Go to Home` are unquoted.',
     '- `Toggle.on` can only be set to literal `true` or `false` (not a variable — use `### var == true` / `### Else`). Tables, Lists, Cards, and Charts bound with `shows: TableName` update automatically whenever the data changes (never assign `Table.shows = ...`; to show different things, use one table and Filter, or show one list and change what is in it).',

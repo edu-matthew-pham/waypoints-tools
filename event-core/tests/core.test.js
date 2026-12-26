@@ -222,3 +222,28 @@ test('rows from outside: loadRows replaces a table, fires for that table only, a
   rt.start();
   assert.equal(rt.loadRows('Tides', rows), true, 'a restart begins again');
 });
+
+test('not keeps the copies that don\'t match, alone, after another check and with or', () => {
+  const on = { type: 'isOn', target: 'Lamp' }, off = { ...on, not: true };
+  const run = (conds, extra) => {
+    const p = project({ variables: [{ name: 'n', value: 1 }], objects: [lamp('Lamp', 3)], events: [ev(conds, [{ type: 'label', target: 'Lamp', value: '"hit"' }], extra)] });
+    p.screens[0].objects[0].instances[1].on = true;
+    const rt = new LampRuntime(p); rt.start(); rt.tick();
+    assert.deepEqual(rt.errors, []);
+    return rt.instancesOf('Lamp').map((i) => (i.props.label ? 1 : 0)).join('');
+  };
+  const n = (right, not) => ({ type: 'compare', left: 'n', op: '=', right, ...(not ? { not } : {}) });
+  assert.equal(run([on]), '010');
+  assert.equal(run([off]), '101');
+  assert.equal(run([n('2', true), off]), '101');
+  assert.equal(run([n('1', true), off]), '000');
+  assert.equal(run([on, off]), '000', 'nothing is both');
+  assert.equal(run([on, off], { or: true }), '111');
+});
+
+test('not: a formula that fails is still an error, and a trigger can\'t have it', () => {
+  const p = project({ variables: [{ name: 'n', value: 1 }], events: [ev([{ type: 'compare', left: 'gone', op: '=', right: '1', not: true }], [{ type: 'set', var: 'n', value: '2' }])] });
+  const rt = new LampRuntime(p); rt.start(); rt.tick();
+  assert.deepEqual([rt.getVar('n'), rt.errors.length], [1, 1]);
+  assert.match(validateSheet(CATALOG, [ev([{ type: 'starts', not: true }])])[0].message, /not can only go in front of a check/);
+});

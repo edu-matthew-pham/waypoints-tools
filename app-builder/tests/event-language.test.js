@@ -106,8 +106,8 @@ test('templates are written the current way', () => {
 });
 
 test('forms reserved for things App Builder doesn’t have aren’t read as something else', () => {
-  const r = readEventText('# App A\n- list Names = []\n\n# Screen Home\n- Star: button "Star"\n\n## class important clicked\n- Add class important to Star\n- Toggle class important on Star\n- class important.colour = "gold"\n- Wait 2\n### not Star.text == "x"\n');
-  assert.equal(r.errors.length, 6, JSON.stringify(r.errors));
+  const r = readEventText('# App A\n- list Names = []\n\n# Screen Home\n- Star: button "Star"\n\n## class important clicked\n- Add class important to Star\n- Toggle class important on Star\n- class important.colour = "gold"\n- Wait 2\n');
+  assert.equal(r.errors.length, 5, JSON.stringify(r.errors));
 });
 
 test('saved values go to plain values and back exactly, and a Send has the slots the dictionary asks for', () => {
@@ -148,8 +148,8 @@ test('App Builder’s examples in LANGUAGE.md read, and come back the same', () 
   assert.deepEqual(app.errors, []);
   const names = nameKinds(app.project, { screen: app.project.screens[0] });
   for (const [kind, line] of lines) {
-    if (/^Once while | where /.test(line)) { // words around whole checks: a heading's, not one block's
-      const doc = readEventText(`# App A\n- variable score = 0\n- variable lives = 3\n- table Songs: title, length (number), artist\n# Screen Home\n## ${line}\n`);
+    if (/^Once while | where | and /.test(line)) { // words around whole checks: a heading's, not one block's
+      const doc = readEventText(`# App A\n- variable score = 0\n- variable lives = 3\n- table Songs: title, length (number), artist\n- list Scores = []\n# Screen Home\n## ${line}\n`);
       assert.deepEqual([doc.errors, doc.notes], [[], []], line);
       assert.ok(eventText(doc.project).includes(`## ${line}\n`), line);
       continue;
@@ -269,4 +269,127 @@ test('After under an event reads, runs from there, and says what it can\u2019t d
     const e = readEventText(app(`## Turn clicked\n${line}\n- score = 1\n`)).errors;
     assert.match(e[0].message, /After can only wait for a time so far.*## (Songs loaded|Turn clicked)$/, line);
   }
+});
+
+// not, Shuffle, enabled and Reset variables (2.19.0)
+const QUIZ = `# App Quiz
+- event text: 3
+- variable Place = 0
+- variable Score = 0
+- variable Best = 7 (remembered)
+- list Used = []
+- table Questions: ask, answer
+
+  | ask | answer |
+  |---|---|
+  | 2 + 2 | 4 |
+  | 3 + 3 | 6 |
+  | 4 + 4 | 8 |
+  | 5 + 5 | 10 |
+
+- group Answers = [A, B]
+
+# Screen Home
+- A: button "4"
+- B: button "6"
+- WordIn: text input
+- Msg: text ""
+- New: button "New game"
+
+`;
+const play = (events, opts, fn = '') => {
+  const r = readEventText(QUIZ.replace('# Screen Home', () => `${fn}# Screen Home`) + events);
+  assert.deepEqual([r.errors, r.notes], [[], []], events);
+  assert.ok(eventText(r.project).includes(events.trim()), eventText(r.project));
+  assert.deepEqual(validateSheet(CATALOG, r.project.screens[0].events), []);
+  const rt = new Runtime(r.project, opts);
+  rt.start();
+  const one = (name) => rt.instancesOf(name)[0];
+  return { rt, one, click: (name) => rt.click(one(name).id), text: () => one('Msg').props.text, r };
+};
+
+test('not turns one check round, and works with and, or, Else if, Once while and where', () => {
+  const g = play('## WordIn submitted\n### not Used contains WordIn.text\n- Add WordIn.text to Used\n- Msg.text = "New"\n### Else\n- Msg.text = "Used"\n');
+  const say = (w) => { g.rt.typeInto(g.one('WordIn').id, w); g.rt.submit(g.one('WordIn').id); return g.text(); };
+  assert.deepEqual([say('cat'), say('cat'), say('dog')], ['New', 'Used', 'New']);
+  for (const [head, runs] of [
+    ['### not Used contains 1 and Score == 0', true], ['### not Used contains 1 and Score == 1', false], ['### not Score == 0 or not Used contains 1', true],
+    ['### Score == 5\n- Score = 5\n### Else if not Used contains 1', true], ['### For each row in Questions where not row.answer == "4"', true], ['### not Score == 0', false],
+  ]) {
+    const x = play(`## A clicked\n${head}\n- Msg.text = "ran"\n`);
+    x.click('A');
+    assert.equal(x.text() === 'ran', runs, head);
+  }
+  const once = play('## Once while not Used contains 1\n- Score += 1\n');
+  once.rt.tick(); once.rt.tick();
+  assert.equal(once.rt.getVar('Score'), 1);
+  assert.match(sheetText(g.r.project), /when not List Used contains WordIn\.text \| do: Add/);
+});
+
+test('not goes only in front of one check, and says so', () => {
+  const error = (head) => readEventText(`${QUIZ}## A clicked\n- Score = 1\n${head}\n- Score = 2\n`).errors[0]?.message ?? '';
+  assert.match(error('## not A clicked'), /isn't one/);
+  assert.match(error('### not For each row in Questions'), /isn't one/);
+  assert.match(error('## not Every tick'), /isn't one/);
+  assert.match(error('### not (Score > 3 and Place > 1)'), /brackets/);
+  assert.match(error('### Used not contains 3'), /not Used contains 3/);
+  assert.match(error('### not Usedd contains 3'), /Did you mean Used/);
+  assert.match(validateSheet(CATALOG, [{ id: 'e', conds: [{ type: 'onStart', not: true }], actions: [], children: [] }])[0].message, /not can only go/);
+  // a thing called not is still that thing
+  const r = readEventText('# App A\n- variable not = 1\n# Screen Home\n## not == 1\n- not = 2\n');
+  assert.deepEqual([r.errors, r.project.screens[0].events[0].conds[0].var, r.project.screens[0].events[0].conds[0].not], [[], 'not', undefined]);
+});
+
+test('Shuffle keeps every item once, for a list and a table', () => {
+  let n = 0;
+  const g = play('## A clicked\n- Add 1 to Used\n- Add 2 to Used\n- Add 3 to Used\n- Shuffle Used\n- Shuffle Questions\n', { random: () => [0.1, 0.7, 0.3, 0.9, 0.2][n++ % 5] });
+  const before = g.rt.tableOf('Questions').map((q) => q.ask);
+  g.click('A');
+  const after = g.rt.tableOf('Questions').map((q) => q.ask);
+  assert.notDeepEqual(after, before);
+  assert.deepEqual([...after].sort(), [...before].sort());
+  assert.deepEqual([...g.rt.listOf('Used')].sort(), [1, 2, 3]);
+  // every order comes up about as often: 3 items have 6
+  const seen = {};
+  for (let i = 0; i < 6000; i++) { const l = [1, 2, 3]; g.rt.random = Math.random; g.rt.shuffle(l); seen[l.join('')] = (seen[l.join('')] || 0) + 1; }
+  assert.equal(Object.keys(seen).length, 6);
+  for (const c of Object.values(seen)) assert.ok(c > 800 && c < 1200, JSON.stringify(seen));
+});
+
+test('a control that is turned off ignores the user but not the app, one or a whole group', () => {
+  const g = play('## Answers clicked\n- Score += 1\n- Lock()\n- WordIn.enabled = false\n\n## WordIn.text changed\n- Place += 1\n\n## New clicked\n- Answers.enabled = true\n- WordIn.text = "app"\n\n## A.enabled == false\n- Msg.text = "Off"\n', {}, '# Function Lock()\n- Answers.enabled = false\n\n');
+  g.click('A'); g.click('A'); g.click('B');
+  assert.equal(g.rt.getVar('Score'), 1);
+  g.rt.typeInto(g.one('WordIn').id, 'no'); g.rt.userChange(g.one('WordIn').id, 'no');
+  assert.deepEqual([g.one('WordIn').props.text, g.rt.getVar('Place')], ['', 0]);
+  g.rt.tick(); assert.equal(g.text(), 'Off');
+  g.click('New'); g.click('B');
+  assert.deepEqual([g.rt.getVar('Score'), g.one('WordIn').props.text], [2, 'app']);
+  // in the group's own click it's only the one clicked, as with every action: a function starts with them all
+  const one = play('## Answers clicked\n- Answers.enabled = false\n');
+  one.click('A');
+  assert.deepEqual([one.rt.isOff(one.one('A').id), one.rt.isOff(one.one('B').id)], [true, false]);
+  // written the way the blocks say it: read, with the line to use
+  const r = readEventText(`${QUIZ}## New clicked\n- Disable A\n`);
+  assert.deepEqual([r.errors, r.notes[0].fix], [[], '- A.enabled = false']);
+  assert.match(readEventText(`${QUIZ}## New clicked\n- Msg.enabled = false\n`).errors[0].message, /Msg is a Text/);
+});
+
+test('an older app with its own variable called enabled still means that', () => {
+  const r = readEventText('# App A\n# Screen Home\n- Go: button "Go"\n  - variable enabled = true\n## Go clicked\n- Go.enabled = false\n## Go.enabled == false\n- Go.text = "Own"\n');
+  assert.deepEqual([r.errors, r.project.screens[0].events[0].actions[0].type], [[], 'setInst']);
+  const rt = new Runtime(r.project); rt.start();
+  const go = rt.instancesOf('Go')[0];
+  rt.click(go.id); rt.tick();
+  assert.deepEqual([go.vars.enabled, go.props.disabled, go.props.text], [false, undefined, 'Own']);
+});
+
+test('Reset variables puts variables and lists back, and leaves tables and what is remembered', () => {
+  const kept = new Map(), store = { load: (n) => kept.get(n), save: (n, v) => kept.set(n, v) };
+  const g = play('## A clicked\n- Score = 9\n- Best = 9\n- Add "cat" to Used\n- Remove Questions[0]\n\n## New clicked\n- Reset variables\n', { store });
+  g.click('A'); g.click('New');
+  assert.deepEqual([g.rt.getVar('Score'), g.rt.listOf('Used'), g.rt.getVar('Best'), kept.get('Best'), g.rt.tableOf('Questions').length], [0, [], 9, 9, 3]);
+  g.click('A'); // the starting list is a copy: adding to it again doesn't change what Reset goes back to
+  g.click('New');
+  assert.deepEqual(g.rt.listOf('Used'), []);
 });

@@ -240,6 +240,7 @@ export class Stage {
       n.wrap.classList.toggle('nobox', it.kind === 'embed' && p.showBox === false); // headless Embed: runs in background, takes no space
       const writeProps = it.kind === 'tabs' ? { ...p, _hasChildren: hasChild.has(it.id) } : p;
       (RENDER[it.kind] || RENDER.text).write(n.inner, writeProps);
+      if (!this.design && !!p.disabled !== !!n.off) this.#turnOff(n, !!p.disabled);
       drawOnline(n, p.online);
       // a box, slider or dropdown has no words of its own: a screen reader says its name (MinutesInput: "Minutes Input")
       const field = it.name && (n.inner.matches?.('input, select, textarea') ? n.inner : n.inner.querySelector?.(':scope > input:only-of-type, :scope > select'));
@@ -295,6 +296,18 @@ export class Stage {
       }
     }
     this.#applySelection();
+  }
+
+  // An event turned a control off or on (setEnabled): faded, and the browser stops the mouse, touch, keys and Tab.
+  // A button that turns itself off had the keyboard focus, so the app takes it, or keys would stop reaching the app.
+  #turnOff(n, off) {
+    n.off = off;
+    n.wrap.classList.toggle('off', off);
+    const control = n.inner.matches('button, input, select') ? n.inner : n.inner.querySelector('button, input, select');
+    if (!control) return;
+    const focused = off && document.activeElement === control;
+    control.disabled = off;
+    if (focused) this.el.focus({ preventScroll: true });
   }
 
   // "Send … to Sim": one plain value to an Embed's page. A page has a blank origin of its own, so '*' (it is the only

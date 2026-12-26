@@ -22,13 +22,13 @@ export function processName(label) {
   const first = segments(label)[0];
   if (first === 'always') return 'every tick';
   const parts = first.split(/ (and|or) /).filter((x, i) => i % 2 === 0)
-    .map((c) => c.replace(/^when /, '').replace(/^(Variable|Compare) /, '').replace(/ is clicked$/, ' clicked').replace(/ is pressed$/, ' pressed'))
+    .map((c) => c.replace(/^when /, '').replace(/^(not )?(Variable|Compare) /, '$1').replace(/ is clicked$/, ' clicked').replace(/ is pressed$/, ' pressed'))
     .filter((c) => !/^Trigger once while true$/i.test(c));
   const joins = first.match(/ (and|or) /g) || [];
   return parts.map((c, i) => (i ? (joins[i - 1] || ' and ') : '') + c).join('') || 'every tick';
 }
 const prop = (k) => { const [o, p] = k.split('.'); return { o, p }; };
-const PROP_WORDS = { text: 'text', play: 'sound', picture: 'picture', visible: 'shown/hidden', value: 'value', on: 'on/off' };
+const PROP_WORDS = { text: 'text', play: 'sound', picture: 'picture', visible: 'shown/hidden', value: 'value', on: 'on/off', disabled: 'enabled/disabled', enabled: 'enabled/disabled' };
 
 // { processes: [{ id, name }], stores: [name], flows: [{ from, to, labels: [..] }], untested: [label] }
 // from/to: 'user', 'p:<event id>' or 's:<store name>'

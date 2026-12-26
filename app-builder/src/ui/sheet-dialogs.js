@@ -11,7 +11,8 @@ import { PURPOSES, BLOCK_PURPOSE } from '../core/block-purposes.js';
 import { sectionIcon } from '../core/section-icons.js';
 
 const CATEGORIES = ['Screen', 'Object', 'Keyboard', 'Variables', 'Lists', 'Tables', 'Functions', 'System'];
-const plain = (label) => label.replace(/\{\w+\}/g, '\u2026');
+const EITHER = { '{visible}': 'Show or hide', '{enabled}': 'Enable or disable' }; // a menu says both choices
+const plain = (label) => label.replace(/\{visible\}|\{enabled\}/g, (m) => EITHER[m]).replace(/\{\w+\}/g, '\u2026');
 
 export function modal(title, body, foot) {
   const dlg = h('dialog', { class: 'es-dlg' });
@@ -162,6 +163,9 @@ export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDel
   const sentence = h('div', { class: 'es-sentence' });
   const chips = h('div', { class: 'es-chips' });
   const helps = h('div', { class: 'es-helps' });
+  const intro = h('p', { class: 'muted' });
+  const not = kind === 'cond' && sheet._canNot(entry, draft) ? h('label', { class: 'es-not-tick' }, h('input', { type: 'checkbox', 'data-ab': 'param:not', checked: !!draft.not,
+    onchange: (e) => { if (e.target.checked) draft.not = true; else delete draft.not; draw(); } }), h('span', {}, 'Not: run when this isn\u2019t true')) : null;
   const errs = h('div', { class: 'es-errs', 'aria-live': 'polite' });
   const exprs = [];
   let lastExpr = null;
@@ -230,6 +234,8 @@ export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDel
     exprs.length = 0;
     dlgBody?.querySelectorAll('.es-preview').forEach((x) => x.remove());
     sentence.replaceChildren();
+    if (draft.not) sentence.append(h('span', { class: 'es-not on' }, 'not'));
+    intro.textContent = kind !== 'cond' ? 'Do this when the event runs.' : draft.not ? 'The event runs when this is not true.' : 'This must be true for the event to run.';
     for (const part of blockLabel(entry).split(/(\{\w+\})/)) {
       const mt = part.match(/^\{(\w+)\}$/);
       if (!mt) { if (part) sentence.append(h('span', { class: 'lbl' }, part)); continue; }
@@ -281,7 +287,7 @@ export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDel
   done.addEventListener('click', () => { m.close(); onDone(draft); });
 
   const title = (isNew ? 'Add ' : 'Change ') + (kind === 'cond' ? (isNew ? 'a condition' : 'this condition') : (isNew ? 'an action' : 'this action'));
-  const m = modal(title, [h('p', { class: 'muted' }, kind === 'cond' ? 'This must be true for the event to run.' : 'Do this when the event runs.'), sentence, helps, errs, chips],
+  const m = modal(title, [intro, sentence, not, helps, errs, chips],
     [del, swap, h('span', { class: 'spacer' }), cancel, done]);
   const dlg = m.dlg;
   dlgBody = dlg.querySelector('.dlg-body');
@@ -372,7 +378,7 @@ function colourBox(input) {
 // "Find expressions": everything you can use in a value, with a plain description and an example. Click to insert.
 export function openExpressionBrowser(sheet, insert) {
   const sc = sheet._scope;
-  const PROP_HELP = { text: 'its text', value: 'its number', on: 'true if switched on', min: 'its smallest value', max: 'its largest value', visible: 'true if showing', x: 'distance from the left', y: 'distance from the top', width: 'its width', height: 'its height' };
+  const PROP_HELP = { text: 'its text', value: 'its number', on: 'true if switched on', min: 'its smallest value', max: 'its largest value', visible: 'true if showing', enabled: 'false if an event turned it off', x: 'distance from the left', y: 'distance from the top', width: 'its width', height: 'its height' };
   const params = [...(sheet._exprScope.params || [])];
   // the app's own functions that give a value back (Set return value)
   const ownFns = (sc.functions || []).filter((f) => f.gives);

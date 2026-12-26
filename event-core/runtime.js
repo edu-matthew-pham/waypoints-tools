@@ -7,6 +7,7 @@
 //  - Other events are checked every tick, top to bottom.
 //  - A condition can *pick* copies; the actions and sub-events use only those.
 //  - A sub-event runs only if its parent's conditions passed (and sees the parent's picks).
+//  - not turns one condition round. If it picks copies, it keeps the ones that don't match (passes, below).
 //  - Else runs if the event above it (and any Else above) didn't run.
 //  - Actions run before sub-events.
 //  - After under an event (### After 2 seconds) starts a wait when that event runs, and nothing above it pauses. When the
@@ -30,7 +31,7 @@
 //   changed(name), clockMoved(), leavingScreen(), dropped(instanceId)   call super where it has one
 
 import { evaluate, parse, ExprError, fieldOf, isRecord, fmt } from './expr.js';
-import { uid, triggerIn, runsOnce, isAfter, NOT_ONCE, EVERY_INSIDE, WAIT_IN_FUNCTION } from './events.js';
+import { uid, canBeNot, NOT_A_CHECK, triggerIn, runsOnce, isAfter, NOT_ONCE, EVERY_INSIDE, WAIT_IN_FUNCTION } from './events.js';
 import { sharedEventsFor, objectNames, itemObjects } from './shared.js';
 import { findFunction, functionsOf } from './functions.js';
 import { fieldValue } from './values.js';
@@ -277,6 +278,23 @@ export class EventRuntime {
     if (Array.isArray(value)) throw new ExprError(`A variable can't hold a whole list or table. Use one item, like ${name}[0]`);
     this.hooks.onWrite?.(name); // what an event writes, changed or not (behaviour tests' data flow)
     if (this.globals.get(name) !== value) { this.globals.set(name, isRecord(value) ? { ...value } : value); this.changed(name); }
+  }
+  // Every variable and list back to how the app starts. Not tables, which hold records people added, and not what's
+  // remembered between visits: a New game button mustn't wipe someone's work or a best score.
+  resetVariables() {
+    for (const { name, value, table } of this.project.variables) {
+      if (table || this.remembered.has(name)) continue;
+      this.hooks.onWrite?.(name);
+      this.globals.set(name, structuredClone(value));
+      this.changed(name);
+    }
+  }
+  // the same items in a random order (Fisher and Yates), in place: none added, lost or repeated
+  shuffle(items) {
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(this.random() * (i + 1));
+      [items[i], items[j]] = [items[j], items[i]];
+    }
   }
   // a list or a table (both are lists of items; a table's items are rows)
   listOf(name) {
@@ -722,6 +740,18 @@ export class EventRuntime {
     }
   }
 
+  // Does this check pass? With not, it passes when the check doesn't. A check that picks copies keeps the others instead,
+  // so "not Star.x == 40" is every star that isn't at 40, and it's false when all of them are (or there are none).
+  passes(entry, ctx, c) {
+    if (!c.not) return entry.test(this, ctx, c);
+    const tried = { ...ctx, picked: new Map(ctx.picked) };
+    const passed = entry.test(this, tried, c);
+    const picks = [...tried.picked].filter(([name, list]) => list !== ctx.picked.get(name));
+    if (!picks.length) return !passed;
+    for (const [name, list] of picks) ctx.picked.set(name, this.pickList(ctx, name).filter((i) => !list.includes(i)));
+    return picks.some(([name]) => ctx.picked.get(name).length > 0);
+  }
+
   #testConds(ev, ctx, matchedTrigger) {
     const CONDITIONS = this.catalog.conditions;
     if (ev.or && (ev.conds || []).length > 0) {
@@ -741,7 +771,7 @@ export class EventRuntime {
         if (ctx.fn && this.#absent(c, entry)) continue;
         const bctx = { ...ctx, picked: new Map(basePicked) };
         try {
-          if (entry.test(this, bctx, c)) {
+          if (this.passes(entry, bctx, c)) {
             anyPassed = true;
             for (const [k, list] of bctx.picked) {
               if (list === basePicked.get(k)) continue;
@@ -767,6 +797,7 @@ export class EventRuntime {
       const entry = CONDITIONS[c.type];
       if (!entry) { this.reportError(ev.id, `Unknown condition "${c.type}"`); return false; }
       if (entry.trigger) { this.reportError(ev.id, "A trigger can only be the first condition of a top-level event."); return false; }
+      if (c.not && !canBeNot(entry)) { this.reportError(ev.id, NOT_A_CHECK); return false; }
       if (entry.loop) continue; // handled by #loopRounds
       if (ctx.fn && this.#absent(c, entry)) return false; // an object this screen doesn't have: false, quietly
       if (entry.once) {
@@ -778,7 +809,7 @@ export class EventRuntime {
         continue;
       }
       try {
-        if (!entry.test(this, ctx, c)) { if (this.current) this.hooks.onCondFalse?.(ev.id, ci, c, this.current); return false; }
+        if (!this.passes(entry, ctx, c)) { if (this.current) this.hooks.onCondFalse?.(ev.id, ci, c, this.current); return false; }
       } catch (e) {
         if (e instanceof ExprError) { this.reportError(ev.id, this.#where(ctx, e.message)); return false; }
         throw e;

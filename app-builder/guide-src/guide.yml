@@ -141,6 +141,9 @@ sections:
         what: Changes the picture to one from somewhere else in the app, such as a drawing or a photo.
       - type: setOn
         what: Switches a toggle on (true) or off (false) for the user.
+      - type: setEnabled
+        what: Stops people using a button, box, toggle, slider or dropdown (false), or lets them again (true). It stays on the screen, faded.
+        watch: 'If one of a group was clicked, this changes only that one. To turn off every answer, name each button, or do it in a function.'
       - type: setSlider
         what: Moves a slider to a value, or sets a linear graph’s slope (−5 to 5).
       - type: highlightGridCell
@@ -165,6 +168,9 @@ sections:
         what: Adds to the number in a variable. Minutes += 10 means "Minutes is now 10 more".
       - type: subtractFrom
         what: Takes away from the number in a variable.
+      - type: resetVars
+        what: Puts every variable and list back to how it started. Good for a New game button.
+        watch: Tables stay as they are, and so does anything remembered between visits, like a best score.
       - type: setInst
         what: Changes a value that belongs to one object, like Chore.done. Each copy of the object keeps its own.
       - type: addToInst
@@ -186,6 +192,9 @@ sections:
         what: Checks a value that belongs to one object, like whether Chore.done is 1.
       - type: isOn
         what: Checks whether a toggle is switched on.
+      - type: notCheck
+        what: 'not in front of a check turns it round, so the event runs when the check isn''t true. In blocks, tick Not on the condition.'
+        watch: 'It turns round only the check it''s in front of. For a comparison, the opposite sign is shorter: Minutes < 30.'
       - type: subEvent
         what: 'An event inside another event (add one with ↳). It only runs when the event it sits in runs, so "when Save is clicked" plus "if Minutes ≥ 30" checks once per click.'
         watch: 'A check on its own runs many times a second. Tuck it under a trigger when it should only happen on a click.'
@@ -218,6 +227,8 @@ sections:
         what: Replaces the item at a position with something new.
       - type: listSet2D
         what: Replaces one cell in a 2D list (list of lists), like Grid[row][col] = 1.
+      - type: listShuffle
+        what: Puts the items in a new random order, with none lost or repeated.
       - type: listClear
         what: Empties the list.
       - type: listSetAll
@@ -241,6 +252,9 @@ sections:
         watch: Rows count from 0, like list items.
       - type: tableClear
         what: Removes every row.
+      - type: tableShuffle
+        what: Puts the rows in a new random order, such as quiz questions. None is lost or repeated.
+        watch: 'Shuffle once at the start, then go through the rows one by one, so no question comes up twice.'
       - type: tableSort
         what: Puts the rows in order by one field, smallest first or biggest first.
       - type: onTableLoaded

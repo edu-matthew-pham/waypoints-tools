@@ -40,11 +40,15 @@
 **Events**
 - A thing **does** something (shape 1), or a value **is compared** (shape 2). A comparison needs no trigger word, as the operator says it's a check. Checks can be joined, all with `and` or all with `or`.
 - **`and` and `or` only join checks.** Words that change how the checks run go in front of them: `## Once while score >= 10 and lives > 0`. `Once while` covers every check on the line, and doesn't go with `or`.
+- **`not` goes in front of one check, and is true when that check isn't:** `## not Scores contains 3`. With `and` or `or`, each check has its own: `## not Scores contains 3 and lives > 0` turns only the first one round. It keeps the copies that don't match, so `## not Star.x == 40` picks every other star. A trigger, a loop, `Every tick` and `Once while` can't take it. For one comparison, the opposite sign is shorter: `score <= 3`, not `not score > 3`.
 - **A loop's own checks go after `where`,** as in SQL: `### For each row in Songs where row.length > 3 or row.artist == "Bach"`. It means only the rows that pass, and either `and` or `or` can join them. A loop reads best on a line of its own, under the event that starts it.
 - **`After` is the word for waiting.** Under an event, `### After 2 seconds` counts from that event, and only the lines under it wait. It goes only under something that happens once: a trigger, or `Once while`. A plain check runs on every tick, so it would start a new wait each time.
 - A part of a thing goes after a dot, so the name stays one word: `Tabs.tab changed`.
 
 **Actions**
+- **`enabled` is whether someone can use a control:** `- save.enabled = false` turns it off, and `true` turns it back on. It stays on the screen, faded. Events can still change it, and it can be read, as in `save.enabled == true`.
+- **`Shuffle Scores` puts a list or a table's rows in a new random order.** Nothing is added, lost or repeated.
+- **`Reset variables` puts every variable and list back to how it started.** Tables stay, as they hold records people added. So does anything remembered between visits, such as a best score, and each copy's own variables.
 - If there's a value to set, use shape 4: say what changes, then `=`. If it does a job, use shape 5: **the verb goes first**.
 
 **Every piece**
@@ -61,7 +65,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 
 | Type | Order of the pieces | Examples |
 |---|---|---|
-| **Do** | `Verb [noun] [thing] [joining word and one setting] [: pairs]` | `- Show menu` · `- Play note 60 for 1` · `- Create Card at 10, 20` |
+| **Do** | `Verb [noun] [thing] [joining word and one setting] [: pairs]` | `- Show menu` · `- Shuffle Scores` · `- Reset variables` · `- Play note 60 for 1` · `- Create Card at 10, 20` |
 | **Put in, take out** | `Add x to y` · `Remove x from y` · `Toggle x on y` · `Clear x from y` | `- Add 3 to Scores` · `- Toggle class big on tip` · `- Add row to Songs: title = "x"` |
 | **Send** | `Send to thing: param name = value` | `- Send to Roll: param pos = 5` |
 | **Go** | `Go to screen` | `- Go to Quiz` |
@@ -69,8 +73,8 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 
 - **One joining word and one setting at most.** Anything more goes after a colon, as named pairs: `- Hit MIDI.drum: note = 36, kit = "Acoustic", velocity = 100`. The names say what each number is, and a new setting can be added later without a new sentence. A place, `at 10, 20`, counts as one setting.
 - **The dictionary holds the full list of commands,** and each has one form: its verb, its noun if it has one, its joining word, and its settings with their types.
-- **The verbs are a closed list of 29:** Add, Classify, Clear, Confirm, Create, Destroy, Export, Filter, Go, Hide, Highlight, Hit, Import, Match, Open, Play, Print, Prompt, Refresh, Remove, Return, Send, Show, Sort, Stop, Take, Toast, Toggle, Undo.
-- **The nouns are a closed list too:** note, drum, photo, form, CSV, Excel, backup.
+- **The verbs are a closed list of 31:** Add, Classify, Clear, Confirm, Create, Destroy, Export, Filter, Go, Hide, Highlight, Hit, Import, Match, Open, Play, Print, Prompt, Refresh, Remove, Reset, Return, Send, Show, Shuffle, Sort, Stop, Take, Toast, Toggle, Undo.
+- **The nouns are a closed list too:** note, drum, photo, form, CSV, Excel, backup, variables.
 - **A verb can have more than one command** only if the piece after it tells them apart: `Toggle menu` and `Toggle class big on tip`, or `Open form for Songs` and `Open "https://…"`.
 - **The test refuses** a verb, noun, joining word or type that isn't in the dictionary.
 
@@ -88,11 +92,13 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | | `Repeat` | This many turns |
 | | `where` | Only the turns that pass the checks after it |
 | **How the checks run** | `Once while` | One time for each stretch that the checks after it are true. It can run again once they've stopped being true. A trigger never needs it |
+| | `not` | The one check after it, turned round: it passes when that check doesn't |
 | **Choosing** | `Else` `Else if` | When the event before it didn't run |
 | | `Always` | An event with no check of its own |
 | | `and` `or` | All the checks, or any one of them |
-| **Command** | [The 29 verbs](#the-five-types-of-command) | What to do |
+| **Command** | [The 31 verbs](#the-five-types-of-command) | What to do |
 | **What the command works on** | `note` `drum` `photo` `form` `CSV` `Excel` `backup` | Tells two commands with one verb apart, or says what's made |
+| | `variables` | All the app's variables and lists, not one of them |
 | | `row` | One line of a table, not an item in a list |
 | | `item` | One thing in a list |
 | | `classes` | All the classes on a thing, not the thing itself |
@@ -169,7 +175,9 @@ The lines in the dictionary can also be plain JSON with named slots: `event` or 
 | **Conditions, Else, sub-events** | `### score > 3`, `### Else` | App Builder | Site Builder uses this form |
 | **Variables, sums, loops, timers** | `score += 1`, `### For each item in Items`, `## After 2 seconds` | App Builder | The same |
 | **Notes** | `// Show the chord` | App Builder | The same |
-| **Not** | `### not score > 3` | Neither | Both |
+| **Not** | `### not Scores contains 3` | App Builder, from 2.19.0 | The same |
+| **Turn a control off** | `- save.enabled = false` | App Builder, from 2.19.0 | The same |
+| **Shuffle, Reset variables** | `- Shuffle Scores`, `- Reset variables` | App Builder, from 2.19.0 | The same, if it ever has lists or variables |
 | **Wait for a time** | `### After 2 seconds`, under a trigger or `Once while` | App Builder, from 2.17.0 | The same. `After` is the one word that says "wait", so there's no `Wait` command |
 | **Wait for something to finish** | `### After Songs loaded`, `### After Songs failed` | Neither | The same. It has to know which event asked for the load first |
 
@@ -190,10 +198,14 @@ The lines in the dictionary can also be plain JSON with named slots: `event` or 
 | **A message arrives** | `## piano sends param chordChosen` | Our own | Scratch has `when I receive`, and _hyperscript `on doIt(answer)`. Ours also says who sent it |
 | **Compare** | `score == 40`, `!=`, `<`, `>=` | Adopted | JavaScript, Python and OCR. Scratch and Quorum use one `=`, which we keep for setting |
 | **Contains** | `Scores contains 3` | Adopted | Scratch's list block, without its question mark |
+| **Not** | `not Scores contains 3` | Adopted | Python's `not`, in front of the check. Construct inverts a condition, and keeps the copies that don't match, as ours does |
 | **Else, sub-events, once while, every tick** | `### Else`, `### Else if score > 1`, `## Once while score >= 10` | Adopted | Construct's event sheets, where the third is a condition of its own, `Trigger once while true`. Ours puts the check in place of `true`. Sub-events carry on with the copies their parent picked, as in Construct |
 | **Repeat and for each** | `Repeat 3 times`, `For each row in Songs` | Adopted | Quorum and _hyperscript's `repeat 3 times`, and Scratch's `for each … in …`. Its checks go after `where`, as SQL and _hyperscript filter rows |
 | **Timers** | `Every 2 seconds`, `After 2 seconds` | Aligned | Construct has `Every X seconds`. `After` is our own: most of the others pause with `wait`. JavaScript's `setTimeout` is the closest: it runs its steps later, and pauses nothing |
 | **Set and change a value** | `score = 5`, `score += 1` | Adopted | JavaScript and Python. Scratch says `set … to` and `change … by` |
+| **Turn a control off** | `save.enabled = false` | Aligned | Construct's Button has `Set enabled`. HTML and JavaScript say it the other way round, `disabled = true`. Ours is a property, like `Toggle.on` |
+| **Shuffle** | `Shuffle Scores` | Aligned | Python's `random.shuffle(scores)`, which also changes the list itself. Verb first here, as with every command |
+| **Start the variables again** | `Reset variables` | Aligned | Construct's `Reset global variables`. Ours leaves tables and remembered values alone, so a New game button can't wipe someone's records |
 | **A thing's property** | `Star.x`, `Songs[0].title` | Adopted | JavaScript's dots and brackets |
 | **Values inside text** | `"Score: {score}"` | Aligned | Python's f-strings, without the `f` |
 | **A command's settings** | `: note = 36, velocity = 100` | Aligned | Python's keyword arguments, `f(note=36)`. We use a colon in place of brackets, which mean a function here |
@@ -216,7 +228,6 @@ None of these is planned. It's a list to check before someone asks "can it …?"
 | **Wait until something happens or finishes** | Scratch's `wait until` and `broadcast and wait`, _hyperscript's `wait for` | A separate event. `### After Songs loaded` is reserved |
 | **Repeat while, or until** | Scratch, _hyperscript, Quorum, OCR, Construct | `Repeat 3 times`, or a check that runs every tick |
 | **Stop a loop early** | _hyperscript's `break`, Construct's `Stop Loop`, JavaScript, Python | Nothing |
-| **Not** | Scratch, Python and OCR. Construct can invert a check | `!=` for one comparison. `not` is reserved |
 | **Two things touching** | Scratch's `touching` | Work it out from `x` and `y` |
 | **Turn a group of events on or off** | Construct's `Is group active` | A variable, checked in each event |
 | **Limit how often an event runs** | _hyperscript's `debounced` and `throttled` | Nothing |
