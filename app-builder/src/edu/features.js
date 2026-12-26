@@ -25,7 +25,7 @@ const L2_COND = [...L1_COND, 'everyTick', 'compareVar', 'compareValues', 'onChan
 const L3_COND = [...L2_COND, 'compareInst', 'keyHeld', 'forEach', 'repeat', 'listHas', 'onItemClicked', 'onDrawn', 'onRecorded', 'onPhotoTaken', 'onTabChanged', 'onConfirmed'];
 const L2_ACT = [...L1_ACT, 'resetVars', 'setEnabled', 'setOn', 'setSlider', 'setChoice', 'setSize', 'setImage', 'playSound', 'stopSound', 'setSound', 'setVideo', 'openLink', 'setColour', 'setBackground'];
 const MAKE_MEDIA = ['clearDrawing', 'undoDrawing', 'setPenColour', 'setPenSize', 'setDrawingBackground', 'takePhoto', 'setImageFrom'];
-const L3_ACT = [...L2_ACT, ...MAKE_MEDIA, 'setSoundNamed', 'setInst', 'addToInst', 'listAdd', 'listRemoveAt', 'listRemoveValue', 'listSet', 'listShuffle', 'listClear', 'listSetAll', 'setTab', 'showToast', 'askConfirm', 'askInput'];
+const L3_ACT = [...L2_ACT, ...MAKE_MEDIA, 'setSoundNamed', 'setInst', 'addToInst', 'listAdd', 'listRemoveAt', 'listRemoveValue', 'listSet', 'listSort', 'listShuffle', 'listClear', 'listSetAll', 'setTab', 'showToast', 'askConfirm', 'askInput'];
 // Level 4 only (level 4 offers everything; these lists say which entries are new there, so none is forgotten)
 export const L4_ONLY = {
   cond: ['forEachRow', 'onEmbedSends', 'onMidiNote', 'onMidiNoteOff', 'onMidiCC', 'onModelReady', 'onBackupRestored', 'onTableLoaded'],

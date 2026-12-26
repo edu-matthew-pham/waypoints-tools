@@ -107,6 +107,7 @@ export const BLOCK_PURPOSE = {
   "listRemoveValue": "lists",
   "listSet": "lists",
   "listSet2D": "lists",
+  "listSort": "lists",
   "listShuffle": "lists",
   "listClear": "lists",
   "listSetAll": "lists",

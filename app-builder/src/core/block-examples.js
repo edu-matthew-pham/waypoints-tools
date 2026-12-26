@@ -104,6 +104,8 @@ export const EXAMPLES = {
     [{ type: 'listSet', list: 'Journal', index: '2', value: '"x"' }, 'Journal[2] = "x"'],
     [{ type: 'listSet2D', list: 'Journal', row: '0', col: '1', value: '1' }, 'Journal[0][1] = 1'],
     [{ type: 'resetVars' }, 'Reset variables'],
+    [{ type: 'listSort', list: 'Journal', dir: 'up' }, 'Sort Journal'],
+    [{ type: 'listSort', list: 'Journal', dir: 'down' }, 'Sort Journal: order = "down"'],
     [{ type: 'listShuffle', list: 'Journal' }, 'Shuffle Journal'],
     [{ type: 'listClear', list: 'Journal' }, 'Clear Journal'],
     [{ type: 'listSetAll', list: 'Journal', value: '["a", "b"]' }, 'Journal = ["a", "b"]'],

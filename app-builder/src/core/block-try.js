@@ -156,6 +156,7 @@ const RECIPES = {
   listSet2D: { objs: ['Results'], vars: ['Journal'], start: { Journal: [[0, 0], [0, 0]] }, use: (i) => ({ ...i, row: '0', col: '1', value: '1' }) },
   resetVars: { vars: ['Minutes'], tryText: 'Reset', hint: 'Run it and wait: Minutes goes up each second. Reset puts it back to 0.', watch: '"Minutes: {Minutes}"',
     events: [E('a1', [click('TryIt')], [CHECK]), E('a2', [{ type: 'onEvery', seconds: '1' }], [{ type: 'addTo', var: 'Minutes', value: '1' }])] },
+  listSort: { objs: ['Results'], vars: ['Journal'] },
   listShuffle: { objs: ['Results'], vars: ['Journal'] },
   listClear: { objs: ['Results'], vars: ['Journal'] },
   listSetAll: { objs: ['Results'], vars: ['Journal'], use: (i) => ({ ...i, value: '["First", "Second"]' }) },

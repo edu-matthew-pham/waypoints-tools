@@ -227,6 +227,8 @@ sections:
         what: Replaces the item at a position with something new.
       - type: listSet2D
         what: Replaces one cell in a 2D list (list of lists), like Grid[row][col] = 1.
+      - type: listSort
+        what: Puts the items in order, numbers by size or text A to Z. Choose smallest first or biggest first.
       - type: listShuffle
         what: Puts the items in a new random order, with none lost or repeated.
       - type: listClear

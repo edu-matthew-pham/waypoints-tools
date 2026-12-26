@@ -368,6 +368,7 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 | A check turned round (its **not** tick) | `not Used contains Word`, `not Score == 0` (one check each; no brackets) |
 | Enable / Disable SubmitBtn | `SubmitBtn.enabled = true`, `false` |
 | Reset variables / Shuffle list or table Questions | `Reset variables` / `Shuffle Questions` |
+| Sort list Scores | `Sort Scores` (`: order = "down"`) |
 | Set screen background / Turn BedJob on, off | `Screen.background = "white"` / `BedJob.on = true`, `false` |
 | Set Pic picture to heart / to the one in Pad.picture | `Pic.picture = Pictures.heart` / `Pic.picture = Pad.picture` |
 | Set Cheer sound to win / to the one named Choice / Set Clip video | `Cheer.sound = Sounds.win` / `Cheer.sound = Sounds[Choice]` / `Clip.link = "https://…"` |
@@ -914,8 +915,9 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
-**2.19.0 (26 Dec 2026):** four things events couldn't do, chosen for quizzes and word games.
+**2.19.0 (26 Dec 2026):** five things events couldn't do, chosen for quizzes and word games.
 - **Shuffle** a list or table, `Shuffle Questions`: a new order with nothing repeated.
+- **Sort** a plain list, `Sort Scores`: numbers by size, or text A to Z. `Sort Scores: order = "down"` is biggest first, as it already was for a table.
 - **Disable** and **Enable** a Button, Text input, Toggle, Slider or Dropdown, or a group of them, `SubmitBtn.enabled = false`. It stays on screen at half strength, and the mouse, touch and keys can't use it. Events can still change it. As with every action, under `## Answers clicked` a group means the one clicked: to turn them all off, call a function that has `Answers.enabled = false`. An object with a variable of its own called `enabled` keeps its meaning.
 - **not** turns one check round, `### not Used contains Word`: a tick in the condition's dialog. It can't go on a trigger, a loop, **Every tick** or **Trigger once while true**.
 - **Reset variables** puts every variable and list back to its starting value. Tables, remembered values, and objects' own variables stay, so a New game button doesn't wipe a high score.

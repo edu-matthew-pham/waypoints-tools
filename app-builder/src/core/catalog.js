@@ -594,6 +594,12 @@ export const ACTIONS = {
     params: [{ name: 'list', type: 'list' }],
     run: (rt, ctx, p) => rt.listChange(p.list, (l) => { l.length = 0; }),
   },
+  listSort: {
+    category: 'Lists', label: 'Sort list {list} {dir}', text: 'Sort {list}{dir}',
+    params: [{ name: 'list', type: 'list' }, { name: 'dir', type: 'sortdir' }],
+    help: 'Puts the items in order: numbers by size, text A to Z (capitals make no difference).',
+    run: (rt, ctx, p) => rt.sortList(p.list, p.dir),
+  },
   listShuffle: {
     category: 'Lists', label: 'Shuffle list {list}', text: 'Shuffle {list}',
     params: [{ name: 'list', type: 'list' }],

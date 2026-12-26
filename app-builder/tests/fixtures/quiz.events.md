@@ -78,6 +78,7 @@
 - Word = lower(WordIn.text)
 ### not Used contains Word and Word != ""
 - Add Word to Used
+- Sort Used
 - WordIn.text = ""
 - WordMsg.text = ""
 ### Else

@@ -47,6 +47,7 @@
 
 **Actions**
 - **`enabled` is whether someone can use a control:** `- save.enabled = false` turns it off, and `true` turns it back on. It stays on the screen, faded. Events can still change it, and it can be read, as in `save.enabled == true`.
+- **`Sort Scores` puts a list in order,** numbers by size and text A to Z. `Sort Songs by length` does the same for a table's rows. The order is optional: `: order = "down"` is biggest first, or Z to A.
 - **`Shuffle Scores` puts a list or a table's rows in a new random order.** Nothing is added, lost or repeated.
 - **`Reset variables` puts every variable and list back to how it started.** Tables stay, as they hold records people added. So does anything remembered between visits, such as a best score, and each copy's own variables.
 - If there's a value to set, use shape 4: say what changes, then `=`. If it does a job, use shape 5: **the verb goes first**.
@@ -217,6 +218,7 @@ The lines in the dictionary can also be plain JSON with named slots: `event` or 
 | **Functions** | `ChooseChord(name = "C")` | Adopted | Python's keyword arguments |
 | **Types** | `length (number)` | Aligned | Quorum's names `number` and `text`. Quorum puts the type first, and says `boolean` where we say `true/false` |
 | **Go, Show, Hide, Play, Create, Destroy** | `Show menu` | Aligned | Verb first, as in Scratch and _hyperscript. The words are ours where theirs differ, such as Scratch's `create clone of` |
+| **Sort a list** | `Sort Scores: order = "down"` | Aligned | Python's `scores.sort(reverse=True)`, which also changes the list itself. The setting is written as it already was for a table |
 | **Tables, files and photos** | `Sort Songs by length: order = "down"` | Our own | App Builder's own blocks, some with no match in any source, so they follow the five command types |
 
 ### What they cover and we don't

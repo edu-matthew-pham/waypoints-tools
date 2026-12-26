@@ -340,6 +340,21 @@ test('not goes only in front of one check, and says so', () => {
   assert.deepEqual([r.errors, r.project.screens[0].events[0].conds[0].var, r.project.screens[0].events[0].conds[0].not], [[], 'not', undefined]);
 });
 
+test('Sort puts a plain list in order, up unless it says down, and changes the list itself', () => {
+  const sorted = (items, line = 'Sort Used') => {
+    const g = play(`## A clicked\n- Used = ${items}\n- ${line}\n`);
+    g.click('A');
+    return g.rt.listOf('Used');
+  };
+  assert.deepEqual(sorted('[10, 9, -2, 100, 1.5]'), [-2, 1.5, 9, 10, 100]);
+  assert.deepEqual(sorted('[10, 9, 100]', 'Sort Used: order = "down"'), [100, 10, 9]);
+  assert.deepEqual(sorted('["10", "9", "-2"]'), ['-2', '9', '10'], 'numbers typed into a Text input');
+  assert.deepEqual(sorted('["pear", "Apple", "fig"]'), ['Apple', 'fig', 'pear']);
+  assert.deepEqual(sorted('["pear", "Apple", "fig"]', 'Sort Used: order = "down"'), ['pear', 'fig', 'Apple']);
+  assert.deepEqual(sorted('[]'), []);
+  assert.match(sheetText(play('## A clicked\n- Sort Used\n').r.project), /Sort list Used A to Z, smallest first/);
+});
+
 test('Shuffle keeps every item once, for a list and a table', () => {
   let n = 0;
   const g = play('## A clicked\n- Add 1 to Used\n- Add 2 to Used\n- Add 3 to Used\n- Shuffle Used\n- Shuffle Questions\n', { random: () => [0.1, 0.7, 0.3, 0.9, 0.2][n++ % 5] });

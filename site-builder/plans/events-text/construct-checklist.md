@@ -104,7 +104,7 @@ Construct calls these Array and Dictionary. **Its pages for them wouldn't open, 
 | Add, insert, remove, clear | `Add 3 to Scores`, `Remove Scores[0]`, `Clear Scores` | Covered, except inserting in the middle |
 | Set a value at a position | `Scores[0] = 5` | Covered |
 | Contains value, For each | `Scores contains 3`, `For each item in Scores` | Covered |
-| Sort | `Sort Songs by length` | Covered for tables |
+| Sort | `Sort Songs by length`, `Sort Scores` | Covered. Plain lists from App Builder 2.19.0 |
 | Shuffle | `Shuffle X` | **Built** in App Builder 2.19.0 |
 | Dictionary: add, set, has key, for each key | A table and `find(Songs, "title", "Ode")` | Another way, and easier to see |
 | Load and download as JSON | `Export backup`, `Import backup`, `Export CSV Songs` | Covered |
