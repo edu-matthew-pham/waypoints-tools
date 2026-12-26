@@ -3,7 +3,8 @@
 > An AI can make a page, and an app that sends messages. This lets it join the two, in the same event language as App Builder.
 
 ## Where it's up to
-**26 Dec 2026: release 1, the same words, is built** on Matthew's go-ahead (App Builder 2.16.0, Site Builder 0.57.0), in [PR 11](https://github.com/edu-matthew-pham/waypoints-tools/pull/11). **Matthew said to merge it, then start [`After`](events-text/after.md),** as long as everything discussed is in this plan (26 Dec). The rules are now in [event-core/LANGUAGE.md](../../event-core/LANGUAGE.md).
+**26 Dec 2026: release 1, the same words, is merged and live** (App Builder 2.16.0, Site Builder 0.57.0, [PR 11](https://github.com/edu-matthew-pham/waypoints-tools/pull/11)). The rules are in [event-core/LANGUAGE.md](../../event-core/LANGUAGE.md).
+**Waiting for Matthew:** a try of [`After` under an event](events-text/after.md) (App Builder 2.17.0), and a yes to merge it.
 **Everything discussed, and where it stands,** is in [the list below](#the-whole-list). Releases 2 and 3 aren't approved.
 **Left out of release 1:** types for params and variables. They change both tools' saved formats, so they're suggested as a release of their own. A param written as `(number)` still reads, with a note that the type isn't kept.
 
@@ -24,8 +25,8 @@ Everything else below is *suggested*.
 
 | | Where it stands | Where to read it |
 |---|---|---|
-| **Release 1: the same words in both tools,** with `Once while` in front and `where` for loops | **Agreed.** Built, and Matthew said to merge it | [LANGUAGE.md](../../event-core/LANGUAGE.md) |
-| **`### After 2 seconds` under an event** | **Agreed** to build next. Merging needs his yes. The limits are *suggested* | [after.md](events-text/after.md) |
+| **Release 1: the same words in both tools,** with `Once while` in front and `where` for loops | **Agreed.** Merged and live | [LANGUAGE.md](../../event-core/LANGUAGE.md) |
+| **`### After 2 seconds` under an event** | **Agreed** and built as App Builder 2.17.0. Merging needs his yes. The limits are *suggested* | [after.md](events-text/after.md) |
 | **`After` is the one word for waiting,** and only the lines under it wait | **Agreed** as the direction. It replaces the idea of `- Wait 2` | [after.md](events-text/after.md#the-form) |
 | **`### After Songs loaded` and `### After Songs failed`** | The form is kept for later. Building it is *suggested*, once a load knows which event asked for it and a failed load tells the events | [after.md](events-text/after.md#left-for-later) |
 | **Long chains of waits** | Open. Each step nests deeper, and functions can't wait | [nordcraft.md](events-text/nordcraft.md#still-open) |
@@ -392,7 +393,7 @@ Behaviour's own checks run after that, on the page and the app together. **Make 
 ## Building it
 Three releases. Merging each needs Matthew's yes.
 
-**1. The same words** (both tools): **built, not merged**
+**1. The same words** (both tools): **merged and live, 26 Dec 2026**
 - `event-core/LANGUAGE.md` (the standard), `dictionary.js` (the shared words, verbs and nouns), `slots.js` (a line as JSON, and the check).
 - **App Builder:** the 24 lines in [structure-check.md](events-text/structure-check.md) are reworded, and each keeps its old line in `was`. `- event text: 3` comes first. A param's values are in quotes. A line that could mean two things with one name is an error. Embed blocks show a param and a value. The templates and the AI prompt use the new lines.
 - **Site Builder:** Behaviour takes its words from the dictionary: **clicked**, **Add to**, **Remove from**, **Clear from**, **Toggle on**. The shared check now refuses an action with something missing.

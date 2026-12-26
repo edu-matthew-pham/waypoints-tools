@@ -13,6 +13,7 @@ export const CONDITIONS = {
   flipped: { label: '{target} is flipped', text: '{target} flipped', trigger: 'clicked', object: 'target', params: [obj] },
   keyDown: { label: '{key} is pressed', text: '{key} pressed', trigger: 'keyDown', keyed: true, params: [{ name: 'key', type: 'key' }] },
   every: { label: 'Every {seconds} seconds', text: 'Every {seconds} s', trigger: 'timer', timer: 'every', params: [value('seconds')] },
+  after: { label: 'After {seconds} seconds', text: 'After {seconds} s', trigger: 'timer', timer: 'after', params: [value('seconds')] },
   compare: { label: '{left} {op} {right}', text: '{left} {op} {right}', params: [value('left'), { name: 'op', type: 'operator' }, value('right')], test: (rt, ctx, p) => compare(rt.evalExpr(p.left, ctx), p.op, rt.evalExpr(p.right, ctx)) },
   isOn: { label: '{target} is on', text: '{target}.on', params: [obj], test: (rt, ctx, p) => pick(rt, ctx, p.target, (i) => i.props.on) },
   forEach: { label: 'For each item in {list}', text: 'For each item in {list}', loop: 'each', params: [{ name: 'list', type: 'list' }] },

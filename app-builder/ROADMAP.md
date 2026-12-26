@@ -46,7 +46,7 @@ calls directly, just like clicks today.
 |---|---|---|
 | **Every N seconds** | trigger | 2 |
 | **After N seconds** (once) | trigger | 2 |
-| **Wait N seconds, then...** | action | 3 |
+| **Wait N seconds, then...** | built in 2.17.0 as `### After 2 seconds` under an event, not as an action | 2 |
 | Random number / pick from list | expression function (`random` exists) | 2 |
 | Current time / date | expression functions | 3 |
 
@@ -240,8 +240,8 @@ SaveEntry(text)", then an action "Call SaveEntry with …". Matches Construct's 
   names (`text`) and can't share a name with a whole-app variable. Objects are not passed in: Copy picked does that job.
 - **Objects** are matched by name, like All screens: actions on an object the calling screen doesn't have are skipped quietly.
 - **Names** are single words (`SaveEntry`), so they become real function names in "show as code".
-- **Not planned:** asynchronous functions (App Builder has no Wait; things that take time end in a trigger, like "has
-  ended"), mapped functions, object-only custom actions.
+- **Not planned:** asynchronous functions (App Builder has no Wait action; things that take time end in a trigger, like "has
+  ended", and `After` can go under an event but not in a function), mapped functions, object-only custom actions.
 - The Map follows calls: a function that goes to a screen gives an arrow from every screen that calls it.
 
 **Families (later, Level 4).** A family groups different objects (HomeButton, SaveButton, BackButton as `MenuButtons`) so

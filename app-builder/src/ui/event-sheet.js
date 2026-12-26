@@ -17,9 +17,10 @@
 //
 // It only knows the catalog and plain JSON. Nothing here depends on the stage or runtime,
 // so the same element can sit in a lesson page or in the editor.
-import { OPERATORS, defaultParams, tablesFor, validateSheet, entryFor, CONDITIONS, KEYS, SORT_DIRS, FILTER_OPS } from '../core/catalog.js';
+import { OPERATORS, defaultParams, tablesFor, validateSheet, entryFor, CATALOG, CONDITIONS, KEYS, SORT_DIRS, FILTER_OPS } from '../core/catalog.js';
 import { check } from '../../../event-core/expr.js';
 import { newEvent, objectMatchesKinds } from '../core/project.js';
+import { underOnce } from '../../../event-core/events.js';
 import { positionChecks, clearPositionChecks } from '../core/count-from-0.js';
 import { COMPONENTS } from '../core/components.js';
 import { canUse } from '../edu/features.js';
@@ -549,7 +550,8 @@ export class EventSheet extends HTMLElement {
   _blocked(kind, entry, ev, depth) {
     if (kind === 'cond' && entry.trigger) {
       if (this._where === 'function') return "Triggers can't go in a function: calling it is what starts it";
-      if (depth > 0) return "Triggers can't go in sub-events";
+      if (depth > 0 && entry.timer !== 'after') return entry.timer ? "Every can't go in a sub-event: use After" : "Triggers can't go in sub-events. Only After can";
+      if (depth > 0 && !underOnce(CATALOG, this._events, ev)) return 'It would start a new wait many times a second: put it under a ⚡ event, or one with Trigger once while true';
       if (ev.else) return "An Else event can't have a trigger";
       if (ev.conds.some((c) => CONDITIONS[c.type]?.trigger)) return 'This event already has a trigger';
     }

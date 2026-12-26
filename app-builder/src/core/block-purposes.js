@@ -123,6 +123,7 @@ export const BLOCK_PURPOSE = {
   "everyTick": "repeat",
   "onEvery": "repeat",
   "onAfter": "repeat",
+  "afterEvent": "repeat",
   "playSound": "media",
   "stopSound": "media",
   "setSound": "media",

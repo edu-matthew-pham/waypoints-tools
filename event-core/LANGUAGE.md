@@ -41,6 +41,7 @@
 - A thing **does** something (shape 1), or a value **is compared** (shape 2). A comparison needs no trigger word, as the operator says it's a check. Checks can be joined, all with `and` or all with `or`.
 - **`and` and `or` only join checks.** Words that change how the checks run go in front of them: `## Once while score >= 10 and lives > 0`. `Once while` covers every check on the line, and doesn't go with `or`.
 - **A loop's own checks go after `where`,** as in SQL: `### For each row in Songs where row.length > 3 or row.artist == "Bach"`. It means only the rows that pass, and either `and` or `or` can join them. A loop reads best on a line of its own, under the event that starts it.
+- **`After` is the word for waiting.** Under an event, `### After 2 seconds` counts from that event, and only the lines under it wait. It goes only under something that happens once: a trigger, or `Once while`. A plain check runs on every tick, so it would start a new wait each time.
 - A part of a thing goes after a dot, so the name stays one word: `Tabs.tab changed`.
 
 **Actions**
@@ -81,7 +82,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | **Trigger** | `clicked` `pressed` `released` `switched` `moved` `changed` `submitted` `drawn` `taken` `finished` `loaded` `sends` `starts` `confirmed` `restored` `predicts` | What just happened |
 | | `held` | It's happening now. The one named exception |
 | **Timing and loops** | `Every` | Again and again, with this long between |
-| | `After` | One time, this long after the screen starts |
+| | `After` | One time, this long after the event it's under, or after the screen starts |
 | | `Every tick` | Each time the app checks its events |
 | | `For each` | One turn for each row or item |
 | | `Repeat` | This many turns |
@@ -169,7 +170,7 @@ The lines in the dictionary can also be plain JSON with named slots: `event` or 
 | **Variables, sums, loops, timers** | `score += 1`, `### For each item in Items`, `## After 2 seconds` | App Builder | The same |
 | **Notes** | `// Show the chord` | App Builder | The same |
 | **Not** | `### not score > 3` | Neither | Both |
-| **Wait for a time** | `### After 2 seconds`, under a trigger or `Once while` | Neither. App Builder has `After` as an event of its own, and [gets this next](../site-builder/plans/events-text/after.md) | The same. `After` is the one word that says "wait", so there's no `Wait` command |
+| **Wait for a time** | `### After 2 seconds`, under a trigger or `Once while` | App Builder, from 2.17.0 | The same. `After` is the one word that says "wait", so there's no `Wait` command |
 | **Wait for something to finish** | `### After Songs loaded`, `### After Songs failed` | Neither | The same. It has to know which event asked for the load first |
 
 **Reserved doesn't mean planned.** It only means that nobody uses the form for something else. Remembering, counting and working things out still belong in an app.
@@ -191,7 +192,7 @@ The lines in the dictionary can also be plain JSON with named slots: `event` or 
 | **Contains** | `Scores contains 3` | Adopted | Scratch's list block, without its question mark |
 | **Else, sub-events, once while, every tick** | `### Else`, `### Else if score > 1`, `## Once while score >= 10` | Adopted | Construct's event sheets, where the third is a condition of its own, `Trigger once while true`. Ours puts the check in place of `true`. Sub-events carry on with the copies their parent picked, as in Construct |
 | **Repeat and for each** | `Repeat 3 times`, `For each row in Songs` | Adopted | Quorum and _hyperscript's `repeat 3 times`, and Scratch's `for each … in …`. Its checks go after `where`, as SQL and _hyperscript filter rows |
-| **Timers** | `Every 2 seconds`, `After 2 seconds` | Aligned | Construct has `Every X seconds`. `After` is our own: most of the others pause with `wait` |
+| **Timers** | `Every 2 seconds`, `After 2 seconds` | Aligned | Construct has `Every X seconds`. `After` is our own: most of the others pause with `wait`. JavaScript's `setTimeout` is the closest: it runs its steps later, and pauses nothing |
 | **Set and change a value** | `score = 5`, `score += 1` | Adopted | JavaScript and Python. Scratch says `set … to` and `change … by` |
 | **A thing's property** | `Star.x`, `Songs[0].title` | Adopted | JavaScript's dots and brackets |
 | **Values inside text** | `"Score: {score}"` | Aligned | Python's f-strings, without the `f` |
@@ -211,7 +212,7 @@ None of these is planned. It's a list to check before someone asks "can it …?"
 
 | Missing here | Who has it | What to do for now |
 |---|---|---|
-| **Wait partway through** | Scratch's `wait … seconds`, _hyperscript's `wait 2s` | A variable that an `Every 1 seconds` event counts down. `After 2 seconds` counts from when the screen starts, so it can't follow a click yet. `After` under an event is reserved for this |
+| **Pause a list of actions** | Scratch's `wait … seconds`, _hyperscript's `wait 2s` | `### After 2 seconds` under the event. Only what's under it waits, and nothing pauses |
 | **Wait until something happens or finishes** | Scratch's `wait until` and `broadcast and wait`, _hyperscript's `wait for` | A separate event. `### After Songs loaded` is reserved |
 | **Repeat while, or until** | Scratch, _hyperscript, Quorum, OCR, Construct | `Repeat 3 times`, or a check that runs every tick |
 | **Stop a loop early** | _hyperscript's `break`, Construct's `Stop Loop`, JavaScript, Python | Nothing |

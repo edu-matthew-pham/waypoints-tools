@@ -358,7 +358,7 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 | Enter is pressed in Name / A photo is taken with Cam / Mic finishes a recording | `Name submitted` / `Cam.photo taken` / `Mic.recording finished` |
 | Sim sends period / Cheer finishes playing / An item in Results is clicked | `Sim sends param period` / `Cheer finished` / `Results.item clicked` |
 | Key Space is pressed, released, held down | `Key Space pressed`, `released`, `held` |
-| Every 2 seconds / After 2 seconds / Every tick / Trigger once while true | `Every 2 seconds` / `After 2 seconds` / `Every tick` / `Once while score >= 10` (the condition goes in front of the checks it changes) |
+| Every 2 seconds / After 2 seconds (`### After 2 seconds` in a sub-event counts from the event above) / Every tick / Trigger once while true | `Every 2 seconds` / `After 2 seconds` / `Every tick` / `Once while score >= 10` (the condition goes in front of the checks it changes) |
 | For each row in table Songs / item in list Journal / Repeat 3 times | `For each row in Songs` / `For each item in Journal` / `Repeat 3 times` |
 | List Journal contains "x" / Compare 5 > Total | `Journal contains "x"` / `5 > Total` |
 | Variable Minutes ≥ Goal / Msg text = "" / Chore: done = 1 | `Minutes >= Goal` / `Msg.text == ""` / `Chore.done == 1` |
@@ -910,6 +910,8 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.17.0 (26 Dec 2026):** **After** can go under an event. `### After 2 seconds` under `## Card clicked` counts from the click, and only the lines under it wait. Each click has its own wait, with the copy that was clicked and any loop's row or item. Values and checks are read when the time is up, a copy destroyed since is skipped, and changing screen drops the waits. It's allowed only under an event that runs once: a trigger, or one with **Trigger once while true**. A plain check, `Every`, a function and other triggers underneath are refused, and the message says what to do. In one big step of app time, timers now run in the order they were due. Why it's like this: `../site-builder/plans/events-text/after.md`.
 
 **2.16.0 (26 Dec 2026):** one event language for App Builder and Site Builder, written down in `../event-core/LANGUAGE.md`. 24 lines of event text are reworded so every line has the same few shapes: `Results.item clicked`, `Name submitted`, `Send to Sim: param period = 2`, `Filter Results by "artist" == "Bach"`, `Sort Songs by length: order = "down"`. **Trigger once while true** is written in front of its check, `## Once while score >= 10`, so `and` only joins real checks. A loop's checks go after `where`, `### For each row in Songs where row.length > 3`, and can now be joined with `or`. **The older lines still read,** with a note, and **Fix these** updates them. Text starts with `- event text: 3`. A web page param's values are in quotes. A line that could mean two things with the same name is now an error. The two Embed blocks show a param and a value. Saved apps, play links, and the words lesson checks read don't change.
 

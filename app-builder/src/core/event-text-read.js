@@ -733,6 +733,10 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
       const lineNotes = [], now = [];
       for (const c of condParts) {
         const r = readLine('cond', c, names, ctx);
+        if (r.error && /^After\s/.test(c)) { // After Songs loaded: the form is kept (LANGUAGE.md), but only a time works so far
+          const what = c.replace(/^After\s+/, ''), waited = matchLine('cond', what, names);
+          if (waited.item && CONDITIONS[waited.item.type]?.trigger) r.error = `After can only wait for a time so far, like After 2 seconds. Give this an event of its own: ## ${what}`;
+        }
         if (r.error) { res.errors.push({ line: l.n, text: l.text, message: (condParts.length > 1 ? `${c}: ${r.error}` : r.error) + (depth === 0 && /^I can't read this as a condition/.test(r.error) ? ' If it\'s a note, start it with // in place of ##.' : '') }); continue; }
         ev.conds.push(r.item);
         now.push(r.fixed ?? c);

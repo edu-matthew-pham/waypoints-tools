@@ -8,7 +8,7 @@
 // Entries are data plus one function each (a condition's test(rt, ctx, item), an action's run(rt, ctx, item)).
 // The engine reads only these flags from them:
 //   trigger: 'name'   runs the moment that happens (rt.fire(name, occ)); the trigger is the first condition
-//   object, keyed, timer ('every' | 'after'), table, message, tag   how a trigger matches what happened
+//   object, keyed, timer ('every' | 'after'; 'after' can also go under an event that runs once, and waits from there), table, message, tag   how a trigger matches what happened
 //   loop: 'each' | 'repeat'   a For each / Repeat (each: item.list ?? item.table; repeat: item.count); gives: 'row'
 //                             when its loop word is row (a table) rather than item
 //   once: true        Trigger once while true
@@ -26,6 +26,24 @@ export function newEvent(extra = {}) { return { id: uid('e'), else: false, conds
 export const entryIn = (catalog, kind, type) => (kind === 'cond' ? catalog.conditions : catalog.actions)[type];
 export const triggerIn = (catalog, ev) => (ev.conds || []).find((c) => catalog.conditions[c.type]?.trigger);
 
+// Does this event run at a moment (a trigger) or once for each stretch (Once while), and not on every tick? Only then can
+// an After go anywhere under it: under a check that's looked at every tick, a new wait would start every tick.
+export const runsOnce = (catalog, ev) => (ev.conds || []).some((c) => catalog.conditions[c.type]?.trigger || catalog.conditions[c.type]?.once);
+export const isAfter = (catalog, c) => catalog.conditions[c?.type]?.timer === 'after';
+export const NOT_ONCE = 'This would start a new wait many times a second. Put After under a ⚡ event, or under one with Trigger once while true.';
+export const EVERY_INSIDE = "Every can't go in a sub-event: each time the event above ran, it would add another that never stops. Use After, or give Every an event of its own.";
+export const WAIT_IN_FUNCTION = "A function can't wait. Put After under the event that calls it.";
+
+// Is this event, somewhere in events, under one that runs once?
+export function underOnce(catalog, events, target, once = false) {
+  for (const ev of events || []) {
+    if (ev === target) return once;
+    const r = underOnce(catalog, ev.children, target, once || runsOnce(catalog, ev));
+    if (r !== null) return r;
+  }
+  return null;
+}
+
 // every event in a list, sub-events included
 export function* allEvents(events) {
   for (const ev of events || []) { yield ev; yield* allEvents(ev.children); }
@@ -33,7 +51,8 @@ export function* allEvents(events) {
 
 // Structural checks the editor shows as warnings. Returns [{ id, message }].
 // inFunction: the events are a function's body (no triggers there: calling it is what starts it).
-export function validateSheet(catalog, events, depth = 0, out = [], underTrigger = false, inFunction = false) {
+// once: these events are under one that runs once (runsOnce), so an After can go here.
+export function validateSheet(catalog, events, depth = 0, out = [], underTrigger = false, inFunction = false, once = underTrigger) {
   const { conditions: CONDITIONS, actions: ACTIONS } = catalog;
   let prevOk = false; // can an Else follow the previous event?
   for (const ev of events) {
@@ -51,8 +70,13 @@ export function validateSheet(catalog, events, depth = 0, out = [], underTrigger
     }
     if (trigs.length > 1) out.push({ id: ev.id, message: 'An event can have only one trigger.' });
     if (trigs.length && (ev.conds[0] !== trigs[0])) out.push({ id: ev.id, message: 'The trigger must be the first condition.' });
-    if (trigs.length && inFunction) out.push({ id: ev.id, message: "Triggers can't go in a function: calling it is what starts it." });
-    else if (trigs.length && depth > 0) out.push({ id: ev.id, message: "Triggers can't go in sub-events." });
+    const timer = trigs.length ? CONDITIONS[trigs[0].type].timer : null;
+    if (trigs.length && inFunction) out.push({ id: ev.id, message: timer === 'after' ? WAIT_IN_FUNCTION : "Triggers can't go in a function: calling it is what starts it." });
+    else if (trigs.length && depth > 0) {
+      if (timer === 'every') out.push({ id: ev.id, message: EVERY_INSIDE });
+      else if (timer !== 'after') out.push({ id: ev.id, message: "Triggers can't go in sub-events. Only After can." });
+      else if (!once) out.push({ id: ev.id, message: NOT_ONCE });
+    }
     if (!inFunction && (ev.actions || []).some((a) => a.type === RETURN)) out.push({ id: ev.id, message: 'Set return value only works inside a function.' });
     if (ev.else && !prevOk) out.push({ id: ev.id, message: 'Else needs a normal (non-trigger) event right above it.' });
     if (ev.else && trigs.length) out.push({ id: ev.id, message: "An Else event can't have a trigger." });
@@ -65,7 +89,7 @@ export function validateSheet(catalog, events, depth = 0, out = [], underTrigger
       if (onceAt >= 0) out.push({ id: ev.id, message: "An OR event can't contain Trigger once." });
     }
     prevOk = ev.else ? prevOk : trigs.length === 0;
-    if (ev.children?.length) validateSheet(catalog, ev.children, depth + 1, out, underTrigger || trigs.length > 0, inFunction);
+    if (ev.children?.length) validateSheet(catalog, ev.children, depth + 1, out, underTrigger || trigs.length > 0, inFunction, once || runsOnce(catalog, ev));
   }
   return out;
 }
