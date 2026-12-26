@@ -54,7 +54,7 @@ async function exercise(page,root,frames) {
  assert.equal(await root.locator('.c-tip.chosen').count(),1);
  assert.equal(await root.locator('.g-tip.chosen').count(),0);
 }
-test('messages both ways, independent copies, in Behaviour, Preview and exported files',async()=>{
+test('messages both ways, independent copies, in Events, Preview and exported files',async()=>{
  const project=fixture(),browser=await launch(),dir=mkdtempSync(join(tmpdir(),'page-app-'));
  try {
   const context=await browser.newContext({hasTouch:true,viewport:{width:1366,height:768}});
@@ -63,7 +63,7 @@ test('messages both ways, independent copies, in Behaviour, Preview and exported
   await context.addInitScript(p=>{try{if(!localStorage.getItem('site-builder.project'))localStorage.setItem('site-builder.project',JSON.stringify(p));}catch{}},project);
   const editor=await context.newPage();await editor.goto('http://127.0.0.1:8139/site-builder/');
   await editor.getByRole('button',{name:'Options',exact:true}).click();
-  await editor.getByText('Show Behaviour',{exact:true}).click();
+  await editor.getByText('Show Events',{exact:true}).click();
   const root=editor.frameLocator('iframe[title="Preview of your page"]');
   await exercise(editor,root,[editor.frameLocator('.live-app-frame').nth(0),editor.frameLocator('.live-app-frame').nth(1)]);
   await editor.getByRole('tab',{name:'Design'}).click();

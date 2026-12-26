@@ -1,6 +1,6 @@
 // A page's events as text, and back: "## menu-button clicked", then its actions, each starting with "- ". The rules are in
-// event-core/LANGUAGE.md, and the forms in plans/events-text-plan.md. The lines come from Behaviour's own catalog, so the words here
-// and on Behaviour's screen can't drift apart, and what's read is checked by the same rules that check a saved event. No DOM.
+// event-core/LANGUAGE.md, and the forms in plans/events-text-plan.md. The lines come from the Events tab's own catalog, so the words here
+// and on that tab's screen can't drift apart, and what's read is checked by the same rules that check a saved event. No DOM.
 //
 //   eventsText(project, page)        -> lines. Throws if an event names a part that's gone: the text would lose it
 //   readEvents(project, page, rows)  -> { events, errors, notes }. rows: [{ line, text }], from the first event to the page's end
@@ -59,7 +59,7 @@ function writer(page) {
 export function eventsText(project, page) {
   const write = writer(page);
   return (page.events || []).flatMap((row, i) => {
-    try { return ['', ...write(row)]; } catch (e) { throw Object.assign(new Error(`An event on ${page.name} needs fixing in Behaviour first: ${e.message}.`), { page: page.id, row: i }); }
+    try { return ['', ...write(row)]; } catch (e) { throw Object.assign(new Error(`An event on ${page.name} needs fixing in Events first: ${e.message}.`), { page: page.id, row: i }); }
   });
 }
 

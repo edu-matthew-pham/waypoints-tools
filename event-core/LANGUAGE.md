@@ -13,7 +13,7 @@
 | **`slots.js`** | A line as JSON with named slots, and a check that nothing is missing or extra |
 | **The tests** | Fail if a tool's shared words differ from the dictionary, if a line isn't one of the six shapes or the named exception, or if an App Builder example on this page doesn't read |
 
-**Where it's used:** App Builder's event text and blocks (from 2.16.0), the words in Site Builder's Behaviour (from 0.57.0), and Site Builder's Text tab, which writes and reads a page's events (from 0.58.0): see `site-builder/plans/events-text-plan.md`.
+**Where it's used:** App Builder's event text and blocks (from 2.16.0), the words in Site Builder's Events tab (from 0.57.0; the tab was called Behaviour until 0.64.0), and Site Builder's Text tab, which writes and reads a page's events (from 0.58.0): see `site-builder/plans/events-text-plan.md`.
 
 ## How it's written
 1. `#` starts a section, such as `# App`, `# Screen`, `# Site` or `# Page`. The first line under `# App` or `# Site` is `- event text: 3`, the version of these rules. Text without it follows older rules, and still reads.
@@ -148,7 +148,7 @@ The lines in the dictionary can also be plain JSON with named slots: `event` or 
 - A target is a name, or `{ "class": "chosen" }`.
 - `checkSlots` in `slots.js` finds a missing slot, an extra one, the wrong kind of thing, or an action that doesn't exist. **It can't check word order,** as JSON has none: the text patterns do that.
 - **It isn't saved.** Each tool keeps its own saved form, so old files still open. App Builder saves a value as a formula (`"\"G\""`), and Site Builder as plain text (`G`). `valueOf` and `formulaOf` change one to the other.
-- The dictionary has only the lines both tools share, and Behaviour's own. App Builder's other blocks have typed inputs in its catalog.
+- The dictionary has only the lines both tools share, and Site Builder's own. App Builder's other blocks have typed inputs in its catalog.
 
 ## What it means
 1. Events run from top to bottom, and so do their actions.

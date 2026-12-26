@@ -22,9 +22,9 @@ test('Behaviour workspace creates, tries, cancels and repairs the two events',as
     await ctx.addInitScript(p=>{if(!localStorage.getItem('site-builder.project'))localStorage.setItem('site-builder.project',JSON.stringify(p));},project);
     const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
     await p.goto(URL_);
-    assert.equal(await p.locator('[role=status]').count(),1,'The hidden Behaviour panel must not replace Design status messages');
+    assert.equal(await p.locator('[role=status]').count(),1,'The hidden Events panel must not replace Design status messages');
     await p.getByRole('button',{name:'Options',exact:true}).click();
-    await p.getByText('Show Behaviour',{exact:true}).click();
+    await p.getByText('Show Events',{exact:true}).click();
     await p.locator('#app[data-view=behaviour]').waitFor();
     const f=p.frameLocator('.sheet iframe');
     await p.locator('[data-do=add-event]').click();
@@ -70,7 +70,7 @@ test('Behaviour workspace creates, tries, cancels and repairs the two events',as
     await p.locator('[role=treeitem]').filter({has:p.locator('.what',{hasText:'Text section'})}).click();
     await p.keyboard.press('Delete');
     assert.match(await p.locator('[role=status]').textContent(),/Deleted: Text section/);
-    await p.getByRole('tab',{name:'Behaviour'}).click();
+    await p.getByRole('tab',{name:'Events'}).click();
     await p.getByRole('button',{name:'Repair event'}).waitFor();
     await capture(p,'repair-1180');
     await hilite.tap();assert.equal(await f.locator('.beginner.highlight').count(),2);
@@ -84,14 +84,14 @@ test('Behaviour workspace creates, tries, cancels and repairs the two events',as
   }finally{await browser.close();}
 });
 
-test('locked sets cannot start Behaviour, and AI keeps existing events before replacing a site',async()=>{
+test('locked sets cannot start Events, and AI keeps existing events before replacing a site',async()=>{
   const browser=await launch();
   try{
     const clean=await browser.newContext();
     await clean.route(URL_+'**',r=>r.fulfill({contentType:'text/html',body:HTML}));
     const locked=await clean.newPage();await locked.goto(URL_+'?level=3&lock=1');
     await locked.getByRole('button',{name:'Options',exact:true}).click();
-    assert.equal(await locked.getByText('Show Behaviour',{exact:true}).count(),0);
+    assert.equal(await locked.getByText('Show Events',{exact:true}).count(),0);
     await clean.close();
     const project=newProject(),page=project.pages[0],menu=newNode('actionButton'),section=newNode('section');
     menu.props.text='Menu';menu.props.anchor='menu';section.props.anchor='links';
@@ -103,7 +103,7 @@ test('locked sets cannot start Behaviour, and AI keeps existing events before re
     await p.click('[data-do=create]');await p.click('.menu [data-do=ai]');await p.click('[data-do=ai-next]');
     await p.fill('[name=ai-reply]','# Site Replacement\n# Page Home\n- Heading 1: Replacement');
     await p.click('[data-do=ai-read]');await p.click('[data-do=ai-make]');
-    const warning=p.getByRole('dialog',{name:'Keep your Behaviour events'});
+    const warning=p.getByRole('dialog',{name:'Keep your events'});
     await warning.getByRole('button',{name:'Cancel',exact:true}).click();
     await p.click('[data-do=ai-make]');
     await warning.getByRole('button',{name:'Keep in Recent and make the site'}).click();

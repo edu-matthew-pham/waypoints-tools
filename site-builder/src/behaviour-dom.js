@@ -1,6 +1,6 @@
 // The same standalone function runs in the trusted host and the exported site.
 // The caller supplies checked rows. Check actual DOM matches again before binding.
-export function bindPageBehaviour(doc, rows, dispatch, onChange = () => {}, { host = doc.defaultView, windowOf = el => el.contentWindow, frameOf = el => el } = {}) {
+export function bindPageEvents(doc, rows, dispatch, onChange = () => {}, { host = doc.defaultView, windowOf = el => el.contentWindow, frameOf = el => el } = {}) {
   const bound = new Map(), listeners = [], styled = new Set();
   const uniqueId = id => {
     const found = Array.from(doc.querySelectorAll('[id]')).filter(el => el.id === id);

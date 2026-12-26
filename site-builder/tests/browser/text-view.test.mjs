@@ -62,7 +62,7 @@ test('pictures a text needs are listed with their descriptions, and can be added
 });
 test('an event that lost its part says so, and the tab is only at Everything', async () => {
   const p = await open({ site: twinkle }); const site = await saved(p) || JSON.parse(twinkle); site.pages[0].events[0].conds[0].target = 'gone';
-  await p.evaluate((s) => localStorage.setItem('site-builder.project', JSON.stringify(s)), site); await p.reload(); await p.click('#panel-text'); await p.waitForSelector('[data-do=text-behaviour]'); assert.match(await found(p), /An event on Home needs fixing in Behaviour first/); await p.click('[data-do=text-behaviour]'); assert.equal(await p.getAttribute('#app', 'data-view'), 'behaviour');
+  await p.evaluate((s) => localStorage.setItem('site-builder.project', JSON.stringify(s)), site); await p.reload(); await p.click('#panel-text'); await p.waitForSelector('[data-do=text-behaviour]'); assert.match(await found(p), /An event on Home needs fixing in Events first/); await p.click('[data-do=text-behaviour]'); assert.equal(await p.getAttribute('#app', 'data-view'), 'behaviour');
   const q = await open({ query: '?level=3' }); assert.equal(await q.isVisible('#panel-text'), false); const l = await open({ query: '?lock=1' }); assert.equal(await l.isVisible('#panel-text'), false); assert.deepEqual([...p.errors, ...q.errors], []);
 });
 test('full screen, and the arrow keys between the tabs', async () => {

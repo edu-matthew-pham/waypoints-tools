@@ -1,4 +1,4 @@
-// What the mock-up adds to the Add event window in Behaviour.
+// What the mock-up adds to the Add event window in Events.
 import { h } from './dom.js';
 import { say } from '../../../event-core/dictionary.js';
 import { SITE_CATALOG } from '../core/behaviour.js';

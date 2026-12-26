@@ -121,7 +121,7 @@ test('Show when, a value in words, and an event, made by hand on a site with non
   // Typed on the page: the words show as typed, then the value again
   await p.frame.getByText('Hello').dblclick({ force: true }); await p.keyboard.press('Escape');
   assert.doesNotMatch(await p.frame.locator('p').first().textContent(), /Site\./);
-  await p.click('button:has-text("Options")'); await p.getByText('Show Behaviour', { exact: true }).click(); await p.click('[data-do=add-event]');
+  await p.click('button:has-text("Options")'); await p.getByText('Show Events', { exact: true }).click(); await p.click('[data-do=add-event]');
   const d = p.locator('dialog[open]');
   if (await d.locator('option', { hasText: /^Go$/ }).count()) await d.locator('select').filter({ has: p.locator('option', { hasText: /^Go$/ }) }).first().selectOption({ label: 'Go' });
   await d.locator('select').filter({ has: p.locator('option[value=siteValue]') }).first().selectOption('siteValue');

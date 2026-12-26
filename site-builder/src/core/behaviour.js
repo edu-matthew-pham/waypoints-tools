@@ -10,7 +10,7 @@ import { RESERVED_CLASSES } from './components.js';
 import { isMatch, condOK, messageActionOK, readTrigger, readSend, readMatch, readStyle, stateClasses, addedClasses } from './behaviour-messages.js';
 import { SITE_WORDS, isSiteAction, readSiteAction, siteActionOK } from './site-values.js';
 
-// The words come from the dictionary both builders share; the rules for them are in event-core/LANGUAGE.md. Behaviour shows these,
+// The words come from the dictionary both builders share; the rules for them are in event-core/LANGUAGE.md. Events shows these,
 // so there's one place to change them. The saved names (pressed, disclosure …) stay as they are, so older sites still open.
 // `strict`: an item without something it needs is an error, not a draft (event-core/events.js)
 const run = (rt, ctx, item) => rt.applyAction(item);
@@ -56,7 +56,7 @@ export function newPageEvent(button, actions, name) {
 // Missing part references are not structural errors: they must survive for repair.
 export function readPageEvents(value) {
   if (value === undefined) return undefined;
-  if (!Array.isArray(value)) throw new Error('Page Behaviour must be a list of events.');
+  if (!Array.isArray(value)) throw new Error('Page events must be a list of events.');
   const ids = new Set();
   for (const row of value) {
     const c = row?.conds?.[0];
@@ -64,11 +64,11 @@ export function readPageEvents(value) {
         row.else !== false || !Array.isArray(row.children) || row.children.length ||
         !Array.isArray(row.conds) || row.conds.length !== 1 || !condOK(c) ||
         !Array.isArray(row.actions) || !row.actions.length || !row.actions.every(actionOK)) {
-      throw new Error('This page has an unsupported or malformed Behaviour event.');
+      throw new Error('This page has an unsupported or malformed event.');
     }
     ids.add(row.id);
   }
-  if (validateSheet(SITE_CATALOG, value).length) throw new Error('This page has an invalid Behaviour sheet.');
+  if (validateSheet(SITE_CATALOG, value).length) throw new Error('This page has an invalid event sheet.');
   return structuredClone(value);
 }
 

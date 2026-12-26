@@ -646,7 +646,7 @@ pre { margin: 0; flex: 1; min-height: 0; overflow: auto; padding: 6px 0; border-
 .ai-css-source p { margin: 0 0 6px; }
 .ai-css-source pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow: auto; }
 
-/* Behaviour shares Design's page preview, but not its editing panels. */
+/* Events shares Design's page preview, but not its editing panels. */
 #app.with-workspace { grid-template-rows: auto auto minmax(0,1fr); }
 .workspace-tabs { grid-column:1/-1; display:flex; gap:4px; padding:6px 14px; border-bottom:1px solid var(--line); background:var(--panel); }
 .workspace-tabs[hidden], .behaviour-panel[hidden] { display:none; }

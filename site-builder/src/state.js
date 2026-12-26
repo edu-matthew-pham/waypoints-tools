@@ -127,7 +127,7 @@ export function recentSites() {
 function setRecent(list) {
   for (list = list.slice(0, KEEP); ; list.pop()) try { localStorage.setItem(RECENT, JSON.stringify(list)); return list.length > 0; } catch { if (!list.length) return false; } // full: drop the oldest
 }
-// Behaviour's AI replacement has to keep the whole current project, or stop.
+// Replacing a site that has events, with AI, has to keep the whole current project, or stop.
 export function keepCurrentInRecent() {
   const packedSite=packed(state.project), same=JSON.stringify(packedSite);
   const rest=recentSites().filter(r=>r.key!==state.key && JSON.stringify(r.project)!==same);

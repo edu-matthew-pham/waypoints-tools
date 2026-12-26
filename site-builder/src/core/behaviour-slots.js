@@ -1,4 +1,4 @@
-// Behaviour's saved actions and triggers with the slot names both builders use (event-core/slots.js), and back. Nothing here is
+// Page events' saved actions and triggers with the slot names both builders use (event-core/slots.js), and back. Nothing here is
 // saved: it's for the check against the shared dictionary, and for writing events as text later.
 // A value left out of a saved action means the clicked button's words, or what the app sent, so that's a formula here.
 import { isMatch } from './behaviour-messages.js';
