@@ -6,7 +6,7 @@ import { expandCss } from './ui/css-editor.js';
 import { h } from './ui/dom.js';
 import { focusPicked, renderOutline } from './ui/outline.js';
 import { mountPictureDrop } from './ui/drop-picture.js';
-import { closeFullScreen, focusPreview, mountPreview, renderPreview, showPicked } from './ui/preview.js';
+import { closeFullScreen, focusPreview, mountPreview, onBehaviourResult, renderPreview, showPicked } from './ui/preview.js';
 import { showPickedCode } from './ui/code.js';
 import { markPicked } from './ui/text-view.js';
 import { focusFull, mountPanels, openCode, renderPanels } from './ui/panels.js';
@@ -23,7 +23,7 @@ import { reporter } from '../../shared/report/window.js';
 import { canShareByLink, encodeSite, decodeSite } from './core/share-link.js';
 import { want, wants } from './ui/end-tags.js';
 import { item, menuButton } from './ui/menu.js';
-import { allowTurnIntoParts, applyLessonLevel, applyLessonWebPictures, beginLesson, bringFrom, canRedo, canUndo, chooseSet, commit, goToPage, hasSaved, inLesson, load, onChange, openShared, page, redo, say, setView, showBehaviour, startAgain, startExample, state, undo, watchTabs } from './state.js';
+import { allowNewEvents, allowTurnIntoParts, applyLessonLevel, applyLessonWebPictures, beginLesson, bringFrom, canRedo, canUndo, chooseSet, commit, goToPage, hasSaved, inLesson, load, onChange, openShared, page, redo, say, setView, showBehaviour, startAgain, startExample, state, undo, watchTabs } from './state.js';
 import { setChoices, shows } from './core/levels.js';
 import { isWritten, siteFiles, usedApps, usedSounds, usedUploads, usedWebPictures, zipName, pagesWithFixes } from './core/generate.js';
 import { appFrameHtml, appPath } from './core/apps.js';
@@ -34,7 +34,7 @@ import { VERSION } from './version.js';
 import yaml from 'js-yaml';
 import { lessonLink } from './lesson-link.js';
 import { readExamples, readSteps, starterSite } from './lesson-steps.js';
-import { reportLesson, lessonFor, lessonTrouble, mountLesson, settingsWanted, showLesson } from './ui/lesson-card.js';
+import { didRun, reportLesson, lessonFor, lessonTrouble, mountLesson, settingsWanted, showLesson } from './ui/lesson-card.js';
 
 let cachedPlayerJs = null;
 async function fetchAppPlayerJs() {
@@ -165,7 +165,7 @@ app.append(
   h('header', { class: 'top' }, h('h1', {}, 'Site Builder'), h('span', { class: 'tag' }, 'prototype'), h('span', { class: 'version' }, VERSION), siteName,
     fileMenu(), saveB, saved, undoB, redoB, partsWrap, h('span', { class: 'gap' }), options, aiSlot, templates, share),
   workspaceTabs, left, behaviourPanel, middle, right, message);
-mountBehaviour(behaviourPanel);
+mountBehaviour(behaviourPanel); onBehaviourResult(didRun);
 
 mountPanels(left); mountPreview(middle, { onExample: () => { startExample(); focusPicked(); } }); mountProps(props); mountPictureDrop();
 
@@ -253,6 +253,7 @@ async function openLesson() {
     applyLessonLevel(lesson.level);
     allowLessonTips(lesson.tips);
     allowTurnIntoParts(lesson.turnIntoParts);
+    allowNewEvents(lesson.events);
     applyLessonWebPictures(lesson.webPictures);
     const fresh = !hasSaved(); if (fresh) beginLesson(first);
     showLesson(lesson, first, async () => startAgain(await site(lesson)), fresh);

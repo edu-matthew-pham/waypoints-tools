@@ -51,8 +51,8 @@ export const closeFullScreen = () => Boolean(fullScreen?.close());
 // While something is full screen, only what's in it shows
 const covered = (el) => Boolean(fullScreen?.isOpen() && !el.closest('.fills-screen'));
 const appHost = { windowOf: (el) => mountedApps.find((m) => m.el === el)?.player?.contentWindow, frameOf: (el) => mountedApps.find((m) => m.el === el)?.player };
-let behaviourListener = () => {};
-export const onBehaviourResult = fn => { behaviourListener = fn; };
+const behaviourListeners = [];
+export const onBehaviourResult = fn => behaviourListeners.push(fn);
 export const focusActionButton = id => byId.get(id)?.focus();
 export const previewFrame = () => frame;
 const fitListeners = [];
@@ -213,7 +213,7 @@ export function renderPreview() {
       const el = byId.get(node.id); if (el) {el.hidden = false;el.disabled=false;}
     }
   } else if (page().events?.length) {
-    behaviourRun = runPageBehaviour(doc, state.project, page(), result => { fit(); behaviourListener(result); }, { host:window, ...appHost });
+    behaviourRun = runPageBehaviour(doc, state.project, page(), result => { fit(); behaviourListeners.forEach((fn) => fn(result)); }, { host:window, ...appHost });
   }
   const fullButtons = isWritten(page()) ? [] : [...doc.querySelectorAll('.can-fill > .full-screen-button')];
   if (!using()) for (const b of fullButtons) b.hidden = false;

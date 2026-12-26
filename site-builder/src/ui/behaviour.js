@@ -10,7 +10,7 @@ import { checkLook, cssNow, drawLook } from './look-table.js';
 import { classArea, clearOutlines, drawClasses, pointing } from './class-view.js';
 import { TYPES } from '../core/types.js';
 import { analyzeCss } from '../core/custom-css.js';
-import { commit, page, state, setView, inLesson, undo, undoRestoresPart } from '../state.js';
+import { commit, page, state, setView, undo, undoRestoresPart } from '../state.js';
 import { renderPreview, onBehaviourResult, focusActionButton, pickBehaviourTarget } from './preview.js';
 import { expandCss } from './css-editor.js';
 import { isSiteAction } from '../core/site-values.js';
@@ -18,7 +18,7 @@ import { siteActionChoices, siteActionFields } from './site-values.js';
 
 const button = (text, onclick, attrs={}) => h('button',{type:'button',onclick,...attrs},text);
 const hasRows = () => state.project.pages.some(p=>p.events?.length);
-export const canCreateBehaviour = () => shows(state.set,'behaviour') && !state.locked && !inLesson;
+export const canCreateBehaviour = () => shows(state.set,'behaviour') && !state.locked && state.newEvents;
 export const behaviourAvailable = () => canCreateBehaviour() || hasRows();
 export const behaviourHere = () => typeof page().html !== 'string' && (canCreateBehaviour() || !!page().events?.length);
 let area, selected, result, flash, timer, editor, picking, focusBack, sheetStatus, rowsArea;
