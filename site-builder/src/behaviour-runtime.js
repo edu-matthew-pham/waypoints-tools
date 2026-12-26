@@ -3,7 +3,7 @@
 import { EventRuntime } from '../../event-core/runtime.js';
 import { SITE_CATALOG } from './core/behaviour.js';
 import { behaviourDescription } from './core/behaviour-script.js';
-import { bindPageBehaviour } from './behaviour-dom.js';
+import { bindPageEvents } from './behaviour-dom.js';
 
 export function runPageBehaviour(doc, project, page, onChange, options) {
   const rows = behaviourDescription(project, page);
@@ -17,6 +17,6 @@ export function runPageBehaviour(doc, project, page, onChange, options) {
   const runtime = new EventRuntime({ variables: [], screens: [{ id: page.id, name: page.name, objects, events }] },
     { catalog, hooks: { onEventRan: id => { active = id; } } });
   runtime.start(page.id);
-  binding = bindPageBehaviour(doc, rows, id => { active = null; runtime.click(id); }, onChange, options);
+  binding = bindPageEvents(doc, rows, id => { active = null; runtime.click(id); }, onChange, options);
   return binding;
 }

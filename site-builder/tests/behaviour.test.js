@@ -128,8 +128,8 @@ test('only event pages link local deferred JS; node output stays readable and pr
   assert.match(files.find(f=>f.name==='index.html').text, /<script src="js\/index.js" defer><\/script>/);
   assert.doesNotMatch(files.find(f=>f.name===about.file).text, /<script/);
   const script = files.find(f=>f.name==='js/index.js').text;
-  assert.match(script,/function bindPageBehaviour\(doc, rows/);
-  assert.match(script,/bindPageBehaviour\(document, events\);/);
+  assert.match(script,/function bindPageEvents\(doc, rows/);
+  assert.match(script,/bindPageEvents\(document, events\);/);
   assert.doesNotMatch(script,/\beval\s*\(/);
   // The generated file must be valid classic JavaScript.
   assert.doesNotThrow(()=>new Function(script));

@@ -1,4 +1,4 @@
-// Site values on the screen: the list in Whole site, Show when on a part, the action in Behaviour, and what the values are now
+// Site values on the screen: the list in Whole site, Show when on a part, the action in Events, and what the values are now
 // in Preview. The rules are in core/site-values.js.
 import { h } from './dom.js';
 import { commit, page, pick, goToPage, say, state } from '../state.js';
@@ -83,7 +83,7 @@ export function putValueIn(box, change) {
 }
 export const whenBadge = (n) => (n?.props?.showWhen ? h('span', { class: 'sv-badge', title: `Shows only when ${whenText(n.props.showWhen)}` }, whenText(n.props.showWhen).replace('Site.', '')) : '');
 
-// ---- Behaviour ----
+// ---- Events ----
 // What a new action starts as: turn it round, add one, or set the words
 const firstChange = (v) => ({ name: v?.name || '', ...(typeof v?.start === 'number' ? { op: '+=', value: 1 } : { op: '=', value: typeof v?.start === 'string' ? v.start : !v?.start }) });
 export const startSiteAction = (type) => (type === 'resetSite' ? { type } : { type, ...firstChange(values()[0]) });

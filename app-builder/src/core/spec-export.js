@@ -124,7 +124,7 @@ export function buildAppSpec(project, { embedHtml = {}, extraLines = [] } = {}) 
     }
   }
 
-  out.push('', '## Screens, Components & Behaviour (Event Text)', '', '```markdown', eventText(project).trimEnd(), '```');
+  out.push('', '## Screens, Components & Events (Event Text)', '', '```markdown', eventText(project).trimEnd(), '```');
 
   const pages = project.pages || [];
   const assets = project.assets || [];

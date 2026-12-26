@@ -362,11 +362,11 @@ function build() {
   async function confirmBehaviourReplacement() {
     if(!state.project.pages.some(p=>p.events?.length))return true;
     return new Promise(resolve=>{
-      const warning=h('dialog',{class:'window share','aria-label':'Keep your Behaviour events'});
+      const warning=h('dialog',{class:'window share','aria-label':'Keep your events'});
       const message=h('p',{role:'status'});
       const close=value=>{warning.close();warning.remove();resolve(value);};
       warning.append(h('div',{class:'window-in'},h('h2',{},'Make a new site without these events?'),
-        h('p',{},'Create with text / AI starts a new site. Your current Behaviour events will not be copied. Keep the existing site in Recent or save an editable project first.'),
+        h('p',{},'Create with text / AI starts a new site. Your current events will not be copied. Keep the existing site in Recent or save an editable project first.'),
         message,h('div',{class:'ai-foot'},h('button',{type:'button',onclick:()=>close(false)},'Cancel'),
         h('button',{type:'button',onclick:()=>save({as:true})},'Save project'),
         h('button',{type:'button',class:'main-button',onclick:()=>{if(keepCurrentInRecent())close(true);else message.textContent='Could not keep this site in Recent. The current project is still open.';}},'Keep in Recent and make the site'))));

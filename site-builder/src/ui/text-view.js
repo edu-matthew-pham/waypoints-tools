@@ -91,7 +91,7 @@ function show(text, project = state.project) {
 function stop(e) {
   failed = e.message; synced = null; box.value = ''; places = []; errors = []; notes = []; clash = false;
   shade.replaceChildren(); scroller.hidden = true; copyB.disabled = saveB.disabled = true; status.textContent = '';
-  list.hidden = false; list.replaceChildren(h('p', {}, e.message), e.page && !state.locked ? h('button', { type: 'button', 'data-do': 'text-behaviour', onclick: () => { goToPage(e.page); showBehaviour(true); } }, 'Open Behaviour') : '');
+  list.hidden = false; list.replaceChildren(h('p', {}, e.message), e.page && !state.locked ? h('button', { type: 'button', 'data-do': 'text-behaviour', onclick: () => { goToPage(e.page); showBehaviour(true); } }, 'Open Events') : '');
 }
 
 // A pause or a new line starts a new undo step, so Undo takes back a bit at a time

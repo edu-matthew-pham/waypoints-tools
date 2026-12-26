@@ -18,7 +18,7 @@ import { APP_DEVICES, APP_SLUG_RE, appSize } from './apps.js';
 
 import { cleanMessages } from "../../../shared/app-messages.js";
 import { readKey, readShowWhen, readValues } from './site-values.js';
-export const VERSION = 21; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page Behaviour; 16: messages with an app; 17: class looks; 18: an app's fitted shape; 19: an app's size on the page; 20: full screen; 21: site values and Show when. Older files still open.
+export const VERSION = 21; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page events; 16: messages with an app; 17: class looks; 18: an app's fitted shape; 19: an app's size on the page; 20: full screen; 21: site values and Show when. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -377,9 +377,9 @@ export function readProject(data) {
   for (const p of data.pages) count(p);
   for (const p of data.pages) {
     const rows = readPageEvents(p?.events);
-    if (rows?.length && typeof p.html === 'string') throw new Error('Behaviour is only supported on built pages.');
+    if (rows?.length && typeof p.html === 'string') throw new Error('Events are only supported on built pages.');
     for (const row of rows || []) for (const id of eventReferences(row)) {
-      if (counts.get(id) > 1) throw new Error('A Behaviour reference has a duplicate part key.');
+      if (counts.get(id) > 1) throw new Error('An event reference has a duplicate part key.');
     }
   }
   const ids = new Set();

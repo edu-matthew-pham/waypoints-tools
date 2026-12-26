@@ -47,7 +47,7 @@ async function fetchAppPlayerJs() {
 
 function allowCssDistribution() {
   const eventIssue = blockedBehaviour(state.project);
-  if (eventIssue) { if(page().id!==eventIssue.page.id)goToPage(eventIssue.page.id); showBehaviour(true); say(eventIssue.page.name + ': ' + eventIssue.message + ' Fix Behaviour before sharing or exporting.'); document.querySelector('.behaviour-row[data-row="'+CSS.escape(eventIssue.row.id)+'"] .behaviour-error button')?.focus(); return false; }
+  if (eventIssue) { if(page().id!==eventIssue.page.id)goToPage(eventIssue.page.id); showBehaviour(true); say(eventIssue.page.name + ': ' + eventIssue.message + ' Fix Events before sharing or exporting.'); document.querySelector('.behaviour-row[data-row="'+CSS.escape(eventIssue.row.id)+'"] .behaviour-error button')?.focus(); return false; }
   const issue = blockedCss(state.project);
   if (!issue) return true;
   say('Your CSS, line ' + issue.line + ': ' + issue.message + ' Fix it before sharing or exporting.');
@@ -134,7 +134,7 @@ const options = menuButton('options', 'Options', 'How Site Builder looks. It nev
   ...LOOKS.map(([v, t]) => item({ role: 'menuitemradio', 'data-reading': v, 'aria-checked': String(document.documentElement.className === v), onclick: () => { look(v); try { localStorage.setItem(LOOK, v); } catch { /* this visit only */ } } }, t)), h('hr'), h('h2', {}, 'Typing HTML'), item({ role: 'menuitemcheckbox', 'data-do': 'end-tags', 'aria-checked': String(wants()), onclick: () => want(!wants()) }, 'Add end tags for me'),
   ...(tipsOffered() ? [h('hr'), h('h2', {}, 'Tips'),
     item({ role: 'menuitemcheckbox', 'data-do': 'toggle-tips', 'aria-checked': String(tipsOn()), onclick: () => setTipsOn(!tipsOn(), { quiet: true }) }, 'Show accessibility tips')] : []),
-  ...(behaviourAvailable() ? [h('hr'), item({role:'menuitemcheckbox','data-do':'toggle-behaviour','aria-checked':String(state.behaviourShown),onclick:()=>showBehaviour(!state.behaviourShown && behaviourHere())},'Show Behaviour')] : []),
+  ...(behaviourAvailable() ? [h('hr'), item({role:'menuitemcheckbox','data-do':'toggle-behaviour','aria-checked':String(state.behaviourShown),onclick:()=>showBehaviour(!state.behaviourShown && behaviourHere())},'Show Events')] : []),
   ...(reportProblem ? [h('hr'), item({ 'data-do': 'report-problem', onclick: reportProblem }, 'Report a problem')] : [])], { atEnd: true });
 // Which parts and tools are offered (core/levels.js). It stays for a typed page, so nothing in the bar jumps
 const parts = h('select', { 'data-do': 'set', 'aria-label': 'Parts shown', title: 'How many parts and tools to show. Nothing on your page is ever removed.', onchange: (e) => chooseSet(e.target.value) }, setChoices().map((c) => h('option', { value: String(c.set) }, c.name)));
@@ -143,11 +143,11 @@ try { look(localStorage.getItem(LOOK) || ''); } catch { /* standard */ }
 const words = h('span', { role: 'status' }), see = h('button', { type: 'button', 'data-do': 'see-css', onclick: () => { if (state.view === 'preview') setView('edit'); openCode('css'); clear(); } }, 'See them');
 const toLesson = h('a', { 'data-do': 'to-lesson', hidden: true }), message = h('div', { class: 'message', hidden: true }, words, see, toLesson);
 const left = h('section', { class: 'left', 'aria-label': 'Outline and code' }), middle = h('section', { class: 'middle', 'aria-label': 'The page' });
-const behaviourPanel=h('section',{class:'behaviour-panel','aria-label':'Behaviour event sheet',hidden:true});
+const behaviourPanel=h('section',{class:'behaviour-panel','aria-label':'Event sheet',hidden:true});
 const workspaceTabs=h('div',{class:'workspace-tabs',role:'tablist','aria-label':'Workspace',hidden:true,onkeydown:e=>{
   if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
   e.preventDefault();const b=workspaceTabs.querySelector('[aria-selected=false]:not(:disabled)');b?.click();b?.focus();
-}},h('button',{role:'tab','data-workspace':'design',onclick:()=>setView('edit')},'Design'),h('button',{role:'tab','data-workspace':'behaviour',onclick:()=>setView('behaviour')},'Behaviour'));
+}},h('button',{role:'tab','data-workspace':'design',onclick:()=>setView('edit')},'Design'),h('button',{role:'tab','data-workspace':'behaviour',onclick:()=>setView('behaviour')},'Events'));
 const props = h('div', { class: 'props' }), right = h('section', { class: 'right', 'aria-label': 'Settings' }, props);
 // Create has Templates and AI. Where AI isn't offered (core/levels.js: not in a lesson or on a locked link) it's only a Templates button
 const templates = templatesButton(), aiSlot = h('span', { class: 'ai-slot', 'data-slot': 'ai', hidden: true });

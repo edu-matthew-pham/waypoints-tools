@@ -62,7 +62,7 @@ export function keepFrom(base, project) {
     if (same(old, now) && !under(old.children || []).some((c) => kept.has(c.id)) && !under(now.children || []).some((c) => found.has(c))) keepAll(old, now); else keep(old, now);
   }
 }
-// An event that still says the same is the same event, with the names Behaviour kept for it
+// An event that still says the same is the same event, with the names the page kept for it
 export function keepEvents(base, project) {
   const says = (row) => JSON.stringify({ ...row, id: 0 }, (k, v) => (k === 'name' ? undefined : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
   for (const p of project.pages) {

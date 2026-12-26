@@ -51,7 +51,7 @@ async function builder(project,player=route=>route.fulfill({contentType:'applica
  const p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));
  await p.goto(ORIGIN+'site-builder/');
  await p.getByRole('button',{name:'Options',exact:true}).click();
- await p.getByText('Show Behaviour',{exact:true}).click();
+ await p.getByText('Show Events',{exact:true}).click();
  await p.locator('#app[data-view=behaviour]').waitFor();
  return {ctx,p,root:p.frameLocator('iframe[title="Preview of your page"]'),live:p.frameLocator('.live-app-frame').first()};
 }
@@ -71,7 +71,7 @@ async function exported(project,appPage){
 
 test('the test app reads without problems',()=>assert.deepEqual(app.errors,[]));
 
-test('an app that never says ready: the rest of the event runs, and Behaviour says so',async()=>{
+test('an app that never says ready: the rest of the event runs, and Events says so',async()=>{
  const {ctx,p,root}=await builder(joined(),r=>r.fulfill({contentType:'application/javascript',body:'/* never answers */'}));
  await root.getByRole('button',{name:'G',exact:true}).click();
  await root.locator('.g-tip.chosen').waitFor();
@@ -102,7 +102,7 @@ test('a slow app joins in when it arrives, and nothing is saved up for it',async
  await ctx.close();
 });
 
-test('more than 20 messages in a second are dropped, both ways, and Behaviour says so',async()=>{
+test('more than 20 messages in a second are dropped, both ways, and Events says so',async()=>{
  const {ctx,p,root,live}=await builder(joined());
  await live.getByText('Flood',{exact:true}).click();
  await p.locator('.behaviour-result',{hasText:'Too many messages from this app'}).waitFor();
@@ -146,7 +146,7 @@ test('both events are made from the lists, and the rows read as param and value'
  await ctx.close();
 });
 
-test('a site saved by 0.51.0 runs its four actions in Behaviour, Preview and the export',async()=>{
+test('a site saved by 0.51.0 runs its four actions in Events, Preview and the export',async()=>{
  const old=JSON.parse(readFileSync(new URL('../fixtures/messages-v15/site.json',import.meta.url),'utf8'));
  const project=readProject(old);
  const run=async root=>{

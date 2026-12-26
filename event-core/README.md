@@ -1,6 +1,6 @@
 # event-core
 
-The shared event-sheet engine, and the words both event sheets use. App Builder uses all of it. Site Builder's Behaviour uses
+The shared event-sheet engine, and the words both event sheets use. App Builder uses all of it. Site Builder's Events tab uses
 the shape check, the shared words, and the runtime in its Preview only: an exported page has its own short script.
 Neither tool owns it, so a fix here reaches both.
 
