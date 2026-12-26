@@ -17,7 +17,7 @@
 //
 // It only knows the catalog and plain JSON. Nothing here depends on the stage or runtime,
 // so the same element can sit in a lesson page or in the editor.
-import { OPERATORS, defaultParams, tablesFor, validateSheet, entryFor, CATALOG, CONDITIONS, KEYS, SORT_DIRS, FILTER_OPS } from '../core/catalog.js';
+import { OPERATORS, canBeNot, defaultParams, tablesFor, validateSheet, entryFor, CATALOG, CONDITIONS, KEYS, SORT_DIRS, FILTER_OPS } from '../core/catalog.js';
 import { check } from '../../../event-core/expr.js';
 import { newEvent, objectMatchesKinds } from '../core/project.js';
 import { underOnce } from '../../../event-core/events.js';
@@ -323,6 +323,10 @@ export class EventSheet extends HTMLElement {
       el.classList.add('bad');
       el.append(h('span', {}, `Unknown ${kind === 'cond' ? 'condition' : 'action'}: ${item.type}`));
     } else {
+      if (kind === 'cond' && this.edit && this._canNot(entry, item)) {
+        el.append(h('button', { class: 'es-not', type: 'button', 'data-ab': 'param:not', 'aria-pressed': String(!!item.not), title: 'Run when this is not true',
+          onclick: () => { if (item.not) delete item.not; else item.not = true; this._changed(); } }, 'not'));
+      } else if (kind === 'cond' && item.not) el.append(h('span', { class: 'es-not on' }, 'not'));
       if (entry.trigger) el.append(h('span', { class: 'bolt', title: 'Trigger: runs the moment this happens' }, '⚡'));
       for (const part of blockLabel(entry).split(/(\{\w+\})/)) {
         const m = part.match(/^\{(\w+)\}$/);
@@ -355,6 +359,7 @@ export class EventSheet extends HTMLElement {
           if (was && old[prm.name] !== undefined) d[prm.name] = structuredClone(old[prm.name]);
         }
         Object.assign(d, preset);
+        if (kind === 'cond' && old.not && canBeNot(next)) d.not = true;
         for (const prm of next.params.filter((p) => p.type === 'instVar')) {
           const o = this._scope.objects.find((x) => x.name === d[next.params.find((p) => p.type === 'object')?.name]);
           if (o && !o.vars.includes(d[prm.name])) d[prm.name] = o.vars[0] ?? '';
@@ -363,6 +368,8 @@ export class EventSheet extends HTMLElement {
       }),
     });
   }
+  // Offer not on this condition? It arrives with Else (Level 2), and one that has it can always lose it
+  _canNot(entry, item) { return !!item.not || (canBeNot(entry) && this._ui('else')); }
   // how deep an event sits (0: top level), for what the chooser allows there (Else, sub-event-only items)
   _depthOf(target, events = this._events, depth = 0) {
     for (const e of events || []) {
@@ -411,6 +418,7 @@ export class EventSheet extends HTMLElement {
       case 'operator': return OPERATORS.map((o) => [o, o]);
       case 'screen': return sc.screens.map((s) => [s.id, s.name]);
       case 'showhide': return [['show', 'Show'], ['hide', 'Hide']];
+      case 'enable': return [['enable', 'Enable'], ['disable', 'Disable']];
       case 'onoff': return [['on', 'on'], ['off', 'off']];
       case 'key': return KEYS;
       case 'list': return (sc.lists || []).map((n) => [n, n]);

@@ -36,7 +36,7 @@ export async function guideData() {
   for (const [kind, table] of [['cond', CONDITIONS], ['act', ACTIONS]]) {
     for (const [type, e] of Object.entries(table)) {
       const examples = [];
-      for (const [item] of EXAMPLES[kind].filter(([it]) => it.type === type)) {
+      for (const [item] of EXAMPLES[kind].filter(([it]) => it.type === type && !it.not)) {
         const app = tryApp(kind, item); // a small working app (src/core/block-try.js), opened by App Builder's #open= link
         examples.push({
           english: labelParts(kind, item, EXAMPLE_SCREENS).filter((p) => p.text !== ''),
@@ -60,6 +60,9 @@ export async function guideData() {
       examples: [{ else: true, english: [], text: 'Else', open: await encodeApp(tryElse('else')) }] },
     { kind: 'cond', type: 'elseIf', group: 'System', groupTitle: 'System', trigger: false, level: levelOf('cond', 'compareVar'), help: '', label: 'Else, then a condition', template: 'Else if {condition}',
       examples: [{ else: true, english: labelParts('cond', ELSE_CHECK, EXAMPLE_SCREENS), text: `Else if ${lineText('cond', ELSE_CHECK, EXAMPLE_SCREENS)}`, open: await encodeApp(tryElse('elseIf')) }] },
+    // not isn't a block: it goes in front of a check
+    { kind: 'cond', type: 'notCheck', group: 'System', groupTitle: 'System', trigger: false, level: levelOf('cond', 'compareVar'), help: '', label: 'not, then a check', template: 'not {condition}',
+      examples: await Promise.all(EXAMPLES.cond.filter(([it]) => it.not).map(async ([item, text]) => ({ english: labelParts('cond', item, EXAMPLE_SCREENS), text, open: await encodeApp(tryApp('cond', item)) }))) },
     // a sub-event (↳) and an event with no conditions: `nest: 'sub'` draws ↳ before the condition, 'always' "(always)"
     { kind: 'cond', type: 'subEvent', group: 'System', groupTitle: 'System', trigger: false, level: levelOf('cond', 'compareVar'), help: '', label: 'Sub-event', template: '### {condition}',
       examples: [{ nest: 'sub', english: labelParts('cond', SUB_CHECK, EXAMPLE_SCREENS), text: `### ${lineText('cond', SUB_CHECK, EXAMPLE_SCREENS)}`, open: await encodeApp(tryNest('sub')) }] },

@@ -96,7 +96,7 @@ function levelMoves(solution, project, e, nav) {
 // What an action does and to what, without its values: Set TotalText text, Add a row to Songs
 function aim(a, kind = 'act') {
   const e = entryFor(kind, a.type);
-  return [a.type, ...(e?.params || []).filter((p) => !['expr', 'fields', 'args', 'screen'].includes(p.type)).map((p) => String(a[p.name] ?? ''))].join('|');
+  return [(a.not ? 'not ' : '') + a.type, ...(e?.params || []).filter((p) => !['expr', 'fields', 'args', 'screen'].includes(p.type)).map((p) => String(a[p.name] ?? ''))].join('|');
 }
 // The solution's actions this event of the student's hasn't got. One the student has with other values (Add a row to
 // Songs, without the new field) is theirs to change, not one to add a second time: left out, so the checklist asks for it.
@@ -172,6 +172,7 @@ function itemMoves(kind, item, evSel, solution, project) {
       if (choose != null && choose !== '') out.push({ selector: `dialog[open] [data-ab='param:${p.name}']`, action: 'click', choose: String(choose), caption, ...(needs ? { needs } : {}) });
     }
   }
+  if (item.not) out.push({ selector: "dialog[open] [data-ab='param:not']", action: 'click', caption });
   // (an entry with no blanks is added straight away, with no box to finish)
   if (entry.params.length) out.push({ selector: "dialog[open] [data-ab='done']", action: 'click', caption });
   return out;

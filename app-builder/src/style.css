@@ -80,6 +80,11 @@ h4 { font-size: 13px; margin: 18px 0 6px; }
 .w-text > .t { display: flex; align-items: center; font-size: 17px; white-space: pre-wrap; overflow: hidden; }
 .w-input > input { border: 1px solid #b9c0cf; border-radius: 10px; padding: 0 12px; font-family: inherit; font-size: 16px; }
 .w.hidden { display: none; }
+/* a control an event turned off (SubmitBtn.enabled = false): faded, whatever its colour or theme */
+.w.off { opacity: .5; cursor: not-allowed; }
+.w.off button, .w.off input, .w.off select { opacity: 1; cursor: not-allowed; }
+.w.off label { cursor: not-allowed; }
+.w-button.off > button, .w-button.off > button:hover, .w-button.off > button:active { filter: none; transform: none; box-shadow: none; }
 .design .w { cursor: move; user-select: none; }
 .design .w > * { pointer-events: none; }
 .design .w.hidden { display: block; opacity: .35; }
@@ -126,6 +131,11 @@ h4 { font-size: 13px; margin: 18px 0 6px; }
 .item:hover .x { opacity: 1; }
 .x:hover { background: var(--bad-soft); color: var(--bad); }
 .badge { background: var(--else-soft); color: var(--else); font-weight: 700; font-size: 12px; padding: 2px 9px; border-radius: 99px; }
+/* not, in front of a condition: a button when quick editing, words otherwise */
+.es-not { border: 1px dashed var(--line); background: transparent; color: var(--muted); font: inherit; font-weight: 700; font-size: 12px; line-height: 1.3; padding: 1px 7px; border-radius: 99px; cursor: pointer; }
+.es-not.on, .es-not[aria-pressed="true"] { border: 1px solid #be185d; background: #fce7f3; color: #9d174d; }
+span.es-not { cursor: inherit; }
+.es-not-tick { display: flex; gap: 8px; align-items: center; margin: 10px 0 0; font-size: 14px; cursor: pointer; }
 .es-or { align-self: flex-start; background: #fef3c7; color: #92400e; font-weight: 700; font-size: 11px; text-transform: uppercase; padding: 1px 7px; border-radius: 99px; margin: 2px 0; }
 .mini { border: 1px dashed #b7bfd0; background: none; border-radius: 7px; padding: 3px 10px; font-size: 12px; color: var(--muted); }
 .mini:hover { border-color: var(--accent); color: var(--accent); }

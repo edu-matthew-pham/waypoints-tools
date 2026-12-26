@@ -390,6 +390,7 @@ export function exprScopeFor(project, screen, fn) {
     for (const [key, v] of Object.entries(k.extra || {})) vals[key] = i[key] ?? v;
     for (const name of readableProps(o.kind)) if (!(name in vals) && storedProp(o.kind, name) in vals) vals[name] = vals[storedProp(o.kind, name)]; // Card.width, Title.colour
     if (k.exposes?.includes('playing')) vals.playing = false;
+    if (k.exposes?.includes('enabled')) vals.enabled = true;
     for (const iv of o.instanceVars) vals[iv.name] = i.vars && iv.name in i.vars ? i.vars[iv.name] : iv.value;
     return [o.name, vals];
   }));

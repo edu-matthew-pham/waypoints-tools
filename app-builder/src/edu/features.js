@@ -23,13 +23,13 @@ const L1_ACT = ['setText', 'setVar', 'addTo', 'subtractFrom', 'goToScreen', 'set
 const L2_COND = [...L1_COND, 'everyTick', 'compareVar', 'compareValues', 'onChanged',
   'onPressed', 'onReleased', 'onToggled', 'onSlid', 'onChosen', 'onSubmitted', 'isOn', 'onKey', 'onKeyUp', 'onEvery', 'onAfter', 'triggerOnce', 'compareText', 'isPlaying', 'onEnded'];
 const L3_COND = [...L2_COND, 'compareInst', 'keyHeld', 'forEach', 'repeat', 'listHas', 'onItemClicked', 'onDrawn', 'onRecorded', 'onPhotoTaken', 'onTabChanged', 'onConfirmed'];
-const L2_ACT = [...L1_ACT, 'setOn', 'setSlider', 'setChoice', 'setSize', 'setImage', 'playSound', 'stopSound', 'setSound', 'setVideo', 'openLink', 'setColour', 'setBackground'];
+const L2_ACT = [...L1_ACT, 'resetVars', 'setEnabled', 'setOn', 'setSlider', 'setChoice', 'setSize', 'setImage', 'playSound', 'stopSound', 'setSound', 'setVideo', 'openLink', 'setColour', 'setBackground'];
 const MAKE_MEDIA = ['clearDrawing', 'undoDrawing', 'setPenColour', 'setPenSize', 'setDrawingBackground', 'takePhoto', 'setImageFrom'];
-const L3_ACT = [...L2_ACT, ...MAKE_MEDIA, 'setSoundNamed', 'setInst', 'addToInst', 'listAdd', 'listRemoveAt', 'listRemoveValue', 'listSet', 'listClear', 'listSetAll', 'setTab', 'showToast', 'askConfirm', 'askInput'];
+const L3_ACT = [...L2_ACT, ...MAKE_MEDIA, 'setSoundNamed', 'setInst', 'addToInst', 'listAdd', 'listRemoveAt', 'listRemoveValue', 'listSet', 'listSort', 'listShuffle', 'listClear', 'listSetAll', 'setTab', 'showToast', 'askConfirm', 'askInput'];
 // Level 4 only (level 4 offers everything; these lists say which entries are new there, so none is forgotten)
 export const L4_ONLY = {
   cond: ['forEachRow', 'onEmbedSends', 'onMidiNote', 'onMidiNoteOff', 'onMidiCC', 'onModelReady', 'onBackupRestored', 'onTableLoaded'],
-  act: ['tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableClear', 'tableSort', 'filterView', 'listSet2D', 'highlightGridCell', 'setGridRows', 'callFunction', 'setReturn', 'sendToEmbed', 'createCopy', 'createCopyWithContents', 'destroy', 'playNote', 'playInstrument', 'playMidiDrum', 'stopNote', 'playDrum', 'setSynthWave', 'classifyPicture', 'exportCsv', 'exportXlsx', 'exportBackup', 'importBackup', 'printTable', 'refreshTable', 'openForm'],
+  act: ['tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableClear', 'tableSort', 'tableShuffle', 'filterView', 'listSet2D', 'highlightGridCell', 'setGridRows', 'callFunction', 'setReturn', 'sendToEmbed', 'createCopy', 'createCopyWithContents', 'destroy', 'playNote', 'playInstrument', 'playMidiDrum', 'stopNote', 'playDrum', 'setSynthWave', 'classifyPicture', 'exportCsv', 'exportXlsx', 'exportBackup', 'importBackup', 'printTable', 'refreshTable', 'openForm'],
 };
 
 export const LEVELS = {

@@ -19,7 +19,7 @@ import { COMPONENTS } from './components.js';
 import { allScreensEvents } from './shared.js';
 import { functionsOf } from './functions.js';
 
-const SHOW = { showhide: { show: 'Show', hide: 'Hide' }, onoff: { on: 'on', off: 'off' }, posSize: { w: 'width', h: 'height', x: 'x position', y: 'y position' }, sortdir: Object.fromEntries(SORT_DIRS) };
+const SHOW = { showhide: { show: 'Show', hide: 'Hide' }, onoff: { on: 'on', off: 'off' }, enable: { enable: 'Enable', disable: 'Disable' }, posSize: { w: 'width', h: 'height', x: 'x position', y: 'y position' }, sortdir: Object.fromEntries(SORT_DIRS) };
 const KEY_NAMES = Object.fromEntries(KEYS);
 
 export function itemText(kind, item, screens) {
@@ -31,7 +31,7 @@ export function itemText(kind, item, screens) {
 export function labelParts(kind, item, screens) {
   const entry = entryFor(kind, item.type);
   if (!entry) return [{ text: `(unknown ${item.type})` }];
-  const out = [];
+  const out = kind === 'cond' && item.not ? [{ text: 'not ' }] : [];
   let at = 0;
   for (const m of entry.label.matchAll(/\{(\w+)\}/g)) {
     if (m.index > at) out.push({ text: entry.label.slice(at, m.index) });

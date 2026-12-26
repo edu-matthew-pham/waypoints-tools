@@ -24,6 +24,7 @@
 // them for autocomplete later. No DOM in here.
 import { CONDITIONS, ACTIONS, KEYS } from './catalog.js';
 import { COMPONENTS, isContainerKind, tabNames } from './components.js';
+import { canBeNot } from '../../../event-core/events.js';
 import { check } from '../../../event-core/expr.js';
 import { meant } from '../../../event-core/names.js';
 import { scopeFor, exprScopeFor, sizeOf, DEVICES, THEMES, uid, newEvent, checkProject, objectMatchesKinds, fieldValue } from './project.js';
@@ -126,6 +127,7 @@ function shape(type, s, old, was) {
     case 'operator': return s in OPS;
     case 'filterOp': return s in OPS || /^(is|contains(?:\s*all)?)$/i.test(s);
     case 'onoff': return old ? /^(on|off)$/i.test(s) : /^(true|false)$/i.test(s);
+    case 'enable': return old ? /^(enable|disable)$/i.test(s) : /^(true|false)$/i.test(s);
     case 'showhide': return /^(show|hide)$/i.test(s);
     case 'posSize': return old ? /^(width|height|x position|y position)$/i.test(s) : /^(width|height|x|y)$/i.test(s);
     case 'sortdir': return old ? /^(A to Z, smallest first|Z to A, biggest first)$/i.test(s) : was ? /^,\s*biggest first$/i.test(s) : s === '' || /^:\s*order\s*=\s*"?(up|down)"?$/i.test(s);
@@ -244,6 +246,7 @@ function readPiece(prm, piece, item, names, { old } = {}) {
     case 'operator': return { value: OPS[piece], oldOp: OLD_OPS.has(piece) };
     case 'filterOp': return { value: /^contains\s*all$/i.test(piece) ? 'containsAll' : /^contains$/i.test(piece) ? 'contains' : (OPS[piece] ?? '=') };
     case 'onoff': return { value: /^(true|on)$/i.test(piece) ? 'on' : 'off' };
+    case 'enable': return { value: /^(true|enable)$/i.test(piece) ? 'enable' : 'disable' };
     case 'showhide': return { value: piece.toLowerCase() };
     case 'posSize': return { value: { width: 'w', height: 'h', x: 'x', y: 'y', 'x position': 'x', 'y position': 'y' }[piece.toLowerCase()] };
     case 'sortdir': return { value: /biggest|down/i.test(piece) ? 'down' : 'up' };
@@ -293,13 +296,28 @@ const clashes = (a, b) => { const p = firstName(a), q = firstName(b); return !!p
 // One line as a condition or action. → { item, old, notes } or { error }
 // The best fit wins: a fit whose names are all right; then the new way of writing over the 2.0.0 English; then the
 // template with more fixed words (the more specific block); then the catalog's order.
+// "not Used contains Word": the check after not, with not: true on it. A name called not still reads as that name.
 export function matchLine(kind, line, names) {
+  const plain = matchPlain(kind, line, names);
+  if (kind !== 'cond' || !plain.error) return plain;
+  const text = line.trim(), late = text.match(/^(\S+)\s+not\s+(contains\s.+)$/i);
+  if (late) return { error: `Put not in front of the check: not ${late[1]} ${late[2]}` };
+  const m = text.match(/^not(?:\s+|(?=\())(.+)$/i);
+  if (!m) return plain;
+  if (/^\(.*\)$/.test(m[1])) return { error: 'Leave the brackets out: not goes in front of one check, like not score > 3. For more than one, put not in front of each.' };
+  const r = matchPlain(kind, m[1], names);
+  if (r.error) return r;
+  if (!canBeNot(r.entry)) return { error: `not goes in front of a check, and ${m[1]} isn't one: it says when or how often the event runs.` };
+  return { ...r, item: { ...r.item, not: true } };
+}
+function matchPlain(kind, line, names) {
   const text = line.trim();
   const tried = [];
   for (const t of templates(kind)) {
     for (const pieces of fits(t.parts, text, (type, piece) => shape(t.entry.params.find((p) => p.name === type)?.type, piece, t.old && !t.was, t.was))) {
       const item = { type: t.type };
       let problem = null, nameProblems = 0, oldOp = false;
+      if (t.type === 'setEnabled' && names.objects.get(pieces.target)?.vars?.includes('enabled')) continue; // an older app's own variable called enabled
       for (const prm of byNeed(t.entry.params)) {
         const r = readPiece(prm, pieces[prm.name] ?? '', item, names, { old: t.old });
         if (r.error) { problem ||= r.error; if (r.name) nameProblems++; else nameProblems += 10; continue; }

@@ -112,7 +112,7 @@ function makeCompleter(getCtx) {
 
     // 2. Event heading line (## ...)
     if (/^#{2,}\s+\w*$/.test(before)) {
-      for (const s of ['Screen starts', 'Every 1 seconds', 'After 3 seconds', 'Every tick', 'Once while ', 'Key Space pressed', 'Repeat 3 times', 'Else', 'Else if ', 'Always']) {
+      for (const s of ['Screen starts', 'Every 1 seconds', 'After 3 seconds', 'Every tick', 'Once while ', 'not ', 'Key Space pressed', 'Repeat 3 times', 'Else', 'Else if ', 'Always']) {
         push(s, 'keyword');
       }
       for (const [o, obj] of names.objects) push(`${o} clicked`, 'event', obj.kind);
@@ -122,7 +122,7 @@ function makeCompleter(getCtx) {
 
     // 3. Action line (- ...)
     if (/^-\s+\w*$/.test(before)) {
-      for (const s of ['Show ', 'Hide ', 'Create ', 'Destroy ', 'Filter ', 'Classify ', 'Play ', 'Stop ', 'Go to ', 'Add ', 'Remove ', 'Clear ', 'Sort ', 'Return ', 'Screen.background = ']) {
+      for (const s of ['Show ', 'Hide ', 'Create ', 'Destroy ', 'Filter ', 'Classify ', 'Play ', 'Stop ', 'Go to ', 'Add ', 'Remove ', 'Clear ', 'Sort ', 'Shuffle ', 'Reset variables', 'Return ', 'Screen.background = ']) {
         push(s, 'keyword');
       }
     }
