@@ -9,7 +9,7 @@ import { isMatch, appById, talkingApps, stateClasses, addedClasses } from '../co
 import { changeable, fitsStyle, startValue } from '../core/class-style.js';
 import { cssNow, lookOf } from './look-table.js';
 import { isSiteAction, siteActionText } from '../core/site-values.js';
-import { siteActionWords, startSiteAction } from './site-values.js';
+import { siteActionCells, startSiteAction } from './site-values.js';
 
 const here = () => talkingApps(state.project, page());
 const appName = (id, saved) => appById(state.project, page(), id)?.name || saved || 'Missing app';
@@ -96,26 +96,27 @@ export function matchFields(a, values, groups, parts, choose, type, draw, hints,
     !values.length ? h('div',{},...a.choices.map(c=>type('Value',c[0],v=>{c[0]=v;}))) : null);
 }
 
-// In the list of events, each is a short sentence, as in App Builder: the words, with the names picked out.
-// Under it, when there's more to say: a class's look, or what happens for each value
-const code = (t) => h('code', {}, t), named = (t) => h('b', {}, t);
-const line = (mark, words, ...under) => [h('span', { class: 'act-line' }, h('span', { class: 'act-mark', 'aria-hidden': 'true' }, mark + ' '), ...words), ...under.filter(Boolean)];
+// In the list of events, as Construct does it: what it's about has a cell of its own, then what happens to it.
+// Under that, when there's more to say: a class's look, or what happens for each value
+const code = (t) => h('code', {}, t);
+const cells = (on, words, ...under) => [h('span', { class: 'act-on' }, ...on), ' ', h('span', { class: 'act-do' }, h('span', { class: 'act-line' }, ...words), ...under.filter(Boolean))];
 const small = (...words) => h('span', { class: 'act-more' }, ...words);
 const choices = (rows, after) => h('span', { class: 'act-choices' }, ...rows.flatMap(([v, ...t]) => [h('span', {}, 'if ', h('b', {}, v)), h('span', {}, ...t)]), after ? h('span', { class: 'act-else' }, after) : null);
 const partWords = (id, saved) => { const n = [...walk(page())].find((f) => f.node.id === id)?.node; return n ? partName(n) : saved || 'missing part'; };
-const targetWords = (t, saved) => (t.kind === 'class' ? ['class ', code(t.value)] : [named(partWords(t.value, saved))]);
+const targetWords = (t, saved) => (t.kind === 'class' ? ['class ', code(t.value)] : [partWords(t.value, saved)]);
+const bolt = () => h('span', { 'aria-hidden': 'true' }, '⚡ ');
 export const showTrigger = (row, name) => {
   const c = row.conds[0];
-  return line('⚡', c.type === 'appSends' ? [named(appName(c.target, c.name)), ' sends param ', code(c.message)] : c.type === 'pressedAny' ? ['Any button with class ', code(c.target), ' is clicked'] : [named(name), ' is clicked']);
+  return c.type === 'appSends' ? cells([appName(c.target, c.name)], [bolt(), 'sends param ', code(c.message)])
+    : cells(c.type === 'pressedAny' ? ['Any button with class ', code(c.target)] : [name], [bolt(), 'is clicked']);
 };
-const JOINS = { add: ['Add', 'to'], remove: ['Remove', 'from'], toggle: ['Toggle', 'on'] };
 export const showAction = (a, row) => {
-  if (isSiteAction(a)) return line('→', siteActionWords(a, code));
-  if (a.type === 'send') return line('→', ['Send to ', named(appName(a.target, a.name)), ' param ', code(a.message), ' value ', a.value === undefined ? ownValue(row) : code(a.value)]);
-  if (isMatch(a)) return line('→', ['Match class ', code(a.stateClass), ' to the value'], choices(a.choices.map(([v, t]) => [v, ...targetWords(t)]), 'any other value: nothing'), small('Look: ', lookOf(a.stateClass)));
-  if (a.type === 'disclosure') return line('→', ['Show or hide ', named(partWords(a.target, a.name))]);
-  if (a.type === 'classStyle') return line('→', ['Set ', ...targetWords(a.target), ' ', code(a.property), ' to ', a.choices ? 'match the value' : a.value === undefined ? ownValue(row) : code(a.value)], a.choices ? choices(a.choices.map(([v, css]) => [v, code(css)])) : null);
-  if (a.operation === 'clear') return line('→', ['Clear classes from ', ...targetWords(a.target, a.name)], small('Takes off: ', addedClasses(page()).join(', ') || 'nothing yet'));
-  const classes = stateClasses(a), [verb, join] = JOINS[a.operation];
-  return line('→', [`${verb} ${classes.length > 1 ? 'classes' : 'class'} `, code(a.stateClass), ` ${join} `, ...targetWords(a.target, a.name)], small('Look: ', classes.map((c) => (classes.length > 1 ? `${c}: ${lookOf(c)}` : lookOf(c))).join('; ')));
+  if (isSiteAction(a)) return cells(...siteActionCells(a, code));
+  if (a.type === 'send') return cells([appName(a.target, a.name)], ['Send param ', code(a.message), ' value ', a.value === undefined ? ownValue(row) : code(a.value)]);
+  if (isMatch(a)) return cells(['class ', code(a.stateClass)], ['Match to the value'], choices(a.choices.map(([v, t]) => [v, ...targetWords(t)]), 'any other value: nothing'), small('Look: ', lookOf(a.stateClass)));
+  if (a.type === 'disclosure') return cells([partWords(a.target, a.name)], ['Show or hide']);
+  if (a.type === 'classStyle') return cells(targetWords(a.target), ['Set ', code(a.property), ' to ', a.choices ? 'match the value' : a.value === undefined ? ownValue(row) : code(a.value)], a.choices ? choices(a.choices.map(([v, css]) => [v, code(css)])) : null);
+  if (a.operation === 'clear') return cells(targetWords(a.target, a.name), ['Clear classes'], small('Takes off: ', addedClasses(page()).join(', ') || 'nothing yet'));
+  const classes = stateClasses(a);
+  return cells(targetWords(a.target, a.name), [`${a.operation[0].toUpperCase()}${a.operation.slice(1)} ${classes.length > 1 ? 'classes' : 'class'} `, code(a.stateClass)], small('Look: ', classes.map((c) => (classes.length > 1 ? `${c}: ${lookOf(c)}` : lookOf(c))).join('; ')));
 };

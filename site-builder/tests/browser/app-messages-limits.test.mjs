@@ -140,8 +140,8 @@ test('both events are made from the lists, and the rows read as param and value'
  for(let i=0;i<20&&!await live.getByText('C',{exact:true}).count();i++){await root.getByRole('button',{name:'C',exact:true}).click();await p.waitForTimeout(100);}
  assert.equal(await live.getByText('C',{exact:true}).count(),1);
  const words=(await p.locator('.behaviour-rows').innerText()).replace(/\s+/g,' ');
- assert.match(words,/Messenger sends param picked/);
- assert.match(words,/Send to Messenger param choose value the button’s words/);
+ assert.match(words,/Messenger ⚡ sends param picked/);
+ assert.match(words,/Messenger Send param choose value the button’s words/);
  assert.doesNotMatch(words,/\bnull\b|undefined|\.chosen|picked =/);
  assert.deepEqual(p.errors,[]);
  await ctx.close();

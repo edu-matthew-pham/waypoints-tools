@@ -96,8 +96,9 @@ export function siteActionFields(a, choose, draw, refresh) {
     number ? choose('Do what', a.op, [['=', '=  Set it to'], ['+=', '+=  Add'], ['-=', '-=  Subtract']], (op) => { a.op = op; if (op !== '=' && !a.value) a.value = 1; draw(); }) : null,
     h('label', { class: 'behaviour-field' }, a.op === '=' ? 'Set it to' : 'How much', box));
 }
-export const siteActionWords = (a, code) => (a.type === 'resetSite' ? ['Reset Site: every site value goes back to its start']
-  : { '=': ['Set ', code('Site.' + a.name), ' to ', code(written(a.value))], '+=': ['Add ', code(written(a.value)), ' to ', code('Site.' + a.name)], '-=': ['Subtract ', code(written(a.value)), ' from ', code('Site.' + a.name)] }[a.op]);
+// What it's about, then what happens to it
+export const siteActionCells = (a, code) => (a.type === 'resetSite' ? [['Site'], ['Reset: every site value goes back to its start']]
+  : [[code('Site.' + a.name)], [{ '=': 'Set to ', '+=': 'Add ', '-=': 'Subtract ' }[a.op], code(written(a.value))]]);
 
 // ---- Preview: stands in for a visitor's browser ----
 const store = { visit: heldHere(), kept: heldHere() };
