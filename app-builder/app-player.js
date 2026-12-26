@@ -330,7 +330,7 @@ h4 { font-size: 13px; margin: 18px 0 6px; }
 .w.chosen::after { content: '\u2713'; position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font: 700 13px/20px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff; pointer-events: none; }
 .touch-arrows { display: none; position: sticky; bottom: 0; height: 0; z-index: 30; }
 @media (pointer: coarse) { .touch-arrows:not([hidden]) { display: block; } .touch-arrows:not([hidden]) ~ .kb-hint { display: none; } }
-.touch-arrows button { position: absolute; bottom: 12px; width: 56px; height: 56px; border: 2px solid #fff; border-radius: 50%; background: rgba(28, 35, 51, .72); color: #fff; font: 20px/1 system-ui, sans-serif; font-variant-emoji: text; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.touch-arrows button { position: absolute; bottom: 12px; width: 56px; height: 56px; border: 2px solid #fff; border-radius: 50%; background: rgba(28, 35, 51, .72); color: #fff; font: 20px/1 system-ui, sans-serif; font-variant-emoji: text; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .touch-arrows button.on { background: var(--accent); }
 .touch-arrows .arrow-left { left: 12px; }
 .touch-arrows .arrow-right { left: 76px; }
