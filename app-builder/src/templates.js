@@ -108,6 +108,8 @@ export function buildTemplate(id) {
     const first = parsed.errors[0];
     throw new Error(`Template "${id}" failed to parse at line ${first.line}: ${first.message}`);
   }
+  // The text only names its pictures; a template with its own keeps the files beside the text
+  parsed.project.assets = Object.entries(tpl.pictures || {}).map(([name, data]) => ({ name, data }));
   return parsed.project;
 }
 
