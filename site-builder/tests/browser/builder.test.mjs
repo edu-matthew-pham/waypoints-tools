@@ -850,7 +850,7 @@ test('the Navbar tile, dragged anywhere, lands at the top; a second one isn’t 
 
 test('Templates: a window of finished sites; opening one keeps the site you had, and it’s an ordinary site', async () => {
   const p = await open({ example: true }); await p.click('.tile[data-add=heading]'); await p.keyboard.press('Escape'); // changed, so it’s theirs to keep
-  await fromCreate(p, 'templates'); assert.equal(await p.locator('.template').count(), 8); assert.match(await p.textContent('.window'), /goes into Recent/);
+  await fromCreate(p, 'templates'); assert.equal(await p.locator('.template').count(), 9); assert.match(await p.textContent('.window'), /goes into Recent/);
   await p.frameLocator('.thumb-page iframe >> nth=6').getByText('App: Linear graph explorer').waitFor();
   await p.frameLocator('.thumb-page iframe >> nth=1').locator('h1', { hasText: 'Night Sky Club' }).waitFor();
   assert.ok(await p.evaluate(() => { const w = document.querySelector('.window'); return w.scrollWidth <= w.clientWidth; })); assert.ok((await p.locator('.top').boundingBox()).height < 60);

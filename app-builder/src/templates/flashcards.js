@@ -7,6 +7,11 @@ export default {
   text: `# App Flashcards & Quiz Trainer
 
 - event text: 3
+- sends to the page: param topic ("Living things", "Space", "Geography")
+- sends to the page: param livingDone ("yes")
+- sends to the page: param spaceDone ("yes")
+- sends to the page: param geographyDone ("yes")
+- gets from the page: param chooseTopic
 - variable index = 0
 - variable flipped = 0
 - variable score = 0
@@ -14,32 +19,57 @@ export default {
 - variable bestStreak = 0 (remembered)
 - variable retryMode = 0
 - variable done = 0
+- variable topic = "all"
+- variable shownTopic = ""
 - table Deck: front, back, topic
 
   | front | back | topic |
   |---|---|---|
-  | What gas do plants take in for photosynthesis? | Carbon dioxide (CO2) | Science |
+  | What gas do plants take in for photosynthesis? | Carbon dioxide (CO2) | Living things |
   | What is the largest planet in our solar system? | Jupiter | Space |
-  | What is the chemical symbol for water? | H2O | Chemistry |
   | Which continent is the Sahara Desert on? | Africa | Geography |
-  | How many degrees are in the angles of a triangle? | 180 degrees | Maths |
-  | What force keeps planets in orbit around the Sun? | Gravity | Physics |
+  | Which part of a cell contains its DNA? | The nucleus | Living things |
+  | What force keeps planets in orbit around the Sun? | Gravity | Space |
   | What is the capital city of Australia? | Canberra | Geography |
-  | Which part of a cell contains its DNA? | The nucleus | Biology |
+  | What do we call an animal that eats only plants? | A herbivore | Living things |
+  | Which planet is closest to the Sun? | Mercury | Space |
+  | What is the largest ocean on Earth? | The Pacific Ocean | Geography |
+  | What part of a plant takes in water from the soil? | The roots | Living things |
+  | What does the Moon travel around? | Earth | Space |
+  | What do we call the line around the middle of the Earth? | The equator | Geography |
 
+- table Cards: front, back, topic
 - table Missed: front, back, topic
 
+# Function DealCards()
+// Puts one topic's cards in play, or all of them when topic is "all"
+## Always
+- Clear Cards
+- Clear Missed
+- index = 0
+- flipped = 0
+- score = 0
+- streak = 0
+- retryMode = 0
+## For each row in Deck where topic == "all" or row.topic == topic
+- Add row to Cards: front = row.front, back = row.back, topic = row.topic
+## Always
+- StatsText.text = "Score: {score}  ·  Streak: {streak}  ·  Best: {bestStreak}"
+- ShowCard()
+
 # Function ShowCard()
-## retryMode == 0 and index < count(Deck)
+## retryMode == 0 and index < count(Cards)
 - done = 0
-- TopicText.text = "{Deck[index].topic}  ·  Card {index + 1} of {count(Deck)}"
-- CardText.text = if(flipped == 1, Deck[index].back, Deck[index].front)
+- ShowTopic(name = Cards[index].topic)
+- TopicText.text = "{Cards[index].topic}  ·  Card {index + 1} of {count(Cards)}"
+- CardText.text = if(flipped == 1, Cards[index].back, Cards[index].front)
 - FlipBtn.text = if(flipped == 1, "Show question", "Flip card")
 - Show ActionRow
 - Hide RetryBtn
 ## Else if retryMode == 1 and index < count(Missed)
 - done = 0
-- TopicText.text = "Retry missed  ·  {Missed[index].topic}  ·  {index + 1} of {count(Missed)}"
+- ShowTopic(name = Missed[index].topic)
+- TopicText.text = "Retry missed  ·  {Missed[index].topic}  ·  {count(Missed)} to go"
 - CardText.text = if(flipped == 1, Missed[index].back, Missed[index].front)
 - FlipBtn.text = if(flipped == 1, "Show question", "Flip card")
 - Show ActionRow
@@ -55,6 +85,21 @@ export default {
 - Hide RetryBtn
 - Sfx.sound = Sounds.win
 - Play Sfx
+- SendDone()
+
+# Function ShowTopic(name)
+// This and SendDone are for a web page the app is in. Site Builder's Revision site template has one
+## shownTopic != name
+- shownTopic = name
+- Send to WebPage: param topic = name
+
+# Function SendDone()
+## topic == "Living things" or topic == "all"
+- Send to WebPage: param livingDone = "yes"
+## topic == "Space" or topic == "all"
+- Send to WebPage: param spaceDone = "yes"
+## topic == "Geography" or topic == "all"
+- Send to WebPage: param geographyDone = "yes"
 
 # Screen Study
 - HeaderRow: container; x: 24; y: 18; width: 752; height: 38; layout: "row"; gap: 16; padding: 0; align: center; border: no
@@ -70,17 +115,21 @@ export default {
 - RetryBtn: button "Retry missed"; x: 24; y: 396; width: 360; height: 48; hidden: yes; colour: "#7c3aed"
 - FooterRow: container; x: 24; y: 462; width: 752; height: 44; layout: "row"; gap: 16; padding: 0; align: center; border: no
 - RestartBtn: button "Restart deck"; width: 220; height: 42; in: FooterRow
-- TipText: text "Tip: Edit or paste your own questions into the Deck table in the left sidebar."; width: 512; height: 36; in: FooterRow; fill: yes
+- TipText: text "Say your answer before you flip."; width: 512; height: 36; in: FooterRow; fill: yes
 - Sfx: sound; x: 24; y: 520; width: 260; height: 52; hidden: yes; sound: Sounds.chime; player: no
 
 ## Screen starts
-- ShowCard()
-- StatsText.text = "Score: {score}  ·  Streak: {streak}  ·  Best: {bestStreak}"
+- DealCards()
+
+## WebPage sends param chooseTopic
+- topic = WebPage.chooseTopic
+- DealCards()
 
 ## FlipBtn clicked
 - flipped = if(flipped == 1, 0, 1)
 - ShowCard()
 
+// When retrying, a card you get leaves the Missed pile, and one you don't goes to the back of it
 ## GotItBtn clicked
 - score += 1
 - streak += 1
@@ -90,8 +139,12 @@ export default {
 - bestStreak = streak
 ### Always
 - StatsText.text = "Score: {score}  ·  Streak: {streak}  ·  Best: {bestStreak}"
-- index += 1
 - flipped = 0
+### retryMode == 0
+- index += 1
+### Else
+- Remove Missed[index]
+### Always
 - ShowCard()
 
 ## MissedBtn clicked
@@ -99,12 +152,13 @@ export default {
 - Sfx.sound = Sounds.oops
 - Play Sfx
 ### retryMode == 0
-- Add row to Missed: front = Deck[index].front, back = Deck[index].back, topic = Deck[index].topic
+- Add row to Missed: front = Cards[index].front, back = Cards[index].back, topic = Cards[index].topic
 ### Else
 - Add row to Missed: front = Missed[index].front, back = Missed[index].back, topic = Missed[index].topic
+- Remove Missed[index]
 ### Always
 - StatsText.text = "Score: {score}  ·  Streak: {streak}  ·  Best: {bestStreak}"
-- index += 1
+- index += if(retryMode == 0, 1, 0)
 - flipped = 0
 - ShowCard()
 
@@ -115,13 +169,6 @@ export default {
 - ShowCard()
 
 ## RestartBtn clicked
-- index = 0
-- flipped = 0
-- score = 0
-- streak = 0
-- retryMode = 0
-- Clear Missed
-- StatsText.text = "Score: {score}  ·  Streak: {streak}  ·  Best: {bestStreak}"
-- ShowCard()
+- DealCards()
 `,
 };
