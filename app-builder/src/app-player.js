@@ -1,5 +1,5 @@
 // The App Builder player on its own: plays one app (its project JSON) in a box on any page, with nothing of the editor.
-// Uses ONLY player.js (event-core/ and core/ plus the stage). Used by:
+// Uses ONLY player.js (event-core/ and core/ plus the stage) and the media store, for recordings. Used by:
 //   - the standalone web app export (standalone-player.js, inside player-shell.html), which adds a bar on top;
 //   - app-player.js, the one-file build of this (tools/build.mjs), for pages that frame an app: later Site Builder's
 //     exported sites (apps/app-player.js beside apps/<name>/app.json).
@@ -7,6 +7,8 @@
 import { h } from './ui/dom.js';
 import { Player, localStore, projectMedia } from './player.js';
 import { checkProject } from './core/project.js';
+import { collectRefs } from './core/media.js';
+import { keepNow, load as loadMedia } from './media-store.js';
 import { connectToPage, followScreen } from './core/web-page.js';
 import { fittedSize } from '../../shared/app-size.js';
 
@@ -43,8 +45,12 @@ export function playApp(area, raw, { store, maxHeight, soundBase = SOUND_BASE, t
   area.classList.add('play-stage');
   const host = h('div', { class: 'stage-host' });
   area.replaceChildren(host);
+  const kept = store || localStore('appbuilder.standalone.' + slugOf(project.name));
   const player = new Player(host, {
-    store: store || localStore('appbuilder.standalone.' + slugOf(project.name)),
+    store: kept,
+    // A recording is a file: it goes in this browser's media store, so a remembered one still plays after a reload.
+    // A picture stays as text beside the other remembered values, so a backup has it too
+    keepMedia: (d) => (d instanceof Blob ? keepNow(d) : d),
     media: projectMedia(() => project, { soundBase }),
     trainerBase,
   });
@@ -60,7 +66,9 @@ export function playApp(area, raw, { store, maxHeight, soundBase = SOUND_BASE, t
   if (fit) new ResizeObserver(() => player.afterDraw()).observe(host);
   const restart = () => { player.start(project); player.focus(); };
   // A fitted app doesn't take the keyboard as the page opens
-  if (fit) player.start(project); else restart();
-  connectToPage(player, project);
+  const begin = () => { if (fit) player.start(project); else restart(); connectToPage(player, project); };
+  // Remembered recordings are read first, as events can't wait for them. Nothing recorded: it starts straight away
+  const recordings = collectRefs(project.variables.filter((v) => v.remember).map((v) => kept.load(v.name)));
+  if (recordings.size) loadMedia([...recordings]).catch(() => {}).then(begin); else begin();
   return { player, project, restart };
 }
