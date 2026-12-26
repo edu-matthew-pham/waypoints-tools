@@ -3,6 +3,7 @@ order: 7
 unit: events
 moveId: event-adds-class
 assumes: [class]
+recipes: [css-rule, class-selector, text-colour]
 title: A button that changes the page
 summary: Press a button that highlights part of a page, find the class and the CSS behind it, then make a button of your own.
 language: html
