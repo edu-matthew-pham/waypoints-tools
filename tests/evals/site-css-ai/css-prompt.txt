@@ -82,13 +82,27 @@ Page events (what happens on a page when something is clicked):
   - Match class chosen to button.text: "Mars" = class about-mars, "Venus" = class about-venus (puts the class on what that value names, and takes it off the others)
   - class chosen.background = "gold" (changes how a class looks. It can change background, background-color, color, border-color, font-size, border-radius and opacity)
   - Match class chosen.background to button.text: "C" = "gold", "F" = "lightgreen"
+  - Site.expert = true
+  - Site.found += 1 (adds to a number)
+  - Site.found -= 1
+  - Reset Site (puts every site value back to its start)
 - "class name" means every part with that class. A name by itself is the part with that id. Only the CSS uses dots.
 - Text is in quotes and numbers aren't. button.text is the words on the button that was clicked.
 - One event for each button, with all its actions under it. Keep each action on one line. Actions run in order, so clear before you add.
 - Give each class an event adds a rule in the CSS under # Site, such as .highlight, or nothing will look different. Use an outline or bold as well as a colour, as some people can't see a colour change. Don't use that class to find parts: give them another one.
 - Only Action buttons are clicked. To run one event from many buttons, give them all a class.
 - Two events can't change the same class on the same part, or toggle the same section. The exception is Match: several events may match the same class if they all give exactly the same list, and have only Match, Send and look (class name.background =) lines.
-- There are no conditions, Else, variables, timers or // notes. Anything to remember, count or work out goes in an app, which this site hasn’t got.
+- There are no conditions, Else, sums, timers or // notes. Site values can remember and count (below). Anything more to work out goes in an app, which this site hasn’t got.
+
+Site values (what every page shares, such as an expert mode, or ticks that stay when a visitor changes page):
+- Add them only if the site needs them. Each is a line under # Site, before the CSS: `- value expert = false` or `- value found = 0 (remembered)`. It starts as true, false, a number or "text", and stays that kind.
+- They last until the visitor closes the tab. (remembered) keeps one for their next visit.
+- `@show when: Site.expert == true` on the line under a part, two spaces in, shows it only while that's true. One check for each part, with ==, !=, >=, <=, > and <. Everything inside the part hides with it.
+- `{Site.found}` in a part's words shows the value.
+- For a switch, use two Action buttons: one shows when the value is false and sets it to true, and the other does the opposite.
+- To count something once, give it a value of its own, and show its button only while that's false: its event has `- Site.frog = true` and `- Site.found += 1`.
+- A hidden part is still in the page's code, so never use this for answers or anything private.
+- Apps can't read or change site values yet.
 
 ## An example, for the format only
 ```text
