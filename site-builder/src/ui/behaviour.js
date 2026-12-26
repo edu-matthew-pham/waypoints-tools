@@ -3,7 +3,7 @@ import { say } from '../../../event-core/dictionary.js';
 import { eligibleParts, resolvePageEvents, eventReferences } from '../core/behaviour.js';
 import { classGroups, partName, prepareEvent } from '../core/behaviour-draft.js';
 import { find, isShared } from '../core/tree.js';
-import { OPERATIONS, actionFull, actionSays, clearFields, styleFields, matchFields, sendFields, sendTo, showAction, showTrigger, startAction, triggerSays, valuesFor, whenOptions } from './behaviour-messages.js';
+import { OPERATIONS, actionFull, actionSays, clearFields, isClicked, styleFields, matchFields, sendFields, sendTo, showAction, showTrigger, startAction, triggerSays, valuesFor, whenOptions } from './behaviour-messages.js';
 import { isMatch, stateClasses } from '../core/behaviour-messages.js';
 import { EVERYTHING, shows } from '../core/levels.js';
 import { checkLook, cssNow, drawLook } from './look-table.js';
@@ -23,16 +23,16 @@ export const behaviourAvailable = () => canCreateBehaviour() || hasRows();
 export const behaviourHere = () => typeof page().html !== 'string' && (canCreateBehaviour() || !!page().events?.length);
 let area, selected, result, flash, timer, editor, picking, focusBack, sheetStatus, rowsArea;
 const name = id => find(page(),id)?.node && partName(find(page(),id).node);
-const onWords = a => a.target.kind==='class' ? 'class '+a.target.value : name(a.target.value)||a.name||'missing part';
-const actionWords = a => actionSays(a) || (a.type === 'disclosure' ? say('toggle',{target:name(a.target)||a.name||'missing section'}) :
+const onWords = a => a.target.kind==='class' ? 'class '+a.target.value : name(a.target.value)||a.name||(a.target.value?'missing part':'…');
+const actionWords = a => actionSays(a) || (a.type === 'disclosure' ? say('toggle',{target:name(a.target)||a.name||(a.target?'missing section':'…')}) :
   say({add:'addClass',remove:'removeClass',toggle:'toggleClass',clear:'clearClasses'}[a.operation],{classes:a.stateClass||'…',target:onWords(a)}).replace(/^(\w+) class /,stateClasses(a).length>1?'$1 classes ':'$1 class '));
-const rowName = r => name(r.conds[0].target)||r.conds[0].name||'Missing Action button';
+const rowName = r => name(r.conds[0].target)||r.conds[0].name||'Missing button';
 const restart = () => { result = null; renderPreview(); renderBehaviour(); };
 export function mountBehaviour(panel) {
   area=panel;
   rowsArea=h('div',{class:'behaviour-rows'});
   sheetStatus=h('p',{'aria-live':'polite','aria-atomic':'true',class:'behaviour-status'},'Ready to try');
-  area.append(h('header',{class:'behaviour-head'},h('h2',{},'Page events'),button('Restart',restart,{'data-do':'behaviour-restart'})),rowsArea,sheetStatus);
+  area.append(h('header',{class:'behaviour-head'},h('h2',{},'Events'),button('↻ Restart',restart,{'data-do':'behaviour-restart'})),rowsArea,sheetStatus);
   area.insertBefore(classArea(),rowsArea);
   onBehaviourResult(r=>{
     if(state.view!=='behaviour') return;
@@ -50,45 +50,45 @@ export function renderBehaviour() {
     const choose=()=>{selected=row.id; rowsArea.querySelectorAll('[data-row]').forEach(el=>el.classList.toggle('behaviour-selected',el.dataset.row===selected));};
     const edit=(index=-1)=>{choose(); openEditor(row,index);};
     const more=button('⋯',()=>{choose();menu.hidden=!menu.hidden; more.setAttribute('aria-expanded',String(!menu.hidden)); if(!menu.hidden)menu.querySelector('button')?.focus();},{'aria-label':'Event '+(i+1)+' options','aria-expanded':'false'});
-    menu.append(button('Edit event',()=>edit()),button('Remove event',()=>removeRow(row)));
-    const acts=row.actions.map((a,j)=>button(showAction(a,row),()=>edit(j),{...pointing(a),class:'behaviour-action','aria-label':'Edit action '+(j+1)+': '+(actionFull(a,row)||actionWords(a))}));
+    menu.append(button('Change this event',()=>edit()),button('Delete this event',()=>removeRow(row)));
+    const acts=row.actions.map((a,j)=>button(showAction(a,row),()=>edit(j),{...pointing(a),class:'behaviour-action','aria-label':'Change action '+(j+1)+': '+(actionFull(a,row)||actionWords(a))}));
     return h('article',{class:'behaviour-row'+(selected===row.id?' behaviour-selected':'')+(flash===row.id?' behaviour-flash':''),'data-row':row.id,onfocusin:choose},
-      h('span',{class:'behaviour-number'},String(i+1)),h('div',{class:'behaviour-trigger-cell'},button(showTrigger(row)||say('clicked',{target:rowName(row)}),()=>edit(),{class:'behaviour-trigger','aria-label':triggerSays(row)||say('clicked',{target:rowName(row)})}),more,menu),
+      h('span',{class:'behaviour-number'},String(i+1)),h('div',{class:'behaviour-trigger-cell'},button(showTrigger(row,rowName(row)),()=>edit(),{class:'behaviour-trigger','aria-label':triggerSays(row)||isClicked(rowName(row))}),more,menu),
       h('div',{class:'behaviour-actions'},acts,button('+ Action',()=>openEditor(row,row.actions.length),{class:'behaviour-add-action'})),
-      errors.length?h('div',{class:'behaviour-error'},errors.join(' '),' ',button('Repair event',()=>edit()),eventReferences(row).some(undoRestoresPart)?button('Undo deletion',undo):null):null,
+      errors.length?h('div',{class:'behaviour-error'},errors.join(' '),' ',button('Fix this event',()=>edit()),eventReferences(row).some(undoRestoresPart)?button('Undo deletion',undo):null):null,
       result?.id===row.id?h('div',{class:'behaviour-result'},'Ran '+result.times+' '+(result.times===1?'time':'times')+' · '+result.results.join(' · ')):null);
   });
   rowsArea.replaceChildren(...[...entries,
-    !rows.length?h('p',{class:'hint'},'When an Action button is clicked, or an app sends something, do something on this page.'):null,
+    !rows.length?h('p',{class:'hint'},'No events on this page yet. An event says: when this happens, do that.'):null,
     canCreateBehaviour()?button('+ Add event',()=>openEditor(null),{class:'main-button','data-do':'add-event'}):null].filter(Boolean));
   drawClasses(rowsArea);
   sheetStatus.textContent=result?'Ran '+result.times+' '+(result.times===1?'time':'times')+' · '+result.results.join(' · '):'Ready to try';
 }
 function removeRow(row) {
-  if(!window.confirm('Remove this event? Its Action button will stay in Design, but visitors will not see it until it has an event.'))return;
+  if(!window.confirm('Delete this event? Its button will stay in Design, but visitors will not see it until it has an event.'))return;
   commit(()=>{page().events=page().events.filter(r=>r.id!==row.id);});
   rowsArea.querySelector('[data-do=add-event], button')?.focus();
 }
-const initialAction = type => startAction(type) || (type==='disclosure'?{type,target:'',startOpen:false}:{type:'changeClass',target:{kind:'class',value:''},operation:'toggle',stateClass:''});
+const initialAction = type => startAction(type) || (type==='disclosure'?{type,target:'',startOpen:false}:{type:'changeClass',target:{kind:'part',value:''},operation:'toggle',stateClass:''});
 function openEditor(row,index=-1) {
   if(editor)return;
   const origin=page().id, before=state.key, draft={id:row?.id,button:row?.conds[0].target||'new',label:'',actions:structuredClone(row?.actions||[]), ...(row?.conds[0].type==='pressedAny' ? {when:'any',any:row.conds[0].target,button:'new'} : row?.conds[0].type==='appSends' ? {when:'app',app:row.conds[0].target,message:row.conds[0].message,appName:row.conds[0].name,button:'new'} : {when:'button'})};
   if(index===draft.actions.length || !draft.actions.length)draft.actions.push(initialAction(draft.when==='button'?'disclosure':'match'));
   let active=index>=0?index:0;
   focusBack=document.activeElement;
-  const dlg=editor=h('dialog',{class:'window behaviour-dialog','aria-label':row?'Edit event':'Add event'});
+  const dlg=editor=h('dialog',{class:'window behaviour-dialog','aria-label':row?'Change this event':'Add an event'});
   const body=h('div',{class:'window-in'}), form=h('div',{class:'behaviour-form'}), cssHints=h('div',{class:'hint'}), problem=h('p',{class:'behaviour-error','aria-live':'polite','aria-atomic':'true'}), note=h('p',{class:'hint'});
   const cancel=()=>finish(false);
-  const save=button('Save event',()=>{
+  const save=button(row?'Done':'Add',()=>{
     try {
       if(page().id!==origin||state.key!==before)throw new Error('The page changed. Cancel and open the event again.');
       const prepared=prepare();
       finish(true); selected=prepared.row.id;
-      commit(()=>{if(prepared.customCss!==state.project.customCss&&prepared.customCss!==undefined)state.project.customCss=prepared.customCss;const original=page().children;page().children=prepared.page.children.map(n=>isShared(n)?original.find(x=>x.id===n.id)||n:n);page().events=prepared.page.events;},{message:'Saved event.'});
+      commit(()=>{if(prepared.customCss!==state.project.customCss&&prepared.customCss!==undefined)state.project.customCss=prepared.customCss;const original=page().children;page().children=prepared.page.children.map(n=>isShared(n)?original.find(x=>x.id===n.id)||n:n);page().events=prepared.page.events;},{message:row?'Changed the event.':'Added the event.'});
       if(prepared.button)focusActionButton(prepared.button);
     }catch(e){problem.textContent=e.message;}
   },{class:'main-button','data-do':'save-event'});
-  body.append(h('header',{},h('h2',{},row?'Edit event':'Add event'),button('Close',cancel)),form,note,problem,h('footer',{class:'behaviour-dialog-footer'},button('Cancel',cancel),save));
+  body.append(h('header',{},h('h2',{},row?'Change this event':'Add an event'),button('Close',cancel)),form,note,problem,h('footer',{class:'behaviour-dialog-footer'},button('Cancel',cancel),save));
   dlg.append(body); document.body.append(dlg);
   dlg.addEventListener('cancel',e=>{e.preventDefault();cancel();});
   function finish(saved) {
@@ -121,9 +121,11 @@ function openEditor(row,index=-1) {
       ...analyzeCss(state.project.customCss||'').rules.filter(has).map(r=>['Your CSS · line '+r.line,r,{}]),
       ...analyzeCss(page().customCss||'').rules.filter(has).map(r=>['Page CSS · line '+r.line,r,{pageId:origin}])
     ]:[];
-    cssHints.replaceChildren(...(related.length?related.map(([label,r,t])=>button(label,()=>{finish(false);setView('edit');expandCss(r,t);})):['No matching CSS rule shown. A class change may have no visible effect.']));
+    cssHints.replaceChildren(...(related.length?related.map(([label,r,t])=>button(label,()=>{finish(false);setView('edit');expandCss(r,t);})):names.length&&!analyzeCss(cssNow(draft)).rules.some(has)?['No CSS for this class yet, so nothing on the page will look different.']:[]));
   }
   function refreshNote() {
+    const step=form.querySelector('.behaviour-order [aria-pressed=true]');
+    if(step)step.textContent=(active+1)+'. '+actionWords(draft.actions[active]);
     refreshCssHints();
     try {
       const prepared=prepare();
@@ -141,7 +143,7 @@ function openEditor(row,index=-1) {
   }
   const parts=()=>eligibleParts(page());
   const availableButtons=()=>parts().filter(({node:n})=>n.type==='actionButton' && !(page().events||[]).some(r=>r.id!==draft.id&&r.conds[0].target===n.id)).map(({node:n})=>[n.id,partName(n)]);
-  function targetChoices(type) {return parts().filter(({node:n})=>type==='disclosure'?['section','hero'].includes(n.type):TYPES[n.type].fields.some(f=>f.name==='anchor')).map(({node:n})=>[n.id,partName(n)+' ('+n.type+')']);}
+  function targetChoices(type) {return parts().filter(({node:n})=>type==='disclosure'?['section','hero'].includes(n.type):TYPES[n.type].fields.some(f=>f.name==='anchor')).map(({node:n})=>[n.id,partName(n)+' ('+TYPES[n.type].label.toLowerCase()+')']);}
   let pickBanner;
   function stopPick(accept,id) {
     if(!picking)return;
@@ -166,7 +168,7 @@ function openEditor(row,index=-1) {
   }
   function draw() {
     const buttons=availableButtons();
-    if(draft.button!=='new'&&!buttons.some(([v])=>v===draft.button))buttons.push([draft.button,'Missing Action button']);
+    if(draft.button!=='new'&&!buttons.some(([v])=>v===draft.button))buttons.push([draft.button,'Missing button']);
     const a=draft.actions[active];
     const setTarget=v=>{if(a.type==='disclosure')a.target=v;else a.target={kind:'part',value:v};draw();};
     const opts=targetChoices(a?.type), target=a?.type==='disclosure'?a.target:a?.target?.value;
@@ -182,37 +184,40 @@ function openEditor(row,index=-1) {
       draw();
     };
     const groups=classGroups(page());
-    const groupOptions=[['','Choose a class'],...[...groups].map(([c,ns])=>[c,c+' ('+ns.length+' parts)'])];
-    if(a?.target?.kind==='class'&&a.target.value&&!groups.has(a.target.value))groupOptions.push([a.target.value,a.target.value+' (no matches)']);
+    const groupOptions=[...groups].map(([c,ns])=>[c,'class '+c+' ('+ns.length+(ns.length===1?' part)':' parts)')]);
+    if(a?.target?.kind==='class'&&a.target.value&&!groups.has(a.target.value))groupOptions.push([a.target.value,'class '+a.target.value+' (no matches)']);
     const matches=a?.target?.kind==='class'&&groups.get(a.target.value)||[];
+    // One list for who gets the class, a part or every part with a class, as App Builder has one list of objects
+    const goesTo=label=>{
+      const now=a.target.value?a.target.kind+' '+a.target.value:'';
+      return h('div',{},h('div',{class:'behaviour-target'},chooseField(label,now,[['','Choose a part'],['One part',opts.map(([v,t])=>['part '+v,t])],...(groupOptions.length?[['Every part with a class',groupOptions.map(([v,t])=>['class '+v,t])]]:[])],
+        v=>{const [kind,...value]=v.split(' ');a.target=v?{kind,value:value.join(' ')}:{kind:'part',value:''};draw();}),button('◎ Pick on page',()=>beginPick(a.type,setTarget),{'data-do':'pick-target'})),
+      matches.length?h('p',{class:'hint'},matches.map(partName).join(', ')):null);
+    };
     const reorder=dir=>{const to=active+dir;[draft.actions[active],draft.actions[to]]=[draft.actions[to],draft.actions[active]];active=to;draw();};
     const groupsHere=[...groups], starts=whenOptions();
     const current=draft.when==='app'?'app '+draft.app+' '+draft.message:draft.when;
     if(!starts.some(([v])=>v===current))starts.push([current,'Missing app or param']);
     shownLook=null; // the form is new, so the table is drawn again
     form.replaceChildren(...[
-      chooseField('When',current,starts,v=>{const [when,app,message]=v.split(' ');draft.when=when;draft.app=app;draft.message=message;if(when!=='button'&&draft.actions.length===1&&draft.actions[0].type==='disclosure')draft.actions[0]=initialAction('match');draw();}),
+      chooseField('When this happens',current,starts,v=>{const [when,app,message]=v.split(' ');draft.when=when;draft.app=app;draft.message=message;if(when!=='button'&&draft.actions.length===1&&draft.actions[0].type==='disclosure')draft.actions[0]=initialAction('match');draw();}),
       draft.when==='any'?chooseField('Buttons with the class',draft.any||'',[['','Choose a class'],...groupsHere.filter(([,ns])=>ns.every(n=>n.type==='actionButton')).map(([c,ns])=>[c,c+' ('+ns.length+' buttons)'])],v=>{draft.any=v;draw();}):null,
-      draft.when!=='button'?null:buttons.length ? chooseField('Which Action button',draft.button,[['new','Make a new Action button'],...buttons],v=>{draft.button=v;draw();}) : h('p',{class:'hint'},'When a new Action button is clicked:'),
-      draft.when==='button'&&draft.button==='new'?inputField('Button label',draft.label,v=>draft.label=v):null,
-      h('h3',{},'Actions in order'),
+      draft.when!=='button'?null:buttons.length ? chooseField('Button',draft.button,[['new','Make a new button'],...buttons],v=>{draft.button=v;draw();}) : h('p',{class:'hint'},'This makes a new button on the page.'),
+      draft.when==='button'&&draft.button==='new'?inputField('Words on the button',draft.label,v=>draft.label=v):null,
+      h('h3',{},'Do this'),
       h('div',{class:'behaviour-order'},...draft.actions.map((act,i)=>button((i+1)+'. '+actionWords(act),()=>{active=i;draw();},{'aria-pressed':String(i===active)}))),
       a?h('div',{class:'behaviour-edit-action'},
         chooseField('Action',a.type==='changeClass'?a.operation:a.type,[...(draft.when==='button'?[['disclosure',say('toggle',{target:'a section'})]]:[]),['Classes',[...OPERATIONS,['classStyle','Set class style'],...(state.set>=EVERYTHING||a.operation==='clear'?[['clear','Clear classes']]:[])]],...siteActionChoices(),...(sendTo(draft).length||a.type==='send'?[['send','Send to an app']]:[])],changeType),
         isSiteAction(a)?siteActionFields(a,chooseField,draw,refreshNote):a.type==='send'?sendFields(a,draft,chooseField,inputField,draw):isMatch(a)?matchFields(a,valuesFor(draft,groupsHere),groupsHere,targetChoices('changeClass'),chooseField,inputField,draw,cssHints,look):
         a.type==='classStyle'?styleFields(a,draft,valuesFor(draft,groupsHere),chooseField,inputField,draw,look,cssHints):
-        a.operation==='clear'?clearFields(a,h('div',{},
-          chooseField('Target kind',a.target.kind,[['class','All parts with a class'],['part','One part']],v=>{a.target={kind:v,value:''};draw();}),
-          a.target.kind==='class'?chooseField('Target class',a.target.value,groupOptions,v=>{a.target.value=v;draw();}):targetField())):a.type==='disclosure'?h('div',{},targetField(),chooseField('Starting state',String(a.startOpen),[['false','Start closed'],['true','Start open']],v=>{a.startOpen=v==='true';refreshNote();})):
+        a.operation==='clear'?clearFields(a,goesTo('Clear classes from')):a.type==='disclosure'?h('div',{},targetField(),chooseField('At the start',String(a.startOpen),[['false','Hidden'],['true','Shown']],v=>{a.startOpen=v==='true';refreshNote();})):
           h('div',{},
-            inputField('State class',a.stateClass,v=>a.stateClass=v),
+            inputField('Class',a.stateClass,v=>a.stateClass=v),
             state.set>=EVERYTHING&&['add','remove'].includes(a.operation)?h('p',{class:'hint'},'Separate several classes with spaces.'):null,
-            look,h('h4',{},'2. Set the class on its target'),
-            chooseField('Target kind',a.target.kind,[['class','All parts with a class'],['part','One part']],v=>{a.target={kind:v,value:''};draw();}),
-            a.target.kind==='class'?h('div',{},chooseField('Target class',a.target.value,groupOptions,v=>{a.target.value=v;draw();}),matches.length?h('p',{class:'hint'},matches.map(partName).join(', ')):null):targetField(),
+            goesTo({add:'Add it to',remove:'Remove it from',toggle:'Toggle it on'}[a.operation]),look,
             cssHints),
         h('div',{class:'behaviour-edit-tools'},button('Move up',()=>reorder(-1),{disabled:active===0}),button('Move down',()=>reorder(1),{disabled:active===draft.actions.length-1}),
-          button('Remove action',()=>{if(draft.actions.length===1){if(row&&window.confirm('Remove the whole event?')){finish(true);commit(()=>page().events=page().events.filter(r=>r.id!==row.id));rowsArea.querySelector('[data-do=add-event],button')?.focus();}else if(!row&&window.confirm('Discard this new event?'))finish(false);return;}draft.actions.splice(active,1);active=Math.max(0,active-1);draw();})))
+          button('Delete this action',()=>{if(draft.actions.length===1){if(row&&window.confirm('Delete the whole event?')){finish(true);commit(()=>page().events=page().events.filter(r=>r.id!==row.id));rowsArea.querySelector('[data-do=add-event],button')?.focus();}else if(!row&&window.confirm('Discard this new event?'))finish(false);return;}draft.actions.splice(active,1);active=Math.max(0,active-1);draw();})))
       :null,
       button('+ Action',()=>{draft.actions.push(initialAction(draft.when==='button'?'disclosure':'match'));active=draft.actions.length-1;draw();})
     ].filter(Boolean));

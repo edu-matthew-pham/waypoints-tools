@@ -129,7 +129,7 @@ test('the table writes the starting look, a new one starts with more than colour
     await page.getByRole('tab', { name: 'Events' }).click();
     await page.locator('[data-do=add-event]').click();
     const box = page.locator('.behaviour-dialog');
-    await box.getByLabel('Which Action button').selectOption({ label: 'Blue' });
+    await box.getByLabel('Button', { exact: true }).selectOption({ label: 'Blue' });
     await box.getByLabel('Action', { exact: true }).selectOption('classStyle');
     await box.getByLabel('Class', { exact: true }).fill('picked');
     await box.getByRole('button', { name: '+ background' }).click();

@@ -27,11 +27,10 @@ const next = async (p) => { await p.waitForTimeout(450); await p.click('[data-do
 const press = (p, words) => p.frameLocator('iframe[title="Preview of your page"]').locator('button.button', { hasText: words }).click();
 async function addEvent(p, label, name, part) {
   await p.click('[data-do=add-event]');
-  await p.getByLabel('Button label').fill(label);
+  await p.getByLabel('Words on the button').fill(label);
   await p.getByLabel('Action', { exact: true }).selectOption({ label: 'Add class' });
-  await p.getByLabel('State class').fill(name);
-  await p.getByLabel('Target kind').selectOption({ label: 'One part' });
-  await p.getByLabel('Part', { exact: true }).selectOption({ label: part });
+  await p.getByLabel('Class', { exact: true }).fill(name);
+  await p.getByLabel('Add it to').selectOption({ label: part });
   await p.click('[data-do=save-event]');
 }
 

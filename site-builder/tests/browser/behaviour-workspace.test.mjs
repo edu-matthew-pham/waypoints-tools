@@ -28,10 +28,10 @@ test('Behaviour workspace creates, tries, cancels and repairs the two events',as
     await p.locator('#app[data-view=behaviour]').waitFor();
     const f=p.frameLocator('.sheet iframe');
     await p.locator('[data-do=add-event]').click();
-    await p.getByLabel('Button label',{exact:true}).fill('Menu');
+    await p.getByLabel('Words on the button',{exact:true}).fill('Menu');
     await p.getByRole('button',{name:'◎ Pick on page'}).click();
     await p.keyboard.press('Escape');
-    assert.equal(await p.getByLabel('Button label',{exact:true}).inputValue(),'Menu');
+    assert.equal(await p.getByLabel('Words on the button',{exact:true}).inputValue(),'Menu');
     await p.getByRole('button',{name:'◎ Pick on page'}).click();
     await capture(p,'picker-1366');
     const rect=await f.locator('section').boundingBox();
@@ -49,10 +49,10 @@ test('Behaviour workspace creates, tries, cancels and repairs the two events',as
     await f.locator('#menu').tap();
     assert.equal(await f.locator('#club-links').isVisible(),false);
     await p.locator('[data-do=add-event]').click();
-    await p.getByLabel('Button label',{exact:true}).fill('Highlight beginner clubs');
+    await p.getByLabel('Words on the button',{exact:true}).fill('Highlight beginner clubs');
     await p.getByLabel('Action',{exact:true}).selectOption('toggle');
-    await p.getByLabel('State class',{exact:true}).fill('highlight');
-    await p.getByLabel('Target class',{exact:true}).selectOption('beginner');
+    await p.getByLabel('Class',{exact:true}).fill('highlight');
+    await p.getByLabel('Toggle it on',{exact:true}).selectOption('class beginner');
     await p.locator('[data-do=save-event]').click();
     const hilite=f.getByRole('button',{name:'Highlight beginner clubs'});
     await hilite.tap();assert.equal(await f.locator('.beginner.highlight').count(),2);
@@ -60,10 +60,10 @@ test('Behaviour workspace creates, tries, cancels and repairs the two events',as
     await p.locator('[data-width=phone]').click();assert.equal(await f.locator('.beginner.highlight').count(),2);
     await p.locator('[data-width=full]').click();
     await hilite.tap();assert.equal(await f.locator('.beginner.highlight').count(),0);
-    await p.getByRole('button',{name:'Menu clicked',exact:true}).click();
+    await p.getByRole('button',{name:'Menu is clicked',exact:true}).click();
     assert.doesNotMatch(await p.locator('.behaviour-rows').innerText(),/\bnull\b/);
     assert.doesNotMatch(await p.locator('.behaviour-form').innerText(),/\bnull\b/);
-    await p.getByLabel('Starting state').selectOption('true');
+    await p.getByLabel('At the start').selectOption('true');
     await p.getByRole('button',{name:'Cancel',exact:true}).click();
     assert.equal(await f.locator('#club-links').isVisible(),false);
     await p.getByRole('tab',{name:'Design'}).click();
@@ -71,14 +71,14 @@ test('Behaviour workspace creates, tries, cancels and repairs the two events',as
     await p.keyboard.press('Delete');
     assert.match(await p.locator('[role=status]').textContent(),/Deleted: Text section/);
     await p.getByRole('tab',{name:'Events'}).click();
-    await p.getByRole('button',{name:'Repair event'}).waitFor();
+    await p.getByRole('button',{name:'Fix this event'}).waitFor();
     await capture(p,'repair-1180');
     await hilite.tap();assert.equal(await f.locator('.beginner.highlight').count(),2);
     await p.getByRole('button',{name:'Undo',exact:true}).click();
-    assert.equal(await p.getByRole('button',{name:'Repair event'}).count(),0);
+    assert.equal(await p.getByRole('button',{name:'Fix this event'}).count(),0);
     await p.locator('[data-do=set]').selectOption('1');
     assert.equal(await p.locator('[data-do=add-event]').count(),0);
-    await p.getByRole('button',{name:'Menu clicked',exact:true}).click();
+    await p.getByRole('button',{name:'Menu is clicked',exact:true}).click();
     await p.getByRole('button',{name:'Cancel',exact:true}).click();
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}

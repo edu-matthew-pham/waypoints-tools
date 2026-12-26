@@ -62,7 +62,7 @@ tool:
     - { part: 2, page: built, at: Action button on the page, label: "Press this button", until: done }
 stage: run
 insight: "They see the result first, then read the one event that caused it: when this is clicked, do this."
-hint: "Event 1 has two boxes. The first says what starts it. Read the word after **action** in the second."
+hint: "Event 1 has two boxes. The yellow one says what starts it. The blue one says what it does. Read the blue one."
 check:
   type: question
   q: "What does Event 1 do when the button is clicked?"
@@ -159,16 +159,16 @@ tool:
   check:
     page: built
     needs:
-      - { part: 1, event: add, class: highlight, to: heading, count: 2, say: "Press + Add event. Fill in parts 1 to 3, then save." }
+      - { part: 1, event: add, class: highlight, to: heading, count: 2, say: "Press + Add event. Fill in parts 1 to 3, then press Add." }
       - { part: 2, event: add, class: highlight, to: heading, count: 2, say: "Choose Add class, and type highlight." }
-      - { part: 3, event: add, class: highlight, to: heading, count: 2, say: "Choose Where to meet (heading), then press Save event." }
+      - { part: 3, event: add, class: highlight, to: heading, count: 2, say: "Beside Add it to, choose Where to meet (heading). Then press Add." }
       - { part: 4, did: event run, say: "Press your new button on the page." }
   guide:
     - { part: 1, page: built, at: [+ Add event, Events tab], label: "Add an event", until: done }
 stage: modify
 insight: "Same class, new target. Reusing highlight shows that a second button needs a new event but no new CSS."
 hint:
-  - "Can't find the heading? Under **Target kind**, choose **One part** first. Then choose **Where to meet (heading)** under **Part**."
+  - "Can't find the heading? Open the list under **Add it to**. The headings are under **One part**."
   - "The class has to be spelt the same way as in the CSS: `highlight`, with no dot."
 check:
   type: question
@@ -184,9 +184,9 @@ check:
 
 New walkers also ask where to go. Make a button that shows them.
 
-1. In **Events**, press **+ Add event**. For **Button label**, type `Where do I go?`
-2. Under **Action**, choose **Add class**. For **State class**, type `highlight`.
-3. Under **Target kind**, choose **One part**. Under **Part**, choose **Where to meet (heading)**. Press **Save event**.
+1. In **Events**, press **+ Add event**. Under **Words on the button**, type `Where do I go?`
+2. Under **Action**, choose **Add class**. Under **Class**, type `highlight`.
+3. Under **Add it to**, choose **Where to meet (heading)**. Press **Add**.
 4. Press your new button on the page.
 5. Both headings can light up now. Did your button need any new CSS?
 
@@ -199,7 +199,7 @@ tool:
 stage: make
 insight: "A new class starts with no look at all, so students have to do both jobs: name it in the event and describe it in CSS."
 hint:
-  - "It's the same as your last button: **+ Add event**, a label, **Add class**, then **One part**."
+  - "It's the same as your last button: **+ Add event**, the words on the button, **Add class**, then the part to add it to."
   - "Once you've typed a new class, the window shows how it looks. Press **+ background** to start, then change the value."
 check: { type: reflect, text: "My third button adds my own class, and I chose its look." }
 ```
@@ -208,7 +208,7 @@ Now make one with less help. Walkers want to know when they'll be back.
 
 1. Add a button that adds a class to **When we finish**. This time, make up a new class name, such as `finish`.
 2. In the same window, choose how your class looks. Some people can't see a colour change, so add an outline or bold too.
-3. Save it, then try all three buttons.
+3. Press **Add**, then try all three buttons.
 
 Press **Save** if you want to keep your page.
 

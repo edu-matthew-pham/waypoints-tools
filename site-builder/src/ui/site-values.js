@@ -96,7 +96,8 @@ export function siteActionFields(a, choose, draw, refresh) {
     number ? choose('Do what', a.op, [['=', '=  Set it to'], ['+=', '+=  Add'], ['-=', '-=  Subtract']], (op) => { a.op = op; if (op !== '=' && !a.value) a.value = 1; draw(); }) : null,
     h('label', { class: 'behaviour-field' }, a.op === '=' ? 'Set it to' : 'How much', box));
 }
-export const siteActionCard = (a) => (a.type === 'resetSite' ? [['action', 'Reset Site'], ['', 'every site value goes back to its start']] : [['action', { '=': 'Set', '+=': 'Add', '-=': 'Subtract' }[a.op]], ['value', h('code', {}, siteActionText(a))]]);
+export const siteActionWords = (a, code) => (a.type === 'resetSite' ? ['Reset Site: every site value goes back to its start']
+  : { '=': ['Set ', code('Site.' + a.name), ' to ', code(written(a.value))], '+=': ['Add ', code(written(a.value)), ' to ', code('Site.' + a.name)], '-=': ['Subtract ', code(written(a.value)), ' from ', code('Site.' + a.name)] }[a.op]);
 
 // ---- Preview: stands in for a visitor's browser ----
 const store = { visit: heldHere(), kept: heldHere() };
