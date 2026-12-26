@@ -9,7 +9,7 @@ A tool for making small websites from parts, where the HTML and CSS are always i
 Builder's sister tool: App Builder is for input, logic and data; Site Builder is for structure, pages and design. Beginners come
 first. Later it should also suit experienced developers who want a quick prototype.
 
-- **Release:** 0.62.0 (the Revision site template, and Lesson with an app as three pages; before it, 0.61.0, the Nature trail template, a three-page site with an app on one page; before it, 0.60.0, a template with an App Builder app in it; before it, 0.59.1, rebuilt with App Builder 2.19.0; 0.59.0: the AI can write page events and messages; its instructions cover every part), https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
+- **Release:** 0.63.0 (site values, which every page shares, and Show when; before it, 0.62.0, the Revision site template, and Lesson with an app as three pages; before it, 0.61.0, the Nature trail template, a three-page site with an app on one page; before it, 0.60.0, a template with an App Builder app in it; before it, 0.59.1, rebuilt with App Builder 2.19.0; 0.59.0: the AI can write page events and messages; its instructions cover every part), https://tools.learningwaypoints.com/site-builder/. A prototype: it isn't linked from the tools homepage.
 - **How it works:** `README.md`. **What each version added:** `ROADMAP.md`.
 - **Lessons:** `edu-matthew-pham/waypoints-tutorials`, in `content/code/site-builder/`. How to write one: `roadmap/site-builder-lessons.md` there.
 
@@ -31,6 +31,7 @@ first. Later it should also suit experienced developers who want a quick prototy
 | `plans/show-more-part-plan.md` | Native Show more in Basics, with simple children; merged and live in 0.46.0. |
 | `plans/custom-css-plan.md` | Your CSS in Layout. Everything adds page and inline styles and Why purple? in 0.49.0. See core/css-cascade.js and ui/css-why.js. Release 3 adds the optional CSS prompt and safe CSS review in Create with text / AI. |
 | `plans/events-text-plan.md` | Page events as text, and an AI that can write them. Release 1, the shared words, and release 2, the Text tab (0.58.0), are built; the words follow `../event-core/LANGUAGE.md`. Release 3 isn't approved |
+| `plans/site-values-plan.md` | Values every page shares, and Show when. Step 1 (pages) is built in 0.63.0; step 2 (apps) isn't approved |
 | `plans/events-plan.md` | Behaviour release 1: guided event editor, shared runtime, accessible disclosure, class changes and readable JS export. |
 | `WEBKIT-REPORT.md` (beside this file) | 0.29.0 and 0.50.0 tried in WebKit, the engine Safari uses; Escape fix in 0.50.1 |
 
@@ -50,7 +51,7 @@ the project (JSON) ── src/core/tree.js, types.js
 - **Uploads live in IndexedDB** (`src/media.js` and `../shared/media-store.js`); the project holds only references.
 - **Shared with App Builder:** `../shared/` has the zip writer and the lesson reader. **Changing them changes App Builder too,** so run its tests
   and rebuild both. (App Builder still has its own media store.)
-- **Saved files are version 16.** Older files must still open. Older copies of the tool can't open newer files, so raise the number only when needed.
+- **Saved files are version 21.** Older files must still open. Older copies of the tool can't open newer files, so raise the number only when needed.
 
 **Lessons beside the tool:** `lesson-link.js` (which lesson) → `../shared/lesson.js` (reads the file) → `lesson-steps.js` (the steps done here) →
 `ui/lesson-card.js` (the panel). Ticks are in `core/lesson-checks.js`; guiding is in `core/lesson-guide.js` and `ui/guide.js`.

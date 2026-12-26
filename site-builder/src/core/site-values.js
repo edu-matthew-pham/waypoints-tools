@@ -21,7 +21,7 @@ export function readPlain(s) {
   return undefined;
 }
 export const readKey = (v) => (typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : null);
-export const readValues = (list) => { const seen = new Set(); return (Array.isArray(list) ? list : []).filter((v) => NAME.test(v?.name) && plain(v.start) && !seen.has(v.name) && seen.add(v.name)).map(({ name, start, keep }) => ({ name, start, ...(keep === true ? { keep } : {}) })); };
+export const readValues = (list) => { const seen = new Set(); return (Array.isArray(list) ? list : []).filter((v) => v && NAME.test(v.name) && plain(v.start) && !seen.has(v.name) && seen.add(v.name)).map(({ name, start, keep }) => ({ name, start, ...(keep === true ? { keep } : {}) })); };
 export const readShowWhen = (w) => (w && NAME.test(w.name) && SIGNS.some(([s]) => s === w.op) && plain(w.value) ? { name: w.name, op: w.op, value: w.value } : null);
 export const whenText = (w) => `Site.${w.name} ${w.op} ${written(w.value)}`;
 export function parseWhen(s) { const [, name, op, v] = /^Site\.(\w+)\s*(==|!=|>=|<=|>|<)\s*(.+)$/.exec(String(s).trim()) || []; const value = name && readPlain(v); return value === undefined ? null : readShowWhen({ name, op, value }); }

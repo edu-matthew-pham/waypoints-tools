@@ -84,14 +84,16 @@ export function putValueIn(box, change) {
 export const whenBadge = (n) => (n?.props?.showWhen ? h('span', { class: 'sv-badge', title: `Shows only when ${whenText(n.props.showWhen)}` }, whenText(n.props.showWhen).replace('Site.', '')) : '');
 
 // ---- Behaviour ----
-export const startSiteAction = (type) => { if (type === 'resetSite') return { type }; const v = values()[0]; return { type: 'siteValue', name: v?.name || '', op: '=', value: typeof v?.start === 'boolean' ? !v.start : v?.start ?? true }; };
+// What a new action starts as: turn it round, add one, or set the words
+const firstChange = (v) => ({ name: v?.name || '', ...(typeof v?.start === 'number' ? { op: '+=', value: 1 } : { op: '=', value: typeof v?.start === 'string' ? v.start : !v?.start }) });
+export const startSiteAction = (type) => (type === 'resetSite' ? { type } : { type, ...firstChange(values()[0]) });
 export const siteActionChoices = () => (values().length ? [['Site values', [['siteValue', 'Change a site value'], ['resetSite', 'Reset Site']]]] : []);
 export function siteActionFields(a, choose, draw, refresh) {
   if (a.type === 'resetSite') return h('p', { class: 'hint' }, `Puts every site value back to how it starts, even the ones that are remembered: ${values().map((v) => `${v.name} ${written(v.start)}`).join(', ')}.`);
   const v = valueNamed(state.project, a.name), number = typeof v?.start === 'number';
   const box = amount('To', a.value, (x) => { a.value = x; refresh(); const step = document.querySelector('.behaviour-order [aria-pressed=true]'); if (step) step.textContent = step.textContent.replace(/ .*/, ' ' + siteActionText(a)); });
-  return h('div', {}, choose('Site value', a.name, [...(v ? [] : [[a.name, a.name || 'Choose a value']]), ...values().map((x) => [x.name, 'Site.' + x.name])], (name) => { const to = valueNamed(state.project, name); Object.assign(a, { name, op: '=', value: typeof to.start === 'boolean' ? !to.start : typeof to.start === 'number' ? 1 : to.start }); if (typeof to.start === 'number') a.op = '+='; draw(); }),
-    number ? choose('Do what', a.op, [['=', '=  Set it to'], ['+=', '+=  Add'], ['-=', '-=  Subtract']], (op) => { a.op = op; draw(); }) : null,
+  return h('div', {}, choose('Site value', a.name, [...(v ? [] : [[a.name, a.name || 'Choose a value']]), ...values().map((x) => [x.name, 'Site.' + x.name])], (name) => { Object.assign(a, firstChange(valueNamed(state.project, name))); draw(); }),
+    number ? choose('Do what', a.op, [['=', '=  Set it to'], ['+=', '+=  Add'], ['-=', '-=  Subtract']], (op) => { a.op = op; if (op !== '=' && !a.value) a.value = 1; draw(); }) : null,
     h('label', { class: 'behaviour-field' }, a.op === '=' ? 'Set it to' : 'How much', box));
 }
 export const siteActionCard = (a) => (a.type === 'resetSite' ? [['action', 'Reset Site'], ['', 'every site value goes back to its start']] : [['action', { '=': 'Set', '+=': 'Add', '-=': 'Subtract' }[a.op]], ['value', h('code', {}, siteActionText(a))]]);

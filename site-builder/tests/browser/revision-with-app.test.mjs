@@ -1,5 +1,5 @@
 // The Revision site template, from the built files: a topic on Practise deals that topic's flashcards, each card lights up its topic, and
-// finishing a topic marks it as done. In Preview, then as an exported folder.
+// finishing a topic ticks it on every page. In Preview, then as an exported folder.
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -18,16 +18,16 @@ after(() => browser.close());
 
 async function bothWays(root, app) {
   const topic = (name) => root.locator('.topic').filter({ has: root.getByRole('heading', { name }) }), press = (name) => app.getByText(name, { exact: true }).click();
-  const lit = (name) => root.locator('.topic.chosen').filter({ has: root.getByRole('heading', { name }) }).waitFor(), done = () => root.locator('.topic.done h2').allTextContents();
+  const lit = (name) => root.locator('.topic.chosen').filter({ has: root.getByRole('heading', { name }) }).waitFor(), done = async () => { const out = []; for (const t of await root.locator('.topic').filter({ has: root.locator('.tick:visible') }).all()) out.push(await t.getByRole('heading').textContent()); return out; };
   await app.getByText('What gas do plants take in for photosynthesis?').waitFor(); await lit('Living things');
   await press('Got it ✓'); await lit('Space'); // all the cards: the next one is from another topic
   await topic('Geography').getByRole('button').click(); await app.getByText(/Geography .* Card 1 of 4/).waitFor(); await lit('Geography');
   await press('Review again'); for (let i = 2; i <= 4; i++) { await app.getByText(`Card ${i} of 4`).waitFor(); await press('Got it ✓'); }
   await app.getByText(/Round finished/).waitFor(); assert.deepEqual(await done(), []);
   await press('Retry missed'); await app.getByText('1 to go').waitFor(); await press('Got it ✓');
-  await root.locator('.geography.done').waitFor(); assert.deepEqual(await done(), ['Geography']);
+  await topic('Geography').locator('.tick').waitFor(); assert.deepEqual(await done(), ['Geography']);
   await topic('Space').getByRole('button').click(); for (let i = 1; i <= 4; i++) { await app.getByText(`Card ${i} of 4`).waitFor(); await press('Got it ✓'); }
-  await root.locator('.space.done').waitFor(); assert.deepEqual(await done(), ['Space', 'Geography'], 'the first one stays done');
+  await topic('Space').locator('.tick').waitFor(); assert.deepEqual(await done(), ['Space', 'Geography'], 'the first one stays done');
 }
 
 test('opened from Templates, the topics and the flashcards change each other in Preview', async () => {
@@ -57,6 +57,11 @@ test('the exported folder does the same, and the navbar joins its pages, on a co
       await go('Practise', 'Practise');
       await bothWays(p, p.frameLocator('iframe.app-frame')); await shot('practise');
       await go('Home', 'Five minutes is enough');
+      assert.equal(await p.locator('.tick:visible').count(), 2, 'Home has the ticks too');
+      await p.reload(); assert.equal(await p.locator('.tick:visible').count(), 2);
+      const later = await context.newPage(); await later.goto(pathToFileURL(join(dir, 'practise.html')).href); // the tab was closed: another visit
+      await later.locator('.space .tick').waitFor(); assert.equal(await later.locator('.tick:visible').count(), 2);
+      await later.getByRole('button', { name: 'Clear my ticks' }).click(); assert.equal(await later.locator('.tick:visible').count(), 0);
       assert.deepEqual(errors, []); await context.close();
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }

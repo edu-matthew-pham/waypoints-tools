@@ -766,3 +766,4 @@ pre { margin: 0; flex: 1; min-height: 0; overflow: auto; padding: 6px 0; border-
 .sv-chip i { color: #6a5c30; font-style: italic; }
 .sv-gap { flex: 1; }
 .sv-now button { padding: 3px 9px; }
+.sv-row .sv-line select { padding-left: 6px; padding-right: 0; }

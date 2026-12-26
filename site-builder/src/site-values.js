@@ -1,5 +1,5 @@
-// Runs a site's values on a page. The same standalone function works in Site Builder's Preview and in the exported site, where
-// it's copied into js/site-values.js as it's written here.
+// Runs a site's values on a page. The same standalone function works in Site Builder's Preview, a shared link and the exported site,
+// where it's copied into js/site-values.js as it's written here.
 //   values  [{ name, start, keep }]     key  this site's own name in storage
 //   store   { visit, kept }  what holds them: sessionStorage lasts until the tab closes, localStorage stays
 export function bindSiteValues(doc, values, key, store, onChange = () => {}) {
@@ -49,4 +49,17 @@ export function bindSiteValues(doc, values, key, store, onChange = () => {}) {
   win.addEventListener('storage', heard);
   doc.siteValues = { now, change, reset, draw, dispose() { win.removeEventListener('storage', heard); delete doc.siteValues; } };
   return doc.siteValues;
+}
+
+// An exported page starts with this, in its head, before anything is drawn. A part that should be hidden never flashes up, and
+// without scripts nothing is hidden, as with page events.
+export function startSiteValues(values, key) {
+  const off = document.createElement('style'), wait = document.createElement('style');
+  off.textContent = '[data-off] { display: none !important; }';
+  wait.textContent = '[data-show-when] { visibility: hidden; }';
+  document.head.append(off, wait);
+  const store = {};
+  try { store.visit = sessionStorage; store.kept = localStorage; } catch { /* storage blocked: values last for this page */ }
+  bindSiteValues(document, values, key, store);
+  document.addEventListener('DOMContentLoaded', () => { document.siteValues.draw(); wait.remove(); });
 }
