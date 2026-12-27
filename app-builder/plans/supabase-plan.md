@@ -3,9 +3,17 @@
 **Read from commit** `7107a5f` (28 Dec 2026, App Builder 2.29.0). It fills in stage 3 of `online-data-plan.md`.
 
 ## Where it's up to
-Plan, mock-up and a small test. Nothing is in App Builder. Matthew is leaning yes on building it, so adults don't have to move to other tools too early.
-Matthew tried the test with a real Supabase project on 28 Dec 2026 and said it "looks good".
-**Waiting for Matthew:** whether to build stage 1.
+**Stage 1 is built on a branch (2.30.0), not live.** Matthew asked for it on 28 Dec 2026, to try with his own project, after the small test "looks good".
+**Waiting for Matthew:** trying it, then whether to merge.
+**Next:** what a real project changes. Then stage 2, rows a group shares, which matters more now that shared rows through a Google Form are on hold.
+
+**Built differently from the plan below**
+- A change that can't be sent stays on the screen as "Not saved yet" and goes later. Only one that Supabase refuses is undone.
+- Sign-in works in Run, an exported page and the maker's own site. Never on a play link: links leave the project out and show the example rows. In a sealed frame (Site Builder's preview), the example rows show too.
+- "Remember between visits" is kept for each person who signs in.
+- The hidden columns are `_row_id`, `_row_owner` and `_row_added`, so a field can be called `id`.
+- Pictures and sounds can't be fields in these tables yet.
+- App Builder checks the rules in setup and each time the maker uses Run. An exported page doesn't check them.
 
 **Agreed** means Matthew chose it. Everything else is **suggested**. All names and rows are made up.
 
@@ -64,7 +72,7 @@ Matthew tried the test with a real Supabase project on 28 Dec 2026 and said it "
 ## Risks that stay
 - **The maker becomes responsible for other people's details.** They can read every row. Privacy law, a request to delete, and a leak are theirs to handle. The setup says so, but can't make sure they do it.
 - **The check compares the rules with ours.** It can't see a secret key leaked elsewhere, or other tables in the same project.
-- **A sign-in box on our own web address could be misused,** because anyone can share an app that asks for a password. Naming the project's address helps. *Decide before stage 1:* whether these apps run only from an exported page or the maker's own site, not from a play link. That is the safer choice.
+- **A sign-in box on our own web address could be misused,** because anyone can share an app that asks for a password. Naming the project's address helps. So these apps sign in only from an exported page or the maker's own site, not from a play link.
 - **Free projects** [pause after about a week with little use](https://supabase.com/docs/guides/platform/free-project-pausing). The maker is emailed first and can restart one for up to a year. Free accounts have two active projects.
 - **Backups.** App Builder should offer "Save a copy of all rows" as a reminder in the guide, through Supabase's own export.
 - Supabase can change its screens, so the setup's steps need checking now and then.
@@ -87,7 +95,10 @@ On this computer, with Supabase's own sign-in program (built from its source cod
 **With a real project (Matthew, 28 Dec 2026).** He ran the setup text, added two made-up people at `example.com` addresses, and used the test page from a downloaded file. He said it looks good, without going through each step.
 - Adding a person first failed with "cannot reach the server". It worked a few minutes later with nothing changed. The cause isn't known. The setup should say: "If Supabase can't add someone, wait a few minutes and try again."
 
+**Stage 1 in App Builder (28 Dec 2026).** `tests/browser/supabase.test.mjs` goes through it all: setup, two people, saving, a refused change, offline, a new password, a new field, and the exported file on a website, on a phone's size of screen and from a folder. It passes with a stand-in and with Supabase's own software on this computer (the top of the file says how). There, Ben still couldn't read, change, delete or overwrite Ana's row, and the forgotten-password line worked.
+
 **Still to test, with a real project**
+- All of stage 1. Only the small test page has used a real project so far.
 - What a paused project says, and a page on a website.
 - The exact words on Supabase's screens, for the setup steps.
 - The line for a forgotten password, in Supabase's own SQL Editor.
@@ -103,9 +114,8 @@ On this computer, with Supabase's own sign-in program (built from its source cod
 - **Making the table for the maker.** That needs a key that can change the whole project.
 - **Reading and adding without sign-in.** See above.
 
-## Where it goes in the code
-- `core/online-source.js`: `source = { kind: 'supabase', address, key, table, columns }`. Its rules for "read only" become a question asked of each kind.
-- `online-loader.js`: one loader for each kind, as now, plus saving. Sign-in goes in a new module beside it.
-- A new `core/supabase-setup.js` writes the setup text and compares the rules. Field names are quoted and checked, as they end up in SQL.
-- `event-core/runtime.js` must keep a hidden id on each row and undo a change that wasn't saved. It still never uses the network.
-- Then `ui/online-setup.js`, `panels/side.js`, `core/event-text.js` and its reader, `ui/share-dialog.js`, `standalone-export.js`, `privacy.html` and the guide.
+## Where it is in the code
+- `core/supabase.js`: addresses, keys, the setup text, the rules check, and working out what changed. No network.
+- `supabase-client.js`: signing in, and web requests. `own-rows.js`: one table while the app runs. `online-loader.js`: joins them to the player.
+- `ui/supabase-setup.js`: the setup window. `ui/sign-in.js`: the sign-in box, the line under the app and the password window. `player.js` shows them.
+- `rowsFrom` in `panels/side.js`: the setting. `tests/supabase.test.js`: the unit tests.
