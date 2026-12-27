@@ -1,0 +1,108 @@
+# Supabase for real data: plan
+
+**Read from commit** `7107a5f` (28 Dec 2026, App Builder 2.29.0). It fills in stage 3 of `online-data-plan.md`.
+
+## Where it's up to
+Plan, mock-up and a small test. Nothing is in App Builder. Matthew is leaning yes on building it, so adults don't have to move to other tools too early.
+**Waiting for Matthew:** try the test with a Supabase project of his own, then decide whether to build stage 1.
+
+**Agreed** means Matthew chose it. Everything else is **suggested**. All names and rows are made up.
+
+- Mock-up: `supabase/supabase-mockup.html`
+- Test: `supabase/reading-log-test.html`, with `supabase/reading-log.sql`
+
+## The idea
+**Rows come from** gets a third choice: **My Supabase project**. People sign in, and each person sees and changes only their own rows, on any device.
+
+**Agreed (24 Dec 2026)**
+- The maker's own account. App Builder runs no server, holds no data and adds no accounts of its own.
+- Part of the Online data extension: off by default and hidden in lessons. Years 7 and 8 aren't asked to make accounts.
+- Addresses and rows stay out of AI prompts.
+
+**Which one to use**
+
+| Rows | For |
+|---|---|
+| This app | One person, one browser |
+| A Google Sheet | A public list that one person looks after |
+| Shared rows through a Google Form | Made-up prototypes only (a test, not in App Builder) |
+| **My Supabase project** | Real rows that belong to the person who typed them |
+
+## What changed from the first plan
+1. **Sign-in comes first.** The first plan began with everyone reading and adding rows without signing in. That lets anyone add anything, and the Google Form test already covers it for prototypes.
+2. **The maker adds each person. Nobody signs themselves up.** Supabase's built-in email [only goes to the project's own team, two an hour](https://supabase.com/docs/guides/auth/auth-smtp). So confirming an address, inviting someone or resetting a password by email needs the maker to connect an email service of their own. Adding people by hand needs no email.
+3. **App Builder can check the rules.** The first plan said it couldn't prove them. The setup text now adds a small function that reports the table's rules, and App Builder compares them with the ones it wrote.
+
+## Setup (see the mock-up)
+1. **Before you start.** What the maker takes on, and a tick: "I'm an adult, and I'll look after this data."
+2. **Connect.** The project's address and its publishable key.
+3. **Make the table.** App Builder writes the setup text from the table's fields. The maker pastes it into Supabase's SQL Editor, runs it, then presses **Check the rules**.
+4. **Add the people.** Turn off new sign-ups, add each person with a first password, then sign in as two made-up people.
+
+**Keys.** Accept only `sb_publishable_…`. Refuse `sb_secret_…` and the older `eyJ…` keys, clear the box and never save what was pasted. Supabase [says the publishable key is safe in a web page](https://supabase.com/docs/guides/getting-started/api-keys), and is retiring the older keys in early 2027.
+
+**The setup text**
+- It makes a new table and stops if one with that name exists. It never drops or replaces a table.
+- Each row gets a hidden `id`, `owner` and `added`. App Builder keeps the owner out of the app's fields.
+- It grants access itself, as [new tables no longer get it automatically](https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically), and only to people who have signed in.
+- Four rules, one each for reading, adding, changing and deleting, all "only rows you own".
+
+**A field added later** needs its own line to paste. App Builder can write it, and says "This field isn't in Supabase yet" until it's there. Removing or renaming a field never deletes anything in Supabase.
+
+## While the app runs
+- **App Builder draws the sign-in box,** not the maker. A password never reaches the app's boxes, variables, events, tests or saved work.
+- The box says: "The person who runs this app can see what you save here." It also names the Supabase address it signs in to.
+- **Signed-in people can change their own password.** If they forget it, the maker pastes a line App Builder gives them. Deleting the person and adding them again would delete their rows.
+- **Add row, Set field and Remove row stay the same.** The row shows straight away with "Saving…". If it isn't saved, it goes back to how it was and says so.
+- **Supabase answers "fine, nothing changed" when a rule stops a change.** App Builder has to treat that as not saved.
+- Rows load after sign-in and on **Refresh**. Another device's change shows at the next refresh, and the last save wins.
+- **No last copy is kept in the browser,** unlike a Google Sheet, because these rows are private. Offline, the app says it can't get them.
+- Staying signed in: until the tab closes, unless the person ticks **Keep me signed in on this device**.
+- New words for events: `readingLog failed`, and `(own rows, from Supabase)` on the table's line. They go in `event-core/LANGUAGE.md` first.
+
+## Risks that stay
+- **The maker becomes responsible for other people's details.** They can read every row. Privacy law, a request to delete, and a leak are theirs to handle. The setup says so, but can't make sure they do it.
+- **The check compares the rules with ours.** It can't see a secret key leaked elsewhere, or other tables in the same project.
+- **A sign-in box on our own web address could be misused,** because anyone can share an app that asks for a password. Naming the project's address helps. *Decide before stage 1:* whether these apps run only from an exported page or the maker's own site, not from a play link. That is the safer choice.
+- **Free projects** [pause after about a week with little use](https://supabase.com/docs/guides/platform/free-project-pausing). The maker is emailed first and can restart one for up to a year. Free accounts have two active projects.
+- **Backups.** App Builder should offer "Save a copy of all rows" as a reminder in the guide, through Supabase's own export.
+- Supabase can change its screens, so the setup's steps need checking now and then.
+
+## What was tested (28 Dec 2026)
+On this computer, with Supabase's own sign-in program (built from its source code), PostgREST, which Supabase uses for its tables, and Postgres 16. **No real Supabase project was used.** All 31 checks passed.
+
+| Check | Result |
+|---|---|
+| Ben reading, changing or deleting Ana's row | Sees nothing, changes nothing |
+| Ben adding a row as Ana, or writing over hers by its id | Refused |
+| Ana giving her row to Ben | Refused |
+| Reading or adding without signing in | Refused |
+| Signing up when new sign-ups are off | Refused |
+| Changing your own password, and the maker setting a forgotten one | Both work with no email |
+| Deleting a person | Their rows go too |
+| A secret key, an older key or a wrong address | Refused, and the key's box is cleared |
+| Rules turned off, loosened, added to, or opened to people who haven't signed in | The check spots all four |
+
+**Still to test, with a real project**
+- That a web page and an exported file can reach it, and what a paused project says.
+- That the publishable key works as its guide says. The test here had no key check.
+- The words on Supabase's screens, above all adding a person with a password and no email.
+- The line for a forgotten password, in Supabase's own SQL Editor.
+- A school network, Safari and an iPad.
+
+## Stages
+1. **Own rows.** One or more tables, sign-in, the rules check, saving and its messages, export. Try it with a few adults.
+2. **Shared inside a group.** Everyone signed in sees the rows, and each person changes only their own. It suits a book swap or bookings. The maker picks this in setup.
+3. **Only if people ask:** people signing themselves up, with the maker's own email service. Then pictures, and rows that update by themselves.
+
+**Turned down for now**
+- **Supabase's own code library.** The test needed only ordinary web requests, so there's nothing extra to load or keep up to date.
+- **Making the table for the maker.** That needs a key that can change the whole project.
+- **Reading and adding without sign-in.** See above.
+
+## Where it goes in the code
+- `core/online-source.js`: `source = { kind: 'supabase', address, key, table, columns }`. Its rules for "read only" become a question asked of each kind.
+- `online-loader.js`: one loader for each kind, as now, plus saving. Sign-in goes in a new module beside it.
+- A new `core/supabase-setup.js` writes the setup text and compares the rules. Field names are quoted and checked, as they end up in SQL.
+- `event-core/runtime.js` must keep a hidden id on each row and undo a change that wasn't saved. It still never uses the network.
+- Then `ui/online-setup.js`, `panels/side.js`, `core/event-text.js` and its reader, `ui/share-dialog.js`, `standalone-export.js`, `privacy.html` and the guide.
