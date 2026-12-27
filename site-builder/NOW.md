@@ -25,7 +25,7 @@ On `main`: Site Builder 0.56.0, App Builder 2.15.0.
 | **Visual controls for CSS** (Claude, finished) | Mock-up and plan merged. Nothing in the tool changed. **No build is approved.** **Next:** a build brief, after Behaviour merges and Matthew says yes | | `plans/visual-css-plan.md` and `plans/visual-css-mockup/`. A build would change `css-editor.js`, the settings panel, My components' buttons and the saved format, so it waits for Behaviour |
 | **One prompt for a site with an app** (Gemini, finished) | Merged and live as 0.47.0 (`99f4aae`). Full branch (`51469154258`), main (`51471131381`) and publish (`51471131555`) passed; live `0.47.0` and `app-ai.js?v=0.47.0` verified. **Next:** Matthew tries it with a real AI chat | | `ai-window.js` loads `app-ai.js?v=0.47.0` only when it's needed |
 | **Online data for App Builder** (Claude) | Merged and live as App Builder 2.11.0 (`1918e9b`). Site Builder is 0.48.0, only because its `app-ai.js` was rebuilt. Full branch runs passed on `512655a`, and publish run 51478996947 passed. A made-up sheet loaded through a play link on the live site. Main runs 51478996954 (Site Builder) and 51478996960 (App Builder) passed. | | An extension, off by default. Also adds a **Made-up rows** button on every table and `loadRows` in the shared `event-core/runtime.js`. Not tried yet: a school network, Safari and iPads |
-| **Shared rows for a prototype** (Claude, same chat as Online data) | A small test only, as Matthew asked: one bare page that adds, changes and deletes made-up books with a Google Form and its sheet. Nothing is added to App Builder. Direction: `app-builder/plans/shared-prototype-plan.md` | `app-builder-shared-rows-test` | **Don't merge.** The test says whether it's good enough to build in |
+| **Shared rows for a prototype** (Claude, finished) | **On hold** (Matthew, 28 Dec): the test worked and is merged, but Supabase may suit better and is being planned separately. Nothing gets built into App Builder | | The test page `app-builder/experiments/shared-rows/` and its plan, `app-builder/plans/shared-prototype-plan.md`, stay. Reading a Google Sheet (Online data) isn't affected |
 | **Put your site online** (Claude, finished) | Merged and published: `site-builder/publish.html`, with links to it in 0.48.1. Nothing in progress | | **Share → Put your site online** (`src/app.js`, not in lessons) and a link on the teachers' page |
 | **Lesson audit** (ChatGPT) | Finished: 0.40.3 live, full branch and main CI passed (200 unit and 192 browser tests each). Tutorial corrections published and live lessons 2, 3 and 6 checked (16/16 ticks). | | Run 51327124532 on main; tutorials from c63103e via run 51329150094. Report a problem can proceed. |
 | **Using it as a person would** (ChatGPT) | Merged (0.40.1), with its report. Nothing in progress. Fault 1 (the exported form) has a suggestion for Matthew, and 5 to 8 are for later | | |
@@ -55,10 +55,10 @@ Report a problem is included in releases 0.43.0 and 2.10.0.
 - **Which AI (agreed 24 Dec):** plans and mock-ups go to Claude, or Gemini on Neon. Building from an agreed plan goes to ChatGPT on Sol, or Gemini on Helium. Keep Astra for
   hard problems, as it uses up the limit quickly. Name the AI and model with each job.
 - **Google Form status (25 Dec, 6:56 am):** the chat has finished its test (answers reach the private sheet) and is waiting for Matthew to look at version 2 of its mock-up.
-- **Waiting on Matthew, none urgent:** the shared rows test needs a real Google Form, its sheet and two devices; Google Forms and Sheets on the school network; a few minutes
+- **Waiting on Matthew, none urgent:** Google Forms and Sheets on the school network; a few minutes
   on a real iPad; sending the testers' page to testers.
 - **Direction agreed, no build started:** visual controls for CSS (mock-up and plan finished, `plans/visual-css-plan.md`), and app size and full screen (mock-up and build brief finished, `plans/app-size-plan.md`).
-- **Waiting for a test or the trial:** building in shared rows, and a guide for when a project outgrows App Builder.
+- **Waiting for a test or the trial:** a guide for when a project outgrows App Builder.
 
 ## Loose ends
 - **Show more:** two in a row sit close together, which matters for FAQs. A small gap would help. Not urgent.

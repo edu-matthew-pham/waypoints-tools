@@ -6,7 +6,8 @@
 **Merged and live (24 Dec 2026):** stage 1 is App Builder 2.11.0 (`1918e9b`). Site Builder went to 0.48.0, only because its `app-ai.js` was rebuilt.
 On the live site, a made-up sheet was set up in App Builder and its rows loaded through a play link, in Chromium.
 
-**Next:** Matthew tries it. Still to test: a school network, Safari and iPads. Stage 3 is replaced by `shared-prototype-plan.md`, which isn't approved to build.
+**Next:** Matthew tries it. Still to test: a school network, Safari and iPads. Shared rows for made-up prototypes are in `shared-prototype-plan.md`. Stage 3,
+Supabase for real data, is being planned separately. Neither is approved to build into App Builder.
 
 **What works**
 - The extension **Online data**, and **Rows come from** on each table. Setup is one step for Undo, and adds the form's button if there is one.
