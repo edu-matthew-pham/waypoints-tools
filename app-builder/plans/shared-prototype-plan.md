@@ -1,6 +1,9 @@
 # Shared rows for a prototype: direction (24 Dec 2026)
 
 ## Where it's up to
+**On hold (Matthew, 28 Dec 2026).** The test worked, but shared rows sit between two better-fitting things: a Google Sheet that everyone reads, and Supabase, which is
+being planned separately. The test page and this plan stay, and nothing gets built into App Builder. The checks left below aren't needed while it's on hold.
+
 **The small test is done, and Matthew asked for it to be merged (28 Dec 2026).** It's a bare page in `experiments/shared-rows/`, with nothing added to App Builder.
 **It works with a real Google Form (28 Dec 2026).** All 50 lines sent to count losses arrived,
 and another browser showed a change in 4 to 7 seconds. Still to try with the real sheet: changing it by hand. Then a school network, Safari and an iPad.
