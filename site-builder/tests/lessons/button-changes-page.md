@@ -5,11 +5,11 @@ moveId: event-adds-class
 assumes: [class]
 recipes: [css-rule, class-selector, text-colour]
 title: A button that changes the page
-summary: Press a button that highlights part of a page, find the class and the CSS behind it, then make a button of your own.
+summary: Click a button and a heading lights up. Find out how it works, then make buttons of your own.
 language: html
-hook: "Some buttons change the page you're on: a menu opens, or an answer lights up. Often, all the button did was add a class."
+hook: "You click a button on a website, and a menu opens or an answer lights up. What did your click do?"
 ---
-You know that a class gives a part its look. A button can add a class **while someone is using the page**.
+You've seen that a class is a name that connects something on the page to its CSS. A button can add a class too, **when someone clicks it**.
 
 ## What does the click change?
 
@@ -19,19 +19,19 @@ insight: "Students often think the click makes the colour, or writes new CSS. Pr
 check:
   type: predict
   q: "You click the button, and the heading turns gold. What did the click change?"
-  options: ["It wrote a new rule in the CSS", "It gave the heading a class", "It swapped in a gold heading"]
+  options: ["It wrote some new CSS", "It gave the heading a class", "It swapped the heading for a gold one"]
   fault: logic
   misconception: click-writes-css
-  actual: "It gave the heading a class. The CSS rule was already there, waiting for something with that class."
+  actual: "It gave the heading a class. The CSS was already there, ready for anything with that class."
 ```
 
-A page about a club walk has this heading:
+A page about a bushwalk has this heading:
 
 ```html
 <h3>What to bring</h3>
 ```
 
-Its CSS has this rule, but nothing on the page has the class yet:
+The page's CSS says that anything with the class `highlight` gets a gold background. Nothing on the page has that class yet.
 
 ```css
 .highlight {
@@ -39,9 +39,9 @@ Its CSS has this rule, but nothing on the page has the class yet:
 }
 ```
 
-There's also a button called **Highlight what to bring**. You click it, and the heading turns gold. What did the click change?
+The page also has a button called **Highlight what to bring**. When you click it, the heading turns gold.
 
-Answer the question below first. Then open <a href="https://tools.learningwaypoints.com/site-builder/?lesson=code/site-builder/a-button-that-changes-the-page" target="_blank" rel="noopener">this lesson in Site Builder</a> (it opens in a new tab). It has Bush Club's page ready for you. Your own site stays as you left it.
+Answer the question below first. Then open <a href="https://tools.learningwaypoints.com/site-builder/?lesson=code/site-builder/a-button-that-changes-the-page" target="_blank" rel="noopener">this lesson in Site Builder</a> (it opens in a new tab). You'll work on Bush Club's page, so your own site won't change.
 
 ## Press the button
 
@@ -62,24 +62,24 @@ tool:
     - { part: 2, page: built, at: Action button on the page, label: "Press this button", until: done }
 stage: run
 insight: "They see the result first, then read the one event that caused it: when this is clicked, do this."
-hint: "Event 1 has two boxes. The yellow one says what starts it. The blue one says what it does. Read the blue one."
+hint: "Event 1 has two boxes. The yellow box says what starts the event. The blue box says what the event does. Read the blue one."
 check:
   type: question
-  q: "What does Event 1 do when the button is clicked?"
+  q: "What does Event 1 do when someone clicks the button?"
   options: ["Turns the heading gold", "Adds the class highlight", "Adds a new heading"]
   answer: 1
   shuffle: false
-  feedback: ["That's what you see on the page. Read the action in Event 1. Does it say gold?", null, "Look at the page. Is there a new heading, or does one look different?"]
+  feedback: ["That's what you see on the page. Now read the blue box in Event 1. Does it say gold?", null, "Look at the page. Is there a new heading, or does one look different?"]
   fault: logic
   misconception: click-writes-css
-  explain: "The event only adds a class called highlight to What to bring. It doesn't say anything about gold."
+  explain: "The event adds the class highlight to the heading What to bring. It doesn't say anything about gold."
 ```
 
-This is Bush Club's page for people coming on their first walk. A button highlights what to bring, so they can find it fast.
+Bush Club made this page for people going on their first walk. The button helps them find what to bring.
 
-1. Open **Events**, at the top left. An event says what happens, and when.
+1. Open **Events**, at the top left. An **event** tells the page what to do, and when to do it.
 2. On the page, press **Highlight what to bring**.
-3. Read **Event 1**. What does it do when the button is clicked?
+3. Read **Event 1**. What does it do when someone clicks the button?
 
 ## Find where the gold comes from
 
@@ -95,25 +95,25 @@ tool:
     - { part: 1, page: built, at: [Class in Events, Events tab], label: "Press highlight", until: done }
 stage: investigate
 insight: "Watching the count go from 0 to 1 while the CSS stays the same separates the two jobs: the event changes who has the class, the CSS says how the class looks."
-hint: "**Restart** puts the page back to how it was before any clicks. Look beside **On the page now**, then press the button on the page and look again."
+hint: "**Restart** undoes every click. Look beside **On the page now**, then press the button on the page and look again."
 check:
   type: question
-  q: "What changes when you press the button again?"
-  options: ["The CSS beside Looks like", "How many parts have the class", "Nothing in this box"]
+  q: "What changes in the box when you press the button?"
+  options: ["The CSS beside Looks like", "How many parts have the class", "Nothing changes"]
   answer: 1
   shuffle: false
   feedback: ["Press Restart and try again. Read the lines beside Looks like before and after.", null, "Press Restart, then the button. Watch the line beside On the page now."]
   fault: logic
   misconception: click-writes-css
-  explain: "The CSS stays the same. Before the click, no part has the class. After it, one does, so that part gets the look."
+  explain: "The CSS stays the same. Before the click, no part has the class. After the click, the heading has it, so the heading turns gold."
 ```
 
-The event doesn't mention gold, so it must be somewhere else.
+The event didn't say anything about gold. So where does the gold come from?
 
-1. In **Events**, press **highlight**, beside **Classes**. Under it is the CSS for that class.
-2. Press **Restart**, then press **Highlight what to bring** again. What changes in the box about **highlight**?
+1. In **Events**, press **highlight**, beside **Classes**. A box shows the CSS for that class.
+2. Press **Restart** to undo your click. Then press **Highlight what to bring** again, and watch the box. What changes?
 
-## Change the look
+## Change the colour
 
 ```step
 tool:
@@ -134,20 +134,20 @@ hint:
   - "`background: lightgreen;` works. So do `pink`, `orange` and `skyblue`."
 check:
   type: question
-  q: "The page hasn't changed yet. Why not?"
+  q: "Why isn't the heading your new colour yet?"
   options: ["The colour is spelt wrong", "The event still says gold", "Nothing has the class yet"]
   answer: 2
   shuffle: false
-  feedback: ["Site Builder says under the CSS if something is wrong there. Think about what has to happen before the heading gets its look.", "Think back to Event 1. Did it mention a colour?", null]
+  feedback: ["Site Builder says under the CSS if something is wrong there. Think about what makes the heading light up.", "Think back to Event 1. Did it mention a colour?", null]
   fault: logic
   misconception: click-writes-css
-  explain: "The rule is ready, but no part has the class until someone clicks the button."
+  explain: "Your CSS is ready, but the heading doesn't have the class until someone clicks the button."
 ```
 
-You can change how the highlight looks without touching the event.
+The gold comes from the CSS. So you can change the colour there and leave the event alone.
 
 1. In the box about **highlight**, press **Your CSS · line 1**. Change `gold` to another colour, such as `lightgreen`.
-2. Look at the page. The heading hasn't changed. Why not?
+2. Look at the heading on the page. It isn't your new colour yet. Why not?
 3. Open **Events** and press **Highlight what to bring** to see your colour.
 
 ## Make your own button
@@ -169,46 +169,47 @@ stage: modify
 insight: "Same class, new target. Reusing highlight shows that a second button needs a new event but no new CSS."
 hint:
   - "Can't find the heading? Press the box under **What to change**. Headings have an **H** and the word Heading."
-  - "The class has to be spelt the same way as in the CSS: `highlight`, with no dot."
+  - "Spell the class the same way as the CSS does: `highlight`. Leave out the dot."
 check:
   type: question
-  q: "Did your button need any new CSS?"
-  options: ["No, both headings share one rule", "Yes, each button needs its own rule", "Yes, each heading needs its own rule"]
+  q: "Did you need any new CSS for your button?"
+  options: ["No, both headings use the same CSS", "Yes, each button needs its own CSS", "Yes, each heading needs its own CSS"]
   answer: 0
   shuffle: false
-  feedback: [null, "Press highlight, beside Classes, and read the CSS. How many rules are there?", "Press highlight, beside Classes, and read the CSS. How many rules are there?"]
+  feedback: [null, "Press highlight, beside Classes, and read the CSS. Is there any for your new button?", "Press highlight, beside Classes, and read the CSS. Is there any for your new button?"]
   fault: logic
   misconception: copy-adds-style
-  explain: "One rule, .highlight, gives its look to anything with that class. Your event only had to add the class."
+  explain: "The CSS for .highlight works on anything with that class. Your event only had to add the class."
 ```
 
-New walkers also ask where to go. Make a button that helps them find it. Its words should say what it does.
+New walkers also need to know where to meet. Make a button that highlights it for them.
 
 1. In **Events**, press **+ Add event**. Under **Words on the button**, type `Highlight where to meet`.
 2. Press the box under **What to change**, then pick **Where to meet**.
 3. Under **Action**, choose **Add class**. Under **Class**, type `highlight`. Press **Add**.
 4. Press your new button on the page.
-5. Both headings can light up now. Did your button need any new CSS?
+5. Now there are two buttons, and each one lights up a heading. Did you need any new CSS?
 
-## Give a class its own look
+## Make your own class
 
 ```step
 tool:
   name: site-builder
-  done: "My third button adds my own class, and I chose its look."
+  done: "My third button adds my own class, and I chose how it looks."
 stage: make
 insight: "A new class starts with no look at all, so students have to do both jobs: name it in the event and describe it in CSS."
 hint:
   - "It's the same as your last button: **+ Add event**, the words on the button, what to change, then **Add class**."
   - "Once you've typed a new class, the window shows how it looks. Press **+ background** to start, then change the value."
-check: { type: reflect, text: "My third button adds my own class, and I chose its look." }
+check: { type: reflect, text: "My third button adds my own class, and I chose how it looks." }
 ```
 
-Now make one with less help. Walkers want to know when the walk finishes.
+Now make a third button, with less help. This one shows walkers when the walk finishes.
 
-1. Add a button that adds a class to **When we finish**. Give it words that say what it does. This time, make up a new class name, such as `finish`.
-2. In the same window, choose how your class looks. Some people can't see a colour change, so add an outline or bold too.
-3. Press **Add**, then try all three buttons.
+1. Add a button that lights up **When we finish**. Choose words for the button that tell people what it does.
+2. Don't use `highlight` this time. Make up your own class name, such as `finish`.
+3. In the same window, choose how your class looks. Some people can't see the colour change, so add an outline or bold too.
+4. Press **Add**, then try all three buttons.
 
 Press **Save** if you want to keep your page.
 
@@ -217,20 +218,20 @@ Press **Save** if you want to keep your page.
 ```step
 stage: practise
 insight: "Sorting changes into event or CSS checks whether students can separate when and where a class is added from how it looks."
-hint: "Ask yourself: is this about when it happens and to which part, or about how it looks?"
+hint: "Is the change about what gets clicked and what lights up? Or is it about how it looks?"
 check:
   type: sort
-  q: "For each change, would you edit the event or the CSS?"
+  q: "Which would you change: the event or the CSS?"
   options: ["The event", "The CSS"]
   items:
-    - ["Make the highlight blue", "The CSS", "How a class looks is in its CSS rule."]
-    - ["Highlight a different heading", "The event", "The event says which part gets the class."]
+    - ["Make the highlight blue", "The CSS", "The CSS says how the class looks."]
+    - ["Highlight a different heading", "The event", "The event says which heading gets the class."]
     - ["Give the highlight a thicker outline", "The CSS", "An outline is part of how the class looks."]
-    - ["Use a different button to start it", "The event", "The event says what has to be clicked."]
-  explain: "The event says when a class is added, and to which part. The CSS says how anything with that class looks."
+    - ["Make a different button do it", "The event", "The event says which button to click."]
+  explain: "The event says when to add a class, and what to add it to. The CSS says how anything with that class looks."
 ```
 
-Two jobs work together to make one highlight. For each change below, choose where you'd make it.
+The event and the CSS have different jobs. If you wanted to make each change below, where would you go?
 
 ## The button that does nothing
 
@@ -240,16 +241,16 @@ insight: "The event runs and the class is added, but no rule matches its name. T
 hint: "Read the class in the event one letter at a time, then the class in the CSS."
 check:
   type: question
-  q: "Why does nothing seem to happen?"
+  q: "Why does the heading look the same?"
   options: ["The click didn't start the event", "The class in the CSS is spelt differently", "The colour gold needs an event of its own"]
   answer: 1
-  feedback: ["The event did run: Site Builder says so. Compare the names next.", null, "Events don't need to mention colours. Compare the class names."]
+  feedback: ["Site Builder says the event did run. Compare the class names next.", null, "Events don't need to mention colours. Compare the class names."]
   fault: syntax
   misconception: class-is-a-label
-  explain: "The event adds highlight, but the rule is for higlight, with an h missing. The heading gets its class, and no rule matches it."
+  explain: "The event adds highlight, but the CSS says higlight, with an h missing. The heading gets the class, but there's no CSS for it."
 ```
 
-Sam makes a button that should highlight a heading. Site Builder says the event ran, but the heading looks the same.
+Sam made a button to highlight a heading. When Sam clicks it, Site Builder says the event ran, but the heading looks the same.
 
 Sam's event says:
 
@@ -264,5 +265,3 @@ Sam's CSS says:
   background: gold;
 }
 ```
-
-Why does nothing seem to happen?
