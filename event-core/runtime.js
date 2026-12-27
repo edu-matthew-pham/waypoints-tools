@@ -751,7 +751,7 @@ export class EventRuntime {
       }
       if (items.length > 1000) { this.reportError(ev.id, 'That loop would run more than 1000 times, so it was stopped.'); items = items.slice(0, 1000); }
       const kind = entry.loop === 'each' ? (entry.gives || 'item') : 'index'; // what the loop gives
-      return items.map((item, i) => ({ index: i, item, kind })); // index from 0, like Songs[0]
+      return items.map((item, i) => ({ index: i, item, kind })); // index from 0, like songs[0]
     } catch (e) {
       if (e instanceof ExprError) { this.reportError(ev.id, this.#where(ctx, e.message)); return []; }
       throw e;
@@ -776,8 +776,8 @@ export class EventRuntime {
       const basePicked = new Map(ctx.picked);
       const union = new Map();
       let anyPassed = false;
-      // a loop first: its round is under way, and "or" joins the checks after it (For each row in Songs where … or …).
-      // A trigger first has just happened, and is the same (AddBtn clicked where … or …)
+      // a loop first: its round is under way, and "or" joins the checks after it (For each row in songs where … or …).
+      // A trigger first has just happened, and is the same (SaveButton clicked where … or …)
       const led = !!CONDITIONS[ev.conds[0].type]?.loop || ev.conds[0] === matchedTrigger;
       if (led && ev.conds.length === 1) return true;
       for (const [ci, c] of ev.conds.entries()) {

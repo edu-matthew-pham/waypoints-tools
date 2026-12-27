@@ -75,39 +75,39 @@ export default {
     - Paragraph: ✓ Done
       @classes: tick
       @show when: Site.livingDone == true
-    - Action button, id choose-living: Practise living things
+    - Action button, id choose-living-button: Practise living things
   - Card
     @classes: topic space
     - Heading 2: Space
     - Paragraph: ✓ Done
       @classes: tick
       @show when: Site.spaceDone == true
-    - Action button, id choose-space: Practise space
+    - Action button, id choose-space-button: Practise space
   - Card
     @classes: topic geography
     - Heading 2: Geography
     - Paragraph: ✓ Done
       @classes: tick
       @show when: Site.geographyDone == true
-    - Action button, id choose-geography: Practise geography
+    - Action button, id choose-geography-button: Practise geography
 - App flashcards, full screen: Flashcards
-- Action button, id choose-all: Use all the cards
-- Action button, id clear-ticks: Clear my ticks
+- Action button, id choose-all-button: Use all the cards
+- Action button, id clear-ticks-button: Clear my ticks
 - Link to study-tips.html: How to get more out of the cards
 
-## choose-living clicked
+## choose-living-button clicked
 - Send to flashcards: param chooseTopic = "Living things"
 
-## choose-space clicked
+## choose-space-button clicked
 - Send to flashcards: param chooseTopic = "Space"
 
-## choose-geography clicked
+## choose-geography-button clicked
 - Send to flashcards: param chooseTopic = "Geography"
 
-## choose-all clicked
+## choose-all-button clicked
 - Send to flashcards: param chooseTopic = "all"
 
-## clear-ticks clicked
+## clear-ticks-button clicked
 - Reset Site
 
 ## flashcards sends param topic

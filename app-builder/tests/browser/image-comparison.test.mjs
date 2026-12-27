@@ -13,11 +13,11 @@ async function exercise(p,prefix=''){
   const status=p.locator(prefix+"[data-ab='widget:Position']");
   const expect=async(n)=>{await status.getByText('After image: '+n+'%',{exact:true}).waitFor();assert.equal(await widget.evaluate(e=>e.position),n);};
   await slider.waitFor();
-  await p.locator(prefix+"[data-ab='widget:Before']").click();await expect(0);
+  await p.locator(prefix+"[data-ab='widget:BeforeButton']").click();await expect(0);
   await slider.press('End');await expect(100);
-  await p.locator(prefix+"[data-ab='widget:Reset']").click();await expect(50);
+  await p.locator(prefix+"[data-ab='widget:ResetButton']").click();await expect(50);
   await slider.press('PageUp');await expect(60);
-  await p.locator(prefix+"[data-ab='widget:After']").click();await expect(100);
+  await p.locator(prefix+"[data-ab='widget:AfterButton']").click();await expect(100);
   assert.deepEqual(p.errors,[]);
 }
 test('image comparison app responds to slider and host controls offline',async()=>{

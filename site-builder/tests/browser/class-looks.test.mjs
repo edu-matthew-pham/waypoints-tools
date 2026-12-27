@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { pickTarget } from './pick-target.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -129,8 +130,8 @@ test('the table writes the starting look, a new one starts with more than colour
     await page.getByRole('tab', { name: 'Events' }).click();
     await page.locator('[data-do=add-event]').click();
     const box = page.locator('.behaviour-dialog');
-    await box.getByLabel('Button', { exact: true }).selectOption({ label: 'Blue' });
-    await box.getByLabel('What to change', { exact: true }).selectOption('look');
+    await pickTarget(page, 'When this happens', { name: 'Blue' });
+    await pickTarget(page, 'What to change', 'look');
     await box.getByLabel('Class', { exact: true }).fill('picked');
     await box.getByRole('button', { name: '+ background' }).click();
     assert.equal(await box.getByLabel('outline of class picked').inputValue(), '2px solid black');

@@ -21,15 +21,15 @@ export function fillTemplate(entry, item, paramText) {
     if (!prm) return m;
     return paramText(prm, item[name] ?? '', item);
   });
-  return line.replace(/:\s*$/, '').trim(); // "Add row to Songs" when no field is given
+  return line.replace(/:\s*$/, '').trim(); // "Add row to songs" when no field is given
 }
 
-// A loop's line, as the templates write it. Its own checks go after "where": For each row in Songs where row.length > 3
+// A loop's line, as the templates write it. Its own checks go after "where": For each row in songs where row.length > 3
 const LOOP = /^(?:For each \w+ in \w+|Repeat (?!==|!=|[<>]).+ times)$/i;
 export const isLoopLine = (line) => LOOP.test(line);
 
 // An event's conditions (as lines) joined into its heading: "Once while" in front, a loop's checks after "where". With
-// "or", so are a trigger's, as "or" never joins the trigger itself: AddBtn clicked where minutes > 5 or days >= 7
+// "or", so are a trigger's, as "or" never joins the trigger itself: AddButton clicked where minutes > 5 or days >= 7
 export function headWords(conds, or = false, triggered = false) {
   const list = [...conds], joiner = or ? ' or ' : ' and ';
   const once = !or && list.length > 1 && list.at(-1) === ONCE_ALONE && !!list.pop();

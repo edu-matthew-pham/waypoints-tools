@@ -44,33 +44,33 @@ export default {
   - Card
     - Heading 3: A gentle ramp
     - Paragraph: Slope **0.5**. Up half a step for every 1 step right.
-    - Action button, id ramp: Show the ramp
+    - Action button, id ramp-button: Show the ramp
   - Card
     - Heading 3: A steep hill
     - Paragraph: Slope **3**. Up 3 steps for every 1 step right.
-    - Action button, id hill: Show the hill
+    - Action button, id hill-button: Show the hill
   - Card
     - Heading 3: A level road
     - Paragraph: Slope **0**. No steps up, however far you go.
-    - Action button, id road: Show the road
+    - Action button, id road-button: Show the road
   - Card
     - Heading 3: A slide
     - Paragraph: Slope **-2**. Down 2 steps for every 1 step right.
-    - Action button, id slide: Show the slide
+    - Action button, id slide-button: Show the slide
 - Heading 2: Where to next?
 - Paragraph: A ramp, a flight of stairs and a slide all have a slope. See how to work it out.
 - Button to slopes-around-you.html: See slopes around you
 
-## ramp clicked
+## ramp-button clicked
 - Send to linear-explorer: param slope = 0.5
 
-## hill clicked
+## hill-button clicked
 - Send to linear-explorer: param slope = 3
 
-## road clicked
+## road-button clicked
 - Send to linear-explorer: param slope = 0
 
-## slide clicked
+## slide-button clicked
 - Send to linear-explorer: param slope = -2
 
 ## linear-explorer sends param direction
@@ -119,44 +119,44 @@ export default {
 - App linear-explorer, wide, keep in view, full screen: Linear graph explorer
 - Heading 2: 1. Which is steeper?
 - Paragraph: One line has a slope of 2. Another has a slope of -4.
-- Action button, id show-two: Show a slope of 2
-- Action button, id show-minus-four: Show a slope of -4
+- Action button, id show-two-button: Show a slope of 2
+- Action button, id show-minus-four-button: Show a slope of -4
 - Show more: See the answer
   - Paragraph: A slope of **-4**. The minus sign only says it goes down. The 4 says how steep it is.
 - Heading 2: 2. What changes?
 - Paragraph: A line has a slope of 1. What happens to it when the slope becomes -1?
-- Action button, id show-one: Show a slope of 1
-- Action button, id show-minus-one: Show a slope of -1
+- Action button, id show-one-button: Show a slope of 1
+- Action button, id show-minus-one-button: Show a slope of -1
 - Show more: See the answer
   - Paragraph: It’s just as steep, but it goes down where it used to go up. It still crosses the y-axis at 2.
 - Heading 2: 3. What’s the slope of this path?
 - Paragraph: A path goes up 3 metres while it goes along 6 metres.
-- Action button, id show-path: Show the path
+- Action button, id show-path-button: Show the path
 - Show more: See the answer
   - Paragraph: 3 ÷ 6 is a slope of **0.5**. On the graph, the line goes up half a step for every 1 step right.
 - Heading 2: 4. And this waterslide?
 - Paragraph: A waterslide goes down 9 metres while it goes along 6 metres.
-- Action button, id show-waterslide: Show the waterslide
+- Action button, id show-waterslide-button: Show the waterslide
 - Show more: See the answer
   - Paragraph: -9 ÷ 6 is a slope of **-1.5**. It goes down, so the slope is less than 0.
 - Button to index.html: Back to Learn
 
-## show-two clicked
+## show-two-button clicked
 - Send to linear-explorer: param slope = 2
 
-## show-minus-four clicked
+## show-minus-four-button clicked
 - Send to linear-explorer: param slope = -4
 
-## show-one clicked
+## show-one-button clicked
 - Send to linear-explorer: param slope = 1
 
-## show-minus-one clicked
+## show-minus-one-button clicked
 - Send to linear-explorer: param slope = -1
 
-## show-path clicked
+## show-path-button clicked
 - Send to linear-explorer: param slope = 0.5
 
-## show-waterslide clicked
+## show-waterslide-button clicked
 - Send to linear-explorer: param slope = -1.5
 `,
 };

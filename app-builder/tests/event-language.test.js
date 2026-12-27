@@ -128,8 +128,8 @@ test('App Builder’s examples in LANGUAGE.md read, and come back the same', () 
   assert.ok(lines.length >= 24, `${lines.length} examples`);
   const app = readEventText(`# App A
 - variable score = 0
-- list Scores = []
-- table Songs: title, length (number)
+- list scores = []
+- table songs: title, length (number)
 
 # Function ChooseChord(name)
 - Return name
@@ -153,7 +153,7 @@ test('App Builder’s examples in LANGUAGE.md read, and come back the same', () 
   const names = nameKinds(app.project, { screen: app.project.screens[0] });
   for (const [kind, line] of lines) {
     if (/^Once while | where | and /.test(line)) { // words around whole checks: a heading's, not one block's
-      const doc = readEventText(`# App A\n- variable score = 0\n- variable lives = 3\n- table Songs: title, length (number), artist\n- list Scores = []\n# Screen Home\n- save: button "Save"\n\n## ${line}\n`);
+      const doc = readEventText(`# App A\n- variable score = 0\n- variable lives = 3\n- table songs: title, length (number), artist\n- list scores = []\n# Screen Home\n- save: button "Save"\n\n## ${line}\n`);
       assert.deepEqual([doc.errors, doc.notes], [[], []], line);
       assert.ok(eventText(doc.project).includes(`## ${line}\n`), line);
       continue;
@@ -197,7 +197,7 @@ const LOOPS = (head) => `# App A
 - event text: 3
 - variable hits = ""
 - variable go = 1
-- table Songs: title, length (number)
+- table songs: title, length (number)
 
   | title | length |
   |---|---|
@@ -224,13 +224,13 @@ test('A loop’s checks go after where, with and or or, and only the rows that p
     return { r, hits: rt.globals.get('hits') };
   };
   for (const [head, hits] of [
-    ['### For each row in Songs', 'ABC'],
-    ['### For each row in Songs where row.length > 3', 'BC'],
-    ['### For each row in Songs where row.length > 3 and row.length < 9', 'B'],
-    ['### For each row in Songs where row.length < 3 or row.title == "C"', 'AC'],
-    ['### For each row in Songs where row.title == "a where b" or row.title == "B"', 'B'],
-    ['### go == 1 and For each row in Songs where row.length > 3', 'BC'],
-    ['### go == 2\n- go = 3\n### Else if For each row in Songs where row.length > 3', 'BC'],
+    ['### For each row in songs', 'ABC'],
+    ['### For each row in songs where row.length > 3', 'BC'],
+    ['### For each row in songs where row.length > 3 and row.length < 9', 'B'],
+    ['### For each row in songs where row.length < 3 or row.title == "C"', 'AC'],
+    ['### For each row in songs where row.title == "a where b" or row.title == "B"', 'B'],
+    ['### go == 1 and For each row in songs where row.length > 3', 'BC'],
+    ['### go == 2\n- go = 3\n### Else if For each row in songs where row.length > 3', 'BC'],
   ]) {
     const got = run(head);
     assert.equal(got.hits, hits, head);
@@ -240,8 +240,8 @@ test('A loop’s checks go after where, with and or or, and only the rows that p
   }
   // the older line, alone and with the other older forms
   for (const [old, now] of [
-    ['### For each row in Songs and row.length > 3', '### For each row in Songs where row.length > 3'],
-    ['### For each row in Songs and row.length ≥ 5 and row.length < 9', '### For each row in Songs where row.length >= 5 and row.length < 9'],
+    ['### For each row in songs and row.length > 3', '### For each row in songs where row.length > 3'],
+    ['### For each row in songs and row.length ≥ 5 and row.length < 9', '### For each row in songs where row.length >= 5 and row.length < 9'],
   ]) {
     const { r } = run(old), fixed = applyFixes(LOOPS(old), r.notes);
     assert.ok(fixed.includes(now + '\n'), fixed);
@@ -249,17 +249,17 @@ test('A loop’s checks go after where, with and or or, and only the rows that p
   }
   // what can't be written, with what to do instead
   for (const [head, says] of [
-    ['### For each row in Songs or row.length > 3', /after where/],
+    ['### For each row in songs or row.length > 3', /after where/],
     ['### go == 1 where go < 3', /where goes after a loop/],
-    ['### For each row in Songs where go == 1 where go < 3', /where once/],
-    ['### go == 1 and For each row in Songs where go == 1 or go == 2', /loop goes first/],
+    ['### For each row in songs where go == 1 where go < 3', /where once/],
+    ['### go == 1 and For each row in songs where go == 1 or go == 2', /loop goes first/],
   ]) assert.match(readEventText(LOOPS(head)).errors[0]?.message ?? '', says, head);
   // the English line the lesson checks read
-  assert.match(sheetText(run('### For each row in Songs where row.length < 3 or row.title == "C"').r.project), /when For each row in table Songs where when Compare row\.length < 3 or when /);
+  assert.match(sheetText(run('### For each row in songs where row.length < 3 or row.title == "C"').r.project), /when For each row in table songs where when Compare row\.length < 3 or when /);
 });
 
 test('After under an event reads, runs from there, and says what it can\u2019t do yet', () => {
-  const app = (events) => `# App A\n- event text: 3\n- table Songs: title\n- variable score = 0\n\n# Screen Home\n- Turn: button "Turn over"\n- Card: text "?"\n\n${events}`;
+  const app = (events) => `# App A\n- event text: 3\n- table songs: title\n- variable score = 0\n\n# Screen Home\n- Turn: button "Turn over"\n- Card: text "?"\n\n${events}`;
   const text = app('## Turn clicked\n- Card.text = "Paris"\n### After 2 seconds\n- Card.text = "?"\n');
   const r = readEventText(text);
   assert.deepEqual([r.errors, r.notes], [[], []]);
@@ -269,9 +269,9 @@ test('After under an event reads, runs from there, and says what it can\u2019t d
   const card = rt.instancesOf('Card')[0];
   rt.click(rt.instancesOf('Turn')[0].id); rt.advance(1900); assert.equal(card.props.text, 'Paris');
   rt.advance(100); assert.equal(card.props.text, '?');
-  for (const line of ['### After Songs loaded', '### After Turn clicked']) {
+  for (const line of ['### After songs loaded', '### After Turn clicked']) {
     const e = readEventText(app(`## Turn clicked\n${line}\n- score = 1\n`)).errors;
-    assert.match(e[0].message, /After can only wait for a time so far.*## (Songs loaded|Turn clicked)$/, line);
+    assert.match(e[0].message, /After can only wait for a time so far.*## (songs loaded|Turn clicked)$/, line);
   }
 });
 

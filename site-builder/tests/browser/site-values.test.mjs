@@ -1,6 +1,7 @@
 // Site values in the built index.html: making one, Show when, words and events in the tool; then a visitor's journey through the
 // exported pages, opened from a folder, and through a shared link.
 import test, { after } from 'node:test';
+import { pickTarget } from './pick-target.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
@@ -123,8 +124,7 @@ test('Show when, a value in words, and an event, made by hand on a site with non
   assert.doesNotMatch(await p.frame.locator('p').first().textContent(), /Site\./);
   await p.click('button:has-text("Options")'); await p.getByText('Show Events', { exact: true }).click(); await p.click('[data-do=add-event]');
   const d = p.locator('dialog[open]');
-  if (await d.locator('option', { hasText: /^Go$/ }).count()) await d.locator('select').filter({ has: p.locator('option', { hasText: /^Go$/ }) }).first().selectOption({ label: 'Go' });
-  await d.locator('select').filter({ has: p.locator('option[value=site]') }).first().selectOption('site');
+  await pickTarget(p, 'When this happens', { name: 'Go' }); await pickTarget(p, 'What to change', 'site count');
   await d.locator('select[aria-label="Do what"]').selectOption('+='); await d.locator('[data-do=save-event]').click();
   await p.frame.getByRole('button', { name: 'Go' }).click(); await p.locator('[data-now=count]', { hasText: '1' }).waitFor(); assert.ok(await p.frame.locator('p').first().isVisible());
   await p.frame.getByRole('button', { name: 'Go' }).click(); await p.frame.locator('p').first().waitFor({ state: 'hidden' });

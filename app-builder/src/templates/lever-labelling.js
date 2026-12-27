@@ -15,11 +15,11 @@ export default {
     object('Lever','embed',24,56,790,640,'',{page:'lever',sends:'result, correct, attempts',listens:'retry'}),
     object('Feedback','text',836,78,340,65,'Select the labels and check your answers.'),
     object('Attempts','text',836,154,340,42,'Attempts: 0'),
-    object('Retry','button',836,220,300,48,'Retry'),
+    object('RetryButton','button',836,220,300,48,'Retry'),
     object('Note','text',836,292,340,100,'The widget reports only a result and attempt count.'),
   ],events:[
     event('result',{type:'onEmbedSends',target:'Lever',message:'result'},[{type:'setText',target:'Feedback',value:'Lever.result'}]),
     event('attempts',{type:'onEmbedSends',target:'Lever',message:'attempts'},[{type:'setText',target:'Attempts',value:'"Attempts: {Lever.attempts}"'}]),
-    event('retry',{type:'onClicked',target:'Retry'},[{type:'sendToEmbed',target:'Lever',message:'retry',value:'true'},{type:'setText',target:'Feedback',value:'"Select the labels and check your answers."'}])
+    event('retry',{type:'onClicked',target:'RetryButton'},[{type:'sendToEmbed',target:'Lever',message:'retry',value:'true'},{type:'setText',target:'Feedback',value:'"Select the labels and check your answers."'}])
   ]}]};}
 };

@@ -22,7 +22,7 @@
             {
               "type": "pressed",
               "target": "s1",
-              "name": "What do I bring?"
+              "name": "Highlight what to bring"
             }
           ],
           "actions": [
@@ -54,7 +54,7 @@
           "id": "s1",
           "type": "actionButton",
           "props": {
-            "text": "What do I bring?",
+            "text": "Highlight what to bring",
             "anchor": "bring-button"
           }
         },

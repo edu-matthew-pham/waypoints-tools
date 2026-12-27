@@ -53,7 +53,9 @@ export function prepareEvent(project, pageId, draft) {
     if (!n) throw new Error('Choose a part.');
     if (!TYPES[n.type].fields.some(f=>f.name==='anchor')) throw new Error('Pick a part that can have an id.');
     if (n.props.anchor) return n.props.anchor;
-    const base = slug(partName(n)).replace(/^[\d-]+/, '') || 'part';
+    const words = slug(partName(n)).replace(/^[\d-]+/, '') || (n.type === 'actionButton' ? '' : 'part');
+    // What it's for, then what it is: save-button. Words that already say button keep it once
+    const base = n.type !== 'actionButton' || /(^|-)button$/.test(words) ? words : (words ? words + '-' : '') + 'button';
     let id = base, i = 2;
     while (used.has(id)) id = base + '-' + i++;
     used.add(id); n.props.anchor = id; names.push(id); return id;

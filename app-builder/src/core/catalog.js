@@ -478,8 +478,8 @@ export const ACTIONS = {
   },
   classifyPicture: {
     category: 'System', label: 'Classify picture {picture} with model', text: 'Classify {picture}',
-    params: [expr('picture', 'Cam.picture')],
-    help: 'Runs the loaded Pattern Trainer model on a picture (Cam.picture, Pad.picture, or Pictures.cat). Fires "Model predicts" when done.',
+    params: [expr('picture', 'Camera.picture')],
+    help: 'Runs the loaded Pattern Trainer model on a picture (Camera.picture, Pad.picture, or Pictures.cat). Fires "Model predicts" when done.',
     run: (rt, ctx, p) => rt.classifyPicture(rt.pictureValue(rt.evalExpr(p.picture, ctx))),
   },
   setSize: {
@@ -952,7 +952,7 @@ const PARAM_HELP = {
   'askConfirm.message': 'The question shown in the dialog.',
   'askInput.tag': 'A short name for this dialog, e.g. "other" (matched by Dialog ... is confirmed).',
   'askInput.message': 'The prompt shown above the text box.',
-  'exportXlsx.tables': 'One table name or comma-separated names, e.g. "Loans, Faults".',
+  'exportXlsx.tables': 'One table name or comma-separated names, e.g. "loans, faults".',
 };
 for (const table of [CONDITIONS, ACTIONS]) {
   for (const [id, e] of Object.entries(table)) {

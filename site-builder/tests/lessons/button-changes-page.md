@@ -39,7 +39,7 @@ Its CSS has this rule, but nothing on the page has the class yet:
 }
 ```
 
-There's also a button, **What do I bring?** You click it, and the heading turns gold. What did the click change?
+There's also a button called **Highlight what to bring**. You click it, and the heading turns gold. What did the click change?
 
 Answer the question below first. Then open <a href="https://tools.learningwaypoints.com/site-builder/?lesson=code/site-builder/a-button-that-changes-the-page" target="_blank" rel="noopener">this lesson in Site Builder</a> (it opens in a new tab). It has Bush Club's page ready for you. Your own site stays as you left it.
 
@@ -56,7 +56,7 @@ tool:
     page: built
     needs:
       - { part: 1, did: events, say: "Open Events, at the top left." }
-      - { part: 2, did: event run, say: "On the page, press What do I bring?" }
+      - { part: 2, did: event run, say: "On the page, press Highlight what to bring." }
   guide:
     - { part: 1, page: built, at: Events tab, label: "Open Events", until: done }
     - { part: 2, page: built, at: Action button on the page, label: "Press this button", until: done }
@@ -75,10 +75,10 @@ check:
   explain: "The event only adds a class called highlight to What to bring. It doesn't say anything about gold."
 ```
 
-This is Bush Club's page for people coming on their first walk. A button helps them find what they need.
+This is Bush Club's page for people coming on their first walk. A button highlights what to bring, so they can find it fast.
 
 1. Open **Events**, at the top left. An event says what happens, and when.
-2. On the page, press **What do I bring?**
+2. On the page, press **Highlight what to bring**.
 3. Read **Event 1**. What does it do when the button is clicked?
 
 ## Find where the gold comes from
@@ -111,7 +111,7 @@ check:
 The event doesn't mention gold, so it must be somewhere else.
 
 1. In **Events**, press **highlight**, beside **Classes**. Under it is the CSS for that class.
-2. Press **Restart**, then press **What do I bring?** again. What changes in the box about **highlight**?
+2. Press **Restart**, then press **Highlight what to bring** again. What changes in the box about **highlight**?
 
 ## Change the look
 
@@ -123,7 +123,7 @@ tool:
     page: built
     needs:
       - { part: 1, changed: css, class: highlight, say: "In Your CSS, change gold to another colour." }
-      - { part: 3, did: event run, say: "Open Events, then press What do I bring?" }
+      - { part: 3, did: event run, say: "Open Events, then press Highlight what to bring." }
   guide:
     - { part: 1, page: built, at: [Your CSS, CSS of the class, Class in Events, Events tab], label: "Find gold here", until: done }
     - { part: 3, page: built, at: [Events tab, Action button on the page], label: "Now try the button", until: done }
@@ -148,7 +148,7 @@ You can change how the highlight looks without touching the event.
 
 1. In the box about **highlight**, press **Your CSS · line 1**. Change `gold` to another colour, such as `lightgreen`.
 2. Look at the page. The heading hasn't changed. Why not?
-3. Open **Events** and press **What do I bring?** to see your colour.
+3. Open **Events** and press **Highlight what to bring** to see your colour.
 
 ## Make your own button
 
@@ -182,9 +182,9 @@ check:
   explain: "One rule, .highlight, gives its look to anything with that class. Your event only had to add the class."
 ```
 
-New walkers also ask where to go. Make a button that shows them.
+New walkers also ask where to go. Make a button that helps them find it. Its words should say what it does.
 
-1. In **Events**, press **+ Add event**. Under **Words on the button**, type `Where do I go?`
+1. In **Events**, press **+ Add event**. Under **Words on the button**, type `Highlight where to meet`.
 2. Under **What to change**, choose **Where to meet (heading)**.
 3. Under **Action**, choose **Add class**. Under **Class**, type `highlight`. Press **Add**.
 4. Press your new button on the page.
@@ -204,9 +204,9 @@ hint:
 check: { type: reflect, text: "My third button adds my own class, and I chose its look." }
 ```
 
-Now make one with less help. Walkers want to know when they'll be back.
+Now make one with less help. Walkers want to know when the walk finishes.
 
-1. Add a button that adds a class to **When we finish**. This time, make up a new class name, such as `finish`.
+1. Add a button that adds a class to **When we finish**. Give it words that say what it does. This time, make up a new class name, such as `finish`.
 2. In the same window, choose how your class looks. Some people can't see a colour change, so add an outline or bold too.
 3. Press **Add**, then try all three buttons.
 

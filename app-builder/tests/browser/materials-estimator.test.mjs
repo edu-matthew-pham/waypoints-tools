@@ -10,10 +10,10 @@ import {buildStandaloneHtml} from '../../src/standalone-export.js';
 after(close);
 async function exercise(p,prefix=''){
   const widget=p.frameLocator(prefix+"[data-ab='widget:Sheet'] iframe").locator('wp-sheet-grid');
-  const total=p.locator(prefix+"[data-ab='widget:Total']");
+  const total=p.locator(prefix+"[data-ab='widget:TotalText']");
   const cell=k=>widget.locator('button[data-cell="'+k+'"]'),field=widget.getByRole('textbox');
   await cell('D4').waitFor();assert.equal(await cell('D4').textContent(),'16');
-  await p.locator(prefix+"[data-ab='widget:SetGlue']").click();
+  await p.locator(prefix+"[data-ab='widget:SetGlueButton']").click();
   await total.getByText('Total: 22',{exact:true}).waitFor();
   await cell('D3').click();await field.fill('=D3');await field.press('Enter');
   await total.getByText('Total: Not available',{exact:true}).waitFor();
@@ -22,7 +22,7 @@ async function exercise(p,prefix=''){
   await total.getByText('Total: 22',{exact:true}).waitFor();
   await cell('B2').click();await field.fill('8');await field.press('Enter');
   await total.getByText('Total: 32',{exact:true}).waitFor();
-  await p.locator(prefix+"[data-ab='widget:Reset']").click();
+  await p.locator(prefix+"[data-ab='widget:ResetButton']").click();
   await total.getByText('Total: 16',{exact:true}).waitFor();
   assert.equal(await cell('D4').textContent(),'16');assert.deepEqual(p.errors,[]);
 }

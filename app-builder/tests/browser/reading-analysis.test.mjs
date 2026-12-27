@@ -19,7 +19,7 @@ async function exercise(p, prefix = '') {
   await check();
   await feedback.getByText('Try again', { exact: true }).waitFor();
   await p.locator(prefix + "[data-ab='widget:Attempts']").getByText('Attempts: 1', { exact: true }).waitFor();
-  await p.locator(prefix + "[data-ab='widget:Retry']").click();
+  await p.locator(prefix + "[data-ab='widget:RetryButton']").click();
   await choose('The school used less mains water during the following month.');
   await check();
   await feedback.getByText('Correct', { exact: true }).waitFor();
@@ -71,7 +71,7 @@ test('linear explorer template connects slider and buttons', async () => {
   const graph = p.locator(".view-run [data-ab='widget:Graph'] wp-linear-graph");
   await graph.locator('input').fill('3');
   await p.locator(".view-run [data-ab='widget:Result']").getByText('Slope: 3').waitFor();
-  await p.locator(".view-run [data-ab='widget:Flat']").click();
+  await p.locator(".view-run [data-ab='widget:FlatButton']").click();
   // the graph takes the new slope on the app's next frame, not at once (21 Dec 2026: read at once, it failed some runs)
   await graph.evaluate((el) => new Promise((ok, no) => { const t0 = Date.now(); (function w() { if (el.slope === 0) ok(); else if (Date.now() - t0 > 3000) no(new Error('slope stayed ' + el.slope)); else setTimeout(w, 30); })(); }));
   assert.equal(await graph.evaluate(e => e.slope), 0);
@@ -81,9 +81,9 @@ test('linear explorer template connects slider and buttons', async () => {
 test('instrument sound lab triggers playback actions and changes feedback', async () => {
   const p = await page(); await openApp(p, '?template=instrument-lab');
   await p.click("[data-ab='tab:run']");
-  await p.locator(".view-run [data-ab='widget:Play']").click();
+  await p.locator(".view-run [data-ab='widget:PlayButton']").click();
   await p.locator(".view-run [data-ab='widget:NoteInfo']").getByText('Piano, MIDI note 60').waitFor();
-  await p.locator(".view-run [data-ab='widget:Electronic']").click();
+  await p.locator(".view-run [data-ab='widget:ElectronicButton']").click();
   await p.locator(".view-run [data-ab='widget:DrumInfo']").getByText('Electronic kick').waitFor();
   assert.deepEqual(p.errors, []);
 });
