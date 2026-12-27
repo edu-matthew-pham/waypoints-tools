@@ -16,11 +16,16 @@ test('the rainfall app: its results change as days are added and removed', async
   await p.click("[data-ab='tab:run']");
   const thing = (name) => p.locator(`.view-run .stage [data-ab='widget:${name}']`);
   const results = async () => { await p.waitForTimeout(80); return Promise.all(['Wettest', 'Driest', 'Average'].map((n) => thing(n).textContent())); };
-  assert.deepEqual(await results(), ['Most rain: 12 mm', 'Least rain: 0 mm', 'Average: 5.9 mm']);
+  assert.deepEqual(await results(), ['Most rain: 12 mm', 'Least rain: 0 mm', 'Average: 5.5 mm']);
   await thing('DayInput').locator('input').fill('Friday');
   await thing('RainInput').locator('input').fill('20');
   await thing('AddBtn').click();
-  assert.deepEqual(await results(), ['Most rain: 20 mm', 'Least rain: 0 mm', 'Average: 8.7 mm']);
+  assert.deepEqual(await results(), ['Most rain: 20 mm', 'Least rain: 0 mm', 'Average: 9.1 mm']);
+  await thing('DayInput').locator('input').fill('Saturday'); // nobody measured it: a blank changes nothing
+  await thing('AddBtn').click();
+  assert.deepEqual(await results(), ['Most rain: 20 mm', 'Least rain: 0 mm', 'Average: 9.1 mm']);
+  assert.equal(await thing('RainTable').locator('tbody tr').last().innerText().then((t) => t.trim()), 'Saturday');
+  await thing('RainTable').locator('tbody tr').last().click();
   for (let i = 0; i < 5; i++) { await thing('RainTable').locator('tbody tr').first().click(); await p.waitForTimeout(60); }
   assert.equal((await results())[0], 'Add a day to start.'); // no rows: no error, as the app looks at count first
   assert.deepEqual(p.errors, []);

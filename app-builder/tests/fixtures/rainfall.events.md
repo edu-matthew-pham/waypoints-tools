@@ -8,8 +8,8 @@
   |---|---|
   | Monday | 4.5 |
   | Tuesday | 12 |
-  | Wednesday | 0 |
-  | Thursday | 7.2 |
+  | Wednesday |  |
+  | Thursday | 0 |
 
 # Function ShowResults()
 ## count(Rain) > 0
@@ -32,19 +32,19 @@
 - DayInput: text input ""; x: 24; y: 498; width: 200; height: 44
 - RainInput: text input ""; x: 236; y: 498; width: 130; height: 44
 - AddBtn: button "Add day"; x: 24; y: 556; width: 342; height: 48
-- Hint: text "Tap a day in the table to remove it."; x: 24; y: 616; width: 342; height: 32
+- Hint: text "Leave the rain blank if nobody measured it. Tap a day to remove it."; x: 24; y: 616; width: 342; height: 56
 
 ## Screen starts
 - ShowResults()
 
 ## AddBtn clicked
-### DayInput.text != "" and RainInput.text != ""
-- Add row to Rain: day = DayInput.text, mm = float(RainInput.text)
+### DayInput.text != ""
+- Add row to Rain: day = DayInput.text, mm = RainInput.text
 - DayInput.text = ""
 - RainInput.text = ""
 - ShowResults()
 ### Else
-- Hint.text = "Type a day and how much rain fell."
+- Hint.text = "Type a day first."
 
 ## RainTable.item clicked
 - Remove Rain[RainTable.clickedIndex]

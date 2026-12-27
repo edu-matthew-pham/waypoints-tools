@@ -388,7 +388,7 @@ function showSteps(code, { vars, text, notes }) {
   drawEventText(out, text);
   modal(`${code}: the steps`, h('div', {},
     h('p', { class: 'beh-say' }, `${code} is a shortcut. This function of your own does the same job, so you can see how it works.`),
-    vars.length ? h('p', { class: 'beh-say' }, 'It needs a variable: ', h('code', {}, `${vars[0][0]} = ${vars[0][1]}`), '.') : null,
+    vars.length ? h('p', { class: 'beh-say' }, vars.length > 1 ? 'It needs these variables: ' : 'It needs a variable: ', ...vars.flatMap(([name, value], i) => [i ? ', ' : '', h('code', {}, `${name} = ${value}`)]), '.') : null,
     out,
     ...notes.map((n) => h('p', { class: 'muted beh-say' }, n))),
   [h('button', { class: 'btn', type: 'button', 'data-ab': 'copy-steps', onclick: async (e) => { e.target.textContent = await copyText(text) ? 'Copied' : 'Couldn’t copy'; } }, 'Copy')]);

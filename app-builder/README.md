@@ -951,6 +951,13 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.25.0 (27 Dec 2026):** a number cell nobody has filled in stays **blank**, as in a spreadsheet. It used to turn into 0, so an average came out too low.
+- **`max`, `min` and `average` leave blanks out.** A 0 someone typed still counts. **Show the steps** leaves them out too, when the list or table has some.
+- **Everywhere else a blank still works as 0:** `row.mm + 1`, `row.mm == 0`, `+=` and `sum`. A variable is never blank: a blank put in one is 0. `row.mm == ""` is true only of a blank.
+- **It shows as nothing,** in a table, in words and in a CSV file. Sort puts blanks last. A chart leaves a gap.
+- **Where a blank comes from:** an empty cell in the table editor or in event text, **+ Row**, an empty text box put in a number field, and an empty cell (or words) in a number column of a Google Sheet. `float(Box.text)` of an empty box is still 0, and so is a number field that **Add row** leaves out.
+- **Saved apps:** a cell already saved as 0 stays 0, as nothing says it was once blank. In the project it's `null` (`event-core/values.js`, `besideBlank` in `expr.js`).
+
 **2.24.0 (27 Dec 2026):** functions for a list of numbers, or one field of a table.
 - **`max`, `min`** and the new **`average`**: `max(Scores)`, `average(Trials, "time")`. `max(3, 8)` works as before, and can take more than two numbers.
 - **`round`** can keep decimal places: `round(average(Scores), 1)`.
