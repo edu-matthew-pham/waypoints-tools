@@ -1,6 +1,6 @@
 // One small popup menu used everywhere (sidebar, stage, event sheet): opened from a "..." button,
 // a right-click, or the Menu key. Esc / click outside closes it; arrow keys move between items.
-//   openMenu({ x, y, items, returnFocus })    items: [{ label, fn, danger, disabled } | null]
+//   openMenu({ x, y, items, returnFocus })    items: [{ label, fn, danger, disabled, title } | null]
 import { h } from './dom.js';
 
 export const abSlug = (x) => String(x).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -26,8 +26,8 @@ export function openMenu({ x, y, items, returnFocus }) {
     }
   };
   const menu = h('div', { class: 'popmenu', role: 'menu' },
-    list.map((it) => h('button', { class: 'pm-item' + (it.danger ? ' danger' : ''), type: 'button', role: 'menuitem', 'data-ab': 'menu:' + abSlug(it.label), disabled: !!it.disabled,
-      onclick: () => { close(false); it.fn(); } }, it.label)));
+    list.map((it) => h('button', { class: 'pm-item' + (it.danger ? ' danger' : ''), type: 'button', role: 'menuitem', 'data-ab': 'menu:' + abSlug(it.label), disabled: !!it.disabled, title: it.title || null,
+      onclick: () => { close(false); it.fn(); } }, it.label, it.disabled && it.title ? h('small', {}, it.title) : null)));
   document.body.append(menu);
   const r = menu.getBoundingClientRect();
   menu.style.left = Math.max(8, Math.min(x, innerWidth - r.width - 8)) + 'px';
