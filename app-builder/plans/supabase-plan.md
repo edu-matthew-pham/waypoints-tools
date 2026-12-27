@@ -4,7 +4,8 @@
 
 ## Where it's up to
 Plan, mock-up and a small test. Nothing is in App Builder. Matthew is leaning yes on building it, so adults don't have to move to other tools too early.
-**Waiting for Matthew:** try the test with a Supabase project of his own, then decide whether to build stage 1.
+Matthew tried the test with a real Supabase project on 28 Dec 2026 and said it "looks good".
+**Waiting for Matthew:** whether to build stage 1.
 
 **Agreed** means Matthew chose it. Everything else is **suggested**. All names and rows are made up.
 
@@ -69,7 +70,7 @@ Plan, mock-up and a small test. Nothing is in App Builder. Matthew is leaning ye
 - Supabase can change its screens, so the setup's steps need checking now and then.
 
 ## What was tested (28 Dec 2026)
-On this computer, with Supabase's own sign-in program (built from its source code), PostgREST, which Supabase uses for its tables, and Postgres 16. **No real Supabase project was used.** All 31 checks passed.
+On this computer, with Supabase's own sign-in program (built from its source code), PostgREST, which Supabase uses for its tables, and Postgres 16. All 31 checks passed. These didn't use a real Supabase project.
 
 | Check | Result |
 |---|---|
@@ -83,10 +84,12 @@ On this computer, with Supabase's own sign-in program (built from its source cod
 | A secret key, an older key or a wrong address | Refused, and the key's box is cleared |
 | Rules turned off, loosened, added to, or opened to people who haven't signed in | The check spots all four |
 
+**With a real project (Matthew, 28 Dec 2026).** He ran the setup text, added two made-up people at `example.com` addresses, and used the test page from a downloaded file. He said it looks good, without going through each step.
+- Adding a person first failed with "cannot reach the server". It worked a few minutes later with nothing changed. The cause isn't known. The setup should say: "If Supabase can't add someone, wait a few minutes and try again."
+
 **Still to test, with a real project**
-- That a web page and an exported file can reach it, and what a paused project says.
-- That the publishable key works as its guide says. The test here had no key check.
-- The words on Supabase's screens, above all adding a person with a password and no email.
+- What a paused project says, and a page on a website.
+- The exact words on Supabase's screens, for the setup steps.
 - The line for a forgotten password, in Supabase's own SQL Editor.
 - A school network, Safari and an iPad.
 

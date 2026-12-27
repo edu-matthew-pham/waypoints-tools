@@ -129,7 +129,7 @@ create policy "read own" on public.reading_log for select
     } },
   { title: 'Add the people', next: 'Finish', html: `
     <p>Only people you add can sign in.</p>
-    <ol><li>In Supabase, open <b>Authentication</b> and turn off <b>Allow new users to sign up</b>.</li><li>Under <b>Users</b>, add each person with their email and a first password.</li><li>Give them that password yourself. They can change it in your app.</li></ol>
+    <ol><li>In Supabase, open <b>Authentication</b> and turn off <b>Allow new users to sign up</b>.</li><li>Under <b>Users</b>, add each person with their email and a first password.</li><li>Give them that password yourself. They can change it in your app.</li></ol><p class="small">If Supabase can’t add someone, wait a few minutes and try again.</p>
     <div class="warn"><p><b>If someone forgets their password,</b> they ask you. App Builder gives you a line to paste into Supabase that sets a new one. Don’t delete them and add them again, because that deletes their rows.</p></div>
     <label class="c"><input type="checkbox" id="ok"> I signed in as two made-up people, and neither saw the other’s rows.</label>
     <p class="say good" id="say" role="status"></p>`,
