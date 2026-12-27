@@ -165,6 +165,7 @@ export function wireDrag(stage, spoken) {
     if (!held) { if (go && w && itemOf(w)?.drag === 'move') { hold(w.dataset.id, true); eat(); } return; }
     const { id } = held, onHeld = wrapOf(id)?.contains(e.target);
     if (e.key === 'Escape') { putDown(); focusOn(id); say.textContent = `${nameOf(id)} put back.`; eat(); return; }
+    if (!held.at && stage.items.get(id)?.keys && (ARROWS[e.key] || /^[wasd]$/i.test(e.key))) { putDown(); return; } // Moves with keys has it from here
     if (ARROWS[e.key] && onHeld && on.dropsAnywhere?.(id)) {
       if (!held.at) { const r = rectOf(wrapOf(id)); held.at = { x: r.x, y: r.y }; on.pickUp?.(id, held.at); }
       const [dx, dy] = ARROWS[e.key];
@@ -217,6 +218,7 @@ export function wireDrag(stage, spoken) {
         if (next) focusOn(next); else el.focus({ preventScroll: true });
       }
     },
+    putDown,
     clear() { press = null; held = null; refocus = null; swallow = false; say.textContent = ''; },
   };
 }

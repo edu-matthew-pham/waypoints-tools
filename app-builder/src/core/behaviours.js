@@ -100,6 +100,21 @@ export const BEHAVIOURS = {
     help: 'It works however the object moves: keys, dragging or your events.',
     forAi: 'It works with the other behaviours and with events that set x or y.',
   },
+  snapsToGrid: {
+    id: 'snapsToGrid', name: 'SnapsToGrid', title: 'Snaps to grid', hint: 'It lands on the squares of a grid, such as a day on a planner.',
+    suits: DRAG_KINDS,
+    settings: [
+      { name: 'within', label: 'The grid is on', type: 'target', default: '', takes: 'object', empty: ['screen', 'The screen'], missing: 'to put the grid on' },
+      { name: 'width', label: 'How wide each square is', type: 'number', default: 40, min: 8, max: 1000 },
+      { name: 'height', label: 'How high each square is', type: 'number', default: 40, min: 8, max: 1000 },
+    ],
+    gives: ['enabled', 'column', 'row'],
+    starts: () => ({ column: 0, row: 0 }),
+    blocks: { cond: [], act: ['setSnapsToGrid'] },
+    reads: [],
+    help: 'Add Draggable, Moves with keys or both. A drop lands on the nearest square, and one press of a key moves one square. Select it to see the squares here.',
+    forAi: 'It only decides where the object lands, so add Draggable, MovesWithKeys or both to move it. The squares start at the top left of within, and an object smaller than a square sits in its middle. `Card.SnapsToGrid.column` and `Card.SnapsToGrid.row` say which square it is on: the first is 0, and both are -1 when it is off the grid. So a list can name them: `Days[Card.SnapsToGrid.row]`. Check `Card.SnapsToGrid.column >= 0` first.',
+  },
 };
 export const BEHAVIOUR_LIST = Object.values(BEHAVIOURS);
 

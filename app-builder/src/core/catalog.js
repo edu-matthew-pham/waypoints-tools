@@ -559,6 +559,7 @@ export const ACTIONS = {
   setOneChosen: switchFor('oneChosen', 'choosing {target}', 'what’s chosen stays chosen, and people can’t change it.'),
   setMovesWithKeys: switchFor('movesWithKeys', 'moving {target} with keys', 'the keys don’t move it.'),
   setStaysInside: switchFor('staysInside', 'keeping {target} inside', 'it can go past the edges.'),
+  setSnapsToGrid: switchFor('snapsToGrid', 'snapping {target}', 'it can land anywhere, and keys move it smoothly.'),
   createCopy: {
     category: 'Object', label: 'Create copy of {target} at {x}, {y}', text: 'Create {target} at {x}, {y}',
     params: [obj(), expr('x', '0'), expr('y', '0')],

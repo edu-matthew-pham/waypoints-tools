@@ -91,6 +91,7 @@ export const BLOCK_PURPOSE = {
   "setOneChosen": "screen",
   "setMovesWithKeys": "screen",
   "setStaysInside": "screen",
+  "setSnapsToGrid": "screen",
   "setSlider": "screen",
   "highlightGridCell": "screen",
   "setGridRows": "screen",
