@@ -40,7 +40,7 @@ export function wireBehaviours(stage, spoken) {
   const put = (id, places) => { if (places) fingers.set(id, places); else fingers.delete(id); press(); };
   function arrow([, place, label]) {
     const b = h('button', { type: 'button', class: 'arrow-' + place, 'aria-label': label, 'data-ab': 'arrow:' + place });
-    b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); if (!el.contains(document.activeElement)) el.focus({ preventScroll: true }); put(e.pointerId, [place]); });
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); if (!el.contains(document.activeElement)) el.focus({ preventScroll: true }); stage.drags?.putDown(); put(e.pointerId, [place]); });
     b.addEventListener('pointermove', (e) => { if (fingers.has(e.pointerId)) put(e.pointerId, under(e)); });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, (e) => { if (fingers.has(e.pointerId)) put(e.pointerId, null); });
     b.addEventListener('contextmenu', (e) => e.preventDefault()); // a long press isn't a menu

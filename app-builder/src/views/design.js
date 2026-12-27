@@ -19,6 +19,7 @@ import { imageNames, imageData, assetName, soundNames, soundInfo, soundAssetName
 import { BEHAVIOURS } from '../core/behaviours.js';
 import { behaviourProps } from '../ui/behaviour-props.js';
 import { renameInstVar } from '../core/rename.js';
+import { drawGridLines } from '../ui/grid-lines.js';
 import { screenItems } from '../ui/screen-items.js';
 
 let renamingIvar = null;
@@ -105,8 +106,8 @@ export function initDesign(root) {
 
   stage.fitTo(stageCol, () => innerHeight - 170);
   const items = () => screenItems(S.project, screen());
-  function sync() { stage.setTheme(S.project.theme); stage.sync(items()); stage.setSelected(S.selId); drawFitLine(stage); }
-  addEventListener('resize', () => S.project && drawFitLine(stage));
+  function sync() { stage.setTheme(S.project.theme); stage.sync(items()); stage.setSelected(S.selId); drawFitLine(stage); drawGridLines(stage, screen(), S.selId); }
+  addEventListener('resize', () => S.project && (drawFitLine(stage), drawGridLines(stage, screen(), S.selId)));
 
   function numField(label, key, inst, min = 0) {
     const input = h('input', { class: 'ctl small', type: 'number', value: inst[key], min, 'aria-label': label, 'data-k': key, 'data-ab': 'prop:' + key,
@@ -723,7 +724,7 @@ export function initDesign(root) {
 
   return {
     render() { title.textContent = screen().name; stage.setSize(sizeOf(S.project, screen())); sync(); renderProps(); },
-    select() { stage.setSelected(S.selId); renderProps(); },
+    select() { stage.setSelected(S.selId); drawGridLines(stage, screen(), S.selId); renderProps(); },
     onKey,
   };
 }

@@ -146,7 +146,7 @@ test('text: written and read back the same, and slips say what to write', () => 
   assert.match(eventText(app('- Card: box\n  - behavior draggable; dropon: Anywhere')), /\n {2}- behaviour Draggable; dropOn: anywhere\n/);
   const slip = (lines) => readEventText(`# App A\n# Screen Home\n- Bin: box\n${lines}\n`).errors.map((e) => `${e.line}: ${e.message}`);
   const card = (line) => slip(`- Card: box\n  - behaviour ${line}`);
-  assert.match(card('Flippy')[0], /^5: There's no behaviour called "Flippy"\. App Builder has Draggable, CountsDown, OneChosen, MovesWithKeys or StaysInside\./);
+  assert.match(card('Flippy')[0], /^5: There's no behaviour called "Flippy"\. App Builder has Draggable, CountsDown, OneChosen, MovesWithKeys, StaysInside or SnapsToGrid\./);
   assert.match(card('Draggable; speed: 3')[0], /^5: Draggable has no setting "speed"\. It has dropOn, missed or lineUp/);
   assert.match(card('Draggable; dropOn: Bim')[0], /^5: There's no object called "Bim" on this screen to drop it on\. .*Bin/);
   assert.match(card('Draggable; dropOn: Bin; missed: "away"')[0], /missed is "back" or "stay"/);
