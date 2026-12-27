@@ -49,7 +49,7 @@ test('choosing with the keyboard: Escape closes only the tiles, and the choice i
   await p.click('[data-target="When this happens"]');
   assert.deepEqual(await tiles(p), ['new', 'button ' + other.id], 'a button that has an event isn’t offered twice');
   await p.keyboard.press('Escape');
-  assert.equal(await p.locator('.target-window').count(), 0); assert.ok(await p.locator('.behaviour-dialog').isVisible());
+  await p.locator('.target-window').waitFor({ state: 'detached' }); assert.ok(await p.locator('.behaviour-dialog').isVisible());
   await pickTarget(p, 'When this happens', 'button ' + other.id);
   assert.equal(await p.getByLabel('Words on the button', { exact: true }).count(), 0);
   await p.locator('[data-target="What to change"]').press('Enter');
