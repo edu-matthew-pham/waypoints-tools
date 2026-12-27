@@ -1,9 +1,9 @@
 # Shared rows for a prototype: direction (24 Dec 2026)
 
 ## Where it's up to
-**A small test is built (24 Dec 2026), on branch `app-builder-shared-rows-test`. Don't merge.** It's a bare page in `experiments/shared-rows/`, with nothing
-added to App Builder. It works with a stand-in for Google. **It works with a real Google Form (28 Dec 2026).** All 50 lines sent to count losses arrived, and another browser showed a change in 4 to 7 seconds.
-Still to try with the real sheet: changing it by hand. Then a school network, Safari and an iPad.
+**The small test is done, and Matthew asked for it to be merged (28 Dec 2026).** It's a bare page in `experiments/shared-rows/`, with nothing added to App Builder.
+**It works with a real Google Form (28 Dec 2026).** All 50 lines sent to count losses arrived,
+and another browser showed a change in 4 to 7 seconds. Still to try with the real sheet: changing it by hand. Then a school network, Safari and an iPad.
 See **The test**, near the end.
 
 Direction agreed by Matthew. Nothing is approved to build into App Builder. This replaces stage 3 (Supabase) in `online-data-plan.md`, which comes on to `main` with the online data work.
@@ -88,7 +88,7 @@ line's id, the line it was changing, and add, change or delete. The newest **Tim
 3. **Publish** it, and under **Manage** let **anyone with the link** respond.
 4. In **Responses**, choose **Link to Sheets** and make a new spreadsheet. In that sheet, **Share** it with **Anyone with the link**, as **Viewer**.
 5. Back in the form, open the three dots, then **Pre-fill form**. Type each question's own name as its answer: `Title` in Title, and so on. Choose **Get link**, then **Copy link**.
-6. Open the test page from a web address. Paste the pre-filled link and the sheet's link, then **Connect**. (Google refuses a page opened from a folder.)
+6. Open the test page: `https://tools.learningwaypoints.com/app-builder/experiments/shared-rows/`. Nothing links to it. Paste the pre-filled link and the sheet's link, then **Connect**. (Google refuses a page opened from a folder.)
 
 ### What to try with two devices
 Open the test page's whole address on both. Call one **Sam** and the other **Alex**.
