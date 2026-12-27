@@ -38,7 +38,7 @@ features:
       text: 'Switch the whole app to Light, Dark, Warm, or High contrast (and pick an accent colour) under Design › App settings. You can also choose Phone, Tablet, Web, or Widescreen (1200×720), with scrolling turned on if a screen needs more room.'
       template: budget
     - title: Object Groups and OR events
-      text: 'Put several objects into one group in the sidebar (for example, all your category buttons) so a single event handles clicks on any of them. Switch an event to an OR block when you want it to run if any one of its conditions is true.'
+      text: 'Put several objects into one group in the sidebar (for example, all your category buttons) so a single event handles clicks on any of them. When an event has two or more conditions, choose ANY of these above them if it should run when any one of them is true. ALL of these means every one has to be true.'
       template: loan-tracker
     - title: Extensions (Level 4)
       text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Synth & Drums (musical notes and drums), Web MIDI (keyboards and Pico instruments), Pattern Trainer (your own AI image or pose model), Online data (a table that reads a Google Sheet), and Export & Backup (CSV, Excel .xlsx, JSON backups, and printing).'
