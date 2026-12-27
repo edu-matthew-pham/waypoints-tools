@@ -42,7 +42,7 @@ export const TICK_ICON = svg('<rect x="10" y="10" width="28" height="28" rx="5"/
 export const iconOf = (o, fallback) => (isTick(o) ? TICK_ICON : fallback);
 
 export const ICONS = {
-  button: svg('<path d="M20 31H11a5 5 0 0 1-5-5V14a5 5 0 0 1 5-5h26a5 5 0 0 1 5 5v5"/><path d="M25 20l19 8-8.5 3-3.5 9z" fill="currentColor"/>'),
+  button: svg('<path d="M25 34H15a11 11 0 0 1 0-22h18a11 11 0 0 1 11 8.5"/><path d="M31 25l14 5.5-6 2.2-2.2 6.2z" fill="currentColor"/>'),
   text:   svg('<path d="M10 14h28M24 14v22M18 36h12"/>'),
   input:  svg('<path d="M27 14H11a5 5 0 0 0-5 5v10a5 5 0 0 0 5 5h16M39 14.5a5 5 0 0 1 3 4.5v10a5 5 0 0 1-3 4.5"/><path d="M29 8c3 0 4 1 4 3v26c0 2-1 3-4 3M37 8c-3 0-4 1-4 3M37 40c-3 0-4-1-4-3"/>'),
   shape:  svg('<rect x="8" y="14" width="32" height="20" rx="3" fill="currentColor" fill-opacity=".25"/>'),
