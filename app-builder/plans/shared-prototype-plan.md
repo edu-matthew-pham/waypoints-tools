@@ -2,7 +2,8 @@
 
 ## Where it's up to
 **A small test is built (24 Dec 2026), on branch `app-builder-shared-rows-test`. Don't merge.** It's a bare page in `experiments/shared-rows/`, with nothing
-added to App Builder. It works with a stand-in for Google. **It hasn't met a real form yet,** so the questions about Google's own behaviour are still open.
+added to App Builder. It works with a stand-in for Google. **The first real form refused every line (28 Dec 2026),** most likely because a setting asks people to sign in.
+Matthew is checking its settings, so the timing questions are still open.
 See **The test**, near the end.
 
 Direction agreed by Matthew. Nothing is approved to build into App Builder. This replaces stage 3 (Supabase) in `online-data-plan.md`, which comes on to `main` with the online data work.
@@ -74,7 +75,7 @@ line's id, the line it was changing, and add, change or delete. The newest **Tim
 | How long until someone else sees it? | The page times this and lists it under **What happened**. Checking every 5 seconds adds up to 5 seconds to Google's own delay | **Needs the real form** |
 | Two people change one book at once? | Google's later line wins, on every device. In the same second, a fixed rule picks one, so devices still agree. The other person is told theirs was replaced. The whole line wins, so if one changed the title and the other claimed it, only one of those survives | Stand-in |
 | The sheet only grows | The test reads the newest 5,000 lines, about 1 MB each time. **A book nobody has touched for 5,000 lines would disappear,** so a real version must warn well before then, or start a new sheet | Size worked out, not measured with Google |
-| Sign-in and collected emails | If the form needs a sign-in or an email, sends fail and the page can't tell why: it only sees that the line never came. The setup below turns both off. App Builder should send one test line during setup | **Needs the real form,** and a school account |
+| Sign-in and collected emails | A form that wants a sign-in refuses every line. Google answers 401, but the page can't read that. The first real form did this (28 Dec 2026): it opened without signing in, yet refused all sends. After a minute the page said "probably wasn't saved". App Builder should send one test line during setup, and name the settings to check | Refusal and message seen with the real form. Which setting caused it isn't confirmed. A school account is still to test |
 | Matching questions to fields | Works from one pre-filled link, where each answer is its question's own name. A missing or misspelt one is named | Tested with a made-up link |
 
 **Also found**
