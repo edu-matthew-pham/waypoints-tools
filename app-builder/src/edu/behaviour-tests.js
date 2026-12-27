@@ -11,13 +11,13 @@
 //   - Click AddButton 3 times
 //   - Click ResetButton
 //   Expect:
-//   - Glasses == 0
+//   - glasses == 0
 //   - The screen shows "0 of 8"
 //
 // Steps:  Click X · Click X 3 times · Click X row 2 (from 0) · Click X copy 1 (from 0) · Drag X to Y · Drag X copy 1 to Y copy 0 · Type "text" in X · Switch X on|off · Choose "a" in X ·
 //         Sim sends period 2.01 (an Embed's page sending a value) · Wait 2 seconds · Press Space (a key: Space, Enter, ArrowUp, A …) · Close and reopen the app · Do: <any App Builder action, as the Text view writes it>, to change
-//         the data first so a typed-in answer can't pass (Do: Add row to Songs: title = "Zed", artist = "Ola", length = 9)
-// Expect: an App Builder expression that should be true (Glasses == 0, Songs[0].title == "Blue Sky", Glasses <= Goal)
+//         the data first so a typed-in answer can't pass (Do: Add row to songs: title = "Zed", artist = "Ola", length = 9)
+// Expect: an App Builder expression that should be true (glasses == 0, songs[0].title == "Blue Sky", glasses <= goal)
 //         · The screen shows "text" · The screen doesn't show "text" · X played 1 time · X is playing · X is not playing
 //         · The screen is Details · The background is dark|light · Star has 3 copies
 // The prototype's standalone form (# Test name / ## Steps / ## Expect) is read too.
@@ -73,7 +73,7 @@ function parseLine(forms, text) {
 //   - Type "{minutes}" in MinutesInput
 //   - Click SaveButton
 //   Expect:
-//   - Minutes == {total}
+//   - minutes == {total}
 //   Test data:
 //   | minutes | total | kind     |
 //   | 25      | 25    | normal   |

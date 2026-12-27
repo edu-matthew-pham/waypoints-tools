@@ -16,9 +16,9 @@ export default {
     object('Prompt','text',16,72,358,65,'Move P to a whole number between A (−4) and B (−1).'),
     object('Line','embed',12,150,366,240,'',{page:'numberline',sends:'value',listens:'set_value'}),
     object('Result','text',16,402,358,52,'P = 1'),
-    object('Reset','button',16,470,358,48,'Reset P to 1'),
+    object('ResetButton','button',16,470,358,48,'Reset P to 1'),
   ],events:[
     event('value',{type:'onEmbedSends',target:'Line',message:'value'},[{type:'setText',target:'Result',value:'"P = {Line.value}"'}]),
-    event('reset',{type:'onClicked',target:'Reset'},[{type:'sendToEmbed',target:'Line',message:'set_value',value:'1'}]),
+    event('reset',{type:'onClicked',target:'ResetButton'},[{type:'sendToEmbed',target:'Line',message:'set_value',value:'1'}]),
   ]}]};},
 };

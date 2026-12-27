@@ -37,7 +37,7 @@ test('the lesson with an app: its text reads back the same, each side names mess
 
 test('the nature trail: its text reads back the same, and its places are the ones the field guide has finds for', () => {
   const site = fromStarter('nature-trail'), [app] = site.apps, page = site.pages.find((p) => p.name === 'Explore'), actions = page.events.flatMap((e) => e.actions);
-  const finds = STARTER_APPS[app.slug].variables.find((v) => v.name === 'Finds').value, places = [...new Set(finds.map((r) => r.spot))];
+  const finds = STARTER_APPS[app.slug].variables.find((v) => v.name === 'finds').value, places = [...new Set(finds.map((r) => r.spot))];
   assert.equal(siteText(site), fieldGuide.text);
   assert.deepEqual(app.messages, { sends: ['spot'], listens: ['place'], choices: { spot: places } });
   assert.deepEqual(actions.filter((a) => a.type === 'send').map((a) => [a.message, a.value]), [...places, 'all'].map((v) => ['place', v]));
@@ -48,7 +48,7 @@ test('the nature trail: its text reads back the same, and its places are the one
 
 test('the revision site: its text reads back the same, and its topics are the ones in the deck', () => {
   const site = fromStarter('revision'), [app] = site.apps, page = site.pages.find((p) => p.name === 'Practise'), actions = page.events.flatMap((e) => e.actions);
-  const deck = STARTER_APPS[app.slug].variables.find((v) => v.name === 'Deck').value, topics = [...new Set(deck.map((r) => r.topic))];
+  const deck = STARTER_APPS[app.slug].variables.find((v) => v.name === 'deck').value, topics = [...new Set(deck.map((r) => r.topic))];
   assert.equal(siteText(site), flashcards.text);
   assert.deepEqual(app.messages, { sends: ['topic', 'livingDone', 'spaceDone', 'geographyDone'], listens: ['chooseTopic'], choices: { topic: topics, livingDone: ['yes'], spaceDone: ['yes'], geographyDone: ['yes'] } });
   assert.deepEqual(actions.filter((a) => a.type === 'send').map((a) => [a.message, a.value]), [...topics, 'all'].map((v) => ['chooseTopic', v]));

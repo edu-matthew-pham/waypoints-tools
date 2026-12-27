@@ -29,7 +29,7 @@ const lessonApps = () => readdirSync(new URL('lessons/', fixtures)).filter((f) =
 
 // An app with one of every block (the event text guide's examples), and the names they use.
 export function everyBlockApp() {
-  const objs = new Map(), vars = new Set(['Goal', 'Total', 'Choice']), lists = new Set(), tables = new Map(), fns = new Map();
+  const objs = new Map(), vars = new Set(['goal', 'total', 'choice']), lists = new Set(), tables = new Map(), fns = new Map();
   const obj = (n) => { if (!objs.has(n)) objs.set(n, { kinds: [], behaviours: new Set(), vars: new Set(), sends: new Set(), listens: new Set() }); return objs.get(n); };
   for (const kind of ['cond', 'act']) for (const [it] of EXAMPLES[kind]) {
     for (const p of (kind === 'cond' ? CONDITIONS : ACTIONS)[it.type].params) {

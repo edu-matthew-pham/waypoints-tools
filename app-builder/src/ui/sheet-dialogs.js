@@ -46,7 +46,7 @@ const objParam = (e) => e.params.find((p) => p.type === 'object');
 const fitsObject = (e, o) => { const p = objParam(e); return !!p && objectFits(o, p); };
 
 // Purpose chips (issue log 19, 20 Dec 2026): beginners think by purpose ("show my journal"), while the grid groups by
-// object, as Construct does and as the dot form reads (Journal.show). So the grid stays as it is and a row of chips
+// object, as Construct does and as the dot form reads (journal.show). So the grid stays as it is and a row of chips
 // (All, then the guide's sections) dims the tiles and hides the blocks that aren't for that purpose, moving nothing.
 // Chips appear only for purposes this menu can use, and only when the menu is big enough to need them (never at
 // Level 1). The menu opens at All every time, so a forgotten filter never hides a block, and guided highlights

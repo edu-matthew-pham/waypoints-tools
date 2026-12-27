@@ -13,7 +13,7 @@ async function exercise(p,prefix=''){
   const count=p.locator(prefix+"[data-ab='widget:TrialCount']");
   await widget.getByRole('button',{name:'Run 10',exact:true}).click();
   await count.getByText('Trials: 10',{exact:true}).waitFor();
-  await p.locator(prefix+"[data-ab='widget:RunMore']").click();
+  await p.locator(prefix+"[data-ab='widget:RunMoreButton']").click();
   await count.getByText('Trials: 110',{exact:true}).waitFor();
   assert.equal(await widget.evaluate(el=>el.state.trials),110);
   const successes=await widget.evaluate(el=>el.state.successes);
@@ -23,7 +23,7 @@ async function exercise(p,prefix=''){
   assert.equal(await widget.evaluate(el=>el.state.probability),2/6);
   await widget.getByRole('button',{name:'Run 10',exact:true}).click();
   await count.getByText('Trials: 10',{exact:true}).waitFor();
-  await p.locator(prefix+"[data-ab='widget:Reset']").click();
+  await p.locator(prefix+"[data-ab='widget:ResetButton']").click();
   await count.getByText('Trials: 0',{exact:true}).waitFor();
   assert.equal(await widget.evaluate(el=>el.state.trials),0);
   assert.deepEqual(p.errors,[]);

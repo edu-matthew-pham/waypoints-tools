@@ -68,33 +68,33 @@ const TEXT = `# App Custom Widget & Headless Embed
 
 # Function SetGauge(val)
 - currentVal = val
-- ValSlider.value = val
-- ValLbl.text = "Value: {val}"
+- ValueSlider.value = val
+- ValueLabel.text = "Value: {val}"
 - Send to Gauge: param value = val
 
 # Function RunFactor()
-- Send to MathHelper: param number = int(NumInput.text)
+- Send to MathHelper: param number = int(NumberInput.text)
 
 # Screen Showcase
 - Title: text "Custom Widget & Headless Embed (Year 10 Pattern)"; x: 24; y: 16; width: 900; height: 36
 - MainRow: container; x: 24; y: 68; width: 1152; height: 470; layout: "row"; gap: 36; padding: 0; border: no
-- LeftCol: container; width: 556; height: 470; layout: "column"; gap: 14; padding: 0; border: no; in: MainRow; fill: yes
-- LeftHead: text "1. Visual Embed: Custom SVG Gauge (~35 lines of HTML/JS)"; width: 556; height: 28; colour: "#2f6fdd"; in: LeftCol
-- Gauge: embed; width: 556; height: 290; page: "gauge"; listens: "value, max"; in: LeftCol
-- SliderRow: container; width: 556; height: 34; layout: "row"; gap: 12; padding: 0; align: center; border: no; in: LeftCol
-- ValLbl: text "Value: 50"; width: 120; height: 30; in: SliderRow
-- ValSlider: slider; width: 420; height: 32; min: 0; max: 100; value: 50; in: SliderRow; fill: yes
-- PresetRow: container; width: 556; height: 44; layout: "row"; gap: 14; padding: 0; border: no; in: LeftCol
-- LowBtn: button "Low (20)"; width: 170; height: 44; colour: "#2fa36b"; in: PresetRow; fill: yes
-- MidBtn: button "Mid (65)"; width: 170; height: 44; colour: "#f59e0b"; in: PresetRow; fill: yes
-- MaxBtn: button "High (95)"; width: 170; height: 44; colour: "#e5484d"; in: PresetRow; fill: yes
-- RightCol: container; width: 556; height: 470; layout: "column"; gap: 14; padding: 0; border: no; in: MainRow; fill: yes
-- RightHead: text "2. Headless Embed: Prime Factor Helper (show box: no)"; width: 556; height: 28; colour: "#7c3aed"; in: RightCol
-- HelperNote: text "No iframe box on screen — the invisible Embed runs 25 lines of JS and replies with postMessage."; width: 556; height: 48; in: RightCol
-- FactorRow: container; width: 556; height: 44; layout: "row"; gap: 14; padding: 0; border: no; in: RightCol
-- NumInput: text input "360"; width: 340; height: 44; in: FactorRow; fill: yes
-- FactorBtn: button "Factorise"; width: 200; height: 44; colour: "#7c3aed"; in: FactorRow
-- ResultPanel: container; width: 556; height: 154; layout: "column"; gap: 10; padding: 20; colour: "#f1f5f9"; in: RightCol
+- LeftColumn: container; width: 556; height: 470; layout: "column"; gap: 14; padding: 0; border: no; in: MainRow; fill: yes
+- LeftHeading: text "1. Visual Embed: Custom SVG Gauge (~35 lines of HTML/JS)"; width: 556; height: 28; colour: "#2f6fdd"; in: LeftColumn
+- Gauge: embed; width: 556; height: 290; page: "gauge"; listens: "value, max"; in: LeftColumn
+- SliderRow: container; width: 556; height: 34; layout: "row"; gap: 12; padding: 0; align: center; border: no; in: LeftColumn
+- ValueLabel: text "Value: 50"; width: 120; height: 30; in: SliderRow
+- ValueSlider: slider; width: 420; height: 32; min: 0; max: 100; value: 50; in: SliderRow; fill: yes
+- PresetRow: container; width: 556; height: 44; layout: "row"; gap: 14; padding: 0; border: no; in: LeftColumn
+- LowButton: button "Low (20)"; width: 170; height: 44; colour: "#2fa36b"; in: PresetRow; fill: yes
+- MiddleButton: button "Mid (65)"; width: 170; height: 44; colour: "#f59e0b"; in: PresetRow; fill: yes
+- HighButton: button "High (95)"; width: 170; height: 44; colour: "#e5484d"; in: PresetRow; fill: yes
+- RightColumn: container; width: 556; height: 470; layout: "column"; gap: 14; padding: 0; border: no; in: MainRow; fill: yes
+- RightHeading: text "2. Headless Embed: Prime Factor Helper (show box: no)"; width: 556; height: 28; colour: "#7c3aed"; in: RightColumn
+- HelperNote: text "No iframe box on screen — the invisible Embed runs 25 lines of JS and replies with postMessage."; width: 556; height: 48; in: RightColumn
+- FactorRow: container; width: 556; height: 44; layout: "row"; gap: 14; padding: 0; border: no; in: RightColumn
+- NumberInput: text input "360"; width: 340; height: 44; in: FactorRow; fill: yes
+- FactorButton: button "Factorise"; width: 200; height: 44; colour: "#7c3aed"; in: FactorRow
+- ResultPanel: container; width: 556; height: 154; layout: "column"; gap: 10; padding: 20; colour: "#f1f5f9"; in: RightColumn
 - FactorsText: text "Click Factorise to send a number to the headless Embed."; width: 512; height: 52; in: ResultPanel
 - PrimeText: text ""; width: 512; height: 40; colour: "#2f6fdd"; in: ResultPanel
 - MathHelper: embed; x: 620; y: 550; width: 200; height: 80; page: "factors"; sends: "factors, isPrime"; listens: "number"; show box: no
@@ -103,28 +103,28 @@ const TEXT = `# App Custom Widget & Headless Embed
 - Send to Gauge: param max = 100
 - Send to Gauge: param value = 50
 
-## ValSlider moved
-- currentVal = ValSlider.value
-- ValLbl.text = "Value: {currentVal}"
+## ValueSlider moved
+- currentVal = ValueSlider.value
+- ValueLabel.text = "Value: {currentVal}"
 - Send to Gauge: param value = currentVal
 
-## LowBtn clicked
+## LowButton clicked
 - SetGauge(val = 20)
 
-## MidBtn clicked
+## MiddleButton clicked
 - SetGauge(val = 65)
 
-## MaxBtn clicked
+## HighButton clicked
 - SetGauge(val = 95)
 
-## FactorBtn clicked
+## FactorButton clicked
 - RunFactor()
 
-## NumInput submitted
+## NumberInput submitted
 - RunFactor()
 
 ## MathHelper sends param factors
-- FactorsText.text = "{NumInput.text} = {MathHelper.factors}"
+- FactorsText.text = "{NumberInput.text} = {MathHelper.factors}"
 
 ## MathHelper sends param isPrime
 - PrimeText.text = if(MathHelper.isPrime == "yes", "Prime number!", "Composite number")

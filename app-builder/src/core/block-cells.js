@@ -1,5 +1,5 @@
 // How a block shows in the event sheet: what it's about in a cell of its own, then what happens to it, as Construct does.
-//   AddBtn | is clicked        Total | Set text to {value}
+//   AddButton | is clicked        Total | Set text to {value}
 // One line for each block that names something: [the name's cell, the words after it]. {param} is filled in as in the
 // label (core/catalog.js), and every one of the label's params has to be here once. A block that isn't listed isn't about
 // one thing, so its section goes in the first cell and its label in the second: System | Every 2 seconds. The last few

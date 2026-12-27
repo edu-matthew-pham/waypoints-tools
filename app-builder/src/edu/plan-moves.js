@@ -93,13 +93,13 @@ function levelMoves(solution, project, e, nav) {
   return out;
 }
 
-// What an action does and to what, without its values: Set TotalText text, Add a row to Songs
+// What an action does and to what, without its values: Set TotalText text, Add a row to songs
 function aim(a, kind = 'act') {
   const e = entryFor(kind, a.type);
   return [(a.not ? 'not ' : '') + a.type, ...(e?.params || []).filter((p) => !['expr', 'fields', 'args', 'screen'].includes(p.type)).map((p) => String(a[p.name] ?? ''))].join('|');
 }
 // The solution's actions this event of the student's hasn't got. One the student has with other values (Add a row to
-// Songs, without the new field) is theirs to change, not one to add a second time: left out, so the checklist asks for it.
+// songs, without the new field) is theirs to change, not one to add a second time: left out, so the checklist asks for it.
 function toAdd(solution, project, e, have) {
   const say = (pr) => (a) => flat(itemText('act', a, pr.screens || []));
   const mine = have.ev.actions || [], got = new Set(mine.map(say(project))), sol = new Set((e.ev.actions || []).map(say(solution)));

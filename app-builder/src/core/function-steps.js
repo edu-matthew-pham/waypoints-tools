@@ -35,7 +35,7 @@ export function stepsFor(name, { start = {}, lists = [], tables = [], taken = []
       notes: ['This keeps 2 decimal places: 5.333 becomes 533.3, then 533, then 5.33. Use 10 for 1 place, or 1000 for 3.'] };
   }
   if (!Object.hasOwn(LOOPS, name)) return null;
-  const steps = LOOPS[name], own = ownData(start, lists, tables), on = own || listOn('Scores'), v = free(steps.keeps);
+  const steps = LOOPS[name], own = ownData(start, lists, tables), on = own || listOn('scores'), v = free(steps.keeps);
   const skips = on.blanks && name !== 'sum', n = free('howMany'); // a blank adds nothing to a sum
   const counting = skips ? [`- ${n} = ${n} + 1`] : [];
   const lines = steps.sign
@@ -48,6 +48,6 @@ export function stepsFor(name, { start = {}, lists = [], tables = [], taken = []
     text: [`# Function ${free(steps.fn)}()`, ...lines].join('\n'),
     notes: [steps.note?.(on), skips ? `${on.name} has a blank in it, so where leaves the blanks out, and ${n} counts the rest.` : null,
       !skips && name !== 'sum' ? `${name}() also leaves out blanks. These steps don’t.` : null,
-      own ? null : 'Use your own list’s name in place of Scores.'].filter(Boolean),
+      own ? null : 'Use your own list’s name in place of scores.'].filter(Boolean),
   };
 }
