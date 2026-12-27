@@ -57,6 +57,7 @@ const TAGS = {
   hero: (n, p) => [`<section class="hero${n.props.layout === 'centred' ? ' hero-centred' : ''}${extraClass(n, p)}"${idAttr(n)}>`, null, '</section>'],
   section: (n, p) => [`<section class="text-section${opensFull(n, p) ? ' can-fill' : ''}${extraClass(n, p)}"${idAttr(n)}>`, null, '</section>'],
   row: (n, p) => [`<div class="row${n.props.align === 'middle' ? ' row-middle' : ''}${extraClass(n, p)}"${idAttr(n)}>`, null, '</div>'],
+  container: (n, p) => { const made = extraClass(n, p).trim(); return [`<div${made ? ` class="${made}"` : ''}${idAttr(n)}>`, null, '</div>']; },
   column: () => ['<div class="column">', null, '</div>'],
   cards: (n, p) => [`<div class="card-row${extraClass(n, p)}"${idAttr(n)}>`, null, '</div>'],
   card: (n, p) => [`<article class="card${extraClass(n, p)}">`, null, '</article>'],

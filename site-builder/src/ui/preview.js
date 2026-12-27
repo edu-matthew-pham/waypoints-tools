@@ -192,7 +192,7 @@ export function renderPreview() {
   // The frame is as tall as the page and the builder scrolls it, so “the window” is the part of it that shows
   styles[2].textContent += ' .fills-screen { inset: var(--scrolled, 0px) 0 auto !important; height: var(--window) !important; } .fills-screen .app-frame { max-height: calc(var(--window) * .6); }';
   styles[2].textContent += ' [data-off] { display: none !important; }';
-  if (outlinesOn() && !using()) styles[2].textContent += '.text-section:has(> .full-screen-button:only-child), .hero:empty, .text-section:empty, .card-row:empty, .card:empty, .gallery:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }';
+  if (outlinesOn() && !using()) styles[2].textContent += '.text-section:has(> .full-screen-button:only-child), .hero:empty, .text-section:empty, .card-row:empty, .card:empty, .gallery:empty, .site-footer:empty, .row:empty, [data-empty-box], .column:empty, ul:empty, ol:empty { min-height: 4rem; }';
   // something with no words would vanish, so it says what it is (here only, too)
   if (!using()) styles[2].textContent += Object.entries({ 'h1:empty, h2:empty, h3': 'heading', p: 'paragraph', li: 'list item', a: 'link', '.custom-html': 'custom HTML' }).map(([sel, what]) => `${sel}:empty { min-height: 1.6em; } :is(${sel}:empty)::before { content: "Empty ${what}"; opacity: .5; }`).join(' ');
   fullScreen?.dispose(); fullScreen = null;
@@ -204,6 +204,7 @@ export function renderPreview() {
     // The box round an app with a size is the same part: clicks on it pick the app, and the app itself is what's measured
     if (n.type === 'app' && el.classList.contains('app-part')) { byElement.set(el, n.id); el = el.querySelector(':scope > .app-frame') || el; }
     byElement.set(el, n.id); byId.set(n.id, el);
+    if (n.type === 'container' && !n.children.length) el.dataset.emptyBox = ''; // it has no class for the outlines' CSS to find
     if (n.children) match(n.type === 'details' || el.firstElementChild?.matches('.can-fill > .full-screen-button') ? [...el.children].slice(1) : el.children, n.children);
   });
   match(doc.body.children, page().children);
@@ -428,7 +429,7 @@ function drawLiveSounds() {
 }
 
 // Outlines round the containers, each with its name, which is also a handle: click it to pick, drag it to move
-const GAP = { details: 4, hero: 4, section: 4, cards: 8, card: 0, gallery: 4, footer: 4, list: 2, row: 14, column: 8 }, RIGHT = ['cards', 'row']; // (named on the right, clear of the first thing in it)
+const GAP = { details: 4, hero: 4, section: 4, cards: 8, card: 0, gallery: 4, footer: 4, list: 2, row: 14, column: 8, container: 6 }, RIGHT = ['cards', 'row']; // (named on the right, clear of the first thing in it)
 function drawOutlines() {
   marks.replaceChildren();
   if (!outlinesOn() || using()) return;

@@ -372,7 +372,7 @@ export function readSiteText(text, { allowApp = false, base = null } = {}) {
     if (node.type === 'form' && !node.props.fields.length) errors.push({ ...lineOf.get(node.id), message: 'A form needs its boxes on the lines below, two spaces in: - Short text: Your name' });
   }
   // Rows inside columns: only as deep as the tool itself allows
-  for (const p of raw.pages) for (const { node, parent } of walk(p)) if (node.type === 'row' && parent) { const why = cantHold(p, parent, { type: 'row', node }); if (why) errors.push({ ...lineOf.get(node.id), message: why }); }
+  for (const p of raw.pages) for (const { node, parent } of walk(p)) if (parent && (node.type === 'row' || parent.type === 'container') && node.type !== 'container') { const why = cantHold(p, parent, { type: node.type, node }); if (why) errors.push({ ...lineOf.get(node.id), message: why }); }
   if (errors.length) return { project: null, notes, ...(cssReview.length ? { cssReview } : {}), errors: errors.sort((a, b) => a.line - b.line), ...(allowApp ? { appRefs } : {}) };
 
   raw.pages.forEach((p, i) => { p.file = i ? p.file || fileFor(raw.pages.slice(0, i), p.name) : 'index.html'; if (!base || p.title === undefined) p.title ||= i ? p.name : raw.name; });

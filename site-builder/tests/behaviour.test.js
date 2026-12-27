@@ -85,8 +85,8 @@ test('deleted targets survive save but are never rebound by label or anchor, and
   assert.deepEqual(check(project)[1].errors,[]);
   const reopened = readProject(packed(project));
   assert.equal(reopened.pages[0].events[0].actions[0].target,section.id);
-  await assert.rejects(encodeSite(reopened),/Pick a section/);
-  assert.throws(() => siteFiles(reopened),/Pick a section/);
+  await assert.rejects(encodeSite(reopened),/Pick a Container, Text section or Hero/);
+  assert.throws(() => siteFiles(reopened),/Pick a Container, Text section or Hero/);
 });
 
 test('raw markup ambiguity, mixed state, and conflicting buttons are caught', () => {

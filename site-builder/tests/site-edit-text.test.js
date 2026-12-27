@@ -38,6 +38,7 @@ export function everything() {
     node('form', { submit: 'Join: now', fields: [{ label: 'Your name', kind: 'text' }, { label: '', kind: 'email' }, { label: 'Why: say more', kind: 'long' }] }),
     node('html', { html: '<b>Hi</b>\n\n  - not a part\n# not a page\n@classes: no\n' }), node('html', { html: '' }),
     node('details', { label: 'Hint', open: 'yes' }, [node('list', { kind: 'numbers' }, [node('item', { text: 'css:' }), node('item', { text: 'html:' }), node('item', { text: 'Custom HTML:' }), node('item', { text: '' })])]),
+    node('container', { anchor: 'together', classes: ['tip'] }, [node('image', { picture: 'river', alt: 'A river' }), node('container', {}, [node('paragraph', { text: 'By the river' })])]),
     node('paragraph', { text: 'One line\nand another  ' }), node('footer', { shared: '', anchor: 'end' }),
   ];
   const [a, b] = apps, part = (id) => ({ kind: 'part', value: [...walk(page)].find((f) => f.node.props.anchor === id).node.id }), cls = (value) => ({ kind: 'class', value });
@@ -90,7 +91,7 @@ test('a mistake in an event says which line, and what to write', () => {
   for (const [a, b, says] of [
     ['## menu-button clicked', '## menu-buton clicked', /no part with the id menu-buton on Home\. Did you mean menu-button\?/], ['## menu-button clicked', '## top clicked', /Only an Action button/], ['## class colour clicked', '## colour clicked', /colour is a class, so write class colour/],
     ['## class colour clicked', '## class color clicked', /Did you mean colour\?/], ['## class colour clicked', '## Else', /put them in an app/], ['## kite-maker sends param level', '## kite-maker sends param leve', /doesn’t send param leve\. Did you mean level\?/], ['## kite-maker sends param level', '## quiet sends param level', /doesn’t send or get anything yet/],
-    ['- Toggle menu', '- Togle menu', /no action called Togle\. Did you mean toggle\?/], ['- Toggle menu', '- Toggle top', /Toggle shows and hides a Text section or a Hero/], ['- Add class big bold to class tip', '- Add class big bold on class tip', /written like: - Add class highlight to class beginner/],
+    ['- Toggle menu', '- Togle menu', /no action called Togle\. Did you mean toggle\?/], ['- Toggle menu', '- Toggle top', /Toggle shows and hides a Container, a Text section or a Hero/], ['- Add class big bold to class tip', '- Add class big bold on class tip', /written like: - Add class highlight to class beginner/],
     ['param speed = 3', 'param sped = 3', /doesn’t get param sped\. Did you mean speed\?/], ['param speed = button.text', 'param speed = app.level', /This event’s value is button\.text/], ['param speed = button.text', 'param speed = fast', /Text goes in quotes: "fast"/],
     ['class chosen.background = "gold"', 'class chosen.width = "gold"', /can’t change width/], ['"easy" = "lightgreen"', '"easy" "lightgreen"', /written like: "C" = "gold"/], ['"easy" = "lightgreen"', '"hard" = "lightgreen"', /here twice/],
   ]) assert.match(swap(a, b), says, b);

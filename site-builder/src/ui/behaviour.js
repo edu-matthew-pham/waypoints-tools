@@ -1,6 +1,6 @@
 import { h } from './dom.js';
 import { say } from '../../../event-core/dictionary.js';
-import { eligibleParts, resolvePageEvents, eventReferences } from '../core/behaviour.js';
+import { CAN_HIDE, eligibleParts, resolvePageEvents, eventReferences } from '../core/behaviour.js';
 import { classGroups, partName, prepareEvent } from '../core/behaviour-draft.js';
 import { find, isShared } from '../core/tree.js';
 import { OPERATIONS, actionAbout, actionFull, actionSays, clearFields, isClicked, styleFields, matchFields, sendFields, sendTo, showAction, showTrigger, startAction, triggerAbout, triggerSays, valuesFor, whenTargets } from './behaviour-messages.js';
@@ -26,7 +26,7 @@ let area, selected, result, flash, timer, editor, picking, focusBack, sheetStatu
 const name = id => find(page(),id)?.node && partName(find(page(),id).node);
 const onWords = a => a.target.kind==='class' ? 'class '+a.target.value : name(a.target.value)||a.name||(a.target.value?'missing part':'…');
 const unchosen = a => a?.type==='changeClass' && !a.operation;
-const actionWords = a => unchosen(a) ? (a.target.value?onWords(a)+': …':'New action') : actionSays(a) || (a.type === 'disclosure' ? say('toggle',{target:name(a.target)||a.name||(a.target?'missing section':'…')}) :
+const actionWords = a => unchosen(a) ? (a.target.value?onWords(a)+': …':'New action') : actionSays(a) || (a.type === 'disclosure' ? say('toggle',{target:name(a.target)||a.name||(a.target?'missing part':'…')}) :
   say({add:'addClass',remove:'removeClass',toggle:'toggleClass',clear:'clearClasses'}[a.operation],{classes:a.stateClass||'…',target:onWords(a)}).replace(/^(\w+) class /,stateClasses(a).length>1?'$1 classes ':'$1 class '));
 const rowName = r => name(r.conds[0].target)||r.conds[0].name||'Missing button';
 const restart = () => { result = null; renderPreview(); renderBehaviour(); };
@@ -187,7 +187,7 @@ function openEditor(row,index=-1) {
     const appTiles=sendTo(draft).map(x=>({value:'app '+x.node.id,type:'app',name:x.name}));
     const subjects=[['On this page',partTiles],['Every part with a class',classTiles],
       ['Classes',[{value:'match',type:'class',name:'The part that matches a value',kind:''},{value:'look',type:'class',name:'How a class looks',kind:''}]],['Apps',appTiles],['Site values',siteTargets()]];
-    const canToggle=id=>draft.when==='button'&&['section','hero'].includes(find(page(),id)?.node.type);
+    const canToggle=id=>draft.when==='button'&&CAN_HIDE.includes(find(page(),id)?.node.type);
     const setSubject=v=>{
       const now=draft.actions[active],kind=v.split(' ')[0],value=v.slice(kind.length+1),worn=stateClasses(now)[0]||(now.type==='classStyle'?now.target.value:'');
       let next=initialAction();

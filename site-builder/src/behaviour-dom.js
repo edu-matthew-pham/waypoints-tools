@@ -144,7 +144,7 @@ export function bindPageEvents(doc, rows, dispatch, onChange = () => {}, { host 
     const actions = row.actions.map(a => bare(a) ? a : a.type === 'match'
       ? { ...a, choices: a.choices.map(c => ({ ...c, nodes: nodesOf(c) })) } : { ...a, nodes: nodesOf(a) });
     if (actions.some(a => a.type === 'match' ? !a.choices.every(whole) : !bare(a) && !whole(a))) continue;
-    if (actions.some(a => a.type === 'disclosure' && (buttons.length !== 1 || a.nodes[0].tagName !== 'SECTION' || a.nodes[0].contains(button)))) continue;
+    if (actions.some(a => a.type === 'disclosure' && (buttons.length !== 1 || !['SECTION', 'DIV'].includes(a.nodes[0].tagName) || a.nodes[0].contains(button)))) continue;
     if (actions.some(a => a.operation === 'toggle' && a.nodes.some(el => el.classList.contains(a.stateClass) !== a.starting[0]))) continue;
     const binding = { button, buttons, actions, value: '', results: [], times: 0 };
     bound.set(row.id, binding);

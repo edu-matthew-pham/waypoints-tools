@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TYPES, brief, whyNot } from '../src/core/types.js';
-import { aboveFooter, add, addAt, drop, dropAim, dropPlace, duplicate, exampleProject, find, move, movePlace, newProject, putInRow, readProject, remove, removeRow, rowPartners, setProp, walk } from '../src/core/tree.js';
+import { aboveFooter, add, addAt, drop, dropAim, dropPlace, duplicate, exampleProject, find, move, movePlace, newProject, containerPartners, putInContainer, putInRow, readProject, remove, removeBox, rowPartners, setProp, walk } from '../src/core/tree.js';
 
 const outline = (page) => { const s = (n) => n.type + (n.children ? `(${n.children.map(s).join(' ')})` : ''); return page.children.map(s).join(' '); };
 const fresh = () => newProject().pages[0];
@@ -98,6 +98,7 @@ test('whatever is moved, the nesting stays allowed and nothing is lost', () => {
     const ids = new Set();
     for (const { node, parent } of walk(p)) { assert.equal(whyNot(parent ? parent.type : 'page', node.type), ''); assert.ok(!ids.has(node.id)); ids.add(node.id); }
     const deepest = (n, d) => Math.max(d, ...(n.children || []).map((c) => deepest(c, d + (c.type === 'row')))); assert.ok(deepest(p, 0) <= 2, 'a row in a column in a row is as deep as it goes');
+    for (const { node } of walk(p)) if (node.type === 'card') assert.ok(![...walk(node)].some((f) => ['row', 'app'].includes(f.node.type)), 'a Container doesn’t let a row or an app into a card');
   }
 });
 
@@ -160,9 +161,9 @@ test('rows: ready-made layouts, and putting neighbours that are already there si
   const row = putInRow(q, b.id, a.id);
   assert.equal(outline(q), 'row(image paragraph) hero(heading paragraph button)');
   assert.deepEqual(rowPartners(q, a.id), [], 'already in a row');
-  assert.equal(removeRow(q, row.id), a);
+  assert.equal(removeBox(q, row.id), a);
   assert.equal(outline(q), 'image paragraph hero(heading paragraph button)');
-  assert.equal(removeRow(p, p.children[1].id).type, 'image');
+  assert.equal(removeBox(p, p.children[1].id).type, 'image');
   assert.equal(outline(p), 'row(column() column()) image heading paragraph');
   const saved = { ...newProject(), pages: [{ ...p, title: 'x', name: 'Home' }] };
   assert.equal(outline(readProject(JSON.parse(JSON.stringify(saved))).pages[0]), outline(p));

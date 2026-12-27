@@ -3,7 +3,7 @@
 // Designed so a future "linked" / custom Web Component mode can sit on the same id, className and template without migrating saved sites.
 import { TYPES, holds } from './types.js';
 
-export const COMPONENT_TYPES = ['card', 'hero', 'section', 'row', 'cards', 'gallery', 'footer'];
+export const COMPONENT_TYPES = ['card', 'hero', 'section', 'row', 'cards', 'gallery', 'footer', 'container'];
 export const COMPONENT_SURFACES = [
   ['default', 'Plain'],
   ['tinted', 'Tinted'],
@@ -67,7 +67,7 @@ export const componentById = (project, id) => (project?.components || []).find((
 export function componentCss(comp) {
   const look = readComponentLook(comp.look);
   const rules = [];
-  const boxed = ['section', 'row', 'cards', 'gallery', 'footer'].includes(comp.baseType);
+  const boxed = ['section', 'row', 'cards', 'gallery', 'footer', 'container'].includes(comp.baseType);
   if (look.surface === 'tinted') {
     rules.push('  background: var(--soft);');
     rules.push('  color: var(--text);');

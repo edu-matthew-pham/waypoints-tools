@@ -37,6 +37,8 @@ export const SITE_CATALOG = {
   },
 };
 
+// What Show or hide works on
+export const CAN_HIDE = ['container', 'section', 'hero'];
 const key = v => typeof v === 'string' && v.length > 0 && v.length <= 200;
 const token = v => key(v) && CLASS_TOKEN.test(v);
 const only = (v, fields) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).every(k => fields.includes(k));
@@ -147,8 +149,8 @@ export function resolvePageEvents(project, page) {
       if(a.type==='disclosure'&&start)fail('Show or hide needs one Action button to start it.');
       if (a.type === 'disclosure') {
         const p = byKey.get(a.target), id = p && idFor(p.node);
-        if (!p || !['section','hero'].includes(p.node.type) || !id) fail('Pick a section with a unique id.');
-        else if (p.ancestors.includes(button?.node.id) || button?.ancestors.includes(p.node.id)) fail('The Action button must be outside its section.');
+        if (!p || !CAN_HIDE.includes(p.node.type) || !id) fail('Pick a Container, Text section or Hero with a unique id.');
+        else if (p.ancestors.includes(button?.node.id) || button?.ancestors.includes(p.node.id)) fail('The Action button must be outside what it shows and hides.');
         return { ...a, htmlId: id || '', keys: p ? [p.node.id] : [] };
       }
       const matches = targetsFor(a.target);
@@ -160,7 +162,7 @@ export function resolvePageEvents(project, page) {
       if (a.operation === 'toggle' && starting.some(v => v !== starting[0])) fail('All toggle targets must start with the same state.');
       return { ...a, htmlId, keys: matches.map(p => p.node.id), starting };
     });
-    if (actions.filter(a => a.type === 'disclosure').length > 1) fail('One button can control only one section.');
+    if (actions.filter(a => a.type === 'disclosure').length > 1) fail('One button can show or hide only one thing.');
     return { row, buttonId, start, actions, errors };
   });
   // Conflicting writers are not bound, so neither row silently wins.

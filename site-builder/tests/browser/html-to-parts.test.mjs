@@ -131,14 +131,13 @@ test('Plan page 3: student classes convert container and keep odd piece as Custo
   <p>Bring binoculars.</p>
 </div>`;
   const r = await convert(html);
-  assert.deepEqual(r.children.map((c) => c.type), ['hero', 'html']);
+  assert.deepEqual(r.children.map((c) => c.type), ['hero', 'container']);
   assert.deepEqual(r.children[0].children.map((c) => c.type), ['html', 'paragraph']);
   assert.equal(r.children[0].children[0].props.html, '<h1 class="big-title">Space club</h1>');
-  assert.equal(r.kept.length, 2);
+  assert.equal(r.kept.length, 1);
   assert.equal(r.kept[0].id, r.children[0].children[0].id);
   assert.match(r.kept[0].reason, /\.big-title/);
-  assert.equal(r.kept[1].id, r.children[1].id);
-  assert.match(r.kept[1].reason, /\.callout/);
+  assert.deepEqual(r.children[1].props.classes, ['callout']); assert.deepEqual(r.children[1].children.map((c) => c.type), ['heading', 'paragraph']);
 
   // A saved My component class on a supported container links props.component
   const project = { components: [{ id: 'c1', name: 'Event section', baseType: 'section', className: 'event-section' }] };
@@ -479,4 +478,37 @@ test('a full screen button is read back as the tick, on an app and on a Text sec
   for (const html of ['<section class="text-section can-fill"><h2>Verse</h2></section>', '<section class="text-section can-fill"><button class="full-screen-button" type="button" hidden>Go big</button><h2>Verse</h2></section>']) {
     assert.deepEqual((await convert(html, project)).children.map((c) => c.type), ['html'], html);
   }
+});
+
+test('a typed div becomes a Container, with its id and classes, and makes the same page again', async () => {
+  const img = '<img src="images/river.svg" alt="A river">', project = { components: [{ id: 'c1', name: 'Photo', baseType: 'container', className: 'photo' }, { id: 'c2', name: 'Tip', baseType: 'section', className: 'tip' }] };
+  for (const [html, props] of [
+    [`<div>${img}<p>Hi</p></div>`, { anchor: '' }],
+    [`<div id="meeting-place" class="big wide-one"><p>Hi</p></div>`, { anchor: 'meeting-place', classes: ['big', 'wide-one'] }],
+    [`<div class="photo big"><p>Hi</p></div>`, { anchor: '', component: 'c1', classes: ['big'] }],
+    ['<div><div class="a"><p>Hi</p></div><div class="row"><div class="column"><p>One</p></div><div class="column"><p>Two</p></div></div></div>', { anchor: '' }],
+  ]) {
+    const r = await convert(html, project);
+    assert.deepEqual(r.children.map((c) => [c.type, c.props]), [['container', props]], html); assert.deepEqual(r.kept, []);
+    assert.equal(await sameDom(html, bodyOf(r.children, { ...newProject(), ...project })), true, html);
+  }
+});
+
+test('a div that can’t be a Container stays as it was typed', async () => {
+  const project = { components: [{ id: 'c2', name: 'Tip', baseType: 'section', className: 'tip' }] };
+  for (const html of ['<div>Hello</div>', '<div></div>', '<div class="line"></div>', '<div class="tip"><p>Hi</p></div>', '<div class="custom-html big"><p>Hi</p></div>', '<div title="x"><p>Hi</p></div>', '<div id="MeetHere"><p>Hi</p></div>', '<div class="card-row big"><p>Hi</p></div>',
+    '<div class="photos"><p>Hi</p><span>there</span></div>']) { // its CSS may count on the span being straight inside it
+    const r = await convert(html, project);
+    assert.deepEqual(r.children.map((c) => c.type), ['html'], html); assert.equal(r.children[0].props.html, html); assert.equal(r.parts, 0, html); assert.equal(r.kept.length, 1, html);
+  }
+  assert.match((await convert('<div class="photos"><p>Hi</p><span>there</span></div>')).kept[0].reason, /something straight inside it/);
+  // One with no class of its own keeps the odd piece inside it
+  const r = await convert('<div id="a"><p>Hi</p><span>there</span></div>');
+  assert.deepEqual(r.children[0].children.map((c) => c.type), ['paragraph', 'html']);
+});
+
+test('a Container doesn’t let a row into a typed card', async () => {
+  const r = await convert('<div class="card-row"><article class="card"><div><p>Hi</p><div class="row"><p>One</p></div></div></article></div>');
+  assert.deepEqual(r.children[0].children[0].children.map((c) => c.type), ['container']);
+  assert.deepEqual(r.children[0].children[0].children[0].children.map((c) => c.type), ['paragraph', 'html']);
 });
