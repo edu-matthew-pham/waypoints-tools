@@ -6,7 +6,8 @@
 and another browser showed a change in 4 to 7 seconds. Still to try with the real sheet: changing it by hand. Then a school network, Safari and an iPad.
 See **The test**, near the end.
 
-Direction agreed by Matthew. Nothing is approved to build into App Builder. This replaces stage 3 (Supabase) in `online-data-plan.md`, which comes on to `main` with the online data work.
+Direction agreed by Matthew. Nothing is approved to build into App Builder. This is for made-up data only. Supabase, for real data,
+is being planned separately. Matthew is leaning towards it, but it isn't approved to build.
 
 ## The idea, in one line
 **Think of a Google Sheet that anyone with the link can edit.** Everyone sees the same rows, and anyone can add, change or delete them. A Google Form and its sheet do the work. It's for made-up data,
@@ -17,7 +18,7 @@ People already know what that kind of sheet is and isn't for, so use the compari
 **Agreed**
 - Open on purpose, with made-up data only, and clearly marked as a prototype.
 - App Builder still runs no server, holds no data and adds no accounts of its own.
-- Sign-in and private data are **not** built into App Builder. A guide covers handing the app over to other tools.
+- Sign-in and private data aren't part of this. They belong to Supabase, which is being planned separately and isn't approved to build.
 - The order is stage A, then stage B.
 
 ## How a form and a sheet can do it (Matthew's idea; details suggested, not built or tried here)
@@ -50,7 +51,7 @@ People already know what that kind of sheet is and isn't for, so use the compari
 - **Put the made-up rows back,** for when someone deletes everything.
 - To say plainly that it can't be made private later, and that the sheet keeps everything anyone sent, even "deleted" rows.
 
-**Supabase isn't part of this.** It's only worth another look if the form and sheet turn out too slow or unreliable. Until then it belongs in the guide below.
+**Supabase is a separate piece of work,** for real data that a form and sheet can't keep private. It's being planned, and isn't approved to build.
 
 **The risk that stays:** people may type real names anyway. The warning helps but doesn't stop it, so classes stay on stage A.
 
