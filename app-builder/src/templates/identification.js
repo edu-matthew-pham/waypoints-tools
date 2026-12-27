@@ -16,12 +16,12 @@ function activityTemplate({id,title,heading,blurb,tags,pageUrl,marker,config,ins
       object('Activity','embed',24,56,790,640,'',{page:'activity',sends:'result, correct, attempts',listens:'retry'}),
       object('Feedback','text',836,78,340,65,instruction),
       object('Attempts','text',836,154,340,42,'Attempts: 0'),
-      object('Retry','button',836,220,300,48,'Retry'),
+      object('RetryButton','button',836,220,300,48,'Retry'),
       object('Note','text',836,292,340,130,note),
     ],events:[
       event('result',{type:'onEmbedSends',target:'Activity',message:'result'},[{type:'setText',target:'Feedback',value:'Activity.result'}]),
       event('attempts',{type:'onEmbedSends',target:'Activity',message:'attempts'},[{type:'setText',target:'Attempts',value:'"Attempts: {Activity.attempts}"'}]),
-      event('retry',{type:'onClicked',target:'Retry'},[{type:'sendToEmbed',target:'Activity',message:'retry',value:'true'},{type:'setText',target:'Feedback',value:JSON.stringify(instruction)}]),
+      event('retry',{type:'onClicked',target:'RetryButton'},[{type:'sendToEmbed',target:'Activity',message:'retry',value:'true'},{type:'setText',target:'Feedback',value:JSON.stringify(instruction)}]),
     ]}]};}
   };
 }

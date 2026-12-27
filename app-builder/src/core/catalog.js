@@ -478,8 +478,8 @@ export const ACTIONS = {
   },
   classifyPicture: {
     category: 'System', label: 'Classify picture {picture} with model', text: 'Classify {picture}',
-    params: [expr('picture', 'Cam.picture')],
-    help: 'Runs the loaded Pattern Trainer model on a picture (Cam.picture, Pad.picture, or Pictures.cat). Fires "Model predicts" when done.',
+    params: [expr('picture', 'Camera.picture')],
+    help: 'Runs the loaded Pattern Trainer model on a picture (Camera.picture, Pad.picture, or Pictures.cat). Fires "Model predicts" when done.',
     run: (rt, ctx, p) => rt.classifyPicture(rt.pictureValue(rt.evalExpr(p.picture, ctx))),
   },
   setSize: {

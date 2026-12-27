@@ -13,7 +13,7 @@ start:
   - title: An app is a list of events
     text: Each event says "when this happens, do that". The left side holds its conditions, the right side its actions.
   - title: Conditions decide when
-    text: A ⚡ trigger runs the moment something happens, like a click. Any other condition asks if something is true right now, like "Minutes ≥ 30", and is looked at many times a second.
+    text: A ⚡ trigger runs the moment something happens, like a click. Any other condition asks if something is true right now, like "minutes ≥ 30", and is looked at many times a second.
   - title: Actions are what happens
     text: They run top to bottom, like a recipe. A sub-event, tucked under another event, only runs when the one above it does.
 
@@ -74,7 +74,7 @@ ai:
     - title: Save, share, or export when you're done
       text: Use Save when you want an editable project file. Use Share to send a link, download a standalone .html web app (built-in sounds and Pattern Trainer models still load from tools.learningwaypoints.com, so those need internet), or export a Markdown Spec (.md) to hand to a developer or coding tool.
     - title: Using AI tools that can run commands
-      text: 'If you are using Claude Code, Codex, or a chat with a code sandbox, it can test its own work with checker.mjs (for example: node checker.mjs app.md --click AddBtn) before you paste it into App Builder.'
+      text: 'If you are using Claude Code, Codex, or a chat with a code sandbox, it can test its own work with checker.mjs (for example: node checker.mjs app.md --click AddButton) before you paste it into App Builder.'
 
 sections:
   - id: happen
@@ -125,11 +125,11 @@ sections:
   - id: screen
     title: Change what's on screen
     short: On screen
-    intro: 'These actions change an object while the app runs. The dot reads like "the object''s …": Msg.text is the text of Msg.'
+    intro: 'These actions change an object while the app runs. The dot reads like "the object''s …": Message.text is the text of Message.'
     blocks:
       - type: setText
         what: Changes the words an object shows. Put words in quotes, and values in curly brackets.
-        watch: '"Minutes: {Minutes}" shows the number. Without the curly brackets it shows the word Minutes.'
+        watch: '"Minutes: {minutes}" shows the number. Without the curly brackets it shows the word minutes.'
       - type: setVisible
         what: Shows or hides an object. A hidden object is still there, just not seen.
       - type: createCopy
@@ -191,7 +191,7 @@ sections:
         what: Puts a new value in a variable. Whatever was there before is replaced.
         watch: One = changes a value. To check a value, use two, ==.
       - type: addTo
-        what: Adds to the number in a variable. Minutes += 10 means "Minutes is now 10 more".
+        what: Adds to the number in a variable. minutes += 10 means "minutes is now 10 more".
       - type: subtractFrom
         what: Takes away from the number in a variable.
       - type: resetVars
@@ -208,7 +208,7 @@ sections:
     intro: These conditions are questions with a yes or no answer. An event with one runs its actions only while the answer is yes. Put "Else" under it for when the answer is no.
     blocks:
       - type: compareVar
-        what: Compares a variable with a value, such as "is Minutes at least 30?".
+        what: Compares a variable with a value, such as "is minutes at least 30?".
         watch: '== means "is equal to" and != means "is not equal to".'
       - type: compareValues
         what: Compares any two values, such as a sum or something you worked out.
@@ -222,9 +222,9 @@ sections:
         what: Checks which one is chosen, on an object with the OneChosen behaviour. The actions under it use only that one.
       - type: notCheck
         what: 'not in front of a condition turns it round, so the event runs when the condition isn''t true. In blocks, tick Not on the condition.'
-        watch: 'It turns round only the condition it''s in front of. For a comparison, the opposite sign is shorter: Minutes < 30.'
+        watch: 'It turns round only the condition it''s in front of. For a comparison, the opposite sign is shorter: minutes < 30.'
       - type: subEvent
-        what: 'An event inside another event (add one with ↳). It only runs when the event it sits in runs, so "when Save is clicked" plus "if Minutes ≥ 30" is looked at once per click.'
+        what: 'An event inside another event (add one with ↳). It only runs when the event it sits in runs, so "when Save is clicked" plus "if minutes ≥ 30" is looked at once per click.'
         watch: 'A condition like this on its own is looked at many times a second. Tuck it under a trigger when it should only happen on a click.'
       - type: always
         what: 'An event with no conditions. At the top of the sheet it runs every tick; as a sub-event, every time the event above it runs.'
@@ -379,7 +379,7 @@ sections:
       - type: onMidiCC
         what: Runs when a MIDI knob, slider, pedal or joystick sends a control change (MIDI.cc and MIDI.value).
       - type: classifyPicture
-        what: Runs a loaded Pattern Trainer (.json) image or pose model on a picture (Cam.picture, Pad.picture, or Pictures.cat).
+        what: Runs a loaded Pattern Trainer (.json) image or pose model on a picture (Camera.picture, Pad.picture, or Pictures.cat).
       - type: onModelReady
         what: Runs when the Pattern Trainer model finishes predicting.
         watch: Read Model.label, Model.confidence (0–100) and Model.scores inside the event.

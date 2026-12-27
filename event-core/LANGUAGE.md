@@ -42,6 +42,21 @@
 - **App Builder's events** can have all of these.
 - **Site Builder's events** have one trigger and one or more actions. They have no plain conditions, loops or sub-events yet. `@show when` is a condition on a part of the page, not on an event.
 
+## Naming the parts
+Both tools make names this way, and so do their templates and AI instructions. It's a habit to teach, not a rule: any
+name that worked before still works.
+
+**Say what it's for, then what it is.**
+
+| | Looks like | Not |
+|---|---|---|
+| An object in an app | `SaveButton`, `TotalText`, `NameInput`: a capital for each word | `SaveBtn`, `Button1`, `Save` |
+| A variable | `highScore`: starts with a small letter | `HighScore`, `x` |
+| A list or table | `Scores`: more than one. A word for a collection is fine, such as `Journal` | `Score` |
+| A part of a page (its id) | `save-button`, `times-section`: small letters and hyphens | `SaveButton`, `save` |
+
+Use whole words, as a clear name beats a short one. A name that already says what it is, such as `Title`, stays as it is.
+
 ## How it's written
 1. `#` starts a section, such as `# App`, `# Screen`, `# Site` or `# Page`. The first line under `# App` or `# Site` is `- event text: 3`, the version of these rules. Text without it follows older rules, and still reads.
 2. `##` starts an event. `- ` starts an action. One more `#` is a sub-event.
@@ -231,7 +246,7 @@ The lines in the dictionary can also be plain JSON with named slots: `trigger` o
 ## Reserved: a form that's ready for a tool that doesn't have it yet
 | | Form | Has it now | If the other tool adds it |
 |---|---|---|---|
-| **A class** | `## class important clicked`, `- Add class important to SaveBtn` | Site Builder | App Builder uses this form. It means a label on things, and never an object and its copies |
+| **A class** | `## class important clicked`, `- Add class important to SaveButton` | Site Builder | App Builder uses this form. It means a label on things, and never an object and its copies |
 | **A class's look** | `- class important.background = "gold"` | Site Builder | The same. App Builder's own property names stay, such as `colour` |
 | **One result for each value** | `- Match class chosen to button.text: "C" = tipC, "F" = tipF` | Site Builder | The same |
 | **Conditions, Else, sub-events** | `### score > 3`, `### Else` | App Builder | Site Builder uses this form |

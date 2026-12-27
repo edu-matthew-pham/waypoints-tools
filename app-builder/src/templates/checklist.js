@@ -33,22 +33,22 @@ export default {
 # Screen Today
 - Title: text "Daily Checklist"; x: 24; y: 18; width: 342; height: 34
 - ProgressText: text "0 of 4 done"; x: 24; y: 56; width: 342; height: 26
-- BarBg: box; x: 24; y: 90; width: 342; height: 14; colour: "#e2e8f0"
+- BarBackground: box; x: 24; y: 90; width: 342; height: 14; colour: "#e2e8f0"
 - BarFill: box; x: 24; y: 90; width: 0; height: 14; colour: "#2f6fdd"
 - AddRow: container; x: 24; y: 120; width: 342; height: 42; layout: "row"; gap: 10; padding: 0; border: no
 - NewInput: text input ""; width: 236; height: 42; in: AddRow; fill: yes
-- AddBtn: button "Add"; width: 96; height: 42; colour: "#2f6fdd"; in: AddRow
+- AddButton: button "Add"; width: 96; height: 42; colour: "#2f6fdd"; in: AddRow
 - HabitTable: table; x: 24; y: 176; width: 342; height: 390; shows: Habits
 - ActionRow: container; x: 24; y: 582; width: 342; height: 44; layout: "row"; gap: 12; padding: 0; border: no
-- ResetBtn: button "Reset day"; width: 164; height: 44; in: ActionRow; fill: yes
-- RemoveLastBtn: button "Remove last"; width: 164; height: 44; in: ActionRow; fill: yes
+- ResetButton: button "Reset day"; width: 164; height: 44; in: ActionRow; fill: yes
+- RemoveLastButton: button "Remove last"; width: 164; height: 44; in: ActionRow; fill: yes
 - TipText: text "Tap any row to tick or untick it."; x: 24; y: 640; width: 342; height: 36
-- Sfx: sound; x: 24; y: 640; width: 140; height: 40; hidden: yes; sound: Sounds.chime; player: no
+- EffectSound: sound; x: 24; y: 640; width: 140; height: 40; hidden: yes; sound: Sounds.chime; player: no
 
 ## Screen starts
 - RefreshProgress()
 
-## AddBtn clicked
+## AddButton clicked
 - AddHabit()
 
 ## NewInput submitted
@@ -58,25 +58,25 @@ export default {
 ### Habits[HabitTable.clickedIndex].status == "☐"
 - Habits[HabitTable.clickedIndex].status = "☑"
 - Habits[HabitTable.clickedIndex].lastDone = today()
-- Sfx.sound = Sounds.chime
-- Play Sfx
+- EffectSound.sound = Sounds.chime
+- Play EffectSound
 ### Else
 - Habits[HabitTable.clickedIndex].status = "☐"
 ### Always
 - RefreshProgress()
 #### count(Habits) > 0 and doneCount == count(Habits)
-- Sfx.sound = Sounds.win
-- Play Sfx
+- EffectSound.sound = Sounds.win
+- Play EffectSound
 - TipText.text = "All done for {today()}!"
 
-## ResetBtn clicked
+## ResetButton clicked
 ### For each row in Habits
 - Habits[index].status = "☐"
 ### Always
 - TipText.text = "Fresh day — tap any row to tick it off."
 - RefreshProgress()
 
-## RemoveLastBtn clicked
+## RemoveLastButton clicked
 ### count(Habits) > 0
 - Remove Habits[count(Habits) - 1]
 - RefreshProgress()

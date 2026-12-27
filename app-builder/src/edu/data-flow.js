@@ -104,7 +104,7 @@ export function dataFlowMermaid(model) {
 // data table, every row is run: rows that go the same way share a flow, and a row that goes another way gets its own,
 // with the steps where the paths differ highlighted.
 
-// "Minutes == 0" reads as "Minutes is 0"
+// "minutes == 0" reads as "minutes is 0"
 const plain = (t) => t.replace(/\s*==\s*/, ' is ').replace(/\s*!=\s*/, ' is not ');
 const value = (v) => (v === true ? 'yes' : v === false ? 'no' : show(v));
 const pathName = (label) => segments(label).map((seg) => {

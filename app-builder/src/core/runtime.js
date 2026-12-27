@@ -151,7 +151,7 @@ export class Runtime extends EventRuntime {
     env.asset = (kind, name) => {
       const names = kind === 'picture' ? imageNames(this.project) : soundNames(this.project);
       if (!names.includes(name)) throw new ExprError(`There's no ${kind} called "${name}".${meant(name, names)}`);
-      return name; // a picture or sound is used by its name (Set Pic picture to the one in ..., Set Cheer sound to the one named ...)
+      return name; // a picture or sound is used by its name (Set CardPicture picture to the one in ..., Set Cheer sound to the one named ...)
     };
     return env;
   }

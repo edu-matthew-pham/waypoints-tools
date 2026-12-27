@@ -43,29 +43,29 @@ function blockRow(b, w = {}) {
 
 // The same small app both ways (as App Builder prints it).
 const EXAMPLE_BLOCKS = [
-  ['', [blockHtml('cond', true, [{ text: 'AddBtn', value: 'target' }, { text: ' is clicked' }])], [blockHtml('act', false, [{ text: 'Add ' }, { text: '10', value: 'value' }, { text: ' to variable ' }, { text: 'minutes', value: 'var' }])]],
+  ['', [blockHtml('cond', true, [{ text: 'AddButton', value: 'target' }, { text: ' is clicked' }])], [blockHtml('act', false, [{ text: 'Add ' }, { text: '10', value: 'value' }, { text: ' to variable ' }, { text: 'minutes', value: 'var' }])]],
   ['wpt-sub', [blockHtml('cond', false, [{ text: 'Variable ' }, { text: 'minutes', value: 'var' }, { text: ' ' }, { text: '≥', value: 'op' }, { text: ' ' }, { text: 'goal', value: 'value' }])],
-    [blockHtml('act', false, [{ text: 'Set ' }, { text: 'Msg', value: 'target' }, { text: ' text to ' }, { text: '"Goal reached!"', value: 'value' }]), blockHtml('act', false, [{ text: 'Show', value: 'visible' }, { text: ' ' }, { text: 'Star', value: 'target' }])]],
-  ['wpt-sub wpt-else', ['<div class="wpt-blk wpt-blk-else">Else</div>'], [blockHtml('act', false, [{ text: 'Set ' }, { text: 'Msg', value: 'target' }, { text: ' text to ' }, { text: '"{goal - minutes} minutes to go"', value: 'value' }])]],
+    [blockHtml('act', false, [{ text: 'Set ' }, { text: 'Message', value: 'target' }, { text: ' text to ' }, { text: '"Goal reached!"', value: 'value' }]), blockHtml('act', false, [{ text: 'Show', value: 'visible' }, { text: ' ' }, { text: 'Star', value: 'target' }])]],
+  ['wpt-sub wpt-else', ['<div class="wpt-blk wpt-blk-else">Else</div>'], [blockHtml('act', false, [{ text: 'Set ' }, { text: 'Message', value: 'target' }, { text: ' text to ' }, { text: '"{goal - minutes} minutes to go"', value: 'value' }])]],
 ];
-const EXAMPLE_TEXT = `## AddBtn clicked
+const EXAMPLE_TEXT = `## AddButton clicked
 - minutes += 10
 ### minutes >= goal
-- Msg.text = "Goal reached!"
+- Message.text = "Goal reached!"
 - Show Star
 ### Else
-- Msg.text = "{goal - minutes} minutes to go"`;
+- Message.text = "{goal - minutes} minutes to go"`;
 
 const RULES = [
   ['A heading is an event', '<code>## SaveButton clicked</code>. A sub-event has one more <code>#</code>: <code>### minutes &gt;= goal</code>. <code>### Else</code> runs when the event above didn\'t; <code>### Else if Minutes &gt;= 20</code> is an Else with its own condition.'],
   ['A line starting <code>- </code> is an action', 'Actions run top to bottom, like the blocks on the right of an event.'],
-  ['<code>=</code> changes a value', '<code>Dark = true</code>. <code>+=</code> adds and <code>-=</code> takes away: <code>minutes += 10</code>.'],
-  ['<code>==</code> checks a value', '<code>Msg.text == ""</code>. Also <code>!=</code> (not equal), <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>. One <code>=</code> changes; two check.'],
-  ['A dot reads or sets a property', '<code>Msg.text</code>, <code>Card.width</code>, <code>Chore.done</code>, <code>Screen.background</code>.'],
+  ['<code>=</code> changes a value', '<code>dark = true</code>. <code>+=</code> adds and <code>-=</code> takes away: <code>minutes += 10</code>.'],
+  ['<code>==</code> checks a value', '<code>Message.text == ""</code>. Also <code>!=</code> (not equal), <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>. One <code>=</code> changes; two check.'],
+  ['A dot reads or sets a property', '<code>Message.text</code>, <code>Card.width</code>, <code>Chore.done</code>, <code>Screen.background</code>.'],
   ['Positions in brackets start at 0', '<code>Journal[0]</code> is the first item, <code>Songs[2].title</code> the third song\'s title. The last is <code>Journal[count(Journal) - 1]</code>.'],
   ['Triggers say what happened', '⚡ <code>SaveButton clicked</code>, <code>Cheer finished</code>, <code>Key Space pressed</code>: no comparison. Most other conditions have one, so it reads like a question: <code>BedJob.on == true</code>.'],
   ['Words go in quotes, values in curly brackets', '<code>"{minutes} minutes"</code> shows the number inside the words. <code>true</code> and <code>false</code> are written in small letters.'],
-  ['Pictures and sounds by name', '<code>Pictures.heart</code>, <code>Sounds.win</code>; a name with a space or from a variable goes in brackets: <code>Sounds[Choice]</code>.'],
+  ['Pictures and sounds by name', '<code>Pictures.heart</code>, <code>Sounds.win</code>; a name with a space or from a variable goes in brackets: <code>Sounds[choice]</code>.'],
 ];
 
 // The page's own frame (the tools site's colours, App Builder's blue): no other site's styles are needed.

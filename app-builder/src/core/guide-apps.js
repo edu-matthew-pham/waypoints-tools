@@ -18,8 +18,8 @@ const JOURNAL = { name: 'Journal', value: ['Walked the dog', 'Read a book'] };
 export const GUIDE_APPS = {
   happen: {
     steps: [{ click: 'SaveButton' }],
-    app: app('Make something happen', [], [label('Msg', 24, 'Not saved yet'), button('SaveButton', 80, 'Save')],
-      [E('e1', [click('SaveButton')], [say('Msg', '"Saved!"')])]),
+    app: app('Make something happen', [], [label('Message', 24, 'Not saved yet'), button('SaveButton', 80, 'Save')],
+      [E('e1', [click('SaveButton')], [say('Message', '"Saved!"')])]),
   },
   screen: {
     steps: [{ click: 'DarkButton' }],
@@ -28,21 +28,21 @@ export const GUIDE_APPS = {
   },
   remember: {
     steps: [{ click: 'AddButton' }, { click: 'AddButton' }, { click: 'AddButton' }],
-    app: app('Remember things', [{ name: 'Minutes', value: 0 }], [label('Total', 24, '0 minutes'), button('AddButton', 80, '+10 minutes')],
-      [E('e1', [click('AddButton')], [{ type: 'addTo', var: 'Minutes', value: '10' }, say('Total', '"{Minutes} minutes"')])]),
+    app: app('Remember things', [{ name: 'minutes', value: 0 }], [label('TotalText', 24, '0 minutes'), button('AddButton', 80, '+10 minutes')],
+      [E('e1', [click('AddButton')], [{ type: 'addTo', var: 'minutes', value: '10' }, say('TotalText', '"{minutes} minutes"')])]),
   },
   decide: {
     steps: [{ click: 'AddButton' }, { click: 'AddButton' }, { click: 'AddButton' }],
-    app: app('Make decisions', [{ name: 'Minutes', value: 0 }], [label('Total', 24, '0 minutes'), label('Msg', 64, ''), button('AddButton', 120, '+10 minutes')],
-      [E('e1', [click('AddButton')], [{ type: 'addTo', var: 'Minutes', value: '10' }, say('Total', '"{Minutes} minutes"')], [
-        E('e2', [{ type: 'compareVar', var: 'Minutes', op: '≥', value: '30' }], [say('Msg', '"Goal reached!"')]),
-        E('e3', [], [say('Msg', '"Keep going"')], [], { else: true }),
+    app: app('Make decisions', [{ name: 'minutes', value: 0 }], [label('TotalText', 24, '0 minutes'), label('Message', 64, ''), button('AddButton', 120, '+10 minutes')],
+      [E('e1', [click('AddButton')], [{ type: 'addTo', var: 'minutes', value: '10' }, say('TotalText', '"{minutes} minutes"')], [
+        E('e2', [{ type: 'compareVar', var: 'minutes', op: '≥', value: '30' }], [say('Message', '"Goal reached!"')]),
+        E('e3', [], [say('Message', '"Keep going"')], [], { else: true }),
       ])]),
   },
   lists: {
     steps: [{ click: 'AddButton' }],
-    app: app('Lists', [JOURNAL], [O('Entry', 'input', I('n_entry', 24, 24, 342, 44, 'Fed the cat')), button('AddButton', 80, 'Add'), label('Count', 140, '2 entries'), O('Entries', 'list', I('l_entries', 24, 180, 342, 150, '', { source: 'Journal' }))],
-      [E('e1', [click('AddButton')], [{ type: 'listAdd', list: 'Journal', value: 'Entry.text' }, say('Count', '"{count(Journal)} entries"')])]),
+    app: app('Lists', [JOURNAL], [O('Entry', 'input', I('n_entry', 24, 24, 342, 44, 'Fed the cat')), button('AddButton', 80, 'Add'), label('CountText', 140, '2 entries'), O('Entries', 'list', I('l_entries', 24, 180, 342, 150, '', { source: 'Journal' }))],
+      [E('e1', [click('AddButton')], [{ type: 'listAdd', list: 'Journal', value: 'Entry.text' }, say('CountText', '"{count(Journal)} entries"')])]),
   },
   tables: {
     steps: [{ click: 'AddButton' }],
@@ -65,9 +65,9 @@ export const GUIDE_APPS = {
   },
   functions: {
     steps: [{ click: 'SaveButton' }],
-    app: app('Functions', [JOURNAL], [O('Entry', 'input', I('n_entry', 24, 24, 342, 44, 'Fed the cat')), button('SaveButton', 80, 'Save'), label('Count', 140, '2 entries'), O('Entries', 'list', I('l_entries', 24, 180, 342, 150, '', { source: 'Journal' }))],
+    app: app('Functions', [JOURNAL], [O('Entry', 'input', I('n_entry', 24, 24, 342, 44, 'Fed the cat')), button('SaveButton', 80, 'Save'), label('CountText', 140, '2 entries'), O('Entries', 'list', I('l_entries', 24, 180, 342, 150, '', { source: 'Journal' }))],
       [E('e1', [click('SaveButton')], [{ type: 'callFunction', fn: 'SaveEntry', args: { text: 'Entry.text' } }])],
-      { functions: [{ id: 'f1', name: 'SaveEntry', params: ['text'], events: [E('f1e', [], [{ type: 'listAdd', list: 'Journal', value: 'text' }, say('Count', '"{count(Journal)} entries"')])] }] }),
+      { functions: [{ id: 'f1', name: 'SaveEntry', params: ['text'], events: [E('f1e', [], [{ type: 'listAdd', list: 'Journal', value: 'text' }, say('CountText', '"{count(Journal)} entries"')])] }] }),
   },
   screens: {
     steps: [{ click: 'NextButton' }],

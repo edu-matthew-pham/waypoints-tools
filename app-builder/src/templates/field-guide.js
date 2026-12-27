@@ -48,33 +48,33 @@ export default {
 - Title: text "Field Guide"; x: 16; y: 12; width: 358; height: 30
 - ModeTabs: tabs; x: 16; y: 48; width: 358; height: 636; tabs: "Gallery, New find"; value: "Gallery"; layout: "column"; gap: 10; padding: 10
 - FindCards: cards; width: 338; height: 280; shows: Finds; titleField: "name"; bodyField: "spot"; pictureField: "photo"; layout: "stack"; in: ModeTabs; tab: "Gallery"; fill: yes
-- SelRow: container; width: 338; height: 96; layout: "row"; gap: 10; padding: 0; align: center; border: no; in: ModeTabs; tab: "Gallery"
-- SelPic: image; width: 96; height: 96; picture: Pictures.frog; in: SelRow
-- SelTitle: text "Banjo frog, Creek"; width: 232; height: 88; in: SelRow; fill: yes
-- SelSound: sound; width: 338; height: 52; sound: Sounds.pop; in: ModeTabs; tab: "Gallery"
+- SelectedRow: container; width: 338; height: 96; layout: "row"; gap: 10; padding: 0; align: center; border: no; in: ModeTabs; tab: "Gallery"
+- SelectedPicture: image; width: 96; height: 96; picture: Pictures.frog; in: SelectedRow
+- SelectedTitle: text "Banjo frog, Creek"; width: 232; height: 88; in: SelectedRow; fill: yes
+- SelectedSound: sound; width: 338; height: 52; sound: Sounds.pop; in: ModeTabs; tab: "Gallery"
 - Tip: text "Tap any card to view its picture and play its note, or switch to New find."; width: 338; height: 48; in: ModeTabs; tab: "Gallery"
 - MediaRow: container; width: 338; height: 130; layout: "row"; gap: 10; padding: 0; border: no; in: ModeTabs; tab: "New find"
-- Cam: photo; width: 164; height: 130; in: MediaRow; fill: yes
+- Camera: photo; width: 164; height: 130; in: MediaRow; fill: yes
 - Pad: drawing; width: 164; height: 130; in: MediaRow; fill: yes
-- MediaBtns: container; width: 338; height: 36; layout: "row"; gap: 10; padding: 0; border: no; in: ModeTabs; tab: "New find"
-- UsePhotoBtn: button "Draw on photo"; width: 164; height: 36; in: MediaBtns; fill: yes
-- ClearPadBtn: button "Clear"; width: 164; height: 36; in: MediaBtns; fill: yes
+- MediaButtons: container; width: 338; height: 36; layout: "row"; gap: 10; padding: 0; border: no; in: ModeTabs; tab: "New find"
+- UsePhotoButton: button "Draw on photo"; width: 164; height: 36; in: MediaButtons; fill: yes
+- ClearPadButton: button "Clear"; width: 164; height: 36; in: MediaButtons; fill: yes
 - Mic: recorder; width: 338; height: 104; in: ModeTabs; tab: "New find"
-- FindName: text input ""; width: 338; height: 40; in: ModeTabs; tab: "New find"
-- FindSpot: text input ""; width: 338; height: 40; in: ModeTabs; tab: "New find"
-- SaveFindBtn: button "Save find"; width: 338; height: 46; colour: "#2fa36b"; in: ModeTabs; tab: "New find"
-- SaveMsg: text "Name + spot, optional photo, drawing or voice note."; width: 338; height: 46; in: ModeTabs; tab: "New find"
+- FindNameInput: text input ""; width: 338; height: 40; in: ModeTabs; tab: "New find"
+- FindSpotInput: text input ""; width: 338; height: 40; in: ModeTabs; tab: "New find"
+- SaveFindButton: button "Save find"; width: 338; height: 46; colour: "#2fa36b"; in: ModeTabs; tab: "New find"
+- SaveMessage: text "Name + spot, optional photo, drawing or voice note."; width: 338; height: 46; in: ModeTabs; tab: "New find"
 
 ## Screen starts
-- SelTitle.text = "{Finds[0].name}, {Finds[0].spot}"
-- SelPic.picture = Finds[0].photo
-- SelSound.sound = Finds[0].note
+- SelectedTitle.text = "{Finds[0].name}, {Finds[0].spot}"
+- SelectedPicture.picture = Finds[0].photo
+- SelectedSound.sound = Finds[0].note
 
 ## FindCards.item clicked
-- SelTitle.text = "{FindCards.clickedItem.name}, {FindCards.clickedItem.spot}"
-- SelPic.picture = FindCards.clickedItem.photo
-- SelSound.sound = FindCards.clickedItem.note
-- Play SelSound
+- SelectedTitle.text = "{FindCards.clickedItem.name}, {FindCards.clickedItem.spot}"
+- SelectedPicture.picture = FindCards.clickedItem.photo
+- SelectedSound.sound = FindCards.clickedItem.note
+- Play SelectedSound
 - spot = FindCards.clickedItem.spot
 - Send to WebPage: param spot = spot
 
@@ -87,34 +87,34 @@ export default {
 ### Else
 - Filter FindCards by "spot" == WebPage.place
 ### For each row in Finds where row.spot == WebPage.place and spot != WebPage.place
-- SelTitle.text = "{row.name}, {row.spot}"
-- SelPic.picture = row.photo
-- SelSound.sound = row.note
+- SelectedTitle.text = "{row.name}, {row.spot}"
+- SelectedPicture.picture = row.photo
+- SelectedSound.sound = row.note
 - spot = row.spot
 - Send to WebPage: param spot = spot
 
-## UsePhotoBtn clicked
-### Cam.picture != ""
-- Pad.background = Cam.picture
-- SaveMsg.text = "Photo copied onto the drawing pad!"
+## UsePhotoButton clicked
+### Camera.picture != ""
+- Pad.background = Camera.picture
+- SaveMessage.text = "Photo copied onto the drawing pad!"
 ### Else
-- SaveMsg.text = "Take or choose a photo first."
+- SaveMessage.text = "Take or choose a photo first."
 
-## ClearPadBtn clicked
+## ClearPadButton clicked
 - Clear Pad
 - Pad.background = ""
 
-## SaveFindBtn clicked
-### FindName.text != ""
-- Add row to Finds: name = FindName.text, spot = if(FindSpot.text != "", FindSpot.text, "Field"), photo = if(Pad.lines > 0, Pad.picture, if(Cam.picture != "", Cam.picture, Pictures.star)), note = if(Mic.sound != "", Mic.sound, Sounds.chime)
-- FindName.text = ""
-- FindSpot.text = ""
+## SaveFindButton clicked
+### FindNameInput.text != ""
+- Add row to Finds: name = FindNameInput.text, spot = if(FindSpotInput.text != "", FindSpotInput.text, "Field"), photo = if(Pad.lines > 0, Pad.picture, if(Camera.picture != "", Camera.picture, Pictures.star)), note = if(Mic.sound != "", Mic.sound, Sounds.chime)
+- FindNameInput.text = ""
+- FindSpotInput.text = ""
 - Clear Pad
 - Pad.background = ""
-- SaveMsg.text = "Saved to gallery!"
+- SaveMessage.text = "Saved to gallery!"
 - Filter FindCards by "spot" == ""
 - ModeTabs.value = "Gallery"
 ### Else
-- SaveMsg.text = "Give your find a name first."
+- SaveMessage.text = "Give your find a name first."
 `,
 };

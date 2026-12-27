@@ -51,7 +51,7 @@ test('chores checklist: each box ticks and unticks on its own', () => {
 test('water tracker: stops at the goal, Every tick keeps the text right, Reset works', () => {
   const rt = new Runtime(waterTracker()); rt.start(); rt.tick();
   for (let i = 0; i < 12; i++) { rt.click('w2'); rt.tick(); }
-  assert.equal(rt.getVar('Glasses'), 8);
+  assert.equal(rt.getVar('glasses'), 8);
   assert.equal(text(rt, 'GlassText'), 'Glasses: 8 of 8');
   rt.click('w3'); rt.tick();
   assert.equal(text(rt, 'GlassText'), 'Glasses: 0 of 8');

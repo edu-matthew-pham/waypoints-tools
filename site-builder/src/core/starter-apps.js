@@ -87,7 +87,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "Flat",
+      "name": "FlatButton",
       "kind": "button",
       "instanceVars": [],
       "instances": [
@@ -105,7 +105,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "Rising",
+      "name": "RisingButton",
       "kind": "button",
       "instanceVars": [],
       "instances": [
@@ -123,7 +123,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "Falling",
+      "name": "FallingButton",
       "kind": "button",
       "instanceVars": [],
       "instances": [
@@ -171,7 +171,7 @@ export const STARTER_APPS = {
       "conds": [
        {
         "type": "onClicked",
-        "target": "Flat"
+        "target": "FlatButton"
        }
       ],
       "actions": [
@@ -194,7 +194,7 @@ export const STARTER_APPS = {
       "conds": [
        {
         "type": "onClicked",
-        "target": "Rising"
+        "target": "RisingButton"
        }
       ],
       "actions": [
@@ -217,7 +217,7 @@ export const STARTER_APPS = {
       "conds": [
        {
         "type": "onClicked",
-        "target": "Falling"
+        "target": "FallingButton"
        }
       ],
       "actions": [
@@ -513,7 +513,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "SelRow",
+      "name": "SelectedRow",
       "kind": "container",
       "instanceVars": [],
       "instances": [
@@ -541,7 +541,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "SelPic",
+      "name": "SelectedPicture",
       "kind": "image",
       "instanceVars": [],
       "instances": [
@@ -560,7 +560,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "SelTitle",
+      "name": "SelectedTitle",
       "kind": "text",
       "instanceVars": [],
       "instances": [
@@ -580,7 +580,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "SelSound",
+      "name": "SelectedSound",
       "kind": "sound",
       "instanceVars": [],
       "instances": [
@@ -649,7 +649,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "Cam",
+      "name": "Camera",
       "kind": "photo",
       "instanceVars": [],
       "instances": [
@@ -691,7 +691,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "MediaBtns",
+      "name": "MediaButtons",
       "kind": "container",
       "instanceVars": [],
       "instances": [
@@ -719,7 +719,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "UsePhotoBtn",
+      "name": "UsePhotoButton",
       "kind": "button",
       "instanceVars": [],
       "instances": [
@@ -739,7 +739,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "ClearPadBtn",
+      "name": "ClearPadButton",
       "kind": "button",
       "instanceVars": [],
       "instances": [
@@ -778,7 +778,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "FindName",
+      "name": "FindNameInput",
       "kind": "input",
       "instanceVars": [],
       "instances": [
@@ -797,7 +797,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "FindSpot",
+      "name": "FindSpotInput",
       "kind": "input",
       "instanceVars": [],
       "instances": [
@@ -816,7 +816,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "SaveFindBtn",
+      "name": "SaveFindButton",
       "kind": "button",
       "instanceVars": [],
       "instances": [
@@ -836,7 +836,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "SaveMsg",
+      "name": "SaveMessage",
       "kind": "text",
       "instanceVars": [],
       "instances": [
@@ -868,17 +868,17 @@ export const STARTER_APPS = {
       "actions": [
        {
         "type": "setText",
-        "target": "SelTitle",
+        "target": "SelectedTitle",
         "value": "\"{Finds[0].name}, {Finds[0].spot}\""
        },
        {
         "type": "setImageFrom",
-        "target": "SelPic",
+        "target": "SelectedPicture",
         "value": "Finds[0].photo"
        },
        {
         "type": "setSoundNamed",
-        "target": "SelSound",
+        "target": "SelectedSound",
         "name": "Finds[0].note"
        }
       ],
@@ -896,22 +896,22 @@ export const STARTER_APPS = {
       "actions": [
        {
         "type": "setText",
-        "target": "SelTitle",
+        "target": "SelectedTitle",
         "value": "\"{FindCards.clickedItem.name}, {FindCards.clickedItem.spot}\""
        },
        {
         "type": "setImageFrom",
-        "target": "SelPic",
+        "target": "SelectedPicture",
         "value": "FindCards.clickedItem.photo"
        },
        {
         "type": "setSoundNamed",
-        "target": "SelSound",
+        "target": "SelectedSound",
         "name": "FindCards.clickedItem.note"
        },
        {
         "type": "playSound",
-        "target": "SelSound"
+        "target": "SelectedSound"
        },
        {
         "type": "setVar",
@@ -1022,17 +1022,17 @@ export const STARTER_APPS = {
         "actions": [
          {
           "type": "setText",
-          "target": "SelTitle",
+          "target": "SelectedTitle",
           "value": "\"{row.name}, {row.spot}\""
          },
          {
           "type": "setImageFrom",
-          "target": "SelPic",
+          "target": "SelectedPicture",
           "value": "row.photo"
          },
          {
           "type": "setSoundNamed",
-          "target": "SelSound",
+          "target": "SelectedSound",
           "name": "row.note"
          },
          {
@@ -1057,7 +1057,7 @@ export const STARTER_APPS = {
       "conds": [
        {
         "type": "onClicked",
-        "target": "UsePhotoBtn"
+        "target": "UsePhotoButton"
        }
       ],
       "actions": [],
@@ -1068,7 +1068,7 @@ export const STARTER_APPS = {
         "conds": [
          {
           "type": "compareValues",
-          "left": "Cam.picture",
+          "left": "Camera.picture",
           "op": "≠",
           "right": "\"\""
          }
@@ -1077,11 +1077,11 @@ export const STARTER_APPS = {
          {
           "type": "setDrawingBackground",
           "target": "Pad",
-          "value": "Cam.picture"
+          "value": "Camera.picture"
          },
          {
           "type": "setText",
-          "target": "SaveMsg",
+          "target": "SaveMessage",
           "value": "\"Photo copied onto the drawing pad!\""
          }
         ],
@@ -1094,7 +1094,7 @@ export const STARTER_APPS = {
         "actions": [
          {
           "type": "setText",
-          "target": "SaveMsg",
+          "target": "SaveMessage",
           "value": "\"Take or choose a photo first.\""
          }
         ],
@@ -1108,7 +1108,7 @@ export const STARTER_APPS = {
       "conds": [
        {
         "type": "onClicked",
-        "target": "ClearPadBtn"
+        "target": "ClearPadButton"
        }
       ],
       "actions": [
@@ -1130,7 +1130,7 @@ export const STARTER_APPS = {
       "conds": [
        {
         "type": "onClicked",
-        "target": "SaveFindBtn"
+        "target": "SaveFindButton"
        }
       ],
       "actions": [],
@@ -1141,7 +1141,7 @@ export const STARTER_APPS = {
         "conds": [
          {
           "type": "compareText",
-          "target": "FindName",
+          "target": "FindNameInput",
           "op": "≠",
           "value": "\"\""
          }
@@ -1151,20 +1151,20 @@ export const STARTER_APPS = {
           "type": "tableAdd",
           "table": "Finds",
           "values": {
-           "name": "FindName.text",
-           "spot": "if(FindSpot.text != \"\", FindSpot.text, \"Field\")",
-           "photo": "if(Pad.lines > 0, Pad.picture, if(Cam.picture != \"\", Cam.picture, Pictures.star))",
+           "name": "FindNameInput.text",
+           "spot": "if(FindSpotInput.text != \"\", FindSpotInput.text, \"Field\")",
+           "photo": "if(Pad.lines > 0, Pad.picture, if(Camera.picture != \"\", Camera.picture, Pictures.star))",
            "note": "if(Mic.sound != \"\", Mic.sound, Sounds.chime)"
           }
          },
          {
           "type": "setText",
-          "target": "FindName",
+          "target": "FindNameInput",
           "value": "\"\""
          },
          {
           "type": "setText",
-          "target": "FindSpot",
+          "target": "FindSpotInput",
           "value": "\"\""
          },
          {
@@ -1178,7 +1178,7 @@ export const STARTER_APPS = {
          },
          {
           "type": "setText",
-          "target": "SaveMsg",
+          "target": "SaveMessage",
           "value": "\"Saved to gallery!\""
          },
          {
@@ -1203,7 +1203,7 @@ export const STARTER_APPS = {
         "actions": [
          {
           "type": "setText",
-          "target": "SaveMsg",
+          "target": "SaveMessage",
           "value": "\"Give your find a name first.\""
          }
         ],
@@ -1589,7 +1589,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "FlipBtn",
+      "name": "FlipButton",
       "kind": "button",
       "instanceVars": [],
       "instances": [
@@ -1609,7 +1609,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "GotItBtn",
+      "name": "GotItButton",
       "kind": "button",
       "instanceVars": [],
       "instances": [
@@ -1629,7 +1629,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "MissedBtn",
+      "name": "MissedButton",
       "kind": "button",
       "instanceVars": [],
       "instances": [
@@ -1649,7 +1649,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "RetryBtn",
+      "name": "RetryButton",
       "kind": "button",
       "instanceVars": [],
       "instances": [
@@ -1693,7 +1693,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "RestartBtn",
+      "name": "RestartButton",
       "kind": "button",
       "instanceVars": [],
       "instances": [
@@ -1732,7 +1732,7 @@ export const STARTER_APPS = {
       ]
      },
      {
-      "name": "Sfx",
+      "name": "EffectSound",
       "kind": "sound",
       "instanceVars": [],
       "instances": [
@@ -1799,7 +1799,7 @@ export const STARTER_APPS = {
       "conds": [
        {
         "type": "onClicked",
-        "target": "FlipBtn"
+        "target": "FlipButton"
        }
       ],
       "actions": [
@@ -1830,7 +1830,7 @@ export const STARTER_APPS = {
       "conds": [
        {
         "type": "onClicked",
-        "target": "GotItBtn"
+        "target": "GotItButton"
        }
       ],
       "actions": [
@@ -1846,12 +1846,12 @@ export const STARTER_APPS = {
        },
        {
         "type": "setSound",
-        "target": "Sfx",
+        "target": "EffectSound",
         "sound": "chime"
        },
        {
         "type": "playSound",
-        "target": "Sfx"
+        "target": "EffectSound"
        }
       ],
       "children": [
@@ -1947,7 +1947,7 @@ export const STARTER_APPS = {
       "conds": [
        {
         "type": "onClicked",
-        "target": "MissedBtn"
+        "target": "MissedButton"
        }
       ],
       "actions": [
@@ -1958,12 +1958,12 @@ export const STARTER_APPS = {
        },
        {
         "type": "setSound",
-        "target": "Sfx",
+        "target": "EffectSound",
         "sound": "oops"
        },
        {
         "type": "playSound",
-        "target": "Sfx"
+        "target": "EffectSound"
        }
       ],
       "children": [
@@ -2049,7 +2049,7 @@ export const STARTER_APPS = {
       "conds": [
        {
         "type": "onClicked",
-        "target": "RetryBtn"
+        "target": "RetryButton"
        }
       ],
       "actions": [
@@ -2082,7 +2082,7 @@ export const STARTER_APPS = {
       "conds": [
        {
         "type": "onClicked",
-        "target": "RestartBtn"
+        "target": "RestartButton"
        }
       ],
       "actions": [
@@ -2257,7 +2257,7 @@ export const STARTER_APPS = {
        },
        {
         "type": "setText",
-        "target": "FlipBtn",
+        "target": "FlipButton",
         "value": "if(flipped == 1, \"Show question\", \"Flip card\")"
        },
        {
@@ -2268,7 +2268,7 @@ export const STARTER_APPS = {
        {
         "type": "setVisible",
         "visible": "hide",
-        "target": "RetryBtn"
+        "target": "RetryButton"
        }
       ],
       "children": []
@@ -2315,7 +2315,7 @@ export const STARTER_APPS = {
        },
        {
         "type": "setText",
-        "target": "FlipBtn",
+        "target": "FlipButton",
         "value": "if(flipped == 1, \"Show question\", \"Flip card\")"
        },
        {
@@ -2326,7 +2326,7 @@ export const STARTER_APPS = {
        {
         "type": "setVisible",
         "visible": "hide",
-        "target": "RetryBtn"
+        "target": "RetryButton"
        }
       ],
       "children": []
@@ -2373,7 +2373,7 @@ export const STARTER_APPS = {
          {
           "type": "setVisible",
           "visible": "show",
-          "target": "RetryBtn"
+          "target": "RetryButton"
          }
         ],
         "children": []
@@ -2386,16 +2386,16 @@ export const STARTER_APPS = {
          {
           "type": "setVisible",
           "visible": "hide",
-          "target": "RetryBtn"
+          "target": "RetryButton"
          },
          {
           "type": "setSound",
-          "target": "Sfx",
+          "target": "EffectSound",
           "sound": "win"
          },
          {
           "type": "playSound",
-          "target": "Sfx"
+          "target": "EffectSound"
          },
          {
           "type": "callFunction",

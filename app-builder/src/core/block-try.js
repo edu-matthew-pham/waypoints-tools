@@ -24,9 +24,9 @@ const WORLD = {
   TryIt: () => O('TryIt', 'button', I('o_try', 24, 600, 342, 52, 'Try it')),
   Show: () => O('Show', 'text', I('o_show', 24, 530, 342, 56, '')),
   SaveButton: () => O('SaveButton', 'button', I('o_save', 24, 150, 342, 52, 'Save')),
-  Msg: () => O('Msg', 'text', I('o_msg', 24, 150, 342, 40, 'Hello')),
+  Message: () => O('Message', 'text', I('o_msg', 24, 150, 342, 40, 'Hello')),
   Name: () => O('Name', 'input', I('o_name', 24, 210, 342, 44, 'Sam')),
-  Pic: () => O('Pic', 'image', I('o_pic', 145, 270, 100, 100, '', { image: 'star' })),
+  CardPicture: () => O('CardPicture', 'image', I('o_pic', 145, 270, 100, 100, '', { image: 'star' })),
   Card: () => O('Card', 'shape', I('o_card', 145, 270, 100, 100, '', { color: '#2f6fdd' })),
   Timer: () => O('Timer', 'text', I('o_timer', 24, 170, 342, 60, '')),
   Answer: () => { const o = O('Answer', 'button', I('o_answer', 24, 160, 342, 48, 'Paris')); o.instances.push(I('o_answer2', 24, 220, 342, 48, 'Rome'), I('o_answer3', 24, 280, 342, 48, 'Lima')); return o; },
@@ -40,7 +40,7 @@ const WORLD = {
   Mood: () => O('Mood', 'dropdown', I('o_mood', 24, 170, 342, 42, '', { options: 'Calm, Happy, Excited', value: 'Calm', source: '' })),
   Pages: () => O('Pages', 'tabs', I('o_tabs', 24, 170, 342, 44, '', { tabs: 'Overview, Details, Settings', value: 'Overview', index: 0 })),
   Pad: () => O('Pad', 'drawing', I('o_pad', 24, 150, 342, 220, '', { color: '#222222', pen: 4, background: '' })),
-  Cam: () => O('Cam', 'photo', I('o_cam', 24, 150, 342, 220, '', { shutter: true })),
+  Camera: () => O('Camera', 'photo', I('o_cam', 24, 150, 342, 220, '', { shutter: true })),
   Mic: () => O('Mic', 'recorder', I('o_mic', 24, 160, 342, 60, '')),
   Cheer: () => O('Cheer', 'sound', I('o_cheer', 24, 160, 342, 54, '', { sound: 'win', player: true })),
   Results: () => O('Results', 'list', I('o_res', 24, 150, 342, 220, '', { source: 'Journal' })),
@@ -48,8 +48,8 @@ const WORLD = {
   Chore: () => O('Chore', 'button', I('o_chore', 24, 160, 342, 52, 'Walk the dog', { vars: { done: 0 } }), [{ name: 'done', value: 0 }]),
 };
 const VARS = {
-  Dark: { name: 'Dark', value: false }, Minutes: { name: 'Minutes', value: 0 }, Goal: { name: 'Goal', value: 30 },
-  Total: { name: 'Total', value: 4 }, Choice: { name: 'Choice', value: 'win' }, Count: { name: 'Count', value: 0 },
+  dark: { name: 'dark', value: false }, minutes: { name: 'minutes', value: 0 }, goal: { name: 'goal', value: 30 },
+  total: { name: 'total', value: 4 }, choice: { name: 'choice', value: 'win' }, count: { name: 'count', value: 0 },
   Journal: { name: 'Journal', value: ['Walked the dog', 'Read a book', 'Practised violin', 'Fed the cat'] },
   Notes: { name: 'Notes', value: [['C', 'D'], ['E', 'F']] },
   Songs: { name: 'Songs', table: { fields: [{ name: 'title', type: 'text' }, { name: 'length', type: 'number' }] },
@@ -58,7 +58,7 @@ const VARS = {
 
 // What each block's app needs. objs and vars by name; hint: what to do; watch: a formula the Show line keeps showing;
 // events: the app's events (default below); use: the item the app runs (default: the example); tryText: the button.
-const happened = (what) => [{ type: 'addTo', var: 'Count', value: '1' }, text('Show', `"${what} {Count} time(s)"`)];
+const happened = (what) => [{ type: 'addTo', var: 'count', value: '1' }, text('Show', `"${what} {count} time(s)"`)];
 const check = () => [E('k1', [{ type: 'everyTick' }], [], [E('k2', [CHECK], [text('Show', '"It\'s true"')]), ELSE('k3', [text('Show', '"It\'s false"')])])];
 const CHECK = Symbol('check'); // replaced by the block itself
 const loop = (each) => [E('l1', [click('TryIt')], [text('Show', '""')], [E('l2', [CHECK], [text('Show', each)])])];
@@ -82,7 +82,7 @@ const RECIPES = {
   onTabChanged: { objs: ['Pages'], hint: 'Run it and click a different tab.', events: [E('t1', [CHECK], [text('Show', '"Tab: {Pages.value}"')])] },
   onSubmitted: { objs: ['Name'], hint: 'Run it, type a name and press Enter.', events: [E('t1', [CHECK], [text('Show', '"Hello {Name.text}!"')])] },
   onDrawn: { objs: ['Pad'], hint: 'Run it and draw a line.' },
-  onPhotoTaken: { objs: ['Cam'], hint: 'Run it and take a photo (your browser asks to use the camera).' },
+  onPhotoTaken: { objs: ['Camera'], hint: 'Run it and take a photo (your browser asks to use the camera).' },
   onRecorded: { objs: ['Mic'], hint: 'Run it, record a few words and stop (your browser asks to use the microphone).' },
   onEmbedSends: null,
   onMidiNote: null,
@@ -98,9 +98,9 @@ const RECIPES = {
   onItemClicked: { objs: ['Results'], vars: ['Journal'], hint: 'Run it and click an item.',
     events: [E('t1', [CHECK], [text('Show', '"You clicked {Results.clickedItem} (position {Results.clickedIndex})"')])] },
   everyTick: { hint: 'Run it: every tick is many times a second.', events: [E('t1', [CHECK], happened('Ticks so far:'))] },
-  triggerOnce: { vars: ['Minutes', 'Goal'], tryText: '+10 minutes', hint: 'Run it and press +10 until Minutes reaches Goal: it cheers once, not every tick.',
-    watch: '"Minutes: {Minutes} of {Goal}. Cheers: {Count}"',
-    events: [E('t1', [click('TryIt')], [{ type: 'addTo', var: 'Minutes', value: '10' }]), E('t2', [{ type: 'compareVar', var: 'Minutes', op: '≥', value: 'Goal' }, CHECK], [{ type: 'addTo', var: 'Count', value: '1' }])] },
+  triggerOnce: { vars: ['minutes', 'goal'], tryText: '+10 minutes', hint: 'Run it and press +10 until minutes reaches goal: it cheers once, not every tick.',
+    watch: '"Minutes: {minutes} of {goal}. Cheers: {count}"',
+    events: [E('t1', [click('TryIt')], [{ type: 'addTo', var: 'minutes', value: '10' }]), E('t2', [{ type: 'compareVar', var: 'minutes', op: '≥', value: 'goal' }, CHECK], [{ type: 'addTo', var: 'count', value: '1' }])] },
   // ---- loops: run them from Try it ----
   forEachRow: { vars: ['Songs'], hint: 'Run it and press Try it: once for each row.', events: loop('"{Show.text} {row.title} ·"') },
   forEach: { vars: ['Journal'], hint: 'Run it and press Try it: once for each item.', events: loop('"{Show.text} {item} ·"') },
@@ -108,27 +108,27 @@ const RECIPES = {
   // ---- checks: true or false, all the time ----
   listHas: { objs: ['Results'], vars: ['Journal'], use: (i) => ({ ...i, value: '"Read a book"' }), tryText: 'Remove "Read a book"', hint: 'Run it, then remove the item.',
     extra: [E('x1', [click('TryIt')], [{ type: 'listRemoveValue', list: 'Journal', value: '"Read a book"' }])] },
-  compareVar: { vars: ['Minutes', 'Goal'], tryText: '+10 minutes', hint: 'Run it and press +10 until it changes.', watch: '"Minutes: {Minutes}"',
-    extra: [E('x1', [click('TryIt')], [{ type: 'addTo', var: 'Minutes', value: '10' }])] },
+  compareVar: { vars: ['minutes', 'goal'], tryText: '+10 minutes', hint: 'Run it and press +10 until it changes.', watch: '"Minutes: {minutes}"',
+    extra: [E('x1', [click('TryIt')], [{ type: 'addTo', var: 'minutes', value: '10' }])] },
   compareText: { objs: ['Name'], use: (i) => ({ ...i, target: 'Name' }), hint: 'Run it, then clear the box.' },
   compareInst: { objs: ['Chore'], hint: 'Run it and click the chore: it switches done between 0 and 1.', watch: '"done: {Chore.done}"',
     extra: [E('x1', [click('Chore')], [{ type: 'setInst', target: 'Chore', var: 'done', value: '1 - Chore.done' }])] },
   isOn: { objs: ['BedJob'], hint: 'Run it and switch it.' },
   isPlaying: { objs: ['Cheer'], hint: 'Run it and play the sound.' },
-  compareValues: { vars: ['Total'], tryText: 'Add 1 to Total', hint: 'Run it and add 1 until it changes.', watch: '"Total: {Total}"',
-    extra: [E('x1', [click('TryIt')], [{ type: 'addTo', var: 'Total', value: '1' }])] },
+  compareValues: { vars: ['total'], tryText: 'Add 1 to total', hint: 'Run it and add 1 until it changes.', watch: '"Total: {total}"',
+    extra: [E('x1', [click('TryIt')], [{ type: 'addTo', var: 'total', value: '1' }])] },
   // ---- actions: Try it runs the block ----
-  setText: { objs: ['Name', 'Msg'], hint: 'Run it, type a name and press Try it.' },
-  setImage: { objs: ['Pic'] },
-  setImageFrom: { objs: ['Pad', 'Pic'], hint: 'Run it, draw something, then press Try it.', place: { Pic: [145, 400, 100, 100] } },
+  setText: { objs: ['Name', 'Message'], hint: 'Run it, type a name and press Try it.' },
+  setImage: { objs: ['CardPicture'] },
+  setImageFrom: { objs: ['Pad', 'CardPicture'], hint: 'Run it, draw something, then press Try it.', place: { CardPicture: [145, 400, 100, 100] } },
   clearDrawing: { objs: ['Pad'], hint: 'Run it, draw, then press Try it.' },
   undoDrawing: { objs: ['Pad'], hint: 'Run it, draw a few lines, then press Try it.' },
   setColour: { objs: ['Card'] },
   setBackground: { use: (i) => ({ ...i, value: '"gold"' }) },
   setPenColour: { objs: ['Pad'], hint: 'Run it, press Try it, then draw.' },
   setPenSize: { objs: ['Pad'], hint: 'Run it, press Try it, then draw.' },
-  setDrawingBackground: { objs: ['Cam', 'Pad'], hint: 'Run it, take a photo, then press Try it.', place: { Cam: [24, 140, 160, 160], Pad: [206, 140, 160, 160] } },
-  takePhoto: { objs: ['Cam'], hint: 'Run it and press Try it (your browser asks to use the camera).' },
+  setDrawingBackground: { objs: ['Camera', 'Pad'], hint: 'Run it, take a photo, then press Try it.', place: { Camera: [24, 140, 160, 160], Pad: [206, 140, 160, 160] } },
+  takePhoto: { objs: ['Camera'], hint: 'Run it and press Try it (your browser asks to use the camera).' },
   playSound: { objs: ['Cheer'] },
   stopSound: { objs: ['Cheer'], hint: 'Run it, play the music, then press Try it.', sound: 'calm' },
   playNote: { hint: 'Run it and press Try it to hear middle C (note 60).' },
@@ -138,7 +138,7 @@ const RECIPES = {
   playInstrument: { hint: 'Run it and press Try it twice. Listen for the piano once it has loaded.' },
   playMidiDrum: { hint: 'Run it and press Try it to hear a kick drum.' },
   setSound: { objs: ['Cheer'], hint: 'Run it, press Try it, then play the sound.', sound: 'chime' },
-  setSoundNamed: { objs: ['Cheer'], vars: ['Choice'], hint: 'Run it, press Try it, then play the sound. Choice holds "win".', sound: 'chime', use: (i) => ({ ...i, name: 'Sounds[Choice]' }) },
+  setSoundNamed: { objs: ['Cheer'], vars: ['choice'], hint: 'Run it, press Try it, then play the sound. choice holds "win".', sound: 'chime', use: (i) => ({ ...i, name: 'Sounds[choice]' }) },
   setVideo: null,
   sendToEmbed: null,
   openLink: { use: (i) => ({ ...i, link: '"https://tutorials.learningwaypoints.com/"' }), hint: 'Run it and press Try it: the page opens in a new tab.' },
@@ -159,22 +159,22 @@ const RECIPES = {
   setGridRows: { objs: ['NoteGrid'], vars: ['Notes'], hint: 'Run it and press Try it to change the Grid’s labels.' },
   setChoice: { objs: ['Mood'], watch: '"Mood: {Mood.value}"' },
   setTab: { objs: ['Pages'], watch: '"Tab: {Pages.value}"' },
-  setVisible: { objs: ['Pic'] },
+  setVisible: { objs: ['CardPicture'] },
   createCopy: { objs: ['Chore'], hint: 'Run it and press Try it to spawn a new copy of Chore.' },
   createCopyWithContents: { objs: ['CardPanel', 'PanelTitle'], hint: 'Run it and press Try it to copy the panel and its label.' },
   destroy: { objs: ['Chore'], hint: 'Run it and press Try it to remove Chore from the screen.' },
   setInst: { objs: ['Chore'], watch: '"done: {Chore.done}"' },
   addToInst: { objs: ['Chore'], watch: '"done: {Chore.done}"' },
-  setVar: { vars: ['Dark'], watch: '"Dark: {Dark}"' },
-  addTo: { vars: ['Minutes'], watch: '"Minutes: {Minutes}"' },
-  subtractFrom: { vars: ['Minutes'], watch: '"Minutes: {Minutes}"', start: { Minutes: 10 } },
+  setVar: { vars: ['dark'], watch: '"Dark: {dark}"' },
+  addTo: { vars: ['minutes'], watch: '"Minutes: {minutes}"' },
+  subtractFrom: { vars: ['minutes'], watch: '"Minutes: {minutes}"', start: { minutes: 10 } },
   listAdd: { objs: ['Results'], vars: ['Journal'], use: (i) => ({ ...i, value: '"Swam 10 laps"' }) },
   listRemoveAt: { objs: ['Results'], vars: ['Journal'], hint: 'Run it and press Try it. Keep pressing: what happens when there is no item 2?' },
   listRemoveValue: { objs: ['Results'], vars: ['Journal'], use: (i) => ({ ...i, value: '"Read a book"' }) },
   listSet: { objs: ['Results'], vars: ['Journal'], use: (i) => ({ ...i, value: '"Went for a run"' }) },
   listSet2D: { objs: ['Results'], vars: ['Journal'], start: { Journal: [[0, 0], [0, 0]] }, use: (i) => ({ ...i, row: '0', col: '1', value: '1' }) },
-  resetVars: { vars: ['Minutes'], tryText: 'Reset', hint: 'Run it and wait: Minutes goes up each second. Reset puts it back to 0.', watch: '"Minutes: {Minutes}"',
-    events: [E('a1', [click('TryIt')], [CHECK]), E('a2', [{ type: 'onEvery', seconds: '1' }], [{ type: 'addTo', var: 'Minutes', value: '1' }])] },
+  resetVars: { vars: ['minutes'], tryText: 'Reset', hint: 'Run it and wait: minutes goes up each second. Reset puts it back to 0.', watch: '"Minutes: {minutes}"',
+    events: [E('a1', [click('TryIt')], [CHECK]), E('a2', [{ type: 'onEvery', seconds: '1' }], [{ type: 'addTo', var: 'minutes', value: '1' }])] },
   listSort: { objs: ['Results'], vars: ['Journal'] },
   listShuffle: { objs: ['Results'], vars: ['Journal'] },
   listClear: { objs: ['Results'], vars: ['Journal'] },
@@ -188,8 +188,8 @@ const RECIPES = {
   filterView: { objs: ['SongTable'], vars: ['Songs'], use: (i) => ({ ...i, target: 'SongTable', field: '"title"', op: 'contains', value: '"sun"' }), hint: 'Run it and press Try it to filter SongTable without changing Songs.' },
   tableShuffle: { objs: ['SongTable'], vars: ['Songs'] },
   tableSort: { objs: ['SongTable'], vars: ['Songs'] },
-  callFunction: { objs: ['Name', 'Results'], vars: ['Journal', 'Count'], hint: 'Run it, type something and press Try it.', fn: true, place: { Results: [24, 270, 342, 220] } },
-  setReturn: { vars: ['Total'], hint: 'Run it and press Try it: Double gives back Total * 2.', fn: true },
+  callFunction: { objs: ['Name', 'Results'], vars: ['Journal', 'count'], hint: 'Run it, type something and press Try it.', fn: true, place: { Results: [24, 270, 342, 220] } },
+  setReturn: { vars: ['total'], hint: 'Run it and press Try it: Double gives back total * 2.', fn: true },
   goToScreen: { hint: 'Run it and press Try it.', screens: true },
   onConfirmed: { hint: 'Run it, press Try it, then click OK.', events: [E('a1', [click('TryIt')], [{ type: 'askConfirm', tag: '"clear"', message: '"Clear all?"' }]), E('t1', [CHECK], happened('Confirmed'))] },
   onBackupRestored: null,
@@ -230,7 +230,7 @@ export function tryApp(kind, example) {
       const o = WORLD[n]();
       if (n === 'TryIt' && r.tryText) o.instances[0].text = r.tryText;
       if (n === 'Cheer' && r.sound) o.instances[0].sound = r.sound;
-      if (n === 'Pic' && item.type === 'setVisible') o.instances[0].visible = item.visible !== 'show';
+      if (n === 'CardPicture' && item.type === 'setVisible') o.instances[0].visible = item.visible !== 'show';
       if (n === 'BedJob' && item.type === 'setOn') o.instances[0].on = item.state !== 'on';
       if (n === 'Card' && r.draggable !== undefined) o.behaviours = [{ ...newBehaviour('draggable'), dropOn: r.draggable }];
       if (r.has?.[n]) o.behaviours = r.has[n].map(([id, set]) => ({ ...newBehaviour(id), ...set }));
@@ -238,7 +238,7 @@ export function tryApp(kind, example) {
       return o;
     }),
   ];
-  const varNames = new Set([...(r.vars || []), ...(JSON.stringify(events).includes('"Count"') ? ['Count'] : [])]);
+  const varNames = new Set([...(r.vars || []), ...(JSON.stringify(events).includes('"count"') ? ['count'] : [])]);
   const variables = [...varNames].map((n) => {
     const v = structuredClone(VARS[n]);
     if (r.start?.[n] !== undefined) v.value = r.start[n];
@@ -272,20 +272,20 @@ export function tryApp(kind, example) {
 // Else and Else if aren't blocks (an event's Else button adds them), so they aren't in the catalog; the guide shows
 // them as entries of their own in Make decisions, with these Try it apps: press +10 and watch which event runs.
 // type 'else': two ways (Goal reached / Keep going); 'elseIf': three (Goal reached / Nearly there / Keep going).
-export const ONCE_CHECK = { type: 'compareVar', var: 'Minutes', op: '≥', value: 'Goal' }; // the check Trigger once's example goes with
-export const ELSE_CHECK = { type: 'compareVar', var: 'Minutes', op: '≥', value: '20' }; // the Else if example's own check
+export const ONCE_CHECK = { type: 'compareVar', var: 'minutes', op: '≥', value: 'goal' }; // the check Trigger once's example goes with
+export const ELSE_CHECK = { type: 'compareVar', var: 'minutes', op: '≥', value: '20' }; // the Else if example's own check
 export function tryElse(type) {
-  const goal = { type: 'compareVar', var: 'Minutes', op: '≥', value: '30' };
-  const chain = [E('c1', [goal], [text('Msg', '"Goal reached!"')])];
-  if (type === 'elseIf') chain.push(E('c2', [ELSE_CHECK], [text('Msg', '"Nearly there"')], [], { else: true }));
-  chain.push(ELSE('c3', [text('Msg', '"Keep going"')]));
-  const line = type === 'elseIf' ? 'Else if Minutes >= 20' : 'Else';
-  const hint = type === 'elseIf' ? 'Run it and press +10 again and again: only one of the three messages shows each time.' : 'Run it and press +10 again and again: Else runs until Minutes reaches 30.';
+  const goal = { type: 'compareVar', var: 'minutes', op: '≥', value: '30' };
+  const chain = [E('c1', [goal], [text('Message', '"Goal reached!"')])];
+  if (type === 'elseIf') chain.push(E('c2', [ELSE_CHECK], [text('Message', '"Nearly there"')], [], { else: true }));
+  chain.push(ELSE('c3', [text('Message', '"Keep going"')]));
+  const line = type === 'elseIf' ? 'Else if minutes >= 20' : 'Else';
+  const hint = type === 'elseIf' ? 'Run it and press +10 again and again: only one of the three messages shows each time.' : 'Run it and press +10 again and again: Else runs until minutes reaches 30.';
   const objects = [O('Title', 'text', I('o_title', 24, 20, 342, 44, line)), O('Hint', 'text', I('o_hint', 24, 72, 342, 56, hint)),
-    O('Msg', 'text', I('o_msg', 24, 150, 342, 40, '')), WORLD.Show(), WORLD.TryIt()];
+    O('Message', 'text', I('o_msg', 24, 150, 342, 40, '')), WORLD.Show(), WORLD.TryIt()];
   objects.at(-1).instances[0].text = '+10 minutes';
-  const events = [E('a1', [click('TryIt')], [{ type: 'addTo', var: 'Minutes', value: '10' }, text('Show', '"Minutes: {Minutes}"')], chain)];
-  return { version: 2, name: `Try it: ${line}`, device: 'phone', features: { level: 4 }, variables: [{ name: 'Minutes', value: 0 }], screens: [{ id: 's1', name: 'Home', objects, events }] };
+  const events = [E('a1', [click('TryIt')], [{ type: 'addTo', var: 'minutes', value: '10' }, text('Show', '"Minutes: {minutes}"')], chain)];
+  return { version: 2, name: `Try it: ${line}`, device: 'phone', features: { level: 4 }, variables: [{ name: 'minutes', value: 0 }], screens: [{ id: 's1', name: 'Home', objects, events }] };
 }
 
 // Sub-events and Always aren't blocks either (↳ adds a sub-event; an event with no conditions is "(always)"), so the
@@ -293,7 +293,7 @@ export function tryElse(type) {
 // 'sub': a sub-event only runs when the event it's inside runs (so it cheers once per press, not every tick);
 // 'always': an event with no conditions runs every tick (so the line stays up to date);
 // 'after': After in a sub-event counts from the click, and only what's under it waits.
-export const SUB_CHECK = { type: 'compareVar', var: 'Minutes', op: '≥', value: '30' };
+export const SUB_CHECK = { type: 'compareVar', var: 'minutes', op: '≥', value: '30' };
 export const AFTER_CHECK = { type: 'onAfter', seconds: '2' };
 export function tryNest(type) {
   if (type === 'after') {
@@ -304,17 +304,17 @@ export function tryNest(type) {
     const events = [E('a1', [click('TryIt')], [text('Card', '"Paris"')], [E('a2', [AFTER_CHECK], [text('Card', '"?"')])])];
     return { version: 2, name: 'Try it: ### After 2 seconds', device: 'phone', features: { level: 4 }, variables: [], screens: [{ id: 's1', name: 'Home', objects, events }] };
   }
-  const line = type === 'sub' ? '### Minutes >= 30' : '## Always';
+  const line = type === 'sub' ? '### minutes >= 30' : '## Always';
   const hint = type === 'sub'
     ? 'Run it and press +10 again and again. After 30 the sub-event cheers once each press: it only runs when the button event runs.'
     : 'Run it and press +10: the Always event keeps the line up to date, every tick.';
   const objects = [O('Title', 'text', I('o_title', 24, 20, 342, 44, line)), O('Hint', 'text', I('o_hint', 24, 72, 342, 72, hint)),
-    O('Msg', 'text', I('o_msg', 24, 160, 342, 40, '')), WORLD.Show(), WORLD.TryIt()];
+    O('Message', 'text', I('o_msg', 24, 160, 342, 40, '')), WORLD.Show(), WORLD.TryIt()];
   objects.at(-1).instances[0].text = '+10 minutes';
   const events = type === 'sub'
-    ? [E('a1', [click('TryIt')], [{ type: 'addTo', var: 'Minutes', value: '10' }, text('Show', '"Minutes: {Minutes}"')],
-      [E('a2', [SUB_CHECK], [{ type: 'addTo', var: 'Count', value: '1' }, text('Msg', '"Cheered {Count} time(s)"')])])]
-    : [E('a1', [click('TryIt')], [{ type: 'addTo', var: 'Minutes', value: '10' }]), E('a2', [], [text('Show', '"Minutes: {Minutes}"')])];
-  const variables = [{ name: 'Minutes', value: 0 }, ...(type === 'sub' ? [{ name: 'Count', value: 0 }] : [])];
+    ? [E('a1', [click('TryIt')], [{ type: 'addTo', var: 'minutes', value: '10' }, text('Show', '"Minutes: {minutes}"')],
+      [E('a2', [SUB_CHECK], [{ type: 'addTo', var: 'count', value: '1' }, text('Message', '"Cheered {count} time(s)"')])])]
+    : [E('a1', [click('TryIt')], [{ type: 'addTo', var: 'minutes', value: '10' }]), E('a2', [], [text('Show', '"Minutes: {minutes}"')])];
+  const variables = [{ name: 'minutes', value: 0 }, ...(type === 'sub' ? [{ name: 'count', value: 0 }] : [])];
   return { version: 2, name: `Try it: ${line}`, device: 'phone', features: { level: 4 }, variables, screens: [{ id: 's1', name: 'Home', objects, events }] };
 }

@@ -9,9 +9,9 @@
 //          more # goes inside it. Each line is matched against the catalog's own `text` templates (the printer's),
 //          so the two can't drift apart. Values are kept exactly as typed; the formula checker only looks for slips.
 //
-// When two blocks print the same line, the name's kind decides, then the more specific block: `Minutes >= Goal` is
-// the variable check, not Compare; `Msg.text == ""` is the object check (it picks copies); a plain
-// `Pic.picture = Pictures.heart` is the picture block, any other value "the one in".
+// When two blocks print the same line, the name's kind decides, then the more specific block: `minutes >= goal` is
+// the variable check, not Compare; `Message.text == ""` is the object check (it picks copies); a plain
+// `CardPicture.picture = Pictures.heart` is the picture block, any other value "the one in".
 //
 // readEventText(text) → { project, errors, notes, uploads }
 //   errors  [{ line, text, message }]          a line that can't be read: Paste won't make the app (decided 14 Dec 2026)

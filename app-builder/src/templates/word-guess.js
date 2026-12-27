@@ -9,7 +9,7 @@ export default {
 - event text: 3
 - size: phone
 - theme: dark
-- variable Secret = "APPLE"
+- variable secret = "APPLE"
 - variable attempt = 0
 - variable gameOver = 0
 - variable guess = ""
@@ -20,12 +20,12 @@ export default {
 
 # Function StartRound()
 - Destroy Cell
-- Secret = upper(Words[random(count(Words))])
-- SecretLetters = split(Secret, "")
+- secret = upper(Words[random(count(Words))])
+- SecretLetters = split(secret, "")
 - attempt = 0
 - gameOver = 0
 - GuessInput.text = ""
-- MsgText.text = "Type a 5-letter word and press Guess."
+- MessageText.text = "Type a 5-letter word and press Guess."
 ### Repeat 30 times
 - Create Cell at 50 + (index % 5) * 60, 106 + floor(index / 5) * 60
 - Cell.row = floor(index / 5)
@@ -52,44 +52,44 @@ export default {
 ### Always
 - attempt += 1
 - GuessInput.text = ""
-#### guess == Secret
+#### guess == secret
 - gameOver = 1
 - wins += 1
 - WinsText.text = "Wins: {wins}"
-- MsgText.text = "Nice! You got {Secret} in {attempt}."
-- Sfx.sound = Sounds.win
-- Play Sfx
+- MessageText.text = "Nice! You got {secret} in {attempt}."
+- EffectSound.sound = Sounds.win
+- Play EffectSound
 #### Else if attempt >= 6
 - gameOver = 1
-- MsgText.text = "Out of tries! The word was {Secret}."
-- Sfx.sound = Sounds.oops
-- Play Sfx
+- MessageText.text = "Out of tries! The word was {secret}."
+- EffectSound.sound = Sounds.oops
+- Play EffectSound
 #### Else
-- MsgText.text = "{6 - attempt} tries left"
+- MessageText.text = "{6 - attempt} tries left"
 ### Else
-- MsgText.text = "Enter exactly 5 letters."
+- MessageText.text = "Enter exactly 5 letters."
 
 # Screen Play
 - Title: text "Word Guess"; x: 24; y: 18; width: 200; height: 34; colour: "#f8fafc"
 - WinsText: text "Wins: 0"; x: 240; y: 22; width: 126; height: 28; colour: "#3ddc97"
-- NewBtn: button "New word"; x: 24; y: 58; width: 130; height: 36; colour: "#3b82f6"
-- MsgText: text "Type a 5-letter word and press Guess."; x: 24; y: 472; width: 342; height: 40; colour: "#ffd43b"
+- NewButton: button "New word"; x: 24; y: 58; width: 130; height: 36; colour: "#3b82f6"
+- MessageText: text "Type a 5-letter word and press Guess."; x: 24; y: 472; width: 342; height: 40; colour: "#ffd43b"
 - GuessInput: text input ""; x: 24; y: 522; width: 214; height: 46
-- GuessBtn: button "Guess"; x: 248; y: 522; width: 118; height: 46; colour: "#2fa36b"
+- GuessButton: button "Guess"; x: 248; y: 522; width: 118; height: 46; colour: "#2fa36b"
 - Cell: box; x: 50; y: 106; width: 52; height: 52; hidden: yes; colour: "#1e293b"
   - variable row = 0
   - variable col = 0
 - TipText: text "Edit the Words list in the sidebar for your own vocabulary!"; x: 24; y: 584; width: 342; height: 46; colour: "#94a3b8"
-- Sfx: sound; x: 24; y: 640; width: 140; height: 40; hidden: yes; sound: Sounds.win; player: no
+- EffectSound: sound; x: 24; y: 640; width: 140; height: 40; hidden: yes; sound: Sounds.win; player: no
 
 ## Screen starts
 - WinsText.text = "Wins: {wins}"
 - StartRound()
 
-## NewBtn clicked
+## NewButton clicked
 - StartRound()
 
-## GuessBtn clicked
+## GuessButton clicked
 - SubmitGuess()
 
 ## GuessInput submitted

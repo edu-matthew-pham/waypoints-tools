@@ -74,7 +74,7 @@ On locked lesson links and below Level 4, Share is the plain link dialog, with t
 **For AI tools that can run code** (Claude Code, Codex, a chat with a code sandbox): `checker.mjs` (built beside
 `index.html`, Node 20+, no install) checks event text and runs it headless:
 
-    node checker.mjs app.md --click AddBtn --type Name=Sam --advance 1000 --json
+    node checker.mjs app.md --click AddButton --type Name=Sam --advance 1000 --json
 
 It also looks at the layout and uses the app by itself, as the AI window's **Read it** does (`src/core/layout.js`, `src/core/try-app.js`):
 what it finds is in `problems`, and makes it a FAIL. The options add steps of your own.
@@ -134,7 +134,7 @@ From the lesson it takes each build step (a `## Step` whose step block has `try:
 - **Try it ticks** from the clip's `expect:` lines on the running app (preview or Run tab): once the step is built, the
   ring points at what to click in the app, and the tick comes when the app shows the clip's value or the object changes
   from how it was designed (students type their own numbers, not the clip's);
-- **watching variables:** then, if the step's text names a variable in bold or italics (*Minutes*), the ring points at
+- **watching variables:** then, if the step's text names a variable in bold or italics (*minutes*), the ring points at
   its live value on the left (or at the Events tab, since values show only while the app runs);
 - **Try the finished app:** an App Builder step before the build starts, with its own starter, becomes step 1 with an
   "Open the finished app" button: it runs in a player over the editor, so the student's own app is never swapped.
@@ -340,16 +340,16 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 # Screen Home
 
 - Total: text "Total: 0 min"; x: 24; y: 112; width: 342; height: 32
-- AddBtn: button "+10 minutes"; x: 24; y: 216; width: 342; height: 48
+- AddButton: button "+10 minutes"; x: 24; y: 216; width: 342; height: 48
 - Star: image; x: 24; y: 280; width: 64; height: 64; picture: Pictures.star
 
-## AddBtn clicked
+## AddButton clicked
 - minutes += 10
 ### minutes >= goal
-- Msg.text = "Goal reached!"
+- Message.text = "Goal reached!"
 - Show Star
 ### Else
-- Msg.text = "{goal - minutes} minutes to go"
+- Message.text = "{goal - minutes} minutes to go"
 ```
 
 - **Sections** (`#`): `App <name>`, then `All screens` (if it has events), each `Function Name(params)`, each `Screen Name`.
@@ -382,7 +382,7 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
   (`itemText`), keep the English. Values (formulas) are written as typed, `"text with {values}"` included.
 - **What lines take from code** (transfers to JavaScript, Python and Construct): `=`, `+=`, `-=` to change a value;
   `==`, `!=`, `<`, `>`, `<=`, `>=` to compare (the blocks' `=`, `≠`, `≤`, `≥` are printed this way);
-  `Object.property` (`Msg.text`, `Card.width`, `Chore.done`, `Screen.background`); `[n]` for positions, from 0
+  `Object.property` (`Message.text`, `Card.width`, `Chore.done`, `Screen.background`); `[n]` for positions, from 0
   (`Journal[2]`, `Songs[2].title`); lowercase `true` / `false`; `Name(arg = value)` to call a function, `Return value`.
   Everything else is short words. Triggers have no comparison (`SaveButton clicked`, `Cheer finished`,
   `Key Space pressed`); checks always have one (`BedJob.on == true`, `Cheer.playing == true`).
@@ -394,31 +394,31 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 |---|---|
 | On start of screen / SaveButton is clicked / Name text changes | `Screen starts` / `SaveButton clicked` / `Name.text changed` |
 | Pad is pressed, released, drawn on / BedJob is switched / Volume is moved | `Pad pressed`, `released`, `drawn` / `BedJob switched` / `Volume moved` |
-| Enter is pressed in Name / A photo is taken with Cam / Mic finishes a recording | `Name submitted` / `Cam.photo taken` / `Mic.recording finished` |
+| Enter is pressed in Name / A photo is taken with Camera / Mic finishes a recording | `Name submitted` / `Camera.photo taken` / `Mic.recording finished` |
 | Sim sends period / Cheer finishes playing / An item in Results is clicked | `Sim sends param period` / `Cheer finished` / `Results.item clicked` |
 | Key Space is pressed, released, held down | `Key Space pressed`, `released`, `held` |
 | Every 2 seconds / After 2 seconds (`### After 2 seconds` in a sub-event counts from the event above) / Every tick / Trigger once while true | `Every 2 seconds` / `After 2 seconds` / `Every tick` / `Once while score >= 10` (the condition goes in front of the checks it changes) |
 | For each row in table Songs / item in list Journal / Repeat 3 times | `For each row in Songs` / `For each item in Journal` / `Repeat 3 times` |
 | List Journal contains "x" / Compare 5 > Total | `Journal contains "x"` / `5 > Total` |
-| Variable Minutes ≥ Goal / Msg text = "" / Chore: done = 1 | `Minutes >= Goal` / `Msg.text == ""` / `Chore.done == 1` |
+| Variable minutes ≥ goal / Message text = "" / Chore: done = 1 | `minutes >= goal` / `Message.text == ""` / `Chore.done == 1` |
 | BedJob is on / Cheer is playing | `BedJob.on == true` / `Cheer.playing == true` |
-| Set variable Dark to true / Add 10 to, Subtract 1 from variable Minutes | `Dark = true` / `Minutes += 10`, `Minutes -= 1` |
-| Set Msg text / Chore done / Card width, height, x, y position / Card colour / Volume value | `Msg.text = "Hi"` / `Chore.done = 1` (`+= 1`) / `Card.width = 50` / `Card.colour = "red"` / `Volume.value = 50` |
+| Set variable dark to true / Add 10 to, Subtract 1 from variable minutes | `dark = true` / `minutes += 10`, `minutes -= 1` |
+| Set Message text / Chore done / Card width, height, x, y position / Card colour / Volume value | `Message.text = "Hi"` / `Chore.done = 1` (`+= 1`) / `Card.width = 50` / `Card.colour = "red"` / `Volume.value = 50` |
 | A check turned round (its **not** tick) | `not Used contains Word`, `not Score == 0` (one check each; no brackets) |
-| Enable / Disable SubmitBtn | `SubmitBtn.enabled = true`, `false` |
+| Enable / Disable SubmitButton | `SubmitButton.enabled = true`, `false` |
 | Reset variables / Shuffle list or table Questions | `Reset variables` / `Shuffle Questions` |
 | Sort list Scores | `Sort Scores` (`: order = "down"`) |
 | Set screen background / Turn BedJob on, off | `Screen.background = "white"` / `BedJob.on = true`, `false` |
-| Set Pic picture to heart / to the one in Pad.picture | `Pic.picture = Pictures.heart` / `Pic.picture = Pad.picture` |
+| Set CardPicture picture to heart / to the one in Pad.picture | `CardPicture.picture = Pictures.heart` / `CardPicture.picture = Pad.picture` |
 | Set Cheer sound to win / to the one named Choice / Set Clip video | `Cheer.sound = Sounds.win` / `Cheer.sound = Sounds[Choice]` / `Clip.link = "https://…"` |
-| Set Pad pen colour, pen size, background | `Pad.penColour = "red"`, `Pad.penSize = 6`, `Pad.background = Cam.picture` |
-| Show / Hide Pic, Play / Stop Cheer, Clear / Undo the last line on Pad, Take a photo with Cam | `Show Pic`, `Hide Pic`, `Play Cheer`, `Stop Cheer`, `Clear Pad`, `Undo Pad`, `Take photo with Cam` |
+| Set Pad pen colour, pen size, background | `Pad.penColour = "red"`, `Pad.penSize = 6`, `Pad.background = Camera.picture` |
+| Show / Hide CardPicture, Play / Stop Cheer, Clear / Undo the last line on Pad, Take a photo with Camera | `Show CardPicture`, `Hide CardPicture`, `Play Cheer`, `Stop Cheer`, `Clear Pad`, `Undo Pad`, `Take photo with Camera` |
 | Send period = 2 to Sim / Open link … in a new tab / Go to screen Home | `Send to Sim: param period = 2` / `Open "https://…"` / `Go to Home` |
 | Add "x" to the end of list Journal / Remove item 2, Remove "x" / Set item 2 / Clear list | `Add "x" to Journal` / `Remove Journal[2]`, `Remove "x" from Journal` / `Journal[2] = "x"` / `Clear Journal` |
 | Add a row to table Songs: … / Set title of row 2 / Remove row 2 / Clear / Sort | `Add row to Songs: title = "x", length = 3` / `Songs[2].title = "x"` / `Remove Songs[2]` / `Clear Songs` / `Sort Songs by length` (`: order = "down"`) |
 | Call SaveEntry with text = Name.text / Set return value to Total * 2 | `SaveEntry(text = Name.text)` / `Return Total * 2` |
 
-For the parser (built in 2.4.0, below): `Pic.picture = Pictures.heart` (a plain `Pictures.<name>`) reads as the picture block, and any
+For the parser (built in 2.4.0, below): `CardPicture.picture = Pictures.heart` (a plain `Pictures.<name>`) reads as the picture block, and any
 other value as "the one in"; the same for sounds. `Clear`, `Remove … [n]` and `Add … to` are told apart by the name
 (drawing, list or table). Old forms (the English lines of 2.0.0, the lines before version 3 in each entry's `was`, `=` to compare, `item()`, `ClickedItem`, `LoopItem`)
 are read for one transition period with an amber note and a one-click fix.
@@ -432,16 +432,16 @@ are read for one transition period with an amber note and a one-click fix.
   latest event at each level is kept), and each line is matched against the catalog's own `text` templates, so the
   printer and the parser can't drift apart. Values are kept exactly as typed; the formula checker only looks for slips.
 - **Lines that look the same:** the name's kind decides (`Clear Pad` a drawing, `Clear Journal` a list, `Clear Songs` a
-  table), then the more specific block. `Minutes >= Goal` (one variable on the left) is the variable check and anything
-  else Compare (`count(Journal) > 3`); `Msg.text == ""` is the object check, which picks copies; a plain
-  `Pic.picture = Pictures.heart` is the picture block, any other value "the one in" (the same for sounds). So a Compare
+  table), then the more specific block. `minutes >= goal` (one variable on the left) is the variable check and anything
+  else Compare (`count(Journal) > 3`); `Message.text == ""` is the object check, which picks copies; a plain
+  `CardPicture.picture = Pictures.heart` is the picture block, any other value "the one in" (the same for sounds). So a Compare
   block with one variable on the left comes back as the variable check (agreed 14 Dec: they run the same).
 - **Errors** (a line that can't be read: an unknown name with "did you mean", a heading with too many `#`, Else with
   nothing above it, an unknown kind of object) have the line number. **Paste won't make the app while there are any**
   (Matthew, 14 Dec: fix the text and read it again; red placeholder blocks come with the editable Text view).
 - **Notes** (amber): lines written an older way still read: the 2.0.0 English lines (`Set Total text to "Hi"`), `=` to
-  compare, `≥`, `item(Journal, 0)`, `ClickedItem`, `LoopItem`, `LoopIndex`, wrong capitals (`show Msg`). Each has its
-  fix; **Fix these** rewrites them. Spaces next to signs are optional (`Minutes+=10`).
+  compare, `≥`, `item(Journal, 0)`, `ClickedItem`, `LoopItem`, `LoopIndex`, wrong capitals (`show Message`). Each has its
+  fix; **Fix these** rewrites them. Spaces next to signs are optional (`minutes+=10`).
 - **Forgiving:** no `# App` line (read as "My app"), ```` ``` ```` fences and `---` are skipped; sections can come in any
   order; a missing place puts the object where Add object would.
 - **Uploads** are names only (`- uploaded picture dog`): the files aren't in the text, so they aren't in the new app;
@@ -671,7 +671,7 @@ tab's preview and the Run tab), App Builder now says why, as it happens:
 
 - **A condition that was false** when its event was checked is marked on the sheet for a few seconds (red outline,
   *✗ false*, tooltip "False just now, so this event's actions didn't run").
-- **A note under the app** for a click: *Save was clicked, but "Variable Minutes > 5" was false, so that event's
+- **A note under the app** for a click: *Save was clicked, but "Variable minutes > 5" was false, so that event's
   actions didn't run.*, or *Nothing happens when Help is clicked: no event starts with "Help is clicked".* (buttons
   only: clicking a text or picture with no event is normal).
 - Only for something that happened (a click, a key, typing, a timer, a message): events checked every tick would mark
@@ -918,7 +918,7 @@ are converted on open (`core/count-from-0.js`, project version 2; what can't be 
 tutorials took 2.0.0 together with their converted lessons.
 
 **2.1.0 (13 Dec 2026):** event text in the agreed short, code-shaped form ("events v2": `minutes += 10`,
-`SaveButton clicked`, `Pic.picture = Pictures.heart`); the blocks and the sheet text the lesson checks read are
+`SaveButton clicked`, `CardPicture.picture = Pictures.heart`); the blocks and the sheet text the lesson checks read are
 unchanged. The tutorials stay on 2.0.0 until the next re-vendor.
 
 **2.1.1 (13 Dec 2026):** the top bar no longer sits 1px past the edge at some widths (it moved items into ⋯ More only
@@ -955,6 +955,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.27.0 (27 Dec 2026):** clearer names, made one way. Every template, sample, help example and the AI instructions say what a part is for, then what it is: `SaveButton`, not `SaveBtn`; `minutes`, not `Minutes`, for a variable. The convention is in `event-core/LANGUAGE.md` under *Naming the parts*. It's a habit to teach, not a rule, so saved apps, and names you type, stay as they are. Fixed: renaming an object, a variable or an object's own variable now follows into the value boxes of a **Call** to a function. Before, they kept the old name and the app stopped working.
+
 **2.23.0 (27 Dec 2026):** on the event sheet, what a condition or action is about has a cell of its own, then what happens to it, as in Construct 3 and in Site Builder 0.66.0: `Total | Set text to …`, not `Set Total text to …`. A variable, list, table or function has its name there too, and a block that isn't about one thing has its section (`System | Every 2 seconds`). The cells go one above the other when the column is narrow. The words are in `src/core/block-cells.js`. Event text, saved files, the Add menu, the dialog and the lesson checks don't change.
 
 **2.22.0 (27 Dec 2026):** **Snaps to grid**, a behaviour that works with Draggable and Moves with keys, and says which column and row something is on. See *Behaviours* above. An object with both Draggable and Moves with keys can now be tapped, then moved with the keys. Pale coloured buttons have dark words from the start, and coloured buttons to choose from are readable.
@@ -980,7 +982,7 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 **2.19.0 (26 Dec 2026):** five things events couldn't do, chosen for quizzes and word games.
 - **Shuffle** a list or table, `Shuffle Questions`: a new order with nothing repeated.
 - **Sort** a plain list, `Sort Scores`: numbers by size, or text A to Z. `Sort Scores: order = "down"` is biggest first, as it already was for a table.
-- **Disable** and **Enable** a Button, Text input, Toggle, Slider or Dropdown, or a group of them, `SubmitBtn.enabled = false`. It stays on screen at half strength, and the mouse, touch and keys can't use it. Events can still change it. As with every action, under `## Answers clicked` a group means the one clicked: to turn them all off, call a function that has `Answers.enabled = false`. An object with a variable of its own called `enabled` keeps its meaning.
+- **Disable** and **Enable** a Button, Text input, Toggle, Slider or Dropdown, or a group of them, `SubmitButton.enabled = false`. It stays on screen at half strength, and the mouse, touch and keys can't use it. Events can still change it. As with every action, under `## Answers clicked` a group means the one clicked: to turn them all off, call a function that has `Answers.enabled = false`. An object with a variable of its own called `enabled` keeps its meaning.
 - **not** turns one check round, `### not Used contains Word`: a tick in the condition's dialog. It can't go on a trigger, a loop, **Every tick** or **Trigger once while true**.
 - **Reset variables** puts every variable and list back to its starting value. Tables, remembered values, and objects' own variables stay, so a New game button doesn't wipe a high score.
 
@@ -1140,7 +1142,7 @@ in the link's `#` part; nothing is sent, and My progress saves nothing until the
 uses `progress/link.js`; tests `checkin` and the Finish browser test).
 
 **2.7.8 (21 Dec 2026):** clearer ways on in guided tutorials (Matthew: "not always clear how you go next"). A Watch ring
-(`Watch Minutes here while you use the app`) gets a **Next ›** in its bubble once the value has really changed (its
+(`Watch minutes here while you use the app`) gets a **Next ›** in its bubble once the value has really changed (its
 value, not just what the side shows, so a sorted table counts). Steps with nothing to build, try or play ("Run it and
 write it down", "Share it") have a blue Next and no Watch ring. `tools/progress-audit.mjs --content <tutorials>/content`
 walks every guided step done, clicks around and reports any step where nothing points the way on: 86 of 87 fine; the
@@ -1333,14 +1335,14 @@ Example with Playwright (existing agent-enabled tab):
 ```js
 const project = await page.evaluate(() => AppBuilder.agent.getProject());
 const result = await page.evaluate(() => AppBuilder.agent.test({
-  actions: [{op: 'click', target: 'AddBtn'}]
+  actions: [{op: 'click', target: 'AddButton'}]
 }));
 const proposal = await page.evaluate(({text, revision}) =>
   AppBuilder.agent.apply(text, revision), {text: revisedEventText, revision: project.revision});
 // Wait for the human to approve/reject in the editor, then query getProposalStatus(proposal.proposalId).
 ```
 
-For `test` and `interact`, actions are `{op:'click', target:'AddBtn'}`, `{op:'type', target:'Name', value:'Sam'}`,
+For `test` and `interact`, actions are `{op:'click', target:'AddButton'}`, `{op:'type', target:'Name', value:'Sam'}`,
 `{op:'change', target:'Toggle1', value:true}`, `{op:'submit',target:'Name'}`,
 `{op:'drag',target:'Card',onto:'Bin'}`, `{op:'itemClick',target:'List1',index:0}`, `{op:'gridClick',target:'Grid1',row:0,col:0}`,
 or `{op:'key',key:'ArrowUp',down:true}`. Targets name a single visible, enabled instance; use an instance ID

@@ -73,7 +73,7 @@ function parseLine(forms, text) {
 //   - Type "{minutes}" in MinutesInput
 //   - Click SaveButton
 //   Expect:
-//   - Minutes == {total}
+//   - minutes == {total}
 //   Test data:
 //   | minutes | total | kind     |
 //   | 25      | 25    | normal   |

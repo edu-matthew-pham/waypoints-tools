@@ -17,23 +17,23 @@ export default {
 - Graph: linear graph; x: 24; y: 66; width: 730; height: 600; value: 1; intercept: 2
 - Prompt: text "Predict what happens when the slope is zero or negative. Move the slider to test your prediction."; x: 782; y: 80; width: 390; height: 100
 - Result: text "Slope: 1"; x: 782; y: 200; width: 390; height: 44
-- Flat: button "Set slope to zero"; x: 782; y: 276; width: 350; height: 48
-- Rising: button "Set slope to 2"; x: 782; y: 338; width: 350; height: 48
-- Falling: button "Set slope to -2"; x: 782; y: 400; width: 350; height: 48
+- FlatButton: button "Set slope to zero"; x: 782; y: 276; width: 350; height: 48
+- RisingButton: button "Set slope to 2"; x: 782; y: 338; width: 350; height: 48
+- FallingButton: button "Set slope to -2"; x: 782; y: 400; width: 350; height: 48
 
 ## Graph moved
 - Graph.value = round(Graph.value * 10) / 10
 - Result.text = "Slope: {Graph.value}"
 
-## Flat clicked
+## FlatButton clicked
 - Graph.value = 0
 - Result.text = "Slope: {Graph.value}"
 
-## Rising clicked
+## RisingButton clicked
 - Graph.value = 2
 - Result.text = "Slope: {Graph.value}"
 
-## Falling clicked
+## FallingButton clicked
 - Graph.value = -2
 - Result.text = "Slope: {Graph.value}"
 

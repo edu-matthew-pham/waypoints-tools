@@ -63,28 +63,28 @@ export default {
 - ShowTopic(name = Cards[index].topic)
 - TopicText.text = "{Cards[index].topic}  ·  Card {index + 1} of {count(Cards)}"
 - CardText.text = if(flipped == 1, Cards[index].back, Cards[index].front)
-- FlipBtn.text = if(flipped == 1, "Show question", "Flip card")
+- FlipButton.text = if(flipped == 1, "Show question", "Flip card")
 - Show ActionRow
-- Hide RetryBtn
+- Hide RetryButton
 ## Else if retryMode == 1 and index < count(Missed)
 - done = 0
 - ShowTopic(name = Missed[index].topic)
 - TopicText.text = "Retry missed  ·  {Missed[index].topic}  ·  {count(Missed)} to go"
 - CardText.text = if(flipped == 1, Missed[index].back, Missed[index].front)
-- FlipBtn.text = if(flipped == 1, "Show question", "Flip card")
+- FlipButton.text = if(flipped == 1, "Show question", "Flip card")
 - Show ActionRow
-- Hide RetryBtn
+- Hide RetryButton
 ## Else
 - done = 1
 - TopicText.text = "Session complete"
 - CardText.text = if(count(Missed) > 0, "Round finished! Score: {score}. Choose Retry missed to practise the {count(Missed)} card(s) you marked.", "Every card mastered! Final score: {score}.")
 - Hide ActionRow
 ### count(Missed) > 0
-- Show RetryBtn
+- Show RetryButton
 ### Else
-- Hide RetryBtn
-- Sfx.sound = Sounds.win
-- Play Sfx
+- Hide RetryButton
+- EffectSound.sound = Sounds.win
+- Play EffectSound
 - SendDone()
 
 # Function ShowTopic(name)
@@ -109,14 +109,14 @@ export default {
 - TopicText: text ""; width: 704; height: 28; colour: "#2f6fdd"; in: CardPanel
 - CardText: text ""; width: 704; height: 190; in: CardPanel; fill: yes
 - ActionRow: container; x: 24; y: 396; width: 752; height: 48; layout: "row"; gap: 16; padding: 0; border: no
-- FlipBtn: button "Flip card"; width: 220; height: 48; colour: "#2f6fdd"; in: ActionRow; fill: yes
-- GotItBtn: button "Got it ✓"; width: 240; height: 48; colour: "#2fa36b"; in: ActionRow; fill: yes
-- MissedBtn: button "Review again"; width: 240; height: 48; colour: "#d97706"; in: ActionRow; fill: yes
-- RetryBtn: button "Retry missed"; x: 24; y: 396; width: 360; height: 48; hidden: yes; colour: "#7c3aed"
+- FlipButton: button "Flip card"; width: 220; height: 48; colour: "#2f6fdd"; in: ActionRow; fill: yes
+- GotItButton: button "Got it ✓"; width: 240; height: 48; colour: "#2fa36b"; in: ActionRow; fill: yes
+- MissedButton: button "Review again"; width: 240; height: 48; colour: "#d97706"; in: ActionRow; fill: yes
+- RetryButton: button "Retry missed"; x: 24; y: 396; width: 360; height: 48; hidden: yes; colour: "#7c3aed"
 - FooterRow: container; x: 24; y: 462; width: 752; height: 44; layout: "row"; gap: 16; padding: 0; align: center; border: no
-- RestartBtn: button "Restart deck"; width: 220; height: 42; in: FooterRow
+- RestartButton: button "Restart deck"; width: 220; height: 42; in: FooterRow
 - TipText: text "Say your answer before you flip."; width: 512; height: 36; in: FooterRow; fill: yes
-- Sfx: sound; x: 24; y: 520; width: 260; height: 52; hidden: yes; sound: Sounds.chime; player: no
+- EffectSound: sound; x: 24; y: 520; width: 260; height: 52; hidden: yes; sound: Sounds.chime; player: no
 
 ## Screen starts
 - DealCards()
@@ -125,16 +125,16 @@ export default {
 - topic = WebPage.chooseTopic
 - DealCards()
 
-## FlipBtn clicked
+## FlipButton clicked
 - flipped = if(flipped == 1, 0, 1)
 - ShowCard()
 
 // When retrying, a card you get leaves the Missed pile, and one you don't goes to the back of it
-## GotItBtn clicked
+## GotItButton clicked
 - score += 1
 - streak += 1
-- Sfx.sound = Sounds.chime
-- Play Sfx
+- EffectSound.sound = Sounds.chime
+- Play EffectSound
 ### streak > bestStreak
 - bestStreak = streak
 ### Always
@@ -147,10 +147,10 @@ export default {
 ### Always
 - ShowCard()
 
-## MissedBtn clicked
+## MissedButton clicked
 - streak = 0
-- Sfx.sound = Sounds.oops
-- Play Sfx
+- EffectSound.sound = Sounds.oops
+- Play EffectSound
 ### retryMode == 0
 - Add row to Missed: front = Cards[index].front, back = Cards[index].back, topic = Cards[index].topic
 ### Else
@@ -162,13 +162,13 @@ export default {
 - flipped = 0
 - ShowCard()
 
-## RetryBtn clicked
+## RetryButton clicked
 - retryMode = 1
 - index = 0
 - flipped = 0
 - ShowCard()
 
-## RestartBtn clicked
+## RestartButton clicked
 - DealCards()
 `,
 };

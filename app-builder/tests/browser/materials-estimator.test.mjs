@@ -10,7 +10,7 @@ import {buildStandaloneHtml} from '../../src/standalone-export.js';
 after(close);
 async function exercise(p,prefix=''){
   const widget=p.frameLocator(prefix+"[data-ab='widget:Sheet'] iframe").locator('wp-sheet-grid');
-  const total=p.locator(prefix+"[data-ab='widget:Total']");
+  const total=p.locator(prefix+"[data-ab='widget:TotalText']");
   const cell=k=>widget.locator('button[data-cell="'+k+'"]'),field=widget.getByRole('textbox');
   await cell('D4').waitFor();assert.equal(await cell('D4').textContent(),'16');
   await p.locator(prefix+"[data-ab='widget:SetGlue']").click();

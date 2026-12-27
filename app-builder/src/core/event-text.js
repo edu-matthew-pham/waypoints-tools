@@ -13,11 +13,11 @@
 //   # Function SaveEntry(text)           one per function (", only the picked ones" when Copy picked is set); while it is
 //                                        a plain list of actions (as the editor shows it), its "- " lines come straight after
 //   # Screen Home                        one per screen, in order: its objects as "- " lines, then its events
-//   - AddBtn: button "+10"; x: 24; y: 216; width: 342; height: 48; hidden: yes
+//   - AddButton: button "+10"; x: 24; y: 216; width: 342; height: 48; hidden: yes
 //                                        an object: name, kind, text, then its properties as "name: value" (like
 //                                        CSS; the place as x, y, width, height), in any order when read
 //
-//   ## AddBtn clicked                    an event: its conditions joined by "and" (a heading is an event)
+//   ## AddButton clicked                    an event: its conditions joined by "and" (a heading is an event)
 //   - minutes += 10                      an action, in its short code-shaped form (the catalog entry's `text`)
 //   ## Always                            an event with no conditions (the sheet shows "(always)"; a blank event in
 //                                        Construct): every tick at the top, each time its parent runs as a sub-event

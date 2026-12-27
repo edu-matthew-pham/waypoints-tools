@@ -42,10 +42,10 @@ function eachItem(events, cb) {
   }
 }
 const exprParams = (entry) => (entry?.params || []).filter((p) => p.type === 'expr');
-// rewrite every value box of an item: expr params and the per-field boxes of "Add a row"
+// rewrite every value box of an item: expr params, the per-field boxes of "Add a row" and a function call's boxes
 function eachExpr(item, entry, fn) {
   for (const p of exprParams(entry)) item[p.name] = fn(item[p.name]);
-  for (const p of (entry?.params || []).filter((x) => x.type === 'fields')) {
+  for (const p of (entry?.params || []).filter((x) => ['fields', 'args'].includes(x.type))) {
     const vals = item[p.name] || {};
     for (const k of Object.keys(vals)) vals[k] = fn(vals[k]);
   }

@@ -42,7 +42,7 @@ export default {
 - Tile.colour = "#273043"
 ### Always
 - StatsText.text = "Moves: 0  ·  Pairs: 0 / 8{if(bestMoves > 0, "  ·  Best: {bestMoves}", "")}"
-- MsgText.text = "Flip two cards to find all 8 pairs!"
+- MessageText.text = "Flip two cards to find all 8 pairs!"
 
 # Function MarkMatch()
 ## Tile.state == 1
@@ -66,34 +66,34 @@ export default {
 - firstIdx = -1
 - firstSym = ""
 ### pairs == 8
-- Sfx.sound = Sounds.win
-- Play Sfx
-- MsgText.text = "You cleared the board in {moves} moves!"
+- EffectSound.sound = Sounds.win
+- Play EffectSound
+- MessageText.text = "You cleared the board in {moves} moves!"
 - RecordBest()
 ### Else
-- Sfx.sound = Sounds.chime
-- Play Sfx
-- MsgText.text = "Match! Keep going."
+- EffectSound.sound = Sounds.chime
+- Play EffectSound
+- MessageText.text = "Match! Keep going."
 ## Else
 - locked = 1
 - flipWait = 4
-- MsgText.text = "Not a match..."
+- MessageText.text = "Not a match..."
 
 # Screen Game
 - Title: text "Memory Match"; x: 176; y: 20; width: 280; height: 36; colour: "#f8fafc"
-- NewBtn: button "New game"; x: 486; y: 20; width: 138; height: 38; colour: "#3b82f6"
+- NewButton: button "New game"; x: 486; y: 20; width: 138; height: 38; colour: "#3b82f6"
 - StatsText: text "Moves: 0  ·  Pairs: 0 / 8"; x: 176; y: 68; width: 448; height: 28; colour: "#94a3b8"
 - Tile: button "?"; x: 176; y: 118; width: 102; height: 92; hidden: yes; colour: "#273043"
   - variable idx = 0
   - variable sym = ""
   - variable state = 0
-- MsgText: text "Flip two cards to find all 8 pairs!"; x: 176; y: 540; width: 448; height: 32; colour: "#ffd43b"
-- Sfx: sound; x: 24; y: 540; width: 140; height: 42; hidden: yes; sound: Sounds.chime; player: no
+- MessageText: text "Flip two cards to find all 8 pairs!"; x: 176; y: 540; width: 448; height: 32; colour: "#ffd43b"
+- EffectSound: sound; x: 24; y: 540; width: 140; height: 42; hidden: yes; sound: Sounds.chime; player: no
 
 ## Screen starts
 - BuildBoard()
 
-## NewBtn clicked
+## NewButton clicked
 - BuildBoard()
 
 ## Tile clicked
@@ -118,6 +118,6 @@ export default {
 - locked = 0
 - firstIdx = -1
 - firstSym = ""
-- MsgText.text = "Pick a card"
+- MessageText.text = "Pick a card"
 `,
 };

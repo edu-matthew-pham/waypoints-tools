@@ -17,27 +17,27 @@ export function musicTracker() {
         id: 'home', name: 'Home',
         objects: [
           obj('Title', 'text', [inst('i_title', 24, 48, 342, 36, 'Practice tracker')]),
-          obj('Total', 'text', [inst('i_total', 24, 112, 342, 32, 'Total: 0 min')]),
-          obj('Msg', 'text', [inst('i_msg', 24, 152, 342, 32, '')]),
-          obj('AddBtn', 'button', [inst('i_add', 24, 216, 342, 48, '+10 minutes')]),
-          obj('SummaryBtn', 'button', [inst('i_sum', 24, 276, 342, 48, 'Summary')]),
+          obj('TotalText', 'text', [inst('i_total', 24, 112, 342, 32, 'Total: 0 min')]),
+          obj('Message', 'text', [inst('i_msg', 24, 152, 342, 32, '')]),
+          obj('AddButton', 'button', [inst('i_add', 24, 216, 342, 48, '+10 minutes')]),
+          obj('SummaryButton', 'button', [inst('i_sum', 24, 276, 342, 48, 'Summary')]),
         ],
         events: [
           ev('e_start', [{ type: 'onStart' }], [
-            { type: 'setText', target: 'Total', value: '"Total: {minutes} min"' },
+            { type: 'setText', target: 'TotalText', value: '"Total: {minutes} min"' },
           ]),
-          ev('e_add', [{ type: 'onClicked', target: 'AddBtn' }], [
+          ev('e_add', [{ type: 'onClicked', target: 'AddButton' }], [
             { type: 'addTo', value: '10', var: 'minutes' },
-            { type: 'setText', target: 'Total', value: '"Total: {minutes} min"' },
+            { type: 'setText', target: 'TotalText', value: '"Total: {minutes} min"' },
           ], [
             ev('e_goal', [{ type: 'compareVar', var: 'minutes', op: '≥', value: 'goal' }], [
-              { type: 'setText', target: 'Msg', value: '"Goal reached!"' },
+              { type: 'setText', target: 'Message', value: '"Goal reached!"' },
             ]),
             elseEv('e_goal_else', [
-              { type: 'setText', target: 'Msg', value: '"{goal - minutes} minutes to go"' },
+              { type: 'setText', target: 'Message', value: '"{goal - minutes} minutes to go"' },
             ]),
           ]),
-          ev('e_summary', [{ type: 'onClicked', target: 'SummaryBtn' }], [
+          ev('e_summary', [{ type: 'onClicked', target: 'SummaryButton' }], [
             { type: 'goToScreen', screen: 'summary' },
           ]),
         ],
@@ -47,13 +47,13 @@ export function musicTracker() {
         objects: [
           obj('Heading', 'text', [inst('i_head', 24, 48, 342, 36, 'Summary')]),
           obj('Result', 'text', [inst('i_res', 24, 112, 342, 32, '')]),
-          obj('BackBtn', 'button', [inst('i_back', 24, 168, 342, 48, 'Back')]),
+          obj('BackButton', 'button', [inst('i_back', 24, 168, 342, 48, 'Back')]),
         ],
         events: [
           ev('e_s_start', [{ type: 'onStart' }], [
             { type: 'setText', target: 'Result', value: '"You practised {minutes} minutes"' },
           ]),
-          ev('e_back', [{ type: 'onClicked', target: 'BackBtn' }], [
+          ev('e_back', [{ type: 'onClicked', target: 'BackButton' }], [
             { type: 'goToScreen', screen: 'home' },
           ]),
         ],
@@ -104,13 +104,13 @@ export function dailyChores() {
   };
 }
 
-// ---- The App Builder apps course (tutorials.learningwaypoints.com): same object and variable names as its lessons ----
+// ---- The App Builder apps course (tutorials.learningwaypoints.com): its lessons use the same objects ----
 
 // Practice tracker: a global variable, a button event that changes it, and Set text to show it
 export function practiceTracker() {
   return {
     version: 2, name: 'Practice tracker', features: { level: 2 },
-    variables: [{ name: 'Minutes', value: 0 }],
+    variables: [{ name: 'minutes', value: 0 }],
     screens: [{
       id: 'main', name: 'Tracker',
       objects: [
@@ -121,8 +121,8 @@ export function practiceTracker() {
       ],
       events: [
         ev('p1', [{ type: 'onClicked', target: 'SaveButton' }], [
-          { type: 'addTo', value: 'int(MinutesInput.text)', var: 'Minutes' },
-          { type: 'setText', target: 'TotalText', value: `"You've practised {Minutes} minutes"` },
+          { type: 'addTo', value: 'int(MinutesInput.text)', var: 'minutes' },
+          { type: 'setText', target: 'TotalText', value: `"You've practised {minutes} minutes"` },
         ]),
       ],
     }],
@@ -150,7 +150,7 @@ export function choresChecklist() {
 export function waterTracker() {
   return {
     version: 2, name: 'Water tracker', features: { level: 2 },
-    variables: [{ name: 'Glasses', value: 0 }, { name: 'Goal', value: 8 }],
+    variables: [{ name: 'glasses', value: 0 }, { name: 'goal', value: 8 }],
     screens: [{
       id: 'main', name: 'Water',
       objects: [
@@ -159,11 +159,11 @@ export function waterTracker() {
         obj('ResetButton', 'button', [inst('w3', 24, 170, 342, 46, 'Reset')]),
       ],
       events: [
-        ev('w1', [{ type: 'everyTick' }], [{ type: 'setText', target: 'GlassText', value: '"Glasses: {Glasses} of {Goal}"' }]),
+        ev('w1', [{ type: 'everyTick' }], [{ type: 'setText', target: 'GlassText', value: '"Glasses: {glasses} of {goal}"' }]),
         ev('w2', [{ type: 'onClicked', target: 'AddButton' }], [], [
-          ev('w2a', [{ type: 'compareVar', var: 'Glasses', op: '<', value: 'Goal' }], [{ type: 'addTo', value: '1', var: 'Glasses' }]),
+          ev('w2a', [{ type: 'compareVar', var: 'glasses', op: '<', value: 'goal' }], [{ type: 'addTo', value: '1', var: 'glasses' }]),
         ]),
-        ev('w3', [{ type: 'onClicked', target: 'ResetButton' }], [{ type: 'setVar', var: 'Glasses', value: '0' }]),
+        ev('w3', [{ type: 'onClicked', target: 'ResetButton' }], [{ type: 'setVar', var: 'glasses', value: '0' }]),
       ],
     }],
   };
@@ -181,7 +181,7 @@ export function valuesJournal() {
   });
   return {
     version: 2, name: 'Values journal', features: { level: 3 },
-    variables: [{ name: 'Chosen', value: '' }, { name: 'Journal', value: [] }],
+    variables: [{ name: 'chosen', value: '' }, { name: 'Journal', value: [] }],
     screens: [
       { id: 'choose', name: 'Choose',
         objects: [
@@ -190,7 +190,7 @@ export function valuesJournal() {
           ...pick,
         ],
         events: values.map(([v], i) => ev('jv' + i, [{ type: 'onClicked', target: v + 'Button' }], [
-          { type: 'setVar', var: 'Chosen', value: `"${v}"` },
+          { type: 'setVar', var: 'chosen', value: `"${v}"` },
           { type: 'goToScreen', screen: 'describe' },
         ])),
       },
@@ -201,9 +201,9 @@ export function valuesJournal() {
           obj('AddButton', 'button', [inst('j5', 24, 184, 342, 48, 'Add to my journal')]),
         ],
         events: [
-          ev('jd1', [{ type: 'onStart' }], [{ type: 'setText', target: 'Question', value: '"What did you do to show {Chosen}?"' }]),
+          ev('jd1', [{ type: 'onStart' }], [{ type: 'setText', target: 'Question', value: '"What did you do to show {chosen}?"' }]),
           ev('jd2', [{ type: 'onClicked', target: 'AddButton' }], [
-            { type: 'listAdd', value: '"{uppercase(Chosen)}: {NoteInput.text}"', list: 'Journal' },
+            { type: 'listAdd', value: '"{uppercase(chosen)}: {NoteInput.text}"', list: 'Journal' },
             { type: 'goToScreen', screen: 'journal' },
           ]),
         ],
@@ -317,7 +317,7 @@ export function pendulumLab() {
     version: 2, name: 'Pendulum lab', device: 'web', features: { level: 4 },
     pages: [{ name: 'pendulum', data: utf8DataUrl(PENDULUM_HTML) }],
     variables: [
-      { name: 'Gravity', value: 9.8 },
+      { name: 'gravity', value: 9.8 },
       { name: 'Readings', table: { fields: [{ name: 'length', type: 'number' }, { name: 'gravity', type: 'number' }, { name: 'period', type: 'number' }] }, value: [] },
     ],
     screens: [{
@@ -328,19 +328,19 @@ export function pendulumLab() {
         obj('Planet', 'button', planets.map(([n, g], i) => inst('p2' + i, 500, 52 + i * 48, 130, 40, n, { g })), [{ name: 'g', value: 0 }]),
         obj('GravityText', 'text', [inst('p3', 500, 200, 280, 26, 'Gravity: 9.8 m/s²')]),
         obj('PeriodText', 'text', [inst('p4', 500, 230, 280, 26, 'Period: ')]),
-        obj('Record', 'button', [inst('p5', 500, 270, 160, 44, 'Record reading')]),
+        obj('RecordButton', 'button', [inst('p5', 500, 270, 160, 44, 'Record reading')]),
         obj('ReadingsView', 'table', [{ ...inst('p6', 20, 368, 460, 210, ''), source: 'Readings', columns: '' }]),
         obj('Question', 'text', [inst('p7', 500, 368, 280, 140, 'Record two lengths on Earth, then the same lengths on the Moon. What makes the period longer? What doesn’t change it?')]),
       ],
       events: [
         ev('p8', [{ type: 'onEmbedSends', target: 'Sim', message: 'period' }], [{ type: 'setText', target: 'PeriodText', value: '"Period: {Sim.period} s"' }]),
         ev('p9', [{ type: 'onClicked', target: 'Planet' }], [
-          { type: 'setVar', var: 'Gravity', value: 'Planet.g' },
-          { type: 'sendToEmbed', target: 'Sim', message: 'gravity', value: 'Gravity' },
-          { type: 'setText', target: 'GravityText', value: '"Gravity: {Gravity} m/s²"' },
+          { type: 'setVar', var: 'gravity', value: 'Planet.g' },
+          { type: 'sendToEmbed', target: 'Sim', message: 'gravity', value: 'gravity' },
+          { type: 'setText', target: 'GravityText', value: '"Gravity: {gravity} m/s²"' },
         ]),
-        ev('p10', [{ type: 'onClicked', target: 'Record' }], [
-          { type: 'tableAdd', table: 'Readings', values: { length: 'Sim.length', gravity: 'Gravity', period: 'Sim.period' } },
+        ev('p10', [{ type: 'onClicked', target: 'RecordButton' }], [
+          { type: 'tableAdd', table: 'Readings', values: { length: 'Sim.length', gravity: 'gravity', period: 'Sim.period' } },
         ]),
       ],
     }],
