@@ -199,6 +199,7 @@ their course's own section. The dialog opens on the section you're in, else the 
     src/core/runtime.js     Runtime: event-core's interpreter with App Builder's catalog, plus what its objects do
                             (user changes, lists and grids, media, drawing, dialogs, exports, MIDI, the model)
     src/ui/stage.js         draws items as DOM; design mode adds select/drag/resize; pick mode
+    src/core/block-cells.js how each block shows on the event sheet: the name's cell, then the words
     src/ui/event-sheet.js   <event-sheet> custom element: edit | readonly, flash(id), pickobject event
     src/state.js            shared state + the few callbacks views use to talk to the shell
     src/history.js          undo/redo as JSON snapshots
@@ -546,6 +547,7 @@ calls itself without a way to stop). The Map follows calls; the sheet text has a
 ## Adding a feature
 
 Add an entry to `CONDITIONS` or `ACTIONS` in `catalog.js` (label with `{param}` placeholders, params, run/test).
+If it names an object, variable, list, table or function, add its two cells to `block-cells.js` (a test says if one is missing).
 The editor menu, controls, validation and the interpreter pick it up with no UI code.
 
 ## Guided editing and levels
@@ -950,6 +952,8 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.22.0 (27 Dec 2026):** on the event sheet, what a condition or action is about has a cell of its own, then what happens to it, as in Construct 3 and in Site Builder 0.66.0: `Total | Set text to …`, not `Set Total text to …`. A variable, list, table or function has its name there too, and a block that isn't about one thing has its section (`System | Every 2 seconds`). The cells go one above the other when the column is narrow. The words are in `src/core/block-cells.js`. Event text, saved files, the Add menu, the dialog and the lesson checks don't change.
 
 **2.21.0 (27 Dec 2026):** four more behaviours, from Level 3: **Counts down**, **One chosen**, **Moves with keys** and **Stays inside**, and **Show the events**, which opens each one up. See *Behaviours* above. New blocks: `Timer.CountsDown finished`, `Timer.CountsDown.secondsRemaining = 10`, `Answer.OneChosen.chosen == true`, `Answer.OneChosen.chosen = false`, and `enabled` for each. Apps made before this don't change. Buttons with One chosen are drawn as choices, and the arrows on a phone are one pad, as on a game controller.
 
