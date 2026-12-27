@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { evaluate, parse, check, fmt, FUNCTION_HELP } from '../../event-core/expr.js';
 import { stepsFor } from '../src/core/function-steps.js';
 import { readEventText } from '../src/core/event-text-read.js';
+import { eventText } from '../src/core/event-text.js';
+import { tableToCsv } from '../src/core/export.js';
 import { nameProblem } from '../src/core/rename.js';
 import { Runtime } from '../src/core/runtime.js';
 
@@ -103,4 +105,58 @@ test('Show the steps uses names that are free, and only for functions with steps
   assert.ok(notes.some((n) => /your own list/.test(n)));
   assert.equal(stepsFor('upper'), null);
   for (const name of ['max', 'min', 'sum', 'average', 'round']) assert.ok(FUNCTION_HELP[name] && stepsFor(name), name);
+});
+
+// ---------- blanks (2.25.0): a number cell nobody has filled in ----------
+const GAPS = '- table Rain: day, mm (number)\n\n  | day | mm |\n  |---|---|\n  | Mon |  |\n  | Tue | 4 |\n  | Wed | 0 |\n  | Thu | 8 |\n';
+const MINUS = GAPS.replace('| 4 |', '| -4 |').replace('| 0 |', '| -2 |').replace('| 8 |', '| -8 |');
+
+test('a blank is left out of max, min and average, and a 0 someone typed counts', () => {
+  assert.equal(run(GAPS, '"{average(Rain, "mm")} {min(Rain, "mm")} {max(Rain, "mm")}"'), '4 0 8');
+  assert.equal(run(MINUS, '"{max(Rain, "mm")}"'), '-2'); // not the blank
+  assert.equal(run(GAPS, '"{sum(Rain, "mm")} {count(Rain)}"'), '12 4'); // as before
+});
+
+test('only blanks: it says so', () => {
+  VARS.Blank = [{ mm: null }]; VARS.Empty = ['', null];
+  says('average(Blank, "mm")', /^Blank has only blanks in mm, so it has no average\.$/);
+  says('max(Empty)', /^Empty has only blanks, so it has no biggest number\.$/);
+});
+
+test('elsewhere a blank works as it does in a spreadsheet: 0 in a sum, nothing in words', () => {
+  assert.equal(run(GAPS, '"[{Rain[0].mm}] {Rain[0].mm + 1} {round(Rain[0].mm)} {len(Rain[0].mm)}"'), '[] 1 0 0');
+  assert.equal(run(GAPS, 'if(Rain[0].mm == 0, "same as 0", "no")'), 'same as 0');
+  assert.equal(run(GAPS, 'if(Rain[0].mm == "", "blank", "no")'), 'blank');
+  assert.equal(run(GAPS, 'if(Rain[2].mm == "", "blank", "a 0")'), 'a 0');
+  assert.equal(run(GAPS, 'if(Rain[0].mm < 1, "under 1", "no")'), 'under 1');
+});
+
+const after = (top, actions) => {
+  const { project, errors } = readEventText(`# App A\n- variable n = 5\n${top}\n# Screen Home\n- Box: text input ""\n\n## Screen starts\n${actions}\n`);
+  assert.deepEqual(errors, []);
+  const rt = new Runtime(project); rt.start(); assert.deepEqual(rt.errors, []);
+  return rt;
+};
+test('actions: an empty box is a blank, a field left out is 0, a variable is never blank, and += starts from 0', () => {
+  const rt = after(GAPS, '- Add row to Rain: day = "Fri", mm = Box.text\n- Add row to Rain: day = "Sat"\n- n = Rain[0].mm\n- Rain[0].mm += 3\n- Rain[1].mm = ""');
+  assert.deepEqual(rt.globals.get('Rain').map((r) => r.mm), [3, null, 0, 8, null, 0]);
+  assert.equal(rt.globals.get('n'), 0);
+});
+test('sorting puts blanks last, either way', () => {
+  assert.deepEqual(after(GAPS, '- Sort Rain by mm').globals.get('Rain').map((r) => r.mm), [0, 4, 8, null]);
+  assert.deepEqual(after(GAPS, '- Sort Rain by mm: order = "down"').globals.get('Rain').map((r) => r.mm), [8, 4, 0, null]);
+});
+test('a blank is still a blank in event text, a CSV file and a saved project', () => {
+  const { project } = readEventText(`# App A\n${GAPS}\n# Screen Home\n`), rows = (p) => p.variables[0].value;
+  assert.deepEqual(rows(readEventText(eventText(project)).project), rows(project));
+  assert.deepEqual(rows(JSON.parse(JSON.stringify(project))), rows(project));
+  assert.equal(tableToCsv(['day', 'mm'], rows(project)), 'day,mm\r\nMon,\r\nTue,4\r\nWed,0\r\nThu,8\r\n');
+});
+test('Show the steps leaves blanks out too, when the table has some', () => {
+  for (const top of [GAPS, MINUS]) for (const name of ['max', 'min', 'sum', 'average']) {
+    const rows = readEventText(`# App A\n${top}\n# Screen Home\n`).project.variables[0].value;
+    const { vars, text } = stepsFor(name, { start: { Rain: rows }, tables: ['Rain'] }), fn = /# Function (\w+)/.exec(text)[1];
+    assert.equal(/ where row\.mm != ""/.test(text), name !== 'sum');
+    assert.equal(run(`${vars.map(([n, v]) => `- variable ${n} = ${v}`).join('\n')}\n${top}\n${text}\n`, `"{${fn}()}"`), run(top, `"{${name}(Rain, "mm")}"`), name);
+  }
 });
