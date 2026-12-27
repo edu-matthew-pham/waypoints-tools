@@ -33,7 +33,7 @@ export default {
 - uploaded picture eagle
 - uploaded picture daisy
 - variable spot = "Creek"
-- table Finds: name, spot, photo (picture), note (sound) (remembered)
+- table finds: name, spot, photo (picture), note (sound) (remembered)
 
   | name | spot | photo | note |
   |---|---|---|---|
@@ -47,7 +47,7 @@ export default {
 # Screen Guide
 - Title: text "Field Guide"; x: 16; y: 12; width: 358; height: 30
 - ModeTabs: tabs; x: 16; y: 48; width: 358; height: 636; tabs: "Gallery, New find"; value: "Gallery"; layout: "column"; gap: 10; padding: 10
-- FindCards: cards; width: 338; height: 280; shows: Finds; titleField: "name"; bodyField: "spot"; pictureField: "photo"; layout: "stack"; in: ModeTabs; tab: "Gallery"; fill: yes
+- FindCards: cards; width: 338; height: 280; shows: finds; titleField: "name"; bodyField: "spot"; pictureField: "photo"; layout: "stack"; in: ModeTabs; tab: "Gallery"; fill: yes
 - SelectedRow: container; width: 338; height: 96; layout: "row"; gap: 10; padding: 0; align: center; border: no; in: ModeTabs; tab: "Gallery"
 - SelectedPicture: image; width: 96; height: 96; picture: Pictures.frog; in: SelectedRow
 - SelectedTitle: text "Banjo frog, Creek"; width: 232; height: 88; in: SelectedRow; fill: yes
@@ -66,9 +66,9 @@ export default {
 - SaveMessage: text "Name + spot, optional photo, drawing or voice note."; width: 338; height: 46; in: ModeTabs; tab: "New find"
 
 ## Screen starts
-- SelectedTitle.text = "{Finds[0].name}, {Finds[0].spot}"
-- SelectedPicture.picture = Finds[0].photo
-- SelectedSound.sound = Finds[0].note
+- SelectedTitle.text = "{finds[0].name}, {finds[0].spot}"
+- SelectedPicture.picture = finds[0].photo
+- SelectedSound.sound = finds[0].note
 
 ## FindCards.item clicked
 - SelectedTitle.text = "{FindCards.clickedItem.name}, {FindCards.clickedItem.spot}"
@@ -86,7 +86,7 @@ export default {
 - Filter FindCards by "spot" == ""
 ### Else
 - Filter FindCards by "spot" == WebPage.place
-### For each row in Finds where row.spot == WebPage.place and spot != WebPage.place
+### For each row in finds where row.spot == WebPage.place and spot != WebPage.place
 - SelectedTitle.text = "{row.name}, {row.spot}"
 - SelectedPicture.picture = row.photo
 - SelectedSound.sound = row.note
@@ -106,7 +106,7 @@ export default {
 
 ## SaveFindButton clicked
 ### FindNameInput.text != ""
-- Add row to Finds: name = FindNameInput.text, spot = if(FindSpotInput.text != "", FindSpotInput.text, "Field"), photo = if(Pad.lines > 0, Pad.picture, if(Camera.picture != "", Camera.picture, Pictures.star)), note = if(Mic.sound != "", Mic.sound, Sounds.chime)
+- Add row to finds: name = FindNameInput.text, spot = if(FindSpotInput.text != "", FindSpotInput.text, "Field"), photo = if(Pad.lines > 0, Pad.picture, if(Camera.picture != "", Camera.picture, Pictures.star)), note = if(Mic.sound != "", Mic.sound, Sounds.chime)
 - FindNameInput.text = ""
 - FindSpotInput.text = ""
 - Clear Pad

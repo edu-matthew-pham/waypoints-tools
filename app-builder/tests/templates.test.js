@@ -88,7 +88,7 @@ test('flashcards runtime: flip, score, miss, retry missed, restart', () => {
   assert.match(card(), /largest planet/);
 
   rt.click(rt.instancesOf('MissedButton')[0].id);
-  assert.equal(rt.globals.get('Missed').length, 1);
+  assert.equal(rt.globals.get('missed').length, 1);
 
   for (let i = 0; i < 10; i++) rt.click(rt.instancesOf('GotItButton')[0].id);
   assert.equal(rt.globals.get('done'), 1);
@@ -121,20 +121,20 @@ test('budget runtime: totals, add expense, filter, and remove row', () => {
   const rt = new Runtime(buildTemplate('budget'));
   rt.start();
   assert.equal(rt.globals.get('spent'), 49);
-  assert.equal(rt.globals.get('CategoryTotals')[0].total, 9.5);
+  assert.equal(rt.globals.get('categoryTotals')[0].total, 9.5);
 
   rt.typeInto(rt.instancesOf('ItemInput')[0].id, 'Coffee');
   rt.typeInto(rt.instancesOf('AmountInput')[0].id, '4.5');
   rt.click(rt.instancesOf('AddButton')[0].id);
   assert.equal(rt.globals.get('spent'), 53.5);
-  assert.equal(rt.globals.get('CategoryTotals')[0].total, 14);
+  assert.equal(rt.globals.get('categoryTotals')[0].total, 14);
 
   const view = rt.instancesOf('ExpensesView')[0];
   rt.userChange(rt.instancesOf('FilterPicker')[0].id, 'Food');
   assert.equal(rt.viewItems(view).length, 2);
 
   rt.itemClick(view.id, 0);
-  assert.equal(rt.globals.get('Expenses').length, 4);
+  assert.equal(rt.globals.get('expenses').length, 4);
   assert.deepEqual(rt.errors, []);
 });
 
@@ -163,7 +163,7 @@ test('catalogue runtime: search filter, tab switch, and add recipe', () => {
   rt.typeInto(rt.instancesOf('NewTimeInput')[0].id, '7');
   rt.typeInto(rt.instancesOf('NewStepsInput')[0].id, 'Chop and mix.');
   rt.click(rt.instancesOf('SaveRecipeButton')[0].id);
-  assert.equal(rt.globals.get('Recipes').length, 7);
+  assert.equal(rt.globals.get('recipes').length, 7);
   assert.equal(rt.isEffectivelyVisible(rt.instancesOf('Grid')[0]), true);
   assert.deepEqual(rt.errors, []);
 });
@@ -179,7 +179,7 @@ test('field-guide runtime: gallery selection, tab switch, and save without camer
   rt.typeInto(rt.instancesOf('FindNameInput')[0].id, 'Moss rock');
   rt.typeInto(rt.instancesOf('FindSpotInput')[0].id, 'Creek');
   rt.click(rt.instancesOf('SaveFindButton')[0].id);
-  assert.equal(rt.globals.get('Finds').length, 7);
+  assert.equal(rt.globals.get('finds').length, 7);
   assert.equal(rt.isEffectivelyVisible(rt.instancesOf('FindCards')[0]), true);
   assert.deepEqual(rt.errors, []);
 });
@@ -230,9 +230,9 @@ test('jam-pad runtime: toggles Grid steps, plays notes and learns song', () => {
   const rt = new Runtime(buildTemplate('jam-pad'), { hooks: { synth: (cmd, data) => synthCalls.push([cmd, data]) } });
   rt.start();
   const grid = rt.instancesOf('SequencerGrid')[0];
-  const before = rt.globals.get('Grid')[0][0];
+  const before = rt.globals.get('grid')[0][0];
   rt.gridClick(grid.id, 0, 0);
-  assert.notEqual(rt.globals.get('Grid')[0][0], before);
+  assert.notEqual(rt.globals.get('grid')[0][0], before);
 
   rt.key('A', true);
   assert.ok(synthCalls.some(([c]) => c === 'playNote'));
@@ -252,12 +252,12 @@ test('ai-shapes runtime: adapts ScoreRows dynamically to any Model.classes and M
     probs: [88, 9, 3],
   });
   assert.match(rt.instancesOf('ResultText')[0].props.text, /Cat \(88%\)/);
-  assert.deepEqual(rt.globals.get('ScoreRows'), [
+  assert.deepEqual(rt.globals.get('scoreRows'), [
     { label: 'Cat', score: 88 },
     { label: 'Dog', score: 9 },
     { label: 'Bird', score: 3 },
   ]);
-  assert.equal(rt.globals.get('History').length, 1);
+  assert.equal(rt.globals.get('history').length, 1);
 
   rt.userChange(rt.instancesOf('ModeTabs')[0].id, 'Use your own model');
   assert.equal(rt.isEffectivelyVisible(rt.instancesOf('GuideTitle')[0]), true);
@@ -272,16 +272,16 @@ test('checklist runtime: tick with today() stamp, add item, reset day, remove la
   assert.equal(rt.globals.get('doneCount'), 0);
   rt.itemClick(rt.instancesOf('HabitTable')[0].id, 0);
   assert.equal(rt.globals.get('doneCount'), 1);
-  assert.equal(rt.globals.get('Habits')[0].lastDone, '2026-12-16');
+  assert.equal(rt.globals.get('habits')[0].lastDone, '2026-12-16');
 
   rt.typeInto(rt.instancesOf('NewInput')[0].id, 'Practise piano');
   rt.click(rt.instancesOf('AddButton')[0].id);
-  assert.equal(rt.globals.get('Habits').length, 5);
+  assert.equal(rt.globals.get('habits').length, 5);
 
   rt.click(rt.instancesOf('ResetButton')[0].id);
   assert.equal(rt.globals.get('doneCount'), 0);
   rt.click(rt.instancesOf('RemoveLastButton')[0].id);
-  assert.equal(rt.globals.get('Habits').length, 4);
+  assert.equal(rt.globals.get('habits').length, 4);
   assert.deepEqual(rt.errors, []);
 });
 
@@ -335,7 +335,7 @@ test('logbook runtime: auto-stamps today() and time(), filters, and deletes sele
   rt.start();
   rt.typeInto(rt.instancesOf('NoteInput')[0].id, 'Built Wave 2 templates');
   rt.click(rt.instancesOf('SaveButton')[0].id);
-  const entries = rt.globals.get('Entries');
+  const entries = rt.globals.get('entries');
   assert.equal(entries.length, 4);
   assert.equal(entries[3].date, '2026-12-16');
   assert.equal(entries[3].time, '14:22');
@@ -345,7 +345,7 @@ test('logbook runtime: auto-stamps today() and time(), filters, and deletes sele
   assert.equal(rt.viewItems(view).length, 1);
   rt.itemClick(view.id, 0);
   rt.click(rt.instancesOf('DeleteButton')[0].id);
-  assert.equal(rt.globals.get('Entries').length, 3);
+  assert.equal(rt.globals.get('entries').length, 3);
   assert.deepEqual(rt.errors, []);
 });
 
@@ -376,12 +376,12 @@ test('data-logger runtime: CalcAvg Return function, add trial, sort, and remove'
   rt.typeInto(rt.instancesOf('T2Input')[0].id, '0.83');
   rt.typeInto(rt.instancesOf('T3Input')[0].id, '0.86');
   rt.click(rt.instancesOf('AddButton')[0].id);
-  const rows = rt.globals.get('Trials');
+  const rows = rt.globals.get('trials');
   assert.equal(rows.length, 5);
   assert.equal(rows[4].avg, 0.83);
 
   rt.click(rt.instancesOf('SortAverageButton')[0].id);
-  assert.equal(rt.globals.get('Trials')[0].label, '50 cm');
+  assert.equal(rt.globals.get('trials')[0].label, '50 cm');
   assert.deepEqual(rt.errors, []);
 });
 
@@ -399,7 +399,7 @@ test('linked-tables runtime: filters Tracks by clicked Playlist and adds linked 
   assert.equal(rt.viewItems(tr).length, 6);
   rt.typeInto(rt.instancesOf('NewPlaylistInput')[0].id, 'Jazz');
   rt.click(rt.instancesOf('AddPlaylistButton')[0].id);
-  assert.equal(rt.globals.get('Playlists').length, 4);
+  assert.equal(rt.globals.get('playlists').length, 4);
   assert.deepEqual(rt.errors, []);
 });
 
@@ -419,7 +419,7 @@ test('story-guide runtime: branches across screens with Inventory and All screen
   const rt = new Runtime(buildTemplate('story-guide'));
   rt.start();
   rt.click(rt.instancesOf('TakeLanternButton')[0].id);
-  assert.deepEqual(rt.globals.get('Inventory'), ['Lantern']);
+  assert.deepEqual(rt.globals.get('inventory'), ['Lantern']);
   rt.click(rt.instancesOf('RidgeButton')[0].id);
   assert.equal(rt.screen.name, 'Ridge');
   rt.click(rt.instancesOf('ShortcutButton')[0].id);
@@ -428,7 +428,7 @@ test('story-guide runtime: branches across screens with Inventory and All screen
 
   rt.click(rt.instancesOf('RestartButton')[0].id);
   assert.equal(rt.screen.name, 'Start');
-  assert.deepEqual(rt.globals.get('Inventory'), []);
+  assert.deepEqual(rt.globals.get('inventory'), []);
   assert.deepEqual(rt.errors, []);
 });
 
@@ -440,9 +440,9 @@ test('grid-studio runtime: paints cells with Grid palette, toggles eraser, and l
   rt.gridClick(pal.id, 0, 2); // #22c55e
   assert.equal(rt.globals.get('brush'), '#22c55e');
   rt.gridClick(grid.id, 0, 0);
-  assert.equal(rt.globals.get('Pixels')[0][0], '#22c55e');
+  assert.equal(rt.globals.get('pixels')[0][0], '#22c55e');
   rt.click(rt.instancesOf('ClearButton')[0].id);
-  assert.equal(rt.globals.get('Pixels')[0][0], 0);
+  assert.equal(rt.globals.get('pixels')[0][0], 0);
   assert.deepEqual(rt.errors, []);
 });
 
@@ -499,32 +499,32 @@ test('loan-tracker runtime: check out gear, overdue amber/red tint, return click
   rt.userChange(rt.instancesOf('BorrowerInput')[0].id, 'b4');
   rt.click(rt.instancesOf('BoardButton')[0].id);
   assert.equal(rt.getVar('outCount'), 1);
-  assert.equal(rt.tableOf('Loans')[0].borrower, 'B4');
-  assert.equal(rt.tableOf('Loans')[0].colour, '#e5f0ff');
+  assert.equal(rt.tableOf('loans')[0].borrower, 'B4');
+  assert.equal(rt.tableOf('loans')[0].colour, '#e5f0ff');
 
   // Advance clock to 09:16 -> amber (#fff4df) on timer refresh
   minute = 16;
   rt.advance(30000);
-  assert.equal(rt.tableOf('Loans')[0].mins, 16);
-  assert.equal(rt.tableOf('Loans')[0].colour, '#fff4df');
+  assert.equal(rt.tableOf('loans')[0].mins, 16);
+  assert.equal(rt.tableOf('loans')[0].colour, '#fff4df');
 
   // Advance clock to 09:31 -> red (#fde8e8)
   minute = 31;
   rt.advance(30000);
-  assert.equal(rt.tableOf('Loans')[0].colour, '#fde8e8');
+  assert.equal(rt.tableOf('loans')[0].colour, '#fde8e8');
 
   // Tap OutCards[0] to mark B4 returned
   rt.itemClick(rt.instancesOf('OutCards')[0].id, 0);
   assert.equal(rt.getVar('outCount'), 0);
   assert.equal(rt.getVar('returnedToday'), 1);
-  assert.equal(rt.tableOf('Loans')[0].status, 'Returned');
+  assert.equal(rt.tableOf('loans')[0].status, 'Returned');
 
   // Check out Other via Prompt dialog
   rt.userChange(rt.instancesOf('BorrowerInput')[0].id, 'b7');
   rt.click(rt.instancesOf('OtherButton')[0].id);
   assert.equal(rt.pendingDialog?.tag, 'other');
   rt.confirmDialog('other', 'USB-C cable');
-  assert.equal(rt.tableOf('Loans')[1].item, 'Other: USB-C cable');
+  assert.equal(rt.tableOf('loans')[1].item, 'Other: USB-C cable');
 
   // Log fault + export Excel
   rt.userChange(rt.instancesOf('FaultInput')[0].id, 'Low solder wire');
@@ -546,8 +546,8 @@ test('loan-tracker runtime: check out gear, overdue amber/red tint, return click
   rt.click(rt.instancesOf('ClearButton')[0].id);
   assert.equal(rt.pendingDialog?.tag, 'clearAll');
   rt.confirmDialog('clearAll');
-  assert.equal(rt.tableOf('Loans').length, 0);
-  assert.equal(rt.tableOf('Faults').length, 0);
+  assert.equal(rt.tableOf('loans').length, 0);
+  assert.equal(rt.tableOf('faults').length, 0);
   assert.deepEqual(rt.errors, []);
 });
 
@@ -588,16 +588,16 @@ test('the apps inside Site Builder’s templates are these ones: if this fails, 
 test('what each template keeps between visits: comes back after a reload, and everything else starts again', () => {
   const kept = Object.fromEntries(TEMPLATES.map((t) => [t.id, buildTemplate(t.id).variables.filter((v) => v.remember).map((v) => v.name)]).filter(([, names]) => names.length));
   assert.deepEqual(kept, {
-    'timer-scoreboard': ['scoreA', 'scoreB', 'nameA', 'nameB'], flashcards: ['bestStreak'], budget: ['budget', 'Expenses'], logbook: ['Entries'], checklist: ['Habits'],
-    catalogue: ['Recipes'], kanban: ['Tasks'], 'data-logger': ['Trials'], sketchbook: ['Sketches'], 'field-guide': ['Finds'], 'memory-match': ['bestMoves'], 'word-guess': ['wins'],
-    'grid-studio': ['Pixels'], 'reflex-arcade': ['highScore'], 'jam-pad': ['Grid'], 'loan-tracker': ['sessionLabel', 'amberMins', 'redMins', 'Loans', 'Faults'],
+    'timer-scoreboard': ['scoreA', 'scoreB', 'nameA', 'nameB'], flashcards: ['bestStreak'], budget: ['budget', 'expenses'], logbook: ['entries'], checklist: ['habits'],
+    catalogue: ['recipes'], kanban: ['tasks'], 'data-logger': ['trials'], sketchbook: ['sketches'], 'field-guide': ['finds'], 'memory-match': ['bestMoves'], 'word-guess': ['wins'],
+    'grid-studio': ['pixels'], 'reflex-arcade': ['highScore'], 'jam-pad': ['grid'], 'loan-tracker': ['sessionLabel', 'amberMins', 'redMins', 'loans', 'faults'],
   });
   const disk = new Map(), store = { load: (k) => (disk.has(k) ? JSON.parse(disk.get(k)) : undefined), save: (k, v) => disk.set(k, JSON.stringify(v)) };
   const visit = (id) => { const rt = new Runtime(buildTemplate(id), { store }); rt.start(); rt.tick(); return rt; }, one = (rt, name) => rt.instancesOf(name)[0];
   let rt = visit('grid-studio'); rt.gridClick(one(rt, 'CanvasGrid').id, 7, 7); rt.gridClick(one(rt, 'CanvasGrid').id, 1, 1);
-  rt = visit('grid-studio'); assert.deepEqual([rt.globals.get('Pixels')[7][7], rt.globals.get('Pixels')[1][1]], ['#f43f5e', 0]);
+  rt = visit('grid-studio'); assert.deepEqual([rt.globals.get('pixels')[7][7], rt.globals.get('pixels')[1][1]], ['#f43f5e', 0]);
   rt = visit('jam-pad'); rt.gridClick(one(rt, 'SequencerGrid').id, 3, 0);
-  rt = visit('jam-pad'); assert.equal(rt.globals.get('Grid')[3][0], '#ff9f43'); assert.equal(rt.globals.get('playing'), 0, 'it doesn’t start playing by itself');
+  rt = visit('jam-pad'); assert.equal(rt.globals.get('grid')[3][0], '#ff9f43'); assert.equal(rt.globals.get('playing'), 0, 'it doesn’t start playing by itself');
   rt = visit('timer-scoreboard'); rt.click(one(rt, 'BPlus5Button').id); rt.typeInto(one(rt, 'TeamBName').id, 'Blue'); rt.tick();
   rt = visit('timer-scoreboard'); assert.equal(one(rt, 'ScoreBText').props.text, '5'); assert.equal(one(rt, 'TeamBName').props.text, 'Blue'); assert.equal(one(rt, 'LeadText').props.text, 'Blue leads!');
   rt.click(one(rt, 'ResetScoreButton').id); rt = visit('timer-scoreboard'); assert.equal(one(rt, 'ScoreBText').props.text, '0');

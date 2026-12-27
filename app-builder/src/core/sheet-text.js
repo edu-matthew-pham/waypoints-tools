@@ -4,11 +4,11 @@
 //
 //   all screens                                            (only when the All screens sheet has events; its event: lines follow)
 //   function SaveEntry(text)                               (one per function, its event: lines follow; "(only the picked ones)" at the end if Copy picked is set)
-//   event: always | do: Add text to the end of list Journal; Call Refresh     (a call: Call Total with price = 3, qty = Qty.text)
+//   event: always | do: Add text to the end of list journal; Call Refresh     (a call: Call Total with price = 3, qty = Qty.text)
 //   screen Home
 //   variable minutes = 0
-//   list Journal = ["a", "b"]
-//   table Songs = [title, artist, length] 3 rows    (a linked field: playlist (links to Playlists))          (any variable, list or table can end "(remembered)")
+//   list journal = ["a", "b"]
+//   table songs = [title, artist, length] 3 rows    (a linked field: playlist (links to playlists))          (any variable, list or table can end "(remembered)")
 //   object SaveButton (button) text "Save"                 (a sound adds  sound calm, a video  link "https://…", an embed  page "pendulum")
 //   event: when SaveButton is clicked | do: Add 15 to variable minutes; Set TotalText text to "You've " & minutes
 //   event: when SaveButton is clicked > when TotalText text = "x" | do: ...      (a sub-event repeats its parents)

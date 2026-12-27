@@ -11,7 +11,7 @@ export default {
 - extension charts
 - variable budget = 100 (remembered)
 - variable spent = 0
-- table Expenses: item, category, amount (number) (remembered)
+- table expenses: item, category, amount (number) (remembered)
 
   | item | category | amount |
   |---|---|---|
@@ -20,7 +20,7 @@ export default {
   | Cinema ticket | Fun | 18 |
   | Notebook | Study | 6.5 |
 
-- table CategoryTotals: category, total (number)
+- table categoryTotals: category, total (number)
 
   | category | total |
   |---|---|
@@ -31,12 +31,12 @@ export default {
   | Other | 0 |
 
 # Function RefreshTotals()
-- spent = sum(Expenses, "amount")
-- CategoryTotals[0].total = sum(filter(Expenses, "category", "Food"), "amount")
-- CategoryTotals[1].total = sum(filter(Expenses, "category", "Transport"), "amount")
-- CategoryTotals[2].total = sum(filter(Expenses, "category", "Fun"), "amount")
-- CategoryTotals[3].total = sum(filter(Expenses, "category", "Study"), "amount")
-- CategoryTotals[4].total = sum(filter(Expenses, "category", "Other"), "amount")
+- spent = sum(expenses, "amount")
+- categoryTotals[0].total = sum(filter(expenses, "category", "Food"), "amount")
+- categoryTotals[1].total = sum(filter(expenses, "category", "Transport"), "amount")
+- categoryTotals[2].total = sum(filter(expenses, "category", "Fun"), "amount")
+- categoryTotals[3].total = sum(filter(expenses, "category", "Study"), "amount")
+- categoryTotals[4].total = sum(filter(expenses, "category", "Other"), "amount")
 - SummaryText.text = "Spent \${round(spent * 100) / 100} of \${budget}  ·  Left: \${round((budget - spent) * 100) / 100}"
 - ProgressFill.width = min(352, max(0, round((spent / max(budget, 1)) * 352)))
 - ProgressFill.colour = if(spent > budget, "#e5484d", "#2fa36b")
@@ -57,10 +57,10 @@ export default {
 - FilterRow: container; width: 352; height: 38; layout: "row"; gap: 8; padding: 0; align: center; border: no; in: LeftColumn
 - FilterLabel: text "Filter:"; width: 56; height: 30; in: FilterRow
 - FilterPicker: dropdown; width: 288; height: 38; options: "All, Food, Transport, Fun, Study, Other"; value: "All"; in: FilterRow; fill: yes
-- ExpensesView: table; width: 352; height: 286; shows: Expenses; in: LeftColumn; fill: yes
+- ExpensesView: table; width: 352; height: 286; shows: expenses; in: LeftColumn; fill: yes
 - RightColumn: container; width: 376; height: 556; layout: "column"; gap: 12; padding: 0; border: no; in: MainRow; fill: yes
 - ChartTitle: text "Spending by category"; width: 376; height: 30; in: RightColumn
-- SpendChart: chart; width: 376; height: 310; shows: CategoryTotals; chartType: "bar"; xField: "category"; yField: "total"; in: RightColumn
+- SpendChart: chart; width: 376; height: 310; shows: categoryTotals; chartType: "bar"; xField: "category"; yField: "total"; in: RightColumn
 - StatusMessage: text "Type an item and amount (e.g. 12.50), then press Add expense."; width: 376; height: 64; in: RightColumn
 - TipText: text "Click a row on the left to delete it. Edit budget in the sidebar."; width: 376; height: 64; in: RightColumn
 
@@ -69,7 +69,7 @@ export default {
 
 ## AddButton clicked
 ### ItemInput.text != "" and float(AmountInput.text) > 0
-- Add row to Expenses: item = ItemInput.text, category = CategoryPicker.value, amount = float(AmountInput.text)
+- Add row to expenses: item = ItemInput.text, category = CategoryPicker.value, amount = float(AmountInput.text)
 - ItemInput.text = ""
 - AmountInput.text = ""
 - StatusMessage.text = "Added! Saved in this browser."
@@ -84,7 +84,7 @@ export default {
 - Filter ExpensesView by "category" == FilterPicker.value
 
 ## ExpensesView.item clicked
-- Remove Expenses[indexOf(Expenses, ExpensesView.clickedItem)]
+- Remove expenses[indexOf(expenses, ExpensesView.clickedItem)]
 - StatusMessage.text = "Removed entry."
 - RefreshTotals()
 `,

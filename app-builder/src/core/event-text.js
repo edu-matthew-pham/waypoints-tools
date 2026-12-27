@@ -7,7 +7,7 @@
 //   - event text: 3                     which version of these rules the text follows (none: the older ones, still read)
 //   - size: phone                        only what isn't the default (web page size, level 4, camera/mic off)
 //   - variable minutes = 0               a variable, list or table ("(remembered)": kept between visits; a table can be "(from a Google Sheet)")
-//   - table Songs: title, length (number)   a table's fields, then its rows as a Markdown table, indented
+//   - table songs: title, length (number)   a table's fields, then its rows as a Markdown table, indented
 //   ---                                  printed between sections; optional when reading (the next # also ends one)
 //   # All screens                        a sheet (only when it has events)
 //   # Function SaveEntry(text)           one per function (", only the picked ones" when Copy picked is set); while it is

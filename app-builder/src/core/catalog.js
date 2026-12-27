@@ -951,7 +951,7 @@ const PARAM_HELP = {
   'askConfirm.message': 'The question shown in the dialog.',
   'askInput.tag': 'A short name for this dialog, e.g. "other" (matched by Dialog ... is confirmed).',
   'askInput.message': 'The prompt shown above the text box.',
-  'exportXlsx.tables': 'One table name or comma-separated names, e.g. "Loans, Faults".',
+  'exportXlsx.tables': 'One table name or comma-separated names, e.g. "loans, faults".',
 };
 for (const table of [CONDITIONS, ACTIONS]) {
   for (const [id, e] of Object.entries(table)) {

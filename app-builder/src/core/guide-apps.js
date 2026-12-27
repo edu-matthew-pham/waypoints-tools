@@ -13,7 +13,7 @@ const say = (target, value) => ({ type: 'setText', target, value });
 const button = (name, y, text, x = 24, w = 342) => O(name, 'button', I('b_' + name, x, y, w, 48, text));
 const label = (name, y, text = '', h = 36) => O(name, 'text', I('t_' + name, 24, y, 342, h, text));
 const app = (name, variables, objects, events, more = {}) => ({ version: 2, name, device: 'phone', features: { level: 4 }, variables, screens: [{ id: 's1', name: 'Home', objects, events }], ...more });
-const JOURNAL = { name: 'Journal', value: ['Walked the dog', 'Read a book'] };
+const JOURNAL = { name: 'journal', value: ['Walked the dog', 'Read a book'] };
 
 export const GUIDE_APPS = {
   happen: {
@@ -41,20 +41,20 @@ export const GUIDE_APPS = {
   },
   lists: {
     steps: [{ click: 'AddButton' }],
-    app: app('Lists', [JOURNAL], [O('Entry', 'input', I('n_entry', 24, 24, 342, 44, 'Fed the cat')), button('AddButton', 80, 'Add'), label('CountText', 140, '2 entries'), O('Entries', 'list', I('l_entries', 24, 180, 342, 150, '', { source: 'Journal' }))],
-      [E('e1', [click('AddButton')], [{ type: 'listAdd', list: 'Journal', value: 'Entry.text' }, say('CountText', '"{count(Journal)} entries"')])]),
+    app: app('Lists', [JOURNAL], [O('Entry', 'input', I('n_entry', 24, 24, 342, 44, 'Fed the cat')), button('AddButton', 80, 'Add'), label('CountText', 140, '2 entries'), O('Entries', 'list', I('l_entries', 24, 180, 342, 150, '', { source: 'journal' }))],
+      [E('e1', [click('AddButton')], [{ type: 'listAdd', list: 'journal', value: 'Entry.text' }, say('CountText', '"{count(journal)} entries"')])]),
   },
   tables: {
     steps: [{ click: 'AddButton' }],
-    app: app('Tables', [{ name: 'Songs', table: { fields: [{ name: 'title', type: 'text' }, { name: 'length', type: 'number' }] }, value: [{ title: 'Morning', length: 3 }, { title: 'Rain', length: 5 }] }],
-      [O('SongName', 'input', I('n_song', 24, 24, 342, 44, 'Bounce')), button('AddButton', 80, 'Add song'), O('SongTable', 'table', I('g_songs', 24, 140, 342, 190, '', { source: 'Songs', columns: '' })), label('Tip', 340, 'Click a song to remove it.', 30)],
-      [E('e1', [click('AddButton')], [{ type: 'tableAdd', table: 'Songs', values: { title: 'SongName.text', length: '3' } }]),
-        E('e2', [{ type: 'onItemClicked', target: 'SongTable' }], [{ type: 'tableRemove', table: 'Songs', index: 'SongTable.clickedIndex' }])]),
+    app: app('Tables', [{ name: 'songs', table: { fields: [{ name: 'title', type: 'text' }, { name: 'length', type: 'number' }] }, value: [{ title: 'Morning', length: 3 }, { title: 'Rain', length: 5 }] }],
+      [O('SongName', 'input', I('n_song', 24, 24, 342, 44, 'Bounce')), button('AddButton', 80, 'Add song'), O('SongTable', 'table', I('g_songs', 24, 140, 342, 190, '', { source: 'songs', columns: '' })), label('Tip', 340, 'Click a song to remove it.', 30)],
+      [E('e1', [click('AddButton')], [{ type: 'tableAdd', table: 'songs', values: { title: 'SongName.text', length: '3' } }]),
+        E('e2', [{ type: 'onItemClicked', target: 'SongTable' }], [{ type: 'tableRemove', table: 'songs', index: 'SongTable.clickedIndex' }])]),
   },
   repeat: {
     steps: [{ click: 'ShowButton' }],
-    app: app('Repeat and timing', [{ name: 'Journal', value: ['Walked the dog', 'Read a book', 'Fed the cat'] }], [button('ShowButton', 24, 'Show my journal'), label('Out', 84, '', 80)],
-      [E('e1', [click('ShowButton')], [say('Out', '""')], [E('e2', [{ type: 'forEach', list: 'Journal' }], [say('Out', '"{Out.text}✓ {item}  "')])])]),
+    app: app('Repeat and timing', [{ name: 'journal', value: ['Walked the dog', 'Read a book', 'Fed the cat'] }], [button('ShowButton', 24, 'Show my journal'), label('Out', 84, '', 80)],
+      [E('e1', [click('ShowButton')], [say('Out', '""')], [E('e2', [{ type: 'forEach', list: 'journal' }], [say('Out', '"{Out.text}✓ {item}  "')])])]),
   },
   media: {
     steps: [{ click: 'RedButton' }, { draw: 'Pad' }],
@@ -65,9 +65,9 @@ export const GUIDE_APPS = {
   },
   functions: {
     steps: [{ click: 'SaveButton' }],
-    app: app('Functions', [JOURNAL], [O('Entry', 'input', I('n_entry', 24, 24, 342, 44, 'Fed the cat')), button('SaveButton', 80, 'Save'), label('CountText', 140, '2 entries'), O('Entries', 'list', I('l_entries', 24, 180, 342, 150, '', { source: 'Journal' }))],
+    app: app('Functions', [JOURNAL], [O('Entry', 'input', I('n_entry', 24, 24, 342, 44, 'Fed the cat')), button('SaveButton', 80, 'Save'), label('CountText', 140, '2 entries'), O('Entries', 'list', I('l_entries', 24, 180, 342, 150, '', { source: 'journal' }))],
       [E('e1', [click('SaveButton')], [{ type: 'callFunction', fn: 'SaveEntry', args: { text: 'Entry.text' } }])],
-      { functions: [{ id: 'f1', name: 'SaveEntry', params: ['text'], events: [E('f1e', [], [{ type: 'listAdd', list: 'Journal', value: 'text' }, say('CountText', '"{count(Journal)} entries"')])] }] }),
+      { functions: [{ id: 'f1', name: 'SaveEntry', params: ['text'], events: [E('f1e', [], [{ type: 'listAdd', list: 'journal', value: 'text' }, say('CountText', '"{count(journal)} entries"')])] }] }),
   },
   screens: {
     steps: [{ click: 'NextButton' }],

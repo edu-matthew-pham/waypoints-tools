@@ -2,21 +2,21 @@ export default {
   id: 'story-guide',
   title: 'Branching Story & Decision Guide',
   tier: 'data',
-  blurb: 'Multi-screen interactive adventure with an Inventory list and All screens restart — open the Map tab to see the full story graph.',
+  blurb: 'Multi-screen interactive adventure with an inventory list and All screens restart — open the Map tab to see the full story graph.',
   tags: ['Multi-screen', 'Map tab', 'All screens', 'Lists', 'Dark'],
   text: `# App Trailhead Adventure
 
 - event text: 3
 - theme: dark
 - variable ending = ""
-- list Inventory = []
+- list inventory = []
 
 # All screens
 ## Screen starts
-- BagText.text = if(count(Inventory) > 0, "Bag: {join(Inventory, ", ")}", "Bag: empty")
+- BagText.text = if(count(inventory) > 0, "Bag: {join(inventory, ", ")}", "Bag: empty")
 
 ## RestartButton clicked
-- Clear Inventory
+- Clear inventory
 - ending = ""
 - Go to Start
 
@@ -31,11 +31,11 @@ export default {
 - Tip: text "Open the Map tab in App Builder to see every branching route as a wireflow!"; x: 24; y: 520; width: 752; height: 36; colour: "#94a3b8"
 
 ## TakeLanternButton clicked
-### Inventory contains "Lantern"
+### inventory contains "Lantern"
 - BagText.text = "You already have the Lantern."
 ### Else
-- Add "Lantern" to Inventory
-- BagText.text = "Bag: {join(Inventory, ", ")}"
+- Add "Lantern" to inventory
+- BagText.text = "Bag: {join(inventory, ", ")}"
 - TakeLanternButton.text = "Lantern packed ✓"
 
 ## CreekButton clicked
@@ -54,11 +54,11 @@ export default {
 - BagText: text ""; x: 24; y: 396; width: 752; height: 32; colour: "#94a3b8"
 
 ## TakeMapButton clicked
-### Inventory contains "Map"
+### inventory contains "Map"
 - BagText.text = "You already have the Map."
 ### Else
-- Add "Map" to Inventory
-- BagText.text = "Bag: {join(Inventory, ", ")}"
+- Add "Map" to inventory
+- BagText.text = "Bag: {join(inventory, ", ")}"
 - TakeMapButton.text = "Map packed ✓"
 
 ## CabinButton clicked
@@ -76,7 +76,7 @@ export default {
 - BagText: text ""; x: 24; y: 348; width: 752; height: 32; colour: "#94a3b8"
 
 ## ShortcutButton clicked
-### Inventory contains "Lantern"
+### inventory contains "Lantern"
 - ending = "With your lantern lighting every step, you reach the lookout tower before nightfall!"
 - Go to Ending
 ### Else
@@ -95,7 +95,7 @@ export default {
 - BagText: text ""; x: 24; y: 348; width: 752; height: 32; colour: "#94a3b8"
 
 ## RadioButton clicked
-### Inventory contains "Map"
+### inventory contains "Map"
 - ending = "You read the exact grid coordinates from your trail map — the lookout guides you straight to the summit!"
 - Go to Ending
 ### Else
@@ -114,6 +114,6 @@ export default {
 
 ## Screen starts
 - Outcome.text = ending
-- BagText.text = if(count(Inventory) > 0, "Items carried: {join(Inventory, ", ")}", "Items carried: none")
+- BagText.text = if(count(inventory) > 0, "Items carried: {join(inventory, ", ")}", "Items carried: none")
 `,
 };

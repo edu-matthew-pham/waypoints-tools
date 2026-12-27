@@ -8,8 +8,8 @@ export default {
 
 - event text: 3
 - size: wide
-- list Palette = [["#1e293b", "#e5484d", "#2f6fdd", "#2fa36b", "#f59e0b", "#7c3aed"]]
-- table Sketches: title, savedAt, pic (picture) (remembered)
+- list palette = [["#1e293b", "#e5484d", "#2f6fdd", "#2fa36b", "#f59e0b", "#7c3aed"]]
+- table sketches: title, savedAt, pic (picture) (remembered)
 
   | title | savedAt | pic |
   |---|---|---|
@@ -24,7 +24,7 @@ export default {
 - LeftColumn: container; width: 540; height: 540; layout: "column"; gap: 12; padding: 0; border: no; in: MainRow
 - Pad: drawing; width: 540; height: 420; pen colour: "#1e293b"; pen size: 6; in: LeftColumn; fill: yes
 - ToolsRow: container; width: 540; height: 44; layout: "row"; gap: 12; padding: 0; align: center; border: no; in: LeftColumn
-- PaletteGrid: grid; width: 316; height: 44; shows: Palette; style: toggle; in: ToolsRow; fill: yes
+- PaletteGrid: grid; width: 316; height: 44; shows: palette; style: toggle; in: ToolsRow; fill: yes
 - SizeLabel: text "Pen: 6 px"; width: 84; height: 28; in: ToolsRow
 - SizeSlider: slider; width: 120; height: 32; min: 2; max: 24; value: 6; in: ToolsRow
 - ActionRow: container; width: 540; height: 42; layout: "row"; gap: 10; padding: 0; border: no; in: LeftColumn
@@ -34,7 +34,7 @@ export default {
 - SaveButton: button "Save sketch"; width: 120; height: 42; colour: "#2fa36b"; in: ActionRow
 - RightColumn: container; width: 588; height: 540; layout: "column"; gap: 10; padding: 0; border: no; in: MainRow; fill: yes
 - GalleryHeading: text "Saved gallery (click a card to paint over it)"; width: 588; height: 28; in: RightColumn
-- Gallery: cards; width: 588; height: 500; shows: Sketches; titleField: "title"; bodyField: "savedAt"; pictureField: "pic"; layout: "grid"; cols: 2; in: RightColumn; fill: yes
+- Gallery: cards; width: 588; height: 500; shows: sketches; titleField: "title"; bodyField: "savedAt"; pictureField: "pic"; layout: "grid"; cols: 2; in: RightColumn; fill: yes
 
 ## PaletteGrid.item clicked
 - Pad.penColour = PaletteGrid.clickedItem
@@ -54,7 +54,7 @@ export default {
 
 ## SaveButton clicked
 ### Pad.lines > 0
-- Add row to Sketches: title = if(TitleInput.text != "", TitleInput.text, "Sketch #{count(Sketches) + 1}"), savedAt = "{today()} {time()}", pic = Pad.picture
+- Add row to sketches: title = if(TitleInput.text != "", TitleInput.text, "Sketch #{count(sketches) + 1}"), savedAt = "{today()} {time()}", pic = Pad.picture
 - TitleInput.text = ""
 - StatusText.text = "Saved to gallery!"
 ### Else

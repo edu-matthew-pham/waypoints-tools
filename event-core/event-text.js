@@ -21,10 +21,10 @@ export function fillTemplate(entry, item, paramText) {
     if (!prm) return m;
     return paramText(prm, item[name] ?? '', item);
   });
-  return line.replace(/:\s*$/, '').trim(); // "Add row to Songs" when no field is given
+  return line.replace(/:\s*$/, '').trim(); // "Add row to songs" when no field is given
 }
 
-// A loop's line, as the templates write it. Its own checks go after "where": For each row in Songs where row.length > 3
+// A loop's line, as the templates write it. Its own checks go after "where": For each row in songs where row.length > 3
 const LOOP = /^(?:For each \w+ in \w+|Repeat (?!==|!=|[<>]).+ times)$/i;
 export const isLoopLine = (line) => LOOP.test(line);
 

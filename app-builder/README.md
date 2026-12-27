@@ -363,7 +363,7 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
   Matthew: one rule for every property, so none can clash and they can come in any order when read; printed in one
   standard order). The place is `x`, `y`, `width`, `height`, named as in the Properties panel and Construct, so each
   can be set on its own. Only other properties that differ from a new object's are written (`hidden: yes`,
-  `colour: "#2f6fdd"`, `picture: Pictures.star`, `sound: Sounds.win`, `shows: Journal`, `look: tick`, a copy's own
+  `colour: "#2f6fdd"`, `picture: Pictures.star`, `sound: Sounds.win`, `shows: journal`, `look: tick`, a copy's own
   `variable done: 1`, …; anything else as `key: JSON value`). Values: numbers as they are, `yes`/`no`, names as words,
   pictures and sounds from their collections (as in lines), other text in quotes. An Image with no picture says
   `picture: none` (from 2.4.1), since leaving it out means the default star. Object variables
@@ -383,7 +383,7 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 - **What lines take from code** (transfers to JavaScript, Python and Construct): `=`, `+=`, `-=` to change a value;
   `==`, `!=`, `<`, `>`, `<=`, `>=` to compare (the blocks' `=`, `≠`, `≤`, `≥` are printed this way);
   `Object.property` (`Message.text`, `Card.width`, `Chore.done`, `Screen.background`); `[n]` for positions, from 0
-  (`Journal[2]`, `Songs[2].title`); lowercase `true` / `false`; `Name(arg = value)` to call a function, `Return value`.
+  (`journal[2]`, `songs[2].title`); lowercase `true` / `false`; `Name(arg = value)` to call a function, `Return value`.
   Everything else is short words. Triggers have no comparison (`SaveButton clicked`, `Cheer finished`,
   `Key Space pressed`); checks always have one (`BedJob.on == true`, `Cheer.playing == true`).
 - **Names of things**: keys by their own name, as JavaScript's `event.key` (`Space`, `ArrowUp`, `A`; any key is `Any`);
@@ -398,8 +398,8 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 | Sim sends period / Cheer finishes playing / An item in Results is clicked | `Sim sends param period` / `Cheer finished` / `Results.item clicked` |
 | Key Space is pressed, released, held down | `Key Space pressed`, `released`, `held` |
 | Every 2 seconds / After 2 seconds (`### After 2 seconds` in a sub-event counts from the event above) / Every tick / Trigger once while true | `Every 2 seconds` / `After 2 seconds` / `Every tick` / `Once while score >= 10` (the condition goes in front of the checks it changes) |
-| For each row in table Songs / item in list Journal / Repeat 3 times | `For each row in Songs` / `For each item in Journal` / `Repeat 3 times` |
-| List Journal contains "x" / Compare 5 > Total | `Journal contains "x"` / `5 > Total` |
+| For each row in table songs / item in list journal / Repeat 3 times | `For each row in songs` / `For each item in journal` / `Repeat 3 times` |
+| List journal contains "x" / Compare 5 > total | `journal contains "x"` / `5 > total` |
 | Variable minutes ≥ goal / Message text = "" / Chore: done = 1 | `minutes >= goal` / `Message.text == ""` / `Chore.done == 1` |
 | BedJob is on / Cheer is playing | `BedJob.on == true` / `Cheer.playing == true` |
 | Set variable dark to true / Add 10 to, Subtract 1 from variable minutes | `dark = true` / `minutes += 10`, `minutes -= 1` |
@@ -407,15 +407,15 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 | A check turned round (its **not** tick) | `not Used contains Word`, `not Score == 0` (one check each; no brackets) |
 | Enable / Disable SubmitButton | `SubmitButton.enabled = true`, `false` |
 | Reset variables / Shuffle list or table Questions | `Reset variables` / `Shuffle Questions` |
-| Sort list Scores | `Sort Scores` (`: order = "down"`) |
+| Sort list scores | `Sort scores` (`: order = "down"`) |
 | Set screen background / Turn BedJob on, off | `Screen.background = "white"` / `BedJob.on = true`, `false` |
 | Set CardPicture picture to heart / to the one in Pad.picture | `CardPicture.picture = Pictures.heart` / `CardPicture.picture = Pad.picture` |
 | Set Cheer sound to win / to the one named Choice / Set Clip video | `Cheer.sound = Sounds.win` / `Cheer.sound = Sounds[Choice]` / `Clip.link = "https://…"` |
 | Set Pad pen colour, pen size, background | `Pad.penColour = "red"`, `Pad.penSize = 6`, `Pad.background = Camera.picture` |
 | Show / Hide CardPicture, Play / Stop Cheer, Clear / Undo the last line on Pad, Take a photo with Camera | `Show CardPicture`, `Hide CardPicture`, `Play Cheer`, `Stop Cheer`, `Clear Pad`, `Undo Pad`, `Take photo with Camera` |
 | Send period = 2 to Sim / Open link … in a new tab / Go to screen Home | `Send to Sim: param period = 2` / `Open "https://…"` / `Go to Home` |
-| Add "x" to the end of list Journal / Remove item 2, Remove "x" / Set item 2 / Clear list | `Add "x" to Journal` / `Remove Journal[2]`, `Remove "x" from Journal` / `Journal[2] = "x"` / `Clear Journal` |
-| Add a row to table Songs: … / Set title of row 2 / Remove row 2 / Clear / Sort | `Add row to Songs: title = "x", length = 3` / `Songs[2].title = "x"` / `Remove Songs[2]` / `Clear Songs` / `Sort Songs by length` (`: order = "down"`) |
+| Add "x" to the end of list journal / Remove item 2, Remove "x" / Set item 2 / Clear list | `Add "x" to journal` / `Remove journal[2]`, `Remove "x" from journal` / `journal[2] = "x"` / `Clear journal` |
+| Add a row to table songs: … / Set title of row 2 / Remove row 2 / Clear / Sort | `Add row to songs: title = "x", length = 3` / `songs[2].title = "x"` / `Remove songs[2]` / `Clear songs` / `Sort songs by length` (`: order = "down"`) |
 | Call SaveEntry with text = Name.text / Set return value to Total * 2 | `SaveEntry(text = Name.text)` / `Return Total * 2` |
 
 For the parser (built in 2.4.0, below): `CardPicture.picture = Pictures.heart` (a plain `Pictures.<name>`) reads as the picture block, and any
@@ -431,16 +431,16 @@ are read for one transition period with an amber note and a one-click fix.
   objects and functions, so the kind of every name is known. Pass 2 reads the events: nesting is the count of `#` (the
   latest event at each level is kept), and each line is matched against the catalog's own `text` templates, so the
   printer and the parser can't drift apart. Values are kept exactly as typed; the formula checker only looks for slips.
-- **Lines that look the same:** the name's kind decides (`Clear Pad` a drawing, `Clear Journal` a list, `Clear Songs` a
+- **Lines that look the same:** the name's kind decides (`Clear Pad` a drawing, `Clear journal` a list, `Clear songs` a
   table), then the more specific block. `minutes >= goal` (one variable on the left) is the variable check and anything
-  else Compare (`count(Journal) > 3`); `Message.text == ""` is the object check, which picks copies; a plain
+  else Compare (`count(journal) > 3`); `Message.text == ""` is the object check, which picks copies; a plain
   `CardPicture.picture = Pictures.heart` is the picture block, any other value "the one in" (the same for sounds). So a Compare
   block with one variable on the left comes back as the variable check (agreed 14 Dec: they run the same).
 - **Errors** (a line that can't be read: an unknown name with "did you mean", a heading with too many `#`, Else with
   nothing above it, an unknown kind of object) have the line number. **Paste won't make the app while there are any**
   (Matthew, 14 Dec: fix the text and read it again; red placeholder blocks come with the editable Text view).
 - **Notes** (amber): lines written an older way still read: the 2.0.0 English lines (`Set Total text to "Hi"`), `=` to
-  compare, `≥`, `item(Journal, 0)`, `ClickedItem`, `LoopItem`, `LoopIndex`, wrong capitals (`show Message`). Each has its
+  compare, `≥`, `item(journal, 0)`, `ClickedItem`, `LoopItem`, `LoopIndex`, wrong capitals (`show Message`). Each has its
   fix; **Fix these** rewrites them. Spaces next to signs are optional (`minutes+=10`).
 - **Forgiving:** no `# App` line (read as "My app"), ```` ``` ```` fences and `---` are skipped; sections can come in any
   order; a missing place puts the object where Add object would.
@@ -461,8 +461,8 @@ are read for one transition period with an amber note and a one-click fix.
 
 Formulas also accept the forms event text will use, so a line reads the way it writes. Nothing old stops working
 (`tests/formulas.test.js`):
-- **Positions in brackets, from 0:** `Journal[0]`, `Songs[1].title`, `Journal[count(Journal) - 1]`. The one way taught
-  (Matthew, 13 Dec 2026): Find expressions and help offer only brackets. `item(Journal, 0)` still works but isn't offered
+- **Positions in brackets, from 0:** `journal[0]`, `songs[1].title`, `journal[count(journal) - 1]`. The one way taught
+  (Matthew, 13 Dec 2026): Find expressions and help offer only brackets. `item(journal, 0)` still works but isn't offered
   (`NOT_OFFERED` in `core/expr.js`).
 - **The clicked item belongs to its list:** `Results.clickedItem`, `Results.clickedIndex` (from 0), `View.clickedItem.title`,
   only in that list's "item clicked" event. The taught form (Matthew, 13 Dec 2026: clear which list, works with two
@@ -486,7 +486,7 @@ Every position counts from 0: `item(L, 0)` and `L[0]` are the first, `ClickedInd
 start at 0, `Repeat 3 times` counts 0, 1, 2, the position boxes (Remove item, Set item, row) default to 0, and the
 sidebar and Run tab number rows from 0. Apps saved before (project `version` 1) are converted when they open
 (`core/count-from-0.js`, in `checkProject`): numbers in position boxes one less, `item(L, n)` written as `L[n - 1]`
-(`item(Songs, 1).title` → `Songs[0].title`), `count(L)` as a position → `count(L) - 1`; `ClickedItem`/`ClickedIndex` in an item-clicked event (and its sub-events) → `View.clickedItem`/`View.clickedIndex` (kept in functions, where the list isn't known); `LoopItem` → `item`/`row`/`index` from the nearest loop and `LoopIndex` → `index` (a variable, object or parameter already called one of those is renamed first, e.g. `index2`); `ClickedIndex`/`LoopIndex` used as positions unchanged. What can't be known
+(`item(songs, 1).title` → `songs[0].title`), `count(L)` as a position → `count(L) - 1`; `ClickedItem`/`ClickedIndex` in an item-clicked event (and its sub-events) → `View.clickedItem`/`View.clickedIndex` (kept in functions, where the list isn't known); `LoopItem` → `item`/`row`/`index` from the nearest loop and `LoopIndex` → `index` (a variable, object or parameter already called one of those is renamed first, e.g. `index2`); `ClickedIndex`/`LoopIndex` used as positions unchanged. What can't be known
 (an index shown or used in sums, a position from a variable, `LoopItem` in a Repeat) is not changed: the block gets
 `positionCheck: true`, an amber outline and a note on its event with an "It's right" button. New apps and samples are
 version 2. Tests `tests/count-from-0.test.js`. Plan: Project doc `claude/zero-based-migration-plan.md`.
@@ -595,12 +595,12 @@ Level 4 (or a lesson allow-list that names a table action). Plan: tutorials Proj
 - **Events:** For each row in table (LoopItem is the row, `LoopItem.title` one field); Add a row (one box per field);
   Set a field of row N; Remove row N; Clear; Sort by a field (numbers by size, text A to Z ignoring capitals, stable).
   No built-in filter: filtering is For each + a condition + Add a row to a results table.
-- **Expressions:** `item(Songs, 2).artist`, `count(Songs)`, `LoopItem.length`, `contains(text, part)`. A variable can
-  hold one row (`Set variable NowPlaying to item(Songs, ClickedIndex)`, then `NowPlaying.title`).
+- **Expressions:** `item(songs, 2).artist`, `count(songs)`, `LoopItem.length`, `contains(text, part)`. A variable can
+  hold one row (`Set variable NowPlaying to item(songs, ClickedIndex)`, then `NowPlaying.title`).
 - **Remember between visits:** the 💾 toggle on any variable, list or table (level 3+) keeps its value in this browser
   (localStorage, under this copy's own key). Run has **Forget saved data**. Storage blocked: the app still runs.
-- **Sheet text:** `table Songs = [title, artist, length] 3 rows (remembered)`; Add a row reads
-  `Add a row to table Songs: title = Title.text, length = int(Length.text)`.
+- **Sheet text:** `table songs = [title, artist, length] 3 rows (remembered)`; Add a row reads
+  `Add a row to table songs: title = Title.text, length = int(Length.text)`.
 - Tests: `tests/tables.test.js`.
 - **Paste rows:** paste cells copied from a spreadsheet into any cell (fills from there, adding rows) or use
   **Paste rows** (adds them after the last row). A first row repeating the field names is skipped; a number field given
@@ -610,7 +610,7 @@ Level 4 (or a lesson allow-list that names a table action). Plan: tutorials Proj
   the other table's first-field value (its key) and is edited with a dropdown; a value that matches no row shows as
   missing. Renaming a key in the sidebar updates the rows that link to it; renaming the table updates the link; deleting it
   turns the field back into text. To the app it is text, so "the songs in this playlist" is For each + a condition.
-  Sheet text: `table Songs = [title, playlist (links to Playlists)] 3 rows`.
+  Sheet text: `table songs = [title, playlist (links to playlists)] 3 rows`.
 - **Nested view (read only):** the JSON view of a table that others link to can show it nested ("Songs grouped by
   playlist"): each row with its linked rows inside, to look at and copy. The app still stores the tables flat.
 
@@ -911,7 +911,7 @@ New features are 1.1, 1.2…. Promise: projects saved in v1 keep opening in late
 runs a frozen v1 project (`tests/fixtures/v1-project.json`, made by `tools/make-v1-fixture.mjs`) and checks its sheet text,
 which the tutorials' lesson checks read. If it fails, add an upgrade step in `checkProject`; don't edit the fixture.
 
-**2.0.0 (13 Dec 2026, tag `app-builder-v2.0.0`):** positions count from 0, and one form each is taught: `Songs[0]`, the
+**2.0.0 (13 Dec 2026, tag `app-builder-v2.0.0`):** positions count from 0, and one form each is taught: `songs[0]`, the
 clicked item on its list (`Results.clickedItem`), loop names `item` / `row` / `index`; plus event text (Blocks / Text) and
 the code-shaped formula forms (`Card.width`, `Pictures.heart`, `Sounds[Choice]`). Saved apps still open: version 1 projects
 are converted on open (`core/count-from-0.js`, project version 2; what can't be known is flagged on the block). The
@@ -955,11 +955,11 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
-**2.27.0 (27 Dec 2026):** clearer names, made one way. Every template, sample, help example and the AI instructions say what a part is for, then what it is: `SaveButton`, not `SaveBtn`; `minutes`, not `Minutes`, for a variable. The convention is in `event-core/LANGUAGE.md` under *Naming the parts*. It's a habit to teach, not a rule, so saved apps, and names you type, stay as they are. Fixed: renaming an object, a variable or an object's own variable now follows into the value boxes of a **Call** to a function. Before, they kept the old name and the app stopped working.
+**2.27.0 (27 Dec 2026):** clearer names, made one way. Every template, sample, help example and the AI instructions say what a part is for, then what it is: `SaveButton`, not `SaveBtn`; `minutes` and `scores`, not `Minutes` and `Scores`, for what the app remembers: variables, lists and tables. The convention is in `event-core/LANGUAGE.md` under *Naming the parts*. It's a habit to teach, not a rule, so saved apps, and names you type, stay as they are. Fixed: renaming an object, a variable or an object's own variable now follows into the value boxes of a **Call** to a function. Before, they kept the old name and the app stopped working. It also follows into `{…}` in text when there are more quotes inside the brackets, such as `"{join(names, ", ")}"`, and into the names in **Download tables as Excel**.
 
 **2.24.0 (27 Dec 2026):** functions for a list of numbers, or one field of a table.
-- **`max`, `min`** and the new **`average`**: `max(Scores)`, `average(Trials, "time")`. `max(3, 8)` works as before, and can take more than two numbers.
-- **`round`** can keep decimal places: `round(average(Scores), 1)`.
+- **`max`, `min`** and the new **`average`**: `max(scores)`, `average(trials, "time")`. `max(3, 8)` works as before, and can take more than two numbers.
+- **`round`** can keep decimal places: `round(average(scores), 1)`.
 - **They say what's wrong instead of guessing:** an empty list, words, or a field that isn't there gets a message. A blank item in a list is skipped. A blank in a table's number field is already stored as 0, so it counts as 0. `sum` is unchanged: it still gives 0 for an empty list or a wrong field name.
 - **Show the steps**, in Find expressions beside `max`, `min`, `average`, `sum` and `round`: a function of your own that does the same job, using the app's own list or table. It's in `src/core/function-steps.js`. **A new ready-made function that's a shortcut for a loop goes in there too.**
 - An app that already has its own function called `average` still uses its own (`NEW_NAMES` in `event-core/expr.js`: add a new function's name there).
@@ -988,7 +988,7 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 
 **2.19.0 (26 Dec 2026):** five things events couldn't do, chosen for quizzes and word games.
 - **Shuffle** a list or table, `Shuffle Questions`: a new order with nothing repeated.
-- **Sort** a plain list, `Sort Scores`: numbers by size, or text A to Z. `Sort Scores: order = "down"` is biggest first, as it already was for a table.
+- **Sort** a plain list, `Sort scores`: numbers by size, or text A to Z. `Sort scores: order = "down"` is biggest first, as it already was for a table.
 - **Disable** and **Enable** a Button, Text input, Toggle, Slider or Dropdown, or a group of them, `SubmitButton.enabled = false`. It stays on screen at half strength, and the mouse, touch and keys can't use it. Events can still change it. As with every action, under `## Answers clicked` a group means the one clicked: to turn them all off, call a function that has `Answers.enabled = false`. An object with a variable of its own called `enabled` keeps its meaning.
 - **not** turns one check round, `### not Used contains Word`: a tick in the condition's dialog. It can't go on a trigger, a loop, **Every tick** or **Trigger once while true**.
 - **Reset variables** puts every variable and list back to its starting value. Tables, remembered values, and objects' own variables stay, so a New game button doesn't wipe a high score.
@@ -1001,7 +1001,7 @@ The words are in `../event-core/LANGUAGE.md`. Saved apps don't change, and apps 
 
 **2.17.0 (26 Dec 2026):** **After** can go under an event. `### After 2 seconds` under `## Card clicked` counts from the click, and only the lines under it wait. Each click has its own wait, with the copy that was clicked and any loop's row or item. Values and checks are read when the time is up, a copy destroyed since is skipped, and changing screen drops the waits. It's allowed only under an event that runs once: a trigger, or one with **Trigger once while true**. A plain check, `Every`, a function and other triggers underneath are refused, and the message says what to do. In one big step of app time, timers now run in the order they were due. Why it's like this: `../site-builder/plans/events-text/after.md`.
 
-**2.16.0 (26 Dec 2026):** one event language for App Builder and Site Builder, written down in `../event-core/LANGUAGE.md`. 24 lines of event text are reworded so every line has the same few shapes: `Results.item clicked`, `Name submitted`, `Send to Sim: param period = 2`, `Filter Results by "artist" == "Bach"`, `Sort Songs by length: order = "down"`. **Trigger once while true** is written in front of its check, `## Once while score >= 10`, so `and` only joins real checks. A loop's checks go after `where`, `### For each row in Songs where row.length > 3`, and can now be joined with `or`. **The older lines still read,** with a note, and **Fix these** updates them. Text starts with `- event text: 3`. A web page param's values are in quotes. A line that could mean two things with the same name is now an error. The two Embed blocks show a param and a value. Saved apps, play links, and the words lesson checks read don't change.
+**2.16.0 (26 Dec 2026):** one event language for App Builder and Site Builder, written down in `../event-core/LANGUAGE.md`. 24 lines of event text are reworded so every line has the same few shapes: `Results.item clicked`, `Name submitted`, `Send to Sim: param period = 2`, `Filter Results by "artist" == "Bach"`, `Sort songs by length: order = "down"`. **Trigger once while true** is written in front of its check, `## Once while score >= 10`, so `and` only joins real checks. A loop's checks go after `where`, `### For each row in songs where row.length > 3`, and can now be joined with `or`. **The older lines still read,** with a note, and **Fix these** updates them. Text starts with `- event text: 3`. A web page param's values are in quotes. A line that could mean two things with the same name is now an error. The two Embed blocks show a param and a value. Saved apps, play links, and the words lesson checks read don't change.
 
 **2.15.0 (25 Dec 2026):** when the page round an app makes it full screen (Site Builder's **Let visitors open it full screen**), the app grows to fit and passes Escape back to the page. It uses a private channel, as messages do (`followScreen` in `src/core/web-page.js`), and works for an app with no messages. Nothing changes in an app by itself.
 
@@ -1035,7 +1035,7 @@ The prompt shows a loop inside a function, says how filters stack, and asks for 
 
 **2.9.3 (23 Dec 2026):** the right row in a filtered list. ChatGPT's book swap (`run8-chatgpt`, 2.9.1's prompt) claimed The Hobbit when Wonder was
 clicked, because `clickedIndex` counts only the rows showing and the prompt had said to use it. The prompt now uses
-`indexOf(Tasks, TaskCards.clickedItem)`, and the AI window points at `clickedIndex` on a list that's filtered (`look-over.js`). The prompt
+`indexOf(tasks, TaskCards.clickedItem)`, and the AI window points at `clickedIndex` on a list that's filtered (`look-over.js`). The prompt
 also shows `contains` for a search, which 2.8.9 had left out. A function or screen that's used but not there gets a line saying the
 reply may have been cut short.
 
@@ -1173,7 +1173,7 @@ such as add then remove), switches toggles and waits, on the step's starter and 
 solution does differently. Drafts test what the solution happens to do, wording included, so read them before use.
 
 **2.7.3 (21 Dec 2026):** a behaviour test can change the data first with `Do:` and any action as the Text view writes it
-(`- Do: Add row to Songs: title = "Zed", artist = "Ola", length = 9`), like a unit test run with other inputs, so an
+(`- Do: Add row to songs: title = "Zed", artist = "Ola", length = 9`), like a unit test run with other inputs, so an
 answer typed in by hand fails. Check my work says "First the test changed the data: …".
 
 **2.7.2 (21 Dec 2026):** more for behaviour tests, for the "On your own" lessons: `Click Player copy 1` (one copy of

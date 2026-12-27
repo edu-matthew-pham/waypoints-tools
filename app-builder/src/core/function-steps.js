@@ -36,11 +36,11 @@ export function stepsFor(name, { start = {}, lists = [], tables = [], taken = []
       notes: ['This keeps 2 decimal places: 5.333 becomes 533.3, then 533, then 5.33. Use 10 for 1 place, or 1000 for 3.'] };
   }
   if (!Object.hasOwn(LOOPS, name)) return null;
-  const steps = LOOPS[name], own = ownData(start, lists, tables), on = own || listOn('Scores'), v = free(steps.keeps);
+  const steps = LOOPS[name], own = ownData(start, lists, tables), on = own || listOn('scores'), v = free(steps.keeps);
   return {
     vars: [[v, 0]],
     text: [`# Function ${free(steps.fn)}()`, `- ${v} = ${steps.first(on)}`, `### ${on.loop}`, steps.loop(v, on), '### Always',
       `- Return ${steps.gives ? steps.gives(v, on) : v}`].join('\n'),
-    notes: [steps.note?.(on), own ? null : 'Use your own list’s name in place of Scores.'].filter(Boolean),
+    notes: [steps.note?.(on), own ? null : 'Use your own list’s name in place of scores.'].filter(Boolean),
   };
 }

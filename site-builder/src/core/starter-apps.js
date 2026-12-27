@@ -375,7 +375,7 @@ export const STARTER_APPS = {
     "value": "Creek"
    },
    {
-    "name": "Finds",
+    "name": "finds",
     "table": {
      "fields": [
       {
@@ -495,7 +495,7 @@ export const STARTER_APPS = {
         "text": "",
         "visible": true,
         "vars": {},
-        "source": "Finds",
+        "source": "finds",
         "titleField": "name",
         "bodyField": "spot",
         "pictureField": "photo",
@@ -869,17 +869,17 @@ export const STARTER_APPS = {
        {
         "type": "setText",
         "target": "SelectedTitle",
-        "value": "\"{Finds[0].name}, {Finds[0].spot}\""
+        "value": "\"{finds[0].name}, {finds[0].spot}\""
        },
        {
         "type": "setImageFrom",
         "target": "SelectedPicture",
-        "value": "Finds[0].photo"
+        "value": "finds[0].photo"
        },
        {
         "type": "setSoundNamed",
         "target": "SelectedSound",
-        "name": "Finds[0].note"
+        "name": "finds[0].note"
        }
       ],
       "children": []
@@ -1004,7 +1004,7 @@ export const STARTER_APPS = {
         "conds": [
          {
           "type": "forEachRow",
-          "table": "Finds"
+          "table": "finds"
          },
          {
           "type": "compareValues",
@@ -1149,7 +1149,7 @@ export const STARTER_APPS = {
         "actions": [
          {
           "type": "tableAdd",
-          "table": "Finds",
+          "table": "finds",
           "values": {
            "name": "FindNameInput.text",
            "spot": "if(FindSpotInput.text != \"\", FindSpotInput.text, \"Field\")",
@@ -1306,7 +1306,7 @@ export const STARTER_APPS = {
     "value": ""
    },
    {
-    "name": "Deck",
+    "name": "deck",
     "table": {
      "fields": [
       {
@@ -1387,7 +1387,7 @@ export const STARTER_APPS = {
     ]
    },
    {
-    "name": "Cards",
+    "name": "cards",
     "table": {
      "fields": [
       {
@@ -1407,7 +1407,7 @@ export const STARTER_APPS = {
     "value": []
    },
    {
-    "name": "Missed",
+    "name": "missed",
     "table": {
      "fields": [
       {
@@ -1822,7 +1822,7 @@ export const STARTER_APPS = {
       "conds": [],
       "actions": [],
       "children": [],
-      "comment": "When retrying, a card you get leaves the Missed pile, and one you don't goes to the back of it"
+      "comment": "When retrying, a card you get leaves the missed pile, and one you don't goes to the back of it"
      },
      {
       "id": "e21",
@@ -1921,7 +1921,7 @@ export const STARTER_APPS = {
          {
           "type": "tableRemove",
           "index": "index",
-          "table": "Missed"
+          "table": "missed"
          }
         ],
         "children": []
@@ -1981,11 +1981,11 @@ export const STARTER_APPS = {
         "actions": [
          {
           "type": "tableAdd",
-          "table": "Missed",
+          "table": "missed",
           "values": {
-           "front": "Cards[index].front",
-           "back": "Cards[index].back",
-           "topic": "Cards[index].topic"
+           "front": "cards[index].front",
+           "back": "cards[index].back",
+           "topic": "cards[index].topic"
           }
          }
         ],
@@ -1998,17 +1998,17 @@ export const STARTER_APPS = {
         "actions": [
          {
           "type": "tableAdd",
-          "table": "Missed",
+          "table": "missed",
           "values": {
-           "front": "Missed[index].front",
-           "back": "Missed[index].back",
-           "topic": "Missed[index].topic"
+           "front": "missed[index].front",
+           "back": "missed[index].back",
+           "topic": "missed[index].topic"
           }
          },
          {
           "type": "tableRemove",
           "index": "index",
-          "table": "Missed"
+          "table": "missed"
          }
         ],
         "children": []
@@ -2121,11 +2121,11 @@ export const STARTER_APPS = {
       "actions": [
        {
         "type": "tableClear",
-        "table": "Cards"
+        "table": "cards"
        },
        {
         "type": "tableClear",
-        "table": "Missed"
+        "table": "missed"
        },
        {
         "type": "setVar",
@@ -2161,7 +2161,7 @@ export const STARTER_APPS = {
       "conds": [
        {
         "type": "forEachRow",
-        "table": "Deck"
+        "table": "deck"
        },
        {
         "type": "compareVar",
@@ -2179,7 +2179,7 @@ export const STARTER_APPS = {
       "actions": [
        {
         "type": "tableAdd",
-        "table": "Cards",
+        "table": "cards",
         "values": {
          "front": "row.front",
          "back": "row.back",
@@ -2229,7 +2229,7 @@ export const STARTER_APPS = {
         "type": "compareVar",
         "var": "index",
         "op": "<",
-        "value": "count(Cards)"
+        "value": "count(cards)"
        }
       ],
       "actions": [
@@ -2242,18 +2242,18 @@ export const STARTER_APPS = {
         "type": "callFunction",
         "fn": "ShowTopic",
         "args": {
-         "name": "Cards[index].topic"
+         "name": "cards[index].topic"
         }
        },
        {
         "type": "setText",
         "target": "TopicText",
-        "value": "\"{Cards[index].topic}  ·  Card {index + 1} of {count(Cards)}\""
+        "value": "\"{cards[index].topic}  ·  Card {index + 1} of {count(cards)}\""
        },
        {
         "type": "setText",
         "target": "CardText",
-        "value": "if(flipped == 1, Cards[index].back, Cards[index].front)"
+        "value": "if(flipped == 1, cards[index].back, cards[index].front)"
        },
        {
         "type": "setText",
@@ -2287,7 +2287,7 @@ export const STARTER_APPS = {
         "type": "compareVar",
         "var": "index",
         "op": "<",
-        "value": "count(Missed)"
+        "value": "count(missed)"
        }
       ],
       "actions": [
@@ -2300,18 +2300,18 @@ export const STARTER_APPS = {
         "type": "callFunction",
         "fn": "ShowTopic",
         "args": {
-         "name": "Missed[index].topic"
+         "name": "missed[index].topic"
         }
        },
        {
         "type": "setText",
         "target": "TopicText",
-        "value": "\"Retry missed  ·  {Missed[index].topic}  ·  {count(Missed)} to go\""
+        "value": "\"Retry missed  ·  {missed[index].topic}  ·  {count(missed)} to go\""
        },
        {
         "type": "setText",
         "target": "CardText",
-        "value": "if(flipped == 1, Missed[index].back, Missed[index].front)"
+        "value": "if(flipped == 1, missed[index].back, missed[index].front)"
        },
        {
         "type": "setText",
@@ -2349,7 +2349,7 @@ export const STARTER_APPS = {
        {
         "type": "setText",
         "target": "CardText",
-        "value": "if(count(Missed) > 0, \"Round finished! Score: {score}. Choose Retry missed to practise the {count(Missed)} card(s) you marked.\", \"Every card mastered! Final score: {score}.\")"
+        "value": "if(count(missed) > 0, \"Round finished! Score: {score}. Choose Retry missed to practise the {count(missed)} card(s) you marked.\", \"Every card mastered! Final score: {score}.\")"
        },
        {
         "type": "setVisible",
@@ -2364,7 +2364,7 @@ export const STARTER_APPS = {
         "conds": [
          {
           "type": "compareValues",
-          "left": "count(Missed)",
+          "left": "count(missed)",
           "op": ">",
           "right": "0"
          }

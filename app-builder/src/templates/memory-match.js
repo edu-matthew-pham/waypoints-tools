@@ -17,7 +17,7 @@ export default {
 - variable flipWait = 0
 - variable swapIdx = 0
 - variable tmpSym = ""
-- list Symbols = ["★", "★", "♥", "♥", "♪", "♪", "☀", "☀", "✿", "✿", "◆", "◆", "▲", "▲", "●", "●"]
+- list symbols = ["★", "★", "♥", "♥", "♪", "♪", "☀", "☀", "✿", "✿", "◆", "◆", "▲", "▲", "●", "●"]
 
 # Function BuildBoard()
 - Destroy Tile
@@ -27,16 +27,16 @@ export default {
 - firstSym = ""
 - locked = 0
 - flipWait = 0
-- Symbols = ["★", "★", "♥", "♥", "♪", "♪", "☀", "☀", "✿", "✿", "◆", "◆", "▲", "▲", "●", "●"]
+- symbols = ["★", "★", "♥", "♥", "♪", "♪", "☀", "☀", "✿", "✿", "◆", "◆", "▲", "▲", "●", "●"]
 ### Repeat 16 times
 - swapIdx = random(16)
-- tmpSym = Symbols[index]
-- Symbols[index] = Symbols[swapIdx]
-- Symbols[swapIdx] = tmpSym
+- tmpSym = symbols[index]
+- symbols[index] = symbols[swapIdx]
+- symbols[swapIdx] = tmpSym
 ### Repeat 16 times
 - Create Tile at 176 + (index % 4) * 114, 118 + floor(index / 4) * 104
 - Tile.idx = index
-- Tile.sym = Symbols[index]
+- Tile.sym = symbols[index]
 - Tile.state = 0
 - Tile.text = "?"
 - Tile.colour = "#273043"

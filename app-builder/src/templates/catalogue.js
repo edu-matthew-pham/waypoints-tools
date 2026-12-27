@@ -9,7 +9,7 @@ export default {
 - event text: 3
 - size: wide
 - theme: warm
-- table Recipes: title, category, time (number), summary, steps, pic (picture) (remembered)
+- table recipes: title, category, time (number), summary, steps, pic (picture) (remembered)
 
   | title | category | time | summary | steps | pic |
   |---|---|---|---|---|---|
@@ -28,7 +28,7 @@ export default {
 - SearchRow: container; width: 680; height: 42; layout: "row"; gap: 12; padding: 0; border: no; in: LeftColumn
 - SearchInput: text input ""; width: 400; height: 42; in: SearchRow; fill: yes
 - CategoryFilter: dropdown; width: 240; height: 42; options: "All, Breakfast, Lunch, Dinner, Snack"; value: "All"; in: SearchRow
-- Grid: cards; width: 680; height: 500; shows: Recipes; titleField: "title"; bodyField: "summary"; pictureField: "pic"; layout: "grid"; cols: 2; in: LeftColumn; fill: yes
+- Grid: cards; width: 680; height: 500; shows: recipes; titleField: "title"; bodyField: "summary"; pictureField: "pic"; layout: "grid"; cols: 2; in: LeftColumn; fill: yes
 - DetailPanel: container; width: 420; height: 560; layout: "column"; gap: 14; padding: 18; colour: "#fff7ed"; in: BrowseRow
 - DetailHeader: container; width: 384; height: 96; layout: "row"; gap: 14; padding: 0; align: center; border: no; in: DetailPanel
 - DetailPicture: image; width: 96; height: 96; picture: Pictures.heart; in: DetailHeader
@@ -50,10 +50,10 @@ export default {
 - AddStatus: text "Fill in title, minutes, summary and steps."; width: 520; height: 36; in: AddSaveRow; fill: yes
 
 ## Screen starts
-- DetailTitle.text = Recipes[0].title
-- DetailInfo.text = "{Recipes[0].category}  ·  {Recipes[0].time} min"
-- DetailSteps.text = Recipes[0].steps
-- DetailPicture.picture = Recipes[0].pic
+- DetailTitle.text = recipes[0].title
+- DetailInfo.text = "{recipes[0].category}  ·  {recipes[0].time} min"
+- DetailSteps.text = recipes[0].steps
+- DetailPicture.picture = recipes[0].pic
 
 ## SearchInput.text changed
 - Filter Grid by "any" contains SearchInput.text
@@ -72,7 +72,7 @@ export default {
 
 ## SaveRecipeButton clicked
 ### NewTitleInput.text != "" and NewStepsInput.text != ""
-- Add row to Recipes: title = NewTitleInput.text, category = NewCategoryPicker.value, time = max(1, int(NewTimeInput.text)), summary = if(NewSummaryInput.text != "", NewSummaryInput.text, NewCategoryPicker.value), steps = NewStepsInput.text, pic = NewPicturePicker.value
+- Add row to recipes: title = NewTitleInput.text, category = NewCategoryPicker.value, time = max(1, int(NewTimeInput.text)), summary = if(NewSummaryInput.text != "", NewSummaryInput.text, NewCategoryPicker.value), steps = NewStepsInput.text, pic = NewPicturePicker.value
 - NewTitleInput.text = ""
 - NewTimeInput.text = ""
 - NewSummaryInput.text = ""

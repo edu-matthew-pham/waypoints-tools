@@ -4,7 +4,7 @@
 //
 // Kept simple on purpose (14 Dec 2026, Matthew): no syntax tree.
 //   Pass 1 reads the app lines, the variables, lists and tables, the screens and their objects, and the functions,
-//          so the kind of every name is known (Clear Pad is a drawing, Clear Journal a list).
+//          so the kind of every name is known (Clear Pad is a drawing, Clear journal a list).
 //   Pass 2 reads the events. Nesting is the count of #: the latest event at each level is kept, and a heading with one
 //          more # goes inside it. Each line is matched against the catalog's own `text` templates (the printer's),
 //          so the two can't drift apart. Values are kept exactly as typed; the formula checker only looks for slips.
@@ -150,7 +150,7 @@ function templatesOf(kind) {
     const parts = compile(t);
     const size = parts.reduce((n, p) => n + (p.size || 0), 0);
     out.push({ type, entry, parts, size, order: order++, old: false });
-    // "Add row to Songs" when no field is given (the printer leaves off ": …")
+    // "Add row to songs" when no field is given (the printer leaves off ": …")
     const bare = t.replace(/:\s*\{(\w+)\}$/, (m, name) => (entry.params.find((p) => p.name === name)?.type === 'fields' ? '' : m));
     if (bare !== t) out.push({ type, entry, parts: compile(bare), size, order: order++, old: false });
   }
@@ -342,7 +342,7 @@ function matchPlain(kind, line, names) {
   tried.sort((a, b) => (a.nameProblems - b.nameProblems) || (a.t.old - b.t.old) || (b.t.size - a.t.size) || (a.t.order - b.t.order));
   const best = tried[0];
   if (best.problem) return { error: best.problem };
-  // One name for two things ("Clear Journal": a list, and a drawing): say so, never pick one quietly
+  // One name for two things ("Clear journal": a list, and a drawing): say so, never pick one quietly
   const other = tried.find((x) => !x.problem && x.t.old === best.t.old && clashes(x, best));
   if (other) return { error: `This could mean ${thingIn(best)} or ${thingIn(other)} called ${best.item[firstName(best)?.name]}. Give one of them another name.` };
   return { item: inOrder(best.t.entry, best.item), old: best.t.old, oldOp: best.oldOp, entry: best.t.entry };
@@ -769,10 +769,10 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
       const siblings = depth === 0 ? top : stack[depth - 1].children;
       if (ev.else && !siblings.some((row) => row.comment == null)) err(`Else needs an event above it at the same level`);
       const ctx = loopContext(stack.slice(0, depth));
-      const wheres = condText ? splitTop(condText, ' where ') : []; // For each row in Songs where row.length > 3
+      const wheres = condText ? splitTop(condText, ' where ') : []; // For each row in songs where row.length > 3
       const before = wheres.length > 1 ? splitTop(wheres[0], ' and ').map((x) => x.trim()) : [];
       if (wheres.length > 2) err('Use where once in an event heading, and join the conditions after it with and, or with or.');
-      else if (before.length && !isLoopLine(before.at(-1))) err('where goes after a loop, like For each row in Songs where row.length > 3. For a condition on its own, leave where out.');
+      else if (before.length && !isLoopLine(before.at(-1))) err('where goes after a loop, like For each row in songs where row.length > 3. For a condition on its own, leave where out.');
       const checks = wheres.length > 1 ? wheres.slice(1).join(' and ') : condText;
       const orParts = checks ? splitTop(checks, ' or ') : [];
       const andParts = checks ? splitTop(checks, ' and ') : [];
@@ -783,12 +783,12 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
       if (isOr) ev.or = true;
       if (isOr && once) err(`${ONCE} doesn't work with "or". Write an event for each condition.`);
       if (isOr && before.length > 1) err('With "or" after where, the loop goes first on the line. Put what comes before it in the event above.');
-      if (isOr && !before.length && orParts.some((x) => isLoopLine(x.trim()))) err('A loop can\u2019t be joined with "or". Write its conditions after where, like For each row in Songs where row.length > 3 or row.length < 1.');
+      if (isOr && !before.length && orParts.some((x) => isLoopLine(x.trim()))) err('A loop can\u2019t be joined with "or". Write its conditions after where, like For each row in songs where row.length > 3 or row.length < 1.');
       const condParts = [...before, ...(isOr ? orParts : andParts)].map((x) => x.trim()).filter(Boolean);
       const lineNotes = [], now = [];
       for (const c of condParts) {
         const r = readLine('cond', c, names, ctx);
-        if (r.error && /^After\s/.test(c)) { // After Songs loaded: the form is kept (LANGUAGE.md), but only a time works so far
+        if (r.error && /^After\s/.test(c)) { // After songs loaded: the form is kept (LANGUAGE.md), but only a time works so far
           const what = c.replace(/^After\s+/, ''), waited = matchLine('cond', what, names);
           if (waited.item && CONDITIONS[waited.item.type]?.trigger) r.error = `After can only wait for a time so far, like After 2 seconds. Give this an event of its own: ## ${what}`;
         }
@@ -798,7 +798,7 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
         for (const n of r.notes) lineNotes.push({ line: l.n, text: l.text, message: n, ...(r.fixed ? { fix: l.text.replace(c, r.fixed) } : {}) });
       }
       if (once) ev.conds.push({ type: 'triggerOnce' });
-      // the older lines: "score >= 10 and Once while true", "For each row in Songs and row.length > 3"
+      // the older lines: "score >= 10 and Once while true", "For each row in songs and row.length > 3"
       const allRead = now.length === condParts.length, oldOnce = !isOr && !once && now.length > 1 && now.at(-1) === ONCE_ALONE;
       const oldLoop = !isOr && !before.length && now.slice(0, oldOnce ? -2 : -1).some(isLoopLine);
       if (allRead && (oldOnce || oldLoop)) {

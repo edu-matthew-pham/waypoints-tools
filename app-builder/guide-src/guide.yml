@@ -242,13 +242,13 @@ sections:
   - id: lists
     title: Lists
     short: Lists
-    intro: A list keeps many values in order, like a journal of entries. Positions start at 0, so the first item is Journal[0].
+    intro: A list keeps many values in order, like a journal of entries. Positions start at 0, so the first item is journal[0].
     blocks:
       - type: listAdd
         what: Adds a value to the end of a list.
       - type: listRemoveAt
         what: Removes the item at a position.
-        watch: The first item is at position 0. The last is count(Journal) - 1.
+        watch: The first item is at position 0. The last is count(journal) - 1.
       - type: listRemoveValue
         what: Removes an item by what it says, wherever it is in the list.
       - type: listSet
@@ -269,7 +269,7 @@ sections:
   - id: tables
     title: Tables
     short: Tables
-    intro: A table keeps records, one row each, with the same fields in every row, like a song's title and length. Songs[0].title is the title in the first row.
+    intro: A table keeps records, one row each, with the same fields in every row, like a song's title and length. songs[0].title is the title in the first row.
     blocks:
       - type: tableAdd
         what: Adds a new row to the end of a table. Fill in the fields you want; the rest stay empty.

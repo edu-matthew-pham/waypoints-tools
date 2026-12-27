@@ -62,7 +62,7 @@ const RULES = [
   ['<code>=</code> changes a value', '<code>dark = true</code>. <code>+=</code> adds and <code>-=</code> takes away: <code>minutes += 10</code>.'],
   ['<code>==</code> checks a value', '<code>Message.text == ""</code>. Also <code>!=</code> (not equal), <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>. One <code>=</code> changes; two check.'],
   ['A dot reads or sets a property', '<code>Message.text</code>, <code>Card.width</code>, <code>Chore.done</code>, <code>Screen.background</code>.'],
-  ['Positions in brackets start at 0', '<code>Journal[0]</code> is the first item, <code>Songs[2].title</code> the third song\'s title. The last is <code>Journal[count(Journal) - 1]</code>.'],
+  ['Positions in brackets start at 0', '<code>journal[0]</code> is the first item, <code>songs[2].title</code> the third song\'s title. The last is <code>journal[count(journal) - 1]</code>.'],
   ['Triggers say what happened', '⚡ <code>SaveButton clicked</code>, <code>Cheer finished</code>, <code>Key Space pressed</code>: no comparison. Most other conditions have one, so it reads like a question: <code>BedJob.on == true</code>.'],
   ['Words go in quotes, values in curly brackets', '<code>"{minutes} minutes"</code> shows the number inside the words. <code>true</code> and <code>false</code> are written in small letters.'],
   ['Pictures and sounds by name', '<code>Pictures.heart</code>, <code>Sounds.win</code>; a name with a space or from a variable goes in brackets: <code>Sounds[choice]</code>.'],

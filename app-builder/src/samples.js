@@ -181,7 +181,7 @@ export function valuesJournal() {
   });
   return {
     version: 2, name: 'Values journal', features: { level: 3 },
-    variables: [{ name: 'chosen', value: '' }, { name: 'Journal', value: [] }],
+    variables: [{ name: 'chosen', value: '' }, { name: 'journal', value: [] }],
     screens: [
       { id: 'choose', name: 'Choose',
         objects: [
@@ -203,7 +203,7 @@ export function valuesJournal() {
         events: [
           ev('jd1', [{ type: 'onStart' }], [{ type: 'setText', target: 'Question', value: '"What did you do to show {chosen}?"' }]),
           ev('jd2', [{ type: 'onClicked', target: 'AddButton' }], [
-            { type: 'listAdd', value: '"{uppercase(chosen)}: {NoteInput.text}"', list: 'Journal' },
+            { type: 'listAdd', value: '"{uppercase(chosen)}: {NoteInput.text}"', list: 'journal' },
             { type: 'goToScreen', screen: 'journal' },
           ]),
         ],
@@ -212,11 +212,11 @@ export function valuesJournal() {
         objects: [
           obj('Heading', 'text', [inst('j6', 24, 30, 342, 36, 'My values in action')]),
           obj('Count', 'text', [inst('j7', 24, 72, 342, 30, '')]),
-          obj('List', 'list', [{ ...inst('j8', 24, 110, 342, 360, ''), source: 'Journal' }]),
+          obj('List', 'list', [{ ...inst('j8', 24, 110, 342, 360, ''), source: 'journal' }]),
           obj('AnotherButton', 'button', [inst('j9', 24, 490, 342, 48, 'Add another')]),
         ],
         events: [
-          ev('jj1', [{ type: 'onStart' }], [{ type: 'setText', target: 'Count', value: '"Entries: {count(Journal)}"' }]),
+          ev('jj1', [{ type: 'onStart' }], [{ type: 'setText', target: 'Count', value: '"Entries: {count(journal)}"' }]),
           ev('jj2', [{ type: 'onClicked', target: 'AnotherButton' }], [{ type: 'goToScreen', screen: 'choose' }]),
         ],
       },
@@ -318,7 +318,7 @@ export function pendulumLab() {
     pages: [{ name: 'pendulum', data: utf8DataUrl(PENDULUM_HTML) }],
     variables: [
       { name: 'gravity', value: 9.8 },
-      { name: 'Readings', table: { fields: [{ name: 'length', type: 'number' }, { name: 'gravity', type: 'number' }, { name: 'period', type: 'number' }] }, value: [] },
+      { name: 'readings', table: { fields: [{ name: 'length', type: 'number' }, { name: 'gravity', type: 'number' }, { name: 'period', type: 'number' }] }, value: [] },
     ],
     screens: [{
       id: 'main', name: 'Lab',
@@ -329,7 +329,7 @@ export function pendulumLab() {
         obj('GravityText', 'text', [inst('p3', 500, 200, 280, 26, 'Gravity: 9.8 m/s²')]),
         obj('PeriodText', 'text', [inst('p4', 500, 230, 280, 26, 'Period: ')]),
         obj('RecordButton', 'button', [inst('p5', 500, 270, 160, 44, 'Record reading')]),
-        obj('ReadingsView', 'table', [{ ...inst('p6', 20, 368, 460, 210, ''), source: 'Readings', columns: '' }]),
+        obj('ReadingsView', 'table', [{ ...inst('p6', 20, 368, 460, 210, ''), source: 'readings', columns: '' }]),
         obj('Question', 'text', [inst('p7', 500, 368, 280, 140, 'Record two lengths on Earth, then the same lengths on the Moon. What makes the period longer? What doesn’t change it?')]),
       ],
       events: [
@@ -340,7 +340,7 @@ export function pendulumLab() {
           { type: 'setText', target: 'GravityText', value: '"Gravity: {gravity} m/s²"' },
         ]),
         ev('p10', [{ type: 'onClicked', target: 'RecordButton' }], [
-          { type: 'tableAdd', table: 'Readings', values: { length: 'Sim.length', gravity: 'gravity', period: 'Sim.period' } },
+          { type: 'tableAdd', table: 'readings', values: { length: 'Sim.length', gravity: 'gravity', period: 'Sim.period' } },
         ]),
       ],
     }],

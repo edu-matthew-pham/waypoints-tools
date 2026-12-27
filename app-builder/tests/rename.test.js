@@ -98,3 +98,28 @@ test('rename follows into the value boxes of a function call', () => {
   renameInstVar(p.screens[0], 'PadButton', 'idx', 'number', p);
   assert.equal(call().args.note, 'PadButton.number + beat');
 });
+
+test('rename a variable: names in {…} follow even with more quotes inside the brackets', () => {
+  const p = musicTracker();
+  p.screens[0].events[0].actions[0].value = '"minutes: {if(minutes > 5, "over, minutes", "{minutes}")} {minutes}"';
+  renameVariable(p, 'minutes', 'practised');
+  assert.equal(p.screens[0].events[0].actions[0].value, '"minutes: {if(practised > 5, "over, minutes", "{practised}")} {practised}"');
+});
+
+test('rename a table: the names in Download tables as Excel follow', () => {
+  const p = readEventText(`# App Gear
+
+- table Loans: item
+- table Faults: item
+
+# Screen Home
+
+- SaveButton: button "Save"; x: 24; y: 24; width: 100; height: 48
+
+## SaveButton clicked
+
+- Export Excel "Loans, Faults"
+`).project;
+  renameVariable(p, 'Faults', 'faults');
+  assert.equal(p.screens[0].events[0].actions[0].tables, '"Loans, faults"');
+});

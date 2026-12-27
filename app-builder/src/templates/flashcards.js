@@ -2,7 +2,7 @@ export default {
   id: 'flashcards',
   title: 'Flashcards & Quiz Trainer',
   tier: 'common',
-  blurb: 'Flip cards, track your score and streak, and retry only the ones you missed. Edit the Deck table in the sidebar for any subject.',
+  blurb: 'Flip cards, track your score and streak, and retry only the ones you missed. Edit the deck table in the sidebar for any subject.',
   tags: ['Tables', 'Container', 'Functions', 'Sound'],
   text: `# App Flashcards & Quiz Trainer
 
@@ -21,7 +21,7 @@ export default {
 - variable done = 0
 - variable topic = "all"
 - variable shownTopic = ""
-- table Deck: front, back, topic
+- table deck: front, back, topic
 
   | front | back | topic |
   |---|---|---|
@@ -38,48 +38,48 @@ export default {
   | What does the Moon travel around? | Earth | Space |
   | What do we call the line around the middle of the Earth? | The equator | Geography |
 
-- table Cards: front, back, topic
-- table Missed: front, back, topic
+- table cards: front, back, topic
+- table missed: front, back, topic
 
 # Function DealCards()
 // Puts one topic's cards in play, or all of them when topic is "all"
 ## Always
-- Clear Cards
-- Clear Missed
+- Clear cards
+- Clear missed
 - index = 0
 - flipped = 0
 - score = 0
 - streak = 0
 - retryMode = 0
-## For each row in Deck where topic == "all" or row.topic == topic
-- Add row to Cards: front = row.front, back = row.back, topic = row.topic
+## For each row in deck where topic == "all" or row.topic == topic
+- Add row to cards: front = row.front, back = row.back, topic = row.topic
 ## Always
 - StatsText.text = "Score: {score}  ·  Streak: {streak}  ·  Best: {bestStreak}"
 - ShowCard()
 
 # Function ShowCard()
-## retryMode == 0 and index < count(Cards)
+## retryMode == 0 and index < count(cards)
 - done = 0
-- ShowTopic(name = Cards[index].topic)
-- TopicText.text = "{Cards[index].topic}  ·  Card {index + 1} of {count(Cards)}"
-- CardText.text = if(flipped == 1, Cards[index].back, Cards[index].front)
+- ShowTopic(name = cards[index].topic)
+- TopicText.text = "{cards[index].topic}  ·  Card {index + 1} of {count(cards)}"
+- CardText.text = if(flipped == 1, cards[index].back, cards[index].front)
 - FlipButton.text = if(flipped == 1, "Show question", "Flip card")
 - Show ActionRow
 - Hide RetryButton
-## Else if retryMode == 1 and index < count(Missed)
+## Else if retryMode == 1 and index < count(missed)
 - done = 0
-- ShowTopic(name = Missed[index].topic)
-- TopicText.text = "Retry missed  ·  {Missed[index].topic}  ·  {count(Missed)} to go"
-- CardText.text = if(flipped == 1, Missed[index].back, Missed[index].front)
+- ShowTopic(name = missed[index].topic)
+- TopicText.text = "Retry missed  ·  {missed[index].topic}  ·  {count(missed)} to go"
+- CardText.text = if(flipped == 1, missed[index].back, missed[index].front)
 - FlipButton.text = if(flipped == 1, "Show question", "Flip card")
 - Show ActionRow
 - Hide RetryButton
 ## Else
 - done = 1
 - TopicText.text = "Session complete"
-- CardText.text = if(count(Missed) > 0, "Round finished! Score: {score}. Choose Retry missed to practise the {count(Missed)} card(s) you marked.", "Every card mastered! Final score: {score}.")
+- CardText.text = if(count(missed) > 0, "Round finished! Score: {score}. Choose Retry missed to practise the {count(missed)} card(s) you marked.", "Every card mastered! Final score: {score}.")
 - Hide ActionRow
-### count(Missed) > 0
+### count(missed) > 0
 - Show RetryButton
 ### Else
 - Hide RetryButton
@@ -129,7 +129,7 @@ export default {
 - flipped = if(flipped == 1, 0, 1)
 - ShowCard()
 
-// When retrying, a card you get leaves the Missed pile, and one you don't goes to the back of it
+// When retrying, a card you get leaves the missed pile, and one you don't goes to the back of it
 ## GotItButton clicked
 - score += 1
 - streak += 1
@@ -143,7 +143,7 @@ export default {
 ### retryMode == 0
 - index += 1
 ### Else
-- Remove Missed[index]
+- Remove missed[index]
 ### Always
 - ShowCard()
 
@@ -152,10 +152,10 @@ export default {
 - EffectSound.sound = Sounds.oops
 - Play EffectSound
 ### retryMode == 0
-- Add row to Missed: front = Cards[index].front, back = Cards[index].back, topic = Cards[index].topic
+- Add row to missed: front = cards[index].front, back = cards[index].back, topic = cards[index].topic
 ### Else
-- Add row to Missed: front = Missed[index].front, back = Missed[index].back, topic = Missed[index].topic
-- Remove Missed[index]
+- Add row to missed: front = missed[index].front, back = missed[index].back, topic = missed[index].topic
+- Remove missed[index]
 ### Always
 - StatsText.text = "Score: {score}  ·  Streak: {streak}  ·  Best: {bestStreak}"
 - index += if(retryMode == 0, 1, 0)

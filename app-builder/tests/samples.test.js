@@ -72,7 +72,7 @@ test('values journal: choose a value, describe it, see it in the list', () => {
   assert.equal(text(rt, 'Question'), 'What did you do to show Courage?');
   rt.userChange('j4', 'Spoke up in class'); rt.click('j5');
   assert.equal(rt.screenId, 'journal');
-  assert.deepEqual(rt.globals.get('Journal'), ['COURAGE: Spoke up in class']);
+  assert.deepEqual(rt.globals.get('journal'), ['COURAGE: Spoke up in class']);
   assert.equal(text(rt, 'Count'), 'Entries: 1');
   assert.deepEqual(rt.errors, []);
 });

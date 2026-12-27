@@ -12,7 +12,7 @@ export default {
 - variable meanAll = 0
 - variable minAvg = 0
 - variable maxAvg = 0
-- table Trials: label, t1 (number), t2 (number), t3 (number), avg (number) (remembered)
+- table trials: label, t1 (number), t2 (number), t3 (number), avg (number) (remembered)
 
   | label | t1 | t2 | t3 | avg |
   |---|---|---|---|---|
@@ -26,16 +26,16 @@ export default {
 
 # Function RefreshStats()
 - meanAll = 0
-### count(Trials) > 0
-- minAvg = Trials[0].avg
-- maxAvg = Trials[0].avg
-#### For each row in Trials
+### count(trials) > 0
+- minAvg = trials[0].avg
+- maxAvg = trials[0].avg
+#### For each row in trials
 - meanAll += row.avg
 - minAvg = min(minAvg, row.avg)
 - maxAvg = max(maxAvg, row.avg)
 #### Always
-- meanAll = round((meanAll / count(Trials)) * 100) / 100
-- StatsText.text = "Rows: {count(Trials)}  ·  Overall mean: {meanAll} s  ·  Min: {minAvg} s  ·  Max: {maxAvg} s"
+- meanAll = round((meanAll / count(trials)) * 100) / 100
+- StatsText.text = "Rows: {count(trials)}  ·  Overall mean: {meanAll} s  ·  Min: {minAvg} s  ·  Max: {maxAvg} s"
 ### Else
 - StatsText.text = "No trials recorded yet."
 
@@ -53,17 +53,17 @@ export default {
 - SortAverageButton: button "Sort by avg"; width: 148; height: 36; in: SortRow
 - HintText: text "Enter label + 3 readings (e.g. 50 cm, 0.85, 0.82, 0.86). Click a row to delete an outlier."; width: 820; height: 28; in: SortRow; fill: yes
 - MainRow: container; x: 24; y: 198; width: 1152; height: 486; layout: "row"; gap: 24; padding: 0; border: no
-- TrialsTable: table; width: 588; height: 486; shows: Trials; in: MainRow; fill: yes
+- TrialsTable: table; width: 588; height: 486; shows: trials; in: MainRow; fill: yes
 - ChartColumn: container; width: 540; height: 486; layout: "column"; gap: 8; padding: 0; border: no; in: MainRow
 - ChartHeading: text "Average time by ramp height"; width: 540; height: 28; in: ChartColumn
-- TrendChart: chart; width: 540; height: 450; shows: Trials; chartType: "line"; xField: "label"; yField: "avg"; in: ChartColumn; fill: yes
+- TrendChart: chart; width: 540; height: 450; shows: trials; chartType: "line"; xField: "label"; yField: "avg"; in: ChartColumn; fill: yes
 
 ## Screen starts
 - RefreshStats()
 
 ## AddButton clicked
 ### LabelInput.text != "" and float(T1Input.text) > 0 and float(T2Input.text) > 0 and float(T3Input.text) > 0
-- Add row to Trials: label = LabelInput.text, t1 = float(T1Input.text), t2 = float(T2Input.text), t3 = float(T3Input.text), avg = CalcAvg(float(T1Input.text), float(T2Input.text), float(T3Input.text))
+- Add row to trials: label = LabelInput.text, t1 = float(T1Input.text), t2 = float(T2Input.text), t3 = float(T3Input.text), avg = CalcAvg(float(T1Input.text), float(T2Input.text), float(T3Input.text))
 - LabelInput.text = ""
 - T1Input.text = ""
 - T2Input.text = ""
@@ -74,13 +74,13 @@ export default {
 - HintText.text = "Fill in a label and three positive numbers for Trial 1, 2 and 3."
 
 ## SortLabelButton clicked
-- Sort Trials by label
+- Sort trials by label
 
 ## SortAverageButton clicked
-- Sort Trials by avg
+- Sort trials by avg
 
 ## TrialsTable.item clicked
-- Remove Trials[TrialsTable.clickedIndex]
+- Remove trials[TrialsTable.clickedIndex]
 - HintText.text = "Removed row."
 - RefreshStats()
 `,

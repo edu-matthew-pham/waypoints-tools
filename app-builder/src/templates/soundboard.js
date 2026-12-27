@@ -11,19 +11,19 @@ export default {
 - mic: on
 - extension midi
 - variable slotIdx = 0
-- list PadKeys = ["1", "2", "3", "4", "5", "6", "7", "8"]
-- list PadLabels = [["1: Chime", "2: Pop", "3: Win", "4: Oops"], ["5: Beat", "6: Calm", "7: Upbeat", "8: Sleepy"]]
-- list PadSounds = ["chime", "pop", "win", "oops", "beat", "calm", "upbeat", "sleepy"]
+- list padKeys = ["1", "2", "3", "4", "5", "6", "7", "8"]
+- list padLabels = [["1: Chime", "2: Pop", "3: Win", "4: Oops"], ["5: Beat", "6: Calm", "7: Upbeat", "8: Sleepy"]]
+- list padSounds = ["chime", "pop", "win", "oops", "beat", "calm", "upbeat", "sleepy"]
 
 # Function TriggerPad(idx)
-- DeckSound.sound = PadSounds[idx]
+- DeckSound.sound = padSounds[idx]
 - Play DeckSound
-- StatusText.text = "Played pad {idx + 1}: {PadLabels[floor(idx / 4)][idx % 4]}"
+- StatusText.text = "Played pad {idx + 1}: {padLabels[floor(idx / 4)][idx % 4]}"
 
 # Screen Deck
 - Title: text "Soundboard & Sampler Deck"; x: 24; y: 16; width: 420; height: 34; colour: "#f8fafc"
 - StatusText: text "Click a pad, press keys 1–8, or hit a USB MIDI pad."; x: 24; y: 54; width: 752; height: 28; colour: "#3ddc97"
-- PadGrid: grid; x: 24; y: 92; width: 752; height: 220; shows: PadLabels; style: text; colour: "#8b6cff"
+- PadGrid: grid; x: 24; y: 92; width: 752; height: 220; shows: padLabels; style: text; colour: "#8b6cff"
 - RecordingHeading: text "Record your own sample & assign it to a pad"; x: 24; y: 332; width: 752; height: 28; colour: "#94a3b8"
 - SamplerRow: container; x: 24; y: 366; width: 752; height: 104; layout: "row"; gap: 18; padding: 0; border: no
 - Mic: recorder; width: 360; height: 104; in: SamplerRow
@@ -40,8 +40,8 @@ export default {
 - TriggerPad(idx = PadGrid.clickedRow * 4 + PadGrid.clickedCol)
 
 ## Key Any pressed
-### indexOf(PadKeys, Key.last) >= 0
-- TriggerPad(idx = indexOf(PadKeys, Key.last))
+### indexOf(padKeys, Key.last) >= 0
+- TriggerPad(idx = indexOf(padKeys, Key.last))
 
 ## MIDI.note pressed
 - TriggerPad(idx = MIDI.note % 8)
@@ -53,8 +53,8 @@ export default {
 ## AssignButton clicked
 ### Mic.sound != ""
 - slotIdx = int(SlotPicker.value) - 1
-- PadSounds[slotIdx] = Mic.sound
-- PadLabels[floor(slotIdx / 4)][slotIdx % 4] = if(LabelInput.text != "", "{SlotPicker.value}: {LabelInput.text}", "{SlotPicker.value}: Sample")
+- padSounds[slotIdx] = Mic.sound
+- padLabels[floor(slotIdx / 4)][slotIdx % 4] = if(LabelInput.text != "", "{SlotPicker.value}: {LabelInput.text}", "{SlotPicker.value}: Sample")
 - LabelInput.text = ""
 - StatusText.text = "Assigned recording to Pad {SlotPicker.value}!"
 ### Else

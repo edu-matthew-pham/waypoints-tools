@@ -8,7 +8,7 @@ export const TERMS = {
   condition: 'What has to happen, or be true, for an event to run. There are three kinds: triggers, plain conditions and loops',
   trigger: 'A condition for something that just happened, such as `save clicked`. It comes first, and the event runs at that moment',
   'plain condition': "A condition that asks if something is true right now, such as `score > 3`. With no trigger above it or in front of it, it's looked at on every tick",
-  loop: 'A condition that runs the event once for each turn, such as `For each row in Songs`',
+  loop: 'A condition that runs the event once for each turn, such as `For each row in songs`',
   action: 'One thing an event does, such as `Show menu`',
   'sub-event': "An event under another event. It's looked at only when the event above it runs, after that event's actions",
   behaviour: 'A ready-made ability you attach to an object, a class or a part. It can bring its own triggers for your events to use. Examples are Draggable in App Builder, and Only one open in Site Builder',

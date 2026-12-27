@@ -46,7 +46,7 @@ test('they never guess: each problem says what to do', () => {
   says('max(Trials)', /Trials is a table, so say which field to use/);
   says('max(Trials, "tiem")', /There's no field "tiem"\. The fields are name, time/);
   says('max(Scores, "time")', /Scores is a list, so it has no fields\. Use max\(Scores\)/);
-  says('max(lives)', /max\(\) needs a list, like max\(Scores\)/);
+  says('max(lives)', /max\(\) needs a list, like max\(scores\)/);
   says('max()', /max\(\) needs a list/);
   says('average(3, 8)', /average\(\) needs a list/);
   says('max(Trials, "time", 3)', /takes one list/);
@@ -99,7 +99,7 @@ test('Show the steps: each does the same job as its function', () => {
 test('Show the steps uses names that are free, and only for functions with steps worth seeing', () => {
   const { vars, text, notes } = stepsFor('max', { taken: ['biggest', 'FindBiggest'] });
   assert.deepEqual(vars, [['biggest2', 0]]);
-  assert.match(text, /# Function FindBiggest2\(\)\n- biggest2 = Scores\[0\]/);
+  assert.match(text, /# Function FindBiggest2\(\)\n- biggest2 = scores\[0\]/);
   assert.ok(notes.some((n) => /your own list/.test(n)));
   assert.equal(stepsFor('upper'), null);
   for (const name of ['max', 'min', 'sum', 'average', 'round']) assert.ok(FUNCTION_HELP[name] && stepsFor(name), name);

@@ -2,7 +2,7 @@ export default {
   id: 'word-guess',
   title: '5-Letter Word Guess',
   tier: 'games',
-  blurb: 'Wordle-style 6x5 puzzle using Create copy, split(), colour feedback, and an editable Words list for any topic.',
+  blurb: 'Wordle-style 6x5 puzzle using Create copy, split(), colour feedback, and an editable words list for any topic.',
   tags: ['Create copy', 'Lists', 'Picking', 'Dark'],
   text: `# App 5-Letter Word Guess
 
@@ -14,14 +14,14 @@ export default {
 - variable gameOver = 0
 - variable guess = ""
 - variable wins = 0 (remembered)
-- list Words = ["APPLE", "PLANT", "RIVER", "CLOUD", "MUSIC", "TRAIN", "LIGHT", "STONE", "BREAD", "SMILE", "OCEAN", "SPARK", "FLAME", "EARTH", "TRAIL"]
-- list GuessLetters = []
-- list SecretLetters = []
+- list words = ["APPLE", "PLANT", "RIVER", "CLOUD", "MUSIC", "TRAIN", "LIGHT", "STONE", "BREAD", "SMILE", "OCEAN", "SPARK", "FLAME", "EARTH", "TRAIL"]
+- list guessLetters = []
+- list secretLetters = []
 
 # Function StartRound()
 - Destroy Cell
-- secret = upper(Words[random(count(Words))])
-- SecretLetters = split(secret, "")
+- secret = upper(words[random(count(words))])
+- secretLetters = split(secret, "")
 - attempt = 0
 - gameOver = 0
 - GuessInput.text = ""
@@ -35,10 +35,10 @@ export default {
 
 # Function ColourRow()
 ## Cell.row == attempt
-- Cell.text = GuessLetters[Cell.col]
-### GuessLetters[Cell.col] == SecretLetters[Cell.col]
+- Cell.text = guessLetters[Cell.col]
+### guessLetters[Cell.col] == secretLetters[Cell.col]
 - Cell.colour = "#2fa36b"
-### Else if SecretLetters contains GuessLetters[Cell.col]
+### Else if secretLetters contains guessLetters[Cell.col]
 - Cell.colour = "#d97706"
 ### Else
 - Cell.colour = "#334155"
@@ -47,7 +47,7 @@ export default {
 ## gameOver == 0
 - guess = upper(GuessInput.text)
 ### len(guess) == 5
-- GuessLetters = split(guess, "")
+- guessLetters = split(guess, "")
 - ColourRow()
 ### Always
 - attempt += 1
@@ -79,7 +79,7 @@ export default {
 - Cell: box; x: 50; y: 106; width: 52; height: 52; hidden: yes; colour: "#1e293b"
   - variable row = 0
   - variable col = 0
-- TipText: text "Edit the Words list in the sidebar for your own vocabulary!"; x: 24; y: 584; width: 342; height: 46; colour: "#94a3b8"
+- TipText: text "Edit the words list in the sidebar for your own vocabulary!"; x: 24; y: 584; width: 342; height: 46; colour: "#94a3b8"
 - EffectSound: sound; x: 24; y: 640; width: 140; height: 40; hidden: yes; sound: Sounds.win; player: no
 
 ## Screen starts

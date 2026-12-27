@@ -24,7 +24,7 @@
 | **Condition** | What has to happen, or be true, for an event to run. There are three kinds: triggers, plain conditions and loops |
 | **Trigger** | A condition for something that just happened, such as `save clicked`. It comes first, and the event runs at that moment |
 | **Plain condition** | A condition that asks if something is true right now, such as `score > 3`. With no trigger above it or in front of it, it's looked at on every tick |
-| **Loop** | A condition that runs the event once for each turn, such as `For each row in Songs` |
+| **Loop** | A condition that runs the event once for each turn, such as `For each row in songs` |
 | **Action** | One thing an event does, such as `Show menu` |
 | **Sub-event** | An event under another event. It's looked at only when the event above it runs, after that event's actions |
 | **Behaviour** | A ready-made ability you attach to an object, a class or a part. It can bring its own triggers for your events to use. Examples are Draggable in App Builder, and Only one open in Site Builder |
@@ -46,14 +46,19 @@
 Both tools make names this way, and so do their templates and AI instructions. It's a habit to teach, not a rule: any
 name that worked before still works.
 
-**Say what it's for, then what it is.**
+**Say what it's for, then what it is.** In an app, a capital means a thing, and a small letter means a value the app
+remembers.
 
 | | Looks like | Not |
 |---|---|---|
-| An object in an app | `SaveButton`, `TotalText`, `NameInput`: a capital for each word | `SaveBtn`, `Button1`, `Save` |
+| An object in an app | `SaveButton`, `TotalText`, `NameInput`: a capital for each word | `SaveBtn`, `Button1`, `saveButton` |
 | A variable | `highScore`: starts with a small letter | `HighScore`, `x` |
-| A list or table | `Scores`: more than one. A word for a collection is fine, such as `Journal` | `Score` |
+| A list or table | `scores`: a small letter, and more than one. A word for a collection is fine, such as `journal` | `Scores`, `score` |
+| A function in an app | `AddTask`: a capital, and starts with what it does | `addtask`, `Task` |
 | A part of a page (its id) | `save-button`, `times-section`: small letters and hyphens | `SaveButton`, `save` |
+
+The things that come with App Builder have a capital too: `Screen`, `Pointer`, `Pictures`, `Sounds`. A part of a page
+is different because its name becomes an `id` in HTML, where small letters and hyphens are usual.
 
 Use whole words, as a clear name beats a short one. A name that already says what it is, such as `Title`, stays as it is.
 
@@ -73,8 +78,8 @@ Use whole words, as a clear name beats a short one. A name that already says wha
 | | Order of the pieces | Examples |
 |---|---|---|
 | **1. Something happens** | `## [kind] name trigger [param name]`, or `[on name]` when it meets another thing | `## save clicked` · `## class letter clicked` · `## Key Space pressed` · `## piano sends param chordChosen` · `## Card dropped on Bin` |
-| **2. Something is true** | `## value operator value` | `## score > 3` · `## Star.x == 40` · `## Scores contains 3` |
-| **3. Timing and loops** | One of a fixed list | `## Every 2 seconds` · `## After 2 seconds` · `## For each row in Songs` · `## Repeat 3 times` · `## Every tick` · `## Once while score >= 10` |
+| **2. Something is true** | `## value operator value` | `## score > 3` · `## Star.x == 40` · `## scores contains 3` |
+| **3. Timing and loops** | One of a fixed list | `## Every 2 seconds` · `## After 2 seconds` · `## For each row in songs` · `## Repeat 3 times` · `## Every tick` · `## Once while score >= 10` |
 | **4. Change a value** | `- [kind] name[.property] = value` (or `+=`, `-=`) | `- score += 1` · `- Star.colour = "gold"` · `- class chosen.background = "gold"` |
 | **5. A command** | `- Verb …`, in one of [five types](#the-five-types-of-command) | `- Show menu` · `- Add class highlight to class beginner` · `- Send to Roll: param pos = 5` |
 | **6. Run a function** | `- Name(name = value)` | `- ChooseChord(name = "C")` |
@@ -82,8 +87,8 @@ Use whole words, as a clear name beats a short one. A name that already says wha
 **Events**
 - A thing **does** something (shape 1), or a value **is compared** (shape 2). A comparison needs no trigger word, as the operator says it's a plain condition. Plain conditions can be joined, all with `and` or all with `or`.
 - **`and` and `or` only join conditions.** A trigger can start a line joined with `and`, as in `## save clicked and score > 3`, but never one joined with `or`. Words that change how the conditions run go in front of them: `## Once while score >= 10 and lives > 0`. `Once while` covers every condition on the line, and doesn't go with `or`.
-- **`not` goes in front of one plain condition, and is true when that condition isn't:** `## not Scores contains 3`. With `and` or `or`, each condition has its own: `## not Scores contains 3 and lives > 0` turns only the first one round. It keeps the copies that don't match, so `## not Star.x == 40` picks every other star. A trigger, a loop, `Every tick` and `Once while` can't take it. For one comparison, the opposite sign is shorter: `score <= 3`, not `not score > 3`.
-- **A loop's own conditions go after `where`,** as in SQL: `### For each row in Songs where row.length > 3 or row.artist == "Bach"`. It means only the rows that pass, and either `and` or `or` can join them. A loop reads best on a line of its own, under the event that starts it.
+- **`not` goes in front of one plain condition, and is true when that condition isn't:** `## not scores contains 3`. With `and` or `or`, each condition has its own: `## not scores contains 3 and lives > 0` turns only the first one round. It keeps the copies that don't match, so `## not Star.x == 40` picks every other star. A trigger, a loop, `Every tick` and `Once while` can't take it. For one comparison, the opposite sign is shorter: `score <= 3`, not `not score > 3`.
+- **A loop's own conditions go after `where`,** as in SQL: `### For each row in songs where row.length > 3 or row.artist == "Bach"`. It means only the rows that pass, and either `and` or `or` can join them. A loop reads best on a line of its own, under the event that starts it.
 - **`After` is the word for waiting.** Under an event, `### After 2 seconds` counts from that event, and only the lines under it wait. It goes only under something that happens once: a trigger, or `Once while`. A plain condition is looked at on every tick, so it would start a new wait each time.
 - A part of a thing goes after a dot, so the name stays one word: `Tabs.tab changed`.
 - **`dropped` is when someone lets go of a thing they dragged,** wherever it lands. `Card dropped on Bin` is only when it lands on that one, and it picks the two that met: `### Card.group == Bin.group` compares that card with that bin. `dragged` runs again and again while it's held.
@@ -91,8 +96,8 @@ Use whole words, as a clear name beats a short one. A name that already says wha
 **Actions**
 - **`enabled` is whether someone can use a control:** `- save.enabled = false` turns it off, and `true` turns it back on. It stays on the screen, faded. Events can still change it, and it can be read, as in `save.enabled == true`.
 - **A behaviour's values go under its own name:** `- Card.Draggable.enabled = false` switches Draggable off for that copy. It stays attached, and `true` switches it back on. Every behaviour has `enabled`.
-- **`Sort Scores` puts a list in order,** numbers by size and text A to Z. `Sort Songs by length` does the same for a table's rows. The order is optional: `: order = "down"` is biggest first, or Z to A.
-- **`Shuffle Scores` puts a list or a table's rows in a new random order.** Nothing is added, lost or repeated.
+- **`Sort scores` puts a list in order,** numbers by size and text A to Z. `Sort songs by length` does the same for a table's rows. The order is optional: `: order = "down"` is biggest first, or Z to A.
+- **`Shuffle scores` puts a list or a table's rows in a new random order.** Nothing is added, lost or repeated.
 - **`Reset variables` puts every variable and list back to how it started.** Tables stay, as they hold records people added. So does anything remembered between visits, such as a best score, and each copy's own variables.
 - If there's a value to set, use shape 4: say what changes, then `=`. If it does a job, use shape 5: **the verb goes first**.
 
@@ -110,8 +115,8 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 
 | Type | Order of the pieces | Examples |
 |---|---|---|
-| **Do** | `Verb [noun] [thing] [joining word and one setting] [: pairs]` | `- Show menu` · `- Shuffle Scores` · `- Reset variables` · `- Play note 60 for 1` · `- Create Card at 10, 20` |
-| **Put in, take out** | `Add x to y` · `Remove x from y` · `Toggle x on y` · `Clear x from y` | `- Add 3 to Scores` · `- Toggle class big on tip` · `- Add row to Songs: title = "x"` |
+| **Do** | `Verb [noun] [thing] [joining word and one setting] [: pairs]` | `- Show menu` · `- Shuffle scores` · `- Reset variables` · `- Play note 60 for 1` · `- Create Card at 10, 20` |
+| **Put in, take out** | `Add x to y` · `Remove x from y` · `Toggle x on y` · `Clear x from y` | `- Add 3 to scores` · `- Toggle class big on tip` · `- Add row to songs: title = "x"` |
 | **Send** | `Send to thing: param name = value` | `- Send to Roll: param pos = 5` |
 | **Go** | `Go to screen` | `- Go to Quiz` |
 | **Match** | `Match x to value: pairs` | `- Match class chosen to button.text: "C" = tipC` |
@@ -120,7 +125,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 - **The dictionary holds the full list of commands,** and each has one form: its verb, its noun if it has one, its joining word, and its settings with their types.
 - **The verbs are a closed list of 31:** Add, Classify, Clear, Confirm, Create, Destroy, Export, Filter, Go, Hide, Highlight, Hit, Import, Match, Open, Play, Print, Prompt, Refresh, Remove, Reset, Return, Send, Show, Shuffle, Sort, Stop, Take, Toast, Toggle, Undo.
 - **The nouns are a closed list too:** note, drum, photo, form, CSV, Excel, backup, variables.
-- **A verb can have more than one command** only if the piece after it tells them apart: `Toggle menu` and `Toggle class big on tip`, or `Open form for Songs` and `Open "https://…"`.
+- **A verb can have more than one command** only if the piece after it tells them apart: `Toggle menu` and `Toggle class big on tip`, or `Open form for songs` and `Open "https://…"`.
 - **The test refuses** a verb, noun, joining word or type that isn't in the dictionary.
 
 ### Every word has a purpose
@@ -166,7 +171,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 
 | Where | Example | What the colon says |
 |---|---|---|
-| **An action** | `- Add row to Songs: title = "x", length = 3` | Do this, with these settings |
+| **An action** | `- Add row to songs: title = "x", length = 3` | Do this, with these settings |
 | **Match** | `- Match class chosen to button.text: "C" = tipC` | The same, but each pair is a value and its result |
 | **An object or part,** outside events | `- SaveButton: button "Save"; x: 24` | This is what it's like when the app starts |
 
@@ -250,13 +255,13 @@ The lines in the dictionary can also be plain JSON with named slots: `trigger` o
 | **A class's look** | `- class important.background = "gold"` | Site Builder | The same. App Builder's own property names stay, such as `colour` |
 | **One result for each value** | `- Match class chosen to button.text: "C" = tipC, "F" = tipF` | Site Builder | The same |
 | **Conditions, Else, sub-events** | `### score > 3`, `### Else` | App Builder | Site Builder uses this form |
-| **Variables, sums, loops, timers** | `score += 1`, `### For each item in Items`, `## After 2 seconds` | App Builder | The same. Site values are Site Builder's own [below](#site-values-site-builder-from-0630) |
+| **Variables, sums, loops, timers** | `score += 1`, `### For each item in items`, `## After 2 seconds` | App Builder | The same. Site values are Site Builder's own [below](#site-values-site-builder-from-0630) |
 | **Notes** | `// Show the chord` | App Builder | The same |
-| **Not** | `### not Scores contains 3` | App Builder, from 2.19.0 | The same |
+| **Not** | `### not scores contains 3` | App Builder, from 2.19.0 | The same |
 | **Turn a control off** | `- save.enabled = false` | App Builder, from 2.19.0 | The same |
-| **Shuffle, Reset variables** | `- Shuffle Scores`, `- Reset variables` | App Builder, from 2.19.0 | The same, if it ever has lists or variables |
+| **Shuffle, Reset variables** | `- Shuffle scores`, `- Reset variables` | App Builder, from 2.19.0 | The same, if it ever has lists or variables |
 | **Wait for a time** | `### After 2 seconds`, under a trigger or `Once while` | App Builder, from 2.17.0 | The same. `After` is the one word that says "wait", so there's no `Wait` command |
-| **Wait for something to finish** | `### After Songs loaded`, `### After Songs failed` | Neither | The same. It has to know which event asked for the load first |
+| **Wait for something to finish** | `### After songs loaded`, `### After songs failed` | Neither | The same. It has to know which event asked for the load first |
 
 **Reserved doesn't mean planned.** It only means that nobody uses the form for something else. Working things out still belongs in an app. Remembering and counting what a site's pages share is a site value's job.
 
@@ -287,18 +292,18 @@ A site's own list of named values, shared by every page. Declared under `# Site`
 | **Something happens** | `## save clicked` | Aligned | Scratch's `when this sprite clicked` and _hyperscript's `on click`. The name goes first here, and `##` stands in for "when" |
 | **A message arrives** | `## piano sends param chordChosen` | Our own | Scratch has `when I receive`, and _hyperscript `on doIt(answer)`. Ours also says who sent it |
 | **Compare** | `score == 40`, `!=`, `<`, `>=` | Adopted | JavaScript, Python and OCR. Scratch and Quorum use one `=`, which we keep for setting |
-| **Contains** | `Scores contains 3` | Adopted | Scratch's list block, without its question mark |
-| **Not** | `not Scores contains 3` | Adopted | Python's `not`, in front of the condition. Construct inverts a condition, and keeps the copies that don't match, as ours does |
+| **Contains** | `scores contains 3` | Adopted | Scratch's list block, without its question mark |
+| **Not** | `not scores contains 3` | Adopted | Python's `not`, in front of the condition. Construct inverts a condition, and keeps the copies that don't match, as ours does |
 | **Else, sub-events, once while, every tick** | `### Else`, `### Else if score > 1`, `## Once while score >= 10` | Adopted | Construct's event sheets, where the third is a condition of its own, `Trigger once while true`. Ours puts the condition in place of `true`. Sub-events carry on with the copies their parent picked, as in Construct |
-| **Repeat and for each** | `Repeat 3 times`, `For each row in Songs` | Adopted | Quorum and _hyperscript's `repeat 3 times`, and Scratch's `for each … in …`. Its conditions go after `where`, as SQL and _hyperscript filter rows |
+| **Repeat and for each** | `Repeat 3 times`, `For each row in songs` | Adopted | Quorum and _hyperscript's `repeat 3 times`, and Scratch's `for each … in …`. Its conditions go after `where`, as SQL and _hyperscript filter rows |
 | **Timers** | `Every 2 seconds`, `After 2 seconds` | Aligned | Construct has `Every X seconds`. `After` is our own: most of the others pause with `wait`. JavaScript's `setTimeout` is the closest: it runs its steps later, and pauses nothing |
 | **Set and change a value** | `score = 5`, `score += 1` | Adopted | JavaScript and Python. Scratch says `set … to` and `change … by` |
 | **Drag and drop** | `Card dropped on Bin` | Aligned | HTML's `dragstart`, `drag` and `drop` events. Construct's Drag & Drop behaviour has `On drop`, and leaves you to work out what it landed on. Ours says it |
 | **An ability you attach** | `behaviour Draggable; dropOn: Bin` | Aligned | Construct's behaviours, which are added in its editor and not written as text. `Card.Draggable.enabled` puts the behaviour's name in the middle, as Construct's `Sprite.Bullet.Speed` does |
 | **Turn a control off** | `save.enabled = false` | Aligned | Construct's Button has `Set enabled`. HTML and JavaScript say it the other way round, `disabled = true`. Ours is a property, like `Toggle.on` |
-| **Shuffle** | `Shuffle Scores` | Aligned | Python's `random.shuffle(scores)`, which also changes the list itself. Verb first here, as with every command |
+| **Shuffle** | `Shuffle scores` | Aligned | Python's `random.shuffle(scores)`, which also changes the list itself. Verb first here, as with every command |
 | **Start the variables again** | `Reset variables` | Aligned | Construct's `Reset global variables`. Ours leaves tables and remembered values alone, so a New game button can't wipe someone's records |
-| **A thing's property** | `Star.x`, `Songs[0].title` | Adopted | JavaScript's dots and brackets |
+| **A thing's property** | `Star.x`, `songs[0].title` | Adopted | JavaScript's dots and brackets |
 | **Values inside text** | `"Score: {score}"` | Aligned | Python's f-strings, without the `f` |
 | **A command's settings** | `: note = 36, velocity = 100` | Aligned | Python's keyword arguments, `f(note=36)`. We use a colon in place of brackets, which mean a function here |
 | **How a thing starts** | `SaveButton: button "Save"; x: 24` | Aligned | CSS's `property: value;` |
@@ -309,8 +314,8 @@ A site's own list of named values, shared by every page. Declared under `# Site`
 | **Functions** | `ChooseChord(name = "C")` | Adopted | Python's keyword arguments |
 | **Types** | `length (number)` | Aligned | Quorum's names `number` and `text`. Quorum puts the type first, and says `boolean` where we say `true/false` |
 | **Go, Show, Hide, Play, Create, Destroy** | `Show menu` | Aligned | Verb first, as in Scratch and _hyperscript. The words are ours where theirs differ, such as Scratch's `create clone of` |
-| **Sort a list** | `Sort Scores: order = "down"` | Aligned | Python's `scores.sort(reverse=True)`, which also changes the list itself. The setting is written as it already was for a table |
-| **Tables, files and photos** | `Sort Songs by length: order = "down"` | Our own | App Builder's own blocks, some with no match in any source, so they follow the five command types |
+| **Sort a list** | `Sort scores: order = "down"` | Aligned | Python's `scores.sort(reverse=True)`, which also changes the list itself. The setting is written as it already was for a table |
+| **Tables, files and photos** | `Sort songs by length: order = "down"` | Our own | App Builder's own blocks, some with no match in any source, so they follow the five command types |
 
 ### What they cover and we don't
 None of these is planned. It's a list to check before someone asks "can it …?"
@@ -318,7 +323,7 @@ None of these is planned. It's a list to check before someone asks "can it …?"
 | Missing here | Who has it | What to do for now |
 |---|---|---|
 | **Pause a list of actions** | Scratch's `wait … seconds`, _hyperscript's `wait 2s` | `### After 2 seconds` under the event. Only what's under it waits, and nothing pauses |
-| **Wait until something happens or finishes** | Scratch's `wait until` and `broadcast and wait`, _hyperscript's `wait for` | A separate event. `### After Songs loaded` is reserved |
+| **Wait until something happens or finishes** | Scratch's `wait until` and `broadcast and wait`, _hyperscript's `wait for` | A separate event. `### After songs loaded` is reserved |
 | **Repeat while, or until** | Scratch, _hyperscript, Quorum, OCR, Construct | `Repeat 3 times`, or a condition that's looked at every tick |
 | **Stop a loop early** | _hyperscript's `break`, Construct's `Stop Loop`, JavaScript, Python | Nothing |
 | **Two things touching** | Scratch's `touching` | Work it out from `x` and `y` |

@@ -60,6 +60,8 @@ export function renameVariable(project, from, to) {
   for (const { events, objects } of sheets(project)) {
     eachItem(events, (item, entry) => {
       for (const p of entry?.params || []) if (['variable', 'list', 'table'].includes(p.type) && item[p.name] === from) item[p.name] = to;
+      // Download tables as Excel names its tables inside text: "loans, faults"
+      if (item.type === 'exportXlsx' && /^"[^"{}]*"$/.test(item.tables)) item.tables = `"${item.tables.slice(1, -1).split(',').map((n) => (n.trim() === from ? n.replace(from, to) : n)).join(',')}"`;
       eachExpr(item, entry, (src) => rewrite(src, (t) => (t === from ? to : t.startsWith(from + '.') && !objects.has(from) ? to + t.slice(from.length) : t)));
     });
   }
@@ -121,7 +123,7 @@ export function renameInstVar(screen, objName, from, to, project) {
 
 // A field of a table. Its rows, the Table objects showing it, the actions that name it and every
 // ".field" in a value box are updated. A ".field" on a row is changed wherever the name before the dot isn't
-// an object (row.artist, View.clickedItem.artist, Songs[0].artist), so another table's field with the same
+// an object (row.artist, View.clickedItem.artist, songs[0].artist), so another table's field with the same
 // name changes too: rename fields that are only in one table, or check those boxes after.
 export function renameField(project, tableName, from, to) {
   const v = project.variables.find((x) => x.name === tableName && x.table);
@@ -146,7 +148,7 @@ export function renameField(project, tableName, from, to) {
           if (k !== 'name') return tok;
           const dot = tok.indexOf('.');
           if (dot > 0 && tok.slice(dot + 1) === from && !objects.has(tok.slice(0, dot))) return tok.slice(0, dot + 1) + to;
-          if (dot < 0 && tok === from && toks[i - 1]?.[1] === '.') return to; // item(Songs, 1).artist
+          if (dot < 0 && tok === from && toks[i - 1]?.[1] === '.') return to; // item(songs, 1).artist
           return tok;
         }).join('');
       });

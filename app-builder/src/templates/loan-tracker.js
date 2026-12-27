@@ -19,8 +19,8 @@ export default {
 - variable borrower = ""
 - variable idx = -1
 - variable elapsed = 0
-- table Loans: date, borrower, session, outTime, backTime, mins (number), item, status, colour, cardTitle, cardBody (remembered)
-- table Faults: date, item, session, note, reportedAt (remembered)
+- table loans: date, borrower, session, outTime, backTime, mins (number), item, status, colour, cardTitle, cardBody (remembered)
+- table faults: date, item, session, note, reportedAt (remembered)
 - group GearButtons = [BoardButton, MeterButton, SolderButton, HeadphonesButton, CameraButton]
 
 # Function ItemColour(kind)
@@ -38,22 +38,22 @@ export default {
 - Return "#edf0f3"
 
 # Function TrackOut(i)
-- elapsed = max(0, minutesBetween(Loans[i].outTime, time()))
-- Loans[i].mins = elapsed
-- Loans[i].cardBody = "{Loans[i].item} · out {Loans[i].outTime} ({elapsed} min)"
+- elapsed = max(0, minutesBetween(loans[i].outTime, time()))
+- loans[i].mins = elapsed
+- loans[i].cardBody = "{loans[i].item} · out {loans[i].outTime} ({elapsed} min)"
 ### elapsed >= redMins
-- Loans[i].colour = "#fde8e8"
+- loans[i].colour = "#fde8e8"
 ### Else if elapsed >= amberMins
-- Loans[i].colour = "#fff4df"
+- loans[i].colour = "#fff4df"
 ### Else
-- Loans[i].colour = ItemColour(Loans[i].item)
+- loans[i].colour = ItemColour(loans[i].item)
 
 # Function RefreshAll()
 - outCount = 0
 - returnedToday = 0
 - loansToday = 0
-- faultsToday = count(filter(Faults, "date", today()))
-### For each row in Loans
+- faultsToday = count(filter(faults, "date", today()))
+### For each row in loans
 #### row.date == today()
 - loansToday += 1
 ##### row.status == "Out"
@@ -73,7 +73,7 @@ export default {
 - Toast "Enter a bench or borrower tag first (e.g. B4)."
 - Return 0
 ### Always
-- Add row to Loans: date = today(), borrower = borrower, session = SessionInput.text, outTime = time(), backTime = "—", mins = 0, item = detail, status = "Out", colour = ItemColour(category), cardTitle = "{borrower} · {category}", cardBody = "{detail} · out {time()} (0 min)"
+- Add row to loans: date = today(), borrower = borrower, session = SessionInput.text, outTime = time(), backTime = "—", mins = 0, item = detail, status = "Out", colour = ItemColour(category), cardTitle = "{borrower} · {category}", cardBody = "{detail} · out {time()} (0 min)"
 - BorrowerInput.text = ""
 - RefreshAll()
 - Toast "{borrower} checked out {detail} at {time()}"
@@ -110,18 +110,18 @@ export default {
 - OutBar: container; width: 760; height: 38; layout: "row"; gap: 12; padding: 0; align: center; border: no; in: OutColumn
 - OutHeading: text "Currently loaned out — tap a card when returned"; width: 520; height: 28; in: OutBar; fill: yes
 - ReturnAllButton: button "Return all"; width: 140; height: 38; in: OutBar
-- OutCards: cards; width: 760; height: 480; shows: Loans; titleField: cardTitle; bodyField: cardBody; colourField: colour; cols: 2; in: OutColumn; fill: yes
+- OutCards: cards; width: 760; height: 480; shows: loans; titleField: cardTitle; bodyField: cardBody; colourField: colour; cols: 2; in: OutColumn; fill: yes
 - FilterBar: container; width: 1124; height: 38; layout: "row"; gap: 10; padding: 0; border: no; in: ViewTabs; tab: "History"
 - TodayButton: button "Today"; width: 100; height: 38; in: FilterBar
 - WeekButton: button "This week"; width: 110; height: 38; in: FilterBar
 - AllButton: button "All"; width: 84; height: 38; in: FilterBar
 - BorrowerFilter: text input ""; width: 220; height: 38; in: FilterBar; fill: yes
 - ItemFilter: dropdown; width: 200; height: 38; options: "All items, Micro:bit, Multimeter, Soldering Kit, Headphones, Camera, Other"; value: "All items"; in: FilterBar
-- HistoryTable: table; width: 1124; height: 480; shows: Loans; columns: "date, borrower, session, outTime, backTime, mins, item, status"; colourField: colour; in: ViewTabs; tab: "History"; fill: yes
+- HistoryTable: table; width: 1124; height: 480; shows: loans; columns: "date, borrower, session, outTime, backTime, mins, item, status"; colourField: colour; in: ViewTabs; tab: "History"; fill: yes
 - ExportRow: container; width: 1124; height: 530; layout: "row"; gap: 20; padding: 0; border: no; in: ViewTabs; tab: "Faults & Export"; fill: yes
 - FaultColumn: container; width: 740; height: 530; layout: "column"; gap: 10; padding: 0; border: no; in: ExportRow; fill: yes
 - FaultListHeading: text "Faults & maintenance log"; width: 320; height: 28; in: FaultColumn
-- FaultTable: table; width: 740; height: 490; shows: Faults; in: FaultColumn; fill: yes
+- FaultTable: table; width: 740; height: 490; shows: faults; in: FaultColumn; fill: yes
 - ExportColumn: container; width: 360; height: 530; layout: "column"; gap: 10; padding: 0; border: no; in: ExportRow
 - ExportHeading: text "Export, print & backup"; width: 360; height: 28; in: ExportColumn
 - ExcelButton: button "Download Excel (.xlsx)"; width: 360; height: 46; colour: "#176149"; in: ExportColumn
@@ -159,13 +159,13 @@ export default {
 - LogLoan(category = "Other", detail = "Other: {Dialog.value}")
 
 ## OutCards.item clicked
-- idx = indexOf(Loans, OutCards.clickedItem)
+- idx = indexOf(loans, OutCards.clickedItem)
 ### idx >= 0
-- Loans[idx].backTime = time()
-- Loans[idx].mins = max(0, minutesBetween(Loans[idx].outTime, time()))
-- Loans[idx].status = "Returned"
-- Loans[idx].colour = "#e5f4e6"
-- Toast "{Loans[idx].borrower} returned {Loans[idx].item} at {time()}"
+- loans[idx].backTime = time()
+- loans[idx].mins = max(0, minutesBetween(loans[idx].outTime, time()))
+- loans[idx].status = "Returned"
+- loans[idx].colour = "#e5f4e6"
+- Toast "{loans[idx].borrower} returned {loans[idx].item} at {time()}"
 - RefreshAll()
 
 ## ReturnAllButton clicked
@@ -175,12 +175,12 @@ export default {
 - Toast "No items are currently loaned out."
 
 ## Dialog "returnAll" confirmed
-### For each row in Loans
+### For each row in loans
 #### row.status == "Out"
-- Loans[index].backTime = time()
-- Loans[index].mins = max(0, minutesBetween(row.outTime, time()))
-- Loans[index].status = "Returned"
-- Loans[index].colour = "#e5f4e6"
+- loans[index].backTime = time()
+- loans[index].mins = max(0, minutesBetween(row.outTime, time()))
+- loans[index].status = "Returned"
+- loans[index].colour = "#e5f4e6"
 ### Always
 - RefreshAll()
 - Toast "All items marked returned."
@@ -189,7 +189,7 @@ export default {
 ### FaultInput.text == ""
 - Toast "Enter a short fault or stock note first."
 ### Else
-- Add row to Faults: date = today(), item = "Lab gear", session = SessionInput.text, note = FaultInput.text, reportedAt = time()
+- Add row to faults: date = today(), item = "Lab gear", session = SessionInput.text, note = FaultInput.text, reportedAt = time()
 - Toast "Fault logged at {time()}"
 - FaultInput.text = ""
 - RefreshAll()
@@ -216,15 +216,15 @@ export default {
 - Filter HistoryTable by "item" contains ItemFilter.value
 
 ## ExcelButton clicked
-- Export Excel "Loans, Faults"
+- Export Excel "loans, faults"
 - Toast "Excel workbook (.xlsx) download requested."
 
 ## CsvButton clicked
-- Export CSV Loans
+- Export CSV loans
 - Toast "CSV download requested."
 
 ## PrintButton clicked
-- Print Loans
+- Print loans
 
 ## BackupButton clicked
 - Export backup
@@ -241,8 +241,8 @@ export default {
 - Confirm "clearAll": message = "Clear all loan and fault records? Download a JSON backup first."
 
 ## Dialog "clearAll" confirmed
-- Clear Loans
-- Clear Faults
+- Clear loans
+- Clear faults
 - RefreshAll()
 - Toast "All records cleared."
 `,
