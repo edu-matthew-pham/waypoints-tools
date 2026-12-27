@@ -98,7 +98,7 @@ insight: "Watching the count go from 0 to 1 while the CSS stays the same separat
 hint: "**Restart** undoes every click. Look beside **On the page now**, then press the button on the page and look again."
 check:
   type: question
-  q: "What changes in the box when you press the button?"
+  q: "What changes under highlight when you press the button?"
   options: ["The CSS beside Looks like", "How many parts have the class", "Nothing changes"]
   answer: 1
   shuffle: false
@@ -110,8 +110,8 @@ check:
 
 The event didn't say anything about gold. So where does the gold come from?
 
-1. In **Events**, press **highlight**, beside **Classes**. A box shows the CSS for that class.
-2. Press **Restart** to undo your click. Then press **Highlight what to bring** again, and watch the box. What changes?
+1. In **Events**, press **highlight**, beside **Classes**. The CSS for that class shows underneath.
+2. Press **Restart** to undo your click. Then press **Highlight what to bring** again, and watch the lines under **highlight**. What changes?
 
 ## Change the colour
 
@@ -146,7 +146,7 @@ check:
 
 The gold comes from the CSS. So you can change the colour there and leave the event alone.
 
-1. In the box about **highlight**, press **Your CSS · line 1**. Change `gold` to another colour, such as `lightgreen`.
+1. Under **highlight**, press **Your CSS · line 1**. Change `gold` to another colour, such as `lightgreen`.
 2. Look at the heading on the page. It isn't your new colour yet. Why not?
 3. Open **Events** and press **Highlight what to bring** to see your colour.
 
