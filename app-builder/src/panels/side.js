@@ -16,15 +16,15 @@ import { VERSION } from '../version.js';
 import { assetName, imageData, imageNames, soundNames, soundAssetName } from '../core/assets.js';
 import { uploadSize, isRef } from '../core/media.js';
 import { keep, usage, mb } from '../media-store.js';
-import { S, screen, hooks, showAllScreens, showFunctions } from '../state.js';
+import { S, screen, hooks, SUPABASE, showAllScreens, showFunctions } from '../state.js';
 import { allScreensEvents } from '../core/shared.js';
 import { hasExtension } from '../core/extensions.js';
 import { validateHead } from '../core/pattern-model.js';
 import { nowText, liveTable, rememberStore } from '../run-engine.js';
 import { openOnlineSetup } from '../ui/online-setup.js';
 import { useSource, isOnline, isConnected, isSheet } from '../core/online-source.js';
-import { isOwn, useProject, newColumns } from '../core/supabase.js';
-import { openSupabaseSetup } from '../ui/supabase-setup.js';
+import { isOwn, projectOf, newColumns } from '../core/supabase.js';
+import { openTableSetup } from '../ui/supabase-setup.js';
 import { forgetCopies } from '../online-loader.js';
 import { newEvent } from '../core/project.js';
 import { allEvents } from '../../../event-core/events.js';
@@ -235,7 +235,8 @@ export function renderSide(el) {
 
   el.replaceChildren(
     h('h3', {}, 'Project'),
-    h('div', { class: 'tree' }, ...tree, showAllScreens() ? allScreensRow() : null, showFunctions() ? functionsRows() : null),
+    h('div', { class: 'tree' }, ...tree, showAllScreens() ? allScreensRow() : null, showFunctions() ? functionsRows() : null,
+      hasExtension(S.project, 'supabase') || S.project.supabase ? supabaseRow() : null),
     h('button', { class: 'btn add-screen', type: 'button', 'data-ab': 'add-screen', onclick: addScreen }, '+ Screen'),
     h('h3', {}, 'Variables (whole app)'),
     ...(vars.some(Boolean) ? [h('div', { class: 'var var-head' }, h('span', { class: 'vname' }), h('span', { class: 'col-start' }, 'starts at'), h('span', { class: 'col-now' }, 'now'), h('span', { class: 'col-x' })), ...vars.filter(Boolean)] : [h('p', { class: 'muted' }, 'None yet.')]),
@@ -453,44 +454,51 @@ function listSection() {
 let renamingField = null; // `${table}.${field}` being renamed
 const jsonOpen = new Set();  // tables whose JSON view is open
 
-// "Rows come from": the app, a Google Sheet or the maker's Supabase project (the Online data extension, core/online-source.js)
+// "Rows come from": the app, a Google Sheet (the Online data extension) or the maker's Supabase project (the Supabase
+// extension). Null when neither is on. short: for the Properties of a Table on the screen, which has the same choice
 const FROM = { app: 'its own rows', sheet: 'the sheet', supabase: 'Supabase' };
-function rowsFrom(v) {
+export function rowsFrom(v, { short = false } = {}) {
   const online = isOnline(v), ready = isConnected(v), name = v.name, own = isOwn(v), now = own ? 'supabase' : online ? 'sheet' : 'app';
-  const setUpSheet = () => openOnlineSetup({ table: v, onDone: (chosen) => {
+  const sheets = hasExtension(S.project, 'online') || isSheet(v), supabase = hasExtension(S.project, 'supabase') || own;
+  if (!sheets && !supabase) return null;
+  const setUp = { supabase: () => openTableSetup(name), sheet: () => openOnlineSetup({ table: v, onDone: (chosen) => {
     const t = S.project.variables.find((x) => x.name === name);
     if (!t) return;
     useSource(t, chosen);
     const added = chosen.form ? formButton(name, chosen.form.label) : '';
     hooks.commit(); // the sheet, its fields and the button: one step for Undo
     hooks.notify(`${name} now reads its rows from the sheet.${added ? ` Added a “${added}” button to this screen.` : ''}`);
-  } });
-  const other = S.project.variables.find((x) => x !== v && isOwn(x) && x.source.address)?.source;
-  const setUpOwn = () => openSupabaseSetup({ table: v, shared: other ? { address: other.address, key: other.key } : null, onDone: (chosen) => {
-    const t = S.project.variables.find((x) => x.name === name);
-    if (!t) return;
-    forgetCopies({ variables: [t] }, rememberStore());
-    useProject(S.project, t, chosen); hooks.commit();
-    hooks.notify(`${name} now keeps its rows in your Supabase project. Use Run to sign in and try it.`);
-  } });
-  const setUp = own ? setUpOwn : setUpSheet, notThere = own && ready ? Object.keys(newColumns(v)) : [];
-  const pick = h('select', { class: 'ctl', 'data-ab': `rows-from:${name}`, onchange: () => {
+  } }) };
+  const missing = own && ready ? Object.keys(newColumns(v)) : [], id = (what) => `${short ? 'props-' : ''}${what}:${name}`;
+  const pick = h('select', { class: 'ctl', 'data-ab': id('rows-from'), 'aria-label': `Rows of ${name} come from`, onchange: () => {
     const to = pick.value;
-    if (to !== 'app') { pick.value = now; (to === 'sheet' ? setUpSheet : setUpOwn)(); return; } // nothing changes until setup is finished
+    if (to !== 'app') { pick.value = now; setUp[to](); return; } // nothing changes until setup is finished
     forgetCopies({ variables: [v] }, rememberStore());
     delete v.source; hooks.commit();
     hooks.notify(`${name} keeps its own rows again. ${own ? 'Nothing in Supabase was deleted. ' : ''}Undo goes back to ${FROM[now]}.`);
-  } }, h('option', { value: 'app', selected: !online }, 'This app'), h('option', { value: 'sheet', selected: isSheet(v) }, 'A Google Sheet'), h('option', { value: 'supabase', selected: own }, 'My Supabase project'));
+  } }, h('option', { value: 'app', selected: !online }, 'This app'),
+  sheets ? h('option', { value: 'sheet', selected: isSheet(v) }, 'A Google Sheet') : null,
+  supabase ? h('option', { value: 'supabase', selected: own }, 'Supabase') : null);
+  const warn = (text, what) => h('p', { class: 'online-warn small', 'data-ab': what ? id(what) : null }, text);
   return h('div', { class: 'rows-from' },
     h('label', {}, 'Rows come from ', pick),
     online ? h('div', { class: 'rows-from-btns' },
-      h('button', { class: 'btn small' + (ready ? '' : ' primary'), type: 'button', 'data-ab': `online-setup:${name}`, onclick: setUp }, 'Set up…'),
-      ready && own ? h('a', { class: 'btn small', href: `https://supabase.com/dashboard/project/${encodeURIComponent(new URL(v.source.address).hostname.split('.')[0])}`, target: '_blank', rel: 'noopener noreferrer' }, 'Open the project') : null,
+      h('button', { class: 'btn small' + (ready && !missing.length ? '' : ' primary'), type: 'button', 'data-ab': id('online-setup'), onclick: setUp[now] }, own && ready ? (missing.length ? 'Add the new fields…' : 'Check…') : 'Set up…'),
+      own ? h('button', { class: 'btn small', type: 'button', 'data-ab': id('to-supabase'), onclick: () => hooks.openSupabase() }, 'Supabase settings') : null,
       ready && !own ? h('a', { class: 'btn small', href: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(v.source.id)}/edit${v.source.gid ? '#gid=' + encodeURIComponent(v.source.gid) : ''}`, target: '_blank', rel: 'noopener noreferrer' }, 'Open the sheet') : null) : null,
-    h('p', { class: 'muted small' }, own ? 'People sign in. Each person sees and changes only their own rows, on any device.' : online ? 'Everyone sees the same rows. Your app can read them but not change them.' : 'Each person has their own rows, kept in their browser if you turn on Remember.'),
-    notThere.length ? h('p', { class: 'online-warn small', 'data-ab': `not-there:${name}` }, `${notThere.join(' and ')} ${notThere.length === 1 ? 'isn’t' : 'aren’t'} in Supabase yet, so nothing there is saved. Choose Set up.`) : null,
-    online && !ready ? h('p', { class: 'online-warn small' }, own ? 'No project is connected yet, so the app shows the example rows.' : 'No sheet is connected yet, so the app shows the example rows.') : null,
-    ready ? h('p', { class: 'online-warn small' }, own ? 'You can see everything people save, and you’re looking after it.' : 'Anyone who uses your app can open the whole spreadsheet, every tab and column.') : null);
+    missing.length ? warn(`${missing.join(' and ')} ${missing.length === 1 ? 'isn’t' : 'aren’t'} in Supabase yet, so nothing there is saved.`, 'not-there') : null,
+    online && !ready ? warn(own ? 'It isn’t set up in Supabase yet, so the app shows the example rows.' : 'No sheet is connected yet, so the app shows the example rows.') : null,
+    own && ready && !projectOf(S.project) ? warn('No Supabase project is connected, so the app shows the example rows. Choose Supabase settings.') : null,
+    short ? null : h('p', { class: 'muted small' }, own ? 'People sign in. Each person sees and changes only their own rows, on any device.' : online ? 'Everyone sees the same rows. Your app can read them but not change them.' : 'Each person has their own rows, kept in their browser if you turn on Remember.'),
+    ready && !own && !short ? warn('Anyone who uses your app can open the whole spreadsheet, every tab and column.') : null);
+}
+
+// Supabase in the Project list: it belongs to the whole app, so it sits with All screens and Functions. Its settings are in Properties
+function supabaseRow() {
+  const on = projectOf(S.project), picked = S.selId === SUPABASE && S.tab === 'design';
+  return h('div', { class: 'tree-node' }, h('div', { class: 'tree-row screen all-screens' + (picked ? ' on' : '') },
+    h('button', { class: 'link', type: 'button', 'data-ab': 'supabase', 'aria-current': picked ? 'true' : null, title: 'Your Supabase project, where people’s rows are kept', onclick: () => hooks.openSupabase() },
+      '⛁ Supabase', h('span', { class: 'kind' + (on ? '' : ' todo') }, on ? 'connected' : 'set up'))));
 }
 // The button step 3 of setup offers: made once, on the screen being edited. Later setups change its words. -> its words, if it was made
 function formButton(table, label) {
@@ -631,7 +639,7 @@ function tableSection() {
           S.project.variables = S.project.variables.filter((x) => x !== v); hooks.commit();
           if (links.length) hooks.notify(`${links.map((l) => `${l.table.name}.${l.field.name}`).join(', ')} no longer link${links.length === 1 ? 's' : ''} anywhere (now plain text).`);
         } }, '×')),
-      hasExtension(S.project, 'online') || isOnline(v) ? rowsFrom(v) : null,
+      rowsFrom(v),
       h('div', { class: 'start-head' }, isOnline(v) ? 'Example rows (edit), for designing and tests' : 'Starting rows (edit)'),
       grid,
       h('div', { class: 'tbl-tools' }, addRowBtn, pasteBtn, madeUpBtn, jsonBtn),

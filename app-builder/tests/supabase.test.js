@@ -2,16 +2,19 @@
 // (core/supabase.js, supabase-client.js, own-rows.js, online-loader.js). Everything here is made up; nothing uses the network.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readProjectAddress, keyProblem, soundSource, tableNameFor, tableNameProblem, fieldsProblem, setupText, newColumns, addFieldsText, rulesProblem, newPasswordText, madePassword, newRowId, changesBetween, useProject, projectOf, ROW } from '../src/core/supabase.js';
+import { readProjectAddress, keyProblem, soundTable, tableNameFor, tableNameProblem, fieldsProblem, setupText, newColumns, addFieldsText, rulesProblem, newPasswordText, madePassword, newRowId, changesBetween, useSupabase, disconnect, signsIn, soundProject, ROW } from '../src/core/supabase.js';
 import { Account, SupabaseProblem } from '../src/supabase-client.js';
 import { OnlineData, canSignIn } from '../src/online-loader.js';
 import { Runtime } from '../src/core/runtime.js';
 import { encodeApp, decodeApp } from '../src/core/share-link.js';
-import { newProject, scopeFor } from '../src/core/project.js';
+import { newProject, scopeFor, checkProject } from '../src/core/project.js';
 import { renameField } from '../src/core/rename.js';
 import { eventText } from '../src/core/event-text.js';
 import { readEventText } from '../src/core/event-text-read.js';
-import { keepSources } from '../src/core/online-source.js';
+import { buildCreatePrompt } from '../src/core/ai-prompt.js';
+import { buildAppSpec, buildHandoffPrompt } from '../src/core/spec-export.js';
+import { keepSources, withoutAddresses } from '../src/core/online-source.js';
+import { usedExtensions } from '../src/core/extensions.js';
 import { CONDITIONS, ACTIONS, tablesFor } from '../src/core/catalog.js';
 import { footOf } from '../../shared/app-size.js';
 
@@ -19,8 +22,8 @@ const ADDRESS = 'https://abcdefghijklmnopqrst.supabase.co', KEY = 'sb_publishabl
 const book = (over = {}) => ({ name: 'Log', value: [{ book: 'Example', pages: 1 }], table: { fields: [{ name: 'book', type: 'text' }, { name: 'pages', type: 'number' }] }, ...over });
 function app(connected = true) {
   const p = newProject('Reading'), log = book();
-  p.extensions = ['online']; p.variables = [log];
-  if (connected) useProject(p, log, { address: ADDRESS, key: KEY, name: 'log' });
+  p.extensions = ['supabase']; p.variables = [log];
+  if (connected) { p.supabase = { address: ADDRESS, key: KEY }; useSupabase(log, { name: 'log' }); }
   return p;
 }
 
@@ -35,10 +38,20 @@ test('only a publishable key is taken', () => {
   assert.equal(keyProblem('hello').secret, false);
   assert.equal(keyProblem('').secret, false);
 });
-test('a source from a file is only used if App Builder would have made it', () => {
-  const s = projectOf(app());
-  assert.ok(soundSource(s));
-  for (const bad of [{ address: 'https://example.com' }, { key: 'sb_secret_x' }, { table: 'x y' }, { columns: { a: 'b,c' } }, { columns: null }]) assert.ok(!soundSource({ ...s, ...bad }), JSON.stringify(bad));
+test('what a file says is only used if App Builder would have made it', () => {
+  const p = app(), s = p.variables[0].source;
+  assert.ok(signsIn(p) && soundTable(s));
+  for (const bad of [{ address: 'https://example.com' }, { key: 'sb_secret_x' }, { address: undefined }]) assert.ok(!soundProject({ ...p.supabase, ...bad }), JSON.stringify(bad));
+  for (const bad of [{ table: 'x y' }, { columns: { a: 'b,c' } }, { columns: null }]) assert.ok(!soundTable({ ...s, ...bad }), JSON.stringify(bad));
+  assert.equal(checkProject({ ...structuredClone(p), supabase: { address: ADDRESS, key: 'sb_secret_x' } }).supabase, undefined, 'a secret key is not kept');
+});
+test('one project for the app: the first trial’s apps still open, and disconnecting leaves plain tables', () => {
+  const old = app(false); old.extensions = ['online']; old.variables[0].source = { kind: 'supabase', address: ADDRESS, key: KEY, table: 'log', columns: { book: 'book', pages: 'pages' } };
+  const p = checkProject(old);
+  assert.deepEqual(p.supabase, { address: ADDRESS, key: KEY }); assert.deepEqual(p.variables[0].source, app().variables[0].source); assert.ok(p.extensions.includes('supabase'));
+  assert.deepEqual(usedExtensions(p), ['supabase']);
+  const idle = app(false); idle.supabase = p.supabase; assert.equal(signsIn(idle), null, 'no table there: nobody is asked to sign in');
+  disconnect(p); assert.equal(p.supabase, undefined); assert.equal(p.variables[0].source, undefined); assert.equal(p.variables[0].value.length, 1);
 });
 test('table names and fields Supabase can take', () => {
   assert.equal(tableNameFor('readingLog'), 'reading_log');
@@ -90,7 +103,7 @@ test('the rules check passes only the rules App Builder wrote', () => {
 });
 
 test('changes are worked out row by row', () => {
-  const s = projectOf(app()), a = newRowId(), b = newRowId();
+  const s = app().variables[0].source, a = newRowId(), b = newRowId();
   assert.match(a, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   const known = new Map([[a, { book: 'A', pages: 1 }], [b, { book: 'B', pages: 2 }]]);
   const copy = { book: 'A', pages: 1, [ROW]: a };
@@ -236,14 +249,15 @@ test('where people can sign in', () => {
 test('links never carry the project, and exports of the event text say only that there is one', async () => {
   const p = app(), code = await encodeApp(p), back = await decodeApp(code);
   assert.ok(!JSON.stringify(back).includes('abcdefghijklmnopqrst') && !JSON.stringify(back).includes('sb_publishable'));
-  assert.equal(p.variables[0].source.address, ADDRESS);
+  assert.equal(p.supabase.address, ADDRESS);
   const text = eventText(p);
   assert.match(text, /own rows, from Supabase/);
   assert.ok(!text.includes('abcdefghijklmnopqrst') && !text.includes('sb_publishable'));
+  for (const said of [buildAppSpec(p), buildHandoffPrompt(p), buildCreatePrompt({ mode: 'edit', currentProject: p }), JSON.stringify(withoutAddresses(p))]) assert.ok(!/abcdefghijklmnopqrst|sb_publishable/.test(typeof said === 'string' ? said : JSON.stringify(said)));
   const read = readEventText(text), project1 = read.project || read;
   assert.equal(project1.variables.find((v) => v.name === 'Log').source.kind, 'supabase');
   keepSources(project1, p);
-  assert.equal(project1.variables.find((v) => v.name === 'Log').source.address, ADDRESS);
+  assert.equal(project1.supabase.address, ADDRESS); assert.equal(project1.variables.find((v) => v.name === 'Log').source.table, 'log');
 });
 test('its rows can be changed by events; a sheet’s can’t', () => {
   const p = app(), sheet = { ...book(), name: 'Sheet', source: { kind: 'google-sheet', id: 'x', columns: {} } };

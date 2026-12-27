@@ -14,7 +14,7 @@ import { readEventText } from '../src/core/event-text-read.js';
 import { FUNCTION_NAMES } from '../../event-core/expr.js';
 
 const LEFT_OUT = {
-  extensions: { online: 'only a person can share a Google Sheet and connect it' },
+  extensions: { online: 'only a person can share a Google Sheet and connect it', supabase: 'only a person can connect their project' },
   functions: { item: 'the older way to write list[n]', uppercase: 'same as upper()', lowercase: 'same as lower()' },
 };
 const full = buildSyntaxReference({ extensions: AI_EXTENSIONS.map((e) => e.id), allowEmbed: true });

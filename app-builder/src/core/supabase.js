@@ -2,11 +2,11 @@
 // reads and changes only their own rows. This file knows the address, the key, the setup text (SQL) and the rules; it never
 // uses the network (../supabase-client.js does) and has no DOM in it.
 //
-//   variable.source = { kind: 'supabase', address, key, table: 'reading_log', columns: { book: 'book' } }
-//     address, key   the project's, the same for every such table in an app. The key is the publishable one, never a secret one
+//   project.supabase = { address, key }   one for the whole app. The key is the publishable one, never a secret one
+//   variable.source = { kind: 'supabase', table: 'reading_log', columns: { book: 'book' } }
 //     table          its name in Supabase
 //     columns        the table's field -> its column in Supabase. A field that isn't here isn't kept there yet
-//   Without an address it isn't connected yet: the app shows its example rows.
+//   Without a table it isn't set up yet: the app shows its example rows.
 export const isOwn = (v) => !!v?.table && v.source?.kind === 'supabase';
 
 // Every table in Supabase also has these. App Builder doesn't show them
@@ -35,8 +35,9 @@ export function keyProblem(text) {
   if (/^eyJ/.test(key)) return { secret: true, message: 'That’s one of Supabase’s older keys, and some of those are secret. It hasn’t been saved. Copy the publishable key instead, which starts with sb_publishable_.' };
   return { secret: false, message: 'That isn’t a publishable key. It starts with sb_publishable_.' };
 }
-// Is a saved source one App Builder would have made? A file can say anything, so it's looked at again before it's used
-export const soundSource = (s) => readProjectAddress(s?.address) === s?.address && !keyProblem(s?.key) && !tableNameProblem(s?.table)
+// Is what's saved what App Builder would have made? A file can say anything, so it's looked at again before it's used
+export const soundProject = (p) => !!p?.address && readProjectAddress(p.address) === p.address && !keyProblem(p.key);
+export const soundTable = (s) => !tableNameProblem(s?.table)
   && !!s.columns && typeof s.columns === 'object' && Object.values(s.columns).every((c) => COLUMN.test(c));
 
 // ---------- names ----------
@@ -179,11 +180,25 @@ export function changesBetween(rows, known, source) {
   return { add, change, remove: [...known.keys()].filter((k) => !seen.has(k)) };
 }
 
-// ---------- making a table use it ----------
-export function useProject(project, table, { address, key, name, columns = null }) {
-  // one app signs in to one project
-  for (const v of project.variables) if (isOwn(v) && v.source.address) Object.assign(v.source, { address, key });
-  table.source = { kind: 'supabase', address, key, table: name, columns: columns || Object.fromEntries(table.table.fields.map((f) => [f.name, f.name])) };
+// ---------- in a project ----------
+export const projectOf = (project) => (soundProject(project?.supabase) ? project.supabase : null); // the connected one, or null
+export const ownTables = (project) => (project?.variables || []).filter((v) => isOwn(v) && soundTable(v.source));
+export const signsIn = (project) => (ownTables(project).length ? projectOf(project) : null); // does the app ask people to sign in, and to what?
+export function useSupabase(table, { name, columns = null }) {
+  table.source = { kind: 'supabase', table: name, columns: columns || Object.fromEntries(table.table.fields.map((f) => [f.name, f.name])) };
   delete table.remember;
 }
-export const projectOf = (project) => project.variables.find((v) => isOwn(v) && soundSource(v.source))?.source ?? null;
+// The tables keep their fields and example rows, and go back to being the app's own. Nothing in Supabase changes
+export function disconnect(project) {
+  delete project.supabase;
+  for (const v of project.variables) if (isOwn(v)) delete v.source;
+}
+// A project from a file: 2.30.0's first trial kept the address with each table. A key that could be a secret isn't kept
+export function cleanSupabase(project) {
+  for (const v of project.variables) if (isOwn(v) && v.source.address) {
+    project.supabase ||= { address: v.source.address, key: v.source.key };
+    delete v.source.address; delete v.source.key;
+    project.extensions = [...new Set([...(project.extensions || []), 'supabase'])];
+  }
+  if (project.supabase && !soundProject(project.supabase)) delete project.supabase;
+}

@@ -180,7 +180,8 @@ export function buildCreatePrompt({
   const th = THEMES[theme] ? theme : 'light';
   const editing = !!currentProject, online = editing && !!EXTENSIONS.online.uses(currentProject);
   const extIds = (extensions || []).filter((id) => id in EXTENSIONS && EXTENSIONS[id].ai !== false);
-  if (online) extIds.push('online');
+  if (online && currentProject.variables.some(isSheet)) extIds.push('online');
+  if (online && currentProject.variables.some(isOwn)) extIds.push('supabase');
   const cleanGoal = String(goal || '').trim();
 
   const header = [

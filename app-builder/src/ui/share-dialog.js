@@ -16,7 +16,7 @@ import { copyText } from './event-text-view.js';
 import { getFile } from '../media-store.js';
 import { hasExtension } from '../core/extensions.js';
 import { isConnected, isSheet } from '../core/online-source.js';
-import { projectOf } from '../core/supabase.js';
+import { signsIn } from '../core/supabase.js';
 
 const fileSlug = (name, ext) => (String(name || 'app').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '') || 'app') + ext;
 
@@ -87,7 +87,7 @@ const sheetNote = (what) => h('p', { class: 'online-warn', 'data-ab': 'share-she
 const signInNote = () => h('p', { class: 'online-warn', 'data-ab': 'share-signin' }, 'This link shows the example rows, and nobody can sign in. To use your Supabase project, export the Web app (.html).');
 
 export async function openShareDialog({ project, locked, level, onSaveFile, notify }) {
-  const online = project.variables.some((v) => isSheet(v) && isConnected(v)), signIn = !!projectOf(project);
+  const online = project.variables.some((v) => isSheet(v) && isConnected(v)), signIn = !!signsIn(project);
   const full = !locked && (level ?? 4) >= 4;
 
   // --- Simple student Link-only dialog (locked or Levels 1–3) ---

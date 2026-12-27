@@ -62,18 +62,32 @@ export const EXTENSIONS = {
     act: ['exportCsv', 'exportXlsx', 'exportBackup', 'importBackup', 'printTable'],
     globals: [],
   },
-  // A table's rows from a Google Sheet (core/online-source.js) or the maker's Supabase project (core/supabase.js). Not offered to an AI (ai: false): only a person can share a
+  // A table's rows from a Google Sheet (core/online-source.js). Not offered to an AI (ai: false): only a person can share a
   // sheet and connect it. An app that already has one says so in its prompt.
   online: {
     id: 'online',
     name: 'Online data',
-    summary: 'Show a table’s rows from a Google Sheet that anyone can open, or keep each person’s own rows in your Supabase project. For adults and older students.',
+    summary: 'Show a table’s rows from a Google Sheet that anyone can open. For adults and older students.',
     kinds: [],
-    cond: ['onTableLoaded', 'onTableFailed'],
+    cond: ['onTableLoaded'],
     act: ['refreshTable', 'openForm'],
     globals: [],
     ai: false,
-    uses: (project) => (project.variables || []).some((v) => v.table && v.source?.kind),
+    uses: (project) => (project.variables || []).some((v) => v.table && v.source?.kind && v.source.kind !== 'supabase'),
+  },
+  // Rows in the maker's own Supabase project (core/supabase.js). item: it has a place of its own in the Project list, for settings
+  // that belong to the whole app rather than a screen (panels/side.js). Not offered to an AI: only a person can connect a project.
+  supabase: {
+    id: 'supabase',
+    name: 'Supabase',
+    summary: 'People sign in, and each person’s rows are kept in your own Supabase project. For adults.',
+    kinds: [],
+    cond: ['onTableLoaded', 'onTableFailed'],
+    act: ['refreshTable'],
+    globals: [],
+    item: true,
+    ai: false,
+    uses: (project) => (project.variables || []).some((v) => v.table && v.source?.kind === 'supabase'),
   },
 };
 
@@ -111,7 +125,8 @@ export function usedExtensions(project) {
   };
   const sheets = [...(project.screens || []), project.allScreens, ...(project.functions || [])].filter(Boolean);
   for (const s of sheets) { for (const o of s.objects || []) kinds.add(o.kind); walk((s.events || []).map(function bare({ comment, children, ...ev }) { return { ...ev, children: (children || []).map(bare) }; })); }
-  return EXTENSION_LIST.filter((e) => e.kinds.some((k) => kinds.has(k)) || [...e.cond, ...e.act].some((t) => types.has(t)) || e.uses?.(project) || e.globals.some((g) => new RegExp(`\\b${g}\\.[a-z]`).test(words))).map((e) => e.id);
+  const only = (t) => EXTENSION_LIST.filter((e) => e.cond.includes(t) || e.act.includes(t)).length === 1; // one that two extensions have doesn't say which
+  return EXTENSION_LIST.filter((e) => e.kinds.some((k) => kinds.has(k)) || [...e.cond, ...e.act].some((t) => types.has(t) && only(t)) || e.uses?.(project) || e.globals.some((g) => new RegExp(`\\b${g}\\.[a-z]`).test(words))).map((e) => e.id);
 }
 
 // Turns on what an app from an AI uses, whether or not it said so, and turns off what it named and doesn't use. keep: ones the open app has on

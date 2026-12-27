@@ -21,6 +21,7 @@ import { imageNames, soundNames } from './assets.js';
 import { messageNames } from './embed-bridge.js';
 import { hasExtension } from './extensions.js';
 import { isOnline, isSheet } from './online-source.js';
+import { cleanSupabase } from './supabase.js';
 import { uid, newEvent } from '../../../event-core/events.js';
 import { fieldValue, parseValue } from '../../../event-core/values.js';
 
@@ -455,6 +456,7 @@ export function checkProject(p) {
   p.variables ||= [];
   for (const v of p.variables) if (v.table) { v.table.fields ||= []; if (!Array.isArray(v.value)) v.value = []; }
   for (const v of p.variables) for (const f of v.table?.fields || []) if (f.type === 'link' && !p.variables.some((t) => t.table && t.name === f.to && t !== v)) { f.type = 'text'; delete f.to; }
+  cleanSupabase(p);
   p.allScreens ||= { events: [] }; // the All screens sheet (core/shared.js)
   p.allScreens.events ||= [];
   p.functions ||= []; // core/functions.js

@@ -133,6 +133,12 @@ export class Account {
   remove({ table }, keys) { return this.#rows(table, { [HIDDEN.id]: `in.(${keys.join(',')})` }, { method: 'DELETE', prefer: 'return=minimal' }); }
 
   // ---------- the maker's checks: nobody signed in ----------
+  // Does this address and key work? -> { signUps: can anyone make themselves an account? }
+  async check() {
+    const d = await this.ask('/auth/v1/settings');
+    if (typeof d?.disable_signup !== 'boolean') throw new SupabaseProblem('unreachable');
+    return { signUps: !d.disable_signup };
+  }
   // What waypoints_rules says about a table (core/supabase.js, rulesProblem), or null when it isn't there
   async rules(table) {
     try { return await this.ask('/rest/v1/rpc/waypoints_rules', { method: 'POST', body: { table_name: table } }); } catch (e) {

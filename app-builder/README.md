@@ -48,7 +48,7 @@ and on **Refresh**; if Google can't be reached, the last copy shows with its tim
 address stays out of AI prompts, event text, the spec and problem reports, but is inside play links, saved files and exports. A new app's
 prompt never offers it. Everything about it: `plans/online-data-plan.md`. Code: `src/core/online-source.js` (links, answers, rows),
 `src/online-loader.js` (asking Google), `src/ui/online-setup.js` (setup), `rowsFrom` in `src/panels/side.js` (the setting).
-A table can also keep each person's own rows in the maker's Supabase project, where people sign in: `plans/supabase-plan.md`.
+The **Supabase** extension keeps each person's own rows in the maker's Supabase project, where people sign in: `plans/supabase-plan.md`.
 
 If you are learning to build apps, ask the AI to guide you step by step rather than build the whole app: the dialog says
 the same. For the same reason, **Tutorials** stay AI-free.
@@ -956,7 +956,7 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
-**2.30.0 (28 Dec 2026):** a table's rows can be kept in the maker's own **Supabase** project (Online data extension, off by default). People sign in, and each person sees and changes only their own rows, on any device. Under a table, **Rows come from › My Supabase project** opens a setup window: App Builder writes the setup text to paste into Supabase's SQL Editor, checks the rules it made, and takes only a publishable key. Changes save by themselves; offline, they stay on the screen and are sent later; one Supabase refuses is undone. Sign-in works in Run and in the exported web page, never on a play link (links leave the project out and show the example rows). New trigger `Log failed`. App Builder still runs no server and never receives the rows or passwords. Plan and limits: `plans/supabase-plan.md`.
+**2.30.0 (28 Dec 2026):** a table's rows can be kept in the maker's own **Supabase** project (the new **Supabase** extension, off by default). People sign in, and each person sees and changes only their own rows, on any device. Turning it on puts **Supabase** in the Project list, for the whole app: select it, and Properties has the project's address and publishable key, the tables to keep there, and the people. For each table, App Builder writes the setup text to paste into Supabase's SQL Editor and checks the rules it made. **Rows come from** is also in the Properties of a Table on the screen. Changes save by themselves; offline, they stay on the screen and are sent later; one Supabase refuses is undone. Sign-in works in Run and in the exported web page, never on a play link (links leave the project out and show the example rows). New trigger `Log failed`. App Builder still runs no server and never receives the rows or passwords. Plan and limits: `plans/supabase-plan.md`.
 
 **2.29.0 (28 Dec 2026):** a trigger can go with **any** of the conditions under it. With two or more there, the menu under the trigger says **ALL of these** or **ANY of these**. The trigger always has to happen. In event text, any is `## SaveButton clicked where score > 3 or lives > 0`, and all is still joined with `and`. It's saved as `or: true` on the event, as before, which used to be an error with a trigger. In event text, `or` straight after a trigger is an error that says to use `where`.
 

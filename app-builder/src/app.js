@@ -3,7 +3,7 @@
 import './ui/event-sheet.js';
 import { h } from './ui/dom.js';
 import { History } from './history.js';
-import { S, screen, hooks } from './state.js';
+import { S, screen, hooks, SUPABASE } from './state.js';
 import { renderSide } from './panels/side.js';
 import { initDesign } from './views/design.js';
 import { initEvents } from './views/events.js';
@@ -115,7 +115,7 @@ function setProject(p, { resetHistory = true } = {}) {
   S.project = checkProject(p);
   S.rf = resolve(S.project.features, S.project.extensions || []);
   if (!S.project.screens.some((s) => s.id === S.screenId)) S.screenId = S.project.screens[0].id;
-  if (S.selId && !findInstance(screen(), S.selId)) S.selId = null;
+  if (S.selId && S.selId !== SUPABASE && !findInstance(screen(), S.selId)) S.selId = null;
   if (resetHistory) history = new History(JSON.stringify(S.project));
 }
 function commit(source) {
@@ -157,7 +157,7 @@ const run = initRun(els.run);
 const map = initMap(els.map);
 const tests = initTests(els.tests);
 const tabViews = { design: null, events, run, map, tests };
-Object.assign(hooks, { commit, refresh, select, notify, setTab, load: (p) => loadProject(p) });
+Object.assign(hooks, { commit, refresh, select, notify, setTab, openSupabase: () => { S.selId = SUPABASE; setTab('design'); refresh(); els.design.querySelector('.supa-title')?.scrollIntoView({ block: 'nearest' }); }, load: (p) => loadProject(p) });
 
 // ---------------- top bar & tabs ----------------
 function renderTop() {
@@ -259,8 +259,9 @@ function renderTop() {
 }
 function openExtensions() {
   const enabled = new Set(enabledExtensions(S.project));
-  // Online data is never offered in a lesson; an app that already has it still shows it
-  const offered = EXTENSION_LIST.filter((ext) => !S.locked || ext.id !== 'online' || enabled.has(ext.id));
+  // Online data and Supabase are never offered in a lesson; an app that already has it still shows it
+  const offered = EXTENSION_LIST.filter((ext) => !S.locked || !['online', 'supabase'].includes(ext.id) || enabled.has(ext.id));
+  const had = enabled.has('supabase');
   const list = h('div', { class: 'ext-list' });
   const draw = () => {
     list.replaceChildren(...offered.map((ext) => {
@@ -284,7 +285,7 @@ function openExtensions() {
     h('p', { class: 'muted small' }, 'Planned next: Pattern Trainer (image/pose/sound AI models), Web Serial (micro:bit/Pico sensors), Maps and Web Data.'));
   const doneBtn = h('button', { class: 'btn primary', type: 'button', 'data-ab': 'ext-done' }, 'Done');
   const { close } = modal('Extensions', body, doneBtn);
-  doneBtn.addEventListener('click', close);
+  doneBtn.addEventListener('click', () => { close(); if (!had && enabled.has('supabase')) hooks.openSupabase(); }); // straight to where it's set up
 }
 // no confirm() in some hosts: ask by pressing twice within 4 seconds
 let armed = 0;

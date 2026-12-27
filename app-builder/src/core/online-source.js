@@ -15,7 +15,7 @@ import { isOwn } from './supabase.js';
 export const MAX_ROWS = 1000;
 export const isOnline = (v) => !!v?.table && !!v.source?.kind;
 // Which sheet is known too. An app written by an AI only says "from a Google Sheet" (event-text.js): the maker connects it.
-export const isConnected = (v) => isOnline(v) && !!(v.source.id || v.source.address);
+export const isConnected = (v) => isOnline(v) && !!(v.source.id || v.source.table); // table: its name in Supabase
 export const isSheet = (v) => isOnline(v) && !isOwn(v);
 
 // Something that stopped the rows arriving. code: link, missing, unreachable, folder, busy, notdata, empty, answers, emails, twice,
@@ -202,6 +202,7 @@ export function keepSources(project, open) {
     for (const f of Object.keys(v.source.columns || {})) if (!v.table.fields.some((x) => x.name === f)) delete v.source.columns[f];
     delete v.remember; kept.push(v.name);
   }
+  if (open?.supabase && (kept.length || project.extensions?.includes('supabase'))) project.supabase = { ...open.supabase };
   return { kept, missing };
 }
 const changeOnline = (project, change) => (project.variables.some(isConnected) ? { ...project, variables: project.variables.map((v) => (isConnected(v) ? change(v) : v)) } : project);
@@ -209,7 +210,10 @@ const changeOnline = (project, change) => (project.variables.some(isConnected) ?
 export const withoutExamples = (project) => changeOnline(project, (v) => (isOwn(v) ? v : { ...v, value: [] }));
 // A link never carries a Supabase project, and one that does is opened without it. Links open on App Builder's own address,
 // where a sign-in box for somebody else's project could be used to collect passwords. So the app shows its example rows
-export const withoutSignIn = (project) => (Array.isArray(project?.variables) && project.variables.some((v) => isOwn(v) && Object.keys(v.source).length > 1)
-  ? { ...project, variables: project.variables.map((v) => (isOwn(v) ? { ...v, source: { kind: v.source.kind } } : v)) } : project);
-// For a problem report: no sheet or form address
-export const withoutAddresses = (project) => changeOnline(project, (v) => ({ ...v, source: { kind: v.source.kind } }));
+export function withoutSignIn(project) {
+  if (!project?.supabase && !(Array.isArray(project?.variables) && project.variables.some((v) => isOwn(v) && Object.keys(v.source).length > 1))) return project;
+  const { supabase, ...rest } = project;
+  return { ...rest, variables: (rest.variables || []).map((v) => (isOwn(v) ? { ...v, source: { kind: v.source.kind } } : v)) };
+}
+// For a problem report: no sheet, form or project address
+export const withoutAddresses = (project) => changeOnline(withoutSignIn(project), (v) => ({ ...v, source: { kind: v.source.kind } }));

@@ -19,7 +19,7 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 const psql = (text) => execSync(`${PSQL} -v ON_ERROR_STOP=1 -qAt`, { input: text, encoding: 'utf8' }).trim();
 const mine = '(( SELECT auth.uid() AS uid) = _row_owner)', rule = (f, ...sides) => ({ for: f, to: ['authenticated'], ...Object.fromEntries(sides.map((s) => [s, mine])) });
 function standIn() {
-  const s = { columns: null, people: new Map(), rows: [], open: false };
+  const s = { signUps: true, columns: null, people: new Map(), rows: [], open: false };
   const fail = (status, code) => ({ status, body: { code, error_code: code, message: code } });
   return {
     sql(text) {
@@ -27,6 +27,7 @@ function standIn() {
       for (const m of text.matchAll(/add column if not exists "(\w+)"/g)) s.columns.push(m[1]);
       const pw = /crypt\('(.+?)'[^]*where email = '(.+?)'/.exec(text); if (pw) s.people.set(pw[2], pw[1]);
     },
+    closeSignUps() { s.signUps = false; },
     loosen() { s.open = true; },
     async person(email, password) { s.people.set(email, password); },
     async answer({ method, path, query, body, token }) {
@@ -35,6 +36,7 @@ function standIn() {
         if (!s.people.has(email) || (body.email && s.people.get(email) !== body.password)) return fail(400, 'invalid_credentials');
         return { status: 200, body: { access_token: email, refresh_token: email, expires_in: 3600, user: { id: 'id-' + email, email } } };
       }
+      if (path === '/auth/v1/settings') return { status: 200, body: { disable_signup: !s.signUps } };
       if (path === '/auth/v1/user') { s.people.set(token, body.password); return { status: 200, body: {} }; }
       if (path.startsWith('/auth/')) return { status: 204 };
       if (path.endsWith('/waypoints_rules')) return s.columns ? { status: 200, body: { locked: true, signed_out: false, columns: s.columns, rules: [rule('DELETE', 'using'), rule('INSERT', 'check'), { ...rule('SELECT', 'using'), ...(s.open ? { using: 'true' } : {}) }, rule('UPDATE', 'using', 'check')] } } : fail(404, 'PGRST202');
@@ -54,6 +56,7 @@ function realOne() {
   psql('drop table if exists public.reading_log; drop function if exists public.waypoints_rules(text); delete from auth.users; notify pgrst, \'reload schema\';');
   return {
     sql(text) { psql(text); execSync('sleep 1.5'); }, // PostgREST reads the new table a moment later
+    closeSignUps() { this.closed = true; }, // the program here has them off already: its answer is changed, below
     loosen() { psql(`alter policy "read own" on public.reading_log using (true);`); },
     async person(email, password) {
       const r = await fetch(AUTH + '/admin/users', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + admin }, body: JSON.stringify({ email, password, email_confirm: true }) });
@@ -62,7 +65,8 @@ function realOne() {
     async answer({ method, path, query, raw, headers }) {
       const to = path.startsWith('/auth/v1') ? AUTH + path.slice(8) : REST + path.slice(8), q = String(query);
       const r = await fetch(to + (q ? '?' + q : ''), { method, body: raw || undefined, headers: Object.fromEntries(['authorization', 'content-type', 'prefer'].filter((k) => headers[k]).map((k) => [k, headers[k]])) });
-      return { status: r.status, text: r.status === 204 ? '' : await r.text() };
+      const text = r.status === 204 ? '' : await r.text();
+      return { status: r.status, text: path.endsWith('/settings') && !this.closed ? text.replace('"disable_signup":true', '"disable_signup":false') : text };
     },
   };
 }
@@ -82,7 +86,7 @@ async function connect(p, db, net) {
 const ab = (name) => `[data-ab="${name}"]`, at = (name) => ab('supa-' + name);
 const ev = (id, conds, ...actions) => ({ id, else: false, conds, actions, children: [] });
 const reading = () => ({
-  version: 2, name: 'Reading log', device: 'web', features: { level: 4 }, extensions: ['online'],
+  version: 2, name: 'Reading log', device: 'web', features: { level: 4 }, extensions: ['supabase'],
   variables: [{ name: 'readingLog', table: { fields: [{ name: 'book', type: 'text' }, { name: 'pages', type: 'number' }] }, value: [{ book: 'Example book', pages: 1 }] }, { name: 'visits', value: 0, remember: true }],
   screens: [{ id: 's1', name: 'Home', objects: [
     { name: 'Title', kind: 'text', instanceVars: [], instances: [{ id: 'title', x: 30, y: 16, w: 500, h: 40, text: 'Reading log' }] },
@@ -123,27 +127,38 @@ test('set up, sign in as two people, save, go offline, and export', async () => 
   // not connected yet: Run says the rows aren't going anywhere
   await p.click(ab('tab:run')); assert.match(await p.textContent(ab('rows-kept')), /readingLog: rows you add here aren’t saved anywhere/); await shot(p, 'not-connected'); await p.click(ab('tab:design'));
 
-  // 1: what the maker takes on
+  // turning the extension on goes straight to where it's set up
+  await p.evaluate(() => { const q = structuredClone(window.__app.S.project); delete q.extensions; return window.__app.loadProject(q); });
+  assert.equal(await p.locator(ab('supabase')).count(), 0);
+  await p.click(ab('options')); await p.click(ab('extensions')); await p.check(ab('ext:supabase') + ' input'); await shot(p, 'extension'); await p.click(ab('ext-done'));
+  await p.waitForSelector(at('address'));
+
+  // the item in the Project list, and its settings in Properties
   const from = ab('rows-from:readingLog');
-  await p.selectOption(from, 'supabase');
-  assert.equal(await p.inputValue(from), 'app', 'nothing changes until setup is finished');
-  assert.ok(await p.isDisabled(at('next'))); await p.check(at('adult')); await shot(p, 'setup-1'); await p.click(at('next'));
-  // 2: only a publishable key
-  await p.fill(at('key'), 'sb_secret_abc'); await problem(p, /secret key/); assert.equal(await p.inputValue(at('key')), '');
-  await p.fill(at('address'), 'https://example.com'); await p.fill(at('key'), KEY); await p.click(at('next')); await problem(p, /isn’t a Supabase/);
-  await p.fill(at('address'), 'https://supabase.com/dashboard/project/abcdefghijklmnopqrst'); await shot(p, 'setup-2'); await p.click(at('next'));
-  // 3: the table and its rules
-  assert.ok(await p.isDisabled(at('next')));
+  await p.click(ab('supabase')); assert.match(await p.textContent(ab('supabase')), /set up/);
+  assert.ok(await p.isDisabled(at('connect'))); await p.check(at('adult')); await shot(p, 'connect');
+  await p.fill(at('key'), 'sb_secret_abc'); await problem(p, /secret key/); assert.equal(await p.inputValue(at('key')), ''); // only a publishable key
+  await p.fill(at('address'), 'https://example.com'); await p.fill(at('key'), KEY); await p.click(at('connect')); await problem(p, /isn’t a Supabase/);
+  await p.fill(at('address'), 'https://supabase.com/dashboard/project/abcdefghijklmnopqrst');
+  net.down = true; await p.click(at('connect')); await problem(p, /Couldn’t reach Supabase/); net.down = false;
+  await p.click(at('connect')); await p.waitForSelector(at('connected'));
+  const saved = () => p.evaluate(() => { const { supabase, variables } = window.__app.S.project; return [supabase, variables[0].source]; });
+  assert.deepEqual(await saved(), [{ address: ADDRESS, key: KEY }, undefined]);
+  await p.locator(at('signups')).waitFor(); assert.match(await p.textContent(at('signups')), /Anyone can make themselves an account/); await shot(p, 'connected');
+  db.closeSignUps(); await p.click(at('signups-again')); await p.locator(at('signups')).waitFor({ state: 'hidden' });
+  // the table, from its own setting: the window opens, and nothing changes until it's finished
+  await p.selectOption(from, 'supabase'); assert.equal(await p.inputValue(from), 'app');
+  assert.ok(await p.isDisabled(at('keep')));
   await p.click(at('check')); await problem(p, /no table called reading_log/);
   await p.fill(at('name'), 'Bad Name'); assert.ok(await p.isDisabled(at('check'))); await p.fill(at('name'), 'reading_log');
   db.sql(await p.textContent(at('copy-text')));
-  await p.click(at('check')); await p.waitForSelector(at('next') + ':enabled'); await shot(p, 'setup-3'); await p.click(at('next'));
-  // 4: the people
-  await db.person('ana@example.com', 'made-up-ana-1'); await db.person('ben@example.com', 'made-up-ben-1'); await shot(p, 'setup-4');
-  await p.click(at('finish'));
-  const source = () => p.evaluate(() => window.__app.S.project.variables[0].source);
-  assert.deepEqual(await source(), { kind: 'supabase', address: ADDRESS, key: KEY, table: 'reading_log', columns: { book: 'book', pages: 'pages' } });
-  await p.locator(from).scrollIntoViewIfNeeded(); await shot(p, 'setting');
+  await p.click(at('check')); await p.waitForSelector(at('keep') + ':enabled'); await shot(p, 'table'); await p.click(at('keep'));
+  await db.person('ana@example.com', 'made-up-ana-1'); await db.person('ben@example.com', 'made-up-ben-1');
+  assert.deepEqual((await saved())[1], { kind: 'supabase', table: 'reading_log', columns: { book: 'book', pages: 'pages' } });
+  assert.match(await p.textContent(at('table:readingLog')), /Kept in Supabase/); await shot(p, 'kept');
+  // the Table on the screen has the same choice in its Properties
+  await p.click(ab('object:List')); assert.equal(await p.inputValue(ab('props-rows-from:readingLog')), 'supabase'); await shot(p, 'table-properties');
+  await p.click(ab('props-to-supabase:readingLog')); await p.waitForSelector(at('connected'));
 
   // Ana
   await p.click(ab('tab:run')); await p.waitForSelector(ab('signin')); assert.ok(await p.locator(ab('rows-kept')).isHidden());
@@ -177,10 +192,9 @@ test('set up, sign in as two people, save, go offline, and export', async () => 
   await p.click(ab('tab:design'));
   await p.evaluate(() => { const q = structuredClone(window.__app.S.project); q.variables[0].table.fields.push({ name: 'stars', type: 'number' }); return window.__app.loadProject(q); });
   assert.match(await p.textContent(ab('not-there:readingLog')), /stars isn’t in Supabase yet/);
-  await p.click(ab('online-setup:readingLog')); db.sql(await p.textContent(at('copy-text'))); await p.click(at('check')); await p.waitForSelector(at('next') + ':enabled'); await shot(p, 'new-field');
-  await p.click(at('next'));
-  await p.click('.supa-forgot summary'); await p.fill(at('forgot'), 'ben@example.com'); await shot(p, 'forgot'); await p.click(at('finish'));
-  assert.equal((await source()).columns.stars, 'stars'); assert.equal(await p.locator(ab('not-there:readingLog')).count(), 0);
+  await p.click(ab('online-setup:readingLog')); db.sql(await p.textContent(at('copy-text'))); await p.click(at('check')); await p.waitForSelector(at('keep') + ':enabled'); await shot(p, 'new-field'); await p.click(at('keep'));
+  assert.equal((await saved())[1].columns.stars, 'stars'); assert.equal(await p.locator(ab('not-there:readingLog')).count(), 0);
+  await p.click(ab('supabase')); await p.click('.supa-forgot summary'); await p.fill(at('forgot'), 'ben@example.com'); await shot(p, 'forgot');
 
   // sharing: a link has the example rows and nothing about the project; the file signs in
   await p.click(ab('share'));

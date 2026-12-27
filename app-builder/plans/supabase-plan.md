@@ -7,6 +7,13 @@
 **Waiting for Matthew:** trying it, then whether to merge.
 **Next:** what a real project changes. Then stage 2, rows a group shares, which matters more now that shared rows through a Google Form are on hold.
 
+**After the first try (28 Dec 2026).** Matthew couldn't find where the maker connects the project, and expected "a supabase object or something to configure, and/or supabase extension". So:
+- **Supabase is its own extension.** Turning it on puts Supabase in the Project list, and goes straight to it.
+- **One place to connect.** Select Supabase, and Properties has the address and key, each table, and the people. Connect tries the address and key, and says if anyone can still sign themselves up.
+- **Each table has one short window:** copy the setup text, paste it, check it.
+- **Why it isn't an object on a screen.** An object belongs to one screen, has a place and a size, and can be copied or deleted with its screen. An app signs in to one project, whichever screen is open. So it looks and selects like an object, but sits beside All screens and Functions. This replaces the four-step window in the mock-up.
+- **For the Music extension's pattern:** an extension may also bring one item for the whole app (`item` in `core/extensions.js`). Pattern Trainer's model is the same kind of thing.
+
 **Built differently from the plan below**
 - A change that can't be sent stays on the screen as "Not saved yet" and goes later. Only one that Supabase refuses is undone.
 - Sign-in works in Run, an exported page and the maker's own site. Never on a play link: links leave the project out and show the example rows. In a sealed frame (Site Builder's preview), the example rows show too.
@@ -115,7 +122,8 @@ On this computer, with Supabase's own sign-in program (built from its source cod
 - **Reading and adding without sign-in.** See above.
 
 ## Where it is in the code
+- In a saved app: `project.supabase = { address, key }`, and each table's `source = { kind: 'supabase', table, columns }`.
 - `core/supabase.js`: addresses, keys, the setup text, the rules check, and working out what changed. No network.
 - `supabase-client.js`: signing in, and web requests. `own-rows.js`: one table while the app runs. `online-loader.js`: joins them to the player.
-- `ui/supabase-setup.js`: the setup window. `ui/sign-in.js`: the sign-in box, the line under the app and the password window. `player.js` shows them.
+- `ui/supabase-props.js`: Supabase in Properties. `ui/supabase-setup.js`: a table's window. `ui/sign-in.js`: the sign-in box, the line under the app and the password window. `player.js` shows them.
 - `rowsFrom` in `panels/side.js`: the setting. `tests/supabase.test.js`: the unit tests.

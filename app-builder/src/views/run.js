@@ -9,15 +9,16 @@ import { S } from '../state.js';
 import { isOnline } from '../core/online-source.js';
 import { hasExtension } from '../core/extensions.js';
 
-// With Online data on, a table that isn't connected looks just like one that is, so say where its rows go (only the maker sees this)
+// With Online data or Supabase on, a table that isn't connected looks just like one that is, so say where its rows go (only the maker sees this)
 function whereKept(project) {
-  if (!hasExtension(project, 'online')) return '';
+  const supabase = hasExtension(project, 'supabase');
+  if (!supabase && !hasExtension(project, 'online')) return '';
   const here = project.variables.filter((v) => v.table && !isOnline(v));
   const names = (list) => list.map((v) => v.name).join(' and '), kept = here.filter((v) => v.remember), gone = here.filter((v) => !v.remember);
   return [
     gone.length ? `${names(gone)}: rows you add here aren’t saved anywhere. They go when the app restarts.` : '',
     kept.length ? `${names(kept)}: rows are saved in this browser only.` : '',
-    here.length ? 'To save them online, stop the app and change “Rows come from” under Tables.' : '',
+    here.length ? supabase ? 'To save them online, stop the app and choose Supabase in the Project list.' : 'To show rows from a Google Sheet, stop the app and change “Rows come from” under Tables.' : '',
   ].filter(Boolean).join(' ');
 }
 

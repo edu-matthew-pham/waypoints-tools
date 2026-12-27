@@ -6,7 +6,9 @@ import { OBJECT_KINDS } from '../core/catalog.js';
 import { dropdownOptions, isContainerKind, tabNames } from '../core/components.js';
 import { drawFitLine, fitSettings } from '../ui/fit-settings.js';
 import { addObject, duplicateInstance, deleteInstance, findInstance, childrenOf, descendantsOf, canReparent, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES, DEVICES } from '../core/project.js';
-import { S, screen, hooks } from '../state.js';
+import { S, screen, hooks, SUPABASE } from '../state.js';
+import { supabaseProps } from '../ui/supabase-props.js';
+import { rowsFrom } from '../panels/side.js';
 import { renameInput } from '../ui/rename-input.js';
 import { keep, keepPage, getFile } from '../media-store.js';
 import { pickPicture, pickSound, pickPage, pageCap } from '../ui/upload.js';
@@ -118,6 +120,7 @@ export function initDesign(root) {
 
   function renderProps(light) {
     const hit = S.selId && findInstance(screen(), S.selId);
+    if (S.selId === SUPABASE) { if (!light) props.replaceChildren(h('h3', {}, 'Properties'), ...supabaseProps()); return; }
     if (!hit) {
       const themeSel = h('select', { class: 'ctl', 'data-ab': 'project-theme', 'aria-label': 'App theme', onchange: (e) => {
         if (e.target.value === 'light') delete S.project.theme; else S.project.theme = e.target.value;
@@ -295,7 +298,9 @@ export function initDesign(root) {
         h('option', { value: '' }, tables.length ? '\u2014 choose \u2014' : 'Add a table on the left first'),
         tables.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)));
       extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Shows table'), sel));
-      const all = tableFields(tables.find((v) => v.name === inst.source));
+      const from = tables.find((v) => v.name === inst.source);
+      if (from) extra.push(rowsFrom(from, { short: true })); // the same choice as under Tables on the left
+      const all = tableFields(from);
       if (all.length) {
         const shown = new Set(tableColumns(S.project, inst));
         extra.push(h('fieldset', { class: 'f wide cols' }, h('legend', {}, 'Columns to show'),

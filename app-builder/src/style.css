@@ -1615,3 +1615,16 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .supa-good { color: #17663a; font-weight: 600; }
 .supa-forgot > * + * { margin-top: 8px; }
 .supa-forgot summary { cursor: pointer; font-weight: 600; }
+.kind.todo { color: var(--accent, #1f5fd6); font-weight: 600; }
+.props .supa-title { font-size: 16px; }
+.props .online-steps { margin: 0; padding-left: 20px; font-size: 13.5px; }
+.props .online-warn p { margin: 0; font-size: 13px; line-height: 1.4; }
+.props .online-problem:empty { display: none; }
+.props a.btn { text-decoration: none; color: inherit; }
+.props .btn-row { flex-wrap: wrap; }
+.props .supa-good { font-size: 13.5px; overflow-wrap: anywhere; margin: 0; }
+.supa-table > .muted { flex: 1; min-width: 90px; }
+.supa-table { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; margin: 6px 0; }
+.supa-table .supa-name { font: 600 13.5px ui-monospace, monospace; }
+.supa-table .btn { margin-left: auto; }
+.supa-table.on { border-color: #7fb796; background: #f2faf5; }

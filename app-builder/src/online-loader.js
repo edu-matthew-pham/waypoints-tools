@@ -15,7 +15,7 @@
 // Tables of a person's own rows in Supabase (core/supabase.js) go through here too, once they've signed in: own-rows.js gets
 // and saves them. They have more phases: saving, unsaved (kept on the screen, to send later) and undone (Supabase refused).
 import { isOnline, isConnected, sheetAddress, readAnswer, rowsFor, OnlineProblem, MAX_ROWS } from './core/online-source.js';
-import { isOwn, projectOf, soundSource, rulesProblem } from './core/supabase.js';
+import { isOwn, signsIn, soundTable, rulesProblem } from './core/supabase.js';
 import { Account, SupabaseProblem } from './supabase-client.js';
 import { OwnRows } from './own-rows.js';
 
@@ -70,13 +70,13 @@ export class OnlineData {
   }
   // The project's sign-in, if it has one and people can sign in here
   accountFor(project) {
-    const source = projectOf(project);
+    const source = signsIn(project);
     if (!source || !this.maySignIn()) return null;
     const key = source.address + ' ' + source.key;
     if (!this.accounts.has(key)) this.accounts.set(key, this.makeAccount(source));
     return this.accounts.get(key);
   }
-  #live(v, project) { return isConnected(v) && (isOwn(v) ? soundSource(v.source) && !!this.accountFor(project)?.session : this.ask()); }
+  #live(v, project) { return isConnected(v) && (isOwn(v) ? soundTable(v.source) && !!this.accountFor(project)?.session : this.ask()); }
   // The project to run: online tables start empty, so example rows never look real. Where the page can't ask, it's as it was.
   prepare(project) {
     if (!project.variables.some((v) => this.#live(v, project))) return project;
@@ -158,7 +158,7 @@ export class OnlineData {
   }
   // What went wrong, for the person making the app (the people using it get stateText)
   problems() {
-    const unset = (name) => (isOwn(this.run.tables.get(name)) ? 'No Supabase project is connected yet. Choose Set up beside the table.' : 'No Google Sheet is connected yet. Choose Set up beside the table.');
+    const unset = (name) => (isOwn(this.run.tables.get(name)) ? 'It isn’t set up in Supabase yet, so these are the example rows. Select Supabase in the Project list.' : 'No Google Sheet is connected yet. Choose Set up beside the table.');
     return [...(this.run?.states || [])].filter(([, s]) => s.problem || s.why === 'unset')
       .map(([name, s]) => `${name}: ${s.problem ? s.problem.message + (s.problem instanceof SupabaseProblem && s.problem.detail ? ` It said: “${s.problem.detail}”` : '') : unset(name)}`)
       .concat(this.run?.rules || []);
