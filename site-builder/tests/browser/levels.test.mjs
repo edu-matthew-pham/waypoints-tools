@@ -39,7 +39,7 @@ test('plain address shows Everything, and switching sets updates Add, preview to
   const p = await open();
   assert.equal(await p.inputValue('[data-do=set]'), '4');
   assert.equal(await p.locator('[data-slot=ai]').getAttribute('hidden'), null, 'AI slot is open at Everything');
-  assert.deepEqual(await visibleGroups(p), ['Elements', 'Components', 'Side by side']);
+  assert.deepEqual(await visibleGroups(p), ['Elements', 'Components', 'Layout']);
   assert.equal(await p.isVisible('[data-do=outlines]'), true);
   assert.equal(await p.isVisible('[data-do=boxes]'), true);
 
@@ -80,9 +80,9 @@ test('plain address shows Everything, and switching sets updates Add, preview to
   await p.locator('.tree [data-tag="section.hero"]').click();
   assert.equal(await p.isVisible('[data-do=save-component]'), true);
 
-  // Switch to Layout: adds Side by side, Table, Form, Boxes, Box model, Put in a row; still no Custom HTML or AI
+  // Switch to Layout: adds Layout, Table, Form, Boxes, Box model, Put in a row; still no Custom HTML or AI
   await p.selectOption('[data-do=set]', '3');
-  assert.deepEqual(await visibleGroups(p), ['Elements', 'Components', 'Side by side']);
+  assert.deepEqual(await visibleGroups(p), ['Elements', 'Components', 'Layout']);
   assert.equal(await p.isVisible('.tile[data-add=table]'), true);
   assert.equal(await p.isVisible('.tile[data-layout=columns2]'), true);
   assert.equal(await p.isVisible('.tile[data-add=html]'), false);

@@ -30,6 +30,7 @@ export const FORMS = {
   cards: { how: 'Card row' },
   card: { how: 'Card' },
   row: { extra: { middles: ['align', 'middle'] }, how: 'Row, or Row, middles (lines things up by their middles)' },
+  container: { how: 'Container, id meeting-place (a plain box that keeps things together so they can be styled or shown as one; the id is only needed for a link or an event)' },
   column: { how: 'Column' },
   footer: { how: 'Footer' },
   navbar: { extra: { 'site name first': ['brand', 'yes'] }, how: 'Navbar, site name first' },

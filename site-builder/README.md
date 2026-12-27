@@ -83,7 +83,7 @@ HTML blocks.
   | Pointing at | Plain drop, or a click in Add | With Shift |
   |---|---|---|
   | Hero, footer | after it | inside |
-  | Column, card | inside, even with something in it | beside, where allowed |
+  | Column, card, Container | inside, even with something in it | beside, where allowed |
   | A column, with a row | below the outer row | inside: once, and only in a row of two |
   | Something inside one of them | beside that thing | inside what holds it |
 
@@ -112,8 +112,11 @@ HTML blocks.
 - **Save** writes an editable file (`bush-club.site.json`). In Chrome and Edge, saving again updates the same file; other
   browsers download one each time. **Open** reads it back, and says why if a file can't be opened.
 - **Save is for editing here; Export is the finished website.** An export can't be opened here again.
+- **Keep things together:** a **Container** (Layout and Everything) is a plain `<div>`, for a picture and its words, say. It has no look of its own until it's
+  given a class. Add one and fill it, or use **Put in a container** in the properties, with the part above or below. If the box is a topic with its own heading,
+  use a Text section, which is a `<section>`. App Builder's Container is the same idea. Its Group is one name for many objects, which is closer to a class here.
 - **Side by side:** add a layout and fill its columns, or pick something that's already there and use **Put in a row** in the
-  properties. Removing a row keeps what was in it.
+  properties. Removing a row or a Container keeps what was in it.
 - **Export website** downloads `index.html`, `css/style.css`, the pictures used, in `images/`, and the sounds used, in `sounds/`.
 
 ## Layout

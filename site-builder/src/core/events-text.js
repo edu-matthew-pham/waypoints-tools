@@ -7,7 +7,7 @@
 // A bare name is one part, by its id. "class name" is every part with that class. An app is named as on its own line,
 // and a second copy of it on the page is name[1], as App Builder counts from 0.
 import { compile, fits } from '../../../event-core/event-text.js';
-import { SITE_CATALOG, eligibleParts, readPageEvents, resolvePageEvents } from './behaviour.js';
+import { CAN_HIDE, SITE_CATALOG, eligibleParts, readPageEvents, resolvePageEvents } from './behaviour.js';
 import { isMatch, talkingApps } from './behaviour-messages.js';
 import { partName } from './behaviour-draft.js';
 import { STYLES, linkedCss } from './class-style.js';
@@ -170,7 +170,7 @@ export function readEvents(project, page, rows) {
       oops(like ? `I can’t read this. It’s written like: - ${like}` : `There’s no action called ${text.split(' ')[0].slice(0, 30)}.${meant(first, Object.keys(LIKE)) || ` They start with Add class, Remove class, Toggle, Clear classes, Match, Send to, class name.look =, Site.name = or Reset Site`}`);
     }
     const { id, got } = hit;
-    if (id === 'show') { const n = part(got.target); if (!['section', 'hero'].includes(n.type)) oops(`Toggle shows and hides a Text section or a Hero, and ${got.target} is neither. To change its look: Toggle class highlight on ${got.target}`); return { type: 'disclosure', target: n.id, startOpen: /true|yes/i.test(open?.[2] || ''), ...named({ kind: 'part', value: n.id }) }; }
+    if (id === 'show') { const n = part(got.target); if (!CAN_HIDE.includes(n.type)) oops(`Toggle shows and hides a Container, a Text section or a Hero, and ${got.target} isn’t one. To change its look: Toggle class highlight on ${got.target}`); return { type: 'disclosure', target: n.id, startOpen: /true|yes/i.test(open?.[2] || ''), ...named({ kind: 'part', value: n.id }) }; }
     if (id === 'send') {
       const a = app(got.target), message = param(a, 'listens', got.message), value = valueOf(got.value, c, own);
       return { type: 'send', target: a.node.id, message, ...(value === undefined ? {} : { value }), name: a.name.slice(0, 200) };

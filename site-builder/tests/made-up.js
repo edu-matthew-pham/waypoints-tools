@@ -41,7 +41,7 @@ export function madeUpSite(seed) {
 
 // Events that work: each is kept only if Behaviour finds nothing wrong with it beside the others
 function addEvents(site, page, { chance, pick, below }) {
-  const nodes = [...walk(page)].map((f) => f.node), named = nodes.filter((x) => x.props.anchor), buttons = named.filter((x) => x.type === 'actionButton'), apps = nodes.filter((x) => x.type === 'app' && x.props.app === 'kite-maker'), sections = named.filter((x) => x.type === 'section' || x.type === 'hero');
+  const nodes = [...walk(page)].map((f) => f.node), named = nodes.filter((x) => x.props.anchor), buttons = named.filter((x) => x.type === 'actionButton'), apps = nodes.filter((x) => x.type === 'app' && x.props.app === 'kite-maker'), sections = named.filter((x) => ['container', 'section', 'hero'].includes(x.type));
   const classes = [...new Set(nodes.flatMap((x) => x.props.classes || []))], groups = [...new Set(buttons.flatMap((x) => x.props.classes || []))];
   if (!buttons.length && !apps.length) return;
   const where = () => (!classes.length || chance(0.5) ? { kind: 'part', value: pick(named.length ? named : nodes).id } : { kind: 'class', value: pick(classes) });

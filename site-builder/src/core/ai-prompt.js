@@ -36,7 +36,7 @@ const EVENT_STARTS = {
   appSends: ['the app sends that param (only with an app)', { target: 'planet-picker', message: 'planetPicked' }],
 };
 const EVENT_ACTIONS = {
-  disclosure: () => [`${line(actions.disclosure, { target: 'menu' })} (shows or hides the Text section or Hero with that id; add \`: open = true\` if it starts open. Its button must be outside it)`],
+  disclosure: () => [`${line(actions.disclosure, { target: 'menu' })} (shows or hides the Container, Text section or Hero with that id; add \`: open = true\` if it starts open. Its button must be outside it)`],
   changeClass: () => [
     line(actions.changeClass.words.add, { classes: 'highlight', target: 'class beginner' }),
     line(actions.changeClass.words.remove, { classes: 'highlight', target: 'judo' }),
@@ -178,7 +178,8 @@ What goes where:
 - Card row holds only Cards. A Card holds only: ${inside('card').join(', ')}.
 - Show more is useful for hints and FAQs. It holds only: ${inside('details').join(', ')}. Its label is plain text and required.
 - For a long FAQ where opening one answer should close the others, put \`- class questions: behaviour OnlyOneOpen\` under # Page, after its title, and \`@classes: questions\` under each Show more. It's the only behaviour there is. Only one of them can start open.
-- Row holds Columns or single parts, side by side. Use two or three. A Column, Hero, Text section or Footer holds: ${inside('column').filter((l) => l !== 'App').join(', ')}.
+- Row holds Columns or single parts, side by side. Use two or three. A Column, Container, Hero, Text section or Footer holds: ${inside('column').filter((l) => l !== 'App').join(', ')}.
+- Use a Text section for a topic with its own heading, and a Container only to keep things together. A Container in a Card can't hold a Row.
 - A Gallery holds only Images.
 - Under List, each line is only the words of one item.
 - A form's boxes are ${listed(Object.values(FORM_BOXES))}. It only pretends to send until someone connects it, so use one only if asked, and say so.

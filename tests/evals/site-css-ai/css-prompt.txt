@@ -45,6 +45,7 @@ Parts:
 - Card row
 - Card
 - Row, or Row, middles (lines things up by their middles)
+- Container, id meeting-place (a plain box that keeps things together so they can be styled or shown as one; the id is only needed for a link or an event)
 - Column
 - Footer
 - Navbar, site name first
@@ -55,11 +56,12 @@ Parts:
 - Form: Send (the words are its button; then its boxes on the lines below, two spaces in, each like - Short text: Your name)
 
 What goes where:
-- Straight on a page: Heading, Paragraph, Image, List, Link, Button, Action button, Show more, Hero, Text section, Card row, Gallery, Table, Form, Footer and Row.
-- Card row holds only Cards. A Card holds only: Heading, Paragraph, Image, List, Link, Button, Action button, Show more.
+- Straight on a page: Heading, Paragraph, Image, List, Link, Button, Action button, Show more, Hero, Text section, Card row, Gallery, Table, Form, Footer, Row and Container.
+- Card row holds only Cards. A Card holds only: Heading, Paragraph, Image, List, Link, Button, Action button, Show more, Container.
 - Show more is useful for hints and FAQs. It holds only: Paragraph, Image, List, Link. Its label is plain text and required.
 - For a long FAQ where opening one answer should close the others, put `- class questions: behaviour OnlyOneOpen` under # Page, after its title, and `@classes: questions` under each Show more. It's the only behaviour there is. Only one of them can start open.
-- Row holds Columns or single parts, side by side. Use two or three. A Column, Hero, Text section or Footer holds: Heading, Paragraph, Image, List, Link, Button, Action button, Show more, Row.
+- Row holds Columns or single parts, side by side. Use two or three. A Column, Container, Hero, Text section or Footer holds: Heading, Paragraph, Image, List, Link, Button, Action button, Show more, Row, Container.
+- Use a Text section for a topic with its own heading, and a Container only to keep things together. A Container in a Card can't hold a Row.
 - A Gallery holds only Images.
 - Under List, each line is only the words of one item.
 - A form's boxes are Short text, Email and Long text. It only pretends to send until someone connects it, so use one only if asked, and say so.
@@ -75,7 +77,7 @@ Page events (what happens on a page when something is clicked):
   - `## menu-button clicked`: an Action button with that id
   - `## class planet clicked`: any Action button with that class
 - The actions:
-  - Toggle menu (shows or hides the Text section or Hero with that id; add `: open = true` if it starts open. Its button must be outside it)
+  - Toggle menu (shows or hides the Container, Text section or Hero with that id; add `: open = true` if it starts open. Its button must be outside it)
   - Add class highlight to class beginner
   - Remove class highlight from judo
   - Toggle class highlight on class beginner

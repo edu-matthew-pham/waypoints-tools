@@ -13,7 +13,7 @@ import { offers, shows } from '../core/levels.js';
 import { COMPONENT_ALIGNS, COMPONENT_BORDERS, COMPONENT_SURFACES, canSaveComponent, componentById, componentUsage, createComponent, deleteComponent, renameComponent } from '../core/components.js';
 import { PICTURES, isWebPicture, uploadFileName, uploadId, webPictureId, webPictureUrl } from '../core/pictures.js';
 import { COLOURS, CORNERS, HEADINGS, STYLES, changed, choose, lookVars, mainShows } from '../core/looks.js';
-import { find, putInRow, removeRow, rowPartners, setProp, uid } from '../core/tree.js';
+import { find, putInContainer, putInRow, containerPartners, removeBox, rowPartners, setProp, uid } from '../core/tree.js';
 import { RICH, linksIn } from '../core/markdown.js';
 import { markKey, markdownHelp } from './format.js';
 import { footersReplaced } from '../core/shared.js';
@@ -26,6 +26,7 @@ import { choosePictureField } from './choose-picture.js';
 import { findOnlineFold, pasteWebPanel } from './web-picture-ui.js';
 import { boxMetrics, boxesOn, onBoxesChange } from './preview.js';
 import { syncPropTip } from './tips.js';
+import { eventReferences } from '../core/behaviour.js';
 import { behaviourSection } from './behaviours.js';
 import { putValueIn, showWhenField, valuesSection } from './site-values.js';
 
@@ -445,14 +446,21 @@ export function renderProps(force = false) {
   const flow = inRow ? 'The row it’s in puts it beside its neighbours.' : t.flow === 'inline' ? 'Inline: sits in the line, beside its neighbours if there’s room.'
     : n.type === 'image' ? 'Block: on its own line. (Images start out inline; the CSS changes that.)' : 'Block: starts on its own line.';
   const side = shows(state.set, 'put-in-row') ? rowPartners(page(), id).map(({ where, node }) => h('button', { 'data-row-with': where, onclick: () => commit(() => { state.picked = putInRow(page(), id, node.id).id; }, { message: 'Side by side, in a new row.' }) }, `Beside the one ${where}: ${describe(node)}`)) : [];
+  const together = offers(state.set, 'container') ? containerPartners(page(), id).map(({ where, node }) => h('button', { 'data-together': where, onclick: () => commit(() => { state.picked = putInContainer(page(), id, node.id).id; }, { message: node.type === 'container' ? 'Added to the container.' : 'Together, in a new container.' }) },
+    node.type === 'container' ? `Into the container ${where}${node.props.anchor ? ': ' + node.props.anchor : ''}` : `With the one ${where}: ${describe(node)}`)) : [];
+  const unbox = () => {
+    if (page().events?.some((r) => eventReferences(r).includes(n.id)) && !window.confirm('Removing this will break an event. You can repair it or undo. Remove it anyway?')) return;
+    commit(() => { state.picked = removeBox(page(), id)?.id ?? null; }, { message: n.type === 'row' ? 'Row removed. What was in it is stacked again.' : 'Container removed. What was in it is still here.' });
+  };
   area.replaceChildren(h('h2', {}, t.label), h('p', { class: 'about' }, t.about), h('p', { class: 'flow' }, flow), ...t.fields.map(make),
     behaviourSection(n, () => renderProps(true)), showWhenField(find(page(), id).node, () => renderProps(true)), componentSection(n),
     classSettings(n, () => renderProps(true)), inlineSettings(n),
     shows(state.set, 'local-css') ? whyCss(id) : '',
     shows(state.set, 'box-model') ? boxModelSection(id) : '',
     side.length ? h('div', { class: 'field side' }, h('div', { class: 'legend' }, 'Put in a row'), ...side) : '',
+    together.length ? h('div', { class: 'field side' }, h('div', { class: 'legend' }, 'Put in a container'), ...together) : '',
     n.type === 'navbar' ? menuPages() : '',
-    n.type === 'row' ? h('button', { 'data-do': 'unrow', onclick: () => commit(() => { state.picked = removeRow(page(), id)?.id ?? null; }, { message: 'Row removed. What was in it is stacked again.' }) }, 'Remove the row, keep what’s in it') : '',
+    ['row', 'container'].includes(n.type) ? h('button', { 'data-do': n.type === 'row' ? 'unrow' : 'unbox', onclick: unbox }, `Remove the ${n.type}, keep what’s in it`) : '',
     only && offers(state.set, only) ? h('button', { 'data-add': only, onclick: () => addNode(only) }, `Add ${/^[aeiou]/i.test(TYPES[only].label) ? 'an' : 'a'} ${TYPES[only].label.toLowerCase()}`) : '');
   syncPropTip(area, id);
 }

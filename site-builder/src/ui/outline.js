@@ -25,7 +25,7 @@ let pageTile, pageRow, tree, tools, addMenu, addGroups, myHeading, myTiles, fold
 const name = (n) => (n ? (n.props.component && componentById(state.project, n.props.component)?.name) || TYPES[n.type].label : 'Page');
 const tagOf = (n) => {
   const base = n.type === 'heading' ? 'h' + n.props.level : n.type === 'list' ? (n.props.kind === 'numbers' ? 'ol' : 'ul')
-    : { paragraph: 'p', image: 'img', item: 'li', link: 'a', button: 'a.button', actionButton: 'button.button', details: 'details', html: 'div.custom-html', navbar: 'nav.navbar', hero: 'section.hero', section: 'section.text-section', row: 'div.row', column: 'div.column', cards: 'div.card-row', card: 'article.card', gallery: 'div.gallery', table: 'table.data-table', form: 'form.site-form', footer: 'footer.site-footer', app: 'iframe.app-frame' }[n.type];
+    : { paragraph: 'p', image: 'img', item: 'li', link: 'a', button: 'a.button', actionButton: 'button.button', details: 'details', html: 'div.custom-html', navbar: 'nav.navbar', hero: 'section.hero', section: 'section.text-section', row: 'div.row', container: 'div', column: 'div.column', cards: 'div.card-row', card: 'article.card', gallery: 'div.gallery', table: 'table.data-table', form: 'form.site-form', footer: 'footer.site-footer', app: 'iframe.app-frame' }[n.type];
   const comp = n.props.component && componentById(state.project, n.props.component);
   return comp ? `${base}.${comp.className}` : base;
 };
@@ -97,7 +97,7 @@ export function mountOutline(top, area) {
   addGroups = [
     [h('h3', {}, 'Elements'), h('div', { class: 'tiles' }, group('element'), pageTile)],
     [h('h3', {}, 'Components'), h('div', { class: 'tiles' }, group('component'))],
-    [h('h3', {}, 'Side by side'), h('div', { class: 'tiles' }, layouts)],
+    [h('h3', {}, 'Layout'), h('div', { class: 'tiles' }, layouts, group('layout'))],
   ];
   myHeading = h('h3', { hidden: true }, 'My components');
   myTiles = h('div', { class: 'tiles', hidden: true });
@@ -212,7 +212,7 @@ const outlineZone = {
     const row = document.elementFromPoint(x, y)?.closest?.('.tree [role=treeitem]'), type = what.type || find(page(), what.id).node.type;
     if (!row?.dataset.id) { const why = whyNot('page', type); return why ? { why } : { id: null, where: 'inside' }; } // the Page row, or below them all
     const aim = dropAim(page(), what, row.dataset.id, inside);
-    if (aim.near && ['column', 'card'].includes(find(page(), aim.near).node.type)) return { id: aim.near, where: 'inside', over: aim.near };
+    if (aim.near && ['column', 'card', 'container'].includes(find(page(), aim.near).node.type)) return { id: aim.near, where: 'inside', over: aim.near };
     if (aim.near) { const kids = find(page(), aim.near).node.children; return { id: kids[0].id, where: 'before' }; } // on the card row itself: first in it
     if (aim.where !== 'beside') return { ...aim, over: row.dataset.id };
     // the side comes from the row pointed at, or, when that's deep inside, from above or below the middle of the whole thing

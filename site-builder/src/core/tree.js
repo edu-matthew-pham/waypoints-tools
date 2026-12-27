@@ -19,7 +19,7 @@ import { APP_DEVICES, APP_SLUG_RE, appSize } from './apps.js';
 
 import { cleanMessages } from "../../../shared/app-messages.js";
 import { readKey, readShowWhen, readValues } from './site-values.js';
-export const VERSION = 22; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page events; 16: messages with an app; 17: class looks; 18: an app's fitted shape; 19: an app's size on the page; 20: full screen; 21: site values and Show when; 22: behaviours on a class. Older files still open.
+export const VERSION = 23; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page events; 16: messages with an app; 17: class looks; 18: an app's fitted shape; 19: an app's size on the page; 20: full screen; 21: site values and Show when; 22: behaviours on a class; 23: Container. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -97,23 +97,32 @@ const contains = (node, id) => node.id === id || (node.children || []).some((c) 
 // '' if this can go straight inside `parent` (null = the page), or why not. On top of what HTML allows (whyNot), pages stay
 // shallow: a row can go in a column once, and only where the column is half the page. A site saved with more still opens.
 //   what: { type } for something new, { type, node } for something being moved
-export function cantHold(page, parent, { type, node = null }) {
-  const why = whyNot(typeOf(parent), type);
+// A Container is only a box, so what can go in one also depends on what the Container itself is in.
+const home = (page, parent) => { while (parent?.type === 'container') parent = find(page, parent.id)?.parent || null; return parent; };
+const unboxed = (n) => (n.type === 'container' ? (n.children || []).flatMap(unboxed) : [n]);
+export function cantHold(page, into, { type, node = null }) {
+  const why = whyNot(typeOf(into), type);
   if (why) return why;
+  const parent = home(page, into), inner = type === 'container' ? (node ? unboxed(node) : []) : [{ type, children: node?.children }];
+  for (const n of inner) { const no = (parent !== into || type === 'container') && whyNot(typeOf(parent), n.type) || tooDeep(page, parent, n); if (no) return no; }
+  return '';
+}
+function tooDeep(page, parent, node) {
+  const { type } = node;
   const rowIn = (n) => !!n && (n.children || []).some((c) => c.type === 'row' || rowIn(c));
   if (type === 'row' && parent?.type === 'column') {
-    const row = find(page, parent.id)?.parent, out = row && find(page, row.id)?.parent;
+    const row = find(page, parent.id)?.parent, out = row && home(page, find(page, row.id)?.parent);
     if (out?.type === 'column') return 'This column can’t be split again. Add another row below.';
     if (row && row.children.length > 2) return 'A third of the page is too narrow to split. Add another row below.';
     if (rowIn(node)) return 'This row already has one inside it. Put it on the page.';
   }
-  if (parent?.type === 'row' && rowIn(node) && find(page, parent.id)?.parent?.type === 'column') return 'This has a row inside it, so it can’t go in a row that’s in a column.';
+  if (parent?.type === 'row' && rowIn(node) && home(page, find(page, parent.id)?.parent)?.type === 'column') return 'This has a row inside it, so it can’t go in a row that’s in a column.';
   return '';
 }
 const chainOf = (page, id) => { const chain = []; for (let f = find(page, id); f; f = f.parent && find(page, f.parent.id)) chain.push(f); return chain; };
 // The outermost row around something that's in a column: where another row goes, below it
 const outerRow = (chain) => (chain.some((f) => f.node.type === 'column') ? chain.findLast((f) => f.node.type === 'row') : null);
-const SELF_CONTAINED = ['hero', 'footer'], OPEN = ['column', 'card']; // new things go after the first two, and into the others
+const SELF_CONTAINED = ['hero', 'footer'], OPEN = ['column', 'card', 'container']; // new things go after the first two, and into the others
 const footerLast = (page) => page.children.at(-1)?.type === 'footer';
 
 // Where a new `type` goes when `selectedId` is picked: inside it, or after it, or after whatever it's in.
@@ -141,7 +150,7 @@ export function add(page, selectedId, type, layout, component) {
 }
 
 // The drag rule. What a plain drop does depends on what's pointed at; Shift (other = true) does the other one:
-//   column, card              inside, whether or not there's something in it   Shift: beside
+//   column, card, container   inside, whether or not there's something in it   Shift: beside
 //   hero, footer, the rest    beside                                            Shift: inside
 //   a row, over a column      below the outer row                               Shift: inside, where a row can go
 // Pointing at something inside one of them lands beside that thing. Where on a thing you point only ever picks the side.
@@ -276,10 +285,31 @@ export function putInRow(page, id, partnerId) {
   row.children = siblings.splice(first, 2, row);
   return row;
 }
-// Take a row away and leave what was in it, stacked, where the row was
-export function removeRow(page, id) {
+// Keeping things that are already there together: the neighbours this could share a new Container with, or a Container it could join
+export function containerPartners(page, id) {
   const f = find(page, id);
-  if (f?.node.type !== 'row') return null;
+  if (!f || f.node.type === 'container' || isShared(f.node)) return [];
+  const it = { type: f.node.type, node: f.node }, apart = cantHold(page, f.parent, { type: 'container' }) || whyNot('container', f.node.type);
+  return [['above', f.siblings[f.index - 1]], ['below', f.siblings[f.index + 1]]]
+    .filter(([, n]) => n && (n.type === 'container' ? !cantHold(page, n, it) : !apart && !whyNot('container', n.type))).map(([where, node]) => ({ where, node }));
+}
+// Returns the Container they're in
+export function putInContainer(page, id, partnerId) {
+  const partner = containerPartners(page, id).find((p) => p.node.id === partnerId);
+  if (!partner) return null;
+  const { siblings, index, node } = find(page, id);
+  if (partner.node.type === 'container') {
+    siblings.splice(index, 1); partner.node.children[partner.where === 'above' ? 'push' : 'unshift'](node);
+    return partner.node;
+  }
+  const box = newNode('container');
+  box.children = siblings.splice(partner.where === 'above' ? index - 1 : index, 2, box);
+  return box;
+}
+// Take a row or a Container away and leave what was in it, stacked, where it was
+export function removeBox(page, id) {
+  const f = find(page, id);
+  if (!['row', 'container'].includes(f?.node.type)) return null;
   const kept = f.node.children.flatMap((n) => (n.type === 'column' ? n.children : [n]));
   f.siblings.splice(f.index, 1, ...kept);
   return kept[0] || f.siblings[f.index] || f.siblings[f.index - 1] || f.parent;

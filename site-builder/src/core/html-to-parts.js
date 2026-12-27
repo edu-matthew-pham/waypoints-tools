@@ -151,6 +151,7 @@ function whyKept(el, s, checks, project, parentType, nestedReason) {
   if (classes.length && ['section', 'div', 'article', 'footer', 'form'].includes(tag)) {
     const known = new Set(['hero', 'hero-centred', 'text-section', 'card-row', 'card', 'gallery', 'row', 'row-middle', 'column', 'table-wrap', 'site-form', 'site-footer', 'custom-html']);
     const unknown = classes.filter((c) => !known.has(c));
+    if (tag === 'div' && unknown.length === classes.length && onlyAttrs(el, ['class', 'id'])) return { reason: 'something straight inside it has no matching part', mistake: false };
     if (unknown.length) return { reason: unknown.length === 1 ? `has its own class (.${unknown[0]})` : `has its own classes (${unknown.map((c) => '.' + c).join(', ')})`, mistake: false };
   }
   if (parentType && !holds(parentType)?.includes(tag === 'article' ? 'card' : tag)) {
@@ -316,9 +317,12 @@ export function htmlToParts(html, project = {}, parse, localCss = false) {
     const tag = el.localName;
     const canPlace = (type) => {
       if (whyNot(parentType, type)) return false;
-      if (type === 'row' && parentType === 'column') {
-        if (ancestors.slice(0, -1).some((a) => a.type === 'column')) return false;
-        const outerRow = ancestors.at(-2);
+      // A Container is only a box: what goes in it also depends on what the Container is in (cantHold in tree.js)
+      const around = ancestors.filter((a) => a.type !== 'container'), up = around.at(-1);
+      if (parentType === 'container' && up && type !== 'container' && whyNot(up.type, type)) return false;
+      if (type === 'row' && up?.type === 'column') {
+        if (around.slice(0, -1).some((a) => a.type === 'column')) return false;
+        const outerRow = around.at(-2);
         if (outerRow && outerRow._childCount > 2) return false;
       }
       return true;
@@ -525,7 +529,7 @@ export function htmlToParts(html, project = {}, parse, localCss = false) {
         const t = tryTable(el, anchor);
         if (t) { parts++; return t; }
       }
-      return null;
+      return tryContainer(el, s, anchor, ancestors, endLine, canPlace);
     }
 
     // Form: form.site-form
@@ -544,6 +548,24 @@ export function htmlToParts(html, project = {}, parse, localCss = false) {
     if (tag === 'iframe') return canPlace('app') ? tryApp(el, '') : null;
 
     return null;
+  }
+
+  // Container: any other div, with only an id and classes of their own. One with a class has to convert whole, as their CSS may
+  // depend on what's straight inside it, and Custom HTML adds a div. One with nothing in it that's a part stays as it was typed.
+  function tryContainer(el, s, anchor, ancestors, endLine, canPlace) {
+    const names = classList(el.getAttribute('class')), own = names.filter((c) => (project.components || []).some((x) => x.className === c));
+    if (!canPlace('container') || anchor !== slug(anchor) || /^\d/.test(anchor) || (el.hasAttribute('class') && !names.length)) return null;
+    if (names.some((c) => RESERVED_CLASSES.has(c) || c.startsWith('app-fit-')) || readClasses(names).length !== names.length) return null;
+    const component = own.length === 1 && project.components.find((x) => x.className === own[0] && x.baseType === 'container');
+    if (own.length && !component) return null;
+    const classes = names.filter((c) => c !== component?.className);
+    const node = { id: uid(), type: 'container', props: { anchor, ...(component ? { component: component.id } : {}), ...(classes.length ? { classes } : {}) }, children: [] };
+    const snap = { parts, kept: kept.length, alt: needsAlt.length, behaviours: behaviours.length };
+    const kids = convertList(el, s.children, [...ancestors, node], !names.length, endLine);
+    if (!kids?.some((n) => n.type !== 'html')) { parts = snap.parts; kept.length = snap.kept; needsAlt.length = snap.alt; behaviours.length = snap.behaviours; return null; }
+    node.children = kids;
+    parts++;
+    return node;
   }
 
   // The button Site Builder puts first in a part that can go full screen
