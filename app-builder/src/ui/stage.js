@@ -8,6 +8,7 @@ import { DEVICES } from '../core/project.js';
 import { tabNames } from '../core/components.js';
 import { RENDER } from './component-ui.js';
 import { wireDrag } from './stage-drag.js';
+import { wireBehaviours } from './stage-behaviours.js';
 import { readMessage } from '../core/embed-bridge.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -125,6 +126,7 @@ export class Stage {
       this.el.addEventListener('pointercancel', end);
     } else {
       this.drags = wireDrag(this, spoken); // first, so a tap that drops something isn't also a click
+      this.extras = wireBehaviours(this, spoken);
       this.el.tabIndex = 0; // the app can be focused, so key events reach it
       this.el.addEventListener('click', (e) => {
         const w = e.target.closest('.w');
@@ -181,7 +183,7 @@ export class Stage {
         const w = e.target.closest?.('.w');
         if (typing(e.target)) { if (e.key === 'Enter' && w) this.on.submit?.(w.dataset.id); return; }
         this.on.key?.(e.key, true);
-        if (e.target === this.el && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault(); // don't scroll the page
+        if ((e.target === this.el || e.target.classList.contains('choice')) && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault(); // don't scroll the page
       });
       this.el.addEventListener('keyup', (e) => { if (!typing(e.target)) this.on.key?.(e.key, false); });
       this.el.addEventListener('focusin', () => this.el.classList.add('kb-focus'));
@@ -238,6 +240,7 @@ export class Stage {
       if (it.name) n.wrap.dataset.ab = 'widget:' + it.name;
       const p = it.props;
       n.wrap.classList.toggle('hidden', p.visible === false);
+      n.wrap.classList.toggle('option', !!it.option); // it has One chosen
       n.wrap.classList.toggle('noplayer', it.kind === 'sound' && p.player === false); // plays from events, takes no space
       n.wrap.classList.toggle('nobox', it.kind === 'embed' && p.showBox === false); // headless Embed: runs in background, takes no space
       const writeProps = it.kind === 'tabs' ? { ...p, _hasChildren: hasChild.has(it.id) } : p;
@@ -298,6 +301,7 @@ export class Stage {
       }
     }
     this.drags?.drawn();
+    this.extras?.drawn();
     this.#applySelection();
   }
 
@@ -363,6 +367,9 @@ export class Stage {
     this.host.style.overflowX = scrollable ? 'hidden' : '';
   }
 
+  // the arrows to press for Moves with keys (ui/stage-behaviours.js), or null
+  setArrows(want) { this.extras?.arrows(want); }
+
   // Pick mode: the next click on an item calls cb(id) instead of acting like a user click.
   setPick(cb) { this.pick = cb || null; this.el.classList.toggle('picking', !!cb); }
 
@@ -381,5 +388,5 @@ export class Stage {
   // an object's picture now (Drawing, Photo): a data: URL, or null
   snapshot(id) { const n = this.nodes.get(id); return (n && RENDER[n.kind]?.snapshot?.(n.inner)) || null; }
 
-  clear() { this.drags?.clear(); this.nodes.forEach((n) => { RENDER[n.kind]?.destroy?.(n.inner); n.wrap.remove(); }); this.nodes.clear(); this.items.clear(); }
+  clear() { this.drags?.clear(); this.extras?.clear(); this.nodes.forEach((n) => { RENDER[n.kind]?.destroy?.(n.inner); n.wrap.remove(); }); this.nodes.clear(); this.items.clear(); }
 }

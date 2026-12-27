@@ -2,10 +2,13 @@
 // All of it comes from core/behaviours.js, so a new behaviour shows here without a change.
 import { h } from './dom.js';
 import { modal } from './sheet-dialogs.js';
+import { drawEventText, copyText } from './event-text-view.js';
+import { eventsFor } from '../core/behaviour-events.js';
 import { BEHAVIOURS, behaviourOf, behavioursFor, newBehaviour } from '../core/behaviours.js';
 
-// obj: the object; places: [[name, label]] it could be dropped on; can: may more be added at this level?; changed(): save it
-export function behaviourProps(obj, { places, can, changed }) {
+// obj: the object; places: [[name, label, 'object' or 'group']] a setting could name; can: may more be added at this level?
+// changed(): save it; project, screen: for Show the events
+export function behaviourProps(obj, { places, can, changed, project, screen }) {
   const suits = behavioursFor(obj.kind), have = obj.behaviours || [];
   if (!have.length && (!can || !suits.length)) return [];
   const add = (id) => { (obj.behaviours ||= []).push(newBehaviour(id)); changed(); };
@@ -20,16 +23,32 @@ export function behaviourProps(obj, { places, can, changed }) {
 
   function choose(list) {
     const { close } = modal(`Add a behaviour to ${obj.name}`, h('div', { class: 'es-list' }, list.map((b) =>
-      h('button', { class: 'es-entry', type: 'button', 'data-ab': 'behaviour:' + b.id, onclick: () => { close(); add(b.id); } }, b.name, h('small', { class: 'help' }, b.hint)))));
+      h('button', { class: 'es-entry', type: 'button', 'data-ab': 'behaviour:' + b.id, onclick: () => { close(); add(b.id); } }, b.title, h('small', { class: 'help' }, b.hint)))));
   }
 
   function card(b) {
     const def = BEHAVIOURS[b.id], many = obj.instances.length > 1;
     return h('div', { class: 'beh', 'data-ab': 'has-behaviour:' + b.id },
-      h('div', { class: 'beh-top' }, h('strong', {}, def.name),
-        h('button', { class: 'icon danger', type: 'button', title: `Take ${def.name} off ${obj.name}`, 'aria-label': `Take ${def.name} off ${obj.name}`, 'data-ab': 'remove-behaviour:' + b.id, onclick: () => remove(b) }, '×')),
+      h('div', { class: 'beh-top' }, h('strong', {}, def.title),
+        h('button', { class: 'icon danger', type: 'button', title: `Take ${def.title} off ${obj.name}`, 'aria-label': `Take ${def.title} off ${obj.name}`, 'data-ab': 'remove-behaviour:' + b.id, onclick: () => remove(b) }, '×')),
       ...def.settings.filter((s) => !s.when || s.when(b)).map((s) => control(b, s)),
-      h('p', { class: 'muted small' }, `${many ? `All ${obj.instances.length} copies have it. ` : ''}${def.help}`));
+      h('p', { class: 'muted small' }, `${many ? `All ${obj.instances.length} copies have it. ` : ''}${def.help}`),
+      eventsFor(project, screen, obj, b) ? h('button', { class: 'btn', type: 'button', 'data-ab': 'show-events:' + b.id, onclick: () => showEvents(b) }, 'Show the events') : null);
+  }
+
+  // The behaviour opened up: the events that do the same job, to read or copy
+  function showEvents(b) {
+    const { title } = BEHAVIOURS[b.id], made = eventsFor(project, screen, obj, b);
+    const who = b.among ? `Everything in ${b.among}` : `Each ${obj.name}`;
+    const all = [made.fn && `# Function ${made.fn.name}()\n${made.fn.text}\n`, made.text].filter(Boolean).join('\n');
+    const out = h('div', { class: 'beh-text', 'data-ab': 'behaviour-events', tabindex: '0', role: 'region', 'aria-label': 'Events' });
+    drawEventText(out, all);
+    modal(`${title}: the events`, h('div', {},
+      h('p', { class: 'beh-say' }, `${title} is a shortcut. These events do the same job, so you can see how it works.`),
+      made.vars.length ? h('p', { class: 'beh-say' }, `${who} remembers: `, ...made.vars.flatMap(([name, value], i) => [i ? ', ' : '', h('code', {}, `${name} = ${value}`)]), '.') : null,
+      out,
+      ...made.notes.map((n) => h('p', { class: 'muted beh-say' }, n))),
+    [h('button', { class: 'btn', type: 'button', 'data-ab': 'copy-events', onclick: async (e) => { e.target.textContent = await copyText(all) ? 'Copied' : 'Couldn’t copy'; } }, 'Copy')]);
   }
 
   function control(b, s) {
@@ -38,7 +57,11 @@ export function behaviourProps(obj, { places, can, changed }) {
     if (s.type === 'yesno') {
       return h('label', { class: 'f check' }, h('input', { type: 'checkbox', checked: b[s.name], 'data-ab': ab, onchange: (e) => set(e.target.checked) }), h('span', {}, s.label));
     }
-    const options = s.type === 'choice' ? s.options : [['', 'Anywhere'], ...places];
+    if (s.type === 'number') {
+      const keep = (e) => { const n = Math.round(Number(e.target.value)); set(e.target.value.trim() && Number.isFinite(n) ? Math.max(s.min, Math.min(s.max, n)) : s.default); };
+      return h('label', { class: 'f wide' }, h('span', {}, s.label), h('input', { class: 'ctl', type: 'number', min: s.min, max: s.max, step: 1, value: b[s.name], 'data-ab': ab, onchange: keep }));
+    }
+    const options = s.type === 'choice' ? [...s.options] : [['', s.empty[1]], ...places.filter(([, , is]) => !s.takes || is === s.takes)];
     if (!options.some(([v]) => v === b[s.name])) options.push([b[s.name], `${b[s.name]} (not on this screen)`]);
     return h('label', { class: 'f wide' }, h('span', {}, s.label),
       h('select', { class: 'ctl', 'data-ab': ab, 'aria-label': s.label, onchange: (e) => set(e.target.value) },

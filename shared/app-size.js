@@ -19,6 +19,7 @@ function usesKeyboard(node) {
   if (Array.isArray(node)) return node.some(usesKeyboard);
   if (!node || typeof node !== 'object') return false;
   if ((node.conds || []).some((c) => KEYED.has(c?.type))) return true;
+  if ((node.objects || []).some((o) => (o?.behaviours || []).some((b) => b?.id === 'movesWithKeys'))) return true;
   return usesKeyboard(node.children || []) || usesKeyboard(node.events || []);
 }
 // The lines under the app that need their own room
