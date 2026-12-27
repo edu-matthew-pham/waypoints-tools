@@ -247,8 +247,13 @@ export class EventSheet extends HTMLElement {
 
     const conds = h('div', { class: 'ev-conds' });
     ev.conds.forEach((c, ci) => {
-      if (ci > 0 && !CONDITIONS[c.type]?.once) conds.append(this._joinWord(ev, ci));
-      conds.append(this._item('cond', ev, ev.conds, c, ci));
+      const swap = this._canSwap(ev), own = CONDITIONS[ev.conds[0].type]?.loop ? 1 : 0; // own: where the conditions that are joined start
+      if (swap && ci === own) conds.append(this._allOrAny(ev, own));
+      const word = ci === 0 || CONDITIONS[c.type]?.once ? '' : ci > own ? (ev.or ? 'or' : 'and') : swap ? '' : 'where';
+      if (word) conds.append(h('span', { class: 'es-word' }, word));
+      const item = this._item('cond', ev, ev.conds, c, ci);
+      if (word || (swap && ci >= own)) item.classList.add('joined');
+      conds.append(item);
     });
     if (showAdd) conds.append(this._addBtn('cond', ev, depth));
     else if (!ev.conds.length && !ev.else) conds.append(h('span', { class: 'muted' }, '(always)'));
@@ -297,17 +302,18 @@ export class EventSheet extends HTMLElement {
     row.prepend(h('span', { class: 'chain-label', 'data-ab': 'chain-label' }, !ev.else ? 'If' : checks ? 'Else if' : 'Else'));
   }
 
-  // and / or between two conditions, as in event text: a loop's own conditions come after where. An event's conditions are
-  // joined all one way, so the first place is a switch for them all and the rest say the word. Where or can't go, such as
-  // after a trigger, and on a sheet you can't edit, it's only the word.
-  _joinWord(ev, ci) {
-    const loop = CONDITIONS[ev.conds[0].type]?.loop;
-    if (loop && ci === 1) return h('div', { class: 'es-or es-and' }, 'where');
-    if (!(this.edit || this.guided) || !this._canSwap(ev) || ci !== (loop ? 2 : 1)) return h('div', { class: 'es-or' + (ev.or ? '' : ' es-and') }, ev.or ? 'or' : 'and');
-    const side = (word, on, title) => h('button', { type: 'button', 'data-ab': 'join:' + word, 'aria-pressed': String(on), title,
-      onclick: () => { if (on) return; this._swapAndOr(ev); this.querySelector(`.ev[data-id="${CSS.escape(ev.id)}"] [data-ab="join:${word}"]`)?.focus(); } }, word);
-    return h('div', { class: 'es-join', role: 'group', 'aria-label': 'How these conditions are joined' },
-      side('and', !ev.or, 'All of the conditions are needed'), side('or', !!ev.or, 'Any one of the conditions is enough'));
+  // An event's conditions are joined all one way, so one menu above them says which: ALL of these, or ANY of these. The
+  // word and / or is beside each condition, not in the gap, where it would look as if the two could be mixed. A loop's own
+  // conditions come after where, as in event text. There's no menu where or can't go, such as after a trigger.
+  _allOrAny(ev, own) {
+    const words = { all: 'ALL of these', any: 'ANY of these' }, now = ev.or ? 'any' : 'all';
+    const where = own ? h('span', { class: 'lbl' }, 'where ') : null;
+    if (!this.edit && !this.guided) return h('div', { class: 'es-all' }, where, h('strong', {}, words[now]));
+    const sel = h('select', { class: 'ctl', 'data-ab': 'all-or-any', 'aria-label': 'How many of these conditions have to be true' },
+      Object.entries(words).map(([v, label]) => h('option', { value: v, selected: v === now }, label)));
+    sel.addEventListener('click', (e) => e.stopPropagation()); // selecting the event would redraw it and shut the menu
+    sel.addEventListener('change', () => { this._swapAndOr(ev); this.querySelector(`.ev[data-id="${CSS.escape(ev.id)}"] [data-ab="all-or-any"]`)?.focus(); });
+    return h('div', { class: 'es-all' }, where, sel);
   }
   _canSwap(ev) { return ev.or || ((ev.conds || []).length >= (CONDITIONS[ev.conds?.[0]?.type]?.loop ? 3 : 2) && !(ev.conds || []).some((c, ci) => CONDITIONS[c.type]?.trigger || (ci > 0 && CONDITIONS[c.type]?.loop) || CONDITIONS[c.type]?.once)); }
   _swapAndOr(ev) { if (ev.or) delete ev.or; else ev.or = true; this._changed(); }

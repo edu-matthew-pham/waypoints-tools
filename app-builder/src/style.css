@@ -187,16 +187,6 @@ h4 { font-size: 13px; margin: 18px 0 6px; }
 .es-not.on, .es-not[aria-pressed="true"] { border: 1px solid #be185d; background: #fce7f3; color: #9d174d; }
 span.es-not { cursor: inherit; }
 .es-not-tick { display: flex; gap: 8px; align-items: center; margin: 10px 0 0; font-size: 14px; cursor: pointer; }
-.es-or { align-self: flex-start; background: #fef3c7; color: #92400e; font-weight: 700; font-size: 11px; text-transform: uppercase; padding: 1px 7px; border-radius: 99px; margin: 2px 0; }
-.es-or.es-and { background: #e0e7ef; color: #344054; }
-/* AND | OR as a switch: the one in use is filled in */
-.es-join { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line-strong, #c3cad8); border-radius: 99px; background: #fff; }
-.es-join button { border: 0; background: none; color: var(--muted); font: inherit; font-weight: 700; font-size: 11px; line-height: 1.5; text-transform: uppercase; padding: 1px 10px; border-radius: 99px; cursor: pointer; }
-.es-join button:hover { background: var(--accent-soft); color: var(--accent); }
-.es-join button[aria-pressed="true"] { background: #475467; color: #fff; }
-.es-join button[data-ab="join:or"][aria-pressed="true"] { background: #fcd34d; color: #713f12; }
-.es-join button:focus-visible { outline: 2px solid var(--accent); }
-@media (pointer: coarse) { .es-join button { padding: 6px 14px; } }
 .mini { border: 1px dashed #b7bfd0; background: none; border-radius: 7px; padding: 3px 10px; font-size: 12px; color: var(--muted); }
 .mini:hover { border-color: var(--accent); color: var(--accent); }
 .ctl.expr { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: #fafbfd; max-width: 100%; }
@@ -980,6 +970,11 @@ button.item.guided .val { font-family: ui-monospace, SFMono-Regular, Menlo, Cons
   .es:not(.guided, .ro) .it-on { grid-column: 1 / -1; }
 }
 .pm-item small { display: block; font-size: 12px; font-weight: 400; max-width: 240px; white-space: normal; }
+/* ALL of these / ANY of these above an event's conditions, and the word and / or to the left of each one */
+.es-all { max-width: 100%; display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.es-all .ctl { font: inherit; font-weight: 700; color: var(--ink, #1d2939); border: 1px solid #98a2b3; border-radius: 7px; padding: 3px 6px; cursor: pointer; }
+.es-word { height: 0; margin-bottom: -6px; width: 38px; padding-right: 6px; text-align: right; font-size: 13px; font-weight: 600; color: #667085; line-height: 32px; pointer-events: none; }
+.es .item.item.cond.joined { width: calc(100% - 38px); margin-left: 38px; }
 /* If, Else if, Else: labels on a line that joins the events of one decision (core/else-chain.js), level with their conditions */
 .es .ev.chain { padding-left: 74px; border-bottom-color: transparent; }
 .es > .ev.chain { padding-left: 108px; }
@@ -993,6 +988,15 @@ button.item.guided .val { font-family: ui-monospace, SFMono-Regular, Menlo, Cons
 .es > .ev > .chain-label { left: 56px; }
 .es-comment.chain { position: relative; margin-left: 24px; } .es-comment.chain > .chain-line { left: -18px; top: -6px; bottom: -6px; }
 .es > .es-comment.chain { margin-left: 58px; }
+@container (max-width: 170px) { /* a phone: no room beside, so the word goes above */
+  .es-word { height: auto; width: auto; margin: -3px 0; line-height: 16px; }
+  .es .item.item.cond.joined { width: 100%; margin-left: 0; }
+  .es-all { flex-wrap: wrap; max-width: 100%; } .es-all .ctl { max-width: 100%; padding: 3px 0; }
+}
+@media (min-width: 901px) { /* the labels already leave room */
+  .ev.chain > .ev-main > .ev-conds > .es-word { margin-left: -38px; }
+  .es .ev.chain > .ev-main > .ev-conds > .item.item.cond.joined { width: 100%; margin-left: 0; }
+}
 @media (max-width: 900px) { /* no room beside the condition: the label goes above it */
   .es .ev.chain { padding-left: 13px; padding-top: 26px; } .es > .ev.chain { padding-left: 47px; }
   .chain-line { left: 4px; } .es > .ev > .chain-line { left: 38px; }
