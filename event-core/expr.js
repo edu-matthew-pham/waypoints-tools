@@ -258,12 +258,9 @@ function needNum(v, joining = false) {
 const FUNCS = {
   int:    { n: 1, f: (v) => { if (typeof v === 'number') return Math.trunc(v); const n = parseInt(String(v).trim(), 10); return Number.isNaN(n) ? 0 : n; } },
   float:  { n: 1, f: (v) => { if (typeof v === 'number') return v; const n = parseFloat(String(v).trim()); return Number.isNaN(n) ? 0 : n; } },
-  round:  { n: 1, f: (v) => Math.round(needNum(v)) },
   floor:  { n: 1, f: (v) => Math.floor(needNum(v)) },
   ceil:   { n: 1, f: (v) => Math.ceil(needNum(v)) },
   abs:    { n: 1, f: (v) => Math.abs(needNum(v)) },
-  min:    { n: 2, f: (a, b) => Math.min(needNum(a), needNum(b)) },
-  max:    { n: 2, f: (a, b) => Math.max(needNum(a), needNum(b)) },
   len:    { n: 1, f: (v) => String(v).length },
   upper:  { n: 1, f: (v) => String(v).toUpperCase() },
   lower:  { n: 1, f: (v) => String(v).toLowerCase() },
@@ -301,6 +298,40 @@ FUNCS.filter = { n: 3, f: (rows, field, val) => {
     return key in r && targets.some((t) => compare(r[key], '=', t));
   });
 } };
+// max, min and average: of a list, or of one field of a table. (max and min also take plain numbers: max(lives - 1, 0).)
+// They never guess: words, an empty list or a field that isn't there is a message saying so. A blank item is skipped.
+//   args: the values. name: what the student called the list, for the messages
+const EACH = { max: ['biggest', '(lives - 1, 0)'], min: ['smallest', '(score, 100)'], average: ['average', null] };
+function numbersOf(fn, args, name) {
+  const [list, field] = args, [what, two] = EACH[fn], called = name || 'The list';
+  const forms = `${fn}(Scores), or a table and a field: ${fn}(Trials, "time")`;
+  if (!Array.isArray(list)) {
+    if (two && args.length > 1) return args.map((v) => needNum(v));
+    throw new ExprError(`${fn}() needs a list, like ${forms}${two ? `. Or numbers to choose from: ${fn}${two}` : ''}`);
+  }
+  if (args.length > 2) throw new ExprError(`${fn}() takes one list, like ${forms}`);
+  const table = list.some(isRecord);
+  if (table && args.length === 1) throw new ExprError(`${called} is a table, so say which field to use: ${fn}(${name || 'Trials'}, "${Object.keys(list.find(isRecord))[0]}")`);
+  if (!table && list.length && args.length === 2) throw new ExprError(`${called} is a list, so it has no fields. Use ${fn}(${name || 'Scores'})`);
+  const values = table ? list.map((r) => fieldOf(r, fmt(field), 'This')) : list;
+  const numbers = values.filter((v) => typeof v !== 'string' || v.trim() !== '').map((v) => {
+    const n = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN; // "8", as typed in a Text input, is 8
+    if (!Number.isFinite(n)) throw new ExprError(`${fn}() needs numbers, but ${called} has ${typeof v === 'string' ? `"${v}"` : 'something else'} in it`);
+    return n;
+  });
+  if (!numbers.length) throw new ExprError(`${called} is empty, so it has no ${what}${fn === 'average' ? '' : ' number'}.${name ? ` Check that count(${name}) > 0 first.` : ''}`);
+  return numbers;
+}
+// round(2.6) is 3. round(5.333, 1) is 5.3: how many decimal places to keep
+function roundTo(x, places = 0) {
+  if (!Number.isInteger(needNum(places)) || places < 0 || places > 10) throw new ExprError('round() keeps 0 to 10 decimal places, like round(price, 2)');
+  const text = String(needNum(x));
+  if (!places || text.includes('e')) return Math.round(x * 10 ** places) / 10 ** places;
+  return Number(`${Math.round(Number(`${text}e${places}`))}e-${places}`); // by moving the point, as 1.005 * 100 isn't quite 100.5
+}
+// Added after apps were already made, so an app's own function with one of these names is still the one it uses
+const NEW_NAMES = new Set(['average']);
+
 // Construct names, so code copied from a Construct tutorial still works
 FUNCS.uppercase = FUNCS.upper;
 FUNCS.lowercase = FUNCS.lower;
@@ -326,9 +357,10 @@ export function atPosition(list, i, what = 'the list') {
   }
   return list[i];
 }
-export const FUNCTION_NAMES = () => [...Object.keys(FUNCS), 'random', 'sum', 'today', 'time', 'minutesBetween', 'daysAgo', 'weekday', 'if'];
+export const FUNCTION_NAMES = () => [...Object.keys(FUNCS), 'round', 'min', 'max', 'random', 'sum', 'average', 'today', 'time', 'minutesBetween', 'daysAgo', 'weekday', 'if'];
 
 // env = { getVar(name), getProp(obj, prop), random(), call?(name, values) }   call: the app's own functions (core/functions.js)
+//   hasFunction?(name): the app has its own function with this name
 //   owns?(name): the app has its own variable or object with this name (so Pictures.x is that, not a picture)
 //   asset?(kind, name): checks a picture or sound name ('picture' / 'sound') and gives the value to use
 export function evaluate(n, env) {
@@ -367,6 +399,16 @@ export function evaluate(n, env) {
       break;
     }
     case 'call': {
+      if (NEW_NAMES.has(n.name) && env.hasFunction?.(n.name)) return env.call(n.name, n.args.map(ev));
+      if (Object.hasOwn(EACH, n.name)) {
+        const numbers = numbersOf(n.name, n.args.map(ev), n.args[0]?.k === 'var' ? n.args[0].name : '');
+        if (n.name === 'average') return numbers.reduce((a, x) => a + x, 0) / numbers.length;
+        return numbers.reduce((a, x) => (n.name === 'max' ? x > a : x < a) ? x : a);
+      }
+      if (n.name === 'round') {
+        if (n.args.length !== 1 && n.args.length !== 2) throw new ExprError('round() needs a number, or a number and how many decimal places: round(2.6) or round(price, 2)');
+        return roundTo(...n.args.map(ev));
+      }
       if (n.name === 'random') {
         // random(n): 0 up to n - 1. random(a, b): a whole number from a to b, both included (random(1, 6) is a dice roll)
         if (n.args.length === 1) return Math.floor(env.random() * needNum(ev(n.args[0])));
@@ -526,12 +568,12 @@ export function check(src, scope) {
 export const FUNCTION_HELP = {
   if:     ['if(test, yes, no)', 'Use one value or another, depending on a test.', 'if(score ≥ 10, "Win!", "Keep going")'],
   random: ['random(n) or random(a, b)', 'A random whole number: random(n) from 0 up to n - 1; random(a, b) from a to b, both included.', 'random(1, 6)   (a dice roll)'],
-  round:  ['round(x)', 'Rounds to the nearest whole number.', 'round(2.6)  gives 3'],
+  round:  ['round(x) or round(x, places)', 'Rounds to the nearest whole number, or keeps that many decimal places.', 'round(5.333, 1)  gives 5.3'],
   floor:  ['floor(x)', 'Rounds down.', 'floor(2.6)  gives 2'],
   ceil:   ['ceil(x)', 'Rounds up.', 'ceil(2.1)  gives 3'],
   abs:    ['abs(x)', 'Removes a minus sign.', 'abs(-5)  gives 5'],
-  min:    ['min(a, b)', 'The smaller of two numbers.', 'min(score, 100)'],
-  max:    ['max(a, b)', 'The bigger of two numbers.', 'max(lives - 1, 0)'],
+  min:    ['min(list), min(table, "field") or min(a, b)', 'The smallest number in a list or in one field of a table, or the smaller of two numbers.', 'min(Times)   min(score, 100)'],
+  max:    ['max(list), max(table, "field") or max(a, b)', 'The biggest number in a list or in one field of a table, or the bigger of two numbers.', 'max(Scores)   max(lives - 1, 0)'],
   int:    ['int(text)', 'Turns text into a whole number (for maths with typed input).', 'int(Age.text) + 1'],
   float:  ['float(text)', 'Turns text into a number that can have decimals.', 'float(Price.text) * 2'],
   str:    ['str(x)', 'Turns a number into text.', 'str(score)'],
@@ -553,6 +595,7 @@ export const FUNCTION_HELP = {
   minutesBetween: ['minutesBetween(start, end)', 'Minutes from start to end ("HH:MM" or "YYYY-MM-DD HH:MM").', 'minutesBetween(row.exitTime, time())'],
   daysAgo:   ['daysAgo(n)', 'The YYYY-MM-DD date n days before today (0 is today).', 'daysAgo(7)'],
   weekday:   ['weekday(date)', 'Day of the week for a YYYY-MM-DD date: 1 is Monday, 7 is Sunday.', 'daysAgo(weekday(today()) - 1)'],
+  average:   ['average(list) or average(table, "field")', 'All the numbers in a list, or in one field of a table, added up and divided by how many there are.', 'round(average(Trials, "time"), 2)'],
   sum:       ['sum(list) or sum(table, "field")', 'Adds up all numbers in a list, or in one field of a table.', 'sum(Expenses, "amount")'],
 };
 // still work but aren't taught or offered (Matthew, 13 Dec 2026: Songs[0] is the one way to write a position)

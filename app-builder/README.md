@@ -268,7 +268,7 @@ Open it directly with `?tab=map`. Labels: `tab:map`, `map-add-screen`, `map-card
 
 See [`ROADMAP.md`](ROADMAP.md) for planned components, input events (keyboard, pointer), timers, lists and layout.
 
-Expressions: `&` joins text, `+ - * /` for numbers, `Name.property`, helpers like `round()` and `random()`, and
+Expressions: `&` joins text, `+ - * /` for numbers, `Name.property`, helpers like `round()`, `max()` and `random()`, and
 `if(test, value if true, value if false)` with `= ≠ < ≤ > ≥`. At Level 3+ a **Choose between two values** button in the
 guided dialog writes the `if()` from fill-in blanks.
 
@@ -956,6 +956,13 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
 **2.27.0 (27 Dec 2026):** on the event sheet, each name has the icon for its kind, as in Construct 3: a button, a text, a variable, a list, System. They are the drawings Add an object and Add an action already had (`src/ui/component-ui.js`), with the kind in words as a tooltip and for a screen reader (`src/ui/target-icon.js`). Some are redrawn to tell them apart when small: Button has a pointer on it, System is a gear, not a clock, Variables has a curly x, not one that looks like Delete, and Text input, Toggle and Group are clearer. A condition's name cell gets wider for a long name.
+
+**2.24.0 (27 Dec 2026):** functions for a list of numbers, or one field of a table.
+- **`max`, `min`** and the new **`average`**: `max(Scores)`, `average(Trials, "time")`. `max(3, 8)` works as before, and can take more than two numbers.
+- **`round`** can keep decimal places: `round(average(Scores), 1)`.
+- **They say what's wrong instead of guessing:** an empty list, words, or a field that isn't there gets a message. A blank item in a list is skipped. A blank in a table's number field is already stored as 0, so it counts as 0. `sum` is unchanged: it still gives 0 for an empty list or a wrong field name.
+- **Show the steps**, in Find expressions beside `max`, `min`, `average`, `sum` and `round`: a function of your own that does the same job, using the app's own list or table. It's in `src/core/function-steps.js`. **A new ready-made function that's a shortcut for a loop goes in there too.**
+- An app that already has its own function called `average` still uses its own (`NEW_NAMES` in `event-core/expr.js`: add a new function's name there).
 
 **2.23.0 (27 Dec 2026):** on the event sheet, what a condition or action is about has a cell of its own, then what happens to it, as in Construct 3 and in Site Builder 0.66.0: `Total | Set text to …`, not `Set Total text to …`. A variable, list, table or function has its name there too, and a block that isn't about one thing has its section (`System | Every 2 seconds`). The cells go one above the other when the column is narrow. The words are in `src/core/block-cells.js`. Event text, saved files, the Add menu, the dialog and the lesson checks don't change.
 
