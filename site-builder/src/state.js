@@ -18,9 +18,11 @@ const tell = (what) => listeners.forEach((fn) => fn(what));
 
 export const state = { project: newProject(), picked: null, pageId: null, key: uid(), view: 'edit', notice: '', message: '', css: '', saved: true, settings: 'page',
   set: address.locked ? homeSet(address) : (address.set ?? readSet(kept(SET_KEY)) ?? EVERYTHING), locked: address.locked,
-  turnIntoParts: KEY === OWN, convertReport: null, behaviourShown: kept(KEY + '.behaviour') === 'on',
+  turnIntoParts: KEY === OWN, newEvents: KEY === OWN, convertReport: null, behaviourShown: kept(KEY + '.behaviour') === 'on',
   webPictures: addressWebMode ?? (KEY === OWN ? DEFAULT_FREE_WEB_MODE : DEFAULT_LESSON_WEB_MODE) }; // settings: with nothing picked, whose are on the right, this 'page' or the whole 'site'; key: which site this is, for this visit; css: what the last change did to style.css; set: which parts are offered (1-4)
 export function allowTurnIntoParts(on) { state.turnIntoParts = !!on; tell('set'); }
+// A lesson says so with events: true, and its Design and Events tabs are there from the start
+export function allowNewEvents(on) { state.newEvents = !!on; if (on && kept(KEY + '.behaviour') === null) state.behaviourShown = true; tell('set'); }
 export function applyLessonWebPictures(mode) {
   const m = readWebMode(mode);
   if (!addressWebMode && m && state.webPictures !== m) { state.webPictures = m; tell('set'); }

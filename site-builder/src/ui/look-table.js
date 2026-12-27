@@ -60,7 +60,7 @@ function block(area, draft, name, names, changed) {
   } }, `+ ${p}`);
   warning();
   return h('section', { class: 'look-block' },
-    h('h4', {}, '1. Set how ', h('code', {}, `class ${name || '…'}`), ' looks at the start'),
+    h('h4', {}, 'How ', h('code', {}, `class ${name || '…'}`), ' looks'),
     !ok ? h('p', { class: 'hint' }, 'Type the class first.') : !readable(css) ? h('p', { class: 'hint' }, 'Your CSS has something to fix first.') : null,
     decls.length ? h('div', { class: 'look-table' }, ...decls.map(row)) : null,
     ok && readable(css) ? h('div', { class: 'look-add' }, ...Object.keys(START).filter((p) => !decls.some((d) => d.name === p)).map(add)) : null,

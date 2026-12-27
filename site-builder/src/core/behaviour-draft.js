@@ -50,7 +50,7 @@ export function prepareEvent(project, pageId, draft) {
   const used = new Set(tags.map(t => t.attrs.id).filter(Boolean));
   const names = [];
   const anchor = n => {
-    if (!n) throw new Error('Pick an existing part.');
+    if (!n) throw new Error('Choose a part.');
     if (!TYPES[n.type].fields.some(f=>f.name==='anchor')) throw new Error('Pick a part that can have an id.');
     if (n.props.anchor) return n.props.anchor;
     const base = slug(partName(n)).replace(/^[\d-]+/, '') || 'part';
@@ -63,7 +63,7 @@ export function prepareEvent(project, pageId, draft) {
   let insertion = '';
   if (byButton && draft.button === 'new') {
     const label = draft.label.trim();
-    if (!label || label.length > 200) throw new Error('Give the Action button a label (up to 200 characters).');
+    if (!label || label.length > 200) throw new Error('Type the words on the button (up to 200 characters).');
     const first = draft.actions[0], target = isSiteAction(first)||first.type==='send'||isMatch(first)?null:first.type === 'classStyle' ? classGroups(page).get(first.target.value)?.[0] :first.type === 'disclosure' ? node(first.target) :
       first.target.kind === 'part' ? node(first.target.value) : classGroups(page).get(first.target.value)?.[0];
     const top = target && page.children.find(n => n.id === target.id || parts.find(p=>p.node.id===target.id)?.ancestors.includes(n.id));
@@ -74,7 +74,7 @@ export function prepareEvent(project, pageId, draft) {
     button.props.text = label;
     insertion = top ? 'Before ' + partName(top) : 'At the end of the page';
   }
-  if(byButton && button?.type!=='actionButton')throw new Error('Pick an Action button.');
+  if(byButton && button?.type!=='actionButton')throw new Error('Choose a button.');
   if(button)anchor(button);
   if(draft.when==='any'&&!draft.any)throw new Error('Pick the class your buttons have.');
   const actions = draft.actions.map(a => {

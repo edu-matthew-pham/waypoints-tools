@@ -85,6 +85,6 @@ export function readMatch(a,targetsFor,idFor,reserved,fail) {
     if(!found.length)fail('Pick the part to mark for value '+value+'.');
     return {value,target:t,htmlId:t.kind==='part'&&found.length?idFor(found[0].node):'',keys:found.map(p=>p.node.id)};
   });
-  if(reserved(a.stateClass))fail('A state class must not be a target or built-in class.');
+  if(reserved(a.stateClass))fail('That class is already a target, or one of Site Builder’s own. Type another name.');
   return {...a,choices,keys:[...new Set(choices.flatMap(c=>c.keys))]};
 }

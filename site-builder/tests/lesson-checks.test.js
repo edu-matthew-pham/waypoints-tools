@@ -50,3 +50,13 @@ test('a plan has an answer in every row, and steps show rows that are there', ()
   const l = readSteps(lesson(rows), yaml); assert.deepEqual([l.plan.map((r) => r.answer), l.steps.map((s) => s.fromPlan)], [['You', 'This'], [[], [2]]]);
   assert.throws(() => readSteps(lesson(rows, '[3]'), yaml), /isn’t in its plan/); assert.throws(() => readSteps(lesson('[{ ask: Who, goes: Top }]'), yaml), /ask, answer and goes/);
 });
+test('a check about events or CSS says which class, and what the event does', () => {
+  const read = (r) => readCheck({ page: 'built', needs: [{ say: 'Look again.', ...r }] });
+  assert.ok(read({ event: 'add', class: 'highlight', to: 'heading', count: 2 })); assert.ok(read({ changed: 'css', class: 'highlight' })); assert.ok(read({ did: 'event run' }));
+  assert.throws(() => read({ event: 'paint', class: 'highlight' }), /add, remove or toggle/); assert.throws(() => read({ event: 'add' }), /need a class/);
+  assert.throws(() => read({ changed: 'css' }), /need a class/); assert.throws(() => read({ has: 'h1', to: 'heading' }), /to goes with event/);
+});
+test('the lesson about events lets them add one, and its checks, guide and questions can be read', () => {
+  const read = (f) => readFileSync(new URL('./lessons/' + f, import.meta.url), 'utf8'), l = readSteps(read('button-changes-page.md'), yaml);
+  assert.equal(l.events, true); assert.equal(l.level, 3); assert.equal(l.steps.length, 5); assert.equal(readSteps(read('one-change.md'), yaml).events, false);
+});
