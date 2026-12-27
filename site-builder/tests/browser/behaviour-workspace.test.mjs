@@ -41,14 +41,14 @@ test('Behaviour workspace creates, tries, cancels and repairs the two events',as
     assert.equal(await p.locator('.behaviour-dialog .behaviour-error').innerText(),'Choose an action.');
     await p.getByLabel('Action',{exact:true}).selectOption({label:'Show or hide'});
     await p.locator('[data-do=save-event]').click();
-    await f.locator('#menu').waitFor();
+    await f.locator('#menu-button').waitFor();
     assert.equal(await f.locator('#club-links').isVisible(),false);
-    await f.locator('#menu').press('Enter');
+    await f.locator('#menu-button').press('Enter');
     assert.equal(await f.locator('#club-links').isVisible(),true);
     await capture(p,'sheet-1366');
     await p.setViewportSize({width:1180,height:820});
     assert.equal(await f.locator('#club-links').isVisible(),true);
-    await f.locator('#menu').tap();
+    await f.locator('#menu-button').tap();
     assert.equal(await f.locator('#club-links').isVisible(),false);
     await p.locator('[data-do=add-event]').click();
     await p.getByLabel('Words on the button',{exact:true}).fill('Highlight beginner clubs');

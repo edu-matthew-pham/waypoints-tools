@@ -13,7 +13,7 @@ async function exercise(p,prefix=''){
   const result=p.locator(prefix+"[data-ab='widget:Result']");
   const slider=widget.getByRole('slider',{name:'P'});
   await slider.fill('-3');await result.getByText('P = -3',{exact:true}).waitFor();
-  await p.locator(prefix+"[data-ab='widget:Reset']").click();
+  await p.locator(prefix+"[data-ab='widget:ResetButton']").click();
   await result.getByText('P = 1',{exact:true}).waitFor();
   assert.equal(await widget.evaluate(el=>el.value),1);
   assert.deepEqual(p.errors,[]);

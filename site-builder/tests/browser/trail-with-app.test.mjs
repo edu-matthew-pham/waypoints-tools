@@ -73,7 +73,7 @@ test('a find with a recorded sound is still there, and still plays, after you le
     await p.goto(url); await guide.getByText('New find', { exact: true }).click();
     await part('Mic').getByRole('button').first().click(); await p.waitForTimeout(1200); await part('Mic').getByRole('button').first().click();
     await part('Mic').locator('audio').evaluate(async (a) => { while (!a.src) await new Promise((ok) => setTimeout(ok, 50)); });
-    await part('FindName').locator('xpath=descendant-or-self::input').fill('Kookaburra'); await part('FindSpot').locator('xpath=descendant-or-self::input').fill('Lookout'); await part('SaveFindButton').click();
+    await part('FindNameInput').locator('xpath=descendant-or-self::input').fill('Kookaburra'); await part('FindSpotInput').locator('xpath=descendant-or-self::input').fill('Lookout'); await part('SaveFindButton').click();
     await guide.locator('.w-repeater').getByText('Kookaburra').waitFor();
     await p.goto('about:blank'); await p.goto(url);
     await guide.locator('.w-repeater').getByText('Kookaburra').click(); await guide.getByText('Kookaburra, Lookout', { exact: true }).waitFor();

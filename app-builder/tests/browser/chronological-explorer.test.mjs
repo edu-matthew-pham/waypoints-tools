@@ -13,10 +13,10 @@ async function exercise(p,prefix=''){
   const status=p.locator(prefix+"[data-ab='widget:Selection']");
   const expect=async(n)=>{await status.getByText('Record '+(n+1)+' of 4',{exact:true}).waitFor();assert.equal(await widget.evaluate(e=>e.state.index),n);};
   await widget.getByRole('button',{name:'Next'}).waitFor();
-  await p.locator(prefix+"[data-ab='widget:Bridge']").click();await expect(2);
+  await p.locator(prefix+"[data-ab='widget:BridgeButton']").click();await expect(2);
   await widget.getByRole('button',{name:'Previous'}).press('Enter');await expect(1);
-  await p.locator(prefix+"[data-ab='widget:Last']").click();await expect(3);
-  await p.locator(prefix+"[data-ab='widget:First']").click();await expect(0);
+  await p.locator(prefix+"[data-ab='widget:LastButton']").click();await expect(3);
+  await p.locator(prefix+"[data-ab='widget:FirstButton']").click();await expect(0);
   assert.deepEqual(p.errors,[]);
 }
 test('chronological explorer app responds to selection and host controls offline',async()=>{
