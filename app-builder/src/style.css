@@ -1595,3 +1595,23 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .fit-line[hidden] { display: none; }
 .fit-line span { position: absolute; top: 6px; right: 10px; padding: 2px 8px; border-radius: 6px; background: #1c2333; color: #fff; font-size: 12.5px; }
 .fit-past { margin: 8px 0 0; padding: 7px 10px; border-radius: 8px; background: #fff7e6; color: #6b4300; border: 1px solid #f0c36d; font-size: 13px; }
+
+/* An app whose rows are in Supabase: signing in, in place of the app, and who's signed in, under it */
+.stage[hidden], .ab-account[hidden] { display: none; }
+.ab-signin { box-sizing: border-box; width: min(420px, 100%); margin: 24px auto; padding: 22px; display: flex; flex-direction: column; gap: 12px; background: #fff; color: #1c2333; border: 1px solid #cfd4de; border-radius: 14px; font-size: 15px; }
+.ab-signin h2 { margin: 0; font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
+.signin-field { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.signin-field .ctl { width: 100%; box-sizing: border-box; min-height: 42px; font-size: 16px; font-weight: 400; border-color: #8791a5; }
+.signin-stay { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.signin-say { margin: 0; color: #a4231c; font-weight: 600; }
+.signin-say:empty { display: none; }
+.signin-note { margin: 0; font-size: 13px; line-height: 1.45; color: #596277; overflow-wrap: anywhere; }
+.ab-signin .btn { min-height: 42px; }
+.ab-account { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 8px 2px 0; font-size: 13px; color: var(--muted); }
+.ab-account button { border: 0; background: none; padding: 4px 2px; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.play-fit .ab-account { height: calc(26px * var(--scale, 1)); margin: 0; flex-wrap: nowrap; justify-content: center; overflow: hidden; white-space: nowrap; font-size: max(7px, calc(13px * var(--scale, 1))); color: #596277; }
+.play-fit .ab-signin { margin: 0 auto; border: 0; max-height: 100vh; overflow: auto; }
+.supa-sql { max-height: 190px; overflow: auto; margin: 0; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: #f6f8fb; font: 12.5px/1.55 ui-monospace, monospace; }
+.supa-good { color: #17663a; font-weight: 600; }
+.supa-forgot > * + * { margin-top: 8px; }
+.supa-forgot summary { cursor: pointer; font-weight: 600; }

@@ -11,6 +11,8 @@ import { EXTENSIONS, EXTENSION_KINDS, EXTENSION_CONDS, EXTENSION_ACTS } from './
 import { EVENT_TEXT_NUMBER, EVENT_TEXT_VERSION, eventText } from './event-text.js';
 import { DEVICES, THEMES, FIELD_TYPES } from './project.js';
 import { ONCE } from '../../../event-core/event-text.js';
+import { isSheet } from './online-source.js';
+import { isOwn } from './supabase.js';
 
 // One behaviour: what it's for, its line with an example of each setting, what each setting can be, and its values
 const settingWords = (s) => (s.type === 'target' ? `${{ object: 'an object on this screen', group: 'a group' }[s.takes] || 'an object or group on this screen'}, or ${s.empty[0]}`
@@ -214,7 +216,8 @@ export function buildCreatePrompt({
     '- Every variable, list, table, object, and screen referenced in events MUST be declared in the `# App` or `# Screen` section.',
     '- Label every text box. Only show messages about things the app can do (no "remove one first" without a way to remove one). Give every column Container and Tabs `scroll: yes`, so nothing is cut off when its contents are taller than it is.',
     '- Declare only the variables, lists and tables the events use.',
-    ...(online ? ['- A table marked `(from a Google Sheet)` gets its rows from a sheet its maker looks after. Keep its name, that mark and its field names. Its rows here are made-up examples. The app can sort, search and filter it, but never add, change or remove its rows. Anything that needs the real rows goes under `<Table> loaded`, not `Screen starts`.'] : []),
+    ...(online && currentProject.variables.some(isOwn) ? ['- A table marked `(own rows, from Supabase)` holds rows that belong to whoever has signed in, on any device. App Builder draws the sign-in box, so never add one, or anything that asks for a password. Keep its name, that mark and its field names. Its rows here are made-up examples. The app can add, change and remove its rows as usual. Anything that needs the rows goes under `<Table> loaded`, not `Screen starts`.'] : []),
+    ...(online && currentProject.variables.some(isSheet) ? ['- A table marked `(from a Google Sheet)` gets its rows from a sheet its maker looks after. Keep its name, that mark and its field names. Its rows here are made-up examples. The app can sort, search and filter it, but never add, change or remove its rows. Anything that needs the real rows goes under `<Table> loaded`, not `Screen starts`.'] : []),
     '- Use ONLY the exact condition and action forms listed below — do not invent new block names or JavaScript syntax.',
   ];
 

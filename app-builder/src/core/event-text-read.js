@@ -457,7 +457,8 @@ function readAppLine(project, l, res) {
   }
   const rem = /\s*\(remembered\)\s*$/i.test(t);
   const line = t.replace(/\s*\(remembered\)\s*$/i, '');
-  const body = line.replace(/^(table\b.*?)\s*\(from a Google Sheet\)\s*$/i, '$1'), online = body !== line;
+  const from = line.match(/^(table\b.*?)\s*\((from a Google Sheet|own rows, from Supabase)\)\s*$/i), body = from ? from[1] : line;
+  const source = from && { kind: /supabase/i.test(from[2]) ? 'supabase' : 'google-sheet' };
   if ((m = body.match(/^(variable|list)\s+([A-Za-z_]\w*)\s*=\s*(.*)$/i))) {
     const v = jsonValue(m[3]);
     if (v.error) return err(v.error);
@@ -474,7 +475,7 @@ function readAppLine(project, l, res) {
       if (fm[2]) fields.push({ name: fm[1], type: 'link', to: fm[2] });
       else fields.push({ name: fm[1], type: (fm[3] || 'text').toLowerCase() });
     }
-    const v = { name: m[1], table: { fields }, value: [], ...(online ? { source: { kind: 'google-sheet' } } : rem ? { remember: true } : {}) };
+    const v = { name: m[1], table: { fields }, value: [], ...(source ? { source } : rem ? { remember: true } : {}) };
     project.variables.push(v);
     return v;
   }

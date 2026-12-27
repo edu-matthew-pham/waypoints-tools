@@ -5,6 +5,7 @@ import { DEVICES, THEMES } from './project.js';
 import { EXTENSIONS, enabledExtensions } from './extensions.js';
 import { screenMap, linkSummary, mapProblems } from './map.js';
 import { eventText } from './event-text.js';
+import { isOwn } from './supabase.js';
 import { allSheets } from './functions.js';
 
 export const HANDOFF_STACKS = [
@@ -50,7 +51,7 @@ function dataModelLines(project) {
       }).join(', ');
       const rows = (v.value || []).length;
       const online = !!v.source?.kind;
-      out.push(`- **Table \`${v.name}\`**: ${fields || '(no fields)'} — ${online ? 'rows from a public Google Sheet, read only; ' : ''}${rows} ${online ? 'example' : 'initial'} row${rows === 1 ? '' : 's'}${rem}`);
+      out.push(`- **Table \`${v.name}\`**: ${fields || '(no fields)'} — ${isOwn(v) ? 'rows kept in Supabase, where people sign in and each reads and changes only their own; ' : online ? 'rows from a public Google Sheet, read only; ' : ''}${rows} ${online ? 'example' : 'initial'} row${rows === 1 ? '' : 's'}${rem}`);
     } else if (Array.isArray(v.value)) {
       out.push(`- **List \`${v.name}\`**: ${v.value.length} initial item${v.value.length === 1 ? '' : 's'} (\`${JSON.stringify(v.value)}\`)${rem}`);
     } else {

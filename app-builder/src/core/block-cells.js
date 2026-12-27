@@ -36,6 +36,7 @@ const CELLS = {
   listHas: ['{list}', 'contains {value}'],
   forEachRow: ['{table}', 'For each row'],
   onTableLoaded: ['{table}', 'has loaded'],
+  onTableFailed: ['{table}', 'has failed'],
 
   // actions: objects
   setText: ['{target}', 'Set text to {value}'],

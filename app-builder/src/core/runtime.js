@@ -16,7 +16,8 @@ import { isContainerKind, storedProp, tabNames } from './components.js';
 import { BEHAVIOURS, behaviourOf, startValues } from './behaviours.js';
 import { playSize } from '../../../shared/app-size.js';
 import { sizeOf } from './project.js';
-import { isOnline, isConnected, readFormLink } from './online-source.js';
+import { isOnline, isConnected, isSheet, readFormLink } from './online-source.js';
+import { isOwn, ROW } from './supabase.js';
 
 const HELD = 350; // milliseconds a key is held before Snaps to grid goes on to the next square
 
@@ -59,21 +60,32 @@ export class Runtime extends EventRuntime {
   }
   refreshTable(name) {
     const v = this.#online(name);
-    if (!v) throw new ExprError(`${name} doesn't read a Google Sheet, so there's nothing to refresh`);
+    if (!v) throw new ExprError(`${name} keeps its own rows, so there's nothing to refresh`);
     if (this.current?.name === 'tableLoaded' && this.current.table === name) throw new ExprError(`Refresh ${name} can't go under "${name} has loaded": it would never stop`);
     if (this.hooks.refreshTable) this.hooks.refreshTable(name); else this.loadRows(name, v.value);
   }
   openForm(name) {
     const v = this.#online(name);
-    if (!v) throw new ExprError(`${name} doesn't read a Google Sheet, so it has no form`);
+    if (!v || !isSheet(v)) throw new ExprError(`${name} doesn't read a Google Sheet, so it has no form`);
     if (!isConnected(v)) { this.toast(`${name} isn't connected to a Google Sheet yet`); return; }
     const url = readFormLink(v.source.form?.url);
     if (!url) throw new ExprError(`${name} has no form. Choose Set up beside the table to add one.`);
     this.hooks.openForm?.({ url, prototype: !!v.source.prototype });
   }
   tableChange(name, fn) {
-    if (this.#online(name)) throw new ExprError(`${name} reads a Google Sheet, so the app can't change its rows. Change them in the sheet.`);
+    const v = this.#online(name), own = isOwn(v);
+    if (v && !own) throw new ExprError(`${name} reads a Google Sheet, so the app can't change its rows. Change them in the sheet.`);
+    if (own && this.hooks.canChange?.(name) === false) throw new ExprError(`${name} hasn't loaded yet, so its rows can't change. Put this under "${name} loaded", or wait for the rows.`);
     super.tableChange(name, fn);
+    if (own) this.hooks.tableChanged?.(name);
+  }
+  // A person's own rows, from Supabase (own-rows.js). Each has its ROW, which is how a change finds its way back.
+  // quiet: only putting right what's on the screen, so "loaded" doesn't run
+  loadOwnRows(name, rows, { quiet = false } = {}) {
+    const text = (list) => JSON.stringify(list.map((r) => [r[ROW], r]));
+    const fresh = this.arranged(name, [...rows]);
+    if (text(this.tableOf(name)) !== text(fresh)) { this.globals.set(name, fresh); this.changed(name); }
+    if (!quiet) this.fire('tableLoaded', { table: name });
   }
   sortTable(name, field, dir) {
     const order = this.#order(name, field, dir);

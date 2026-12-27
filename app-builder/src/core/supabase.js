@@ -1,0 +1,189 @@
+// A table whose rows live in the maker's own Supabase project (plans/supabase-plan.md): people sign in, and each person
+// reads and changes only their own rows. This file knows the address, the key, the setup text (SQL) and the rules; it never
+// uses the network (../supabase-client.js does) and has no DOM in it.
+//
+//   variable.source = { kind: 'supabase', address, key, table: 'reading_log', columns: { book: 'book' } }
+//     address, key   the project's, the same for every such table in an app. The key is the publishable one, never a secret one
+//     table          its name in Supabase
+//     columns        the table's field -> its column in Supabase. A field that isn't here isn't kept there yet
+//   Without an address it isn't connected yet: the app shows its example rows.
+export const isOwn = (v) => !!v?.table && v.source?.kind === 'supabase';
+
+// Every table in Supabase also has these. App Builder doesn't show them
+export const HIDDEN = { id: '_row_id', owner: '_row_owner', added: '_row_added' };
+export const MOST_TEXT = 10000; // letters in one text field
+const TYPES = { number: 'double precision', list: 'jsonb' }; // any other kind is text
+
+// ---------- what the maker pastes ----------
+const REF = /^[a-z0-9]{20}$/;
+// The project's address, or the address bar of its page in Supabase -> 'https://<project>.supabase.co', or null
+export function readProjectAddress(text) {
+  let url;
+  try { url = new URL(String(text ?? '').trim()); } catch { return null; }
+  if (url.protocol !== 'https:' || url.port || url.username) return null;
+  const ref = url.hostname.endsWith('.supabase.co') ? url.hostname.slice(0, -'.supabase.co'.length)
+    : url.hostname === 'supabase.com' ? /^\/dashboard\/project\/([^/]+)/.exec(url.pathname)?.[1] : '';
+  return REF.test(ref || '') ? `https://${ref}.supabase.co` : null;
+}
+export const ADDRESS_HELP = 'That isn’t a Supabase project’s address. Open your project in Supabase, then copy the address from the top of the browser.';
+const PUBLISHABLE = /^sb_publishable_[\w-]+$/;
+// '' when the key is safe to put in an app. secret: what was pasted could be a secret, so clear the box
+export function keyProblem(text) {
+  const key = String(text ?? '').trim();
+  if (PUBLISHABLE.test(key)) return null;
+  if (/sb_secret_/.test(key)) return { secret: true, message: 'That’s a secret key. It gets past every rule, so it must never go in an app. It hasn’t been saved. Copy the publishable key instead.' };
+  if (/^eyJ/.test(key)) return { secret: true, message: 'That’s one of Supabase’s older keys, and some of those are secret. It hasn’t been saved. Copy the publishable key instead, which starts with sb_publishable_.' };
+  return { secret: false, message: 'That isn’t a publishable key. It starts with sb_publishable_.' };
+}
+// Is a saved source one App Builder would have made? A file can say anything, so it's looked at again before it's used
+export const soundSource = (s) => readProjectAddress(s?.address) === s?.address && !keyProblem(s?.key) && !tableNameProblem(s?.table)
+  && !!s.columns && typeof s.columns === 'object' && Object.values(s.columns).every((c) => COLUMN.test(c));
+
+// ---------- names ----------
+const COLUMN = /^[A-Za-z_]\w{0,62}$/;
+// readingLog -> reading_log
+export const tableNameFor = (name) => (String(name).replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/^[^a-z]+/, '') || 'rows').slice(0, 50);
+export function tableNameProblem(name) {
+  return /^[a-z][a-z0-9_]{0,49}$/.test(name ?? '') ? '' : 'Use small letters, numbers and _ only, starting with a letter.';
+}
+// What stops a table being kept in Supabase at all, in the maker's words, or ''
+export function fieldsProblem(table) {
+  const fields = table.table.fields, files = fields.filter((f) => f.type === 'picture' || f.type === 'sound').map((f) => f.name);
+  if (!fields.length) return 'This table has no fields yet. Add them first.';
+  if (files.length) return `Pictures and sounds can’t be kept in Supabase yet. Delete ${files.join(' and ')} from this table first, or change ${files.length === 1 ? 'its' : 'their'} kind.`;
+  const taken = fields.map((f) => f.name).filter((n) => Object.values(HIDDEN).includes(n.toLowerCase()) || !COLUMN.test(n));
+  return taken.length ? `Rename ${taken.join(' and ')} first. Supabase can’t use ${taken.length === 1 ? 'that name' : 'those names'}.` : '';
+}
+
+// ---------- the setup text ----------
+const id = (name) => `"${String(name).replace(/"/g, '""')}"`;
+const words = (text) => `'${String(text).replace(/'/g, "''")}'`;
+const columnLine = (f, column = f.name) => { const type = TYPES[f.type] || 'text'; return `${id(column)} ${type}${type === 'text' ? ` check (char_length(${id(column)}) <= ${MOST_TEXT})` : ''}`; };
+const MINE = `(select auth.uid()) = ${id(HIDDEN.owner)}`;
+const CHECKER = `-- Lets App Builder check that the rules are still in place. It shows the rules, never any rows.
+create or replace function public.waypoints_rules(table_name text) returns jsonb language sql stable set search_path = '' as $$
+  select jsonb_build_object(
+    'locked', c.relrowsecurity,
+    'signed_out', has_table_privilege('anon', c.oid, 'select, insert, update, delete, truncate'),
+    'columns', (select coalesce(jsonb_agg(a.attname order by a.attnum), '[]') from pg_catalog.pg_attribute a where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped),
+    'rules', (select coalesce(jsonb_agg(jsonb_build_object('for', p.cmd, 'to', p.roles, 'using', p.qual, 'check', p.with_check) order by p.cmd), '[]')
+              from pg_catalog.pg_policies p where p.schemaname = 'public' and p.tablename = c.relname))
+  from pg_catalog.pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname = table_name
+$$;
+revoke all on function public.waypoints_rules(text) from public;
+grant execute on function public.waypoints_rules(text) to anon, authenticated;
+notify pgrst, 'reload schema';`;
+
+// A new table with its rules. It never replaces or deletes anything: if the table is there already, it stops
+export function setupText(table, name) {
+  const t = `public.${id(name)}`;
+  return `-- ${name}: each person who signs in sees and changes only their own rows.
+-- Made by App Builder. Paste all of this into Supabase's SQL Editor and press Run.
+-- If a table called ${name} is already there, it stops without changing it.
+begin;
+
+create table ${t} (
+  ${id(HIDDEN.id)} uuid primary key default gen_random_uuid(),
+  ${id(HIDDEN.owner)} uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  ${id(HIDDEN.added)} timestamptz not null default clock_timestamp(),
+  ${table.table.fields.map((f) => columnLine(f)).join(',\n  ')}
+);
+create index on ${t} (${id(HIDDEN.owner)}, ${id(HIDDEN.added)});
+
+-- Nobody can use the table, then people who sign in can.
+alter table ${t} enable row level security;
+revoke all on ${t} from public, anon, authenticated;
+grant select, insert, update, delete on ${t} to authenticated;
+
+-- The rules: only rows you own.
+create policy "read own" on ${t} for select to authenticated using (${MINE});
+create policy "add own" on ${t} for insert to authenticated with check (${MINE});
+create policy "change own" on ${t} for update to authenticated using (${MINE}) with check (${MINE});
+create policy "delete own" on ${t} for delete to authenticated using (${MINE});
+
+${CHECKER}
+
+commit;
+`;
+}
+// The fields App Builder has that Supabase doesn't yet -> { field: column }. A renamed field keeps its old column, so a new
+// field with that name needs another
+export function newColumns(table) {
+  const have = table.source?.columns || {}, taken = new Set(Object.values(have)), out = {};
+  for (const f of table.table.fields) {
+    if (Object.hasOwn(have, f.name)) continue;
+    let column = f.name, n = 2;
+    while (taken.has(column)) column = `${f.name.slice(0, 55)}_${n++}`;
+    taken.add(column); out[f.name] = column;
+  }
+  return out;
+}
+export function addFieldsText(table) {
+  const columns = newColumns(table);
+  return `-- Adds the new fields to ${table.source.table}. The rows already there stay as they are.
+begin;
+${table.table.fields.filter((f) => f.name in columns).map((f) => `alter table public.${id(table.source.table)} add column if not exists ${columnLine(f, columns[f.name])};`).join('\n')}
+notify pgrst, 'reload schema';
+commit;
+`;
+}
+// For someone who has forgotten theirs. Supabase's own email only reaches the project's team
+export const newPasswordText = (email, password) => `-- Gives ${String(email).trim().replace(/\s+/g, ' ')} a new password. If it says 0 rows, check the email.
+update auth.users
+set encrypted_password = extensions.crypt(${words(password)}, extensions.gen_salt('bf')), updated_at = now()
+where email = ${words(String(email).trim().toLowerCase())}
+returning email;
+`;
+// Letters and numbers that can't be mistaken for each other
+export function madePassword(random = (n) => crypto.getRandomValues(new Uint32Array(n))) {
+  const from = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  return [...random(14)].map((n) => from[n % from.length]).join('');
+}
+
+// ---------- are the rules the ones above? ----------
+// What waypoints_rules answers with (null: no such table) -> '' when they're the ones App Builder wrote, or what's wrong
+const WANT = { SELECT: ['using'], INSERT: ['check'], UPDATE: ['using', 'check'], DELETE: ['using'] };
+const mine = (x) => new RegExp(`^\\(+\\s*SELECT auth\\.uid\\(\\) AS uid\\) = ${HIDDEN.owner}\\)$`).test(x || '');
+export function rulesProblem(answer, name, columns = []) {
+  if (!answer) return `There’s no table called ${name} in that project yet. Run the setup text first. If you’ve just run it, wait a few seconds and check again.`;
+  if (!answer.locked) return `The rules on ${name} are switched off, so everyone who signs in can see every row. In Supabase, turn on Row Level Security for it.`;
+  if (answer.signed_out) return `People who haven’t signed in can use ${name}.`;
+  const rules = Array.isArray(answer.rules) ? answer.rules : [];
+  const fine = rules.length === 4 && new Set(rules.map((r) => r.for)).size === 4
+    && rules.every((r) => WANT[r.for]?.every((side) => mine(r[side])) && String(r.to) === 'authenticated');
+  if (!fine) return `The rules on ${name} aren’t the ones App Builder wrote. They may let people see each other’s rows.`;
+  const gone = [...Object.values(HIDDEN), ...columns].filter((c) => !(answer.columns || []).includes(c));
+  return gone.length ? `${name} in Supabase doesn’t have ${gone.join(' or ')}. Run the setup text for ${gone.length === 1 ? 'it' : 'them'}.` : '';
+}
+
+// ---------- rows ----------
+// Which row in Supabase a row in the app is. A symbol: copied when an event changes the row, and never shown, saved or counted as a field
+export const ROW = Symbol('row in Supabase');
+export function newRowId(bytes = crypto.getRandomValues(new Uint8Array(16))) {
+  bytes[6] = (bytes[6] & 15) | 64; bytes[8] = (bytes[8] & 63) | 128;
+  return [...bytes].map((b, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + b.toString(16).padStart(2, '0')).join('');
+}
+// a row as Supabase keeps it
+export const toColumns = (row, source) => Object.fromEntries(Object.entries(source.columns).map(([field, column]) => [column, row[field] ?? null]));
+// The app's rows beside the ones Supabase is known to have (id -> what toColumns gave) -> what to send
+export function changesBetween(rows, known, source) {
+  const add = [], change = [], seen = new Set();
+  for (const row of rows) {
+    if (!row[ROW] || seen.has(row[ROW])) row[ROW] = newRowId();
+    const key = row[ROW], now = toColumns(row, source), was = known.get(key);
+    seen.add(key);
+    if (!was) { add.push({ key, now }); continue; }
+    const diff = Object.entries(now).filter(([c, v]) => JSON.stringify(v) !== JSON.stringify(was[c] ?? null));
+    if (diff.length) change.push({ key, now, diff: Object.fromEntries(diff) });
+  }
+  return { add, change, remove: [...known.keys()].filter((k) => !seen.has(k)) };
+}
+
+// ---------- making a table use it ----------
+export function useProject(project, table, { address, key, name, columns = null }) {
+  // one app signs in to one project
+  for (const v of project.variables) if (isOwn(v) && v.source.address) Object.assign(v.source, { address, key });
+  table.source = { kind: 'supabase', address, key, table: name, columns: columns || Object.fromEntries(table.table.fields.map((f) => [f.name, f.name])) };
+  delete table.remember;
+}
+export const projectOf = (project) => project.variables.find((v) => isOwn(v) && soundSource(v.source))?.source ?? null;

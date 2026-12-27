@@ -1,0 +1,263 @@
+// A table whose rows are in the maker's own Supabase project: the setup text, the checks, signing in, and saving
+// (core/supabase.js, supabase-client.js, own-rows.js, online-loader.js). Everything here is made up; nothing uses the network.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readProjectAddress, keyProblem, soundSource, tableNameFor, tableNameProblem, fieldsProblem, setupText, newColumns, addFieldsText, rulesProblem, newPasswordText, madePassword, newRowId, changesBetween, useProject, projectOf, ROW } from '../src/core/supabase.js';
+import { Account, SupabaseProblem } from '../src/supabase-client.js';
+import { OnlineData, canSignIn } from '../src/online-loader.js';
+import { Runtime } from '../src/core/runtime.js';
+import { encodeApp, decodeApp } from '../src/core/share-link.js';
+import { newProject, scopeFor } from '../src/core/project.js';
+import { renameField } from '../src/core/rename.js';
+import { eventText } from '../src/core/event-text.js';
+import { readEventText } from '../src/core/event-text-read.js';
+import { keepSources } from '../src/core/online-source.js';
+import { CONDITIONS, ACTIONS, tablesFor } from '../src/core/catalog.js';
+import { footOf } from '../../shared/app-size.js';
+
+const ADDRESS = 'https://abcdefghijklmnopqrst.supabase.co', KEY = 'sb_publishable_made-up_1';
+const book = (over = {}) => ({ name: 'Log', value: [{ book: 'Example', pages: 1 }], table: { fields: [{ name: 'book', type: 'text' }, { name: 'pages', type: 'number' }] }, ...over });
+function app(connected = true) {
+  const p = newProject('Reading'), log = book();
+  p.extensions = ['online']; p.variables = [log];
+  if (connected) useProject(p, log, { address: ADDRESS, key: KEY, name: 'log' });
+  return p;
+}
+
+test('a project address is read from the address bar or the project’s own, and nothing else', () => {
+  for (const good of [ADDRESS, ADDRESS + '/', ' https://supabase.com/dashboard/project/abcdefghijklmnopqrst/editor/1?x=1 ']) assert.equal(readProjectAddress(good), ADDRESS);
+  for (const bad of ['', null, 'abcdefghijklmnopqrst', 'http://abcdefghijklmnopqrst.supabase.co', 'https://supabase.com/dashboard/projects', 'https://abcdefghijklmnopqrst.supabase.co.example.com', 'https://example.com/dashboard/project/abcdefghijklmnopqrst', 'https://a:b@abcdefghijklmnopqrst.supabase.co']) assert.equal(readProjectAddress(bad), null, bad);
+});
+test('only a publishable key is taken', () => {
+  assert.equal(keyProblem(KEY), null);
+  assert.equal(keyProblem('sb_secret_abc').secret, true);
+  assert.equal(keyProblem('eyJhbGciOi.x.y').secret, true);
+  assert.equal(keyProblem('hello').secret, false);
+  assert.equal(keyProblem('').secret, false);
+});
+test('a source from a file is only used if App Builder would have made it', () => {
+  const s = projectOf(app());
+  assert.ok(soundSource(s));
+  for (const bad of [{ address: 'https://example.com' }, { key: 'sb_secret_x' }, { table: 'x y' }, { columns: { a: 'b,c' } }, { columns: null }]) assert.ok(!soundSource({ ...s, ...bad }), JSON.stringify(bad));
+});
+test('table names and fields Supabase can take', () => {
+  assert.equal(tableNameFor('readingLog'), 'reading_log');
+  assert.equal(tableNameFor('2'), 'rows');
+  assert.equal(tableNameProblem('reading_log'), '');
+  assert.ok(tableNameProblem('Reading; drop'));
+  assert.equal(fieldsProblem(book()), '');
+  assert.match(fieldsProblem({ table: { fields: [{ name: 'photo', type: 'picture' }] } }), /photo/);
+  assert.match(fieldsProblem({ table: { fields: [{ name: '_row_id', type: 'text' }] } }), /Rename _row_id/);
+  assert.match(fieldsProblem({ table: { fields: [] } }), /no fields/);
+});
+test('the setup text locks the table before letting anyone in, and never replaces one', () => {
+  const sql = setupText(book(), 'log');
+  const at = (s) => { const i = sql.indexOf(s); assert.ok(i >= 0, s); return i; };
+  assert.ok(at('create table') < at('enable row level security') && at('enable row level security') < at('grant select'));
+  assert.equal(sql.match(/create policy/g).length, 4);
+  assert.ok(!/drop |if not exists|to anon, authenticated using/.test(sql));
+  assert.match(sql, /"pages" double precision/);
+});
+test('new fields get a column of their own, and renamed ones keep theirs', () => {
+  const p = app(), log = p.variables[0];
+  renameField(p, 'Log', 'book', 'title');
+  assert.deepEqual(log.source.columns, { title: 'book', pages: 'pages' });
+  log.table.fields.push({ name: 'book', type: 'text' });
+  assert.deepEqual(newColumns(log), { book: 'book_2' });
+  assert.match(addFieldsText(log), /add column if not exists "book_2" text/);
+});
+test('the line for a forgotten password can’t be broken out of', () => {
+  const sql = newPasswordText("o'x@example.com\n; drop table x", "a'b");
+  assert.match(sql, /where email = 'o''x@example\.com\n; drop table x'/);
+  assert.match(sql, /crypt\('a''b'/);
+  assert.ok(!sql.split('\n')[1].startsWith(';'));
+  assert.match(madePassword(), /^[a-zA-Z2-9]{14}$/);
+});
+
+const MINE = '(( SELECT auth.uid() AS uid) = _row_owner)';
+const answer = (over = {}) => ({ locked: true, signed_out: false, columns: ['_row_id', '_row_owner', '_row_added', 'book', 'pages'],
+  rules: [{ for: 'DELETE', to: ['authenticated'], using: MINE }, { for: 'INSERT', to: ['authenticated'], check: MINE }, { for: 'SELECT', to: ['authenticated'], using: MINE }, { for: 'UPDATE', to: ['authenticated'], using: MINE, check: MINE }], ...over });
+test('the rules check passes only the rules App Builder wrote', () => {
+  assert.equal(rulesProblem(answer(), 'log', ['book', 'pages']), '');
+  assert.match(rulesProblem(null, 'log'), /no table/);
+  assert.match(rulesProblem(answer({ locked: false }), 'log'), /switched off/);
+  assert.match(rulesProblem(answer({ signed_out: true }), 'log'), /haven’t signed in/);
+  assert.match(rulesProblem(answer({ rules: [...answer().rules, { for: 'SELECT', to: ['public'], using: 'true' }] }), 'log'), /aren’t the ones/);
+  const open = answer().rules.map((r) => (r.for === 'SELECT' ? { ...r, using: `(${MINE} OR true)` } : r));
+  assert.match(rulesProblem(answer({ rules: open }), 'log'), /aren’t the ones/);
+  assert.match(rulesProblem(answer({ rules: answer().rules.map((r) => ({ ...r, to: ['anon', 'authenticated'] })) }), 'log'), /aren’t the ones/);
+  assert.match(rulesProblem(answer(), 'log', ['book', 'stars']), /doesn’t have stars/);
+});
+
+test('changes are worked out row by row', () => {
+  const s = projectOf(app()), a = newRowId(), b = newRowId();
+  assert.match(a, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  const known = new Map([[a, { book: 'A', pages: 1 }], [b, { book: 'B', pages: 2 }]]);
+  const copy = { book: 'A', pages: 1, [ROW]: a };
+  const got = changesBetween([{ book: 'A', pages: 5, [ROW]: a }, copy], known, s);
+  assert.deepEqual(got.change.map((c) => c.diff), [{ pages: 5 }]);
+  assert.equal(got.add.length, 1); assert.notEqual(copy[ROW], a); // a copied row is a new row
+  assert.deepEqual(got.remove, [b]);
+});
+
+// ---------- a stand-in for a project: every row belongs to whoever's token was used ----------
+const flush = () => new Promise((r) => setTimeout(r, 0));
+const box = () => { const m = new Map(); return { m, get: (k) => m.get(k) ?? null, set: (k, v) => { if (v) m.set(k, v); else m.delete(k); return true; } }; };
+function project(rows = []) {
+  const p = { rows, calls: [], down: false, refuse: null, clock: 1e6, tab: box(), kept: box() };
+  const reply = (status, data) => ({ ok: status < 300, status, text: async () => (data === undefined ? '' : JSON.stringify(data)) });
+  p.fetch = async (url, { method, headers, body }) => {
+    const u = new URL(url), b = body && JSON.parse(body), who = headers.Authorization?.slice(7).split('.')[0];
+    p.calls.push({ method, path: u.pathname, who, body: b, headers });
+    if (p.down) throw new TypeError('offline');
+    if (u.pathname === '/auth/v1/token') {
+      const [name] = (b.email || b.refresh_token).split(/[@.]/);
+      if (b.password === 'wrong' || p.ended) return reply(400, { error_code: 'invalid_credentials', msg: 'no' });
+      return reply(200, { access_token: `${name}.${p.calls.length}`, refresh_token: `${name}.r${p.calls.length}`, expires_in: 3600, user: { id: name, email: name + '@example.com' } });
+    }
+    if (u.pathname.startsWith('/auth/')) return reply(200, {});
+    if (u.pathname.endsWith('/waypoints_rules')) return reply(200, p.answer || answer());
+    if (!who) return reply(401, { code: '42501', message: 'permission denied' });
+    const eq = u.searchParams.get('_row_id'), hit = (r) => r.owner === who && (!eq || eq.includes(r._row_id));
+    if (method === 'GET') return reply(200, p.rows.filter(hit).reverse());
+    if (p.refuse?.(method, b)) return reply(400, { code: '23514', message: 'too long' });
+    if (method === 'POST') { p.rows.push(...b.map((r) => ({ ...r, owner: who }))); return reply(201); }
+    if (method === 'PATCH') { const got = p.rows.filter(hit); got.forEach((r) => Object.assign(r, b)); return reply(200, got); }
+    if (method === 'DELETE') { p.rows = p.rows.filter((r) => !hit(r)); return reply(204); }
+  };
+  p.account = () => new Account({ address: ADDRESS, key: KEY }, { fetch: p.fetch, now: () => p.clock, tab: p.tab, kept: p.kept });
+  return p;
+}
+async function running(p, { who = 'ana', events = [], checkRules = false } = {}) {
+  const project1 = app(), account = p.account(), out = { signedOut: 0 };
+  project1.screens[0].events = events;
+  if (who) await account.signIn(who + '@example.com', 'x');
+  const online = new OnlineData({ signIn: true, checkRules, account: () => account, now: () => p.clock, onSignedOut: () => { out.signedOut++; } });
+  const rt = new Runtime(online.prepare(project1), { hooks: { canChange: (t) => online.canChange(t), tableChanged: (t) => online.changed(t), refreshTable: (t) => online.refresh(t) } });
+  rt.start(); online.begin(rt, project1);
+  for (let i = 0; i < 12; i++) await flush();
+  const save = async () => { online.save(); for (let i = 0; i < 20; i++) await flush(); };
+  return Object.assign(out, { online, rt, account, save, log: () => rt.globals.get('Log'), act: (a) => ACTIONS[a.type].run(rt, { picked: new Map(), loop: [] }, a) });
+}
+const row = (n, over = {}) => ({ _row_id: `00000000-0000-4000-8000-00000000000${n}`, book: 'B' + n, pages: n, owner: 'ana', ...over });
+
+test('signing in: the key and password go only to the project, and are not kept', async () => {
+  const p = project(), a = p.account();
+  await assert.rejects(a.signIn('ana@example.com', 'wrong'), (e) => e instanceof SupabaseProblem && e.code === 'wrong');
+  await a.signIn(' ana@example.com ', 'pass word');
+  assert.equal(a.session.email, 'ana@example.com');
+  assert.ok(!JSON.stringify([...p.tab.m, ...p.kept.m]).includes('pass word'));
+  assert.equal(p.kept.m.size, 0);
+  await a.signIn('ana@example.com', 'x', true);
+  assert.equal(p.tab.m.size, 0); assert.equal(p.kept.m.size, 1);
+  await a.signOut();
+  assert.equal(a.session, null); assert.equal(p.kept.m.size, 0);
+});
+test('a sign-in is renewed once, and ends when it can’t be', async () => {
+  const p = project(), a = p.account();
+  await a.signIn('ana@example.com', 'x');
+  p.clock += 3600e3;
+  const n = p.calls.length, [x, y] = await Promise.all([a.token(), a.token()]);
+  assert.equal(x, y); assert.equal(p.calls.length, n + 1);
+  p.clock += 3600e3; p.ended = true;
+  await assert.rejects(a.token(), (e) => e.code === 'signedout');
+  assert.equal(a.session, null);
+});
+test('signing out in another tab signs out here too', async () => {
+  const p = project(), a = p.account(), b = p.account();
+  await a.signIn('ana@example.com', 'x', true);
+  await b.signOut();
+  assert.equal(a.session, null);
+});
+test('each person gets only their own rows, and their changes are saved', async () => {
+  const p = project([row(1), row(2, { owner: 'ben' }), row(3)]), t = await running(p);
+  assert.deepEqual(t.log().map((r) => r.book), ['B1', 'B3']);
+  t.act({ type: 'tableAdd', table: 'Log', values: { book: '"New"', pages: '7' } });
+  t.act({ type: 'tableSet', table: 'Log', index: '0', field: 'pages', value: '99' });
+  t.act({ type: 'tableRemove', table: 'Log', index: '1' });
+  assert.equal(t.online.unsaved, true);
+  await t.save();
+  assert.equal(t.online.unsaved, false);
+  assert.deepEqual(p.rows.filter((r) => r.owner === 'ana').map((r) => [r.book, r.pages]), [['B1', 99], ['New', 7]]);
+  assert.equal(p.rows.find((r) => r.owner === 'ben').pages, 2);
+  assert.match(t.online.view('Log').text, /^Saved /);
+});
+test('offline, a change stays on the screen and is sent later', async () => {
+  const p = project([row(1)]), t = await running(p);
+  p.down = true;
+  t.act({ type: 'tableAdd', table: 'Log', values: { book: '"New"' } }); await t.save();
+  assert.equal(t.online.state('Log').phase, 'unsaved'); assert.equal(t.log().length, 2); assert.ok(t.online.unsaved);
+  p.down = false;
+  await t.online.refresh('Log');
+  assert.deepEqual(p.rows.map((r) => r.book), ['B1', 'New']); assert.equal(t.log().length, 2); assert.ok(!t.online.unsaved);
+});
+test('a change Supabase refuses is undone, and the others are kept', async () => {
+  const p = project([row(1), row(3)]), t = await running(p);
+  p.refuse = (method, b) => JSON.stringify(b ?? '').includes('BAD');
+  t.act({ type: 'tableSet', table: 'Log', index: '0', field: 'book', value: '"BAD"' });
+  t.act({ type: 'tableAdd', table: 'Log', values: { book: '"BAD"' } });
+  t.act({ type: 'tableAdd', table: 'Log', values: { book: '"Good"' } });
+  await t.save();
+  assert.equal(t.online.state('Log').phase, 'undone');
+  assert.deepEqual(t.log().map((r) => r.book), ['B1', 'B3', 'Good']);
+  assert.match(t.online.problems()[0], /too long/);
+});
+test('Log failed runs when rows can’t be loaded', async () => {
+  const p = project(), a = p.account();
+  await a.signIn('ana@example.com', 'x');
+  const project1 = app(); project1.variables.push({ name: 'n', value: 0 });
+  project1.screens[0].events = [{ id: 'e1', conds: [{ type: 'onTableFailed', table: 'Log' }], actions: [{ type: 'addTo', var: 'n', value: '1' }] }];
+  p.down = true;
+  const online = new OnlineData({ signIn: true, account: () => a, now: () => p.clock });
+  const rt = new Runtime(online.prepare(project1), { hooks: { canChange: (t) => online.canChange(t) } });
+  rt.start(); online.begin(rt, project1); for (let i = 0; i < 12; i++) await flush();
+  assert.equal(rt.globals.get('n'), 1); assert.equal(online.state('Log').phase, 'none');
+  assert.equal(online.canChange('Log'), false); // nothing can be changed until the rows are here
+});
+test('someone else signing in in another tab: nothing is sent as them', async () => {
+  const p = project([row(1)]), t = await running(p);
+  await p.account().signIn('ben@example.com', 'x');
+  t.act({ type: 'tableAdd', table: 'Log', values: { book: '"Ana’s"' } }); await t.save();
+  assert.equal(p.rows.length, 1); assert.equal(t.signedOut, 1);
+});
+test('changed rules are reported to the maker', async () => {
+  const p = project([]); p.answer = answer({ locked: false });
+  const t = await running(p, { checkRules: true });
+  assert.match(t.online.problems().join(), /switched off/);
+});
+
+test('where people can sign in', () => {
+  const at = (href, origin) => { const u = new URL(href); return { location: { protocol: u.protocol, hostname: u.hostname, origin: origin ?? u.origin }, origin: origin ?? u.origin }; };
+  assert.equal(canSignIn(at('https://example.com/x.html')), true);
+  assert.equal(canSignIn(at('file:///x.html', 'null')), true);
+  assert.equal(canSignIn(at('https://tools.learningwaypoints.com/app-builder/play.html')), false);
+  assert.equal(canSignIn(at('https://example.com/', 'null')), false);
+});
+test('links never carry the project, and exports of the event text say only that there is one', async () => {
+  const p = app(), code = await encodeApp(p), back = await decodeApp(code);
+  assert.ok(!JSON.stringify(back).includes('abcdefghijklmnopqrst') && !JSON.stringify(back).includes('sb_publishable'));
+  assert.equal(p.variables[0].source.address, ADDRESS);
+  const text = eventText(p);
+  assert.match(text, /own rows, from Supabase/);
+  assert.ok(!text.includes('abcdefghijklmnopqrst') && !text.includes('sb_publishable'));
+  const read = readEventText(text), project1 = read.project || read;
+  assert.equal(project1.variables.find((v) => v.name === 'Log').source.kind, 'supabase');
+  keepSources(project1, p);
+  assert.equal(project1.variables.find((v) => v.name === 'Log').source.address, ADDRESS);
+});
+test('its rows can be changed by events; a sheet’s can’t', () => {
+  const p = app(), sheet = { ...book(), name: 'Sheet', source: { kind: 'google-sheet', id: 'x', columns: {} } };
+  p.variables.push(sheet, { ...book(), name: 'Mine' });
+  const scope = scopeFor(p, p.screens[0]), of = (list, type) => tablesFor(list[type], list[type].params.find((x) => x.type === 'table'), scope);
+  assert.deepEqual(of(ACTIONS, 'tableAdd'), ['Log', 'Mine']);
+  assert.deepEqual(of(CONDITIONS, 'onTableFailed'), ['Log']);
+  assert.deepEqual(of(CONDITIONS, 'onTableLoaded'), ['Log', 'Sheet']);
+  assert.deepEqual(of(ACTIONS, 'openForm'), ['Sheet']);
+  p.screens[0].events = [{ id: 'e', conds: [{ type: 'onTableFailed', table: 'Log' }], actions: [{ type: 'tableClear', table: 'Log' }] }];
+  p.variables = p.variables.slice(0, 1);
+  const read = readEventText(eventText(p));
+  assert.deepEqual((read.project || read).screens[0].events[0].conds, [{ type: 'onTableFailed', table: 'Log' }]);
+});
+test('the player leaves room for the line that says who is signed in', () => {
+  assert.equal(footOf(app()) - footOf(app(false)), 26);
+});

@@ -62,14 +62,14 @@ export const EXTENSIONS = {
     act: ['exportCsv', 'exportXlsx', 'exportBackup', 'importBackup', 'printTable'],
     globals: [],
   },
-  // A table's rows from a Google Sheet (core/online-source.js). Not offered to an AI (ai: false): only a person can share a
+  // A table's rows from a Google Sheet (core/online-source.js) or the maker's Supabase project (core/supabase.js). Not offered to an AI (ai: false): only a person can share a
   // sheet and connect it. An app that already has one says so in its prompt.
   online: {
     id: 'online',
     name: 'Online data',
-    summary: 'Show a table’s rows from a Google Sheet that anyone can open. For adults and older students.',
+    summary: 'Show a table’s rows from a Google Sheet that anyone can open, or keep each person’s own rows in your Supabase project. For adults and older students.',
     kinds: [],
-    cond: ['onTableLoaded'],
+    cond: ['onTableLoaded', 'onTableFailed'],
     act: ['refreshTable', 'openForm'],
     globals: [],
     ai: false,

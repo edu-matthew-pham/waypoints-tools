@@ -235,7 +235,12 @@ export const CONDITIONS = {
   onTableLoaded: {
     category: 'Tables', label: '{table} has loaded', text: '{table} loaded', was: ['{table} has loaded'], trigger: 'tableLoaded', table: 'table',
     params: [{ name: 'table', type: 'table', online: true }],
-    help: 'Runs each time the rows arrive from the Google Sheet. "Screen starts" runs before they do, so put anything that needs them here.',
+    help: 'Runs each time the rows arrive from the Google Sheet or Supabase. "Screen starts" runs before they do, so put anything that needs them here.',
+  },
+  onTableFailed: {
+    category: 'Tables', label: '{table} has failed', text: '{table} failed', trigger: 'tableFailed', table: 'table',
+    params: [{ name: 'table', type: 'table', own: true }],
+    help: 'Runs when rows in Supabase couldn\'t be loaded or saved. The app already says so beside the table, so this is for anything else you want to happen.',
   },
   forEach: {
     category: 'Lists', label: 'For each item in list {list}', text: 'For each item in {list}', loop: 'each',
@@ -742,12 +747,12 @@ export const ACTIONS = {
   refreshTable: {
     category: 'Tables', label: 'Refresh {table}', text: 'Refresh {table}',
     params: [{ name: 'table', type: 'table', online: true }],
-    help: 'Gets the rows from the Google Sheet again. When they arrive, "has loaded" runs. A search and a sort stay on.',
+    help: 'Gets the rows from the Google Sheet or Supabase again. When they arrive, "has loaded" runs. A search and a sort stay on.',
     run: (rt, ctx, p) => rt.refreshTable(p.table),
   },
   openForm: {
     category: 'Tables', label: 'Open the form for {table}', text: 'Open form for {table}', was: ['Open the form for {table}'],
-    params: [{ name: 'table', type: 'table', online: true }],
+    params: [{ name: 'table', type: 'table', sheet: true }],
     help: 'Opens the Google Form people send new rows in with, in a new browser tab.',
     run: (rt, ctx, p) => rt.openForm(p.table),
   },
@@ -832,12 +837,15 @@ function num(v) {
 export const CATALOG = { conditions: CONDITIONS, actions: ACTIONS };
 export const entryFor = (kind, type) => entryIn(CATALOG, kind, type);
 
-// The tables a block can use. The online blocks need one that reads a sheet; adding or changing rows needs one that doesn't.
+// The tables a block can use. The online blocks need one whose rows come from elsewhere (own: a person's own rows in Supabase); adding or
+// changing rows needs one that doesn't read a sheet.
 const CHANGES_ROWS = new Set(['tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableClear'].map((id) => ACTIONS[id]));
 export function tablesFor(entry, prm, scope) {
-  const online = scope.onlineTables || [];
+  const online = scope.onlineTables || [], sheets = scope.sheetTables || [];
+  if (prm.sheet) return sheets;
+  if (prm.own) return online.filter((t) => !sheets.includes(t));
   if (prm.online) return online;
-  return (scope.tables || []).filter((t) => !CHANGES_ROWS.has(entry) || !online.includes(t));
+  return (scope.tables || []).filter((t) => !CHANGES_ROWS.has(entry) || !sheets.includes(t));
 }
 
 // scope = { objects: [{name, kind, vars:[names]}], variables:[names], screens:[{id,name}] }

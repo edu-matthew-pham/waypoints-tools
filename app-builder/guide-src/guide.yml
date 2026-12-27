@@ -288,10 +288,13 @@ sections:
       - type: tableSort
         what: Puts the rows in order by one field, smallest first or biggest first.
       - type: onTableLoaded
-        what: Runs each time a table's rows arrive from its Google Sheet (Online data extension).
+        what: Runs each time a table's rows arrive from its Google Sheet or Supabase (Online data extension).
         watch: '"Screen starts" runs before the rows arrive, so put anything that needs them here.'
+      - type: onTableFailed
+        what: Runs when a table's rows couldn't be loaded from Supabase or saved there (Online data extension).
+        watch: The app already says so beside the table, so you may not need this one.
       - type: refreshTable
-        what: Gets a table's rows from its Google Sheet again (Online data extension).
+        what: Gets a table's rows from its Google Sheet or Supabase again (Online data extension).
       - type: openForm
         what: Opens the Google Form people send new rows in with (Online data extension).
         watch: Answers don't appear in the app until someone copies them into the shared sheet.

@@ -53,7 +53,7 @@ export async function startPlay(code, { soundBase } = {}) {
       compact ? h('a', { class: 'btn', href: playUrl.href, target: '_blank', rel: 'noopener', 'data-ab': 'play-open-app' }, 'Open app') : null,
       h('a', { class: compact ? 'btn play-copy' : 'btn primary', href: openCopy, target: '_blank', rel: 'noopener', 'data-ab': 'open-copy', title: 'Open your own copy to look inside or change it. The original stays as it is.' }, 'Open a copy in App Builder'), fullscreenStatus),
     area);
-  const player = new Player(host, { store: localStore('appbuilder.play.' + linkKey(code)), media: projectMedia(() => project, { soundBase }) });
+  const player = new Player(host, { store: localStore('appbuilder.play.' + linkKey(code)), media: projectMedia(() => project, { soundBase }), signIn: false });
   player.stage.fitTo(area, () => innerHeight - 100);
   const start = () => { player.start(project); player.focus(); };
   start();

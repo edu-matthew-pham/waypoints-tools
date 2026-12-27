@@ -27,7 +27,8 @@ export function footOf(project) {
   const screens = project.screens || [];
   const credits = (project.extensions || []).includes('instruments') || screens.some((s) => (s.objects || []).some((o) => o.kind === 'sound' && (o.instances || []).some((i) => i.player === false)));
   const keys = usesKeyboard(screens) || usesKeyboard(project.allScreens?.events || []);
-  return (credits ? LINE : 0) + (keys ? LINE : 0);
+  const account = (project.variables || []).some((v) => v?.table && v.source?.kind === 'supabase' && v.source.address); // who's signed in
+  return (credits ? LINE : 0) + (keys ? LINE : 0) + (account ? LINE : 0);
 }
 
 // { w, h, foot, full, tallest }: one size for the whole app, so the page under it doesn't jump when the screen changes. It never makes an app taller
