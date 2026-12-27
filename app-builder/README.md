@@ -955,6 +955,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.26.0 (27 Dec 2026):** on the event sheet, an event and the Elses after it read as one decision. A line down the side joins them (`src/core/else-chain.js`), with **If**, **Else if** or **Else** on it, level with that event's conditions. If shows only when there's an Else after it. **Add an Else** is greyed out, with the reason, where an Else could never run. Two or more conditions have a menu above them, **ALL of these** or **ANY of these**, with *and* or *or* to the left of each; before, only OR showed. One event can't mix the two. The ⋯ menu also has **Add an Else if below**, which asks for its condition straight away. Nothing changes in how events run, in event text or in saved files.
+
 **2.25.0 (27 Dec 2026):** a number cell nobody has filled in stays **blank**, as in a spreadsheet. It used to turn into 0, so an average came out too low.
 - **`max`, `min` and `average` leave blanks out.** A 0 someone typed still counts. **Show the steps** leaves them out too, when the list or table has some.
 - **Everywhere else a blank still works as 0:** `row.mm + 1`, `row.mm == 0`, `+=` and `sum`. A variable is never blank: a blank put in one is 0. `row.mm == ""` is true only of a blank.
