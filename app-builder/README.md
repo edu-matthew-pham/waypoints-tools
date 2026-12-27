@@ -955,6 +955,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.24.0 (27 Dec 2026):** on the event sheet, an event and the Elses after it read as one decision. A line down the side joins them (`src/core/else-chain.js`), with **If**, **Else if** or **Else** on it, level with that event's conditions. If shows only when there's an Else after it. **Add an Else** is greyed out, with the reason, where an Else could never run. Nothing changes in how they run, in event text or in saved files.
+
 **2.23.0 (27 Dec 2026):** on the event sheet, what a condition or action is about has a cell of its own, then what happens to it, as in Construct 3 and in Site Builder 0.66.0: `Total | Set text to …`, not `Set Total text to …`. A variable, list, table or function has its name there too, and a block that isn't about one thing has its section (`System | Every 2 seconds`). The cells go one above the other when the column is narrow. The words are in `src/core/block-cells.js`. Event text, saved files, the Add menu, the dialog and the lesson checks don't change.
 
 **2.22.0 (27 Dec 2026):** **Snaps to grid**, a behaviour that works with Draggable and Moves with keys, and says which column and row something is on. See *Behaviours* above. An object with both Draggable and Moves with keys can now be tapped, then moved with the keys. Pale coloured buttons have dark words from the start, and coloured buttons to choose from are readable.

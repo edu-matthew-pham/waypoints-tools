@@ -203,7 +203,6 @@ h4 { font-size: 13px; margin: 18px 0 6px; }
 .es-empty { color: var(--muted); }
 .ev { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin: 8px 0; transition: background .45s, border-color .45s; }
 .ev.ran { background: var(--ok); border-color: #6cc48a; transition: none; }
-.ev.else { border-left: 4px solid var(--else); }
 .ev.bad { border-color: var(--bad); }
 .ev-main { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(280px, 1.3fr) auto; gap: 14px; padding: 10px 12px; align-items: start; }
 .ro .ev-main { grid-template-columns: minmax(180px, 1fr) minmax(200px, 1.3fr); }
@@ -944,7 +943,6 @@ button.item.guided.act:hover { border-color: var(--do-line); }
 button.item.guided .val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
 .item.cond.trig:not(.guided) { background: var(--trig-soft); border-left: 3px solid var(--trig-line); border-radius: 6px; margin-left: 0; }
 .bolt { color: var(--trig); }
-.ev.else { box-shadow: inset 3px 0 var(--else); }
 .ev-children { margin: 0 10px 8px 22px; border-left: 2px solid #e4e8f0; }
 .ev-children .ev { border-bottom: 1px dashed var(--line); }
 .mini { border-style: dashed; border-color: #c3cad8; color: var(--accent); font-weight: 600; border-radius: 99px; }
@@ -1005,6 +1003,27 @@ button.item.guided .val { font-family: ui-monospace, SFMono-Regular, Menlo, Cons
 @container (max-width: 330px) {
   .es:not(.guided, .ro) .item.item.cells, .es:not(.guided, .ro) .item.item.cells.cond { grid-template-columns: minmax(0, 1fr) auto; }
   .es:not(.guided, .ro) .it-on { grid-column: 1 / -1; }
+}
+.pm-item small { display: block; font-size: 12px; font-weight: 400; max-width: 240px; white-space: normal; }
+/* If, Else if, Else: labels on a line that joins the events of one decision (core/else-chain.js), level with their conditions */
+.es .ev.chain { padding-left: 74px; border-bottom-color: transparent; }
+.es > .ev.chain { padding-left: 108px; }
+.es .ev.chain.last, .es .ev.chain.loose { border-bottom-color: var(--line); }
+.chain-line { position: absolute; left: 9px; top: 0; bottom: 0; width: 14px; border-left: 3px solid #a78bfa; pointer-events: none; }
+.es > .ev > .chain-line { left: 43px; }
+.ev.chain > .chain-line::after { content: ''; position: absolute; left: 0; top: 23px; width: 100%; border-top: 3px solid #a78bfa; }
+.ev.chain.first > .chain-line { top: 23px; } .ev.chain.first > .chain-line::after { top: 0; }
+.ev.chain.last > .chain-line { bottom: auto; height: 26px; }
+.chain-label { position: absolute; left: 22px; top: 13px; width: 54px; text-align: center; background: var(--else-soft); color: #5b21b6; font-weight: 700; font-size: 13px; line-height: 23px; border-radius: 6px; }
+.es > .ev > .chain-label { left: 56px; }
+.es-comment.chain { position: relative; margin-left: 24px; } .es-comment.chain > .chain-line { left: -18px; top: -6px; bottom: -6px; }
+.es > .es-comment.chain { margin-left: 58px; }
+@media (max-width: 900px) { /* no room beside the condition: the label goes above it */
+  .es .ev.chain { padding-left: 13px; padding-top: 26px; } .es > .ev.chain { padding-left: 47px; }
+  .chain-line { left: 4px; } .es > .ev > .chain-line { left: 38px; }
+  .chain-label { left: 16px; top: 5px; } .es > .ev > .chain-label { left: 50px; }
+  .ev.chain > .chain-line::after { top: 15px; } .ev.chain.first > .chain-line { top: 15px; } .ev.chain.last > .chain-line { height: 18px; }
+  .es-comment.chain { margin-left: 13px; } .es > .es-comment.chain { margin-left: 47px; } .es-comment.chain > .chain-line { left: -12px; }
 }
 /* + Add event: the sheet's last row */
 .es-addev { margin-top: 0; }
