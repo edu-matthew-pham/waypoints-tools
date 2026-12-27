@@ -13,7 +13,8 @@ import { componentById, componentCss } from './components.js';
 import { behaviourPath, behaviourScript } from './behaviour-script.js';
 import { appHtmlId, usesApp, keepsWords } from './behaviour-messages.js';
 import { blockedBehaviour } from './behaviour.js';
-import { onlyOneOpen } from './behaviours.js';
+import { chosenClasses, membersOf, onlyOneOpen } from './behaviours.js';
+import { oneChosenPath, oneChosenScript, usesOneChosen } from './one-chosen-script.js';
 import { analyzeCss, blockedCss, cssInHtml } from './custom-css.js';
 import { FULL_BUTTON, fullScreenPath, fullScreenScript, opensFull, usesFullScreen } from './full-screen-script.js';
 import { GROW, appBySlug, appPath, appSizeOf, boxClasses, fitClass, hasBox, keepsInView } from './apps.js';
@@ -222,6 +223,7 @@ export function pageHtml(page, project = { name: '', pages: [page] }, options = 
   }
   if (!options.preview && usesValues(page, project)) put(1, `<script src="${valuesPath(project)}"></script>`); // in the head and not deferred, so nothing hidden flashes up
   if (page.events?.length && !options.preview) put(1, `<script src="${behaviourPath(page)}" defer></script>`);
+  if (!options.preview && usesOneChosen(page)) put(1, `<script src="${oneChosenPath(project)}" defer></script>`); // after the events, which show their own buttons
   if (!options.preview && usesFullScreen(page, project)) put(1, `<script src="${fullScreenPath(project)}" defer></script>`);
   put(0, '</head>'); put(0, '<body>');
   if (isWritten(page)) for (const text of page.html.split('\n')) put(0, text); // exactly as typed
@@ -685,6 +687,28 @@ button.button[hidden] {
 // The app parts that get a box round them: straight on a built page, with a size or kept in view
 const boxed = (project) => new Set((project?.pages || []).flatMap((p) => (isWritten(p) ? [] : p.children.filter((n) => hasBox(n, project)))));
 
+// The buttons in a class with One chosen, drawn as choices
+const chosenSets = (project) => [...new Set((project?.pages || []).flatMap(chosenClasses))];
+const chosenCss = (name) => `/* One chosen: buttons with class ${name} are outlined, and the chosen one is filled in with a tick */
+button.${name} {
+  position: relative;
+  padding: 0.6rem 1.7rem;
+  border: 2px solid var(--button-background);
+  background: var(--background);
+  color: var(--text);
+}
+
+button.${name}.chosen {
+  background: var(--button-background);
+  color: var(--button-text);
+}
+
+button.${name}.chosen::before {
+  content: "✓";
+  position: absolute;
+  left: 0.5rem;
+}`;
+
 // Which sections a project uses, and how many things use each: Map(name -> count)
 export function cssInUse(project) {
   const nodes = everything(project), out = new Map();
@@ -693,6 +717,8 @@ export function cssInUse(project) {
     if (used.length) out.set(s.name, used.length);
     if (varied.length) out.set(s.variant.name, varied.length);
   }
+  const chosen = (project?.pages || []).flatMap((p) => (p.behaviours || []).filter((b) => b.id === 'oneChosen').flatMap((b) => membersOf(p, b))).length;
+  if (chosen) out.set('One chosen', chosen);
   for (const c of project?.components || []) {
     if (!componentCss(c)) continue;
     const used = nodes.filter((n) => n.props?.component === c.id).length;
@@ -725,6 +751,7 @@ export function siteCss(project, { preview = false, paused = false } = {}) {
     if (used.length) put(s.css, s.types);
     if (s.variant && used.some((n) => s.variant.when(n, project))) put(s.variant.css, s.types);
   }
+  for (const name of chosenSets(project)) put(chosenCss(name), ['actionButton']);
   // Each fitted app on the site has its own shape, after the App rules it takes over from
   for (const a of project.apps || []) {
     if (a.fit && nodes.some((n) => n.type === 'app' && n.props.app === a.slug)) put(fitCss(a), ['app']);
@@ -754,6 +781,7 @@ export function siteFiles(project) {
     { name: 'css/style.css', text: linesToText(siteCss(project)) },
     ...project.pages.filter(p => p.events?.length).map(p => ({ name: behaviourPath(p), text: behaviourScript(project,p) })),
     ...(project.pages.some((p) => usesValues(p, project)) ? [{ name: valuesPath(project), text: valuesScript(project) }] : []),
+    ...(project.pages.some(usesOneChosen) ? [{ name: oneChosenPath(project), text: oneChosenScript(project) }] : []),
     ...(project.pages.some((p) => usesFullScreen(p, project)) ? [{ name: fullScreenPath(project), text: fullScreenScript() }] : []),
     ...[...pictures].map((id) => ({ name: pictureFile(id), text: PICTURES[id].svg })),
   ];

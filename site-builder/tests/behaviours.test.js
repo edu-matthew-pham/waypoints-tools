@@ -1,7 +1,7 @@
 // Behaviours on a class (src/core/behaviours.js), starting with Only one open.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addBehaviour, behaviourOn, changeClass, joinSet, leaveSet, membersOf, removeBehaviour } from '../src/core/behaviours.js';
+import { addBehaviour, behaviourOn, changeClass, chooseAtStart, chosenAtStart, joinSet, leaveSet, membersOf, removeBehaviour } from '../src/core/behaviours.js';
 import { addAt, newProject, packed, readProject } from '../src/core/tree.js';
 import { copyPage } from '../src/core/pages.js';
 import { siteFiles } from '../src/core/generate.js';
@@ -81,7 +81,7 @@ test('as text it goes there and back, and reads the name on screen too', () => {
 test('a mistake in the line says what to write', () => {
   const wrong = (line, asks = ask(1) + ask(2)) => readSiteText(HEAD + line + '\n' + asks).errors[0];
   assert.match(wrong('- class questions: behaviour OnlyOneOpn').message, /Did you mean OnlyOneOpen/);
-  assert.match(wrong('- class questions: behaviour Draggable').message, /Site Builder has OnlyOneOpen/);
+  assert.match(wrong('- class questions: behaviour Draggable').message, /OnlyOneOpen, OneChosen/);
   assert.match(wrong('- class two words: behaviour OnlyOneOpen').message, /one class name/);
   assert.match(wrong('- class questions: behaviour OnlyOneOpen\n- class questions: behaviour OnlyOneOpen').message, /already has/);
   assert.match(readSiteText(HEAD + ask(1) + '- class questions: behaviour OnlyOneOpen').errors[0].message, /before its CSS and its parts/);
@@ -92,4 +92,40 @@ test('a set of one, and two that start open, are pointed out', () => {
   const notes = (text) => readSiteText(HEAD + '- class questions: behaviour OnlyOneOpen\n' + text).notes.map((n) => n.message);
   assert.match(notes(ask(1))[0], /at least two Show more/);
   assert.match(notes(ask(1, ', open') + ask(2, ', open'))[0], /start open/);
+});
+
+// ---- One chosen, for Action buttons
+const topics = () => { const project = newProject(), page = project.pages[0], box = addAt(page, 'container', null, 0);
+  const buttons = ['All', 'Sport', 'Art'].map((text, i) => { const b = addAt(page, 'actionButton', box.id, i); b.props.text = text; return b; });
+  const menu = addAt(page, 'actionButton', null, 1); menu.props.text = 'Show the menu'; return { project, page, buttons, menu }; };
+const file = (project, name) => siteFiles(project).find((f) => f.name === name)?.text;
+
+test('One chosen goes on the buttons beside the one picked, not every button on the page', () => {
+  const { project, page, buttons, menu } = topics();
+  assert.equal(file(project, 'js/one-chosen.js'), undefined);
+  assert.equal(addBehaviour(page, buttons[1], 'oneChosen').class, 'choices');
+  assert.deepEqual(membersOf(page, page.behaviours[0]), buttons);
+  assert.equal(behaviourOn(page, menu, 'oneChosen'), null);
+  assert.match(file(project, 'index.html'), /<script src="js\/one-chosen\.js" defer>/);
+  assert.match(file(project, 'js/one-chosen.js'), /bindOneChosen\(document, \["choices"\]\);/);
+  assert.match(file(project, 'css/style.css'), /button\.choices\.chosen \{/);
+});
+
+test('one button can start chosen, and taking the behaviour or the class off takes that off too', () => {
+  const { page, buttons } = topics(), b = addBehaviour(page, buttons[0], 'oneChosen');
+  chooseAtStart(page, b, buttons[0]); chooseAtStart(page, b, buttons[2]);
+  assert.deepEqual(chosenAtStart(page, b), [buttons[2]]);
+  leaveSet(buttons[2], b); assert.equal(buttons[2].props.classes, undefined);
+  chooseAtStart(page, b, buttons[1]); removeBehaviour(page, b);
+  assert.deepEqual(buttons[1].props.classes, ['choices']);
+});
+
+test('One chosen as text goes there and back, with its mistakes pointed out', () => {
+  const text = (line, first = 'choices chosen', second = 'choices') => `# Site Clubs\n# Page Home\n- title: Home\n- class ${line}: behaviour OneChosen\n- Action button, id all-button: All\n  @classes: ${first}\n- Action button, id art-button: Art\n  @classes: ${second}\n`;
+  const r = readSiteText(text('choices')); assert.deepEqual([r.errors, r.notes], [[], []]);
+  assert.match(siteText(r.project), /- class choices: behaviour OneChosen\n/);
+  assert.deepEqual(siteFiles(readProject(packed(r.project))), siteFiles(r.project));
+  assert.match(readSiteText(text('choices', 'choices chosen', 'choices chosen')).notes[0].message, /Only one Action button in class choices can start chosen/);
+  assert.match(readSiteText(text('chosen')).errors[0].message, /use another name for the set/);
+  assert.match(changeClass(r.project.pages[0], r.project.pages[0].behaviours[0], 'chosen'), /use another name/);
 });

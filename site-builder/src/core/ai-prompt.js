@@ -177,7 +177,8 @@ What goes where:
 - Straight on a page: ${listed([...onPage, ...(includeApp ? ['App'] : [])])}.
 - Card row holds only Cards. A Card holds only: ${inside('card').join(', ')}.
 - Show more is useful for hints and FAQs. It holds only: ${inside('details').join(', ')}. Its label is plain text and required.
-- For a long FAQ where opening one answer should close the others, put \`- class questions: behaviour OnlyOneOpen\` under # Page, after its title, and \`@classes: questions\` under each Show more. It's the only behaviour there is. Only one of them can start open.
+- For a long FAQ where opening one answer should close the others, put \`- class questions: behaviour OnlyOneOpen\` under # Page, after its title, and \`@classes: questions\` under each Show more. Only one of them can start open.
+- Where the button people press should stay marked, such as picking a topic or a filter, put \`- class choices: behaviour OneChosen\` under # Page, after its title, and \`@classes: choices\` under each Action button. It marks the button itself, with class chosen and a style, so events only say what a choice does. \`@classes: choices chosen\` starts with that one chosen. OnlyOneOpen and OneChosen are the only behaviours there are.
 - Row holds Columns or single parts, side by side. Use two or three. A Column, Container, Hero, Text section or Footer holds: ${inside('column').filter((l) => l !== 'App').join(', ')}.
 - Use a Text section for a topic with its own heading, and a Container only to keep things together. A Container in a Card can't hold a Row.
 - A Gallery holds only Images.

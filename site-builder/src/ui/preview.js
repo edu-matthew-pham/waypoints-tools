@@ -3,6 +3,8 @@
 // elements and the outline are the same tree, so walking both together says which is which without ids in the code.
 import { runPageBehaviour } from '../behaviour-runtime.js';
 import { bindFullScreen } from '../full-screen.js';
+import { bindOneChosen } from '../one-chosen.js';
+import { chosenClasses } from '../core/behaviours.js';
 import { h, onDoubleTap } from './dom.js';
 import { isWritten, linesToText, pageHtml, sentence, siteCss } from '../core/generate.js';
 import { valueWords } from '../core/site-values.js';
@@ -45,7 +47,7 @@ export function pickBehaviourTarget(fn) { targetPicker = fn; renderPreview(); }
 const outlinesOn = () => outlines && shows(state.set, 'outlines');
 
 const previewSrcdoc = (mode) => `<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webImgCsp(mode)}; style-src 'unsafe-inline'"><style></style><style></style><style></style></head><body></body></html>`;
-let frameWebMode = null, behaviourRun = null, fullScreen = null;
+let frameWebMode = null, behaviourRun = null, fullScreen = null, oneChosen = null;
 // Escape closes what's full screen first, and only then leaves Preview (app.js)
 export const closeFullScreen = () => Boolean(fullScreen?.close());
 // While something is full screen, only what's in it shows
@@ -197,6 +199,7 @@ export function renderPreview() {
   if (!using()) styles[2].textContent += Object.entries({ 'h1:empty, h2:empty, h3': 'heading', p: 'paragraph', li: 'list item', a: 'link', '.custom-html': 'custom HTML' }).map(([sel, what]) => `${sel}:empty { min-height: 1.6em; } :is(${sel}:empty)::before { content: "Empty ${what}"; opacity: .5; }`).join(' ');
   fullScreen?.dispose(); fullScreen = null;
   behaviourRun?.dispose(); behaviourRun = null;
+  oneChosen?.dispose(); oneChosen = null;
   doc.body.replaceChildren(...[...html.body.childNodes].map((n) => doc.importNode(n, true)));
   byElement = new Map(); byId = new Map();
   const match = (els, nodes) => nodes.forEach((n, i) => {
@@ -216,6 +219,7 @@ export function renderPreview() {
   } else if (page().events?.length) {
     behaviourRun = runPageBehaviour(doc, state.project, page(), result => { fit(); behaviourListeners.forEach((fn) => fn(result)); }, { host:window, ...appHost });
   }
+  if (using() && chosenClasses(page()).length) oneChosen = bindOneChosen(doc, chosenClasses(page())); // after the events, which show their own buttons
   const fullButtons = isWritten(page()) ? [] : [...doc.querySelectorAll('.can-fill > .full-screen-button')];
   if (!using()) for (const b of fullButtons) b.hidden = false;
   else if (fullButtons.length) fullScreen = bindFullScreen(doc, { ...appHost, changed: (open) => { scroller.style.overflow = open ? 'hidden' : ''; fit(); } });
@@ -245,7 +249,7 @@ export function renderPreview() {
   toggle.hidden = !!targetPicker || using() || !shows(state.set, 'outlines'); boxesToggle.hidden = !!targetPicker || using() || !shows(state.set, 'boxes'); widths.hidden = !running; if (sheet.style.width !== to) sheet.style.width = to; cover.classList.toggle('using', using()); cover.classList.remove('over-link');
   // Only pages containing disclosures need direct pointer and keyboard access to the sandbox.
   // Their native summary handles activation; the builder only refits its own overlays.
-  const native = using() && (!!doc.querySelector('details') || fullButtons.length > 0 || !!page().events?.length || state.view==='behaviour');
+  const native = using() && (!!doc.querySelector('details') || fullButtons.length > 0 || !!page().events?.length || !!oneChosen || state.view==='behaviour');
   cover.classList.toggle('native', native);
   frame.tabIndex = native ? 0 : -1;
   doc.onclick = native ? (e) => {
