@@ -107,9 +107,12 @@ h4 { font-size: 13px; margin: 18px 0 6px; }
 .stage[data-theme="contrast"] { --opt: #000; --opt-ink: #fff; --opt-line: #fff; --opt-on: #333000; --opt-mark: #ffeb3b; }
 .stage .w.w-button.option > button { background: var(--opt); color: var(--opt-ink); border: 2px solid var(--opt-line); box-shadow: none; }
 .stage .w.w-button.option.chosen > button { background: var(--opt-on); border-color: var(--opt-mark); }
-.w.w-button.option.chosen { outline: none; }
+.w.w-button.option.chosen:not(.tinted) { outline: none; }
 .w.option.chosen::after { background: var(--opt-mark); color: var(--opt); box-shadow: none; }
+.w.option.chosen:not(.wide)::after { top: -8px; right: -8px; } /* on the corner, clear of the words */
 .w.option.chosen.wide::after { top: 50%; right: 14px; margin-top: -10px; }
+.snap-lines { position: absolute; z-index: 15; pointer-events: none; border: solid rgba(53, 99, 233, .55); border-width: 0 1px 1px 0; background-image: linear-gradient(to right, rgba(53, 99, 233, .55) 1px, transparent 1px), linear-gradient(to bottom, rgba(53, 99, 233, .55) 1px, transparent 1px); }
+.snap-lines[hidden] { display: none; }
 .screen-arrows { position: sticky; bottom: 0; height: 0; z-index: 30; }
 .screen-arrows[hidden] { display: none; }
 @media (pointer: coarse) { .screen-arrows:not([hidden]) ~ .kb-hint { display: none; } }
@@ -905,7 +908,6 @@ button.item.guided.cond { background: var(--trig-soft); border-left: 3px solid v
 button.item.guided.act { background: var(--do-soft); border-left: 3px solid var(--do-line); }
 button.item.guided.cond:hover { border-color: var(--trig-line); }
 button.item.guided.act:hover { border-color: var(--do-line); }
-button.item.guided.act::before { content: '\2192'; color: var(--do-line); font-weight: 700; margin-right: 2px; }
 button.item.guided .val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
 .item.cond.trig:not(.guided) { background: var(--trig-soft); border-left: 3px solid var(--trig-line); border-radius: 6px; margin-left: 0; }
 .bolt { color: var(--trig); }
@@ -948,6 +950,29 @@ button.item.guided .val { font-family: ui-monospace, SFMono-Regular, Menlo, Cons
 .es:not(.guided) .item.act { background: var(--do-soft); border-left: 3px solid var(--do-line); border-radius: 6px; padding: 3px 8px; }
 .es:not(.guided) .item.cond { background: #f4f6fa; border-left: 3px solid #c3cad8; border-radius: 6px; padding: 3px 8px; }
 .es:not(.guided) .item.cond.trig { background: var(--trig-soft); border-left-color: var(--trig-line); }
+/* one condition or action: the name of what it's about in a darker cell, then what happens to it (core/block-cells.js),
+   the same look as Site Builder's events. The name's cell gets wider for a long name, up to half. One above the other
+   when the column is narrow */
+.ev-conds, .ev-acts { container-type: inline-size; min-width: 0; }
+.es .item.item.cells { display: grid; grid-template-columns: minmax(40%, auto) minmax(50%, 1fr); gap: 0; align-items: stretch; width: 100%; padding: 0; overflow: hidden; }
+.es .item.item.cells.cond { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.it-on, .it-do { min-width: 0; padding: 6px 9px; overflow-wrap: anywhere; }
+.it-on { font-weight: 700; background: #cfe0fb; }
+.cond > .it-on { background: #e3e8f1; }
+.cond.trig > .it-on, .guided.cond > .it-on { background: #ffe3ab; }
+.es .item .it-on .val { font: inherit; }
+.it-do .field-name { overflow-wrap: normal; }
+/* quick edit: boxes in both cells, and × in a third */
+.es:not(.guided, .ro) .item.item.cells { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; align-items: center; }
+.es:not(.guided, .ro) .item.item.cells.cond { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.es:not(.guided, .ro) :is(.it-on, .it-do) { display: flex; flex-wrap: wrap; align-items: center; align-self: stretch; gap: 4px 6px; }
+.it-on .pickwrap { display: flex; max-width: 100%; }
+.it-on select { min-width: 0; max-width: 100%; }
+@container (max-width: 200px) { .es .item.item.cells, .es .item.item.cells.cond { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 330px) {
+  .es:not(.guided, .ro) .item.item.cells, .es:not(.guided, .ro) .item.item.cells.cond { grid-template-columns: minmax(0, 1fr) auto; }
+  .es:not(.guided, .ro) .it-on { grid-column: 1 / -1; }
+}
 /* + Add event: the sheet's last row */
 .es-addev { margin-top: 0; }
 .es > .es-addev { display: block; width: 100%; border: 0; border-radius: 0; text-align: left; padding: 10px 12px 10px 46px; background: #fff; color: var(--accent); font-weight: 600; }
@@ -1112,7 +1137,8 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 @media (max-width: 700px) { .top .ab-saved[data-kind="ok"] { display: none; } }
 /* why didn't it run? (runtime.js onCondFalse, onUnheard): a condition that was false just now, and a short note */
 .es .item.cond.false { outline: 2px solid var(--bad); outline-offset: 1px; background: var(--bad-soft); transition: none; }
-.es .item.cond.false::after { content: " \2717 false"; color: var(--bad); font-weight: 700; font-size: 12px; margin-left: 4px; }
+.es .item.cond.false > .it-on, .es .item.cond.false > .it-do { background: transparent; }
+.es .item.cond.false > .it-do::after { content: " \2717 false"; color: var(--bad); font-weight: 700; font-size: 12px; margin-left: 4px; }
 .ab-runnote { background: #fff7e0; color: #6b4a00; border: 1px solid #f1d58a; border-radius: 8px; padding: 6px 10px; margin: 10px 0 4px; font-size: 13px; }
 
 /* narrow windows: the top bar keeps to one line and what doesn't fit goes into ⋯ More (ui/top-overflow.js) */

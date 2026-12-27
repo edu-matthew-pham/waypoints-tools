@@ -4,7 +4,7 @@
 // sound, video, drawing and photos, dialogs and toasts, exports and backups, MIDI and the trained model.
 // No DOM in here: it runs headless, so it can be tested in Node, used to check student projects, and drive the stage.
 
-import { EventRuntime, NOT_SYSTEM, checkPosition } from '../../../event-core/runtime.js';
+import { EventRuntime, NOT_SYSTEM, checkPosition, normaliseKey } from '../../../event-core/runtime.js';
 import { triggerIn } from '../../../event-core/events.js';
 import { ExprError, isRecord, fmt, compare } from '../../../event-core/expr.js';
 import { meant } from '../../../event-core/names.js';
@@ -17,6 +17,8 @@ import { BEHAVIOURS, behaviourOf, startValues } from './behaviours.js';
 import { playSize } from '../../../shared/app-size.js';
 import { sizeOf } from './project.js';
 import { isOnline, isConnected, readFormLink } from './online-source.js';
+
+const HELD = 350; // milliseconds a key is held before Snaps to grid goes on to the next square
 
 export const triggerOf = (ev) => triggerIn(CATALOG, ev);
 
@@ -205,7 +207,10 @@ export class Runtime extends EventRuntime {
   // A copy keeps a behaviour's values with its other properties, under the behaviour's name ('CountsDown.secondsRemaining').
   // One that hasn't been changed yet has the value it starts with.
   ruleOf(inst, id) { return behaviourOf(this.objects.get(inst.object)?.def, id); }
-  behaviourValue(inst, id, value) { return inst.props[`${BEHAVIOURS[id].name}.${value}`] ?? startValues(this.ruleOf(inst, id) || { id })[value]; }
+  behaviourValue(inst, id, value) {
+    if (id === 'snapsToGrid' && value !== 'enabled') return this.#squareOf(inst)?.[value] ?? -1; // from where it is now
+    return inst.props[`${BEHAVIOURS[id].name}.${value}`] ?? startValues(this.ruleOf(inst, id) || { id })[value];
+  }
   // its settings, if it has the behaviour and it's switched on
   working(inst, id) { const b = this.ruleOf(inst, id); return b && this.behaviourValue(inst, id, 'enabled') ? b : null; }
   // every copy on the screen that has it
@@ -214,6 +219,7 @@ export class Runtime extends EventRuntime {
     if (!this.ruleOf(inst, id)) throw new ExprError(`${inst.object} doesn't have the ${BEHAVIOURS[id].name} behaviour. Add it in the Design tab.`);
     this.setProp(inst, `${BEHAVIOURS[id].name}.enabled`, on);
     if (id === 'staysInside') this.#keepInside(inst);
+    if (id === 'snapsToGrid') this.#snap(inst);
   }
   // a copy as its screen opens
   #begin(props, b, od, d) {
@@ -230,6 +236,7 @@ export class Runtime extends EventRuntime {
       const count = this.ruleOf(inst, 'countsDown');
       if (count?.show) inst.props.text = String(count.from);
       this.#keepInside(inst);
+      this.#snap(inst);
     }
   }
   setProp(inst, name, value) {
@@ -288,15 +295,34 @@ export class Runtime extends EventRuntime {
     if (!rules.length) return null;
     return { across: rules.some((b) => b.directions !== 'upDown'), upDown: rules.some((b) => b.directions !== 'across'), keys: rules.every((b) => b.keys === rules[0].keys) ? rules[0].keys : 'both' };
   }
+  // which way these keys send it: { dx, dy }, each -1, 0 or 1
+  #way({ keys, directions }, down) {
+    const held = (arrow, letter) => Number((keys !== 'wasd' && down.has(arrow)) || (keys !== 'arrows' && down.has(letter)));
+    return { dx: directions === 'upDown' ? 0 : held('ArrowRight', 'D') - held('ArrowLeft', 'A'), dy: directions === 'across' ? 0 : held('ArrowDown', 'S') - held('ArrowUp', 'W') };
+  }
+  // With Snaps to grid, a press moves it one square straight away, so an event for that key finds it there
+  key(name, down) {
+    const k = normaliseKey(name);
+    if (down && !this.keysDown.has(k)) {
+      for (const inst of this.movers()) {
+        const way = this.#way(this.working(inst, 'movesWithKeys'), new Set([k]));
+        if ((way.dx || way.dy) && this.dragging?.id !== inst.id && this.working(inst, 'snapsToGrid')) { this.#stepOne(inst, way); inst.wait = HELD; }
+      }
+    }
+    super.key(name, down);
+  }
   #moveWithKeys(ms) {
     if (!this.keysDown.size) return;
     for (const inst of this.movers()) {
       if (this.dragging?.id === inst.id) continue;
-      const { keys, directions, speed } = this.working(inst, 'movesWithKeys');
-      const held = (arrow, letter) => Number((keys !== 'wasd' && this.keysDown.has(arrow)) || (keys !== 'arrows' && this.keysDown.has(letter)));
-      const dx = directions === 'upDown' ? 0 : held('ArrowRight', 'D') - held('ArrowLeft', 'A');
-      const dy = directions === 'across' ? 0 : held('ArrowDown', 'S') - held('ArrowUp', 'W');
+      const rule = this.working(inst, 'movesWithKeys'), { speed } = rule, { dx, dy } = this.#way(rule, this.keysDown);
       if (!dx && !dy) continue;
+      const grid = this.working(inst, 'snapsToGrid');
+      if (grid) { // held down: on to the next square, at about its speed
+        inst.wait = (inst.wait ?? HELD) - ms;
+        for (let n = 0; inst.wait <= 0 && n < 20; n++) { this.#stepOne(inst, { dx, dy }); inst.wait += Math.max(80, (1000 * (dx ? grid.width : grid.height)) / speed); }
+        continue;
+      }
       const far = (speed * ms) / 1000 / Math.hypot(dx, dy), { x, y } = inst.props;
       // whole pixels are what's kept, so what's left over goes into the next step, unless something else moved it
       const from = (at, now) => (inst.exact && Math.round(inst.exact[at]) === now ? inst.exact[at] : now);
@@ -308,16 +334,43 @@ export class Runtime extends EventRuntime {
 
   // Stays inside: the edges of the screen or of the first copy of the object it names. One that's too big keeps its top left corner in.
   #keepInside(inst) {
-    const rule = this.working(inst, 'staysInside');
-    if (!rule) return;
-    const parent = this.byId.get(inst.props.parent), box = rule.within && this.instancesOf(rule.within).find((i) => i !== inst);
-    if (parent && (parent.props.layout || (parent.kind === 'tabs' ? 'free' : 'column')) !== 'free') return; // its row or column places it
-    const room = box ? { ...(box === parent ? { x: 0, y: 0 } : this.placeOf(box)), w: box.props.w, h: box.props.h } : { x: 0, y: 0, ...this.size };
-    const from = parent && box !== parent ? this.placeOf(parent) : { x: 0, y: 0 };
+    const rule = this.working(inst, 'staysInside'), room = rule && this.#roomOf(inst, rule.within);
+    if (!room) return;
     for (const [at, length] of [['x', 'w'], ['y', 'h']]) {
-      const least = room[at] - from[at], most = Math.max(least, least + room[length] - inst.props[length]);
+      const least = room[at], most = Math.max(least, least + room[length] - inst.props[length]);
       super.setProp(inst, at, Math.max(least, Math.min(most, inst.props[at])));
     }
+  }
+  // The screen, or the first copy of the object a setting names, as { x, y, w, h } in the numbers this copy's own x and y use.
+  // null in a row or column, which places it.
+  #roomOf(inst, within) {
+    const parent = this.byId.get(inst.props.parent), box = within && this.instancesOf(within).find((i) => i !== inst);
+    if (parent && (parent.props.layout || (parent.kind === 'tabs' ? 'free' : 'column')) !== 'free') return null;
+    const room = box ? { ...(box === parent ? { x: 0, y: 0 } : this.placeOf(box)), w: box.props.w, h: box.props.h } : { x: 0, y: 0, ...this.size };
+    const from = parent && box !== parent ? this.placeOf(parent) : { x: 0, y: 0 };
+    return { x: room.x - from.x, y: room.y - from.y, w: room.w, h: room.h };
+  }
+
+  // Snaps to grid: the square it's on, as { column, row, x, y } with where it sits in that square, or null when its middle is off the grid.
+  // Only whole squares count. One smaller than a square sits in the middle of it.
+  #squareOf(inst) {
+    const rule = this.ruleOf(inst, 'snapsToGrid'), room = rule && this.#roomOf(inst, rule.within);
+    if (!room) return null;
+    const along = (at, length, size) => {
+      const own = inst.props[length], from = room[at] + Math.max(0, (size - own) / 2), middle = inst.props[at] + own / 2 - room[at];
+      if (middle < 0 || middle > room[length]) return null;
+      const last = Math.max(0, Math.min(Math.floor(room[length] / size) - 1, Math.floor((room[length] - own) / size)));
+      const n = Math.max(0, Math.min(last, Math.round((inst.props[at] - from) / size)));
+      return { n, at: from + n * size };
+    };
+    const x = along('x', 'w', rule.width), y = along('y', 'h', rule.height);
+    return x && y && { column: x.n, row: y.n, x: x.at, y: y.at };
+  }
+  #snap(inst) { const to = this.working(inst, 'snapsToGrid') && this.#squareOf(inst); if (to) this.#place(inst, to); }
+  #stepOne(inst, { dx, dy }) {
+    const { width, height } = this.working(inst, 'snapsToGrid'), from = this.#squareOf(inst) || inst.props;
+    this.#place(inst, { x: from.x + dx * width, y: from.y + dy * height });
+    this.#snap(inst);
   }
   // the screen as it's played, in the app's own pixels
   get size() { const { w, h } = playSize(this.project, this.screen, sizeOf(this.project, this.screen)); return { w, h }; }
@@ -392,6 +445,7 @@ export class Runtime extends EventRuntime {
         const was = inst.on;
         inst.on = null;
         if (met) this.#land(inst, met, rule, rect || { ...this.placeOf(met), w: met.props.w, h: met.props.h }, inner, was);
+        this.#snap(inst);
       }
       this.changed();
     }
@@ -429,7 +483,7 @@ export class Runtime extends EventRuntime {
       rect = { x: 0, y: 0, w: rect.w, h: rect.h, from: inner || rect };
       this.#place(inst, { x: inst.props.x - rect.from.x, y: inst.props.y - rect.from.y });
     }
-    if (!rule.lineUp) return;
+    if (!rule.lineUp || this.working(inst, 'snapsToGrid')) return; // the grid says where
     // rows of places the size of this copy, filled from the first free one
     const GAP = 8, { w, h } = inst.props, taken = new Set(this.allInstances.filter((i) => i !== inst && i.on?.id === met.id).map((i) => i.on.slot));
     let slot = was?.id === met.id ? was.slot : 0;

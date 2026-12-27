@@ -26,7 +26,7 @@ import { positionChecks, clearPositionChecks } from '../core/count-from-0.js';
 import { COMPONENTS } from '../core/components.js';
 import { canUse } from '../edu/features.js';
 import { h } from './dom.js';
-import { blockLabel } from './web-page-settings.js';
+import { blockCells } from '../core/block-cells.js';
 import { modal, openChooser, openItemDialog } from './sheet-dialogs.js';
 import { openMenu } from './menu.js';
 import { alwaysHint, nestHint } from '../core/sheet-hints.js';
@@ -316,6 +316,7 @@ export class EventSheet extends HTMLElement {
   }
 
   // ---------- items (one condition or action) ----------
+  // Two cells, as Construct does (core/block-cells.js): the name of what it's about, then what happens to it.
   _item(kind, ev, list, item, idx) {
     const entry = entryFor(kind, item.type);
     const guided = this.guided;
@@ -324,17 +325,24 @@ export class EventSheet extends HTMLElement {
       el.classList.add('bad');
       el.append(h('span', {}, `Unknown ${kind === 'cond' ? 'condition' : 'action'}: ${item.type}`));
     } else {
+      el.classList.add('cells');
+      const [name, words] = blockCells(item.type, entry);
+      const fill = (cell, label) => {
+        for (const part of label.split(/(\{\w+\})/)) {
+          const m = part.match(/^\{(\w+)\}$/);
+          if (!m) { if (part) cell.append(h('span', { class: 'lbl' }, part)); continue; }
+          const prm = entry.params.find((p) => p.name === m[1]);
+          cell.append(prm ? this._control(prm, item, entry) : h('span', {}, part));
+        }
+        return cell;
+      };
+      const doCell = h('span', { class: 'it-do' });
       if (kind === 'cond' && this.edit && this._canNot(entry, item)) {
-        el.append(h('button', { class: 'es-not', type: 'button', 'data-ab': 'param:not', 'aria-pressed': String(!!item.not), title: 'Run when this is not true',
-          onclick: () => { if (item.not) delete item.not; else item.not = true; this._changed(); } }, 'not'));
-      } else if (kind === 'cond' && item.not) el.append(h('span', { class: 'es-not on' }, 'not'));
-      if (entry.trigger) el.append(h('span', { class: 'bolt', title: 'Trigger: runs the moment this happens' }, '⚡'));
-      for (const part of blockLabel(entry).split(/(\{\w+\})/)) {
-        const m = part.match(/^\{(\w+)\}$/);
-        if (!m) { if (part) el.append(h('span', { class: 'lbl' }, part)); continue; }
-        const prm = entry.params.find((p) => p.name === m[1]);
-        el.append(prm ? this._control(prm, item, entry) : h('span', {}, part));
-      }
+        doCell.append(h('button', { class: 'es-not', type: 'button', 'data-ab': 'param:not', 'aria-pressed': String(!!item.not), title: 'Run when this is not true',
+          onclick: () => { if (item.not) delete item.not; else item.not = true; this._changed(); } }, 'not'), ' ');
+      } else if (kind === 'cond' && item.not) doCell.append(h('span', { class: 'es-not on' }, 'not'), ' ');
+      if (entry.trigger) doCell.append(h('span', { class: 'bolt', title: 'Trigger: runs the moment this happens' }, '⚡'), ' ');
+      el.append(fill(h('span', { class: 'it-on' }), name), ' ', fill(doCell, words));
     }
     if (guided && entry) {
       el.title = 'Click to change';
