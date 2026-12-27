@@ -37,12 +37,12 @@ export default {
         object('Reading', 'embed', 24, 56, 790, 640, '', { page: 'reading', sends: 'result, correct, attempts', listens: 'question, retry' }),
         object('Feedback', 'text', 836, 78, 340, 60, 'Select evidence, then check your answer.'),
         object('Attempts', 'text', 836, 154, 340, 42, 'Attempts: 0'),
-        object('Retry', 'button', 836, 220, 300, 48, 'Try another answer'),
+        object('RetryButton', 'button', 836, 220, 300, 48, 'Try another answer'),
         object('Note', 'text', 836, 292, 340, 110, 'The quiz sends only a result and attempt count. The passage and selected sentence stay inside the widget.'),
       ], events: [
         event('result', { type: 'onEmbedSends', target: 'Reading', message: 'result' }, [{ type: 'setText', target: 'Feedback', value: 'Reading.result' }]),
         event('attempts', { type: 'onEmbedSends', target: 'Reading', message: 'attempts' }, [{ type: 'setText', target: 'Attempts', value: '"Attempts: {Reading.attempts}"' }]),
-        event('retry', { type: 'onClicked', target: 'Retry' }, [{ type: 'sendToEmbed', target: 'Reading', message: 'retry', value: 'true' }, { type: 'setText', target: 'Feedback', value: '"Select evidence, then check your answer."' }]),
+        event('retry', { type: 'onClicked', target: 'RetryButton' }, [{ type: 'sendToEmbed', target: 'Reading', message: 'retry', value: 'true' }, { type: 'setText', target: 'Feedback', value: '"Select evidence, then check your answer."' }]),
       ] }],
     };
   },

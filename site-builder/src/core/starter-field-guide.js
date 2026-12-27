@@ -71,32 +71,32 @@ export default {
     @classes: place creek chosen
     - Heading 2: Creek
     - Paragraph: Slow, shallow water with reeds along the edge.
-    - Action button, id show-creek: Show the creek
+    - Action button, id show-creek-button: Show the creek
   - Column
     @classes: place gully
     - Heading 2: Fern gully
     - Paragraph: Deep shade and damp ground. Look down as well as up.
-    - Action button, id show-gully: Show the gully
+    - Action button, id show-gully-button: Show the gully
   - Column
     @classes: place lookout
     - Heading 2: Lookout
     - Paragraph: Open and windy, with thin soil and plenty of sun.
-    - Action button, id show-lookout: Show the lookout
-  - Action button, id show-all: Show every find
+    - Action button, id show-lookout-button: Show the lookout
+  - Action button, id show-all-button: Show every find
   - Column
     @classes: guide
     - App field-guide: Field guide
 
-## show-creek clicked
+## show-creek-button clicked
 - Send to field-guide: param place = "Creek"
 
-## show-gully clicked
+## show-gully-button clicked
 - Send to field-guide: param place = "Fern gully"
 
-## show-lookout clicked
+## show-lookout-button clicked
 - Send to field-guide: param place = "Lookout"
 
-## show-all clicked
+## show-all-button clicked
 - Send to field-guide: param place = "all"
 
 ## field-guide sends param spot

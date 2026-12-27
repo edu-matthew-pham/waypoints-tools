@@ -12,15 +12,15 @@ export default {
   make(){return {version:2,name:'Materials Estimator',device:'wide',features:{level:4},variables:[],pages:[{name:'sheet',data:''}],screens:[{id:'main',name:'Estimate',objects:[
     object('Title','text',24,12,1140,34,'Materials estimator'),
     object('Sheet','embed',24,56,790,570,'',{page:'sheet',sends:'total, total_valid, total_display, errors',listens:'set_glue, reset'}),
-    object('Total','text',836,78,340,56,'Total: 16'),
+    object('TotalText','text',836,78,340,56,'Total: 16'),
     object('Errors','text',836,140,340,40,'Formula errors: 0'),
-    object('SetGlue','button',836,198,300,48,'Set glue quantity to 6'),
-    object('Reset','button',836,258,300,48,'Reset sheet'),
+    object('SetGlueButton','button',836,198,300,48,'Set glue quantity to 6'),
+    object('ResetButton','button',836,258,300,48,'Reset sheet'),
     object('Note','text',836,332,340,100,'Prices are fictional. Change values or formulas in the grid and see the app receive the calculated total.'),
   ],events:[
-    event('total',{type:'onEmbedSends',target:'Sheet',message:'total_display'},[{type:'setText',target:'Total',value:'"Total: {Sheet.total_display}"'}]),
+    event('total',{type:'onEmbedSends',target:'Sheet',message:'total_display'},[{type:'setText',target:'TotalText',value:'"Total: {Sheet.total_display}"'}]),
     event('errors',{type:'onEmbedSends',target:'Sheet',message:'errors'},[{type:'setText',target:'Errors',value:'"Formula errors: {Sheet.errors}"'}]),
-    event('setglue',{type:'onClicked',target:'SetGlue'},[{type:'sendToEmbed',target:'Sheet',message:'set_glue',value:'6'}]),
-    event('reset',{type:'onClicked',target:'Reset'},[{type:'sendToEmbed',target:'Sheet',message:'reset',value:'true'}]),
+    event('setglue',{type:'onClicked',target:'SetGlueButton'},[{type:'sendToEmbed',target:'Sheet',message:'set_glue',value:'6'}]),
+    event('reset',{type:'onClicked',target:'ResetButton'},[{type:'sendToEmbed',target:'Sheet',message:'reset',value:'true'}]),
   ]}]};}
 };

@@ -27,6 +27,7 @@ import { COMPONENTS } from '../core/components.js';
 import { canUse } from '../edu/features.js';
 import { h } from './dom.js';
 import { blockCells } from '../core/block-cells.js';
+import { elseChain, noElse } from '../core/else-chain.js';
 import { modal, openChooser, openItemDialog } from './sheet-dialogs.js';
 import { openMenu } from './menu.js';
 import { targetIcon } from './target-icon.js';
@@ -166,7 +167,7 @@ export class EventSheet extends HTMLElement {
 
   _commentRow(list, i, row) {
     const editable = this.edit || this.guided;
-    return h('div', { class: 'es-comment', 'data-ab': 'comment', 'data-id': row.id },
+    const el = h('div', { class: 'es-comment', 'data-ab': 'comment', 'data-id': row.id },
       h('span', {}, row.comment),
       editable ? h('div', { class: 'ev-tools' },
         h('button', { class: 'mini', type: 'button', onclick: () => this._editComment(row) }, 'Edit'),
@@ -177,6 +178,8 @@ export class EventSheet extends HTMLElement {
         h('button', { class: 'icon danger', type: 'button', 'aria-label': 'Delete comment',
           onclick: () => { list.splice(i, 1); this._changed(); } }, '×'),
       ) : null);
+    this._chain(el, list, i);
+    return el;
   }
 
   _outlineRows(issues) {
@@ -244,10 +247,14 @@ export class EventSheet extends HTMLElement {
     const showAdd = this.edit || this.guided;
 
     const conds = h('div', { class: 'ev-conds' });
-    if (ev.else) conds.append(h('div', { class: 'badge' }, 'Else'));
     ev.conds.forEach((c, ci) => {
-      if (ev.or && ci > 0) conds.append(h('div', { class: 'es-or' }, ci === 1 && CONDITIONS[ev.conds[0].type]?.loop ? 'where' : 'or'));
-      conds.append(this._item('cond', ev, ev.conds, c, ci));
+      const swap = this._canSwap(ev), own = CONDITIONS[ev.conds[0].type]?.loop ? 1 : 0; // own: where the conditions that are joined start
+      if (swap && ci === own) conds.append(this._allOrAny(ev, own));
+      const word = ci === 0 || CONDITIONS[c.type]?.once ? '' : ci > own ? (ev.or ? 'or' : 'and') : swap ? '' : 'where';
+      if (word) conds.append(h('span', { class: 'es-word' }, word));
+      const item = this._item('cond', ev, ev.conds, c, ci);
+      if (word || (swap && ci >= own)) item.classList.add('joined');
+      conds.append(item);
     });
     if (showAdd) conds.append(this._addBtn('cond', ev, depth));
     else if (!ev.conds.length && !ev.else) conds.append(h('span', { class: 'muted' }, '(always)'));
@@ -275,9 +282,42 @@ export class EventSheet extends HTMLElement {
     if (showAdd) for (const tip of [alwaysHint(ev, depth, this._where, this._scope.screens), nestHint(list, i, depth)]) {
       if (tip) row.append(h('div', { class: 'ev-tip', 'data-ab': 'hint' }, h('span', { 'aria-hidden': 'true' }, '💡 '), tip));
     }
+    this._chain(row, list, i);
     if (ev.children.length) row.append(h('div', { class: 'ev-children' }, ...this._rows(ev.children, depth + 1, issues)));
     return row;
   }
+
+  // An event and its Elses read as one decision: a line down the side, and If, Else if or Else on it, level with that
+  // event's first condition. If shows only when there's an Else after it. An Else with nothing to follow has no line.
+  _chain(row, list, i) {
+    const ev = list[i], chain = elseChain(list, i, this._outline);
+    if (!chain.length && !ev.else) return;
+    if (chain.length) {
+      row.classList.add('chain');
+      if (i === chain[0]) row.classList.add('first');
+      if (i === chain[chain.length - 1]) row.classList.add('last');
+      row.prepend(h('span', { class: 'chain-line', 'aria-hidden': 'true' }));
+    } else row.classList.add('chain', 'loose');
+    if (ev.comment != null) return;
+    const checks = ev.conds.some((c) => canBeNot(CONDITIONS[c.type]));
+    row.prepend(h('span', { class: 'chain-label', 'data-ab': 'chain-label' }, !ev.else ? 'If' : checks ? 'Else if' : 'Else'));
+  }
+
+  // An event's conditions are joined all one way, so one menu above them says which: ALL of these, or ANY of these. The
+  // word and / or is beside each condition, not in the gap, where it would look as if the two could be mixed. A loop's own
+  // conditions come after where, as in event text. There's no menu where or can't go, such as after a trigger.
+  _allOrAny(ev, own) {
+    const words = { all: 'ALL of these', any: 'ANY of these' }, now = ev.or ? 'any' : 'all';
+    const where = own ? h('span', { class: 'lbl' }, 'where ') : null;
+    if (!this.edit && !this.guided) return h('div', { class: 'es-all' }, where, h('strong', {}, words[now]));
+    const sel = h('select', { class: 'ctl', 'data-ab': 'all-or-any', 'aria-label': 'How many of these conditions have to be true' },
+      Object.entries(words).map(([v, label]) => h('option', { value: v, selected: v === now }, label)));
+    sel.addEventListener('click', (e) => e.stopPropagation()); // selecting the event would redraw it and shut the menu
+    sel.addEventListener('change', () => { this._swapAndOr(ev); this.querySelector(`.ev[data-id="${CSS.escape(ev.id)}"] [data-ab="all-or-any"]`)?.focus(); });
+    return h('div', { class: 'es-all' }, where, sel);
+  }
+  _canSwap(ev) { return ev.or || ((ev.conds || []).length >= (CONDITIONS[ev.conds?.[0]?.type]?.loop ? 3 : 2) && !(ev.conds || []).some((c, ci) => CONDITIONS[c.type]?.trigger || (ci > 0 && CONDITIONS[c.type]?.loop) || CONDITIONS[c.type]?.once)); }
+  _swapAndOr(ev) { if (ev.or) delete ev.or; else ev.or = true; this._changed(); }
 
   _moveBy(list, i, d) {
     const j = i + d;
@@ -286,6 +326,8 @@ export class EventSheet extends HTMLElement {
     this._changed();
   }
   _addSub(ev) { const sub = newEvent(); ev.children.push(sub); this._sel = sub.id; this._changed(); }
+  // an Else, then its condition straight away. Without one it stays a plain Else
+  _addElseIf(list, i) { this._addElse(list, i); const el = list[i + 1]; this._add('cond', el, this._depthOf(el)); }
   _addElse(list, i) { const el = newEvent({ else: true }); list.splice(i + 1, 0, el); this._sel = el.id; this._changed(); }
 
   // quick-edit toolbar
@@ -294,7 +336,7 @@ export class EventSheet extends HTMLElement {
       h('button', { class: 'icon', type: 'button', title: 'Move up', disabled: i === 0, onclick: () => this._moveBy(list, i, -1) }, '↑'),
       h('button', { class: 'icon', type: 'button', title: 'Move down', disabled: i === list.length - 1, onclick: () => this._moveBy(list, i, 1) }, '↓'),
       this._ui('sub') ? h('button', { class: 'icon', type: 'button', title: 'Add a sub-event inside this event', onclick: () => this._addSub(ev) }, '↳') : null,
-      this._ui('else') ? h('button', { class: 'icon', type: 'button', title: 'Add an Else event below', onclick: () => this._addElse(list, i) }, 'Else') : null,
+      this._ui('else') ? h('button', { class: 'icon', type: 'button', title: noElse(list, i) || 'Add an Else event below', disabled: !!noElse(list, i), onclick: () => this._addElse(list, i) }, 'Else') : null,
       h('button', { class: 'icon danger', type: 'button', title: 'Delete this event', onclick: () => { list.splice(i, 1); this._changed(); } }, '×'),
     );
   }
@@ -302,15 +344,16 @@ export class EventSheet extends HTMLElement {
   // guided "..." menu, opened from the button
   _eventMenu(btn, list, i, ev, at) {
     const r = btn?.getBoundingClientRect();
-    const canOr = ev.or || ((ev.conds || []).length >= (CONDITIONS[ev.conds?.[0]?.type]?.loop ? 3 : 2) && !(ev.conds || []).some((c, ci) => CONDITIONS[c.type]?.trigger || (ci > 0 && CONDITIONS[c.type]?.loop) || CONDITIONS[c.type]?.once));
+    const canOr = this._canSwap(ev);
     openMenu({
       x: at ? at.x : r.right - 200, y: at ? at.y : r.bottom + 4, returnFocus: btn,
       items: [
         { label: 'Move up', fn: () => this._moveBy(list, i, -1), disabled: i === 0 },
         { label: 'Move down', fn: () => this._moveBy(list, i, 1), disabled: i === list.length - 1 },
-        canOr ? { label: ev.or ? 'Match all conditions (AND)' : 'Match any condition (OR)', fn: () => { if (ev.or) delete ev.or; else ev.or = true; this._changed(); } } : null,
+        canOr ? { label: ev.or ? 'Match all conditions (AND)' : 'Match any condition (OR)', fn: () => this._swapAndOr(ev) } : null,
         this._ui('sub') ? { label: 'Add a sub-event', fn: () => this._addSub(ev) } : null,
-        this._ui('else') ? { label: 'Add an Else below', fn: () => this._addElse(list, i) } : null,
+        this._ui('else') ? { label: 'Add an Else below', disabled: !!noElse(list, i), title: noElse(list, i), fn: () => this._addElse(list, i) } : null,
+        this._ui('else') ? { label: 'Add an Else if below', disabled: !!noElse(list, i), title: noElse(list, i), fn: () => this._addElseIf(list, i) } : null,
         { label: 'Delete this event', danger: true, fn: () => { list.splice(i, 1); this._sel = null; this._changed(); } },
       ],
     });
@@ -328,24 +371,15 @@ export class EventSheet extends HTMLElement {
     } else {
       el.classList.add('cells');
       const [name, words] = blockCells(item.type, entry);
-      const fill = (cell, label) => {
-        for (const part of label.split(/(\{\w+\})/)) {
-          const m = part.match(/^\{(\w+)\}$/);
-          if (!m) { if (part) cell.append(h('span', { class: 'lbl' }, part)); continue; }
-          const prm = entry.params.find((p) => p.name === m[1]);
-          cell.append(prm ? this._control(prm, item, entry) : h('span', {}, part));
-        }
-        return cell;
-      };
       const doCell = h('span', { class: 'it-do' });
       if (kind === 'cond' && this.edit && this._canNot(entry, item)) {
         doCell.append(h('button', { class: 'es-not', type: 'button', 'data-ab': 'param:not', 'aria-pressed': String(!!item.not), title: 'Run when this is not true',
           onclick: () => { if (item.not) delete item.not; else item.not = true; this._changed(); } }, 'not'), ' ');
       } else if (kind === 'cond' && item.not) doCell.append(h('span', { class: 'es-not on' }, 'not'), ' ');
       if (entry.trigger) doCell.append(h('span', { class: 'bolt', title: 'Trigger: runs the moment this happens' }, '⚡'), ' ');
-      const on = fill(h('span', { class: 'it-on' }), name), pic = targetIcon(name, entry, item, this._scope);
+      const on = this._fill(h('span', { class: 'it-on' }), name, entry, item), pic = targetIcon(name, entry, item, this._scope);
       if (pic) on.replaceChildren(pic, h('span', { class: 'it-name' }, [...on.childNodes]));
-      el.append(on, ' ', fill(doCell, words));
+      el.append(on, ' ', this._fill(doCell, words, entry, item));
     }
     if (guided && entry) {
       el.title = 'Click to change';
@@ -353,6 +387,17 @@ export class EventSheet extends HTMLElement {
     }
     if (this.edit) el.append(h('button', { class: 'x', type: 'button', title: 'Remove', onclick: () => { list.splice(idx, 1); this._changed(); } }, '×'));
     return el;
+  }
+
+  // Put a cell's words in it, with a control (or the value) for each {param}
+  _fill(cell, label, entry, item) {
+    for (const part of label.split(/(\{\w+\})/)) {
+      const m = part.match(/^\{(\w+)\}$/);
+      if (!m) { if (part) cell.append(h('span', { class: 'lbl' }, part)); continue; }
+      const prm = entry.params.find((p) => p.name === m[1]);
+      cell.append(prm ? this._control(prm, item, entry) : h('span', {}, part));
+    }
+    return cell;
   }
 
   _editItem(kind, ev, list, idx, entry, draft = structuredClone(list[idx])) {

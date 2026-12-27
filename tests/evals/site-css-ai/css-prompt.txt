@@ -93,6 +93,7 @@ Page events (what happens on a page when something is clicked):
 - Text is in quotes and numbers aren't. button.text is the words on the button that was clicked.
 - One event for each button, with all its actions under it. Keep each action on one line. Actions run in order, so clear before you add.
 - Give each class an event adds a rule in the CSS under # Site, such as .highlight, or nothing will look different. Use an outline or bold as well as a colour, as some people can't see a colour change. Don't use that class to find parts: give them another one.
+- Name an id by what the part is for, then what it is, in small letters with hyphens: save-button, times-section. Use whole words, so button, not btn. Keep the ids a site already has.
 - Only Action buttons are clicked. To run one event from many buttons, give them all a class.
 - Two events can't change the same class on the same part, or toggle the same section. The exception is Match: several events may match the same class if they all give exactly the same list, and have only Match, Send and look (class name.background =) lines.
 - There are no conditions, Else, sums, timers or // notes. Site values can remember and count (below). Anything more to work out goes in an app, which this site hasn’t got.

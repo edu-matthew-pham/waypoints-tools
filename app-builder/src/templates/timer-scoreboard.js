@@ -8,8 +8,8 @@ export default {
 
 - event text: 3
 - theme: dark
-- group TeamABtns = [APlus1, APlus5, AMinus1]
-- group TeamBBtns = [BPlus1, BPlus5, BMinus1]
+- group TeamAButtons = [APlus1Button, APlus5Button, AMinus1Button]
+- group TeamBButtons = [BPlus1Button, BPlus5Button, BMinus1Button]
 - variable secs = 120
 - variable startSecs = 120
 - variable running = 0
@@ -27,8 +27,8 @@ export default {
 - running = 0
 - secs = total
 - startSecs = total
-- StartBtn.text = "▶ Start"
-- StartBtn.colour = "#3ddc97"
+- StartButton.text = "▶ Start"
+- StartButton.colour = "#3ddc97"
 - StatusText.text = "Ready"
 - ShowClock()
 
@@ -44,11 +44,11 @@ export default {
 - TimerLabel: text "COUNTDOWN TIMER"; width: 336; height: 24; colour: "#94a3b8"; in: TimerCard
 - ClockText: text "2:00"; width: 336; height: 72; colour: "#f8fafc"; in: TimerCard
 - BarWrap: container; width: 336; height: 14; layout: "free"; padding: 0; border: no; in: TimerCard
-- BarBg: box; x: 0; y: 0; width: 336; height: 14; colour: "#334155"; in: BarWrap
+- BarBackground: box; x: 0; y: 0; width: 336; height: 14; colour: "#334155"; in: BarWrap
 - BarFill: box; x: 0; y: 0; width: 336; height: 14; colour: "#3ddc97"; in: BarWrap
 - TimerControls: container; width: 336; height: 48; layout: "row"; gap: 12; padding: 0; border: no; in: TimerCard
-- StartBtn: button "▶ Start"; width: 162; height: 48; colour: "#3ddc97"; in: TimerControls; fill: yes
-- ResetTimerBtn: button "Reset"; width: 162; height: 48; colour: "#475569"; in: TimerControls; fill: yes
+- StartButton: button "▶ Start"; width: 162; height: 48; colour: "#3ddc97"; in: TimerControls; fill: yes
+- ResetTimerButton: button "Reset"; width: 162; height: 48; colour: "#475569"; in: TimerControls; fill: yes
 - PresetLabel: text "Presets"; width: 336; height: 24; colour: "#94a3b8"; in: TimerCard
 - PresetGrid: container; width: 336; height: 96; layout: "row"; gap: 10; padding: 0; wrap: yes; border: no; in: TimerCard
 - Preset: button "30 sec"; width: 162; height: 42; colour: "#334155"; in: PresetGrid
@@ -60,27 +60,27 @@ export default {
 - ScoreCard: container; width: 360; height: 496; layout: "column"; gap: 14; padding: 18; colour: "#1e293b"; in: CardsRow; fill: yes
 - ScoreLabel: text "SCOREBOARD"; width: 324; height: 24; colour: "#94a3b8"; in: ScoreCard
 - TeamsRow: container; width: 324; height: 296; layout: "row"; gap: 16; padding: 0; border: no; in: ScoreCard; fill: yes
-- TeamACol: container; width: 154; height: 296; layout: "column"; gap: 12; padding: 0; border: no; in: TeamsRow; fill: yes
-- TeamAName: text input "Team A"; width: 154; height: 40; in: TeamACol
-- ScoreAText: text "0"; width: 154; height: 60; colour: "#60a5fa"; in: TeamACol
-- APlus1: button "+1"; width: 154; height: 46; colour: "#2563eb"; in: TeamACol
+- TeamAColumn: container; width: 154; height: 296; layout: "column"; gap: 12; padding: 0; border: no; in: TeamsRow; fill: yes
+- TeamAName: text input "Team A"; width: 154; height: 40; in: TeamAColumn
+- ScoreAText: text "0"; width: 154; height: 60; colour: "#60a5fa"; in: TeamAColumn
+- APlus1Button: button "+1"; width: 154; height: 46; colour: "#2563eb"; in: TeamAColumn
   - variable delta = 1
-- APlus5: button "+5"; width: 154; height: 42; colour: "#1d4ed8"; in: TeamACol
+- APlus5Button: button "+5"; width: 154; height: 42; colour: "#1d4ed8"; in: TeamAColumn
   - variable delta = 5
-- AMinus1: button "-1"; width: 154; height: 40; colour: "#334155"; in: TeamACol
+- AMinus1Button: button "-1"; width: 154; height: 40; colour: "#334155"; in: TeamAColumn
   - variable delta = -1
-- TeamBCol: container; width: 154; height: 296; layout: "column"; gap: 12; padding: 0; border: no; in: TeamsRow; fill: yes
-- TeamBName: text input "Team B"; width: 154; height: 40; in: TeamBCol
-- ScoreBText: text "0"; width: 154; height: 60; colour: "#f472b6"; in: TeamBCol
-- BPlus1: button "+1"; width: 154; height: 46; colour: "#db2777"; in: TeamBCol
+- TeamBColumn: container; width: 154; height: 296; layout: "column"; gap: 12; padding: 0; border: no; in: TeamsRow; fill: yes
+- TeamBName: text input "Team B"; width: 154; height: 40; in: TeamBColumn
+- ScoreBText: text "0"; width: 154; height: 60; colour: "#f472b6"; in: TeamBColumn
+- BPlus1Button: button "+1"; width: 154; height: 46; colour: "#db2777"; in: TeamBColumn
   - variable delta = 1
-- BPlus5: button "+5"; width: 154; height: 42; colour: "#be185d"; in: TeamBCol
+- BPlus5Button: button "+5"; width: 154; height: 42; colour: "#be185d"; in: TeamBColumn
   - variable delta = 5
-- BMinus1: button "-1"; width: 154; height: 40; colour: "#334155"; in: TeamBCol
+- BMinus1Button: button "-1"; width: 154; height: 40; colour: "#334155"; in: TeamBColumn
   - variable delta = -1
-- ResetScoreBtn: button "Reset scores"; width: 324; height: 44; colour: "#475569"; in: ScoreCard
+- ResetScoreButton: button "Reset scores"; width: 324; height: 44; colour: "#475569"; in: ScoreCard
 - LeadText: text "Scores tied"; width: 324; height: 34; colour: "#ffd43b"; in: ScoreCard
-- Sfx: sound; x: 24; y: 560; width: 140; height: 36; hidden: yes; sound: Sounds.win; player: no
+- EffectSound: sound; x: 24; y: 560; width: 140; height: 36; hidden: yes; sound: Sounds.win; player: no
 
 ## Screen starts
 - ShowClock()
@@ -96,19 +96,19 @@ export default {
 - nameB = TeamBName.text
 - ShowScores()
 
-## StartBtn clicked
+## StartButton clicked
 ### running == 1
 - running = 0
-- StartBtn.text = "▶ Resume"
-- StartBtn.colour = "#3ddc97"
+- StartButton.text = "▶ Resume"
+- StartButton.colour = "#3ddc97"
 - StatusText.text = "Paused"
 ### Else
 - running = 1
-- StartBtn.text = "❚❚ Pause"
-- StartBtn.colour = "#f59e0b"
+- StartButton.text = "❚❚ Pause"
+- StartButton.colour = "#f59e0b"
 - StatusText.text = "Running..."
 
-## ResetTimerBtn clicked
+## ResetTimerButton clicked
 - SetPreset(total = startSecs)
 
 ## Preset clicked
@@ -120,21 +120,21 @@ export default {
 - ShowClock()
 #### secs == 0
 - running = 0
-- StartBtn.text = "▶ Start"
-- StartBtn.colour = "#3ddc97"
+- StartButton.text = "▶ Start"
+- StartButton.colour = "#3ddc97"
 - StatusText.text = "Time's up!"
-- Sfx.sound = Sounds.win
-- Play Sfx
+- EffectSound.sound = Sounds.win
+- Play EffectSound
 
-## TeamABtns clicked
-- scoreA = max(0, scoreA + TeamABtns.delta)
+## TeamAButtons clicked
+- scoreA = max(0, scoreA + TeamAButtons.delta)
 - ShowScores()
 
-## TeamBBtns clicked
-- scoreB = max(0, scoreB + TeamBBtns.delta)
+## TeamBButtons clicked
+- scoreB = max(0, scoreB + TeamBButtons.delta)
 - ShowScores()
 
-## ResetScoreBtn clicked
+## ResetScoreButton clicked
 - scoreA = 0
 - scoreB = 0
 - ShowScores()

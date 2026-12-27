@@ -233,7 +233,7 @@ export const tableFields = (v) => (v?.table?.fields || []).map((f) => f.name);
 export const FIELD_TYPES = [['text', 'Text'], ['number', 'Number'], ['list', 'List'], ['picture', 'Picture'], ['sound', 'Sound']];
 
 // Linked tables (advanced): a field of type 'link' holds the first field's value (the key) of a row in another
-// table, such as a song's playlist naming a row of Playlists. It is text underneath, so For each + a condition
+// table, such as a song's playlist naming a row of playlists. It is text underneath, so For each + a condition
 // finds "the songs in this playlist"; the sidebar shows a dropdown of that table's keys and marks broken links.
 export const linkKeys = (project, tableName) => {
   const t = project.variables.find((v) => v.name === tableName && v.table);
@@ -251,7 +251,7 @@ export function renameKey(project, tableName, from, to) {
   return n;
 }
 // The nested view (read only): each row of a table with, inside it, the rows of a table that link to it, e.g.
-// Playlists with their Songs. "Store flat, send nested": built to look at and copy, never stored or edited.
+// playlists with their songs. "Store flat, send nested": built to look at and copy, never stored or edited.
 export function nestedView(project, parentName, childName, fieldName) {
   const parent = project.variables.find((v) => v.name === parentName && v.table);
   const child = project.variables.find((v) => v.name === childName && v.table);
