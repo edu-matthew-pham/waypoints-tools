@@ -9,6 +9,8 @@ import { COMPONENTS } from '../core/components.js';
 import { ICONS, FALLBACK_ICON, kindLabel, iconOf } from './component-ui.js';
 import { PURPOSES, BLOCK_PURPOSE } from '../core/block-purposes.js';
 import { sectionIcon } from '../core/section-icons.js';
+import { stepsFor } from '../core/function-steps.js';
+import { drawEventText, copyText } from './event-text-view.js';
 
 const CATEGORIES = ['Screen', 'Object', 'Keyboard', 'Variables', 'Lists', 'Tables', 'Functions', 'System'];
 const EITHER = { '{visible}': 'Show or hide', '{enabled}': 'Enable or disable' }; // a menu says both choices
@@ -375,6 +377,23 @@ function colourBox(input) {
   paint();
 }
 
+// What a function's steps need to know about the app: its lists' and tables' starting values, and the names already used
+function stepsScope(sheet) {
+  const { variables = [], lists = [], tables = [], objects = [], functions = [] } = sheet._scope;
+  return { start: sheet._exprScope.start?.vars || {}, lists, tables, taken: [...variables, ...lists, ...tables, ...objects.map((o) => o.name), ...functions.map((f) => f.name)] };
+}
+// A ready-made function opened up: a function of your own that does the same job, to read or copy (as a behaviour's Show the events)
+function showSteps(code, { vars, text, notes }) {
+  const out = h('div', { class: 'beh-text', 'data-ab': 'function-steps', tabindex: '0', role: 'region', 'aria-label': 'Steps' });
+  drawEventText(out, text);
+  modal(`${code}: the steps`, h('div', {},
+    h('p', { class: 'beh-say' }, `${code} is a shortcut. This function of your own does the same job, so you can see how it works.`),
+    vars.length ? h('p', { class: 'beh-say' }, 'It needs a variable: ', h('code', {}, `${vars[0][0]} = ${vars[0][1]}`), '.') : null,
+    out,
+    ...notes.map((n) => h('p', { class: 'muted beh-say' }, n))),
+  [h('button', { class: 'btn', type: 'button', 'data-ab': 'copy-steps', onclick: async (e) => { e.target.textContent = await copyText(text) ? 'Copied' : 'Couldn’t copy'; } }, 'Copy')]);
+}
+
 // "Find expressions": everything you can use in a value, with a plain description and an example. Click to insert.
 export function openExpressionBrowser(sheet, insert) {
   const sc = sheet._scope;
@@ -403,7 +422,7 @@ export function openExpressionBrowser(sheet, insert) {
     ]]),
     ['Joining and maths', OPERATOR_HELP.map(([op, desc, ex]) => ({ code: op.split(/\s+/)[0], label: op, desc, ex }))],
     ['Your functions', ownFns.map((f) => ({ code: `${f.name}()`, label: `${f.name}(${f.params.join(', ')})`, desc: 'the value it gives back (Set return value)', fn: true }))],
-    ['Functions', Object.entries(FUNCTION_HELP).filter(([name]) => !NOT_OFFERED.has(name)).map(([, x]) => x).map(([sig, desc, ex]) => ({ code: sig.replace(/\(.*\)/, '()'), label: sig, desc, ex, fn: true }))],
+    ['Functions', Object.entries(FUNCTION_HELP).filter(([name]) => !NOT_OFFERED.has(name)).map(([name, [sig, desc, ex]]) => ({ code: sig.replace(/\(.*\)/, '()'), label: sig, desc, ex, fn: true, steps: stepsFor(name, stepsScope(sheet)) }))],
   ];
   const body = h('div', { class: 'xb' });
   let m;
@@ -413,13 +432,14 @@ export function openExpressionBrowser(sheet, insert) {
     for (const [title, items] of sections) {
       const hits = items.filter((it) => !ql ? !it.extra : (it.label || it.code).toLowerCase().includes(ql) || (it.desc || '').toLowerCase().includes(ql));
       if (!hits.length) continue;
-      body.append(h('div', { class: 'es-cat' }, title), ...hits.map((it) => h('button', { 'data-ab': 'expr:' + it.code, class: 'xb-item', type: 'button', title: 'Insert ' + it.code,
+      body.append(h('div', { class: 'es-cat' }, title), ...hits.flatMap((it) => [h('button', { 'data-ab': 'expr:' + it.code, class: 'xb-item', type: 'button', title: 'Insert ' + it.code,
         onclick: () => {
           m.close();
           // functions go in with the cursor between the brackets
           insert(it.code, it.fn ? 1 : 0);
         } },
-        h('code', {}, it.label || it.code), h('span', { class: 'xb-desc' }, it.desc || ''), it.ex ? h('small', {}, 'e.g. ' + it.ex) : null)));
+        h('code', {}, it.label || it.code), h('span', { class: 'xb-desc' }, it.desc || ''), it.ex ? h('small', {}, 'e.g. ' + it.ex) : null),
+        it.steps ? h('button', { class: 'btn xb-steps', type: 'button', 'data-ab': 'show-steps:' + it.code, 'aria-label': `Show the steps for ${it.code}`, onclick: () => showSteps(it.code, it.steps) }, 'Show the steps') : null].filter(Boolean)));
     }
     if (!body.children.length) body.append(h('p', { class: 'muted' }, 'Nothing matches.'));
   };

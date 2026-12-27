@@ -267,7 +267,7 @@ Open it directly with `?tab=map`. Labels: `tab:map`, `map-add-screen`, `map-card
 
 See [`ROADMAP.md`](ROADMAP.md) for planned components, input events (keyboard, pointer), timers, lists and layout.
 
-Expressions: `&` joins text, `+ - * /` for numbers, `Name.property`, helpers like `round()` and `random()`, and
+Expressions: `&` joins text, `+ - * /` for numbers, `Name.property`, helpers like `round()`, `max()` and `random()`, and
 `if(test, value if true, value if false)` with `= ≠ < ≤ > ≥`. At Level 3+ a **Choose between two values** button in the
 guided dialog writes the `if()` from fill-in blanks.
 
@@ -950,6 +950,13 @@ it was clicked again; the app now takes the focus back (`ui/stage.js`, test `key
 report and guided tutorials) is the sheet text plus one line per test from the Tests tab: `test: Save adds the minutes
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
+
+**2.24.0 (27 Dec 2026):** functions for a list of numbers, or one field of a table.
+- **`max`, `min`** and the new **`average`**: `max(Scores)`, `average(Trials, "time")`. `max(3, 8)` works as before, and can take more than two numbers.
+- **`round`** can keep decimal places: `round(average(Scores), 1)`.
+- **They say what's wrong instead of guessing:** an empty list, words, or a field that isn't there gets a message. A blank item in a list is skipped. A blank in a table's number field is already stored as 0, so it counts as 0. `sum` is unchanged: it still gives 0 for an empty list or a wrong field name.
+- **Show the steps**, in Find expressions beside `max`, `min`, `average`, `sum` and `round`: a function of your own that does the same job, using the app's own list or table. It's in `src/core/function-steps.js`. **A new ready-made function that's a shortcut for a loop goes in there too.**
+- An app that already has its own function called `average` still uses its own (`NEW_NAMES` in `event-core/expr.js`: add a new function's name there).
 
 **2.21.0 (27 Dec 2026):** four more behaviours, from Level 3: **Counts down**, **One chosen**, **Moves with keys** and **Stays inside**, and **Show the events**, which opens each one up. See *Behaviours* above. New blocks: `Timer.CountsDown finished`, `Timer.CountsDown.secondsRemaining = 10`, `Answer.OneChosen.chosen == true`, `Answer.OneChosen.chosen = false`, and `enabled` for each. Apps made before this don't change. Buttons with One chosen are drawn as choices, and the arrows on the screen are one pad, as on a game controller.
 
