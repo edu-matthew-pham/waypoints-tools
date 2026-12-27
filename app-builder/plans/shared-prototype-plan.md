@@ -2,8 +2,8 @@
 
 ## Where it's up to
 **A small test is built (24 Dec 2026), on branch `app-builder-shared-rows-test`. Don't merge.** It's a bare page in `experiments/shared-rows/`, with nothing
-added to App Builder. It works with a stand-in for Google. **The first real form refused every line (28 Dec 2026),** most likely because a setting asks people to sign in.
-Matthew is checking its settings, so the timing questions are still open.
+added to App Builder. It works with a stand-in for Google. **It works with a real Google Form (28 Dec 2026).** All 50 lines sent to count losses arrived, and another browser showed a change in 4 to 7 seconds.
+Still to try with the real sheet: changing it by hand. Then a school network, Safari and an iPad.
 See **The test**, near the end.
 
 Direction agreed by Matthew. Nothing is approved to build into App Builder. This replaces stage 3 (Supabase) in `online-data-plan.md`, which comes on to `main` with the online data work.
@@ -66,20 +66,20 @@ the page and kept in its address after the `#`, never in these files. Made-up bo
 line's id, the line it was changing, and add, change or delete. The newest **Timestamp** wins, wherever the line sits in the sheet.
 
 ### What to find out first: answers so far
-*Stand-in* means our own copy of how Google is known to behave. *Real* means Matthew's form.
+*Stand-in* means our own copy of how Google is known to behave. *Real* means Matthew's form, on 28 Dec 2026, in Chromium.
 
 | Question | Answer | How sure |
 |---|---|---|
 | Could Google stop it? | Yes. People widely send to a form this way, but Google doesn't document it. If it stops, nothing new saves, and the rows already there can still be read | Can't be tested |
-| How does the app know a row was saved? | It can't read the form's reply. Each line has its own id, so the app reads the sheet again until it finds that id. After a minute without it, it says "probably wasn't saved" and offers **Try again**. Trying again can't make a second book | Stand-in |
-| How long until someone else sees it? | The page times this and lists it under **What happened**. Checking every 5 seconds adds up to 5 seconds to Google's own delay | **Needs the real form** |
-| Two people change one book at once? | Google's later line wins, on every device. In the same second, a fixed rule picks one, so devices still agree. The other person is told theirs was replaced. The whole line wins, so if one changed the title and the other claimed it, only one of those survives | Stand-in |
+| How does the app know a row was saved? | It can't read the form's reply. Each line has its own id, so the app reads the sheet again until it finds that id, usually within 1 to 2 seconds. After a minute without it, it says "probably wasn't saved" and offers **Try again**. Trying again can't make a second book | Real, except Try again: stand-in |
+| How long until someone else sees it? | A line is in the sheet about 0.7 seconds after sending (1.1 at most, over 20). Thirty sent at once took 1.6 seconds at most. With a check every 5 seconds, the other browser showed changes after 4 to 7 seconds | Real, two browsers on one computer |
+| Two people change one book at once? | Google's later line wins, on every device. In the same second, a fixed rule picks one, so devices still agree. The other person is told theirs was replaced. The whole line wins, so if one changed the title and the other claimed it, only one of those survives | Real, once, in the same second. Both agreed, and one was told |
 | The sheet only grows | The test reads the newest 5,000 lines, about 1 MB each time. **A book nobody has touched for 5,000 lines would disappear,** so a real version must warn well before then, or start a new sheet | Size worked out, not measured with Google |
-| Sign-in and collected emails | A form that wants a sign-in refuses every line. Google answers 401, but the page can't read that. The first real form did this (28 Dec 2026): it opened without signing in, yet refused all sends. After a minute the page said "probably wasn't saved". App Builder should send one test line during setup, and name the settings to check | Refusal and message seen with the real form. Which setting caused it isn't confirmed. A school account is still to test |
-| Matching questions to fields | Works from one pre-filled link, where each answer is its question's own name. A missing or misspelt one is named | Tested with a made-up link |
+| Sign-in and collected emails | A form that wants a sign-in refuses every line. Google answers 401, but the page can't read that, so it only says "probably wasn't saved" after a minute. Matthew's form did this until its sign-in setting was turned off. App Builder should send one test line during setup, and name the settings to check | Real. A school account is still to test |
+| Matching questions to fields | Works from one pre-filled link, where each answer is its question's own name. A missing or misspelt one is named | Real |
 
 **Also found**
-- **A title that's only a number,** such as `1984`, may come back blank. Google gives each column one kind, and leaves out cells of another kind. The page notices and says so. **Needs the real form.** Making the columns **Plain text** may prevent it.
+- **Titles such as `1984`, `0412`, `3/4` and `=1+1`** came back exactly as sent. The form stores them as words, not numbers, dates or sums. A number typed into the sheet by hand may still come back blank.
 - **Put the made-up books back** sends one line for each book, not one for the lot, so it takes a few seconds and could half finish.
 
 ### Setting up the form
@@ -122,8 +122,13 @@ Open the test page's whole address on both. Call one **Sam** and the other **Ale
 - Leave **App note**, **Timestamp** and the headings alone.
 
 ### Is it good enough to build in?
-**Not decided until it meets a real form.** The part we control works: ids, the newest line, telling the person who lost, and trying again. *Suggested:* build it in if a
-change shows on the other device within about 10 seconds, nothing sent goes missing in 50 tries, and `1984` can be made to work. Otherwise stop at stage A.
+**Yes, for made-up prototypes** (*suggested;* Matthew decides). It met all three marks set before the test: changes showed within 10 seconds, none of 50 lines went missing,
+and `1984` worked. It needs these from the start:
+- A test line during setup, because a form that asks for a sign-in fails without a reason.
+- **Try again,** and the message for the person whose change lost.
+- A warning well before the sheet reaches 5,000 lines.
+
+It still depends on something Google doesn't document, so it could stop one day.
 
 **What using it would be like:** you press **Claim**, and the book says "Sending your change…" until the sheet has it. The other person sees it at their next
 check. It suits taking turns, such as a book swap, a sign-up list or a shared list. It doesn't suit a game, a chat, or anything where two people grab the same thing at once.
