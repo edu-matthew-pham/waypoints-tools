@@ -16,9 +16,9 @@ const SHAPES = {
   item: line('M7 7H17', 'M3 7H3.6'),
   image: box(2, 1.5, 16, 11) + line('M3 11L8 6L11 9L13.5 7L17 10.5'),
   link: line('M6 11L14 3', 'M8 3H14V9'),
-  // one runs an event (a pointer on it), the other goes to a page (an arrow in it)
-  actionButton: line('M10.2 10H5.4A4.2 4.2 0 0 1 5.4 1.6H14.6A4.2 4.2 0 0 1 18.7 5') + '<path d="M12.7 6.9L18.7 9.3L16.1 10.2L15.2 12.8Z" fill="currentColor" stroke-width="1"/>',
-  button: '<rect x="1.2" y="2" width="17.6" height="10" rx="5"/>' + line('M6 7H14', 'M11.5 4.7L14 7L11.5 9.3'),
+  // raised, like a real button. The one that goes to a page has an arrow on it
+  actionButton: '<path fill="currentColor" stroke="none" d="M4.8 2h10.4a3.8 3.8 0 0 1 0 7.6h-10.4a3.8 3.8 0 0 1 0 -7.6z"/><path fill="currentColor" stroke="none" fill-opacity=".45" d="M1 5.8a3.8 3.8 0 0 0 3.8 3.8h10.4a3.8 3.8 0 0 0 3.8 -3.8v2.4a3.8 3.8 0 0 1 -3.8 3.8h-10.4a3.8 3.8 0 0 1 -3.8 -3.8z"/>',
+  button: '<path fill-rule="evenodd" fill="currentColor" stroke="none" d="M4.8 2h10.4a3.8 3.8 0 0 1 0 7.6h-10.4a3.8 3.8 0 0 1 0 -7.6zM10 2.5l3.3 3.3l-3.3 3.3l-1.2 -1.2l2.1 -2.1l-2.1 -2.1z"/><path fill="currentColor" stroke="none" fill-opacity=".45" d="M1 5.8a3.8 3.8 0 0 0 3.8 3.8h10.4a3.8 3.8 0 0 0 3.8 -3.8v2.4a3.8 3.8 0 0 1 -3.8 3.8h-10.4a3.8 3.8 0 0 1 -3.8 -3.8z"/>',
   details: line('M3 3L7 7L3 11Z', 'M10 4H17', 'M10 10H17'),
   html: line('M6.5 3.5L2.5 7L6.5 10.5', 'M13.5 3.5L17.5 7L13.5 10.5', 'M11.5 2.5L8.5 11.5'),
   navbar: box(1.5, 2, 17, 4.5, true) + line('M4 11H6', 'M9 11H11', 'M14 11H16'),
