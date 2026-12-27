@@ -957,6 +957,13 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 
 **2.27.0 (27 Dec 2026):** clearer names, made one way. Every template, sample, help example and the AI instructions say what a part is for, then what it is: `SaveButton`, not `SaveBtn`; `minutes` and `scores`, not `Minutes` and `Scores`, for what the app remembers: variables, lists and tables. The convention is in `event-core/LANGUAGE.md` under *Naming the parts*. It's a habit to teach, not a rule, so saved apps, and names you type, stay as they are. Fixed: renaming an object, a variable or an object's own variable now follows into the value boxes of a **Call** to a function. Before, they kept the old name and the app stopped working. It also follows into `{…}` in text when there are more quotes inside the brackets, such as `"{join(names, ", ")}"`, and into the names in **Download tables as Excel**.
 
+**2.25.0 (27 Dec 2026):** a number cell nobody has filled in stays **blank**, as in a spreadsheet. It used to turn into 0, so an average came out too low.
+- **`max`, `min` and `average` leave blanks out.** A 0 someone typed still counts. **Show the steps** leaves them out too, when the list or table has some.
+- **Everywhere else a blank still works as 0:** `row.mm + 1`, `row.mm == 0`, `+=` and `sum`. A variable is never blank: a blank put in one is 0. `row.mm == ""` is true only of a blank.
+- **It shows as nothing,** in a table, in words and in a CSV file. Sort puts blanks last. A chart leaves a gap.
+- **Where a blank comes from:** an empty cell in the table editor or in event text, **+ Row**, an empty text box put in a number field, and an empty cell (or words) in a number column of a Google Sheet. `float(Box.text)` of an empty box is still 0, and so is a number field that **Add row** leaves out.
+- **Saved apps:** a cell already saved as 0 stays 0, as nothing says it was once blank. In the project it's `null` (`event-core/values.js`, `besideBlank` in `expr.js`).
+
 **2.24.0 (27 Dec 2026):** functions for a list of numbers, or one field of a table.
 - **`max`, `min`** and the new **`average`**: `max(scores)`, `average(trials, "time")`. `max(3, 8)` works as before, and can take more than two numbers.
 - **`round`** can keep decimal places: `round(average(scores), 1)`.

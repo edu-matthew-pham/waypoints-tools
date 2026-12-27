@@ -529,7 +529,7 @@ function readTableRows(table, rows, res) {
       if (f.type === 'number') {
         const t = raw.trim();
         if (t !== '' && !Number.isFinite(Number(t))) res.errors.push({ line: r.n, text: r.text, message: `${f.name} is a number field, but "${raw}" isn't a number` });
-        rec[f.name] = t === '' ? 0 : Number(t);
+        rec[f.name] = t === '' ? null : Number(t);
       } else if (f.type === 'list') {
         rec[f.name] = fieldValue('list', raw).value;
       } else rec[f.name] = raw;

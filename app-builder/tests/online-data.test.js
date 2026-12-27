@@ -91,7 +91,7 @@ test('Google’s answer: dates and times as App Builder writes them, empty colum
 test('a number field gets the number, a text field gets what the sheet shows', () => {
   const a = readAnswer(answer({ cols: [{ label: 'Cost', type: 'number' }, { label: 'Note', type: 'string' }], rows: [{ c: [{ v: 5, f: '$5.00' }, { v: 'x' }] }, { c: [null, { v: 'y' }] }] }));
   const get = (type) => rowsFor(a, { columns: { cost: 'Cost' } }, [{ name: 'cost', type }, { name: 'extra', type: 'text' }]);
-  assert.deepEqual(get('number'), [{ cost: 5, extra: '' }, { cost: 0, extra: '' }]);
+  assert.deepEqual(get('number'), [{ cost: 5, extra: '' }, { cost: null, extra: '' }]); // an empty cell is a blank, not 0
   assert.deepEqual(get('text')[0], { cost: '$5.00', extra: '' });
 });
 

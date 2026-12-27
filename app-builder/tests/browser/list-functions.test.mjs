@@ -8,7 +8,7 @@ import { readEventText } from '../../src/core/event-text-read.js';
 after(close);
 const read = readEventText(readFileSync(new URL('../fixtures/rainfall.events.md', import.meta.url), 'utf8'));
 
-test('the rainfall app: its results change as days are added and removed', async () => {
+test('the rainfall app: its results change as days are saved, and it asks before replacing one', async () => {
   assert.deepEqual([read.errors, read.notes], [[], []]);
   const p = await page();
   await openApp(p);
@@ -16,13 +16,24 @@ test('the rainfall app: its results change as days are added and removed', async
   await p.click("[data-ab='tab:run']");
   const thing = (name) => p.locator(`.view-run .stage [data-ab='widget:${name}']`);
   const results = async () => { await p.waitForTimeout(80); return Promise.all(['Wettest', 'Driest', 'Average'].map((n) => thing(n).textContent())); };
-  assert.deepEqual(await results(), ['Most rain: 12 mm', 'Least rain: 0 mm', 'Average: 5.9 mm']);
-  await thing('DayInput').locator('input').fill('Friday');
-  await thing('RainInput').locator('input').fill('20');
-  await thing('AddBtn').click();
-  assert.deepEqual(await results(), ['Most rain: 20 mm', 'Least rain: 0 mm', 'Average: 8.7 mm']);
-  for (let i = 0; i < 5; i++) { await thing('RainTable').locator('tbody tr').first().click(); await p.waitForTimeout(60); }
-  assert.equal((await results())[0], 'Add a day to start.'); // no rows: no error, as the app looks at count first
+  const save = async (day, mm) => { await thing('Day').locator('select').selectOption(day); await thing('RainInput').locator('input').fill(mm); await thing('SaveBtn').click(); await p.waitForTimeout(80); };
+  const asks = p.locator('.view-run form.ab-dlg', { hasText: 'Replace it?' });
+  assert.deepEqual(await results(), ['Most rain: 12 mm', 'Least rain: 0 mm', 'Average: 5.5 mm, from 3 days']); // the four blank days are left out
+  await save('Friday', '20'); // it was blank, so there's nothing to lose
+  assert.equal(await asks.count(), 0);
+  assert.deepEqual(await results(), ['Most rain: 20 mm', 'Least rain: 0 mm', 'Average: 9.1 mm, from 4 days']);
+  await save('Tuesday', '8');
+  assert.match(await asks.innerText(), /Tuesday already has 12 mm/);
+  await asks.getByRole('button', { name: /cancel/i }).click();
+  assert.equal(await thing('RainTable').locator('tbody tr').nth(1).innerText().then((t) => t.replace(/\s+/g, ' ').trim()), 'Tuesday 12');
+  await thing('SaveBtn').click();
+  await asks.getByRole('button', { name: /ok|yes/i }).click();
+  assert.deepEqual(await results(), ['Most rain: 20 mm', 'Least rain: 0 mm', 'Average: 8.1 mm, from 4 days']);
+  await save('Thursday', ''); // an empty box makes it blank again, once you say so
+  assert.match(await asks.innerText(), /Thursday already has 0 mm/);
+  await asks.getByRole('button', { name: /ok|yes/i }).click();
+  assert.equal((await results())[1], 'Least rain: 4.5 mm');
+  assert.equal(await thing('RainTable').locator('tbody tr').count(), 7); // still one row for each day
   assert.deepEqual(p.errors, []);
   await p.context().close();
 });

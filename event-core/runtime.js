@@ -280,6 +280,7 @@ export class EventRuntime {
     if (this.tables.has(name)) throw new ExprError(`${name} is a table: use the table actions (Add a row, Set a field ...)`);
     if (Array.isArray(this.globals.get(name))) throw new ExprError(`${name} is a list: use the list actions (Add to list, Clear list ...)`);
     if (Array.isArray(value)) throw new ExprError(`A variable can't hold a whole list or table. Use one item, like ${name}[0]`);
+    if (value === null) value = 0; // a variable is never blank: a blank number put in one is 0, as in a spreadsheet
     this.hooks.onWrite?.(name); // what an event writes, changed or not (behaviour tests' data flow)
     if (this.globals.get(name) !== value) { this.globals.set(name, isRecord(value) ? { ...value } : value); this.changed(name); }
   }
@@ -328,7 +329,8 @@ export class EventRuntime {
     if (type !== 'number') return typeof v === 'string' ? v : String(v ?? '');
     if (typeof v === 'number') return v;
     const t = String(v ?? '').trim();
-    const n = t === '' ? 0 : Number(t);
+    if (t === '') return null; // a blank
+    const n = Number(t);
     if (!Number.isFinite(n)) throw new ExprError(`${field} is a number field, but this is text: "${v}". Use int(...) to turn text into a number.`);
     return n;
   }
@@ -353,6 +355,7 @@ export class EventRuntime {
     return inst.vars[name];
   }
   setInstVar(inst, name, value) {
+    if (value === null) value = 0; // as setVar
     if (!(name in inst.vars)) throw new ExprError(`${inst.object} has no variable called "${name}"`);
     if (inst.vars[name] !== value) { inst.vars[name] = isRecord(value) ? { ...value } : value; this.changed(); }
   }

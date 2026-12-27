@@ -324,7 +324,7 @@ export function pasteRows(table, text, { row = 1, field } = {}) {
     }
   }
   for (const [ri, name, value] of writes) {
-    while (table.value.length <= ri) table.value.push(Object.fromEntries(fields.map((f) => [f.name, f.type === 'number' ? 0 : f.type === 'list' ? [] : ''])));
+    while (table.value.length <= ri) table.value.push(Object.fromEntries(fields.map((f) => [f.name, f.type === 'number' ? null : f.type === 'list' ? [] : ''])));
     table.value[ri][name] = value;
   }
   return { rows: cells.length, skipped };

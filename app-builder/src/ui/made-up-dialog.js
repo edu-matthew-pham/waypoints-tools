@@ -29,7 +29,7 @@ export function openMadeUp({ table, project, onRows }) {
   const show = (next, missing = []) => {
     rows = next; status.textContent = missing.length ? `No values for ${missing.join(', ')}, so those are blank.` : '';
     uses.forEach((b) => { b.disabled = !rows.length; });
-    const fields = table.table.fields.map((f) => f.name), text = (v) => (Array.isArray(v) ? v.join(', ') : String(v));
+    const fields = table.table.fields.map((f) => f.name), text = (v) => (Array.isArray(v) ? v.join(', ') : String(v ?? ''));
     look.replaceChildren(...(rows.length ? [h('table', {}, h('thead', {}, h('tr', {}, fields.map((f) => h('th', { scope: 'col' }, f)))),
       h('tbody', {}, rows.slice(0, 5).map((r) => h('tr', {}, fields.map((f) => h('td', {}, text(r[f]))))))),
     ...(rows.length > 5 ? [h('p', { class: 'muted' }, `and ${rows.length - 5} more`)] : [])] : []));

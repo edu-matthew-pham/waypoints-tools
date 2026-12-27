@@ -24,10 +24,11 @@ export const triggerOf = (ev) => triggerIn(CATALOG, ev);
 
 import { projectWithWebPage } from "./web-page.js";
 
-// how two values go when sorted: numbers by size, text A to Z whatever its capitals; dir 'down' is the other way
+const isBlank = (v) => v === null || v === '';
+// how two values go when sorted: numbers by size with blanks last either way, text A to Z whatever its capitals; dir 'down' is the other way
 const inOrder = (numbers, dir) => {
   const sign = dir === 'down' ? -1 : 1;
-  return numbers ? (a, b) => sign * ((Number(a) || 0) - (Number(b) || 0))
+  return numbers ? (a, b) => (isBlank(a) || isBlank(b) ? isBlank(a) - isBlank(b) : sign * ((Number(a) || 0) - (Number(b) || 0)))
     : (a, b) => sign * String(a).localeCompare(String(b), undefined, { sensitivity: 'base', numeric: true });
 };
 
@@ -89,7 +90,7 @@ export class Runtime extends EventRuntime {
   // a list has no field type, so it sorts by size when every item is a number (typed ones, "10", count)
   sortList(name, dir) {
     this.listChange(name, (l) => {
-      l.sort(inOrder(l.every((v) => String(v).trim() !== '' && Number.isFinite(Number(v))), dir));
+      l.sort(inOrder(l.every((v) => v === null || (String(v).trim() !== '' && Number.isFinite(Number(v)))), dir));
     });
   }
   #order(name, field, dir) {
