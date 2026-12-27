@@ -160,7 +160,7 @@ tool:
     page: built
     needs:
       - { part: 1, event: add, class: highlight, to: heading, count: 2, say: "Press + Add event. Fill in parts 1 to 3, then press Add." }
-      - { part: 2, event: add, class: highlight, to: heading, count: 2, say: "Under What to change, choose Where to meet (heading)." }
+      - { part: 2, event: add, class: highlight, to: heading, count: 2, say: "Press the box under What to change, then pick Where to meet." }
       - { part: 3, event: add, class: highlight, to: heading, count: 2, say: "Choose Add class, type highlight, then press Add." }
       - { part: 4, did: event run, say: "Press your new button on the page." }
   guide:
@@ -168,7 +168,7 @@ tool:
 stage: modify
 insight: "Same class, new target. Reusing highlight shows that a second button needs a new event but no new CSS."
 hint:
-  - "Can't find the heading? Open the list under **What to change**. The headings are under **One part**."
+  - "Can't find the heading? Press the box under **What to change**. Headings have an **H** and the word Heading."
   - "The class has to be spelt the same way as in the CSS: `highlight`, with no dot."
 check:
   type: question
@@ -185,7 +185,7 @@ check:
 New walkers also ask where to go. Make a button that helps them find it. Its words should say what it does.
 
 1. In **Events**, press **+ Add event**. Under **Words on the button**, type `Highlight where to meet`.
-2. Under **What to change**, choose **Where to meet (heading)**.
+2. Press the box under **What to change**, then pick **Where to meet**.
 3. Under **Action**, choose **Add class**. Under **Class**, type `highlight`. Press **Add**.
 4. Press your new button on the page.
 5. Both headings can light up now. Did your button need any new CSS?
