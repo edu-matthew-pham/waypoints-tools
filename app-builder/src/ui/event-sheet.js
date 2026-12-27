@@ -32,6 +32,9 @@ import { modal, openChooser, openItemDialog } from './sheet-dialogs.js';
 import { openMenu } from './menu.js';
 import { alwaysHint, nestHint } from '../core/sheet-hints.js';
 
+// Does the event start with a trigger or a loop? The conditions after it are the ones ALL or ANY is about
+const leads = (ev) => { const first = CONDITIONS[ev.conds?.[0]?.type]; return !!(first?.trigger || first?.loop); };
+
 export class EventSheet extends HTMLElement {
   constructor() {
     super();
@@ -247,9 +250,9 @@ export class EventSheet extends HTMLElement {
 
     const conds = h('div', { class: 'ev-conds' });
     ev.conds.forEach((c, ci) => {
-      const swap = this._canSwap(ev), own = CONDITIONS[ev.conds[0].type]?.loop ? 1 : 0; // own: where the conditions that are joined start
+      const swap = this._canSwap(ev), own = leads(ev) ? 1 : 0; // own: where the conditions that are joined start
       if (swap && ci === own) conds.append(this._allOrAny(ev, own));
-      const word = ci === 0 || CONDITIONS[c.type]?.once ? '' : ci > own ? (ev.or ? 'or' : 'and') : swap ? '' : 'where';
+      const word = ci === 0 || CONDITIONS[c.type]?.once ? '' : ci > own ? (ev.or ? 'or' : 'and') : swap ? '' : CONDITIONS[ev.conds[0].type]?.trigger ? 'and' : own ? 'where' : '';
       if (word) conds.append(h('span', { class: 'es-word' }, word));
       const item = this._item('cond', ev, ev.conds, c, ci);
       if (word || (swap && ci >= own)) item.classList.add('joined');
@@ -304,10 +307,12 @@ export class EventSheet extends HTMLElement {
 
   // An event's conditions are joined all one way, so one menu above them says which: ALL of these, or ANY of these. The
   // word and / or is beside each condition, not in the gap, where it would look as if the two could be mixed. A loop's own
-  // conditions come after where, as in event text. There's no menu where or can't go, such as after a trigger.
+  // conditions come after where, as in event text. A trigger's come after and:
+  // it always has to happen, and the menu is only about the ones below it. There's no menu where or can't go, such as with
+  // Trigger once.
   _allOrAny(ev, own) {
     const words = { all: 'ALL of these', any: 'ANY of these' }, now = ev.or ? 'any' : 'all';
-    const where = own ? h('span', { class: 'lbl' }, 'where ') : null;
+    const where = own ? h('span', { class: 'lbl' }, CONDITIONS[ev.conds[0].type].trigger ? 'and ' : 'where ') : null;
     if (!this.edit && !this.guided) return h('div', { class: 'es-all' }, where, h('strong', {}, words[now]));
     const sel = h('select', { class: 'ctl', 'data-ab': 'all-or-any', 'aria-label': 'How many of these conditions have to be true' },
       Object.entries(words).map(([v, label]) => h('option', { value: v, selected: v === now }, label)));
@@ -315,7 +320,10 @@ export class EventSheet extends HTMLElement {
     sel.addEventListener('change', () => { this._swapAndOr(ev); this.querySelector(`.ev[data-id="${CSS.escape(ev.id)}"] [data-ab="all-or-any"]`)?.focus(); });
     return h('div', { class: 'es-all' }, where, sel);
   }
-  _canSwap(ev) { return ev.or || ((ev.conds || []).length >= (CONDITIONS[ev.conds?.[0]?.type]?.loop ? 3 : 2) && !(ev.conds || []).some((c, ci) => CONDITIONS[c.type]?.trigger || (ci > 0 && CONDITIONS[c.type]?.loop) || CONDITIONS[c.type]?.once)); }
+  _canSwap(ev) {
+    const conds = ev.conds || [], own = leads(ev) ? 1 : 0;
+    return conds.length > own && (ev.or || (conds.length >= own + 2 && !conds.some((c, ci) => CONDITIONS[c.type]?.once || (ci > 0 && (CONDITIONS[c.type]?.trigger || CONDITIONS[c.type]?.loop)))));
+  }
   _swapAndOr(ev) { if (ev.or) delete ev.or; else ev.or = true; this._changed(); }
 
   _moveBy(list, i, d) {

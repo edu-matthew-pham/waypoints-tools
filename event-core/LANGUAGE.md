@@ -66,7 +66,7 @@
 
 **Events**
 - A thing **does** something (shape 1), or a value **is compared** (shape 2). A comparison needs no trigger word, as the operator says it's a plain condition. Plain conditions can be joined, all with `and` or all with `or`.
-- **`and` and `or` only join conditions.** A trigger can start a line joined with `and`, as in `## save clicked and score > 3`, but never one joined with `or`. Words that change how the conditions run go in front of them: `## Once while score >= 10 and lives > 0`. `Once while` covers every condition on the line, and doesn't go with `or`.
+- **`and` and `or` only join conditions.** A trigger can start a line joined with `and`, as in `## save clicked and score > 3`, but `or` never joins the trigger itself. For any one of the conditions under it, they go after `where`: `## save clicked where score > 3 or lives > 0`. Words that change how the conditions run go in front of them: `## Once while score >= 10 and lives > 0`. `Once while` covers every condition on the line, and doesn't go with `or`.
 - **`not` goes in front of one plain condition, and is true when that condition isn't:** `## not Scores contains 3`. With `and` or `or`, each condition has its own: `## not Scores contains 3 and lives > 0` turns only the first one round. It keeps the copies that don't match, so `## not Star.x == 40` picks every other star. A trigger, a loop, `Every tick` and `Once while` can't take it. For one comparison, the opposite sign is shorter: `score <= 3`, not `not score > 3`.
 - **A loop's own conditions go after `where`,** as in SQL: `### For each row in Songs where row.length > 3 or row.artist == "Bach"`. It means only the rows that pass, and either `and` or `or` can join them. A loop reads best on a line of its own, under the event that starts it.
 - **`After` is the word for waiting.** Under an event, `### After 2 seconds` counts from that event, and only the lines under it wait. It goes only under something that happens once: a trigger, or `Once while`. A plain condition is looked at on every tick, so it would start a new wait each time.
@@ -120,7 +120,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | | `Every tick` | Each time the app looks at its events, many times a second |
 | | `For each` | One turn for each row or item |
 | | `Repeat` | This many turns |
-| | `where` | Only the turns that pass the conditions after it |
+| | `where` | Only the turns that pass the conditions after it. After a trigger, any one of them, joined with `or` |
 | **How the conditions run** | `Once while` | One time for each stretch that the conditions after it are true. It can run again once they've stopped being true. A trigger never needs it |
 | | `not` | The one condition after it, turned round: it passes when that condition doesn't |
 | **Choosing** | `Else` `Else if` | When the event before it didn't run |

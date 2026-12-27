@@ -92,7 +92,6 @@ export function validateSheet(catalog, events, depth = 0, out = [], underTrigger
     if (onceAt >= 0 && onceAt !== ev.conds.length - 1) out.push({ id: ev.id, message: 'Trigger once should be the last condition (it only looks at the ones above it).' });
     if (onceAt >= 0 && (trigs.length || underTrigger)) out.push({ id: ev.id, message: 'Trigger once is only needed in events checked every tick. ⚡ events already run once.' });
     if (ev.or) {
-      if (trigs.length) out.push({ id: ev.id, message: "An OR event can't contain a trigger (use a separate event calling a function)." });
       if ((ev.conds || []).slice(1).some((c) => CONDITIONS[c.type]?.loop)) out.push({ id: ev.id, message: "In an OR event a loop (For each / Repeat) has to come first: its conditions are the ones joined with or." });
       if (onceAt >= 0) out.push({ id: ev.id, message: "An OR event can't contain Trigger once." });
     }
