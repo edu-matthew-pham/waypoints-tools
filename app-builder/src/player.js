@@ -205,7 +205,7 @@ export class Player {
     const rt = this.rt;
     if (!rt) return;
     this.hint.hidden = !usesKeys(rt.events) && !objectsUseKeys(rt.screen.objects);
-    this.stage.setArrows(rt.touchArrows());
+    this.stage.setArrows(rt.screenArrows());
     const shown = rt.allInstances.filter((i) => i.id !== this.webPageId);
     if (rt.drops) shown.sort((a, b) => (a.dropped || 0) - (b.dropped || 0)); // what was dropped last goes last
     this.stage.sync(shown.map((i) => ({ id: i.id, name: i.object, kind: i.kind, drag: rt.dragMode(i), ...(rt.ruleOf(i, 'oneChosen') ? { option: true, chosen: rt.behaviourValue(i, 'oneChosen', 'chosen') } : {}),

@@ -12,7 +12,7 @@
 - Board: box; x: 105; y: 76; width: 180; height: 12; colour: "#64748b"
 - Desk: button "Table 1"; x: 44; y: 130; width: 110; height: 60
   - behaviour OneChosen; among: copies; firstChosen: yes
-  - behaviour MovesWithKeys; keys: "both"; directions: "all"; speed: 120; touchArrows: yes
+  - behaviour MovesWithKeys; keys: "both"; directions: "all"; speed: 120; showArrows: yes
   - behaviour StaysInside; within: Room
   - copy "Table 2"; x: 236; y: 130; width: 110; height: 60
   - copy "Table 3"; x: 44; y: 250; width: 110; height: 60

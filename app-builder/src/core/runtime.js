@@ -281,11 +281,11 @@ export class Runtime extends EventRuntime {
 
   // Moves with keys: as far as its speed takes it in this time. Two keys at once go diagonally, at the same speed
   movers() { return this.having('movesWithKeys').filter((i) => this.working(i, 'movesWithKeys') && this.isEffectivelyVisible(i)); }
-  // the arrows a phone or tablet shows for them: { across, upDown, keys }, or null for none
-  touchArrows() {
-    const rules = this.movers().map((i) => this.ruleOf(i, 'movesWithKeys')).filter((b) => b.touchArrows);
+  // the arrows on the screen for them: { across, upDown, keys: 'arrows' | 'wasd' | 'both' }, or null for none
+  screenArrows() {
+    const rules = this.movers().map((i) => this.ruleOf(i, 'movesWithKeys')).filter((b) => b.showArrows);
     if (!rules.length) return null;
-    return { across: rules.some((b) => b.directions !== 'upDown'), upDown: rules.some((b) => b.directions !== 'across'), keys: rules.every((b) => b.keys === 'wasd') ? 'wasd' : 'arrows' };
+    return { across: rules.some((b) => b.directions !== 'upDown'), upDown: rules.some((b) => b.directions !== 'across'), keys: rules.every((b) => b.keys === rules[0].keys) ? rules[0].keys : 'both' };
   }
   #moveWithKeys(ms) {
     if (!this.keysDown.size) return;
