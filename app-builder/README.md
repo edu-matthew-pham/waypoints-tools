@@ -296,13 +296,13 @@ Events can already do these four, so they save writing them. **Show the events**
 |---|---|---|---|
 | **Counts down** (`CountsDown`) | Text, Box, Button | `from` (seconds), `autoStart`, `show` (the number, as its text) | `Timer.CountsDown.secondsRemaining`, to read or set, and `## Timer.CountsDown finished` |
 | **One chosen** (`OneChosen`) | Button, Box, Text, Image | `among` (its own copies, or a group), `firstChosen` | `Answer.OneChosen.chosen`, to check or set |
-| **Moves with keys** (`MovesWithKeys`) | Box, Image, Text, Button, Container | `keys`, `directions`, `speed` (pixels a second), `touchArrows` | |
+| **Moves with keys** (`MovesWithKeys`) | Box, Image, Text, Button, Container | `keys`, `directions`, `speed` (pixels a second), `showArrows` | |
 | **Stays inside** (`StaysInside`) | Box, Image, Text, Button, Container | `within` (the screen, or an object) | |
 
 - **Each has `enabled`,** as Draggable does. For Counts down, `false` stops the time and `true` lets it go on.
 - **Counts down finishes once,** whether the time runs out or an event takes the last of it. Set its seconds to count again.
 - **One chosen** marks the choice with an outline and a tick, not only a colour. A Button with it is drawn as a choice, white with an outline, so it doesn't look like a button that does something. It's chosen before its `clicked` event runs. `### Answer.OneChosen.chosen == true` picks the chosen one, so `Answer.text` is its words.
-- **Moves with keys** shows arrows to press on a phone or tablet, over the bottom left of the app, laid out as on a game controller. A thumb can slide from one to the next. They press the real keys, so your own key events hear them too.
+- **Moves with keys** shows arrows to press, over the bottom left of the app, on a computer as well as a phone. The keys and the arrows work together, and a key lights up its arrow. They're laid out as on a game controller, and a thumb can slide from one to the next. They press the real keys, so your own key events hear them too.
 - **Stays inside** works however the object moves: keys, dragging or events. A row or column places its own things, so neither of these moves them.
 - **Show the events** shows events that do the same job, to read or copy. The behaviour stays. Draggable has no such button, as tapping and the keyboard can't be done with events.
 
@@ -955,7 +955,7 @@ reads exactly as before, so no existing check changes. For the "Test your water 
 
 **2.22.0 (27 Dec 2026):** on the event sheet, what a condition or action is about has a cell of its own, then what happens to it, as in Construct 3 and in Site Builder 0.66.0: `Total | Set text to …`, not `Set Total text to …`. A variable, list, table or function has its name there too, and a block that isn't about one thing has its section (`System | Every 2 seconds`). The cells go one above the other when the column is narrow. The words are in `src/core/block-cells.js`. Event text, saved files, the Add menu, the dialog and the lesson checks don't change.
 
-**2.21.0 (27 Dec 2026):** four more behaviours, from Level 3: **Counts down**, **One chosen**, **Moves with keys** and **Stays inside**, and **Show the events**, which opens each one up. See *Behaviours* above. New blocks: `Timer.CountsDown finished`, `Timer.CountsDown.secondsRemaining = 10`, `Answer.OneChosen.chosen == true`, `Answer.OneChosen.chosen = false`, and `enabled` for each. Apps made before this don't change. Buttons with One chosen are drawn as choices, and the arrows on a phone are one pad, as on a game controller.
+**2.21.0 (27 Dec 2026):** four more behaviours, from Level 3: **Counts down**, **One chosen**, **Moves with keys** and **Stays inside**, and **Show the events**, which opens each one up. See *Behaviours* above. New blocks: `Timer.CountsDown finished`, `Timer.CountsDown.secondsRemaining = 10`, `Answer.OneChosen.chosen == true`, `Answer.OneChosen.chosen = false`, and `enabled` for each. Apps made before this don't change. Buttons with One chosen are drawn as choices, and the arrows on the screen are one pad, as on a game controller.
 
 **2.20.0 (27 Dec 2026):** **Behaviours**, ready-made abilities you attach to an object, starting with **Draggable** (from Level 3): see *Behaviours* above. It adds four blocks, `Card dragged`, `Card dropped`, `Card dropped on Bin` and `Card.Draggable.enabled = false`, and `Pointer.x` and `Pointer.y`. The blocks also work without the behaviour, so you can build your own dragging. In event text it's a line under the object: `- behaviour Draggable; dropOn: Bin; missed: "back"; lineUp: yes`. A test can say `Drag Card to Bin`.
 

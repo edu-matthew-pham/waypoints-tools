@@ -110,25 +110,26 @@ h4 { font-size: 13px; margin: 18px 0 6px; }
 .w.w-button.option.chosen { outline: none; }
 .w.option.chosen::after { background: var(--opt-mark); color: var(--opt); box-shadow: none; }
 .w.option.chosen.wide::after { top: 50%; right: 14px; margin-top: -10px; }
-.touch-arrows { display: none; position: sticky; bottom: 0; height: 0; z-index: 30; }
-@media (pointer: coarse) { .touch-arrows:not([hidden]) { display: block; } .touch-arrows:not([hidden]) ~ .kb-hint { display: none; } }
-.touch-arrows { --size: 52px; --edge: 14px; filter: drop-shadow(0 2px 5px rgba(20, 30, 60, .3)); }
-.touch-arrows button { position: absolute; bottom: var(--edge); left: var(--edge); width: var(--size); height: var(--size); padding: 0; border: 0; border-radius: 0; background: #2b3448; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.touch-arrows button::before { content: ''; position: absolute; inset: 18px 17px; background: #fff; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-.touch-arrows button.on { background: var(--accent); }
-.touch-arrows .arrow-left { border-radius: 14px 0 0 14px; }
-.touch-arrows .arrow-left::before { transform: rotate(-90deg); }
-.touch-arrows .arrow-right { left: calc(var(--edge) + var(--size)); border-radius: 0 14px 14px 0; }
-.touch-arrows .arrow-right::before { transform: rotate(90deg); }
-.touch-arrows .arrow-up { bottom: calc(var(--edge) + var(--size)); border-radius: 14px 14px 0 0; }
-.touch-arrows .arrow-down { border-radius: 0 0 14px 14px; }
-.touch-arrows .arrow-down::before { transform: rotate(180deg); }
+.screen-arrows { position: sticky; bottom: 0; height: 0; z-index: 30; }
+.screen-arrows[hidden] { display: none; }
+@media (pointer: coarse) { .screen-arrows:not([hidden]) ~ .kb-hint { display: none; } }
+.screen-arrows { --size: 52px; --edge: 14px; filter: drop-shadow(0 2px 5px rgba(20, 30, 60, .3)); }
+.screen-arrows button { cursor: pointer; position: absolute; bottom: var(--edge); left: var(--edge); width: var(--size); height: var(--size); padding: 0; border: 0; border-radius: 0; background: #2b3448; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.screen-arrows button::before { content: ''; position: absolute; inset: 18px 17px; background: #fff; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.screen-arrows button.on { background: var(--accent); }
+.screen-arrows .arrow-left { border-radius: 14px 0 0 14px; }
+.screen-arrows .arrow-left::before { transform: rotate(-90deg); }
+.screen-arrows .arrow-right { left: calc(var(--edge) + var(--size)); border-radius: 0 14px 14px 0; }
+.screen-arrows .arrow-right::before { transform: rotate(90deg); }
+.screen-arrows .arrow-up { bottom: calc(var(--edge) + var(--size)); border-radius: 14px 14px 0 0; }
+.screen-arrows .arrow-down { border-radius: 0 0 14px 14px; }
+.screen-arrows .arrow-down::before { transform: rotate(180deg); }
 /* every way: a cross, as on a game controller */
-.touch-arrows.cross::before { content: ''; position: absolute; left: calc(var(--edge) + var(--size)); bottom: calc(var(--edge) + var(--size)); width: var(--size); height: var(--size); background: #2b3448; }
-.touch-arrows.cross .arrow-left { bottom: calc(var(--edge) + var(--size)); }
-.touch-arrows.cross .arrow-right { left: calc(var(--edge) + 2 * var(--size)); bottom: calc(var(--edge) + var(--size)); }
-.touch-arrows.cross .arrow-up { left: calc(var(--edge) + var(--size)); bottom: calc(var(--edge) + 2 * var(--size)); }
-.touch-arrows.cross .arrow-down { left: calc(var(--edge) + var(--size)); }
+.screen-arrows.cross::before { content: ''; position: absolute; left: calc(var(--edge) + var(--size)); bottom: calc(var(--edge) + var(--size)); width: var(--size); height: var(--size); background: #2b3448; }
+.screen-arrows.cross .arrow-left { bottom: calc(var(--edge) + var(--size)); }
+.screen-arrows.cross .arrow-right { left: calc(var(--edge) + 2 * var(--size)); bottom: calc(var(--edge) + var(--size)); }
+.screen-arrows.cross .arrow-up { left: calc(var(--edge) + var(--size)); bottom: calc(var(--edge) + 2 * var(--size)); }
+.screen-arrows.cross .arrow-down { left: calc(var(--edge) + var(--size)); }
 .w.off { opacity: .5; cursor: not-allowed; }
 .w.off button, .w.off input, .w.off select { opacity: 1; cursor: not-allowed; }
 .w.off label { cursor: not-allowed; }

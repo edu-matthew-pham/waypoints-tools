@@ -124,12 +124,12 @@ test('Moves with keys: which keys, which ways, off and on, and hidden', () => {
   assert.deepEqual(press(mover('; directions: "across"'), 'ArrowUp'), [100, 100]);
   assert.deepEqual(press(mover('; directions: "upDown"'), 'ArrowUp'), [100, 80]);
   const rt = mover(), [man] = rt.instancesOf('Man');
-  assert.deepEqual(rt.touchArrows(), { across: true, upDown: true, keys: 'arrows' });
+  assert.deepEqual(rt.screenArrows(), { across: true, upDown: true, keys: 'both' });
   rt.switchBehaviour(man, 'movesWithKeys', false);
-  assert.deepEqual([press(rt, 'ArrowUp'), rt.touchArrows()], [[100, 100], null]);
+  assert.deepEqual([press(rt, 'ArrowUp'), rt.screenArrows()], [[100, 100], null]);
   rt.switchBehaviour(man, 'movesWithKeys', true); rt.setProp(man, 'visible', false);
-  assert.deepEqual([press(rt, 'ArrowUp'), rt.touchArrows()], [[100, 100], null]);
-  assert.equal(mover('; touchArrows: no').touchArrows(), null);
+  assert.deepEqual([press(rt, 'ArrowUp'), rt.screenArrows()], [[100, 100], null]);
+  assert.equal(mover('; showArrows: no').screenArrows(), null);
 });
 
 test('Moves with keys: the app says it uses the keyboard, and a fitted app leaves the line room', () => {
@@ -170,7 +170,7 @@ test('Stays inside: a box, one it sits in, one that moves, and one that’s too 
 test('text: every setting is written, reads back the same, and slips say what to write', () => {
   const objects = '- Timer: text "x"\n  - behaviour countsdown\n- Cat: image\n  - behaviour OneChosen; among: Pets\n- Pen: container\n- Man: box\n  - behaviour MovesWithKeys\n  - behaviour StaysInside; within: Pen\n- Dog: box\n  - behaviour StaysInside';
   const p = app(objects, '', '- group Pets = [Cat]'), text = eventText(p);
-  for (const line of ['CountsDown; from: 30; autoStart: yes; show: yes', 'OneChosen; among: Pets; firstChosen: no', 'MovesWithKeys; keys: "both"; directions: "all"; speed: 200; touchArrows: yes', 'StaysInside; within: Pen', 'StaysInside; within: screen']) assert.ok(text.includes(`  - behaviour ${line}\n`), line);
+  for (const line of ['CountsDown; from: 30; autoStart: yes; show: yes', 'OneChosen; among: Pets; firstChosen: no', 'MovesWithKeys; keys: "both"; directions: "all"; speed: 200; showArrows: yes', 'StaysInside; within: Pen', 'StaysInside; within: screen']) assert.ok(text.includes(`  - behaviour ${line}\n`), line);
   assert.equal(eventText(read(text)), text);
   const one = (kind, line) => errorsIn(`- Pen: box\n- A: ${kind}\n  - behaviour ${line}`, '- group G = [A]')[0];
   assert.match(one('text', 'CountsDown; from: 0'), /from is a whole number from 1 to 3600/);

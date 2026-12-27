@@ -4,8 +4,13 @@
 - size: phone
 - variable question = 0
 - variable score = 0
-- list Questions = ["What is the capital of Japan?", "What is the capital of Peru?", "What is the capital of Kenya?"]
-- list Right = ["Tokyo", "Lima", "Nairobi"]
+- table Capitals: country, capital
+
+  | country | capital |
+  |---|---|
+  | Japan | Tokyo |
+  | Peru | Lima |
+  | Kenya | Nairobi |
 
 ---
 
@@ -24,11 +29,12 @@
 - Says: text "Choose an answer, then press Check."; x: 24; y: 472; width: 342; height: 56
 
 ## Screen starts
-- Ask.text = Questions[question]
+- Shuffle Capitals
+- ShowQuestion()
 
 ## Check clicked
 ### Answer.OneChosen.chosen == true
-#### Answer.text == Right[question]
+#### Answer.text == Capitals[question].capital
 - score += 1
 - Score.text = "Score: {score}"
 - Says.text = "Yes, {Answer.text}!"
@@ -46,15 +52,21 @@
 
 # Function NextQuestion()
 
-## question < count(Questions) - 1
+## question < count(Capitals) - 1
 - question += 1
-- Ask.text = Questions[question]
+- ShowQuestion()
 - Answer.OneChosen.chosen = false
 - Timer.CountsDown.secondsRemaining = 20
 ## Else
 - Says.text = "Finished! You scored {score}."
 - Timer.CountsDown.enabled = false
 - EndQuiz()
+
+---
+
+# Function ShowQuestion()
+
+- Ask.text = "What is the capital of {Capitals[question].country}?"
 
 ---
 

@@ -27,12 +27,14 @@ async function running(project, opts) {
 test('the quiz: choose, change your mind, check, and the next question starts clear', async () => {
   const r = await running(QUIZ), marked = async () => { await r.p.waitForTimeout(80); return r.stage.locator('.chosen').allTextContents(); };
   await r.thing('Check').click(); assert.equal(await r.says('Says'), 'Choose an answer first.');
-  await r.thing('Answer', 1).click(); assert.deepEqual(await marked(), ['Lima']);
-  await r.thing('Answer', 0).click(); assert.deepEqual(await marked(), ['Tokyo']);
-  assert.equal(await r.thing('Answer', 0).locator('button').getAttribute('aria-pressed'), 'true');
-  assert.equal(await r.thing('Answer', 1).locator('button').getAttribute('aria-pressed'), 'false');
+  const names = ['Tokyo', 'Lima', 'Nairobi'], ask = await r.says('Ask'); // the questions come in a random order
+  const right = ['Japan', 'Peru', 'Kenya'].findIndex((c) => ask.includes(c)), wrong = (right + 1) % 3;
+  await r.thing('Answer', wrong).click(); assert.deepEqual(await marked(), [names[wrong]]);
+  await r.thing('Answer', right).click(); assert.deepEqual(await marked(), [names[right]]);
+  assert.equal(await r.thing('Answer', right).locator('button').getAttribute('aria-pressed'), 'true');
+  assert.equal(await r.thing('Answer', wrong).locator('button').getAttribute('aria-pressed'), 'false');
   await r.thing('Check').click();
-  assert.equal(await r.says('Says'), 'Yes, Tokyo!'); assert.deepEqual(await marked(), []);
+  assert.equal(await r.says('Says'), `Yes, ${names[right]}!`); assert.deepEqual(await marked(), []); assert.notEqual(await r.says('Ask'), ask);
   const before = Number(await r.says('Timer')); await r.p.waitForTimeout(1200);
   assert.ok(Number(await r.says('Timer')) < before);
   await r.done();
@@ -56,10 +58,9 @@ test('keyboard: a box or picture that can be chosen is a stop for Tab, and Enter
   await r.done();
 });
 
-test('the arrow keys move the chosen one, it stays in its box, and there are no arrows to press with a mouse', async () => {
+test('the arrow keys move the chosen one, it and it stays in its box', async () => {
   const r = await running(ROOM);
   await r.thing('Desk').waitFor();
-  assert.equal(await r.p.locator('.view-run .touch-arrows').isVisible(), false);
   assert.equal(await r.p.locator('.view-run .kb-hint').evaluate((e) => e.hidden), false);
   await r.thing('Desk', 1).click();
   const first = await r.at('Desk'), [x] = await r.at('Desk', 1);
@@ -73,11 +74,22 @@ test('the arrow keys move the chosen one, it stays in its box, and there are no 
   await r.done();
 });
 
+test('a computer: the arrows on the screen and the keys work together, and a key lights up its arrow', async () => {
+  const r = await running(ROOM), arrow = (w) => r.p.locator(`.view-run [data-ab='arrow:${w}']`), lit = async () => { await r.p.waitForTimeout(40); return r.p.locator('.view-run .screen-arrows .on').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')).sort()); };
+  const [x, y] = await r.at('Desk'), b = await arrow('right').boundingBox();
+  await r.p.mouse.move(b.x + 20, b.y + 26); await r.p.mouse.down(); await r.p.keyboard.down('s'); // no need to click the app first
+  assert.deepEqual(await lit(), ['Down', 'Right']); await r.p.waitForTimeout(300);
+  const [x2, y2] = await r.at('Desk'); assert.ok(x2 > x + 10 && y2 > y + 10, `${[x, y]} ${[x2, y2]}`);
+  await r.p.keyboard.down('d'); await r.p.mouse.up(); await r.p.keyboard.up('d'); await r.p.keyboard.up('s');
+  assert.deepEqual(await lit(), []); const end = await r.at('Desk'); await r.p.waitForTimeout(150); assert.deepEqual(await r.at('Desk'), end);
+  await r.done();
+});
+
 test('a finger: hold an arrow to move, slide to the next, two at once, and it stops when the finger lifts', async () => {
   const r = await running(ROOM, { view: [390, 780], touch: true });
   await r.thing('Desk', 2).tap();
   const at = () => r.at('Desk', 2);
-  const pad = r.p.locator('.view-run .touch-arrows'), box = (w) => pad.locator(`[data-ab='arrow:${w}']`).boundingBox();
+  const pad = r.p.locator('.view-run .screen-arrows'), box = (w) => pad.locator(`[data-ab='arrow:${w}']`).boundingBox();
   const mid = async (w) => { const b = await box(w); assert.ok(b.width >= 44 && b.height >= 44); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
   await pad.locator('button').first().scrollIntoViewIfNeeded();
   assert.equal(await pad.locator('button').count(), 4);
