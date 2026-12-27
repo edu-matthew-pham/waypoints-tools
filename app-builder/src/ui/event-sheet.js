@@ -420,7 +420,7 @@ export class EventSheet extends HTMLElement {
       case 'screen': return sc.screens.map((s) => [s.id, s.name]);
       case 'showhide': return [['show', 'Show'], ['hide', 'Hide']];
       case 'enable': return [['enable', 'Enable'], ['disable', 'Disable']];
-      case 'onoff': return [['on', 'on'], ['off', 'off']];
+      case 'onoff': return ['on', 'off'].map((v) => [v, prm.words?.[v] ?? v]);
       case 'key': return KEYS;
       case 'list': return (sc.lists || []).map((n) => [n, n]);
       case 'table': return tablesFor(entry, prm, sc).map((n) => [n, n]);
@@ -542,7 +542,7 @@ export class EventSheet extends HTMLElement {
   _missing(entry) {
     const sc = this._scope;
     for (const prm of entry.params) {
-      if (prm.type === 'object' && !sc.objects.some((o) => objectFits(o, prm))) return prm.behaviour ? `Give an object the ${BEHAVIOURS[prm.behaviour].name} behaviour first (Design tab)` : prm.kinds ? `Add a ${(COMPONENTS[prm.kinds[0]]?.label || 'matching object').toLowerCase()} first` : 'Add an object first';
+      if (prm.type === 'object' && !sc.objects.some((o) => objectFits(o, prm))) return prm.behaviour ? `Give an object the ${BEHAVIOURS[prm.behaviour].title} behaviour first (Design tab)` : prm.kinds ? `Add a ${(COMPONENTS[prm.kinds[0]]?.label || 'matching object').toLowerCase()} first` : 'Add an object first';
       if (prm.type === 'variable' && !sc.variables.length) return 'Add a variable first';
       if (prm.type === 'list' && !(sc.lists || []).length) return 'Add a list first (left side, under Lists)';
       if (prm.type === 'table' && !tablesFor(entry, prm, sc).length) {

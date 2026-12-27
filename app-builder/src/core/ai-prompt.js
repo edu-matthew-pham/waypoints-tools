@@ -12,12 +12,20 @@ import { EVENT_TEXT_NUMBER, EVENT_TEXT_VERSION, eventText } from './event-text.j
 import { DEVICES, THEMES, FIELD_TYPES } from './project.js';
 import { ONCE } from '../../../event-core/event-text.js';
 
+// One behaviour: what it's for, its line with an example of each setting, what each setting can be, and its values
+const settingWords = (s) => (s.type === 'target' ? `${{ object: 'an object on this screen', group: 'a group' }[s.takes] || 'an object or group on this screen'}, or ${s.empty[0]}`
+  : s.type === 'yesno' ? 'yes or no' : s.type === 'number' ? `${s.min} to ${s.max}` : s.options.map(([v, w]) => `"${v}": ${w.toLowerCase()}`).join('; '));
+function behaviourLine(b) {
+  const example = { ...newBehaviour(b.id), ...(b.id === 'draggable' ? { dropOn: 'Bin' } : {}) };
+  return `- ${b.name}: ${b.hint} For: ${b.suits.map((k) => COMPONENTS[k].label.toLowerCase()).join(', ')}. Write \`  - ${behaviourText(example)}\`. Settings: ${b.settings.map((s) => `${s.name} (${settingWords(s)})`).join(', ')}. \`Card.${b.name}.enabled = false\` switches it off for that copy, and leaves it attached. Reads: ${[...b.gives.map((g) => `Card.${b.name}.${g}`), ...b.reads].map((r) => `\`${r}\``).join(', ')}. ${b.forAi}`;
+}
+
 function sampleTemplate(entry) {
   if (entry.once) return `${ONCE} {condition} (in front of a condition, such as \`## ${ONCE} score >= 10\`: runs once each time it becomes true)`;
   return (entry.text ?? entry.label)
     .replace(/^\{visible\} \{target\}$/, 'Show {target} (or `Hide {target}`)')
     .replace(/^(Sort .*)\{dir\}$/, '$1 (add `: order = "down"` for Z to A, biggest first)')
-    .replace(/^(\{target\}\.(?:Draggable\.)?enabled = )\{enabled\}$/, '$1false (`true` turns it back on)')
+    .replace(/^(\{target\}\.(?:[A-Z]\w+\.)?enabled = )\{enabled\}$/, '$1false (`true` turns it back on)')
     .replace(/\{op\}/g, '==')
     .replace(/\{state\}/g, 'true')
     .replace(/\{prop\}/g, 'width')
@@ -132,7 +140,7 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     ...compLines,
     '',
     'Behaviours (ready-made abilities, on an indented line under an object; use only these):',
-    ...BEHAVIOUR_LIST.map((b) => `- ${b.name}: ${b.hint} For: ${b.suits.map((k) => COMPONENTS[k].label.toLowerCase()).join(', ')}. Write \`  - ${behaviourText({ ...newBehaviour(b.id), ...Object.fromEntries(b.settings.filter((s) => s.type === 'target').map((s) => [s.name, 'Bin'])) })}\`. Settings: ${b.settings.map((s) => `${s.name} (${s.type === 'target' ? 'an object or group on this screen, or anywhere' : s.type === 'yesno' ? 'yes or no' : s.options.map(([v, w]) => `"${v}": ${w.toLowerCase()}`).join('; ')})`).join(', ')}. \`Card.${b.name}.enabled = false\` switches it off for that copy, and leaves it attached. Reads: ${b.gives.map((g) => `\`Card.${b.name}.${g}\``).join(', ')}, ${b.reads.map((r) => `\`${r}\``).join(', ')}. It moves the object itself, by mouse, touch and keyboard, so events only say what a drop means. A container takes what is dropped on it inside, and lines it up.`),
+    ...BEHAVIOUR_LIST.map(behaviourLine),
     '',
     'Conditions (triggers, plain conditions & loops):',
     ...condLines,

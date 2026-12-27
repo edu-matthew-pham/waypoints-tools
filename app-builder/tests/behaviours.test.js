@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BEHAVIOURS, BEHAVIOUR_LIST, newBehaviour } from '../src/core/behaviours.js';
+import { BEHAVIOURS, BEHAVIOUR_LIST, behaviourText, newBehaviour } from '../src/core/behaviours.js';
 import { COMPONENTS, READABLE_PROPS } from '../src/core/components.js';
 import { ACTIONS, CONDITIONS, defaultParams } from '../src/core/catalog.js';
 import { buildSyntaxReference } from '../src/core/ai-prompt.js';
@@ -30,7 +30,8 @@ test('every behaviour is complete, and the AI hears of all of it', () => {
     for (const id of b.blocks.act) assert.ok(ACTIONS[id], id);
     for (const s of b.settings) assert.ok(s.label && s.default !== undefined && ai.includes(s.name), s.name);
     assert.match(ai, new RegExp(`\\n- ${b.name}: `));
-    assert.match(ai, new RegExp(`behaviour ${b.name}; dropOn: Bin; missed: "back"; lineUp: yes`));
+    assert.ok(b.title && b.forAi && ai.includes(b.forAi), b.id);
+    assert.ok(ai.includes(`\`  - ${behaviourText({ ...newBehaviour(b.id), ...(b.id === 'draggable' ? { dropOn: 'Bin' } : {}) })}\``), b.id);
   }
 });
 
@@ -123,7 +124,7 @@ test('Card.Draggable.enabled switches one copy off and on, reads, and leaves the
   const [a, b] = rt.instancesOf('Card');
   rt.click(b.id);
   assert.deepEqual([rt.dragMode(a), rt.dragMode(b), rt.globals.get('log')], ['move', null, 'false']);
-  rt.setDraggable(b, true);
+  rt.switchBehaviour(b, 'draggable', true);
   assert.equal(rt.dragMode(b), 'move');
   const slip = (v) => readEventText(`# App A\n# Screen Home\n- Card: box\n  - behaviour Draggable\n- T: text "x"\n\n## Card clicked\n- T.text = ${v}\n`).errors.map((e) => e.message)[0];
   assert.equal(slip('Card.Draggable.enabled'), undefined);
@@ -145,7 +146,7 @@ test('text: written and read back the same, and slips say what to write', () => 
   assert.match(eventText(app('- Card: box\n  - behavior draggable; dropon: Anywhere')), /\n {2}- behaviour Draggable; dropOn: anywhere\n/);
   const slip = (lines) => readEventText(`# App A\n# Screen Home\n- Bin: box\n${lines}\n`).errors.map((e) => `${e.line}: ${e.message}`);
   const card = (line) => slip(`- Card: box\n  - behaviour ${line}`);
-  assert.match(card('Flippy')[0], /^5: There's no behaviour called "Flippy"\. App Builder has Draggable\./);
+  assert.match(card('Flippy')[0], /^5: There's no behaviour called "Flippy"\. App Builder has Draggable, CountsDown, OneChosen, MovesWithKeys or StaysInside\./);
   assert.match(card('Draggable; speed: 3')[0], /^5: Draggable has no setting "speed"\. It has dropOn, missed or lineUp/);
   assert.match(card('Draggable; dropOn: Bim')[0], /^5: There's no object called "Bim" on this screen to drop it on\. .*Bin/);
   assert.match(card('Draggable; dropOn: Bin; missed: "away"')[0], /missed is "back" or "stay"/);

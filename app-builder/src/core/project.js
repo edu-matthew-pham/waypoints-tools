@@ -14,7 +14,7 @@
 import { givesValue } from './functions.js';
 import { SIZES, fitOf } from '../../../shared/app-size.js';
 import { OBJECT_KINDS } from './catalog.js';
-import { BEHAVIOUR_VALUES, behaviourOf, behaviourNames, cleanBehaviours } from './behaviours.js';
+import { BEHAVIOUR_VALUES, behaviourOf, behaviourNames, cleanBehaviours, startValues, BEHAVIOURS } from './behaviours.js';
 import { readableProps, storedProp, isContainerKind, tabNames } from './components.js';
 import { countFromZero, POSITIONS_FROM } from './count-from-0.js';
 import { imageNames, soundNames } from './assets.js';
@@ -394,7 +394,7 @@ export function exprScopeFor(project, screen, fn) {
     for (const name of readableProps(o.kind)) if (!(name in vals) && storedProp(o.kind, name) in vals) vals[name] = vals[storedProp(o.kind, name)]; // Card.width, Title.colour
     if (k.exposes?.includes('playing')) vals.playing = false;
     if (k.exposes?.includes('enabled')) vals.enabled = true;
-    for (const n of behaviourNames(o)) vals[n] = { enabled: true };
+    for (const b of o.behaviours || []) if (BEHAVIOURS[b.id]) vals[BEHAVIOURS[b.id].name] = startValues(b);
     for (const iv of o.instanceVars) vals[iv.name] = i.vars && iv.name in i.vars ? i.vars[iv.name] : iv.value;
     return [o.name, vals];
   }));

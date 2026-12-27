@@ -30,11 +30,11 @@ const lessonApps = () => readdirSync(new URL('lessons/', fixtures)).filter((f) =
 // An app with one of every block (the event text guide's examples), and the names they use.
 export function everyBlockApp() {
   const objs = new Map(), vars = new Set(['Goal', 'Total', 'Choice']), lists = new Set(), tables = new Map(), fns = new Map();
-  const obj = (n) => { if (!objs.has(n)) objs.set(n, { kinds: [], vars: new Set(), sends: new Set(), listens: new Set() }); return objs.get(n); };
+  const obj = (n) => { if (!objs.has(n)) objs.set(n, { kinds: [], behaviours: new Set(), vars: new Set(), sends: new Set(), listens: new Set() }); return objs.get(n); };
   for (const kind of ['cond', 'act']) for (const [it] of EXAMPLES[kind]) {
     for (const p of (kind === 'cond' ? CONDITIONS : ACTIONS)[it.type].params) {
       const v = it[p.name];
-      if (p.type === 'object') { obj(v).kinds.push(...(p.kinds || [])); if (p.behaviour) obj(v).behaviour = p.behaviour; }
+      if (p.type === 'object') { obj(v).kinds.push(...(p.kinds || [])); if (p.behaviour) obj(v).behaviours.add(p.behaviour); }
       if (p.type === 'variable') vars.add(v);
       if (p.type === 'list') lists.add(v);
       if (p.type === 'table' && !tables.has(v)) tables.set(v, new Set());
@@ -53,7 +53,7 @@ export function everyBlockApp() {
     functions: [...fns].map(([name, params]) => ({ id: `f${name}`, name, params, events: [] })),
     screens: [{ id: 's1', name: 'Home', objects: [...objs].map(([name, o], i) => ({ name, kind: o.kinds[0] || (name === 'SaveButton' ? 'button' : 'text'),
       instanceVars: [...o.vars].map((v) => ({ name: v, value: 0 })),
-      ...(o.behaviour ? { behaviours: [newBehaviour(o.behaviour)] } : {}),
+      ...(o.behaviours.size ? { behaviours: [...o.behaviours].map(newBehaviour) } : {}),
       instances: [{ id: `i${i}`, x: 10, y: 10 + i * 40, w: 100, h: 30, text: '', visible: true, vars: {},
         ...(o.sends.size ? { sends: [...o.sends].join(', ') } : {}), ...(o.listens.size ? { listens: [...o.listens].join(', ') } : {}) }] })),
     events: [...EXAMPLES.cond.map(([c], i) => ({ id: `c${i}`, else: false, conds: [c], actions: [], children: [] })),

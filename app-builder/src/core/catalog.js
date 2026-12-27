@@ -1,5 +1,5 @@
 import { COMPONENTS } from './components.js';
-import { DRAG_KINDS } from './behaviours.js';
+import { DRAG_KINDS, BEHAVIOURS } from './behaviours.js';
 // The catalog: every condition and action the editor offers.
 // Entries are mostly data (label template, params) plus one small function each.
 // Adding a feature = adding an entry here. No editor code changes.
@@ -49,6 +49,16 @@ const expr = (name = 'value', def = '') => ({ name, type: 'expr', default: def }
 // the fallback; LIST stands for the object's name
 const clickedDefault = (name, field, fallback) => ({ ...expr(name, `LIST.clickedItem.${field}`), fallback });
 
+// The block that switches a behaviour off and on for one copy (Card.Draggable.enabled = false)
+const switchFor = (id, label, off) => ({
+  category: 'Object', label: `{enabled} ${label}`, text: `{target}.${BEHAVIOURS[id].name}.enabled = {enabled}`,
+  params: [{ name: 'enabled', type: 'enable' }, obj({ kinds: BEHAVIOURS[id].suits, behaviour: id })],
+  help: `Disable switches its ${BEHAVIOURS[id].name} behaviour off: ${off} Enable switches it on again.`,
+  run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.switchBehaviour(inst, id, p.enabled !== 'disable')),
+});
+
+const CHOSEN = { name: 'state', type: 'onoff', words: { on: 'chosen', off: 'not chosen' } };
+
 export const CONDITIONS = {
   onStart: {
     category: 'Screen', label: 'On start of screen', text: 'Screen starts', trigger: 'start', params: [],
@@ -81,6 +91,22 @@ export const CONDITIONS = {
     category: 'Object', label: '{target} is dropped on {onto}', text: '{target} dropped on {onto}', trigger: 'dropped', object: 'target', onto: 'onto',
     params: [obj({ kinds: DRAG_KINDS }), { name: 'onto', type: 'object', not: 'target' }],
     help: 'Runs when it is dropped on the other object. Only the two that met are picked, so Card.group == Bin.group compares that card with that bin.',
+  },
+  onCountedDown: {
+    category: 'Object', label: '{target} finishes counting down', text: '{target}.CountsDown finished', trigger: 'countedDown', object: 'target',
+    params: [obj({ kinds: BEHAVIOURS.countsDown.suits, behaviour: 'countsDown' })],
+    help: 'Runs once when its CountsDown behaviour reaches 0. Set its seconds remaining to count again.',
+  },
+  isChosen: {
+    category: 'Object', label: '{target} is {state}', text: '{target}.OneChosen.chosen == {state}',
+    params: [obj({ kinds: BEHAVIOURS.oneChosen.suits, behaviour: 'oneChosen' }), CHOSEN],
+    help: 'Picks the one that’s chosen, so Answer.text is the words on that one, or picks the ones that aren’t.',
+    // Picking: keeps only the chosen one, or only the others.
+    test: (rt, ctx, p) => {
+      const keep = rt.pickList(ctx, p.target).filter((inst) => rt.behaviourValue(inst, 'oneChosen', 'chosen') === (p.state !== 'off'));
+      ctx.picked.set(p.target, keep);
+      return keep.length > 0;
+    },
   },
   onToggled: {
     category: 'Object', label: '{target} is switched', text: '{target} switched', trigger: 'changed', object: 'target',
@@ -516,12 +542,23 @@ export const ACTIONS = {
     help: 'Disable stops people using it: it stays on the screen, faded. Enable lets them again. Events can still change it. In an event where one of a group or its copies was clicked, this is only that one: to change them all, do it in a function.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.setProp(inst, 'disabled', p.enabled === 'disable')),
   },
-  setDraggable: {
-    category: 'Object', label: '{enabled} dragging {target}', text: '{target}.Draggable.enabled = {enabled}',
-    params: [{ name: 'enabled', type: 'enable' }, obj({ kinds: DRAG_KINDS, behaviour: 'draggable' })],
-    help: 'Disable switches its Draggable behaviour off: it stays where it is, looks the same, and can’t be dragged. Enable switches it on again.',
-    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.setDraggable(inst, p.enabled !== 'disable')),
+  setDraggable: switchFor('draggable', 'dragging {target}', 'it stays where it is, looks the same, and can’t be dragged.'),
+  setSecondsRemaining: {
+    category: 'Object', label: 'Set {target} seconds remaining to {value}', text: '{target}.CountsDown.secondsRemaining = {value}',
+    params: [obj({ kinds: BEHAVIOURS.countsDown.suits, behaviour: 'countsDown' }), expr('value', '30')],
+    help: 'Changes how long its CountsDown behaviour has to go. At 0 it finishes. Above 0 it counts again, if it’s switched on.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setSecondsRemaining(inst, num(rt.evalExpr(p.value, c)))),
   },
+  setCountsDown: switchFor('countsDown', 'counting down {target}', 'the time stops where it is.'),
+  setChosen: {
+    category: 'Object', label: 'Make {target} {state}', text: '{target}.OneChosen.chosen = {state}',
+    params: [obj({ kinds: BEHAVIOURS.oneChosen.suits, behaviour: 'oneChosen' }), CHOSEN],
+    help: 'Chooses one for the person, or clears their choice, such as for the next question. Its clicked event doesn’t run.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.choose(inst, p.state !== 'off')),
+  },
+  setOneChosen: switchFor('oneChosen', 'choosing {target}', 'what’s chosen stays chosen, and people can’t change it.'),
+  setMovesWithKeys: switchFor('movesWithKeys', 'moving {target} with keys', 'the keys don’t move it.'),
+  setStaysInside: switchFor('staysInside', 'keeping {target} inside', 'it can go past the edges.'),
   createCopy: {
     category: 'Object', label: 'Create copy of {target} at {x}, {y}', text: 'Create {target} at {x}, {y}',
     params: [obj(), expr('x', '0'), expr('y', '0')],
@@ -924,6 +961,7 @@ for (const table of [CONDITIONS, ACTIONS]) {
 }
 
 // true if any event on a screen reacts to the keyboard (the preview then asks the user to click it first)
+export const objectsUseKeys = (objects = []) => objects.some((o) => (o.behaviours || []).some((b) => BEHAVIOURS[b.id]?.uses?.(b)));
 export function usesKeys(events = []) {
   return events.some((ev) => (ev.conds || []).some((c) => CONDITIONS[c.type]?.keyed || c.type === 'keyHeld') || usesKeys(ev.children));
 }

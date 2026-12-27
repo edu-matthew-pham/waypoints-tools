@@ -247,7 +247,7 @@ function readPiece(prm, piece, item, names, { old } = {}) {
     }
     case 'operator': return { value: OPS[piece], oldOp: OLD_OPS.has(piece) };
     case 'filterOp': return { value: /^contains\s*all$/i.test(piece) ? 'containsAll' : /^contains$/i.test(piece) ? 'contains' : (OPS[piece] ?? '=') };
-    case 'onoff': return { value: /^(true|on)$/i.test(piece) ? 'on' : 'off' };
+    case 'onoff': return { value: wordKey(prm, piece) ?? (/^(true|on)$/i.test(piece) ? 'on' : 'off') };
     case 'enable': return { value: /^(true|enable)$/i.test(piece) ? 'enable' : 'disable' };
     case 'showhide': return { value: piece.toLowerCase() };
     case 'posSize': return { value: { width: 'w', height: 'h', x: 'x', y: 'y', 'x position': 'x', 'y position': 'y' }[piece.toLowerCase()] };
@@ -312,11 +312,16 @@ export function matchLine(kind, line, names) {
   if (!canBeNot(r.entry)) return { error: `not goes in front of a plain condition, and ${m[1]} isn't one: it says when or how often the event runs.` };
   return { ...r, item: { ...r.item, not: true } };
 }
+// a choice said in the block's own words: "not chosen" -> 'off'
+const wordKey = (prm, piece) => Object.keys(prm.words || {}).find((k) => prm.words[k] === piece.trim().toLowerCase());
 function matchPlain(kind, line, names) {
   const text = line.trim();
   const tried = [];
   for (const t of templates(kind)) {
-    for (const pieces of fits(t.parts, text, (type, piece) => shape(t.entry.params.find((p) => p.name === type)?.type, piece, t.old && !t.was, t.was))) {
+    for (const pieces of fits(t.parts, text, (type, piece) => {
+      const prm = t.entry.params.find((p) => p.name === type);
+      return prm?.words && t.old && !t.was ? !!wordKey(prm, piece) : shape(prm?.type, piece, t.old && !t.was, t.was);
+    })) {
       const item = { type: t.type };
       let problem = null, nameProblems = 0, oldOp = false;
       if (t.type === 'setEnabled' && names.objects.get(pieces.target)?.vars?.includes('enabled')) continue; // an older app's own variable called enabled
@@ -612,7 +617,7 @@ function readObjects(project, screen, lines, res) {
         const r = readBehaviour(splitQuoted(m[1], ';'), o, (k) => KIND_NAME[k] ?? k);
         if (r.error) { err(r.error); continue; }
         (o.behaviours ||= []).push(r.behaviour);
-        for (const name of r.targets) aimed.push({ name, l });
+        for (const t of r.targets) aimed.push({ ...t, l });
         continue;
       }
       if ((m = t.match(/^copy\b\s*(.*)$/i))) {
@@ -649,8 +654,11 @@ function readObjects(project, screen, lines, res) {
     if (inst.h == null && isContainerKind(kw[1])) noHeight.add(inst);
     if (!inst._in) { if (inst.y == null) placed.push(inst); placeNew(screen, kw[1], size, inst); }
   }
-  const places = [...screen.objects.map((x) => x.name), ...(project.groups || []).map((g) => g.name)];
-  for (const { name, l } of aimed) if (!places.includes(name)) res.errors.push({ line: l.n, text: l.text, message: `There's no object called "${name}" on this screen to drop it on.${meant(name, places)}` });
+  const objectNames = screen.objects.map((x) => x.name), groupNames = (project.groups || []).map((g) => g.name);
+  for (const { name, setting: { takes, missing }, l } of aimed) {
+    const places = [...(takes === 'group' ? [] : objectNames), ...(takes === 'object' ? [] : groupNames)];
+    if (!places.includes(name)) res.errors.push({ line: l.n, text: l.text, message: `There's no ${takes === 'group' ? 'group' : 'object'} called "${name}"${takes === 'group' ? '' : ' on this screen'} ${missing}.${meant(name, places)}` });
+  }
   // resolve `in: ParentName` container references after all objects on the screen are read
   const byName = new Map(screen.objects.map((ob) => [ob.name, ob]));
   for (const ob of screen.objects) {

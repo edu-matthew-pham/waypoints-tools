@@ -1,0 +1,266 @@
+// The behaviours that are shortcuts for events (core/behaviours.js): Counts down, One chosen, Moves with keys and Stays
+// inside, while an app runs and as text, and Show the events (core/behaviour-events.js), which opens each one up.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BEHAVIOURS, BEHAVIOUR_LIST } from '../src/core/behaviours.js';
+import { eventsFor } from '../src/core/behaviour-events.js';
+import { eventText } from '../src/core/event-text.js';
+import { readEventText, readSheetEventText } from '../src/core/event-text-read.js';
+import { newFunction } from '../src/core/functions.js';
+import { renameGroup, renameObject } from '../src/core/rename.js';
+import { Runtime } from '../src/core/runtime.js';
+import { tryApp } from '../src/core/try-app.js';
+import { usesKeys, objectsUseKeys } from '../src/core/catalog.js';
+import { parseTests, runTest } from '../src/edu/behaviour-tests.js';
+import { footOf } from '../../shared/app-size.js';
+
+const read = (text) => { const r = readEventText(text); assert.deepEqual(r.errors, []); assert.deepEqual(r.notes, []); return r.project; };
+const run = (p) => { const rt = new Runtime(p); rt.start(); rt.tick(); return rt; };
+const app = (objects, events = '', top = '') => read(`# App A\n- size: phone\n- variable log = ""\n${top}\n# Screen Home\n${objects}\n\n${events}\n`);
+const at = (i) => [i.props.x, i.props.y];
+const errorsIn = (objects, top = '') => readEventText(`# App A\n${top}\n# Screen Home\n${objects}\n`).errors.map((e) => e.message);
+// a second of frames, as the player runs them
+const frames = (rt, ms) => { for (let n = Math.round(ms / 20); n > 0; n--) { rt.advance(20); if (rt.needsTick) rt.tick(); } };
+
+// ---------- Counts down ----------
+const TIMER = '- Timer: text "x"\n  - behaviour CountsDown; from: 3';
+const left = (rt, n = 0) => rt.behaviourValue(rt.instancesOf('Timer')[n], 'countsDown', 'secondsRemaining');
+
+test('Counts down: shows the number, a second at a time, and finishes once', () => {
+  const rt = run(app(TIMER, '## Timer.CountsDown finished\n- log = "{log}done at {Timer.CountsDown.secondsRemaining} "'));
+  const text = () => rt.instancesOf('Timer')[0].props.text;
+  assert.deepEqual([text(), left(rt)], ['3', 3]);
+  rt.advance(999); assert.equal(text(), '3');
+  rt.advance(1); assert.equal(text(), '2');
+  rt.advance(5000);
+  assert.deepEqual([text(), rt.globals.get('log'), rt.hasTimers], ['0', 'done at 0 ', false]);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('Counts down: it can wait to be started, stop, go on, and start again', () => {
+  const rt = run(app(`${TIMER}; autoStart: no; show: no`, '## Timer clicked\n- Timer.CountsDown.enabled = true\n\n## Timer.CountsDown finished\n- log = "{log}."'));
+  const timer = rt.instancesOf('Timer')[0];
+  rt.advance(9000); assert.deepEqual([left(rt), timer.props.text], [3, 'x']);
+  rt.click(timer.id); rt.advance(1500); assert.equal(left(rt), 2);
+  rt.switchBehaviour(timer, 'countsDown', false); rt.advance(9000); assert.equal(left(rt), 2);
+  rt.switchBehaviour(timer, 'countsDown', true); rt.advance(500); assert.equal(left(rt), 1); // it had half a second to go
+  rt.advance(1000); assert.deepEqual([left(rt), rt.globals.get('log')], [0, '.']);
+  rt.setSecondsRemaining(timer, 2); rt.advance(1000); assert.equal(left(rt), 1);
+  rt.setSecondsRemaining(timer, left(rt) - 10); // a penalty that takes the last of it
+  assert.deepEqual([left(rt), rt.globals.get('log')], [0, '..']);
+  rt.setSecondsRemaining(timer, 0); assert.equal(rt.globals.get('log'), '..');
+});
+
+test('Counts down: each copy has its own time, a new copy starts from the top, and 60 frames are a second', () => {
+  const rt = run(app(`${TIMER}\n  - copy`, '## Timer clicked\n- Timer.CountsDown.secondsRemaining = Timer.CountsDown.secondsRemaining + 5\n\n## Timer.CountsDown finished\n- Destroy Timer\n- Create Timer at 5, 5'));
+  rt.click(rt.instancesOf('Timer')[1].id);
+  assert.deepEqual([left(rt), left(rt, 1)], [3, 8]);
+  for (let n = 0; n < 60; n++) rt.advance(1000 / 60);
+  assert.equal(left(rt), 2);
+  rt.advance(2000);
+  assert.deepEqual(rt.instancesOf('Timer').map((i) => i.props.text), ['5', '3']);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('Counts down: time’s up can change screen, and a wait it starts counts from then', () => {
+  const p = read(`# App A\n# Screen One\n${TIMER}\n\n## Timer.CountsDown finished\n- Go to Two\n\n# Screen Two\n- Timer: text\n  - behaviour CountsDown; from: 2\n- T: text "no"\n\n## Timer.CountsDown finished\n### After 1 seconds\n- T.text = "yes"\n`);
+  const rt = run(p);
+  rt.advance(60000); assert.equal(rt.screen.name, 'Two'); assert.equal(left(rt), 2);
+  rt.advance(2500); assert.equal(rt.instancesOf('T')[0].props.text, 'no');
+  rt.advance(500); assert.equal(rt.instancesOf('T')[0].props.text, 'yes');
+});
+
+// ---------- One chosen ----------
+const ANSWERS = '- Answer: button "Paris"\n  - behaviour OneChosen\n  - copy "Rome"\n  - copy "Lima"';
+const chosen = (rt, name) => rt.instancesOf(name).map((i) => rt.behaviourValue(i, 'oneChosen', 'chosen'));
+
+test('One chosen: the last one clicked, already chosen when its event runs, and events can check, clear and lock it', () => {
+  const rt = run(app(`${ANSWERS}\n- Check: button "Check"\n- Next: button "Next"`, '## Answer clicked\n- log = "{log}{Answer.OneChosen.chosen} "\n\n## Check clicked\n### Answer.OneChosen.chosen == true\n- log = "{log}{Answer.text} "\n- Answer.OneChosen.enabled = false\n### Else\n- log = "{log}none "\n\n## Next clicked\n- Answer.OneChosen.chosen = false'));
+  const [paris, rome] = rt.instancesOf('Answer'), press = (n) => rt.click(rt.instancesOf(n)[0].id);
+  press('Check'); rt.click(paris.id); rt.click(rome.id);
+  assert.deepEqual(chosen(rt, 'Answer'), [false, true, false]);
+  press('Check');
+  assert.equal(rt.globals.get('log'), 'none true true Rome ');
+  rt.click(rome.id); assert.deepEqual(chosen(rt, 'Answer'), [false, true, false]);
+  press('Next'); assert.deepEqual(chosen(rt, 'Answer'), [false, false, false]);
+  rt.choose(paris, true); assert.deepEqual(chosen(rt, 'Answer'), [true, false, false]);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('One chosen: picks the ones that aren’t, starts with the first, and ignores a button that’s off', () => {
+  const rt = run(app(ANSWERS.replace('OneChosen', 'OneChosen; firstChosen: yes'), '## Screen starts\n### Answer.OneChosen.chosen == false\n- Answer.enabled = false'));
+  assert.deepEqual(chosen(rt, 'Answer'), [true, false, false]);
+  rt.click(rt.instancesOf('Answer')[1].id);
+  assert.deepEqual(chosen(rt, 'Answer'), [true, false, false]);
+});
+
+test('One chosen: separate objects choose from one group', () => {
+  const set = '\n  - behaviour OneChosen; among: Pets; firstChosen: yes';
+  const rt = run(app(`- Cat: image${set}\n- Dog: image${set}\n- Hat: image\n  - behaviour OneChosen`, '## Pets clicked\n### Pets.OneChosen.chosen == true\n- log = "{log}{Pets.x} "', '- group Pets = [Cat, Dog]'));
+  assert.deepEqual([...chosen(rt, 'Cat'), ...chosen(rt, 'Dog')], [true, false]);
+  rt.click(rt.instancesOf('Hat')[0].id); rt.click(rt.instancesOf('Dog')[0].id);
+  assert.deepEqual([...chosen(rt, 'Cat'), ...chosen(rt, 'Dog'), ...chosen(rt, 'Hat')], [false, true, true]);
+  assert.deepEqual(rt.errors, []);
+});
+
+// ---------- Moves with keys ----------
+const mover = (set = '', more = '') => run(app(`- Man: box; x: 100; y: 100; width: 20; height: 20\n  - behaviour MovesWithKeys${set}${more}`));
+
+test('Moves with keys: its speed, whatever the frames, and the same on a diagonal', () => {
+  const rt = mover(), [man] = rt.instancesOf('Man');
+  rt.key('ArrowRight', true); frames(rt, 500); rt.key('ArrowRight', false); frames(rt, 500);
+  assert.deepEqual(at(man), [200, 100]);
+  rt.key('a', true); rt.key('ArrowDown', true); for (let n = 0; n < 60; n++) rt.advance(1000 / 60);
+  assert.deepEqual(at(man), [59, 241]); // 141 each way, 200 along the slope
+  rt.releaseKeys(); rt.key('ArrowLeft', true); rt.key('ArrowRight', true); frames(rt, 200);
+  assert.deepEqual(at(man), [59, 241]);
+});
+
+test('Moves with keys: which keys, which ways, off and on, and hidden', () => {
+  const press = (rt, key) => { rt.key(key, true); frames(rt, 100); rt.key(key, false); return at(rt.instancesOf('Man')[0]); };
+  assert.deepEqual(press(mover('; keys: "arrows"'), 'd'), [100, 100]);
+  assert.deepEqual(press(mover('; keys: "wasd"'), 'ArrowRight'), [100, 100]);
+  assert.deepEqual(press(mover('; keys: "wasd"; speed: 100'), 'd'), [110, 100]);
+  assert.deepEqual(press(mover('; directions: "across"'), 'ArrowUp'), [100, 100]);
+  assert.deepEqual(press(mover('; directions: "upDown"'), 'ArrowUp'), [100, 80]);
+  const rt = mover(), [man] = rt.instancesOf('Man');
+  assert.deepEqual(rt.screenArrows(), { across: true, upDown: true, keys: 'both' });
+  rt.switchBehaviour(man, 'movesWithKeys', false);
+  assert.deepEqual([press(rt, 'ArrowUp'), rt.screenArrows()], [[100, 100], null]);
+  rt.switchBehaviour(man, 'movesWithKeys', true); rt.setProp(man, 'visible', false);
+  assert.deepEqual([press(rt, 'ArrowUp'), rt.screenArrows()], [[100, 100], null]);
+  assert.equal(mover('; showArrows: no').screenArrows(), null);
+});
+
+test('Moves with keys: the app says it uses the keyboard, and a fitted app leaves the line room', () => {
+  const p = app('- Man: box\n  - behaviour MovesWithKeys'), plain = app('- Man: box');
+  assert.deepEqual([usesKeys(p.screens[0].events), objectsUseKeys(p.screens[0].objects), objectsUseKeys(plain.screens[0].objects)], [false, true, false]);
+  assert.deepEqual([footOf(p) - footOf(plain)], [26]);
+});
+
+// ---------- Stays inside ----------
+test('Stays inside: the screen’s edges, for keys, events, dragging and a new copy', () => {
+  const rt = run(app('- Man: box; x: 100; y: 100; width: 20; height: 20\n  - behaviour MovesWithKeys\n  - behaviour StaysInside\n  - behaviour Draggable', '## Man clicked\n- Man.x = -50\n- Man.height = 80\n\n## Key N pressed\n- Create Man at 900, 900'));
+  const [man] = rt.instancesOf('Man');
+  rt.key('ArrowRight', true); rt.key('ArrowDown', true); frames(rt, 9000); rt.releaseKeys();
+  assert.deepEqual(at(man), [370, 680]);
+  rt.click(man.id); assert.deepEqual(at(man), [0, 620]); // taller, so further up
+  rt.pickUp(man.id, { x: 0, y: 0 }); rt.dragTo(man.id, { x: -40, y: 5000 }); rt.letGo(man.id, {});
+  assert.deepEqual(at(man), [0, 620]);
+  rt.key('n', true); assert.deepEqual(at(rt.instancesOf('Man')[1]), [370, 680]);
+  rt.switchBehaviour(man, 'staysInside', false); rt.setProp(man, 'x', -30); assert.equal(man.props.x, -30);
+  rt.switchBehaviour(man, 'staysInside', true); assert.equal(man.props.x, 0);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('Stays inside: a box, one it sits in, one that moves, and one that’s too small', () => {
+  const box = '; x: 50; y: 60; width: 100; height: 100', man = (more) => `- Man: box; x: 70; y: 70; width: 20; height: 20${more}\n  - behaviour StaysInside; within: Pen`;
+  const push = (rt, x, y) => { const [m] = rt.instancesOf('Man'); rt.setProp(m, 'x', x); rt.setProp(m, 'y', y); return at(m); };
+  const rt = run(app(`- Pen: box${box}\n${man('')}`)), [pen] = rt.instancesOf('Pen');
+  assert.deepEqual([push(rt, 0, 0), push(rt, 999, 999)], [[50, 60], [130, 140]]);
+  rt.setProp(pen, 'x', 0); assert.deepEqual(at(rt.instancesOf('Man')[0]), [80, 140]);
+  rt.setProp(pen, 'w', 5); assert.deepEqual(at(rt.instancesOf('Man')[0]), [0, 140]);
+  const inside = run(app(`- Pen: container${box}; layout: "free"\n${man('; in: Pen')}`));
+  assert.deepEqual([push(inside, -9, -9), push(inside, 999, 999)], [[0, 0], [80, 80]]);
+  const row = run(app(`- Pen: container${box}\n${man('; in: Pen')}`)); // its column places it
+  assert.deepEqual(push(row, -9, -9), [-9, -9]);
+});
+
+// ---------- as text ----------
+test('text: every setting is written, reads back the same, and slips say what to write', () => {
+  const objects = '- Timer: text "x"\n  - behaviour countsdown\n- Cat: image\n  - behaviour OneChosen; among: Pets\n- Pen: container\n- Man: box\n  - behaviour MovesWithKeys\n  - behaviour StaysInside; within: Pen\n- Dog: box\n  - behaviour StaysInside';
+  const p = app(objects, '', '- group Pets = [Cat]'), text = eventText(p);
+  for (const line of ['CountsDown; from: 30; autoStart: yes; show: yes', 'OneChosen; among: Pets; firstChosen: no', 'MovesWithKeys; keys: "both"; directions: "all"; speed: 200; showArrows: yes', 'StaysInside; within: Pen', 'StaysInside; within: screen']) assert.ok(text.includes(`  - behaviour ${line}\n`), line);
+  assert.equal(eventText(read(text)), text);
+  const one = (kind, line) => errorsIn(`- Pen: box\n- A: ${kind}\n  - behaviour ${line}`, '- group G = [A]')[0];
+  assert.match(one('text', 'CountsDown; from: 0'), /from is a whole number from 1 to 3600/);
+  assert.match(one('text', 'CountsDown; from: 2.5'), /whole number/);
+  assert.match(one('image', 'CountsDown'), /can't have CountsDown/);
+  assert.match(one('image', 'OneChosen; among: Pen'), /There's no group called "Pen" to choose from/);
+  assert.match(one('box', 'StaysInside; within: G'), /There's no object called "G" on this screen to stay inside/);
+  assert.match(one('box', 'MovesWithKeys; directions: "sideways"'), /directions is "all", "across" or "upDown"/);
+  assert.match(errorsIn('- T: text\n\n## T.CountsDown finished\n- T.text = "x"')[0], /T doesn't have the behaviour CountsDown/);
+  const values = readEventText('# App A\n# Screen Home\n- T: text\n  - behaviour CountsDown\n\n## T clicked\n- T.text = T.CountsDown.left\n').errors[0].message;
+  assert.match(values, /T\.CountsDown has no "left"\. It has: enabled, secondsRemaining/);
+});
+
+test('renaming a group or a box keeps the behaviour pointing at it', () => {
+  const p = app('- Cat: image\n  - behaviour OneChosen; among: Pets\n- Pen: box\n- Man: box\n  - behaviour StaysInside; within: Pen', '## Cat.OneChosen.chosen == true\n- log = "{Cat.OneChosen.chosen}"', '- group Pets = [Cat]');
+  renameGroup(p, 'Pets', 'Animals'); renameObject(p.screens[0], 'Pen', 'Yard', p); renameObject(p.screens[0], 'Cat', 'Lion', p);
+  const text = eventText(p);
+  for (const words of ['among: Animals', 'within: Yard', '## Lion.OneChosen.chosen == true', '{Lion.OneChosen.chosen}']) assert.ok(text.includes(words), words);
+});
+
+test('checking an app, and an app’s own tests, work with them', () => {
+  const p = app(`${ANSWERS}\n- Check: button "Check"\n- Says: text ""\n${TIMER}`, '## Check clicked\n### Answer.OneChosen.chosen == true\n- Says.text = "You chose {Answer.text}"\n\n## Timer.CountsDown finished\n- Says.text = "Too late"');
+  assert.deepEqual(tryApp(p).problems, []);
+  for (const [steps, says] of [['- Click Answer copy 1\n- Click Check', 'You chose Rome'], ['- Wait 3 seconds', 'Too late']]) {
+    const { tests, errors } = parseTests(`Test: T\n${steps}\nExpect:\n- The screen shows "${says}"\n`);
+    assert.deepEqual(errors, []);
+    const r = runTest(p, tests[0]); assert.equal(r.pass, true, JSON.stringify(r));
+  }
+});
+
+// ---------- Show the events ----------
+// the app with a behaviour taken off and its events put in, to compare them
+const swapped = (p, id) => {
+  const s = p.screens[0], all = s.objects.filter((o) => o.behaviours?.some((b) => b.id === id)), rule = all[0].behaviours.find((b) => b.id === id);
+  const made = eventsFor(p, s, all[0], rule), events = (target, text) => { const r = readSheetEventText(p, target, text); assert.deepEqual([r.errors, r.notes], [[], []]); return r.events; };
+  all.forEach((o, n) => {
+    o.behaviours = o.behaviours.filter((b) => b.id !== id);
+    for (const [name, value] of made.vars) { o.instanceVars.push({ name, value }); o.instances.forEach((c, i) => { (c.vars ||= {})[name] = made.first === name && !n && !i ? true : value; }); }
+  });
+  if (made.fn) { const fn = newFunction(p, made.fn.name); fn.events = events({ fn }, made.fn.text); }
+  s.events.push(...events({ screen: s }, made.text));
+  return read(eventText(p)); // it reads back, as text
+};
+
+test('every shortcut opens up, and Draggable, which is more than its events, doesn’t', () => {
+  for (const b of BEHAVIOUR_LIST) {
+    const p = app(`- A: ${b.suits.includes('text') ? 'text' : 'box'}\n  - behaviour ${b.name}`), s = p.screens[0];
+    assert.equal(!!eventsFor(p, s, s.objects[0], s.objects[0].behaviours[0]), b.id !== 'draggable', b.id);
+  }
+});
+
+test('the events do the same job: Counts down', () => {
+  for (const auto of ['yes', 'no']) {
+    const rt = run(swapped(app(`${TIMER}; autoStart: ${auto}`), 'countsDown')), [timer] = rt.instancesOf('Timer'), seen = [];
+    if (auto === 'no') { rt.advance(5000); timer.vars.counting = true; }
+    for (let n = 0; n < 5; n++) { seen.push(timer.props.text); rt.advance(1000); }
+    assert.deepEqual(seen, ['3', '2', '1', 'Time’s up!', 'Time’s up!'], auto);
+    assert.deepEqual(rt.errors, []);
+  }
+});
+
+test('the events do the same job: One chosen, for copies and for a group', () => {
+  const p = swapped(app(ANSWERS.replace('OneChosen', 'OneChosen; firstChosen: yes')), 'oneChosen'), rt = run(p), all = rt.instancesOf('Answer');
+  assert.deepEqual(all.map((i) => i.props.color), ['gold', 'lightgrey', 'lightgrey']);
+  rt.click(all[2].id); rt.tick();
+  assert.deepEqual(all.map((i) => i.props.color), ['lightgrey', 'lightgrey', 'gold']);
+  const set = '\n  - behaviour OneChosen; among: Pets';
+  const pets = run(swapped(app(`- Cat: image; width: 100${set}\n- Dog: image; width: 100${set}`, '', '- group Pets = [Cat, Dog]'), 'oneChosen'));
+  pets.click(pets.instancesOf('Dog')[0].id); pets.tick();
+  assert.deepEqual([pets.instancesOf('Cat')[0].props.w, pets.instancesOf('Dog')[0].props.w], [100, 115]);
+  assert.deepEqual([...rt.errors, ...pets.errors], []);
+});
+
+test('the events do the same job: Moves with keys and Stays inside', () => {
+  for (const copies of ['', '\n  - copy; x: 200; y: 200']) {
+    let p = app(`- Pen: box; x: 50; y: 60; width: 200; height: 200\n- Man: box; x: 100; y: 100; width: 20; height: 20\n  - behaviour MovesWithKeys\n  - behaviour StaysInside; within: Pen${copies}`);
+    p = swapped(p, 'movesWithKeys'); p = swapped(p, 'staysInside');
+    const rt = run(p), [man] = rt.instancesOf('Man');
+    rt.key('d', true); rt.tick(); assert.deepEqual(at(man), [103, 100]);
+    rt.key('ArrowDown', true); for (let n = 0; n < 200; n++) rt.tick();
+    for (const i of rt.instancesOf('Man')) assert.deepEqual(at(i), [230, 240]);
+    assert.deepEqual(rt.errors, []);
+  }
+});
+
+test('the events never take a name that’s in use', () => {
+  const p = app(`${TIMER}\n  - variable secondsRemaining = 9`), s = p.screens[0], [o] = s.objects;
+  assert.deepEqual(eventsFor(p, s, o, o.behaviours[0]).vars, [['secondsRemaining2', 3]]);
+});
+
+test('every behaviour’s help is in ordinary words', () => {
+  for (const b of Object.values(BEHAVIOURS)) assert.ok(!/[a-z][A-Z]/.test([b.title, b.hint, b.help].join(' ')), b.id);
+});
