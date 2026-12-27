@@ -29,6 +29,7 @@ import { h } from './dom.js';
 import { blockCells } from '../core/block-cells.js';
 import { modal, openChooser, openItemDialog } from './sheet-dialogs.js';
 import { openMenu } from './menu.js';
+import { targetIcon } from './target-icon.js';
 import { alwaysHint, nestHint } from '../core/sheet-hints.js';
 
 export class EventSheet extends HTMLElement {
@@ -342,7 +343,9 @@ export class EventSheet extends HTMLElement {
           onclick: () => { if (item.not) delete item.not; else item.not = true; this._changed(); } }, 'not'), ' ');
       } else if (kind === 'cond' && item.not) doCell.append(h('span', { class: 'es-not on' }, 'not'), ' ');
       if (entry.trigger) doCell.append(h('span', { class: 'bolt', title: 'Trigger: runs the moment this happens' }, '⚡'), ' ');
-      el.append(fill(h('span', { class: 'it-on' }), name), ' ', fill(doCell, words));
+      const on = fill(h('span', { class: 'it-on' }), name), pic = targetIcon(name, entry, item, this._scope);
+      if (pic) on.replaceChildren(pic, h('span', { class: 'it-name' }, [...on.childNodes]));
+      el.append(on, ' ', fill(doCell, words));
     }
     if (guided && entry) {
       el.title = 'Click to change';

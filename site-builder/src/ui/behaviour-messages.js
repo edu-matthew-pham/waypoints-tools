@@ -1,7 +1,8 @@
 // What the mock-up adds to the Add event window in Events.
 import { h } from './dom.js';
+import { kindWords, targetIcon } from './icons.js';
+import { targetField } from './target-picker.js';
 import { say } from '../../../event-core/dictionary.js';
-import { SITE_CATALOG } from '../core/behaviour.js';
 import { page, state } from '../state.js';
 import { walk } from '../core/tree.js';
 import { partName } from '../core/behaviour-draft.js';
@@ -41,9 +42,11 @@ export const startAction = (type) => {
 };
 // The apps an event can send to. An app's own message can't go back to it
 export const sendTo = (draft) => here().filter((x) => x.messages.listens.length && !(draft.when === 'app' && x.node.id === draft.app));
-export function whenOptions() {
-  const apps = here(), out = [['button', SITE_CATALOG.conditions.pressed.label], ['any', SITE_CATALOG.conditions.pressedAny.label], ...apps.flatMap((a) => a.messages.sends.map((m) => [`app ${a.node.id} ${m}`, say('sends', { target: a.name, param: m })]))];
-  return out;
+// What can start an event: a button, any button with a class, or an app that sends something
+export function whenTargets(buttons, groups) {
+  return [['Buttons', [{ value: 'new', type: 'actionButton', name: 'Make a new button', kind: '' }, ...buttons.map(([id, words]) => ({ value: 'button ' + id, type: 'actionButton', name: words }))].map((t) => ({ ...t, says: 'is clicked' }))],
+    ['Any button with a class', groups.filter(([, ns]) => ns.every((n) => n.type === 'actionButton')).map(([c, ns]) => ({ value: 'any ' + c, type: 'class', name: c, kind: `Class, ${ns.length} ${ns.length === 1 ? 'button' : 'buttons'}`, says: 'any is clicked' }))],
+    ['Apps', here().flatMap((a) => a.messages.sends.map((m) => ({ value: `app ${a.node.id} ${m}`, type: 'app', name: a.name, says: `sends param ${m}` })))]];
 }
 // The values an event can have, so nobody has to type them: the app's own choices, or the words on the buttons
 export function valuesFor(draft, groups) {
@@ -84,13 +87,13 @@ export function clearFields() {
   return h('div', {},
     h('p', { class: 'hint' }, off.length ? `Takes off the classes this page’s events add: ${off.join(', ')}. Classes from Design stay.` : 'No event on this page adds a class yet, so there’s nothing to clear.'));
 }
-export function matchFields(a, values, groups, parts, choose, type, draw, hints, look) {
+export function matchFields(a, values, groups, type, draw, hints, look) {
   for (const v of values) if (!a.choices.some(([x]) => x === v)) a.choices.push([v, { kind: 'class', value: '' }]);
-  const options = [['', 'Nothing'], ...groups.map(([c, ns]) => [`class ${c}`, `class ${c} (${ns.length} parts)`]), ...parts.map(([id, words]) => [`part ${id}`, words])];
+  const options = [['No one', [{ value: '', name: 'Nothing', kind: '' }]], ...groups];
   return h('div', {}, type('Class', a.stateClass, (v) => { a.stateClass = v.trim(); }), look, hints,
     h('h4', {}, 'Who gets the class'),
     h('p', { class: 'hint' }, 'Only the one that matches the value has the class. Any other value takes it off them all. Their other classes stay.'),
-    a.choices.length ? h('div', { class: 'match-list' }, ...a.choices.map((c) => choose(`If the value is ${c[0]}, add it to`, c[1].value ? `${c[1].kind} ${c[1].value}` : '', options, (v) => { const [kind, value] = v.split(' '); c[1] = { kind: kind || 'class', value: value || '' }; draw(); })))
+    a.choices.length ? h('div', { class: 'match-list' }, ...a.choices.map((c) => targetField(`If the value is ${c[0]}, add it to`, c[1].value ? `${c[1].kind} ${c[1].value}` : '', options, (v) => { const [kind, value] = v.split(' '); c[1] = { kind: kind || 'class', value: value || '' }; draw(); })))
       : h('p', { class: 'hint' }, 'Choose what starts the event first. The values it can have show here.'),
     !values.length ? h('button',{type:'button',onclick:()=>{a.choices.push(['',{kind:'class',value:''}]);draw();}},'+ Value') : null,
     !values.length ? h('div',{},...a.choices.map(c=>type('Value',c[0],v=>{c[0]=v;}))) : null);
@@ -99,24 +102,30 @@ export function matchFields(a, values, groups, parts, choose, type, draw, hints,
 // In the list of events, as Construct does it: what it's about has a cell of its own, then what happens to it.
 // Under that, when there's more to say: a class's look, or what happens for each value
 const code = (t) => h('code', {}, t);
-const cells = (on, words, ...under) => [h('span', { class: 'act-on' }, ...on), ' ', h('span', { class: 'act-do' }, h('span', { class: 'act-line' }, ...words), ...under.filter(Boolean))];
+const cells = (type, on, words, ...under) => [h('span', { class: 'act-on' }, targetIcon(type), h('span', {}, ...on)), ' ', h('span', { class: 'act-do' }, h('span', { class: 'act-line' }, ...words), ...under.filter(Boolean))];
 const small = (...words) => h('span', { class: 'act-more' }, ...words);
 const choices = (rows, after) => h('span', { class: 'act-choices' }, ...rows.flatMap(([v, ...t]) => [h('span', {}, 'if ', h('b', {}, v)), h('span', {}, ...t)]), after ? h('span', { class: 'act-else' }, after) : null);
 const partWords = (id, saved) => { const n = [...walk(page())].find((f) => f.node.id === id)?.node; return n ? partName(n) : saved || 'missing part'; };
+const typeOf = (id) => [...walk(page())].find((f) => f.node.id === id)?.node.type;
+const targetType = (t) => (t.kind === 'class' ? 'class' : typeOf(t.value));
 const targetWords = (t, saved) => (t.kind === 'class' ? ['class ', code(t.value)] : [partWords(t.value, saved)]);
 const bolt = () => h('span', { 'aria-hidden': 'true' }, '⚡ ');
+// The kind of thing each is about, for the name a screen reader hears
+const about = (type) => (type ? ` (${kindWords(type).toLowerCase()})` : '');
+export const triggerAbout = (row) => about({ pressedAny: 'class', appSends: 'app' }[row.conds[0].type] || typeOf(row.conds[0].target));
+export const actionAbout = (a) => about(isSiteAction(a) ? 'siteValue' : a.type === 'send' ? 'app' : isMatch(a) ? 'class' : a.type === 'disclosure' ? typeOf(a.target) : targetType(a.target));
 export const showTrigger = (row, name) => {
   const c = row.conds[0];
-  return c.type === 'appSends' ? cells([appName(c.target, c.name)], [bolt(), 'sends param ', code(c.message)])
-    : cells(c.type === 'pressedAny' ? ['Any button with class ', code(c.target)] : [name], [bolt(), 'is clicked']);
+  return c.type === 'appSends' ? cells('app', [appName(c.target, c.name)], [bolt(), 'sends param ', code(c.message)])
+    : cells('actionButton', c.type === 'pressedAny' ? ['Any button with class ', code(c.target)] : [name], [bolt(), 'is clicked']);
 };
 export const showAction = (a, row) => {
-  if (isSiteAction(a)) return cells(...siteActionCells(a, code));
-  if (a.type === 'send') return cells([appName(a.target, a.name)], ['Send param ', code(a.message), ' value ', a.value === undefined ? ownValue(row) : code(a.value)]);
-  if (isMatch(a)) return cells(['class ', code(a.stateClass)], ['Match to the value'], choices(a.choices.map(([v, t]) => [v, ...targetWords(t)]), 'any other value: nothing'), small('Look: ', lookOf(a.stateClass)));
-  if (a.type === 'disclosure') return cells([partWords(a.target, a.name)], ['Show or hide']);
-  if (a.type === 'classStyle') return cells(targetWords(a.target), ['Set ', code(a.property), ' to ', a.choices ? 'match the value' : a.value === undefined ? ownValue(row) : code(a.value)], a.choices ? choices(a.choices.map(([v, css]) => [v, code(css)])) : null);
-  if (a.operation === 'clear') return cells(targetWords(a.target, a.name), ['Clear classes'], small('Takes off: ', addedClasses(page()).join(', ') || 'nothing yet'));
+  if (isSiteAction(a)) return cells('siteValue', ...siteActionCells(a, code));
+  if (a.type === 'send') return cells('app', [appName(a.target, a.name)], ['Send param ', code(a.message), ' value ', a.value === undefined ? ownValue(row) : code(a.value)]);
+  if (isMatch(a)) return cells('class', ['class ', code(a.stateClass)], ['Match to the value'], choices(a.choices.map(([v, t]) => [v, ...targetWords(t)]), 'any other value: nothing'), small('Look: ', lookOf(a.stateClass)));
+  if (a.type === 'disclosure') return cells(typeOf(a.target), [partWords(a.target, a.name)], ['Show or hide']);
+  if (a.type === 'classStyle') return cells(targetType(a.target), targetWords(a.target), ['Set ', code(a.property), ' to ', a.choices ? 'match the value' : a.value === undefined ? ownValue(row) : code(a.value)], a.choices ? choices(a.choices.map(([v, css]) => [v, code(css)])) : null);
+  if (a.operation === 'clear') return cells(targetType(a.target), targetWords(a.target, a.name), ['Clear classes'], small('Takes off: ', addedClasses(page()).join(', ') || 'nothing yet'));
   const classes = stateClasses(a);
-  return cells(targetWords(a.target, a.name), [`${a.operation[0].toUpperCase()}${a.operation.slice(1)} ${classes.length > 1 ? 'classes' : 'class'} `, code(a.stateClass)], small('Look: ', classes.map((c) => (classes.length > 1 ? `${c}: ${lookOf(c)}` : lookOf(c))).join('; ')));
+  return cells(targetType(a.target), targetWords(a.target, a.name), [`${a.operation[0].toUpperCase()}${a.operation.slice(1)} ${classes.length > 1 ? 'classes' : 'class'} `, code(a.stateClass)], small('Look: ', classes.map((c) => (classes.length > 1 ? `${c}: ${lookOf(c)}` : lookOf(c))).join('; ')));
 };

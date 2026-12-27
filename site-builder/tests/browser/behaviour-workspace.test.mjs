@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { pickTarget, targetNow } from './pick-target.mjs';
 import assert from 'node:assert/strict';
 import { chromium, webkit } from 'playwright';
 import { readFileSync, mkdirSync } from 'node:fs';
@@ -37,7 +38,7 @@ test('Behaviour workspace creates, tries, cancels and repairs the two events',as
     const rect=await f.locator('section').boundingBox();
     await p.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2);
     await p.getByLabel('Action',{exact:true}).waitFor();
-    assert.equal(await p.getByLabel('What to change',{exact:true}).inputValue(),'part '+section.id);
+    assert.equal(await targetNow(p,'What to change'),'part '+section.id);
     assert.equal(await p.locator('.behaviour-dialog .behaviour-error').innerText(),'Choose an action.');
     await p.getByLabel('Action',{exact:true}).selectOption({label:'Show or hide'});
     await p.locator('[data-do=save-event]').click();
@@ -53,7 +54,7 @@ test('Behaviour workspace creates, tries, cancels and repairs the two events',as
     await p.locator('[data-do=add-event]').click();
     await p.getByLabel('Words on the button',{exact:true}).fill('Highlight beginner clubs');
     assert.equal(await p.getByLabel('Action',{exact:true}).count(),0,'what to change comes first, as in App Builder');
-    await p.getByLabel('What to change',{exact:true}).selectOption('class beginner');
+    await pickTarget(p,'What to change','class beginner');
     await p.getByLabel('Action',{exact:true}).selectOption('toggle');
     await p.getByLabel('Class',{exact:true}).fill('highlight');
     await p.locator('[data-do=save-event]').click();
@@ -63,7 +64,7 @@ test('Behaviour workspace creates, tries, cancels and repairs the two events',as
     await p.locator('[data-width=phone]').click();assert.equal(await f.locator('.beginner.highlight').count(),2);
     await p.locator('[data-width=full]').click();
     await hilite.tap();assert.equal(await f.locator('.beginner.highlight').count(),0);
-    await p.getByRole('button',{name:'Menu is clicked',exact:true}).click();
+    await p.getByRole('button',{name:'Menu is clicked (action button)',exact:true}).click();
     assert.doesNotMatch(await p.locator('.behaviour-rows').innerText(),/\bnull\b/);
     assert.doesNotMatch(await p.locator('.behaviour-form').innerText(),/\bnull\b/);
     await p.getByLabel('At the start').selectOption('true');
@@ -81,7 +82,7 @@ test('Behaviour workspace creates, tries, cancels and repairs the two events',as
     assert.equal(await p.getByRole('button',{name:'Fix this event'}).count(),0);
     await p.locator('[data-do=set]').selectOption('1');
     assert.equal(await p.locator('[data-do=add-event]').count(),0);
-    await p.getByRole('button',{name:'Menu is clicked',exact:true}).click();
+    await p.getByRole('button',{name:'Menu is clicked (action button)',exact:true}).click();
     await p.getByRole('button',{name:'Cancel',exact:true}).click();
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}

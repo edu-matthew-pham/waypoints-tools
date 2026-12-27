@@ -1,5 +1,6 @@
 // Messages when things go wrong: an app that's slow, never answers or sends too much. Then making the events by hand, and a site saved by 0.51.0.
 import test, {after} from 'node:test';
+import { pickTarget } from './pick-target.mjs';
 import assert from 'node:assert/strict';
 import {chromium,webkit} from 'playwright';
 import {readFileSync} from 'node:fs';
@@ -121,19 +122,20 @@ test('both events are made from the lists, and the rows read as param and value'
  const {project,a}=base();
  const {ctx,p,root,live}=await builder(project);
  await p.locator('[data-do=add-event]').click();
- await p.getByLabel('When this happens',{exact:true}).selectOption('app '+a.id+' picked');
- assert.equal(await p.getByLabel('What to change',{exact:true}).locator('option[value^="app "]').count(),0,'its only app can’t be sent something back');
- await p.getByLabel('What to change',{exact:true}).selectOption('match');
+ await pickTarget(p,'When this happens','app '+a.id+' picked');
+ await p.locator('[data-target="What to change"]').click();
+ assert.equal(await p.locator('.target-tile[data-value^="app "]').count(),0,'its only app can’t be sent something back');
+ await p.locator('.target-window').getByRole('button',{name:'Close',exact:true}).click();
+ await pickTarget(p,'What to change','match');
  await p.getByLabel('Class',{exact:true}).fill('chosen');
- await p.getByLabel('If the value is C, add it to',{exact:true}).selectOption('class c-tip');
- await p.getByLabel('If the value is G, add it to',{exact:true}).selectOption('class g-tip');
+ await pickTarget(p,'If the value is C, add it to','class c-tip');
+ await pickTarget(p,'If the value is G, add it to','class g-tip');
  await p.locator('[data-do=save-event]').click();
  await live.getByText('Pick G',{exact:true}).click();
  await root.locator('.g-tip.chosen').waitFor();
  await p.locator('[data-do=add-event]').click();
- await p.getByLabel('When this happens',{exact:true}).selectOption('any');
- await p.getByLabel('Buttons with the class',{exact:true}).selectOption('letters');
- await p.getByLabel('What to change',{exact:true}).selectOption({label:'Messenger'});
+ await pickTarget(p,'When this happens','any letters');
+ await pickTarget(p,'What to change',{name:'Messenger'});
  await p.getByLabel('Param',{exact:true}).selectOption('choose');
  await p.locator('[data-do=save-event]').click();
  await root.getByRole('button',{name:'C',exact:true}).waitFor();

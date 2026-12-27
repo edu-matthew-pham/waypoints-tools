@@ -86,14 +86,13 @@ export const whenBadge = (n) => (n?.props?.showWhen ? h('span', { class: 'sv-bad
 // ---- Events ----
 // What a new action starts as: turn it round, add one, or set the words
 const firstChange = (v) => ({ name: v?.name || '', ...(typeof v?.start === 'number' ? { op: '+=', value: 1 } : { op: '=', value: typeof v?.start === 'string' ? v.start : !v?.start }) });
-export const startSiteAction = (type) => (type === 'resetSite' ? { type } : { type, ...firstChange(values()[0]) });
-export const siteActionChoices = () => (values().length ? [['Site values', [['siteValue', 'Change a site value'], ['resetSite', 'Reset Site']]]] : []);
+export const startSiteAction = (type, name) => (type === 'resetSite' ? { type } : { type, ...firstChange(name ? valueNamed(state.project, name) : values()[0]) });
+export const siteTargets = () => (values().length ? [...values().map((v) => ({ value: 'site ' + v.name, type: 'siteValue', name: 'Site.' + v.name })), { value: 'reset', type: 'siteValue', name: 'Every site value', kind: 'Site' }] : []);
 export function siteActionFields(a, choose, draw, refresh) {
   if (a.type === 'resetSite') return h('p', { class: 'hint' }, `Puts every site value back to how it starts, even the ones that are remembered: ${values().map((v) => `${v.name} ${written(v.start)}`).join(', ')}.`);
   const v = valueNamed(state.project, a.name), number = typeof v?.start === 'number';
   const box = amount('To', a.value, (x) => { a.value = x; refresh(); const step = document.querySelector('.behaviour-order [aria-pressed=true]'); if (step) step.textContent = step.textContent.replace(/ .*/, ' ' + siteActionText(a)); });
-  return h('div', {}, choose('Site value', a.name, [...(v ? [] : [[a.name, a.name || 'Choose a value']]), ...values().map((x) => [x.name, 'Site.' + x.name])], (name) => { Object.assign(a, firstChange(valueNamed(state.project, name))); draw(); }),
-    number ? choose('Do what', a.op, [['=', '=  Set it to'], ['+=', '+=  Add'], ['-=', '-=  Subtract']], (op) => { a.op = op; if (op !== '=' && !a.value) a.value = 1; draw(); }) : null,
+  return h('div', {}, number ? choose('Do what', a.op, [['=', '=  Set it to'], ['+=', '+=  Add'], ['-=', '-=  Subtract']], (op) => { a.op = op; if (op !== '=' && !a.value) a.value = 1; draw(); }) : null,
     h('label', { class: 'behaviour-field' }, a.op === '=' ? 'Set it to' : 'How much', box));
 }
 // What it's about, then what happens to it

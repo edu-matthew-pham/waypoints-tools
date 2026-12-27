@@ -954,12 +954,17 @@ button.item.guided .val { font-family: ui-monospace, SFMono-Regular, Menlo, Cons
    when the column is narrow */
 .ev-conds, .ev-acts { container-type: inline-size; min-width: 0; }
 .es .item.item.cells { display: grid; grid-template-columns: minmax(40%, auto) minmax(50%, 1fr); gap: 0; align-items: stretch; width: 100%; padding: 0; overflow: hidden; }
-.es .item.item.cells.cond { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.es .item.item.cells.cond { grid-template-columns: minmax(50%, auto) minmax(34%, 1fr); }
 .it-on, .it-do { min-width: 0; padding: 6px 9px; overflow-wrap: anywhere; }
 .it-on { font-weight: 700; background: #cfe0fb; }
 .cond > .it-on { background: #e3e8f1; }
 .cond.trig > .it-on, .guided.cond > .it-on { background: #ffe3ab; }
 .es .item .it-on .val { font: inherit; }
+.it-on:has(.it-ic) { display: flex; align-items: flex-start; gap: 6px; }
+.it-name { min-width: 0; }
+.it-ic { flex: none; display: flex; color: var(--accent); }
+.it-ic svg { width: 22px; height: 22px; stroke-width: 3.2; }
+.cond > .it-on .it-ic { color: #8a5200; }
 .it-do .field-name { overflow-wrap: normal; }
 /* quick edit: boxes in both cells, and × in a third */
 .es:not(.guided, .ro) .item.item.cells { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; align-items: center; }

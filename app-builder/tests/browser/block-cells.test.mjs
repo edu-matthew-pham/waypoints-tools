@@ -22,6 +22,8 @@ test('the name has its own cell in guided edit and on the Run tab', async () => 
   await p.click("[data-ab='tab:events']");
   assert.deepEqual(await cells(p, '.view-events'), WANT);
   assert.ok(await beside(p, ".view-events [data-ab='item:setText']"));
+  // each has the icon for its kind, with the kind in words. System says so itself
+  assert.deepEqual(await p.$$eval('.view-events .ev[data-id="e1"] .it-ic', (els) => els.map((e) => e.querySelector('svg') && e.getAttribute('aria-label'))), ['Button', 'Variable', 'Variable', 'Text', null]);
   await p.click(".view-events [data-ab='item:setText'] .it-on"); // either cell opens it
   await p.waitForSelector("dialog[open] [data-ab='param:value']");
   await p.keyboard.press('Escape');
