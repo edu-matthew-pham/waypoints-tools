@@ -105,22 +105,25 @@ test('ALL or ANY of these is above the conditions, with and / or beside each one
   const over = (value) => ({ type: 'compareVar', var: 'Minutes', op: '>', value });
   const ev = (id, conds) => ({ id, else: false, conds, actions: [], children: [] });
   const events = [ev('a', [over('1'), over('2'), over('3')]), ev('b', [{ type: 'onClicked', target: 'Save' }, over('1')]),
-    ev('c', [{ type: 'repeat', count: '3' }, over('1'), over('2')]), ev('d', [over('1'), { type: 'triggerOnce' }])];
+    ev('c', [{ type: 'repeat', count: '3' }, over('1'), over('2')]), ev('d', [over('1'), { type: 'triggerOnce' }]), ev('e', [{ type: 'onClicked', target: 'Save' }, over('1'), over('2')])];
   await loadProject(p, { ...project, screens: [{ ...project.screens[0], events }] });
   await p.click("[data-ab='tab:events']");
-  const words = () => p.$$eval('.view-events .ev', (rows) => rows.map((r) => [...r.querySelectorAll('.es-all, .es-word')].map((e) => { const s = e.querySelector('select'); return s ? e.textContent.startsWith('where') + ' ' + s.value : e.textContent; })));
-  // no menu after a trigger, and nothing before Trigger once
-  assert.deepEqual(await words(), [['false all', 'and', 'and'], ['and'], ['true all', 'and'], []]);
+  const words = () => p.$$eval('.view-events .ev', (rows) => rows.map((r) => [...r.querySelectorAll('.es-all, .es-word')].map((e) => { const s = e.querySelector('select'); return s ? e.querySelector('.lbl')?.textContent.trim() + ' ' + s.value : e.textContent; })));
+  // no menu for one condition after a trigger, and nothing before Trigger once
+  assert.deepEqual(await words(), [['undefined all', 'and', 'and'], ['and'], ['where all', 'and'], [], ['and all', 'and']]);
   const or = () => p.evaluate(() => window.__app.S.project.screens[0].events[0].or);
   const menu = ".view-events .ev[data-id='a'] [data-ab='all-or-any']";
   await p.click(menu); // opening it doesn't redraw the sheet
   assert.equal(await p.locator('.view-events .ev.sel').count(), 0);
   await p.keyboard.press('Escape');
   await p.selectOption(menu, 'any');
-  assert.deepEqual((await words())[0], ['false any', 'or', 'or']);
+  assert.deepEqual((await words())[0], ['undefined any', 'or', 'or']);
   assert.equal(await or(), true);
   await p.selectOption(menu, 'all');
   assert.equal(await or(), undefined);
+  await p.selectOption(".view-events .ev[data-id='e'] [data-ab='all-or-any']", 'any');
+  assert.deepEqual((await words())[4], ['and any', 'or']);
+  assert.equal(await p.locator('.view-events .ev-warn').count(), 0);
   // the word is on the same line as its condition, to the left of it
   const gap = await p.$eval(".view-events .ev[data-id='a'] .es-word", (w) => { const r = document.createRange(); r.selectNodeContents(w); const a = r.getBoundingClientRect(), b = w.nextElementSibling.getBoundingClientRect(); return { left: b.left - a.right, y: Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) }; });
   assert.ok(gap.left >= 0 && gap.y < 6, JSON.stringify(gap));
