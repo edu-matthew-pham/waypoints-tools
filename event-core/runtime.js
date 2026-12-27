@@ -472,6 +472,7 @@ export class EventRuntime {
       owns: (n) => this.globals.has(n) || this.objects.has(n) || this.groups.has(n) || !!ctx.fn?.args.has(n),
       getProp: (o, p) => this.readProp(o, p, ctx, env),
       call: (name, values) => this.callFunction(name, values, ctx, true), // Total(price, qty)
+      hasFunction: (name) => !!findFunction(this.project, name),
     };
     return env;
   }
