@@ -18,6 +18,7 @@
 // stand-in: Bush Club: beside from, whose page the starter is. While they're on it, the panel says so on every step.
 // plan: on the first step, a finished plan to build from, a row for each: { ask: "What do they need first?", answer: "Thursday lunch", goes: "The banner's sentence" }.
 //   from-plan: [1, 2] shows those rows in a step, with the rest there to open. There's nothing to fill in: learners plan their own site on paper.
+// events: true: on any step, lets them add page events of their own. Without it a lesson has only the events its site comes with, to look at and change.
 // guide: where each numbered part is done, for the ring (core/lesson-guide.js).
 // A step with two or more tasks (### headings, with their settings in tasks:) is a step each, as on App Builder's card.
 import { hintList, lessonSource, readLesson, region } from '../../shared/lesson.js';
@@ -36,9 +37,10 @@ export function readSteps(text, yaml) {
   if (rawLevel !== undefined && rawLevel !== null && rawLevel !== '' && level === null) throw new Error(`This lesson asks for level “${rawLevel}”, which isn’t 1 to 4.`);
   const tips = all.some((s) => s.tool.tips === true);
   const turnIntoParts = all.some((s) => s.tool.turnIntoParts === true);
+  const events = all.some((s) => s.tool.events === true);
   const rawWeb = all.find((s) => s.tool.webPictures !== undefined)?.tool.webPictures;
   const webPictures = rawWeb === undefined || rawWeb === null || rawWeb === '' ? null : readWebMode(rawWeb);
-  const lesson = { title: String(l.meta.title || 'Lesson'), files: { ...files, ...l.files }, starter: String(all.find((s) => s.tool.starter)?.tool.starter || ''), from: String(all.find((s) => s.tool.from)?.tool.from || ''), whose: String(all.find((s) => s.tool['stand-in'])?.tool['stand-in'] || ''), level, tips, turnIntoParts, webPictures, plan: readPlan(all.find((s) => s.tool.plan)?.tool.plan),
+  const lesson = { title: String(l.meta.title || 'Lesson'), files: { ...files, ...l.files }, starter: String(all.find((s) => s.tool.starter)?.tool.starter || ''), from: String(all.find((s) => s.tool.from)?.tool.from || ''), whose: String(all.find((s) => s.tool['stand-in'])?.tool['stand-in'] || ''), level, tips, turnIntoParts, events, webPictures, plan: readPlan(all.find((s) => s.tool.plan)?.tool.plan),
     steps: all.flatMap(({ n, title, body, config, tool }) => {
       const [lead, ...parts] = body.split(/^### /m);
       if (parts.length < 2) return [oneStep(String(n), title, body, config, tool)];

@@ -18,7 +18,7 @@ const optional = true;
 export const SITE_CATALOG = {
   strict: true,
   conditions: {
-    pressed: { ...wordsFor('clicked'), label: 'An Action button is clicked', trigger: 'clicked', object: 'target', params: [{ name: 'target', type: 'object' }] },
+    pressed: { ...wordsFor('clicked'), label: 'A button is clicked', trigger: 'clicked', object: 'target', params: [{ name: 'target', type: 'object' }] },
     pressedAny: { ...wordsFor('clicked'), label: 'Any button with a class is clicked', trigger: 'clicked', params: [{ name: 'target', type: 'class' }] },
     appSends: { ...wordsFor('sends', { param: 'message' }), trigger: 'clicked', params: [{ name: 'target', type: 'app' }, { name: 'message', type: 'message' }] },
   },
@@ -153,7 +153,7 @@ export function resolvePageEvents(project, page) {
       }
       const matches = targetsFor(a.target);
       if (!matches.length) fail('Pick another part or class: no unambiguous matches on this page.');
-      if (stateClasses(a).some(reserved)) fail('A state class must not be a target or built-in class.');
+      if (stateClasses(a).some(reserved)) fail('That class is already a target, or one of Site Builder’s own. Type another name.');
       const htmlId = a.target.kind === 'part' && matches.length ? idFor(matches[0].node) : '';
       if (a.operation === 'clear') return { ...a, htmlId, keys: matches.map(p => p.node.id), classes: addedClasses(page) };
       const starting = matches.map(p => attrTokens(tagFor(p.node)).includes(a.stateClass));

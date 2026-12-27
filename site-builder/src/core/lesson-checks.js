@@ -20,7 +20,11 @@
 // described: true: for img on a typed page, each has words in its alt. (A picture that isn't there, or no src, is a mistake, and no step is done with one of those.)
 // open: the first of that tag has lost its end tag, on a typed page: for a step that takes one away to see what happens.
 // did: something done while the step is open, which the site can't show: preview, back (from Preview), save, code, outline, style, card row or page picked (in the outline),
+//   events (that tab is open), class card (a class is open there), event run (an event has run on the page),
 //   last page (the one at the end of the tabs is open), or style.css (its code is).
+// event: add: an event on the page adds a class to a part. (Or remove, toggle.) class: that class.   to: the kind of part it goes on, as in to: card.
+//   count: how many different parts they do it to.
+// changed: css, class: hero: that class's own rule in Your CSS isn't the one the lesson started with, and still says something.
 // linked: true: with has: a, only one that goes somewhere other than where a new button does.   finished: page: nothing on it still has the words it came with.
 // class: hero, not-class: hero: with has, only ones that have that class, or don't.
 // made: new page: one more page of that kind than the lesson started with.   named: new page: and all of them have names.
@@ -33,9 +37,13 @@ import { structureOf } from './structure.js';
 import { allDescribed } from './check.js';
 import { tagPairs } from './tag-pairs.js';
 import { STARTING_WORDS } from './types.js';
+import { classRule } from './class-style.js';
+import { stateClasses } from './behaviour-messages.js';
+import { resolvePageEvents } from './behaviour.js';
+import { find } from './tree.js';
 
 const list = (v) => (v === undefined || v === null ? [] : [].concat(v).map(String));
-const WORDS = ['has', 'inside', 'outside', 'before', 'after', 'count', 'changed', 'own', 'closed', 'did', 'made', 'named', 'name', 'open', 'described', 'class', 'not-class', 'linked', 'finished', 'part', 'say'], KINDS = ['has', 'changed', 'did', 'made', 'named', 'open', 'finished'], DID = ['preview', 'back', 'save', 'code', 'outline', 'style', 'card row', 'page picked', 'last page', 'style.css', 'picture'];
+const WORDS = ['has', 'inside', 'outside', 'before', 'after', 'count', 'changed', 'own', 'closed', 'did', 'made', 'named', 'name', 'open', 'described', 'class', 'not-class', 'linked', 'finished', 'event', 'to', 'part', 'say'], EVENTS = ['add', 'remove', 'toggle'], KINDS = ['has', 'event', 'changed', 'did', 'made', 'named', 'open', 'finished'], DID = ['preview', 'back', 'save', 'code', 'outline', 'style', 'card row', 'page picked', 'last page', 'style.css', 'picture', 'events', 'class card', 'event run'];
 const THERE = new Set(['img', 'svg', 'iframe', 'audio', 'video', 'input', 'textarea', 'select', 'hr']); // there without words
 const PAGES = { typed: 'There isn’t a page typed as HTML here.', built: 'There isn’t a page made from parts yet.' };
 
@@ -57,6 +65,9 @@ export function readRules(rules, wrong, says = true) {
     if (KINDS.filter((k) => r?.[k]).length !== 1) wrong('each part says has or changed, or did, made or named');
     if (r.name !== undefined && (!r.named || typeof r.name !== 'string' || !r.name.trim())) wrong('name needs named and a page name');
     if (r.did && !DID.includes(r.did)) wrong(`it doesn’t know how to see “${r.did}”`);
+    if (r.event && !EVENTS.includes(r.event)) wrong('event is add, remove or toggle');
+    if (r.to && !r.event) wrong('to goes with event');
+    if ((r.event || r.changed === 'css') && !r.class) wrong('event and changed: css need a class');
     if (says && !r.say) wrong('each part has a say');
     if (r.part !== undefined && !(r.part > 0)) wrong('part is a number');
   }
@@ -80,11 +91,13 @@ const isOwn = (node) => Boolean(node.words) && !STARTING_WORDS.has(node.words.tr
 export const hasName = (p) => Boolean(p.name.trim()) && !/^Page \d+$/.test(p.name.trim());
 const met = (rule, all, start, more) => stands(rule, all, start, more).ok;
 // Is a rule so, and how many of the thing are there?
-function stands(rule, all, start, { did, pages, looks, anywhere, before }) {
+function stands(rule, all, start, { did, pages, looks, css, project, anywhere, before }) {
   if (rule.did) return { ok: did.has(rule.did), count: 0 };
   if (rule.made) return { ok: pages.length > (rule.made === 'new page' ? before : 0), count: pages.length };
   if (rule.named) return { ok: rule.name !== undefined ? (rule.named !== 'new page' || pages.indexOf(all.page) >= before) && all.page.name.trim() === rule.name : rule.named === 'new page' ? pages.length > before && pages.every(hasName) : pages.some(hasName), count: 0 };
   if (rule.changed === 'look') return { ok: looks[0] !== looks[1], count: 0 };
+  if (rule.changed === 'css') { const [now, was] = css.map((text) => (classRule(text, rule.class)?.decls || []).map((d) => `${d.name}: ${d.value}`).join('; ')); return { ok: Boolean(now) && now !== was, count: 0 }; }
+  if (rule.event) { const n = marked(rule, all.page, project).size; return { ok: n >= (Number(rule.count) || 1), count: n }; }
   if (rule.finished) return { ok: all.length > 0 && !all.some((x) => STARTING_WORDS.has(String(x.node.words ?? '').trim())), count: 0 };
   if (rule.open) return { ok: all.lost.has(rule.open), count: 0 };
   const first = (tags, from) => from.findIndex((x) => tags.includes(x.node.tag));
@@ -106,6 +119,16 @@ function stands(rule, all, start, { did, pages, looks, anywhere, before }) {
   const most = Math.max(0, ...each.values()); return { ok: most >= need, count: most };
 }
 
+// The different parts that a page's working events do this to. One with something missing doesn't count
+function marked(rule, page, project) {
+  const out = new Set();
+  for (const { row, errors } of resolvePageEvents(project, page)) if (!errors.length) for (const a of row.actions) {
+    if (a.type !== 'changeClass' || a.operation !== rule.event || !stateClasses(a).includes(rule.class)) continue;
+    if (!rule.to || (a.target.kind === 'part' && find(page, a.target.value)?.node.type === rule.to)) out.add(`${a.target.kind} ${a.target.value}`);
+  }
+  return out;
+}
+
 // What a step works on that an earlier one made (lesson-steps.js), if it isn't there: { say, step }, or null. Wherever on the page it is
 export function lacks(uses, page, { project, start, parse }) {
   return (uses || []).find((rule) => !lookAt({ page, needs: [rule] }, { project, start, parse, anywhere: true }).ok) || null;
@@ -116,7 +139,7 @@ export function lacks(uses, page, { project, start, parse }) {
 //   -> { ok, seen, say, next, parts }   say: the first thing that isn't so yet; next: its part; parts: the numbered parts that are done, as in [1, 3]
 export function lookAt(check, { project, start, parse, seen = 0, did = new Set(), anywhere = false }) {
   const mine = project.pages.filter((p) => check.page === 'any' || isWritten(p) === (check.page === 'typed'));
-  const more = { did, anywhere, before: (start?.pages || []).filter((p) => isWritten(p) === (check.page === 'typed')).length, pages: mine, looks: [project, start].map((p) => JSON.stringify(p?.look)) }, first = (check.needs || check.order)[0] || {};
+  const more = { did, anywhere, before: (start?.pages || []).filter((p) => isWritten(p) === (check.page === 'typed')).length, pages: mine, looks: [project, start].map((p) => JSON.stringify(p?.look)), css: [project, start].map((p) => p?.customCss || ''), project }, first = (check.needs || check.order)[0] || {};
   if (!mine.length) return { ok: false, seen, say: first.made || check.with ? first.say : PAGES[check.page], next: first.part, parts: [] };
   const from = start?.pages.find((p) => isWritten(p) === (check.page === 'typed')), was = from ? everything(from, start, parse) : [];
   const made = mine.map((p) => everything(p, project, parse)), pages = check.with === 'new page' ? made.slice(more.before) : check.with === 'last page' ? made.slice(-1) : check.with ? made.filter((all) => met(check.with, all, was, more)) : made;
