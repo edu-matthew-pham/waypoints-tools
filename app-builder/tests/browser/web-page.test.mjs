@@ -51,8 +51,8 @@ test('the setting lists params and values, and Run tries them both ways', async 
 
   await p.click("[data-ab='tab:events']");
   const sheet = await p.locator('.view-events').innerText();
-  assert.match(sheet.replace(/\s+/g, ' '), /WebPage sends param showChord/);
-  assert.match(sheet.replace(/\s+/g, ' '), /Send to WebPage param chordChosen value/);
+  assert.match(sheet.replace(/\s+/g, ' '), /WebPage ⚡ sends param showChord/);
+  assert.match(sheet.replace(/\s+/g, ' '), /WebPage Send param chordChosen value/);
 
   await p.click("[data-ab='tab:run']");
   await p.locator('.view-run [data-ab="widget:Pick"]').click();

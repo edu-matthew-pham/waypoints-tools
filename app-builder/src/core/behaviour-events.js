@@ -73,6 +73,25 @@ const EVENTS = {
       notes: [many ? `${o} has more than one copy, so each line works out the place for every copy.` : 'Each event looks after one edge.'],
     };
   },
+  snapsToGrid({ o, b, inst, has }) {
+    const start = (axis, own, size) => { const gap = Math.max(0, Math.round((size - own) / 2)); return b.within ? `${b.within}.${axis}${gap ? ` + ${gap}` : ''}` : `${gap}`; };
+    const land = [['x', inst.w, b.width], ['y', inst.h, b.height]].map(([axis, own, size]) => {
+      const from = start(axis, own ?? size, size);
+      return from === '0' ? `- ${o}.${axis} = round(${o}.${axis} / ${size}) * ${size}` : `- ${o}.${axis} = ${from} + round((${o}.${axis} - (${from})) / ${size}) * ${size}`;
+    });
+    const keys = has('movesWithKeys') || (has('draggable') ? null : { keys: 'arrows', directions: 'all' });
+    const ways = !keys ? [] : [['Left', 'A', 'x', '-', b.width], ['Right', 'D', 'x', '+', b.width], ['Up', 'W', 'y', '-', b.height], ['Down', 'S', 'y', '+', b.height]]
+      .filter(([, , axis]) => keys.directions === 'all' || axis === (keys.directions === 'across' ? 'x' : 'y'));
+    return {
+      vars: [],
+      text: [has('draggable') ? listed([`## ${o} dropped`, ...land]) : null,
+        ...ways.map(([arrow, letter, axis, sign, size]) => `## Key ${keys.keys === 'wasd' ? letter : `Arrow${arrow}`} pressed\n- ${o}.${axis} = ${o}.${axis} ${sign} ${size}`)].filter(Boolean).join('\n\n'),
+      notes: [has('draggable') ? 'Dividing by the size of a square and rounding gives the nearest square. Multiplying again gives its place.' : null,
+        ways.length ? 'Each press moves it one square. Holding a key down doesn’t repeat, as it does with the behaviour.' : null,
+        ways.length ? 'If it has Moves with keys, take that off first, or both would move it.' : null,
+        'These events don’t stop at the edge of the grid.'],
+    };
+  },
 };
 
 export function eventsFor(project, screen, obj, b) {
@@ -83,7 +102,7 @@ export function eventsFor(project, screen, obj, b) {
   const box = b.within && screen.objects.find((o) => o.name === b.within);
   const { w, h } = playSize(project, screen, sizeOf(project, screen));
   const made = make({
-    o: b.among || obj.name, b, inst, kind: obj.kind, size: { w, h }, many: obj.instances.length > 1,
+    o: b.among || obj.name, b, inst, has: (id) => obj.behaviours?.find((x) => x.id === id), kind: obj.kind, size: { w, h }, many: obj.instances.length > 1,
     sameBox: !!box && !!inst.parent && box.instances.some((i) => i.id === inst.parent),
     name: (n) => free(n, taken), functionName: (n) => free(n, new Set(functionsOf(project).map((f) => f.name))),
   });

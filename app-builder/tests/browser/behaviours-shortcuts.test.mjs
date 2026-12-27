@@ -10,6 +10,7 @@ test.after(close);
 const made = (text) => { const r = readEventText(text); assert.deepEqual(r.errors, []); return r.project; };
 const QUIZ = made(readFileSync(new URL('../fixtures/behaviours-quiz.md', import.meta.url), 'utf8'));
 const ROOM = made(readFileSync(new URL('../fixtures/behaviours-room.md', import.meta.url), 'utf8'));
+const PLANNER = made(readFileSync(new URL('../fixtures/behaviours-planner.md', import.meta.url), 'utf8'));
 const small = (objects, events = '') => made(`# App A\n- size: phone\n# Screen Home\n${objects}\n\n${events}\n`);
 
 async function running(project, opts) {
@@ -45,6 +46,15 @@ test('buttons to choose from look different from a button that does something, i
   const seen = async (view) => { const [one, two, check] = [await colour(view, 'Answer'), await colour(view, 'Answer', 1), await colour(view, 'Check')]; assert.equal(one, two); assert.notEqual(one, check); };
   await seen('.view-run');
   await r.p.click("[data-ab='tab:design']"); await seen('.view-design');
+  await r.done();
+});
+
+test('buttons with a colour of their own stay readable, chosen or not, and keep the outline when chosen', async () => {
+  const set = '; width: 200; height: 50\n  - behaviour OneChosen; firstChosen: yes';
+  const r = await running(small(`- Dark: button "Dark"; colour: "#14532d"; x: 24; y: 40${set}\n- Pale: button "Pale"; colour: "gold"; x: 24; y: 120${set}\n- Go: button "Go"; colour: "#fde68a"; x: 24; y: 200`));
+  const style = (n) => r.thing(n).locator('button').evaluate((b) => getComputedStyle(b).color);
+  assert.deepEqual([await style('Dark'), await style('Pale'), await style('Go')], ['rgb(255, 255, 255)', 'rgb(28, 35, 51)', 'rgb(28, 35, 51)']);
+  assert.equal(await r.thing('Dark').evaluate((w) => getComputedStyle(w).outlineStyle), 'solid');
   await r.done();
 });
 
@@ -113,6 +123,25 @@ test('a finger: hold an arrow to move, slide to the next, two at once, and it st
   await r.done();
 });
 
+test('the planner: keys and dragging land on the same squares, and Design draws them', async () => {
+  const r = await running(PLANNER), says = () => r.says('Says');
+  await r.thing('Task').click(); await r.p.keyboard.press('ArrowUp'); await r.p.keyboard.press('d'); // a tap picks it up, and the keys take over
+  assert.equal(await says(), 'Maths: Friday at lunch');
+  const from = await r.thing('Task', 1).boundingBox(), week = await r.thing('Week').boundingBox(), k = week.width / 294;
+  await r.p.mouse.move(from.x + from.width / 2, from.y + from.height / 2); await r.p.mouse.down();
+  await r.p.mouse.move(week.x + 230 * k, week.y + 70 * k, { steps: 6 }); await r.p.mouse.up();
+  assert.equal(await says(), 'English: Tuesday after school');
+  await r.p.waitForTimeout(250); { const i = await r.p.evaluate(() => [...document.querySelectorAll('.view-run .w-button.chosen')].map((e) => [parseFloat(e.style.left), parseFloat(e.style.top)])); assert.deepEqual(i, [[272, 143]]); }
+  await r.stage.locator("[data-ab='widget:Task']", { hasText: 'Science' }).click(); await r.p.locator(".view-run [data-ab='arrow:up']").click();
+  assert.equal(await says(), 'Science: Friday after school');
+  await r.p.click("[data-ab='tab:design']");
+  const lines = r.p.locator('.view-design .snap-lines'); assert.equal(await lines.isVisible(), false);
+  await r.p.click(".view-design [data-ab='widget:Task']"); await lines.waitFor();
+  const [a, b] = [await lines.boundingBox(), await r.p.locator(".view-design [data-ab='widget:Week']").boundingBox()];
+  for (const side of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(a[side] - b[side]) < 2.5, `${side} ${a[side]} ${b[side]}`);
+  await r.done();
+});
+
 test('Design: add them, set them, and only suitable ones are offered', async () => {
   const p = await page();
   await openApp(p);
@@ -127,7 +156,7 @@ test('Design: add them, set them, and only suitable ones are offered', async () 
   await from.fill(''); await from.press('Tab'); assert.equal((await got(2))[0].from, 30);
   await p.click(".view-design [data-ab='widget:Pic']");
   await p.click("[data-ab='add-behaviour']");
-  assert.deepEqual(await p.locator('.es-dlg .es-entry').evaluateAll((all) => all.map((b) => b.dataset.ab.split(':')[1])), ['draggable', 'oneChosen', 'movesWithKeys', 'staysInside']);
+  assert.deepEqual(await p.locator('.es-dlg .es-entry').evaluateAll((all) => all.map((b) => b.dataset.ab.split(':')[1])), ['draggable', 'oneChosen', 'movesWithKeys', 'staysInside', 'snapsToGrid']);
   await p.click("[data-ab='behaviour:staysInside']");
   const within = p.locator("[data-ab='behaviour-staysInside:within']");
   assert.deepEqual(await within.locator('option').allTextContents(), ['The screen', 'Pen', 'T']);

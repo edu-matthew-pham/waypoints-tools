@@ -153,6 +153,7 @@ const RECIPES = {
   setOneChosen: { objs: ['Answer'], hint: 'Run it and choose an answer. Press Try it, then try to change it.', has: { Answer: [['oneChosen']] } },
   setMovesWithKeys: { objs: ['Desk'], hint: 'Run it and move the desk with the arrow keys. Press Try it, then try again.', has: { Desk: [['movesWithKeys'], ['staysInside']] } },
   setStaysInside: { objs: ['Desk'], hint: 'Run it and move the desk to the edge. Press Try it, and it can go past.', has: { Desk: [['movesWithKeys'], ['staysInside']] } },
+  setSnapsToGrid: { objs: ['Desk'], hint: 'Run it and drag the desk: it lands on a square. Press Try it, and it can land anywhere.', has: { Desk: [['draggable'], ['snapsToGrid', { width: 78, height: 70 }]] } },
   setSlider: { objs: ['Volume'], use: (i) => ({ ...i, value: '90' }), watch: '"Volume: {Volume.value}"' },
   highlightGridCell: { objs: ['NoteGrid'], vars: ['Notes'], hint: 'Run it and press Try it. Watch the D cell.' },
   setGridRows: { objs: ['NoteGrid'], vars: ['Notes'], hint: 'Run it and press Try it to change the Grid’s labels.' },

@@ -2,6 +2,7 @@
 // inside, while an app runs and as text, and Show the events (core/behaviour-events.js), which opens each one up.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { BEHAVIOURS, BEHAVIOUR_LIST } from '../src/core/behaviours.js';
 import { eventsFor } from '../src/core/behaviour-events.js';
 import { eventText } from '../src/core/event-text.js';
@@ -201,6 +202,53 @@ test('checking an app, and an app’s own tests, work with them', () => {
   }
 });
 
+// ---------- Snaps to grid ----------
+const CARD = (more = '', card = 'x: 300; y: 300') => app(`- Week: box; x: 50; y: 60; width: 310; height: 200\n- Card: box; ${card}; width: 80; height: 40\n  - behaviour SnapsToGrid; within: Week; width: 100; height: 50${more}`);
+const square = (rt, i) => ['column', 'row'].map((v) => rt.behaviourValue(i, 'snapsToGrid', v));
+const dropAt = (rt, i, x, y) => { rt.pickUp(i.id, at(i)); rt.dragTo(i.id, { x, y }); rt.letGo(i.id, {}); return at(i); };
+
+test('Snaps to grid: a drop lands in the middle of the nearest whole square, and off the grid it stays put', () => {
+  const rt = run(CARD('\n  - behaviour Draggable')), [card] = rt.instancesOf('Card');
+  assert.deepEqual(square(rt, card), [-1, -1]);
+  assert.deepEqual([dropAt(rt, card, 140, 100), square(rt, card)], [[160, 115], [1, 1]]);
+  assert.deepEqual([dropAt(rt, card, 319, 235), square(rt, card)], [[260, 215], [2, 3]]); // the 10 left over isn't a square
+  assert.deepEqual([dropAt(rt, card, 5, 400), square(rt, card)], [[5, 400], [-1, -1]]);
+  rt.switchBehaviour(card, 'snapsToGrid', false);
+  assert.deepEqual(dropAt(rt, card, 141, 101), [141, 101]);
+  rt.switchBehaviour(card, 'snapsToGrid', true); assert.deepEqual(at(card), [160, 115]);
+});
+
+test('Snaps to grid: a press of a key is one square, holding it goes on, and it stays on the squares at the edge', () => {
+  const rt = run(CARD('\n  - behaviour MovesWithKeys; speed: 400\n  - behaviour StaysInside; within: Week', 'x: 60; y: 65')), [card] = rt.instancesOf('Card');
+  rt.key('d', true); assert.deepEqual(at(card), [160, 65]); // straight away
+  frames(rt, 200); assert.deepEqual(at(card), [160, 65]);
+  frames(rt, 200); assert.deepEqual(at(card), [260, 65]);
+  frames(rt, 2000); assert.deepEqual(at(card), [260, 65]); rt.key('d', false);
+  for (const k of ['ArrowUp', 'ArrowDown', 'ArrowLeft']) { rt.key(k, true); rt.key(k, false); }
+  assert.deepEqual([at(card), square(rt, card)], [[160, 115], [1, 1]]);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('Snaps to grid: keys take it on and off the grid, and it works inside a container and from the screen’s corner', () => {
+  const rt = run(CARD('\n  - behaviour MovesWithKeys', 'x: 60; y: 270')), [card] = rt.instancesOf('Card'), tap = (k) => { rt.key(k, true); rt.key(k, false); return at(card); };
+  assert.deepEqual([tap('ArrowUp'), tap('ArrowDown')], [[60, 215], [60, 265]]);
+  const into = run(app('- Bin: container; x: 100; y: 100; width: 200; height: 200; layout: free\n- Card: box; x: 0; y: 0; width: 40; height: 40\n  - behaviour Draggable; dropOn: Bin\n  - behaviour SnapsToGrid; within: Bin; width: 50; height: 50')), [c] = into.instancesOf('Card'), [bin] = into.instancesOf('Bin');
+  into.pickUp(c.id, { x: 0, y: 0 }); into.dragTo(c.id, { x: 158, y: 210 }); into.letGo(c.id, { onto: bin.id });
+  assert.deepEqual([c.props.parent, at(c), square(into, c)], [bin.id, [55, 105], [1, 2]]);
+  const free = run(app('- Card: box; x: 0; y: 0; width: 40; height: 40\n  - behaviour Draggable\n  - behaviour SnapsToGrid')), [f] = free.instancesOf('Card');
+  assert.deepEqual([dropAt(free, f, 95, 130), square(free, f)], [[80, 120], [2, 3]]);
+});
+
+test('Snaps to grid: events read the square, and the planner names it', () => {
+  const p = read(readFileSync(new URL('fixtures/behaviours-planner.md', import.meta.url), 'utf8')), rt = run(p), says = () => { rt.tick(); return rt.instancesOf('Says')[0].props.text; };
+  assert.equal(says(), 'Maths isn’t planned yet.');
+  for (const k of ['ArrowUp', 'ArrowUp', 'ArrowRight']) { rt.key(k, true); rt.key(k, false); }
+  assert.equal(says(), 'Maths: Thursday at lunch');
+  dropAt(rt, rt.instancesOf('Task')[2], 80, 90);
+  assert.equal(says(), 'Science: Monday before school');
+  assert.deepEqual(rt.errors, []);
+});
+
 // ---------- Show the events ----------
 // the app with a behaviour taken off and its events put in, to compare them
 const swapped = (p, id) => {
@@ -254,6 +302,15 @@ test('the events do the same job: Moves with keys and Stays inside', () => {
     for (const i of rt.instancesOf('Man')) assert.deepEqual(at(i), [230, 240]);
     assert.deepEqual(rt.errors, []);
   }
+});
+
+test('the events do the same job: Snaps to grid', () => {
+  const rt = run(swapped(CARD('\n  - behaviour Draggable'), 'snapsToGrid')), [card] = rt.instancesOf('Card');
+  assert.deepEqual([dropAt(rt, card, 140, 100), dropAt(rt, card, 200, 170)], [[160, 115], [160, 165]]);
+  const keys = run(swapped(CARD('', 'x: 60; y: 65'), 'snapsToGrid')), [k] = keys.instancesOf('Card');
+  for (const key of ['ArrowRight', 'ArrowDown', 'ArrowDown', 'ArrowUp']) { keys.key(key, true); keys.tick(); keys.key(key, false); }
+  assert.deepEqual(at(k), [160, 115]);
+  assert.deepEqual([...rt.errors, ...keys.errors], []);
 });
 
 test('the events never take a name that’s in use', () => {
