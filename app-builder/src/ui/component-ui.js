@@ -93,11 +93,13 @@ function embedFrame(src, title) {
 const emptyWords = (p, words) => (p.online && !p.online.settled ? '' : words);
 
 // make(design) builds the inner element once; write(inner, props) brings it up to date.
-// white or dark words on an element's (computed) background, whichever is easier to read
+// white or dark words on a button's own colour, whichever is easier to read
+let swatch = null; // turns any colour, a name included, into numbers, even for a button that isn't on the page yet
 function readableOn(el) {
-  const m = getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
-  if (!m) return '';
-  const [r, g, b] = m.map(Number);
+  swatch ||= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  swatch.fillStyle = '#fff'; swatch.fillRect(0, 0, 1, 1);
+  swatch.fillStyle = el.style.backgroundColor || '#fff'; swatch.fillRect(0, 0, 1, 1);
+  const [r, g, b] = swatch.getImageData(0, 0, 1, 1).data;
   return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#1c2333' : '#ffffff';
 }
 const setText = (inner, p) => { if (inner.textContent !== p.text) inner.textContent = p.text; };

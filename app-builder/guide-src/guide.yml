@@ -168,6 +168,8 @@ sections:
         what: Stops the keys moving an object that has the MovesWithKeys behaviour (false), or lets them again (true).
       - type: setStaysInside
         what: Lets an object that has the StaysInside behaviour go past the edges (false), or keeps it in again (true).
+      - type: setSnapsToGrid
+        what: Lets an object that has the SnapsToGrid behaviour land anywhere (false), or on the squares again (true).
       - type: setSlider
         what: Moves a slider to a value, or sets a linear graph’s slope (−5 to 5).
       - type: highlightGridCell
