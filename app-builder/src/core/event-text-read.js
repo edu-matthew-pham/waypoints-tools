@@ -772,7 +772,7 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
       const wheres = condText ? splitTop(condText, ' where ') : []; // For each row in songs where row.length > 3
       const before = wheres.length > 1 ? splitTop(wheres[0], ' and ').map((x) => x.trim()) : [];
       if (wheres.length > 2) err('Use where once in an event heading, and join the conditions after it with and, or with or.');
-      else if (before.length && !isLoopLine(before.at(-1))) err('where goes after a loop, like For each row in songs where row.length > 3. For a condition on its own, leave where out.');
+      else if (before.length && !isLoopLine(before.at(-1)) && !(before.length === 1 && isTriggerLine(before[0], names))) err('where goes after a loop, like For each row in songs where row.length > 3, or after a trigger. For a condition on its own, leave where out.');
       const checks = wheres.length > 1 ? wheres.slice(1).join(' and ') : condText;
       const orParts = checks ? splitTop(checks, ' or ') : [];
       const andParts = checks ? splitTop(checks, ' and ') : [];
@@ -783,6 +783,7 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
       if (isOr) ev.or = true;
       if (isOr && once) err(`${ONCE} doesn't work with "or". Write an event for each condition.`);
       if (isOr && before.length > 1) err('With "or" after where, the loop goes first on the line. Put what comes before it in the event above.');
+      if (isOr && !before.length && orParts.some((x) => isTriggerLine(x.trim(), names))) err('A trigger can\u2019t be joined with "or". Write its conditions after where, like SaveButton clicked where score > 3 or lives > 0. Two triggers need an event each.');
       if (isOr && !before.length && orParts.some((x) => isLoopLine(x.trim()))) err('A loop can\u2019t be joined with "or". Write its conditions after where, like For each row in songs where row.length > 3 or row.length < 1.');
       const condParts = [...before, ...(isOr ? orParts : andParts)].map((x) => x.trim()).filter(Boolean);
       const lineNotes = [], now = [];
@@ -828,6 +829,11 @@ function readEvents(lines, names, res, { listFirst = false } = {}) {
     for (const n of r.notes) res.notes.push({ line: l.n, text: l.text, message: n, ...(r.fixed ? { fix: l.text.replace(body, r.fixed) } : {}) });
   }
   return top;
+}
+
+function isTriggerLine(line, names) {
+  const { item } = matchLine('cond', line, names);
+  return !!item && !!CONDITIONS[item.type]?.trigger;
 }
 
 // the nearest loop and clicked list above a line (for LoopItem and ClickedItem notes)

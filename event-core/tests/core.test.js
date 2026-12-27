@@ -241,6 +241,23 @@ test('not keeps the copies that don\'t match, alone, after another check and wit
   assert.equal(run([on, off], { or: true }), '111');
 });
 
+test('or after a trigger: the trigger has to happen, and any one of the rest is enough', () => {
+  const run = (a, b, flipped = true) => {
+    const is = (right) => ({ type: 'compare', left: 'n', op: '=', right });
+    const p = project({ variables: [{ name: 'n', value: 1 }, { name: 'hits', value: 0 }], objects: [lamp('Lamp')],
+      events: [ev([{ type: 'flipped', target: 'Lamp' }, is(a), is(b)], [{ type: 'set', var: 'hits', value: 'hits + 1' }], { or: true })] });
+    const rt = new LampRuntime(p); rt.start(); rt.tick();
+    if (flipped) rt.click('Lamp0');
+    rt.tick();
+    assert.deepEqual(rt.errors, []);
+    return rt.getVar('hits');
+  };
+  assert.equal(run('1', '2'), 1);
+  assert.equal(run('2', '1'), 1);
+  assert.equal(run('2', '3'), 0, 'none of them is true');
+  assert.equal(run('1', '1', false), 0, 'the trigger never happened');
+});
+
 test('not: a formula that fails is still an error, and a trigger can\'t have it', () => {
   const p = project({ variables: [{ name: 'n', value: 1 }], events: [ev([{ type: 'compare', left: 'gone', op: '=', right: '1', not: true }], [{ type: 'set', var: 'n', value: '2' }])] });
   const rt = new LampRuntime(p); rt.start(); rt.tick();

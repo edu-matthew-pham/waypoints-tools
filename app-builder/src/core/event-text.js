@@ -86,7 +86,7 @@ export function lineText(kind, item, screens = []) {
 
 // One event sheet (a list of events) as lines (event-core/event-text.js: headings, "and"/"or", Else, sub-events).
 export const eventLines = (events, screens, depth = 0, out = []) =>
-  coreEventLines(events, (kind, item) => lineText(kind, item, screens), depth, out);
+  coreEventLines(events, (kind, item) => lineText(kind, item, screens), (c) => !!entryFor('cond', c.type)?.trigger, depth, out);
 
 // ---- the app section ----
 

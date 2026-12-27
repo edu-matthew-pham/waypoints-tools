@@ -1,6 +1,6 @@
 // Event text's shared parts: one block as a line, from its catalog entry's `text` template, and a line read back
 // against the same template, so the printer and the reader can't drift apart; and an event sheet as Markdown headings
-// (an event is a heading, its conditions joined by "and"/"or", a loop's after "where", its actions "- " lines, a sub-event one more #).
+// (an event is a heading, its conditions joined by "and"/"or", a loop's after "where", and a trigger's when "or" joins them, its actions "- " lines, a sub-event one more #).
 // A tool's event text (App Builder: core/event-text.js and core/event-text-read.js) says how each kind of param is
 // written and checked, and adds its own sections (the app, screens, objects). No DOM in here.
 //
@@ -28,18 +28,19 @@ export function fillTemplate(entry, item, paramText) {
 const LOOP = /^(?:For each \w+ in \w+|Repeat (?!==|!=|[<>]).+ times)$/i;
 export const isLoopLine = (line) => LOOP.test(line);
 
-// An event's conditions (as lines) joined into its heading: "Once while" in front, a loop's checks after "where"
-export function headWords(conds, or = false) {
+// An event's conditions (as lines) joined into its heading: "Once while" in front, a loop's checks after "where". With
+// "or", so are a trigger's, as "or" never joins the trigger itself: AddButton clicked where minutes > 5 or days >= 7
+export function headWords(conds, or = false, triggered = false) {
   const list = [...conds], joiner = or ? ' or ' : ' and ';
   const once = !or && list.length > 1 && list.at(-1) === ONCE_ALONE && !!list.pop();
-  const loop = list.findIndex(isLoopLine);
+  const loop = or && triggered ? 0 : list.findIndex(isLoopLine);
   const words = loop >= 0 && loop < list.length - 1 && (!or || loop === 0)
     ? `${list.slice(0, loop + 1).join(' and ')} where ${list.slice(loop + 1).join(joiner)}` : list.join(joiner);
   return once ? `${ONCE} ${words}` : words;
 }
 
-// One event sheet (a list of events) as lines. lineText(kind, item) writes one condition or action.
-export function eventLines(events, lineText, depth = 0, out = []) {
+// One event sheet (a list of events) as lines. lineText(kind, item) writes one condition or action, isTrigger(cond) says if one is a trigger.
+export function eventLines(events, lineText, isTrigger, depth = 0, out = []) {
   for (const ev of events || []) {
     if (depth === 0 && out.length && out[out.length - 1] !== '') out.push('');
     if (ev.comment != null) {
@@ -47,11 +48,11 @@ export function eventLines(events, lineText, depth = 0, out = []) {
       continue;
     }
     const conds = (ev.conds || []).map((c) => lineText('cond', c));
-    const head = headWords(conds, ev.or);
+    const head = headWords(conds, ev.or, !!ev.conds?.[0] && !!isTrigger?.(ev.conds[0]));
     const words = ev.else ? (head ? `Else if ${head}` : 'Else') : head || 'Always';
     out.push(`${'#'.repeat(2 + Math.min(depth, MAX_DEPTH - 1))} ${words}`);
     for (const a of ev.actions || []) out.push(`- ${lineText('act', a)}`);
-    eventLines(ev.children, lineText, depth + 1, out);
+    eventLines(ev.children, lineText, isTrigger, depth + 1, out);
   }
   return out;
 }

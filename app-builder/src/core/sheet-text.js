@@ -56,10 +56,11 @@ function paramWords(prm, v, screens) {
   return String(v);
 }
 
-// An event's conditions, each "when …", as one line. After "or", a loop's checks start with where: the loop isn't one of them.
+// An event's conditions, each "when …", as one line. With "or", the checks after a loop or a trigger start with where: the first isn't one of them.
 export function joinWhens(ev, whens) {
   if (!ev.or) return whens.join(' and ');
-  if (entryFor('cond', ev.conds[0]?.type)?.loop && whens.length > 1) return `${whens[0]} where ${whens.slice(1).join(' or ')}`;
+  const lead = entryFor('cond', ev.conds[0]?.type);
+  if ((lead?.loop || lead?.trigger) && whens.length > 1) return `${whens[0]} where ${whens.slice(1).join(' or ')}`;
   return whens.join(' or ');
 }
 
