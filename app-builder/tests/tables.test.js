@@ -171,7 +171,7 @@ test('renaming a field updates rows, actions and every .field; renaming a table 
 
 test('field values, Table object columns, older files', () => {
   assert.deepEqual(fieldValue('number', ' 4 '), { value: 4 });
-  assert.deepEqual(fieldValue('number', ''), { value: 0 });
+  assert.deepEqual(fieldValue('number', ''), { value: null });
   assert.ok(fieldValue('number', 'x').error);
   assert.deepEqual(fieldValue('text', 7), { value: '7' });
   const p = playlist();
