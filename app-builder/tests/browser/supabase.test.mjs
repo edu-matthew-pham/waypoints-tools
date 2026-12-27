@@ -120,6 +120,9 @@ test('set up, sign in as two people, save, go offline, and export', async () => 
   await connect(p, db, net);
   await openApp(p); await loadProject(p, reading());
 
+  // not connected yet: Run says the rows aren't going anywhere
+  await p.click(ab('tab:run')); assert.match(await p.textContent(ab('rows-kept')), /readingLog: rows you add here aren’t saved anywhere/); await shot(p, 'not-connected'); await p.click(ab('tab:design'));
+
   // 1: what the maker takes on
   const from = ab('rows-from:readingLog');
   await p.selectOption(from, 'supabase');
@@ -143,7 +146,7 @@ test('set up, sign in as two people, save, go offline, and export', async () => 
   await p.locator(from).scrollIntoViewIfNeeded(); await shot(p, 'setting');
 
   // Ana
-  await p.click(ab('tab:run')); await p.waitForSelector(ab('signin'));
+  await p.click(ab('tab:run')); await p.waitForSelector(ab('signin')); assert.ok(await p.locator(ab('rows-kept')).isHidden());
   assert.ok(await p.locator('.view-run .stage').isHidden()); assert.match(await p.textContent(ab('signin')), /abcdefghijklmnopqrst\.supabase\.co/); await shot(p, 'sign-in');
   await signIn(p, 'ana@example.com', 'wrong'); await p.waitForFunction((s) => /don’t match/.test(document.querySelector(s).textContent), ab('signin-say'));
   await signIn(p, 'ana@example.com', 'made-up-ana-1');
@@ -167,7 +170,7 @@ test('set up, sign in as two people, save, go offline, and export', async () => 
   // Ben sees none of it
   await signIn(p, 'ben@example.com', 'made-up-ben-1'); await says(p, /^Updated/); await shows(p, []);
   await p.fill(SEEN('.stage input'), 'Ben’s book'); await press(p, 'Add'); await says(p, /^Saved/);
-  assert.deepEqual(await p.evaluate(() => Object.keys(localStorage).filter((k) => /visits/.test(k)).length), 2, 'Remember is each person’s own');
+  assert.deepEqual(await p.evaluate(() => Object.keys(localStorage).filter((k) => /visits/.test(k)).length), 3, 'Remember: one before anyone signed in, then each person’s own');
   await p.click(ab('sign-out')); await p.waitForSelector(ab('signin'));
 
   // a new field, and the rules changed behind the maker's back
