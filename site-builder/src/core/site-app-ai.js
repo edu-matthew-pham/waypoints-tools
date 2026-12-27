@@ -2,8 +2,8 @@
 // Pure core module (no DOM, imports only ./). App Builder's prompt/reader/tryApp helper (`appAi`) is passed in
 // so this stays testable in Node while the browser lazy-loads site-builder/app-ai.js only when needed.
 import { buildPrompt, errorsForAi } from './ai-prompt.js';
-import { readSiteText } from './site-text-read.js';
-import { appSlug } from './apps.js';
+import { addEvents, readSiteText } from './site-text-read.js';
+import { appSlug, messageFacts } from './apps.js';
 import { uid, walk } from './tree.js';
 
 export function appThemeForSite(colours = 'ocean') {
@@ -13,37 +13,38 @@ export function appThemeForSite(colours = 'ocean') {
 }
 
 export function hasSiteBlock(text) {
-  return /^\s*#+\s*(site|every page|page)\b/im.test(String(text ?? ''));
+  return /^#+\s*(site|every page|page)\b/im.test(String(text ?? ''));
 }
 
 export function hasAppBlock(text) {
   const src = String(text ?? '').replace(/\r\n?/g, '\n');
   const lines = src.split('\n');
-  let inFence = false;
+  let fence = '';
   let fenceHasSite = false;
   let fenceHasApp = false;
   for (const line of lines) {
-    if (/^\s*(```|~~~)/.test(line)) {
-      if (inFence) {
+    const marker = /^( {0,3})(`{3,}|~{3,})(.*)$/.exec(line);
+    if (marker && (!fence || (marker[2][0] === fence[0] && marker[2].length >= fence.length && !marker[3].trim()))) {
+      if (fence) {
         if (fenceHasApp && !fenceHasSite) return true;
-        inFence = false; fenceHasSite = false; fenceHasApp = false;
+        fence = ''; fenceHasSite = false; fenceHasApp = false;
       } else {
-        inFence = true; fenceHasSite = false; fenceHasApp = false;
+        fence = marker[2]; fenceHasSite = false; fenceHasApp = false;
       }
       continue;
     }
-    if (inFence) {
-      if (/^\s*#+\s*(site|every page|page)\b/i.test(line)) fenceHasSite = true;
-      if (/^\s*#\s+App\b/i.test(line)) fenceHasApp = true;
-    } else if (/^\s*#\s+App\b/i.test(line)) {
+    if (fence) {
+      if (/^#+\s*(site|every page|page)\b/i.test(line)) fenceHasSite = true;
+      if (/^#\s+App\b/i.test(line)) fenceHasApp = true;
+    } else if (/^#\s+App\b/i.test(line)) {
       return true;
     }
   }
-  return inFence && fenceHasApp && !fenceHasSite;
+  return Boolean(fence) && fenceHasApp && !fenceHasSite;
 }
 
-export function buildCombinedPrompt({ what = '', who = '', style = 'clean', colours = 'ocean', appWhat = '', device = 'web' } = {}, appAi) {
-  const sitePart = buildPrompt({ what, who, style, colours, includeApp: true }).trimEnd();
+export function buildCombinedPrompt({ what = '', who = '', style = 'clean', colours = 'ocean', appWhat = '', device = 'web', includeCss = false } = {}, appAi) {
+  const sitePart = buildPrompt({ what, who, style, colours, includeApp: true, includeCss }).trimEnd();
   const appPart = appAi.buildCreatePrompt({
     goal: appWhat,
     device,
@@ -60,7 +61,7 @@ export function buildCombinedPrompt({ what = '', who = '', style = 'clean', colo
 1. First, 3 to 5 short bullets in plain language covering both the site and the app: what a visitor sees first, what each page is for, how the app works, and **everything you made up** (names, dates, prices, places, sample data), so it can be checked.
 2. Then the whole site in one \`\`\`text code block starting with \`# Site <name>\`.
 3. Then the whole app in one \`\`\`markdown code block starting with \`# App <name>\`.
-4. Place the app on a page in the site with \`- App <slug>: <short title for screen readers>\`, where \`<slug>\` is the app's name in small letters with dashes (for example, \`# App Tool finder\` matches \`- App tool-finder: Find a tool to borrow\`). One app to a site, and no messages between the site and the app.
+4. Place the app on a page in the site with \`- App <slug>: <short title for screen readers>\`, where \`<slug>\` is the app's name in small letters with dashes (for example, \`# App Tool finder\` matches \`- App tool-finder: Find a tool to borrow\`). One app to a site. The page’s events can send the app messages, and act on what it sends (see Messages in Part 1).
 
 ---
 
@@ -73,6 +74,7 @@ ${sitePart}
 # Part 2: The app (App Builder)
 
 (Follow the combined reply format above: put the overview bullets once at the top, then the \`\`\`text site block, then the \`\`\`markdown app block.)
+The site’s events in Part 1 are what join any messages to the page, so write both halves to match.
 
 ${appPart}
 `;
@@ -101,7 +103,8 @@ function uniqueAppSlugs(appRefs = []) {
 // - If the site names two different apps -> error.
 // - If the site has no App line -> places the app at the end of the first page (before a trailing footer) with a note.
 // - If the site's App name doesn't match the app's slug -> connects them automatically with a note.
-export function attachAppToSite(siteProject, appRefs = [], appProject) {
+// - Events in the site's text name the app too, so they're read once it's in place, under whichever name they used.
+export function attachAppToSite(siteProject, appRefs = [], appProject, eventText = []) {
   const linked = structuredClone(siteProject);
   const actualSlug = appSlug(appProject?.name || 'My app', []);
   const appName = (appProject?.name || 'My app').trim() || 'My app';
@@ -149,7 +152,11 @@ export function attachAppToSite(siteProject, appRefs = [], appProject) {
       }
     }
   }
-  return { project: linked, slug: actualSlug, errors: [], notes };
+  const wanted = seen[0] && seen[0] !== actualSlug && new RegExp(`(^\\s*##\\s*|\\bto\\s+)${seen[0]}(?=[\\s:[])`, 'i');
+  const rows = eventText.map(({ page, rows: r }) => ({ page, rows: r.map((l) => (wanted ? { ...l, text: l.text.replace(wanted, `$1${actualSlug}`) } : l)) }));
+  const apps = linked.apps || [], errors = addEvents(Object.assign(linked, { apps: [...apps, { slug: actualSlug, name: appName, ...messageFacts(appProject || {}) }] }), rows, notes);
+  linked.apps = apps;
+  return { project: errors.length ? null : linked, slug: actualSlug, errors, notes };
 }
 
 export function readCombinedReply(rawText, { keptSite = null, keptApp = null } = {}, appAi) {
@@ -161,7 +168,7 @@ export function readCombinedReply(rawText, { keptSite = null, keptApp = null } =
     const res = readSiteText(rawText, { allowApp: true });
     site = { ...res, kept: false, missing: false };
   } else if (keptSite?.project) {
-    site = { project: keptSite.project, errors: [], notes: [...(keptSite.notes || [])], appRefs: [...(keptSite.appRefs || [])], kept: true, missing: false };
+    site = { project: keptSite.project, errors: [], notes: [...(keptSite.notes || [])], cssReview: [...(keptSite.cssReview || [])], appRefs: [...(keptSite.appRefs || [])], eventText: keptSite.eventText, kept: true, missing: false };
   } else {
     site = {
       project: null,
@@ -210,7 +217,7 @@ export function readCombinedReply(rawText, { keptSite = null, keptApp = null } =
   let slug = '';
   let linkNotes = [];
   if (site.project && app.project && !site.errors.length && !app.errors.length) {
-    const attached = attachAppToSite(site.project, site.appRefs, app.project);
+    const attached = attachAppToSite(site.project, site.appRefs, app.project, site.eventText);
     if (attached.errors.length) {
       site.errors = [...site.errors, ...attached.errors];
       site.project = null;
@@ -231,6 +238,7 @@ export function readCombinedReply(rawText, { keptSite = null, keptApp = null } =
       makeMode = hasAppProblems ? 'anyway' : 'both';
     } else {
       makeMode = 'site-only';
+      if (site.eventText?.length) site.notes = [...site.notes, { ...site.eventText[0].rows[0], message: 'The page’s events are left out until the app can be read.' }];
     }
   }
 

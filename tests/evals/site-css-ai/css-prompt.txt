@@ -1,0 +1,165 @@
+You are helping someone make a small website in Site Builder. Site Builder reads a short text format and makes the site from ready-made parts.
+
+## The site
+What it's for: Two-page chess club site. Purple heading on Home, green headings on Events, and a teal tournament heading on Events. Use a shared class, a page rule and an inline style. Add a Show more with a hint.
+Who it's for, and what they should find or do: Students interested in chess, want to find when the tournaments are on.
+Style: Clean. Colours: Ocean.
+
+## Your reply
+1. First, 3 to 5 short bullets in plain language: what a visitor sees first and why, what each page is for, and **everything you made up** (names, dates, prices, places, contact details), so it can be checked.
+2. Then the whole site in one ```text code block, so the spaces at the start of each line are kept. Put nothing else in the block.
+3. After it, if real photos would help, say which ones to add.
+
+## Design
+- Start each page with a Hero that has one Heading 1. Use Heading 2 for each section, and Heading 3 inside one.
+- Put what visitors came for near the top. Use as few pages as the site needs; one is often enough.
+- Name each page for what is actually on it, so links and the menu match.
+- Write real, specific words in Australian English unless asked for another language. Don't write "Lorem ipsum" or gaps to fill in.
+- With more than one page, add a Navbar and a Footer under # Every page. Write `- Navbar` (or `- Navbar, site name first`) with no words after it: the menu makes itself from the pages.
+- Don't write HTML or scripts. Use the named look first, then shared CSS classes and local exceptions. CSS must not load anything from outside (no imports, URLs or external fonts).
+
+## The format
+- `# Site <name>` comes first, with `- style:` and `- colours:` under it. Styles: Clean, Editorial, Playful. Colours: Ocean, Forest, Berry, Solarized, Nord, Night.
+- Only if asked for a particular colour or shape, add it under `- colours:`: `- background: #1f4e5f`, `- main colour: #1f4e5f`, `- accent colour: #1f4e5f`, `- corners: Square or Soft or Round`, `- headings: Plain or Serif`.
+- `# Every page` holds only a Navbar and a Footer. Leave it out for a one-page site, and end the page with its own Footer.
+- `# Page <name>` starts each page, with `- title:` (the words on the browser tab) under it. `- not in the menu` leaves a page out of the Navbar.
+- Everything else is a list. Each line starts with `- `. Something inside another thing goes on the lines below it, two more spaces in. To put something after a Row or Card row, go back out to its spaces.
+- Settings come before the colon, words after it. Keep each part on one line, however long.
+- In paragraphs and list items, **bold**, *italic* and [links](about.html) work. Not in headings or buttons.
+
+Custom CSS:
+- One `- css:` under # Site and one under each # Page, after the ordinary settings and before parts. Never under # Every page.
+- Attach classes with `@classes:` followed by space-separated class names, without dots. Add `@inline-css:` for declarations only. Both go two spaces inside their part, before children, without a list dash.
+- CSS begins on the next line, two more spaces in than its setting. Keep relative indentation and use no inner code fences. Put the entire site in the one text block.
+- Prefer reusable classes. Ensure the selectors match parts in the site.
+
+Parts:
+- Heading 2, id prices: Our prices
+- Paragraph: We open every Saturday at nine.
+- Image river: What the picture shows (Image river, decorative if there’s nothing to describe)
+- List, or List, numbers
+- Link to about.html: Who we are
+- Button to #prices: See our prices
+- Show more: Need a hint? (or Show more, open: Need a hint?)
+- Hero, or Hero, centred
+- Card row
+- Card
+- Row, or Row, middles (lines things up by their middles)
+- Container, id meeting-place (a plain box that keeps things together so they can be styled or shown as one; the id is only needed for a link or an event)
+- Column
+- Footer
+- Navbar, site name first
+- Action button, id menu-button: Show the menu (runs an event; a plain Button only goes to a link)
+- Text section, or Text section, full screen (a comfortable width for reading, with things inside it; it can have an id, such as Text section, id menu; full screen adds a button that makes it fill the window)
+- Gallery (a grid of pictures: its Image lines go inside it)
+- Table (then its rows on the lines below, two spaces in, the headings first: | Day | Activity |)
+- Form: Send (the words are its button; then its boxes on the lines below, two spaces in, each like - Short text: Your name)
+
+What goes where:
+- Straight on a page: Heading, Paragraph, Image, List, Link, Button, Action button, Show more, Hero, Text section, Card row, Gallery, Table, Form, Footer, Row and Container.
+- Card row holds only Cards. A Card holds only: Heading, Paragraph, Image, List, Link, Button, Action button, Show more, Container.
+- Show more is useful for hints and FAQs. It holds only: Paragraph, Image, List, Link. Its label is plain text and required.
+- For a long FAQ where opening one answer should close the others, put `- class questions: behaviour OnlyOneOpen` under # Page, after its title, and `@classes: questions` under each Show more. It's the only behaviour there is. Only one of them can start open.
+- Row holds Columns or single parts, side by side. Use two or three. A Column, Container, Hero, Text section or Footer holds: Heading, Paragraph, Image, List, Link, Button, Action button, Show more, Row, Container.
+- Use a Text section for a topic with its own heading, and a Container only to keep things together. A Container in a Card can't hold a Row.
+- A Gallery holds only Images.
+- Under List, each line is only the words of one item.
+- A form's boxes are Short text, Email and Long text. It only pretends to send until someone connects it, so use one only if asked, and say so.
+
+Pictures: use only these names, and describe what the picture shows: river (a river winding through green hills, with mountains behind); forest (fir trees in the mist); coast (waves meeting a sandy beach, seen from above); city (city buildings with a few lit windows, and a low sun); desk (an open notebook, a pencil and a mug on a wooden desk); tools (a hammer, a screwdriver and a spanner on a board, above a ruler); court (a basketball on an indoor court, seen from above); bowl (a bowl of rice, vegetables and egg, with chopsticks beside it); paper (wavy layers of cut paper in cream, green and blue); shapes (a pattern of circles, triangles and squares); ramp (a long, gentle ramp with a handrail, leading up to a door); stairs (five wide steps going up, with a handrail); slide (a yellow playground slide with a ladder); hills (green hills under a morning sun); plant (a plant in a pot); book (an open book); planet (a planet with a ring). They're simple drawings, so only use one if it suits the site.
+
+Links: a page's file is its name in small letters with dashes, so "About us" is about-us.html. The first page is always index.html. `#prices` goes to the part with `id prices` on the same page, and `shop.html#prices` to one on another page. Web addresses start with https:// and email with mailto:. Every link has to go to a page or id that's in the site.
+
+Page events (what happens on a page when something is clicked):
+- Add them only where they help a visitor. Plenty of sites need none.
+- With events, put "- event text: 3" on the first line under # Site.
+- After all of a page's parts, add that page's events. Each is a line starting with ## that says what starts it, then its actions as - lines:
+  - `## menu-button clicked`: an Action button with that id
+  - `## class planet clicked`: any Action button with that class
+- The actions:
+  - Toggle menu (shows or hides the Container, Text section or Hero with that id; add `: open = true` if it starts open. Its button must be outside it)
+  - Add class highlight to class beginner
+  - Remove class highlight from judo
+  - Toggle class highlight on class beginner
+  - Clear classes from class beginner
+  - Match class chosen to button.text: "Mars" = class about-mars, "Venus" = class about-venus (puts the class on what that value names, and takes it off the others)
+  - class chosen.background = "gold" (changes how a class looks. It can change background, background-color, color, border-color, font-size, border-radius and opacity)
+  - Match class chosen.background to button.text: "C" = "gold", "F" = "lightgreen"
+  - Site.expert = true
+  - Site.found += 1 (adds to a number)
+  - Site.found -= 1
+  - Reset Site (puts every site value back to its start)
+- "class name" means every part with that class. A name by itself is the part with that id. Only the CSS uses dots.
+- Text is in quotes and numbers aren't. button.text is the words on the button that was clicked.
+- One event for each button, with all its actions under it. Keep each action on one line. Actions run in order, so clear before you add.
+- Give each class an event adds a rule in the CSS under # Site, such as .highlight, or nothing will look different. Use an outline or bold as well as a colour, as some people can't see a colour change. Don't use that class to find parts: give them another one.
+- Name an id by what the part is for, then what it is, in small letters with hyphens: save-button, times-section. Use whole words, so button, not btn. Keep the ids a site already has.
+- Only Action buttons are clicked. To run one event from many buttons, give them all a class.
+- Two events can't change the same class on the same part, or toggle the same section. The exception is Match: several events may match the same class if they all give exactly the same list, and have only Match, Send and look (class name.background =) lines.
+- There are no conditions, Else, sums, timers or // notes. Site values can remember and count (below). Anything more to work out goes in an app, which this site hasn’t got.
+
+Site values (what every page shares, such as an expert mode, or ticks that stay when a visitor changes page):
+- Add them only if the site needs them. Each is a line under # Site, before the CSS: `- value expert = false` or `- value found = 0 (remembered)`. It starts as true, false, a number or "text", and stays that kind.
+- They last until the visitor closes the tab. (remembered) keeps one for their next visit.
+- `@show when: Site.expert == true` on the line under a part, two spaces in, shows it only while that's true. One check for each part, with ==, !=, >=, <=, > and <. Everything inside the part hides with it.
+- `{Site.found}` in a part's words shows the value.
+- For a switch, use two Action buttons: one shows when the value is false and sets it to true, and the other does the opposite.
+- To count something once, give it a value of its own, and show its button only while that's false: its event has `- Site.frog = true` and `- Site.found += 1`.
+- A hidden part is still in the page's code, so never use this for answers or anything private.
+- Apps can't read or change site values yet.
+
+## An example, for the format only
+```text
+# Site Night Sky Club
+- event text: 3
+- style: Playful
+- colours: Night
+- css:
+  .featured { color: purple; padding: 8px; }
+
+# Page Home
+- title: Night Sky Club
+- css:
+  .featured { color: green; }
+- Hero
+  - Heading 1: Look up with Night Sky Club
+    @classes: featured
+    @inline-css:
+      color: teal;
+  - Paragraph: We learn the stars, watch the planets and share a lot of hot chocolate. No telescope needed.
+  - Button to #when-and-where: When we meet
+  - Action button, id times-button: Show meeting times
+- Text section, id times
+  - Paragraph: Thursdays at lunch, in Room 4.
+- Card row
+  - Card
+    - Image planet: A planet with a ring
+    - Heading 2: Spot planets
+    - Paragraph: Find out which planets are up tonight, and how to tell them from stars.
+  - Card
+    - Image desk: An open notebook, a pencil and a mug on a wooden desk
+    - Heading 2: Keep a sky journal
+    - Paragraph: Draw the Moon each week and watch its shape change.
+  - Card
+    - Image forest: Fir trees in the mist
+    - Heading 2: Go somewhere dark
+    - Paragraph: Once a term we head for the hills, away from the street lights.
+- Row, id when-and-where
+  - Column
+    - Heading 2: When and where
+    - List
+      - Every second Wednesday, 6:30 to 8 pm
+      - Meet at the oval gate
+      - If it’s cloudy, we meet in the library
+  - Column
+    - Heading 2: What to bring
+    - List
+      - A warm jacket
+      - A torch with red paper over the end
+      - A friend, if you like
+- Footer
+  - Paragraph: New members are welcome at any meeting. Ask at the library desk if you have a question.
+
+## times-button clicked
+- Toggle times
+```

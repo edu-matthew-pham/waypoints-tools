@@ -48,7 +48,7 @@ test('Else if: only one of the three messages, the first that fits', async () =>
   const seen = [];
   for (let n = 0; n < 4; n++) {
     await p.click(".view-run [data-ab='widget:TryIt']"); await p.waitForTimeout(200);
-    seen.push(await p.evaluate(() => document.querySelector(".view-run [data-ab='widget:Msg']").textContent));
+    seen.push(await p.evaluate(() => document.querySelector(".view-run [data-ab='widget:Message']").textContent));
   }
   assert.deepEqual(seen, ['Keep going', 'Nearly there', 'Goal reached!', 'Goal reached!']);
   assert.deepEqual(p.errors, []);
@@ -61,11 +61,40 @@ test('a sub-event runs only when its event runs; Always runs every tick', async 
   await p.click("[data-ab='tab:run']"); await p.waitForTimeout(250);
   for (let n = 0; n < 4; n++) { await p.click(".view-run [data-ab='widget:TryIt']"); await p.waitForTimeout(150); }
   await p.waitForTimeout(400); // ticks go by: a sub-event doesn't run on its own
-  assert.equal(await read('Msg'), 'Cheered 2 time(s)'); // presses 3 and 4
+  assert.equal(await read('Message'), 'Cheered 2 time(s)'); // presses 3 and 4
   await p.click("[data-ab='tab:run']"); await p.waitForTimeout(100);
   await loadProject(p, tryNest('always'));
   await p.click("[data-ab='tab:run']"); await p.waitForTimeout(250);
   await p.click(".view-run [data-ab='widget:TryIt']"); await p.waitForTimeout(250);
   assert.equal(await read('Show'), 'Minutes: 10');
+  assert.deepEqual(p.errors, []);
+});
+
+test('After under a click: offered in a sub-event of a trigger, refused under a plain check, and it runs', async () => {
+  const p = await page({ view: [1300, 900] }); await openApp(p);
+  const card = () => p.evaluate(() => document.querySelector(".view-run [data-ab='widget:Card']").textContent);
+  const app = tryNest('after');
+  await loadProject(p, app);
+  await p.click("[data-ab='tab:run']"); await p.waitForTimeout(400);
+  await p.click(".view-run [data-ab='widget:TryIt']");
+  await p.waitForFunction(() => document.querySelector(".view-run [data-ab='widget:Card']").textContent === 'Paris');
+  await p.waitForTimeout(800); assert.equal(await card(), 'Paris', 'still waiting');
+  await p.waitForFunction(() => document.querySelector(".view-run [data-ab='widget:Card']").textContent === '?');
+  await p.click("[data-ab='tab:run']");
+
+  // the chooser: the same block, blocked only where it would start a wait every tick
+  const plain = structuredClone(app), once = structuredClone(app);
+  plain.screens[0].events[0].conds = [{ type: 'compareVar', var: 'N', op: '>', value: '1' }];
+  for (const [proj, off] of [[once, false], [plain, true]]) {
+    proj.variables = [{ name: 'N', value: 0 }];
+    proj.screens[0].events[0].children[0].conds = [];
+    await loadProject(p, proj); await p.click("[data-ab='tab:events']");
+    await p.click(".ev[data-id='a2'] [data-ab='add-condition']");
+    const box = p.locator('dialog[open] input, .modal input').first(); await box.fill('After');
+    const b = p.locator("[data-ab='entry:onAfter']");
+    assert.equal(await b.isDisabled(), off);
+    if (off) assert.match(await b.textContent(), /new wait many times a second/);
+    await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+  }
   assert.deepEqual(p.errors, []);
 });

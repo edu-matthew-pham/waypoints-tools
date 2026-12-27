@@ -33,7 +33,7 @@ const GLASSES = `# App Water
 ## ResetButton clicked
 - Glasses = 0
 
-## Glasses == 3 and Once while true
+## Once while Glasses == 3
 - Play Cheer
 `;
 
@@ -97,7 +97,7 @@ test('a missing or hidden object stops the test with a plain reason', () => {
 test('counts sounds and whether they are playing', () => {
   const t = parseTests('Test: one cheer\n- Click AddButton 3 times\n- Wait 1 second\nExpect:\n- Cheer played 1 time\n- Cheer is playing').tests[0];
   assert.equal(runTest(app(GLASSES), t).pass, true);
-  const every = app(GLASSES.replace('## Glasses == 3 and Once while true', '## Glasses == 3'));
+  const every = app(GLASSES.replace('## Once while Glasses == 3', '## Glasses == 3'));
   const r = runTest(every, t);
   assert.equal(r.pass, false);
   assert.match(explain(r).at(-1), /Cheer played \d+ times \(should be 1\)/);
@@ -224,7 +224,7 @@ test('Do: changes the data first, so a typed-in answer fails', () => {
 
 ## CountButton clicked
 - Over = 0
-### For each row in Songs and row.length > 4
+### For each row in Songs where row.length > 4
 - Over += 1
 ## CountButton clicked
 - CountText.text = "Over: {Over}"

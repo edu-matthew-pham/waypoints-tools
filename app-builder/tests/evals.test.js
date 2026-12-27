@@ -97,7 +97,7 @@ test('fresh agent-testing trial replies parse and run without errors', () => {
 test('saved replies: ChatGPT, with the app picked out of a reply that also has a site, and the error saying what to do', () => {
   const first = byId(gradeFolder(path.join(REPLIES, 'run5-chatgpt')));
   assert.deepEqual(first['tool-finder'].errors.map((e) => e.line), [29, 36, 38, 40]);
-  for (const e of first['tool-finder'].errors) assert.match(e.message, /can't change while the app runs.*use Filter ToolCards: "column" == value/);
+  for (const e of first['tool-finder'].errors) assert.match(e.message, /can't change while the app runs.*use Filter ToolCards by "column" == value/);
   assert.deepEqual(first.sponsorship.errors.map((e) => e.line), [56]);
   assert.match(first.sponsorship.errors[0].message, /Write this as #### For each row in Sponsors, without the -/);
   const repair = byId(gradeFolder(path.join(REPLIES, 'run5-chatgpt-repair')))['tool-finder'];

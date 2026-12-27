@@ -47,7 +47,7 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
     const same = `${eventId} ${message.replace(/"[^"]*"/, '')}`; // the same slip with 3 and with Sam is one problem
     if (NOT_THERE.test(message) || seen.has(same)) return;
     seen.add(same);
-    const list = clickedBy.get(eventId) || 'SongTable', from = project.screens.flatMap((s) => s.objects || []).find((o) => o.name === list)?.instances[0]?.source || 'Songs';
+    const list = clickedBy.get(eventId) || 'SongTable', from = project.screens.flatMap((s) => s.objects || []).find((o) => o.name === list)?.instances[0]?.source || 'songs';
     const more = /^index only works inside/.test(message) ? `. For the row that was clicked, use indexOf(${from}, ${list}.clickedItem).` : '';
     problems.push({ eventId, did, message: message + more });
   };
@@ -132,14 +132,14 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
         for (const o of all) if (o !== every) { rt.userChange(inst.id, o); rt.tick(); }
         rt.userChange(inst.id, every); rt.tick();
         const lost = fewer(rt, before), left = lost && new Map(showing(rt)).get(lost[0]);
-        if (lost) problems.push({ eventId: run.lastFilter(), did: `I chose ${every} in ${object} after another choice`, message: `${lost[0]} still shows only ${left} of ${lost[1]}. Each filter stays until its own column is cleared: Filter ${lost[0]}: "column" == "".` });
+        if (lost) problems.push({ eventId: run.lastFilter(), did: `I chose ${every} in ${object} after another choice`, message: `${lost[0]} still shows only ${left} of ${lost[1]}. Each filter stays until its own column is cleared: Filter ${lost[0]} by "column" == "".` });
         continue;
       }
       const type = (v) => { rt.typeInto(inst.id, v); rt.tick(); };
       type('zzzz'); const hid = fewer(rt, before); type('');
       if (!hid) continue; // not a search
       const lost = fewer(rt, before);
-      if (lost) { problems.push({ eventId: run.lastFilter(), did: `I emptied ${object} after typing in it`, message: `${lost[0]} doesn't show everything again. An empty search needs Filter ${lost[0]}: "column" contains ${object}.text, with no check for an empty box.` }); continue; }
+      if (lost) { problems.push({ eventId: run.lastFilter(), did: `I emptied ${object} after typing in it`, message: `${lost[0]} doesn't show everything again. An empty search needs Filter ${lost[0]} by "column" contains ${object}.text, with no condition for an empty box.` }); continue; }
       const rows = rt.viewItems(rt.instancesOf(hid[0])[0]), words = (isRecord(rows[0]) ? Object.values(rows[0]) : [rows[0]]).filter((w) => typeof w === 'string' && w.length > 4);
       const finds = (v) => { type(v); const n = rt.viewItems(rt.instancesOf(hid[0])[0]).length; type(''); return n; };
       const whole = words.find((w) => finds(w));
@@ -164,7 +164,17 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
       else if (kind === 'slider' || kind === 'lineargraph') for (const n of [props.max ?? 5, props.min ?? -5]) put('change', n, `I moved ${object} to ${n}`);
       else if (kind === 'drawing') put('change', 1, `I drew on ${object}`);
       else if (kind === 'tabs') for (const t of tabNames(props.tabs)) put('change', t, `I opened the ${t} tab`, 3);
-      else if (listened.has(object) && !DEVICES[kind]) put('click', '', `I clicked ${object}`);
+      else if (listened.has(object) && !DEVICES[kind] && !rt.dragMode(inst)) put('click', '', `I clicked ${object}`);
+    }
+    // drag each thing that can be dragged onto each place that takes it
+    for (const inst of rt.allInstances) {
+      if (!rt.isEffectivelyVisible(inst) || !rt.dragMode(inst)) continue;
+      const nth = rt.instancesOf(inst.object).indexOf(inst); if (nth > 5) continue;
+      const to = rt.dropTargets(inst.id).slice(0, 6);
+      for (const t of to.length ? to : [null]) {
+        const at = t && { object: t.object, nth: rt.instancesOf(t.object).indexOf(t) };
+        things.push({ op: 'drag', value: at, object: inst.object, nth, kind: inst.kind, typed, order: 1, did: at ? `I dragged ${inst.object} onto ${at.object}` : `I dragged ${inst.object}`, key: ['drag', inst.object, nth, at?.object, at?.nth].join('\0') });
+      }
     }
     for (const key of keys) things.push({ op: 'key', value: key, typed, order: 2, did: `I pressed the ${key} key`, key: `key\0${key}` });
     things.push({ op: 'wait', value: 0, typed, order: 2, did: 'I waited three seconds', key: 'wait' });
@@ -191,6 +201,7 @@ const DO = {
   type: (rt, i, v) => rt.typeInto(i.id, v),
   submit: (rt, i) => rt.submit(i.id),
   click: (rt, i) => { rt.press(i.id); rt.release(i.id); if (rt.byId.has(i.id)) rt.click(i.id); },
+  drag: (rt, i, to) => { const t = to && rt.instancesOf(to.object)[to.nth]; if (!to || t) rt.dropOnto(i.id, t?.id ?? null); },
   choose: (rt, i, n) => rt.itemClick(i.id, n),
   cell: (rt, i, n) => rt.gridClick(i.id, n, n),
   change: (rt, i, v) => rt.userChange(i.id, v),

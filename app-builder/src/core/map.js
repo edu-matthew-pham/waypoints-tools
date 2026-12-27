@@ -21,11 +21,11 @@ import { CONDITIONS } from './catalog.js';
 import { sharedEventsFor } from './shared.js';
 import { findFunction, functionsOf, callsInExpr } from './functions.js';
 
-// What kind of thing starts an event, in words for the map's summary ("6 ways: 4 clicks, 1 timer, 1 check").
+// What kind of thing starts an event, in words for the map's summary ("6 ways: 4 clicks, 1 timer, 1 condition").
 // Decided by the first trigger in the event or its parents; with no trigger, it is a test checked every tick.
 export const WAY_KINDS = {
   click: ['click', 'clicks'], key: ['key', 'keys'], timer: ['timer', 'timers'], start: ['on start', 'on start'],
-  change: ['change', 'changes'], media: ['media end', 'media ends'], check: ['check', 'checks'],
+  change: ['change', 'changes'], media: ['media end', 'media ends'], check: ['condition', 'conditions'],
 };
 const KIND_OF_TRIGGER = {
   clicked: 'click', pressed: 'click', released: 'click', itemClicked: 'click',
@@ -68,7 +68,7 @@ function walk(events, path, w) {
   }
 }
 
-// The words on an arrow: its one label, or a count of each kind ("6 ways: 4 clicks, 1 timer, 1 check").
+// The words on an arrow: its one label, or a count of each kind ("6 ways: 4 clicks, 1 timer, 1 condition").
 export function linkSummary(link) {
   if (link.labels.length === 1) return link.labels[0];
   const counts = new Map();

@@ -54,28 +54,28 @@ test('expressions: static check finds unknown names', () => {
 test('practice tracker: start trigger, add, sub-event + Else', () => {
   const rt = new Runtime(musicTracker());
   rt.start();
-  assert.equal(text(rt, 'Total'), 'Total: 0 min');       // On start of screen ran
-  clickBy(rt, 'AddBtn');
+  assert.equal(text(rt, 'TotalText'), 'Total: 0 min');       // On start of screen ran
+  clickBy(rt, 'AddButton');
   assert.equal(rt.getVar('minutes'), 10);
-  assert.equal(text(rt, 'Total'), 'Total: 10 min');
-  assert.equal(text(rt, 'Msg'), '20 minutes to go');      // Else branch
-  clickBy(rt, 'AddBtn'); clickBy(rt, 'AddBtn');
+  assert.equal(text(rt, 'TotalText'), 'Total: 10 min');
+  assert.equal(text(rt, 'Message'), '20 minutes to go');      // Else branch
+  clickBy(rt, 'AddButton'); clickBy(rt, 'AddButton');
   assert.equal(rt.getVar('minutes'), 30);
-  assert.equal(text(rt, 'Msg'), 'Goal reached!');         // sub-event branch
+  assert.equal(text(rt, 'Message'), 'Goal reached!');         // sub-event branch
   assert.equal(rt.errors.length, 0);
 });
 
 test('screens: globals survive, copies reset, start trigger refreshes', () => {
   const rt = new Runtime(musicTracker());
   rt.start();
-  clickBy(rt, 'AddBtn'); clickBy(rt, 'AddBtn');
-  clickBy(rt, 'SummaryBtn');
+  clickBy(rt, 'AddButton'); clickBy(rt, 'AddButton');
+  clickBy(rt, 'SummaryButton');
   assert.equal(rt.screenId, 'summary');
   assert.equal(text(rt, 'Result'), 'You practised 20 minutes');
-  clickBy(rt, 'BackBtn');
+  clickBy(rt, 'BackButton');
   assert.equal(rt.screenId, 'home');
-  assert.equal(text(rt, 'Total'), 'Total: 20 min');       // refreshed by On start
-  assert.equal(text(rt, 'Msg'), '');                       // a fresh screen: instance text reset
+  assert.equal(text(rt, 'TotalText'), 'Total: 20 min');       // refreshed by On start
+  assert.equal(text(rt, 'Message'), '');                       // a fresh screen: instance text reset
 });
 
 test('picking: clicking one copy changes only that copy', () => {
@@ -119,13 +119,13 @@ test('known misconception: an action left on the parent ignores the sub-event co
   p.variables = [{ name: 'count', value: 0 }, { name: 'goal', value: 10 }];
   p.screens[0].events = [{
     id: 'cap', else: false,
-    conds: [{ type: 'onClicked', target: 'AddBtn' }],
+    conds: [{ type: 'onClicked', target: 'AddButton' }],
     actions: [{ type: 'addTo', value: '1', var: 'count' }],            // the slip: not capped
     children: [{ id: 'cap_sub', else: false, conds: [{ type: 'compareVar', var: 'count', op: '<', value: 'goal' }], actions: [], children: [] }],
   }];
   const rt = new Runtime(p);
   rt.start();
-  for (let i = 0; i < 12; i++) clickBy(rt, 'AddBtn');
+  for (let i = 0; i < 12; i++) clickBy(rt, 'AddButton');
   assert.equal(rt.getVar('count'), 12);   // goes past the goal of 10
 });
 
@@ -134,11 +134,11 @@ test('errors are reported kindly and do not stop the sheet', () => {
   p.screens[0].events[1].actions.unshift({ type: 'addTo', value: 'minutse', var: 'minutes' });
   const rt = new Runtime(p);
   rt.start();
-  clickBy(rt, 'AddBtn');
+  clickBy(rt, 'AddButton');
   assert.equal(rt.errors.length, 1);
   assert.match(rt.errors[0].message, /no variable called "minutse"/);
   assert.equal(rt.getVar('minutes'), 10);  // later actions still ran
-  clickBy(rt, 'AddBtn');
+  clickBy(rt, 'AddButton');
   assert.equal(rt.errors[0].count, 2);     // deduplicated, counted
 });
 
@@ -161,6 +161,7 @@ test('validation: trigger placement and Else rules', () => {
   assert.equal(validateSheet([e('a', [{ type: 'everyTick' }]), e('b', [], { else: true })]).length, 0);
   assert.match(validateSheet([e('a', [{ type: 'everyTick' }, { type: 'onStart' }])])[0].message, /first condition/);
   assert.match(validateSheet([e('a', [], { children: [e('c', [{ type: 'onStart' }])] })])[0].message, /sub-events/);
+  assert.deepEqual(validateSheet([e('a', [{ type: 'onClicked', target: 'B' }], { children: [e('c', [{ type: 'onAfter', seconds: '2' }])] })]), [], 'After can wait under a click');
   assert.equal(validateSheet(musicTracker().screens[0].events).length, 0);
 });
 
@@ -492,7 +493,7 @@ test('sheetText: one readable line per event, sub-events repeat their parents', 
   assert.match(t, /event: when BedBox is clicked > else \| do: Set BedBox text to "⬜"/);
   const m = sheetText(musicTracker());
   assert.match(m, /^variable minutes = 0$/m);
-  assert.match(m, /object AddBtn \(button\) text "\+10 minutes"/);
+  assert.match(m, /object AddButton \(button\) text "\+10 minutes"/);
   assert.match(m, /Go to screen Summary/);
 });
 

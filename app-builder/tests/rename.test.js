@@ -5,6 +5,7 @@ import { musicTracker, dailyChores } from '../src/samples.js';
 import { Runtime } from '../src/core/runtime.js';
 import { validateSheet } from '../src/core/catalog.js';
 import { exprScopeFor } from '../src/core/project.js';
+import { readEventText } from '../src/core/event-text-read.js';
 import { check } from '../../event-core/expr.js';
 
 const allExprsOk = (p) => p.screens.every((s) => {
@@ -31,8 +32,8 @@ test('rename a variable: dropdowns and expressions on every screen follow; text 
 test('rename an object: triggers, targets and Object.property follow', () => {
   const p = musicTracker();
   const s = p.screens[0];
-  renameObject(s, 'Total', 'TotalLabel');
-  renameObject(s, 'AddBtn', 'PlusTen');
+  renameObject(s, 'TotalText', 'TotalLabel');
+  renameObject(s, 'AddButton', 'PlusTen');
   assert.equal(s.events[1].conds[0].target, 'PlusTen');
   assert.equal(s.events[1].actions[1].target, 'TotalLabel');
   allExprsOk(p);
@@ -70,4 +71,55 @@ test('rename a variable: a name inside {…} in text follows; the words around i
   renameVariable(p, 'minutes', 'practised');
   assert.equal(p.screens[0].events[0].actions[0].value, '"minutes: {practised}"');
   allExprsOk(p);
+});
+
+test('rename follows into the value boxes of a function call', () => {
+  const app = () => readEventText(`# App Beats
+
+- variable step = 0
+
+# Screen Home
+
+- PadBtn: button "Pad"; x: 24; y: 24; width: 100; height: 48
+  - variable idx = 3
+
+## PadBtn clicked
+
+- HitNote(note = PadBtn.idx + step)
+
+# Function HitNote(note)
+
+- step = note
+`).project;
+  const p = app(), call = () => p.screens[0].events[0].actions[0];
+  renameObject(p.screens[0], 'PadBtn', 'PadButton', p);
+  assert.equal(call().args.note, 'PadButton.idx + step');
+  renameVariable(p, 'step', 'beat');
+  renameInstVar(p.screens[0], 'PadButton', 'idx', 'number', p);
+  assert.equal(call().args.note, 'PadButton.number + beat');
+});
+
+test('rename a variable: names in {…} follow even with more quotes inside the brackets', () => {
+  const p = musicTracker();
+  p.screens[0].events[0].actions[0].value = '"minutes: {if(minutes > 5, "over, minutes", "{minutes}")} {minutes}"';
+  renameVariable(p, 'minutes', 'practised');
+  assert.equal(p.screens[0].events[0].actions[0].value, '"minutes: {if(practised > 5, "over, minutes", "{practised}")} {practised}"');
+});
+
+test('rename a table: the names in Download tables as Excel follow', () => {
+  const p = readEventText(`# App Gear
+
+- table Loans: item
+- table Faults: item
+
+# Screen Home
+
+- SaveButton: button "Save"; x: 24; y: 24; width: 100; height: 48
+
+## SaveButton clicked
+
+- Export Excel "Loans, Faults"
+`).project;
+  renameVariable(p, 'Faults', 'faults');
+  assert.equal(p.screens[0].events[0].actions[0].tables, '"Loans, faults"');
 });

@@ -1,0 +1,80 @@
+/* Theme: change something here and it changes everywhere */
+:root {
+  /* Colours */
+  --primary: #1f4e5f;
+  --on-primary: #ffffff;
+  --accent: #ffc857;
+  --on-accent: #20302f;
+  --background: #ffffff;
+  --soft: #eef4f3;
+  --line: #d5dfde;
+  --text: #20302f;
+  --link: #1f4e5f;
+
+  /* Style */
+  --font: system-ui, sans-serif;
+  --heading-font: var(--font);
+  --radius: 8px;
+  --hero-background: var(--soft);
+  --hero-text: var(--text);
+  --hero-padding: 3.5rem 2.5rem;
+  --button-background: var(--primary);
+  --button-text: var(--on-primary);
+  --card-background: var(--background);
+  --card-border: 1px solid var(--line);
+  --card-padding: 1.25rem;
+}
+
+/* The whole page */
+body {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  background: var(--background);
+  color: var(--text);
+  font-family: var(--font);
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+h1, h2, h3 {
+  font-family: var(--heading-font);
+  line-height: 1.2;
+}
+
+a {
+  color: var(--link);
+}
+
+/* Button: a link that looks like a button */
+.button {
+  display: inline-block;
+  padding: 0.7rem 1.3rem;
+  border-radius: var(--radius);
+  background: var(--button-background);
+  color: var(--button-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button:hover {
+  text-decoration: underline;
+}
+
+/* Some space when a link or button comes straight after */
+.button:has(+ a) {
+  margin-right: 0.75rem;
+}
+
+/* Action buttons stay hidden until their event is ready. */
+button.button[hidden] {
+  display: none !important;
+}
+
+/* Component: Text section */
+.text-section {
+  max-width: 42rem;
+  margin: 2.5rem 0;
+}
+
+.mark { outline: 2px solid blue; }

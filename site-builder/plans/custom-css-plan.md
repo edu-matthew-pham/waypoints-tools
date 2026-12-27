@@ -2,7 +2,20 @@
 
 ## Where it's up to
 
-**Release 1 · finished and live as 0.45.0 (24 Dec 2026).** Matthew approved `ccca8a8`, full branch run 51448074602 (214 unit, 202 browser tests), and it merged into main as `f93bdea` with only concurrent NOW.md notes brought in. Main full run 51454730185 passed (214 unit, 202 browser tests); publish run 51454730223 succeeded. The live HTML matched the merged build byte-for-byte. Chromium: opened a genuine version-11 Bush Club save downloaded using 0.44.0; added `h1 { color: purple; }`, checked editor and Preview, opened the generated shared link and checked its heading, downloaded the ZIP and opened it offline (rule last in css/style.css). No errors. Safari and real iPads not tested. Release 2 not started.
+**Release 3 · approved and merged as 0.50.0 on 24 Dec 2026.** Matthew approved indented CSS and the @ settings. Whole-site, page and inline CSS and extra classes share the same parser and safety checks as Your CSS; malformed CSS gives advice, external loads and misplaced settings block creation at their paste line. CSS-off prompt matches 0.49.0 byte for byte in site-only and combined site portions. Review CSS shows source lines and safe page thumbnails; it works even if the checkbox is off. No new save format, App Builder prompt, engine, lesson or workflow changes.
+
+- Fresh AI evaluation: three independent agents given only the exact prompt, one reply each; no repair needed. Exact prompt/reply files and tests under `tests/evals/site-css-ai/` (repo root). Chess: 2 pages, all three CSS scopes, Show more, actual purple/green/teal in thumbnails. Reading challenge: CSS, Show more and book counter, bright orange cards and 24px corners; both halves read and app checks passed. Vague garden: read, no custom CSS (AI used the named look; CSS is permitted rather than forced). No personal data. The two halves repair independently in a separate failing fixture.
+- 38 focused core tests passed; 10 AI window browser tests passed, including the fresh reply (the updated test also clicked Add book and Reset), and a further imported-site browser test checked both link modes and the actual exported files. Purple, green and teal match in all routes. The default system Chromium launcher had no binary and Playwright's CDN was blocked; used a temporary Chromium 158 package from npm, not a repo dependency. Screenshots: [Copy prompt](custom-css-evidence/release-3-copy-window.png) and [Review CSS](custom-css-evidence/release-3-review-window.png) at 1366 × 650. Matthew approved commit `1e20619` after full branch run 51522805291 passed (241 unit, 221 browser tests). Main had no intervening changes. Merged as `a8f05da`; main run 51533296644 passed (241 unit, 221 browser tests), and publish run 51533296620 passed. Live HTML, app reader and player matched the merged build byte for byte. Headless Chromium on the downloaded live files checked the CSS checkbox, copy, review, make, purple/green/teal across pages, and the combined orange-card site with a working book counter. No page errors. Safari, real iPad and a real classroom trial not tested.
+- Text creation remains for supported parts; writer refuses typed bodies, unsupported parts/settings, components and media instead of dropping them. No visual controls or editing existing sites from AI text.
+
+**Release 2 · merged as 0.49.0 on 24 Dec 2026.** Matthew approved `5d84411` after full GitHub runs 51504493396 (234 unit and 219 browser tests) and 51504493546 (App Builder) passed. The chess club example was checked in both link modes and offline, including switching pages. A saved ZIP reopened with all three scopes. Based on Show more and updated through main `e5241a7`. [Page editor](custom-css-evidence/page-css.png) and [Why purple?](custom-css-evidence/why-purple.png) at 1366 × 650.
+
+- Everything adds one page block, inline declarations and the property explanation. Older saves open. Format v14 keeps drafts, including an empty page block. No AI or visual controls in this release.
+- `src/core/css-cascade.js` ranks sources using browser facts supplied by `src/ui/css-why.js`. The browser checks a temporary declaration at the same position and priority in the frame and restores it before paint. Equal colours alone cannot identify a winner. Layers, transitions and unverifiable cases show the computed result and possible sources. The panel covers 12 common properties and follows one variable reference. It makes no prediction about removing a rule.
+- Safe inline styles and their classes transfer to equivalent parts in Everything. Unsupported markup or resource-loading styles stay in Custom HTML. Existing class-only conversion is unchanged. No change to the checks on typed HTML or Custom HTML.
+- Focused checks passed for the core, both link modes, Preview, conversion, levels and editor controls. GitHub found two regressions on `f674aa0`. The CSS buttons now meet the minimum text size and the inline textarea is created when opened so the folded field does not interfere with Custom HTML. Both original tests passed unchanged with the fixes. Safari and physical iPads remain untested.
+
+**Release 1 · finished and live as 0.45.0 (24 Dec 2026).** Matthew approved `ccca8a8`, full branch run 51448074602 (214 unit, 202 browser tests), and it merged into main as `f93bdea` with only concurrent NOW.md notes brought in. Main full run 51454730185 passed (214 unit, 202 browser tests); publish run 51454730223 succeeded. The live HTML matched the merged build byte-for-byte. Chromium: opened a genuine version-11 Bush Club save downloaded using 0.44.0; added `h1 { color: purple; }`, checked editor and Preview, opened the generated shared link and checked its heading, downloaded the ZIP and opened it offline (rule last in css/style.css). No errors. Safari and real iPads not tested.
 
 **Release 1 decisions and evidence.** Matthew clarified: Your CSS alone is checked. Typed HTML and Custom HTML retain existing preview, link and export behaviour, including the unfinished-style regression test. Unsafe resource attempts in Your CSS are omitted from Preview and blocked from links/export with a line link. Unfinished or misspelt CSS is advice only, still previewed/shared/exported as the last stylesheet section. Valid properties such as transition need no allowlist. css-tree token checks are separate from recoverable syntax parsing. parse5 removed. Generated component names cannot break CSS or HTML comments. Layout editor, class lookup (including generated rule mentions), code links, completion, colour picker and local Pause are connected. 101 focused Node tests passed; 17 targeted Chromium checks passed after bringing in 0.44.0, then 8 passed after the final editor fixes (includes unchanged Custom HTML regression). Browser coverage intercepts requests in Preview and a deliberately crafted shared link with web pictures enabled. Main was brought in again when the page-events plans landed. Built index is 717,126 bytes vs 506,647 on main (+210,479; 191,649 bytes from css-tree and its dependencies according to esbuild). Two screenshots: [Layout](custom-css-evidence/custom-css-layout.png) and [expanded](custom-css-evidence/custom-css-expanded.png). Class use lookup is based on source tags, not the browser-repaired DOM of malformed HTML. Advice covers syntax recovery and common spelling slips, not exhaustive property validation. Full CI run 51447730386 passed 213 unit tests but failed the core layer guard, which assumed no external library at all. Narrow exception for the approved DOM-free css-tree dependency in custom-css.js only; the browser globals guard remains. The subsequent branch and main runs passed as recorded above.
 
@@ -13,6 +26,29 @@
 - Visual controls and advanced layout tools remain later, unscheduled. No merge until Matthew approves after full CI.
 
 Push after each working piece; run focused local tests and leave full tests to GitHub. If a step is substantially harder than planned, stop and report rather than work around it.
+
+## Brief for release 3 (orchestrator, 24 Dec 2026)
+Matthew has asked for release 3: custom CSS in **Create with text / AI**. Releases 1 and 2 are live (0.49.0).
+
+**Build "Create with text / AI · proposed contract for step 6", below.** It has the text format, a full example, the window and the tests. Start with a quick mock-up of the
+window with the box ticked, and the example prompt text. Show Matthew, then build once he says yes. This brief wins where they differ:
+
+- **The plan is older than the combined prompt.** **Include an app** is now in the same window (0.47.0), and **Show more** is a part (0.46.0). Check that CSS, an app and
+  Show more all work in one reply, and that **Copy errors for AI** still asks for only the broken half.
+- **The same rules as Your CSS on screen:** CSS that loads something from outside must be fixed before the site is made. Unfinished or misspelt CSS gets advice and
+  never blocks. Text in the wrong place, such as CSS under **Every page**, is an error with its line number.
+- **Include custom CSS is off by default.** With it off, the prompt must be exactly as it is now, letter for letter.
+- **Creating new sites only.** Rewriting an existing site from text stays out, and so do the visual controls.
+- Leave App Builder's prompt and `event-core/` alone.
+
+**Check it with real replies before calling it ready.** Give the exact copied prompt to a fresh AI that sees nothing else, for three ideas: one with CSS only, one with CSS
+and an app, and one short, vague request. Allow one **Copy errors for AI** each. Report what read first time, what read after one repair, and whether the CSS did what was
+asked. Save the replies as tests, with nothing personal in them, beside the ones on `site-builder-app-prompt-evals`.
+
+- Work on a new branch, `site-builder-css-release-3`, from `main`. Push when you start, after each piece, and when you stop to ask something.
+- Run only the tests you need yourself, and let GitHub run the full set. Take the next free version number.
+
+**When GitHub's full run passes,** send Matthew two screenshots, the table of replies and three things to try. Don't merge until he says so.
 
 ## Brief for release 2 (orchestrator, 24 Dec 2026)
 Matthew has agreed that release 2 comes after **Show more** merges. Check that it's on `main` before you start.

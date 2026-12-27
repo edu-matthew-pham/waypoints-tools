@@ -1,0 +1,190 @@
+// Behaviours: ready-made abilities you attach to an object (27 Dec 2026). Data only, no DOM, like components.js.
+// One description each, read by the Properties panel, event text (both ways), the AI's reference and the runtime.
+//
+//   id, name   the key saved in a project, and the word in event text ("- behaviour Draggable; dropOn: Bin")
+//   title      the same in ordinary words, for the screen: Counts down
+//   hint       one friendly line for the picker
+//   suits      the kinds of object it can go on
+//   settings   [{ name, label, type, default, … }], in the order they're written
+//                type 'target': an object or group on the screen (takes: only an 'object', or only a 'group'), or '' for
+//                               what empty says: [the word in text, the words on screen]. missing: what it was wanted for
+//                type 'choice': one of options [[value, words]]
+//                type 'yesno':  true or false
+//                type 'number': a whole number from min to max
+//              when(b): is this setting any use, with the others as they are?
+//   gives      its values, for formulas and events, under its own name so no two behaviours can clash (Card.Draggable.enabled).
+//              Every behaviour has enabled: false turns it off for one copy, and leaves it attached
+//   starts(b)  what those values are when the app opens (enabled is true if it isn't said)
+//   uses(b)    may this copy of it need the keyboard? (the player then says so)
+//   blocks     the conditions and actions it adds (catalog.js); reads: the names formulas can read with it
+//   help       what the person using the app does, with and without a mouse
+//   forAi      what an AI writing an app needs to know, beside the hint and the settings
+//
+// Kept on the object, so every copy has it: object.behaviours = [{ id: 'draggable', dropOn: 'Bin', missed: 'back', lineUp: true }]
+// To add one: an entry here, its blocks in catalog.js, what it does in runtime.js, and an example in tests/behaviours.test.js.
+// If events can already do it, it's a shortcut: say which events in behaviour-events.js, so Show the events can open it up.
+
+// Things you can pick up. The rest have a use for the pointer of their own: typing, sliding, drawing, scrolling.
+export const DRAG_KINDS = ['shape', 'image', 'text', 'button', 'container'];
+
+export const BEHAVIOURS = {
+  draggable: {
+    id: 'draggable', name: 'Draggable', title: 'Draggable', hint: 'People can pick it up and drop it somewhere.',
+    suits: DRAG_KINDS,
+    settings: [
+      { name: 'dropOn', label: 'Drop on', type: 'target', default: '', empty: ['anywhere', 'Anywhere'], missing: 'to drop it on' },
+      { name: 'missed', label: 'If it misses', type: 'choice', default: 'back',
+        options: [['back', 'Goes back to where it was'], ['stay', 'Stays where it’s dropped']], when: (b) => !!b.dropOn },
+      { name: 'lineUp', label: 'Line up neatly where it lands', type: 'yesno', default: true, when: (b) => !!b.dropOn },
+    ],
+    gives: ['enabled'],
+    blocks: { cond: ['onDragged', 'onDropped', 'onDroppedOn'], act: ['setDraggable'] },
+    reads: ['Pointer.x', 'Pointer.y'],
+    help: 'People can drag it, or tap it and then tap where it goes. With a keyboard: Tab to it, Enter to pick it up, Tab to a place, Enter to drop, Escape to put it back.',
+    forAi: 'It moves the object itself, by mouse, touch and keyboard, so events only say what a drop means. A container takes what is dropped on it inside, and lines it up.',
+  },
+  countsDown: {
+    id: 'countsDown', name: 'CountsDown', title: 'Counts down', hint: 'Counts seconds down to 0, then tells your events.',
+    suits: ['text', 'shape', 'button'],
+    settings: [
+      { name: 'from', label: 'Seconds to count down from', type: 'number', default: 30, min: 1, max: 3600 },
+      { name: 'autoStart', label: 'Start when the screen opens', type: 'yesno', default: true },
+      { name: 'show', label: 'Show the number in its text', type: 'yesno', default: true },
+    ],
+    gives: ['enabled', 'secondsRemaining'],
+    starts: (b) => ({ enabled: b.autoStart, secondsRemaining: b.from }),
+    blocks: { cond: ['onCountedDown'], act: ['setSecondsRemaining', 'setCountsDown'] },
+    reads: [],
+    help: 'When it reaches 0, the event “finishes counting down” runs.',
+    forAi: 'It does the counting and shows the number, so don’t also write Every 1 seconds. Use `## Card.CountsDown finished` for when the time is up, and `Card.CountsDown.secondsRemaining = 30` to start again. Switching it off stops the time, and on lets it go on. For words round the number, use show: no and set another Text on every tick.',
+  },
+  oneChosen: {
+    id: 'oneChosen', name: 'OneChosen', title: 'One chosen', hint: 'People choose one at a time, like the answers in a quiz.',
+    suits: ['button', 'shape', 'text', 'image'],
+    settings: [
+      { name: 'among', label: 'Choose one from', type: 'target', default: '', takes: 'group', empty: ['copies', 'Its own copies'], missing: 'to choose from' },
+      { name: 'firstChosen', label: 'Start with the first one chosen', type: 'yesno', default: false },
+    ],
+    gives: ['enabled', 'chosen'],
+    starts: () => ({ chosen: false }),
+    blocks: { cond: ['isChosen'], act: ['setChosen', 'setOneChosen'] },
+    reads: [],
+    help: 'The chosen one gets an outline and a tick. Buttons are drawn as choices, so they look different from a button that does something. With a keyboard: Tab to one, then Enter.',
+    forAi: 'It marks the chosen one itself, and draws a Button as a choice. For quiz answers use one object with a copy for each answer. To check it: `### Card.OneChosen.chosen == true`, which picks the chosen one, then `#### Card.text == Answer`. Before the next question: `Card.OneChosen.chosen = false`. Separate objects need a group, with among naming it on every one.',
+  },
+  movesWithKeys: {
+    id: 'movesWithKeys', name: 'MovesWithKeys', title: 'Moves with keys', hint: 'The arrow keys move it, such as a table on a room plan.',
+    suits: DRAG_KINDS,
+    settings: [
+      { name: 'keys', label: 'Keys', type: 'choice', default: 'both', options: [['both', 'Arrows, or W A S D'], ['arrows', 'Arrows'], ['wasd', 'W A S D']] },
+      { name: 'directions', label: 'It can go', type: 'choice', default: 'all', options: [['all', 'Every way'], ['across', 'Left and right'], ['upDown', 'Up and down']] },
+      { name: 'speed', label: 'Speed, in pixels a second', type: 'number', default: 200, min: 10, max: 2000 },
+      { name: 'showArrows', label: 'Show arrows on the screen to press', type: 'yesno', default: true },
+    ],
+    gives: ['enabled'],
+    uses: () => true,
+    blocks: { cond: [], act: ['setMovesWithKeys'] },
+    reads: [],
+    help: 'Hold a key down to move it. It can leave the screen unless you add Stays inside. The arrows on the screen do the same job, and cover the bottom left corner.',
+    forAi: 'It moves the object itself, and shows arrows on the screen to press, so don’t also write Key held events. Not for an object in a row or column container. Leave the bottom left 190 by 190 pixels free for the arrows, or use showArrows: no. When there are several to move, use OneChosen too: switch it off for every copy in a function, then on for the chosen one. Add StaysInside as well to keep it on the screen.',
+  },
+  staysInside: {
+    id: 'staysInside', name: 'StaysInside', title: 'Stays inside', hint: 'It can’t go past the edges of the screen, or of a box you choose.',
+    suits: DRAG_KINDS,
+    settings: [
+      { name: 'within', label: 'Stay inside', type: 'target', default: '', takes: 'object', empty: ['screen', 'The screen'], missing: 'to stay inside' },
+    ],
+    gives: ['enabled'],
+    blocks: { cond: [], act: ['setStaysInside'] },
+    reads: [],
+    help: 'It works however the object moves: keys, dragging or your events.',
+    forAi: 'It works with the other behaviours and with events that set x or y.',
+  },
+  snapsToGrid: {
+    id: 'snapsToGrid', name: 'SnapsToGrid', title: 'Snaps to grid', hint: 'It lands on the squares of a grid, such as a day on a planner.',
+    suits: DRAG_KINDS,
+    settings: [
+      { name: 'within', label: 'The grid is on', type: 'target', default: '', takes: 'object', empty: ['screen', 'The screen'], missing: 'to put the grid on' },
+      { name: 'width', label: 'How wide each square is', type: 'number', default: 40, min: 8, max: 1000 },
+      { name: 'height', label: 'How high each square is', type: 'number', default: 40, min: 8, max: 1000 },
+    ],
+    gives: ['enabled', 'column', 'row'],
+    starts: () => ({ column: 0, row: 0 }),
+    blocks: { cond: [], act: ['setSnapsToGrid'] },
+    reads: [],
+    help: 'Add Draggable, Moves with keys or both. A drop lands on the nearest square, and one press of a key moves one square. Select it to see the squares here.',
+    forAi: 'It only decides where the object lands, so add Draggable, MovesWithKeys or both to move it. The squares start at the top left of within, and an object smaller than a square sits in its middle. `Card.SnapsToGrid.column` and `Card.SnapsToGrid.row` say which square it is on: the first is 0, and both are -1 when it is off the grid. So a list can name them: `Days[Card.SnapsToGrid.row]`. Check `Card.SnapsToGrid.column >= 0` first.',
+  },
+};
+export const BEHAVIOUR_LIST = Object.values(BEHAVIOURS);
+
+export const behaviourOf = (obj, id) => (obj?.behaviours || []).find((b) => b.id === id) || null;
+export const behavioursFor = (kind) => BEHAVIOUR_LIST.filter((b) => b.suits.includes(kind));
+// the names an object's behaviours put after its own (Card.Draggable), and what each has after that: { Draggable: ['enabled'] }
+export const behaviourNames = (obj) => (obj?.behaviours || []).map((b) => BEHAVIOURS[b.id]?.name).filter(Boolean);
+export const BEHAVIOUR_VALUES = Object.fromEntries(BEHAVIOUR_LIST.map((b) => [b.name, b.gives]));
+
+// a behaviour's values when the app opens: { enabled: true, secondsRemaining: 30 }
+export const startValues = (b) => ({ enabled: true, ...BEHAVIOURS[b.id]?.starts?.(b) });
+
+const isWhole = (s, v) => Number.isInteger(v) && v >= s.min && v <= s.max;
+
+export const newBehaviour = (id) => ({ id, ...Object.fromEntries(BEHAVIOURS[id].settings.map((s) => [s.name, s.default])) });
+
+// A project from a file or a link: each behaviour once, with every setting it has and nothing else
+export function cleanBehaviours(obj) {
+  if (obj.behaviours === undefined) return;
+  const out = [];
+  for (const b of Array.isArray(obj.behaviours) ? obj.behaviours : []) {
+    const def = Object.hasOwn(BEHAVIOURS, b?.id) ? BEHAVIOURS[b.id] : null;
+    if (!def || !def.suits.includes(obj.kind) || out.some((x) => x.id === b.id)) continue;
+    const good = (s, v) => (s.type === 'yesno' ? typeof v === 'boolean' : s.type === 'choice' ? s.options.some(([o]) => o === v) : s.type === 'number' ? isWhole(s, v) : typeof v === 'string');
+    out.push({ id: b.id, ...Object.fromEntries(def.settings.map((s) => [s.name, good(s, b[s.name]) ? b[s.name] : s.default])) });
+  }
+  if (out.length) obj.behaviours = out; else delete obj.behaviours;
+}
+
+// ---- event text: "behaviour Draggable; dropOn: Bin; missed: "back"; lineUp: yes" ----
+
+export function behaviourText(b) {
+  const def = BEHAVIOURS[b.id];
+  const words = def.settings.filter((s) => !s.when || s.when(b)).map((s) => {
+    const v = b[s.name];
+    return `${s.name}: ${s.type === 'target' ? v || s.empty[0] : s.type === 'yesno' ? (v ? 'yes' : 'no') : JSON.stringify(v)}`;
+  });
+  return [`behaviour ${def.name}`, ...words].join('; ');
+}
+
+const listed = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} or ${words.at(-1)}`);
+
+// The pieces after the word "behaviour" → { behaviour, targets: [{ name, setting }] } or { error }. Whether a target exists is for the
+// caller, once every object has been read.
+export function readBehaviour(pieces, obj, kindName) {
+  const [name, ...settings] = pieces.map((p) => p.trim());
+  const def = BEHAVIOUR_LIST.find((b) => b.name.toLowerCase() === name.toLowerCase());
+  if (!def) return { error: `There's no behaviour called "${name}". App Builder has ${listed(BEHAVIOUR_LIST.map((b) => b.name))}.` };
+  if (!def.suits.includes(obj.kind)) return { error: `${kindName(obj.kind)} can't have ${def.name}. It goes on ${listed(def.suits.map((k) => kindName(k)))}.` };
+  if (behaviourOf(obj, def.id)) return { error: `${obj.name} already has ${def.name}.` };
+  const out = newBehaviour(def.id), targets = [];
+  for (const piece of settings.filter(Boolean)) {
+    const m = piece.match(/^([A-Za-z]+)\s*:\s*(.*)$/), s = m && def.settings.find((x) => x.name.toLowerCase() === m[1].toLowerCase());
+    if (!s) return { error: `${def.name} has no setting "${m ? m[1] : piece}". It has ${listed(def.settings.map((x) => x.name))}, each written name: value.` };
+    const v = m[2].trim().replace(/^["“](.*)["”]$/, '$1');
+    if (s.type === 'target') {
+      if (!v) return { error: `Write a name after ${s.name}, or ${s.name}: ${s.empty[0]}` };
+      out[s.name] = v.toLowerCase() === s.empty[0] ? '' : v;
+      if (out[s.name]) targets.push({ name: v, setting: s });
+    } else if (s.type === 'yesno') {
+      if (!/^(yes|no|true|false)$/i.test(v)) return { error: `${s.name} is yes or no.` };
+      out[s.name] = /^(yes|true)$/i.test(v);
+    } else if (s.type === 'number') {
+      if (!/^\d+$/.test(v) || !isWhole(s, Number(v))) return { error: `${s.name} is a whole number from ${s.min} to ${s.max}.` };
+      out[s.name] = Number(v);
+    } else {
+      const o = s.options.find(([x]) => x.toLowerCase() === v.toLowerCase());
+      if (!o) return { error: `${s.name} is ${listed(s.options.map(([x]) => `"${x}"`))}.` };
+      out[s.name] = o[0];
+    }
+  }
+  return { behaviour: out, targets };
+}

@@ -15,7 +15,7 @@ async function exercise(p,prefix=''){
   const pick=async(n,z)=>{await label(n).click();await zone(z).click();};
   await pick('Effort','Right block');await pick('Load','Left arrow');await pick('Pivot','Triangle support');
   await frame.locator('simple-toolbar-button#check').locator('button').press('Enter');await feedback.getByText('Try again',{exact:true}).waitFor();await attempts.getByText('Attempts: 1',{exact:true}).waitFor();
-  await p.locator(prefix+"[data-ab='widget:Retry']").click();await zone('Right block').click();await zone('Left arrow').click();
+  await p.locator(prefix+"[data-ab='widget:RetryButton']").click();await zone('Right block').click();await zone('Left arrow').click();
   await pick('Effort','Left arrow');await pick('Load','Right block');await frame.locator('simple-toolbar-button#check').locator('button').press('Enter');await feedback.getByText('Correct',{exact:true}).waitFor();
   assert.equal(await activity.evaluate(el=>el.isCorrect()),true);assert.deepEqual(p.errors,[]);
 }

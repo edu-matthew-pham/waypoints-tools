@@ -12,7 +12,8 @@ import { labelParts } from '../src/core/sheet-text.js';
 import { lineText, EVENT_TEXT_VERSION } from '../src/core/event-text.js';
 import { EXAMPLES, EXAMPLE_SCREENS } from '../src/core/block-examples.js';
 import { VERSION } from '../src/version.js';
-import { tryApp, tryElse, ELSE_CHECK, tryNest, SUB_CHECK } from '../src/core/block-try.js';
+import { tryApp, tryElse, ELSE_CHECK, ONCE_CHECK, tryNest, SUB_CHECK, AFTER_CHECK } from '../src/core/block-try.js';
+import { ONCE } from '../../event-core/event-text.js';
 import { encodeApp } from '../src/core/share-link.js';
 import { GUIDE_APPS, guideAppText } from '../src/core/guide-apps.js';
 
@@ -35,17 +36,17 @@ export async function guideData() {
   for (const [kind, table] of [['cond', CONDITIONS], ['act', ACTIONS]]) {
     for (const [type, e] of Object.entries(table)) {
       const examples = [];
-      for (const [item] of EXAMPLES[kind].filter(([it]) => it.type === type)) {
+      for (const [item] of EXAMPLES[kind].filter(([it]) => it.type === type && !it.not)) {
         const app = tryApp(kind, item); // a small working app (src/core/block-try.js), opened by App Builder's #open= link
         examples.push({
           english: labelParts(kind, item, EXAMPLE_SCREENS).filter((p) => p.text !== ''),
-          text: lineText(kind, item, EXAMPLE_SCREENS),
+          text: e.once ? `${ONCE} ${lineText(kind, ONCE_CHECK, EXAMPLE_SCREENS)}` : lineText(kind, item, EXAMPLE_SCREENS),
           ...(app ? { open: await encodeApp(app) } : {}),
         });
       }
       if (!examples.length) throw new Error(`${type}: no example in src/core/block-examples.js`);
       const g = groupOf(e);
-      blocks.push({ kind, type, group: g.id, groupTitle: g.title, trigger: !!e.trigger, level: levelOf(kind, type), help: e.help || '', label: e.label, template: e.text, examples });
+      blocks.push({ kind, type, group: g.id, groupTitle: g.title, trigger: !!e.trigger, level: levelOf(kind, type), help: e.help || '', label: e.label, template: e.once ? `${ONCE} {condition}` : e.text, examples });
     }
   }
   // object groups in the order of the Add object menu (by their first kind)
@@ -59,9 +60,15 @@ export async function guideData() {
       examples: [{ else: true, english: [], text: 'Else', open: await encodeApp(tryElse('else')) }] },
     { kind: 'cond', type: 'elseIf', group: 'System', groupTitle: 'System', trigger: false, level: levelOf('cond', 'compareVar'), help: '', label: 'Else, then a condition', template: 'Else if {condition}',
       examples: [{ else: true, english: labelParts('cond', ELSE_CHECK, EXAMPLE_SCREENS), text: `Else if ${lineText('cond', ELSE_CHECK, EXAMPLE_SCREENS)}`, open: await encodeApp(tryElse('elseIf')) }] },
+    // not isn't a block: it goes in front of a condition
+    { kind: 'cond', type: 'notCheck', group: 'System', groupTitle: 'System', trigger: false, level: levelOf('cond', 'compareVar'), help: '', label: 'not, then a condition', template: 'not {condition}',
+      examples: await Promise.all(EXAMPLES.cond.filter(([it]) => it.not).map(async ([item, text]) => ({ english: labelParts('cond', item, EXAMPLE_SCREENS), text, open: await encodeApp(tryApp('cond', item)) }))) },
     // a sub-event (↳) and an event with no conditions: `nest: 'sub'` draws ↳ before the condition, 'always' "(always)"
     { kind: 'cond', type: 'subEvent', group: 'System', groupTitle: 'System', trigger: false, level: levelOf('cond', 'compareVar'), help: '', label: 'Sub-event', template: '### {condition}',
       examples: [{ nest: 'sub', english: labelParts('cond', SUB_CHECK, EXAMPLE_SCREENS), text: `### ${lineText('cond', SUB_CHECK, EXAMPLE_SCREENS)}`, open: await encodeApp(tryNest('sub')) }] },
+    // After in a sub-event: the same block, but it counts from the event it's under
+    { kind: 'cond', type: 'afterEvent', group: 'System', groupTitle: 'System', trigger: false, level: levelOf('cond', 'compareVar'), help: 'Counts from the ⚡ event it\u2019s under, such as a click. Only what\u2019s under it waits, and changing screen stops the wait.', label: 'After, in a sub-event', template: '### After {seconds} seconds',
+      examples: [{ nest: 'sub', english: labelParts('cond', AFTER_CHECK, EXAMPLE_SCREENS), text: `### ${lineText('cond', AFTER_CHECK, EXAMPLE_SCREENS)}`, open: await encodeApp(tryNest('after')) }] },
     { kind: 'cond', type: 'always', group: 'System', groupTitle: 'System', trigger: false, level: 1, help: '', label: '(always)', template: '## Always',
       examples: [{ nest: 'always', english: [], text: '## Always', open: await encodeApp(tryNest('always')) }] },
   );

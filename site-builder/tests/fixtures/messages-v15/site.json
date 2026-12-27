@@ -1,0 +1,206 @@
+{
+  "tool": "site-builder",
+  "version": 15,
+  "name": "My site",
+  "look": {
+    "style": "clean",
+    "colours": "ocean",
+    "own": {}
+  },
+  "navbar": null,
+  "footer": null,
+  "uploads": [],
+  "sounds": [],
+  "components": [],
+  "apps": [],
+  "pages": [
+    {
+      "id": "nu9uogf2y",
+      "name": "Home",
+      "file": "index.html",
+      "title": "My site",
+      "children": [
+        {
+          "id": "numurxrhj",
+          "type": "actionButton",
+          "props": {
+            "text": "Show",
+            "anchor": "show"
+          }
+        },
+        {
+          "id": "nug9tpl87",
+          "type": "actionButton",
+          "props": {
+            "text": "Add",
+            "anchor": "add"
+          }
+        },
+        {
+          "id": "nf3p3mcd5",
+          "type": "actionButton",
+          "props": {
+            "text": "Remove",
+            "anchor": "remove"
+          }
+        },
+        {
+          "id": "nk2lyi9lt",
+          "type": "actionButton",
+          "props": {
+            "text": "Toggle",
+            "anchor": "toggle"
+          }
+        },
+        {
+          "id": "n8cjk9v6l",
+          "type": "section",
+          "props": {
+            "anchor": "details"
+          },
+          "children": [
+            {
+              "id": "nr2gbf57b",
+              "type": "heading",
+              "props": {
+                "text": "Section heading",
+                "level": "2",
+                "anchor": ""
+              }
+            },
+            {
+              "id": "na9f7c2ya",
+              "type": "paragraph",
+              "props": {
+                "text": "Write a short paragraph here. Keep lines a comfortable width to read."
+              }
+            }
+          ]
+        },
+        {
+          "id": "nuvdrl5wt",
+          "type": "heading",
+          "props": {
+            "text": "New heading",
+            "level": "2",
+            "anchor": "",
+            "classes": [
+              "a"
+            ]
+          }
+        },
+        {
+          "id": "nu6tdxl9d",
+          "type": "heading",
+          "props": {
+            "text": "New heading",
+            "level": "2",
+            "anchor": "",
+            "classes": [
+              "b"
+            ]
+          }
+        },
+        {
+          "id": "ns6mr2jfe",
+          "type": "heading",
+          "props": {
+            "text": "New heading",
+            "level": "2",
+            "anchor": "",
+            "classes": [
+              "c"
+            ]
+          }
+        }
+      ],
+      "events": [
+        {
+          "id": "edd50qv",
+          "else": false,
+          "conds": [
+            {
+              "type": "pressed",
+              "target": "numurxrhj"
+            }
+          ],
+          "actions": [
+            {
+              "type": "disclosure",
+              "target": "n8cjk9v6l",
+              "startOpen": false
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "exmcmp5",
+          "else": false,
+          "conds": [
+            {
+              "type": "pressed",
+              "target": "nug9tpl87"
+            }
+          ],
+          "actions": [
+            {
+              "type": "changeClass",
+              "operation": "add",
+              "stateClass": "mark",
+              "target": {
+                "kind": "class",
+                "value": "a"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "eicmnhz",
+          "else": false,
+          "conds": [
+            {
+              "type": "pressed",
+              "target": "nf3p3mcd5"
+            }
+          ],
+          "actions": [
+            {
+              "type": "changeClass",
+              "operation": "remove",
+              "stateClass": "mark",
+              "target": {
+                "kind": "class",
+                "value": "b"
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "id": "e9mzb82",
+          "else": false,
+          "conds": [
+            {
+              "type": "pressed",
+              "target": "nk2lyi9lt"
+            }
+          ],
+          "actions": [
+            {
+              "type": "changeClass",
+              "operation": "toggle",
+              "stateClass": "mark",
+              "target": {
+                "kind": "class",
+                "value": "c"
+              }
+            }
+          ],
+          "children": []
+        }
+      ]
+    }
+  ],
+  "customCss": ".mark { outline: 2px solid blue; }"
+}

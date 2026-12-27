@@ -1,8 +1,8 @@
 # Put your site online: plan for one page
 
 ## Where it's up to (24 Dec 2026)
-**Written, and Matthew agreed on 24 December 2026 to put it live.** The page is `site-builder/publish.html`. Nothing links to it yet: the links from the teachers'
-page and from **Export** are the next step.
+**Written, and Matthew agreed on 24 December 2026 to put it live.** The page is `site-builder/publish.html`. Matthew asked for
+links from both the teachers' page and the **Share** menu, beside **Export website**. Both are in 0.48.1. The menu link is hidden in lessons, as web hosts have age limits.
 
 - **Tried by Matthew, 24 December 2026:** the first upload to Cloudflare works. He dragged in the export zip as it was, and the site opened.
   Changing it works too: he used **New deployment**, at the top right of the project, and the change showed at the same address.

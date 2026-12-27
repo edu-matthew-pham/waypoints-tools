@@ -13,7 +13,7 @@ start:
   - title: An app is a list of events
     text: Each event says "when this happens, do that". The left side holds its conditions, the right side its actions.
   - title: Conditions decide when
-    text: A ⚡ trigger runs the moment something happens, like a click. Any other condition is a check, like "Minutes ≥ 30", and is looked at many times a second.
+    text: A ⚡ trigger runs the moment something happens, like a click. Any other condition asks if something is true right now, like "minutes ≥ 30", and is looked at many times a second.
   - title: Actions are what happens
     text: They run top to bottom, like a recipe. A sub-event, tucked under another event, only runs when the one above it does.
 
@@ -74,7 +74,7 @@ ai:
     - title: Save, share, or export when you're done
       text: Use Save when you want an editable project file. Use Share to send a link, download a standalone .html web app (built-in sounds and Pattern Trainer models still load from tools.learningwaypoints.com, so those need internet), or export a Markdown Spec (.md) to hand to a developer or coding tool.
     - title: Using AI tools that can run commands
-      text: 'If you are using Claude Code, Codex, or a chat with a code sandbox, it can test its own work with checker.mjs (for example: node checker.mjs app.md --click AddBtn) before you paste it into App Builder.'
+      text: 'If you are using Claude Code, Codex, or a chat with a code sandbox, it can test its own work with checker.mjs (for example: node checker.mjs app.md --click AddButton) before you paste it into App Builder.'
 
 sections:
   - id: happen
@@ -90,10 +90,20 @@ sections:
         what: Runs the moment a finger or mouse button goes down on the object.
       - type: onReleased
         what: Runs when the finger or mouse button lets go of the object.
+      - type: onDragged
+        what: Runs again and again while someone drags the object. Pointer.x and Pointer.y are where the finger or mouse is.
+        watch: This doesn't move anything by itself. Add the Draggable behaviour to do that, or move it here.
+      - type: onDropped
+        what: Runs when someone lets go of an object they dragged, wherever it lands.
+      - type: onDroppedOn
+        what: Runs when an object is dropped on another one, such as a card on a bin.
       - type: onChanged
         what: Runs every time the text in a text box changes, letter by letter.
       - type: onSubmitted
         what: Runs when someone presses Enter in a text box.
+      - type: onCountedDown
+        what: Runs once when an object with the CountsDown behaviour gets to 0.
+        watch: It runs again if you set its seconds remaining and it counts down again.
       - type: onToggled
         what: Runs when a toggle is switched, on or off.
       - type: onSlid
@@ -110,16 +120,16 @@ sections:
       - type: onKeyUp
         what: Runs when a key is let go.
       - type: keyHeld
-        what: 'A check, not a trigger: true the whole time the key is held down. Good for moving something smoothly.'
+        what: 'A plain condition, not a trigger: true the whole time the key is held down. Good for moving something smoothly.'
 
   - id: screen
     title: Change what's on screen
     short: On screen
-    intro: 'These actions change an object while the app runs. The dot reads like "the object''s …": Msg.text is the text of Msg.'
+    intro: 'These actions change an object while the app runs. The dot reads like "the object''s …": Message.text is the text of Message.'
     blocks:
       - type: setText
         what: Changes the words an object shows. Put words in quotes, and values in curly brackets.
-        watch: '"Minutes: {Minutes}" shows the number. Without the curly brackets it shows the word Minutes.'
+        watch: '"Minutes: {minutes}" shows the number. Without the curly brackets it shows the word minutes.'
       - type: setVisible
         what: Shows or hides an object. A hidden object is still there, just not seen.
       - type: createCopy
@@ -141,6 +151,25 @@ sections:
         what: Changes the picture to one from somewhere else in the app, such as a drawing or a photo.
       - type: setOn
         what: Switches a toggle on (true) or off (false) for the user.
+      - type: setEnabled
+        what: Stops people using a button, box, toggle, slider or dropdown (false), or lets them again (true). It stays on the screen, faded.
+        watch: 'If one of a group was clicked, this changes only that one. To turn off every answer, name each button, or do it in a function.'
+      - type: setDraggable
+        what: Stops people dragging an object that has the Draggable behaviour (false), or lets them again (true).
+      - type: setSecondsRemaining
+        what: Changes how many seconds an object with the CountsDown behaviour has left. At 0 it finishes.
+      - type: setCountsDown
+        what: Stops the time on an object that has the CountsDown behaviour (false), or lets it go on (true).
+      - type: setChosen
+        what: Chooses one for the user (true), or clears what they chose (false), such as before the next question.
+      - type: setOneChosen
+        what: Stops people changing what they chose (false), or lets them again (true). What’s chosen stays chosen.
+      - type: setMovesWithKeys
+        what: Stops the keys moving an object that has the MovesWithKeys behaviour (false), or lets them again (true).
+      - type: setStaysInside
+        what: Lets an object that has the StaysInside behaviour go past the edges (false), or keeps it in again (true).
+      - type: setSnapsToGrid
+        what: Lets an object that has the SnapsToGrid behaviour land anywhere (false), or on the squares again (true).
       - type: setSlider
         what: Moves a slider to a value, or sets a linear graph’s slope (−5 to 5).
       - type: highlightGridCell
@@ -162,9 +191,12 @@ sections:
         what: Puts a new value in a variable. Whatever was there before is replaced.
         watch: One = changes a value. To check a value, use two, ==.
       - type: addTo
-        what: Adds to the number in a variable. Minutes += 10 means "Minutes is now 10 more".
+        what: Adds to the number in a variable. minutes += 10 means "minutes is now 10 more".
       - type: subtractFrom
         what: Takes away from the number in a variable.
+      - type: resetVars
+        what: Puts every variable and list back to how it started. Good for a New game button.
+        watch: Tables stay as they are, and so does anything remembered between visits, like a best score.
       - type: setInst
         what: Changes a value that belongs to one object, like Chore.done. Each copy of the object keeps its own.
       - type: addToInst
@@ -173,10 +205,10 @@ sections:
   - id: decide
     title: Make decisions
     short: Decide
-    intro: A check is a question with a yes or no answer. An event with a check runs its actions only while the answer is yes. Put "Else" under it for when the answer is no.
+    intro: These conditions are questions with a yes or no answer. An event with one runs its actions only while the answer is yes. Put "Else" under it for when the answer is no.
     blocks:
       - type: compareVar
-        what: Compares a variable with a value, such as "is Minutes at least 30?".
+        what: Compares a variable with a value, such as "is minutes at least 30?".
         watch: '== means "is equal to" and != means "is not equal to".'
       - type: compareValues
         what: Compares any two values, such as a sum or something you worked out.
@@ -186,9 +218,14 @@ sections:
         what: Checks a value that belongs to one object, like whether Chore.done is 1.
       - type: isOn
         what: Checks whether a toggle is switched on.
+      - type: isChosen
+        what: Checks which one is chosen, on an object with the OneChosen behaviour. The actions under it use only that one.
+      - type: notCheck
+        what: 'not in front of a condition turns it round, so the event runs when the condition isn''t true. In blocks, tick Not on the condition.'
+        watch: 'It turns round only the condition it''s in front of. For a comparison, the opposite sign is shorter: minutes < 30.'
       - type: subEvent
-        what: 'An event inside another event (add one with ↳). It only runs when the event it sits in runs, so "when Save is clicked" plus "if Minutes ≥ 30" checks once per click.'
-        watch: 'A check on its own runs many times a second. Tuck it under a trigger when it should only happen on a click.'
+        what: 'An event inside another event (add one with ↳). It only runs when the event it sits in runs, so "when Save is clicked" plus "if minutes ≥ 30" is looked at once per click.'
+        watch: 'A condition like this on its own is looked at many times a second. Tuck it under a trigger when it should only happen on a click.'
       - type: always
         what: 'An event with no conditions. At the top of the sheet it runs every tick; as a sub-event, every time the event above it runs.'
         watch: 'Made one by accident? Add a condition, or delete the event.'
@@ -196,39 +233,43 @@ sections:
         what: 'Runs only when the event just above it didn''t. Add it with an event''s Else button.'
         watch: 'It must sit straight under that event, at the same level, and it can''t start with a trigger.'
       - type: elseIf
-        what: 'An Else with its own check: tried only when the events above it in the chain didn''t run. Good for three or more outcomes, like Goal reached, Nearly there, Keep going.'
-        watch: 'They''re tried top to bottom and only the first that fits runs, so put the hardest check first.'
+        what: 'An Else with its own condition: tried only when the events above it in the chain didn''t run. Good for three or more outcomes, like Goal reached, Nearly there, Keep going.'
+        watch: 'They''re tried top to bottom and only the first that fits runs, so put the hardest condition first.'
       - type: triggerOnce
-        what: Add it to an event with a check so the actions happen once when the check becomes true, not over and over.
-        watch: A check alone runs many times a second. Use this for a cheer or a message that should happen once.
+        what: Add it to an event with a condition so the actions happen once when the condition becomes true, not over and over.
+        watch: A condition alone is looked at many times a second. Use this for a cheer or a message that should happen once.
 
   - id: lists
     title: Lists
     short: Lists
-    intro: A list keeps many values in order, like a journal of entries. Positions start at 0, so the first item is Journal[0].
+    intro: A list keeps many values in order, like a journal of entries. Positions start at 0, so the first item is journal[0].
     blocks:
       - type: listAdd
         what: Adds a value to the end of a list.
       - type: listRemoveAt
         what: Removes the item at a position.
-        watch: The first item is at position 0. The last is count(Journal) - 1.
+        watch: The first item is at position 0. The last is count(journal) - 1.
       - type: listRemoveValue
         what: Removes an item by what it says, wherever it is in the list.
       - type: listSet
         what: Replaces the item at a position with something new.
       - type: listSet2D
         what: Replaces one cell in a 2D list (list of lists), like Grid[row][col] = 1.
+      - type: listSort
+        what: Puts the items in order, numbers by size or text A to Z. Choose smallest first or biggest first.
+      - type: listShuffle
+        what: Puts the items in a new random order, with none lost or repeated.
       - type: listClear
         what: Empties the list.
       - type: listSetAll
         what: Replaces every item in the list at once, e.g. [0, 0, 4, 4] or split("a, b", ",").
       - type: listHas
-        what: A check that is true when the list has that value in it somewhere.
+        what: A condition that is true when the list has that value in it somewhere.
 
   - id: tables
     title: Tables
     short: Tables
-    intro: A table keeps records, one row each, with the same fields in every row, like a song's title and length. Songs[0].title is the title in the first row.
+    intro: A table keeps records, one row each, with the same fields in every row, like a song's title and length. songs[0].title is the title in the first row.
     blocks:
       - type: tableAdd
         what: Adds a new row to the end of a table. Fill in the fields you want; the rest stay empty.
@@ -241,6 +282,9 @@ sections:
         watch: Rows count from 0, like list items.
       - type: tableClear
         what: Removes every row.
+      - type: tableShuffle
+        what: Puts the rows in a new random order, such as quiz questions. None is lost or repeated.
+        watch: 'Shuffle once at the start, then go through the rows one by one, so no question comes up twice.'
       - type: tableSort
         what: Puts the rows in order by one field, smallest first or biggest first.
       - type: onTableLoaded
@@ -271,7 +315,10 @@ sections:
       - type: onEvery
         what: Runs every so many seconds, like a timer that keeps going.
       - type: onAfter
-        what: Runs once, after a number of seconds.
+        what: Runs once, a number of seconds after the screen starts.
+      - type: afterEvent
+        what: 'After, inside another event (add one with ↳). It counts from that event, so "2 seconds after Turn over is clicked" turns a card back. Only what is under it waits.'
+        watch: 'It has to sit under something that happens once, like a click. Leaving the screen stops the wait.'
 
   - id: media
     title: Pictures, sounds, drawing and camera
@@ -287,7 +334,7 @@ sections:
       - type: setSoundNamed
         what: Changes the sound to one named by a value, such as a recording or a sound picked from a list.
       - type: isPlaying
-        what: A check that is true while the sound is playing.
+        what: A condition that is true while the sound is playing.
       - type: onEnded
         what: Runs when a sound finishes playing.
       - type: setVideo
@@ -332,7 +379,7 @@ sections:
       - type: onMidiCC
         what: Runs when a MIDI knob, slider, pedal or joystick sends a control change (MIDI.cc and MIDI.value).
       - type: classifyPicture
-        what: Runs a loaded Pattern Trainer (.json) image or pose model on a picture (Cam.picture, Pad.picture, or Pictures.cat).
+        what: Runs a loaded Pattern Trainer (.json) image or pose model on a picture (Camera.picture, Pad.picture, or Pictures.cat).
       - type: onModelReady
         what: Runs when the Pattern Trainer model finishes predicting.
         watch: Read Model.label, Model.confidence (0–100) and Model.scores inside the event.
@@ -358,9 +405,9 @@ sections:
       - type: openLink
         what: Opens a web page in a new tab.
       - type: sendToEmbed
-        what: Sends a message with a value to an Embed object, such as a simulation's setting.
+        what: Sends a message with a value to an Embed object, such as a simulation's setting. Also sends to WebPage, the web page the app is in, once messages are turned on in Properties.
       - type: onEmbedSends
-        what: Runs when an Embed object sends a message, such as a reading from a simulation.
+        what: Runs when an Embed object sends a message, such as a reading from a simulation, or when WebPage, the web page the app is in, sends one.
       - type: showToast
         what: Shows a brief status message at the bottom of the app.
       - type: askConfirm

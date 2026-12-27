@@ -4,7 +4,7 @@
 //   if(test, value if true, value if false)   test = two values and  = ≠ < ≤ > ≥  (also != <= >= ==)
 //   "You've practised {Minutes} minutes": inside text, {…} is worked out and put in (like Python's f-strings);
 //   {{ and }} are a { or } in the text. Same as "You've practised " & Minutes & " minutes".
-//   Songs[0], Songs[0].title: a position in a list or table, counted from 0 (as in Python and JavaScript)
+//   songs[0], songs[0].title: a position in a list or table, counted from 0 (as in Python and JavaScript)
 //   Pictures.heart, Sounds.win, Sounds[Choice]: a picture or sound by name, from the app-wide collections
 // No eval, no JS: the parser builds a small tree and we walk it.
 
@@ -16,7 +16,12 @@ export class ExprError extends Error {
 
 export const OPERATORS = ['=', '≠', '<', '≤', '>', '≥'];
 
+// A number cell nobody has filled in is null, a blank. It works as a spreadsheet's does: 0 in a sum or beside a number,
+// nothing beside or inside text, and left out by max, min and average. So row.mm == 0 and row.mm == "" are both true of it.
+const besideBlank = (v, other) => (v !== null ? v : typeof other === 'number' ? 0 : '');
+
 export function compare(a, op, b) {
+  if (a === null || b === null) [a, b] = [besideBlank(a, b), besideBlank(b, a)];
   if (op === '=' || op === '≠') {
     const eq = typeof a === typeof b ? a === b : String(a) === String(b);
     return op === '=' ? eq : !eq;
@@ -35,6 +40,18 @@ export function compare(a, op, b) {
 
 const CMP = { '=': '=', '==': '=', '!=': '≠', '≠': '≠', '<': '<', '<=': '≤', '≤': '≤', '>': '>', '>=': '≥', '≥': '≥' };
 const QUOTES = new Set(['"', '“', '”']); // straight and tablet "smart" quotes
+
+// Just past the } that closes the { at i, stepping over any text in quotes between them; -1 if nothing closes it
+function afterBrace(src, i) {
+  let k = i + 1, depth = 1;
+  while (k < src.length && depth) {
+    if (QUOTES.has(src[k])) { k++; while (k < src.length && !QUOTES.has(src[k])) k++; }
+    else if (src[k] === '{') depth++;
+    else if (src[k] === '}') depth--;
+    k++;
+  }
+  return depth ? -1 : k;
+}
 
 function tokenize(src) {
   const toks = [];
@@ -58,16 +75,10 @@ function tokenize(src) {
         if ((ch === '{' || ch === '}') && src[j + 1] === ch) { buf += ch; j += 2; continue; }
         if (ch === '}') throw new ExprError('A } in text needs a { before it (type }} for a } in the text)');
         if (ch === '{') {
-          let k = j + 1, depth = 1;
-          while (k < src.length && depth) { // to the matching }, stepping over any text in quotes inside it
-            if (QUOTES.has(src[k])) { k++; while (k < src.length && !QUOTES.has(src[k])) k++; }
-            else if (src[k] === '{') depth++;
-            else if (src[k] === '}') depth--;
-            k++;
-          }
-          if (depth) throw new ExprError('A { in text needs a } to close it (type {{ for a { in the text)');
+          const k = afterBrace(src, j);
+          if (k < 0) throw new ExprError('A { in text needs a } to close it (type {{ for a { in the text)');
           const inner = src.slice(j + 1, k - 1);
-          if (!inner.trim()) throw new ExprError('Put a name or a sum inside { }, like {Minutes}');
+          if (!inner.trim()) throw new ExprError('Put a name or a sum inside { }, like {minutes}');
           if (buf) parts.push(buf);
           parts.push({ src: inner });
           buf = ''; j = k; continue;
@@ -199,7 +210,7 @@ export function parse(src) {
     throw new ExprError(`Unexpected "${t.v}"`);
   }
   // after a value: .field and [position], any number of them
-  //   item(Songs, 2).artist, Songs[0].title, Results.clickedItem.title, Grid[1][2]
+  //   item(songs, 2).artist, songs[0].title, Results.clickedItem.title, Grid[1][2]
   function field(e) {
     for (;;) {
       if (isOp('.')) {
@@ -209,10 +220,10 @@ export function parse(src) {
         e = { k: 'field', e, name: pr.v };
       } else if (isOp('[')) {
         p++;
-        if (isOp(']')) throw new ExprError('Put a position inside [ ], like Songs[0] (0 is the first)');
+        if (isOp(']')) throw new ExprError('Put a position inside [ ], like songs[0] (0 is the first)');
         const i = concat();
-        if (peek()?.t === 'cmp') throw new ExprError('Put a position inside [ ], like Songs[0], not a comparison');
-        if (!isOp(']')) throw new ExprError('A [ needs a ] to close it, like Songs[0]');
+        if (peek()?.t === 'cmp') throw new ExprError('Put a position inside [ ], like songs[0], not a comparison');
+        if (!isOp(']')) throw new ExprError('A [ needs a ] to close it, like songs[0]');
         p++;
         e = { k: 'index', e, i };
       } else return e;
@@ -220,7 +231,7 @@ export function parse(src) {
   }
 
   const ast = concat();
-  if (p < toks.length && isOp(']')) throw new ExprError('A ] needs a [ before it, like Songs[0]');
+  if (p < toks.length && isOp(']')) throw new ExprError('A ] needs a [ before it, like songs[0]');
   if (p < toks.length) throw new ExprError(toks[p].t === 'cmp' ? 'Comparisons like ' + toks[p].v + ' only work inside if(...)' : `Unexpected "${toks[p].v}"`);
   cache.set(src, ast);
   return ast;
@@ -238,6 +249,7 @@ export function fieldOf(rec, name, what = 'This') {
 }
 
 export function fmt(v) {
+  if (v === null) return '';
   if (Array.isArray(v)) return v.map(fmt).join(', ');
   if (isRecord(v)) return Object.values(v).map(fmt).join(', ');
   if (typeof v === 'number') return Number.isInteger(v) ? String(v) : String(Math.round(v * 1e6) / 1e6);
@@ -246,6 +258,7 @@ export function fmt(v) {
 
 // joining: this is for a +, where words mean someone is joining them to a value
 function needNum(v, joining = false) {
+  if (v === null) return 0;
   if (typeof v !== 'number') {
     const words = joining && typeof v === 'string' && v.trim() !== '' && Number.isNaN(Number(v));
     throw new ExprError(`Maths needs numbers, but this is ${typeof v === 'string' ? `text: "${v}"` : 'not a number'}. ${words
@@ -258,20 +271,17 @@ function needNum(v, joining = false) {
 const FUNCS = {
   int:    { n: 1, f: (v) => { if (typeof v === 'number') return Math.trunc(v); const n = parseInt(String(v).trim(), 10); return Number.isNaN(n) ? 0 : n; } },
   float:  { n: 1, f: (v) => { if (typeof v === 'number') return v; const n = parseFloat(String(v).trim()); return Number.isNaN(n) ? 0 : n; } },
-  round:  { n: 1, f: (v) => Math.round(needNum(v)) },
   floor:  { n: 1, f: (v) => Math.floor(needNum(v)) },
   ceil:   { n: 1, f: (v) => Math.ceil(needNum(v)) },
   abs:    { n: 1, f: (v) => Math.abs(needNum(v)) },
-  min:    { n: 2, f: (a, b) => Math.min(needNum(a), needNum(b)) },
-  max:    { n: 2, f: (a, b) => Math.max(needNum(a), needNum(b)) },
-  len:    { n: 1, f: (v) => String(v).length },
-  upper:  { n: 1, f: (v) => String(v).toUpperCase() },
-  lower:  { n: 1, f: (v) => String(v).toLowerCase() },
+  len:    { n: 1, f: (v) => fmt(v).length },
+  upper:  { n: 1, f: (v) => fmt(v).toUpperCase() },
+  lower:  { n: 1, f: (v) => fmt(v).toLowerCase() },
   str:    { n: 1, f: (v) => fmt(v) },
 };
 const needList = (v, fn) => { if (!Array.isArray(v)) throw new ExprError(`${fn}() needs a list, like ${fn}(myList${fn === 'item' ? ', 0' : ''})`); return v; };
 FUNCS.count = { n: 1, f: (l) => needList(l, 'count').length };
-FUNCS.item = { n: 2, f: (l, i) => { // item(Songs, 0) is the first, the same as Songs[0]
+FUNCS.item = { n: 2, f: (l, i) => { // item(songs, 0) is the first, the same as songs[0]
   needList(l, 'item'); needNum(i);
   if (i < 0 || i >= l.length || !Number.isInteger(i)) {
     throw new ExprError(l.length ? `The list has ${l.length} item${l.length === 1 ? '' : 's'}, so there is no item ${fmt(i)}. Positions start at 0: the first is item 0, the last is item ${l.length - 1}.` : `The list is empty, so there is no item ${fmt(i)}`);
@@ -301,6 +311,41 @@ FUNCS.filter = { n: 3, f: (rows, field, val) => {
     return key in r && targets.some((t) => compare(r[key], '=', t));
   });
 } };
+// max, min and average: of a list, or of one field of a table. (max and min also take plain numbers: max(lives - 1, 0).)
+// They never guess: words, an empty list or a field that isn't there is a message saying so. A blank item is skipped.
+//   args: the values. name: what the student called the list, for the messages
+const EACH = { max: ['biggest', '(lives - 1, 0)'], min: ['smallest', '(score, 100)'], average: ['average', null] };
+function numbersOf(fn, args, name) {
+  const [list, field] = args, [what, two] = EACH[fn], called = name || 'The list';
+  const forms = `${fn}(scores), or a table and a field: ${fn}(trials, "time")`;
+  if (!Array.isArray(list)) {
+    if (two && args.length > 1) return args.map((v) => needNum(v));
+    throw new ExprError(`${fn}() needs a list, like ${forms}${two ? `. Or numbers to choose from: ${fn}${two}` : ''}`);
+  }
+  if (args.length > 2) throw new ExprError(`${fn}() takes one list, like ${forms}`);
+  const table = list.some(isRecord);
+  if (table && args.length === 1) throw new ExprError(`${called} is a table, so say which field to use: ${fn}(${name || 'trials'}, "${Object.keys(list.find(isRecord))[0]}")`);
+  if (!table && list.length && args.length === 2) throw new ExprError(`${called} is a list, so it has no fields. Use ${fn}(${name || 'scores'})`);
+  const values = table ? list.map((r) => fieldOf(r, fmt(field), 'This')) : list;
+  const numbers = values.filter((v) => v !== null && (typeof v !== 'string' || v.trim() !== '')).map((v) => {
+    const n = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN; // "8", as typed in a Text input, is 8
+    if (!Number.isFinite(n)) throw new ExprError(`${fn}() needs numbers, but ${called} has ${typeof v === 'string' ? `"${v}"` : 'something else'} in it`);
+    return n;
+  });
+  if (!numbers.length && list.length) throw new ExprError(`${called} has only blanks${table ? ` in ${fmt(field)}` : ''}, so it has no ${what}${fn === 'average' ? '' : ' number'}.`);
+  if (!numbers.length) throw new ExprError(`${called} is empty, so it has no ${what}${fn === 'average' ? '' : ' number'}.${name ? ` Check that count(${name}) > 0 first.` : ''}`);
+  return numbers;
+}
+// round(2.6) is 3. round(5.333, 1) is 5.3: how many decimal places to keep
+function roundTo(x, places = 0) {
+  if (!Number.isInteger(needNum(places)) || places < 0 || places > 10) throw new ExprError('round() keeps 0 to 10 decimal places, like round(price, 2)');
+  const text = String(needNum(x));
+  if (!places || text.includes('e')) return Math.round(x * 10 ** places) / 10 ** places;
+  return Number(`${Math.round(Number(`${text}e${places}`))}e-${places}`); // by moving the point, as 1.005 * 100 isn't quite 100.5
+}
+// Added after apps were already made, so an app's own function with one of these names is still the one it uses
+const NEW_NAMES = new Set(['average']);
+
 // Construct names, so code copied from a Construct tutorial still works
 FUNCS.uppercase = FUNCS.upper;
 FUNCS.lowercase = FUNCS.lower;
@@ -314,7 +359,7 @@ export const LOOP_NAMES = [...LOOP_WORDS, 'LoopIndex', 'LoopItem', 'ClickedIndex
 export const COLLECTIONS = { Pictures: 'picture', Sounds: 'sound' };
 const isCollection = (name, owns) => Object.hasOwn(COLLECTIONS, name) && !owns(name);
 
-// Songs[2]: a position in a list or table, from 0 (like item(Songs, 2)). what = how to name it in a message (Songs, or "the list")
+// songs[2]: a position in a list or table, from 0 (like item(songs, 2)). what = how to name it in a message (songs, or "the list")
 export function atPosition(list, i, what = 'the list') {
   if (!Array.isArray(list)) throw new ExprError(`[ ] picks an item from a list or a row from a table, but ${what} isn't one`);
   if (typeof i !== 'number' || !Number.isInteger(i)) throw new ExprError(`Put a whole number inside [ ], like ${what}[0] (0 is the first)`);
@@ -326,9 +371,10 @@ export function atPosition(list, i, what = 'the list') {
   }
   return list[i];
 }
-export const FUNCTION_NAMES = () => [...Object.keys(FUNCS), 'random', 'sum', 'today', 'time', 'minutesBetween', 'daysAgo', 'weekday', 'if'];
+export const FUNCTION_NAMES = () => [...Object.keys(FUNCS), 'round', 'min', 'max', 'random', 'sum', 'average', 'today', 'time', 'minutesBetween', 'daysAgo', 'weekday', 'if'];
 
 // env = { getVar(name), getProp(obj, prop), random(), call?(name, values) }   call: the app's own functions (core/functions.js)
+//   hasFunction?(name): the app has its own function with this name
 //   owns?(name): the app has its own variable or object with this name (so Pictures.x is that, not a picture)
 //   asset?(kind, name): checks a picture or sound name ('picture' / 'sound') and gives the value to use
 export function evaluate(n, env) {
@@ -367,6 +413,16 @@ export function evaluate(n, env) {
       break;
     }
     case 'call': {
+      if (NEW_NAMES.has(n.name) && env.hasFunction?.(n.name)) return env.call(n.name, n.args.map(ev));
+      if (Object.hasOwn(EACH, n.name)) {
+        const numbers = numbersOf(n.name, n.args.map(ev), n.args[0]?.k === 'var' ? n.args[0].name : '');
+        if (n.name === 'average') return numbers.reduce((a, x) => a + x, 0) / numbers.length;
+        return numbers.reduce((a, x) => (n.name === 'max' ? x > a : x < a) ? x : a);
+      }
+      if (n.name === 'round') {
+        if (n.args.length !== 1 && n.args.length !== 2) throw new ExprError('round() needs a number, or a number and how many decimal places: round(2.6) or round(price, 2)');
+        return roundTo(...n.args.map(ev));
+      }
       if (n.name === 'random') {
         // random(n): 0 up to n - 1. random(a, b): a whole number from a to b, both included (random(1, 6) is a dice roll)
         if (n.args.length === 1) return Math.floor(env.random() * needNum(ev(n.args[0])));
@@ -376,7 +432,7 @@ export function evaluate(n, env) {
         return lo + Math.floor(env.random() * (hi - lo + 1));
       }
       if (n.name === 'sum') {
-        if (n.args.length !== 1 && n.args.length !== 2) throw new ExprError('sum() needs a list, or a table and a field name: sum(Scores) or sum(Expenses, "amount")');
+        if (n.args.length !== 1 && n.args.length !== 2) throw new ExprError('sum() needs a list, or a table and a field name: sum(scores) or sum(expenses, "amount")');
         const list = needList(ev(n.args[0]), 'sum');
         if (n.args.length === 1) return list.reduce((a, x) => a + (Number(x) || 0), 0);
         const key = fmt(ev(n.args[1]));
@@ -450,7 +506,7 @@ export function check(src, scope) {
       switch (n.k) {
         case 'index':
           if (n.e.k === 'var' && isCollection(n.e.name, owns)) { if (n.i.k === 'str') checkAsset(n.e.name, n.i.v); walk(n.i); break; }
-          if (n.i.k === 'str') throw new ExprError('Put a position number inside [ ], like Songs[0] (0 is the first)');
+          if (n.i.k === 'str') throw new ExprError('Put a position number inside [ ], like songs[0] (0 is the first)');
           walk(n.e); walk(n.i);
           break;
         case 'list': n.items.forEach(walk); break;
@@ -471,6 +527,10 @@ export function check(src, scope) {
             if (n.prop !== 'last') throw new ExprError('Key has one property a formula can read: Key.last');
             break;
           }
+          if (n.obj === 'Pointer' && !owns('Pointer')) {
+            if (n.prop !== 'x' && n.prop !== 'y') throw new ExprError('Pointer has: Pointer.x and Pointer.y');
+            break;
+          }
           if (n.obj === 'Dialog' && !owns('Dialog')) {
             if (n.prop !== 'value' && n.prop !== 'tag') throw new ExprError('Dialog has: Dialog.value and Dialog.tag');
             break;
@@ -480,8 +540,9 @@ export function check(src, scope) {
           if (!props) throw new ExprError(`There's no object called "${n.obj}" on this screen.${meant(n.obj, [...scope.objects.keys(), ...scope.vars])}`);
           if (!props.has(n.prop)) {
             const lower = [...props].find((p) => p.toLowerCase() === n.prop.toLowerCase());
-            throw new ExprError(lower ? `Use ${n.obj}.${lower} (small letters), not ${n.obj}.${n.prop}` : `${n.obj} has no property "${n.prop}".${meant(n.prop, props)}`);
+            throw new ExprError(lower ? `Use ${n.obj}.${lower}${/^[a-z]/.test(lower) ? ' (small letters)' : ''}, not ${n.obj}.${n.prop}` : `${n.obj} has no property "${n.prop}".${meant(n.prop, props)}`);
           }
+          if (scope.inside?.[n.prop]) throw new ExprError(`${n.obj}.${n.prop} is a behaviour: use one of its values, like ${n.obj}.${n.prop}.${scope.inside[n.prop][0]}`);
           break;
         }
         case 'neg': walk(n.e); break;
@@ -494,7 +555,13 @@ export function check(src, scope) {
           break;
         }
         case 'bin': walk(n.l); walk(n.r); break;
-        case 'field': walk(n.e); if (!(n.e.k === 'prop' && n.e.obj === 'Model' && n.e.prop === 'scores')) checkField(n.name); break;
+        case 'field':
+          if (n.e.k === 'prop' && scope.inside?.[n.e.prop] && scope.objects.get(n.e.obj)?.has(n.e.prop)) { // Card.Draggable.enabled
+            const has = scope.inside[n.e.prop];
+            if (!has.includes(n.name)) throw new ExprError(`${n.e.obj}.${n.e.prop} has no "${n.name}". It has: ${has.join(', ')}`);
+            break;
+          }
+          walk(n.e); if (!(n.e.k === 'prop' && n.e.obj === 'Model' && n.e.prop === 'scores')) checkField(n.name); break;
         case 'call': {
           const own = scope.functions?.get(n.name);
           if (own && n.args.length !== own.length) throw new ExprError(`${n.name}() needs ${own.length} value${own.length === 1 ? '' : 's'}${own.length ? ` (${own.join(', ')})` : ''}`);
@@ -515,26 +582,26 @@ export function check(src, scope) {
 export const FUNCTION_HELP = {
   if:     ['if(test, yes, no)', 'Use one value or another, depending on a test.', 'if(score ≥ 10, "Win!", "Keep going")'],
   random: ['random(n) or random(a, b)', 'A random whole number: random(n) from 0 up to n - 1; random(a, b) from a to b, both included.', 'random(1, 6)   (a dice roll)'],
-  round:  ['round(x)', 'Rounds to the nearest whole number.', 'round(2.6)  gives 3'],
+  round:  ['round(x) or round(x, places)', 'Rounds to the nearest whole number, or keeps that many decimal places.', 'round(5.333, 1)  gives 5.3'],
   floor:  ['floor(x)', 'Rounds down.', 'floor(2.6)  gives 2'],
   ceil:   ['ceil(x)', 'Rounds up.', 'ceil(2.1)  gives 3'],
   abs:    ['abs(x)', 'Removes a minus sign.', 'abs(-5)  gives 5'],
-  min:    ['min(a, b)', 'The smaller of two numbers.', 'min(score, 100)'],
-  max:    ['max(a, b)', 'The bigger of two numbers.', 'max(lives - 1, 0)'],
+  min:    ['min(list), min(table, "field") or min(a, b)', 'The smallest number in a list or in one field of a table, or the smaller of two numbers.', 'min(Times)   min(score, 100)'],
+  max:    ['max(list), max(table, "field") or max(a, b)', 'The biggest number in a list or in one field of a table, or the bigger of two numbers.', 'max(scores)   max(lives - 1, 0)'],
   int:    ['int(text)', 'Turns text into a whole number (for maths with typed input).', 'int(Age.text) + 1'],
   float:  ['float(text)', 'Turns text into a number that can have decimals.', 'float(Price.text) * 2'],
   str:    ['str(x)', 'Turns a number into text.', 'str(score)'],
   len:    ['len(text)', 'How many characters are in some text.', 'len(Name.text)'],
   upper:  ['upper(text)', 'Text in CAPITALS. (uppercase() also works.)', 'upper(Name.text)'],
   count:  ['count(list)', 'How many items are in a list, or rows in a table.', 'count(journal)'],
-  item:   ['item(list, n)', 'The older way to write list[n]: item(Songs, 0) is Songs[0]. Still works; not shown in Find expressions.', 'item(Songs, 0).artist'],
+  item:   ['item(list, n)', 'The older way to write list[n]: item(songs, 0) is songs[0]. Still works; not shown in Find expressions.', 'item(songs, 0).artist'],
   join:   ['join(list, between)', 'All the items as one piece of text.', 'join(chores, ", ")'],
   split:  ['split(text, between)', 'Splits text into a list wherever the separator appears.', 'split("a, b, c", ",")'],
-  indexOf: ['indexOf(list, value)', 'Position (from 0) of value in a list or row in a table, or -1 if not found.', 'indexOf(Tasks, Cards.clickedItem)'],
+  indexOf: ['indexOf(list, value)', 'Position (from 0) of value in a list or row in a table, or -1 if not found.', 'indexOf(tasks, Cards.clickedItem)'],
   lower:  ['lower(text)', 'Text in lower case. (lowercase() also works.)', 'lower(Name.text)'],
   contains: ['contains(text, part)', 'true if the text has the part in it (capitals count).', 'contains(lower(row.title), lower(Search.text))'],
-  find:     ['find(table, "field", value)', 'The first row in a table whose field matches value.', 'find(Songs, "title", "Ode").bpm'],
-  filter:   ['filter(table, "field", value)', 'All rows whose field matches value (or any value in a list; use "any" for all fields).', 'count(filter(Recipes, "cuisine", ["Korean", "Japanese"]))'],
+  find:     ['find(table, "field", value)', 'The first row in a table whose field matches value.', 'find(songs, "title", "Ode").bpm'],
+  filter:   ['filter(table, "field", value)', 'All rows whose field matches value (or any value in a list; use "any" for all fields).', 'count(filter(recipes, "cuisine", ["Korean", "Japanese"]))'],
   uppercase: ['uppercase(text)', 'Same as upper().', 'uppercase(Name.text)'],
   lowercase: ['lowercase(text)', 'Same as lower().', 'lowercase(Name.text)'],
   today:     ['today()', 'Today\u2019s date as YYYY-MM-DD.', 'today()'],
@@ -542,12 +609,13 @@ export const FUNCTION_HELP = {
   minutesBetween: ['minutesBetween(start, end)', 'Minutes from start to end ("HH:MM" or "YYYY-MM-DD HH:MM").', 'minutesBetween(row.exitTime, time())'],
   daysAgo:   ['daysAgo(n)', 'The YYYY-MM-DD date n days before today (0 is today).', 'daysAgo(7)'],
   weekday:   ['weekday(date)', 'Day of the week for a YYYY-MM-DD date: 1 is Monday, 7 is Sunday.', 'daysAgo(weekday(today()) - 1)'],
-  sum:       ['sum(list) or sum(table, "field")', 'Adds up all numbers in a list, or in one field of a table.', 'sum(Expenses, "amount")'],
+  average:   ['average(list) or average(table, "field")', 'All the numbers in a list, or in one field of a table, added up and divided by how many there are.', 'round(average(trials, "time"), 2)'],
+  sum:       ['sum(list) or sum(table, "field")', 'Adds up all numbers in a list, or in one field of a table.', 'sum(expenses, "amount")'],
 };
-// still work but aren't taught or offered (Matthew, 13 Dec 2026: Songs[0] is the one way to write a position)
+// still work but aren't taught or offered (Matthew, 13 Dec 2026: songs[0] is the one way to write a position)
 export const NOT_OFFERED = new Set(['item']);
 export const OPERATOR_HELP = [
-  ['[ ]', 'A position in a list, or a row of a table: the first is 0', 'Songs[0].title   Journal[count(Journal) - 1]'],
+  ['[ ]', 'A position in a list, or a row of a table: the first is 0', 'songs[0].title   journal[count(journal) - 1]'],
   ['{ }', 'Inside text: works out what\u2019s in the brackets and puts it in', '"Hi {Name.text}, you have {score} points"'],
   ['&', 'Joins pieces of text', '"Hi " & Name.text'],
   ['+  -', 'Add, subtract (numbers only)', 'score + 1'],
@@ -566,7 +634,7 @@ function strPieces(t) {
     const ch = t[i];
     if ((ch === '{' || ch === '}') && t[i + 1] === ch) { buf += ch + ch; i += 2; continue; }
     if (ch === '{') {
-      const end = t.indexOf('}', i + 1);
+      const after = afterBrace(t, i), end = after < 0 ? t.indexOf('}', i + 1) : after - 1;
       if (end < 0) { buf += t.slice(i); break; }
       if (buf) out.push(['str', buf]);
       buf = '';
@@ -578,6 +646,16 @@ function strPieces(t) {
   if (buf) out.push(['str', buf]);
   return out;
 }
+// Just past the quote that closes the text starting at i; -1 while it isn't finished
+function textEnd(src, i) {
+  let j = i + 1;
+  while (j < src.length && !QUOTES.has(src[j])) {
+    if ((src[j] === '{' || src[j] === '}') && src[j + 1] === src[j]) j += 2;
+    else if (src[j] === '{') { j = afterBrace(src, j); if (j < 0) return -1; }
+    else j++;
+  }
+  return j < src.length ? j + 1 : -1;
+}
 // Split text into coloured pieces for the editor. Never throws, so it works while the student is mid-typing.
 // kinds: str, num, op, fn, name, plain
 export function highlight(src) {
@@ -585,7 +663,11 @@ export function highlight(src) {
   const re = /("[^"“”]*["“”]?|[“”][^"“”]*["“”]?)|(\d+(?:\.\d+)?)|([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)|(==|!=|<=|>=|[&+\-*/%=<>≠≤≥(),[\]])|(\s+|.)/gu;
   let m;
   while ((m = re.exec(src))) {
-    if (m[1] !== undefined) out.push(...strPieces(m[1]));
+    if (m[1] !== undefined) {
+      const end = textEnd(src, m.index); // the quotes around a {…} may have more quotes inside it
+      out.push(...strPieces(end < 0 ? m[1] : src.slice(m.index, end)));
+      if (end > 0) re.lastIndex = end;
+    }
     else if (m[2] !== undefined) out.push(['num', m[2]]);
     else if (m[3] !== undefined) out.push([/^\s*\(/.test(src.slice(re.lastIndex)) ? 'fn' : (m[3] === 'true' || m[3] === 'false' ? 'num' : (m[3] === 'and' || m[3] === 'or' ? 'op' : 'name')), m[3]]);
     else if (m[4] !== undefined) out.push(['op', m[4]]);

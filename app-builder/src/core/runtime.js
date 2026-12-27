@@ -4,7 +4,7 @@
 // sound, video, drawing and photos, dialogs and toasts, exports and backups, MIDI and the trained model.
 // No DOM in here: it runs headless, so it can be tested in Node, used to check student projects, and drive the stage.
 
-import { EventRuntime, NOT_SYSTEM, checkPosition } from '../../../event-core/runtime.js';
+import { EventRuntime, NOT_SYSTEM, checkPosition, normaliseKey } from '../../../event-core/runtime.js';
 import { triggerIn } from '../../../event-core/events.js';
 import { ExprError, isRecord, fmt, compare } from '../../../event-core/expr.js';
 import { meant } from '../../../event-core/names.js';
@@ -12,14 +12,29 @@ import { soundNames, imageNames } from './assets.js';
 import { isRef, isDataUrl, withRange } from './media.js';
 import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
 import { CATALOG, OBJECT_KINDS } from './catalog.js';
-import { storedProp, tabNames } from './components.js';
+import { isContainerKind, storedProp, tabNames } from './components.js';
+import { BEHAVIOURS, behaviourOf, startValues } from './behaviours.js';
+import { playSize } from '../../../shared/app-size.js';
+import { sizeOf } from './project.js';
 import { isOnline, isConnected, readFormLink } from './online-source.js';
+
+const HELD = 350; // milliseconds a key is held before Snaps to grid goes on to the next square
 
 export const triggerOf = (ev) => triggerIn(CATALOG, ev);
 
+import { projectWithWebPage } from "./web-page.js";
+
+const isBlank = (v) => v === null || v === '';
+// how two values go when sorted: numbers by size with blanks last either way, text A to Z whatever its capitals; dir 'down' is the other way
+const inOrder = (numbers, dir) => {
+  const sign = dir === 'down' ? -1 : 1;
+  return numbers ? (a, b) => (isBlank(a) || isBlank(b) ? isBlank(a) - isBlank(b) : sign * ((Number(a) || 0) - (Number(b) || 0)))
+    : (a, b) => sign * String(a).localeCompare(String(b), undefined, { sensitivity: 'base', numeric: true });
+};
+
 export class Runtime extends EventRuntime {
   constructor(project, opts = {}) {
-    super(project, { ...opts, catalog: CATALOG });
+    super(projectWithWebPage(project), { ...opts, catalog: CATALOG });
     this.gridHighlights = new Map(); // instance id -> expiry on the app clock
     this.midi = { note: 0, velocity: 0, channel: 1, cc: 0, value: 0, device: '', input: '' };
     this.model = { label: '', confidence: 0, scores: {}, classes: [], probs: [] };
@@ -68,11 +83,19 @@ export class Runtime extends EventRuntime {
     }
     super.tableChange(name, (t) => { const sorted = [...t].sort(order); t.splice(0, t.length, ...sorted); }); // stable: equal rows keep their order
   }
+  shuffleTable(name) {
+    this.sorts.delete(name); // different rows from the sheet come in the sheet's own order
+    super.tableChange(name, (t) => this.shuffle(t)); // a Google Sheet's too, as with Sort: only the order here changes
+  }
+  // a list has no field type, so it sorts by size when every item is a number (typed ones, "10", count)
+  sortList(name, dir) {
+    this.listChange(name, (l) => {
+      l.sort(inOrder(l.every((v) => v === null || (String(v).trim() !== '' && Number.isFinite(Number(v)))), dir));
+    });
+  }
   #order(name, field, dir) {
-    const sign = dir === 'down' ? -1 : 1;
-    return this.fieldType(name, field) === 'number'
-      ? (a, b) => sign * ((Number(a[field]) || 0) - (Number(b[field]) || 0))
-      : (a, b) => sign * String(a[field]).localeCompare(String(b[field]), undefined, { sensitivity: 'base', numeric: true });
+    const order = inOrder(this.fieldType(name, field) === 'number', dir);
+    return (a, b) => order(a[field], b[field]);
   }
   arranged(name, rows) {
     for (const [field, dir] of this.sorts.get(name) || []) rows.sort(this.#order(name, field, dir));
@@ -80,8 +103,10 @@ export class Runtime extends EventRuntime {
   }
 
   // ---------- the engine's places for App Builder's objects ----------
-  get hasTimers() { return super.hasTimers || this.gridHighlights.size > 0; }
-  clockMoved() {
+  get hasTimers() { return super.hasTimers || this.gridHighlights.size > 0 || this.keysDown.size > 0 || this.having('countsDown').some((i) => this.#counts(i)); }
+  clockMoved(ms) {
+    this.#moveWithKeys(ms);
+    this.#countDown(ms);
     for (const [id, due] of this.gridHighlights) {
       if (due > this.time) continue;
       this.gridHighlights.delete(id);
@@ -89,15 +114,15 @@ export class Runtime extends EventRuntime {
       if (inst?.selected != null) { inst.selected = null; this.changed(); }
     }
   }
-  leavingScreen() { this.gridHighlights.clear(); }
-  dropped(instanceId) { this.gridHighlights.delete(instanceId); }
+  leavingScreen() { this.gridHighlights.clear(); this.dragging = null; this.dragHeard = null; }
+  dropped(instanceId) { this.gridHighlights.delete(instanceId); if (this.dragging?.id === instanceId) this.dragging = null; }
   // a list, table or grid showing a variable that changed: its clicked row can't stay picked
   changed(name) {
     if (name) for (const inst of this.allInstances) if (inst.selected != null && !inst.gridRows && inst.props.source === name) inst.selected = null;
     super.changed(name);
   }
-  // only a button clicked with no event listening is worth a note ("Nothing happens when …")
-  reportsUnheard(occ) { return occ.name === 'clicked' && occ.instance?.kind === 'button'; }
+  // only a button clicked with no event listening is worth a note ("Nothing happens when …"). One that's dragged was picked up by the tap
+  reportsUnheard(occ) { return occ.name === 'clicked' && occ.instance?.kind === 'button' && !this.dragMode(occ.instance) && !this.ruleOf(occ.instance, 'oneChosen'); }
   // inside Tabs, only the open tab's objects are shown
   shownIn(p, cur) {
     if (p.kind !== 'tabs') return true;
@@ -119,6 +144,7 @@ export class Runtime extends EventRuntime {
     if (od.kind === 'drawing') { props.lines = 0; props.picture = ''; }
     if (od.kind === 'recorder') Object.assign(props, { file: '', length: 0, start: 0, end: 0, recording: false });
     if (od.kind === 'photo') { props.ready = false; props.picture = ''; }
+    for (const b of od.behaviours || []) this.#begin(props, b, od, d);
     return props;
   }
   exprEnv(ctx) {
@@ -126,7 +152,7 @@ export class Runtime extends EventRuntime {
     env.asset = (kind, name) => {
       const names = kind === 'picture' ? imageNames(this.project) : soundNames(this.project);
       if (!names.includes(name)) throw new ExprError(`There's no ${kind} called "${name}".${meant(name, names)}`);
-      return name; // a picture or sound is used by its name (Set Pic picture to the one in ..., Set Cheer sound to the one named ...)
+      return name; // a picture or sound is used by its name (Set CardPicture picture to the one in ..., Set Cheer sound to the one named ...)
     };
     return env;
   }
@@ -156,12 +182,15 @@ export class Runtime extends EventRuntime {
     if ((kind === 'list' || kind === 'table' || kind === 'repeater' || kind === 'grid') && (p === 'clickedItem' || p === 'clickedIndex' || p === 'clickedRow' || p === 'clickedCol')) {
       // the item or cell clicked: Results.clickedItem, Results.clickedIndex, Grid.clickedRow, Grid.clickedCol
       const clickedMatch = ctx.clicked?.object === o || this.groups.get(o)?.has(ctx.clicked?.object);
-      if (!clickedMatch) throw new ExprError(`${o}.${p} only works in a "${o} item clicked" event`);
+      if (!clickedMatch) throw new ExprError(`${o}.${p} only works in a "${o}.item clicked" event`);
       if (p === 'clickedRow') return ctx.clicked.row ?? ctx.clicked.index;
       if (p === 'clickedCol') return ctx.clicked.col ?? 0;
       return p === 'clickedIndex' ? ctx.clicked.index : ctx.clicked.item;
     }
     if (!inst) throw new ExprError(`There's no ${o} to read "${p}" from`);
+    const b = !(p in inst.vars) && (this.objects.get(inst.object)?.def.behaviours || []).find((x) => BEHAVIOURS[x.id]?.name === p);
+    if (b) return Object.fromEntries(BEHAVIOURS[b.id].gives.map((v) => [v, this.behaviourValue(inst, b.id, v)]));
+    if (p === 'enabled' && !(p in inst.vars) && OBJECT_KINDS[inst.kind]?.exposes?.includes(p)) return !inst.props.disabled;
     p = storedProp(kind, p); // Card.width is kept as w, Title.colour as color
     if (p in inst.vars) return inst.vars[p];
     if (p === 'picture' && (inst.kind === 'drawing' || inst.kind === 'photo')) return this.pictureOf(inst);
@@ -174,11 +203,314 @@ export class Runtime extends EventRuntime {
     throw new ExprError(`${o} has no property "${p}".${meant(p, [...Object.keys(inst.props), ...Object.keys(inst.vars)])}`);
   }
 
+  // ---------- behaviours (core/behaviours.js) ----------
+  // A copy keeps a behaviour's values with its other properties, under the behaviour's name ('CountsDown.secondsRemaining').
+  // One that hasn't been changed yet has the value it starts with.
+  ruleOf(inst, id) { return behaviourOf(this.objects.get(inst.object)?.def, id); }
+  behaviourValue(inst, id, value) {
+    if (id === 'snapsToGrid' && value !== 'enabled') return this.#squareOf(inst)?.[value] ?? -1; // from where it is now
+    return inst.props[`${BEHAVIOURS[id].name}.${value}`] ?? startValues(this.ruleOf(inst, id) || { id })[value];
+  }
+  // its settings, if it has the behaviour and it's switched on
+  working(inst, id) { const b = this.ruleOf(inst, id); return b && this.behaviourValue(inst, id, 'enabled') ? b : null; }
+  // every copy on the screen that has it
+  having(id) { return [...this.objects.values()].filter((o) => behaviourOf(o.def, id)).flatMap((o) => o.instances); }
+  switchBehaviour(inst, id, on) {
+    if (!this.ruleOf(inst, id)) throw new ExprError(`${inst.object} doesn't have the ${BEHAVIOURS[id].name} behaviour. Add it in the Design tab.`);
+    this.setProp(inst, `${BEHAVIOURS[id].name}.enabled`, on);
+    if (id === 'staysInside') this.#keepInside(inst);
+    if (id === 'snapsToGrid') this.#snap(inst);
+  }
+  // a copy as its screen opens
+  #begin(props, b, od, d) {
+    if (b.id === 'countsDown' && b.show) props.text = String(b.from);
+    if (b.id === 'oneChosen' && b.firstChosen && od.instances[0] === d) {
+      const objects = this.screen.objects, mates = objects.filter((o) => behaviourOf(o, 'oneChosen')?.among === b.among);
+      if (!b.among || mates[0] === od) props['OneChosen.chosen'] = true;
+    }
+  }
+  // a copy an event made begins the same way, but isn't the chosen one
+  createCopy(ctx, objName, ...rest) {
+    super.createCopy(ctx, objName, ...rest);
+    for (const inst of ctx.picked.get(objName) || []) {
+      const count = this.ruleOf(inst, 'countsDown');
+      if (count?.show) inst.props.text = String(count.from);
+      this.#keepInside(inst);
+      this.#snap(inst);
+    }
+  }
+  setProp(inst, name, value) {
+    super.setProp(inst, name, value);
+    if (name !== 'x' && name !== 'y' && name !== 'w' && name !== 'h') return;
+    this.#keepInside(inst);
+    for (const i of this.having('staysInside')) if (i !== inst && this.ruleOf(i, 'staysInside').within === inst.object) this.#keepInside(i);
+  }
+
+  // Counts down: a second at a time, in the app's own time, as Every 1 seconds would
+  #counts(inst) { return this.behaviourValue(inst, 'countsDown', 'secondsRemaining') > 0 && !!this.working(inst, 'countsDown'); }
+  #countDown(ms) {
+    while (ms > 0) {
+      const going = this.having('countsDown').filter((i) => this.#counts(i));
+      if (!going.length) return;
+      const step = Math.min(ms, ...going.map((i) => i.untilNext ?? 1000)), screen = this.screen; // the next second any of them reaches
+      ms -= step;
+      for (const inst of going) inst.untilNext = (inst.untilNext ?? 1000) - step;
+      this.at = this.time - ms; // so a wait that starts now counts from now
+      try {
+        for (const inst of going) {
+          // 60 frames of 1/60 second don't quite add up to 1
+          if (inst.untilNext > 1e-6 || !this.byId.has(inst.id) || !this.#counts(inst)) continue;
+          inst.untilNext = 1000;
+          this.setSecondsRemaining(inst, this.behaviourValue(inst, 'countsDown', 'secondsRemaining') - 1);
+          if (this.screen !== screen) return; // time's up went to another screen
+        }
+      } finally { this.at = null; }
+    }
+  }
+  // Reaching 0 is finishing, whether the time ran out or an event took the last of it away
+  setSecondsRemaining(inst, seconds) {
+    const rule = this.ruleOf(inst, 'countsDown');
+    if (!rule) throw new ExprError(`${inst.object} doesn't have the CountsDown behaviour. Add it in the Design tab.`);
+    const was = this.behaviourValue(inst, 'countsDown', 'secondsRemaining'), now = Math.max(0, Math.ceil(seconds));
+    if (!was) inst.untilNext = 1000; // starting again: a whole second to the next number
+    this.setProp(inst, 'CountsDown.secondsRemaining', now);
+    if (rule.show) this.setProp(inst, 'text', String(now));
+    if (was > 0 && now === 0) this.fire('countedDown', { object: inst.object, instance: inst });
+  }
+
+  // One chosen: from its own copies, or from every object that names the same group
+  choose(inst, on = true) {
+    const rule = this.ruleOf(inst, 'oneChosen');
+    if (!rule) throw new ExprError(`${inst.object} doesn't have the OneChosen behaviour. Add it in the Design tab.`);
+    const others = this.having('oneChosen').filter((i) => i !== inst && (rule.among ? this.ruleOf(i, 'oneChosen').among === rule.among : i.object === inst.object));
+    if (on) for (const i of others) if (this.behaviourValue(i, 'oneChosen', 'chosen')) this.setProp(i, 'OneChosen.chosen', false);
+    this.setProp(inst, 'OneChosen.chosen', on);
+  }
+
+  // Moves with keys: as far as its speed takes it in this time. Two keys at once go diagonally, at the same speed
+  movers() { return this.having('movesWithKeys').filter((i) => this.working(i, 'movesWithKeys') && this.isEffectivelyVisible(i)); }
+  // the arrows on the screen for them: { across, upDown, keys: 'arrows' | 'wasd' | 'both' }, or null for none
+  screenArrows() {
+    const rules = this.movers().map((i) => this.ruleOf(i, 'movesWithKeys')).filter((b) => b.showArrows);
+    if (!rules.length) return null;
+    return { across: rules.some((b) => b.directions !== 'upDown'), upDown: rules.some((b) => b.directions !== 'across'), keys: rules.every((b) => b.keys === rules[0].keys) ? rules[0].keys : 'both' };
+  }
+  // which way these keys send it: { dx, dy }, each -1, 0 or 1
+  #way({ keys, directions }, down) {
+    const held = (arrow, letter) => Number((keys !== 'wasd' && down.has(arrow)) || (keys !== 'arrows' && down.has(letter)));
+    return { dx: directions === 'upDown' ? 0 : held('ArrowRight', 'D') - held('ArrowLeft', 'A'), dy: directions === 'across' ? 0 : held('ArrowDown', 'S') - held('ArrowUp', 'W') };
+  }
+  // With Snaps to grid, a press moves it one square straight away, so an event for that key finds it there
+  key(name, down) {
+    const k = normaliseKey(name);
+    if (down && !this.keysDown.has(k)) {
+      for (const inst of this.movers()) {
+        const way = this.#way(this.working(inst, 'movesWithKeys'), new Set([k]));
+        if ((way.dx || way.dy) && this.dragging?.id !== inst.id && this.working(inst, 'snapsToGrid')) { this.#stepOne(inst, way); inst.wait = HELD; }
+      }
+    }
+    super.key(name, down);
+  }
+  #moveWithKeys(ms) {
+    if (!this.keysDown.size) return;
+    for (const inst of this.movers()) {
+      if (this.dragging?.id === inst.id) continue;
+      const rule = this.working(inst, 'movesWithKeys'), { speed } = rule, { dx, dy } = this.#way(rule, this.keysDown);
+      if (!dx && !dy) continue;
+      const grid = this.working(inst, 'snapsToGrid');
+      if (grid) { // held down: on to the next square, at about its speed
+        inst.wait = (inst.wait ?? HELD) - ms;
+        for (let n = 0; inst.wait <= 0 && n < 20; n++) { this.#stepOne(inst, { dx, dy }); inst.wait += Math.max(80, (1000 * (dx ? grid.width : grid.height)) / speed); }
+        continue;
+      }
+      const far = (speed * ms) / 1000 / Math.hypot(dx, dy), { x, y } = inst.props;
+      // whole pixels are what's kept, so what's left over goes into the next step, unless something else moved it
+      const from = (at, now) => (inst.exact && Math.round(inst.exact[at]) === now ? inst.exact[at] : now);
+      inst.exact = { x: from('x', x) + dx * far, y: from('y', y) + dy * far };
+      this.setProp(inst, 'x', Math.round(inst.exact.x));
+      this.setProp(inst, 'y', Math.round(inst.exact.y));
+    }
+  }
+
+  // Stays inside: the edges of the screen or of the first copy of the object it names. One that's too big keeps its top left corner in.
+  #keepInside(inst) {
+    const rule = this.working(inst, 'staysInside'), room = rule && this.#roomOf(inst, rule.within);
+    if (!room) return;
+    for (const [at, length] of [['x', 'w'], ['y', 'h']]) {
+      const least = room[at], most = Math.max(least, least + room[length] - inst.props[length]);
+      super.setProp(inst, at, Math.max(least, Math.min(most, inst.props[at])));
+    }
+  }
+  // The screen, or the first copy of the object a setting names, as { x, y, w, h } in the numbers this copy's own x and y use.
+  // null in a row or column, which places it.
+  #roomOf(inst, within) {
+    const parent = this.byId.get(inst.props.parent), box = within && this.instancesOf(within).find((i) => i !== inst);
+    if (parent && (parent.props.layout || (parent.kind === 'tabs' ? 'free' : 'column')) !== 'free') return null;
+    const room = box ? { ...(box === parent ? { x: 0, y: 0 } : this.placeOf(box)), w: box.props.w, h: box.props.h } : { x: 0, y: 0, ...this.size };
+    const from = parent && box !== parent ? this.placeOf(parent) : { x: 0, y: 0 };
+    return { x: room.x - from.x, y: room.y - from.y, w: room.w, h: room.h };
+  }
+
+  // Snaps to grid: the square it's on, as { column, row, x, y } with where it sits in that square, or null when its middle is off the grid.
+  // Only whole squares count. One smaller than a square sits in the middle of it.
+  #squareOf(inst) {
+    const rule = this.ruleOf(inst, 'snapsToGrid'), room = rule && this.#roomOf(inst, rule.within);
+    if (!room) return null;
+    const along = (at, length, size) => {
+      const own = inst.props[length], from = room[at] + Math.max(0, (size - own) / 2), middle = inst.props[at] + own / 2 - room[at];
+      if (middle < 0 || middle > room[length]) return null;
+      const last = Math.max(0, Math.min(Math.floor(room[length] / size) - 1, Math.floor((room[length] - own) / size)));
+      const n = Math.max(0, Math.min(last, Math.round((inst.props[at] - from) / size)));
+      return { n, at: from + n * size };
+    };
+    const x = along('x', 'w', rule.width), y = along('y', 'h', rule.height);
+    return x && y && { column: x.n, row: y.n, x: x.at, y: y.at };
+  }
+  #snap(inst) { const to = this.working(inst, 'snapsToGrid') && this.#squareOf(inst); if (to) this.#place(inst, to); }
+  #stepOne(inst, { dx, dy }) {
+    const { width, height } = this.working(inst, 'snapsToGrid'), from = this.#squareOf(inst) || inst.props;
+    this.#place(inst, { x: from.x + dx * width, y: from.y + dy * height });
+    this.#snap(inst);
+  }
+  // the screen as it's played, in the app's own pixels
+  get size() { const { w, h } = playSize(this.project, this.screen, sizeOf(this.project, this.screen)); return { w, h }; }
+
+  // ---------- dragging (the Draggable behaviour, core/behaviours.js, and the blocks that go with it) ----------
+  // The stage finds what's under the pointer, as only it knows where things are drawn; what a drag does is all here.
+  // A drag: pickUp, dragTo as it moves, then letGo, or cancelDrag to put it back. A tap or the keyboard does the same
+  // steps. A dragged copy comes out of its container until it lands. Places are in the app's own pixels.
+  //
+  // What dragging this copy does: 'move' (it has the behaviour), 'tell' (only events hear of it), or null (nothing)
+  dragMode(inst) {
+    if (inst.props.disabled) return null;
+    if (this.dragRule(inst)) return 'move';
+    if (this.ruleOf(inst, 'draggable')) return null; // an event turned it off
+    this.dragHeard ||= this.#hearsDrag();
+    return this.dragHeard.has(inst.object) ? 'tell' : null;
+  }
+  dragRule(inst) { return this.working(inst, 'draggable'); }
+  // the objects with a "dragged" or "dropped" event; a group stands for its members
+  #hearsDrag() {
+    const out = new Set();
+    for (const ev of this.events) {
+      const t = triggerOf(ev);
+      if (t?.type === 'onDragged' || t?.type === 'onDropped' || t?.type === 'onDroppedOn') for (const n of this.groups.get(t.target) || [t.target]) out.add(n);
+    }
+    return out;
+  }
+  // The copies this one can be dropped on: what the behaviour says, or (for anywhere) what the events ask about
+  dropTargets(instanceId) {
+    const inst = this.byId.get(instanceId);
+    if (!inst) return [];
+    const rule = this.dragRule(inst), names = new Set();
+    if (rule?.dropOn) names.add(rule.dropOn);
+    else for (const ev of this.events) {
+      const t = triggerOf(ev);
+      if (t?.type === 'onDroppedOn' && (t.target === inst.object || this.groups.get(t.target)?.has(inst.object))) names.add(t.onto);
+    }
+    const inside = (i) => { for (let at = i, n = 0; at && n < 50; at = this.byId.get(at.props.parent), n++) if (at === inst) return true; return false; };
+    return [...new Set([...names].flatMap((n) => (this.objects.has(n) || this.groups.has(n) ? this.instancesOf(n) : [])))]
+      .filter((i) => !inside(i) && this.isEffectivelyVisible(i));
+  }
+  // Can it be left where there's nothing to drop it on?
+  dropsAnywhere(instanceId) {
+    const inst = this.byId.get(instanceId), rule = inst && this.dragRule(inst);
+    return !!rule && (!rule.dropOn || rule.missed === 'stay');
+  }
+  pickUp(instanceId, at) {
+    const inst = this.byId.get(instanceId), mode = inst && this.dragMode(inst);
+    if (!mode) return false;
+    const { x, y, parent, tab } = inst.props;
+    this.dragging = { id: instanceId, mode, home: { x, y, parent, tab } };
+    if (mode === 'move') { inst.props.parent = undefined; inst.props.tab = undefined; this.#place(inst, at || this.placeOf(inst, this.dragging.home)); }
+    return true;
+  }
+  dragTo(instanceId, at) {
+    const inst = this.byId.get(instanceId), d = this.dragging;
+    if (!inst || d?.id !== instanceId) return;
+    if (d.mode === 'move') this.#place(inst, at);
+    this.fire('dragged', { object: inst.object, instance: inst });
+  }
+  // onto: the id of the copy it landed on, or null. rect: where that copy is, and inner: where its inside starts.
+  letGo(instanceId, { onto = null, rect = null, inner = null } = {}) {
+    const inst = this.byId.get(instanceId), d = this.dragging;
+    if (!inst || d?.id !== instanceId) return;
+    this.dragging = null;
+    const met = this.dropTargets(instanceId).find((i) => i.id === onto) || null;
+    const rule = d.mode === 'move' ? this.dragRule(inst) : null;
+    if (d.mode === 'move') {
+      if (!rule || (!met && rule.dropOn && rule.missed === 'back')) this.#goHome(inst, d.home);
+      else {
+        inst.dropped = this.drops = (this.drops || 0) + 1; // the newest is drawn last: on top, or at the end of a stack
+        const was = inst.on;
+        inst.on = null;
+        if (met) this.#land(inst, met, rule, rect || { ...this.placeOf(met), w: met.props.w, h: met.props.h }, inner, was);
+        this.#snap(inst);
+      }
+      this.changed();
+    }
+    this.fire('dropped', { object: inst.object, instance: inst, onto: met });
+  }
+  cancelDrag(instanceId) {
+    const inst = this.byId.get(instanceId), d = this.dragging;
+    if (!inst || d?.id !== instanceId) return;
+    this.dragging = null;
+    if (d.mode === 'move') this.#goHome(inst, d.home);
+  }
+  // One whole drag, for a tap, the keyboard, a test or a check: onto a copy, or to a place
+  dropOnto(instanceId, ontoId, seen = {}) {
+    if (!this.pickUp(instanceId, seen.from)) return false;
+    const inst = this.byId.get(instanceId), t = this.byId.get(ontoId);
+    const rect = seen.rect || (t && { ...this.placeOf(t), w: t.props.w, h: t.props.h });
+    if (rect) this.dragTo(instanceId, { x: rect.x + (rect.w - inst.props.w) / 2, y: rect.y + (rect.h - inst.props.h) / 2 });
+    this.letGo(instanceId, { onto: ontoId, rect, inner: seen.inner });
+    return true;
+  }
+  // where a copy is on the screen when only its numbers are known (one in a row or column has no place of its own)
+  placeOf(inst, at = inst.props) {
+    let { x = 0, y = 0 } = at;
+    for (let p = this.byId.get(at.parent), n = 0; p && n < 50; p = this.byId.get(p.props.parent), n++) { x += p.props.x; y += p.props.y; }
+    return { x, y };
+  }
+  #place(inst, { x, y }) { this.setProp(inst, 'x', Math.round(x)); this.setProp(inst, 'y', Math.round(y)); }
+  #goHome(inst, home) { Object.assign(inst.props, home); this.changed(); }
+  // It landed. A Container or Tabs takes it inside, and a row or column lines it up. On anything else it sits on top.
+  #land(inst, met, rule, rect, inner, was) {
+    if (isContainerKind(met.kind)) {
+      inst.props.parent = met.id;
+      if (met.kind === 'tabs') inst.props.tab = met.props.value || tabNames(met.props.tabs)[0] || '';
+      if ((met.props.layout || (met.kind === 'tabs' ? 'free' : 'column')) !== 'free') return;
+      rect = { x: 0, y: 0, w: rect.w, h: rect.h, from: inner || rect };
+      this.#place(inst, { x: inst.props.x - rect.from.x, y: inst.props.y - rect.from.y });
+    }
+    if (!rule.lineUp || this.working(inst, 'snapsToGrid')) return; // the grid says where
+    // rows of places the size of this copy, filled from the first free one
+    const GAP = 8, { w, h } = inst.props, taken = new Set(this.allInstances.filter((i) => i !== inst && i.on?.id === met.id).map((i) => i.on.slot));
+    let slot = was?.id === met.id ? was.slot : 0;
+    while (taken.has(slot)) slot++;
+    inst.on = { id: met.id, slot };
+    const across = Math.max(1, Math.floor((rect.w - GAP) / (w + GAP))), down = Math.max(1, Math.floor((rect.h - GAP) / (h + GAP)));
+    const left = (rect.w - across * (w + GAP) + GAP) / 2, top = down === 1 ? (rect.h - h) / 2 : GAP;
+    const over = Math.floor(slot / (across * down)), at = slot % (across * down); // more than fit: on top, a little along
+    this.#place(inst, { x: rect.x + left + (at % across) * (w + GAP) + over * 6, y: rect.y + top + Math.floor(at / across) * (h + GAP) + over * 6 });
+  }
+
   // ---------- input from the stage ----------
+  // A control an event turned off ignores the user. Letting go still counts, so a note or a move that began can end.
+  isOff(instanceId) { return !!this.byId.get(instanceId)?.props.disabled; }
+  click(id) {
+    if (this.isOff(id)) return;
+    const inst = this.byId.get(id);
+    if (inst && this.working(inst, 'oneChosen')) this.choose(inst); // first, so its clicked event sees the new choice
+    super.click(id);
+  }
+  press(id) { if (!this.isOff(id)) super.press(id); }
+  submit(id) { if (!this.isOff(id)) super.submit(id); }
+  typeInto(id, text) { if (!this.isOff(id)) super.typeInto(id, text); }
   // The user changed a value: text typed, toggle switched, slider moved.
   userChange(instanceId, value) {
     const inst = this.byId.get(instanceId);
-    if (!inst) return;
+    if (!inst || inst.props.disabled) return;
     if (inst.kind === 'input') inst.props.text = String(value);
     else if (inst.kind === 'toggle') inst.props.on = !!value;
     else if (inst.kind === 'slider' || inst.kind === 'lineargraph') {

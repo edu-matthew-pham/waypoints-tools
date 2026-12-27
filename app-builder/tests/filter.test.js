@@ -53,8 +53,8 @@ test('filter() expression and Filter view action round-trip in Event Text', () =
   const r = readEventText(RECIPE_APP);
   assert.deepEqual(r.errors, []);
   const printed = eventText(r.project);
-  assert.match(printed, /Filter RecipeCards: "diet" == "Gluten free"/);
-  assert.match(printed, /Filter RecipeCards: "any" contains "soup"/);
+  assert.match(printed, /Filter RecipeCards by "diet" == "Gluten free"/);
+  assert.match(printed, /Filter RecipeCards by "any" contains "soup"/);
   const r2 = readEventText(printed);
   assert.deepEqual(r2.errors, []);
 });

@@ -108,7 +108,7 @@ test('Results.clickedItem and Results.clickedIndex (from 0) belong to the list t
   rt.itemClick(find(rt, 'View').id, 0);
   assert.equal(find(rt, 'Msg').props.text, '0: Blue 3');
   rt.click(find(rt, 'Go').id);
-  assert.match(rt.errors.at(-1).message, /Results\.clickedItem only works in a "Results item clicked" event/);
+  assert.match(rt.errors.at(-1).message, /Results\.clickedItem only works in a "Results\.item clicked" event/);
   for (const src of ['Results.clickedItem', 'View.clickedItem.title', 'Songs[View.clickedIndex].title']) ok(src, p);
   bad('Msg.clickedItem', /Msg has no property "clickedItem"/, p);
 });

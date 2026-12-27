@@ -62,7 +62,7 @@ export function triesOf(clip) {
   return out;
 }
 
-// Variables a step names in bold or italics (*Minutes*), so the tutorial can point at their live values.
+// Variables a step names in bold or italics (*minutes*), so the tutorial can point at their live values.
 export function mentionedVariables(body, names) {
   return names.filter((n) => new RegExp(`\\*{1,2}${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\*{1,2}`).test(body));
 }
@@ -112,7 +112,7 @@ export function ownTestWords(frag, lacks, text) {
 // show progress inside a step and point at the right control when the clip doesn't match what the student is doing:
 //   object SaveButton (button) -> { type: 'object', name: 'SaveButton', kind: 'button', label: 'a Button called SaveButton' }
 //   (text input)               -> { type: 'object', name: '', kind: 'input', label: 'a Text input' }
-//   variable Minutes =         -> { type: 'variable', name: 'Minutes', label: 'a variable called Minutes' }
+//   variable minutes =         -> { type: 'variable', name: 'minutes', label: 'a variable called minutes' }
 //   event: [a, b]              -> { type: 'event', frags: [a, b], label: 'an event: a → b' }
 const KIND_BY_LABEL = Object.fromEntries(Object.values(COMPONENTS).map((c) => [c.label.toLowerCase(), c]));
 export function todo(rules, text) {

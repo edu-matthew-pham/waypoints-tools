@@ -7,6 +7,8 @@ import { h } from './dom.js';
 import { DEVICES } from '../core/project.js';
 import { tabNames } from '../core/components.js';
 import { RENDER } from './component-ui.js';
+import { wireDrag } from './stage-drag.js';
+import { wireBehaviours } from './stage-behaviours.js';
 import { readMessage } from '../core/embed-bridge.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -123,6 +125,8 @@ export class Stage {
       this.el.addEventListener('pointerup', end);
       this.el.addEventListener('pointercancel', end);
     } else {
+      this.drags = wireDrag(this, spoken); // first, so a tap that drops something isn't also a click
+      this.extras = wireBehaviours(this, spoken);
       this.el.tabIndex = 0; // the app can be focused, so key events reach it
       this.el.addEventListener('click', (e) => {
         const w = e.target.closest('.w');
@@ -179,7 +183,7 @@ export class Stage {
         const w = e.target.closest?.('.w');
         if (typing(e.target)) { if (e.key === 'Enter' && w) this.on.submit?.(w.dataset.id); return; }
         this.on.key?.(e.key, true);
-        if (e.target === this.el && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault(); // don't scroll the page
+        if ((e.target === this.el || e.target.classList.contains('choice')) && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault(); // don't scroll the page
       });
       this.el.addEventListener('keyup', (e) => { if (!typing(e.target)) this.on.key?.(e.key, false); });
       this.el.addEventListener('focusin', () => this.el.classList.add('kb-focus'));
@@ -236,10 +240,13 @@ export class Stage {
       if (it.name) n.wrap.dataset.ab = 'widget:' + it.name;
       const p = it.props;
       n.wrap.classList.toggle('hidden', p.visible === false);
+      n.wrap.classList.toggle('option', !!it.option); // it has One chosen
+      n.wrap.classList.toggle('tinted', !!it.option && !!p.color); // and a colour of its own
       n.wrap.classList.toggle('noplayer', it.kind === 'sound' && p.player === false); // plays from events, takes no space
       n.wrap.classList.toggle('nobox', it.kind === 'embed' && p.showBox === false); // headless Embed: runs in background, takes no space
       const writeProps = it.kind === 'tabs' ? { ...p, _hasChildren: hasChild.has(it.id) } : p;
       (RENDER[it.kind] || RENDER.text).write(n.inner, writeProps);
+      if (!this.design && !!p.disabled !== !!n.off) this.#turnOff(n, !!p.disabled);
       drawOnline(n, p.online);
       // a box, slider or dropdown has no words of its own: a screen reader says its name (MinutesInput: "Minutes Input")
       const field = it.name && (n.inner.matches?.('input, select, textarea') ? n.inner : n.inner.querySelector?.(':scope > input:only-of-type, :scope > select'));
@@ -294,7 +301,21 @@ export class Stage {
         n.wrap.classList.remove('tab-off');
       }
     }
+    this.drags?.drawn();
+    this.extras?.drawn();
     this.#applySelection();
+  }
+
+  // An event turned a control off or on (setEnabled): faded, and the browser stops the mouse, touch, keys and Tab.
+  // A button that turns itself off had the keyboard focus, so the app takes it, or keys would stop reaching the app.
+  #turnOff(n, off) {
+    n.off = off;
+    n.wrap.classList.toggle('off', off);
+    const control = n.inner.matches('button, input, select') ? n.inner : n.inner.querySelector('button, input, select');
+    if (!control) return;
+    const focused = off && document.activeElement === control;
+    control.disabled = off;
+    if (focused) this.el.focus({ preventScroll: true });
   }
 
   // "Send … to Sim": one plain value to an Embed's page. A page has a blank origin of its own, so '*' (it is the only
@@ -347,6 +368,9 @@ export class Stage {
     this.host.style.overflowX = scrollable ? 'hidden' : '';
   }
 
+  // the arrows to press for Moves with keys (ui/stage-behaviours.js), or null
+  setArrows(want) { this.extras?.arrows(want); }
+
   // Pick mode: the next click on an item calls cb(id) instead of acting like a user click.
   setPick(cb) { this.pick = cb || null; this.el.classList.toggle('picking', !!cb); }
 
@@ -365,5 +389,5 @@ export class Stage {
   // an object's picture now (Drawing, Photo): a data: URL, or null
   snapshot(id) { const n = this.nodes.get(id); return (n && RENDER[n.kind]?.snapshot?.(n.inner)) || null; }
 
-  clear() { this.nodes.forEach((n) => { RENDER[n.kind]?.destroy?.(n.inner); n.wrap.remove(); }); this.nodes.clear(); this.items.clear(); }
+  clear() { this.drags?.clear(); this.extras?.clear(); this.nodes.forEach((n) => { RENDER[n.kind]?.destroy?.(n.inner); n.wrap.remove(); }); this.nodes.clear(); this.items.clear(); }
 }

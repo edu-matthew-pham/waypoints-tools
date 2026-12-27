@@ -6,6 +6,7 @@ import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { autocompletion } from '@codemirror/autocomplete';
 import { linter, lintGutter } from '@codemirror/lint';
 import { readSheetEventText, nameKinds } from '../core/event-text-read.js';
+import { BEHAVIOUR_VALUES } from '../core/behaviours.js';
 import { readableProps, COMPONENTS } from '../core/components.js';
 import { h } from './dom.js';
 
@@ -91,6 +92,8 @@ function makeCompleter(getCtx) {
       const from = context.pos - typed.length;
       if (objName === 'Screen') return { from, options: [{ label: 'background', type: 'property' }] };
       if (objName === 'Key') return { from, options: [{ label: 'last', type: 'property' }] };
+      if (BEHAVIOUR_VALUES[objName] && before.slice(0, dot.index).endsWith('.')) return { from, options: BEHAVIOUR_VALUES[objName].map((p) => ({ label: p, type: 'property' })) };
+      if (objName === 'Pointer') return { from, options: ['x', 'y'].map((p) => ({ label: p, type: 'property' })) };
       if (objName === 'MIDI') return { from, options: ['note', 'velocity', 'channel', 'cc', 'value', 'device', 'input'].map((p) => ({ label: p, type: 'property' })) };
       if (objName === 'Model') return { from, options: ['label', 'confidence', 'scores', 'classes', 'probs'].map((p) => ({ label: p, type: 'property' })) };
       if (objName === 'Pictures') return { from, options: [...names.pictures].map((p) => ({ label: p, type: 'constant' })) };
@@ -112,7 +115,7 @@ function makeCompleter(getCtx) {
 
     // 2. Event heading line (## ...)
     if (/^#{2,}\s+\w*$/.test(before)) {
-      for (const s of ['Screen starts', 'Every 1 seconds', 'After 3 seconds', 'Every tick', 'Once while true', 'Key Space pressed', 'Repeat 3 times', 'Else', 'Else if ', 'Always']) {
+      for (const s of ['Screen starts', 'Every 1 seconds', 'After 3 seconds', 'Every tick', 'Once while ', 'not ', 'Key Space pressed', 'Repeat 3 times', 'Else', 'Else if ', 'Always']) {
         push(s, 'keyword');
       }
       for (const [o, obj] of names.objects) push(`${o} clicked`, 'event', obj.kind);
@@ -122,7 +125,7 @@ function makeCompleter(getCtx) {
 
     // 3. Action line (- ...)
     if (/^-\s+\w*$/.test(before)) {
-      for (const s of ['Show ', 'Hide ', 'Create ', 'Destroy ', 'Filter ', 'Classify ', 'Play ', 'Stop ', 'Go to ', 'Add ', 'Remove ', 'Clear ', 'Sort ', 'Return ', 'Screen.background = ']) {
+      for (const s of ['Show ', 'Hide ', 'Create ', 'Destroy ', 'Filter ', 'Classify ', 'Play ', 'Stop ', 'Go to ', 'Add ', 'Remove ', 'Clear ', 'Sort ', 'Shuffle ', 'Reset variables', 'Return ', 'Screen.background = ']) {
         push(s, 'keyword');
       }
     }
@@ -191,7 +194,7 @@ export function createEventTextEditor(host, { getCtx, onApply, onStatus }) {
           }
         }),
         autocompletion({ override: [makeCompleter(getCtx)] }),
-        placeholder('## Button1 clicked\n- Msg.text = "Hello"'),
+        placeholder('## Button1 clicked\n- Message.text = "Hello"'),
         EditorView.lineWrapping,
       ],
     }),

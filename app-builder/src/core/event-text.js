@@ -1,22 +1,23 @@
-// Event text ("events v2", 13 Dec 2026): a whole app written as Markdown, for reading and (later) writing it.
+// Event text ("events v3"; the short lines are from 13 Dec 2026): a whole app written as Markdown, for reading and (later) writing it.
 // Spec: README › Event text. Agreed syntax (all 71 forms): Project doc claude/event-text-concise-syntax.md.
 // This file is the printer (app → text); the parser (text → app) is core/event-text-read.js, and every app must round-trip
 // through both unchanged (ids aside: they are made again when text is read).
 //
 //   # App Practice tracker               the app: settings, uploads and variables as "- " lines
+//   - event text: 3                     which version of these rules the text follows (none: the older ones, still read)
 //   - size: phone                        only what isn't the default (web page size, level 4, camera/mic off)
 //   - variable minutes = 0               a variable, list or table ("(remembered)": kept between visits; a table can be "(from a Google Sheet)")
-//   - table Songs: title, length (number)   a table's fields, then its rows as a Markdown table, indented
+//   - table songs: title, length (number)   a table's fields, then its rows as a Markdown table, indented
 //   ---                                  printed between sections; optional when reading (the next # also ends one)
 //   # All screens                        a sheet (only when it has events)
 //   # Function SaveEntry(text)           one per function (", only the picked ones" when Copy picked is set); while it is
 //                                        a plain list of actions (as the editor shows it), its "- " lines come straight after
 //   # Screen Home                        one per screen, in order: its objects as "- " lines, then its events
-//   - AddBtn: button "+10"; x: 24; y: 216; width: 342; height: 48; hidden: yes
+//   - AddButton: button "+10"; x: 24; y: 216; width: 342; height: 48; hidden: yes
 //                                        an object: name, kind, text, then its properties as "name: value" (like
 //                                        CSS; the place as x, y, width, height), in any order when read
 //
-//   ## AddBtn clicked                    an event: its conditions joined by "and" (a heading is an event)
+//   ## AddButton clicked                    an event: its conditions joined by "and" (a heading is an event)
 //   - minutes += 10                      an action, in its short code-shaped form (the catalog entry's `text`)
 //   ## Always                            an event with no conditions (the sheet shows "(always)"; a blank event in
 //                                        Construct): every tick at the top, each time its parent runs as a sub-event
@@ -33,6 +34,7 @@
 // Add object places it (core/project.js).
 //
 // No DOM in here.
+import { behaviourText } from './behaviours.js';
 import { entryFor } from './catalog.js';
 import { allScreensEvents } from './shared.js';
 import { functionsOf, showsAsList } from './functions.js';
@@ -40,7 +42,10 @@ import { COMPONENTS } from './components.js';
 import { isOnline } from './online-source.js';
 import { fillTemplate, eventLines as coreEventLines } from '../../../event-core/event-text.js';
 
-export const EVENT_TEXT_VERSION = 'events v2'; // v1 (2.0.0): each line was the block's English label
+// v1 (2.0.0): each line was the block's English label. v2 (2.1.0): the short, code-shaped lines. v3 (2.16.0): the standard
+// both builders follow (event-core/LANGUAGE.md), and "- event text: 3" at the top of the app so a later reader can tell
+export const EVENT_TEXT_NUMBER = 3;
+export const EVENT_TEXT_VERSION = `events v${EVENT_TEXT_NUMBER}`;
 
 const q = (v) => JSON.stringify(String(v ?? ''));
 const word = (v) => (/^[\w-]+$/.test(String(v)) ? String(v) : q(v));
@@ -58,16 +63,17 @@ const pairs = (v) => Object.entries(v || {}).filter(([, x]) => String(x).trim() 
 export function lineText(kind, item, screens = []) {
   const entry = entryFor(kind, item.type);
   if (!entry) return `(unknown ${item.type})`;
-  return fillTemplate(entry, item, (prm, v) => {
+  return (kind === 'cond' && item.not ? 'not ' : '') + fillTemplate(entry, item, (prm, v) => {
     switch (prm.type) {
       case 'screen': return screens.find((s) => s.id === v)?.name ?? v;
       case 'key': return v === 'any' ? 'Any' : String(v); // the key's own name, as JavaScript calls it: Space, ArrowUp, A
       case 'operator': return OPS[v] ?? v;
       case 'filterOp': return v === 'containsAll' ? 'contains all' : v === 'contains' ? 'contains' : (OPS[v] ?? '==');
       case 'onoff': return v === 'off' ? 'false' : 'true';
+      case 'enable': return v === 'disable' ? 'false' : 'true';
       case 'showhide': return v === 'hide' ? 'Hide' : 'Show';
       case 'posSize': return SIZE_WORD[v] ?? v;
-      case 'sortdir': return v === 'down' ? ', biggest first' : '';
+      case 'sortdir': return v === 'down' ? ': order = "down"' : '';
       case 'picture': return named('Pictures', v);
       case 'sound': return named('Sounds', v);
       case 'fields': case 'args': return pairs(v);
@@ -80,19 +86,23 @@ export function lineText(kind, item, screens = []) {
 
 // One event sheet (a list of events) as lines (event-core/event-text.js: headings, "and"/"or", Else, sub-events).
 export const eventLines = (events, screens, depth = 0, out = []) =>
-  coreEventLines(events, (kind, item) => lineText(kind, item, screens), depth, out);
+  coreEventLines(events, (kind, item) => lineText(kind, item, screens), (c) => !!entryFor('cond', c.type)?.trigger, depth, out);
 
 // ---- the app section ----
 
-const SETTINGS = [ // project key, text key, how it's written (null: the default, so left out)
+import { messageNames } from "./embed-bridge.js";
+import { choicesOf } from "./web-page.js";
+
+export const SETTINGS = [ // project key, text key, how it's written (null: the default, so left out)
   ['device', 'size', (v) => (v && v !== 'web' ? word(v) : null)],
   ['theme', 'theme', (v) => (v && v !== 'light' ? word(v) : null)],
   ['allowCamera', 'camera', (v) => (v ? 'on' : null)],
   ['allowMic', 'mic', (v) => (v ? 'on' : null)],
   ['allowYoutube', 'YouTube', (v) => (v ? 'on' : null)],
   ['allowAnyEmbed', 'any embed', (v) => (v ? 'on' : null)],
+  ['fit', 'fit', (v) => (Number.isInteger(v) ? String(v) : null)],
 ];
-const KNOWN_TOP = new Set(['version', 'name', 'features', 'variables', 'screens', 'allScreens', 'functions', 'groups', 'assets', 'sounds', 'pages', 'extensions', 'model', ...SETTINGS.map((s) => s[0])]);
+const KNOWN_TOP = new Set(['webPage','version', 'name', 'features', 'variables', 'screens', 'allScreens', 'functions', 'groups', 'assets', 'sounds', 'pages', 'extensions', 'model', ...SETTINGS.map((s) => s[0])]);
 
 function cell(v) { return (Array.isArray(v) ? JSON.stringify(v) : String(v ?? '')).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, '\\n'); }
 
@@ -112,12 +122,20 @@ function variableLines(v) {
 }
 
 function appLines(project) {
-  const out = [];
+  const out = [`- event text: ${EVENT_TEXT_NUMBER}`];
   const lvl = project.features?.level;
   const featuresOther = Object.keys(project.features || {}).some((k) => k !== 'level');
   if (featuresOther) out.push(`- features: ${json(project.features)}`);
   else if (lvl != null && lvl !== 4) out.push(`- level: ${lvl}`);
   for (const [key, name, write] of SETTINGS) { const w = write(project[key]); if (w != null) out.push(`- ${name}: ${w}`); }
+  if (project.webPage) {
+    const w=project.webPage;
+    out.push("- web page: on");
+    for (const [key, label] of [["sends","sends to the page"],["listens","gets from the page"]]) for (const n of messageNames(w[key])) {
+      const choices=choicesOf(w,n);
+      out.push(`- ${label}: param ${n}${choices.length ? " ("+choices.map((v) => JSON.stringify(v)).join(", ")+")" : ""}`);
+    }
+  }
   for (const ext of project.extensions || []) out.push(`- extension ${word(ext)}`);
   for (const k of Object.keys(project)) if (!KNOWN_TOP.has(k)) out.push(`- ${k}: ${json(project[k])}`); // anything newer, kept as it is
   for (const a of project.assets || []) out.push(`- uploaded picture ${word(a.name)}`);
@@ -203,6 +221,7 @@ function instanceWords(o, inst, lead, screen) {
 function objectLines(o, screen) {
   const [first, ...copies] = o.instances || [];
   const out = [`- ${instanceWords(o, first || { x: 0, y: 0, w: 0, h: 0 }, `${o.name}: ${KIND_WORD[o.kind] ?? word(o.kind)}`, screen)}`];
+  for (const b of o.behaviours || []) out.push(`  - ${behaviourText(b)}`);
   for (const iv of o.instanceVars || []) out.push(`  - variable ${iv.name} = ${json(iv.value)}`);
   for (const inst of copies) out.push(`  - ${instanceWords(o, inst, 'copy', screen)}`);
   return out;

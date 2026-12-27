@@ -1,6 +1,6 @@
 # Site Builder: what's changing now
 
-**Updated 24 Dec 2026, 12:17 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
+**Updated 25 Dec 2026, 10:50 pm.** Several chats work on Site Builder at once. This page says what each is changing, so nobody plans around
 something that's about to move. The code and `HANDOFF.md` say what's there today; this says what's coming.
 
 **Read it** before you start a job, before you show Matthew a mock-up, and before you merge. If something here affects your work, say so to him.
@@ -9,19 +9,24 @@ something that's about to move. The code and `HANDOFF.md` say what's there today
 this file to `main`. Pull first.
 
 ## Who's changing what
-On `main`: Site Builder 0.48.0, App Builder 2.11.0.
+On `main`: Site Builder 0.56.0, App Builder 2.15.0.
 
 
 | Chat | Doing | Branch | What others need to know |
 |---|---|---|---|
 | **Edit in App Builder** (Gemini, same chat as Replace) | **Edit in App Builder** merged (0.44.0). Nothing in progress; all 3 steps of `plans/edit-an-app-plan.md` are merged | | **Edit in App Builder** (`#open=` link, new tab) and **Download to edit** (`.app.json` for apps with media/embeds/too large) in `src/ui/app-field.js` and `src/core/apps.js`; also fixes `readAppZip` `mediaFiles` paths in `src/ui/app-upload.js`. Full branch CI passed (run 51396444599) |
-| **Your own CSS, release 2** (ChatGPT) | This page only, Just this part, and which rule wins. **Paused, 10:45 am:** it reached its 5-hour limit, and carries on in the same chat. Storage and editors are done, and the **Why purple?** panel is next. Two browser tests failed on `f674aa0` (`Easier reading…` and `their own picture shows…`) | `site-builder-css-release-2` | Changes the saved file format to version 14. Release 1 is live (0.45.0). Release 3, CSS in **Create with text / AI**, goes after the site and app prompt |
+| **WebKit check** (ChatGPT, finished) | Merged and live as 0.50.1 (`fb8289d`). Full release branch run 51580290581 passed (241 unit, 221 Chromium, 7 WebKit); publish 51581987138 passed. Main repeat run 51581987157 started | | Escape leaves Preview after using an embedded app, without changing sandbox permissions. Seven WebKit tests run alongside Chromium. Deployed files match the release, and live-file WebKit Escape/Replace and combined AI checks passed. See `WEBKIT-REPORT.md`. Real Safari and iPads still to try |
+| **Your own CSS, release 3** (ChatGPT) | Merged and live as 0.50.0 (`a8f05da`). Full branch 51522805291 and main 51533296644 passed (241 unit, 221 browser tests each); publish 51533296620 passed. | | CSS in **Create with text / AI**; all three scopes, optional prompt and safe review; saved format v14. Three fresh AI replies read first time. See `plans/custom-css-plan.md`. |
 | **Show more** (ChatGPT, finished) | Merged and live as 0.46.0 (`634f5f9`). Full branch and main CI passed (216 unit, 208 browser tests each). | | Native Show more in Basics; saved format v13, text reader and prompt changes. Live Add → Show more → Preview opened and closed without errors. Site Builder main run 51463253515, publish run 51463253674. |
-| **Page events, app messages** (ChatGPT, finished) | Plans only: `plans/events-plan.md`, `plans/app-messages-plan.md`. Nothing is approved to build | | *Suggested:* both wait for the trial |
+| **Page events (Behaviour)** (ChatGPT, finished) | Merged and live as 0.51.0 (`5300ddc`). Full final branch run 51660753026 and main repeat 51661506799 passed (251 unit, 227 Chromium, 12 WebKit). Publish 51661506889 passed. | | Saved format v15; Options → Show Events (Show Behaviour before 0.64.0) in Layout or Everything. Class actions and accessible disclosure; shared engine unchanged. Live HTML matched the release, and the downloaded-live WebKit smoke test created and tried both actions. Actual Safari, iPad and screen reader still to try. See `plans/events-plan.md`. |
+| **Forms that send to a Google Form** (Claude) | It works with a real form, and the answers reach its private sheet. The plan, mock-up and test files are on `main`. **No build is approved.** **Waiting for Matthew:** the real ready-made form, and a copy made from a school account. *Suggested:* build this next | | `plans/google-form-plan.md`. A build would change the Form part, `generate.js` and the saved format. Behaviour has merged, so nothing blocks it |
+| **Learn a song** (Gemini on Helium suggested) | Made and pushed: the chord finder, the page and a list of findings. **Waiting for Matthew** to listen, check the chords and try the export, which nobody has opened in a browser yet | `learn-a-song` | Only adds `plans/learn-a-song/`. Its `README.md` has 8 findings about the tools and what the messages plan is missing |
+| **Messages, app size and full screen** (Claude) | All five stages are merged: messages, class looks, fitting an app, its size on the page and **full screen** (Site Builder 0.56.0, App Builder 2.15.0). Nothing in progress. Still to try: real Safari, a real iPad and phone, a screen reader | | `plans/app-size-plan.md`. Saved format v20. It changed `generate.js`, `preview.js`, `types.js`, `tree.js` and App Builder's player, some of which the Google Form build also needs |
+| **Visual controls for CSS** (Claude, finished) | Mock-up and plan merged. Nothing in the tool changed. **No build is approved.** **Next:** a build brief, after Behaviour merges and Matthew says yes | | `plans/visual-css-plan.md` and `plans/visual-css-mockup/`. A build would change `css-editor.js`, the settings panel, My components' buttons and the saved format, so it waits for Behaviour |
 | **One prompt for a site with an app** (Gemini, finished) | Merged and live as 0.47.0 (`99f4aae`). Full branch (`51469154258`), main (`51471131381`) and publish (`51471131555`) passed; live `0.47.0` and `app-ai.js?v=0.47.0` verified. **Next:** Matthew tries it with a real AI chat | | `ai-window.js` loads `app-ai.js?v=0.47.0` only when it's needed |
 | **Online data for App Builder** (Claude) | Merged and live as App Builder 2.11.0 (`1918e9b`). Site Builder is 0.48.0, only because its `app-ai.js` was rebuilt. Full branch runs passed on `512655a`, and publish run 51478996947 passed. A made-up sheet loaded through a play link on the live site. Main runs 51478996954 (Site Builder) and 51478996960 (App Builder) passed. | | An extension, off by default. Also adds a **Made-up rows** button on every table and `loadRows` in the shared `event-core/runtime.js`. Not tried yet: a school network, Safari and iPads |
 | **Shared rows for a prototype** (Claude, same chat as Online data) | A small test only, as Matthew asked: one bare page that adds, changes and deletes made-up books with a Google Form and its sheet. Nothing is added to App Builder. Direction: `app-builder/plans/shared-prototype-plan.md` | `app-builder-shared-rows-test` | **Don't merge.** The test says whether it's good enough to build in |
-| **Put your site online** (Claude) | Merged and published: `site-builder/publish.html` | | Nothing links to it yet. *Suggested:* links from the teachers' page and **Export**, after CSS release 2 |
+| **Put your site online** (Claude, finished) | Merged and published: `site-builder/publish.html`, with links to it in 0.48.1. Nothing in progress | | **Share → Put your site online** (`src/app.js`, not in lessons) and a link on the teachers' page |
 | **Lesson audit** (ChatGPT) | Finished: 0.40.3 live, full branch and main CI passed (200 unit and 192 browser tests each). Tutorial corrections published and live lessons 2, 3 and 6 checked (16/16 ticks). | | Run 51327124532 on main; tutorials from c63103e via run 51329150094. Report a problem can proceed. |
 | **Using it as a person would** (ChatGPT) | Merged (0.40.1), with its report. Nothing in progress. Fault 1 (the exported form) has a suggestion for Matthew, and 5 to 8 are for later | | |
 | **Report a problem** (ChatGPT) | Finished: Site Builder 0.43.0 and App Builder 2.10.0 live; full branch and main CI passed (52df9d4). | | Options → Report a problem opens the correctly prefilled Google Form in each tool; earlier test report received, no further report submitted. App Builder main run 51389145827, Site Builder main run 51389145813. School-network access still to be checked. |
@@ -41,9 +46,19 @@ Report a problem is included in releases 0.43.0 and 2.10.0.
 3. **Fix what the testing finds,** before any big new feature.
 4. **Bigger apps in a page** (agreed, `plans/app-size-plan.md`), after Replace.
 5. **Before a trial:** Report a problem, a one-page guide for testers, a page for teachers, and a try on a real iPad and in Safari. Matthew wants adults to try the AI workflow as well as learners trying the lessons.
-6. **Waiting for the trial to show it's needed:** the Behaviour tab, folders, Google Drive.
+6. **Waiting for the trial to show it's needed:** folders, Google Drive.
 
 **Later:** ChatGPT takes over lesson building from Claude. Its notes are up to date.
+
+## For the orchestrator
+- **New jobs** get a brief in the repo, then one line for Matthew to paste.
+- **Which AI (agreed 24 Dec):** plans and mock-ups go to Claude, or Gemini on Neon. Building from an agreed plan goes to ChatGPT on Sol, or Gemini on Helium. Keep Astra for
+  hard problems, as it uses up the limit quickly. Name the AI and model with each job.
+- **Google Form status (25 Dec, 6:56 am):** the chat has finished its test (answers reach the private sheet) and is waiting for Matthew to look at version 2 of its mock-up.
+- **Waiting on Matthew, none urgent:** the shared rows test needs a real Google Form, its sheet and two devices; Google Forms and Sheets on the school network; a few minutes
+  on a real iPad; sending the testers' page to testers.
+- **Direction agreed, no build started:** visual controls for CSS (mock-up and plan finished, `plans/visual-css-plan.md`), and app size and full screen (mock-up and build brief finished, `plans/app-size-plan.md`).
+- **Waiting for a test or the trial:** building in shared rows, and a guide for when a project outgrows App Builder.
 
 ## Loose ends
 - **Show more:** two in a row sit close together, which matters for FAQs. A small gap would help. Not urgent.
@@ -60,6 +75,9 @@ Report a problem is included in releases 0.43.0 and 2.10.0.
 Whoever merges second brings in `main`, rebuilds `index.html`, and tests again. Check for leftover conflict markers before pushing: one got onto `main` on 23 December, and into this page on the 24th.
 
 ## Merged lately
+- **0.52.0 / App Builder 2.12.0:** messages between an app and its page, Match class, and events for any button with a class. Saved format v16. Tests: `plans/app-size-plan.md`.
+- **0.51.0:** Behaviour release 1, saved format v15. Main `5300ddc`; final branch 51660753026, main tests 51661506799 and publish 51661506889 passed. Live bytes matched and both actions passed the smoke test.
+- **0.50.0:** CSS in Create with text / AI, including the combined site/app prompt. Main `a8f05da`, full tests 51533296644, publish 51533296620 passed. Live CSS and combined app checked using the downloaded deployed files.
 - **0.46.0:** Native Show more part, Basics onwards, saved format v13. Main `634f5f9`, full tests run 51463253515, publish run 51463253674; live open and close checked. See `plans/show-more-part-plan.md`.
 - **0.45.0:** Your CSS release 1 in Layout; whole-site rules, classes, safety and sharing/export. Main `f93bdea`, full tests run 51454730185, publish run 51454730223. See `plans/custom-css-plan.md`.
 - **0.44.0:** Edit in App Builder (`src/ui/app-field.js`, `src/core/apps.js`, `src/ui/app-upload.js`): **Edit in App Builder** (`#open=` link, new tab) beside **Replace…**, or **Download to edit** (`.app.json`) for apps with pictures, sounds, web pages, non-standard embeds or > 20k chars. Full branch CI passed (run 51396444599).

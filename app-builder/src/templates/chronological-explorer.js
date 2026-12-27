@@ -19,15 +19,15 @@ export default {
     object('Title','text',24,12,1140,34,'Records from an imaginary town'),
     object('Timeline','embed',24,56,790,640,'',{page:'timeline',sends:'event_index, event_count',listens:'set_index'}),
     object('Selection','text',836,78,340,56,'Record 1 of 4'),
-    object('First','button',836,154,300,48,'First record'),
-    object('Bridge','button',836,214,300,48,'Find the bridge'),
-    object('Last','button',836,274,300,48,'Last record'),
+    object('FirstButton','button',836,154,300,48,'First record'),
+    object('BridgeButton','button',836,214,300,48,'Find the bridge'),
+    object('LastButton','button',836,274,300,48,'Last record'),
     object('Note','text',836,354,340,130,'These records are fictional. The events are in order, but their spacing is not a measure of elapsed time.'),
   ],events:[
     event('index',{type:'onEmbedSends',target:'Timeline',message:'event_index'},[{type:'setText',target:'Selection',value:'"Record {Timeline.event_index + 1} of {Timeline.event_count}"'}]),
     event('count',{type:'onEmbedSends',target:'Timeline',message:'event_count'},[{type:'setText',target:'Selection',value:'"Record {Timeline.event_index + 1} of {Timeline.event_count}"'}]),
-    event('first',{type:'onClicked',target:'First'},[select(0)]),
-    event('bridge',{type:'onClicked',target:'Bridge'},[select(2)]),
-    event('last',{type:'onClicked',target:'Last'},[select(3)]),
+    event('first',{type:'onClicked',target:'FirstButton'},[select(0)]),
+    event('bridge',{type:'onClicked',target:'BridgeButton'},[select(2)]),
+    event('last',{type:'onClicked',target:'LastButton'},[select(3)]),
   ]}]};}
 };

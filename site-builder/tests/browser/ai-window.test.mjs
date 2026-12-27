@@ -22,7 +22,7 @@ const h1 = (p) => p.frameLocator('iframe[title="Preview of your page"]').locator
 
 test('AI is in Create at Everything only; elsewhere, in a lesson and on a locked link, there’s only Templates', async () => {
   const p = await start(), has = async (q) => [await q.isVisible('[data-do=create]'), await q.locator('.top > [data-do=templates]').count()];
-  assert.deepEqual(await has(p), [true, 0]); await p.selectOption('[data-do=set]', '3'); assert.deepEqual(await has(p), [false, 1]); await p.click('[data-do=templates]'); assert.equal(await p.locator('.template').count(), 6); await p.keyboard.press('Escape'); await p.selectOption('[data-do=set]', '4'); assert.deepEqual(await has(p), [true, 0]);
+  assert.deepEqual(await has(p), [true, 0]); await p.selectOption('[data-do=set]', '3'); assert.deepEqual(await has(p), [false, 1]); await p.click('[data-do=templates]'); assert.equal(await p.locator('.template').count(), 9); await p.keyboard.press('Escape'); await p.selectOption('[data-do=set]', '4'); assert.deepEqual(await has(p), [true, 0]);
   assert.deepEqual(await has(await start(TOOL + '?level=4&lock=1')), [false, 1]); const l = await start(TOOL + '?lesson=code/site-builder/demo'); await l.waitForSelector('.step .dots'); assert.deepEqual(await has(l), [false, 1]); assert.deepEqual([...p.errors, ...l.errors], []);
 });
 
@@ -41,6 +41,15 @@ test('copy the prompt, paste a reply with mistakes, copy the errors, fix it, loo
   const [drawn, frame] = await p.$eval('.ai-pages .thumb-page', (b) => [b.firstChild.getBoundingClientRect().width, b.clientWidth]); assert.ok(Math.abs(drawn - frame) < 2, `the page fills its frame: ${drawn} in ${frame}`); assert.ok(await p.$eval('.ai-pages .thumb-page', (b) => b.firstChild.getBoundingClientRect().height >= b.clientHeight), 'to the bottom as well');
   await p.click('[data-do=ai-make]'); assert.equal(await p.isVisible('.window.ai'), false); assert.match(await h1(p), /Honey from ten hives/); assert.match(await p.textContent('.message'), /Made Hill Road Honey\. The site you had is in Recent/); assert.equal(await p.inputValue('.site-name'), 'Hill Road Honey');
   await p.click('[data-do=undo]'); assert.match(await h1(p), /Bush Club/); assert.deepEqual(p.errors, []);
+});
+
+test('the prompt always has page events, and a reply with them makes a working page', async () => {
+  const p = await start(); await fromCreate(p, 'ai');
+  await p.click('[data-do=ai-copy]');
+  const prompt = await clip(p); assert.match(prompt, /Page events \(/); assert.match(prompt, /only for the classes your page events change/);
+  await p.click('[data-do=ai-next]'); await p.fill(reply, `${F}text\n# Site Hi\n- event text: 3\n# Page Home\n- Action button, id more-button: More\n- Text section, id more\n  - Paragraph: Here it is.\n\n## more-button clicked\n- Toggle more\n${F}`);
+  await p.click('[data-do=ai-read]'); assert.match(await p.textContent('.ai-ok'), /with 1 page and 1 event\./);
+  await p.click('[data-do=ai-make]'); assert.equal(await p.isVisible('.window.ai'), false); assert.deepEqual(p.errors, []);
 });
 
 test('nothing pasted can run or get out of its place', async () => {

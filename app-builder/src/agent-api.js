@@ -56,7 +56,7 @@ function runtimeState(rt) {
 // Names must identify one instance; when there are copies, use an instance ID from runtimeState.
 function input(rt, action, { headless = false } = {}) {
   if (!action || typeof action !== 'object') throw new Error('Provide an action object.');
-  const { op, target, value, row, col, index, key, down, ms } = action;
+  const { op, target, value, row, col, index, key, down, ms, onto } = action;
   if (op === 'advance') {
     if (!headless) throw new Error('The live preview uses real time; advance is for test() only.');
     if (!Number.isFinite(ms) || ms < 0 || ms > 60000) throw new Error('advance ms must be between 0 and 60000.');
@@ -76,6 +76,12 @@ function input(rt, action, { headless = false } = {}) {
     case 'type':
       if (inst.kind !== 'input') throw new Error('type requires a text input.');
       rt.typeInto(inst.id, String(value ?? '')); break;
+    case 'drag': {
+      const places = rt.dropTargets(inst.id), to = places.filter((t) => t.id === onto || t.object === onto);
+      if (!rt.dragMode(inst)) throw new Error('This object cannot be dragged: ' + target);
+      if (onto != null && to.length !== 1) throw new Error(to.length ? 'Multiple instances; use an instance ID: ' + onto : `${target} cannot be dropped on ${onto}.`);
+      rt.dropOnto(inst.id, to[0]?.id ?? null); break;
+    }
     case 'change': rt.userChange(inst.id, value); break;
     case 'submit': rt.submit(inst.id); break;
     case 'itemClick':

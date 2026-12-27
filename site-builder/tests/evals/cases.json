@@ -1,0 +1,13 @@
+[
+  { "id": "twinkle", "style": "playful", "colours": "ocean", "includeApp": true,
+    "what": "A page to help a beginner play and sing Twinkle Twinkle.",
+    "who": "Beginners. Pressing a chord on the piano shows where it's used in the words, and pressing a chord over the words plays it on the piano.",
+    "appWhat": "A small piano with C, F and G chords." },
+  { "id": "seasons", "style": "clean", "colours": "forest", "includeApp": true,
+    "what": "A page about the four seasons.",
+    "who": "Young readers. The page shows which season is picked, and buttons on the page can pick one too.",
+    "appWhat": "Pick one of the four seasons." },
+  { "id": "clubs", "style": "clean", "colours": "berry", "includeApp": false,
+    "what": "A page of lunchtime clubs.",
+    "who": "Students. A button shows which clubs are for beginners, and another button opens a menu." }
+]

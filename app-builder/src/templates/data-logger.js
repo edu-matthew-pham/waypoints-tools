@@ -5,12 +5,14 @@ export default {
   blurb: 'Record repeated science trials, auto-calculate averages with a Return function, sort rows, and plot a live Line Chart.',
   tags: ['Charts', 'Tables', 'Container', 'Functions', 'Remember'],
   text: `# App Experiment Data Logger
+
+- event text: 3
 - size: wide
 - extension charts
 - variable meanAll = 0
 - variable minAvg = 0
 - variable maxAvg = 0
-- table Trials: label, t1 (number), t2 (number), t3 (number), avg (number) (remembered)
+- table trials: label, t1 (number), t2 (number), t3 (number), avg (number) (remembered)
 
   | label | t1 | t2 | t3 | avg |
   |---|---|---|---|---|
@@ -24,16 +26,16 @@ export default {
 
 # Function RefreshStats()
 - meanAll = 0
-### count(Trials) > 0
-- minAvg = Trials[0].avg
-- maxAvg = Trials[0].avg
-#### For each row in Trials
+### count(trials) > 0
+- minAvg = trials[0].avg
+- maxAvg = trials[0].avg
+#### For each row in trials
 - meanAll += row.avg
 - minAvg = min(minAvg, row.avg)
 - maxAvg = max(maxAvg, row.avg)
 #### Always
-- meanAll = round((meanAll / count(Trials)) * 100) / 100
-- StatsText.text = "Rows: {count(Trials)}  ·  Overall mean: {meanAll} s  ·  Min: {minAvg} s  ·  Max: {maxAvg} s"
+- meanAll = round((meanAll / count(trials)) * 100) / 100
+- StatsText.text = "Rows: {count(trials)}  ·  Overall mean: {meanAll} s  ·  Min: {minAvg} s  ·  Max: {maxAvg} s"
 ### Else
 - StatsText.text = "No trials recorded yet."
 
@@ -45,23 +47,23 @@ export default {
 - T1Input: text input ""; width: 92; height: 42; in: InputRow
 - T2Input: text input ""; width: 92; height: 42; in: InputRow
 - T3Input: text input ""; width: 92; height: 42; in: InputRow
-- AddBtn: button "Add trial"; width: 120; height: 42; colour: "#2fa36b"; in: InputRow
+- AddButton: button "Add trial"; width: 120; height: 42; colour: "#2fa36b"; in: InputRow
 - SortRow: container; x: 24; y: 148; width: 1152; height: 36; layout: "row"; gap: 12; padding: 0; align: center; border: no
-- SortLabelBtn: button "Sort by label"; width: 148; height: 36; in: SortRow
-- SortAvgBtn: button "Sort by avg"; width: 148; height: 36; in: SortRow
+- SortLabelButton: button "Sort by label"; width: 148; height: 36; in: SortRow
+- SortAverageButton: button "Sort by avg"; width: 148; height: 36; in: SortRow
 - HintText: text "Enter label + 3 readings (e.g. 50 cm, 0.85, 0.82, 0.86). Click a row to delete an outlier."; width: 820; height: 28; in: SortRow; fill: yes
 - MainRow: container; x: 24; y: 198; width: 1152; height: 486; layout: "row"; gap: 24; padding: 0; border: no
-- TrialsTable: table; width: 588; height: 486; shows: Trials; in: MainRow; fill: yes
-- ChartCol: container; width: 540; height: 486; layout: "column"; gap: 8; padding: 0; border: no; in: MainRow
-- ChartHead: text "Average time by ramp height"; width: 540; height: 28; in: ChartCol
-- TrendChart: chart; width: 540; height: 450; shows: Trials; chartType: "line"; xField: "label"; yField: "avg"; in: ChartCol; fill: yes
+- TrialsTable: table; width: 588; height: 486; shows: trials; in: MainRow; fill: yes
+- ChartColumn: container; width: 540; height: 486; layout: "column"; gap: 8; padding: 0; border: no; in: MainRow
+- ChartHeading: text "Average time by ramp height"; width: 540; height: 28; in: ChartColumn
+- TrendChart: chart; width: 540; height: 450; shows: trials; chartType: "line"; xField: "label"; yField: "avg"; in: ChartColumn; fill: yes
 
 ## Screen starts
 - RefreshStats()
 
-## AddBtn clicked
+## AddButton clicked
 ### LabelInput.text != "" and float(T1Input.text) > 0 and float(T2Input.text) > 0 and float(T3Input.text) > 0
-- Add row to Trials: label = LabelInput.text, t1 = float(T1Input.text), t2 = float(T2Input.text), t3 = float(T3Input.text), avg = CalcAvg(float(T1Input.text), float(T2Input.text), float(T3Input.text))
+- Add row to trials: label = LabelInput.text, t1 = float(T1Input.text), t2 = float(T2Input.text), t3 = float(T3Input.text), avg = CalcAvg(float(T1Input.text), float(T2Input.text), float(T3Input.text))
 - LabelInput.text = ""
 - T1Input.text = ""
 - T2Input.text = ""
@@ -71,14 +73,14 @@ export default {
 ### Else
 - HintText.text = "Fill in a label and three positive numbers for Trial 1, 2 and 3."
 
-## SortLabelBtn clicked
-- Sort Trials by label
+## SortLabelButton clicked
+- Sort trials by label
 
-## SortAvgBtn clicked
-- Sort Trials by avg
+## SortAverageButton clicked
+- Sort trials by avg
 
-## TrialsTable item clicked
-- Remove Trials[TrialsTable.clickedIndex]
+## TrialsTable.item clicked
+- Remove trials[TrialsTable.clickedIndex]
 - HintText.text = "Removed row."
 - RefreshStats()
 `,

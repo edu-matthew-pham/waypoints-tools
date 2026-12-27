@@ -1,13 +1,16 @@
 // The page as it will look. The frame shows the generated HTML and CSS and runs no scripts; everything else (outlines, the
 // picked box, + slots, drop lines) is drawn on a cover above it, so none of it can end up in the student's code. The page's
 // elements and the outline are the same tree, so walking both together says which is which without ids in the code.
+import { runPageBehaviour } from '../behaviour-runtime.js';
+import { bindFullScreen } from '../full-screen.js';
 import { h, onDoubleTap } from './dom.js';
 import { isWritten, linesToText, pageHtml, sentence, siteCss } from '../core/generate.js';
+import { valueWords } from '../core/site-values.js';
 import { pictureNamed } from '../core/pictures.js';
 import { webImageAllowed, webImgCsp } from '../core/web-pictures.js';
 import { soundNamed } from '../core/sounds.js';
 import { pictureSrc, soundSrc, uploadBytes } from '../media.js';
-import { appBySlug, appFrameHtml } from '../core/apps.js';
+import { APP_PREVIEW_ESCAPE, appBySlug, appFrameHtml } from '../core/apps.js';
 import { RICH, marksIn, splitSentence } from '../core/markdown.js';
 import { formatBar } from './format.js';
 import { LAYOUTS, STARTING_WORDS, TYPES, holds, whyNot } from '../core/types.js';
@@ -19,11 +22,12 @@ import { focusPicked } from './outline.js';
 import { kindOf } from './icons.js';
 import { startWriting } from './write.js';
 import { drawForms, formLayer, labelAt } from './try-form.js';
-import { pageTabs, renderTabs } from './pages.js';
+import { focusPreview, pageTabs, renderTabs } from './pages.js';
+import { mountValues, runValues } from './site-values.js';
 export { focusPreview } from './pages.js';
-import { commit, goToPage, justAdded, onAdded, onHoverRow, openSettings, page, pick, say, state, undo } from '../state.js';
+import { commit, goToPage, justAdded, onAdded, onHoverRow, openSettings, page, pick, say, setView, state, undo } from '../state.js';
 
-let howTo, example, frame, cover, box, marks, boxOverlay, liveApps, liveSounds, hint, dropMark, plus, menu, scroller, empty, toggle, boxesToggle, byElement = new Map(), byId = new Map();
+let forms, howTo, example, frame, cover, box, marks, boxOverlay, liveApps, liveSounds, hint, dropMark, plus, menu, scroller, empty, toggle, boxesToggle, byElement = new Map(), byId = new Map();
 const KEY = 'site-builder.outlines', BOX_KEY = 'site-builder.boxes', OURS = '.slotmenu, .editor, .fbar, .linkbox'; // on the cover, but not the page
 let outlines = true, boxes = false, hoveredId = null;
 const boxListeners = [];
@@ -35,11 +39,24 @@ try { boxes = localStorage.getItem(BOX_KEY) === 'on'; } catch { /* storage block
 // it's changed in the code
 const WIDTHS = { full: ['Full width', ''], tablet: ['Tablet', '768px'], phone: ['Phone', '375px'] };
 let widths, sheet, showingPage = null;
-const using = () => state.view === 'preview' || isWritten(page());
+const using = () => ['preview','behaviour'].includes(state.view) && !targetPicker || isWritten(page());
+let targetPicker = null;
+export function pickBehaviourTarget(fn) { targetPicker = fn; renderPreview(); }
 const outlinesOn = () => outlines && shows(state.set, 'outlines');
 
-const previewSrcdoc = (mode) => `<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webImgCsp(mode)}; style-src 'unsafe-inline'"><style></style><style></style></head><body></body></html>`;
-let frameWebMode = null;
+const previewSrcdoc = (mode) => `<!DOCTYPE html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webImgCsp(mode)}; style-src 'unsafe-inline'"><style></style><style></style><style></style></head><body></body></html>`;
+let frameWebMode = null, behaviourRun = null, fullScreen = null;
+// Escape closes what's full screen first, and only then leaves Preview (app.js)
+export const closeFullScreen = () => Boolean(fullScreen?.close());
+// While something is full screen, only what's in it shows
+const covered = (el) => Boolean(fullScreen?.isOpen() && !el.closest('.fills-screen'));
+const appHost = { windowOf: (el) => mountedApps.find((m) => m.el === el)?.player?.contentWindow, frameOf: (el) => mountedApps.find((m) => m.el === el)?.player };
+const behaviourListeners = [];
+export const onBehaviourResult = fn => behaviourListeners.push(fn);
+export const focusActionButton = id => byId.get(id)?.focus();
+export const previewFrame = () => frame;
+const fitListeners = [];
+export const onFit = fn => fitListeners.push(fn);
 
 export function mountPreview(area, { onExample }) {
   // allow-same-origin lets the builder read the page; with no allow-scripts, nothing in the page can run
@@ -56,8 +73,9 @@ export function mountPreview(area, { onExample }) {
   dropMark = h('div', { class: 'dropmark', hidden: true });
   plus = h('button', { class: 'plus', type: 'button', tabindex: '-1', 'aria-label': 'Add something here', hidden: true, onclick: (e) => { e.stopPropagation(); openMenu(); } }, '+');
   menu = h('div', { class: 'slotmenu', role: 'menu', 'aria-label': 'Add here', hidden: true, onkeydown: menuKeys });
-  const openEdit = (e) => { if (!using() && !e.target.closest('.plus, ' + OURS)) startEdit(hit(e.clientX, e.clientY)); };
+  const openEdit = (e) => { if (!targetPicker && !using() && !e.target.closest('.plus, ' + OURS)) startEdit(hit(e.clientX, e.clientY)); };
   cover = h('div', { class: 'cover', onpointermove: hover, onpointerleave: () => hideSlot(), onclick: (e) => {
+    if (targetPicker) { targetPicker(hit(e.clientX,e.clientY)); return; }
     if (e.target.closest(OURS)) return;
     if (using()) return labelAt(frame.contentDocument.elementFromPoint(...local(e.clientX, e.clientY))) || follow(linkAt(e.clientX, e.clientY));
     if (!menu.hidden) return closeMenu();
@@ -68,7 +86,7 @@ export function mountPreview(area, { onExample }) {
   empty = h('div', { class: 'empty' }, h('p', {}, h('strong', {}, 'Your page is empty.')), h('p', {}, 'Add a heading to start, or something else from the left.'),
     example = h('button', { class: 'main-button', 'data-do': 'example', onclick: onExample }, 'Start with an example'),
     h('p', { class: 'or' }, 'Or type the code yourself, with this page beside it.'), h('button', { class: 'quiet', 'data-do': 'write', onclick: startWriting }, 'Write the HTML'));
-  sheet = h('div', { class: 'sheet' }, frame, cover, formLayer(), empty); scroller = h('div', { class: 'scroller' }, sheet);
+  sheet = h('div', { class: 'sheet' }, frame, cover, forms = formLayer(), empty); scroller = h('div', { class: 'scroller', onscroll: () => { if (using()) { keepInView(); placeLiveApps(); } } }, sheet);
   toggle = h('button', { 'data-do': 'outlines', 'aria-pressed': String(outlines), title: 'Show where each container is. Never part of your page.', onclick: () => {
     outlines = !outlines; toggle.setAttribute('aria-pressed', String(outlines));
     try { localStorage.setItem(KEY, outlines ? 'on' : 'off'); } catch { /* this visit only */ }
@@ -83,9 +101,9 @@ export function mountPreview(area, { onExample }) {
   widths = h('div', { class: 'views widths', role: 'group', 'aria-label': 'Width' }, Object.entries(WIDTHS).map(([id, [text]]) => h('button', { 'data-width': id, 'aria-pressed': String(id === 'full'), onclick: () => setWidth(id) }, text)));
   const look = h('button', { 'data-do': 'look', title: 'Style and colours for the whole site', onclick: () => { openSettings('site'); const now = document.querySelector('.props .css-fold summary') || document.querySelector('.props [name=style]:checked'); now?.focus({ preventScroll: true }); now?.closest('fieldset,details')?.scrollIntoView({block:'start'}); } }, 'Style');
   howTo = h('span', { class: 'hint' });
-  area.append(pageTabs(), h('div', { class: 'viewbar' }, toggle, boxesToggle, look, widths, howTo), scroller);
+  area.append(pageTabs(), h('div', { class: 'viewbar' }, toggle, boxesToggle, look, widths, howTo), mountValues(), scroller);
   dragFrom(cover, (e) => {
-    if (using() || e.target.closest('.plus, ' + OURS)) return null;
+    if (targetPicker || using() || e.target.closest('.plus, ' + OURS)) return null;
     closeMenu();
     const id = e.target.closest('[data-handle]')?.dataset.handle || hit(e.clientX, e.clientY);
     return id && { id };
@@ -97,6 +115,15 @@ export function mountPreview(area, { onExample }) {
     if (n?.type === 'list') pick(id = n.children[0].id, state.message); else state.picked = id;
     showPicked(); startEdit(id); if (!edit) focusPicked();
   });
+  // Accept only the one Escape request from the currently focused, mounted sandbox.
+  // No other key, data or command crosses the iframe boundary.
+  addEventListener('message', e => {
+    if (!['preview','behaviour'].includes(state.view) || e.origin !== 'null' || e.data !== APP_PREVIEW_ESCAPE) return;
+    if (!mountedApps.some(({ player }) => player?.isConnected && player === document.activeElement && player.contentWindow === e.source)) return;
+    if (closeFullScreen()) return;
+    setView('edit');
+    focusPreview();
+  });
   frame.addEventListener('load', () => { renderPreview(); showPicked(); });
   new ResizeObserver(() => { fit(); showPicked(false); }).observe(scroller);
 }
@@ -105,7 +132,7 @@ let width = 'full';
 function setWidth(id) {
   width = id;
   for (const b of widths.children) b.setAttribute('aria-pressed', String(b.dataset.width === id));
-  sheet.style.width = state.view === 'preview' ? WIDTHS[id][1] : ''; fit();
+  sheet.style.width = ['preview','behaviour'].includes(state.view) ? WIDTHS[id][1] : ''; fit();
 }
 export function renderPreview() {
   if (frame && frameWebMode !== state.webPictures) {
@@ -114,15 +141,16 @@ export function renderPreview() {
     return;
   }
   const doc = frame.contentDocument, styles = doc?.head?.querySelectorAll('style');
-  if (styles?.length !== 2) return;
-  const html = new DOMParser().parseFromString(linesToText(pageHtml(page(), state.project).lines), 'text/html');
+  if (styles?.length !== 3) return;
+  const html = new DOMParser().parseFromString(linesToText(pageHtml(page(), state.project, { preview: true, paused: state.pausedCssKey === state.key }).lines), 'text/html');
   // Replace Site Builder's own <iframe class="app-frame"> with a clean placeholder before stripping any hand-typed iframes
   for (const el of [...html.querySelectorAll('iframe.app-frame[src^="apps/"]')]) {
-    const slug = el.getAttribute('src').replace(/^apps\/|\/index\.html$/g, '');
+    const slug = el.getAttribute('src').replace(/^apps\/|\/index\.html(#.*)?$/g, '');
     const app = appBySlug(state.project, slug);
     const ph = html.createElement('div');
     ph.className = el.className + ' app-placeholder';
-    ph.dataset.appSlug = slug;
+    if (el.hasAttribute('style')) ph.setAttribute('style', el.getAttribute('style'));
+    ph.dataset.appSlug = slug; ph.title = el.title; if(el.id) ph.id=el.id;
     ph.textContent = app ? `${app.name} — App Builder app (press Preview to try it)` : 'App Builder app';
     el.replaceWith(ph);
   }
@@ -141,7 +169,8 @@ export function renderPreview() {
         img.dataset.webImg = '1';
       } else {
         const ph = html.createElement('div');
-        ph.className = 'web-img-placeholder';
+        if (img.hasAttribute('style')) ph.setAttribute('style', img.getAttribute('style'));
+        ph.className = img.className + ' web-img-placeholder';
         ph.dataset.webBlocked = '1';
         const alt = (img.getAttribute('alt') || '').trim();
         ph.textContent = alt ? `${alt} — ${res.problem}` : res.problem;
@@ -155,21 +184,43 @@ export function renderPreview() {
     a.dataset.sound = soundNamed(a.getAttribute('src') ?? a.querySelector('source')?.getAttribute('src'), state.project.sounds) || '';
     a.removeAttribute('src'); a.removeAttribute('autoplay'); a.querySelectorAll('source').forEach((s) => s.remove());
   }
+  styles[1].textContent = html.head.querySelector('style')?.textContent || '';
   styles[0].textContent = linesToText(siteCss(state.project, { preview: true, paused: state.pausedCssKey === state.key }));
   // an empty container has no height to point at, so while outlines show it gets some (here only, never in the code)
-  styles[1].textContent = '.app-placeholder, .app-frame-empty { display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--text); opacity: .75; box-sizing: border-box; } .web-img-placeholder { display: grid; place-items: center; min-height: 6rem; padding: 1rem; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius); background: var(--soft); color: var(--text); opacity: .85; font-size: .9rem; box-sizing: border-box; }';
-  if (outlinesOn() && !using()) styles[1].textContent += '.hero:empty, .text-section:empty, .card-row:empty, .card:empty, .gallery:empty, .site-footer:empty, .row:empty, .column:empty, ul:empty, ol:empty { min-height: 4rem; }';
+  styles[2].textContent = '.app-placeholder, .app-frame-empty { display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--text); opacity: .75; box-sizing: border-box; } .app-placeholder[class*="app-fit-"] { min-height: 0; overflow: hidden; padding: .25rem; } .web-img-placeholder { display: grid; place-items: center; min-height: 6rem; padding: 1rem; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius); background: var(--soft); color: var(--text); opacity: .85; font-size: .9rem; box-sizing: border-box; }';
+  styles[2].textContent += ' .app-part-wide .app-frame { max-height: calc(var(--window) - 6rem); } .app-part-whole .app-frame { height: calc(var(--window) - 7rem); } .app-part-keep .app-frame { max-height: calc(var(--window) * .6); }';
+  // The frame is as tall as the page and the builder scrolls it, so “the window” is the part of it that shows
+  styles[2].textContent += ' .fills-screen { inset: var(--scrolled, 0px) 0 auto !important; height: var(--window) !important; } .fills-screen .app-frame { max-height: calc(var(--window) * .6); }';
+  styles[2].textContent += ' [data-off] { display: none !important; }';
+  if (outlinesOn() && !using()) styles[2].textContent += '.text-section:has(> .full-screen-button:only-child), .hero:empty, .text-section:empty, .card-row:empty, .card:empty, .gallery:empty, .site-footer:empty, .row:empty, [data-empty-box], .column:empty, ul:empty, ol:empty { min-height: 4rem; }';
   // something with no words would vanish, so it says what it is (here only, too)
-  if (!using()) styles[1].textContent += Object.entries({ 'h1:empty, h2:empty, h3': 'heading', p: 'paragraph', li: 'list item', a: 'link', '.custom-html': 'custom HTML' }).map(([sel, what]) => `${sel}:empty { min-height: 1.6em; } :is(${sel}:empty)::before { content: "Empty ${what}"; opacity: .5; }`).join(' ');
+  if (!using()) styles[2].textContent += Object.entries({ 'h1:empty, h2:empty, h3': 'heading', p: 'paragraph', li: 'list item', a: 'link', '.custom-html': 'custom HTML' }).map(([sel, what]) => `${sel}:empty { min-height: 1.6em; } :is(${sel}:empty)::before { content: "Empty ${what}"; opacity: .5; }`).join(' ');
+  fullScreen?.dispose(); fullScreen = null;
+  behaviourRun?.dispose(); behaviourRun = null;
   doc.body.replaceChildren(...[...html.body.childNodes].map((n) => doc.importNode(n, true)));
   byElement = new Map(); byId = new Map();
   const match = (els, nodes) => nodes.forEach((n, i) => {
-    const el = els[i]; if (!el) return;
+    let el = els[i]; if (!el) return;
+    // The box round an app with a size is the same part: clicks on it pick the app, and the app itself is what's measured
+    if (n.type === 'app' && el.classList.contains('app-part')) { byElement.set(el, n.id); el = el.querySelector(':scope > .app-frame') || el; }
     byElement.set(el, n.id); byId.set(n.id, el);
-    if (n.children) match(n.type === 'details' ? [...el.children].slice(1) : el.children, n.children);
+    if (n.type === 'container' && !n.children.length) el.dataset.emptyBox = ''; // it has no class for the outlines' CSS to find
+    if (n.children) match(n.type === 'details' || el.firstElementChild?.matches('.can-fill > .full-screen-button') ? [...el.children].slice(1) : el.children, n.children);
   });
-  match(doc.body.children, page().children); drawWords(edit?.id, true);
-  empty.hidden = page().children.some((n) => !isShared(n)) || isWritten(page()) || state.view === 'preview';
+  match(doc.body.children, page().children);
+  runValues(doc, ['preview', 'behaviour'].includes(state.view) && !targetPicker, fit); // before the events, which change them
+  if (!using()) {
+    for (const { node } of walk(page())) if (node.type === 'actionButton') {
+      const el = byId.get(node.id); if (el) {el.hidden = false;el.disabled=false;}
+    }
+  } else if (page().events?.length) {
+    behaviourRun = runPageBehaviour(doc, state.project, page(), result => { fit(); behaviourListeners.forEach((fn) => fn(result)); }, { host:window, ...appHost });
+  }
+  const fullButtons = isWritten(page()) ? [] : [...doc.querySelectorAll('.can-fill > .full-screen-button')];
+  if (!using()) for (const b of fullButtons) b.hidden = false;
+  else if (fullButtons.length) fullScreen = bindFullScreen(doc, { ...appHost, changed: (open) => { scroller.style.overflow = open ? 'hidden' : ''; fit(); } });
+  drawWords(edit?.id, true);
+  empty.hidden = page().children.some((n) => !isShared(n)) || isWritten(page()) || state.view !== 'edit';
   for (const img of [...doc.images]) {
     if (!img.complete) img.onload = () => { fit(); showPicked(false); };
     if (img.dataset.webImg === '1') {
@@ -190,11 +241,11 @@ export function renderPreview() {
     }
   }
   example.hidden = state.project.pages.length > 1; // it's a whole site, so it would take the other pages' place
-  const alone = state.view === 'preview', to = alone ? WIDTHS[width][1] : '';
-  toggle.hidden = using() || !shows(state.set, 'outlines'); boxesToggle.hidden = using() || !shows(state.set, 'boxes'); widths.hidden = !alone; if (sheet.style.width !== to) sheet.style.width = to; cover.classList.toggle('using', using()); cover.classList.remove('over-link');
+  const alone = state.view === 'preview', running = alone || state.view === 'behaviour', to = running ? WIDTHS[width][1] : '';
+  toggle.hidden = !!targetPicker || using() || !shows(state.set, 'outlines'); boxesToggle.hidden = !!targetPicker || using() || !shows(state.set, 'boxes'); widths.hidden = !running; if (sheet.style.width !== to) sheet.style.width = to; cover.classList.toggle('using', using()); cover.classList.remove('over-link');
   // Only pages containing disclosures need direct pointer and keyboard access to the sandbox.
   // Their native summary handles activation; the builder only refits its own overlays.
-  const native = using() && !!doc.querySelector('details');
+  const native = using() && (!!doc.querySelector('details') || fullButtons.length > 0 || !!page().events?.length || state.view==='behaviour');
   cover.classList.toggle('native', native);
   frame.tabIndex = native ? 0 : -1;
   doc.onclick = native ? (e) => {
@@ -203,9 +254,9 @@ export function renderPreview() {
     if (a) { e.preventDefault(); if (using()) follow(a.getAttribute('href')); }
     else if (native && labelAt(target)) e.preventDefault();
   } : null;
-  doc.onkeydown = native ? passOn : null;
+  doc.onkeydown = native ? e => { if (!e.defaultPrevented && !e.isComposing) passOn(e); } : null;
   for (const details of doc.querySelectorAll('details')) details.addEventListener('toggle', () => { if (details.isConnected) fit(); });
-  howTo.textContent = alone ? 'As a visitor sees it: links and forms work. Escape goes back.' : using() ? 'Click a link or fill in a form to try it.' : 'Double-click to type. Drag to move. Shift changes where it lands.';
+  howTo.textContent = targetPicker ? 'Pick a part on the page, or use the list.' : state.view === 'behaviour' ? 'Press a button, or use an app, to try it.' : alone ? 'As a visitor sees it: links and forms work. Escape goes back.' : using() ? 'Click a link or fill in a form to try it.' : 'Double-click to type. Drag to move. Shift changes where it lands.';
   howTo.title = howTo.textContent;
   renderTabs();
   if (showingPage !== page().id) { showingPage = page().id; endEdit(false); scroller.scrollTop = 0; }
@@ -227,15 +278,35 @@ function follow(href) {
 function fit() {
   const body = frame.contentDocument?.body;
   if (!body) return;
-  frame.style.height = Math.max(body.offsetHeight, scroller.clientHeight - 2) + 'px';
+  const root = frame.contentDocument.documentElement, full = fullScreen?.isOpen();
+  root.style.setProperty('--window', scroller.clientHeight + 'px');
+  if (full) root.style.setProperty('--scrolled', scroller.scrollTop + 'px'); else root.style.removeProperty('--scrolled');
+  frame.style.height = Math.max(full ? Math.max(frame.offsetHeight, scroller.scrollTop + scroller.clientHeight) : body.offsetHeight, scroller.clientHeight - 2) + 'px';
+  fullScreen?.refit();
   drawOutlines();
   drawBoxOverlay();
-  drawLiveApps(); drawLiveSounds(); drawForms(frame.contentDocument, using(), page().id);
+  keepInView(); drawLiveApps(); drawLiveSounds(); drawForms(frame.contentDocument, using(), page().id);
   placeEditor();
+  fitListeners.forEach((fn) => fn());
+}
+
+// Keep in view: the exported page uses position: sticky, but here the builder scrolls and the page's own frame never does. So the app is
+// moved down by as much as has scrolled past it, stopping at the end of the page as sticky would
+function keepInView() {
+  let under = 0; // where the lowest kept app ends: a real form box or sound under it mustn't show through
+  for (const el of frame.contentDocument?.querySelectorAll('.app-part-keep') || []) {
+    const r = el.getBoundingClientRect(), top = r.top - (parseFloat(el.style.top) || 0), on = using() && !fullScreen?.isOpen() && scroller.clientHeight >= 500;
+    const by = on ? Math.max(0, Math.min(scroller.scrollTop - top, el.parentElement.getBoundingClientRect().bottom - r.height - top)) : 0;
+    if (by) { el.style.position = 'relative'; el.style.top = by + 'px'; under = Math.max(under, top + by + r.height); }
+    else { el.style.removeProperty('position'); el.style.removeProperty('top'); if (!el.getAttribute('style')) el.removeAttribute('style'); }
+  }
+  for (const layer of [liveSounds, forms]) layer.style.clipPath = under ? `inset(${under}px 0 0)` : '';
 }
 
 // Computed CSS box-model & Grid/Flex layout measurements for one node (read-only teaching lens)
 const px = (v) => Math.round(parseFloat(v) || 0);
+export const previewElement = id => byId.get(id);
+export const previewId = el => byElement.get(el);
 export function boxMetrics(id) {
   const el = id && byId.get(id), win = frame?.contentWindow;
   if (!el || !win) return null;
@@ -298,14 +369,17 @@ async function loadPreviewPlayer() {
   cachedPreviewPlayer = await r.text();
   return cachedPreviewPlayer;
 }
+function placeLiveApps() {
+  for (const { el, player } of mountedApps) if (player) { player.style.cssText = place(el.getBoundingClientRect()); player.hidden = covered(el) || !el.getClientRects().length; }
+}
 function drawLiveApps() {
   const token = ++liveAppToken;
-  const holders = state.view === 'preview'
+  const holders = using() && ['preview','behaviour'].includes(state.view)
     ? [...frame.contentDocument.querySelectorAll('.app-placeholder[data-app-slug]')] : [];
   if (!holders.length) { mountedApps = []; liveApps.replaceChildren(); return; }
   // Resizing lays out the same placeholders again. Replacing their iframes would restart the apps.
   if (holders.length === mountedApps.length && holders.every((el, i) => el === mountedApps[i].el)) {
-    for (const { el, player } of mountedApps) if (player) player.style.cssText = place(el.getBoundingClientRect());
+    placeLiveApps();
     return;
   }
   loadPreviewPlayer().then((playerJs) => {
@@ -320,13 +394,14 @@ function drawLiveApps() {
         class: 'live-app-frame',
         title: app.name,
         sandbox: 'allow-scripts',
-        style: place(r),
-        srcdoc: appFrameHtml(app, jsonText, { inlinePlayerJs: playerJs }),
+        style: place(r), hidden: covered(el) || !el.getClientRects().length,
+        srcdoc: appFrameHtml(app, jsonText, { inlinePlayerJs: playerJs, previewEscape: true, grow: Boolean(el.closest('.app-part-wide, .app-part-whole')) }),
       });
     })).then((frames) => {
       if (token !== liveAppToken) return;
       mountedApps = holders.map((el, i) => ({ el, player: frames[i] }));
       liveApps.replaceChildren(...frames.filter(Boolean));
+      if (fullScreen?.isOpen()) fit(); else placeLiveApps(); // the page may have scrolled while they loaded
     });
   }).catch(() => {});
 }
@@ -345,7 +420,7 @@ function passOn(e) {
 function drawLiveSounds() {
   const wanted = using() ? [...frame.contentDocument.querySelectorAll('audio[controls]')] : [], had = [...liveSounds.children], now = [];
   for (const a of wanted) {
-    const file = a.dataset.sound, r = a.getBoundingClientRect(), src = file && soundSrc(state.project, file); if (!src || !r.width) continue;
+    const file = a.dataset.sound, r = a.getBoundingClientRect(), src = file && soundSrc(state.project, file); if (!src || !r.width || covered(a)) continue;
     const at = had.findIndex((x) => x.dataset.sound === file), el = at < 0 ? h('audio', { controls: true, class: 'live-sound', 'data-sound': file, src, preload: 'metadata', onkeydown: passOn, onfocusin: letGo }) : had.splice(at, 1)[0];
     el.style.cssText = place(r); now.push(el);
   }
@@ -354,7 +429,7 @@ function drawLiveSounds() {
 }
 
 // Outlines round the containers, each with its name, which is also a handle: click it to pick, drag it to move
-const GAP = { details: 4, hero: 4, section: 4, cards: 8, card: 0, gallery: 4, footer: 4, list: 2, row: 14, column: 8 }, RIGHT = ['cards', 'row']; // (named on the right, clear of the first thing in it)
+const GAP = { details: 4, hero: 4, section: 4, cards: 8, card: 0, gallery: 4, footer: 4, list: 2, row: 14, column: 8, container: 6 }, RIGHT = ['cards', 'row']; // (named on the right, clear of the first thing in it)
 function drawOutlines() {
   marks.replaceChildren();
   if (!outlinesOn() || using()) return;
@@ -386,7 +461,7 @@ const place = (r) => `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:
 
 export function showPicked(scroll = true) {
   const el = byId.get(state.picked);
-  box.hidden = !el || state.view === 'preview';
+  box.hidden = !el || state.view !== 'edit' || !!targetPicker;
   drawBoxOverlay(); markParent();
   if (!el) return;
   if (!using()) {
@@ -475,7 +550,7 @@ function endEdit(cancel, goingOn = false) {
 // The sentence being typed shows its symbols; everything else on the page shows how it will look
 function drawWords(id, symbols) {
   const el = byId.get(id), n = el && find(page(), id)?.node;
-  if (n && RICH.includes(n.type)) if (symbols) el.textContent = n.props.text; else el.innerHTML = sentence(n.props.text);
+  if (n && RICH.includes(n.type)) if (symbols) el.textContent = n.props.text; else el.innerHTML = valueWords(sentence(n.props.text), state.project);
 }
 function placeEditor() {
   if (!edit) return;
@@ -575,6 +650,7 @@ const zone = {
 // ---- + slots: point at a gap to add something exactly there ----
 let slot = null, leaving = 0;
 function hover(e) {
+  if (targetPicker) return;
   if (using()) return cover.classList.toggle('over-link', linkAt(e.clientX, e.clientY) != null);
   if (dragging() || edit || !menu.hidden || e.pointerType === 'touch') return;
   if (e.target === plus) return clearTimeout(leaving);

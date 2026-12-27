@@ -3,7 +3,7 @@
 //
 //   label     its name in the outline and the Add menu
 //   about     one plain sentence for the properties panel
-//   group     'element' or 'component' in the Add menu; none = only added inside its parent (a card, a list item)
+//   group     'element', 'component' or 'layout' in the Add menu; none = only added inside its parent (a card, a list item)
 //   component the name in its code comment ("Component: Hero")
 //   holds     the types it can contain (missing = it contains nothing)
 //   fields    what the properties panel edits: { name, label, kind: text | long | choice | tick ('yes' or '') | picture | link | anchor }
@@ -14,8 +14,11 @@
 import { PICTURES } from './pictures.js';
 import { RICH, plainWords } from './markdown.js';
 
-const BASIC = ['heading', 'paragraph', 'image', 'list', 'link', 'button', 'details', 'html'];
-const WITH_ROWS = [...BASIC, 'row', 'app'];
+const BASIC = ['heading', 'paragraph', 'image', 'list', 'link', 'button', 'actionButton', 'details', 'html'];
+const WITH_ROWS = [...BASIC, 'row', 'container', 'app'];
+
+// A button that makes it fill the window (full-screen.js). Missing until someone ticks it
+const FILL = { name: 'fill', label: 'Let visitors open it full screen', kind: 'tick' };
 
 export const TYPES = {
   heading: {
@@ -56,6 +59,11 @@ export const TYPES = {
     fields: [{ name: 'text', label: 'Text', kind: 'text' }, { name: 'href', label: 'Goes to', kind: 'link' }],
     start: () => ({ props: { text: 'Click me', href: 'https://example.com' } }),
   },
+  actionButton: {
+    label: 'Action button', group: 'element', flow: 'inline', about: 'A button that runs an event on this page.',
+    fields: [{ name: 'text', label: 'Text', kind: 'text' }, { name: 'anchor', label: 'Name (id)', kind: 'anchor' }],
+    start: () => ({ props: { text: 'Action', anchor: '' } }),
+  },
   details: {
     label: 'Show more', group: 'element', about: 'A label visitors can open to see more, such as a hint or answer.',
     holds: ['paragraph', 'image', 'list', 'link'],
@@ -85,6 +93,12 @@ export const TYPES = {
     fields: [{ name: 'align', label: 'Line up', kind: 'choice', options: [['top', 'Tops'], ['middle', 'Middles']] }, { name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }],
     start: () => ({ props: { align: 'top', anchor: '' }, children: [] }),
   },
+  // A plain <div>. It has no class of its own, so it changes nothing on the page until someone gives it one
+  container: {
+    label: 'Container', group: 'layout', comment: 'Layout: Container', about: 'A plain box that keeps things together, so you can style, show or move them as one. If it’s a topic with its own heading, use a Text section.', holds: WITH_ROWS,
+    fields: [{ name: 'anchor', label: 'Name (id)', kind: 'anchor' }],
+    start: () => ({ props: { anchor: '' }, children: [] }),
+  },
   column: {
     label: 'Column', about: 'One part of a row. What’s in it stacks, as it does on the page.', holds: WITH_ROWS,
     fields: [],
@@ -98,7 +112,7 @@ export const TYPES = {
   },
   section: {
     label: 'Text section', group: 'component', component: 'Text section', about: 'A comfortable width for reading a heading and paragraphs.', holds: WITH_ROWS,
-    fields: [{ name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }],
+    fields: [{ name: 'anchor', label: 'Name for links (id)', kind: 'anchor' }, FILL],
     start: () => ({ props: { anchor: '' }, children: [
       { type: 'heading', props: { text: 'Section heading', level: '2' } },
       { type: 'paragraph', props: { text: 'Write a short paragraph here. Keep lines a comfortable width to read.' } }] }),
@@ -138,7 +152,7 @@ export const TYPES = {
     } }),
   },
   card: {
-    label: 'Card', about: 'A box for one idea.', holds: BASIC,
+    label: 'Card', about: 'A box for one idea.', holds: [...BASIC, 'container'],
     fields: [],
     start: () => card('river', 'New card'),
   },
@@ -152,6 +166,10 @@ export const TYPES = {
     fields: [
       { name: 'app', label: 'App', kind: 'app' },
       { name: 'title', label: 'Title (for screen readers)', kind: 'text', hint: 'Says what this app is for visitors who can’t see it.' },
+      // Both only for an app straight on the page, and both missing until someone picks them
+      { name: 'size', label: 'Size on the page', kind: 'choice', options: [['', 'Normal'], ['wide', 'Wide'], ['whole', 'Whole page']] },
+      { name: 'keep', label: 'Keep in view while scrolling', kind: 'tick' },
+      FILL,
     ],
     start: () => ({ props: { app: '', title: '' } }),
   },
@@ -192,7 +210,7 @@ export function brief(text, max = 10) {
   return (space > 2 ? cut.slice(0, space) : s.slice(0, max)).replace(/[\s,.;:!?–-]+$/, '') + '…';
 }
 
-export const PAGE_HOLDS = [...BASIC, 'navbar', 'hero', 'section', 'cards', 'gallery', 'table', 'form', 'footer', 'app', 'row']; // (the order the + menu lists them)
+export const PAGE_HOLDS = [...BASIC, 'navbar', 'hero', 'section', 'cards', 'gallery', 'table', 'form', 'footer', 'app', 'row', 'container']; // (the order the + menu lists them)
 export const holds = (type) => (type === 'page' ? PAGE_HOLDS : TYPES[type]?.holds);
 
 // '' if `child` can go straight inside `parent`, or the reason it can't, in plain words.
@@ -203,7 +221,8 @@ export function whyNot(parent, child) {
   if (child === 'card') return 'A card only goes in a card row.';
   if (child === 'column') return 'A column only goes in a row.';
   if (child === 'row' && parent === 'card') return 'A card is too narrow to split into a row.';
-  if (child === 'row' && parent === 'row') return 'Put it in a column of the row.';
+  if (['row', 'container'].includes(child) && parent === 'row') return 'Put it in a column of the row.';
+  if (child === 'app' && parent === 'card') return 'A card is too narrow for an app.';
   if (TYPES[child].group === 'component') return `A ${c} is a whole section, so it goes straight on the page.`;
   if (parent === 'cards') return `A card row only holds cards. Put the ${c} inside a card.`;
   if (parent === 'gallery') return 'A gallery only holds images.';

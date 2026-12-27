@@ -12,7 +12,9 @@
 // A standalone comment is an empty event row with a single-line comment string. It never runs.
 
 import { givesValue } from './functions.js';
+import { SIZES, fitOf } from '../../../shared/app-size.js';
 import { OBJECT_KINDS } from './catalog.js';
+import { BEHAVIOUR_VALUES, behaviourOf, behaviourNames, cleanBehaviours, startValues, BEHAVIOURS } from './behaviours.js';
 import { readableProps, storedProp, isContainerKind, tabNames } from './components.js';
 import { countFromZero, POSITIONS_FROM } from './count-from-0.js';
 import { imageNames, soundNames } from './assets.js';
@@ -26,9 +28,9 @@ export { uid, newEvent } from '../../../event-core/events.js'; // ids and new ev
 
 // Screen size of the app being built. Web page is the default; Phone is a per-project option.
 export const DEVICES = {
-  web:   { w: 800, h: 600, label: 'Web page' },
-  wide:  { w: 1200, h: 720, label: 'Widescreen' },
-  phone: { w: 390, h: 700, label: 'Phone' },
+  web:   { ...SIZES.web, label: 'Web page' },
+  wide:  { ...SIZES.wide, label: 'Widescreen' },
+  phone: { ...SIZES.phone, label: 'Phone' },
 };
 // App visual themes (16 Dec 2026): applied to the stage so apps look polished out of the box.
 export const THEMES = {
@@ -231,7 +233,7 @@ export const tableFields = (v) => (v?.table?.fields || []).map((f) => f.name);
 export const FIELD_TYPES = [['text', 'Text'], ['number', 'Number'], ['list', 'List'], ['picture', 'Picture'], ['sound', 'Sound']];
 
 // Linked tables (advanced): a field of type 'link' holds the first field's value (the key) of a row in another
-// table, such as a song's playlist naming a row of Playlists. It is text underneath, so For each + a condition
+// table, such as a song's playlist naming a row of playlists. It is text underneath, so For each + a condition
 // finds "the songs in this playlist"; the sidebar shows a dropdown of that table's keys and marks broken links.
 export const linkKeys = (project, tableName) => {
   const t = project.variables.find((v) => v.name === tableName && v.table);
@@ -249,7 +251,7 @@ export function renameKey(project, tableName, from, to) {
   return n;
 }
 // The nested view (read only): each row of a table with, inside it, the rows of a table that link to it, e.g.
-// Playlists with their Songs. "Store flat, send nested": built to look at and copy, never stored or edited.
+// playlists with their songs. "Store flat, send nested": built to look at and copy, never stored or edited.
 export function nestedView(project, parentName, childName, fieldName) {
   const parent = project.variables.find((v) => v.name === parentName && v.table);
   const child = project.variables.find((v) => v.name === childName && v.table);
@@ -322,7 +324,7 @@ export function pasteRows(table, text, { row = 1, field } = {}) {
     }
   }
   for (const [ri, name, value] of writes) {
-    while (table.value.length <= ri) table.value.push(Object.fromEntries(fields.map((f) => [f.name, f.type === 'number' ? 0 : f.type === 'list' ? [] : ''])));
+    while (table.value.length <= ri) table.value.push(Object.fromEntries(fields.map((f) => [f.name, f.type === 'number' ? null : f.type === 'list' ? [] : ''])));
     table.value[ri][name] = value;
   }
   return { rows: cells.length, skipped };
@@ -348,15 +350,21 @@ function groupInfo(project, screen, g) {
   const vars = present.length
     ? present[0].instanceVars.map((v) => v.name).filter((n) => present.every((o) => o.instanceVars.some((v) => v.name === n)))
     : [];
-  return { present, memberKinds, vars };
+  const behaviours = present.length ? (present[0].behaviours || []).map((b) => b.id).filter((id) => present.every((o) => o.behaviours?.some((b) => b.id === id))) : [];
+  return { present, memberKinds, vars, behaviours };
 }
 
+import { withWebPage } from "./web-page.js";
+import { cleanMessages } from "../../../shared/app-messages.js";
+
 export function scopeFor(project, screen) {
-  const objs = (screen?.objects || []).map((o) => ({ name: o.name, kind: o.kind, vars: o.instanceVars.map((v) => v.name),
+  screen = withWebPage(project, screen);
+  const objs = (screen?.objects || []).map((o) => ({ name: o.name, kind: o.kind, ...(o.virtualPage ? {virtualPage:true} : {}), vars: o.instanceVars.map((v) => v.name),
+    ...(o.behaviours?.length ? { behaviours: o.behaviours.map((b) => b.id), dropOn: behaviourOf(o, 'draggable')?.dropOn } : {}),
     ...(o.kind === 'embed' ? { sends: messageNames(o.instances[0]?.sends), listens: messageNames(o.instances[0]?.listens) } : {}) }));
   const groups = groupsOf(project).map((g) => {
-    const { memberKinds, vars } = groupInfo(project, screen, g);
-    return { name: g.name, kind: 'group', members: [...g.members], memberKinds, vars };
+    const { memberKinds, vars, behaviours } = groupInfo(project, screen, g);
+    return { name: g.name, kind: 'group', members: [...g.members], memberKinds, vars, ...(behaviours.length ? { behaviours } : {}) };
   });
   return {
     objects: [...objs, ...groups],
@@ -377,6 +385,7 @@ export function scopeFor(project, screen) {
 // start = starting values, used to preview what a value box will give before the app runs.
 // fn (optional): the function being edited; its parameters are plain names in its value boxes.
 export function exprScopeFor(project, screen, fn) {
+  screen = withWebPage(project, screen);
   const objStarts = Object.fromEntries((screen?.objects || []).map((o) => {
     const i = o.instances[0] || {};
     const k = OBJECT_KINDS[o.kind] || {};
@@ -384,6 +393,8 @@ export function exprScopeFor(project, screen, fn) {
     for (const [key, v] of Object.entries(k.extra || {})) vals[key] = i[key] ?? v;
     for (const name of readableProps(o.kind)) if (!(name in vals) && storedProp(o.kind, name) in vals) vals[name] = vals[storedProp(o.kind, name)]; // Card.width, Title.colour
     if (k.exposes?.includes('playing')) vals.playing = false;
+    if (k.exposes?.includes('enabled')) vals.enabled = true;
+    for (const b of o.behaviours || []) if (BEHAVIOURS[b.id]) vals[BEHAVIOURS[b.id].name] = startValues(b);
     for (const iv of o.instanceVars) vals[iv.name] = i.vars && iv.name in i.vars ? i.vars[iv.name] : iv.value;
     return [o.name, vals];
   }));
@@ -392,6 +403,7 @@ export function exprScopeFor(project, screen, fn) {
     if (present.length && objStarts[present[0].name]) objStarts[g.name] = { ...objStarts[present[0].name] };
     const props = new Set([...PROP_NAMES, ...vars]);
     if (present.length) {
+      for (const p of behaviourNames(present[0])) if (present.every((o) => behaviourNames(o).includes(p))) props.add(p);
       const firstReadable = [...readableProps(present[0].kind), ...(OBJECT_KINDS[present[0].kind]?.exposes || [])];
       for (const p of firstReadable) {
         if (present.every((o) => readableProps(o.kind).includes(p) || (OBJECT_KINDS[o.kind]?.exposes || []).includes(p))) props.add(p);
@@ -411,9 +423,10 @@ export function exprScopeFor(project, screen, fn) {
     pictures: imageNames(project),
     sounds: soundNames(project),
     functions: new Map((project.functions || []).map((f) => [f.name, f.params])),
+    inside: BEHAVIOUR_VALUES, // what comes after a behaviour's name: Card.Draggable.enabled
     // an Embed's values are the names it sends (Sim.period)
     objects: new Map([
-      ...(screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...readableProps(o.kind), ...(OBJECT_KINDS[o.kind]?.exposes || []), ...o.instanceVars.map((v) => v.name),
+      ...(screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...readableProps(o.kind), ...(OBJECT_KINDS[o.kind]?.exposes || []), ...behaviourNames(o), ...o.instanceVars.map((v) => v.name),
         ...(o.kind === 'embed' ? messageNames(o.instances[0]?.sends) : [])])]),
       ...groupEntries,
       ...(hasExtension(project, 'midi') ? [['MIDI', new Set(['note', 'velocity', 'channel', 'cc', 'value', 'device', 'input'])]] : []),
@@ -429,6 +442,15 @@ export { parseValue } from '../../../event-core/values.js';
 
 export function checkProject(p) {
   if (!p || typeof p !== 'object' || !Array.isArray(p.screens) || !p.screens.length) throw new Error('This file is not an app project.');
+  if (p.webPage !== undefined) {
+    const m = cleanMessages(p.webPage);
+    if (m) p.webPage = { sends: m.sends.join(", "), listens: m.listens.join(", "), choices: m.choices };
+    else delete p.webPage;
+  }
+  if (p.fit !== undefined) { // a bad setting is dropped, not a reason to refuse the file
+    const fit = fitOf(p.fit);
+    if (fit === undefined) delete p.fit; else p.fit = fit;
+  }
   p.variables ||= [];
   for (const v of p.variables) if (v.table) { v.table.fields ||= []; if (!Array.isArray(v.value)) v.value = []; }
   for (const v of p.variables) for (const f of v.table?.fields || []) if (f.type === 'link' && !p.variables.some((t) => t.table && t.name === f.to && t !== v)) { f.type = 'text'; delete f.to; }
@@ -446,6 +468,7 @@ export function checkProject(p) {
     s.objects ||= []; s.events ||= [];
     for (const o of s.objects) {
       o.instanceVars ||= []; o.instances ||= [];
+      cleanBehaviours(o);
       if (o.kind === 'lineargraph') for (const i of o.instances) {
         const value = Number(i.value ?? 1), intercept = Number(i.intercept ?? 1);
         i.value = Number.isFinite(value) ? Math.max(-5, Math.min(5, value)) : 1;

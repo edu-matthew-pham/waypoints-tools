@@ -1,5 +1,6 @@
 # App v1 everything
 
+- event text: 3
 - size: phone
 - camera: on
 - mic: on
@@ -111,7 +112,7 @@
 - Gallery: table; x: 170; y: 352; width: 460; height: 240; shows: Clips
 - Names: list; x: 229; y: 372; width: 342; height: 220; shows: People
 
-## Pad drawn on
+## Pad drawn
 - Msg.text = "lines: " & Pad.lines
 
 ## KeepBtn clicked
@@ -119,9 +120,9 @@
 - Show.picture = Pad.picture
 - Clear Pad
 
-## Cam photo taken
+## Cam.photo taken
 - Add row to Clips: note = "photo", n = 0, picture = Cam.picture, kind = "photo"
 
-## Mic recording finished
+## Mic.recording finished
 - Player.sound = Mic.sound
 - Play Player

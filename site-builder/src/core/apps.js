@@ -3,6 +3,28 @@
 // (in IndexedDB) or a data:application/json;base64,... fallback. Exported sites write apps/app-player.js once
 // and apps/<slug>/index.html per app so exported sites work straight from a local unzipped folder (file://).
 
+import { cleanMessages, messageFacts } from "../../../shared/app-messages.js";
+import { sizeFacts } from "../../../shared/app-size.js";
+export { messageFacts, sizeFacts };
+
+// The two things kept about an app's size (shared/app-size.js works them out), each only when it's sensible
+export function appSize({ fit, spare } = {}) {
+  const side = (n) => Number.isInteger(n) && n > 0 && n <= 5000;
+  if (Array.isArray(fit) && fit.length === 2 && fit.every(side)) return { fit: [fit[0], fit[1]] };
+  return side(spare) ? { spare } : {};
+}
+// A fitted app's own class, which gives it its shape in style.css
+export const fitClass = (app) => (app?.fit ? `app-fit-${app.slug}` : '');
+
+// Size on the page, and staying at the top while the page scrolls: only for an app that sits straight on the page
+export const APP_SIZES = ['wide', 'whole'];
+export const appSizeOf = (node) => (APP_SIZES.includes(node?.props?.size) ? node.props.size : '');
+export const keepsInView = (node) => node?.props?.keep === 'yes' && appSizeOf(node) !== 'whole'; // a whole-page app kept there would hide the rest
+export const hasBox = (node, project) => node?.type === 'app' && Boolean(appBySlug(project, node.props.app)) && Boolean(appSizeOf(node) || keepsInView(node));
+// `full`: it has a full screen button, which an app can have wherever it is
+export const boxClasses = (node, full, placed) => ['app-part', ...(full ? ['can-fill'] : []), ...(placed && appSizeOf(node) ? [`app-part-${appSizeOf(node)}`] : []), ...(placed && keepsInView(node) ? ['app-part-keep'] : [])];
+export const GROW = '#grow'; // on the iframe's address: this copy of the app may be drawn bigger than its own size
+
 export const APP_SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const APP_DEVICES = { web: 'Web', wide: 'Widescreen', phone: 'Phone' };
 
@@ -32,8 +54,13 @@ export function replaceApp(project, slug, next) {
   entry.name = newName;
   entry.device = Object.hasOwn(APP_DEVICES, next.device) ? next.device : 'web';
   entry.data = next.data;
+  delete entry.messages;
+  const messages = cleanMessages(next.messages);
+  if (messages) entry.messages = messages;
   if (typeof next.size === 'number' && next.size >= 0) entry.size = Math.round(next.size);
   else delete entry.size;
+  delete entry.fit; delete entry.spare;
+  Object.assign(entry, appSize(next));
 
   const updateTitles = (node) => {
     if (!node || typeof node !== 'object') return;
@@ -71,12 +98,23 @@ export function safeInlineJson(jsonText) {
 }
 
 // The tiny page written to apps/<slug>/index.html in an exported website.
-// Uses <script type="application/json" data-app-player> + ../app-player.js so it works from file:// without fetch().
-export function appFrameHtml(app, projectJsonText, { playerSrc = '../app-player.js', inlinePlayerJs = '' } = {}) {
+// Uses <script type="application/json" data-app-player${grow ? ' data-grow' : ''}> + ../app-player.js so it works from file:// without fetch().
+export const APP_PREVIEW_ESCAPE = 'site-builder:preview-escape';
+// The editor's live preview uses an opaque-origin sandbox. Only that preview needs this
+// one-way request; an exported or AI-window app must keep its own keyboard behaviour.
+export function appFrameHtml(app, projectJsonText, { playerSrc = '../app-player.js', inlinePlayerJs = '', previewEscape = false, grow = false } = {}) {
   const title = escHtml(app?.name || 'App');
   const scriptTag = inlinePlayerJs
     ? `<script>\n${inlinePlayerJs.replace(/<\/script/gi, '<\\/script')}\n</script>`
     : `<script src="${escHtml(playerSrc)}"></script>`;
+  const escapeTag = previewEscape ? `<script>
+    addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || e.isComposing || !e.isTrusted) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      parent.postMessage(${JSON.stringify(APP_PREVIEW_ESCAPE)}, '*');
+    }, true);
+  </script>` : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -87,7 +125,7 @@ export function appFrameHtml(app, projectJsonText, { playerSrc = '../app-player.
 </head>
 <body>
   <script type="application/json" data-app-player>${safeInlineJson(cleanText(projectJsonText))}</script>
-  ${scriptTag}
+  ${scriptTag}${escapeTag ? '\n  '+escapeTag : ''}
 </body>
 </html>
 `;

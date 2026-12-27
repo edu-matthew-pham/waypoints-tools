@@ -65,7 +65,7 @@ test('Memory Match and Jam Pad run in browser without errors', async () => {
   await p.click("[data-ab='template:jam-pad']");
   await p.waitForFunction(() => window.__app.S.project.name === 'Jam Pad');
   await runTab(p);
-  await p.waitForFunction(() => document.querySelectorAll(".view-run [data-ab='widget:SeqGrid'] .grd-cell").length === 32);
+  await p.waitForFunction(() => document.querySelectorAll(".view-run [data-ab='widget:SequencerGrid'] .grd-cell").length === 32);
   assert.deepEqual(p.errors, []);
 });
 
@@ -91,7 +91,7 @@ test('AI Shape Classifier loads pre-trained shapes-model.json and classifies a d
   }
   await p.mouse.up();
 
-  await p.click(".view-run [data-ab='widget:ClassifyBtn']");
+  await p.click(".view-run [data-ab='widget:ClassifyButton']");
   await p.waitForFunction(() => /Looks like: Circle \(\d+%\)/.test(document.querySelector(".view-run [data-ab='widget:ResultText']")?.textContent || ''), null, { timeout: 25000 });
   assert.equal(await p.locator('.view-run .w-chart svg rect').count(), 3);
   assert.deepEqual(p.errors, []);
@@ -135,7 +135,7 @@ test('Wave 3 showcase: 2D Grid Studio, Custom Widget + Headless Embed postMessag
   await p.click("[data-ab='template:custom-embed']");
   await p.waitForFunction(() => window.__app.S.project.name === 'Custom Widget & Headless Embed');
   await runTab(p);
-  await p.click(".view-run [data-ab='widget:FactorBtn']");
+  await p.click(".view-run [data-ab='widget:FactorButton']");
   await p.waitForFunction(() => /360 = 2 × 2 × 2 × 3 × 3 × 5/.test(document.querySelector(".view-run [data-ab='widget:FactorsText']")?.textContent || ''), null, { timeout: 5000 });
   assert.deepEqual(p.errors, []);
 });
@@ -160,6 +160,6 @@ test('Refined Tabs & Container templates switch panels cleanly and preserve stat
   await p.click(".view-run [data-ab='widget:ViewTabs'] .tab-btn[data-tab='History']");
   await p.locator(".view-run [data-ab='widget:HistoryTable']").waitFor({ state: 'visible', timeout: 5000 });
   await p.click(".view-run [data-ab='widget:ViewTabs'] .tab-btn[data-tab='Faults & Export']");
-  await p.locator(".view-run [data-ab='widget:BtnXlsx']").waitFor({ state: 'visible', timeout: 5000 });
+  await p.locator(".view-run [data-ab='widget:ExcelButton']").waitFor({ state: 'visible', timeout: 5000 });
   assert.deepEqual(p.errors, []);
 });

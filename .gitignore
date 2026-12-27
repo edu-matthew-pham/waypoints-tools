@@ -4,3 +4,4 @@ node_modules/
 .DS_Store
 debug.log
 app-builder/tests/evals/out/
+site-builder/tests/evals/out/

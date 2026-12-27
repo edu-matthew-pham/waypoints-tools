@@ -11,7 +11,7 @@ after(close);
 async function exercise(p,kind,prefix=''){
   const frame=p.frameLocator(prefix+"[data-ab='widget:Activity'] iframe");
   const feedback=p.locator(prefix+"[data-ab='widget:Feedback']"),attempts=p.locator(prefix+"[data-ab='widget:Attempts']");
-  const retry=()=>p.locator(prefix+"[data-ab='widget:Retry']").click();
+  const retry=()=>p.locator(prefix+"[data-ab='widget:RetryButton']").click();
   if(kind==='image'){
     const stage=frame.locator('identify-hotspots').locator('#stage');await stage.waitFor();await stage.locator('img').evaluate(img=>img.decode());
     const pick=async(x,y)=>{const b=await stage.boundingBox();await stage.click({position:{x:b.width*x,y:b.height*y}});};

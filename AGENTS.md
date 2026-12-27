@@ -9,7 +9,8 @@ and an experienced developer. Each tool has its own folder and README; the root 
 |---|---|
 | App Builder | `app-builder/HANDOFF.md` first, then its `README.md` (how it works, every version) and `ROADMAP.md` (plans and why) |
 | Site Builder | `site-builder/HANDOFF.md` first, then its `README.md` (how it works), `ROADMAP.md` (every version) and `plans/` (levels, guided tutorials, layout, the third test report). `WEBKIT-REPORT.md` has problems found in Safari's engine |
-| Shared engine | `event-core/README.md`. Both builders depend on it: run App Builder's tests after any change |
+| Shared engine | `event-core/README.md`. Both builders depend on it: run both tools' tests after any change |
+| The words of an event, in either builder | `event-core/LANGUAGE.md`, the standard both follow. **New wording goes there first,** then in the tool |
 | Jam Pad | `jam-pad/HANDOFF.md` |
 
 The lessons are in another repo, `edu-matthew-pham/waypoints-tutorials`. Read its `AGENTS.md` before changing anything there.
@@ -41,6 +42,7 @@ going quiet isn't.
 
 ## Working in this repo
 - **`main` is live.** Work on a branch, run the tests, wait for the full GitHub test run on the branch's final commit to pass, show Matthew the result and get his go-ahead, then merge. He prefers finished work to go live as it's done, not saved up in a batch.
+  Changes to Site Builder's notes and plans alone don't start its tests, so there's no result to wait for. Its browser tests show as four results, and all four have to pass.
 - **Other assistants may be working at the same time.** Pull before you start and before every push. Never force-push `main`.
 - **For Site Builder, read `site-builder/NOW.md`** before you start a job, show a mock-up or merge. It says what other chats are changing, what
   that means for you, and the merge order. Pull first, as it changes through the day.

@@ -91,7 +91,7 @@ test('Google’s answer: dates and times as App Builder writes them, empty colum
 test('a number field gets the number, a text field gets what the sheet shows', () => {
   const a = readAnswer(answer({ cols: [{ label: 'Cost', type: 'number' }, { label: 'Note', type: 'string' }], rows: [{ c: [{ v: 5, f: '$5.00' }, { v: 'x' }] }, { c: [null, { v: 'y' }] }] }));
   const get = (type) => rowsFor(a, { columns: { cost: 'Cost' } }, [{ name: 'cost', type }, { name: 'extra', type: 'text' }]);
-  assert.deepEqual(get('number'), [{ cost: 5, extra: '' }, { cost: 0, extra: '' }]);
+  assert.deepEqual(get('number'), [{ cost: 5, extra: '' }, { cost: null, extra: '' }]); // an empty cell is a blank, not 0
   assert.deepEqual(get('text')[0], { cost: '$5.00', extra: '' });
 });
 
@@ -323,12 +323,12 @@ test('AI prompts, the spec and event text say it’s a sheet, but never which on
   const v = table(); v.source.form = { url: FORM, label: 'Suggest a fixture' };
   const p = joined([when(pressed, act('openForm'))], v);
   const prompt = buildCreatePrompt({ goal: 'x', extensions: [], currentProject: p });
-  assert.match(prompt, /- table Fixtures: date, team, against, place, start \(from a Google Sheet\)/); assert.match(prompt, /never add, change or remove its rows/); assert.match(prompt, /has loaded/);
+  assert.match(prompt, /- table Fixtures: date, team, against, place, start \(from a Google Sheet\)/); assert.match(prompt, /never add, change or remove its rows/); assert.match(prompt, /<Table> loaded/);
   for (const text of [prompt, eventText(p), sheetText(p), buildAppSpec(p), buildHandoffPrompt(p)]) {
     assert.match(text, /Google Sheet/); assert.ok(!text.includes(SHEET) && !text.includes('madeup') && !text.includes('Playing against'));
   }
   const all = EXTENSION_LIST.map((e) => e.id);
-  assert.ok(!/online|Google Sheet|has loaded/.test(buildCreatePrompt({ goal: 'x', extensions: all })), 'a new app’s prompt never offers it');
+  assert.ok(!/online|Google Sheet|<Table> loaded/.test(buildCreatePrompt({ goal: 'x', extensions: all })), 'a new app’s prompt never offers it');
 });
 
 test('an AI’s reply keeps the sheet of the table with the same name', () => {

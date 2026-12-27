@@ -74,7 +74,7 @@ ${cards}
 <p>App Builder has four levels. Each one adds blocks to the menus, so students only see what they are ready for, and nothing they made is lost when the level changes.</p>
 <ol class="levels">
   <li><strong>Starter:</strong> buttons and text. When something is clicked, change the text, add to a number, or go to another screen.</li>
-  <li><strong>Conditions:</strong> more kinds of objects (inputs, pictures, sounds, sliders), checks with Else, timers and keys.</li>
+  <li><strong>Conditions:</strong> more kinds of objects (inputs, pictures, sounds, sliders), Else, timers and keys.</li>
   <li><strong>Copies &amp; lists:</strong> lists, copies of one object, drawing, photos and recordings, tabs.</li>
   <li><strong>Everything:</strong> tables, functions, extensions such as charts and MIDI, and the events as text.</li>
 </ol>

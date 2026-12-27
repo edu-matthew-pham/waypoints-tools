@@ -586,7 +586,7 @@ function tableSection() {
       h('tbody', {}, v.value.map((r, ri) => h('tr', {}, h('td', { class: 'rn', title: `Row ${ri}: ${v.name}[${ri}]` }, String(ri)), fields.map((f) => h('td', {}, cellInput(r, ri, f))),
         h('td', {}, h('button', { class: 'icon danger', type: 'button', title: `Delete row ${ri}`, onclick: () => { v.value.splice(ri, 1); hooks.commit(); } }, '×')))))));
     const addRowBtn = h('button', { class: 'btn small', type: 'button', 'data-ab': `add-row:${v.name}`, onclick: () => {
-      v.value.push(Object.fromEntries(fields.map((f) => [f.name, f.type === 'number' ? 0 : f.type === 'list' ? [] : ''])));
+      v.value.push(Object.fromEntries(fields.map((f) => [f.name, f.type === 'number' ? null : f.type === 'list' ? [] : ''])));
       hooks.commit();
       queueMicrotask(() => document.querySelector(`[data-ab="cell:${v.name}:${v.value.length}:${fields[0]?.name}"]`)?.focus());
     } }, '+ Row');

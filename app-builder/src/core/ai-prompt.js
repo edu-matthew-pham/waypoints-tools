@@ -2,17 +2,32 @@
 // Pure core module (no DOM): builds the syntax reference directly from components.js, catalog.js and extensions.js
 // so the prompt never drifts from App Builder.
 import { COMPONENTS, readableProps } from './components.js';
-import { CONDITIONS, ACTIONS } from './catalog.js';
+import { BEHAVIOUR_LIST, behaviourText, newBehaviour } from './behaviours.js';
+import { CONDITIONS, ACTIONS, KEYS } from './catalog.js';
+import { BUILTIN_IMAGES, BUILTIN_SOUNDS } from './assets.js';
+import { INSTRUMENT_PRESETS, INSTRUMENT_PROGRAMS } from './instruments.js';
+import { FUNCTION_HELP, FUNCTION_NAMES } from '../../../event-core/expr.js';
 import { EXTENSIONS, EXTENSION_KINDS, EXTENSION_CONDS, EXTENSION_ACTS } from './extensions.js';
-import { eventText } from './event-text.js';
-import { DEVICES, THEMES } from './project.js';
+import { EVENT_TEXT_NUMBER, EVENT_TEXT_VERSION, eventText } from './event-text.js';
+import { DEVICES, THEMES, FIELD_TYPES } from './project.js';
+import { ONCE } from '../../../event-core/event-text.js';
+
+// One behaviour: what it's for, its line with an example of each setting, what each setting can be, and its values
+const settingWords = (s) => (s.type === 'target' ? `${{ object: 'an object on this screen', group: 'a group' }[s.takes] || 'an object or group on this screen'}, or ${s.empty[0]}`
+  : s.type === 'yesno' ? 'yes or no' : s.type === 'number' ? `${s.min} to ${s.max}` : s.options.map(([v, w]) => `"${v}": ${w.toLowerCase()}`).join('; '));
+function behaviourLine(b) {
+  const example = { ...newBehaviour(b.id), ...(b.id === 'draggable' ? { dropOn: 'Bin' } : {}) };
+  return `- ${b.name}: ${b.hint} For: ${b.suits.map((k) => COMPONENTS[k].label.toLowerCase()).join(', ')}. Write \`  - ${behaviourText(example)}\`. Settings: ${b.settings.map((s) => `${s.name} (${settingWords(s)})`).join(', ')}. \`Card.${b.name}.enabled = false\` switches it off for that copy, and leaves it attached. Reads: ${[...b.gives.map((g) => `Card.${b.name}.${g}`), ...b.reads].map((r) => `\`${r}\``).join(', ')}. ${b.forAi}`;
+}
 
 function sampleTemplate(entry) {
+  if (entry.once) return `${ONCE} {condition} (in front of a condition, such as \`## ${ONCE} score >= 10\`: runs once each time it becomes true)`;
   return (entry.text ?? entry.label)
+    .replace(/^\{visible\} \{target\}$/, 'Show {target} (or `Hide {target}`)')
+    .replace(/^(Sort .*)\{dir\}$/, '$1 (add `: order = "down"` for Z to A, biggest first)')
+    .replace(/^(\{target\}\.(?:[A-Z]\w+\.)?enabled = )\{enabled\}$/, '$1false (`true` turns it back on)')
     .replace(/\{op\}/g, '==')
-    .replace(/\{show\}/g, 'Show')
     .replace(/\{state\}/g, 'true')
-    .replace(/\{dir\}/g, '')
     .replace(/\{prop\}/g, 'width')
     .replace(/\{key\}/g, 'Space')
     .replace(/\{picture\}/g, 'Pictures.star')
@@ -20,13 +35,27 @@ function sampleTemplate(entry) {
     .replace(/\{fields\}/g, 'field = value')
     .replace(/\{args\}/g, 'arg = value')
     .replace(/\{note\}/g, '60')
-    .replace(/^(Filter \{target\}: )\{field\}/, '$1"column"')
-    .replace(/^(Filter .*)$/, '$1 (or `contains` in place of `==`, for a search)')
+    .replace(/^(Filter \{target\} by )\{field\}/, '$1"column"')
+    .replace(/^(Filter .*)$/, '$1 (or `contains` in place of `==`, for a search, or `contains all`)')
     .trim();
 }
 
 // " (extension: charts)" after what belongs to an extension, so the AI knows it's using one
 const markOf = (list, id) => { const e = Object.values(EXTENSIONS).find((x) => x[list].includes(id)); return e ? ` (extension: ${e.id})` : ''; };
+// An extension's blocks say what they do, from the catalog's own help, so a new one explains itself
+const blockLine = (list, id, entry) => `- ${sampleTemplate(entry)}${markOf(list, id)}${markOf(list, id) && entry.help ? ` — ${entry.help}` : ''}`;
+
+// Names a value can be, and what a formula can call. All from the tool's own lists, so a new one is offered without editing this
+const OLD_FUNCTIONS = new Set(['item', 'uppercase', 'lowercase']); // still read; an AI only needs the newer way
+function valueLines(extensions) {
+  return [
+    `- Formulas can use ${FUNCTION_NAMES().filter((n) => !OLD_FUNCTIONS.has(n)).map((n) => `\`${FUNCTION_HELP[n]?.[0] ?? n + '()'}\``).join(', ')}.`,
+    `- Built-in pictures: ${Object.keys(BUILTIN_IMAGES).map((n) => 'Pictures.' + n).join(', ')}.`,
+    `- Built-in sounds: ${Object.entries(BUILTIN_SOUNDS).map(([n, b]) => `Sounds.${n} (${b.title})`).join(', ')}.`,
+    `- Keys, for \`Key … pressed\`: ${KEYS.map(([k]) => k).filter((k) => k.length > 1).map((k) => (k === 'any' ? 'Any' : k)).join(', ')}, A to Z and 0 to 9.`,
+    ...(extensions.includes('instruments') ? [`- Instruments: ${[...Object.keys(INSTRUMENT_PRESETS), ...Object.keys(INSTRUMENT_PROGRAMS)].map((n) => `"${n}"`).join(', ')}, or a General MIDI number from 0 to 127.`] : []),
+  ];
+}
 
 function allowedSet(extensions) {
   const on = (extensions || []).filter((id) => id in EXTENSIONS).map((id) => EXTENSIONS[id]);
@@ -50,7 +79,8 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
   for (const c of Object.values(COMPONENTS)) {
     if (c.id === 'embed' && !allowEmbed) continue;
     if (EXTENSION_KINDS.has(c.id) && !allow.kinds.has(c.id)) continue;
-    const extra = c.exposes?.length ? ` (reads: ${c.exposes.join(', ')})` : '';
+    const reads = [...new Set([...readableProps(c.id).filter((n) => n !== 'width' && n !== 'height'), ...(c.exposes || [])])];
+    const extra = reads.length ? ` (reads: ${reads.join(', ')})` : '';
     const extraKeys = Object.keys(c.extra || {}).map((k) => (c.id === 'drawing' && k === 'color' ? 'pen colour' : (PROP_TEXT_NAME[k] || k)));
     const hints = extraKeys.length ? ` — props: ${extraKeys.join(', ')}` : '';
     compLines.push(`- ${c.label.toLowerCase()}: ${c.hint}${extra}${hints}${markOf('kinds', c.id)}`);
@@ -60,35 +90,45 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
   for (const [id, entry] of Object.entries(CONDITIONS)) {
     if (!allowEmbed && id === 'onEmbedSends') continue;
     if (EXTENSION_CONDS.has(id) && !allow.cond.has(id)) continue;
-    condLines.push(`- ${sampleTemplate(entry)}${markOf('cond', id)}`);
+    condLines.push(blockLine('cond', id, entry));
   }
 
   const actLines = [];
   for (const [id, entry] of Object.entries(ACTIONS)) {
     if (!allowEmbed && id === 'sendToEmbed') continue;
     if (EXTENSION_ACTS.has(id) && !allow.act.has(id)) continue;
-    actLines.push(`- ${sampleTemplate(entry)}${markOf('act', id)}`);
+    actLines.push(blockLine('act', id, entry));
   }
 
   const lines = [
-    '## App Builder Event Text syntax (events v2)',
+    `## App Builder Event Text syntax (${EVENT_TEXT_VERSION})`,
     '',
     'Structure:',
-    '- `# App <Name>` followed by app lines: `- size: web | wide | phone`, `- theme: light | dark | warm | high-contrast`, `- extension <id>`, `- variable name = 0`, `- list Items = ["a", "b"]`, `- table Songs: title, length (number)` (with an indented Markdown table of initial rows), `- group Nav = [Btn1, Btn2]`. Add `(remembered)` to keep data in localStorage.',
+    `- \`# App <Name>\`, then \`- event text: ${EVENT_TEXT_NUMBER}\` as its first line.`,
+    '- After those, the app lines: `- size: web | wide | phone`, `- theme: light | dark | warm | high-contrast`, `- fit: 16` (only for an app that sits inside a web page: it is then only as tall as its lowest object, plus 16), `- extension <id>`, `- variable name = 0`, `- list items = ["a", "b"]`, `- table songs: title, length (number)` (with an indented Markdown table of initial rows), `- group AnswerButtons = [YesButton, NoButton]`. Add `(remembered)` to keep data in localStorage.',
+    `- A table's fields are text unless marked: ${FIELD_TYPES.filter(([t]) => t !== 'text').map(([t]) => `\`(${t})\``).join(', ')}, or \`(links to playlists)\` for a row of another table.`,
+    '- The camera, the microphone, YouTube and embedding any website are off until the person turns them on, so don\'t write settings for them. If the app needs one, say so in the overview.',
+    '- A screen taller than the app size scrolls: put `- height: 1200` first under `# Screen <Name>`.',
+    '- An object can have more copies, and variables each copy holds, on indented lines under it: `  - variable hp = 3` and `  - copy "Text"; x: 80; y: 24`. `## Enemy.hp <= 0` then picks the copies that pass.',
     '- Optional `# All screens` and `# Function Name(param1, param2)` sections.',
     '- One `# Screen <Name>` section per screen: objects as `- Name: kind "text"; prop: value; ...`, then events.',
-    '- Events are headings (`## <conditions>`), actions are `- <action>` lines, sub-events add `#` (`###`, `####`, never indent sub-events), and `### Else` / `### Else if <cond>` handles branches. Join multiple conditions with `and` (or `or`, never mixed in one heading). Use `## Always` for every-tick events.',
-    '- Object property booleans use `yes` / `no` (`hidden: yes`, `scroll: yes`, `fill: yes`, `border: yes`); event/expression booleans use `true` / `false` (`Dark = true`, `Toggle.on == true`). Screen names in `Go to Home` are unquoted.',
+    '- Events are headings (`## <conditions>`), actions are `- <action>` lines, sub-events add `#` (`###`, `####`, never indent sub-events), and `### Else` / `### Else if <cond>` handles branches. One name means one thing, with no spaces. Named settings go after a colon: `Send to Sim: param gravity = 5`. Join multiple conditions with `and` (or `or`, never mixed in one heading). Use `## Always` for every-tick events. To do something a set time after a click or other trigger, put `### After 2 seconds` under it: only the lines under that heading wait. Never put it under a plain condition or in a function. There is no `Wait` action.',
+    '- `not` in front of a condition turns that one round: `### not Used contains WordIn.text`. Each condition needs its own, with no brackets. For one comparison use the opposite sign: `score <= 3`, `Done == false`.',
+    '- For a quiz or cards in a random order, `Shuffle Questions` once at the start, then count up through `Questions[Place]` so none repeats. To allow one answer each, turn the buttons off until the next question: `A.enabled = false`, for each button. Under `## Answers clicked`, a group or an object with copies means only the one clicked, so to turn them all off, call a function that has `Answers.enabled = false`. `Reset variables` puts variables and lists back to how they started, for a New game button. It leaves tables and `(remembered)` values alone, so shuffle a table again after it.',
+    '- Web page messages (optional): declare `- sends to the page: param picked ("C", "G")` and `- gets from the page: param choose ("C", "G")` in App settings. Use `WebPage sends param choose`, `WebPage.choose` and `Send to WebPage: param picked = "G"` in Event Text. WebPage is virtual, not a Design object. The page maker must join the messages in Site Builder’s Events tab.',
+    '- Object property booleans use `yes` / `no` (`hidden: yes`, `scroll: yes`, `fill: yes`, `border: yes`); event/expression booleans use `true` / `false` (`dark = true`, `Toggle.on == true`). Screen names in `Go to Home` are unquoted.',
     '- `Toggle.on` can only be set to literal `true` or `false` (not a variable — use `### var == true` / `### Else`). Tables, Lists, Cards, and Charts bound with `shows: TableName` update automatically whenever the data changes (never assign `Table.shows = ...`; to show different things, use one table and Filter, or show one list and change what is in it).',
     '- What people type is text, even digits. Turn it into a number before any maths or comparing: `float(PriceIn.text) * 2`, `int(AgeIn.text) >= 12`. `+` only adds numbers: put values into words with `{...}`, never `"Total: " + total`.',
-    '- Loops (`For each row in Tasks`, `For each item in Names`, `Repeat 3 times`) are headings (`### For each row in Tasks`), never `- ` lines. Inside one, use `row` or `item`, and `index`. What happens after the loop needs its own heading at the same level, such as `### Always`. There is no `If` action either: a condition is always a heading, such as `#### row.done == "yes"`.',
-    '- Filters on different columns work together, and each stays until its own column is cleared. Choosing All clears only that one: `Filter TaskCards: "priority" == ""`. A search needs no check for an empty box: `Filter TaskCards: "title" contains FindIn.text` shows everything when it is empty.',
-    '- If people choose something in a list or cards before pressing a button, write its `item clicked` event: remember its place in a variable there, and use that in the button\'s event. Every button must do what it says.',
-    '- When an object shows a table, `TaskCards.clickedItem` is the whole row: use one column, `TaskCards.clickedItem.title`. When it shows a list, `clickedItem` is the item itself. To change, remove or remember the clicked row, use its place in the table: `indexOf(Tasks, TaskCards.clickedItem)`. `TaskCards.clickedIndex` counts only the rows showing, so it is wrong once the list is filtered (plain `index` is only for loops).',
+    '- Loops (`For each row in tasks`, `For each item in names`, `Repeat 3 times`) are headings (`### For each row in tasks`), never `- ` lines. A loop\'s own conditions go after `where`, joined with `and` or `or`: `### For each row in tasks where row.done == "no"`. For a trigger with any one of several conditions, use `where` too: `## SaveButton clicked where score > 3 or lives > 0`. Inside a loop, use `row` or `item`, and `index`. What happens after the loop needs its own heading at the same level, such as `### Always`. There is no `If` action either: a condition is always a heading, such as `#### row.done == "yes"`.',
+    '- Filters on different columns work together, and each stays until its own column is cleared. Choosing All clears only that one: `Filter TaskCards by "priority" == ""`. A search needs no condition for an empty box: `Filter TaskCards by "title" contains FindInput.text` shows everything when it is empty.',
+    '- If people choose something in a list or cards before pressing a button, write its `.item clicked` event: remember its place in a variable there, and use that in the button\'s event. Every button must do what it says.',
+    '- When an object shows a table, `TaskCards.clickedItem` is the whole row: use one column, `TaskCards.clickedItem.title`. When it shows a list, `clickedItem` is the item itself. To change, remove or remember the clicked row, use its place in the table: `indexOf(tasks, TaskCards.clickedItem)`. `TaskCards.clickedIndex` counts only the rows showing, so it is wrong once the list is filtered (plain `index` is only for loops).',
     '- A choice inside an Else goes one step deeper, with one more #: `### Else`, then `#### Score > 10` and `#### Else` under it. A heading at the same level as the Else is not inside it, and runs every time. Never leave an Else empty.',
     ...(allow.ids.includes('synth') ? ['- Synth `Play note` takes a **MIDI note number** (e.g. `60` = Middle C, `72` = C5), NOT a note name string like `"C5"`.'] : []),
     ...(allowEmbed ? ['- Embed bridge: in App Builder events, read the latest received value as `EmbedName.<messageName>` (e.g. `Sim.period`, never `Sim.value`). Inside the Embed HTML, send values with `parent.postMessage({ name: "period", value: 2.01 }, "*")` and listen with `window.addEventListener("message", e => { if (e.data?.name === "gravity") ... })`.'] : []),
-    '- Expressions use `{...}` inside quoted strings (e.g. `"Total: {count(Tasks)}"`), 0-based indexing (`Tasks[0].title`), `if(cond, a, b)`, `count(...)`, `sum(table, "field")`, `indexOf(list, val)`, `round(...)`, `random(a, b)`, `today()`, `time()`.',
+    '- Expressions use `{...}` inside quoted strings (e.g. `"Total: {count(tasks)}"`) and 0-based indexing (`tasks[0].title`). Compare with `==`, `!=`, `<`, `<=`, `>`, `>=`.',
+    '- After a `Prompt` dialog is confirmed, `Dialog.value` holds what was typed.',
+    ...valueLines(allow.ids),
     '',
     'Layout (prefer Container and Tabs over manual pixel math):',
     '- Use `container` (`layout: "column"` or `"row"`; `gap: 10`; `padding: 12`; `align: stretch`; `scroll: yes`) to stack controls cleanly without overlapping.',
@@ -99,7 +139,10 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     'Components:',
     ...compLines,
     '',
-    'Conditions (triggers & checks):',
+    'Behaviours (ready-made abilities, on an indented line under an object; use only these):',
+    ...BEHAVIOUR_LIST.map(behaviourLine),
+    '',
+    'Conditions (triggers, plain conditions & loops):',
     ...condLines,
     '',
     'Actions:',
@@ -113,9 +156,9 @@ function agentTestingInstructions() { return [
   '## Agent testing (optional tools, no built-in AI)',
   '- If you have browser JavaScript execution (e.g. Playwright page.evaluate), open https://tools.learningwaypoints.com/app-builder/?agent=1 or use the agent-enabled tab the user shares. Wait for `window.AppBuilder.agent`. A separate browser does NOT share the user’s current project.',
   '- API reference: https://github.com/edu-matthew-pham/waypoints-tools/blob/main/app-builder/README.md#browser-agent-api',
-  '- Use `AppBuilder.agent.validate(reply)`, then `AppBuilder.agent.test({eventText: reply, actions: [{op: "click", target: "AddBtn"}]})` inside the page; reply is the full proposed Event Text/reply including named Embed fences. Use actual object names and suitable inputs; e.g. `{op:"type",target:"Name",value:"Sam"}` or `{op:"advance",ms:1000}`. Advance timers in small steps (e.g. repeated 1000 ms); a large jump can skip overdue timer events. Inspect errors, state.vars and state.objects, and compare with expected outcomes. No need to click through menus for routine logic testing.',
+  '- Use `AppBuilder.agent.validate(reply)`, then `AppBuilder.agent.test({eventText: reply, actions: [{op: "click", target: "AddButton"}]})` inside the page; reply is the full proposed Event Text/reply including named Embed fences. Use actual object names and suitable inputs; e.g. `{op:"type",target:"Name",value:"Sam"}` or `{op:"advance",ms:1000}`. Advance timers in small steps (e.g. repeated 1000 ms); a large jump can skip overdue timer events. Inspect errors, state.vars and state.objects, and compare with expected outcomes. No need to click through menus for routine logic testing.',
   '- Only if the user requests an edit to a shared live tab: read `AppBuilder.agent.getProject()` and propose the validated replacement with `AppBuilder.agent.apply(reply, revision)`. Wait for the human to review; never click Apply changes on their behalf. Otherwise just return the complete Event Text.',
-  '- If browser JavaScript is unavailable but you can execute Node.js (20+), download https://tools.learningwaypoints.com/app-builder/checker.mjs or use the attached checker if provided. For example: `curl -fL https://tools.learningwaypoints.com/app-builder/checker.mjs -o checker.mjs`. Save the complete proposed reply to app.md and run `node checker.mjs app.md --json`, then `node checker.mjs app.md --type Name=Sam --click AddBtn --advance 1000 --json` with inputs appropriate to the app (repeat --advance in small steps for longer timers). Execute the checker; do not read its bundled source unless troubleshooting the tool itself.',
+  '- If browser JavaScript is unavailable but you can execute Node.js (20+), download https://tools.learningwaypoints.com/app-builder/checker.mjs or use the attached checker if provided. For example: `curl -fL https://tools.learningwaypoints.com/app-builder/checker.mjs -o checker.mjs`. Save the complete proposed reply to app.md and run `node checker.mjs app.md --json`, then `node checker.mjs app.md --type Name=Sam --click AddButton --advance 1000 --json` with inputs appropriate to the app (repeat --advance in small steps for longer timers). Execute the checker; do not read its bundled source unless troubleshooting the tool itself.',
   '- Fix reported syntax/runtime errors and retest. A PASS means it reads, nothing was found cut off, and what was tested worked, not that all requirements are met. Check meaningful outcomes (variables, labels, screen, table counts). Headless tests do not execute real Embed HTML, audio or hardware, or show how the app looks. If neither route is available or the download/API is blocked, return the complete Event Text for manual import and state that you could not run tests. Never claim tests you did not execute.',
   '- Briefly report what you actually tested and the results outside the Event Text block. Keep the requested logic overview and complete paste-ready Event Text.',
 ].join('\n'); }
@@ -140,12 +183,13 @@ export function buildCreatePrompt({
 
   const header = [
     editing
-      ? 'You are helping update an existing App Builder app written in Event Text (events v2).'
-      : 'You are helping prototype an app in App Builder using Event Text (events v2).',
+      ? `You are helping update an existing App Builder app written in Event Text (${EVENT_TEXT_VERSION}).`
+      : `You are helping prototype an app in App Builder using Event Text (${EVENT_TEXT_VERSION}).`,
     'Start your reply with a short **Logic overview** in 3–5 bullets of plain language. Explain what triggers the main actions, which values or tables change, and how key decisions affect what the app shows or which screen opens. Describe the app you actually return.',
     ...(version ? [`End the overview with this line, which says which prompt it answers: Prompt: App Builder ${version}`] : []),
     'Put the overview above and outside the code block. Then return the complete Event Text inside one ```markdown code block so it can be pasted into App Builder.',
     ...(editing ? ['Keep existing screen, variable, table and object names unless the requested change asks to rename or remove them.'] : []),
+    `Name ${editing ? 'new ' : ''}things by what they are for, then what they are, with a capital for each word: \`SaveButton\`, \`TotalText\`, \`NameInput\`. Use whole words, so Button, not Btn. What the app remembers starts with a small letter: variables (\`highScore\`), and lists and tables, which are plural (\`scores\`).`,
   ];
 
   const embedRule = allowEmbed
@@ -166,11 +210,11 @@ export function buildCreatePrompt({
       : '- No extensions enabled (Core components and blocks only).',
     ...embedRule,
     '- Use `container` (row/column) and `tabs` to lay out screens cleanly without overlapping elements.',
-    '- Write a short purpose comment as a standalone `// comment` line before the first event in each screen and function that has events, and before each group of related top-level events. In a screen, declare its objects first. Explain why the events are there. Keep comments above whole events, outside sub-events.',
+    '- Write a short purpose comment as a standalone `// comment` line before the first event in each screen and function that has events, and before each group of related top-level events. In a screen, declare all its objects first, with no `//` line above or among them: every `- ` line after a `//` line is read as an action. Explain why the events are there. Keep comments above whole events, outside sub-events.',
     '- Every variable, list, table, object, and screen referenced in events MUST be declared in the `# App` or `# Screen` section.',
     '- Label every text box. Only show messages about things the app can do (no "remove one first" without a way to remove one). Give every column Container and Tabs `scroll: yes`, so nothing is cut off when its contents are taller than it is.',
     '- Declare only the variables, lists and tables the events use.',
-    ...(online ? ['- A table marked `(from a Google Sheet)` gets its rows from a sheet its maker looks after. Keep its name, that mark and its field names. Its rows here are made-up examples. The app can sort, search and filter it, but never add, change or remove its rows. Anything that needs the real rows goes under `<Table> has loaded`, not `Screen starts`.'] : []),
+    ...(online ? ['- A table marked `(from a Google Sheet)` gets its rows from a sheet its maker looks after. Keep its name, that mark and its field names. Its rows here are made-up examples. The app can sort, search and filter it, but never add, change or remove its rows. Anything that needs the real rows goes under `<Table> loaded`, not `Screen starts`.'] : []),
     '- Use ONLY the exact condition and action forms listed below — do not invent new block names or JavaScript syntax.',
   ];
 
@@ -197,15 +241,16 @@ export function buildCreatePrompt({
         '```markdown',
         '# App Study Plan',
         '',
+        `- event text: ${EVENT_TEXT_NUMBER}`,
         '- size: phone',
-        '- table Tasks: title, priority, minutes (number) (remembered)',
+        '- table tasks: title, priority, minutes (number) (remembered)',
         '',
         '  | title | priority | minutes |',
         '  |---|---|---|',
         '  | Plan lesson | High | 30 |',
         '  | Tidy desk | Low | 10 |',
         '',
-        '- list Today = []',
+        '- list todayTasks = []',
         '- variable urgent = 0',
         '',
         '---',
@@ -215,78 +260,78 @@ export function buildCreatePrompt({
         '- Nav: tabs; x: 16; y: 16; width: 358; height: 660; tabs: "Tasks, Add"; value: "Tasks"; layout: "column"; gap: 10; padding: 12; scroll: yes',
         '- Summary: text ""; width: 330; height: 28; in: Nav; tab: "Tasks"',
         '- FindLabel: text "Find a task"; width: 330; height: 24; in: Nav; tab: "Tasks"',
-        '- FindIn: text input; width: 330; height: 42; in: Nav; tab: "Tasks"',
-        '- PrioLabel: text "Priority"; width: 330; height: 24; in: Nav; tab: "Tasks"',
-        '- PrioView: dropdown; width: 330; height: 42; options: "All, High, Low"; value: "All"; in: Nav; tab: "Tasks"',
-        '- TaskCards: cards; width: 330; height: 200; shows: Tasks; titleField: "title"; bodyField: "minutes"; layout: "stack"; in: Nav; tab: "Tasks"',
-        '- LongerBtn: button "Add 5 minutes to every task"; width: 330; height: 42; in: Nav; tab: "Tasks"',
+        '- FindInput: text input; width: 330; height: 42; in: Nav; tab: "Tasks"',
+        '- PriorityLabel: text "Priority"; width: 330; height: 24; in: Nav; tab: "Tasks"',
+        '- PriorityFilter: dropdown; width: 330; height: 42; options: "All, High, Low"; value: "All"; in: Nav; tab: "Tasks"',
+        '- TaskCards: cards; width: 330; height: 200; shows: tasks; titleField: "title"; bodyField: "minutes"; layout: "stack"; in: Nav; tab: "Tasks"',
+        '- LongerButton: button "Add 5 minutes to every task"; width: 330; height: 42; in: Nav; tab: "Tasks"',
         '- TodayLabel: text "Tap a task to do it today"; width: 330; height: 28; in: Nav; tab: "Tasks"',
-        '- TodayList: list; width: 330; height: 110; shows: Today; in: Nav; tab: "Tasks"',
+        '- TodayList: list; width: 330; height: 110; shows: todayTasks; in: Nav; tab: "Tasks"',
         '- TitleLabel: text "Task"; width: 330; height: 24; in: Nav; tab: "Add"',
-        '- TitleIn: text input; width: 330; height: 42; in: Nav; tab: "Add"',
-        '- MinsLabel: text "Minutes"; width: 330; height: 24; in: Nav; tab: "Add"',
-        '- MinsIn: text input; width: 330; height: 42; in: Nav; tab: "Add"',
-        '- PrioPick: dropdown; width: 330; height: 42; options: "High, Low"; value: "High"; in: Nav; tab: "Add"',
-        '- AddBtn: button "Add task"; width: 330; height: 46; in: Nav; tab: "Add"',
-        '- Msg: text ""; width: 330; height: 28; in: Nav; tab: "Add"',
+        '- TitleInput: text input; width: 330; height: 42; in: Nav; tab: "Add"',
+        '- MinutesLabel: text "Minutes"; width: 330; height: 24; in: Nav; tab: "Add"',
+        '- MinutesInput: text input; width: 330; height: 42; in: Nav; tab: "Add"',
+        '- PriorityPicker: dropdown; width: 330; height: 42; options: "High, Low"; value: "High"; in: Nav; tab: "Add"',
+        '- AddButton: button "Add task"; width: 330; height: 46; in: Nav; tab: "Add"',
+        '- MessageText: text ""; width: 330; height: 28; in: Nav; tab: "Add"',
         '',
         '// Show the totals as soon as the app opens.',
         '## Screen starts',
         '- ShowTotals()',
         '',
         '// Search as they type. This works together with the priority filter, and an empty box shows everything.',
-        '## FindIn.text changes',
-        '- Filter TaskCards: "title" contains FindIn.text',
+        '## FindInput.text changed',
+        '- Filter TaskCards by "title" contains FindInput.text',
         '',
         '// Show one priority at a time, or every task again.',
-        '## PrioView changed',
-        '### PrioView.value == "All"',
-        '- Filter TaskCards: "priority" == ""',
+        '## PriorityFilter changed',
+        '### PriorityFilter.value == "All"',
+        '- Filter TaskCards by "priority" == ""',
         '### Else',
-        '- Filter TaskCards: "priority" == PrioView.value',
+        '- Filter TaskCards by "priority" == PriorityFilter.value',
         '',
         '// Keep today\'s list short: task names, with no doubles.',
-        '## TaskCards item clicked',
-        '### Today contains TaskCards.clickedItem.title',
+        '## TaskCards.item clicked',
+        '### todayTasks contains TaskCards.clickedItem.title',
         '- Toast "That is already on today\'s list"',
         '### Else',
-        '#### count(Today) >= 3',
+        '#### count(todayTasks) >= 3',
         '- Toast "Three tasks are plenty for one day"',
         '#### Else',
-        '- Add TaskCards.clickedItem.title to Today',
-        '- Tasks[indexOf(Tasks, TaskCards.clickedItem)].priority = "High"',
+        '- Add TaskCards.clickedItem.title to todayTasks',
+        '- tasks[indexOf(tasks, TaskCards.clickedItem)].priority = "High"',
         '',
         '// Tapping a task in today\'s list takes it off again.',
-        '## TodayList item clicked',
-        '- Remove Today[TodayList.clickedIndex]',
+        '## TodayList.item clicked',
+        '- Remove todayTasks[TodayList.clickedIndex]',
         '',
         '// Things take longer than we think.',
-        '## LongerBtn clicked',
-        '### For each row in Tasks',
-        '- Tasks[index].minutes = row.minutes + 5',
+        '## LongerButton clicked',
+        '### For each row in tasks',
+        '- tasks[index].minutes = row.minutes + 5',
         '### Always',
         '- ShowTotals()',
         '',
         '// Only save a task that has a name and a sensible time.',
-        '## AddBtn clicked',
-        '### TitleIn.text == "" or float(MinsIn.text) <= 0',
-        '- Msg.text = "Type a task and how many minutes"',
+        '## AddButton clicked',
+        '### TitleInput.text == "" or float(MinutesInput.text) <= 0',
+        '- MessageText.text = "Type a task and how many minutes"',
         '### Else',
-        '- Add row to Tasks: title = TitleIn.text, priority = PrioPick.value, minutes = float(MinsIn.text)',
-        '- Msg.text = "Added {TitleIn.text}"',
-        '- TitleIn.text = ""',
-        '- MinsIn.text = ""',
+        '- Add row to tasks: title = TitleInput.text, priority = PriorityPicker.value, minutes = float(MinutesInput.text)',
+        '- MessageText.text = "Added {TitleInput.text}"',
+        '- TitleInput.text = ""',
+        '- MinutesInput.text = ""',
         '- ShowTotals()',
         '',
         '# Function ShowTotals()',
         '',
         '// Every change to the tasks ends here, so the total is always right.',
         '- urgent = 0',
-        '## For each row in Tasks',
+        '## For each row in tasks',
         '### row.priority == "High"',
         '- urgent += 1',
         '## Always',
-        '- Summary.text = "{count(Tasks)} tasks ({urgent} high), {sum(Tasks, "minutes")} minutes"',
+        '- Summary.text = "{count(tasks)} tasks ({urgent} high), {sum(tasks, "minutes")} minutes"',
         '```',
       ];
 

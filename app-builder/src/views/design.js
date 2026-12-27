@@ -4,6 +4,7 @@ import { h } from '../ui/dom.js';
 import { Stage } from '../ui/stage.js';
 import { OBJECT_KINDS } from '../core/catalog.js';
 import { dropdownOptions, isContainerKind, tabNames } from '../core/components.js';
+import { drawFitLine, fitSettings } from '../ui/fit-settings.js';
 import { addObject, duplicateInstance, deleteInstance, findInstance, childrenOf, descendantsOf, canReparent, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES, DEVICES } from '../core/project.js';
 import { S, screen, hooks } from '../state.js';
 import { renameInput } from '../ui/rename-input.js';
@@ -12,9 +13,13 @@ import { pickPicture, pickSound, pickPage, pageCap } from '../ui/upload.js';
 import { modal } from '../ui/sheet-dialogs.js';
 import { openObjectPicker } from '../ui/object-picker.js';
 import { badNames, embedPrompt, embedStarterHtml } from '../core/embed-bridge.js';
+import { webPageSettings } from '../ui/web-page-settings.js';
 import { createEmbedCodeEditor } from '../ui/embed-code-editor.js';
 import { imageNames, imageData, assetName, soundNames, soundInfo, soundAssetName, videoSource, BUILTIN_SOUNDS, pageNames, pageAssetName, embedSource } from '../core/assets.js';
+import { BEHAVIOURS } from '../core/behaviours.js';
+import { behaviourProps } from '../ui/behaviour-props.js';
 import { renameInstVar } from '../core/rename.js';
+import { drawGridLines } from '../ui/grid-lines.js';
 import { screenItems } from '../ui/screen-items.js';
 
 let renamingIvar = null;
@@ -101,7 +106,8 @@ export function initDesign(root) {
 
   stage.fitTo(stageCol, () => innerHeight - 170);
   const items = () => screenItems(S.project, screen());
-  function sync() { stage.setTheme(S.project.theme); stage.sync(items()); stage.setSelected(S.selId); }
+  function sync() { stage.setTheme(S.project.theme); stage.sync(items()); stage.setSelected(S.selId); drawFitLine(stage); drawGridLines(stage, screen(), S.selId); }
+  addEventListener('resize', () => S.project && (drawFitLine(stage), drawGridLines(stage, screen(), S.selId)));
 
   function numField(label, key, inst, min = 0) {
     const input = h('input', { class: 'ctl small', type: 'number', value: inst[key], min, 'aria-label': label, 'data-k': key, 'data-ab': 'prop:' + key,
@@ -135,6 +141,8 @@ export function initDesign(root) {
         h('label', { class: 'f wide' }, h('span', {}, 'Theme'), themeSel),
         h('label', { class: 'f wide' }, h('span', {}, 'Screen size'), devSel),
         h('label', { class: 'f wide' }, h('span', {}, 'Page height (scrolls if taller)'), pageH),
+        fitSettings(),
+        ...(!S.rf || S.rf.kinds.includes('embed') ? [webPageSettings()] : []), // at the levels that have Embed
       );
       return;
     }
@@ -150,7 +158,7 @@ export function initDesign(root) {
       const cur = v.name in inst.vars ? inst.vars[v.name] : v.value;
       return h('div', { class: 'var' },
         renamingIvar === obj.name + '.' + v.name
-          ? renameInput({ value: v.name, label: 'Variable name', notify: hooks.notify, taken: [...obj.instanceVars.map((x) => x.name), 'text', 'x', 'y', 'w', 'h', 'visible', ...(OBJECT_KINDS[obj.kind]?.exposes || [])],
+          ? renameInput({ value: v.name, label: 'Variable name', notify: hooks.notify, taken: [...obj.instanceVars.map((x) => x.name), 'text', 'x', 'y', 'w', 'h', 'visible', ...(OBJECT_KINDS[obj.kind]?.exposes || []), ...(obj.behaviours || []).map((b) => BEHAVIOURS[b.id].name)],
             onDone: () => { renamingIvar = null; renderProps(); },
             onSave: (nv) => { renameInstVar(screen(), obj.name, v.name, nv, S.project); renamingIvar = null; hooks.commit(); } })
           : h('button', { class: 'vname link-name', type: 'button', title: 'Click to rename (events are updated too)', onclick: () => { renamingIvar = obj.name + '.' + v.name; renderProps(); } }, v.name),
@@ -572,6 +580,12 @@ export function initDesign(root) {
       ...flowControls,
       ...extra,
       h('label', { class: 'f check' }, h('input', { type: 'checkbox', checked: inst.visible !== false, onchange: (e) => { inst.visible = e.target.checked; hooks.commit(); } }), h('span', {}, 'Visible at start')),
+      ...behaviourProps(obj, {
+        places: [...sc.objects.filter((o) => o !== obj).map((o) => [o.name, o.name, 'object']), ...(S.project.groups || []).map((g) => [g.name, `${g.name} (group)`, 'group'])],
+        project: S.project, screen: sc,
+        can: !S.rf || S.rf.behaviours,
+        changed: () => hooks.commit(),
+      }),
       ...(showCopies || ivars.length ? [
         h('h4', {}, 'Each copy remembers…'),
         ...(ivars.length ? ivars : [h('p', { class: 'muted' }, 'No variables of its own. Add one so each copy can have its own value (like done, or hearts).')]),
@@ -710,7 +724,7 @@ export function initDesign(root) {
 
   return {
     render() { title.textContent = screen().name; stage.setSize(sizeOf(S.project, screen())); sync(); renderProps(); },
-    select() { stage.setSelected(S.selId); renderProps(); },
+    select() { stage.setSelected(S.selId); drawGridLines(stage, screen(), S.selId); renderProps(); },
     onKey,
   };
 }

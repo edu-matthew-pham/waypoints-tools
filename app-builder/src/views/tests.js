@@ -21,7 +21,7 @@ export function initTests(root) {
     getProject: () => S.project,
     onInput: () => { clearTimeout(timer); timer = setTimeout(save, WAIT); },
     onBlur: () => { if (timer) save(); },
-    placeholderText: 'Test: Save adds the minutes\nI type how many minutes I practised and press Save. The total shows.\n- Type "25" in MinutesInput\n- Click SaveButton\nExpect:\n- Minutes == 25',
+    placeholderText: 'Test: Save adds the minutes\nI type how many minutes I practised and press Save. The total shows.\n- Type "25" in MinutesInput\n- Click SaveButton\nExpect:\n- minutes == 25',
   });
   const problems = h('ul', { class: 'tests-problems', 'data-ab': 'tests-problems' });
   const names = h('div', { class: 'tests-names' });
@@ -80,7 +80,7 @@ export function initTests(root) {
       data.length || texts.length ? h('div', {}, h('span', { class: 'lbl' }, data.length ? '' : 'Expect: '),
         ...texts.map((t) => chip(`${t} shows "…"`, `- ${t} shows ""`, `Checks what ${t} shows: type the text between the quotes`, 'tests-expect-shows:' + t)),
         chip('The screen shows "…"', '- The screen shows ""', 'Checks that some text on the screen shows this', 'tests-expect:shows')) : null,
-      h('p', { class: 'muted small' }, 'Steps: Click X, Click X 3 times, Type "…" in X, Switch X on, Choose "…" in X, Click X row 0, Wait 2 seconds, Press Space, Close and reopen the app. Expect: something true (Minutes == 25, Total > 0), TotalText shows "…", The screen shows "…", The screen is Home. Test data: put {minutes} in a step, then a table under Test data: (| minutes | total |, one row per value) runs the test once per row.')].filter(Boolean));
+      h('p', { class: 'muted small' }, 'Steps: Click X, Click X 3 times, Type "…" in X, Switch X on, Choose "…" in X, Click X row 0, Wait 2 seconds, Press Space, Close and reopen the app. Expect: something true (minutes == 25, total > 0), TotalText shows "…", The screen shows "…", The screen is Home. Test data: put {minutes} in a step, then a table under Test data: (| minutes | total |, one row per value) runs the test once per row.')].filter(Boolean));
   }
 
   // ---------- ● Record a test: play the app from a fresh start; what's done becomes steps ----------
@@ -142,7 +142,7 @@ export function initTests(root) {
     };
     forSel.addEventListener('change', syncFor);
     const boxes = lines.map((l) => ({ l, box: h('input', { type: 'checkbox', 'data-ab': 'tests-rec-expect:' + l.text }) }));
-    const extra = h('input', { type: 'text', class: 'tests-rec-extra', placeholder: 'Or write your own, e.g. Minutes == 25', 'data-ab': 'tests-rec-extra', 'aria-label': 'Your own Expect line' });
+    const extra = h('input', { type: 'text', class: 'tests-rec-extra', placeholder: 'Or write your own, e.g. minutes == 25', 'data-ab': 'tests-rec-extra', 'aria-label': 'Your own Expect line' });
     const warn = h('p', { class: 'tests-problems', hidden: true, 'data-ab': 'tests-rec-warn' });
     recorder.replaceChildren(
       h('div', { class: 'tests-rec-head' }, h('strong', {}, 'Your recording')),
@@ -181,7 +181,7 @@ export function initTests(root) {
     if (!run.results.length) {
       results.replaceChildren(h('div', { class: 'tests-empty' },
         h('p', {}, h('strong', {}, 'No tests yet.'), ' A test is a short story of someone using your app, and what should happen. Start with a ', h('strong', {}, 'sketch'), ' in your own words (+ Sketch), then make it runnable once your app is built:'),
-        h('pre', {}, 'Test: Reset clears the minutes\n- Type "25" in MinutesInput\n- Click SaveButton\n- Click ResetButton\nExpect:\n- Minutes == 0\n- The screen doesn\'t show "25"'),
+        h('pre', {}, 'Test: Reset clears the minutes\n- Type "25" in MinutesInput\n- Click SaveButton\n- Click ResetButton\nExpect:\n- minutes == 0\n- The screen doesn\'t show "25"'),
         h('p', { class: 'muted small' }, 'Or press + New test to start a runnable one with the names in your app, or ● Record a test.'), sketchTip()));
       return;
     }

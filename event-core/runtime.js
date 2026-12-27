@@ -7,8 +7,12 @@
 //  - Other events are checked every tick, top to bottom.
 //  - A condition can *pick* copies; the actions and sub-events use only those.
 //  - A sub-event runs only if its parent's conditions passed (and sees the parent's picks).
+//  - not turns one condition round. If it picks copies, it keeps the ones that don't match (passes, below).
 //  - Else runs if the event above it (and any Else above) didn't run.
 //  - Actions run before sub-events.
+//  - After under an event (### After 2 seconds) starts a wait when that event runs, and nothing above it pauses. When the
+//    time is up its actions run, with the copies, row and item the event had. Each run starts its own wait; changing
+//    screen drops them all. Only under an event that runs once (events.js, runsOnce).
 //  - "Go to screen" happens after the current event finishes. Globals survive, copies reset.
 //  - The All screens sheet (shared.js) runs first, as its own chain: an Else at the top of a screen's sheet
 //    never follows a shared event. If a shared event goes to another screen, that screen's own events don't run for it.
@@ -24,16 +28,17 @@
 //   exprEnv(ctx)                            what formulas see (add to super's)
 //   shownIn(parent, child)                  is a child shown inside its parent (a tab that isn't open: no)
 //   reportsUnheard(occ)                     report a click no event listens for (hooks.onUnheard)
-//   changed(name), clockMoved(), leavingScreen(), dropped(instanceId)   call super where it has one
+//   changed(name), clockMoved(ms), leavingScreen(), dropped(instanceId)   call super where it has one
 
 import { evaluate, parse, ExprError, fieldOf, isRecord, fmt } from './expr.js';
-import { uid, triggerIn } from './events.js';
+import { uid, canBeNot, NOT_A_CHECK, triggerIn, runsOnce, isAfter, NOT_ONCE, EVERY_INSIDE, WAIT_IN_FUNCTION } from './events.js';
 import { sharedEventsFor, objectNames, itemObjects } from './shared.js';
 import { findFunction, functionsOf } from './functions.js';
 import { fieldValue } from './values.js';
 import { meant } from './names.js';
 
 const MAX_DEPTH = 50; // calls inside calls
+const MAX_WAITS = 1000; // waits under way at once
 
 // readSystem's answer for a name it doesn't handle
 export const NOT_SYSTEM = Symbol('not a system name');
@@ -74,8 +79,10 @@ export class EventRuntime {
     this.ticks = 0;
     this.keysDown = new Set();
     this.lastKey = '';
+    this.pointer = { x: 0, y: 0 };
     this.time = 0;      // milliseconds of app time; the renderer feeds it with advance()
-    this.timers = [];
+    this.timers = [];   // { ev, kind: 'every' | 'after' | 'wait', due, done }; a wait also has the ctx its event had
+    this.at = null;     // while a timer runs: the time it was due, so a wait it starts counts from then
     this.once = new Map(); // event id -> tick its 'Trigger once' last passed
     this.depth = 0;        // how many function calls deep we are
     this.mentions = new WeakMap(); // condition/action -> object names it mentions (functions skip absent ones)
@@ -100,6 +107,7 @@ export class EventRuntime {
     this.depth = 0;
     this.keysDown = new Set();
     this.lastKey = '';
+    this.pointer = { x: 0, y: 0 };
     this.time = 0;
     this.queue = [{ name: 'start' }];
     this.pendingScreen = null;
@@ -112,27 +120,33 @@ export class EventRuntime {
   advance(ms) {
     if (!this.screen || this.busy || !this.hasTimers) return;
     this.time += ms;
-    this.clockMoved();
-    const list = this.timers;
-    for (const t of [...list]) {
-      let n = 0;
-      while (!t.done && t.due <= this.time && n++ < 20) {
-        this.fire('timer', { eventId: t.ev.id });
+    this.clockMoved(ms);
+    const list = this.timers, runs = new Map();
+    try {
+      for (;;) { // the one due first runs first, and may start a wait that's due too
+        let t = null;
+        for (const x of list) if (!x.done && x.due <= this.time && !(runs.get(x) >= 20) && (!t || x.due < t.due)) t = x;
+        if (!t) break;
+        runs.set(t, (runs.get(t) || 0) + 1);
+        this.at = t.due;
+        if (t.kind !== 'every') t.done = true;
+        this.fire('timer', t.kind === 'wait' ? { wait: t } : { eventId: t.ev.id });
         if (this.timers !== list) return;            // the event changed screen: these timers are gone
-        if (t.kind === 'after') { t.done = true; break; }
+        if (t.done) continue;
         const gap = this.#timerGap(t.ev);
-        if (gap === null) { t.done = true; break; }
-        t.due += gap;
+        if (gap === null) t.done = true; else t.due += gap;
       }
-      if (!t.done && t.due <= this.time) t.due = this.time + (this.#timerGap(t.ev) ?? 1000); // fell far behind (tab was hidden): skip ahead
-    }
+      for (const t of list) if (!t.done && t.due <= this.time) t.due = this.time + (this.#timerGap(t.ev) ?? 1000); // fell far behind (tab was hidden): skip ahead
+      this.timers = list.filter((t) => !(t.kind === 'wait' && t.done));
+    } finally { this.at = null; }
   }
-  // the app clock moved on (before timers run): a tool's own timed things
-  clockMoved() {}
-  #timerGap(ev) {
+  // the app clock moved on by ms (before timers run): a tool's own timed things
+  clockMoved(ms) {}
+  #timerGap(ev, ctx = null) {
     const trig = this.triggerOf(ev);
     try {
-      const secs = this.evalExpr(trig.seconds, this.#ctx());
+      const secs = this.evalExpr(trig.seconds, ctx || this.#ctx());
+      if (ctx && secs === 0) return 0; // a wait can be none, such as After index seconds for the first one
       if (typeof secs !== 'number' || !(secs >= 0.1)) throw new ExprError('A timer needs a number of seconds of at least 0.1');
       return secs * 1000;
     } catch (e) {
@@ -140,8 +154,37 @@ export class EventRuntime {
       throw e;
     }
   }
+  // the events an After can start a wait in: under one that runs once, on this screen
+  #findWaits(events, once = false) {
+    for (const ev of events || []) {
+      if (once && isAfter(this.catalog, this.triggerOf(ev))) this.canWait.add(ev);
+      this.#findWaits(ev.children, once || runsOnce(this.catalog, ev));
+    }
+  }
+  // the event above an After has run: start its wait, keeping what that event had picked
+  #startWait(ev, ctx) {
+    if (!this.canWait.has(ev)) {
+      const { timer } = this.catalog.conditions[this.triggerOf(ev).type];
+      this.reportError(ev.id, this.#where(ctx, timer === 'every' ? EVERY_INSIDE : timer !== 'after' ? "Triggers can't go in sub-events. Only After can." : ctx.fn ? WAIT_IN_FUNCTION : NOT_ONCE));
+      return;
+    }
+    const gap = this.#timerGap(ev, ctx);
+    if (gap === null) return;
+    if (this.timers.filter((t) => t.kind === 'wait' && !t.done).length >= MAX_WAITS) {
+      this.reportError(ev.id, `More than ${MAX_WAITS} waits are under way, so no more were started. Does something start them over and over?`);
+      return;
+    }
+    this.timers.push({ ev, ctx: { ...ctx, picked: new Map(ctx.picked) }, kind: 'wait', due: (this.at ?? this.time) + gap, done: false });
+  }
+  // the time is up: run it with the copies that are still there
+  #runWait({ ev, ctx }) {
+    for (const [name, list] of ctx.picked) ctx.picked.set(name, list.filter((i) => this.byId.has(i.id)));
+    this.#runEvent(ev, ctx, this.triggerOf(ev));
+  }
   #setUpTimers() {
     this.timers = [];
+    this.canWait = new Set();
+    this.#findWaits(this.events);
     for (const ev of this.events) {
       const entry = this.catalog.conditions[this.triggerOf(ev)?.type];
       if (!entry?.timer) continue;
@@ -192,6 +235,8 @@ export class EventRuntime {
     }
   }
   releaseKeys() { this.keysDown.clear(); }
+  // Where the finger or mouse is, in the app's own pixels: a renderer says so as it moves. Not an event.
+  pointAt(x, y) { this.pointer = { x: Math.round(x), y: Math.round(y) }; }
   fire(name, occ = {}) {
     this.queue.push({ name, ...occ });
     if (!this.busy) this.#pump();
@@ -235,8 +280,26 @@ export class EventRuntime {
     if (this.tables.has(name)) throw new ExprError(`${name} is a table: use the table actions (Add a row, Set a field ...)`);
     if (Array.isArray(this.globals.get(name))) throw new ExprError(`${name} is a list: use the list actions (Add to list, Clear list ...)`);
     if (Array.isArray(value)) throw new ExprError(`A variable can't hold a whole list or table. Use one item, like ${name}[0]`);
+    if (value === null) value = 0; // a variable is never blank: a blank number put in one is 0, as in a spreadsheet
     this.hooks.onWrite?.(name); // what an event writes, changed or not (behaviour tests' data flow)
     if (this.globals.get(name) !== value) { this.globals.set(name, isRecord(value) ? { ...value } : value); this.changed(name); }
+  }
+  // Every variable and list back to how the app starts. Not tables, which hold records people added, and not what's
+  // remembered between visits: a New game button mustn't wipe someone's work or a best score.
+  resetVariables() {
+    for (const { name, value, table } of this.project.variables) {
+      if (table || this.remembered.has(name)) continue;
+      this.hooks.onWrite?.(name);
+      this.globals.set(name, structuredClone(value));
+      this.changed(name);
+    }
+  }
+  // the same items in a random order (Fisher and Yates), in place: none added, lost or repeated
+  shuffle(items) {
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(this.random() * (i + 1));
+      [items[i], items[j]] = [items[j], items[i]];
+    }
   }
   // a list or a table (both are lists of items; a table's items are rows)
   listOf(name) {
@@ -266,7 +329,8 @@ export class EventRuntime {
     if (type !== 'number') return typeof v === 'string' ? v : String(v ?? '');
     if (typeof v === 'number') return v;
     const t = String(v ?? '').trim();
-    const n = t === '' ? 0 : Number(t);
+    if (t === '') return null; // a blank
+    const n = Number(t);
     if (!Number.isFinite(n)) throw new ExprError(`${field} is a number field, but this is text: "${v}". Use int(...) to turn text into a number.`);
     return n;
   }
@@ -291,6 +355,7 @@ export class EventRuntime {
     return inst.vars[name];
   }
   setInstVar(inst, name, value) {
+    if (value === null) value = 0; // as setVar
     if (!(name in inst.vars)) throw new ExprError(`${inst.object} has no variable called "${name}"`);
     if (inst.vars[name] !== value) { inst.vars[name] = isRecord(value) ? { ...value } : value; this.changed(); }
   }
@@ -410,6 +475,7 @@ export class EventRuntime {
       owns: (n) => this.globals.has(n) || this.objects.has(n) || this.groups.has(n) || !!ctx.fn?.args.has(n),
       getProp: (o, p) => this.readProp(o, p, ctx, env),
       call: (name, values) => this.callFunction(name, values, ctx, true), // Total(price, qty)
+      hasFunction: (name) => !!findFunction(this.project, name),
     };
     return env;
   }
@@ -428,11 +494,15 @@ export class EventRuntime {
     this.hooks.onRead?.(o, p);
     return this.readObject(o, p, inst, kind, ctx);
   }
-  // a name that isn't an object here (the engine's: Key.last)
+  // a name that isn't an object here (the engine's: Key.last, Pointer.x)
   readSystem(o, p) {
     if (o === 'Key') {
       if (p !== 'last') throw new ExprError('Key has one property a formula can read: Key.last');
       return this.lastKey;
+    }
+    if (o === 'Pointer') {
+      if (p !== 'x' && p !== 'y') throw new ExprError('Pointer has: Pointer.x and Pointer.y');
+      return this.pointer[p];
     }
     return NOT_SYSTEM;
   }
@@ -597,6 +667,7 @@ export class EventRuntime {
   // tick: they'd report all the time.
   #runBoth(occ) {
     this.current = occ; this.heard = false;
+    if (occ?.wait) { this.#runWait(occ.wait); this.current = null; return; }
     if (this.shared.length) this.#runChain(this.shared, this.#ctx(), true, occ);
     if (this.pendingScreen === null) this.#runChain(this.screen.events || [], this.#ctx(), true, occ);
     if (occ && !this.heard && this.reportsUnheard(occ)) this.hooks.onUnheard?.(occ);
@@ -605,6 +676,7 @@ export class EventRuntime {
 
   #matches(trig, occ, ctx, ev) {
     const entry = this.catalog.conditions[trig.type];
+    let target;
     if (!entry || entry.trigger !== occ.name) return false;
     if (entry.keyed && trig.key !== 'any' && trig.key !== occ.key) return false;
     if (entry.timer && occ.eventId !== ev.id) return false;
@@ -612,18 +684,22 @@ export class EventRuntime {
     if (entry.table && trig[entry.table] !== occ.table) return false;
     if (entry.tag && fmt(this.evalExpr(trig[entry.tag], ctx)) !== occ.tag) return false;
     if (entry.object) {
-      const target = trig[entry.object];
+      target = trig[entry.object];
       const match = target === occ.object || (this.groups.get(target)?.has(occ.object) ?? false);
       if (!match) return false;
       if (occ.clicked) ctx.clicked = occ.clicked;
       ctx.picked.set(target, [occ.instance]);
       if (target !== occ.object) ctx.picked.set(occ.object, [occ.instance]);
     }
+    if (entry.onto) { // the other object in it (Card dropped on Bin): the one it met is picked too
+      const other = trig[entry.onto], met = occ.onto;
+      if (!met || !(other === met.object || this.groups.get(other)?.has(met.object))) return false;
+      for (const name of [other, met.object]) if (name !== target && name !== occ.object) ctx.picked.set(name, [met]);
+    }
     return true;
   }
 
   #runChain(events, parentCtx, top, occ) {
-    const CONDITIONS = this.catalog.conditions;
     let chainRan = true; // an Else with nothing normal above it never runs
     for (const ev of events) {
       if (ev.comment != null) continue;
@@ -634,24 +710,31 @@ export class EventRuntime {
         // trigger pass runs only matching trigger events; tick pass runs only non-trigger events
         if (occ ? (!trig || !this.#matches(trig, occ, ctx, ev)) : !!trig) { chainRan = true; continue; }
         if (occ) this.heard = true;
-      }
+      } else if (trig) { this.#startWait(ev, ctx); chainRan = true; continue; }
       if (ev.else && chainRan) continue;
-      const loopC = (ev.conds || []).find((c) => CONDITIONS[c.type]?.loop);
-      const rounds = loopC ? this.#loopRounds(ev, loopC, ctx) : [null];
-      let ran = false;
-      for (const round of rounds) {
-        if (ctx.fn?.returned) break;
-        const rctx = round ? { picked: new Map(ctx.picked), loop: [...ctx.loop, round], clicked: ctx.clicked, fn: ctx.fn } : ctx;
-        this.hooks.onEventCheck?.(ev.id);
-        if (!this.#testConds(ev, rctx, trig)) continue;
-        ran = true;
-        this.hooks.onEventRan?.(ev.id);
-        this.#runActions(ev, rctx);
-        if (rctx.fn?.returned) break;
-        this.#runChain(ev.children || [], rctx, false, null);
-      }
+      const ran = this.#runEvent(ev, ctx, trig);
       if (ev.else) { if (ran) chainRan = true; } else chainRan = ran;
     }
+  }
+
+  // Test one event's conditions and, if they pass, run its actions and then its sub-events (once for each round of a loop).
+  // Returns whether it ran.
+  #runEvent(ev, ctx, trig) {
+    const loopC = (ev.conds || []).find((c) => this.catalog.conditions[c.type]?.loop);
+    const rounds = loopC ? this.#loopRounds(ev, loopC, ctx) : [null];
+    let ran = false;
+    for (const round of rounds) {
+      if (ctx.fn?.returned) break;
+      const rctx = round ? { picked: new Map(ctx.picked), loop: [...ctx.loop, round], clicked: ctx.clicked, fn: ctx.fn } : ctx;
+      this.hooks.onEventCheck?.(ev.id);
+      if (!this.#testConds(ev, rctx, trig)) continue;
+      ran = true;
+      this.hooks.onEventRan?.(ev.id);
+      this.#runActions(ev, rctx);
+      if (rctx.fn?.returned) break;
+      this.#runChain(ev.children || [], rctx, false, null);
+    }
+    return ran;
   }
 
   // the rounds of a For each / Repeat event: [{ index, item }]. The list is copied first, so adding to it
@@ -668,11 +751,23 @@ export class EventRuntime {
       }
       if (items.length > 1000) { this.reportError(ev.id, 'That loop would run more than 1000 times, so it was stopped.'); items = items.slice(0, 1000); }
       const kind = entry.loop === 'each' ? (entry.gives || 'item') : 'index'; // what the loop gives
-      return items.map((item, i) => ({ index: i, item, kind })); // index from 0, like Songs[0]
+      return items.map((item, i) => ({ index: i, item, kind })); // index from 0, like songs[0]
     } catch (e) {
       if (e instanceof ExprError) { this.reportError(ev.id, this.#where(ctx, e.message)); return []; }
       throw e;
     }
+  }
+
+  // Does this condition pass? With not, it passes when the condition doesn't. A condition that picks copies keeps the others instead,
+  // so "not Star.x == 40" is every star that isn't at 40, and it's false when all of them are (or there are none).
+  passes(entry, ctx, c) {
+    if (!c.not) return entry.test(this, ctx, c);
+    const tried = { ...ctx, picked: new Map(ctx.picked) };
+    const passed = entry.test(this, tried, c);
+    const picks = [...tried.picked].filter(([name, list]) => list !== ctx.picked.get(name));
+    if (!picks.length) return !passed;
+    for (const [name, list] of picks) ctx.picked.set(name, this.pickList(ctx, name).filter((i) => !list.includes(i)));
+    return picks.some(([name]) => ctx.picked.get(name).length > 0);
   }
 
   #testConds(ev, ctx, matchedTrigger) {
@@ -681,16 +776,21 @@ export class EventRuntime {
       const basePicked = new Map(ctx.picked);
       const union = new Map();
       let anyPassed = false;
-      for (const [ci, c] of (ev.conds || []).entries()) {
+      // a loop first: its round is under way, and "or" joins the checks after it (For each row in songs where … or …).
+      // A trigger first has just happened, and is the same (SaveButton clicked where … or …)
+      const led = !!CONDITIONS[ev.conds[0].type]?.loop || ev.conds[0] === matchedTrigger;
+      if (led && ev.conds.length === 1) return true;
+      for (const [ci, c] of ev.conds.entries()) {
+        if (led && ci === 0) continue;
         const entry = CONDITIONS[c.type];
         if (!entry) { this.reportError(ev.id, `Unknown condition "${c.type}"`); continue; }
-        if (entry.trigger) { this.reportError(ev.id, "An OR event can't contain a trigger."); return false; }
-        if (entry.loop) { this.reportError(ev.id, "An OR event can't contain a loop."); return false; }
+        if (entry.trigger) { this.reportError(ev.id, "In an OR event a trigger has to come first."); return false; }
+        if (entry.loop) { this.reportError(ev.id, "In an OR event a loop has to come first."); return false; }
         if (entry.once) { this.reportError(ev.id, "An OR event can't contain Trigger once."); return false; }
         if (ctx.fn && this.#absent(c, entry)) continue;
         const bctx = { ...ctx, picked: new Map(basePicked) };
         try {
-          if (entry.test(this, bctx, c)) {
+          if (this.passes(entry, bctx, c)) {
             anyPassed = true;
             for (const [k, list] of bctx.picked) {
               if (list === basePicked.get(k)) continue;
@@ -705,7 +805,7 @@ export class EventRuntime {
         }
       }
       if (!anyPassed) {
-        if (this.current) this.hooks.onCondFalse?.(ev.id, 0, ev.conds[0], this.current);
+        if (this.current) this.hooks.onCondFalse?.(ev.id, led ? 1 : 0, ev.conds[led ? 1 : 0], this.current);
         return false;
       }
       for (const [k, bucket] of union) ctx.picked.set(k, [...bucket.values()]);
@@ -716,6 +816,7 @@ export class EventRuntime {
       const entry = CONDITIONS[c.type];
       if (!entry) { this.reportError(ev.id, `Unknown condition "${c.type}"`); return false; }
       if (entry.trigger) { this.reportError(ev.id, "A trigger can only be the first condition of a top-level event."); return false; }
+      if (c.not && !canBeNot(entry)) { this.reportError(ev.id, NOT_A_CHECK); return false; }
       if (entry.loop) continue; // handled by #loopRounds
       if (ctx.fn && this.#absent(c, entry)) return false; // an object this screen doesn't have: false, quietly
       if (entry.once) {
@@ -727,7 +828,7 @@ export class EventRuntime {
         continue;
       }
       try {
-        if (!entry.test(this, ctx, c)) { if (this.current) this.hooks.onCondFalse?.(ev.id, ci, c, this.current); return false; }
+        if (!this.passes(entry, ctx, c)) { if (this.current) this.hooks.onCondFalse?.(ev.id, ci, c, this.current); return false; }
       } catch (e) {
         if (e instanceof ExprError) { this.reportError(ev.id, this.#where(ctx, e.message)); return false; }
         throw e;

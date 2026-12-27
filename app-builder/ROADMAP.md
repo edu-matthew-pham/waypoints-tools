@@ -5,6 +5,13 @@ beginners don't see it until needed; and anything that can run without a screen 
 Years 7–8 are the main audience, not the ceiling: advanced options can be added at higher levels (hidden from beginners)
 so the tool can grow with older students and bigger projects (25 Nov 2026).
 
+## Behaviours (started 2.20.0, 27 Dec 2026)
+**Where it's up to:** Draggable (2.20.0), and Counts down, One chosen, Moves with keys and Stays inside (2.21.0) and Snaps to grid (2.22.0) are built: see `README.md` › Behaviours. Nothing else is agreed.
+
+- **Agreed:** they're called behaviours. When one adds something new an object can do, it gets basic blocks too. In anything students read, clear comes before short: a shortcut comes after the thing it's short for, and can be opened up.
+- **Later, no date:** making your own behaviours. It starts from a ready-made one: swap it for its events (Show the events has them), change them, then save them as your own. How they're saved and written is still open.
+- **Two behaviours that control the same thing** (2.21.0): Draggable wins while something is held, and the keys move it again after. Stays inside has the last word on both. Their words can't clash, as each one's values are under its own name (`Card.Draggable.enabled`), and an event can switch one off while the other works.
+
 ## 1. Components (the "Add an object" picker)
 
 The picker groups tiles by category and only shows what the current level / lesson allows. Contract (see `core/components.js`):
@@ -46,7 +53,7 @@ calls directly, just like clicks today.
 |---|---|---|
 | **Every N seconds** | trigger | 2 |
 | **After N seconds** (once) | trigger | 2 |
-| **Wait N seconds, then...** | action | 3 |
+| **Wait N seconds, then...** | built in 2.17.0 as `### After 2 seconds` under an event, not as an action | 2 |
 | Random number / pick from list | expression function (`random` exists) | 2 |
 | Current time / date | expression functions | 3 |
 
@@ -240,8 +247,8 @@ SaveEntry(text)", then an action "Call SaveEntry with …". Matches Construct's 
   names (`text`) and can't share a name with a whole-app variable. Objects are not passed in: Copy picked does that job.
 - **Objects** are matched by name, like All screens: actions on an object the calling screen doesn't have are skipped quietly.
 - **Names** are single words (`SaveEntry`), so they become real function names in "show as code".
-- **Not planned:** asynchronous functions (App Builder has no Wait; things that take time end in a trigger, like "has
-  ended"), mapped functions, object-only custom actions.
+- **Not planned:** asynchronous functions (App Builder has no Wait action; things that take time end in a trigger, like "has
+  ended", and `After` can go under an event but not in a function), mapped functions, object-only custom actions.
 - The Map follows calls: a function that goes to a screen gives an arrow from every screen that calls it.
 
 **Families (later, Level 4).** A family groups different objects (HomeButton, SaveButton, BackButton as `MenuButtons`) so

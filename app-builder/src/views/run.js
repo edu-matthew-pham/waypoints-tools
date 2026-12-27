@@ -1,6 +1,8 @@
 // Run tab: the app at full size, with a read-only event sheet that flashes as rows run.
 import { h } from '../ui/dom.js';
 import { Runner } from '../run-engine.js';
+import { pageTester } from '../ui/web-page-settings.js';
+import { notePast } from '../ui/fit-settings.js';
 import { scopeFor, exprScopeFor } from '../core/project.js';
 import { sharedEventsFor } from '../core/shared.js';
 import { S } from '../state.js';
@@ -34,6 +36,7 @@ export function initRun(root) {
       shared.setData({ events: evs, scope, exprScope, mode: 'readonly' });
     },
   });
+  runner.afterDraw = (rt) => notePast(stageHost, rt, S.project);
   let full = false;
   const setFull = (on) => {
     full = !!on;
@@ -46,7 +49,7 @@ export function initRun(root) {
   fullBtn.addEventListener('click', () => setFull(!full));
   document.addEventListener('keydown', (e) => { if (full && e.key === 'Escape') setFull(false); });
   runner.stage.fitTo(root.querySelector('.stage-col'), () => innerHeight - (full ? 72 : 170), () => (full ? 2 : 1));
-  const start = () => { runner.start(S.project, S.screenId); runner.focus(); }; // so keys work straight away
+  const start = () => { pageTester(root.querySelector('.stage-col'), runner); runner.start(S.project, S.screenId); runner.focus(); }; // so keys work straight away
   restartBtn.addEventListener('click', start);
   forgetBtn.addEventListener('click', () => { runner.stop(); runner.forget(S.project); start(); });
   return {

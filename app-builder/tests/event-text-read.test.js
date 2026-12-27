@@ -3,6 +3,7 @@
 // back unchanged, ids aside. Then the messages a person sees, and the old ways of writing that still read.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { newBehaviour } from '../src/core/behaviours.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { eventText } from '../src/core/event-text.js';
 import { readEventText, matchLine, nameKinds, applyFixes } from '../src/core/event-text-read.js';
@@ -28,12 +29,12 @@ const lessonApps = () => readdirSync(new URL('lessons/', fixtures)).filter((f) =
 
 // An app with one of every block (the event text guide's examples), and the names they use.
 export function everyBlockApp() {
-  const objs = new Map(), vars = new Set(['Goal', 'Total', 'Choice']), lists = new Set(), tables = new Map(), fns = new Map();
-  const obj = (n) => { if (!objs.has(n)) objs.set(n, { kinds: [], vars: new Set(), sends: new Set(), listens: new Set() }); return objs.get(n); };
+  const objs = new Map(), vars = new Set(['goal', 'total', 'choice']), lists = new Set(), tables = new Map(), fns = new Map();
+  const obj = (n) => { if (!objs.has(n)) objs.set(n, { kinds: [], behaviours: new Set(), vars: new Set(), sends: new Set(), listens: new Set() }); return objs.get(n); };
   for (const kind of ['cond', 'act']) for (const [it] of EXAMPLES[kind]) {
     for (const p of (kind === 'cond' ? CONDITIONS : ACTIONS)[it.type].params) {
       const v = it[p.name];
-      if (p.type === 'object') obj(v).kinds.push(...(p.kinds || []));
+      if (p.type === 'object') { obj(v).kinds.push(...(p.kinds || [])); if (p.behaviour) obj(v).behaviours.add(p.behaviour); }
       if (p.type === 'variable') vars.add(v);
       if (p.type === 'list') lists.add(v);
       if (p.type === 'table' && !tables.has(v)) tables.set(v, new Set());
@@ -52,6 +53,7 @@ export function everyBlockApp() {
     functions: [...fns].map(([name, params]) => ({ id: `f${name}`, name, params, events: [] })),
     screens: [{ id: 's1', name: 'Home', objects: [...objs].map(([name, o], i) => ({ name, kind: o.kinds[0] || (name === 'SaveButton' ? 'button' : 'text'),
       instanceVars: [...o.vars].map((v) => ({ name: v, value: 0 })),
+      ...(o.behaviours.size ? { behaviours: [...o.behaviours].map(newBehaviour) } : {}),
       instances: [{ id: `i${i}`, x: 10, y: 10 + i * 40, w: 100, h: 30, text: '', visible: true, vars: {},
         ...(o.sends.size ? { sends: [...o.sends].join(', ') } : {}), ...(o.listens.size ? { listens: [...o.listens].join(', ') } : {}) }] })),
     events: [...EXAMPLES.cond.map(([c], i) => ({ id: `c${i}`, else: false, conds: [c], actions: [], children: [] })),
@@ -87,7 +89,7 @@ function same(p0) {
     uploads: [...p.assets.map((a) => `picture ${a.name}`), ...p.sounds.map((a) => `sound ${a.name} ${a.title ?? ''}`), ...(p.pages || []).map((a) => `page ${a.name}`)],
     allScreens: evs(p.allScreens.events),
     functions: p.functions.map((f) => ({ name: f.name, params: f.params, copyPicked: !!f.copyPicked, asSheet: !!f.asSheet && isSequence(f), events: evs(f.events) })),
-    screens: p.screens.map((s) => ({ name: s.name, events: evs(s.events), objects: s.objects.map((o) => ({ name: o.name, kind: o.kind, instanceVars: o.instanceVars,
+    screens: p.screens.map((s) => ({ name: s.name, events: evs(s.events), objects: s.objects.map((o) => ({ name: o.name, kind: o.kind, instanceVars: o.instanceVars, behaviours: o.behaviours || [],
       instances: o.instances.map(({ id, ...i }) => ({ ...structuredClone(COMPONENTS[o.kind]?.extra || {}), ...i,
         vars: { ...Object.fromEntries(o.instanceVars.map((v) => [v.name, v.value])), ...(i.vars || {}) } })) })) })),
   };
@@ -195,11 +197,29 @@ test('slips: the line, what is wrong, and did you mean', () => {
   assert.match(e.errors[0].message, /Else needs an event above it/);
 });
 
+test('quote marks in an object’s words don’t swallow or split the rest of its line', () => {
+  for (const words of ['6" ruler', '"', 'Say "a; b"', '“a; b” and "', 'back\\', '\\"; x: 9', 'it’s [half', '“']) {
+    const p = readEventText('# App A\n# Screen Home\n- Panel: container; x: 5; y: 5\n- Go: button "x"; in: Panel; colour: red\n  - copy "x"; x: 7; y: 8\n').project, [, go] = p.screens[0].objects; go.instances.forEach((i) => { i.text = words; });
+    const { errors, project } = readEventText(eventText(p)); assert.deepEqual(errors, [], words);
+    const parts = (x) => x.screens[0].objects[1].instances.map(({ id, parent, ...i }) => ({ ...i, inPanel: parent === x.screens[0].objects[0].instances[0].id }));
+    assert.deepEqual(parts(project), parts(p), words);
+  }
+  const typed = readEventText('# App A\n# Screen Home\n- Go: button "Go”; x: 5; colour: "red”\n'); assert.deepEqual(typed.errors, []); assert.deepEqual([typed.project.screens[0].objects[0].instances[0].text, typed.project.screens[0].objects[0].instances[0].x], ['Go', 5], 'a tablet’s quotes');
+});
+test('a copy of an object in a container has a size and a place, written or not', () => {
+  const { errors, project } = readEventText('# App A\n# Screen Home\n- Panel: container\n- Go: button "x"; in: Panel\n  - copy "y"\n'); assert.deepEqual(errors, []);
+  for (const i of project.screens[0].objects[1].instances) for (const k of ['x', 'y', 'w', 'h']) assert.ok(Number.isFinite(i[k]), k);
+});
+test('rows under a table line that can’t be read, and an empty in:', () => {
+  assert.deepEqual(readEventText('# App A\n- tabel Songs: title\n  | Kites |\n  | Rain |\n# Screen Home\n').errors.map((e) => e.line), [2]);
+  assert.deepEqual(readEventText('# App A\n# Screen Home\n- Go: button "x"; in:\n').errors.map((e) => e.message), ['Say which container it goes in, such as in: Panel']);
+});
+
 test('old ways of writing values: noted, with the fix; Fix these rewrites the text', () => {
   const text = APP + '\n## Results item clicked\n- Msg.text = ClickedItem\n- Msg.text = item(Journal, 0)\n## Minutes = Goal\n- show Msg\n';
   const r = readEventText(text);
   assert.deepEqual(r.errors, []);
-  assert.deepEqual(r.notes.map((n) => n.fix), ['- Msg.text = Results.clickedItem', '- Msg.text = Journal[0]', '## Minutes == Goal', '- Show Msg']);
+  assert.deepEqual(r.notes.map((n) => n.fix), ['## Results.item clicked', '- Msg.text = Results.clickedItem', '- Msg.text = Journal[0]', '## Minutes == Goal', '- Show Msg']);
   const fixed = readEventText(applyFixes(text, r.notes));
   assert.deepEqual([fixed.errors, fixed.notes], [[], []]);
 });

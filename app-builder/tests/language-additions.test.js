@@ -116,13 +116,28 @@ test('whole-event OR blocks: runtime, picking union, Event Text round-trip, and 
   const mixed = readEventText(`# App BadOr\n- variable a = 1\n- variable b = 2\n- variable c = 3\n# Screen Home\n## a == 1 and b == 2 or c == 3\n- a = 0\n`);
   assert.ok(mixed.errors.some((e) => /Don’t mix "and" and "or"/.test(e.message)));
 
-  // validateSheet bans triggers/loops/triggerOnce in OR events
+  // validateSheet bans a loop that isn't first, and triggerOnce, in OR events. A trigger can go first
   const warns = validateSheet([
     { id: 'e1', or: true, conds: [{ type: 'onStart' }, { type: 'compareVar', var: 'a', op: '=', value: '1' }], actions: [], children: [] },
-    { id: 'e2', or: true, conds: [{ type: 'repeat', count: '3' }, { type: 'compareVar', var: 'a', op: '=', value: '1' }], actions: [], children: [] },
+    { id: 'e2', or: true, conds: [{ type: 'compareVar', var: 'a', op: '=', value: '1' }, { type: 'repeat', count: '3' }], actions: [], children: [] },
   ]);
-  assert.ok(warns.some((w) => /OR event can't contain a trigger/.test(w.message)));
-  assert.ok(warns.some((w) => /OR event can't contain a loop/.test(w.message)));
+  assert.ok(!warns.some((w) => w.id === 'e1'));
+  assert.ok(warns.some((w) => /In an OR event a loop .* has to come first/.test(w.message)));
+});
+
+test('any of the conditions under a trigger: where, then or, and it reads back the same', () => {
+  const app = (head) => `# App Any\n- variable a = 1\n- variable b = 2\n# Screen Home\n## ${head}\n- a = 0\n`;
+  const read = readEventText(app('Screen starts where a == 1 or b == 5'));
+  assert.deepEqual(read.errors, []);
+  const ev = read.project.screens[0].events[0];
+  assert.deepEqual([ev.or, ev.conds.map((c) => c.type)], [true, ['onStart', 'compareVar', 'compareVar']]);
+  assert.match(eventText(read.project), /^## Screen starts where a == 1 or b == 5$/m);
+  assert.deepEqual(validateSheet([ev]), []);
+  assert.match(sheetText(read.project), /where when Variable a = 1 or when Variable b = 5/);
+  // or never joins the trigger itself
+  assert.match(readEventText(app('Screen starts or a == 1')).errors[0].message, /A trigger can’t be joined with "or"/);
+  // all of them is still and
+  assert.match(eventText(readEventText(app('Screen starts and a == 1 and b == 5')).project), /^## Screen starts and a == 1 and b == 5$/m);
 });
 
 test('mixed and/or with parentheses inside if() expressions (precedence, grouping, short-circuit)', () => {

@@ -80,6 +80,63 @@ h4 { font-size: 13px; margin: 18px 0 6px; }
 .w-text > .t { display: flex; align-items: center; font-size: 17px; white-space: pre-wrap; overflow: hidden; }
 .w-input > input { border: 1px solid #b9c0cf; border-radius: 10px; padding: 0 12px; font-family: inherit; font-size: 16px; }
 .w.hidden { display: none; }
+/* a control an event turned off (SubmitBtn.enabled = false): faded, whatever its colour or theme */
+.beh { border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.beh-say { margin: 4px 0 8px; }
+.beh-text { overflow: auto; max-height: 46vh; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; font: 13px/1.6 ui-monospace, monospace; }
+.beh-top { display: flex; justify-content: space-between; align-items: center; }
+/* dragging while the app runs (ui/stage-drag.js) */
+.w.can-drag, .w.can-drag * { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.w.can-drag.off, .w.can-drag.off * { cursor: not-allowed; }
+.w.dragging, .w.dragging * { cursor: grabbing; }
+.w.dragging { z-index: 20; filter: drop-shadow(0 8px 14px rgba(20, 30, 60, .28)); }
+.w.held { z-index: 19; outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
+.w.drop-ok { outline: 2px dashed var(--accent); outline-offset: 2px; border-radius: 10px; }
+.w.drop-over { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
+.stage:not(.design) .w[tabindex]:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
+.w.drag-glide { transition: left .18s, top .18s; }
+@media (prefers-reduced-motion: reduce) { .w.drag-glide { transition: none; } }
+/* other behaviours while the app runs (ui/stage-behaviours.js). Chosen: an outline and a tick, so it isn't only a colour */
+.w.choice { cursor: pointer; }
+.w.chosen { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
+.w.chosen::after { content: '✓'; position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font: 700 13px/20px system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff; pointer-events: none; }
+/* a Button that's one of a set to choose from: an outline, so it doesn't look like a Button that does something */
+.stage { --opt: #fff; --opt-ink: #1d2433; --opt-line: #c3cbdb; --opt-on: #e8eefd; --opt-mark: #2450c8; }
+.stage[data-theme="dark"] { --opt: #222636; --opt-ink: #f1f5f9; --opt-line: #56607f; --opt-on: #2f3365; --opt-mark: #a5b4fc; }
+.stage[data-theme="warm"] { --opt: #fffcf7; --opt-ink: #2b2118; --opt-line: #cdb596; --opt-on: #fbe7d9; --opt-mark: #a84a1c; }
+.stage[data-theme="contrast"] { --opt: #000; --opt-ink: #fff; --opt-line: #fff; --opt-on: #333000; --opt-mark: #ffeb3b; }
+.stage .w.w-button.option > button { background: var(--opt); color: var(--opt-ink); border: 2px solid var(--opt-line); box-shadow: none; }
+.stage .w.w-button.option.chosen > button { background: var(--opt-on); border-color: var(--opt-mark); }
+.w.w-button.option.chosen:not(.tinted) { outline: none; }
+.w.option.chosen::after { background: var(--opt-mark); color: var(--opt); box-shadow: none; }
+.w.option.chosen:not(.wide)::after { top: -8px; right: -8px; } /* on the corner, clear of the words */
+.w.option.chosen.wide::after { top: 50%; right: 14px; margin-top: -10px; }
+.snap-lines { position: absolute; z-index: 15; pointer-events: none; border: solid rgba(53, 99, 233, .55); border-width: 0 1px 1px 0; background-image: linear-gradient(to right, rgba(53, 99, 233, .55) 1px, transparent 1px), linear-gradient(to bottom, rgba(53, 99, 233, .55) 1px, transparent 1px); }
+.snap-lines[hidden] { display: none; }
+.screen-arrows { position: sticky; bottom: 0; height: 0; z-index: 30; }
+.screen-arrows[hidden] { display: none; }
+@media (pointer: coarse) { .screen-arrows:not([hidden]) ~ .kb-hint { display: none; } }
+.screen-arrows { --size: 52px; --edge: 14px; filter: drop-shadow(0 2px 5px rgba(20, 30, 60, .3)); }
+.screen-arrows button { cursor: pointer; position: absolute; bottom: var(--edge); left: var(--edge); width: var(--size); height: var(--size); padding: 0; border: 0; border-radius: 0; background: #2b3448; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.screen-arrows button::before { content: ''; position: absolute; inset: 18px 17px; background: #fff; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.screen-arrows button.on { background: var(--accent); }
+.screen-arrows .arrow-left { border-radius: 14px 0 0 14px; }
+.screen-arrows .arrow-left::before { transform: rotate(-90deg); }
+.screen-arrows .arrow-right { left: calc(var(--edge) + var(--size)); border-radius: 0 14px 14px 0; }
+.screen-arrows .arrow-right::before { transform: rotate(90deg); }
+.screen-arrows .arrow-up { bottom: calc(var(--edge) + var(--size)); border-radius: 14px 14px 0 0; }
+.screen-arrows .arrow-down { border-radius: 0 0 14px 14px; }
+.screen-arrows .arrow-down::before { transform: rotate(180deg); }
+/* every way: a cross, as on a game controller */
+.screen-arrows.cross::before { content: ''; position: absolute; left: calc(var(--edge) + var(--size)); bottom: calc(var(--edge) + var(--size)); width: var(--size); height: var(--size); background: #2b3448; }
+.screen-arrows.cross .arrow-left { bottom: calc(var(--edge) + var(--size)); }
+.screen-arrows.cross .arrow-right { left: calc(var(--edge) + 2 * var(--size)); bottom: calc(var(--edge) + var(--size)); }
+.screen-arrows.cross .arrow-up { left: calc(var(--edge) + var(--size)); bottom: calc(var(--edge) + 2 * var(--size)); }
+.screen-arrows.cross .arrow-down { left: calc(var(--edge) + var(--size)); }
+.w.off { opacity: .5; cursor: not-allowed; }
+.w.off button, .w.off input, .w.off select { opacity: 1; cursor: not-allowed; }
+.w.off label { cursor: not-allowed; }
+.w-button.off > button, .w-button.off > button:hover, .w-button.off > button:active { filter: none; transform: none; box-shadow: none; }
 .design .w { cursor: move; user-select: none; }
 .design .w > * { pointer-events: none; }
 .design .w.hidden { display: block; opacity: .35; }
@@ -112,7 +169,6 @@ h4 { font-size: 13px; margin: 18px 0 6px; }
 .es-empty { color: var(--muted); }
 .ev { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin: 8px 0; transition: background .45s, border-color .45s; }
 .ev.ran { background: var(--ok); border-color: #6cc48a; transition: none; }
-.ev.else { border-left: 4px solid var(--else); }
 .ev.bad { border-color: var(--bad); }
 .ev-main { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(280px, 1.3fr) auto; gap: 14px; padding: 10px 12px; align-items: start; }
 .ro .ev-main { grid-template-columns: minmax(180px, 1fr) minmax(200px, 1.3fr); }
@@ -126,7 +182,11 @@ h4 { font-size: 13px; margin: 18px 0 6px; }
 .item:hover .x { opacity: 1; }
 .x:hover { background: var(--bad-soft); color: var(--bad); }
 .badge { background: var(--else-soft); color: var(--else); font-weight: 700; font-size: 12px; padding: 2px 9px; border-radius: 99px; }
-.es-or { align-self: flex-start; background: #fef3c7; color: #92400e; font-weight: 700; font-size: 11px; text-transform: uppercase; padding: 1px 7px; border-radius: 99px; margin: 2px 0; }
+/* not, in front of a condition: a button when quick editing, words otherwise */
+.es-not { border: 1px dashed var(--line); background: transparent; color: var(--muted); font: inherit; font-weight: 700; font-size: 12px; line-height: 1.3; padding: 1px 7px; border-radius: 99px; cursor: pointer; }
+.es-not.on, .es-not[aria-pressed="true"] { border: 1px solid #be185d; background: #fce7f3; color: #9d174d; }
+span.es-not { cursor: inherit; }
+.es-not-tick { display: flex; gap: 8px; align-items: center; margin: 10px 0 0; font-size: 14px; cursor: pointer; }
 .mini { border: 1px dashed #b7bfd0; background: none; border-radius: 7px; padding: 3px 10px; font-size: 12px; color: var(--muted); }
 .mini:hover { border-color: var(--accent); color: var(--accent); }
 .ctl.expr { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: #fafbfd; max-width: 100%; }
@@ -431,10 +491,11 @@ select.ctl { padding-right: 6px; }
 .find-btn { font-size: 13px; padding: 4px 10px; }
 /* expression browser */
 .xb { display: flex; flex-direction: column; gap: 4px; }
-.xb-item { font: inherit; display: grid; grid-template-columns: minmax(120px, auto) 1fr; gap: 2px 12px; text-align: left; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
+.xb-item { font: inherit; display: grid; grid-template-columns: fit-content(42%) 1fr; gap: 2px 12px; text-align: left; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
 .xb-item:hover { border-color: var(--accent); background: var(--accent-soft); }
-.xb-item code { font-family: ui-monospace, Menlo, Consolas, monospace; color: #1d3a8a; font-size: 13px; }
+.xb-item code { min-width: 120px; font-family: ui-monospace, Menlo, Consolas, monospace; color: #1d3a8a; font-size: 13px; }
 .xb-desc { font-size: 13px; }
+.xb-steps { align-self: flex-end; margin: 0 0 6px; }
 .xb-item small { grid-column: 2; color: var(--muted); font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; }
 
 .es-preview { margin: 0; font-size: 13px; padding: 6px 10px; background: #f2f8f4; border-radius: 7px; }
@@ -845,11 +906,9 @@ button.item.guided.cond { background: var(--trig-soft); border-left: 3px solid v
 button.item.guided.act { background: var(--do-soft); border-left: 3px solid var(--do-line); }
 button.item.guided.cond:hover { border-color: var(--trig-line); }
 button.item.guided.act:hover { border-color: var(--do-line); }
-button.item.guided.act::before { content: '\2192'; color: var(--do-line); font-weight: 700; margin-right: 2px; }
 button.item.guided .val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
 .item.cond.trig:not(.guided) { background: var(--trig-soft); border-left: 3px solid var(--trig-line); border-radius: 6px; margin-left: 0; }
 .bolt { color: var(--trig); }
-.ev.else { box-shadow: inset 3px 0 var(--else); }
 .ev-children { margin: 0 10px 8px 22px; border-left: 2px solid #e4e8f0; }
 .ev-children .ev { border-bottom: 1px dashed var(--line); }
 .mini { border-style: dashed; border-color: #c3cad8; color: var(--accent); font-weight: 600; border-radius: 99px; }
@@ -888,6 +947,69 @@ button.item.guided .val { font-family: ui-monospace, SFMono-Regular, Menlo, Cons
 .es:not(.guided) .item.act { background: var(--do-soft); border-left: 3px solid var(--do-line); border-radius: 6px; padding: 3px 8px; }
 .es:not(.guided) .item.cond { background: #f4f6fa; border-left: 3px solid #c3cad8; border-radius: 6px; padding: 3px 8px; }
 .es:not(.guided) .item.cond.trig { background: var(--trig-soft); border-left-color: var(--trig-line); }
+/* one condition or action: the name of what it's about in a darker cell, then what happens to it (core/block-cells.js),
+   the same look as Site Builder's events. The name's cell gets wider for a long name, up to half. One above the other
+   when the column is narrow */
+.ev-conds, .ev-acts { container-type: inline-size; min-width: 0; }
+.es .item.item.cells { display: grid; grid-template-columns: minmax(40%, auto) minmax(50%, 1fr); gap: 0; align-items: stretch; width: 100%; padding: 0; overflow: hidden; }
+.es .item.item.cells.cond { grid-template-columns: minmax(50%, auto) minmax(34%, 1fr); }
+.it-on, .it-do { min-width: 0; padding: 6px 9px; overflow-wrap: anywhere; }
+.it-on { font-weight: 700; background: #cfe0fb; }
+.cond > .it-on { background: #e3e8f1; }
+.cond.trig > .it-on, .guided.cond > .it-on { background: #ffe3ab; }
+.es .item .it-on .val { font: inherit; }
+.it-on:has(.it-ic) { display: flex; align-items: flex-start; gap: 6px; }
+.it-name { min-width: 0; }
+.it-ic { flex: none; display: flex; color: var(--accent); }
+.it-ic svg { width: 22px; height: 22px; stroke-width: 3.2; }
+.cond > .it-on .it-ic { color: #8a5200; }
+.it-do .field-name { overflow-wrap: normal; }
+/* quick edit: boxes in both cells, and × in a third */
+.es:not(.guided, .ro) .item.item.cells { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; align-items: center; }
+.es:not(.guided, .ro) .item.item.cells.cond { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.es:not(.guided, .ro) :is(.it-on, .it-do) { display: flex; flex-wrap: wrap; align-items: center; align-self: stretch; gap: 4px 6px; }
+.it-on .pickwrap { display: flex; max-width: 100%; }
+.it-on select { min-width: 0; max-width: 100%; }
+@container (max-width: 200px) { .es .item.item.cells, .es .item.item.cells.cond { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 330px) {
+  .es:not(.guided, .ro) .item.item.cells, .es:not(.guided, .ro) .item.item.cells.cond { grid-template-columns: minmax(0, 1fr) auto; }
+  .es:not(.guided, .ro) .it-on { grid-column: 1 / -1; }
+}
+.pm-item small { display: block; font-size: 12px; font-weight: 400; max-width: 240px; white-space: normal; }
+/* ALL of these / ANY of these above an event's conditions, and the word and / or to the left of each one */
+.es-all { max-width: 100%; display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.es-all .ctl { font: inherit; font-weight: 700; color: var(--ink, #1d2939); border: 1px solid #98a2b3; border-radius: 7px; padding: 3px 6px; cursor: pointer; }
+.es-word { height: 0; margin-bottom: -6px; width: 38px; padding-right: 6px; text-align: right; font-size: 13px; font-weight: 600; color: #667085; line-height: 32px; pointer-events: none; }
+.es .item.item.cond.joined { width: calc(100% - 38px); margin-left: 38px; }
+/* If, Else if, Else: labels on a line that joins the events of one decision (core/else-chain.js), level with their conditions */
+.es .ev.chain { padding-left: 74px; border-bottom-color: transparent; }
+.es > .ev.chain { padding-left: 108px; }
+.es .ev.chain.last, .es .ev.chain.loose { border-bottom-color: var(--line); }
+.chain-line { position: absolute; left: 9px; top: 0; bottom: 0; width: 14px; border-left: 3px solid #a78bfa; pointer-events: none; }
+.es > .ev > .chain-line { left: 43px; }
+.ev.chain > .chain-line::after { content: ''; position: absolute; left: 0; top: 23px; width: 100%; border-top: 3px solid #a78bfa; }
+.ev.chain.first > .chain-line { top: 23px; } .ev.chain.first > .chain-line::after { top: 0; }
+.ev.chain.last > .chain-line { bottom: auto; height: 26px; }
+.chain-label { position: absolute; left: 22px; top: 13px; width: 54px; text-align: center; background: var(--else-soft); color: #5b21b6; font-weight: 700; font-size: 13px; line-height: 23px; border-radius: 6px; }
+.es > .ev > .chain-label { left: 56px; }
+.es-comment.chain { position: relative; margin-left: 24px; } .es-comment.chain > .chain-line { left: -18px; top: -6px; bottom: -6px; }
+.es > .es-comment.chain { margin-left: 58px; }
+@container (max-width: 170px) { /* a phone: no room beside, so the word goes above */
+  .es-word { height: auto; width: auto; margin: -3px 0; line-height: 16px; }
+  .es .item.item.cond.joined { width: 100%; margin-left: 0; }
+  .es-all { flex-wrap: wrap; max-width: 100%; } .es-all .ctl { max-width: 100%; padding: 3px 0; }
+}
+@media (min-width: 901px) { /* the labels already leave room */
+  .ev.chain > .ev-main > .ev-conds > .es-word { margin-left: -38px; }
+  .es .ev.chain > .ev-main > .ev-conds > .item.item.cond.joined { width: 100%; margin-left: 0; }
+}
+@media (max-width: 900px) { /* no room beside the condition: the label goes above it */
+  .es .ev.chain { padding-left: 13px; padding-top: 26px; } .es > .ev.chain { padding-left: 47px; }
+  .chain-line { left: 4px; } .es > .ev > .chain-line { left: 38px; }
+  .chain-label { left: 16px; top: 5px; } .es > .ev > .chain-label { left: 50px; }
+  .ev.chain > .chain-line::after { top: 15px; } .ev.chain.first > .chain-line { top: 15px; } .ev.chain.last > .chain-line { height: 18px; }
+  .es-comment.chain { margin-left: 13px; } .es > .es-comment.chain { margin-left: 47px; } .es-comment.chain > .chain-line { left: -12px; }
+}
 /* + Add event: the sheet's last row */
 .es-addev { margin-top: 0; }
 .es > .es-addev { display: block; width: 100%; border: 0; border-radius: 0; text-align: left; padding: 10px 12px 10px 46px; background: #fff; color: var(--accent); font-weight: 600; }
@@ -1052,7 +1174,8 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 @media (max-width: 700px) { .top .ab-saved[data-kind="ok"] { display: none; } }
 /* why didn't it run? (runtime.js onCondFalse, onUnheard): a condition that was false just now, and a short note */
 .es .item.cond.false { outline: 2px solid var(--bad); outline-offset: 1px; background: var(--bad-soft); transition: none; }
-.es .item.cond.false::after { content: " \2717 false"; color: var(--bad); font-weight: 700; font-size: 12px; margin-left: 4px; }
+.es .item.cond.false > .it-on, .es .item.cond.false > .it-do { background: transparent; }
+.es .item.cond.false > .it-do::after { content: " \2717 false"; color: var(--bad); font-weight: 700; font-size: 12px; margin-left: 4px; }
 .ab-runnote { background: #fff7e0; color: #6b4a00; border: 1px solid #f1d58a; border-radius: 8px; padding: 6px 10px; margin: 10px 0 4px; font-size: 13px; }
 
 /* narrow windows: the top bar keeps to one line and what doesn't fit goes into ⋯ More (ui/top-overflow.js) */
@@ -1338,6 +1461,22 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .ab-dlg-input { width: 100%; }
 .ab-dlg-btns { display: flex; justify-content: flex-end; gap: 8px; }
 
+/* A fitted app (core: shared/app-size.js): no gaps or frame round it, and the lines under it shrink with it */
+.play-stage.play-fit { box-sizing: border-box; padding: 0; overflow: hidden; }
+.play-fit .stage, .play-fit .stage.kb-focus { border: 0; border-radius: 0; box-shadow: none; }
+.play-fit .stage:focus-visible { outline: 2px solid #8fb1ff; outline-offset: -2px; }
+.play-fit .app-credits, .play-fit .kb-hint { height: calc(26px * var(--scale, 1)); margin: 0; overflow: hidden; font-size: max(7px, calc(13px * var(--scale, 1))); line-height: calc(26px * var(--scale, 1)); white-space: nowrap; color: #7f8aa0; text-align: center; }
+.play-fit .app-credits[hidden], .play-fit .kb-hint[hidden], .play-fit .stage.kb-focus ~ .kb-hint { display: none; }
+.play-fit .stage-host { flex: none; height: auto !important; }
+/* A short frame, such as a fitted app on a phone: a message or a question scrolls, with its buttons reachable */
+.play-fit .ab-dlg-wrap { overflow: auto; place-items: safe center; padding: 8px; }
+@media (max-height: 260px) {
+  .play-fit .ab-dlg { padding: 8px 10px; gap: 6px; border-radius: 10px; }
+  .play-fit .ab-dlg-msg { font-size: 13px; line-height: 1.3; }
+  .play-fit .ab-dlg-input { min-height: 0; padding-top: 3px; padding-bottom: 3px; }
+  .play-fit .ab-dlg-btns .btn { padding-top: 3px; padding-bottom: 3px; }
+}
+
 /* Create with text / AI & unified Share / Export dialogs (§17) */
 .dlg-tabs { display: flex; gap: 6px; margin: 0 0 12px; border-bottom: 1px solid var(--line); padding-bottom: 8px; flex-wrap: wrap; }
 .dlg-tab { border: 1px solid var(--line); background: #fff; color: var(--muted); border-radius: 99px; padding: 5px 14px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
@@ -1434,3 +1573,25 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .online-bar button { flex: none; min-height: 28px; padding: 2px 10px; border: 1px solid currentColor; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .online-bar button[aria-disabled="true"] { opacity: .55; cursor: default; }
 .online-bar button[hidden] { display: none; }
+.wp-box { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.wp-box .small { margin: 4px 0 8px; font-size: 12.5px; line-height: 1.4; }
+.wp-tick { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.wp-names { margin-top: 8px; }
+.wp-names > strong { font-size: 14px; }
+.wp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+.wp-row .ctl { min-width: 0; width: 100%; box-sizing: border-box; }
+.wp-head { font-size: 12.5px; color: var(--muted, #5d6579); }
+.wp-param, .wp-tag { font-family: ui-monospace, Menlo, Consolas, monospace; }
+.wp-tag { padding: 1px 6px; border-radius: 5px; background: #eef1f6; }
+.wp-tester { margin-top: 40px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel, #fff); }
+.wp-try { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.wp-log { margin: 8px 0 0; font-weight: 600; }
+
+/* Fit to what's in it: the setting, the line on Design and Run's note */
+.fit-box { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.fit-box .small { margin: 4px 0 8px; font-size: 12.5px; line-height: 1.4; }
+.fit-tick { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.fit-line { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; pointer-events: none; border-top: 2px dashed #b45309; background: repeating-linear-gradient(135deg, rgba(120,130,150,.22) 0 8px, rgba(120,130,150,.1) 8px 16px); border-radius: 0 0 10px 10px; }
+.fit-line[hidden] { display: none; }
+.fit-line span { position: absolute; top: 6px; right: 10px; padding: 2px 8px; border-radius: 6px; background: #1c2333; color: #fff; font-size: 12.5px; }
+.fit-past { margin: 8px 0 0; padding: 7px 10px; border-radius: 8px; background: #fff7e6; color: #6b4300; border: 1px solid #f0c36d; font-size: 13px; }

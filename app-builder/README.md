@@ -74,7 +74,7 @@ On locked lesson links and below Level 4, Share is the plain link dialog, with t
 **For AI tools that can run code** (Claude Code, Codex, a chat with a code sandbox): `checker.mjs` (built beside
 `index.html`, Node 20+, no install) checks event text and runs it headless:
 
-    node checker.mjs app.md --click AddBtn --type Name=Sam --advance 1000 --json
+    node checker.mjs app.md --click AddButton --type Name=Sam --advance 1000 --json
 
 It also looks at the layout and uses the app by itself, as the AI window's **Read it** does (`src/core/layout.js`, `src/core/try-app.js`):
 what it finds is in `problems`, and makes it a FAIL. The options add steps of your own.
@@ -134,7 +134,7 @@ From the lesson it takes each build step (a `## Step` whose step block has `try:
 - **Try it ticks** from the clip's `expect:` lines on the running app (preview or Run tab): once the step is built, the
   ring points at what to click in the app, and the tick comes when the app shows the clip's value or the object changes
   from how it was designed (students type their own numbers, not the clip's);
-- **watching variables:** then, if the step's text names a variable in bold or italics (*Minutes*), the ring points at
+- **watching variables:** then, if the step's text names a variable in bold or italics (*minutes*), the ring points at
   its live value on the left (or at the Events tab, since values show only while the app runs);
 - **Try the finished app:** an App Builder step before the build starts, with its own starter, becomes step 1 with an
   "Open the finished app" button: it runs in a player over the editor, so the student's own app is never swapped.
@@ -199,6 +199,7 @@ their course's own section. The dialog opens on the section you're in, else the 
     src/core/runtime.js     Runtime: event-core's interpreter with App Builder's catalog, plus what its objects do
                             (user changes, lists and grids, media, drawing, dialogs, exports, MIDI, the model)
     src/ui/stage.js         draws items as DOM; design mode adds select/drag/resize; pick mode
+    src/core/block-cells.js how each block shows on the event sheet: the name's cell, then the words
     src/ui/event-sheet.js   <event-sheet> custom element: edit | readonly, flash(id), pickobject event
     src/state.js            shared state + the few callbacks views use to talk to the shell
     src/history.js          undo/redo as JSON snapshots
@@ -249,7 +250,7 @@ of its own inside an `<iframe>`. The web app export (`player-shell.html`) uses t
 The **Map** tab shows every screen as a small picture, with an arrow for each **Go to screen** action, labelled with the
 conditions it sits under. Arrows can't be drawn by hand: they come only from events, so the map always matches the app.
 When several events go between the same two screens, one arrow sums them up by what starts each event, for example
-"6 ways: 4 clicks, 1 timer, 1 check" (kinds: clicks, keys, timers, on start, changes, media ends, and checks for events with
+"6 ways: 4 clicks, 1 timer, 1 condition" (kinds: clicks, keys, timers, on start, changes, media ends, and conditions for events with
 no trigger, tested every tick; a sub-event counts as its parent's trigger). The screen's card lists every event in full.
 Screens are laid out by how many steps they are from the first screen (where the app starts); screens nothing leads to sit
 in a last column. It notes screens that can't be reached, screens with no way out, and links to a deleted screen, as things
@@ -267,17 +268,58 @@ Open it directly with `?tab=map`. Labels: `tab:map`, `map-add-screen`, `map-card
 
 See [`ROADMAP.md`](ROADMAP.md) for planned components, input events (keyboard, pointer), timers, lists and layout.
 
-Expressions: `&` joins text, `+ - * /` for numbers, `Name.property`, helpers like `round()` and `random()`, and
+Expressions: `&` joins text, `+ - * /` for numbers, `Name.property`, helpers like `round()`, `max()` and `random()`, and
 `if(test, value if true, value if false)` with `= ≠ < ≤ > ≥`. At Level 3+ a **Choose between two values** button in the
 guided dialog writes the `if()` from fill-in blanks.
 
-## Event text ("events v2", 13 Dec 2026; read back from 2.4.0)
+## Behaviours (2.20.0, 27 Dec 2026)
+A behaviour is a ready-made ability you attach to an object, as in Construct 3. Every copy has it. They're in Properties, from Level 3.
+
+**Draggable** goes on a Box, Image, Text, Button or Container.
+
+| Setting | What it does |
+|---|---|
+| **Drop on** (`dropOn`) | An object, a group, or anywhere |
+| **If it misses** (`missed`) | `"back"`: it goes back. `"stay"`: it stays where it's dropped |
+| **Line up neatly** (`lineUp`) | Fills free places in turn, so things don't pile up |
+
+- **The behaviour moves things. Your events say what a drop means:** `## Card dropped on Bin`, then `### Card.group == Bin.group`. Only the two that met are picked.
+- **What it lands on.** A Container or Tabs takes it inside, and a row or column lines it up. On anything else it sits on top. Nothing goes inside itself, and the middle of the thing decides where it lands.
+- **Switch it off and on** for one copy: `Card.Draggable.enabled = false`. The behaviour and its settings stay attached. Each behaviour's values are under its own name, as in Construct, so two can't clash.
+- **Without dragging:** tap it, then tap where it goes. Or press Tab to reach it, Enter to pick it up, Tab to choose a place, Enter to drop and Escape to put it back. Arrow keys move it when it can go anywhere. A screen reader hears each step.
+- **Without the behaviour,** `Card dragged` runs while it's held, so `- Card.x = Pointer.x` moves it yourself. That way has no tapping or keyboard.
+
+### The shortcuts (2.21.0)
+Events can already do these, so they save writing them. **Show the events** opens each one up.
+
+| Behaviour | Goes on | Settings | Its values and blocks |
+|---|---|---|---|
+| **Counts down** (`CountsDown`) | Text, Box, Button | `from` (seconds), `autoStart`, `show` (the number, as its text) | `Timer.CountsDown.secondsRemaining`, to read or set, and `## Timer.CountsDown finished` |
+| **One chosen** (`OneChosen`) | Button, Box, Text, Image | `among` (its own copies, or a group), `firstChosen` | `Answer.OneChosen.chosen`, to check or set |
+| **Moves with keys** (`MovesWithKeys`) | Box, Image, Text, Button, Container | `keys`, `directions`, `speed` (pixels a second), `showArrows` | |
+| **Stays inside** (`StaysInside`) | Box, Image, Text, Button, Container | `within` (the screen, or an object) | |
+| **Snaps to grid** (`SnapsToGrid`, 2.22.0) | Box, Image, Text, Button, Container | `within` (the screen, or an object), `width` and `height` (of each square) | `Task.SnapsToGrid.column` and `.row`, to read |
+
+- **Each has `enabled`,** as Draggable does. For Counts down, `false` stops the time and `true` lets it go on.
+- **Counts down finishes once,** whether the time runs out or an event takes the last of it. Set its seconds to count again.
+- **One chosen** marks the choice with an outline and a tick, not only a colour. A Button with it is drawn as a choice, white with an outline, so it doesn't look like a button that does something. It's chosen before its `clicked` event runs. `### Answer.OneChosen.chosen == true` picks the chosen one, so `Answer.text` is its words.
+- **Moves with keys** shows arrows to press, over the bottom left of the app, on a computer as well as a phone. The keys and the arrows work together, and a key lights up its arrow. They're laid out as on a game controller, and a thumb can slide from one to the next. They press the real keys, so your own key events hear them too.
+- **Stays inside** works however the object moves: keys, dragging or events. A row or column places its own things, so neither of these moves them.
+- **Snaps to grid** decides where something lands, and Draggable or Moves with keys does the moving. A drop goes to the nearest square, and a key press moves one square, then keeps going while it's held. Columns and rows count from 0, and are -1 off the grid, so `Days[Task.SnapsToGrid.row]` can name the place. Something dropped off the grid stays where it was dropped. More than one thing can be on a square. In Design, selecting the object draws the squares.
+- **Show the events** shows events that do the same job, to read or copy. The behaviour stays. Draggable has no such button, as tapping and the keyboard can't be done with events.
+
+**In the code:** `src/core/behaviour-events.js` writes each shortcut's events, and `src/ui/stage-behaviours.js` draws the mark and the arrows. `src/core/behaviours.js` describes each one, once. Properties, event text, the AI's instructions and the levels all read that. `src/core/runtime.js` (dragging) says what a drag does, with no screen needed. `src/ui/stage-drag.js` is the pointer, taps and keys. To add a behaviour, start in `behaviours.js`; `tests/behaviours.test.js` checks that it's complete.
+
+## Event text ("events v3", 26 Dec 2026; read back from 2.4.0)
+
+**The rules for a line are in [`event-core/LANGUAGE.md`](../event-core/LANGUAGE.md)**, the standard this and Site Builder follow. Read it before you add or
+change a line: new wording goes there first.
 
 A whole app as Markdown: for reading, copying into an AI chat, lessons and GitHub diffs, and for writing an app as
 text (read back from 2.4.0: Reading event text, below). It is the middle of three views of one app, each a step closer to code: **Blocks**
 (full English: "Set variable Dark to true"), **event text** (short and code-shaped: `Dark = true`) and, later, a
 read-only **Show as JavaScript**. `core/event-text.js`; tests `tests/event-text.test.js` (every block's short form, and
-the v1 app's text frozen in `tests/fixtures/v1-project.events.md`). ROADMAP § 14 has the plan; the agreed syntax (all 71
+the v1 app's text frozen in `tests/fixtures/v1-project.events.md`, with the older v2 text beside it to show it still reads). ROADMAP § 14 has the plan; the agreed syntax (all 71
 forms) is the Project doc `claude/event-text-concise-syntax.md`. The wording is a promise once lessons use it, so change
 it only with Matthew.
 
@@ -289,6 +331,7 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 ```
 # App Practice tracker
 
+- event text: 3
 - level: 2
 - variable minutes = 0
 
@@ -297,21 +340,21 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 # Screen Home
 
 - Total: text "Total: 0 min"; x: 24; y: 112; width: 342; height: 32
-- AddBtn: button "+10 minutes"; x: 24; y: 216; width: 342; height: 48
+- AddButton: button "+10 minutes"; x: 24; y: 216; width: 342; height: 48
 - Star: image; x: 24; y: 280; width: 64; height: 64; picture: Pictures.star
 
-## AddBtn clicked
+## AddButton clicked
 - minutes += 10
 ### minutes >= goal
-- Msg.text = "Goal reached!"
+- Message.text = "Goal reached!"
 - Show Star
 ### Else
-- Msg.text = "{goal - minutes} minutes to go"
+- Message.text = "{goal - minutes} minutes to go"
 ```
 
 - **Sections** (`#`): `App <name>`, then `All screens` (if it has events), each `Function Name(params)`, each `Screen Name`.
   `---` is printed between sections; reading doesn't need it (the next `#` ends a section).
-- **App lines** (`- `): settings that aren't the default (`size: phone` / `size: wide`, `level: 2`, `camera: on`, `mic: on`,
+- **App lines** (`- `): `event text: 3` first (the version of the rules; text with none is read by the same reader, with notes for old lines), then settings that aren't the default (`size: phone` / `size: wide`, `level: 2`, `camera: on`, `mic: on`,
   `YouTube: on`, `any embed: on`), uploads by name (`uploaded picture dog`; the file stays in the app's zip), then
   `variable`, `list` and `table` lines (`(remembered)` at the end if kept between visits). A table's rows follow as an
   indented Markdown table.
@@ -320,7 +363,7 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
   Matthew: one rule for every property, so none can clash and they can come in any order when read; printed in one
   standard order). The place is `x`, `y`, `width`, `height`, named as in the Properties panel and Construct, so each
   can be set on its own. Only other properties that differ from a new object's are written (`hidden: yes`,
-  `colour: "#2f6fdd"`, `picture: Pictures.star`, `sound: Sounds.win`, `shows: Journal`, `look: tick`, a copy's own
+  `colour: "#2f6fdd"`, `picture: Pictures.star`, `sound: Sounds.win`, `shows: journal`, `look: tick`, a copy's own
   `variable done: 1`, …; anything else as `key: JSON value`). Values: numbers as they are, `yes`/`no`, names as words,
   pictures and sounds from their collections (as in lines), other text in quotes. An Image with no picture says
   `picture: none` (from 2.4.1), since leaving it out means the default star. Object variables
@@ -339,8 +382,8 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
   (`itemText`), keep the English. Values (formulas) are written as typed, `"text with {values}"` included.
 - **What lines take from code** (transfers to JavaScript, Python and Construct): `=`, `+=`, `-=` to change a value;
   `==`, `!=`, `<`, `>`, `<=`, `>=` to compare (the blocks' `=`, `≠`, `≤`, `≥` are printed this way);
-  `Object.property` (`Msg.text`, `Card.width`, `Chore.done`, `Screen.background`); `[n]` for positions, from 0
-  (`Journal[2]`, `Songs[2].title`); lowercase `true` / `false`; `Name(arg = value)` to call a function, `Return value`.
+  `Object.property` (`Message.text`, `Card.width`, `Chore.done`, `Screen.background`); `[n]` for positions, from 0
+  (`journal[2]`, `songs[2].title`); lowercase `true` / `false`; `Name(arg = value)` to call a function, `Return value`.
   Everything else is short words. Triggers have no comparison (`SaveButton clicked`, `Cheer finished`,
   `Key Space pressed`); checks always have one (`BedJob.on == true`, `Cheer.playing == true`).
 - **Names of things**: keys by their own name, as JavaScript's `event.key` (`Space`, `ArrowUp`, `A`; any key is `Any`);
@@ -349,31 +392,35 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 
 | Blocks / English | Event text |
 |---|---|
-| On start of screen / SaveButton is clicked / Name text changes | `Screen starts` / `SaveButton clicked` / `Name.text changes` |
-| Pad is pressed, released, drawn on / BedJob is switched / Volume is moved | `Pad pressed`, `released`, `drawn on` / `BedJob switched` / `Volume moved` |
-| Enter is pressed in Name / A photo is taken with Cam / Mic finishes a recording | `Enter in Name` / `Cam photo taken` / `Mic recording finished` |
-| Sim sends period / Cheer finishes playing / An item in Results is clicked | `Sim sends period` / `Cheer finished` / `Results item clicked` |
+| On start of screen / SaveButton is clicked / Name text changes | `Screen starts` / `SaveButton clicked` / `Name.text changed` |
+| Pad is pressed, released, drawn on / BedJob is switched / Volume is moved | `Pad pressed`, `released`, `drawn` / `BedJob switched` / `Volume moved` |
+| Enter is pressed in Name / A photo is taken with Camera / Mic finishes a recording | `Name submitted` / `Camera.photo taken` / `Mic.recording finished` |
+| Sim sends period / Cheer finishes playing / An item in Results is clicked | `Sim sends param period` / `Cheer finished` / `Results.item clicked` |
 | Key Space is pressed, released, held down | `Key Space pressed`, `released`, `held` |
-| Every 2 seconds / After 2 seconds / Every tick / Trigger once while true | `Every 2 seconds` / `After 2 seconds` / `Every tick` / `Once while true` |
-| For each row in table Songs / item in list Journal / Repeat 3 times | `For each row in Songs` / `For each item in Journal` / `Repeat 3 times` |
-| List Journal contains "x" / Compare 5 > Total | `Journal contains "x"` / `5 > Total` |
-| Variable Minutes ≥ Goal / Msg text = "" / Chore: done = 1 | `Minutes >= Goal` / `Msg.text == ""` / `Chore.done == 1` |
+| Every 2 seconds / After 2 seconds (`### After 2 seconds` in a sub-event counts from the event above) / Every tick / Trigger once while true | `Every 2 seconds` / `After 2 seconds` / `Every tick` / `Once while score >= 10` (the condition goes in front of the checks it changes) |
+| For each row in table songs / item in list journal / Repeat 3 times | `For each row in songs` / `For each item in journal` / `Repeat 3 times` |
+| List journal contains "x" / Compare 5 > total | `journal contains "x"` / `5 > total` |
+| Variable minutes ≥ goal / Message text = "" / Chore: done = 1 | `minutes >= goal` / `Message.text == ""` / `Chore.done == 1` |
 | BedJob is on / Cheer is playing | `BedJob.on == true` / `Cheer.playing == true` |
-| Set variable Dark to true / Add 10 to, Subtract 1 from variable Minutes | `Dark = true` / `Minutes += 10`, `Minutes -= 1` |
-| Set Msg text / Chore done / Card width, height, x, y position / Card colour / Volume value | `Msg.text = "Hi"` / `Chore.done = 1` (`+= 1`) / `Card.width = 50` / `Card.colour = "red"` / `Volume.value = 50` |
+| Set variable dark to true / Add 10 to, Subtract 1 from variable minutes | `dark = true` / `minutes += 10`, `minutes -= 1` |
+| Set Message text / Chore done / Card width, height, x, y position / Card colour / Volume value | `Message.text = "Hi"` / `Chore.done = 1` (`+= 1`) / `Card.width = 50` / `Card.colour = "red"` / `Volume.value = 50` |
+| A check turned round (its **not** tick) | `not Used contains Word`, `not Score == 0` (one check each; no brackets) |
+| Enable / Disable SubmitButton | `SubmitButton.enabled = true`, `false` |
+| Reset variables / Shuffle list or table Questions | `Reset variables` / `Shuffle Questions` |
+| Sort list scores | `Sort scores` (`: order = "down"`) |
 | Set screen background / Turn BedJob on, off | `Screen.background = "white"` / `BedJob.on = true`, `false` |
-| Set Pic picture to heart / to the one in Pad.picture | `Pic.picture = Pictures.heart` / `Pic.picture = Pad.picture` |
+| Set CardPicture picture to heart / to the one in Pad.picture | `CardPicture.picture = Pictures.heart` / `CardPicture.picture = Pad.picture` |
 | Set Cheer sound to win / to the one named Choice / Set Clip video | `Cheer.sound = Sounds.win` / `Cheer.sound = Sounds[Choice]` / `Clip.link = "https://…"` |
-| Set Pad pen colour, pen size, background | `Pad.penColour = "red"`, `Pad.penSize = 6`, `Pad.background = Cam.picture` |
-| Show / Hide Pic, Play / Stop Cheer, Clear / Undo the last line on Pad, Take a photo with Cam | `Show Pic`, `Hide Pic`, `Play Cheer`, `Stop Cheer`, `Clear Pad`, `Undo Pad`, `Take photo with Cam` |
-| Send period = 2 to Sim / Open link … in a new tab / Go to screen Home | `Send period = 2 to Sim` / `Open "https://…"` / `Go to Home` |
-| Add "x" to the end of list Journal / Remove item 2, Remove "x" / Set item 2 / Clear list | `Add "x" to Journal` / `Remove Journal[2]`, `Remove "x" from Journal` / `Journal[2] = "x"` / `Clear Journal` |
-| Add a row to table Songs: … / Set title of row 2 / Remove row 2 / Clear / Sort | `Add row to Songs: title = "x", length = 3` / `Songs[2].title = "x"` / `Remove Songs[2]` / `Clear Songs` / `Sort Songs by length` (`, biggest first`) |
+| Set Pad pen colour, pen size, background | `Pad.penColour = "red"`, `Pad.penSize = 6`, `Pad.background = Camera.picture` |
+| Show / Hide CardPicture, Play / Stop Cheer, Clear / Undo the last line on Pad, Take a photo with Camera | `Show CardPicture`, `Hide CardPicture`, `Play Cheer`, `Stop Cheer`, `Clear Pad`, `Undo Pad`, `Take photo with Camera` |
+| Send period = 2 to Sim / Open link … in a new tab / Go to screen Home | `Send to Sim: param period = 2` / `Open "https://…"` / `Go to Home` |
+| Add "x" to the end of list journal / Remove item 2, Remove "x" / Set item 2 / Clear list | `Add "x" to journal` / `Remove journal[2]`, `Remove "x" from journal` / `journal[2] = "x"` / `Clear journal` |
+| Add a row to table songs: … / Set title of row 2 / Remove row 2 / Clear / Sort | `Add row to songs: title = "x", length = 3` / `songs[2].title = "x"` / `Remove songs[2]` / `Clear songs` / `Sort songs by length` (`: order = "down"`) |
 | Call SaveEntry with text = Name.text / Set return value to Total * 2 | `SaveEntry(text = Name.text)` / `Return Total * 2` |
 
-For the parser (built in 2.4.0, below): `Pic.picture = Pictures.heart` (a plain `Pictures.<name>`) reads as the picture block, and any
+For the parser (built in 2.4.0, below): `CardPicture.picture = Pictures.heart` (a plain `Pictures.<name>`) reads as the picture block, and any
 other value as "the one in"; the same for sounds. `Clear`, `Remove … [n]` and `Add … to` are told apart by the name
-(drawing, list or table). Old forms (the English lines of 2.0.0, `=` to compare, `item()`, `ClickedItem`, `LoopItem`)
+(drawing, list or table). Old forms (the English lines of 2.0.0, the lines before version 3 in each entry's `was`, `=` to compare, `item()`, `ClickedItem`, `LoopItem`)
 are read for one transition period with an amber note and a one-click fix.
 
 ### Reading event text (2.4.0, 14 Dec 2026)
@@ -384,17 +431,17 @@ are read for one transition period with an amber note and a one-click fix.
   objects and functions, so the kind of every name is known. Pass 2 reads the events: nesting is the count of `#` (the
   latest event at each level is kept), and each line is matched against the catalog's own `text` templates, so the
   printer and the parser can't drift apart. Values are kept exactly as typed; the formula checker only looks for slips.
-- **Lines that look the same:** the name's kind decides (`Clear Pad` a drawing, `Clear Journal` a list, `Clear Songs` a
-  table), then the more specific block. `Minutes >= Goal` (one variable on the left) is the variable check and anything
-  else Compare (`count(Journal) > 3`); `Msg.text == ""` is the object check, which picks copies; a plain
-  `Pic.picture = Pictures.heart` is the picture block, any other value "the one in" (the same for sounds). So a Compare
+- **Lines that look the same:** the name's kind decides (`Clear Pad` a drawing, `Clear journal` a list, `Clear songs` a
+  table), then the more specific block. `minutes >= goal` (one variable on the left) is the variable check and anything
+  else Compare (`count(journal) > 3`); `Message.text == ""` is the object check, which picks copies; a plain
+  `CardPicture.picture = Pictures.heart` is the picture block, any other value "the one in" (the same for sounds). So a Compare
   block with one variable on the left comes back as the variable check (agreed 14 Dec: they run the same).
 - **Errors** (a line that can't be read: an unknown name with "did you mean", a heading with too many `#`, Else with
   nothing above it, an unknown kind of object) have the line number. **Paste won't make the app while there are any**
   (Matthew, 14 Dec: fix the text and read it again; red placeholder blocks come with the editable Text view).
 - **Notes** (amber): lines written an older way still read: the 2.0.0 English lines (`Set Total text to "Hi"`), `=` to
-  compare, `≥`, `item(Journal, 0)`, `ClickedItem`, `LoopItem`, `LoopIndex`, wrong capitals (`show Msg`). Each has its
-  fix; **Fix these** rewrites them. Spaces next to signs are optional (`Minutes+=10`).
+  compare, `≥`, `item(journal, 0)`, `ClickedItem`, `LoopItem`, `LoopIndex`, wrong capitals (`show Message`). Each has its
+  fix; **Fix these** rewrites them. Spaces next to signs are optional (`minutes+=10`).
 - **Forgiving:** no `# App` line (read as "My app"), ```` ``` ```` fences and `---` are skipped; sections can come in any
   order; a missing place puts the object where Add object would.
 - **Uploads** are names only (`- uploaded picture dog`): the files aren't in the text, so they aren't in the new app;
@@ -414,8 +461,8 @@ are read for one transition period with an amber note and a one-click fix.
 
 Formulas also accept the forms event text will use, so a line reads the way it writes. Nothing old stops working
 (`tests/formulas.test.js`):
-- **Positions in brackets, from 0:** `Journal[0]`, `Songs[1].title`, `Journal[count(Journal) - 1]`. The one way taught
-  (Matthew, 13 Dec 2026): Find expressions and help offer only brackets. `item(Journal, 0)` still works but isn't offered
+- **Positions in brackets, from 0:** `journal[0]`, `songs[1].title`, `journal[count(journal) - 1]`. The one way taught
+  (Matthew, 13 Dec 2026): Find expressions and help offer only brackets. `item(journal, 0)` still works but isn't offered
   (`NOT_OFFERED` in `core/expr.js`).
 - **The clicked item belongs to its list:** `Results.clickedItem`, `Results.clickedIndex` (from 0), `View.clickedItem.title`,
   only in that list's "item clicked" event. The taught form (Matthew, 13 Dec 2026: clear which list, works with two
@@ -439,7 +486,7 @@ Every position counts from 0: `item(L, 0)` and `L[0]` are the first, `ClickedInd
 start at 0, `Repeat 3 times` counts 0, 1, 2, the position boxes (Remove item, Set item, row) default to 0, and the
 sidebar and Run tab number rows from 0. Apps saved before (project `version` 1) are converted when they open
 (`core/count-from-0.js`, in `checkProject`): numbers in position boxes one less, `item(L, n)` written as `L[n - 1]`
-(`item(Songs, 1).title` → `Songs[0].title`), `count(L)` as a position → `count(L) - 1`; `ClickedItem`/`ClickedIndex` in an item-clicked event (and its sub-events) → `View.clickedItem`/`View.clickedIndex` (kept in functions, where the list isn't known); `LoopItem` → `item`/`row`/`index` from the nearest loop and `LoopIndex` → `index` (a variable, object or parameter already called one of those is renamed first, e.g. `index2`); `ClickedIndex`/`LoopIndex` used as positions unchanged. What can't be known
+(`item(songs, 1).title` → `songs[0].title`), `count(L)` as a position → `count(L) - 1`; `ClickedItem`/`ClickedIndex` in an item-clicked event (and its sub-events) → `View.clickedItem`/`View.clickedIndex` (kept in functions, where the list isn't known); `LoopItem` → `item`/`row`/`index` from the nearest loop and `LoopIndex` → `index` (a variable, object or parameter already called one of those is renamed first, e.g. `index2`); `ClickedIndex`/`LoopIndex` used as positions unchanged. What can't be known
 (an index shown or used in sums, a position from a variable, `LoopItem` in a Repeat) is not changed: the block gets
 `positionCheck: true`, an amber outline and a note on its event with an "It's right" button. New apps and samples are
 version 2. Tests `tests/count-from-0.test.js`. Plan: Project doc `claude/zero-based-migration-plan.md`.
@@ -486,7 +533,7 @@ that uses an object a calling screen doesn't have.
 
 It starts as a plain list of actions. Small buttons on the function's name line open up more when a student needs it:
 
-- **+ Check**: conditions, sub-events and Otherwise inside the function (it becomes a small event sheet, and stays one).
+- **+ Condition** (called + Check until 2.19.8): conditions, sub-events and Otherwise inside the function (it becomes a small event sheet, and stays one).
 - **+ Give back a value**: adds **Set return value**, so the function can be used as a value: `Total(price, qty)`.
   Return ends the function there, as `return` does in code (2.2.0, 14 Dec 2026): nothing after it runs, not the rest
   of its event, its sub-events, the events below or the rest of a loop. Put it last when everything should run first;
@@ -502,6 +549,7 @@ calls itself without a way to stop). The Map follows calls; the sheet text has a
 ## Adding a feature
 
 Add an entry to `CONDITIONS` or `ACTIONS` in `catalog.js` (label with `{param}` placeholders, params, run/test).
+If it names an object, variable, list, table or function, add its two cells to `block-cells.js` (a test says if one is missing).
 The editor menu, controls, validation and the interpreter pick it up with no UI code.
 
 ## Guided editing and levels
@@ -547,12 +595,12 @@ Level 4 (or a lesson allow-list that names a table action). Plan: tutorials Proj
 - **Events:** For each row in table (LoopItem is the row, `LoopItem.title` one field); Add a row (one box per field);
   Set a field of row N; Remove row N; Clear; Sort by a field (numbers by size, text A to Z ignoring capitals, stable).
   No built-in filter: filtering is For each + a condition + Add a row to a results table.
-- **Expressions:** `item(Songs, 2).artist`, `count(Songs)`, `LoopItem.length`, `contains(text, part)`. A variable can
-  hold one row (`Set variable NowPlaying to item(Songs, ClickedIndex)`, then `NowPlaying.title`).
+- **Expressions:** `item(songs, 2).artist`, `count(songs)`, `LoopItem.length`, `contains(text, part)`. A variable can
+  hold one row (`Set variable NowPlaying to item(songs, ClickedIndex)`, then `NowPlaying.title`).
 - **Remember between visits:** the 💾 toggle on any variable, list or table (level 3+) keeps its value in this browser
   (localStorage, under this copy's own key). Run has **Forget saved data**. Storage blocked: the app still runs.
-- **Sheet text:** `table Songs = [title, artist, length] 3 rows (remembered)`; Add a row reads
-  `Add a row to table Songs: title = Title.text, length = int(Length.text)`.
+- **Sheet text:** `table songs = [title, artist, length] 3 rows (remembered)`; Add a row reads
+  `Add a row to table songs: title = Title.text, length = int(Length.text)`.
 - Tests: `tests/tables.test.js`.
 - **Paste rows:** paste cells copied from a spreadsheet into any cell (fills from there, adding rows) or use
   **Paste rows** (adds them after the last row). A first row repeating the field names is skipped; a number field given
@@ -562,7 +610,7 @@ Level 4 (or a lesson allow-list that names a table action). Plan: tutorials Proj
   the other table's first-field value (its key) and is edited with a dropdown; a value that matches no row shows as
   missing. Renaming a key in the sidebar updates the rows that link to it; renaming the table updates the link; deleting it
   turns the field back into text. To the app it is text, so "the songs in this playlist" is For each + a condition.
-  Sheet text: `table Songs = [title, playlist (links to Playlists)] 3 rows`.
+  Sheet text: `table songs = [title, playlist (links to playlists)] 3 rows`.
 - **Nested view (read only):** the JSON view of a table that others link to can show it nested ("Songs grouped by
   playlist"): each row with its linked rows inside, to look at and copy. The app still stores the tables flat.
 
@@ -623,7 +671,7 @@ tab's preview and the Run tab), App Builder now says why, as it happens:
 
 - **A condition that was false** when its event was checked is marked on the sheet for a few seconds (red outline,
   *✗ false*, tooltip "False just now, so this event's actions didn't run").
-- **A note under the app** for a click: *Save was clicked, but "Variable Minutes > 5" was false, so that event's
+- **A note under the app** for a click: *Save was clicked, but "Variable minutes > 5" was false, so that event's
   actions didn't run.*, or *Nothing happens when Help is clicked: no event starts with "Help is clicked".* (buttons
   only: clicking a text or picture with no event is normal).
 - Only for something that happened (a click, a key, typing, a timer, a message): events checked every tick would mark
@@ -863,14 +911,14 @@ New features are 1.1, 1.2…. Promise: projects saved in v1 keep opening in late
 runs a frozen v1 project (`tests/fixtures/v1-project.json`, made by `tools/make-v1-fixture.mjs`) and checks its sheet text,
 which the tutorials' lesson checks read. If it fails, add an upgrade step in `checkProject`; don't edit the fixture.
 
-**2.0.0 (13 Dec 2026, tag `app-builder-v2.0.0`):** positions count from 0, and one form each is taught: `Songs[0]`, the
+**2.0.0 (13 Dec 2026, tag `app-builder-v2.0.0`):** positions count from 0, and one form each is taught: `songs[0]`, the
 clicked item on its list (`Results.clickedItem`), loop names `item` / `row` / `index`; plus event text (Blocks / Text) and
 the code-shaped formula forms (`Card.width`, `Pictures.heart`, `Sounds[Choice]`). Saved apps still open: version 1 projects
 are converted on open (`core/count-from-0.js`, project version 2; what can't be known is flagged on the block). The
 tutorials took 2.0.0 together with their converted lessons.
 
 **2.1.0 (13 Dec 2026):** event text in the agreed short, code-shaped form ("events v2": `minutes += 10`,
-`SaveButton clicked`, `Pic.picture = Pictures.heart`); the blocks and the sheet text the lesson checks read are
+`SaveButton clicked`, `CardPicture.picture = Pictures.heart`); the blocks and the sheet text the lesson checks read are
 unchanged. The tutorials stay on 2.0.0 until the next re-vendor.
 
 **2.1.1 (13 Dec 2026):** the top bar no longer sits 1px past the edge at some widths (it moved items into ⋯ More only
@@ -907,6 +955,75 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.29.0 (28 Dec 2026):** a trigger can go with **any** of the conditions under it. With two or more there, the menu under the trigger says **ALL of these** or **ANY of these**. The trigger always has to happen. In event text, any is `## SaveButton clicked where score > 3 or lives > 0`, and all is still joined with `and`. It's saved as `or: true` on the event, as before, which used to be an error with a trigger. In event text, `or` straight after a trigger is an error that says to use `where`.
+
+**2.28.0 (28 Dec 2026):** on the event sheet, each name has the icon for its kind, as in Construct 3: a button, a text, a variable, a list, System. They are the drawings Add an object and Add an action already had (`src/ui/component-ui.js`), with the kind in words as a tooltip and for a screen reader (`src/ui/target-icon.js`). Some are redrawn to tell them apart when small: Button is filled and raised, System is a gear, not a clock, Variables has a curly x, not one that looks like Delete, and Text input, Toggle and Group are clearer. A condition's name cell gets wider for a long name.
+
+**2.27.0 (27 Dec 2026):** clearer names, made one way. Every template, sample, help example and the AI instructions say what a part is for, then what it is: `SaveButton`, not `SaveBtn`; `minutes` and `scores`, not `Minutes` and `Scores`, for what the app remembers: variables, lists and tables. The convention is in `event-core/LANGUAGE.md` under *Naming the parts*. It's a habit to teach, not a rule, so saved apps, and names you type, stay as they are. Fixed: renaming an object, a variable or an object's own variable now follows into the value boxes of a **Call** to a function. Before, they kept the old name and the app stopped working. It also follows into `{…}` in text when there are more quotes inside the brackets, such as `"{join(names, ", ")}"`, and into the names in **Download tables as Excel**.
+
+**2.26.0 (27 Dec 2026):** on the event sheet, an event and the Elses after it read as one decision. A line down the side joins them (`src/core/else-chain.js`), with **If**, **Else if** or **Else** on it, level with that event's conditions. If shows only when there's an Else after it. **Add an Else** is greyed out, with the reason, where an Else could never run. Two or more conditions have a menu above them, **ALL of these** or **ANY of these**, with *and* or *or* to the left of each; before, only OR showed. One event can't mix the two. The ⋯ menu also has **Add an Else if below**, which asks for its condition straight away. Nothing changes in how events run, in event text or in saved files.
+
+**2.25.0 (27 Dec 2026):** a number cell nobody has filled in stays **blank**, as in a spreadsheet. It used to turn into 0, so an average came out too low.
+- **`max`, `min` and `average` leave blanks out.** A 0 someone typed still counts. **Show the steps** leaves them out too, when the list or table has some.
+- **Everywhere else a blank still works as 0:** `row.mm + 1`, `row.mm == 0`, `+=` and `sum`. A variable is never blank: a blank put in one is 0. `row.mm == ""` is true only of a blank.
+- **It shows as nothing,** in a table, in words and in a CSV file. Sort puts blanks last. A chart leaves a gap.
+- **Where a blank comes from:** an empty cell in the table editor or in event text, **+ Row**, an empty text box put in a number field, and an empty cell (or words) in a number column of a Google Sheet. `float(Box.text)` of an empty box is still 0, and so is a number field that **Add row** leaves out.
+- **Saved apps:** a cell already saved as 0 stays 0, as nothing says it was once blank. In the project it's `null` (`event-core/values.js`, `besideBlank` in `expr.js`).
+
+**2.24.0 (27 Dec 2026):** functions for a list of numbers, or one field of a table.
+- **`max`, `min`** and the new **`average`**: `max(scores)`, `average(trials, "time")`. `max(3, 8)` works as before, and can take more than two numbers.
+- **`round`** can keep decimal places: `round(average(scores), 1)`.
+- **They say what's wrong instead of guessing:** an empty list, words, or a field that isn't there gets a message. A blank item in a list is skipped. A blank in a table's number field is already stored as 0, so it counts as 0. `sum` is unchanged: it still gives 0 for an empty list or a wrong field name.
+- **Show the steps**, in Find expressions beside `max`, `min`, `average`, `sum` and `round`: a function of your own that does the same job, using the app's own list or table. It's in `src/core/function-steps.js`. **A new ready-made function that's a shortcut for a loop goes in there too.**
+- An app that already has its own function called `average` still uses its own (`NEW_NAMES` in `event-core/expr.js`: add a new function's name there).
+
+**2.23.0 (27 Dec 2026):** on the event sheet, what a condition or action is about has a cell of its own, then what happens to it, as in Construct 3 and in Site Builder 0.66.0: `Total | Set text to …`, not `Set Total text to …`. A variable, list, table or function has its name there too, and a block that isn't about one thing has its section (`System | Every 2 seconds`). The cells go one above the other when the column is narrow. The words are in `src/core/block-cells.js`. Event text, saved files, the Add menu, the dialog and the lesson checks don't change.
+
+**2.22.0 (27 Dec 2026):** **Snaps to grid**, a behaviour that works with Draggable and Moves with keys, and says which column and row something is on. See *Behaviours* above. An object with both Draggable and Moves with keys can now be tapped, then moved with the keys. Pale coloured buttons have dark words from the start, and coloured buttons to choose from are readable.
+
+**2.21.0 (27 Dec 2026):** four more behaviours, from Level 3: **Counts down**, **One chosen**, **Moves with keys** and **Stays inside**, and **Show the events**, which opens each one up. See *Behaviours* above. New blocks: `Timer.CountsDown finished`, `Timer.CountsDown.secondsRemaining = 10`, `Answer.OneChosen.chosen == true`, `Answer.OneChosen.chosen = false`, and `enabled` for each. Apps made before this don't change. Buttons with One chosen are drawn as choices, and the arrows on the screen are one pad, as on a game controller.
+
+**2.20.0 (27 Dec 2026):** **Behaviours**, ready-made abilities you attach to an object, starting with **Draggable** (from Level 3): see *Behaviours* above. It adds four blocks, `Card dragged`, `Card dropped`, `Card dropped on Bin` and `Card.Draggable.enabled = false`, and `Pointer.x` and `Pointer.y`. The blocks also work without the behaviour, so you can build your own dragging. In event text it's a line under the object: `- behaviour Draggable; dropOn: Bin; missed: "back"; lineUp: yes`. A test can say `Drag Card to Bin`.
+
+**2.19.8 (27 Dec 2026):** words only. App Builder says *condition* where it said *check*, as Construct does: in messages about event text, the Map's counts, the AI instructions, the guide, and a function's **+ Condition** button (it was **+ Check**). The terms are at the top of `event-core/LANGUAGE.md`.
+
+**2.19.7 (27 Dec 2026):** fixed: on a lesson page (`?lock=1`), **Options → Extensions** was missing, so students couldn't do the steps in four App features lessons that turn one on. It now shows at Level 4. Online data isn't offered there. Guided tutorials beside App Builder already had it.
+
+**2.19.5 (27 Dec 2026):** words only. Site Builder's Behaviour tab is now called Events, so the AI instructions for web page messages say *Site Builder’s Events tab*, and the app spec's heading is *Screens, Components & Events (Event Text)*.
+
+**2.19.4 (26 Dec 2026):** fixed: in an exported app, or one inside a Site Builder site, a recorded sound in a remembered table stopped playing once the page was left, because only its temporary address was kept. It now goes in the browser's media store, as it does in App Builder, and is read before the app starts. Sounds recorded before this can't be brought back. Three more templates remember: Grid Studio's picture, Jam Pad's beat, and the Timer & Scoreboard's scores and team names. `tests/templates.test.js` lists what each template keeps.
+
+**2.19.3 (26 Dec 2026):** the Flashcards template has 12 cards in three topics, and talks to a page it's put in: it sends the `topic` of the card on show and when each topic is finished (`livingDone`, `spaceDone`, `geographyDone`), and gets `chooseTopic` to deal one topic (`all` deals them all). Fixed: after **Retry missed**, a card you then got stayed in the missed pile, so a round with a miss in it could never be finished. Site Builder's **Revision site** template has this app inside it.
+
+**2.19.2 (26 Dec 2026):** the Field Guide template opens with six drawn finds at three places, in place of the star, smile and water icons, and it talks to a page it's put in: it sends `spot` when a find is picked, and gets `place` to show only that place's finds (`all` shows them all). A template can now bring its own pictures: name each with an `uploaded picture` line and put the files in the template's `pictures` (`src/templates/field-guide.js`). Site Builder's **Nature trail** template has this app on one of its pages.
+
+**2.19.1 (26 Dec 2026):** the Linear Graph Explorer template talks to a page it's put in: it sends `direction` (up, flat or down) when that changes, and gets `slope`. Its slider now stops at tenths, so it can land on exactly 0. Site Builder's **Lesson with an app** template has this app inside it. After changing the template, run `npm run build` in `site-builder/` too: a test here fails until you do.
+
+**2.19.0 (26 Dec 2026):** five things events couldn't do, chosen for quizzes and word games.
+- **Shuffle** a list or table, `Shuffle Questions`: a new order with nothing repeated.
+- **Sort** a plain list, `Sort scores`: numbers by size, or text A to Z. `Sort scores: order = "down"` is biggest first, as it already was for a table.
+- **Disable** and **Enable** a Button, Text input, Toggle, Slider or Dropdown, or a group of them, `SubmitButton.enabled = false`. It stays on screen at half strength, and the mouse, touch and keys can't use it. Events can still change it. As with every action, under `## Answers clicked` a group means the one clicked: to turn them all off, call a function that has `Answers.enabled = false`. An object with a variable of its own called `enabled` keeps its meaning.
+- **not** turns one check round, `### not Used contains Word`: a tick in the condition's dialog. It can't go on a trigger, a loop, **Every tick** or **Trigger once while true**.
+- **Reset variables** puts every variable and list back to its starting value. Tables, remembered values, and objects' own variables stay, so a New game button doesn't wipe a high score.
+
+The words are in `../event-core/LANGUAGE.md`. Saved apps don't change, and apps that don't use these play as before. The example is `tests/fixtures/quiz.events.md`.
+
+**2.18.0 (26 Dec 2026):** the AI's instructions cover everything App Builder does. They now also say what each extension's blocks do, the values a line can use (formula functions, built-in pictures and sounds, keys, instruments), what every object can be read for, table field kinds, copies and object variables, taller screens, and Hide, `contains all` and biggest-first sorting. They're built from the tool's own lists, and `tests/ai-coverage.test.js` fails when something new is missing. Saved apps don't change.
+
+**2.17.1 (26 Dec 2026):** four mistakes in reading event text, found by testing Site Builder's Text tab with broken text. Quote marks in an object's words (`6" ruler`, or `Say "a; b"`) no longer swallow or split the rest of its line, so those apps come back from text as they were. Rows under a table line that can't be read no longer stop the reader. An empty `in:` says what to write. A `copy` of an object in a container always has a size and a place.
+
+**2.17.0 (26 Dec 2026):** **After** can go under an event. `### After 2 seconds` under `## Card clicked` counts from the click, and only the lines under it wait. Each click has its own wait, with the copy that was clicked and any loop's row or item. Values and checks are read when the time is up, a copy destroyed since is skipped, and changing screen drops the waits. It's allowed only under an event that runs once: a trigger, or one with **Trigger once while true**. A plain check, `Every`, a function and other triggers underneath are refused, and the message says what to do. In one big step of app time, timers now run in the order they were due. Why it's like this: `../site-builder/plans/events-text/after.md`.
+
+**2.16.0 (26 Dec 2026):** one event language for App Builder and Site Builder, written down in `../event-core/LANGUAGE.md`. 24 lines of event text are reworded so every line has the same few shapes: `Results.item clicked`, `Name submitted`, `Send to Sim: param period = 2`, `Filter Results by "artist" == "Bach"`, `Sort songs by length: order = "down"`. **Trigger once while true** is written in front of its check, `## Once while score >= 10`, so `and` only joins real checks. A loop's checks go after `where`, `### For each row in songs where row.length > 3`, and can now be joined with `or`. **The older lines still read,** with a note, and **Fix these** updates them. Text starts with `- event text: 3`. A web page param's values are in quotes. A line that could mean two things with the same name is now an error. The two Embed blocks show a param and a value. Saved apps, play links, and the words lesson checks read don't change.
+
+**2.15.0 (25 Dec 2026):** when the page round an app makes it full screen (Site Builder's **Let visitors open it full screen**), the app grows to fit and passes Escape back to the page. It uses a private channel, as messages do (`followScreen` in `src/core/web-page.js`), and works for an app with no messages. Nothing changes in an app by itself.
+
+**2.14.0 (25 Dec 2026):** the app on its own (`app-player.js`) can be drawn bigger than its own size when the page gives it a big space (Site Builder's **Wide** and **Whole page**). Nothing else changes.
+
+**2.13.0 (25 Dec 2026):** **Fit to what's in it** (*Fit to what's in it*, below): an app can be only as tall as its lowest object, for use inside a web page. Off by default. Apps without it play, save and export as before.
+
+**2.12.0 (25 Dec 2026):** **messages between an app and the web page it's in** (*Web page messages*, below). Off by default. Apps without it play, save and export as before.
+
 **2.11.0 (24 Dec 2026):** **Online data**, an extension that is off by default: a table can read a Google Sheet that anyone can open (*Online data*, above). **Made-up rows** on every table fills it with safe examples. Apps without online data work, save and export as before.
 
 **2.10.0 (23 Dec 2026):** **Options → Report a problem** opens a review window shared with Site Builder. Describe what happened, remove any diagnostic detail, and optionally include a copy link or a Drive or OneDrive link. Opening the pre-filled Google Form shares reviewed details with Google; Submit there sends the report. Work links are off by default; Copy report is available if the form is blocked, too long or offline. Options remains keyboard accessible during locked lesson steps.
@@ -931,7 +1048,7 @@ The prompt shows a loop inside a function, says how filters stack, and asks for 
 
 **2.9.3 (23 Dec 2026):** the right row in a filtered list. ChatGPT's book swap (`run8-chatgpt`, 2.9.1's prompt) claimed The Hobbit when Wonder was
 clicked, because `clickedIndex` counts only the rows showing and the prompt had said to use it. The prompt now uses
-`indexOf(Tasks, TaskCards.clickedItem)`, and the AI window points at `clickedIndex` on a list that's filtered (`look-over.js`). The prompt
+`indexOf(tasks, TaskCards.clickedItem)`, and the AI window points at `clickedIndex` on a list that's filtered (`look-over.js`). The prompt
 also shows `contains` for a search, which 2.8.9 had left out. A function or screen that's used but not there gets a line saying the
 reply may have been cut short.
 
@@ -1045,7 +1162,7 @@ in the link's `#` part; nothing is sent, and My progress saves nothing until the
 uses `progress/link.js`; tests `checkin` and the Finish browser test).
 
 **2.7.8 (21 Dec 2026):** clearer ways on in guided tutorials (Matthew: "not always clear how you go next"). A Watch ring
-(`Watch Minutes here while you use the app`) gets a **Next ›** in its bubble once the value has really changed (its
+(`Watch minutes here while you use the app`) gets a **Next ›** in its bubble once the value has really changed (its
 value, not just what the side shows, so a sorted table counts). Steps with nothing to build, try or play ("Run it and
 write it down", "Share it") have a blue Next and no Watch ring. `tools/progress-audit.mjs --content <tutorials>/content`
 walks every guided step done, clicks around and reports any step where nothing points the way on: 86 of 87 fine; the
@@ -1069,7 +1186,7 @@ such as add then remove), switches toggles and waits, on the step's starter and 
 solution does differently. Drafts test what the solution happens to do, wording included, so read them before use.
 
 **2.7.3 (21 Dec 2026):** a behaviour test can change the data first with `Do:` and any action as the Text view writes it
-(`- Do: Add row to Songs: title = "Zed", artist = "Ola", length = 9`), like a unit test run with other inputs, so an
+(`- Do: Add row to songs: title = "Zed", artist = "Ola", length = 9`), like a unit test run with other inputs, so an
 answer typed in by hand fails. Check my work says "First the test changed the data: …".
 
 **2.7.2 (21 Dec 2026):** more for behaviour tests, for the "On your own" lessons: `Click Player copy 1` (one copy of
@@ -1238,16 +1355,16 @@ Example with Playwright (existing agent-enabled tab):
 ```js
 const project = await page.evaluate(() => AppBuilder.agent.getProject());
 const result = await page.evaluate(() => AppBuilder.agent.test({
-  actions: [{op: 'click', target: 'AddBtn'}]
+  actions: [{op: 'click', target: 'AddButton'}]
 }));
 const proposal = await page.evaluate(({text, revision}) =>
   AppBuilder.agent.apply(text, revision), {text: revisedEventText, revision: project.revision});
 // Wait for the human to approve/reject in the editor, then query getProposalStatus(proposal.proposalId).
 ```
 
-For `test` and `interact`, actions are `{op:'click', target:'AddBtn'}`, `{op:'type', target:'Name', value:'Sam'}`,
+For `test` and `interact`, actions are `{op:'click', target:'AddButton'}`, `{op:'type', target:'Name', value:'Sam'}`,
 `{op:'change', target:'Toggle1', value:true}`, `{op:'submit',target:'Name'}`,
-`{op:'itemClick',target:'List1',index:0}`, `{op:'gridClick',target:'Grid1',row:0,col:0}`,
+`{op:'drag',target:'Card',onto:'Bin'}`, `{op:'itemClick',target:'List1',index:0}`, `{op:'gridClick',target:'Grid1',row:0,col:0}`,
 or `{op:'key',key:'ArrowUp',down:true}`. Targets name a single visible, enabled instance; use an instance ID
 from the runtime state when there are copies. For isolated tests only, `{op:'advance',ms:1000}` advances app time.
 The isolated test has no real browser media, embed execution, external device connections or remembered data.
@@ -1265,3 +1382,9 @@ code-only agents. Nothing is sent to an AI by App Builder.
 ### Shared components
 
 The reusable linear graph and Reading Analysis widget are maintained in [waypoints-components](https://github.com/edu-matthew-pham/waypoints-components). `shared-components.json` pins the source commit, version and SHA-256 of each vendored asset. The normal build verifies the local copies; it does not fetch code or rebuild HAX. To upgrade, check out the new shared release, run its `npm ci` and `npm run build`, copy the two assets to the manifest's paths, update the pin and run the App Builder unit and browser checks. Do not edit the vendored files here.
+
+### Fit to what's in it (2.13.0)
+In Design, with no object selected, tick **Fit to what's in it** and set **Space at the bottom** (16 to start). The app is then as tall as its lowest object plus that space, never taller than its screen size. Hidden objects count, and several screens share the tallest one's height. A dashed line on Design shows where it ends; Run says when something has moved past it. Design keeps its full size and nothing is moved. In Event Text it's `- fit: 16` under `# App`. The height is worked out in `../shared/app-size.js`, which Site Builder uses too.
+
+### Web page messages (2.12.0)
+In Design, with no object selected at Everything level, tick **Send messages to the web page it’s in**. Each param has optional allowed values. In Events use WebPage as the page object; in Run the **The web page** panel lets you try its messages. An existing object or group named WebPage must be renamed before enabling this setting.

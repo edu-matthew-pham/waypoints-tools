@@ -4,22 +4,23 @@
 //
 //   all screens                                            (only when the All screens sheet has events; its event: lines follow)
 //   function SaveEntry(text)                               (one per function, its event: lines follow; "(only the picked ones)" at the end if Copy picked is set)
-//   event: always | do: Add text to the end of list Journal; Call Refresh     (a call: Call Total with price = 3, qty = Qty.text)
+//   event: always | do: Add text to the end of list journal; Call Refresh     (a call: Call Total with price = 3, qty = Qty.text)
 //   screen Home
-//   variable Minutes = 0
-//   list Journal = ["a", "b"]
-//   table Songs = [title, artist, length] 3 rows    (a linked field: playlist (links to Playlists))          (any variable, list or table can end "(remembered)")
+//   variable minutes = 0
+//   list journal = ["a", "b"]
+//   table songs = [title, artist, length] 3 rows    (a linked field: playlist (links to playlists))          (any variable, list or table can end "(remembered)")
 //   object SaveButton (button) text "Save"                 (a sound adds  sound calm, a video  link "https://…", an embed  page "pendulum")
-//   event: when SaveButton is clicked | do: Add 15 to variable Minutes; Set TotalText text to "You've " & Minutes
+//   event: when SaveButton is clicked | do: Add 15 to variable minutes; Set TotalText text to "You've " & minutes
 //   event: when SaveButton is clicked > when TotalText text = "x" | do: ...      (a sub-event repeats its parents)
 //   event: else | do: ...
+import { behaviourText } from './behaviours.js';
 import { messageNames } from './embed-bridge.js';
 import { entryFor, KEYS, SORT_DIRS } from './catalog.js';
 import { COMPONENTS } from './components.js';
 import { allScreensEvents } from './shared.js';
 import { functionsOf } from './functions.js';
 
-const SHOW = { showhide: { show: 'Show', hide: 'Hide' }, onoff: { on: 'on', off: 'off' }, posSize: { w: 'width', h: 'height', x: 'x position', y: 'y position' }, sortdir: Object.fromEntries(SORT_DIRS) };
+const SHOW = { showhide: { show: 'Show', hide: 'Hide' }, onoff: { on: 'on', off: 'off' }, enable: { enable: 'Enable', disable: 'Disable' }, posSize: { w: 'width', h: 'height', x: 'x position', y: 'y position' }, sortdir: Object.fromEntries(SORT_DIRS) };
 const KEY_NAMES = Object.fromEntries(KEYS);
 
 export function itemText(kind, item, screens) {
@@ -31,7 +32,7 @@ export function itemText(kind, item, screens) {
 export function labelParts(kind, item, screens) {
   const entry = entryFor(kind, item.type);
   if (!entry) return [{ text: `(unknown ${item.type})` }];
-  const out = [];
+  const out = kind === 'cond' && item.not ? [{ text: 'not ' }] : [];
   let at = 0;
   for (const m of entry.label.matchAll(/\{(\w+)\}/g)) {
     if (m.index > at) out.push({ text: entry.label.slice(at, m.index) });
@@ -50,8 +51,17 @@ function paramWords(prm, v, screens) {
   if (prm.type === 'key') return KEY_NAMES[v] ?? v;
   if (prm.type === 'fields') return Object.entries(v || {}).filter(([, x]) => String(x).trim() !== '').map(([f, x]) => `${f} = ${x}`).join(', ');
   if (prm.type === 'args') { const set = Object.entries(v || {}).filter(([, x]) => String(x).trim() !== ''); return set.length ? 'with ' + set.map(([a, x]) => `${a} = ${x}`).join(', ') : ''; }
+  if (prm.words) return prm.words[v] ?? v;
   if (SHOW[prm.type]) return SHOW[prm.type][v] ?? v;
   return String(v);
+}
+
+// An event's conditions, each "when …", as one line. With "or", the checks after a loop or a trigger start with where: the first isn't one of them.
+export function joinWhens(ev, whens) {
+  if (!ev.or) return whens.join(' and ');
+  const lead = entryFor('cond', ev.conds[0]?.type);
+  if ((lead?.loop || lead?.trigger) && whens.length > 1) return `${whens[0]} where ${whens.slice(1).join(' or ')}`;
+  return whens.join(' or ');
 }
 
 export function sheetText(project) {
@@ -69,7 +79,7 @@ export function sheetText(project) {
     for (const ev of events || []) {
       if (ev.comment != null) continue;
       const conds = (ev.conds || []).map((c) => 'when ' + itemText('cond', c, project.screens));
-      const condPart = conds.join(ev.or ? ' or ' : ' and ');
+      const condPart = joinWhens(ev, conds);
       const here = [...(ev.else ? ['else'] : []), ...(condPart ? [condPart] : [])].join(' and ') || 'always';
       const full = [...path, here];
       const acts = (ev.actions || []).map((a) => itemText('act', a, project.screens)).join('; ');
@@ -86,6 +96,7 @@ export function sheetText(project) {
       const parentObj = i.parent ? (s.objects || []).find((x) => x.instances.some((inst) => inst.id === i.parent)) : null;
       const inNote = parentObj ? ` in ${parentObj.name}${i.tab ? ` tab ${val(i.tab)}` : ''}` : '';
       out.push(`object ${o.name} (${COMPONENTS[o.kind]?.label.toLowerCase() ?? o.kind}) text ${val(i.text ?? '')}${(o.kind === 'list' || o.kind === 'table' || o.kind === 'dropdown' || o.kind === 'repeater' || o.kind === 'grid' || o.kind === 'chart') && i.source ? ` shows ${i.source}` : ''}${o.kind === 'container' && i.layout ? ` layout ${i.layout}` : ''}${o.kind === 'tabs' && i.tabs ? ` tabs ${val(i.tabs)}` : ''}${o.kind === 'chart' && i.chartType ? ` chart ${i.chartType}` : ''}${o.kind === 'sound' ? ` sound ${i.sound ?? ''}${i.player === false ? ' (no player)' : ''}` : ''}${o.kind === 'toggle' && i.look === 'tick' ? ' (tick box)' : ''}${o.kind === 'video' && i.link ? ` link ${val(i.link)}` : ''}${o.kind === 'embed' && i.page ? ` page ${val(i.page)}` : ''}${o.kind === 'embed' && i.showBox === false ? ' (no box)' : ''}${o.kind === 'embed' && messageNames(i.sends).length ? ` sends ${messageNames(i.sends).join(', ')}` : ''}${o.kind === 'embed' && messageNames(i.listens).length ? ` listens ${messageNames(i.listens).join(', ')}` : ''}${inNote}${o.instances.length > 1 ? ` copies ${o.instances.length}` : ''}`);
+      for (const b of o.behaviours || []) out.push(`object ${o.name} ${behaviourText(b)}`);
       for (const iv of o.instanceVars || []) out.push(`object variable ${o.name}.${iv.name} = ${val(iv.value)}`);
     }
     walk(s.events, []);

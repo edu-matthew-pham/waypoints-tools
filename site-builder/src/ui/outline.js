@@ -1,4 +1,5 @@
 // The page outline: the nesting tree, which is the HTML. Add, pick, drag, and move with the keyboard or the buttons.
+import { openPageCss, pageCssOffered } from './css-editor.js';
 import { h } from './dom.js';
 import { LAYOUTS, TYPES, brief, titleOf, whyNot } from '../core/types.js';
 import { blockChecks } from '../core/contain.js';
@@ -13,17 +14,18 @@ import { isWebPicture } from '../core/pictures.js';
 import { icon, kindOf } from './icons.js';
 import { offers, shows } from '../core/levels.js';
 import { commit, hoverRow, justAdded, page, pick, pickedNode, say, state } from '../state.js';
+import { whenBadge } from './site-values.js';
 
 // Components and lists start folded, so a page reads as its big pieces first. `folds` holds what the student changed.
 const folds = new Map(), START_FOLDED = ['hero', 'section', 'cards', 'card', 'gallery', 'footer', 'list'];
 let allOpen = false;
 const isOpen = (n) => folds.get(n.id) ?? (allOpen || !START_FOLDED.includes(n.type));
-let tree, tools, addMenu, addGroups, myHeading, myTiles, foldAll;
+let pageTile, pageRow, tree, tools, addMenu, addGroups, myHeading, myTiles, foldAll;
 
 const name = (n) => (n ? (n.props.component && componentById(state.project, n.props.component)?.name) || TYPES[n.type].label : 'Page');
 const tagOf = (n) => {
   const base = n.type === 'heading' ? 'h' + n.props.level : n.type === 'list' ? (n.props.kind === 'numbers' ? 'ol' : 'ul')
-    : { paragraph: 'p', image: 'img', item: 'li', link: 'a', button: 'a.button', details: 'details', html: 'div.custom-html', navbar: 'nav.navbar', hero: 'section.hero', section: 'section.text-section', row: 'div.row', column: 'div.column', cards: 'div.card-row', card: 'article.card', gallery: 'div.gallery', table: 'table.data-table', form: 'form.site-form', footer: 'footer.site-footer', app: 'iframe.app-frame' }[n.type];
+    : { paragraph: 'p', image: 'img', item: 'li', link: 'a', button: 'a.button', actionButton: 'button.button', details: 'details', html: 'div.custom-html', navbar: 'nav.navbar', hero: 'section.hero', section: 'section.text-section', row: 'div.row', container: 'div', column: 'div.column', cards: 'div.card-row', card: 'article.card', gallery: 'div.gallery', table: 'table.data-table', form: 'form.site-form', footer: 'footer.site-footer', app: 'iframe.app-frame' }[n.type];
   const comp = n.props.component && componentById(state.project, n.props.component);
   return comp ? `${base}.${comp.className}` : base;
 };
@@ -76,6 +78,8 @@ export function moveNode(dir) {
 }
 export function removeNode() {
   const n = pickedNode();
+  if(n && page().events?.some(r=>[...walk({children:[n]})].some(({node})=>node.id===r.conds[0].target || r.actions.some(a=>a.type==='send'&&a.target===node.id))) &&
+    !window.confirm('Deleting this part will break an event. You can repair it or undo the deletion. Delete anyway?'))return;
   if (n) commit(() => { state.picked = remove(page(), n.id)?.id ?? null; }, { message: `Deleted: ${name(n)}${isShared(n) && state.project.pages.length > 1 ? ', from every page' : ''}. Undo brings it back.` });
 }
 const duplicateNode = () => pickedNode() && commit(() => { state.picked = duplicate(page(), state.picked).id; }, { message: 'Copied.' });
@@ -85,13 +89,15 @@ function store(name, value) {
   try { return value ? localStorage.setItem('site-builder.' + name, value) : localStorage.getItem('site-builder.' + name); } catch { return null; }
 }
 export function mountOutline(top, area) {
+  pageTile = h('button', { 'data-do': 'add-page-css', onclick: () => openPageCss() });
+  pageRow = h('button', { 'data-do': 'page-css-row', onclick: () => openPageCss() }, 'CSS · This page only');
   const tile = (type) => h('button', { class: 'tile', 'data-add': type, title: TYPES[type].about, onclick: () => addNode(type) }, icon(type), TYPES[type].label);
   const group = (g) => Object.keys(TYPES).filter((t) => TYPES[t].group === g).map(tile);
   const layouts = Object.entries(LAYOUTS).map(([k, l]) => h('button', { class: 'tile', 'data-add': 'row', 'data-layout': k, title: l.about, onclick: () => addNode('row', k) }, icon('row', k), l.label));
   addGroups = [
-    [h('h3', {}, 'Elements'), h('div', { class: 'tiles' }, group('element'))],
+    [h('h3', {}, 'Elements'), h('div', { class: 'tiles' }, group('element'), pageTile)],
     [h('h3', {}, 'Components'), h('div', { class: 'tiles' }, group('component'))],
-    [h('h3', {}, 'Side by side'), h('div', { class: 'tiles' }, layouts)],
+    [h('h3', {}, 'Layout'), h('div', { class: 'tiles' }, layouts, group('layout'))],
   ];
   myHeading = h('h3', { hidden: true }, 'My components');
   myTiles = h('div', { class: 'tiles', hidden: true });
@@ -111,15 +117,17 @@ export function mountOutline(top, area) {
   dragFrom(addMenu, (e) => { const t = e.target.closest('.tile')?.dataset; return t && { type: t.add, layout: t.layout, componentId: t.component }; });
   dragFrom(tree, (e) => { const id = !e.target.closest('.twist:not(:empty)') && e.target.closest('[role=treeitem]')?.dataset.id; return id && { id }; });
   addZone(outlineZone);
-  top.append(addWrap); area.append(h('div', { class: 'outline-head' }, tools, foldAll), tree);
+  top.append(addWrap); area.append(h('div', { class: 'outline-head' }, tools, foldAll), pageRow, tree);
 }
 
 const rows = () => [...tree.querySelectorAll('[role=treeitem]')];
 export function renderOutline() {
+  pageRow.hidden = page().customCss === undefined;
+  pageTile.textContent = pageRow.hidden ? 'CSS · This page only' : 'Open page CSS';
   for (const [heading, box] of addGroups) {
     let any = false;
     for (const el of box.children) {
-      const ok = offers(state.set, el.dataset.add, el.dataset.layout);
+      const ok = el === pageTile ? pageCssOffered() : offers(state.set, el.dataset.add, el.dataset.layout);
       el.hidden = !ok;
       if (ok) any = true;
     }
@@ -138,7 +146,7 @@ export function renderOutline() {
       onclick: () => { pick(id); focusPicked(); } },
     n && kids?.length ? h('span', { class: 'twist', 'aria-hidden': 'true', onclick: (e) => { e.stopPropagation(); toggle(id); } }, h('span', { class: open ? 'open' : '' })) : h('span', { class: 'twist' }),
     n && (n.type === 'image' ? (() => { const src = pictureSrc(state.project, n.props.picture, state.webPictures); return src ? h('img', { class: 'thumb', alt: '', draggable: 'false', referrerpolicy: 'no-referrer', src }) : icon('image'); })() : icon(n.type)),
-    h('span', { class: 'what' }, name(n)), n ? words(n) : h('span', { class: 'snip' }), tag(n))];
+    h('span', { class: 'what' }, name(n)), n ? words(n) : h('span', { class: 'snip' }), whenBadge(n), tag(n))];
     if (open) for (const k of kids || []) out.push(...row(k, depth + 1));
     return out;
   };
@@ -204,7 +212,7 @@ const outlineZone = {
     const row = document.elementFromPoint(x, y)?.closest?.('.tree [role=treeitem]'), type = what.type || find(page(), what.id).node.type;
     if (!row?.dataset.id) { const why = whyNot('page', type); return why ? { why } : { id: null, where: 'inside' }; } // the Page row, or below them all
     const aim = dropAim(page(), what, row.dataset.id, inside);
-    if (aim.near && ['column', 'card'].includes(find(page(), aim.near).node.type)) return { id: aim.near, where: 'inside', over: aim.near };
+    if (aim.near && ['column', 'card', 'container'].includes(find(page(), aim.near).node.type)) return { id: aim.near, where: 'inside', over: aim.near };
     if (aim.near) { const kids = find(page(), aim.near).node.children; return { id: kids[0].id, where: 'before' }; } // on the card row itself: first in it
     if (aim.where !== 'beside') return { ...aim, over: row.dataset.id };
     // the side comes from the row pointed at, or, when that's deep inside, from above or below the middle of the whole thing

@@ -11,18 +11,18 @@
 //   - Click AddButton 3 times
 //   - Click ResetButton
 //   Expect:
-//   - Glasses == 0
+//   - glasses == 0
 //   - The screen shows "0 of 8"
 //
-// Steps:  Click X · Click X 3 times · Click X row 2 (from 0) · Click X copy 1 (from 0) · Type "text" in X · Switch X on|off · Choose "a" in X ·
+// Steps:  Click X · Click X 3 times · Click X row 2 (from 0) · Click X copy 1 (from 0) · Drag X to Y · Drag X copy 1 to Y copy 0 · Type "text" in X · Switch X on|off · Choose "a" in X ·
 //         Sim sends period 2.01 (an Embed's page sending a value) · Wait 2 seconds · Press Space (a key: Space, Enter, ArrowUp, A …) · Close and reopen the app · Do: <any App Builder action, as the Text view writes it>, to change
-//         the data first so a typed-in answer can't pass (Do: Add row to Songs: title = "Zed", artist = "Ola", length = 9)
-// Expect: an App Builder expression that should be true (Glasses == 0, Songs[0].title == "Blue Sky", Glasses <= Goal)
+//         the data first so a typed-in answer can't pass (Do: Add row to songs: title = "Zed", artist = "Ola", length = 9)
+// Expect: an App Builder expression that should be true (glasses == 0, songs[0].title == "Blue Sky", glasses <= goal)
 //         · The screen shows "text" · The screen doesn't show "text" · X played 1 time · X is playing · X is not playing
 //         · The screen is Details · The background is dark|light · Star has 3 copies
 // The prototype's standalone form (# Test name / ## Steps / ## Expect) is read too.
 import { Runtime } from '../core/runtime.js';
-import { itemText, sheetText } from '../core/sheet-text.js';
+import { itemText, joinWhens, sheetText } from '../core/sheet-text.js';
 import { functionsOf } from '../core/functions.js';
 import { allScreensEvents } from '../core/shared.js';
 import { matchLine, nameKinds } from '../core/event-text-read.js';
@@ -37,6 +37,7 @@ const STEP_FORMS = [
   [/^click (\w+) row (\d+)$/i, (m) => ({ op: 'row', target: m[1], index: +m[2] })],
   [/^click (\w+) copy (\d+)$/i, (m) => ({ op: 'click', target: m[1], times: 1, copy: +m[2] })],
   [/^click (\w+) (\d+) times?$/i, (m) => ({ op: 'click', target: m[1], times: +m[2] })],
+  [/^drag (\w+)(?: copy (\d+))? to (\w+)(?: copy (\d+))?$/i, (m) => ({ op: 'drag', target: m[1], copy: +(m[2] || 0), to: m[3], toCopy: +(m[4] || 0) })],
   [/^click (\w+)$/i, (m) => ({ op: 'click', target: m[1], times: 1 })],
   [/^type "(.*)" in(?:to)? (\w+)$/i, (m) => ({ op: 'type', target: m[2], value: m[1] })],
   [/^switch (\w+) (on|off)$/i, (m) => ({ op: 'switch', target: m[1], value: m[2].toLowerCase() === 'on' })],
@@ -72,7 +73,7 @@ function parseLine(forms, text) {
 //   - Type "{minutes}" in MinutesInput
 //   - Click SaveButton
 //   Expect:
-//   - Minutes == {total}
+//   - minutes == {total}
 //   Test data:
 //   | minutes | total | kind     |
 //   | 25      | 25    | normal   |
@@ -147,7 +148,7 @@ export function eventLabels(project, roots = new Map()) {
     let prev = null;
     for (const ev of evs || []) {
       if (ev.comment != null) continue;
-      const conds = (ev.conds || []).map((c) => 'when ' + itemText('cond', c, screens)).join(ev.or ? ' or ' : ' and ');
+      const conds = joinWhens(ev, (ev.conds || []).map((c) => 'when ' + itemText('cond', c, screens)));
       const otherwise = prev ? `else (not ${prev})` : 'else'; // an Else says what it's the else of
       const here = [...(ev.else ? [otherwise] : []), ...(conds ? [conds] : [])].join(' and ') || 'always';
       if (!ev.else) prev = conds || 'always';
@@ -282,6 +283,13 @@ export function runTest(project, test, { budgetMs = 2000, seed = 1, inspect = nu
       };
       try {
         if (s.op === 'click') for (let n = 0; n < s.times; n++) act(() => rt.click(one().id));
+        else if (s.op === 'drag') {
+          const inst = one(), to = rt.instancesOf(s.to)[s.toCopy];
+          if (!rt.dragMode(inst)) throw new Error(`${s.target} can't be dragged: give it the Draggable behaviour`);
+          if (!to) throw new Error(`There's no ${s.to}${s.toCopy ? ` copy ${s.toCopy}` : ''} on the ${rt.screen?.name} screen`);
+          if (!rt.dropTargets(inst.id).includes(to)) throw new Error(`${s.target} can't be dropped on ${s.to}`);
+          act(() => rt.dropOnto(inst.id, to.id));
+        }
         else if (s.op === 'row') act(() => rt.itemClick(one().id, s.index));
         else if (s.op === 'type') act(() => rt.typeInto(one().id, s.value));
         else if (s.op === 'switch' || s.op === 'choose') act(() => rt.userChange(one().id, s.value));

@@ -1,4 +1,6 @@
 # App Jam Pad (Pure)
+
+- event text: 3
 - size: wide
 - theme: dark
 - extension synth
@@ -122,7 +124,7 @@
 
 # Function RefreshPad(slot)
 ## PicoPad.slot == slot
-- Show rows [PadRow(slot, 0), PadRow(slot, Players[slot].padCols), PadRow(slot, 2 * Players[slot].padCols), PadRow(slot, 3 * Players[slot].padCols)] in Grid PicoPad
+- PicoPad.rows = [PadRow(slot, 0), PadRow(slot, Players[slot].padCols), PadRow(slot, 2 * Players[slot].padCols), PadRow(slot, 3 * Players[slot].padCols)]
 
 # Function DefaultPadNote(slot, pad, cols, layout, base)
 ## pad >= cols * 4
@@ -170,7 +172,7 @@
 # Function AddPlayer(playerKey, name, source, layout, slot)
 - Add row to Players: playerKey = playerKey, name = if(count(filter(Players, "name", name)) == 0, name, "{name} · {count(Players) + 1}"), source = source, lastNote = "Ready", instrument = "Pluck", slot = slot, layout = layout, baseNote = (octave + 1) * 12, padCols = 4
 - Add [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] to PlayerNotes
-- Create PlayerCard with contents at (slot % 2) * 550, floor(slot / 2) * 274
+- Create PlayerCard at (slot % 2) * 550, floor(slot / 2) * 274: contents = true
 - PlayerCard.slot = slot
 - PlayerTitle.text = Players[slot].name
 - PicoPad.slot = slot
@@ -204,11 +206,11 @@
 - Players[slot].lastNote = "MIDI {PlayerNotes[slot][pad]}"
 - Status.text = "{Players[slot].name}: {PadLabel(slot, pad)}"
 ### PicoPad.slot == slot
-- Highlight PicoPad cell floor(pad / Players[slot].padCols), pad % Players[slot].padCols for 0.25 seconds
+- Highlight PicoPad[floor(pad / Players[slot].padCols)][pad % Players[slot].padCols] for 0.25
 ### IsDrumPad(slot, pad) == 1
-- Hit MIDI drum PlayerNotes[slot][pad] with kit DrumKitPick.value at velocity 100
+- Hit MIDI.drum: note = PlayerNotes[slot][pad], kit = DrumKitPick.value, velocity = 100
 ### Else
-- Play instrument Players[slot].instrument note PlayerNotes[slot][pad] for 0.35
+- Play note PlayerNotes[slot][pad] for 0.35: instrument = Players[slot].instrument
 - ScoreNote(semi = PlayerNotes[slot][pad] - (octave + 1) * 12)
 
 # Function PianoBase(slot)
@@ -491,13 +493,13 @@
 ### PlayerCard.slot >= 0
 - Destroy PlayerCard
 
-## PicoPad item clicked
+## PicoPad.item clicked
 - HitPad(slot = PicoPad.slot, pad = PicoPad.clickedRow * Players[PicoPad.slot].padCols + PicoPad.clickedCol)
 ### Players[PicoPad.slot].source == "pretend"
 - activePlayer = PicoPad.slot
 
 ## PlayerKeys clicked
-- Play instrument Players[PlayerKeys.slot].instrument note PianoBase(PlayerKeys.slot) + PlayerKeys.semi for 0.35
+- Play note PianoBase(PlayerKeys.slot) + PlayerKeys.semi for 0.35: instrument = Players[PlayerKeys.slot].instrument
 - FlashPiano(slot = PlayerKeys.slot, note = PianoBase(PlayerKeys.slot) + PlayerKeys.semi)
 - ScoreNote(semi = PianoBase(PlayerKeys.slot) + PlayerKeys.semi - (octave + 1) * 12)
 
@@ -507,7 +509,7 @@
 #### PlayerKeys.flash == 0
 - PlayerKeys.colour = PlayerKeys.baseColour
 
-## SeqGrid item clicked
+## SeqGrid.item clicked
 - Grid[SeqGrid.clickedRow][SeqGrid.clickedCol] = if(SeqGrid.clickedItem == 0, if(SeqGrid.clickedRow < 5, "#8b6cff", "#ff9f43"), 0)
 
 ## PlayBtn clicked
@@ -566,7 +568,7 @@
 ##### indexOf(BlackKeyChars, Key.last) >= 0
 - HitSemi(semi = BlackSemis[indexOf(BlackKeyChars, Key.last)], who = "Keys")
 
-## MIDI control changed
+## MIDI.control changed
 ### if(MIDI.cc == 20 or MIDI.cc == 22 or (MIDI.cc >= 32 and MIDI.cc <= 63), 1, 0) == 1
 - FindMidiPlayer(layout = "Scale")
 #### MIDI.cc == 20
@@ -578,21 +580,21 @@
 - Players[midiSlot].padCols = if(MIDI.cc >= 48, 8, Players[midiSlot].padCols)
 - RefreshPad(slot = midiSlot)
 
-## MIDI note pressed
+## MIDI.note pressed
 - FindMidiPlayer(layout = if(MIDI.channel == 10, "Drums", "Scale"))
 - Players[midiSlot].lastNote = "MIDI {MIDI.note}"
 - Status.text = "{Players[midiSlot].name}: MIDI {MIDI.note}"
 - midiPadIndex = FindPad(midiSlot, MIDI.note, if(MIDI.channel == 10, 1, 0))
 ### MIDI.channel == 10
-- Hit MIDI drum MIDI.note with kit DrumKitPick.value at velocity MIDI.velocity
+- Hit MIDI.drum: note = MIDI.note, kit = DrumKitPick.value, velocity = MIDI.velocity
 ### Else
-- Play instrument Players[midiSlot].instrument note MIDI.note for 0.4
+- Play note MIDI.note for 0.4: instrument = Players[midiSlot].instrument
 - FlashPiano(slot = midiSlot, note = MIDI.note)
 #### learnMode == 1 and MIDI.note == (octave + 1) * 12 + targetSemi
 - ScoreNote(semi = targetSemi)
 ### midiPadIndex >= 0 and MIDI.note > 0
 #### PicoPad.slot == midiSlot
-- Highlight PicoPad cell floor(midiPadIndex / Players[midiSlot].padCols), midiPadIndex % Players[midiSlot].padCols for 0.25 seconds
+- Highlight PicoPad[floor(midiPadIndex / Players[midiSlot].padCols)][midiPadIndex % Players[midiSlot].padCols] for 0.25
 
 ## Every hearStep seconds
 ### hearing == 1
@@ -616,10 +618,10 @@
 #### Grid[4][step] != 0
 - Play note (octave + 1) * 12 + ScaleSemis[0] for 0.18
 #### Grid[5][step] != 0
-- Hit MIDI drum 42 with kit DrumKitPick.value at velocity 100
+- Hit MIDI.drum: note = 42, kit = DrumKitPick.value, velocity = 100
 #### Grid[6][step] != 0
-- Hit MIDI drum 38 with kit DrumKitPick.value at velocity 100
+- Hit MIDI.drum: note = 38, kit = DrumKitPick.value, velocity = 100
 #### Grid[7][step] != 0
-- Hit MIDI drum 36 with kit DrumKitPick.value at velocity 100
+- Hit MIDI.drum: note = 36, kit = DrumKitPick.value, velocity = 100
 #### Always
 - step = (step + 1) % 16

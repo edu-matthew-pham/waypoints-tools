@@ -122,7 +122,7 @@ export function rowsFor(answer, source, fields) {
   }
   return answer.rows.map((r) => Object.fromEntries(fields.map((f) => {
     const cell = r[at.get(f.name)];
-    if (f.type === 'number') return [f.name, cell?.value ?? fieldValue('number', cell?.text).value ?? 0]; // words in a number field: 0, as a blank is
+    if (f.type === 'number') return [f.name, cell?.value ?? fieldValue('number', cell?.text).value ?? null]; // words in a number field: a blank, as an empty cell is
     return [f.name, fieldValue(f.type, cell?.text ?? '').value];
   })));
 }
@@ -181,7 +181,7 @@ export function useSource(table, { sheet, chosen, form = null, prototype = false
     const f = before.get(c.name);
     return f && c.type === 'text' && !['number', 'list'].includes(f.type) ? f : { name: c.name, type: c.type }; // a picture, sound or link field stays one
   }), ...extra];
-  for (const r of table.value) for (const f of table.table.fields) r[f.name] = fieldValue(f.type, r[f.name]).value ?? 0;
+  for (const r of table.value) for (const f of table.table.fields) r[f.name] = fieldValue(f.type, r[f.name]).value ?? null;
   table.source = { kind: 'google-sheet', ...sheet, columns: Object.fromEntries(chosen.map((c) => [c.name, c.heading])), ...(form ? { form } : {}), ...(prototype ? { prototype: true } : {}) };
   delete table.remember;
 }

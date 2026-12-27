@@ -76,8 +76,8 @@ test('range operators in filterView stack lower and upper bounds on the same fie
   assert.deepEqual(errors, []);
   const printed = eventText(project);
   assert.match(printed, /colourField: "colour"/);
-  assert.match(printed, /Filter View: "date" >= "2026-12-14"/);
-  assert.match(printed, /Filter View: "date" <= "2026-12-15"/);
+  assert.match(printed, /Filter View by "date" >= "2026-12-14"/);
+  assert.match(printed, /Filter View by "date" <= "2026-12-15"/);
   assert.deepEqual(readEventText(printed).errors, []);
 
   const rt = new Runtime(project, { clock: CLOCK });

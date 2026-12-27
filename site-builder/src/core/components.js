@@ -3,7 +3,7 @@
 // Designed so a future "linked" / custom Web Component mode can sit on the same id, className and template without migrating saved sites.
 import { TYPES, holds } from './types.js';
 
-export const COMPONENT_TYPES = ['card', 'hero', 'section', 'row', 'cards', 'gallery', 'footer'];
+export const COMPONENT_TYPES = ['card', 'hero', 'section', 'row', 'cards', 'gallery', 'footer', 'container'];
 export const COMPONENT_SURFACES = [
   ['default', 'Plain'],
   ['tinted', 'Tinted'],
@@ -21,7 +21,7 @@ export const COMPONENT_BORDERS = [
 
 export const RESERVED_CLASSES = new Set([
   'navbar', 'navbar-name', 'button', 'hero', 'hero-centred', 'text-section',
-  'row', 'row-middle', 'column', 'card-row', 'card', 'gallery', 'table-wrap', 'data-table', 'site-form', 'site-footer', 'app-frame', 'app-frame-empty', 'app-frame-wide', 'app-frame-phone', 'app-placeholder', 'web-img-placeholder', 'picture-credit', 'custom-html',
+  'row', 'row-middle', 'column', 'card-row', 'card', 'gallery', 'table-wrap', 'data-table', 'site-form', 'site-footer', 'app-frame', 'app-frame-empty', 'app-frame-wide', 'app-frame-phone', 'app-placeholder', 'app-part', 'app-part-wide', 'app-part-whole', 'app-part-keep', 'can-fill', 'full-screen-button', 'fills-screen', 'has-full-screen', 'holds-full-screen', 'turn-hint', 'web-img-placeholder', 'picture-credit', 'custom-html',
 ]);
 
 const slug = (s) => String(s ?? '').toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -42,7 +42,7 @@ export function readComponentLook(v) {
 // Clean, unique CSS class name (kebab-case; also a valid custom-element base name for later).
 export function componentClassName(name, existing = [], excludeId = null) {
   let base = slug(name) || 'my-component';
-  if (/^\d/.test(base) || RESERVED_CLASSES.has(base)) base = 'my-' + base;
+  if (/^\d/.test(base) || RESERVED_CLASSES.has(base) || base.startsWith('app-fit-')) base = 'my-' + base;
   const used = new Set(existing.filter((c) => c.id !== excludeId).map((c) => c.className));
   let out = base;
   for (let n = 2; used.has(out) || RESERVED_CLASSES.has(out); n++) out = `${base}-${n}`;
@@ -67,7 +67,7 @@ export const componentById = (project, id) => (project?.components || []).find((
 export function componentCss(comp) {
   const look = readComponentLook(comp.look);
   const rules = [];
-  const boxed = ['section', 'row', 'cards', 'gallery', 'footer'].includes(comp.baseType);
+  const boxed = ['section', 'row', 'cards', 'gallery', 'footer', 'container'].includes(comp.baseType);
   if (look.surface === 'tinted') {
     rules.push('  background: var(--soft);');
     rules.push('  color: var(--text);');
@@ -134,7 +134,7 @@ export function renameComponent(project, compId, newName) {
   const cleanName = String(newName ?? '').replace(/\s+/g, ' ').trim();
   if (!cleanName) return null;
   comp.name = cleanName;
-  if (!project.customCss?.trim()) comp.className = componentClassName(cleanName, project.components || [], compId);
+  if (!project.customCss?.trim() && !project.pages?.some(p => p.customCss?.trim())) comp.className = componentClassName(cleanName, project.components || [], compId);
   return comp;
 }
 

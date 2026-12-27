@@ -1,8 +1,10 @@
+import { whyCss } from './css-why.js';
 // The properties panel for what's picked, or for the page when nothing is.
-import { cssSettings, classSettings } from './css-editor.js';
+import { cssSettings, classSettings, pageCssSettings, inlineSettings } from './css-editor.js';
 import { h } from './dom.js';
 import { componentsUsing, isWritten, pagesUsingUpload } from '../core/generate.js';
 import { appField } from './app-field.js';
+import { appSizeField } from './app-size.js';
 import { blockChecks } from '../core/contain.js';
 import { addPage, blockLinkProblem, brokenLinks, canMovePage, copyPage, followLink, linkPlaces, movePage, removePage, renamePage } from '../core/pages.js';
 import { htmlToParts } from '../core/html-to-parts.js';
@@ -11,7 +13,7 @@ import { offers, shows } from '../core/levels.js';
 import { COMPONENT_ALIGNS, COMPONENT_BORDERS, COMPONENT_SURFACES, canSaveComponent, componentById, componentUsage, createComponent, deleteComponent, renameComponent } from '../core/components.js';
 import { PICTURES, isWebPicture, uploadFileName, uploadId, webPictureId, webPictureUrl } from '../core/pictures.js';
 import { COLOURS, CORNERS, HEADINGS, STYLES, changed, choose, lookVars, mainShows } from '../core/looks.js';
-import { find, putInRow, removeRow, rowPartners, setProp, uid } from '../core/tree.js';
+import { find, putInContainer, putInRow, containerPartners, removeBox, rowPartners, setProp, uid } from '../core/tree.js';
 import { RICH, linksIn } from '../core/markdown.js';
 import { markKey, markdownHelp } from './format.js';
 import { footersReplaced } from '../core/shared.js';
@@ -24,6 +26,9 @@ import { choosePictureField } from './choose-picture.js';
 import { findOnlineFold, pasteWebPanel } from './web-picture-ui.js';
 import { boxMetrics, boxesOn, onBoxesChange } from './preview.js';
 import { syncPropTip } from './tips.js';
+import { eventReferences } from '../core/behaviour.js';
+import { behaviourSection } from './behaviours.js';
+import { putValueIn, showWhenField, valuesSection } from './site-values.js';
 
 const named = (list) => list.map((c) => `“${c.name}”`).join(' and ');
 let area, shown, which;
@@ -213,7 +218,7 @@ export function renderProps(force = false) {
   for (const b of which.children) { if (!n && b.dataset.settings === state.settings) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
   if (!force && shown === key && area.contains(document.activeElement)) { syncPropTip(area, n?.id ?? null); return; }
   shown = key;
-  if (site) return area.replaceChildren(h('p', { class: 'about' }, 'These change every page.'), cssSettings(), ...lookFields());
+  if (site) return area.replaceChildren(h('p', { class: 'about' }, 'These change every page.'), valuesSection(() => renderProps(true)), cssSettings(), ...lookFields());
   if (!n) {
     area.dataset.page = '';
     const p = page(), home = p === state.project.pages[0], file = h('code', { class: 'file' }, p.file);
@@ -227,7 +232,7 @@ export function renderProps(force = false) {
       h('button', { type: 'button', 'data-do': 'turn-into-parts', onclick: () => turnPageIntoParts(p) }, 'Turn into parts'),
       h('p', { class: 'hint' }, 'Makes a new built page and keeps this one.')) : '';
     return area.replaceChildren(note, isWritten(p) ? choosePictureField() : '', isWritten(p) ? h('p', { class: 'about' }, 'You’re writing this page’s HTML. To build one from components instead, add another page.') : '',
-      convertBox,
+      convertBox, pageCssSettings(),
       pageName(p, file), h('p', { class: 'hint file-line' }, 'File: ', file, home ? ', always the one a browser opens first' : ''), ...tabWords(p),
       home && state.project.pages.length === 1 ? '' : pageButtons(p, home),
       state.project.navbar ? inMenu(p, 'Show in the navbar’s menu') : '',
@@ -238,10 +243,13 @@ export function renderProps(force = false) {
   const set = (name) => (v) => { let refused = ''; commit(() => { refused = setProp(page(), id, name, v); }, { key: id + name }); if (refused) say(refused); };
   const make = (f) => {
     const value = n.props[f.name];
+    if (n.type === 'app' && f.name === 'size') return appSizeField(id, renderProps, area);
+    if (n.type === 'app' && f.name === 'keep') return ''; // in the same box as the size
+    if (n.type === 'app' && f.name === 'fill' && !value && !n.props.app) return ''; // nothing to open yet
     if (f.name === 'text' && RICH.includes(n.type)) { // a sentence: Markdown, as it is while typing on the page
       const note = h('p', { class: 'hint', 'data-note': 'links' }), check = () => { note.textContent = linksIn(find(page(), id).node.props.text).map((href) => followLink(state.project, page(), href).why).find(Boolean) || ''; };
       const box = h('textarea', { name: 'text', rows: f.kind === 'long' ? '4' : '3', value, oninput: () => { set('text')(box.value.replace(/\s*\n\s*/g, ' ')); check(); }, onkeydown: (e) => markKey(e, box, (r) => { box.value = r.text; set('text')(r.text); box.setSelectionRange(r.from, r.to); check(); }) });
-      check(); return h('div', {}, field(f.label, box), note, markdownHelp());
+      check(); return h('div', {}, field(f.label, box), putValueIn(box, () => { set('text')(box.value); check(); }), note, markdownHelp());
     }
     if (f.kind === 'long') return field(f.label, h('textarea', { name: f.name, rows: '4', value, oninput: (e) => set(f.name)(e.target.value) }));
     if (f.kind === 'html') {
@@ -438,26 +446,36 @@ export function renderProps(force = false) {
   const flow = inRow ? 'The row it’s in puts it beside its neighbours.' : t.flow === 'inline' ? 'Inline: sits in the line, beside its neighbours if there’s room.'
     : n.type === 'image' ? 'Block: on its own line. (Images start out inline; the CSS changes that.)' : 'Block: starts on its own line.';
   const side = shows(state.set, 'put-in-row') ? rowPartners(page(), id).map(({ where, node }) => h('button', { 'data-row-with': where, onclick: () => commit(() => { state.picked = putInRow(page(), id, node.id).id; }, { message: 'Side by side, in a new row.' }) }, `Beside the one ${where}: ${describe(node)}`)) : [];
+  const together = offers(state.set, 'container') ? containerPartners(page(), id).map(({ where, node }) => h('button', { 'data-together': where, onclick: () => commit(() => { state.picked = putInContainer(page(), id, node.id).id; }, { message: node.type === 'container' ? 'Added to the container.' : 'Together, in a new container.' }) },
+    node.type === 'container' ? `Into the container ${where}${node.props.anchor ? ': ' + node.props.anchor : ''}` : `With the one ${where}: ${describe(node)}`)) : [];
+  const unbox = () => {
+    if (page().events?.some((r) => eventReferences(r).includes(n.id)) && !window.confirm('Removing this will break an event. You can repair it or undo. Remove it anyway?')) return;
+    commit(() => { state.picked = removeBox(page(), id)?.id ?? null; }, { message: n.type === 'row' ? 'Row removed. What was in it is stacked again.' : 'Container removed. What was in it is still here.' });
+  };
   area.replaceChildren(h('h2', {}, t.label), h('p', { class: 'about' }, t.about), h('p', { class: 'flow' }, flow), ...t.fields.map(make),
-    componentSection(n),
-    classSettings(n, () => renderProps(true)),
+    behaviourSection(n, () => renderProps(true)), showWhenField(find(page(), id).node, () => renderProps(true)), componentSection(n),
+    classSettings(n, () => renderProps(true)), inlineSettings(n),
+    shows(state.set, 'local-css') ? whyCss(id) : '',
     shows(state.set, 'box-model') ? boxModelSection(id) : '',
     side.length ? h('div', { class: 'field side' }, h('div', { class: 'legend' }, 'Put in a row'), ...side) : '',
+    together.length ? h('div', { class: 'field side' }, h('div', { class: 'legend' }, 'Put in a container'), ...together) : '',
     n.type === 'navbar' ? menuPages() : '',
-    n.type === 'row' ? h('button', { 'data-do': 'unrow', onclick: () => commit(() => { state.picked = removeRow(page(), id)?.id ?? null; }, { message: 'Row removed. What was in it is stacked again.' }) }, 'Remove the row, keep what’s in it') : '',
+    ['row', 'container'].includes(n.type) ? h('button', { 'data-do': n.type === 'row' ? 'unrow' : 'unbox', onclick: unbox }, `Remove the ${n.type}, keep what’s in it`) : '',
     only && offers(state.set, only) ? h('button', { 'data-add': only, onclick: () => addNode(only) }, `Add ${/^[aeiou]/i.test(TYPES[only].label) ? 'an' : 'a'} ${TYPES[only].label.toLowerCase()}`) : '');
   syncPropTip(area, id);
 }
 
 function turnPageIntoParts(p) {
-  const res = htmlToParts(p.html, state.project, (t) => new DOMParser().parseFromString(t, 'text/html'));
+  const res = htmlToParts(p.html, state.project, (t) => new DOMParser().parseFromString(t, 'text/html'), shows(state.set, 'local-css'));
   let made = null;
   commit(() => {
     const at = state.project.pages.findIndex((x) => x.id === p.id);
     made = addPage(state.project, `${p.name || 'Page'} (parts)`);
     state.project.pages.splice(at + 1, 0, state.project.pages.pop());
     made.menu = false;
+    if (typeof p.customCss === 'string') made.customCss = p.customCss;
     made.children = res.children;
+    if (res.behaviours) made.behaviours = res.behaviours;
     state.pageId = made.id;
     state.picked = null;
     state.settings = 'page';

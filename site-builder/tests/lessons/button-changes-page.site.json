@@ -1,0 +1,131 @@
+{
+  "tool": "site-builder",
+  "version": 22,
+  "customCss": ".highlight {\n  background: gold;\n  outline: 3px solid black;\n}",
+  "name": "Bush Club",
+  "look": {
+    "style": "clean",
+    "colours": "ocean",
+    "own": {}
+  },
+  "pages": [
+    {
+      "id": "home",
+      "name": "Home",
+      "file": "index.html",
+      "title": "Bush Club",
+      "events": [
+        {
+          "id": "e1",
+          "else": false,
+          "conds": [
+            {
+              "type": "pressed",
+              "target": "s1",
+              "name": "Highlight what to bring"
+            }
+          ],
+          "actions": [
+            {
+              "type": "changeClass",
+              "target": {
+                "kind": "part",
+                "value": "s2"
+              },
+              "operation": "add",
+              "stateClass": "highlight",
+              "name": "What to bring"
+            }
+          ],
+          "children": []
+        }
+      ],
+      "children": [
+        {
+          "id": "s3",
+          "type": "heading",
+          "props": {
+            "text": "Your first walk",
+            "level": "1",
+            "anchor": ""
+          }
+        },
+        {
+          "id": "s1",
+          "type": "actionButton",
+          "props": {
+            "text": "Highlight what to bring",
+            "anchor": "bring-button"
+          }
+        },
+        {
+          "id": "s10",
+          "type": "section",
+          "props": {
+            "anchor": "",
+            "fill": ""
+          },
+          "children": [
+            {
+              "id": "s4",
+              "type": "heading",
+              "props": {
+                "text": "Good to know",
+                "level": "2",
+                "anchor": ""
+              }
+            },
+            {
+              "id": "s5",
+              "type": "heading",
+              "props": {
+                "text": "Where to meet",
+                "level": "3",
+                "anchor": ""
+              }
+            },
+            {
+              "id": "s6",
+              "type": "paragraph",
+              "props": {
+                "text": "At the back gate, beside the bike racks."
+              }
+            },
+            {
+              "id": "s2",
+              "type": "heading",
+              "props": {
+                "text": "What to bring",
+                "level": "3",
+                "anchor": "what-to-bring"
+              }
+            },
+            {
+              "id": "s7",
+              "type": "paragraph",
+              "props": {
+                "text": "A hat, a water bottle and shoes that can get muddy."
+              }
+            },
+            {
+              "id": "s8",
+              "type": "heading",
+              "props": {
+                "text": "When we finish",
+                "level": "3",
+                "anchor": ""
+              }
+            },
+            {
+              "id": "s9",
+              "type": "paragraph",
+              "props": {
+                "text": "We’re back before the bell, at 1:25 pm."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

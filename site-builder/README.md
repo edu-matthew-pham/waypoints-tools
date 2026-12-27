@@ -11,11 +11,46 @@ Builder is for events and state, Site Builder is for structure and flow. Not on 
   nothing of the builder in them. It's read-only: Site Builder writes the code, and students carry on by hand after
   exporting. In Layout or Everything, **Style → Whole site → Your CSS** lets students write their own rules at the end of the stylesheet.
 
-## Your CSS (Layout)
+## The site as text (Everything)
+
+The **Text** tab, beside Outline and Code, holds the whole site: its look, pages, parts, CSS and page events. Change the text and the page follows at a pause in typing. If a line can't be read it's listed, and the page stays as it was until it's fixed. A click on a line picks its part.
+
+- **With its apps** adds each app under the site, in App Builder's own text. **Copy** copies it all, and **Download** puts the site's pictures and sounds beside the text.
+- Files are only named in the text, so they come from the open site. A picture that isn't there is listed with its description, to add or to stand in a drawing for.
+- It isn't in lessons or on locked links. The forms are in `src/core/site-text.js`, and the events follow `../event-core/LANGUAGE.md`.
+
+## Behaviours (Layout and Everything)
+
+A behaviour is a ready-made ability you attach. The first is **Only one open**: opening one Show more closes the others.
+
+- Pick a Show more, then **Settings → Behaviours → + Only one open**. The ticks choose which Show mores share it.
+- It goes on a class, so anything you give that class later joins in. The browser does the work: each `<details>` gets the same `name`, and no JavaScript is added. Older browsers (Chrome before 120, Safari before 17.2 and Firefox before 130) can leave several open.
+- Only one in a set can start open. If more are set to, the first one does.
+- As text: `- class questions: behaviour OnlyOneOpen`, under `# Page`. To add another behaviour, start in `src/core/behaviours.js`.
+
+## Your CSS (Layout and Everything)
+
+In Everything, choose **Add → CSS · This page only** or **This page only** above the HTML file. The rules go in the page head after the shared stylesheet. Choose a part and open **Just this part** to type declarations such as `color: purple;` in its style attribute. Shared parts change on every page where they appear.
+
+Open **Why purple?** on a part and choose a property. The panel shows the value in Preview, links to source lines and explains which rule wins when it can verify the result. Try a blue border across the site, a green border on one page and purple on one part. Choose **Border colour (top)** to compare all three. Existing styles remain editable in lower sets.
+
 
 - Type a whole-site rule or select a part and add a class without a leading dot. **Write a rule** opens its selector; **Find a class** lists uses across pages and links to rules in Code or Your CSS.
 - **Expand** keeps the page beside the editor; **Pause my CSS** temporarily removes only these rules from Preview. The pause is not saved or exported.
 - Line advice for unfinished CSS or common spelling slips never stops saving, sharing or exporting. Rules that attempt to load resources are omitted from Preview and block sharing/export until fixed. Typed HTML and Custom HTML retain their existing behaviour.
+
+In Everything, **Create → Create with text / AI → Include custom CSS** adds CSS instructions to the copied prompt. It's off by default and can be used with **Include an app**. Paste the reply, press **Read it**, and open **Review CSS** to see the source and its lines before making the site. The prompt always describes Action buttons and page events, and the AI uses them only where they help; with an app ticked, the page and app can send each other messages. CSS that tries to load a file blocks creation; a spelling or syntax slip gives advice only. Pasted CSS is checked even with the box unticked. The text format makes new sites only; use Save for an editable copy of your existing site.
+
+## Site values (Layout and Everything)
+A site can have a short list of values that every page shares, such as `expert = false` or `found = 0`. They work without an app.
+- **Make them** in Style → Whole site → **Site values**: a name, a kind (true/false, number or text), what it starts as, and **Remember between visits**. Without that tick, a value lasts until the visitor closes the tab.
+- **Show when** in a part's settings hides it until a check is true, such as `Site.expert == true`. The Outline shows the check.
+- **{Site.found}** in a part's words shows the value.
+- **In Events,** *Change a site value* sets, adds or subtracts, and *Reset Site* puts them all back.
+- **Preview** shows what they are now, with *Close tab, come back* and *Start again*.
+- Hidden isn't secret: the part is still in the page's code. With scripts off, every part shows.
+- An exported site has `js/site-values.js`, only on pages that use them. It runs in the head, so nothing hidden flashes up. Values are stored under the site's own key (`valuesKey`), so two sites at one address don't mix. A shared link keeps them only while it's open.
+- Apps can't read them yet. An app can send a message, and the page event it starts can change one. See `plans/site-values-plan.md`.
 
 ## Two ways to make a page
 
@@ -48,7 +83,7 @@ HTML blocks.
   | Pointing at | Plain drop, or a click in Add | With Shift |
   |---|---|---|
   | Hero, footer | after it | inside |
-  | Column, card | inside, even with something in it | beside, where allowed |
+  | Column, card, Container | inside, even with something in it | beside, where allowed |
   | A column, with a row | below the outer row | inside: once, and only in a row of two |
   | Something inside one of them | beside that thing | inside what holds it |
 
@@ -77,8 +112,11 @@ HTML blocks.
 - **Save** writes an editable file (`bush-club.site.json`). In Chrome and Edge, saving again updates the same file; other
   browsers download one each time. **Open** reads it back, and says why if a file can't be opened.
 - **Save is for editing here; Export is the finished website.** An export can't be opened here again.
+- **Keep things together:** a **Container** (Layout and Everything) is a plain `<div>`, for a picture and its words, say. It has no look of its own until it's
+  given a class. Add one and fill it, or use **Put in a container** in the properties, with the part above or below. If the box is a topic with its own heading,
+  use a Text section, which is a `<section>`. App Builder's Container is the same idea. Its Group is one name for many objects, which is closer to a class here.
 - **Side by side:** add a layout and fill its columns, or pick something that's already there and use **Put in a row** in the
-  properties. Removing a row keeps what was in it.
+  properties. Removing a row or a Container keeps what was in it.
 - **Export website** downloads `index.html`, `css/style.css`, the pictures used, in `images/`, and the sounds used, in `sounds/`.
 
 ## Layout
@@ -97,6 +135,10 @@ HTML blocks.
     src/core/structure-words.js  what that's called, and what to say where something was left open
     src/core/closing-spots.js  where a missing closing tag could go, for a student who asks: a suggestion, with its reason
     src/core/site-text.js  a site as text, how each part is written, and the reader (site-text-read.js)
+    src/core/events-text.js      a page's events as text, there and back, from the Events tab's own words
+    src/core/site-text-keep.js   the open site's text read back: parts that are still there keep their ids
+    src/core/apps-text.js        the site's apps under it, in App Builder's own text
+    src/ui/text-view.js    the Text tab: the whole site as text, to read, copy, change and download
     src/core/ai-prompt.js  the prompt to copy, made from the tool's own lists
     src/core/file.js       the editable file: writing it, and reading one back
     src/core/pictures.js   the built-in pictures (the ten newer ones are in drawings.js)
@@ -108,7 +150,7 @@ HTML blocks.
     src/ui/drop-picture.js a photo dropped from outside the browser
     src/ui/format.js       the bar for them, and the help beside the text
     src/ui/templates.js    the Templates window
-    src/ui/panels.js       the left panel: Add, the Outline and Code tabs, full screen
+    src/ui/panels.js       the left panel: Add, the Outline, Code and Text tabs, full screen
     src/ui/typed-outline.js  the Outline tab of a page typed by hand: only for looking, with a box round what a mistake caught
     src/ui/pages.js        the page tabs
     src/core/shared.js     the navbar and footer that every built page has
@@ -122,16 +164,16 @@ HTML blocks.
 
 `src/core/` has no DOM and imports only itself, so it runs in Node. `index.html` is built from `src/` and committed.
 
-## Project format (version 9)
+## Project format (version 21)
 
-    { tool: 'site-builder', version: 10, name, look, navbar?, footer?, uploads?, sounds?, components?, apps?,
-      pages: [{ id, name, file, title, menu?, children: [{ id, type, props, children? }] }] }
+    { tool: 'site-builder', version: 16, name, look, navbar?, footer?, uploads?, sounds?, components?, apps?,
+      pages: [{ id, name, file, title, menu?, events?, children: [{ id, type, props, children? }] }] }
 
 The first page is home. A link is stored as the code will say it (`about-us.html#team`). A page written by
 hand has `html`, exactly as typed, and no children. A page with `menu: false` is left out
-of the navbar's menu. Uploaded pictures, sounds and embedded App Builder apps (`apps`) live in IndexedDB (`media:<id>` refs, exported to `images/` and `apps/<slug>/index.html` beside `apps/app-player.js`); sites with uploads or apps save as `.site.zip`, and sites without save as `.site.json`. Saved components (`components`) store a starter tree and a shared CSS class (`className` + theme-safe `look` options); copies share that class while their HTML stays independent. Custom HTML blocks (`type: 'html'`) hold raw HTML emitted inside `<div class="custom-html">`. Versions 1–8 still open: stars and brackets typed
+of the navbar's menu. Uploaded pictures, sounds and embedded App Builder apps (`apps`) live in IndexedDB (`media:<id>` refs, exported to `images/` and `apps/<slug>/index.html` beside `apps/app-player.js`); an app with **Fit to what's in it** on keeps its shape as `fit` and gets its own `app-fit-<slug>` rule in `style.css`, and one without keeps `spare` for a note in its settings; sites with uploads or apps save as `.site.zip`, and sites without save as `.site.json`. Saved components (`components`) store a starter tree and a shared CSS class (`className` + theme-safe `look` options); copies share that class while their HTML stays independent. Custom HTML blocks (`type: 'html'`) hold raw HTML emitted inside `<div class="custom-html">`. Versions 1–8 still open: stars and brackets typed
 in a sentence before version 9, which brought Markdown, are kept as they were. The JSON is the
-true record: the code is made from it and never read back.
+true record: the code is made from it and never read back. Page-local event rows are optional; they store stable part keys and checked classes, not executable code or runtime state.
 
 ## Choices worth knowing
 
@@ -141,6 +183,8 @@ true record: the code is made from it and never read back.
   lists come only from Add, so there's one way to make each. What doesn't make sense is left as typed, never a broken page.
 - **A template is an ordinary, finished site** (`src/core/starters.js`), to explore first and change if they like. No checklist of words
   to replace: that would leave students the tedious part and make the interesting decisions for them.
+- **A template with an app in it** is written as site text (`src/core/starter-slope-lesson.js`, `src/core/starter-field-guide.js`, `src/core/starter-flashcards.js`). Its app is one of App Builder's templates: `tools/starter-apps.mjs`
+  lists which, and the build copies them to `src/core/starter-apps.js`. A site with an app is shared as a file, not by link.
 - **One layout for every page**, built or typed: Add, Outline and Code on the left, the page in the middle, settings on the right. In a lesson, the lesson panel is beside the code; **⇆** moves it to the other side.
   The tabs never switch by themselves when something is picked, and the last one used is remembered for each kind of page.
   Escape leaves Preview or full screen; in the typing box the first Escape only leaves the box.
@@ -214,3 +258,13 @@ anyone can use them for anything, with no credit needed.
 Two palettes in `src/core/looks.js` come from open-source projects, both under the MIT licence:
 - **Solarized**, copyright (c) 2011 Ethan Schoonover
 - **Nord**, copyright (c) 2016-present Sven Greb, with its roles as set in daisyUI, copyright (c) 2020 Pouya Saadeghi
+
+### Messages with an embedded app
+In App Builder, tick **Send messages to the web page it’s in** and list the params and their possible values. In Site Builder, add or Replace the app, then use Options → Show Events. Choose an app's sent param or a class of Action buttons to start an event. Use **Send to an app** or **Match class**. Match keeps unrelated classes and removes the state class from the other targets. 
+A class action has a small table for the class's **starting look**, which is its own rule in Your CSS, written once when the event is saved. **Set class style** then changes one line of that rule while the page runs, through a CSS variable (`background: var(--chosen-background, gold)`), so everything with the class follows. A sent value must be one plain colour, size or number, or nothing changes. Above the events, press a class to see its CSS, the parts that have it or could get it (solid and dashed outlines) and what each event does with it. In Everything, Add class and Remove class can take several classes, and **Clear classes** takes off what the page's events add, leaving the classes given in Design.
+
+An app that sits straight on the page has a **Size on the page**: **Normal** (as wide as the text), **Wide** (past the text, up to 90rem) or **Whole page** (edge to edge, as tall as the window). **Keep in view while scrolling** holds a Normal or Wide app at the top of the window, except on a short screen. Each is plain CSS round the app, with no script. Preview's frame is as tall as the page and never scrolls, so `keepInView` in `src/ui/preview.js` moves the app instead.
+
+**Let visitors open it full screen**, on an App or a Text section, puts a **Full screen** button on it. An app grows until its width or height fits, and carries on where it was. A section's words grow up to three times, in one column or two. **Exit full screen** or Escape goes back to the same place. `src/full-screen.js` does it in Preview and shared links, and is copied into the export as `js/full-screen.js`, only when a page uses it. The button stays hidden until that script runs. Built pages only: a typed page has no script. In Preview, Escape closes full screen first, then leaves Preview.
+
+The app and page exchange only named, plain values; no page script runs inside the editor preview.

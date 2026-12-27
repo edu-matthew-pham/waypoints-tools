@@ -1,0 +1,91 @@
+**Logic overview**
+
+- Students arrive on one Reading Challenge page, with the book counter near the top and bright orange, rounded cards below it.
+- The page explains how to track finished books. A Show more section lets students expand the reading tips when they need them.
+- The app starts at zero. Each tap on Add book increases the counter by one and updates the displayed total. Reset returns it to zero.
+- The total is remembered on the same browser, so students can continue when they return.
+- I chose the site and app names, card wording, reading tips and starting count of zero. No school name, dates, prices, places, contact details or sample books were invented. The site and app have not been tested in the builders.
+
+Prompt: App Builder 2.11.0
+
+```text
+# Site Reading Challenge
+- style: Clean
+- colours: Ocean
+- css:
+  .reading-card {
+    background-color: #ff9d32;
+    color: #172b36;
+    border-radius: 24px;
+    padding: 24px;
+  }
+  .reading-card h3, .reading-card p {
+    color: #172b36;
+  }
+
+# Page Reading challenge
+- title: School Reading Challenge
+- Hero
+  - Heading 1: Your reading challenge
+  - Paragraph: Discover new stories, explore different topics and keep track of every book you finish.
+  - Button to #tracker: Track my books
+- Heading 2, id tracker: Your book tracker
+- Paragraph: Add one book each time you finish reading. Your total is saved in this browser.
+- App book-counter: Track the number of books you have read
+- Heading 2: Make reading a habit
+- Card row
+  - Card
+    @classes: reading-card
+    - Heading 3: Find your next book
+    - Paragraph: Choose a story, graphic novel or non-fiction book that interests you.
+  - Card
+    @classes: reading-card
+    - Heading 3: Read a little each day
+    - Paragraph: Find a quiet moment to enjoy a few pages at your own pace.
+  - Card
+    @classes: reading-card
+    - Heading 3: Celebrate every book
+    - Paragraph: When you reach the last page, add one to your book tracker.
+- Heading 2: Reading tips
+- Show more: Show more reading tips
+  - List
+    - Try a genre you haven't read before.
+    - Keep your book somewhere easy to reach.
+    - Ask a friend for a book recommendation.
+    - If a book isn't right for you, try a different one.
+- Footer
+  - Paragraph: Every book counts. Happy reading!
+```
+
+```markdown
+# App Book Counter
+
+- size: web
+- theme: light
+- variable booksRead = 0 (remembered)
+
+---
+
+# Screen Tracker
+
+- Panel: container; x: 40; y: 56; width: 720; height: 488; layout: "column"; gap: 20; padding: 20; align: stretch; scroll: yes
+- CountLabel: text "Books read: 0"; width: 680; height: 80; in: Panel
+- Instructions: text "Finished a book? Add it to your total."; width: 680; height: 48; in: Panel
+- Controls: container; width: 680; height: 80; layout: "row"; gap: 16; padding: 0; in: Panel
+- AddBtn: button "Add book"; width: 332; height: 64; in: Controls
+- ResetBtn: button "Reset"; width: 332; height: 64; in: Controls
+
+// Display the remembered total whenever the tracker opens.
+## Screen starts
+- CountLabel.text = "Books read: {booksRead}"
+
+// Count a newly finished book and immediately show the new total.
+## AddBtn clicked
+- booksRead += 1
+- CountLabel.text = "Books read: {booksRead}"
+
+// Clear the saved count and show zero for a fresh start.
+## ResetBtn clicked
+- booksRead = 0
+- CountLabel.text = "Books read: {booksRead}"
+```

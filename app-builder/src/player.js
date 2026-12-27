@@ -5,8 +5,9 @@
 //   const player = new Player(document.querySelector('#app'), { media: projectMedia(() => project) });
 //   player.start(project);
 import { Runtime } from './core/runtime.js';
-import { usesKeys } from './core/catalog.js';
+import { usesKeys, objectsUseKeys } from './core/catalog.js';
 import { sizeOf, tableColumns } from './core/project.js';
+import { playSize } from '../../shared/app-size.js';
 import { imageData, soundInfo, videoSource, embedSource } from './core/assets.js';
 import { Stage } from './ui/stage.js';
 import { pictures, media as mediaLookups } from './ui/component-ui.js';
@@ -49,6 +50,8 @@ export function useMedia(m) {
   if (m.mic) mediaLookups.mic = m.mic;
 }
 
+import { messageFacts, pageId, readPageMessage } from "./core/web-page.js";
+
 export class Player {
   // options: store (an object, or a function giving one at each start), media ({ picture, sound, video, camera }; leave
   // out to keep the lookups already set), keepMedia(dataUrl) -> what a made picture is kept as (default: the data: URL
@@ -69,6 +72,15 @@ export class Player {
         press: (id) => this.rt?.press(id),
         release: (id) => this.rt?.release(id),
         submit: (id) => this.rt?.submit(id),
+        pointer: (x, y) => this.rt?.pointAt(x, y),
+        // dragging (ui/stage-drag.js says when, runtime.js says what it does)
+        pickUp: (id, at) => !!this.rt?.pickUp(id, at),
+        dragTo: (id, at) => this.rt?.dragTo(id, at),
+        letGo: (id, landing) => this.rt?.letGo(id, landing),
+        cancelDrag: (id) => this.rt?.cancelDrag(id),
+        dropOnto: (id, onto, seen) => this.rt?.dropOnto(id, onto, seen),
+        dropTargets: (id) => (this.rt?.dropTargets(id) || []).map((i) => i.id),
+        dropsAnywhere: (id) => !!this.rt?.dropsAnywhere(id),
         key: (name, down) => this.rt?.key(name, down),
         keysReset: () => this.rt?.releaseKeys(),
         embed: (id, name, value) => this.rt?.embedMessage(id, name, value),
@@ -102,8 +114,11 @@ export class Player {
 
   start(project, screenId) {
     this.stop();
+    this.webPageMessages = messageFacts(project).messages;
+    this.webPageId = this.webPageMessages ? pageId(project) : null;
     this.stage.clear();
-    this.stage.setSize(sizeOf(project, project.screens.find((s) => s.id === screenId) || project.screens[0]));
+    const first = project.screens.find((s) => s.id === screenId) || project.screens[0];
+    this.stage.setSize(playSize(project, first, sizeOf(project, first)));
     this.stage.setTheme(project.theme);
     const rt = new Runtime(structuredClone(this.online.prepare(project)), {
       store: typeof this.store === 'function' ? this.store() : this.store,
@@ -113,13 +128,13 @@ export class Player {
         onEventRan: (id) => this.on.onEventRan?.(id),
         onCondFalse: (id, i, c, occ) => this.on.onCondFalse?.(id, i, c, occ),
         onUnheard: (occ) => this.on.onUnheard?.(occ),
-        onScreen: (scr) => { this.stage.setSize(sizeOf(rt.project, scr)); this.on.onScreen?.(scr, rt.project); },
+        onScreen: (scr) => { this.stage.setSize(playSize(rt.project, scr, sizeOf(rt.project, scr))); this.on.onScreen?.(scr, rt.project); },
         openLink: (link) => this.openLink(link),
         refreshTable: (table) => this.online.refresh(table, { byEvent: true }),
         openForm: (form) => this.#openForm(form),
         snapshot: (id) => { const d = this.stage.snapshot(id); return d ? this.keepMedia(d) : null; },
         keepPicture: (dataUrl) => this.keepMedia(dataUrl), // Choose a photo
-        sendToEmbed: (id, name, value) => this.stage.sendToEmbed(id, name, value),
+        sendToEmbed: (id, name, value) => this.webPageId && id === this.webPageId ? this.toPage?.(name, value) : this.stage.sendToEmbed(id, name, value),
         synth: (cmd, data) => this.synth.handle(cmd, data),
         classify: (model, picture) => this.modelEngine.classify(model, picture),
         toast: (msg) => this.#showToast(msg),
@@ -163,6 +178,11 @@ export class Player {
     this.credits.hidden = !lines.length;
   }
 
+  fromPage(name,value) {
+    const m = this.webPageMessages;
+    const ok = m && readPageMessage({name,value},m.listens,m.choices);
+    if (ok) this.rt?.embedMessage(this.webPageId,ok.name,ok.value);
+  }
   focus() { this.stage.el.focus({ preventScroll: true }); }
 
   stop() {
@@ -184,8 +204,11 @@ export class Player {
   draw() {
     const rt = this.rt;
     if (!rt) return;
-    this.hint.hidden = !usesKeys(rt.events);
-    this.stage.sync(rt.allInstances.map((i) => ({ id: i.id, name: i.object, kind: i.kind,
+    this.hint.hidden = !usesKeys(rt.events) && !objectsUseKeys(rt.screen.objects);
+    this.stage.setArrows(rt.screenArrows());
+    const shown = rt.allInstances.filter((i) => i.id !== this.webPageId);
+    if (rt.drops) shown.sort((a, b) => (a.dropped || 0) - (b.dropped || 0)); // what was dropped last goes last
+    this.stage.sync(shown.map((i) => ({ id: i.id, name: i.object, kind: i.kind, drag: rt.dragMode(i), keys: !!rt.working(i, 'movesWithKeys'), ...(rt.ruleOf(i, 'oneChosen') ? { option: true, chosen: rt.behaviourValue(i, 'oneChosen', 'chosen') } : {}),
       props: i.kind === 'list' ? { ...i.props, items: rt.viewItems(i), selected: i.selected ?? null }
         : i.kind === 'grid' ? { ...i.props, items: rt.gridRows(i), hasLiveRows: i.gridRows !== undefined, selected: i.selected ?? null }
         : i.kind === 'dropdown' && i.props.source ? { ...i.props, items: rt.globals.get(i.props.source), fields: tableColumns(rt.project, i.props) }
@@ -195,6 +218,7 @@ export class Player {
           : i.props })));
     this.stage.el.style.background = rt.background || ''; // Set screen background (as designed until an event sets it)
     this.on.onDraw?.(rt);
+    this.afterDraw?.(rt);
   }
 
   // Under a Table, Cards or Chart that shows a Google Sheet's rows: how fresh they are, and Refresh or Try again

@@ -10,7 +10,7 @@
 // are planned again once it exists, so every selector can name a real event by its id (a new event is the selected
 // one while it's being made).
 import { entryFor } from '../core/catalog.js';
-import { itemText } from '../core/sheet-text.js';
+import { itemText, joinWhens } from '../core/sheet-text.js';
 import { functionsOf } from '../core/functions.js';
 import { allScreensEvents } from '../core/shared.js';
 
@@ -23,7 +23,7 @@ const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 function* walkAll(project) {
   const screens = project.screens || [];
   const here = (ev) => {
-    const conds = (ev.conds || []).map((c) => 'when ' + itemText('cond', c, screens)).join(ev.or ? ' or ' : ' and ');
+    const conds = joinWhens(ev, (ev.conds || []).map((c) => 'when ' + itemText('cond', c, screens)));
     return [...(ev.else ? ['else'] : []), ...(conds ? [conds] : [])].join(' and ') || 'always';
   };
   function* walk(list, parents, path, home) {
@@ -93,13 +93,13 @@ function levelMoves(solution, project, e, nav) {
   return out;
 }
 
-// What an action does and to what, without its values: Set TotalText text, Add a row to Songs
+// What an action does and to what, without its values: Set TotalText text, Add a row to songs
 function aim(a, kind = 'act') {
   const e = entryFor(kind, a.type);
-  return [a.type, ...(e?.params || []).filter((p) => !['expr', 'fields', 'args', 'screen'].includes(p.type)).map((p) => String(a[p.name] ?? ''))].join('|');
+  return [(a.not ? 'not ' : '') + a.type, ...(e?.params || []).filter((p) => !['expr', 'fields', 'args', 'screen'].includes(p.type)).map((p) => String(a[p.name] ?? ''))].join('|');
 }
 // The solution's actions this event of the student's hasn't got. One the student has with other values (Add a row to
-// Songs, without the new field) is theirs to change, not one to add a second time: left out, so the checklist asks for it.
+// songs, without the new field) is theirs to change, not one to add a second time: left out, so the checklist asks for it.
 function toAdd(solution, project, e, have) {
   const say = (pr) => (a) => flat(itemText('act', a, pr.screens || []));
   const mine = have.ev.actions || [], got = new Set(mine.map(say(project))), sol = new Set((e.ev.actions || []).map(say(solution)));
@@ -172,6 +172,7 @@ function itemMoves(kind, item, evSel, solution, project) {
       if (choose != null && choose !== '') out.push({ selector: `dialog[open] [data-ab='param:${p.name}']`, action: 'click', choose: String(choose), caption, ...(needs ? { needs } : {}) });
     }
   }
+  if (item.not) out.push({ selector: "dialog[open] [data-ab='param:not']", action: 'click', caption });
   // (an entry with no blanks is added straight away, with no box to finish)
   if (entry.params.length) out.push({ selector: "dialog[open] [data-ab='done']", action: 'click', caption });
   return out;

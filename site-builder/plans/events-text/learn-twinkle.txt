@@ -1,0 +1,167 @@
+# Site Learn Twinkle
+- event text: 3
+- style: Clean
+- colours: Nord
+- css:
+  .song-line { display: flex; flex-wrap: wrap; gap: .7rem; margin: .5rem 0; }
+  .song-word { flex: 0 0 auto; min-width: 3rem; }
+  .song-word p { margin: 0; }
+  .song-word p:first-child { color: #6864a0; font-weight: 700; }
+  .chord-card { border: 1px solid #ccd5e4; border-radius: 14px; }
+  .verse-chord { min-width: 2.75rem; padding: .35rem .7rem; border: 0; font: inherit; font-weight: 700; cursor: pointer; }
+  .chosen { background: var(--chosen-background, #ffedb0); outline: 2px solid #b17a11; border-radius: 6px; }
+
+# Page Home
+- title: Learn Twinkle in C
+- Heading 1: Learn Twinkle, in C
+- Paragraph: Practise three piano chords, then sing the verse. Select a chord in the piano to see and hear its three notes.
+- App piano-chord-finder, wide, keep in view, full screen: Piano chord finder
+- Card row
+  - Card
+    @classes: chord-card chord-c-use
+    - Heading 2, id chord-c: C major
+    - Paragraph: **C4 · E4 · G4**. Start on middle C and skip every other white key.
+  - Card
+    @classes: chord-card chord-f-use
+    - Heading 2, id chord-f: F major
+    - Paragraph: **F4 · A4 · C5**. Move the same hand shape up to F.
+  - Card
+    @classes: chord-card chord-g-use
+    - Heading 2, id chord-g: G major
+    - Paragraph: **G4 · B4 · D5**. Start one white key higher than F.
+- Text section, full screen
+  - Heading 2: Sing and play
+  - Paragraph: Press a letter to see and hear its chord on the piano. Start slowly.
+  - Row
+    @classes: song-line
+    - Column
+      @classes: song-word chord-c-use
+      - Action button: C
+        @classes: verse-chord
+      - Paragraph: Twinkle, twinkle,
+    - Column
+      @classes: song-word chord-f-use
+      - Action button: F
+        @classes: verse-chord
+      - Paragraph: little
+    - Column
+      @classes: song-word chord-c-use
+      - Action button: C
+        @classes: verse-chord
+      - Paragraph: star,
+  - Row
+    @classes: song-line
+    - Column
+      @classes: song-word chord-f-use
+      - Action button: F
+        @classes: verse-chord
+      - Paragraph: How I
+    - Column
+      @classes: song-word chord-c-use
+      - Action button: C
+        @classes: verse-chord
+      - Paragraph: wonder
+    - Column
+      @classes: song-word chord-g-use
+      - Action button: G
+        @classes: verse-chord
+      - Paragraph: what you
+    - Column
+      @classes: song-word chord-c-use
+      - Action button: C
+        @classes: verse-chord
+      - Paragraph: are!
+  - Row
+    @classes: song-line
+    - Column
+      @classes: song-word chord-c-use
+      - Action button: C
+        @classes: verse-chord
+      - Paragraph: Up a-
+    - Column
+      @classes: song-word chord-f-use
+      - Action button: F
+        @classes: verse-chord
+      - Paragraph: bove the
+    - Column
+      @classes: song-word chord-c-use
+      - Action button: C
+        @classes: verse-chord
+      - Paragraph: world so
+    - Column
+      @classes: song-word chord-g-use
+      - Action button: G
+        @classes: verse-chord
+      - Paragraph: high,
+  - Row
+    @classes: song-line
+    - Column
+      @classes: song-word chord-c-use
+      - Action button: C
+        @classes: verse-chord
+      - Paragraph: Like a
+    - Column
+      @classes: song-word chord-f-use
+      - Action button: F
+        @classes: verse-chord
+      - Paragraph: diamond
+    - Column
+      @classes: song-word chord-c-use
+      - Action button: C
+        @classes: verse-chord
+      - Paragraph: in the
+    - Column
+      @classes: song-word chord-g-use
+      - Action button: G
+        @classes: verse-chord
+      - Paragraph: sky.
+  - Row
+    @classes: song-line
+    - Column
+      @classes: song-word chord-c-use
+      - Action button: C
+        @classes: verse-chord
+      - Paragraph: Twinkle, twinkle,
+    - Column
+      @classes: song-word chord-f-use
+      - Action button: F
+        @classes: verse-chord
+      - Paragraph: little
+    - Column
+      @classes: song-word chord-c-use
+      - Action button: C
+        @classes: verse-chord
+      - Paragraph: star,
+  - Row
+    @classes: song-line
+    - Column
+      @classes: song-word chord-f-use
+      - Action button: F
+        @classes: verse-chord
+      - Paragraph: How I
+    - Column
+      @classes: song-word chord-c-use
+      - Action button: C
+        @classes: verse-chord
+      - Paragraph: wonder
+    - Column
+      @classes: song-word chord-g-use
+      - Action button: G
+        @classes: verse-chord
+      - Paragraph: what you
+    - Column
+      @classes: song-word chord-c-use
+      - Action button: C
+        @classes: verse-chord
+      - Paragraph: are!
+- Footer
+  - Paragraph: Words: Jane Taylor, “The Star” (1806). Traditional French tune, “Ah! vous dirai-je, maman” (18th century). Simple practice chords, for review.
+
+## piano-chord-finder sends param chordChosen
+- Match class chosen to app.chordChosen: "C" = class chord-c-use, "F" = class chord-f-use, "G" = class chord-g-use
+- Match class chosen.background to app.chordChosen: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"
+
+## class verse-chord clicked
+- Send to piano-chord-finder: param showChord = button.text
+- Match class chosen to button.text: "C" = class chord-c-use, "F" = class chord-f-use, "G" = class chord-g-use
+- Match class chosen.background to button.text: "C" = "gold", "F" = "lightgreen", "G" = "lightblue"

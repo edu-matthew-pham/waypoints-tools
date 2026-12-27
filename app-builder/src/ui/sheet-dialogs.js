@@ -1,16 +1,20 @@
 // Dialogs for the guided event editor: a chooser ("what kind of condition/action?") and a
 // fill-in-the-blanks form for one condition or action. Native <dialog>: focus trap, Esc, backdrop.
 import { h } from './dom.js';
-import { CONDITIONS, ACTIONS } from '../core/catalog.js';
+import { blockLabel } from './web-page-settings.js';
+import { CONDITIONS, ACTIONS, objectFits } from '../core/catalog.js';
 import { check, OPERATORS, highlight, FUNCTION_HELP, OPERATOR_HELP, NOT_OFFERED, parse, evaluate, fmt, ExprError, fieldOf } from '../../../event-core/expr.js';
-import { objectMatchesKinds } from '../core/project.js';
+import { BEHAVIOURS } from '../core/behaviours.js';
 import { COMPONENTS } from '../core/components.js';
 import { ICONS, FALLBACK_ICON, kindLabel, iconOf } from './component-ui.js';
 import { PURPOSES, BLOCK_PURPOSE } from '../core/block-purposes.js';
 import { sectionIcon } from '../core/section-icons.js';
+import { stepsFor } from '../core/function-steps.js';
+import { drawEventText, copyText } from './event-text-view.js';
 
 const CATEGORIES = ['Screen', 'Object', 'Keyboard', 'Variables', 'Lists', 'Tables', 'Functions', 'System'];
-const plain = (label) => label.replace(/\{\w+\}/g, '\u2026');
+const EITHER = { '{visible}': 'Show or hide', '{enabled}': 'Enable or disable' }; // a menu says both choices
+const plain = (label) => label.replace(/\{visible\}|\{enabled\}/g, (m) => EITHER[m]).replace(/\{\w+\}/g, '\u2026');
 
 export function modal(title, body, foot) {
   const dlg = h('dialog', { class: 'es-dlg' });
@@ -39,10 +43,10 @@ const GROUPS = [
   { id: 'Functions', label: 'Functions', icon: 'function' },
 ];
 const objParam = (e) => e.params.find((p) => p.type === 'object');
-const fitsObject = (e, o) => { const p = objParam(e); return !!p && objectMatchesKinds(o, p.kinds); };
+const fitsObject = (e, o) => { const p = objParam(e); return !!p && objectFits(o, p); };
 
 // Purpose chips (issue log 19, 20 Dec 2026): beginners think by purpose ("show my journal"), while the grid groups by
-// object, as Construct does and as the dot form reads (Journal.show). So the grid stays as it is and a row of chips
+// object, as Construct does and as the dot form reads (journal.show). So the grid stays as it is and a row of chips
 // (All, then the guide's sections) dims the tiles and hides the blocks that aren't for that purpose, moving nothing.
 // Chips appear only for purposes this menu can use, and only when the menu is big enough to need them (never at
 // Level 1). The menu opens at All every time, so a forgotten filter never hides a block, and guided highlights
@@ -94,10 +98,10 @@ export function openChooser(sheet, kind, ev, depth, onPick) {
     const objs = sheet._scope.objects
       .map((o) => [o, usable.filter(([, e]) => fitsObject(e, o))])
       .filter(([, list]) => list.length)
-      .map(([o, list]) => tile(o.name, iconOf(o, ICONS[o.kind] || FALLBACK_ICON), o.kind === 'group' ? `Group (${o.members.length})` : kindLabel(o, COMPONENTS[o.kind]?.label), list,
+      .map(([o, list]) => tile(o.name, iconOf(o, ICONS[o.kind] || FALLBACK_ICON), o.name === 'WebPage' && o.virtualPage ? 'The page it’s in' : o.kind === 'group' ? `Group (${o.members.length})` : kindLabel(o, COMPONENTS[o.kind]?.label), list,
         (shown) => listFor(o.name, shown.map((x) => {
           const p = objParam(x[1]);
-          return entryBtn(x, whyFor(x[1], o), plain(x[1].label.replace(`{${p.name}}`, o.name)), { [p.name]: o.name });
+          return entryBtn(x, whyFor(x[1], o), plain(blockLabel(x[1]).replace(`{${p.name}}`, o.name)), { [p.name]: o.name });
         })), 'group:object:' + o.name));
     body.replaceChildren(
       h('div', { class: 'op-grid small' }, general),
@@ -161,6 +165,9 @@ export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDel
   const sentence = h('div', { class: 'es-sentence' });
   const chips = h('div', { class: 'es-chips' });
   const helps = h('div', { class: 'es-helps' });
+  const intro = h('p', { class: 'muted' });
+  const not = kind === 'cond' && sheet._canNot(entry, draft) ? h('label', { class: 'es-not-tick' }, h('input', { type: 'checkbox', 'data-ab': 'param:not', checked: !!draft.not,
+    onchange: (e) => { if (e.target.checked) draft.not = true; else delete draft.not; draw(); } }), h('span', {}, 'Not: run when this isn\u2019t true')) : null;
   const errs = h('div', { class: 'es-errs', 'aria-live': 'polite' });
   const exprs = [];
   let lastExpr = null;
@@ -229,7 +236,9 @@ export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDel
     exprs.length = 0;
     dlgBody?.querySelectorAll('.es-preview').forEach((x) => x.remove());
     sentence.replaceChildren();
-    for (const part of entry.label.split(/(\{\w+\})/)) {
+    if (draft.not) sentence.append(h('span', { class: 'es-not on' }, 'not'));
+    intro.textContent = kind !== 'cond' ? 'Do this when the event runs.' : draft.not ? 'The event runs when this is not true.' : 'This must be true for the event to run.';
+    for (const part of blockLabel(entry).split(/(\{\w+\})/)) {
       const mt = part.match(/^\{(\w+)\}$/);
       if (!mt) { if (part) sentence.append(h('span', { class: 'lbl' }, part)); continue; }
       const prm = entry.params.find((p) => p.name === mt[1]);
@@ -280,7 +289,7 @@ export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDel
   done.addEventListener('click', () => { m.close(); onDone(draft); });
 
   const title = (isNew ? 'Add ' : 'Change ') + (kind === 'cond' ? (isNew ? 'a condition' : 'this condition') : (isNew ? 'an action' : 'this action'));
-  const m = modal(title, [h('p', { class: 'muted' }, kind === 'cond' ? 'This must be true for the event to run.' : 'Do this when the event runs.'), sentence, helps, errs, chips],
+  const m = modal(title, [intro, sentence, not, helps, errs, chips],
     [del, swap, h('span', { class: 'spacer' }), cancel, done]);
   const dlg = m.dlg;
   dlgBody = dlg.querySelector('.dlg-body');
@@ -368,10 +377,27 @@ function colourBox(input) {
   paint();
 }
 
+// What a function's steps need to know about the app: its lists' and tables' starting values, and the names already used
+function stepsScope(sheet) {
+  const { variables = [], lists = [], tables = [], objects = [], functions = [] } = sheet._scope;
+  return { start: sheet._exprScope.start?.vars || {}, lists, tables, taken: [...variables, ...lists, ...tables, ...objects.map((o) => o.name), ...functions.map((f) => f.name)] };
+}
+// A ready-made function opened up: a function of your own that does the same job, to read or copy (as a behaviour's Show the events)
+function showSteps(code, { vars, text, notes }) {
+  const out = h('div', { class: 'beh-text', 'data-ab': 'function-steps', tabindex: '0', role: 'region', 'aria-label': 'Steps' });
+  drawEventText(out, text);
+  modal(`${code}: the steps`, h('div', {},
+    h('p', { class: 'beh-say' }, `${code} is a shortcut. This function of your own does the same job, so you can see how it works.`),
+    vars.length ? h('p', { class: 'beh-say' }, vars.length > 1 ? 'It needs these variables: ' : 'It needs a variable: ', ...vars.flatMap(([name, value], i) => [i ? ', ' : '', h('code', {}, `${name} = ${value}`)]), '.') : null,
+    out,
+    ...notes.map((n) => h('p', { class: 'muted beh-say' }, n))),
+  [h('button', { class: 'btn', type: 'button', 'data-ab': 'copy-steps', onclick: async (e) => { e.target.textContent = await copyText(text) ? 'Copied' : 'Couldn’t copy'; } }, 'Copy')]);
+}
+
 // "Find expressions": everything you can use in a value, with a plain description and an example. Click to insert.
 export function openExpressionBrowser(sheet, insert) {
   const sc = sheet._scope;
-  const PROP_HELP = { text: 'its text', value: 'its number', on: 'true if switched on', min: 'its smallest value', max: 'its largest value', visible: 'true if showing', x: 'distance from the left', y: 'distance from the top', width: 'its width', height: 'its height' };
+  const PROP_HELP = { text: 'its text', value: 'its number', on: 'true if switched on', min: 'its smallest value', max: 'its largest value', visible: 'true if showing', enabled: 'false if an event turned it off', x: 'distance from the left', y: 'distance from the top', width: 'its width', height: 'its height' };
   const params = [...(sheet._exprScope.params || [])];
   // the app's own functions that give a value back (Set return value)
   const ownFns = (sc.functions || []).filter((f) => f.gives);
@@ -386,6 +412,7 @@ export function openExpressionBrowser(sheet, insert) {
     ['Inside loops', [{ code: 'item', desc: 'the item this time round (For each item in a list)' }, { code: 'row', desc: 'the row this time round (For each row in a table): row.title' }, { code: 'index', desc: 'its position, or which time round in Repeat (0, 1, 2 ...)' }]],
     ...sc.objects.map((o) => [o.name + ' (' + kindLabel(o, COMPONENTS[o.kind]?.label || o.kind) + ')', [
       ...['text', ...(COMPONENTS[o.kind]?.exposes || [])].filter((p, i, a) => a.indexOf(p) === i).map((p) => ({ code: `${o.name}.${p}`, desc: PROP_HELP[p] })),
+      ...(o.behaviours || []).flatMap((id) => BEHAVIOURS[id].gives.map((g) => ({ code: `${o.name}.${BEHAVIOURS[id].name}.${g}`, desc: { enabled: 'false if an event switched the behaviour off', secondsRemaining: 'how many seconds are left', chosen: 'true if it’s the chosen one', column: 'the column of its square: the first is 0, and off the grid is -1', row: 'the row of its square: the first is 0, and off the grid is -1' }[g] }))),
       ...(o.kind === 'list' || o.kind === 'table' ? [
         { code: `${o.name}.clickedItem`, desc: `the ${o.kind === 'table' ? 'row' : 'item'} clicked (in "An item in ${o.name} is clicked")` },
         { code: `${o.name}.clickedIndex`, desc: 'its position (the first is 0)' },
@@ -395,7 +422,7 @@ export function openExpressionBrowser(sheet, insert) {
     ]]),
     ['Joining and maths', OPERATOR_HELP.map(([op, desc, ex]) => ({ code: op.split(/\s+/)[0], label: op, desc, ex }))],
     ['Your functions', ownFns.map((f) => ({ code: `${f.name}()`, label: `${f.name}(${f.params.join(', ')})`, desc: 'the value it gives back (Set return value)', fn: true }))],
-    ['Functions', Object.entries(FUNCTION_HELP).filter(([name]) => !NOT_OFFERED.has(name)).map(([, x]) => x).map(([sig, desc, ex]) => ({ code: sig.replace(/\(.*\)/, '()'), label: sig, desc, ex, fn: true }))],
+    ['Functions', Object.entries(FUNCTION_HELP).filter(([name]) => !NOT_OFFERED.has(name)).map(([name, [sig, desc, ex]]) => ({ code: sig.replace(/\(.*\)/, '()'), label: sig, desc, ex, fn: true, steps: stepsFor(name, stepsScope(sheet)) }))],
   ];
   const body = h('div', { class: 'xb' });
   let m;
@@ -405,13 +432,14 @@ export function openExpressionBrowser(sheet, insert) {
     for (const [title, items] of sections) {
       const hits = items.filter((it) => !ql ? !it.extra : (it.label || it.code).toLowerCase().includes(ql) || (it.desc || '').toLowerCase().includes(ql));
       if (!hits.length) continue;
-      body.append(h('div', { class: 'es-cat' }, title), ...hits.map((it) => h('button', { 'data-ab': 'expr:' + it.code, class: 'xb-item', type: 'button', title: 'Insert ' + it.code,
+      body.append(h('div', { class: 'es-cat' }, title), ...hits.flatMap((it) => [h('button', { 'data-ab': 'expr:' + it.code, class: 'xb-item', type: 'button', title: 'Insert ' + it.code,
         onclick: () => {
           m.close();
           // functions go in with the cursor between the brackets
           insert(it.code, it.fn ? 1 : 0);
         } },
-        h('code', {}, it.label || it.code), h('span', { class: 'xb-desc' }, it.desc || ''), it.ex ? h('small', {}, 'e.g. ' + it.ex) : null)));
+        h('code', {}, it.label || it.code), h('span', { class: 'xb-desc' }, it.desc || ''), it.ex ? h('small', {}, 'e.g. ' + it.ex) : null),
+        it.steps ? h('button', { class: 'btn xb-steps', type: 'button', 'data-ab': 'show-steps:' + it.code, 'aria-label': `Show the steps for ${it.code}`, onclick: () => showSteps(it.code, it.steps) }, 'Show the steps') : null].filter(Boolean)));
     }
     if (!body.children.length) body.append(h('p', { class: 'muted' }, 'Nothing matches.'));
   };

@@ -11,6 +11,14 @@ const dataBytes = (url) => Math.round((url.length - url.indexOf(',') - 1) * 0.75
 export function pickPicture(onReady, notify) {
   pickFile('image/png,image/jpeg,image/gif,image/webp', (file) => readPicture(file, onReady, notify));
 }
+// One or several: onReady gets a list of the ones that could be read
+export function pickPictures(multiple, onReady, notify) {
+  pickFile('image/png,image/jpeg,image/gif,image/webp', async (got) => {
+    const files = [got].flat();
+    const read = []; for (const file of files) await readPicture(file, (one) => read.push(one), notify);
+    if (read.length) await onReady(read);
+  }, { multiple });
+}
 const HEIC = /\.hei[cf]$/i; // what iPhones take. Most browsers can't open one (Safari can, and then it's saved as a PNG like any other)
 export const looksLikePicture = (file) => file.type.startsWith('image/') || HEIC.test(file.name);
 export async function readPicture(file, onReady, notify) {

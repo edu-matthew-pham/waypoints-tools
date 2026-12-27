@@ -86,7 +86,8 @@ function didNow(d) {
   if (!asks(d) || done.has(s.key) || seen[`${s.key}.${d}`]) return false;
   seen[`${s.key}.${d}`] = 1; return true;
 }
-const NOW = { 'page picked': () => state.view !== 'preview' && !state.picked && document.querySelector('#panel-outline')?.getAttribute('aria-selected') === 'true', 'last page': () => page() === state.project.pages.at(-1),
+const NOW = { events: () => state.view === 'behaviour', 'class card': () => state.view === 'behaviour' && Boolean(document.querySelector('.class-card')),
+  'page picked': () => state.view !== 'preview' && !state.picked && document.querySelector('#panel-outline')?.getAttribute('aria-selected') === 'true', 'last page': () => page() === state.project.pages.at(-1),
   'style.css': () => document.querySelector('#panel-code')?.getAttribute('aria-selected') === 'true' && document.querySelector('#tab-css')?.getAttribute('aria-selected') === 'true', 'card row': () => state.view !== 'preview' && pickedNode()?.type === 'cards', // is it so at the moment, on the kind of page the step is about?
   preview: () => state.view === 'preview', back: (key) => seen[key + '.preview'] && state.view !== 'preview', style: () => state.settings === 'site' && state.view !== 'preview',
   code: () => document.querySelector('#panel-code')?.getAttribute('aria-selected') === 'true', outline: () => document.querySelector('#panel-outline')?.getAttribute('aria-selected') === 'true',
@@ -95,6 +96,8 @@ function noteDone() {
   const s = lesson?.steps[at]; if (!s?.ticks || isWritten(page()) !== (s.ticks.page === 'typed')) return;
   if (Object.keys(NOW).filter((d) => NOW[d](s.key) && didNow(d)).length) { keep(); look(); }
 }
+// An event has run on the page: a click there is inside its frame, so nothing here hears it
+export function didRun() { if (lesson && didNow('event run')) { keep(); look(); } }
 export function didSave() { if (didNow('save')) { keep(); look(); } }
 // The step's own question, inside its numbered part, once the parts before it are done
 function question(s) {

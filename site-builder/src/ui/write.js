@@ -5,6 +5,7 @@ import { DESCRIBE, checkHtml, inShort } from '../core/check.js';
 import { added, enter, on as addsEnds, spare } from './end-tags.js';
 import { tagPairs } from '../core/tag-pairs.js';
 import { putPicture, putSound } from '../core/put-picture.js';
+import { openPageCss } from './css-editor.js';
 import { isWritten, pageHtml, writtenAt } from '../core/generate.js';
 import { commit, inLesson, page, pick, say, state } from '../state.js';
 import { followLink } from '../core/pages.js';
@@ -102,7 +103,9 @@ export function renderWrite() {
     box.value = now; box.setSelectionRange(now.length - tail, now.length - tail); burst++;
   }
   const { lines } = pageHtml(p), [from, to] = writtenAt(p);
-  const row = (l, i) => h('div', { class: 'row-line', 'data-line': i + 1 }, h('span', { class: 'n' }, String(i + 1)), h('span', { class: 't' }, ...colourHtml(l.text), l.text ? '' : '\u200b'));
+  const row = (l, i) => h('div', { class: 'row-line', 'data-line': i + 1, 'data-page-css':l.pageCss,
+    ...(l.pageCss ? { role:'button', tabindex:0, title:'Edit page CSS', onclick:()=>openPageCss(),
+      onkeydown:e=>{ if(e.key==='Enter')openPageCss(); } } : {}) }, h('span', { class: 'n' }, String(i + 1)), h('span', { class: 't' }, ...colourHtml(l.text), l.text ? '' : '\u200b'));
   top.replaceChildren(...lines.slice(0, from).map(row));
   shade.replaceChildren(...lines.slice(from, to).map((l, i) => row(l, i + from)));
   bottom.replaceChildren(...lines.slice(to).map((l, i) => row(l, i + to)));

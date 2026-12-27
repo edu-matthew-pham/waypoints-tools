@@ -5,6 +5,8 @@ export default {
   blurb: 'Three live-updating mini-tools inside state-preserving Tabs panels: Bill Splitter, Unit Converter, and Grade Calculator using Return functions.',
   tags: ['Tabs', 'Slider', 'Functions'],
   text: `# App Pocket Toolkit
+
+- event text: 3
 - size: phone
 
 # Function PerPerson(total, tipPct, people)
@@ -37,45 +39,45 @@ export default {
 - Return "E"
 
 # Function UpdateBill()
-- TipLbl.text = "Tip: {TipSlider.value}%"
-- PeopleLbl.text = "People: {PeopleSlider.value}"
-- BillOut.text = "Each person pays: \${PerPerson(float(BillInput.text), TipSlider.value, PeopleSlider.value)}"
+- TipLabel.text = "Tip: {TipSlider.value}%"
+- PeopleLabel.text = "People: {PeopleSlider.value}"
+- BillResult.text = "Each person pays: \${PerPerson(float(BillInput.text), TipSlider.value, PeopleSlider.value)}"
 
 # Function UpdateUnit()
-- UnitOut.text = "{float(UnitInput.text)} ({ModePick.value}) = {ConvertUnit(float(UnitInput.text), ModePick.value)}"
+- UnitResult.text = "{float(UnitInput.text)} ({ModePicker.value}) = {ConvertUnit(float(UnitInput.text), ModePicker.value)}"
 
 # Function UpdateGrade()
 ## float(OutOfInput.text) > 0
-- GradeOut.text = "{round((float(ScoreInput.text) / float(OutOfInput.text)) * 1000) / 10}%  ·  Grade {GradeLabel((float(ScoreInput.text) / float(OutOfInput.text)) * 100)}"
+- GradeResult.text = "{round((float(ScoreInput.text) / float(OutOfInput.text)) * 1000) / 10}%  ·  Grade {GradeLabel((float(ScoreInput.text) / float(OutOfInput.text)) * 100)}"
 ## Else
-- GradeOut.text = "Enter a total greater than 0."
+- GradeResult.text = "Enter a total greater than 0."
 
 # Screen Tools
 - Title: text "Pocket Toolkit"; x: 24; y: 18; width: 342; height: 34
 - ToolTabs: tabs; x: 24; y: 60; width: 342; height: 520; tabs: "Bill split, Units, Grade"; value: "Bill split"; layout: "column"; gap: 12; padding: 16
-- BillLbl: text "Total bill ($)"; width: 310; height: 24; in: ToolTabs; tab: "Bill split"
+- BillLabel: text "Total bill ($)"; width: 310; height: 24; in: ToolTabs; tab: "Bill split"
 - BillInput: text input "64"; width: 310; height: 42; in: ToolTabs; tab: "Bill split"
-- TipLbl: text "Tip: 10%"; width: 310; height: 24; in: ToolTabs; tab: "Bill split"
+- TipLabel: text "Tip: 10%"; width: 310; height: 24; in: ToolTabs; tab: "Bill split"
 - TipSlider: slider; width: 310; height: 32; min: 0; max: 30; value: 10; in: ToolTabs; tab: "Bill split"
-- PeopleLbl: text "People: 4"; width: 310; height: 24; in: ToolTabs; tab: "Bill split"
+- PeopleLabel: text "People: 4"; width: 310; height: 24; in: ToolTabs; tab: "Bill split"
 - PeopleSlider: slider; width: 310; height: 32; min: 1; max: 12; value: 4; in: ToolTabs; tab: "Bill split"
-- BillOut: text ""; width: 310; height: 64; colour: "#2f6fdd"; in: ToolTabs; tab: "Bill split"
-- UnitLbl: text "Value to convert"; width: 310; height: 24; in: ToolTabs; tab: "Units"
+- BillResult: text ""; width: 310; height: 64; colour: "#2f6fdd"; in: ToolTabs; tab: "Bill split"
+- UnitLabel: text "Value to convert"; width: 310; height: 24; in: ToolTabs; tab: "Units"
 - UnitInput: text input "10"; width: 310; height: 42; in: ToolTabs; tab: "Units"
-- ModePick: dropdown; width: 310; height: 42; options: "km to miles, miles to km, C to F, F to C, kg to lb, lb to kg"; value: "km to miles"; in: ToolTabs; tab: "Units"
-- UnitOut: text ""; width: 310; height: 64; colour: "#2f6fdd"; in: ToolTabs; tab: "Units"
-- ScoreLbl: text "Score achieved"; width: 310; height: 24; in: ToolTabs; tab: "Grade"
+- ModePicker: dropdown; width: 310; height: 42; options: "km to miles, miles to km, C to F, F to C, kg to lb, lb to kg"; value: "km to miles"; in: ToolTabs; tab: "Units"
+- UnitResult: text ""; width: 310; height: 64; colour: "#2f6fdd"; in: ToolTabs; tab: "Units"
+- ScoreLabel: text "Score achieved"; width: 310; height: 24; in: ToolTabs; tab: "Grade"
 - ScoreInput: text input "38"; width: 310; height: 42; in: ToolTabs; tab: "Grade"
-- OutOfLbl: text "Out of"; width: 310; height: 24; in: ToolTabs; tab: "Grade"
+- OutOfLabel: text "Out of"; width: 310; height: 24; in: ToolTabs; tab: "Grade"
 - OutOfInput: text input "45"; width: 310; height: 42; in: ToolTabs; tab: "Grade"
-- GradeOut: text ""; width: 310; height: 64; colour: "#2fa36b"; in: ToolTabs; tab: "Grade"
+- GradeResult: text ""; width: 310; height: 64; colour: "#2fa36b"; in: ToolTabs; tab: "Grade"
 
 ## Screen starts
 - UpdateBill()
 - UpdateUnit()
 - UpdateGrade()
 
-## BillInput.text changes
+## BillInput.text changed
 - UpdateBill()
 
 ## TipSlider moved
@@ -84,16 +86,16 @@ export default {
 ## PeopleSlider moved
 - UpdateBill()
 
-## UnitInput.text changes
+## UnitInput.text changed
 - UpdateUnit()
 
-## ModePick changed
+## ModePicker changed
 - UpdateUnit()
 
-## ScoreInput.text changes
+## ScoreInput.text changed
 - UpdateGrade()
 
-## OutOfInput.text changes
+## OutOfInput.text changed
 - UpdateGrade()
 `,
 };

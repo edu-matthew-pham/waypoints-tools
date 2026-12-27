@@ -1,7 +1,11 @@
 # event-core
 
-The shared event-sheet engine. App Builder uses it now; Site Builder will use it the same way. Neither tool owns it,
-so a fix here reaches both and the two event sheets can't drift apart for students who use both.
+The shared event-sheet engine, and the words both event sheets use. App Builder uses all of it. Site Builder's Events tab uses
+the shape check, the shared words, and the runtime in its Preview only: an exported page has its own short script.
+Neither tool owns it, so a fix here reaches both.
+
+**The words are a standard: [`LANGUAGE.md`](LANGUAGE.md).** Read it before you add or change an event's words in either tool. The engine
+alone didn't stop the words drifting apart (26 Dec 2026), so the dictionary and its tests do.
 
 Plain JavaScript modules, no DOM, no dependencies: it runs in Node (tests, project checks) and in any browser page.
 
@@ -14,6 +18,10 @@ Plain JavaScript modules, no DOM, no dependencies: it runs in Node (tests, proje
 | `expr.js` | formulas: a safe parser and evaluator (no `eval`) and the checker the editor uses |
 | `functions.js` | functions: where one is called, whether it gives a value back, notes for objects a caller lacks |
 | `shared.js` | the All screens sheet: which shared events apply on a screen (objects matched by name) |
+| `LANGUAGE.md` | the standard: how a line is written, what it means, and forms kept for later |
+| `dictionary.js` | what the parts of an event are called (`TERMS`), the shared words (`wordsFor` puts them in a tool's catalog), what each line needs, and the lists of verbs and nouns |
+| `slots.js` | a line as JSON with named slots, a check of it, and App Builder's formulas as plain values |
+| `tests/shapes.js` | which of the standard's line shapes a catalog entry is: each tool's tests run every entry through it |
 | `event-text.js` | event text's shared parts: a block as a line from its template, a line read back against the same template, an event sheet as Markdown headings |
 | `values.js` | values going into table fields (text, number, list) |
 | `names.js` | "Did you mean …?" for a name that isn't there |
@@ -23,7 +31,7 @@ Plain JavaScript modules, no DOM, no dependencies: it runs in Node (tests, proje
 1. **A catalog**: `{ conditions: { type: entry }, actions: { type: entry } }`. Each entry has `params` (`[{ name, type }]`),
    a `label` and an event-text `text` template (`'{target}.text = {value}'`), and one function: a condition's
    `test(rt, ctx, item)` or an action's `run(rt, ctx, item)`. The engine reads a few flags (`trigger`, `object`,
-   `keyed`, `timer`, `table`, `tag`, `message`, `loop`, `gives`, `once`); `events.js` lists them. If the tool offers
+   `keyed`, `timer`, `table`, `tag`, `message`, `loop`, `gives`, `once`, `always`); `events.js` lists them. If the tool offers
    functions, its call and return blocks are named `callFunction` and `setReturn` (`CALL`, `RETURN`).
 2. **A runtime class** that extends `EventRuntime` and passes the catalog in. It adds what its objects do (the
    methods its catalog's functions call) and can change a few places, each with a plain default here:
@@ -54,7 +62,7 @@ An event is `{ id, else, or?, comment?, conds: [item], actions: [item], children
 
 `npm test` here (or `node --test event-core/tests/*.test.js` from the top) runs the engine against the tiny made-up
 catalog, so the tests prove it needs no tool. App Builder's own tests run it with App Builder's catalog. Both run in CI
-on every change to `event-core/` or `app-builder/` (`.github/workflows/app-builder-tests.yml`).
+on every change to `event-core/` or `app-builder/` (`.github/workflows/app-builder-tests.yml`). Site Builder's tests run on a change here too.
 
 ## Still App Builder's, inside the engine (to make pluggable when Site Builder needs it)
 

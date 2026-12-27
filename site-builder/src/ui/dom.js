@@ -12,11 +12,12 @@ export function h(tag, attrs = {}, ...kids) {
 }
 
 // Double-tapping on a touch screen: WebKit doesn't fire dblclick from touch taps, so watch two close touch clicks.
+// Timed by when each tap happened (timeStamp), not when the page got to it: on a slow device the first tap's work can hold up the second.
 export function onDoubleTap(el, fn) {
   let touchAt = 0, last = null;
-  el.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch' && e.isPrimary) touchAt = Date.now(); });
+  el.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch' && e.isPrimary) touchAt = e.timeStamp; });
   el.addEventListener('click', (e) => {
-    const now = Date.now();
+    const now = e.timeStamp;
     if (now - touchAt > 150) { last = null; return; }
     if (last && now - last.t < 400 && Math.hypot(e.clientX - last.x, e.clientY - last.y) <= 30) {
       last = null; fn(e);
@@ -25,11 +26,11 @@ export function onDoubleTap(el, fn) {
 }
 
 // Put the hidden file box in the page before opening it (iPadOS Safari can drop change on a detached one), then tidy it away.
-export function pickFile(accept, onFile) {
+export function pickFile(accept, onFile, { multiple = false } = {}) { // multiple: onFile gets a list
   document.querySelector('input[data-file-picker]')?.remove();
-  const input = h('input', { type: 'file', accept, 'data-file-picker': '', hidden: true, style: 'display:none', tabindex: '-1', 'aria-hidden': 'true' });
+  const input = h('input', { type: 'file', accept, multiple, 'data-file-picker': '', hidden: true, style: 'display:none', tabindex: '-1', 'aria-hidden': 'true' });
   const clean = () => input.remove();
-  input.addEventListener('change', () => { const [file] = input.files; clean(); if (file) onFile(file); }, { once: true });
+  input.addEventListener('change', () => { const all = [...input.files]; clean(); if (all.length) onFile(multiple ? all : all[0]); }, { once: true });
   input.addEventListener('cancel', clean, { once: true });
   document.body.append(input);
   input.click();
