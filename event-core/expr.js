@@ -16,7 +16,12 @@ export class ExprError extends Error {
 
 export const OPERATORS = ['=', '≠', '<', '≤', '>', '≥'];
 
+// A number cell nobody has filled in is null, a blank. It works as a spreadsheet's does: 0 in a sum or beside a number,
+// nothing beside or inside text, and left out by max, min and average. So row.mm == 0 and row.mm == "" are both true of it.
+const besideBlank = (v, other) => (v !== null ? v : typeof other === 'number' ? 0 : '');
+
 export function compare(a, op, b) {
+  if (a === null || b === null) [a, b] = [besideBlank(a, b), besideBlank(b, a)];
   if (op === '=' || op === '≠') {
     const eq = typeof a === typeof b ? a === b : String(a) === String(b);
     return op === '=' ? eq : !eq;
@@ -238,6 +243,7 @@ export function fieldOf(rec, name, what = 'This') {
 }
 
 export function fmt(v) {
+  if (v === null) return '';
   if (Array.isArray(v)) return v.map(fmt).join(', ');
   if (isRecord(v)) return Object.values(v).map(fmt).join(', ');
   if (typeof v === 'number') return Number.isInteger(v) ? String(v) : String(Math.round(v * 1e6) / 1e6);
@@ -246,6 +252,7 @@ export function fmt(v) {
 
 // joining: this is for a +, where words mean someone is joining them to a value
 function needNum(v, joining = false) {
+  if (v === null) return 0;
   if (typeof v !== 'number') {
     const words = joining && typeof v === 'string' && v.trim() !== '' && Number.isNaN(Number(v));
     throw new ExprError(`Maths needs numbers, but this is ${typeof v === 'string' ? `text: "${v}"` : 'not a number'}. ${words
@@ -261,9 +268,9 @@ const FUNCS = {
   floor:  { n: 1, f: (v) => Math.floor(needNum(v)) },
   ceil:   { n: 1, f: (v) => Math.ceil(needNum(v)) },
   abs:    { n: 1, f: (v) => Math.abs(needNum(v)) },
-  len:    { n: 1, f: (v) => String(v).length },
-  upper:  { n: 1, f: (v) => String(v).toUpperCase() },
-  lower:  { n: 1, f: (v) => String(v).toLowerCase() },
+  len:    { n: 1, f: (v) => fmt(v).length },
+  upper:  { n: 1, f: (v) => fmt(v).toUpperCase() },
+  lower:  { n: 1, f: (v) => fmt(v).toLowerCase() },
   str:    { n: 1, f: (v) => fmt(v) },
 };
 const needList = (v, fn) => { if (!Array.isArray(v)) throw new ExprError(`${fn}() needs a list, like ${fn}(myList${fn === 'item' ? ', 0' : ''})`); return v; };
@@ -314,11 +321,12 @@ function numbersOf(fn, args, name) {
   if (table && args.length === 1) throw new ExprError(`${called} is a table, so say which field to use: ${fn}(${name || 'Trials'}, "${Object.keys(list.find(isRecord))[0]}")`);
   if (!table && list.length && args.length === 2) throw new ExprError(`${called} is a list, so it has no fields. Use ${fn}(${name || 'Scores'})`);
   const values = table ? list.map((r) => fieldOf(r, fmt(field), 'This')) : list;
-  const numbers = values.filter((v) => typeof v !== 'string' || v.trim() !== '').map((v) => {
+  const numbers = values.filter((v) => v !== null && (typeof v !== 'string' || v.trim() !== '')).map((v) => {
     const n = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN; // "8", as typed in a Text input, is 8
     if (!Number.isFinite(n)) throw new ExprError(`${fn}() needs numbers, but ${called} has ${typeof v === 'string' ? `"${v}"` : 'something else'} in it`);
     return n;
   });
+  if (!numbers.length && list.length) throw new ExprError(`${called} has only blanks${table ? ` in ${fmt(field)}` : ''}, so it has no ${what}${fn === 'average' ? '' : ' number'}.`);
   if (!numbers.length) throw new ExprError(`${called} is empty, so it has no ${what}${fn === 'average' ? '' : ' number'}.${name ? ` Check that count(${name}) > 0 first.` : ''}`);
   return numbers;
 }

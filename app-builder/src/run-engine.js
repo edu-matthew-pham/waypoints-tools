@@ -66,7 +66,7 @@ export class Runner extends Player {
 
 // Live values sit beside each variable in the sidebar (one place for a variable: what it starts at, and what it is now).
 const isRec = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-const fmt = (v) => (typeof v === 'string' ? `"${v}"` : isRec(v) ? '{ ' + Object.entries(v).map(([k, x]) => `${k}: ${fmt(x)}`).join(', ') + ' }' : String(v));
+const fmt = (v) => (typeof v === 'string' ? `"${v}"` : isRec(v) ? '{ ' + Object.entries(v).map(([k, x]) => `${k}: ${fmt(x)}`).join(', ') + ' }' : v === null ? '(blank)' : String(v));
 let lastNow = null;
 const isTableNow = (v) => Array.isArray(v) && v.length > 0 && v.every(isRec);
 export const nowText = (name, w = lastNow) => {
@@ -100,7 +100,7 @@ export function liveTable(name, w = lastNow) {
       h('thead', {}, h('tr', {}, h('th', { class: 'rn' }, '#'), fields.map((f) => h('th', {}, f)))),
       h('tbody', {}, rows.length ? rows.map((r, i) => h('tr', {}, h('td', { class: 'rn' }, String(i)),
         fields.map((f) => h('td', { class: before && before[i]?.[f] !== r?.[f] ? 'chg' : null },
-        isSoundValue(r?.[f]) ? '🔊 Recording' : isPictureValue(r?.[f]) ? h('img', { class: 'cell-pic', src: mediaSrc(r[f]), alt: '' }) : r?.[f] === undefined ? '' : Array.isArray(r[f]) ? r[f].join(', ') : String(r[f])))))
+        isSoundValue(r?.[f]) ? '🔊 Recording' : isPictureValue(r?.[f]) ? h('img', { class: 'cell-pic', src: mediaSrc(r[f]), alt: '' }) : r?.[f] == null ? '' : Array.isArray(r[f]) ? r[f].join(', ') : String(r[f])))))
         : [h('tr', {}, h('td', { colspan: String(fields.length + 1), class: 'muted' }, 'No rows'))])));
   det.addEventListener('toggle', () => livePref.set(name, det.open));
   return det;

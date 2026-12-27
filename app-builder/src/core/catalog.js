@@ -460,7 +460,7 @@ export const ACTIONS = {
     run: (rt, ctx, p) => {
       if (!p.message) throw new ExprError('Choose what to send (list the names the Embed listens for in its Properties)');
       rt.each(ctx, p.target, (inst, c) => {
-        const v = plainValue(rt.evalExpr(p.value, c));
+        const v = plainValue(rt.evalExpr(p.value, c) ?? 0);
         if (v === undefined) throw new ExprError('Send one value: a number, some text (up to 1000 letters), true or false');
         rt.sendToEmbed(inst, p.message, v);
       });
@@ -690,7 +690,7 @@ export const ACTIONS = {
     run: (rt, ctx, p) => {
       const row = {};
       for (const f of rt.fieldsOf(p.table)) {
-        const src = p.values?.[f.name];
+        const src = p.values?.[f.name]; // a number field left out starts at 0, as it always has. One given an empty box is a blank
         row[f.name] = rt.toField(p.table, f.name, src == null || String(src).trim() === '' ? (f.type === 'number' ? 0 : f.type === 'list' ? [] : '') : rt.evalExpr(src, ctx));
       }
       rt.tableChange(p.table, (t) => t.push(row));
@@ -821,6 +821,7 @@ export const ACTIONS = {
 const clampTo = (inst, n) => inst.kind === 'lineargraph' ? (Number.isFinite(n) ? Math.max(-5, Math.min(5, n)) : inst.props.value) : Math.max(inst.props.min, Math.min(inst.props.max, n));
 
 function num(v) {
+  if (v === null) return 0; // a blank number
   if (typeof v !== 'number') throw new ExprError(`Adding needs numbers, but this is ${typeof v === 'string' ? `text: "${v}"` : 'not a number'}. Turn text into a number first: int(...) for whole numbers, float(...) for decimals like 2.50.`);
   return v;
 }
