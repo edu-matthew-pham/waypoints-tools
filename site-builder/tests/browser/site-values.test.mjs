@@ -124,8 +124,8 @@ test('Show when, a value in words, and an event, made by hand on a site with non
   await p.click('button:has-text("Options")'); await p.getByText('Show Events', { exact: true }).click(); await p.click('[data-do=add-event]');
   const d = p.locator('dialog[open]');
   if (await d.locator('option', { hasText: /^Go$/ }).count()) await d.locator('select').filter({ has: p.locator('option', { hasText: /^Go$/ }) }).first().selectOption({ label: 'Go' });
-  await d.locator('select').filter({ has: p.locator('option[value=siteValue]') }).first().selectOption('siteValue');
-  await d.locator('select[aria-label="Do what"]').selectOption('+='); await d.getByRole('button', { name: 'Save event' }).click();
+  await d.locator('select').filter({ has: p.locator('option[value=site]') }).first().selectOption('site');
+  await d.locator('select[aria-label="Do what"]').selectOption('+='); await d.locator('[data-do=save-event]').click();
   await p.frame.getByRole('button', { name: 'Go' }).click(); await p.locator('[data-now=count]', { hasText: '1' }).waitFor(); assert.ok(await p.frame.locator('p').first().isVisible());
   await p.frame.getByRole('button', { name: 'Go' }).click(); await p.frame.locator('p').first().waitFor({ state: 'hidden' });
   assert.deepEqual(p.errors, []); await p.context().close();

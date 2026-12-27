@@ -44,6 +44,11 @@ export const PLACES = {
   'Picture choices': '.props .pictures:has([name=picture])',
   'Code tab': '#panel-code',
   'Outline tab': '#panel-outline',
+  'Events tab': '[data-workspace=behaviour][aria-selected=false]', 'Design tab': '[data-workspace=design][aria-selected=false]',
+  'Class in Events': '.class-chips [data-class][aria-pressed=false]', // until it's pressed
+  'CSS of the class': '.class-card button', 'Your CSS': '.css-wide textarea', // its button in Events, then the CSS itself
+  '+ Add event': '[data-do=add-event]',
+  'Action button on the page': { first: 'button.button' }, // the first one
   // In the code of a typed page (ui/write.js finds them). under: a line below that thing, while there's nothing after it yet
   'Code box': { code: 'empty' }, // while there's nothing in it
   'The section tag in the code': { code: 'start', tag: 'section' },
