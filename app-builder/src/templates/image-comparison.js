@@ -15,14 +15,14 @@ export default {
     object('Title','text',24,12,1140,34,'Before and after a storm'),
     object('Compare','embed',24,56,790,640,'',{page:'comparison',sends:'position',listens:'set_position'}),
     object('Position','text',836,78,340,56,'After image: 50%'),
-    object('Before','button',836,154,300,48,'Show before'),
-    object('After','button',836,214,300,48,'Show after'),
-    object('Reset','button',836,274,300,48,'Reset comparison'),
+    object('BeforeButton','button',836,154,300,48,'Show before'),
+    object('AfterButton','button',836,214,300,48,'Show after'),
+    object('ResetButton','button',836,274,300,48,'Reset comparison'),
     object('Note','text',836,354,340,130,'Compare fictional diagrams of the same slope and lake. The percentage is the slider position, not the amount of erosion.'),
   ],events:[
     event('position',{type:'onEmbedSends',target:'Compare',message:'position'},[{type:'setText',target:'Position',value:'"After image: {Compare.position}%"'}]),
-    event('before',{type:'onClicked',target:'Before'},[set(0)]),
-    event('after',{type:'onClicked',target:'After'},[set(100)]),
-    event('reset',{type:'onClicked',target:'Reset'},[set(50)]),
+    event('before',{type:'onClicked',target:'BeforeButton'},[set(0)]),
+    event('after',{type:'onClicked',target:'AfterButton'},[set(100)]),
+    event('reset',{type:'onClicked',target:'ResetButton'},[set(50)]),
   ]}]};}
 };

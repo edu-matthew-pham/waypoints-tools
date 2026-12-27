@@ -9,9 +9,9 @@ export default {
 - event text: 3
 - theme: warm
 - extension charts
-- variable Budget = 100 (remembered)
-- variable Spent = 0
-- table Expenses: item, category, amount (number) (remembered)
+- variable budget = 100 (remembered)
+- variable spent = 0
+- table expenses: item, category, amount (number) (remembered)
 
   | item | category | amount |
   |---|---|---|
@@ -20,7 +20,7 @@ export default {
   | Cinema ticket | Fun | 18 |
   | Notebook | Study | 6.5 |
 
-- table CategoryTotals: category, total (number)
+- table categoryTotals: category, total (number)
 
   | category | total |
   |---|---|
@@ -31,61 +31,61 @@ export default {
   | Other | 0 |
 
 # Function RefreshTotals()
-- Spent = sum(Expenses, "amount")
-- CategoryTotals[0].total = sum(filter(Expenses, "category", "Food"), "amount")
-- CategoryTotals[1].total = sum(filter(Expenses, "category", "Transport"), "amount")
-- CategoryTotals[2].total = sum(filter(Expenses, "category", "Fun"), "amount")
-- CategoryTotals[3].total = sum(filter(Expenses, "category", "Study"), "amount")
-- CategoryTotals[4].total = sum(filter(Expenses, "category", "Other"), "amount")
-- SummaryText.text = "Spent \${round(Spent * 100) / 100} of \${Budget}  ·  Left: \${round((Budget - Spent) * 100) / 100}"
-- ProgressFill.width = min(352, max(0, round((Spent / max(Budget, 1)) * 352)))
-- ProgressFill.colour = if(Spent > Budget, "#e5484d", "#2fa36b")
+- spent = sum(expenses, "amount")
+- categoryTotals[0].total = sum(filter(expenses, "category", "Food"), "amount")
+- categoryTotals[1].total = sum(filter(expenses, "category", "Transport"), "amount")
+- categoryTotals[2].total = sum(filter(expenses, "category", "Fun"), "amount")
+- categoryTotals[3].total = sum(filter(expenses, "category", "Study"), "amount")
+- categoryTotals[4].total = sum(filter(expenses, "category", "Other"), "amount")
+- SummaryText.text = "Spent \${round(spent * 100) / 100} of \${budget}  ·  Left: \${round((budget - spent) * 100) / 100}"
+- ProgressFill.width = min(352, max(0, round((spent / max(budget, 1)) * 352)))
+- ProgressFill.colour = if(spent > budget, "#e5484d", "#2fa36b")
 
 # Screen Tracker
 - MainRow: container; x: 24; y: 16; width: 752; height: 556; layout: "row"; gap: 24; padding: 0; border: no
-- LeftCol: container; width: 352; height: 556; layout: "column"; gap: 10; padding: 0; border: no; in: MainRow
-- Title: text "Budget tracker"; width: 352; height: 34; in: LeftCol
-- SummaryText: text "Spent $0 of $100"; width: 352; height: 28; in: LeftCol
-- ProgressWrap: container; width: 352; height: 14; layout: "free"; padding: 0; border: no; in: LeftCol
-- ProgressBg: box; x: 0; y: 0; width: 352; height: 14; colour: "#e2ddd5"; in: ProgressWrap
+- LeftColumn: container; width: 352; height: 556; layout: "column"; gap: 10; padding: 0; border: no; in: MainRow
+- Title: text "Budget tracker"; width: 352; height: 34; in: LeftColumn
+- SummaryText: text "Spent $0 of $100"; width: 352; height: 28; in: LeftColumn
+- ProgressWrap: container; width: 352; height: 14; layout: "free"; padding: 0; border: no; in: LeftColumn
+- ProgressBackground: box; x: 0; y: 0; width: 352; height: 14; colour: "#e2ddd5"; in: ProgressWrap
 - ProgressFill: box; x: 0; y: 0; width: 0; height: 14; colour: "#2fa36b"; in: ProgressWrap
-- InputRow: container; width: 352; height: 42; layout: "row"; gap: 8; padding: 0; border: no; in: LeftCol
+- InputRow: container; width: 352; height: 42; layout: "row"; gap: 8; padding: 0; border: no; in: LeftColumn
 - ItemInput: text input ""; width: 170; height: 42; in: InputRow; fill: yes
-- CatPick: dropdown; width: 100; height: 42; options: "Food, Transport, Fun, Study, Other"; value: "Food"; in: InputRow
-- AmtInput: text input ""; width: 66; height: 42; in: InputRow
-- AddBtn: button "Add expense"; width: 352; height: 42; colour: "#2f6fdd"; in: LeftCol
-- FilterRow: container; width: 352; height: 38; layout: "row"; gap: 8; padding: 0; align: center; border: no; in: LeftCol
+- CategoryPicker: dropdown; width: 100; height: 42; options: "Food, Transport, Fun, Study, Other"; value: "Food"; in: InputRow
+- AmountInput: text input ""; width: 66; height: 42; in: InputRow
+- AddButton: button "Add expense"; width: 352; height: 42; colour: "#2f6fdd"; in: LeftColumn
+- FilterRow: container; width: 352; height: 38; layout: "row"; gap: 8; padding: 0; align: center; border: no; in: LeftColumn
 - FilterLabel: text "Filter:"; width: 56; height: 30; in: FilterRow
-- FilterPick: dropdown; width: 288; height: 38; options: "All, Food, Transport, Fun, Study, Other"; value: "All"; in: FilterRow; fill: yes
-- ExpensesView: table; width: 352; height: 286; shows: Expenses; in: LeftCol; fill: yes
-- RightCol: container; width: 376; height: 556; layout: "column"; gap: 12; padding: 0; border: no; in: MainRow; fill: yes
-- ChartTitle: text "Spending by category"; width: 376; height: 30; in: RightCol
-- SpendChart: chart; width: 376; height: 310; shows: CategoryTotals; chartType: "bar"; xField: "category"; yField: "total"; in: RightCol
-- StatusMsg: text "Type an item and amount (e.g. 12.50), then press Add expense."; width: 376; height: 64; in: RightCol
-- TipText: text "Click a row on the left to delete it. Edit Budget in the sidebar."; width: 376; height: 64; in: RightCol
+- FilterPicker: dropdown; width: 288; height: 38; options: "All, Food, Transport, Fun, Study, Other"; value: "All"; in: FilterRow; fill: yes
+- ExpensesView: table; width: 352; height: 286; shows: expenses; in: LeftColumn; fill: yes
+- RightColumn: container; width: 376; height: 556; layout: "column"; gap: 12; padding: 0; border: no; in: MainRow; fill: yes
+- ChartTitle: text "Spending by category"; width: 376; height: 30; in: RightColumn
+- SpendChart: chart; width: 376; height: 310; shows: categoryTotals; chartType: "bar"; xField: "category"; yField: "total"; in: RightColumn
+- StatusMessage: text "Type an item and amount (e.g. 12.50), then press Add expense."; width: 376; height: 64; in: RightColumn
+- TipText: text "Click a row on the left to delete it. Edit budget in the sidebar."; width: 376; height: 64; in: RightColumn
 
 ## Screen starts
 - RefreshTotals()
 
-## AddBtn clicked
-### ItemInput.text != "" and float(AmtInput.text) > 0
-- Add row to Expenses: item = ItemInput.text, category = CatPick.value, amount = float(AmtInput.text)
+## AddButton clicked
+### ItemInput.text != "" and float(AmountInput.text) > 0
+- Add row to expenses: item = ItemInput.text, category = CategoryPicker.value, amount = float(AmountInput.text)
 - ItemInput.text = ""
-- AmtInput.text = ""
-- StatusMsg.text = "Added! Saved in this browser."
+- AmountInput.text = ""
+- StatusMessage.text = "Added! Saved in this browser."
 - RefreshTotals()
 ### Else
-- StatusMsg.text = "Enter an item name and an amount above 0."
+- StatusMessage.text = "Enter an item name and an amount above 0."
 
-## FilterPick changed
-### FilterPick.value == "All"
+## FilterPicker changed
+### FilterPicker.value == "All"
 - Filter ExpensesView by "category" == ""
 ### Else
-- Filter ExpensesView by "category" == FilterPick.value
+- Filter ExpensesView by "category" == FilterPicker.value
 
 ## ExpensesView.item clicked
-- Remove Expenses[indexOf(Expenses, ExpensesView.clickedItem)]
-- StatusMsg.text = "Removed entry."
+- Remove expenses[indexOf(expenses, ExpensesView.clickedItem)]
+- StatusMessage.text = "Removed entry."
 - RefreshTotals()
 `,
 };

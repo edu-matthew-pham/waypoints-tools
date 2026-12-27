@@ -14,13 +14,13 @@ export default {
     object('Experiment','embed',24,56,790,640,'',{page:'trials',sends:'trials, successes, probability, frequency',listens:'run, reset'}),
     object('TrialCount','text',836,78,340,40,'Trials: 0'),
     object('SuccessCount','text',836,132,340,40,'Event A occurred: 0'),
-    object('RunMore','button',836,198,300,48,'Run 100 more'),
-    object('Reset','button',836,258,300,48,'Reset experiment'),
+    object('RunMoreButton','button',836,198,300,48,'Run 100 more'),
+    object('ResetButton','button',836,258,300,48,'Reset experiment'),
     object('Note','text',836,332,340,120,'Change which outcomes belong to event A. Compare the theoretical probability and relative frequency.'),
   ],events:[
     event('trials',{type:'onEmbedSends',target:'Experiment',message:'trials'},[{type:'setText',target:'TrialCount',value:'"Trials: {Experiment.trials}"'}]),
     event('successes',{type:'onEmbedSends',target:'Experiment',message:'successes'},[{type:'setText',target:'SuccessCount',value:'"Event A occurred: {Experiment.successes}"'}]),
-    event('run',{type:'onClicked',target:'RunMore'},[{type:'sendToEmbed',target:'Experiment',message:'run',value:'100'}]),
-    event('reset',{type:'onClicked',target:'Reset'},[{type:'sendToEmbed',target:'Experiment',message:'reset',value:'true'}]),
+    event('run',{type:'onClicked',target:'RunMoreButton'},[{type:'sendToEmbed',target:'Experiment',message:'run',value:'100'}]),
+    event('reset',{type:'onClicked',target:'ResetButton'},[{type:'sendToEmbed',target:'Experiment',message:'reset',value:'true'}]),
   ]}]};}
 };

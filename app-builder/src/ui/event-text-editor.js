@@ -194,7 +194,7 @@ export function createEventTextEditor(host, { getCtx, onApply, onStatus }) {
           }
         }),
         autocompletion({ override: [makeCompleter(getCtx)] }),
-        placeholder('## Button1 clicked\n- Msg.text = "Hello"'),
+        placeholder('## Button1 clicked\n- Message.text = "Hello"'),
         EditorView.lineWrapping,
       ],
     }),

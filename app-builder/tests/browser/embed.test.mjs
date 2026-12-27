@@ -157,7 +157,7 @@ test('the Pendulum lab sample: the sim reports its period, Moon changes gravity,
   await run('Planet').nth(1).click(); // Moon
   await p.waitForFunction(() => /Period: 4\.97 s/.test(document.querySelector(".view-run [data-ab='widget:PeriodText']")?.innerText || ''), null, { timeout: 5000 });
   assert.match(await run('GravityText').innerText(), /Gravity: 1\.6/);
-  await run('Record').click();
+  await run('RecordButton').click();
   await run('ReadingsView').filter({ hasText: '4.97' }).waitFor({ timeout: 5000 });
   assert.match(await run('ReadingsView').innerText(), /1\s+1\.6\s+4\.97/);
   assert.deepEqual(p.errors, []);
