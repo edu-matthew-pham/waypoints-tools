@@ -70,6 +70,7 @@ const CELLS = {
   setOneChosen: ['{target}', '{enabled} choosing'],
   setMovesWithKeys: ['{target}', '{enabled} moving with keys'],
   setStaysInside: ['{target}', '{enabled} keeping inside'],
+  setSnapsToGrid: ['{target}', '{enabled} snapping'],
   createCopy: ['{target}', 'Create copy at {x}, {y}'],
   createCopyWithContents: ['{target}', 'Copy with contents at {x}, {y}'],
   destroy: ['{target}', 'Destroy'],

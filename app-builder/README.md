@@ -290,7 +290,7 @@ A behaviour is a ready-made ability you attach to an object, as in Construct 3. 
 - **Without the behaviour,** `Card dragged` runs while it's held, so `- Card.x = Pointer.x` moves it yourself. That way has no tapping or keyboard.
 
 ### The shortcuts (2.21.0)
-Events can already do these four, so they save writing them. **Show the events** opens each one up.
+Events can already do these, so they save writing them. **Show the events** opens each one up.
 
 | Behaviour | Goes on | Settings | Its values and blocks |
 |---|---|---|---|
@@ -298,12 +298,14 @@ Events can already do these four, so they save writing them. **Show the events**
 | **One chosen** (`OneChosen`) | Button, Box, Text, Image | `among` (its own copies, or a group), `firstChosen` | `Answer.OneChosen.chosen`, to check or set |
 | **Moves with keys** (`MovesWithKeys`) | Box, Image, Text, Button, Container | `keys`, `directions`, `speed` (pixels a second), `showArrows` | |
 | **Stays inside** (`StaysInside`) | Box, Image, Text, Button, Container | `within` (the screen, or an object) | |
+| **Snaps to grid** (`SnapsToGrid`, 2.22.0) | Box, Image, Text, Button, Container | `within` (the screen, or an object), `width` and `height` (of each square) | `Task.SnapsToGrid.column` and `.row`, to read |
 
 - **Each has `enabled`,** as Draggable does. For Counts down, `false` stops the time and `true` lets it go on.
 - **Counts down finishes once,** whether the time runs out or an event takes the last of it. Set its seconds to count again.
 - **One chosen** marks the choice with an outline and a tick, not only a colour. A Button with it is drawn as a choice, white with an outline, so it doesn't look like a button that does something. It's chosen before its `clicked` event runs. `### Answer.OneChosen.chosen == true` picks the chosen one, so `Answer.text` is its words.
 - **Moves with keys** shows arrows to press, over the bottom left of the app, on a computer as well as a phone. The keys and the arrows work together, and a key lights up its arrow. They're laid out as on a game controller, and a thumb can slide from one to the next. They press the real keys, so your own key events hear them too.
 - **Stays inside** works however the object moves: keys, dragging or events. A row or column places its own things, so neither of these moves them.
+- **Snaps to grid** decides where something lands, and Draggable or Moves with keys does the moving. A drop goes to the nearest square, and a key press moves one square, then keeps going while it's held. Columns and rows count from 0, and are -1 off the grid, so `Days[Task.SnapsToGrid.row]` can name the place. Something dropped off the grid stays where it was dropped. More than one thing can be on a square. In Design, selecting the object draws the squares.
 - **Show the events** shows events that do the same job, to read or copy. The behaviour stays. Draggable has no such button, as tapping and the keyboard can't be done with events.
 
 **In the code:** `src/core/behaviour-events.js` writes each shortcut's events, and `src/ui/stage-behaviours.js` draws the mark and the arrows. `src/core/behaviours.js` describes each one, once. Properties, event text, the AI's instructions and the levels all read that. `src/core/runtime.js` (dragging) says what a drag does, with no screen needed. `src/ui/stage-drag.js` is the pointer, taps and keys. To add a behaviour, start in `behaviours.js`; `tests/behaviours.test.js` checks that it's complete.
@@ -953,7 +955,9 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
-**2.22.0 (27 Dec 2026):** on the event sheet, what a condition or action is about has a cell of its own, then what happens to it, as in Construct 3 and in Site Builder 0.66.0: `Total | Set text to …`, not `Set Total text to …`. A variable, list, table or function has its name there too, and a block that isn't about one thing has its section (`System | Every 2 seconds`). The cells go one above the other when the column is narrow. The words are in `src/core/block-cells.js`. Event text, saved files, the Add menu, the dialog and the lesson checks don't change.
+**2.23.0 (27 Dec 2026):** on the event sheet, what a condition or action is about has a cell of its own, then what happens to it, as in Construct 3 and in Site Builder 0.66.0: `Total | Set text to …`, not `Set Total text to …`. A variable, list, table or function has its name there too, and a block that isn't about one thing has its section (`System | Every 2 seconds`). The cells go one above the other when the column is narrow. The words are in `src/core/block-cells.js`. Event text, saved files, the Add menu, the dialog and the lesson checks don't change.
+
+**2.22.0 (27 Dec 2026):** **Snaps to grid**, a behaviour that works with Draggable and Moves with keys, and says which column and row something is on. See *Behaviours* above. An object with both Draggable and Moves with keys can now be tapped, then moved with the keys. Pale coloured buttons have dark words from the start, and coloured buttons to choose from are readable.
 
 **2.21.0 (27 Dec 2026):** four more behaviours, from Level 3: **Counts down**, **One chosen**, **Moves with keys** and **Stays inside**, and **Show the events**, which opens each one up. See *Behaviours* above. New blocks: `Timer.CountsDown finished`, `Timer.CountsDown.secondsRemaining = 10`, `Answer.OneChosen.chosen == true`, `Answer.OneChosen.chosen = false`, and `enabled` for each. Apps made before this don't change. Buttons with One chosen are drawn as choices, and the arrows on the screen are one pad, as on a game controller.
 
