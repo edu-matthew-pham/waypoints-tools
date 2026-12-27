@@ -247,7 +247,7 @@ export class EventSheet extends HTMLElement {
 
     const conds = h('div', { class: 'ev-conds' });
     ev.conds.forEach((c, ci) => {
-      if (ev.or && ci > 0) conds.append(h('div', { class: 'es-or' }, ci === 1 && CONDITIONS[ev.conds[0].type]?.loop ? 'where' : 'or'));
+      if (ci > 0 && !CONDITIONS[c.type]?.once) conds.append(this._joinWord(ev, ci));
       conds.append(this._item('cond', ev, ev.conds, c, ci));
     });
     if (showAdd) conds.append(this._addBtn('cond', ev, depth));
@@ -297,6 +297,21 @@ export class EventSheet extends HTMLElement {
     row.prepend(h('span', { class: 'chain-label', 'data-ab': 'chain-label' }, !ev.else ? 'If' : checks ? 'Else if' : 'Else'));
   }
 
+  // and / or between two conditions, as in event text: a loop's own conditions come after where. An event's conditions are
+  // joined all one way, so the first place is a switch for them all and the rest say the word. Where or can't go, such as
+  // after a trigger, and on a sheet you can't edit, it's only the word.
+  _joinWord(ev, ci) {
+    const loop = CONDITIONS[ev.conds[0].type]?.loop;
+    if (loop && ci === 1) return h('div', { class: 'es-or es-and' }, 'where');
+    if (!(this.edit || this.guided) || !this._canSwap(ev) || ci !== (loop ? 2 : 1)) return h('div', { class: 'es-or' + (ev.or ? '' : ' es-and') }, ev.or ? 'or' : 'and');
+    const side = (word, on, title) => h('button', { type: 'button', 'data-ab': 'join:' + word, 'aria-pressed': String(on), title,
+      onclick: () => { if (on) return; this._swapAndOr(ev); this.querySelector(`.ev[data-id="${CSS.escape(ev.id)}"] [data-ab="join:${word}"]`)?.focus(); } }, word);
+    return h('div', { class: 'es-join', role: 'group', 'aria-label': 'How these conditions are joined' },
+      side('and', !ev.or, 'All of the conditions are needed'), side('or', !!ev.or, 'Any one of the conditions is enough'));
+  }
+  _canSwap(ev) { return ev.or || ((ev.conds || []).length >= (CONDITIONS[ev.conds?.[0]?.type]?.loop ? 3 : 2) && !(ev.conds || []).some((c, ci) => CONDITIONS[c.type]?.trigger || (ci > 0 && CONDITIONS[c.type]?.loop) || CONDITIONS[c.type]?.once)); }
+  _swapAndOr(ev) { if (ev.or) delete ev.or; else ev.or = true; this._changed(); }
+
   _moveBy(list, i, d) {
     const j = i + d;
     if (j < 0 || j >= list.length) return;
@@ -304,6 +319,8 @@ export class EventSheet extends HTMLElement {
     this._changed();
   }
   _addSub(ev) { const sub = newEvent(); ev.children.push(sub); this._sel = sub.id; this._changed(); }
+  // an Else, then its condition straight away. Without one it stays a plain Else
+  _addElseIf(list, i) { this._addElse(list, i); const el = list[i + 1]; this._add('cond', el, this._depthOf(el)); }
   _addElse(list, i) { const el = newEvent({ else: true }); list.splice(i + 1, 0, el); this._sel = el.id; this._changed(); }
 
   // quick-edit toolbar
@@ -320,15 +337,16 @@ export class EventSheet extends HTMLElement {
   // guided "..." menu, opened from the button
   _eventMenu(btn, list, i, ev, at) {
     const r = btn?.getBoundingClientRect();
-    const canOr = ev.or || ((ev.conds || []).length >= (CONDITIONS[ev.conds?.[0]?.type]?.loop ? 3 : 2) && !(ev.conds || []).some((c, ci) => CONDITIONS[c.type]?.trigger || (ci > 0 && CONDITIONS[c.type]?.loop) || CONDITIONS[c.type]?.once));
+    const canOr = this._canSwap(ev);
     openMenu({
       x: at ? at.x : r.right - 200, y: at ? at.y : r.bottom + 4, returnFocus: btn,
       items: [
         { label: 'Move up', fn: () => this._moveBy(list, i, -1), disabled: i === 0 },
         { label: 'Move down', fn: () => this._moveBy(list, i, 1), disabled: i === list.length - 1 },
-        canOr ? { label: ev.or ? 'Match all conditions (AND)' : 'Match any condition (OR)', fn: () => { if (ev.or) delete ev.or; else ev.or = true; this._changed(); } } : null,
+        canOr ? { label: ev.or ? 'Match all conditions (AND)' : 'Match any condition (OR)', fn: () => this._swapAndOr(ev) } : null,
         this._ui('sub') ? { label: 'Add a sub-event', fn: () => this._addSub(ev) } : null,
         this._ui('else') ? { label: 'Add an Else below', disabled: !!noElse(list, i), title: noElse(list, i), fn: () => this._addElse(list, i) } : null,
+        this._ui('else') ? { label: 'Add an Else if below', disabled: !!noElse(list, i), title: noElse(list, i), fn: () => this._addElseIf(list, i) } : null,
         { label: 'Delete this event', danger: true, fn: () => { list.splice(i, 1); this._sel = null; this._changed(); } },
       ],
     });

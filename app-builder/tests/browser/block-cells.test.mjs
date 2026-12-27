@@ -96,3 +96,44 @@ test('If comes with an Else and goes with it', async () => {
   assert.deepEqual(await labels(), []);
   assert.deepEqual(p.errors, []);
 });
+
+test('and or or shows between conditions, and can be switched', async () => {
+  const p = await page({ view: [1600, 860] });
+  await openApp(p);
+  const over = (value) => ({ type: 'compareVar', var: 'Minutes', op: '>', value });
+  const ev = (id, conds) => ({ id, else: false, conds, actions: [], children: [] });
+  const events = [ev('a', [over('1'), over('2'), over('3')]), ev('b', [{ type: 'onClicked', target: 'Save' }, over('1')]),
+    ev('c', [{ type: 'repeat', count: '3' }, over('1'), over('2')]), ev('d', [over('1'), { type: 'triggerOnce' }])];
+  await loadProject(p, { ...project, screens: [{ ...project.screens[0], events }] });
+  await p.click("[data-ab='tab:events']");
+  const words = () => p.$$eval('.view-events .ev', (rows) => rows.map((r) => [...r.querySelectorAll('.es-or, .es-join')].map((e) => e.matches('.es-or') ? e.textContent : 'switch:' + e.querySelector('[aria-pressed=true]').textContent)));
+  // a switch for the whole event, then the word; only the word after a trigger; nothing before Trigger once
+  assert.deepEqual(await words(), [['switch:and', 'and'], ['and'], ['where', 'switch:and'], []]);
+  const or = () => p.evaluate(() => window.__app.S.project.screens[0].events[0].or);
+  await p.click(".view-events .ev[data-id='a'] [data-ab='join:or']");
+  assert.deepEqual((await words())[0], ['switch:or', 'or']);
+  assert.equal(await or(), true);
+  await p.click(".view-events .ev[data-id='a'] [data-ab='join:or']"); // already on: nothing changes
+  assert.equal(await or(), true);
+  await p.click(".view-events .ev[data-id='a'] [data-ab='join:and']");
+  assert.equal(await or(), undefined);
+  await p.click("[data-ab='tab:run']");
+  assert.equal(await p.locator('.view-run .es-join').count(), 0);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Add an Else if below asks for its condition straight away', async () => {
+  const p = await page({ view: [1600, 860] });
+  await openApp(p);
+  const events = [{ id: 'a', else: false, conds: [{ type: 'compareVar', var: 'Minutes', op: '>', value: '5' }], actions: [], children: [] }];
+  await loadProject(p, { ...project, screens: [{ ...project.screens[0], events }] });
+  await p.click("[data-ab='tab:events']");
+  await p.click(".view-events [data-ab='event-menu']");
+  await p.click("[data-ab='menu:add-an-else-if-below']");
+  await p.click("dialog[open] [data-ab='group:Variables']");
+  await p.click("dialog[open] [data-ab='entry:compareVar']");
+  await p.fill("dialog[open] [data-ab='param:value']", '2');
+  await p.click("dialog[open] [data-ab='done']");
+  assert.deepEqual(await p.$$eval('.view-events .chain-label', (els) => els.map((e) => e.textContent)), ['If', 'Else if']);
+  assert.deepEqual(p.errors, []);
+});
