@@ -1,6 +1,7 @@
 // Pictures. A project keeps its uploads in project.assets = [{ name, data, size? }]: data is a media reference
 // (media:7f3a09c2, the file is in the browser's media store, see core/media.js) or, in older projects and saved
 // files, a data: URL. Built-in pictures are always available and need no upload.
+import { isReadyMade, readyMadeSource } from './ready-made.js';
 import { isRef, isDataUrl, mediaSrc, refRange } from './media.js';
 const svgUrl = (body, fill) => 'data:image/svg+xml,' + encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g fill="${fill}" stroke="none">${body}</g></svg>`);
@@ -127,13 +128,14 @@ export function pageAssetName(project, fileName) {
   while (taken.has(name)) name = `${base}_${n++}`;
   return name;
 }
-//   { kind: 'page', src, name }        one of the app's own pages (src: its object URL, or data: URL)
+//   { kind: 'page', src, name, title? } one of the app's own pages (src: its object URL, or data: URL); title: a ready-made component's
 //   { kind: 'link', src, from }        a website
 //   { kind: 'blocked' | 'none', why }
 export function embedSource(project, value, { allowAnyLink = false } = {}) {
   const raw = String(value ?? '').trim();
   if (!raw) return { kind: 'none', why: 'Nothing to show yet: paste HTML, upload a page or give a link' };
   const page = (project.pages || []).find((a) => a.name === raw);
+  if (page && isReadyMade(page)) return readyMadeSource(page);
   if (page) {
     const src = mediaSrc(page.data);
     return src ? { kind: 'page', src, name: raw } : { kind: 'none', why: `The page "${raw}" isn’t in this browser (open a saved file of the app to bring it back)` };

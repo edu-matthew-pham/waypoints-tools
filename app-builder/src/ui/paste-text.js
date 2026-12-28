@@ -9,6 +9,7 @@ import { modal } from './sheet-dialogs.js';
 import { readEventText, applyFixes } from '../core/event-text-read.js';
 import { extractEmbedBlocks, formatErrorsForAi, formatProblemsForAi, attachEmbedPages } from '../core/ai-prompt.js';
 import { problemsIn, saysTried, tryApp } from '../core/try-app.js';
+import { keepReadyMade } from '../core/ready-made.js';
 import { useExtensions } from '../core/extensions.js';
 import { keepSources } from '../core/online-source.js';
 import { copyText } from './event-text-view.js';
@@ -19,8 +20,9 @@ function events(list) { let n = 0; for (const e of list || []) if (e.comment == 
 
 // Shared paste-and-validate panel reused by both openPasteText and the Create with AI dialog.
 // keepExtensions: from an AI, only the extensions its app uses are turned on, beside these (the open app's). null: also any the text names
+// readyMade: the app whose ready-made components are kept when the text names them (their settings aren't in the text)
 // open: the open app. A table "(from a Google Sheet)" with the same name as one of its tables keeps that sheet
-export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = null }) {
+export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = null, readyMade = open }) {
   let read = null, problems = [];
   let extractedEmbeds = [];
   let parsedText = '';
@@ -59,6 +61,7 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
       const evs = project.screens.reduce((n, s) => n + events(s.events), events(project.allScreens.events)) + project.functions.reduce((n, f) => n + events(f.events), 0);
       const embedNote = embeds.length ? ` and ${count(embeds.length, 'embedded HTML page')}` : '';
       attachEmbedPages(project, embeds);
+      keepReadyMade(project, readyMade, uploads);
       const sheets = keepSources(project, open);
       const uses = useExtensions(project, keepExtensions || project.extensions || []);
       const tried = tryApp(project);
@@ -76,7 +79,7 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
       parts.push(h('p', { class: 'muted' }, `${count(notes.length, 'line')} ${notes.length === 1 ? 'is' : 'are'} written an older way. ${notes.length === 1 ? 'It still works' : 'They still work'}; Fix these writes ${notes.length === 1 ? 'it' : 'them'} the new way.`),
         h('ul', { class: 'paste-list' }, ...notes.map((n) => line('note', n, n.fix != null ? h('span', { class: 'paste-fix' }, h('br'), '→ ', h('code', {}, n.fix.trim())) : ''))));
     }
-    const embedNames = new Set(embeds.map((e) => e.name));
+    const embedNames = new Set([...embeds, ...(project?.pages || [])].map((e) => e.name));
     const missingUploads = uploads.filter((u) => !(u.kind === 'page' && embedNames.has(u.name)));
     if (missingUploads.length) {
       parts.push(h('p', { class: 'muted' }, `The text names uploads, but their files aren’t in it: ${missingUploads.map((u) => `${u.kind} ${u.name}`).join(', ')}. Upload them again with the same names after the app is made.`));
@@ -114,9 +117,9 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
   };
 }
 
-export function openPasteText({ onMake, open = null }) {
+export function openPasteText({ onMake, open = null, readyMade = open }) {
   let closeFn = null;
-  const panel = buildPastePanel({ onMake, open, onDone: () => closeFn?.() });
+  const panel = buildPastePanel({ onMake, open, readyMade, onDone: () => closeFn?.() });
   const { close } = modal('New app from event text', [
     h('p', { class: 'muted' }, 'Paste an app written as event text: from the Text view, a lesson or an AI chat. It becomes a new app, and the one you have now goes into Recent.'),
     panel.box, panel.out,

@@ -6,13 +6,15 @@ import { Stage } from '../ui/stage.js';
 import { OBJECT_KINDS } from '../core/catalog.js';
 import { dropdownOptions, isContainerKind, tabNames } from '../core/components.js';
 import { drawFitLine, fitSettings } from '../ui/fit-settings.js';
-import { addObject, duplicateInstance, deleteInstance, findInstance, childrenOf, descendantsOf, canReparent, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES, DEVICES } from '../core/project.js';
+import { duplicateInstance, deleteInstance, findInstance, childrenOf, descendantsOf, canReparent, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES, DEVICES } from '../core/project.js';
 import { S, screen, hooks, showSide, turned } from '../state.js';
 import { renameInput } from '../ui/rename-input.js';
 import { keep, keepPage, getFile } from '../media-store.js';
 import { pickPicture, pickSound, pickPage, pageCap } from '../ui/upload.js';
 import { modal } from '../ui/sheet-dialogs.js';
 import { openObjectPicker } from '../ui/object-picker.js';
+import { addPicked, isReadyMade } from '../core/ready-made.js';
+import { readyMadeProps } from '../ui/ready-made-props.js';
 import { badNames, embedPrompt, embedStarterHtml } from '../core/embed-bridge.js';
 import { webPageSettings } from '../ui/web-page-settings.js';
 import { createEmbedCodeEditor } from '../ui/embed-code-editor.js';
@@ -52,7 +54,7 @@ function addInsideContainer(sc, containerInst, tab = null) {
   openObjectPicker({
     allowed,
     onPick: (k) => {
-      const { inst: created } = addObject(sc, k, sizeOf(S.project));
+      const { inst: created } = addPicked(S.project, sc, k);
       const parentHit = findInstance(sc, containerInst.id);
       if (parentHit?.obj.kind === 'tabs' && (Number(containerInst.h) || 0) <= 64) containerInst.h = 260;
       reparentInstance(sc, created.id, containerInst.id, { tab, side: turned.has(containerInst.id) ? 'back' : null, x: 12, y: 12 });
@@ -614,7 +616,9 @@ export function initDesign(root) {
 
   // An Embed: one of the app's web pages (paste HTML or upload a .html file) or a link to a website.
   function embedProps(inst) {
-    const pages = pageNames(S.project);
+    const own = (S.project.pages || []).find((p) => p.name === inst.page);
+    if (own && isReadyMade(own)) return readyMadeProps(inst, own);
+    const pages = pageNames(S.project).filter((n) => !isReadyMade(S.project.pages.find((p) => p.name === n)));
     const isLink = /^https?:\/\//i.test(inst.page || '');
     const use = (page) => { inst.page = page; hooks.commit(); };
     const addPage = async (fileName, html) => {
@@ -739,7 +743,7 @@ export function initDesign(root) {
   }
 
   return {
-    render() { title.textContent = screen().name; stage.setSize(sizeOf(S.project, screen())); sync(); renderProps(); },
+    render(source) { title.textContent = screen().name; stage.setSize(sizeOf(S.project, screen())); sync(); if (source !== 'settings') renderProps(); }, // 'settings': typed in that form, which keeps itself right
     select() { stage.setSelected(S.selId); drawGridLines(stage, screen(), S.selId); renderProps(); },
     onKey,
   };

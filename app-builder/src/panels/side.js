@@ -9,6 +9,7 @@ import { confirmDeleteObject } from '../views/design.js';
 import { openMadeUp } from '../ui/made-up-dialog.js';
 import { openMenu } from '../ui/menu.js';
 import { openObjectPicker } from '../ui/object-picker.js';
+import { addPicked, isReadyMade, titleOf } from '../core/ready-made.js';
 import { renameInput } from '../ui/rename-input.js';
 import { renameObject, renameVariable, renameField, nameProblem, renameFunction, functionNamesTaken, renameGroup } from '../core/rename.js';
 import { newFunction, functionUsers, paramNames, functionsOf } from '../core/functions.js';
@@ -82,7 +83,7 @@ function objectMenu(at, o, inst, returnFocus) {
     isContainerKind(o.kind) ? { label: 'Add object inside…', fn: () => openObjectPicker({
       allowed: kindsAllowed().map(([k]) => k),
       onPick: (k) => {
-        const { inst: created } = addObject(sc, k, sizeOf(S.project));
+        const { inst: created } = addPicked(S.project, sc, k);
         if (o.kind === 'tabs' && (Number(inst.h) || 0) <= 64) inst.h = 260;
         const activeTab = o.kind === 'tabs' ? (inst.value || tabNames(inst.tabs)[0] || '') : null;
         reparentInstance(sc, created.id, inst.id, { tab: activeTab, side: turned.has(inst.id) ? 'back' : null, x: 12, y: 12 });
@@ -226,7 +227,7 @@ export function renderSide(el) {
         ...(s.objects.length ? topObjs.map((o) => objectRow(o, s, seenObjs)) : [h('p', { class: 'muted' }, 'Nothing on this screen yet.')]),
         h('button', { class: 'btn add-obj', type: 'button', 'data-ab': 'add-object', onclick: () => openObjectPicker({
           allowed: kindsAllowed().map(([k]) => k),
-          onPick: (k) => { const { inst } = addObject(s, k, sizeOf(S.project)); S.selId = inst.id; hooks.commit(); },
+          onPick: (k) => { const { inst } = addPicked(S.project, s, k); S.selId = inst.id; hooks.commit(); },
         }) }, '+ Add object')));
   });
 
@@ -292,16 +293,16 @@ export function renderSide(el) {
     ...((S.project.pages || []).length ? [
       h('h3', {}, 'Web pages (whole app)'),
       h('div', { class: 'pic-list' }, S.project.pages.map((a) => h('div', { class: 'var pic-row', 'data-ab': 'page:' + a.name },
-        h('span', { class: 'snd-ico', 'aria-hidden': 'true' }, '🌐'), h('span', { class: 'vname' }, a.name),
-        h('span', { class: 'muted start-count' }, `${Math.round(uploadSize(a) / 1024)} KB`),
-        h('button', { class: 'icon danger', title: 'Delete web page', onclick: () => {
+        h('span', { class: 'snd-ico', 'aria-hidden': 'true' }, isReadyMade(a) ? '🧩' : '🌐'), h('span', { class: 'vname' }, a.name),
+        h('span', { class: 'muted start-count' }, isReadyMade(a) ? titleOf(a) : `${Math.round(uploadSize(a) / 1024)} KB`),
+        h('button', { class: 'icon danger', title: isReadyMade(a) ? 'Delete these settings' : 'Delete web page', onclick: () => {
           const users = S.project.screens.flatMap((sc) => sc.objects.filter((o) => o.instances.some((i) => i.page === a.name)).map((o) => o.name));
           if (users.length) { hooks.notify(`${a.name} is still used by ${users.join(', ')}. Change those first.`); return; }
           S.project.pages = S.project.pages.filter((x) => x !== a);
           if (!S.project.pages.length) delete S.project.pages;
           hooks.commit();
         } }, '×'))))] : []),
-    ...(S.project.assets.length || S.project.sounds?.length || S.project.pages?.length ? [storageNote()] : []),
+    ...(S.project.assets.length || S.project.sounds?.length || S.project.pages?.some((a) => !isReadyMade(a)) ? [storageNote()] : []),
     h('p', { class: 'muted legal' }, h('span', { 'data-ab': 'version' }, `App Builder ${VERSION}. `), 'Free for education. Commercial use by permission only.'),
   );
 }

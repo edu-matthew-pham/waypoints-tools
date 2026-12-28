@@ -1,6 +1,7 @@
 // App Spec (.md) and Dev/AI Handoff prompt generator (ROADMAP §17).
 // Pure core module (no DOM): combines overview metadata, Mermaid screen flow (core/map.js),
 // data model summary, full Event Text (core/event-text.js), and optional resolved Embed HTML.
+import { isReadyMade, titleOf } from './ready-made.js';
 import { DEVICES, THEMES } from './project.js';
 import { EXTENSIONS, enabledExtensions } from './extensions.js';
 import { screenMap, linkSummary, mapProblems } from './map.js';
@@ -136,6 +137,10 @@ export function buildAppSpec(project, { embedHtml = {}, extraLines = [] } = {}) 
     if (sounds.length) out.push(`- **Uploaded sounds:** ${sounds.map((s) => `\`${s.name}\``).join(', ')}`);
     if (hasModel) out.push(`- **Pattern Trainer model:** \`${project.model.name}\``);
     for (const pg of pages) {
+      if (isReadyMade(pg)) {
+        out.push('', `### Ready-made component: \`${pg.name}\``, '', `${titleOf(pg)} ${pg.version}, from https://github.com/edu-matthew-pham/waypoints-components, with these settings:`, '', '```json', JSON.stringify(pg.settings, null, 2), '```');
+        continue;
+      }
       const html = embedHtml[pg.name];
       if (html) {
         out.push('', `### Embed page: \`${pg.name}\``, '', '```html', String(html).trimEnd(), '```');

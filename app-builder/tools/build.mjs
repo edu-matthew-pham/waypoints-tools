@@ -13,6 +13,8 @@ const css = readFileSync(new URL('src/style.css', here), 'utf8');
   const { purposesModule } = await import('../guide-src/purposes.mjs');
   writeFileSync(new URL('src/core/block-purposes.js', here), purposesModule(load(readFileSync(new URL('guide-src/guide.yml', here), 'utf8'))));
 }
+// The ready-made components (components/<release>/) as one module, so every app, link and exported file has them offline
+writeFileSync(new URL('src/core/ready-made-files.js', here), (await import('./ready-made-files.mjs')).readyMadeModule());
 const out = await build({ entryPoints: [fileURLToPath(new URL('src/app.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none', define: { __AB_WITH_GRAPHS__: 'true' } });
 // Inline in a <script> element, the text "<script" (e.g. inside an Embed sample's HTML) after a "<!--" (the bundle has
 // one) would stop the real </script> from closing it, and the page would be blank. esbuild already writes "</script"
@@ -57,7 +59,7 @@ console.log(`index.html: ${(html.length / 1024).toFixed(0)} KB`);
 // Standalone player shell (player-shell.html): player-only bundle (core/ + stage, no editor/CodeMirror/templates)
 // fetched by Share -> Export web app (.html) to produce lightweight runnable single-file apps (ROADMAP §17).
 for (const graphs of [false, true]) {
-const playerOut = await build({ entryPoints: [fileURLToPath(new URL('src/standalone-player.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none', define: { __AB_WITH_GRAPHS__: String(graphs) } });
+const playerOut = await build({ entryPoints: [fileURLToPath(new URL('src/standalone-player.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none', define: { __AB_WITH_GRAPHS__: String(graphs), __AB_OWN_PARTS__: 'true' } });
 const playerJs = playerOut.outputFiles[0].text.trimEnd().replace(/<script/gi, '<\\x73cript');
 const shell = `<!doctype html>
 <html lang="en">

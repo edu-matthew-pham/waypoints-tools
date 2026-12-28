@@ -1,0 +1,484 @@
+{
+  "schema": 2,
+  "components": [
+    {
+      "id": "linear-graph",
+      "title": "Linear graph",
+      "description": "Change the slope of a straight line with a fixed intercept.",
+      "implementation": "JSXGraph supplied by host",
+      "demo": "demo/linear-graph.html",
+      "assets": [
+        "src/linear-graph.js"
+      ],
+      "appBuilderTemplate": "linear-explorer",
+      "tutorialsLesson": "maths/algebra-8/gradient"
+    },
+    {
+      "id": "number-line",
+      "title": "Number line",
+      "description": "Move a snapped point relative to fixed labelled values.",
+      "implementation": "Native web component",
+      "demo": "demo/number-line.html",
+      "assets": [
+        "src/number-line.js",
+        "dist/number-line.html"
+      ],
+      "appBuilderTemplate": "number-line",
+      "tutorialsLesson": "maths/number-7/comparing-integers",
+      "interface": {
+        "version": "0.10.0",
+        "label": "Number line",
+        "hint": "Move a point along a line you set up.",
+        "file": "dist/number-line.html",
+        "marker": "__WP_NUMBER_LINE_CONFIG__",
+        "objectName": "Line",
+        "size": {
+          "width": 366,
+          "height": 240
+        },
+        "settings": [
+          {
+            "name": "min",
+            "label": "Smallest number",
+            "type": "number",
+            "default": -10,
+            "min": -1000000,
+            "max": 1000000
+          },
+          {
+            "name": "max",
+            "label": "Largest number",
+            "type": "number",
+            "default": 10,
+            "min": -1000000,
+            "max": 1000000,
+            "moreThan": "min"
+          },
+          {
+            "name": "step",
+            "label": "Step",
+            "type": "number",
+            "default": 1,
+            "above": 0,
+            "max": 1000000
+          },
+          {
+            "name": "value",
+            "label": "Starts at",
+            "type": "number",
+            "default": 0,
+            "min": -1000000,
+            "max": 1000000
+          },
+          {
+            "name": "label",
+            "label": "Name of the moving point",
+            "type": "text",
+            "maxLength": 80,
+            "default": "P"
+          },
+          {
+            "name": "points",
+            "label": "Fixed points",
+            "type": "list",
+            "itemLabel": "point",
+            "min": 0,
+            "max": 8,
+            "default": [],
+            "fields": [
+              {
+                "name": "label",
+                "label": "Name",
+                "type": "text",
+                "maxLength": 80,
+                "default": "A"
+              },
+              {
+                "name": "value",
+                "label": "At",
+                "type": "number",
+                "default": 0,
+                "min": -1000000,
+                "max": 1000000
+              }
+            ]
+          }
+        ],
+        "sends": [
+          {
+            "name": "value",
+            "type": "number",
+            "atStart": true,
+            "when": "The point moves",
+            "help": "Where the moving point is."
+          }
+        ],
+        "actions": [
+          {
+            "name": "set_value",
+            "type": "number",
+            "example": 1,
+            "does": "Move the point",
+            "help": "Goes to the nearest step on the line."
+          }
+        ],
+        "example": {
+          "min": -6,
+          "max": 4,
+          "step": 1,
+          "value": 1,
+          "label": "P",
+          "points": [
+            {
+              "label": "A",
+              "value": -4
+            },
+            {
+              "label": "B",
+              "value": -1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "probability-trials",
+      "title": "Probability trials",
+      "description": "Choose a fair event, run trials and compare observed and theoretical probabilities.",
+      "implementation": "Native web component",
+      "demo": "demo/probability-trials.html",
+      "assets": [
+        "src/probability-trials.js",
+        "dist/probability-trials.html"
+      ],
+      "appBuilderTemplate": "probability-trials",
+      "tutorialsLesson": "maths/probability-7/many-trials",
+      "interface": {
+        "version": "0.10.0",
+        "label": "Probability trials",
+        "hint": "Run many trials and compare the results.",
+        "file": "dist/probability-trials.html",
+        "marker": "__WP_PROBABILITY_CONFIG__",
+        "objectName": "Trials",
+        "size": {
+          "width": 480,
+          "height": 650
+        },
+        "settings": [
+          {
+            "name": "outcomes",
+            "label": "Outcomes",
+            "type": "list",
+            "itemLabel": "outcome",
+            "min": 2,
+            "max": 12,
+            "default": [
+              {
+                "label": "Heads",
+                "counts": true
+              },
+              {
+                "label": "Tails",
+                "counts": false
+              }
+            ],
+            "help": "All equally likely. Tick the ones that count as event A.",
+            "fields": [
+              {
+                "name": "label",
+                "label": "Outcome",
+                "type": "text",
+                "maxLength": 40,
+                "unique": true,
+                "default": "New"
+              },
+              {
+                "name": "counts",
+                "label": "In event A",
+                "type": "yesno",
+                "default": false
+              }
+            ]
+          },
+          {
+            "name": "locked",
+            "label": "Keep event A fixed",
+            "type": "yesno",
+            "default": false,
+            "help": "People can run trials but not change which outcomes count."
+          }
+        ],
+        "sends": [
+          {
+            "name": "trials",
+            "type": "number",
+            "atStart": true,
+            "when": "Trials run or reset",
+            "help": "How many trials so far."
+          },
+          {
+            "name": "successes",
+            "type": "number",
+            "atStart": true,
+            "when": "Trials run or reset",
+            "help": "How many times event A happened."
+          },
+          {
+            "name": "probability",
+            "type": "number",
+            "atStart": true,
+            "when": "Trials run or reset",
+            "help": "The theoretical probability of event A, from 0 to 1."
+          },
+          {
+            "name": "frequency",
+            "type": "number",
+            "atStart": true,
+            "when": "Trials run or reset, after the other three",
+            "help": "The relative frequency so far, from 0 to 1. It is -1 before any trials."
+          }
+        ],
+        "actions": [
+          {
+            "name": "run",
+            "type": "number",
+            "whole": true,
+            "min": 1,
+            "max": 1000,
+            "example": 10,
+            "does": "Run some trials",
+            "help": "From 1 to 1,000 at a time."
+          },
+          {
+            "name": "reset",
+            "type": "true",
+            "example": true,
+            "does": "Start again",
+            "help": "Send true."
+          }
+        ],
+        "example": {
+          "outcomes": [
+            {
+              "label": "1",
+              "counts": false
+            },
+            {
+              "label": "2",
+              "counts": true
+            },
+            {
+              "label": "3",
+              "counts": false
+            },
+            {
+              "label": "4",
+              "counts": true
+            },
+            {
+              "label": "5",
+              "counts": false
+            },
+            {
+              "label": "6",
+              "counts": true
+            }
+          ],
+          "locked": false
+        }
+      }
+    },
+    {
+      "id": "sheet-grid",
+      "title": "Spreadsheet grid",
+      "description": "Edit cells and formulas, see errors and recalculate named values.",
+      "implementation": "Native web component and formula model",
+      "demo": "demo/sheet-grid.html",
+      "assets": [
+        "src/sheet-grid.js",
+        "src/sheet-model.js",
+        "dist/sheet-grid.html"
+      ],
+      "appBuilderTemplate": "materials-estimator",
+      "tutorialsLesson": "ict/data/a-formula-keeps-up"
+    },
+    {
+      "id": "reading-analysis",
+      "title": "Reading evidence",
+      "description": "Choose the sentence that best supports a judgement.",
+      "implementation": "HAX Reading Analysis",
+      "demo": "demo/activity.html?type=reading",
+      "assets": [
+        "dist/reading-analysis.html"
+      ],
+      "appBuilderTemplate": "reading-analysis",
+      "tutorialsLesson": "english/persuade/judging-and-backing-up"
+    },
+    {
+      "id": "image-dropzone",
+      "title": "Image labelling",
+      "description": "Assign labels to regions of a diagram and check the result.",
+      "implementation": "HAX Image Dropzone",
+      "demo": "demo/activity.html?type=labelling",
+      "assets": [
+        "dist/image-dropzone.html"
+      ],
+      "appBuilderTemplate": "lever-labelling",
+      "tutorialsLesson": "engineering/mechanisms/levers"
+    },
+    {
+      "id": "compare-image",
+      "title": "Image comparison",
+      "description": "Reveal changes between two aligned images with a slider.",
+      "implementation": "HAX a11y-compare-image",
+      "demo": "demo/activity.html?type=comparison",
+      "assets": [
+        "dist/compare-image.html"
+      ],
+      "appBuilderTemplate": "image-comparison",
+      "tutorialsLesson": "geography/water-7/water-changes-land"
+    },
+    {
+      "id": "timeline",
+      "title": "Chronological explorer",
+      "description": "Explore ordered dated events without implying proportional time gaps.",
+      "implementation": "Native web component",
+      "demo": "demo/timeline.html",
+      "assets": [
+        "src/timeline.js",
+        "dist/timeline.html"
+      ],
+      "appBuilderTemplate": "chronological-explorer",
+      "tutorialsLesson": "history/time-7/dates-and-timelines",
+      "interface": {
+        "version": "0.10.0",
+        "label": "Timeline",
+        "hint": "Step through events in date order.",
+        "file": "dist/timeline.html",
+        "marker": "__WP_TIMELINE_CONFIG__",
+        "objectName": "Timeline",
+        "size": {
+          "width": 480,
+          "height": 440
+        },
+        "settings": [
+          {
+            "name": "events",
+            "label": "Events",
+            "type": "list",
+            "itemLabel": "event",
+            "min": 2,
+            "max": 12,
+            "default": [
+              {
+                "date": "First date",
+                "heading": "First event",
+                "detail": "What happened."
+              },
+              {
+                "date": "Second date",
+                "heading": "Second event",
+                "detail": "What happened next."
+              }
+            ],
+            "help": "Put them in date order. The dates are words, so 300 BCE works.",
+            "fields": [
+              {
+                "name": "date",
+                "label": "Date",
+                "type": "text",
+                "maxLength": 60,
+                "default": "Date"
+              },
+              {
+                "name": "heading",
+                "label": "Heading",
+                "type": "text",
+                "maxLength": 120,
+                "default": "New event"
+              },
+              {
+                "name": "detail",
+                "label": "Detail",
+                "type": "text",
+                "maxLength": 1200,
+                "long": true,
+                "default": "What happened."
+              }
+            ]
+          }
+        ],
+        "sends": [
+          {
+            "name": "event_index",
+            "type": "number",
+            "atStart": true,
+            "when": "An event is chosen",
+            "help": "Which event is showing, counting from 0."
+          },
+          {
+            "name": "event_count",
+            "type": "number",
+            "atStart": true,
+            "when": "An event is chosen, just after event_index",
+            "help": "How many events there are."
+          }
+        ],
+        "actions": [
+          {
+            "name": "set_index",
+            "type": "number",
+            "whole": true,
+            "example": 0,
+            "does": "Show an event",
+            "help": "Counts from 0. A number with no event is ignored."
+          }
+        ],
+        "example": {
+          "events": [
+            {
+              "date": "300 BCE",
+              "heading": "Well built",
+              "detail": "A record describes the first public well."
+            },
+            {
+              "date": "120 BCE",
+              "heading": "Market opened",
+              "detail": "Traders begin selling goods in the town square."
+            },
+            {
+              "date": "80 CE",
+              "heading": "Bridge opened",
+              "detail": "A bridge connects the town to its neighbours."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "identify-hotspots",
+      "title": "Image hotspots",
+      "description": "Locate target regions on an image using clicks, taps or keyboard probes.",
+      "implementation": "HAX Identify Hotspots",
+      "demo": "demo/activity.html?type=hotspots",
+      "assets": [
+        "dist/identify-hotspots.html"
+      ],
+      "appBuilderTemplate": "image-hotspots",
+      "tutorialsLesson": "engineering/circuits/loop"
+    },
+    {
+      "id": "text-identification",
+      "title": "Text identification",
+      "description": "Select authored words, code tokens or worked-solution lines.",
+      "implementation": "Native web component",
+      "demo": "demo/text-identification.html",
+      "assets": [
+        "src/text-identification.js",
+        "dist/text-identification.html"
+      ],
+      "appBuilderTemplate": "text-identification",
+      "tutorialsLesson": "maths/algebra-8/expanding"
+    }
+  ]
+}

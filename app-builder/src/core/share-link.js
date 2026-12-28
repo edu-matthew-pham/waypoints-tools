@@ -2,7 +2,9 @@
 // stored anywhere. index.html#play=… opens just the working app; index.html#open=… opens a copy in App Builder.
 // Pictures and sounds of the app's own (uploads, recordings) are too big for a link: those apps are shared as a file.
 // So are apps with web pages of their own (Embed): any HTML can be pasted, and it shouldn't get a learningwaypoints.com link.
+// A ready-made component is fine: the link carries its name and settings, and the HTML is App Builder's own.
 import { embedSource } from './assets.js';
+import { isReadyMade } from './ready-made.js';
 import { withoutExamples } from './online-source.js';
 // No DOM; CompressionStream exists in browsers and in Node 18+.
 
@@ -16,7 +18,7 @@ async function pipe(bytes, stream) { return new Uint8Array(await new Response(ne
 
 // What a shared app leaves out: nothing it needs to run (uploads are checked separately).
 // An Embed linking a site off the usual list (Allow any website) is shared as a file too.
-export const canShareByLink = (project) => !(project.assets || []).length && !(project.sounds || []).length && !(project.pages || []).length
+export const canShareByLink = (project) => !(project.assets || []).length && !(project.sounds || []).length && (project.pages || []).every(isReadyMade)
   && !(project.screens || []).some((sc) => (sc.objects || []).some((o) => o.kind === 'embed' && o.instances.some((i) => embedSource(project, i.page).kind === 'blocked')));
 
 // What a play link carries. A table that reads a Google Sheet leaves its example rows out.

@@ -906,7 +906,15 @@ Optional native shared timeline (0.8.0, about 5.4 KB). The app receives the sele
 
 Pin shared 0.9.1 (offline HAX question and reveal icons). Image Hotspots wraps HAX, while Text Identification is a small native exact-selection activity for authored words, tokens or lines. Both use the same template factory and named result/attempt/retry event contract, with no new picker kind, editor dependency or network requirement. The code example selects all occurrences of score; the original switch diagram demonstrates spatial identification. Keep HAX optional; after these pilots, review community-driven general-purpose components for student-created apps as well as learning activities.
 
-### Proposed: shared component picker and AI discovery (19 Dec 2026, Matthew)
+### Shared component picker and AI discovery (19 Dec 2026, Matthew; picker built 28 Dec 2026, 2.37.0)
+
+**Built, first version:** Add an object → Ready-made, with Number line, Timeline and Probability trials (README › 2.37.0 and Shared components). Decisions, 28 Dec, from the plan Matthew agreed:
+- The app saves a component's name, version and settings, not its HTML, so sharing by link works.
+- Level 4 only, beside Embed. The object is an ordinary Embed, so there's no new event wording.
+- Three small components first. Templates and custom Embeds stay as they are.
+- The component files are inside App Builder (about 20 KB), not fetched from our site as the plan first said: they work offline, in shared links and in the tutorials' copy.
+
+**Next, not started:** the AI prompt and checker learn the same descriptions, with an event-text line for settings agreed in `event-core/LANGUAGE.md` first; then the tutorials' copy of App Builder. The original proposal follows.
 
 The shared library is an implementation source, not a new layer of required runtime features. Keep Core lightweight. The normal route for a specialised self-contained shared UI is an optional Embed with a deliberately small public property/action/event interface; the existing native Interactive Graphs extension is an example of a closer integration. Prefer existing Core/Extensions for capabilities they already cover; use a dedicated extension when the feature needs deeper runtime or event-sheet integration, e.g. MIDI, synthesis, export or privileged browser capabilities. Do not replace working core objects merely to turn them into web components.
 

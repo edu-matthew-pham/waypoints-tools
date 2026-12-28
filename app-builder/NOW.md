@@ -12,6 +12,7 @@ Nothing. Each new merge takes in main first, takes the next free version number,
 
 ## Built, waiting for Mr Pham to try, not approved to merge
 
+- **Ready-made components, 2.37.0** (branch `claude/project-thread-8s09eh`): Number line, Timeline and Probability trials in Add an object. Merge waypoints-components PR 1 (0.10.0) first, with a merge commit, since App Builder pins its commit.
 - **PR 51, Duplicate copies what's inside a container** (says 2.33.1, needs a new number).
 - **PR 40, shared rows in the maker's own Supabase project**, with the book club app (draft).
 

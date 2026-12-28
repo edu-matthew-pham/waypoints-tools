@@ -154,7 +154,7 @@ export function initEvents(root) {
     onclick: async () => hooks.notify((await copyText(shownText)) ? 'Copied the text.' : 'Couldn’t copy. Select the text and press Ctrl+C.') }, 'Copy');
   // New app from text (2.4.0): paste event text, read it, make it a new app (ui/paste-text.js)
   const pasteBtn = h('button', { class: 'btn', type: 'button', 'data-ab': 'text-paste', title: 'Paste an app written as event text (from a lesson or an AI chat) and make it a new app',
-    onclick: () => openPasteText({ onMake: (p) => { hooks.load(p); hooks.notify('Made a new app from the text. The app you had is in Recent.'); } }) }, 'New app from text…');
+    onclick: () => openPasteText({ readyMade: S.project, onMake: (p) => { hooks.load(p); hooks.notify('Made a new app from the text. The app you had is in Recent.'); } }) }, 'New app from text…');
   const aiEditBtn = h('button', { class: 'btn', type: 'button', 'data-ab': 'text-ai-edit', title: 'Copy an AI prompt with this app’s Event Text to request changes, or paste an updated reply',
     onclick: () => openAiCreateDialog({ project: S.project, mode: 'edit', notify: hooks.notify, onMake: (p) => { hooks.load(p); hooks.notify('Loaded updated app from text. The app you had is in Recent.'); } }) }, 'Edit with AI…');
   const textBar = h('div', { class: 'text-bar' },

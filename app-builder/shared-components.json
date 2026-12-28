@@ -43,5 +43,33 @@
       "source": "dist/text-identification.html",
       "sha256": "381485bc07d92686cb34569dac6fc1a76c88f0f97d429c31a9df98f6dab7efdd"
     }
-  }
+  },
+  "readyMade": [
+    {
+      "version": "0.10.0",
+      "commit": "9c6fedfd4a32078a63f4fdc88c2238c3f2e0febc",
+      "assets": {
+        "src/core/component-contract.js": {
+          "source": "src/contract.js",
+          "sha256": "97a7393891fba7eb89f41d8564bae96b1b0edb5e18b5f5a3a9e54096dc285c37"
+        },
+        "components/0.10.0/catalog.json": {
+          "source": "catalog.json",
+          "sha256": "43258011021617aadcaa51a8a844b6ac42199a35c51bf55fc51ca7b6f542bb8e"
+        },
+        "components/0.10.0/number-line.html": {
+          "source": "dist/number-line.html",
+          "sha256": "add8a3ad7f5137b5ceaf5e713ba7196c1315ce628139454110735c78afa3b5f4"
+        },
+        "components/0.10.0/timeline.html": {
+          "source": "dist/timeline.html",
+          "sha256": "25e93858ba4e1bcb62f37cd2d71f46d7924f7d790f743e1306de4f5a7481faa9"
+        },
+        "components/0.10.0/probability-trials.html": {
+          "source": "dist/probability-trials.html",
+          "sha256": "94848139ed622c78b2bbeb46ae45e69af0552bdb3197211d73b8f3ac1e365de4"
+        }
+      }
+    }
+  ]
 }

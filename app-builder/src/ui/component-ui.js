@@ -75,6 +75,9 @@ Object.assign(ICONS, {
   keyboard:  svg('<rect x="5" y="13" width="38" height="22" rx="4"/><path d="M12 20h2M19 20h2M26 20h2M33 20h2M15 28h18"/>'),
   variables: svg('<rect x="7" y="9" width="34" height="30" rx="5"/><path d="M16 18c5-2 7 1 8 6s3 8 8 6M32 18c-4-1-6 3-8 6s-4 7-8 6"/>'),
   keys:      svg('<rect x="6" y="10" width="36" height="28" rx="3"/><path d="M18 26v12M30 26v12"/><path d="M15 10h6v16h-6zM27 10h6v16h-6z" fill="currentColor"/>'),
+  'ready:number-line': svg('<path d="M5 28h38M10 23v10M24 23v10M38 23v10"/><path d="M17 10l5 6-5 6-5-6z" fill="currentColor"/>'),
+  'ready:timeline': svg('<path d="M12 6v36"/><circle cx="12" cy="13" r="4" fill="currentColor"/><circle cx="12" cy="35" r="4" fill="currentColor"/><path d="M22 13h20M22 20h12M22 35h20"/>'),
+  'ready:probability-trials': svg('<rect x="7" y="7" width="34" height="34" rx="7"/><g fill="currentColor"><circle cx="16" cy="16" r="2.5"/><circle cx="32" cy="16" r="2.5"/><circle cx="24" cy="24" r="2.5"/><circle cx="16" cy="32" r="2.5"/><circle cx="32" cy="32" r="2.5"/></g>'),
   export:    svg('<path d="M24 8v22M15 22l9 9 9-9M9 33v7h30v-7"/>'),
   group:     svg('<rect x="5" y="5" width="17" height="17" rx="3"/><circle cx="35" cy="14" r="8.5"/><path d="M14 27l9 16H5z"/><rect x="27" y="27" width="16" height="16" rx="3" fill="currentColor"/>'),
 });
@@ -88,7 +91,7 @@ function embedFrame(src, title) {
   f.setAttribute('sandbox', src.kind === 'page' ? PAGE_SANDBOX : LINK_SANDBOX);
   f.setAttribute('referrerpolicy', src.kind === 'page' ? 'no-referrer' : 'strict-origin-when-cross-origin');
   if (src.kind === 'link') f.setAttribute('allow', 'fullscreen');
-  f.setAttribute('title', title || (src.kind === 'page' ? `Web page: ${src.name}` : `From ${src.from}`));
+  f.setAttribute('title', title || (src.kind === 'page' ? src.title || `Web page: ${src.name}` : `From ${src.from}`));
   f.setAttribute('src', src.src);
   return f;
 }
@@ -213,8 +216,8 @@ export const RENDER = {
       if (el._key === key) return;
       el._key = key;
       if (el._design || (src.kind !== 'page' && src.kind !== 'link')) {
-        el.replaceChildren(h('div', { class: 'emb-ph' }, h('div', { class: 'emb-big' }, '🌐'),
-          h('div', {}, src.kind === 'page' ? `Web page: ${src.name}` : src.kind === 'link' ? `Website from ${src.from}` : src.why)));
+        el.replaceChildren(h('div', { class: 'emb-ph' }, h('div', { class: 'emb-big' }, src.title ? '🧩' : '🌐'),
+          h('div', {}, src.kind === 'page' ? src.title || `Web page: ${src.name}` : src.kind === 'link' ? `Website from ${src.from}` : src.why)));
         return;
       }
       el.replaceChildren(embedFrame(src, p.text), ...(src.kind === 'link'
