@@ -748,7 +748,7 @@ export function initDesign(root) {
   function embedProps(inst) {
     const own = (S.project.pages || []).find((p) => p.name === inst.page);
     if (own && isReadyMade(own)) return readyMadeProps(inst, own);
-    const pages = pageNames(S.project).filter((n) => !isReadyMade(S.project.pages.find((p) => p.name === n)));
+    const pages = pageNames(S.project).filter((n) => { const p = S.project.pages.find((x) => x.name === n); return !isReadyMade(p) && p.kind !== 'model'; });
     const isLink = /^https?:\/\//i.test(inst.page || '');
     const use = (page) => { inst.page = page; hooks.commit(); };
     const addPage = async (fileName, html) => {

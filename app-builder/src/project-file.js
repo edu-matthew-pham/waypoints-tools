@@ -15,7 +15,7 @@ import { validProgress } from './carry.js';
 import { extractProjectFromHtml } from './standalone-export.js';
 
 const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg',
-  'text/html': 'html',
+  'text/html': 'html', 'model/gltf-binary': 'glb',
   'audio/mpeg': 'mp3', 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/wav': 'wav', 'audio/x-wav': 'wav' };
 const TYPE = { ...Object.fromEntries(Object.entries(EXT).map(([t, e]) => [e, t])), html: 'text/html;charset=utf-8' };
 const baseType = (t) => String(t || '').split(';')[0];
@@ -30,7 +30,7 @@ export async function buildSave(project, remembered = null, progress = null) {
   if (!refs.length) return { filename: fileName(project.name, '.app.json'), data: JSON.stringify(out, null, 2), type: 'application/json', missing: 0 };
   const files = [], media = {};
   // an Embed's web pages go in embeds/, by name, so they are easy to find, open and edit outside App Builder
-  const pageOf = new Map((out.pages || []).filter((a) => typeof a.data === 'string').map((a) => [refFile(a.data), a.name]));
+  const pageOf = new Map((out.pages || []).filter((a) => typeof a.data === 'string' && a.kind !== 'model').map((a) => [refFile(a.data), a.name]));
   let missing = 0;
   for (const ref of refs) {
     const f = await getFile(ref);

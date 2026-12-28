@@ -9,8 +9,27 @@ export function startingSettings(face) {
   return Object.fromEntries(face.settings.map(s => [s.name, copy(own(face.example, s.name) ? face.example[s.name] : s.default)]));
 }
 
+// Colours can be written as #rrggbb, #rgb or one of these words
+const COLOURS = { red: '#dc2626', orange: '#f97316', yellow: '#facc15', green: '#16a34a', teal: '#0d9488', blue: '#2563eb', navy: '#1e3a8a', purple: '#7c3aed', pink: '#ec4899', brown: '#92400e', black: '#111827', grey: '#6b7280', gray: '#6b7280', silver: '#cbd5e1', white: '#ffffff' };
+export function readColour(raw) {
+  const text = String(raw ?? '').trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(text)) return text;
+  if (/^#[0-9a-f]{3}$/.test(text)) return '#' + [...text.slice(1)].map(c => c + c).join('');
+  return own(COLOURS, text) ? COLOURS[text] : null;
+}
+// The types whose value is the name of a file the host keeps (withFiles, below)
+export const FILE_TYPES = ['picture', 'model'];
+
 // One plain value against its field: the value to use, or a problem in words
 function checkField(field, raw) {
+  if (field.type === 'choice') {
+    const value = field.options.find(o => o.toLowerCase() === String(raw ?? '').trim().toLowerCase());
+    return value ? { value } : { problem: `${field.label} can be ${field.options.slice(0, -1).join(', ')} or ${field.options.at(-1)}` };
+  }
+  if (field.type === 'colour') {
+    const value = readColour(raw);
+    return value ? { value } : { problem: `${field.label} needs a colour, such as blue or #2563eb` };
+  }
   if (field.type === 'yesno') return typeof raw === 'boolean' ? { value: raw } : { problem: `${field.label} is yes or no` };
   if (field.type === 'number') {
     if (typeof raw !== 'number' || !Number.isFinite(raw)) return { problem: `${field.label} needs a number` };
@@ -61,6 +80,12 @@ export function checkSettings(face, given) {
         seen.add(row[f.name]);
       });
     }
+    // `ticks: [least, most]` on a yes or no: how many rows can say yes
+    for (const f of s.fields.filter(f => f.ticks)) {
+      const [least, most] = f.ticks, n = settings[s.name].filter(row => row[f.name] === true).length;
+      if (n < least) problems.push({ name: s.name, field: f.name, message: `${s.label}: tick ${f.label} for ${least === most ? 'one' : 'at least one'} ${s.itemLabel}` });
+      if (n > most) problems.push({ name: s.name, field: f.name, message: `${s.label}: tick ${f.label} for only one ${s.itemLabel}` });
+    }
   }
   // a setting that has to be more than another one, such as the largest number and the smallest
   for (const s of face.settings.filter(s => s.moreThan)) {
@@ -69,6 +94,17 @@ export function checkSettings(face, given) {
       problems.push({ name: s.name, message: `${s.label} must be more than ${other.label}` });
   }
   return { settings, problems };
+}
+
+// The files some settings name: [{ name (the setting), type, file }]. An empty one uses the component's own example.
+export function filesIn(face, settings) {
+  return face.settings.filter(s => FILE_TYPES.includes(s.type) && settings[s.name]).map(s => ({ name: s.name, type: s.type, file: settings[s.name] }));
+}
+// Settings with each of those names swapped for its file, a base64 data: URL. `data` is { setting name: data URL }.
+export function withFiles(face, settings, data) {
+  const out = copy(settings);
+  for (const { name } of filesIn(face, settings)) out[name] = data[name] ?? '';
+  return out;
 }
 
 // The self-contained page for these settings. They go in as JSON text, never as markup.

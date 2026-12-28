@@ -914,7 +914,9 @@ Pin shared 0.9.1 (offline HAX question and reveal icons). Image Hotspots wraps H
 - Three small components first. Templates and custom Embeds stay as they are.
 - The component files are inside App Builder (about 20 KB), not fetched from our site as the plan first said: they work offline, in shared links and in the tutorials' copy.
 
-**Next, not started:** the AI prompt and checker learn the same descriptions, with an event-text line for settings agreed in `event-core/LANGUAGE.md` first; then the tutorials' copy of App Builder. The original proposal follows.
+**Built since:** event text and AI instructions for the settings (2.41.0), then the other seven components and a 3D viewer (2.47.0). "Slope explorer" is the shared linear graph: App Builder already has an object called Linear graph.
+
+**Next, not started:** the tutorials' copy of App Builder, which needs the `components/` folder too. The original proposal follows.
 
 The shared library is an implementation source, not a new layer of required runtime features. Keep Core lightweight. The normal route for a specialised self-contained shared UI is an optional Embed with a deliberately small public property/action/event interface; the existing native Interactive Graphs extension is an example of a closer integration. Prefer existing Core/Extensions for capabilities they already cover; use a dedicated extension when the feature needs deeper runtime or event-sheet integration, e.g. MIDI, synthesis, export or privileged browser capabilities. Do not replace working core objects merely to turn them into web components.
 
