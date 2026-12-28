@@ -153,6 +153,11 @@ export const CONDITIONS = {
     params: [obj({ kinds: ['embed'] }), { name: 'message', type: 'message', list: 'sends' }],
     help: 'Runs when the Embed\'s page sends this value (list the names it sends in its Properties). Sim.period is the latest value it sent.',
   },
+  onPianoPlayed: {
+    category: 'Object', label: '{target} is played', text: '{target} played', trigger: 'changed', object: 'target',
+    params: [obj({ kinds: ['piano'] })],
+    help: 'Runs each time a key on the Piano is pressed. Piano.note is its MIDI number (60 is middle C) and Piano.noteName is its name, such as "C" or "F#". The Piano makes the sound itself.',
+  },
   onMidiNote: {
     category: 'Music', label: 'MIDI note is pressed', text: 'MIDI.note pressed', was: ['MIDI note pressed'], trigger: 'midiNoteOn', params: [],
     help: 'Runs when a key or pad on a connected MIDI instrument or Pico is pressed. Read MIDI.note, MIDI.velocity and MIDI.channel.',
@@ -507,6 +512,18 @@ export const ACTIONS = {
     help: 'Highlights a Grid cell for a short time. Row and column positions start at 0.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.highlightGridCell(inst,
       rt.evalExpr(p.row, c), rt.evalExpr(p.col, c), rt.evalExpr(p.seconds, c))),
+  },
+  highlightNote: {
+    category: 'Object', label: 'Highlight {target} note {note}', text: 'Highlight {target}: note = {note}',
+    params: [obj({ kinds: ['piano'] }), expr('note', '60')],
+    help: 'Marks one key on a Piano with a colour, a dot and its name, until you clear it. Use its MIDI number: 60 is middle C, 61 is C#. The keys go from 60 to 83.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.highlightNote(inst, rt.evalExpr(p.note, c))),
+  },
+  clearHighlights: {
+    category: 'Object', label: 'Clear highlights on {target}', text: 'Clear {target}',
+    params: [obj({ kinds: ['piano'] })],
+    help: 'Takes the highlights off every key of a Piano.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.clearHighlights(inst)),
   },
   setGridRows: {
     category: 'Object', label: 'Show {rows} in Grid {target}', text: '{target}.rows = {rows}', was: ['Show rows {rows} in Grid {target}'],
@@ -963,6 +980,7 @@ const PARAM_HELP = {
   'setSize.value': 'A number of pixels, or a calculation like (water / goal) * 300.',
   'setText.value': 'The text to show. Put words in "quotes", with a value in curly brackets, e.g. "Total: {minutes} min"',
   'setSlider.value': "A number between the slider's smallest and largest (or −5 to 5 for a linear graph's slope). " + NUM_OR_CALC,
+  'highlightNote.note': 'Which key to mark, by its MIDI number. 60 is middle C, and 61 is C#. The keys go from 60 to 83.',
   'highlightGridCell.row': 'Which row to highlight. The top row is 0.',
   'highlightGridCell.col': 'Which column to highlight. The leftmost column is 0.',
   'highlightGridCell.seconds': 'How long to highlight the cell. Use a positive number, such as 0.25.',

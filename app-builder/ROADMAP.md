@@ -825,7 +825,7 @@ switchable per app; the core stays small (§ 15's Core, then Extensions, then Em
 extension without touching the core.
 
 - **First module: Music and MIDI.** Done in 2.31.0: one extension, and instrument hold and release (`Play note` for 0
-  seconds, then `Stop note`). Still to do: the module format itself,
+  seconds, then `Stop note`). Done in 2.32.0: a Piano object. Still to do: the module format itself,
   Program Change (a `MIDI.program` property or trigger; the MIDI bridge passes note on/off and CC only today), the General
   MIDI instrument list shared with the Pico code and Jam Pad. Pairs with the Jam Pad instrument-change work.
 - **Cost:** moving the existing extensions over first, with every test still passing. Not a rewrite or a new stack: App

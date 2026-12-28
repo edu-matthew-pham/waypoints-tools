@@ -107,3 +107,55 @@ test('a lesson that allows one of the joined actions offers what it became', () 
   for (const id of Object.keys(JOINED)) assert.equal(id in ACTIONS, false);
   assert.deepEqual(defaultParams(ACTIONS.playNote, { objects: [], variables: [], screens: [] }).options, {});
 });
+
+// ---- Piano (2.32.0) ----
+const PIANO = ['# App P', '- extension music', '# Screen Home', '- Piano: piano; x: 20; y: 20; width: 342; height: 150', '- Message: text ""'];
+const run = (...lines) => {
+  const r = readEventText([...PIANO, ...lines].join('\n')); assert.deepEqual(r.errors, []);
+  const out = [], rt = new Runtime(r.project, { hooks: { synth: (cmd, data) => out.push([cmd, data]) } }); rt.start();
+  return { rt, out, piano: rt.instancesOf('Piano')[0], says: () => rt.instancesOf('Message')[0].props.text, project: r.project };
+};
+
+test('Piano: a key sounds while it is held, and going down runs its event with the note and its name', () => {
+  const { rt, out, piano, says } = run('## Piano played', '- Message.text = "{Piano.noteName} {Piano.note}"');
+  rt.userChange(piano.id, { down: 66 }); assert.equal(says(), 'F# 66'); assert.deepEqual(piano.props.keysDown, [66]);
+  rt.userChange(piano.id, { down: 66 }); rt.userChange(piano.id, { down: 60 }); rt.userChange(piano.id, { up: 66 }); rt.userChange(piano.id, { up: 60 });
+  assert.equal(says(), 'C 60'); assert.deepEqual(piano.props.keysDown, []);
+  assert.deepEqual(out.map(([c, d]) => [c, d.note, d.dur]), [['playInstrument', 66, 0], ['playInstrument', 60, 0], ['stopNote', 66, undefined], ['stopNote', 60, undefined]]);
+  for (const bad of ['x', 60.5, -1, 200, { down: null, up: 'x' }]) rt.userChange(piano.id, bad);
+  assert.equal(out.length, 4); assert.deepEqual(rt.errors, []);
+});
+
+test('Piano: its highlights are set and cleared by events, and a key it does not have is explained', () => {
+  const { rt, piano } = run('## Screen starts', '- Highlight Piano: note = 60', '- Highlight Piano: note = 64', '- Highlight Piano: note = 60', '## Piano played', '- Clear Piano', '- Highlight Piano: note = 40', '- Highlight Piano: note = Piano.noteName');
+  assert.deepEqual(piano.props.marked, [60, 64]);
+  rt.userChange(piano.id, 62); assert.deepEqual(piano.props.marked, []);
+  assert.match(rt.errors[0].message, /keys 60 to 83, so there's no key 40/); assert.match(rt.errors[1].message, /needs a note's number, not "D"/);
+});
+
+test('Piano: a plugged-in keyboard plays it only if it is set to, and only then is MIDI asked for', () => {
+  const off = run(), on = readEventText([...PIANO.slice(0, 3), '- Piano: piano; midiKeyboard: yes; instrument: "Organ"', '- Other: piano'].join('\n')).project;
+  assert.equal(listensToMidi(off.project), false); assert.equal(listensToMidi(on), true);
+  off.rt.midiEvent({ kind: 'noteOn', note: 60, velocity: 9 }); assert.deepEqual(off.out, []);
+  const out = [], rt = new Runtime(on, { hooks: { synth: (cmd, data) => out.push([cmd, data]) } }); rt.start();
+  rt.midiEvent({ kind: 'noteOn', note: 48, velocity: 9 }); rt.midiEvent({ kind: 'cc', cc: 1, value: 2 }); rt.midiEvent({ kind: 'noteOff', note: 48 });
+  assert.deepEqual(out, [['playInstrument', { preset: 'Organ', note: 48, dur: 0 }], ['stopNote', { note: 48 }]]);
+});
+
+test('Piano: leaving the screen lets go of keys still held', () => {
+  const { rt, out, piano } = run('## Piano played', '- Go to Next', '# Screen Next', '- T: text "Hi"');
+  rt.userChange(piano.id, { down: 60 }); rt.tick();
+  assert.deepEqual(out.map(([c]) => c), ['playInstrument', 'stopNote']);
+});
+
+test('Piano: comes with Music, keeps its settings in event text, and says an instrument it does not know', () => {
+  assert.ok(resolve({ level: 4 }, ['music']).kinds.includes('piano')); assert.ok(!resolve({ level: 4 }, []).kinds.includes('piano'));
+  const text = [...PIANO.slice(0, 3), '- Piano: piano; instrument: "harp"; noteNames: no; midiKeyboard: yes'].join('\n');
+  const p = readEventText(text).project, i = p.screens[0].objects[0].instances[0];
+  assert.deepEqual([i.instrument, i.noteNames, i.midiKeyboard], ['Harp', false, true]);
+  assert.match(eventText(p), /instrument: "Harp"; noteNames: no; midiKeyboard: yes/);
+  assert.equal(eventText(readEventText(eventText(p)).project), eventText(p));
+  assert.match(readEventText(text.replace('harp', 'kazoo')).errors[0].message, /no instrument called "kazoo"/);
+  i.instrument = 'Nope'; assert.equal(checkProject(p).screens[0].objects[0].instances[0].instrument, 'Piano');
+  assert.ok(usesInstruments(p)); i.instrument = 'Organ'; assert.ok(!usesInstruments(p));
+});

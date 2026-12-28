@@ -49,3 +49,39 @@ test('an app saved with the three old extensions opens with Music on, and the ca
   assert.match(await p.textContent("[data-ab='ext:music']"), /Used to be .*Synth & Drums/);
   await done(p);
 });
+
+test('Piano: added from Add object, it plays by mouse, by sliding, by touch and by keyboard, and shows highlights', async () => {
+  const start = made('## Go clicked', '- Toast "Hi"');
+  const p = await open(start);
+  await p.click("[data-ab='tab:design']"); await p.click("[data-ab='add-object']"); await p.click("dialog[open] [data-ab='kind:piano']");
+  await p.selectOption("[data-ab='prop:instrument']", 'Organ');
+  assert.equal(await p.evaluate(() => window.__app.S.project.screens[0].objects.at(-1).instances[0].instrument), 'Organ');
+  await p.context().close();
+
+  const app = made('- Piano: piano; x: 20; y: 100; width: 700; height: 200; instrument: "Organ"', '- Heard: text ""; x: 20; y: 320; width: 700; height: 40', '## Piano played', '- Heard.text = "{Heard.text}{Piano.noteName} "', '- Clear Piano', '- Highlight Piano: note = Piano.note', '## Key ArrowRight pressed', '- Heard.text = "arrow"');
+  const q = await open(app); await q.click("[data-ab='tab:run']");
+  const key = (n) => q.locator(`.view-run .pk[data-note='${n}']`), heard = async () => (await q.textContent(".view-run [data-ab='widget:Heard']")).trim();
+  const low = async (n) => { const b = await key(n).boundingBox(); return [b.x + b.width / 2, b.y + b.height - 8]; };
+  const says = (w) => q.waitForFunction((x) => document.querySelector(".view-run [data-ab='widget:Heard']").textContent.trim() === x, w, { timeout: 3000 });
+  await q.mouse.move(...await low(60)); await q.mouse.down(); await says('C'); await q.waitForSelector(".view-run .pk.dn[data-note='60']");
+  await q.mouse.move(...await low(62)); await says('C D'); await q.mouse.up();
+  await q.waitForFunction(() => !document.querySelector('.view-run .pk.dn'));
+  assert.equal(await key(62).getAttribute('aria-label'), 'D4, highlighted'); assert.equal(await q.locator('.view-run .pk.hi').count(), 1);
+  await key(61).click(); await says('C D C#'); // a black key, which sits over two white ones
+  await q.keyboard.press('ArrowRight'); await q.keyboard.press('ArrowRight'); await q.keyboard.press('Enter'); await says('C D C# D#');
+  await q.keyboard.press(' '); await says('C D C# D# D#');
+  assert.equal(await heard(), 'C D C# D# D#', 'the arrows belong to the piano while it has the focus');
+  await done(q);
+});
+
+test('Piano: two fingers play two notes', async () => {
+  const p = await page({ touch: true }); await openApp(p);
+  await loadProject(p, made('- Piano: piano; x: 20; y: 100; width: 700; height: 200; instrument: "Organ"')); await p.click("[data-ab='tab:run']");
+  const cdp = await p.context().newCDPSession(p);
+  const at = async (n, id) => { const b = await p.locator(`.view-run .pk[data-note='${n}']`).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height - 8, id }; };
+  const a = await at(60, 1), b = await at(64, 2), down = () => p.evaluate(() => [...document.querySelectorAll('.view-run .pk.dn')].map((k) => k.dataset.note));
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a, b] });
+  await p.waitForFunction(() => document.querySelectorAll('.view-run .pk.dn').length === 2); assert.deepEqual(await down(), ['60', '64']);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await p.waitForFunction(() => !document.querySelector('.view-run .pk.dn')); await done(p);
+});

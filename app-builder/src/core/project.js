@@ -11,6 +11,7 @@
 // event   = { id, else, conds:[{type,...params}], actions:[{type,...params}], children:[event] }
 // A standalone comment is an empty event row with a single-line comment string. It never runs.
 
+import { instrumentVoice } from './instruments.js';
 import { givesValue } from './functions.js';
 import { SIZES, fitOf } from '../../../shared/app-size.js';
 import { OBJECT_KINDS, joinActions } from './catalog.js';
@@ -476,6 +477,7 @@ export function checkProject(p) {
         i.value = Number.isFinite(value) ? Math.max(-5, Math.min(5, value)) : 1;
         i.intercept = Number.isFinite(intercept) ? intercept : 1;
       }
+      if (o.kind === 'piano') for (const i of o.instances) if (!instrumentVoice(i.instrument)) i.instrument = 'Piano';
       // every copy needs its own id (selecting, dragging and picking go by id): rename any repeat
       for (const i of o.instances) { let id = String(i.id ?? ''); if (!id || seen.has(id)) { let n = 1; while (seen.has(`${id || 'i'}-${n}`)) n++; id = `${id || 'i'}-${n}`; } i.id = id; seen.add(id); }
     }
