@@ -16,7 +16,7 @@ import { answerPrompt, fieldsNamed, namesIn, pictureNames, readAnswer } from './
 import { CLOSEST, placeOf } from './geo.js';
 import { webProblem } from './web-data.js';
 import { CATALOG, OBJECT_KINDS } from './catalog.js';
-import { dropdownOptions, insideLayout, isContainerKind, storedProp, tabNames, tickedFrom } from './components.js';
+import { dropdownChoice, dropdownOptions, insideLayout, isContainerKind, storedProp, tabNames, tickedFrom } from './components.js';
 import { INPUT_SETTINGS, heldText, inputValue } from './input-kinds.js';
 import { BEHAVIOURS, behaviourOf, copyValues, onSide, startValues } from './behaviours.js';
 import { cardHeight, fromRowOf } from './cards.js';
@@ -25,6 +25,7 @@ import { playSize } from '../../../shared/app-size.js';
 import { sizeOf } from './project.js';
 import { isOnline, isConnected, isSheet, readFormLink } from './online-source.js';
 import { isOwn, ROW } from './supabase.js';
+import { BOX_START, boxAfter, checksFrom } from './code-box.js';
 import { CODE_VALUES, findCode, signature } from './code-parts.js';
 
 const HELD = 350; // milliseconds a key is held before Snaps to grid goes on to the next square
@@ -101,6 +102,24 @@ export class Runtime extends EventRuntime {
     if (!ok) this.reportError(null, `${name}, ${said.replace(/^Line/, 'line')}`);
     this.changed();
     this.fire(ok ? 'codeFinished' : 'codeFailed', { message: name });
+  }
+  // ---------- a Code box (code-box.js) ----------
+  runBox(inst) {
+    if (inst.kind !== 'codebox' || inst.props.disabled) return;
+    if (inst.props.running) { inst.again = true; return; }
+    const checks = checksFrom(inst.props.source ? this.viewItems(inst) : []);
+    Object.assign(inst.props, BOX_START, { running: true, shown: inst.props.text, runs: (inst.props.runs || 0) + 1 });
+    this.changed();
+    this.hooks.runCode?.({ box: inst.id, name: inst.object, lang: inst.props.language, code: String(inst.props.text), checks });
+  }
+  clearBox(inst) { const { running } = inst.props; Object.assign(inst.props, BOX_START, { running, shown: inst.props.text }); this.changed(); }
+  boxDone(id, checks, r) {
+    const inst = this.byId.get(id);
+    if (!inst?.props.running) return; // its screen has gone
+    Object.assign(inst.props, boxAfter(checks, r)); // someone's own slip, so it isn't a problem with the app
+    this.changed();
+    if (inst.again) { inst.again = false; this.runBox(inst); return; }
+    this.fire(r.ok ? 'boxFinished' : 'boxFailed', { object: inst.object, instance: inst });
   }
   codeRows(name) {
     const v = this.codes.get(name)?.result;
@@ -222,6 +241,7 @@ export class Runtime extends EventRuntime {
     if (od.kind === 'drawing') { props.lines = 0; props.picture = ''; }
     if (od.kind === 'recorder') Object.assign(props, { file: '', length: 0, start: 0, end: 0, recording: false });
     if (od.kind === 'piano') Object.assign(props, { note: '', noteName: '', keysDown: [], marked: [] });
+    if (od.kind === 'codebox') Object.assign(props, BOX_START, { starter: props.text, shown: props.text });
     if (od.kind === 'photo') { props.ready = false; props.picture = ''; }
     for (const b of od.behaviours || []) this.#begin(props, b, od, d);
     return props;
@@ -283,6 +303,7 @@ export class Runtime extends EventRuntime {
       if (inst.props.takes === 'number') return inputValue(inst.props);
       throw new ExprError(`${o} only has a value when it takes numbers. Use ${o}.text`);
     }
+    if (p === 'value' && inst.kind === 'dropdown' && !(p in inst.vars)) return this.choiceOf(inst);
     p = storedProp(kind, p); // Card.width is kept as w, Title.colour as color
     if (p in inst.vars) return inst.vars[p];
     if (p === 'picture' && (inst.kind === 'drawing' || inst.kind === 'photo')) return this.pictureOf(inst);
@@ -465,7 +486,7 @@ export class Runtime extends EventRuntime {
   // Checks form: what's wrong with each box that's showing, kept on it as inst.problem for the stage to draw, and the first
   // one to go to (formFocus). A message goes as soon as its box is right, and none is shown before the button is pressed.
   #things() { return this.allInstances.map((i) => ({ id: i.id, name: i.object, kind: i.kind, parent: i.props.parent, tab: i.props.tab, tabs: i.props.tabs, inst: i })); }
-  #problemOf(inst) { return inst.props.disabled || !this.isEffectivelyVisible(inst) ? '' : problemWith(inst.kind, inst.props, this.working(inst, 'mustBeFilledIn')); }
+  #problemOf(inst) { return inst.props.disabled || !this.isEffectivelyVisible(inst) ? '' : problemWith(inst.kind, inst.kind === 'dropdown' ? { ...inst.props, value: this.choiceOf(inst) } : inst.props, this.working(inst, 'mustBeFilledIn')); }
   checkForm(button) {
     const rule = this.working(button, 'checksForm');
     let first = null;
@@ -736,12 +757,16 @@ export class Runtime extends EventRuntime {
   }
   // what a Dropdown or Tick list offers now, from its own options or the list or table it shows
   optionsOf(inst) { const { source } = inst.props; return dropdownOptions(inst.props, this.globals.get(source), this.tables.get(source)?.map((f) => f.name)); }
+  choiceOf(inst) { return dropdownChoice(inst.props, this.optionsOf(inst), !!this.ruleOf(inst, 'mustBeFilledIn')); }
   setTicked(inst, value) { this.setProp(inst, 'chosen', tickedFrom(value, this.optionsOf(inst))); }
   // The user changed a value: text typed, toggle switched, slider moved.
   userChange(instanceId, value) {
     const inst = this.byId.get(instanceId);
     if (!inst || inst.props.disabled) return;
-    if (inst.kind === 'input') inst.props.text = heldText(inst.props.takes, value);
+    if (inst.kind === 'codebox') {
+      if (value?.run) { this.runBox(inst); return; }
+      if (value?.again) { inst.props.text = inst.props.starter; this.clearBox(inst); } else if (typeof value === 'string') { inst.props.text = value; inst.props.problemLine = null; } else return;
+    } else if (inst.kind === 'input') inst.props.text = heldText(inst.props.takes, value);
     else if (inst.kind === 'toggle') inst.props.on = !!value;
     else if (inst.kind === 'slider' || inst.kind === 'lineargraph') {
       const n = Number(value);
@@ -1099,12 +1124,14 @@ export class Runtime extends EventRuntime {
   }
 
   // ---------- speech ----------
-  sayAloud(words, { language, speed }) {
+  sayAloud(words, { language, speed, controls = false }) {
     if (!words.trim()) return;
-    this.lastSaid = { words, language, speed: Math.max(0.5, Math.min(2, speed || 1)) };
+    this.lastSaid = { words, language, speed: Math.max(0.5, Math.min(2, speed || 1)), controls };
     this.hooks.say?.(this.lastSaid);
   }
   stopSpeech() { this.hooks.stopSpeech?.(); }
+  pauseSpeech() { this.hooks.pauseSpeech?.(); }
+  resumeSpeech() { this.hooks.resumeSpeech?.(); }
   speechFinished() { this.fire('speechFinished', {}); }
   listenFor(inst, language) {
     if (inst.props.takes === 'number' || inst.props.takes === 'date' || inst.props.takes === 'time') throw new ExprError(`${inst.object} takes a ${inst.props.takes}, so it can't take what's said`);

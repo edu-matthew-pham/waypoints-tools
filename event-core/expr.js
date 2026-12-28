@@ -42,7 +42,7 @@ const CMP = { '=': '=', '==': '=', '!=': '≠', '≠': '≠', '<': '<', '<=': '�
 const QUOTES = new Set(['"', '“', '”']); // straight and tablet "smart" quotes
 
 // Just past the } that closes the { at i, stepping over any text in quotes between them; -1 if nothing closes it
-function afterBrace(src, i) {
+export function afterBrace(src, i) {
   let k = i + 1, depth = 1;
   while (k < src.length && depth) {
     if (QUOTES.has(src[k])) { k++; while (k < src.length && !QUOTES.has(src[k])) k++; }
@@ -189,6 +189,7 @@ export function parse(src) {
         p++;
         const args = [];
         if (!isOp(')')) { do { args.push(concat()); } while (isOp(',') && ++p); }
+        if (peek()?.t === 'cmp' && peek().v === '=' && args.at(-1).k === 'var') throw new ExprError(`Inside a formula, give ${t.v} its values in order, without their names: ${t.v}(value) in place of ${t.v}(${args.at(-1).name} = value)`);
         expect(')');
         return field({ k: 'call', name: t.v, args });
       }

@@ -28,6 +28,7 @@ import pendulumLabTpl from './templates/pendulum-lab.js';
 import customEmbed from './templates/custom-embed.js';
 import receipts from './templates/receipts.js';
 import fieldworkLog from './templates/fieldwork-log.js';
+import { codePractice, pagePractice } from './templates/code-practice.js';
 import cafeStocktake from './templates/cafe-stocktake.js';
 import loanTracker from './templates/loan-tracker.js';
 import readingAnalysis from './templates/reading-analysis.js';
@@ -76,6 +77,8 @@ export const TEMPLATES = [
   pretendUsers,
   fieldworkLog,
   cafeStocktake,
+  codePractice,
+  pagePractice,
   sketchbook,
   fieldGuide,
   storyGuide,

@@ -23,7 +23,7 @@ async function start() {
   await openApp(p); await loadProject(p, buildTemplate('fieldwork-log'));
   await p.evaluate(() => {
     window.__said = [];
-    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => [], cancel() {}, speak(u) { window.__said.push([u.text, u.lang, u.rate]); setTimeout(() => u.onend?.(), 5); } } });
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => [], cancel() {}, speak(u) { window.__said.push([u.text, u.lang, u.rate]); if (window.__hold) (window.__ends ||= []).push(() => u.onend?.()); else setTimeout(() => u.onend?.(), 5); } } });
     window.SpeechRecognition = class { start() { window.__ear = this; } stop() { this.onend?.(); } abort() { this.stopped = true; } };
     window.__app.setTab('run');
   });
@@ -52,6 +52,21 @@ test('the map: pins, moving, zooming, and where someone is', async () => {
   await map.locator('.map').focus(); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('-');
   await w('WhereButton').click(); await map.locator('.map-here').waitFor();
   await map.locator('.map-pin i').nth(0).click(); await w('FindTitle').getByText('0.4 km away').waitFor(); await shot('where');
+  assert.deepEqual(p.errors, []);
+});
+
+test('reading aloud can be paused, carried on and stopped', async () => {
+  const { p, w, shot } = await start();
+  await w('FindsMap').locator('.map-pin i').nth(0).click(); await p.evaluate(() => { window.__hold = true; });
+  const bar = p.locator('[data-ab="reading"]'), said = () => p.evaluate(() => window.__said.map((x) => x[0])), pause = p.locator('[data-ab="read-pause"]');
+  await w('ReadButton').click(); await bar.getByText('Black swan.').waitFor();
+  const all = await said(); assert.equal(all.length, 3);
+  await p.evaluate(() => window.__ends[0]()); await bar.getByText(all[1]).waitFor(); await shot('reading');
+  await pause.click(); await bar.getByRole('button', { name: 'Carry on' }).waitFor(); await shot('paused');
+  await p.evaluate(() => window.__ends[1]()); // what a browser says about the sentence it cut off changes nothing
+  await pause.click(); assert.deepEqual((await said()).slice(3), all.slice(1), 'it carries on from the sentence it was in');
+  await p.evaluate(() => { window.__ends[3](); window.__ends[4](); }); await bar.waitFor({ state: 'detached' });
+  await w('ReadButton').click(); await bar.waitFor(); await p.locator('[data-ab="read-stop"]').click(); await bar.waitFor({ state: 'detached' });
   assert.deepEqual(p.errors, []);
 });
 

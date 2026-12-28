@@ -41,6 +41,8 @@ function sampleTemplate(entry) {
     .replace(/\{fields\}/g, 'field = value')
     .replace(/\{args\}/g, 'arg = value')
     .replace(/\{note\}/g, '60')
+    .replace(/\{tag\}/g, '"clear"').replace(/\{message\}/g, '"Clear the list?"')
+    .replace(/\{tables\}/g, '"songs, scores"')
     .replace(/^(Filter \{target\} by )\{field\}/, '$1"column"')
     .replace(/^(Filter .*)$/, '$1 (or `contains` in place of `==`, for a search, or `contains all`)')
     .trim();
@@ -66,6 +68,7 @@ function valueLines(extensions) {
       '  - No other website can be asked. The rows arrive a moment later, so write what comes next under `## forecast imported`, never on the line after.',
     ] : []),
     ...(extensions.includes('code') ? [
+      '- A Code box (extension: code) is where the person using the app writes code: use it only for apps about learning or practising code. Its starting code goes under its line, indented by two, between `~~~python` (or `~~~javascript`, or `~~~html` for a web page with its CSS and JavaScript inside) and `~~~`. `checks: tests` names a table with the text columns try, such as `double(4)`, and expect, such as `8`, both in the box\u2019s own language (text in quotes, True in Python). For a web page, checks are JavaScript with text("h1"), count("li"), style("h1", "color") and click("#go"), and colours read as "rgb(255, 0, 0)". It has its own Run button. `## AnswerBox finished` has AnswerBox.passed, AnswerBox.total, AnswerBox.wrong (the first miss, in words) and AnswerBox.printed; `## AnswerBox failed` has AnswerBox.problem. For many tasks, give both tables a task number, set `AnswerBox.text = tasks[n].start`, and `Filter AnswerBox by "task" == n`.',
       '- Code (extension: code) is one whole function in Python or JavaScript, for work that events do badly: sums over many rows, grouping, scores, text to pick apart. Keep everything else in events. Write it as its own section, between `~~~python` (or `~~~javascript`) and `~~~`, never ```. The function has the section\u2019s own name, and its first line says what it\u2019s given:',
       '', '# Code OrderList', '', '~~~python', 'def OrderList(stock, weeks):', '    return [{"item": s["item"], "need": s["sold"] * weeks} for s in stock if s["left"] < s["sold"] * weeks]', '~~~', '',
       '  - Run it as an action, naming each value: `- OrderList(stock = stock, weeks = WeeksSlider.value)`. A table goes in as a list of rows, each with its columns by name.',
@@ -149,7 +152,13 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     ...(allow.ids.includes('music') ? ['- `Play note` takes a **MIDI note number** (e.g. `60` = Middle C, `72` = C5), NOT a note name string like `"C5"`.'] : []),
     ...(allowEmbed ? ['- Embed bridge: in App Builder events, read the latest received value as `EmbedName.<messageName>` (e.g. `Sim.period`, never `Sim.value`). Inside the Embed HTML, send values with `parent.postMessage({ name: "period", value: 2.01 }, "*")` and listen with `window.addEventListener("message", e => { if (e.data?.name === "gravity") ... })`.'] : []),
     '- Expressions use `{...}` inside quoted strings (e.g. `"Total: {count(tasks)}"`) and 0-based indexing (`tasks[0].title`). Compare with `==`, `!=`, `<`, `<=`, `>`, `>=`.',
-    '- After a `Prompt` dialog is confirmed, `Dialog.value` holds what was typed.',
+    '- Confirm and Prompt each have a short name in quotes, and so does the event that follows: `Confirm "clear": message = "Clear the list?"`, then `## Dialog "clear" confirmed`. After a `Prompt` dialog is confirmed, `Dialog.value` holds what was typed.',
+    '- A function run as an action has its values named: `- AddPoints(amount = 5)`. One that gives a value back with `Return` goes inside a formula, with its values in order and no names: `price = PriceFor(SizePicker.value)`.',
+    '- In an object\'s own words, `{...}` is only worked out inside Cards. Anywhere else, start with `text ""` and set the words in an event, such as `## Screen starts`.',
+    '- Going to another screen starts that screen again: its boxes, dropdowns, toggles and filters go back to how they began. Keep anything that must last in a variable or a table, and put it back under `## Screen starts`: `WhoPicker.value = who`. Another screen\'s objects can\'t be read, so use a variable for that too.',
+    '- A dropdown starts on its first choice, and its `changed` event only runs when someone chooses. If the screen depends on the choice, do the same work under `## Screen starts` as well: put it in a function.',
+    '- Two rows can have the same name, such as two customers called Sam. Give a table of people, jobs or orders an `id (number)` column, set `id = if(count(jobs) == 0, 1, max(jobs, "id") + 1)` when adding a row, and use the id to find, link or open one, never the name.',
+    '- What an app remembers stays in one browser on one device, unless a table\'s own mark says otherwise. If the idea needs several people or devices to share it, say in the overview that this version doesn\'t. A PIN or password you make with events keeps nobody out: anyone with the app can open a copy and read it. Say so if the idea asks for one.',
     ...valueLines(allow.ids),
     '',
     'Layout (prefer Container and Tabs over manual pixel math):',
@@ -384,7 +393,7 @@ export function buildCreatePrompt({
 // returning the cleaned Event Text plus any extracted Embed pages.
 export function extractEmbedBlocks(raw) {
   // a code part's own ``` becomes ~~~, so it isn't taken for the end of the app or for a page
-  const src = String(raw ?? '').replace(/\r\n?/g, '\n').replace(/^(#[ \t]+Code[ \t]+\S+[ \t]*\n\s*?)```([\w]*)[ \t]*\n([\s\S]*?)\n[ \t]*```[ \t]*$/gmi, '$1~~~$2\n$3\n~~~');
+  const src = String(raw ?? '').replace(/\r\n?/g, '\n').replace(/^((?:#[ \t]+Code[ \t]+\S+|-[ \t]*\w+[ \t]*:[ \t]*code box\b.*)[ \t]*\n\s*?)```([\w]*)[ \t]*\n([\s\S]*?)\n[ \t]*```[ \t]*$/gmi, '$1~~~$2\n$3\n~~~');
   const embeds = [];
   const fenceRe = /^[ \t]*```([a-zA-Z0-9_-]*)[ \t]*\n([\s\S]*?)^[ \t]*```[ \t]*$/gm;
   const matches = [...src.matchAll(fenceRe)];

@@ -15,7 +15,8 @@ test('player-shell.html is built cleanly with exactly one <script> tag and no ed
   // 465 KB since 2.46.0: about 20 KB for copying a prompt, checking an answer, and many pictures at once
   // 495 KB since 2.48.0: about 30 KB for the map, speech, opening files and data from websites
   // 510 KB since 2.50.0: about 12 KB for code parts and the sealed place they run in. Python itself (10 MB) isn't in the file
-  assert.ok(shellHtml.length < 510_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
+  // 550 KB since 2.53.0: about 28 KB for the Code box and its web pages, 12 of them for saying Python's slips in plain words
+  assert.ok(shellHtml.length < 550_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
 });
 
 test('buildStandaloneHtml escapes </script> inside Embed HTML and round-trips through extractProjectFromHtml', () => {
@@ -58,4 +59,9 @@ test('inlineProjectMedia and resolveEmbedHtmlMap resolve media: refs cleanly', a
 
   const embeds = await resolveEmbedHtmlMap(proj, getFile);
   assert.equal(embeds.sim, '<h1>Sim</h1>');
+});
+
+test('app-player.js can be written inside a page (Site Builder does), so it has no <script or </script', () => {
+  const js = readFileSync(new URL('../app-player.js', import.meta.url), 'utf8');
+  assert.equal(/<\/?script/i.test(js), false);
 });

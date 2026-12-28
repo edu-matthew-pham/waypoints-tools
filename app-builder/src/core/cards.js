@@ -4,7 +4,7 @@
 //   LikeButton.index, .row    which row a part is on: its place in the table (even when the cards are filtered), and the row
 // The app works these out again whenever something changes. What a person or an event did to a part since stays, unless
 // its own answer is a new one (a tick stays ticked until that row's column changes).
-import { fmt, evaluate, parse, fieldOf, isRecord, check } from '../../../event-core/expr.js';
+import { afterBrace, fmt, evaluate, parse, fieldOf, isRecord, check } from '../../../event-core/expr.js';
 import { COMPONENTS } from './components.js';
 
 // The properties that can come from the row, by their names in event text → where each is kept
@@ -13,10 +13,20 @@ const HAS = { picture: ['image'], colour: ['text', 'button', 'shape', 'container
 export const rowProps = (kind) => Object.keys(FROM_ROW).filter((k) => k === 'hidden' || HAS[k].includes(kind));
 export const saysRow = (text) => /(^|[^\w."])(row\s*\.|item\b|index\b)/.test(String(text).replace(/"[^"{}]*"/g, '""'));
 
-// what's in { } in some words, each given to fn; {{ is a plain {
-const BRACES = /\{\{|\}\}|\{([^{}]*)\}/g;
-export const wordsFrom = (text, fn) => String(text).replace(BRACES, (all, src) => (src === undefined ? all[0] : fn(src)));
-const rewriteWords = (text, fn) => String(text).replace(BRACES, (all, src) => (src === undefined ? all : `{${fn(src)}}`));
+// what's in { } in some words, each given to fn; {{ is a plain {. It ends where an event's would, so there can be quotes and
+// more { } inside: {if(row.start == "", "Not in", "Since {row.start}")}
+function eachBrace(text, plain, formula) {
+  const t = String(text); let out = '';
+  for (let i = 0; i < t.length;) {
+    if ((t[i] === '{' || t[i] === '}') && t[i + 1] === t[i]) { out += plain(t[i] + t[i]); i += 2; continue; }
+    const end = t[i] === '{' ? afterBrace(t, i) : -1;
+    if (end < 0) { out += t[i++]; continue; }
+    out += formula(t.slice(i + 1, end - 1)); i = end;
+  }
+  return out;
+}
+export const wordsFrom = (text, fn) => eachBrace(text, (two) => two[0], fn);
+const rewriteWords = (text, fn) => eachBrace(text, (two) => two, (src) => `{${fn(src)}}`);
 
 const all = (screen) => (screen?.objects || []).flatMap((o) => (o.instances || []).map((inst) => ({ o, inst })));
 const cardsIn = (screen) => all(screen).filter(({ o }) => o.kind === 'repeater');

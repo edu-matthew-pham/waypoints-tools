@@ -38,6 +38,7 @@ import { allObjectsScreen } from './shared.js';
 import { EVENT_TEXT_NUMBER, lineText } from './event-text.js';
 import { PART_WORDS, makePages, partNamed, readRow, rowKinds, takeSettings } from './ready-made-text.js';
 import { giveHeights } from './layout.js';
+import { boxLang } from './code-box.js';
 import { signature, takeCodes } from './code-parts.js';
 import { POSITIONS_FROM } from './count-from-0.js';
 import { compile, fits, headWords, isLoopLine, ONCE, ONCE_ALONE, takeOnce } from '../../../event-core/event-text.js';
@@ -284,6 +285,11 @@ function readPiece(prm, piece, item, names, { old } = {}) {
   }
 }
 
+// Confirm clear: …, or Export Excel songs, scores: a name that is text, written without its quote marks
+const QUOTED = new Set(['tag', 'tables']);
+const needsQuotes = (entry, item, v) => (entry.params.some((p) => p.type === 'expr' && QUOTED.has(p.name) && item[p.name] === v) && /^[A-Za-z_]\w*(\s*,\s*[A-Za-z_]\w*)*$/.test(v.trim())
+  ? `Put quote marks round it: "${v.trim()}"` : '');
+
 // The values (formulas) in a block, for checking
 function valuesOf(entry, item) {
   const out = [];
@@ -341,7 +347,7 @@ function matchPlain(kind, line, names) {
       }
       if (!problem) for (const v of valuesOf(t.entry, item)) { // a value that doesn't read counts against this fit
         const msg = check(v, names.exprScope);
-        if (msg) { problem = msg; nameProblems++; break; }
+        if (msg) { problem = needsQuotes(t.entry, item, v) || msg; nameProblems++; break; }
       }
       tried.push({ t, item, problem, nameProblems, oldOp });
     }
@@ -576,7 +582,7 @@ function readProps(o, inst, parts, l, res) {
       case 'picture': { if (/^none$/i.test(val.trim())) { inst.image = ''; break; } const n = collectionName('Pictures', val); if (n == null) err(`Write a picture as Pictures.heart, or Pictures["my dog"] for a name with spaces`); else inst.image = n; break; }
       case 'sound': { const n = collectionName('Sounds', val); if (n == null) err(`Write a sound as Sounds.win, or Sounds["my song"] for a name with spaces`); else inst.sound = n; break; }
       case 'instrument': { const n = INSTRUMENT_NAMES.find((x) => x.toLowerCase() === unquote(val).toLowerCase()); if (n) inst.instrument = n; else err(`There's no instrument called ${val}. Use one of: ${INSTRUMENT_NAMES.join(', ')}`); break; }
-      case 'shows': inst.source = unquote(val); break;
+      case 'checks': case 'shows': inst.source = unquote(val); break;
       case 'player': inst.player = yes(val); break;
       case 'show box': inst.showBox = yes(val); break;
       case 'match': inst.filterMode = unquote(val) === 'any' ? 'any' : 'all'; break;
@@ -585,6 +591,7 @@ function readProps(o, inst, parts, l, res) {
       case 'on': inst.on = yes(val); break;
       case 'take-photo button': inst.shutter = yes(val); break;
       case 'look': inst.look = unquote(val); break;
+      case 'language': { const lang = boxLang(unquote(val)); if (!lang) err(`language is "python", "javascript" or "html", not ${val}`); else inst.language = lang; break; }
       case 'align': case 'justify': inst[key] = unquote(val); break;
       case 'wrap': case 'scroll': case 'border': case 'fill': inst[key] = yes(val); break;
       case 'gap': case 'padding': { const n = num(); if (n != null) inst[key] = n; break; }
@@ -995,7 +1002,7 @@ function readLine(kind, text, names, ctx) {
 
 export function readEventText(text) {
   const res = { errors: [], notes: [], uploads: [], lines: {} }; // lines: event id -> where it's written, for a problem found by trying the app
-  const { lines: all, parts: codes } = takeCodes(String(text ?? '').replace(/\r\n?/g, '\n').split('\n').map((t, i) => ({ n: i + 1, text: t })));
+  const { lines: all, parts: codes, slips } = takeCodes(String(text ?? '').replace(/\r\n?/g, '\n').split('\n').map((t, i) => ({ n: i + 1, text: t })));
   const lines = all.filter((l) => !/^\s*```/.test(l.text) && l.text.trim() !== '---');
   const project = { version: POSITIONS_FROM, name: 'My app', device: 'web', features: { level: 4 }, variables: [], screens: [], allScreens: { events: [] }, functions: [], assets: [], sounds: [] };
   const sections = splitSections(lines);
@@ -1044,6 +1051,7 @@ export function readEventText(text) {
       err(head, `I don't know "# ${s.title}". Sections are # App, # All screens, # Function Name(), # Code Name and # Screen Name.${meant(s.title.split(/\s/)[0], ['App', 'Screen', 'Function', 'Code'])}`);
     }
   }
+  for (const { problem, ...at } of slips) err(at, problem);
   for (const { name, lang, code, problem, ...at } of codes) {
     const taken = [...project.functions, ...project.variables, ...(project.codes || []), ...project.screens.flatMap((s) => s.objects)].some((x) => x.name === name);
     const why = !NAME.test(name) ? `"${name}" can't be the code's name: use letters, numbers and _, like # Code OrderList` : problem || (taken ? `There's already something called ${name}` : signature({ name, lang, code }).problem);
