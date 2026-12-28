@@ -10,6 +10,9 @@ import { VERSION } from '../version.js';
 import { buildPastePanel } from './paste-text.js';
 import { copyText } from './event-text-view.js';
 
+let editing = null; // the app the last prompt copied asks to change (its name and records), for a reply pasted after closing the window
+const whose = (p) => (p ? `${p.appId || ''} ${p.name}` : null);
+
 export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
   let activeTab = 'prompt';
   let currentMode = mode === 'edit' && project ? 'edit' : 'new';
@@ -134,7 +137,8 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
         h('a', { href: 'https://github.com/edu-matthew-pham/waypoints-tools/blob/main/app-builder/README.md#browser-agent-api', target: '_blank', rel: 'noopener' }, 'API reference')))));
 
   // --- paste tab ---
-  const paste = buildPastePanel({ onMake, onDone: () => closeFn?.(), keepExtensions: enabledExtensions(project), open: project });
+  const paste = buildPastePanel({ onMake, onDone: () => closeFn?.(), keepExtensions: enabledExtensions(project), open: project,
+    sameApp: () => currentMode === 'edit' || (editing != null && editing === whose(project)) });
   const pastePanel = h('div', { class: 'ai-panel', hidden: true },
     h('p', { class: 'muted small' }, 'Paste the whole reply from your AI chat. App Builder reads the Event Text and any named HTML Embed blocks. Press Read it to check, then Make the app. Your current app goes into Recent.'),
     paste.box, paste.out);
@@ -146,6 +150,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
 
   copyPromptBtn.addEventListener('click', async () => {
     const ok = await copyText(currentPrompt());
+    if (ok) editing = currentMode === 'edit' ? whose(project) : null;
     copyPromptBtn.textContent = ok ? 'Copied prompt!' : 'Couldn’t copy';
     if (ok) notify?.('Copied AI prompt. Paste it into your AI chat, then paste the reply in tab 2.');
     setTimeout(() => { copyPromptBtn.textContent = 'Copy prompt'; }, 2500);

@@ -607,7 +607,7 @@ Level 4 (or a lesson allow-list that names a table action). Plan: tutorials Proj
 - **Expressions:** `item(songs, 2).artist`, `count(songs)`, `LoopItem.length`, `contains(text, part)`. A variable can
   hold one row (`Set variable NowPlaying to item(songs, ClickedIndex)`, then `NowPlaying.title`).
 - **Remember between visits:** the 💾 toggle on any variable, list or table (level 3+) keeps its value in this browser
-  (localStorage, under this copy's own key). Run has **Forget saved data**. Storage blocked: the app still runs.
+  (localStorage, under the app's own key: Whose records are whose). Run has **Forget saved data**. Storage blocked: the app still runs.
 - **Sheet text:** `table songs = [title, artist, length] 3 rows (remembered)`; Add a row reads
   `Add a row to table songs: title = Title.text, length = int(Length.text)`.
 - Tests: `tests/tables.test.js`.
@@ -964,6 +964,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.56.2 (29 Dec 2026):** each app has its own records. Before, all the apps made on the plain address shared one place for Remember between visits, so a new app with a `jobs` table opened with the last app's jobs. And a changed app's new play link started empty. Now a new app starts with its own rows; making a new version from text keeps the records (a tick box says so, and can be unticked); and a new play link offers the records from the link before. Nothing already kept moves or is lost: see Whose records are whose. Links made before this version can't offer theirs; `Export backup` and `Import backup` still move those.
+
 **2.56.1 (29 Dec 2026):** Undo of a sub-event just added chooses the event it was in. Before, no event was chosen, so a guided tutorial had nothing to point at and stopped (A reaction timer, Build 3; found by the lesson audit's `--slips`).
 
 **2.56.0 (29 Dec 2026):** buttons that start an email, a phone call or a text message, and money and dates written for people.
@@ -1311,6 +1313,23 @@ Loading another app (New, a sample, Open, Start again, a recent app) never loses
 (the toolbar button beside Open; the last 5 apps, kept in this browser under `<store key>.recent`, so the media tidy-up
 keeps their pictures and sounds), and **Undo** straight after brings it back. Empty apps aren't kept. Locked lesson links
 show no Recent button.
+
+## Whose records are whose (29 Dec 2026)
+
+`src/records.js`. What Remember between visits keeps goes under a different key for each app:
+
+- **On the plain address,** by the app's own name, `appId` in the project: `appbuilder.prototype.v1.app.<appId>.remember.<name>`.
+  New, a template, Open a copy and an app from text get a new one. Recent, Undo, a saved file and a Continue link keep theirs.
+- **An app with no `appId`** (made before this) keeps using the shared place it always has. Nothing was moved.
+- **An app from text** keeps the open app's when it came from **Edit this app** or has the same name. If there are records it could
+  use, a tick box shows it, so it can be changed.
+- **In a lesson** (`?lesson=`, `?store=`, `?sample=`) the address already has a place of its own, so nothing changed.
+- **A play link** still keeps its own records, by link. It carries the `appId`, and this browser notes which links of that app it
+  has opened. A link with no records yet offers the newest earlier link's. It asks first and never copies by itself: the
+  `appId` can be read in any link, so someone else could make an app that claims to be yours.
+- **An exported web app,** or one in a Site Builder site, keeps its records under its name. A renamed one takes the records from
+  the name before, if both exports carry the `appId`.
+- Records of an app that has dropped out of Recent stay in the browser: better kept than deleted without asking.
 
 ## Share by link (26 Nov 2026)
 

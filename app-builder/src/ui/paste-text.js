@@ -13,18 +13,28 @@ import { keepReadyMade } from '../core/ready-made.js';
 import { useExtensions } from '../core/extensions.js';
 import { keepSources } from '../core/online-source.js';
 import { copyText } from './event-text-view.js';
+import { rememberStore } from '../run-engine.js';
 
 const listed = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 const count = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const sameName = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+// What the open app has kept while running that this one also remembers, by name
+function keptNames(project, current) {
+  const st = rememberStore();
+  return project.variables.filter((v) => v.remember && current.variables.some((c) => c.name === v.name && c.remember && !!c.table === !!v.table) && st.load(v.name) !== undefined).map((v) => v.name);
+}
 function events(list) { let n = 0; for (const e of list || []) if (e.comment == null) n += 1 + events(e.children); return n; }
 
 // Shared paste-and-validate panel reused by both openPasteText and the Create with AI dialog.
 // keepExtensions: from an AI, only the extensions its app uses are turned on, beside these (the open app's). null: also any the text names
 // readyMade: the app whose ready-made components are kept when the text names them (their settings aren't in the text)
+// project: the open app, whose records the new one can use. sameApp(): true when this is known to be a new version of it; an
+// app with its name is taken to be one too. When there are records, a tick box shows which, to change
 // open: the open app. A table "(from a Google Sheet)" with the same name as one of its tables keeps that sheet
-export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = null, readyMade = open }) {
+export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = null, readyMade = open, project: current = open, sameApp = () => false }) {
   let read = null, problems = [];
   let extractedEmbeds = [];
+  let keep = false; // use the open app's records
   let parsedText = '';
   const box = h('textarea', { class: 'paste-text', 'data-ab': 'paste-text', rows: 13, spellcheck: 'false', 'aria-label': 'Event text',
     placeholder: '# App My app\n\n# Screen Home\n\n- SaveButton: button "Save"\n\n## SaveButton clicked\n- Show SaveButton' });
@@ -73,6 +83,11 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
       } else parts.push(h('p', { class: 'paste-ok' }, `Ready: ${what}`), h('p', { class: 'muted', 'data-ab': 'paste-tried' }, saysTried(tried)));
       if (sheets.kept.length) parts.push(h('p', { class: 'muted', 'data-ab': 'paste-sheets' }, `${listed(sheets.kept)} still read${sheets.kept.length === 1 ? 's' : ''} the Google Sheet you connected.`));
       if (sheets.missing.length) parts.push(h('p', { class: 'muted', 'data-ab': 'paste-sheets' }, `${listed(sheets.missing)} read${sheets.missing.length === 1 ? 's' : ''} a Google Sheet, but none is connected yet. Make the app, then choose Set up beside the table.`));
+      const kept = current ? keptNames(project, current) : [];
+      keep = !!current && (sameApp() || sameName(project.name, current.name));
+      if (kept.length) parts.push(h('label', { class: 'ai-check', 'data-ab': 'paste-records' },
+        h('input', { type: 'checkbox', checked: keep, 'data-ab': 'paste-keep-records', onchange: (e) => { keep = e.target.checked; } }),
+        h('span', {}, `Keep the records you’ve added to “${current.name}” (${listed(kept)}). Untick this if it’s a different app.`)));
       if (uses.length) parts.push(h('p', { class: 'muted', 'data-ab': 'paste-extensions' }, `It uses ${listed(uses)}, so ${uses.length === 1 ? 'that extension is' : 'those extensions are'} turned on.`));
     }
     if (notes.length) {
@@ -107,7 +122,7 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
     if (!read || read.errors.length) return;
     attachEmbedPages(read.project, extractedEmbeds);
     onDone?.();
-    onMake(read.project);
+    onMake(read.project, { records: keep ? 'same' : 'new' });
   });
 
   return {
@@ -117,9 +132,9 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
   };
 }
 
-export function openPasteText({ onMake, open = null, readyMade = open }) {
+export function openPasteText({ onMake, open = null, readyMade = open, project = open }) {
   let closeFn = null;
-  const panel = buildPastePanel({ onMake, open, readyMade, onDone: () => closeFn?.() });
+  const panel = buildPastePanel({ onMake, open, readyMade, project, onDone: () => closeFn?.() });
   const { close } = modal('New app from event text', [
     h('p', { class: 'muted' }, 'Paste an app written as event text: from the Text view, a lesson or an AI chat. It becomes a new app, and the one you have now goes into Recent.'),
     panel.box, panel.out,
