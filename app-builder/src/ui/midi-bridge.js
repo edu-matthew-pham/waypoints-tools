@@ -1,4 +1,4 @@
-// Browser Web MIDI listener for the Web MIDI extension (Phase 2).
+// Browser Web MIDI listener for the Music extension: only for an app that listens to a music keyboard (listensToMidi).
 // Connects to any plugged-in MIDI keyboard or Raspberry Pi Pico (Chrome / Edge) and forwards Note On/Off and CC.
 export function connectMidi(onEvent) {
   if (!navigator.requestMIDIAccess) return { stop() {} };

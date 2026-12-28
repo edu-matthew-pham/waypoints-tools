@@ -3,9 +3,7 @@
 - event text: 3
 - size: wide
 - theme: dark
-- extension synth
-- extension midi
-- extension instruments
+- extension music
 - group WhiteKeys = [W0, W1, W2, W3, W4, W5, W6, W7, W8, W9, W10, W11, W12, W13, W14]
 - group BlackKeys = [B0, B1, B2, B3, B4, B5, B6, B7, B8, B9]
 - group AllKeys = [W0, W1, W2, W3, W4, W5, W6, W7, W8, W9, W10, W11, W12, W13, W14, B0, B1, B2, B3, B4, B5, B6, B7, B8, B9]
@@ -208,7 +206,7 @@
 ### PicoPad.slot == slot
 - Highlight PicoPad[floor(pad / Players[slot].padCols)][pad % Players[slot].padCols] for 0.25
 ### IsDrumPad(slot, pad) == 1
-- Hit MIDI.drum: note = PlayerNotes[slot][pad], kit = DrumKitPick.value, velocity = 100
+- Play drum PlayerNotes[slot][pad]: kit = DrumKitPick.value, velocity = 100
 ### Else
 - Play note PlayerNotes[slot][pad] for 0.35: instrument = Players[slot].instrument
 - ScoreNote(semi = PlayerNotes[slot][pad] - (octave + 1) * 12)
@@ -586,7 +584,7 @@
 - Status.text = "{Players[midiSlot].name}: MIDI {MIDI.note}"
 - midiPadIndex = FindPad(midiSlot, MIDI.note, if(MIDI.channel == 10, 1, 0))
 ### MIDI.channel == 10
-- Hit MIDI.drum: note = MIDI.note, kit = DrumKitPick.value, velocity = MIDI.velocity
+- Play drum MIDI.note: kit = DrumKitPick.value, velocity = MIDI.velocity
 ### Else
 - Play note MIDI.note for 0.4: instrument = Players[midiSlot].instrument
 - FlashPiano(slot = midiSlot, note = MIDI.note)
@@ -618,10 +616,10 @@
 #### Grid[4][step] != 0
 - Play note (octave + 1) * 12 + ScaleSemis[0] for 0.18
 #### Grid[5][step] != 0
-- Hit MIDI.drum: note = 42, kit = DrumKitPick.value, velocity = 100
+- Play drum 42: kit = DrumKitPick.value, velocity = 100
 #### Grid[6][step] != 0
-- Hit MIDI.drum: note = 38, kit = DrumKitPick.value, velocity = 100
+- Play drum 38: kit = DrumKitPick.value, velocity = 100
 #### Grid[7][step] != 0
-- Hit MIDI.drum: note = 36, kit = DrumKitPick.value, velocity = 100
+- Play drum 36: kit = DrumKitPick.value, velocity = 100
 #### Always
 - step = (step + 1) % 16

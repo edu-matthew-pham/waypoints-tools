@@ -3,14 +3,13 @@ export default {
   title: 'Jam Pad (Beat Sequencer & Synth)',
   tier: 'advanced',
   blurb: '4x8 Grid step sequencer, playable keyboard (A–K), drum pads, scales, learn-a-song guide, and USB MIDI / Pico input.',
-  tags: ['Synth', 'Web MIDI', 'Grid', 'Groups', 'Dark'],
+  tags: ['Synth', 'Music', 'Grid', 'Groups', 'Dark'],
   text: `# App Jam Pad
 
 - event text: 3
 - size: wide
 - theme: dark
-- extension synth
-- extension midi
+- extension music
 - group PianoButtons = [Key0, Key1, Key2, Key3, Key4, Key5, Key6, Key7]
 - group DrumPads = [KickButton, SnareButton, HatButton, ClapButton]
 - variable playing = 0

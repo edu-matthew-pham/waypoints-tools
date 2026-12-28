@@ -64,9 +64,10 @@ test('every block’s older line still reads as that block', () => {
   let seen = 0;
   for (const kind of ['cond', 'act']) for (const [it] of EXAMPLES[kind]) for (const was of (kind === 'cond' ? CONDITIONS : ACTIONS)[it.type].was || []) {
     const entry = (kind === 'cond' ? CONDITIONS : ACTIONS)[it.type], line = lineOf(entry, was, it), r = matchLine(kind, line, names);
+    const said = it.options && !was.includes('{options}') ? { ...it, options: {} } : it; // an older line had no optional settings
     assert.equal(r.error, undefined, line);
-    assert.deepEqual([r.item.type, lineText(kind, r.item, EXAMPLE_SCREENS)], [it.type, lineText(kind, it, EXAMPLE_SCREENS)], line);
-    assert.equal(r.old, line !== lineText(kind, it, EXAMPLE_SCREENS), line);
+    assert.deepEqual([r.item.type, lineText(kind, r.item, EXAMPLE_SCREENS)], [it.type, lineText(kind, said, EXAMPLE_SCREENS)], line);
+    assert.equal(r.old, line !== lineText(kind, said, EXAMPLE_SCREENS), line);
     seen++;
   }
   assert.ok(seen >= 24, `${seen} older lines`);

@@ -3,13 +3,13 @@ export default {
   title: 'Soundboard & Sampler Deck',
   tier: 'advanced',
   blurb: '8-pad Grid soundboard triggered by click, keys 1–8, or USB MIDI pads — plus a Recorder to sample your own clips onto any pad.',
-  tags: ['Grid', 'Recorder', 'Sound', 'Web MIDI', 'Dark'],
+  tags: ['Grid', 'Recorder', 'Sound', 'Music', 'Dark'],
   text: `# App Soundboard & Sampler
 
 - event text: 3
 - theme: dark
 - mic: on
-- extension midi
+- extension music
 - variable slotIdx = 0
 - list padKeys = ["1", "2", "3", "4", "5", "6", "7", "8"]
 - list padLabels = [["1: Chime", "2: Pop", "3: Win", "4: Oops"], ["5: Beat", "6: Calm", "7: Upbeat", "8: Sleepy"]]

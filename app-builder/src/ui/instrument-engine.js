@@ -31,7 +31,7 @@ export function createInstrumentEngine() {
   const soundRoot = new URL('pico-sim/sound/', root);
   const bankRoot = new URL('generaluser/', soundRoot);
   const banks = new Map();
-  const active = new Map();
+  const active = new Map(); // channel -> { note, timer }; no timer: held until stopNote
   let synth, setup;
 
   function ensure(context, output) {
@@ -71,11 +71,12 @@ export function createInstrumentEngine() {
     if (channel === undefined) return false;
     synth.sendMessage([0xc0 | channel, program]);
     synth.sendMessage([0x90 | channel, note, 100]);
-    active.set(channel, setTimeout(() => {
-      synth.sendMessage([0x80 | channel, note, 0]);
-      active.delete(channel);
-    }, dur * 1000));
+    active.set(channel, { note, timer: dur > 0 ? setTimeout(() => release(channel), dur * 1000) : null });
     return true;
+  }
+  function release(channel) {
+    synth.sendMessage([0x80 | channel, active.get(channel).note, 0]);
+    active.delete(channel);
   }
 
   return {
@@ -85,8 +86,12 @@ export function createInstrumentEngine() {
       synth.sendMessage([0x99, note, velocity]);
       return true;
     },
+    // a held note, or every held note (null). Notes with a set length finish by themselves
+    stopNote(note) {
+      for (const [channel, one] of [...active]) if (!one.timer && (note === null || one.note === note)) release(channel);
+    },
     stopAll() {
-      for (const timer of active.values()) clearTimeout(timer);
+      for (const { timer } of active.values()) clearTimeout(timer);
       active.clear();
       if (synth) for (const channel of [...CHANNELS, 9]) synth.sendMessage([0xb0 | channel, 120, 0]);
     },

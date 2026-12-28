@@ -102,7 +102,7 @@ Use whole words, as a clear name beats a short one. A name that already says wha
 - If there's a value to set, use shape 4: say what changes, then `=`. If it does a job, use shape 5: **the verb goes first**.
 
 **Every piece**
-- **What a line acts on is one name or value, with at most one kind word in front:** `class chosen`, `Key Space`, `note 60`. If it would need two words, join them with a dot: `MIDI.drum`, never `MIDI drum`. Not a dash, which reads as minus in a sum.
+- **What a line acts on is one name or value, with at most one kind word in front:** `class chosen`, `Key Space`, `note 60`. If it would need two words, join them with a dot: `Card.Draggable`, never `Card Draggable`. Not a dash, which reads as minus in a sum.
 - **A small word stays only if it marks a slot,** such as `to`, `from` or `on` before a target, or `at`, `by` or `for` before a setting. If a line means the same without the word, leave it out: no "the", "is" or "then".
 - **A value is never part of a name:** `note = 38`, never `drum-38`. Then it can be worked out, such as `note = Drums[index]`.
 - **Kinds** go in front of a name when it isn't an object or part: `class`, `param`, `Key`, `Dialog`. A new kind is added here first.
@@ -121,9 +121,9 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | **Go** | `Go to screen` | `- Go to Quiz` |
 | **Match** | `Match x to value: pairs` | `- Match class chosen to button.text: "C" = tipC` |
 
-- **One joining word and one setting at most.** Anything more goes after a colon, as named pairs: `- Hit MIDI.drum: note = 36, kit = "Acoustic", velocity = 100`. The names say what each number is, and a new setting can be added later without a new sentence. A place, `at 10, 20`, counts as one setting.
+- **One joining word and one setting at most.** Anything more goes after a colon, as named pairs: `- Play drum 36: kit = "Acoustic", velocity = 100`. The names say what each number is, a setting with a usual value can be left out, and a new setting can be added later without a new sentence. A place, `at 10, 20`, counts as one setting.
 - **The dictionary holds the full list of commands,** and each has one form: its verb, its noun if it has one, its joining word, and its settings with their types.
-- **The verbs are a closed list of 31:** Add, Classify, Clear, Confirm, Create, Destroy, Export, Filter, Go, Hide, Highlight, Hit, Import, Match, Open, Play, Print, Prompt, Refresh, Remove, Reset, Return, Send, Show, Shuffle, Sort, Stop, Take, Toast, Toggle, Undo.
+- **The verbs are a closed list of 30:** Add, Classify, Clear, Confirm, Create, Destroy, Export, Filter, Go, Hide, Highlight, Import, Match, Open, Play, Print, Prompt, Refresh, Remove, Reset, Return, Send, Show, Shuffle, Sort, Stop, Take, Toast, Toggle, Undo.
 - **The nouns are a closed list too:** note, drum, photo, form, CSV, Excel, backup, variables.
 - **A verb can have more than one command** only if the piece after it tells them apart: `Toggle menu` and `Toggle class big on tip`, or `Open form for songs` and `Open "https://…"`.
 - **The test refuses** a verb, noun, joining word or type that isn't in the dictionary.
@@ -275,7 +275,7 @@ A site's own list of named values, shared by every page. Declared under `# Site`
 | `@show when: Site.found >= 6` | A setting under a part, not an event | The part shows only while the condition is true |
 | `{Site.found}` | Values inside text | Show it in a part's words |
 
-`Site` is a built-in thing and the value is its property, as in `MIDI.drum`. When App Builder can use them, it uses these forms.
+`Site` is a built-in thing and the value is its property, as in `MIDI.note`. When App Builder can use them, it uses these forms.
 
 ## Where each part comes from
 **Everything an event language has to cover, and whose form we use.** Matthew asked for this on 26 Dec 2026, so nobody has to guess why a line looks the way it does. It compares today's forms with each source. It doesn't say a form was copied from there.
@@ -305,7 +305,7 @@ A site's own list of named values, shared by every page. Declared under `# Site`
 | **Start the variables again** | `Reset variables` | Aligned | Construct's `Reset global variables`. Ours leaves tables and remembered values alone, so a New game button can't wipe someone's records |
 | **A thing's property** | `Star.x`, `songs[0].title` | Adopted | JavaScript's dots and brackets |
 | **Values inside text** | `"Score: {score}"` | Aligned | Python's f-strings, without the `f` |
-| **A command's settings** | `: note = 36, velocity = 100` | Aligned | Python's keyword arguments, `f(note=36)`. We use a colon in place of brackets, which mean a function here |
+| **A command's settings** | `: kit = "Acoustic", velocity = 100` | Aligned | Python's keyword arguments, `f(velocity=100)`. We use a colon in place of brackets, which mean a function here |
 | **How a thing starts** | `SaveButton: button "Save"; x: 24` | Aligned | CSS's `property: value;` |
 | **Send a message** | `Send to piano: param showChord = "G"` | Aligned | _hyperscript's `send doIt(answer:42) to #div1`. We put the thing first, as with every command, and use the same colon and `=` as other settings |
 | **Add, remove and toggle a class** | `Toggle class big on tip` | Adopted | _hyperscript's `add .a to .b`, `remove .a from .b` and `toggle .a on .b`, with `class big` in place of `.big` |

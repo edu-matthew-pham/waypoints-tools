@@ -222,9 +222,9 @@ function renderTop() {
       }, v.label, h('small', {}, `${v.w} \u00d7 ${v.h}`))),
       ...(!S.locked ? [h('div', { class: 'm-sep', role: 'separator' })] : []),
       ...(showExt ? [menuItem({
-        'data-ab': 'extensions', title: 'Turn on optional extension packs (Charts, Synth & Drums, Web MIDI) for this app',
+        'data-ab': 'extensions', title: 'Turn on optional extension packs (Charts, Music, Export) for this app',
         onclick: openExtensions,
-      }, h('span', {}, `Extensions${extCount ? ` (${extCount})` : ''}`), h('small', {}, 'Charts, Synth & Drums, MIDI, AI model\u2026'))] : []),
+      }, h('span', {}, `Extensions${extCount ? ` (${extCount})` : ''}`), h('small', {}, 'Charts, Music, AI model\u2026'))] : []),
       ...(!S.locked ? [menuLink({
         'data-ab': 'teachers', href: TEACHERS_HREF, target: '_blank', rel: 'noopener',
         title: 'For teachers: what App Builder is, example apps to open, and how students learn it',
@@ -274,7 +274,7 @@ function openExtensions() {
           draw();
           commit();
         } }),
-        h('div', {}, h('strong', {}, ext.name), h('span', {}, ext.summary)));
+        h('div', {}, h('strong', {}, ext.name), h('span', {}, ext.summary), ext.wasNamed ? h('span', { class: 'muted small' }, `Used to be ${ext.wasNamed}.`) : null));
     }));
   };
   draw();

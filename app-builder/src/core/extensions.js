@@ -1,5 +1,5 @@
 // Optional per-project Extension packs (ROADMAP §15, Phase 2): off by default so Years 7–8 stay uncluttered,
-// toggled on per project (project.extensions = ['charts', 'synth', 'midi']).
+// toggled on per project (project.extensions = ['charts', 'music']).
 // No DOM in here: core/ and headless Node tests use this registry directly.
 
 export const EXTENSIONS = {
@@ -17,32 +17,17 @@ export const EXTENSIONS = {
     act: [],
     globals: [],
   },
-  synth: {
-    id: 'synth',
-    name: 'Synth & Drums',
-    summary: 'Play musical notes (by MIDI number) and electronic drums using Web Audio.',
-    kinds: [],
-    cond: [],
-    act: ['playNote', 'stopNote', 'playDrum', 'setSynthWave'],
-    globals: [],
-  },
-  midi: {
-    id: 'midi',
-    name: 'Web MIDI',
-    summary: 'Connect a USB MIDI keyboard or Raspberry Pi Pico instrument (Chrome or Edge).',
+  // Synth & Drums, Web MIDI and MIDI Instruments until 2.31.0. was: the ids they had, still read in saved apps, links and event text
+  music: {
+    id: 'music',
+    name: 'Music',
+    summary: 'Play notes, instruments and drums, and use a music keyboard you plug in.',
     kinds: [],
     cond: ['onMidiNote', 'onMidiNoteOff', 'onMidiCC'],
-    act: [],
+    act: ['playNote', 'stopNote', 'playDrum', 'setSynthWave'],
     globals: ['MIDI'],
-  },
-  instruments: {
-    id: 'instruments',
-    name: 'MIDI Instruments',
-    summary: 'Play General MIDI instruments and switch between acoustic and electronic drums.',
-    kinds: [],
-    cond: [],
-    act: ['playInstrument', 'playMidiDrum'],
-    globals: [],
+    was: ['synth', 'midi', 'instruments'],
+    wasNamed: 'Synth & Drums, Web MIDI and MIDI Instruments',
   },
   model: {
     id: 'model',
@@ -83,8 +68,13 @@ export const EXTENSION_KINDS = new Set(EXTENSION_LIST.flatMap((e) => e.kinds));
 export const EXTENSION_CONDS = new Set(EXTENSION_LIST.flatMap((e) => e.cond));
 export const EXTENSION_ACTS = new Set(EXTENSION_LIST.flatMap((e) => e.act));
 
+// An extension's id today, from any id it has had: 'synth' -> 'music'. null: there's no such extension
+const NOW = new Map(EXTENSION_LIST.flatMap((e) => [e.id, ...(e.was || [])].map((id) => [id, e.id])));
+export const extensionId = (id) => NOW.get(id) ?? null;
+export const extensionIds = (ids) => [...new Set((Array.isArray(ids) ? ids : []).map(extensionId).filter(Boolean))];
+
 export function enabledExtensions(project) {
-  return (project?.extensions || []).filter((id) => id in EXTENSIONS);
+  return extensionIds(project?.extensions);
 }
 
 export function hasExtension(project, id) {
@@ -101,8 +91,8 @@ export function allowedByExtensions(project) {
   };
 }
 
-// The extensions an app really uses: its objects, conditions and actions, and MIDI. or Model. in its expressions
-export function usedExtensions(project) {
+// What an app's objects and events are made of: { kinds, types, words }, leaving out comments
+function madeOf(project) {
   const kinds = new Set(), types = new Set(); let words = '';
   const walk = (v) => {
     if (typeof v === 'string') words += v + '\n';
@@ -111,7 +101,21 @@ export function usedExtensions(project) {
   };
   const sheets = [...(project.screens || []), project.allScreens, ...(project.functions || [])].filter(Boolean);
   for (const s of sheets) { for (const o of s.objects || []) kinds.add(o.kind); walk((s.events || []).map(function bare({ comment, children, ...ev }) { return { ...ev, children: (children || []).map(bare) }; })); }
-  return EXTENSION_LIST.filter((e) => e.kinds.some((k) => kinds.has(k)) || [...e.cond, ...e.act].some((t) => types.has(t)) || e.uses?.(project) || e.globals.some((g) => new RegExp(`\\b${g}\\.[a-z]`).test(words))).map((e) => e.id);
+  return { kinds, types, words };
+}
+const reads = (words, global) => new RegExp(`\\b${global}\\.[a-z]`).test(words);
+
+// The extensions an app really uses: its objects, conditions and actions, and MIDI. or Model. in its expressions
+export function usedExtensions(project) {
+  const { kinds, types, words } = madeOf(project);
+  return EXTENSION_LIST.filter((e) => e.kinds.some((k) => kinds.has(k)) || [...e.cond, ...e.act].some((t) => types.has(t)) || e.uses?.(project) || e.globals.some((g) => reads(words, g))).map((e) => e.id);
+}
+
+// Does the app listen to a music keyboard? The browser asks for permission first, so an app that only plays notes never connects
+export function listensToMidi(project) {
+  if (!hasExtension(project, 'music')) return false;
+  const { types, words } = madeOf(project);
+  return EXTENSIONS.music.cond.some((t) => types.has(t)) || reads(words, 'MIDI');
 }
 
 // Turns on what an app from an AI uses, whether or not it said so, and turns off what it named and doesn't use. keep: ones the open app has on

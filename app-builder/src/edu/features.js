@@ -13,7 +13,7 @@
 //
 // No features set (older projects) means everything is available.
 import { BEHAVIOUR_LIST } from '../core/behaviours.js';
-import { CONDITIONS, ACTIONS } from '../core/catalog.js';
+import { CONDITIONS, ACTIONS, actionNow } from '../core/catalog.js';
 import { EXTENSION_KINDS, EXTENSION_CONDS, EXTENSION_ACTS, allowedByExtensions } from '../core/extensions.js';
 
 import { COMPONENTS } from '../core/components.js';
@@ -30,7 +30,7 @@ const L3_ACT = [...L2_ACT, ...MAKE_MEDIA, 'setSoundNamed', 'setInst', 'addToInst
 // Level 4 only (level 4 offers everything; these lists say which entries are new there, so none is forgotten)
 export const L4_ONLY = {
   cond: ['forEachRow', 'onEmbedSends', 'onMidiNote', 'onMidiNoteOff', 'onMidiCC', 'onModelReady', 'onBackupRestored', 'onTableLoaded'],
-  act: ['tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableClear', 'tableSort', 'tableShuffle', 'filterView', 'listSet2D', 'highlightGridCell', 'setGridRows', 'callFunction', 'setReturn', 'sendToEmbed', 'createCopy', 'createCopyWithContents', 'destroy', 'playNote', 'playInstrument', 'playMidiDrum', 'stopNote', 'playDrum', 'setSynthWave', 'classifyPicture', 'exportCsv', 'exportXlsx', 'exportBackup', 'importBackup', 'printTable', 'refreshTable', 'openForm'],
+  act: ['tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableClear', 'tableSort', 'tableShuffle', 'filterView', 'listSet2D', 'highlightGridCell', 'setGridRows', 'callFunction', 'setReturn', 'sendToEmbed', 'createCopy', 'createCopyWithContents', 'destroy', 'playNote', 'stopNote', 'playDrum', 'setSynthWave', 'classifyPicture', 'exportCsv', 'exportXlsx', 'exportBackup', 'importBackup', 'printTable', 'refreshTable', 'openForm'],
 };
 
 export const LEVELS = {
@@ -55,7 +55,7 @@ export function resolve(feat, extensions = null) {
     custom: !!feat?.allow,
   };
   if (feat?.allow?.cond) out.cond = new Set(feat.allow.cond);
-  if (feat?.allow?.act) out.act = new Set(feat.allow.act);
+  if (feat?.allow?.act) out.act = new Set(feat.allow.act.map(actionNow));
   // a lesson's allow-list that uses table entries shows the Tables section too
   const allowed = feat?.allow ? [...(feat.allow.cond || []), ...(feat.allow.act || [])] : [];
   if (allowed.some((id) => L4_ONLY.cond.includes(id) || (L4_ONLY.act.includes(id) && !['callFunction', 'setReturn'].includes(id)))) out.tables = true;
@@ -82,7 +82,7 @@ export function fromParams(search) {
   if (LEVELS[level]) out.level = level;
   const allow = p.get('allow');
   if (allow) {
-    const ids = allow.split(',').map((s) => s.trim()).filter(Boolean);
+    const ids = [...new Set(allow.split(',').map((s) => actionNow(s.trim())).filter(Boolean))];
     out.allow = { cond: ids.filter((i) => CONDITIONS[i]), act: ids.filter((i) => ACTIONS[i]) };
   }
   return out;
