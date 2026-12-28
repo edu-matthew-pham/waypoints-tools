@@ -6,8 +6,9 @@
 //   - class questions: behaviour OnlyOneOpen
 //
 //   id, name   the key that's saved, and the word in the text      label   its name on screen
+//   near       a new set starts with the parts beside the one picked, not every one on the page
 //   hint       one friendly line      suits   the kinds of part it works on      help   what to know when using it
-import { CLASS_TOKEN, readClasses, walk } from './tree.js';
+import { CLASS_TOKEN, find, readClasses, walk } from './tree.js';
 
 export const BEHAVIOURS = {
   onlyOneOpen: {
@@ -15,7 +16,14 @@ export const BEHAVIOURS = {
     suits: ['details'], start: 'questions',
     help: 'Good for a long list of questions. Leave it off if people need to see two answers at once.',
   },
+  oneChosen: {
+    id: 'oneChosen', name: 'OneChosen', label: 'One chosen', hint: 'The button people press stays marked, and the others are cleared.',
+    suits: ['actionButton'], start: 'choices', near: true,
+    help: 'Good for picking a topic or a filter. It only marks the button, with class chosen. Use Events to say what a choice does.',
+  },
 };
+export const CHOSEN_TAKEN = 'Class chosen marks the chosen button, so use another name for the set, such as choices.';
+export const CHOSEN = 'chosen'; // the class on the chosen button. A part that has it already starts chosen
 export const BEHAVIOUR_LIST = Object.values(BEHAVIOURS);
 export const behavioursFor = (type) => BEHAVIOUR_LIST.filter((b) => b.suits.includes(type));
 export const behaviourNamed = (word) => BEHAVIOUR_LIST.find((b) => [b.name, b.label.replace(/ /g, '')].some((n) => n.toLowerCase() === String(word).trim().replace(/ /g, '').toLowerCase()));
@@ -40,15 +48,23 @@ export function onlyOneOpen(page, node) {
   return b && { name: b.class, startsShut: membersOf(page, b).find((n) => n.props.open === 'yes') !== node };
 }
 
+// The classes on a page with One chosen that have a button
+export const chosenClasses = (page) => (typeof page?.html === 'string' ? [] : page?.behaviours || []).filter((b) => b.id === 'oneChosen' && membersOf(page, b).length).map((b) => b.class);
+export const chosenAtStart = (page, b) => membersOf(page, b).filter((n) => readClasses(n.props.classes).includes(CHOSEN));
+export function chooseAtStart(page, b, node) {
+  for (const n of membersOf(page, b)) setClasses(n, [...readClasses(n.props.classes).filter((c) => c !== CHOSEN), ...(n === node ? [CHOSEN] : [])]);
+}
+
 const setClasses = (node, classes) => { if (classes.length) node.props.classes = classes; else delete node.props.classes; };
 export function joinSet(node, b) { setClasses(node, [...new Set([...readClasses(node.props.classes), b.class])]); }
-export function leaveSet(node, b) { setClasses(node, readClasses(node.props.classes).filter((c) => c !== b.class)); }
+export function leaveSet(node, b) { setClasses(node, readClasses(node.props.classes).filter((c) => c !== b.class && !(b.id === 'oneChosen' && c === CHOSEN))); }
 
 // Put a behaviour on a part. If another part it suits shares a class with it, that class gets it. If not, a new class does, on every
-// part it suits that isn't in a set yet.
+// part it suits that isn't in a set yet (with `near`, only the ones beside it).
 export function addBehaviour(page, node, id) {
-  const all = partsFor(page, id), free = all.filter((n) => !behaviourOn(page, n, id));
-  const shared = readClasses(node.props.classes).find((c) => all.some((n) => n !== node && readClasses(n.props.classes).includes(c)));
+  const all = partsFor(page, id), beside = BEHAVIOURS[id].near && (find(page, node.id)?.parent?.children || page.children);
+  const free = all.filter((n) => !behaviourOn(page, n, id) && (!beside || beside.includes(n)));
+  const shared = readClasses(node.props.classes).find((c) => c !== CHOSEN && all.some((n) => n !== node && readClasses(n.props.classes).includes(c)));
   const used = new Set([...walk(page)].flatMap((f) => readClasses(f.node.props.classes)).concat((page.behaviours || []).map((b) => b.class)));
   let name = shared || BEHAVIOURS[id].start;
   for (let n = 2; !shared && used.has(name); n++) name = `${BEHAVIOURS[id].start}-${n}`;
@@ -58,6 +74,7 @@ export function addBehaviour(page, node, id) {
   return b;
 }
 export function removeBehaviour(page, b) { // the class stays, as rules or events may use it
+  if (b.id === 'oneChosen') chooseAtStart(page, b, null);
   page.behaviours = (page.behaviours || []).filter((x) => x !== b);
   if (!page.behaviours.length) delete page.behaviours;
 }
@@ -65,6 +82,7 @@ export function removeBehaviour(page, b) { // the class stays, as rules or event
 export function changeClass(page, b, name) {
   if (name === b.class) return '';
   if (!CLASS_TOKEN.test(name)) return 'Use one class name, without a dot or spaces.';
+  if (b.id === 'oneChosen' && name === CHOSEN) return CHOSEN_TAKEN;
   if (page.behaviours.some((x) => x.id === b.id && x.class === name)) return `.${name} already has ${BEHAVIOURS[b.id].label}.`;
   for (const n of membersOf(page, b)) setClasses(n, [...new Set(readClasses(n.props.classes).map((c) => (c === b.class ? name : c)))]);
   b.class = name;

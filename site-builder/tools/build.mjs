@@ -4,10 +4,11 @@ import { build } from 'esbuild';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { bindPageEvents } from '../src/behaviour-dom.js';
 import { bindFullScreen } from '../src/full-screen.js';
+import { bindOneChosen } from '../src/one-chosen.js';
 import { bindSiteValues, startSiteValues } from '../src/site-values.js';
 import { starterApps } from './starter-apps.mjs';
 
-const SOURCES = { __PAGE_BEHAVIOUR_SOURCE__: JSON.stringify(bindPageEvents.toString()), __FULL_SCREEN_SOURCE__: JSON.stringify(bindFullScreen.toString()), __SITE_VALUES_SOURCE__: JSON.stringify([bindSiteValues, startSiteValues].map(String).join('\n\n')) }; // copied into exported sites as they're written
+const SOURCES = { __PAGE_BEHAVIOUR_SOURCE__: JSON.stringify(bindPageEvents.toString()), __ONE_CHOSEN_SOURCE__: JSON.stringify(bindOneChosen.toString()), __FULL_SCREEN_SOURCE__: JSON.stringify(bindFullScreen.toString()), __SITE_VALUES_SOURCE__: JSON.stringify([bindSiteValues, startSiteValues].map(String).join('\n\n')) }; // copied into exported sites as they're written
 import { fileURLToPath } from 'node:url';
 
 const here = new URL('..', import.meta.url);

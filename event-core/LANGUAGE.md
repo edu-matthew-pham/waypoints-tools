@@ -207,6 +207,7 @@ In Site Builder a behaviour goes on a class, so it's one line under `# Page`, af
 
 - `class` in front says it's a class, as in an event's line. The name is one word: `OnlyOneOpen`, shown on screen as *Only one open*.
 - It becomes ordinary HTML where HTML can do the job. `OnlyOneOpen` gives every `<details>` in the class the same `name`, with no JavaScript.
+- `OneChosen` (from 0.70.0) goes on Action buttons: `- class choices: behaviour OneChosen`. The button someone presses gets class `chosen`, and the others in the class lose it. `@classes: choices chosen` starts with that one chosen, and an event can choose one with `Add class chosen to art-button`. It uses a small script, as HTML has nothing for this.
 - They're in one place, `site-builder/src/core/behaviours.js`.
 
 ## The same line as JSON
