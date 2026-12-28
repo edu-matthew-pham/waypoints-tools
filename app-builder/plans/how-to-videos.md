@@ -1,13 +1,13 @@
 # How-to videos of an app
 
-**Where it's up to (29 Dec 2026, Sydney time):** step 1 is built (2.49.0, PR 67), for Matthew to try. Steps 2 and 3 aren't started.
+**Where it's up to (29 Dec 2026, Sydney time):** steps 1 (2.49.0, live) and 2 (2.52.0) are built, for Matthew to try. Step 3 isn't started.
 
 ## What it's for
 People who make an app can show others how to use it, the way the tutorials' clips do. They, or an AI chat, write a short text script. App Builder plays it in the app, and later records it as a video.
 
 ## Order (Matthew, 29 Dec 2026: "Build it in the plan's order")
 1. **Script, check, play and written steps**, with Use the app once and the AI prompt. *Built, 2.49.0.*
-2. **Recording** with captions, and the maker's own microphone. Tab capture cropped to the app, as the tutorials' Create page does (`create/clip.js` there). Chrome and Edge on a computer only; other browsers keep Play and the written steps.
+2. **Recording** with captions, and the maker's own microphone. Tab capture cropped to the app, as the tutorials' Create page does (`create/clip.js` there). Chrome and Edge on a computer only; other browsers keep Play and the written steps. *Built, 2.52.0.*
 3. **An AI voice** (Kokoro), all lines made first, then recorded. Needs a speed test on an ordinary laptop. Waypoints Audio already runs it in the browser.
 
 ## Decisions
@@ -18,10 +18,17 @@ People who make an app can show others how to use it, the way the tutorials' cli
 - **AI is the maker's own chat:** copy a prompt, paste the reply. No AI connection in App Builder. The prompt holds the whole app, and says so.
 - **No video inside apps:** that's still a link (ROADMAP › Considered, not planned).
 
+- **Only recorded where the browser can crop a tab.** Recording the whole tab elsewhere was turned down: it would show the maker's other work.
+- **On a layer of its own while recording,** as the page's bars showed in the first recordings.
+- **H.264 or WebM, never VP9 inside an MP4,** which many players can't open though the name looks right.
+- **The video isn't kept in the app:** it would fill the browser's storage. Download it.
+
 ## Known limits
 - Use the app once doesn't write down grid clicks, sliders, drawing or photos. It says when it leaves one out.
 - Renaming an object doesn't change the script; the check names the line.
 - Making an app again from its event text drops the script, as it does the tests.
 
-## Checked before for step 2
-Capture, cropping and MP4 worked in full Chromium in a cloud test (28 Dec), not in the headless shell. Not tried on a real laptop. A capture only sends a frame when something changes, so still time at the end is lost unless something moves.
+- The video is the size the app is on the maker's screen.
+
+## Checked for step 2
+Recorded in full Chromium on a virtual screen: H.264 in MP4, the right length, only the app and caption in the picture, with a pretend microphone (`--auto-accept-this-tab-capture`; the headless shell can't capture, so the browser tests use a pretend tab). Not tried: a real laptop, a real microphone, Edge, a Chromebook, or the sound of an app that plays sounds.
