@@ -7,6 +7,7 @@ import { modal } from '../ui/sheet-dialogs.js';
 import { copyText } from '../ui/event-text-view.js';
 import { createHowtoPlayer } from '../ui/howto-player.js';
 import { recordHowto, whyNoRecording, fileName } from '../ui/howto-record.js';
+import { createVoice, VOICES } from '../ui/howto-voice.js';
 import { listenForSteps, addStep } from '../edu/test-recorder.js';
 import { checkHowto, problemsForAi, writtenSteps, writtenText, draftScript, worthKeeping, howtoPrompt } from '../edu/howto.js';
 
@@ -14,7 +15,7 @@ const WAIT = 400; // ms after the last edit before the script is tried (and save
 const EXAMPLE = 'Video: Add some minutes\n\nSay: Type how long you practised.\n- Type "25" in MinutesInput\nSay: Click Save.\n- Click SaveButton\n- Point to TotalText\n\nExpect:\n- The screen shows "25"';
 
 export function initHowto(root) {
-  let active = false, timer = null, checked = { videos: [], problems: [] }, key = null, which = 0, recording = null, filming = false, quit = false, url = null; // recording: using the app once; filming: making the video
+  let active = false, timer = null, checked = { videos: [], problems: [] }, key = null, which = 0, recording = null, filming = false, making = false, quit = false, url = null; // recording: using the app once; filming: making the video; making: the AI voice
   const box = h('textarea', { class: 'howto-script', spellcheck: 'false', 'aria-label': 'How-to script', 'data-ab': 'howto-script', placeholder: EXAMPLE });
   const status = h('div', { class: 'howto-check', role: 'status', 'data-ab': 'howto-check' });
   const player = createHowtoPlayer({ onState: (on) => { playBtn.textContent = on ? '■ Stop' : '▶ Play'; } });
@@ -28,8 +29,13 @@ export function initHowto(root) {
   const layer = h('div', { class: 'howto-layer' }, player.el, tip, stopBtn);
   const cannot = whyNoRecording();
   const filmBtn = btn('record', '● Record a video', cannot || 'Play it and save it as a video. It’s made on this computer and not sent anywhere', film);
-  const mic = h('input', { type: 'checkbox', 'data-ab': 'howto-mic' });
-  const micRow = h('label', { class: 'howto-mic' }, mic, h('span', {}, 'Record my voice'));
+  const ai = createVoice();
+  const voice = h('select', { class: 'ctl', 'data-ab': 'howto-voice', onchange: () => { player.stop(); note.textContent = ''; drawResults(); } },
+    h('option', { value: '' }, 'Captions only'), cannot ? null : h('option', { value: 'mic' }, 'My own voice'),
+    h('optgroup', { label: 'An AI voice' }, VOICES.map(([id, name]) => h('option', { value: id }, name))));
+  const voiceRow = h('label', { class: 'howto-voice' }, h('span', {}, 'Voice'), voice);
+  const makeBtn = btn('voice-make', '', 'Make every line first. Then play it or record it', () => (making ? ai.stop() : makeVoice()));
+  const voiceTip = h('p', { class: 'hint', 'data-ab': 'howto-voice-tip' }, 'Make the voice first, then play or record. The first time, it downloads about 115 MB from huggingface.co and cdn.jsdelivr.net, and your browser keeps it. Your words stay on this computer.');
   const result = h('div', { class: 'howto-card', hidden: true, 'data-ab': 'howto-result' });
   const pick = h('select', { class: 'ctl', 'aria-label': 'Which how-to', 'data-ab': 'howto-pick', onchange: () => { which = +pick.value; player.stop(); drawResults(); } });
   const note = h('p', { class: 'muted small', 'data-ab': 'howto-note', role: 'status' });
@@ -40,7 +46,7 @@ export function initHowto(root) {
     h('p', { class: 'hint' }, 'Show people how to use your app. Say: lines are captions, and the steps are the ones your tests use. It plays in a fresh copy of your app, so it never changes what your app remembers.'),
     h('div', { class: 'howto-cols' },
       h('div', { class: 'howto-write' }, h('div', { class: 'tests-tools' }, useBtn, askBtn, pasteBtn), box, status, written),
-      h('div', { class: 'howto-show' }, layer, h('div', { class: 'tests-tools' }, playBtn, pick, filmBtn, micRow), cannot ? h('p', { class: 'muted small', 'data-ab': 'howto-cannot' }, cannot) : '', note, result)));
+      h('div', { class: 'howto-show' }, layer, h('div', { class: 'tests-tools' }, playBtn, pick, filmBtn, voiceRow, makeBtn), voiceTip, cannot ? h('p', { class: 'muted small', 'data-ab': 'howto-cannot' }, cannot) : '', note, result)));
 
   function said(b, ok) { const was = b.dataset.was || (b.dataset.was = b.textContent); b.textContent = ok ? 'Copied' : 'Couldn’t copy here'; setTimeout(() => { b.textContent = was; }, 1800); }
   function save() {
@@ -71,9 +77,13 @@ export function initHowto(root) {
       const fix = btn('fix', 'Copy the problems for the AI chat', 'Paste them into the chat that wrote the script', async () => { said(fix, await copyText(problemsForAi(problems))); });
       status.replaceChildren('Fix these before you play it:', h('ul', {}, problems.map((p) => h('li', {}, `Line ${p.line}: ${p.message}.`))), ...(aiOn() ? [fix] : []));
     } else status.replaceChildren(ready ? '✓ Works in your app. Every step was tried just now.' : 'Nothing to play yet. Use the app once to get a first script, or write one.');
-    playBtn.disabled = !recordingOff() || !ready;
-    filmBtn.disabled = !!cannot || playBtn.disabled || filming;
-    micRow.hidden = !!cannot;
+    const need = ready && aiVoice() ? ai.missing(captions(), voice.value).length : 0;
+    playBtn.disabled = !recordingOff() || !ready || making;
+    filmBtn.disabled = !!cannot || playBtn.disabled || filming || need > 0;
+    makeBtn.hidden = !need && !making;
+    makeBtn.disabled = !recordingOff() || filming;
+    makeBtn.textContent = making ? '■ Stop' : 'Make the voice';
+    voiceTip.hidden = makeBtn.hidden || making;
     pick.hidden = videos.length < 2;
     pick.replaceChildren(...videos.map((v, i) => h('option', { value: String(i), selected: i === which }, v.title)));
     const v = videos[which];
@@ -83,15 +93,35 @@ export function initHowto(root) {
   }
   const aiOn = () => (S.rf?.level ?? 4) >= 4; // where Create with text / AI is offered
   const recordingOff = () => !recording;
+  const aiVoice = () => (voice.value && voice.value !== 'mic' ? voice.value : '');
+  const captions = () => (checked.videos[which]?.items || []).filter((s) => s.op === 'say').map((s) => s.text);
+
+  // ---------- an AI voice ----------
+  async function makeVoice() {
+    if (timer) save();
+    if (!checked.videos[which] || checked.problems.length) return;
+    player.stop();
+    making = true; lockWhile(true); drawResults();
+    try {
+      const all = await ai.make(captions(), aiVoice(), (news) => { note.textContent = news; });
+      note.textContent = all ? 'The voice is ready. Play it to hear it.' : 'Stopped. The lines already made are kept.';
+    } catch (e) { note.textContent = e.said ? e.message : `The voice couldn’t be made: ${e.message}.`; } finally { making = false; lockWhile(false); if (active) drawResults(); }
+  }
 
   async function playIt() {
     note.textContent = '';
     if (timer) save();
-    try { await player.play(S.project, checked.videos[which]); } catch (e) { note.textContent = `It stopped: ${e.message}.`; }
+    const video = checked.videos[which];
+    let audio = null;
+    try {
+      if (aiVoice() && !ai.missing(captions(), aiVoice()).length) audio = new AudioContext(); // made on the click, or it stays silent
+      const sounds = audio && await ai.sounds(captions(), aiVoice());
+      await player.play(S.project, video, sounds ? { sounds, audio, out: audio.destination } : null);
+    } catch (e) { note.textContent = `It stopped: ${e.message}.`; } finally { audio?.close(); }
   }
 
   // ---------- record a video ----------
-  const lockWhile = (on) => { for (const b of [useBtn, askBtn, pasteBtn, box, pick, mic]) b.disabled = on; };
+  const lockWhile = (on) => { for (const b of [useBtn, askBtn, pasteBtn, box, pick, voice]) b.disabled = on; };
   async function film() {
     if (timer) save();
     const video = checked.videos[which];
@@ -101,10 +131,16 @@ export function initHowto(root) {
     lockWhile(true); drawResults();
     player.stop(); layer.classList.add('on'); showStart();
     note.textContent = '';
-    tip.textContent = mic.checked ? 'Choose This tab, then read the captions aloud as they come up.' : 'Choose This tab when the browser asks.';
+    const mine = voice.value === 'mic', id = aiVoice();
+    tip.textContent = mine ? 'Choose This tab, then read the captions aloud as they come up.' : id ? 'Choose This tab when the browser asks. The voice goes into the video, so you won’t hear it now.' : 'Choose This tab when the browser asks.';
     stopBtn.focus();
     try {
-      const made = await recordHowto({ el: player.el, mic: mic.checked, play: () => (quit || !active ? false : player.play(S.project, video)), halt: () => player.stop() });
+      const sounds = id ? ai.sounds(captions(), id) : null; // not waited for yet: the browser only asks straight after a click
+      const made = await recordHowto({ el: player.el, mic: mine, speech: !!id, play: async (way) => {
+        const lines = await sounds;
+        if (id && !lines) throw Object.assign(new Error('The voice needs making again.'), { said: true });
+        return quit || !active ? false : player.play(S.project, video, way && lines ? { ...way, sounds: lines } : null);
+      }, halt: () => player.stop() });
       if (!active) return;
       note.textContent = made ? '' : 'Stopped, so nothing was saved.';
       if (made) showResult(made, video.title);
@@ -191,6 +227,6 @@ export function initHowto(root) {
       if (!recording) check();
     },
     activate() { active = true; key = null; this.render(); },
-    deactivate() { if (recording) { recording = null; useBtn.textContent = '● Use the app once'; askBtn.disabled = pasteBtn.disabled = box.disabled = false; note.textContent = ''; } if (timer) save(); active = false; player.end(); clearResult(); },
+    deactivate() { if (recording) { recording = null; useBtn.textContent = '● Use the app once'; askBtn.disabled = pasteBtn.disabled = box.disabled = false; note.textContent = ''; } if (timer) save(); active = false; ai.stop(); player.end(); clearResult(); },
   };
 }

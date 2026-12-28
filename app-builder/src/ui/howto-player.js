@@ -47,7 +47,8 @@ export function createHowtoPlayer({ onState = () => {} } = {}) {
   const tap = (x, y) => { dot.style.left = x + 'px'; dot.style.top = y + 'px'; dot.classList.remove('go'); void dot.offsetWidth; dot.classList.add('go'); };
 
   // Resolves true at the end, false if it was stopped. A step that can't be done says so and ends it.
-  async function play(project, video) {
+  // voice: { sounds: captions → their sound, audio, out }: each caption waits for its own line to finish
+  async function play(project, video, voice = null) {
     stop();
     const me = ++run;
     playing = true; onState(true);
@@ -59,11 +60,11 @@ export function createHowtoPlayer({ onState = () => {} } = {}) {
       await wait(1200);
       for (const s of video.items) {
         const from = performance.now();
-        if (s.op === 'say') caption.textContent = s.text;
+        if (s.op === 'say') { caption.textContent = s.text; if (voice?.sounds.get(s.text)) await speak(voice, s.text, wait); }
         else if (s.op === 'press') { rt.key(s.key, true); await wait(80); rt.key(s.key, false); }
         else if (s.op === 'reopen') rt = start(project);
         else if (s.target) { await use(rt, s, wait); player.dirty = true; } // a change no event answers still has to be drawn
-        await wait(timeOf(s) - (performance.now() - from));
+        await wait((s.op === 'say' && voice ? 0 : timeOf(s)) - (performance.now() - from));
         ring.classList.remove('on');
       }
       await wait(1200);
@@ -73,6 +74,13 @@ export function createHowtoPlayer({ onState = () => {} } = {}) {
       caption.textContent = `Stopped: ${e.message}`;
       throw e;
     } finally { if (me === run) stop(); }
+  }
+  async function speak({ sounds, audio, out }, text, wait) {
+    const sound = audio.createBufferSource();
+    sound.buffer = sounds.get(text);
+    sound.connect(out);
+    sound.start();
+    try { await wait(sound.buffer.duration * 1000 + 350); } finally { sound.stop(); sound.disconnect(); }
   }
   async function use(rt, s, wait) {
     const inst = rt.instancesOf(s.target)[s.copy || 0];

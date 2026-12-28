@@ -2,7 +2,7 @@
 
 Updated 29 December 2026, Sydney time. Check each PR's state on GitHub first, since this page can be out of date.
 
-## Live (App Builder 2.52.0)
+## Live (App Builder 2.55.0)
 
 Everything up to 2.37.0 (ready-made components), then on 28 December: labels and kinds for a Text input (2.38.0, PR 53), Duplicate copies what's inside a container (2.38.1), and rows in the maker's own Supabase project, private or shared (2.39.0, PR 55, off by default). For Supabase, still to try: two devices, and the Try to break the rules window.
 
@@ -20,7 +20,7 @@ On 28 December Matthew said finished work may merge while he is away, as long as
 - **AI chat, and many pictures at once** (2.46.0): Copy prompt, Paste answer, Import pictures, Export pictures. Its example is the Receipts to Expenses template (2.51.0), which replaced Mark a Class Set: Matthew wasn't sure about marking (student privacy, school AI rules). Old links to that template open the new one, and apps made from it still work.
 - **A 3D viewer and seven more ready-made components** (2.47.0): all eleven parts in waypoints-components 0.11.0 are in Add an object → Ready-made. Not tested: Safari, Firefox, a real phone or iPad, a screen reader, a 3D file near the 10 MB limit.
 - **The outside world** (2.48.0): maps and location, reading aloud and speaking, opening a CSV or text file, data from websites, and the Fieldwork Log template. **Stop here for Matthew to try AI chat and this.**
-- **How-to** (2.49.0, PR 67), step 1 of 3: a text script that plays in the app, and written steps. Step 2, **Record a video** with captions and your own voice, is 2.52.0. Not tried on a real laptop yet. Next: an AI voice, after a speed test on a laptop. Plan: `plans/how-to-videos.md`.
+- **How-to** (2.49.0, PR 67), step 1 of 3: a text script that plays in the app, and written steps. Step 2, **Record a video** with captions and your own voice, is 2.52.0. Step 3, an **AI voice**, is 2.55.0. Not tried on a real laptop, and the real voice hasn't been heard. Plan: `plans/how-to-videos.md`.
 - **Code parts** (2.50.0): the maker writes one function in Python or JavaScript, and events run it and use its answer. The Code extension, `# Code OrderList` in event text, an editor with Try it, and the Café Stocktake template. First of four steps in `plans/code-plan.md`.
 
 ## Being built

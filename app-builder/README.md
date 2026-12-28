@@ -964,6 +964,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.55.0 (29 Dec 2026):** **How-to**, step 3: an **AI voice** (Kokoro, seven voices). **Make the voice** makes every line first, with a count, then Play and Record a video use it. It runs in the browser, after one download of about 115 MB.
+
 **2.52.0 (29 Dec 2026):** **How-to**, step 2: **Record a video** saves the how-to as a video, with its captions, and your own voice if you tick **Record my voice**. Chrome and Edge on a computer. Made in the browser and sent nowhere.
 
 **2.51.0 (29 Dec 2026):** the template **Receipts to Expenses** takes the place of Mark a Class Set as the AI chat example. Photos of receipts go out as a PDF with a prompt, the answer comes back into `readings`, and each receipt is checked beside its photo before it joins `expenses`, so pasting again never changes a confirmed row. Then the spending by category, as a chart, Excel or CSV. Five made-up receipts, one handwritten and one with a mark over its total. `#template=mark-class-set` opens it.
@@ -1285,9 +1287,10 @@ and at least one fails on its starter. Guide me stops when the tests pass.
 - **Play** runs it in a fresh copy of the app, with a pointer, a ring and captions, so nothing the app remembers changes.
 - **Use the app once** writes the steps from what you do. **Ask an AI chat** copies a prompt; **Paste the reply** tries the answer.
 - **Written steps** are the same how-to in words, to copy.
-- **Record a video** (2.52.0) plays it on a layer of its own and records just the app and its caption: an MP4 where the browser can make one, else WebM. The browser asks to share the tab first. **Record my voice** adds the microphone. The video isn't kept in the app. Chrome and Edge on a computer only, as no other browser can crop a tab; elsewhere it says so.
+- **Record a video** (2.52.0) plays it on a layer of its own and records just the app and its caption: an MP4 where the browser can make one, else WebM. The browser asks to share the tab first. **Voice → My own voice** adds the microphone. The video isn't kept in the app. Chrome and Edge on a computer only, as no other browser can crop a tab; elsewhere it says so.
+- **An AI voice** (2.55.0) is Kokoro, run in a worker in this browser, as in Waypoints Audio. **Make the voice** makes every line before anything plays; each caption then waits for its line. Lines already made are kept until the page closes, so only a changed line is made again. The library comes from cdn.jsdelivr.net and the voice from huggingface.co, only when asked for. If a network blocks them, it says so.
 - Not written down by Use the app once: clicks on a grid, sliders, drawing and photos. Renaming an object doesn't change the script (nor the tests); the check then names the line.
-- Code: `src/edu/howto.js` (read, check, words, prompt), `src/ui/howto-player.js`, `src/ui/howto-record.js`, `src/views/howto.js`. Tests: `tests/howto.test.js`, `tests/browser/howto.test.mjs`.
+- Code: `src/edu/howto.js` (read, check, words, prompt), `src/ui/howto-player.js`, `src/ui/howto-record.js`, `src/ui/howto-voice.js`, `src/views/howto.js`. Tests: `tests/howto.test.js`, `tests/browser/howto.test.mjs`.
 
 ## Recent apps and Undo after New (26 Nov 2026)
 

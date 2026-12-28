@@ -14,9 +14,9 @@ export const fileName = (title, type) => `${title.trim().toLowerCase().replace(/
 
 const said = (message) => Object.assign(new Error(message), { said: true }); // already in words for the maker
 
-// el: what to record. play: plays it, and resolves true at the end or false if it was stopped. halt: stops the play.
+// el: what to record. play(voice): plays it with the AI voice's way in, if there is one ({ audio, out }), and resolves true at the end or false if it was stopped. halt: stops the play.
 // Resolves { blob, type }, or null if it was stopped. Throws an Error with .said when there's something to tell the maker.
-export async function recordHowto({ el, play, halt, mic = false }) {
+export async function recordHowto({ el, play, halt, mic = false, speech = false }) {
   const type = TYPES.find((t) => MediaRecorder.isTypeSupported(t)), streams = [];
   let audio = null, beat = null, ended = '';
   const lost = (why) => { ended ||= why; halt(); };
@@ -34,11 +34,13 @@ export async function recordHowto({ el, play, halt, mic = false }) {
     }
     try { await picture.cropTo(await CropTarget.fromElement(el)); } catch { throw said('Choose This tab when the browser asks what to share. Nothing was recorded.'); }
     const sounds = [screen, voice].filter((s) => s?.getAudioTracks().length);
-    if (sounds.length) { // the app's own sounds and the voice, as one track
+    let way = null;
+    if (sounds.length || speech) { // the app's own sounds and the voice, as one track
       audio = new AudioContext();
       const out = audio.createMediaStreamDestination();
       for (const s of sounds) audio.createMediaStreamSource(new MediaStream(s.getAudioTracks())).connect(out);
       streams.push(out.stream);
+      if (speech) { way = { audio, out }; await audio.resume(); } // straight into the video, not out loud: the tab's own sound would have it twice
     }
     picture.addEventListener('ended', () => lost('Sharing was stopped, so nothing was saved.'));
     document.addEventListener('visibilitychange', hidden);
@@ -56,7 +58,7 @@ export async function recordHowto({ el, play, halt, mic = false }) {
     done.catch(() => {}); // it's awaited below, after the play
     if (ended) throw said(ended);
     recorder.start(1000);
-    const finished = await play();
+    const finished = await play(way);
     if (recorder.state !== 'inactive') recorder.stop();
     await done;
     if (ended) throw said(ended);
