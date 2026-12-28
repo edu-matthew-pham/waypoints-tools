@@ -7,7 +7,7 @@ export function numberLinePage(html, content = config) {
 const object = (name, kind, x, y, w, h, text='', extra={}) => ({ name, kind, instanceVars: [], instances: [{id:name,x,y,w,h,text,visible:true,vars:{},...extra}] });
 const event = (id, cond, actions) => ({id,else:false,conds:[cond],actions,children:[]});
 export default {
-  id: 'number-line', title: 'Number Line Explorer', tier: 'advanced',
+  id: 'number-line', title: 'Number Line Explorer', tier: 'embeds',
   blurb: 'Move a point between negative integers and use Embed messages to update the app.', tags: ['Embed','Maths','Component adapter'],
   pageUrl:'templates/number-line.html',
   prepare(project,html){project.pages[0].data=numberLinePage(html);},

@@ -1,7 +1,7 @@
 export default {
   id: 'ai-shapes',
   title: 'AI Shape Classifier (Pattern Trainer)',
-  tier: 'advanced',
+  tier: 'science',
   blurb: 'Draw a Circle, Square or Triangle to classify it with a pre-trained AI model — or swap in your own Pattern Trainer model in 3 clicks.',
   tags: ['Pattern Trainer AI', 'Charts', 'Drawing', 'Tabs'],
   modelUrl: 'templates/shapes-model.json',

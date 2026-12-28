@@ -20,7 +20,7 @@ const event = (id, cond, actions) => ({ id, else: false, conds: [cond], actions,
 export default {
   id: 'reading-analysis',
   title: 'Reading Evidence (HAX)',
-  tier: 'advanced',
+  tier: 'embeds',
   blurb: 'Select evidence in a fictional passage. A reusable HAX component sends answer results into App Builder events.',
   tags: ['Embed', 'Reading', 'Component adapter'],
   pageUrl: 'templates/reading-analysis.html',

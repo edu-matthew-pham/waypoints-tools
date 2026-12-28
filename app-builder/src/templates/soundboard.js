@@ -1,7 +1,7 @@
 export default {
   id: 'soundboard',
   title: 'Soundboard & Sampler Deck',
-  tier: 'advanced',
+  tier: 'music',
   blurb: '8-pad Grid soundboard triggered by click, keys 1–8, or USB MIDI pads — plus a Recorder to sample your own clips onto any pad.',
   tags: ['Grid', 'Recorder', 'Sound', 'Music', 'Dark'],
   text: `# App Soundboard & Sampler

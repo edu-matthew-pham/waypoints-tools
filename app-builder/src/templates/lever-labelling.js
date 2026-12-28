@@ -8,7 +8,7 @@ export function imageLabellingPage(html, content=config) {
 const object=(name,kind,x,y,w,h,text='',extra={})=>({name,kind,instanceVars:[],instances:[{id:name,x,y,w,h,text,visible:true,vars:{},...extra}]});
 const event=(id,cond,actions)=>({id,else:false,conds:[cond],actions,children:[]});
 export default {
-  id:'lever-labelling',title:'Lever Labelling (HAX)',tier:'advanced',blurb:'Label a lever diagram and use result and retry messages in events.',tags:['Embed','Engineering','Component adapter'],
+  id:'lever-labelling',title:'Lever Labelling (HAX)',tier:'embeds',blurb:'Label a lever diagram and use result and retry messages in events.',tags:['Embed','Engineering','Component adapter'],
   pageUrl:'templates/image-dropzone.html',prepare(project,html){project.pages[0].data=imageLabellingPage(html);},
   make(){return {version:2,name:'Lever Labelling',device:'wide',features:{level:4},variables:[],pages:[{name:'lever',data:''}],screens:[{id:'main',name:'Label',objects:[
     object('Title','text',24,12,1140,34,'Label the parts of a lever'),

@@ -148,7 +148,7 @@ test('the Pendulum lab sample: the sim reports its period, Moon changes gravity,
   const p = await page(); await openApp(p);
   await showTop(p, 'templates');
   await p.click("[data-ab='templates']");
-  await p.click("[data-ab='tpl-tier:advanced']");
+  await p.click("[data-ab='tpl-tier:embeds']");
   await p.click("[data-ab='template:pendulum']");
   await p.waitForFunction(() => window.__app.S.project.name === 'Pendulum lab');
   await runTab(p);

@@ -6,7 +6,7 @@ const object=(name,kind,x,y,w,h,text='',extra={})=>({name,kind,instanceVars:[],i
 const event=(id,cond,actions)=>({id,else:false,conds:[cond],actions,children:[]});
 function activityTemplate({id,title,heading,blurb,tags,pageUrl,marker,config,instruction,note}){
   return {
-    id,title,tier:'advanced',blurb,tags:['Embed',...tags,'Component adapter'],pageUrl,
+    id,title,tier:'embeds',blurb,tags:['Embed',...tags,'Component adapter'],pageUrl,
     prepare(project,html){
       if(!html.includes(marker))throw new Error('Missing identification configuration');
       project.pages[0].data=bytesToDataUrl(new TextEncoder().encode(html.replace(marker,()=>JSON.stringify(config).replace(/</g,'\\u003c'))),'text/html;charset=utf-8');

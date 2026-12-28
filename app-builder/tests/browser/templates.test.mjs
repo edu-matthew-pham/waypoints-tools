@@ -27,11 +27,11 @@ async function routeTrainer(p) {
   });
 }
 
-test('Templates modal renders all 5 tiers and loads templates cleanly', async () => {
+test('Templates modal renders every group and loads templates cleanly', async () => {
   const p = await page(); await openApp(p);
   await showTop(p, 'templates');
   await p.click("[data-ab='templates']");
-  for (const tier of ['common', 'data', 'games', 'advanced', 'lessons']) {
+  for (const tier of ['common', 'data', 'games', 'music', 'science', 'embeds', 'lessons']) {
     await p.click(`[data-ab='tpl-tier:${tier}']`);
     assert.ok(await p.locator('.tl-item').count() >= 1);
   }
@@ -61,7 +61,7 @@ test('Memory Match and Jam Pad run in browser without errors', async () => {
 
   await showTop(p, 'templates');
   await p.click("[data-ab='templates']");
-  await p.click("[data-ab='tpl-tier:advanced']");
+  await p.click("[data-ab='tpl-tier:music']");
   await p.click("[data-ab='template:jam-pad']");
   await p.waitForFunction(() => window.__app.S.project.name === 'Jam Pad');
   await runTab(p);
@@ -107,7 +107,7 @@ test('Wave 2 showcase: Kanban board, Data Logger line chart, and Branching Story
 
   await showTop(p, 'templates');
   await p.click("[data-ab='templates']");
-  await p.click("[data-ab='tpl-tier:data']");
+  await p.click("[data-ab='tpl-tier:science']");
   await p.click("[data-ab='template:data-logger']");
   await p.waitForFunction(() => window.__app.S.project.name === 'Experiment Data Logger');
   await runTab(p);
@@ -131,7 +131,7 @@ test('Wave 3 showcase: 2D Grid Studio, Custom Widget + Headless Embed postMessag
 
   await showTop(p, 'templates');
   await p.click("[data-ab='templates']");
-  await p.click("[data-ab='tpl-tier:advanced']");
+  await p.click("[data-ab='tpl-tier:embeds']");
   await p.click("[data-ab='template:custom-embed']");
   await p.waitForFunction(() => window.__app.S.project.name === 'Custom Widget & Headless Embed');
   await runTab(p);
@@ -161,5 +161,20 @@ test('Refined Tabs & Container templates switch panels cleanly and preserve stat
   await p.locator(".view-run [data-ab='widget:HistoryTable']").waitFor({ state: 'visible', timeout: 5000 });
   await p.click(".view-run [data-ab='widget:ViewTabs'] .tab-btn[data-tab='Faults & Export']");
   await p.locator(".view-run [data-ab='widget:ExcelButton']").waitFor({ state: 'visible', timeout: 5000 });
+  assert.deepEqual(p.errors, []);
+});
+
+test('Make a Tune: keys played on the Piano join the tune, and Play tune marks each one', async () => {
+  const p = await page(); await openApp(p, '?template=make-a-tune');
+  await p.waitForFunction(() => window.__app.S.project.name === 'Make a Tune');
+  await runTab(p);
+  const w = (name) => p.locator(`.view-run [data-ab='widget:${name}']`), tune = async () => (await w('TuneText').innerText()).split(/\s+/).join(' ');
+  assert.equal(await tune(), 'E D C D E E E');
+  await w('ClearButton').click();
+  for (const note of [60, 64]) { const key = w('Piano').locator(`[data-note="${note}"]`), b = await key.boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height * 0.85); await p.mouse.down(); await p.mouse.up(); }
+  assert.equal(await tune(), 'C E');
+  await w('PlayButton').click();
+  await w('Piano').locator('[data-note="64"].hi').waitFor({ timeout: 4000 });
+  assert.equal(await tune(), 'C E', 'playing it back adds nothing');
   assert.deepEqual(p.errors, []);
 });

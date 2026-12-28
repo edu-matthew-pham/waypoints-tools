@@ -7,7 +7,7 @@ export function probabilityTrialsPage(html,content=config){
 const object=(name,kind,x,y,w,h,text='',extra={})=>({name,kind,instanceVars:[],instances:[{id:name,x,y,w,h,text,visible:true,vars:{},...extra}]});
 const event=(id,cond,actions)=>({id,else:false,conds:[cond],actions,children:[]});
 export default {
-  id:'probability-trials',title:'Probability Trials',tier:'advanced',blurb:'Compare theoretical probability with experimental frequency. Run trials and reset from app events.',tags:['Embed','Maths','Component adapter'],
+  id:'probability-trials',title:'Probability Trials',tier:'embeds',blurb:'Compare theoretical probability with experimental frequency. Run trials and reset from app events.',tags:['Embed','Maths','Component adapter'],
   pageUrl:'templates/probability-trials.html',prepare(project,html){project.pages[0].data=probabilityTrialsPage(html);},
   make(){return {version:2,name:'Probability Trials',device:'wide',features:{level:4},variables:[],pages:[{name:'trials',data:''}],screens:[{id:'main',name:'Experiment',objects:[
     object('Title','text',24,12,1140,34,'Explore probability'),

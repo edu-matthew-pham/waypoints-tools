@@ -309,6 +309,28 @@ test('jam-pad: the keys show the notes of the scale chosen', () => {
   assert.deepEqual(rt.errors, []);
 });
 
+test('make-a-tune: plays its tune once, a beat at a time, on the instrument chosen, and can be undone or started again', () => {
+  const played = [], rt = new Runtime(buildTemplate('make-a-tune'), { hooks: { synth: (cmd, data) => played.push([cmd, data]) } }); rt.start();
+  const one = (name) => rt.instancesOf(name)[0], press = (name) => { rt.click(one(name).id); rt.tick(); }, shown = () => one('TuneText').props.text;
+  const key = (note) => { rt.userChange(one('Piano').id, { down: note }); rt.userChange(one('Piano').id, { up: note }); };
+  assert.equal(shown(), 'E  D  C  D  E  E  E');
+  press('UndoButton'); assert.equal(shown(), 'E  D  C  D  E  E');
+  press('ClearButton'); assert.match(shown(), /No notes yet/); press('UndoButton');
+  key(60); key(66); assert.deepEqual([shown(), rt.globals.get('tune')], ['C  F#', [60, 66]]);
+  rt.userChange(one('SoundPicker').id, 'Violin'); played.length = 0; press('PlayButton');
+  for (let i = 0; i < 30; i++) rt.advance(100);
+  assert.deepEqual(played.filter(([, d]) => d?.dur > 0).map(([, d]) => d.note), [60, 66]);
+  assert.deepEqual([rt.globals.get('playing'), one('Piano').props.marked], [0, []]);
+  press('PlayButton'); press('ClearButton'); assert.equal(rt.globals.get('playing'), 0);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('the Templates window: each group has something in it, and every embed is with the embeds', () => {
+  for (const t of TEMPLATE_TIERS) assert.ok(TEMPLATES.some((x) => x.tier === t.id), t.id);
+  const embeds = TEMPLATES.filter((t) => !['lessons'].includes(t.tier) && buildTemplate(t.id).pages?.length).map((t) => t.id);
+  assert.deepEqual(TEMPLATES.filter((t) => t.tier === 'embeds').map((t) => t.id), embeds);
+});
+
 test('jam-pad runtime: toggles Grid steps, plays notes and learns song', () => {
   const synthCalls = [];
   const rt = new Runtime(buildTemplate('jam-pad'), { hooks: { synth: (cmd, data) => synthCalls.push([cmd, data]) } });

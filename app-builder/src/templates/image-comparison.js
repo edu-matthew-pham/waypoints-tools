@@ -9,7 +9,7 @@ const object=(name,kind,x,y,w,h,text='',extra={})=>({name,kind,instanceVars:[],i
 const event=(id,cond,actions)=>({id,else:false,conds:[cond],actions,children:[]});
 const set=value=>({type:'sendToEmbed',target:'Compare',message:'set_position',value:String(value)});
 export default {
-  id:'image-comparison',title:'Image Comparison (HAX)',tier:'advanced',blurb:'Compare before-and-after images, display a numeric position and control the slider with app events.',tags:['Embed','Geography','Component adapter'],
+  id:'image-comparison',title:'Image Comparison (HAX)',tier:'embeds',blurb:'Compare before-and-after images, display a numeric position and control the slider with app events.',tags:['Embed','Geography','Component adapter'],
   pageUrl:'templates/compare-image.html',prepare(project,html){project.pages[0].data=comparisonPage(html);},
   make(){return {version:2,name:'Image Comparison',device:'wide',features:{level:4},variables:[],pages:[{name:'comparison',data:''}],screens:[{id:'main',name:'Compare',objects:[
     object('Title','text',24,12,1140,34,'Before and after a storm'),

@@ -1,7 +1,7 @@
 export default {
   id: 'instrument-lab',
   title: 'Instrument Sound Lab',
-  tier: 'advanced',
+  tier: 'music',
   blurb: 'Compare the same note on different instrument presets and change a drum kit. A small alternative to the full Jam Pad.',
   tags: ['Music', 'Synth', 'Audio'],
   text: `# App Instrument Sound Lab
