@@ -606,6 +606,7 @@ table.live td.chg { animation: nowbump .8s ease-out; background: var(--accent-so
 .props fieldset.cols legend { font-size: 13px; margin-bottom: 4px; padding: 0; }
 .fields { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .field-box { display: inline-flex; align-items: center; gap: 2px; }
+.field-box.said { flex-wrap: wrap; }
 .field-name { font-style: italic; }
 /* the Table object on the app */
 .tbl { overflow: hidden; border: 1px solid #dfe3ec; border-radius: 10px; background: #fff; height: 100%; }

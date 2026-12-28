@@ -13,13 +13,13 @@
 
 import { givesValue } from './functions.js';
 import { SIZES, fitOf } from '../../../shared/app-size.js';
-import { OBJECT_KINDS } from './catalog.js';
+import { OBJECT_KINDS, joinActions } from './catalog.js';
 import { BEHAVIOUR_VALUES, behaviourOf, behaviourNames, cleanBehaviours, startValues, BEHAVIOURS } from './behaviours.js';
 import { readableProps, storedProp, isContainerKind, tabNames } from './components.js';
 import { countFromZero, POSITIONS_FROM } from './count-from-0.js';
 import { imageNames, soundNames } from './assets.js';
 import { messageNames } from './embed-bridge.js';
-import { hasExtension } from './extensions.js';
+import { hasExtension, enabledExtensions } from './extensions.js';
 import { isOnline, isSheet } from './online-source.js';
 import { cleanSupabase } from './supabase.js';
 import { uid, newEvent } from '../../../event-core/events.js';
@@ -431,7 +431,7 @@ export function exprScopeFor(project, screen, fn) {
       ...(screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...readableProps(o.kind), ...(OBJECT_KINDS[o.kind]?.exposes || []), ...behaviourNames(o), ...o.instanceVars.map((v) => v.name),
         ...(o.kind === 'embed' ? messageNames(o.instances[0]?.sends) : [])])]),
       ...groupEntries,
-      ...(hasExtension(project, 'midi') ? [['MIDI', new Set(['note', 'velocity', 'channel', 'cc', 'value', 'device', 'input'])]] : []),
+      ...(hasExtension(project, 'music') ? [['MIDI', new Set(['note', 'velocity', 'channel', 'cc', 'value', 'device', 'input'])]] : []),
       ...(hasExtension(project, 'model') ? [['Model', new Set(['label', 'confidence', 'scores', 'classes', 'probs'])]] : []),
     ]),
   };
@@ -462,6 +462,8 @@ export function checkProject(p) {
   p.functions ||= []; // core/functions.js
   for (const f of p.functions) { f.id ||= uid('f'); f.params ||= []; f.events ||= []; if (!f.events.length) f.events.push(newEvent()); }
   if (Array.isArray(p.groups)) p.groups = p.groups.filter((g) => g && g.name).map((g) => ({ name: String(g.name), members: Array.isArray(g.members) ? g.members.map(String) : [] }));
+  if (p.extensions !== undefined) { p.extensions = enabledExtensions(p); if (!p.extensions.length) delete p.extensions; } // the ids they have now
+  joinActions(p); // actions that have joined another one
   p.assets ||= [];
   p.sounds ||= [];
   p.device ||= 'phone'; // projects from before the Web page option were phone-sized

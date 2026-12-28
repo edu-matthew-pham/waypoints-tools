@@ -5,9 +5,9 @@ import { COMPONENTS, readableProps } from './components.js';
 import { BEHAVIOUR_LIST, behaviourText, newBehaviour } from './behaviours.js';
 import { CONDITIONS, ACTIONS, KEYS } from './catalog.js';
 import { BUILTIN_IMAGES, BUILTIN_SOUNDS } from './assets.js';
-import { INSTRUMENT_PRESETS, INSTRUMENT_PROGRAMS } from './instruments.js';
+import { INSTRUMENT_NAMES } from './instruments.js';
 import { FUNCTION_HELP, FUNCTION_NAMES } from '../../../event-core/expr.js';
-import { EXTENSIONS, EXTENSION_KINDS, EXTENSION_CONDS, EXTENSION_ACTS } from './extensions.js';
+import { EXTENSIONS, EXTENSION_KINDS, EXTENSION_CONDS, EXTENSION_ACTS, extensionIds } from './extensions.js';
 import { EVENT_TEXT_NUMBER, EVENT_TEXT_VERSION, eventText } from './event-text.js';
 import { DEVICES, THEMES, FIELD_TYPES } from './project.js';
 import { ONCE } from '../../../event-core/event-text.js';
@@ -28,6 +28,7 @@ function sampleTemplate(entry) {
     .replace(/^\{visible\} \{target\}$/, 'Show {target} (or `Hide {target}`)')
     .replace(/^(Sort .*)\{dir\}$/, '$1 (add `: order = "down"` for Z to A, biggest first)')
     .replace(/^(\{target\}\.(?:[A-Z]\w+\.)?enabled = )\{enabled\}$/, '$1false (`true` turns it back on)')
+    .replace(/: \{options\}$/, () => { const [n, ...more] = entry.params.find((p) => p.names).names; const say = (x) => `${x} = ${{ instrument: '"Piano"', kit: '"Acoustic"' }[x] ?? 100}`; return ` (you can add \`: ${[n, ...more].map(say).join(', ')}\`)`; })
     .replace(/\{op\}/g, '==')
     .replace(/\{state\}/g, 'true')
     .replace(/\{prop\}/g, 'width')
@@ -55,12 +56,12 @@ function valueLines(extensions) {
     `- Built-in pictures: ${Object.keys(BUILTIN_IMAGES).map((n) => 'Pictures.' + n).join(', ')}.`,
     `- Built-in sounds: ${Object.entries(BUILTIN_SOUNDS).map(([n, b]) => `Sounds.${n} (${b.title})`).join(', ')}.`,
     `- Keys, for \`Key … pressed\`: ${KEYS.map(([k]) => k).filter((k) => k.length > 1).map((k) => (k === 'any' ? 'Any' : k)).join(', ')}, A to Z and 0 to 9.`,
-    ...(extensions.includes('instruments') ? [`- Instruments: ${[...Object.keys(INSTRUMENT_PRESETS), ...Object.keys(INSTRUMENT_PROGRAMS)].map((n) => `"${n}"`).join(', ')}, or a General MIDI number from 0 to 127.`] : []),
+    ...(extensions.includes('music') ? [`- Instruments: ${INSTRUMENT_NAMES.map((n) => `"${n}"`).join(', ')}, or a General MIDI number from 0 to 127.`] : []),
   ];
 }
 
 function allowedSet(extensions) {
-  const on = (extensions || []).filter((id) => id in EXTENSIONS).map((id) => EXTENSIONS[id]);
+  const on = extensionIds(extensions).map((id) => EXTENSIONS[id]);
   return {
     kinds: new Set(on.flatMap((e) => e.kinds)),
     cond: new Set(on.flatMap((e) => e.cond)),
@@ -126,7 +127,7 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     '- If people choose something in a list or cards before pressing a button, write its `.item clicked` event: remember its place in a variable there, and use that in the button\'s event. Every button must do what it says.',
     '- When an object shows a table, `TaskCards.clickedItem` is the whole row: use one column, `TaskCards.clickedItem.title`. When it shows a list, `clickedItem` is the item itself. To change, remove or remember the clicked row, use its place in the table: `indexOf(tasks, TaskCards.clickedItem)`. `TaskCards.clickedIndex` counts only the rows showing, so it is wrong once the list is filtered (plain `index` is only for loops).',
     '- A choice inside an Else goes one step deeper, with one more #: `### Else`, then `#### Score > 10` and `#### Else` under it. A heading at the same level as the Else is not inside it, and runs every time. Never leave an Else empty.',
-    ...(allow.ids.includes('synth') ? ['- Synth `Play note` takes a **MIDI note number** (e.g. `60` = Middle C, `72` = C5), NOT a note name string like `"C5"`.'] : []),
+    ...(allow.ids.includes('music') ? ['- `Play note` takes a **MIDI note number** (e.g. `60` = Middle C, `72` = C5), NOT a note name string like `"C5"`.'] : []),
     ...(allowEmbed ? ['- Embed bridge: in App Builder events, read the latest received value as `EmbedName.<messageName>` (e.g. `Sim.period`, never `Sim.value`). Inside the Embed HTML, send values with `parent.postMessage({ name: "period", value: 2.01 }, "*")` and listen with `window.addEventListener("message", e => { if (e.data?.name === "gravity") ... })`.'] : []),
     '- Expressions use `{...}` inside quoted strings (e.g. `"Total: {count(tasks)}"`) and 0-based indexing (`tasks[0].title`). Compare with `==`, `!=`, `<`, `<=`, `>`, `>=`.',
     '- After a `Prompt` dialog is confirmed, `Dialog.value` holds what was typed.',
@@ -179,7 +180,7 @@ export function buildCreatePrompt({
   const dev = DEVICES[device] || DEVICES.web;
   const th = THEMES[theme] ? theme : 'light';
   const editing = !!currentProject, online = editing && !!EXTENSIONS.online.uses(currentProject);
-  const extIds = (extensions || []).filter((id) => id in EXTENSIONS && EXTENSIONS[id].ai !== false);
+  const extIds = extensionIds(extensions).filter((id) => EXTENSIONS[id].ai !== false);
   if (online && currentProject.variables.some(isSheet)) extIds.push('online');
   if (online && currentProject.variables.some(isOwn)) extIds.push('supabase');
   const cleanGoal = String(goal || '').trim();

@@ -557,6 +557,7 @@ export class EventSheet extends HTMLElement {
   // "Add a row": one value box per field of the chosen table, labelled with the field's name.
   // The values live in item[prm.name] = { field: expression }.
   _fieldsControl(prm, item, entry, interactive, ctx) {
+    if (prm.names) return this._optionsControl(prm, item, interactive, ctx);
     const t = entry.params.find((p) => p.type === 'table');
     const fields = this._scope.tableFields?.[item[t?.name]] || [];
     const vals = (item[prm.name] && typeof item[prm.name] === 'object') ? item[prm.name] : (item[prm.name] = {});
@@ -582,12 +583,29 @@ export class EventSheet extends HTMLElement {
       i < params.length - 1 ? h('span', { class: 'lbl' }, ', ') : null)));
   }
 
+  // Settings a line can leave out: a box for each, or only the ones that are set when it's just being read
+  _optionsControl(prm, item, interactive, ctx) {
+    const vals = (item[prm.name] && typeof item[prm.name] === 'object') ? item[prm.name] : (item[prm.name] = {});
+    const shown = interactive ? prm.names : prm.names.filter((n) => String(vals[n] ?? '').trim() !== '');
+    return h('span', { class: 'fields args' }, shown.length && !interactive ? h('span', { class: 'lbl' }, 'with ') : null, shown.map((n, i) => h('span', { class: interactive ? 'field-box' : 'field-box said' },
+      h('span', { class: 'lbl field-name' }, n + (interactive ? ' ' : ' = ')),
+      this._exprControl({ ...prm, name: n, type: 'expr' }, vals, interactive, { ...ctx, dataAb: 'value:' + n, choices: prm.pick[n]?.(), optional: true }),
+      !interactive && i < shown.length - 1 ? h('span', { class: 'lbl' }, ', ') : null)));
+  }
+
   _exprControl(prm, item, interactive, ctx) {
     const val = String(item[prm.name] ?? '');
     if (!interactive) return h('span', { class: 'val expr' }, val || '…');
-    const input = h('input', { 'data-ab': ctx.dataAb || 'param:' + prm.name, class: 'ctl expr', type: 'text', value: val, placeholder: 'value', spellcheck: 'false', autocomplete: 'off', size: Math.max(5, val.length + 1) });
+    const input = h('input', { 'data-ab': ctx.dataAb || 'param:' + prm.name, class: 'ctl expr', type: 'text', value: val, placeholder: ctx.optional ? 'optional' : 'value', spellcheck: 'false', autocomplete: 'off', size: Math.max(5, val.length + 1) });
+    const problem = () => (ctx.optional && !input.value.trim() ? '' : check(input.value, this._exprScope));
+    input._problem = problem;
+    if (ctx.choices) { // names to choose from, as well as typing any value
+      const id = `pick-${prm.name}`;
+      if (!document.getElementById(id)) document.body.append(h('datalist', { id }, ctx.choices.map((n) => h('option', { value: `"${n}"` }))));
+      input.setAttribute('list', id);
+    }
     const validate = () => {
-      const msg = check(input.value, this._exprScope);
+      const msg = problem();
       input.classList.toggle('bad', !!msg);
       input.title = msg || '';
     };

@@ -14,6 +14,17 @@ export const INSTRUMENT_PROGRAMS = {
   Harp: 46, Strings: 48, Flute: 73, 'Synth lead': 80, 'Synth pad': 88,
 };
 
+export const INSTRUMENT_NAMES = [...Object.keys(INSTRUMENT_PRESETS), ...Object.keys(INSTRUMENT_PROGRAMS)];
+// The drums with a name, by their General MIDI number
+export const DRUM_NOTES = { kick: 36, snare: 38, clap: 39, hat: 42, 'open hat': 46 };
+
+// Could this app play a recorded instrument or drum? Those need their credit shown
+export function usesInstruments(project) {
+  const has = (events) => (events || []).some((ev) => (ev.actions || []).some((a) => (a.type === 'playNote' && filled(a.options?.instrument)) || (a.type === 'playDrum' && filled(a.options?.kit))) || has(ev.children));
+  return [...(project.screens || []), project.allScreens, ...(project.functions || [])].some((s) => has(s?.events));
+}
+const filled = (v) => String(v ?? '').trim() !== '';
+
 export function instrumentVoice(instrument) {
   if (typeof instrument === 'string' && Object.hasOwn(INSTRUMENT_PRESETS, instrument)) return { preset: instrument };
   const program = typeof instrument === 'string' ? INSTRUMENT_PROGRAMS[instrument] : instrument;

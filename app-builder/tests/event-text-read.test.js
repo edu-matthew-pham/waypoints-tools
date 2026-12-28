@@ -39,7 +39,7 @@ export function everyBlockApp() {
       if (p.type === 'list') lists.add(v);
       if (p.type === 'table' && !tables.has(v)) tables.set(v, new Set());
       if (p.type === 'field') tables.get(it.table).add(v);
-      if (p.type === 'fields') Object.keys(v || {}).forEach((f) => tables.get(it.table).add(f));
+      if (p.type === 'fields' && !p.names) Object.keys(v || {}).forEach((f) => tables.get(it.table).add(f));
       if (p.type === 'instVar') obj(it.target).vars.add(v);
       if (p.type === 'message') obj(it.target)[p.list].add(v);
       if (p.type === 'function') fns.set(v, Object.keys(it.args || {}));

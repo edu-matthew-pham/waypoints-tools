@@ -8,7 +8,7 @@ import { labelParts } from './sheet-text.js';
 // popping up. Setting a value (Set text, Set variable) gives the same result each tick, so it is left alone.
 export const ADDS_UP = new Set([
   'addTo', 'subtractFrom', 'addToInst', 'listAdd', 'listRemoveAt', 'tableAdd', 'tableAddTo', 'tableRemove',
-  'playSound', 'playNote', 'playInstrument', 'playMidiDrum', 'playDrum', 'createCopy', 'createCopyWithContents',
+  'playSound', 'playNote', 'playDrum', 'createCopy', 'createCopyWithContents',
   'showToast', 'askConfirm', 'askInput', 'openLink', 'takePhoto',
 ]);
 

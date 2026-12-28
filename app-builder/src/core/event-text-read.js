@@ -22,7 +22,7 @@
 // Old forms (the 2.0.0 English lines, each block's `was` lines, = to compare, ≥, item(), ClickedItem, LoopItem) are read, with a note.
 // The parts that know which names fit where (nameKinds, matchLine) are exported, so the editable Text view can use
 // them for autocomplete later. No DOM in here.
-import { CONDITIONS, ACTIONS, KEYS, objectFits } from './catalog.js';
+import { CONDITIONS, ACTIONS, JOINED, KEYS, objectFits, itemNow, entryFor } from './catalog.js';
 import { COMPONENTS, isContainerKind, tabNames } from './components.js';
 import { BEHAVIOURS, readBehaviour } from './behaviours.js';
 import { canBeNot } from '../../../event-core/events.js';
@@ -30,7 +30,7 @@ import { check } from '../../../event-core/expr.js';
 import { meant } from '../../../event-core/names.js';
 import { scopeFor, exprScopeFor, sizeOf, DEVICES, THEMES, uid, newEvent, checkProject, objectMatchesKinds, fieldValue } from './project.js';
 import { fitOf } from '../../../shared/app-size.js';
-import { EXTENSIONS } from './extensions.js';
+import { EXTENSIONS, extensionId } from './extensions.js';
 import { allObjectsScreen } from './shared.js';
 import { EVENT_TEXT_NUMBER, lineText } from './event-text.js';
 import { giveHeights } from './layout.js';
@@ -154,7 +154,7 @@ function templatesOf(kind) {
     const bare = t.replace(/:\s*\{(\w+)\}$/, (m, name) => (entry.params.find((p) => p.name === name)?.type === 'fields' ? '' : m));
     if (bare !== t) out.push({ type, entry, parts: compile(bare), size, order: order++, old: false });
   }
-  for (const [type, entry] of Object.entries(book)) for (const t of entry.was || []) { // the lines before version 3: only the words differ
+  for (const [type, entry] of Object.entries(kind === 'act' ? { ...book, ...JOINED } : book)) for (const t of entry.was || []) { // the lines before version 3: only the words differ
     const parts = compile(t);
     out.push({ type, entry, parts, size: parts.reduce((n, p) => n + (p.size || 0), 0), order: order++, old: true, was: true });
   }
@@ -257,15 +257,15 @@ function readPiece(prm, piece, item, names, { old } = {}) {
     case 'fields': case 'args': {
       const out = {};
       let body = piece.trim();
-      if (old && prm.type === 'args') body = body.replace(/^with\s+/i, '');
+      if (old && (prm.type === 'args' || prm.names)) body = body.replace(/^with\s+/i, '');
       if (body === '') return { value: out };
-      const allowed = prm.type === 'fields' ? scope.tableFields[item.table] || []
-        : scope.functions.find((f) => f.name === item.fn)?.params || [];
+      const allowed = prm.names || (prm.type === 'fields' ? scope.tableFields[item.table] || []
+        : scope.functions.find((f) => f.name === item.fn)?.params || []);
       for (const pair of splitTop(body, ',')) {
         const m = pair.match(/^\s*([A-Za-z_]\w*)\s*=(?!=)\s*(.*?)\s*$/);
         if (!m || m[2] === '') return { error: `Write each value as name = value, like ${allowed[0] ?? 'name'} = 1` };
         if (!allowed.includes(m[1])) {
-          return { error: prm.type === 'fields' ? `The table ${item.table} has no field called "${m[1]}".${meant(m[1], allowed)}`
+          return { error: prm.names ? `There's no setting called "${m[1]}" here. ${prm.names.length > 1 ? 'The settings are' : 'The one setting is'} ${prm.names.join(' and ')}.` : prm.type === 'fields' ? `The table ${item.table} has no field called "${m[1]}".${meant(m[1], allowed)}`
             : `${item.fn} has no parameter called "${m[1]}".${meant(m[1], allowed)}`, name: true };
         }
         out[m[1]] = m[2];
@@ -345,7 +345,8 @@ function matchPlain(kind, line, names) {
   // One name for two things ("Clear journal": a list, and a drawing): say so, never pick one quietly
   const other = tried.find((x) => !x.problem && x.t.old === best.t.old && clashes(x, best));
   if (other) return { error: `This could mean ${thingIn(best)} or ${thingIn(other)} called ${best.item[firstName(best)?.name]}. Give one of them another name.` };
-  return { item: inOrder(best.t.entry, best.item), old: best.t.old, oldOp: best.oldOp, entry: best.t.entry };
+  const item = itemNow(inOrder(best.t.entry, best.item));
+  return { item, old: best.t.old, oldOp: best.oldOp, entry: entryFor(kind, item.type) };
 }
 
 // ---- slips worth a better answer ----
@@ -438,8 +439,8 @@ function readAppLine(project, l, res) {
     return;
   }
   if ((m = t.match(/^extension\s+([A-Za-z_][\w-]*)$/i))) {
-    const id = m[1].toLowerCase();
-    if (!(id in EXTENSIONS)) return err(`Unknown extension "${m[1]}". Available: ${Object.keys(EXTENSIONS).join(', ')}`);
+    const id = extensionId(m[1].toLowerCase());
+    if (!id) return err(`Unknown extension "${m[1]}". Available: ${Object.keys(EXTENSIONS).join(', ')}`);
     (project.extensions ||= []);
     if (!project.extensions.includes(id)) project.extensions.push(id);
     return;
