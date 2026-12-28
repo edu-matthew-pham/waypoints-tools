@@ -964,7 +964,7 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
-**2.49.0 (28 Dec 2026):** **How-to**, step 1: show people how to use your app, from a script in plain text. See *How-to: show people how to use an app* below, and `plans/how-to-videos.md`. Recording it as a video, and an AI voice, come next. Also mended: a test that chooses or ticks something that isn't in the list now fails, instead of passing.
+**2.49.0 (28 Dec 2026):** **How-to**, step 1: show people how to use your app, from a script in plain text. See *How-to: show people how to use an app* below, and `plans/how-to-videos.md`. Recording it as a video, and an AI voice, come next.
 
 **2.46.0 (28 Dec 2026):** an extension, **AI chat**, for handing work to the person's own AI chat. `Copy prompt for marks: ask = "…", using = "questions, pages"` copies the maker's words, those tables' rows and how to answer. `Paste answer to marks: match = "code"` checks what comes back, shows it, and fills in the rows, or says what to tell the AI; `## marks pasted` runs after. The app connects to nothing (`src/core/ai-chat.js`). Export & Backup gains `Import pictures to pages: code = "S{index + 1}"` (choose any number, a row each, at most 1800 pixels) and `Export pictures from pages: as = "PDF"` (or a zip). PDFs can't be brought in: save the pages as pictures first. A template, **Mark a Class Set**, has five made-up pages. In an exported app, these pictures are kept as files in the browser, so a JSON backup doesn't have them. An exported app is about 20 KB bigger.
 
