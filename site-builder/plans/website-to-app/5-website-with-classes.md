@@ -41,8 +41,8 @@
       - **Family clay:** one adult and one child, $60 for two
     - Heading 2: How to book
     - List, numbers
-      - Choose a class that has places left.
-      - Fill in the form below.
+      - Tap a class that has places left.
+      - Fill in the rest of the form below.
       - We’ll email you within two days to say if you’re in.
   - Column
     - App class-finder: Find a class with places left
@@ -51,7 +51,11 @@
   - Short text: Your name
   - Email: Your email
   - Short text: Which class, and what day?
-  - Short text: How many people?
+    @filled in by: class-finder.classChosen
+  - Number: How many people?
+  - Choices: Have you been before?
+    - No, it’s my first time
+    - Yes
   - Long text: Anything else?
 
 # Page Contact

@@ -80,12 +80,14 @@ ${appPart}
 `;
 }
 
+const formFields = (project) => project.pages.flatMap((p) => [...walk(p)]).flatMap(({ node: n }) => (n.type === 'form' ? n.props.fields : []));
 // Removes all App parts from a site project (used for "Make the site without the app").
 export function stripAppNodes(project) {
   const out = structuredClone(project);
   const prune = (list) => (list || []).filter((n) => n.type !== 'app').map((n) => (n.children ? { ...n, children: prune(n.children) } : n));
   for (const p of out.pages || []) p.children = prune(p.children);
   if (out.footer?.children) out.footer.children = prune(out.footer.children);
+  for (const f of formFields(out)) delete f.from; // nothing left to fill it in
   out.apps = [];
   return out;
 }
@@ -153,7 +155,8 @@ export function attachAppToSite(siteProject, appRefs = [], appProject, eventText
     }
   }
   const wanted = seen[0] && seen[0] !== actualSlug && new RegExp(`(^\\s*##\\s*|\\bto\\s+)${seen[0]}(?=[\\s:[])`, 'i');
-  const rows = eventText.map(({ page, rows: r }) => ({ page, rows: r.map((l) => (wanted ? { ...l, text: l.text.replace(wanted, `$1${actualSlug}`) } : l)) }));
+  const rows = eventText.map(({ page, rows: r, fills }) => ({ page, rows: r.map((l) => (wanted ? { ...l, text: l.text.replace(wanted, `$1${actualSlug}`) } : l)), ...(fills ? { fills: fills.map((f) => (f.app === seen[0] ? { ...f, app: actualSlug } : f)) } : {}) }));
+  for (const f of formFields(linked)) if (f.from?.app === seen[0]) f.from.app = actualSlug;
   const apps = linked.apps || [], errors = addEvents(Object.assign(linked, { apps: [...apps, { slug: actualSlug, name: appName, ...messageFacts(appProject || {}) }] }), rows, notes);
   linked.apps = apps;
   return { project: errors.length ? null : linked, slug: actualSlug, errors, notes };

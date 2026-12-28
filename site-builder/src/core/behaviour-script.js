@@ -1,11 +1,11 @@
 // The exporter uses the original readable function, not the minified bundle.
 // Node tests use the same function source; the build supplies it verbatim.
 import { bindPageEvents } from '../behaviour-dom.js';
-import { isMatch } from './behaviour-messages.js';
+import { fillRows, isMatch } from './behaviour-messages.js';
 import { resolvePageEvents } from './behaviour.js';
 export const behaviourPath = page => 'js/' + page.file.replace(/\.html$/, '') + '.js';
 export function behaviourDescription(project, page) {
-  return resolvePageEvents(project, page).filter(r => !r.errors.length).map(r => ({
+  return [...resolvePageEvents(project, page).filter(r => !r.errors.length).map(r => ({
     id: r.row.id,
     ...(r.start ? r.start.app ? {app:r.start.app,message:r.start.message,choices:r.start.choices} : {buttonClass:r.start.buttonClass,count:r.start.count} : {buttonId:r.buttonId}),
     actions: r.actions.map(a => a.type==='siteValue' ? {type:a.type,name:a.name,op:a.op,value:a.value} : a.type==='resetSite' ? {type:a.type} : a.type==='classStyle' ? {type:a.type,className:a.target.value,property:a.property,variable:a.variable,...(a.choices?{choices:a.choices}:a.value===undefined?{}:{value:a.value})}
@@ -15,7 +15,7 @@ export function behaviourDescription(project, page) {
       : a.type === 'disclosure'
       ? { type: a.type, htmlId: a.htmlId, count: 1, startOpen: a.startOpen, label: a.name || a.htmlId }
       : { type: a.type, htmlId: a.htmlId, className: a.target.kind === 'class' ? a.target.value : '', count: a.keys.length, stateClass: a.stateClass, operation: a.operation, starting: a.starting }),
-  }));
+  })), ...fillRows(project, page).map((f, i) => ({ id: 'fill-' + (i + 1), app: f.app, message: f.message, choices: f.choices, actions: [{ type: 'fill', from: f.from, appName: f.name, count: f.count }] }))];
 }
 export function behaviourScript(project, page) {
   const rows = behaviourDescription(project, page);

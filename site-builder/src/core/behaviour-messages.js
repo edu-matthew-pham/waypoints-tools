@@ -14,7 +14,21 @@ export const talkingApps = (project,page) => appNodes(page).map(node=>{
   return { node, app, name:node.props.title || app?.name || 'App', messages:app?.messages };
 }).filter(a=>a.messages);
 export const appById = (project,page,id) => talkingApps(project,page).find(a=>a.node.id===id);
-export const usesApp = (page,node) => (page.events || []).some(r=>r.conds[0].type==='appSends' && r.conds[0].target===node.id || r.actions.some(a=>a.type==='send' && a.target===node.id));
+// The boxes on this page's forms that an app here fills in (field.from). A form that's only a button has no boxes to fill
+export const filledBoxes = page => {
+  const here=new Set(appNodes(page).map(n=>n.props.app));
+  return typeof page.html === 'string' ? [] : [...walk(page)].flatMap(({node:n})=>n.type==='form'&&!n.props.google?.page ? (n.props.fields||[]).filter(f=>f.from&&here.has(f.from.app)) : []);
+};
+// Whether the page has a script of its own: its events, or an app that fills in a form
+export const hasScript = page => !!page.events?.length || filledBoxes(page).length>0;
+export const boxFrom = from => from.app+'.'+from.message;
+// One for each app and message that fills in a box: { app: its id on the page, name, message, from, count }
+export const fillRows = (project,page) => {
+  const boxes=filledBoxes(page), froms=[...new Map(boxes.map(f=>[boxFrom(f.from),f.from]))];
+  return froms.flatMap(([from,{app:slug,message}])=>talkingApps(project,page).filter(a=>a.app.slug===slug&&a.messages.sends.includes(message))
+    .map(a=>({app:appHtmlId(page,a.node),name:a.name,message,from,choices:Object.hasOwn(a.messages.choices,message)?a.messages.choices[message]:[],count:boxes.filter(f=>boxFrom(f.from)===from).length})));
+};
+export const usesApp = (page,node) => filledBoxes(page).some(f=>f.from.app===node.props.app) || (page.events || []).some(r=>r.conds[0].type==='appSends' && r.conds[0].target===node.id || r.actions.some(a=>a.type==='send' && a.target===node.id));
 export const keepsWords = (page,node) => node.type==='actionButton' && (page.events || []).some(r=>r.conds[0].type==='pressedAny' && readClasses(node.props.classes).includes(r.conds[0].target));
 export function appHtmlId(page,node) {
   const used=new Set();

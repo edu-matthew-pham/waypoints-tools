@@ -1,6 +1,7 @@
 // The Code tab: the site's files, exactly as the zip will hold them. Read-only, but for the HTML of a page typed by hand. Picking in the outline marks its lines; clicking a line
 // picks what it belongs to.
 import { behaviourPath, behaviourScript } from '../core/behaviour-script.js';
+import { hasScript } from '../core/behaviour-messages.js';
 import { oneChosenPath, oneChosenScript, usesOneChosen } from '../core/one-chosen-script.js';
 import { fullScreenPath, fullScreenScript, usesFullScreen } from '../core/full-screen-script.js';
 import { cssOffered, expandCss, openPageCss, pageCssOffered } from './css-editor.js';
@@ -55,7 +56,7 @@ function sentenceTags(text) {
 }
 export function renderCode() {
   const jsTab = tabs.querySelector('[data-file=js]');
-  jsTab.hidden = !page().events?.length; jsTab.textContent = behaviourPath(page());
+  jsTab.hidden = !hasScript(page()); jsTab.textContent = behaviourPath(page());
   const fullTab = tabs.querySelector('[data-file=full]');
   fullTab.hidden = !usesFullScreen(page(), state.project); fullTab.textContent = fullScreenPath(state.project);
   const chosenTab = tabs.querySelector('[data-file=chosen]');

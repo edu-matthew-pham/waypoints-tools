@@ -101,6 +101,9 @@ const MESSAGE_RULES = `Messages between the page and the app:
   - Match class chosen to button.text: "Mars" = class about-mars, "Venus" = class about-venus
 - Never send an app something in the event that its own message starts.
 - The app sends planetPicked only when someone picks it in the app, not when the page chose it.
+- To save people typing something they already picked in the app, let the app fill in a form's box. It needs no event on the page. The app and the form go on the same page, the app has "- sends to the page: param classChosen" and sends it when someone picks, and the line under the box names the app and the message. Send words that make sense to the person reading the answer. For a Choices box, send exactly one of its choices:
+  - Short text: Which class?
+    @filled in by: class-finder.classChosen
 
 `;
 
@@ -183,7 +186,7 @@ What goes where:
 - Use a Text section for a topic with its own heading, and a Container only to keep things together. A Container in a Card can't hold a Row.
 - A Gallery holds only Images.
 - Under List, each line is only the words of one item.
-- A form's boxes are ${listed(Object.values(FORM_BOXES))}. It only pretends to send until it's connected, so use one only if asked, and say so. If you're given a link to a Google Form, put \`@answers go to: <that link>\` on the line under the Form, two spaces in. A pre-filled link (with entry. numbers in it) keeps the boxes; any other link makes a button that opens it. Copy the link exactly, and never make one up.
+- A form's boxes are ${listed(Object.values(FORM_BOXES))}. Under a Choices box, put each thing people can pick on its own line, two more spaces in: \`- Yes\`. The form only pretends to send until it's connected, so use one only if asked, and say so. If you're given a link to a Google Form, put \`@answers go to: <that link>\` on the line under the Form, two spaces in. A pre-filled link (with entry. numbers in it) keeps the boxes; any other link makes a button that opens it. Copy the link exactly, and never make one up.
 ${includeApp ? `
 The app's place on the page, only for an app straight on the page (not inside a Row, Card or section):
 ${Object.keys(FORMS.app.extra).map((said) => `- \`- App tool-finder, ${said}: …\` ${APP_SETTINGS[said]}.`).join('\n')}
