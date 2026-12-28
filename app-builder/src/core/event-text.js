@@ -209,7 +209,8 @@ function instanceWords(o, inst, lead, screen) {
     if (w) parts.push(w);
   }
   if (parentHit) {
-    parts.push(`in: ${word(parentHit.obj.name)}`);
+    const nth = parentHit.obj.instances.indexOf(parentHit.inst); // the first is just its name
+    parts.push(`in: ${word(parentHit.obj.name)}${nth > 0 ? ` (copy ${nth + 1})` : ''}`);
     if (inst.tab) parts.push(`tab: ${q(inst.tab)}`);
     if (inst.side && hasSides(parentHit.obj)) parts.push(`side: ${inst.side}`);
     if (inst.fill) parts.push('fill: yes');

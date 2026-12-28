@@ -199,6 +199,22 @@ test('Design: choose which side a thing shows on, see either side, and what you 
   await p.context().close();
 });
 
+test('Design: Duplicate copies a card with what’s in it, and each copy turns on its own', async () => {
+  const p = await page();
+  await openApp(p);
+  await loadProject(p, small('- Card: container; x: 24; y: 24; width: 200; height: 120\n  - behaviour Flips\n- Ask: text "chat"; width: 90; height: 30; in: Card\n- Tell: text "cat"; width: 90; height: 30; in: Card; side: back'));
+  await p.click("[data-ab='tab:design']");
+  await p.click(".view-design [data-ab='widget:Card'] .cnt", { position: { x: 180, y: 100 } });
+  await p.click("[data-ab='duplicate']");
+  assert.equal(await p.locator(".view-design [data-ab='widget:Card'] [data-ab='widget:Ask']").count(), 2);
+  await p.click("[data-ab='tab:run']");
+  await p.locator(".view-run [data-ab='widget:Ask']").nth(1).click(); await p.waitForTimeout(80);
+  const shown = (n) => p.locator(`.view-run [data-ab='widget:${n}']`).evaluateAll((all) => all.map((e) => e.offsetParent !== null));
+  assert.deepEqual([await shown('Ask'), await shown('Tell')], [[true, false], [false, true]]);
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
+});
+
 test('Design: a flashcard’s back is typed on each copy, and stays with it', async () => {
   const p = await page();
   await openApp(p);

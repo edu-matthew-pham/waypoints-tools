@@ -93,7 +93,7 @@ function objectMenu(at, o, inst, returnFocus) {
     inst.parent ? { label: 'Move out to screen', fn: () => { if (reparentInstance(sc, inst.id, null)) hooks.commit(); } } : null,
     inFlow ? { label: parentLayout === 'row' ? 'Move earlier' : 'Move up', fn: () => { if (moveChildOrder(sc, inst.id, -1)) hooks.commit(); } } : null,
     inFlow ? { label: parentLayout === 'row' ? 'Move later' : 'Move down', fn: () => { if (moveChildOrder(sc, inst.id, 1)) hooks.commit(); } } : null,
-    !S.rf || S.rf.instVars || many ? { label: 'Duplicate', fn: () => { const c = duplicateInstance(o, inst, sizeOf(S.project)); S.selId = c.id; hooks.commit(); } } : null,
+    !S.rf || S.rf.instVars || many ? { label: 'Duplicate', fn: () => { const c = duplicateInstance(o, inst, sizeOf(S.project), sc); S.selId = c.id; hooks.commit(); } } : null,
     { label: many ? 'Delete this copy' : 'Delete', danger: true, fn: () => confirmDeleteObject(sc, o, inst) },
   ] });
 }

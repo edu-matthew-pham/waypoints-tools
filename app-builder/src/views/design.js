@@ -607,7 +607,7 @@ export function initDesign(root) {
         ...(ivars.length ? ivars : [h('p', { class: 'muted' }, 'No variables of its own. Add one so each copy can have its own value (like done, or hearts).')]),
         showCopies ? addVar : null] : []),
       h('div', { class: 'btn-row' },
-        showCopies || obj.instances.length > 1 ? h('button', { class: 'btn', 'data-ab': 'duplicate', onclick: () => { const c = duplicateInstance(obj, inst, sizeOf(S.project)); S.selId = c.id; hooks.commit(); } }, 'Duplicate (new copy)') : null,
+        showCopies || obj.instances.length > 1 ? h('button', { class: 'btn', 'data-ab': 'duplicate', onclick: () => { const c = duplicateInstance(obj, inst, sizeOf(S.project), screen()); S.selId = c.id; hooks.commit(); } }, 'Duplicate (new copy)') : null,
         h('button', { class: 'btn danger', 'data-ab': 'delete', onclick: () => confirmDeleteObject(screen(), obj, inst) }, 'Delete')),
     ].flat().filter(Boolean));
   }
