@@ -293,6 +293,26 @@ test('Undo halfway through a step: the ring leads the undone moves again, and th
   assert.deepEqual(p.errors, []);
 });
 
+// Undo of a sub-event just added (29 Dec 2026, found by the lesson audit in A reaction timer, Build 3): the event it was in
+// is chosen again. Before, none was, so the guide had nothing to point at and stopped.
+test('Undo of a new sub-event chooses the event it was in, and Undo of that event chooses none', async () => {
+  const p = await page();
+  await openApp(p);
+  await p.click("[data-ab='tab:events']");
+  const chosen = () => p.evaluate(() => document.querySelector('.view-events .ev.sel')?.dataset.id ?? null);
+  await p.click(".view-events [data-ab='add-event']");
+  const parent = await chosen();
+  assert.ok(parent);
+  await p.click(".view-events .ev.sel [data-ab='event-menu']");
+  await p.click("[data-ab='menu:add-a-sub-event']");
+  assert.notEqual(await chosen(), parent, 'the new sub-event is chosen');
+  await p.click("[data-ab='undo']");
+  assert.equal(await chosen(), parent);
+  await p.click("[data-ab='undo']");
+  assert.equal(await chosen(), null);
+  assert.deepEqual(p.errors, []);
+});
+
 // More slips the lesson audit found (29 Nov 2026): a typo in a field's name (ttle for title: later moves type into
 // that field's cells, and there was nothing to point at, so the ring clicked + Row again and again), and a click on
 // another tab in the middle of a rename (the box closed; the ring handed over to the checklist).
