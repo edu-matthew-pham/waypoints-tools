@@ -22,6 +22,7 @@ async function exercise(p,prefix=''){
 test('chronological explorer app responds to selection and host controls offline',async()=>{
   const p=await page();const external=[];p.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(BASE))external.push(r.url());});
   await p.context().route('https://**',r=>r.abort());await openApp(p,'?template=chronological-explorer');await p.click("[data-ab='tab:run']");
+  await p.locator(".view-run [data-ab='widget:Selection']").getByText('Record 1 of 4').waitFor();await p.frameLocator(".view-run [data-ab='widget:Timeline'] iframe").locator('wp-timeline').waitFor();await p.waitForTimeout(500);assert.equal(await p.getByText('sent event_count yet').count(),0);
   await p.context().setOffline(true);await exercise(p,'.view-run ');assert.deepEqual(external,[]);
 });
 test('chronological explorer standalone export runs offline',async()=>{

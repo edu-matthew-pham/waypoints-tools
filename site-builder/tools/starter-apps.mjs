@@ -10,5 +10,5 @@ function numbered(app) {
   return JSON.parse(JSON.stringify(app), (key, value) => (typeof value === 'string' && ids.has(value) ? ids.get(value) : value));
 }
 export const starterApps = () => `// Written by tools/build.mjs from app-builder/src/templates/. Don't edit it here: change the template, then run npm run build.
-export const STARTER_APPS = ${JSON.stringify(Object.fromEntries(APPS_IN_SITES.map((id) => [id, numbered(buildTemplate(id))])), null, 1)};
+export const STARTER_APPS = ${JSON.stringify(Object.fromEntries(APPS_IN_SITES.map((id) => [id, numbered(buildTemplate(id, { inSite: true }))])), null, 1)};
 `;
