@@ -26,7 +26,11 @@ On 28 December Matthew said finished work may merge while he is away, as long as
 - **Calendar, Formatted text, QR code and Scanner** (2.58.0): with the Hire Desk template. What reads the codes is one file, `scanner/1/reader.js`, fetched only when an app has a Scanner, and carried inside a downloaded app that has one.
 - **Sensors** (2.59.0): the micro:bit and Phone sensors objects, and the Cool Room Log template. That finishes the list Matthew chose from the coverage map.
 
+- **My apps** (2.61.0, PR 85): `my-apps.html`, a private home for someone's own app and its records, in their own drive. Matthew chose this on 29 December. Plan: `plans/private-home-plan.md`.
+
 ## Not tested yet
+
+- My apps with a real Google Drive or OneDrive, on two real devices.
 
 - A real micro:bit V2: the tests stand in for the USB cable, and its program has only run against a pretend board. Matthew has one to try. Real phone sensors too.
 - The Scanner with a real camera, on a phone or iPad. The tests feed a drawn code to a pretend camera.

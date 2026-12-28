@@ -966,6 +966,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.61.0 (29 Dec 2026):** **My apps** (`my-apps.html`), a private home for someone's own apps. They sign in with Google or Microsoft, see the apps saved in their drive, and use one on any device. See My apps, under Your drive.
+
 **2.60.1 (29 Dec 2026):** **Make an app with AI** (`make-with-ai.html`), a guide for adults and small businesses, linked from Create with text / AI. Matthew read the draft and chose to put it live. Written by hand, so change it when that window changes. Its picture is `guide/ai-questions.png`.
 
 **2.60.0 (29 Dec 2026):** Create with text / AI has four optional questions under **What should the app do?**, called **A few quick questions**. Matthew asked how people would know whether an idea suits App Builder. An answer App Builder can't meet says at once what happens instead, and the answers go into the prompt. A first version had the AI ask the questions; Matthew suggested a form, which gives the answer before anything is copied and keeps questions out of replies meant for pasting. The prompt for a new app also has the AI say first which part of an idea won't work, and build the closest version that does. Pasting a reply with no app in it says so, instead of listing every line as an error. Questions, notes and limits: `src/core/idea-check.js`; update them when App Builder can do more. Not tried with an outside AI chat.
@@ -1408,6 +1410,18 @@ No App Builder accounts, no server, nothing kept by App Builder (`privacy.html`)
 - **Schools:** an admin may have to allow App Builder first. The dialog says so when a sign-in is refused for that
   reason, and Save to a file still works.
 - Tests: `tests/drive.test.js` (against a pretend network). Signing in itself needs real registrations.
+
+### My apps (29 Dec 2026)
+
+`my-apps.html` (`src/my-apps.js`, built by `npm run build`) is for using a saved app, not editing it. It lists what's in the App Builder folder, with the same sign-in and permissions.
+- **Records are a file of their own** (`src/drive/home-records.js`): `<app>.<end of the app file's id>.records.json`, beside the app. So saving a new version from App Builder never touches
+  them. The first time, if the app was saved with rows in it, it asks whether to start with those.
+- **Before each save it asks the drive whether the file has changed.** Things changed on only one device all come together. The same thing changed on two: the owner chooses, and the other goes in
+  a `records copy` file. Google has no sure way to join the check and the save, so two devices saving within the same second could still lose one.
+- **Nothing is lost quietly.** With no internet, or a sign-in that ran out, the change stays on the page, it says so, and closing the page asks first.
+- One person. Several people with their own sign-ins is what the Supabase extension is for.
+- Recordings made in an app stay on the device. A table that reads a Google Sheet or Supabase works as it does elsewhere.
+- Tests: `tests/home-records.test.js`, `tests/browser/my-apps.test.mjs` (a pretend drive).
 
 ### Getting the client IDs
 
