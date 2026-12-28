@@ -2,7 +2,7 @@
 
 Updated 29 December 2026, Sydney time. Check each PR's state on GitHub first, since this page can be out of date.
 
-## Live (App Builder 2.60.1)
+## Live (App Builder 2.62.0)
 
 Everything up to 2.37.0 (ready-made components), then on 28 December: labels and kinds for a Text input (2.38.0, PR 53), Duplicate copies what's inside a container (2.38.1), and rows in the maker's own Supabase project, private or shared (2.39.0, PR 55, off by default). For Supabase, still to try: two devices, and the Try to break the rules window.
 
@@ -29,7 +29,11 @@ On 28 December Matthew said finished work may merge while he is away, as long as
 - **My apps** (2.61.0, PR 85): `my-apps.html`, a private home for someone's own app and its records, in their own drive. Matthew chose this on 29 December. Plan: `plans/private-home-plan.md`.
 - **Rearrange on phones** (2.63.0): a tick in Properties. A laptop-sized app opened on a phone puts its things one under another instead of shrinking. Off unless ticked. README, *Rearrange on phones*. To try: a real phone (iPhone and Android), and Safari. Not covered: an app in a small frame on a web page.
 
+- **Google Form answers** (2.62.0): a button that brings in what people send with a Google Form, with the Messages from Your Website template. Cards grow for long words. The experiment it came from worked with a real form.
+
 ## Not tested yet
+
+- Google Form answers, as built in, with a real Google account: signing in again another day, on a phone, and a form joined to a sheet that already existed.
 
 - My apps with a real Google Drive or OneDrive, on two real devices.
 

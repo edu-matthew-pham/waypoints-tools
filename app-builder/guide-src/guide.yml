@@ -348,11 +348,14 @@ sections:
       - type: importCsv
         what: Lets someone open a CSV file, such as one saved from a spreadsheet, and adds its rows to a table (Export & Backup extension).
         watch: The file's first line has to be the column names. The app shows the rows, or what's wrong, before anything goes in.
+      - type: importAnswers
+        what: Adds the new answers from a Google Form, such as messages people send from your website (Google Form answers extension). Whoever uses the app signs in to Google and picks the sheet the form fills in, just the once.
+        watch: The table needs a text column called timestamp. Name the others after the form's questions, such as yourName for "Your name", and use extra for anything with no column of its own.
       - type: importData
         what: Fills a table from a free website (Data from websites extension). It can be the weather, places, earthquakes, holidays, money or wildlife.
         watch: The rows take the place of the ones there, and arrive a moment later. Give the table columns with the website's names, such as date and high for the weather.
       - type: onImported
-        what: Runs once new rows are in a table, from a CSV file, chosen pictures or a website.
+        what: Runs once new rows are in a table, from a CSV file, chosen pictures, a Google Form or a website.
       - type: importPictures
         what: Lets someone choose any number of pictures, and gives each a row (Export & Backup extension).
         watch: The table needs a picture column. A PDF has to be saved as pictures first.

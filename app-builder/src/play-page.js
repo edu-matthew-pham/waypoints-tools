@@ -3,6 +3,7 @@
 // Uses only the Player (core plus the stage), like any page could.
 import { h } from './ui/dom.js';
 import { Player, localStore, projectMedia } from './player.js';
+import * as google from './drive/google-picker.js';
 import { checkProject } from './core/project.js';
 import { decodeApp, linkKey } from './core/share-link.js';
 import { playBase, earlierLink, bringRecords, noteLink } from './records.js';
@@ -55,7 +56,7 @@ export async function startPlay(code, { soundBase } = {}) {
       compact ? h('a', { class: 'btn', href: playUrl.href, target: '_blank', rel: 'noopener', 'data-ab': 'play-open-app' }, 'Open app') : null,
       h('a', { class: compact ? 'btn play-copy' : 'btn primary', href: openCopy, target: '_blank', rel: 'noopener', 'data-ab': 'open-copy', title: 'Open your own copy to look inside or change it. The original stays as it is.' }, 'Open a copy in App Builder'), fullscreenStatus),
     area);
-  const player = new Player(host, { store: localStore(playBase(link)), media: projectMedia(() => project, { soundBase }), signIn: false });
+  const player = new Player(host, { store: localStore(playBase(link)), media: projectMedia(() => project, { soundBase }), signIn: false, google });
   player.stage.fitTo(area, () => innerHeight - 100);
   const start = () => { player.start(project); player.focus(); };
   await askForRecords(project, link);

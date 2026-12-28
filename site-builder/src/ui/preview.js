@@ -4,6 +4,7 @@
 import { runPageBehaviour } from '../behaviour-runtime.js';
 import { bindFullScreen } from '../full-screen.js';
 import { bindOneChosen } from '../one-chosen.js';
+import { hasScript } from '../core/behaviour-messages.js';
 import { chosenClasses } from '../core/behaviours.js';
 import { h, onDoubleTap } from './dom.js';
 import { isWritten, linesToText, pageHtml, sentence, siteCss } from '../core/generate.js';
@@ -23,7 +24,7 @@ import { addZone, dragFrom, dragging } from './drag.js';
 import { focusPicked } from './outline.js';
 import { kindOf } from './icons.js';
 import { startWriting } from './write.js';
-import { drawForms, formLayer, labelAt } from './try-form.js';
+import { drawForms, filledIn, formLayer, labelAt } from './try-form.js';
 import { focusPreview, pageTabs, renderTabs } from './pages.js';
 import { mountValues, runValues } from './site-values.js';
 export { focusPreview } from './pages.js';
@@ -216,7 +217,7 @@ export function renderPreview() {
     for (const { node } of walk(page())) if (node.type === 'actionButton') {
       const el = byId.get(node.id); if (el) {el.hidden = false;el.disabled=false;}
     }
-  } else if (page().events?.length) {
+  } else if (hasScript(page())) {
     behaviourRun = runPageBehaviour(doc, state.project, page(), result => { fit(); behaviourListeners.forEach((fn) => fn(result)); }, { host:window, ...appHost });
   }
   if (using() && chosenClasses(page()).length) oneChosen = bindOneChosen(doc, chosenClasses(page())); // after the events, which show their own buttons
@@ -249,7 +250,7 @@ export function renderPreview() {
   toggle.hidden = !!targetPicker || using() || !shows(state.set, 'outlines'); boxesToggle.hidden = !!targetPicker || using() || !shows(state.set, 'boxes'); widths.hidden = !running; if (sheet.style.width !== to) sheet.style.width = to; cover.classList.toggle('using', using()); cover.classList.remove('over-link');
   // Only pages containing disclosures need direct pointer and keyboard access to the sandbox.
   // Their native summary handles activation; the builder only refits its own overlays.
-  const native = using() && (!!doc.querySelector('details') || fullButtons.length > 0 || !!page().events?.length || !!oneChosen || state.view==='behaviour');
+  const native = using() && (!!doc.querySelector('details') || fullButtons.length > 0 || hasScript(page()) || !!oneChosen || state.view==='behaviour');
   cover.classList.toggle('native', native);
   frame.tabIndex = native ? 0 : -1;
   doc.onclick = native ? (e) => {
@@ -258,6 +259,7 @@ export function renderPreview() {
     if (a) { e.preventDefault(); if (using()) follow(a.getAttribute('href')); }
     else if (native && labelAt(target)) e.preventDefault();
   } : null;
+  doc.onchange = (e) => filledIn(e.target); // an app filled in a box
   doc.onkeydown = native ? e => { if (!e.defaultPrevented && !e.isComposing) passOn(e); } : null;
   for (const details of doc.querySelectorAll('details')) details.addEventListener('toggle', () => { if (details.isConnected) fit(); });
   howTo.textContent = targetPicker ? 'Pick a part on the page, or use the list.' : state.view === 'behaviour' ? 'Press a button, or use an app, to try it.' : alone ? 'As a visitor sees it: links and forms work. Escape goes back.' : using() ? 'Click a link or fill in a form to try it.' : 'Double-click to type. Drag to move. Shift changes where it lands.';

@@ -43,7 +43,7 @@ export const FORMS = {
   form: { words: 'submit', how: 'Form: Send (the words are its button; then its boxes on the lines below, two spaces in, each like - Short text: Your name)' },
   html: {},               // and its HTML
 };
-export const FORM_BOXES = { text: 'Short text', email: 'Email', long: 'Long text' };
+export const FORM_BOXES = { text: 'Short text', email: 'Email', long: 'Long text', number: 'Number', choice: 'Choices' };
 // Changes on top of the look: what's written, and what it's called in project.look.own
 export const OWN_LOOK = { background: 'background', 'main colour': 'primary', 'accent colour': 'accent', corners: 'corners', headings: 'headings' };
 export const OWN_NAMES = { corners: CORNERS, headings: HEADINGS };
@@ -77,7 +77,7 @@ export function partLines(node, project, depth = 0, inside = depth > 0) {
     ...(typeof props.inlineCss === 'string' ? cssLines('@inline-css', props.inlineCss, depth + 1) : []),
     ...(node.type === 'table' ? [props.headers, ...props.rows].map((r) => under + tableRow(r)) : []),
     ...(props.google ? [`${under}@answers go to: ${googleLink(props)}`] : []),
-    ...(node.type === 'form' ? props.fields.map((f) => `${under}- ${FORM_BOXES[f.kind]}: ${oneLine(f.label)}`.trimEnd()) : []),
+    ...(node.type === 'form' ? props.fields.flatMap((f) => [`${under}- ${FORM_BOXES[f.kind]}: ${oneLine(f.label)}`.trimEnd(), ...(f.from ? [`${under}  @filled in by: ${f.from.app}.${f.from.message}`] : []), ...(f.options || []).map((o) => `${under}  - ${oneLine(o)}`)]) : []),
   ];
   if (node.type === 'item') return [(dash + oneLine(props.text)).trimEnd(), ...meta];
   if (node.type === 'html') return cssLines('- ' + TYPES.html.label, props.html, depth); // it makes no element of its own, so it has no classes

@@ -40,9 +40,10 @@ export function preparePages(project) {
 // Play an app in `area` (an element; it gets the class play-stage). raw: the project JSON (an object).
 //   store       where "Remember between visits" keeps values (default: this browser, under the app's name)
 //   maxHeight   () => the most height the app may use (default: the area's own height, or the window's)
+//   google      drive/google-picker.js, for Import form answers (only where people can sign in to Google)
 //   grow        the page gives it a big space (Site Builder's Wide or Whole page), so it may be bigger than its own size
 // → { player, project, restart() }. Throws if raw isn't an app project.
-export function playApp(area, raw, { store, maxHeight, soundBase = SOUND_BASE, trainerBase = TRAINER_BASE, partBase = PART_BASE, grow = false } = {}) {
+export function playApp(area, raw, { store, maxHeight, soundBase = SOUND_BASE, trainerBase = TRAINER_BASE, partBase = PART_BASE, grow = false, google = null } = {}) {
   const project = checkProject(raw);
   partFiles.base = partBase; // big ready-made components, unless the app carries them
   preparePages(project);
@@ -59,6 +60,7 @@ export function playApp(area, raw, { store, maxHeight, soundBase = SOUND_BASE, t
     keepMedia: (d) => (d instanceof Blob ? keepNow(d) : d),
     media: projectMedia(() => project, { soundBase }),
     trainerBase,
+    google,
   });
   // Fitted: the app is one part of a page, only as tall as what's in it. It fills the width, up to 4 times its own size
   const fit = project.fit != null, size = fit ? fittedSize(project) : null;

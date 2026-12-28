@@ -40,7 +40,7 @@
 - **`Every 2 seconds` and `After 2 seconds` are triggers here,** as the time coming round is what happens. So neither can share an event with `save clicked`. `After` is the only trigger that can go in a sub-event.
 - **`Every tick` is a plain condition that's always true.** `Once while` isn't a condition in the text: it goes in front, and changes how the conditions run. App Builder's screen calls it `Trigger once while true`, which is Construct's name, but it isn't a trigger.
 - **App Builder's events** can have all of these.
-- **Site Builder's events** have one trigger and one or more actions. They have no plain conditions, loops or sub-events yet. `@show when` is a condition on a part of the page, not on an event.
+- **Site Builder's events** have one trigger and one or more actions. They have no plain conditions, loops or sub-events yet. `@show when` is a condition on a part of the page, not on an event. `@filled in by` is a setting of a form's box, written `app.message` as an event reads it (Site Builder 0.73.0).
 
 ## Naming the parts
 Both tools make names this way, and so do their templates and AI instructions. It's a habit to teach, not a rule: any
@@ -442,11 +442,15 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 ## WeatherButton clicked
 - Import data to forecast: from = "weather", place = TownInput.text
 
+## GetMessagesButton clicked
+- Import form answers to messages: extra = "notes"
+
 ## forecast imported
 - Note.text = "{forecast[0].high} degrees today"
 ```
 
-- **`Import … to` is one family:** pictures, a CSV file, text, or a website's data. Whatever brought them, `forecast imported` runs when the rows are in.
+- **`Import … to` is one family:** pictures, a CSV file, text, a website's data, or a Google Form's answers. Whatever brought them, `forecast imported` runs when the rows are in.
+- **`Import form answers to messages` says nothing about Google, a sheet or an address** (2.62.0). Whoever uses the app picks the form's sheet the first time, so an app someone shares never carries it. The questions find their columns by name (`howManyPeople` is "How many people?"), a `timestamp` column says which answers are already there, and `extra` names the column for the rest, so nothing a customer wrote goes missing.
 - **A website is a name, not an address.** `from = "weather"` picks one from a list the tool looks after, with no key to keep. The maker names the columns they want, and never meets a URL, JSON or a request. An address of the maker's own is turned down: most need a key, which an app can't hide, and it would send people's data anywhere.
 - **`place = "Ballarat"` is enough.** The tool finds where that is. `lat` and `lon` are for a place that's already known.
 - **A map shows every pin by itself.** Zoom and the middle are only for a maker who wants something else, and `Centre FindsMap` with nothing after it goes back to every pin.
@@ -623,6 +627,7 @@ A site's own list of named values, shared by every page. Declared under `# Site`
 | `- Site.expert = true` · `- Site.found += 1` · `- Site.found -= 1` | 4 | Change one, with a plain value |
 | `- Reset Site` | 5, Do | Put every site value back to its start, remembered ones too |
 | `@show when: Site.found >= 6` | A setting under a part, not an event | The part shows only while the condition is true |
+| `@filled in by: class-finder.classChosen` | A setting under a form's box, not an event | When the app sends this message, it goes in the box. Visitors can still change it |
 | `{Site.found}` | Values inside text | Show it in a part's words |
 
 `Site` is a built-in thing and the value is its property, as in `MIDI.note`. When App Builder can use them, it uses these forms.

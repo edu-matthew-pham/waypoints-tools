@@ -14,10 +14,10 @@ import { membersOf } from './behaviours.js';
 import { APP_SIZES, GROW, appPath } from './apps.js';
 import { NOT_SENT, cleanEntry, cleanGoogle } from './google-form.js';
 import { checkHtml } from './check.js';
-import { cleanHref, sentence } from './generate.js';
+import { CHOOSE, cleanHref, sentence } from './generate.js';
 import { pictureFile, pictureNamed } from './pictures.js';
 import { structureOf } from './structure.js';
-import { readClasses, slug, uid } from './tree.js';
+import { cleanOptions, readClasses, slug, uid } from './tree.js';
 import { holds, whyNot } from './types.js';
 
 const inPage = (html) => `<!DOCTYPE html>\n<html lang="en">\n<head>\n</head>\n<body>\n${html}\n</body>\n</html>\n`;
@@ -660,13 +660,19 @@ export function htmlToParts(html, project = {}, parse, localCss = false) {
       usedNames.add(fname);
       const entry = google && ctrl.getAttribute('name'), sends = google ? cleanEntry({ entry }) : {}; if (google) fname = entry; // (no name: it isn't sent)
       if (google && entry !== null && !sends.entry) return null;
+      const by = ctrl.getAttribute('data-filled-by'), [, app, message] = /^([a-z0-9-]+)\.([A-Za-z][A-Za-z0-9_]{0,31})$/.exec(by || '') || [], from = app ? { from: { app, message } } : {}; if (by !== null && !app) return null;
       if (ctrl.localName === 'textarea') {
-        if (!onlyAttrs(ctrl, ['name', 'rows']) || ctrl.getAttribute('name') !== fname || ctrl.getAttribute('rows') !== '4' || ctrl.textContent) return null;
-        fields.push({ label, kind: 'long', ...sends });
+        if (!onlyAttrs(ctrl, ['name', 'rows', 'data-filled-by']) || ctrl.getAttribute('name') !== fname || ctrl.getAttribute('rows') !== '4' || ctrl.textContent) return null;
+        fields.push({ label, kind: 'long', ...from, ...sends });
       } else if (ctrl.localName === 'input') {
         const type = ctrl.getAttribute('type');
-        if (!onlyAttrs(ctrl, ['type', 'name']) || !['text', 'email'].includes(type) || ctrl.getAttribute('name') !== fname) return null;
-        fields.push({ label, kind: type, ...sends });
+        if (!onlyAttrs(ctrl, ['type', 'name', 'data-filled-by', ...(type === 'number' ? ['step'] : [])]) || !['text', 'email', 'number'].includes(type) || type === 'number' && ctrl.getAttribute('step') !== 'any' || ctrl.getAttribute('name') !== fname) return null;
+        fields.push({ label, kind: type, ...from, ...sends });
+      } else if (ctrl.localName === 'select') {
+        const [first, ...rest] = ctrl.children, options = rest.map((o) => oneLine(o.textContent));
+        if (!onlyAttrs(ctrl, ['name', 'data-filled-by']) || ctrl.getAttribute('name') !== fname || hasNonWsText(ctrl) || first?.localName !== 'option' || !onlyAttrs(first, ['value']) || first.getAttribute('value') !== '' || oneLine(first.textContent) !== CHOOSE
+          || rest.some((o) => o.localName !== 'option' || o.attributes.length) || cleanOptions(options).join('\n') !== options.join('\n')) return null;
+        fields.push({ label, kind: 'choice', options, ...from, ...sends });
       } else return null;
     }
     return { id: uid(), type: 'form', props: { anchor, fields, submit: oneLine(btn.textContent), ...(google ? { google: cleanGoogle({ form: google, questions: [] }, fields) } : {}) } };

@@ -101,6 +101,15 @@ export const EXTENSIONS = {
     act: ['importData'],
     globals: [],
   },
+  formanswers: {
+    id: 'formanswers',
+    name: 'Google Form answers',
+    summary: 'A button that brings in what people send with your Google Form, such as messages from your website. You sign in to Google and pick the form\u2019s sheet.',
+    kinds: [],
+    cond: ['onImported'],
+    act: ['importAnswers'],
+    globals: [],
+  },
   // Functions written in a coding language (core/code-parts.js). They're called with the same block as any other function
   code: {
     id: 'code',

@@ -18,6 +18,7 @@ import { answerPrompt, fieldsNamed, namesIn, pictureNames, readAnswer } from './
 import { CLOSEST, placeOf } from './geo.js';
 import { VIEWS, dayNow, whenOf } from './calendar.js';
 import { webProblem } from './web-data.js';
+import { formProblem, newAnswers } from './form-answers.js';
 import { CATALOG, OBJECT_KINDS } from './catalog.js';
 import { dropdownChoice, dropdownOptions, insideLayout, isContainerKind, storedProp, tabNames, tickedFrom } from './components.js';
 import { INPUT_SETTINGS, heldText, inputValue } from './input-kinds.js';
@@ -1137,6 +1138,23 @@ export class Runtime extends EventRuntime {
     this.pasteAnswer(name, { match, file: true });
   }
   importText(inst) { this.hooks.pickText?.(inst.id); }
+
+  // ---------- a Google Form's answers (form-answers.js) ----------
+  importAnswers(name, { extra = '' } = {}) {
+    const problem = formProblem(name, this.fieldsOf(name), extra);
+    if (problem) throw new ExprError(problem);
+    if (isSheet(this.#online(name))) this.tableChange(name, () => {}); // says it can't be changed
+    this.hooks.formAnswers?.({ table: name, extra });
+  }
+  // the sheet arrived: its new answers go at the end. seen only counts for a table that keeps its rows. -> what newAnswers says
+  putAnswers(name, { text, extra, seen }) {
+    const got = newAnswers({ text, extra, fields: this.fieldsOf(name), rows: this.tableOf(name), seen: this.remembered?.has(name) ? seen : {} });
+    if (got.problem || !got.add.length) return got;
+    try { this.tableChange(name, (rows) => { rows.push(...got.add.map((values) => this.#blankRow(name, values))); }); }
+    catch (e) { this.reportError(null, e.message); return { problem: e.message }; }
+    this.fire('imported', { table: name });
+    return got;
+  }
 
   // ---------- data from websites (web-data.js) ----------
   importData(name, asked) {
