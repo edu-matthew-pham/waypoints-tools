@@ -63,9 +63,10 @@ export function createGoogleDrive({ clientId, fetch: f = (...a) => fetch(...a), 
     account: () => (tok ? { name: tok.name, email: tok.email } : null),
     // call straight from a click. The library loads first on the very first use, which can make the browser block the
     // window: then the student presses once more (the library is loaded by then).
-    async signIn() {
+    // hint: the account to offer first, when signing in again
+    async signIn({ hint = tok?.email } = {}) {
       await loadGis();
-      const r = await new Promise((resolve, reject) => { pending = { resolve, reject }; tokenClient().requestAccessToken({ prompt: tok?.email ? '' : 'select_account', login_hint: tok?.email || undefined }); });
+      const r = await new Promise((resolve, reject) => { pending = { resolve, reject }; tokenClient().requestAccessToken({ prompt: hint ? '' : 'select_account', login_hint: hint || undefined }); });
       tok = { access: r.access_token, expires: Date.now() + (Number(r.expires_in) - 120) * 1000, name: '', email: '' };
       try {
         const u = await f('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + r.access_token } });
@@ -76,6 +77,20 @@ export function createGoogleDrive({ clientId, fetch: f = (...a) => fetch(...a), 
     signOut() {
       try { if (tok?.access) window.google?.accounts?.oauth2?.revoke(tok.access, () => {}); } catch { /* */ }
       tok = null; folderId = null; save();
+    },
+    // records files of one app (home-records.js), oldest first: [{ id, name }]
+    async listRecords(ending) {
+      const r = await api(`${API}/files?` + new URLSearchParams({ q: `'${await folder()}' in parents and trashed=false and name contains 'records'`, fields: 'files(id,name)', orderBy: 'createdTime', pageSize: '1000' }));
+      if (!r.ok) throw await fail(r, 'Couldn’t look for this app’s records');
+      return ((await r.json()).files || []).filter((it) => it.name.endsWith(ending));
+    },
+    // changes whenever what's in the file does
+    async version(id) {
+      const r = await api(`${API}/files/${id}?fields=headRevisionId,trashed`);
+      if (!r.ok) throw await fail(r, 'Couldn’t check your records');
+      const j = await r.json();
+      if (j.trashed) throw new Error('This app’s records are in your Google Drive bin');
+      return j.headRevisionId;
     },
     async list() {
       const id = await folder();
@@ -88,12 +103,12 @@ export function createGoogleDrive({ clientId, fetch: f = (...a) => fetch(...a), 
       const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
       // a resumable upload: one request to start it (with the file's name), one with the bytes; any size
       const start = id
-        ? await api(`${UPLOAD}/files/${id}?uploadType=resumable&fields=id,name`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-Upload-Content-Type': type }, body: JSON.stringify({ name }) })
-        : await api(`${UPLOAD}/files?uploadType=resumable&fields=id,name`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Upload-Content-Type': type }, body: JSON.stringify({ name, parents: [await folder()] }) });
+        ? await api(`${UPLOAD}/files/${id}?uploadType=resumable&fields=id,name,headRevisionId`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-Upload-Content-Type': type }, body: JSON.stringify({ name }) })
+        : await api(`${UPLOAD}/files?uploadType=resumable&fields=id,name,headRevisionId`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Upload-Content-Type': type }, body: JSON.stringify({ name, parents: [await folder()] }) });
       if (!start.ok) throw await fail(start, 'Couldn’t save to Google Drive');
       const put = await api(start.headers.get('Location'), { method: 'PUT', headers: { 'Content-Type': type }, body: bytes });
       if (!put.ok) throw await fail(put, 'Couldn’t save to Google Drive');
-      const j = await put.json(); return { id: j.id, name: j.name };
+      const j = await put.json(); return { id: j.id, name: j.name, ...(j.headRevisionId && { version: j.headRevisionId }) };
     },
     // to the Google Drive bin, not deleted for good: it can be restored from there
     async remove(id) {

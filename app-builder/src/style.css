@@ -2089,6 +2089,29 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .sns-val { min-width: 48px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sns-press { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 6px; } .sns-lights { color: var(--kdim); }
 
+/* My apps (my-apps.html, src/my-apps.js): using the apps saved in your own drive */
+#app.my-apps:has(.my-app) { height: 100dvh; }
+#app.my-apps { min-height: 100dvh; height: auto; padding: 0; gap: 0; display: flex; flex-direction: column; background: var(--bg); font-size: 16px; }
+.my-apps .btn, .my-ask .btn { min-height: 44px; padding: 8px 16px; font-size: 16px; }
+.my-apps h1 { font-size: 20px; margin: 0; }
+.my-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.my-bar h1 { flex: 1 1 auto; }
+.my-status { color: var(--muted); font-size: 14px; }
+.my-welcome { margin: auto; padding: 24px 20px; max-width: 430px; display: grid; gap: 12px; text-align: center; }
+.my-welcome h1 { font-size: 32px; }
+.my-welcome p, .my-list p { margin: 0; line-height: 1.5; }
+.my-problem { color: var(--bad); }
+.my-problem:empty { display: none; }
+.my-list { width: 100%; max-width: 720px; margin: 0 auto; padding: 24px 16px; display: grid; gap: 20px; justify-items: start; }
+.my-list section, .my-cards { width: 100%; display: grid; gap: 10px; }
+.my-list h2 { font-size: 16px; margin: 0; text-transform: none; letter-spacing: 0; color: var(--ink); }
+.my-card { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.my-card > div { flex: 1 1 200px; display: grid; gap: 2px; }
+.my-app { flex: 1; min-height: 0; display: flex; }
+.my-app.play-stage { padding: 8px; }
+.my-note { margin: 0; padding: 6px 16px 10px; text-align: center; color: var(--muted); font-size: 14px; }
+.my-ask { position: fixed; inset: 0; z-index: 50; }
+.my-ask h2 { font-size: 20px; margin: 0; text-transform: none; letter-spacing: 0; color: var(--ink); }
 /* Create with text / AI: "Will it suit your idea?" */
 .ai-idea { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px 10px; margin: 10px 0; min-width: 0; }
 .ai-idea[hidden] { display: none; }

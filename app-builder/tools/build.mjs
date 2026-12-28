@@ -126,6 +126,33 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   console.log(`app-player.js: ${(js.length / 1024).toFixed(0)} KB`);
 }
 
+// My apps (my-apps.html): the player, with the apps and records in someone's own drive (src/my-apps.js)
+{
+  const out = await build({ entryPoints: [fileURLToPath(new URL('src/my-apps.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none', define: { __AB_WITH_GRAPHS__: 'true' } });
+  const page = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>My apps</title>
+<!-- JSXGraph (MIT):
+${graphLicense}
+-->
+<style>${smallCss}</style>
+</head>
+<body>
+<div id="app"></div>
+<script>${out.outputFiles[0].text.trimEnd().replace(/<script/gi, '<\\x73cript')}
+</script>
+</body>
+</html>
+`;
+  if ((page.match(/<script/gi) || []).length !== 1 || (page.match(/<\/script/gi) || []).length !== 1) throw new Error('my-apps.html must have exactly one <script> element');
+  writeFileSync(new URL('my-apps.html', here), page);
+  console.log(`my-apps.html: ${(page.length / 1024).toFixed(0)} KB`);
+}
+
 // The Scanner's reader (src/scan-worker.js), on its own: only an app with a Scanner fetches it. ZXing for JavaScript is MIT.
 {
   const out = await build({ entryPoints: [fileURLToPath(new URL('src/scan-worker.js', here))], bundle: true, minify: true, format: 'iife', write: false, target: 'es2022', legalComments: 'none' });

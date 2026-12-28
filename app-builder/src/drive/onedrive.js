@@ -68,6 +68,20 @@ export function createOneDrive({ clientId, href = location.href, fetch: f = (...
       keep(await tokenRequest({ grant_type: 'authorization_code', code, redirect_uri: redirect, code_verifier: verifier, scope: SCOPES[mode] }), mode);
     },
     signOut() { tok = null; save(); },
+    // records files of one app (home-records.js), oldest first: [{ id, name }]
+    async listRecords(ending) {
+      const r = await graph(`${folder()}/children?$select=id,name,createdDateTime,file&$top=1000`);
+      if (r.status === 404) return [];
+      if (!r.ok) throw await fail(r, 'Couldn’t look for this app’s records');
+      return ((await r.json()).value || []).filter((it) => it.file && it.name.endsWith(ending))
+        .sort((a, b) => String(a.createdDateTime).localeCompare(String(b.createdDateTime))).map((it) => ({ id: it.id, name: it.name }));
+    },
+    // changes whenever what's in the file does
+    async version(id) {
+      const r = await graph(`/me/drive/items/${id}?$select=id,cTag`);
+      if (!r.ok) throw await fail(r, 'Couldn’t check your records');
+      return (await r.json()).cTag;
+    },
     // -> [{ id, name, modified (ms), size }], newest first; only App Builder files
     async list() {
       const r = await graph(`${folder()}/children?$select=id,name,lastModifiedDateTime,size,file&$top=200`);
@@ -85,7 +99,7 @@ export function createOneDrive({ clientId, href = location.href, fetch: f = (...
       if (bytes.length <= SIMPLE_MAX) {
         const r = await graph(`${base}/content`, { method: 'PUT', headers: { 'Content-Type': type }, body: bytes });
         if (!r.ok) throw await fail(r, 'Couldn’t save to OneDrive');
-        const j = await r.json(); return { id: j.id, name: j.name };
+        const j = await r.json(); return { id: j.id, name: j.name, ...(j.cTag && { version: j.cTag }) };
       }
       const s = await graph(`${base}/createUploadSession`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item: { '@microsoft.graph.conflictBehavior': 'replace' } }) });
       if (!s.ok) throw await fail(s, 'Couldn’t save to OneDrive');
@@ -97,7 +111,7 @@ export function createOneDrive({ clientId, href = location.href, fetch: f = (...
         last = await f(uploadUrl, { method: 'PUT', headers: { 'Content-Range': `bytes ${at}-${at + piece.length - 1}/${bytes.length}` }, body: piece });
         if (!last.ok && last.status !== 202) throw await fail(last, 'Couldn’t save to OneDrive');
       }
-      const j = await last.json(); return { id: j.id, name: j.name };
+      const j = await last.json(); return { id: j.id, name: j.name, ...(j.cTag && { version: j.cTag }) };
     },
     // to the OneDrive recycle bin (OneDrive keeps deleted files there for a while; they can be restored)
     async remove(id) {
