@@ -12,11 +12,12 @@ On 28 December Matthew said finished work may merge while he is away, as long as
 
 - **Forms: Must be filled in, Checks form and Tick list** (2.40.0, PR 57).
 - **Event text for the ready-made parts' settings** (2.41.0, PR 58).
-- **On every screen, Menu and Go back** (2.42.0).
+- **On every screen, Menu and Go back** (2.42.0, PR 59).
+- **Progress bar and Photo gallery** (2.43.0).
 
 ## Being worked on
 
-- The rest of lists and menus: a progress bar, a photo gallery, cards people design, and reordering. Matthew tries them after that.
+- The rest of lists and menus: cards people design, and reordering. Matthew tries them after that.
 
 ## Ideas, not agreed
 

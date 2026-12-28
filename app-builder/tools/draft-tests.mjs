@@ -30,7 +30,7 @@ const startScreen = (p) => p.screens?.[0];
 
 // What a student can do: the objects the solution's events listen to (clicked, an item clicked, switched), on any
 // screen; a poke on another screen only works in a pair after one that goes there (stateAfter drops the rest)
-const LISTISH = new Set(['list', 'table', 'repeater', 'grid']);
+const LISTISH = new Set(['list', 'table', 'repeater', 'gallery', 'grid']);
 function pokesOf(p) {
   const objs = new Map((p.screens || []).flatMap((sc) => sc.objects || []).map((o) => [o.name, o]));
   const pokes = [];

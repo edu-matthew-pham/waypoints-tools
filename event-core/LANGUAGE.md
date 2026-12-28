@@ -266,6 +266,21 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **A screen with its own object by that name keeps its own,** so one screen can have a different header.
 - **Turned down:** a `# Every screen` section for objects, as the same thing would then be written in two ways.
 
+## How far along, and photos (App Builder, from 2.43.0)
+```text
+- DoneBar: progress bar; value: 3; max: 8; says: "count"
+- OrderSteps: progress bar; steps: "Basket, Address, Pay"
+- Photos: photo gallery; shows: trips; pictureField: "photo"; titleField: "place"
+
+## NextButton clicked
+- OrderSteps.value = OrderSteps.value + 1
+```
+
+- **`value` counts from 0, as positions do.** With `steps`, 0 is the first one, and one past the last means they're all done.
+- **One object, not two.** A bar and a row of steps both answer "how far along?", so `steps` is a setting, and events set `value` either way.
+- **`says` is `"percent"`, `"count"` or `"nothing"`,** so the maker doesn't work out the words.
+- **A photo gallery opens a photo big by itself.** `opens: no` leaves that to the maker's own `Photos.item clicked`, such as to go to another screen.
+
 ## Ready-made parts (App Builder, from 2.41.0)
 A number line, a timeline or probability trials is an object like any other, so it's written like one. Its settings have the words of its Properties panel, and a setting that is a list is a line for each of its rows.
 

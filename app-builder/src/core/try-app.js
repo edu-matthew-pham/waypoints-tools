@@ -20,7 +20,7 @@ import { menuScreens } from './every-screen.js';
 import { fmt, isRecord } from '../../../event-core/expr.js';
 
 const TYPED = ['', '3', 'Sam'];
-const LISTS = new Set(['list', 'table', 'repeater']);
+const LISTS = new Set(['list', 'table', 'repeater', 'gallery']);
 const DEVICES = { embed: 'the web page', photo: 'the camera', recorder: 'the microphone', video: 'the video', sound: 'the sound' };
 const LONGEST = 1500, MOST = 6000; // milliseconds and actions, so a big app can't hold the window up
 // What the engine says when a device or page isn't there: that's this try, not the app

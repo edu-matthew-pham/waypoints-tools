@@ -1,4 +1,4 @@
-import { COMPONENTS } from './components.js';
+import { COMPONENTS, tabNames } from './components.js';
 import { DRAG_KINDS, BEHAVIOURS } from './behaviours.js';
 // The catalog: every condition and action the editor offers.
 // Entries are mostly data (label template, params) plus one small function each.
@@ -267,7 +267,7 @@ export const CONDITIONS = {
   },
   onItemClicked: {
     category: 'Object', label: 'An item in {target} is clicked', text: '{target}.item clicked', was: ['{target} item clicked'], trigger: 'itemClicked', object: 'target',
-    params: [obj({ kinds: ['list', 'table', 'repeater', 'grid'] })],
+    params: [obj({ kinds: ['list', 'table', 'repeater', 'gallery', 'grid'] })],
     help: 'Inside it, Results.clickedItem is the item (or row/cell) that was clicked, and Results.clickedIndex is its position (for Grid: clickedRow and clickedCol). For a table or Cards, View.clickedItem.title is one field of that row.',
   },
   forEachRow: {
@@ -372,7 +372,7 @@ export const ACTIONS = {
   // Colours while the app runs (1.11): a Box's fill, a Text's letters, a Button's fill (its label stays readable).
   setColour: {
     category: 'Object', label: 'Set {target} colour to {value}', text: '{target}.colour = {value}',
-    params: [obj({ kinds: ['shape', 'text', 'button', 'container'] }), expr('value', '"black"')],
+    params: [obj({ kinds: ['shape', 'text', 'button', 'container', 'progress'] }), expr('value', '"black"')],
     help: 'A colour name in quotes, like "black" or "light blue", or a code like "#1c2333". For a Text it is the colour of the words; for a Box or a Button, its fill.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setProp(inst, 'color', colourValue(fmt(rt.evalExpr(p.value, c))))),
   },
@@ -540,7 +540,8 @@ export const ACTIONS = {
   },
   setSlider: {
     category: 'Object', label: 'Set {target} value to {value}', text: '{target}.value = {value}',
-    params: [obj({ kinds: ['slider', 'lineargraph'] }), expr()],
+    params: [obj({ kinds: ['slider', 'lineargraph', 'progress'] }), expr()],
+    help: 'A Progress bar goes from 0 to its largest number. When it shows steps, 0 is the first one, and one past the last means all done.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.setProp(inst, 'value', clampTo(inst, num(rt.evalExpr(p.value, c))))),
   },
   highlightGridCell: {
@@ -667,7 +668,7 @@ export const ACTIONS = {
   filterView: {
     category: 'Object', label: 'Filter {target} where {field} {op} {value}', text: 'Filter {target} by {field} {op} {value}', was: ['Filter {target}: {field} {op} {value}'],
     params: [
-      obj({ kinds: ['table', 'repeater', 'list', 'chart'] }),
+      obj({ kinds: ['table', 'repeater', 'gallery', 'list', 'chart'] }),
       expr('field', '"any"'),
       { name: 'op', type: 'filterOp' },
       expr('value', '""'),
@@ -910,7 +911,7 @@ export const ACTIONS = {
   },
 };
 
-const clampTo = (inst, n) => inst.kind === 'lineargraph' ? (Number.isFinite(n) ? Math.max(-5, Math.min(5, n)) : inst.props.value) : Math.max(inst.props.min, Math.min(inst.props.max, n));
+const clampTo = (inst, n) => inst.kind === 'progress' ? Math.max(0, Math.min(tabNames(inst.props.steps).length || inst.props.max, n || 0)) : inst.kind === 'lineargraph' ? (Number.isFinite(n) ? Math.max(-5, Math.min(5, n)) : inst.props.value) : Math.max(inst.props.min, Math.min(inst.props.max, n));
 
 function num(v) {
   if (v === null) return 0; // a blank number
@@ -1010,7 +1011,7 @@ export function defaultParams(entry, scope, preset = {}) {
       default: {
         let d = prm.default ?? '';
         if (d.startsWith('LIST.')) { // the clicked item of the first List or Table: Results.clickedItem.picture
-          const list = scope.objects.find((o) => o.kind === 'list' || o.kind === 'table' || o.kind === 'repeater');
+          const list = scope.objects.find((o) => o.kind === 'list' || o.kind === 'table' || o.kind === 'repeater' || o.kind === 'gallery');
           d = list ? list.name + d.slice(4) : prm.fallback ?? '';
         }
         out[prm.name] = d;

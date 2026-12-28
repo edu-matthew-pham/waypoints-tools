@@ -34,6 +34,8 @@ export const READABLE_PROPS = {
   tabs: { ...PLACE, value: 'value', index: 'index', tabs: 'tabs' },
   container: { ...PLACE, colour: 'color' },
   repeater: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex', shows: 'source' },
+  gallery: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex', shows: 'source' },
+  progress: { ...PLACE, colour: 'color' },
   grid: { ...PLACE, clickedItem: 'clickedItem', clickedRow: 'clickedRow', clickedCol: 'clickedCol', shows: 'source', colour: 'color' },
   chart: { ...PLACE, shows: 'source' },
   piano: { ...PLACE, instrument: 'instrument' },
@@ -67,6 +69,17 @@ export function tickedFrom(v, options) {
 export const TICK_ROW = 34, TICK_LABEL = 26; // how tall each option is, and the label above them
 export const ticksHeight = (label, count) => Math.max(1, count) * TICK_ROW + (label ? TICK_LABEL : 0);
 
+// A Progress bar: { part: 0 to 1, words } for a bar, or { steps: [{ name, is: 'done' | 'now' | 'next' }], words }
+export function progressOf(p) {
+  const steps = tabNames(p.steps), value = Number(p.value) || 0;
+  if (steps.length) {
+    const at = Math.max(0, Math.min(steps.length, Math.floor(value)));
+    return { steps: steps.map((name, i) => ({ name, is: i < at ? 'done' : i === at ? 'now' : 'next' })), words: at === steps.length ? 'All steps done' : `Step ${at + 1} of ${steps.length}: ${steps[at]}` };
+  }
+  const max = Number(p.max) > 0 ? Number(p.max) : 1, now = Math.max(0, Math.min(max, value)), short = (n) => String(Math.round(n * 100) / 100);
+  return { part: now / max, words: p.says === 'nothing' ? '' : p.says === 'count' ? `${short(now)} of ${short(max)}` : `${Math.floor(now / max * 100)}%` };
+}
+
 export const COMPONENTS = {
   button: { id: 'button', label: 'Button',     category: 'Basics', hint: 'Something to tap or click.',            base: 'Button', props: { text: 'Button', w: 150, h: 46 } , extra: { color: '' }, exposes: ['enabled'] },
   text:   { id: 'text',   label: 'Text',       category: 'Basics', hint: 'Words on the screen. Events can change them.', base: 'Text',   props: { text: 'Text',   w: 220, h: 32 } , extra: { color: '' } },
@@ -86,9 +99,13 @@ export const COMPONENTS = {
   repeater: { id: 'repeater', label: 'Cards',  category: 'Data', hint: 'Shows each row of a table as a card in a scrollable grid or stack.', base: 'Cards', props: { text: '', w: 460, h: 300 }, extra: { source: '', titleField: '', bodyField: '', pictureField: '', colourField: '', layout: 'grid', cols: 2 } },
   grid:   { id: 'grid',   label: 'Grid',       category: 'Data', hint: 'Shows a 2D list as a clickable grid of cells (sequencers, keypads, board games).', base: 'Grid', props: { text: '', w: 360, h: 240 }, extra: { source: '', gridStyle: 'text', color: '' } },
   lineargraph: { id: 'lineargraph', label: 'Linear graph', category: 'Data', hint: 'Explore a line y = mx + c (Interactive Graphs extension).', base: 'Graph', props: { text: '', w: 360, h: 300 }, extra: { value: 1, intercept: 1 }, exposes: ['value', 'intercept'] },
+  // titleField: the words under a photo. opens: a tap shows it big, with the ones before and after
+  gallery: { id: 'gallery', label: 'Photo gallery', category: 'Media', hint: 'Pictures from a table or list. Tap one to see it big.', base: 'Gallery', props: { text: '', w: 460, h: 300 }, extra: { source: '', pictureField: '', titleField: '', cols: 3, opens: true } },
   chart:  { id: 'chart',  label: 'Chart',      category: 'Data', hint: 'A live bar, line or pie chart from a table (Charts extension).', base: 'Chart', props: { text: '', w: 460, h: 260 }, extra: { source: '', chartType: 'bar', xField: '', yField: '' } },
   // note, noteName: the last key played. runtime.js also keeps keysDown and marked (the highlighted keys), for drawing it
   piano:  { id: 'piano',  label: 'Piano',      category: 'Music', hint: 'Two octaves of keys people can play. It makes its own sound (Music extension).', base: 'Piano', props: { text: '', w: 342, h: 150 }, extra: { instrument: 'Piano', noteNames: true, midiKeyboard: false }, exposes: ['note', 'noteName'] },
+  // value of max. says: percent, count ("3 of 8") or nothing. steps: names with commas make it a row of steps, and value is the one people are on
+  progress: { id: 'progress', label: 'Progress bar', category: 'Basics', hint: 'How far along something is, as a bar or as steps.', base: 'Progress', props: { text: '', w: 300, h: 44 }, extra: { value: 0, max: 100, says: 'percent', steps: '', color: '' }, exposes: ['value', 'max'] },
   toggle: { id: 'toggle', label: 'Toggle',     category: 'Choices', hint: 'An on/off switch with a label.',        base: 'Toggle', props: { text: 'Switch', w: 180, h: 32 }, extra: { on: false, look: 'switch' }, exposes: ['on', 'enabled'] }, // look: 'switch' or 'tick' (a tick box), the same on/off
   slider: { id: 'slider', label: 'Slider',     category: 'Choices', hint: 'Drag to pick a number.',                base: 'Slider', props: { text: '',       w: 240, h: 32 }, extra: { min: 0, max: 100, value: 50 }, exposes: ['value', 'min', 'max', 'enabled'] },
   dropdown: { id: 'dropdown', label: 'Dropdown', category: 'Choices', hint: 'Pick one option from a list.',        base: 'Dropdown', props: { text: '',     w: 220, h: 42 }, extra: { options: 'Option 1, Option 2, Option 3', value: 'Option 1', source: '', field: '' }, exposes: ['value', 'enabled'] },

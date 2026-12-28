@@ -501,7 +501,7 @@ export function initDesign(root) {
         extra.push(pickField('Title field', 'titleField'), pickField('Details field', 'bodyField'), pickField('Picture field', 'pictureField'), pickField('Colour field', 'colourField'));
       }
     }
-    if (['table', 'repeater', 'list', 'chart'].includes(obj.kind) && (!S.rf || S.rf.tables)) {
+    if (['table', 'repeater', 'gallery', 'list', 'chart'].includes(obj.kind) && (!S.rf || S.rf.tables)) {
       extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Match filters'),
         h('select', { class: 'ctl', 'data-ab': 'prop:filterMode', 'aria-label': 'Match filters',
           onchange: (e) => { if (e.target.value === 'any') inst.filterMode = 'any'; else delete inst.filterMode; hooks.commit(); } },
@@ -553,6 +553,29 @@ export function initDesign(root) {
           inst[key] = key === 'value' ? Math.max(-5, Math.min(5, n)) : n; hooks.commit();
         } }));
       extra.push(h('div', { class: 'grid4' }, num('Starting slope', 'value'), num('Y-intercept', 'intercept')));
+    }
+    if (obj.kind === 'gallery') {
+      const sources = S.project.variables.filter((v) => isTable(v) || isList(v)), from = sources.find((v) => v.name === inst.source), fields = from && isTable(from) ? tableFields(from) : [];
+      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Shows table or list'),
+        h('select', { class: 'ctl', 'data-ab': 'prop:source', onchange: (e) => { Object.assign(inst, { source: e.target.value, pictureField: '', titleField: '' }); hooks.commit(); } },
+          h('option', { value: '' }, sources.length ? '— choose —' : 'Add a table or list on the left first'),
+          sources.map((v) => h('option', { value: v.name, selected: inst.source === v.name }, v.name)))),
+      h('label', { class: 'f' }, h('span', {}, 'Columns'), h('input', { class: 'ctl small', type: 'number', min: 1, max: 6, value: inst.cols ?? 3, 'data-ab': 'prop:cols',
+        onchange: (e) => { inst.cols = Math.max(1, Math.min(6, Math.round(Number(e.target.value)) || 3)); hooks.commit(); } })));
+      const pick = (label, key, none) => h('label', { class: 'f' }, h('span', {}, label), h('select', { class: 'ctl', 'data-ab': 'prop:' + key, onchange: (e) => { inst[key] = e.target.value; hooks.commit(); } },
+        h('option', { value: '', selected: !inst[key] }, none), fields.map((f) => h('option', { value: f, selected: inst[key] === f }, f))));
+      if (fields.length) extra.push(pick('Pictures from', 'pictureField', 'The picture column'), pick('Words under each', 'titleField', 'None'));
+      extra.push(h('label', { class: 'f check wide' }, h('input', { type: 'checkbox', checked: inst.opens !== false, 'data-ab': 'prop:opens', onchange: (e) => { inst.opens = e.target.checked; hooks.commit(); } }), h('span', {}, 'A tap shows the photo big')));
+    }
+    if (obj.kind === 'progress') {
+      const steps = tabNames(inst.steps), num = (label, key, least) => h('label', { class: 'f' }, h('span', {}, label), h('input', { class: 'ctl small', type: 'number', step: 'any', min: least, value: inst[key], 'data-ab': 'prop:' + key,
+        onchange: (e) => { const n = Number(e.target.value); inst[key] = key === 'max' ? (n > 0 ? n : 100) : Math.max(0, Math.min(steps.length || inst.max, n || 0)); hooks.commit(); } }));
+      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Steps (with commas between, or blank for a bar)'),
+        h('input', { class: 'ctl', value: inst.steps || '', placeholder: 'e.g. Basket, Address, Pay', 'data-ab': 'prop:steps', onchange: (e) => { inst.steps = e.target.value.trim(); hooks.commit(); } })),
+      h('div', { class: 'limits' }, num(steps.length ? 'Starts at (0 is the first step)' : 'Starts at', 'value', 0), steps.length ? null : num('Full at', 'max', 0)),
+      steps.length ? null : h('label', { class: 'f wide' }, h('span', {}, 'Says'), h('select', { class: 'ctl', 'data-ab': 'prop:says', onchange: (e) => { inst.says = e.target.value; hooks.commit(); } },
+        [['percent', '40%'], ['count', '4 of 10'], ['nothing', 'Nothing']].map(([v, l]) => h('option', { value: v, selected: inst.says === v }, l)))),
+      h('label', { class: 'f' }, h('span', {}, 'Colour'), h('input', { type: 'color', value: inst.color || '#2f6fdd', 'data-ab': 'prop:color', onchange: (e) => { inst.color = e.target.value; hooks.commit(); } })));
     }
     if (obj.kind === 'menu') {
       const named = new Set(menuScreens(S.project, inst).map((s) => s.name));
@@ -660,7 +683,7 @@ export function initDesign(root) {
     // replaceChildren writes a left-out part as the word "null", so the empty ones are dropped first.
     props.replaceChildren(...[
       h('h3', {}, obj.name, h('small', {}, ` ${kindLabel(obj, OBJECT_KINDS[obj.kind]?.label ?? obj.kind)}${obj.instances.length > 1 ? ` · copy ${n} of ${obj.instances.length}` : ''}`)),
-      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'ticklist', 'container', 'tabs', 'menu', 'repeater', 'chart', 'lineargraph', 'piano'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
+      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'ticklist', 'container', 'tabs', 'menu', 'repeater', 'gallery', 'progress', 'chart', 'lineargraph', 'piano'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
       inFlow
         ? h('div', { class: 'grid4' }, numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20))
         : h('div', { class: 'grid4' }, numField('X', 'x', inst), numField('Y', 'y', inst), numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20)),

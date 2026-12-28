@@ -1,12 +1,14 @@
 // Builds index.html: one self-contained page (style.css inlined, src/ bundled and minified by esbuild).
 //   cd app-builder && npm install && npm run build
-import { build } from 'esbuild';
+import { build, transform } from 'esbuild';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const here = new URL('..', import.meta.url);
 const graphLicense = readFileSync(new URL('node_modules/jsxgraph/LICENSE.MIT', here), 'utf8');
 const css = readFileSync(new URL('src/style.css', here), 'utf8');
+// An exported app carries the look with it, so that copy is made smaller (about 30 KB)
+const smallCss = (await transform(css, { loader: 'css', minify: true, legalComments: 'none' })).code.trim();
 // The Add menus' purpose chips come from the guide's sections (guide-src/purposes.mjs); write them before bundling
 {
   const { load } = await import('js-yaml');
@@ -68,7 +70,7 @@ const shell = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__AB_TITLE__</title>
 ${graphs ? '<!-- JSXGraph (MIT):\n' + graphLicense + '\n-->' : ''}
-<style>${css}</style>
+<style>${smallCss}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -93,7 +95,7 @@ console.log(`${name}: ${(shell.length / 1024).toFixed(0)} KB`);
 {
   const entry = `
 import { playApp } from './app-player.js';
-const css = ${JSON.stringify(css)};
+const css = ${JSON.stringify(smallCss)};
 function addLook() {
   if (document.getElementById('app-player-style')) return;
   const s = document.createElement('style'); s.id = 'app-player-style'; s.textContent = css;

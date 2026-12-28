@@ -1417,6 +1417,49 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .design .w.guest { opacity: .6; }
 .design .w.guest .w.guest { opacity: 1; }
 
+/* Photo gallery */
+.w-gallery > .gal { width: 100%; height: 100%; overflow: auto; }
+.gal-all { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); align-content: start; gap: 8px; }
+.gal .lst-empty { grid-column: 1 / -1; }
+.gal-one { border: 0; background: none; color: inherit; padding: 0; margin: 0; font: inherit; cursor: pointer; text-align: center; border-radius: 10px; min-width: 0; }
+.gal-one img, .gal-none { display: grid; place-items: center; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: rgba(127, 137, 160, .18); font-size: 13px; }
+.gal-one:hover img { filter: brightness(.93); }
+.gal-one:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.gal-title { display: block; padding: 4px 2px 2px; font-size: 14px; overflow-wrap: anywhere; }
+.stage:is([data-theme="dark"], [data-theme="contrast"]) .gal-one:focus-visible { outline-color: #ffeb3b; }
+.gal-big { width: min(94vw, 1100px); max-width: none; max-height: 94vh; border: 0; border-radius: 14px; padding: 10px 14px 14px; background: #14161d; color: #fff; }
+.gal-big::backdrop { background: rgba(8, 10, 16, .82); }
+.gal-top, .gal-mid { display: flex; align-items: center; gap: 10px; }
+.gal-top { justify-content: space-between; }
+.gal-mid img { flex: 1; min-width: 0; height: calc(94vh - 140px); object-fit: contain; }
+.gal-btn { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #fff; font: 26px/1 system-ui, sans-serif; cursor: pointer; }
+.gal-btn:hover { background: rgba(255, 255, 255, .28); }
+.gal-btn:focus-visible { outline: 3px solid #ffeb3b; }
+.gal-words { margin: 8px 0 0; text-align: center; }
+.gal-words:empty { display: none; }
+@media (max-width: 600px) { .gal-mid { position: relative; } .gal-mid .gal-btn { position: absolute; left: 0; background: rgba(0, 0, 0, .55); } .gal-mid .gal-btn:last-child { left: auto; right: 0; } }
+
+/* Progress bar, or steps */
+.w-progress > .prog { width: 100%; height: 100%; display: flex; align-items: center; gap: 10px; --prog: var(--prog-usual); --prog-usual: #2f6fdd; --prog-back: #dde3ee; --prog-ink: #fff; }
+.prog-bar { flex: 1; height: min(14px, 100%); border-radius: 99px; overflow: hidden; background: var(--prog-back); }
+.prog-bar > div { height: 100%; border-radius: 99px; background: var(--prog); transition: width .25s; }
+.prog-words { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.prog-words:empty { display: none; }
+.prog ol { width: 100%; display: flex; margin: 0; padding: 0; list-style: none; }
+.prog li { flex: 1; min-width: 0; position: relative; display: grid; justify-items: center; gap: 3px; font-size: 13px; text-align: center; }
+.prog li + li::before { content: ''; position: absolute; top: 11px; right: calc(50% + 14px); width: calc(100% - 28px); height: 3px; background: var(--prog-back); }
+.prog li:is(.step-done, .step-now)::before { background: var(--prog); }
+.prog li b { width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; border: 2px solid var(--prog-back); box-sizing: border-box; }
+.prog li:is(.step-done, .step-now) b { border-color: var(--prog); }
+.prog li.step-done b { background: var(--prog); color: var(--prog-ink); }
+.prog li.step-now { font-weight: 700; }
+.prog li span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.said-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.stage[data-theme="dark"] .prog { --prog-usual: #818cf8; --prog-back: #3a415a; --prog-ink: #161822; }
+.stage[data-theme="warm"] .prog { --prog-usual: #b4531f; --prog-back: #e6d6c0; }
+.stage[data-theme="contrast"] .prog { --prog-usual: #ffeb3b; --prog-back: #777; --prog-ink: #000; }
+@media (prefers-reduced-motion: reduce) { .prog-bar > div { transition: none; } }
+
 /* Container / Flow Layout & Tab Panels (§5, 16 Dec 2026) */
 .w-container > .cnt { width: 100%; height: 100%; border-radius: 12px; overflow: hidden; background: transparent; }
 .w-container > .cnt.cnt-border { border: 1px solid #d3d9e6; background: rgba(248, 250, 252, .85); }

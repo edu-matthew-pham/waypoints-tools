@@ -964,6 +964,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.43.0 (28 Dec 2026):** a **Progress bar** (Basics, from Level 3), as a bar (`40%`, `4 of 10`) or as named steps, set with `Bar.value`; and a **Photo gallery** (Media, Level 4), pictures from a table or list with words under them. A tap opens one big, with the ones before and after, the arrow keys and Escape.
+
 **2.42.0 (28 Dec 2026):** getting around. **On every screen**, in Properties, shows a header, a Back button or anything else on all the screens, with what's inside it; *Shows on* leaves some out. It's made once, on its own screen, and its events go under All screens. A **Menu** (Layout, from Level 3) goes to each screen and marks the one people are on, with no events: a row, or one ☰ button. **Go back** goes to the screen before. In text: `every screen: yes; not on: "Welcome"`, `menu` and `- Go back` (`src/core/every-screen.js`).
 
 **2.41.0 (28 Dec 2026):** a ready-made part (Number line, Timeline, Probability trials) is in the app's event text with all its settings: `- Line1: number line; smallest number: -6; largest number: 4`, and a line for each point, event or outcome under it. So an AI can make and change one, and the text brings the whole app back. A setting that can't work is pointed out on its own line. Text from before still reads. The form is in `event-core/LANGUAGE.md`, and the words come from each part's `face`, so a new part needs no code here (`src/core/ready-made-text.js`).
