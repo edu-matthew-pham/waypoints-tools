@@ -1392,6 +1392,7 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .tl-panel { overflow-y: auto; min-height: 0; }
 .tl-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 4px; }
 .tl-tab { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 5px 12px 5px 5px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.tl-tab.plain { padding-left: 12px; } /* Templates: groups, not steps, so no number */
 .tl-tab.on { background: #1c2333; border-color: #1c2333; color: #fff; }
 .tl-step { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 99px; background: #fde68a; color: #78350f; font-size: 11px; }
 .tl-n { font-weight: 500; opacity: .6; font-size: 12px; }

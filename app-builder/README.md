@@ -959,6 +959,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.36.0 (28 Dec 2026):** the **Templates** window has new groups, by what a template is about: Everyday, Data & Media, Games, **Music & Sound**, **Maths & Science**, **Embeds** and Tutorial apps. Niche & Advanced is gone. The groups are `TEMPLATE_TIERS` in `src/templates.js`, and links to a template (`?template=`, `#template=`) are unchanged. A new template, **Make a Tune** (`src/templates/make-a-tune.js`): the Piano's notes go into a list, then play back on a chosen instrument.
+
 **2.35.0 (28 Dec 2026):** events can change the sound a **Piano** makes, with **Set instrument** (`- Piano.instrument = "Organ"`, or `SoundPicker.value`). The **Jam Pad** template uses the Piano in place of its eight buttons. The Piano marks the notes of the scale chosen, or the next note of the song; the sound dropdown sets the Piano's instrument, which the beat grid uses too; and a plugged-in music keyboard plays the Piano. A to K still play the scale. A Minor starts on A4, as the Piano starts at C4. Tests `music`, `templates`.
 
 **2.34.0 (28 Dec 2026):** **Options → Suggest an idea**, for asking for something App Builder doesn't do yet, shared with Site Builder. It's also at the bottom of **Extensions**. Two questions, plus the tool and version, go to a Google Form of its own. There's no link to their work and nothing about what they pressed, and it isn't offered in a locked lesson.

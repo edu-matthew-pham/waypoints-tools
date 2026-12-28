@@ -235,7 +235,7 @@ function renderTop() {
     ];
   }, { atEnd: true });
   const createMenu = S.locked ? '' : menuButton('create', 'Create', 'Templates, Tutorials, and Create with text / AI', () => [
-    menuItem({ 'data-ab': 'templates', title: 'Browse starter templates across tiers, from everyday tools to AI and games', onclick: openTemplates },
+    menuItem({ 'data-ab': 'templates', title: 'Browse starter templates, from everyday tools to games, music and AI', onclick: openTemplates },
       h('span', {}, 'Templates'), h('small', {}, 'Finished apps to explore or change')),
     menuItem({ 'data-ab': 'tutorials', title: 'Guided tutorials: build an app step by step, with a pointer to what to click', onclick: tutorialList },
       h('span', {}, 'Tutorials'), h('small', {}, 'Build an app step by step')),
@@ -553,7 +553,7 @@ function carryOn({ project, remembered, progress }) {
 // ---------------- tiered templates gallery ----------------
 function openTemplates() {
   const body = h('div', { class: 'tl' });
-  const tabs = h('div', { class: 'tl-tabs', role: 'tablist', 'aria-label': 'Template tiers' });
+  const tabs = h('div', { class: 'tl-tabs', role: 'tablist', 'aria-label': 'Template groups' });
   const tierIntro = h('p', { class: 'muted small tpl-intro' });
   const panel = h('div', { class: 'tl-panel', role: 'tabpanel' });
   const closeBtn = h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close');
@@ -569,13 +569,13 @@ function openTemplates() {
   const show = (tierId) => {
     active = tierId;
     const tier = TEMPLATE_TIERS.find((t) => t.id === active) || TEMPLATE_TIERS[0];
-    tabs.replaceChildren(...TEMPLATE_TIERS.map((t, k) => {
+    tabs.replaceChildren(...TEMPLATE_TIERS.map((t) => {
       const count = TEMPLATES.filter((x) => x.tier === t.id).length;
       return h('button', {
-        class: 'tl-tab' + (t.id === active ? ' on' : ''), type: 'button', role: 'tab',
+        class: 'tl-tab plain' + (t.id === active ? ' on' : ''), type: 'button', role: 'tab',
         'aria-selected': String(t.id === active), 'data-ab': 'tpl-tier:' + t.id,
         onclick: () => show(t.id),
-      }, h('span', { class: 'tl-step' }, String(k + 1)), t.label, h('span', { class: 'tl-n' }, String(count)));
+      }, t.label, h('span', { class: 'tl-n' }, String(count)));
     }));
     tierIntro.textContent = tier.blurb;
     const items = TEMPLATES.filter((x) => x.tier === active);
@@ -587,7 +587,7 @@ function openTemplates() {
     panel.scrollTop = 0;
   };
   body.replaceChildren(
-    h('p', { class: 'muted small' }, 'Start from a working app across tiers — from simple everyday trackers to AI, audio and simulations. Your current app stays in File › Recent. Teaching with App Builder? ', h('a', { href: TEACHERS_HREF, target: '_blank', rel: 'noopener', 'data-ab': 'templates-teachers' }, 'For teachers'), ' picks eight to start with.'),
+    h('p', { class: 'muted small' }, 'Start from a working app and make it your own. Your current app stays in File › Recent. Teaching with App Builder? ', h('a', { href: TEACHERS_HREF, target: '_blank', rel: 'noopener', 'data-ab': 'templates-teachers' }, 'For teachers'), ' picks eight to start with.'),
     tabs, tierIntro, panel);
   show(active);
 }

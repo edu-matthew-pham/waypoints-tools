@@ -36,13 +36,17 @@ import imageComparison from './templates/image-comparison.js';
 import chronologicalExplorer from './templates/chronological-explorer.js';
 import {imageHotspots,textIdentification} from './templates/identification.js';
 import linearExplorer from './templates/linear-explorer.js';
+import makeATune from './templates/make-a-tune.js';
 import instrumentLab from './templates/instrument-lab.js';
 
+// The groups in the Templates window. Each template's own tier says which one it's in.
 export const TEMPLATE_TIERS = [
-  { id: 'common', label: 'Common', blurb: 'Everyday tools and classroom staples — easy to remix by editing a table.' },
-  { id: 'data', label: 'Data & Media', blurb: 'Card grids, search filters, photos, drawing and voice notes.' },
-  { id: 'games', label: 'Games & Interactive', blurb: 'Procedural grids, object picking, keyboard input and timers.' },
-  { id: 'advanced', label: 'Niche & Advanced', blurb: 'Extensions (Interactive Graphs, Export & Backup, Music, Pattern Trainer, Charts) and reusable Embed components.' },
+  { id: 'common', label: 'Everyday', blurb: 'Everyday tools and classroom staples. Many can be made your own by editing a table.' },
+  { id: 'data', label: 'Data & Media', blurb: 'Collections, boards and logs, with search, photos, drawing and voice notes.' },
+  { id: 'games', label: 'Games', blurb: 'Small games and a pixel studio, with timers, copies and grids.' },
+  { id: 'music', label: 'Music & Sound', blurb: 'Play, record and arrange sounds. Make a Tune is a good first one to change.' },
+  { id: 'science', label: 'Maths & Science', blurb: 'Record an experiment, explore a graph, or try an AI model.' },
+  { id: 'embeds', label: 'Embeds', blurb: 'Activities and widgets that run inside an embedded page. Use them as they are, or change their code. They’re shared as a file, not a link.' },
   { id: 'lessons', label: 'Tutorial apps', blurb: 'The starter apps used in the Learning Waypoints guided tutorials.' },
 ];
 
@@ -65,24 +69,25 @@ export const TEMPLATES = [
   logbook,
   catalogue,
   kanban,
-  dataLogger,
   linkedTables,
   pretendUsers,
   sketchbook,
   fieldGuide,
   storyGuide,
+  loanTracker,
   memoryMatch,
   wordGuess,
   gridStudio,
   reflexArcade,
-  jamPad,
+  makeATune,
+  instrumentLab,
   soundboard,
+  jamPad,
+  dataLogger,
+  linearExplorer,
   aiShapes,
   pendulumLabTpl,
   customEmbed,
-  loanTracker,
-  linearExplorer,
-  instrumentLab,
   readingAnalysis,
   numberLine,
   leverLabelling,

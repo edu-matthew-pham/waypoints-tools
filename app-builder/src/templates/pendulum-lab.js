@@ -5,7 +5,7 @@ import { pendulumLab } from '../samples.js';
 export default {
   id: 'pendulum',
   title: 'Pendulum lab (Embed + Chart)',
-  tier: 'advanced',
+  tier: 'embeds',
   blurb: 'Two-way Embed bridge: a custom HTML pendulum simulation sending readings into a Table and a live Period Chart.',
   tags: ['Embed', 'Charts', 'Tables'],
   make() {

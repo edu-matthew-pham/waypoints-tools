@@ -13,7 +13,7 @@ const object=(name,kind,x,y,w,h,text='',extra={})=>({name,kind,instanceVars:[],i
 const event=(id,cond,actions)=>({id,else:false,conds:[cond],actions,children:[]});
 const select=index=>({type:'sendToEmbed',target:'Timeline',message:'set_index',value:String(index)});
 export default {
-  id:'chronological-explorer',title:'Chronological Explorer',tier:'advanced',blurb:'Explore a sequence of dated events. Receive the selected event and jump to any record from app events.',tags:['Embed','History','Component adapter'],
+  id:'chronological-explorer',title:'Chronological Explorer',tier:'embeds',blurb:'Explore a sequence of dated events. Receive the selected event and jump to any record from app events.',tags:['Embed','History','Component adapter'],
   pageUrl:'templates/timeline.html',prepare(project,html){project.pages[0].data=timelinePage(html);},
   make(){return {version:2,name:'Chronological Explorer',device:'wide',features:{level:4},variables:[],pages:[{name:'timeline',data:''}],screens:[{id:'main',name:'Explore',objects:[
     object('Title','text',24,12,1140,34,'Records from an imaginary town'),

@@ -133,7 +133,7 @@ const TEXT = `# App Custom Widget & Headless Embed
 export default {
   id: 'custom-embed',
   title: 'Custom Widget & Headless Embed',
-  tier: 'advanced',
+  tier: 'embeds',
   blurb: 'Two tiny Embeds side by side: a visual 35-line SVG Gauge driven by a Slider, and an invisible headless JS Prime Factor helper.',
   tags: ['Embed', 'Headless JS', 'Container', 'Slider'],
   make() {

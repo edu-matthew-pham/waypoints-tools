@@ -1,7 +1,7 @@
 export default {
   id: 'data-logger',
   title: 'Experiment & Prac Data Logger',
-  tier: 'data',
+  tier: 'science',
   blurb: 'Record repeated science trials, auto-calculate averages with a Return function, sort rows, and plot a live Line Chart.',
   tags: ['Charts', 'Tables', 'Container', 'Functions', 'Remember'],
   text: `# App Experiment Data Logger

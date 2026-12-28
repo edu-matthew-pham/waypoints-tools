@@ -7,7 +7,7 @@ export function sheetPage(html,content=config){
 const object=(name,kind,x,y,w,h,text='',extra={})=>({name,kind,instanceVars:[],instances:[{id:name,x,y,w,h,text,visible:true,vars:{},...extra}]});
 const event=(id,cond,actions)=>({id,else:false,conds:[cond],actions,children:[]});
 export default {
-  id:'materials-estimator',title:'Materials Estimator',tier:'advanced',blurb:'Try different quantities and formulas in a small spreadsheet, then use the total in app events.',tags:['Embed','Data','Component adapter'],
+  id:'materials-estimator',title:'Materials Estimator',tier:'embeds',blurb:'Try different quantities and formulas in a small spreadsheet, then use the total in app events.',tags:['Embed','Data','Component adapter'],
   pageUrl:'templates/sheet-grid.html',prepare(project,html){project.pages[0].data=sheetPage(html);},
   make(){return {version:2,name:'Materials Estimator',device:'wide',features:{level:4},variables:[],pages:[{name:'sheet',data:''}],screens:[{id:'main',name:'Estimate',objects:[
     object('Title','text',24,12,1140,34,'Materials estimator'),

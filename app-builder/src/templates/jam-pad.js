@@ -1,7 +1,7 @@
 export default {
   id: 'jam-pad',
   title: 'Jam Pad (Beat Sequencer & Piano)',
-  tier: 'advanced',
+  tier: 'music',
   blurb: '4x8 Grid step sequencer, a Piano that marks the notes of a scale or the next note of a song, drum pads, and USB MIDI / Pico input.',
   tags: ['Music', 'Piano', 'Grid', 'Groups', 'Dark'],
   text: `# App Jam Pad

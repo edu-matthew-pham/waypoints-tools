@@ -1,7 +1,7 @@
 export default {
   id: 'linear-explorer',
   title: 'Linear Graph Explorer',
-  tier: 'advanced',
+  tier: 'science',
   blurb: 'Explore how the slope changes a line, and use graph events to update a prediction.',
   tags: ['Interactive Graphs', 'Maths', 'Events'],
   text: `# App Linear Graph Explorer
