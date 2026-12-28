@@ -628,7 +628,8 @@ export class EventSheet extends HTMLElement {
       if (prm.type === 'variable' && !sc.variables.length) return 'Add a variable first';
       if (prm.type === 'list' && !(sc.lists || []).length) return 'Add a list first (left side, under Lists)';
       if (prm.type === 'table' && !tablesFor(entry, prm, sc).length) {
-        if (prm.online) return 'Make a table read a Google Sheet first (left side, under Tables)';
+        if (prm.own) return 'Keep a table’s rows in Supabase first (left side, under Tables)';
+        if (prm.online || prm.sheet) return 'Make a table read a Google Sheet first (left side, under Tables)';
         return (sc.tables || []).length ? 'Not for a table that reads a Google Sheet: change its rows in the sheet' : 'Add a table first (left side, under Tables)';
       }
       if (prm.type === 'instVar' && !sc.objects.some((o) => o.vars.length)) return 'Needs an object with a variable of its own';

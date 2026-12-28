@@ -16,12 +16,12 @@ On 28 December Matthew said finished work may merge while he is away, as long as
 
 - **Text input kinds and labels** (2.38.0, PR 53). Step 1 of Forms.
 - **Duplicate copies what's inside a container** (2.38.1; PR 51 brought up to date).
+- **Rows in the maker's own Supabase project**, private or shared (2.39.0; PR 40 brought up to date). Off by default. The sharing rules held on a real project. Still to try: two devices, and the Try to break the rules window.
 
 ## Being worked on
 
 - Must be filled in, Checks form and Tick list (Forms, steps 2 and 3).
 - Event text for the ready-made components' settings.
-- **PR 40, shared rows in the maker's own Supabase project** (draft). Needs main brought in, and a try with a real Supabase project.
 
 ## Ideas, not agreed
 

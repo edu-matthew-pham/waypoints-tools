@@ -46,7 +46,7 @@ The smallest example is the made-up "lamp" tool in `tests/tiny-catalog.js`. App 
 `shared.js`, `functions.js`).
 
 **Rows from outside the app** (App Builder's online tables): the tool fetches them and calls `rt.loadRows(table, rows)`.
-It replaces the table's rows and fires `tableLoaded`, for a trigger with `trigger: 'tableLoaded', table: 'table'`. The
+It replaces the table's rows and fires `tableLoaded`, for a trigger with `trigger: 'tableLoaded', table: 'table'`. When a tool can't get or save them, it can fire `tableFailed` the same way. The
 engine itself never uses the network.
 
 ## Project data the engine reads

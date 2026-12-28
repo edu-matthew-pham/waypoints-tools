@@ -264,7 +264,9 @@ The form check is a safety net, not a guarantee: headings can be renamed or in a
 Only what use shows is needed: a refresh timer, pictures from web addresses, more than 1,000 rows.
 
 ## Stage 3: Supabase
-**Agreed order:** everyone reads and adds rows first. Then sign-in, so people can change only their own.
+**Now has its own plan: `supabase-plan.md` (28 Dec 2026).** Use that one where the two differ. It's planned, not approved to build.
+
+**First order (24 Dec 2026):** everyone reads and adds rows first, then sign-in. *Suggested since:* start with sign-in, where each person has only their own rows.
 
 **What it needs**
 - The maker's own Supabase project, its address and its **publishable** key.

@@ -11,7 +11,8 @@ test('player-shell.html is built cleanly with exactly one <script> tag and no ed
   assert.equal((shellHtml.match(/<script/gi) || []).length, 1);
   assert.equal((shellHtml.match(/<\/script/gi) || []).length, 1);
   assert.ok(shellHtml.includes('/*__AB_PROJECT__*/null'));
-  assert.ok(shellHtml.length < 400_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
+  // 440 KB since 2.39.0, as signing in to a Supabase project (about 25 KB) has to be in an exported app
+  assert.ok(shellHtml.length < 440_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
 });
 
 test('buildStandaloneHtml escapes </script> inside Embed HTML and round-trips through extractProjectFromHtml', () => {

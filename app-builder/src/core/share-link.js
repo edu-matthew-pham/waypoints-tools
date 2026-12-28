@@ -5,7 +5,7 @@
 // A ready-made component is fine: the link carries its name and settings, and the HTML is App Builder's own.
 import { embedSource } from './assets.js';
 import { isReadyMade } from './ready-made.js';
-import { withoutExamples } from './online-source.js';
+import { withoutExamples, withoutSignIn } from './online-source.js';
 // No DOM; CompressionStream exists in browsers and in Node 18+.
 
 const b64url = (bytes) => {
@@ -25,8 +25,10 @@ export const canShareByLink = (project) => !(project.assets || []).length && !(p
 export const encodePlay = (project) => encodeApp(withoutExamples(project));
 
 // project -> "z.<base64url of deflated JSON>" (or "j.<base64url of JSON>" where compression isn't available)
+// Also carries { carry, project } (../carry.js). Neither way takes a Supabase project along
+const bare = (d) => (d?.carry ? { ...d, project: withoutSignIn(d.project) } : withoutSignIn(d));
 export async function encodeApp(project) {
-  const json = new TextEncoder().encode(JSON.stringify(project));
+  const json = new TextEncoder().encode(JSON.stringify(bare(project)));
   if (typeof CompressionStream === 'function') return 'z.' + b64url(await pipe(json, new CompressionStream('deflate-raw')));
   return 'j.' + b64url(json);
 }
@@ -37,7 +39,7 @@ export async function decodeApp(text) {
     if (typeof DecompressionStream !== 'function') throw new Error('This browser can’t open shared apps');
     bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
   } else if (kind !== 'j.') throw new Error('This link isn’t a shared app');
-  return JSON.parse(new TextDecoder().decode(bytes));
+  return bare(JSON.parse(new TextDecoder().decode(bytes)));
 }
 // a short, stable name for a shared app's own "remember between visits" storage in the viewer's browser
 export function linkKey(text) {

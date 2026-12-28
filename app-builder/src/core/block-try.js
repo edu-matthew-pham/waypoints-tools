@@ -202,7 +202,8 @@ const RECIPES = {
   goToScreen: { hint: 'Run it and press Try it.', screens: true },
   onConfirmed: { hint: 'Run it, press Try it, then click OK.', events: [E('a1', [click('TryIt')], [{ type: 'askConfirm', tag: '"clear"', message: '"Clear all?"' }]), E('t1', [CHECK], happened('Confirmed'))] },
   onBackupRestored: null,
-  onTableLoaded: null, // these three need a Google Sheet of the reader's own
+  onTableLoaded: null, // these four need a Google Sheet or Supabase project of the reader's own
+  onTableFailed: null,
   refreshTable: null,
   openForm: null,
   showToast: { hint: 'Run it and press Try it to see a toast message.' },

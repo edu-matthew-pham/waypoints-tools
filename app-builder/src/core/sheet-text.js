@@ -20,6 +20,7 @@ import { entryFor, KEYS, SORT_DIRS } from './catalog.js';
 import { COMPONENTS } from './components.js';
 import { allScreensEvents } from './shared.js';
 import { functionsOf } from './functions.js';
+import { isOwn, shareOf } from './supabase.js';
 
 const SHOW = { showhide: { show: 'Show', hide: 'Hide' }, onoff: { on: 'on', off: 'off' }, enable: { enable: 'Enable', disable: 'Disable' }, posSize: { w: 'width', h: 'height', x: 'x position', y: 'y position' }, sortdir: Object.fromEntries(SORT_DIRS) };
 const KEY_NAMES = Object.fromEntries(KEYS);
@@ -74,7 +75,7 @@ export function sheetText(project) {
   for (const v of project.variables || []) {
     const line = v.table ? `table ${v.name} = [${(v.table.fields || []).map((f) => (f.type === 'link' ? `${f.name} (links to ${f.to})` : f.name)).join(', ')}] ${v.value.length} row${v.value.length === 1 ? '' : 's'}`
       : Array.isArray(v.value) ? `list ${v.name} = ${val(v.value)}` : `variable ${v.name} = ${val(v.value)}`;
-    out.push(line + (v.table && v.source?.kind ? ' (from a Google Sheet)' : '') + (v.remember ? ' (remembered)' : ''));
+    out.push(line + (isOwn(v) ? ` (${shareOf(v) ? 'shared' : 'own'} rows, from Supabase)` : v.table && v.source?.kind ? ' (from a Google Sheet)' : '') + (v.remember ? ' (remembered)' : ''));
   }
   const walk = (events, path) => {
     for (const ev of events || []) {
