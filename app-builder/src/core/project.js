@@ -488,6 +488,7 @@ export function checkProject(p) {
     const fit = fitOf(p.fit);
     if (fit === undefined) delete p.fit; else p.fit = fit;
   }
+  if (p.phones !== undefined && p.phones !== true) delete p.phones; // Rearrange on phones (phone-layout.js): on, or not there
   if (p.appId !== undefined && !/^[a-z0-9]{12,32}$/.test(p.appId)) delete p.appId; // whose records it uses (records.js)
   p.variables ||= [];
   for (const v of p.variables) if (v.table) { v.table.fields ||= []; if (!Array.isArray(v.value)) v.value = []; }

@@ -11,6 +11,7 @@ import { dropdownOptions, insideLayout, isContainerKind, tabNames, tickedFrom, t
 import { cardWidth, cardsOf, rowProps } from '../core/cards.js';
 import { INPUT_KINDS, inputKind, limitOf, changeKind, changeLabel } from '../core/input-kinds.js';
 import { drawFitLine, fitSettings } from '../ui/fit-settings.js';
+import { phoneSettings } from '../ui/phone-settings.js';
 import { CLOSEST, placeFields } from '../core/geo.js';
 import { calendarFields } from '../core/calendar.js';
 import { linksIn, placeFor } from '../core/formatted.js';
@@ -201,6 +202,7 @@ export function initDesign(root) {
         h('label', { class: 'f wide' }, h('span', {}, 'Theme'), themeSel),
         h('label', { class: 'f wide' }, h('span', {}, 'Screen size'), devSel),
         h('label', { class: 'f wide' }, h('span', {}, 'Page height (scrolls if taller)'), pageH),
+        phoneSettings(),
         fitSettings(),
         ...(!S.rf || S.rf.kinds.includes('embed') ? [webPageSettings()] : []), // at the levels that have Embed
       );

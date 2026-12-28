@@ -12,6 +12,7 @@ import { wireDrag } from './stage-drag.js';
 import { wireReorder } from './stage-reorder.js';
 import { wireBehaviours } from './stage-behaviours.js';
 import { readMessage } from '../core/embed-bridge.js';
+import { arrange, EDGE, PHONE_WIDTH } from '../core/phone-layout.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -278,7 +279,7 @@ export class Stage {
       n.wrap.classList.toggle('noplayer', it.kind === 'sound' && p.player === false); // plays from events, takes no space
       n.wrap.classList.toggle('nobox', it.kind === 'embed' && p.showBox === false); // headless Embed: runs in background, takes no space
       const writeProps = it.kind === 'tabs' ? { ...p, _hasChildren: hasChild.has(it.id) } : it.kind === 'dropdown' && it.needed ? { ...p, items: p.items, fields: p.fields, _ask: true, ...(this.design ? { value: '' } : {}) } : it.optional && p.label ? { ...p, items: p.items, fields: p.fields, label: `${p.label} (optional)` } : p;
-      (RENDER[it.kind] || RENDER.text).write(n.inner, writeProps);
+      (RENDER[it.kind] || RENDER.text).write(n.inner, this.narrow && it.kind === 'menu' && (p.links || []).reduce((w, l) => w + l.name.length * 9 + 24, 0) > this.narrow.w - EDGE * 2 ? { ...p, look: 'button' } : writeProps);
       drawProblem(n, it);
       if (!this.design && !!p.disabled !== !!n.off) this.#turnOff(n, !!p.disabled);
       drawOnline(n, p.online);
@@ -338,6 +339,7 @@ export class Stage {
         n.wrap.classList.remove('tab-off');
       }
     }
+    if (this.narrow) this.#layOut();
     this.drags?.drawn();
     this.extras?.drawn();
     this.grips?.drawn();
@@ -371,6 +373,7 @@ export class Stage {
 
   // App screen size (Web page or Phone).
   setSize(size) {
+    if (this.narrow) { this.asked = size; this.seen = null; this.host.scrollTop = 0; return; } // another screen: the next draw lays it out
     if (this.size.w === size.w && this.size.h === size.h && this.size.viewH === size.viewH && this.el.style.width) return;
     this.size = size;
     this.el.style.width = size.w + 'px';
@@ -394,6 +397,7 @@ export class Stage {
   }
   #applyScale() {
     const box = this.fitBox;
+    if (box && this.#goNarrow(box)) return;
     const avail = box ? box.clientWidth : this.size.w;
     const cap = this.maxScale ? this.maxScale() : 1;
     const refH = this.size.viewH || this.size.h;
@@ -407,6 +411,93 @@ export class Stage {
     this.host.style.height = (scrollable ? Math.min(this.size.h * this.scale, this.maxHeight()) : this.size.h * this.scale) + 'px';
     this.host.style.overflowY = scrollable ? 'auto' : '';
     this.host.style.overflowX = scrollable ? 'hidden' : '';
+  }
+
+  // ---- Rearrange on phones (core/phone-layout.js) ----
+
+  // May this screen be rearranged? The player says, as each screen opens, before setSize
+  setPhones(on) {
+    if (this.phones === !!on) return;
+    this.phones = !!on;
+    this.#applyScale();
+  }
+  // Start or stop, as the space changes. Once it's on, a phone's keyboard taking up room doesn't turn it off
+  #goNarrow(box) {
+    const style = getComputedStyle(box), wide = Math.floor(box.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0)), room = this.maxHeight();
+    const on = !!this.phones && wide >= 240 && wide <= PHONE_WIDTH && (!!this.narrow || room >= 360);
+    if (!on && !this.narrow) return false;
+    if (!on) {
+      this.narrow = null; this.seen = null;
+      this.el.classList.remove('narrow');
+      const asked = this.asked;
+      this.asked = null; this.size = { w: 0, h: 0 };
+      this.setSize(asked);
+      this.sync([...this.items.values()]);
+      return true;
+    }
+    if (this.narrow?.w === wide && this.narrow.room === room) return true;
+    if (!this.narrow) { this.asked = this.size; this.scale = 1; this.el.style.transform = ''; this.el.classList.add('narrow'); this.el.classList.remove('phone'); }
+    this.narrow = { w: wide, room };
+    this.sync([...this.items.values()]);
+    return true;
+  }
+
+  #layOut() {
+    const { w: width, room } = this.narrow, kids = new Map(), top = [];
+    for (const it of this.items.values()) {
+      const n = this.nodes.get(it.id), p = it.props;
+      n.wrap.classList.remove('in-stack', 'fill-item');
+      n.wrap.style.marginBottom = '';
+      if (p.visible === false || ['tab-off', 'noplayer', 'nobox'].some((c) => n.wrap.classList.contains(c))) continue;
+      if (it.kind === 'text' && !String(p.text ?? '')) { n.wrap.style.width = n.wrap.style.height = '0'; continue; } // no words yet: no gap for them
+      const body = this.#bodyFor(it);
+      if (body) { if (!kids.has(body)) kids.set(body, []); kids.get(body).push(it); } else top.push(it);
+    }
+    const lay = (items, to, how) => {
+      const r = arrange(items.map(({ id, kind, props: p }) => ({ id, kind, x: p.x, y: p.y, w: p.w, h: p.h, text: p.text, fill: !!p.fill, holds: kids.has(this.nodes.get(id).body) })), { width: to, measure, ...how });
+      for (const b of r.places) Object.assign(this.nodes.get(b.id).wrap.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' });
+      return r.height;
+    };
+    // how tall one is at this width. What's inside it is put in its place on the way
+    const measure = ({ id, kind }, w) => {
+      const n = this.nodes.get(id), p = this.items.get(id).props, extra = (n.bar?.offsetHeight || 0) + (n.problem?.offsetHeight || 0);
+      n.wrap.style.width = w + 'px';
+      if (n.body && kids.has(n.body)) {
+        const as = insideLayout(kind, p), edge = p.border === false && kind === 'container' ? Math.min(EDGE, Number(p.padding) || 0) : EDGE;
+        const bar = kind === 'tabs' ? n.inner.firstChild.offsetHeight : 0;
+        return lay(kids.get(n.body), n.body.clientWidth || w, { edge, as }) + bar + 2;
+      }
+      if (kind === 'repeater' && n.inner._cards) {
+        for (const card of n.inner._cards.values()) if (kids.has(card)) card.style.height = lay(kids.get(card), card.clientWidth || w) + 2 + 'px';
+      }
+      if (['list', 'table', 'repeater', 'gallery', 'formatted'].includes(kind)) { // no taller than what's in it
+        let last = kind === 'gallery' ? n.inner._all : n.inner, down = 0;
+        do { down += last.scrollTop; last = last.lastElementChild; } while (last?.matches('.tbl-scroll, table, tbody, .gal-all') && last.lastElementChild);
+        const full = last ? last.getBoundingClientRect().bottom - n.inner.getBoundingClientRect().top + down + 10 : p.h;
+        return (kind === 'formatted' ? full : Math.min(full, Math.max(p.h, 360), Math.max(260, room * 0.55))) + extra; // and what's under a long one stays in sight
+      }
+      if (['image', 'video', 'photo', 'drawing', 'qrcode'].includes(kind)) return p.h * Math.min(1, w / p.w) + extra; // keeps its shape
+      if (kind === 'text' || kind === 'button') {
+        const key = JSON.stringify([p.text, w]);
+        if (n.tallKey !== key) { n.tallKey = key; n.wrap.style.height = 'auto'; n.tall = n.inner.offsetHeight; }
+        return kind === 'text' ? Math.max(24, n.tall) : Math.max(44, p.h, n.tall);
+      }
+      return (kind === 'codebox' ? Math.min(p.h, 420) : p.h) + extra;
+    };
+    const was = this.asked, height = Math.max(room, lay(top, width, { middle: was.w / 2 }));
+    this.size = { w: width, h: height, viewH: room };
+    for (const el of [this.el, this.inner]) { el.style.width = width + 'px'; el.style.height = height + 'px'; }
+    Object.assign(this.host.style, { width: width + 'px', height: room + 'px', overflowY: height > room ? 'auto' : '', overflowX: 'hidden' });
+    this.#showNew(top);
+  }
+  // An event showed something that's now further down, such as a form under a list: go to it
+  #showNew(top) {
+    const before = this.seen;
+    this.seen = new Set(top.map((i) => i.id));
+    const fresh = before ? top.filter((i) => !before.has(i.id)) : [];
+    if (!fresh.some((i) => !['text', 'shape', 'image'].includes(i.kind))) return;
+    const at = Math.min(...fresh.map((i) => parseFloat(this.nodes.get(i.id).wrap.style.top)));
+    if (at < this.host.scrollTop || at > this.host.scrollTop + this.narrow.room - 120) this.host.scrollTo({ top: at - EDGE, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
 
   // the arrows to press for Moves with keys (ui/stage-behaviours.js), or null
