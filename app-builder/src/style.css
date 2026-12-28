@@ -1497,6 +1497,8 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .w-repeater .card-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 1px 2px rgba(16, 24, 40, .06); }
 .w-repeater .card-item:hover { border-color: var(--accent); }
 .w-repeater .card-item.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.w-repeater .card-item.designed { display: block; position: relative; padding: 0; box-sizing: border-box; min-width: 0; overflow: hidden; }
+.w-repeater .card-item.ghost { opacity: .7; border: 1px dashed #8a94a8; background: none; box-shadow: none; }
 .w-repeater .card-pic { width: 100%; height: 96px; object-fit: cover; border-radius: 6px; background: #f1f5f9; }
 .w-repeater .card-title { font-weight: 700; font-size: 15px; color: #1c2333; }
 .w-repeater .card-body { font-size: 13px; color: #475467; }

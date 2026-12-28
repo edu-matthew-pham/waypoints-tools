@@ -13,7 +13,8 @@ On 28 December Matthew said finished work may merge while he is away, as long as
 - **Forms: Must be filled in, Checks form and Tick list** (2.40.0, PR 57).
 - **Event text for the ready-made parts' settings** (2.41.0, PR 58).
 - **On every screen, Menu and Go back** (2.42.0, PR 59).
-- **Progress bar and Photo gallery** (2.43.0).
+- **Progress bar and Photo gallery** (2.43.0, PR 60).
+- **Cards you design** (2.44.0): anything put inside a Cards object is on every row's card.
 
 ## Being worked on
 

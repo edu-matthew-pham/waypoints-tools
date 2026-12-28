@@ -3,8 +3,15 @@
 //   lookOver(project) -> [{ eventId | objectId, message }]
 import { CONDITIONS } from './catalog.js';
 import { tooSmall } from './layout.js';
+import { cardProblems } from './cards.js';
+import { exprScopeFor } from './project.js';
 
-export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project)]; }
+export function lookOver(project) { return [...emptyElses(project), ...wrongRow(project), ...onlyAtHome(project), ...tooSmall(project), ...onCards(project)]; }
+
+// a formula on a card that can't be worked out: a column that isn't there, or an object that isn't on a card
+function onCards(project) {
+  return project.screens.flatMap((s) => (s.objects || []).some((o) => o.instances.some((i) => i.fromRow || i.parent)) ? cardProblems(project, s, exprScopeFor(project, s)).map(({ o, message }) => ({ objectId: `${s.id}\0${o.name}`, message })) : []);
+}
 
 // "### Else" with nothing under it, then the next step at the same level: that step was meant to be inside the Else, and runs every time
 function emptyElses(project) {

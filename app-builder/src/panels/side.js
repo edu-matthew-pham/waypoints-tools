@@ -2,7 +2,7 @@
 import { kindLabel } from '../ui/component-ui.js';
 import { h } from '../ui/dom.js';
 import { OBJECT_KINDS } from '../core/catalog.js';
-import { isContainerKind, tabNames } from '../core/components.js';
+import { insideLayout, isContainerKind, tabNames } from '../core/components.js';
 import { hasSides, SIDES } from '../core/behaviours.js';
 import { addObject, newScreen, duplicateInstance, deleteInstance, findInstance, childrenOf, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, isList, isTable, newTable, fieldValue, FIELD_TYPES, pasteRows, linkKeys, linksTo, renameKey, unlinkTable, nestedView } from '../core/project.js';
 import { confirmDeleteObject } from '../views/design.js';
@@ -78,7 +78,7 @@ function objectMenu(at, o, inst, returnFocus) {
   const sc = screen();
   const many = o.instances.length > 1;
   const parentHit = inst.parent ? findInstance(sc, inst.parent) : null;
-  const parentLayout = parentHit ? (parentHit.inst.layout || (parentHit.obj.kind === 'tabs' ? 'free' : 'column')) : 'free';
+  const parentLayout = parentHit ? insideLayout(parentHit.obj.kind, parentHit.inst) : 'free';
   const inFlow = !!parentHit && parentLayout !== 'free';
   openMenu({ x: at.x, y: at.y, returnFocus, items: [
     { label: 'Rename', fn: () => { renamingObj = o.name; hooks.refresh(); } },

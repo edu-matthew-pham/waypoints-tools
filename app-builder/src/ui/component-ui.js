@@ -651,6 +651,24 @@ export const RENDER = {
     write: (inner, p) => {
       const rows = Array.isArray(p.items) ? p.items : [];
       const fields = Array.isArray(p.fields) ? p.fields : [];
+      // cards someone designed: the stage puts each row's things on its own card, so a card stays as long as its row does
+      const mine = p.designed && p.source && p.designed.keys.length ? p.designed : null;
+      if (mine) {
+        const had = inner._cards || new Map(), now = new Map();
+        inner.classList.toggle('stack', p.layout === 'stack');
+        inner.style.setProperty('--cols', String(Math.max(1, Math.min(4, Number(p.cols) || 2))));
+        mine.keys.forEach((key, i) => {
+          const card = had.get(key) || h('div', { class: 'lst-row card-item designed', role: 'listitem' }), row = rows[i], col = p.colourField && row && typeof row === 'object' ? rowColour(row[p.colourField]) : '';
+          now.set(key, card);
+          card.dataset.index = String(i); card.style.height = mine.height + 'px'; card.style.background = col;
+          card.classList.toggle('sel', p.selected === i); card.classList.toggle('ghost', typeof key === 'number');
+          if (inner.children[i] !== card) inner.insertBefore(card, inner.children[i] || null);
+        });
+        while (inner.children.length > mine.keys.length) inner.lastChild.remove();
+        inner._cards = now; inner._key = null;
+        return;
+      }
+      inner._cards = null;
       const key = JSON.stringify([rows, fields, p.selected, p.titleField, p.bodyField, p.pictureField, p.colourField, p.layout, p.cols, p.pictureFields, p.online?.settled]);
       if (inner._key === key) return;
       inner._key = key;

@@ -17,7 +17,8 @@ import { givesValue } from './functions.js';
 import { SIZES, fitOf } from '../../../shared/app-size.js';
 import { OBJECT_KINDS, joinActions } from './catalog.js';
 import { BEHAVIOUR_VALUES, behaviourOf, behaviourNames, cleanBehaviours, hasSides, startValues, BEHAVIOURS } from './behaviours.js';
-import { readableProps, storedProp, isContainerKind, tabNames } from './components.js';
+import { cleanCards, onCard, placeOnCard } from './cards.js';
+import { readableProps, storedProp, insideLayout, isContainerKind, tabNames } from './components.js';
 import { countFromZero, POSITIONS_FROM } from './count-from-0.js';
 import { imageNames, soundNames } from './assets.js';
 import { messageNames } from './embed-bridge.js';
@@ -148,6 +149,9 @@ export function canReparent(screen, childId, targetParentId) {
   const target = findInstance(screen, targetParentId);
   if (!target || !isContainerKind(target.obj.kind)) return false;
   if (ancestorsOf(screen, targetParentId).includes(childId)) return false;
+  // no cards on cards, however deep
+  const isCards = (id) => findInstance(screen, id)?.obj.kind === 'repeater';
+  if ([targetParentId, ...ancestorsOf(screen, targetParentId)].some(isCards) && [childId, ...descendantsOf(screen, childId).map((d) => d.inst.id)].some(isCards)) return false;
   return true;
 }
 
@@ -170,11 +174,13 @@ export function reparentInstance(screen, childId, targetParentId, { tab = null, 
       delete inst.tab;
     }
     if (side === 'back' && hasSides(target.obj)) inst.side = side; else delete inst.side;
-    const targetLayout = target.inst.layout || (target.obj.kind === 'tabs' ? 'free' : 'column');
+    const targetLayout = insideLayout(target.obj.kind, target.inst);
     if (targetLayout === 'free') delete inst.fill;
   }
   if (x != null) inst.x = Math.max(0, Math.round(x));
   if (y != null) inst.y = Math.max(0, Math.round(y));
+  const cards = findInstance(screen, targetParentId);
+  if (cards?.obj.kind === 'repeater') placeOnCard(screen, cards.inst, inst);
   if (insertBeforeId && insertBeforeId !== childId) {
     const fromIdx = screen.objects.indexOf(obj);
     const beforeObj = findInstance(screen, insertBeforeId)?.obj;
@@ -451,7 +457,7 @@ export function exprScopeFor(project, screen, fn) {
     inside: BEHAVIOUR_VALUES, // what comes after a behaviour's name: Card.Draggable.enabled
     // an Embed's values are the names it sends (Sim.period)
     objects: new Map([
-      ...(screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...readableProps(o.kind), ...(OBJECT_KINDS[o.kind]?.exposes || []), ...behaviourNames(o), ...o.instanceVars.map((v) => v.name), ...(givesNumber(o) ? ['value'] : []),
+      ...(screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...readableProps(o.kind), ...(OBJECT_KINDS[o.kind]?.exposes || []), ...behaviourNames(o), ...o.instanceVars.map((v) => v.name), ...(givesNumber(o) ? ['value'] : []), ...(onCard(screen, o) ? ['index', 'row'] : []),
         ...(o.kind === 'embed' ? messageNames(o.instances[0]?.sends) : [])])]),
       ...groupEntries,
       ...(hasExtension(project, 'music') ? [['MIDI', new Set(['note', 'velocity', 'channel', 'cc', 'value', 'device', 'input'])]] : []),
@@ -530,6 +536,7 @@ export function checkProject(p) {
       }
     }
   }
+  for (const s of p.screens) cleanCards(s);
   cleanEveryScreen(p);
   return countFromZero(p); // saved before positions counted from 0 (version 1): converted (core/count-from-0.js)
 }

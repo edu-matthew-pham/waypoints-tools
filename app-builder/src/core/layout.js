@@ -2,14 +2,15 @@
 // The numbers are the stage's own (ui/stage.js and style.css): a 40-pixel tab bar, and a 1-pixel border each side.
 //   giveHeights(screen, size)  a Container or Tabs that holds things and was written with no height gets one (event-text-read.js)
 //   tooSmall(project)          -> [{ objectId, message }]  boxes too short or narrow for what's in them, and things past the screen's edge
-import { tabNames } from './components.js';
+import { insideLayout, tabNames } from './components.js';
 import { hasSides, onSide } from './behaviours.js';
 import { sizeOf } from './project.js';
+import { cardWidth } from './cards.js';
 
 const TAB_BAR = 40, SMALL = 100, CLOSE = 6; // SMALL: a box that scrolls still has to show this much. CLOSE: a few pixels over is fine
 const isBox = (o) => o.kind === 'container' || o.kind === 'tabs';
 const num = (v, d = 0) => (Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : d);
-const layoutOf = (b) => b.layout || (b.kind === 'tabs' ? 'free' : 'column');
+const layoutOf = (b) => insideLayout(b.kind, b);
 const edges = (b) => 2 * num(b.padding, 12) + (b.kind === 'container' && b.border === false ? 0 : 2);
 const bar = (b) => (b.kind === 'tabs' ? TAB_BAR : 0);
 
@@ -80,6 +81,10 @@ export function tooSmall(project) {
         const where = tight.tab ? `, on its ${tight.tab}${box.sides ? '' : ' tab'}` : '';
         add(box, `${box.name} is too ${way === 'h' ? 'short' : 'narrow'} for what's in it${where}: ${list(cut)} ${cut.length > 1 ? 'are' : 'is'} cut off. It's ${has} and needs ${tight.need}, so give it ${word}: ${fits ? tight.need : there}${fits ? '' : ' (the space there is) and scroll: yes'}.`);
       }
+    }
+    for (const box of all.filter((x) => x.kind === 'repeater')) {
+      const room = cardWidth(box), wide = all.filter((x) => x.parent === box.id && num(x.x) + num(x.w) > room + CLOSE);
+      if (wide.length) add(box, `Each card in ${box.name} is ${room} wide, so ${list(wide)} ${wide.length > 1 ? 'are' : 'is'} cut off. Make ${wide.length > 1 ? 'them' : 'it'} narrower, or give ${box.name} fewer columns.`);
     }
     for (const x of all.filter((y) => !y.parent && y.visible !== false)) {
       const right = num(x.x) + num(x.w), foot = num(x.y) + num(x.h);

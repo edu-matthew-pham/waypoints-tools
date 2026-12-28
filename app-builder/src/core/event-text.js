@@ -39,7 +39,8 @@ import { behaviourText, copyKey, copyValues, hasSides } from './behaviours.js';
 import { entryFor } from './catalog.js';
 import { allScreensEvents } from './shared.js';
 import { functionsOf, showsAsList } from './functions.js';
-import { COMPONENTS } from './components.js';
+import { COMPONENTS, insideLayout } from './components.js';
+import { FROM_ROW } from './cards.js';
 import { isOnline } from './online-source.js';
 import { isOwn, shareOf } from './supabase.js';
 import { fillTemplate, eventLines as coreEventLines } from '../../../event-core/event-text.js';
@@ -154,7 +155,7 @@ function appLines(project) {
 // ---- objects ----
 
 const KIND_WORD = Object.fromEntries(Object.values(COMPONENTS).map((c) => [c.id, c.label.toLowerCase()]));
-const SKIP = new Set(['id', 'x', 'y', 'w', 'h', 'text', 'visible', 'vars', 'parent', 'tab', 'side', 'fill']);
+const SKIP = new Set(['fromRow', 'id', 'x', 'y', 'w', 'h', 'text', 'visible', 'vars', 'parent', 'tab', 'side', 'fill']);
 
 // An instance's other properties, written like CSS declarations: "name: value", one rule for all of them, so they
 // can come in any order when read (decided 13 Dec 2026, Matthew). Values: numbers as they are, yes / no, names
@@ -200,7 +201,7 @@ function instanceWords(o, inst, lead, screen, screens = [], own = null) {
   if ((inst.text ?? '') !== '') parts[0] += ` ${q(inst.text)}`;
   for (const { key } of copyValues(o)) if (inst[key]) parts.push(`${key}: ${q(inst[key])}`);
   const parentHit = findParent(screen, inst.parent);
-  const parentLayout = parentHit ? (parentHit.inst.layout || (parentHit.obj.kind === 'tabs' ? 'free' : 'column')) : 'free';
+  const parentLayout = parentHit ? insideLayout(parentHit.obj.kind, parentHit.inst) : 'free';
   const inFlow = !!parentHit && parentLayout !== 'free';
   // the place as four properties, named as in the Properties panel and Construct, so each can be set on its own
   if (inFlow) parts.push(`width: ${inst.w}`, `height: ${inst.h}`);
@@ -212,11 +213,12 @@ function instanceWords(o, inst, lead, screen, screens = [], own = null) {
     if (o.notOn?.length) parts.push(`not on: ${q(o.notOn.map((id) => screens.find((s) => s.id === id)?.name).filter(Boolean).join(', '))}`);
   }
   for (const [k, v] of Object.entries(inst)) {
-    if (SKIP.has(k) || copyKey(k) || (own && OWN_KEYS.has(k))) continue;
+    if (SKIP.has(k) || (inst.fromRow && Object.keys(inst.fromRow).some((n) => FROM_ROW[n] === k)) || copyKey(k) || (own && OWN_KEYS.has(k))) continue;
     if (k in defaults && json(defaults[k]) === json(v)) continue;
     const w = propWords(o.kind, k, v);
     if (w) parts.push(w);
   }
+  for (const [k, src] of Object.entries(inst.fromRow || {})) parts.push(`${k}: ${src}`); // picture: row.photo
   if (own) parts.push(...own);
   if (parentHit) {
     const nth = parentHit.obj.instances.indexOf(parentHit.inst); // the first is just its name
