@@ -13,6 +13,7 @@ import catalogue from './templates/catalogue.js';
 import kanban from './templates/kanban.js';
 import dataLogger from './templates/data-logger.js';
 import linkedTables from './templates/linked-tables.js';
+import pretendUsers from './templates/pretend-users.js';
 import sketchbook from './templates/sketchbook.js';
 import fieldGuide from './templates/field-guide.js';
 import storyGuide from './templates/story-guide.js';
@@ -66,6 +67,7 @@ export const TEMPLATES = [
   kanban,
   dataLogger,
   linkedTables,
+  pretendUsers,
   sketchbook,
   fieldGuide,
   storyGuide,
