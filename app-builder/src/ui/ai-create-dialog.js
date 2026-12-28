@@ -11,6 +11,7 @@ import { VERSION } from '../version.js';
 import { buildPastePanel } from './paste-text.js';
 import { copyText } from './event-text-view.js';
 
+const GUIDE_HREF = /\/app-builder\/(index\.html)?$/.test(location.pathname) ? 'make-with-ai.html' : 'https://tools.learningwaypoints.com/app-builder/make-with-ai.html'; // lessons run a copy without the page
 let editing = null; // the app the last prompt copied asks to change (its name and records), for a reply pasted after closing the window
 const whose = (p) => (p ? `${p.appId || ''} ${p.name}` : null);
 
@@ -137,6 +138,7 @@ export function openAiCreateDialog({ project, mode = 'new', onMake, notify }) {
   modeEdit.addEventListener('click', () => { if (hasCurrent) setMode('edit'); });
 
   const promptPanel = h('div', { class: 'ai-panel' },
+    h('p', { class: 'small' }, 'First time? ', h('a', { href: GUIDE_HREF, target: '_blank', rel: 'noopener', 'data-ab': 'ai-guide' }, 'See how it goes, start to finish'), '.'),
     h('div', { class: 'ai-mode-row' }, modeNew, modeEdit),
     h('label', { class: 'ai-lbl' }, 'What should the app do?', goalBox),
     ideaBox,

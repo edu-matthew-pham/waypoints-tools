@@ -1,8 +1,9 @@
 // Browser tests for §17: Create with text / AI, Spec export, Standalone .html export, and unified Share & export dialog.
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { page, openApp, close, clickTop } from './helpers.mjs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { page, openApp, close, clickTop, ROOT } from './helpers.mjs';
 
 after(close);
 
@@ -225,5 +226,17 @@ test('Create with AI: the questions say what won\u2019t work and go into the pro
   assert.match(await p.textContent(ab('paste-out')), /^There\u2019s no app in this yet\./);
   assert.equal(await p.isVisible(ab('paste-copy-errors')), false); assert.equal(await p.isEnabled(ab('paste-make')), false);
   await p.fill(ab('paste-text'), VALID_AI_REPLY); await p.click(ab('paste-read')); assert.match(await p.textContent(ab('paste-out')), /Ready: /);
+  await p.close();
+});
+
+test('Create with AI links to the guide, and the guide names what is really in the window', async () => {
+  const p = await page(); await openApp(p); await clickTop(p, 'ai-create');
+  const href = await p.getAttribute("[data-ab='ai-guide']", 'href'); assert.match(href, /make-with-ai\.html$/);
+  const html = readFileSync(join(ROOT, 'make-with-ai.html'), 'utf8'), app = readFileSync(join(ROOT, 'index.html'), 'utf8').replace(/\\u2019/g, '\u2019');
+  assert.ok(html.includes('L4: Everything')); assert.match(await p.textContent('body'), /L4: Everything/);
+  assert.ok(existsSync(join(ROOT, html.match(/<img src="([^"]+)"/)[1])));
+  for (const said of ['Create with text / AI', 'Copy prompt', '2. Paste & build', 'Read it', 'Make the app', 'Copy errors for AI', 'Forget saved data', 'Edit this app', 'Keep the records you\u2019ve added', 'Use my records', 'Spec (.md)']) {
+    assert.ok(html.includes(said.replace('&', '&amp;')), `guide: ${said}`); assert.ok(app.includes(said), `App Builder: ${said}`);
+  }
   await p.close();
 });

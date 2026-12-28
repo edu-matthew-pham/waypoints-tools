@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make an app with AI · App Builder</title>
+<meta name="description" content="Tell an AI chat what you want, and turn what it writes into an app you can use. No coding.">
+<!-- Written by hand, for adults and small businesses (29 Dec 2026). Linked from Create with text / AI (src/ui/ai-create-dialog.js):
+     when that window's buttons or questions change, change them here too. Keep it sounding like a person explaining it to a friend. -->
+<style>
+  :root { --ink: #1c2333; --muted: #5b6478; --line: #dfe4ee; --accent: #2563eb; --soft: #eef3fe; --warn: #fff8e1; }
+  body { font: 18px/1.65 system-ui, sans-serif; color: var(--ink); margin: 0; }
+  main { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1.1rem 4rem; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: .5rem 0 1rem; }
+  h2 { font-size: 1.4rem; margin: 2.6rem 0 .5rem; }
+  a { color: var(--accent); }
+  li { margin: .45rem 0; } ol, ul { padding-left: 1.4rem; }
+  .muted { color: var(--muted); font-size: .95rem; }
+  blockquote { margin: 1.2rem 0; padding: .9rem 1.1rem; background: var(--soft); border-radius: 12px; }
+  blockquote p { margin: 0; }
+  .warn { background: var(--warn); border-radius: 12px; padding: .8rem 1.1rem; }
+  figure { margin: 1.4rem 0; } img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; box-sizing: border-box; }
+  .go { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; padding: .5rem 1.2rem; border-radius: 10px; }
+</style>
+</head>
+<body>
+<main>
+<p class="muted"><a href="./">App Builder</a> › Make an app with AI</p>
+<h1>Make an app with AI</h1>
+<p>Got an idea for an app? Tell an AI chat what you want, and it can write the app for you. App Builder turns what it writes into something you can open and use. There’s no coding. Your job is to explain what you need, then try it out and say what’s not right.</p>
+<p>It’s best for things like keeping track of jobs, stock, quotes or hours.</p>
+<p><a class="go" href="./">Open App Builder</a></p>
+
+<h2>Tell it what you want</h2>
+<p>In App Builder, choose <strong>Create</strong>, then <strong>Create with text / AI</strong>. Can’t see it? Change <strong>Level</strong> to <strong>L4: Everything</strong>.</p>
+<p>Write the way you’d talk to someone on their first day helping you. What do you need to keep track of? What do you do with it? What do you want to see when you open it? Here’s one you can borrow:</p>
+<blockquote><p>I do garden jobs and use my phone. For each job I need the person’s name, phone number and what they want. A job starts as new, then becomes quoted, won or lost. When I open the app, show me who to call back today and how much work I’ve won this month. Let me add a note each time I ring someone. Two people can have the same name, so keep their notes separate. Add a Back up button and a Restore button.</p></blockquote>
+<p>Those last two sentences are worth keeping. They save you from mixed-up customers and lost records.</p>
+<p>Then tap your answers to the quick questions underneath. If something you want won’t work, you’ll see that straight away, and what you can do instead.</p>
+<figure><img src="guide/ai-questions.png" alt="Four quick questions: who will use it, what you’ll use it on, whether you’ll keep anything private in it, and whether it needs to do things while it’s closed. Several people is chosen, and a note says you won’t see what each other types."></figure>
+<p>Start small. Get the one thing you need most working, then add to it.</p>
+<p class="warn">Use made-up names and numbers. Whatever you paste into an AI chat goes to the company that runs it.</p>
+
+<h2>Let the AI write it</h2>
+<ol>
+<li>Press <strong>Copy prompt</strong> and paste it into your AI chat. It’s long, but you don’t need to read it. It’s there to teach the AI how App Builder works.</li>
+<li>When the AI has finished, copy its whole reply.</li>
+<li>Back in App Builder, choose <strong>2. Paste &amp; build</strong>, paste it in and press <strong>Read it</strong>.</li>
+<li>When it says <strong>Ready</strong>, press <strong>Make the app</strong>.</li>
+</ol>
+<p>Don’t worry if you get errors first. That’s normal. Press <strong>Copy errors for AI</strong>, paste them into the same chat, and bring back the new reply.</p>
+
+<h2>Try to break it</h2>
+<p><strong>Ready</strong> means the app opens and runs. It doesn’t mean it does what you asked. We made a garden jobs app this way, and it said <strong>Ready</strong> even though two customers called Sam were sharing the same notes.</p>
+<p>So open the <strong>Run</strong> tab and pretend it’s a normal work day. Then be a bit mean to it:</p>
+<ul>
+<li>Add two people with the same name, and write a note for one. Does the other one get it too?</li>
+<li>Leave a box empty and press the button. Does it tell you what’s missing?</li>
+<li>Work out one total yourself. Does the app agree?</li>
+<li>Go to another screen and come back. Is everything how you left it?</li>
+<li>Reload the page. Are your records still there?</li>
+</ul>
+<p>When you’re done, <strong>Forget saved data</strong> clears out your pretend records.</p>
+
+<h2>Fix what’s wrong</h2>
+<p>Press <strong>Save</strong> first, so you can always go back. Then choose <strong>Create</strong>, <strong>Create with text / AI</strong> and <strong>Edit this app</strong>. Tell it what happened, as you’d tell a person:</p>
+<blockquote><p>I added two customers called Sam and wrote a note for the first one. The note shows for both. Each customer should only have their own notes.</p></blockquote>
+<p>Copy the prompt and paste the reply back, same as before. Leave <strong>Keep the records you’ve added</strong> ticked if you want to hang on to them.</p>
+<p>Fix one thing at a time, and have another quick go at the rest afterwards. If you’ve asked three times and it’s still wrong, start a new chat or ask for something simpler.</p>
+
+<h2>Start using it</h2>
+<p>Press <strong>Share</strong>, copy the link and open it on the phone or computer you’ll use. Bookmark it so you can find it again.</p>
+<p>Two things to know:</p>
+<ul>
+<li><strong>Back up often.</strong> Your records live in that one browser. If you clear its data, they’re gone, unless you’ve pressed your Back up button and kept the file.</li>
+<li><strong>If you change the app, you get a new link.</strong> Open it in the same browser and choose <strong>Use my records</strong> when it asks.</li>
+</ul>
+<p>If you outgrow it, that’s a good problem to have. Choose <strong>Share</strong>, then <strong>Spec (.md)</strong>, and give that file to a developer. It describes everything your app does, so you won’t have to start from scratch.</p>
+</main>
+</body>
+</html>
