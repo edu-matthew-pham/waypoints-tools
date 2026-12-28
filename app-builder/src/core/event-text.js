@@ -105,6 +105,7 @@ export const SETTINGS = [ // project key, text key, how it's written (null: the 
   ['allowMic', 'mic', (v) => (v ? 'on' : null)],
   ['allowYoutube', 'YouTube', (v) => (v ? 'on' : null)],
   ['allowAnyEmbed', 'any embed', (v) => (v ? 'on' : null)],
+  ['phones', 'rearrange on phones', (v) => (v ? 'on' : null)],
   ['fit', 'fit', (v) => (Number.isInteger(v) ? String(v) : null)],
 ];
 const KNOWN_TOP = new Set(['supabase', 'webPage','version', 'name', 'features', 'variables', 'screens', 'allScreens', 'functions', 'codes', 'groups', 'assets', 'sounds', 'pages', 'extensions', 'model', ...SETTINGS.map((s) => s[0])]);

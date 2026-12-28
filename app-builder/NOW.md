@@ -27,6 +27,7 @@ On 28 December Matthew said finished work may merge while he is away, as long as
 - **Sensors** (2.59.0): the micro:bit and Phone sensors objects, and the Cool Room Log template. That finishes the list Matthew chose from the coverage map.
 
 - **My apps** (2.61.0, PR 85): `my-apps.html`, a private home for someone's own app and its records, in their own drive. Matthew chose this on 29 December. Plan: `plans/private-home-plan.md`.
+- **Rearrange on phones** (2.63.0): a tick in Properties. A laptop-sized app opened on a phone puts its things one under another instead of shrinking. Off unless ticked. README, *Rearrange on phones*. To try: a real phone (iPhone and Android), and Safari. Not covered: an app in a small frame on a web page.
 
 - **Google Form answers** (2.62.0): a button that brings in what people send with a Google Form, with the Messages from Your Website template. Cards grow for long words. The experiment it came from worked with a real form.
 

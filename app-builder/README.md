@@ -366,7 +366,7 @@ Markdown. Browser test `tests/browser/event-text.test.mjs`.
 - **Sections** (`#`): `App <name>`, then `All screens` (if it has events), each `Function Name(params)`, each `Screen Name`.
   `---` is printed between sections; reading doesn't need it (the next `#` ends a section).
 - **App lines** (`- `): `event text: 3` first (the version of the rules; text with none is read by the same reader, with notes for old lines), then settings that aren't the default (`size: phone` / `size: wide`, `level: 2`, `camera: on`, `mic: on`,
-  `YouTube: on`, `any embed: on`), uploads by name (`uploaded picture dog`; the file stays in the app's zip), then
+  `YouTube: on`, `any embed: on`, `rearrange on phones: on`), uploads by name (`uploaded picture dog`; the file stays in the app's zip), then
   `variable`, `list` and `table` lines (`(remembered)` at the end if kept between visits). A table's rows follow as an
   indented Markdown table.
 - **Objects** (`- ` under a screen): `Name: kind "text"; x: 24; y: 216; width: 342; height: 48; name: value; …`.
@@ -966,6 +966,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.63.0 (29 Dec 2026):** **Rearrange on phones** (*Rearrange on phones*, below): an app made at Web page or Wide size can put its things one under another on a phone, at a size people can read. Off unless it's ticked, and an app without it looks as it always did.
+
 **2.62.0 (29 Dec 2026):** **Google Form answers**, an extension. `Import form answers to messages: extra = "notes"` goes under a button such as Get new messages. The person signs in to Google, picks the sheet their form fills in, and new answers become rows, once each. After the first time it's one press, plus signing in when that has run out. Matthew tried a test of it with a real form on 29 December and chose to build it in. Template: **Messages from Your Website**.
 - **How it knows what's new:** the table needs a text column called `timestamp`, which Google puts on every answer. What has come in is also remembered with the app's records, so an answer the owner removes stays gone. The sheet picked is kept there too, never in the app's file, text or links.
 - **Columns find their questions by name** (`howManyPeople` is "How many people?"). `extra` names the column for the rest. Without one, the app says which questions had nowhere to go.
@@ -1538,6 +1540,15 @@ code-only agents. Nothing is sent to an AI by App Builder.
 The reusable linear graph and Reading Analysis widget are maintained in [waypoints-components](https://github.com/edu-matthew-pham/waypoints-components). `shared-components.json` pins the source commit, version and SHA-256 of each vendored asset. The normal build verifies the local copies; it does not fetch code or rebuild HAX. To upgrade, check out the new shared release, run its `npm ci` and `npm run build`, copy the two assets to the manifest's paths, update the pin and run the App Builder unit and browser checks. Do not edit the vendored files here.
 
 **Ready-made components** (the picker) are pinned under `readyMade` in the same file: the release's `catalog.json` and each component's page, in `components/<version>/`, plus `src/core/component-contract.js`. A component is in the picker when its catalogue entry has an `interface`; its label, hint, settings and messages come from there, so a new one needs no App Builder code apart from an icon in `src/ui/component-ui.js`. The build puts the small ones inside App Builder (`tools/ready-made-files.mjs`). A page over 50,000 characters (the 3D viewer, Before and after, and the three made with HAX) stays in `components/<version>/` and is fetched from our own site when an app uses it, so **a copy of App Builder needs that folder beside it**. An exported app carries only the ones it uses, and works offline. Nothing is fetched from another site. To add a release, add a folder and an entry, and **keep the old ones**: saved apps name the version they were made with.
+
+### Rearrange on phones (2.63.0)
+In Design, with no object selected, tick **Rearrange on phones** (not offered at Phone size). In a space 560 pixels wide or less, the app's things go one under another at their own size, and the page scrolls; anywhere wider it looks as it was designed. In Run, **Phone** shows it at a phone's width. In Event Text it's `- rearrange on phones: on` under `# App`.
+
+- **The order** is how a page is read: bands from the top, and in each band one column, then the next. A label stays beside its box, and buttons stay side by side while they fit. A coloured Box stays behind what's on it. What's hidden takes no room, and when an event shows something further down, such as a form, the page moves to it.
+- **Sizes:** boxes, lists and tables fill the width, pictures keep their shape, words get the height they need, a long list takes about half the screen and scrolls, cards go in one column, and a menu that's too wide becomes the ☰ button.
+- **Some screens keep their own arrangement,** shown smaller as before, and the setting says which and why: something can be dragged, moves with keys or is moved by events, events use Pointer, or something sits on a picture.
+- Only where things are drawn changes. The design, `x` and `y` in events, and what's remembered are the same, so turning a phone sideways loses nothing. An app in a small frame on a web page (less than 360 pixels tall) isn't rearranged.
+- Code: `src/core/phone-layout.js` works out the places (no DOM); `#layOut` in `src/ui/stage.js` measures and puts things there; `player.js` says which screens may.
 
 ### Fit to what's in it (2.13.0)
 In Design, with no object selected, tick **Fit to what's in it** and set **Space at the bottom** (16 to start). The app is then as tall as its lowest object plus that space, never taller than its screen size. Hidden objects count, and several screens share the tallest one's height. A dashed line on Design shows where it ends; Run says when something has moved past it. Design keeps its full size and nothing is moved. In Event Text it's `- fit: 16` under `# App`. The height is worked out in `../shared/app-size.js`, which Site Builder uses too.

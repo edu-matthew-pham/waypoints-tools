@@ -9,6 +9,7 @@ import { Runtime } from './core/runtime.js';
 import { usesKeys, objectsUseKeys } from './core/catalog.js';
 import { sizeOf, tableColumns } from './core/project.js';
 import { playSize } from '../../shared/app-size.js';
+import { rearranges } from './core/phone-layout.js';
 import { imageData, soundInfo, videoSource, embedSource } from './core/assets.js';
 import { Stage } from './ui/stage.js';
 import { pictures, media as mediaLookups } from './ui/component-ui.js';
@@ -152,6 +153,7 @@ export class Player {
     this.webPageId = this.webPageMessages ? pageId(project) : null;
     this.stage.clear();
     const first = project.screens.find((s) => s.id === screenId) || project.screens[0];
+    this.stage.setPhones(rearranges(project, first));
     this.stage.setSize(playSize(project, first, sizeOf(project, first)));
     this.stage.setTheme(project.theme);
     this.last = [project, screenId];
@@ -166,7 +168,7 @@ export class Player {
         onEventRan: (id) => this.on.onEventRan?.(id),
         onCondFalse: (id, i, c, occ) => this.on.onCondFalse?.(id, i, c, occ),
         onUnheard: (occ) => this.on.onUnheard?.(occ),
-        onScreen: (scr) => { this.stage.setSize(playSize(rt.project, scr, sizeOf(rt.project, scr))); this.on.onScreen?.(scr, rt.project); },
+        onScreen: (scr) => { this.stage.setPhones(rearranges(rt.project, scr)); this.stage.setSize(playSize(rt.project, scr, sizeOf(rt.project, scr))); this.on.onScreen?.(scr, rt.project); },
         openLink: (link) => this.openLink(link),
         refreshTable: (table) => this.online.refresh(table, { byEvent: true }),
         canChange: (table) => this.online.canChange(table),

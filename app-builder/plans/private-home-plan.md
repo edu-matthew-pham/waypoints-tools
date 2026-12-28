@@ -40,7 +40,7 @@ A page beside App Builder. The owner signs in with Google or Microsoft, sees the
 
 ## Limits to say plainly
 - One person. Staff with their own sign-ins is where Supabase or a developer takes over.
-- An app has one size, so a laptop app is tiny on a phone. The mock-up's phone layout was arranged by hand. That's a separate piece of work, and matters here.
+- An app had one size, so a laptop app was tiny on a phone. Since 2.63.0 its maker can tick **Rearrange on phones** (README, *Rearrange on phones*).
 
 ## Steps
 1. **My apps:** list, open, save, clash, sign in again. Built, with a link in App Builder's drive box. Any app saved to a drive is in it, and a new version keeps the records.
