@@ -2,7 +2,7 @@
 // or typed. A hand-held barcode reader types what it reads and presses Enter, so the box is the way in for one of those.
 import qrcode from 'qrcode-generator';
 import { h } from './dom.js';
-import { scanFile } from '../scan-file.js';
+import { scanFile } from './scan-file.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 // { n: squares along a side, path } for some words, or null when they're too long for a code (about 2,900 letters)

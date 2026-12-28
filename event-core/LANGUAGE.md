@@ -425,7 +425,7 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 - **What's said goes in a box,** as if it had been typed, so `NotesInput.text changed` runs and nothing new is needed to read it.
 - **When something can't be done** (no permission, no internet, a browser that can't), the app says so itself.
 
-## Calendar, formatted text and codes (App Builder, from 2.57.0)
+## Calendar, formatted text and codes (App Builder, from 2.58.0)
 `````text
 - BookingsCalendar: calendar; shows: bookings; dateField: "start"; endField: "end"; timeField: "time"; titleField: "what"; colourField: "status"; view: "week"; rowField: "person"
 

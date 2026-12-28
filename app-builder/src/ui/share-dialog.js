@@ -11,7 +11,7 @@ import { sizeOf } from '../core/project.js';
 import { LEVELS } from '../edu/features.js';
 import { buildAppSpec, buildHandoffPrompt, HANDOFF_STACKS } from '../core/spec-export.js';
 import { loadFilesUsed } from '../core/ready-made.js';
-import { loadScanFile } from '../scan-file.js';
+import { loadScanFile } from './scan-file.js';
 import { testSpecLines } from '../edu/data-flow.js'; // use cases and data flow from the app's own tests (2.8.0)
 import { inlineProjectMedia, resolveEmbedHtmlMap, buildStandaloneHtml } from '../standalone-export.js';
 import { copyText } from './event-text-view.js';

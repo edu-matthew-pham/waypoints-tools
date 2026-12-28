@@ -1,6 +1,6 @@
 // The Scanner's reader (scanner/1/reader.js, built from scan-worker.js): fetched when it's first needed, from beside App
 // Builder or its own site. An exported app that has a Scanner carries it, so it works offline.
-import { partFiles } from './core/ready-made.js';
+import { partFiles } from '../core/ready-made.js';
 const FILE = 'scanner/1/reader.js';
 let asked = null, text = null;
 export const hasScanner = (project) => (project?.screens || []).some((s) => (s.objects || []).some((o) => o.kind === 'scanner'));

@@ -1975,7 +1975,7 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 @media (prefers-reduced-motion: reduce) { .howto-pointer { transition: none; } .howto-tap.go { animation: none; } }
 .tab{white-space:nowrap}
 
-/* Calendar, Formatted text, QR code and Scanner (2.57.0) */
+/* Calendar, Formatted text, QR code and Scanner (2.58.0) */
 :is(.cal, .fmt, .scn) { --kbg: #fff; --kink: #1c2333; --kline: #dfe3ec; --ksoft: #f5f7fb; --kdim: #5b6476; --kmark: #1f5fd6; --kon: #e3edfd; box-sizing: border-box; width: 100%; height: 100%; color: var(--kink); background: var(--kbg); border: 1px solid var(--kline); border-radius: 12px; font-size: 14px; line-height: 1.35; overflow: hidden; }
 .stage[data-theme="dark"] :is(.cal, .fmt, .scn) { --kbg: #222636; --kink: #f1f5f9; --kline: #3a415a; --ksoft: #1b1f2d; --kdim: #aab4c6; --kmark: #a5b4fc; --kon: #2f3365; }
 .stage[data-theme="warm"] :is(.cal, .fmt, .scn) { --kbg: #fffcf7; --kink: #2b2118; --kline: #e2d4c0; --ksoft: #f8efe2; --kdim: #6f5a46; --kmark: #a84a1c; --kon: #fbe7d9; }
@@ -2040,7 +2040,7 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .cal-roster thead th:first-child { z-index: 3; text-transform: capitalize; }
 .cal-roster td { height: 44px; padding: 3px; vertical-align: top; border-left: 1px solid var(--kline); }
 .cal-roster td.today { background: var(--ksoft); }
-.w .cal .cal-roster .cal-item { flex-wrap: wrap; gap: 0 5px; padding: 3px 6px; } .cal-roster .cal-title { white-space: normal; overflow-wrap: anywhere; }
+.w .cal .cal-roster .cal-item { flex-wrap: wrap; gap: 0 5px; padding: 3px 6px; } .cal-roster .cal-title { white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
 .w .cal .cal-add { display: block; width: 100%; min-height: 16px; border: 0; border-radius: 5px; background: none; }
 .cal-roster td:hover .cal-add::after { content: '+'; color: var(--kdim); }
 .cal-key { flex: none; display: flex; flex-wrap: wrap; gap: 3px 12px; padding: 5px 8px; border-top: 1px solid var(--kline); font-size: 12.5px; }

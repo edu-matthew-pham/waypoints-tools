@@ -1,4 +1,4 @@
-// A Calendar's sums (2.57.0): which days a month or week shows, and which of a table's rows are on each. No DOM.
+// A Calendar's sums (2.58.0): which days a month or week shows, and which of a table's rows are on each. No DOM.
 // Days are words like 2027-02-13, as today() and a date box give them. They're worked out in UTC, so the hour the clocks
 // change never moves one.
 import { fmt } from '../../../event-core/expr.js';

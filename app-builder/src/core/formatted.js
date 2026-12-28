@@ -1,4 +1,4 @@
-// Formatted text (2.57.0): words with Markdown's marks, as a plain tree. No DOM, and never HTML: a < is only ever a <.
+// Formatted text (2.58.0): words with Markdown's marks, as a plain tree. No DOM, and never HTML: a < is only ever a <.
 //   # Heading, ## and ###   **bold**  *italic*  ~~crossed out~~  `code`  - list  1. list  - [x] done  > quote  --- line
 //   [words](https://… or an email, a phone number, or a screen's name)   ![what it shows](a picture's name)   | tables |
 // A block is { t: 'h' | 'p' | 'list' | 'quote' | 'code' | 'line' | 'table', ... }. Words are [text or { t, kids | text, to }].

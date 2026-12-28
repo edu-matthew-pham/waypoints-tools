@@ -1,7 +1,7 @@
 // Standalone .html export & re-open helpers (ROADMAP §17).
 // buildStandaloneHtml and extractProjectFromHtml are pure (no DOM) so unit tests run them directly in Node.
 import { filesUsed } from './core/ready-made.js';
-import { scanFileFor } from './scan-file.js';
+import { scanFileFor } from './ui/scan-file.js';
 import { collectRefs, bytesToDataUrl } from './core/media.js';
 import { VERSION } from './version.js';
 

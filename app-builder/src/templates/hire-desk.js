@@ -12,6 +12,8 @@ export default {
 - size: phone
 - extension codes
 - variable chosen = 0
+- variable bookDay = ""
+- variable bookTool = ""
 - variable clash = ""
 - variable started = false (remembered)
 - table tools: name, code, price (number), guide
@@ -55,9 +57,9 @@ export default {
 - Show ReturnButton
 
 ## HireCalendar.day clicked
+- bookDay = HireCalendar.clickedDate
+- bookTool = HireCalendar.clickedRow
 - Go to Book
-- FromInput.text = HireCalendar.clickedDate
-- ToInput.text = HireCalendar.clickedDate
 
 ## ReturnButton clicked
 - Remove bookings[chosen]
@@ -74,7 +76,7 @@ export default {
 ## ToolScanner scanned
 - ScanText.text = "No tool has the code {ToolScanner.code}."
 ### For each row in tools where row.code == ToolScanner.code
-- ShowTool(index)
+- ShowTool(place = index)
 
 ---
 
@@ -86,7 +88,7 @@ export default {
 - CardPrice: text "\${row.price} a day"; x: 118; y: 46; width: 216; height: 26; in: ToolCards
 
 ## ToolCards.item clicked
-- ShowTool(ToolCards.clickedIndex)
+- ShowTool(place = ToolCards.clickedIndex)
 
 ---
 
@@ -105,8 +107,9 @@ export default {
 - ToolGuide.text = tools[chosen].guide
 
 ## BookButton clicked
+- bookDay = ""
+- bookTool = tools[chosen].name
 - Go to Book
-- ToolInput.value = tools[chosen].name
 
 ---
 
@@ -122,6 +125,12 @@ export default {
 - SaveButton: button "Book it"; x: 16; y: 286; width: 358; height: 48
   - behaviour ChecksForm; within: screen
 - BookText: text ""; x: 16; y: 346; width: 358; height: 70
+
+## Screen starts
+- FromInput.text = bookDay
+- ToInput.text = bookDay
+### bookTool != ""
+- ToolInput.value = bookTool
 
 ## SaveButton clicked
 ### SaveButton.ChecksForm.passed == true

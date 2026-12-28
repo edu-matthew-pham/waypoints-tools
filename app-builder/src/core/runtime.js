@@ -828,8 +828,8 @@ export class Runtime extends EventRuntime {
       return;
     } else if (inst.kind === 'formatted') { // a link to one of the app's screens
       const to = this.project.screens.find((s) => s.name === value?.go);
-      if (to && to.id !== this.screen.id) this.goTo(to.id);
-      return;
+      if (!to || to.id === this.screen.id) return;
+      this.goTo(to.id);
     } else if (inst.kind === 'map') { // { at }: where it was tapped, just before its click. { view }: what it shows now
       const { at, view } = value || {};
       if (at) Object.assign(inst.props, { clickedLat: at.lat, clickedLon: at.lon });
