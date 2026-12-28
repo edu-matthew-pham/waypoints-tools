@@ -15,7 +15,7 @@ import { instrumentVoice } from './instruments.js';
 import { givesValue } from './functions.js';
 import { SIZES, fitOf } from '../../../shared/app-size.js';
 import { OBJECT_KINDS, joinActions } from './catalog.js';
-import { BEHAVIOUR_VALUES, behaviourOf, behaviourNames, cleanBehaviours, startValues, BEHAVIOURS } from './behaviours.js';
+import { BEHAVIOUR_VALUES, behaviourOf, behaviourNames, cleanBehaviours, hasSides, startValues, BEHAVIOURS } from './behaviours.js';
 import { readableProps, storedProp, isContainerKind, tabNames } from './components.js';
 import { countFromZero, POSITIONS_FROM } from './count-from-0.js';
 import { imageNames, soundNames } from './assets.js';
@@ -137,13 +137,14 @@ export function canReparent(screen, childId, targetParentId) {
   return true;
 }
 
-export function reparentInstance(screen, childId, targetParentId, { tab = null, x = null, y = null, insertBeforeId = null } = {}) {
+export function reparentInstance(screen, childId, targetParentId, { tab = null, side = null, x = null, y = null, insertBeforeId = null } = {}) {
   const hit = findInstance(screen, childId);
   if (!hit || !canReparent(screen, childId, targetParentId)) return false;
   const { obj, inst } = hit;
   if (!targetParentId) {
     delete inst.parent;
     delete inst.tab;
+    delete inst.side;
     delete inst.fill;
   } else {
     const target = findInstance(screen, targetParentId);
@@ -154,6 +155,7 @@ export function reparentInstance(screen, childId, targetParentId, { tab = null, 
     } else {
       delete inst.tab;
     }
+    if (side === 'back' && hasSides(target.obj)) inst.side = side; else delete inst.side;
     const targetLayout = target.inst.layout || (target.obj.kind === 'tabs' ? 'free' : 'column');
     if (targetLayout === 'free') delete inst.fill;
   }
@@ -212,7 +214,9 @@ export function deleteInstance(screen, id, { deleteChildren = false } = {}) {
       if (parentOfDeleted) {
         ch.parent = parentOfDeleted;
         if (tabOfDeleted) ch.tab = tabOfDeleted; else delete ch.tab;
+        delete ch.side;
       } else {
+        delete ch.side;
         delete ch.parent;
         delete ch.tab;
         delete ch.fill;
@@ -481,14 +485,15 @@ export function checkProject(p) {
       // every copy needs its own id (selecting, dragging and picking go by id): rename any repeat
       for (const i of o.instances) { let id = String(i.id ?? ''); if (!id || seen.has(id)) { let n = 1; while (seen.has(`${id || 'i'}-${n}`)) n++; id = `${id || 'i'}-${n}`; } i.id = id; seen.add(id); }
     }
-    // clean dangling or cyclic container parent links on this screen
+    // clean dangling or cyclic container parent links on this screen, and sides of things that aren't on a card
     const byId = new Map();
     for (const o of s.objects) for (const i of o.instances) byId.set(i.id, { obj: o, inst: i });
     for (const o of s.objects) {
       for (const i of o.instances) {
         if (!i.parent) continue;
         const target = byId.get(i.parent);
-        if (!target || !isContainerKind(target.obj.kind) || i.parent === i.id) { delete i.parent; delete i.tab; delete i.fill; continue; }
+        if (!target || !isContainerKind(target.obj.kind) || i.parent === i.id) { delete i.parent; delete i.tab; delete i.fill; delete i.side; continue; }
+        if ('side' in i && (!hasSides(target.obj) || (i.side !== 'back' && i.side !== 'both'))) delete i.side;
         const walk = new Set([i.id]);
         let cur = i.parent, cycle = false;
         while (cur) {

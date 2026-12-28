@@ -3,6 +3,7 @@ import { kindLabel } from '../ui/component-ui.js';
 import { h } from '../ui/dom.js';
 import { OBJECT_KINDS } from '../core/catalog.js';
 import { isContainerKind, tabNames } from '../core/components.js';
+import { hasSides, SIDES } from '../core/behaviours.js';
 import { addObject, newScreen, duplicateInstance, deleteInstance, findInstance, childrenOf, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, isList, isTable, newTable, fieldValue, FIELD_TYPES, pasteRows, linkKeys, linksTo, renameKey, unlinkTable, nestedView } from '../core/project.js';
 import { confirmDeleteObject } from '../views/design.js';
 import { openMadeUp } from '../ui/made-up-dialog.js';
@@ -16,7 +17,7 @@ import { VERSION } from '../version.js';
 import { assetName, imageData, imageNames, soundNames, soundAssetName } from '../core/assets.js';
 import { uploadSize, isRef } from '../core/media.js';
 import { keep, usage, mb } from '../media-store.js';
-import { S, screen, hooks, showAllScreens, showFunctions } from '../state.js';
+import { S, screen, hooks, showSide, turned, showAllScreens, showFunctions } from '../state.js';
 import { allScreensEvents } from '../core/shared.js';
 import { hasExtension } from '../core/extensions.js';
 import { validateHead } from '../core/pattern-model.js';
@@ -65,6 +66,7 @@ function selectInTree(sc, id) {
     }
     cur = pHit?.inst;
   }
+  if (showSide(sc, id)) switched = true;
   if (switched) { S.selId = id; hooks.refresh(); }
   else hooks.select(id);
 }
@@ -83,7 +85,7 @@ function objectMenu(at, o, inst, returnFocus) {
         const { inst: created } = addObject(sc, k, sizeOf(S.project));
         if (o.kind === 'tabs' && (Number(inst.h) || 0) <= 64) inst.h = 260;
         const activeTab = o.kind === 'tabs' ? (inst.value || tabNames(inst.tabs)[0] || '') : null;
-        reparentInstance(sc, created.id, inst.id, { tab: activeTab, x: 12, y: 12 });
+        reparentInstance(sc, created.id, inst.id, { tab: activeTab, side: turned.has(inst.id) ? 'back' : null, x: 12, y: 12 });
         S.selId = created.id;
         hooks.commit();
       },
@@ -151,6 +153,14 @@ function objectRow(o, sc, seen = new Set()) {
         uniqueObjs.length ? h('div', { class: 'tree-children' }, ...uniqueObjs.map((ko) => objectRow(ko, sc, seen))) : null);
     });
     return h('div', { class: 'tree-node' }, row, h('div', { class: 'tree-children' }, ...slotNodes));
+  }
+
+  if (hasSides(o)) { // a card: what's on each side of it
+    const slots = SIDES.map(([side, words]) => [side, words, [...new Set(kids.filter((k) => (k.inst.side || 'front') === side).map((k) => k.obj))]]).filter(([side, , objs]) => side !== 'both' || objs.length);
+    return h('div', { class: 'tree-node' }, row, h('div', { class: 'tree-children' }, ...slots.map(([side, words, objs]) => h('div', { class: 'tree-node' },
+      h('div', { class: 'tree-row tab-slot' + ((side === 'back') === turned.has(first.id) && side !== 'both' ? ' on' : '') },
+        h('button', { class: 'tab-slot-btn', type: 'button', 'data-ab': `side-slot:${o.name}:${side}`, onclick: () => { if (side === 'back') turned.add(first.id); else turned.delete(first.id); S.selId = first.id; hooks.refresh(); } }, words)),
+      objs.length ? h('div', { class: 'tree-children' }, ...objs.map((ko) => objectRow(ko, sc, seen))) : null))));
   }
 
   const uniqueKids = [...new Set(kids.map((k) => k.obj))];

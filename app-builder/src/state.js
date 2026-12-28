@@ -6,7 +6,24 @@
 //         'fn:<id>' (a function's body, core/functions.js).
 // sheetView = 'blocks' or 'text' (the Events tab's switch); textWhole = the text view shows the whole app.
 // storeKey = where this copy of App Builder keeps its work; "Remember between visits" values go under it too.
+import { findInstance } from './core/project.js';
+import { hasSides, onSide } from './core/behaviours.js';
+
 export const S = { project: null, screenId: null, selId: null, tab: 'design', rf: null, locked: false, guided: true, sheet: 'screen', sheetView: 'blocks', textWhole: false, storeKey: 'appbuilder.prototype.v1' };
+// the cards (a Container with Flips) that show their back in Design: only a way of looking, so it isn't saved
+export const turned = new Set();
+// turn the cards round something so that it shows
+export function showSide(sc, id) {
+  const seen = new Set();
+  let cur = findInstance(sc, id)?.inst, changed = false;
+  while (cur?.parent && !seen.has(cur.parent)) {
+    seen.add(cur.parent);
+    const card = findInstance(sc, cur.parent);
+    if (hasSides(card?.obj) && !onSide(cur, turned.has(cur.parent))) { if (!turned.delete(cur.parent)) turned.add(cur.parent); changed = true; }
+    cur = card?.inst;
+  }
+  return changed;
+}
 // the All screens sheet is offered from Level 3, and always once a project has shared events
 export const showAllScreens = () => !!S.project && (!S.rf || S.rf.allScreens || (S.project.allScreens?.events?.length > 0));
 // functions are offered at Level 4, and always once a project has some

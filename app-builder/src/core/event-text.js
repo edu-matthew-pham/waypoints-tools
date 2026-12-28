@@ -34,7 +34,7 @@
 // Add object places it (core/project.js).
 //
 // No DOM in here.
-import { behaviourText } from './behaviours.js';
+import { behaviourText, copyKey, copyValues, hasSides } from './behaviours.js';
 import { entryFor } from './catalog.js';
 import { allScreensEvents } from './shared.js';
 import { functionsOf, showsAsList } from './functions.js';
@@ -151,7 +151,7 @@ function appLines(project) {
 // ---- objects ----
 
 const KIND_WORD = Object.fromEntries(Object.values(COMPONENTS).map((c) => [c.id, c.label.toLowerCase()]));
-const SKIP = new Set(['id', 'x', 'y', 'w', 'h', 'text', 'visible', 'vars', 'parent', 'tab', 'fill']);
+const SKIP = new Set(['id', 'x', 'y', 'w', 'h', 'text', 'visible', 'vars', 'parent', 'tab', 'side', 'fill']);
 
 // An instance's other properties, written like CSS declarations: "name: value", one rule for all of them, so they
 // can come in any order when read (decided 13 Dec 2026, Matthew). Values: numbers as they are, yes / no, names
@@ -193,6 +193,7 @@ function instanceWords(o, inst, lead, screen) {
   const c = COMPONENTS[o.kind] || { props: {}, extra: {} };
   const parts = [lead];
   if ((inst.text ?? '') !== '') parts[0] += ` ${q(inst.text)}`;
+  for (const { key } of copyValues(o)) if (inst[key]) parts.push(`${key}: ${q(inst[key])}`);
   const parentHit = findParent(screen, inst.parent);
   const parentLayout = parentHit ? (parentHit.inst.layout || (parentHit.obj.kind === 'tabs' ? 'free' : 'column')) : 'free';
   const inFlow = !!parentHit && parentLayout !== 'free';
@@ -202,7 +203,7 @@ function instanceWords(o, inst, lead, screen) {
   if (inst.visible === false) parts.push('hidden: yes');
   const defaults = c.extra || {};
   for (const [k, v] of Object.entries(inst)) {
-    if (SKIP.has(k)) continue;
+    if (SKIP.has(k) || copyKey(k)) continue;
     if (k in defaults && json(defaults[k]) === json(v)) continue;
     const w = propWords(o.kind, k, v);
     if (w) parts.push(w);
@@ -210,6 +211,7 @@ function instanceWords(o, inst, lead, screen) {
   if (parentHit) {
     parts.push(`in: ${word(parentHit.obj.name)}`);
     if (inst.tab) parts.push(`tab: ${q(inst.tab)}`);
+    if (inst.side && hasSides(parentHit.obj)) parts.push(`side: ${inst.side}`);
     if (inst.fill) parts.push('fill: yes');
   }
   // a copy's own value for an object variable ("variable" in front, so it can't clash with a property's name)

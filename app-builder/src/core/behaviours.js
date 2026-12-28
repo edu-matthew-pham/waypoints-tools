@@ -14,10 +14,13 @@
 //              when(b): is this setting any use, with the others as they are?
 //   gives      its values, for formulas and events, under its own name so no two behaviours can clash (Card.Draggable.enabled).
 //              Every behaviour has enabled: false turns it off for one copy, and leaves it attached
+//   ofCopy     values each copy has its own of, typed in Design: [{ name, label, suits }]. Kept on the copy as inst['Flips.back'], in words.
+//              In event text they're on the copy's own line: copy "Cat"; Flips.back: "Chat"
 //   starts(b)  what those values are when the app opens (enabled is true if it isn't said)
 //   uses(b)    may this copy of it need the keyboard? (the player then says so)
 //   blocks     the conditions and actions it adds (catalog.js); reads: the names formulas can read with it
 //   help       what the person using the app does, with and without a mouse
+//   helpFor    more of that, for one kind of object
 //   forAi      what an AI writing an app needs to know, beside the hint and the settings
 //
 // Kept on the object, so every copy has it: object.behaviours = [{ id: 'draggable', dropOn: 'Bin', missed: 'back', lineUp: true }]
@@ -115,10 +118,35 @@ export const BEHAVIOURS = {
     help: 'Add Draggable, Moves with keys or both. A drop lands on the nearest square, and one press of a key moves one square. Select it to see the squares here.',
     forAi: 'It only decides where the object lands, so add Draggable, MovesWithKeys or both to move it. The squares start at the top left of within, and an object smaller than a square sits in its middle. `Card.SnapsToGrid.column` and `Card.SnapsToGrid.row` say which square it is on: the first is 0, and both are -1 when it is off the grid. So a list can name them: `Days[Card.SnapsToGrid.row]`. Check `Card.SnapsToGrid.column >= 0` first.',
   },
+  flips: {
+    id: 'flips', name: 'Flips', title: 'Flips', hint: 'It has a front and a back, like a flashcard.',
+    suits: ['button', 'text', 'container'],
+    settings: [
+      { name: 'onTap', label: 'Turn over when tapped', type: 'yesno', default: true },
+    ],
+    gives: ['enabled', 'flipped', 'back'],
+    ofCopy: [{ name: 'back', label: 'Words on the back', suits: ['button', 'text'] }],
+    starts: () => ({ flipped: false, back: '' }),
+    blocks: { cond: ['isFlipped'], act: ['setFlipped', 'setBack', 'setFlips'] },
+    reads: [],
+    help: 'Your events can turn it over too, such as when an answer is right. With a keyboard: Tab to it, then Enter.',
+    helpFor: { container: 'Put anything inside it. Select each thing to choose the side it shows on. Tapping a control inside, such as a button, uses it and doesn’t turn the card.', button: 'Its text is the front.', text: 'Its text is the front.' },
+    forAi: 'Write each copy’s back on its own line: `copy "Cat"; Flips.back: "Chat"; x: 24; y: 200`. It turns itself over when tapped, so don’t also write a clicked event for that. `Card.text` is always the front, and `Card.Flips.back` the back, whichever is showing. For one card that shows many, set both and turn it to the front: `Card.Flips.flipped = false`, `Card.text = Words[n].front`, `Card.Flips.back = Words[n].back`. It has turned before its clicked event runs. A container can have it too, for a card with pictures, choices or a text input: what is inside shows on the front unless its line says `in: Card; side: back` or `in: Card; side: both`. Each such card is a container of its own, not a copy. For a card that turns only when the answer is right, use onTap: no, and `Card.Flips.flipped = true` in your event. Leave the bottom right corner of a container that turns when tapped free: its turn button is there.',
+  },
 };
 export const BEHAVIOUR_LIST = Object.values(BEHAVIOURS);
 
 export const behaviourOf = (obj, id) => (obj?.behaviours || []).find((b) => b.id === id) || null;
+// what a behaviour says to someone using it on this kind of object
+export const helpFor = (b, kind) => [BEHAVIOURS[b.id].helpFor?.[kind], BEHAVIOURS[b.id].help].filter(Boolean).join(' ');
+// a Container with Flips has a front and a back, and each thing in it a side: 'back' or 'both', or nothing for the front
+export const SIDES = [['front', 'The front'], ['back', 'The back'], ['both', 'Both sides']];
+export const hasSides = (obj) => obj?.kind === 'container' && !!behaviourOf(obj, 'flips');
+export const onSide = (thing, flipped) => { const side = thing.side || 'front'; return side === 'both' || (side === 'back') === !!flipped; };
+// what each copy types in for its own: [{ name, label, key: 'Flips.back' }]
+export const copyValues = (obj) => (obj?.behaviours || []).flatMap((b) => (BEHAVIOURS[b.id]?.ofCopy || []).filter((v) => v.suits.includes(obj.kind)).map((v) => ({ ...v, key: `${BEHAVIOURS[b.id].name}.${v.name}` })));
+const COPY_KEYS = BEHAVIOUR_LIST.flatMap((b) => (b.ofCopy || []).map((v) => `${b.name}.${v.name}`));
+export const copyKey = (word) => COPY_KEYS.find((k) => k.toLowerCase() === word.toLowerCase());
 export const behavioursFor = (kind) => BEHAVIOUR_LIST.filter((b) => b.suits.includes(kind));
 // the names an object's behaviours put after its own (Card.Draggable), and what each has after that: { Draggable: ['enabled'] }
 export const behaviourNames = (obj) => (obj?.behaviours || []).map((b) => BEHAVIOURS[b.id]?.name).filter(Boolean);
@@ -133,6 +161,11 @@ export const newBehaviour = (id) => ({ id, ...Object.fromEntries(BEHAVIOURS[id].
 
 // A project from a file or a link: each behaviour once, with every setting it has and nothing else
 export function cleanBehaviours(obj) {
+  cleanList(obj);
+  const own = copyValues(obj).map((v) => v.key);
+  for (const i of obj.instances || []) for (const k of COPY_KEYS) if (k in i && (!own.includes(k) || typeof i[k] !== 'string')) delete i[k];
+}
+function cleanList(obj) {
   if (obj.behaviours === undefined) return;
   const out = [];
   for (const b of Array.isArray(obj.behaviours) ? obj.behaviours : []) {

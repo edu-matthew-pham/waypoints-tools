@@ -17,7 +17,7 @@ const settingWords = (s) => (s.type === 'target' ? `${{ object: 'an object on th
   : s.type === 'yesno' ? 'yes or no' : s.type === 'number' ? `${s.min} to ${s.max}` : s.options.map(([v, w]) => `"${v}": ${w.toLowerCase()}`).join('; '));
 function behaviourLine(b) {
   const example = { ...newBehaviour(b.id), ...(b.id === 'draggable' ? { dropOn: 'Bin' } : {}) };
-  return `- ${b.name}: ${b.hint} For: ${b.suits.map((k) => COMPONENTS[k].label.toLowerCase()).join(', ')}. Write \`  - ${behaviourText(example)}\`. Settings: ${b.settings.map((s) => `${s.name} (${settingWords(s)})`).join(', ')}. \`Card.${b.name}.enabled = false\` switches it off for that copy, and leaves it attached. Reads: ${[...b.gives.map((g) => `Card.${b.name}.${g}`), ...b.reads].map((r) => `\`${r}\``).join(', ')}. ${b.forAi}`;
+  return `- ${b.name}: ${b.hint} For: ${b.suits.map((k) => COMPONENTS[k].label.toLowerCase()).join(', ')}. Write \`  - ${behaviourText(example)}\`. Settings: ${b.settings.map((s) => `${s.name} (${settingWords(s)})`).join(', ') || 'none'}. \`Card.${b.name}.enabled = false\` switches it off for that copy, and leaves it attached. Reads: ${[...b.gives.map((g) => `Card.${b.name}.${g}`), ...b.reads].map((r) => `\`${r}\``).join(', ')}. ${b.forAi}`;
 }
 
 function sampleTemplate(entry) {

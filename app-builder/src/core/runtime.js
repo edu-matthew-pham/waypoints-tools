@@ -14,7 +14,7 @@ import { isRef, isDataUrl, withRange } from './media.js';
 import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
 import { CATALOG, OBJECT_KINDS } from './catalog.js';
 import { isContainerKind, storedProp, tabNames } from './components.js';
-import { BEHAVIOURS, behaviourOf, startValues } from './behaviours.js';
+import { BEHAVIOURS, behaviourOf, copyValues, onSide, startValues } from './behaviours.js';
 import { playSize } from '../../../shared/app-size.js';
 import { sizeOf } from './project.js';
 import { isOnline, isConnected, readFormLink } from './online-source.js';
@@ -124,9 +124,10 @@ export class Runtime extends EventRuntime {
     super.changed(name);
   }
   // only a button clicked with no event listening is worth a note ("Nothing happens when …"). One that's dragged was picked up by the tap
-  reportsUnheard(occ) { return occ.name === 'clicked' && occ.instance?.kind === 'button' && !this.dragMode(occ.instance) && !this.ruleOf(occ.instance, 'oneChosen'); }
-  // inside Tabs, only the open tab's objects are shown
+  reportsUnheard(occ) { return occ.name === 'clicked' && occ.instance?.kind === 'button' && !this.dragMode(occ.instance) && !this.ruleOf(occ.instance, 'oneChosen') && !this.turnsOnTap(occ.instance); }
+  // inside Tabs, only the open tab's objects are shown, and on a card that Flips, only the side that's up
   shownIn(p, cur) {
+    if (this.isCard(p)) return onSide(cur.props, this.behaviourValue(p, 'flips', 'flipped'));
     if (p.kind !== 'tabs') return true;
     const names = tabNames(p.props.tabs);
     const active = p.props.value || names[0] || '';
@@ -141,6 +142,7 @@ export class Runtime extends EventRuntime {
     if (d.valign) props.valign = d.valign;
     if (d.parent) props.parent = d.parent;
     if (d.tab) props.tab = d.tab;
+    if (d.side) props.side = d.side;
     if (d.fill) props.fill = true;
     if (kind.exposes?.includes('playing')) props.playing = false;
     if (od.kind === 'drawing') { props.lines = 0; props.picture = ''; }
@@ -226,6 +228,7 @@ export class Runtime extends EventRuntime {
   }
   // a copy as its screen opens
   #begin(props, b, od, d) {
+    for (const { key } of copyValues({ kind: od.kind, behaviours: [b] })) if (key in d) props[key] = d[key];
     if (b.id === 'countsDown' && b.show) props.text = String(b.from);
     if (b.id === 'oneChosen' && b.firstChosen && od.instances[0] === d) {
       const objects = this.screen.objects, mates = objects.filter((o) => behaviourOf(o, 'oneChosen')?.among === b.among);
@@ -289,6 +292,30 @@ export class Runtime extends EventRuntime {
     if (on) for (const i of others) if (this.behaviourValue(i, 'oneChosen', 'chosen')) this.setProp(i, 'OneChosen.chosen', false);
     this.setProp(inst, 'OneChosen.chosen', on);
   }
+
+  // Flips: its text is always the front, and what's drawn is sideShown. On a Container it's the things inside that change
+  isCard(inst) { return inst.kind === 'container' && !!this.ruleOf(inst, 'flips'); }
+  turnsOnTap(inst) { return !!this.working(inst, 'flips')?.onTap; }
+  // A tap on words, a picture or a box in a card is a tap on the card, unless it does something of its own
+  #cardUnder(inst) {
+    for (let cur = inst, n = 0; cur && n < 50; cur = this.byId.get(cur.props.parent), n++) {
+      if (cur !== inst && this.turnsOnTap(cur) && this.isCard(cur)) return this.isOff(cur.id) ? null : cur;
+      if (!['text', 'shape', 'image', 'container'].includes(cur.kind) || ['oneChosen', 'flips', 'draggable'].some((id) => this.ruleOf(cur, id)) || this.#hearsClicks(cur.object)) return null;
+    }
+    return null;
+  }
+  #hearsClicks(name) {
+    return [...this.shared, ...(this.screen.events || [])].some((ev) => (ev.conds || []).some((c) => c.type === 'onClicked' && (c.target === name || this.groups.get(c.target)?.has(name))));
+  }
+  flip(inst, over = !this.behaviourValue(inst, 'flips', 'flipped')) {
+    if (!this.ruleOf(inst, 'flips')) throw new ExprError(`${inst.object} doesn't have the Flips behaviour. Add it in the Design tab.`);
+    this.setProp(inst, 'Flips.flipped', over);
+  }
+  setBack(inst, words) {
+    if (!this.ruleOf(inst, 'flips')) throw new ExprError(`${inst.object} doesn't have the Flips behaviour. Add it in the Design tab.`);
+    this.setProp(inst, 'Flips.back', words);
+  }
+  sideShown(inst) { return this.behaviourValue(inst, 'flips', 'flipped') ? this.behaviourValue(inst, 'flips', 'back') : inst.props.text; }
 
   // Moves with keys: as far as its speed takes it in this time. Two keys at once go diagonally, at the same speed
   movers() { return this.having('movesWithKeys').filter((i) => this.working(i, 'movesWithKeys') && this.isEffectivelyVisible(i)); }
@@ -423,9 +450,9 @@ export class Runtime extends EventRuntime {
   pickUp(instanceId, at) {
     const inst = this.byId.get(instanceId), mode = inst && this.dragMode(inst);
     if (!mode) return false;
-    const { x, y, parent, tab } = inst.props;
-    this.dragging = { id: instanceId, mode, home: { x, y, parent, tab } };
-    if (mode === 'move') { inst.props.parent = undefined; inst.props.tab = undefined; this.#place(inst, at || this.placeOf(inst, this.dragging.home)); }
+    const { x, y, parent, tab, side } = inst.props;
+    this.dragging = { id: instanceId, mode, home: { x, y, parent, tab, side } };
+    if (mode === 'move') { inst.props.parent = undefined; inst.props.tab = undefined; inst.props.side = undefined; this.#place(inst, at || this.placeOf(inst, this.dragging.home)); }
     return true;
   }
   dragTo(instanceId, at) {
@@ -482,6 +509,7 @@ export class Runtime extends EventRuntime {
     if (isContainerKind(met.kind)) {
       inst.props.parent = met.id;
       if (met.kind === 'tabs') inst.props.tab = met.props.value || tabNames(met.props.tabs)[0] || '';
+      if (this.isCard(met) && this.behaviourValue(met, 'flips', 'flipped')) inst.props.side = 'back';
       if ((met.props.layout || (met.kind === 'tabs' ? 'free' : 'column')) !== 'free') return;
       rect = { x: 0, y: 0, w: rect.w, h: rect.h, from: inner || rect };
       this.#place(inst, { x: inst.props.x - rect.from.x, y: inst.props.y - rect.from.y });
@@ -505,7 +533,10 @@ export class Runtime extends EventRuntime {
     if (this.isOff(id)) return;
     const inst = this.byId.get(id);
     if (inst && this.working(inst, 'oneChosen')) this.choose(inst); // first, so its clicked event sees the new choice
+    if (inst && this.turnsOnTap(inst)) this.flip(inst);
+    const card = inst && this.#cardUnder(inst);
     super.click(id);
+    if (card && this.byId.has(card.id)) this.click(card.id);
   }
   press(id) { if (!this.isOff(id)) super.press(id); }
   submit(id) { if (!this.isOff(id)) super.submit(id); }
