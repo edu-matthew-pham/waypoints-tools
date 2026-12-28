@@ -136,6 +136,7 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
         continue;
       }
       const type = (v) => { rt.typeInto(inst.id, v); rt.tick(); };
+      if (inst.props.takes && inst.props.takes !== 'long') continue; // a number, date or time isn't a search
       type('zzzz'); const hid = fewer(rt, before); type('');
       if (!hid) continue; // not a search
       const lost = fewer(rt, before);
@@ -155,7 +156,7 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
       const nth = rt.instancesOf(inst.object).indexOf(inst); if (nth > 5) continue; // a few copies stand for the rest
       const put = (op, value, words, order = 1) => things.push({ op, value, object: inst.object, nth, kind: inst.kind, typed, order, did: words, key: [op, inst.object, nth, value].join('\0') });
       const { object, kind, props } = inst;
-      if (kind === 'input') { if (typed && !String(props.text ?? '')) return { ...typing(object, nth, typed), key: `type\0${object}\0${nth}\0${did.size}` }; put('submit', '', `I pressed Enter in ${object}`); }
+      if (kind === 'input') { const says = typed && whatFits(props, typed); if (says && !String(props.text ?? '')) return { ...typing(object, nth, says), key: `type\0${object}\0${nth}\0${did.size}` }; put('submit', '', `I pressed Enter in ${object}`); }
       else if (kind === 'button') put('click', '', `I pressed ${object}`);
       else if (LISTS.has(kind)) { if (rt.viewItems(inst)?.length) put('choose', 0, `I chose the first item in ${object}`); }
       else if (kind === 'grid') put('cell', 0, `I pressed the first square in ${object}`);
@@ -180,6 +181,13 @@ export function tryApp(project, { now = () => Date.now() } = {}) {
     for (const key of keys) things.push({ op: 'key', value: key, typed, order: 2, did: `I pressed the ${key} key`, key: `key\0${key}` });
     things.push({ op: 'wait', value: 0, typed, order: 2, did: 'I waited three seconds', key: 'wait' });
     return things.sort((a, b) => a.order - b.order).find((t) => !did.has(t.key));
+  }
+  // a box for a number, date or time gets one it can hold (and the limits it asks for)
+  function whatFits({ takes, from, to }, typed) {
+    if (takes === 'number') { const n = Number(typed); return String(Math.min(to ?? Infinity, Math.max(from ?? -Infinity, Number.isFinite(n) ? n : 3))); }
+    if (takes === 'date') return from ?? to ?? '2027-02-13';
+    if (takes === 'time') return from ?? to ?? '09:30';
+    return typed;
   }
   function typing(object, nth, value) { return { op: 'type', value, object, nth, kind: 'input', typed: value, did: `I typed ${value} in ${object}` }; }
 

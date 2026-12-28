@@ -5,6 +5,7 @@ import { makePiano, writePiano } from './piano.js';
 import { registerLinearGraph } from '../shared/linear-graph.js';
 import { isPictureValue, isSoundValue, refRange } from '../core/media.js';
 import { dropdownOptions, tabNames } from '../core/components.js';
+import { heldText } from '../core/input-kinds.js';
 import { colourValue } from '../core/colour.js';
 import { fmt } from '../../../event-core/expr.js';
 const rowColour = (v) => { const s = String(v ?? '').trim(); if (!s) return ''; try { return colourValue(s); } catch { return ''; } };
@@ -31,6 +32,7 @@ export const pictures = { lookup: () => '' };
 export const media = { sound: () => null, video: () => ({ kind: 'none', why: 'No video link yet' }), embed: () => ({ kind: 'none', why: 'Nothing to show yet' }), camera: () => false, mic: () => false };
 const isPicValue = isPictureValue;
 const thumb = (v) => (isSoundValue(v) ? h('span', { class: 'cell-snd' }, '🔊 Recording') : h('img', { class: 'cell-pic', src: pictures.lookup(v), alt: '' }));
+let inputCount = 0; // joins each Text input's label to its box
 const startOf = (src) => refRange(src.replace(/^blob:[^#]*/, 'media:00000000'))?.[0] || 0;
 
 const svg = (body) => `<svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
@@ -131,9 +133,31 @@ export const RENDER = {
     inner.style.color = p.color ? readableOn(inner) : '';
   } },
   text: { make: () => h('div', { class: 't' }), write: (inner, p) => { setText(inner, p); if ((inner.style.color || '') !== (p.color || '')) inner.style.color = p.color || ''; } },
+  // A label (if it has one) above the box, which is the browser's own for a number, date or time (core/input-kinds.js)
   input: {
-    make: (design) => h('input', { type: 'text', spellcheck: 'false', autocomplete: 'off', placeholder: design ? 'Text input' : '' }),
-    write: (inner, p) => { if (inner.value !== p.text) inner.value = p.text; },
+    make: (design) => {
+      const id = `ti${++inputCount}`;
+      const el = h('div', { class: 'inp' }, h('label', { class: 'inp-label', for: id, hidden: true }));
+      el._make = (takes) => {
+        const box = takes === 'long' ? h('textarea', { id }) : h('input', { id, type: ['number', 'date', 'time'].includes(takes) ? takes : 'text', step: takes === 'number' ? 'any' : null });
+        for (const [k, v] of [['spellcheck', 'false'], ['autocomplete', 'off'], ['placeholder', design ? 'Text input' : '']]) box.setAttribute(k, v);
+        el._box?.remove();
+        el.append(box);
+        el._box = box; el._takes = takes;
+      };
+      el._make('');
+      return el;
+    },
+    write: (el, p) => {
+      const takes = p.takes || '', label = el.firstChild;
+      if (el._takes !== takes) el._make(takes);
+      if (label.textContent !== (p.label || '')) label.textContent = p.label || '';
+      label.hidden = !p.label;
+      const box = el._box;
+      for (const [k, v] of [['min', p.from], ['max', p.to]]) if ((box.getAttribute(k) ?? '') !== String(v ?? '')) { if (v === undefined) box.removeAttribute(k); else box.setAttribute(k, v); }
+      const text = heldText(takes, p.text); // half a number ("-") reads as '', so it's left alone while it's typed
+      if (box.value !== text && !(text === '' && box.value === '')) box.value = text;
+    },
   },
   image: {
     make: () => h('img', { alt: '', draggable: 'false' }),

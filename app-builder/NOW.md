@@ -12,6 +12,7 @@ Nothing. Each new merge takes in main first, takes the next free version number,
 
 ## Built, waiting for Mr Pham to try, not approved to merge
 
+- **Text input kinds and labels** (says 2.38.0): long answer, number, date and time boxes. Step 1 of Forms. Stop here until he has tried it; Tick list and Must be filled in come next only if he wants them.
 - **PR 51, Duplicate copies what's inside a container** (says 2.33.1, needs a new number).
 - **PR 40, shared rows in the maker's own Supabase project**, with the book club app (draft).
 

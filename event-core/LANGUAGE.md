@@ -177,6 +177,22 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 
 **So `:` describes and `=` sets.** `x: 24` is where an object starts, and `Star.x = 24` moves it while the app runs. A colon never sets anything in an event.
 
+## What a box takes (App Builder, from 2.38.0)
+**A Text input says what people type in it, and the tool does the rest:** the right keyboard or picker, turning a number into a number, and keeping a date in one form. The settings go on the object's own line.
+
+```text
+- NameInput: text input; label: "Your name"
+- YearInput: text input; label: "Year level"; takes: "number"; from: 7; to: 12
+- StartInput: text input; label: "Start date"; takes: "date"; from: "2027-01-01"
+- WhyInput: text input; label: "Why do you want to join?"; takes: "long"
+```
+
+- **`label` is the words above the box.** A screen reader says them too.
+- **`takes` is what fits in it:** `"long"`, `"number"`, `"date"` or `"time"`. One line of words is the usual, so it isn't written.
+- **`from` and `to` are the limits,** for a number, a date or a time. A number is written plain. A date is `"2027-01-01"` and a time is `"09:30"`, as in the rest of the language. They guide the box, and don't stop someone typing past them.
+- **`YearInput.value` is a number.** An empty box gives a blank, which works as an empty number cell in a table does: 0 in a sum or beside a number, and equal to `""`. Other boxes have only `.text`.
+- **Setting one uses `.text`,** whatever it takes: `YearInput.text = ""` empties it. `YearInput.value = 8` reads as the same thing.
+
 ## Behaviours on an object (App Builder, from 2.20.0)
 A behaviour is a ready-made ability. It's one line under the object, written the way an object's own line is: the word `behaviour`, its name, then its settings with colons. Every copy has it.
 
@@ -308,6 +324,8 @@ A site's own list of named values, shared by every page. Declared under `# Site`
 | **Values inside text** | `"Score: {score}"` | Aligned | Python's f-strings, without the `f` |
 | **A command's settings** | `: kit = "Acoustic", velocity = 100` | Aligned | Python's keyword arguments, `f(velocity=100)`. We use a colon in place of brackets, which mean a function here |
 | **How a thing starts** | `SaveButton: button "Save"; x: 24` | Aligned | CSS's `property: value;` |
+| **What a box takes** | `takes: "number"; from: 7; to: 12` | Aligned | HTML's `<input type="number" min="7" max="12">`. `takes` says it from the maker's side, since "type" could mean what people do. `from` and `to` read well for dates and times, where "smallest" doesn't. HTML calls a long answer a `textarea` |
+| **A box's label** | `label: "Year level"` | Adopted | HTML's `<label>` |
 | **Send a message** | `Send to piano: param showChord = "G"` | Aligned | _hyperscript's `send doIt(answer:42) to #div1`. We put the thing first, as with every command, and use the same colon and `=` as other settings |
 | **Add, remove and toggle a class** | `Toggle class big on tip` | Adopted | _hyperscript's `add .a to .b`, `remove .a from .b` and `toggle .a on .b`, with `class big` in place of `.big` |
 | **Name a class** | `class letter` | Aligned | CSS writes `.letter`. A dot already reads a property here, so a word says it instead |

@@ -59,7 +59,7 @@ export function dropdownOptions(props, listItems, fields) {
 export const COMPONENTS = {
   button: { id: 'button', label: 'Button',     category: 'Basics', hint: 'Something to tap or click.',            base: 'Button', props: { text: 'Button', w: 150, h: 46 } , extra: { color: '' }, exposes: ['enabled'] },
   text:   { id: 'text',   label: 'Text',       category: 'Basics', hint: 'Words on the screen. Events can change them.', base: 'Text',   props: { text: 'Text',   w: 220, h: 32 } , extra: { color: '' } },
-  input:  { id: 'input',  label: 'Text input', category: 'Basics', hint: 'A box where the user types.',           base: 'Input',  props: { text: '',       w: 220, h: 42 }, exposes: ['enabled'] },
+  input:  { id: 'input',  label: 'Text input', category: 'Basics', hint: 'A box where the user types: words, a long answer, a number, a date or a time.',           base: 'Input',  props: { text: '',       w: 220, h: 42 }, exposes: ['enabled'] },
   shape:  { id: 'shape',  label: 'Box',        category: 'Basics', hint: 'A coloured rectangle: bars, backgrounds, dividers.', base: 'Box', props: { text: '', w: 200, h: 24 }, extra: { color: '#2f6fdd' } },
   image:  { id: 'image',  label: 'Image',      category: 'Media', hint: 'A picture: upload one or pick a built-in.', base: 'Image', props: { text: '', w: 120, h: 120 }, extra: { image: 'star' } },
   sound:  { id: 'sound',  label: 'Sound',      category: 'Media', hint: 'Music or a sound effect, with a play button.', base: 'Sound', props: { text: '', w: 260, h: 52 }, extra: { sound: 'calm', player: true }, exposes: ['playing'] },

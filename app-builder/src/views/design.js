@@ -5,6 +5,7 @@ import { h } from '../ui/dom.js';
 import { Stage } from '../ui/stage.js';
 import { OBJECT_KINDS } from '../core/catalog.js';
 import { dropdownOptions, isContainerKind, tabNames } from '../core/components.js';
+import { INPUT_KINDS, inputKind, limitOf, changeKind, changeLabel } from '../core/input-kinds.js';
 import { drawFitLine, fitSettings } from '../ui/fit-settings.js';
 import { duplicateInstance, deleteInstance, findInstance, childrenOf, descendantsOf, canReparent, reparentInstance, moveChildOrder, isIdentifier, parseValue, sizeOf, tableColumns, isList, isTable, tableFields, THEMES, DEVICES } from '../core/project.js';
 import { S, screen, hooks, showSide, turned } from '../state.js';
@@ -112,11 +113,34 @@ export function initDesign(root) {
   function sync() { stage.setTheme(S.project.theme); stage.sync(items()); stage.setSelected(S.selId); drawFitLine(stage); drawGridLines(stage, screen(), S.selId); }
   addEventListener('resize', () => S.project && (drawFitLine(stage), drawGridLines(stage, screen(), S.selId)));
 
+  // the Starting text box takes the same thing as the Text input itself
+  function startAs(box, takes) { if (takes !== 'long') { box.type = takes; if (takes === 'number') box.step = 'any'; } }
+
   function numField(label, key, inst, min = 0) {
     const input = h('input', { class: 'ctl small', type: 'number', value: inst[key], min, 'aria-label': label, 'data-k': key, 'data-ab': 'prop:' + key,
       oninput: () => { inst[key] = Math.max(min, Math.round(Number(input.value) || 0)); sync(); },
       onchange: () => hooks.commit() });
     return h('label', { class: 'f' }, h('span', {}, label), input);
+  }
+
+  // A Text input's label, what it takes, and the limits for a number, date or time (core/input-kinds.js)
+  function inputProps(inst) {
+    const kind = inputKind(inst.takes);
+    const limit = (key) => h('label', { class: 'f' }, h('span', {}, kind[key]),
+      h('input', { class: 'ctl', type: kind.id, step: kind.id === 'number' ? 'any' : null, value: inst[key] ?? '', 'data-ab': 'prop:' + key, 'aria-label': kind[key],
+        onchange: (e) => { const v = limitOf(kind.id, e.target.value); if (v === undefined) delete inst[key]; else inst[key] = v; hooks.commit(); } }));
+    const backwards = inst.from !== undefined && inst.to !== undefined && inst.from > inst.to;
+    return [
+      h('label', { class: 'f wide' }, h('span', {}, 'Label (shown above the box)'),
+        h('input', { class: 'ctl', value: inst.label || '', placeholder: 'e.g. Your name', 'data-ab': 'prop:label', onchange: (e) => { changeLabel(inst, e.target.value); hooks.commit(); } })),
+      h('label', { class: 'f wide' }, h('span', {}, 'What people type'),
+        h('select', { class: 'ctl', 'data-ab': 'prop:takes', onchange: (e) => { changeKind(inst, e.target.value); hooks.commit(); } },
+          INPUT_KINDS.map((k) => h('option', { value: k.id, selected: k.id === kind.id }, k.label)))),
+      kind.from ? h('div', { class: 'limits' }, limit('from'), limit('to')) : null,
+      backwards ? h('p', { class: 'small limit-bad' }, `${kind.from} comes after ${kind.to.toLowerCase()}, so nothing fits. Swap them.`) : null,
+      kind.id === 'number' ? h('p', { class: 'muted small' }, 'In events, its value is a number, ready for maths. A limit guides the box but doesn’t stop someone typing past it, so check it in an event if it matters.') : null,
+      kind.id === 'date' ? h('p', { class: 'muted small' }, 'In events, a date is text like 2027-02-13, the same as today() gives.') : null,
+    ].filter(Boolean);
   }
 
   function renderProps(light) {
@@ -156,6 +180,7 @@ export function initDesign(root) {
     const { obj, inst } = hit;
     const n = obj.instances.indexOf(inst) + 1;
     const text = h('input', { class: 'ctl', 'data-ab': 'prop:text', value: inst.text, 'aria-label': 'Text', oninput: (e) => { inst.text = e.target.value; sync(); }, onchange: () => hooks.commit() });
+    if (obj.kind === 'input' && inst.takes) startAs(text, inst.takes);
     const showCopies = !S.rf || S.rf.instVars;
     const ivars = obj.instanceVars.map((v) => {
       const cur = v.name in inst.vars ? inst.vars[v.name] : v.value;
@@ -503,6 +528,7 @@ export function initDesign(root) {
             fields.map((f) => h('option', { value: f, selected: (inst.field || fields[0]) === f }, f)))));
       }
     }
+    if (obj.kind === 'input' && (!S.rf || S.rf.inputKinds || inst.label || inst.takes)) extra.push(...inputProps(inst));
     if (obj.kind === 'lineargraph') {
       const num = (label, key) => h('label', { class: 'f' }, h('span', {}, label),
         h('input', { class: 'ctl small', type: 'number', value: inst[key], 'aria-label': label, step: '0.1', onchange: (e) => {
@@ -588,7 +614,7 @@ export function initDesign(root) {
     // replaceChildren writes a left-out part as the word "null", so the empty ones are dropped first.
     props.replaceChildren(...[
       h('h3', {}, obj.name, h('small', {}, ` ${kindLabel(obj, OBJECT_KINDS[obj.kind]?.label ?? obj.kind)}${obj.instances.length > 1 ? ` · copy ${n} of ${obj.instances.length}` : ''}`)),
-      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'container', 'tabs', 'repeater', 'chart', 'lineargraph', 'piano'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
+      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'container', 'tabs', 'repeater', 'chart', 'lineargraph', 'piano'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? { number: 'Starting number', date: 'Starting date', time: 'Starting time' }[inst.takes] || 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
       inFlow
         ? h('div', { class: 'grid4' }, numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20))
         : h('div', { class: 'grid4' }, numField('X', 'x', inst), numField('Y', 'y', inst), numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20)),

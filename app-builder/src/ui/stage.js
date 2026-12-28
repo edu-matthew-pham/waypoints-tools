@@ -178,11 +178,11 @@ export class Stage {
       this.el.addEventListener('pointerup', up);
       this.el.addEventListener('pointercancel', up);
       // keyboard: ignored while typing in a text box (that box has its own events); Enter in a text box = submit
-      const typing = (t) => t.tagName === 'INPUT' && t.type === 'text';
+      const typing = (t) => t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && ['text', 'number', 'date', 'time'].includes(t.type));
       this.el.addEventListener('keydown', (e) => {
         if (this.pick || e.ctrlKey || e.metaKey || e.altKey) return;
         const w = e.target.closest?.('.w');
-        if (typing(e.target)) { if (e.key === 'Enter' && w) this.on.submit?.(w.dataset.id); return; }
+        if (typing(e.target)) { if (e.key === 'Enter' && w && e.target.tagName !== 'TEXTAREA') this.on.submit?.(w.dataset.id); return; }
         this.on.key?.(e.key, true);
         if ((e.target === this.el || e.target.classList.contains('choice')) && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault(); // don't scroll the page
       });
@@ -253,8 +253,8 @@ export class Stage {
       if (!this.design && !!p.disabled !== !!n.off) this.#turnOff(n, !!p.disabled);
       drawOnline(n, p.online);
       // a box, slider or dropdown has no words of its own: a screen reader says its name (MinutesInput: "Minutes Input")
-      const field = it.name && (n.inner.matches?.('input, select, textarea') ? n.inner : n.inner.querySelector?.(':scope > input:only-of-type, :scope > select'));
-      if (field && !field.closest('label')) field.setAttribute('aria-label', spoken(it.name));
+      const field = it.name && (n.inner.matches?.('input, select, textarea') ? n.inner : n.inner.querySelector?.(':scope > input:only-of-type, :scope > select, :scope > textarea'));
+      if (field && !field.closest('label')) field.setAttribute('aria-label', (it.kind === 'input' && p.label) || spoken(it.name));
     }
 
     // Pass 2: remove deleted nodes (before mounting so stale wrappers don't interfere with order)
@@ -316,7 +316,7 @@ export class Stage {
   #turnOff(n, off) {
     n.off = off;
     n.wrap.classList.toggle('off', off);
-    const control = n.inner.matches('button, input, select') ? n.inner : n.inner.querySelector('button, input, select');
+    const control = n.inner.matches('button, input, select, textarea') ? n.inner : n.inner.querySelector('button, input, select, textarea');
     if (!control) return;
     const focused = off && document.activeElement === control;
     control.disabled = off;

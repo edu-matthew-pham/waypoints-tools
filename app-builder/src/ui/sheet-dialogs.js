@@ -259,7 +259,7 @@ export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDel
       const names = [
         ...(sheet._exprScope.params || []), // inside a function: its parameters
         ...sc.variables,
-        ...sc.objects.flatMap((o) => [...(o.kind === 'input' ? [`${o.name}.text`] : []), ...o.vars.map((v) => `${o.name}.${v}`)]),
+        ...sc.objects.flatMap((o) => [...(o.kind === 'input' ? [`${o.name}.${o.number ? 'value' : 'text'}`] : []), ...o.vars.map((v) => `${o.name}.${v}`)]),
       ];
       if (names.length) {
         chips.append(h('span', { class: 'muted' }, 'Names: '),
@@ -305,7 +305,7 @@ export function openChoiceBuilder(sheet, onInsert) {
   const sc = sheet._scope;
   const names = [
     ...sc.variables,
-    ...sc.objects.flatMap((o) => [...(o.kind === 'input' ? [`${o.name}.text`] : []), ...o.vars.map((v) => `${o.name}.${v}`)]),
+    ...sc.objects.flatMap((o) => [...(o.kind === 'input' ? [`${o.name}.${o.number ? 'value' : 'text'}`] : []), ...o.vars.map((v) => `${o.name}.${v}`)]),
   ];
   const errs = h('div', { class: 'es-errs', 'aria-live': 'polite' });
   const code = h('code', { class: 'cb-code' });
