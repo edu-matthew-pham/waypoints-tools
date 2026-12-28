@@ -112,6 +112,7 @@ export const EXAMPLES = {
     [{ type: 'playDrum', drum: '36', options: { kit: '"Acoustic"', velocity: '100' } }, 'Play drum 36: kit = "Acoustic", velocity = 100'],
     [{ type: 'setSynthWave', wave: '"triangle"' }, 'Synth.wave = "triangle"'],
     [{ type: 'clearDrawing', target: 'Pad' }, 'Clear Pad'],
+    [{ type: 'setPianoInstrument', target: 'Piano', value: '"Organ"' }, 'Piano.instrument = "Organ"'],
     [{ type: 'highlightNote', target: 'Piano', note: '64' }, 'Highlight Piano: note = 64'],
     [{ type: 'clearHighlights', target: 'Piano' }, 'Clear Piano'],
     [{ type: 'undoDrawing', target: 'Pad' }, 'Undo Pad'],

@@ -126,6 +126,7 @@ const RECIPES = {
   setText: { objs: ['Name', 'Message'], hint: 'Run it, type a name and press Try it.' },
   setImage: { objs: ['CardPicture'] },
   setImageFrom: { objs: ['Pad', 'CardPicture'], hint: 'Run it, draw something, then press Try it.', place: { CardPicture: [145, 400, 100, 100] } },
+  setPianoInstrument: { objs: ['Piano'], hint: 'Run it, play a key, press Try it, then play again. It sounds like an organ.' },
   highlightNote: { objs: ['Piano'], hint: 'Run it and press Try it. Watch the E key.' },
   clearHighlights: { objs: ['Piano'], hint: 'Run it, play a few keys to mark them, then press Try it.', events: [E('t1', [{ type: 'onPianoPlayed', target: 'Piano' }], [{ type: 'highlightNote', target: 'Piano', note: 'Piano.note' }]), E('t2', [click('TryIt')], [CHECK])] },
   clearDrawing: { objs: ['Pad'], hint: 'Run it, draw, then press Try it.' },

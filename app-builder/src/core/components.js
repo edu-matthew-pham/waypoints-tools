@@ -35,6 +35,7 @@ export const READABLE_PROPS = {
   repeater: { ...PLACE, clickedItem: 'clickedItem', clickedIndex: 'clickedIndex', shows: 'source' },
   grid: { ...PLACE, clickedItem: 'clickedItem', clickedRow: 'clickedRow', clickedCol: 'clickedCol', shows: 'source', colour: 'color' },
   chart: { ...PLACE, shows: 'source' },
+  piano: { ...PLACE, instrument: 'instrument' },
 };
 // where a property a formula names is kept: storedProp('drawing', 'penSize') is 'pen'
 export const storedProp = (kind, name) => (READABLE_PROPS[kind] || PLACE)[name] ?? name;

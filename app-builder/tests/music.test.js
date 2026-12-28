@@ -133,6 +133,15 @@ test('Piano: its highlights are set and cleared by events, and a key it does not
   assert.match(rt.errors[0].message, /keys 60 to 83, so there's no key 40/); assert.match(rt.errors[1].message, /needs a note's number, not "D"/);
 });
 
+test('Piano: events can change its instrument, and a wrong one is explained', () => {
+  const { rt, out, piano, project } = run('## Piano played', '- Piano.instrument = "Violin"', '- Piano.instrument = "Kazoo"');
+  rt.userChange(piano.id, 60); rt.userChange(piano.id, 60);
+  assert.deepEqual(out.filter(([c]) => c === 'playInstrument').map(([, d]) => d.program), [0, 40]);
+  assert.match(rt.errors[0].message, /Unknown instrument "Kazoo"/);
+  assert.equal(project.screens[0].events[0].actions[0].type, 'setPianoInstrument');
+  assert.match(eventText(project), /- Piano\.instrument = "Violin"/);
+});
+
 test('Piano: a plugged-in keyboard plays it only if it is set to, and only then is MIDI asked for', () => {
   const off = run(), on = readEventText([...PIANO.slice(0, 3), '- Piano: piano; midiKeyboard: yes; instrument: "Organ"', '- Other: piano'].join('\n')).project;
   assert.equal(listensToMidi(off.project), false); assert.equal(listensToMidi(on), true);
