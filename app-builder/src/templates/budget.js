@@ -11,7 +11,8 @@ export default {
 - extension charts
 - variable budget = 100 (remembered)
 - variable spent = 0
-- table expenses: item, category, amount (number) (remembered)
+- list filterChoices = []
+- table expenses: item, category (links to categoryTotals), amount (number) (remembered)
 
   | item | category | amount |
   |---|---|---|
@@ -32,11 +33,9 @@ export default {
 
 # Function RefreshTotals()
 - spent = sum(expenses, "amount")
-- categoryTotals[0].total = sum(filter(expenses, "category", "Food"), "amount")
-- categoryTotals[1].total = sum(filter(expenses, "category", "Transport"), "amount")
-- categoryTotals[2].total = sum(filter(expenses, "category", "Fun"), "amount")
-- categoryTotals[3].total = sum(filter(expenses, "category", "Study"), "amount")
-- categoryTotals[4].total = sum(filter(expenses, "category", "Other"), "amount")
+## For each row in categoryTotals
+- categoryTotals[index].total = sum(filter(expenses, "category", row.category), "amount")
+## Always
 - SummaryText.text = "Spent \${round(spent * 100) / 100} of \${budget}  ·  Left: \${round((budget - spent) * 100) / 100}"
 - ProgressFill.width = min(352, max(0, round((spent / max(budget, 1)) * 352)))
 - ProgressFill.colour = if(spent > budget, "#e5484d", "#2fa36b")
@@ -51,12 +50,12 @@ export default {
 - ProgressFill: box; x: 0; y: 0; width: 0; height: 14; colour: "#2fa36b"; in: ProgressWrap
 - InputRow: container; width: 352; height: 42; layout: "row"; gap: 8; padding: 0; border: no; in: LeftColumn
 - ItemInput: text input ""; width: 170; height: 42; in: InputRow; fill: yes
-- CategoryPicker: dropdown; width: 100; height: 42; options: "Food, Transport, Fun, Study, Other"; value: "Food"; in: InputRow
+- CategoryPicker: dropdown; width: 100; height: 42; shows: categoryTotals; field: "category"; in: InputRow
 - AmountInput: text input ""; width: 66; height: 42; in: InputRow
 - AddButton: button "Add expense"; width: 352; height: 42; colour: "#2f6fdd"; in: LeftColumn
 - FilterRow: container; width: 352; height: 38; layout: "row"; gap: 8; padding: 0; align: center; border: no; in: LeftColumn
 - FilterLabel: text "Filter:"; width: 56; height: 30; in: FilterRow
-- FilterPicker: dropdown; width: 288; height: 38; options: "All, Food, Transport, Fun, Study, Other"; value: "All"; in: FilterRow; fill: yes
+- FilterPicker: dropdown; width: 288; height: 38; shows: filterChoices; in: FilterRow; fill: yes
 - ExpensesView: table; width: 352; height: 286; shows: expenses; in: LeftColumn; fill: yes
 - RightColumn: container; width: 376; height: 556; layout: "column"; gap: 12; padding: 0; border: no; in: MainRow; fill: yes
 - ChartTitle: text "Spending by category"; width: 376; height: 30; in: RightColumn
@@ -64,8 +63,15 @@ export default {
 - StatusMessage: text "Type an item and amount (e.g. 12.50), then press Add expense."; width: 376; height: 64; in: RightColumn
 - TipText: text "Click a row on the left to delete it. Edit budget in the sidebar."; width: 376; height: 64; in: RightColumn
 
+// The categories come from the categoryTotals table, so change their names there
 ## Screen starts
 - RefreshTotals()
+- Add "All" to filterChoices
+### For each row in categoryTotals
+- Add row.category to filterChoices
+### Always
+- CategoryPicker.value = categoryTotals[0].category
+- FilterPicker.value = "All"
 
 ## AddButton clicked
 ### ItemInput.text != "" and float(AmountInput.text) > 0

@@ -101,11 +101,12 @@ export function templateById(id) {
   return BY_ID.get(id) || null;
 }
 
-export function buildTemplate(id) {
+// inSite: the version inside one of Site Builder's own templates, where that has messages for its page (flashcards.js)
+export function buildTemplate(id, { inSite = false } = {}) {
   const tpl = templateById(id);
   if (!tpl) return null;
   if (tpl.make) return tpl.make();
-  const parsed = readEventText(tpl.text);
+  const parsed = readEventText((inSite && tpl.siteText) || tpl.text);
   if (parsed.errors.length) {
     const first = parsed.errors[0];
     throw new Error(`Template "${id}" failed to parse at line ${first.line}: ${first.message}`);
