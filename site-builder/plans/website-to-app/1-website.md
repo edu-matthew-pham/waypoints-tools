@@ -5,33 +5,33 @@
 # Every page
 - Navbar, site name first
 - Footer
-  - Paragraph: Thimblewick Pottery is a made-up business, for practice. Nothing here can be booked or bought.
+  - Paragraph: Thimblewick Pottery isn’t a real business. We made it up, so you can’t book or buy anything here.
 
 # Page Home
-- title: Thimblewick Pottery: small classes with clay
+- title: Thimblewick Pottery: beginner pottery classes
 - Hero
-  - Heading 1: Make something you’ll use every day
-  - Paragraph: Small pottery classes in a warm shed, six people at a time. Clay, tools and firing are all included.
+  - Heading 1: Learn to make your own pottery
+  - Paragraph: Friendly classes for beginners, with six people at most. The price covers everything, so just bring yourself.
   - Button to classes.html: See the classes
   - Link to contact.html: Ask us something
-- Heading 2: Three ways to start
+- Heading 2: Choose a class
 - Card row
   - Card
     - Heading 3: First bowl
-    - Paragraph: Two hours at the wheel. You go home with clay under your nails, and a bowl three weeks later.
+    - Paragraph: Make a bowl on a potter’s wheel in two hours. We finish it for you, and you pick it up three weeks later.
   - Card
     - Heading 3: Hand building
-    - Paragraph: Mugs, plates and odd little pots, made without a wheel.
+    - Paragraph: Make a mug or a plate with your hands. You don’t need a wheel.
   - Card
     - Heading 3: Family clay
-    - Paragraph: One adult and one child share a table and a lump of clay.
-- Heading 2: Find the shed
-- Paragraph: 12 Example Lane, behind the blue gate. Open Thursday to Saturday, 10 am to 4 pm.
+    - Paragraph: A class for one adult and one child to make something together.
+- Heading 2: Where to find us
+- Paragraph: We’re at 12 Example Lane, behind the blue gate. We’re open Thursday to Saturday, 10 am to 4 pm.
 
 # Page Classes
 - title: Classes: Thimblewick Pottery
 - Heading 1: Classes
-- Paragraph: Every class has six places. We fire and glaze your pots, and they’re ready three weeks later.
+- Paragraph: Each class is for up to six people. We finish your pottery in our oven, and it’s ready to pick up three weeks later.
 - Table
   | Class | When | Cost |
   | First bowl | Saturdays, 10 am to noon | $70 |
@@ -42,7 +42,7 @@
 # Page Contact
 - title: Contact: Thimblewick Pottery
 - Heading 1: Get in touch
-- Paragraph: Tell us which class you’d like, and how many of you there are. We’ll write back within two days.
+- Paragraph: Tell us which class you’d like, and how many of you there are. We’ll email you back within two days.
 - Form: Send
   - Short text: Your name
   - Email: Your email

@@ -21,8 +21,8 @@
 - ClassCards: cards; x: 16; y: 76; width: 358; height: 500; shows: classes; layout: "stack"
 - ClassName: text "{row.name}, {row.cost}"; width: 320; height: 28; in: ClassCards
 - ClassWhen: text "{row.date}, {row.start}"; width: 320; height: 26; in: ClassCards
-- ClassLeft: text "{if(row.left == 1, "1 place left", "{row.left} places left")}"; width: 320; height: 26; in: ClassCards
-- ChosenText: text "Tap a class to choose it"; x: 16; y: 590; width: 358; height: 56
+- ClassLeft: text "{if(row.left == 0, "Full", if(row.left == 1, "1 place left", "{row.left} places left"))}"; width: 320; height: 26; in: ClassCards
+- ChosenText: text "Which class would you like? Tap one."; x: 16; y: 590; width: 358; height: 56
 
 // Show one kind of class at a time.
 ## KindPicker changed
@@ -33,4 +33,4 @@
 
 // The page’s form can’t be filled in from here, so say what to write in it.
 ## ClassCards.item clicked
-- ChosenText.text = "Write this in the form: {ClassCards.clickedItem.name}, {ClassCards.clickedItem.date}"
+- ChosenText.text = "Good choice. In the form, type: {ClassCards.clickedItem.name}, {ClassCards.clickedItem.date}"

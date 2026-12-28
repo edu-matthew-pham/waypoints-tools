@@ -4,6 +4,10 @@ A made-up business, Thimblewick Pottery, built with the tools as they were (App 
 
 **Where it's up to:** on 29 Dec Matthew chose to fix the freeze (App Builder 2.58.2), then see a plan and mock-up for joining the form and the app. The other two faults were fixed in 2.58.1 (PR 79). The gaps are as they were.
 
+**Plan and mock-up (29 Dec), nothing approved to build:** first, a **Filled in by** setting on a form box (`@filled in by: class-finder.classChosen`), with Choices and Number boxes. Then **Get new messages** in the owner's app: a Google sign-in and the sheet they pick, with the `drive.file` permission App Builder already asks for, plus Google's file picker. That works only at registered addresses, and hasn't been tried.
+
+**Reworded (29 Dec):** Matthew said the example didn't use human-friendly language. Dates, counts and buttons now read as people say them, and lists are Cards, because a Table shows its field names as headings and plain dates (`2026-12-19`). That needs App Builder 2.56.0 or later, for `asDate`.
+
 | File | What it is |
 |---|---|
 | `1-website.md` | The first website, as text: details and a contact form |
