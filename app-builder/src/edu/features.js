@@ -15,7 +15,7 @@
 // No features set (older projects) means everything is available.
 import { BEHAVIOUR_LIST } from '../core/behaviours.js';
 import { CONDITIONS, ACTIONS, actionNow } from '../core/catalog.js';
-import { EXTENSION_KINDS, EXTENSION_CONDS, EXTENSION_ACTS, allowedByExtensions } from '../core/extensions.js';
+import { EXTENSIONS, EXTENSION_KINDS, EXTENSION_CONDS, EXTENSION_ACTS, allowedByExtensions } from '../core/extensions.js';
 
 import { COMPONENTS } from '../core/components.js';
 const BASIC_KINDS = ['button', 'text', 'input', 'shape', 'image', 'sound', 'video', 'toggle', 'slider', 'dropdown']; // levels 2-3; new components start at level 4 unless placed here
@@ -30,7 +30,7 @@ const MAKE_MEDIA = ['clearDrawing', 'undoDrawing', 'setPenColour', 'setPenSize',
 const L3_ACT = [...L2_ACT, ...MAKE_MEDIA, 'setSoundNamed', 'setInst', 'addToInst', 'listAdd', 'listRemoveAt', 'listRemoveValue', 'listSet', 'listSort', 'listShuffle', 'listClear', 'listSetAll', 'setTab', 'showToast', 'askConfirm', 'askInput', 'setDraggable', 'setSecondsRemaining', 'setCountsDown', 'setChosen', 'setOneChosen', 'setMovesWithKeys', 'setStaysInside', 'setSnapsToGrid', 'setFlipped', 'setBack', 'setFlips', 'setMustBeFilledIn', 'setReorders', 'setChecksForm', 'setTicked'];
 // Level 4 only (level 4 offers everything; these lists say which entries are new there, so none is forgotten)
 export const L4_ONLY = {
-  cond: ['forEachRow', 'onEmbedSends', 'onPianoPlayed', 'onMidiNote', 'onMidiNoteOff', 'onMidiCC', 'onModelReady', 'onBackupRestored', 'onAnswerPasted', 'onImported', 'onLocationFound', 'onSpeechFinished', 'onTableLoaded', 'onTableFailed'],
+  cond: ['forEachRow', 'forEachResult', 'onCodeFinished', 'onCodeFailed', 'onEmbedSends', 'onPianoPlayed', 'onMidiNote', 'onMidiNoteOff', 'onMidiCC', 'onModelReady', 'onBackupRestored', 'onAnswerPasted', 'onImported', 'onLocationFound', 'onSpeechFinished', 'onTableLoaded', 'onTableFailed'],
   act: ['importCsv', 'importText', 'importData', 'findLocation', 'centreMap', 'sayAloud', 'stopSpeech', 'listenFor', 'copyPrompt', 'pasteAnswer', 'importPictures', 'exportPictures', 'tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableClear', 'tableSort', 'tableShuffle', 'filterView', 'listSet2D', 'highlightGridCell', 'setPianoInstrument', 'highlightNote', 'clearHighlights', 'setGridRows', 'callFunction', 'setReturn', 'sendToEmbed', 'createCopy', 'createCopyWithContents', 'destroy', 'playNote', 'stopNote', 'playDrum', 'setSynthWave', 'classifyPicture', 'exportCsv', 'exportXlsx', 'exportBackup', 'importBackup', 'printTable', 'refreshTable', 'openForm'],
 };
 
@@ -59,11 +59,11 @@ export function resolve(feat, extensions = null) {
   if (feat?.allow?.act) out.act = new Set(feat.allow.act.map(actionNow));
   // a lesson's allow-list that uses table entries shows the Tables section too
   const allowed = feat?.allow ? [...(feat.allow.cond || []), ...(feat.allow.act || [])] : [];
-  if (allowed.some((id) => L4_ONLY.cond.includes(id) || (L4_ONLY.act.includes(id) && !['callFunction', 'setReturn'].includes(id)))) out.tables = true;
+  if (allowed.some((id) => (L4_ONLY.cond.includes(id) && !EXTENSIONS.code.cond.includes(id)) || (L4_ONLY.act.includes(id) && !['callFunction', 'setReturn'].includes(id)))) out.tables = true;
   // ... one with a drag block shows Behaviours
   if (allowed.some((id) => BEHAVIOUR_LIST.some((b) => b.blocks.cond.includes(id) || b.blocks.act.includes(id)))) out.behaviours = true;
   // ... and one that calls functions shows the Functions section
-  if (allowed.includes('callFunction') || allowed.includes('setReturn')) out.functions = true;
+  if (allowed.includes('callFunction') || allowed.includes('setReturn') || allowed.some((id) => EXTENSIONS.code.cond.includes(id))) out.functions = true;
   for (const k of ['sub', 'else', 'pick', 'instVars', 'choice', 'lists', 'remember', 'tables', 'allScreens', 'functions', 'text', 'behaviours', 'inputKinds']) if (typeof feat?.ui?.[k] === 'boolean') out[k] = feat.ui[k];
   return out;
 }

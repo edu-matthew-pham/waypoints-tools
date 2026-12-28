@@ -65,6 +65,13 @@ function valueLines(extensions) {
       ...Object.entries(SERVICES).map(([n, s]) => `  - \`"${n}"\`: ${s.what}. Columns: ${s.columns.join(', ')}. Options: ${s.options.join(', ')}.`),
       '  - No other website can be asked. The rows arrive a moment later, so write what comes next under `## forecast imported`, never on the line after.',
     ] : []),
+    ...(extensions.includes('code') ? [
+      '- Code (extension: code) is one whole function in Python or JavaScript, for work that events do badly: sums over many rows, grouping, scores, text to pick apart. Keep everything else in events. Write it as its own section, between `~~~python` (or `~~~javascript`) and `~~~`, never ```. The function has the section\u2019s own name, and its first line says what it\u2019s given:',
+      '', '# Code OrderList', '', '~~~python', 'def OrderList(stock, weeks):', '    return [{"item": s["item"], "need": s["sold"] * weeks} for s in stock if s["left"] < s["sold"] * weeks]', '~~~', '',
+      '  - Run it as an action, naming each value: `- OrderList(stock = stock, weeks = WeeksSlider.value)`. A table goes in as a list of rows, each with its columns by name.',
+      '  - Its answer comes a moment later, so never use it on the next line. Under `## OrderList finished`, use `OrderList.result`. For rows, put `### For each row in OrderList.result` under that, with `- Add row to orders: item = row.item, need = row.need` (after `- Clear orders`). Always write `## OrderList failed` as well, and say something in the app.',
+      '  - It gets values and gives one back: a number, text, true or false, a list, or a list of rows. It can\u2019t see or change the screen, use the internet, ask with input(), or run for more than 5 seconds. Python has its own modules, such as math, datetime and statistics, but not numpy or pandas.',
+    ] : []),
     ...(extensions.includes('maps') ? ['- A `map` shows a pin for each row of its table: `FindsMap: map; x: 24; y: 80; width: 460; height: 320; shows: finds; titleField: "name"`, where finds has the number columns lat and lon. It shows every pin by itself. `## FindsMap clicked` gives `FindsMap.clickedLat` and `FindsMap.clickedLon`, for putting something where someone tapped. `Find location` answers later: use `Location.lat` and `Location.lon` under `## Location found`, and always give another way, as people can say no.'] : []),
   ];
 }
@@ -376,7 +383,8 @@ export function buildCreatePrompt({
 // Extracts optional named HTML Embed fences (`<!-- embed: PageName -->`) from pasted LLM output,
 // returning the cleaned Event Text plus any extracted Embed pages.
 export function extractEmbedBlocks(raw) {
-  const src = String(raw ?? '').replace(/\r\n?/g, '\n');
+  // a code part's own ``` becomes ~~~, so it isn't taken for the end of the app or for a page
+  const src = String(raw ?? '').replace(/\r\n?/g, '\n').replace(/^(#[ \t]+Code[ \t]+\S+[ \t]*\n\s*?)```([\w]*)[ \t]*\n([\s\S]*?)\n[ \t]*```[ \t]*$/gmi, '$1~~~$2\n$3\n~~~');
   const embeds = [];
   const fenceRe = /^[ \t]*```([a-zA-Z0-9_-]*)[ \t]*\n([\s\S]*?)^[ \t]*```[ \t]*$/gm;
   const matches = [...src.matchAll(fenceRe)];

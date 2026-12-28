@@ -498,6 +498,7 @@ export class EventSheet extends HTMLElement {
       case 'sound': return (sc.sounds || []).map((n) => [n, n]);
       case 'posSize': return [['w', 'width'], ['h', 'height'], ['x', 'x position'], ['y', 'y position']];
       case 'function': return (sc.functions || []).map((f) => [f.name, f.name]);
+      case 'code': return (sc.codes || []).map((n) => [n, n]);
       case 'message': { // the names the chosen Embed sends (or listens for), from its Properties
         const t = entry.params.find((p) => p.type === 'object');
         const o = sc.objects.find((x) => x.name === item[t?.name]);
@@ -579,7 +580,7 @@ export class EventSheet extends HTMLElement {
     const live = item[prm.name];
     return h('span', { class: 'fields args' }, h('span', { class: 'lbl' }, 'with '), params.map((p, i) => h('span', { class: 'field-box' },
       h('span', { class: 'lbl field-name' }, p + (interactive ? ' ' : ' = ')),
-      this._exprControl({ ...prm, name: p, type: 'expr' }, live, interactive, { ...ctx, dataAb: 'arg:' + p }),
+      this._exprControl({ ...prm, name: p, type: 'expr' }, live, interactive, { ...ctx, dataAb: 'arg:' + p, optional: !!f?.optional?.includes(p) }),
       i < params.length - 1 ? h('span', { class: 'lbl' }, ', ') : null)));
   }
 
@@ -634,6 +635,7 @@ export class EventSheet extends HTMLElement {
       }
       if (prm.type === 'instVar' && !sc.objects.some((o) => o.vars.length)) return 'Needs an object with a variable of its own';
       if (prm.type === 'function' && !(sc.functions || []).length) return 'Make a function first (left side, under Functions)';
+      if (prm.type === 'code' && !(sc.codes || []).length) return 'Write some code first (left side, under Code)';
       if (prm.type === 'message' && !sc.objects.some((o) => o[prm.list]?.length)) return prm.list === 'sends' ? 'List what an Embed sends first (its Properties)' : 'List what an Embed listens for first (its Properties)';
     }
     return '';

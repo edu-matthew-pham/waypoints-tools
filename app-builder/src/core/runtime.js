@@ -25,6 +25,7 @@ import { playSize } from '../../../shared/app-size.js';
 import { sizeOf } from './project.js';
 import { isOnline, isConnected, isSheet, readFormLink } from './online-source.js';
 import { isOwn, ROW } from './supabase.js';
+import { CODE_VALUES, findCode, signature } from './code-parts.js';
 
 const HELD = 350; // milliseconds a key is held before Snaps to grid goes on to the next square
 
@@ -52,6 +53,7 @@ export class Runtime extends EventRuntime {
     this.dialog = { tag: '', value: '' };
     this.lastToast = '';
     this.pendingDialog = null;
+    this.codes = new Map();
     this.sorts = new Map(); // online table -> the sorts to do again when new rows arrive: [[field, dir]]
   }
 
@@ -60,9 +62,50 @@ export class Runtime extends EventRuntime {
   // app), the example rows count as the ones that arrived, so "has loaded" still runs.
   start(screenId) {
     this.sorts.clear();
+    this.codes = new Map(); // a code part's name -> what it last gave: { result, problem, printed, busy, next }
     this.visited = []; this.going = '';
     super.start(screenId);
     if (!this.hooks.refreshTable) for (const v of this.project.variables) if (isOnline(v)) this.loadRows(v.name, v.value);
+  }
+  // ---------- code parts (code-parts.js) ----------
+  // The page runs the code (../code-runner.js) and says how it went with codeDone. Without a page (tests), nothing runs it.
+  argValues(name, args, ctx) {
+    const part = findCode(this.project, name);
+    if (!part) return super.argValues(name, args, ctx);
+    const { params, optional, problem } = signature(part);
+    if (problem) throw new ExprError(problem);
+    const out = {};
+    for (const p of params) {
+      const src = args?.[p];
+      if (src != null && String(src).trim() !== '') out[p] = this.evalExpr(src, ctx);
+      else if (!optional.includes(p)) throw new ExprError(`${name} needs a value for ${p}`);
+    }
+    return out;
+  }
+  callFunction(name, values, ctx, asValue = false) {
+    const part = findCode(this.project, name);
+    if (!part) return super.callFunction(name, values, ctx, asValue);
+    if (asValue) throw new ExprError(`${name} is code, so its answer comes a moment later. Run it as an action, then use ${name}.result under "${name} finished"`);
+    const now = this.codes.get(name) || { result: null, problem: '', printed: '' };
+    this.codes.set(name, now);
+    const ask = { name, lang: part.lang, code: part.code, args: structuredClone(values), params: signature(part).params };
+    if (now.busy) now.next = ask; // it's still going: the newest values go in as soon as it's done, so a Slider can run it
+    else { now.busy = true; this.lastCode = ask; this.hooks.runCode?.(ask); }
+  }
+  codeDone(name, { ok, value = null, problem = '', line = null, printed = '' }) {
+    const now = this.codes.get(name);
+    if (!now?.busy) return;
+    const { next } = now, said = line ? `Line ${line}: ${problem}` : problem;
+    this.codes.set(name, { result: ok ? value : now.result, problem: ok ? '' : said, printed, busy: !!next });
+    if (next) { this.lastCode = next; this.hooks.runCode?.(next); }
+    if (!ok) this.reportError(null, `${name}, ${said.replace(/^Line/, 'line')}`);
+    this.changed();
+    this.fire(ok ? 'codeFinished' : 'codeFailed', { message: name });
+  }
+  codeRows(name) {
+    const v = this.codes.get(name)?.result;
+    if (!Array.isArray(v)) throw new ExprError(this.codes.has(name) && v != null ? `${name} didn't give back a list, so there are no rows to go through. Use ${name}.result` : `${name} hasn't given back any rows yet`);
+    return v;
   }
   #online(name) {
     this.tableOf(name);
@@ -197,6 +240,10 @@ export class Runtime extends EventRuntime {
     if (o === 'Screen') {
       if (p !== 'background') throw new ExprError('Screen has one property a formula can read: Screen.background');
       return this.background || ''; // '' until an event sets it (the screen as designed)
+    }
+    if (findCode(this.project, o)) {
+      if (!CODE_VALUES.includes(p)) throw new ExprError(`${o} has: ${CODE_VALUES.map((v) => `${o}.${v}`).join(', ')}`);
+      return this.codes.get(o)?.[p] ?? (p === 'result' ? null : '');
     }
     const v = super.readSystem(o, p);
     if (v !== NOT_SYSTEM) return v;

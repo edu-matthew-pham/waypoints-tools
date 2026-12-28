@@ -13,12 +13,13 @@ import { addPicked, isReadyMade, settingsUsing, titleOf } from '../core/ready-ma
 import { renameInput } from '../ui/rename-input.js';
 import { renameScreen, renameObject, renameVariable, renameField, nameProblem, renameFunction, functionNamesTaken, renameGroup } from '../core/rename.js';
 import { newFunction, functionUsers, paramNames, functionsOf } from '../core/functions.js';
+import { codesOf, codeUsers, newCode, renameCode } from '../core/code-parts.js';
 import { pickPicture, pickSound } from '../ui/upload.js';
 import { VERSION } from '../version.js';
 import { assetName, imageData, imageNames, soundNames, soundAssetName } from '../core/assets.js';
 import { uploadSize, isRef } from '../core/media.js';
 import { keep, usage, mb } from '../media-store.js';
-import { S, screen, hooks, SUPABASE, showSide, turned, showAllScreens, showFunctions } from '../state.js';
+import { S, screen, hooks, SUPABASE, showSide, turned, showAllScreens, showFunctions, showCodes } from '../state.js';
 import { allScreensEvents } from '../core/shared.js';
 import { hasExtension } from '../core/extensions.js';
 import { validateHead } from '../core/pattern-model.js';
@@ -112,7 +113,7 @@ function objectRow(o, sc, seen = new Set()) {
     const done = () => { renamingObj = null; hooks.refresh(); };
     return h('div', { class: 'tree-row obj on' }, renameInput({
       value: o.name, label: 'Object name', notify: hooks.notify, onDone: done,
-      taken: [...sc.objects.map((x) => x.name), ...functionsOf(S.project).map((f) => f.name), ...paramNames(S.project)],
+      taken: [...sc.objects.map((x) => x.name), ...functionsOf(S.project).map((f) => f.name), ...codesOf(S.project).map((c) => c.name), ...paramNames(S.project)],
       onSave: (v) => { renameObject(sc, o.name, v, S.project); renamingObj = null; hooks.commit(); },
     }));
   }
@@ -247,7 +248,7 @@ export function renderSide(el) {
 
   el.replaceChildren(
     h('h3', {}, 'Project'),
-    h('div', { class: 'tree' }, ...tree, showAllScreens() ? allScreensRow() : null, showFunctions() ? functionsRows() : null,
+    h('div', { class: 'tree' }, ...tree, showAllScreens() ? allScreensRow() : null, showFunctions() ? functionsRows() : null, showCodes() ? codesRows() : null,
       hasExtension(S.project, 'supabase') || S.project.supabase ? supabaseRow() : null),
     h('button', { class: 'btn add-screen', type: 'button', 'data-ab': 'add-screen', onclick: addScreen }, '+ Screen'),
     h('h3', {}, 'Variables (whole app)'),
@@ -325,7 +326,7 @@ function allScreensRow() {
 
 // Names a whole-app variable, list or table can't take: other variables, functions and parameters
 // (a parameter is a plain name inside its function, so the two would mean the same thing there)
-function usedNames() { return [...S.project.variables.map((x) => x.name), ...functionsOf(S.project).map((f) => f.name), ...paramNames(S.project)]; }
+function usedNames() { return [...S.project.variables.map((x) => x.name), ...functionsOf(S.project).map((f) => f.name), ...codesOf(S.project).map((c) => c.name), ...paramNames(S.project)]; }
 
 // Functions (Level 4): named pieces of event sheet any event can call. Each opens in the Events tab.
 let renamingFn = null; // id of the function being renamed
@@ -373,6 +374,41 @@ function functionsRows() {
         if (S.tab !== 'events') hooks.setTab('events');
         hooks.commit();
       } }, '+ Function')));
+}
+
+// Code (the Code extension): functions written in Python or JavaScript. Each opens in the Events tab, as a function does.
+let renamingCode = null; // id of the one being renamed
+function codesRows() {
+  const parts = codesOf(S.project), open = (c) => { S.sheet = 'code:' + c.id; if (S.tab === 'events') hooks.refresh(); else hooks.setTab('events'); };
+  const row = (c) => {
+    const on = S.sheet === 'code:' + c.id && S.tab === 'events';
+    if (renamingCode === c.id) return h('div', { class: 'tree-row fn on' }, renameInput({ value: c.name, label: 'Name of this code', notify: hooks.notify, taken: functionNamesTaken(S.project, c.name),
+      onDone: () => { renamingCode = null; hooks.refresh(); }, onSave: (v) => { renameCode(S.project, c.name, v); renamingCode = null; hooks.commit(); } }));
+    const menu = (e) => { const r = e.currentTarget.getBoundingClientRect(); openMenu({ x: r.left, y: r.bottom + 4, returnFocus: e.currentTarget, items: [
+      { label: 'Rename', fn: () => { renamingCode = c.id; hooks.refresh(); } },
+      { label: 'Delete code', danger: true, fn: () => {
+        const users = codeUsers(S.project, c.name);
+        if (users.length) { hooks.notify(`${c.name} is still used on ${users.join(', ')}. Remove those events first.`); return; }
+        S.project.codes = parts.filter((x) => x !== c); if (!S.project.codes.length) delete S.project.codes;
+        if (S.sheet === 'code:' + c.id) S.sheet = 'screen';
+        hooks.commit();
+      } }] }); };
+    return h('div', { class: 'tree-row fn' + (on ? ' on' : '') },
+      h('button', { class: 'link', type: 'button', 'data-ab': 'code:' + c.name, 'aria-current': on ? 'true' : null, title: `Open ${c.name} (double-click to rename)`, ondblclick: () => { renamingCode = c.id; hooks.refresh(); }, onclick: () => open(c) }, c.name),
+      h('span', { class: 'kind' }, c.lang === 'python' ? 'Python' : 'JavaScript'),
+      on ? h('button', { class: 'icon more', type: 'button', title: 'More', 'aria-label': `More for ${c.name}`, 'data-ab': 'code-menu', 'aria-haspopup': 'menu', onclick: menu }, '\u22ef') : null);
+  };
+  return h('div', { class: 'tree-node fns' },
+    h('div', { class: 'tree-row screen fns-head' }, h('span', { class: 'fns-title', title: 'Functions you write yourself in Python or JavaScript, for your events to call' }, '</> Code'), h('span', { class: 'kind' }, parts.length ? `${parts.length}` : '')),
+    h('div', { class: 'tree-children' }, ...parts.map(row),
+      h('button', { class: 'btn add-obj', type: 'button', 'data-ab': 'add-code', title: 'A function you write in Python or JavaScript', onclick: () => {
+        const taken = new Set(functionNamesTaken(S.project)); let name = 'MyCode', n = 2;
+        while (taken.has(name)) name = 'MyCode' + n++;
+        const c = newCode(S.project, name);
+        renamingCode = c.id; S.sheet = 'code:' + c.id;
+        if (S.tab !== 'events') hooks.setTab('events');
+        hooks.commit();
+      } }, '+ Code')));
 }
 
 // every event in a list, sub-events included, with where it is ("an event on Home")

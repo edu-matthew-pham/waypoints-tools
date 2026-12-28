@@ -743,7 +743,8 @@ export class EventRuntime {
     const entry = this.catalog.conditions[c.type];
     try {
       let items;
-      if (entry.loop === 'each') { items = [...this.listOf(c.list ?? c.table)]; this.hooks.onRead?.(c.list ?? c.table); }
+      if (entry.items) items = [...entry.items(this, c)]; // a tool's own things to go through
+      else if (entry.loop === 'each') { items = [...this.listOf(c.list ?? c.table)]; this.hooks.onRead?.(c.list ?? c.table); }
       else {
         const n = this.evalExpr(c.count, ctx);
         if (typeof n !== 'number' || n < 0) throw new ExprError('Repeat needs a number of times, like 3');

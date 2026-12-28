@@ -43,7 +43,7 @@ features:
       text: 'Put several objects into one group in the sidebar (for example, all your category buttons) so a single event handles clicks on any of them. When an event has two or more conditions, choose ANY of these above them if it should run when any one of them is true. ALL of these means every one has to be true.'
       template: loan-tracker
     - title: Extensions (Level 4)
-      text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Music (notes, instruments, drums, a piano to play, and music keyboards or Pico instruments you plug in), Pattern Trainer (your own AI image or pose model), Online data (a table that reads a Google Sheet), AI chat (copy a prompt for your own AI, and paste its answer into a table), Maps & location (pins on a street map), Speech (read aloud, and type what''s said), Data from websites (weather, wildlife, holidays and more), and Export & Backup (CSV files in and out, Excel .xlsx, many pictures at once, JSON backups, and printing).'
+      text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Music (notes, instruments, drums, a piano to play, and music keyboards or Pico instruments you plug in), Pattern Trainer (your own AI image or pose model), Online data (a table that reads a Google Sheet), AI chat (copy a prompt for your own AI, and paste its answer into a table), Maps & location (pins on a street map), Speech (read aloud, and type what''s said), Data from websites (weather, wildlife, holidays and more), Code (write a function in Python or JavaScript and run it from your events), and Export & Backup (CSV files in and out, Excel .xlsx, many pictures at once, JSON backups, and printing).'
       template: data-logger
     - title: Editable Event Text, sharing and export
       text: 'At Level 4, switch the Events tab to Text to edit your events directly, with autocomplete, error underlines, and a side list of blocks you can click to insert. Share lets you send a working play link, download a standalone .html web app, or export a Markdown spec (.md).'
@@ -456,6 +456,13 @@ sections:
       - type: setReturn
         what: 'Inside a function, gives back a value, so a formula can use the function, like {Double()}.'
         watch: 'Return ends the function there, as in code: nothing after it runs. Put it last when everything should run first, or early to stop ("if the box is empty, Return").'
+      - type: onCodeFinished
+        what: Runs when a function you wrote in Python or JavaScript gives back its answer, such as OrderList.result (Code extension).
+        watch: 'Use the answer here, not on the line after you run it: code works beside your app, so its answer comes a moment later.'
+      - type: onCodeFailed
+        what: Runs when that code stops with a mistake, or takes longer than 5 seconds. OrderList.problem says what went wrong.
+      - type: forEachResult
+        what: 'Runs once for each row your code gives back, as "row". Put it under "finished".'
 
   - id: screens
     title: Screens, links and embeds

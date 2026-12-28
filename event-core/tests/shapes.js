@@ -9,7 +9,7 @@ const filled = (entry) => entry.text.replace(/\{(\w+)\}/g, (m, name) => { const 
 const KIND = '(?:class|Key|Dialog)', NAME = '[A-Za-z]\\w*(?:\\[V\\])*(?:\\.\\w+){0,2}', PAIRS = '(?:: \\w+ = (?:V|true)(?:, \\w+ = (?:V|true))*)?';
 const one = (...parts) => new RegExp(`^${parts.join('')}$`);
 const EVENTS = [
-  ['timing', /^(?:Every V seconds|After V seconds|Every tick|Once while true|For each (?:item|row) in N|Repeat V times)$/],
+  ['timing', /^(?:Every V seconds|After V seconds|Every tick|Once while true|For each (?:item|row) in N|For each row in N\.result|Repeat V times)$/],
   ['happened', one(`(?:${KIND} )?(?:${NAME}|V) (?:sends param N|dropped on N|[a-z]+)`)],
   ['true now', one(`(?:${NAME}|V) (?:==|contains) (?:V|true)`)],
 ];

@@ -73,6 +73,9 @@ const check = () => [E('k1', [{ type: 'everyTick' }], [], [E('k2', [CHECK], [tex
 const CHECK = Symbol('check'); // replaced by the block itself
 const loop = (each) => [E('l1', [click('TryIt')], [text('Show', '""')], [E('l2', [CHECK], [text('Show', each)])])];
 
+const LONG = 'function LongSongs(songs) {\n  return songs.filter((song) => song.length > 2);\n}\n';
+const LONG_CALL = { type: 'callFunction', fn: 'LongSongs', args: { songs: 'songs' } };
+
 const RECIPES = {
   // ---- triggers: the block, then count it ----
   onStart: { hint: 'Press ▶ to run: the screen starts once.', events: [E('t1', [CHECK], happened('The screen started'))] },
@@ -120,6 +123,10 @@ const RECIPES = {
     events: [E('t1', [click('TryIt')], [{ type: 'addTo', var: 'minutes', value: '10' }]), E('t2', [{ type: 'compareVar', var: 'minutes', op: '≥', value: 'goal' }, CHECK], [{ type: 'addTo', var: 'count', value: '1' }])] },
   // ---- loops: run them from Try it ----
   forEachRow: { vars: ['songs'], hint: 'Run it and press Try it: once for each row.', events: loop('"{Show.text} {row.title} ·"') },
+  // code parts: a small function in JavaScript, so nothing has to load first
+  onCodeFinished: { vars: ['songs'], code: LONG, hint: 'Run it and press Try it. LongSongs gives back the songs over 2 minutes.', events: [E('a1', [click('TryIt')], [LONG_CALL]), E('t1', [CHECK], [text('Show', '"Found {count(LongSongs.result)} long songs"')])] },
+  onCodeFailed: { vars: ['songs'], code: LONG.replace('filter', 'filtr'), hint: 'Run it and press Try it. Its code has a spelling mistake, so it fails.', events: [E('a1', [click('TryIt')], [LONG_CALL]), E('t1', [CHECK], [text('Show', 'LongSongs.problem')])] },
+  forEachResult: { vars: ['songs'], code: LONG, hint: 'Run it and press Try it: once for each row LongSongs gives back.', events: [E('a1', [click('TryIt')], [text('Show', '""'), LONG_CALL]), E('t1', [{ type: 'onCodeFinished', code: 'LongSongs' }], [], [E('t2', [CHECK], [text('Show', '"{Show.text} {row.title} ·"')])])] },
   forEach: { vars: ['journal'], hint: 'Run it and press Try it: once for each item.', events: loop('"{Show.text} {item} ·"') },
   repeat: { hint: 'Run it and press Try it: index counts 0, 1, 2.', events: loop('"{Show.text} {index}"') },
   // ---- checks: true or false, all the time ----
@@ -291,6 +298,7 @@ export function tryApp(kind, example) {
   const project = { version: 2, name: `Try it: ${line}`, device: 'phone', features: { level: 4 }, variables, screens: [] };
   if (EXTENSIONS.music.act.includes(item.type)) project.extensions = ['music'];
   for (const id of ['maps', 'speech', 'webdata']) if ([...EXTENSIONS[id].act, ...EXTENSIONS[id].cond].includes(item.type) && item.type !== 'onImported') project.extensions = [id]; // Location.lat needs its extension on
+  if (r.code) { project.extensions = ['code']; project.codes = [{ id: 'c1', name: 'LongSongs', lang: 'javascript', code: r.code }]; }
   if (r.screens) {
     // Go back: Try it is on the second screen, and a button leads there
     if (item.type === 'goBack') project.screens = [

@@ -2,7 +2,7 @@
 
 Updated 29 December 2026, Sydney time. Check each PR's state on GitHub first, since this page can be out of date.
 
-## Live (App Builder 2.49.0)
+## Live (App Builder 2.50.0)
 
 Everything up to 2.37.0 (ready-made components), then on 28 December: labels and kinds for a Text input (2.38.0, PR 53), Duplicate copies what's inside a container (2.38.1), and rows in the maker's own Supabase project, private or shared (2.39.0, PR 55, off by default). For Supabase, still to try: two devices, and the Try to break the rules window.
 
@@ -21,8 +21,15 @@ On 28 December Matthew said finished work may merge while he is away, as long as
 - **A 3D viewer and seven more ready-made components** (2.47.0): all eleven parts in waypoints-components 0.11.0 are in Add an object → Ready-made. Not tested: Safari, Firefox, a real phone or iPad, a screen reader, a 3D file near the 10 MB limit.
 - **The outside world** (2.48.0): maps and location, reading aloud and speaking, opening a CSV or text file, data from websites, and the Fieldwork Log template. **Stop here for Matthew to try AI chat and this.**
 - **How-to** (2.49.0, PR 67), step 1 of 3: a text script that plays in the app, and written steps. **Stop here for Matthew to try it**; then recording, then an AI voice. Plan: `plans/how-to-videos.md`.
+- **Code parts** (2.50.0): the maker writes one function in Python or JavaScript, and events run it and use its answer. The Code extension, `# Code OrderList` in event text, an editor with Try it, and the Café Stocktake template. First of four steps in `plans/code-plan.md`.
+
+## Being built
+
+- **Code box:** people using the app write code, and the app checks it. Then web pages (HTML, CSS and JavaScript) in the same box.
 
 ## Not tested yet
+
+- Code parts in Safari, Firefox, and on a phone or iPad. Python is about 10 MB the first time.
 
 - A real phone, iPad or Safari (above all, dragging to reorder, location and speech), and a real screen reader.
 - Marking with a real AI chat.

@@ -256,7 +256,8 @@ export function runTest(project, test, { budgetMs = 2000, seed = 1, inspect = nu
   const make = () => {
     const rt = new Runtime(structuredClone(project), {
       store, random: seeded(seed), clock: () => new Date(2027, 1, 1, 9, 0, 0),
-      hooks: { ...trace, onEventRan: (id) => { sink?.push(id); trace.onEventRan(id); }, synth: noop, sendToEmbed: noop, toast: noop, dialog: noop, download: noop, openLink: noop, classify: noop },
+      hooks: { ...trace, onEventRan: (id) => { sink?.push(id); trace.onEventRan(id); }, synth: noop, sendToEmbed: noop, toast: noop, dialog: noop, download: noop, openLink: noop, classify: noop,
+        runCode: ({ name }) => rt.reportError(null, `Tests can't run code, so ${name} never finishes here. Use Try it beside the code`) },
     });
     const media = rt.media.bind(rt);
     rt.media = (inst, op) => { if (op === 'play') { plays[inst.object] = (plays[inst.object] || 0) + 1; if (rec) cur?.writes.add(key(inst.object, 'play')); } return media(inst, op); };
