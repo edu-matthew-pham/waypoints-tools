@@ -116,7 +116,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 | Type | Order of the pieces | Examples |
 |---|---|---|
 | **Do** | `Verb [noun] [thing] [joining word and one setting] [: pairs]` | `- Show menu` · `- Shuffle scores` · `- Reset variables` · `- Play note 60 for 1` · `- Create Card at 10, 20` |
-| **Put in, take out** | `Add x to y` · `Remove x from y` · `Toggle x on y` · `Clear x from y` · `Import x to y` · `Export x from y` · `Paste x to y` | `- Add 3 to scores` · `- Toggle class big on tip` · `- Add row to songs: title = "x"` · `- Paste answer to marks` |
+| **Put in, take out** | `Add x to y` · `Remove x from y` · `Toggle x on y` · `Clear x from y` · `Import x to y` · `Export x from y` · `Paste x to y` | `- Add 3 to scores` · `- Toggle class big on tip` · `- Add row to songs: title = "x"` · `- Paste answer to songs` |
 | **Send** | `Send to thing: param name = value` | `- Send to Roll: param pos = 5` |
 | **Go** | `Go to screen` · `Go back` | `- Go to Quiz` |
 | **Match** | `Match x to value: pairs` | `- Match class chosen to button.text: "C" = tipC` |

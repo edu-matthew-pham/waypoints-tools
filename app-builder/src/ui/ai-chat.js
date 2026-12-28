@@ -50,7 +50,7 @@ export function chooseAnswer(player, { table, fields }) {
     out.replaceChildren(h('p', { class: 'chat-good' }, `Found ${counts}. Check a few before you put them in.`), ...notes.map((n) => h('p', { class: 'muted' }, n)),
       h('div', { class: 'chat-rows', tabindex: '0', role: 'group', 'aria-label': 'The rows it found' }, h('table', {}, h('thead', {}, h('tr', {}, got.fields.map((f) => h('th', { scope: 'col' }, f.name)))),
         h('tbody', {}, rows.slice(0, 50).map((r) => h('tr', {}, got.fields.map((f) => h('td', {}, text(r[f.name])))))))),
-      rows.length > 50 ? h('p', { class: 'muted' }, `and ${rows.length - 50} more`) : null);
+      ...(rows.length > 50 ? [h('p', { class: 'muted' }, `and ${rows.length - 50} more`)] : []));
     put.disabled = false;
   }
   put.disabled = true;
