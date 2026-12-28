@@ -19,12 +19,12 @@ test('the café stocktake: Python works out the order, and a new count changes i
   await p.evaluate(() => window.__app.setTab('run'));
   const run = p.locator('.stage:not(.design)').last(), w = (n) => run.locator(`[data-ab="widget:${n}"]`);
   await w('OrderButton').click();
-  await w('OrderText').getByText('3 thing(s) to order').waitFor();
+  await w('OrderText').getByText('Things to order: 3').waitFor();
   const text = async () => (await w('OrderTable').innerText()).replace(/\s+/g, ' ');
   assert.match(await text(), /Coffee 5 Flour 4 Milk 4/); await shot(p, 'cafe');
   await w('BackButton').click(); await w('StockTable').getByText('Coffee').click();
   await w('LeftInput').locator('input').fill('60'); await w('SaveButton').click(); await w('OrderButton').click();
-  await w('OrderText').getByText('2 thing(s) to order').waitFor();
+  await w('OrderText').getByText('Things to order: 2').waitFor();
   assert.match(await text(), /Flour 4 Milk 4/);
   assert.deepEqual(p.errors, []);
 });
@@ -95,7 +95,7 @@ test('as a downloaded file, the app runs its Python from the tools site, and say
     await p.route(BASE + 'my-app.html', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await p.goto(BASE + 'my-app.html');
     await p.locator('[data-ab="widget:OrderButton"]').click();
-    if (online) await p.getByText('3 thing(s) to order').waitFor(); else await p.getByText(/couldn’t be worked out/).first().waitFor();
+    if (online) await p.getByText('Things to order: 3').waitFor(); else await p.getByText(/couldn’t be worked out/).first().waitFor();
     assert.ok(asked.some((a) => a.startsWith('/app-builder/python/')));
     await shot(p, online ? 'file' : 'file-offline');
   }

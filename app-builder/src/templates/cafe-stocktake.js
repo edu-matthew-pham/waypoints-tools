@@ -44,7 +44,7 @@ def OrderList(stock, weeks):
 - PickedText: text "Tap a row to change its count."; x: 20; y: 286; width: 350; height: 30
 - LeftInput: text input; label: "How many are left?"; takes: "number"; from: 0; x: 20; y: 320; width: 220; height: 66
 - SaveButton: button "Save"; x: 250; y: 342; width: 120; height: 44; colour: "#5a6478"
-- WeeksText: text "Order enough for 3 weeks"; x: 20; y: 406; width: 350; height: 28
+- WeeksText: text "Weeks to order for: 3"; x: 20; y: 406; width: 350; height: 28
 - WeeksSlider: slider; min: 1; max: 12; value: 3; x: 20; y: 438; width: 350; height: 40
 - OrderButton: button "Work out the order"; x: 20; y: 492; width: 350; height: 50
 
@@ -65,7 +65,7 @@ def OrderList(stock, weeks):
 - Toast "Type how many are left."
 
 ## WeeksSlider moved
-- WeeksText.text = "Order enough for {WeeksSlider.value} week(s)"
+- WeeksText.text = "Weeks to order for: {WeeksSlider.value}"
 
 ## OrderButton clicked
 - OrderButton.enabled = false
@@ -90,7 +90,7 @@ def OrderList(stock, weeks):
 - BackButton: button "Back to the stock"; x: 20; y: 420; width: 350; height: 48; colour: "#5a6478"
 
 ## Every tick
-- OrderText.text = "{count(orders)} thing(s) to order, most boxes first"
+- OrderText.text = "Things to order: {count(orders)}. Most boxes first."
 
 ## BackButton clicked
 - Go to Stock

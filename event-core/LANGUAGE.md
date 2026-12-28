@@ -342,6 +342,30 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **`Import pictures to` is written as `Add row to` is,** and gives a row for each picture chosen. `index` is the row's place, as in a loop.
 - Turned down: one action for the whole round trip, as nobody could see where one step ends; and a table's rows as text in a value, as the maker would have to write the answer's format too.
 
+## Code (App Builder, from 2.50.0)
+`````text
+# Code OrderList
+
+~~~python
+def OrderList(stock, weeks):
+    return [{"item": s["item"]} for s in stock if s["left"] < s["sold"] * weeks]
+~~~
+
+# Screen Stock
+
+## OrderButton clicked
+- OrderList(stock = stock, weeks = 3)
+
+## OrderList finished
+- Clear orders
+### For each row in OrderList.result
+- Add row to orders: item = row.item
+
+## OrderList failed
+- Toast OrderList.problem
+`````
+Its values are `result`, `problem` and `printed`. Used in a formula, `OrderList(…)` is a mistake, since its answer isn't ready yet.
+
 ## The outside world (App Builder, from 2.48.0)
 ```text
 - FindsMap: map; shows: finds; titleField: "what"

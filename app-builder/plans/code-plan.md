@@ -1,6 +1,6 @@
 # Code in App Builder: plan
 
-**Where it's up to (29 Dec 2026):** waiting for Matthew: is the build order below right? Nothing is built. He asked for a plan and a mock-up first.
+**Where it's up to (29 Dec 2026):** Matthew tried the mock-up and chose "Build it, mixing code in first". Built: the runner and code parts (2.50.0). Next: the Code box and its checks, then web pages in it.
 
 - Plan: https://claude.ai/artifact/G8MmMouha7ZA1qkDNVxFnX (private to Matthew)
 - Mock-up: https://claude.ai/artifact/UjQW6d5boAenfU7z5v5JLT (private to Matthew)
@@ -17,7 +17,7 @@ One extension, `code`, adds two things that share one runner:
 - **One new verb, `Run`,** for a Code box: `- Run AnswerBox`. It goes in `event-core/LANGUAGE.md` first. `For each row in OrderList.result` also needs adding, as that loop only takes a table today.
 - **Values only,** in and out. Code never touches the screen.
 - **Real Python (Pyodide), as the tutorials use.** Turned down: Skulpt, which is much smaller but isn't full Python. The mock-up uses Skulpt, only to load quickly.
-- **The runner lives in waypoints-components,** so tools and tutorials can share it.
+- **The runner is `app-builder/src/code-runner.js`.** The plan was waypoints-components, to share it with tutorials. It moves there when tutorials needs it.
 
 ## The runner
 
