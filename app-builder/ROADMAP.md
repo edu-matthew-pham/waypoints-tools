@@ -690,6 +690,9 @@ student's own school drive; App Builder stores nothing. One provider first: whic
 - **Editing media** (Matthew, 26 Nov 2026): picture editing fits (drawing on a picture is built; simple edits such as crop
   or rotate could come later). Sound and video editing is left to tools made for it (Audacity, an online trimmer), then
   uploaded or linked: no point reinventing them. The one exception is a basic trim of recordings (§10 step 5).
+- **How-to videos of an app: planned** (Matthew, 28 Dec 2026), made from a text script and recorded in the maker's browser:
+  `plans/how-to-videos.md`. The note below judged video's worth for teaching; with full prototypes as the aim, it's worth more.
+  Recording or uploading video *inside* an app is still link-only.
 - **Recording or uploading video** (Matthew, 26 Nov 2026): video is a hook, not a necessity, for learning to build
   apps. A size cap only works with compression on upload, and compressing in the browser isn't cheap (real-time
   re-recording, WebCodecs plus an MP4 muxer, or ffmpeg.wasm at ~30 MB). So App Builder keeps video link-only. A

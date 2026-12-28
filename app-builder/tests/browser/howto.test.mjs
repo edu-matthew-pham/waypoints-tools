@@ -120,3 +120,33 @@ test('it fits a phone, and a lesson with a set level has no How-to', async () =>
   await loadProject(q, { ...APP, howto: SCRIPT });
   assert.equal(await q.locator("[data-ab='tab:howto']").count(), 0);
 });
+
+test('it follows the app to another screen', async () => {
+  const two = readEventText(`# App Two
+
+- event text: 3
+- size: phone
+
+# Screen Home
+
+- GoButton: button "Start"; x: 24; y: 92; width: 200; height: 44
+
+## GoButton clicked
+- go to Second
+
+# Screen Second
+
+- NameInput: text input ""; x: 24; y: 92; width: 200; height: 44
+- BackButton: button "Back"; x: 24; y: 200; width: 200; height: 44
+
+## BackButton clicked
+- go to Home
+`).project;
+  const p = await open({}, { ...two, howto: 'Video: Look round\n\nSay: Press Start.\n- Click GoButton\nSay: Say who you are.\n- Type "Sam" in NameInput\n\nExpect:\n- The screen is Second' });
+  assert.match(await p.textContent($('check')), /Works in your app/);
+  await p.click($('play'));
+  await p.waitForFunction((s) => document.querySelector(s).textContent.includes('▶'), $('play'), { timeout: 30000 });
+  assert.equal(await p.inputValue(`${$('frame')} .stage input`), 'Sam');
+  assert.equal(await p.textContent($('note')), '');
+  assert.deepEqual(p.errors, []);
+});

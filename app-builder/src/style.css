@@ -1868,3 +1868,4 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .howto-options div { padding: 7px 12px; }
 .howto-options div.on { background: #e8eefd; }
 @media (prefers-reduced-motion: reduce) { .howto-pointer { transition: none; } .howto-tap.go { animation: none; } }
+.tab{white-space:nowrap}

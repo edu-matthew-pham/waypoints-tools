@@ -62,7 +62,7 @@ export function createHowtoPlayer({ onState = () => {} } = {}) {
         if (s.op === 'say') caption.textContent = s.text;
         else if (s.op === 'press') { rt.key(s.key, true); await wait(80); rt.key(s.key, false); }
         else if (s.op === 'reopen') rt = start(project);
-        else if (s.target) await use(rt, s, wait);
+        else if (s.target) { await use(rt, s, wait); player.dirty = true; } // a change no event answers still has to be drawn
         await wait(timeOf(s) - (performance.now() - from));
         ring.classList.remove('on');
       }

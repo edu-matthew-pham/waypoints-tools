@@ -964,6 +964,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.49.0 (28 Dec 2026):** **How-to**, step 1: show people how to use your app, from a script in plain text. See *How-to: show people how to use an app* below, and `plans/how-to-videos.md`. Recording it as a video, and an AI voice, come next. Also mended: a test that chooses or ticks something that isn't in the list now fails, instead of passing.
+
 **2.46.0 (28 Dec 2026):** an extension, **AI chat**, for handing work to the person's own AI chat. `Copy prompt for marks: ask = "…", using = "questions, pages"` copies the maker's words, those tables' rows and how to answer. `Paste answer to marks: match = "code"` checks what comes back, shows it, and fills in the rows, or says what to tell the AI; `## marks pasted` runs after. The app connects to nothing (`src/core/ai-chat.js`). Export & Backup gains `Import pictures to pages: code = "S{index + 1}"` (choose any number, a row each, at most 1800 pixels) and `Export pictures from pages: as = "PDF"` (or a zip). PDFs can't be brought in: save the pages as pictures first. A template, **Mark a Class Set**, has five made-up pages. In an exported app, these pictures are kept as files in the browser, so a JSON backup doesn't have them. An exported app is about 20 KB bigger.
 
 **2.45.0 (28 Dec 2026):** a behaviour, **Can be reordered** (`Reorders`), for a List, Table or Cards. Each row gets a grip to drag, or the arrow keys, and the list or table itself changes order. `## Tasks reordered` runs after.
@@ -1254,6 +1256,27 @@ failing test did: the events each click ran, what changed, and what's wrong ("Th
 runs on a copy of the app from a fresh start (`edu/behaviour-tests.js`: in-memory remembered data, seeded random, a time
 limit). `tools/lesson-tests.mjs --content <tutorials>/content` checks every lesson test passes on its step's solution
 and at least one fails on its starter. Guide me stops when the tests pass.
+
+## How-to: show people how to use an app (2.49.0, 28 Dec 2026)
+
+**Create → How-to** (Level 4 for the AI buttons; hidden on locked lesson links). One script, kept in the app as `howto`:
+
+    Video: Record a delivery
+
+    Say: First, choose what came in.
+    - Choose "Oat milk" in ItemMenu
+    - Point to StockTable
+
+    Expect:
+    - The screen shows "24 added to Oat milk"
+
+- **Steps** are the same lines as the Tests tab, plus `Point to X`. `Say:` lines are captions. Several `Video:` parts can go in one script.
+- **It's tried in the app as you type,** and a line that can't work is named with its number. Play is off until it all works.
+- **Play** runs it in a fresh copy of the app, with a pointer, a ring and captions, so nothing the app remembers changes.
+- **Use the app once** writes the steps from what you do. **Ask an AI chat** copies a prompt; **Paste the reply** tries the answer.
+- **Written steps** are the same how-to in words, to copy.
+- Not written down by Use the app once: clicks on a grid, sliders, drawing and photos. Renaming an object doesn't change the script (nor the tests); the check then names the line.
+- Code: `src/edu/howto.js` (read, check, words, prompt), `src/ui/howto-player.js`, `src/views/howto.js`. Tests: `tests/howto.test.js`, `tests/browser/howto.test.mjs`.
 
 ## Recent apps and Undo after New (26 Nov 2026)
 

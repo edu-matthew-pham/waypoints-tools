@@ -21,6 +21,8 @@ On 28 December Matthew said finished work may merge while he is away, as long as
 
 ## Being worked on
 
+**How-to videos** (2.49.0, step 1 of 3: script, check, play and written steps): `plans/how-to-videos.md`. Goes in after the 3D viewer (PR 65) and the outside world (PR 66). It needs trying by Matthew before step 2, recording.
+
 **The outside world** (asked for by Matthew, 28 December): reading aloud and speaking, maps and location, opening a file, and data from websites, proved by a fieldwork log. **Stop after it for Matthew to try things.** Not tested yet: a real phone or iPad (above all, dragging to reorder), a real screen reader, and marking with a real AI chat.
 
 ## Ideas, not agreed
