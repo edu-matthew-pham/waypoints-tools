@@ -5,6 +5,7 @@
 // wouldn't show anything (white on white, a link to nowhere), the app uses a value that does, and its title says so.
 // tryApp(kind, item) -> project, or null where a link can't carry what it needs (an Embed's page, a video file).
 // Checked by tests/block-try.test.js (every app is valid, and its line is in it) and tests/browser/block-try.test.mjs.
+import { EXTENSIONS } from './extensions.js';
 import { lineText } from './event-text.js';
 import { EXAMPLE_SCREENS } from './block-examples.js';
 import { newBehaviour } from './behaviours.js';
@@ -41,6 +42,7 @@ const WORLD = {
   Mood: () => O('Mood', 'dropdown', I('o_mood', 24, 170, 342, 42, '', { options: 'Calm, Happy, Excited', value: 'Calm', source: '' })),
   Pages: () => O('Pages', 'tabs', I('o_tabs', 24, 170, 342, 44, '', { tabs: 'Overview, Details, Settings', value: 'Overview', index: 0 })),
   Pad: () => O('Pad', 'drawing', I('o_pad', 24, 150, 342, 220, '', { color: '#222222', pen: 4, background: '' })),
+  Piano: () => O('Piano', 'piano', I('o_piano', 24, 160, 342, 150, '', { instrument: 'Piano', noteNames: true, midiKeyboard: false })),
   Camera: () => O('Camera', 'photo', I('o_cam', 24, 150, 342, 220, '', { shutter: true })),
   Mic: () => O('Mic', 'recorder', I('o_mic', 24, 160, 342, 60, '')),
   Cheer: () => O('Cheer', 'sound', I('o_cheer', 24, 160, 342, 54, '', { sound: 'win', player: true })),
@@ -87,6 +89,7 @@ const RECIPES = {
   onPhotoTaken: { objs: ['Camera'], hint: 'Run it and take a photo (your browser asks to use the camera).' },
   onRecorded: { objs: ['Mic'], hint: 'Run it, record a few words and stop (your browser asks to use the microphone).' },
   onEmbedSends: null,
+  onPianoPlayed: { objs: ['Piano'], hint: 'Run it and play a key.', events: [E('t1', [CHECK], [text('Show', '"You played {Piano.noteName}, note {Piano.note}"')])] },
   onMidiNote: null,
   onMidiNoteOff: null,
   onMidiCC: null,
@@ -123,6 +126,8 @@ const RECIPES = {
   setText: { objs: ['Name', 'Message'], hint: 'Run it, type a name and press Try it.' },
   setImage: { objs: ['CardPicture'] },
   setImageFrom: { objs: ['Pad', 'CardPicture'], hint: 'Run it, draw something, then press Try it.', place: { CardPicture: [145, 400, 100, 100] } },
+  highlightNote: { objs: ['Piano'], hint: 'Run it and press Try it. Watch the E key.' },
+  clearHighlights: { objs: ['Piano'], hint: 'Run it, play a few keys to mark them, then press Try it.', events: [E('t1', [{ type: 'onPianoPlayed', target: 'Piano' }], [{ type: 'highlightNote', target: 'Piano', note: 'Piano.note' }]), E('t2', [click('TryIt')], [CHECK])] },
   clearDrawing: { objs: ['Pad'], hint: 'Run it, draw, then press Try it.' },
   undoDrawing: { objs: ['Pad'], hint: 'Run it, draw a few lines, then press Try it.' },
   setColour: { objs: ['Card'] },
@@ -137,8 +142,6 @@ const RECIPES = {
   stopNote: { hint: 'Run it and press Try it to stop a held note.' },
   playDrum: { hint: 'Run it and press Try it to hear a kick drum.' },
   setSynthWave: { hint: 'Run it and press Try it to change the synth waveform.' },
-  playInstrument: { hint: 'Run it and press Try it twice. Listen for the piano once it has loaded.' },
-  playMidiDrum: { hint: 'Run it and press Try it to hear a kick drum.' },
   setSound: { objs: ['Cheer'], hint: 'Run it, press Try it, then play the sound.', sound: 'chime' },
   setSoundNamed: { objs: ['Cheer'], vars: ['choice'], hint: 'Run it, press Try it, then play the sound. choice holds "win".', sound: 'chime', use: (i) => ({ ...i, name: 'Sounds[choice]' }) },
   setVideo: null,
@@ -251,7 +254,7 @@ export function tryApp(kind, example) {
   });
 
   const project = { version: 2, name: `Try it: ${line}`, device: 'phone', features: { level: 4 }, variables, screens: [] };
-  if (['playInstrument', 'playMidiDrum'].includes(item.type)) project.extensions = ['instruments'];
+  if (EXTENSIONS.music.act.includes(item.type)) project.extensions = ['music'];
   if (r.screens) {
     // Go to Home: a first screen with the button, and Home (the example's screen) to arrive at
     project.screens = [

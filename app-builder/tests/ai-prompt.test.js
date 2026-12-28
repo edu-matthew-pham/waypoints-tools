@@ -17,7 +17,7 @@ test('buildSyntaxReference includes Container/Tabs layout syntax, Event Text pro
   assert.doesNotMatch(coreOnly, /^- embed:/m);
   assert.doesNotMatch(coreOnly, /playNote|Play note/i);
 
-  const withExt = buildSyntaxReference({ extensions: ['charts', 'synth'], allowEmbed: true });
+  const withExt = buildSyntaxReference({ extensions: ['charts', 'music'], allowEmbed: true });
   assert.match(withExt, /^- chart:/m);
   assert.match(withExt, /^- embed:/m);
   assert.match(withExt, /sends/i);

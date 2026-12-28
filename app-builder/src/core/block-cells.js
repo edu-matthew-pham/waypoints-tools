@@ -23,6 +23,7 @@ const CELLS = {
   onTabChanged: ['{target}', 'tab changes'],
   onSubmitted: ['{target}', 'Enter is pressed'],
   onDrawn: ['{target}', 'is drawn on'],
+  onPianoPlayed: ['{target}', 'is played'],
   onPhotoTaken: ['{target}', 'takes a photo'],
   onRecorded: ['{target}', 'finishes a recording'],
   onEmbedSends: ['{target}', 'sends param {message}'],
@@ -58,6 +59,8 @@ const CELLS = {
   setSize: ['{target}', 'Set {prop} to {value}'],
   setOn: ['{target}', 'Turn {state}'],
   setSlider: ['{target}', 'Set value to {value}'],
+  highlightNote: ['{target}', 'Highlight note {note}'],
+  clearHighlights: ['{target}', 'Clear the highlights'],
   highlightGridCell: ['{target}', 'Highlight cell {row}, {col} for {seconds} seconds'],
   setGridRows: ['{target}', 'Show {rows}'],
   setChoice: ['{target}', 'Set choice to {value}'],
@@ -112,10 +115,6 @@ const CELLS = {
   onStart: ['Screen', 'On start'],
   setBackground: ['Screen', 'Set background to {value}'],
   goToScreen: ['Screen', 'Go to {screen}'],
-  onMidiNote: ['MIDI', 'note is pressed'],
-  onMidiNoteOff: ['MIDI', 'note is released'],
-  onMidiCC: ['MIDI', 'control changes'],
-  setSynthWave: ['Synth', 'Set wave to {wave}'],
   resetVars: ['Variables', 'Reset'],
 };
 

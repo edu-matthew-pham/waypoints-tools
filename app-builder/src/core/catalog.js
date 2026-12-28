@@ -14,10 +14,11 @@ import { DRAG_KINDS, BEHAVIOURS } from './behaviours.js';
 //              variable, instVar (belongs to the event's `target`),
 //              expr, operator, screen, showhide, function (one of the app's functions),
 //              args (one value box per parameter of the chosen function: { param: expression }),
+//              fields (one value box per field of the chosen table, or one for each of names, which can be left empty),
 //              message (one of the names an Embed lists in Properties: prm.list is 'sends' or 'listens')
 
 import { ExprError, fmt, OPERATORS, compare } from '../../../event-core/expr.js';
-import { instrumentVoice } from './instruments.js';
+import { instrumentVoice, INSTRUMENT_NAMES, DRUM_NOTES } from './instruments.js';
 import { colourValue } from './colour.js';
 import { plainValue } from './embed-bridge.js';
 import { wordsFor } from '../../../event-core/dictionary.js';
@@ -45,6 +46,10 @@ export { normaliseKey } from '../../../event-core/runtime.js'; // keys as the en
 const CONTROLS = Object.values(COMPONENTS).filter((c) => c.exposes?.includes('enabled')).map((c) => c.id);
 const obj = (extra = {}) => ({ name: 'target', type: 'object', ...extra });
 const expr = (name = 'value', def = '') => ({ name, type: 'expr', default: def });
+// settings a line can leave out, written after a colon: Play note 60 for 1: instrument = "Piano". They're kept as
+// { instrument: '"Piano"' }, as Add row keeps a value for each field. help: a line for each; pick: names to choose from
+const options = (help, pick = {}) => ({ name: 'options', type: 'fields', names: Object.keys(help), helps: help, pick });
+const given = (v) => (String(v ?? '').trim() === '' ? '' : v);
 // a default that names the clicked item of the screen's first List or Table (Results.clickedItem.picture), or else
 // the fallback; LIST stands for the object's name
 const clickedDefault = (name, field, fallback) => ({ ...expr(name, `LIST.clickedItem.${field}`), fallback });
@@ -159,16 +164,21 @@ export const CONDITIONS = {
     params: [obj({ kinds: ['embed'] }), { name: 'message', type: 'message', list: 'sends' }],
     help: 'Runs when the Embed\'s page sends this value (list the names it sends in its Properties). Sim.period is the latest value it sent.',
   },
+  onPianoPlayed: {
+    category: 'Object', label: '{target} is played', text: '{target} played', trigger: 'changed', object: 'target',
+    params: [obj({ kinds: ['piano'] })],
+    help: 'Runs each time a key on the Piano is pressed. Piano.note is its MIDI number (60 is middle C) and Piano.noteName is its name, such as "C" or "F#". The Piano makes the sound itself.',
+  },
   onMidiNote: {
-    category: 'MIDI', label: 'MIDI note is pressed', text: 'MIDI.note pressed', was: ['MIDI note pressed'], trigger: 'midiNoteOn', params: [],
+    category: 'Music', label: 'MIDI note is pressed', text: 'MIDI.note pressed', was: ['MIDI note pressed'], trigger: 'midiNoteOn', params: [],
     help: 'Runs when a key or pad on a connected MIDI instrument or Pico is pressed. Read MIDI.note, MIDI.velocity and MIDI.channel.',
   },
   onMidiNoteOff: {
-    category: 'MIDI', label: 'MIDI note is released', text: 'MIDI.note released', was: ['MIDI note released'], trigger: 'midiNoteOff', params: [],
+    category: 'Music', label: 'MIDI note is released', text: 'MIDI.note released', was: ['MIDI note released'], trigger: 'midiNoteOff', params: [],
     help: 'Runs when a key or pad on a connected MIDI instrument or Pico is let go. Read MIDI.note and MIDI.channel.',
   },
   onMidiCC: {
-    category: 'MIDI', label: 'MIDI control changes', text: 'MIDI.control changed', was: ['MIDI control changed'], trigger: 'midiCC', params: [],
+    category: 'Music', label: 'MIDI control changes', text: 'MIDI.control changed', was: ['MIDI control changed'], trigger: 'midiCC', params: [],
     help: 'Runs when a knob, slider, pedal or joystick sends a MIDI control change. Read MIDI.cc and MIDI.value.',
   },
   onKey: {
@@ -389,58 +399,53 @@ export const ACTIONS = {
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.media(inst, 'stop')),
   },
   playNote: {
-    category: 'Synth', label: 'Play note {note} for {seconds} s', text: 'Play note {note} for {seconds}',
-    params: [expr('note', '60'), expr('seconds', '0.4')],
-    help: 'Plays a musical note by MIDI note number (60 is middle C). Use 0 seconds to hold the note until Stop note.',
-    run: (rt, ctx, p) => rt.synth('playNote', { note: num(rt.evalExpr(p.note, ctx)), dur: num(rt.evalExpr(p.seconds, ctx)) }),
-  },
-  playInstrument: {
-    category: 'Synth', label: 'Play {instrument} note {note} for {seconds} seconds',
-    text: 'Play note {note} for {seconds}: instrument = {instrument}', was: ['Play instrument {instrument} note {note} for {seconds}'],
-    params: [expr('instrument', '"Piano"'), expr('note', '60'), expr('seconds', '0.4')],
-    help: 'Plays a MIDI note with its own sound. Use "Pluck", "Soft bells", an instrument name like "Piano", or a General MIDI program number (0–127).',
+    category: 'Music', label: 'Play note {note} for {seconds} s {options}', text: 'Play note {note} for {seconds}: {options}',
+    was: ['Play note {note} for {seconds} s'],
+    params: [expr('note', '60'), expr('seconds', '0.4'), options({ instrument: 'Which instrument, like "Piano", "Violin" or "Soft bells", or a General MIDI program number from 0 to 127. Empty: the synth.' }, { instrument: () => INSTRUMENT_NAMES })],
+    help: 'Plays a musical note by MIDI note number (60 is middle C), on the synth or an instrument. Use 0 seconds to hold the note until Stop note.',
     run: (rt, ctx, p) => {
-      const instrument = rt.evalExpr(p.instrument, ctx);
+      const chosen = given(p.options?.instrument);
+      if (!chosen) { rt.synth('playNote', { note: num(rt.evalExpr(p.note, ctx)), dur: num(rt.evalExpr(p.seconds, ctx)) }); return; }
+      const instrument = rt.evalExpr(chosen, ctx);
       const voice = instrumentVoice(instrument);
       if (!voice) throw new ExprError(`Unknown instrument "${fmt(instrument)}". Use an instrument name or a General MIDI program from 0 to 127.`);
       const note = rt.evalExpr(p.note, ctx);
       if (!Number.isInteger(note) || note < 0 || note > 127) throw new ExprError('A MIDI note must be a whole number from 0 to 127.');
       const dur = rt.evalExpr(p.seconds, ctx);
-      if (!Number.isFinite(dur) || dur <= 0) throw new ExprError('An instrument note needs a positive number of seconds.');
+      if (!Number.isFinite(dur) || dur < 0) throw new ExprError('An instrument note needs a number of seconds, or 0 to hold it until Stop note.');
       rt.synth('playInstrument', { ...voice, note, dur: Math.min(dur, 8) });
     },
   },
-  playMidiDrum: {
-    category: 'Synth', label: 'Hit MIDI drum {note} with kit {kit} at velocity {velocity}',
-    text: 'Hit MIDI.drum: note = {note}, kit = {kit}, velocity = {velocity}', was: ['Hit MIDI drum {note} with kit {kit} at velocity {velocity}'],
-    params: [expr('note', '36'), expr('kit', '"Acoustic"'), expr('velocity', '100')],
-    help: 'Play a percussion note such as 36 (kick) or 42 (closed hi-hat). Choose "Acoustic" or "Electronic".',
+  stopNote: {
+    category: 'Music', label: 'Stop note {note}', text: 'Stop note {note}',
+    params: [expr('note', '60')],
+    help: 'Stops a note that is being held (use 0 to stop every held note).',
+    run: (rt, ctx, p) => rt.synth('stopNote', { note: num(rt.evalExpr(p.note, ctx)) }),
+  },
+  playDrum: {
+    category: 'Music', label: 'Play drum {drum} {options}', text: 'Play drum {drum}: {options}',
+    params: [expr('drum', '"kick"'), options({
+      kit: '"Acoustic" for a recorded kit or "Electronic". Empty: Electronic.',
+      velocity: 'How hard the hit is, from 1 to 127. Empty: 127, the hardest.',
+    }, { kit: () => ['Acoustic', 'Electronic'] })],
+    help: 'Hits a drum: "kick", "snare", "hat", "open hat" or "clap", or a General MIDI drum number such as 36 (kick) or 42 (closed hi-hat).',
     run: (rt, ctx, p) => {
-      const note = rt.evalExpr(p.note, ctx);
-      const kit = fmt(rt.evalExpr(p.kit, ctx)).trim().toLowerCase();
-      const velocity = rt.evalExpr(p.velocity, ctx);
+      const drum = rt.evalExpr(p.drum, ctx), kitGiven = given(p.options?.kit), hard = given(p.options?.velocity);
+      if (typeof drum !== 'number' && !kitGiven && !hard) { rt.synth('playDrum', { drum: fmt(drum) }); return; }
+      const note = typeof drum === 'number' ? drum : DRUM_NOTES[fmt(drum).trim().toLowerCase()];
+      if (note === undefined) throw new ExprError(`Unknown drum "${fmt(drum)}". Use "kick", "snare", "hat", "open hat" or "clap", or a MIDI drum number.`);
+      const kit = kitGiven ? fmt(rt.evalExpr(kitGiven, ctx)).trim().toLowerCase() : 'electronic';
+      const velocity = hard ? rt.evalExpr(hard, ctx) : 127;
       if (!Number.isInteger(note) || note < 0 || note > 127) throw new ExprError('A MIDI drum note must be a whole number from 0 to 127.');
       if (kit !== 'acoustic' && kit !== 'electronic') throw new ExprError('Choose the "Acoustic" or "Electronic" drum kit.');
       if (!Number.isInteger(velocity) || velocity < 1 || velocity > 127) throw new ExprError('Drum velocity must be a whole number from 1 to 127.');
       rt.synth('playMidiDrum', { note, kit, velocity });
     },
   },
-  stopNote: {
-    category: 'Synth', label: 'Stop note {note}', text: 'Stop note {note}',
-    params: [expr('note', '60')],
-    help: 'Stops a held synth note (use 0 to stop every held note).',
-    run: (rt, ctx, p) => rt.synth('stopNote', { note: num(rt.evalExpr(p.note, ctx)) }),
-  },
-  playDrum: {
-    category: 'Synth', label: 'Play drum {drum}', text: 'Play drum {drum}',
-    params: [expr('drum', '"kick"')],
-    help: 'Hits an electronic drum: "kick", "snare", "hat" or "clap".',
-    run: (rt, ctx, p) => rt.synth('playDrum', { drum: fmt(rt.evalExpr(p.drum, ctx)) }),
-  },
   setSynthWave: {
-    category: 'Synth', label: 'Set synth wave to {wave}', text: 'Synth.wave = {wave}',
+    category: 'Music', label: 'Set synth wave to {wave}', text: 'Synth.wave = {wave}',
     params: [expr('wave', '"triangle"')],
-    help: 'Changes the synth sound: "sine", "triangle", "square" or "sawtooth".',
+    help: 'Changes the synth sound: "sine", "triangle", "square" or "sawtooth". It doesn\u2019t change instruments.',
     run: (rt, ctx, p) => rt.synth('setWave', { wave: fmt(rt.evalExpr(p.wave, ctx)) }),
   },
   setSound: {
@@ -518,6 +523,18 @@ export const ACTIONS = {
     help: 'Highlights a Grid cell for a short time. Row and column positions start at 0.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.highlightGridCell(inst,
       rt.evalExpr(p.row, c), rt.evalExpr(p.col, c), rt.evalExpr(p.seconds, c))),
+  },
+  highlightNote: {
+    category: 'Object', label: 'Highlight {target} note {note}', text: 'Highlight {target}: note = {note}',
+    params: [obj({ kinds: ['piano'] }), expr('note', '60')],
+    help: 'Marks one key on a Piano with a colour, a dot and its name, until you clear it. Use its MIDI number: 60 is middle C, 61 is C#. The keys go from 60 to 83.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => rt.highlightNote(inst, rt.evalExpr(p.note, c))),
+  },
+  clearHighlights: {
+    category: 'Object', label: 'Clear highlights on {target}', text: 'Clear {target}',
+    params: [obj({ kinds: ['piano'] })],
+    help: 'Takes the highlights off every key of a Piano.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.clearHighlights(inst)),
   },
   setGridRows: {
     category: 'Object', label: 'Show {rows} in Grid {target}', text: '{target}.rows = {rows}', was: ['Show rows {rows} in Grid {target}'],
@@ -853,6 +870,34 @@ function num(v) {
 // ---- helpers used by the editor ----
 
 // App Builder's catalog as event-core takes it (README › What a tool provides)
+// Actions that joined another one. Never offered, but their lines still read (event-text-read.js), and an app or a lesson
+// that has one gets the action it became.
+export const JOINED = {
+  playInstrument: { // into Play note, 2.31.0
+    params: [expr('instrument'), expr('note'), expr('seconds')],
+    was: ['Play instrument {instrument} note {note} for {seconds}', 'Play {instrument} note {note} for {seconds} seconds'],
+    now: 'playNote', change: ({ instrument, note, seconds }) => ({ note, seconds, options: { instrument } }),
+  },
+  playMidiDrum: { // into Play drum, 2.31.0
+    params: [expr('note'), expr('kit'), expr('velocity')],
+    was: ['Hit MIDI.drum: note = {note}, kit = {kit}, velocity = {velocity}', 'Hit MIDI drum {note} with kit {kit} at velocity {velocity}'],
+    now: 'playDrum', change: ({ note, kit, velocity }) => ({ drum: note, options: { kit, velocity } }),
+  },
+};
+const joinedOne = (type) => (Object.hasOwn(JOINED, type) ? JOINED[type] : null);
+export const actionNow = (type) => joinedOne(type)?.now ?? type; // an action's id today
+export function itemNow(item) {
+  const old = joinedOne(item?.type);
+  if (!old) return item;
+  const { type, ...rest } = item, extra = Object.fromEntries(Object.entries(rest).filter(([k]) => !old.params.some((p) => p.name === k)));
+  return { type: old.now, ...old.change(rest), ...extra };
+}
+// ... for every action of a saved app
+export function joinActions(project) {
+  const walk = (events) => { for (const ev of events || []) { if (Array.isArray(ev.actions)) ev.actions = ev.actions.map(itemNow); walk(ev.children); } };
+  for (const s of [...(project.screens || []), project.allScreens, ...(project.functions || [])]) walk(s?.events);
+}
+
 export const CATALOG = { conditions: CONDITIONS, actions: ACTIONS };
 export const entryFor = (kind, type) => entryIn(CATALOG, kind, type);
 
@@ -959,6 +1004,7 @@ const PARAM_HELP = {
   'setSize.value': 'A number of pixels, or a calculation like (water / goal) * 300.',
   'setText.value': 'The text to show. Put words in "quotes", with a value in curly brackets, e.g. "Total: {minutes} min"',
   'setSlider.value': "A number between the slider's smallest and largest (or −5 to 5 for a linear graph's slope). " + NUM_OR_CALC,
+  'highlightNote.note': 'Which key to mark, by its MIDI number. 60 is middle C, and 61 is C#. The keys go from 60 to 83.',
   'highlightGridCell.row': 'Which row to highlight. The top row is 0.',
   'highlightGridCell.col': 'Which column to highlight. The leftmost column is 0.',
   'highlightGridCell.seconds': 'How long to highlight the cell. Use a positive number, such as 0.25.',
@@ -981,7 +1027,7 @@ const PARAM_HELP = {
 for (const table of [CONDITIONS, ACTIONS]) {
   for (const [id, e] of Object.entries(table)) {
     for (const p of e.params) if (p.type === 'args') p.help = 'One value for each parameter of the function: a number, "text in quotes", a variable, or something like Entry.text.';
-    for (const p of e.params) if (p.type === 'fields') p.help = 'One value for each field: "text in quotes", a number, or something like Title.text. An empty box gives empty text (or 0 for a number field).';
+    for (const p of e.params) if (p.type === 'fields' && !p.names) p.help = 'One value for each field: "text in quotes", a number, or something like Title.text. An empty box gives empty text (or 0 for a number field).';
     for (const p of e.params) if (p.type === 'expr') p.help = PARAM_HELP[`${id}.${p.name}`] || 'A value: a number, "text in quotes", a variable, or a calculation.';
   }
 }

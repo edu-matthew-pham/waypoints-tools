@@ -1,4 +1,5 @@
 // Design tab: drag-and-drop stage + properties panel.
+import { INSTRUMENT_NAMES } from '../core/instruments.js';
 import { kindLabel } from '../ui/component-ui.js';
 import { h } from '../ui/dom.js';
 import { Stage } from '../ui/stage.js';
@@ -508,6 +509,14 @@ export function initDesign(root) {
         } }));
       extra.push(h('div', { class: 'grid4' }, num('Starting slope', 'value'), num('Y-intercept', 'intercept')));
     }
+    if (obj.kind === 'piano') {
+      const tick = (label, key) => h('label', { class: 'f check wide' }, h('input', { type: 'checkbox', checked: !!inst[key], 'data-ab': 'prop:' + key, onchange: (e) => { inst[key] = e.target.checked; hooks.commit(); } }), h('span', {}, label));
+      extra.push(h('label', { class: 'f wide' }, h('span', {}, 'Instrument'),
+        h('select', { class: 'ctl', 'data-ab': 'prop:instrument', 'aria-label': 'Instrument', onchange: (e) => { inst.instrument = e.target.value; hooks.commit(); } },
+          INSTRUMENT_NAMES.map((n) => h('option', { value: n, selected: inst.instrument === n }, n)))),
+      tick('Show note names', 'noteNames'), tick('A plugged-in keyboard can play it', 'midiKeyboard'),
+      inst.midiKeyboard ? h('p', { class: 'muted small' }, 'The browser asks for permission when the app runs. This works in Chrome and Edge.') : null);
+    }
     if (obj.kind === 'slider') {
       const num = (label, key) => h('label', { class: 'f' }, h('span', {}, label),
         h('input', { class: 'ctl small', type: 'number', value: inst[key], 'aria-label': label, onchange: (e) => {
@@ -577,7 +586,7 @@ export function initDesign(root) {
     // replaceChildren writes a left-out part as the word "null", so the empty ones are dropped first.
     props.replaceChildren(...[
       h('h3', {}, obj.name, h('small', {}, ` ${kindLabel(obj, OBJECT_KINDS[obj.kind]?.label ?? obj.kind)}${obj.instances.length > 1 ? ` · copy ${n} of ${obj.instances.length}` : ''}`)),
-      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'container', 'tabs', 'repeater', 'chart', 'lineargraph'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
+      ...(['slider', 'shape', 'list', 'table', 'dropdown', 'container', 'tabs', 'repeater', 'chart', 'lineargraph', 'piano'].includes(obj.kind) ? [] : [h('label', { class: 'f wide' }, h('span', {}, obj.kind === 'input' ? 'Starting text' : obj.kind === 'toggle' ? 'Label' : obj.kind === 'image' || obj.kind === 'video' || obj.kind === 'embed' ? 'Description (read aloud by screen readers)' : obj.kind === 'sound' ? 'Title shown (leave empty for the sound\u2019s own)' : 'Text'), text)]),
       inFlow
         ? h('div', { class: 'grid4' }, numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20))
         : h('div', { class: 'grid4' }, numField('X', 'x', inst), numField('Y', 'y', inst), numField('Width', 'w', inst, 24), numField('Height', 'h', inst, 20)),

@@ -12,7 +12,7 @@ import { appTests } from './app-tests.js';
 import { eventLabels, show } from './behaviour-tests.js';
 
 // objects whose values come from the user: reading them is data from the user
-const USER_KINDS = new Set(['input', 'toggle', 'dropdown', 'slider', 'drawing', 'photo', 'recorder']);
+const USER_KINDS = new Set(['input', 'toggle', 'dropdown', 'slider', 'drawing', 'photo', 'recorder', 'piano']);
 const OP_WORDS = { click: 'clicks', row: 'clicks a row of', type: 'types into', switch: 'switches', choose: 'chooses in', press: 'presses', sends: 'sends from' };
 
 // "when SaveButton is clicked" → "SaveButton clicked"; "always" → "every tick"

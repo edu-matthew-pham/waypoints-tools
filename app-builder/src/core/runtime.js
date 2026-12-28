@@ -4,6 +4,7 @@
 // sound, video, drawing and photos, dialogs and toasts, exports and backups, MIDI and the trained model.
 // No DOM in here: it runs headless, so it can be tested in Node, used to check student projects, and drive the stage.
 
+import { instrumentVoice, noteName, PIANO_LOW, PIANO_HIGH } from './instruments.js';
 import { EventRuntime, NOT_SYSTEM, checkPosition, normaliseKey } from '../../../event-core/runtime.js';
 import { triggerIn } from '../../../event-core/events.js';
 import { ExprError, isRecord, fmt, compare } from '../../../event-core/expr.js';
@@ -35,6 +36,7 @@ const inOrder = (numbers, dir) => {
 export class Runtime extends EventRuntime {
   constructor(project, opts = {}) {
     super(projectWithWebPage(project), { ...opts, catalog: CATALOG });
+    this.pianoHeld = new Map(); // a Piano's instance id -> the notes held down on it
     this.gridHighlights = new Map(); // instance id -> expiry on the app clock
     this.midi = { note: 0, velocity: 0, channel: 1, cc: 0, value: 0, device: '', input: '' };
     this.model = { label: '', confidence: 0, scores: {}, classes: [], probs: [] };
@@ -114,8 +116,8 @@ export class Runtime extends EventRuntime {
       if (inst?.selected != null) { inst.selected = null; this.changed(); }
     }
   }
-  leavingScreen() { this.gridHighlights.clear(); this.dragging = null; this.dragHeard = null; }
-  dropped(instanceId) { this.gridHighlights.delete(instanceId); if (this.dragging?.id === instanceId) this.dragging = null; }
+  leavingScreen() { for (const id of [...this.pianoHeld.keys()]) this.#letKeysGo(id); this.gridHighlights.clear(); this.dragging = null; this.dragHeard = null; }
+  dropped(instanceId) { this.#letKeysGo(instanceId); this.gridHighlights.delete(instanceId); if (this.dragging?.id === instanceId) this.dragging = null; }
   // a list, table or grid showing a variable that changed: its clicked row can't stay picked
   changed(name) {
     if (name) for (const inst of this.allInstances) if (inst.selected != null && !inst.gridRows && inst.props.source === name) inst.selected = null;
@@ -145,6 +147,7 @@ export class Runtime extends EventRuntime {
     if (kind.exposes?.includes('playing')) props.playing = false;
     if (od.kind === 'drawing') { props.lines = 0; props.picture = ''; }
     if (od.kind === 'recorder') Object.assign(props, { file: '', length: 0, start: 0, end: 0, recording: false });
+    if (od.kind === 'piano') Object.assign(props, { note: '', noteName: '', keysDown: [], marked: [] });
     if (od.kind === 'photo') { props.ready = false; props.picture = ''; }
     for (const b of od.behaviours || []) this.#begin(props, b, od, d);
     return props;
@@ -560,6 +563,12 @@ export class Runtime extends EventRuntime {
       // the user finished a line: value is how many lines there are now
       inst.props.lines = Math.max(0, Number(value) || 0);
       inst.drawn = true; // Drawing.picture is made afresh when next read
+    } else if (inst.kind === 'piano') {
+      // { down: 60 } or { up: 60 } as a key is pressed and let go; 60 on its own is both, for a test
+      const note = Number(value?.down ?? value?.up ?? value);
+      if (value?.up === undefined) this.#pianoKey(inst, note, true);
+      if (value?.down === undefined) this.#pianoKey(inst, note, false);
+      return;
     } else if (inst.kind === 'recorder') {
       if (value?.recording !== undefined) { inst.props.recording = !!value.recording; this.changed(); return; }
       if (value?.trim) { // the user moved the trim handles: just the play range
@@ -606,6 +615,34 @@ export class Runtime extends EventRuntime {
     if (inst.selected !== sel) { inst.selected = sel; this.changed(); }
     this.fire('itemClicked', { object: inst.object, instance: inst, clicked: { object: inst.object, index: row, row, col, item: r[col] } });
   }
+  // ---------- Piano ----------
+  // A key goes down or up: it sounds while it's held, and going down runs "Piano played"
+  #pianoKey(inst, note, down) {
+    if (!Number.isInteger(note) || note < 0 || note > 127) return;
+    const held = this.pianoHeld.get(inst.id) || new Set();
+    if (held.has(note) === down) return;
+    if (down) held.add(note); else held.delete(note);
+    if (held.size) this.pianoHeld.set(inst.id, held); else this.pianoHeld.delete(inst.id);
+    inst.props.keysDown = [...held];
+    this.changed();
+    if (!down) { this.synth('stopNote', { note }); return; }
+    this.synth('playInstrument', { ...(instrumentVoice(inst.props.instrument) || instrumentVoice('Piano')), note, dur: 0 });
+    inst.props.note = note; inst.props.noteName = noteName(note);
+    this.fire('changed', { object: inst.object, instance: inst });
+  }
+  // the Piano is going away with keys still down
+  #letKeysGo(instanceId) {
+    for (const note of this.pianoHeld.get(instanceId) || []) this.synth('stopNote', { note });
+    this.pianoHeld.delete(instanceId);
+  }
+  highlightNote(inst, note) {
+    if (typeof note === 'string') throw new ExprError(`Highlight needs a note's number, not "${note}". Middle C is 60. ${inst.object}.note is the number of the last key played.`);
+    if (!Number.isInteger(note) || note < PIANO_LOW || note > PIANO_HIGH) throw new ExprError(`${inst.object} has keys ${PIANO_LOW} to ${PIANO_HIGH}, so there's no key ${fmt(note)} to highlight.`);
+    if (inst.props.marked.includes(note)) return;
+    inst.props.marked = [...inst.props.marked, note];
+    this.changed();
+  }
+  clearHighlights(inst) { if (inst.props.marked.length) { inst.props.marked = []; this.changed(); } }
   highlightGridCell(inst, row, col, seconds) {
     const items = this.gridRows(inst);
     if (!Array.isArray(items)) throw new ExprError(`${inst.object} needs a list of rows`);
@@ -762,6 +799,12 @@ export class Runtime extends EventRuntime {
   }
   midiEvent(ev) {
     if (!ev) return;
+    this.#heardMidi(ev);
+    if (ev.kind !== 'noteOn' && ev.kind !== 'noteOff') return;
+    // then each Piano a plugged-in keyboard can play. Letting go counts even if it was hidden or its screen has gone
+    for (const inst of this.allInstances) if (inst.kind === 'piano' && inst.props.midiKeyboard && (ev.kind === 'noteOff' || this.isEffectivelyVisible(inst))) this.#pianoKey(inst, Number(ev.note), ev.kind === 'noteOn');
+  }
+  #heardMidi(ev) {
     const device = String(ev.device || 'MIDI');
     const input = String(ev.input || '');
     if (ev.kind === 'noteOn') {

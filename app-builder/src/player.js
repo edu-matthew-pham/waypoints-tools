@@ -14,7 +14,8 @@ import { pictures, media as mediaLookups } from './ui/component-ui.js';
 import { h } from './ui/dom.js';
 import { OnlineData } from './online-loader.js';
 import { PROTOTYPE_NOTE } from './core/online-source.js';
-import { hasExtension } from './core/extensions.js';
+import { listensToMidi } from './core/extensions.js';
+import { usesInstruments } from './core/instruments.js';
 import { createSynthEngine } from './ui/synth-engine.js';
 import { connectMidi } from './ui/midi-bridge.js';
 import { createModelEngine } from './ui/model-engine.js';
@@ -145,7 +146,7 @@ export class Player {
       },
     });
     this.rt = rt;
-    if (hasExtension(project, 'midi')) this.midi = connectMidi((ev) => this.rt?.midiEvent(ev));
+    if (listensToMidi(project)) this.midi = connectMidi((ev) => this.rt?.midiEvent(ev));
     this.#credits(project);
     rt.start(screenId);
     this.online.begin(rt, project);
@@ -164,7 +165,7 @@ export class Player {
 
   #credits(project) {
     const seen = new Set(), lines = [];
-    if (hasExtension(project, 'instruments')) lines.push('GeneralUser GS by S. Christian Collins · SpessaSynth by Spessasus');
+    if (usesInstruments(project)) lines.push('GeneralUser GS by S. Christian Collins · SpessaSynth by Spessasus');
     for (const sc of project.screens || []) for (const o of sc.objects || []) {
       if (o.kind !== 'sound') continue;
       for (const i of o.instances || []) {

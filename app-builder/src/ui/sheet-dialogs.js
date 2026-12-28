@@ -12,7 +12,7 @@ import { sectionIcon } from '../core/section-icons.js';
 import { stepsFor } from '../core/function-steps.js';
 import { drawEventText, copyText } from './event-text-view.js';
 
-const CATEGORIES = ['Screen', 'Object', 'Keyboard', 'Variables', 'Lists', 'Tables', 'Functions', 'System'];
+const CATEGORIES = ['Screen', 'Object', 'Keyboard', 'Variables', 'Lists', 'Tables', 'Functions', 'Music', 'Export', 'System'];
 const EITHER = { '{visible}': 'Show or hide', '{enabled}': 'Enable or disable' }; // a menu says both choices
 const plain = (label) => label.replace(/\{visible\}|\{enabled\}/g, (m) => EITHER[m]).replace(/\{\w+\}/g, '\u2026');
 
@@ -41,6 +41,8 @@ const GROUPS = [
   { id: 'Lists', label: 'Lists', icon: 'list' },
   { id: 'Tables', label: 'Tables', icon: 'table' },
   { id: 'Functions', label: 'Functions', icon: 'function' },
+  { id: 'Music', label: 'Music', icon: 'keys' }, // these two come with an extension
+  { id: 'Export', label: 'Export', icon: 'export' },
 ];
 const objParam = (e) => e.params.find((p) => p.type === 'object');
 const fitsObject = (e, o) => { const p = objParam(e); return !!p && objectFits(o, p); };
@@ -177,7 +179,7 @@ export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDel
   const validate = () => {
     const msgs = [];
     for (const input of exprs) {
-      const msg = check(input.value, sheet._exprScope);
+      const msg = input._problem();
       input.classList.toggle('bad', !!msg);
       if (msg) msgs.push(msg);
       showPreview(input, msg);
@@ -246,8 +248,8 @@ export function openItemDialog(sheet, { kind, entry, draft, isNew, onDone, onDel
     }
     exprs.forEach(colourBox);
     const exprParams = entry.params.filter((p) => p.type === 'expr' || p.type === 'fields' || p.type === 'args');
-    helps.replaceChildren(...exprParams.map((p) => h('p', { class: 'es-help' },
-      exprParams.length > 1 ? h('strong', {}, (p.name === 'left' ? 'First value' : p.name === 'right' ? 'Second value' : 'Value') + ': ') : null, p.help || '')));
+    helps.replaceChildren(...exprParams.flatMap((p) => (p.names ? p.names.map((n) => ({ name: n, help: p.helps[n], own: true })) : [p])).map((p) => h('p', { class: 'es-help' },
+      p.own ? h('strong', {}, `${p.name} (you can leave it empty): `) : exprParams.length > 1 ? h('strong', {}, (p.name === 'left' ? 'First value' : p.name === 'right' ? 'Second value' : 'Value') + ': ') : null, p.help || '')));
     chips.replaceChildren();
     if (exprParams.length) {
       chips.append(h('button', { class: 'btn find-btn', type: 'button', 'data-ab': 'find-expressions', onclick: () => openExpressionBrowser(sheet, insert) }, '\ud83d\udd0d Find expressions'));

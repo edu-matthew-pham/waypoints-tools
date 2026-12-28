@@ -3,14 +3,13 @@ export default {
   title: 'Jam Pad (Beat Sequencer & Synth)',
   tier: 'advanced',
   blurb: '4x8 Grid step sequencer, playable keyboard (A–K), drum pads, scales, learn-a-song guide, and USB MIDI / Pico input.',
-  tags: ['Synth', 'Web MIDI', 'Grid', 'Groups', 'Dark'],
+  tags: ['Synth', 'Music', 'Grid', 'Groups', 'Dark'],
   text: `# App Jam Pad
 
 - event text: 3
 - size: wide
 - theme: dark
-- extension synth
-- extension midi
+- extension music
 - group PianoButtons = [Key0, Key1, Key2, Key3, Key4, Key5, Key6, Key7]
 - group DrumPads = [KickButton, SnareButton, HatButton, ClapButton]
 - variable playing = 0
@@ -25,13 +24,13 @@ export default {
 - list scaleNotes = [60, 62, 64, 65, 67, 69, 71, 72]
 - list activeSong = []
 - list grid = [["#8b6cff", 0, 0, 0, "#8b6cff", 0, "#8b6cff", 0], [0, 0, "#8b6cff", 0, 0, 0, 0, "#8b6cff"], ["#ff9f43", 0, 0, 0, "#ff9f43", 0, 0, 0], [0, 0, "#ff9f43", 0, 0, 0, "#ff9f43", 0]] (remembered)
-- table scales: name, notes (list)
+- table scales: name, notes (list), names (list)
 
-  | name | notes |
-  |---|---|
-  | C Major | [60, 62, 64, 65, 67, 69, 71, 72] |
-  | A Minor | [57, 59, 60, 62, 64, 65, 67, 69] |
-  | C Pentatonic | [60, 62, 64, 67, 69, 72, 74, 76] |
+  | name | notes | names |
+  |---|---|---|
+  | C Major | [60, 62, 64, 65, 67, 69, 71, 72] | ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"] |
+  | A Minor | [57, 59, 60, 62, 64, 65, 67, 69] | ["A3", "B3", "C4", "D4", "E4", "F4", "G4", "A4"] |
+  | C Pentatonic | [60, 62, 64, 67, 69, 72, 74, 76] | ["C4", "D4", "E4", "G4", "A4", "C5", "D5", "E5"] |
 
 - table songs: title, notes (list)
 
@@ -70,8 +69,8 @@ export default {
 - WavePicker: dropdown; x: 588; y: 40; width: 124; height: 36; options: "triangle, sine, square, sawtooth"; value: "triangle"
 - SongPicker: dropdown; x: 722; y: 40; width: 196; height: 36; shows: songs; field: "title"
 - ClearButton: button "Clear"; x: 928; y: 40; width: 76; height: 36; colour: "#2a2338"
-- RowLabel0: text "Lead G"; x: 180; y: 104; width: 82; height: 28; colour: "#c7b8ff"
-- RowLabel1: text "Lead E"; x: 180; y: 142; width: 82; height: 28; colour: "#c7b8ff"
+- RowLabel0: text "Lead G4"; x: 180; y: 104; width: 82; height: 28; colour: "#c7b8ff"
+- RowLabel1: text "Lead E4"; x: 180; y: 142; width: 82; height: 28; colour: "#c7b8ff"
 - RowLabel2: text "Kick"; x: 180; y: 184; width: 82; height: 28; colour: "#ff9f43"
 - RowLabel3: text "Snare"; x: 180; y: 222; width: 82; height: 28; colour: "#ff9f43"
 - Playhead: box; x: 270; y: 90; width: 52; height: 6; colour: "#3ddc97"
@@ -115,6 +114,11 @@ export default {
 
 ## ScalePicker changed
 - scaleNotes = find(scales, "name", ScalePicker.value).notes
+- noteNames = find(scales, "name", ScalePicker.value).names
+- PianoButtons.text = "{noteNames[PianoButtons.idx]} ({pianoKeys[PianoButtons.idx]})"
+- RowLabel0.text = "Lead {noteNames[4]}"
+- RowLabel1.text = "Lead {noteNames[2]}"
+- HighlightGuide()
 - Status.text = "Scale: {ScalePicker.value}"
 
 ## WavePicker changed

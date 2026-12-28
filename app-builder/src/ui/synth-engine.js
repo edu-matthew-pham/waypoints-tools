@@ -1,4 +1,4 @@
-// Browser Web Audio engine for the Synth & Drums extension (Phase 2).
+// Browser Web Audio engine for the Music extension.
 // Oscillator synth with a gentle low-pass filter, electronic drums and optional sampled instruments.
 import { INSTRUMENT_PRESETS } from '../core/instruments.js';
 import { createInstrumentEngine } from './instrument-engine.js';
@@ -21,6 +21,7 @@ export function createSynthEngine() {
   let wave = 'triangle';
   const held = new Map(); // midiNote -> { osc, gain }
   const instrumentNotes = new Set();
+  const heldInstruments = new Map(); // midiNote -> stop(), for one played without samples
   let instruments;
 
   function ensure() {
@@ -43,6 +44,8 @@ export function createSynthEngine() {
 
   function stopNote(note) {
     if (!ctx) return;
+    const all = note == null || note === '' || note === 0;
+    stopInstrument(all ? null : Number(note));
     const t = ctx.currentTime;
     const stopOne = (k) => {
       const v = held.get(k);
@@ -55,8 +58,19 @@ export function createSynthEngine() {
         v.osc.stop(t + 0.1);
       } catch { /* already stopped */ }
     };
-    if (note == null || note === '' || note === 0) { for (const k of [...held.keys()]) stopOne(k); }
+    if (all) { for (const k of [...held.keys()]) stopOne(k); }
     else stopOne(Number(note));
+  }
+
+  // Letting go of a note. The first tap on a phone starts the sound only as the finger lifts, so that note rings briefly
+  function letGo(note) {
+    if (ctx?.state === 'suspended') ctx.resume().then(() => setTimeout(() => stopNote(note), 300)).catch(() => {});
+    else stopNote(note);
+  }
+
+  function stopInstrument(note) {
+    instruments?.stopNote(note);
+    for (const [n, stop] of [...heldInstruments]) if (note === null || n === note) { heldInstruments.delete(n); stop(); }
   }
 
   function playNote(note, durSec = 0.4) {
@@ -152,25 +166,33 @@ export function createSynthEngine() {
   function playInstrument(voice) {
     const c = ensure();
     if (!c) return;
+    const hold = !(voice.dur > 0);
+    if (hold) stopInstrument(voice.note); // the same note again starts afresh
     if (voice.program !== undefined) {
       instruments ??= createInstrumentEngine();
       if (instruments.play(c, bus, voice)) return;
     }
     const preset = INSTRUMENT_PRESETS[voice.preset];
     const t = c.currentTime;
-    const end = t + voice.dur;
+    const end = t + (hold ? preset.attack : voice.dur);
     const osc = c.createOscillator();
     const gain = c.createGain();
     osc.type = preset.wave;
     osc.frequency.value = freq(voice.note);
     gain.gain.setValueAtTime(0, t);
     gain.gain.linearRampToValueAtTime(preset.volume, Math.min(t + preset.attack, end));
-    gain.gain.setValueAtTime(preset.volume, end);
-    gain.gain.linearRampToValueAtTime(0, end + preset.release);
+    const fade = (from) => { gain.gain.linearRampToValueAtTime(0, from + preset.release); osc.stop(from + preset.release); };
     osc.connect(gain); gain.connect(bus);
     instrumentNotes.add(osc);
     osc.onended = () => { instrumentNotes.delete(osc); osc.disconnect(); gain.disconnect(); };
-    osc.start(t); osc.stop(end + preset.release);
+    osc.start(t);
+    if (!hold) { gain.gain.setValueAtTime(preset.volume, end); fade(end); return; }
+    heldInstruments.set(voice.note, () => {
+      const now = c.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(Math.min(1, (now - t) / preset.attack) * preset.volume, now);
+      fade(now);
+    });
   }
 
   return {
@@ -178,7 +200,7 @@ export function createSynthEngine() {
       if (cmd === 'playNote') playNote(data.note, data.dur);
       else if (cmd === 'playInstrument') playInstrument(data);
       else if (cmd === 'playMidiDrum') playMidiDrum(data);
-      else if (cmd === 'stopNote') stopNote(data.note);
+      else if (cmd === 'stopNote') letGo(data.note);
       else if (cmd === 'playDrum') playDrum(data.drum);
       else if (cmd === 'setWave' && ['sine', 'triangle', 'square', 'sawtooth'].includes(data.wave)) wave = data.wave;
     },

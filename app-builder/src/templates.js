@@ -42,7 +42,7 @@ export const TEMPLATE_TIERS = [
   { id: 'common', label: 'Common', blurb: 'Everyday tools and classroom staples — easy to remix by editing a table.' },
   { id: 'data', label: 'Data & Media', blurb: 'Card grids, search filters, photos, drawing and voice notes.' },
   { id: 'games', label: 'Games & Interactive', blurb: 'Procedural grids, object picking, keyboard input and timers.' },
-  { id: 'advanced', label: 'Niche & Advanced', blurb: 'Extensions (Interactive Graphs, Export & Backup, Synth, MIDI, Pattern Trainer, Charts) and reusable Embed components.' },
+  { id: 'advanced', label: 'Niche & Advanced', blurb: 'Extensions (Interactive Graphs, Export & Backup, Music, Pattern Trainer, Charts) and reusable Embed components.' },
   { id: 'lessons', label: 'Tutorial apps', blurb: 'The starter apps used in the Learning Waypoints guided tutorials.' },
 ];
 
@@ -101,11 +101,12 @@ export function templateById(id) {
   return BY_ID.get(id) || null;
 }
 
-export function buildTemplate(id) {
+// inSite: the version inside one of Site Builder's own templates, where that has messages for its page (flashcards.js)
+export function buildTemplate(id, { inSite = false } = {}) {
   const tpl = templateById(id);
   if (!tpl) return null;
   if (tpl.make) return tpl.make();
-  const parsed = readEventText(tpl.text);
+  const parsed = readEventText((inSite && tpl.siteText) || tpl.text);
   if (parsed.errors.length) {
     const first = parsed.errors[0];
     throw new Error(`Template "${id}" failed to parse at line ${first.line}: ${first.message}`);

@@ -1,6 +1,7 @@
 // How each component looks: its picker icon and how it is drawn on the stage.
 // Keyed by the ids in core/components.js. Icons are tiny inline SVGs (trusted, static) that use currentColor.
 import { h } from './dom.js';
+import { makePiano, writePiano } from './piano.js';
 import { registerLinearGraph } from '../shared/linear-graph.js';
 import { isPictureValue, isSoundValue, refRange } from '../core/media.js';
 import { dropdownOptions, tabNames } from '../core/components.js';
@@ -63,6 +64,7 @@ export const ICONS = {
   repeater: svg('<rect x="6" y="8" width="16" height="14" rx="3"/><rect x="26" y="8" width="16" height="14" rx="3"/><rect x="6" y="26" width="16" height="14" rx="3"/><rect x="26" y="26" width="16" height="14" rx="3"/>'),
   grid:     svg('<rect x="6" y="6" width="10" height="10" rx="2"/><rect x="19" y="6" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="32" y="6" width="10" height="10" rx="2"/><rect x="6" y="19" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="19" y="19" width="10" height="10" rx="2"/><rect x="32" y="19" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/><rect x="6" y="32" width="10" height="10" rx="2"/><rect x="19" y="32" width="10" height="10" rx="2"/><rect x="32" y="32" width="10" height="10" rx="2" fill="currentColor" fill-opacity=".35"/>'),
   lineargraph: svg('<path d="M10 8v30h30M12 34l24-24"/>'),
+  piano:    svg('<rect x="6" y="10" width="36" height="28" rx="3"/><path d="M18 26v12M30 26v12"/><path d="M15 10h6v16h-6zM27 10h6v16h-6z" fill="currentColor"/>'),
   chart:    svg('<path d="M8 38h32"/><rect x="12" y="22" width="6" height="16" rx="1"/><rect x="21" y="14" width="6" height="24" rx="1"/><rect x="30" y="18" width="6" height="20" rx="1"/>'),
 };
 // group icons for the event chooser
@@ -410,6 +412,7 @@ export const RENDER = {
     },
     read: (el) => el.slope,
   },
+  piano: { make: makePiano, write: writePiano, read: (el) => el._key },
   slider: {
     make: () => h('input', { type: 'range', step: '1' }),
     write: (inner, p) => {

@@ -11,15 +11,16 @@
 // event   = { id, else, conds:[{type,...params}], actions:[{type,...params}], children:[event] }
 // A standalone comment is an empty event row with a single-line comment string. It never runs.
 
+import { instrumentVoice } from './instruments.js';
 import { givesValue } from './functions.js';
 import { SIZES, fitOf } from '../../../shared/app-size.js';
-import { OBJECT_KINDS } from './catalog.js';
+import { OBJECT_KINDS, joinActions } from './catalog.js';
 import { BEHAVIOUR_VALUES, behaviourOf, behaviourNames, cleanBehaviours, hasSides, startValues, BEHAVIOURS } from './behaviours.js';
 import { readableProps, storedProp, isContainerKind, tabNames } from './components.js';
 import { countFromZero, POSITIONS_FROM } from './count-from-0.js';
 import { imageNames, soundNames } from './assets.js';
 import { messageNames } from './embed-bridge.js';
-import { hasExtension } from './extensions.js';
+import { hasExtension, enabledExtensions } from './extensions.js';
 import { isOnline } from './online-source.js';
 import { uid, newEvent } from '../../../event-core/events.js';
 import { fieldValue, parseValue } from '../../../event-core/values.js';
@@ -433,7 +434,7 @@ export function exprScopeFor(project, screen, fn) {
       ...(screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...readableProps(o.kind), ...(OBJECT_KINDS[o.kind]?.exposes || []), ...behaviourNames(o), ...o.instanceVars.map((v) => v.name),
         ...(o.kind === 'embed' ? messageNames(o.instances[0]?.sends) : [])])]),
       ...groupEntries,
-      ...(hasExtension(project, 'midi') ? [['MIDI', new Set(['note', 'velocity', 'channel', 'cc', 'value', 'device', 'input'])]] : []),
+      ...(hasExtension(project, 'music') ? [['MIDI', new Set(['note', 'velocity', 'channel', 'cc', 'value', 'device', 'input'])]] : []),
       ...(hasExtension(project, 'model') ? [['Model', new Set(['label', 'confidence', 'scores', 'classes', 'probs'])]] : []),
     ]),
   };
@@ -463,6 +464,8 @@ export function checkProject(p) {
   p.functions ||= []; // core/functions.js
   for (const f of p.functions) { f.id ||= uid('f'); f.params ||= []; f.events ||= []; if (!f.events.length) f.events.push(newEvent()); }
   if (Array.isArray(p.groups)) p.groups = p.groups.filter((g) => g && g.name).map((g) => ({ name: String(g.name), members: Array.isArray(g.members) ? g.members.map(String) : [] }));
+  if (p.extensions !== undefined) { p.extensions = enabledExtensions(p); if (!p.extensions.length) delete p.extensions; } // the ids they have now
+  joinActions(p); // actions that have joined another one
   p.assets ||= [];
   p.sounds ||= [];
   p.device ||= 'phone'; // projects from before the Web page option were phone-sized
@@ -478,6 +481,7 @@ export function checkProject(p) {
         i.value = Number.isFinite(value) ? Math.max(-5, Math.min(5, value)) : 1;
         i.intercept = Number.isFinite(intercept) ? intercept : 1;
       }
+      if (o.kind === 'piano') for (const i of o.instances) if (!instrumentVoice(i.instrument)) i.instrument = 'Piano';
       // every copy needs its own id (selecting, dragging and picking go by id): rename any repeat
       for (const i of o.instances) { let id = String(i.id ?? ''); if (!id || seen.has(id)) { let n = 1; while (seen.has(`${id || 'i'}-${n}`)) n++; id = `${id || 'i'}-${n}`; } i.id = id; seen.add(id); }
     }

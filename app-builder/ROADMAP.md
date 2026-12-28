@@ -6,7 +6,7 @@ Years 7–8 are the main audience, not the ceiling: advanced options can be adde
 so the tool can grow with older students and bigger projects (25 Nov 2026).
 
 ## Behaviours (started 2.20.0, 27 Dec 2026)
-**Where it's up to:** Draggable (2.20.0), and Counts down, One chosen, Moves with keys and Stays inside (2.21.0) Snaps to grid (2.22.0) and Flips (2.32.0) are built: see `README.md` › Behaviours. Nothing else is agreed.
+**Where it's up to:** Draggable (2.20.0), and Counts down, One chosen, Moves with keys and Stays inside (2.21.0) Snaps to grid (2.22.0) and Flips (2.33.0) are built: see `README.md` › Behaviours. Nothing else is agreed.
 
 - **Agreed:** they're called behaviours. When one adds something new an object can do, it gets basic blocks too. In anything students read, clear comes before short: a shortcut comes after the thing it's short for, and can be opened up.
 - **Later, no date:** making your own behaviours. It starts from a ready-made one: swap it for its events (Show the events has them), change them, then save them as your own. How they're saved and written is still open.
@@ -384,6 +384,7 @@ mixed-ability Year 10 classes where classical OOP is a reach).
      - **`charts`** (`Chart` bound to a Table: bar, line, pie, scatter),
      - **`synth`** (Web Audio notes/drums + wave/attack/release/volume, optional GM instruments),
      - **`midi`** (Web MIDI in: `MIDI note pressed/released`, `MIDI CC`, connecting directly to Pico instruments).
+     - *Since 2.31.0, `synth`, `midi` and the later `instruments` are one extension, `music`.*
    - Next wave: **`model`** (loads Pattern Trainer `../trainer/` `my_model.json` ~210 KB heads for Pictures, Body poses
      and Sounds — plain JS forward pass, no TF.js needed, lazy-loading MediaPipe + `.tflite`/`.task` from `../trainer/`
      for zero-install ML apps on Chromebooks/iPads), **`serial`** (micro:bit/Pico sensors into a Table), **`map`**,
@@ -770,9 +771,9 @@ try a *section* comment that owns the events beneath it before building containe
 The Tools home page lists Pico Simulator, standalone Jam Pad and Jam Pad Pure under **Trials**. The Pure link opens
 the Run view from `jampad-pure.events.md` and keeps edits in its own browser storage so visitors can explore the event sheet.
 
-**MIDI Instruments.** An optional extension plays each note with its own preset or General MIDI program.
+**Instruments in Music** (the MIDI Instruments extension until 2.31.0). `Play note` plays each note with its own preset or General MIDI program.
 It shares Jam Pad’s SpessaSynth and GeneralUser GS assets and plays an oscillator sound while samples load.
-`Hit MIDI drum` uses the General MIDI percussion note and velocity. Acoustic uses the shared sample kit, and
+`Play drum` with a number, a kit or a velocity uses the General MIDI percussion note and velocity. Acoustic uses the shared sample kit, and
 Electronic uses synthesised drums. Jam Pad Pure uses one kit selector for channel 10, pad clicks and the sequencer.
 
 Pure creates a native card per USB input or pretend player. Each card has its own Pad and Piano tabs, layout and sound.
@@ -823,7 +824,8 @@ and checks from what they declare, so a half-finished feature can't leave the gu
 switchable per app; the core stays small (§ 15's Core, then Extensions, then Embed). Later, a teacher could write a small
 extension without touching the core.
 
-- **First module: Music and MIDI.** Instrument hold and release (`Play instrument` for 0 seconds, `Stop instrument note`),
+- **First module: Music and MIDI.** Done in 2.31.0: one extension, and instrument hold and release (`Play note` for 0
+  seconds, then `Stop note`). Done in 2.32.0: a Piano object. Still to do: the module format itself,
   Program Change (a `MIDI.program` property or trigger; the MIDI bridge passes note on/off and CC only today), the General
   MIDI instrument list shared with the Pico code and Jam Pad. Pairs with the Jam Pad instrument-change work.
 - **Cost:** moving the existing extensions over first, with every test still passing. Not a rewrite or a new stack: App

@@ -103,8 +103,8 @@ test('flashcards runtime: flip, score, miss, retry missed, restart', () => {
   rt.click(rt.instancesOf('RestartButton')[0].id); assert.match(card(), /photosynthesis/);
   assert.deepEqual(rt.errors, []);
 });
-test('flashcards: a page can choose the topic, and hears which one the card is from and when a topic is finished', () => {
-  const sent = [], rt = new Runtime(buildTemplate('flashcards'), { hooks: { sendToEmbed: (_, name, value) => sent.push([name, value]) } });
+test('flashcards in the Revision site: a page can choose the topic, and hears which one the card is from and when a topic is finished', () => {
+  const sent = [], rt = new Runtime(buildTemplate('flashcards', { inSite: true }), { hooks: { sendToEmbed: (_, name, value) => sent.push([name, value]) } });
   const press = (name) => rt.click(rt.instancesOf(name)[0].id), text = (name) => rt.instancesOf(name)[0].props.text;
   rt.start(); rt.tick(); press('GotItButton');
   assert.deepEqual(sent.splice(0), [['topic', 'Living things'], ['topic', 'Space']]);
@@ -248,7 +248,64 @@ test('word-guess runtime: creates 30 cells and scores a correct guess', () => {
   rt.click(rt.instancesOf('GuessButton')[0].id);
   assert.equal(rt.globals.get('gameOver'), 1);
   assert.equal(rt.globals.get('wins'), 1);
-  assert.equal(rt.instancesOf('Cell')[0].props.color, '#2fa36b');
+  assert.equal(rt.instancesOf('Cell')[0].props.color, '#1f7a4d');
+  assert.deepEqual(rt.errors, []);
+});
+
+test('flashcards: the template has no messages, so a deck can have any topics', () => {
+  const project = buildTemplate('flashcards'), sent = [];
+  assert.doesNotMatch(templateById('flashcards').text, /WebPage|the page/);
+  project.variables.find((v) => v.name === 'deck').value.forEach((r) => { r.topic = 'French'; });
+  const rt = new Runtime(project, { hooks: { sendToEmbed: (...a) => sent.push(a) } }); rt.start(); rt.tick();
+  assert.equal(rt.instancesOf('TopicText')[0].props.text, 'French  ·  Card 1 of 12');
+  assert.deepEqual([sent, rt.errors], [[], []]);
+});
+
+test('budget: a category renamed in its table is renamed in both dropdowns, and its bar still adds up', () => {
+  const project = buildTemplate('budget'), table = (name) => project.variables.find((v) => v.name === name).value;
+  table('categoryTotals')[0].category = 'Groceries'; table('expenses')[0].category = 'Groceries';
+  const rt = new Runtime(project); rt.start(); rt.tick();
+  assert.deepEqual(rt.globals.get('categoryTotals').map((r) => r.total), [9.5, 15, 18, 6.5, 0]);
+  assert.deepEqual(rt.globals.get('filterChoices'), ['All', 'Groceries', 'Transport', 'Fun', 'Study', 'Other']);
+  rt.userChange(rt.instancesOf('CategoryPicker')[0].id, 'Groceries');
+  rt.typeInto(rt.instancesOf('ItemInput')[0].id, 'Rice'); rt.typeInto(rt.instancesOf('AmountInput')[0].id, '3'); rt.click(rt.instancesOf('AddButton')[0].id);
+  assert.equal(rt.globals.get('categoryTotals')[0].total, 12.5);
+  rt.userChange(rt.instancesOf('FilterPicker')[0].id, 'Groceries'); assert.equal(rt.viewItems(rt.instancesOf('ExpensesView')[0]).length, 2);
+  rt.userChange(rt.instancesOf('FilterPicker')[0].id, 'All'); assert.equal(rt.viewItems(rt.instancesOf('ExpensesView')[0]).length, 5);
+  assert.deepEqual(rt.errors, []);
+});
+
+test('word-guess: a wrong guess shows its letters, and colours each square by itself', () => {
+  const GREEN = '#1f7a4d', ORANGE = '#b45309', GREY = '#475569', project = buildTemplate('word-guess');
+  project.variables.find((v) => v.name === 'words').value = ['PLANT'];
+  const rt = new Runtime(project); rt.start();
+  const row = (word, n) => {
+    rt.typeInto(rt.instancesOf('GuessInput')[0].id, word); rt.click(rt.instancesOf('GuessButton')[0].id);
+    const at = (name) => rt.instancesOf(name).slice(n * 5, n * 5 + 5).map((i) => i.props);
+    assert.equal(at('Letter').map((p) => p.text).join(''), word.toUpperCase());
+    return at('Cell').map((p) => p.color);
+  };
+  assert.deepEqual(row('plumb', 0), [GREEN, GREEN, GREY, GREY, GREY]);
+  assert.deepEqual(row('NOTES', 1), [ORANGE, GREY, ORANGE, GREY, GREY]);
+  assert.deepEqual(row('LLAMA', 2), [GREY, GREEN, GREEN, GREY, GREY], 'a double letter counts once');
+  assert.deepEqual(row('ALLOY', 3), [ORANGE, GREEN, GREY, GREY, GREY]);
+  assert.equal(rt.instancesOf('Letter')[20].props.text, '', 'the next row is still empty');
+  rt.click(rt.instancesOf('NewButton')[0].id);
+  assert.deepEqual([rt.instancesOf('Cell').length, rt.instancesOf('Letter').length], [30, 30]);
+  assert.ok(rt.instancesOf('Letter').every((i) => i.props.text === ''));
+  assert.deepEqual(rt.errors, []);
+});
+
+test('jam-pad: the keys show the notes of the scale chosen', () => {
+  const rt = new Runtime(buildTemplate('jam-pad'), { hooks: { synth: () => {} } }); rt.start();
+  const keys = () => rt.instancesOf('Key0').concat(rt.instancesOf('Key7')).map((i) => i.props.text);
+  rt.userChange(rt.instancesOf('ScalePicker')[0].id, 'A Minor');
+  assert.deepEqual(keys(), ['A3 (A)', 'A4 (K)']); assert.equal(rt.instancesOf('RowLabel0')[0].props.text, 'Lead E4');
+  rt.click(rt.instancesOf('Key0')[0].id); assert.equal(rt.instancesOf('Status')[0].props.text, 'Played A3 (MIDI 57)');
+  rt.userChange(rt.instancesOf('ScalePicker')[0].id, 'C Major'); assert.deepEqual(keys(), ['C4 (A)', 'C5 (K)']);
+  // each scale's names match its notes
+  const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  for (const s of rt.globals.get('scales')) assert.deepEqual(s.names, s.notes.map((n) => NAMES[n % 12] + (Math.floor(n / 12) - 1)));
   assert.deepEqual(rt.errors, []);
 });
 

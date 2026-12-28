@@ -3,12 +3,12 @@ export default {
   title: 'Instrument Sound Lab',
   tier: 'advanced',
   blurb: 'Compare the same note on different instrument presets and change a drum kit. A small alternative to the full Jam Pad.',
-  tags: ['MIDI Instruments', 'Synth', 'Audio'],
+  tags: ['Music', 'Synth', 'Audio'],
   text: `# App Instrument Sound Lab
 
 - event text: 3
 - size: web
-- extension instruments
+- extension music
 
 # Screen Sound Lab
 - Title: text "Compare instrument sounds"; x: 24; y: 16; width: 752; height: 38
@@ -26,11 +26,11 @@ export default {
 - NoteInfo.text = "{InstrumentPicker.value}, MIDI note 60"
 
 ## AcousticButton clicked
-- Hit MIDI.drum: note = 36, kit = "Acoustic", velocity = 100
+- Play drum 36: kit = "Acoustic", velocity = 100
 - DrumInfo.text = "Acoustic kick"
 
 ## ElectronicButton clicked
-- Hit MIDI.drum: note = 36, kit = "Electronic", velocity = 100
+- Play drum 36: kit = "Electronic", velocity = 100
 - DrumInfo.text = "Electronic kick"
 `,
 };
