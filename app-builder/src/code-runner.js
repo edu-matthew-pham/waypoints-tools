@@ -97,9 +97,9 @@ ${checks ? `;__wp.check([${checks.map((c) => `[(printed)=>(${c.try}\n),(printed)
 const inScript = (text) => JSON.stringify(text).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
 const frameHtml = (worker, from) => `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:${from ? ` 'wasm-unsafe-eval' ${from}` : ''}; worker-src blob:; connect-src ${from || "'none'"}"><script>
 const code=${inScript(worker)},w=new Worker(URL.createObjectURL(new Blob([code],{type:"text/javascript"})));let n=0;
-// Firefox doesn't say what's wrong with code it can't read, so it's read again here, inside a function that never runs
+// Firefox and Safari don't say what's wrong with code it can't read, so it's read again here, inside a function that never runs
 const why=()=>{let found=null;const hear=(e)=>{e.preventDefault();found={crashed:e.message,line:e.lineno||null}};addEventListener("error",hear);const s=document.createElement("script");s.textContent="(()=>{"+code+"\\n})";document.head.append(s);removeEventListener("error",hear);return found};
-w.onmessage=(e)=>{if(n++<50000)parent.postMessage(e.data,"*")};w.onerror=(e)=>{e.preventDefault();parent.postMessage(e.message?{crashed:e.message,line:e.lineno||null}:why()||{crashed:"The code could not start",line:null},"*")};
+w.onmessage=(e)=>{if(n++<50000)parent.postMessage(e.data,"*")};w.onerror=(e)=>{e.preventDefault();parent.postMessage(e.message&&e.message!=="Script error."?{crashed:e.message,line:e.lineno||null}:why()||{crashed:"The code could not start",line:null},"*")};
 addEventListener("message",(e)=>{if(e.source===parent)w.postMessage(e.data)});
 </script>`;
 
@@ -111,7 +111,8 @@ class Sealed {
     this.el.setAttribute('sandbox', 'allow-scripts');
     this.el.setAttribute('aria-hidden', 'true'); this.el.tabIndex = -1; this.el.title = 'Runs this app’s code'; this.el.hidden = !page;
     if (page) this.el.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;height:600px;border:0;opacity:0;pointer-events:none'; // out of sight, but laid out, as checks ask how things look
-    this.el.srcdoc = page ?? frameHtml(worker, from);
+    // a data: address, not srcdoc: Safari only says "Script error." about a mistake in a sealed srcdoc
+    this.el.src = 'data:text/html;charset=utf-8,' + encodeURIComponent(page ?? frameHtml(worker, from));
     this.hear = (e) => { if (e.source === this.el.contentWindow && e.data && typeof e.data === 'object') hear(e.data); };
     addEventListener('message', this.hear);
     document.body.append(this.el);
