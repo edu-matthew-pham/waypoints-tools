@@ -30,7 +30,7 @@ const L3_ACT = [...L2_ACT, ...MAKE_MEDIA, 'setSoundNamed', 'setInst', 'addToInst
 // Level 4 only (level 4 offers everything; these lists say which entries are new there, so none is forgotten)
 export const L4_ONLY = {
   cond: ['forEachRow', 'onEmbedSends', 'onPianoPlayed', 'onMidiNote', 'onMidiNoteOff', 'onMidiCC', 'onModelReady', 'onBackupRestored', 'onTableLoaded'],
-  act: ['tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableClear', 'tableSort', 'tableShuffle', 'filterView', 'listSet2D', 'highlightGridCell', 'highlightNote', 'clearHighlights', 'setGridRows', 'callFunction', 'setReturn', 'sendToEmbed', 'createCopy', 'createCopyWithContents', 'destroy', 'playNote', 'stopNote', 'playDrum', 'setSynthWave', 'classifyPicture', 'exportCsv', 'exportXlsx', 'exportBackup', 'importBackup', 'printTable', 'refreshTable', 'openForm'],
+  act: ['tableAdd', 'tableSet', 'tableAddTo', 'tableRemove', 'tableClear', 'tableSort', 'tableShuffle', 'filterView', 'listSet2D', 'highlightGridCell', 'setPianoInstrument', 'highlightNote', 'clearHighlights', 'setGridRows', 'callFunction', 'setReturn', 'sendToEmbed', 'createCopy', 'createCopyWithContents', 'destroy', 'playNote', 'stopNote', 'playDrum', 'setSynthWave', 'classifyPicture', 'exportCsv', 'exportXlsx', 'exportBackup', 'importBackup', 'printTable', 'refreshTable', 'openForm'],
 };
 
 export const LEVELS = {

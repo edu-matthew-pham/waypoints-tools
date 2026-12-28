@@ -370,6 +370,8 @@ sections:
       - type: onPianoPlayed
         what: Runs each time someone presses a key on a Piano (Music extension). The Piano makes the sound itself.
         watch: Piano.note is the key's MIDI number (60 is middle C), and Piano.noteName is its name, such as C or F#.
+      - type: setPianoInstrument
+        what: Changes the sound a Piano makes, such as to "Organ" or to the choice in a dropdown (Music extension).
       - type: highlightNote
         what: Marks one key on a Piano with a colour, a dot and its name. Highlight each note of a chord to show the whole chord.
         watch: Use the note's number, from 60 to 83, not its name.

@@ -18,7 +18,7 @@ export const SHOWCASE = [
     line: 'Add expenses by category; the money left, the budget bar and the spending chart update, and the list is kept.',
     steps: [{ type: ['ItemInput', 'Lunch'] }, { type: ['AmtInput', '12'] }, { click: 'AddBtn' }, { type: ['ItemInput', 'Bus'] }, { choose: ['CatPick', 'Transport'] }, { type: ['AmtInput', '6'] }, { click: 'AddBtn' }, { type: ['ItemInput', 'Movie'] }, { choose: ['CatPick', 'Fun'] }, { type: ['AmtInput', '15'] }, { click: 'AddBtn' }] },
   { id: 'jam-pad', subjects: 'Music',
-    line: 'A beat grid, drum pads and a keyboard on the laptop keys (A to K), with scales and songs to learn. Works with a USB MIDI keyboard too.',
+    line: 'A beat grid, drum pads and a piano that marks the notes of a scale or the next note of a song. A to K on the laptop play it too. Works with a USB MIDI keyboard too.',
     steps: [] },
   { id: 'memory-match', subjects: 'Digital Technologies',
     line: 'A card game built from one card copied 16 times, a shuffle and a timer. Students read how it works, then change the cards or the rules.',

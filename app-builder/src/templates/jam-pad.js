@@ -1,25 +1,24 @@
 export default {
   id: 'jam-pad',
-  title: 'Jam Pad (Beat Sequencer & Synth)',
+  title: 'Jam Pad (Beat Sequencer & Piano)',
   tier: 'advanced',
-  blurb: '4x8 Grid step sequencer, playable keyboard (A–K), drum pads, scales, learn-a-song guide, and USB MIDI / Pico input.',
-  tags: ['Synth', 'Music', 'Grid', 'Groups', 'Dark'],
+  blurb: '4x8 Grid step sequencer, a Piano that marks the notes of a scale or the next note of a song, drum pads, and USB MIDI / Pico input.',
+  tags: ['Music', 'Piano', 'Grid', 'Groups', 'Dark'],
   text: `# App Jam Pad
 
 - event text: 3
 - size: wide
 - theme: dark
 - extension music
-- group PianoButtons = [Key0, Key1, Key2, Key3, Key4, Key5, Key6, Key7]
 - group DrumPads = [KickButton, SnareButton, HatButton, ClapButton]
 - variable playing = 0
 - variable step = 0
-- variable wave = "triangle"
 - variable learnMode = 0
 - variable songPos = 0
 - variable streak = 0
-- variable targetIdx = -1
-- list pianoKeys = ["A", "S", "D", "F", "G", "H", "J", "K"]
+- variable target = 0
+- variable place = 0
+- list typingKeys = ["A", "S", "D", "F", "G", "H", "J", "K"]
 - list noteNames = ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"]
 - list scaleNotes = [60, 62, 64, 65, 67, 69, 71, 72]
 - list activeSong = []
@@ -29,7 +28,7 @@ export default {
   | name | notes | names |
   |---|---|---|
   | C Major | [60, 62, 64, 65, 67, 69, 71, 72] | ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"] |
-  | A Minor | [57, 59, 60, 62, 64, 65, 67, 69] | ["A3", "B3", "C4", "D4", "E4", "F4", "G4", "A4"] |
+  | A Minor | [69, 71, 72, 74, 76, 77, 79, 81] | ["A4", "B4", "C5", "D5", "E5", "F5", "G5", "A5"] |
   | C Pentatonic | [60, 62, 64, 67, 69, 72, 74, 76] | ["C4", "D4", "E4", "G4", "A4", "C5", "D5", "E5"] |
 
 - table songs: title, notes (list)
@@ -41,32 +40,34 @@ export default {
   | Twinkle Twinkle | [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0] |
   | Mary Had a Little Lamb | [2, 1, 0, 1, 2, 2, 2, 1, 1, 1, 2, 4, 4] |
 
-# Function HighlightGuide()
-- PianoButtons.colour = "#fbfaff"
-### learnMode == 1
-- targetIdx = activeSong[songPos]
-#### PianoButtons.idx == targetIdx
-- PianoButtons.colour = "#ffd43b"
-- GuideMessage.text = "Play: {noteNames[targetIdx]} (key {pianoKeys[targetIdx]})  ·  Streak: {streak}"
+# Function MarkKeys()
+- Clear Piano
+## learnMode == 1
+- target = scaleNotes[activeSong[songPos]]
+- Highlight Piano: note = target
+- GuideMessage.text = "Play the marked key: {noteNames[activeSong[songPos]]}  ·  Streak: {streak}"
+## Else
+- GuideMessage.text = "The marked keys are the scale. A to K play them too, or pick a song"
+### For each item in scaleNotes
+- Highlight Piano: note = item
 
-# Function HitNote(idx)
-- Play note scaleNotes[idx] for 0.35
-- Status.text = "Played {noteNames[idx]} (MIDI {scaleNotes[idx]})"
-### learnMode == 1
-#### idx == targetIdx
+# Function CheckNote(note)
+## learnMode == 1
+### note == target
 - streak += 1
 - songPos = (songPos + 1) % count(activeSong)
 - Judge.text = "★ Nice!"
-- HighlightGuide()
-#### Else
+### Else
 - streak = 0
-- Judge.text = "Try {noteNames[targetIdx]}"
+- Judge.text = "Not that one. Try again"
+### Always
+- MarkKeys()
 
 # Screen Studio
 - Brand: text "Jam Pad"; x: 180; y: 40; width: 130; height: 34; colour: "#f2eefa"
 - PlayButton: button "▶ Play"; x: 316; y: 40; width: 104; height: 36; colour: "#8b6cff"
 - ScalePicker: dropdown; x: 430; y: 40; width: 148; height: 36; shows: scales; field: "name"
-- WavePicker: dropdown; x: 588; y: 40; width: 124; height: 36; options: "triangle, sine, square, sawtooth"; value: "triangle"
+- SoundPicker: dropdown; x: 588; y: 40; width: 124; height: 36; options: "Piano, Soft bells, Organ, Pluck, Strings, Synth lead"; value: "Piano"
 - SongPicker: dropdown; x: 722; y: 40; width: 196; height: 36; shows: songs; field: "title"
 - ClearButton: button "Clear"; x: 928; y: 40; width: 76; height: 36; colour: "#2a2338"
 - RowLabel0: text "Lead G4"; x: 180; y: 104; width: 82; height: 28; colour: "#c7b8ff"
@@ -79,28 +80,13 @@ export default {
 - SnareButton: button "snare"; x: 878; y: 100; width: 120; height: 64; colour: "#ff9f43"
 - HatButton: button "hat"; x: 746; y: 176; width: 120; height: 64; colour: "#ff9f43"
 - ClapButton: button "clap"; x: 878; y: 176; width: 120; height: 64; colour: "#ff9f43"
-- GuideMessage: text "Pick a song above to light up keys, or jam with A–K / MIDI"; x: 180; y: 278; width: 560; height: 28; colour: "#ffd43b"
+- GuideMessage: text ""; x: 180; y: 278; width: 560; height: 28; colour: "#ffd43b"
 - Judge: text ""; x: 760; y: 278; width: 240; height: 28; colour: "#3ddc97"
-- Key0: button "C4 (A)"; x: 180; y: 318; width: 96; height: 128; colour: "#fbfaff"
-  - variable idx = 0
-- Key1: button "D4 (S)"; x: 282; y: 318; width: 96; height: 128; colour: "#fbfaff"
-  - variable idx = 1
-- Key2: button "E4 (D)"; x: 384; y: 318; width: 96; height: 128; colour: "#fbfaff"
-  - variable idx = 2
-- Key3: button "F4 (F)"; x: 486; y: 318; width: 96; height: 128; colour: "#fbfaff"
-  - variable idx = 3
-- Key4: button "G4 (G)"; x: 588; y: 318; width: 96; height: 128; colour: "#fbfaff"
-  - variable idx = 4
-- Key5: button "A4 (H)"; x: 690; y: 318; width: 96; height: 128; colour: "#fbfaff"
-  - variable idx = 5
-- Key6: button "B4 (J)"; x: 792; y: 318; width: 96; height: 128; colour: "#fbfaff"
-  - variable idx = 6
-- Key7: button "C5 (K)"; x: 894; y: 318; width: 96; height: 128; colour: "#fbfaff"
-  - variable idx = 7
-- Status: text "Ready — click grid cells, press ▶ Play, or hit keys A–K"; x: 180; y: 472; width: 810; height: 28; colour: "#a79cba"
+- Piano: piano; x: 180; y: 318; width: 818; height: 140; midiKeyboard: yes
+- Status: text "Ready: click squares in the grid, press ▶ Play, or play the piano"; x: 180; y: 472; width: 810; height: 28; colour: "#a79cba"
 
 ## Screen starts
-- Synth.wave = wave
+- MarkKeys()
 
 ## PlayButton clicked
 - playing = if(playing == 1, 0, 1)
@@ -115,16 +101,14 @@ export default {
 ## ScalePicker changed
 - scaleNotes = find(scales, "name", ScalePicker.value).notes
 - noteNames = find(scales, "name", ScalePicker.value).names
-- PianoButtons.text = "{noteNames[PianoButtons.idx]} ({pianoKeys[PianoButtons.idx]})"
 - RowLabel0.text = "Lead {noteNames[4]}"
 - RowLabel1.text = "Lead {noteNames[2]}"
-- HighlightGuide()
+- MarkKeys()
 - Status.text = "Scale: {ScalePicker.value}"
 
-## WavePicker changed
-- wave = WavePicker.value
-- Synth.wave = wave
-- Status.text = "Sound: {wave}"
+## SoundPicker changed
+- Piano.instrument = SoundPicker.value
+- Status.text = "Sound: {Piano.instrument}"
 
 ## SongPicker changed
 - activeSong = find(songs, "title", SongPicker.value).notes
@@ -132,35 +116,33 @@ export default {
 - streak = 0
 - Judge.text = ""
 - learnMode = if(count(activeSong) > 0, 1, 0)
-- HighlightGuide()
-### learnMode == 0
-- GuideMessage.text = "Pick a song above to light up keys, or jam with A–K / MIDI"
+- MarkKeys()
 
 ## SequencerGrid.item clicked
 - grid[SequencerGrid.clickedRow][SequencerGrid.clickedCol] = if(SequencerGrid.clickedItem == 0, if(SequencerGrid.clickedRow < 2, "#8b6cff", "#ff9f43"), 0)
 
-## PianoButtons clicked
-- HitNote(idx = PianoButtons.idx)
+## Piano played
+- Status.text = "Played {Piano.noteName} (MIDI {Piano.note})"
+- CheckNote(note = Piano.note)
 
 ## DrumPads clicked
 - Play drum DrumPads.text
 - Status.text = "Drum: {DrumPads.text}"
 
 ## Key Any pressed
-### indexOf(pianoKeys, Key.last) >= 0
-- HitNote(idx = indexOf(pianoKeys, Key.last))
-
-## MIDI.note pressed
-- Play note MIDI.note for 0.4
-- Status.text = "MIDI note {MIDI.note}"
+### indexOf(typingKeys, Key.last) >= 0
+- place = indexOf(typingKeys, Key.last)
+- Play note scaleNotes[place] for 0.35: instrument = Piano.instrument
+- Status.text = "Played {noteNames[place]} (MIDI {scaleNotes[place]})"
+- CheckNote(note = scaleNotes[place])
 
 ## Every 0.22 seconds
 ### playing == 1
 - Playhead.x = 270 + step * 58
 #### grid[0][step] != 0
-- Play note scaleNotes[4] for 0.2
+- Play note scaleNotes[4] for 0.2: instrument = Piano.instrument
 #### grid[1][step] != 0
-- Play note scaleNotes[2] for 0.2
+- Play note scaleNotes[2] for 0.2: instrument = Piano.instrument
 #### grid[2][step] != 0
 - Play drum "kick"
 #### grid[3][step] != 0

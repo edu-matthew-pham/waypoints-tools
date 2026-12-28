@@ -164,6 +164,7 @@ export const BLOCK_PURPOSE = {
   "playDrum": "media",
   "setSynthWave": "media",
   "onPianoPlayed": "media",
+  "setPianoInstrument": "media",
   "highlightNote": "media",
   "clearHighlights": "media",
   "onMidiNote": "media",

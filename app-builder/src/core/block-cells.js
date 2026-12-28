@@ -58,6 +58,7 @@ const CELLS = {
   setSize: ['{target}', 'Set {prop} to {value}'],
   setOn: ['{target}', 'Turn {state}'],
   setSlider: ['{target}', 'Set value to {value}'],
+  setPianoInstrument: ['{target}', 'Set instrument to {value}'],
   highlightNote: ['{target}', 'Highlight note {note}'],
   clearHighlights: ['{target}', 'Clear the highlights'],
   highlightGridCell: ['{target}', 'Highlight cell {row}, {col} for {seconds} seconds'],

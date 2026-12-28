@@ -24,7 +24,7 @@ export const EXTENSIONS = {
     summary: 'Play notes, instruments and drums, add a piano, and use a music keyboard you plug in.',
     kinds: ['piano'],
     cond: ['onPianoPlayed', 'onMidiNote', 'onMidiNoteOff', 'onMidiCC'],
-    act: ['playNote', 'stopNote', 'playDrum', 'setSynthWave', 'highlightNote', 'clearHighlights'],
+    act: ['playNote', 'stopNote', 'playDrum', 'setSynthWave', 'setPianoInstrument', 'highlightNote', 'clearHighlights'],
     globals: ['MIDI'],
     was: ['synth', 'midi', 'instruments'],
     wasNamed: 'Synth & Drums, Web MIDI and MIDI Instruments',

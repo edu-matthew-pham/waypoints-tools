@@ -525,6 +525,16 @@ export const ACTIONS = {
     help: 'Takes the highlights off every key of a Piano.',
     run: (rt, ctx, p) => rt.each(ctx, p.target, (inst) => rt.clearHighlights(inst)),
   },
+  setPianoInstrument: {
+    category: 'Object', label: 'Set {target} instrument to {value}', text: '{target}.instrument = {value}',
+    params: [obj({ kinds: ['piano'] }), expr('value', '"Organ"')],
+    help: 'Changes the sound a Piano makes. Use an instrument name, such as "Piano" or "Organ", or a General MIDI program number from 0 to 127.',
+    run: (rt, ctx, p) => rt.each(ctx, p.target, (inst, c) => {
+      const instrument = rt.evalExpr(p.value, c);
+      if (!instrumentVoice(instrument)) throw new ExprError(`Unknown instrument "${fmt(instrument)}". Use an instrument name or a General MIDI program from 0 to 127.`);
+      rt.setProp(inst, 'instrument', instrument);
+    }),
+  },
   setGridRows: {
     category: 'Object', label: 'Show {rows} in Grid {target}', text: '{target}.rows = {rows}', was: ['Show rows {rows} in Grid {target}'],
     params: [expr('rows', '[[1, 2], [3, 4]]'), obj({ kinds: ['grid'] })],
@@ -980,6 +990,7 @@ const PARAM_HELP = {
   'setSize.value': 'A number of pixels, or a calculation like (water / goal) * 300.',
   'setText.value': 'The text to show. Put words in "quotes", with a value in curly brackets, e.g. "Total: {minutes} min"',
   'setSlider.value': "A number between the slider's smallest and largest (or −5 to 5 for a linear graph's slope). " + NUM_OR_CALC,
+  'setPianoInstrument.value': 'An instrument name in quotes, such as "Organ", or a dropdown’s value, like SoundPicker.value.',
   'highlightNote.note': 'Which key to mark, by its MIDI number. 60 is middle C, and 61 is C#. The keys go from 60 to 83.',
   'highlightGridCell.row': 'Which row to highlight. The top row is 0.',
   'highlightGridCell.col': 'Which column to highlight. The leftmost column is 0.',
