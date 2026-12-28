@@ -28,7 +28,10 @@ function pieces(s) {
 // "- " lines straight under a # section (app lines, objects) at 0, keeping their own leading spaces.
 export function drawEventText(el, text) {
   let depth = -1; // the heading level of the event we are in (-1: none yet in this section)
+  let code = ''; // the fence a code part's code ends at: its own # lines aren't headings
   const rows = text.replace(/\n$/, '').split('\n').map((line) => {
+    const fence = /^~{3,}/.exec(line)?.[0];
+    if (code || fence) { const end = code && fence && fence.length >= code.length; code = end ? '' : code || fence; return h('div', { class: 'et-line et-code' }, line || ' '); }
     const head = /^(#+) (.*)$/.exec(line);
     if (head) {
       const n = head[1].length;

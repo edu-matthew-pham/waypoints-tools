@@ -11,12 +11,13 @@ import { renameParam, addParam, removeParam, paramNamesTaken, nameProblem } from
 import { renameInput } from '../ui/rename-input.js';
 import { openPasteText } from '../ui/paste-text.js';
 import { openAiCreateDialog } from '../ui/ai-create-dialog.js';
-import { S, screen, hooks, showAllScreens, showFunctions, showText, openFunction } from '../state.js';
+import { S, screen, hooks, showAllScreens, showFunctions, showText, openFunction, openCode } from '../state.js';
 import { eventText, sheetEventText } from '../core/event-text.js';
 import { applyFixes } from '../core/event-text-read.js';
 import { drawEventText, copyText } from '../ui/event-text-view.js';
 import { nestLevels, TEXT_LEVELS } from '../core/sheet-hints.js';
 import { createEventTextEditor, buildSnippetPalette } from '../ui/event-text-editor.js';
+import { createCodePartEditor } from '../ui/code-part-editor.js';
 import { appTests } from '../edu/app-tests.js';
 
 export function initEvents(root) {
@@ -37,14 +38,15 @@ export function initEvents(root) {
   const hint = h('p', { class: 'hint' });
   // which sheet: this screen's, or the All screens sheet (Level 3+)
   const whichBar = h('div', { class: 'which-sheet', role: 'group', 'aria-label': 'Which event sheet' });
-  const drawWhich = (fn) => {
-    whichBar.hidden = !showAllScreens() && !fn;
+  const drawWhich = (fn, code) => {
+    whichBar.hidden = !showAllScreens() && !fn && !code;
     const btn = (id, label, title, ab = 'sheet:' + id) => h('button', { class: 'seg' + (S.sheet === id ? ' on' : ''), type: 'button', 'data-ab': ab, 'aria-pressed': String(S.sheet === id), title,
       onclick: () => { if (S.sheet !== id) { S.sheet = id; hooks.refresh(); } } }, label);
     whichBar.replaceChildren(...[
       btn('screen', `This screen: ${screen().name}`, 'Events that run only on this screen'),
       showAllScreens() ? btn('all', 'All screens', 'Events that run on every screen (like a Home button), before each screen’s own') : null,
-      fn ? btn('fn:' + fn.id, `Function: ${fn.name}`, 'The actions this function does when an event calls it', 'sheet:function') : null].filter(Boolean));
+      fn ? btn('fn:' + fn.id, `Function: ${fn.name}`, 'The actions this function does when an event calls it', 'sheet:function') : null,
+      code ? btn('code:' + code.id, `Code: ${code.name}`, 'The function you write in Python or JavaScript', 'sheet:code') : null].filter(Boolean));
   };
   // A function's name line: its parameters (click one to rename it) and + Parameter. Below, small quiet buttons open
   // up the extra parts when a student needs them: + Condition, Give back a value, Only the picked ones.
@@ -160,6 +162,8 @@ export function initEvents(root) {
   const textBar = h('div', { class: 'text-bar' },
     h('label', { class: 'check-inline', title: 'The app’s settings, variables, objects and every sheet' }, wholeBox, 'Whole app'), aiEditBtn, pasteBtn, copyBtn);
   const textPane = h('div', { class: 'text-pane', hidden: true }, textBar, palette, textStatus, textEditorHost, textOut);
+  const codePane = h('div', { class: 'code-pane', 'data-ab': 'code-pane', hidden: true });
+  let codeEditor = null; // made the first time a code part is opened
   const sheet = document.createElement('event-sheet');
   const banner = h('div', { class: 'pick-banner', hidden: true }, 'Click an object in the preview to choose it. Esc to cancel.');
   const stageHost = h('div', { class: 'stage-host' });
@@ -189,7 +193,7 @@ export function initEvents(root) {
     href: /\/app-builder\/(index\.html)?$/.test(location.pathname) ? 'guide/' : 'https://tools.learningwaypoints.com/app-builder/guide/',
     title: 'Every block: what it does, as a block and as event text, with a Try it app (opens in a new tab)' }, 'Blocks guide ↗');
   root.append(
-    h('div', { class: 'sheet-col' }, viewBar, whichBar, fnBar, h('div', { class: 'sheet-bar' }, hint, testsBadge, guideLink, modeBtn), sheet, textPane),
+    h('div', { class: 'sheet-col' }, viewBar, whichBar, fnBar, h('div', { class: 'sheet-bar' }, hint, testsBadge, guideLink, modeBtn), sheet, textPane, codePane),
     h('div', { class: 'preview-col' },
       h('div', { class: 'run-bar' },
         h('button', { class: 'btn', 'data-ab': 'restart', onclick: restart }, '↻ Restart'),
@@ -222,8 +226,19 @@ export function initEvents(root) {
   return {
     render(source) {
       drawBadge();
-      const fn = openFunction();
-      if ((S.sheet === 'all' && !showAllScreens()) || (S.sheet.startsWith('fn:') && !fn)) S.sheet = 'screen';
+      const fn = openFunction(), code = openCode();
+      if ((S.sheet === 'all' && !showAllScreens()) || (S.sheet.startsWith('fn:') && !fn) || (S.sheet.startsWith('code:') && !code)) S.sheet = 'screen';
+      codePane.hidden = !code;
+      if (code) {
+        viewBar.hidden = sheet.hidden = modeBtn.hidden = textPane.hidden = true;
+        drawWhich(null, code); drawFnBar(null);
+        hint.textContent = `${code.name} is a function you write yourself. Your events give it values and use its answer. It can’t see the screen or use the internet.`;
+        codeEditor ||= createCodePartEditor(codePane);
+        codeEditor.show(code);
+        if (active) later();
+        return;
+      }
+      codeEditor?.hide();
       if (S.sheetView === 'text' && !showText()) S.sheetView = 'blocks';
       const asText = S.sheetView === 'text';
       drawView();
@@ -282,6 +297,6 @@ export function initEvents(root) {
       if (active) later();
     },
     activate() { active = true; restart(); },
-    deactivate() { active = false; clearTimeout(timer); cancelPick(); runner.stop(); },
+    deactivate() { active = false; codeEditor?.hide(); clearTimeout(timer); cancelPick(); runner.stop(); },
   };
 }

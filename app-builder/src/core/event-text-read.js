@@ -38,6 +38,7 @@ import { allObjectsScreen } from './shared.js';
 import { EVENT_TEXT_NUMBER, lineText } from './event-text.js';
 import { PART_WORDS, makePages, partNamed, readRow, rowKinds, takeSettings } from './ready-made-text.js';
 import { giveHeights } from './layout.js';
+import { signature, takeCodes } from './code-parts.js';
 import { POSITIONS_FROM } from './count-from-0.js';
 import { compile, fits, headWords, isLoopLine, ONCE, ONCE_ALONE, takeOnce } from '../../../event-core/event-text.js';
 
@@ -125,7 +126,7 @@ const KEY_IDS = new Map(KEYS.map(([id, label]) => [id.toLowerCase(), id]));
 const KEY_LABELS = new Map(KEYS.map(([id, label]) => [label.toLowerCase(), id]));
 function shape(type, s, old, was) {
   switch (type) {
-    case 'object': case 'variable': case 'list': case 'table': case 'instVar': case 'field': case 'function': case 'message':
+    case 'object': case 'variable': case 'list': case 'table': case 'instVar': case 'field': case 'function': case 'message': case 'code':
       return NAME.test(s);
     case 'screen': return s !== '' && balanced(s);
     case 'key': return old ? /^[\w ]+$/.test(s) : /^\w+$/.test(s);
@@ -233,6 +234,9 @@ function readPiece(prm, piece, item, names, { old } = {}) {
       const f = scope.functions.find((x) => x.name === piece);
       return f ? { value: piece } : { error: `There's no function called "${piece}".${meant(piece, scope.functions.map((x) => x.name))}`, name: true };
     }
+    case 'code':
+      return scope.codes.includes(piece) ? { value: piece }
+        : { error: `There's no code called "${piece}".${notAnother(piece) || meant(piece, scope.codes)}`, name: true };
     case 'message': {
       const o = objects.get(item.target);
       const list = o?.[prm.list] || [];
@@ -991,8 +995,8 @@ function readLine(kind, text, names, ctx) {
 
 export function readEventText(text) {
   const res = { errors: [], notes: [], uploads: [], lines: {} }; // lines: event id -> where it's written, for a problem found by trying the app
-  const lines = String(text ?? '').replace(/\r\n?/g, '\n').split('\n').map((t, i) => ({ n: i + 1, text: t }))
-    .filter((l) => !/^\s*```/.test(l.text) && l.text.trim() !== '---');
+  const { lines: all, parts: codes } = takeCodes(String(text ?? '').replace(/\r\n?/g, '\n').split('\n').map((t, i) => ({ n: i + 1, text: t })));
+  const lines = all.filter((l) => !/^\s*```/.test(l.text) && l.text.trim() !== '---');
   const project = { version: POSITIONS_FROM, name: 'My app', device: 'web', features: { level: 4 }, variables: [], screens: [], allScreens: { events: [] }, functions: [], assets: [], sounds: [] };
   const sections = splitSections(lines);
   const later = []; // [{ lines, sheet, screen?, fn?, listFirst }]
@@ -1037,8 +1041,14 @@ export function readEventText(text) {
       readObjects(project, screen, objLines, res);
       later.push({ lines: first < 0 ? [] : s.lines.slice(first), sheet: screen.events, screen });
     } else {
-      err(head, `I don't know "# ${s.title}". Sections are # App, # All screens, # Function Name() and # Screen Name.${meant(s.title.split(/\s/)[0], ['App', 'Screen', 'Function'])}`);
+      err(head, `I don't know "# ${s.title}". Sections are # App, # All screens, # Function Name(), # Code Name and # Screen Name.${meant(s.title.split(/\s/)[0], ['App', 'Screen', 'Function', 'Code'])}`);
     }
+  }
+  for (const { name, lang, code, problem, ...at } of codes) {
+    const taken = [...project.functions, ...project.variables, ...(project.codes || []), ...project.screens.flatMap((s) => s.objects)].some((x) => x.name === name);
+    const why = !NAME.test(name) ? `"${name}" can't be the code's name: use letters, numbers and _, like # Code OrderList` : problem || (taken ? `There's already something called ${name}` : signature({ name, lang, code }).problem);
+    if (why) err(at, why);
+    if (NAME.test(name) && !taken) (project.codes ||= []).push({ id: uid('c'), name, lang: lang || 'python', code }); // kept, so its events don't each complain too
   }
   // every screen is known now: the ones a Menu names, and the ones an object on every screen isn't on
   const screenCalled = (l, name) => { const s = project.screens.find((x) => x.name === name); if (!s) err(l, `There's no screen called "${name}".${meant(name, project.screens.map((x) => x.name))}`); return s; };

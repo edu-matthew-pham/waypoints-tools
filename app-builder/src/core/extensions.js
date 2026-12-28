@@ -83,6 +83,17 @@ export const EXTENSIONS = {
     act: ['importData'],
     globals: [],
   },
+  // Functions written in a coding language (core/code-parts.js). They're called with the same block as any other function
+  code: {
+    id: 'code',
+    name: 'Code',
+    summary: 'Write a function in Python or JavaScript, and use its answer in your events. Python needs the internet the first time.',
+    kinds: [],
+    cond: ['onCodeFinished', 'onCodeFailed', 'forEachResult'],
+    act: [],
+    globals: [],
+    uses: (project) => (project.codes || []).length > 0,
+  },
   // A table's rows from a Google Sheet (core/online-source.js). Not offered to an AI (ai: false): only a person can share a
   // sheet and connect it. An app that already has one says so in its prompt.
   online: {

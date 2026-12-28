@@ -16,6 +16,9 @@ import { h } from './ui/dom.js';
 import { OnlineData } from './online-loader.js';
 import { PROTOTYPE_NOTE } from './core/online-source.js';
 import { getWebData } from './web-data-loader.js';
+import { CodeRunner } from './code-runner.js';
+import { codesOf } from './core/code-parts.js';
+import { partFiles } from './core/ready-made.js';
 import { Speech, findDevice } from './ui/speech.js';
 import { openCsv, openText } from './ui/open-file.js';
 import { chooseAnswer, choosePictures, savePictures, sayCopied } from './ui/ai-chat.js';
@@ -171,6 +174,7 @@ export class Player {
         savePictures: (batch) => savePictures(this, batch),
         pickCsv: (ask) => openCsv(this, ask),
         pickText: (id) => openText(this, id),
+        runCode: (ask) => this.code.run(ask).then((r) => { if (this.rt === rt && !r.stopped) rt.codeDone(ask.name, r); }),
         webData: (ask) => this.#webData(ask),
         locate: () => findDevice(this),
         say: (what) => this.speech.say(what),
@@ -179,6 +183,10 @@ export class Player {
       },
     });
     this.rt = rt;
+    if (codesOf(project).length) { // code parts run beside the app, sealed off from it
+      this.code ??= new CodeRunner({ base: partFiles.base });
+      if (codesOf(project).some((c) => c.lang === 'python')) this.code.warm().catch(() => {}); // it says so if it's used
+    }
     if (listensToMidi(project)) this.midi = connectMidi((ev) => this.rt?.midiEvent(ev));
     this.#credits(project);
     rt.start(screenId);
@@ -262,6 +270,7 @@ export class Player {
   }
 
   stop() {
+    this.code?.stop();
     this.online.stop();
     this.signInEl?.remove(); this.signInEl = null; this.stage.el.hidden = false;
     this.accountEl.hidden = true; this.accountEl.replaceChildren();
