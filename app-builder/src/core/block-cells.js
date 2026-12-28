@@ -41,6 +41,7 @@ const CELLS = {
   listHas: ['{list}', 'contains {value}'],
   forEachRow: ['{table}', 'For each row'],
   onTableLoaded: ['{table}', 'has loaded'],
+  onAnswerPasted: ['{table}', 'has an answer pasted'],
   onTableFailed: ['{table}', 'has failed'],
 
   // actions: objects
@@ -116,6 +117,10 @@ const CELLS = {
   tableShuffle: ['{table}', 'Shuffle'],
   refreshTable: ['{table}', 'Refresh'],
   openForm: ['{table}', 'Open the form'],
+  copyPrompt: ['{table}', 'Copy a prompt {options}'],
+  pasteAnswer: ['{table}', 'Paste an answer {options}'],
+  importPictures: ['{table}', 'Add chosen pictures: {values}'],
+  exportPictures: ['{table}', 'Download its pictures {options}'],
   exportCsv: ['{table}', 'Download as CSV'],
   printTable: ['{table}', 'Print'],
   callFunction: ['{fn}', 'Call {args}'],

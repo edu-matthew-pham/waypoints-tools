@@ -2,7 +2,7 @@
 
 Updated 28 December 2026, Sydney time. Check each PR's state on GitHub first, since this page can be out of date.
 
-## Live (App Builder 2.45.0)
+## Live (App Builder 2.46.0)
 
 Everything up to 2.37.0 (ready-made components), then on 28 December: labels and kinds for a Text input (2.38.0, PR 53), Duplicate copies what's inside a container (2.38.1), and rows in the maker's own Supabase project, private or shared (2.39.0, PR 55, off by default). For Supabase, still to try: two devices, and the Try to break the rules window.
 
@@ -17,9 +17,11 @@ On 28 December Matthew said finished work may merge while he is away, as long as
 - **Cards you design** (2.44.0, PR 61): anything put inside a Cards object is on every row's card.
 - **Can be reordered** (2.45.0, PR 62). That finishes Lists and menus: **stop here for Matthew to try it.**
 
+- **AI chat, and many pictures at once** (2.46.0): Copy prompt, Paste answer, Import pictures, Export pictures, and the Mark a Class Set template with made-up work. Before real student work: which AI the school allows, whether names are covered, and how many pages it takes at once.
+
 ## Being worked on
 
-Nothing. Lists and menus is finished and Matthew is trying it before the next batch is chosen. Not tested yet: a real phone or iPad (above all, dragging to reorder), a real screen reader.
+**The outside world** (asked for by Matthew, 28 December): reading aloud and speaking, maps and location, opening a file, and data from websites, proved by a fieldwork log. **Stop after it for Matthew to try things.** Not tested yet: a real phone or iPad (above all, dragging to reorder), a real screen reader, and marking with a real AI chat.
 
 ## Ideas, not agreed
 

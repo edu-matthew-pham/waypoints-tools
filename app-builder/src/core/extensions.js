@@ -41,10 +41,19 @@ export const EXTENSIONS = {
   export: {
     id: 'export',
     name: 'Export & Backup',
-    summary: 'Download tables as CSV or Excel (.xlsx), print tables, and save or restore JSON backups.',
+    summary: 'Download tables as CSV or Excel (.xlsx), print them, add or download many pictures at once, and save or restore JSON backups.',
     kinds: [],
     cond: ['onBackupRestored'],
-    act: ['exportCsv', 'exportXlsx', 'exportBackup', 'importBackup', 'printTable'],
+    act: ['exportCsv', 'exportXlsx', 'exportBackup', 'importBackup', 'printTable', 'importPictures', 'exportPictures'],
+    globals: [],
+  },
+  aichat: {
+    id: 'aichat',
+    name: 'AI chat',
+    summary: 'Copy a prompt made from your app\u2019s rows for your own AI chat, and paste its answer back into a table. The app itself never connects to an AI.',
+    kinds: [],
+    cond: ['onAnswerPasted'],
+    act: ['copyPrompt', 'pasteAnswer'],
     globals: [],
   },
   // A table's rows from a Google Sheet (core/online-source.js). Not offered to an AI (ai: false): only a person can share a

@@ -811,6 +811,17 @@ function paint(el) {
   }
   for (const line of el._lines) drawLine(ctx, line);
 }
+// a picture drawn on a canvas, at most `most` pixels along its longer side, on white where it's see-through
+export async function drawnTo(src, most = Infinity) {
+  const img = new Image();
+  await new Promise((ok, fail) => { img.onload = ok; img.onerror = () => fail(new Error('Not a picture')); img.src = src; });
+  const w = img.naturalWidth || 300, tall = img.naturalHeight || 300, s = Math.min(1, most / Math.max(w, tall));
+  const c = h('canvas', {});
+  c.width = Math.round(w * s); c.height = Math.round(tall * s);
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
 // Choose a photo: read a picture file, shrink it like the camera's photos (at most 1280 px, JPEG), show it in the Photo,
 // and hand it to the runtime as a data: URL (the Player keeps it in the media store and passes on its reference).
 // The same size limit as uploads (about 5 MB).
@@ -825,12 +836,7 @@ function choosePhoto(el) {
     if (file.size > CHOOSE_CAP) { say('🖼 That picture is too big. Try a smaller one (under about 5 MB).'); return; }
     try {
       const url = URL.createObjectURL(file);
-      const img = new Image();
-      await new Promise((ok, fail) => { img.onload = ok; img.onerror = fail; img.src = url; });
-      const s = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
-      const c = h('canvas', {});
-      c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const c = await drawnTo(url, 1280);
       URL.revokeObjectURL(url);
       const data = c.toDataURL('image/jpeg', 0.85);
       if (!el._stream) { // show what was chosen (with the camera on, the camera stays the picture)

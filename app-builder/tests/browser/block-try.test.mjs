@@ -26,7 +26,7 @@ test('every Try it app runs, and Try it does something without a problem', async
         // a Confirm or Ask dialog (onConfirmed, askConfirm, askInput) covers the app until it is answered: answer OK, as a
         // student would, so the second press can reach Try it (21 Dec 2026: the test timed out on onConfirmed)
         const ok = await p.$('.view-run .ab-dlg-wrap:not([hidden]) .ab-dlg .btn.primary');
-        if (ok) { await ok.click(); await p.waitForTimeout(250); }
+        if (ok) { await ((await ok.isEnabled()) ? ok : await p.$('.view-run .ab-dlg [data-ab="chat-cancel"]')).click(); await p.waitForTimeout(250); } // nothing pasted yet: Cancel
       } // twice: some show on the second press
       const after = await p.evaluate(() => document.querySelector(".view-run [data-ab='widget:Show']")?.textContent ?? '');
       const problems = await p.evaluate(() => [...document.querySelectorAll('.problem')].map((e) => e.textContent));
