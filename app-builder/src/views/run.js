@@ -7,6 +7,20 @@ import { scopeFor, exprScopeFor } from '../core/project.js';
 import { sharedEventsFor } from '../core/shared.js';
 import { S } from '../state.js';
 import { isOnline } from '../core/online-source.js';
+import { hasExtension } from '../core/extensions.js';
+
+// With Online data or Supabase on, a table that isn't connected looks just like one that is, so say where its rows go (only the maker sees this)
+function whereKept(project) {
+  const supabase = hasExtension(project, 'supabase');
+  if (!supabase && !hasExtension(project, 'online')) return '';
+  const here = project.variables.filter((v) => v.table && !isOnline(v));
+  const names = (list) => list.map((v) => v.name).join(' and '), kept = here.filter((v) => v.remember), gone = here.filter((v) => !v.remember);
+  return [
+    gone.length ? `${names(gone)}: rows you add here aren’t saved anywhere. They go when the app restarts.` : '',
+    kept.length ? `${names(kept)}: rows are saved in this browser only.` : '',
+    here.length ? supabase ? 'To save them online, stop the app and choose Supabase in the Project list.' : 'To show rows from a Google Sheet, stop the app and change “Rows come from” under Tables.' : '',
+  ].filter(Boolean).join(' ');
+}
 
 export function initRun(root) {
   const stageHost = h('div', { class: 'stage-host' });
@@ -18,10 +32,11 @@ export function initRun(root) {
   const fullBtn = h('button', { class: 'btn', 'data-ab': 'run-fullscreen', 'aria-pressed': 'false', title: 'Fill the window with the running app (Esc to exit)' }, '⛶ Full screen');
   const forgetBtn = h('button', { class: 'btn', 'data-ab': 'forget-saved', title: 'Forget what the app remembered between visits, and start again as if for the first time' }, 'Forget saved data');
   const runHint = h('span', { class: 'muted run-hint' }, 'Starts on the screen you were editing. Click things like a user would. Values now show beside each variable on the left.');
+  const keptEl = h('p', { class: 'muted small', 'data-ab': 'rows-kept', hidden: true });
   root.append(
     h('div', { class: 'stage-col' },
       h('div', { class: 'run-bar' }, restartBtn, fullBtn, forgetBtn, runHint, h('span', { class: 'run-screen', 'data-now-screen': '' })),
-      stageHost),
+      stageHost, keptEl),
     h('div', { class: 'run-side' }, problems, sharedHead, shared, h('h3', {}, 'Events on this screen'), sheet));
 
   const runner = new Runner(stageHost, {
@@ -49,7 +64,7 @@ export function initRun(root) {
   fullBtn.addEventListener('click', () => setFull(!full));
   document.addEventListener('keydown', (e) => { if (full && e.key === 'Escape') setFull(false); });
   runner.stage.fitTo(root.querySelector('.stage-col'), () => innerHeight - (full ? 72 : 170), () => (full ? 2 : 1));
-  const start = () => { pageTester(root.querySelector('.stage-col'), runner); runner.start(S.project, S.screenId); runner.focus(); }; // so keys work straight away
+  const start = () => { keptEl.textContent = whereKept(S.project); keptEl.hidden = !keptEl.textContent; pageTester(root.querySelector('.stage-col'), runner); runner.start(S.project, S.screenId); runner.focus(); }; // so keys work straight away
   restartBtn.addEventListener('click', start);
   forgetBtn.addEventListener('click', () => { runner.stop(); runner.forget(S.project); start(); });
   return {

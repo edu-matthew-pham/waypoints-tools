@@ -58,7 +58,21 @@ export const EXTENSIONS = {
     act: ['refreshTable', 'openForm'],
     globals: [],
     ai: false,
-    uses: (project) => (project.variables || []).some((v) => v.table && v.source?.kind),
+    uses: (project) => (project.variables || []).some((v) => v.table && v.source?.kind && v.source.kind !== 'supabase'),
+  },
+  // Rows in the maker's own Supabase project (core/supabase.js). item: it has a place of its own in the Project list, for settings
+  // that belong to the whole app rather than a screen (panels/side.js). Not offered to an AI: only a person can connect a project.
+  supabase: {
+    id: 'supabase',
+    name: 'Supabase',
+    summary: 'People sign in, and each person’s rows are kept in your own Supabase project. For adults.',
+    kinds: [],
+    cond: ['onTableLoaded', 'onTableFailed'],
+    act: ['refreshTable'],
+    globals: [],
+    item: true,
+    ai: false,
+    uses: (project) => (project.variables || []).some((v) => v.table && v.source?.kind === 'supabase'),
   },
 };
 
@@ -108,7 +122,8 @@ const reads = (words, global) => new RegExp(`\\b${global}\\.[a-z]`).test(words);
 // The extensions an app really uses: its objects, conditions and actions, and MIDI. or Model. in its expressions
 export function usedExtensions(project) {
   const { kinds, types, words } = madeOf(project);
-  return EXTENSION_LIST.filter((e) => e.kinds.some((k) => kinds.has(k)) || [...e.cond, ...e.act].some((t) => types.has(t)) || e.uses?.(project) || e.globals.some((g) => reads(words, g))).map((e) => e.id);
+  const only = (t) => EXTENSION_LIST.filter((e) => e.cond.includes(t) || e.act.includes(t)).length === 1; // one that two extensions have doesn't say which
+  return EXTENSION_LIST.filter((e) => e.kinds.some((k) => kinds.has(k)) || [...e.cond, ...e.act].some((t) => types.has(t) && only(t)) || e.uses?.(project) || e.globals.some((g) => reads(words, g))).map((e) => e.id);
 }
 
 // Does the app listen to a music keyboard? The browser asks for permission first, so an app that only plays notes never connects.

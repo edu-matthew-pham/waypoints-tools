@@ -1658,3 +1658,61 @@ body.tut-locked .tut-bubble { z-index: 1003; }
 .rm-events dt { margin-top: 10px; font-size: 13px; font-weight: 600; }
 .rm-events code { overflow-wrap: anywhere; }
 .rm-events dd small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+/* An app whose rows are in Supabase: signing in, in place of the app, and who's signed in, under it */
+.stage[hidden], .ab-account[hidden] { display: none; }
+.ab-signin { box-sizing: border-box; width: min(420px, 100%); margin: 24px auto; padding: 22px; display: flex; flex-direction: column; gap: 12px; background: #fff; color: #1c2333; border: 1px solid #cfd4de; border-radius: 14px; font-size: 15px; }
+.ab-signin h2 { margin: 0; font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
+.signin-field { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.signin-field .ctl { width: 100%; box-sizing: border-box; min-height: 42px; font-size: 16px; font-weight: 400; border-color: #8791a5; }
+.signin-stay { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.signin-say { margin: 0; color: #a4231c; font-weight: 600; }
+.signin-say:empty { display: none; }
+.signin-note { margin: 0; font-size: 13px; line-height: 1.45; color: #596277; overflow-wrap: anywhere; }
+.ab-signin .btn { min-height: 42px; }
+.ab-account { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 8px 2px 0; font-size: 13px; color: var(--muted); }
+.ab-account button { border: 0; background: none; padding: 4px 2px; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.play-fit .ab-account { height: calc(26px * var(--scale, 1)); margin: 0; flex-wrap: nowrap; justify-content: center; overflow: hidden; white-space: nowrap; font-size: max(7px, calc(13px * var(--scale, 1))); color: #596277; }
+.play-fit .ab-signin { margin: 0 auto; border: 0; max-height: 100vh; overflow: auto; }
+.supa-sql { max-height: 190px; overflow: auto; margin: 0; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: #f6f8fb; font: 12.5px/1.55 ui-monospace, monospace; }
+@media (min-width: 720px) { .supa-dlg { width: min(900px, 94vw); } }
+.supa-share { margin: 0; border: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.supa-share legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
+.supa-share label { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+.supa-share label:has(:checked) { border-color: var(--accent, #205fd6); background: #eef4ff; }
+.supa-share label > span > span { display: block; }
+.supa-dlg [hidden] { display: none; }
+.supa-parts { display: flex; flex-direction: column; border: 1px solid var(--line-strong); border-radius: 8px; }
+.supa-part { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; padding: 12px; }
+.supa-part + .supa-part { border-top: 1px solid var(--line-strong); }
+.supa-part h4 { margin: 0 0 4px; font-size: 14.5px; }
+.supa-part p { font-size: 14px; line-height: 1.45; }
+.supa-part .supa-sql { max-height: 190px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 719px) { .supa-part { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+.supa-more { border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px 12px; }
+.supa-more summary { cursor: pointer; font-weight: 600; }
+.supa-more > * + * { margin-top: 10px; }
+.supa-more p, .supa-more ul { margin-bottom: 0; line-height: 1.45; }
+.supa-more ul { padding-left: 20px; }
+.supa-pair { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.supa-pair fieldset { flex: 1 1 240px; min-width: 0; margin: 0; border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+.supa-pair .ctl { width: 100%; box-sizing: border-box; }
+.supa-tries { list-style: none; margin: 0; padding: 0 !important; display: flex; flex-direction: column; gap: 6px; }
+.supa-tries + p { margin-top: 10px; }
+.supa-tries .held { color: #17663a; } .supa-tries .broke { color: #a3231b; font-weight: 600; }
+.props .supa-more { font-size: 13.5px; }
+.supa-good { color: #17663a; font-weight: 600; }
+.supa-forgot > * + * { margin-top: 8px; }
+.supa-forgot summary { cursor: pointer; font-weight: 600; }
+.kind.todo { color: var(--accent, #1f5fd6); font-weight: 600; }
+.props .supa-title { font-size: 16px; }
+.props .online-steps { margin: 0; padding-left: 20px; font-size: 13.5px; }
+.props .online-warn p { margin: 0; font-size: 13px; line-height: 1.4; }
+.props .online-problem:empty { display: none; }
+.props a.btn { text-decoration: none; color: inherit; }
+.props .btn-row { flex-wrap: wrap; }
+.props .supa-good { font-size: 13.5px; overflow-wrap: anywhere; margin: 0; }
+.supa-table > .muted { flex: 1; min-width: 90px; }
+.supa-table { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; margin: 6px 0; }
+.supa-table .supa-name { font: 600 13.5px ui-monospace, monospace; }
+.supa-table .btn { margin-left: auto; }
+.supa-table.on { border-color: #7fb796; background: #f2faf5; }

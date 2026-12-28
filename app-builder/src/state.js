@@ -30,6 +30,7 @@ export const showAllScreens = () => !!S.project && (!S.rf || S.rf.allScreens || 
 export const showFunctions = () => !!S.project && (!S.rf || S.rf.functions || (S.project.functions?.length > 0));
 // the Events tab's Blocks / Text switch (event text, read-only for now) is offered at Level 4, or when a lesson turns it on
 export const showText = () => !!S.project && (!S.rf || !!S.rf.text);
+export const SUPABASE = '(Supabase)'; // S.selId when Supabase is selected in the Project list. No object has an id like it
 export const openFunction = () => (S.sheet.startsWith('fn:') && S.project.functions?.find((f) => 'fn:' + f.id === S.sheet)) || null;
 export const screen = () => S.project.screens.find((s) => s.id === S.screenId) || S.project.screens[0];
 
@@ -38,6 +39,7 @@ export const hooks = {
   commit: (/* source */) => {}, // record an undo step, autosave, refresh
   refresh: (/* source */) => {},
   select: (/* instanceId */) => {},
+  openSupabase: () => {}, // Supabase's own settings, in Properties
   notify: (/* message */) => {},
   setTab: (/* tab */) => {},
   load: (/* project */) => {}, // open another app (the one you had goes into Recent)

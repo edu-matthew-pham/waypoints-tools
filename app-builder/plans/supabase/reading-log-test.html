@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading log: Supabase test</title>
+<style>
+:root { --ink: #1c2333; --soft: #5b6478; --line: #d5dae5; --blue: #1f5fd6; --warn: #fff3d6; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #eef2f9; color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: 24px 16px 60px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 19px; margin: 0 0 10px; }
+section { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-top: 16px; }
+label { display: block; font-weight: 600; margin: 10px 0 4px; }
+input[type=text], input[type=url], input[type=email], input[type=password], input[type=number] { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid #9aa3b5; border-radius: 8px; }
+button { font: inherit; padding: 8px 14px; border: 1px solid #9aa3b5; border-radius: 8px; background: #fff; cursor: pointer; margin: 12px 8px 0 0; }
+button.main { background: var(--blue); border-color: var(--blue); color: #fff; }
+.warn { background: var(--warn); border-left: 4px solid #e0a100; border-radius: 8px; padding: 10px 12px; }
+.say { min-height: 1.5em; margin: 10px 0 0; font-weight: 600; }
+.say.bad { color: #a4231c; } .say.good { color: #17663a; }
+table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); } td button { margin: 0 6px 0 0; padding: 4px 10px; }
+.row { display: grid; grid-template-columns: 1fr 110px; gap: 10px; }
+.soft { color: var(--soft); }
+</style>
+</head>
+<body>
+<main>
+<h1>Reading log: Supabase test</h1>
+<p class="soft">A test page, not part of App Builder. It uses your own Supabase project. What you type goes to that project and nowhere else.</p>
+<p class="warn"><strong>Use made-up books and made-up people.</strong> This is only a test.</p>
+
+<section id="connect">
+  <h2>1. Connect your project</h2>
+  <p>First run <code>reading-log.sql</code> in your project’s SQL Editor.</p>
+  <label for="address">Project address</label>
+  <input id="address" type="url" placeholder="https://yourproject.supabase.co" autocomplete="off" spellcheck="false">
+  <label for="key">Publishable key</label>
+  <input id="key" type="text" placeholder="sb_publishable_…" autocomplete="off" spellcheck="false">
+  <button class="main" id="check">Check the project</button>
+  <p class="say" id="connect-say" role="status"></p>
+</section>
+
+<section id="sign" hidden>
+  <h2>2. Sign in</h2>
+  <p>Use a person you added under Authentication, Users.</p>
+  <label for="email">Email</label>
+  <input id="email" type="email" autocomplete="off">
+  <label for="password">Password</label>
+  <input id="password" type="password" autocomplete="off">
+  <button class="main" id="sign-in">Sign in</button>
+  <p class="say" id="sign-say" role="status"></p>
+</section>
+
+<section id="log" hidden>
+  <h2>3. <span id="who"></span></h2>
+  <div class="row">
+    <div><label for="book">Book</label><input id="book" type="text"></div>
+    <div><label for="pages">Pages</label><input id="pages" type="number" min="0"></div>
+  </div>
+  <button class="main" id="add">Add</button><button id="refresh">Refresh</button><button id="sign-out">Sign out</button>
+  <p class="say" id="log-say" role="status"></p>
+  <table><thead><tr><th>Book</th><th>Pages</th><th>Finished</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+</section>
+</main>
+<script>
+const TABLE = 'reading_log';
+const $ = (id) => document.getElementById(id);
+const say = (id, text, kind = '') => { $(id).textContent = text; $(id).className = 'say ' + kind; };
+let project = null; // { address, key }
+let session = null; // { token, refresh, ends, email }. Kept in memory only, so closing the page signs out
+
+// ---------- what the maker pastes ----------
+function readAddress(text) {
+  let url;
+  try { url = new URL(text.trim()); } catch { return null; }
+  if (url.protocol === 'https:' && /^[a-z0-9]{20}\.supabase\.co$/.test(url.hostname)) return url.origin;
+  const id = url.hostname === 'supabase.com' && /^\/dashboard\/project\/([a-z0-9]{20})(\/|$)/.exec(url.pathname);
+  return id ? `https://${id[1]}.supabase.co` : null;
+}
+function keyProblem(key) {
+  if (/^sb_publishable_[\w-]+$/.test(key)) return '';
+  if (/^sb_secret_/.test(key)) return 'That’s a secret key. It gets past every rule, so it must never go in an app. It hasn’t been saved. Copy the publishable key instead.';
+  if (/^eyJ/.test(key)) return 'That’s one of Supabase’s older keys, and some of those are secret. Copy the publishable key, which starts with sb_publishable_.';
+  return 'That isn’t a publishable key. It starts with sb_publishable_.';
+}
+
+// ---------- asking Supabase ----------
+async function ask(path, { method = 'GET', body, token, prefer } = {}) {
+  const headers = { apikey: project.key };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  if (body) headers['Content-Type'] = 'application/json';
+  if (prefer) headers.Prefer = prefer;
+  const r = await fetch(project.address + path, { method, headers, body: body && JSON.stringify(body), credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(10000) });
+  const text = await r.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
+  return { ok: r.ok, status: r.status, data };
+}
+const own = (x) => /^\(+ ?SELECT auth\.uid\(\) AS uid\) = owner\)$/.test(x || '');
+function rulesProblem(r) {
+  if (!r) return 'The table isn’t there yet. Run reading-log.sql in the SQL Editor first.';
+  if (!r.locked) return 'Row level security is off, so everyone who signs in can see every row. Run reading-log.sql in a new project.';
+  if (r.signed_out) return 'People who haven’t signed in can use this table.';
+  const want = { SELECT: ['using'], INSERT: ['check'], UPDATE: ['using', 'check'], DELETE: ['using'] };
+  const fine = r.rules.length === 4 && r.rules.every((p) => want[p.for]?.every((side) => own(p[side])) && String(p.to) === 'authenticated') && new Set(r.rules.map((p) => p.for)).size === 4;
+  return fine ? '' : 'The rules on this table aren’t the ones in reading-log.sql. They may let people see each other’s rows.';
+}
+
+$('check').onclick = async () => {
+  $('sign').hidden = true;
+  const address = readAddress($('address').value), key = $('key').value.trim(), bad = keyProblem(key);
+  if (!address) return say('connect-say', 'That isn’t a Supabase project address. It looks like https://yourproject.supabase.co', 'bad');
+  if (bad) { $('key').value = ''; return say('connect-say', bad, 'bad'); }
+  project = { address, key };
+  say('connect-say', 'Checking…');
+  try {
+    const rules = await ask('/rest/v1/rpc/waypoints_rules', { method: 'POST', body: { table_name: TABLE } });
+    if (rules.status === 401) return say('connect-say', 'Supabase didn’t accept that key.', 'bad');
+    const problem = rules.ok || rules.status === 404 ? rulesProblem(rules.ok ? rules.data : null) : `Supabase answered with a problem (${rules.status}). If the project is paused, open it in Supabase and resume it.`;
+    if (problem) return say('connect-say', problem, 'bad');
+    const open = await ask(`/rest/v1/${TABLE}?select=id&limit=1`);
+    if (open.ok) return say('connect-say', 'Someone who hasn’t signed in could read this table.', 'bad');
+    say('connect-say', 'Connected. The rules are in place, and someone who hasn’t signed in is refused.', 'good');
+    $('sign').hidden = false;
+  } catch { say('connect-say', 'Couldn’t reach that project. You may be offline, this network may block Supabase, or the project may be paused.', 'bad'); }
+};
+
+// ---------- signing in ----------
+const keep = (d) => { session = { token: d.access_token, refresh: d.refresh_token, ends: Date.now() + d.expires_in * 1000, email: d.user.email }; };
+$('sign-in').onclick = async () => {
+  say('sign-say', 'Signing in…');
+  try {
+    const r = await ask('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: $('email').value.trim(), password: $('password').value } });
+    $('password').value = '';
+    if (!r.ok) return say('sign-say', r.status === 429 ? 'Too many tries. Wait a few minutes.' : r.data?.error_code === 'email_not_confirmed' ? 'This person’s email isn’t confirmed. Add them again with Auto Confirm User ticked.' : 'That email and password don’t match.', 'bad');
+    keep(r.data);
+    say('sign-say', ''); say('log-say', '');
+    $('who').textContent = session.email + '’s reading log';
+    $('sign').hidden = true; $('log').hidden = false;
+    await load();
+  } catch { say('sign-say', 'Couldn’t reach Supabase.', 'bad'); }
+};
+$('sign-out').onclick = async () => {
+  const token = session.token;
+  session = null; $('rows').replaceChildren(); $('log').hidden = true; $('sign').hidden = false;
+  try { await ask('/auth/v1/logout?scope=local', { method: 'POST', token }); } catch { /* signed out here anyway */ }
+};
+// A sign-in lasts about an hour, then is swapped for a new one
+async function token() {
+  if (Date.now() < session.ends - 60000) return session.token;
+  const r = await ask('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: session.refresh } });
+  if (!r.ok) throw new Error('signed out');
+  keep(r.data);
+  return session.token;
+}
+
+// ---------- the rows ----------
+async function rows(path, options = {}) {
+  const r = await ask(`/rest/v1/${TABLE}${path}`, { ...options, token: await token(), prefer: 'return=representation' });
+  if (!r.ok) throw new Error(r.data?.message || 'status ' + r.status);
+  return r.data;
+}
+async function load() {
+  const list = await rows('?select=id,book,pages,finished&order=added.asc&limit=1000');
+  $('rows').replaceChildren(...list.map((row) => {
+    const tr = document.createElement('tr');
+    for (const text of [row.book, row.pages, row.finished ? 'Yes' : 'No']) { const td = document.createElement('td'); td.textContent = text ?? ''; tr.append(td); }
+    const td = document.createElement('td'), done = document.createElement('button'), gone = document.createElement('button');
+    done.textContent = row.finished ? 'Not finished' : 'Finished'; gone.textContent = 'Delete';
+    done.onclick = () => change('Saved.', () => rows(`?id=eq.${row.id}`, { method: 'PATCH', body: { finished: !row.finished } }));
+    gone.onclick = () => change('Deleted.', () => rows(`?id=eq.${row.id}`, { method: 'DELETE' }));
+    td.append(done, gone); tr.append(td);
+    return tr;
+  }));
+}
+async function change(done, work) {
+  say('log-say', 'Saving…');
+  try {
+    const got = await work();
+    // Supabase says "fine, nothing changed" when a rule stops it, so an empty answer means it wasn't saved
+    if (Array.isArray(got) && !got.length) say('log-say', 'Nothing was changed.', 'bad'); else say('log-say', done, 'good');
+    await load();
+  } catch (e) { say('log-say', 'That wasn’t saved. ' + (e.message === 'signed out' ? 'Sign in again.' : 'Try again.'), 'bad'); }
+}
+$('add').onclick = () => {
+  const book = $('book').value.trim();
+  if (!book) return say('log-say', 'Type a book first.', 'bad');
+  change('Saved.', async () => { const got = await rows('', { method: 'POST', body: { book, pages: $('pages').value === '' ? null : Number($('pages').value), finished: false } }); $('book').value = $('pages').value = ''; return got; });
+};
+$('refresh').onclick = () => change('Up to date.', async () => null);
+</script>
+</body>
+</html>

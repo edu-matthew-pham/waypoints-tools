@@ -460,7 +460,8 @@ function readAppLine(project, l, res) {
   }
   const rem = /\s*\(remembered\)\s*$/i.test(t);
   const line = t.replace(/\s*\(remembered\)\s*$/i, '');
-  const body = line.replace(/^(table\b.*?)\s*\(from a Google Sheet\)\s*$/i, '$1'), online = body !== line;
+  const from = line.match(/^(table\b.*?)\s*\((from a Google Sheet|(?:own|shared) rows, from Supabase)\)\s*$/i), body = from ? from[1] : line;
+  const source = from && { kind: /supabase/i.test(from[2]) ? 'supabase' : 'google-sheet', ...(/^shared/i.test(from[2]) ? { share: 'own' } : {}) }; // which kind of shared comes back with the open app's connection
   if ((m = body.match(/^(variable|list)\s+([A-Za-z_]\w*)\s*=\s*(.*)$/i))) {
     const v = jsonValue(m[3]);
     if (v.error) return err(v.error);
@@ -477,7 +478,7 @@ function readAppLine(project, l, res) {
       if (fm[2]) fields.push({ name: fm[1], type: 'link', to: fm[2] });
       else fields.push({ name: fm[1], type: (fm[3] || 'text').toLowerCase() });
     }
-    const v = { name: m[1], table: { fields }, value: [], ...(online ? { source: { kind: 'google-sheet' } } : rem ? { remember: true } : {}) };
+    const v = { name: m[1], table: { fields }, value: [], ...(source ? { source } : rem ? { remember: true } : {}) };
     project.variables.push(v);
     return v;
   }
@@ -580,7 +581,7 @@ function readProps(o, inst, parts, l, res) {
       case 'align': case 'justify': inst[key] = unquote(val); break;
       case 'wrap': case 'scroll': case 'border': case 'fill': inst[key] = yes(val); break;
       case 'gap': case 'padding': { const n = num(); if (n != null) inst[key] = n; break; }
-      case 'in': if (!unquote(val)) { err('Say which container it goes in, such as in: Panel'); break; } inst._in = unquote(val); inst._inLine = l; break;
+      case 'in': if (!unquote(val)) { err('Say which container it goes in, such as in: Panel'); break; } { const nth = val.match(/^(.*\S)\s*\(copy (\d+)\)$/i); inst._in = unquote(nth ? nth[1] : val); inst._inCopy = nth ? Number(nth[2]) : 1; inst._inLine = l; } break;
       case 'tab': inst.tab = unquote(val); break;
       case 'side': { const side = unquote(val).toLowerCase(); if (!['front', 'back', 'both'].includes(side)) err('side is front, back or both.'); else if (side !== 'front') inst.side = side; inst._sideLine = l; break; }
       case 'pen size': { const n = num(); if (n != null) inst.pen = n; break; }
@@ -711,7 +712,8 @@ function readObjects(project, screen, lines, res) {
       if (sideLine && !hasSides(byName.get(i._in))) { delete i.side; res.errors.push({ line: sideLine.n, text: sideLine.text, message: `side is for something in a container that has the Flips behaviour.${i._in ? ` Write "- behaviour Flips" under ${i._in}.` : ''}` }); }
       if (!i._in) continue;
       const pName = i._in, l = i._inLine;
-      delete i._in; delete i._inLine;
+      const nth = i._inCopy;
+      delete i._in; delete i._inLine; delete i._inCopy;
       const pObj = byName.get(pName);
       if (!pObj) {
         res.errors.push({ line: l.n, text: l.text, message: `There's no container called "${pName}" on this screen.${meant(pName, [...byName.keys()])}` });
@@ -728,7 +730,12 @@ function readObjects(project, screen, lines, res) {
         placeNew(screen, ob.kind, size, i);
         continue;
       }
-      const pInst = pObj.instances[0];
+      const pInst = pObj.instances[nth - 1];
+      if (!pInst) {
+        res.errors.push({ line: l.n, text: l.text, message: `${pName} has ${pObj.instances.length === 1 ? 'only 1 copy' : `${pObj.instances.length} copies`}, so there's no copy ${nth}.` });
+        placeNew(screen, ob.kind, size, i);
+        continue;
+      }
       i.parent = pInst.id;
       if (pObj.kind === 'tabs') {
         const names = tabNames(pInst.tabs);

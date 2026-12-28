@@ -22,7 +22,8 @@ import { countFromZero, POSITIONS_FROM } from './count-from-0.js';
 import { imageNames, soundNames } from './assets.js';
 import { messageNames } from './embed-bridge.js';
 import { hasExtension, enabledExtensions } from './extensions.js';
-import { isOnline } from './online-source.js';
+import { isOnline, isSheet } from './online-source.js';
+import { cleanSupabase } from './supabase.js';
 import { uid, newEvent } from '../../../event-core/events.js';
 import { fieldValue, parseValue } from '../../../event-core/values.js';
 
@@ -73,12 +74,20 @@ export function addObject(screen, kind, size = DEVICES.web, base = OBJECT_KINDS[
   return { obj, inst };
 }
 
-export function duplicateInstance(obj, inst, size = DEVICES.web) {
+// screen: where it is, so that what's inside a Container or Tabs is copied too
+export function duplicateInstance(obj, inst, size = DEVICES.web, screen = null) {
   const copy = JSON.parse(JSON.stringify(inst));
   copy.id = uid('i');
   copy.x = Math.min(inst.x + 16, size.w - inst.w);
   copy.y = Math.min(inst.y + inst.h + 12, size.h - inst.h);
+  const boxes = [[inst.id, copy.id]], inside = [];
+  for (const [from, to] of boxes) for (const { obj: o, inst: i } of childrenOf(screen, from)) {
+    const c = { ...JSON.parse(JSON.stringify(i)), id: uid('i'), parent: to };
+    inside.push([o, c]);
+    boxes.push([i.id, c.id]);
+  }
   obj.instances.push(copy);
+  for (const [o, c] of inside) o.instances.push(c);
   return copy;
 }
 
@@ -384,6 +393,7 @@ export function scopeFor(project, screen) {
     lists: project.variables.filter(isList).map((v) => v.name),
     tables: project.variables.filter(isTable).map((v) => v.name),
     onlineTables: project.variables.filter(isOnline).map((v) => v.name),
+    sheetTables: project.variables.filter(isSheet).map((v) => v.name),
     tableFields: Object.fromEntries(project.variables.filter(isTable).map((v) => [v.name, tableFields(v)])),
     screens: project.screens.map((s) => ({ id: s.id, name: s.name })),
     functions: (project.functions || []).map((f) => ({ name: f.name, params: [...f.params], gives: givesValue(f) })),
@@ -466,6 +476,7 @@ export function checkProject(p) {
   p.variables ||= [];
   for (const v of p.variables) if (v.table) { v.table.fields ||= []; if (!Array.isArray(v.value)) v.value = []; }
   for (const v of p.variables) for (const f of v.table?.fields || []) if (f.type === 'link' && !p.variables.some((t) => t.table && t.name === f.to && t !== v)) { f.type = 'text'; delete f.to; }
+  cleanSupabase(p);
   p.allScreens ||= { events: [] }; // the All screens sheet (core/shared.js)
   p.allScreens.events ||= [];
   p.functions ||= []; // core/functions.js

@@ -8,13 +8,20 @@ Music, the Piano, the fixes to five templates, Flips (PR 45), One chosen in Site
 
 ## Approved, not merged
 
-Nothing. Each new merge takes in main first, takes the next free version number, rebuilds both tools, and passes the full GitHub run on its last commit.
+Each new merge takes in main first, takes the next free version number, rebuilds both tools, and passes the full GitHub run on its last commit.
 
-## Built, waiting for Mr Pham to try, not approved to merge
+## Merging as they pass
 
-- **Text input kinds and labels** (says 2.38.0): long answer, number, date and time boxes. Step 1 of Forms. Stop here until he has tried it; Tick list and Must be filled in come next only if he wants them.
-- **PR 51, Duplicate copies what's inside a container** (says 2.33.1, needs a new number).
-- **PR 40, shared rows in the maker's own Supabase project**, with the book club app (draft).
+On 28 December Matthew said finished work may merge while he is away, as long as no existing functionality is lost.
+
+- **Text input kinds and labels** (2.38.0, PR 53). Step 1 of Forms.
+- **Duplicate copies what's inside a container** (2.38.1; PR 51 brought up to date).
+- **Rows in the maker's own Supabase project**, private or shared (2.39.0; PR 40 brought up to date). Off by default. The sharing rules held on a real project. Still to try: two devices, and the Try to break the rules window.
+
+## Being worked on
+
+- Must be filled in, Checks form and Tick list (Forms, steps 2 and 3).
+- Event text for the ready-made components' settings.
 
 ## Ideas, not agreed
 

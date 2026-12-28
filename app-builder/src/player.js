@@ -16,6 +16,8 @@ import { OnlineData } from './online-loader.js';
 import { PROTOTYPE_NOTE } from './core/online-source.js';
 import { listensToMidi } from './core/extensions.js';
 import { usesInstruments } from './core/instruments.js';
+import { ownTables, shareOf } from './core/supabase.js';
+import { signInBox, accountLine, passwordForm } from './ui/sign-in.js';
 import { createSynthEngine } from './ui/synth-engine.js';
 import { connectMidi } from './ui/midi-bridge.js';
 import { createModelEngine } from './ui/model-engine.js';
@@ -58,8 +60,9 @@ export class Player {
   // out to keep the lookups already set), keepMedia(dataUrl) -> what a made picture is kept as (default: the data: URL
   // itself; the editor keeps files in the media store and gives a reference), and hooks: onDraw(rt), onEventRan(id),
   // onCondFalse(id, index) and onUnheard(occ) (why something didn't happen: runtime.js),
-  // onScreen(screen, project), onStop(), openLink(link). examples: tables that read a Google Sheet show their example rows
-  constructor(host, { store = null, media = null, trainerBase = null, keepMedia = (d) => (d instanceof Blob ? URL.createObjectURL(d) : d), onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop, openLink, examples = false } = {}) {
+  // onScreen(screen, project), onStop(), openLink(link). examples: tables that read a Google Sheet show their example rows.
+  // signIn: may people sign in to the app's Supabase project here (online-loader.js canSignIn)? checkRules: core/supabase.js's rulesProblem, to say if they've changed. Only App Builder passes it
+  constructor(host, { store = null, media = null, trainerBase = null, keepMedia = (d) => (d instanceof Blob ? URL.createObjectURL(d) : d), onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop, openLink, examples = false, signIn, checkRules = false } = {}) {
     if (media) useMedia(media);
     this.keepMedia = keepMedia;
     this.stage = new Stage(host, {
@@ -95,11 +98,17 @@ export class Player {
     this.toastEl = h('div', { class: 'ab-toast', role: 'status', 'aria-live': 'polite', hidden: true });
     this.dlgEl = h('div', { class: 'ab-dlg-wrap', hidden: true });
     this.toastTimer = null;
-    host.append(this.hint, this.credits, this.toastEl, this.dlgEl);
+    this.accountEl = h('div', { hidden: true }); // who's signed in, for an app whose rows are in Supabase
+    host.append(this.accountEl, this.hint, this.credits, this.toastEl, this.dlgEl);
+    this.signInEl = null;
     this.store = store;
     this.on = { onDraw, onEventRan, onCondFalse, onUnheard, onScreen, onStop };
     this.openLink = openLink || ((link) => { try { window.open(link, '_blank', 'noopener'); } catch { /* blocked */ } });
-    this.online = new OnlineData({ store, examples, onState: () => { this.dirty = true; } }); // rows from a Google Sheet
+    this.online = new OnlineData({ store, examples, signIn, checkRules, onState: () => { this.dirty = true; }, onSignedOut: () => this.#signedOut() }); // rows from a Google Sheet or Supabase
+    // changes to someone's own rows that haven't been sent yet: send them, and ask before the page closes
+    addEventListener('pagehide', () => this.online.save());
+    addEventListener('online', () => this.online.save());
+    addEventListener('beforeunload', (e) => { if (this.online.unsaved) { this.online.save(); e.preventDefault(); } });
     this.rt = null;
     this.dirty = false;
     this.raf = 0;
@@ -121,8 +130,12 @@ export class Player {
     const first = project.screens.find((s) => s.id === screenId) || project.screens[0];
     this.stage.setSize(playSize(project, first, sizeOf(project, first)));
     this.stage.setTheme(project.theme);
+    this.last = [project, screenId];
+    const account = this.online.accountFor(project);
+    if (account && !account.session) { this.#askToSignIn(project, account, screenId); return; } // nothing runs until then
+    if (account) this.#showAccount(account);
     const rt = new Runtime(structuredClone(this.online.prepare(project)), {
-      store: typeof this.store === 'function' ? this.store() : this.store,
+      store: this.storeFor(project),
       hooks: {
         onChange: () => { this.dirty = true; },
         onError: () => { this.dirty = true; },
@@ -132,6 +145,8 @@ export class Player {
         onScreen: (scr) => { this.stage.setSize(playSize(rt.project, scr, sizeOf(rt.project, scr))); this.on.onScreen?.(scr, rt.project); },
         openLink: (link) => this.openLink(link),
         refreshTable: (table) => this.online.refresh(table, { byEvent: true }),
+        canChange: (table) => this.online.canChange(table),
+        tableChanged: (table) => this.online.changed(table),
         openForm: (form) => this.#openForm(form),
         snapshot: (id) => { const d = this.stage.snapshot(id); return d ? this.keepMedia(d) : null; },
         keepPicture: (dataUrl) => this.keepMedia(dataUrl), // Choose a photo
@@ -184,10 +199,40 @@ export class Player {
     const ok = m && readPageMessage({name,value},m.listens,m.choices);
     if (ok) this.rt?.embedMessage(this.webPageId,ok.name,ok.value);
   }
-  focus() { this.stage.el.focus({ preventScroll: true }); }
+  focus() { if (this.signInEl) return; this.stage.el.focus({ preventScroll: true }); }
+
+  // Where "Remember between visits" keeps things. When people sign in, each has their own
+  storeFor(project) {
+    const store = typeof this.store === 'function' ? this.store() : this.store, user = this.online.accountFor(project)?.session?.user;
+    return store && user ? { load: (name) => store.load(`${user}.${name}`), save: (name, value) => store.save(`${user}.${name}`, value) } : store;
+  }
+  #askToSignIn(project, account, screenId) {
+    this.on.onScreen?.(project.screens.find((s) => s.id === screenId) || project.screens[0], project); // the maker still sees its events
+    this.signInEl = signInBox({ name: project.name, account, shares: ownTables(project).some((v) => shareOf(v)), onDone: () => { this.start(...this.last); this.focus(); } });
+    this.stage.el.hidden = this.hint.hidden = this.credits.hidden = true;
+    this.stage.el.before(this.signInEl);
+  }
+  #signedOut() { this.start(...this.last); this.#showToast('Please sign in again.'); }
+  #showAccount(account) {
+    const close = () => { this.dlgEl.hidden = true; this.dlgEl.replaceChildren(); };
+    this.accountEl.replaceChildren(accountLine({ email: account.session.email,
+      onSignOut: async () => {
+        this.online.save();
+        await this.online.stop(); // anything still being sent goes first
+        await account.signOut();
+        this.start(...this.last); this.signInEl?.querySelector('input').focus();
+      },
+      onPassword: () => {
+        const { form, focus } = passwordForm({ account, onClose: close, onDone: () => { close(); this.#showToast('Your password has been changed.'); } });
+        this.dlgEl.replaceChildren(form); this.dlgEl.hidden = false; focus();
+      } }));
+    this.accountEl.hidden = false;
+  }
 
   stop() {
     this.online.stop();
+    this.signInEl?.remove(); this.signInEl = null; this.stage.el.hidden = false;
+    this.accountEl.hidden = true; this.accountEl.replaceChildren();
     for (const m of this.stage.el.querySelectorAll('audio, video')) m.pause();
     this.synth?.stopAll();
     this.midi?.stop(); this.midi = null;

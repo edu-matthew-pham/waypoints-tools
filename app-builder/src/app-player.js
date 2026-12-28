@@ -68,7 +68,7 @@ export function playApp(area, raw, { store, maxHeight, soundBase = SOUND_BASE, t
   // A fitted app doesn't take the keyboard as the page opens
   const begin = () => { if (fit) player.start(project); else restart(); connectToPage(player, project); };
   // Remembered recordings are read first, as events can't wait for them. Nothing recorded: it starts straight away
-  const recordings = collectRefs(project.variables.filter((v) => v.remember).map((v) => kept.load(v.name)));
+  const recordings = collectRefs(project.variables.filter((v) => v.remember).map((v) => player.storeFor(project).load(v.name)));
   if (recordings.size) loadMedia([...recordings]).catch(() => {}).then(begin); else begin();
   return { player, project, restart };
 }
