@@ -73,12 +73,20 @@ export function addObject(screen, kind, size = DEVICES.web, base = OBJECT_KINDS[
   return { obj, inst };
 }
 
-export function duplicateInstance(obj, inst, size = DEVICES.web) {
+// screen: where it is, so that what's inside a Container or Tabs is copied too
+export function duplicateInstance(obj, inst, size = DEVICES.web, screen = null) {
   const copy = JSON.parse(JSON.stringify(inst));
   copy.id = uid('i');
   copy.x = Math.min(inst.x + 16, size.w - inst.w);
   copy.y = Math.min(inst.y + inst.h + 12, size.h - inst.h);
+  const boxes = [[inst.id, copy.id]], inside = [];
+  for (const [from, to] of boxes) for (const { obj: o, inst: i } of childrenOf(screen, from)) {
+    const c = { ...JSON.parse(JSON.stringify(i)), id: uid('i'), parent: to };
+    inside.push([o, c]);
+    boxes.push([i.id, c.id]);
+  }
   obj.instances.push(copy);
+  for (const [o, c] of inside) o.instances.push(c);
   return copy;
 }
 
