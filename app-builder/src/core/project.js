@@ -12,6 +12,7 @@
 // A standalone comment is an empty event row with a single-line comment string. It never runs.
 
 import { instrumentVoice } from './instruments.js';
+import { cleanInput, inputValue } from './input-kinds.js';
 import { givesValue } from './functions.js';
 import { SIZES, fitOf } from '../../../shared/app-size.js';
 import { OBJECT_KINDS, joinActions } from './catalog.js';
@@ -363,10 +364,14 @@ function groupInfo(project, screen, g) {
 import { withWebPage } from "./web-page.js";
 import { cleanMessages } from "../../../shared/app-messages.js";
 
+// a Text input that takes a number also has .value
+const givesNumber = (o) => o.kind === 'input' && o.instances[0]?.takes === 'number';
+
 export function scopeFor(project, screen) {
   screen = withWebPage(project, screen);
   const objs = (screen?.objects || []).map((o) => ({ name: o.name, kind: o.kind, ...(o.virtualPage ? {virtualPage:true} : {}), vars: o.instanceVars.map((v) => v.name),
     ...(o.behaviours?.length ? { behaviours: o.behaviours.map((b) => b.id), dropOn: behaviourOf(o, 'draggable')?.dropOn } : {}),
+    ...(givesNumber(o) ? { number: true } : {}),
     ...(o.kind === 'embed' ? { sends: messageNames(o.instances[0]?.sends), listens: messageNames(o.instances[0]?.listens) } : {}) }));
   const groups = groupsOf(project).map((g) => {
     const { memberKinds, vars, behaviours } = groupInfo(project, screen, g);
@@ -398,6 +403,7 @@ export function exprScopeFor(project, screen, fn) {
     const vals = { text: i.text ?? '', x: i.x ?? 0, y: i.y ?? 0, w: i.w ?? 0, h: i.h ?? 0, visible: i.visible !== false };
     for (const [key, v] of Object.entries(k.extra || {})) vals[key] = i[key] ?? v;
     for (const name of readableProps(o.kind)) if (!(name in vals) && storedProp(o.kind, name) in vals) vals[name] = vals[storedProp(o.kind, name)]; // Card.width, Title.colour
+    if (givesNumber(o)) vals.value = inputValue(i);
     if (k.exposes?.includes('playing')) vals.playing = false;
     if (k.exposes?.includes('enabled')) vals.enabled = true;
     for (const b of o.behaviours || []) if (BEHAVIOURS[b.id]) vals[BEHAVIOURS[b.id].name] = startValues(b);
@@ -432,7 +438,7 @@ export function exprScopeFor(project, screen, fn) {
     inside: BEHAVIOUR_VALUES, // what comes after a behaviour's name: Card.Draggable.enabled
     // an Embed's values are the names it sends (Sim.period)
     objects: new Map([
-      ...(screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...readableProps(o.kind), ...(OBJECT_KINDS[o.kind]?.exposes || []), ...behaviourNames(o), ...o.instanceVars.map((v) => v.name),
+      ...(screen?.objects || []).map((o) => [o.name, new Set([...PROP_NAMES, ...readableProps(o.kind), ...(OBJECT_KINDS[o.kind]?.exposes || []), ...behaviourNames(o), ...o.instanceVars.map((v) => v.name), ...(givesNumber(o) ? ['value'] : []),
         ...(o.kind === 'embed' ? messageNames(o.instances[0]?.sends) : [])])]),
       ...groupEntries,
       ...(hasExtension(project, 'music') ? [['MIDI', new Set(['note', 'velocity', 'channel', 'cc', 'value', 'device', 'input'])]] : []),
@@ -484,6 +490,7 @@ export function checkProject(p) {
         i.value = Number.isFinite(value) ? Math.max(-5, Math.min(5, value)) : 1;
         i.intercept = Number.isFinite(intercept) ? intercept : 1;
       }
+      if (o.kind === 'input') for (const i of o.instances) cleanInput(i);
       if (o.kind === 'piano') for (const i of o.instances) if (!instrumentVoice(i.instrument)) i.instrument = 'Piano';
       // every copy needs its own id (selecting, dragging and picking go by id): rename any repeat
       for (const i of o.instances) { let id = String(i.id ?? ''); if (!id || seen.has(id)) { let n = 1; while (seen.has(`${id || 'i'}-${n}`)) n++; id = `${id || 'i'}-${n}`; } i.id = id; seen.add(id); }

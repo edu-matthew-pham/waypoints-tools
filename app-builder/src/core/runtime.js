@@ -14,6 +14,7 @@ import { isRef, isDataUrl, withRange } from './media.js';
 import { tableToCsv, tablesToXlsx, makeBackup, parseBackup, tableToPrintHtml } from './export.js';
 import { CATALOG, OBJECT_KINDS } from './catalog.js';
 import { isContainerKind, storedProp, tabNames } from './components.js';
+import { INPUT_SETTINGS, heldText, inputValue } from './input-kinds.js';
 import { BEHAVIOURS, behaviourOf, copyValues, onSide, startValues } from './behaviours.js';
 import { playSize } from '../../../shared/app-size.js';
 import { sizeOf } from './project.js';
@@ -140,6 +141,7 @@ export class Runtime extends EventRuntime {
     for (const [k, v] of Object.entries(kind.extra || {})) props[k] = d[k] ?? v;
     if (d.filterMode) props.filterMode = d.filterMode;
     if (d.valign) props.valign = d.valign;
+    if (od.kind === 'input') for (const k of INPUT_SETTINGS) if (d[k] !== undefined) props[k] = d[k];
     if (d.parent) props.parent = d.parent;
     if (d.tab) props.tab = d.tab;
     if (d.side) props.side = d.side;
@@ -196,6 +198,10 @@ export class Runtime extends EventRuntime {
     const b = !(p in inst.vars) && (this.objects.get(inst.object)?.def.behaviours || []).find((x) => BEHAVIOURS[x.id]?.name === p);
     if (b) return Object.fromEntries(BEHAVIOURS[b.id].gives.map((v) => [v, this.behaviourValue(inst, b.id, v)]));
     if (p === 'enabled' && !(p in inst.vars) && OBJECT_KINDS[inst.kind]?.exposes?.includes(p)) return !inst.props.disabled;
+    if (p === 'value' && inst.kind === 'input' && !(p in inst.vars)) {
+      if (inst.props.takes === 'number') return inputValue(inst.props);
+      throw new ExprError(`${o} only has a value when it takes numbers. Use ${o}.text`);
+    }
     p = storedProp(kind, p); // Card.width is kept as w, Title.colour as color
     if (p in inst.vars) return inst.vars[p];
     if (p === 'picture' && (inst.kind === 'drawing' || inst.kind === 'photo')) return this.pictureOf(inst);
@@ -246,7 +252,7 @@ export class Runtime extends EventRuntime {
     }
   }
   setProp(inst, name, value) {
-    super.setProp(inst, name, value);
+    super.setProp(inst, name, name === 'text' && inst.props.takes ? heldText(inst.props.takes, value) : value);
     if (name !== 'x' && name !== 'y' && name !== 'w' && name !== 'h') return;
     this.#keepInside(inst);
     for (const i of this.having('staysInside')) if (i !== inst && this.ruleOf(i, 'staysInside').within === inst.object) this.#keepInside(i);
@@ -540,12 +546,12 @@ export class Runtime extends EventRuntime {
   }
   press(id) { if (!this.isOff(id)) super.press(id); }
   submit(id) { if (!this.isOff(id)) super.submit(id); }
-  typeInto(id, text) { if (!this.isOff(id)) super.typeInto(id, text); }
+  typeInto(id, text) { if (!this.isOff(id)) super.typeInto(id, heldText(this.byId.get(id)?.props.takes, text)); }
   // The user changed a value: text typed, toggle switched, slider moved.
   userChange(instanceId, value) {
     const inst = this.byId.get(instanceId);
     if (!inst || inst.props.disabled) return;
-    if (inst.kind === 'input') inst.props.text = String(value);
+    if (inst.kind === 'input') inst.props.text = heldText(inst.props.takes, value);
     else if (inst.kind === 'toggle') inst.props.on = !!value;
     else if (inst.kind === 'slider' || inst.kind === 'lineargraph') {
       const n = Number(value);

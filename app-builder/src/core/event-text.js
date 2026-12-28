@@ -174,6 +174,8 @@ function propWords(kind, key, v) {
     case 'align': case 'justify': return `${key}: ${word(v)}`;
     case 'wrap': case 'scroll': case 'border': return `${key}: ${yn(v)}`;
     case 'gap': case 'padding': return `${key}: ${json(v)}`;
+    case 'takes': case 'label': return `${key}: ${q(v)}`;
+    case 'from': case 'to': return `${key}: ${json(v)}`;
     case 'pen': return `pen size: ${json(v)}`;
     case 'link': case 'page': case 'sends': case 'listens': case 'columns': case 'background': case 'options': case 'tabs': case 'titleField': case 'bodyField': case 'pictureField': case 'colourField': case 'layout': case 'chartType': case 'xField': case 'yField': case 'field': return `${key}: ${q(v)}`;
     default: return `${key}: ${typeof v === 'boolean' ? yn(v) : json(v)}`;

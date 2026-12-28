@@ -6,6 +6,7 @@ import { BEHAVIOUR_LIST, behaviourText, newBehaviour } from './behaviours.js';
 import { CONDITIONS, ACTIONS, KEYS } from './catalog.js';
 import { BUILTIN_IMAGES, BUILTIN_SOUNDS } from './assets.js';
 import { INSTRUMENT_NAMES } from './instruments.js';
+import { INPUT_KINDS, INPUT_SETTINGS, LABEL_ROOM } from './input-kinds.js';
 import { FUNCTION_HELP, FUNCTION_NAMES } from '../../../event-core/expr.js';
 import { EXTENSIONS, EXTENSION_KINDS, EXTENSION_CONDS, EXTENSION_ACTS, extensionIds } from './extensions.js';
 import { EVENT_TEXT_NUMBER, EVENT_TEXT_VERSION, eventText } from './event-text.js';
@@ -82,7 +83,7 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     if (EXTENSION_KINDS.has(c.id) && !allow.kinds.has(c.id)) continue;
     const reads = [...new Set([...readableProps(c.id).filter((n) => n !== 'width' && n !== 'height'), ...(c.exposes || [])])];
     const extra = reads.length ? ` (reads: ${reads.join(', ')})` : '';
-    const extraKeys = Object.keys(c.extra || {}).map((k) => (c.id === 'drawing' && k === 'color' ? 'pen colour' : (PROP_TEXT_NAME[k] || k)));
+    const extraKeys = [...Object.keys(c.extra || {}), ...(c.id === 'input' ? INPUT_SETTINGS : [])].map((k) => (c.id === 'drawing' && k === 'color' ? 'pen colour' : (PROP_TEXT_NAME[k] || k)));
     const hints = extraKeys.length ? ` — props: ${extraKeys.join(', ')}` : '';
     compLines.push(`- ${c.label.toLowerCase()}: ${c.hint}${extra}${hints}${markOf('kinds', c.id)}`);
   }
@@ -119,7 +120,9 @@ export function buildSyntaxReference({ extensions = [], allowEmbed = false } = {
     '- Web page messages (optional): declare `- sends to the page: param picked ("C", "G")` and `- gets from the page: param choose ("C", "G")` in App settings. Use `WebPage sends param choose`, `WebPage.choose` and `Send to WebPage: param picked = "G"` in Event Text. WebPage is virtual, not a Design object. The page maker must join the messages in Site Builder’s Events tab.',
     '- Object property booleans use `yes` / `no` (`hidden: yes`, `scroll: yes`, `fill: yes`, `border: yes`); event/expression booleans use `true` / `false` (`dark = true`, `Toggle.on == true`). Screen names in `Go to Home` are unquoted.',
     '- `Toggle.on` can only be set to literal `true` or `false` (not a variable — use `### var == true` / `### Else`). Tables, Lists, Cards, and Charts bound with `shows: TableName` update automatically whenever the data changes (never assign `Table.shows = ...`; to show different things, use one table and Filter, or show one list and change what is in it).',
-    '- What people type is text, even digits. Turn it into a number before any maths or comparing: `float(PriceIn.text) * 2`, `int(AgeIn.text) >= 12`. `+` only adds numbers: put values into words with `{...}`, never `"Total: " + total`.',
+    `- A text input takes one line of words unless it says otherwise: ${INPUT_KINDS.filter((k) => k.id).map((k) => `\`takes: "${k.id}"\``).join(', ')}. Use the one that fits what is asked for. \`from\` and \`to\` are the limits of a number, date or time: \`YearInput: text input; label: "Year level"; takes: "number"; from: 7; to: 12\`. They guide the box but don't stop someone typing past them, so check the value in the button's event. Always give it a \`label\`, which shows above the box: allow ${42 + LABEL_ROOM} for the height with a label, and 144 for a long answer. Never add a separate text object as its label.`,
+    '- A box that takes a number has `.value`, a number ready for maths: `YearInput.value >= 7`. An empty one is blank: `YearInput.value == ""`, and it counts as 0 in sums and beside a number. Every other box has only `.text`; a date is text like `"2027-02-13"`, the same as `today()`, so two dates can be compared. Empty any box with `YearInput.text = ""`.',
+    '- What people type in any other box is text, even digits. Turn it into a number before any maths or comparing: `float(PriceIn.text) * 2`, `int(AgeIn.text) >= 12`. `+` only adds numbers: put values into words with `{...}`, never `"Total: " + total`.',
     '- Loops (`For each row in tasks`, `For each item in names`, `Repeat 3 times`) are headings (`### For each row in tasks`), never `- ` lines. A loop\'s own conditions go after `where`, joined with `and` or `or`: `### For each row in tasks where row.done == "no"`. For a trigger with any one of several conditions, use `where` too: `## SaveButton clicked where score > 3 or lives > 0`. Inside a loop, use `row` or `item`, and `index`. What happens after the loop needs its own heading at the same level, such as `### Always`. There is no `If` action either: a condition is always a heading, such as `#### row.done == "yes"`.',
     '- Filters on different columns work together, and each stays until its own column is cleared. Choosing All clears only that one: `Filter TaskCards by "priority" == ""`. A search needs no condition for an empty box: `Filter TaskCards by "title" contains FindInput.text` shows everything when it is empty.',
     '- If people choose something in a list or cards before pressing a button, write its `.item clicked` event: remember its place in a variable there, and use that in the button\'s event. Every button must do what it says.',
@@ -213,7 +216,7 @@ export function buildCreatePrompt({
     '- Use `container` (row/column) and `tabs` to lay out screens cleanly without overlapping elements.',
     '- Write a short purpose comment as a standalone `// comment` line before the first event in each screen and function that has events, and before each group of related top-level events. In a screen, declare all its objects first, with no `//` line above or among them: every `- ` line after a `//` line is read as an action. Explain why the events are there. Keep comments above whole events, outside sub-events.',
     '- Every variable, list, table, object, and screen referenced in events MUST be declared in the `# App` or `# Screen` section.',
-    '- Label every text box. Only show messages about things the app can do (no "remove one first" without a way to remove one). Give every column Container and Tabs `scroll: yes`, so nothing is cut off when its contents are taller than it is.',
+    '- Give every text input a `label`. Only show messages about things the app can do (no "remove one first" without a way to remove one). Give every column Container and Tabs `scroll: yes`, so nothing is cut off when its contents are taller than it is.',
     '- Declare only the variables, lists and tables the events use.',
     ...(online ? ['- A table marked `(from a Google Sheet)` gets its rows from a sheet its maker looks after. Keep its name, that mark and its field names. Its rows here are made-up examples. The app can sort, search and filter it, but never add, change or remove its rows. Anything that needs the real rows goes under `<Table> loaded`, not `Screen starts`.'] : []),
     '- Use ONLY the exact condition and action forms listed below — do not invent new block names or JavaScript syntax.',
@@ -238,7 +241,7 @@ export function buildCreatePrompt({
     ? []
     : [
         '',
-        '## Short example (its lines are patterns to copy: typed text into a number, words with {...}, a search and a filter, a clicked row\'s column, changing that row in its table, a loop, a function, and a choice inside an Else)',
+        '## Short example (its lines are patterns to copy: a labelled number box, words with {...}, a search and a filter, a clicked row\'s column, changing that row in its table, a loop, a function, and a choice inside an Else)',
         '```markdown',
         '# App Study Plan',
         '',
@@ -260,18 +263,15 @@ export function buildCreatePrompt({
         '',
         '- Nav: tabs; x: 16; y: 16; width: 358; height: 660; tabs: "Tasks, Add"; value: "Tasks"; layout: "column"; gap: 10; padding: 12; scroll: yes',
         '- Summary: text ""; width: 330; height: 28; in: Nav; tab: "Tasks"',
-        '- FindLabel: text "Find a task"; width: 330; height: 24; in: Nav; tab: "Tasks"',
-        '- FindInput: text input; width: 330; height: 42; in: Nav; tab: "Tasks"',
+        '- FindInput: text input; label: "Find a task"; width: 330; height: 66; in: Nav; tab: "Tasks"',
         '- PriorityLabel: text "Priority"; width: 330; height: 24; in: Nav; tab: "Tasks"',
         '- PriorityFilter: dropdown; width: 330; height: 42; options: "All, High, Low"; value: "All"; in: Nav; tab: "Tasks"',
         '- TaskCards: cards; width: 330; height: 200; shows: tasks; titleField: "title"; bodyField: "minutes"; layout: "stack"; in: Nav; tab: "Tasks"',
         '- LongerButton: button "Add 5 minutes to every task"; width: 330; height: 42; in: Nav; tab: "Tasks"',
         '- TodayLabel: text "Tap a task to do it today"; width: 330; height: 28; in: Nav; tab: "Tasks"',
         '- TodayList: list; width: 330; height: 110; shows: todayTasks; in: Nav; tab: "Tasks"',
-        '- TitleLabel: text "Task"; width: 330; height: 24; in: Nav; tab: "Add"',
-        '- TitleInput: text input; width: 330; height: 42; in: Nav; tab: "Add"',
-        '- MinutesLabel: text "Minutes"; width: 330; height: 24; in: Nav; tab: "Add"',
-        '- MinutesInput: text input; width: 330; height: 42; in: Nav; tab: "Add"',
+        '- TitleInput: text input; label: "Task"; width: 330; height: 66; in: Nav; tab: "Add"',
+        '- MinutesInput: text input; label: "Minutes"; takes: "number"; from: 1; width: 330; height: 66; in: Nav; tab: "Add"',
         '- PriorityPicker: dropdown; width: 330; height: 42; options: "High, Low"; value: "High"; in: Nav; tab: "Add"',
         '- AddButton: button "Add task"; width: 330; height: 46; in: Nav; tab: "Add"',
         '- MessageText: text ""; width: 330; height: 28; in: Nav; tab: "Add"',
@@ -315,10 +315,10 @@ export function buildCreatePrompt({
         '',
         '// Only save a task that has a name and a sensible time.',
         '## AddButton clicked',
-        '### TitleInput.text == "" or float(MinutesInput.text) <= 0',
+        '### TitleInput.text == "" or MinutesInput.value <= 0',
         '- MessageText.text = "Type a task and how many minutes"',
         '### Else',
-        '- Add row to tasks: title = TitleInput.text, priority = PriorityPicker.value, minutes = float(MinutesInput.text)',
+        '- Add row to tasks: title = TitleInput.text, priority = PriorityPicker.value, minutes = MinutesInput.value',
         '- MessageText.text = "Added {TitleInput.text}"',
         '- TitleInput.text = ""',
         '- MinutesInput.text = ""',

@@ -31,6 +31,7 @@ import { meant } from '../../../event-core/names.js';
 import { scopeFor, exprScopeFor, sizeOf, DEVICES, THEMES, uid, newEvent, checkProject, objectMatchesKinds, fieldValue } from './project.js';
 import { fitOf } from '../../../shared/app-size.js';
 import { INSTRUMENT_NAMES } from './instruments.js';
+import { INPUT_KINDS, LABEL_ROOM, inputHeight, inputKind, limitOf } from './input-kinds.js';
 import { EXTENSIONS, extensionId } from './extensions.js';
 import { allObjectsScreen } from './shared.js';
 import { EVENT_TEXT_NUMBER, lineText } from './event-text.js';
@@ -544,6 +545,7 @@ function readTableRows(table, rows, res) {
 function readProps(o, inst, parts, l, res) {
   const err = (message) => res.errors.push({ line: l.n, text: l.text, message });
   const c = COMPONENTS[o.kind];
+  if (o.kind === 'input') parts = readInput(inst, parts, l, res);
   for (const raw of parts) {
     const part = raw.trim();
     if (!part) continue;
@@ -593,6 +595,34 @@ function readProps(o, inst, parts, l, res) {
       }
     }
   }
+}
+
+// A Text input's own settings: label, takes, and from and to, which mean something different for each kind, so they're
+// read together. Gives back the parts that every object has.
+function readInput(inst, parts, l, res) {
+  const err = (message) => res.errors.push({ line: l.n, text: l.text, message });
+  const own = {}, rest = [];
+  for (const part of parts) {
+    const m = part.trim().match(/^(label|takes|from|to)\s*:\s*(.*)$/i);
+    if (m) own[m[1].toLowerCase()] = unquote(m[2].trim()); else rest.push(part);
+  }
+  if (own.label) inst.label = own.label;
+  if (own.takes && own.takes !== 'words') {
+    const kind = INPUT_KINDS.find((k) => k.id === own.takes.toLowerCase());
+    if (kind) inst.takes = kind.id;
+    else { err(`A Text input can't take "${own.takes}". Use ${INPUT_KINDS.filter((k) => k.id).map((k) => `takes: "${k.id}"`).join(', ')}, or leave it out for words`); return rest; }
+  }
+  for (const k of ['from', 'to']) {
+    if (!(k in own)) continue;
+    const v = limitOf(inst.takes, own[k]);
+    if (v !== undefined) inst[k] = v;
+    else if (!inputKind(inst.takes).from) err(`${k} only works in a box that takes a number, a date or a time`);
+    else err(`${k} is ${{ number: 'a number, such as 7', date: 'a date, such as "2027-02-13"', time: 'a time, such as "09:30"' }[inst.takes]}`);
+  }
+  const height = rest.map((p) => p.trim().match(/^height\s*:\s*([\d.]+)$/i)).find(Boolean);
+  if (!height) { if (inst.label || inst.takes === 'long') inst.h = inputHeight(inst); }
+  else if (inst.label && Number(height[1]) < 32 + LABEL_ROOM) res.notes.push({ line: l.n, text: l.text, message: `The label needs room as well as the box: make the height ${inputHeight(inst)}.` });
+  return rest;
 }
 
 function placeNew(screen, kind, size, inst) {
@@ -867,6 +897,8 @@ function loopContext(events) {
 
 // One condition or action, with its values checked and old ways of writing noted. → { item, notes, fixed? } or { error }
 function readLine(kind, text, names, ctx) {
+  // a Text input is set by its text; .value is how a number box is read, so writing it means the same thing
+  if (kind === 'act') text = text.replace(/^([A-Za-z_]\w*)\.value(\s*=)/, (all, name, eq) => (names.objects.get(name)?.kind === 'input' ? `${name}.text${eq}` : all));
   const r = matchLine(kind, text, names);
   if (r.error) return r;
   const notes = [];
