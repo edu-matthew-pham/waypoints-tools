@@ -48,6 +48,9 @@ export function matchFields(fields, questions) {
   const left = [...questions], take = (test) => { const i = left.findIndex(test); return i < 0 ? null : left.splice(i, 1)[0]; };
   const got = fields.map((f) => take((q) => same(q.asks, f.label)));
   fields.forEach((f, i) => { if (!got[i] && f.kind === 'email') got[i] = take((q) => isEmail(q.asks)); });
+  // Typing a question's own name isn't possible where Google wants a number or a choice, so an answer that fits counts
+  fields.forEach((f, i) => { if (!got[i] && f.kind === 'choice') got[i] = take((q) => (f.options || []).some((o) => same(o, q.asks))); });
+  fields.forEach((f, i) => { if (!got[i] && f.kind === 'number') got[i] = take((q) => /^-?\d+(\.\d+)?$/.test(q.asks)); });
   return got.map((q) => q?.entry ?? '');
 }
 
@@ -92,6 +95,7 @@ export function cleanGoogle(raw, fields) {
 export const cleanEntry = (f) => (ENTRY.test(f?.entry || '') ? { entry: f.entry } : {});
 
 // A made-up answer for each box, to see if it arrives -> [[entry, words]]
-export const testAnswers = (fields) => fields.filter((f) => f.entry).map((f) => [f.entry, f.kind === 'email' ? 'test@example.com' : 'Test from my site']);
+const madeUp = (f) => ({ email: 'test@example.com', number: '1', choice: f.options?.[0] })[f.kind] || 'Test from my site';
+export const testAnswers = (fields) => fields.filter((f) => f.entry).map((f) => [f.entry, madeUp(f)]);
 // The forms on a site that send to someone's Google Form
 export const connectedForms = (project, walk) => project.pages.flatMap((p) => [...walk(p)]).map((f) => f.node).filter((n) => n.type === 'form' && n.props.google);

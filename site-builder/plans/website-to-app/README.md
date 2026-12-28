@@ -1,10 +1,12 @@
 # Growing a website into an app: what got in the way (29 Dec 2026)
 
-A made-up business, Thimblewick Pottery, built with the tools as they were (App Builder 2.55.0, Site Builder 0.72.0). Nothing in either tool was changed.
+A made-up business, Thimblewick Pottery, built with the tools as they were (App Builder 2.55.0, Site Builder 0.72.0). Nothing in either tool was changed at first.
 
-**Where it's up to:** on 29 Dec Matthew chose to fix the freeze (App Builder 2.59.1), then see a plan and mock-up for joining the form and the app. The other two faults were fixed in 2.58.1 (PR 79). The gaps are as they were.
+**Where it's up to:** on 29 Dec Matthew chose to fix the freeze (App Builder 2.59.1), then see a plan and mock-up for joining the form and the app. The other two faults were fixed in 2.58.1 (PR 79). 
 
-**Plan and mock-up (29 Dec), nothing approved to build:** first, a **Filled in by** setting on a form box (`@filled in by: class-finder.classChosen`), with Choices and Number boxes. Then **Get new messages** in the owner's app: a Google sign-in and the sheet they pick, with the `drive.file` permission App Builder already asks for, plus Google's file picker. That works only at registered addresses, and hasn't been tried.
+**Step 1 is built (29 Dec, Site Builder 0.73.0):** Matthew said yes to both steps. An app can fill in a form's box, and forms have Number and Choices, so gaps 2 and 4 are closed. The class finder and website here use them. **Step 2 is only a test page so far**, until it has worked with a real Google Form.
+
+**The plan (29 Dec):** first, a **Filled in by** setting on a form box (`@filled in by: class-finder.classChosen`), with Choices and Number boxes. Then **Get new messages** in the owner's app: a Google sign-in and the sheet they pick, with the `drive.file` permission App Builder already asks for, plus Google's file picker. That works only at registered addresses, and hasn't been tried.
 
 **Reworded (29 Dec):** Matthew said the example didn't use human-friendly language. Dates, counts and buttons now read as people say them, and lists are Cards, because a Table shows its field names as headings and plain dates (`2026-12-19`). That needs App Builder 2.56.0 or later, for `asDate`.
 
@@ -18,9 +20,9 @@ A made-up business, Thimblewick Pottery, built with the tools as they were (App 
 
 ## Between the two tools
 1. **Form answers don't reach the app.** Google Form, sheet, CSV, then `Import CSV`, every time.
-2. **Choosing in an app can't fill in the page's form.** A message can't set a site value either: `Site.chosen = app.chosen` is refused.
+2. **Choosing in an app can't fill in the page's form.** Fixed in 0.73.0. A message can't set a site value either: `Site.chosen = app.chosen` is refused.
 3. **Classes are typed twice.** Dates and places left are in the owner's app and in the class finder, and prices are on the page too. Places left go out of date after each booking.
-4. **The Form part has only short text, email and long text.** No number, date or choices.
+4. **The Form part has only short text, email and long text.** Number and Choices came in 0.73.0. Still no date.
 5. **The owner's app has no private home.** In a site it's public, with its starting rows. Exported by itself it opens with the starting rows until a backup is restored, and stays in one browser.
 6. **Looks and sizes don't carry over.** Four app themes, none from the site. One layout for each app, so a `web` size app in a page was tiny on a phone.
 

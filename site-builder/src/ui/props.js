@@ -25,6 +25,7 @@ import { pickPicture } from './upload.js';
 import { choosePictureField } from './choose-picture.js';
 import { findOnlineFold, pasteWebPanel } from './web-picture-ui.js';
 import { boxMetrics, boxesOn, onBoxesChange } from './preview.js';
+import { boxExtras } from './form-boxes.js';
 import { googlePart } from './google-form.js';
 import { syncPropTip } from './tips.js';
 import { eventReferences } from '../core/behaviour.js';
@@ -419,14 +420,19 @@ export function renderProps(force = false) {
     if (f.kind === 'form') {
       const list = n.props.fields || [];
       const setField = (i, key, val) => commit(() => { find(page(), id).node.props.fields[i][key] = val; }, { key: `${id}-ff-${i}-${key}` });
+      const setKind = (i, kind) => {
+        commit(() => { const box = find(page(), id).node.props.fields[i]; box.kind = kind; if (kind === 'choice') box.options = ['Choice 1', 'Choice 2']; else delete box.options; }, { message: 'Changed what the box asks for.' });
+        renderProps(true);
+      };
       const addField = () => { commit(() => { find(page(), id).node.props.fields.push({ label: 'New field', kind: 'text' }); }, { message: 'Added a form field.' }); renderProps(true); };
       const delField = (i) => () => { commit(() => { find(page(), id).node.props.fields.splice(i, 1); }, { message: 'Removed a form field.' }); renderProps(true); };
       return h('fieldset', { class: 'field form-ed' }, h('legend', {}, f.label),
         ...list.map((item, i) => h('div', { class: 'form-ed-row' },
           h('input', { type: 'text', value: item.label, 'aria-label': `Field ${i + 1} label`, oninput: (e) => setField(i, 'label', e.target.value) }),
-          h('select', { 'aria-label': `Field ${i + 1} type`, onchange: (e) => setField(i, 'kind', e.target.value) },
-            [['text', 'Short text'], ['email', 'Email'], ['long', 'Long text']].map(([v, text]) => h('option', { value: v, selected: item.kind === v }, text))),
-          list.length > 1 ? h('button', { type: 'button', class: 'ed-del', 'data-del-field': String(i), title: 'Remove field', 'aria-label': `Remove ${item.label}`, onclick: delField(i) }, '×') : '')),
+          h('select', { 'aria-label': `Field ${i + 1} type`, onchange: (e) => setKind(i, e.target.value) },
+            [['text', 'Short text'], ['email', 'Email'], ['long', 'Long text'], ['number', 'Number'], ['choice', 'Choices']].map(([v, text]) => h('option', { value: v, selected: item.kind === v }, text))),
+          list.length > 1 ? h('button', { type: 'button', class: 'ed-del', 'data-del-field': String(i), title: 'Remove field', 'aria-label': `Remove ${item.label}`, onclick: delField(i) }, '×') : '',
+          boxExtras({ id, i, item, renderProps }))),
         h('div', { class: 'comp-actions' }, h('button', { type: 'button', 'data-do': 'form-add-field', onclick: addField }, '+ Add field')));
     }
     if (f.kind === 'app') return appField({ id, label: f.label, value, area, renderProps });

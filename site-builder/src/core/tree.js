@@ -17,10 +17,10 @@ import { newLook, readLook } from './looks.js';
 import { COMPONENT_TYPES, readComponentLook } from './components.js';
 import { APP_DEVICES, APP_SLUG_RE, appSize } from './apps.js';
 
-import { cleanMessages } from "../../../shared/app-messages.js";
+import { NAME, cleanMessages } from "../../../shared/app-messages.js";
 import { cleanEntry, cleanGoogle } from './google-form.js';
 import { readKey, readShowWhen, readValues } from './site-values.js';
-export const VERSION = 25; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page events; 16: messages with an app; 17: class looks; 18: an app's fitted shape; 19: an app's size on the page; 20: full screen; 21: site values and Show when; 22: behaviours on a class; 23: Container; 24: One chosen; 25: a form's Google Form. Older files still open.
+export const VERSION = 26; // 2: written pages; 3: navbar/footer; 4: uploads; 5: My components; 6: Custom HTML; 7: App embed; 8: Text section, Gallery, Table, Form; 9: Markdown in sentences; 10: sounds; 11: web pictures & credits; 12: whole-site CSS and extra classes; 13: Show more; 14: page and inline CSS; 15: page events; 16: messages with an app; 17: class looks; 18: an app's fitted shape; 19: an app's size on the page; 20: full screen; 21: site values and Show when; 22: behaviours on a class; 23: Container; 24: One chosen; 25: a form's Google Form; 26: Number and Choices boxes, and an app that fills one in. Older files still open.
 export const uid = () => 'n' + Math.random().toString(36).slice(2, 10);
 export const slug = (s) => String(s).toLowerCase().normalize('NFKD').replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -353,7 +353,11 @@ function readCustomStyle(raw, props) {
   if (classes.length) props.classes = classes;
   const when = readShowWhen(raw?.showWhen); if (when) props.showWhen = when;
 }
-const FORM_KINDS = new Set(['text', 'email', 'long']);
+const FORM_KINDS = new Set(['text', 'email', 'long', 'number', 'choice']);
+// What people can pick in a Choices box: words, each once
+export const cleanOptions = (list) => [...new Set((Array.isArray(list) ? list : []).map((o) => String(o ?? '').replace(/\s+/g, ' ').trim().slice(0, 200)).filter(Boolean))].slice(0, 30);
+// The app that fills a box in, and the message it sends. Kept even if the app has gone, so it can be put right
+const cleanFrom = (raw) => (APP_SLUG_RE.test(raw?.app || '') && NAME.test(raw?.message || '') ? { from: { app: raw.app, message: raw.message } } : {});
 function cleanTableProps(raw, props) {
   if (!Array.isArray(raw?.headers) || !raw.headers.length) return;
   const cols = Math.min(raw.headers.length, 12);
@@ -367,7 +371,7 @@ function cleanFormProps(raw, props) {
   if (!Array.isArray(raw?.fields)) return;
   const list = raw.fields.slice(0, 20)
     .filter((x) => x && typeof x.label === 'string')
-    .map((x) => ({ label: x.label, kind: FORM_KINDS.has(x.kind) ? x.kind : 'text', ...cleanEntry(x) }));
+    .map((x) => ({ label: x.label, kind: FORM_KINDS.has(x.kind) ? x.kind : 'text', ...(x.kind === 'choice' ? { options: cleanOptions(x.options) } : {}), ...cleanFrom(x.from), ...cleanEntry(x) }));
   if (list.length) props.fields = list;
   const google = list.length && cleanGoogle(raw.google, list);
   if (google) props.google = google;

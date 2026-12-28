@@ -11,6 +11,7 @@ export function runPageBehaviour(doc, project, page, onChange, options) {
   const catalog = { conditions: SITE_CATALOG.conditions, actions: Object.fromEntries(
     Object.entries(SITE_CATALOG.actions).map(([name, entry]) => [name, {...entry, run: (rt, ctx, item) => binding.apply(active, item.index)}])
   ) };
+  catalog.actions.fill = { params: [], run: (rt, ctx, item) => binding.apply(active, item.index) }; // an app filling in a form's box: a setting of the box, not an event
   const objects = rows.map(row => ({ name: row.id, kind: 'button', instances: [{ id: row.id }] }));
   const events = rows.map(row => ({ id: row.id, else: false, children: [], conds: [{ type: 'pressed', target: row.id }],
     actions: row.actions.map((a, index) => ({ type: a.type === "match" ? "changeClass" : a.type, index })) }));

@@ -4,6 +4,8 @@
 - size: phone
 - theme: warm
 - fit: 16
+- web page: on
+- sends to the page: param classChosen
 - table classes: name, date, start, cost, left (number)
 
   | name | date | start | cost | left |
@@ -31,6 +33,10 @@
 ### Else
 - Filter ClassCards by "name" == KindPicker.value
 
-// The page’s form can’t be filled in from here, so say what to write in it.
+// Tell the page which class it is. The form’s box is filled in by this.
 ## ClassCards.item clicked
-- ChosenText.text = "Good choice. In the form, type: {ClassCards.clickedItem.name}, {ClassCards.clickedItem.date}"
+### ClassCards.clickedItem.left == 0
+- ChosenText.text = "Sorry, that class is full. Please tap another."
+### Else
+- ChosenText.text = "Good choice! {ClassCards.clickedItem.name}, {ClassCards.clickedItem.date} is in the form now."
+- Send to WebPage: param classChosen = "{ClassCards.clickedItem.name}, {ClassCards.clickedItem.date}"
