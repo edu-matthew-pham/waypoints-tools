@@ -11,6 +11,7 @@ import { eventText } from '../src/core/event-text.js';
 import { validateSheet } from '../src/core/catalog.js';
 import { checkProject } from '../src/core/project.js';
 import { Runtime } from '../src/core/runtime.js';
+import { noteFull, PIANO_LOW, PIANO_HIGH } from '../src/core/instruments.js';
 import { validateHead, runHead } from '../src/core/pattern-model.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -296,18 +297,11 @@ test('word-guess: a wrong guess shows its letters, and colours each square by it
   assert.deepEqual(rt.errors, []);
 });
 
-test('jam-pad: the keys show the notes of the scale chosen', () => {
-  const rt = new Runtime(buildTemplate('jam-pad'), { hooks: { synth: () => {} } }); rt.start();
-  const keys = () => rt.instancesOf('Key0').concat(rt.instancesOf('Key7')).map((i) => i.props.text);
-  rt.userChange(rt.instancesOf('ScalePicker')[0].id, 'A Minor');
-  assert.deepEqual(keys(), ['A3 (A)', 'A4 (K)']); assert.equal(rt.instancesOf('RowLabel0')[0].props.text, 'Lead E4');
-  rt.click(rt.instancesOf('Key0')[0].id); assert.equal(rt.instancesOf('Status')[0].props.text, 'Played A3 (MIDI 57)');
-  rt.userChange(rt.instancesOf('ScalePicker')[0].id, 'C Major'); assert.deepEqual(keys(), ['C4 (A)', 'C5 (K)']);
-  // each scale's names match its notes
-  const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-  for (const s of rt.globals.get('scales')) assert.deepEqual(s.names, s.notes.map((n) => NAMES[n % 12] + (Math.floor(n / 12) - 1)));
-  assert.deepEqual(rt.errors, []);
-});
+const jamPad = () => {
+  const out = [], rt = new Runtime(buildTemplate('jam-pad'), { hooks: { synth: (cmd, data) => out.push([cmd, data]) } }); rt.start();
+  const the = (name) => rt.instancesOf(name)[0];
+  return { rt, the, text: (name) => the(name).props.text, pick: (name, value) => rt.userChange(the(name).id, value), marked: () => the('Piano').props.marked, notes: () => out.splice(0).filter(([c]) => c === 'playInstrument').map(([, d]) => d) };
+};
 
 test('make-a-tune: plays its tune once, a beat at a time, on the instrument chosen, and can be undone or started again', () => {
   const played = [], rt = new Runtime(buildTemplate('make-a-tune'), { hooks: { synth: (cmd, data) => played.push([cmd, data]) } }); rt.start();
@@ -331,19 +325,36 @@ test('the Templates window: each group has something in it, and every embed is w
   assert.deepEqual(TEMPLATES.filter((t) => t.tier === 'embeds').map((t) => t.id), embeds);
 });
 
-test('jam-pad runtime: toggles Grid steps, plays notes and learns song', () => {
-  const synthCalls = [];
-  const rt = new Runtime(buildTemplate('jam-pad'), { hooks: { synth: (cmd, data) => synthCalls.push([cmd, data]) } });
-  rt.start();
-  const grid = rt.instancesOf('SequencerGrid')[0];
-  const before = rt.globals.get('grid')[0][0];
-  rt.gridClick(grid.id, 0, 0);
-  assert.notEqual(rt.globals.get('grid')[0][0], before);
+test('jam-pad: the piano marks the notes of the scale chosen, and A to K play them', () => {
+  const { rt, text, pick, marked, notes } = jamPad();
+  assert.deepEqual(marked(), [60, 62, 64, 65, 67, 69, 71, 72]);
+  pick('ScalePicker', 'A Minor'); assert.deepEqual(marked(), [69, 71, 72, 74, 76, 77, 79, 81]); assert.equal(text('RowLabel0'), 'Lead E5');
+  rt.key('a', true); rt.key('a', false); assert.equal(notes()[0].note, 69); assert.equal(text('Status'), 'Played A4 (MIDI 69)');
+  // each scale's names match its notes, and the piano has a key for each
+  for (const s of rt.globals.get('scales')) { assert.deepEqual(s.names, s.notes.map(noteFull)); assert.ok(s.notes.every((n) => n >= PIANO_LOW && n <= PIANO_HIGH)); }
+  assert.deepEqual(rt.errors, []);
+});
 
-  rt.key('A', true);
-  assert.ok(synthCalls.some(([c]) => c === 'playNote'));
-  rt.userChange(rt.instancesOf('SongPicker')[0].id, 'Twinkle Twinkle');
-  assert.equal(rt.globals.get('learnMode'), 1);
+test('jam-pad: learns a song from the piano, a music keyboard or A to K', () => {
+  const { rt, the, text, pick, marked } = jamPad();
+  pick('SongPicker', 'Mary Had a Little Lamb'); assert.deepEqual(marked(), [64]); assert.match(text('GuideMessage'), /E4 .*Streak: 0/);
+  rt.userChange(the('Piano').id, 64); assert.deepEqual(marked(), [62]); assert.equal(text('Judge'), '★ Nice!');
+  rt.midiEvent({ kind: 'noteOn', note: 62, velocity: 90 }); assert.deepEqual(marked(), [60]); assert.match(text('GuideMessage'), /Streak: 2/);
+  rt.key('A', true); assert.deepEqual(marked(), [62]);
+  rt.userChange(the('Piano').id, 71); assert.deepEqual(marked(), [62], 'a wrong note stays on the same key'); assert.match(text('GuideMessage'), /Streak: 0/);
+  pick('SongPicker', 'Off'); assert.equal(marked().length, 8); assert.equal(text('Judge'), '');
+  assert.deepEqual(rt.errors, []);
+});
+
+test('jam-pad: the grid, its beat and the piano use the sound chosen', () => {
+  const { rt, the, pick, notes } = jamPad();
+  const before = rt.globals.get('grid')[0][0];
+  rt.gridClick(the('SequencerGrid').id, 0, 0); assert.notEqual(rt.globals.get('grid')[0][0], before);
+  rt.gridClick(the('SequencerGrid').id, 0, 0);
+  for (const name of the('SoundPicker').props.options.split(',').map((o) => o.trim())) { pick('SoundPicker', name); assert.equal(the('Piano').props.instrument, name); }
+  pick('SoundPicker', 'Organ'); rt.click(the('PlayButton').id); rt.advance(220); rt.tick();
+  rt.userChange(the('Piano').id, 61);
+  assert.deepEqual(notes().map((d) => [d.preset, d.note]), [['Organ', 67], ['Organ', 61]]);
   assert.deepEqual(rt.errors, []);
 });
 

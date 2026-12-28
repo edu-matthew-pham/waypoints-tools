@@ -82,7 +82,7 @@ export const TEMPLATES = [
   makeATune,
   instrumentLab,
   soundboard,
-  { ...jamPad, tier: 'music' },
+  jamPad,
   dataLogger,
   linearExplorer,
   aiShapes,

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fields, readForm, report, historyOfPresses, cloudLink } from '../../shared/report/model.js';
+import { fields, ideaFields, readForm, report, historyOfPresses, cloudLink } from '../../shared/report/model.js';
 
 const sample = 'https://docs.google.com/forms/d/e/test/viewform?' +
   Object.keys(fields).map((key, i) => 'entry.' + i + '=' + key).join('&');
@@ -38,4 +38,14 @@ test('only HTTPS file provider links', () => {
     assert.ok(cloudLink('https://' + host + '/example'));
   for (const link of ['javascript:alert(1)', 'http://1drv.ms', 'https://drive.google.com.evil.test', 'https://user@1drv.ms'])
     assert.equal(cloudLink(link), false);
+});
+
+test('an idea has its own form, and sends only its four answers', () => {
+  const link = 'https://docs.google.com/forms/d/e/idea/viewform?' + Object.keys(ideaFields).map((key, i) => 'entry.' + i + '=' + key).join('&');
+  assert.equal(readForm(link), null); // never taken for the problem form
+  assert.equal(readForm(sample, ideaFields), null);
+  assert.equal(readForm('PLACEHOLDER_IDEA_FORM', ideaFields), null);
+  const { text, href } = report(readForm(link, ideaFields), { goal: 'a&b', now: '', tool: 'App Builder', version: '1', work: 'secret', recent: 'secret' }, ideaFields);
+  assert.equal(text, 'What would you like to be able to make or do?\na&b\n\nTool\nApp Builder\n\nVersion\n1');
+  assert.deepEqual([...new URL(href).searchParams], [['usp','pp_url'],['entry.0','a&b'],['entry.2','App Builder'],['entry.3','1']]);
 });

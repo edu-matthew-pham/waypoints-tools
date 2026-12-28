@@ -170,6 +170,12 @@ sections:
         what: Lets an object that has the StaysInside behaviour go past the edges (false), or keeps it in again (true).
       - type: setSnapsToGrid
         what: Lets an object that has the SnapsToGrid behaviour land anywhere (false), or on the squares again (true).
+      - type: setFlipped
+        what: Turns an object with the Flips behaviour to its back (true), or to its front again (false), such as before the next card.
+      - type: setBack
+        what: Changes the words on the back of a Button or Text with the Flips behaviour. Set its text to change the front.
+      - type: setFlips
+        what: Stops people turning a card over (false), or lets them again (true). It stays on the side it’s showing.
       - type: setSlider
         what: Moves a slider to a value, or sets a linear graph’s slope (−5 to 5).
       - type: highlightGridCell
@@ -220,6 +226,8 @@ sections:
         what: Checks whether a toggle is switched on.
       - type: isChosen
         what: Checks which one is chosen, on an object with the OneChosen behaviour. The actions under it use only that one.
+      - type: isFlipped
+        what: Checks which ones are showing the back, on an object with the Flips behaviour. The actions under it use only those.
       - type: notCheck
         what: 'not in front of a condition turns it round, so the event runs when the condition isn''t true. In blocks, tick Not on the condition.'
         watch: 'It turns round only the condition it''s in front of. For a comparison, the opposite sign is shorter: minutes < 30.'
@@ -370,6 +378,8 @@ sections:
       - type: onPianoPlayed
         what: Runs each time someone presses a key on a Piano (Music extension). The Piano makes the sound itself.
         watch: Piano.note is the key's MIDI number (60 is middle C), and Piano.noteName is its name, such as C or F#.
+      - type: setPianoInstrument
+        what: Changes the sound a Piano makes, such as to "Organ" or to the choice in a dropdown (Music extension).
       - type: highlightNote
         what: Marks one key on a Piano with a colour, a dot and its name. Highlight each note of a chord to show the whole chord.
         watch: Use the note's number, from 60 to 83, not its name.

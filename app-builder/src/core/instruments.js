@@ -27,7 +27,7 @@ export const DRUM_NOTES = { kick: 36, snare: 38, clap: 39, hat: 42, 'open hat': 
 
 // Could this app play a recorded instrument or drum? Those need their credit shown
 export function usesInstruments(project) {
-  const has = (events) => (events || []).some((ev) => (ev.actions || []).some((a) => (a.type === 'playNote' && filled(a.options?.instrument)) || (a.type === 'playDrum' && filled(a.options?.kit))) || has(ev.children));
+  const has = (events) => (events || []).some((ev) => (ev.actions || []).some((a) => a.type === 'setPianoInstrument' || (a.type === 'playNote' && filled(a.options?.instrument)) || (a.type === 'playDrum' && filled(a.options?.kit))) || has(ev.children));
   if ((project.screens || []).some((s) => (s.objects || []).some((o) => o.kind === 'piano' && (o.instances || []).some((i) => instrumentVoice(i.instrument ?? 'Piano')?.program !== undefined)))) return true;
   return [...(project.screens || []), project.allScreens, ...(project.functions || [])].some((s) => has(s?.events));
 }
