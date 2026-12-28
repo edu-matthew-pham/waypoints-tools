@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readEventText } from '../src/core/event-text-read.js';
 import { checkProject } from '../src/core/project.js';
 import { parseHowto, checkHowto, writtenSteps, writtenText, draftScript, worthKeeping, seenName, howtoPrompt, problemsForAi, timeOf } from '../src/edu/howto.js';
+import { sayable } from '../src/ui/howto-voice.js';
 import { listenForSteps, addStep } from '../src/edu/test-recorder.js';
 import { parseTests, runTest } from '../src/edu/behaviour-tests.js';
 import { Runtime } from '../src/core/runtime.js';
@@ -138,3 +139,9 @@ test('a pasted reply can keep its code block, and the script is kept in the save
 });
 
 test('an empty script is nothing, not a mistake', () => assert.deepEqual(checkHowto(APP, ''), { videos: [], problems: [] }));
+
+test('a caption is said with pauses where its dashes and colons are', () => {
+  assert.equal(sayable('Stock — what came in: 24 boxes – today.'), 'Stock, what came in, 24 boxes, today.');
+  assert.equal(sayable('Open at 9:30.'), 'Open at 9:30.');
+  assert.equal(sayable('Next:'), 'Next');
+});

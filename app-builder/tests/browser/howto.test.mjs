@@ -220,3 +220,56 @@ test('a browser that can’t record says so, and still plays', async () => {
   assert.equal(await p.isDisabled($('record')), true);
   assert.equal(await p.isDisabled($('play')), false);
 });
+
+// A pretend Kokoro in place of the download: half a second of a tone for each line
+const pretendVoice = (p, { blocked = false, slow = 0 } = {}) => p.context().route(/cdn\.jsdelivr\.net/, (r) => (blocked ? r.abort() : r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: `
+  const wav = () => { const n = 12000, b = new DataView(new ArrayBuffer(44 + n * 2)), s = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+    s(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); s(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 24000, true); b.setUint32(28, 48000, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); s(36, 'data'); b.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) b.setInt16(44 + i * 2, Math.sin(i / 10) * 8000, true); return new Blob([b.buffer]); };
+  export class KokoroTTS { static async from_pretrained(id, o) { o.progress_callback({ status: 'progress', file: 'onnx/model_quantized.onnx', progress: 40 }); return new KokoroTTS(); }
+    async generate(text, o) { await new Promise((ok) => setTimeout(ok, ${slow})); return { toBlob: wav }; } }` })));
+const listen = (p) => p.evaluate(() => { window.started = 0; const was = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { window.started++; return was.apply(this, a); }; });
+const says = (p, words) => p.waitForFunction(([s, w]) => document.querySelector(s).textContent.includes(w), [$('note'), words], { timeout: 20000 });
+
+test('an AI voice is made first, then heard in Play and put in the video', async () => {
+  const p = await openToRecord();
+  await pretendVoice(p);
+  await listen(p);
+  assert.equal(await p.isVisible($('voice-make')), false);
+  await p.selectOption($('voice'), 'bf_emma');
+  assert.equal(await p.isDisabled($('record')), true, 'not before the voice is made');
+  assert.match(await p.textContent($('voice-tip')), /Your words stay on this computer/);
+  await p.click($('voice-make'));
+  await says(p, 'The voice is ready');
+  assert.equal(await p.isVisible($('voice-make')), false);
+  await p.click($('play'));
+  await p.waitForFunction(() => window.started === 1);
+  await p.waitForFunction((s) => document.querySelector(s).textContent.includes('▶'), $('play'), { timeout: 30000 });
+  await p.click($('record'));
+  await p.waitForSelector($('download'), { timeout: 30000 });
+  assert.equal(await p.evaluate(() => window.started), 2);
+  // a changed caption is the only thing to make again
+  await write(p, 'Video: Tick it off\n\nSay: Tick Dates.\n- Tick "Dates" in DoneTicks');
+  assert.equal(await p.isVisible($('voice-make')), true);
+  await p.selectOption($('voice'), '');
+  assert.equal(await p.isDisabled($('record')), false);
+  assert.deepEqual(p.errors, []);
+});
+
+test('making the voice can be stopped, and a blocked download says what to do', async () => {
+  const p = await openToRecord();
+  await pretendVoice(p, { slow: 5000 });
+  await p.selectOption($('voice'), 'bm_george');
+  await p.click($('voice-make'));
+  await says(p, 'line 1 of 1');
+  await p.click($('voice-make'));
+  await says(p, 'Stopped');
+  assert.match(await p.textContent($('voice-make')), /Make the voice/);
+  const q = await openToRecord();
+  await pretendVoice(q, { blocked: true });
+  await q.selectOption($('voice'), 'bm_george');
+  await q.click($('voice-make'));
+  await says(q, 'school networks block');
+  await q.selectOption($('voice'), 'mic');
+  assert.equal(await q.isDisabled($('record')), false);
+});

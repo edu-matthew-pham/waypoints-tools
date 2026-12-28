@@ -964,6 +964,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.55.0 (29 Dec 2026):** **How-to**, step 3: an **AI voice** (Kokoro, seven voices). **Make the voice** makes every line first, with a count, then Play and Record a video use it. It runs in the browser, after one download of about 115 MB.
+
 **2.54.1 (29 Dec 2026):** apps made from text are more reliable. Five small business apps were made from plain requests with only the copied prompt; these are what went wrong. (1) A Dropdown with no starting choice, or on one that isn't offered any more, showed its first choice while events got "Option 1" or the old one, in apps made in Design too. Events now get what it shows (`dropdownChoice`, components.js), and one set to `""` shows “Choose one”. (2) A card's words can have quotes and `{ }` inside `{ }`, as an event's can, and the check before Make the app finds a formula people would see as it's written (`asWritten`, look-over.js). (3) A dialog's name or a list of tables without quotes, and `F(x = 1)` inside a formula, now say what to write. (4) The AI instructions show those quotes, and warn that a screen starts again when it's opened, that two rows can share a name, that data stays on one device, and that a PIN made with events keeps nobody out. (5) Edit this app in the AI window gave an error and left the extension ticks as they were. Tests: `text-to-app` (unit and browser).
 
 **2.54.0 (29 Dec 2026):** controls for reading aloud. `Say "…": controls = true` shows Pause, Carry on and Stop while it reads, and `Pause speech` and `Resume speech` join `Stop speech` for the maker's own buttons. Carrying on starts from the beginning of the sentence it was in, since many phones throw away what a paused voice had left. Starting to listen stops the reading. Fieldwork Log uses the controls.
@@ -1291,9 +1293,10 @@ and at least one fails on its starter. Guide me stops when the tests pass.
 - **Play** runs it in a fresh copy of the app, with a pointer, a ring and captions, so nothing the app remembers changes.
 - **Use the app once** writes the steps from what you do. **Ask an AI chat** copies a prompt; **Paste the reply** tries the answer.
 - **Written steps** are the same how-to in words, to copy.
-- **Record a video** (2.52.0) plays it on a layer of its own and records just the app and its caption: an MP4 where the browser can make one, else WebM. The browser asks to share the tab first. **Record my voice** adds the microphone. The video isn't kept in the app. Chrome and Edge on a computer only, as no other browser can crop a tab; elsewhere it says so.
+- **Record a video** (2.52.0) plays it on a layer of its own and records just the app and its caption: an MP4 where the browser can make one, else WebM. The browser asks to share the tab first. **Voice → My own voice** adds the microphone. The video isn't kept in the app. Chrome and Edge on a computer only, as no other browser can crop a tab; elsewhere it says so.
+- **An AI voice** (2.55.0) is Kokoro, run in a worker in this browser, as in Waypoints Audio. **Make the voice** makes every line before anything plays; each caption then waits for its line. Lines already made are kept until the page closes, so only a changed line is made again. The library comes from cdn.jsdelivr.net and the voice from huggingface.co, only when asked for. If a network blocks them, it says so.
 - Not written down by Use the app once: clicks on a grid, sliders, drawing and photos. Renaming an object doesn't change the script (nor the tests); the check then names the line.
-- Code: `src/edu/howto.js` (read, check, words, prompt), `src/ui/howto-player.js`, `src/ui/howto-record.js`, `src/views/howto.js`. Tests: `tests/howto.test.js`, `tests/browser/howto.test.mjs`.
+- Code: `src/edu/howto.js` (read, check, words, prompt), `src/ui/howto-player.js`, `src/ui/howto-record.js`, `src/ui/howto-voice.js`, `src/views/howto.js`. Tests: `tests/howto.test.js`, `tests/browser/howto.test.mjs`.
 
 ## Recent apps and Undo after New (26 Nov 2026)
 
