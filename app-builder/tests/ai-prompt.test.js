@@ -1,7 +1,8 @@
 // Unit tests for src/core/ai-prompt.js (ROADMAP §17)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSyntaxReference, buildCreatePrompt, extractEmbedBlocks, formatErrorsForAi, attachEmbedPages } from '../src/core/ai-prompt.js';
+import { buildSyntaxReference, buildCreatePrompt, extractEmbedBlocks, formatErrorsForAi, attachEmbedPages, hasNoApp } from '../src/core/ai-prompt.js';
+import { IDEA_QUESTIONS } from '../src/core/idea-check.js';
 import { readEventText } from '../src/core/event-text-read.js';
 
 test('buildSyntaxReference includes Container/Tabs layout syntax, Event Text prop names, and respects extensions + allowEmbed', () => {
@@ -146,4 +147,20 @@ test('agent testing instructions are opt-in and cover browser, checker, and chat
   assert.match(on, /complete paste-ready Event Text/);
   const currentProject = readEventText('# App My App\n# Screen Home').project;
   assert.match(buildCreatePrompt({ currentProject, agentTesting: true }), /AppBuilder\.agent\.getProject\(\)/);
+});
+
+test('the answers about the idea go into a new app’s prompt, and never into an edit', () => {
+  for (const q of IDEA_QUESTIONS) for (const a of q.answers) {
+    const prompt = buildCreatePrompt({ goal: 'Track jobs', answers: { [q.id]: a.id } });
+    assert.ok(prompt.includes(`## How it will be used\n- ${a.forAi}\n`), `${q.id}: ${a.id}`);
+  }
+  const none = buildCreatePrompt({ goal: 'Track jobs' });
+  assert.doesNotMatch(none, /How it will be used/); assert.match(none, /## If part of the idea won't work/); assert.match(none, /Don't ask questions first/);
+  const { project } = readEventText('# App Counter\n\n- variable n = 0\n\n# Screen Home\n\n- GoBtn: button "Go"\n\n## GoBtn clicked\n- n += 1\n');
+  assert.doesNotMatch(buildCreatePrompt({ goal: 'x', currentProject: project, answers: { who: 'people' } }), /How it will be used|If part of the idea/);
+});
+
+test('a reply that is only questions has no app in it', () => {
+  for (const t of ['Before I build it:\n\n1. Who will use it?\n2. Phone or computer?', '## A few questions\n- Does your app need sharing?']) assert.ok(hasNoApp(t), t);
+  for (const t of ['# App Jobs', 'Here it is\n\n#App Jobs', '# Screen Home\n- A: button', '# All screens\n', '# Function Go()']) assert.ok(!hasNoApp(t), t);
 });

@@ -7,7 +7,7 @@
 import { h } from './dom.js';
 import { modal } from './sheet-dialogs.js';
 import { readEventText, applyFixes } from '../core/event-text-read.js';
-import { extractEmbedBlocks, formatErrorsForAi, formatProblemsForAi, attachEmbedPages } from '../core/ai-prompt.js';
+import { extractEmbedBlocks, hasNoApp, formatErrorsForAi, formatProblemsForAi, attachEmbedPages } from '../core/ai-prompt.js';
 import { problemsIn, saysTried, tryApp } from '../core/try-app.js';
 import { keepReadyMade } from '../core/ready-made.js';
 import { useExtensions } from '../core/extensions.js';
@@ -62,7 +62,10 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
     read = readEventText(text); problems = [];
     const { project, errors, notes, uploads } = read;
     const parts = [];
-    if (errors.length) {
+    const noApp = errors.length > 0 && hasNoApp(text);
+    if (noApp) {
+      parts.push(h('p', { class: 'paste-bad', 'data-ab': 'paste-no-app' }, 'There’s no app in this yet. If your AI is asking you something, answer it in the AI chat, then paste the reply that has the app. An app starts with a line like ', h('code', {}, '# App My app'), '.'));
+    } else if (errors.length) {
       parts.push(h('p', { class: 'paste-bad' }, `${count(errors.length, 'line')} can’t be read yet. Fix ${errors.length === 1 ? 'it' : 'them'} in the box (or copy the errors back to your AI chat) and press Read it again.`),
         errors.some((e) => /^There's no (function|screen) called/.test(e.message)) ? h('p', { 'data-ab': 'paste-cut' }, 'Part of the app is missing. If the reply stopped early, or was copied before it finished, copy it again first.') : '',
         h('ul', { class: 'paste-list' }, ...errors.map((e) => line('bad', e))));
@@ -90,7 +93,7 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
         h('span', {}, `Keep the records you’ve added to “${current.name}” (${listed(kept)}). Untick this if it’s a different app.`)));
       if (uses.length) parts.push(h('p', { class: 'muted', 'data-ab': 'paste-extensions' }, `It uses ${listed(uses)}, so ${uses.length === 1 ? 'that extension is' : 'those extensions are'} turned on.`));
     }
-    if (notes.length) {
+    if (notes.length && !noApp) {
       parts.push(h('p', { class: 'muted' }, `${count(notes.length, 'line')} ${notes.length === 1 ? 'is' : 'are'} written an older way. ${notes.length === 1 ? 'It still works' : 'They still work'}; Fix these writes ${notes.length === 1 ? 'it' : 'them'} the new way.`),
         h('ul', { class: 'paste-list' }, ...notes.map((n) => line('note', n, n.fix != null ? h('span', { class: 'paste-fix' }, h('br'), '→ ', h('code', {}, n.fix.trim())) : ''))));
     }
@@ -100,8 +103,8 @@ export function buildPastePanel({ onMake, onDone, keepExtensions = null, open = 
       parts.push(h('p', { class: 'muted' }, `The text names uploads, but their files aren’t in it: ${missingUploads.map((u) => `${u.kind} ${u.name}`).join(', ')}. Upload them again with the same names after the app is made.`));
     }
     out.replaceChildren(...parts);
-    fixBtn.hidden = !raw.includes(parsedText) || !notes.some((n) => n.fix != null);
-    copyErrBtn.hidden = !errors.length && !problems.length;
+    fixBtn.hidden = noApp || !raw.includes(parsedText) || !notes.some((n) => n.fix != null);
+    copyErrBtn.hidden = noApp || (!errors.length && !problems.length);
     offer();
     copyErrBtn.textContent = 'Copy errors for AI';
     makeBtn.disabled = errors.length > 0;

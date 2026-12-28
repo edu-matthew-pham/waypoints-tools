@@ -33,7 +33,9 @@ reasons: ROADMAP § 17.
    size and theme, and tick any **extensions** it should use. Leave **Allow custom HTML Embed** off unless the app needs a
    widget the blocks can't make: Core blocks come first, then extensions, then Embed, and an app with an Embed can't be
    shared as a link.
-2. **Copy prompt**, paste it into your AI chat. The prompt lists exactly the blocks, objects and layout (Container, Tabs)
+2. **Answer the short questions** under the description, if you like (a new app only): who will use it, on what, whether it holds
+   anything private, and whether it should do anything while closed. Where App Builder can't, it says so there and says what
+   happens instead. The answers go into the prompt. Then **Copy prompt**, paste it into your AI chat. The prompt lists exactly the blocks, objects and layout (Container, Tabs)
    this version of App Builder has, with a worked example.
 3. **Paste the reply** into tab 2, **Paste & build**, and press **Read it**. Every line is checked. A line it can't read
    is listed with its number and a hint ("did you mean…?"). **Copy errors for AI** puts that list on the clipboard to paste
@@ -965,6 +967,10 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
 **2.61.0 (29 Dec 2026):** **My apps** (`my-apps.html`), a private home for someone's own apps. They sign in with Google or Microsoft, see the apps saved in their drive, and use one on any device. See My apps, under Your drive.
+
+**2.60.1 (29 Dec 2026):** **Make an app with AI** (`make-with-ai.html`), a guide for adults and small businesses, linked from Create with text / AI. Matthew read the draft and chose to put it live. Written by hand, so change it when that window changes. Its picture is `guide/ai-questions.png`.
+
+**2.60.0 (29 Dec 2026):** Create with text / AI has four optional questions under **What should the app do?**, called **A few quick questions**. Matthew asked how people would know whether an idea suits App Builder. An answer App Builder can't meet says at once what happens instead, and the answers go into the prompt. A first version had the AI ask the questions; Matthew suggested a form, which gives the answer before anything is copied and keeps questions out of replies meant for pasting. The prompt for a new app also has the AI say first which part of an idea won't work, and build the closest version that does. Pasting a reply with no app in it says so, instead of listing every line as an error. Questions, notes and limits: `src/core/idea-check.js`; update them when App Builder can do more. Not tried with an outside AI chat.
 
 **2.59.1 (29 Dec 2026):** fixed: words on a card that used a function with a variable of its own, such as `{PlacesLeft(row.id)}` adding up in `booked`, could freeze App Builder or the app. Each change to the variable started the cards again, from inside the function. Now the cards are worked out once for each change to the app (`#dealCards` in `src/core/runtime.js`).
 
