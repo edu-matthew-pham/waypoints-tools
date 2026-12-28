@@ -983,14 +983,24 @@ export const ACTIONS = {
   },
   sayAloud: {
     category: 'System', label: 'Say {words} {options}', text: 'Say {words}: {options}',
-    params: [expr('words', '"Hello!"'), options({ language: 'A language code, like "fr" or "en-AU". Empty: the device\u2019s own.', speed: 'From 0.5 (slow) to 2 (fast). Empty: 1.' })],
+    params: [expr('words', '"Hello!"'), options({ language: 'A language code, like "fr" or "en-AU". Empty: the device\u2019s own.', speed: 'From 0.5 (slow) to 2 (fast). Empty: 1.', controls: 'true shows Pause and Stop while it reads.' })],
     help: 'Reads the words aloud with one of the device\u2019s own voices. Two in a row are read one after the other.',
-    run: (rt, ctx, p) => { const of = (n) => (given(p.options?.[n]) ? rt.evalExpr(p.options[n], ctx) : null); rt.sayAloud(fmt(rt.evalExpr(p.words, ctx)), { language: of('language') == null ? '' : fmt(of('language')), speed: of('speed') == null ? 1 : num(of('speed')) }); },
+    run: (rt, ctx, p) => { const of = (n) => (given(p.options?.[n]) ? rt.evalExpr(p.options[n], ctx) : null); rt.sayAloud(fmt(rt.evalExpr(p.words, ctx)), { language: of('language') == null ? '' : fmt(of('language')), speed: of('speed') == null ? 1 : num(of('speed')), controls: of('controls') === true }); },
   },
   stopSpeech: {
     category: 'System', label: 'Stop reading aloud', text: 'Stop speech', params: [],
     help: 'Stops what Say is reading, and anything waiting after it.',
     run: (rt) => rt.stopSpeech(),
+  },
+  pauseSpeech: {
+    category: 'System', label: 'Pause reading aloud', text: 'Pause speech', params: [],
+    help: 'Pauses what Say is reading. Resume speech carries on. For buttons that do this by themselves, give Say controls = true.',
+    run: (rt) => rt.pauseSpeech(),
+  },
+  resumeSpeech: {
+    category: 'System', label: 'Carry on reading aloud', text: 'Resume speech', params: [],
+    help: 'Carries on after Pause speech, from the start of the sentence it was in.',
+    run: (rt) => rt.resumeSpeech(),
   },
   listenFor: {
     category: 'Object', label: 'Type what\u2019s said into {target} {options}', text: 'Listen for {target}: {options}',

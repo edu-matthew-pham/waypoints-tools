@@ -71,7 +71,7 @@ export const EXTENSIONS = {
     summary: 'Read words aloud, and type what someone says into a box.',
     kinds: [],
     cond: ['onSpeechFinished'],
-    act: ['sayAloud', 'stopSpeech', 'listenFor'],
+    act: ['sayAloud', 'stopSpeech', 'pauseSpeech', 'resumeSpeech', 'listenFor'],
     globals: [],
   },
   webdata: {

@@ -151,7 +151,7 @@ test('the events ask, and hear back', () => {
   assert.equal(rt.location.lat, null);
   tap('A');
   assert.deepEqual(calls.map((c) => c[0]), ['webData', 'locate', 'say']);
-  assert.deepEqual(calls[2][1], { words: 'Hi 1', language: 'fr', speed: 2 });
+  assert.deepEqual(calls[2][1], { words: 'Hi 1', language: 'fr', speed: 2, controls: false });
   rt.putRows('forecast', [{ date: '2027-03-02', high: 24.5, low: 3 }]);
   assert.equal(said(), 'forecast 24.5'); assert.deepEqual(rt.tableOf('forecast'), [{ date: '2027-03-02', high: 24.5, mine: '' }]);
   rt.located({ lat: -37.8000001, lon: 144.9, accuracy: 12.4 }); assert.equal(said(), '-37.8 102 km'); assert.equal(rt.location.accuracy, 12);

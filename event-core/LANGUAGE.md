@@ -125,7 +125,7 @@ Commands are the loosest shape, so they're the likeliest to drift. **Every comma
 
 - **One joining word and one setting at most.** Anything more goes after a colon, as named pairs: `- Play drum 36: kit = "Acoustic", velocity = 100`. The names say what each number is, a setting with a usual value can be left out, and a new setting can be added later without a new sentence. A place, `at 10, 20`, counts as one setting.
 - **The dictionary holds the full list of commands,** and each has one form: its verb, its noun if it has one, its joining word, and its settings with their types.
-- **The verbs are a closed list of 37:** Add, Centre, Classify, Clear, Confirm, Copy, Create, Destroy, Export, Filter, Find, Go, Hide, Highlight, Import, Listen, Match, Open, Paste, Play, Print, Prompt, Refresh, Remove, Reset, Return, Run, Say, Send, Show, Shuffle, Sort, Stop, Take, Toast, Toggle, Undo.
+- **The verbs are a closed list of 39:** Add, Centre, Classify, Clear, Confirm, Copy, Create, Destroy, Export, Filter, Find, Go, Hide, Highlight, Import, Listen, Match, Open, Paste, Pause, Play, Print, Prompt, Refresh, Remove, Reset, Resume, Return, Run, Say, Send, Show, Shuffle, Sort, Stop, Take, Toast, Toggle, Undo.
 - **The nouns are a closed list too:** note, drum, photo, form, CSV, Excel, backup, variables, prompt, answer, pictures, data, text, speech, location.
 - **A verb can have more than one command** only if the piece after it tells them apart: `Toggle menu` and `Toggle class big on tip`, or `Open form for songs` and `Open "https://…"`.
 - **The test refuses** a verb, noun, joining word or type that isn't in the dictionary.
@@ -400,6 +400,9 @@ The code can also be `~~~javascript`, or `~~~html` for a whole web page.
 
 ## ReadButton clicked
 - Say "Bonjour {Name.text}": language = "fr", speed = 0.8
+- Say StoryText.text: controls = true
+- Pause speech
+- Resume speech
 
 ## SpeakButton clicked
 - Listen for NotesInput

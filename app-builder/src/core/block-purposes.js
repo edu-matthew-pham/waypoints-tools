@@ -191,6 +191,8 @@ export const BLOCK_PURPOSE = {
   "onMidiCC": "media",
   "sayAloud": "media",
   "stopSpeech": "media",
+  "pauseSpeech": "media",
+  "resumeSpeech": "media",
   "onSpeechFinished": "media",
   "listenFor": "media",
   "classifyPicture": "media",

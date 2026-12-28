@@ -60,7 +60,7 @@ export default {
 
 ## ReadButton clicked
 - Stop speech
-- Say "{FindTitle.text}. {FindText.text}"
+- Say "{FindTitle.text}. {FindText.text}": controls = true
 
 ## WhereButton clicked
 - Find location

@@ -435,6 +435,10 @@ sections:
         watch: Browsers stay silent until someone taps something, so don't rely on it when a screen starts.
       - type: stopSpeech
         what: Stops reading aloud.
+      - type: pauseSpeech
+        what: Pauses reading aloud. Say with controls = true shows Pause and Stop by itself.
+      - type: resumeSpeech
+        what: Carries on reading aloud, from the start of the sentence it was in.
       - type: onSpeechFinished
         what: Runs when everything has been read.
       - type: listenFor
