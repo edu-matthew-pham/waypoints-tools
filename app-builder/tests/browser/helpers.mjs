@@ -51,7 +51,8 @@ export async function page({ view = [1300, 860], lessons = {}, list = null, noSa
   });
   const p = await ctx.newPage();
   p.errors = [];
-  p.on('pageerror', (e) => p.errors.push(e.message));
+  // Safari's engine says this whenever a size settles a frame late; nothing has gone wrong
+  p.on('pageerror', (e) => { if (!(process.env.BROWSER && /^ResizeObserver loop/.test(e.message))) p.errors.push(e.message); });
   if (noSavePicker) await p.addInitScript(() => { delete window.showSaveFilePicker; }); // like Firefox and Safari
   return p;
 }

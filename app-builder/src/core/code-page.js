@@ -23,7 +23,7 @@ export function checkedPage({ id, code, checks, same, most }) {
 const show=(v)=>{if(typeof v==="string")return v;try{return J(v)??String(v)}catch{return String(v)}};
 for(const k of ["log","info","warn","error","debug"])console[k]=(...a)=>{if(quiet||left<=0)return;const t=(a.map(show).join(" ")+"\\n").slice(0,left);left-=t.length;all+=t;say({out:t},"*")};
 let top=0;const list=[];
-addEventListener("error",(e)=>{if(e.target!==window)return;if(!top){bad??=e.message;return}const line=[e.lineno,...[...String(e.error&&e.error.stack).matchAll(/:(\\d+):\\d+/g)].map((m)=>+m[1])].find((n)=>n>top);slip??={problem:String(e.message).replace(/^Uncaught (Error: )?/,""),line:line?line-top:null}});
+addEventListener("error",(e)=>{if(e.target!==window)return;if(!top){bad??=e.message;return}const line=[e.lineno,...[...String(e.error&&e.error.stack).matchAll(/:(\\d+):\\d+/g)].map((m)=>+m[1])].find((n)=>n>top);slip??={problem:String(e.message).replace(/^(Uncaught )?(Error: )?/,""),line:line?line-top:null}});
 ${TOOLS}
 const own={say:(o)=>say(o,"*"),${same.replace('check(list){', 'check(list){const say=own.say;')}};
 Object.defineProperty(window,"__wp",{configurable:true,value:{c:(a,b,t)=>list.push([(p)=>a(...tools,p),()=>b(...tools),t]),go:(n)=>{delete window.__wp;top=n}}});

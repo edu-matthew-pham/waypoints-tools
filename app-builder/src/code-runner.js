@@ -76,7 +76,7 @@ def _wp_check(code, checks):
 (_wp_run, _wp_check)
 `;
 // say() is taken before any of the app's code runs, and the usual ways to it are closed, so a run's only messages are ours
-const SAY = 'const say=self.postMessage.bind(self);let left=' + MOST + ';const print=(t)=>{if(left>0){t=String(t).slice(0,left);left-=t.length;say({out:t})}};delete self.postMessage;delete DedicatedWorkerGlobalScope.prototype.postMessage;';
+const SAY = 'const say=self.postMessage.bind(self);let left=' + MOST + ';const print=(t)=>{if(left>0){t=String(t).slice(0,left);left-=t.length;say({out:t})}};delete self.postMessage;delete DedicatedWorkerGlobalScope.prototype.postMessage;for(let o=self;o;o=Object.getPrototypeOf(o))delete o.caches;';
 const pythonWorker = (from) => `(async()=>{${SAY}
 try{const {loadPyodide}=await import(${JSON.stringify(from + 'pyodide.mjs')});
 const py=await loadPyodide({indexURL:${JSON.stringify(from)},jsglobals:Object.create(null)});
@@ -96,8 +96,10 @@ ${checks ? `;__wp.check([${checks.map((c) => `[(printed)=>(${c.try}\n),(printed)
 
 const inScript = (text) => JSON.stringify(text).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
 const frameHtml = (worker, from) => `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:${from ? ` 'wasm-unsafe-eval' ${from}` : ''}; worker-src blob:; connect-src ${from || "'none'"}"><script>
-const w=new Worker(URL.createObjectURL(new Blob([${inScript(worker)}],{type:"text/javascript"})));let n=0;
-w.onmessage=(e)=>{if(n++<50000)parent.postMessage(e.data,"*")};w.onerror=(e)=>{e.preventDefault();parent.postMessage({crashed:e.message||"The code could not start",line:e.lineno||null},"*")};
+const code=${inScript(worker)},w=new Worker(URL.createObjectURL(new Blob([code],{type:"text/javascript"})));let n=0;
+// Firefox doesn't say what's wrong with code it can't read, so it's read again here, inside a function that never runs
+const why=()=>{let found=null;const hear=(e)=>{e.preventDefault();found={crashed:e.message,line:e.lineno||null}};addEventListener("error",hear);const s=document.createElement("script");s.textContent="(()=>{"+code+"\\n})";document.head.append(s);removeEventListener("error",hear);return found};
+w.onmessage=(e)=>{if(n++<50000)parent.postMessage(e.data,"*")};w.onerror=(e)=>{e.preventDefault();parent.postMessage(e.message?{crashed:e.message,line:e.lineno||null}:why()||{crashed:"The code could not start",line:null},"*")};
 addEventListener("message",(e)=>{if(e.source===parent)w.postMessage(e.data)});
 </script>`;
 
