@@ -18,8 +18,8 @@ test('a dropdown shows the choice its events get, and “Choose one” when that
   assert.deepEqual([await shown('A'), await shown('B'), await shown('C')], ['Red', 'Choose one', 'Zed']);
   await go('Red,,Zed');
   await at('Set').click();
-  assert.deepEqual([await shown('A'), await shown('B')], ['Blue', 'Red']);
   await go('Blue,Red,Zed');
+  assert.deepEqual([await shown('A'), await shown('B')], ['Blue', 'Red']);
   await at('A').locator('select').selectOption('Red');
   await go('Red,Red,Zed');
   assert.deepEqual(p.errors, []);
