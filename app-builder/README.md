@@ -964,6 +964,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.52.0 (29 Dec 2026):** **How-to**, step 2: **Record a video** saves the how-to as a video, with its captions, and your own voice if you tick **Record my voice**. Chrome and Edge on a computer. Made in the browser and sent nowhere.
+
 **2.49.0 (29 Dec 2026):** **How-to**, step 1: show people how to use your app, from a script in plain text. See *How-to: show people how to use an app* below, and `plans/how-to-videos.md`. Recording it as a video, and an AI voice, come next.
 
 **2.48.0 (29 Dec 2026):** the outside world. Three extensions, and two actions in Export. **Maps**: a Map object with a pin for each row (its own small OpenStreetMap drawing, credit always shown; pictures need a web address, so an app opened as a file shows pins on a plain ground), `Find location` with `## Location found` and `Location.lat`, `Centre FindsMap: lat = …, lon = …, zoom = …`, `FindsMap.clickedLat`, and the function `distance(lat1, lon1, lat2, lon2)` in km. **Speech**: `Say "…": language = "fr", speed = 0.8`, `Stop speech`, `## Speech finished`, and `Listen for NotesInput`, which first says that many browsers send the sound to their maker. **Data from websites**: `Import data to forecast: from = "weather", place = "Ballarat"`, with a fixed list of services that need no key (weather, places, earthquakes, holidays, money, wildlife); credit shown; if one can't be reached, the old rows stay. **Export** gains `Import CSV to finds: match = "code"`, checked and shown before any row goes in, and `Import text to NotesInput`; `## forecast imported` runs after either. Template: Fieldwork Log. Open-Meteo's free service is for non-commercial use, and OpenStreetMap may limit heavy business use.
@@ -1279,8 +1281,9 @@ and at least one fails on its starter. Guide me stops when the tests pass.
 - **Play** runs it in a fresh copy of the app, with a pointer, a ring and captions, so nothing the app remembers changes.
 - **Use the app once** writes the steps from what you do. **Ask an AI chat** copies a prompt; **Paste the reply** tries the answer.
 - **Written steps** are the same how-to in words, to copy.
+- **Record a video** (2.52.0) plays it on a layer of its own and records just the app and its caption: an MP4 where the browser can make one, else WebM. The browser asks to share the tab first. **Record my voice** adds the microphone. The video isn't kept in the app. Chrome and Edge on a computer only, as no other browser can crop a tab; elsewhere it says so.
 - Not written down by Use the app once: clicks on a grid, sliders, drawing and photos. Renaming an object doesn't change the script (nor the tests); the check then names the line.
-- Code: `src/edu/howto.js` (read, check, words, prompt), `src/ui/howto-player.js`, `src/views/howto.js`. Tests: `tests/howto.test.js`, `tests/browser/howto.test.mjs`.
+- Code: `src/edu/howto.js` (read, check, words, prompt), `src/ui/howto-player.js`, `src/ui/howto-record.js`, `src/views/howto.js`. Tests: `tests/howto.test.js`, `tests/browser/howto.test.mjs`.
 
 ## Recent apps and Undo after New (26 Nov 2026)
 
