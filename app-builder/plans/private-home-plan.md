@@ -1,14 +1,14 @@
 # A private home for an owner's app: plan
 
 ## Where it's up to
-**Waiting for Matthew (29 Dec 2026): is the owner's own drive the right home?** Matthew said yes to the idea of a private place, not to a design.
-Nothing in App Builder has changed. `experiments/my-apps/` is a mock-up: a pretend sign-in and drive, with the real pottery app saving and moving its records.
+**Matthew chose the owner's own drive on 29 Dec 2026. Step 1 is built (App Builder 2.61.0, PR 85): `my-apps.html`.** Tested with pretend drives only.
+**Next:** Matthew tries it with a real account on two devices. How it works: README › My apps. The first mock-up is only in this branch's history.
 
 ## The gap
 Found with the made-up pottery business (`../../site-builder/plans/website-to-app/README.md`, gap 5). The website has a home. The owner's app has only a link,
 its records stay in one browser, and a PIN in an app protects nothing.
 
-## Suggested: My apps
+## The design: My apps
 A page beside App Builder. The owner signs in with Google or Microsoft, sees their apps, and opens one to use it, not to edit it.
 - **The app and its records are files in the owner's own drive,** in the App Builder folder that Save already uses. The permissions are the ones it asks for now.
 - **Records are a file of their own.** Today a drive save holds the app and its rows together, so saving a new version from the editor would put the editor's rows over the owner's.
@@ -18,12 +18,12 @@ A page beside App Builder. The owner signs in with Google or Microsoft, sees the
 ## Ways compared
 | Way | Private | On every device | Who looks after it | Suits |
 |---|---|---|---|---|
-| **The owner's own drive** (suggested) | Yes, by their own account | Yes | Nobody new | One owner |
+| **The owner's own drive** (chosen) | Yes, by their own account | Yes | Nobody new | One owner |
 | Supabase (built, off by default) | Yes, each person signs in | Yes | The maker, who becomes responsible for other people's details | Staff |
 | A lock in front of the web page, by the web host | The page, yes | No, records stay in each browser | Whoever runs the site | Hiding a page |
 | A password that scrambles the records in this browser | On that computer | No | Nobody, and a forgotten password loses everything | Not enough by itself |
 
-## How records are saved (`experiments/my-apps/home.js`, tested against a pretend drive)
+## How records are saved (`src/drive/home-records.js`)
 - Each change goes a moment later. Before writing, it asks whether the file has changed since.
 - Different lists changed on two devices: both are kept. The same list: the owner chooses, and the other one goes in a copy.
 - Coming back to a device brings in what was saved elsewhere, and starts the app again to show it.
@@ -42,8 +42,8 @@ A page beside App Builder. The owner signs in with Google or Microsoft, sees the
 - One person. Staff with their own sign-ins is where Supabase or a developer takes over.
 - An app has one size, so a laptop app is tiny on a phone. The mock-up's phone layout was arranged by hand. That's a separate piece of work, and matters here.
 
-## Steps, if Matthew says yes
-1. **My apps** with real drives: list, open, save, clash, sign in again. Tried by Matthew before it's linked from anywhere.
-2. **Put it in My apps** in App Builder, and new versions that keep the owner's records.
+## Steps
+1. **My apps:** list, open, save, clash, sign in again. Built, with a link in App Builder's drive box. Any app saved to a drive is in it, and a new version keeps the records.
+2. What trying it with real drives shows.
 3. A dated copy each day, and **Go back to an earlier day**.
 4. Then, if wanted: **Get new messages** from the website's form (`experiments/form-messages/`), which uses the same Google sign-in.

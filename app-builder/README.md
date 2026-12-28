@@ -964,6 +964,8 @@ report and guided tutorials) is the sheet text plus one line per test from the T
 (passes)`, `(fails)`, or `(planned)` for a sketch (`checkText` in `src/edu/behaviour-tests.js`). An app with no tests
 reads exactly as before, so no existing check changes. For the "Test your water tracker" lesson.
 
+**2.61.0 (29 Dec 2026):** **My apps** (`my-apps.html`), a private home for someone's own apps. They sign in with Google or Microsoft, see the apps saved in their drive, and use one on any device. See My apps, under Your drive.
+
 **2.59.1 (29 Dec 2026):** fixed: words on a card that used a function with a variable of its own, such as `{PlacesLeft(row.id)}` adding up in `booked`, could freeze App Builder or the app. Each change to the variable started the cards again, from inside the function. Now the cards are worked out once for each change to the app (`#dealCards` in `src/core/runtime.js`).
 
 **2.59.0 (29 Dec 2026):** sensors (the new Sensors & micro:bit extension). A **micro:bit** object gives an app the temperature, light, sound, tilt, buttons and shaking of a micro:bit V2 on a USB cable, and can show words or an icon on its lights. **Phone sensors** gives the tilt, compass, shaking and sound of the phone the app is on, with the same names. Each has a pretend one for trying an app. App Builder has the micro:bit's program ready to drag on (`microbit/1/`, made from `src/microbit-program.py` by `tools/microbit-program.mjs`). Example: the **Cool Room Log** template.
@@ -1402,6 +1404,18 @@ No App Builder accounts, no server, nothing kept by App Builder (`privacy.html`)
 - **Schools:** an admin may have to allow App Builder first. The dialog says so when a sign-in is refused for that
   reason, and Save to a file still works.
 - Tests: `tests/drive.test.js` (against a pretend network). Signing in itself needs real registrations.
+
+### My apps (29 Dec 2026)
+
+`my-apps.html` (`src/my-apps.js`, built by `npm run build`) is for using a saved app, not editing it. It lists what's in the App Builder folder, with the same sign-in and permissions.
+- **Records are a file of their own** (`src/drive/home-records.js`): `<app>.<end of the app file's id>.records.json`, beside the app. So saving a new version from App Builder never touches
+  them. The first time, if the app was saved with rows in it, it asks whether to start with those.
+- **Before each save it asks the drive whether the file has changed.** Things changed on only one device all come together. The same thing changed on two: the owner chooses, and the other goes in
+  a `records copy` file. Google has no sure way to join the check and the save, so two devices saving within the same second could still lose one.
+- **Nothing is lost quietly.** With no internet, or a sign-in that ran out, the change stays on the page, it says so, and closing the page asks first.
+- One person. Several people with their own sign-ins is what the Supabase extension is for.
+- Recordings made in an app stay on the device. A table that reads a Google Sheet or Supabase works as it does elsewhere.
+- Tests: `tests/home-records.test.js`, `tests/browser/my-apps.test.mjs` (a pretend drive).
 
 ### Getting the client IDs
 

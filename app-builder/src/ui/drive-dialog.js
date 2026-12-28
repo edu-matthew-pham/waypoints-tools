@@ -56,6 +56,9 @@ export function driveDialog(opts) {
   body.append(h('p', { class: 'drive-who muted small' }, `Signed in${who?.name || who?.email ? ' as ' + (who.name || who.email) : ''}. `,
     h('button', { class: 'linkish', type: 'button', 'data-ab': 'drive-signout', onclick: () => { d.signOut(); close(); notify?.(`Signed out of ${d.name}.`); } }, 'Sign out')));
 
+  body.append(h('p', { class: 'muted small' }, 'To use a saved app on any device, with your records kept in your own drive, open ',
+    h('a', { href: 'my-apps.html', target: '_blank', rel: 'noopener', 'data-ab': 'drive-my-apps' }, 'My apps'), '.'));
+
   if (mode === 'save') {
     if (here) body.append(h('button', { class: 'btn primary drive-same', type: 'button', 'data-ab': 'drive-save-same',
       onclick: (ev) => busy(ev.currentTarget, async () => { await save(d, { id: here.id }); close(); }) }, `Save to “${shown(here.name)}”`));

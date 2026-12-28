@@ -1,5 +1,5 @@
-// Keeping one app's records in its owner's own drive, so they follow the owner to any device. A trial for
-// plans/private-home-plan.md: nothing in App Builder uses it yet. No DOM, and no sign-in: `file` does the talking.
+// Keeping one app's records in its owner's own drive, so they follow the owner to any device (My apps, my-apps.js;
+// plans/private-home-plan.md). No DOM, and no sign-in: `file` does the talking (driveFile, below).
 //
 // The records are a file of their own, beside the app's file, so changing the app never touches them.
 //   { records: 1, app, by, at, values: { <name>: <value> } }     what "Remember between visits" keeps, by name
@@ -22,9 +22,12 @@ export class HomeRecords {
   }
   get unsaved() { return this.changed.size > 0 || !!this.saving; }
 
-  async open() {
+  // start(): what to begin with ({ name: value }) when there's no records file yet
+  async open(start) {
     this.say({ phase: 'opening' });
-    this.#take(await this.#read());
+    const got = await this.#read();
+    this.#take(got);
+    if (got.isNew && start) { this.values = structuredClone(await start()) || {}; await this.#write(structuredClone(this.values)); this.lastBy = this.by; }
     this.say({ phase: 'saved', at: this.at, by: this.lastBy });
   }
 
@@ -78,7 +81,7 @@ export class HomeRecords {
     if (this.clash || this.saving) return;
     if (this.changed.size) { await this.save(); return; }
     try {
-      if ((await this.file.version()) === this.version) return;
+      if ((await this.file.version()) === this.version) { if (!this.changed.size) this.say({ phase: 'saved', at: this.at, by: this.lastBy }); return; }
       const theirs = await this.#read();
       if (this.changed.size) { await this.save(); return; } // changed while it was asking
       this.#take(theirs);
@@ -111,22 +114,36 @@ export class HomeRecords {
   #take(got) { this.values = structuredClone(got.values); this.base = got.values; this.version = got.version; this.at = got.at; this.lastBy = got.by; }
   async #read() {
     const { text, version } = await this.file.read();
-    if (text == null) return { values: {}, version, by: '', at: null };
+    if (text == null) return { values: {}, version, by: '', at: null, isNew: true };
     const d = JSON.parse(text);
     if (d?.records !== 1 || d.app !== this.app || !d.values || typeof d.values !== 'object') throw new Error('These aren’t this app’s records');
     return { values: d.values, version, by: d.by || '', at: d.at ?? null };
   }
 }
 
-// A drive that's only in this page, for the tests and the mock-up
-export function pretendFile(text = null, wait = 0) {
-  const pause = () => new Promise((r) => setTimeout(r, wait));
-  const f = { text, v: text == null ? 0 : 1, copies: [], offline: false, writes: 0 };
-  const go = async () => { await pause(); if (f.offline) throw new Error('No internet'); };
-  return Object.assign(f, {
-    read: async () => { await go(); return { text: f.text, version: f.v }; },
-    version: async () => { await go(); return f.v; },
-    write: async (t) => { await go(); f.text = t; f.writes++; return { version: ++f.v }; },
-    keepCopy: async (t) => { await go(); f.copies.push(t); },
-  });
+// One app's records file in a drive (gdrive.js, onedrive.js). It's found by the end of the app file's id, so renaming
+// either file doesn't lose it, and it isn't an .app file, so it's never offered as an app to open.
+export const recordsEnding = (appId) => `.${String(appId).replace(/[^\w-]/g, '').slice(-10)}.records.json`;
+export function driveFile(drive, app, now = () => new Date()) {
+  const ending = recordsEnding(app.id), base = app.name.replace(/\.app\.(json|zip)$/i, ''), type = 'application/json';
+  let id = null;
+  const find = async () => { if (!id) id = (await drive.listRecords(ending))[0]?.id || null; return id; };
+  return {
+    // the version is asked for first: if the file changes in between, the next check reads it again
+    async read() {
+      if (!(await find())) return { text: null, version: null };
+      const version = await drive.version(id);
+      return { text: new TextDecoder().decode(await drive.open(id)), version };
+    },
+    version: async () => ((await find()) ? drive.version(id) : null),
+    async write(text) {
+      const done = await drive.save({ name: base + ending, data: text, type, id: await find() });
+      id = done.id;
+      return { version: done.version ?? await drive.version(id) };
+    },
+    async keepCopy(text) {
+      const d = now(), two = (n) => String(n).padStart(2, '0');
+      await drive.save({ name: `${base} records copy ${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}.${two(d.getMinutes())}.${two(d.getSeconds())}.json`, data: text, type });
+    },
+  };
 }
