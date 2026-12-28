@@ -12,6 +12,7 @@ import { codeBoxUi } from './code-box.js';
 import { mapUi } from './map-view.js';
 import { calendarUi } from './calendar-view.js';
 import { formattedUi } from './formatted-view.js';
+import { sensorUi } from './sensor-view.js';
 import { qrUi, scannerUi } from './scan-view.js';
 const rowColour = (v) => { const s = String(v ?? '').trim(); if (!s) return ''; try { return colourValue(s); } catch { return ''; } };
 const ALIGN_CSS = { start: 'flex-start', center: 'center', end: 'flex-end', stretch: 'stretch' };
@@ -73,6 +74,8 @@ export const ICONS = {
   formatted: svg('<path d="M8 11h22" stroke-width="5"/><path d="M8 21h32M8 28h28M16 36h22"/><circle cx="9" cy="36" r="1.5"/>'),
   qrcode:   svg('<rect x="7" y="7" width="13" height="13" rx="1"/><rect x="28" y="7" width="13" height="13" rx="1"/><rect x="7" y="28" width="13" height="13" rx="1"/><path d="M28 28h5v5h-5M41 28v5M33 41h8v-3M28 41v-2"/>'),
   scanner:  svg('<path d="M6 15V8h7M35 8h7v7M42 33v7h-7M13 40H6v-7"/><path d="M14 16v16M20 16v16M25 16v16M34 16v16" /><path d="M8 24h32" stroke-dasharray="3 3"/>'),
+  microbit: svg('<rect x="5" y="9" width="38" height="30" rx="6"/><path d="M19 17h.1M24 17h.1M29 17h.1M19 22h.1M24 22h.1M29 22h.1M19 27h.1M24 27h.1M29 27h.1" stroke-width="3.4" stroke-linecap="round"/><circle cx="11" cy="22" r="2"/><circle cx="37" cy="22" r="2"/><path d="M12 39v-4M24 39v-4M36 39v-4"/>'),
+  phonesensors: svg('<rect x="16" y="7" width="16" height="30" rx="3" transform="rotate(16 24 22)"/><path d="M8 16a18 18 0 0 0-1 13M40 15a18 18 0 0 1 1 13M9 41h30"/>'),
   codebox:  svg('<rect x="5" y="8" width="38" height="32" rx="4"/><path d="M18 18l-6 6 6 6M30 18l6 6-6 6M26 16l-4 16"/>'),
   map:      svg('<path d="M6 12l12-4 12 4 12-4v28l-12 4-12-4-12 4z"/><path d="M18 8v28M30 12v28"/>'),
   progress: svg('<rect x="5" y="18" width="38" height="12" rx="6"/><path d="M11 24h14" stroke-width="6"/>'),
@@ -578,6 +581,8 @@ export const RENDER = {
   calendar: calendarUi({ report, emptyWords }),
   formatted: formattedUi({ report, pictures, media }),
   qrcode: qrUi,
+  microbit: sensorUi('microbit', { report, media }),
+  phonesensors: sensorUi('phonesensors', { report, media }),
   scanner: scannerUi({ report, media, openCamera, drawnTo }),
   progress: {
     make: () => h('div', { class: 'prog' }),

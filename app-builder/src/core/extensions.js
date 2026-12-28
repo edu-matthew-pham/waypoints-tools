@@ -74,6 +74,15 @@ export const EXTENSIONS = {
     act: [],
     globals: [],
   },
+  sensors: {
+    id: 'sensors',
+    name: 'Sensors & micro:bit',
+    summary: 'Use the temperature, light, sound, tilt and buttons of a micro:bit V2, or how a phone is tilted and shaken.',
+    kinds: ['microbit', 'phonesensors'],
+    cond: ['onShaken', 'onSent'],
+    act: ['setIcon'],
+    globals: [],
+  },
   speech: {
     id: 'speech',
     name: 'Speech',
