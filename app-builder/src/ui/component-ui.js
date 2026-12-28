@@ -250,6 +250,13 @@ export const RENDER = {
           h('div', {}, src.kind === 'page' ? src.title || `Web page: ${src.name}` : src.kind === 'link' ? `Website from ${src.from}` : src.why)));
         return;
       }
+      if (src.later) { // a ready-made one with files to fetch first
+        const words = (text) => el.replaceChildren(h('div', { class: 'emb-ph', role: 'status' }, text));
+        words(`Loading ${src.title}…`);
+        src.later.then((address) => { if (el._key === key) el.replaceChildren(embedFrame({ ...src, src: address }, p.text)); },
+          () => { if (el._key === key) { el._key = null; words(`${src.title} couldn’t load. Check you’re online, then run the app again.`); } });
+        return;
+      }
       el.replaceChildren(embedFrame(src, p.text), ...(src.kind === 'link'
         ? [h('a', { class: 'emb-open', href: src.src, target: '_blank', rel: 'noopener noreferrer', title: 'If it doesn\u2019t show here, open it in a new tab' }, `Open ${src.from} ↗`)] : []));
     },

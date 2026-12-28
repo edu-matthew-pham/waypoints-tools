@@ -44,7 +44,7 @@ export async function inlineProjectMedia(project, getFileFn) {
 export async function resolveEmbedHtmlMap(project, getFileFn) {
   const map = {};
   for (const pg of project?.pages || []) {
-    if (!pg?.name || typeof pg.data !== 'string') continue;
+    if (!pg?.name || typeof pg.data !== 'string' || pg.kind === 'model') continue;
     if (pg.data.startsWith('media:')) {
       const f = await getFileFn(pg.data);
       if (f?.blob) map[pg.name] = await f.blob.text();

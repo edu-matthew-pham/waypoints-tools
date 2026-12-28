@@ -1,4 +1,4 @@
-// The outside world (2.47.0): places on a map, data from websites, speech, where a device is, and opening files
+// The outside world (2.48.0): places on a map, data from websites, speech, where a device is, and opening files
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { placeFields, placeOf, toPixels, toPlace, viewOf } from '../src/core/geo.js';

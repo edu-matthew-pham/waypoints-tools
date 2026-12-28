@@ -13,7 +13,7 @@ test('player-shell.html is built cleanly with exactly one <script> tag and no ed
   assert.ok(shellHtml.includes('/*__AB_PROJECT__*/null'));
   // 440 KB since 2.39.0, as signing in to a Supabase project (about 25 KB) has to be in an exported app.
   // 465 KB since 2.46.0: about 20 KB for copying a prompt, checking an answer, and many pictures at once
-  // 495 KB since 2.47.0: about 30 KB for the map, speech, opening files and data from websites
+  // 495 KB since 2.48.0: about 30 KB for the map, speech, opening files and data from websites
   assert.ok(shellHtml.length < 495_000, `player-shell.html should stay lightweight, got ${shellHtml.length} bytes`);
 });
 

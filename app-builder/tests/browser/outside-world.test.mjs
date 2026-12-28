@@ -1,4 +1,4 @@
-// The outside world (2.47.0), in the Fieldwork Log: a map, where the device is, speech, a CSV file and data from websites.
+// The outside world (2.48.0), in the Fieldwork Log: a map, where the device is, speech, a CSV file and data from websites.
 // The websites, the map's pictures and the browser's ear are stood in for: nothing here leaves the computer.
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';

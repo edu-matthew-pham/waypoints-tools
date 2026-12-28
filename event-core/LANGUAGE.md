@@ -340,7 +340,7 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **`Import pictures to` is written as `Add row to` is,** and gives a row for each picture chosen. `index` is the row's place, as in a loop.
 - Turned down: one action for the whole round trip, as nobody could see where one step ends; and a table's rows as text in a value, as the maker would have to write the answer's format too.
 
-## The outside world (App Builder, from 2.47.0)
+## The outside world (App Builder, from 2.48.0)
 ```text
 - FindsMap: map; shows: finds; titleField: "what"
 
@@ -378,7 +378,7 @@ A behaviour is a ready-made ability. It's one line under the object, written the
 - **When something can't be done** (no permission, no internet, a browser that can't), the app says so itself.
 
 ## Ready-made parts (App Builder, from 2.41.0)
-A number line, a timeline or probability trials is an object like any other, so it's written like one. Its settings have the words of its Properties panel, and a setting that is a list is a line for each of its rows.
+A ready-made part, such as a number line, a spreadsheet or a 3D viewer, is an object like any other, so it's written like one. Its settings have the words of its Properties panel, and a setting that is a list is a line for each of its rows.
 
 ```text
 - Line1: number line; x: 24; y: 80; width: 366; height: 240; smallest number: -6; largest number: 4; step: 1; starts at: 1; name of the moving point: "P"
@@ -391,6 +391,8 @@ A number line, a timeline or probability trials is an object like any other, so 
 
 - **It describes, so it uses `:`,** as a behaviour does. A row starts with what it is (`point`, `event`, `outcome`) and its first setting, then the others by name.
 - **A setting left out is the usual one.** App Builder writes them all, so nobody has to know what's usual to read it. A list with nothing in it is `fixed points: none` where that isn't clear.
+- **A few settings of a row are left out while they're the usual ones,** such as a 3D part's turn, tilt and words. Most parts have none, and a model can have dozens of rows. The part itself says which (`quiet`).
+- **A picture or 3D file is written by its name,** `picture: "map"`, as an image's is, and the file is an `uploaded picture` or `uploaded 3D file` line under `# App`. `""` is the part's own example. (From 2.47.0.)
 - **What it sends and gets isn't listed.** A ready-made part always sends the same things, so there's no decision for the maker.
 - **`settings from: Line1`** is for an object that shares another one's settings, as a duplicate does. One on another screen is `settings from: "Quiz".Line1`. A copy shares the first one's settings unless its line has its own.
 - **`version` is only written for an older one,** which stays as it was made.
