@@ -160,8 +160,6 @@ export const BLOCK_PURPOSE = {
   "onPhotoTaken": "media",
   "onRecorded": "media",
   "playNote": "media",
-  "playInstrument": "media",
-  "playMidiDrum": "media",
   "stopNote": "media",
   "playDrum": "media",
   "setSynthWave": "media",

@@ -42,7 +42,7 @@ export const TEMPLATE_TIERS = [
   { id: 'common', label: 'Common', blurb: 'Everyday tools and classroom staples — easy to remix by editing a table.' },
   { id: 'data', label: 'Data & Media', blurb: 'Card grids, search filters, photos, drawing and voice notes.' },
   { id: 'games', label: 'Games & Interactive', blurb: 'Procedural grids, object picking, keyboard input and timers.' },
-  { id: 'advanced', label: 'Niche & Advanced', blurb: 'Extensions (Interactive Graphs, Export & Backup, Synth, MIDI, Pattern Trainer, Charts) and reusable Embed components.' },
+  { id: 'advanced', label: 'Niche & Advanced', blurb: 'Extensions (Interactive Graphs, Export & Backup, Music, Pattern Trainer, Charts) and reusable Embed components.' },
   { id: 'lessons', label: 'Tutorial apps', blurb: 'The starter apps used in the Learning Waypoints guided tutorials.' },
 ];
 

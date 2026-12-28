@@ -12,13 +12,13 @@ test('extensions are hidden by default at Level 4 and unlocked when enabled on t
   assert.equal(off.act.has('playNote'), false);
   assert.equal(off.cond.has('onMidiNote'), false);
 
-  const on = resolve({ level: 4 }, ['charts', 'synth', 'midi']);
+  const on = resolve({ level: 4 }, ['charts', 'music']);
   assert.equal(on.kinds.includes('chart'), true);
   assert.equal(on.act.has('playNote'), true);
   assert.equal(on.cond.has('onMidiNote'), true);
 });
 
-test('MIDI Instruments enables per-note playback without enabling Synth & Drums', () => {
+test('an app from MIDI Instruments, before the three joined into Music, reads and plays as it did', () => {
   const { project, errors } = readEventText(`# App Two instruments
 - extension instruments
 
@@ -31,10 +31,7 @@ test('MIDI Instruments enables per-note playback without enabling Synth & Drums'
 - Hit MIDI drum 36 with kit "Electronic" at velocity 90
 `);
   assert.deepEqual(errors, []);
-  assert.ok(resolve({ level: 4 }, ['instruments']).act.has('playInstrument'));
-  assert.ok(!resolve({ level: 4 }, ['synth']).act.has('playInstrument'));
-  assert.ok(resolve({ level: 4 }, ['instruments']).act.has('playMidiDrum'));
-  assert.ok(!resolve({ level: 4 }, ['synth']).act.has('playMidiDrum'));
+  assert.deepEqual(project.extensions, ['music']);
   const heard = [];
   const rt = new Runtime(project, { hooks: { synth: (cmd, data) => heard.push([cmd, data]) } });
   rt.start();
@@ -47,9 +44,9 @@ test('MIDI Instruments enables per-note playback without enabling Synth & Drums'
   assert.deepEqual(rt.errors, []);
 });
 
-test('Synth & MIDI extensions: MIDI note triggers synth playNote and updates MIDI.note/velocity', () => {
+test('Music extension: a MIDI note triggers synth playNote and updates MIDI.note/velocity', () => {
   const p = checkProject(newProject('MidiSynth'));
-  p.extensions = ['synth', 'midi'];
+  p.extensions = ['music'];
   const s = p.screens[0];
   const msg = addObject(s, 'text').obj; msg.name = 'Msg';
   s.events.push(
@@ -91,7 +88,7 @@ test('Synth & MIDI extensions: MIDI note triggers synth playNote and updates MID
 
 test('Extensions and Chart component round-trip through Event Text', () => {
   const p = checkProject(newProject('DataChart'));
-  p.extensions = ['charts', 'synth'];
+  p.extensions = ['charts', 'music'];
   p.variables.push({ name: 'Sales', table: { fields: [{ name: 'day', type: 'text' }, { name: 'total', type: 'number' }] }, value: [{ day: 'Mon', total: 12 }, { day: 'Tue', total: 19 }] });
   const s = p.screens[0];
   const ch = addObject(s, 'chart').obj; ch.name = 'Graph';
@@ -103,12 +100,12 @@ test('Extensions and Chart component round-trip through Event Text', () => {
 
   const txt = eventText(p);
   assert.match(txt, /^- extension charts$/m);
-  assert.match(txt, /^- extension synth$/m);
+  assert.match(txt, /^- extension music$/m);
   assert.match(txt, /Graph: chart/);
 
   const back = readEventText(txt);
   assert.deepEqual(back.errors, []);
-  assert.deepEqual(back.project.extensions, ['charts', 'synth']);
+  assert.deepEqual(back.project.extensions, ['charts', 'music']);
   assert.equal(eventText(back.project), txt);
 });
 
@@ -138,7 +135,7 @@ test('the extensions an app uses are the ones its template turns on; an AI app g
   for (const t of TEMPLATES) { const p = buildTemplate(t.id); assert.deepEqual(usedExtensions(p).sort(), enabledExtensions(p).sort(), t.id); }
   const read = (...lines) => readEventText(['# App T', ...lines].join('\n')).project;
   const p = read('- extension midi', '- extension export', '# Screen Home', '- A: button "A"', '- B: text ""', '// Model.x and MIDI.y in a note are only words', '## A clicked', '- Play note 60 for 1', '- B.text = "{MIDI.note}"');
-  assert.deepEqual(useExtensions(p), ['Synth & Drums', 'Web MIDI']); assert.deepEqual(p.extensions, ['synth', 'midi']);
+  assert.deepEqual(useExtensions(p), ['Music']); assert.deepEqual(p.extensions, ['music']);
   const q = read('- extension charts', '- extension export', '# Screen Home', '- A: button "A"', '// Model.x is only words here', '## A clicked', '- Toast "Hi"');
   assert.deepEqual(useExtensions(q, ['export']), []); assert.deepEqual(q.extensions, ['export'], 'one the open app has on stays');
   assert.deepEqual(useExtensions(q), []); assert.equal('extensions' in q, false);

@@ -78,7 +78,7 @@ test('Create with AI dialog: prompt preview, error copy loop, and building a Con
   assert.match(copied, /Do NOT use `embed`/);
   assert.match(copied, /container:/i);
   // someone only types their idea: every extension and the testing instructions are in, and the choices are folded away
-  for (const id of ['charts', 'synth', 'midi', 'model', 'export']) assert.match(copied, new RegExp('`' + id + '`'));
+  for (const id of ['charts', 'music', 'model', 'export']) assert.match(copied, new RegExp('`' + id + '`'));
   assert.match(copied, /agent=1/);
   assert.equal(await p.isVisible('[data-ab="ai-ext:charts"]'), false); assert.equal(await p.isVisible('[data-ab=ai-device]'), false);
   await p.click('[data-ab=ai-more] > summary');

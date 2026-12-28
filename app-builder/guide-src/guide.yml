@@ -41,7 +41,7 @@ features:
       text: 'Put several objects into one group in the sidebar (for example, all your category buttons) so a single event handles clicks on any of them. When an event has two or more conditions, choose ANY of these above them if it should run when any one of them is true. ALL of these means every one has to be true.'
       template: loan-tracker
     - title: Extensions (Level 4)
-      text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Synth & Drums (musical notes and drums), Web MIDI (keyboards and Pico instruments), Pattern Trainer (your own AI image or pose model), Online data (a table that reads a Google Sheet), and Export & Backup (CSV, Excel .xlsx, JSON backups, and printing).'
+      text: 'Extra tool packs you can turn on for a single project under Options › Extensions: Charts (bar, line, pie, and scatter charts), Music (notes, instruments, drums, and music keyboards or Pico instruments you plug in), Pattern Trainer (your own AI image or pose model), Online data (a table that reads a Google Sheet), and Export & Backup (CSV, Excel .xlsx, JSON backups, and printing).'
       template: data-logger
     - title: Editable Event Text, sharing and export
       text: 'At Level 4, switch the Events tab to Text to edit your events directly, with autocomplete, error underlines, and a side list of blocks you can click to insert. Share lets you send a working play link, download a standalone .html web app, or export a Markdown spec (.md).'
@@ -358,24 +358,20 @@ sections:
       - type: onRecorded
         what: Runs when a recording is finished.
       - type: playNote
-        what: Plays a musical note by MIDI number (60 is middle C) using the Synth & Drums extension.
-      - type: playInstrument
-        what: Plays a note with a sound chosen for that note. Enable MIDI Instruments and choose a preset, an instrument such as "Piano", or a General MIDI program number from 0 to 127.
-        watch: Sampled instruments use a synth sound while the samples load.
-      - type: playMidiDrum
-        what: Plays a General MIDI drum note with the Acoustic or Electronic kit. Enable MIDI Instruments to use it.
-        watch: MIDI.note and MIDI.velocity let you play the same drum hit that arrived on channel 10.
+        what: Plays a musical note by MIDI number (60 is middle C). Add an instrument, such as "Piano", or leave it out to use the synth (Music extension).
+        watch: Use 0 seconds to hold the note until Stop note. An instrument uses a synth sound while its own sound loads.
       - type: stopNote
-        what: Stops a held synth note (use 0 to stop every held note).
+        what: Stops a note that is being held (use 0 to stop every held note).
       - type: playDrum
-        what: Hits an electronic drum ("kick", "snare", "hat" or "clap") using the Synth & Drums extension.
+        what: Hits a drum by name ("kick", "snare", "hat", "open hat" or "clap") or General MIDI drum number. You can choose the Acoustic or Electronic kit, and how hard the hit is (Music extension).
+        watch: MIDI.note and MIDI.velocity let you play the same drum hit that arrived from a music keyboard or drum pad.
       - type: setSynthWave
         what: Changes the synth waveform ("sine", "triangle", "square" or "sawtooth").
       - type: onMidiNote
-        what: Runs when a key or pad on a connected MIDI keyboard or Pico is pressed (Web MIDI extension).
+        what: Runs when a key or pad on a connected MIDI keyboard or Pico is pressed (Music extension).
         watch: Read MIDI.note, MIDI.velocity and MIDI.channel inside the event.
       - type: onMidiNoteOff
-        what: Runs when a MIDI key or pad is released (Web MIDI extension).
+        what: Runs when a MIDI key or pad is released (Music extension).
       - type: onMidiCC
         what: Runs when a MIDI knob, slider, pedal or joystick sends a control change (MIDI.cc and MIDI.value).
       - type: classifyPicture

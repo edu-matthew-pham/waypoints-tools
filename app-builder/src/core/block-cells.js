@@ -108,10 +108,6 @@ const CELLS = {
   onStart: ['Screen', 'On start'],
   setBackground: ['Screen', 'Set background to {value}'],
   goToScreen: ['Screen', 'Go to {screen}'],
-  onMidiNote: ['MIDI', 'note is pressed'],
-  onMidiNoteOff: ['MIDI', 'note is released'],
-  onMidiCC: ['MIDI', 'control changes'],
-  setSynthWave: ['Synth', 'Set wave to {wave}'],
   resetVars: ['Variables', 'Reset'],
 };
 

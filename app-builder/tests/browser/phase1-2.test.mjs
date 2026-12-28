@@ -10,7 +10,7 @@ const demoApp = () => ({
   name: 'Phase 1 & 2 demo',
   device: 'web',
   theme: 'dark',
-  extensions: ['charts', 'synth'],
+  extensions: ['charts', 'music'],
   features: { level: 4 },
   variables: [
     { name: 'Sales', table: { fields: [{ name: 'day', type: 'text' }, { name: 'total', type: 'number' }] }, value: [{ day: 'Mon', total: 12 }, { day: 'Tue', total: 19 }] },
@@ -67,8 +67,8 @@ test('Extensions dialog toggles packs and Editable Event Text updates blocks liv
   await loadProject(p, demoApp());
   await clickTop(p, 'extensions');
   assert.equal(await p.isVisible("[data-ab='ext:charts']"), true);
-  assert.equal(await p.isVisible("[data-ab='ext:midi']"), true);
-  await p.click("[data-ab='ext:midi'] input");
+  assert.equal(await p.isVisible("[data-ab='ext:music']"), true);
+  await p.click("[data-ab='ext:export'] input");
   await p.click("[data-ab='ext-done']");
   assert.match(await p.textContent("[data-ab='extensions']"), /\(3\)/);
 
