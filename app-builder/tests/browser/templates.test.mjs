@@ -173,8 +173,10 @@ test('Make a Tune: keys played on the Piano join the tune, and Play tune marks e
   await w('ClearButton').click();
   for (const note of [60, 64]) { const key = w('Piano').locator(`[data-note="${note}"]`), b = await key.boundingBox(); await p.mouse.move(b.x + b.width / 2, b.y + b.height * 0.85); await p.mouse.down(); await p.mouse.up(); }
   await p.waitForFunction(() => /^C\s+E$/.test(document.querySelector(".view-run [data-ab='widget:TuneText']").innerText.trim()), null, { timeout: 4000 }); // drawn on the next frame
+  // lit for half a second, which waitFor can step over on a busy machine (it looks about that often): watch every frame
+  const lit = p.waitForFunction(() => document.querySelector(".view-run [data-ab='widget:Piano'] [data-note='64'].hi"), null, { timeout: 5000, polling: 'raf' });
   await w('PlayButton').click();
-  await w('Piano').locator('[data-note="64"].hi').waitFor({ timeout: 4000 });
+  await lit;
   assert.equal(await tune(), 'C E', 'playing it back adds nothing');
   assert.deepEqual(p.errors, []);
 });
